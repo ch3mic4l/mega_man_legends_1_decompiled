@@ -13,7 +13,7 @@
  *     record with s1 set is killed, with s1 clear it is passed to Pool_apply_hold_flags(rec, flags). The next record is s0 + stride at the bottom of the loop;
  *
  *       bit  pool (first record)     n   stride  in-use word    kill
- *       0    D_800B51B0 (players)    2   0x5F4   Pool_player_in_use     the word is loaded again, bit 0x80000000 >> s2 cleared and stored, record byte 0 = 0
+ *       0    Player_work (players)    2   0x5F4   Pool_player_in_use     the word is loaded again, bit 0x80000000 >> s2 cleared and stored, record byte 0 = 0
  *       1    D_8009F108              16  0x3C0   Pool_class20_in_use     Contact_clear_carry_links(rec), Pool_defer_class20_free(rec)
  *       2    Pool_class40_records              4   0x5A4   Pool_class40_in_use     Contact_clear_carry_links(rec), Pool_defer_class40_free(rec)
  *       3    Pool_child_effect_records              16  0x10C   Pool_child_effect_in_use     Contact_clear_carry_links(rec), Pool_defer_child_effect_free(rec)

@@ -77,7 +77,7 @@ void Sce_flag_set(u32);
  *   - an entry whose key is the area's `key` (the record's signed byte +0x1C): for each pair whose code names one of the four pad classes and whose bit changed
  *     (set in the copy and different now: the bit 31 - (code & 0x1F)), the flag number at +0x14 of the entry's target record `slot` is set (Sce_flag_set);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the area's `current` (the record's word +0x18) = the entry's address and
- *     its byte +8 = 2 and, unless byte +0x1C is -1 or Subcity_watch_first_spawn_id is 0xFF, for each pair of a class: the object func_80036294(code) is
+ *     its byte +8 = 2 and, unless byte +0x1C is -1 or Subcity_watch_first_spawn_id is 0xFF, for each pair of a class: the object Nearobj_lookup_id(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
@@ -95,7 +95,7 @@ void Stg_watch_update(StgRec *rec) {
             s8 key = watch->key; /* the field's own type: read once per entry (one lb), compared sign-extended with the entry's key and with -1 */
 
             if (ent->key != key) {
-                work_a = (D_800B51C4[0] >> 9) - ent->x;
+                work_a = (Player_work_pos[0] >> 9) - ent->x;
                 work_b = (D_800B51C8[0] >> 9) - ent->z;
                 if (work_a < ent->w && work_b < ent->h) {
                     if (key != -1 && (slot = St1d_watch_spawn_pairs, Subcity_watch_first_spawn_id != 0xFF)) {
@@ -103,7 +103,7 @@ void Stg_watch_update(StgRec *rec) {
                         do {
                             switch (Pool_class_of_id(*code)) {
                             case 0x20: {
-                                StgRec *object = (StgRec *)func_80036294(*code);
+                                StgRec *object = (StgRec *)Nearobj_lookup_id(*code);
 
                                 work_b = (Pool_class20_in_use ^ St1d_watch_previous_pool_20_mask) & St1d_watch_previous_pool_20_mask;
                                 work_a = *code & 0x1F;
@@ -118,7 +118,7 @@ void Stg_watch_update(StgRec *rec) {
                                 break;
                             }
                             case 0x40: {
-                                StgRec *object = (StgRec *)func_80036294(*code);
+                                StgRec *object = (StgRec *)Nearobj_lookup_id(*code);
 
                                 work_b = (Pool_class40_in_use[0] ^ St1d_watch_previous_pool_40_mask) & St1d_watch_previous_pool_40_mask;
                                 work_a = *code & 0x1F;
@@ -133,7 +133,7 @@ void Stg_watch_update(StgRec *rec) {
                                 break;
                             }
                             case 0x60: {
-                                StgRec *object = (StgRec *)func_80036294(*code);
+                                StgRec *object = (StgRec *)Nearobj_lookup_id(*code);
 
                                 work_b = (Pool_class60_in_use ^ St1d_watch_previous_pool_60_mask) & St1d_watch_previous_pool_60_mask;
                                 work_a = *code & 0x1F;
@@ -148,7 +148,7 @@ void Stg_watch_update(StgRec *rec) {
                                 break;
                             }
                             case 0xE0: {
-                                StgRec *object = (StgRec *)func_80036294(*code);
+                                StgRec *object = (StgRec *)Nearobj_lookup_id(*code);
 
                                 work_b = (Pool_classE0_in_use ^ St1d_watch_previous_pool_E0_mask) & St1d_watch_previous_pool_E0_mask;
                                 work_a = *code & 0x1F;
@@ -452,7 +452,7 @@ void Stg_spawn_pass(void) {
                                     RotMatrixY((u32)(s32)obj->f0C << 10, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
                                     STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, tile_index, 0);
                                     obj->f2C = IDX_TILES[tile_index].rec.node;
-                                    obj->f30 = func_8003AC24(rows[row].head);
+                                    obj->f30 = Stage_hed_find_node(rows[row].head);
                                 }
                             }
                             count++;
@@ -541,7 +541,7 @@ extern u32 Pool_class40_in_use[];
  * pools clear. Player interaction with the inner door sets flag 0x5F
  * and starts the key-room transfer. */
 void Subcity_step_key_door(StgRec *door) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     u32 clear_flag = 0;
     s8 delay; /* s8: an s32 gives 17 differing lines (528 -> 524 B) */
 
@@ -585,7 +585,7 @@ void Subcity_step_key_door(StgRec *door) {
             if (player->f184 == PS1_A(door)) {
                 player->f184 = 0;
                 if (Sce_flag_test(0x65) == 0) {
-                    func_80053A08(0, 2);
+                    Moji_start_stage_message(0, 2);
                     Sce_flag_set(0x65);
                 }
             }
@@ -643,7 +643,7 @@ void Subcity_restore_key_door_node(StgRec *door) {
     door->f08 = 2;
 }
 
-/* f09 == 0: D_800C356C = 1, Stage_request_stage = 0x1D; with temp = D_800C1B61[0] * 10 the halfwords D_800C3560[0], D_800C3562[0], D_800C3564[0] and D_800C356A[0] are loaded from Subcity_reentry_x, Subcity_reentry_y, Subcity_reentry_z and Subcity_reentry_angle at offset temp, D_800C3571[0] = 0xFF, D_800C356D[0] = 0, D_800C3570[0] = 2, Stage_request_entry = Subcity_reentry_entry[temp], f09 += 1 and it returns. Otherwise, when D_800C356C is 2: D_800C356C = 3, Actor_work_clear(D_800B51B0) and f08 = 2. */
+/* f09 == 0: D_800C356C = 1, Stage_request_stage = 0x1D; with temp = D_800C1B61[0] * 10 the halfwords D_800C3560[0], D_800C3562[0], D_800C3564[0] and D_800C356A[0] are loaded from Subcity_reentry_x, Subcity_reentry_y, Subcity_reentry_z and Subcity_reentry_angle at offset temp, D_800C3571[0] = 0xFF, D_800C356D[0] = 0, D_800C3570[0] = 2, Stage_request_entry = Subcity_reentry_entry[temp], f09 += 1 and it returns. Otherwise, when D_800C356C is 2: D_800C356C = 3, Actor_work_clear(Player_work) and f08 = 2. */
 /* PS1-layout: the signed selector advances each field address in ten-byte steps. */
 /* FAKEMATCH(ps1-split, edited body): PS1_GET_BYTES_HALF reads the four aligned halfwords from byte data (R1, 2026-11-19). */
 void Subcity_request_area_reentry(StgRec *rec) {
@@ -666,7 +666,7 @@ void Subcity_request_area_reentry(StgRec *rec) {
     }
     if (D_800C356C == 2) {
         D_800C356C += 1;
-        Actor_work_clear(D_800B51B0);
+        Actor_work_clear(Player_work);
         rec->f08 = 2;
     }
 }
@@ -693,9 +693,9 @@ extern u32 Subcity_spawn_node_key;
  * (Game_stage[0], [1]), it walks the tiles of the scratchpad window and, for each tile index > 0, publishes the tile's node key in Subcity_spawn_node_key and looks at two groups of the
  * entry's rows (row 0 and row 1 of the list, 0x10 bytes each): a group that has not made an object yet and whose head word or key word equals Subcity_spawn_node_key makes two objects
  * (class 0x35, state 5) from its row and the row two places on (rows g, g + 2; f03 0 then 2). When the head word is the one that matched, the object's row first retargets
- * the tile: Subcity_spawn_node_key = the row's head word and the tile's node = func_8003AC24(the row's key). Group 1 compares with Subcity_spawn_node_key as group 0 left it. Each object has
+ * the tile: Subcity_spawn_node_key = the row's head word and the tile's node = Stage_hed_find_node(the row's key). Group 1 compares with Subcity_spawn_node_key as group 0 left it. Each object has
  * its turn f0C and f0D from the row's two kind bytes, a position from the tile plus the row's dx, dz (the y is the tile's), the matrix turned about Y by the turn, the tile index in f44, the tile's
- * node in f2C and func_8003AC24(head) in f30. A group is done once one of its allocations succeeded. */
+ * node in f2C and Stage_hed_find_node(head) in f30. A group is done once one of its allocations succeeded. */
 void Stg_spawn_pass_nodes(void) {
     StgSpawnRow *list = NULL;
     StgSpawnRow *row;
@@ -736,7 +736,7 @@ void Stg_spawn_pass_nodes(void) {
                             row = &list[i];
                             if (match) {
                                 Subcity_spawn_node_key = row->head;
-                                (*PS1_P(u32, STAGE_IDX + 8 + (off))) = func_8003AC24(row->key);
+                                (*PS1_P(u32, STAGE_IDX + 8 + (off))) = Stage_hed_find_node(row->key);
                             }
                             o = (StgRec *)Pool_take_classE0_object();
                             if (o != NULL) {
@@ -761,7 +761,7 @@ void Stg_spawn_pass_nodes(void) {
                                 RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
                                 STG_SET_HALF_PAIR(o->vel_x, o->vel_y, cell, 0);
                                 o->f2C = (*PS1_P(u32, STAGE_IDX + 8 + (off)));
-                                o->f30 = func_8003AC24(row->head);
+                                o->f30 = Stage_hed_find_node(row->head);
                             }
                         }
                     }
@@ -773,7 +773,7 @@ void Stg_spawn_pass_nodes(void) {
                             row = &list[i];
                             if (match) {
                                 Subcity_spawn_node_key = row->head;
-                                (*PS1_P(u32, STAGE_IDX + 8 + (off))) = func_8003AC24(row->key);
+                                (*PS1_P(u32, STAGE_IDX + 8 + (off))) = Stage_hed_find_node(row->key);
                             }
                             o = (StgRec *)Pool_take_classE0_object();
                             if (o != NULL) {
@@ -798,7 +798,7 @@ void Stg_spawn_pass_nodes(void) {
                                 RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
                                 STG_SET_HALF_PAIR(o->vel_x, o->vel_y, cell, 0);
                                 o->f2C = (*PS1_P(u32, STAGE_IDX + 8 + (off)));
-                                o->f30 = func_8003AC24(row->head);
+                                o->f30 = Stage_hed_find_node(row->head);
                             }
                         }
                     }

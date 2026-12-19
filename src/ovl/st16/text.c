@@ -282,14 +282,14 @@ s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Actor_work_clear(u8 *);
 void Sce_flag_set(u32 n);
 extern s8 D_800C1B8B;
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s16 St16_first_flight_cd_load_pick;
 
-/* Step machine on f04: waits for func_80042238 on the player, picks one of the CD loads 0x20010010..12 by rand()
+/* Step machine on f04: waits for Actor_end_check on the player, picks one of the CD loads 0x20010010..12 by rand()
  * (pick in St16_first_flight_cd_load_pick; pick 2 sets the scene byte +0xA to 0xFF), waits for Cd_is_reading, counts two frames, then
  * each frame runs Stg_run_row_handler and the main updates; in state 0xA with Fade_timer clear it fills the D_800C356x
  * request block, clears f00 and calls Cd_enqueue_2(0, 1, 0). */
@@ -298,7 +298,7 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
 
     switch (h->f04) {
     case 0:
-        if (func_80042238((u8 *)&D_800B51B0) == 0) {
+        if (Actor_end_check((u8 *)&Player_work) == 0) {
             return;
         }
         Camera_init_scene_motion(0, 0, 0);
@@ -371,7 +371,7 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
             h->f00 = 0;
             D_800C1B8B = 1;
             Cd_enqueue_2(0, 1, 0);
-            Actor_work_clear((u8 *)&D_800B51B0);
+            Actor_work_clear((u8 *)&Player_work);
         }
         break;
     }
@@ -434,7 +434,7 @@ void Stg_switch_linked_records(StgStepHdl *h) {
     StgRec *second;
     u32 t;
     s32 lock_clear = ~2; /* The original holds -3 across both flag clears (2026-11-03). */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (rec->f10 == 0) {
         Stg_request_0A(2);

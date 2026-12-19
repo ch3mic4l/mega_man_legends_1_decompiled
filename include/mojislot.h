@@ -132,7 +132,7 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot);
 
 /* The text request of the stage overlays (src/main/game_800485E4.c): starts the entry (only its low byte is used, so the callers pass it unnarrowed, as the original does)
  * for the slot with the message data at STAGE_MSG_DATA. Shared by the definition, its callers and the functest wrapper (src/pc/functest/wraps.c). */
-s32 func_80053A08(s32 slot, s32 entry);
+s32 Moji_start_stage_message(s32 slot, s32 entry);
 
 /* The text starter: starts the text at the address `text` (or, when `entry` is not -1 / 0xFF, that entry of the message data) in message slot `slot`; returns nonzero when it started one.
  * Shared by the definition (src/main/game_800485E4.c, FUNCTIONAL, test src/pc/functest/Moji_start_slot_message.c), its callers (main's card screens, the stage and SUPPORT overlays) and the functest wrapper

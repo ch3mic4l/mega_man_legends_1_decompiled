@@ -60,7 +60,7 @@ void functest_st1d_Stg_init_actor_record(void) {
     static const unsigned ks[]={0,1,127,128,255};
     static const s32 gs[]={0,1,-1,0x12345678,(s32)(1u<<31)};
     unsigned n,k,m,g,i,j;u32 addr,saved=D_80098844;
-    ft_gen_hook=call;ft_hook_func_8004B414=probe;
+    ft_gen_hook=call;ft_hook_Contact_move_actor=probe;
     for(j=0;j<2;j++)for(i=0;i<256;i++) {
         addr=PS1_KSEG0_BASE+DESC+j*0x1000+i*16;memcpy(ps1ram+TABLE+j*0x400+i*4,&addr,4);
         ps1ram[DESC+j*0x1000+i*16+8]=(u8)(i*37+j*19);ps1ram[DESC+j*0x1000+i*16+10]=(u8)(i*43+j*31);
@@ -73,7 +73,7 @@ void functest_st1d_Stg_init_actor_record(void) {
         st1d__Stg_init_actor_record((StgRec *)(ps1ram+REC));
         FT_CHECK(phase==4 && memcmp(ps1ram+REC-16,expected,SIZE)==0);
     }
-    ft_gen_hook=NULL;ft_hook_func_8004B414=NULL;D_80098844=saved;
+    ft_gen_hook=NULL;ft_hook_Contact_move_actor=NULL;D_80098844=saved;
     memcpy(ps1ram+REC-16,rec_saved,sizeof(rec_saved));
     memcpy(ps1ram+TABLE,data_saved,sizeof(data_saved));
 

@@ -114,11 +114,11 @@ void functest_st05_St05_step_one_shot_hop(void) {
     static const u16 xs[] = {0, 0x7FFF, 0x8000, 0xFFF5};
     u8 saved[WIN];
     FtMove *oldmove = ft_hook_Actor_move_by_heading;
-    FtProbeRec *oldprobe = ft_hook_func_8004B414;
+    FtProbeRec *oldprobe = ft_hook_Contact_move_actor;
     unsigned s, c, p, x, i;
     active = ps1ram + REC;
     memcpy(saved, active, WIN);
-    ft_hook_Actor_move_by_heading = move; ft_hook_func_8004B414 = probe_call;
+    ft_hook_Actor_move_by_heading = move; ft_hook_Contact_move_actor = probe_call;
     for (s = 0; s < 8; s++) for (c = 0; c < 10; c++) for (p = 0; p < 8; p++) for (x = 0; x < 4; x++)
         for (mode = 0; mode < 3; mode++) {
             for (i = 0; i < WIN; i++) expected[i] = (u8)(i * 43 + s * 7 + c * 11 + p * 13 + x * 3 + mode);
@@ -130,6 +130,6 @@ void functest_st05_St05_step_one_shot_hop(void) {
             st05__St05_step_one_shot_hop((StgRec *)active);
             FT_CHECK(cursor == count && memcmp(active, expected, WIN) == 0);
         }
-    ft_hook_Actor_move_by_heading = oldmove; ft_hook_func_8004B414 = oldprobe;
+    ft_hook_Actor_move_by_heading = oldmove; ft_hook_Contact_move_actor = oldprobe;
     memcpy(active, saved, WIN);
 }

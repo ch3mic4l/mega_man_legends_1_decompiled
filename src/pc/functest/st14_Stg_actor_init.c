@@ -6,7 +6,7 @@
  *   - v0 = type[8] where type = the word at (D_80098844 + 4 * lbu 2(s0)) taken as an address, D_80098844 being the address of the pointer table; byte 0x74 = 0; D_80098844 is read again;
  *     halfwords 0xB0 and 0x6E = v0 << 4; lbu 2(s0) is read again; halfword 0xB2 = 0; words 0x358, 0x35C, 0x368, 0x36C = 0; the type record is looked up again (with the pointer loaded before the
  *     stores to 0xB0) and its byte +0xB is read (after the clears); halfwords 0x37C = 0x100, 0x37E = 0x40; word 0x378 = byte | 0x01000000 (stored in the delay slot of the next jal);
- *   - func_800322A8(rec, 0, 0); bytes 8 = 1, 9 = 0xA = 0xB = 0.
+ *   - Actor_anim_select_yaw_pose(rec, 0, 0); bytes 8 = 1, 9 = 0xA = 0xB = 0.
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the three callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook`; test doubles of pc_functest only):
  * one log record per call (callee, arguments as RAM offsets, a snapshot of the record at the call), the doubles change nothing. The C's call log and the whole of ps1ram must equal the model's.
@@ -14,7 +14,7 @@
  * it before it is read (+0x34D: its byte +0xB is the word cleared at +0x358; +0x374: its byte +0xB is halfword 0x37E, written after the read; +0x66: its byte +8 is the halfword 0x6E, written after the
  * read), which makes the order of reads and stores visible. Model-only controls (each must differ from the asm model on at least three cases): the shift 3, the +0xB byte read before the clears, no
  * 0x01000000, the two calls swapped, byte 0 or-ed with 1, +0xA not cleared, +0xB2 not cleared, a different +0x78, +0x368 not cleared, the first byte stored after Table_lookup_entry_stage (visible in its snapshot),
- * 0x15C = 0x20, 0x15E = 0x4211, +0x74 not cleared, the word +0x378 stored after func_800322A8 (visible in its snapshot). */
+ * 0x15C = 0x20, 0x15E = 0x4211, +0x74 not cleared, the word +0x378 stored after Actor_anim_select_yaw_pose (visible in its snapshot). */
 #include "functest.h"
 #include "wraps.h"
 

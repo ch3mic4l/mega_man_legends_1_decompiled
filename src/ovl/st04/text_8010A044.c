@@ -16,8 +16,8 @@ void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
-extern s8 D_800C1B10;
+s32 Moji_start_stage_message(s32, s32);
+extern s8 Game_work;
 void Pool_defer_class60_free(u8 *arg0);
 void Pool_defer_class20_free(u8 *arg0);
 extern u8 St04_pool_20_handler_rows[];
@@ -202,9 +202,9 @@ extern u8 St04_near_walk_speeds[];
 extern u32 St04_scene_mark_walker_handlers[];
 void St04_dispatch_scene_mark_walker(ObjHdr *h);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *rec);
-void func_80051B68(u8 *, s32, s32, u32);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_tick_b(void *rec);
+void Hit_queue_test(u8 *, s32, s32, u32);
 extern u32 St04_scene_mark_walker_mode_handlers[];
 void St04_step_scene_mark_walker(StgRec *arg0);
 void St04_defer_record_3C0_free_4E08(StgRec *arg0);
@@ -249,7 +249,7 @@ void St04_read_request_selection(StgRec *arg0);
 void Cd_enqueue_4_id(u32 id);
 void Sound_request_mix_fade(u8 value);
 s32 Cd_is_reading(void);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Actor_work_clear(u8 *);
 void Moji_stop_slot(s32 slot);
 extern u8 D_80098788;
@@ -258,7 +258,7 @@ extern u16 Pad_state_port1_now;
 extern u32 St04_held_message_cd_chunks[];
 extern u8 St04_held_message_audio_levels[];
 
-/* The stage-4 player cutscene stepper (state in obj->f09): 0 waits for func_80042238 to release the player and sets him to kind 3
+/* The stage-4 player cutscene stepper (state in obj->f09): 0 waits for Actor_end_check to release the player and sets him to kind 3
  * (f09, and f0C..f0F cleared), 1 puts him in pose 0x30, 2 waits for sound flag 0x08000000 to clear (a low byte set skips to
  * state 10, else music request 0x10), 3 waits for the music change, then message 0xB, the voice volume from St04_held_message_audio_levels[f0C]
  * and the CD chunk St04_held_message_cd_chunks[f0C], 4 waits for the chunk, 5 (unless Pad_state_port1_now is clear while sound 0x08000000 plays and
@@ -266,11 +266,11 @@ extern u8 St04_held_message_audio_levels[];
  * volume to 0x7F, 7 requests music 0x20 and jumps to 10, which once Camera_is_blending is zero hands the player back
  * (Actor_work_clear, f184 = 0, flag 2) and resets the record to kind 1, state 0. States 8 and 9 are empty. */
 void St04_step_held_player_message_music(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (obj->f09) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
@@ -294,7 +294,7 @@ void St04_step_held_player_message_music(StgRec *obj) {
         break;
     case 3:
         if (D_80098788 == 0) {
-            func_80053A08(0, 0xB);
+            Moji_start_stage_message(0, 0xB);
             D_800AD146 = St04_held_message_audio_levels[obj->f0C];
             Cd_enqueue_4_id(St04_held_message_cd_chunks[obj->f0C]);
             obj->f09++;
@@ -330,7 +330,7 @@ void St04_step_held_player_message_music(StgRec *obj) {
         break;
     case 10:
         if (Camera_is_blending() == 0) {
-            Actor_work_clear(D_800B51B0); /* the address itself, not `pl`: `(u8 *)pl` reuses s1 (`move a0,s1`) and loses the lui/addiu pair */
+            Actor_work_clear(Player_work); /* the address itself, not `pl`: `(u8 *)pl` reuses s1 (`move a0,s1`) and loses the lui/addiu pair */
             pl->f184 = 0;
             pl->f00 |= 2;
             obj->f08 = 1;

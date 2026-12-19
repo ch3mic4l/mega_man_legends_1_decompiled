@@ -163,7 +163,7 @@ extern MapMark Island_map_marker_points[]; /* per index: the corner (x, y) of th
  * cursor, and links the textured quad into the current display buffer.
  * Called every frame by Island_map_step's drawing phase. */
 void Island_map_marker_draw(void) {
-    MapGameWork *work = (MapGameWork *)D_800C1B10;
+    MapGameWork *work = (MapGameWork *)Game_work;
     u32 *primitive_slot;
     MapQuad *quad;
     DispBuf *disp_buf;
@@ -393,7 +393,7 @@ extern s8 Debug_text_page[];
 s32 Dbg_menu_step_special_weapon(ModeMenuRec *rec) {
     s32 i;
     s8 sel; /* the field's type; s32 gives 35 differing lines, 872 -> 868 B */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     ModeMenuSub *sub = &rec->sub;
 
     switch (rec->sub.step) {
@@ -462,10 +462,10 @@ s32 Dbg_menu_step_special_weapon(ModeMenuRec *rec) {
         /* through Player_work, not D_800B5320; the scalar mode byte gives 8 differing lines (its address is not shared) */
         s16 prev = rec->sub.prev; /* the field's type; s32 gives 17 differing lines, 872 -> 868 B */
 
-        if (prev != ((PL_WORK *)D_800B51B0)->f170) {
-            ((PL_WORK *)D_800B51B0)->f170 = ((PL_WORK *)D_800B51B0)->f172 = prev;
-            if (((PL_WORK *)D_800B51B0)->f170 != 0) {
-                ((PL_WORK *)D_800B51B0)->f44F = 1;
+        if (prev != ((PL_WORK *)Player_work)->f170) {
+            ((PL_WORK *)Player_work)->f170 = ((PL_WORK *)Player_work)->f172 = prev;
+            if (((PL_WORK *)Player_work)->f170 != 0) {
+                ((PL_WORK *)Player_work)->f44F = 1;
             }
             Stage_sync_player_sounds();
             Cd_wait_idle();

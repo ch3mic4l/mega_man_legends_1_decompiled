@@ -2,8 +2,8 @@
  * Stg_talker_turn_to_player_request_513C, _51A4 and _53DC: 168 B, the same asm with its own angle global each).
  * The asm, by record byte offsets:
  * v0 = Bearing_step_toward_angle(lh GLOBAL, lh +0x56, lh +0x64); then lhu +0x56 (reloaded after the call) + v0, andi 0xFFF, sh +0x56;
- * when v0 << 16 is nonzero (the low halfword of the turn), func_80032488(rec) and return; else when Camera_is_blending() is
- * nonzero, the same; else Player_post_request(rec + 0x14, 3, 0, lb +0xC (loaded after that query)), func_800322A8(rec, 8, 0),
+ * when v0 << 16 is nonzero (the low halfword of the turn), Actor_anim_tick_b(rec) and return; else when Camera_is_blending() is
+ * nonzero, the same; else Player_post_request(rec + 0x14, 3, 0, lb +0xC (loaded after that query)), Actor_anim_select_yaw_pose(rec, 8, 0),
  * sb 1 at +9, then lbu +8 (after the call) + 1, sb +8.
  * Doubles (ftcov1d_fixture.h, every call logged with the record at its entry): the turn returns a per-case value, among
  * them 0x10000 and -0x10000 (nonzero words whose low halfword is 0: the branch takes the halfword) and values that carry

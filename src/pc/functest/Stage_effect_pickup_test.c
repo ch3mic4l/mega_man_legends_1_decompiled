@@ -3,7 +3,7 @@
  * build's split, in the order of its accesses (rec = the argument, k = the byte rec+3, a = the byte rec+0xA):
  *
  *   - r = the UNSIGNED halfword at Pickup_reach + k*8 + a*2; lim = 2r + 0x64 (words);
- *   - x: (s16)D_800B51C4 - (s16)rec[0x38] + r + 0x32 > lim (unsigned compare): return;
+ *   - x: (s16)Player_work_pos - (s16)rec[0x38] + r + 0x32 > lim (unsigned compare): return;
  *   - z: (s16)D_800B51C8 - (s16)rec[0x3C] + r + 0x32 > lim (unsigned): return;
  *   - y: (s16)D_800B51C6 - (s16)rec[0x3A] + r > 2r + 0x96 (unsigned): return;
  *   - rec[8] = 5 (before the call);
@@ -28,7 +28,7 @@
 #define OFF_TAB0 0x0008A678u  /* Pickup_amounts */
 #define OFF_TAB1 0x0008A680u  /* Pickup_life_amounts */
 #define OFF_ROW 0x000C1B6Bu   /* Game_stage_mode (a byte) */
-#define OFF_PX 0x000B51C4u    /* D_800B51C4 */
+#define OFF_PX 0x000B51C4u    /* Player_work_pos */
 #define OFF_PY 0x000B51C6u
 #define OFF_PZ 0x000B51C8u
 #define ROW_REC 0x00130000u

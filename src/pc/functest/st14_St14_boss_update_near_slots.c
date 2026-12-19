@@ -39,10 +39,10 @@ void functest_st14_St14_boss_update_near_slots(void) {
     static const u32 states[] = {0, 1, 0x10000, (1u << 31), 0xFFFFFFFFu};
     static const s16 values[] = {0, 1, -1, -32768, 32767, 0x1234};
     u8 saved[SIZE]; s8 savedidx[6]; s16 savedrad[6];
-    FtEffect41BC *old = ft_hook_func_800341BC;
+    FtEffect41BC *old = ft_hook_Nearobj_append_single;
     unsigned s, variant, j, k;
     memcpy(saved, ps1ram + BASE, SIZE); memcpy(savedidx, St14_boss_near_joint_indices, 6); memcpy(savedrad, St14_boss_near_radii, 12);
-    ft_hook_func_800341BC = effect;
+    ft_hook_Nearobj_append_single = effect;
     for (s = 0; s < 5; s++) for (variant = 0; variant < 66; variant++) {
         seed = s + variant;
         for (j = 0; j < SIZE; j++) expected[j] = (u8)(j * 43 + seed * 31 + (j >> 3));
@@ -52,6 +52,6 @@ void functest_st14_St14_boss_update_near_slots(void) {
         row = 0; prepare(); __real_st14__St14_boss_update_near_slots((StgRec *)(ps1ram + BASE));
         FT_CHECK(row == 6 && memcmp(ps1ram + BASE, expected, SIZE) == 0);
     }
-    ft_hook_func_800341BC = old; memcpy(ps1ram + BASE, saved, SIZE);
+    ft_hook_Nearobj_append_single = old; memcpy(ps1ram + BASE, saved, SIZE);
     memcpy(St14_boss_near_joint_indices, savedidx, 6); memcpy(St14_boss_near_radii, savedrad, 12);
 }

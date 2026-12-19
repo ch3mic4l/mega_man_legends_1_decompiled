@@ -21,7 +21,7 @@
 void st08__St08_finish_painter_lipstick_scene(StgRec *r);
 
 #define REC 0x001D0000u
-#define PLO 0x000B51B0u /* D_800B51B0, Player_work */
+#define PLO 0x000B51B0u /* Player_work, Player_work */
 #define PL_F0A (PLO + 0x0Au)
 #define A_395C 0x000A395Cu /* D_800A395C */
 #define MAXEV 24

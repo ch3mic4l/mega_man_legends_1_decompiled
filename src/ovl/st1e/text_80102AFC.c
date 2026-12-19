@@ -24,7 +24,7 @@ s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 extern u32 Ending_slot6_pair_10_script_cursor;
 extern s16 Ending_slot6_pair_10_elapsed_ticks;
 void Stg_actor_run_step_and_animate(StgRec *);
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 void Table_lookup_entry_stage(u8 *, u8 *);
 void Pool_defer_class20_free(u8 *arg0);
 extern s8 D_800B5320;
@@ -67,7 +67,7 @@ void Ending_step_actor_movement_mode_00_idle(StgRec *arg0);
 void Ending_move_actor_forward_slow(StgRec *h);
 void Ending_turn_and_move_actor(StgRec *arg0);
 void Math_round_fixed_to_s16(s32 *, s16 *);
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 extern u32 St1e_actor_movement_handlers[];
 void Stg_init_and_run_object(ObjHdr *h);
 void Ending_refresh_model_and_step_actor(StgRec *arg0);
@@ -95,7 +95,7 @@ void Stg_apply_slot6_vertex_pair_12(StgRec *arg0);
 void Ending_chain_actor_anim_01(StgRec *rec) {
     switch (rec->state) {
     case 0:
-        func_800322A8((u8 *)rec, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 1, 0);
         rec->state++;
         break;
     case 1:
@@ -103,23 +103,23 @@ void Ending_chain_actor_anim_01(StgRec *rec) {
         break;
     case 2:
         if (*PS1_P(u8, rec->f98) == 0) {
-            func_800322A8((u8 *)rec, 2, 0);
+            Actor_anim_select_yaw_pose((u8 *)rec, 2, 0);
             rec->state++;
         }
         break;
     case 3:
         if (*PS1_P(u8, rec->f98) == 0x22) {
-            func_800322A8((u8 *)rec, 3, 0x23);
+            Actor_anim_select_yaw_pose((u8 *)rec, 3, 0x23);
             rec->state++;
         }
         break;
     }
 }
 
-/* If state == 0: func_800322A8(rec, 1, 0); state++. */
+/* If state == 0: Actor_anim_select_yaw_pose(rec, 1, 0); state++. */
 void Stg_start_animation_1_b(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 1, 0);
         r->state++;
     }
 }
@@ -130,7 +130,7 @@ void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Ending_step_actor_anim_04(StgRec *rec) {
     switch (rec->state) {
     case 0:
-        func_800322A8((u8 *)rec, 4, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 4, 0);
         rec->state++;
         break;
     case 1:
@@ -145,28 +145,28 @@ void Ending_step_actor_anim_04(StgRec *rec) {
 }
 
 /* The copy of st18 Stg_start_animation_5: animation 0x5 once at state 0.
- * If state == 0: func_800322A8(rec, 5, 0); state++. */
+ * If state == 0: Actor_anim_select_yaw_pose(rec, 5, 0); state++. */
 void Stg_start_animation_5(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 5, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 5, 0);
         r->state++;
     }
 }
 
 /* The copy of st18 Stg_start_animation_6: animation 0x6 once at state 0.
- * If state == 0: func_800322A8(rec, 6, 0); state++. */
+ * If state == 0: Actor_anim_select_yaw_pose(rec, 6, 0); state++. */
 void Stg_start_animation_6(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 6, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 6, 0);
         r->state++;
     }
 }
 
 /* The copy of st18 Stg_start_animation_7: animation 0x7 once at state 0.
- * If state == 0: func_800322A8(rec, 7, 0); state++. */
+ * If state == 0: Actor_anim_select_yaw_pose(rec, 7, 0); state++. */
 void Stg_start_animation_7(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 7, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 7, 0);
         r->state++;
     }
 }
@@ -175,12 +175,12 @@ void Stg_trigger_slot6_vertex_scripts(StgRec *);
 extern u32 Ending_chain_animation_handlers[];
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The second copy in st1e (the suffix rule, docs/naming.md). */
-/* Calls Ending_chain_animation_handlers[f09](rec). If f0D == 0: Math_round_fixed_to_s16(fix, pos) and func_80032488(rec). Then Stg_trigger_slot6_vertex_scripts(rec). */
+/* Calls Ending_chain_animation_handlers[f09](rec). If f0D == 0: Math_round_fixed_to_s16(fix, pos) and Actor_anim_tick_b(rec). Then Stg_trigger_slot6_vertex_scripts(rec). */
 void Stg_step_scheduled_animation_b(StgRec *rec) {
     PS1_FN(StgFn, Ending_chain_animation_handlers[rec->f09])(rec);
     if (rec->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
     Stg_trigger_slot6_vertex_scripts(rec);
 }
@@ -599,7 +599,7 @@ extern s8 Game_stage;
 extern u32 St1e_texture_node_keys[];
 /* The texture animator's one-time spawn, run by Stg_texture_update while the parent's f0F is 0: takes up to five class-0xC0
  * records (a NULL take is skipped) and sets kind 1, f2 = 6, subtype f3 = 0..4, f0F = 1 and the HED node
- * f1C = func_8003AC24(St1e_texture_node_keys[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
+ * f1C = Stage_hed_find_node(St1e_texture_node_keys[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
  * releases the parent (Pool_defer_classC0_free, the deferred class-0xC0 free). Same family in st02, st17 and st1e. */
 void Stg_texture_spawn_set(StgRec *r) {
     StgFxNode *fx;
@@ -618,7 +618,7 @@ void Stg_texture_spawn_set(StgRec *r) {
             fx->f0C = 0;
             fx->f0F = 1;
             key = St1e_texture_node_keys[i + base];
-            fx->f1C = func_8003AC24(key);
+            fx->f1C = Stage_hed_find_node(key);
             if (r->f06 & 0x20) {
                 fx->f06 |= 0x20;
             }

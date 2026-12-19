@@ -14,7 +14,7 @@ _Static_assert(__builtin_types_compatible_p(__typeof__(st1a__Stg_step_scaled_mot
 #define TABLE 0x133000u
 #define TSIZE 0x400u
 enum { SOUND=1, ALLOCATE, ROTATE, SCALE, END };
-extern u8 D_800B51B0[];
+extern u8 Player_work[];
 extern s8 Game_stage_mode;
 typedef struct { unsigned kind; s32 a,b,c; u8 actor[SIZE],table[TSIZE],player[0x600]; s8 difficulty; } Event;
 typedef struct { unsigned count; Event event[5]; } Log;
@@ -111,7 +111,7 @@ void functest_st1a_Stg_step_scaled_motion(void) {
     u8 saved[SIZE],saved_table[TSIZE],saved_player[0x600]; s8 saved_difficulty=Game_stage_mode; unsigned i;
     FtGenHook *old=ft_gen_hook,*old_debris=ft_hook_debris; FtSound *old_sound=ft_hook_Sound_queue_command_at;
     FtRotY *old_rotate=ft_hook_RotMatrixY; FtScaleMat *old_scale=ft_hook_ScaleMatrix;
-    memcpy(saved,ps1ram+BASE,SIZE); memcpy(saved_table,ps1ram+TABLE,TSIZE); memcpy(saved_player,D_800B51B0,0x600);
+    memcpy(saved,ps1ram+BASE,SIZE); memcpy(saved_table,ps1ram+TABLE,TSIZE); memcpy(saved_player,Player_work,0x600);
     for(seed=0;seed<65536;seed++) {
         for(i=0;i<SIZE;i++) initial[i]=(u8)(seed*31u+i*47u);
         for(i=0;i<TSIZE;i++) tables[i]=(u8)(seed*29u+i*53u);
@@ -122,13 +122,13 @@ void functest_st1a_Stg_step_scaled_motion(void) {
         put16(tables+0x100+(seed&255)*2,edges[(mode()/16)%9]);
         memcpy(expect,initial,SIZE); memcpy(expect_tables,tables,TSIZE); memcpy(expect_player,initial_player,0x600); expect_difficulty=(s8)mode(); memset(&wanted,0,sizeof wanted);
         actor=expect; table=expect_tables; player=expect_player; logp=&wanted; model();
-        memcpy(ps1ram+BASE,initial,SIZE); memcpy(ps1ram+TABLE,tables,TSIZE); memcpy(D_800B51B0,initial_player,0x600); Game_stage_mode=(s8)mode(); memset(&actual,0,sizeof actual);
-        actor=ps1ram+BASE; table=ps1ram+TABLE; player=D_800B51B0; logp=&actual;
+        memcpy(ps1ram+BASE,initial,SIZE); memcpy(ps1ram+TABLE,tables,TSIZE); memcpy(Player_work,initial_player,0x600); Game_stage_mode=(s8)mode(); memset(&actual,0,sizeof actual);
+        actor=ps1ram+BASE; table=ps1ram+TABLE; player=Player_work; logp=&actual;
         ft_gen_hook=hook; ft_hook_debris=hook; ft_hook_Sound_queue_command_at=sound; ft_hook_RotMatrixY=rotate; ft_hook_ScaleMatrix=scale;
         st1a__Stg_step_scaled_motion((StgRec *)(actor+REC));
         ft_gen_hook=old; ft_hook_debris=old_debris; ft_hook_Sound_queue_command_at=old_sound; ft_hook_RotMatrixY=old_rotate; ft_hook_ScaleMatrix=old_scale;
         FT_CHECK(memcmp(expect,ps1ram+BASE,SIZE)==0); FT_CHECK(memcmp(expect_tables,ps1ram+TABLE,TSIZE)==0);
-        FT_CHECK(memcmp(expect_player,D_800B51B0,0x600)==0); FT_CHECK(expect_difficulty==Game_stage_mode); FT_CHECK(memcmp(&wanted,&actual,sizeof wanted)==0);
+        FT_CHECK(memcmp(expect_player,Player_work,0x600)==0); FT_CHECK(expect_difficulty==Game_stage_mode); FT_CHECK(memcmp(&wanted,&actual,sizeof wanted)==0);
     }
-    memcpy(ps1ram+BASE,saved,SIZE); memcpy(ps1ram+TABLE,saved_table,TSIZE); memcpy(D_800B51B0,saved_player,0x600); Game_stage_mode=saved_difficulty;
+    memcpy(ps1ram+BASE,saved,SIZE); memcpy(ps1ram+TABLE,saved_table,TSIZE); memcpy(Player_work,saved_player,0x600); Game_stage_mode=saved_difficulty;
 }

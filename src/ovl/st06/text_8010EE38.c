@@ -19,9 +19,9 @@ s32 St06_talk_npc_14_wait_select(StgRec *);
 
 /* State handler (f08) of a scripted actor, the sibling of Stg_talk_npc_step: 0 sets the record up (St06_talk_npc_14_setup), 1 waits for St06_talk_npc_14_wait_select, 2 turns the actor
  * toward the player and, when the turn is done and the window is idle, asks for window 0x14 and sets fAC to 8, 3 waits for the window to close and restores the
- * camera, 4 gives the player back (bit 0x80 of fBD cleared, flag 2 set) and returns to state 1. Every state ends with func_80051B68(actor, 1, -1, 0). */
+ * camera, 4 gives the player back (bit 0x80 of fBD cleared, flag 2 set) and returns to state 1. Every state ends with Hit_queue_test(actor, 1, -1, 0). */
 void St06_step_talk_npc_message_14(StgRec *actor) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 turn;
 
     switch (actor->f08) {
@@ -35,11 +35,11 @@ void St06_step_talk_npc_message_14(StgRec *actor) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, actor->f56, actor->f64);
+        turn = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, actor->f56, actor->f64);
         actor->f56 = (actor->f56 + turn) & 0xFFF;
         if (((u32)turn << 0x10) == 0) {
             if (Camera_is_blending() == 0) {
-                func_80053A08(0, 0x14);
+                Moji_start_stage_message(0, 0x14);
                 actor->anim_id = 8;
                 actor->f08 = actor->f08 + 1;
             }
@@ -59,12 +59,12 @@ void St06_step_talk_npc_message_14(StgRec *actor) {
         }
         break;
     }
-    func_80051B68((u8 *)actor, 1, -1, 0U);
+    Hit_queue_test((u8 *)actor, 1, -1, 0U);
 }
 
 /* State 0 of St06_step_talk_npc_message_14 (also run by St06_talk_npc_14_init_mode); St06_talk_npc_13_setup is the same function. */
 /* Initialises the record: ORs 2 into f00, Table_lookup_entry_stage(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200,
- * f15E = 0x4210, f78 = 0, pos.y = func_80048E6C(record) with f20 (+0x20) = pos.y << 16, f10 (+0x10) = &St06_talk_npc_14_reach_box, f6E, fB0,
+ * f15E = 0x4210, f78 = 0, pos.y = Record_height_probe(record) with f20 (+0x20) = pos.y << 16, f10 (+0x10) = &St06_talk_npc_14_reach_box, f6E, fB0,
  * fB2 and fAC = 0, fAD = 0xFF. */
 void St06_talk_npc_14_setup(StgRec *r) {
     s32 ypos;
@@ -75,7 +75,7 @@ void St06_talk_npc_14_setup(StgRec *r) {
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
-    ypos = func_80048E6C((u8 *)r);
+    ypos = Record_height_probe((u8 *)r);
     r->pos.y = ypos;
     r->f20 = (s32)((u32)ypos << 0x10);
     r->f10 = (s32)PS1_A(St06_talk_npc_14_reach_box);
@@ -88,12 +88,12 @@ void St06_talk_npc_14_setup(StgRec *r) {
 
 extern s32 St06_npc_14_talk_camera_target[4];
 /* State 1 of St06_step_talk_npc_message_14: Stg_talk_npc_wait_select with fBD bit 0x80 (not 0x40); St06_talk_npc_13_wait_select is the same function. */
-/* Returns 1 when D_800B5334 equals the record's address, else 0. On 1: f64 (+0x64) = |func_80031BEC(pos, Player_work pos,
+/* Returns 1 when D_800B5334 equals the record's address, else 0. On 1: f64 (+0x64) = |Bearing_step_yaw(pos, Player_work pos,
  * f56, 0x800)| / 8, the player's f184 = 0, mask 0x02 of its f00 cleared and 0x80 ORed into its byte +0xBD,
  * St06_npc_14_talk_camera_target = (f180[0].vx, f180[0].vy - 0x20, f180[0].vz) and
  * Camera_move_start_scene_hold(St06_npc_14_talk_camera_target, 0x100, Bearing_between_svec(Player_work pos, pos) + 0x800, D_800A396C). */
 s32 St06_talk_npc_14_wait_select(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 turn;
 
     if (PS1_RAM_REF(u32, D_800B5334) == PS1_A(r)) {
@@ -101,10 +101,10 @@ s32 St06_talk_npc_14_wait_select(StgRec *r) {
         SVECTOR *plpos = (SVECTOR *)&pl->pos;
 
         /* Matching form: the bearing call is repeated in each arm, as in the original; the sign test is not cached. */
-        if ((s16)func_80031BEC(pos, plpos, r->f56, 0x800) < 0) {
-            turn = (u32)-(s16)func_80031BEC(pos, plpos, r->f56, 0x800) >> 3;
+        if ((s16)Bearing_step_yaw(pos, plpos, r->f56, 0x800) < 0) {
+            turn = (u32)-(s16)Bearing_step_yaw(pos, plpos, r->f56, 0x800) >> 3;
         } else {
-            turn = (s16)func_80031BEC(pos, plpos, r->f56, 0x800) >> 3; /* matching: the (s16) casts of the turn (without them 6 differing lines, 304 -> 300 B) */
+            turn = (s16)Bearing_step_yaw(pos, plpos, r->f56, 0x800) >> 3; /* matching: the (s16) casts of the turn (without them 6 differing lines, 304 -> 300 B) */
         }
         r->f64 = turn;
         pl->f184 = 0;
@@ -127,7 +127,7 @@ extern u32 St06_timed_motion_actor_handlers[];
  * f32E = rand(); calls the handler St06_timed_motion_actor_handlers[f08] (f08 at +0x08). When mask 0x10 of f32C is set: calls
  * Actor_anim_select_no_yaw_pose(record, fAC, 0) if fAC differs from fAD, else Actor_anim_step_pose(record); unless f08 == 4 it moves f38 and f3A of
  * the group at +0x328 (+/- the signed byte at +0x365 * 0x28 when mask 0x100 of the group's f04 is set, else both by f44 / 2, mask
- * 0xFFF) and stores them to scratchpad 0x150 and 0x158; then Actor_pose_build_yaw(record). Otherwise func_800322A8(record, fAC, fA4).
+ * 0xFFF) and stores them to scratchpad 0x150 and 0x158; then Actor_pose_build_yaw(record). Otherwise Actor_anim_select_yaw_pose(record, fAC, fA4).
  * When mask 8 of the group's f04 is set calls St06_actor_append_near_object_a(record). Ends with Shadow_queue_at_ground(&f180[0], 0xC0, 0x200, 0). */
 void St06_step_timed_motion_actor(ObjHdr *h) {
     StgGrp328 *grp;
@@ -162,7 +162,7 @@ void St06_step_timed_motion_actor(ObjHdr *h) {
         }
         Actor_pose_build_yaw((u8 *)h);
     } else {
-        func_800322A8((u8 *)h, (u8)((StgRec *)h)->anim_id, ((StgRec *)h)->fA4);
+        Actor_anim_select_yaw_pose((u8 *)h, (u8)((StgRec *)h)->anim_id, ((StgRec *)h)->fA4);
     }
     if ((grp->f04 & 8) != 0) {
         St06_actor_append_near_object_a((StgRec *)h);
@@ -218,13 +218,13 @@ void St06_init_timed_motion_actor(StgRec *rec) {
         rec->f09 = 0;
     }
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-    func_800322A8((u8 *)rec, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)rec, 0, 0);
     rec->f15E = 0x4210;
 }
 
 /* When mask 2 of f32C is set calls St06_apply_hit_damage_step_2(); calls the handler St06_f32C_request_actor_mode_handlers[f09] (f09 at +0x09); when mask 1 of f32C is
  * set calls Stg_select_actor_mode(record), clears the halfword over state and f0B and clears mask 1 of f32C; then
- * func_80051B68(record, 1, 0, 0x01000008) and f340 = 0. */
+ * Hit_queue_test(record, 1, 0, 0x01000008) and f340 = 0. */
 void St06_step_actor_modes_with_f32C_requests(StgRec *r) {
     u32 flags;
 
@@ -238,7 +238,7 @@ void St06_step_actor_modes_with_f32C_requests(StgRec *r) {
         ((StgStateHw *)r)->state_f0B = 0;
         r->f32C = flags & 0xFFFE;
     }
-    func_80051B68((u8 *)r, 1, 0, 0x01000008);
+    Hit_queue_test((u8 *)r, 1, 0, 0x01000008);
     r->f340 = 0;
 }
 
@@ -356,7 +356,7 @@ void St06_step_actor_ground_snap_after_wait(StgRec *actor) {
         actor->f330 = actor->f330 - 1;
         return;
     }
-    floor_height = func_80048E6C((u8 *)actor);
+    floor_height = Record_height_probe((u8 *)actor);
     actor->pos.y = floor_height;
     actor->f20 = (s32)((u32)floor_height << 0x10);
     actor->f32C = actor->f32C | 0x81;
@@ -418,7 +418,7 @@ void Stg_step_bounded_turning_move(StgRec *actor) {
             } else {
                 probe.z = probe.z + 0x6C;
             }
-            floor_z = func_80048EA4((u8 *)&probe, NULL, actor->vel_y, actor->f01);
+            floor_z = Map_probe_floor((u8 *)&probe, NULL, actor->vel_y, actor->f01);
             /* matching form: the absolute value of the height difference is spelled out as a ?: so the two sign branches stay */
             if ((floor_z - ((StgMove *)actor)->pos2.y < 0 ? -(floor_z - ((StgMove *)actor)->pos2.y) : floor_z - ((StgMove *)actor)->pos2.y) > 0) {
                 finished = 1;
@@ -430,7 +430,7 @@ void Stg_step_bounded_turning_move(StgRec *actor) {
                 } else {
                     probe.x = probe.x + 0x6C;
                 }
-                floor_x = func_80048EA4((u8 *)&probe, NULL, actor->vel_y, actor->f01);
+                floor_x = Map_probe_floor((u8 *)&probe, NULL, actor->vel_y, actor->f01);
                 /* matching form: absolute value spelled out as a ?: (see above) */
                 if ((floor_x - ((StgMove *)actor)->pos2.y < 0 ? -(floor_x - ((StgMove *)actor)->pos2.y) : floor_x - ((StgMove *)actor)->pos2.y) > 0) {
                     finished = 1;

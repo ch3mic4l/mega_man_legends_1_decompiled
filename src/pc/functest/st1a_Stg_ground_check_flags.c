@@ -49,7 +49,7 @@ void functest_st1a_Stg_ground_check_flags(void) {
     u8 saved[sizeof(expected)];
     unsigned i, c, h, g, f, equal,mode;
     memcpy(saved, ps1ram + REC, sizeof(saved));
-    ft_hook_func_8004B414 = probe; ft_hook_func_80048E6C = ground;
+    ft_hook_Contact_move_actor = probe; ft_hook_Record_height_probe = ground;
     for (c = 0; c < sizeof(masks)/sizeof(masks[0]); c++) for (h = 0; h < 5; h++)
     for (g = 0; g < 4; g++) for (f = 0; f < 4; f++) for (equal = 0; equal < 2; equal++)
     for(mode=0;mode<8;mode++) {
@@ -87,6 +87,6 @@ void functest_st1a_Stg_ground_check_flags(void) {
         FT_CHECK(calls == (gate == 0 ? 2u : 1u));
         FT_CHECK(memcmp(ps1ram + REC, expected, sizeof(expected)) == 0);
     }
-    ft_hook_func_8004B414 = NULL; ft_hook_func_80048E6C = NULL;
+    ft_hook_Contact_move_actor = NULL; ft_hook_Record_height_probe = NULL;
     memcpy(ps1ram + REC, saved, sizeof(saved));
 }

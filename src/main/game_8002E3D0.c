@@ -189,8 +189,8 @@ void Pool_reset_actor_pools(s32 with_players) {
 
     if (with_players != 0) {
         kind = 0;
-        Memory_range_zero(D_800B51B0, D_800B51B0 + 0xBE4 /* PS1-layout: inclusive last word of two complete player records */);
-        POOL_NUMBER_SLOTS(D_800B51B0, 2, 0x5F4);
+        Memory_range_zero(Player_work, Player_work + 0xBE4 /* PS1-layout: inclusive last word of two complete player records */);
+        POOL_NUMBER_SLOTS(Player_work, 2, 0x5F4);
     }
     kind = 0x10;
     Memory_range_zero(Pool_child_effect_records, Pool_child_effect_records + 0x10BC);
@@ -340,7 +340,7 @@ void Stage_spawn_entry_list(u8 *list, s32 place) {
         switch (entry->type) {
         case 0x00:
             if (place != 0) {
-                PL_WORK *player = (PL_WORK *)D_800B51B0 + 1; /* PS1-layout: the second of the two player records */
+                PL_WORK *player = (PL_WORK *)Player_work + 1; /* PS1-layout: the second of the two player records */
 
                 Pool_player_in_use |= (1u << 31) >> entry->h2.b[1];
                 if (entry->h2.b[1] == 0) {
@@ -432,7 +432,7 @@ void Pool_apply_flags(s32 pool_mask, s32 flags) {
     u32 occupied;
 
     if (pool_mask & 1) {
-        PL_WORK *player = (PL_WORK *)D_800B51B0;
+        PL_WORK *player = (PL_WORK *)Player_work;
 
         occupied = Pool_player_in_use;
         for (i = 0; i < 2; i++, player++) {
@@ -948,7 +948,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
 }
 
 /* The pool class of an object id (a record's byte +1): id & 0x10 below 0x20, else id & 0xE0 with 0xA0
- * folded into 0x80. func_80036294 switches on exactly these classes (0, 0x10, 0x20, 0x40, 0x60, 0x80,
+ * folded into 0x80. Nearobj_lookup_id switches on exactly these classes (0, 0x10, 0x20, 0x40, 0x60, 0x80,
  * 0xC0, 0xE0) to pick the pool and its stride; the contact, shadow and stage callers test them too. */
 s32 Pool_class_of_id(u32 id) {
     s32 pool_class;

@@ -37,7 +37,7 @@
 void st05__St05_step_dash_to_point_face_player(StgRec *obj);
 
 #define R 0x00180000u    /* the record's place in RAM */
-#define PLR 0x000B51B0u   /* the player record (D_800B51B0); its position at +0x14, D_800B5274 = +0xC4 */
+#define PLR 0x000B51B0u   /* the player record (Player_work); its position at +0x14, D_800B5274 = +0xC4 */
 #define TAB 0x00131A14u  /* St05_dash_route_points: the position table, 8 bytes per entry (the halfword at +6 is the weight w) */
 #define WR_LEN 0x600u    /* the windows a case writes (and the model reads): the record, the player record, the table */
 #define WP_OFF 0x000B5100u

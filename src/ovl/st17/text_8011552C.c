@@ -118,11 +118,11 @@ void Sce_flag_set(u32);
 void Moji_stop_slot(s32);
 void Hud_row_remove_object(void *);
 void Hud_row5_clear(void);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Fade_start_task(u32);
 void St17_step_air_battle_hp_messages(StgRec *r);
 s32 Stg_health_bar_lock_if_alive(void);
-s32 func_80053A08(s32, s32);
+s32 Moji_start_stage_message(s32, s32);
 extern u32 D_80098A58;
 extern s16 Fade_timer;
 extern u8 D_80098788;
@@ -137,7 +137,7 @@ s32 St17_update_air_battle_remaining_targets(StgRec *arg0);
  * state after setting scene event 0x605. */
 void St17_step_air_battle_605(StgFx *header) {
     StgRec *battle = (StgRec *)header;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (battle->f09) {
     case 0:
@@ -191,7 +191,7 @@ void St17_step_air_battle_605(StgFx *header) {
         battle->f09 += 1;
         break;
     case 6:
-        if ((Fade_timer == 0) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
+        if ((Fade_timer == 0) && (D_80098788 == 0) && (Actor_end_check((u8 *)player) != 0)) {
             player->kind = 3;
             player->f09 = 0;
             battle->f09 += 1;
@@ -220,7 +220,7 @@ void Screen_fx_stop(s32 arg0);
  * Completes by cleaning up the linked record and setting scene event 0x606. */
 void St17_step_air_battle_606(StgFx *header) {
     StgRec *battle = (StgRec *)header;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (battle->f09) {
     case 0:
@@ -234,7 +234,7 @@ void St17_step_air_battle_606(StgFx *header) {
     case 1:
         if (Fade_timer == 0) {
             player->fBD = player->fBD & 0xBF;
-            func_80053A08(4, 5);
+            Moji_start_stage_message(4, 5);
             battle->f0B = 0;
             battle->f09 += 1;
         }
@@ -253,7 +253,7 @@ void St17_step_air_battle_606(StgFx *header) {
         return;
     case 3:
         if (battle->f1C == 0) {
-            func_80053A08(0, 3);
+            Moji_start_stage_message(0, 3);
             Sound_request_mix_fade(0x10);
         } else if (battle->f1C == 0x78) {
             player->fBD = player->fBD | 0x40;
@@ -268,7 +268,7 @@ void St17_step_air_battle_606(StgFx *header) {
         battle->f09 += 1;
         return;
     case 5:
-        if ((Fade_timer == 0) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
+        if ((Fade_timer == 0) && (D_80098788 == 0) && (Actor_end_check((u8 *)player) != 0)) {
             if (D_80098A58 & 0x08000000) {
                 Moji_stop_slot(0);
                 Screen_fx_stop(-1);
@@ -301,7 +301,7 @@ void St17_step_air_battle_606(StgFx *header) {
  * Restores the player, cleans up the linked record and sets scene event 0x607. */
 void St17_step_air_battle_607(StgFx *header) {
     StgRec *battle = (StgRec *)header;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (battle->f09) {
     case 0:
@@ -313,7 +313,7 @@ void St17_step_air_battle_607(StgFx *header) {
     case 1:
         if (Fade_timer == 0) {
             player->fBD = player->fBD & 0xBF;
-            func_80053A08(4, 0xC);
+            Moji_start_stage_message(4, 0xC);
             battle->f0B = 0;
             battle->f09 += 1;
         }
@@ -337,7 +337,7 @@ void St17_step_air_battle_607(StgFx *header) {
         battle->f09 += 1;
         return;
     case 4:
-        if ((Fade_timer == 0) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
+        if ((Fade_timer == 0) && (D_80098788 == 0) && (Actor_end_check((u8 *)player) != 0)) {
             player->kind = 3;
             player->f09 = 0;
             battle->f09 += 1;
@@ -576,7 +576,7 @@ void Actor_work_clear(u8 *);
 /* Step the air-battle lead-in before the active controller phase.
  * Run the timed cues, wait for the CD conditions and advance the scene. */
 void St17_step_air_battle_lead_in(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     /* one counter local per case: a shared one takes other registers (the compare constant is loaded before the add) */
     s32 intro_frame;
     s32 input_frame;
@@ -602,7 +602,7 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
         intro_frame = scene->f1C + 1;
         scene->f1C = intro_frame;
         if (intro_frame == 6) {
-            func_80053A08(0, 1);
+            Moji_start_stage_message(0, 1);
             return;
         }
         if (intro_frame == 10) {
@@ -666,7 +666,7 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
             Moji_stop_slot(0);
             Cd_enqueue_2(0, 1, 0);
         }
-        func_80053A08(0, 0);
+        Moji_start_stage_message(0, 0);
         Sound_queue_command(0x182, 0, 0);
         scene->state += 1;
         return;
@@ -709,19 +709,19 @@ void St17_step_air_battle_hp_messages(StgRec *battle) {
         break;
     case 1:
         if ((s16)current_hp <= max_hp / 4 * 3) {
-            func_80053A08(4, 0xD);
+            Moji_start_stage_message(4, 0xD);
             battle->f0B = 4;
         }
         break;
     case 2:
         if ((s16)current_hp <= max_hp / 2) {
-            func_80053A08(4, 0xE);
+            Moji_start_stage_message(4, 0xE);
             battle->f0B = 4;
         }
         break;
     case 3:
         if ((s16)current_hp <= max_hp / 4) {
-            func_80053A08(4, 0xF);
+            Moji_start_stage_message(4, 0xF);
             battle->f0B = 4;
         }
         break;
@@ -904,7 +904,7 @@ void Stg_dispatch_f04(StgRec *obj) {
 
 extern u8 D_800BBA90;
 extern s8 D_800BBAC8[];
-extern u16 D_800B55E8;
+extern u16 Player_work_saved_pos;
 extern u16 D_800B55EA;
 extern u16 D_800B55EC;
 extern u16 D_800B55F2;
@@ -920,15 +920,15 @@ extern u32 D_800BC7F0;
 void Cd_enqueue_4_id(u32);
 void Camera_init_scene_motion(s32, s32, s32);
 
-extern u8 D_800B51B8;
+extern u8 Player_work_kind;
 extern u8 D_800B51B9;
 extern u8 D_800B5224;
-extern u8 D_800B5226;
+extern u8 Player_work_carry;
 extern u8 D_800B526D;
-extern s32 D_800B55D8;
+extern s32 Player_work_saved_fix;
 extern s32 D_800B55DC;
 extern s32 D_800B55E0;
-extern s16 D_800B55F0;
+extern s16 Player_work_saved_rot;
 extern s16 D_800B55F4;
 extern u8 D_800B55F8;
 extern s16 D_800BBAB0;
@@ -939,11 +939,11 @@ extern u8 St17_cd_load_scene_cues[];
 extern u8 St17_cd_load_scene_after_load_cues[];
 
 /* The step of the stage sequence in its phase before Stg_run_scene_script (the phase is f04, the sub-step f05): 0 sets up the screen (sound 0x5E, two
- * St17_cd_load_scene_spawn_records calls, the tables St17_cd_load_scene_camera_commands/St17_cd_load_scene_cues), 1 waits for func_80042238 on the player, then resets the player and camera words and
+ * St17_cd_load_scene_spawn_records calls, the tables St17_cd_load_scene_camera_commands/St17_cd_load_scene_cues), 1 waits for Actor_end_check on the player, then resets the player and camera words and
  * clears bit 1 of the player flags, 2 queues the CD id 0x20010002 once Fade_timer is 0, 3 waits for Cd_is_reading, switches to the tables
  * St17_cd_load_scene_after_load_camera_commands/St17_cd_load_scene_after_load_cues, clears the sub-steps and goes to the next phase. Scene_check_skip_request sets bit 0 of the state byte. */
 void St17_start_cd_scene(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (rec->f05) {
     case 0:
@@ -964,19 +964,19 @@ void St17_start_cd_scene(StgRec *rec) {
         rec->f05 = rec->f05 + 1;
         break;
     case 1:
-        if (func_80042238((u8 *)pl) != 0) {
-            D_800B51B8 = 3;
+        if (Actor_end_check((u8 *)pl) != 0) {
+            Player_work_kind = 3;
             D_800B51B9 = 1;
             D_800B55F8 = 0x30;
-            D_800B5226 = 0;
+            Player_work_carry = 0;
             D_800B5224 = 0;
-            D_800B55E8 = 0;
+            Player_work_saved_pos = 0;
             D_800B55EA = 0;
             D_800B55EC = 0;
-            D_800B55D8 = 0;
+            Player_work_saved_fix = 0;
             D_800B55DC = 0;
             D_800B55E0 = 0;
-            D_800B55F0 = 0;
+            Player_work_saved_rot = 0;
             D_800B55F2 = 0;
             D_800B55F4 = 0;
             D_800B526D |= 0x10;
@@ -1057,7 +1057,7 @@ extern s8 D_800A395C;
 /* Sets the player's initial pose and starts the screen effect before entering the playable battle.
  * Sub-step 2 requests stage 0x17 area 3 at y = -0x5C1. */
 void St17_start_playable_scene(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (scene->f05) {
     case 0:
@@ -1149,7 +1149,7 @@ void Pool_defer_class20_free(u8 *arg0);
  * Stg_select_script_pair(1), case 0x32 Stg_select_script_pair(2), case 0x46 Stg_select_script_pair(0). After the switch,
  * always Stg_script_pair_advance_player(player). */
 void St17_cue_01_place_player_and_select_scripts(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (obj->f10) {
     case 0:
@@ -1199,7 +1199,7 @@ extern u8 St17_entry_2_spawn_records[];
 void St17_cue_02_00_request_entry_2(StgRec *controller) {
     if (controller->f10 == 0) {
         D_800BBA90 = 0;
-        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
+        ((PL_WORK *)Player_work)->f00 &= 0xFD;
         Scene_spawn_record(St17_entry_2_spawn_records);
         St17_request_entry_2arg(0, 2);
     }
@@ -1585,7 +1585,7 @@ extern u8 St17_scene_03_cues[];
 /* Starts the pre-battle scene, waiting for the CD drive and player setup.
  * Queues data ID 0x20010003 and advances the phase after the drive clears. */
 void St17_queue_scene_data_03(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (scene->f05) {
     case 0:
@@ -1600,7 +1600,7 @@ void St17_queue_scene_data_03(StgRec *scene) {
         scene->f05 = scene->f05 + 1;
         break;
     case 1:
-        if (func_80042238((u8 *)player) != 0) {
+        if (Actor_end_check((u8 *)player) != 0) {
             player->kind = 3;
             player->f09 = 1;
             player->carry = 1;
@@ -1704,7 +1704,7 @@ void St17_step_scene_data_03_timeline(StgRec *controller) {
 /* Prepares the player and screen effect for stage 0x17 area 3.
  * When state mask 0x02 is set, waits for the CD cue 0xB0 before requesting the scene. */
 void St17_start_playable_scene_with_cue_B0(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (scene->f05) {
     case 0:
@@ -1784,7 +1784,7 @@ void Stg_sequence_pair_select_second_2B78(s32 arg0);
 /* On entry, places the player and the two linked actors at fixed positions.
  * Starts both player script cursors, switches their clips at tick 0x1E and steps both scripts each call. */
 void St17_place_player_and_links_for_timeline(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     StgRec *first_link;
     StgRec *second_link;
     s32 tick;
@@ -1835,7 +1835,7 @@ void St17_place_player_and_links_for_timeline(StgRec *scene) {
         Stg_sequence_pair_select_second_2B78(2);
     }
     St17_draw_subtractive_fade_tile(scene);
-    St17_step_player_byte_script_pair((PL_WORK *)D_800B51B0);
+    St17_step_player_byte_script_pair((PL_WORK *)Player_work);
 }
 
 
@@ -1844,7 +1844,7 @@ void St17_place_player_and_links_for_timeline(StgRec *scene) {
 void St17_step_timeline_cue_02_player_scripts(StgRec *scene) {
     switch (scene->f10) {
     case 0x19:
-        ((PL_WORK *)D_800B51B0)->f448 = 0x82;
+        ((PL_WORK *)Player_work)->f448 = 0x82;
         Stg_sequence_pair_select_second_2B78(3);
         break;
     case 0x23:
@@ -1859,7 +1859,7 @@ void St17_step_timeline_cue_02_player_scripts(StgRec *scene) {
         break;
     }
     St17_draw_subtractive_fade_tile(scene);
-    St17_step_player_byte_script_pair((PL_WORK *)D_800B51B0);
+    St17_step_player_byte_script_pair((PL_WORK *)Player_work);
 }
 
 extern u8 St17_scene_03_unlock_spawn_records[];
@@ -1875,8 +1875,8 @@ void St17_step_timeline_unlock_and_spawn_records(StgRec *stg) {
 
     if (stg->f10 == 0) {
         lock_clear = ~2;
-        ((PL_WORK *)D_800B51B0)->f448 = 0;
-        ((PL_WORK *)D_800B51B0)->f00 &= lock_clear;
+        ((PL_WORK *)Player_work)->f448 = 0;
+        ((PL_WORK *)Player_work)->f00 &= lock_clear;
         PS1_P(StgRec, stg->f28)->f00 &= lock_clear;
         PS1_P(StgRec, stg->f24)->f00 &= lock_clear;
         Scene_spawn_record(St17_scene_03_unlock_spawn_records);
@@ -1913,7 +1913,7 @@ void St17_step_timeline_release_and_cue_B0(StgRec *scene) {
     }
     switch (scene->f06) {
     case 0:
-        player = (PL_WORK *)D_800B51B0;
+        player = (PL_WORK *)Player_work;
         player->f00 |= 2;
         /* NEEDED: caching both f28 reads changes 19 lines and shrinks 444 B to 436 B. */
         linked = PS1_P(u8, scene->f28);
@@ -1972,7 +1972,7 @@ void St17_cue_timeline_03_spawn_record_and_set_mode_2(StgRec *obj) {
     if (obj->f10 == 1) {
         obj->f05 = 4;
         obj->state = obj->state & 0x7F;
-        pl = (PL_WORK *)D_800B51B0;
+        pl = (PL_WORK *)Player_work;
         pl->f00 &= mask;
         linked_bytes = PS1_P(u8, obj->f28);
         *linked_bytes &= mask;
@@ -2016,7 +2016,7 @@ void St17_cue_timeline_03_mask_80_and_request_0A(StgRec *obj) {
 /* Requests stage 0x17 at entry `entry`, placed at the player's saved pose: Stage_request_entry = entry,
  * D_800C356C[0] = -1, Stage_request_stage = 0x17, D_800C356D[0] = 0, D_800C3571[0] and D_800C3570[0] = 0xFF,
  * and D_800C3560, D_800C3562, D_800C3564, D_800C356A from PL_WORK savedPos x, y, z and savedRot y
- * (D_800B55E8..EC, D_800B55F2). unused_0 is not used. _b in text_80119474.c is the same code. */
+ * (Player_work_saved_pos..EC, D_800B55F2). unused_0 is not used. _b in text_80119474.c is the same code. */
 void St17_set_stage17_entry_request_saved_pose_a(u8 *unused_0, s32 entry) {
     Stage_request_entry = entry;
     D_800C356C[0] = -1;
@@ -2024,7 +2024,7 @@ void St17_set_stage17_entry_request_saved_pose_a(u8 *unused_0, s32 entry) {
     D_800C356D[0] = 0;
     D_800C3571[0] = 0xFF;
     D_800C3570[0] = 0xFF;
-    D_800C3560[0] = D_800B55E8;
+    D_800C3560[0] = Player_work_saved_pos;
     D_800C3562[0] = D_800B55EA;
     D_800C3564[0] = D_800B55EC;
     D_800C356A[0] = D_800B55F2;
@@ -2122,7 +2122,7 @@ void Stg_sequence_pair_select_second_2B78(s32 script_index) {
 
 /* One step of the two byte scripts: each reads the entry after its position, 0x7E holds the position, 0x7F wraps it to the start,
  * anything else advances it; the entry now at each position is kept (cur, prev) and copied to the player's bytes 0x168 and 0x169
- * (`player` is Player_work, D_800B51B0). */
+ * (`player` is Player_work, Player_work). */
 void St17_step_player_byte_script_pair(PL_WORK *player) {
     StgVoicePair *voice = St17_sequence_pair_cursor_2B78;
     s8 next; /* s8: as s32 it is 22 lines off, 220 B against 224 B */
@@ -2168,7 +2168,7 @@ extern u8 St17_scene_06_cues[];
 /* Starts the pre-battle scene, waiting for the CD drive and player setup.
  * Queues data ID 0x20010006 and advances the phase after the drive clears. */
 void St17_queue_scene_data_06(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (scene->f05) {
     case 0:
@@ -2186,7 +2186,7 @@ void St17_queue_scene_data_06(StgRec *scene) {
         scene->f05 = scene->f05 + 1;
         /* fall through */
     case 2:
-        if (func_80042238((u8 *)player) != 0) {
+        if (Actor_end_check((u8 *)player) != 0) {
             player->kind = 3;
             player->f09 = 1;
             player->carry = 1;
@@ -2286,7 +2286,7 @@ void St17_step_scene_data_06_timeline(StgRec *controller) {
 /* Prepares the player and screen effect for stage 0x17 area 3.
  * When state mask 0x02 is set, waits for the CD cue 0xB1 before requesting the scene. */
 void St17_start_playable_scene_with_cue_B1(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (scene->f05) {
     case 0:
@@ -2370,7 +2370,7 @@ void St17_cue_timeline_06_spawn_records_and_set_mode_1(StgRec *record) {
 
     if (record->f10 == 0) {
         mask = ~2; /* a register mask shared by the three clears; literal ~2 each time compiles differently */
-        pl = (PL_WORK *)D_800B51B0;
+        pl = (PL_WORK *)Player_work;
         pl->f448 = 0;
         pl->f00 &= mask;
         link = PS1_P(StgRec, record->f24);
@@ -2404,7 +2404,7 @@ void St17_cue_timeline_06_release_links_and_set_mode_3(StgRec *record) {
 
     obj = PS1_P(u8, record->f24);
     if (record->f10 == 0) {
-        pl = (PL_WORK *)D_800B51B0;
+        pl = (PL_WORK *)Player_work;
         pl->f00 |= 2;
         count = obj[8] + 1; /* read first and stored last: kept for the match (plain obj[8] += 1 stores in the other order) */ /* PS1-layout */
         obj[0] |= 2; /* PS1-layout */

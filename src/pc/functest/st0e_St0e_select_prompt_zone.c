@@ -41,7 +41,7 @@ static const Ps1FnTable table = {entries, names, 1, NULL, 0};
 void functest_st0e_St0e_select_prompt_zone(void) {
     u8 saved[sizeof(StgRec)]; u32 save_table[6];
     s8 stage = D_800C1B62[0]; u16 mask = D_800C1C84;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s16 x = player->pos.x, z = player->pos.z;
     FtGenHook *old = ft_gen_hook; FtFlagQuery *oldflag = ft_hook_Sce_flag_test;
     StgRec *r = (StgRec *)(ps1ram + REC); StgRec want;

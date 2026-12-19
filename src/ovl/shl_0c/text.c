@@ -6,7 +6,7 @@
 #include "actorhelpers.h"
 
 extern u16 D_800B52CC;
-extern u16 D_800B52EC;
+extern u16 Player_work_btn_special_attack;
 s32 Actor_has_weapon_action(s8 *arg0);
 
 extern u32 Shl0c_state_handlers[];
@@ -25,7 +25,7 @@ extern u8 Shl0c_collision_bounds[];
 /* Init handler (f08 == 0): registers the record, aims it along the player's facing scaled by Shl0c_variant_scales[f0F], and seeds its position from
  * the player's sound position f3C8 one step ahead, then steps to the next state. */
 void Shl_initialize_player_bound_effect(StgRec *rec) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     MATRIX *matrix;
     SVECTOR angles;
     StgPos origin;
@@ -116,13 +116,13 @@ void Shl_update_player_bound_effect(StgRec *rec) {
         rec->fB4 = 0x02808080;
         if (rec->fC4 & 0x0C000000) {
             rec->fB4 = 0x02E0E0E0;
-            player_flags = D_800B51B0 + 0x44C; /* PS1-layout */ /* address in a register shared by the load and the store, as in the other arm */
+            player_flags = Player_work + 0x44C; /* PS1-layout */ /* address in a register shared by the load and the store, as in the other arm */
             *player_flags |= 3; /* PS1-layout */
         } else if (Shl_test_nearby_record_bearing(rec) & 0xFF) { /* NEEDED mask 0xFF: removed, 12 differing lines, 672 -> 668 B (formlint) */
-            player_flags = D_800B51B0 + 0x44C; /* PS1-layout */
+            player_flags = Player_work + 0x44C; /* PS1-layout */
             *player_flags |= 1; /* PS1-layout */
         }
-        timer = (s16 *)(D_800B51B0 + 0x55A); /* PS1-layout */ /* the address is kept in a register across the load and the store; reading it directly reloads it */
+        timer = (s16 *)(Player_work + 0x55A); /* PS1-layout */ /* the address is kept in a register across the load and the store; reading it directly reloads it */
         if (*timer == 0) { /* PS1-layout */
             Sound_queue_command_at(0x135, &rec->pos);
             Pool_defer_child_effect_free((u8 *)rec);
@@ -133,7 +133,7 @@ void Shl_update_player_bound_effect(StgRec *rec) {
             matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
             angles.vx = Camera_get_shot_pitch();
             angles.vz = 0;
-            angles.vy = (u16)((PL_WORK *)D_800B51B0)->rot.y & 0xFFF;
+            angles.vy = (u16)((PL_WORK *)Player_work)->rot.y & 0xFFF;
             RotMatrixYXZ(&angles, matrix);
             work_vec.vz = Shl0c_variant_scales[(s8)rec->f0F];
             work_vec.vy = work_vec.vz;
@@ -146,7 +146,7 @@ void Shl_update_player_bound_effect(StgRec *rec) {
             rec->vel_x = (u32)(work_vec.vx * 5) >> 1;
             rec->vel_y = (u32)(work_vec.vy * 5) >> 1;
             rec->vel_z = (u32)(work_vec.vz * 5) >> 1;
-            origin = ((PL_WORK *)D_800B51B0)->weapon_pos;
+            origin = ((PL_WORK *)Player_work)->weapon_pos;
             ((StgMove *)rec)->fix.x = (s32)((u32)(s32)origin.x << 16) + (s32)((u32)(s32)rec->vel_x << 10);
             pos_x = ((StgRecPosHalves *)rec)->f1C_hi; /* PS1-layout */ /* read early (before the fix.y store) to match the original load order and register */
             ((StgMove *)rec)->fix.y = (s32)((u32)(s32)origin.y << 16) + (s32)((u32)(s32)rec->vel_y << 10);
@@ -171,8 +171,8 @@ void Shl_update_player_bound_effect(StgRec *rec) {
  * Actor_has_weapon_action succeeds; otherwise one. The player-bound effect's end gate;
  * the same family as shl_0d's copy. */
 s32 Shl_test_player_effect_end(void) {
-    if (D_800B52CC & D_800B52EC) {
-        if (Actor_has_weapon_action((s8 *)D_800B51B0) != 0) {
+    if (D_800B52CC & Player_work_btn_special_attack) {
+        if (Actor_has_weapon_action((s8 *)Player_work) != 0) {
             return 0;
         }
     }
@@ -182,7 +182,7 @@ s32 Shl_test_player_effect_end(void) {
 
 extern s32 Shl0c_contact_radii[];
 
-/* PS1-layout: the four words at 0xBC of the record, the sub-blocks func_800341BC works on (offsets from the record start). */
+/* PS1-layout: the four words at 0xBC of the record, the sub-blocks Nearobj_append_single works on (offsets from the record start). */
 typedef struct {
     u8 pad0[0xBC];
     u32 fBC;        /* 0xBC */
@@ -192,7 +192,7 @@ typedef struct {
 } StgSubWords;
 STATIC_ASSERT(sizeof(StgSubWords) == 0xCC, stgsubwords_size);
 
-/* pos = (fix + (f44/f46/f48 << 10)) >> 16 per axis; calls func_800341BC with it and
+/* pos = (fix + (f44/f46/f48 << 10)) >> 16 per axis; calls Nearobj_append_single with it and
  * Shl0c_contact_radii[f0F] twice (output block +0xC4 with 0x02000001, then +0xBC with 0x28000001 and
  * 0x4000); then zeroes the four words at +0xBC..+0xC8. */
 /* Registers two contact areas ahead of the fixed-point position using
@@ -206,8 +206,8 @@ void Shl_update_player_effect_contact(StgRec *rec) {
     pos.x = (s32)((u32)mv->fix.x + ((u32)(s32)rec->vel_x << 10)) >> 16;
     pos.y = (s32)((u32)mv->fix.y + ((u32)(s32)rec->vel_y << 10)) >> 16;
     pos.z = (s32)((u32)mv->fix.z + ((u32)(s32)rec->vel_z << 10)) >> 16;
-    func_800341BC((u8 *)&pos, Shl0c_contact_radii[(s8)rec->f0F], 0, 0, rec->f01, (u8 *)w + 0xC4 /* PS1-layout */, 0x02000001, 0, 0x80);
-    func_800341BC((u8 *)&pos, Shl0c_contact_radii[(s8)rec->f0F], 0, 0x4000, rec->f01, (u8 *)w + 0xBC /* PS1-layout */, 0x28000001, 0, 0x80);
+    Nearobj_append_single((u8 *)&pos, Shl0c_contact_radii[(s8)rec->f0F], 0, 0, rec->f01, (u8 *)w + 0xC4 /* PS1-layout */, 0x02000001, 0, 0x80);
+    Nearobj_append_single((u8 *)&pos, Shl0c_contact_radii[(s8)rec->f0F], 0, 0x4000, rec->f01, (u8 *)w + 0xBC /* PS1-layout */, 0x28000001, 0, 0x80);
     w->fBC = 0;
     w->fC0 = 0;
     w->fC4 = 0;
@@ -223,7 +223,7 @@ extern s32 Shl_record_bearing_half_angles[];
  * squared distance 999999 inside an open bearing window around the player's yaw
  * (half-angle Shl_record_bearing_half_angles[f0F]); otherwise zero. */
 s32 Shl_test_nearby_record_bearing(StgRec *rec) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     StgPos player_pos;
     StgPos player_rot;
     StgPos other_pos;

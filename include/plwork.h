@@ -23,16 +23,16 @@ PS1_LAYOUT(PlTail, 0x100);
 
 /* One unsigned byte of Player_work at a constant offset. Use only where the
  * typed PL_WORK view changes codegen and a byte match needs this exact access.
- * This is the only allowed byte-offset form. Bare D_800B51B0[n] remains banned
+ * This is the only allowed byte-offset form. Bare Player_work[n] remains banned
  * in .c files (HARDHAND5-Q1 (a), user 2026-12-15). */
-#define PLW_U8(off) D_800B51B0[off]
+#define PLW_U8(off) Player_work[off]
 
-/* The player's actor record at D_800B51B0 (Player_work, 0x5F4 bytes; CLAUDE.md "Key facts"; PL_WORK is Capcom's name for the type, docs/naming.md).
- * main's code treats D_800B51B0 as two records 0x5F4 apart (a second player slot).
+/* The player's actor record at Player_work (0x800B51B0, 0x5F4 bytes; CLAUDE.md "Key facts"; PL_WORK is Capcom's name for the type, docs/naming.md).
+ * main's code treats Player_work as two records 0x5F4 apart (a second player slot).
  *
  * One declaration for main and every overlay: a byte array, as before (an aggregate here would change how main's -G0 and small-extern
- * addressing sees it), and the typed record is a view of it: `PL_WORK *pl = (PL_WORK *)D_800B51B0;`. Never spell a field of it as
- * `D_800B51B0 + n` when a name below covers it, and never as a symbol of its own (D_800B51C4 etc. are other symbols, playerpos.h).
+ * addressing sees it), and the typed record is a view of it: `PL_WORK *pl = (PL_WORK *)Player_work;`. Never spell a field of it as
+ * `Player_work + n` when a name below covers it, and never as a symbol of its own (Player_work_pos etc. are other symbols, playerpos.h).
  *
  * PS1-layout: offsets in the comments. The first 0x64 bytes are the same "mover" part as StgRec's (stgrec.h StgMove). Only the fields
  * the code reads or writes are named; the gaps are padding. */
@@ -232,7 +232,7 @@ STATIC_ASSERT(STG_OFF(PL_WORK, f4F4.f4FE) == 0x4FE, plwork_off_f4FE);
 STATIC_ASSERT(STG_OFF(PL_WORK, f4F4.f51E) == 0x51E, plwork_off_f51E);
 #endif
 
-extern u8 D_800B51B0[];
+extern u8 Player_work[];
 
 /* PL_BASE_FROM_F09(pl, f09_ptr): the PL_WORK record's base, given the record `pl` and `f09_ptr`, a pointer to its byte f09 that the
  * original holds in a saved register across calls and steps back to the base for a callee taking the record. PS1: f09_ptr - 9 (the

@@ -31,7 +31,7 @@ static void check_memory(void) {
     read_request(request);
     FT_CHECK(memcmp(active, actor_expected, sizeof actor_expected) == 0);
     FT_CHECK(memcmp(bound, bound_expected, sizeof bound_expected) == 0);
-    FT_CHECK(memcmp(D_800B51B0, player_expected, sizeof player_expected) == 0);
+    FT_CHECK(memcmp(Player_work, player_expected, sizeof player_expected) == 0);
     FT_CHECK(memcmp(request, request_expected, sizeof request) == 0);
 }
 static long long finish(int kind, long long a, long long b, long long c) {
@@ -41,7 +41,7 @@ static long long finish(int kind, long long a, long long b, long long c) {
     active[0xA] = actor_expected[0xA] = 0x93;
     active[0xB] = actor_expected[0xB] = 0x27;
     put32(player_expected + 0x430, 0xAABBCCDDu);
-    memcpy(&((PL_WORK *)D_800B51B0)->savedFix.z, player_expected + 0x430, 4);
+    memcpy(&((PL_WORK *)Player_work)->savedFix.z, player_expected + 0x430, 4);
     put16(bound + 0x44, 0x7654);
     put16(bound_expected + 0x44, 0x7654);
     request_expected[0] = 0x96;
@@ -58,7 +58,7 @@ static void run_case(u32 frame, u32 fixed) {
     put32(player_before + 0x430, fixed);
     memcpy(active, actor_before, sizeof actor_before);
     memcpy(bound, bound_before, sizeof bound_before);
-    memcpy(D_800B51B0, player_before, sizeof player_before);
+    memcpy(Player_work, player_before, sizeof player_before);
     memcpy(actor_expected, actor_before, sizeof actor_expected);
     memcpy(bound_expected, bound_before, sizeof bound_expected);
     memcpy(player_expected, player_before, sizeof player_expected);
@@ -87,7 +87,7 @@ void functest_st06_Stg_advance_player_entry1(void) {
     unsigned place, i, frame, value;
     bound = ps1ram + 0x198000;
     memcpy(saved_bound, bound, sizeof saved_bound);
-    memcpy(saved_player, D_800B51B0, sizeof saved_player);
+    memcpy(saved_player, Player_work, sizeof saved_player);
     read_request(saved_request);
     ft_gen_hook = finish;
     for (place = 0; place < 2; place++) {
@@ -110,7 +110,7 @@ void functest_st06_Stg_advance_player_entry1(void) {
         memcpy(active, saved_actor, sizeof saved_actor);
     }
     memcpy(bound, saved_bound, sizeof saved_bound);
-    memcpy(D_800B51B0, saved_player, sizeof saved_player);
+    memcpy(Player_work, saved_player, sizeof saved_player);
     write_request(saved_request);
     ft_gen_hook = old;
 }

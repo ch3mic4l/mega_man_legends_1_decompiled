@@ -47,7 +47,7 @@ s32 Nearobj_slot_take(u8 *effect, s32 row_addr) {
     return -1;
 }
 
-/* Takes one slot out of the near-object mask: clears bit (31 - id) of Nearobj_slot_mask (the 24 top bits select near objects, func_800341BC reads the mask), id the signed byte the caller
+/* Takes one slot out of the near-object mask: clears bit (31 - id) of Nearobj_slot_mask (the 24 top bits select near objects, Nearobj_append_single reads the mask), id the signed byte the caller
  * passes (the object's id, the byte +0xD of a stage record); the shift uses the low 5 bits (the PS1 instruction; PS1_SHIFT_COUNT masks the count on the host only, a count of 32 or
  * more or a negative one being undefined in C, and the test covers all 256 byte values). MATCHING at -G0 (lui/lw and lui/sw per access; at -G32 the scalar
  * would be $gp-relative); its pc_functest test stays as the equivalence test. */
@@ -104,7 +104,7 @@ MATRIX *Player_build_view_matrix(MATRIX *out, s32 player_slot, s32 pitch) {
     angles.vz = 0;
     RotMatrixYXZ(&angles, &rotation);
     TransposeMatrix(&rotation, &view);
-    eye_offset.vx = -*(s16 *)((u8 *)D_800B51C4 + player_offset);
+    eye_offset.vx = -*(s16 *)((u8 *)Player_work_pos + player_offset);
     eye_offset.vy = 0x96 - *(s16 *)((u8 *)D_800B51C6 + player_offset);
     eye_offset.vz = -*(s16 *)((u8 *)D_800B51C8 + player_offset);
     ApplyMatrixLV(&view, &eye_offset, (VECTOR *)&view.t[0]);

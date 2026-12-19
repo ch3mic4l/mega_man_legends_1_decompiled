@@ -18,8 +18,8 @@
 extern u16 Game_stage;
 void Actor_pose_build_yaw(u8 *arg0);
 void Actor_anim_unpack_pose(u8 *arg0);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *rec);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_tick_b(void *rec);
 void Stg_script_cursors_advance(void);
 extern s32 D_800C4C58;
 void Scene_clear_spawned_actor_tracking(void);
@@ -32,8 +32,8 @@ void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
-extern s8 D_800C1B10;
+s32 Moji_start_stage_message(s32, s32);
+extern s8 Game_work;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void Pool_release_small_effect(u8 *arg0);
 void Pool_defer_class60_free(u8 *arg0);
@@ -186,7 +186,7 @@ void St19_countdown_then_wait_player_not_below(St19Rec344 *arg0);
 void St19_start_clip_01_with_sound_1B4(StgRec *arg0);
 void St19_reset_speed_y_on_fA6_mask_01(StgRec *arg0);
 void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
-s32 func_8004B414(u8 *);
+s32 Contact_move_actor(u8 *);
 void St19_step_actor_fall_and_impact(StgRec *arg0);
 void St19_step_paired_part_actor_state_04_idle(StgRec *);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
@@ -251,7 +251,7 @@ void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
 void Stg_idle_tile_cube_5(StgRec *arg0);
 void Stg_idle_tile_cube_6(StgRec *arg0);
 extern u32 St19_event_object_handlers[];
-void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
+void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val);
 void Stg_step_and_queue_near_entry(ObjHdr *h);
 extern u32 St19_event_object_mode_handlers[];
 void Stg_event_object_run(StgRec *arg0);
@@ -312,17 +312,17 @@ void Scene_step_script_record(void);
 void Scene_reset_script_counters(void);
 void Pool_apply_flags(s32, s32);
 void Stg_select_script_pair(s32);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 u8 *Scene_spawn_record(u8 *);
-extern s8 D_800B51B8;
+extern s8 Player_work_kind;
 extern u8 D_800B55F8;
 extern s8 D_800B5224;
-extern s8 D_800B5226;
-extern s16 D_800B55F0;
+extern s8 Player_work_carry;
+extern s16 Player_work_saved_rot;
 extern s16 D_800B55F2;
 extern s16 D_800B55F4;
-extern s32 D_800B55D8;
-extern s16 D_800B55E8;
+extern s32 Player_work_saved_fix;
+extern s16 Player_work_saved_pos;
 extern s16 D_800B55EA;
 extern s16 D_800B55EC;
 extern s32 D_800B55DC;
@@ -613,12 +613,12 @@ void Stg_step_model_row_script_pair_rows_10_12(StgRec *r, St19ScriptCur *sc) {
 }
 
 /* Slot 0 of the step table St19_actor_clip_phases, the copy of St19_turn_start_animation_1_then_unpack_pose (St19_group_09_phases). On
- * state 0 turns the actor to yaw f56 = -0x600, starts clip 1 (func_800322A8(rec, 1, 0)) and advances state; every
+ * state 0 turns the actor to yaw f56 = -0x600, starts clip 1 (Actor_anim_select_yaw_pose(rec, 1, 0)) and advances state; every
  * call then unpacks the pose (Actor_anim_unpack_pose) and builds it (Actor_pose_build_yaw). */
 void St19_turn_start_animation_1_then_unpack_pose_b(StgRec *r) {
     if (r->state == 0) {
         r->f56 = -0x600;
-        func_800322A8((u8 *)r, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 1, 0);
         r->state = r->state + 1;
     }
     Actor_anim_unpack_pose((u8 *)r);
@@ -634,7 +634,7 @@ void St19_step_actor_clip_02(StgRec *actor) {
         actor->pos.y = -1;
         actor->pos.z = 0x258;
         actor->f56 = -0x300;
-        func_800322A8((u8 *)actor, 2, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 2, 0);
         actor->state++;
         /* fallthrough */
     case 1:
@@ -642,7 +642,7 @@ void St19_step_actor_clip_02(StgRec *actor) {
         Actor_pose_build_yaw((u8 *)actor);
         return;
     case 2:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         return;
     }
 }
@@ -656,11 +656,11 @@ void St19_step_actor_clip_03_walk_left(StgRec *actor) {
         actor->pos.y = -1;
         actor->pos.z = 0x258;
         actor->f56 = 0x480;
-        func_800322A8((u8 *)actor, 3, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 3, 0);
         actor->state++;
         /* fallthrough */
     case 1:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         actor->pos.x -= 2;
         return;
     }
@@ -672,11 +672,11 @@ void St19_step_actor_left_from_x_514(StgRec *actor) {
     switch (actor->state) {
     case 0:
         actor->pos.x = -0x514;
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         actor->state++;
         /* fallthrough */
     case 1:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         actor->pos.x--;
         return;
     }
@@ -690,7 +690,7 @@ void St19_step_actor_clip_04(StgRec *actor) {
         actor->pos.x = -0x672;
         actor->pos.y = -0xA;
         actor->pos.z = 0x28A;
-        func_800322A8((u8 *)actor, 4, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 4, 0);
         actor->state++;
         /* fallthrough */
     case 1:
@@ -698,7 +698,7 @@ void St19_step_actor_clip_04(StgRec *actor) {
         Actor_pose_build_yaw((u8 *)actor);
         return;
     case 2:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         return;
     }
 }
@@ -711,7 +711,7 @@ void St19_step_actor_clip_05(StgRec *actor) {
         actor->pos.x = -0x9F6;
         actor->pos.z = 0x186;
         actor->f56 = 0x200;
-        func_800322A8((u8 *)actor, 5, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 5, 0);
         actor->state++;
         /* fallthrough */
     case 1:
@@ -719,7 +719,7 @@ void St19_step_actor_clip_05(StgRec *actor) {
         Actor_pose_build_yaw((u8 *)actor);
         return;
     case 2:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         return;
     }
 }
@@ -758,7 +758,7 @@ extern u32 St19_group_actor_phases[];
 void Stg_step_model_row_halfword_script_pair_2A_40(void *arg0, void *arg1);
 /* Per-frame step of st19's group actor (an outer ObjCall handler, `St19_pool_40_kind_0B_handlers[7]`): runs its state handler
  * St19_group_actor_phases[f09] (slot 0 St19_init_group_actor_script_cursors), then snapshots the position, fixed-point position and rotation
- * that handler left (pos2/fix2/rot2) before it steps the animation (func_80032488 when f0D is 0, else Actor_anim_unpack_pose and
+ * that handler left (pos2/fix2/rot2) before it steps the animation (Actor_anim_tick_b when f0D is 0, else Actor_anim_unpack_pose and
  * Actor_pose_build_yaw) and its script cursors at +0x4E0 (Stg_step_model_row_halfword_script_pair_2A_40). Same family as St19_early_script_actor_frame_update (relocation-masked match). */
 /* FAKEMATCH(D7): the +0x4E0 block address is formed at the top and passed once after the state handler and the animation calls (D7 pointer across calls, refused 2026-11-02; R2 covers one call of a real member, 2026-11-11) */
 void St19_group_actor_frame_update(ObjHdr *h) {
@@ -772,7 +772,7 @@ void St19_group_actor_frame_update(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     if (obj->f0D == 0) {
-        func_80032488((u8 *)obj);
+        Actor_anim_tick_b((u8 *)obj);
     } else {
         Actor_anim_unpack_pose((u8 *)obj);
         Actor_pose_build_yaw((u8 *)obj);
@@ -783,9 +783,9 @@ void St19_group_actor_frame_update(ObjHdr *h) {
 void Stg_select_halfword_script_pair(u8 *arg0, St19Ent *arg1, s32 arg2);
 
 /* When state is 0: f54 = 0, f56 = 0x400, f58 = 0, f158 = 0x02000200, the word at 0x15C =
- * 0x42100200, f00 |= 2, Table_lookup_entry_stage, func_800322A8(rec, 1, 0), Stg_select_halfword_script_pair on the sub-record
+ * 0x42100200, f00 |= 2, Table_lookup_entry_stage, Actor_anim_select_yaw_pose(rec, 1, 0), Stg_select_halfword_script_pair on the sub-record
  * at f4E0 with index 1, f0D = 0, f09++, state++. */
-/* FAKEMATCH(D7): the f4E0 sub-record address is read at the top and passed once after Table_lookup_entry_stage and func_800322A8 (D7 one-use pointer, refused 2026-11-02; R2 covers one call, 2026-11-11) */
+/* FAKEMATCH(D7): the f4E0 sub-record address is read at the top and passed once after Table_lookup_entry_stage and Actor_anim_select_yaw_pose (D7 one-use pointer, refused 2026-11-02; R2 covers one call, 2026-11-11) */
 void St19_init_group_actor_script_cursors(StgRec *r) {
     u8 *sub = r->f4E0;
 
@@ -797,7 +797,7 @@ void St19_init_group_actor_script_cursors(StgRec *r) {
         STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
         r->f00 |= 2;
         Table_lookup_entry_stage((u8 *)r, NULL);
-        func_800322A8((u8 *)r, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 1, 0);
         Stg_select_halfword_script_pair((u8 *)r, (St19Ent *)sub /* PS1-layout */, 1);
         r->f0D = 0;
         r->f09++;
@@ -805,12 +805,12 @@ void St19_init_group_actor_script_cursors(StgRec *r) {
     }
 }
 
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 
 /* Per-stage setup: switch on the stage id D_800C4C58. Some ids start sound slot n
- * with func_800322A8(rec, n, 0); some reset the sub-record at +0x4E0 with
+ * with Actor_anim_select_yaw_pose(rec, n, 0); some reset the sub-record at +0x4E0 with
  * Stg_select_halfword_script_pair and the table index 4..8. Ids 0x168 and 0x214 share index 8. */
 void St19_setup_stage_entry(StgRec *rec) {
     /* Typed sub-record pointer, used by the five Stg_select_halfword_script_pair calls, whose second
@@ -819,28 +819,28 @@ void St19_setup_stage_entry(StgRec *rec) {
 
     switch (D_800C4C58) {
     case 0xBA:
-        func_800322A8((u8 *)rec, 2, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 2, 0);
         Stg_select_halfword_script_pair((u8 *)rec, ent, 4);
         break;
     case 0xEB:
         Stg_select_halfword_script_pair((u8 *)rec, ent, 5);
         break;
     case 0x104:
-        func_800322A8((u8 *)rec, 3, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 3, 0);
         Stg_select_halfword_script_pair((u8 *)rec, ent, 6);
         break;
     case 0x17C:
         Stg_select_halfword_script_pair((u8 *)rec, ent, 7);
         break;
     case 0x1F4:
-        func_800322A8((u8 *)rec, 4, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 4, 0);
         break;
     case 0x168:
     case 0x214:
         Stg_select_halfword_script_pair((u8 *)rec, ent, 8);
         break;
     case 0x258:
-        func_800322A8((u8 *)rec, 5, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 5, 0);
         break;
     }
 }
@@ -905,13 +905,13 @@ void Stg_step_model_row_halfword_script_pair_2A_40(void *rec, void *tab) {
     t->f08 = t->f06;
 }
 
-/* Group 0B actor mode 0 (St19_group_0B_phases[0]): on entry sets the heading f56 to -0x380 and selects clip 1 (func_800322A8);
+/* Group 0B actor mode 0 (St19_group_0B_phases[0]): on entry sets the heading f56 to -0x380 and selects clip 1 (Actor_anim_select_yaw_pose);
  * every frame it only unpacks and poses the current frame (Actor_anim_unpack_pose, Actor_pose_build_yaw) without ticking the clip, so the
  * actor holds the clip's pose. */
 void St19_group_0B_hold_clip_01_pose(StgRec *actor) {
     if (actor->state == 0) {
         actor->f56 = -0x380;
-        func_800322A8((u8 *)actor, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 1, 0);
         actor->state = actor->state + 1;
     }
     Actor_anim_unpack_pose((u8 *)actor);
@@ -919,44 +919,44 @@ void St19_group_0B_hold_clip_01_pose(StgRec *actor) {
 }
 
 /* Slot 1 of the group-0B step table St19_group_0B_phases (before St19_group_0B_step_clip_02). On its first call
- * (state 0) starts clip 1 (func_800322A8(rec, 1, 0)) and advances state; every call then ticks the
- * animation (func_80032488). The group-09 copy is Stg_step_animation_1. */
+ * (state 0) starts clip 1 (Actor_anim_select_yaw_pose(rec, 1, 0)) and advances state; every call then ticks the
+ * animation (Actor_anim_tick_b). The group-09 copy is Stg_step_animation_1. */
 void Stg_step_animation_1_b(StgRec *rec) {
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 1, 0);
         rec->state = rec->state + 1;
     }
-    func_80032488(rec);
+    Actor_anim_tick_b(rec);
 }
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 
-/* Group 0B actor mode 2 (St19_group_0B_phases[2]): selects clip 2 on entry, then ticks it each frame (func_80032488). */
+/* Group 0B actor mode 2 (St19_group_0B_phases[2]): selects clip 2 on entry, then ticks it each frame (Actor_anim_tick_b). */
 void St19_group_0B_step_clip_02(StgRec *actor) {
     if (actor->state == 0) {
-        func_800322A8((u8 *)actor, 2, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 2, 0);
         actor->state += 1;
     }
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 
 /* Group 0B actor mode 3 (St19_group_0B_phases[3]): sets the heading f56 to -0x400 and selects clip 3 on entry, then ticks it each frame. */
 void St19_group_0B_step_clip_03(StgRec *actor) {
     if (actor->state == 0) {
         actor->f56 = -0x400;
-        func_800322A8((u8 *)actor, 3, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 3, 0);
         actor->state = actor->state + 1;
     }
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
 
-/* Group 0B actor mode 4 (St19_group_0B_phases[4]): selects clip 4 on entry, then ticks it each frame (func_80032488). */
+/* Group 0B actor mode 4 (St19_group_0B_phases[4]): selects clip 4 on entry, then ticks it each frame (Actor_anim_tick_b). */
 void St19_group_0B_step_clip_04(StgRec *actor) {
     if (actor->state == 0) {
-        func_800322A8((u8 *)actor, 4, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 4, 0);
         actor->state = actor->state + 1;
     }
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
 
 /* The group 0B pose table selects this empty callback.
@@ -976,31 +976,31 @@ void St19_step_group_0B_pose_07_idle(StgRec *unused) {}
 void St19_group_0B_step_clips_05_to_0A(StgRec *actor) {
     switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)actor, 5, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 5, 0);
         actor->state = 1;
         break;
     case 2:
-        func_800322A8((u8 *)actor, 6, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 6, 0);
         actor->state = 1;
         break;
     case 3:
-        func_800322A8((u8 *)actor, 7, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 7, 0);
         actor->state = 1;
         break;
     case 4:
-        func_800322A8((u8 *)actor, 8, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 8, 0);
         actor->state = 1;
         break;
     case 5:
-        func_800322A8((u8 *)actor, 9, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 9, 0);
         actor->state = 1;
         break;
     case 6:
-        func_800322A8((u8 *)actor, 0xA, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 0xA, 0);
         actor->state = 1;
         break;
     }
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
 
 /* The group 0B pose table selects this empty callback.
@@ -1013,7 +1013,7 @@ void St19_step_actor_clip_0B(StgRec *actor) {
     switch (actor->state) {
     case 0:
         actor->f56 = -0x200;
-        func_800322A8((u8 *)actor, 0xB, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 0xB, 0);
         actor->state++;
         /* fallthrough */
     case 1:
@@ -1021,7 +1021,7 @@ void St19_step_actor_clip_0B(StgRec *actor) {
         Actor_pose_build_yaw((u8 *)actor);
         return;
     case 2:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         return;
     }
 }
@@ -1031,7 +1031,7 @@ void St19_step_actor_clip_0B(StgRec *actor) {
 void St19_step_actor_clip_0C(StgRec *actor) {
     switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)actor, 0xC, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 0xC, 0);
         actor->state++;
         /* fallthrough */
     case 1:
@@ -1039,7 +1039,7 @@ void St19_step_actor_clip_0C(StgRec *actor) {
         Actor_pose_build_yaw((u8 *)actor);
         return;
     case 2:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         return;
     }
 }
@@ -1050,7 +1050,7 @@ void St19_step_actor_clip_0D(StgRec *actor) {
     switch (actor->state) {
     case 0:
         actor->f56 = -0x300;
-        func_800322A8((u8 *)actor, 0xD, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 0xD, 0);
         actor->state++;
         /* fallthrough */
     case 1:
@@ -1058,7 +1058,7 @@ void St19_step_actor_clip_0D(StgRec *actor) {
         Actor_pose_build_yaw((u8 *)actor);
         return;
     case 2:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         return;
     }
 }
@@ -1069,11 +1069,11 @@ void St19_step_actor_clip_0E(StgRec *actor) {
     switch (actor->state) {
     case 0:
         actor->f56 = -0x300;
-        func_800322A8((u8 *)actor, 0xE, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 0xE, 0);
         actor->state++;
         /* fallthrough */
     case 1:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         return;
     }
 }
@@ -1084,11 +1084,11 @@ void St19_step_actor_clip_0F_walk_left(StgRec *actor) {
     switch (actor->state) {
     case 0:
         actor->f56 = 0x480;
-        func_800322A8((u8 *)actor, 0xF, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 0xF, 0);
         actor->state++;
         /* fallthrough */
     case 1:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         actor->pos.x -= 2;
         return;
     }
@@ -1100,11 +1100,11 @@ void St19_place_actor_and_step_left(StgRec *actor) {
     switch (actor->state) {
     case 0:
         actor->pos.x = -0x4E2;
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         actor->state++;
         /* fallthrough */
     case 1:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         actor->pos.x--;
         return;
     }
@@ -1122,11 +1122,11 @@ void St19_rebuild_actor_pose_yaw(StgRec *h) {
 void St19_step_actor_clip_10(StgRec *actor) {
     switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)actor, 0x10, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 0x10, 0);
         actor->state = actor->state + 1;
         /* fallthrough */
     case 1:
-        func_80032488((u8 *)actor);
+        Actor_anim_tick_b((u8 *)actor);
         return;
     }
 }
@@ -1138,19 +1138,19 @@ void St19_group_0B_step_clips_11_to_13(StgRec *actor) {
     case 0:
         actor->pos.x = -0xAF0;
         actor->f56 = -0x400;
-        func_800322A8((u8 *)actor, 0x11, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 0x11, 0);
         actor->state = 3;
         break;
     case 1:
-        func_800322A8((u8 *)actor, 0x12, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 0x12, 0);
         actor->state = 3;
         break;
     case 2:
-        func_800322A8((u8 *)actor, 0x13, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 0x13, 0);
         actor->state = 3;
         break;
     case 3:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         break;
     }
 }

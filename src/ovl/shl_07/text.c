@@ -39,8 +39,8 @@ extern s8 D_800B56E0;
 extern s16 Shl07_attraction_speeds[];
 s32 Contact_move_effect(StgPos *dst, StgPos *src, s32 arg2, void *arg3);
 
-/* Per frame: f0B++. owner = the PL_WORK func_80036294(f0C) returns; owner_pos = its pos; radius =
- * Weapon_get_slot_range(D_800B51B0, 7); speed = Shl07_attraction_speeds[D_800B56E0]. Loops over the 0x40 entries of
+/* Per frame: f0B++. owner = the PL_WORK Nearobj_lookup_id(f0C) returns; owner_pos = its pos; radius =
+ * Weapon_get_slot_range(Player_work, 7); speed = Shl07_attraction_speeds[D_800B56E0]. Loops over the 0x40 entries of
  * Pool_class80_records (0x48 bytes apart); for an entry whose kind byte (read signed) is nonzero, f2 == 0x87
  * and f08 < 5, it skips the entry unless each axis of owner_pos - f38 lies in -radius..radius and the squared
  * distance is below radius * radius. For an entry that passes: dir = the normalised (owner_pos - f38)
@@ -70,9 +70,9 @@ void Shl07_attract_effects(StgRec *rec) {
     s32 dx, dy, dz; /* each axis difference, also stored in to_owner for VectorNormalS */
 
     rec->f0B++;
-    owner = (PL_WORK *)func_80036294(rec->f0C);
+    owner = (PL_WORK *)Nearobj_lookup_id(rec->f0C);
     owner_pos = owner->pos;
-    radius = Weapon_get_slot_range(D_800B51B0, 7);
+    radius = Weapon_get_slot_range(Player_work, 7);
     speed = Shl07_attraction_speeds[D_800B56E0];
     for (i = 0; i < 0x40; i++) {
         effect = (StgFx *)(Pool_class80_records + i * 0x48); /* PS1-layout */

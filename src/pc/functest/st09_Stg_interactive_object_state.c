@@ -49,9 +49,9 @@ static void event(int kind,long long a,long long b,long long c,s32 result) {
 static s32 observe(int kind,long long a,long long b,long long c) {
     unsigned n=seen++; FT_CHECK(n<planned); if(n>=planned) return 0;
     FT_CHECK(kind==events[n].kind && a==events[n].a && b==events[n].b && c==events[n].c);
-    FT_CHECK(memcmp(ps1ram+BASE,events[n].rec,SIZE)==0 && memcmp(D_800B51B0,events[n].pl,sizeof(player))==0);
+    FT_CHECK(memcmp(ps1ram+BASE,events[n].rec,SIZE)==0 && memcmp(Player_work,events[n].pl,sizeof(player))==0);
     callback(kind,ps1ram+BASE);
-    if(kind==FTG_42314) memcpy(D_800B51B0,&release_flags,1);
+    if(kind==FTG_42314) memcpy(Player_work,&release_flags,1);
     return events[n].result;
 }
 static long long generic(int k,long long a,long long b,long long c) { return observe(k,a,b,c); }
@@ -62,7 +62,7 @@ static s32 effect(u8 *pos,s32 b,s32 c,s32 d,s32 e,u8 *f,s32 g,s32 h,s32 i) {
     return observe(EFFECT,0,0,0);
 }
 static void model(unsigned mode,u16 group,unsigned binding,s32 first,s32 second,s32 probe,u32 message) {
-    long long rec=(long long)(uintptr_t)(ps1ram+BASE+16),pl=(long long)(uintptr_t)D_800B51B0;
+    long long rec=(long long)(uintptr_t)(ps1ram+BASE+16),pl=(long long)(uintptr_t)Player_work;
     s32 pos=(s32)(PS1_KSEG0_BASE+BASE+16+0x14);
     if(mode<=2) {
         if(mode==0) { event(FTG_ST09_9FA0,rec,0,0,0); expected[16+8]++; }
@@ -129,10 +129,10 @@ static void run(unsigned mode,u16 group,unsigned binding,s32 first,s32 second,s3
     expected[16+8]=(u8)mode; expected[16+0xC]=c; expected[16+0xD]=d; expected[16+0xE]=e; expected[16+0xA7]=anim;
     p16(expected+16,0x308,group); p32(player,0x184,address);
     release_flags=(u8)(player[0]^0x80u); memcpy(&D_80098A58,&message,4);
-    memcpy(ps1ram+BASE,expected,SIZE); memcpy(D_800B51B0,player,sizeof(player));
+    memcpy(ps1ram+BASE,expected,SIZE); memcpy(Player_work,player,sizeof(player));
     planned=seen=0; model(mode,group,binding,first,second,probe,message);
     st09__Stg_interactive_object_state((StgRec *)(ps1ram+BASE+16));
-    FT_CHECK(seen==planned); FT_CHECK(memcmp(ps1ram+BASE,expected,SIZE)==0 && memcmp(D_800B51B0,player,sizeof(player))==0);
+    FT_CHECK(seen==planned); FT_CHECK(memcmp(ps1ram+BASE,expected,SIZE)==0 && memcmp(Player_work,player,sizeof(player))==0);
     FT_CHECK((u32)D_80098A58==message);
 }
 void functest_st09_Stg_interactive_object_state(void) {
@@ -142,8 +142,8 @@ void functest_st09_Stg_interactive_object_state(void) {
     static const u8 anims[]={0,127,128,255}, cs[]={0,1,0x3F,0x40,0x41,0x42,0x43,127,128,255},ds[]={0,1,2,127,128,129,255},es[]={0,1,127,128,254,255};
     u8 saved[SIZE],pl_saved[sizeof(player)]; s32 message_saved=D_80098A58;
     unsigned mode,g,b,a,q,p,m,anim,c,d,e;
-    memcpy(saved,ps1ram+BASE,SIZE); memcpy(pl_saved,D_800B51B0,sizeof(player));
-    ft_gen_hook=generic; ft_hook_Sound_queue_command_at=sound; ft_hook_func_800341BC=effect;
+    memcpy(saved,ps1ram+BASE,SIZE); memcpy(pl_saved,Player_work,sizeof(player));
+    ft_gen_hook=generic; ft_hook_Sound_queue_command_at=sound; ft_hook_Nearobj_append_single=effect;
     for(change=0;change<2;change++) {
     for(mode=0;mode<256;mode++) {
         if(mode>=11) { run(mode,0xFFFF,1,1,1,1,0,0x40,0,127,0,mode); continue; }
@@ -154,6 +154,6 @@ void functest_st09_Stg_interactive_object_state(void) {
     for(c=0;c<10;c++) for(d=0;d<7;d++) for(e=0;e<6;e++) for(a=0;a<sizeof(answers)/sizeof(answers[0]);a++)
         run(7,0xFFFF,1,answers[a],0,1,0,cs[c],ds[d],es[e],0,c+d+e+a);
         }
-    ft_gen_hook=NULL; ft_hook_Sound_queue_command_at=NULL; ft_hook_func_800341BC=NULL; D_80098A58=message_saved;
-    memcpy(ps1ram+BASE,saved,SIZE); memcpy(D_800B51B0,pl_saved,sizeof(player));
+    ft_gen_hook=NULL; ft_hook_Sound_queue_command_at=NULL; ft_hook_Nearobj_append_single=NULL; D_80098A58=message_saved;
+    memcpy(ps1ram+BASE,saved,SIZE); memcpy(Player_work,pl_saved,sizeof(player));
 }

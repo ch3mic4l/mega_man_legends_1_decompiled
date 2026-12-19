@@ -51,7 +51,7 @@ static void put32(u8 p[static 4], u32 value) {
 
 static void check_image(const CueImage *image) {
     FT_CHECK(memcmp(RECORD, image->record, sizeof image->record) == 0);
-    FT_CHECK(memcmp(D_800B51B0, image->player, sizeof image->player) == 0);
+    FT_CHECK(memcmp(Player_work, image->player, sizeof image->player) == 0);
     FT_CHECK(D_800BC7F0[0] == image->script);
     FT_CHECK(D_800A395C == image->release);
 }
@@ -68,7 +68,7 @@ static void converted_position(u8 pos[static 6]) {
 
 static long long observe(int kind, long long a, long long b, long long c) {
     const CueCall *call;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     FT_CHECK(next < count);
     if (next >= count)
@@ -94,11 +94,11 @@ static const char *const names[] = {"synthetic_cue_handler"};
 static const Ps1FnTable dispatch = {entries, names, 1, NULL, 0};
 
 static void model(CueImage *image, u32 countdown, u32 flags, int ready, u8 kind, s32 random_value) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     unsigned phase = image->record[6];
 
     if (phase == 0) {
-        expect(image, FTG_42238, (intptr_t)D_800B51B0, 0, 0, ready);
+        expect(image, FTG_42238, (intptr_t)Player_work, 0, 0, ready);
         if (ready) {
             expect(image, FTG_1F1DC, 0, 0, 0, 0);
             expect(image, FTG_E6C0, 0, 0, 0, 0);
@@ -136,7 +136,7 @@ static void model(CueImage *image, u32 countdown, u32 flags, int ready, u8 kind,
     if ((phase == 1 || phase == 2) && !(flags & SIGN_BIT)) {
         image->release = 1;
         image->record[0] = 0;
-        expect(image, FTG_42314, (intptr_t)D_800B51B0, 0, 0, 0);
+        expect(image, FTG_42314, (intptr_t)Player_work, 0, 0, 0);
         if (clear_phase_on_release)
             image->record[6] = 0;
     }
@@ -155,7 +155,7 @@ void functest_st10_St10_step_message_scene_player_cues(void) {
     unsigned phase, i, options;
 
     memcpy(saved.record, RECORD, sizeof saved.record);
-    memcpy(saved.player, D_800B51B0, sizeof saved.player);
+    memcpy(saved.player, Player_work, sizeof saved.player);
     memcpy(saved_table, St10_message_scene_cues, sizeof saved_table);
     saved.script = D_800BC7F0[0];
     saved.release = D_800A395C;
@@ -180,7 +180,7 @@ void functest_st10_St10_step_message_scene_player_cues(void) {
             put32(St10_message_scene_cues, 0x12A56E00u | kind);
             put32(St10_message_scene_cues + 4, HANDLER_ADDRESS);
             memcpy(RECORD, wanted.record, sizeof wanted.record);
-            memcpy(D_800B51B0, wanted.player, sizeof wanted.player);
+            memcpy(Player_work, wanted.player, sizeof wanted.player);
             D_800BC7F0[0] = wanted.script;
             D_800A395C = wanted.release;
             D_80098A58 = flags;
@@ -199,7 +199,7 @@ void functest_st10_St10_step_message_scene_player_cues(void) {
     D_800BC7F0[0] = saved.script;
     D_800A395C = saved.release;
     memcpy(St10_message_scene_cues, saved_table, sizeof saved_table);
-    memcpy(D_800B51B0, saved.player, sizeof saved.player);
+    memcpy(Player_work, saved.player, sizeof saved.player);
     memcpy(RECORD, saved.record, sizeof saved.record);
     check_image(&saved);
     FT_CHECK(D_80098A58 == saved_flags);

@@ -1,10 +1,10 @@
 /* DATA-OK: synthetic record images, synthetic count rows and globals, scripted callee effects, derived by hand from the asm; no game data. */
 /* Equivalence tests of st05's St05_step_message_37 and St05_step_message_35 (text_8012BD2C.c, the latter PS1-exact): the two sequence steps, which differ
  * only in case 0's message (0x37, 0x35) and in St05_step_message_35's case 1 test of St05_trial_time_rank (3 or more: sb 3 at +0xB, no calls). Modelled
- * from the asm, switch on lbu +0xB: case 0: jal func_80042238(&D_800B51B0); if nonzero, jal St05_set_message_value_by_count(rec), Scene_add_fade_step(7),
- * func_80053A08(0, msg); then lb +0xF, lw D_800C1BA0[f0F].count (rows of 0x30), sw count + 1 when below 3 (unsigned), and the common
+ * from the asm, switch on lbu +0xB: case 0: jal Actor_end_check(&Player_work); if nonzero, jal St05_set_message_value_by_count(rec), Scene_add_fade_step(7),
+ * Moji_start_stage_message(0, msg); then lb +0xF, lw D_800C1BA0[f0F].count (rows of 0x30), sw count + 1 when below 3 (unsigned), and the common
  * tail lbu +0xB / +1 / sb (all read after the last call). Case 1: when bit 0x08000000 of D_80098A58 is clear, jal Moji_set_text_param(
- * (s8)f0F * 3 + St05_trial_time_rank), func_80053A08(0, 2), then the tail. Case 2: same test, jal func_80053A08(0, (s8)f0F + 3), the tail. Case 3:
+ * (s8)f0F * 3 + St05_trial_time_rank), Moji_start_stage_message(0, 2), then the tail. Case 2: same test, jal Moji_start_stage_message(0, (s8)f0F + 3), the tail. Case 3:
  * same test, jal Sound_seq_slot_is_playing(0); when it returns 0, jal St05_end_message_step(rec). Other states do nothing. All callees are recording doubles
  * (order, arguments, the record and the count rows at each call); each rewrites +0xB and +0xF, and case 0's first three write a decoy
  * count on the far side of 3, so a read hoisted above a call or a store sunk below one shows. Cases: every state, the window bit with
@@ -24,9 +24,9 @@ void st05__St05_step_message_35(StgRec *);
 #define D18 0x00138018u   /* St05_trial_time_rank */
 
 static int cur_state;
-static u8 fin0b, ix;     /* the final +0xB and +0xF case 0's func_80053A08 leaves */
+static u8 fin0b, ix;     /* the final +0xB and +0xF case 0's Moji_start_stage_message leaves */
 static u32 cnt;          /* the count it leaves in row ix */
-static s32 ret;          /* func_80042238's and Sound_seq_slot_is_playing's result */
+static s32 ret;          /* Actor_end_check's and Sound_seq_slot_is_playing's result */
 static u8 cs[FTC_MAX][CLEN];
 
 static u8 *row(u8 *c, u8 f0f) { return c + 0x1800 + (s8)f0f * 0x30; } /* PS1-layout */

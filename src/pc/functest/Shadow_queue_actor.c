@@ -13,7 +13,7 @@
  *
  * The expected record is written by construction from that list, the whole queue area and the count compared. The cases: an ordinary actor; an actor inside the queue
  * record (A+0x56 is Q+8); an actor whose +0x16 is the count word Shadow_queue_count; a count of 0x40 (nothing stored); and seven non-full-queue cases with +0x76 == 0 that hook
- * func_80048E6C (via ft_hook_func_80048E6C) to verify the actor argument, call count, and signed height clamp for probe results below, equal to, and above both a positive
+ * Record_height_probe (via ft_hook_Record_height_probe) to verify the actor argument, call count, and signed height clamp for probe results below, equal to, and above both a positive
  * and a negative signed actor height. Data is synthetic, in `ps1ram`. */
 #include "functest.h"
 #include "wraps.h"
@@ -27,8 +27,8 @@
 #include <string.h>
 
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-s32 func_80048E6C(u8 *arg0);
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_80048E6C, func_80048E6C), "height probe hook type");
+s32 Record_height_probe(u8 *arg0);
+_Static_assert(FT_SAME_TYPE(*ft_hook_Record_height_probe, Record_height_probe), "height probe hook type");
 
 static s32 probe_ret;
 static int probe_calls;
@@ -95,9 +95,9 @@ void functest_Shadow_queue_actor(void) {
     u32 n, q;
     s32 a1 = 0x123, a2 = 0x1C0, a3 = 5;
     u32 f8 = (u32)a1 | ((u32)a3 << 14);
-    FtProbeRec *old_probe = ft_hook_func_80048E6C;
+    FtProbeRec *old_probe = ft_hook_Record_height_probe;
 
-    ft_hook_func_80048E6C = h_probe;
+    ft_hook_Record_height_probe = h_probe;
 
     /* 1. an ordinary actor: +0x14 = 0x1111, +0x16 = -5, +0x18 = 0x3333, +0x56 = 0xABCD, +0x76 = 1 */
     n = 7;
@@ -218,7 +218,7 @@ void functest_Shadow_queue_actor(void) {
         }
     }
 
-    ft_hook_func_80048E6C = old_probe;
+    ft_hook_Record_height_probe = old_probe;
     memset(ps1ram + QUEUE, 0, QLEN);
     put32(ps1ram + QCOUNT, 0);
     memset(a, 0, ACTLEN);

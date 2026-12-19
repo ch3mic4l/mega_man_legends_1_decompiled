@@ -57,7 +57,7 @@ void functest_st13_Stg_enemy_hit_step(void){
     memcpy(saved,ps1ram+BASE,SIZE);memcpy(table_saved,ps1ram+TAB,sizeof table_saved);memcpy(&oldptr,ps1ram+0x98844,4);
     {u32 addr=PS1_KSEG0_BASE+TAB;memcpy(ps1ram+0x98844,&addr,4);}
     for(i=0;i<3;i++){u32 addr=PS1_KSEG0_BASE+TAB+0x1000+16*kinds[i];memcpy(ps1ram+TAB+4*kinds[i],&addr,4);}
-    ft_hook_func_80031F84=turn;ft_hook_Sound_queue_command_at=sound;
+    ft_hook_Bearing_turn_quadrant=turn;ft_hook_Sound_queue_command_at=sound;
     for(f=0;f<9;f++)for(h=0;h<7;h++)for(t=0;t<6;t++)for(l=0;l<4;l++)for(k=0;k<3;k++)for(b=0;b<5;b++)for(m=0;m<4;m++){
         u32 step=flags[f]&((1u<<24)-1u),left,total,angle; s32 want=0,got;
         for(i=0;i<SIZE;i++)expected[i]=(u8)(i*37+f+h);
@@ -76,5 +76,5 @@ void functest_st13_Stg_enemy_hit_step(void){
         FT_CHECK(ps1ram[descriptor]==(step && (flags[f]&0x38000000u) && m?(u8)(limit^0xFF):limit));
         FT_CHECK(got==want && cursor==count);FT_CHECK(memcmp(ps1ram+BASE,expected,SIZE)==0);
     }
-    ft_hook_func_80031F84=NULL;ft_hook_Sound_queue_command_at=NULL;memcpy(ps1ram+BASE,saved,SIZE);memcpy(ps1ram+TAB,table_saved,sizeof table_saved);memcpy(ps1ram+0x98844,&oldptr,4);
+    ft_hook_Bearing_turn_quadrant=NULL;ft_hook_Sound_queue_command_at=NULL;memcpy(ps1ram+BASE,saved,SIZE);memcpy(ps1ram+TAB,table_saved,sizeof table_saved);memcpy(ps1ram+0x98844,&oldptr,4);
 }

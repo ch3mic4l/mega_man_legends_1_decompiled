@@ -26,7 +26,7 @@
 typedef struct { s16 x, y, z, w; } Pos16;
 typedef struct { s32 x, y, z, w; } Pos32;
 
-/* The state record at D_800C1B10 (Game_work, 0x210 bytes; PS1-layout) as far as Game_init_state and Game_entry_state use it. */
+/* The state record at Game_work (0x210 bytes; PS1-layout) as far as Game_init_state and Game_entry_state use it. */
 typedef struct GameRec {
     s8 state;       /* 0x00, indexes the handler table */
     s8 sub;         /* 0x01 */
@@ -59,7 +59,7 @@ typedef void StateCall(GameRec *);
 void Player_place_at_spawn(PL_WORK *, Stg_req *, s32);
 void Sound_wait_for_fade_and_key_off(void);
 void Camera_scene_reset(void);
-extern GameRec D_800C1B10;
+extern GameRec Game_work;
 extern u16 Game_soft_reset_hold_frames, Pad_state_port1_now, Card_screen_work;
 extern s16 Fade_overlay_enable[];
 void Player_clear_request(void);
@@ -92,7 +92,7 @@ extern u16 Pad_state_port1_edge;
  * Clears the initial state and step, then dispatches the active game state,
  * updates play time, checks soft reset and yields each iteration. */
 void Game_run_main_task(void) {
-    GameRec *state = &D_800C1B10;
+    GameRec *state = &Game_work;
 
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
     PS1_SET_BYTE_QUAD(state->state, state->sub, state->cleared2, state->cleared3, 0, 0, 0, 0);
@@ -180,7 +180,7 @@ void Game_entry_state(GameRec *game) {
         game->b50 = spawn->b16;
         game->b51 = spawn->b17;
         game->b52 = game->b53;
-        Player_place_at_spawn((PL_WORK *)D_800B51B0, spawn, 1);
+        Player_place_at_spawn((PL_WORK *)Player_work, spawn, 1);
     }
     Stage_main_step();
     game->state = 2;
@@ -200,7 +200,7 @@ void Game_spawn_state(GameRec *rec) {
         if (D_800C356D[0] == 0) {
             rec->b51 = Stage_request_entry;
             rec->b52 = rec->b53;
-            Player_place_at_spawn((PL_WORK *)D_800B51B0, spawn, 1);
+            Player_place_at_spawn((PL_WORK *)Player_work, spawn, 1);
         }
         Sound_wait_for_fade_and_key_off();
         /* fallthrough */
@@ -239,7 +239,7 @@ void Game_advance_stage_change_after_fade(u8 *task);
  * pending counter; 6 waits for it to reach 3 and returns to state 1 or 2; 7 goes to state 9. The state change writes the whole word at +0. */
 void Game_play_state(GameRec *rec) {
     Stg_req *spawn = Stage_request;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s16 vec[3];
 
     Scene_step_transition();
@@ -466,7 +466,7 @@ extern s32 Frame_prim_bank; /* the primitive-area row (game.c); a scalar in this
  * clears Frame_prim_bank, runs Stage_sync_player_sounds and steps on; 4 waits for the CD, clears Frame_skip_draw_otag, runs Player_resume_sounds on the player, clears bit 0x40 of the player's flag byte +0xBD, restarts the
  * fade (Moji_work_stop_all, Screen_fx_stop(-1)) and returns to state 3, step 1. MATCHING at -G0 (the globals are reached by lui/sw). */
 void Start_menu_state(GameRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (rec->sub) {
     case 0:
@@ -518,7 +518,7 @@ void Start_menu_state(GameRec *rec) {
  * (file 0x17, Game_request_flutter_takeoff, sounds 0x10 and 0x15) and steps on, a negative one goes back to step 2; 6 waits for D_80098788 and queues file 0x17; 7 waits for the CD
  * and returns to state 3 (step 1, or step 6 when D_800C356C is set). */
 void Support_screen_state(GameRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 dest;
     s32 file;
 
@@ -663,7 +663,7 @@ void Game_save_state(GameRec *rec) {
  * the pad word Pad_state_port1_edge has bit 0 or bit 12, runs Player_resume_sounds on the player, clears bit 0x40 of the flag byte, restarts the fade (Moji_work_stop_all, Screen_fx_stop(-1)) and returns to state 3,
  * step 1. */
 void Map_view_state(GameRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (rec->sub) {
     case 0:
@@ -696,7 +696,7 @@ void Map_view_state(GameRec *rec) {
  * byte b52 is 9 or more); 1 waits for the CD and resets the menu state (Island_map_reset); 2 runs the menu until it is left (Island_map_step returns nonzero),
  * then unfreezes the player; 3 queues CD file 0x15; 4 waits for it and goes back to state 3, step 1 (play). Reached by the --state-at poke of docs/hard.md (state 8). */
 void Island_map_screen_state(GameRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (rec->sub) {
     case 0:
@@ -895,7 +895,7 @@ void Game_update_play_time(void) {
  * Once the hold timer reaches its threshold, shuts down the current scene
  * and schedules the title task. Releasing either button clears the timer. */
 void Game_check_soft_reset(void) {
-    s32 state = D_800C1B10.state;
+    s32 state = Game_work.state;
 
     if (state >= 3 && state != 6 && Card_screen_work == 0) {
         if ((Pad_state_port1_now & 9) == 9) {
@@ -1060,7 +1060,7 @@ void Screen_curtain_draw(void) {
 }
 #else
 extern u32 Curtain_display_buffer __asm__("D_80098934");
-#define CURTAIN_GAP (((u16 *)&D_800C1B10)[gap_index]) /* PS1-layout */
+#define CURTAIN_GAP (((u16 *)&Game_work)[gap_index]) /* PS1-layout */
 typedef union { POLY_F4 f4; u8 size[0x28]; } CurtainBar; /* a flat quad in a 0x28-byte packet slot */
 PS1_LAYOUT(CurtainBar, 0x28);
 

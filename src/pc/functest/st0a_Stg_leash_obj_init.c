@@ -81,15 +81,15 @@ void functest_st0a_Stg_leash_obj_init(void) {
     static const s32 ys[] = {0, 0x63, 0x64, 0x65, -1, -0x8000, 0x7FFF, 0x80E3, 0x12345, -0x10000};
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;
-    FtProbeRec *old8e = ft_hook_func_80048E6C;
+    FtProbeRec *old8e = ft_hook_Record_height_probe;
     unsigned i, j, k, cases = 0;
     memcpy(saved, ps1ram + REC, WIN);
-    ft_gen_hook = call; ft_hook_func_80048E6C = NULL;
+    ft_gen_hook = call; ft_hook_Record_height_probe = NULL;
     for (i = 0; i < 10; i++) for (j = 0; j < 10; j++) for (k = 0; k < 10; k += 3) {
         exercise((i * 37 + j * 5 + k) & 0xFF, rs[i], ys[j], rs[(k + i) % 10] ^ (s32)(j << 8), i * 100 + j * 10 + k);
         cases++;
     }
     FT_CHECK(cases == 10 * 10 * 4);
-    ft_gen_hook = oldhook; ft_hook_func_80048E6C = old8e;
+    ft_gen_hook = oldhook; ft_hook_Record_height_probe = old8e;
     memcpy(ps1ram + REC, saved, WIN);
 }

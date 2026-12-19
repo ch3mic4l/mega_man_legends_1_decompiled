@@ -4,11 +4,11 @@
  *   if the halfword +0x32E == 0: byte +9 = 1; byte +0x336 = 0; byte +0x33B = 0; return.
  *   else: t = (s8)byte +0x330. t == 0: Sound_queue_command_at(0xDB, &rec->pos (+0x14)), t = 0x30; else t -= 1. byte +0x330 = t (stored before Position_add_rotated_offset runs).
  *   Position_add_rotated_offset(&pos (+0x14), &fix (+0x1C), (s16)+0x56 + 0x800, (s16)+0x44, 0, 0).
- *   if (func_8004B414(rec) & 0x3000) == 0: v = func_80048E6C(rec); halfword +0x16 = v; word +0x20 = v << 16.
+ *   if (Contact_move_actor(rec) & 0x3000) == 0: v = Record_height_probe(rec); halfword +0x16 = v; word +0x20 = v << 16.
  *   halfword +0x32E (= s1 + 0x46, s1 = rec + 0x2E8) = +0x32E - 1. Return.
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: ft_hook_Sound_queue_command_at, ft_hook_Position_add_rotated_offset,
- * ft_hook_func_8004B414, ft_hook_func_80048E6C; test doubles of pc_functest only): one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the record at
+ * ft_hook_Contact_move_actor, ft_hook_Record_height_probe; test doubles of pc_functest only): one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the record at
  * the call). The C's call log and the whole of ps1ram afterwards equal the model's. (2) By construction (independent of the model): the fields each path leaves. Model-only controls
  * (each must differ from the asm model on at least three cases): sound 0xDC; reload 0x2F; the timer test `<= 0`; the halfword +0x32E tested as a byte; the mask 0x1000; the +0x20 store
  * without the shift; angle without +0x800; idle path clearing +0x33A instead of +0x33B; idle path setting +9 to 0; the timer not counted down; the counter counted down by 2; +0x44 sent as
@@ -164,13 +164,13 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
     curlog = &clog;
     ft_hook_Sound_queue_command_at = h_snd;
     ft_hook_Position_add_rotated_offset = h_move;
-    ft_hook_func_8004B414 = h_probe;
-    ft_hook_func_80048E6C = h_ang;
+    ft_hook_Contact_move_actor = h_probe;
+    ft_hook_Record_height_probe = h_ang;
     step((StgRec *)(ps1ram + REC));
     ft_hook_Sound_queue_command_at = NULL;
     ft_hook_Position_add_rotated_offset = NULL;
-    ft_hook_func_8004B414 = NULL;
-    ft_hook_func_80048E6C = NULL;
+    ft_hook_Contact_move_actor = NULL;
+    ft_hook_Record_height_probe = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
         fprintf(stderr, "%s (%s, seed %u): the call log differs (%d calls, model %d)\n", fn, what, seed, clog.n, mlog.n);

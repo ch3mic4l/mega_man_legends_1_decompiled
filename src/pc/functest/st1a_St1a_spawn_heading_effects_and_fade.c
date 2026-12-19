@@ -14,7 +14,7 @@
 #include <string.h>
 
 void st1a__St1a_spawn_heading_effects_and_fade(StgRec *);
-extern s16 D_80133160[5], D_800B51C4[4], D_800B51C8[];
+extern s16 D_80133160[5], Player_work_pos[4], D_800B51C8[];
 extern s8 Game_stage_mode;
 #define R 0x160010u
 #define E 0x161010u
@@ -44,8 +44,8 @@ void functest_st1a_St1a_spawn_heading_effects_and_fade(void) {
     FtGenHook *old_atan=ft_hook_solsw105,*old_trig=ft_hook_debris;FtPoolHook *old_free=ft_hook_pool;
     unsigned seed,first,mode,mask,i;int ys[]={-31,-30,0,32767};s16 synthetic[]={-17,0,31,67,111};
     memcpy(saved_record,ps1ram+R-16,sizeof saved_record);memcpy(saved_effects,ps1ram+E-16,sizeof saved_effects);
-    memcpy(saved_player,D_800B51C4,8);memcpy(saved_table,D_80133160,sizeof saved_table);
-    memcpy(D_80133160,synthetic,sizeof synthetic);D_800B51C4[0]=123;D_800B51C8[0]=-321;
+    memcpy(saved_player,Player_work_pos,8);memcpy(saved_table,D_80133160,sizeof saved_table);
+    memcpy(D_80133160,synthetic,sizeof synthetic);Player_work_pos[0]=123;D_800B51C8[0]=-321;
     for(seed=0;seed<8;seed++)for(first=0;first<2;first++)for(mode=0;mode<4;mode++)for(mask=0;mask<4;mask++) {
         memset(ps1ram+R-16,0xD3,sizeof saved_record);memset(ps1ram+E-16,0xA7,sizeof saved_effects);
         for(i=0;i<N;i++) initial[i]=(u8)(i*13+seed*7);
@@ -77,8 +77,8 @@ void functest_st1a_St1a_spawn_heading_effects_and_fade(void) {
         { u8 wrong[N];memcpy(wrong,want,N);wrong[0xB4]^=1;FT_CHECK(memcmp(wrong,want,N)!=0); }
     }
     memcpy(ps1ram+R-16,saved_record,sizeof saved_record);memcpy(ps1ram+E-16,saved_effects,sizeof saved_effects);
-    memcpy(D_800B51C4,saved_player,8);memcpy(D_80133160,saved_table,sizeof saved_table);Game_stage_mode=saved_mode;
+    memcpy(Player_work_pos,saved_player,8);memcpy(D_80133160,saved_table,sizeof saved_table);Game_stage_mode=saved_mode;
     FT_CHECK(memcmp(ps1ram+R-16,saved_record,sizeof saved_record)==0);FT_CHECK(memcmp(ps1ram+E-16,saved_effects,sizeof saved_effects)==0);
-    FT_CHECK(memcmp(D_800B51C4,saved_player,8)==0&&memcmp(D_80133160,saved_table,sizeof saved_table)==0&&Game_stage_mode==saved_mode);
+    FT_CHECK(memcmp(Player_work_pos,saved_player,8)==0&&memcmp(D_80133160,saved_table,sizeof saved_table)==0&&Game_stage_mode==saved_mode);
     FT_CHECK(ft_hook_Pool_take_class60_actor==old_alloc&&ft_hook_Sound_queue_command_at==old_sound&&ft_hook_solsw105==old_atan&&ft_hook_debris==old_trig&&ft_hook_pool==old_free);
 }

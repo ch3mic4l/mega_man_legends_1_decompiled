@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic fixtures. st19 Stg_step_animation_1_b (84 B asm, MATCHING): lbu +0xA; when it is 0,
- * func_800322A8(rec, 1, 0), then reload +0xA (after the call), add 1 and sb it back; then always
- * func_80032488(rec). Cases: the state byte 0 in every third case, else 1..255; the clip double
+ * Actor_anim_select_yaw_pose(rec, 1, 0), then reload +0xA (after the call), add 1 and sb it back; then always
+ * Actor_anim_tick_b(rec). Cases: the state byte 0 in every third case, else 1..255; the clip double
  * stores a new state byte (up to 0xFF, the u8 wrap), so the reload after the call is observed;
  * every call (order, arguments, record at the call) and every RAM and scratch byte compared. */
 #include "ftcov1d_fixture.h"

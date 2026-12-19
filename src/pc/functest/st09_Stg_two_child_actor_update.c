@@ -3,9 +3,9 @@
  * Focus (review m7-stgpair5fix r1 #1): the restored halfword store at +0x15E. Each case seeds +0x15C..+0x15F
  * with distinct non-zero bytes and checks, at the mode handler's call and at the end, 0x4210 at +0x15E and
  * the untouched halfword at +0x15C. Also checked: the pos/fix/rot copies, fAD, the rand() halfword at +0x4E2,
- * both animation paths (tail +0x4E0 mask 0x10: func_800322A8 on an fAC change, else func_80032488; clear:
+ * both animation paths (tail +0x4E0 mask 0x10: Actor_anim_select_yaw_pose on an fAC change, else Actor_anim_tick_b; clear:
  * Actor_anim_unpack_pose then Actor_pose_build_yaw) and the cleared link word at +0x4F4. f00 masks 0x01/0x02 stay clear, so
- * Shadow_queue_actor and func_800341BC are not reached. The whole 0x600-byte image is compared. */
+ * Shadow_queue_actor and Nearobj_append_single are not reached. The whole 0x600-byte image is compared. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"

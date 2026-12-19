@@ -34,7 +34,7 @@ void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
 extern u32 St17_spark_group_kinds[];
 void Stg_spark_class_run(ObjHdr *arg0);
 void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 extern u16 St17_table_roll_actor_angles[104];
 
@@ -106,7 +106,7 @@ void St17_step_table_roll_actor(ObjHdr *header) {
     mode = actor->anim_id;
     if (mode != actor->prev_anim_id) {
         if (actor->f0D == 0) {
-            func_800322A8((u8 *)actor, mode, actor->f0C);
+            Actor_anim_select_yaw_pose((u8 *)actor, mode, actor->f0C);
             return;
         }
         Actor_anim_select_no_yaw_pose((u8 *)actor, mode, actor->f0C);
@@ -114,7 +114,7 @@ void St17_step_table_roll_actor(ObjHdr *header) {
         return;
     }
     if (actor->f0D == 0) {
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         return;
     }
     Actor_anim_step_pose(actor);
@@ -129,13 +129,13 @@ void St17_dispatch_timed_model_animation_phase(ObjHdr *hdr) {
     PS1_FN(StgFn, St17_timed_model_animation_phases[obj->f09])(obj);
 }
 
-/* f158 = 0x02000200, the word at f15C = 0x42100200, f00 |= 2, Table_lookup_entry_stage(rec, 0), func_800322A8(rec, 1, 0), f09 += 1. */
+/* f158 = 0x02000200, the word at f15C = 0x42100200, f00 |= 2, Table_lookup_entry_stage(rec, 0), Actor_anim_select_yaw_pose(rec, 1, 0), f09 += 1. */
 void St17_init_timed_model_animation(StgRec *rec) {
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 = rec->f00 | 2;
     Table_lookup_entry_stage((u8 *)rec, 0);
-    func_800322A8((u8 *)rec, 1, 0);
+    Actor_anim_select_yaw_pose((u8 *)rec, 1, 0);
     rec->f09 = rec->f09 + 1;
 }
 
@@ -147,13 +147,13 @@ void St17_step_timed_model_animation(StgRec *actor) {
     switch (D_800C4C58) {
     case 0x14:
     case 0x50:
-        func_800322A8((u8 *)actor, 2, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 2, 0);
         break;
     case 0x64:
-        func_800322A8((u8 *)actor, 3, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 3, 0);
         break;
     }
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
 
 extern u32 St17_model_actor_states[];
@@ -254,13 +254,13 @@ anim_done:
         }
         Actor_pose_build_yxz((u8 *)actor);
     } else if (actor->prev_anim_id != (u8)actor->anim_id) {
-        func_800322A8((u8 *)actor, (u8)actor->anim_id, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, (u8)actor->anim_id, 0);
     } else {
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
     }
     /* flags loaded into a local first: inline, the load of the flags halfword comes after the other arguments */
     flags = work->f04;
-    func_800341BC((u8 *)&actor->f180[0], 0xDC, 0, 0x8000, actor->f01, (u8 *)work->near_owner,
+    Nearobj_append_single((u8 *)&actor->f180[0], 0xDC, 0, 0x8000, actor->f01, (u8 *)work->near_owner,
                   work->f08 | 0x05880000, 0x800000, (flags * 8) & 0x80);
     work->near_owner[0] = 0;
 }
@@ -394,14 +394,14 @@ void St17_set_link_bit_and_release(StgRec *obj, s32 *link_words) {
     Pool_defer_class20_free((u8 *) obj);
 }
 
-s32 func_8003648C(void *arg0, u8 *arg1);
+s32 Chase_step_toward_player(void *arg0, u8 *arg1);
 void St17_spawn_air_battle_part_effect_pair(void *, void *);
 extern u32 St17_air_battle_part_states[];
 
 /* Steps the air-battle part through St17_air_battle_part_states. While work +0x4 has mask
  * 0x08 set, runs the paired spawn helper every fourth tick. */
 void St17_step_air_battle_part(StgRec *part, s32 *work_words) {
-    func_8003648C(((Stg17Sub308 *)work_words)->chase, (u8 *)part);
+    Chase_step_toward_player(((Stg17Sub308 *)work_words)->chase, (u8 *)part);
     PS1_FN(StgFn2, St17_air_battle_part_states[part->state])(part, work_words);
     if ((u8)part->anim_id == 1) {
         ((Stg17Sub308 *)work_words)->f04 &= 0xFFF7;

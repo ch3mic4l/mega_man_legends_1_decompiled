@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. st02 St02_scene_start_animation_09 (64 B asm, MATCHING; m7-stgapply71 r1): func_800322A8(rec, 9, 0), then lbu +0xA
+/* DATA-OK: synthetic fixtures. st02 St02_scene_start_animation_09 (64 B asm, MATCHING; m7-stgapply71 r1): Actor_anim_select_yaw_pose(rec, 9, 0), then lbu +0xA
  * (after the call), +1, sb +0xA; no test before the call.
  * Cases: the callee writes +0xA (0xFF on some cases, so the byte wraps), so the reload after the call shows.
  * Every RAM and scratch byte compared, and the call (arguments, record at the call). */

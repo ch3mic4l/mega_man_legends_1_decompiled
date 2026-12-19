@@ -15,7 +15,7 @@
 #include "stgreq_ids.h"
 #include "ovl/stgrect.h"
 void Math_round_fixed_to_s16(s32 *, s16 *);
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 
 extern u32 St15_vertex_track_11_12_script_cursor;
 extern s16 St15_vertex_track_11_12_elapsed_ticks;
@@ -36,7 +36,7 @@ void Stg_step_scheduled_animation_b(StgRec *);
 void Stg_init_vertex_schedules(StgRec *);
 void Stg_step_scheduled_animation(StgRec *);
 
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 
 extern u8 St15_pool_20_handler_rows[];
 extern u8 St15_pool_40_handler_rows[];
@@ -477,7 +477,7 @@ void Stg_run_row_handler(StgHdlRec *h) {
 }
 
 s32 Cd_is_reading(void);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Actor_work_clear(u8 *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
@@ -496,10 +496,10 @@ extern u8 D_800C1B92[];
 void St15_step_epilogue_exit(TitleCtl *scene) {
     switch (scene->state) {
     case 0:
-        if (func_80042238(D_800B51B0) == 0) {
+        if (Actor_end_check(Player_work) == 0) {
             return;
         }
-        ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
+        ((PL_WORK *)Player_work)->f00 &= 0xFC;
         Cd_enqueue_4_id(0x2001000A);
         scene->state++;
         return;
@@ -531,8 +531,8 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
         if (scene->state == 5 && Fade_timer == 0) {
             Cd_enqueue_2(0, 1, 0);
             scene->f00 = 0;
-            ((PL_WORK *)D_800B51B0)->f00 |= 1;
-            Actor_work_clear(D_800B51B0);
+            ((PL_WORK *)Player_work)->f00 |= 1;
+            Actor_work_clear(Player_work);
             D_800A395C = 1;
             Camera_reset_to_player();
             Title_task_rec = 0;
@@ -658,27 +658,27 @@ void Stg_init_vertex_schedules(StgRec *rec) {
     rec->f08++;
 }
 
-/* If state == 0: func_800322A8(rec, 1, 0), state++. */
+/* If state == 0: Actor_anim_select_yaw_pose(rec, 1, 0), state++. */
 void Stg_start_animation_1_a(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 1, 0);
         r->state++;
     }
 }
 
-/* If state == 0: func_800322A8(rec, 2, 0), state++ (slot 1 of St15_scheduled_animation_a_phases: animation 2 once). */
+/* If state == 0: Actor_anim_select_yaw_pose(rec, 2, 0), state++ (slot 1 of St15_scheduled_animation_a_phases: animation 2 once). */
 void Stg_start_animation_2_a(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 2, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 2, 0);
         r->state++;
     }
 }
 
 /* The copy of st18 Stg_start_animation_3: animation 0x3 once at state 0.
- * If state == 0: func_800322A8(rec, 3, 0), state++. */
+ * If state == 0: Actor_anim_select_yaw_pose(rec, 3, 0), state++. */
 void Stg_start_animation_3(StgRec *rec) {
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 3, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 3, 0);
         rec->state++;
     }
 }
@@ -687,12 +687,12 @@ void St15_trigger_vertex_scripts_0F_12(StgRec *);
 extern u32 St15_scheduled_animation_a_phases[];
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The first of the two st15 copies (the suffix rule, docs/naming.md). */
-/* Calls St15_scheduled_animation_a_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), func_80032488(rec). Then St15_trigger_vertex_scripts_0F_12(rec). */
+/* Calls St15_scheduled_animation_a_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), Actor_anim_tick_b(rec). Then St15_trigger_vertex_scripts_0F_12(rec). */
 void Stg_step_scheduled_animation(StgRec *rec) {
     PS1_FN(StgFn, St15_scheduled_animation_a_phases[rec->f09])(rec);
     if (rec->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
     St15_trigger_vertex_scripts_0F_12(rec);
 }
@@ -795,29 +795,29 @@ void St15_trigger_vertex_scripts_10_13(StgRec *rec) {
 
 extern u8 St15_vertex_schedules_10_13_entries[];
 
-/* Table_lookup_entry_stage(rec, 0); f158 = 0x02000200, the word at f15C = 0x42100200; St15_vertex_schedule_10_11 = St15_vertex_schedule_12_13 = the address of St15_vertex_schedules_10_13_entries; func_800322A8(rec, 0, 0); f08++. */
+/* Table_lookup_entry_stage(rec, 0); f158 = 0x02000200, the word at f15C = 0x42100200; St15_vertex_schedule_10_11 = St15_vertex_schedule_12_13 = the address of St15_vertex_schedules_10_13_entries; Actor_anim_select_yaw_pose(rec, 0, 0); f08++. */
 void St15_init_object_vertex_schedules_10_13(StgRec *r) {
     Table_lookup_entry_stage((u8 *)r, (u8 *)0);
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     St15_vertex_schedule_10_11 = PS1_A(St15_vertex_schedules_10_13_entries);
     St15_vertex_schedule_12_13 = PS1_A(St15_vertex_schedules_10_13_entries);
-    func_800322A8((u8 *)r, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)r, 0, 0);
     r->f08 += 1;
 }
 
-/* If state == 0: func_800322A8(rec, 1, 0), state++. */
+/* If state == 0: Actor_anim_select_yaw_pose(rec, 1, 0), state++. */
 void Stg_start_animation_1_b(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 1, 0);
         r->state++;
     }
 }
 
-/* If state == 0: func_800322A8(rec, 2, 0), state++ (slot 1 of St15_scheduled_animation_b_phases: animation 2 once). */
+/* If state == 0: Actor_anim_select_yaw_pose(rec, 2, 0), state++ (slot 1 of St15_scheduled_animation_b_phases: animation 2 once). */
 void Stg_start_animation_2_b(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 2, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 2, 0);
         r->state++;
     }
 }
@@ -834,7 +834,7 @@ void St15_step_clip_03_for_24_ticks(StgRec *actor) {
     switch (phase) {
     case 0:
         actor->f0C = 0;
-        func_800322A8((u8 *)actor, 3, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 3, 0);
         actor->state++;
         break;
     case 1:
@@ -849,37 +849,37 @@ void St15_step_clip_03_for_24_ticks(StgRec *actor) {
 }
 
 /* The copy of st18 Stg_start_animation_4: animation 0x4 once at state 0.
- * If state == 0: func_800322A8(rec, 4, 0), state++. */
+ * If state == 0: Actor_anim_select_yaw_pose(rec, 4, 0), state++. */
 void Stg_start_animation_4(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 4, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 4, 0);
         r->state++;
     }
 }
 
 /* The copy of st18 Stg_start_animation_5: animation 0x5 once at state 0.
- * If state == 0: func_800322A8(rec, 5, 0), state++. */
+ * If state == 0: Actor_anim_select_yaw_pose(rec, 5, 0), state++. */
 void Stg_start_animation_5(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 5, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 5, 0);
         r->state++;
     }
 }
 
 /* The copy of st18 Stg_start_animation_6: animation 0x6 once at state 0.
- * If state == 0: func_800322A8(rec, 6, 0), state++. */
+ * If state == 0: Actor_anim_select_yaw_pose(rec, 6, 0), state++. */
 void Stg_start_animation_6(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 6, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 6, 0);
         r->state++;
     }
 }
 
 /* The copy of st18 Stg_start_animation_7: animation 0x7 once at state 0.
- * If state == 0: func_800322A8(rec, 7, 0), state++. */
+ * If state == 0: Actor_anim_select_yaw_pose(rec, 7, 0), state++. */
 void Stg_start_animation_7(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 7, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 7, 0);
         r->state++;
     }
 }
@@ -888,12 +888,12 @@ void Stg_start_animation_7(StgRec *r) {
 void St15_chain_actor_clips_08_09(StgRec *actor) {
     switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)actor, 8, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 8, 0);
         actor->state = actor->state + 1;
         break;
     case 1:
         if (*PS1_P(u8, actor->f98) == 4) {
-            func_800322A8((u8 *)actor, 9, 0);
+            Actor_anim_select_yaw_pose((u8 *)actor, 9, 0);
             actor->state = actor->state + 1;
         }
         break;
@@ -904,12 +904,12 @@ void St15_chain_actor_clips_08_09(StgRec *actor) {
 void St15_chain_actor_clips_0A_0B(StgRec *actor) {
     switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)actor, 0xA, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 0xA, 0);
         actor->state = actor->state + 1;
         break;
     case 1:
         if (*PS1_P(u8, actor->f98) == 0x1F) {
-            func_800322A8((u8 *)actor, 0xB, 0);
+            Actor_anim_select_yaw_pose((u8 *)actor, 0xB, 0);
             actor->state = actor->state + 1;
         }
         break;
@@ -920,12 +920,12 @@ void St15_trigger_vertex_scripts_10_13(StgRec *);
 extern u32 St15_scheduled_animation_b_phases[];
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The second copy in st15 (the suffix rule, docs/naming.md). */
-/* Calls St15_scheduled_animation_b_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), func_80032488(rec). Then St15_trigger_vertex_scripts_10_13(rec). */
+/* Calls St15_scheduled_animation_b_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), Actor_anim_tick_b(rec). Then St15_trigger_vertex_scripts_10_13(rec). */
 void Stg_step_scheduled_animation_b(StgRec *rec) {
     PS1_FN(StgFn, St15_scheduled_animation_b_phases[rec->f09])(rec);
     if (rec->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
     St15_trigger_vertex_scripts_10_13(rec);
 }
@@ -949,30 +949,30 @@ void St15_init_actor_model_a(StgRec *r) {
 }
 
 /* The copy of st18 Stg_start_animation_10: animation 0x10 once at state 0.
- * If state == 0: func_800322A8(rec, 0x10, 0), state++. */
+ * If state == 0: Actor_anim_select_yaw_pose(rec, 0x10, 0), state++. */
 void Stg_start_animation_10(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 0x10, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 0x10, 0);
         r->state++;
     }
 }
 
-/* If state == 0: func_800322A8(rec, 0, 0), state++. */
+/* If state == 0: Actor_anim_select_yaw_pose(rec, 0, 0), state++. */
 void Stg_start_animation_0(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 0, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 0, 0);
         r->state++;
     }
 }
 
 extern u32 St15_epilogue_animation_a_phases[];
 
-/* Calls St15_epilogue_animation_a_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), func_80032488(rec). */
+/* Calls St15_epilogue_animation_a_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), Actor_anim_tick_b(rec). */
 void Stg_actor_run_step_and_animate_a(StgRec *rec) {
     PS1_FN(StgFn, St15_epilogue_animation_a_phases[rec->f09])(rec);
     if (rec->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
 }
 
@@ -1003,12 +1003,12 @@ void Stg_step_kind_0a_epilogue_actor(ObjHdr *header) {
         Table_lookup_entry_stage((u8 *)header, 0);
         ((StgRec *)header)->scale_xy = 0xC800C8;
         STG_SET_SCALEZ_COLOUR((StgRec *)header, 0xC8, 0x4210);
-        func_800322A8((u8 *)header, 0, 0);
+        Actor_anim_select_yaw_pose((u8 *)header, 0, 0);
         ((StgRec *)header)->f08++;
     }
     PS1_FN(StgFn, St15_kind_0A_epilogue_phases[((StgRec *)header)->f09])((StgRec *)header);
     Math_round_fixed_to_s16(((StgMotionArr *)header)->fix.values, ((StgMotionArr *)header)->pos.values);
-    func_80032488(header);
+    Actor_anim_tick_b(header);
 }
 
 /* State-0 init, run by the object-loop handler Stg_init_and_run_object_d (St15_pool_20_handler_rows[95]) while f08 is 0: the same
@@ -1027,7 +1027,7 @@ void St15_step_clip_01_bobbing_actor(StgRec *actor) {
 
     switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)actor, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 1, 0);
         actor->state++;
         break;
     case 1:
@@ -1043,12 +1043,12 @@ void St15_step_clip_01_bobbing_actor(StgRec *actor) {
 
 extern u32 St15_epilogue_animation_b_phases[];
 
-/* Calls St15_epilogue_animation_b_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), func_80032488(rec). */
+/* Calls St15_epilogue_animation_b_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), Actor_anim_tick_b(rec). */
 void Stg_actor_run_step_and_animate_b(StgRec *rec) {
     PS1_FN(StgFn, St15_epilogue_animation_b_phases[rec->f09])(rec);
     if (rec->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
 }
 
@@ -1067,7 +1067,7 @@ void St15_init_spinning_actor(StgRec *actor) {
     Table_lookup_entry_stage((u8 *)actor, (u8 *)0);
     actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
-    func_800322A8((u8 *)actor, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)actor, 0, 0);
     {
         /* The fill brightness (0x4210: 16,16,16 in 5:5:5); the asm holds it in its own register ahead of the loop
          * (11-01 named-constant ruling, as st0b St0b_step_bobbing_lake_actor). Not const: const folds it into the loop and breaks the match. */
@@ -1088,7 +1088,7 @@ void St15_step_clip_00_bobbing_actor(StgRec *actor) {
 
     switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)actor, 0, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 0, 0);
         actor->state++;
         break;
     case 1:
@@ -1104,12 +1104,12 @@ void St15_step_clip_00_bobbing_actor(StgRec *actor) {
 
 extern u32 St15_epilogue_animation_c_phases[];
 
-/* Calls St15_epilogue_animation_c_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), func_80032488(rec). */
+/* Calls St15_epilogue_animation_c_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), Actor_anim_tick_b(rec). */
 void Stg_actor_run_step_and_animate_c(StgRec *rec) {
     PS1_FN(StgFn, St15_epilogue_animation_c_phases[rec->f09])(rec);
     if (rec->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
 }
 

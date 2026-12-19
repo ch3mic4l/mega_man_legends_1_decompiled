@@ -1,12 +1,12 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the `Stg_actor_fade_step` of the st14 overlay (src/ovl/st14/text_80108290.c; the C symbol of the PC build is st14__Stg_actor_fade_step): a colour-fade step of an actor record.
  * The asm (200 bytes), in order, s0 = the record:
- *   - byte 0xAC = 5; func_800322A8(rec, 5, 0); byte 0xA = 6;
+ *   - byte 0xAC = 5; Actor_anim_select_yaw_pose(rec, 5, 0); byte 0xA = 6;
  *   - the bytes b0, b1, b2 at +0x64, +0x65, +0x66 are read (unsigned); halfword 0x15E = (b0 & 0x1F) | ((b1 & 0x1F) << 5) | ((b2 & 0x1F) << 10); the halfword is read back and or-ed with 0xFFFF8000
  *     (bit 15 set); byte 0x66 = b2 + 1; the signed byte at 0x66 is compared with 0x10 (slti); the or-ed halfword is stored to 0x15E in the delay slot of the branch;
  *   - signed byte at 0x66 >= 0x10: halfword 0x15E = (or-ed halfword) & 0x7FFF; byte 0x66 = 0x10; when the signed byte at 0x64 is not 0x10: byte 0x64 = it + 4, byte 0x65 = b1 + 4.
  *
- * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, func_800322A8 as a **recording double** (wraps.h: the generic hook `ft_gen_hook`; a test double of pc_functest
+ * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, Actor_anim_select_yaw_pose as a **recording double** (wraps.h: the generic hook `ft_gen_hook`; a test double of pc_functest
  * only): one log record per call (arguments as RAM offsets, a snapshot of the record at the call), the double changes nothing. The C's call log and the whole of ps1ram must equal the model's.
  * (2) By construction (independent of the model): literal rows of the three bytes and the result (f15E, the three bytes). Model-only controls (each must differ from the asm model on at least
  * three cases): the shift 4 for b1, bit 15 not set, bit 15 not cleared, the packed colour taken from the incremented byte, the test ">= 0x11", the test unsigned, byte 0x66 not held at 0x10,

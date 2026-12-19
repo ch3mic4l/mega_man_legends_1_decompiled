@@ -6,7 +6,7 @@
  * test doubles of pc_functest only, never in pc_game). A double logs one record at entry: the callee, its arguments (a pointer as the RAM offset it points to), a snapshot of the
  * state the asm's stores and the callee's reads depend on (the controller's 0xA8 bytes, the player record's bytes 0x420..0x44F, D_800BC7F0, D_800A395C, D_800C1B11 and the 8 bytes of
  * the callback record the controller points at), then applies the case's scripted effect (a store into the image after the n-th call of a callee: "the callee changed this byte")
- * and returns the case's scripted value (func_80042238, the flag query, Scene_check_skip_request). A callee that is asm in the original (Scene_advance_script_record and st05's 80105D08, 80105F2C) or a double has no other effect in the test; st05's C callees
+ * and returns the case's scripted value (Actor_end_check, the flag query, Scene_check_skip_request). A callee that is asm in the original (Scene_advance_script_record and st05's 80105D08, 80105F2C) or a double has no other effect in the test; st05's C callees
  * Stg_spawn_list_by_index, 8010602C, 80106074 and 80106098 are in the same overlay, so `--wrap` cannot reach them: they are FUNCTEST_OVL_DOUBLES entries (the weakened original is the
  * fallback, a strong FTG_D in wraps.c records the call).
  *
@@ -24,7 +24,7 @@
  * itself. Flawed models (a cached state byte for the increment or the range tests, swapped arguments, a skipped or reordered store, the wrong range bound, the wrong callback word, the
  * flag byte compared as a byte, a store of the wrong size, a skipped or reordered call, a stray store) run on the same cases and **must each be rejected** at least once; the unflawed
  * model never is. The callback address words are KSEG0 addresses in a private table (pc_r4_install), so a call through any other address aborts.
- * Whether the game path reaches the callees this test replaces: the Continue-with-save recipe (docs/pc-card-t9.md, T9d) reaches the switch at state 0 with func_80042238 still returning 0
+ * Whether the game path reaches the callees this test replaces: the Continue-with-save recipe (docs/pc-card-t9.md, T9d) reaches the switch at state 0 with Actor_end_check still returning 0
  * on its first call; the other states are reached only after the asm callees are C or the stage set-up completes (not yet). */
 #include "functest.h"
 #include "wraps.h"
@@ -42,7 +42,7 @@
 
 void st05__Stg_step_title_continue(TitleCtl *c);
 
-#define PW 0x000B51B0u       /* D_800B51B0, the player record */
+#define PW 0x000B51B0u       /* Player_work, the player record */
 #define O_BC7F0 0x000BC7F0u  /* D_800BC7F0 */
 #define O_A395C 0x000A395Cu  /* D_800A395C */
 #define O_C1B11 0x000C1B11u  /* D_800C1B11 */
@@ -88,7 +88,7 @@ typedef struct {
     u8 f06;
     u32 f0c;
     u8 c1b11;
-    s32 r42, q, rde;       /* func_80042238, the flag query (0x60F), Scene_check_skip_request */
+    s32 r42, q, rde;       /* Actor_end_check, the flag query (0x60F), Scene_check_skip_request */
     u8 rec0, rec1;         /* the callback record's first two bytes */
     u32 w4, w8;            /* its words at +4 and +8 */
     int cbmode;            /* 0: the record at O_REC, 1: inside the controller (c + 0x10), 2: at St05_title_continue_callback's place */
@@ -122,7 +122,7 @@ static const char *const FLAW_NAME[F_NFLAW] = {"none", "cached state byte for th
                                                "callback word at +8", "stray RAM store", "Math_round_fixed_to_s16 arguments swapped", "callback pointer stored after the call",
                                                "0x448 stored as a halfword", "f0C = 0x1F", "Scene_advance_script_record skipped", "Moji_work_stop_all and Player_clear_request swapped",
                                                "state 7: f00 cleared after Actor_work_clear", "state 1: Sce_flag_set before the increment", "D_800C1B11 >= 2",
-                                               "func_80042238 result tested as a byte", "Scene_check_skip_request result tested as a byte", "flag query result tested as a byte"};
+                                               "Actor_end_check result tested as a byte", "Scene_check_skip_request result tested as a byte", "flag query result tested as a byte"};
 
 static u8 base_ram[PS1_RAM_SIZE], init_ram[PS1_RAM_SIZE], c_ram[PS1_RAM_SIZE], m_ram[PS1_RAM_SIZE], exp_ram[PS1_RAM_SIZE], tmp_ram[PS1_RAM_SIZE], tmp2_ram[PS1_RAM_SIZE],
     keep_ram[PS1_RAM_SIZE];
@@ -644,7 +644,7 @@ static void literal_rows(void) {
     Lit l;
     int i;
 
-    /* state 0, the record not ready: func_80042238 only */
+    /* state 0, the record not ready: Actor_end_check only */
     l = make_lit("state 0, player not ready", 0);
     ex(&l, FTG_42238, PW, 0, 0);
     check_case(&l.cs, 1, &l);

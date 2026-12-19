@@ -8,7 +8,7 @@
 #include "plwork.h"
 
 extern u16 D_800B52CC;
-extern u16 D_800B52EC;
+extern u16 Player_work_btn_special_attack;
 s32 Actor_has_weapon_action(s8 *arg0);
 
 extern u32 Shl0d_state_handlers[];
@@ -44,7 +44,7 @@ PS1_LAYOUT(Shl0dBeamLevel, 0x4);
 
 /* Init: Nearobj_mask_clear(f0D), then f08 = 1 and f09, state, f0B, f0C, f0D, f0E, f0F = 0, f00 |= 6, f06 |= 0x20. With
  * variant = byte 2 of the player's row 0xD: byte +0xBD = 8, +0xBE = Shl0d_beam_length_scales[variant], +0xBF = Shl0d_beam_step_factors[variant],
- * fC0 = Shl0d_beam_contact_radii[variant], fC4 = Weapon_get_slot_hit_value(D_800B51B0, 0xD), word +0xC8 = Shl0d_beam_width_scales[variant]. Then Shl_update_beam_transform(rec),
+ * fC0 = Shl0d_beam_contact_radii[variant], fC4 = Weapon_get_slot_hit_value(Player_work, 0xD), word +0xC8 = Shl0d_beam_width_scales[variant]. Then Shl_update_beam_transform(rec),
  * fB4 = 0x02808080, Table_lookup_entry_stage(rec, 0), clears the 16 words from +0xCC, f78 = Shl0d_beam_probe_vector, Shl_append_beam_segments(rec) and
  * Sound_queue_command_at(0x136, &pos). */
 /* State 0: seeds the beam from the variant in the player's slot-0xD row (widths,
@@ -60,7 +60,7 @@ void Shl_initialize_segmented_beam(StgRec *rec) {
      * this address right after Nearobj_mask_clear (lui/addiu 0x800B570E at +0x70, in a0) and holds it across the record stores to the load at
      * +0xA4, then derives Weapon_get_slot_hit_value's argument from it (addiu -0x55E): the one-use pointer of D7 R1 (11-02/11-11), set once after the call
      * with no call before its use. Set at the read instead it also matches, but not early; a direct field read is 8 lines off (score 675). */
-    row_byte = &((PL_WORK *)D_800B51B0)->f4F4.pad53D[0x21];
+    row_byte = &((PL_WORK *)Player_work)->f4F4.pad53D[0x21];
     rec->f08 = 1;
     rec->f09 = 0;
     rec->state = 0;
@@ -76,7 +76,7 @@ void Shl_initialize_segmented_beam(StgRec *rec) {
     *((u8 *)rec + 0xBE) = Shl0d_beam_length_scales[variant]; /* PS1-layout */
     *((u8 *)rec + 0xBF) = Shl0d_beam_step_factors[variant]; /* PS1-layout */
     rec->fC0 = Shl0d_beam_contact_radii[variant];
-    rec->fC4 = Weapon_get_slot_hit_value(D_800B51B0, 0xD);
+    rec->fC4 = Weapon_get_slot_hit_value(Player_work, 0xD);
     *(s32 *)((u8 *)rec + 0xC8) = Shl0d_beam_width_scales[variant]; /* PS1-layout */
     Shl_update_beam_transform(rec);
     rec->fB4 = 0x02808080;
@@ -116,7 +116,7 @@ void Shl_update_segmented_beam(StgRec *rec) {
         if (Shl_test_beam_contact(rec) != 0) {
             rec->fB4 = 0x02808080;
         }
-        timer = (s16 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x562); /* PS1-layout */
+        timer = (s16 *)((u8 *)(PL_WORK *)Player_work + 0x562); /* PS1-layout */
         if (*timer == 0) {
             Sound_queue_command_at(0x137, &rec->pos);
             Pool_defer_child_effect_free((u8 *)rec);
@@ -133,8 +133,8 @@ void Shl_update_segmented_beam(StgRec *rec) {
 /* The copy of shl_0c's Shl_test_player_effect_end (identical code): 0 when the flags share a bit and Actor_has_weapon_action returns nonzero, else 1.
  * The record parameter is unused: Shl_update_segmented_beam passes it (the a0 move in the call's delay slot), which shl_0c's copy does not. */
 s32 Shl_test_player_effect_end(StgRec *rec) {
-    if (D_800B52CC & D_800B52EC) {
-        if (Actor_has_weapon_action((s8 *)D_800B51B0) != 0) {
+    if (D_800B52CC & Player_work_btn_special_attack) {
+        if (Actor_has_weapon_action((s8 *)Player_work) != 0) {
             return 0;
         }
     }
@@ -142,15 +142,15 @@ s32 Shl_test_player_effect_end(StgRec *rec) {
 }
 
 extern s16 D_800B5206[];
-extern u8 D_800B5578[];
+extern u8 Player_work_weapon_pos[];
 
 /* Builds the matrix at +0x8C from angles (Camera_get_shot_pitch(), D_800B5206[0] & 0xFFF, (scratchpad halfword +2 & 0xF) << 8),
  * scales it by 0x1000 and rotates (0, 0, -0x1000) with it; f44/f46/f48 = that vector * 0xF >> 3. fix = the position
- * at D_800B5578 << 16 plus (f44/f46/f48 << 8); the upper halves of fix go to pos and to fAC/fAE/fB0, fix2 = fix,
+ * at Player_work_weapon_pos << 16 plus (f44/f46/f48 << 8); the upper halves of fix go to pos and to fAC/fAE/fB0, fix2 = fix,
  * pos2 = pos. Then f44/f46/f48 = vector * (s8 at +0xBF) >> 4, and the matrix is scaled by (word at +0xC8,
  * word at +0xC8, (s8 at +0xBE) * (u8 at +0xBD)). */
 /* Builds the player-aimed beam matrix and the current/saved positions from
- * D_800B5578, then derives its path step and scales width and the level-dependent
+ * Player_work_weapon_pos, then derives its path step and scales width and the level-dependent
  * length. Called by the initializer and each live update. */
 void Shl_update_beam_transform(StgRec *rec) {
     MATRIX *matrix;
@@ -178,7 +178,7 @@ void Shl_update_beam_transform(StgRec *rec) {
     rec->vel_x = (u32)(vector.vx * 0xF) >> 3;
     rec->vel_y = (u32)(vector.vy * 0xF) >> 3; /* vector.vx/vy/vz are read twice each (here and with the byte +0xBF below): a local for them changes the code */ /* NEEDED reloads: caching vector.vx/vy/vz changes 14/25/14 lines, 592 -> 588 B. */
     rec->vel_z = (u32)(vector.vz * 0xF) >> 3;
-    origin = *(StgPos *)D_800B5578;
+    origin = *(StgPos *)Player_work_weapon_pos;
     ((StgMove *)rec)->fix.x = (s32)((u32)origin.x << 16) + (s32)((u32)rec->vel_x << 8);
     ((StgMove *)rec)->fix.y = (s32)((u32)origin.y << 16) + (s32)((u32)rec->vel_y << 8);
     ((StgMove *)rec)->fix.z = (s32)((u32)origin.z << 16) + (s32)((u32)rec->vel_z << 8);
@@ -274,11 +274,11 @@ void Shl_append_beam_segments(StgRec *rec) {
     }
 }
 
-s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
+s32 Map_probe_move_blocked(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 u8 *Pool_take_small_effect(void);
 
 /* Steps along the shot's path: for each of the beam_bytes->count segments the point at step j (fix + step * j, the 16.16 upper halves) is probed from the point at
- * step segment = j - 1 (func_80049C54, the vector Shl0d_beam_probe_vector, every class); on a hit a kind-1 effect record (Pool_take_small_effect) of type 0x8A is placed at the
+ * step segment = j - 1 (Map_probe_move_blocked, the vector Shl0d_beam_probe_vector, every class); on a hit a kind-1 effect record (Pool_take_small_effect) of type 0x8A is placed at the
  * segment's start unless the scratchpad word's bits 0-1 are set, and the segment number segment + 1 is returned; 0 when nothing is hit. */
 s32 Shl_probe_beam_path(StgRec *rec) {
     Shl0dBeamLevel *beam_bytes;
@@ -291,7 +291,7 @@ s32 Shl_probe_beam_path(StgRec *rec) {
     s32 step_z;
     u8 segment; /* narrow step count, as the original (andi 0xFF before the multiplies, the test and the return): a u32 changes 54 lines and shrinks the function from 492 to 480 bytes */
 
-    PS1_RESIDUE(end_pos.w); /* func_80049C54 copies eight bytes from each of its two points, so the unwritten fourth halfword is read */
+    PS1_RESIDUE(end_pos.w); /* Map_probe_move_blocked copies eight bytes from each of its two points, so the unwritten fourth halfword is read */
     PS1_RESIDUE(start_pos.w);
     beam_bytes = (Shl0dBeamLevel *)((u8 *)rec + 0xBC); /* PS1-layout */
     step.x = (s32)((u32)rec->vel_x << 8);
@@ -309,7 +309,7 @@ s32 Shl_probe_beam_path(StgRec *rec) {
         start_pos.x = (((StgMove *)rec)->fix.x + step_x * segment) >> 16;
         start_pos.y = (((StgMove *)rec)->fix.y + step_y * segment) >> 16;
         start_pos.z = (((StgMove *)rec)->fix.z + step_z * segment) >> 16;
-        if (func_80049C54((u8 *)&end_pos, (u8 *)&start_pos, (s32 *)Shl0d_beam_probe_vector, 0xFFFF) != 0) {
+        if (Map_probe_move_blocked((u8 *)&end_pos, (u8 *)&start_pos, (s32 *)Shl0d_beam_probe_vector, 0xFFFF) != 0) {
             if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3)) {
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {

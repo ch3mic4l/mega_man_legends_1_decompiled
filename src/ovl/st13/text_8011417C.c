@@ -20,8 +20,8 @@ void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void Pool_release_small_effect(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
-extern s8 D_800C1B10;
+s32 Moji_start_stage_message(s32, s32);
+extern s8 Game_work;
 void Stg_actor_enter_phase1_clip_0F(void *arg0);
 void Pool_defer_classC0_free(u8 *arg0);
 void Pool_defer_class20_free(u8 *arg0);
@@ -232,7 +232,7 @@ void Stg_anim_run(ObjHdr *arg0);
 s32 Stg_anim_advance(StgAnim *a);
 void Stg_anim_palette_step(StgAnim *);
 void Stg_anim_update(StgRec *arg0);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Stg_tile_event_post_request(void);
 extern u32 St13_tile_scripts[];
 void Stg_tile_script_step(StgRec *arg0);
@@ -243,11 +243,11 @@ void Actor_work_clear(u8 *);
  * on D_80098A58 before picking a script from St13_tile_scripts. Calls
  * Actor_work_clear for the player and clears event flag 0x60D at the end. */
 void Stg_tile_script_event_run(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (rec->f09) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
@@ -393,7 +393,7 @@ void St13_dispatch_five_tile_animation(ObjHdr *hdr) {
     PS1_FN(StgFn, St13_five_tile_animation_handlers[obj->f08])(obj);
 }
 
-s32 func_8003AC24(s32 arg0);
+s32 Stage_hed_find_node(s32 arg0);
 extern u8 St13_tile_strip_0_ticks;
 extern u8 St13_tile_strip_1_ticks[];
 extern u8 St13_tile_strip_2_ticks[];
@@ -401,7 +401,7 @@ extern u8 St13_tile_strip_3_ticks[];
 extern u8 St13_tile_strip_4_ticks[];
 
 /* Mode 0 of the five-tile animation (f08 table St13_five_tile_animation_handlers): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
- * with func_8003AC24, releasing the record (Pool_defer_classC0_free) when either is missing; else clears the five frame
+ * with Stage_hed_find_node, releasing the record (Pool_defer_classC0_free) when either is missing; else clears the five frame
  * indices +0x0C..+0x10, seeds the tick counters +0x11..+0x15 from each strip's first entry and steps to mode 1. */
 void Stg_five_tile_anim_init(StgRec *rec) {
     u8 *record_bytes;
@@ -409,9 +409,9 @@ void Stg_five_tile_anim_init(StgRec *rec) {
     s32 second_node;
 
     record_bytes = (u8 *)rec; /* PS1-layout */
-    first_node = func_8003AC24(0x130000);
+    first_node = Stage_hed_find_node(0x130000);
     rec->f1C = first_node;
-    if ((first_node == 0) || (second_node = func_8003AC24(0x130200), rec->f20 = second_node, (second_node == 0))) {
+    if ((first_node == 0) || (second_node = Stage_hed_find_node(0x130200), rec->f20 = second_node, (second_node == 0))) {
         Pool_defer_classC0_free((u8 *)rec);
         return;
     }
@@ -506,11 +506,11 @@ extern s32 D_8008CE3C;
  * 0x30, 0x36 and 0x35 around two messages (Moji_start_slot_message, sound 0x13F) and refills its life to life_max
  * (Player_change_life); when the text ends hands the player back, returns to mode 1 and clears scene flag 0x60C. */
 void Stg_life_refill_run(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (rec->f09) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
@@ -549,7 +549,7 @@ void Stg_life_refill_run(StgRec *rec) {
         break;
     case 6:
         if (Camera_is_blending() == 0) {
-            Actor_work_clear((u8 *)D_800B51B0);
+            Actor_work_clear((u8 *)Player_work);
             pl->f184 = 0;
             pl->f00 |= 2;
             rec->f08 = 1;
@@ -631,13 +631,13 @@ extern u8 D_80098788;
 /* Waits for the player's upper approach and control handoff before starting the boss introduction.
  * Saves the player's pose and requests message 0x14. */
 void St13_start_boss_intro_at_upper_height(StgRec *controller) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     /* NEEDED: widening `px` from s16 to s32 gives 1 differing line (formlint). */
     s16 player_x;
     /* NEEDED: widening `pz` from s16 to s32 gives 1 differing line (formlint). */
     s16 player_z;
 
-    if (((u16)player->pos.y > 0xFFD7U) && !(player->f06 & 0x40) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
+    if (((u16)player->pos.y > 0xFFD7U) && !(player->f06 & 0x40) && (D_80098788 == 0) && (Actor_end_check((u8 *)player) != 0)) {
         Sound_queue_command(0x32, 0, 0);
         Sce_flag_set(0x64BU);
         Hud_life_gauge_blink_hold();
@@ -656,7 +656,7 @@ void St13_start_boss_intro_at_upper_height(StgRec *controller) {
         player->savedRot.x = player->rot.x;
         player->savedRot.y = player->rot.y;
         player->savedRot.z = player->rot.z;
-        func_80053A08(0, 0x14);
+        Moji_start_stage_message(0, 0x14);
         controller->f09++;
     }
 }
@@ -670,8 +670,8 @@ extern s32 St13_boss_trio_actor_2_hud_w10;
  * Assigns their HUD rows at Y positions 0, 0x14 and 0x28. */
 void St13_activate_boss_actor_trio(StgRec *controller) {
     if (!(D_80098A58 & 0x08000000)) {
-        Actor_work_clear(D_800B51B0);
-        ((PL_WORK *)D_800B51B0)->fBD &= 0xBF;
+        Actor_work_clear(Player_work);
+        ((PL_WORK *)Player_work)->fBD &= 0xBF;
         PS1_P(StgRec, St13_boss_trio_actors[0])->f0D = 1;
         PS1_P(StgRec, St13_boss_trio_actor_1)->f0D = 1;
         PS1_P(StgRec, St13_boss_trio_actor_2)->f0D = 1;
@@ -687,7 +687,7 @@ void Hud_rows_clear(void);
 
 /* ORs the halfwords at +0x6E of the three records at St13_boss_trio_actors[0..2]. If that value is 0 as a
  * halfword and D_80098788 == 0: Sound_request_mix_fade(0x10), Sce_flag_clear(0x64B), Sce_flag_set(0x53),
- * Hud_life_gauge_blink_clear(), func_80053A08(0, 0x15), Scene_update_paired_slot_flags(0xC, 0, 3), Hud_rows_clear(); f09++. */
+ * Hud_life_gauge_blink_clear(), Moji_start_stage_message(0, 0x15), Scene_update_paired_slot_flags(0xC, 0, 3), Hud_rows_clear(); f09++. */
 void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
     s32 merged;
     u32 acc;
@@ -710,7 +710,7 @@ void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
         Sce_flag_clear(0x64B);
         Sce_flag_set(0x53);
         Hud_life_gauge_blink_clear();
-        func_80053A08(0, 0x15);
+        Moji_start_stage_message(0, 0x15);
         Scene_update_paired_slot_flags(0xC, 0, 3);
         Hud_rows_clear();
         rec->f09++;
@@ -758,7 +758,7 @@ void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *h) {
     case 0:
         if (Sce_flag_test(St13_stage16_exit_flags[rec->f03]) != 0) {
             /* the flag byte through a pointer: cc1 shares its address between the load and the store; PL_WORK->fBD |= 0x40 forms it twice */
-            flags = &((PL_WORK *)D_800B51B0)->fBD;
+            flags = &((PL_WORK *)Player_work)->fBD;
             *flags |= 0x40;
             rec->f08 = rec->f08 + 1;
         }

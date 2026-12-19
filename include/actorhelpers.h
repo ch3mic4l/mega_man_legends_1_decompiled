@@ -16,15 +16,15 @@ s32 Stage_idx_swap_node(s32 slot, s32 key);
 void Stage_spawn_entry_list(u8 *list, s32 place);
 void Scene_apply_environment(u8 *src, u8 *p);
 void Map_overlay_select_stage_row(s32 tile_address);
-s32 func_8004B414(u8 *rec);
+s32 Contact_move_actor(u8 *rec);
 s32 Contact_probe_and_damage(u8 *rec, s32 arg1); /* the hit test of an actor record (game_80037534.c) */
-s32 func_80048E6C(u8 *rec);
-s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* the height probe (game_800485E4.c) */
+s32 Record_height_probe(u8 *rec);
+s32 Map_probe_floor(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* the height probe (game_800485E4.c) */
 u8 *Pool_take_class60_actor(void);
-s32 func_8003AC24(s32 key);
+s32 Stage_hed_find_node(s32 key);
 /* The idle-timeout step of the menu cursor records (asm): reads and writes only globals (D_800BBD81, Hud_life_gauge_state, Hud_life_gauge_close_inhibit) and no argument register, so it takes none. */
 void Hud_life_gauge_close(void);
-/* The bounce of a speed vector by a hit mask (func_8004B414's): the three halfwords x/y/z, the fourth unused; returns 1 when any of the three mask groups was set. */
+/* The bounce of a speed vector by a hit mask (Contact_move_actor's): the three halfwords x/y/z, the fourth unused; returns 1 when any of the three mask groups was set. */
 s32 Contact_reflect_speed(SVECTOR *spd, s32 mask);
 /* The effect record of a hit (main, actor_anim.c): takes a record from the pool (Pool_take_child_effect_slot, asm: returns 0 when none is free), looks up the animation of the row `index` of
  * D_800A2F50 (Nearobj_slot_take, asm: the record and the 23 bit address of the row; the result's sign bit tells "none") and fills the record from the actor `rec`'s hit slot of the side `side`

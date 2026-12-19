@@ -189,14 +189,14 @@ void Shl_spawn_trail_effect(ShlSrc *src) {
     }
 }
 
-/* contact_value = Weapon_get_slot_hit_value(D_800B51B0, 6). Calls Nearobj_append_pair(rec + 0x14, 0x20, rec + 0x2C, 0x20,
+/* contact_value = Weapon_get_slot_hit_value(Player_work, 6). Calls Nearobj_append_pair(rec + 0x14, 0x20, rec + 0x2C, 0x20,
  * 0x200, flag, f01, rec + 0xC4, contact_value | 0x88000000, 0, 0x80), where flag is 0x6000 if the signed byte
  * f0C is nonzero, else 0x4000. */
 /* Registers the current and previous shot positions with extent 0x20.
  * The player's slot-6 value supplies the contact tag; f0C selects mask 0x6000 or 0x4000.
  * Called at launch and after each live flight step. */
 void Shl06_register_collision(StgRec *obj) {
-    s32 contact_value = Weapon_get_slot_hit_value(D_800B51B0, 6);
+    s32 contact_value = Weapon_get_slot_hit_value(Player_work, 6);
 
     if (obj->f0C != 0) { /* matching: the large Nearobj_append_pair call is written in both arms (one call with a local `s32 flag`, assigned `obj->f0C != 0 ? 0x6000 : 0x4000` just before it, changes 21 listing lines and shrinks the function from 176 to 148 bytes) */
         Nearobj_append_pair((u8 *)obj + 0x14 /* PS1-layout */, 0x20, (u8 *)obj + 0x2C /* PS1-layout */, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, contact_value | 0x88000000, 0, 0x80);
@@ -259,7 +259,7 @@ void Shl06_launch_shot(StgRec *shot, s32 pitch, s32 yaw) {
     direction.vy = velocity.vy;
     direction.vz = velocity.vz;
     PS1_RESIDUE(direction.pad); /* the copy to +0xA4 below takes all 8 bytes */
-    speed = Weapon_get_slot_range((u8 *)D_800B51B0, 6);
+    speed = Weapon_get_slot_range((u8 *)Player_work, 6);
     speed += rand() & 0x1F;
     shot->vel_x = (u32)(direction.vx * speed) >> 4;
     shot->vel_y = (u32)(direction.vy * speed) >> 4;

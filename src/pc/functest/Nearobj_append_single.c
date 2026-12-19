@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are table addresses, record offsets, masks and expected words derived by hand from the asm. */
-/* Equivalence test of the MATCHING `func_800341BC` (src/main/nearobj_table.c): appends one record to the near-object table Nearobj_table (12 bytes each, the count
- * Nearobj_count, at most 0x40) and marks objects. The asm is func_800341BC.s of the matching build's split. With A the source (a0), f the record (the sixth argument,
+/* Equivalence test of the MATCHING `Nearobj_append_single` (src/main/nearobj_table.c): appends one record to the near-object table Nearobj_table (12 bytes each, the count
+ * Nearobj_count, at most 0x40) and marks objects. The asm is Nearobj_append_single.s of the matching build's split. With A the source (a0), f the record (the sixth argument,
  * stack +0x14), n the count:
  *
  *   - n >= 0x40: return 0, nothing is stored; else
@@ -81,7 +81,7 @@ static u8 *ip(Img *m, u32 phys, u32 len) {
             return m->b + off + (phys - seg[s].base);
         off += seg[s].len;
     }
-    fprintf(stderr, "func_800341BC test: 0x%X..+%u is outside the windows\n", phys, len);
+    fprintf(stderr, "Nearobj_append_single test: 0x%X..+%u is outside the windows\n", phys, len);
     functest_check(0, "address inside the windows", __FILE__, __LINE__);
     return m->b;
 }
@@ -366,14 +366,14 @@ static void run_row(const Row *r) {
     rm = model(r->a, r->b, r->c, r->d, r->e, r->f, r->g, r->h, r->i);
     take(&ms);
     put(&start);
-    rc = func_800341BC(PS1_P(u8, r->a), (s32)r->b, (s32)r->c, (s32)r->d, (s32)r->e, PS1_P(u8, r->f), (s32)r->g, (s32)r->h, (s32)r->i);
+    rc = Nearobj_append_single(PS1_P(u8, r->a), (s32)r->b, (s32)r->c, (s32)r->d, (s32)r->e, PS1_P(u8, r->f), (s32)r->g, (s32)r->h, (s32)r->i);
     take(&cs);
     if (rm != rc || rm != r->ret) {
-        REPORT("func_800341BC %s: return model %d, C %d, literal %d\n", r->name, rm, rc, r->ret);
+        REPORT("Nearobj_append_single %s: return model %d, C %d, literal %d\n", r->name, rm, rc, r->ret);
         fails++;
     }
     if ((d = same(&cs, &ms)) != NULL) {
-        REPORT("func_800341BC %s: C differs from the model: %s\n", r->name, d);
+        REPORT("Nearobj_append_single %s: C differs from the model: %s\n", r->name, d);
         fails++;
     }
     want = start;
@@ -383,15 +383,15 @@ static void run_row(const Row *r) {
     for (k = 0; k < 12 && r->want[k].len != 0; k++)
         set(&want, r->want[k].addr, r->want[k].len, r->want[k].val);
     if ((d = same(&cs, &want)) != NULL) {
-        REPORT("func_800341BC %s: C differs from the literal image: %s\n", r->name, d);
+        REPORT("Nearobj_append_single %s: C differs from the literal image: %s\n", r->name, d);
         fails++;
     }
     if ((d = same(&ms, &want)) != NULL) {
-        REPORT("func_800341BC %s: model differs from the literal image: %s\n", r->name, d);
+        REPORT("Nearobj_append_single %s: model differs from the literal image: %s\n", r->name, d);
         fails++;
     }
     if (same(&cs, &ms) == NULL && !collateral_ok(&want, &cs, &ms)) {
-        REPORT("func_800341BC %s: the collateral-store control was not rejected\n", r->name);
+        REPORT("Nearobj_append_single %s: the collateral-store control was not rejected\n", r->name);
         fails++;
     }
 }
@@ -558,7 +558,7 @@ static s32 construct(const Img *st, const Sc *sc, Img *want) {
     return 1;
 }
 
-void functest_func_800341BC(void) {
+void functest_Nearobj_append_single(void) {
     static Img start, ms, cs, want;
     static Sc sc;
     int i, k;
@@ -590,27 +590,27 @@ void functest_func_800341BC(void) {
         rm = model(sc.a, sc.b, sc.c, sc.d, sc.e, sc.f, sc.g, sc.h, sc.i);
         take(&ms);
         put(&start);
-        rc = func_800341BC(PS1_P(u8, sc.a), (s32)sc.b, (s32)sc.c, (s32)sc.d, (s32)sc.e, PS1_P(u8, sc.f), (s32)sc.g, (s32)sc.h, (s32)sc.i);
+        rc = Nearobj_append_single(PS1_P(u8, sc.a), (s32)sc.b, (s32)sc.c, (s32)sc.d, (s32)sc.e, PS1_P(u8, sc.f), (s32)sc.g, (s32)sc.h, (s32)sc.i);
         take(&cs);
         if (rm != rc) {
-            fprintf(stderr, "func_800341BC random case %d: return model %d, C %d\n", k, rm, rc);
+            fprintf(stderr, "Nearobj_append_single random case %d: return model %d, C %d\n", k, rm, rc);
             fails++;
         }
         if (same(&cs, &ms) != NULL) {
-            fprintf(stderr, "func_800341BC random case %d: C differs from the model: %s (a 0x%X f 0x%X count 0x%X)\n", k, same(&cs, &ms), sc.a, sc.f, sc.count);
+            fprintf(stderr, "Nearobj_append_single random case %d: C differs from the model: %s (a 0x%X f 0x%X count 0x%X)\n", k, same(&cs, &ms), sc.a, sc.f, sc.count);
             fails++;
         }
         if (sc.clean) {
             cleans++;
             rm = construct(&start, &sc, &want);
             if (rc != rm || same(&cs, &want) != NULL || same(&ms, &want) != NULL) {
-                fprintf(stderr, "func_800341BC random case %d: differs from the construction (%s)\n", k, same(&cs, &want) ? same(&cs, &want) : "return");
+                fprintf(stderr, "Nearobj_append_single random case %d: differs from the construction (%s)\n", k, same(&cs, &want) ? same(&cs, &want) : "return");
                 fails++;
             }
         } else
             ovl++;
     }
-    printf("func_800341BC: %u clean, %u overlap scenes; ge40 %u, bit7 %u, empty %u, copies %u, a_changed %u, f4_after_store %u, count_overwritten %u, f4_overwritten %u\n",
+    printf("Nearobj_append_single: %u clean, %u overlap scenes; ge40 %u, bit7 %u, empty %u, copies %u, a_changed %u, f4_after_store %u, count_overwritten %u, f4_overwritten %u\n",
            cleans, ovl, stat.ge40, stat.bit7, stat.empty, stat.copies, stat.a_changed, stat.f4_after_store, stat.count_overwritten, stat.f4_overwritten);
     FT_CHECK(stat.ge40 > 3000 && stat.bit7 > 3000 && stat.empty > 1500);
     FT_CHECK(stat.a_changed > 150 && stat.f4_after_store > 150 && stat.count_overwritten > 100 && stat.f4_overwritten > 150);

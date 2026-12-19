@@ -1,12 +1,12 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, grid cells, tile bits and expected values of the truth table. */
-/* Equivalence test of the FAKEMATCH `func_8004B414` (src/main/game_800485E4.c): the position update of an actor record after its collision move. Stage rung of
+/* Equivalence test of the FAKEMATCH `Contact_move_actor` (src/main/game_800485E4.c): the position update of an actor record after its collision move. Stage rung of
  * `build/pc/fncov/default.json` (the stop at pass 7339). The callee chain is the production one, nothing is replaced: Map_set_probe_vector, Pool_class_of_id, Map_collide_move
  * (C, its own test Map_collide_move.c) with Map_cells_around_point, Map_tile_by_index, Map_cell_index, Map_part_collide (C, its own test Map_part_collide.c, with its callees Map_edge_move,
  * F8BC, FBE8, FF14 and 501E8) and the box tests through the table Map_box_tests as the game has it: indices 0 and 1 Map_clip_box, 2 Map_clip_wall_right_top, 3 Map_clip_wall_left_top (all C),
  * 4..7 the FUNCTIONAL callees Map_clip_wall_right_bottom, ECD0, EF90, F150 (448 to 764 bytes, each with its own test; the scenes use only the first-part types 0x00..0x3F and >= 0x100, so
  * they do not exercise indices 4..7). Map_collide_move hands a sub-part with a nonzero box test and no skip to Map_part_collide, so the scenes reach it: its corrections
- * of the working position give the result bits 0x300 (x), 0xC00 (z) and 0x3000 (y) of func_8004B414's branches, alone and combined (rows below and the sweeps).
- * The expectation comes from the original asm, read instruction by instruction (func_8004B414.s of the matching build's split), record R (a byte pointer),
+ * of the working position give the result bits 0x300 (x), 0xC00 (z) and 0x3000 (y) of Contact_move_actor's branches, alone and combined (rows below and the sweeps).
+ * The expectation comes from the original asm, read instruction by instruction (Contact_move_actor.s of the matching build's split), record R (a byte pointer),
  * S the scratchpad:
  *
  *   - Map_set_probe_vector(the word at R+0x78: zero gives NULL, else that PS1 address); the class c = Pool_class_of_id(R[1]) (zero exactly for R[1] < 0x10);
@@ -40,7 +40,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 func_8004B414(u8 *rec);
+s32 Contact_move_actor(u8 *rec);
 s32 Map_collide_move(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
 s32 Map_cells_around_point(SVECTOR *, s32);
 s32 Map_clip_box(s16 *box, s32 arg1);
@@ -335,7 +335,7 @@ static void trap_failed(const char *what, int phase) {
         ctl_seen[phase]++;
         return;
     }
-    fprintf(stderr, "func_8004B414 %s: %s trapped (division by zero: the asm would break)\n", what, phase == 1 ? "the callee chain" : "the C");
+    fprintf(stderr, "Contact_move_actor %s: %s trapped (division by zero: the asm would break)\n", what, phase == 1 ? "the callee chain" : "the C");
     FT_CHECK(0);
 }
 
@@ -400,7 +400,7 @@ static int run_one(const Fx *fx, const char *what) {
     }
     ctl_phase = 2;
     fpe_armed = 1;
-    ret = func_8004B414(ps1ram + REC);
+    ret = Contact_move_actor(ps1ram + REC);
     fpe_armed = 0;
     ctl_phase = 0;
     d = diff_bytes("record byte", ps1ram + REC, e.rec, 0, REC_LEN);
@@ -408,7 +408,7 @@ static int run_one(const Fx *fx, const char *what) {
         d = diff_bytes("scratchpad", g_scratch, e.sc, SP_LO, SP_LEN);
     ok = ret == e.ret && d == NULL;
     if (!ok)
-        fprintf(stderr, "func_8004B414 %s: result 0x%X model 0x%X; %s differs\n", what, (unsigned)ret, (unsigned)e.ret, d != NULL ? d : "nothing");
+        fprintf(stderr, "Contact_move_actor %s: result 0x%X model 0x%X; %s differs\n", what, (unsigned)ret, (unsigned)e.ret, d != NULL ? d : "nothing");
     FT_CHECK(ok);
     FT_CHECK(memcmp(ps1ram + TS_AREA, area_before, TS_AREA_LEN) == 0);
     FT_CHECK(memcmp(ps1ram + VEC, vec_before, 16) == 0);
@@ -428,7 +428,7 @@ static int run_one(const Fx *fx, const char *what) {
         d = diff_bytes("record byte", e.rec, want, 0, REC_LEN);
         ok = e.ret == fx->ret && d == NULL && (s16)rd16s(e.sc + 0xC0) == fx->c[0] && rd16s(e.sc + 0xC2) == fx->c[1] && rd16s(e.sc + 0xC4) == fx->c[2] && e.sc[0xF6] == fx->f6;
         if (!ok) {
-            fprintf(stderr, "func_8004B414 fixture \"%s\": the asm model disagrees with the row: result 0x%X want 0x%X; %s differs; S 0xC0/C2/C4/F6 = %d %d %d 0x%X\n", what,
+            fprintf(stderr, "Contact_move_actor fixture \"%s\": the asm model disagrees with the row: result 0x%X want 0x%X; %s differs; S 0xC0/C2/C4/F6 = %d %d %d 0x%X\n", what,
                     (unsigned)e.ret, (unsigned)fx->ret, d != NULL ? d : "nothing", rd16s(e.sc + 0xC0), rd16s(e.sc + 0xC2), rd16s(e.sc + 0xC4), e.sc[0xF6]);
             fx_fail++;
         }
@@ -437,7 +437,7 @@ static int run_one(const Fx *fx, const char *what) {
         ok = ret == fx->ret && d == NULL && rd16s(g_scratch + 0xC0) == fx->c[0] && rd16s(g_scratch + 0xC2) == fx->c[1] && rd16s(g_scratch + 0xC4) == fx->c[2] &&
              g_scratch[0xF6] == fx->f6;
         if (!ok) {
-            fprintf(stderr, "func_8004B414 fixture \"%s\": result 0x%X want 0x%X; %s differs; S 0xC0/C2/C4/F6 = %d %d %d 0x%X\n", what, (unsigned)ret, (unsigned)fx->ret,
+            fprintf(stderr, "Contact_move_actor fixture \"%s\": result 0x%X want 0x%X; %s differs; S 0xC0/C2/C4/F6 = %d %d %d 0x%X\n", what, (unsigned)ret, (unsigned)fx->ret,
                     d != NULL ? d : "nothing", rd16s(g_scratch + 0xC0), rd16s(g_scratch + 0xC2), rd16s(g_scratch + 0xC4), g_scratch[0xF6]);
             fx_fail++;
         }
@@ -652,7 +652,7 @@ static void trap_control(void) {
     ctl_on = 0;
 }
 
-void functest_func_8004B414(void) {
+void functest_Contact_move_actor(void) {
     int i;
     u32 old_table[8];
     u8 old_sc[SP_LEN], old_area[TS_AREA_LEN], old_rec[REC_LEN], old_vec[16];

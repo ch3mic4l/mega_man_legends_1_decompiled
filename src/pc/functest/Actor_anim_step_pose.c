@@ -1,5 +1,5 @@
 /* Equivalence test of `Actor_anim_step_pose` (FAKEMATCH(frame-pad) since m7-mainpromo5; src/main/actor_anim.c): the animation tick of an actor record's
- * primary set of fields that reloads only the pose (the twin of func_80032488 without Actor_pose_build_yaw): +0x94 the animation's entry table,
+ * primary set of fields that reloads only the pose (the twin of Actor_anim_tick_b without Actor_pose_build_yaw): +0x94 the animation's entry table,
  * +0x98 the current entry, +0xA4 the word copied from it whose byte 1 (+0xA5) is the delay count; then Actor_anim_unpack_pose(record).
  * The expectation comes from the original asm, read instruction by instruction (Actor_anim_step_pose.s of the matching build's split):
  *

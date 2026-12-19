@@ -2,7 +2,7 @@
 /* Test of the st00 overlay function `Stg_actor_mode_update` (src/ovl/st00/text.c; the C symbol of the PC build is st00__Stg_actor_mode_update), the per-frame wrapper of an actor slot, for its
  * PS1-layout word: the word at record +0x368 (group +0x40) holds the PS1 address of the effect record `Pool_take_small_effect` returned, and four bytes follow it (+0x36C..+0x36F). A
  * pointer-sized store there would write 8 bytes on the PC, a host address into a 4-byte field (the review of m7-userpath17 r1, finding 1). The branch under test: record flag
- * bit 5 of +3 set (func_8003648C is not called; group flag 0x10 is cleared), group flags 1 and 2 clear (no state change, no Stg_actor_take_hit), group flag 0x40 set, the handler (a
+ * bit 5 of +3 set (Chase_step_toward_player is not called; group flag 0x10 is cleared), group flags 1 and 2 clear (no state change, no Stg_actor_take_hit), group flag 0x40 set, the handler (a
  * native stand-in reached through the R4 table, St00_actor_mode_handlers[byte +9]) does nothing; the halfword +0x360 counted down underflows (0 or 0x8001..0xFFFF) -> Pool_take_small_effect (real), then,
  * with a record, kind 5, +2 := 0x80, +3 := 0x41 and the record's position (+0x14, 8 bytes) at the effect record's +0x38; then, record or not, Pool_defer_class20_free (real: the actor record is
  * slot 0 of the 0x3C0-byte pool: its pending bit, byte +0 := 0), Stage_pickup_drop_row (asm: a hook, wraps.h: the record, record + 0x180, the halfword +0x32E) and Sound_queue_command_at (real: the
@@ -139,7 +139,7 @@ static void expect(SfImg *w, const Case *c, int *had_fx) {
     int k = first_free(c);
 
     *had_fx = 0;
-    g &= 0xFFEF; /* bit 5 of +3 is set: func_8003648C is skipped and group flag 0x10 cleared */
+    g &= 0xFFEF; /* bit 5 of +3 is set: Chase_step_toward_player is skipped and group flag 0x10 cleared */
     if (g & 1) {
         /* state done: only the two paths that call nothing are built (+9 = 1, or 6 with +0x6E < 0x33) */
         sf_st8(w, REC + 9, c->f09 == 1 ? c->f0E : 5);

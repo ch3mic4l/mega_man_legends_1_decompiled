@@ -5,7 +5,7 @@
  *   - Stg_ground_obj_mode2_after_shot: when lb 0xA7 < 0: byte 0xAC = 2, byte 9 = lbu 9 + 1 (a byte store: 0xFF wraps to 0); else nothing.
  *   - Stg_ground_obj_mode3_start: byte 0xAC = 5; halfword 0x348 = lhu 0x348 | 2; halfword 0x34C = (lhu 0x34A & 0x1F) + 0x1E (the seed mask and
  *     the timer store); byte 9 = lbu 9 + 1 (wraps).
- *   - Stg_ground_obj_mode6_start: when lbu 3 != 0: v = func_80031BEC(rec + 0x14, rec + 0x398, lh 0x56, 0x100) (a full word), halfword 0x56 =
+ *   - Stg_ground_obj_mode6_start: when lbu 3 != 0: v = Bearing_step_yaw(rec + 0x14, rec + 0x398, lh 0x56, 0x100) (a full word), halfword 0x56 =
  *     (lh 0x56 + v) & 0xFFF (the signed turn step and the angle mask: only the low 12 bits of the sum are kept, so the step's bits above
  *     bit 15 and its sign change nothing but those bits); then byte 0xAC = 6, halfword 0x348 |= 2, byte 9 = lbu 9 + 1 (wraps).
  * Every other byte of the record's 0x400-byte window must be unchanged; the turn is called exactly when byte 3 is nonzero, once, with the
@@ -64,7 +64,7 @@ void functest_stg_ground_obj_mode_starts(void) {
 
     rec = ps1ram + REC;
     memcpy(saved, rec, WIN);
-    ft_hook_func_80031BEC = turn;
+    ft_hook_Bearing_step_yaw = turn;
     for (u = 0; u < 2; u++) {
         /* mode 2 step 4: the end test and the byte counter wrap */
         for (s = 0; s < sizeof(steps); s++) for (e = 0; e < sizeof(ends); e++) {
@@ -107,6 +107,6 @@ void functest_stg_ground_obj_mode_starts(void) {
             FT_CHECK(tether == 0 || turn_base == angles[a]);
         }
     }
-    ft_hook_func_80031BEC = NULL;
+    ft_hook_Bearing_step_yaw = NULL;
     memcpy(rec, saved, WIN);
 }

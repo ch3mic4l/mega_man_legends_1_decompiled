@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic fixtures. st02 St02_scene_reload_entry_on_key_change (92 B asm, MATCHING; m7-stgapply71 r1): lb +0xC and lb +0xD; when they differ,
- * Table_lookup_entry_stage(rec, rec + 0xC) (a0 still the record) and func_800322A8(rec, 0, 0); then lbu +0xC (after the calls) and sb +0xD.
+ * Table_lookup_entry_stage(rec, rec + 0xC) (a0 still the record) and Actor_anim_select_yaw_pose(rec, 0, 0); then lbu +0xC (after the calls) and sb +0xD.
  * Cases: the two key bytes equal, equal but for the sign bit, or apart; both callees write +0xC, so the reload after the calls shows.
  * Every RAM and scratch byte compared, and the calls (kind, arguments, record at each call, order). */
 #include "ftcov1d_fixture.h"

@@ -85,7 +85,7 @@ extern u32 St1a_watch_previous_pool_40, St1a_watch_previous_pool_20, St1a_watch_
  *   - an entry whose key is the area's `key` (the record's signed byte +0x1C): for each pair whose code names one of the four pad classes and whose bit changed
  *     (set in the copy and different now: the bit 31 - (code & 0x1F)), the flag number at +0x14 of the entry's target record `slot` is set (Sce_flag_set);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the area's `current` (the record's word +0x18) = the entry's address and
- *     its byte +8 = 2 and, unless byte +0x1C is -1 or St1a_watch_first_spawn_id is 0xFF, for each pair of a class: the object func_80036294(code) is
+ *     its byte +8 = 2 and, unless byte +0x1C is -1 or St1a_watch_first_spawn_id is 0xFF, for each pair of a class: the object Nearobj_lookup_id(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
@@ -103,7 +103,7 @@ void Stg_watch_update(StgRec *rec) {
             s8 key = watch->key; /* the field's own type: read once per entry (one lb), compared sign-extended with the entry's key and with -1 */
 
             if (ent->key != key) {
-                work_a = (D_800B51C4[0] >> 9) - ent->x;
+                work_a = (Player_work_pos[0] >> 9) - ent->x;
                 work_b = (D_800B51C8[0] >> 9) - ent->z;
                 if (work_a < ent->w && work_b < ent->h) {
                     if (key != -1 && (slot = St1a_watch_spawn_pairs, St1a_watch_first_spawn_id != 0xFF)) {
@@ -111,7 +111,7 @@ void Stg_watch_update(StgRec *rec) {
                         do {
                             switch (Pool_class_of_id(*code)) {
                             case 0x20: {
-                                StgRec *object = (StgRec *)func_80036294(*code);
+                                StgRec *object = (StgRec *)Nearobj_lookup_id(*code);
 
                                 work_b = (Pool_class20_in_use ^ St1a_watch_previous_pool_20) & St1a_watch_previous_pool_20;
                                 work_a = *code & 0x1F;
@@ -126,7 +126,7 @@ void Stg_watch_update(StgRec *rec) {
                                 break;
                             }
                             case 0x40: {
-                                StgRec *object = (StgRec *)func_80036294(*code);
+                                StgRec *object = (StgRec *)Nearobj_lookup_id(*code);
 
                                 work_b = (Pool_class40_in_use[0] ^ St1a_watch_previous_pool_40) & St1a_watch_previous_pool_40;
                                 work_a = *code & 0x1F;
@@ -141,7 +141,7 @@ void Stg_watch_update(StgRec *rec) {
                                 break;
                             }
                             case 0x60: {
-                                StgRec *object = (StgRec *)func_80036294(*code);
+                                StgRec *object = (StgRec *)Nearobj_lookup_id(*code);
 
                                 work_b = (Pool_class60_in_use ^ St1a_watch_previous_pool_60) & St1a_watch_previous_pool_60;
                                 work_a = *code & 0x1F;
@@ -156,7 +156,7 @@ void Stg_watch_update(StgRec *rec) {
                                 break;
                             }
                             case 0xE0: {
-                                StgRec *object = (StgRec *)func_80036294(*code);
+                                StgRec *object = (StgRec *)Nearobj_lookup_id(*code);
 
                                 work_b = (Pool_classE0_in_use ^ St1a_watch_previous_pool_e0) & St1a_watch_previous_pool_e0;
                                 work_a = *code & 0x1F;
@@ -819,7 +819,7 @@ void Stg_object_matrix_step(ObjHdr *header) {
     case 1:
         substate = record->f09;
         if (substate == 0) {
-            anchor = (StgRec *)func_80036294(*(u8 *)&record->f0C); /* unsigned load (lbu) of the s8 field */
+            anchor = (StgRec *)Nearobj_lookup_id(*(u8 *)&record->f0C); /* unsigned load (lbu) of the s8 field */
             *(MATRIX *)((u8 *)record + 0x18) = *(MATRIX *)((u8 *)anchor + 0x1E8); /* PS1-layout */
             rotation.vx = 0;
             rotation.vy = (u32)((StgMove *)record)->ang.y + 0x5DCu;
@@ -881,7 +881,7 @@ extern u32 St1a_squash_object_states[];
 /*
  * Per-frame step of a stage object (the same code as st13's Stg_obj_squash_run, identical asm) with a state table St1a_squash_object_states (indexed by the byte at +0x08). When the byte at +0x03
  * is 0xFF it calls Stg_spawn_pass and Pool_defer_classE0_free(obj) and returns. Otherwise it runs the state handler and, unless scene flag
- * 0x7B0 is set, sets the colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (-0x200, 0, 0)
+ * 0x7B0 is set, sets the colour word at +0x40: it projects three points (the player's Player_work_pos, an edge point at (-0x200, 0, 0)
  * turned by the angle at +0x0C and moved by the position at +0x38, and that position itself), tests where the player's projection
  * lies against the other two (by depth, then by screen x) and stores 0x2404040 when the test says "behind", else 0x808080.
  * What the object is (a door?) is not known; this reads like a front/behind shading of it.
@@ -923,8 +923,8 @@ void Stg_obj_squash_run(ObjHdr *h) {
         edge.vz = edge_off.vz;
         gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(0x08)));
         gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(0x08)));
-        gte_lwc2(0, D_800B51C4, 0);
-        gte_lwc2(1, D_800B51C4, 4);
+        gte_lwc2(0, Player_work_pos, 0);
+        gte_lwc2(1, Player_work_pos, 4);
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
         gte_swc2(25, &view_a, 0);
@@ -988,7 +988,7 @@ void Stg_door_open_on_flag_7B1_at_tile(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st09:Stg_door_open_on_flag_7B1_at_tile, st09:Stg_door_open_on_flag_7B1_at_tile_b, st0e:Stg_door_open_on_flag_7B1_at_tile (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
-    if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)rec + 0x44) == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
+    if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)rec + 0x44) == Map_cell_tile((s16 *)&((PL_WORK *)Player_work)->pos))) { /* PS1-layout: word over f44/f46 */
         rec->f08 = 2;
         rec->f0B = 0x10;
         Sce_flag_set(0x7B2U);
@@ -1022,7 +1022,7 @@ void Stg_obj_squash_x_hide(StgRec *door) {
 }
 
 /* When Sce_flag_test(0x7B0) != 0: only if Sce_flag_test(0x7B1) == 0 does the setup run. Otherwise
- * (0x7B0 clear): the setup runs when the word at +0x44 != Map_cell_tile(D_800B51C4), followed by
+ * (0x7B0 clear): the setup runs when the word at +0x44 != Map_cell_tile(Player_work_pos), followed by
  * Sce_flag_clear(0x7B1). Setup: f0B = 0x10; the matrix words at +0x18, +0x20, +0x28 = 0x1000, +0x1C
  * and +0x24 = 0, then the halfword at +0x18 = 0; f08 = (u8)(f08 + 1); RotMatrixY((s32)f0C << 10)
  * on the matrix at +0x18; f00 |= 2; Sce_flag_set(0x7B2); Sound_queue_command_at(0x106, &f38). */
@@ -1048,7 +1048,7 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
             Sce_flag_set(0x7B2U);
             Sound_queue_command_at(0x106, &r->f38);
         }
-    } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(D_800B51C4)) {
+    } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(Player_work_pos)) {
         /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
         u8 n;
         s32 rot;
@@ -1163,7 +1163,7 @@ void Stg_spawn_pass(void) {
                                     RotMatrixY((u32)(s32)obj->f0C << 10, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
                                     STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, tile_index, 0);
                                     obj->f2C = IDX_TILES[tile_index].rec.node;
-                                    obj->f30 = func_8003AC24(PS1_P(StgSpawnRow, rows)[row].head);
+                                    obj->f30 = Stage_hed_find_node(PS1_P(StgSpawnRow, rows)[row].head);
                                 }
                             }
                             count++;
@@ -1427,7 +1427,7 @@ void MainGate_step_key_shutter_0(StgFx *shutter) {
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80053A08(0, 0xB);
+            Moji_start_stage_message(0, 0xB);
             D_800C1C84[0] &= ~1;
             D_800B526D[0] |= 0x40;
             ((StgRec *)shutter)->f09 = (((StgRec *)shutter)->f09 + 1);
@@ -1481,7 +1481,7 @@ void MainGate_step_key_shutter_1(StgFx *shutter) {
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80053A08(0, 0xF);
+            Moji_start_stage_message(0, 0xF);
             D_800C1C84[0] &= ~2;
             D_800B526D[0] |= 0x40;
             ((StgRec *)shutter)->f09 = (((StgRec *)shutter)->f09 + 1);
@@ -1535,7 +1535,7 @@ void MainGate_step_key_shutter_2(StgFx *shutter) {
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80053A08(0, 0x11);
+            Moji_start_stage_message(0, 0x11);
             D_800C1C84[0] &= ~4;
             D_800B526D[0] |= 0x40;
             ((StgRec *)shutter)->f09 = (((StgRec *)shutter)->f09 + 1);
@@ -1643,7 +1643,7 @@ void MainGate_step_south_shutter(StgFx *shutter) {
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80053A08(0, 0x13);
+            Moji_start_stage_message(0, 0x13);
             D_800C1C84[0] &= ~0x10;
             D_800B526D[0] |= 0x40;
             ((StgRec *)shutter)->f09 = (((StgRec *)shutter)->f09 + 1);
@@ -1780,7 +1780,7 @@ void MainGate_spawn_companion_kind_36(StgRec *record) {
 }
 
 /* The front/behind shading of the companion object (kind 0x36) set up by MainGate_spawn_companion_kind_36: the same projection test as Stg_obj_squash_run (three points through the GTE: the player's
- * D_800B51C4, an edge point and the record's position f38, the edge point at (0x200, 0, 0), or 0x300 when the byte +3 is not 4, turned half a turn when the signed byte +0xD is
+ * Player_work_pos, an edge point and the record's position f38, the edge point at (0x200, 0, 0), or 0x300 when the byte +3 is not 4, turned half a turn when the signed byte +0xD is
  * not 0 and moved by the position); the colour word +0x40 is 0x2404040 when the test says "behind", else 0x808080. */
 void MainGate_shade_tile_companion(StgRec *record) {
     SVECTOR scr_a, scr_b, scr_c, edge;
@@ -1816,8 +1816,8 @@ void MainGate_shade_tile_companion(StgRec *record) {
     edge.vz = edge_off.vz;
     gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(0x08)));
     gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(0x08)));
-    gte_lwc2(0, D_800B51C4, 0);
-    gte_lwc2(1, D_800B51C4, 4);
+    gte_lwc2(0, Player_work_pos, 0);
+    gte_lwc2(1, Player_work_pos, 4);
     gte_ld_wait();
     gte_mvmva(1, 0, 0, 0, 0);
     gte_swc2(25, &view_a, 0);

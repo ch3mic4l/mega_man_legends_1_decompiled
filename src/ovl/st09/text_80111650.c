@@ -14,8 +14,8 @@
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *rec);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_tick_b(void *rec);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void Camera_step_scene_script(void);
@@ -52,12 +52,12 @@ s32 Stg_turn_pick_weighted(StgRec *arg0);
 void St09_defer_record_3C0_free_5D20(StgRec *arg0);
 void St09_hit_pause_4_frames(StgRec *arg0);
 u8 *Pool_take_small_effect(void);
-s32 func_8004B414(u8 *rec);
+s32 Contact_move_actor(u8 *rec);
 void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
 void St09_step_actor_impact_lunge(StgRec *arg0);
 extern u8 St09_mode_pick_weights[];
 s32 St09_mode_pick_weighted(StgRec *arg0);
-void func_80051B68(u8 *, s32, s32, u32);
+void Hit_queue_test(u8 *, s32, s32, u32);
 extern u32 St09_actor_with_children_modes[];
 void Stg_actor_with_children_step(StgRec *arg0);
 extern u32 St09_hopper_handlers[];
@@ -72,7 +72,7 @@ s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 St09_actor_slot_handlers[];
 typedef void StgFnV1(StgRec *, s32);
 void Stg_actor_slot_run(ObjHdr *h);
-s32 func_8003648C(void *arg0, u8 *arg1);
+s32 Chase_step_toward_player(void *arg0, u8 *arg1);
 extern u32 St09_interactive_object_handlers[];
 typedef void StgU8Fn(u8 *);
 void Stg_interactive_object_run(StgRec *arg0, s32 arg1);
@@ -85,7 +85,7 @@ void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_close_wait_event(StgRec *arg0);
 void Stg_actor_close_ramp_up(StgRec *arg0);
 void Stg_actor_close_ramp_down(StgRec *arg0);
-s32 func_80048E6C(u8 *rec);
+s32 Record_height_probe(u8 *rec);
 extern u32 St09_actor_hop_handlers[];
 void Stg_actor_hop_step(StgRec *arg0);
 void Stg_actor_hop_start(StgRec *arg0);
@@ -137,7 +137,7 @@ extern u16 St09_defeat_burst_yaw_offsets[];
 s32 Bearing_in_windows_vec(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
 void Pool_defer_class40_free(u8 *arg0);
 /* Defeat state (entry 5 of its kind's f09 table) of an actor with two linked child records (+0x4E0 group, +0x34/+0x38):
- * kind 5 bursts at its f180 points every fourth frame, then it sinks while turning until the ground hit (func_8004B414),
+ * kind 5 bursts at its f180 points every fourth frame, then it sinks while turning until the ground hit (Contact_move_actor),
  * stops the children and bursts again; once both children report done (f0E mask 1) it releases itself and them
  * (Hud_row_remove_object, Pool_defer_class40_free, Pool_defer_class60_free) and drops a pickup row (Stage_pickup_drop_row). Also in st00. */
 void Stg_defeat_bursts_sink_release(StgRec *actor) {
@@ -152,7 +152,7 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
     u16 step; /* u16 needed: u32 or s32 is 2 differing lines */
 
     seq = (StgSeq4E0 *)((u8 *)actor + 0x4E0); /* PS1-layout: sub-record behind the record */
-    player = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)Player_work;
     switch (actor->state) {
     case 0:
         actor->state = 1;
@@ -205,7 +205,7 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
         step = step + actor->accel_y;
         actor->vel_y = step;
         actor->f20 = (u32)(*(u16 *)&actor->pos.y = actor->pos.y - 0x46) << 16; /* the stored halfword, shifted up: the original shifts the register it stored */
-        if (func_8004B414((u8 *)actor) & 0x1000) {
+        if (Contact_move_actor((u8 *)actor) & 0x1000) {
             actor->f00 &= 0xFD;
             i = Bearing_in_windows_vec((VECTOR *)&player->fix, (s32)player->rot.y, 0x800, (VECTOR *)&((StgMove *)actor)->fix, actor->f56, 0x400);
             linked = PS1_P(StgRec, seq->f34);
@@ -452,7 +452,7 @@ void Stg_cue_children_and_wait(StgRec *r) {
     PL_WORK *pl;
 
     seq = (StgSeqDoor *)((u8 *)r + 0x4E0); /* PS1-layout: sub-record behind the record */
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (r->state) {
     case 0:
         r->state = 1;
@@ -554,7 +554,7 @@ void Stg_cue_children_then_midpoint(StgRec *r) {
     PL_WORK *pl;
 
     seq = (StgSeqDoor *)((u8 *)r + 0x4E0); /* PS1-layout: sub-record behind the record */
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (r->state) {
     case 0:
         r->state = 1;
@@ -682,7 +682,7 @@ void Stg_wait_player_in_entry_box(StgRec *r) {
     s32 dz;
     Stg4E0View *sub = (Stg4E0View *)((u8 *)r + 0x4E0); /* PS1-layout */
 
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (st) {
     case 0:
         r->state = 1;
@@ -804,7 +804,7 @@ extern u32 St09_throwable_handlers[];
  * and the Stg_enemy_shot_fly_* handlers write them), the two shape bytes at +0x96/+0x97 (written by the same handlers from their frame tables), the
  * halfword at +0x98 (set to 0x20/0x30 at set-up, read back plus 0x10 by the fly handlers), the frame counter at +0x9A (Stg_enemy_shot_init clears it,
  * the fly handlers step it by 8) and the word at +0x9C (StgRec f9C: the launch speed in Stg_throwable_launch, the hit flags the fly handlers
- * test; its address goes to func_800341BC from Stg_throwable_run and the fly handlers).
+ * test; its address goes to Nearobj_append_single from Stg_throwable_run and the fly handlers).
  * The same block as st1d's StgTail90 (include/ovl/st1d_decls.h). */
 typedef struct {
     u8 pad0[0x90];
@@ -815,15 +815,15 @@ typedef struct {
     u8 f97;         /* 0x97 */
     u16 f98;        /* 0x98 */
     u16 f9A;        /* 0x9A */
-    u8 pad9C[0x4];  /* 0x9C, the word below: reached only by address (func_800341BC uses 8 bytes from it) */
+    u8 pad9C[0x4];  /* 0x9C, the word below: reached only by address (Nearobj_append_single uses 8 bytes from it) */
 } St09Tail90;
 PS1_LAYOUT(St09Tail90, 0xA0);
 
-/* Per-frame wrapper: calls the handler St09_throwable_handlers[f08] with the record; when f03 mask 1 is clear, f0F + 1, and in every case f0F = 0 when it is 6; copies the halfwords at +0x90/+0x92/+0x94 into an 8-byte source and, with f03 mask 1 clear, calls func_800341BC (mode 0x4000 when state != 0, otherwise 0x8000, 0x20, f01, the +0x9C area) and Hit_queue_target; ends with Shadow_queue_actor(0x3C, 0x200, 0).
+/* Per-frame wrapper: calls the handler St09_throwable_handlers[f08] with the record; when f03 mask 1 is clear, f0F + 1, and in every case f0F = 0 when it is 6; copies the halfwords at +0x90/+0x92/+0x94 into an 8-byte source and, with f03 mask 1 clear, calls Nearobj_append_single (mode 0x4000 when state != 0, otherwise 0x8000, 0x20, f01, the +0x9C area) and Hit_queue_target; ends with Shadow_queue_actor(0x3C, 0x200, 0).
  * The throwable object's per-frame wrapper: runs its five-entry handler row St09_throwable_handlers (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    u16 src[4]; /* the 8-byte position source func_800341BC reads: x, y, z and one unwritten halfword */
+    u16 src[4]; /* the 8-byte position source Nearobj_append_single reads: x, y, z and one unwritten halfword */
 
     PS1_FN(StgFn, St09_throwable_handlers[rec->f08])(rec);
     if (!(rec->f03 & 1)) {
@@ -839,9 +839,9 @@ void Stg_throwable_run(ObjHdr *h) {
     if (!(rec->f03 & 1)) {
         /* the call is repeated in each arm: one call with a shared mode local compiles differently */
         if (rec->state != 0) {
-            func_800341BC((u8 *)src, 0x20, 0, 0x4000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout: func_800341BC uses 8 bytes from here */, 0x08000000, 0, 0x80);
+            Nearobj_append_single((u8 *)src, 0x20, 0, 0x4000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout: Nearobj_append_single uses 8 bytes from here */, 0x08000000, 0, 0x80);
         } else {
-            func_800341BC((u8 *)src, 0x20, 0, 0x8000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout: func_800341BC uses 8 bytes from here */, 0x08000000, 0, 0x80);
+            Nearobj_append_single((u8 *)src, 0x20, 0, 0x8000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout: Nearobj_append_single uses 8 bytes from here */, 0x08000000, 0, 0x80);
         }
         Hit_queue_target((u8 *)rec);
     }
@@ -924,7 +924,7 @@ void Stg_throwable_fly(StgRec *rec) {
     s16 *yaw; /* the player's heading, held in a pointer: the field read twice directly changes the code */
 
     if (flags & 0x20000000) {
-        yaw = &((PL_WORK *)D_800B51B0)->rot.y;
+        yaw = &((PL_WORK *)Player_work)->rot.y;
         rec->vel_x = (s32)((u32)-rsin(*yaw) << 5) >> 4;
         rec->vel_y = -0x1000;
         rec->vel_z = (s32)((u32)-rcos(*yaw) << 5) >> 4;
@@ -1064,7 +1064,7 @@ void Stg_step_launched_object_blink_out(StgRec *r) {
     s16 *yaw; /* the player's heading, held in a pointer: the field read twice directly changes the code */
 
     if (f & 0x20000000) {
-        yaw = &((PL_WORK *)D_800B51B0)->rot.y;
+        yaw = &((PL_WORK *)Player_work)->rot.y;
         r->vel_x = (s32)((u32)-rsin(*yaw) << 5) >> 4;
         r->vel_y = -0x1000;
         r->vel_z = (s32)((u32)-rcos(*yaw) << 5) >> 4;
@@ -1164,11 +1164,11 @@ void Stg_throwable_draw_still(StgRec *r) {
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
-/* Collision response; returns 1 when the record has come to rest. func_8004B414 gives the hit mask. With mask 0x1000: |f46| <= 0xA00 sets the return value 1 and zeroes f44/f46/f48/f4C/f4E/f50; otherwise f46 = |f46 * 0xA0| >> 8 and f44, f48 are halved. Then, when Game_stage == STAGE_LAKE_JYUN and pos.y == -1, Pool_defer_child_effect_free on the record, sound 0x102, an effect record from Pool_take_small_effect gets the block at +0x88 (when it exists) and Stg_fill_position_effect_19 is called with it in any case; else sound 0xB3 and an effect record (when it gets one: kind 1, f2 = 0x83, f3 = 0) with the same block. Without mask 0x1000 the same effect record, when it gets one (sound 0xB3 unless the stage 0xB / pos.y == -1 case). Any hit ends with Contact_reflect_speed on the vector (three halfwords) at +0x44 with the hit mask.
+/* Collision response; returns 1 when the record has come to rest. Contact_move_actor gives the hit mask. With mask 0x1000: |f46| <= 0xA00 sets the return value 1 and zeroes f44/f46/f48/f4C/f4E/f50; otherwise f46 = |f46 * 0xA0| >> 8 and f44, f48 are halved. Then, when Game_stage == STAGE_LAKE_JYUN and pos.y == -1, Pool_defer_child_effect_free on the record, sound 0x102, an effect record from Pool_take_small_effect gets the block at +0x88 (when it exists) and Stg_fill_position_effect_19 is called with it in any case; else sound 0xB3 and an effect record (when it gets one: kind 1, f2 = 0x83, f3 = 0) with the same block. Without mask 0x1000 the same effect record, when it gets one (sound 0xB3 unless the stage 0xB / pos.y == -1 case). Any hit ends with Contact_reflect_speed on the vector (three halfwords) at +0x44 with the hit mask.
  * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
 s32 Stg_throwable_hit_bounce(StgRec *rec) {
     s32 ret = 0;
-    s32 hit = func_8004B414((u8 *)rec);
+    s32 hit = Contact_move_actor((u8 *)rec);
     StgFx *fx;
 
     if (hit != 0) {
@@ -1293,7 +1293,7 @@ s32 Contact_probe_actor(u8 *);
 void Stg_enemy_shot_init(StgRec *r) {
     u32 x, y, z;
     s32 mode;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the calls (matching form) */
+    PL_WORK *pl = (PL_WORK *)Player_work; /* held in a register across the calls (matching form) */
 
     r->f88 = 0x3D08000E;
     r->f8C = 0x2C808080;
@@ -1384,7 +1384,7 @@ extern u8 St09_enemy_shot_shape_v[];
  * (Pool_defer_class60_free); otherwise cycles the phase byte 0,2,4,6 (two lookup bytes at +0x96/+0x97, a counter at
  * +0x9A), moves by the velocity and runs Math_round_fixed_to_s16. Every second frame it drops a kind-1 effect at the
  * previous position. When Contact_probe_actor reports a hit or bit 25 of +0x9C is set it sets f08 = 4 and
- * +0x96/+0x97 = 0/0x40; otherwise, with bit 0 of f00, it adds a near-object entry (func_800341BC).
+ * +0x96/+0x97 = 0/0x40; otherwise, with bit 0 of f00, it adds a near-object entry (Nearobj_append_single).
  * Slot 1 of the enemy shot's state table (by f08) St09_enemy_shot_handlers. */
 void Stg_enemy_shot_fly_aimed(StgRec *rec) {
     StgFx *trail; /* the trail effect (kind 1) dropped every second frame */
@@ -1431,12 +1431,12 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
         ((St09Tail90 *)rec)->f96 = 0;
         ((St09Tail90 *)rec)->f97 = 0x40;
     } else if (rec->f00 & 1) {
-        func_800341BC((u8 *)&rec->pos, ((St09Tail90 *)rec)->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout: func_800341BC uses 8 bytes from here */, rec->f0D | 0x08000000, 0, 0x80);
+        Nearobj_append_single((u8 *)&rec->pos, ((St09Tail90 *)rec)->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout: Nearobj_append_single uses 8 bytes from here */, rec->f0D | 0x08000000, 0, 0x80);
     }
     rec->f9C = 0;
 }
 
-/* Per-frame handler: pos and fix copied to pos2/fix2, f0B - 1 (reaching 0 frees the record with Pool_defer_class60_free). Otherwise the state steps by 2 (back to 0 from 6), bytes +0x96/+0x97 come from St09_enemy_shot_shape_u/St09_enemy_shot_shape_v indexed by state, the halfword at +0x9A = (+8) & 0x3F, Actor_move_by_heading is called with f44/f46/f48; when f0E is 0, or reaches 0 after its decrement, an effect record is asked for with Pool_take_small_effect (when it gets one: kind 1, f2 = 0xF, f3 = 4, f0C = 0, f1C/f1E/f20 = the previous +0x90/+0x92/+0x94, and f0E = 2); the position is stored to +0x90/+0x92/+0x94. Then, in every case (also after the record was freed), Contact_probe_actor nonzero or f9C mask 0x02000000 gives f08 = 4, +0x96 = 0, +0x97 = 0x40; otherwise, with f00 mask 1 set, func_800341BC is called (mode 0xA000). f9C = 0.
+/* Per-frame handler: pos and fix copied to pos2/fix2, f0B - 1 (reaching 0 frees the record with Pool_defer_class60_free). Otherwise the state steps by 2 (back to 0 from 6), bytes +0x96/+0x97 come from St09_enemy_shot_shape_u/St09_enemy_shot_shape_v indexed by state, the halfword at +0x9A = (+8) & 0x3F, Actor_move_by_heading is called with f44/f46/f48; when f0E is 0, or reaches 0 after its decrement, an effect record is asked for with Pool_take_small_effect (when it gets one: kind 1, f2 = 0xF, f3 = 4, f0C = 0, f1C/f1E/f20 = the previous +0x90/+0x92/+0x94, and f0E = 2); the position is stored to +0x90/+0x92/+0x94. Then, in every case (also after the record was freed), Contact_probe_actor nonzero or f9C mask 0x02000000 gives f08 = 4, +0x96 = 0, +0x97 = 0x40; otherwise, with f00 mask 1 set, Nearobj_append_single is called (mode 0xA000). f9C = 0.
  * Slot 2 of the enemy shot's state table (by f08) St09_enemy_shot_handlers. */
 void Stg_enemy_shot_fly_kind1(StgRec *r) {
     StgFx *fx;
@@ -1484,12 +1484,12 @@ void Stg_enemy_shot_fly_kind1(StgRec *r) {
         ((St09Tail90 *)r)->f96 = 0;
         ((St09Tail90 *)r)->f97 = 0x40;
     } else if (r->f00 & 1) {
-        func_800341BC((u8 *)&r->pos, ((St09Tail90 *)r)->f98 + 0x10, 0, 0xA000, r->f01, (u8 *)r + 0x9C /* PS1-layout: func_800341BC uses 8 bytes from here */, r->f0D | 0x08000000, 0, 0x80);
+        Nearobj_append_single((u8 *)&r->pos, ((St09Tail90 *)r)->f98 + 0x10, 0, 0xA000, r->f01, (u8 *)r + 0x9C /* PS1-layout: Nearobj_append_single uses 8 bytes from here */, r->f0D | 0x08000000, 0, 0x80);
     }
     r->f9C = 0;
 }
 
-/* Identical in body to Stg_enemy_shot_fly_kind1: Per-frame handler: pos and fix copied to pos2/fix2, f0B - 1 (reaching 0 frees the record with Pool_defer_class60_free). Otherwise the state steps by 2 (back to 0 from 6), bytes +0x96/+0x97 come from St09_enemy_shot_shape_u/St09_enemy_shot_shape_v indexed by state, the halfword at +0x9A = (+8) & 0x3F, Actor_move_by_heading is called with f44/f46/f48; when f0E is 0, or reaches 0 after its decrement, an effect record is asked for with Pool_take_small_effect (when it gets one: kind 1, f2 = 0xF, f3 = 4, f0C = 0, f1C/f1E/f20 = the previous +0x90/+0x92/+0x94, and f0E = 2); the position is stored to +0x90/+0x92/+0x94. Then, in every case (also after the record was freed), Contact_probe_actor nonzero or f9C mask 0x02000000 gives f08 = 4, +0x96 = 0, +0x97 = 0x40; otherwise, with f00 mask 1 set, func_800341BC is called (mode 0xA000). f9C = 0.
+/* Identical in body to Stg_enemy_shot_fly_kind1: Per-frame handler: pos and fix copied to pos2/fix2, f0B - 1 (reaching 0 frees the record with Pool_defer_class60_free). Otherwise the state steps by 2 (back to 0 from 6), bytes +0x96/+0x97 come from St09_enemy_shot_shape_u/St09_enemy_shot_shape_v indexed by state, the halfword at +0x9A = (+8) & 0x3F, Actor_move_by_heading is called with f44/f46/f48; when f0E is 0, or reaches 0 after its decrement, an effect record is asked for with Pool_take_small_effect (when it gets one: kind 1, f2 = 0xF, f3 = 4, f0C = 0, f1C/f1E/f20 = the previous +0x90/+0x92/+0x94, and f0E = 2); the position is stored to +0x90/+0x92/+0x94. Then, in every case (also after the record was freed), Contact_probe_actor nonzero or f9C mask 0x02000000 gives f08 = 4, +0x96 = 0, +0x97 = 0x40; otherwise, with f00 mask 1 set, Nearobj_append_single is called (mode 0xA000). f9C = 0.
  * Slot 3 of the enemy shot's state table (by f08) St09_enemy_shot_handlers. */
 void Stg_enemy_shot_fly_kind2(StgRec *r) {
     StgFx *fx;
@@ -1537,7 +1537,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *r) {
         ((St09Tail90 *)r)->f96 = 0;
         ((St09Tail90 *)r)->f97 = 0x40;
     } else if (r->f00 & 1) {
-        func_800341BC((u8 *)&r->pos, ((St09Tail90 *)r)->f98 + 0x10, 0, 0xA000, r->f01, (u8 *)r + 0x9C /* PS1-layout: func_800341BC uses 8 bytes from here */, r->f0D | 0x08000000, 0, 0x80);
+        Nearobj_append_single((u8 *)&r->pos, ((St09Tail90 *)r)->f98 + 0x10, 0, 0xA000, r->f01, (u8 *)r + 0x9C /* PS1-layout: Nearobj_append_single uses 8 bytes from here */, r->f0D | 0x08000000, 0, 0x80);
     }
     r->f9C = 0;
 }
@@ -1561,10 +1561,10 @@ void Stg_child_actor_step(StgRec *arg0);
 extern u8 St09_child_actor_collision_bounds[];
 
 /* The same function as st00's Stg_child_actor_init (identical asm: tools/families.py). */
-/* Initializes the actor record and stores in fF0 the record func_80036294 returns for f0C.
+/* Initializes the actor record and stores in fF0 the record Nearobj_lookup_id returns for f0C.
  * Sets the starting state, scale and colour and calls Stg_child_actor_step. */
 void Stg_child_actor_init(StgRec *r) {
-    r->fF0 = PS1_A(func_80036294(r->f0C));
+    r->fF0 = PS1_A(Nearobj_lookup_id(r->f0C));
     if (!(r->f0E & 1)) {
         r->f00 |= 2;
     }
@@ -1712,12 +1712,12 @@ s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 /* State 0: saves the player's pos and fix, D_800B5206[0] = Bearing_between_svec (player pos, pos), Actor_move_by_heading (player, 0, 0,
  * 0x800, or -0x800 without f0E mask 0x40), f56 = Bearing_between_svec (pos, player pos), f44/f48 = (player - pos) x/z / 32, then
  * restores the player; sub (+0xBC) f04 = 0x15. State 1: f04 counts down, f46 = (0x10 - f04) * 2, pos += (f44, f46, f48)
- * until func_8004B414 mask 0x3F00 or sub f14 mask 0x02000000. State 2: effect kind 7 at pos, f0E |= 1. */
+ * until Contact_move_actor mask 0x3F00 or sub f14 mask 0x02000000. State 2: effect kind 7 at pos, f0E |= 1. */
 /* Same function as st00's Stg_jump_toward_player_step (identical asm). The second heading, taken after the throw, is written in
  * each arm of the throw's if/else (M15; docs/hard/hard-m7-opusform3.md). */
 extern StgPos St09_jump_step_saved_player_position;
 extern StgPos32 St09_jump_step_saved_player_fixed_position;
-extern u8 D_800B51CC[]; /* Player_work + 0x1C, see text_8010A13C.c */
+extern u8 Player_work_fix[]; /* Player_work + 0x1C, see text_8010A13C.c */
 extern s16 D_800B5206[];
 
 void Stg_jump_toward_player_step(StgRec *rec) {
@@ -1726,7 +1726,7 @@ void Stg_jump_toward_player_step(StgRec *rec) {
     SVECTOR *mypos;
     StgFx *fx;
     u16 rot; /* NEEDED (formlint): the heading's own width; u32 or s32: 1 differing line */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 t;
 
     switch (rec->state) {
@@ -1734,7 +1734,7 @@ void Stg_jump_toward_player_step(StgRec *rec) {
         /* pl->pos is read twice: one cached local is 66 differing lines, 836 -> 876 B (formlint). */
         rec->state = 1;
         St09_jump_step_saved_player_position = pl->pos;
-        St09_jump_step_saved_player_fixed_position = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
+        St09_jump_step_saved_player_fixed_position = PS1_RAM_REF(StgPos32, *(StgPos32 *)Player_work_fix); /* PS1-layout: Player_work + 0x1C */
         plpos = (SVECTOR *)&pl->pos;
         mypos = (SVECTOR *)&rec->pos;
         rot = pl->rot.y;
@@ -1766,7 +1766,7 @@ void Stg_jump_toward_player_step(StgRec *rec) {
         rec->f1C = (u32)(s32)rec->pos.x << 16;
         rec->f20 = (u32)(s32)rec->pos.y << 16;
         rec->f24 = (u32)(s32)rec->pos.z << 16;
-        if ((func_8004B414((u8 *)rec) & 0x3F00) == 0 && (tail->f14 & 0x02000000) == 0) {
+        if ((Contact_move_actor((u8 *)rec) & 0x3F00) == 0 && (tail->f14 & 0x02000000) == 0) {
             break;
         }
         rec->state = 2;
@@ -1812,7 +1812,7 @@ void Stg_child_rise_and_detach(StgRec *r) {
             r->vel_y = (0x20 - t) * 2;
             r->pos.y += r->vel_y;
             r->f20 = (u32)(s32)r->pos.y << 16;
-            if ((func_8004B414((u8 *)r) & 0x3F00) == 0 && (tail->f14 & 0x02000000) == 0) {
+            if ((Contact_move_actor((u8 *)r) & 0x3F00) == 0 && (tail->f14 & 0x02000000) == 0) {
                 break;
             }
         }

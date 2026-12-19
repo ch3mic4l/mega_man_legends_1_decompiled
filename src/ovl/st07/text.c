@@ -37,7 +37,7 @@ typedef struct {
 } St07VertexStep;
 PS1_LAYOUT(St07VertexStep, 0x4);
 
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 
 void Pool_release_small_effect(u8 *rec);
 
@@ -907,10 +907,10 @@ void Stg_run_row_handler(StgHdlRec *h) {
 
 s32 Stage_choice_get_for_stage(s32, s32);
 s32 Scene_check_skip_request(void);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Actor_work_clear(u8 *);
 
-/* Switch on c->state. 0: when func_80042238(pl) != 0, pl->kind = 3, f09 = 1, fBD |= 0x10, f00 &= 0xFC, Cd_enqueue_4_id(0x20000008), state++.
+/* Switch on c->state. 0: when Actor_end_check(pl) != 0, pl->kind = 3, f09 = 1, fBD |= 0x10, f00 &= 0xFC, Cd_enqueue_4_id(0x20000008), state++.
    1: when Cd_is_reading() != 0, f0C = 0x19, state++. 2: f0C counts down; at 0 Fade_start_task(2), state++. 3: Title_load_scene_records(c), state++, falls to 4.
    4: when Fade_timer == 0 and (the byte at c->cb is 0xFF or Scene_check_skip_request() != 0): Fade_start_task(0xA), state++; falls to 5.
    5: Stg_run_row_handler(c), Camera_step_scene_script(), Scene_step_script_record(); then, if state is 5 by then and Fade_timer == 0, the D_800C3560..D_800C3571 block is set
@@ -919,11 +919,11 @@ void Actor_work_clear(u8 *);
 /* Advances the title scene after requesting disc cue 0x20000008.
  * Restores player control and sets scene flag 0x19 on completion. */
 void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (scene->state) {
     case 0:
-        if (func_80042238((u8 *)player) != 0) {
+        if (Actor_end_check((u8 *)player) != 0) {
             player->kind = 3;
             player->f09 = 1;
             player->fBD |= 0x10;
@@ -1302,11 +1302,11 @@ void Stg_run_row_handler_b(StgHdlRec *h) {
    then c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, Actor_work_clear(pl), Sce_flag_set(0x54). */
 /* Loads CD request 0x20000011, runs the scene callbacks, restores player control and sets scene flag 0x54. */
 void Title_step_scene_54_exit(TitleCtl *c) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (c->state) {
     case 0:
-        if (func_80042238((u8 *)D_800B51B0) != 0) { /* the address is reloaded for the call, not taken from pl: the original does not share it */
+        if (Actor_end_check((u8 *)Player_work) != 0) { /* the address is reloaded for the call, not taken from pl: the original does not share it */
             pl->kind = 3;
             pl->f09 = 1;
             pl->fBD |= 0x10;
@@ -1358,7 +1358,7 @@ void Title_step_scene_54_exit(TitleCtl *c) {
             c->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
             pl->f00 |= 1;
-            Actor_work_clear((u8 *)D_800B51B0); /* reloaded, as above */
+            Actor_work_clear((u8 *)Player_work); /* reloaded, as above */
             Sce_flag_set(0x54);
         }
         break;
@@ -1383,10 +1383,10 @@ void Stg_dispatch_scene_actor(ObjHdr *header) {
 }
 
 void Table_lookup_entry_stage(u8 *, u8 *);
-s32 func_80048E6C(u8 *);
+s32 Record_height_probe(u8 *);
 
 /* First-call set-up of the actor handled by Stg_dispatch_scene_actor: clears two rotation halfwords, sets flag bit 1, starts animation 0, picks
- * two size words and a colour halfword from the bytes +0xE and +0xF, then raises the halfword +0x16 by the height func_80048E6C finds
+ * two size words and a colour halfword from the bytes +0xE and +0xF, then raises the halfword +0x16 by the height Record_height_probe finds
  * and keeps it as a 16.16 value at +0x20. */
 /* Initializes actor scale, colour and ground-relative position before
  * Stg_dispatch_scene_actor dispatches it. */
@@ -1411,7 +1411,7 @@ void Stg_init_scene_actor(StgRec *a) {
         a->f15E = 0x4210;
     }
     a->f78 = 0;
-    h = func_80048E6C((u8 *)a);
+    h = Record_height_probe((u8 *)a);
     a->f09 = 0;
     y = (u16)((StgMove *)a)->pos.y + h;
     ((StgMove *)a)->pos.y = y;
@@ -1419,30 +1419,30 @@ void Stg_init_scene_actor(StgRec *a) {
 }
 
 /* A handler of St07_scene_actor_handlers (StgFn, eight of its entries): the first call / step tail the other handlers share (first call, byte +9
- * == 0: func_800322A8 with the signed byte +0xD and 0, then count it; else func_80032488). */
-/* Starts animation f0D on first f09 step, then advances it through func_80032488. */
+ * == 0: Actor_anim_select_yaw_pose with the signed byte +0xD and 0, then count it; else Actor_anim_tick_b). */
+/* Starts animation f0D on first f09 step, then advances it through Actor_anim_tick_b. */
 void Stg_step_selected_animation(StgRec *a) {
     if (a->f09 == 0) {
-        func_800322A8((u8 *)a, a->f0D, 0);
+        Actor_anim_select_yaw_pose((u8 *)a, a->f0D, 0);
         a->f09 = a->f09 + 1;
     } else {
-        func_80032488(a);
+        Actor_anim_tick_b(a);
     }
 }
 
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 /* A handler of St07_scene_actor_handlers (StgFn, f0C selects it): the first time (byte +9 == 0) starts the animation the signed byte +0xD names and
- * counts it, afterwards runs func_80032488; then calls Shadow_queue_actor with 0x50 when the halfword +0x158 is 0x400, else 0x28. */
+ * counts it, afterwards runs Actor_anim_tick_b; then calls Shadow_queue_actor with 0x50 when the halfword +0x158 is 0x400, else 0x28. */
 /* Steps animation f0D and calls Shadow_queue_actor with radius 0x50 for scale 0x400, otherwise 0x28. */
 void Stg_step_scaled_actor_radius(StgRec *a) {
     s32 n;
 
     if (a->f09 == 0) {
-        func_800322A8((u8 *)a, a->f0D, 0);
+        Actor_anim_select_yaw_pose((u8 *)a, a->f0D, 0);
         a->f09 = a->f09 + 1;
     } else {
-        func_80032488(a);
+        Actor_anim_tick_b(a);
     }
     n = 0x28;
     if ((s16)a->scale_xy == 0x400) { /* NEEDED: removing s16 gives 1 differing line. */
@@ -1468,10 +1468,10 @@ void Stg_step_scene_actor_path(StgRec *a) {
         ((StgMove *)a)->fix.z -= 0x19581;
     }
     if (a->f09 == 0) {
-        func_800322A8((u8 *)a, a->f0D, 0);
+        Actor_anim_select_yaw_pose((u8 *)a, a->f0D, 0);
         a->f09 = a->f09 + 1;
     } else {
-        func_80032488(a);
+        Actor_anim_tick_b(a);
     }
     Shadow_queue_actor((u8 *)a, 0x28, 0x200, 0);
 }
@@ -1483,10 +1483,10 @@ void Stg_step_scene_actor_path(StgRec *a) {
 void Stg_step_actor_motion_80(StgRec *a) {
     Actor_move_by_heading((u8 *)a, 0x80, 0, 0);
     if (a->f09 == 0) {
-        func_800322A8((u8 *)a, a->f0D, 0);
+        Actor_anim_select_yaw_pose((u8 *)a, a->f0D, 0);
         a->f09 = a->f09 + 1;
     } else {
-        func_80032488(a);
+        Actor_anim_tick_b(a);
     }
     Shadow_queue_actor((u8 *)a, 0x28, 0x200, 0);
 }
@@ -1505,10 +1505,10 @@ void Stg_step_large_actor_path(StgRec *a) {
         ((StgMove *)a)->fix.z -= 0x19581;
     }
     if (a->f09 == 0) {
-        func_800322A8((u8 *)a, a->f0D, 0);
+        Actor_anim_select_yaw_pose((u8 *)a, a->f0D, 0);
         a->f09 = a->f09 + 1;
     } else {
-        func_80032488(a);
+        Actor_anim_tick_b(a);
     }
     Shadow_queue_actor((u8 *)a, 0x50, 0x200, 0);
 }
@@ -1522,170 +1522,170 @@ void Stg_step_delayed_actor_motion(StgRec *a) {
         Actor_move_by_heading((u8 *)a, 0x100, 0, 0);
     }
     if (a->f09 == 0) {
-        func_800322A8((u8 *)a, a->f0D, 0);
+        Actor_anim_select_yaw_pose((u8 *)a, a->f0D, 0);
         a->f09 = a->f09 + 1;
     } else {
-        func_80032488(a);
+        Actor_anim_tick_b(a);
     }
     Shadow_queue_actor((u8 *)a, 0x50, 0x200, 0);
 }
 
-/* A handler of St07_scene_actor_handlers (StgFn): first call (byte +9 == 0): func_800322A8 with the signed byte +0xD and 0, then count it. Afterwards,
- * by D_800C4C58: 0x51..0x7C Actor_move_by_heading with 0x80, 0 and 0 then func_80032488; 0x7D..0x8A the same call, then func_800322A8 with 0x13
- * instead of func_80032488 when the counter (read again) is exactly 0x7D; otherwise func_80032488 alone. Ends with Shadow_queue_actor and
+/* A handler of St07_scene_actor_handlers (StgFn): first call (byte +9 == 0): Actor_anim_select_yaw_pose with the signed byte +0xD and 0, then count it. Afterwards,
+ * by D_800C4C58: 0x51..0x7C Actor_move_by_heading with 0x80, 0 and 0 then Actor_anim_tick_b; 0x7D..0x8A the same call, then Actor_anim_select_yaw_pose with 0x13
+ * instead of Actor_anim_tick_b when the counter (read again) is exactly 0x7D; otherwise Actor_anim_tick_b alone. Ends with Shadow_queue_actor and
  * 0x28. */
 /* Uses scene frame ranges to apply motion 0x80 and animation 0x13 at frame 0x7D, then applies radius 0x28. */
 void Stg_step_scene_actor_animation(StgRec *a) {
     if (a->f09 == 0) {
-        func_800322A8((u8 *)a, a->f0D, 0);
+        Actor_anim_select_yaw_pose((u8 *)a, a->f0D, 0);
         a->f09 = a->f09 + 1;
     } else if (D_800C4C58 < 0x51) {
-        func_80032488(a);
+        Actor_anim_tick_b(a);
     } else if (D_800C4C58 < 0x7D) {
         Actor_move_by_heading((u8 *)a, 0x80, 0, 0);
-        func_80032488(a);
+        Actor_anim_tick_b(a);
     } else if (D_800C4C58 < 0x8B) {
         Actor_move_by_heading((u8 *)a, 0x80, 0, 0);
         if (D_800C4C58 == 0x7D) {
-            func_800322A8((u8 *)a, 0x13, 0);
+            Actor_anim_select_yaw_pose((u8 *)a, 0x13, 0);
         } else {
-            func_80032488(a);
+            Actor_anim_tick_b(a);
         }
     } else {
-        func_80032488(a);
+        Actor_anim_tick_b(a);
     }
     Shadow_queue_actor((u8 *)a, 0x28, 0x200, 0);
 }
 
-/* A handler of St07_scene_actor_handlers (StgFn, entry 0x8010669C): Actor_move_by_heading with 0x40, 0 and 0; first call (byte +9 == 0) func_800322A8 with the
- * signed byte +0xD and 0, then count it; afterwards func_80032488. Ends with Shadow_queue_actor and 0x28. */
+/* A handler of St07_scene_actor_handlers (StgFn, entry 0x8010669C): Actor_move_by_heading with 0x40, 0 and 0; first call (byte +9 == 0) Actor_anim_select_yaw_pose with the
+ * signed byte +0xD and 0, then count it; afterwards Actor_anim_tick_b. Ends with Shadow_queue_actor and 0x28. */
 /* Applies Actor_move_by_heading with 0x40, advances animation f0D and applies radius 0x28. */
 void Stg_step_actor_motion_40(StgRec *a) {
     Actor_move_by_heading((u8 *)a, 0x40, 0, 0);
     if (a->f09 == 0) {
-        func_800322A8((u8 *)a, a->f0D, 0);
+        Actor_anim_select_yaw_pose((u8 *)a, a->f0D, 0);
         a->f09 = a->f09 + 1;
     } else {
-        func_80032488(a);
+        Actor_anim_tick_b(a);
     }
     Shadow_queue_actor((u8 *)a, 0x28, 0x200, 0);
 }
 
 void Stg_step_optional_actor_animation(StgRec *actor);
 
-/* Init: Table_lookup_entry_stage(r, NULL), func_800322A8(r, 0, 0); f158 = 0x02000200, f15C = 0x42100200; f08 += 1; then Stg_step_optional_actor_animation(r). */
+/* Init: Table_lookup_entry_stage(r, NULL), Actor_anim_select_yaw_pose(r, 0, 0); f158 = 0x02000200, f15C = 0x42100200; f08 += 1; then Stg_step_optional_actor_animation(r). */
 /* Stg_init_animated_actor. Initializes model and animation zero, scale and colour, advances f08
  * and calls Stg_step_optional_actor_animation. */
 void Stg_init_animated_actor(StgRec *r) {
     Table_lookup_entry_stage((u8 *)r, NULL);
-    func_800322A8((u8 *)r, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)r, 0, 0);
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f08++;
     Stg_step_optional_actor_animation(r);
 }
 
-/* When state == 0: func_800322A8(r, 0, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 0, 0), state += 1. */
 void Stg_start_animation_0_a(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 0, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 0, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 1, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 1, 0), state += 1. */
 void Stg_start_animation_1_a(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 1, 0);
         r->state++;
     }
 }
 
-/* When state == 0: f110 = 9, f100 = 0xC, func_800322A8(r, 2, 0), state += 1. */
-/* State zero starts animation 2 through func_800322A8 and advances state; also sets f110 and f100. */
+/* When state == 0: f110 = 9, f100 = 0xC, Actor_anim_select_yaw_pose(r, 2, 0), state += 1. */
+/* State zero starts animation 2 through Actor_anim_select_yaw_pose and advances state; also sets f110 and f100. */
 void Stg_start_anim_2(StgRec *r) {
     if (r->state == 0) {
         r->f110 = 9;
         r->f100 = 0xC;
-        func_800322A8((u8 *)r, 2, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 2, 0);
         r->state += 1;
     }
 }
 
-/* When state == 0: f110 = 9, func_800322A8(r, 3, 0), state += 1. */
-/* State zero starts animation 3 through func_800322A8 and advances state; also sets f110. */
+/* When state == 0: f110 = 9, Actor_anim_select_yaw_pose(r, 3, 0), state += 1. */
+/* State zero starts animation 3 through Actor_anim_select_yaw_pose and advances state; also sets f110. */
 void Stg_start_anim_3(StgRec *r) {
     if (r->state == 0) {
         r->f110 = 9;
-        func_800322A8((u8 *)r, 3, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 3, 0);
         r->state += 1;
     }
 }
 
-/* When state == 0: func_800322A8(r, 4, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 4, 0), state += 1. */
 /* Slot 4 of St07_optional_animation_actor_mode_handlers (the handlers of Stg_step_optional_actor_animation).
- * State zero starts animation 4 through func_800322A8 and advances state; later
+ * State zero starts animation 4 through Actor_anim_select_yaw_pose and advances state; later
  * calls do nothing. */
 void Stg_start_animation_4(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 4, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 4, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 5, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 5, 0), state += 1. */
 /* Slot 5 of St07_optional_animation_actor_mode_handlers (the handlers of Stg_step_optional_actor_animation).
- * State zero starts animation 5 through func_800322A8 and advances state; later
+ * State zero starts animation 5 through Actor_anim_select_yaw_pose and advances state; later
  * calls do nothing. */
 void Stg_start_animation_5(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 5, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 5, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 6, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 6, 0), state += 1. */
 /* Slot 6 of St07_optional_animation_actor_mode_handlers (the handlers of Stg_step_optional_actor_animation).
- * State zero starts animation 6 through func_800322A8 and advances state; later
+ * State zero starts animation 6 through Actor_anim_select_yaw_pose and advances state; later
  * calls do nothing. */
 void Stg_start_animation_6(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 6, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 6, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 7, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 7, 0), state += 1. */
 /* The copy of st18 Stg_start_animation_7: animation 0x7 once at state 0.
- * State zero starts animation 7 through func_800322A8 and advances state; later
+ * State zero starts animation 7 through Actor_anim_select_yaw_pose and advances state; later
  * calls do nothing. */
 void Stg_start_animation_7(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 7, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 7, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 8, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 8, 0), state += 1. */
 /* The copy of st18 Stg_start_animation_8: animation 0x8 once at state 0.
- * State zero starts animation 8 through func_800322A8 and advances state; later
+ * State zero starts animation 8 through Actor_anim_select_yaw_pose and advances state; later
  * calls do nothing. */
 void Stg_start_animation_8(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 8, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 8, 0);
         r->state++;
     }
 }
 
 extern u32 St07_optional_animation_actor_mode_handlers[];
 
-/* Calls the handler St07_optional_animation_actor_mode_handlers[f09] with actor, then Math_round_fixed_to_s16 on the three words at +0x1C and pos; when f0C == 0 calls func_80032488(actor). */
+/* Calls the handler St07_optional_animation_actor_mode_handlers[f09] with actor, then Math_round_fixed_to_s16 on the three words at +0x1C and pos; when f0C == 0 calls Actor_anim_tick_b(actor). */
 /* Dispatches St07_optional_animation_actor_mode_handlers by f09, rounds fixed-point coordinates into position halfwords and advances animation only when f0C is zero. */
 void Stg_step_optional_actor_animation(StgRec *actor) {
     PS1_FN(StgFn, St07_optional_animation_actor_mode_handlers[actor->f09])(actor);
     Math_round_fixed_to_s16(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
     if (actor->f0C == 0) {
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
     }
 }
 
@@ -1716,7 +1716,7 @@ void Stg_dispatch_subtype(ObjHdr *h) {
 void Table_lookup_entry_stage(u8 *, u8 *);
 
 /* State 0 sets the record up and starts animation 0; afterwards each frame it copies position data around in the record (PS1-layout:
- * 8-byte copies 0x14 -> 0x2C and 0x54 -> 0x5C, the 16.16 position words 0x1C..0x2B -> 0x34..0x43 as one StgPos32) and calls func_80032488.
+ * 8-byte copies 0x14 -> 0x2C and 0x54 -> 0x5C, the 16.16 position words 0x1C..0x2B -> 0x34..0x43 as one StgPos32) and calls Actor_anim_tick_b.
  * codegen: the four words as one struct copy (its own temporaries); as four word stores cc1 copies obj into a0 early for the call and uses
  * it as the base of the later stores (16 differing lines, 240 -> 244 B). */
 /* Initializes the model and animation once, then copies position,
@@ -1730,14 +1730,14 @@ void Stg_step_actor_motion_snapshot(StgRec *obj) {
         obj->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
         obj->f15E = 0x4210;
-        func_800322A8((u8 *)obj, 0, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 0, 0);
         obj->f08++;
         return;
     }
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    func_80032488(obj);
+    Actor_anim_tick_b(obj);
 }
 
 void Stg_step_actor_animation(StgRec *actor);
@@ -1746,28 +1746,28 @@ void Stg_step_actor_animation(StgRec *actor);
  * calls Stg_step_actor_animation. */
 void Stg_init_animated_actor_b(StgRec *r) {
     Table_lookup_entry_stage((u8 *)r, NULL);
-    func_800322A8((u8 *)r, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)r, 0, 0);
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f08++;
     Stg_step_actor_animation(r);
 }
 
-/* When state == 0: func_800322A8(r, 0, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 0, 0), state += 1. */
 void Stg_start_animation_0_b(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 0, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 0, 0);
         r->state++;
     }
 }
 
-/* Calls the handler St07_animated_actor_mode_handlers[f09] with actor, then Math_round_fixed_to_s16 on the three words at +0x1C and pos, then func_80032488(actor) (unconditional). */
+/* Calls the handler St07_animated_actor_mode_handlers[f09] with actor, then Math_round_fixed_to_s16 on the three words at +0x1C and pos, then Actor_anim_tick_b(actor) (unconditional). */
 /* Dispatches St07_animated_actor_mode_handlers by f09, rounds fixed-point coordinates into position halfwords and advances animation unconditionally;
  * the same code as Stg_step_actor_animation_b and st00 Stg_step_actor_animation (named in m7-stgapply57 r1, the m7-solsw89 r1 proposal). */
 void Stg_step_actor_animation(StgRec *actor) {
     PS1_FN(StgFn, St07_animated_actor_mode_handlers[actor->f09])(actor);
     Math_round_fixed_to_s16(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at Pool_class40_records: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1787,9 +1787,9 @@ void St07_dispatch_animated_actor(ObjHdr *hdr) {
 
 /* An actor slot's handler (ObjCall: St07_pool_20_handler_rows[40][10], by kind 40 / sub 10, the table at scratchpad 0x58 of main's first object loop,
  * row St07_pool_20_kind_28_subhandlers): on the first call (byte +8 == 0) the set-up of Stg_step_scripted_actor (flag bit 1, animation 0, size words 0x200, colour
- * 0x4210, the height func_80048E6C finds into pos.y and fix.y), then func_800322A8 with 0x13 and 0, and counts it. Afterwards it copies
- * the motion block (pos2 = pos, fix2 = fix, rot2 = rot) and runs func_80032488. Ends with Shadow_queue_actor and 0x30. */
-/* Neutral name (m7-stgapply25fix r1): the first call sets pos.y = incoming pos.y + func_80048E6C's result, so the actor is
+ * 0x4210, the height Record_height_probe finds into pos.y and fix.y), then Actor_anim_select_yaw_pose with 0x13 and 0, and counts it. Afterwards it copies
+ * the motion block (pos2 = pos, fix2 = fix, rot2 = rot) and runs Actor_anim_tick_b. Ends with Shadow_queue_actor and 0x30. */
+/* Neutral name (m7-stgapply25fix r1): the first call sets pos.y = incoming pos.y + Record_height_probe's result, so the actor is
  * not shown to start on the floor; animation 0x13, later frames copy the motion block and step the animation; radius 0x30. */
 void St07_step_actor_anim_13(ObjHdr *h) {
     StgRec *a;
@@ -1804,24 +1804,24 @@ void St07_step_actor_anim_13(ObjHdr *h) {
         STG_SET_SCALEZ_COLOUR(a, 0x200, 0);
         a->f15E = 0x4210;
         a->f78 = 0;
-        hgt = func_80048E6C((u8 *)a);
+        hgt = Record_height_probe((u8 *)a);
         y = (u16)((StgMove *)a)->pos.y + hgt;
         ((StgMove *)a)->pos.y = y;
         ((StgMove *)a)->fix.y = (u32)y << 16;
-        func_800322A8((u8 *)a, 0x13, 0);
+        Actor_anim_select_yaw_pose((u8 *)a, 0x13, 0);
         a->f08 = a->f08 + 1;
     } else {
         ((StgMove *)a)->pos2 = ((StgMove *)a)->pos;
         ((StgMove *)a)->fix2 = ((StgMove *)a)->fix;
         ((StgMove *)a)->rot2 = ((StgMove *)a)->rot;
-        func_80032488(a);
+        Actor_anim_tick_b(a);
     }
     Shadow_queue_actor((u8 *)a, 0x30, 0x200, 0);
 }
 
 /* An actor slot's handler (ObjCall: St07_pool_20_handler_rows[43][10], by kind 43 / sub 10, row St07_pool_20_kind_2B_subhandlers): the same as St07_step_actor_anim_13 with animation 0
- * in place of 0x13 for the first call's func_800322A8. */
-/* Neutral name (m7-stgapply25fix r1): as St07_step_actor_anim_13 (pos.y = incoming pos.y + func_80048E6C's result) with
+ * in place of 0x13 for the first call's Actor_anim_select_yaw_pose. */
+/* Neutral name (m7-stgapply25fix r1): as St07_step_actor_anim_13 (pos.y = incoming pos.y + Record_height_probe's result) with
  * animation 0; radius 0x30. */
 void St07_step_actor_anim_0(ObjHdr *h) {
     StgRec *a;
@@ -1836,17 +1836,17 @@ void St07_step_actor_anim_0(ObjHdr *h) {
         STG_SET_SCALEZ_COLOUR(a, 0x200, 0);
         a->f15E = 0x4210;
         a->f78 = 0;
-        hgt = func_80048E6C((u8 *)a);
+        hgt = Record_height_probe((u8 *)a);
         y = (u16)((StgMove *)a)->pos.y + hgt;
         ((StgMove *)a)->pos.y = y;
         ((StgMove *)a)->fix.y = (u32)y << 16;
-        func_800322A8((u8 *)a, 0, 0);
+        Actor_anim_select_yaw_pose((u8 *)a, 0, 0);
         a->f08 = a->f08 + 1;
     } else {
         ((StgMove *)a)->pos2 = ((StgMove *)a)->pos;
         ((StgMove *)a)->fix2 = ((StgMove *)a)->fix;
         ((StgMove *)a)->rot2 = ((StgMove *)a)->rot;
-        func_80032488(a);
+        Actor_anim_tick_b(a);
     }
     Shadow_queue_actor((u8 *)a, 0x30, 0x200, 0);
 }
@@ -1857,28 +1857,28 @@ void Stg_step_actor_animation_b(StgRec *actor);
  * calls Stg_step_actor_animation_b. */
 void Stg_init_animated_actor_c(StgRec *r) {
     Table_lookup_entry_stage((u8 *)r, NULL);
-    func_800322A8((u8 *)r, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)r, 0, 0);
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f08++;
     Stg_step_actor_animation_b(r);
 }
 
-/* When state == 0: func_800322A8(r, 0, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 0, 0), state += 1. */
 void Stg_start_animation_0_c(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 0, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 0, 0);
         r->state++;
     }
 }
 
-/* Calls the handler St07_animated_actor_b_mode_handlers[f09] with actor, then Math_round_fixed_to_s16 on the three words at +0x1C and pos, then func_80032488(actor) (unconditional). */
+/* Calls the handler St07_animated_actor_b_mode_handlers[f09] with actor, then Math_round_fixed_to_s16 on the three words at +0x1C and pos, then Actor_anim_tick_b(actor) (unconditional). */
 /* Dispatches St07_animated_actor_b_mode_handlers by f09, rounds fixed-point coordinates into position halfwords and advances animation unconditionally;
  * the same code as Stg_step_actor_animation and st00 Stg_step_actor_animation (named in m7-stgapply57 r1, the m7-solsw89 r1 proposal). */
 void Stg_step_actor_animation_b(StgRec *actor) {
     PS1_FN(StgFn, St07_animated_actor_b_mode_handlers[actor->f09])(actor);
     Math_round_fixed_to_s16(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at Pool_class40_records: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -2005,7 +2005,7 @@ void St07_init_scheduled_actor(StgRec *r) {
     u32 var;
 
     Table_lookup_entry_stage((u8 *)r, NULL);
-    func_800322A8((u8 *)r, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)r, 0, 0);
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     if (D_800C1B62[0] == 6) {
@@ -2020,81 +2020,81 @@ void St07_init_scheduled_actor(StgRec *r) {
     Stg_step_scheduled_actor(r);
 }
 
-/* When state == 0: func_800322A8(r, 0, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 0, 0), state += 1. */
 void Stg_start_animation_0_d(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 0, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 0, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 1, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 1, 0), state += 1. */
 void Stg_start_animation_1_b(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 1, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 1, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 1, 0), state += 1. */
 void Stg_start_animation_1_c(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 1, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 2, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 2, 0), state += 1. */
 /* Slot 3 of St07_scheduled_actor_mode_handlers (the handlers of Stg_step_scheduled_actor).
- * State zero starts animation 2 through func_800322A8 and advances state; later
+ * State zero starts animation 2 through Actor_anim_select_yaw_pose and advances state; later
  * calls do nothing. */
 void Stg_start_animation_2_scheduled(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 2, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 2, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 3, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 3, 0), state += 1. */
 /* Slot 4 of St07_scheduled_actor_mode_handlers (the handlers of Stg_step_scheduled_actor).
- * State zero starts animation 3 through func_800322A8 and advances state; later
+ * State zero starts animation 3 through Actor_anim_select_yaw_pose and advances state; later
  * calls do nothing. */
 void Stg_start_animation_3_scheduled(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 3, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 3, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 4, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 4, 0), state += 1. */
 /* Slot 5 of St07_scheduled_actor_mode_handlers (the handlers of Stg_step_scheduled_actor).
- * State zero starts animation 4 through func_800322A8 and advances state; later
+ * State zero starts animation 4 through Actor_anim_select_yaw_pose and advances state; later
  * calls do nothing. */
 void Stg_start_animation_4_scheduled(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 4, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 4, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 5, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 5, 0), state += 1. */
 /* Slot 6 of St07_scheduled_actor_mode_handlers (the handlers of Stg_step_scheduled_actor).
- * State zero starts animation 5 through func_800322A8 and advances state; later
+ * State zero starts animation 5 through Actor_anim_select_yaw_pose and advances state; later
  * calls do nothing. */
 void Stg_start_animation_5_scheduled(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 5, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 5, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 6, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 6, 0), state += 1. */
 /* Slot 7 of St07_scheduled_actor_mode_handlers (the handlers of Stg_step_scheduled_actor).
- * State zero starts animation 6 through func_800322A8 and advances state; later
+ * State zero starts animation 6 through Actor_anim_select_yaw_pose and advances state; later
  * calls do nothing. */
 void Stg_start_animation_6_scheduled(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 6, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 6, 0);
         r->state++;
     }
 }
@@ -2102,14 +2102,14 @@ void Stg_start_animation_6_scheduled(StgRec *r) {
 void St07_trigger_vertex_scripts_0F_12(StgRec *);
 extern u32 St07_scheduled_actor_mode_handlers[];
 
-/* Calls the handler St07_scheduled_actor_mode_handlers[f09] with actor, then Math_round_fixed_to_s16 on the three words at +0x1C and pos; when f0C == 0 calls func_80032488(actor); ends with St07_trigger_vertex_scripts_0F_12(actor). */
+/* Calls the handler St07_scheduled_actor_mode_handlers[f09] with actor, then Math_round_fixed_to_s16 on the three words at +0x1C and pos; when f0C == 0 calls Actor_anim_tick_b(actor); ends with St07_trigger_vertex_scripts_0F_12(actor). */
 /* Dispatches St07_scheduled_actor_mode_handlers by f09, rounds fixed-point coordinates into position halfwords, optionally advances animation and calls the scene-
  * track selector. */
 void Stg_step_scheduled_actor(StgRec *actor) {
     PS1_FN(StgFn, St07_scheduled_actor_mode_handlers[actor->f09])(actor);
     Math_round_fixed_to_s16(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
     if (actor->f0C == 0) {
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
     }
     St07_trigger_vertex_scripts_0F_12(actor);
 }
@@ -2149,10 +2149,10 @@ void Stg_step_byte_scripts(StgRec *, StgSeq *);
 
 /* An actor slot's handler (ObjCall: St07_pool_40_handler_rows[11][10], by kind 11 / sub 10, the table at scratchpad 0x5C of main's second object loop):
  * on the first call (byte +8 == 0) the set-up of Stg_init_scene_actor (flag bit 1, animation 0, size words 0x200, colour 0x4210, the height
- * func_80048E6C finds into pos.y and fix.y), then func_800322A8 with 0 and 0 and Stg_reset_byte_scripts with the sub-record at +0x4E0 and 0, and
+ * Record_height_probe finds into pos.y and fix.y), then Actor_anim_select_yaw_pose with 0 and 0 and Stg_reset_byte_scripts with the sub-record at +0x4E0 and 0, and
  * counts it. Afterwards it copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot) and, while D_800C4C50 is 4, calls Stg_reset_byte_scripts:
  * at D_800C4C51 == 1 with 2 when D_800C4C58 is 10 and with 0 at 0x5A; at D_800C4C51 == 2 with 2 at 1 and with 1 at 0x32; then it runs
- * func_80032488. Every path ends with Stg_step_byte_scripts on the record and the sub-record. */
+ * Actor_anim_tick_b. Every path ends with Stg_step_byte_scripts on the record and the sub-record. */
 /* Sets the actor's initial height and starts its paired byte scripts.
  * Switches scripts at scene cues and advances both scripts each frame. */
 void Stg_step_scripted_actor(ObjHdr *hdr) {
@@ -2170,11 +2170,11 @@ void Stg_step_scripted_actor(ObjHdr *hdr) {
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
         actor->f15E = 0x4210;
         actor->f78 = 0;
-        height_delta = func_80048E6C((u8 *)actor);
+        height_delta = Record_height_probe((u8 *)actor);
         height = (u16)((StgMove *)actor)->pos.y + height_delta;
         ((StgMove *)actor)->pos.y = height;
         ((StgMove *)actor)->fix.y = (u32)height << 16;
-        func_800322A8((u8 *)actor, 0, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 0, 0);
         Stg_reset_byte_scripts(actor, scripts, 0);
         actor->f08 = actor->f08 + 1;
     } else {
@@ -2196,7 +2196,7 @@ void Stg_step_scripted_actor(ObjHdr *hdr) {
                 }
             }
         }
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
     }
     Stg_step_byte_scripts(actor, scripts);
 }
@@ -2359,7 +2359,7 @@ void St07_init_scheduled_actor_alt(StgRec *r) {
     u32 var;
 
     Table_lookup_entry_stage((u8 *)r, NULL);
-    func_800322A8((u8 *)r, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)r, 0, 0);
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     if (D_800C1B62[0] == 6) {
@@ -2374,125 +2374,125 @@ void St07_init_scheduled_actor_alt(StgRec *r) {
     Stg_step_scheduled_actor_alt(r);
 }
 
-/* When state == 0: func_800322A8(r, 0, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 0, 0), state += 1. */
 void Stg_start_animation_0_e(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 0, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 0, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 1, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 1, 0), state += 1. */
 void Stg_start_animation_1_d(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 1, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 2, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 2, 0), state += 1. */
 /* Slot 2 of St07_scheduled_actor_alt_mode_handlers (the handlers of Stg_step_scheduled_actor_alt; slot 7 holds the twin _slot7).
- * State zero starts animation 2 through func_800322A8 and advances state; later
+ * State zero starts animation 2 through Actor_anim_select_yaw_pose and advances state; later
  * calls do nothing. */
 void Stg_start_animation_2_scheduled_alt_slot2(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 2, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 2, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 3, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 3, 0), state += 1. */
 /* Slot 3 of St07_scheduled_actor_alt_mode_handlers (the handlers of Stg_step_scheduled_actor_alt; slot 8 holds the twin _slot8).
- * State zero starts animation 3 through func_800322A8 and advances state; later
+ * State zero starts animation 3 through Actor_anim_select_yaw_pose and advances state; later
  * calls do nothing. */
 void Stg_start_animation_3_scheduled_alt_slot3(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 3, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 3, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 4, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 4, 0), state += 1. */
 /* Slot 4 of St07_scheduled_actor_alt_mode_handlers (the handlers of Stg_step_scheduled_actor_alt; slot 9 holds the twin _slot9).
- * State zero starts animation 4 through func_800322A8 and advances state; later
+ * State zero starts animation 4 through Actor_anim_select_yaw_pose and advances state; later
  * calls do nothing. */
 void Stg_start_animation_4_scheduled_alt_slot4(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 4, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 4, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 5, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 5, 0), state += 1. */
 /* Slot 5 of St07_scheduled_actor_alt_mode_handlers (the handlers of Stg_step_scheduled_actor_alt; slot 10 holds the twin _slot10).
- * State zero starts animation 5 through func_800322A8 and advances state; later
+ * State zero starts animation 5 through Actor_anim_select_yaw_pose and advances state; later
  * calls do nothing. */
 void Stg_start_animation_5_scheduled_alt_slot5(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 5, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 5, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 1, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 1, 0), state += 1. */
 void Stg_start_animation_1_e(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 1, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 2, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 2, 0), state += 1. */
 /* Slot 7 of St07_scheduled_actor_alt_mode_handlers (the handlers of Stg_step_scheduled_actor_alt; slot 2 holds the twin _slot2).
- * State zero starts animation 2 through func_800322A8 and advances state; later
+ * State zero starts animation 2 through Actor_anim_select_yaw_pose and advances state; later
  * calls do nothing. */
 void Stg_start_animation_2_scheduled_alt_slot7(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 2, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 2, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 3, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 3, 0), state += 1. */
 /* Slot 8 of St07_scheduled_actor_alt_mode_handlers (the handlers of Stg_step_scheduled_actor_alt; slot 3 holds the twin _slot3).
- * State zero starts animation 3 through func_800322A8 and advances state; later
+ * State zero starts animation 3 through Actor_anim_select_yaw_pose and advances state; later
  * calls do nothing. */
 void Stg_start_animation_3_scheduled_alt_slot8(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 3, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 3, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 4, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 4, 0), state += 1. */
 /* Slot 9 of St07_scheduled_actor_alt_mode_handlers (the handlers of Stg_step_scheduled_actor_alt; slot 4 holds the twin _slot4).
- * State zero starts animation 4 through func_800322A8 and advances state; later
+ * State zero starts animation 4 through Actor_anim_select_yaw_pose and advances state; later
  * calls do nothing. */
 void Stg_start_animation_4_scheduled_alt_slot9(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 4, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 4, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 5, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 5, 0), state += 1. */
 /* Slot 10 of St07_scheduled_actor_alt_mode_handlers (the handlers of Stg_step_scheduled_actor_alt; slot 5 holds the twin _slot5).
- * State zero starts animation 5 through func_800322A8 and advances state; later
+ * State zero starts animation 5 through Actor_anim_select_yaw_pose and advances state; later
  * calls do nothing. */
 void Stg_start_animation_5_scheduled_alt_slot10(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 5, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 5, 0);
         r->state++;
     }
 }
 
-/* When state == 0: func_800322A8(r, 6, 0), state += 1. */
+/* When state == 0: Actor_anim_select_yaw_pose(r, 6, 0), state += 1. */
 /* Slot 11 of St07_scheduled_actor_alt_mode_handlers (the handlers of Stg_step_scheduled_actor_alt).
- * State zero starts animation 6 through func_800322A8 and advances state; later
+ * State zero starts animation 6 through Actor_anim_select_yaw_pose and advances state; later
  * calls do nothing. */
 void Stg_start_animation_6_scheduled_alt(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 6, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 6, 0);
         r->state++;
     }
 }
@@ -2500,14 +2500,14 @@ void Stg_start_animation_6_scheduled_alt(StgRec *r) {
 void St07_trigger_vertex_scripts_10_13(StgRec *);
 extern u32 St07_scheduled_actor_alt_mode_handlers[];
 
-/* Calls the handler St07_scheduled_actor_alt_mode_handlers[f09] with actor, then Math_round_fixed_to_s16 on the three words at +0x1C and pos; when f0C == 0 calls func_80032488(actor); ends with St07_trigger_vertex_scripts_10_13(actor). */
+/* Calls the handler St07_scheduled_actor_alt_mode_handlers[f09] with actor, then Math_round_fixed_to_s16 on the three words at +0x1C and pos; when f0C == 0 calls Actor_anim_tick_b(actor); ends with St07_trigger_vertex_scripts_10_13(actor). */
 /* Dispatches St07_scheduled_actor_alt_mode_handlers by f09, rounds fixed-point coordinates into position halfwords, optionally advances animation and calls the alternate
  * scene-track selector. */
 void Stg_step_scheduled_actor_alt(StgRec *actor) {
     PS1_FN(StgFn, St07_scheduled_actor_alt_mode_handlers[actor->f09])(actor);
     Math_round_fixed_to_s16(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
     if (actor->f0C == 0) {
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
     }
     St07_trigger_vertex_scripts_10_13(actor);
 }

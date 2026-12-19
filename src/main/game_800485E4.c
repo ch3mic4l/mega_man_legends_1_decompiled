@@ -57,13 +57,13 @@ void Scene_door_dispatch(u8 *scene) {
 extern u32 Scene_door_start_camera_scripts[]; /* per transfer kind (the top six bits of the request's h10): a word for D_800BC7F0 */
 extern u32 Scene_door_handler_rows[]; /* the routine table the record's +0xA4 is set to */
 extern u8 Camera_eye_object[]; /* an object record (game_80017618.c); its word +0xC0 is the camera script pointer D_800BC7F0 (PS1-layout) */
-s32 func_80042238(u8 *rec);
+s32 Actor_end_check(u8 *rec);
 
 /* Starts the door transition and waits for the player to be ready.
  * Selects the camera script from the transfer kind, installs the phase
  * table and clears the step counter before advancing to phase 1. */
 void Scene_door_phase0(u8 *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     Stg_req *request = Stage_request;
 
     switch (scene[5]) {  /* PS1-layout: the step byte +5 */
@@ -73,7 +73,7 @@ void Scene_door_phase0(u8 *scene) {
         scene[5] = scene[5] + 1;  /* PS1-layout */
         /* fallthrough */
     case 1:
-        if (func_80042238(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             *(u32 *)(Camera_eye_object + 0xC0) = Scene_door_start_camera_scripts[(s16)request->h10 >> 10]; /* PS1-layout: D_800BC7F0 */
             ((SceneRec *)scene)->fA4 = PS1_A(Scene_door_handler_rows);
             *(u32 *)(scene + 0xC) = 0; /* PS1-layout */
@@ -96,7 +96,7 @@ void Scene_step_script_record(void);
  * Coordinate the fades through the scene flags and load request, then advance to phase 2.
  * Run the camera updates after each step. */
 void Scene_door_phase1(u8 *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     Stg_req *req = Stage_request;
     /* s16 kept: widening `z_offset` to s32 gives 26 differing lines (formlint) */
     s16 z_offset;
@@ -207,9 +207,9 @@ void Camera_reset_to_player(void);
  * the transition record. The word clear of player +8 matches at 92 B.
  * Four field-byte stores produce 112 B. */
 void Scene_door_phase2(u8 *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
-    Actor_work_clear(D_800B51B0);
+    Actor_work_clear(Player_work);
     PS1_SET_BYTE_QUAD(player->kind, player->f09, player->f0A, player->f0B, 0, 0, 0, 0);
     D_800A395C[0] = 1;
     Camera_reset_to_player();
@@ -226,7 +226,7 @@ extern u16 D_800C0F96[]; /* a row of Game_work: set from the player's halfword +
  * the +0xBD bit and goes on to 3, step 3 finishes once byte +0xB is below the counter). Finishing moves the record to the next step of Scene_door_phase1 and its step
  * +0xA on, clears D_800C0F96 again, and replaces the +0xBD bit 0x20 by 0x40. */
 void Scene_door_wait_fade(u8 *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u16 *p;
     u32 t;
 
@@ -234,7 +234,7 @@ void Scene_door_wait_fade(u8 *rec) {
     switch (((SceneRec *)rec)->f0A) {
     case 0:
         ((SceneRec *)rec)->f0B = Scene_door_fade_wait_frames[Game_stage[0]];
-        ((PL_WORK *)D_800B51B0)->fBD |= 0x20;
+        ((PL_WORK *)Player_work)->fBD |= 0x20;
         ((SceneRec *)rec)->f0A = ((SceneRec *)rec)->f0A + 1;
         /* fallthrough */
     case 1:
@@ -246,7 +246,7 @@ void Scene_door_wait_fade(u8 *rec) {
         }
         goto done;
     case 2:
-        ((PL_WORK *)D_800B51B0)->fBD |= 0x20;
+        ((PL_WORK *)Player_work)->fBD |= 0x20;
         ((SceneRec *)rec)->f0A = ((SceneRec *)rec)->f0A + 1;
         /* fallthrough */
     case 3:
@@ -266,7 +266,7 @@ done:
     pl->fBD = (t & 0xDF) | 0x40;
 }
 
-/* Scene_door_phase0 installs Scene_door_handler_rows once func_80042238 on the player record returns nonzero.
+/* Scene_door_phase0 installs Scene_door_handler_rows once Actor_end_check on the player record returns nonzero.
  * The first cue runs this empty callback and the next row ends the table. */
 void Scene_idle_door_cue(void) {
 }
@@ -366,16 +366,16 @@ extern u32 Map_box_tests[]; /* the box tests, by (type & 0xF0) >> 4: PS1 code ad
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the null test on the stored address and PS1_P are for the PC's translation; on the PS1 PS1_P is a
  * plain cast, so `vec != 0 ? vec : 0` is the word itself and cc1 drops the test: the C is byte for byte the asm (`tools/diff.py
- * func_80048E6C` with the #ifdef dropped: MATCH). */
-s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls);
+ * Record_height_probe` with the #ifdef dropped: MATCH). */
+s32 Map_probe_floor(u8 *pos, s32 *vec, s32 dy, u32 cls);
 
-/* Calls func_80048EA4 (the height probe) for the record: its position halfwords at +0x14, the vector whose address is stored at +0x78 (0 = none),
+/* Calls Map_probe_floor (the height probe) for the record: its position halfwords at +0x14, the vector whose address is stored at +0x78 (0 = none),
  * the difference of the halfwords at +0x16 and +0x2E, and the byte at +1. Passes the probe's result on. */
-s32 func_80048E6C(u8 *rec) {
+s32 Record_height_probe(u8 *rec) {
     u32 vec = *(u32 *)(rec + 0x78); /* PS1-layout */
 
     /* PS1-layout: the record's position halfwords +0x14 (an owner extent: the probe copies 8 bytes) */
-    return func_80048EA4(rec + 0x14, vec != 0 ? PS1_P(s32, vec) : 0, ((StgMove *)rec)->pos.y - ((StgMove *)rec)->pos2.y, ((StgRec *)rec)->f01);
+    return Map_probe_floor(rec + 0x14, vec != 0 ? PS1_P(s32, vec) : 0, ((StgMove *)rec)->pos.y - ((StgMove *)rec)->pos2.y, ((StgRec *)rec)->f01);
 }
 
 void Map_part_slope_height(s16 *box, u16 part_type);
@@ -394,8 +394,8 @@ s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty);
  * each box is tested (the table Map_box_tests by its type), and each part of it that survives, not of the kind the class `cls` masks out, is cut by
  * Map_part_slope_height and lowers the candidate to its top, if it lies below it and above the probe point's bottom (halfword 0xC2; `dy` >= 0 also keeps
  * the candidate under the bottom). Repeats until the candidate stops moving. Returns it plus the offset at 0x12E. */
-/* FAKEMATCH(ps1-split, edited body): the point is copied straight to scratchpad 0xC0 through PS1_COPY_OVERLAP (FP8-Q1 2026-12-02, MC-Q1 user 2026-12-04; docs/hard/hard-m7-mapcoll1-variants.md); functest func_80048EA4 */
-s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
+/* FAKEMATCH(ps1-split, edited body): the point is copied straight to scratchpad 0xC0 through PS1_COPY_OVERLAP (FP8-Q1 2026-12-02, MC-Q1 user 2026-12-04; docs/hard/hard-m7-mapcoll1-variants.md); functest Map_probe_floor */
+s32 Map_probe_floor(u8 *pos, s32 *vec, s32 dy, u32 cls) {
     typedef struct { u16 x1, x0, z1, z0, y1, y0; } Extents; /* what Map_set_probe_vector writes at 0x124 */
     PS1_LAYOUT(Extents, 12);
     s16 box[6];  /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callee reads all six) */
@@ -567,7 +567,7 @@ s32 Map_probe_record_ceiling(u8 *rec) {
     return Map_probe_ceiling((SVECTOR *)(rec + 0x14) /* PS1-layout */, PS1_P(s32, *(u32 *)(rec + 0x78)) /* PS1-layout */, ((StgRec *)rec)->f01);
 }
 
-/* The ceiling probe, the upward sibling of func_80048EA4 (same cell walk and box lists, the point copied to scratchpad 0xC0 the same way). */
+/* The ceiling probe, the upward sibling of Map_probe_floor (same cell walk and box lists, the point copied to scratchpad 0xC0 the same way). */
 /* FAKEMATCH(ps1-split, edited body): the point is copied straight to scratchpad 0xC0 through PS1_COPY_OVERLAP (FP8-Q1 2026-12-02, MC-Q1 user 2026-12-04; docs/hard/hard-m7-mapcoll1-variants.md); functest Map_probe_ceiling */
 s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls) {
     typedef struct { u16 x1, x0, z1, z0, y1, y0; } Extents; /* what Map_set_probe_vector writes at 0x124 */
@@ -668,10 +668,10 @@ s32 Map_wall_probe_actor(u8 *rec) {
     return Map_wall_probe(rec + 0x14, PS1_P(s32, *(u32 *)(rec + 0x78)), ((((StgRec *)rec)->f56 - heading_offset + 0x200) >> 10) & 3, ((StgRec *)rec)->f01);
 }
 
-/* The wall probe, the sideways sibling of func_80048EA4 (same cell walk, box lists and parts; the point is copied to scratchpad 0xC0 the same way):
+/* The wall probe, the sideways sibling of Map_probe_floor (same cell walk, box lists and parts; the point is copied to scratchpad 0xC0 the same way):
  * `dir` 0..3 picks the axis and the side (any other value tests no range, moves nothing, and still cuts every part). The result starts at -0x7FFF (dir 0 and 1) or 0x7FFF (dir 2 and 3). For each cell Map_cells_around_point lists
  * (last to first; a tile <= 0 has no boxes), each box whose range along the other axis holds the probe point (dir 0 and 2: x, halfword 0xC0 between
- * the box's x0 - [0x126] and x1 - [0x124]; dir 1 and 3: z, halfword 0xC4 against z0 - [0x12A] and z1 - [0x128], both strictly) is tested part by part (the parts func_80048EA4's
+ * the box's x0 - [0x126] and x1 - [0x124]; dir 1 and 3: z, halfword 0xC4 against z0 - [0x12A] and z1 - [0x128], both strictly) is tested part by part (the parts Map_probe_floor's
  * test selects: a part is skipped when its flag halfword has a bit outside `flip ^ 0x8000`, flip being 0x8000 when Pool_class_of_id(cls) is 0); each
  * surviving part is cut by Map_part_slope_height and, when the probe point's height (0xC2) lies strictly between the part's heights, moves the result:
  * dir 0 raises it to the box's z1 and dir 1 to its x1 (when above it and the box starts before the point on the other axis), dir 2 lowers it to the
@@ -774,26 +774,26 @@ s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 cls) {
     return best;
 }
 
-/* The collision probe of an actor record: func_80049C54 on the position at +0x14 and the saved position at +0x2C, with the vector the pointer at +0x78 names (C1) and the
+/* The collision probe of an actor record: Map_probe_move_blocked on the position at +0x14 and the saved position at +0x2C, with the vector the pointer at +0x78 names (C1) and the
  * byte +1 (the record's class). Returns its result. */
 s32 Contact_probe_actor(u8 *rec) {
-    return func_80049C54(rec + 0x14, rec + 0x2C, PS1_P(s32, *(u32 *)(rec + 0x78)), rec[1]);
+    return Map_probe_move_blocked(rec + 0x14, rec + 0x2C, PS1_P(s32, *(u32 *)(rec + 0x78)), rec[1]);
 }
 
-/* The move probe, the sibling of Map_wall_probe and func_80048EA4 (the same cell walk, box lists and parts): is the step from the point `pos` (8 bytes,
+/* The move probe, the sibling of Map_wall_probe and Map_probe_floor (the same cell walk, box lists and parts): is the step from the point `pos` (8 bytes,
  * copied to scratchpad 0xC0) to the point `pos2` (8 bytes, copied to 0xC8) blocked? The step is refused at once: 0x80000000 when the x halfwords (or the z halfwords, 0xC4
  * and 0xCC) differ in the sign bit and the first one's magnitude is above 0x4000 (a jump across the world's wrap), 0x40000000 when the tile at the start point (Map_cell_tile) is 0.
  * Else the cells Map_cells_around_point lists (mode 1; Map_set_probe_vector takes the vector `vec`, Pool_class_of_id the class `cls`, whose flip is 0x8000 for class 0) are
- * walked from the last to the first: a tile <= 0 is a floor height (its bits 8..12, as func_80048EA4 reads them): the cell that holds the point blocks, returning the
+ * walked from the last to the first: a tile <= 0 is a floor height (its bits 8..12, as Map_probe_floor reads them): the cell that holds the point blocks, returning the
  * tile's low 16 bits, when the point's height (halfword 0xC2) is above that floor, or (bits 13..14 non-zero) above the floor lowered by 0x180 per step of them;
- * a positive tile selects a 12-byte record (table at scratchpad 0x4C) and its box lists as in func_80048EA4: each box (x0 x1 z0 z1 added to the record's x and z, no
+ * a positive tile selects a 12-byte record (table at scratchpad 0x4C) and its box lists as in Map_probe_floor: each box (x0 x1 z0 z1 added to the record's x and z, no
  * scratchpad offsets), taken when the table Map_box_tests accepts its first part's type (< 0x100), runs its parts (a part is skipped when its flag halfword has a bit
  * outside `flip ^ 0x8000`; box[4], box[5] = the record's height + the part's two heights, cut by Map_part_slope_height); the first part whose heights hold the point's height
  * strictly blocks, returning the tile's low 16 bits with the part's flag bits 0..3 above them. No cell blocks: 0. The part list is walked with a do-while (a count of 0 would not stop).
- * The cell record, its chain, the boxes and the parts are read through the records of include/mapcoll.h in the walk's form of func_80048EA4 and Map_probe_ceiling
+ * The cell record, its chain, the boxes and the parts are read through the records of include/mapcoll.h in the walk's form of Map_probe_floor and Map_probe_ceiling
  * (m7-fableswarm2: that form gives the original's registers; the byte-offset reads before it left 26 lines, docs/hard/hard-m7-fp8form1.md). */
-/* FAKEMATCH(ps1-split, edited body): both points are copied straight to scratchpad 0xC0 and 0xC8 through PS1_COPY_OVERLAP (FP8-Q1, user 2026-12-02; docs/hard/hard-m7-fp8form1.md); functest func_80049C54 */
-s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 cls) {
+/* FAKEMATCH(ps1-split, edited body): both points are copied straight to scratchpad 0xC0 and 0xC8 through PS1_COPY_OVERLAP (FP8-Q1, user 2026-12-02; docs/hard/hard-m7-fp8form1.md); functest Map_probe_move_blocked */
+s32 Map_probe_move_blocked(u8 *pos, u8 *pos2, s32 *vec, u32 cls) {
     s16 box[6]; /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callee reads all six) */
     u16 org[3]; /* the cell record's position */
     s32 n, flip;
@@ -1105,7 +1105,7 @@ void Map_part_slope_height(s16 *box, u16 part_type) {
 #undef SLOPE_SCALE
 #undef SPH
 
-/* The bounce of a speed vector by a hit mask (the caller's func_8004B414 result): x/y/z are the halfwords at +0/+2/+4. The x group is the mask bits 0x300 (0x100: the
+/* The bounce of a speed vector by a hit mask (the caller's Contact_move_actor result): x/y/z are the halfwords at +0/+2/+4. The x group is the mask bits 0x300 (0x100: the
  * sign is turned negative), the z group 0xC00 (0x400), the y group 0x3000 (0x1000); each group sets x/z/y to its absolute value, negated when its bit says so; with the x and z groups
  * together the two speeds are exchanged (x from |z|, z from |x|, both from the copy of the vector). Returns 1 when any group was set. */
 /* MATCHING (m7-mainpromo6): each store takes the absolute value as a conditional expression (negated for a set sign bit), which keeps
@@ -1337,7 +1337,7 @@ s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty) {
     return count;
 }
 
-/* Copies the vector vec (x, y, z) to the words at scratchpad 0x124, 0x128 and 0x12C, which the box tests of func_80048EA4 and Map_wall_probe read as halfwords;
+/* Copies the vector vec (x, y, z) to the words at scratchpad 0x124, 0x128 and 0x12C, which the box tests of Map_probe_floor and Map_wall_probe read as halfwords;
  * with NULL they are cleared. */
 void Map_set_probe_vector(Vec3i *vec) {
     if (vec != NULL) {
@@ -1357,7 +1357,7 @@ void Map_set_probe_vector(Vec3i *vec) {
 s32 Map_collide_move(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
 
 extern s32 Contact_probe_height[]; /* the probe's height: the +4 word of the vector Contact_probe_point, declared where Contact_probe_floor uses it */
-/* Equivalence test: src/pc/functest/func_8004B414.c; the production collision
+/* Equivalence test: src/pc/functest/Contact_move_actor.c; the production collision
  * callees are exercised by literal truth-table rows and randomized records. */
 /* The position update of an actor record after its collision move: Map_collide_move moves the working position of the record's (x, y, z) at +0x14
  * towards the saved one at +0x2C (the mode byte +0x74; `flag` 0x8000 for the record class zero, byte +1 below 0x10; the vector at the PS1 address in +0x78, or none,
@@ -1372,7 +1372,7 @@ extern s32 Contact_probe_height[]; /* the probe's height: the +4 word of the vec
 #define SPAD8(off) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
 
 /* FAKEMATCH(D7, carry-temp, edited body): one-field scratch pointers and restore values held across unrelated clears (M13/M15, 2026-11-02); functest retained. */
-s32 func_8004B414(u8 *rec) {
+s32 Contact_move_actor(u8 *rec) {
     u32 vec = *(u32 *)(rec + 0x78); /* PS1-layout */
     u32 flag;
     s32 r;
@@ -1469,7 +1469,7 @@ s32 Contact_move_effect(StgPos *position, StgPos *previous_pos, s32 mode, void *
  * from the last listed to the first: a cell with a height tile (tile <= 0, only the cell Map_cell_index names for the point) lowers y to the
  * ceiling it encodes (bits 8..12, relative to the offset at 0x12E; resets the byte at 0xF6 when the move was upward, i.e. the delta at 0xD2 is
  * positive) or raises it above the floor its bits 13..14 add (relative to 0x12C), and ends the pass; a cell with a record (tile > 0) walks its boxes
- * (as func_80048EA4 does; `flag` bit 15 set lets every part through, clear skips the parts whose halfword +6 has bit 15): a part of type < 0x100
+ * (as Map_probe_floor does; `flag` bit 15 set lets every part through, clear skips the parts whose halfword +6 has bit 15): a part of type < 0x100
  * whose box test (Map_box_tests by the high nibble of the type, called with the box and the type) accepts is handed to Map_part_collide, which puts its
  * correction in the scratchpad halfwords 0x100..0x10A and 0x10C..0x110 and returns nonzero to end the pass. After a pass that moved something the
  * corrections are applied to x, y, z (0x106, 0x108, 0x10A) and shifted down (0x100.. into 0x106.., 0x10C.. into 0x112..), up to 9 passes (the 9th
@@ -3479,7 +3479,7 @@ u16 Stage_trigger_test(u8 *rec) {
  * score 595. What was left was the one-argument call: m7-mapcoll2 (MC-Q2, user 2026-12-04) makes it through PS1_CALL_STALE_ARG, byte-identical. */
 /* The trigger lookup of an actor record: moves the record's position 0x40 units along its heading (the rotation about Y by the halfword at +0x56 applied
  * to (0, 0, -0x40)), lists the cells Map_cells_around_point finds for the unmoved position, and walks each cell's boxes (the 12-byte records of the table at
- * scratchpad 0x4C, as func_80048EA4 does) for a trigger part: a part whose halfword at +4 is 0x100 or more, whose box test (Map_box_tests by the high
+ * scratchpad 0x4C, as Map_probe_floor does) for a trigger part: a part whose halfword at +4 is 0x100 or more, whose box test (Map_box_tests by the high
  * nibble of the low byte, called with the box alone on the PS1, where a1 still holds 0x1F8000C0 from the copy, and with that address on PC) accepts the probe point (the moved position
  * when bit 15 of the part's halfword +6 is set, else the unmoved one) and whose sub-parts, cut by Map_part_slope_height, enclose the probe height (scratchpad
  * 0xC2). A hit fills the 12 bytes at `out` (x, y, z at the box and part centres, the record's angle, the part's type byte and its +6 halfword) and
@@ -3706,7 +3706,7 @@ PS1_LAYOUT(HitRec, 12);
 
 /* Queues a test of the object (when its flag byte has bit 0 or 1): appends the 12-byte record {object, kind, arg, val} at *Hit_test_queue_tail, which advances. */
 /* (pp is loaded before the test and reassigned, as in Hit_queue_target: that makes the final store reload the address, as the asm does.) */
-void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val) {
+void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val) {
     u32 *pp;
 
     pp = Hit_test_queue_tail;
@@ -3726,7 +3726,7 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val) {
 
 /* Registers the object as a hit target for this frame (when its flag byte has bit 0 or 1): appends its address to the target queue at
  * *Hit_target_queue_tail, which advances, and clears its halfword +0x7C, where Contact_run_queue stores the first hit result.
- * (cursor is loaded before the test and reassigned, as pp is in func_80051B68: the final store then reloads the address, as the asm does;
+ * (cursor is loaded before the test and reassigned, as pp is in Hit_queue_test: the final store then reloads the address, as the asm does;
  * the direct form `*PS1_P(u32, Hit_target_queue_tail[0]) = ...` gives 5 differing lines.) */
 void Hit_queue_target(u8 *rec) {
     u32 *cursor;
@@ -4033,7 +4033,7 @@ void Contact_clear_carry_links(s32 object_addr) {
     u8 *slot;
     u32 bits;
 
-    slot = D_800B51B0;
+    slot = Player_work;
     bits = Pool_player_in_use[0];
     for (i = 0; i < 2; i++, slot += 0x5F4) { /* PS1-layout */
         if ((bits << i) >> 31) {
@@ -4074,7 +4074,7 @@ void Contact_clear_carry_link(s32 object_addr, s8 *actor) {
 
 /* The ground probe of the contact test (Contact_test_object): for the target's position (flag 0: the position +0x1C..0x24 moved into the object's frame, by the matrix of the
  * negated object angles, and the vector vec; flag 1: the halfword position +0x14..0x1A) the boxes of the object's list (the table whose address is stored at +0x88 of
- * the object) are cut to the part of the box under the probe, as func_80048EA4 does; returns 1 and, for flag 0, the height moved back to the world frame in Contact_probe_height,
+ * the object) are cut to the part of the box under the probe, as Map_probe_floor does; returns 1 and, for flag 0, the height moved back to the world frame in Contact_probe_height,
  * when a floor lies at most 0x20 below the probe height, else 0. The fifth argument (the flip) is not used. */
 extern VECTOR Contact_probe_point;
 
@@ -4593,7 +4593,7 @@ s32 Moji_start_slot_message(s32 slot, u32 text, s32 entry) {
 }
 
 /* The text request of the stage overlays: Moji_start_slot_message for the slot with the message data at STAGE_MSG_DATA and the entry byte. */
-s32 func_80053A08(s32 slot, s32 entry) {
+s32 Moji_start_stage_message(s32 slot, s32 entry) {
     return Moji_start_slot_message(slot, STAGE_MSG_DATA, (u8)entry);
 }
 
@@ -5211,7 +5211,7 @@ extern u8 Moji_list_saved_scroll;
  * the delay counter (+4) to 5 and picks the cursor +0x71 from the remembered cursors +0x79/+0x7A/+0x7B (list flag bits 0x40/0x20/0x10) or the
  * flags' low six bits, list flag 0x80 setting window flag 0x8000. Every call sets D_80098A58 bit 0x40000 and, while the counter is above 0,
  * counts it down and returns 0. With the counter at 0 the pad edge halfword (+0xBA) decides: the cross bit 0x4000 chooses at once, the triangle
- * bit 0x1000 (with window flag 0x8000) or the start bit 0x8 (with the game state byte D_800C1B10 = 4) chooses the last entry (sound 0x83), a
+ * bit 0x1000 (with window flag 0x8000) or the start bit 0x8 (with the game state byte Game_work = 4) chooses the last entry (sound 0x83), a
  * choice otherwise plays sound 0x82; no such press returns 0, as does window flag 0x4000 with the cursor off the last entry and no triangle.
  * A choice puts the cursor (for 0xE8, its byte in Moji_list_items) in D_80098A58's low byte with bit 30; for 0xEA the cursors 1..4 call
  * Buster_sort_parts_by_stat1 through Buster_sort_parts_by_stat4 and return 0. Otherwise it remembers the cursor (in the slots the list flags name), writes 0xED at
@@ -5269,12 +5269,12 @@ s32 Moji_cmd_97_choice_select(MojiSlot *slot) {
             if (!(slot->pad.h.hBA & 8)) {
                 goto done;
             }
-            if (D_800C1B10[0] != 4) {
+            if (Game_work[0] != 4) {
                 goto done;
             }
         }
     }
-    if (((slot->pad.h.hBA & 0x1000) && (slot->flags & 0x8000)) || ((slot->pad.h.hBA & 8) && D_800C1B10[0] == 4)) {
+    if (((slot->pad.h.hBA & 0x1000) && (slot->flags & 0x8000)) || ((slot->pad.h.hBA & 8) && Game_work[0] == 4)) {
         slot->b71 = slot->b72 - 1;
         Sound_queue_command(0x83, 1, 0);
     } else {
@@ -5540,7 +5540,7 @@ s32 Moji_cmd_A5_aim_camera(MojiSlot *slot) {
     StgPos from;
     s32 yaw;
     ReqRec *request = D_800987B0;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (!(slot->flags & 0x1000000)) {
         slot->flags |= 0x1000000;
@@ -6386,7 +6386,7 @@ s32 Moji_cmd_BD_apply_shop_price(MojiSlot *slot) {
         Game_zenny_add(-Moji_price_table[Moji_price_item], 0, 0);
         if (Moji_price_item == 0x23) {
             life_max = PS1_RAM_REF(u16, Player_life_max[0]) + 0x10;
-            (PS1_P(PL_WORK, PS1_A(D_800B51B0)))->life_max = life_max; /* codegen: the store through the record is an absolute address as in the original; PS1_RAM_REF(u16, Player_life_max[0]) here keeps the array's address in a register (5 differing lines) */
+            (PS1_P(PL_WORK, PS1_A(Player_work)))->life_max = life_max; /* codegen: the store through the record is an absolute address as in the original; PS1_RAM_REF(u16, Player_life_max[0]) here keeps the array's address in a register (5 differing lines) */
             PS1_RAM_REF(s16, Player_life[0]) = life_max;
             Player_life_charge(1);
         } else if (Moji_price_item == 0x24) {
@@ -8722,7 +8722,7 @@ void Hud_life_gauge_check_idle(u8 *rec) {
     PL_WORK *player;
 
     if (rec[0xF] == 0) {
-        player = (PL_WORK *)D_800B51B0;
+        player = (PL_WORK *)Player_work;
         if ((u32)(rec[0xD] - 1) < 2) {
             *(u16 *)(rec + 0x18) += 1; /* PS1-layout */
             if (rec[0xC] != 0) {
@@ -8769,7 +8769,7 @@ extern s16 D_800B56B2[]; /* a player-work halfword (outside the gp window: [] ke
  * Counts the interval in HUD record byte +0xF and applies the minimum-charge
  * threshold before refilling. Upgrade tier 7 refills without the delay. */
 void Weapon_refill_normal_row_one(u8 *gauge_record) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 max_charge;
     s32 interval;
     s32 weapon_row;
@@ -8907,7 +8907,7 @@ void Hud_draw_weapon_gauge(u8 *rec) {
     s32 x, y, h, v;
     s32 i, r, t, sh;
     u8 *p;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 top;
     extern u32 Hud_drawn_gauges;
 
@@ -9397,7 +9397,7 @@ void Hud_life_gauge_release_hold(void) {
 /* Restores the player's life to its maximum and releases the hold on the gauge.
  * The first ruin's opening controller calls this when its scene finishes. */
 void Player_refill_life(void) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     pl->life = pl->life_max;
     Hud_life_gauge_release_hold();
@@ -9420,7 +9420,7 @@ s32 Hud_check_life_gauge_release(s32 release) {
  * With `charge` nonzero it adds 2 to the life (set to the maximum instead when 2 would reach it) and returns 1 once the life is at the maximum, else 0; with `charge` zero it only returns 1 when the life
  * equals the maximum. Called by Moji_cmd_B2_wait_life_charge once per frame during Data's "Energy Charge". */
 s32 Player_life_charge(s32 charge) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (charge != 0) {
         if (Player_life[0] + 2 >= pl->life_max) {
@@ -9439,7 +9439,7 @@ extern s8 D_800B5322[]; /* Player_work + 0x172: the player slot (outside the gp 
  * With charge nonzero, adds 16 units up to the table limit before returning.
  * The unlimited-charge entry is always treated as full. */
 s32 Weapon_charge_selected_special(s32 charge) {
-    s32 max_charge = Weapon_get_slot_max_charge(D_800B51B0, D_800B5322[0]);
+    s32 max_charge = Weapon_get_slot_max_charge(Player_work, D_800B5322[0]);
     u8 *row;
     s16 current_charge;
     u32 charge_offset = 0x4FA; /* the offset of the halfword in the row, kept out of the address constant (the original adds it after the row address) */
@@ -9448,7 +9448,7 @@ s32 Weapon_charge_selected_special(s32 charge) {
         return 1;
     }
     if (charge != 0) {
-        row = D_800B51B0 + Player_row_offset(D_800B5322[0]); /* PS1-layout: weapon charge halfwords 8 bytes apart */
+        row = Player_work + Player_row_offset(D_800B5322[0]); /* PS1-layout: weapon charge halfwords 8 bytes apart */
         current_charge = *(s16 *)(row + 0x4FA); /* PS1-layout: charge within the selected row */
         if (current_charge + 0x10 >= max_charge) {
             *(s16 *)(row + 0x4FA) = max_charge; /* PS1-layout: charge within the selected row */
@@ -9457,7 +9457,7 @@ s32 Weapon_charge_selected_special(s32 charge) {
         *(s16 *)(row + 0x4FA) = current_charge + 0x10; /* PS1-layout: charge within the selected row */
         return 0;
     }
-    return *(s16 *)(D_800B51B0 + Player_row_offset(D_800B5322[0]) + charge_offset) == max_charge; /* PS1-layout */
+    return *(s16 *)(Player_work + Player_row_offset(D_800B5322[0]) + charge_offset) == max_charge; /* PS1-layout */
 }
 
 extern s32 Map_visit_last_word[], Save_image_map_visit[], Map_visit_words[]; /* a 0x280-word buffer ends at Stage_choice_words; extents unknown */
@@ -9567,7 +9567,7 @@ void Map_clear_near_bits(void) {
         /* PS1-layout: the stage table rows are 12 bytes, so the halfword fields Map_stage_origin_x/6 step by 6 */
         w = Map_stage_widths[row * 12];
         ox = Map_stage_origin_x[row * 6];
-        cx = (D_800B51C4[0] - ox) >> 9;
+        cx = (Player_work_pos[0] - ox) >> 9;
         h = Map_stage_heights[row * 12];
         oy = Map_stage_origin_y[row * 6];
         cy = (D_800B51C8[0] - oy) >> 9;
@@ -9608,7 +9608,7 @@ void Map_stage_marker_draw(void) {
     origin_x = Map_stage_rows[row].origin_x;
     origin_y = Map_stage_rows[row].origin_y;
     Map_view_cell_size = 6;
-    delta.x = ((D_800B51C4[0] - origin_x) >> 9) - 5;
+    delta.x = ((Player_work_pos[0] - origin_x) >> 9) - 5;
     delta.y = ((D_800B51C8[0] - origin_y) >> 9) - 5;
     pos.x = Map_marker_x;
     pos.y = Map_marker_y;
@@ -9735,7 +9735,7 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
     PS1_ORDER();
     scale = Map_view_cell_size;
     /* Wrap the cursor math at 32 bits, then truncate each corner to a packet halfword. */
-    ox = (s16)pos->x + (((s32)((u32)D_800B51C4[0] - (u32)Map_stage_rows[idx].origin_x) >> 9) - (s16)first_cell->x) * (u32)scale + ((u32)scale >> 1);
+    ox = (s16)pos->x + (((s32)((u32)Player_work_pos[0] - (u32)Map_stage_rows[idx].origin_x) >> 9) - (s16)first_cell->x) * (u32)scale + ((u32)scale >> 1);
     oy = (s16)pos->y - (((s32)((u32)D_800B51C8[0] - (u32)Map_stage_rows[idx].origin_y) >> 9) - (s16)first_cell->y) * (u32)scale - ((u32)scale >> 1);
     ang = -D_800B5206[0];
     idx = rsin(ang - 0x40);

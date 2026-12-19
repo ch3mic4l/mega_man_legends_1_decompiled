@@ -5,9 +5,9 @@
  * 0x36B unwritten (f36A is a u8), all three now STG_SET_HALF_BYTE_BYTE(f368, f36A, f36B, 0, 0, 0). The asm of each,
  * with the record's asm offsets (PS1-layout):
  *   sw zero, 0x368(a0); lwl/lwr 0x14..0x1B -> swl/swr 0x360..0x367 (the 8 B position copied); lhu 0x362; -0x50;
- *   sh 0x362; then jal func_800341BC(a0 + 0x360, 0x50, 0, 0x8000, lbu 0x01, a0 + 0x368, lw 0x378 | 0x04080000,
+ *   sh 0x362; then jal Nearobj_append_single(a0 + 0x360, 0x50, 0, 0x8000, lbu 0x01, a0 + 0x368, lw 0x378 | 0x04080000,
  *   0x800000, 0) (the last five on the stack), its return value unused.
- * func_800341BC is a recording double (the main hook ft_hook_func_800341BC); it logs its nine arguments and the
+ * Nearobj_append_single is a recording double (the main hook ft_hook_Nearobj_append_single); it logs its nine arguments and the
  * record as it finds it at the call, so the stores are proven to land before the call. */
 #include "functest.h"
 #include "wraps.h"
@@ -53,7 +53,7 @@ void functest_st14_Stg_actor_queue_near_record(void) {
     unsigned f, a, b, c, i, cases = 0;
 
     memcpy(saved, record, T_WIN);
-    ft_hook_func_800341BC = record_call;
+    ft_hook_Nearobj_append_single = record_call;
     for (f = 0; f < 3; f++) for (a = 0; a < sizeof f01s; a++) for (b = 0; b < sizeof ys / sizeof ys[0]; b++)
     for (c = 0; c < sizeof w378s / sizeof w378s[0]; c++) {
         for (i = 0; i < T_WIN; i++) record[i] = (u8)(0x91 + i * 13 + a * 3 + b * 5 + c * 7);
@@ -80,6 +80,6 @@ void functest_st14_Stg_actor_queue_near_record(void) {
         cases++;
     }
     FT_CHECK(cases == 3 * sizeof f01s * (sizeof ys / sizeof ys[0]) * (sizeof w378s / sizeof w378s[0]));
-    ft_hook_func_800341BC = NULL;
+    ft_hook_Nearobj_append_single = NULL;
     memcpy(record, saved, T_WIN);
 }

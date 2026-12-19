@@ -21,7 +21,7 @@ static void w32(u8 *p, u32 v) { memcpy(p, &v, 4); }
 static s32 turn(SVECTOR *a, SVECTOR *b, s16 heading, s32 limit) {
     StgRec *r = (StgRec *)(ps1ram + REC);
     FT_CHECK(calls++ == 0);
-    FT_CHECK(a == (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos);
+    FT_CHECK(a == (SVECTOR *)&((PL_WORK *)Player_work)->pos);
     FT_CHECK(b == (SVECTOR *)&r->pos && heading == (s16)0x8091 && limit == 24);
     return -0x123;
 }
@@ -47,10 +47,10 @@ static void run(void (*step)(StgRec *)) {
     StgRec *r = (StgRec *)(ps1ram + REC);
     unsigned s, d, h, t, sign, i;
     memcpy(saved, r, SIZE);
-    ft_hook_func_80031BEC = turn;
+    ft_hook_Bearing_step_yaw = turn;
     ft_hook_Actor_move_by_heading = move;
-    ft_hook_func_8004B414 = probe;
-    ft_hook_func_80048E6C = height;
+    ft_hook_Contact_move_actor = probe;
+    ft_hook_Record_height_probe = height;
     for (s = 0; s < 4; s++) for (d = 0; d < 7; d++)
     for (h = 0; h < 4; h++) for (t = 0; t < 4; t++) for (sign = 0; sign < 2; sign++) {
         s16 saved_y = sign ? -100 : 100;
@@ -82,8 +82,8 @@ static void run(void (*step)(StgRec *)) {
         FT_CHECK(calls == (s < 2 ? 4u : 0u));
         FT_CHECK(memcmp(r, expected, SIZE) == 0);
     }
-    ft_hook_func_80031BEC = NULL; ft_hook_Actor_move_by_heading = NULL;
-    ft_hook_func_8004B414 = NULL; ft_hook_func_80048E6C = NULL;
+    ft_hook_Bearing_step_yaw = NULL; ft_hook_Actor_move_by_heading = NULL;
+    ft_hook_Contact_move_actor = NULL; ft_hook_Record_height_probe = NULL;
     memcpy(r, saved, SIZE);
 }
 void functest_st11_Stg_hopper_chase_player(void) { run(st11__Stg_hopper_chase_player); }

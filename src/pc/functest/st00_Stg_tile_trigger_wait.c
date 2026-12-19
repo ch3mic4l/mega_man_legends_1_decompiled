@@ -2,7 +2,7 @@
  * stage-object state handler (the caller is Stg_tile_trigger_update). The expectation comes from the original asm, read instruction by instruction
  * (Stg_tile_trigger_wait.s of the matching build's split):
  *
- *   (1) scene flag 0x7B1 (byte 0xF6 of Sce_flag, mask 0x40) set: `Map_cell_tile(D_800B51C4)` (the map tile of the player's point, see tile_model); then the
+ *   (1) scene flag 0x7B1 (byte 0xF6 of Sce_flag, mask 0x40) set: `Map_cell_tile(Player_work_pos)` (the map tile of the player's point, see tile_model); then the
  *       signed word at record+0x44 is loaded (after the call) and must equal it; then the scene flag 0x7E0 + (signed byte record+0xD) must be clear. If all
  *       hold, in this order: byte +8 = 2, byte +0xB = 0x10, `Sce_flag_set(0x7B2)` (sets the bit 0x20 of byte 0xF6: 0x7B2 is outside every range the function
  *       follows), `Sound_queue_command_at(0x105, record + 0x38)` (the queue write: unless the write pointer Sound_queue_tail is the sentinel Effect_sprite_queue, byte 1 at the
@@ -45,7 +45,7 @@ void st00__Stg_tile_trigger_wait(StgRec *a);
 #define QSENT 0x000BE6D8u    /* Effect_sprite_queue: the sentinel and the effect list */
 #define COUNT_OFF 0x000988FCu /* Effect_sprite_queue_count: the effect count */
 #define TABLE 0x0011C918u    /* St00_tile_trigger_sprite_red_levels: the byte table */
-#define PX_OFF 0x000B51C4u   /* D_800B51C4: the player's x; z at +4 */
+#define PX_OFF 0x000B51C4u   /* Player_work_pos: the player's x; z at +4 */
 #define TBASE 0x001C0000u    /* the tile table */
 #define REC_A 0x001F0000u    /* a record clear of every other area */
 #define PBASE 0x001D0000u    /* effect records */
@@ -102,7 +102,7 @@ static int flagset(const u8 *img, u32 n) {
     return (img[FLAGS + (n >> 3)] & (0x80u >> (n & 7))) != 0;
 }
 
-/* Map_cell_tile from its asm (Map_cell_tile.s): the player's x and z halfwords (D_800B51C4 and +4) in 512-unit cells after +0x8000, less the origin bytes of the
+/* Map_cell_tile from its asm (Map_cell_tile.s): the player's x and z halfwords (Player_work_pos and +4) in 512-unit cells after +0x8000, less the origin bytes of the
  * scratchpad (0x40, 0x41), must be below the map size (halfwords 0x44, 0x46); the result is the signed halfword at the table (the word at scratchpad 0x48) +
  * 2 * (x + z * width), or 0 outside the map */
 static s32 tile_model(const u8 *img, const u8 *sp) {

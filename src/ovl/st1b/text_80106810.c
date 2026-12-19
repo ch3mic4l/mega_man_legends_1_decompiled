@@ -24,7 +24,7 @@ extern s16 Fade_timer;
  * camera are ready, then restores the camera and player after the message. */
 void Flutter_step_facing_dialogue(u8 *header) {
     StgRec *obj = (StgRec *)header;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 camera_pos[4];
     SVECTOR *actor_pos;
     SVECTOR *player_pos;
@@ -33,7 +33,7 @@ void Flutter_step_facing_dialogue(u8 *header) {
 
     switch (obj->state) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
@@ -55,13 +55,13 @@ void Flutter_step_facing_dialogue(u8 *header) {
     case 2:
         actor_pos = (SVECTOR *)&obj->pos;
         player_pos = (SVECTOR *)&pl->pos;
-        obj_add = func_80031BEC(actor_pos, player_pos, obj->f56, obj->f64);
-        pl_add = func_80031BEC(player_pos, actor_pos, pl->rot.y, obj->f64);
+        obj_add = Bearing_step_yaw(actor_pos, player_pos, obj->f56, obj->f64);
+        pl_add = Bearing_step_yaw(player_pos, actor_pos, pl->rot.y, obj->f64);
         obj->f56 = (obj->f56 + obj_add) & 0xFFF;
         pl->savedRot.y = ((u16)pl->savedRot.y + pl_add) & 0xFFF;
         if (((s16)obj_add + (s16)pl_add) == 0 && Camera_is_blending() == 0) {
-            func_80053A08(0, 0x35);
-            func_800322A8((u8 *)obj, 8, 0);
+            Moji_start_stage_message(0, 0x35);
+            Actor_anim_select_yaw_pose((u8 *)obj, 8, 0);
             obj->f09 = 0;
             obj->state++;
         }
@@ -106,45 +106,45 @@ void Flutter_init_actor_model_b(StgRec *obj) {
 }
 
 /* The copy of st18 Stg_start_animation_14: animation 0x14 once at state 0.
- * If state == 0: func_800322A8(rec, 0x14, 0), state++. */
+ * If state == 0: Actor_anim_select_yaw_pose(rec, 0x14, 0), state++. */
 void Stg_start_animation_14(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 0x14, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 0x14, 0);
         obj->state++;
     }
 }
 
-/* Handler Flutter_scene_animation_handlers[1]: while state is 0 starts animation 0x15 (func_800322A8(rec, 0x15, 0)) and steps state, so it
+/* Handler Flutter_scene_animation_handlers[1]: while state is 0 starts animation 0x15 (Actor_anim_select_yaw_pose(rec, 0x15, 0)) and steps state, so it
  * runs once. Same family as Stg_scene_start_animation_15_a and st02 Stg_scene_start_animation_15. */
 void Stg_scene_start_animation_15_b(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 0x15, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 0x15, 0);
         obj->state++;
     }
 }
 
-/* Starts animation 0x16 once: in state 0 calls func_800322A8(rec, 0x16, 0) and advances the state. Mode table: Flutter_scene_animation_handlers slot 2. */
+/* Starts animation 0x16 once: in state 0 calls Actor_anim_select_yaw_pose(rec, 0x16, 0) and advances the state. Mode table: Flutter_scene_animation_handlers slot 2. */
 void Stg_scene_start_animation_16_b(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 0x16, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 0x16, 0);
         obj->state++;
     }
 }
 
 /* The Stg_start_animation_17 family (same asm, tools/families.py --extent; m7-extfam3 r1): also st02, st18. The second copy in st1b (the suffix rule, docs/naming.md). */
-/* If state == 0: func_800322A8(rec, 0x17, 0), state++. */
+/* If state == 0: Actor_anim_select_yaw_pose(rec, 0x17, 0), state++. */
 void Stg_start_animation_17_b(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 0x17, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 0x17, 0);
         obj->state++;
     }
 }
 
-/* Handler Flutter_scene_animation_handlers[4]: while state is 0 starts animation 0x1A (func_800322A8(rec, 0x1A, 0)) and steps state, so it
+/* Handler Flutter_scene_animation_handlers[4]: while state is 0 starts animation 0x1A (Actor_anim_select_yaw_pose(rec, 0x1A, 0)) and steps state, so it
  * runs once. Same family as Stg_start_animation_1A_a and st18 Stg_start_animation_1A. */
 void Stg_start_animation_1A_b(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 0x1a, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 0x1a, 0);
         obj->state++;
     }
 }
@@ -154,7 +154,7 @@ void Stg_start_animation_1A_b(StgRec *obj) {
 void Flutter_step_actor_retreat(StgRec *actor) {
     switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)actor, 0x18, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 0x18, 0);
         actor->state++;
         return;
     case 1:
@@ -162,7 +162,7 @@ void Flutter_step_actor_retreat(StgRec *actor) {
             Actor_move_by_heading((u8 *)actor, -0x40, 0, 0);
         }
         if (*PS1_P(u8, actor->f98) == 0x45) {
-            func_800322A8((u8 *)actor, 0x19, 0);
+            Actor_anim_select_yaw_pose((u8 *)actor, 0x19, 0);
             actor->state++;
         }
         return;
@@ -173,20 +173,20 @@ void Flutter_step_actor_retreat(StgRec *actor) {
 }
 
 /* The Stg_start_animation_19 family (same asm, tools/families.py --extent; m7-extfam3 r1): also st02, st18. The second copy in st1b (the suffix rule, docs/naming.md). */
-/* If state == 0: func_800322A8(rec, 0x19, 0), state++. */
+/* If state == 0: Actor_anim_select_yaw_pose(rec, 0x19, 0), state++. */
 void Stg_start_animation_19_b(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 0x19, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 0x19, 0);
         obj->state++;
     }
 }
 
-/* Calls Flutter_scene_animation_handlers[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec+0x1C, rec+0x14), func_80032488(rec). */
+/* Calls Flutter_scene_animation_handlers[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec+0x1C, rec+0x14), Actor_anim_tick_b(rec). */
 void Stg_actor_run_step_and_animate_c(StgRec *obj) {
     PS1_FN(StgFn, Flutter_scene_animation_handlers[obj->f09])(obj);
     if (obj->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
     }
 }
 
@@ -199,7 +199,7 @@ void St1b_step_animated_actor_model(ObjHdr *h) {
     Shadow_queue_actor((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; calls Flutter_talk_object_states[f08](rec). If f00 mask 0x02 is set: Shadow_queue_actor(rec, 0x30, 0x200, 0). If state != 0: func_80032488(rec); else state++. */
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls Flutter_talk_object_states[f08](rec). If f00 mask 0x02 is set: Shadow_queue_actor(rec, 0x30, 0x200, 0). If state != 0: Actor_anim_tick_b(rec); else state++. */
 void Stg_state_dispatch_frame_update(ObjHdr *h) {
     ((StgMove *)((StgRec *)h))->pos2 = ((StgMove *)((StgRec *)h))->pos;
     ((StgMove *)((StgRec *)h))->fix2 = ((StgMove *)((StgRec *)h))->fix;
@@ -209,7 +209,7 @@ void Stg_state_dispatch_frame_update(ObjHdr *h) {
         Shadow_queue_actor((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
     if (((StgRec *)h)->state != 0) {
-        func_80032488(((StgRec *)h));
+        Actor_anim_tick_b(((StgRec *)h));
         return;
     }
     ((StgRec *)h)->state = ((StgRec *)h)->state + 1;

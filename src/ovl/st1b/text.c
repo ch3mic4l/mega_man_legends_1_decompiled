@@ -85,10 +85,10 @@ extern s32 Camera_motion_pos_x, Camera_motion_pos_y, Camera_motion_pos_z, Camera
 /* Saves the player transform, locks player control and positions the
  * camera before advancing to the first Flutter dialogue state. */
 void Flutter_begin_scene_dialogue(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 px, py, pz;
 
-    if (func_80042238(D_800B51B0) != 0) {
+    if (Actor_end_check(Player_work) != 0) {
         player->kind = 3;
         player->f09 = 1;
         player->savedRot.y = 0xB2C;
@@ -146,12 +146,12 @@ PS1_LAYOUT(St1bReq, 0x1A);
 void Flutter_step_scene_dialogue(StgRec *scene) {
     u8 *camera = Camera_eye_object; /* PS1-layout */
     St1bReq *request = (St1bReq *)Stage_request;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (scene->f05) {
     case 0:
         if (Fade_timer == 0) {
-            func_80053A08(0, 0xA);
+            Moji_start_stage_message(0, 0xA);
             scene->f05++;
         }
         break;
@@ -177,7 +177,7 @@ void Flutter_step_scene_dialogue(StgRec *scene) {
             *(u32 *)(camera + 0x14) = 0xFF920000; /* PS1-layout */
             *(u32 *)(camera + 0x18) = 0xFF890000; /* PS1-layout */
             *(u32 *)(camera + 0x40) = 0x0B2C0000; /* PS1-layout */
-            func_80053A08(0, 0xB);
+            Moji_start_stage_message(0, 0xB);
             scene->f05++;
         }
         break;
@@ -206,7 +206,7 @@ void Flutter_step_scene_dialogue(StgRec *scene) {
         break;
     case 5:
         if (request->mode == 0) {
-            func_80053A08(0, 0x2D);
+            Moji_start_stage_message(0, 0x2D);
             player->f448 = 0;
             player->f168 = 0;
             player->f169 = 0;
@@ -231,7 +231,7 @@ void Actor_work_clear(u8 *);
 /* Clears the player's actor work, queues the CD command
  * and clears the scene record's flags to end the dialogue. */
 void Flutter_end_scene_dialogue(StgRec *scene) {
-    Actor_work_clear(D_800B51B0);
+    Actor_work_clear(Player_work);
     Cd_enqueue_2(0, 1, 0);
     scene->f00 = 0;
 }
@@ -289,7 +289,7 @@ void Stg_entry_setup(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
     rect_off = STAGE_RECT_WORD(rect_off);
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
     if (D_800C1B62[0] != 0xB) {
@@ -1045,9 +1045,9 @@ void Flutter_step_post_maingate_scene(StgRec *obj) {
 
     switch (obj->f04) {
     case 0: {
-        PL_WORK *pl = (PL_WORK *)D_800B51B0;
+        PL_WORK *pl = (PL_WORK *)Player_work;
 
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 1;
             pl->savedFix.x = 0xF1C00000;
@@ -1097,7 +1097,7 @@ void Flutter_step_post_maingate_scene(StgRec *obj) {
             Cd_enqueue_2(0, 1, 0);
             D_800A395C = 1;
             Camera_reset_to_player();
-            pl = (PL_WORK *)D_800B51B0;
+            pl = (PL_WORK *)Player_work;
             pl->f00 |= 2;
             Actor_work_clear((u8 *)pl);
             pl->life = pl->life_max;

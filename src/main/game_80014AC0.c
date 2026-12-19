@@ -216,7 +216,7 @@ typedef struct { u8 b[8]; } B8;   /* the 8- and 16-byte records, as the original
 typedef struct { u32 w[4]; } B16;
 void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 void Motion_script_run(u8 *rec, u8 *sub);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 
 /* Updates an active stage object in slot 1 of Motion_object_state_handlers. Takes a snapshot, advances Motion_script_run
  * when the countdown expires, and applies velocity and motion deltas. Services sound requests and
@@ -295,9 +295,9 @@ void Motion_step_object(u8 *rec, u8 *sub) {
         rec[0x110] = sub[0x13];
     }
     if (rec[0xAD] != rec[0xAC]) {
-        func_800322A8(rec, rec[0xAC], 0);
+        Actor_anim_select_yaw_pose(rec, rec[0xAC], 0);
     } else {
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
 }
 

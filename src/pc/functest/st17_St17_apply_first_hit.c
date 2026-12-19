@@ -2,7 +2,7 @@
 /* Equivalence test of `St17_apply_first_hit` of the st17 overlay (src/ovl/st17/text_80109334.c; the C symbol of the PC build is st17__St17_apply_first_hit). The expectation comes from the original
  * asm, read instruction by instruction: byte +9 of the record is 3: return, nothing touched. Otherwise the eight words of St17_orbit_near_hit_entries at stride 8 (offsets 0, 8, ... 0x38) are masked with 0xFFFFFF in
  * order; the first nonzero one, h, is the hit. No hit: return. A hit: the halfword +0x6E becomes (+0x6E - h) & 0xFFFF; Sound_queue_command(0xA0, 0, 0); the halfword +0x15E becomes 0x7FFF; if the signed
- * halfword +0x6E is then 0 or less, St17_cursor_effect_start(record) is called (C now: the real one runs, and its first act, func_800322A8(record, 9, 0), is recorded through the generic hook as the evidence of the call, with the byte +9 = 3 it ends on). Sound_queue_command is recorded through the generic hook too. The pool
+ * halfword +0x6E is then 0 or less, St17_cursor_effect_start(record) is called (C now: the real one runs, and its first act, Actor_anim_select_yaw_pose(record, 9, 0), is recorded through the generic hook as the evidence of the call, with the byte +9 = 3 it ends on). Sound_queue_command is recorded through the generic hook too. The pool
  * allocator is steered to fake records and the tables St17_cursor_effect_start reads are zeroed, so the real callee runs on defined memory. */
 #include "functest.h"
 #include "wraps.h"
@@ -35,7 +35,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
         snd_c = (u32)c;
         n_snd++;
     } else if (kind == FTG_22A8) {
-        b68c_arg = (intptr_t)a; /* first act of St17_cursor_effect_start: func_800322A8(rec, 9, 0) */
+        b68c_arg = (intptr_t)a; /* first act of St17_cursor_effect_start: Actor_anim_select_yaw_pose(rec, 9, 0) */
         n_b68c += (b == 9 && c == 0);
     }
     return 0;

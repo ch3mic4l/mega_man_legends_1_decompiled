@@ -17,7 +17,7 @@ void Scene_idle_handler(TitleCtl *arg0);
 void Scene_idle_handler_stg(StgRec *arg0);
 void Scene_idle_handler_s32(s32 *arg0);
 s32 st11__Stg_spawn_clozer_entry_flag_records(StgRec *h);
-void func_80100578_stg(StgRec *h);
+void St11_spawn_clozer_entry_flag_records_void(StgRec *h);
 
 typedef void S32Fn(s32 *);
 typedef void OtherFn(u8 *);
@@ -38,7 +38,7 @@ void functest_fntwins(void) {
     FT_CHECK(FT_SAME_TYPE(Scene_idle_handler, TitleFn));
     FT_CHECK(FT_SAME_TYPE(Scene_idle_handler_stg, StgFn));
     FT_CHECK(FT_SAME_TYPE(Scene_idle_handler_s32, S32Fn));
-    FT_CHECK(FT_SAME_TYPE(func_80100578_stg, StgFn));
+    FT_CHECK(FT_SAME_TYPE(St11_spawn_clozer_entry_flag_records_void, StgFn));
     FT_CHECK(pc_fn_twins_count == 5); /* the two Stg_actor_update_fade twins (st09, st0e) are checked by stagefam8_340.c */
     pc_r4_install(&t);
 
@@ -53,7 +53,7 @@ void functest_fntwins(void) {
     FT_CHECK((Fn)PS1_FN(S32Fn, FILLER) == (Fn)Scene_idle_handler_s32);
     FT_CHECK((Fn)PS1_FN(TitleFn, FILLER) == (Fn)Scene_idle_handler);
     FT_CHECK((Fn)PS1_FN(OtherFn, FILLER) == (Fn)Scene_idle_handler);
-    FT_CHECK((Fn)PS1_FN(StgFn, ST11_FN) == (Fn)func_80100578_stg);       /* an overlay function (st11, returns s32): the void twin */
+    FT_CHECK((Fn)PS1_FN(StgFn, ST11_FN) == (Fn)St11_spawn_clozer_entry_flag_records_void);       /* an overlay function (st11, returns s32): the void twin */
     FT_CHECK((Fn)PS1_FN(TitleFn, ST11_FN) == (Fn)st11__Stg_spawn_clozer_entry_flag_records);
     FT_CHECK((Fn)PS1_FN(StgFn, OTHER) == (Fn)other_fn);
     FT_CHECK((Fn)PS1_FN(S32Fn, OTHER) == (Fn)other_fn);

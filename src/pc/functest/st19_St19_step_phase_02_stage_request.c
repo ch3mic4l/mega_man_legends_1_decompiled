@@ -33,7 +33,7 @@
 void st19__St19_step_phase_02_stage_request(StgHdlRec *h);
 
 #define REC 0x001F0000u /* the record (StgHdlRec/StgRec) */
-#define PL 0x000B51B0u  /* D_800B51B0, the player work */
+#define PL 0x000B51B0u  /* Player_work, the player work */
 #define FLG 0x000B55F8u /* D_800B55F8 (byte) */
 #define CAM 0x000BC7D4u /* D_800BC7D4 (word) */
 #define TAB 0x00118E88u /* St19_scene_eye_y_offsets (s16 table) */

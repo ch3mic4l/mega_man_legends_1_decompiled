@@ -158,7 +158,7 @@ extern s32 D_800989FC;
 extern u32 D_80098A58;
 extern u8 D_800AD168[]; /* main's image-word table */
 extern s16 D_800B51C8[];
-extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
+extern u8 Player_work_fix[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
 extern s16 D_800B5206[];
 extern s8 D_800B5320;
 extern s8 D_800C1B61[];
@@ -264,22 +264,22 @@ void Pool_defer_class60_free(u8 *arg0);
 void Pool_release_small_effect(u8 *arg0);
 void Pool_defer_classC0_free(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void Actor_pose_build_yaw(u8 *);
 void Actor_reset_13_joint_scales(u8 *);
 void Actor_joint_pose_build(u8 *rec, MATRIX *m);
 void Chase_init(u8 *, u8, u32);
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 void Actor_work_clear(u8 *arg0);
 void Stage_pickup_drop_first(void *, void *);
-s32 func_80048E6C(u8 *);
+s32 Record_height_probe(u8 *);
 s32 Contact_probe_actor(u8 *);
-s32 func_8004B414(u8 *);
-void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-s32 func_80053A08(s32, s32);
+s32 Contact_move_actor(u8 *);
+void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val);
+s32 Moji_start_stage_message(s32, s32);
 void Stg_install_object_tables(void);
 void Stg_clear_entry_word(void);
 void Stg_area_row_handler_run(void);

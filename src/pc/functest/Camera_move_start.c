@@ -286,7 +286,7 @@ static void run_paprika(void) {
     wr16(PAP + 0x180, 300); /* f180[0] */
     wr16(PAP + 0x182, 0xFF80); /* -128 */
     wr16(PAP + 0x184, 600);
-    /* func_800322A8 (animation 0x14) follows the record's animation tables at +0x90 and +0xA0: point both at a block of words that each
+    /* Actor_anim_select_yaw_pose (animation 0x14) follows the record's animation tables at +0x90 and +0xA0: point both at a block of words that each
      * hold the block's own address, so every lookup lands back in it (the joint count at +0xF9 stays 0) */
     for (i = 0; i < 0x400; i += 4)
         wr32(ANIM + i, PS1_A(ps1ram + ANIM));

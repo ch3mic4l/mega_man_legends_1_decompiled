@@ -9,7 +9,7 @@
 #include <string.h>
 void st1a__MainGate_step_camera_entry(StgRec *);
 _Static_assert(__builtin_types_compatible_p(__typeof__(st1a__MainGate_step_camera_entry),StgFn),"handler type");
-extern u8 D_800B51B0[];
+extern u8 Player_work[];
 #define BASE 0x1b0000u
 #define SIZE 0x1000u
 #define PLAYER 0x600u
@@ -78,7 +78,7 @@ void functest_st1a_MainGate_step_camera_entry(void) {
     u8 saved[SIZE],saved_player[PLAYER]; unsigned phase,i,age,y;
     FtGenHook *old=ft_gen_hook;
     static const u32 ages[]={0,15,16,17,27,28,29,39,40,41,((u32)INT32_MIN),0xffffffffu};
-    memcpy(saved,ps1ram+BASE,SIZE); memcpy(saved_player,D_800B51B0,PLAYER);
+    memcpy(saved,ps1ram+BASE,SIZE); memcpy(saved_player,Player_work,PLAYER);
     /* Every halfword accumulator, the branch boundaries, all states, and aliased children. */
     for(seed=0;seed<139264;seed++) {
         phase=seed<131072?1:(seed-131072)/32;
@@ -91,12 +91,12 @@ void functest_st1a_MainGate_step_camera_entry(void) {
         put16(initial_player+0x43c,y);
         memcpy(expect,initial,SIZE); memcpy(expect_player,initial_player,PLAYER);
         memset(&wanted,0,sizeof wanted); actor=expect; player=expect_player; logp=&wanted; model();
-        memcpy(ps1ram+BASE,initial,SIZE); memcpy(D_800B51B0,initial_player,PLAYER);
-        memset(&actual,0,sizeof actual); actor=ps1ram+BASE; player=D_800B51B0; logp=&actual; ft_gen_hook=hook;
+        memcpy(ps1ram+BASE,initial,SIZE); memcpy(Player_work,initial_player,PLAYER);
+        memset(&actual,0,sizeof actual); actor=ps1ram+BASE; player=Player_work; logp=&actual; ft_gen_hook=hook;
         st1a__MainGate_step_camera_entry((StgRec *)(ps1ram+BASE+REC)); ft_gen_hook=old;
         FT_CHECK(memcmp(expect,ps1ram+BASE,SIZE)==0);
-        FT_CHECK(memcmp(expect_player,D_800B51B0,PLAYER)==0);
+        FT_CHECK(memcmp(expect_player,Player_work,PLAYER)==0);
         FT_CHECK(memcmp(&wanted,&actual,sizeof wanted)==0);
     }
-    memcpy(ps1ram+BASE,saved,SIZE); memcpy(D_800B51B0,saved_player,PLAYER);
+    memcpy(ps1ram+BASE,saved,SIZE); memcpy(Player_work,saved_player,PLAYER);
 }

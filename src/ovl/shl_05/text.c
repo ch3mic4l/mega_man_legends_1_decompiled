@@ -25,7 +25,7 @@ extern u32 Shl05_state_handlers[];
 extern s8 D_800B56CC;
 
 /* Calls Shl05_state_handlers[f08](rec), copies the halfwords x, y, z of the position at +0x90 into a
- * local, then calls func_800341BC(local, 8, 0, 0x6000 if f0C != 0 else 0x4000, f01, rec +
+ * local, then calls Nearobj_append_single(local, 8, 0, 0x6000 if f0C != 0 else 0x4000, f01, rec +
  * 0xC4, the halfword at D_80089C6C + D_800B56CC * 8 | 0x08000000, 0, 0x80); finally
  * Shadow_queue_actor(rec, 0x18, 0x200, 0) and Hit_queue_target(rec), whichever branch ran. */
 /* Runs the shot state, then registers its display position for contact.
@@ -39,10 +39,10 @@ void Shl05_dispatch_and_register_shot(StgRec *rec) {
     contact_pos[1] = display_pos->y;
     contact_pos[2] = display_pos->z;
     if (rec->f0C != 0) {
-        func_800341BC((u8 *)contact_pos, 8, 0, 0x6000, rec->f01, (u8 *)rec + 0xC4, /* PS1-layout */
+        Nearobj_append_single((u8 *)contact_pos, 8, 0, 0x6000, rec->f01, (u8 *)rec + 0xC4, /* PS1-layout */
                       D_80089C6C[D_800B56CC].f0 | 0x08000000, 0, 0x80);
     } else {
-        func_800341BC((u8 *)contact_pos, 8, 0, 0x4000, rec->f01, (u8 *)rec + 0xC4, /* PS1-layout */
+        Nearobj_append_single((u8 *)contact_pos, 8, 0, 0x4000, rec->f01, (u8 *)rec + 0xC4, /* PS1-layout */
                       D_80089C6C[D_800B56CC].f0 | 0x08000000, 0, 0x80);
     }
     Shadow_queue_actor((u8 *)rec, 0x18, 0x200, 0);
@@ -114,9 +114,9 @@ void Shl05_initialize_shot(StgRec *shot) {
     direction.vy = velocity.vy;
     direction.vz = velocity.vz;
     /* the signed player byte is read for each axis, as the original loads it */
-    shot->vel_x = (direction.vx * SHOT_SCALE(((PL_WORK *)D_800B51B0)->f4F4.f51E)) >> 4;
-    shot->vel_y = (direction.vy * SHOT_SCALE(((PL_WORK *)D_800B51B0)->f4F4.f51E)) >> 4;
-    shot->vel_z = (direction.vz * SHOT_SCALE(((PL_WORK *)D_800B51B0)->f4F4.f51E)) >> 4;
+    shot->vel_x = (direction.vx * SHOT_SCALE(((PL_WORK *)Player_work)->f4F4.f51E)) >> 4;
+    shot->vel_y = (direction.vy * SHOT_SCALE(((PL_WORK *)Player_work)->f4F4.f51E)) >> 4;
+    shot->vel_z = (direction.vz * SHOT_SCALE(((PL_WORK *)Player_work)->f4F4.f51E)) >> 4;
     shot->accel_x = 0;
     shot->f50 = 0;
     shot->f7C = 0;
@@ -179,9 +179,9 @@ void Shl05_initialize_shot(StgRec *shot) {
     direction.vy = velocity.vy;
     direction.vz = velocity.vz;
     /* a scalar-view read of the signed player byte, as the original: it forms the byte's address once and loads the byte for each axis */
-    shot->vel_x = (direction.vx * D_80089C6C[PS1_GET_S8_SCALAR(((PL_WORK *)D_800B51B0)->f4F4.f51E)].scale) >> 4;
-    shot->vel_y = (direction.vy * D_80089C6C[PS1_GET_S8_SCALAR(((PL_WORK *)D_800B51B0)->f4F4.f51E)].scale) >> 4;
-    shot->vel_z = (direction.vz * D_80089C6C[PS1_GET_S8_SCALAR(((PL_WORK *)D_800B51B0)->f4F4.f51E)].scale) >> 4;
+    shot->vel_x = (direction.vx * D_80089C6C[PS1_GET_S8_SCALAR(((PL_WORK *)Player_work)->f4F4.f51E)].scale) >> 4;
+    shot->vel_y = (direction.vy * D_80089C6C[PS1_GET_S8_SCALAR(((PL_WORK *)Player_work)->f4F4.f51E)].scale) >> 4;
+    shot->vel_z = (direction.vz * D_80089C6C[PS1_GET_S8_SCALAR(((PL_WORK *)Player_work)->f4F4.f51E)].scale) >> 4;
     shot->accel_x = 0;
     shot->f50 = 0;
     shot->f7C = 0;
@@ -410,7 +410,7 @@ typedef struct {
 PS1_LAYOUT(StgCopy34, 0x34);
 
 /* Returns settled (0 unless set below). Sets f74 = 1, calls Shl05_update_distance_value(rec), contact_mask =
- * func_8004B414(rec); nothing more happens when contact_mask == 0. When contact_mask & 0x1000 is set: if
+ * Contact_move_actor(rec); nothing more happens when contact_mask == 0. When contact_mask & 0x1000 is set: if
  * |f46| < 0x1001, settled = 1 and f44, f46, f48, f4C, f4E, f50 are cleared; else f46 = |f46 *
  * 0xA0| >> 8 and f44, f48 are halved (arithmetic shift). Then if Game_stage[0] == STAGE_LAKE_JYUN and
  * pos.y == -1: Pool_defer_child_effect_free(rec), Sound_queue_command_at(0x102, &pos), fx = Pool_take_small_effect(), copy the
@@ -434,7 +434,7 @@ s32 Shl05_resolve_shot_contact(StgRec *rec) {
     settled = 0;
     rec->f74 = 1;
     Shl05_update_distance_value(rec);
-    contact_mask = func_8004B414((u8 *)rec);
+    contact_mask = Contact_move_actor((u8 *)rec);
     if (contact_mask != 0) {
         if (contact_mask & 0x1000) {
             vertical_speed = rec->vel_y;
@@ -543,12 +543,12 @@ void Shl05_fill_impact_effect(StgRec *src, StgRec *dst) {
     *(Bytes8 *)((u8 *)dst + 0x38) = *(Bytes8 *)((u8 *)src + 0x14);
 }
 
-/* distance = Shl05_distance_3s16(D_800B51C4, &pos); Shl05_player_distance = 0x80 if distance >= 0x1C00 (unsigned), else distance >>
+/* distance = Shl05_distance_3s16(Player_work_pos, &pos); Shl05_player_distance = 0x80 if distance >= 0x1C00 (unsigned), else distance >>
  * 6. */
 /* Stores the scaled distance from the player to the shot in Shl05_player_distance.
  * Distances at least 0x1C00 select 0x80; called by initialization and shot states. */
 void Shl05_update_distance_value(StgRec *rec) {
-    u32 distance = Shl05_distance_3s16((StgPos *)D_800B51C4, &rec->pos);
+    u32 distance = Shl05_distance_3s16((StgPos *)Player_work_pos, &rec->pos);
     u32 capped;
 
     if (distance >= 0x1C00U) {

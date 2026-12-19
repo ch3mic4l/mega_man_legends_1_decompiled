@@ -23,7 +23,7 @@ s32 Game_zenny_cannot_pay(s32 cost);
 void Moji_set_price(s32 value);
 
 /* Switch on f09; each case acts only when (s32)D_80098A58 >= 0, and its choice is the low byte of
- * D_80098A58. Every func_80053A08(0, n) call below is paired with f0E = 8 and f0D = 1. Case 0 -
+ * D_80098A58. Every Moji_start_stage_message(0, n) call below is paired with f0E = 8 and f0D = 1. Case 0 -
  * choice 1 gives message 0x63, f09 = 0xFF; choice 0 gives 0x68 and f09 = 0xFF when
  * Game_zenny_cannot_pay(-1) is -1, else 0x58 and f09 = 1; choice 2 calls Moji_set_price(0x5DC), gives 0x67
  * and f09 = 9. Case 1 - choices 0-5 call Moji_set_price with a constant (for 4 and 5 a byte global
@@ -48,25 +48,25 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
         if ((s32)D_80098A58 >= 0) {
             choice = D_80098A58 & 0xFF; /* the mask is needed: without it 68 lines differ and the function shrinks from 1472 to 1468 bytes */
             if (choice == 1) {
-                func_80053A08(0, 0x63);
+                Moji_start_stage_message(0, 0x63);
                 actor->f0E = 8;
                 actor->f0D = 1;
                 actor->f09 = 0xFF;
             } else if (choice == 0) {
                 if (Game_zenny_cannot_pay(-1) == -1) {
-                    func_80053A08(0, 0x68);
+                    Moji_start_stage_message(0, 0x68);
                     actor->f0E = 8;
                     actor->f0D = 1;
                     actor->f09 = 0xFF;
                 } else {
-                    func_80053A08(0, 0x58);
+                    Moji_start_stage_message(0, 0x58);
                     actor->f0E = 8;
                     actor->f0D = 1;
                     actor->f09 = 1;
                 }
             } else if (choice == 2) {
                 Moji_set_price(0x5DC);
-                func_80053A08(0, 0x67);
+                Moji_start_stage_message(0, 0x67);
                 actor->f0E = 8;
                 actor->f0D = 1;
                 actor->f09 = 9;
@@ -98,7 +98,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
                 actor->f09 = 0xFF;
                 return;
             }
-            func_80053A08(0, (u8)D_80098A58 + 0x6C);
+            Moji_start_stage_message(0, (u8)D_80098A58 + 0x6C);
             actor->f0E = 8;
             actor->f0D = 1;
             actor->f09 += 1 + D_80098A58;
@@ -112,7 +112,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
                 project_total += amount;
                 Game_project_total_0[0] = project_total;
                 Game_zenny_add(-amount, 0, 1);
-                func_80053A08(0, 0x73);
+                Moji_start_stage_message(0, 0x73);
             }
             actor->f09 = 0xFF;
             actor->f0E = 8;
@@ -127,7 +127,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
                 project_total += amount;
                 Game_project_total_1[0] = project_total;
                 Game_zenny_add(-amount, 0, 1);
-                func_80053A08(0, 0x73);
+                Moji_start_stage_message(0, 0x73);
             }
             actor->f09 = 0xFF;
             actor->f0E = 8;
@@ -142,7 +142,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
                 project_total += amount;
                 Game_project_total_2[0] = project_total;
                 Game_zenny_add(-amount, 0, 1);
-                func_80053A08(0, 0x73);
+                Moji_start_stage_message(0, 0x73);
             }
             actor->f09 = 0xFF;
             actor->f0E = 8;
@@ -157,7 +157,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
                 project_total += amount;
                 Game_project_total_3[0] = project_total;
                 Game_zenny_add(-amount, 0, 1);
-                func_80053A08(0, 0x73);
+                Moji_start_stage_message(0, 0x73);
             }
             actor->f09 = 0xFF;
             actor->f0E = 8;
@@ -172,7 +172,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
                 project_total += amount;
                 Game_project_total_4[0] = project_total;
                 Game_zenny_add(-amount, 0, 1);
-                func_80053A08(0, 0x73);
+                Moji_start_stage_message(0, 0x73);
             }
             actor->f09 = 0xFF;
             actor->f0E = 8;
@@ -187,7 +187,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
                 project_total += amount;
                 Game_project_total_5[0] = project_total;
                 Game_zenny_add(-amount, 0, 1);
-                func_80053A08(0, 0x73);
+                Moji_start_stage_message(0, 0x73);
             }
             actor->f09 = 0xFF;
             actor->f0E = 8;
@@ -198,20 +198,20 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
         if ((s32)D_80098A58 >= 0) {
             switch (D_80098A58 & 0xFF) {
             case 0:
-                func_80053A08(0, 0x62);
+                Moji_start_stage_message(0, 0x62);
                 actor->f0E = 8;
                 actor->f0D = 1;
                 actor->f09 = 0xFF;
                 break;
             case 1:
-                func_80053A08(0, 0x63);
+                Moji_start_stage_message(0, 0x63);
                 actor->f0E = 8;
                 actor->f0D = 1;
                 actor->f09 = 0xFF;
                 break;
             case 2:
                 Moji_set_price(0x5DC);
-                func_80053A08(0, 0x67);
+                Moji_start_stage_message(0, 0x67);
                 actor->f0E = 8;
                 actor->f0D = 1;
                 actor->f09 = 9;
@@ -222,17 +222,17 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
     case 9:
         if ((s32)D_80098A58 >= 0) {
             if (D_80098A58 & 0xFF) {
-                func_80053A08(0, 0x6A);
+                Moji_start_stage_message(0, 0x6A);
                 actor->f0E = 8;
                 actor->f0D = 1;
                 actor->f09 = 0xFF;
             } else if (Game_zenny_cannot_pay(-0x5DC) == -1) {
-                func_80053A08(0, 0x68);
+                Moji_start_stage_message(0, 0x68);
                 actor->f0E = 8;
                 actor->f0D = 1;
                 actor->f09 = 0xFF;
             } else {
-                func_80053A08(0, 0x69);
+                Moji_start_stage_message(0, 0x69);
                 actor->f0E = 8;
                 actor->f0D = 1;
                 Game_zenny_add(-0x5DC, 0, 1);
@@ -246,19 +246,19 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
             switch (D_80098A58 & 0xFF) {
             case 0:
                 if (Game_zenny_cannot_pay(-1) == -1) {
-                    func_80053A08(0, 0x68);
+                    Moji_start_stage_message(0, 0x68);
                     actor->f0E = 8;
                     actor->f0D = 1;
                     actor->f09 = 0xFF;
                 } else {
-                    func_80053A08(0, 0x58);
+                    Moji_start_stage_message(0, 0x58);
                     actor->f0E = 8;
                     actor->f0D = 1;
                     actor->f09 = 1;
                 }
                 break;
             case 1:
-                func_80053A08(0, 0x57);
+                Moji_start_stage_message(0, 0x57);
                 actor->f0E = 8;
                 actor->f0D = 1;
                 actor->f09 = 0xFF;
@@ -276,27 +276,27 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
         break;
     }
     if (actor->f0D == 0) {
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         return;
     }
-    func_800322A8((u8 *)actor, (s8)actor->f0E, 0);
+    Actor_anim_select_yaw_pose((u8 *)actor, (s8)actor->f0E, 0);
     actor->f0D = 0;
 }
 
 /* The last entry of the contribution talker's table St06_city_hall_contribution_dialogue_handlers (after St06_select_city_hall_contribution_dialogue and
  * Stg_city_hall_step_contribution_dialogue): ends the dialogue and gives control back.
  * Turns f56 (+0x56) by Bearing_step_toward_angle(f5E, f56, f64) (mask 0xFFF). When the turn is 0 and Camera_is_blending() is 0:
- * func_800322A8(record, 0, 0), f0B = 0, clears mask 0x80 of D_800B526D, ORs 2 into the player's f00, Sce_flag_clear with 0x23D
- * to 0x242 and f08 = 1; otherwise func_80032488(record). */
+ * Actor_anim_select_yaw_pose(record, 0, 0), f0B = 0, clears mask 0x80 of D_800B526D, ORs 2 into the player's f00, Sce_flag_clear with 0x23D
+ * to 0x242 and f08 = 1; otherwise Actor_anim_tick_b(record). */
 void St06_end_city_hall_contribution_dialogue(StgRec *r) {
     PL_WORK *pl;
     s32 delta;
 
     delta = Bearing_step_toward_angle(r->prev_rot_y, r->f56, r->f64);
     r->f56 = ((u16)r->f56 + delta) & 0xFFF;
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     if ((((u32)delta << 0x10) == 0) && (Camera_is_blending() == 0)) {
-        func_800322A8((u8 *)r, 0, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 0, 0);
         r->f0B = 0;
         D_800B526D &= 0x7F;
         pl->f00 |= 2;
@@ -309,7 +309,7 @@ void St06_end_city_hall_contribution_dialogue(StgRec *r) {
         r->f08 = 1;
         return;
     }
-    func_80032488(r);
+    Actor_anim_tick_b(r);
 }
 
 s32 Stage_choice_get_for_stage(s32 arg0, s32 arg1);
@@ -372,9 +372,9 @@ void St06_step_talk_npc_14(ObjHdr *h) {
     PS1_FN(StgFn, St06_talk_npc_14_subtype_handlers[rec->f03])(rec);
     anim = rec->anim_id;
     if (rec->prev_anim_id != anim) {
-        func_800322A8((u8 *)rec, anim, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, anim, 0);
     } else {
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
     if (rec->f00 & 2) {
         Shadow_queue_actor((u8 *)rec, 0x30, 0x200, 0);

@@ -44,7 +44,7 @@ static long long sc_hook(int kind, long long a, long long b, long long c) {
     } else {
         FT_CHECK(0);
     }
-    FT_CHECK(memcmp(D_800B51B0, sc_pl_before, sizeof(PL_WORK)) == 0); /* the player is written after every call */
+    FT_CHECK(memcmp(Player_work, sc_pl_before, sizeof(PL_WORK)) == 0); /* the player is written after every call */
     return 0;
 }
 
@@ -56,36 +56,36 @@ void functest_st0c_Stg_stage_start_setup_cue_script(void) {
     int oldst1a = ft_st1a_wrap;
     unsigned seed, i, narrow = 0, spill = 0;
 
-    memcpy(saved, ps1ram + SC_REC, SC_WIN); memcpy(savepl, D_800B51B0, sizeof savepl);
+    memcpy(saved, ps1ram + SC_REC, SC_WIN); memcpy(savepl, Player_work, sizeof savepl);
     ft_gen_hook = sc_hook; ft_st1a_wrap = 1;
     for (seed = 0; seed < 64; seed++) {
         static const u8 stages[] = {STAGE_LAKE_JYUN, 0, STAGE_LAKE_JYUN + 1, 0xFF};
         for (i = 0; i < SC_WIN; i++) ps1ram[SC_REC + i] = (u8)(i * 37 + seed * 11 + 1);
-        for (i = 0; i < sizeof(PL_WORK); i++) D_800B51B0[i] = (u8)(i * 53 + seed * 7 + 3) | 1; /* PS1-layout: the whole player image, non-zero */
+        for (i = 0; i < sizeof(PL_WORK); i++) Player_work[i] = (u8)(i * 53 + seed * 7 + 3) | 1; /* PS1-layout: the whole player image, non-zero */
         Game_stage[0] = stages[seed % 4];
         D_800BC7F0[0] = 0xDEAD0000u + seed;
-        memcpy(sc_pl_before, D_800B51B0, sizeof sc_pl_before);
+        memcpy(sc_pl_before, Player_work, sizeof sc_pl_before);
         memcpy(want, ps1ram + SC_REC, SC_WIN);
         tab = PS1_A(St0c_stage_start_scene_cues);
         memcpy(want + 0xA4, &tab, 4); /* PS1-layout: StgHdlRec fA4 */
         want7F0 = Game_stage[0] == STAGE_LAKE_JYUN ? PS1_A(St0c_stage_B_start_camera_commands) : PS1_A(St0c_stage_start_camera_commands);
-        memcpy(plwant, D_800B51B0, sizeof plwant);
+        memcpy(plwant, Player_work, sizeof plwant);
         plwant[8] = 3; plwant[9] = 1; memset(plwant + 0xC, 0, 4); /* PS1-layout: kind, f09, f0C..f0F */
         sc_calls = 0;
         st0c__Stg_stage_start_setup_cue_script((StgHdlRec *)(ps1ram + SC_REC));
         FT_CHECK(sc_calls == 12);
         FT_CHECK(memcmp(ps1ram + SC_REC, want, SC_WIN) == 0);
         FT_CHECK(D_800BC7F0[0] == want7F0);
-        for (i = 0; i < 0x20; i++) FT_CHECK(D_800B51B0[i] == plwant[i]); /* PS1-layout: bytes +0..+0x1F one by one */
-        FT_CHECK(memcmp(D_800B51B0, plwant, sizeof plwant) == 0);
+        for (i = 0; i < 0x20; i++) FT_CHECK(Player_work[i] == plwant[i]); /* PS1-layout: bytes +0..+0x1F one by one */
+        FT_CHECK(memcmp(Player_work, plwant, sizeof plwant) == 0);
         memcpy(alt, plwant, sizeof alt); alt[0xE] = sc_pl_before[0xE]; alt[0xF] = sc_pl_before[0xF]; /* f0C/f0D only */
-        FT_CHECK(memcmp(D_800B51B0, alt, sizeof alt) != 0); narrow++;
+        FT_CHECK(memcmp(Player_work, alt, sizeof alt) != 0); narrow++;
         memcpy(alt, plwant, sizeof alt); alt[0x10] = 0; /* a spill past f0F */
-        FT_CHECK(memcmp(D_800B51B0, alt, sizeof alt) != 0); spill++;
+        FT_CHECK(memcmp(Player_work, alt, sizeof alt) != 0); spill++;
     }
     FT_CHECK(narrow == 64 && spill == 64);
     FT_CHECK(PS1_A(St0c_stage_B_start_camera_commands) != PS1_A(St0c_stage_start_camera_commands)); /* the two stage branches are told apart */
     ft_gen_hook = old; ft_st1a_wrap = oldst1a;
-    memcpy(ps1ram + SC_REC, saved, SC_WIN); memcpy(D_800B51B0, savepl, sizeof savepl);
+    memcpy(ps1ram + SC_REC, saved, SC_WIN); memcpy(Player_work, savepl, sizeof savepl);
     D_800BC7F0[0] = save7F0; Game_stage[0] = savestage;
 }

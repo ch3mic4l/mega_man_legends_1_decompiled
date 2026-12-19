@@ -39,7 +39,7 @@ void functest_st0e_Stg_start_hit_knockback(void) {
     static const s32 returns[] = {0, 0xFFF, 0x8000, 0xFFFF, 0x10000, 0x10800, -1, -32768};
     u8 saved[sizeof(expected)]; unsigned s, m, r, i;
     memcpy(saved, ps1ram + REC, sizeof(saved));
-    ft_hook_func_80031F84 = bearing; ft_hook_Actor_move_by_heading = move;
+    ft_hook_Bearing_turn_quadrant = bearing; ft_hook_Actor_move_by_heading = move;
     for (s = 0; s < 5; s++) for (m = 0; m < 7; m++) for (r = 0; r < 8; r++) {
         int active = states[s] != 6 && (masks[m] & 0x38000000);
         for (i = 0; i < sizeof(expected); i++) expected[i] = (u8)(i * 37 + s + m + r);
@@ -53,6 +53,6 @@ void functest_st0e_Stg_start_hit_knockback(void) {
         FT_CHECK(calls == (active ? 2u : 0u));
         FT_CHECK(memcmp(ps1ram + REC, expected, sizeof(expected)) == 0);
     }
-    ft_hook_func_80031F84 = NULL; ft_hook_Actor_move_by_heading = NULL;
+    ft_hook_Bearing_turn_quadrant = NULL; ft_hook_Actor_move_by_heading = NULL;
     memcpy(ps1ram + REC, saved, sizeof(saved));
 }

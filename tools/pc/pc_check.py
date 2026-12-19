@@ -331,7 +331,7 @@ def extern_pointers(ast, in_tree, types=None):
 
 # Known multi-byte callees that take u8*/void*/s16* pointers to a fixed-size record.
 KNOWN_CALLEE_BYTES = {
-    "func_80049C54": 8,
+    "Map_probe_move_blocked": 8,
     "Scene_apply_area_lock_rows": 8,
     "Map_cell_tile_attr": 6,
     "Scene_spawn_record": 20,

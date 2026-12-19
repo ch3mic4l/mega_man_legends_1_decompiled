@@ -1,17 +1,17 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, record offsets and synthetic values. */
 /* Equivalence test of the FUNCTIONAL / FAKEMATCH `Stg_step_player_turn_sequence` of the st0f overlay (src/ovl/st0f/text.c; the C symbol of the PC build is
  * st0f__Stg_step_player_turn_sequence; m7-demfunc1). The expectation comes from the original asm (Stg_step_player_turn_sequence.s of the matching build's
- * split, 0x1B4 bytes, jump table jtbl_80100004), read instruction by instruction; P = Player_work (D_800B51B0), phase = byte +9 (lbu, 5 and above: none):
+ * split, 0x1B4 bytes, jump table jtbl_80100004), read instruction by instruction; P = Player_work, phase = byte +9 (lbu, 5 and above: none):
  *
  *   0: St0f_init_turn_sequence_actor(rec); byte +9 = (read again) + 1.   1: Stg_talk_npc_wait_select(rec) != 0: byte +9 = (read again) + 1.
- *   2: v = func_80031BEC(rec + 0x14, P + 0x14, (s16) +0x56, (s16) +0x64); halfword +0x56 = ((read again, lhu) + v) & 0xFFF; (v << 16) == 0 and
- *      Camera_is_blending() == 0: d = Stg_select_city_hall_turn_dialogue(), Player_post_request(PS1 address of rec + 0x14, 3, 0, d), func_800322A8(rec, 8, 0), byte +0xA =
+ *   2: v = Bearing_step_yaw(rec + 0x14, P + 0x14, (s16) +0x56, (s16) +0x64); halfword +0x56 = ((read again, lhu) + v) & 0xFFF; (v << 16) == 0 and
+ *      Camera_is_blending() == 0: d = Stg_select_city_hall_turn_dialogue(), Player_post_request(PS1 address of rec + 0x14, 3, 0, d), Actor_anim_select_yaw_pose(rec, 8, 0), byte +0xA =
  *      0, byte +9 = (read again) + 1.   3: (s8) D_800987B0[0] == 0: Camera_move_end_scene_restore(), byte +9 = (read again) + 1.
  *   4: v = Bearing_step_toward_angle((s16) halfword +0x348, (s16) +0x56, (s16) +0x64); +0x56 as in 2; (v << 16) == 0 and Camera_is_blending() == 0: byte P+0xBD &= 0xBF,
- *      byte P+0 |= 2, byte +9 = 1.   Then always func_80051B68(rec, 1, -1, 0).
+ *      byte P+0 |= 2, byte +9 = 1.   Then always Hit_queue_test(rec, 1, -1, 0).
  *
  * Every callee is a recording double (wraps.h: the overlay's three through FUNCTEST_OVL_DOUBLES, FTG_ST0F_3C28 / 3CD8 / 3E08; Bearing_step_toward_angle FTG_TURN1D5C,
- * func_800322A8 FTG_22A8, Player_post_request FTG_63BC8, func_80051B68 FTG_51B68 through the generic hook; func_80031BEC, Camera_is_blending and the camera through their
+ * Actor_anim_select_yaw_pose FTG_22A8, Player_post_request FTG_63BC8, Hit_queue_test FTG_51B68 through the generic hook; Bearing_step_yaw, Camera_is_blending and the camera through their
  * own hooks) logged with its arguments and a snapshot of the record's first 0x60 bytes and the player's first 0xC0; the scripted ones return scripted values
  * and each may rewrite byte +9 and halfword +0x56 (so both must be read again after a call). Two independent expectations: literal rows (by hand) and
  * `model()`, the asm in its order over an image of ps1ram, for a seeded sweep; model-only controls (`g_wrong` 1..16) must each be rejected. ps1ram and the
@@ -31,7 +31,7 @@
 
 void st0f__Stg_step_player_turn_sequence(StgRec *rec);
 
-#define PLY 0x000B51B0u /* D_800B51B0: Player_work */
+#define PLY 0x000B51B0u /* Player_work: Player_work */
 #define REQ 0x000987B0u /* D_800987B0: the request record */
 #define REC_A 0x001C0000u
 #define RSNAP 0x60u
@@ -231,12 +231,12 @@ static void run_c(u32 rec) {
     cur_img = ps1ram;
     cur_rec = rec;
     ft_gen_hook = h_gen;
-    ft_hook_func_80031BEC = h_turn;
+    ft_hook_Bearing_step_yaw = h_turn;
     ft_hook_Camera_is_blending = h_busy;
     ft_hook_camera_end_restore = h_cam;
     st0f__Stg_step_player_turn_sequence((StgRec *)(ps1ram + rec));
     ft_gen_hook = NULL;
-    ft_hook_func_80031BEC = NULL;
+    ft_hook_Bearing_step_yaw = NULL;
     ft_hook_Camera_is_blending = NULL;
     ft_hook_camera_end_restore = NULL;
 }

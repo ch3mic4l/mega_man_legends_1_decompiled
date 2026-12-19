@@ -8,7 +8,7 @@
  *     may lie over the slot): 0x40 set: (0x80 sets flag 0x8000) cursor := +0x79; else 0x20: +0x7A; else 0x10: +0x7B; else (0x80 sets 0x8000) cursor := [+1] & 0x3F;
  *   - every call: flags := (flags | 0x10000000) & ~0x400000; D_80098A58 |= 0x40000; cnt > 0 (signed): cnt - 1 stored, shade (+0x78) := 0x80, return 0;
  *   - flags & 0x4000 with cursor (signed) != count (signed) - 1 and no triangle bit 0x1000 of +0xBA: shade := 0x80, return 0;
- *   - no cross bit 0x4000: triangle with flags & 0x8000 chooses, else the start bit 8 chooses with the state byte D_800C1B10 (signed) = 4, else shade := 0x80, return 0;
+ *   - no cross bit 0x4000: triangle with flags & 0x8000 chooses, else the start bit 8 chooses with the state byte Game_work (signed) = 4, else shade := 0x80, return 0;
  *     a choice: sound 0x83 and cursor := count - 1 when (triangle and flags & 0x8000) or (start and state 4), else sound 0x82 (the sound call is Sound_queue_command, production C:
  *     it writes the 0x14-byte record at the write end Sound_queue_tail unless that is Effect_sprite_queue; modelled here from its source, which `make check` proves identical to its asm);
  *   - D_80098A58 &= ~0xFF; script byte [0] = 0xEA with the cursor (signed) not 0 and not 5: cursors 1..4 call Buster_sort_parts_by_stat1 / Buster_sort_parts_by_stat2 / Buster_sort_parts_by_stat3 /
@@ -46,7 +46,7 @@
 #define A_88F4 0x000988F4u /* Moji_list_saved_scroll */
 #define A_899C 0x0009899Cu /* Moji_list_scroll */
 #define A_8938 0x00098938u /* Sound_queue_tail: the write end of the sound queue */
-#define A_GAME 0x000C1B10u /* D_800C1B10: the game state byte */
+#define A_GAME 0x000C1B10u /* Game_work: the game state byte */
 #define A_BE2F8 0x000BE2F8u /* Moji_list_items: the byte table indexed by the signed cursor */
 #define A_CACC 0x0008CACCu /* Moji_script_table: the word table indexed by the next-script byte */
 #define A_QUEUE 0x000BE4F8u /* Sound_command_queue */
@@ -102,7 +102,7 @@ static void choice_add_windows(SfImg *m) {
     sf_add(m, 0x00098900u, 0x40u);            /* Sound_queue_tail and what its record can reach when the variable points at itself */
     sf_add(m, 0x00098990u, 0x20u);            /* Moji_list_scroll */
     sf_add(m, 0x00098A40u, 0x30u);            /* D_80098A58 */
-    sf_add(m, A_GAME, 0x10u);                 /* D_800C1B10 */
+    sf_add(m, A_GAME, 0x10u);                 /* Game_work */
     sf_add(m, A_BE2F8 - 0x80u, 0x100u);       /* the byte table, cursor -128..127 */
     sf_add(m, A_CACC, 0x400u);                /* the word table, N 0..255 */
     sf_add(m, A_QUEUE - 0x20u, 0x1E0u + 0x60u); /* the sound queue: 24 records, the end, and slack */

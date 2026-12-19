@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. st02 St02_scene_start_animation_07_set_timer_5A (68 B asm, MATCHING; m7-stgapply65 r1): func_800322A8(rec, 7, 0); then lbu +0xA (after the call), sb 0x5A to +0xC, +1, sb +0xA.
+/* DATA-OK: synthetic fixtures. st02 St02_scene_start_animation_07_set_timer_5A (68 B asm, MATCHING; m7-stgapply65 r1): Actor_anim_select_yaw_pose(rec, 7, 0); then lbu +0xA (after the call), sb 0x5A to +0xC, +1, sb +0xA.
  * Cases: fc_run's 256 records; the callee writes +0xA and +0xC, so the state reload after the call and the +0xC store after it show.
  * Every RAM and scratch byte compared, and the call (arguments, record at the call). */
 #include "ftcov1d_fixture.h"
