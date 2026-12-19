@@ -290,6 +290,14 @@ FRENB1FIX1_ROWS = (
     "bl-devicelint-split-alias-ovl.st1d-Stg_init_actor_with_children-2",
     "bl-devicelint-split-alias-ovl.st1d-Stg_init_actor_with_children-3",
     "bl-devicelint-split-alias-ovl.st1d-Stg_init_actor_with_children-4",
+    # The same four st1a bodies keyed with the text a range check prints when its base precedes c32680e413a0 (m7-frenb1 r1's
+    # st1a row): fakematch then diffs the shared header from that base, so the first refused header change differs.
+    "bl-fakematch-ovl.st1a-Stg_init_actor_record-2",
+    "bl-fakematch-ovl.st1a-Stg_actor_chaser_frame_update-2",
+    "bl-fakematch-ovl.st1a-St1a_init_carrier_attachment-2",
+    "bl-fakematch-ovl.st1a-Stg_init_scaled_motion-2",
+    # The st08 D5 frame-slot row (text unchanged) re-keyed to the body m7-frenb1 r1's field renames left.
+    "bl-devicelint-ovl.st08-St08_init_y_turned_model_object-1",
 )
 # Rows whose body was renamed after their census, each pinned by exact entry ID.
 PINNED_RENAME_BASES = {
