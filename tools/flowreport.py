@@ -1201,10 +1201,29 @@ def merge_time_of(tip, commit_ts=None):
     return commit_ts
 
 
+CT_RE = re.compile(r"[0-9]+")   # ASCII digits only: `\d` and int() would also take other scripts' digits, `_` and a sign
+CT_MAX = 2 ** 53                 # above this a float no longer holds every integer exactly; real `%ct` times are ~1.8e9
+
+
+def parse_ct(text):
+    """Git's `%ct` (committer date, UNIX timestamp: git-log(1) PRETTY FORMATS) as one decimal integer (m7-retrotool35fix2; contract row
+    (e)). The one accepted form: the stripped text is one or more ASCII digits, at most CT_MAX. Returns (seconds, None), or (None,
+    reason) for every other form: a fraction ("1.5"), an exponent ("1e9"), nan/inf, a sign ("-5", "+5"), `_` separators, non-ASCII
+    digits, inner spaces, empty text, or an integer too big to hold exactly. float() took the first five as times."""
+    if not text:
+        return None, "no time"
+    if not CT_RE.fullmatch(text):
+        return None, f"unparsed {text[:40]!r} (not a decimal integer)"
+    secs = int(text)
+    if secs > CT_MAX:
+        return None, f"out-of-range {text[:40]!r} (above 2**53)"
+    return secs, None
+
+
 def merge_commit_time(repo, tip):
     """The fallback merge time of a merged tip with no numeric `closed`: the committer time of its `merged_as` commit. Returns
     (seconds, None), or (None, reason) when it cannot be read (m7-retrotool35fix1: the reason is shown as a GAP, never dropped):
-    no `merged_as`, `git log` exiting non-zero, empty output or output that is not one number."""
+    no `merged_as`, `git log` exiting non-zero, or output `parse_ct()` refuses (empty, not one decimal integer, out of range)."""
     closed = tip.get("closed")
     head = "no `closed` time" if closed is None else f"`closed` {closed!r} is not a number"
     sha = tip.get("merged_as")
@@ -1216,10 +1235,10 @@ def merge_commit_time(repo, tip):
     text = out.strip()
     if not text:
         return None, f"{head}; `git log -1 --format=%ct {sha}` printed no time"
-    try:
-        return float(text), None
-    except ValueError:
-        return None, f"{head}; `git log -1 --format=%ct {sha}` printed unparsed {text[:40]!r}"
+    secs, why = parse_ct(text)
+    if why:
+        return None, f"{head}; `git log -1 --format=%ct {sha}` printed {why}"
+    return float(secs), None
 
 
 def collect(a, now, th_cfg):

@@ -617,7 +617,7 @@ def test_merge_time_of_states(closed, commit, want):
     ({"merged_as": "deadbeef00", "closed": "12:00"}, {"deadbeef00": ""}, ["deadbeef00"],
      "`closed` '12:00' is not a number; `git log -1 --format=%ct deadbeef00` printed no time"),  # empty successful output
     ({"merged_as": "deadbeef00"}, {"deadbeef00": "yesterday\n"}, ["deadbeef00"],
-     "no `closed` time; `git log -1 --format=%ct deadbeef00` printed unparsed 'yesterday'"),     # output that is no number
+     "no `closed` time; `git log -1 --format=%ct deadbeef00` printed unparsed 'yesterday' (not a decimal integer)"),  # no number
 ])
 def test_failed_merge_time_lookup_alone_is_a_named_gap(tmp_path, monkeypatch, tip, commit_ts, calls_want, reason):
     """The failed lookup alone: no latency sample, no median, and the tip is a GAP (figures and Markdown) with its reason, never a 0."""
@@ -631,6 +631,71 @@ def test_failed_merge_time_lookup_alone_is_a_named_gap(tmp_path, monkeypatch, ti
     md = fr.render_md(f, [], NOW)
     assert f"- GAP: merge time of tip t1 (laneA) unknown, left out of the median: {reason}" in md
     assert "(INCOMPLETE: 1 merged tip(s) without a merge time left out)" in md
+
+
+# m7-retrotool35fix2 (review of m7-retrotool35fix1 r1, P2): `%ct` was read with float(), which took fractions, exponents, nan and
+# infinities as times. Contract row (e): git's `%ct` is one decimal integer; every other form is a named GAP.
+
+CT_REFUSED = [
+    ("1.5", "unparsed '1.5' (not a decimal integer)"),                 # a fraction
+    ("1e9", "unparsed '1e9' (not a decimal integer)"),                 # exponent notation
+    ("nan", "unparsed 'nan' (not a decimal integer)"),                 # not a number
+    ("inf", "unparsed 'inf' (not a decimal integer)"),                 # an infinity
+    ("-inf", "unparsed '-inf' (not a decimal integer)"),
+    ("Infinity", "unparsed 'Infinity' (not a decimal integer)"),
+    ("-5", "unparsed '-5' (not a decimal integer)"),                   # a sign
+    ("+5", "unparsed '+5' (not a decimal integer)"),
+    ("1_000", "unparsed '1_000' (not a decimal integer)"),             # int() takes `_` separators
+    ("\u0661\u0662", "unparsed '\u0661\u0662' (not a decimal integer)"),  # Arabic-Indic digits: int() and `\d` take them
+    ("0x10", "unparsed '0x10' (not a decimal integer)"),               # hex
+    ("1 2", "unparsed '1 2' (not a decimal integer)"),                 # two numbers
+    ("", "no time"),                                                   # empty
+    ("9" * 400, f"out-of-range {('9' * 400)[:40]!r} (above 2**53)"),   # overflow: float() of it is inf or an error
+    (str(2 ** 53 + 1), f"out-of-range '{2 ** 53 + 1}' (above 2**53)"), # no longer exact as a float
+]
+
+
+@pytest.mark.parametrize("text,reason", CT_REFUSED)
+def test_parse_ct_refuses_every_form_but_a_decimal_integer(text, reason):
+    assert fr.parse_ct(text) == (None, reason)
+
+
+@pytest.mark.parametrize("text,want", [("1766140000", 1766140000), ("0", 0), ("0001766140000", 1766140000), (str(2 ** 53), 2 ** 53)])
+def test_parse_ct_accepts_a_decimal_integer(text, want):
+    assert fr.parse_ct(text) == (want, None)
+
+
+@pytest.mark.parametrize("printed,why", [("1.5\n", "unparsed '1.5' (not a decimal integer)"),
+                                         ("1e9\n", "unparsed '1e9' (not a decimal integer)"),
+                                         ("nan\n", "unparsed 'nan' (not a decimal integer)"),
+                                         ("inf\n", "unparsed 'inf' (not a decimal integer)"),
+                                         ("-5\n", "unparsed '-5' (not a decimal integer)"),
+                                         ("", "no time"),
+                                         ("9" * 400 + "\n", f"out-of-range {('9' * 400)[:40]!r} (above 2**53)")])
+def test_merge_commit_time_outside_the_integer_grammar_is_a_named_gap(tmp_path, monkeypatch, printed, why):
+    """`git log -1 --format=%ct` printing a fraction, an exponent, nan, inf, a sign, nothing or an overflowing integer: no sample, the
+    tip is a GAP with its reason, unknown_n 1, complete false, and the median text says INCOMPLETE (float() took the first four)."""
+    reason = f"no `closed` time; `git log -1 --format=%ct deadbeef00` printed {why}"
+    tips = [{"id": "t1", "lane": "laneA", "state": "merged", "tasks": ["c1"], "fixes": [], "merged_as": "deadbeef00"}]
+    d, calls = _collect_latency(tmp_path, monkeypatch, tips, [task("c1", finished=NOW - H)], {"deadbeef00": printed})
+    assert calls == ["deadbeef00"] and d["tip_merge_ts"] == {"t1": None} and d["tip_merge_unknown"] == {"t1": reason}
+    f, _ = run(d)
+    la = f["latency"]
+    assert la["tips"] == [] and la["median"] is None and la["unknown_n"] == 1 and la["complete"] is False
+    assert fr.flatten_metrics(f)["latency.unknown_n"] == 1
+    md = fr.render_md(f, [], NOW)
+    assert f"- GAP: merge time of tip t1 (laneA) unknown, left out of the median: {reason}" in md
+    assert "(INCOMPLETE: 1 merged tip(s) without a merge time left out)" in md
+
+
+def test_merge_commit_time_plain_integer_is_accepted(tmp_path, monkeypatch):
+    """Control: a plain decimal integer (with git's newline) is a sample; no GAP, complete."""
+    tips = [{"id": "t1", "lane": "laneA", "state": "merged", "tasks": ["c1"], "fixes": [], "merged_as": "deadbeef00"}]
+    d, calls = _collect_latency(tmp_path, monkeypatch, tips, [task("c1", finished=NOW - H)], {"deadbeef00": f"{int(NOW - 30 * M)}\n"})
+    assert calls == ["deadbeef00"] and d["tip_merge_ts"] == {"t1": float(int(NOW - 30 * M))} and d["tip_merge_unknown"] == {}
+    la = run(d)[0]["latency"]
+    assert la["median"] == 30 * M and la["unknown_n"] == 0 and la["complete"] is True
+    assert "GAP:" not in fr.render_md(run(d)[0], [], NOW)
 
 
 def test_failed_merge_time_lookup_beside_a_valid_sample_marks_the_median_incomplete(tmp_path, monkeypatch):
