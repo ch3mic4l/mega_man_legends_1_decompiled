@@ -26,7 +26,7 @@
 typedef struct { s16 x, y, z, w; } Pos16;
 typedef struct { s32 x, y, z, w; } Pos32;
 
-/* The state record at Game_work (Game_work, 0x210 bytes; PS1-layout) as far as Game_init_state and Game_entry_state use it. */
+/* The state record at Game_work (0x210 bytes; PS1-layout) as far as Game_init_state and Game_entry_state use it. */
 typedef struct GameRec {
     s8 state;       /* 0x00, indexes the handler table */
     s8 sub;         /* 0x01 */

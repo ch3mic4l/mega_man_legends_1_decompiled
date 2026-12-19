@@ -904,7 +904,7 @@ void Stg_dispatch_f04(StgRec *obj) {
 
 extern u8 D_800BBA90;
 extern s8 D_800BBAC8[];
-extern u16 D_800B55E8;
+extern u16 Player_work_saved_pos;
 extern u16 D_800B55EA;
 extern u16 D_800B55EC;
 extern u16 D_800B55F2;
@@ -925,10 +925,10 @@ extern u8 D_800B51B9;
 extern u8 D_800B5224;
 extern u8 Player_work_carry;
 extern u8 D_800B526D;
-extern s32 D_800B55D8;
+extern s32 Player_work_saved_fix;
 extern s32 D_800B55DC;
 extern s32 D_800B55E0;
-extern s16 D_800B55F0;
+extern s16 Player_work_saved_rot;
 extern s16 D_800B55F4;
 extern u8 D_800B55F8;
 extern s16 D_800BBAB0;
@@ -970,13 +970,13 @@ void St17_start_cd_scene(StgRec *rec) {
             D_800B55F8 = 0x30;
             Player_work_carry = 0;
             D_800B5224 = 0;
-            D_800B55E8 = 0;
+            Player_work_saved_pos = 0;
             D_800B55EA = 0;
             D_800B55EC = 0;
-            D_800B55D8 = 0;
+            Player_work_saved_fix = 0;
             D_800B55DC = 0;
             D_800B55E0 = 0;
-            D_800B55F0 = 0;
+            Player_work_saved_rot = 0;
             D_800B55F2 = 0;
             D_800B55F4 = 0;
             D_800B526D |= 0x10;
@@ -2016,7 +2016,7 @@ void St17_cue_timeline_03_mask_80_and_request_0A(StgRec *obj) {
 /* Requests stage 0x17 at entry `entry`, placed at the player's saved pose: Stage_request_entry = entry,
  * D_800C356C[0] = -1, Stage_request_stage = 0x17, D_800C356D[0] = 0, D_800C3571[0] and D_800C3570[0] = 0xFF,
  * and D_800C3560, D_800C3562, D_800C3564, D_800C356A from PL_WORK savedPos x, y, z and savedRot y
- * (D_800B55E8..EC, D_800B55F2). unused_0 is not used. _b in text_80119474.c is the same code. */
+ * (Player_work_saved_pos..EC, D_800B55F2). unused_0 is not used. _b in text_80119474.c is the same code. */
 void St17_set_stage17_entry_request_saved_pose_a(u8 *unused_0, s32 entry) {
     Stage_request_entry = entry;
     D_800C356C[0] = -1;
@@ -2024,7 +2024,7 @@ void St17_set_stage17_entry_request_saved_pose_a(u8 *unused_0, s32 entry) {
     D_800C356D[0] = 0;
     D_800C3571[0] = 0xFF;
     D_800C3570[0] = 0xFF;
-    D_800C3560[0] = D_800B55E8;
+    D_800C3560[0] = Player_work_saved_pos;
     D_800C3562[0] = D_800B55EA;
     D_800C3564[0] = D_800B55EC;
     D_800C356A[0] = D_800B55F2;

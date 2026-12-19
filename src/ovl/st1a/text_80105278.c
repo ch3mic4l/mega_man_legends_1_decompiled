@@ -992,7 +992,7 @@ extern u16 D_800B55EA; /* u16 here (lhu); the stage init in text_80103CB8.c stor
 
 /* Called by event handlers to request an entry in stage 0x17.
  * Stores event_index and fixed control bytes at D_800C356C..D_800C3571,
- * and copies the halfwords D_800B55E8, D_800B55EA, D_800B55EC
+ * and copies the halfwords Player_work_saved_pos, D_800B55EA, D_800B55EC
  * and D_800B55F2 into the request. Makes no calls. */
 void MainGate_set_stage17_entry_request(s8 event_index) {
     Stage_request_entry = event_index;
@@ -1001,7 +1001,7 @@ void MainGate_set_stage17_entry_request(s8 event_index) {
     D_800C356D = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
-    D_800C3560 = D_800B55E8;
+    D_800C3560 = Player_work_saved_pos;
     D_800C3562 = D_800B55EA;
     D_800C3564 = D_800B55EC;
     D_800C356A = D_800B55F2;

@@ -39,7 +39,7 @@ void Shl09_update_attachment_matrix(StgRec *);
 void Shl09_register_flying_collision(StgRec *rec);
 void Shl09_calculate_forward_step(s16 *out, s32 length);
 extern u8 Shl09_collision_bounds[];
-extern u8 D_800B5578[];
+extern u8 Player_work_weapon_pos[];
 
 /* Sets the word f78 to the address of Shl09_collision_bounds, clears the words at +0xBC, fC0, fC4 and +0xC8, ORs 6 into f00 and 0x20 into f06,
  * calls Nearobj_mask_clear(f0D) and Shl09_copy_attachment_position, copies fix to fix2 and pos to pos2, sets fB4 = 0x02808080, calls Table_lookup_entry_stage
@@ -138,7 +138,7 @@ STATIC_ASSERT(STG_OFF(Shl09MatrixRec, fBC) == 0xBC, shl09_matrix_off_bc);
 /* Spawning the record stores the address of Shl09_collision_bounds at +0x78, clears the child words +0xC4/+0xC8 and sets flags 6 and 0x20.
  * Its rotation (+0x54) is the facing of
  * Camera_get_shot_pitch, the player's rot.y and 0x680, turned into the matrix +0x8C (scale 0x200); the heading step (+0x44) is Shl09_calculate_forward_step with length 0x32;
- * the position +0x14 comes from D_800B5578 and is copied to +0xAC, +0x1C (as 16.16), +0x34 and +0x2C; the mode word +0xB4; then the model
+ * the position +0x14 comes from Player_work_weapon_pos and is copied to +0xAC, +0x1C (as 16.16), +0x34 and +0x2C; the mode word +0xB4; then the model
  * (Table_lookup_entry_stage), the near-object entry (Shl09_register_flying_collision), counter +0xE = 4, state 1 and the timer +0xF = the player's table value (slot 9) / 50. */
 /* Initializes a flying effect at the player attachment position using current aim and yaw.
  * Builds its matrix, forward velocity and collision entry; the player's slot-9 value sets lifetime.
@@ -318,7 +318,7 @@ PS1_LAYOUT(ShlScaleRow, 8);
 extern ShlScaleRow Shl09_attachment_scales[8];
 
 /* Builds the record's matrix +0x8C: the identity scaled by 0x1000, times the player's matrix (Player_work +0x248); the vector (0, 0x1000, 0) turned by it,
- * times 0x50 / 16, then (as 8.8) times Shl09_attachment_offsets[level] and added to the base position D_800B5578 as 16.16, gives the near-object position (its upper
+ * times 0x50 / 16, then (as 8.8) times Shl09_attachment_offsets[level] and added to the base position Player_work_weapon_pos as 16.16, gives the near-object position (its upper
  * halves); the matrix is then scaled by the row Shl09_attachment_scales[level] + 0x1000, and the record is registered in the near-object table (Nearobj_append_pair) with
  * that position and its own (+0x14), the radius Shl09_attachment_radii[level], the flag 0x4000 and the player's table value (slot 9) | 0x28000000; the words
  * +0xBC/+0xC0 are cleared. sel is the player's signed byte +0x53C. */
@@ -579,15 +579,15 @@ void Shl09_spawn_forward_effect(ShlSrc *rec) {
 }
 
 
-/* Reads the 3-coordinate position at D_800B5578: sets fix to each coordinate << 16, pos to the coordinates, and stores the same
+/* Reads the 3-coordinate position at Player_work_weapon_pos: sets fix to each coordinate << 16, pos to the coordinates, and stores the same
  * three halfwords at +0xAC, +0xAE and +0xB0. */
-/* Copies D_800B5578 into the effect's position, fixed-point coordinates and display position.
+/* Copies Player_work_weapon_pos into the effect's position, fixed-point coordinates and display position.
  * Called at initialization and each attached-effect frame. */
 void Shl09_copy_attachment_position(StgRec *rec) {
     StgPos attachment_pos;
     u16 coordinate; /* NEEDED: u32 or s32 changes 3 lines (152 B baseline, formlint). */
 
-    attachment_pos = *(StgPos *)D_800B5578;
+    attachment_pos = *(StgPos *)Player_work_weapon_pos;
     /* NEEDED attachment_pos.x reread: caching changes 10 lines, 152 -> 140 B. */
     ((StgMove *)rec)->fix.x = (s32)((u32)attachment_pos.x << 0x10);
     /* NEEDED attachment_pos.y reread: caching changes 11 lines, 152 -> 140 B. */

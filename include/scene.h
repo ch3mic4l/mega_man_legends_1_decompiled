@@ -46,7 +46,7 @@ extern u8 D_800C1B89[], D_800C1B8A[], D_800C1B8B[];
  * window, `[]` keeps absolute addressing at -G32). The counters are divided as unsigned at the access site (game_8003B5B4.c). */
 extern s32 Game_project_total_5[], Game_project_total_4[];
 
-/* A typed view of Game_work (Game_work, 0x210 bytes, the block the save copies) for code that reaches several of its fields from one base, as
+/* A typed view of Game_work (0x210 bytes, the block the save copies) for code that reaches several of its fields from one base, as
  * Stage_choice_setup's asm does (every access below is an offset of one register): f28..f3C the six stage 5 / stage 6 counters (st06 reads them as
  * Game_project_total_0..Game_project_total_4; f28..f34 go to Stage_apply_record_level / Stage_apply_city_hall_level as their u32 records, f38 / f3C are Game_project_total_5 / Game_project_total_4), stage the
  * stage index (Game_stage), f66 / f67 the stage 5 / stage 6 unit counts (Game_downtown_unit_count / Game_city_hall_unit_count). The other units keep their own declarations of

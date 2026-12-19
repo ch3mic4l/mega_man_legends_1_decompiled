@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, record offsets and synthetic values. */
 /* Equivalence test of the FUNCTIONAL / FAKEMATCH `Stg_step_player_turn_sequence` of the st0f overlay (src/ovl/st0f/text.c; the C symbol of the PC build is
  * st0f__Stg_step_player_turn_sequence; m7-demfunc1). The expectation comes from the original asm (Stg_step_player_turn_sequence.s of the matching build's
- * split, 0x1B4 bytes, jump table jtbl_80100004), read instruction by instruction; P = Player_work (Player_work), phase = byte +9 (lbu, 5 and above: none):
+ * split, 0x1B4 bytes, jump table jtbl_80100004), read instruction by instruction; P = Player_work, phase = byte +9 (lbu, 5 and above: none):
  *
  *   0: St0f_init_turn_sequence_actor(rec); byte +9 = (read again) + 1.   1: Stg_talk_npc_wait_select(rec) != 0: byte +9 = (read again) + 1.
  *   2: v = Bearing_step_yaw(rec + 0x14, P + 0x14, (s16) +0x56, (s16) +0x64); halfword +0x56 = ((read again, lhu) + v) & 0xFFF; (v << 16) == 0 and

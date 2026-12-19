@@ -318,8 +318,8 @@ extern u8 D_800B55F8;
 extern s8 D_800B5224;
 extern s8 Player_work_carry;
 extern s16 D_800B55F2;
-extern s32 D_800B55D8;
-extern s16 D_800B55E8;
+extern s32 Player_work_saved_fix;
+extern s16 Player_work_saved_pos;
 extern s16 D_800B55EA;
 extern s16 D_800B55EC;
 extern s32 D_800B55DC;
@@ -457,11 +457,11 @@ void St19_phase_00_cue_00_slide_player(StgHdlRec *header) {
 }
 
 
-extern s32 D_800B55D8;
-extern s16 D_800B55E8;
+extern s32 Player_work_saved_fix;
+extern s16 Player_work_saved_pos;
 
-extern s16 D_800B55E8;
-extern s32 D_800B55D8;
+extern s16 Player_work_saved_pos;
+extern s32 Player_work_saved_fix;
 
 /* Selects timed player scripts, slides the saved pose by four X units
  * each tick and plays positional sound 0x90 every sixteen ticks. */
@@ -631,13 +631,13 @@ void St19_phase_00_cue_08_set_saved_x_and_restart_actor(StgHdlRec *h) {
     }
 }
 
-/* When f10 is 0: D_800B55E8 = -0xB4, D_800B55D8 = 0xFF4C0000, Stg_select_script_pair(0xE). Then
+/* When f10 is 0: Player_work_saved_pos = -0xB4, Player_work_saved_fix = 0xFF4C0000, Stg_select_script_pair(0xE). Then
  * Stg_script_pair_advance_player. */
 void St19_phase_00_cue_09_set_saved_x_and_select_script_0E(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0) {
-        D_800B55E8 = -0xB4;
-        D_800B55D8 = 0xFF4C0000;
+        Player_work_saved_pos = -0xB4;
+        Player_work_saved_fix = 0xFF4C0000;
         Stg_select_script_pair(0xE);
     }
     Stg_script_pair_advance_player(Player_work);
@@ -685,13 +685,13 @@ void St19_phase_00_cue_0B_set_saved_x_and_restart_actor(StgHdlRec *h) {
     }
 }
 
-/* When f10 is 0: D_800B55E8 = -0xB4, D_800B55D8 = 0xFF4C0000, D_800B55F8 = 0x86,
+/* When f10 is 0: Player_work_saved_pos = -0xB4, Player_work_saved_fix = 0xFF4C0000, D_800B55F8 = 0x86,
  * Stg_select_script_pair(0x11), and the record at f24 gets f09 = 7 and state = 0. When f10 is 0x14:
  * Stg_select_script_pair(0x12). Then Stg_script_pair_advance_player. */
 void St19_phase_00_cue_0C_set_saved_x_and_restart_actor(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
-        D_800B55E8 = -0xB4;
-        D_800B55D8 = 0xFF4C0000;
+        Player_work_saved_pos = -0xB4;
+        Player_work_saved_fix = 0xFF4C0000;
         D_800B55F8 = 0x86;
         Stg_select_script_pair(0x11);
         PS1_P(StgRec, ((StgRec *)h)->f24)->f09 = 7;
@@ -743,15 +743,15 @@ void St19_phase_00_cue_0E_set_saved_z_and_spawn_actor(StgHdlRec *h) {
 extern s16 D_800B55EC;
 extern s32 D_800B55E0;
 
-/* When f10 is 0: D_800B55E8 = -0xF0, D_800B55EC = 0x64, D_800B55D8 = -0xF00000, D_800B55E0 =
+/* When f10 is 0: Player_work_saved_pos = -0xF0, D_800B55EC = 0x64, Player_work_saved_fix = -0xF00000, D_800B55E0 =
  * 0x640000, Stg_select_script_pair(0), and the record at f24 gets f09 = 0xA and state = 0. Then
  * Stg_script_pair_advance_player. */
 void St19_phase_00_cue_0F_set_saved_xz_and_restart_actor(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     if (r->f10 == 0) {
-        D_800B55E8 = -0xF0;
+        Player_work_saved_pos = -0xF0;
         D_800B55EC = 0x64;
-        D_800B55D8 = -0xF00000;
+        Player_work_saved_fix = -0xF00000;
         D_800B55E0 = 0x640000;
         Stg_select_script_pair(0);
         /* NEEDED: re-read r->f24 for the second store (6 diff lines, 144 to 136 bytes if cached). */
@@ -927,7 +927,7 @@ void St19_step_phase_03_linked_actor_cues(StgHdlRec *cue) {
 
 
 /* Switch on f10. Case 0: Pool_defer_class20_free on the records at f2C and f30, D_800B55EC = -0xD02,
- * D_800B55F8 = 1, D_800B55E0 = D_800B55E8 << 16, St19_load_stage_request(2, 0). Case 0x50: D_800B55F8 =
+ * D_800B55F8 = 1, D_800B55E0 = Player_work_saved_pos << 16, St19_load_stage_request(2, 0). Case 0x50: D_800B55F8 =
  * 0x30. Case 0x55: Fade_start_task(0xE). Then D_800BC7D4 is set as in St19_step_phase_01_clear_actor_bits_and_request_stage (<< 17). When
  * f10 > 0x50 and (rand() & 7) is 0: Sound_queue_command(0xA1, 0, 0). When f10 < 0x64: savedPos.z += 0x18
  * and savedFix.z = savedPos.z << 16. */
@@ -940,7 +940,7 @@ void St19_step_phase_04_stage_request(StgHdlRec *h) {
         Pool_defer_class20_free(PS1_P(u8, ((StgRec *)h)->f30));
         PS1_RAM_REF(s16, D_800B55EC) = -0xD02;
         D_800B55F8 = 1;
-        PS1_RAM_REF(s32, D_800B55E0) = (s32)((u32)D_800B55E8 << 16);
+        PS1_RAM_REF(s32, D_800B55E0) = (s32)((u32)Player_work_saved_pos << 16);
         St19_load_stage_request(2, 0);
         break;
     case 0x50:
@@ -990,9 +990,9 @@ void St19_step_phase_05_cd_scene(StgHdlRec *header) {
             Scene_spawn_record(St19_scene_spawn_pair);
             Scene_spawn_record(St19_scene_spawn_pair + 0x14);
             D_800B55F2 = 0xC00;
-            D_800B55E8 = -0xBB8;
+            Player_work_saved_pos = -0xBB8;
             D_800B55EC = -0xA00;
-            D_800B55D8 = -0x0BB80000;
+            Player_work_saved_fix = -0x0BB80000;
             D_800B55E0 = -0x0A000000;
             Stage_idx_clear_hp(0x1B);
             Stage_idx_clear_hp(0x1C);

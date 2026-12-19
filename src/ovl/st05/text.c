@@ -985,13 +985,13 @@ void Title_cue_sprite_f09_4(TitleCtl *controller) {
     }
 }
 
-extern u16 D_800B55E8;
+extern u16 Player_work_saved_pos;
 extern s16 D_800B55EA;
 extern s16 D_800B55EC;
-extern s32 D_800B55D8;
+extern s32 Player_work_saved_fix;
 extern s32 D_800B55DC;
 extern s32 D_800B55E0;
-extern s16 D_800B55F0;
+extern s16 Player_work_saved_rot;
 extern u16 D_800B55F2;
 extern s16 D_800B55F4;
 extern u8 D_800B55F8;
@@ -1019,15 +1019,15 @@ void St05_step_title_scene_channel_ramp(TitleCtl *header) {
     timer = ((StgRec *)ctl)->f10;
     if (timer == 0) {
         linked_obj->f09 = 0;
-        D_800B55E8 = 0x400;
+        Player_work_saved_pos = 0x400;
         D_800B55EA = -1;
         D_800B55EC = 0x1F00;
-        D_800B55D8 = 0x04000000;
+        Player_work_saved_fix = 0x04000000;
         D_800B55DC = -0x10000;
         D_800B55E0 = 0x1F000000;
         D_800B55F2 = 0xC00;
         D_800B55F8 = 0x80;
-        D_800B55F0 = 0;
+        Player_work_saved_rot = 0;
         D_800B55F4 = 0;
         St05_loader_bg_enabled = 1;
         St05_loader_tile_1_channel_0 = 8;
@@ -1508,13 +1508,13 @@ void St05_finish_intro_scene(StgRec *obj) {
             Cd_enqueue_2(0, 1, 0);
             *(u8 *)&Player_work_kind = 3; /* PS1-layout: the byte before D_800B51B9; the file declares the halfword */
             D_800B51B9 = 1;
-            *(s16 *)&D_800B55E8 = -0x200; /* PS1-layout: the file declares it u16, which compiles -0x200 as ori */
+            *(s16 *)&Player_work_saved_pos = -0x200; /* PS1-layout: the file declares it u16, which compiles -0x200 as ori */
             D_800B55EA = -1;
             D_800B55EC = 0x1900;
-            D_800B55D8 = 0xFE000000;
+            Player_work_saved_fix = 0xFE000000;
             D_800B55DC = 0xFFFF0000;
             D_800B55E0 = 0x19000000;
-            D_800B55F0 = 0;
+            Player_work_saved_rot = 0;
             D_800B55F2 = 0x940;
             D_800B55F4 = 0;
             D_800B55F8 = 0;

@@ -309,7 +309,7 @@ void Stg_step_subgate_entry_scene_handoff(StgRec *scene) {
     Scene_step_script_record();
 }
 
-/* A one-shot setup step of a scene handler (st0c). It writes the camera words (Player_work_pos.. and the D_800B55D8.. block) to a fixed
+/* A one-shot setup step of a scene handler (st0c). It writes the camera words (Player_work_pos.. and the Player_work_saved_fix.. block) to a fixed
  * vantage, wakes the object whose address St0c_subgate_scene_lead_actor holds (flags |= 6, state 3, placed at a fixed position with its fixed-point copy
  * and an angle), calls Actor_work_clear on the player work and Pool_apply_flags(8, 2), then clears its own flag word f00 so the handler
  * ends. self: the handler's own record. The meaning of the camera words and of the woken object is not known yet, so the name stays. */
@@ -319,17 +319,17 @@ void Stg_finish_subgate_entry_scene(StgRec *controller) {
 
     Player_work_pos[0] = -0x188C;
     D_800B51C6[0] = -1;
-    D_800B55E8 = -0x188C;
+    Player_work_saved_pos = -0x188C;
     D_800B51C8[0] = 0x18C0;
     D_800B55EC = 0x18C0;
     Player_work_fix = 0xE7740000;
-    D_800B55D8 = 0xE7740000;
+    Player_work_saved_fix = 0xE7740000;
     D_800B51D0 = 0xFFFF0000;
     D_800B55DC = 0xFFFF0000;
     D_800B51D4 = 0x18C00000;
     D_800B55E0 = 0x18C00000;
     D_800B55EA = -1;
-    D_800B55F0 = 0x400;
+    Player_work_saved_rot = 0x400;
     D_800B55F2 = 0;
     D_800B55F4 = 0;
     lead_actor->f00 |= 6;

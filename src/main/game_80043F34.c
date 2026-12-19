@@ -65,14 +65,14 @@ STATIC_ASSERT(STG_OFF(StgInitRec, f18) == 0x18 && STG_OFF(StgInitRec, f1C) == 0x
               STG_OFF(StgInitRec, f24) == 0x24 && STG_OFF(StgInitRec, f28) == 0x28 && STG_OFF(StgInitRec, f2C) == 0x2C &&
               STG_OFF(StgInitRec, f30) == 0x30 && STG_OFF(StgInitRec, f34) == 0x34, stginitrec_matrix_words);
 
-extern u8 D_8008A138[]; /* two halfword tables (+0 and +2 of every four bytes), indexed by 16 * (f03 & 0xF) + 4 * f0D */
-extern u8 D_8008A13A[];
+extern u8 StgFx_init_speeds[]; /* two halfword tables (+0 and +2 of every four bytes), indexed by 16 * (f03 & 0xF) + 4 * f0D */
+extern u8 StgFx_init_accels[];
 extern u8 StgFx_entry_lookup_kinds[]; /* four stage entry lookup kinds indexed by f0E */
 void Camera_set_shake_offset(s32 arg0);
 void Table_lookup_entry_stage(u8 *rec, u8 *arg1);
 
 /* Sets up a stage effect record (a StgInitRec, 0x48 bytes), the init handler of the dispatcher StgFx_dispatch_effect: kind 0xFE becomes 0xC2 (f0C 0,
- * else 1), flag 0x82 (0x2 without f0E) in byte 0, two halfwords picked from the tables D_8008A138/D_8008A13A by (f03 & 0xF) and f0D go to rate.speed and
+ * else 1), flag 0x82 (0x2 without f0E) in byte 0, two halfwords picked from the tables StgFx_init_speeds/StgFx_init_accels by (f03 & 0xF) and f0D go to rate.speed and
  * rate.accel, f40 = 0x02808080, the scale words f18..f2C are reset. Then it picks a mode: 0 when f03 has bit 0x80, with bit 0x20 effect 0xA4 plus two
  * child records from Pool_take_small_effect (codes 5 and 6 at the position) and mode 2, else the low nibble itself when it is 4..6, otherwise 0 when the
  * ground height Map_ground_height gives at the position minus the record's y is less than 0x1E, else 1. Finally f02 = StgFx_entry_lookup_kinds[f0E] for the call Table_lookup_entry_stage(rec, &mode), then f02 = 0x80,
@@ -99,8 +99,8 @@ void StgFx_init_effect(u8 *rec) {
     kind = fx->f03 & 0xF;
     mode = kind;
     /* f0D is read for each table (the original rereads it; a local for it gives 23 differing lines) */
-    fx->rate.speed = *(u16 *)(D_8008A138 + fx->f0D * 4 + kind * 16);
-    fade_accel = *(u16 *)(D_8008A13A + fx->f0D * 4 + kind * 16);
+    fx->rate.speed = *(u16 *)(StgFx_init_speeds + fx->f0D * 4 + kind * 16);
+    fade_accel = *(u16 *)(StgFx_init_accels + fx->f0D * 4 + kind * 16);
     flags = fx->f03;
     fx->f40 = 0x02808080;
     fx->f0A = 0;

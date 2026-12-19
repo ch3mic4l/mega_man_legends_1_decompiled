@@ -33,7 +33,7 @@
  *   - 0x50: param low byte 0: call with a3 = 6; else Game_stage 0xE: flag 0x608 is set when flag 0x1E is clear; any other stage: flag 0x605 when flag 0x27 is
  *     clear. 0x52: low byte 0: when flag 0x44 is clear call with a3 = 0xC; else when flag 0x49 is clear call with a3 = 0x11. 0x53: needs the low byte 0 (else
  *     returns): flag 0x56 clear: D_800C1C8A |= 0x40, else call with a3 = 1. 0x54: D_800C1C84 |= 1 << (param & 0x1F). 0x56: low byte 0: call with a3 = 0x1C;
- *   - Player_post_request with the byte at Game_work (Game_work) equal to 3 writes the record at 0x800987B0: byte 0 = 1, byte 1 = a1, halfword +2 = 2 when a1 & 2
+ *   - Player_post_request with the byte at Game_work equal to 3 writes the record at 0x800987B0: byte 0 = 1, byte 1 = a1, halfword +2 = 2 when a1 & 2
  *     else 0, bytes +4 = a2, +5 = a3, halfword +6 = 0, word +8 = a0; flags: byte n >> 3, mask 0x80 >> (n & 7); Stage_trigger_check_locked(e): 0 when flag 0x7E0 and
  *     flag (e.flags & 0x1F | 0x7E0) are both clear, else 1 at once when flag 0x7C0 or (e.flags & 0x1F | 0x7C0) is set, else Player_post_request(0, 0, 0, e.h4) and 1;
  *     Stage_trigger_request_scene(e): kind 1: byte D_800C1B62 zero and flag 0x2C set: scene 0x1B; kind 2: flag 0x28 clear: set it, scene 0x18; kind 3: flag 0x29 clear: set

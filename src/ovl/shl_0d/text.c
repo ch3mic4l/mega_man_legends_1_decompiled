@@ -142,15 +142,15 @@ s32 Shl_test_player_effect_end(StgRec *rec) {
 }
 
 extern s16 D_800B5206[];
-extern u8 D_800B5578[];
+extern u8 Player_work_weapon_pos[];
 
 /* Builds the matrix at +0x8C from angles (Camera_get_shot_pitch(), D_800B5206[0] & 0xFFF, (scratchpad halfword +2 & 0xF) << 8),
  * scales it by 0x1000 and rotates (0, 0, -0x1000) with it; f44/f46/f48 = that vector * 0xF >> 3. fix = the position
- * at D_800B5578 << 16 plus (f44/f46/f48 << 8); the upper halves of fix go to pos and to fAC/fAE/fB0, fix2 = fix,
+ * at Player_work_weapon_pos << 16 plus (f44/f46/f48 << 8); the upper halves of fix go to pos and to fAC/fAE/fB0, fix2 = fix,
  * pos2 = pos. Then f44/f46/f48 = vector * (s8 at +0xBF) >> 4, and the matrix is scaled by (word at +0xC8,
  * word at +0xC8, (s8 at +0xBE) * (u8 at +0xBD)). */
 /* Builds the player-aimed beam matrix and the current/saved positions from
- * D_800B5578, then derives its path step and scales width and the level-dependent
+ * Player_work_weapon_pos, then derives its path step and scales width and the level-dependent
  * length. Called by the initializer and each live update. */
 void Shl_update_beam_transform(StgRec *rec) {
     MATRIX *matrix;
@@ -178,7 +178,7 @@ void Shl_update_beam_transform(StgRec *rec) {
     rec->vel_x = (u32)(vector.vx * 0xF) >> 3;
     rec->vel_y = (u32)(vector.vy * 0xF) >> 3; /* vector.vx/vy/vz are read twice each (here and with the byte +0xBF below): a local for them changes the code */ /* NEEDED reloads: caching vector.vx/vy/vz changes 14/25/14 lines, 592 -> 588 B. */
     rec->vel_z = (u32)(vector.vz * 0xF) >> 3;
-    origin = *(StgPos *)D_800B5578;
+    origin = *(StgPos *)Player_work_weapon_pos;
     ((StgMove *)rec)->fix.x = (s32)((u32)origin.x << 16) + (s32)((u32)rec->vel_x << 8);
     ((StgMove *)rec)->fix.y = (s32)((u32)origin.y << 16) + (s32)((u32)rec->vel_y << 8);
     ((StgMove *)rec)->fix.z = (s32)((u32)origin.z << 16) + (s32)((u32)rec->vel_z << 8);

@@ -113,13 +113,13 @@ extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 extern s16 D_800B5206[];
 extern u8 D_800B526D;
-extern s32 D_800B55D8;
+extern s32 Player_work_saved_fix;
 extern s32 D_800B55DC;
 extern s32 D_800B55E0;
-extern u16 D_800B55E8;
+extern u16 Player_work_saved_pos;
 extern u16 D_800B55EA;
 extern u16 D_800B55EC;
-extern s16 D_800B55F0;
+extern s16 Player_work_saved_rot;
 extern u16 D_800B55F2;
 extern s16 D_800B55F4;
 extern s8 D_80118514;
@@ -2874,18 +2874,18 @@ void Stg_dispatch_subtype_b(ObjHdr *h) {
 extern s8 Player_work_kind;
 extern s8 D_800B55F8;
 /* The same code as St08_place_player_at_saved_pose (text.c): the player's kind byte = 3 and f09 = 1, the point
- * x, y, z into the saved and the fixed position, the heading into D_800B55F2, D_800B55F0/F4/F8 cleared and
+ * x, y, z into the saved and the fixed position, the heading into D_800B55F2, Player_work_saved_rot/F4/F8 cleared and
  * mask 0x10 set in D_800B526D. Callers: Stg_step_trial_start and Stg_step_timed_trial (0, -1, 0x300, 0). */
 void St08_place_player_at_saved_pose_b(s32 x, s32 y, s32 z, s32 heading) {
     Player_work_kind = 3;
     D_800B51B9 = 1;
-    D_800B55E8 = x;
+    Player_work_saved_pos = x;
     D_800B55EA = y;
     D_800B55EC = z;
-    D_800B55D8 = (u32)x << 0x10;
+    Player_work_saved_fix = (u32)x << 0x10;
     D_800B55DC = (u32)y << 0x10;
     D_800B55E0 = (u32)z << 0x10;
-    D_800B55F0 = 0;
+    Player_work_saved_rot = 0;
     D_800B55F2 = heading;
     D_800B55F4 = 0;
     D_800B55F8 = 0;

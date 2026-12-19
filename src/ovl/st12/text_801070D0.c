@@ -479,7 +479,7 @@ void Stg_facing_check(StgRec *obj) {
     }
 }
 
-/* Switch on state. 0: state++; the words at 0x44, 0x48 = 0; falls into 1. 1: when Player_work (Player_work) f184 is obj: Player_post_request(&pos, 0, 0, f0C), state++. 2: when D_800987B0[0] is 0: state = 1.
+/* Switch on state. 0: state++; the words at 0x44, 0x48 = 0; falls into 1. 1: when Player_work f184 is obj: Player_post_request(&pos, 0, 0, f0C), state++. 2: when D_800987B0[0] is 0: state = 1.
  * Slot 3 of the facing actor's f08 table (the second entry of St12_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)Player_work;

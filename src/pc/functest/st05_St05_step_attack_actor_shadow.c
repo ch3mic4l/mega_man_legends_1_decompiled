@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, record offsets and synthetic values. */
 /* Equivalence test of the FUNCTIONAL / FAKEMATCH `St05_step_attack_actor_shadow` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC
  * build is st05__St05_step_attack_actor_shadow; m7-demfunc1). The expectation comes from the original asm (St05_step_attack_actor_shadow.s of the matching
- * build's split, 0x3C8 bytes), read instruction by instruction; S = rec + 0x440, P = Player_work (Player_work), W = St05_attack_cell_windows (bytes minx, minz, maxx, maxz):
+ * build's split, 0x3C8 bytes), read instruction by instruction; S = rec + 0x440, P = Player_work, W = St05_attack_cell_windows (bytes minx, minz, maxx, maxz):
  *
  *   byte +0xAD = byte +0xAC; 8 bytes +0x14 -> +0x2C; 16 bytes +0x1C -> +0x34; 8 bytes +0x54 -> +0x5C; halfwords +0x186 + 8 i = 0x4210 (i 0..13); halfword S+2 =
  *   rand(); word S+0xE0 = SquareRoot0(word +0x80); the handler St05_attack_actor_shadow_handlers[byte +8] with the record; then (both read after it) +0xAD != +0xAC: Actor_anim_select_yaw_pose(rec,

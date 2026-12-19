@@ -305,7 +305,7 @@ extern s8 D_800C356C[];
 extern s8 D_800C356D[];
 extern u8 D_800C3570[];
 extern u8 D_800C3571[];
-extern u16 D_800B55E8;
+extern u16 Player_work_saved_pos;
 extern u16 D_800B55EA;
 extern u16 D_800B55EC;
 extern u16 D_800B55F2;
@@ -320,7 +320,7 @@ void St17_set_stage17_entry_request_saved_pose_b(u8 *unused_0, s32 entry) {
     D_800C356D[0] = 0;
     D_800C3571[0] = 0xFF;
     D_800C3570[0] = 0xFF;
-    D_800C3560[0] = D_800B55E8;
+    D_800C3560[0] = Player_work_saved_pos;
     D_800C3562[0] = D_800B55EA;
     D_800C3564[0] = D_800B55EC;
     D_800C356A[0] = D_800B55F2;

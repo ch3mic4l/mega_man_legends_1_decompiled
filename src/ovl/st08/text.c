@@ -670,30 +670,30 @@ extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 extern s16 D_800B5206[];
 extern u8 D_800B526D;
-extern s32 D_800B55D8;
+extern s32 Player_work_saved_fix;
 extern s32 D_800B55DC;
 extern s32 D_800B55E0;
-extern u16 D_800B55E8;
+extern u16 Player_work_saved_pos;
 extern u16 D_800B55EA;
 extern u16 D_800B55EC;
-extern s16 D_800B55F0;
+extern s16 Player_work_saved_rot;
 extern u16 D_800B55F2;
 extern s16 D_800B55F4;
 
 /* Places the player (Player_work) at a pose: its kind byte Player_work_kind = 3 and f09 D_800B51B9 = 1, the point x, y, z
- * into the saved position halfwords D_800B55E8/EA/EC and, shifted left 16, the fixed position D_800B55D8/DC/E0,
- * the heading into D_800B55F2; D_800B55F0/F4/F8 cleared and mask 0x10 set in D_800B526D. Caller:
+ * into the saved position halfwords Player_work_saved_pos/EA/EC and, shifted left 16, the fixed position Player_work_saved_fix/DC/E0,
+ * the heading into D_800B55F2; Player_work_saved_rot/F4/F8 cleared and mask 0x10 set in D_800B526D. Caller:
  * Stg_spawn_score_scene_objects (0, -1, -0xE0, heading 0x800). Copy: St08_place_player_at_saved_pose_b. */
 void St08_place_player_at_saved_pose(s32 x, s32 y, s32 z, s32 heading) {
     Player_work_kind = 3;
     D_800B51B9 = 1;
-    D_800B55E8 = x;
+    Player_work_saved_pos = x;
     D_800B55EA = y;
     D_800B55EC = z;
-    D_800B55D8 = (u32)x << 0x10;
+    Player_work_saved_fix = (u32)x << 0x10;
     D_800B55DC = (u32)y << 0x10;
     D_800B55E0 = (u32)z << 0x10;
-    D_800B55F0 = 0;
+    Player_work_saved_rot = 0;
     D_800B55F2 = heading;
     D_800B55F4 = 0;
     D_800B55F8 = 0;
@@ -1184,14 +1184,14 @@ void Stg_setup_painter_scene(StgRec *scene) {
     if (Actor_end_check(Player_work) != 0) {
         D_800B51B9 = 0x10;
         D_800B526D |= 0x10;
-        D_800B55F0 = 0;
+        Player_work_saved_rot = 0;
         D_800B55F4 = 0;
         D_800B51BA = 0;
         D_80118514 = 0;
-        D_800B55E8 = *(u16 *)Player_work_pos;
+        Player_work_saved_pos = *(u16 *)Player_work_pos;
         D_800B55EA = D_800B51C6[0];
         D_800B55EC = D_800B51C8[0];
-        D_800B55D8 = (s32)((u32)*(u16 *)Player_work_pos << 16);
+        Player_work_saved_fix = (s32)((u32)*(u16 *)Player_work_pos << 16);
         D_800B55DC = (s32)((u32)(u16)D_800B51C6[0] << 16);
         D_800B55E0 = (s32)((u32)(u16)D_800B51C8[0] << 16);
         D_800B55F2 = D_800B5206[0];

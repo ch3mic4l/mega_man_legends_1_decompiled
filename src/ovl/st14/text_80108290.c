@@ -2221,7 +2221,7 @@ void Stg_actor_turn_to_heading(StgRec *rec) {
     Stg_actor_try_start_chase(rec);
 }
 
-/* pl = Player_work (Player_work). When mask 0x05 of the word at +0x35C is set:
+/* pl = Player_work. When mask 0x05 of the word at +0x35C is set:
  * Stg_actor_start_turn_around(rec) and return. Otherwise f56 = (f56 + Bearing_step_yaw(&pos, &pl->pos, f56,
  * 0x40)) & 0xFFF, Actor_move_by_heading(rec, f44, f46, f48), and when Bearing_in_opposed_windows_vec(&+0x1C, f56,
  * 0x400, &pl->fix, D_800B5206[0], 0x800) != 0 and (u32)f80 <= 0xF4240: f380 = 0x10, fAC = 2,
@@ -2352,7 +2352,7 @@ void Stg_actor_dash_recover_wait(StgRec *rec) {
     }
 }
 
-/* pl = Player_work (Player_work). When mask 0x05 of the word at +0x35C is set: f44 = 0. f382 -=
+/* pl = Player_work. When mask 0x05 of the word at +0x35C is set: f44 = 0. f382 -=
  * 1 (halfword); when it reaches 0, Stg_actor_start_walk(rec) and return. Otherwise f56 = (f56 +
  * Bearing_step_yaw(&pos, &pl->pos, f56, 0x80)) & 0xFFF and Actor_move_by_heading(rec, f44, f46, f48). */
 void Stg_actor_back_off_facing_player(StgRec *rec) {
