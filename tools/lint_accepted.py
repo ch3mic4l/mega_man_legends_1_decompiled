@@ -305,6 +305,31 @@ def hints_carried(base_text, maps, head_text, proved):
     return all(c in short for c, _ in new[1][:extra])
 
 
+# m7-lintrename1 (class (a)): the widths at which a lint cuts a quoted source line in its finding text (extentlint's rule 8 /
+# 8b `{line[:90]}`, devicelint D15's `{rhs[:60]}`). A rename that lengthens a name before the cut moves the cut, so the renamed
+# base text runs on past where the head's quote stops. A fixed table (the tools' own format strings), not read from the texts.
+QUOTE_WIDTH = {"extentlint": 90, "devicelint": 60}
+
+
+def clipped_equal(want, have, width):
+    """True when the finding text `have` is `want` (a base finding's text, renamed) save for quotes the lint cut at `width`: split
+    on backquotes, both have the same number of parts, and each part is equal, or is a quote (an odd part) of exactly `width`
+    characters in `have` that starts `want`'s part (`want`'s runs on: the rename lengthened the line). Anything else is False: a
+    shorter head quote that differs (an uncut line must be equal), a base quote shorter than the head's cut one (its tail past the
+    base's own cut is unknown), another part changed, no width for the tool (None)."""
+    if not width:
+        return False
+    a, b = want.split("`"), have.split("`")
+    if len(a) != len(b):
+        return False
+    for i, (x, y) in enumerate(zip(a, b)):
+        if x == y:
+            continue
+        if not (i % 2 and len(y) == width and len(x) > width and x.startswith(y)):
+            return False
+    return True
+
+
 def renamed_text(text, mapping):
     """`text` with every identifier word of `mapping` replaced at once (a key `x[0]`, ruling 8's pad collapse: the use `x[0]`)."""
     if not mapping:
@@ -669,7 +694,9 @@ class Baseline:
             history = tool == "fakematch" and rule == "fakematch history"
             if "marker" in e and (head_text is None or _renamed_marker(e["marker"], maps) != _base_marker(head_text, func)):
                 continue        # m7-lintrename1: a range-base finding of fakematch carries only onto the same marker (renamed)
-            if want != norm_text(text, start) and not (history and hints_carried(e["text"], maps, norm_text(text, start), proved)):
+            have = norm_text(text, start)
+            if want != have and not (history and hints_carried(e["text"], maps, have, proved)) \
+                    and not (maps and clipped_equal(want, have, QUOTE_WIDTH.get(tool))):
                 continue
             if history:
                 walk, was = set(commits or ()), set(e["commits"].split())

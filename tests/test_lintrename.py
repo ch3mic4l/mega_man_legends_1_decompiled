@@ -136,6 +136,61 @@ def test_extentlint_counts_a_hit_the_base_did_not_have(repo):
     assert any(l.startswith("LINT src/ovl/st05/text.c: line ") and "0xEC" in l for l in r.stdout.splitlines()), r.stdout
 
 
+LONG = "    func_8002F9C4((u8 *)arg0 + 0x14, 0x28, 0, 0x8000, arg0->f03, (u8 *)arg0 + 0x48, 0x04000000, 0, 0x80);\n"
+CLIP_SRC = EX_SRC.replace("    arg0->f56 = *((u8 *)arg0 + 0xEC);\n", LONG).replace("(StgRec *a);", "();")
+
+
+@pytest.mark.parametrize("new,carried", [
+    ("Nearobj_append_single", True),    # longer: the head's quote is cut sooner, the renamed base text runs on past the cut
+    ("Nearobj_append", True),           # one character longer: still past the cut
+    ("Near", False),                    # shorter: the head quote reaches past the base's own cut (tail unknown): counts
+])
+def test_extentlint_inherits_a_cut_quote_over_a_callee_rename(repo, new, carried):
+    """Class (a) of the lane8 stack (Nearobj_append_single in st0b/st19, 13 of the last 17 extentlint hits): extentlint quotes a
+    source line cut at 90 characters, so a [sym] callee rename that lengthens the name moves the cut. Carried only when the head's
+    cut quote starts the renamed base text; a rename that shortens the line leaves characters the base never quoted: counts."""
+    repo, _ = repo
+    assert len(LONG.strip()) > 90
+    base = commit(repo, {UNIT: CLIP_SRC}, "a long call with a byte view")
+    head = commit(repo, {UNIT: CLIP_SRC.replace("func_8002F9C4", new),
+                         "config/symbols.us.ovl.st05.txt": SYMS.replace("func_8002F9C4", new)}, "[sym] st05: name the callee")
+    r = py(repo, "extentlint.py", "--range", base, head)
+    lines = [l for l in r.stdout.splitlines() if new + "((u8 *)arg0 + 0x14" in l]
+    assert lines, r.stdout + r.stderr
+    if carried:
+        assert r.returncode == 0 and all(l.startswith(tag(base)) for l in lines), r.stdout + r.stderr
+    else:
+        assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+    edit = commit(repo, {UNIT: (repo / UNIT).read_text().replace("0x8000", "0x8001")}, "edit inside the cut")
+    r = py(repo, "extentlint.py", "--range", base, edit)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+Q = "x" * 80
+
+
+@pytest.mark.parametrize("want,have,width,ok", [
+    (f"line +1: `Long_name({Q})` tail", f"line +1: `Long_name({Q}"[:9 + 1 + 90] + "` tail", 90, True),
+    (f"line +1: `ab` tail", "line +1: `ab` tail", 90, True),                            # equal
+    (f"line +1: `Long_name({Q})` tail", f"line +1: `Long_name({Q}"[:9 + 1 + 90] + "` other", 90, False),   # another part
+    (f"line +1: `Long_name({Q})` tail", f"line +1: `Long_name({Q}"[:9 + 1 + 89] + "` tail", 90, False),   # not cut at 90
+    (f"line +1: `Long_name({Q})` tail", f"line +1: `Lonx_name({Q}"[:9 + 1 + 90] + "` tail", 90, False),   # not a prefix
+    (f"line +1: `Near({Q})` tail", f"line +1: `Near({Q})xxxxx"[:9 + 1 + 90] + "` tail", 90, False),       # base shorter than the cut
+    (f"line +1: `Long_name({Q})` tail", f"line +1: `Long_name({Q}"[:9 + 1 + 90] + "` tail", None, False),  # no width: the tool cuts nothing
+    (f"line +1: `Long_name({Q})` tail", f"line +1: `Long_name({Q}"[:9 + 1 + 90] + "` `x` tail", 90, False),  # part count differs
+    (f"Long_name({Q}) `a` tail", f"Long_name({Q})"[:90] + " `a` tail", 90, False),     # an unquoted (even) part is never cut
+])
+def test_clipped_equal(want, have, width, ok):
+    assert lint_accepted.clipped_equal(want, have, width) is ok
+
+
+def test_quote_widths_are_the_lints_own_cuts():
+    """The table is fixed, and each width is the cut the tool's format string makes (a changed cut must change the table)."""
+    assert lint_accepted.QUOTE_WIDTH == {"extentlint": 90, "devicelint": 60}
+    ex, dl = (TOOLS / "extentlint.py").read_text(), (TOOLS / "devicelint.py").read_text()
+    assert "{txt[:90]}" in ex and "{l.strip()[:90]}" in ex and "{rhs.strip()[:60]}" in dl
+
+
 def test_extentlint_at_root_restores_the_callers_headers(tmp_path):
     import extentlint
     extentlint.BY_STRUCT.clear()
