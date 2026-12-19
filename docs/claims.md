@@ -885,6 +885,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-retrotool35 r1: `tools/reportlint.py`, `tools/reportfill.py`, `tools/orch/mkbrief.py`, `tools/flowreport.py`, `config/servbot.yaml`, `tests/test_reportlint.py`, `tests/test_reportfill.py`, `tests/test_mkbrief.py`, `tests/test_flowreport.py`, `tests/test_servbot_config.py`, `docs/commands/reports.md`, `docs/claims.md` (own row); Servbot branch m7-retrotool35; local test: lane tip (orchestrator) | released |
 | decomp | m7-retrotool35fix1 r1: `tools/flowreport.py`, `tests/test_flowreport.py`, `docs/claims.md` (own row); local test: lane tip (orchestrator); reopened for the tip gate fix (`tests/test_flowreport.py`) | released |
 | decomp | m7-retrotool35fix2 r1: `tools/flowreport.py`, `tests/test_flowreport.py`, `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
+| decomp | m7-retrotool35fix3 r1: `tools/flowreport.py`, `tests/test_flowreport.py`, `docs/claims.md` (own row); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
