@@ -10,7 +10,7 @@
  * so every pointer in them is a PS1 address (C1: a u32 followed with PS1_P / PS1_KUSEG_P).
  *
  * Field readers (the nine rows of m7-mapcoll1 and their typed siblings):
- *   MapCell   x, y, z      the cell's origin: func_80048EA4, Map_probe_ceiling, Map_wall_probe, Map_collide_move,
+ *   MapCell   x, y, z      the cell's origin: Map_probe_floor, Map_probe_ceiling, Map_wall_probe, Map_collide_move,
  *                          Map_trigger_lookup, Map_ground_height, Map_probe_trigger_part (copied into a u16 org[3])
  *             flags        bits 0..11 pick the chain's box list (primary when any is set): same readers
  *             chain        tagged PS1 address of the MapChain (masked with PSX_TAG_ADDR_MASK): same readers
@@ -22,7 +22,7 @@
  *                          Map_part_collide and the probes' height tests
  *             type         the part shape: high nibble picks the Map_box_tests box test, the low byte
  *                          Map_part_slope_height's / Map_part_collide's case. The collision walkers
- *                          func_80048EA4, Map_probe_ceiling and Map_collide_move box-test only parts below
+ *                          Map_probe_floor, Map_probe_ceiling and Map_collide_move box-test only parts below
  *                          0x100 and skip the rest (Map_wall_probe and Contact_push_out do not filter on it);
  *                          Map_trigger_lookup's trigger walk is the reverse: it box-tests only parts >= 0x100
  *                          (then Map_part_slope_height on the low byte) and returns type >> 8 as the trigger

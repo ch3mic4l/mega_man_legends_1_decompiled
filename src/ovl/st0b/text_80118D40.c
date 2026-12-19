@@ -19,7 +19,7 @@
 void Stg_dispatch_fading_particle_state(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 void Table_lookup_entry_stage(u8 *, u8 *);
 void Stg_init_script_pair_cursor_b(void *, StgTabRec *, s32);
 void Stg_init_script_pair_cursor(void *, StgTabRec *, s32);
@@ -27,7 +27,7 @@ void Stg_init_script_pair_cursor_c(void *, StgTabRec *, s32);
 void Stg_init_script_pair_cursor_d(void *, StgTabRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
+s32 Moji_start_stage_message(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void St0b_free_multi_part_actor_and_child(StgRec *arg0);
@@ -279,7 +279,7 @@ void St0b_step_phase_and_animate_b(ObjHdr *h);
 void St0b_init_actor_anim_1_mode_1(StgRec *arg0);
 void Stg_start_animation_1(StgRec *arg0);
 void St0b_set_actor_or_parts_tint(StgRec *arg0, s16 arg1);
-s32 func_8003648C(void *arg0, u8 *arg1);
+s32 Chase_step_toward_player(void *arg0, u8 *arg1);
 void St0b_step_lake_actor_chase(StgRec *arg0, s32 *arg1);
 void Stg_step_lake_actor_sweeping_shot(u8 *arg0, u8 *arg1);
 void St0b_step_lake_actor_shoot(StgRec *arg0, s32 *arg1);
@@ -334,7 +334,7 @@ extern u32 St0b_bob_variant_frame_updates[];
 void Stg_variant_dispatch(ObjHdr *h);
 extern u32 St0b_bob_accelerate_state_handlers[];
 extern s32 St0b_shared_actor_scale[4];
-void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
+void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val);
 void Stg_bob_accelerate_frame_update(StgRec *arg0, s32 *arg1);
 void Stg_actor_queue_near_pair(StgRec *, s32 *);
 extern u32 St0b_aim_state_handlers[];
@@ -416,13 +416,13 @@ void Cd_enqueue_4_id(u32);
 void Sound_key_off_voices_15_to_23(void);
 s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Stg_cue_player_run(u8 *);
 void Stg_stage_start_setup_cue_script(StgHdlRec *);
 extern u8 D_80098788;
 extern s8 Game_stage[];
 
-/* Stage handler, steps by f04. 0: when func_80042238(player) is not 0: Sound_request_mix_fade(0x10), Sound_key_off_voices_15_to_23(), Cd_enqueue_4_id(0x20010013) when Game_stage is 0xB, else
+/* Stage handler, steps by f04. 0: when Actor_end_check(player) is not 0: Sound_request_mix_fade(0x10), Sound_key_off_voices_15_to_23(), Cd_enqueue_4_id(0x20010013) when Game_stage is 0xB, else
  * 0x2000000E. 1: when Cd_is_reading() is not 0, the word at 0x0C = 0x17. 2: counts that word down to 0. 3: Stg_stage_start_setup_cue_script(rec), f04++, then 4 runs in the same pass. 4: when Fade_timer is 0 and byte
  * *fA4 is 0xFF or Scene_check_skip_request() is not 0: Fade_start_task(0xA), f04++; then 5 runs in the same pass in any case. 5: Stg_run_row_handler(rec), Stg_cue_player_run(player); when D_800C356C is -1, D_800C3560..64 take the upper halves
  * of the player's savedFix and D_800C356A its savedRot.y; Camera_step_scene_script(), Scene_step_script_record(). When still in step 5 with Fade_timer and D_80098788 both 0, D_800C356C = 2
@@ -432,7 +432,7 @@ void Stg_stage_start_step(StgHdlRec *rec) {
     s8 *mode; /* the byte's address is kept in a register (s1) across the case-5 code; D_800C356C used directly is re-formed at each access */
     switch (((StgRec *)rec)->f04) {
     case 0:
-        if (func_80042238((u8 *)D_800B51B0) != 0) {
+        if (Actor_end_check((u8 *)D_800B51B0) != 0) {
             Sound_request_mix_fade(0x10U);
             Sound_key_off_voices_15_to_23();
             if (Game_stage[0] == STAGE_LAKE_JYUN) {

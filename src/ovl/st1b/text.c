@@ -88,7 +88,7 @@ void Flutter_begin_scene_dialogue(StgRec *scene) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 px, py, pz;
 
-    if (func_80042238(D_800B51B0) != 0) {
+    if (Actor_end_check(D_800B51B0) != 0) {
         player->kind = 3;
         player->f09 = 1;
         player->savedRot.y = 0xB2C;
@@ -151,7 +151,7 @@ void Flutter_step_scene_dialogue(StgRec *scene) {
     switch (scene->f05) {
     case 0:
         if (Fade_timer == 0) {
-            func_80053A08(0, 0xA);
+            Moji_start_stage_message(0, 0xA);
             scene->f05++;
         }
         break;
@@ -177,7 +177,7 @@ void Flutter_step_scene_dialogue(StgRec *scene) {
             *(u32 *)(camera + 0x14) = 0xFF920000; /* PS1-layout */
             *(u32 *)(camera + 0x18) = 0xFF890000; /* PS1-layout */
             *(u32 *)(camera + 0x40) = 0x0B2C0000; /* PS1-layout */
-            func_80053A08(0, 0xB);
+            Moji_start_stage_message(0, 0xB);
             scene->f05++;
         }
         break;
@@ -206,7 +206,7 @@ void Flutter_step_scene_dialogue(StgRec *scene) {
         break;
     case 5:
         if (request->mode == 0) {
-            func_80053A08(0, 0x2D);
+            Moji_start_stage_message(0, 0x2D);
             player->f448 = 0;
             player->f168 = 0;
             player->f169 = 0;
@@ -1047,7 +1047,7 @@ void Flutter_step_post_maingate_scene(StgRec *obj) {
     case 0: {
         PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 1;
             pl->savedFix.x = 0xF1C00000;

@@ -165,8 +165,8 @@ void functest_st13_Stg_actor_variant_step(void) {
     unsigned n,i,suite;
     start();pc_r4_install(&table);ft_gen_hook=gen;ft_st1a_wrap=1;
     ft_hook_Sound_queue_command_at=snd;ft_hook_Bearing_in_opposed_windows_vec=cone;
-    ft_hook_func_80031F84=bear;ft_hook_func_80031BEC=turn;
-    ft_hook_st13_ground_follow=ground;ft_hook_func_800341BC=effect;ft_hook_ApplyMatrix=matrix;
+    ft_hook_Bearing_turn_quadrant=bear;ft_hook_Bearing_step_yaw=turn;
+    ft_hook_st13_ground_follow=ground;ft_hook_Nearobj_append_single=effect;ft_hook_ApplyMatrix=matrix;
     ww(initial+0x98844,PS1_KSEG0_BASE+0x120000);
     for(i=0;i<4;i++) {ww(initial+0x120000+4*i,PS1_KSEG0_BASE+0x120100+i*16);initial[0x120109+i*16]=(u8[]){0,1,2,255}[i];}
     for(i=0;i<9;i++) ww(initial+0x118490+4*i,HA+0x100*i);
@@ -195,7 +195,7 @@ void functest_st13_Stg_actor_variant_step(void) {
         FT_CHECK(branch_seen[i]==3);
     }
     ft_gen_hook=NULL;ft_st1a_wrap=0;ft_hook_Sound_queue_command_at=NULL;ft_hook_Bearing_in_opposed_windows_vec=NULL;
-    ft_hook_func_80031F84=NULL;ft_hook_func_80031BEC=NULL;ft_hook_st13_ground_follow=NULL;
-    ft_hook_func_800341BC=NULL;ft_hook_ApplyMatrix=NULL;pc_r4_install(NULL);finish();
+    ft_hook_Bearing_turn_quadrant=NULL;ft_hook_Bearing_step_yaw=NULL;ft_hook_st13_ground_follow=NULL;
+    ft_hook_Nearobj_append_single=NULL;ft_hook_ApplyMatrix=NULL;pc_r4_install(NULL);finish();
     puts("ftcover3 st13: 25920 cases; whole-RAM and ordered snapshot comparisons");
 }

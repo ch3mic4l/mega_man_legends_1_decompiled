@@ -169,7 +169,7 @@ extern u32 StgFx_state_handlers[]; /* per f09 of the record: PS1 code address of
 extern u8 D_80097DDC[];  /* a byte per f0D */
 extern u32 D_800B5338[]; /* a word of flags and a count (the top byte, the low 24 bits) */
 extern s8 D_800B5224[];  /* a flag byte (outside the gp window) */
-extern u8 D_800986C0[];  /* the area func_800341BC links the new near-object record to */
+extern u8 D_800986C0[];  /* the area Nearobj_append_single links the new near-object record to */
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: native test src/pc/functest/StgFx_step_effect.c.
@@ -177,7 +177,7 @@ extern u8 D_800986C0[];  /* the area func_800341BC links the new near-object rec
  * and squared in place. Still differing: the first D_800B5338 update (the target reads and writes it by symbol, which this file's -G32 gives only a scalar:
  * FP5-Q4) and one register of the halving (m7-stgfxshape1: 7 lines at the exact 592 B, score 235; was 37 lines, 576 B). */
 /* The per-step handler of the stage effect record (the one StgFx_init_effect sets up): runs the record's own handler StgFx_state_handlers[+9], then, by the kind +0xE and
- * the flags +3 (read after the handler), starts a near-object effect at the record's position +0x38 with func_800341BC (the half of the halfword +0x3E as
+ * the flags +3 (read after the handler), starts a near-object effect at the record's position +0x38 with Nearobj_append_single (the half of the halfword +0x3E as
  * its radius argument, the byte +1, the area D_800986C0, the colour word from the byte table D_80097DDC[+0xD]: the shape 0xA000 for flag 0x40, 0x4000 for kind
  * 1, 0xC000 otherwise, and for the kind-0 flags value 6 with +0xF zero the fixed word 0x31000000 instead of the table's), or, for the flags value 6 with +0xF
  * nonzero, only when the player (D_800B51C4..C8) is within half the halfword +0x3E of the position (the squared distance, unsigned) and D_800B5224 is zero: sets
@@ -192,7 +192,7 @@ void StgFx_step_effect(u8 *rec) {
     switch (((StgInitRec *)rec)->f0E) {
     case 0:
         if (((StgInitRec *)rec)->f03 & 0x40) {
-            func_800341BC(rec + 0x38 /* PS1-layout: position within the effect record */, ((StgInitRec *)rec)->f38.w / 2, 0, 0xA000, ((StgInitRec *)rec)->f01, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
+            Nearobj_append_single(rec + 0x38 /* PS1-layout: position within the effect record */, ((StgInitRec *)rec)->f38.w / 2, 0, 0xA000, ((StgInitRec *)rec)->f01, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
         } else if (((StgInitRec *)rec)->f03 == 6) {
             if (((StgInitRec *)rec)->f0F != 0) {
                 px = D_800B51C4[0];
@@ -222,14 +222,14 @@ void StgFx_step_effect(u8 *rec) {
                     D_800B5338[0] = (D_800B5338[0] & ~0x00FFFFFFu) | ((D_800B5338[0] & 0x00FFFFFFu) + color_or_increment) | 0x01000000;
                 }
             } else {
-                func_800341BC(rec + 0x38 /* PS1-layout: position within the effect record */, ((StgInitRec *)rec)->f38.w / 2, 0, 0xC000, ((StgInitRec *)rec)->f01, D_800986C0, 0x31000000, 0, 0x80);
+                Nearobj_append_single(rec + 0x38 /* PS1-layout: position within the effect record */, ((StgInitRec *)rec)->f38.w / 2, 0, 0xC000, ((StgInitRec *)rec)->f01, D_800986C0, 0x31000000, 0, 0x80);
             }
         } else {
-            func_800341BC(rec + 0x38 /* PS1-layout: position within the effect record */, ((StgInitRec *)rec)->f38.w / 2, 0, 0xC000, ((StgInitRec *)rec)->f01, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
+            Nearobj_append_single(rec + 0x38 /* PS1-layout: position within the effect record */, ((StgInitRec *)rec)->f38.w / 2, 0, 0xC000, ((StgInitRec *)rec)->f01, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
         }
         break;
     case 1:
-        func_800341BC(rec + 0x38 /* PS1-layout: position within the effect record */, ((StgInitRec *)rec)->f38.w / 2, 0, 0x4000, ((StgInitRec *)rec)->f01, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
+        Nearobj_append_single(rec + 0x38 /* PS1-layout: position within the effect record */, ((StgInitRec *)rec)->f38.w / 2, 0, 0x4000, ((StgInitRec *)rec)->f01, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
         break;
     case 2:
         break;
@@ -900,7 +900,7 @@ void StgFx_launch_shot_effect(u8 *rec) {
     fx->acc_y = 5;
 }
 
-/* State 3 of the effect record: moves it for 0x10 steps (the counter +0xA) while func_80049C54 finds no obstacle on the way (it is handed the position +0x1C twice, no vector and the
+/* State 3 of the effect record: moves it for 0x10 steps (the counter +0xA) while Map_probe_move_blocked finds no obstacle on the way (it is handed the position +0x1C twice, no vector and the
  * byte +1): sets the two words +0x14 = 0x3D48002E and +0x18 from the counter (n << 3 | n << 11 | n << 19 | 0x2E000000), adds the acceleration halves +0x28..+0x2C to the velocity +0x30..+0x34
  * and the velocity to the position, +0x26 += 8. When the counter ran out or the probe hit something, moves to state 4. */
 void StgFx_move_shot_effect(u8 *rec) {
@@ -908,7 +908,7 @@ void StgFx_move_shot_effect(u8 *rec) {
     int green_and_code; /* the green channel and command byte are kept in their own int: the plain one-expression forms schedule the shifts differently (permuter) */
     u32 steps_left;
 
-    if (func_80049C54(&rec[0x1C] /* PS1-layout: the position */, &rec[0x1C] /* PS1-layout */, NULL, fx->f01) == 0) {
+    if (Map_probe_move_blocked(&rec[0x1C] /* PS1-layout: the position */, &rec[0x1C] /* PS1-layout */, NULL, fx->f01) == 0) {
         fx->f14 = 0x3D48002E;
         steps_left = fx->steps_left;
         fx->f18 = ((steps_left << 3) | (green_and_code = (steps_left << 11) | 0x2E000000)) | (steps_left << 19);
@@ -1285,7 +1285,7 @@ void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
 }
 
 /* Returns the pool class of the actor record's id byte (+1): Pool_class_of_id's class (0 or 0x10 for an id below 0x20, else the top three bits,
- * 0xA0 folded into 0x80), the value func_80036294 switches on to find the record's pool. No caller found in the asm (main or overlays); the local keeps its
+ * 0xA0 folded into 0x80), the value Nearobj_lookup_id switches on to find the record's pool. No caller found in the asm (main or overlays); the local keeps its
  * old name. */
 /* Equivalence test: src/pc/functest/Actor_get_id_class.c. */
 /* FAKEMATCH(D12, edited body): identical return arms preserve the result copy in the epilogue (F2, 2026-11-18). */
@@ -1428,10 +1428,10 @@ void Stage_pickup_move(u8 *rec) {
     Stage_effect_pickup_test(rec);
 }
 
-s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* game_800485E4.c, asm */
+s32 Map_probe_floor(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* game_800485E4.c, asm */
 extern u8 Stage_pickup_floor_clearances[]; /* the halfword at +0xA of the table entry: not $gp in the asm */
 
-/* A stage effect record's step with a falling height (400 bytes; st00-SQUARE): the countdown byte +0xB counts down and, at 0, the state byte +8 goes up and the countdown restarts at 0x1E + (rand() & 7); func_80048EA4 probes the
+/* A stage effect record's step with a falling height (400 bytes; st00-SQUARE): the countdown byte +0xB counts down and, at 0, the state byte +8 goes up and the countdown restarts at 0x1E + (rand() & 7); Map_probe_floor probes the
  * floor under the record's position (+0x38) from the height speed +0x2E, and when the height +0x3A is above the floor less the entry's halfword at +0xA and 1, the speed grows by +0x34 and is added to the height; then
  * Contact_move_effect moves the old position (copied before to the stack) to the new one against the stage, Stage_effect_pickup_test closes and, for the kind 0, Stage_pickup_spin turns the matrix. */
 void Stage_pickup_wait(u8 *rec) {
@@ -1447,7 +1447,7 @@ void Stage_pickup_wait(u8 *rec) {
         spray->state++;
         spray->f0B = (rand() & 7) + 0x1E;
     }
-    floor = func_80048EA4(rec + 0x38 /* PS1-layout: the owner's position pointer */, (s32 *)(spray->f03 * 0x30 + Stage_pickup_contact_rows + spray->type * 0xC), *(s16 *)(rec + 0x2E) /* PS1-layout: a signed read of the u16 vel[1] */, 0xFFFF); /* PS1-layout: 0x30/0xC-byte table rows */
+    floor = Map_probe_floor(rec + 0x38 /* PS1-layout: the owner's position pointer */, (s32 *)(spray->f03 * 0x30 + Stage_pickup_contact_rows + spray->type * 0xC), *(s16 *)(rec + 0x2E) /* PS1-layout: a signed read of the u16 vel[1] */, 0xFFFF); /* PS1-layout: 0x30/0xC-byte table rows */
     lim = *(s16 *)(Stage_pickup_floor_clearances + spray->type * 0xC + spray->f03 * 0x30) + 1; /* PS1-layout: the halfword +0xA of a 0xC-byte table entry */
     room = floor - lim;
     old = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos), a whole copy */
@@ -1480,7 +1480,7 @@ void Stage_pickup_blink(u8 *rec) {
     if (count == 0) {
         spray->state++;
     }
-    floor = func_80048EA4(rec + 0x38 /* PS1-layout: the owner's position pointer */, (s32 *)(spray->f03 * 0x30 + Stage_pickup_contact_rows + spray->type * 0xC), *(s16 *)(rec + 0x2E) /* PS1-layout: a signed read of the u16 vel[1] */, 0xFFFF); /* PS1-layout: 0x30/0xC-byte table rows */
+    floor = Map_probe_floor(rec + 0x38 /* PS1-layout: the owner's position pointer */, (s32 *)(spray->f03 * 0x30 + Stage_pickup_contact_rows + spray->type * 0xC), *(s16 *)(rec + 0x2E) /* PS1-layout: a signed read of the u16 vel[1] */, 0xFFFF); /* PS1-layout: 0x30/0xC-byte table rows */
     lim = *(s16 *)(Stage_pickup_floor_clearances + spray->type * 0xC + spray->f03 * 0x30) + 1; /* PS1-layout: the halfword +0xA of a 0xC-byte table entry */
     room = floor - lim;
     old = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos), a whole copy */

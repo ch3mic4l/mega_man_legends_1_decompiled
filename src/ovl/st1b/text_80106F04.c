@@ -20,7 +20,7 @@ s32 Stg_talk_npc_wait_select_b(StgRec *);
 
 /* The talk object's step, the only f08 state (Flutter_talk_object_states[0]); same family as st03 Stg_talk_object_step. On f09: the set-up,
  * the wait for the player's pick (Stg_talk_npc_wait_select_b), message f0C posted once the camera is idle (Player_post_request), the camera
- * restored, then the player released (flag 0x1FF cleared, or back to 0). Every pass func_80051B68(rec, 1, -1, 0) queues a hit
+ * restored, then the player released (flag 0x1FF cleared, or back to 0). Every pass Hit_queue_test(rec, 1, -1, 0) queues a hit
  * test when f00 bit 0 or 1 is set. */
 void Stg_talk_object_step(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -61,7 +61,7 @@ void Stg_talk_object_step(StgRec *obj) {
         }
         break;
     }
-    func_80051B68((u8 *)obj, 1, -1, 0);
+    Hit_queue_test((u8 *)obj, 1, -1, 0);
 }
 
 /* Set-up step 0 of Stg_talk_object_step: clears the rotation (f54, f58), registers the record in the stage bank
@@ -86,7 +86,7 @@ void Stg_actor_init_on_floor(StgRec *obj) {
     obj->fB0 = 0;
     obj->fB2 = 0;
     obj->f10 = (s32)PS1_A(St1b_floor_actor_reach_box);
-    func_800322A8((u8 *)obj, 3, 0);
+    Actor_anim_select_yaw_pose((u8 *)obj, 3, 0);
     obj->state = 0;
 }
 
@@ -101,8 +101,8 @@ s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
         pos = (SVECTOR *)&obj->pos;
         ppos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
-        obj->f64 = ((s16)func_80031BEC(pos, ppos, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, obj->f56, 0x800) >> 3)
-                                                                     : ((s16)func_80031BEC(pos, ppos, obj->f56, 0x800) >> 3);
+        obj->f64 = ((s16)Bearing_step_yaw(pos, ppos, obj->f56, 0x800) < 0) ? ((u32)-(s16)Bearing_step_yaw(pos, ppos, obj->f56, 0x800) >> 3)
+                                                                     : ((s16)Bearing_step_yaw(pos, ppos, obj->f56, 0x800) >> 3);
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
@@ -158,7 +158,7 @@ void Stg_leash_obj_init(StgRec *rec) {
     rec->vel_y = 0;
     rec->vel_z = 0;
     rec->sub.f4 = (rand() & 0x7F) | 1;
-    func_800322A8((u8 *)rec, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)rec, 0, 0);
     rec->f08 = 1;
     rec->f0B = 0;
 }
@@ -176,7 +176,7 @@ void Stg_leash_obj_wander(StgRec *obj) {
 
 /* d = Math_distance_3s16_rec(rec pos, the point at +0x364) >> 7, stored in the word at +0x350. Switch on f09.
  0: if d >= f0D (unsigned compare) and f0D != 0: f09++; otherwise reset.
- 1: f56 = (f56 + func_80031BEC(rec pos, the point at +0x364, f56, f64)) & 0xFFF; if d >= 2 (unsigned) stay; otherwise reset.
+ 1: f56 = (f56 + Bearing_step_yaw(rec pos, the point at +0x364, f56, f64)) & 0xFFF; if d >= 2 (unsigned) stay; otherwise reset.
  Reset: Stg_leash_obj_pick_wander(rec), f08 = 1, f09 = 0. Then Stg_leash_obj_hover(rec).
  * Slot 3 of the leashed object's state table St1b_leash_obj_handlers: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
 void Stg_leash_obj_return_home(StgRec *obj) {
@@ -199,7 +199,7 @@ void Stg_leash_obj_return_home(StgRec *obj) {
         }
         goto reset_state;
     case 1:
-        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&((StgLeashRec *)obj)->home, obj->f56, obj->f64)) & 0xFFF;
+        obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&((StgLeashRec *)obj)->home, obj->f56, obj->f64)) & 0xFFF;
         if ((u32)((StgLeashRec *)obj)->home_dist >= 2U) {
             break;
         }
@@ -264,7 +264,7 @@ void Stg_leash_obj_pick_wander(StgRec *obj) {
     obj->f66 = (rand() & 0xF) - 8;
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; fAD = fAC; calls St1b_walker_handlers[f08](rec). If f0B != 0: func_80032488(rec); else f0B++. If f00 mask 0x02 is set: Shadow_queue_actor(rec, 0x30, 0x200, 0). If f08 != 7: func_80051B68(rec, 2, -1, 0). If f08 == 1: pos is copied to +0x35C and the halfword at +0x35E -= 0x1E. Finally the word at +0x354 = 0.
+/* Copies pos, fix and rot to pos2, fix2 and rot2; fAD = fAC; calls St1b_walker_handlers[f08](rec). If f0B != 0: func_80032488(rec); else f0B++. If f00 mask 0x02 is set: Shadow_queue_actor(rec, 0x30, 0x200, 0). If f08 != 7: Hit_queue_test(rec, 2, -1, 0). If f08 == 1: pos is copied to +0x35C and the halfword at +0x35E -= 0x1E. Finally the word at +0x354 = 0.
  * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table St1b_walker_handlers (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
 void Stg_walker_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -285,7 +285,7 @@ void Stg_walker_run(ObjHdr *h) {
         Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
     }
     if (obj->f08 != 7) {
-        func_80051B68((u8 *)obj, 2, -1, 0);
+        Hit_queue_test((u8 *)obj, 2, -1, 0);
     }
     if (obj->f08 == 1) {
         *(StgPos *)((u8 *)t + 0x14) = ((StgMove *)obj)->pos; /* PS1-layout */
@@ -295,7 +295,7 @@ void Stg_walker_run(ObjHdr *h) {
 }
 
 /* Init: f54, f56, f58 = 0; f64 = 0x40; f00 |= 2; Table_lookup_entry_stage(rec, NULL); v = St1b_scale_by_f0E[f0E]; f15E = 0x4210; f78 = St1b_walker_collision_bounds; f15C, the halfword at +0x15A and the low halfword of f158 = v; pos.y = func_80048E6C(rec), f20 = pos.y << 16; pos is copied to +0x36C; f10 = St1b_walker_reach_box; f6E, fB0, fB2, f44, f46, f48, f74, f0E, f0F, f08, f09, state, f0B, sub.flags = 0; the words at f354.x and f354.z = 0; the word at +0x350 = 0x7FFFFFFF.
- Then switch on f03. 1: func_800322A8(rec, 3, 0), f08 = 3. 2: func_800322A8(rec, 2, 0), f08 = 7, f00 &= 0xFD. Otherwise (0 and default): func_800322A8(rec, 1, 0), f08 = 1.
+ Then switch on f03. 1: Actor_anim_select_yaw_pose(rec, 3, 0), f08 = 3. 2: Actor_anim_select_yaw_pose(rec, 2, 0), f08 = 7, f00 &= 0xFD. Otherwise (0 and default): Actor_anim_select_yaw_pose(rec, 1, 0), f08 = 1.
  * Slot 0 of the walking object's two-entry handler table St1b_walker_handlers. */
 void Stg_walker_init(StgRec *obj) {
     u32 packed_value;
@@ -337,15 +337,15 @@ void Stg_walker_init(StgRec *obj) {
     switch (obj->f03) {
     case 0: /* its own label on the default arm (matching form: gives the extra "kind < 2" test) */
     default:
-        func_800322A8((u8 *)obj, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 1, 0);
         obj->f08 = 1;
         return;
     case 1:
-        func_800322A8((u8 *)obj, 3, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 3, 0);
         obj->f08 = 3;
         return;
     case 2:
-        func_800322A8((u8 *)obj, 2, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 2, 0);
         obj->f08 = 7;
         obj->f00 &= 0xFD;
         return;

@@ -28,7 +28,7 @@ extern u8 St10_spawn_list_005C[];
 void Pool_release_small_effect(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
+s32 Moji_start_stage_message(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void Pool_defer_class20_free(u8 *arg0);
@@ -688,20 +688,20 @@ void Stg_award_a_init(StgRec *rec) {
     ORB->f08 = ORB->f08 + 1;
 }
 
-void func_80051B68(u8 *, s32, s32, u32);
+void Hit_queue_test(u8 *, s32, s32, u32);
 extern u32 St10_award_a_subtype_handlers[];
 
-/* Calls St10_award_a_subtype_handlers[f03](obj). When f03 is not 2: func_80051B68(obj, 7, 0, 0); p = f38 with y - 0x2D; func_800341BC(&p, 0x28, 0, 0x8000, f01, obj + 0x48, 0x04000000, 0, 0x80); the word at 0x48 = 0. */
+/* Calls St10_award_a_subtype_handlers[f03](obj). When f03 is not 2: Hit_queue_test(obj, 7, 0, 0); p = f38 with y - 0x2D; Nearobj_append_single(&p, 0x28, 0, 0x8000, f01, obj + 0x48, 0x04000000, 0, 0x80); the word at 0x48 = 0. */
 void Stg_award_a_update(StgRec *obj) {
     StgPos p;
 
     PS1_FN(StgFn, St10_award_a_subtype_handlers[obj->f03])(obj);
     /* f03 is read again after the handler, which may change it (one cached read: 22 differing lines, 208 -> 212 B) */
     if (obj->f03 != 2) {
-        func_80051B68((u8 *)obj, 7, 0, 0);
+        Hit_queue_test((u8 *)obj, 7, 0, 0);
         p = obj->f38;
         p.y -= 0x2D;
-        func_800341BC((u8 *)&p, 0x28, 0, 0x8000, obj->f01, (u8 *)obj + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
+        Nearobj_append_single((u8 *)&p, 0x28, 0, 0x8000, obj->f01, (u8 *)obj + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
         STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     }
 }
@@ -761,9 +761,9 @@ void Stg_award_a_wait(StgRec *obj) {
     }
 }
 
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Actor_work_clear(u8 *);
-/* Controls the player for a scene: once the player's action ends (func_80042238), starts the scene chosen
+/* Controls the player for a scene: once the player's action ends (Actor_end_check), starts the scene chosen
  * by Stg_award_a_ready (Player_post_request or Moji_start_row_message, some values also Sce_flag_set), and releases the
  * player (Actor_work_clear) and resets this object when it finishes (mask 0x08000000 of D_80098A58).
  * The same function as st05's Stg_award_a_give (identical asm: tools/families.py). */
@@ -775,7 +775,7 @@ void Stg_award_a_give(StgRec *obj) {
 
     switch (obj->state) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
@@ -1051,16 +1051,16 @@ void Stg_award_a_burst_spawn(StgRec *obj) {
 
 extern u32 St10_award_b_handlers[];
 
-/* func_80051B68(obj, 7, 0, 0); calls St10_award_b_handlers[f08](obj); p = f38 with y - 0x2D; func_800341BC(&p, 0x32, 0, 0x8000, f01, obj + 0x48, 0x04000000, 0, 0x80); the word at 0x48 = 0. */
+/* Hit_queue_test(obj, 7, 0, 0); calls St10_award_b_handlers[f08](obj); p = f38 with y - 0x2D; Nearobj_append_single(&p, 0x32, 0, 0x8000, f01, obj + 0x48, 0x04000000, 0, 0x80); the word at 0x48 = 0. */
 void Stg_award_b_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgPos p;
 
-    func_80051B68((u8 *)obj, 7, 0, 0);
+    Hit_queue_test((u8 *)obj, 7, 0, 0);
     PS1_FN(StgFn, St10_award_b_handlers[obj->f08])(obj);
     p = obj->f38;
     p.y -= 0x2D;
-    func_800341BC((u8 *)&p, 0x32, 0, 0x8000, obj->f01, (u8 *)obj + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
+    Nearobj_append_single((u8 *)&p, 0x32, 0, 0x8000, obj->f01, (u8 *)obj + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
     STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
 }
 
@@ -1105,7 +1105,7 @@ void Stg_award_b_wait(StgRec *obj) {
 }
 
 s32 Stg_award_b_ready(StgRec *arg0);
-/* Pickup collection step (st05's Stg_award_b_give): step 0 waits for func_80042238 on the player, then puts the player in kind 3 (f448
+/* Pickup collection step (st05's Stg_award_b_give): step 0 waits for Actor_end_check on the player, then puts the player in kind 3 (f448
  * 0x30, the word at 0xC cleared); step 1 opens the item message (Moji_start_row_message: a money amount when f0D has bit 7, else the item
  * byte f0E, else mode 2) and sets flag 0x400 + f0C, or posts f0E through Player_post_request when f0D is 0; step 2 waits for bit 27 of
  * D_80098A58 to clear, releases the player (Actor_work_clear, f184 cleared, flag 2) and restarts the record at state 1.
@@ -1118,7 +1118,7 @@ void Stg_award_b_give(StgRec *obj) {
 
     switch (obj->f09) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
@@ -1284,7 +1284,7 @@ void Stg_hold_marker_cycle_sprite_u(StgFx *fx);
 /* Step 1 of the hold marker's f08 table (St10_hold_marker_handlers[1], after Stg_hold_marker_init): f08++ once the player's current selection
  * (D_800B5334) is this record. Every frame its point is f38 when f3 is 0, else the halfwords +0x1C/+0x1E/+0x20, and for f3
  * nonzero and not 3 it first steps the sprite (Stg_hold_marker_cycle_sprite_u); then it queues the marker at that point as a near
- * object (func_800341BC). Same family as the
+ * object (Nearobj_append_single). Same family as the
  * st0c and st11 copies (relocation-masked match). */
 void Stg_hold_marker_wait_interact(StgRec *h) {
     StgFx *obj = (StgFx *)h;
@@ -1307,5 +1307,5 @@ void Stg_hold_marker_wait_interact(StgRec *h) {
             Stg_hold_marker_cycle_sprite_u(obj);
         }
     }
-    func_800341BC((u8 *)&sp, 0x28, 0, 0x8000, obj->pool_id, (u8 *)(StgRec *)obj + 0x48 /* PS1-layout */, 0x04000000, 0, 0x80);
+    Nearobj_append_single((u8 *)&sp, 0x28, 0, 0x8000, obj->pool_id, (u8 *)(StgRec *)obj + 0x48 /* PS1-layout */, 0x04000000, 0, 0x80);
 }

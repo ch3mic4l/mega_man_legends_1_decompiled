@@ -22,7 +22,7 @@
 void Cd_enqueue_7_id(u32 id);
 extern u8 St1b_route_segment_origins[];
 
-/* Switch on the byte at +0xEC. 2: by state. 0: if D_80098A58 mask 0x08000000 is clear: func_80053A08(0, 0x17), f44 = 0, state++. 1: if the byte at +0xEE has mask 1 clear and D_80098A58 mask 0x08000000 is clear: state = 2, Cd_enqueue_7_id(0x140006). 2: func_80053A08(0, 0x16), state++. 3: if D_80098A58 mask 0x08000000 is clear: f09 = 0, Sound_queue_command_at(0x17C, pos), f44 = 0, Stg_route_aim_point(rec), state = 0. 5, 7, 10: test mask 2, 4, 8 of the byte at +0xEE. If it is clear: state++. Else: if the byte at +0xEF == 0: Sound_queue_command_at(0x17D, pos), the byte at +0xEF = 1; f44 = 0 whether or not that ran. Then if state != 0: f09 = 0; if f44 == 0: Sound_queue_command_at(0x17C, pos); then, f44 or not, the byte at +0xEF = 0; Stg_route_aim_point(rec); state = 0 (case 10 then calls Cd_enqueue_7_id(0x140009)). 12: state 0: if the byte at +0xEF == 0: Sound_queue_command_at(0x17D, pos), the byte at +0xEF = 1; if D_80098A58 mask 0x08000000 is clear: state++, func_80053A08(0, 0x18), d = Math_distance_3s16_rec(St1b_route_segment_origins + the byte at +0xEC * 8, St1b_route_segment_origins + 0x10 + the byte at +0xEC * 8), the words at +0xDC and +0xE0 = d, f44 = 0. State 1: if D_80098A58 mask 0x08000000 is clear: f09 = 4, Sound_queue_command_at(0x17B, pos), state++. Any other state: if the byte at +0xED != 0 it is decremented; else f09 = 1, f4C = 0xF, Sound_queue_command_at(0x17E, pos), state = 0. 13: if f44 > 0: Actor_move_by_heading(rec, f44, 0, 0), f44 -= f4C; else f03 = 1, f44, f08, f09, state = 0, D_800C1B89[0] = 0xC, D_800C1B8A[0] = 0. Default: f09 = 0, Stg_route_aim_point(rec).
+/* Switch on the byte at +0xEC. 2: by state. 0: if D_80098A58 mask 0x08000000 is clear: Moji_start_stage_message(0, 0x17), f44 = 0, state++. 1: if the byte at +0xEE has mask 1 clear and D_80098A58 mask 0x08000000 is clear: state = 2, Cd_enqueue_7_id(0x140006). 2: Moji_start_stage_message(0, 0x16), state++. 3: if D_80098A58 mask 0x08000000 is clear: f09 = 0, Sound_queue_command_at(0x17C, pos), f44 = 0, Stg_route_aim_point(rec), state = 0. 5, 7, 10: test mask 2, 4, 8 of the byte at +0xEE. If it is clear: state++. Else: if the byte at +0xEF == 0: Sound_queue_command_at(0x17D, pos), the byte at +0xEF = 1; f44 = 0 whether or not that ran. Then if state != 0: f09 = 0; if f44 == 0: Sound_queue_command_at(0x17C, pos); then, f44 or not, the byte at +0xEF = 0; Stg_route_aim_point(rec); state = 0 (case 10 then calls Cd_enqueue_7_id(0x140009)). 12: state 0: if the byte at +0xEF == 0: Sound_queue_command_at(0x17D, pos), the byte at +0xEF = 1; if D_80098A58 mask 0x08000000 is clear: state++, Moji_start_stage_message(0, 0x18), d = Math_distance_3s16_rec(St1b_route_segment_origins + the byte at +0xEC * 8, St1b_route_segment_origins + 0x10 + the byte at +0xEC * 8), the words at +0xDC and +0xE0 = d, f44 = 0. State 1: if D_80098A58 mask 0x08000000 is clear: f09 = 4, Sound_queue_command_at(0x17B, pos), state++. Any other state: if the byte at +0xED != 0 it is decremented; else f09 = 1, f4C = 0xF, Sound_queue_command_at(0x17E, pos), state = 0. 13: if f44 > 0: Actor_move_by_heading(rec, f44, 0, 0), f44 -= f4C; else f03 = 1, f44, f08, f09, state = 0, D_800C1B89[0] = 0xC, D_800C1B8A[0] = 0. Default: f09 = 0, Stg_route_aim_point(rec).
  * Slot 3 of the route actor's mode table St1b_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_point_event(StgRec *obj) {
     St1bRoute *sub = (St1bRoute *)((u8 *)obj + 0xCC); /* PS1-layout */
@@ -33,7 +33,7 @@ void Stg_route_point_event(StgRec *obj) {
         st = obj->state;
         if (st == 0) {
             if (!(D_80098A58 & 0x08000000)) {
-                func_80053A08(0, 0x17);
+                Moji_start_stage_message(0, 0x17);
                 obj->vel_x = 0;
                 obj->state = obj->state + 1;
             }
@@ -43,7 +43,7 @@ void Stg_route_point_event(StgRec *obj) {
                 Cd_enqueue_7_id(0x140006);
             }
         } else if (st == 2) {
-            func_80053A08(0, 0x16);
+            Moji_start_stage_message(0, 0x16);
             obj->state = obj->state + 1;
         } else if (st == 3) {
             if (!(D_80098A58 & 0x08000000)) {
@@ -125,7 +125,7 @@ void Stg_route_point_event(StgRec *obj) {
             if (!(D_80098A58 & 0x08000000)) {
                 s32 dist;
                 obj->state = obj->state + 1;
-                func_80053A08(0, 0x18);
+                Moji_start_stage_message(0, 0x18);
                 dist = Math_distance_3s16_rec(St1b_route_segment_origins + sub->point * 8, St1b_route_segment_origins + 0x10 + sub->point * 8);
                 *(s32 *)((u8 *)sub + 0x10) = dist; /* PS1-layout */
                 *(s32 *)((u8 *)sub + 0x14) = dist; /* PS1-layout */
@@ -235,7 +235,7 @@ void Stg_route_actor_check_links(StgRec *obj) {
     }
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; calls St1b_facing_actor_handlers[f08](rec); RotMatrixYXZ(rot, the matrix at +0x8C); ScaleMatrix(that matrix, {0x200, 0x200, 0x200}); copies pos to the vector at +0xAC. If f00 mask 1 is set: func_80051B68(rec, 1, -1, 0x20000008). If f00 mask 2 is set: Shadow_queue_actor(rec, 0x104, 0x200, 1).
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls St1b_facing_actor_handlers[f08](rec); RotMatrixYXZ(rot, the matrix at +0x8C); ScaleMatrix(that matrix, {0x200, 0x200, 0x200}); copies pos to the vector at +0xAC. If f00 mask 1 is set: Hit_queue_test(rec, 1, -1, 0x20000008). If f00 mask 2 is set: Shadow_queue_actor(rec, 0x104, 0x200, 1).
  * Kind 1 of the two-entry kind table Flutter_route_and_facing_actor_kinds (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
 void Stg_facing_actor_run(StgFx *fx) {
     s32 scale[3];
@@ -251,7 +251,7 @@ void Stg_facing_actor_run(StgFx *fx) {
     ScaleMatrix((MATRIX *)((u8 *)fx + 0x8C), (VECTOR *)scale); /* PS1-layout */
     *(StgPos *)((u8 *)fx + 0xAC) = ((StgMove *)fx)->pos; /* PS1-layout */
     if (((StgRec *)fx)->f00 & 1) {
-        func_80051B68((u8 *)fx, 1, -1, 0x20000008U);
+        Hit_queue_test((u8 *)fx, 1, -1, 0x20000008U);
     }
     if (((StgRec *)fx)->f00 & 2) {
         Shadow_queue_actor((u8 *)fx, 0x104, 0x200, 1);
@@ -663,13 +663,13 @@ void Actor_work_clear(u8 *);
 void Stg_tile_script_step(StgRec *arg0);
 void Stg_tile_event_post_request(void);
 
-/* pl = the player work (D_800B51B0). Switch on f09. 0: if func_80042238(pl) != 0: pl kind = 3, pl f09 = 0, pl f448 = 0x30, the word at +0x0C of pl = 0, f09++. 1 and 4: Stg_tile_script_step(obj); if f0D == 4: f09++. 2: Stg_tile_event_post_request(), f09++. 3: if D_80098A58 mask 0x08000000 is clear: f0C = 2, f0D = 0, f0E = the byte at the address in St1b_tile_scripts[2], f09++. 5: Actor_work_clear(pl); pl f00 |= 2; Sce_flag_clear(0x60D); f0C = 1, f0D = 0, f0E = the byte at the address in St1b_tile_scripts[1]; f08 = 1. */
+/* pl = the player work (D_800B51B0). Switch on f09. 0: if Actor_end_check(pl) != 0: pl kind = 3, pl f09 = 0, pl f448 = 0x30, the word at +0x0C of pl = 0, f09++. 1 and 4: Stg_tile_script_step(obj); if f0D == 4: f09++. 2: Stg_tile_event_post_request(), f09++. 3: if D_80098A58 mask 0x08000000 is clear: f0C = 2, f0D = 0, f0E = the byte at the address in St1b_tile_scripts[2], f09++. 5: Actor_work_clear(pl); pl f00 |= 2; Sce_flag_clear(0x60D); f0C = 1, f0D = 0, f0E = the byte at the address in St1b_tile_scripts[1]; f08 = 1. */
 void Stg_tile_script_event_run(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (obj->f09) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
@@ -887,7 +887,7 @@ void Stg_life_refill_run(StgRec *rec) {
 
     switch (rec->f09) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);

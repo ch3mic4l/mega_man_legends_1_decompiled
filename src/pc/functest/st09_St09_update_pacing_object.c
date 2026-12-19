@@ -110,7 +110,7 @@ void functest_st09_St09_update_pacing_object(void) {
     ft_hook_Sound_queue_command_at = sound;
     ft_hook_RotMatrix = rotate;
     ft_hook_ScaleMatrix = scale;
-    ft_hook_func_800341BC = effect;
+    ft_hook_Nearobj_append_single = effect;
     fm_pattern();
     fm_save(&start);
     for (place = 0; place < 2; place++) for (initial = 0; initial < 4; initial++)
@@ -161,7 +161,7 @@ void functest_st09_St09_update_pacing_object(void) {
     ft_hook_Sound_queue_command_at = NULL;
     ft_hook_RotMatrix = NULL;
     ft_hook_ScaleMatrix = NULL;
-    ft_hook_func_800341BC = NULL;
+    ft_hook_Nearobj_append_single = NULL;
     pc_r4_install(NULL);
     fm_load(&saved);
     fm_save(&actual);

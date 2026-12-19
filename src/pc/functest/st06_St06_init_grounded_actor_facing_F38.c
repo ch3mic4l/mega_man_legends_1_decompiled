@@ -3,7 +3,7 @@
  * set-up. Modelled from the asm, in its order: sh K at +0x56 (-0xC8 / 0x12C), sh 0 at +0x54/+0x58, sh 0x80 at +0x64, sh 0 at +0x48/+0x46/+0x44,
  * lbu/ori 2/sb +0; jal Table_lookup_entry_stage(rec, 0); sw 0x02000200 at +0x158, sw 0x200 at +0x15C, sh 0x4210 at +0x15E, sw 0 at +0x78 (delay slot);
  * jal func_80048E6C(rec); sh v0 at +0x16, sw v0 << 16 at +0x20, sh 0 at +0x6E/+0xB0/+0xB2, sw &D_x at +0x10 (delay slot);
- * jal func_800322A8(rec, 0, 0); sb 0 at +0x09 after the call. The callees are recording doubles: order, arguments and the record as each call
+ * jal Actor_anim_select_yaw_pose(rec, 0, 0); sb 0 at +0x09 after the call. The callees are recording doubles: order, arguments and the record as each call
  * sees it are checked, then the whole 0x400-byte image (f09 is written only after the last call). */
 #include "ftcov.h"
 #include "common.h"

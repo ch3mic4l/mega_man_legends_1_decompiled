@@ -68,7 +68,7 @@ void Stg_start_first_script_cursor_f(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_start_second_script_cursor_f(void *arg0, StgInitB *arg1, s32 arg2);
 void Stg_step_model_row_script_pair_2A_40_b(u8 *, void *);
 void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
-void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 void func_80032488(void *rec);
 extern u8 D_800C4C48[];
 
@@ -191,7 +191,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
      */
     a = (u8)obj->anim_id;
     if (a != obj->prev_anim_id) {
-        func_800322A8((u8 *)obj, a, t->f02);
+        Actor_anim_select_yaw_pose((u8 *)obj, a, t->f02);
         return;
     }
     func_80032488(obj);
@@ -374,7 +374,7 @@ void St17_group_0B_step_timed_text(ObjHdr *h) {
             obj->f0D = 0;
             St17_text_pair_select_first_c(cur, 0);
             St17_text_pair_select_second_c(cur, 0);
-            func_800322A8((u8 *)obj, 5, 0);
+            Actor_anim_select_yaw_pose((u8 *)obj, 5, 0);
         } else if ((u32)(D_800C4C58 - 0x16) < 0x28 || D_800C4C58 >= 0x1AF) {
             func_80032488(obj);
         }
@@ -448,21 +448,21 @@ void St17_group_0B_init_scene_variant_actor(StgRec *obj) {
     Table_lookup_entry_stage((u8 *)obj, NULL);
     switch (D_800C4C50) {
     case 2:
-        func_800322A8((u8 *)obj, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 1, 0);
         obj->f09 = 1;
         break;
     case 4:
         obj->pos.z = 0xFA;
-        func_800322A8((u8 *)obj, 3, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 3, 0);
         obj->f09 = 3;
         break;
     case 8:
         obj->pos.z = 0xF0;
-        func_800322A8((u8 *)obj, 4, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 4, 0);
         obj->f09 = 4;
         break;
     case 11:
-        func_800322A8((u8 *)obj, 7, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 7, 0);
         obj->f09 = 5;
         obj->f0D = (u8) obj->f0D + 1;
         break;
@@ -507,7 +507,7 @@ void St17_group_0B_cue_script_pairs_03_to_05(StgRec *obj) {
     cursor = (St19Ent *)obj->f4E0;
 
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 2, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 2, 0);
         Stg_select_halfword_script_pair((u8 *)obj, cursor, 3);
         obj->f0D = 0;
         obj->state += 1;
@@ -552,11 +552,11 @@ void St17_group_0B_cue_script_pairs_08_and_09(StgRec *actor) {
         actor->f0D = 0;
         return;
     case 0x50:
-        func_800322A8((u8 *)actor, 5, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 5, 0);
         actor->f0D = 0;
         return;
     case 0x78:
-        func_800322A8((u8 *)actor, 6, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 6, 0);
         Stg_select_halfword_script_pair((u8 *)actor, cursor, 8);
         actor->f0D = 0;
         return;
@@ -590,7 +590,7 @@ void St17_cue_timed_script_pairs_and_clips(StgRec *actor) {
         Stg_select_halfword_script_pair((u8 *)actor, cursor, 0xD);
         break;
     case 0xB9:
-        func_800322A8((u8 *)actor, 7, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 7, 0);
         actor->f0D = 0;
         break;
     /* 0xC8 and 0x104 (and 0x5A and 0x168 below) keep separate, identical bodies: grouping either pair as one case changes 20 listing lines (22 for the other) and the size. */
@@ -605,7 +605,7 @@ void St17_cue_timed_script_pairs_and_clips(StgRec *actor) {
         Stg_select_halfword_script_pair((u8 *)actor, cursor, 0xF);
         break;
     case 0x140:
-        func_800322A8((u8 *)actor, 8, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 8, 0);
         Stg_select_halfword_script_pair((u8 *)actor, cursor, 0xA);
         actor->f0D = 0;
         break;
@@ -764,7 +764,7 @@ void St17_init_group_orbit_actor(StgRec *obj) {
     c->f02 = 0x80;
     c->f04 = 0x3C;
     c->f06 = 0;
-    func_800322A8((u8 *)obj, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)obj, 0, 0);
     obj->f08 = 1;
     obj->f09 = 0;
     obj->state = 0;
@@ -788,7 +788,7 @@ void St17_step_orbit_actor(StgRec *actor) {
     /* NEEDED: no first cast: 14 lines, 284 vs 276 B; no call-argument cast:
      * 5 lines, 284 vs 276 B (the fAC view is signed, the asm reads it with lbu). */
     if ((u8)actor->anim_id != actor->prev_anim_id) {
-        func_800322A8((u8 *)actor, (u8)actor->anim_id, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, (u8)actor->anim_id, 0);
     } else {
         func_80032488(actor);
     }
@@ -837,7 +837,7 @@ extern s16 St17_orbit_near_point_radii[];
 
 /* Refreshes the orbit actor's eight near-object points (St17_step_orbit_actor, outside f08 2 and f09 3): for each it clears
  * its St17_orbit_near_hit_entries hit entry, copies the joint position St17_orbit_near_joint_indices selects (+0x180) to St17_orbit_near_point_slots and appends it with
- * func_800341BC (the St17_orbit_near_point_radii value, the actor's byte 1, that hit entry). Only the first point passes 0 as the last argument. */
+ * Nearobj_append_single (the St17_orbit_near_point_radii value, the actor's byte 1, that hit entry). Only the first point passes 0 as the last argument. */
 void St17_orbit_actor_append_near_points(StgRec *actor) {
     u32 point;
 
@@ -845,9 +845,9 @@ void St17_orbit_actor_append_near_points(StgRec *actor) {
         *(u32 *)(St17_orbit_near_hit_entries + (point << 3)) = 0; /* PS1-layout */
         *(SVECTOR *)&St17_orbit_near_point_slots[point * 8] = *(SVECTOR *)((u8 *)actor + 0x180 + St17_orbit_near_joint_indices[point] * 8); /* PS1-layout */
         if (point == 0) {
-            func_800341BC(St17_orbit_near_point_slots, St17_orbit_near_point_radii[point], 0, 0x8000, ((u8 *)actor)[1], St17_orbit_near_hit_entries, 0x04080000, 0, 0); /* PS1-layout */
+            Nearobj_append_single(St17_orbit_near_point_slots, St17_orbit_near_point_radii[point], 0, 0x8000, ((u8 *)actor)[1], St17_orbit_near_hit_entries, 0x04080000, 0, 0); /* PS1-layout */
         } else {
-            func_800341BC(&St17_orbit_near_point_slots[point * 8], St17_orbit_near_point_radii[point], 0, 0x8000, ((u8 *)actor)[1], &St17_orbit_near_hit_entries[point * 8], 0x04080000, 0, 0x80); /* PS1-layout */
+            Nearobj_append_single(&St17_orbit_near_point_slots[point * 8], St17_orbit_near_point_radii[point], 0, 0x8000, ((u8 *)actor)[1], &St17_orbit_near_hit_entries[point * 8], 0x04080000, 0, 0x80); /* PS1-layout */
         }
     }
 }
@@ -1335,7 +1335,7 @@ void St17_cursor_effect_start(StgRec *obj) {
     u32 i;
     StgCursorFx *cursor = &((St17CursorRec *)obj)->cursor;
 
-    func_800322A8((u8 *)obj, 9, 0);
+    Actor_anim_select_yaw_pose((u8 *)obj, 9, 0);
     cursor->f02 = 0x96;
     obj->vel_x = 0x280;
     cursor->f04 = 0;
@@ -1358,7 +1358,7 @@ void St17_cursor_effect_start(StgRec *obj) {
     u32 i;
     StgCursorFx *cursor = &((St17CursorRec *)obj)->cursor;
 
-    func_800322A8((u8 *)obj, 9, 0);
+    Actor_anim_select_yaw_pose((u8 *)obj, 9, 0);
     cursor->f02 = 0x96;
     obj->vel_x = 0x280;
     cursor->f04 = 0;
@@ -1625,7 +1625,7 @@ void St17_step_scene_actor(ObjHdr *h) {
     PS1_FN(StgFnScene3, St17_scene_approach_actor_states[obj->f08])(
         obj, (StgRec *)D_800C4C48, &((St17SceneSparkActor *)obj)->spark.effect_handle);
     if ((u8)obj->anim_id != obj->prev_anim_id) {
-        func_800322A8((u8 *)obj, (u8)obj->anim_id, obj->f0D);
+        Actor_anim_select_yaw_pose((u8 *)obj, (u8)obj->anim_id, obj->f0D);
     } else {
         func_80032488(obj);
     }

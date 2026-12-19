@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic fixtures. st0b St0b_step_lake_sway_phase_0 (168 B asm, MATCHING; m7-stgapply65 r1): lbu +0xA; when it is 0,
- * func_800322A8(rec, 0, 0), then lbu D_800C4C50 (after the call): when it is 2, lbu +0xD, +1, sb +0xD, else sb 0 to +0xD;
+ * Actor_anim_select_yaw_pose(rec, 0, 0), then lbu D_800C4C50 (after the call): when it is 2, lbu +0xD, +1, sb +0xD, else sb 0 to +0xD;
  * then lbu +0xA (after the call), +1, sb +0xA. Then always: lbu D_800C4C48[8] (the byte D_800C4C50 is) and, when it is 2,
  * lw of the word at D_800C4C48 + 0x10: when that is 0xDE, sb 0 to +0xD.
  * Cases: +0xA is 0 on half the cases; D_800C4C50 is 2 or not, and the callee may change it (so the read after the call

@@ -52,10 +52,10 @@ void functest_st00_Stg_step_breakable_ruin_hit(void) {
     static u8 saved[PS1_RAM_SIZE], expected[PS1_RAM_SIZE];
     static const u16 ys[]={0,1,0x27,0x28,0x29,0x100,0x8000,0xFFFF};
     FtGenHook *old_math=ft_hook_st00_Stg_breakable_tip_over; FtGenHook *old_gen=ft_gen_hook; FtFlagQuery *old_flag=ft_hook_Sce_flag_test;
-    FtSound *old_sound=ft_hook_Sound_queue_command_at; FtEffect41BC *old_effect=ft_hook_func_800341BC;
+    FtSound *old_sound=ft_hook_Sound_queue_command_at; FtEffect41BC *old_effect=ft_hook_Nearobj_append_single;
     unsigned y,mode,k,selected,fc,bearing;
     memcpy(saved,ps1ram,sizeof(saved));r=ps1ram+REC;
-    ft_hook_st00_Stg_breakable_tip_over=generic;ft_gen_hook=generic;ft_hook_Sce_flag_test=flag;ft_hook_Sound_queue_command_at=sound;ft_hook_func_800341BC=effect;
+    ft_hook_st00_Stg_breakable_tip_over=generic;ft_gen_hook=generic;ft_hook_Sce_flag_test=flag;ft_hook_Sound_queue_command_at=sound;ft_hook_Nearobj_append_single=effect;
     for(y=0;y<sizeof(ys)/sizeof(ys[0]);y++)for(mode=0;mode<5;mode++)for(k=0;k<2;k++)
     for(selected=0;selected<2;selected++)for(fc=0;fc<2;fc++)for(bearing=0;bearing<2;bearing++) {
         u8 *er,*cell;u32 hit,w,sel;u16 v; unsigned kill;
@@ -83,6 +83,6 @@ void functest_st00_Stg_step_breakable_ruin_hit(void) {
         st00__Stg_step_breakable_ruin_hit((StgRec *)r);
         FT_CHECK(seen==count);FT_CHECK(memcmp(ps1ram,expected,sizeof(expected))==0);
     }
-    ft_hook_st00_Stg_breakable_tip_over=old_math;ft_gen_hook=old_gen;ft_hook_Sce_flag_test=old_flag;ft_hook_Sound_queue_command_at=old_sound;ft_hook_func_800341BC=old_effect;
+    ft_hook_st00_Stg_breakable_tip_over=old_math;ft_gen_hook=old_gen;ft_hook_Sce_flag_test=old_flag;ft_hook_Sound_queue_command_at=old_sound;ft_hook_Nearobj_append_single=old_effect;
     memcpy(ps1ram,saved,sizeof(saved));
 }

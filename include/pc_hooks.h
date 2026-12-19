@@ -65,7 +65,7 @@ void *pc_hook_marker_make(void *pos, unsigned a, unsigned b, int n, unsigned w);
 /* Stg_spawn_type_0B of the stage-18 overlay, called from main's Scene_make_takeoff_pool_slot (src/main/game_envelope.c): the overlay is loaded whenever that record's state word is 0xA. The PC build reaches it by address (PS1_FN). */
 void pc_hook_st18_pool_slot_make(void);
 
-/* The collision test queue (func_80051B68, src/ovl/st03/text_80111524.c, func_80111F98): the original passes three of the function's four arguments, and the fourth, `val` (the hit
+/* The collision test queue (Hit_queue_test, src/ovl/st03/text_80111524.c, func_80111F98): the original passes three of the function's four arguments, and the fourth, `val` (the hit
  * record's value: Contact_run_queue hands it to Contact_test_object, which adds its low byte to the target's word +0x188 and ORs in the rest), is a3 as the spawn handler and rand left it, a stale
  * register with no constant value. The PC side makes the typed four-argument call with val 0: the project's native residue policy (src/pc/runtime/hooks.c), not a proven PS1 value. `rec` is a
  * `u8 *` (the object's record). */

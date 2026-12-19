@@ -711,7 +711,7 @@ extern u32 D_800BC7F0;
 extern u8 St17_scene_2A_spawn_record[];
 extern u8 St17_scene_2A_camera_commands[];
 extern u8 St17_scene_2A_cues[];
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Camera_init_scene_motion(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -738,7 +738,7 @@ void St17_prepare_scene_2A_stream(StgRec *obj) {
         obj->f05 = obj->f05 + 1;
         break;
     case 1:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             Fade_start_task(1);
             obj->f05 = obj->f05 + 1;
         }

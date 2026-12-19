@@ -30,7 +30,7 @@ void Subcity_step_street_messages(StgFx *ctl) {
         return;
     case 1:
         if (D_800B51C8[0] < St1d_street_message_entry_z_thresholds[D_800C1B61[0]]) {
-            func_80053A08(4, 1);
+            Moji_start_stage_message(4, 1);
             Sce_flag_set(0x64U);
             ((StgRec *)ctl)->f09 = (((StgRec *)ctl)->f09 + 1);
             return;
@@ -50,7 +50,7 @@ void Subcity_step_street_messages(StgFx *ctl) {
         break;
     case 4:
         if (!(D_80098A58 & 0x800000)) {
-            func_80053A08(4, 3);
+            Moji_start_stage_message(4, 3);
             ((StgRec *)ctl)->f09 = (((StgRec *)ctl)->f09 + 1);
             return;
         }
@@ -67,7 +67,7 @@ void Subcity_step_street_messages(StgFx *ctl) {
 /* Step handler (a state machine on the byte f09 of the record, f08 = 1 ends it) of a stage object that waits on scene flags
  * and the pad/button word D_80098A58, with the table Subcity_street_message_flags picking a flag by the byte D_800C1B61[0]. State 0: while that
  * flag (Sce_flag_test) is clear go to state 1, else finish. State 1: wait for the flag to be set. State 2: wait until bit
- * 0x08000000 of D_80098A58 clears. State 3: count how many of the three flags in Subcity_key_count_flags are set, call func_80053A08 with
+ * 0x08000000 of D_80098A58 clears. State 3: count how many of the three flags in Subcity_key_count_flags are set, call Moji_start_stage_message with
  * 4 and that count + 3, and when all three are set set scene flag 0x2B (Sce_flag_set) and call Game_advance_pending_chapter; then state 4:
  * wait until bit 0x800000 of D_80098A58 clears and finish. What the flags and the object stand for has not been read, so the
  * function keeps its func_ name. */
@@ -103,7 +103,7 @@ void Subcity_step_key_count(StgFx *fx) {
                 found++;
             }
         }
-        func_80053A08(4, found + 3);
+        Moji_start_stage_message(4, found + 3);
         if (found == 3) {
             Sce_flag_set(0x2B);
             Game_advance_pending_chapter();

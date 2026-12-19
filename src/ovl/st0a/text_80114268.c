@@ -18,7 +18,7 @@ void Stg_particle_fade_step(StgRec *);
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
+s32 Moji_start_stage_message(s32, s32);
 extern s8 D_800C1B10;
 void St0a_woods_boss_release(StgRec *arg0);
 void Pool_release_small_effect(u8 *arg0);
@@ -251,7 +251,7 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 St0a_near_walk_speeds[];
 void Table_lookup_entry_alt(u8 *rec, u8 *key);
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 void func_80032488(void *);
 void Actor_move_by_heading(u8 *, s32, s32, s32);
 extern u8 D_800C4C51;
@@ -324,7 +324,7 @@ void Sce_flag_set(u32 n);
 void Fade_start_task(u32);
 void Pool_defer_classC0_free(u8 *);
 s32 Player_disable_hits_if_alive(void);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 extern s16 D_800C3560[];
 extern s16 D_800C3562[];
 extern s16 D_800C3564[];
@@ -386,7 +386,7 @@ void Stg_step_woods_boss_exit_cue(StgFx *fx) {
     }
 }
 
-/* Scripted step, state in f08. 0: while the player's pos.x is below -0x7CF: nothing (the step returns); at -0x7CF or more, Player_disable_hits_if_alive nonzero sets mask 0x40 in the player's fBD and advances, zero releases the record (Pool_defer_classC0_free). 1: when func_80042238 (player) is nonzero: the player's kind = 3, f09 = 0, advance. 2: func_80053A08 (0, 0xB), advance. 3: when mask 0x08000000 of D_80098A58 is clear: Fade_start_task (0xA), advance. 4: when Fade_timer is 0, advance. 5: Actor_work_clear (player); D_800C356C[0] = 2, Stage_request_stage = 7, Stage_request_entry = 5, the entries D_800C3560, 3562, 3564, 356A and 356D [0] = 0 and D_800C3571[0] = D_800C3570[0] = 0xFF; the record is released. */
+/* Scripted step, state in f08. 0: while the player's pos.x is below -0x7CF: nothing (the step returns); at -0x7CF or more, Player_disable_hits_if_alive nonzero sets mask 0x40 in the player's fBD and advances, zero releases the record (Pool_defer_classC0_free). 1: when Actor_end_check (player) is nonzero: the player's kind = 3, f09 = 0, advance. 2: Moji_start_stage_message (0, 0xB), advance. 3: when mask 0x08000000 of D_80098A58 is clear: Fade_start_task (0xA), advance. 4: when Fade_timer is 0, advance. 5: Actor_work_clear (player); D_800C356C[0] = 2, Stage_request_stage = 7, Stage_request_entry = 5, the entries D_800C3560, 3562, 3564, 356A and 356D [0] = 0 and D_800C3571[0] = D_800C3570[0] = 0xFF; the record is released. */
 void Stg_step_woods_return_to_stage7(StgFx *fx) {
     StgRec *rec = (StgRec *)fx;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -404,14 +404,14 @@ void Stg_step_woods_return_to_stage7(StgFx *fx) {
         Pool_defer_classC0_free((u8 *)rec);
         return;
     case 1:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             rec->f08++;
         }
         return;
     case 2:
-        func_80053A08(0, 0xB);
+        Moji_start_stage_message(0, 0xB);
         rec->f08++;
         return;
     case 3:

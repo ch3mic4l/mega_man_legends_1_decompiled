@@ -14,7 +14,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 void Stg_spawn_list_by_index(s32);
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 void St03_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
@@ -23,7 +23,7 @@ void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
+s32 Moji_start_stage_message(s32, s32);
 extern s8 D_800C1B10;
 void Pool_defer_class60_free(u8 *arg0);
 void Pool_release_small_effect(u8 *arg0);
@@ -102,7 +102,7 @@ extern u8 St03_skip_52A_spawn_records[];
 extern u8 St03_skip_52A_scene_cues[];
 void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene);
 void Stg_run_row_handler_b(StgHdlRec *scene);
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 void func_80032488(void *);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *rec);
@@ -197,7 +197,7 @@ extern u8 St03_near_walk_speeds[];
 extern u32 St03_forest_script_actor_handlers[];
 void St03_dispatch_forest_script_actor(ObjHdr *h);
 extern u32 St03_forest_script_actor_mode_handlers[];
-void func_80051B68(u8 *, s32, s32, u32);
+void Hit_queue_test(u8 *, s32, s32, u32);
 void St03_forest_script_actor_run(StgRec *rec);
 void St03_defer_record_3C0_free_A8D4(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC(StgRec *rec);
@@ -209,7 +209,7 @@ extern s16 D_801170A8;
 void Stg_forest_script_walk_on_cue(StgRec *rec);
 extern s32 St03_dialog_actor_reach_box;
 void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 void St03_init_dialog_actor_on_floor(StgRec *rec);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
@@ -254,7 +254,7 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
     switch (((StgRec *)rec)->f08) {
     case 0:
         St03_init_forest_dialog_lead((StgRec *)rec);
-        func_800322A8(rec, 1, 0);
+        Actor_anim_select_yaw_pose(rec, 1, 0);
         ((StgRec *)rec)->f09 = 0;
         ((StgRec *)rec)->state = 0x46;
         ((StgRec *)rec)->f08++;
@@ -264,16 +264,16 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
         St03_play_lead_walk_sound((StgRec *)rec);
         ((StgRec *)rec)->state--;
         if (((StgRec *)rec)->state == 0) {
-            func_800322A8(rec, 8, 0);
-            func_80053A08(0, 0xB1);
+            Actor_anim_select_yaw_pose(rec, 8, 0);
+            Moji_start_stage_message(0, 0xB1);
             ((StgRec *)rec)->f09 = 0;
             ((StgRec *)rec)->f08++;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            func_800322A8(rec, 8, 0);
-            func_80053A08(0, 0xB2);
+            Actor_anim_select_yaw_pose(rec, 8, 0);
+            Moji_start_stage_message(0, 0xB2);
             ((StgRec *)rec)->f09 = 0;
             ((StgRec *)rec)->f08++;
         }
@@ -286,8 +286,8 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
         break;
     case 4:
         if (D_800C4C51 == 2) {
-            func_800322A8(rec, 8, 0);
-            func_80053A08(0, 0xB4);
+            Actor_anim_select_yaw_pose(rec, 8, 0);
+            Moji_start_stage_message(0, 0xB4);
             ((StgRec *)rec)->f09 = 0;
             ((StgRec *)rec)->f08++;
         }
@@ -300,15 +300,15 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
         break;
     case 6:
         if (D_800C4C51 == 4) {
-            func_800322A8(rec, 8, 0);
-            func_80053A08(0, 0xB6);
+            Actor_anim_select_yaw_pose(rec, 8, 0);
+            Moji_start_stage_message(0, 0xB6);
             ((StgRec *)rec)->f09 = 0;
             ((StgRec *)rec)->f08++;
         }
         break;
     case 7:
         if (!(D_80098A58 & 0x08000000)) {
-            func_800322A8(rec, 1, 0);
+            Actor_anim_select_yaw_pose(rec, 1, 0);
             ((StgRec *)rec)->f09 = 0;
             ((StgRec *)rec)->state = 0x3C;
             ((StgRec *)rec)->f08++;
@@ -336,15 +336,15 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
     default:
         break;
     }
-    func_80051B68(rec, 1, -1, 0U);
+    Hit_queue_test(rec, 1, -1, 0U);
 }
 
 void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 
 /* Set-up: f64 = 0x40, f00 |= 2, Table_lookup_entry_stage(rec, rec + 3), f158 = 0x021A021A, the word at f15C = 0x21A, f15E = 0x4210, f78 = 0;
- * pos.y = func_80048E6C(rec) with f20 = pos.y << 16; f6E, fB0, fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
+ * pos.y = func_80048E6C(rec) with f20 = pos.y << 16; f6E, fB0, fB2 = 0; Actor_anim_select_yaw_pose(rec, 0, 0); f09 = 0. */
 void St03_init_forest_dialog_lead(StgRec *rec) {
     s32 new_y;
 
@@ -361,7 +361,7 @@ void St03_init_forest_dialog_lead(StgRec *rec) {
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;
-    func_800322A8((u8 *)rec, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)rec, 0, 0);
     rec->f09 = 0;
 }
 
@@ -422,7 +422,7 @@ void St03_init_fast_walk_actor(StgRec *rec) {
         rec->f09 = 5;
     }
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-    func_800322A8((u8 *)rec, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)rec, 0, 0);
     St03_fast_walk_actor_frame_update(rec);
 }
 
@@ -431,7 +431,7 @@ extern u32 St03_fast_walk_substate_handlers[];
 /* Per-frame update of an st03 record: saves pos/fix/rot as pos2/fix2/rot2, seeds sub.f2/sub.cnt with rand() and runs the
  * f09 handler of St03_fast_walk_substate_handlers; sub.flags mask 0x01 resets state and f0B and is dropped (f09 is stored
  * again only when it is 0, as in the original). Then restarts the animation when fAC
- * changed (else func_80032488), calls Shadow_queue_actor when f00 mask 0x02 is set, and ends with func_80051B68(rec, 3, -1, 0). */
+ * changed (else func_80032488), calls Shadow_queue_actor when f00 mask 0x02 is set, and ends with Hit_queue_test(rec, 3, -1, 0). */
 void St03_fast_walk_actor_frame_update(StgRec *rec) {
     rec->prev_anim_id = rec->anim_id;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -449,14 +449,14 @@ void St03_fast_walk_actor_frame_update(StgRec *rec) {
         rec->sub.flags = rec->sub.flags & 0xFFFE;
     }
     if (rec->prev_anim_id != (u8)rec->anim_id) {
-        func_800322A8((u8 *)rec, (u8)rec->anim_id, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, (u8)rec->anim_id, 0);
     } else {
         func_80032488(rec);
     }
     if (rec->f00 & 2) {
         Shadow_queue_actor((u8 *)rec, 0x30, 0x200, 0);
     }
-    func_80051B68((u8 *)rec, 3, -1, 0);
+    Hit_queue_test((u8 *)rec, 3, -1, 0);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -474,8 +474,8 @@ void St03_step_idle(StgRec *rec) {
 }
 
 /* A two-state approach handler (the same turn as St03_step_fast_walk_to_near_object):
- * state 0 clears +0xAC, sets the turn limit +0x64 = 0x20 and steps to state 1; states 0 and 1 copy the position of the near-object +0x0C names (func_80036294) to +0x354 and turn
- * +0x56 toward it by func_80031BEC's angle; any other state does nothing. Entered at 0x8010D404 (St03_fast_walk_substate_handlers[2]) and, through the `nop` before it, as
+ * state 0 clears +0xAC, sets the turn limit +0x64 = 0x20 and steps to state 1; states 0 and 1 copy the position of the near-object +0x0C names (Nearobj_lookup_id) to +0x354 and turn
+ * +0x56 toward it by Bearing_step_yaw's angle; any other state does nothing. Entered at 0x8010D404 (St03_fast_walk_substate_handlers[2]) and, through the `nop` before it, as
  * Stg_face_near_obj_step (0x8010D400, Stg_roamer_frame's call). */
 void St03_step_face_near_object(StgRec *rec) {
     s32 st;
@@ -491,9 +491,9 @@ void St03_step_face_near_object(StgRec *rec) {
         rec->anim_id = 0;
         rec->f64 = 0x20;
     case 1:
-        target = (StgRec *)func_80036294(rec->f0C);
+        target = (StgRec *)Nearobj_lookup_id(rec->f0C);
         *(StgPos *)(sub + 0xC) = target->pos; /* PS1-layout */
-        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64); /* PS1-layout */
+        turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64); /* PS1-layout */
         rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
         break;
     }
@@ -519,7 +519,7 @@ void St03_step_face_player_and_wait_cue(StgRec *rec) {
         rec->f64 = 0x20;
     case 1:
         *(StgPos *)(sub + 0xC) = pl->pos; /* PS1-layout */
-        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64); /* PS1-layout */
+        turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64); /* PS1-layout */
         rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
         if (((u32)turn << 0x10) != 0) {
             return;
@@ -561,10 +561,10 @@ void St03_step_fast_walk_to_near_object(StgRec *rec) {
         rec->anim_id = 1;
         rec->vel_x = 0x30;
         rec->f64 = 0x20;
-        target = (StgRec *)func_80036294(rec->f0C);
+        target = (StgRec *)Nearobj_lookup_id(rec->f0C);
         rec->f354 = target->pos;
     }
-    rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64)) & 0xFFF;
+    rec->f56 = ((u16)rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64)) & 0xFFF;
     Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
     if (rec->fA6 == 1) {
         Sound_queue_command(0x10D, 0, 0);
@@ -624,10 +624,10 @@ void Stg_step_landing_flutter_dialog(StgRec *obj) {
         obj->anim_id = 0;
         obj->state++;
         /* matching: the heading of the first call is read through a raw view (PS1-layout, f56): through the named field cc1 hoists its load above the store to D_800B5334 */
-        if (func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, *(s16 *)((u8 *)obj + 0x56), 0x800) < 0) {
-            turn = -func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
+        if (Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, *(s16 *)((u8 *)obj + 0x56), 0x800) < 0) {
+            turn = -Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         } else {
-            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
+            turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         }
         obj->f64 = (u32)turn >> 3;
         obj->vel_x = 0;
@@ -635,7 +635,7 @@ void Stg_step_landing_flutter_dialog(StgRec *obj) {
         obj->vel_z = 0;
         break;
     case 1:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
+        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
         obj->f56 = (obj->f56 + turn) & 0xFFF;
         if (D_80098A58 & 0x200000) {
             obj->anim_id = 8;
@@ -643,7 +643,7 @@ void Stg_step_landing_flutter_dialog(StgRec *obj) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
+        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
         obj->f56 = (obj->f56 + turn) & 0xFFF;
         if (obj->fA7 < 0) {
             obj->anim_id = 0;
@@ -698,17 +698,17 @@ void St03_init_fixed_point_walk_actor(StgRec *rec) {
     rec->f10 = 0;
     rec->f09 = 3;
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-    func_800322A8((u8 *)rec, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)rec, 0, 0);
     St03_fixed_point_walk_actor_frame_update(rec);
 }
 
 extern u32 St03_fixed_point_walk_actor_mode_handlers[];
-void func_80051B68(u8 *, s32, s32, u32);
+void Hit_queue_test(u8 *, s32, s32, u32);
 
 /* Slot 1 of the fixed-point walk actor's kind table St03_fixed_point_walk_actor_handlers (after its init St03_init_fixed_point_walk_actor), every frame: snapshots
  * pos/fix/rot, sets colour 0x4210 and a rand() seed over sub.f2/sub.cnt, runs the f09 handler of St03_fixed_point_walk_actor_mode_handlers (1
  * St03_walk_to_fixed_point_set_flag_606); sub mask 0x01 resets f09, state and f0B. Then the animation restart or step,
- * Shadow_queue_actor on f00 mask 0x02 and func_80051B68(rec, 3, -1, 0). Same family as St03_slow_walk_actor_frame_update. */
+ * Shadow_queue_actor on f00 mask 0x02 and Hit_queue_test(rec, 3, -1, 0). Same family as St03_slow_walk_actor_frame_update. */
 void St03_fixed_point_walk_actor_frame_update(StgRec *rec) {
     u8 anim; /* NEEDED: u8 (fAC is a byte); a u32 or s32 local is 2 differing lines (formlint) */
 
@@ -726,14 +726,14 @@ void St03_fixed_point_walk_actor_frame_update(StgRec *rec) {
     }
     anim = rec->anim_id;
     if (rec->prev_anim_id != anim) {
-        func_800322A8((u8 *)rec, (s32) anim, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, (s32) anim, 0);
     } else {
         func_80032488(rec);
     }
     if (rec->f00 & 2) {
         Shadow_queue_actor((u8 *)rec, 0x30, 0x200, 0);
     }
-    func_80051B68((u8 *)rec, 3, -1, 0);
+    Hit_queue_test((u8 *)rec, 3, -1, 0);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -751,7 +751,7 @@ void Stg_advance_from_state_0_clear_fAC_c(StgRec *rec) {
 }
 
 /* State machine on state. 0: state++, fAC = 1, f44 = 0x3C, f64 = 0x20, f354 = (-0xBBB, -1, 0x53B), falls into 1.
- * 1: turns f56 toward the point at +0x354 (func_80031BEC with f56 and f64; f56 is advanced by the result, & 0xFFF), Actor_move_by_heading(rec, f44, 0, 0);
+ * 1: turns f56 toward the point at +0x354 (Bearing_step_yaw with f56 and f64; f56 is advanced by the result, & 0xFFF), Actor_move_by_heading(rec, f44, 0, 0);
  * Sound_queue_command(0x10C, 0, 0) when fA6 == 1; when the squared x/z distance from pos to that point is below 0x800: fAC, f44, f64 = 0, state++,
  * Sce_flag_set(0x606). 2: when mask 0x200000 of D_80098A58 is set: state++, fAC = 8. 3: when fA7 is negative: state--, fAC = 0. */
 void St03_walk_to_fixed_point_set_flag_606(StgRec *rec) {
@@ -775,7 +775,7 @@ void St03_walk_to_fixed_point_set_flag_606(StgRec *rec) {
         rec->f354.z = 0x53B;
         /* fallthrough */
     case 1:
-        rec->f56 = ((u16) rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64)) & 0xFFF; /* PS1-layout */
+        rec->f56 = ((u16) rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64)) & 0xFFF; /* PS1-layout */
         Actor_move_by_heading((u8 *)rec, (s32) rec->vel_x, 0, 0);
         if (rec->fA6 == 1) {
             Sound_queue_command(0x10C, 0, 0);

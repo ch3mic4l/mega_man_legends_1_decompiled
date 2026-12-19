@@ -24,7 +24,7 @@ s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 extern u32 Ending_slot6_pair_10_script_cursor;
 extern s16 Ending_slot6_pair_10_elapsed_ticks;
 void Stg_actor_run_step_and_animate(StgRec *);
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 void Table_lookup_entry_stage(u8 *, u8 *);
 void Pool_defer_class20_free(u8 *arg0);
 extern s8 D_800B5320;
@@ -95,7 +95,7 @@ void Stg_apply_slot6_vertex_pair_12(StgRec *arg0);
 void Ending_chain_actor_anim_01(StgRec *rec) {
     switch (rec->state) {
     case 0:
-        func_800322A8((u8 *)rec, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 1, 0);
         rec->state++;
         break;
     case 1:
@@ -103,23 +103,23 @@ void Ending_chain_actor_anim_01(StgRec *rec) {
         break;
     case 2:
         if (*PS1_P(u8, rec->f98) == 0) {
-            func_800322A8((u8 *)rec, 2, 0);
+            Actor_anim_select_yaw_pose((u8 *)rec, 2, 0);
             rec->state++;
         }
         break;
     case 3:
         if (*PS1_P(u8, rec->f98) == 0x22) {
-            func_800322A8((u8 *)rec, 3, 0x23);
+            Actor_anim_select_yaw_pose((u8 *)rec, 3, 0x23);
             rec->state++;
         }
         break;
     }
 }
 
-/* If state == 0: func_800322A8(rec, 1, 0); state++. */
+/* If state == 0: Actor_anim_select_yaw_pose(rec, 1, 0); state++. */
 void Stg_start_animation_1_b(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 1, 0);
         r->state++;
     }
 }
@@ -130,7 +130,7 @@ void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Ending_step_actor_anim_04(StgRec *rec) {
     switch (rec->state) {
     case 0:
-        func_800322A8((u8 *)rec, 4, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 4, 0);
         rec->state++;
         break;
     case 1:
@@ -145,28 +145,28 @@ void Ending_step_actor_anim_04(StgRec *rec) {
 }
 
 /* The copy of st18 Stg_start_animation_5: animation 0x5 once at state 0.
- * If state == 0: func_800322A8(rec, 5, 0); state++. */
+ * If state == 0: Actor_anim_select_yaw_pose(rec, 5, 0); state++. */
 void Stg_start_animation_5(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 5, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 5, 0);
         r->state++;
     }
 }
 
 /* The copy of st18 Stg_start_animation_6: animation 0x6 once at state 0.
- * If state == 0: func_800322A8(rec, 6, 0); state++. */
+ * If state == 0: Actor_anim_select_yaw_pose(rec, 6, 0); state++. */
 void Stg_start_animation_6(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 6, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 6, 0);
         r->state++;
     }
 }
 
 /* The copy of st18 Stg_start_animation_7: animation 0x7 once at state 0.
- * If state == 0: func_800322A8(rec, 7, 0); state++. */
+ * If state == 0: Actor_anim_select_yaw_pose(rec, 7, 0); state++. */
 void Stg_start_animation_7(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 7, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 7, 0);
         r->state++;
     }
 }

@@ -166,11 +166,11 @@ extern u8 D_800986D8[];
 void Effect_scale_draw_step(u8 *effect) {
     PS1_FN(ObjFn, Effect_scale_substate_handlers[((StgFx *)effect)->f09])(effect);
     if (((StgFx *)effect)->f3 & 0x40) {
-        func_800341BC(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xA000, ((StgFx *)effect)->pool_id, D_800986D8, 0x10000008, 0, 0x80);
+        Nearobj_append_single(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xA000, ((StgFx *)effect)->pool_id, D_800986D8, 0x10000008, 0, 0x80);
     } else if (((StgFx *)effect)->f3 == 6) {
-        func_800341BC(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, ((StgFx *)effect)->pool_id, D_800986D8, 0x30000000, 0, 0x80);
+        Nearobj_append_single(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, ((StgFx *)effect)->pool_id, D_800986D8, 0x30000000, 0, 0x80);
     } else {
-        func_800341BC(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, ((StgFx *)effect)->pool_id, D_800986D8, 0x10000008, 0, 0x80);
+        Nearobj_append_single(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, ((StgFx *)effect)->pool_id, D_800986D8, 0x10000008, 0, 0x80);
     }
 }
 

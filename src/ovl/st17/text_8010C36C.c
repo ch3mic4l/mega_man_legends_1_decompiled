@@ -86,7 +86,7 @@ extern u32 St17_orbit_vertical_states[];
 void Stg_dispatch_state_b(StgRec *arg0);
 void St17_step_cursor_effect_group_and_anim(StgRec *arg0);
 void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 s32 St17_alloc_kind_effect(StgRec *, s32, void *);
 extern u8 D_800C4C48[];
 extern SVECTOR St17_stage_actor_local_points[7];
@@ -121,7 +121,7 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
         record->vel_z = 0;
         record->f0C = 0;
         record->f0D = 0;
-        func_800322A8((u8 *)record, 9, 0);
+        Actor_anim_select_yaw_pose((u8 *)record, 9, 0);
         record->f08 = record->f08 + 1;
         scene->fA0 = St17_alloc_kind_effect(record, 3, St17_stage_actor_world_points);
         linked = PS1_P(StgRec, scene->fA0);
@@ -234,7 +234,7 @@ void St17_step_actor_z_velocity_limit(StgRec *actor, s32 *unused_subrecord) {
     ((StgMove *)actor)->pos.z = ((StgMove *)actor)->pos.z + actor->vel_z;
     ((StgMove *)actor)->fix.z = (s32)((u32)(s32)((StgMove *)actor)->pos.z << 0x10);
     if (*(u8 *)&actor->anim_id != actor->prev_anim_id) {
-        func_800322A8((u8 *)actor, *(u8 *)&actor->anim_id, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, *(u8 *)&actor->anim_id, 0);
     } else {
         func_80032488(actor);
     }
@@ -294,7 +294,7 @@ PS1_LAYOUT(StgSubWords, 0x1A);
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC, stores rand() in the halfword at
  * sub_words + 0x16, calls St17_set_point_brightness(obj, sub_words, 0xC, 0x4210) and St17_point_actor_states[f08](obj, sub_words). Then
- * calls func_800322A8(obj, fAC, 0) when fAC differs from fAD, else func_80032488(obj), and
+ * calls Actor_anim_select_yaw_pose(obj, fAC, 0) when fAC differs from fAD, else func_80032488(obj), and
  * finally increments the halfword at sub_words + 0x142. */
 void St17_step_point_actor_state_and_clip(StgRec *obj, s32 *sub_words) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
@@ -305,7 +305,7 @@ void St17_step_point_actor_state_and_clip(StgRec *obj, s32 *sub_words) {
     St17_set_point_brightness(obj, (u8 *)sub_words, 0xC, 0x4210);
     PS1_FN(StgFn2, St17_point_actor_states[obj->f08])(obj, (s32 *)sub_words);
     if (*(u8 *)&obj->anim_id != obj->prev_anim_id) {
-        func_800322A8((u8 *)obj, *(u8 *)&obj->anim_id, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, *(u8 *)&obj->anim_id, 0);
     } else {
         func_80032488(obj);
     }
@@ -1392,7 +1392,7 @@ void Stg_update_attachment_spawns(StgRec *actor, StgPoints *points) {
     }
 }
 
-void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
+void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val);
 
 
 /* Rebuilds 16 world positions from actor-relative offsets and registers
@@ -1411,9 +1411,9 @@ void St17_refresh_actor_point_positions_and_links(StgRec *actor, StgPoints *poin
         }
     }
     for (point = 0; point < 0xC; point++) {
-        func_800341BC((u8 *)&points->pts[point], St17_actor_point_offsets[point].w, 0, 0x8000, actor->f01, (u8 *)&points->links[point], 0x04880000, 0, 0x80);
+        Nearobj_append_single((u8 *)&points->pts[point], St17_actor_point_offsets[point].w, 0, 0x8000, actor->f01, (u8 *)&points->links[point], 0x04880000, 0, 0x80);
     }
-    func_80051B68((u8 *)actor, 1, -1, 0);
+    Hit_queue_test((u8 *)actor, 1, -1, 0);
 }
 
 void Cd_enqueue_2(s32, s32, s32);
@@ -1440,7 +1440,7 @@ void St17_step_pending_point_messages(StgRec *controller, StgPoints *points) {
         break;
     case 1:
         if (!(D_80098A58 & 0x800000)) {
-            func_80053A08(4, St17_point_message_ids[points->f13F]);
+            Moji_start_stage_message(4, St17_point_message_ids[points->f13F]);
             points->f141 |= 1U << points->f13F;
             controller->f0B = 2;
         } else if ((points->f141 >> points->f13F) & 1) {
@@ -1845,7 +1845,7 @@ void St17_spawn_mirrored_linked_effects(StgRec *actor, StgFxPair *pair) {
 
 /* Saves pos, fix, rot into pos2, fix2, rot2. When f08 is 0 it ORs f00 with 2, calls
  * Table_lookup_entry_alt(rec, 0), sets f158 = 0x0C000C00, the word at +0x15C = 0xC00 and then f15E = 0x4210,
- * f78 = 0, calls func_800322A8(rec, 0, 0), does f08++ and returns. Otherwise it does, when f09 is
+ * f78 = 0, calls Actor_anim_select_yaw_pose(rec, 0, 0), does f08++ and returns. Otherwise it does, when f09 is
  * 1, pos.z -= 0x18 and fix.x = pos.x << 16, and in either case then calls func_80032488(rec). */
 void St17_init_and_step_model_negative_z(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -1861,7 +1861,7 @@ void St17_init_and_step_model_negative_z(ObjHdr *h) {
         STG_SET_SCALEZ_COLOUR(obj, 0xC00, 0);
         obj->f15E = 0x4210;
         obj->f78 = 0;
-        func_800322A8((u8 *)obj, 0, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 0, 0);
         obj->f08 = obj->f08 + 1;
         return;
     }
@@ -1892,7 +1892,7 @@ void St17_step_state_and_transform_points(ObjHdr *h) {
 
 /* State 0 of St17_scene_descender_states (states 1 and 2 wait for scene step 1, then descend until step 4): sets mask 0x02 of f00, scale 0xC00
  * and colour 0x4210, clears f78/f0C/f44/f48, allocates two kind effects into block[0] and block[1] (St17_alloc_kind_effect),
- * calls func_800322A8 and advances f08. */
+ * calls Actor_anim_select_yaw_pose and advances f08. */
 void St17_init_scene_descender(StgRec *obj, s32 *block) {
     obj->f00 |= 2;
     Table_lookup_entry_alt((u8 *)obj, (u8 *)0);
@@ -1905,7 +1905,7 @@ void St17_init_scene_descender(StgRec *obj, s32 *block) {
     obj->vel_z = 0;
     block[0] = St17_alloc_kind_effect(obj, 1, block + 2);
     block[1] = St17_alloc_kind_effect(obj, 1, block + 0x14);
-    func_800322A8((u8 *)obj, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)obj, 0, 0);
     obj->f08++;
 }
 
@@ -2042,7 +2042,7 @@ void St17_init_actor_at_entry_position(StgRec *actor) {
     actor->scale_xy = 0x0C000C00;
     STG_SET_SCALEZ_COLOUR(actor, 0xC00, 0); /* then f15E is stored on top: one final 0x42100C00 word changes ten lines */
     actor->f15E = 0x4210;
-    func_800322A8((u8 *)actor, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)actor, 0, 0);
 }
 
 extern s32 D_800C4C58;
@@ -2337,10 +2337,10 @@ void St17_spawn_kind5_effect_at_pos_0414(StgRec *obj) {
 extern u8 St17_homing_shot_near_radii[];
 extern u8 St17_homing_shot_near_entry_bits[];
 
-/* Calls func_800341BC on +0x14 with St17_homing_shot_near_radii[f03 * 0x2C], 0, 0x8000, f01, +0xC4 and
+/* Calls Nearobj_append_single on +0x14 with St17_homing_shot_near_radii[f03 * 0x2C], 0, 0x8000, f01, +0xC4 and
  * St17_homing_shot_near_entry_bits[f03 * 0x2C] | 0x040A0000, 0, 0x80, then sets fC4 = 0. */
 void Stg_homing_shot_add_near_entry(StgRec *r) {
-    func_800341BC((u8 *)r + 0x14 /* PS1-layout */, St17_homing_shot_near_radii[r->f03 * 0x2C], 0, 0x8000, r->f01, (u8 *)r + 0xC4 /* PS1-layout */, St17_homing_shot_near_entry_bits[r->f03 * 0x2C] | 0x040A0000, 0, 0x80);
+    Nearobj_append_single((u8 *)r + 0x14 /* PS1-layout */, St17_homing_shot_near_radii[r->f03 * 0x2C], 0, 0x8000, r->f01, (u8 *)r + 0xC4 /* PS1-layout */, St17_homing_shot_near_entry_bits[r->f03 * 0x2C] | 0x040A0000, 0, 0x80);
     r->fC4 = 0;
 }
 
@@ -2432,7 +2432,7 @@ extern u8 St17_sprite_drop_flag8_set_frame_bytes_96[12];
 extern u8 St17_sprite_drop_flag8_set_frame_bytes_97[11];
 /* Sets up the effect record that st05's Stg_sprite_drop_run steps from its table st05's St05_sprite_drop_states (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of St17_sprite_drop_flag8_clear_frame_bytes_96 (flag 8 clear) / St17_sprite_drop_flag8_set_frame_bytes_96 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
- * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
+ * of f0F (1, 2, 0x10, 0x20), starts the effect Nearobj_append_single on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
  * Slot 0 of the sprite drop's state table (by f08) St17_sprite_drop_states. */
 /* Billboard-sprite view of a StgRec (offsets in the comments; all fields >= 2 readers in st17):
@@ -2507,7 +2507,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
     obj->f10 = 0;
     obj->f78 = 0;
     ((St17SpriteRec *)obj)->hit_flags = 0;
-    func_800341BC((u8 *)&obj->pos, ((St17SpriteRec *)obj)->size, 0, 0xA000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */,
+    Nearobj_append_single((u8 *)&obj->pos, ((St17SpriteRec *)obj)->size, 0, 0xA000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */,
                   *(s8 *)&obj->f0E | 0x08000000, 0, 0x80);
     if (Contact_probe_actor((u8 *)obj) != 0) {
         obj->f08 = 2;
@@ -2524,7 +2524,7 @@ extern u8 St17_sprite_drop_flag8_set_frame_bytes_97[]; /* element 1 of St17_spri
 
 /* Per-frame step of a timed record: counts its timer f0B down and animates it (by mask 0x01 of f0F,
  * from the St17_sprite_drop_flag8_clear_frame_bytes_96 / St17_sprite_drop_flag8_set_frame_bytes_96 tables with Shadow_queue_at_ground). It moves while f0B is nonzero and pos.y is
- * negative, else ends (Pool_defer_class60_free). Unless +0xBC has mask 0x02000000 it calls func_800341BC and
+ * negative, else ends (Pool_defer_class60_free). Unless +0xBC has mask 0x02000000 it calls Nearobj_append_single and
  * Contact_probe_actor, then Stage_idx_damage_hit_mask when f0F lacks mask 0x04.
  * Slot 1 of the sprite drop's state table (by f08) St17_sprite_drop_states. */
 void Stg_sprite_drop_step(StgRec *r) {
@@ -2572,7 +2572,7 @@ void Stg_sprite_drop_step(StgRec *r) {
         r->f08 += 1;
         return;
     }
-    func_800341BC((u8 *)&r->pos, ((St17SpriteRec *)r)->size, 0, 0xA000, r->f01, (u8 *)r + 0xBC /* PS1-layout */, *(s8 *)&r->f0E | 0x08000000, 0, 0x80);
+    Nearobj_append_single((u8 *)&r->pos, ((St17SpriteRec *)r)->size, 0, 0xA000, r->f01, (u8 *)r + 0xBC /* PS1-layout */, *(s8 *)&r->f0E | 0x08000000, 0, 0x80);
     ((St17SpriteRec *)r)->hit_flags = 0;
     hit = Contact_probe_actor((u8 *)r);
     if (hit != 0) {
@@ -2723,7 +2723,7 @@ PS1_LAYOUT(StgTrail, 0x104);
  * +0xA4, sets f44, f46, f48 to (dir.vx * 0x19) >> 2, (dir.vy * 0x19) >> 2, (dir.vz * 0x19) >> 2,
  * adds those << 8 to f1C, f20, f24, calls Math_round_fixed_to_s16(&f1C, &pos) and Stg_row_prims_emit, shifts
  * the trail down one entry with pos in the first and copies pos to +0x90..+0x94. After that (also
- * when f0B reached 0), when the mask 0x01 of f00 is set it calls func_800341BC on &pos (0xC0, 0,
+ * when f0B reached 0), when the mask 0x01 of f00 is set it calls Nearobj_append_single on &pos (0xC0, 0,
  * 0xA000, f01, +0x9C, St17_homing_orb_near_entry_bits[f0D] | 0x49000000, 0, 0x80); finally f9C = 0.
  * Slot 2 of the homing orb's f08 table St17_homing_orb_handlers: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
 void Stg_homing_orb_fly(StgRec *r) {
@@ -2786,7 +2786,7 @@ void Stg_homing_orb_fly(StgRec *r) {
         ((St17SpriteRec *)r)->sprite_z = r->pos.z;
     }
     if (r->f00 & 1) {
-        func_800341BC((u8 *)&r->pos, 0xC0, 0, 0xA000, r->f01, (u8 *)r + 0x9C /* PS1-layout */, St17_homing_orb_near_entry_bits[r->f0D] | 0x49000000, 0, 0x80);
+        Nearobj_append_single((u8 *)&r->pos, 0xC0, 0, 0xA000, r->f01, (u8 *)r + 0x9C /* PS1-layout */, St17_homing_orb_near_entry_bits[r->f0D] | 0x49000000, 0, 0x80);
     }
     r->f9C = 0;
 }
@@ -3385,7 +3385,7 @@ void St17_step_target_drift(StgRec *actor, StgDrift *drift) {
 
 /* When the word at +0xBC has any of the mask 0x0A000000 set, sets the mask 0x01 of byte 0 of sub_bytes. Otherwise: when f03 is 0 or 1
  * and either f0C is 0 with pos.x below the halfword at sub_bytes + 0xA or f0C is 1 with pos.x above it, sets that mask too; then, whether
- * or not it did, calls func_800341BC(&pos, 0x40, 0, 0x8000, f01, rec + 0xBC, (halfword at sub_bytes + 0xC) | 0x04000000, 0, (f0E != 0) << 7).
+ * or not it did, calls Nearobj_append_single(&pos, 0x40, 0, 0x8000, f01, rec + 0xBC, (halfword at sub_bytes + 0xC) | 0x04000000, 0, (f0E != 0) << 7).
  * In both cases it then clears the word at +0xBC, and sets the mask 0x01 of byte 0 of sub_bytes when Contact_probe_actor(obj) is nonzero. */
 void St17_check_kind_07_drift_contact(StgRec *obj, u8 *sub_bytes) {
     u8 *effect_word_bytes;
@@ -3411,7 +3411,7 @@ void St17_check_kind_07_drift_contact(StgRec *obj, u8 *sub_bytes) {
             }
         }
         effect_word_bytes = (u8 *)obj + 0xBC; /* PS1-layout */
-        func_800341BC((u8 *)&obj->pos, 0x40, 0, 0x8000, obj->f01, effect_word_bytes, ((StgDrift *)sub_bytes)->fC | 0x04000000, 0, shape_flag);
+        Nearobj_append_single((u8 *)&obj->pos, 0x40, 0, 0x8000, obj->f01, effect_word_bytes, ((StgDrift *)sub_bytes)->fC | 0x04000000, 0, shape_flag);
     }
     ((St17SpriteRec *)obj)->hit_flags = 0;
     if (Contact_probe_actor((u8 *)obj) != 0) {
@@ -3945,7 +3945,7 @@ void St17_init_type_1A_screen_flash(StgRec *rec)
     fx->f22 = St17_screen_flash_frame_bytes_22[fx->f0F * 2]; /* NEEDED: f0F reread for both bytes; one u8 local costs 12 lines, 476 -> 472 B (formlint) */
     fx->f23 = St17_screen_flash_frame_bytes_23[fx->f0F * 2];
     fx->f24 = 0x30;
-    parent = (St17FlashParentPose *)func_80036294((s8)fx->f0C);
+    parent = (St17FlashParentPose *)Nearobj_lookup_id((s8)fx->f0C);
     joint_mtx = parent->joint_mtx[(s8)fx->f0D];
     offset.vx = St17_screen_flash_joint_offsets[(s8)fx->f0D - 1].x;
     offset.vy = 0;
@@ -4065,7 +4065,7 @@ PS1_LAYOUT(Stg113C84Slot, 2);
 /* Decrements f0D; only when it reaches 0: sets f08 = 2 and ORs kind with 2. When D_800C4C50 is not
  * 7 it takes ang = ((rand() & 0xF) + 0x10) << 6, h = ((rand() & 7) + 0xD) << 7, dy = rsin(h) * 0x4B
  * >> 8, a radius of rcos(h) * 0x4B >> 8 and f24 = 0x32; otherwise ang = (rand() & 0x1F) << 6, h =
- * ((rand() & 7) + 0xC) << 7, scale 0x19 with >> 6 and f24 = 0x64. Then with t = func_80036294(f0C):
+ * ((rand() & 7) + 0xC) << 7, scale 0x19 with >> 6 and f24 = 0x64. Then with t = Nearobj_lookup_id(f0C):
  * f1C = t.pos.x + (rcos(ang) * radius >> 0xC), f20 = t.pos.z + (rsin(ang) * radius >> 0xC), f1E =
  * t.pos.y + dy; fills the 12 two-byte entries at +0x28 with (rand() & 0x1F, (rand() & 7) + 0xC);
  * then, when f0B has the mask 0x01, calls Sound_queue_command(0xA4, 0, 0) if rand() & 1 is nonzero, else
@@ -4104,7 +4104,7 @@ void St17_activate_delayed_random_effect(StgRec *rec) {
             h = (u32)(rcos(h) * 0x19) >> 6;
             fx->f24 = 0x64;
         }
-        t = (StgMove *)func_80036294(*(s8 *)&fx->f0C);
+        t = (StgMove *)Nearobj_lookup_id(*(s8 *)&fx->f0C);
         fx->f1C = *(u16 *)&t->pos.x + (rcos(ang) * (s16)h >> 0xC);
         fx->f20 = *(u16 *)&t->pos.z + (rsin(ang) * (s16)h >> 0xC);
         fx->f1E = *(u16 *)&t->pos.y + dy;
@@ -4676,7 +4676,7 @@ extern s8 D_800C1B11;
 
 /* Switch on f09. Case 0: calls Actor_action_flags_reset on the player, sets the player's f449 = 1 and its byte
  * +0x175 = 0, calls Sound_request_mix_fade(0x10); when D_80098A58 has the mask 0x08000000 also calls
- * Moji_stop_slot(0) and Cd_enqueue_2(0, 1, 0); then func_80053A08(0, 0x10) and f09++. Case 1: when
+ * Moji_stop_slot(0) and Cd_enqueue_2(0, 1, 0); then Moji_start_stage_message(0, 0x10) and f09++. Case 1: when
  * D_80098A58 lacks the mask 0x08000000: calls Sound_queue_command(0x182, 0, 0) and Sound_key_off_voice(0x10),
  * sets the bytes D_800C1B10 = 0xA and D_800C1B11 = 0, f08 = 3, f09 = 0, state = 0, f0B = 0. */
 void St17_show_message_10_then_play_sound_182(StgRec *obj) {
@@ -4692,7 +4692,7 @@ void St17_show_message_10_then_play_sound_182(StgRec *obj) {
             Moji_stop_slot(0);
             Cd_enqueue_2(0, 1, 0);
         }
-        func_80053A08(0, 0x10);
+        Moji_start_stage_message(0, 0x10);
         obj->f09 = obj->f09 + 1;
         return;
     case 1:
@@ -4715,7 +4715,7 @@ void St17_defer_record_24_free_5014(StgRec *rec) {
     Pool_defer_classC0_free((u8 *)rec);
 }
 
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Stg_spawn_linked_records(StgRec *);
 extern u32 St17_air_battle_pool_record_ptr;
 extern u16 D_800C0F96[];
@@ -4749,7 +4749,7 @@ void St17_step_player_entry_pose(StgRec *controller) {
         controller->state += 1;
         break;
     case 1:
-        if (func_80042238((u8 *)player) != 0) {
+        if (Actor_end_check((u8 *)player) != 0) {
             player->kind = 3;
             player->f09 = 0;
             controller->state += 1;

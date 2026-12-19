@@ -23,7 +23,7 @@
 extern u16 Game_stage;
 void Actor_pose_build_yaw(u8 *arg0);
 void Actor_anim_unpack_pose(u8 *arg0);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Stg_script_cursors_advance(void);
 extern s32 D_800C4C58;
@@ -37,7 +37,7 @@ void Stg_particle_emitter_step(StgRec *arg0);
 void Stg_particle_fade_step(StgRec *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
+s32 Moji_start_stage_message(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void Pool_release_small_effect(u8 *arg0);
@@ -266,14 +266,14 @@ typedef struct {
 PS1_LAYOUT(StgSubCC24, 0x24);
 
 /* Switch on byte fEC; sub is the sub-record at 0xCC (its f20..f23 are the bytes at 0xEC..0xEF), W = D_80098A58 & 0x08000000.
- * 2 (by state): 0: if !W, func_80053A08(0, 0x17), f44 = 0, state++. 1: if byte 0xEE has mask 1 clear and !W,
- * state = 2, Cd_enqueue_7_id(0x140006). 2: func_80053A08(0, 0x16), state++. 3: if !W, f09 = 0,
+ * 2 (by state): 0: if !W, Moji_start_stage_message(0, 0x17), f44 = 0, state++. 1: if byte 0xEE has mask 1 clear and !W,
+ * state = 2, Cd_enqueue_7_id(0x140006). 2: Moji_start_stage_message(0, 0x16), state++. 3: if !W, f09 = 0,
  * Sound_queue_command_at(0x17C, &pos), f44 = 0, Stg_route_aim_point(rec), state = 0.
  * 5, 7, 10 (tested masks 2, 4, 8 of byte 0xEE): if the mask is clear, state++; else, if byte 0xEF == 0,
  * Sound_queue_command_at(0x17D, &pos) and byte 0xEF = 1; f44 = 0 either way. Then if state != 0: f09 = 0, Sound_queue_command_at(0x17C,
  * &pos) when f44 == 0, byte 0xEF = 0, Stg_route_aim_point(rec), state = 0 (case 10 also Cd_enqueue_7_id(0x140009)).
  * 12 (by state): 0: if byte 0xEF == 0, Sound_queue_command_at(0x17D, &pos) and byte 0xEF = 1; if !W: state++,
- * func_80053A08(0, 0x18), words 0xDC and 0xE0 = Math_distance_3s16_rec(St19_route_segment_origins + i, St19_route_segment_origins + 0x10 + i) with
+ * Moji_start_stage_message(0, 0x18), words 0xDC and 0xE0 = Math_distance_3s16_rec(St19_route_segment_origins + i, St19_route_segment_origins + 0x10 + i) with
  * i = byte 0xEC * 8, f44 = 0. 1: if !W, f09 = 4, Sound_queue_command_at(0x17B, &pos), state++. Any other state: if byte 0xED != 0 it
  * is decremented; otherwise f09 = 1, f4C = 0xF, Sound_queue_command_at(0x17E, &pos), state = 0.
  * 13: if f44 > 0, Actor_move_by_heading(rec, f44, 0, 0) and f44 -= f4C; else f03 = 1, f44 = f08 = f09 = state = 0,
@@ -291,7 +291,7 @@ void Stg_route_point_event(StgRec *r) {
         st = r->state;
         if (st == 0) {
             if (!(D_80098A58 & 0x08000000)) {
-                func_80053A08(0, 0x17);
+                Moji_start_stage_message(0, 0x17);
                 r->vel_x = 0;
                 r->state = r->state + 1;
             }
@@ -301,7 +301,7 @@ void Stg_route_point_event(StgRec *r) {
                 Cd_enqueue_7_id(0x140006);
             }
         } else if (st == 2) {
-            func_80053A08(0, 0x16);
+            Moji_start_stage_message(0, 0x16);
             r->state = r->state + 1;
         } else if (st == 3) {
             if (!(D_80098A58 & 0x08000000)) {
@@ -383,7 +383,7 @@ void Stg_route_point_event(StgRec *r) {
             }
             if (!(D_80098A58 & 0x08000000)) {
                 r->state = r->state + 1;
-                func_80053A08(0, 0x18);
+                Moji_start_stage_message(0, 0x18);
                 idx = sub->f20 * 8;
                 v = Math_distance_3s16_rec(St19_route_segment_origins + idx, St19_route_segment_origins + 0x10 + idx);
                 sub->f10 = v;
@@ -505,10 +505,10 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 extern u32 St19_facing_actor_handlers[];
-void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
+void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* The per-tick step: runs the state handler St19_facing_actor_handlers[f08], keeps the record's +0x8C matrix current
- * (RotMatrixYXZ) and, by its f00 flags, calls func_80051B68 and Shadow_queue_actor.
+ * (RotMatrixYXZ) and, by its f00 flags, calls Hit_queue_test and Shadow_queue_actor.
  * The same function as st03's Stg_facing_actor_run (identical asm: tools/families.py).
  * Kind 1 of the two-entry kind table St19_route_and_facing_actor_subtypes (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
 void Stg_facing_actor_run(StgFx *fx_rec) {
@@ -538,7 +538,7 @@ void Stg_facing_actor_run(StgFx *fx_rec) {
     ScaleMatrix(mtx, &scale);
     *(Bytes8 *)((u8 *)fx_rec + 0xAC) = *(Bytes8 *)((u8 *)fx_rec + 0x14); /* PS1-layout */
     if (((StgRec *)fx_rec)->f00 & 1) {
-        func_80051B68((u8 *)fx_rec, 1, -1, 0x20000008U);
+        Hit_queue_test((u8 *)fx_rec, 1, -1, 0x20000008U);
     }
     if (((StgRec *)fx_rec)->f00 & 2) {
         Shadow_queue_actor((u8 *)fx_rec, 0x104, 0x200, 1);
@@ -866,17 +866,17 @@ void Stg_idle_tile_cube_6(StgRec *unused) {}
 
 extern u32 St19_event_object_handlers[];
 
-/* func_80051B68(rec, 7, 0, 0), calls St19_event_object_handlers[f08](rec), then copies f38 with y lowered by 0x50 and
- * calls func_800341BC(&copy, 0x64, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80). f48 = 0. */
+/* Hit_queue_test(rec, 7, 0, 0), calls St19_event_object_handlers[f08](rec), then copies f38 with y lowered by 0x50 and
+ * calls Nearobj_append_single(&copy, 0x64, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80). f48 = 0. */
 void Stg_step_and_queue_near_entry(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     StgPos p;
 
-    func_80051B68((u8 *)r, 7, 0, 0);
+    Hit_queue_test((u8 *)r, 7, 0, 0);
     PS1_FN(StgFn, St19_event_object_handlers[r->f08])(r);
     p = r->f38;
     p.y -= 0x50;
-    func_800341BC((u8 *)&p, 0x64, 0, 0x8000, r->f01, (u8 *)r + 0x48, 0x04000000, 0, 0x80);
+    Nearobj_append_single((u8 *)&p, 0x64, 0, 0x8000, r->f01, (u8 *)r + 0x48, 0x04000000, 0, 0x80);
     STG_SET_HALF_PAIR(r->vel_z, r->f4A, 0, 0);
 }
 
@@ -1507,18 +1507,18 @@ void Stg_award_a_init(StgRec *rec) {
 extern u32 St19_award_b_handlers[];
 extern u32 St19_award_a_subtype_handlers[];
 
-/* Calls St19_award_a_subtype_handlers[f03](rec). If f03 != 2: func_80051B68(rec, 7, 0, 0); sp = copy of the 8 bytes at f38 with
- * their field b reduced by 0x2D; func_800341BC(&sp, 0x28, 0, 0x8000, byte 1 of rec, rec + 0x48, 0x04000000, 0, 0x80);
+/* Calls St19_award_a_subtype_handlers[f03](rec). If f03 != 2: Hit_queue_test(rec, 7, 0, 0); sp = copy of the 8 bytes at f38 with
+ * their field b reduced by 0x2D; Nearobj_append_single(&sp, 0x28, 0, 0x8000, byte 1 of rec, rec + 0x48, 0x04000000, 0, 0x80);
  * word at f48 = 0. */
 void Stg_award_a_update(StgRec *r) {
     StgPos pt;
 
     PS1_FN(StgFn, St19_award_a_subtype_handlers[r->f03])(r);
     if (r->f03 != 2) { /* f03 read again: the handler may change it (one cached read: 22 differing lines, 208 -> 212 B) */
-        func_80051B68((u8 *)r, 7, 0, 0);
+        Hit_queue_test((u8 *)r, 7, 0, 0);
         pt = r->f38;
         pt.y -= 0x2D;
-        func_800341BC((u8 *)&pt, 0x28, 0, 0x8000, ((u8 *)r)[1], (u8 *)r + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
+        Nearobj_append_single((u8 *)&pt, 0x28, 0, 0x8000, ((u8 *)r)[1], (u8 *)r + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
         STG_SET_HALF_PAIR(r->vel_z, r->f4A, 0, 0);
     }
 }
@@ -1576,9 +1576,9 @@ void Stg_award_a_wait(StgRec *r) {
     }
 }
 
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Actor_work_clear(u8 *);
-/* Controls the player for a scene: once the player's action ends (func_80042238), starts the scene chosen
+/* Controls the player for a scene: once the player's action ends (Actor_end_check), starts the scene chosen
  * by Stg_award_a_ready (Player_post_request or Moji_start_row_message, some values also Sce_flag_set), and releases the
  * player (Actor_work_clear) and resets this object when it finishes (mask 0x08000000 of D_80098A58).
  * The same function as st05's Stg_award_a_give (identical asm: tools/families.py). */
@@ -1590,7 +1590,7 @@ void Stg_award_a_give(StgRec *r) {
 
     switch (r->state) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
@@ -1856,17 +1856,17 @@ void Stg_award_a_burst_spawn(StgRec *r) {
 }
 
 
-/* func_80051B68(rec, 7, 0, 0), St19_award_b_handlers[f08](rec); sp = copy of the 8 bytes at f38 with their field b reduced by
- * 0x2D; func_800341BC(&sp, 0x32, 0, 0x8000, byte 1 of rec, rec + 0x48, 0x04000000, 0, 0x80); word at f48 = 0. */
+/* Hit_queue_test(rec, 7, 0, 0), St19_award_b_handlers[f08](rec); sp = copy of the 8 bytes at f38 with their field b reduced by
+ * 0x2D; Nearobj_append_single(&sp, 0x32, 0, 0x8000, byte 1 of rec, rec + 0x48, 0x04000000, 0, 0x80); word at f48 = 0. */
 void Stg_award_b_update(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     StgPos pt;
 
-    func_80051B68((u8 *)r, 7, 0, 0);
+    Hit_queue_test((u8 *)r, 7, 0, 0);
     PS1_FN(StgFn, St19_award_b_handlers[r->f08])(r);
     pt = r->f38;
     pt.y -= 0x2D;
-    func_800341BC((u8 *)&pt, 0x32, 0, 0x8000, ((u8 *)r)[1], (u8 *)r + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
+    Nearobj_append_single((u8 *)&pt, 0x32, 0, 0x8000, ((u8 *)r)[1], (u8 *)r + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
     STG_SET_HALF_PAIR(r->vel_z, r->f4A, 0, 0);
 }
 
@@ -1911,7 +1911,7 @@ void Stg_award_b_wait(StgRec *r) {
 }
 
 s32 Stg_award_b_ready(StgRec *arg0);
-/* Pickup collection step (st05's Stg_award_b_give): step 0 waits for func_80042238 on the player, then puts the player in kind 3 (f448
+/* Pickup collection step (st05's Stg_award_b_give): step 0 waits for Actor_end_check on the player, then puts the player in kind 3 (f448
  * 0x30, the word at 0xC cleared); step 1 opens the item message (Moji_start_row_message: a money amount when f0D has bit 7, else the item
  * byte f0E, else mode 2) and sets flag 0x400 + f0C, or posts f0E through Player_post_request when f0D is 0; step 2 waits for bit 27 of
  * D_80098A58 to clear, releases the player (Actor_work_clear, f184 cleared, flag 2) and restarts the record at state 1.
@@ -1924,7 +1924,7 @@ void Stg_award_b_give(StgRec *r) {
 
     switch (r->f09) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;

@@ -48,7 +48,7 @@ void functest_st1a_Stg_enemy_hit_step(void) {
     for(i=0;i<5;i++) flags[32+i]=(1u<<(i<3?24+i:i==3?30:31))|1u;
     for(i=0;i<256;i++) memcpy(table+i*4,&ptr,4);
     memset(desc,0xA5,sizeof(desc)); memcpy(ps1ram+TABLE,table,1024); D_80098844=PS1_A(ps1ram+TABLE);
-    ft_hook_func_80031F84=bearing; ft_hook_Sound_queue_command_at=sound;
+    ft_hook_Bearing_turn_quadrant=bearing; ft_hook_Sound_queue_command_at=sound;
     for(f=0;f<sizeof(flags)/sizeof(flags[0]);f++) for(a=0;a<5;a++) for(l=0;l<6;l++) for(lim=0;lim<3;lim++) for(t=0;t<6;t++) {
         /* Damage is the word modulo 2^24; the high bits are triggers. */
         u32 step=flags[f] % (1u << 24); int active=step && (flags[f]&0x38000000); s32 result;
@@ -73,6 +73,6 @@ void functest_st1a_Stg_enemy_hit_step(void) {
         FT_CHECK(memcmp(ps1ram+TABLE,table,1024)==0 && memcmp(ps1ram+DESC,desc,64)==0);
         FT_CHECK(D_80098844==PS1_A(ps1ram+TABLE));
     }
-    ft_hook_func_80031F84=NULL; ft_hook_Sound_queue_command_at=NULL; D_80098844=old_table;
+    ft_hook_Bearing_turn_quadrant=NULL; ft_hook_Sound_queue_command_at=NULL; D_80098844=old_table;
     memcpy(ps1ram+REC,saved,sizeof(saved)); memcpy(ps1ram+TABLE,table_saved,1024); memcpy(ps1ram+DESC,desc_saved,64);
 }

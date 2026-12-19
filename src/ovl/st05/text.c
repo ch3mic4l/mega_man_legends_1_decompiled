@@ -33,7 +33,7 @@ void Contact_clear_carry_links(s32 arg0);
 
 void Stg_spawn_list_by_index(s32 arg0);
 
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -169,7 +169,7 @@ void Title_step_message_07_player_placement(TitleCtl *controller) {
     }
     if (controller->f10 == 0xF) {
         PS1_P(PL_WORK, St05_player_work_addr)->f448 = 0x80;
-        func_80053A08(0, 7);
+        Moji_start_stage_message(0, 7);
     }
 }
 
@@ -253,7 +253,7 @@ void Title_step_glyph_cues(TitleCtl *ctl) {
         Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)St05_title_glyph_pair_5_row_11, 0x33, 0x37, 5));
     }
     if (ctl->f10 == 0x1E) {
-        func_80053A08(0, 9);
+        Moji_start_stage_message(0, 9);
     }
     if ((u32)(ctl->f10 - 0x2D) < 0x5C) {
         idx = ctl->f0A;
@@ -308,7 +308,7 @@ void Title_open_message_05_and_release_actor(TitleCtl *hdr) {
     obj = (StgRec *)h;
     if (obj->f10 == 0) {
         PS1_P(PL_WORK, St05_player_work_addr)->f448 = 0x81;
-        func_80053A08(0, 5);
+        Moji_start_stage_message(0, 5);
         linked_record = PS1_P(u8, obj->f24);
         if (*linked_record & 1) {
             Pool_defer_class40_free(linked_record);
@@ -326,7 +326,7 @@ void Title_open_message_0E_and_cue_paprika(TitleCtl *hdr) {
     StgHdlRec *h = (StgHdlRec *)hdr;
     StgRec *obj = (StgRec *)h;
     if (obj->f10 == 0) {
-        func_80053A08(0, 0xE);
+        Moji_start_stage_message(0, 0xE);
         /* NEEDED: obj->f28 is read twice; caching it in a local instead changes 6 lines and the size, 84 -> 76 B. */
         /* NEEDED (formlint): reread `obj->f28` x2 cached in a new local of the field's own type: 6 differing
          * lines, size 84 -> 76 B. */
@@ -342,7 +342,7 @@ void Title_open_message_08_and_apply_model_cues(TitleCtl *header) {
     if (((StgRec *)handler)->f10 == 0) {
         Model_rows_copy_with_delta(PS1_P(StgRec, ((StgRec *)handler)->f24)->f88, 0x10000F, Math_pack_divmod_scaled((u32)(s32)St05_title_glyph_pair_first, 0x33, 0x37, 5));
         Model_rows_copy_with_delta(PS1_P(StgRec, ((StgRec *)handler)->f24)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)St05_title_glyph_pair_second, 0x33, 0x37, 5));
-        func_80053A08(0, 8);
+        Moji_start_stage_message(0, 8);
         PS1_P(StgRec, ((StgRec *)handler)->f24)->f0F = 0;
         PS1_P(StgRec, ((StgRec *)handler)->f24)->f08 = 4;
     }
@@ -388,7 +388,7 @@ void Stg_run_row_handler(StgHdlRec *handler) {
     }
 }
 
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 s32 Scene_check_skip_request(void);
 void Actor_work_clear(u8 *);
 extern u32 D_80098A58;
@@ -420,7 +420,7 @@ void St05_finish_title_player_handoff(StgRec *rec) {
         rec->f04++;
         break;
     case 1:
-        if (func_80042238(PS1_P(u8, St05_player_work_addr)) == 0) {
+        if (Actor_end_check(PS1_P(u8, St05_player_work_addr)) == 0) {
             return;
         }
         PS1_P(PL_WORK, St05_player_work_addr)->kind = 3;
@@ -556,7 +556,7 @@ void Title_step_disc_loader(StgRec *loader) {
     phase = loader->f04;
     switch (phase) {
     case 0:
-        if (func_80042238(D_800B51B0) != 0) {
+        if (Actor_end_check(D_800B51B0) != 0) {
             St05_init_title_scene_script(loader);
             loader->f04 += 1;
             return;
@@ -1364,7 +1364,7 @@ void St05_step_scene_entry_player_setup(StgRec *ctl) {
         ctl->f05 += 1;
         /* fallthrough */
     case 1:
-        if (func_80042238((u8 *)player) != 0) {
+        if (Actor_end_check((u8 *)player) != 0) {
             Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(St05_entry_camera_commands);
             ((TitleCtl *)ctl)->cb = PS1_A(St05_entry_scene_cues);
@@ -1873,7 +1873,7 @@ void Stg_step_attack_item_scene(TitleCtl *scene) {
 
     switch (scene->f06) {
     case 0:
-        if (func_80042238((u8 *)player) != 0) {
+        if (Actor_end_check((u8 *)player) != 0) {
             Scene_reset_script_counters();
             scene->f06 += 1;
         case 1:
@@ -1888,7 +1888,7 @@ void Stg_step_attack_item_scene(TitleCtl *scene) {
             scene->f0C = 0x2D;
             scene->f06 += 1;
             Hud_rows_clear();
-            func_80053A08(0, 0x28);
+            Moji_start_stage_message(0, 0x28);
             return;
         }
         return;
@@ -1964,7 +1964,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
 
     switch (controller->f06) {
     case 0:
-        if (func_80042238((u8 *)player) != 0) {
+        if (Actor_end_check((u8 *)player) != 0) {
             Scene_reset_script_counters();
             Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(St05_title_continue_camera_script);
@@ -2036,7 +2036,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
         controller->f06++;
         break;
     case 7:
-        func_80053A08(0, 4);
+        Moji_start_stage_message(0, 4);
         controller->f00 = 0;
         Actor_work_clear((u8 *)player);
         Sce_flag_set(9);
@@ -2193,7 +2193,7 @@ void Stg_step_raid_deploy_actor_1(StgHdlRec *handler) {
         step_record->timer--;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 1 differing line. */
         if ((s16)step_record->timer == 0) { /* signed test: the original compares the shifted halfword, not a masked one */
-            func_80053A08(0, 0);
+            Moji_start_stage_message(0, 0);
             step_record->step++;
         }
         break;
@@ -2224,7 +2224,7 @@ PS1_LAYOUT(StgWords4, 0x10);
    the St05_spawned_slot_1_actor record as target. 0: timer 0xF and falls into 1. 1: at 0 St05_spawned_slot_3_actor f0F |= 8 and timer 0x14. 2: at 0 Scene_advance_script_record,
    Stg_scene_slot_start(3, 0xB). 3: when Sce_flag_test(0x608) is set, Sce_flag_clear(0x608), St05_spawned_slot_3_actor f0F |= 0x10, timer 0x10.
    4: at 0 the St05_spawned_slot_1_actor record gets state 1, pos and the words f1C..f28 copied from St05_spawned_slot_3_actor, pos.y - 0x18C, raised (negative Y is up)
-   (f20 follows), f56 = Bearing_between_svec(its pos, Player_work pos); timer 0x10. 5: at 0 func_80053A08(0, 1). 6: once mask
+   (f20 follows), f56 = Bearing_between_svec(its pos, Player_work pos); timer 0x10. 5: at 0 Moji_start_stage_message(0, 1). 6: once mask
    0x08000000 of D_80098A58 is clear, Scene_advance_script_record and Sce_flag_set(0x609). 7: when Sce_flag_test(0x608) is set, timer 0xA.
    8: at 0 St05_spawned_slot_1_actor state = 4, St05_spawned_slot_3_actor f0F |= 0x10, Stg_scene_slot_stop(2). */
 void Stg_step_raid_deploy_actor_2(StgHdlRec *handler) {
@@ -2288,7 +2288,7 @@ void Stg_step_raid_deploy_actor_2(StgHdlRec *handler) {
         t = step_record->timer - 1;
         step_record->timer = t;
         if (((u32)t << 16) == 0) {
-            func_80053A08(0, 1);
+            Moji_start_stage_message(0, 1);
             step_record->step = step_record->step + 1;
         }
         break;
@@ -2363,14 +2363,14 @@ void Stg_step_raid_deploy_actor_3(StgHdlRec *handler) {
         step_record->timer--;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 1 differing line. */
         if ((s16)step_record->timer == 0) { /* signed test: the original compares the shifted halfword, not a masked one */
-            func_80053A08(0, 2);
+            Moji_start_stage_message(0, 2);
             step_record->step++;
         }
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
             Scene_advance_script_record();
-            func_80053A08(0, 3);
+            Moji_start_stage_message(0, 3);
             step_record->step++;
         }
         break;
@@ -2444,7 +2444,7 @@ void Stg_step_raid_intro_player(StgHdlRec *handler) {
         step->timer -= 1;
         if (step->timer == 0) {
             player->f448 = 0x30;
-            func_80053A08(0, 8);
+            Moji_start_stage_message(0, 8);
             step->state += 1;
         }
         Player_move_saved_position(player, 0x50, 0, 0);
@@ -2471,7 +2471,7 @@ void Stg_step_raid_intro_player(StgHdlRec *handler) {
     case 6:
         if (Sce_flag_test(0x60A) != 0) {
             Sce_flag_clear(0x60A);
-            func_80053A08(0, 0xB);
+            Moji_start_stage_message(0, 0xB);
             step->state += 1;
         }
         return;
@@ -2487,7 +2487,7 @@ void Stg_step_raid_intro_player(StgHdlRec *handler) {
     case 8:
         if (Sce_flag_test(0x60A) != 0) {
             Sce_flag_clear(0x60A);
-            func_80053A08(0, 0xD);
+            Moji_start_stage_message(0, 0xD);
             step->state += 1;
         }
         return;
@@ -2503,7 +2503,7 @@ void Stg_step_raid_intro_player(StgHdlRec *handler) {
     case 10:
         if (Sce_flag_test(0x60A) != 0) {
             Sce_flag_clear(0x60A);
-            func_80053A08(0, 0x17);
+            Moji_start_stage_message(0, 0x17);
             step->state += 1;
         }
         return;
@@ -2576,7 +2576,7 @@ void Stg_step_raid_dialogue_actor_1(StgHdlRec *handler) {
             actor->f09 = 1;
             STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
             Sce_flag_clear(0x60B);
-            func_80053A08(0, 6);
+            Moji_start_stage_message(0, 6);
             step_record->f02++;
         }
         break;
@@ -2602,7 +2602,7 @@ void Stg_step_raid_dialogue_actor_1(StgHdlRec *handler) {
             actor->f09 = 4;
             STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
             Sce_flag_clear(0x60B);
-            func_80053A08(0, 0x16);
+            Moji_start_stage_message(0, 0x16);
             step_record->f02++;
         }
         break;
@@ -2621,7 +2621,7 @@ void Stg_step_raid_dialogue_actor_1(StgHdlRec *handler) {
             Sce_flag_clear(0x60B);
             Sce_flag_clear(0x619);
             Sce_flag_clear(0x61F);
-            func_80053A08(0, 0x18);
+            Moji_start_stage_message(0, 0x18);
             step_record->f02++;
         }
         break;
@@ -2629,7 +2629,7 @@ void Stg_step_raid_dialogue_actor_1(StgHdlRec *handler) {
         if (!(D_80098A58 & 0x08000000) && Sce_flag_test(0x61F) != 0) {
             actor->f09 = 3;
             STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
-            func_80053A08(0, 0x19);
+            Moji_start_stage_message(0, 0x19);
             Sce_flag_clear(0x61F);
             step_record->f02++;
         }
@@ -2669,7 +2669,7 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
             actor->f09 = 1;
             STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
             Sce_flag_clear(0x60C);
-            func_80053A08(0, 7);
+            Moji_start_stage_message(0, 7);
             effect->f2++;
         }
         break;
@@ -2698,7 +2698,7 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
             *(u16 *)((u8 *)actor + 0xC) = 0x800; /* PS1-layout: halfword view of f0C */
             ((StgRec *)actor)->f0F |= 2;
             Sce_flag_clear(0x60C);
-            func_80053A08(0, 0xC);
+            Moji_start_stage_message(0, 0xC);
             effect->f2++;
         }
         break;
@@ -2717,7 +2717,7 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
             *(u16 *)((u8 *)actor + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
             ((StgRec *)actor)->f0F |= 2;
             Sce_flag_clear(0x60C);
-            func_80053A08(0, 0xE);
+            Moji_start_stage_message(0, 0xE);
             effect->f2++;
         }
         break;
@@ -2739,11 +2739,11 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
 
 /* Per-frame function, switch on f02 (advanced by one per step). Acts on the St05_spawned_slot_2_actor record (bytes +9 f09, +0xA halfword
    cleared each time, +0xC halfword, +0xF flags). 0: when Sce_flag_test(0x60D) is set, f09 = 2, +0xC = 0x20, mask 0x02 of +0xF set,
-   Sce_flag_clear of 0x60D and 0x619. 1: func_80053A08(0, 9), advances f02 and falls into 2 (same call). 2: once mask 0x08000000 of D_80098A58 is clear,
+   Sce_flag_clear of 0x60D and 0x619. 1: Moji_start_stage_message(0, 9), advances f02 and falls into 2 (same call). 2: once mask 0x08000000 of D_80098A58 is clear,
    f09 = 0, Sce_flag_set(0x60A). 3: when Sce_flag_test(0x60D) is set, f09 = 2, +0xC = 0x800, mask 0x02 of +0xF set,
-   Sce_flag_clear(0x60D), func_80053A08(0, 0xA). 4: like 2. 5: when Sce_flag_test(0x60D) is set, f09 = 2, +0xC = 0x20, mask 0x02
+   Sce_flag_clear(0x60D), Moji_start_stage_message(0, 0xA). 4: like 2. 5: when Sce_flag_test(0x60D) is set, f09 = 2, +0xC = 0x20, mask 0x02
    of +0xF cleared, Sce_flag_clear(0x60C). 6: once mask 0x08000000 of D_80098A58 is clear and Sce_flag_test(0x61D) is set, f09 = 2,
-   +0xC = 0x20, mask 0x02 of +0xF set, Sce_flag_clear(0x61D), func_80053A08(0, 0xF). 7: once that mask is clear, f09 = 0,
+   +0xC = 0x20, mask 0x02 of +0xF set, Sce_flag_clear(0x61D), Moji_start_stage_message(0, 0xF). 7: once that mask is clear, f09 = 0,
    Sce_flag_set(0x60F) (f02 stays 7). */
 void Stg_step_raid_dialogue_actor_3(StgHdlRec *handler) {
     StgRec *ctl = (StgRec *)handler; /* PS1-layout */
@@ -2769,7 +2769,7 @@ void Stg_step_raid_dialogue_actor_3(StgHdlRec *handler) {
         }
         break;
     case 1:
-        func_80053A08(0, 9);
+        Moji_start_stage_message(0, 9);
         ctl->f02 += 1;
         /* fallthrough */
     case 2:
@@ -2791,7 +2791,7 @@ void Stg_step_raid_dialogue_actor_3(StgHdlRec *handler) {
             *(u16 *)(linked_record + 0xC) = 0x800;
             ((StgRec *)linked_record)->f0F = ((StgRec *)linked_record)->f0F | 2;
             Sce_flag_clear(0x60D);
-            func_80053A08(0, 0xA);
+            Moji_start_stage_message(0, 0xA);
             ctl->f02 += 1;
             return;
         }
@@ -2828,7 +2828,7 @@ void Stg_step_raid_dialogue_actor_3(StgHdlRec *handler) {
             *(u16 *)(linked_record + 0xC) = 0x20;
             ((StgRec *)linked_record)->f0F = ((StgRec *)linked_record)->f0F | 2;
             Sce_flag_clear(0x61D);
-            func_80053A08(0, 0xF);
+            Moji_start_stage_message(0, 0xF);
             ctl->f02 += 1;
             return;
         }
@@ -2864,7 +2864,7 @@ void St05_run_scene_0C_with_slots(TitleCtl *c) {
 extern u8 St05_title_controller_scene_cues[];
 extern u8 St05_title_controller_camera_commands[];
 
-/* A step handler of the title controller (f06 is the step): 0 waits for the player's record (func_80042238), sets the callback record St05_title_controller_scene_cues and
+/* A step handler of the title controller (f06 is the step): 0 waits for the player's record (Actor_end_check), sets the callback record St05_title_controller_scene_cues and
  * falls into 1, which puts the player at its saved position (kind 3, f09 1, f448 0x30), sets up four slots (Stg_scene_slot_start 0..3), clears the flags
  * 0x606..0x609 and loads a 30-frame count into f0C; 2 waits for D_800C1B11 to be 2 and falls into 3; 3 counts f0C down and when it is below 0 sets the flag 0x606 and starts the text 0xF; 4, 6, 8 and 9 each wait
  * for mask 0x08000000 of D_80098A58 to be clear (4 loads 7 frames, 6 loads 70, 9 loads 136 and 5 and 7 count them down; 8 only sets the flags 0x606 and 0x60E and starts the text 0x12); 10 waits for
@@ -2878,7 +2878,7 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
 
     switch (controller->f06) {
     case 0:
-        if (func_80042238((u8 *)player) == 0) {
+        if (Actor_end_check((u8 *)player) == 0) {
             break;
         }
         Sound_request_mix_fade(0x10);
@@ -2924,14 +2924,14 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
         if (--controller->f0C < 0) {
             controller->f06++;
             Sce_flag_set(0x606);
-            func_80053A08(0, 0xF);
+            Moji_start_stage_message(0, 0xF);
         }
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
             controller->f0C = 7;
             controller->f06++;
-            func_80053A08(0, 0x10);
+            Moji_start_stage_message(0, 0x10);
             Sce_flag_set(0x606);
             Sce_flag_set(0x607);
             Sce_flag_set(0x608);
@@ -2955,13 +2955,13 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
     case 7:
         if (--controller->f0C == 0) {
             controller->f06++;
-            func_80053A08(0, 0x11);
+            Moji_start_stage_message(0, 0x11);
         }
         break;
     case 8:
         if (!(D_80098A58 & 0x08000000)) {
             controller->f06++;
-            func_80053A08(0, 0x12);
+            Moji_start_stage_message(0, 0x12);
             Sce_flag_set(0x606);
             Sce_flag_set(0x60E);
         }

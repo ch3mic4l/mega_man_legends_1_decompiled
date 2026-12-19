@@ -5,7 +5,7 @@
  * the block at +0x500, the previous indices (+0x50E = +0x50C, +0x512 = +0x510), copies D_80137F80 / St05_anim_cue_table to D_80137F88 / St05_anim_cue_table_previous, calls the state handler St05_animation_block_handlers[+8] (an overlay data
  * table of code addresses) with the record only (the three real handlers are defined with the record as their one parameter; the asm also leaves the two words in $a1 / $a2), restarts or steps the animation, and starts the effects 0x10000F / 0x120011 of the record's +0x88 when an index changed.
  *
- * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook` for rand, func_800322A8 and func_80032488, `ft_hook_anim` for Model_rows_copy_with_delta and Math_pack_divmod_scaled, the handler through a
+ * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook` for rand, Actor_anim_select_yaw_pose and func_80032488, `ft_hook_anim` for Model_rows_copy_with_delta and Math_pack_divmod_scaled, the handler through a
  * private R4 table; test doubles of pc_functest only). A double logs one record at entry: the callee, its arguments (a pointer as the RAM offset it points to), a snapshot of the record (0x520 bytes),
  * of the scratchpad words 0..15, of the four words D_80137F80..St05_anim_cue_table_previous (so the copies' place before the handler call is observed; the literal rows assert them at the handler's entry with old values distinct from the new ones) and the table, then applies the case's scripted effect (a byte stored into the image after the n-th call of a callee: "the callee changed this byte") and returns the
  * case's scripted value (rand; Math_pack_divmod_scaled: the value plus 0x10001 per earlier call).
@@ -111,7 +111,7 @@ enum {
 };
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "+0xAD not saved", "fix2 copied as three words", "rot and pos swapped", "rot2 not copied", "colour stored after rand", "colour bit inverted",
                                                "colour byte test inverted", "random stored as a byte", "table index + 1", "D_80137F88 / 8C stored after the handler call", "D_80137F88 not stored",
-                                               "D_80137F88 from St05_anim_cue_table", "flag test 2", "func_80032488 and func_800322A8 swapped", "func_800322A8 without the fA4 argument",
+                                               "D_80137F88 from St05_anim_cue_table", "flag test 2", "func_80032488 and Actor_anim_select_yaw_pose swapped", "Actor_anim_select_yaw_pose without the fA4 argument",
                                                "+0x502 not saved", "+0x50E not saved", "first effect argument zero-extended", "Math_pack_divmod_scaled constant 0x34", "effect ids swapped",
                                                "second block from +0x50C", "second effect skipped", "Model_rows_copy_with_delta without the lookup result", "stray RAM store"};
 
@@ -692,7 +692,7 @@ static void literal_rows(void) {
     row_common(&l, 5, 0x3126, 0x0001, 0x5678, 0x0010, 0x0020, 0x11112222, 0x33334444);
     check_case(&l.cs, 1, &l);
 
-    /* B: f09 = 0, the bit clear: colour 0x3547; handler 2 changes +0xAC (3 -> 9) and the index +0x50C (0x10 -> 0x33): func_800322A8(rec, 9, 0) (the changed index and no flag) and the first effect only */
+    /* B: f09 = 0, the bit clear: colour 0x3547; handler 2 changes +0xAC (3 -> 9) and the index +0x50C (0x10 -> 0x33): Actor_anim_select_yaw_pose(rec, 9, 0) (the changed index and no flag) and the first effect only */
     row_start(&l, "B colour 0x3547, index changed, first effect", 2, 0, 3, 3, 9, 0x0002, 0x0000, 0x0010, 0x0020, 0x00000077, 1, 2, 0x00ABCDEF, 0x00AB0000);
     l.cs.mut[0] = (Mut){K_H0 + 2, 0, 0xAC, 9};
     l.cs.mut[1] = (Mut){K_H0 + 2, 0, 0x50C, 0x33};
@@ -708,7 +708,7 @@ static void literal_rows(void) {
     st(&l, 0x50C, 1, 0x33, 1);
     check_case(&l.cs, 1, &l);
 
-    /* C: f09 nonzero: colour 0x4210; the index byte 0xFF is unsigned; no flag, unchanged: func_800322A8(rec, 0xFF, +0xA4 = 0x80); handler 0 turns the halfword +0x510 negative (0x0007 -> 0x8007): the
+    /* C: f09 nonzero: colour 0x4210; the index byte 0xFF is unsigned; no flag, unchanged: Actor_anim_select_yaw_pose(rec, 0xFF, +0xA4 = 0x80); handler 0 turns the halfword +0x510 negative (0x0007 -> 0x8007): the
      * second effect with the sign-extended argument 0xFFFF8007 and the lookup result -5 */
     row_start(&l, "C colour 0x4210, unsigned index, second effect", 0, 0x7F, 0xFF, 0xFF, 0x80, 0xFFFE, 0x0000, 0x0000, 0x0007, 0x00010002, 0xA5A5A5A5, 0, 0x0000FFFF, -5);
     l.cs.mut[0] = (Mut){K_H0 + 0, 0, 0x511, 0x80};

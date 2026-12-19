@@ -57,7 +57,7 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
     case 2:
         if (rec->fA7 == -1) {
             rec->anim_id = 0xC;
-            func_800322A8((u8 *)rec, 0xC, 0);
+            Actor_anim_select_yaw_pose((u8 *)rec, 0xC, 0);
             rec->state = 3;
         }
         break;
@@ -69,7 +69,7 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
                 rec->state = 0; /* stored in each arm: one store after the if/else is scheduled after li 0x50/sh f44 */
             } else {
                 rec->anim_id = 1;
-                func_800322A8((u8 *)rec, 1, 0);
+                Actor_anim_select_yaw_pose((u8 *)rec, 1, 0);
                 rec->f09 = 0;
                 rec->state = 0;
             }
@@ -81,7 +81,7 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
             rec->f395 = 0x20;
         }
         if (rec->state == 4) {
-            rec->f56 = rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
+            rec->f56 = rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
             rec->f56 &= 0xFFF;
         }
         break;
@@ -93,10 +93,10 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
         /* the animation call is written in each arm: a shared one compiles to a different register use */
         if (rec->state == 0) {
             rec->anim_id = 9;
-            func_800322A8((u8 *)rec, 9, 0);
+            Actor_anim_select_yaw_pose((u8 *)rec, 9, 0);
         } else {
             rec->anim_id = 0xB;
-            func_800322A8((u8 *)rec, 0xB, 0);
+            Actor_anim_select_yaw_pose((u8 *)rec, 0xB, 0);
         }
         rec->state = 2;
         ctl->f4.b.flags |= 0x20;
@@ -176,12 +176,12 @@ void Stg_actor_reaction_begin_alt(StgRec *actor) {
     tint = (u8 *)actor + 0x64; /* PS1-layout */
     if (*(u16 *)&actor->f1DA & 1) {
         actor->anim_id = 0xD;
-        func_800322A8((u8 *)actor, 0xD, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 0xD, 0);
         actor->f0E = 0;
         *(u16 *)&actor->f380 = *(u16 *)&actor->f56;
     } else {
         actor->anim_id = 0xE;
-        func_800322A8((u8 *)actor, 0xE, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 0xE, 0);
         actor->f0E = 1;
         *(u16 *)&actor->f380 = *(u16 *)&actor->f56;
     }
@@ -209,7 +209,7 @@ void Subcity_start_actor_anim_02(StgRec *actor) {
     u8 *actor_bytes = (u8 *)actor;
     /* PS1-layout: unsigned bytes at +0xAC and +0x64..0x66 */
     actor_bytes[0xAC] = 2;
-    func_800322A8(actor_bytes, 2, 0);
+    Actor_anim_select_yaw_pose(actor_bytes, 2, 0);
     actor->state = 3;
     actor->vel_x = 0x2D0;
     actor->f382 = 0x10;
@@ -233,7 +233,7 @@ void Subcity_step_actor_choose_turn(StgRec *rec) {
         } else {
             rec->anim_id = 0xD;
         }
-        func_800322A8((u8 *)rec, (u8)rec->anim_id, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, (u8)rec->anim_id, 0);
         rec->state = 4;
         PS1_SET_HALF_VIA(sub, 0x38, rec->f380, (rec->f56 + 0x800) & 0xFFF);
         return;
@@ -259,7 +259,7 @@ void Subcity_step_actor_turn(StgRec *actor) {
         actor->f384 = 0;
         actor->anim_id = 1;
         actor->fCA &= 0xFE;
-        func_800322A8((u8 *)actor, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 1, 0);
     } else {
         if (target_heading < heading) {
             actor->f56 = heading - 0x80;
@@ -284,7 +284,7 @@ void Stg_actor_ground_follow_b(StgRec *rec) {
         rec->f09 = 5;
         rec->state = 0;
         rec->anim_id = 6;
-        func_800322A8((u8 *)rec, 6, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 6, 0);
         return;
     }
     rec->pos.y = ground_y;
@@ -302,7 +302,7 @@ void Stg_sprite_drop_run(ObjHdr *h) {
 
 /* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of St1d_sprite_drop_flag8_clear_frame_bytes_96 (flag 8 clear) / St1d_sprite_drop_flag8_set_frame_bytes_96 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
- * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
+ * of f0F (1, 2, 0x10, 0x20), starts the effect Nearobj_append_single on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
  * Slot 0 of the sprite drop's state table (by f08) St1d_sprite_drop_states. */
 void Stg_sprite_drop_init(StgRec *rec) {
@@ -354,7 +354,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
     rec->f10 = 0;
     rec->f78 = 0;
     STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
-    func_800341BC((u8 *)&rec->pos, ((StgTail90 *)rec)->f98, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */,
+    Nearobj_append_single((u8 *)&rec->pos, ((StgTail90 *)rec)->f98, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */,
                   *(s8 *)&rec->f0E | 0x08000000, 0, 0x80);
     if (Contact_probe_actor((u8 *)rec) != 0) {
         rec->f08 = 2;
@@ -363,7 +363,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
     }
 }
 
-/* f0B -= 1. If f0F has the mask 1 clear: f9A = (f9A + 8) & 0x3F. Otherwise idx = (0xF0 - (f0B & 0xFF)) % 6; f96, f97 = St1d_sprite_drop_flag8_clear_frame_bytes_96[idx * 2], St1d_sprite_drop_flag8_clear_frame_bytes_97[idx * 2] (or St1d_sprite_drop_flag8_set_frame_bytes_96, St1d_sprite_drop_flag8_set_frame_bytes_97 if f0F has the mask 8); f8C = 0x2C808080; Shadow_queue_at_ground(&pos, 0x30, 0x200, 0). Then if f0B != 0 and pos.y < 0: f44 += f4C, f46 += f4E, f48 += f50; f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8; Math_round_fixed_to_s16(fix, pos); f90, f92, f94 = pos.x, y, z. Otherwise f00 = 0 and Pool_defer_class60_free(rec). If the word at +0xBC has the mask 0x02000000: it is cleared, f08++, and the function returns. Otherwise func_800341BC(&pos, the halfword at f98, 0, 0xA000, f01, the address rec + 0xBC, f0E | 0x08000000, 0, 0x80); the word at +0xBC = 0; hit = Contact_probe_actor(rec); if hit != 0: f08++. Then, whether or not hit was nonzero, if f0F has the mask 4 clear: Stage_idx_damage_hit_mask(hit, 0x28).
+/* f0B -= 1. If f0F has the mask 1 clear: f9A = (f9A + 8) & 0x3F. Otherwise idx = (0xF0 - (f0B & 0xFF)) % 6; f96, f97 = St1d_sprite_drop_flag8_clear_frame_bytes_96[idx * 2], St1d_sprite_drop_flag8_clear_frame_bytes_97[idx * 2] (or St1d_sprite_drop_flag8_set_frame_bytes_96, St1d_sprite_drop_flag8_set_frame_bytes_97 if f0F has the mask 8); f8C = 0x2C808080; Shadow_queue_at_ground(&pos, 0x30, 0x200, 0). Then if f0B != 0 and pos.y < 0: f44 += f4C, f46 += f4E, f48 += f50; f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8; Math_round_fixed_to_s16(fix, pos); f90, f92, f94 = pos.x, y, z. Otherwise f00 = 0 and Pool_defer_class60_free(rec). If the word at +0xBC has the mask 0x02000000: it is cleared, f08++, and the function returns. Otherwise Nearobj_append_single(&pos, the halfword at f98, 0, 0xA000, f01, the address rec + 0xBC, f0E | 0x08000000, 0, 0x80); the word at +0xBC = 0; hit = Contact_probe_actor(rec); if hit != 0: f08++. Then, whether or not hit was nonzero, if f0F has the mask 4 clear: Stage_idx_damage_hit_mask(hit, 0x28).
  * Slot 1 of the sprite drop's state table (by f08) St1d_sprite_drop_states. */
 void Stg_sprite_drop_step(StgRec *rec) {
     u32 flags;
@@ -411,7 +411,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
         rec->f08++;
         return;
     }
-    func_800341BC((u8 *)&rec->pos, *(u16 *)&rec->f98, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */, (s8)rec->f0E | 0x08000000, 0, 0x80);
+    Nearobj_append_single((u8 *)&rec->pos, *(u16 *)&rec->f98, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */, (s8)rec->f0E | 0x08000000, 0, 0x80);
     STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
     hit = Contact_probe_actor((u8 *)rec);
     if (hit != 0) {
@@ -556,7 +556,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
     Sound_queue_command_at(0x1AF, &rec->pos);
 }
 
-/* pos2 = pos; fix2 = fix; f0B--. If f0B == 0: Pool_defer_class60_free(rec). Otherwise: state = 0 if it was 6, else state + 2; f96 = St1d_enemy_shot_frame_bytes_96[state], f97 = St1d_enemy_shot_frame_bytes_97[state]; f9A = (f9A + 8) & 0x3F; f1C += (f44 + f4C) << 16; f20 += f46 << 16; f24 += (f48 + f50) << 16; Math_round_fixed_to_s16(fix, pos); then if f0E is 0, or becomes 0 after being decremented: fx = Pool_take_small_effect(); if not NULL: fx kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E, f20 = f90, f92, f94; f0E = 2. Then f90, f92, f94 = pos.x, y, z. After that, whether or not f0B was 0: if Contact_probe_actor(rec) != 0 or f9C has the mask 0x02000000: f08 = 4, f96 = 0, f97 = 0x40; else if f00 has the mask 1: func_800341BC(&pos, the halfword at f98 + 0x10, 0, 0xA000, f01, the address rec + 0x9C, f0D | 0x08000000, 0, 0x80). f9C = 0 at the end.
+/* pos2 = pos; fix2 = fix; f0B--. If f0B == 0: Pool_defer_class60_free(rec). Otherwise: state = 0 if it was 6, else state + 2; f96 = St1d_enemy_shot_frame_bytes_96[state], f97 = St1d_enemy_shot_frame_bytes_97[state]; f9A = (f9A + 8) & 0x3F; f1C += (f44 + f4C) << 16; f20 += f46 << 16; f24 += (f48 + f50) << 16; Math_round_fixed_to_s16(fix, pos); then if f0E is 0, or becomes 0 after being decremented: fx = Pool_take_small_effect(); if not NULL: fx kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E, f20 = f90, f92, f94; f0E = 2. Then f90, f92, f94 = pos.x, y, z. After that, whether or not f0B was 0: if Contact_probe_actor(rec) != 0 or f9C has the mask 0x02000000: f08 = 4, f96 = 0, f97 = 0x40; else if f00 has the mask 1: Nearobj_append_single(&pos, the halfword at f98 + 0x10, 0, 0xA000, f01, the address rec + 0x9C, f0D | 0x08000000, 0, 0x80). f9C = 0 at the end.
  * Slot 1 of the enemy shot's state table (by f08) St1d_enemy_shot_handlers. */
 void Stg_enemy_shot_fly_aimed(StgRec *rec) {
     StgFx *fx;
@@ -604,12 +604,12 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
         ((StgTail90 *)rec)->f96 = 0;
         ((StgTail90 *)rec)->f97 = 0x40;
     } else if (rec->f00 & 1) {
-        func_800341BC((u8 *)&rec->pos, *(u16 *)&rec->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
+        Nearobj_append_single((u8 *)&rec->pos, *(u16 *)&rec->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
     }
     rec->f9C = 0;
 }
 
-/* pos2 = pos; fix2 = fix; f0B--. If f0B == 0: Pool_defer_class60_free(rec). Otherwise: state = 0 if it was 6, else state + 2; f96 = St1d_enemy_shot_frame_bytes_96[state], f97 = St1d_enemy_shot_frame_bytes_97[state]; f9A = (f9A + 8) & 0x3F; Actor_move_by_heading(rec, f44, f46, f48); then if f0E is 0, or becomes 0 after being decremented: fx = Pool_take_small_effect(); if not NULL: fx kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E, f20 = f90, f92, f94; f0E = 2. Then f90, f92, f94 = pos.x, y, z. After that, whether or not f0B was 0: if Contact_probe_actor(rec) != 0 or f9C has the mask 0x02000000: f08 = 4, f96 = 0, f97 = 0x40; else if f00 has the mask 1: func_800341BC(&pos, the halfword at f98 + 0x10, 0, 0xA000, f01, the address rec + 0x9C, f0D | 0x08000000, 0, 0x80). f9C = 0 at the end.
+/* pos2 = pos; fix2 = fix; f0B--. If f0B == 0: Pool_defer_class60_free(rec). Otherwise: state = 0 if it was 6, else state + 2; f96 = St1d_enemy_shot_frame_bytes_96[state], f97 = St1d_enemy_shot_frame_bytes_97[state]; f9A = (f9A + 8) & 0x3F; Actor_move_by_heading(rec, f44, f46, f48); then if f0E is 0, or becomes 0 after being decremented: fx = Pool_take_small_effect(); if not NULL: fx kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E, f20 = f90, f92, f94; f0E = 2. Then f90, f92, f94 = pos.x, y, z. After that, whether or not f0B was 0: if Contact_probe_actor(rec) != 0 or f9C has the mask 0x02000000: f08 = 4, f96 = 0, f97 = 0x40; else if f00 has the mask 1: Nearobj_append_single(&pos, the halfword at f98 + 0x10, 0, 0xA000, f01, the address rec + 0x9C, f0D | 0x08000000, 0, 0x80). f9C = 0 at the end.
  * Slot 2 of the enemy shot's state table (by f08) St1d_enemy_shot_handlers. */
 void Stg_enemy_shot_fly_kind1(StgRec *rec) {
     StgFx *fx;
@@ -653,12 +653,12 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
         ((StgTail90 *)rec)->f96 = 0;
         ((StgTail90 *)rec)->f97 = 0x40;
     } else if (rec->f00 & 1) {
-        func_800341BC((u8 *)&rec->pos, *(u16 *)&rec->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
+        Nearobj_append_single((u8 *)&rec->pos, *(u16 *)&rec->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
     }
     rec->f9C = 0;
 }
 
-/* pos2 = pos; fix2 = fix; f0B--. If f0B == 0: Pool_defer_class60_free(rec). Otherwise: state = 0 if it was 6, else state + 2; f96 = St1d_enemy_shot_frame_bytes_96[state], f97 = St1d_enemy_shot_frame_bytes_97[state]; f9A = (f9A + 8) & 0x3F; Actor_move_by_heading(rec, f44, f46, f48); then if f0E is 0, or becomes 0 after being decremented: fx = Pool_take_small_effect(); if not NULL: fx kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E, f20 = f90, f92, f94; f0E = 2. Then f90, f92, f94 = pos.x, y, z. After that, whether or not f0B was 0: if Contact_probe_actor(rec) != 0 or f9C has the mask 0x02000000: f08 = 4, f96 = 0, f97 = 0x40; else if f00 has the mask 1: func_800341BC(&pos, the halfword at f98 + 0x10, 0, 0xA000, f01, the address rec + 0x9C, f0D | 0x08000000, 0, 0x80). f9C = 0 at the end.
+/* pos2 = pos; fix2 = fix; f0B--. If f0B == 0: Pool_defer_class60_free(rec). Otherwise: state = 0 if it was 6, else state + 2; f96 = St1d_enemy_shot_frame_bytes_96[state], f97 = St1d_enemy_shot_frame_bytes_97[state]; f9A = (f9A + 8) & 0x3F; Actor_move_by_heading(rec, f44, f46, f48); then if f0E is 0, or becomes 0 after being decremented: fx = Pool_take_small_effect(); if not NULL: fx kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E, f20 = f90, f92, f94; f0E = 2. Then f90, f92, f94 = pos.x, y, z. After that, whether or not f0B was 0: if Contact_probe_actor(rec) != 0 or f9C has the mask 0x02000000: f08 = 4, f96 = 0, f97 = 0x40; else if f00 has the mask 1: Nearobj_append_single(&pos, the halfword at f98 + 0x10, 0, 0xA000, f01, the address rec + 0x9C, f0D | 0x08000000, 0, 0x80). f9C = 0 at the end.
  * Slot 3 of the enemy shot's state table (by f08) St1d_enemy_shot_handlers. */
 void Stg_enemy_shot_fly_kind2(StgRec *rec) {
     StgFx *fx;
@@ -702,7 +702,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
         ((StgTail90 *)rec)->f96 = 0;
         ((StgTail90 *)rec)->f97 = 0x40;
     } else if (rec->f00 & 1) {
-        func_800341BC((u8 *)&rec->pos, *(u16 *)&rec->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
+        Nearobj_append_single((u8 *)&rec->pos, *(u16 *)&rec->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
     }
     rec->f9C = 0;
 }

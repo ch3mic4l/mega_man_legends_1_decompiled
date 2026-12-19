@@ -10,12 +10,12 @@
  *   - st06 St06_step_stage_flag_607_turn steps 3 and 4 and St06_step_timed_actor_mode_flag_609 steps 0 and 1 (the counter halfword f08/f09 minus 1, STG_SET_BYTE_PAIR_HALF),
  *     with counters 1 (the zero branch), 2, 0x100, 0x1234 and 0; St06_step_load_variant_scene_script step 1, St06_select_scene_script_by_flag_629 (both flag-0x629 arms) and
  *     St06_step_actor_effect_burst step 2 (the record from Pool_take_class20_actor, ft_hook_st08_hit; NULL once): f0C..f0F (and f08..f0B).
- *   - st08 Stg_step_actor_introduction step 1: the player's f0C..f0F once func_80042238 answers 1 (and untouched when it answers 0).
+ *   - st08 Stg_step_actor_introduction step 1: the player's f0C..f0F once Actor_end_check answers 1 (and untouched when it answers 0).
  *   - st09 St09_mode_actor_run: flag masks 0x40 (f09 >= 2, not 6, f80 <= 0xAFC8), 0x80 and 0x01 (state + f0B); the handler row D_8011DEBC
  *     is the stand-in.
  *   - st0b St0b_step_lake_scene_intro step 0, St0b_step_entry_scene_table_switch step 2 (f0C..f0F) and St0b_step_timed_matrix_spin (f20 = 0x1000, f22 = f23 = 0; f20 is checked
  *     where no later store replaces it, f3 4 and 5); st0d St0d_step_boat_repair_scene_start step 0 and Stg_step_boat_shop_opening step 3 (f0C..f0F).
- * The generic callees are the logged doubles (ft_gen_hook with ft_st1a_wrap); func_80042238 and Cd_is_reading answer as each case
+ * The generic callees are the logged doubles (ft_gen_hook with ft_st1a_wrap); Actor_end_check and Cd_is_reading answer as each case
  * needs. ps1ram, the player record and the script globals are saved first and restored at the end. */
 #include "functest.h"
 #include "wraps.h"

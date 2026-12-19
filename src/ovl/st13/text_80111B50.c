@@ -21,7 +21,7 @@ void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void Pool_release_small_effect(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
+s32 Moji_start_stage_message(s32, s32);
 extern s8 D_800C1B10;
 void Stg_actor_enter_phase1_clip_0F(void *arg0);
 void Pool_defer_classC0_free(u8 *arg0);
@@ -213,7 +213,7 @@ extern u32 St13_ground_obj_mode5_handlers[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 void St13_defer_record_3C0_free_09F0(StgRec *arg0);
 void Stg_walker_enter_step(StgRec *arg0);
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 u8 *Pool_take_small_effect(void);
 s32 Stg_actor4e0_pick_wander(StgRec *);
 s32 Stg_take_hit_stagger_or_defeat(StgRec *);
@@ -249,7 +249,7 @@ void Stg_actor4e0_step(StgRec *rec) {
     StgSub4E0 *sub = (StgSub4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
     StgFx *fx;
 
-    if ((sub->flags & 0x20) && (func_8003648C((u8 *)rec + 0x504, (u8 *)rec) != 0)) { /* PS1-layout */
+    if ((sub->flags & 0x20) && (Chase_step_toward_player((u8 *)rec + 0x504, (u8 *)rec) != 0)) { /* PS1-layout */
         sub->flags |= 0x10;
     } else {
         sub->flags &= 0xFFEF;
@@ -541,7 +541,7 @@ void Stg_actor4e0_chase_player(StgRec *obj) {
             obj->anim_id = obj->prev_anim_id;
             break;
         }
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x20);
+        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x20);
         obj->f66 = turn;
         obj->f56 = (obj->f56 + turn) & 0xFFF;
         Actor_move_by_heading((u8 *)obj, 0x100, 0, 0);
@@ -901,7 +901,7 @@ void Stg_actor4e0_turn_to_player(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 4;
-        rec->f66 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 4;
+        rec->f66 = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 4;
         sub->timer = 0x10;
         sub->f08 = 0;
         /* fall through */
@@ -934,7 +934,7 @@ void Stg_actor4e0_hop_to_player(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 7;
-        rec->f66 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 4;
+        rec->f66 = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 4;
         rec->vel_y = -0x200;
         rec->accel_y = 0x40;
         sub->timer = 0x10;
@@ -992,7 +992,7 @@ void Stg_actor4e0_return_to_area(StgRec *rec) {
     case 1:
         tab->f04--;
         if (tab->f04 >= 0) {
-            rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, St13_actor4e0_home_target, rec->f56, 0x80)) & 0xFFF;
+            rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, St13_actor4e0_home_target, rec->f56, 0x80)) & 0xFFF;
             return;
         }
         rec->state = 2;
@@ -1001,7 +1001,7 @@ void Stg_actor4e0_return_to_area(StgRec *rec) {
         tab->f04 = 0x12C;
         /* fallthrough */
     case 2:
-        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, St13_actor4e0_home_target, rec->f56, 0x20)) & 0xFFF;
+        rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, St13_actor4e0_home_target, rec->f56, 0x20)) & 0xFFF;
         Actor_move_by_heading((u8 *)rec, 0x70, 0, 0);
         func_8004B414((u8 *)rec);
         if (rec->fA6 != 0) {
@@ -1286,7 +1286,7 @@ s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Actor_work_clear(u8 *);
 extern s16 Fade_timer;
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
@@ -1312,7 +1312,7 @@ void St13_step_scene_38_exit(StgGateRec *gate) {
 
     switch (gate->step) {
     case 0:
-        if (func_80042238(D_800B51B0) != 0) {
+        if (Actor_end_check(D_800B51B0) != 0) {
             player->kind = 3;
             player->f09 = 1;
             player->savedFix.x = 0x01040000;

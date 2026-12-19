@@ -293,7 +293,7 @@ extern s16 St1a_area_1_intro_tile_point[4];
 extern u16 St1a_area_1_intro_saved_tile_b;
 
 
-/* Switches on f05. Case 0, when func_80042238(D_800B51B0) != 0, calls Pool_apply_flags(0x15E,
+/* Switches on f05. Case 0, when Actor_end_check(D_800B51B0) != 0, calls Pool_apply_flags(0x15E,
  * 0x80), sets state = 0x80, St1a_area_1_intro_tile = Map_cell_tile(St1a_area_1_intro_tile_point), St1a_area_1_intro_saved_tile_b = the halfword
  * at STAGE_IDX + 2 + (s16)tile * 12, player kind = 3 and f09 = 0, and f05 += 1. Case 1 calls
  * Stage_queue_sound_entry(0xBC, 1, 1), does f05 += 1 and falls into case 2. Case 2 calls
@@ -307,7 +307,7 @@ void MainGate_setup_area_1_intro(StgRec *rec) {
 
     switch (rec->f05) {
     case 0:
-        if (func_80042238(D_800B51B0) != 0) {
+        if (Actor_end_check(D_800B51B0) != 0) {
             Pool_apply_flags(0x15E, 0x80);
             rec->state = 0x80;
             tile = Map_cell_tile(St1a_area_1_intro_tile_point);
@@ -1755,7 +1755,7 @@ void MainGate_setup_arena_intro(StgRec *record) {
         controller->sub++;
         break;
     case 1:
-        if (func_80042238((u8 *)player) != 0) {
+        if (Actor_end_check((u8 *)player) != 0) {
             Pool_apply_flags(0x100, 0x80);
             controller->sub++;
         }

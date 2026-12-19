@@ -23,7 +23,7 @@
 extern u16 Game_stage;
 void Contact_clear_carry_links(s32 arg0);
 void Stg_spawn_list_by_index(s32);
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
@@ -180,7 +180,7 @@ void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 St05_title_continue_callback[], St05_title_continue_camera_script[];
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
@@ -265,7 +265,7 @@ void Stg_actor_shadow_release(StgRec *h);
 extern u32 St05_scene_cue_actor_handlers[];
 void St05_scene_cue_actor_run(ObjHdr *arg0);
 extern u8 D_800C4C4F;
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 void func_80032488(void *);
 void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 St05_offset_actor_handlers[];
@@ -374,7 +374,7 @@ extern u32 St05_mode_object_mode_handlers[];
 void Pool_defer_class20_free(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
-void func_80051B68(u8 *, s32, s32, u32);
+void Hit_queue_test(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
 void St05_defer_record_3C0_free_00BC(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
@@ -408,10 +408,10 @@ void Stg_npc_set_turn_rate(StgRec *, s32);
 void Stg_npc_turn_back_after_hits(StgRec *, s32);
 s32 Stg_npc_move_or_free(StgRec *, u32 *);
 /* Switch on f08, with the halfwords at +0x360/+0x362/+0x364 added to f54/f56/f58 in state 1 (f56 only in state 6). Common step of states 1, 3, 4, 5, 6: Stg_npc_move_or_free(rec, &hit) returns nonzero (low byte) -> return;
- * otherwise (states 1, 3, 4 only) pos.y = func_80048E6C(rec), f20 = pos.y << 16, then (states 1, 3, 4, 5) Stg_npc_set_turn_rate(rec, hit) when hit != 0. 0: Stg_talk_npc_setup, func_800322A8(rec, 1, 0), Stg_set_slot01_flags(rec, 0),
+ * otherwise (states 1, 3, 4 only) pos.y = func_80048E6C(rec), f20 = pos.y << 16, then (states 1, 3, 4, 5) Stg_npc_set_turn_rate(rec, hit) when hit != 0. 0: Stg_talk_npc_setup, Actor_anim_select_yaw_pose(rec, 1, 0), Stg_set_slot01_flags(rec, 0),
  * Stg_set_slot2_flag(rec, 1), f08 = 1. 1: Stg_npc_pick_mode_by_distance, func_80032488; f09 == 0 -> f08 = 2, else f09--. 2: at f09 == 0xA: Stg_npc_set_turn_rate(rec, 0), f08 = 1, f09 = rand() & 0x3F; then in either case Stg_npc_pick_mode_by_distance, f09++.
- * 3: f56 turns toward the player (func_80031BEC with pos, f56, f64), Stg_npc_pick_mode_by_distance, func_80032488. 4: when fA4 is 0 or 8: Sound_queue_command_at(0x109, pos), func_800322A8(rec, 4, 0), Stg_set_slot01_flags(rec, 1),
- * Stg_set_slot2_flag(rec, 1), f46 = -0x100, f74 = 1, f08++, else func_80032488. 5: when fA7 < 0: func_800322A8(rec, 3, 0), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 0), f08++, else func_80032488.
+ * 3: f56 turns toward the player (Bearing_step_yaw with pos, f56, f64), Stg_npc_pick_mode_by_distance, func_80032488. 4: when fA4 is 0 or 8: Sound_queue_command_at(0x109, pos), Actor_anim_select_yaw_pose(rec, 4, 0), Stg_set_slot01_flags(rec, 1),
+ * Stg_set_slot2_flag(rec, 1), f46 = -0x100, f74 = 1, f08++, else func_80032488. 5: when fA7 < 0: Actor_anim_select_yaw_pose(rec, 3, 0), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 0), f08++, else func_80032488.
  * 6: f56 += the halfword at +0x362; f46 = -0x100 / 0x40 / 0 as pos.y (unsigned compare) is greater than / less than / equal to func_80048E6C(rec) - 0x258; Stg_npc_set_turn_rate when hit != 0 or (f09 & 0x3F) == 0; Stg_npc_turn_back_after_hits(rec, hit), f09++, func_80032488.
  * 8: f56 turns by Bearing_step_toward_angle(f66, f56, f64), f08 = 6 when that is 0, func_80032488. Ends by clearing the word at +0x348 (the returns above skip it). */
 void Stg_roaming_npc_step(StgRec *obj, s32 *unused_context) {
@@ -427,7 +427,7 @@ void Stg_roaming_npc_step(StgRec *obj, s32 *unused_context) {
     switch (obj->f08) {
     case 0:
         Stg_talk_npc_setup(obj);
-        func_800322A8((u8 *)obj, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 1, 0);
         Stg_set_slot01_flags((u8 *)obj, 0);
         Stg_set_slot2_flag((u8 *)obj, 1);
         obj->f08 = 1;
@@ -467,7 +467,7 @@ void Stg_roaming_npc_step(StgRec *obj, s32 *unused_context) {
     case 3:
         /* the (s16) is kept: without it 40 lines change (1088 -> 1080 bytes) */
         /* NEEDED (formlint): cast `(s16)` removed: 40 differing lines, size 1088 -> 1080 B. */
-        query_value = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos, obj->f56, obj->f64);
+        query_value = (s16)Bearing_step_yaw((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos, obj->f56, obj->f64);
         obj->f56 = ((u16)obj->f56 + query_value) & 0xFFF;
         /* NEEDED (formlint): mask `& 0xFF` removed: 38 differing lines, size 1088 -> 1084 B. */
         if (Stg_npc_move_or_free(obj, &query_value) & 0xFF) { /* 38 lines change without the & 0xFF (1088 -> 1084 bytes) */
@@ -485,7 +485,7 @@ void Stg_roaming_npc_step(StgRec *obj, s32 *unused_context) {
         fa4 = obj->fA4;
         if (fa4 == 0 || fa4 == 8) {
             Sound_queue_command_at(0x109, &obj->pos);
-            func_800322A8((u8 *)obj, 4, 0);
+            Actor_anim_select_yaw_pose((u8 *)obj, 4, 0);
             Stg_set_slot01_flags((u8 *)obj, 1);
             Stg_set_slot2_flag((u8 *)obj, 1);
             obj->vel_y = -0x100;
@@ -507,7 +507,7 @@ void Stg_roaming_npc_step(StgRec *obj, s32 *unused_context) {
         break;
     case 5:
         if (obj->fA7 < 0) {
-            func_800322A8((u8 *)obj, 3, 0);
+            Actor_anim_select_yaw_pose((u8 *)obj, 3, 0);
             Stg_set_slot01_flags((u8 *)obj, 1);
             Stg_set_slot2_flag((u8 *)obj, 0);
             obj->f08++;
@@ -561,9 +561,9 @@ animate:
 s32 Stg_talk_npc_wait_select(StgRec *);
 
 /* A five-phase greeting: phase 0 sets the object up (Stg_talk_npc_setup), phase 1 waits for Stg_talk_npc_wait_select, phase 2 turns the object
- * (f56) toward the player and, once the step is 0 and Camera_is_blending returns 0, calls func_80053A08(0, 0x2A) and func_800322A8(rec, 8, 0), phase 3 waits
+ * (f56) toward the player and, once the step is 0 and Camera_is_blending returns 0, calls Moji_start_stage_message(0, 0x2A) and Actor_anim_select_yaw_pose(rec, 8, 0), phase 3 waits
  * for bit 27 of D_80098A58 to clear and calls Camera_move_end_scene_restore, and phase 4 waits for Camera_is_blending to return 0, then clears bit 6 of the
- * player's fBD, sets bit 1 of its f00 and returns to phase 1. Every call ends with func_80051B68(rec, 1, -1, 0).
+ * player's fBD, sets bit 1 of its f00 and returns to phase 1. Every call ends with Hit_queue_test(rec, 1, -1, 0).
  * unused_context (the handler table St05_actor_slot_handlers's second argument) is unused.
  * Slot 1 of the two-entry actor handler table St05_actor_slot_handlers. */
 void Stg_talk_npc_step(StgRec *obj, s32 *unused_context) {
@@ -582,13 +582,13 @@ void Stg_talk_npc_step(StgRec *obj, s32 *unused_context) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
+        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
         obj->f56 = ((u16)obj->f56 + turn) & 0xFFF;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 9 differing lines, size 360 -> 356 B. */
         if ((s16)turn == 0) {
             if (Camera_is_blending() == 0) {
-                func_80053A08(0, 0x2A);
-                func_800322A8((u8 *)obj, 8, 0);
+                Moji_start_stage_message(0, 0x2A);
+                Actor_anim_select_yaw_pose((u8 *)obj, 8, 0);
                 obj->f09 = 0;
                 obj->f08++;
             }
@@ -608,7 +608,7 @@ void Stg_talk_npc_step(StgRec *obj, s32 *unused_context) {
         }
         break;
     }
-    func_80051B68((u8 *)obj, 1, -1, 0);
+    Hit_queue_test((u8 *)obj, 1, -1, 0);
 }
 
 /* Sets the halfwords at +0x360 = 0, +0x362 = v, +0x364 = 0. hit_flags == 0: v = (((rand() * the halfword at scratchpad 0x2) & 0xF) - 8) * 4. Otherwise t = hit_flags >> 12: v = f362 unchanged, 0x10 when
@@ -656,13 +656,13 @@ void Stg_npc_pick_mode_by_distance(u8 *record_bytes) {
         } else if (r->f08 != 3) {
             r->f08 = 3;
             /* the three calls are repeated in both arms: a shared tail changes the branch layout */
-            func_800322A8(record_bytes, 2, 0);
+            Actor_anim_select_yaw_pose(record_bytes, 2, 0);
             Stg_set_slot01_flags(record_bytes, 0);
             Stg_set_slot2_flag(record_bytes, 1);
         }
     } else if ((u32)(r->f08 - 1) >= 2) {
         r->f08 = 1;
-        func_800322A8(record_bytes, 1, 0);
+        Actor_anim_select_yaw_pose(record_bytes, 1, 0);
         Stg_set_slot01_flags(record_bytes, 0);
         Stg_set_slot2_flag(record_bytes, 1);
     }
@@ -696,7 +696,7 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 extern s32 St05_talk_camera_target[4];
 
-/* When this object is the one the player selected (D_800B5334): sets f64 to an eighth of the bearing from the object to the player (func_80031BEC, measured from f56 within
+/* When this object is the one the player selected (D_800B5334): sets f64 to an eighth of the bearing from the object to the player (Bearing_step_yaw, measured from f56 within
  * 0x800), unbinds the player from it (f184 = 0, flag bit 1 cleared, fBD bit 0x40 set), copies the object's point f180[0] (lowered by 0x20) to St05_talk_camera_target and starts a camera
  * move to it (Camera_move_start_scene_hold) facing the object from the player; returns 1, else 0. The st06 variant St06_talk_npc_14_wait_select sets fBD bit 0x80.
  * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
@@ -711,12 +711,12 @@ s32 Stg_talk_npc_wait_select(StgRec *obj) {
         /* Matching form: the bearing call is repeated in each arm, as in the original; the sign test is not cached. The (s16) casts narrow the
          * result as the original does (sll/sra 16): without them 5, 9 and 6 lines change (304 -> 300/296 B). */
         /* NEEDED (formlint): cast `(s16)` removed: 5 differing lines, size 304 -> 300 B. */
-        if ((s16)func_80031BEC(pos, plpos, obj->f56, 0x800) < 0) {
+        if ((s16)Bearing_step_yaw(pos, plpos, obj->f56, 0x800) < 0) {
             /* NEEDED (formlint): cast `(s16)` removed: 9 differing lines, size 304 -> 296 B. */
-            turn = (u32)-(s16)func_80031BEC(pos, plpos, obj->f56, 0x800) >> 3;
+            turn = (u32)-(s16)Bearing_step_yaw(pos, plpos, obj->f56, 0x800) >> 3;
         } else {
             /* NEEDED (formlint): cast `(s16)` removed: 6 differing lines, size 304 -> 300 B. */
-            turn = (s16)func_80031BEC(pos, plpos, obj->f56, 0x800) >> 3; /* narrowed (see above) */
+            turn = (s16)Bearing_step_yaw(pos, plpos, obj->f56, 0x800) >> 3; /* narrowed (see above) */
         }
         obj->f64 = turn;
         pl->f184 = 0;
@@ -789,14 +789,14 @@ void Stg_npc_rise_away_run(StgRec *obj) {
     PS1_FN(StgFn, St05_npc_rise_away_handlers[obj->f08])(obj);
 }
 
-/* Stg_talk_npc_setup, func_800322A8(rec, 3, rand() & 3), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 0), f08++, f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, Sound_queue_command_at(0x109, pos).
+/* Stg_talk_npc_setup, Actor_anim_select_yaw_pose(rec, 3, rand() & 3), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 0), f08++, f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, Sound_queue_command_at(0x109, pos).
  * Slot 0 of the rise-away actor's two-entry state table St05_npc_rise_away_handlers (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109. */
 void Stg_npc_rise_away_init(StgRec *obj) {
     u16 y;
     u8 next_step; /* codegen: a byte copy of f08 + 1 (addiu, then sb); an s32 or u32 local changes 8 lines */
 
     Stg_talk_npc_setup(obj);
-    func_800322A8((u8 *) obj, 3, rand() & 3);
+    Actor_anim_select_yaw_pose((u8 *) obj, 3, rand() & 3);
     Stg_set_slot01_flags((u8 *) obj, 1U);
     Stg_set_slot2_flag((u8 *) obj, 0U);
     next_step = obj->f08 + 1;
@@ -830,15 +830,15 @@ void Stg_npc_rise_away_step(StgRec *rec) {
 
 extern u32 St05_actor_and_companion_handlers[];
 extern MATRIX St05_aim_root_matrix, St05_aim_root_inverse_matrix, St05_aim_part_matrix, St05_aim_root_part_matrix, St05_aim_local_part_matrix;
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
+s32 Nearobj_append_single(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 /* Entry of the dispatch table St05_pool_20_kind_1A_subhandlers: the per-frame step of a stage object with the sub-record at +0x328 (St05Rec328) and a companion object. It runs the object's mode
  * routine St05_actor_and_companion_handlers[f08] (also once ahead of the first frame, when the mode is 0: the set-up St05_init_near_object_with_companion), keeps the position pairs (+0x14 -> +0x2C, +0x1C.. -> +0x34..,
  * +0x54 -> +0x5C) as the "previous frame" values, sets the colour f15E to 0x4210 (0x7FFF for one frame when bit 1 of f0F was set) and the sub-record's f2 to a random number.
  * With bit 5 of the sub-record's flags the object follows the near-object entry at sub-record +0x34 (its position +0x180 and its heading change). After the mode routine it
  * animates (Actor_anim_select_no_yaw_pose when the animation byte fAC changed, else Actor_anim_step_pose). Bit 2 of the flags turns two of the parts (the angles at the scratchpad words 0x120 + 8 * n for
- * n = 3 and 5, from the halfwords at sub-record +0x40) into the matrices +0x1E8 + 32 * n; bit 1 of f00 starts an effect (Shadow_queue_actor); the flags' bit 6 clear starts func_80051B68;
- * bit 7 moves the companion to the position +0x180 (x and z); bit 0 of f00 with bit 3 of the flags queues the shadow record func_800341BC at +0x180 raised by 0x38. The word at
+ * n = 3 and 5, from the halfwords at sub-record +0x40) into the matrices +0x1E8 + 32 * n; bit 1 of f00 starts an effect (Shadow_queue_actor); the flags' bit 6 clear starts Hit_queue_test;
+ * bit 7 moves the companion to the position +0x180 (x and z); bit 0 of f00 with bit 3 of the flags queues the shadow record Nearobj_append_single at +0x180 raised by 0x38. The word at
  * sub-record +0x14 is cleared at the end. Which objects use it was not seen on screen (it runs when the Leave choice of the SUPPORT screen is picked on the reference card). */
 /* Run the actor's mode, update its animation and apply its per-part transforms.
  * Move the linked companion and enqueue the shadow when enabled. */
@@ -893,7 +893,7 @@ void Stg_update_actor_and_companion(ObjHdr *header) {
         Shadow_queue_actor((u8 *)actor, 0x80, 0x200, 1);
     }
     if (!(work->flags & 0x40)) {
-        func_80051B68((u8 *)actor, 1, -1, 0x1000008);
+        Hit_queue_test((u8 *)actor, 1, -1, 0x1000008);
     }
     if (work->flags & 0x80) {
         PS1_P_LOW(StgRec, work->companion)->f1C = (u32)actor->f180[0].vx << 16;
@@ -903,7 +903,7 @@ void Stg_update_actor_and_companion(ObjHdr *header) {
     if ((actor->f00 & 1) && (work->flags & 8)) {
         work->pos = *(St05P8 *)&actor->f180[0];
         work->pos.b += 0x38;
-        func_800341BC((u8 *)&work->pos, 0x100, 0, 0x8000, actor->f01, (u8 *)work + 0x14 /* PS1-layout */, work->f8 | 0x4880000, 0x800000, 0);
+        Nearobj_append_single((u8 *)&work->pos, 0x100, 0, 0x8000, actor->f01, (u8 *)work + 0x14 /* PS1-layout */, work->f8 | 0x4880000, 0x800000, 0);
     }
     work->f14 = 0;
 }
@@ -942,7 +942,7 @@ void St05_init_near_object_with_companion(StgRec *obj) {
     sub->f14 = 0;
     sub->f18 = 0;
     sub->flags |= 0xB2;
-    near_entry = func_80036294(obj->f0D);
+    near_entry = Nearobj_lookup_id(obj->f0D);
     sub->near_entry = PS1_A(near_entry);
     /* PS1-layout: chase record at sub+0x24 occupies 0x10 bytes through +0x33. */
     Chase_init((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[near_entry[2]])[0xF], -0x60);
@@ -980,7 +980,7 @@ void St05_init_near_object_with_companion(StgRec *obj) {
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         }
     }
-    func_800322A8((u8 *)obj, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)obj, 0, 0);
     obj->f15E = 0x4210;
     companion = Pool_take_class20_actor();
     sub->companion = PS1_A(companion);

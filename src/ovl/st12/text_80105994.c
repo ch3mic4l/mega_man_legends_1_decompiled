@@ -25,7 +25,7 @@ void Scene_spawn_list(void *);
 extern u8 St12_scene_spawn_list_a[];
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
+s32 Moji_start_stage_message(s32, s32);
 extern s8 D_800C1B10;
 void Pool_defer_class60_free(u8 *arg0);
 void Pool_defer_class20_free(u8 *arg0);
@@ -148,7 +148,7 @@ void Stg_walker_fall_to_ground(StgRec *arg0, u32 arg1);
 void Stg_walker_turn_back_after_hits(StgRec *arg0, s32 arg1);
 s32 Stg_walker_check_player_behind(StgRec *r);
 void Scene_add_fade_step(s32);
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 s32 Math_distance_3s16_rec(u8 *, u8 *);
 s32 func_8004B414(u8 *);
 
@@ -192,12 +192,12 @@ void Stg_walker_step(StgRec *obj) {
         if (sub->dist < 0x12C) {
             obj->vel_x = 0x80;
             if ((u8)obj->anim_id != 2) {
-                func_800322A8((u8 *)obj, 2, 0);
+                Actor_anim_select_yaw_pose((u8 *)obj, 2, 0);
             }
         } else {
             obj->vel_x = 0x40;
             if ((u8)obj->anim_id != 1) {
-                func_800322A8((u8 *)obj, 1, 0);
+                Actor_anim_select_yaw_pose((u8 *)obj, 1, 0);
             }
         }
         Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
@@ -207,7 +207,7 @@ void Stg_walker_step(StgRec *obj) {
         if (limit != 0 && limit < (Math_distance_3s16_rec((u8 *)&obj->pos, (u8 *)&sub->target) >> 7)) {
             obj->vel_x = 0x80;
             if ((u8)obj->anim_id != 2) {
-                func_800322A8((u8 *)obj, 2, 0);
+                Actor_anim_select_yaw_pose((u8 *)obj, 2, 0);
             }
             sub->countdown = (s32)((u32)(u8)obj->f0D << 0x18) >> 0x16; /* the signed byte times 4 as shifts; the plain (s8)obj->f0D * 4 changes the code (36 listing lines, the function size) */
             obj->f09 = 0xA;
@@ -227,7 +227,7 @@ void Stg_walker_step(StgRec *obj) {
         break;
     case 2:
         if (obj->fA7 < 0) {
-            func_800322A8((u8 *)obj, 0, 0);
+            Actor_anim_select_yaw_pose((u8 *)obj, 0, 0);
             obj->vel_x = 0;
             obj->vel_y = 0;
             obj->f09 += 1;
@@ -239,7 +239,7 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 10:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&sub->target, obj->f56, obj->f64);
+        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&sub->target, obj->f56, obj->f64);
         obj->f56 = (obj->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
             obj->f09 = obj->f09 + 1;
@@ -269,8 +269,8 @@ void Stg_walker_step(StgRec *obj) {
 }
 
 /* Stores d = Actor_position_distance(D_800B51B0, obj) into the word at +0x350, then switches on f09. Case 0:
- * when d < 0x12C (unsigned), calls func_800322A8(obj, 4, 0), sets f0B to 0 and increments f09.
- * Case 1: when fA7 < 0, calls func_800322A8(obj, 0, 0) and sets f08 to 1, f09 to 0 and f0B to 0. */
+ * when d < 0x12C (unsigned), calls Actor_anim_select_yaw_pose(obj, 4, 0), sets f0B to 0 and increments f09.
+ * Case 1: when fA7 < 0, calls Actor_anim_select_yaw_pose(obj, 0, 0) and sets f08 to 1, f09 to 0 and f0B to 0. */
 void Stg_walker_wake_when_near(StgRec *obj) {
     u32 distance;
     u32 step;
@@ -281,14 +281,14 @@ void Stg_walker_wake_when_near(StgRec *obj) {
     switch (step) {
     case 0:
         if (distance < 0x12C) {
-            func_800322A8((u8 *)obj, 4, 0);
+            Actor_anim_select_yaw_pose((u8 *)obj, 4, 0);
             obj->f0B = 0;
             obj->f09 = obj->f09 + 1;
         }
         return;
     case 1:
         if (obj->fA7 < 0) {
-            func_800322A8((u8 *)obj, 0, 0);
+            Actor_anim_select_yaw_pose((u8 *)obj, 0, 0);
             obj->f08 = 1;
             obj->f09 = 0;
             obj->f0B = 0;
@@ -301,7 +301,7 @@ extern s8 Game_stage[];
 u32 Camera_is_blending(void);
 s32 Camera_move_end_scene_restore(void); /* Matches the main definition. This caller discards the result. */
 
-/* A stage-intro step on the record's state byte f09: state 0 (unless fAC is 3) calls func_800322A8 on the record, clears f0B and steps the state; states 0 and 1 then mask f56 to 12 bits and, once Camera_is_blending is 0, call func_80053A08(0, f0C) and step; 2 waits for the
+/* A stage-intro step on the record's state byte f09: state 0 (unless fAC is 3) calls Actor_anim_select_yaw_pose on the record, clears f0B and steps the state; states 0 and 1 then mask f56 to 12 bits and, once Camera_is_blending is 0, call Moji_start_stage_message(0, f0C) and step; 2 waits for the
  * flag 0x08000000 and, in stage 0x12 with f0C and the low byte of D_80098A58 clear, jumps to state 20, else steps; 4 and 22 wait for Camera_is_blending and give the player back (fBD bit 0x40 cleared, f00 bit 2 set; 22
  * also plays sound 0x238 and frees the record); 20 clears f00 bit 2; 3 and 21 run Camera_move_end_scene_restore; the other states do nothing.
  * Slot 2 of st12's intro table (as st10's Stg_intro_step): the copy of Stg_intro_step. */
@@ -315,7 +315,7 @@ void Stg_intro_step(StgRec *rec) {
     switch (mode) {
     case 0:
         if ((u8)rec->anim_id != 3) { /* unsigned byte load (lbu) */
-            func_800322A8((u8 *)rec, 0, 0);
+            Actor_anim_select_yaw_pose((u8 *)rec, 0, 0);
             rec->f0B = 0;
             rec->f09 = rec->f09 + 1;
         }
@@ -323,7 +323,7 @@ void Stg_intro_step(StgRec *rec) {
     case 1:
         rec->f56 = (rec->f56 + turn) & 0xFFF;
         if (turn == 0 && Camera_is_blending() == 0) {
-            func_80053A08(0, rec->f0C);
+            Moji_start_stage_message(0, rec->f0C);
             rec->f09 = rec->f09 + 1;
         }
         break;
@@ -394,7 +394,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
         sub->decel = 0x18;
         rec->f368 = 0;
         rec->f366 = 0;
-        func_800322A8((u8 *)rec, 4, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 4, 0);
         rec->f0B = 0;
         rec->f09 += 1;
         /* fallthrough */
@@ -403,7 +403,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             if ((u8)rec->anim_id != 0) {
-                func_800322A8((u8 *)rec, 0, 0);
+                Actor_anim_select_yaw_pose((u8 *)rec, 0, 0);
                 rec->f0B = 0;
             }
             break;
@@ -427,7 +427,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
         }
         Stg_walker_fall_to_ground(rec, contact);
         if (rec->fA7 < 0) {
-            func_800322A8((u8 *)rec, 0, 0);
+            Actor_anim_select_yaw_pose((u8 *)rec, 0, 0);
             rec->vel_x = rec->vel_y = rec->vel_z = 0;
             rec->f08 = 1;
             rec->f09 = 0;
@@ -437,7 +437,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
     }
 }
 
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 extern s16 Fade_timer;
 void Actor_work_clear(u8 *);
 /* The same function as st08's Stg_walker_appear_at_player (identical asm: tools/families.py).
@@ -453,7 +453,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
     pl = (PL_WORK *)D_800B51B0;
     switch (mode) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
@@ -608,8 +608,8 @@ s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 /* Returns 1 when the word at +0x350 is >= 0x64. Otherwise copies the StgPos at +0x180 to +0xC4, the
  * StgPos at D_800B51C4 into D_800B5274, and calls Actor_probe_target_direction(r, D_800B51B0, {2, 9, 4}, hit_result);
  * when mask 0x10 of its result is set returns 1. Otherwise: pos = pos2, fix = fix2;
- * if anim_id is nonzero it calls func_800322A8(r, 0, 0) and sets f0B to
- * 0; else it increments f0B and, once f0B >= 0x3D, calls func_800322A8(r, 1, 0), sets f09 to 0x14
+ * if anim_id is nonzero it calls Actor_anim_select_yaw_pose(r, 0, 0) and sets f0B to
+ * 0; else it increments f0B and, once f0B >= 0x3D, calls Actor_anim_select_yaw_pose(r, 1, 0), sets f09 to 0x14
  * and the halfword at +0x34A to (f56 + 0x800) & 0xFFF. Returns 0. */
 s32 Stg_walker_check_player_behind(StgRec *r) {
     s32 hit_result[4];
@@ -629,13 +629,13 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
             ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
             if ((u8)r->anim_id != 0) {
-                func_800322A8((u8 *)r, 0, 0);
+                Actor_anim_select_yaw_pose((u8 *)r, 0, 0);
                 r->f0B = 0;
             } else {
                 n = r->f0B + 1;
                 r->f0B = n;
                 if (n >= 0x3D) {
-                    func_800322A8((u8 *)r, 1, 0);
+                    Actor_anim_select_yaw_pose((u8 *)r, 1, 0);
                     r->f09 = 0x14;
                     ((StgSteerSub *)((u8 *)r + 0x348))->heading = (r->f56 + 0x800) & 0xFFF; /* PS1-layout */
                 }
@@ -656,7 +656,7 @@ void Stg_dispatch_subtype(ObjHdr *h) {
 }
 
 extern u32 St12_route_actor_handlers[];
-void func_80051B68(u8 *, s32, s32, u32);
+void Hit_queue_test(u8 *, s32, s32, u32);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* Per-frame step of a stage effect (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler St12_route_actor_handlers[f08], rebuilds the
  * matrix at +0x8C from the angles at +0x54 scaled to 0x200 in all three axes, copies the position to +0xAC, and queues the hit test (bit 0 of the flags) and the draw (bit 1).
@@ -678,7 +678,7 @@ void Stg_route_actor_run(StgFx *h) {
     ScaleMatrix(orient, (VECTOR *)scale_xyz);
     *(StgPos *)((u8 *)h + 0xAC) /* PS1-layout */ = ((StgMove *)h)->pos;
     if (((StgRec *)h)->f00 & 1) {
-        func_80051B68((u8 *)h, 1, -1, 0x01000008);
+        Hit_queue_test((u8 *)h, 1, -1, 0x01000008);
     }
     if (((StgRec *)h)->f00 & 2) {
         Shadow_queue_actor((u8 *)h, 0x104, 0x200, 1);
@@ -747,7 +747,7 @@ void Stg_route_actor_step(StgRec *obj) {
     Stg_route_actor_check_links(obj);
     PS1_FN(StgFn, St12_route_actor_mode_handlers[obj->f09])(obj);
     if (*(u8 *)&obj->fF0 == 0 && pl->life < pl->life_max / 2 && !(D_80098A58 & 0x08000000)) {
-        func_80053A08(0, 0x15);
+        Moji_start_stage_message(0, 0x15);
         *(u8 *)&obj->fF0 = 1;
     }
     if (sub->f25 != 0) {
@@ -758,7 +758,7 @@ void Stg_route_actor_step(StgRec *obj) {
     }
     if (pl->f71 < 0) { /* kept as a reread: a cached local changes 11 lines (456 -> 444 bytes) */
         if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
-            func_80053A08(0, St12_route_actor_message_ids[sub->f26]);
+            Moji_start_stage_message(0, St12_route_actor_message_ids[sub->f26]);
             sub->f25 = 1;
             if (sub->f26 != 2) {
                 sub->f26 = sub->f26 + 1;
@@ -769,8 +769,8 @@ void Stg_route_actor_step(StgRec *obj) {
         pl->f184 = 0;
         if (!(D_80098A58 & 0x08000000)) {
             pl->fBD = pl->fBD | 0x40;
-            func_80042238((u8 *)pl);
-            func_80053A08(0, 0x13);
+            Actor_end_check((u8 *)pl);
+            Moji_start_stage_message(0, 0x13);
             obj->f08 = 3;
             obj->f09 = 0;
         }

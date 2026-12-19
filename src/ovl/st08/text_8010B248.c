@@ -28,7 +28,7 @@ extern u16 Game_stage;
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
+s32 Moji_start_stage_message(s32, s32);
 extern s8 D_800C1B10[];
 void Stg_update_score_scene(void *arg0);
 void Pool_defer_class60_free(u8 *arg0);
@@ -123,7 +123,7 @@ extern s16 D_800B55F0;
 extern u16 D_800B55F2;
 extern s16 D_800B55F4;
 extern s8 D_80118514;
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Stg_setup_painter_scene(StgRec *arg0);
 extern u32 St08_painter_scene_phases[];
 void Stg_dispatch_f04_b(StgRec *arg0);
@@ -220,7 +220,7 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 void Table_lookup_entry_stage(u8 *, u8 *);
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 void St08_init_react_or_slide_actor(StgRec *arg0);
 extern u32 St08_react_or_slide_states[];
 void Stg_react_or_slide_run(StgRec *arg0);
@@ -257,7 +257,7 @@ PS1_LAYOUT(StgPoolSlot0, 0x3C0);
 extern StgPoolSlot0 D_8009F108[];
 StgPoolSlot0 *St08_find_actor_kind_50(void);
 void func_80032488(void *rec);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void St08_step_painter_move_and_anim(StgRec *arg0);
 extern u32 St08_painter_mode1_states[];
 void Stg_animated_object_mode1_run(StgRec *arg0);
@@ -270,7 +270,7 @@ void Stg_walker_enter_step(StgRec *arg0);
 extern u32 St08_track_actor_handlers[];
 void Stg_dispatch_track_actor_state(ObjHdr *arg0);
 void Stg_track_actor_tilt_to_ground(StgRec *, s32);
-void func_80051B68(u8 *, s32, s32, u32);
+void Hit_queue_test(u8 *, s32, s32, u32);
 extern u32 St08_track_actor_mode_handlers[];
 void Stg_track_actor_step(StgRec *arg0);
 void St08_defer_record_10C_free_9B1C(StgRec *arg0);
@@ -328,7 +328,7 @@ void Stg_route_point_event(StgRec *obj) {
         st = obj->state;
         if (st == 0) {
             if (!(D_80098A58 & 0x08000000)) {
-                func_80053A08(0, 0x17);
+                Moji_start_stage_message(0, 0x17);
                 obj->vel_x = 0;
                 obj->state = obj->state + 1;
             }
@@ -338,7 +338,7 @@ void Stg_route_point_event(StgRec *obj) {
                 Cd_enqueue_7_id(0x140006);
             }
         } else if (st == 2) {
-            func_80053A08(0, 0x16);
+            Moji_start_stage_message(0, 0x16);
             obj->state = obj->state + 1;
         } else if (st == 3) {
             if (!(D_80098A58 & 0x08000000)) {
@@ -421,7 +421,7 @@ void Stg_route_point_event(StgRec *obj) {
                 s32 dist;
                 u32 wp;
                 obj->state = obj->state + 1;
-                func_80053A08(0, 0x18);
+                Moji_start_stage_message(0, 0x18);
                 wp = sub->wp;
                 dist = Math_distance_3s16_rec(St08_route_segment_origins + wp * 8, St08_route_segment_origins + 0x10 + wp * 8);
                 sub->dist = dist;
@@ -534,7 +534,7 @@ void Stg_route_actor_check_links(StgRec *rec) {
 
 extern u32 St08_facing_actor_handlers[];
 
-/* Per-frame tail: copies 8 bytes from +0x14 to +0x2C, fix to fix2, f28 to f40 and 8 bytes from +0x54 to +0x5C; calls the handler St08_facing_actor_handlers[f08](rec, f28); builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C scaled by 0x200 on each axis; copies 8 bytes from +0x14 to +0xAC. Mask 1 of f00 -> func_80051B68(rec, 1, -1, 0x20000008); mask 2 -> Shadow_queue_actor(rec, 0x104, 0x200, 1).
+/* Per-frame tail: copies 8 bytes from +0x14 to +0x2C, fix to fix2, f28 to f40 and 8 bytes from +0x54 to +0x5C; calls the handler St08_facing_actor_handlers[f08](rec, f28); builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C scaled by 0x200 on each axis; copies 8 bytes from +0x14 to +0xAC. Mask 1 of f00 -> Hit_queue_test(rec, 1, -1, 0x20000008); mask 2 -> Shadow_queue_actor(rec, 0x104, 0x200, 1).
  * Kind 1 of the two-entry kind table St08_route_and_facing_actor_subtypes (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
 void Stg_facing_actor_run(StgFx *obj) {
     VECTOR scale;
@@ -563,7 +563,7 @@ void Stg_facing_actor_run(StgFx *obj) {
     ScaleMatrix(m, &scale);
     *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)((u8 *)obj + 0x14);
     if (((StgRec *)obj)->f00 & 1) {
-        func_80051B68((u8 *)obj, 1, -1, 0x20000008U);
+        Hit_queue_test((u8 *)obj, 1, -1, 0x20000008U);
     }
     if (((StgRec *)obj)->f00 & 2) {
         Shadow_queue_actor((u8 *)obj, 0x104, 0x200, 1);
@@ -705,13 +705,13 @@ void Stg_fx_matrix_build(StgFx *fx, s16 factor) {
 }
 
 
-/* Copies 8 bytes from +0x14 to a local and calls func_800341BC(&local, 0x1E, 0, 0x8000, f01, rec + 0xBC, 0x0C800000, 0x800000, 0x80), then clears the word at +0xBC. */
+/* Copies 8 bytes from +0x14 to a local and calls Nearobj_append_single(&local, 0x1E, 0, 0x8000, f01, rec + 0xBC, 0x0C800000, 0x800000, 0x80), then clears the word at +0xBC. */
 void St08_add_struck_object_near_entry(StgRec *r) {
     Bytes8 buf;
 
     /* PS1-layout: +0x14, +0xBC */
     buf = *(Bytes8 *)((u8 *)r + 0x14);
-    func_800341BC((u8 *)&buf, 0x1E, 0, 0x8000, r->f01, (u8 *)r + 0xBC, 0x0C800000, 0x800000, 0x80);
+    Nearobj_append_single((u8 *)&buf, 0x1E, 0, 0x8000, r->f01, (u8 *)r + 0xBC, 0x0C800000, 0x800000, 0x80);
     STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
 }
 
@@ -893,13 +893,13 @@ void St08_build_thrown_object_matrix(StgRec *r) {
 /* The two bytes the original's rodata carries after the 6-byte initialiser of sc (the word's tail): emitted here, right behind it. */
 const u16 D_801001DE = 0x673A;
 
-/* Copies 8 bytes from +0x14 to a local and calls func_800341BC(&local, 0x78 - f0D * 0x1E, 0, 0x8000, f01, rec + 0xBC, 0x04880000, 0x800000, 0x80), then clears the word at +0xBC. */
+/* Copies 8 bytes from +0x14 to a local and calls Nearobj_append_single(&local, 0x78 - f0D * 0x1E, 0, 0x8000, f01, rec + 0xBC, 0x04880000, 0x800000, 0x80), then clears the word at +0xBC. */
 void St08_add_thrown_object_near_entry(StgRec *r) {
     u8 buf[8];
 
     /* PS1-layout: +0x14, +0xBC */
     *(StgBytes8 *)buf = *(StgBytes8 *)((u8 *)r + 0x14);
-    func_800341BC(buf, 0x78 - r->f0D * 0x1E, 0, 0x8000, r->f01, (u8 *)r + 0xBC, 0x04880000, 0x800000, 0x80);
+    Nearobj_append_single(buf, 0x78 - r->f0D * 0x1E, 0, 0x8000, r->f01, (u8 *)r + 0xBC, 0x04880000, 0x800000, 0x80);
     STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
 }
 
@@ -1006,7 +1006,7 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
                 ((StgRec *)near_obj)->f0C += 1;
             } else {
                 *(s32 *)(near_obj + 0x48) += 0x1E; /* PS1-layout */
-                func_80053A08(4, 0x2C);
+                Moji_start_stage_message(4, 0x2C);
             }
             Pool_defer_class60_free((u8 *)thrown);
             return;
@@ -1042,12 +1042,12 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
 
 extern u32 St08_trial_thrown_object_handlers[];
 
-/* A handler of the table St08_trial_thrown_object_handlers: the record and the object of its near-object id (func_80036294). */
+/* A handler of the table St08_trial_thrown_object_handlers: the record and the object of its near-object id (Nearobj_lookup_id). */
 typedef void StgObjFn(StgRec *, u8 *);
 
 /* ObjCallR handler (objhdr.h): no result. */
 void St08_run_trial_thrown_object(ObjHdr *h) {
-    PS1_FN(StgObjFn, St08_trial_thrown_object_handlers[((StgRec *)h)->f08])((StgRec *)h, func_80036294(((StgRec *)h)->f0F));
+    PS1_FN(StgObjFn, St08_trial_thrown_object_handlers[((StgRec *)h)->f08])((StgRec *)h, Nearobj_lookup_id(((StgRec *)h)->f0F));
 }
 
 extern u32 St08_tile_cube_handlers[];
@@ -1279,17 +1279,17 @@ void Stg_idle_tile_cube_6(StgRec *r) {}
 
 extern u32 St08_event_object_handlers[];
 
-/* Calls func_80051B68(rec, 7, 0, 0) and the handler St08_event_object_handlers[f08](rec); copies 8 bytes from +0x38 to a local, lowers its halfword at byte 2 by 0x50, calls func_800341BC(&local, 0x64, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80) and clears the word at +0x48. */
+/* Calls Hit_queue_test(rec, 7, 0, 0) and the handler St08_event_object_handlers[f08](rec); copies 8 bytes from +0x38 to a local, lowers its halfword at byte 2 by 0x50, calls Nearobj_append_single(&local, 0x64, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80) and clears the word at +0x48. */
 void Stg_step_and_queue_near_entry(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     u8 buf[8];
 
-    func_80051B68((u8 *)rec, 7, 0, 0U);
+    Hit_queue_test((u8 *)rec, 7, 0, 0U);
     PS1_FN(StgFn, St08_event_object_handlers[rec->f08])(rec);
     *(StgBytes8 *)buf = *(StgBytes8 *)((u8 *)rec + 0x38);
     *(u16 *)&buf[2] -= 0x50;
-    func_800341BC(buf, 0x64, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80);
+    Nearobj_append_single(buf, 0x64, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80);
     STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
 }
 
@@ -1879,17 +1879,17 @@ void Stg_award_a_init(StgRec *rec) {
 
 extern u32 St08_award_a_subtype_handlers[];
 
-/* Calls the handler St08_award_a_subtype_handlers[f03](rec). When f03 is not 2: func_80051B68(rec, 7, 0, 0); copies 8 bytes from +0x38 to a local, lowers its halfword at byte 2 by 0x2D, calls func_800341BC(&local, 0x28, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80) and clears the word at +0x48. */
+/* Calls the handler St08_award_a_subtype_handlers[f03](rec). When f03 is not 2: Hit_queue_test(rec, 7, 0, 0); copies 8 bytes from +0x38 to a local, lowers its halfword at byte 2 by 0x2D, calls Nearobj_append_single(&local, 0x28, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80) and clears the word at +0x48. */
 void Stg_award_a_update(StgRec *rec) {
     StgPos query_pos;
 
     PS1_FN(StgFn, St08_award_a_subtype_handlers[rec->f03])(rec);
     if (rec->f03 != 2) { /* f03 read again: the handler may change it (one cached read: 22 differing lines, 208 -> 212 B) */
-        func_80051B68((u8 *)rec, 7, 0, 0U);
+        Hit_queue_test((u8 *)rec, 7, 0, 0U);
         /* PS1-layout: +0x48 */
         query_pos = rec->f38;
         query_pos.y -= 0x2D;
-        func_800341BC((u8 *)&query_pos, 0x28, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80);
+        Nearobj_append_single((u8 *)&query_pos, 0x28, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80);
         STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
     }
 }
@@ -1946,7 +1946,7 @@ void Stg_award_a_wait(StgRec *r) {
 
 void Actor_work_clear(u8 *);
 /* The same function as st05's Stg_award_a_give (identical asm: tools/families.py). */
-/* Takes the player once func_80042238 allows it; if Stg_award_a_ready then passes, calls Player_post_request or Moji_start_row_message by f0D
+/* Takes the player once Actor_end_check allows it; if Stg_award_a_ready then passes, calls Player_post_request or Moji_start_row_message by f0D
  * (mask 0x80 also calls Sce_flag_set). Once D_80098A58 mask 0x08000000 is clear, releases the player and resets. */
 void Stg_award_a_give(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1956,7 +1956,7 @@ void Stg_award_a_give(StgRec *r) {
 
     switch (r->state) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
@@ -2216,17 +2216,17 @@ void Stg_award_a_burst_spawn(StgRec *r) {
 
 extern u32 St08_award_b_handlers[];
 
-/* func_80051B68(rec, 7, 0, 0); calls the handler St08_award_b_handlers[f08](rec). Copies 8 bytes from +0x38 to a local, lowers its halfword at byte 2 by 0x2D, calls func_800341BC(&local, 0x32, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80) and clears the word at +0x48. */
+/* Hit_queue_test(rec, 7, 0, 0); calls the handler St08_award_b_handlers[f08](rec). Copies 8 bytes from +0x38 to a local, lowers its halfword at byte 2 by 0x2D, calls Nearobj_append_single(&local, 0x32, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80) and clears the word at +0x48. */
 void Stg_award_b_update(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     u8 buf[8];
 
-    func_80051B68((u8 *)rec, 7, 0, 0U);
+    Hit_queue_test((u8 *)rec, 7, 0, 0U);
     PS1_FN(StgFn, St08_award_b_handlers[rec->f08])(rec);
     *(StgBytes8 *)buf = *(StgBytes8 *)((u8 *)rec + 0x38);
     *(u16 *)&buf[2] -= 0x2D;
-    func_800341BC(buf, 0x32, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80);
+    Nearobj_append_single(buf, 0x32, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80);
     STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
 }
 
@@ -2271,7 +2271,7 @@ void Stg_award_b_wait(StgRec *r) {
 }
 
 s32 Stg_award_b_ready(StgRec *arg0);
-/* Pickup collection step (st05's Stg_award_b_give): step 0 waits for func_80042238 on the player, then puts the player in kind 3 (f448
+/* Pickup collection step (st05's Stg_award_b_give): step 0 waits for Actor_end_check on the player, then puts the player in kind 3 (f448
  * 0x30, the word at 0xC cleared); step 1 opens the item message (Moji_start_row_message: a money amount when f0D has bit 7, else the item
  * byte f0E, else mode 2) and sets flag 0x400 + f0C, or posts f0E through Player_post_request when f0D is 0; step 2 waits for bit 27 of
  * D_80098A58 to clear, releases the player (Actor_work_clear, f184 cleared, flag 2) and restarts the record at state 1.
@@ -2284,7 +2284,7 @@ void Stg_award_b_give(StgRec *r) {
 
     switch (r->f09) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
@@ -3019,7 +3019,7 @@ s32 St08_trial_round_over(StgRec *r) {
 
 void Sound_queue_command(u16, s32, s32);
 void Sound_request_mix_fade(u8);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void St08_place_player_at_saved_pose_b(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
 void Stg_spawn_trial_round_objects(void *);
 extern u8 D_80098788;
@@ -3030,7 +3030,7 @@ extern u8 D_80098788;
 void Stg_step_trial_start(StgRec *trial) {
     switch (trial->f09) {
     case 0:
-        if (func_80042238(D_800B51B0) != 0) {
+        if (Actor_end_check(D_800B51B0) != 0) {
             Stg_spawn_trial_round_objects(trial);
             Sound_request_mix_fade(0x10);
             St08_place_player_at_saved_pose_b(0, -1, 0x300, 0);
@@ -3041,7 +3041,7 @@ void Stg_step_trial_start(StgRec *trial) {
     case 1:
         if ((Fade_timer == 0) && (D_80098788 == 0)) {
             Sound_queue_command(0x21, 1, 0);
-            func_80053A08(0, 0xD);
+            Moji_start_stage_message(0, 0xD);
             trial->f09 = 0;
             trial->f08 = trial->f08 + 1;
         }

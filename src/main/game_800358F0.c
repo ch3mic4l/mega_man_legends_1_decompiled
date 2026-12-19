@@ -108,7 +108,7 @@ u32 Nearobj_pick_nearest(u8 *actor) {
         } else if (id != Nearobj_selected_id) {
             return 0;
         }
-        p = func_80036294(id);
+        p = Nearobj_lookup_id(id);
         return p != 0 ? PS1_A(p) : 0; /* the original's a0 is the id here, so it is passed on */
     }
     return 0;
@@ -266,7 +266,7 @@ extern u8 D_8009F108[], Pool_class40_records[], Pool_class60_records[], Pool_cla
 /* Resolve a near-object ID for the target search and stage handlers. Pool_class_of_id
  * chooses the pool, and the low bits choose a slot at that pool's record stride.
  * Return null when the ID has no recognized pool. */
-u8 *func_80036294(s32 object_id) {
+u8 *Nearobj_lookup_id(s32 object_id) {
     u8 id = object_id;
 
     switch (Pool_class_of_id(id)) {
@@ -317,14 +317,14 @@ void Chase_init(u8 *chase, u8 kind, u32 height_offset) {
 }
 
 /* Steps the chase record using the actor's current yaw. */
-s32 func_8003648C(void *chase, u8 *actor) {
+s32 Chase_step_toward_player(void *chase, u8 *actor) {
     return Chase_step_toward_player_with_yaw(chase, actor, *(s16 *)(actor + 0x56) /* PS1-layout */);
 }
 
 /* The shape is the asm's: the out-of-range clear first (the state-1 failures jump back to it), the states as a switch with case 0 sharing the
  * default code, and the one return 0 at the end. */
 extern u8 Chase_initial_ticks_by_kind[], Chase_reload_ticks_by_kind[], Chase_activity_limit_by_kind[]; /* 4-byte rows per record kind: +0 the first timer, +1 the reload, +2 the activity limit >> 20 (the asm addresses the three bytes as symbols of their own) */
-extern s32 Chase_player_probe_vector[3]; /* the three vector words func_80049C54 takes; the real size, not [], keeps the asm's lui/addiu at each call (with [] cc1 keeps the address in s2) */
+extern s32 Chase_player_probe_vector[3]; /* the three vector words Map_probe_move_blocked takes; the real size, not [], keeps the asm's lui/addiu at each call (with [] cc1 keeps the address in s2) */
 
 #define BX(i) (*(s16 *)(chase + (i)))
 #define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
@@ -395,13 +395,13 @@ s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw) {
             BX(0) = (u16)direction_or_midpoint.vx + velocity_or_step.vx;
             BX(2) = (u16)direction_or_midpoint.vy + velocity_or_step.vy;
             BX(4) = (u16)direction_or_midpoint.vz + velocity_or_step.vz;
-            if (func_80049C54((u8 *)chase, (u8 *)chase, Chase_player_probe_vector, 0xFFFF) != 0) {
+            if (Map_probe_move_blocked((u8 *)chase, (u8 *)chase, Chase_player_probe_vector, 0xFFFF) != 0) {
                 goto clear;
             }
             direction_or_midpoint.vx = (u16)direction_or_midpoint.vx + (velocity_or_step.vx >> 1);
             direction_or_midpoint.vy = (u16)direction_or_midpoint.vy + (velocity_or_step.vy >> 1);
             direction_or_midpoint.vz = (u16)direction_or_midpoint.vz + (velocity_or_step.vz >> 1);
-            if (func_80049C54((u8 *)&direction_or_midpoint, (u8 *)&direction_or_midpoint, Chase_player_probe_vector, 0xFFFF) != 0) {
+            if (Map_probe_move_blocked((u8 *)&direction_or_midpoint, (u8 *)&direction_or_midpoint, Chase_player_probe_vector, 0xFFFF) != 0) {
                 goto clear;
             }
             ((ChaseControl *)chase)->timer--;
@@ -622,7 +622,7 @@ s32 Chase_step_toward_object(u8 *chase) {
     if (object_id == 0) {
         return 0;
     }
-    obj = func_80036294(object_id);
+    obj = Nearobj_lookup_id(object_id);
     if (*(s8 *)obj == 0) {
         goto free_id;
     }
@@ -693,13 +693,13 @@ s32 Chase_step_toward_object(u8 *chase) {
     BX(0) = (u16)dir.vx + step.vx;
     BX(2) = (u16)dir.vy + step.vy;
     BX(4) = (u16)dir.vz + step.vz;
-    if (func_80049C54((u8 *)chase, (u8 *)chase, Chase_object_probe_vector, 0xFFFF) != 0) {
+    if (Map_probe_move_blocked((u8 *)chase, (u8 *)chase, Chase_object_probe_vector, 0xFFFF) != 0) {
         goto free_all;
     }
     dir.vx = (u16)dir.vx + (step.vx >> 1);
     dir.vy = (u16)dir.vy + (step.vy >> 1);
     dir.vz = (u16)dir.vz + (step.vz >> 1);
-    if (func_80049C54((u8 *)&dir, (u8 *)&dir, Chase_object_probe_vector, 0xFFFF) != 0) {
+    if (Map_probe_move_blocked((u8 *)&dir, (u8 *)&dir, Chase_object_probe_vector, 0xFFFF) != 0) {
         goto free_all;
     }
     ((ChaseControl *)chase)->timer--;

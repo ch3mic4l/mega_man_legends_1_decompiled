@@ -57,7 +57,7 @@ void Scene_door_dispatch(u8 *scene) {
 extern u32 Scene_door_start_camera_scripts[]; /* per transfer kind (the top six bits of the request's h10): a word for D_800BC7F0 */
 extern u32 Scene_door_handler_rows[]; /* the routine table the record's +0xA4 is set to */
 extern u8 Camera_eye_object[]; /* an object record (game_80017618.c); its word +0xC0 is the camera script pointer D_800BC7F0 (PS1-layout) */
-s32 func_80042238(u8 *rec);
+s32 Actor_end_check(u8 *rec);
 
 /* Starts the door transition and waits for the player to be ready.
  * Selects the camera script from the transfer kind, installs the phase
@@ -73,7 +73,7 @@ void Scene_door_phase0(u8 *scene) {
         scene[5] = scene[5] + 1;  /* PS1-layout */
         /* fallthrough */
     case 1:
-        if (func_80042238(D_800B51B0) != 0) {
+        if (Actor_end_check(D_800B51B0) != 0) {
             *(u32 *)(Camera_eye_object + 0xC0) = Scene_door_start_camera_scripts[(s16)request->h10 >> 10]; /* PS1-layout: D_800BC7F0 */
             ((SceneRec *)scene)->fA4 = PS1_A(Scene_door_handler_rows);
             *(u32 *)(scene + 0xC) = 0; /* PS1-layout */
@@ -266,7 +266,7 @@ done:
     pl->fBD = (t & 0xDF) | 0x40;
 }
 
-/* Scene_door_phase0 installs Scene_door_handler_rows once func_80042238 on the player record returns nonzero.
+/* Scene_door_phase0 installs Scene_door_handler_rows once Actor_end_check on the player record returns nonzero.
  * The first cue runs this empty callback and the next row ends the table. */
 void Scene_idle_door_cue(void) {
 }
@@ -367,15 +367,15 @@ extern u32 Map_box_tests[]; /* the box tests, by (type & 0xF0) >> 4: PS1 code ad
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the null test on the stored address and PS1_P are for the PC's translation; on the PS1 PS1_P is a
  * plain cast, so `vec != 0 ? vec : 0` is the word itself and cc1 drops the test: the C is byte for byte the asm (`tools/diff.py
  * func_80048E6C` with the #ifdef dropped: MATCH). */
-s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls);
+s32 Map_probe_floor(u8 *pos, s32 *vec, s32 dy, u32 cls);
 
-/* Calls func_80048EA4 (the height probe) for the record: its position halfwords at +0x14, the vector whose address is stored at +0x78 (0 = none),
+/* Calls Map_probe_floor (the height probe) for the record: its position halfwords at +0x14, the vector whose address is stored at +0x78 (0 = none),
  * the difference of the halfwords at +0x16 and +0x2E, and the byte at +1. Passes the probe's result on. */
 s32 func_80048E6C(u8 *rec) {
     u32 vec = *(u32 *)(rec + 0x78); /* PS1-layout */
 
     /* PS1-layout: the record's position halfwords +0x14 (an owner extent: the probe copies 8 bytes) */
-    return func_80048EA4(rec + 0x14, vec != 0 ? PS1_P(s32, vec) : 0, ((StgMove *)rec)->pos.y - ((StgMove *)rec)->pos2.y, ((StgRec *)rec)->f01);
+    return Map_probe_floor(rec + 0x14, vec != 0 ? PS1_P(s32, vec) : 0, ((StgMove *)rec)->pos.y - ((StgMove *)rec)->pos2.y, ((StgRec *)rec)->f01);
 }
 
 void Map_part_slope_height(s16 *box, u16 part_type);
@@ -395,7 +395,7 @@ s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty);
  * Map_part_slope_height and lowers the candidate to its top, if it lies below it and above the probe point's bottom (halfword 0xC2; `dy` >= 0 also keeps
  * the candidate under the bottom). Repeats until the candidate stops moving. Returns it plus the offset at 0x12E. */
 /* FAKEMATCH(ps1-split, edited body): the point is copied straight to scratchpad 0xC0 through PS1_COPY_OVERLAP (FP8-Q1 2026-12-02, MC-Q1 user 2026-12-04; docs/hard/hard-m7-mapcoll1-variants.md); functest func_80048EA4 */
-s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
+s32 Map_probe_floor(u8 *pos, s32 *vec, s32 dy, u32 cls) {
     typedef struct { u16 x1, x0, z1, z0, y1, y0; } Extents; /* what Map_set_probe_vector writes at 0x124 */
     PS1_LAYOUT(Extents, 12);
     s16 box[6];  /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callee reads all six) */
@@ -567,7 +567,7 @@ s32 Map_probe_record_ceiling(u8 *rec) {
     return Map_probe_ceiling((SVECTOR *)(rec + 0x14) /* PS1-layout */, PS1_P(s32, *(u32 *)(rec + 0x78)) /* PS1-layout */, ((StgRec *)rec)->f01);
 }
 
-/* The ceiling probe, the upward sibling of func_80048EA4 (same cell walk and box lists, the point copied to scratchpad 0xC0 the same way). */
+/* The ceiling probe, the upward sibling of Map_probe_floor (same cell walk and box lists, the point copied to scratchpad 0xC0 the same way). */
 /* FAKEMATCH(ps1-split, edited body): the point is copied straight to scratchpad 0xC0 through PS1_COPY_OVERLAP (FP8-Q1 2026-12-02, MC-Q1 user 2026-12-04; docs/hard/hard-m7-mapcoll1-variants.md); functest Map_probe_ceiling */
 s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls) {
     typedef struct { u16 x1, x0, z1, z0, y1, y0; } Extents; /* what Map_set_probe_vector writes at 0x124 */
@@ -668,10 +668,10 @@ s32 Map_wall_probe_actor(u8 *rec) {
     return Map_wall_probe(rec + 0x14, PS1_P(s32, *(u32 *)(rec + 0x78)), ((((StgRec *)rec)->f56 - heading_offset + 0x200) >> 10) & 3, ((StgRec *)rec)->f01);
 }
 
-/* The wall probe, the sideways sibling of func_80048EA4 (same cell walk, box lists and parts; the point is copied to scratchpad 0xC0 the same way):
+/* The wall probe, the sideways sibling of Map_probe_floor (same cell walk, box lists and parts; the point is copied to scratchpad 0xC0 the same way):
  * `dir` 0..3 picks the axis and the side (any other value tests no range, moves nothing, and still cuts every part). The result starts at -0x7FFF (dir 0 and 1) or 0x7FFF (dir 2 and 3). For each cell Map_cells_around_point lists
  * (last to first; a tile <= 0 has no boxes), each box whose range along the other axis holds the probe point (dir 0 and 2: x, halfword 0xC0 between
- * the box's x0 - [0x126] and x1 - [0x124]; dir 1 and 3: z, halfword 0xC4 against z0 - [0x12A] and z1 - [0x128], both strictly) is tested part by part (the parts func_80048EA4's
+ * the box's x0 - [0x126] and x1 - [0x124]; dir 1 and 3: z, halfword 0xC4 against z0 - [0x12A] and z1 - [0x128], both strictly) is tested part by part (the parts Map_probe_floor's
  * test selects: a part is skipped when its flag halfword has a bit outside `flip ^ 0x8000`, flip being 0x8000 when Pool_class_of_id(cls) is 0); each
  * surviving part is cut by Map_part_slope_height and, when the probe point's height (0xC2) lies strictly between the part's heights, moves the result:
  * dir 0 raises it to the box's z1 and dir 1 to its x1 (when above it and the box starts before the point on the other axis), dir 2 lowers it to the
@@ -774,26 +774,26 @@ s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 cls) {
     return best;
 }
 
-/* The collision probe of an actor record: func_80049C54 on the position at +0x14 and the saved position at +0x2C, with the vector the pointer at +0x78 names (C1) and the
+/* The collision probe of an actor record: Map_probe_move_blocked on the position at +0x14 and the saved position at +0x2C, with the vector the pointer at +0x78 names (C1) and the
  * byte +1 (the record's class). Returns its result. */
 s32 Contact_probe_actor(u8 *rec) {
-    return func_80049C54(rec + 0x14, rec + 0x2C, PS1_P(s32, *(u32 *)(rec + 0x78)), rec[1]);
+    return Map_probe_move_blocked(rec + 0x14, rec + 0x2C, PS1_P(s32, *(u32 *)(rec + 0x78)), rec[1]);
 }
 
-/* The move probe, the sibling of Map_wall_probe and func_80048EA4 (the same cell walk, box lists and parts): is the step from the point `pos` (8 bytes,
+/* The move probe, the sibling of Map_wall_probe and Map_probe_floor (the same cell walk, box lists and parts): is the step from the point `pos` (8 bytes,
  * copied to scratchpad 0xC0) to the point `pos2` (8 bytes, copied to 0xC8) blocked? The step is refused at once: 0x80000000 when the x halfwords (or the z halfwords, 0xC4
  * and 0xCC) differ in the sign bit and the first one's magnitude is above 0x4000 (a jump across the world's wrap), 0x40000000 when the tile at the start point (Map_cell_tile) is 0.
  * Else the cells Map_cells_around_point lists (mode 1; Map_set_probe_vector takes the vector `vec`, Pool_class_of_id the class `cls`, whose flip is 0x8000 for class 0) are
- * walked from the last to the first: a tile <= 0 is a floor height (its bits 8..12, as func_80048EA4 reads them): the cell that holds the point blocks, returning the
+ * walked from the last to the first: a tile <= 0 is a floor height (its bits 8..12, as Map_probe_floor reads them): the cell that holds the point blocks, returning the
  * tile's low 16 bits, when the point's height (halfword 0xC2) is above that floor, or (bits 13..14 non-zero) above the floor lowered by 0x180 per step of them;
- * a positive tile selects a 12-byte record (table at scratchpad 0x4C) and its box lists as in func_80048EA4: each box (x0 x1 z0 z1 added to the record's x and z, no
+ * a positive tile selects a 12-byte record (table at scratchpad 0x4C) and its box lists as in Map_probe_floor: each box (x0 x1 z0 z1 added to the record's x and z, no
  * scratchpad offsets), taken when the table Map_box_tests accepts its first part's type (< 0x100), runs its parts (a part is skipped when its flag halfword has a bit
  * outside `flip ^ 0x8000`; box[4], box[5] = the record's height + the part's two heights, cut by Map_part_slope_height); the first part whose heights hold the point's height
  * strictly blocks, returning the tile's low 16 bits with the part's flag bits 0..3 above them. No cell blocks: 0. The part list is walked with a do-while (a count of 0 would not stop).
- * The cell record, its chain, the boxes and the parts are read through the records of include/mapcoll.h in the walk's form of func_80048EA4 and Map_probe_ceiling
+ * The cell record, its chain, the boxes and the parts are read through the records of include/mapcoll.h in the walk's form of Map_probe_floor and Map_probe_ceiling
  * (m7-fableswarm2: that form gives the original's registers; the byte-offset reads before it left 26 lines, docs/hard/hard-m7-fp8form1.md). */
 /* FAKEMATCH(ps1-split, edited body): both points are copied straight to scratchpad 0xC0 and 0xC8 through PS1_COPY_OVERLAP (FP8-Q1, user 2026-12-02; docs/hard/hard-m7-fp8form1.md); functest func_80049C54 */
-s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 cls) {
+s32 Map_probe_move_blocked(u8 *pos, u8 *pos2, s32 *vec, u32 cls) {
     s16 box[6]; /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callee reads all six) */
     u16 org[3]; /* the cell record's position */
     s32 n, flip;
@@ -1337,7 +1337,7 @@ s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty) {
     return count;
 }
 
-/* Copies the vector vec (x, y, z) to the words at scratchpad 0x124, 0x128 and 0x12C, which the box tests of func_80048EA4 and Map_wall_probe read as halfwords;
+/* Copies the vector vec (x, y, z) to the words at scratchpad 0x124, 0x128 and 0x12C, which the box tests of Map_probe_floor and Map_wall_probe read as halfwords;
  * with NULL they are cleared. */
 void Map_set_probe_vector(Vec3i *vec) {
     if (vec != NULL) {
@@ -1469,7 +1469,7 @@ s32 Contact_move_effect(StgPos *position, StgPos *previous_pos, s32 mode, void *
  * from the last listed to the first: a cell with a height tile (tile <= 0, only the cell Map_cell_index names for the point) lowers y to the
  * ceiling it encodes (bits 8..12, relative to the offset at 0x12E; resets the byte at 0xF6 when the move was upward, i.e. the delta at 0xD2 is
  * positive) or raises it above the floor its bits 13..14 add (relative to 0x12C), and ends the pass; a cell with a record (tile > 0) walks its boxes
- * (as func_80048EA4 does; `flag` bit 15 set lets every part through, clear skips the parts whose halfword +6 has bit 15): a part of type < 0x100
+ * (as Map_probe_floor does; `flag` bit 15 set lets every part through, clear skips the parts whose halfword +6 has bit 15): a part of type < 0x100
  * whose box test (Map_box_tests by the high nibble of the type, called with the box and the type) accepts is handed to Map_part_collide, which puts its
  * correction in the scratchpad halfwords 0x100..0x10A and 0x10C..0x110 and returns nonzero to end the pass. After a pass that moved something the
  * corrections are applied to x, y, z (0x106, 0x108, 0x10A) and shifted down (0x100.. into 0x106.., 0x10C.. into 0x112..), up to 9 passes (the 9th
@@ -3479,7 +3479,7 @@ u16 Stage_trigger_test(u8 *rec) {
  * score 595. What was left was the one-argument call: m7-mapcoll2 (MC-Q2, user 2026-12-04) makes it through PS1_CALL_STALE_ARG, byte-identical. */
 /* The trigger lookup of an actor record: moves the record's position 0x40 units along its heading (the rotation about Y by the halfword at +0x56 applied
  * to (0, 0, -0x40)), lists the cells Map_cells_around_point finds for the unmoved position, and walks each cell's boxes (the 12-byte records of the table at
- * scratchpad 0x4C, as func_80048EA4 does) for a trigger part: a part whose halfword at +4 is 0x100 or more, whose box test (Map_box_tests by the high
+ * scratchpad 0x4C, as Map_probe_floor does) for a trigger part: a part whose halfword at +4 is 0x100 or more, whose box test (Map_box_tests by the high
  * nibble of the low byte, called with the box alone on the PS1, where a1 still holds 0x1F8000C0 from the copy, and with that address on PC) accepts the probe point (the moved position
  * when bit 15 of the part's halfword +6 is set, else the unmoved one) and whose sub-parts, cut by Map_part_slope_height, enclose the probe height (scratchpad
  * 0xC2). A hit fills the 12 bytes at `out` (x, y, z at the box and part centres, the record's angle, the part's type byte and its +6 halfword) and
@@ -3706,7 +3706,7 @@ PS1_LAYOUT(HitRec, 12);
 
 /* Queues a test of the object (when its flag byte has bit 0 or 1): appends the 12-byte record {object, kind, arg, val} at *Hit_test_queue_tail, which advances. */
 /* (pp is loaded before the test and reassigned, as in Hit_queue_target: that makes the final store reload the address, as the asm does.) */
-void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val) {
+void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val) {
     u32 *pp;
 
     pp = Hit_test_queue_tail;
@@ -3726,7 +3726,7 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val) {
 
 /* Registers the object as a hit target for this frame (when its flag byte has bit 0 or 1): appends its address to the target queue at
  * *Hit_target_queue_tail, which advances, and clears its halfword +0x7C, where Contact_run_queue stores the first hit result.
- * (cursor is loaded before the test and reassigned, as pp is in func_80051B68: the final store then reloads the address, as the asm does;
+ * (cursor is loaded before the test and reassigned, as pp is in Hit_queue_test: the final store then reloads the address, as the asm does;
  * the direct form `*PS1_P(u32, Hit_target_queue_tail[0]) = ...` gives 5 differing lines.) */
 void Hit_queue_target(u8 *rec) {
     u32 *cursor;
@@ -4074,7 +4074,7 @@ void Contact_clear_carry_link(s32 object_addr, s8 *actor) {
 
 /* The ground probe of the contact test (Contact_test_object): for the target's position (flag 0: the position +0x1C..0x24 moved into the object's frame, by the matrix of the
  * negated object angles, and the vector vec; flag 1: the halfword position +0x14..0x1A) the boxes of the object's list (the table whose address is stored at +0x88 of
- * the object) are cut to the part of the box under the probe, as func_80048EA4 does; returns 1 and, for flag 0, the height moved back to the world frame in Contact_probe_height,
+ * the object) are cut to the part of the box under the probe, as Map_probe_floor does; returns 1 and, for flag 0, the height moved back to the world frame in Contact_probe_height,
  * when a floor lies at most 0x20 below the probe height, else 0. The fifth argument (the flip) is not used. */
 extern VECTOR Contact_probe_point;
 
@@ -4593,7 +4593,7 @@ s32 Moji_start_slot_message(s32 slot, u32 text, s32 entry) {
 }
 
 /* The text request of the stage overlays: Moji_start_slot_message for the slot with the message data at STAGE_MSG_DATA and the entry byte. */
-s32 func_80053A08(s32 slot, s32 entry) {
+s32 Moji_start_stage_message(s32 slot, s32 entry) {
     return Moji_start_slot_message(slot, STAGE_MSG_DATA, (u8)entry);
 }
 

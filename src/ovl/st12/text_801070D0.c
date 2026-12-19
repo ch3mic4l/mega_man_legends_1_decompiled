@@ -20,7 +20,7 @@ void Scene_spawn_list(void *);
 extern u8 St12_scene_spawn_list_a[];
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
+s32 Moji_start_stage_message(s32, s32);
 extern s8 D_800C1B10;
 void Pool_defer_class60_free(u8 *arg0);
 void Pool_defer_class20_free(u8 *arg0);
@@ -160,7 +160,7 @@ void Stg_route_point_event(StgRec *obj) {
         st = obj->state;
         if (st == 0) {
             if (!(D_80098A58 & 0x08000000)) {
-                func_80053A08(0, 0x17);
+                Moji_start_stage_message(0, 0x17);
                 obj->vel_x = 0;
                 obj->state = obj->state + 1;
             }
@@ -170,7 +170,7 @@ void Stg_route_point_event(StgRec *obj) {
                 Cd_enqueue_7_id(0x140006);
             }
         } else if (st == 2) {
-            func_80053A08(0, 0x16);
+            Moji_start_stage_message(0, 0x16);
             obj->state = obj->state + 1;
         } else if (st == 3) {
             if (!(D_80098A58 & 0x08000000)) {
@@ -252,7 +252,7 @@ void Stg_route_point_event(StgRec *obj) {
             if (!(D_80098A58 & 0x08000000)) {
                 s32 dist;
                 obj->state = obj->state + 1;
-                func_80053A08(0, 0x18);
+                Moji_start_stage_message(0, 0x18);
                 dist = Math_distance_3s16_rec(St12_route_segment_origins + sub->point * 8, St12_route_segment_origins + 0x10 + sub->point * 8);
                 *(s32 *)((u8 *)sub + 0x10) = dist; /* PS1-layout */
                 *(s32 *)((u8 *)sub + 0x14) = dist; /* PS1-layout */
@@ -368,7 +368,7 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 extern u32 St12_facing_actor_handlers[];
-void func_80051B68(u8 *, s32, s32, u32);
+void Hit_queue_test(u8 *, s32, s32, u32);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* The same function as st03's Stg_facing_actor_run (identical asm: tools/families.py).
  * Kind 1 of the two-entry kind table St12_actor_subtype_handlers (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
@@ -399,7 +399,7 @@ void Stg_facing_actor_run(StgFx *obj) {
     ScaleMatrix(matrix, &scale);
     *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)((u8 *)obj + 0x14); /* PS1-layout */
     if (((StgRec *)obj)->f00 & 1) {
-        func_80051B68((u8 *)obj, 1, -1, 0x20000008U);
+        Hit_queue_test((u8 *)obj, 1, -1, 0x20000008U);
     }
     if (((StgRec *)obj)->f00 & 2) {
         Shadow_queue_actor((u8 *)obj, 0x104, 0x200, 1);

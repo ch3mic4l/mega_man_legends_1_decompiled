@@ -58,12 +58,12 @@ void Stg_walker_step(StgRec *obj) {
         if (sub->dist < 0x12C) {
             obj->vel_x = 0x80;
             if ((u8)obj->anim_id != 2) {
-                func_800322A8((u8 *)obj, 2, 0);
+                Actor_anim_select_yaw_pose((u8 *)obj, 2, 0);
             }
         } else {
             obj->vel_x = 0x40;
             if ((u8)obj->anim_id != 1) {
-                func_800322A8((u8 *)obj, 1, 0);
+                Actor_anim_select_yaw_pose((u8 *)obj, 1, 0);
             }
         }
         Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
@@ -73,7 +73,7 @@ void Stg_walker_step(StgRec *obj) {
         if (limit != 0 && limit < (Math_distance_3s16_rec((u8 *)&obj->pos, (u8 *)&sub->target) >> 7)) {
             obj->vel_x = 0x80;
             if ((u8)obj->anim_id != 2) {
-                func_800322A8((u8 *)obj, 2, 0);
+                Actor_anim_select_yaw_pose((u8 *)obj, 2, 0);
             }
             sub->countdown = (s32)((u32)(u8)obj->f0D << 0x18) >> 0x16; /* the signed byte times 4 as shifts; the plain (s8)obj->f0D * 4 changes the code (36 listing lines, the function size) */
             obj->f09 = 0xA;
@@ -93,7 +93,7 @@ void Stg_walker_step(StgRec *obj) {
         break;
     case 2:
         if (obj->fA7 < 0) {
-            func_800322A8((u8 *)obj, 0, 0);
+            Actor_anim_select_yaw_pose((u8 *)obj, 0, 0);
             obj->vel_x = 0;
             obj->vel_y = 0;
             obj->f09 += 1;
@@ -105,7 +105,7 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 10:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&sub->target, obj->f56, obj->f64);
+        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&sub->target, obj->f56, obj->f64);
         obj->f56 = (obj->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
             obj->f09 = obj->f09 + 1;
@@ -135,8 +135,8 @@ void Stg_walker_step(StgRec *obj) {
 }
 
 /* d = Actor_position_distance(player, rec); the word at +0x350 = d. Switch on f09.
- 0: if d < 0x12C: func_800322A8(rec, 4, 0), f0B = 0, f09++.
- 1: if fA7 < 0: func_800322A8(rec, 0, 0), f08 = 1, f09 = 0, f0B = 0. */
+ 0: if d < 0x12C: Actor_anim_select_yaw_pose(rec, 4, 0), f0B = 0, f09++.
+ 1: if fA7 < 0: Actor_anim_select_yaw_pose(rec, 0, 0), f08 = 1, f09 = 0, f0B = 0. */
 void Stg_walker_wake_when_near(StgRec *obj) {
     u32 distance;
     u32 step;
@@ -147,14 +147,14 @@ void Stg_walker_wake_when_near(StgRec *obj) {
     switch (step) {
     case 0:
         if (distance < 0x12C) {
-            func_800322A8((u8 *)obj, 4, 0);
+            Actor_anim_select_yaw_pose((u8 *)obj, 4, 0);
             obj->f0B = 0;
             obj->f09 = obj->f09 + 1;
         }
         return;
     case 1:
         if (obj->fA7 < 0) {
-            func_800322A8((u8 *)obj, 0, 0);
+            Actor_anim_select_yaw_pose((u8 *)obj, 0, 0);
             obj->f08 = 1;
             obj->f09 = 0;
             obj->f0B = 0;
@@ -163,7 +163,7 @@ void Stg_walker_wake_when_near(StgRec *obj) {
     }
 }
 
-/* A stage-intro step on the record's state byte f09: state 0 (unless fAC is 3) calls func_800322A8 on the record, clears f0B and steps the state; states 0 and 1 then mask f56 to 12 bits and, once Camera_is_blending is 0, call func_80053A08(0, f0C) and step; 2 waits for the
+/* A stage-intro step on the record's state byte f09: state 0 (unless fAC is 3) calls Actor_anim_select_yaw_pose on the record, clears f0B and steps the state; states 0 and 1 then mask f56 to 12 bits and, once Camera_is_blending is 0, call Moji_start_stage_message(0, f0C) and step; 2 waits for the
  * flag 0x08000000 and, in stage 0x12 with f0C and the low byte of D_80098A58 clear, jumps to state 20, else steps; 4 and 22 wait for Camera_is_blending and give the player back (fBD bit 0x40 cleared, f00 bit 2 set; 22
  * also plays sound 0x238 and frees the record); 20 clears f00 bit 2; 3 and 21 run Camera_move_end_scene_restore; the other states do nothing. */
 /* FAKEMATCH(parked-const, edited body): the zero turn is parked in an s16 local that is added to f56 and tested (2026-11-18 ruling). */
@@ -176,7 +176,7 @@ void Stg_intro_step(StgRec *rec) {
     switch (mode) {
     case 0:
         if ((u8)rec->anim_id != 3) { /* unsigned byte load (lbu) */
-            func_800322A8((u8 *)rec, 0, 0);
+            Actor_anim_select_yaw_pose((u8 *)rec, 0, 0);
             rec->f0B = 0;
             rec->f09 = rec->f09 + 1;
         }
@@ -184,7 +184,7 @@ void Stg_intro_step(StgRec *rec) {
     case 1:
         rec->f56 = (rec->f56 + turn) & 0xFFF;
         if (turn == 0 && Camera_is_blending() == 0) {
-            func_80053A08(0, rec->f0C);
+            Moji_start_stage_message(0, rec->f0C);
             rec->f09 = rec->f09 + 1;
         }
         break;
@@ -255,7 +255,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
         sub->decel = 0x18;
         rec->f368 = 0;
         rec->f366 = 0;
-        func_800322A8((u8 *)rec, 4, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 4, 0);
         rec->f0B = 0;
         rec->f09 += 1;
         /* fallthrough */
@@ -264,7 +264,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             if ((u8)rec->anim_id != 0) {
-                func_800322A8((u8 *)rec, 0, 0);
+                Actor_anim_select_yaw_pose((u8 *)rec, 0, 0);
                 rec->f0B = 0;
             }
             break;
@@ -288,7 +288,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
         }
         Stg_walker_fall_to_ground(rec, contact);
         if (rec->fA7 < 0) {
-            func_800322A8((u8 *)rec, 0, 0);
+            Actor_anim_select_yaw_pose((u8 *)rec, 0, 0);
             rec->vel_x = rec->vel_y = rec->vel_z = 0;
             rec->f08 = 1;
             rec->f09 = 0;
@@ -302,7 +302,7 @@ void Actor_work_clear(u8 *);
 extern s16 Fade_timer;
 
 /* Switch on f09; the player is D_800B51B0.
- 0: if func_80042238(player) != 0: player kind = 3, player f09 = 0, the player word at +0xC = 0, f09++.
+ 0: if Actor_end_check(player) != 0: player kind = 3, player f09 = 0, the player word at +0xC = 0, f09++.
  1: player f448 = 0x30, f09++, then continues into 2.
  2: if Fade_timer == 0: Player_post_request(rec pos, 2, 0, 5); f44 = 0x200; f56 = 0xA8C; f00 |= 2; the halfword at +0x34C = 0xB4; pos = player pos; pos2 = pos; the 6 bytes at +0x36C = pos2; fix = player fix; fix2 = fix; pos.y -= 0x32; f09++.
  3: the halfword at +0x34C -= 1; if it is 0: f09++; continues into 4.
@@ -326,7 +326,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
     pl = (PL_WORK *)D_800B51B0;
     switch (step) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
@@ -471,7 +471,7 @@ void Stg_walker_turn_back_after_hits(StgRec *obj, s32 advance) {
     }
 }
 
-/* If the word at +0x350 < 0x64: the 6 bytes at +0xC4 = the 6 bytes at +0x180; D_800B5274 = the 6 bytes at D_800B51C4; hit_params = {2, 9, 4}. If Actor_probe_target_direction(rec, player, hit_params, hit_result) mask 0x10 is clear: pos = pos2; the 16 bytes at +0x1C = the 16 bytes at +0x34; if the byte at +0xAC != 0: func_800322A8(rec, 0, 0), f0B = 0; else f0B++ and, if f0B >= 0x3D: func_800322A8(rec, 1, 0), f09 = 0x14, the halfword at +0x34A = (f56 + 0x800) & 0xFFF. Returns 0 in that case, otherwise 1 (also when the word at +0x350 >= 0x64). */
+/* If the word at +0x350 < 0x64: the 6 bytes at +0xC4 = the 6 bytes at +0x180; D_800B5274 = the 6 bytes at D_800B51C4; hit_params = {2, 9, 4}. If Actor_probe_target_direction(rec, player, hit_params, hit_result) mask 0x10 is clear: pos = pos2; the 16 bytes at +0x1C = the 16 bytes at +0x34; if the byte at +0xAC != 0: Actor_anim_select_yaw_pose(rec, 0, 0), f0B = 0; else f0B++ and, if f0B >= 0x3D: Actor_anim_select_yaw_pose(rec, 1, 0), f09 = 0x14, the halfword at +0x34A = (f56 + 0x800) & 0xFFF. Returns 0 in that case, otherwise 1 (also when the word at +0x350 >= 0x64). */
 s32 Stg_walker_check_player_behind(StgRec *r) {
     s32 hit_result[4];
     s16 hit_params[3];
@@ -490,13 +490,13 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
             *(StgWords4 *)((u8 *)r + 0x1C) = *(StgWords4 *)((u8 *)r + 0x34); /* PS1-layout: a 16-byte block move, four words */
             if (*(u8 *)((u8 *)r + 0xAC) != 0) { /* PS1-layout */
-                func_800322A8((u8 *)r, 0, 0);
+                Actor_anim_select_yaw_pose((u8 *)r, 0, 0);
                 r->f0B = 0;
             } else {
                 n = r->f0B + 1;
                 r->f0B = n;
                 if (n >= 0x3D) {
-                    func_800322A8((u8 *)r, 1, 0);
+                    Actor_anim_select_yaw_pose((u8 *)r, 1, 0);
                     r->f09 = 0x14;
                     ((StgSteerSub *)((u8 *)r + 0x348))->heading = (r->f56 + 0x800) & 0xFFF; /* PS1-layout */
                 }
@@ -615,37 +615,37 @@ void Flutter_init_actor_vertex_cues(StgRec *actor) {
 }
 
 /* The copy of st18 Stg_start_animation_10: animation 0x10 once at state 0.
- * If state == 0: func_800322A8(rec, 0x10, 0), state++. */
+ * If state == 0: Actor_anim_select_yaw_pose(rec, 0x10, 0), state++. */
 void Stg_start_animation_10(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 0x10, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 0x10, 0);
         obj->state++;
     }
 }
 
 /* The copy of st18 Stg_start_animation_11: animation 0x11 once at state 0.
- * If state == 0: func_800322A8(rec, 0x11, 0), state++. */
+ * If state == 0: Actor_anim_select_yaw_pose(rec, 0x11, 0), state++. */
 void Stg_start_animation_11(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 0x11, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 0x11, 0);
         obj->state++;
     }
 }
 
 /* The copy of st18 Stg_start_animation_12: animation 0x12 once at state 0.
- * If state == 0: func_800322A8(rec, 0x12, 0), state++. */
+ * If state == 0: Actor_anim_select_yaw_pose(rec, 0x12, 0), state++. */
 void Stg_start_animation_12(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 0x12, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 0x12, 0);
         obj->state++;
     }
 }
 
 /* The copy of st18 Stg_start_animation_13: animation 0x13 once at state 0.
- * If state == 0: func_800322A8(rec, 0x13, 0), state++. */
+ * If state == 0: Actor_anim_select_yaw_pose(rec, 0x13, 0), state++. */
 void Stg_start_animation_13(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 0x13, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 0x13, 0);
         obj->state++;
     }
 }
@@ -698,7 +698,7 @@ void Flutter_init_talk_actor(StgRec *actor) {
     Table_lookup_entry_stage((u8 *)actor, 0);
     actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
-    func_800322A8((u8 *)actor, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)actor, 0, 0);
     actor->f08 = actor->f08 + 1;
 }
 
@@ -726,7 +726,7 @@ void Flutter_step_talk_actor(StgRec *obj) {
     PS1_FN(StgFn, Flutter_talk_actor_mode_handlers[obj->f09])(obj);
     animation = obj->anim_id;
     if (obj->prev_anim_id != animation) {
-        func_800322A8((u8 *)obj, (s32)animation, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, (s32)animation, 0);
     } else {
         func_80032488(obj);
     }
@@ -734,7 +734,7 @@ void Flutter_step_talk_actor(StgRec *obj) {
         Shadow_queue_actor((u8 *)obj, 0x32, 0x2AB, 0);
     }
     if (!(PS1_GET_BYTES_HALF(tab) & 4)) {
-        func_80051B68((u8 *)obj, 1, -1, 0);
+        Hit_queue_test((u8 *)obj, 1, -1, 0);
     }
 }
 
@@ -822,10 +822,10 @@ void Flutter_begin_actor_talk_turn(StgRec *actor) {
     talk->step = (talk->step + 1);
     talk->saved_heading = actor->f56;
     talk->saved_animation = saved_animation;
-    if (func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) < 0) {
-        turn_magnitude = -func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800);
+    if (Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) < 0) {
+        turn_magnitude = -Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800);
     } else {
-        turn_magnitude = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800);
+        turn_magnitude = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800);
     }
     turn_magnitude = (s32)((u32)turn_magnitude >> 3);
     talk->turn_rate = turn_magnitude;
@@ -836,7 +836,7 @@ void Flutter_begin_actor_talk_turn(StgRec *actor) {
  * flag that starts animation 9. A finished interaction selects step 3. */
 void Flutter_step_talk_actor_turn(StgRec *actor) {
     FlutterTalkWork *talk = (FlutterTalkWork *)actor->f4E0;
-    actor->f56 = (((u16)actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56,
+    actor->f56 = (((u16)actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56,
                                                      talk->turn_rate)) & 0xFFF);
     if (D_80098A58 & 0x200000) {
         actor->anim_id = 9;
@@ -853,7 +853,7 @@ void Flutter_step_talk_actor_turn(StgRec *actor) {
  * the wait step when the clip ends, or to step 3 when talk ends. */
 void Flutter_step_talk_actor_anim_09(StgRec *actor) {
     FlutterTalkWork *talk = (FlutterTalkWork *)actor->f4E0;
-    actor->f56 = (((u16)actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, talk->turn_rate)) & 0xFFF);
+    actor->f56 = (((u16)actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, talk->turn_rate)) & 0xFFF);
     if (actor->fA7 < 0) {
         actor->anim_id = 0;
         talk->step = (talk->step - 1);
@@ -1002,10 +1002,10 @@ void Flutter_init_scene_animation_tracks(StgRec *actor) {
     actor->f08 += 1;
 }
 
-/* If state == 0: func_800322A8(rec, 1, 0), state++. */
+/* If state == 0: Actor_anim_select_yaw_pose(rec, 1, 0), state++. */
 void Stg_start_animation_1_b(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 1, 0);
         obj->state++;
     }
 }
@@ -1013,35 +1013,35 @@ void Stg_start_animation_1_b(StgRec *obj) {
 /* Starts animation 2 once and steps the actor forward each frame. */
 void Flutter_step_actor_walk_anim_02(StgRec *actor) {
     if (actor->state == 0) {
-        func_800322A8((u8 *)actor, 2, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 2, 0);
         actor->state++;
     }
     Actor_move_by_heading((u8 *)actor, 0x3D, 0, 0);
 }
 
 /* The copy of st18 Stg_start_animation_3: animation 0x3 once at state 0.
- * If state == 0: func_800322A8(rec, 3, 0), state++. */
+ * If state == 0: Actor_anim_select_yaw_pose(rec, 3, 0), state++. */
 void Stg_start_animation_3(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 3, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 3, 0);
         obj->state++;
     }
 }
 
 /* The copy of st18 Stg_start_animation_4: animation 0x4 once at state 0.
- * If state == 0: func_800322A8(rec, 4, 0), state++. */
+ * If state == 0: Actor_anim_select_yaw_pose(rec, 4, 0), state++. */
 void Stg_start_animation_4(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 4, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 4, 0);
         obj->state++;
     }
 }
 
 /* The copy of st18 Stg_start_animation_5: animation 0x5 once at state 0.
- * If state == 0: func_800322A8(rec, 5, 0), state++. */
+ * If state == 0: Actor_anim_select_yaw_pose(rec, 5, 0), state++. */
 void Stg_start_animation_5(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 5, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 5, 0);
         obj->state++;
     }
 }

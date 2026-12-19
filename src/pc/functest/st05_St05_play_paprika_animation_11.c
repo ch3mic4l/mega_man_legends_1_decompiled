@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic fixtures. st05 St05_play_paprika_animation_11 (88 B asm, MATCHING; m7-stgapply65 r1): lbu +9; when it is 0,
- * func_800322A8(rec, 0x11, 0), then lbu +9 again (after the call), +1, sb +9; otherwise func_80032488(rec) only.
+ * Actor_anim_select_yaw_pose(rec, 0x11, 0), then lbu +9 again (after the call), +1, sb +9; otherwise func_80032488(rec) only.
  * Cases: +9 is 0 on half the cases (else 1..0xFF); the callee writes +9 (up to 0xFF, the u8 wrap), so the reload after
  * the call shows; every call (order, arguments, record at the call) and every RAM and scratch byte compared. */
 #include "ftcov1d_fixture.h"

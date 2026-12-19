@@ -182,7 +182,7 @@ s32 Shl_test_player_effect_end(void) {
 
 extern s32 Shl0c_contact_radii[];
 
-/* PS1-layout: the four words at 0xBC of the record, the sub-blocks func_800341BC works on (offsets from the record start). */
+/* PS1-layout: the four words at 0xBC of the record, the sub-blocks Nearobj_append_single works on (offsets from the record start). */
 typedef struct {
     u8 pad0[0xBC];
     u32 fBC;        /* 0xBC */
@@ -192,7 +192,7 @@ typedef struct {
 } StgSubWords;
 STATIC_ASSERT(sizeof(StgSubWords) == 0xCC, stgsubwords_size);
 
-/* pos = (fix + (f44/f46/f48 << 10)) >> 16 per axis; calls func_800341BC with it and
+/* pos = (fix + (f44/f46/f48 << 10)) >> 16 per axis; calls Nearobj_append_single with it and
  * Shl0c_contact_radii[f0F] twice (output block +0xC4 with 0x02000001, then +0xBC with 0x28000001 and
  * 0x4000); then zeroes the four words at +0xBC..+0xC8. */
 /* Registers two contact areas ahead of the fixed-point position using
@@ -206,8 +206,8 @@ void Shl_update_player_effect_contact(StgRec *rec) {
     pos.x = (s32)((u32)mv->fix.x + ((u32)(s32)rec->vel_x << 10)) >> 16;
     pos.y = (s32)((u32)mv->fix.y + ((u32)(s32)rec->vel_y << 10)) >> 16;
     pos.z = (s32)((u32)mv->fix.z + ((u32)(s32)rec->vel_z << 10)) >> 16;
-    func_800341BC((u8 *)&pos, Shl0c_contact_radii[(s8)rec->f0F], 0, 0, rec->f01, (u8 *)w + 0xC4 /* PS1-layout */, 0x02000001, 0, 0x80);
-    func_800341BC((u8 *)&pos, Shl0c_contact_radii[(s8)rec->f0F], 0, 0x4000, rec->f01, (u8 *)w + 0xBC /* PS1-layout */, 0x28000001, 0, 0x80);
+    Nearobj_append_single((u8 *)&pos, Shl0c_contact_radii[(s8)rec->f0F], 0, 0, rec->f01, (u8 *)w + 0xC4 /* PS1-layout */, 0x02000001, 0, 0x80);
+    Nearobj_append_single((u8 *)&pos, Shl0c_contact_radii[(s8)rec->f0F], 0, 0x4000, rec->f01, (u8 *)w + 0xBC /* PS1-layout */, 0x28000001, 0, 0x80);
     w->fBC = 0;
     w->fC0 = 0;
     w->fC4 = 0;

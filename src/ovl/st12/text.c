@@ -28,7 +28,7 @@ extern u8 St12_scene_spawn_list_a[];
 s16 Stg_near_move_speed(StgRec *, s32);
 
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
+s32 Moji_start_stage_message(s32, s32);
 extern s8 D_800C1B10;
 
 void Pool_defer_class60_free(u8 *arg0);
@@ -451,7 +451,7 @@ s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Math_round_fixed_to_s16(s32 *, s16 *);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Actor_work_clear(u8 *);
 extern s16 Fade_timer;
 extern s8 D_800C3570[];
@@ -464,7 +464,7 @@ void St12_step_entry_scene(TitleCtl *scene) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     switch (scene->state) {
     case 0:
-        if (func_80042238(D_800B51B0) != 0) {
+        if (Actor_end_check(D_800B51B0) != 0) {
             player->kind = 3;
             player->f09 = 1;
             player->fBD |= 0x10;

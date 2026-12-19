@@ -108,7 +108,7 @@ void St16_step_flight_actor_height_ramps(StgRec *record) {
 void St16_step_flight_height_phase_02_idle(StgRec *unused) {}
 
 void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 
 extern u32 St16_flight_height_phases[];
@@ -135,17 +135,17 @@ void Stg_step_height_and_flight_phase(ObjHdr *header) {
     default:
         break;
     }
-    func_800322A8((u8 *)header, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)header, 0, 0);
 }
 
 void Actor_pose_build_yaw(u8 *arg0);
 void Actor_anim_unpack_pose(u8 *arg0);
 
-/* When state is 0: func_800322A8(rec, 1, 0) and state += 1. Then always Actor_anim_unpack_pose(rec) and
+/* When state is 0: Actor_anim_select_yaw_pose(rec, 1, 0) and state += 1. Then always Actor_anim_unpack_pose(rec) and
  * Actor_pose_build_yaw(rec). */
 void St16_start_animation_1_then_unpack_pose(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 1, 0);
         r->state = r->state + 1;
     }
     Actor_anim_unpack_pose((u8 *)r);
@@ -153,11 +153,11 @@ void St16_start_animation_1_then_unpack_pose(StgRec *r) {
 }
 
 /* Slot 2 of the step table St16_vertex_a_phases (after the two St16_start_animation_1_then_unpack_pose steps).
- * On its first call (state 0) starts clip 1 (func_800322A8(rec, 1, 0)) and advances state; every call
+ * On its first call (state 0) starts clip 1 (Actor_anim_select_yaw_pose(rec, 1, 0)) and advances state; every call
  * then ticks the animation (func_80032488). Copies: st19 Stg_step_animation_1 / _b. */
 void Stg_step_animation_1(StgRec *rec) {
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 1, 0);
         rec->state = rec->state + 1;
     }
     func_80032488(rec);
@@ -345,14 +345,14 @@ void Stg_select_flight_model_A_clip(u8 *record) {
             if ((D_800C4C51 == D_800C4C50) && (D_800C4C58 == 8)) {
                 ((StgRec *)record)->f0C = 1;
                 Table_lookup_entry_stage((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
-                func_800322A8((u8 *)record, 1, 0);
+                Actor_anim_select_yaw_pose((u8 *)record, 1, 0);
                 ((StgRec *)record)->rot_z = 0;
                 ((StgRec *)record)->f09 = ((StgRec *)record)->f09 + 1;
             }
         } else {
             ((StgRec *)record)->f0C = 0;
             Table_lookup_entry_stage((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
-            func_800322A8((u8 *)record, 0, 0);
+            Actor_anim_select_yaw_pose((u8 *)record, 0, 0);
         }
     }
 }
@@ -501,7 +501,7 @@ void Stg_step_reverse_facing_flight_actor(ObjHdr *header) {
         ((StgRec *)header)->f15E = 0x4210;
         ((StgRec *)header)->f00 |= 2;
         Table_lookup_entry_stage((u8 *)header, 0);
-        func_800322A8((u8 *)header, 0, 0);
+        Actor_anim_select_yaw_pose((u8 *)header, 0, 0);
         ((StgRec *)header)->f56 = 0x800;
         ((StgRec *)header)->f08++;
     }
@@ -512,7 +512,7 @@ void Stg_step_reverse_facing_flight_actor(ObjHdr *header) {
 /* Selects the flight animation update for the current scene variant. */
 void Stg_step_flight_variant_animation(StgRec *actor) {
     if (actor->state == 0) {
-        func_800322A8((u8 *)actor, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 1, 0);
         actor->state = actor->state + 1;
     }
     if (D_800C4C50 == 1) {
@@ -716,14 +716,14 @@ void Stg_select_flight_model_B_clip(u8 *record) {
             if (D_800C4C51 == D_800C4C50) {
                 ((StgRec *)record)->f0C = 1;
                 Table_lookup_entry_stage((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
-                func_800322A8((u8 *)record, 1, 0);
+                Actor_anim_select_yaw_pose((u8 *)record, 1, 0);
                 ((StgRec *)record)->rot_z = 0;
                 ((StgRec *)record)->f09 = ((StgRec *)record)->f09 + 1;
             }
         } else {
             ((StgRec *)record)->f0C = 0;
             Table_lookup_entry_stage((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
-            func_800322A8((u8 *)record, 0, 0);
+            Actor_anim_select_yaw_pose((u8 *)record, 0, 0);
         }
     }
 }

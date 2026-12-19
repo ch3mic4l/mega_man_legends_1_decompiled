@@ -22,7 +22,7 @@
 extern u16 Game_stage;
 void Contact_clear_carry_links(s32 arg0);
 void Stg_spawn_list_by_index(s32);
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
@@ -179,7 +179,7 @@ void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 St05_title_continue_callback[], St05_title_continue_camera_script[];
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
@@ -264,7 +264,7 @@ void Stg_actor_shadow_release(StgRec *h);
 extern u32 St05_scene_cue_actor_handlers[];
 void St05_scene_cue_actor_run(ObjHdr *arg0);
 extern u8 D_800C4C4F;
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 void func_80032488(void *);
 void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 St05_offset_actor_handlers[];
@@ -374,7 +374,7 @@ extern u32 St05_mode_object_mode_handlers[];
 void Pool_defer_class20_free(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
-void func_80051B68(u8 *, s32, s32, u32);
+void Hit_queue_test(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
 void St05_defer_record_3C0_free_00BC(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
@@ -401,7 +401,7 @@ void Stg_run_turn_countdown(StgRec *rec) {
         *(s16 *)(countdown + 4) /* PS1-layout */ = 0x28;
         /* fallthrough */
     case 1:
-        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, rec->f64)) & 0xFFF;
+        rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, rec->f64)) & 0xFFF;
         frames_left = *(u16 *)(countdown + 4) /* PS1-layout */ - 1;
         goto count;
     case 2:
@@ -411,7 +411,7 @@ void Stg_run_turn_countdown(StgRec *rec) {
         break;
     case 3:
         angle = rec->f56 + *(s16 *)(countdown + 0xA) /* PS1-layout */;
-        *(u16 *)(countdown + 0xA) /* PS1-layout */ = (*(u16 *)(countdown + 0xA) /* PS1-layout */ + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
+        *(u16 *)(countdown + 0xA) /* PS1-layout */ = (*(u16 *)(countdown + 0xA) /* PS1-layout */ + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
         countdown++; /* the no-op pair is what the permuter found to give the original's schedule (the load of the countdown after the store) */
         countdown--;
         frames_left = *(u16 *)(countdown + 4) /* PS1-layout */ - 1;
@@ -484,7 +484,7 @@ void St05_update_objcall_counter_object(ObjHdr *h) {
 
 void Table_lookup_entry_stage(u8 *, u8 *);
 s32 func_80048E6C(u8 *);
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 
 /* Step 0 of the St05_objcall_counter_object_handlers table (St05_update_objcall_counter_object runs it with the counter record at +0x348): marks the record live, scale 0x200
  * and colour 0x4210, f78 = 0, adds func_80048E6C's result less 0x4C0 to pos.y and sets the 16.16 f20 from it,
@@ -506,7 +506,7 @@ void St05_init_scene_actor_vertical_motion(StgRec *obj, StgRec *owner, StgCnt *m
     obj->f20 = (u32)start_y << 0x10;
     motion->f04 = 0x88000;
     motion->f00 = 0;
-    func_800322A8((u8 *) obj, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *) obj, 0, 0);
     obj->f08 = obj->f08 + 1;
 }
 
@@ -625,7 +625,7 @@ extern u32 St05_objcall_mode_object_handlers[];
 /* Per-frame step of a stage object that has a mode handler table (St05_objcall_mode_object_handlers, indexed by the byte at +0x08; St05_init_mode_actor_anim_9 is the first entry): remembers the
  * animation number (+0xAC into +0xAD), copies the position (+0x14), the fixed-point position (+0x1C) and the heading (+0x54) to their previous-frame
  * copies, sets the colour halfword (+0x15E) to 0x4210 and the halfword at +0x34A to a random number, and calls the mode's handler. Then the
- * animation is restarted (func_800322A8, with 0 for the sub-frame) if the handler changed the number, stepped (func_80032488) if the flag 1 of
+ * animation is restarted (Actor_anim_select_yaw_pose, with 0 for the sub-frame) if the handler changed the number, stepped (func_80032488) if the flag 1 of
  * the group at +0x348 is set, and otherwise restarted at the byte +0xA4; last a shadow is queued (Shadow_queue_actor, 0x30, 0x200). Called through the
  * object call table by Actor_step_pool_20. What the object is in the game is not known. */
 void St05_update_objcall_mode_object(ObjHdr *h) {
@@ -639,16 +639,16 @@ void St05_update_objcall_mode_object(ObjHdr *h) {
     *(u16 *)&obj->sub.f2 = rand(); /* PS1-layout */
     PS1_FN(StgFn, St05_objcall_mode_object_handlers[obj->f08])(obj);
     if (obj->prev_anim_id != (u8)obj->anim_id) {
-        func_800322A8((u8 *)obj, (u8)obj->anim_id, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, (u8)obj->anim_id, 0);
     } else if (obj->sub.flags & 1) {
         func_80032488(obj);
     } else {
-        func_800322A8((u8 *)obj, obj->prev_anim_id, obj->fA4);
+        Actor_anim_select_yaw_pose((u8 *)obj, obj->prev_anim_id, obj->fA4);
     }
     Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
 }
 
-/* Init: f02 = 0, f00 |= 2, Table_lookup_entry_stage, then f02 = 0xC; f15C = 0x200, f54 = f58 = 0, word at +0x64 = 0, f158 = 0x02000200, sub flags = 1, sub f4/f6 = 0; func_800322A8(rec, 9, 0); f08++. */
+/* Init: f02 = 0, f00 |= 2, Table_lookup_entry_stage, then f02 = 0xC; f15C = 0x200, f54 = f58 = 0, word at +0x64 = 0, f158 = 0x02000200, sub flags = 1, sub f4/f6 = 0; Actor_anim_select_yaw_pose(rec, 9, 0); f08++. */
 void St05_init_mode_actor_anim_9(StgRec *obj) {
     obj->f02 = 0;
     obj->f00 |= 2;
@@ -661,7 +661,7 @@ void St05_init_mode_actor_anim_9(StgRec *obj) {
     obj->scale_xy = 0x02000200;
     obj->sub.flags = 1;
     STG_SET_HALF_PAIR(obj->sub.f4, obj->sub.f6, 0, 0);
-    func_800322A8((u8 *)obj, 9, 0);
+    Actor_anim_select_yaw_pose((u8 *)obj, 9, 0);
     obj->f08 = obj->f08 + 1;
 }
 

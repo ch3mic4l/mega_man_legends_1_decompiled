@@ -135,7 +135,7 @@
  * Map_draw_queued_tiles read the node word of its record (tile >> 2) & 0x1F for a tile with bit 7 set. */
 #define STAGE_HD2 0x80139F00
 
-/* The message data in the stage window that the stage overlays' request wrapper func_80053A08 hands to the text starter Moji_start_slot_message
+/* The message data in the stage window that the stage overlays' request wrapper Moji_start_stage_message hands to the text starter Moji_start_slot_message
  * (contents not identified). Name tentative. */
 #define STAGE_MSG_DATA 0x80153000
 

@@ -41,7 +41,7 @@ void functest_st0b_St0b_step_turret_sweep_fire(void) {
     memcpy(save_rec, rec - 0x800, sizeof save_rec); memcpy(save_shot, shot, sizeof save_shot);
     memcpy(save_player, (u8 *)&((PL_WORK *)D_800B51B0)->pos, 8); memcpy(save_tab, St0b_turret_turn_steps, 8);
     St0b_turret_shot_offset[0] = -2; St0b_turret_shot_offset[1] = 3; St0b_turret_shot_offset[2] = -4;
-    ft_gen_hook = random_hook; ft_hook_func_80031BEC = turn_hook; ft_hook_Pool_take_class60_actor = alloc_hook;
+    ft_gen_hook = random_hook; ft_hook_Bearing_step_yaw = turn_hook; ft_hook_Pool_take_class60_actor = alloc_hook;
     ft_hook_Position_add_rotated_offset = move_hook; ft_hook_Sound_queue_command_at = sound_hook;
     for (i = 0; i < 256; i++) for (mode = 0; mode < 11; mode++) {
         u8 *vertex = rec + 0x180 + (8 - i) * 8;
@@ -83,7 +83,7 @@ void functest_st0b_St0b_step_turret_sweep_fire(void) {
     FT_CHECK(rd32(shot + 0x1C) == -12 * 65536 && rd32(shot + 0x20) == -40 * 65536 && rd32(shot + 0x24) == 7 * 65536);
     FT_CHECK(rd16(shot + 0x64) == 0x901 && rd32(shot + 0x9C) == 0 && rd32(shot + 0xA0) == 10);
     FT_CHECK(dx == -32 && dy == 48 && dz == -64);
-    ft_gen_hook = NULL; ft_hook_func_80031BEC = NULL; ft_hook_Pool_take_class60_actor = NULL; ft_hook_Position_add_rotated_offset = NULL; ft_hook_Sound_queue_command_at = NULL;
+    ft_gen_hook = NULL; ft_hook_Bearing_step_yaw = NULL; ft_hook_Pool_take_class60_actor = NULL; ft_hook_Position_add_rotated_offset = NULL; ft_hook_Sound_queue_command_at = NULL;
     memcpy(rec - 0x800, save_rec, sizeof save_rec); memcpy(shot, save_shot, sizeof save_shot);
     memcpy((u8 *)&((PL_WORK *)D_800B51B0)->pos, save_player, 8); memcpy(St0b_turret_turn_steps, save_tab, 8);
     St0b_turret_shot_offset[0] = save_a; St0b_turret_shot_offset[1] = save_b; St0b_turret_shot_offset[2] = save_c;

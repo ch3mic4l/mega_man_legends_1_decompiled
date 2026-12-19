@@ -15,7 +15,7 @@
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
@@ -58,7 +58,7 @@ void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
 void St09_step_actor_impact_lunge(StgRec *arg0);
 extern u8 St09_mode_pick_weights[];
 s32 St09_mode_pick_weighted(StgRec *arg0);
-void func_80051B68(u8 *, s32, s32, u32);
+void Hit_queue_test(u8 *, s32, s32, u32);
 extern u32 St09_actor_with_children_modes[];
 void Stg_actor_with_children_step(StgRec *arg0);
 extern u32 St09_hopper_handlers[];
@@ -73,7 +73,7 @@ s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 St09_actor_slot_handlers[];
 typedef void StgFnV1(StgRec *, s32);
 void Stg_actor_slot_run(ObjHdr *h);
-s32 func_8003648C(void *arg0, u8 *arg1);
+s32 Chase_step_toward_player(void *arg0, u8 *arg1);
 extern u32 St09_interactive_object_handlers[];
 typedef void StgU8Fn(u8 *);
 void Stg_interactive_object_run(StgRec *arg0, s32 arg1);

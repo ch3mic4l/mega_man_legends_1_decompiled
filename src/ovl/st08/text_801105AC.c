@@ -25,7 +25,7 @@ extern u16 Game_stage;
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
+s32 Moji_start_stage_message(s32, s32);
 extern s8 D_800C1B10[];
 void Stg_update_score_scene(void *arg0);
 void Pool_defer_class60_free(u8 *arg0);
@@ -120,7 +120,7 @@ extern s16 D_800B55F0;
 extern u16 D_800B55F2;
 extern s16 D_800B55F4;
 extern s8 D_80118514;
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Stg_setup_painter_scene(StgRec *arg0);
 extern u32 St08_painter_scene_phases[];
 void Stg_dispatch_f04_b(StgRec *arg0);
@@ -217,7 +217,7 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 void Table_lookup_entry_stage(u8 *, u8 *);
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 void St08_init_react_or_slide_actor(StgRec *arg0);
 extern u32 St08_react_or_slide_states[];
 void Stg_react_or_slide_run(StgRec *arg0);
@@ -254,7 +254,7 @@ PS1_LAYOUT(StgPoolSlot0, 0x3C0);
 extern StgPoolSlot0 D_8009F108[];
 StgPoolSlot0 *St08_find_actor_kind_50(void);
 void func_80032488(void *rec);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void St08_step_painter_move_and_anim(StgRec *arg0);
 extern u32 St08_painter_mode1_states[];
 void Stg_animated_object_mode1_run(StgRec *arg0);
@@ -267,7 +267,7 @@ void Stg_walker_enter_step(StgRec *arg0);
 extern u32 St08_track_actor_handlers[];
 void Stg_dispatch_track_actor_state(ObjHdr *arg0);
 void Stg_track_actor_tilt_to_ground(StgRec *, s32);
-void func_80051B68(u8 *, s32, s32, u32);
+void Hit_queue_test(u8 *, s32, s32, u32);
 extern u32 St08_track_actor_mode_handlers[];
 void Stg_track_actor_step(StgRec *arg0);
 void St08_defer_record_10C_free_9B1C(StgRec *arg0);
@@ -340,7 +340,7 @@ void St08_set_trial_message_value(StgRec *);
 s32 St08_trial_round_over(StgRec *);
 /*
  * Step handler (`obj->f09` is the step, 0..9) of a stage-8 object that walks through a small table indexed by D_800C1C60 (0..3; rows of
- * two words at St08_trial_round_time_limits + 8 * index) and puts up numbered messages (func_80053A08: slot 0 the main line, slots 2 and 3 a pair set
+ * two words at St08_trial_round_time_limits + 8 * index) and puts up numbered messages (Moji_start_stage_message: slot 0 the main line, slots 2 and 3 a pair set
  * up in step 1 and taken down in step 3). Step 0 first line; 1 reset the counter word at +0x48, queue the CD request 0x2001000E and
  * set the pair; 2 run St08_trial_round_over each frame (counter + 1) until it reports done; 3 take the pair down and pick the line by
  * comparing the counter with the row's limit; 4 judge (St08_insert_trial_time_rank -> St08_trial_time_rank, 0xFF when no judgement was made), pick the
@@ -361,7 +361,7 @@ void Stg_step_timed_trial(StgRec *trial) {
     case 0:
         if (!(D_80098A58 & 0x08000000)) {
             Sound_request_mix_fade(0x10);
-            func_80053A08(0, D_800C1C60[0] + 0x16);
+            Moji_start_stage_message(0, D_800C1C60[0] + 0x16);
             trial->f09 = trial->f09 + 1;
         }
         break;
@@ -374,8 +374,8 @@ void Stg_step_timed_trial(StgRec *trial) {
             Cd_enqueue_4_id(0x2001000E);
             STG_SET_HALF_PAIR(trial->vel_z, trial->f4A, 0, 0);
             trial->f0C = 0;
-            func_80053A08(2, 0x1A);
-            func_80053A08(3, D_800C1C60[0] + 0x28);
+            Moji_start_stage_message(2, 0x1A);
+            Moji_start_stage_message(3, D_800C1C60[0] + 0x28);
             trial->f09 = trial->f09 + 1;
         }
         break;
@@ -389,16 +389,16 @@ void Stg_step_timed_trial(StgRec *trial) {
         break;
     case 3:
         player = (PL_WORK *)D_800B51B0;
-        if (func_80042238((u8 *)player) != 0) {
+        if (Actor_end_check((u8 *)player) != 0) {
             Sound_queue_command_at(0x16D, &player->pos);
             Sound_request_mix_fade(0x40);
             Moji_stop_slot(2);
             Moji_stop_slot(3);
             /* two calls: the original sets the message number in each arm and shares one jal */
             if (*(u32 *)((u8 *)trial + 0x48) >= (u32)St08_trial_round_time_limits[D_800C1C60[0] * 2]) { /* PS1-layout */
-                func_80053A08(0, 0x20);
+                Moji_start_stage_message(0, 0x20);
             } else {
-                func_80053A08(0, 0x1F);
+                Moji_start_stage_message(0, 0x1F);
             }
             trial->f09 = trial->f09 + 1;
         }
@@ -407,7 +407,7 @@ void Stg_step_timed_trial(StgRec *trial) {
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
             round_ptr = D_800C1C60;
             if (*(u32 *)((u8 *)trial + 0x48) >= (u32)St08_trial_round_time_limits[*round_ptr * 2]) { /* PS1-layout */
-                func_80053A08(0, 0x10);
+                Moji_start_stage_message(0, 0x10);
                 Sound_queue_command(0x22, 1, 0);
                 St08_trial_time_rank = 0xFF;
             } else {
@@ -415,11 +415,11 @@ void Stg_step_timed_trial(StgRec *trial) {
                 if (Sce_flag_test(0x315) == 0) {
                     if (*round_ptr == 3) {
                         Moji_set_call_index(0x5C);
-                        func_80053A08(0, 0x12);
+                        Moji_start_stage_message(0, 0x12);
                         Sce_flag_set(0x315);
                     } else {
                         St08_set_trial_message_value(trial);
-                        func_80053A08(0, 0x11);
+                        Moji_start_stage_message(0, 0x11);
                     }
                     Sound_queue_command(0x23, 1, 0);
                     St08_trial_time_rank = 0xFF;
@@ -428,12 +428,12 @@ void Stg_step_timed_trial(StgRec *trial) {
                     St08_trial_time_rank = verdict;
                     if (verdict == 0) {
                         St08_set_trial_message_value(trial);
-                        func_80053A08(0, 0x13);
+                        Moji_start_stage_message(0, 0x13);
                         Sound_queue_command(0x24, 1, 0);
                         Sound_queue_command_at(0x16E, (StgPos *)&PS1_RAM_REF(s16, D_800B51C4[0]));
                     } else {
                         St08_set_trial_message_value(trial);
-                        func_80053A08(0, 0x11);
+                        Moji_start_stage_message(0, 0x11);
                         Sound_queue_command(0x23, 1, 0);
                     }
                 }
@@ -449,9 +449,9 @@ void Stg_step_timed_trial(StgRec *trial) {
         if (!(D_80098A58 & 0x08000000)) {
             if (St08_trial_time_rank < 3) {
                 Moji_set_text_param(St08_trial_time_rank + 0xC);
-                func_80053A08(0, 0x24);
+                Moji_start_stage_message(0, 0x24);
             } else {
-                func_80053A08(0, 0x1D);
+                Moji_start_stage_message(0, 0x1D);
             }
             trial->f09 = trial->f09 + 1;
         }
@@ -498,7 +498,7 @@ extern u8 Stage_request_entry;
 void St08_step_trial_exit_request(StgRec *obj) {
     switch (obj->f09) {
     case 0:
-        func_80053A08(0, 0x15);
+        Moji_start_stage_message(0, 0x15);
         obj->f09 = obj->f09 + 1;
         break;
     case 1:
@@ -593,17 +593,17 @@ void St08_init_y_turned_model_object(StgRec *r) {
     o->f08 = o->f08 + 1;
 }
 
-void func_80051B68(u8 *, s32, s32, u32);
+void Hit_queue_test(u8 *, s32, s32, u32);
 extern u32 D_800B5334;
 
-/* Calls func_80051B68(rec, 7, 0, 0), clears D_800B5334 when it holds this record, then calls func_800341BC on the area at +0x38 (arguments 0x28, 0, 0x8000, f01, +0x48, 0x04000000, 0, 0x80). */
+/* Calls Hit_queue_test(rec, 7, 0, 0), clears D_800B5334 when it holds this record, then calls Nearobj_append_single on the area at +0x38 (arguments 0x28, 0, 0x8000, f01, +0x48, 0x04000000, 0, 0x80). */
 void St08_step_contact_object_drop_selection(StgRec *r) {
-    func_80051B68((u8 *)r, 7, 0, 0);
+    Hit_queue_test((u8 *)r, 7, 0, 0);
     if (D_800B5334 == PS1_A(r)) {
         D_800B5334 = 0;
     }
     /* PS1-layout: +0x38, +0x48 */
-    func_800341BC((u8 *)r + 0x38, 0x28, 0, 0x8000, r->f01, (u8 *)r + 0x48, 0x04000000, 0, 0x80);
+    Nearobj_append_single((u8 *)r + 0x38, 0x28, 0, 0x8000, r->f01, (u8 *)r + 0x48, 0x04000000, 0, 0x80);
 }
 
 extern u32 St08_puff_emitters[];

@@ -20,7 +20,7 @@ void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void Pool_release_small_effect(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
+s32 Moji_start_stage_message(s32, s32);
 extern s8 D_800C1B10;
 void Stg_actor_enter_phase1_clip_0F(void *arg0);
 void Pool_defer_classC0_free(u8 *arg0);
@@ -232,7 +232,7 @@ void Stg_anim_run(ObjHdr *arg0);
 s32 Stg_anim_advance(StgAnim *a);
 void Stg_anim_palette_step(StgAnim *);
 void Stg_anim_update(StgRec *arg0);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Stg_tile_event_post_request(void);
 extern u32 St13_tile_scripts[];
 void Stg_tile_script_step(StgRec *arg0);
@@ -247,7 +247,7 @@ void Stg_tile_script_event_run(StgRec *rec) {
 
     switch (rec->f09) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
@@ -510,7 +510,7 @@ void Stg_life_refill_run(StgRec *rec) {
 
     switch (rec->f09) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
@@ -637,7 +637,7 @@ void St13_start_boss_intro_at_upper_height(StgRec *controller) {
     /* NEEDED: widening `pz` from s16 to s32 gives 1 differing line (formlint). */
     s16 player_z;
 
-    if (((u16)player->pos.y > 0xFFD7U) && !(player->f06 & 0x40) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
+    if (((u16)player->pos.y > 0xFFD7U) && !(player->f06 & 0x40) && (D_80098788 == 0) && (Actor_end_check((u8 *)player) != 0)) {
         Sound_queue_command(0x32, 0, 0);
         Sce_flag_set(0x64BU);
         Hud_life_gauge_blink_hold();
@@ -656,7 +656,7 @@ void St13_start_boss_intro_at_upper_height(StgRec *controller) {
         player->savedRot.x = player->rot.x;
         player->savedRot.y = player->rot.y;
         player->savedRot.z = player->rot.z;
-        func_80053A08(0, 0x14);
+        Moji_start_stage_message(0, 0x14);
         controller->f09++;
     }
 }
@@ -687,7 +687,7 @@ void Hud_rows_clear(void);
 
 /* ORs the halfwords at +0x6E of the three records at St13_boss_trio_actors[0..2]. If that value is 0 as a
  * halfword and D_80098788 == 0: Sound_request_mix_fade(0x10), Sce_flag_clear(0x64B), Sce_flag_set(0x53),
- * Hud_life_gauge_blink_clear(), func_80053A08(0, 0x15), Scene_update_paired_slot_flags(0xC, 0, 3), Hud_rows_clear(); f09++. */
+ * Hud_life_gauge_blink_clear(), Moji_start_stage_message(0, 0x15), Scene_update_paired_slot_flags(0xC, 0, 3), Hud_rows_clear(); f09++. */
 void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
     s32 merged;
     u32 acc;
@@ -710,7 +710,7 @@ void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
         Sce_flag_clear(0x64B);
         Sce_flag_set(0x53);
         Hud_life_gauge_blink_clear();
-        func_80053A08(0, 0x15);
+        Moji_start_stage_message(0, 0x15);
         Scene_update_paired_slot_flags(0xC, 0, 3);
         Hud_rows_clear();
         rec->f09++;

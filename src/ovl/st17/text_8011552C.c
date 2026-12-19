@@ -118,11 +118,11 @@ void Sce_flag_set(u32);
 void Moji_stop_slot(s32);
 void Hud_row_remove_object(void *);
 void Hud_row5_clear(void);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Fade_start_task(u32);
 void St17_step_air_battle_hp_messages(StgRec *r);
 s32 Stg_health_bar_lock_if_alive(void);
-s32 func_80053A08(s32, s32);
+s32 Moji_start_stage_message(s32, s32);
 extern u32 D_80098A58;
 extern s16 Fade_timer;
 extern u8 D_80098788;
@@ -191,7 +191,7 @@ void St17_step_air_battle_605(StgFx *header) {
         battle->f09 += 1;
         break;
     case 6:
-        if ((Fade_timer == 0) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
+        if ((Fade_timer == 0) && (D_80098788 == 0) && (Actor_end_check((u8 *)player) != 0)) {
             player->kind = 3;
             player->f09 = 0;
             battle->f09 += 1;
@@ -234,7 +234,7 @@ void St17_step_air_battle_606(StgFx *header) {
     case 1:
         if (Fade_timer == 0) {
             player->fBD = player->fBD & 0xBF;
-            func_80053A08(4, 5);
+            Moji_start_stage_message(4, 5);
             battle->f0B = 0;
             battle->f09 += 1;
         }
@@ -253,7 +253,7 @@ void St17_step_air_battle_606(StgFx *header) {
         return;
     case 3:
         if (battle->f1C == 0) {
-            func_80053A08(0, 3);
+            Moji_start_stage_message(0, 3);
             Sound_request_mix_fade(0x10);
         } else if (battle->f1C == 0x78) {
             player->fBD = player->fBD | 0x40;
@@ -268,7 +268,7 @@ void St17_step_air_battle_606(StgFx *header) {
         battle->f09 += 1;
         return;
     case 5:
-        if ((Fade_timer == 0) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
+        if ((Fade_timer == 0) && (D_80098788 == 0) && (Actor_end_check((u8 *)player) != 0)) {
             if (D_80098A58 & 0x08000000) {
                 Moji_stop_slot(0);
                 Screen_fx_stop(-1);
@@ -313,7 +313,7 @@ void St17_step_air_battle_607(StgFx *header) {
     case 1:
         if (Fade_timer == 0) {
             player->fBD = player->fBD & 0xBF;
-            func_80053A08(4, 0xC);
+            Moji_start_stage_message(4, 0xC);
             battle->f0B = 0;
             battle->f09 += 1;
         }
@@ -337,7 +337,7 @@ void St17_step_air_battle_607(StgFx *header) {
         battle->f09 += 1;
         return;
     case 4:
-        if ((Fade_timer == 0) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
+        if ((Fade_timer == 0) && (D_80098788 == 0) && (Actor_end_check((u8 *)player) != 0)) {
             player->kind = 3;
             player->f09 = 0;
             battle->f09 += 1;
@@ -602,7 +602,7 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
         intro_frame = scene->f1C + 1;
         scene->f1C = intro_frame;
         if (intro_frame == 6) {
-            func_80053A08(0, 1);
+            Moji_start_stage_message(0, 1);
             return;
         }
         if (intro_frame == 10) {
@@ -666,7 +666,7 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
             Moji_stop_slot(0);
             Cd_enqueue_2(0, 1, 0);
         }
-        func_80053A08(0, 0);
+        Moji_start_stage_message(0, 0);
         Sound_queue_command(0x182, 0, 0);
         scene->state += 1;
         return;
@@ -709,19 +709,19 @@ void St17_step_air_battle_hp_messages(StgRec *battle) {
         break;
     case 1:
         if ((s16)current_hp <= max_hp / 4 * 3) {
-            func_80053A08(4, 0xD);
+            Moji_start_stage_message(4, 0xD);
             battle->f0B = 4;
         }
         break;
     case 2:
         if ((s16)current_hp <= max_hp / 2) {
-            func_80053A08(4, 0xE);
+            Moji_start_stage_message(4, 0xE);
             battle->f0B = 4;
         }
         break;
     case 3:
         if ((s16)current_hp <= max_hp / 4) {
-            func_80053A08(4, 0xF);
+            Moji_start_stage_message(4, 0xF);
             battle->f0B = 4;
         }
         break;
@@ -939,7 +939,7 @@ extern u8 St17_cd_load_scene_cues[];
 extern u8 St17_cd_load_scene_after_load_cues[];
 
 /* The step of the stage sequence in its phase before Stg_run_scene_script (the phase is f04, the sub-step f05): 0 sets up the screen (sound 0x5E, two
- * St17_cd_load_scene_spawn_records calls, the tables St17_cd_load_scene_camera_commands/St17_cd_load_scene_cues), 1 waits for func_80042238 on the player, then resets the player and camera words and
+ * St17_cd_load_scene_spawn_records calls, the tables St17_cd_load_scene_camera_commands/St17_cd_load_scene_cues), 1 waits for Actor_end_check on the player, then resets the player and camera words and
  * clears bit 1 of the player flags, 2 queues the CD id 0x20010002 once Fade_timer is 0, 3 waits for Cd_is_reading, switches to the tables
  * St17_cd_load_scene_after_load_camera_commands/St17_cd_load_scene_after_load_cues, clears the sub-steps and goes to the next phase. Scene_check_skip_request sets bit 0 of the state byte. */
 void St17_start_cd_scene(StgRec *rec) {
@@ -964,7 +964,7 @@ void St17_start_cd_scene(StgRec *rec) {
         rec->f05 = rec->f05 + 1;
         break;
     case 1:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             D_800B51B8 = 3;
             D_800B51B9 = 1;
             D_800B55F8 = 0x30;
@@ -1600,7 +1600,7 @@ void St17_queue_scene_data_03(StgRec *scene) {
         scene->f05 = scene->f05 + 1;
         break;
     case 1:
-        if (func_80042238((u8 *)player) != 0) {
+        if (Actor_end_check((u8 *)player) != 0) {
             player->kind = 3;
             player->f09 = 1;
             player->carry = 1;
@@ -2186,7 +2186,7 @@ void St17_queue_scene_data_06(StgRec *scene) {
         scene->f05 = scene->f05 + 1;
         /* fall through */
     case 2:
-        if (func_80042238((u8 *)player) != 0) {
+        if (Actor_end_check((u8 *)player) != 0) {
             player->kind = 3;
             player->f09 = 1;
             player->carry = 1;

@@ -300,7 +300,7 @@ void Shl_update_timed_effect(u8 *fx) {
     }
 }
 
-/* Builds a position (f14, f16 - 0x28, f18), calls func_800341BC(&pos, 0x30, 0, flags & 0xFFFF, f01, rec + 0xC4,
+/* Builds a position (f14, f16 - 0x28, f18), calls Nearobj_append_single(&pos, 0x30, 0, flags & 0xFFFF, f01, rec + 0xC4,
  * fD4 | 0x08000000, 0, 0x80) and zeroes the words fBC, fC0, fC4 and fC8. */
 void Shl_update_effect_contact(ShlFxRec *rec, s32 flags) {
     StgPos pos;
@@ -308,7 +308,7 @@ void Shl_update_effect_contact(ShlFxRec *rec, s32 flags) {
     pos.x = rec->f14;
     pos.y = rec->f16 - 0x28;
     pos.z = rec->f18;
-    func_800341BC((u8 *)&pos, 0x30, 0, flags & 0xFFFF, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */, rec->tail.ending | 0x08000000, 0, 0x80);
+    Nearobj_append_single((u8 *)&pos, 0x30, 0, flags & 0xFFFF, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */, rec->tail.ending | 0x08000000, 0, 0x80);
     rec->fBC = 0;
     rec->fC0 = 0;
     rec->fC4 = 0;

@@ -215,7 +215,7 @@ void Player_step_input(void) {
 void Actor_frame_update(u8 *rec);
 
 /* For each of the two player records (Player_work, 0x5F4 bytes apart) that is live (bit 0 of the flag byte and of the mask byte at +6): updates
- * it with Actor_frame_update, and unless the bytes at +0x449 and +0x110 are set starts func_800341BC on the record's +0x3E8 block with the
+ * it with Actor_frame_update, and unless the bytes at +0x449 and +0x110 are set starts Nearobj_append_single on the record's +0x3E8 block with the
  * record's byte +1 and its +0x188 block (the second record passes 0x2000 where the first passes 0).
  * The two records written out, as the asm has them: cc1 reaches each field of D_800B51B0[i] by its own absolute address (D_800B51B6,
  * D_800B55F9, ...) and keeps only the record's address in s0. As a loop over a record pointer: 69 differing lines, 200 against 320 B; unrolled
@@ -224,13 +224,13 @@ void Player_records_update(void) {
     if ((s8)PL(0).f00 & PL(0).f06 & 1) {
         Actor_frame_update((u8 *)&PL(0));
         if ((s8)PL(0).f449 == 0 && (s8)PL(0).f110 == 0) {
-            func_800341BC((u8 *)&PL(0) + 0x3E8, 0x20, 0, 0, ((u8 *)&PL(0))[1], (u8 *)&PL(0) + 0x188, 0x02000000, 0x800000, 0); /* PS1-layout */
+            Nearobj_append_single((u8 *)&PL(0) + 0x3E8, 0x20, 0, 0, ((u8 *)&PL(0))[1], (u8 *)&PL(0) + 0x188, 0x02000000, 0x800000, 0); /* PS1-layout */
         }
     }
     if ((s8)PL(1).f00 & PL(1).f06 & 1) {
         Actor_frame_update((u8 *)&PL(1));
         if ((s8)PL(1).f449 == 0 && (s8)PL(1).f110 == 0) {
-            func_800341BC((u8 *)&PL(1) + 0x3E8, 0x20, 0, 0x2000, ((u8 *)&PL(1))[1], (u8 *)&PL(1) + 0x188, 0x02000000, 0x800000, 0); /* PS1-layout */
+            Nearobj_append_single((u8 *)&PL(1) + 0x3E8, 0x20, 0, 0x2000, ((u8 *)&PL(1))[1], (u8 *)&PL(1) + 0x188, 0x02000000, 0x800000, 0); /* PS1-layout */
         }
     }
 }
@@ -1717,7 +1717,7 @@ void Actor_action_reel_from_hit(u8 *rec) {
 void Actor_fall_start(u8 *rec);
 
 /* Actor action 13, entered by Actor_try_ledge_step on reaching a ledge. Wait for the initial animation,
- * then probe ahead of the actor with func_80048EA4. Step onto a valid floor or start a fall.
+ * then probe ahead of the actor with Map_probe_floor. Step onto a valid floor or start a fall.
  * Held buttons select the follow-up animation or drop. Record accesses use the PS1 layout. */
 void Actor_action_step_ledge(u8 *rec) {
     u16 held_buttons = *(u16 *)(rec + 0x11C); /* PS1-layout */
@@ -1771,7 +1771,7 @@ void Actor_action_step_ledge(u8 *rec) {
             }
         }
         ahead.vy -= 0x98;
-        floor = func_80048EA4((u8 *)&ahead, NULL, 0, rec[1]) + 0x98; /* PS1-layout */
+        floor = Map_probe_floor((u8 *)&ahead, NULL, 0, rec[1]) + 0x98; /* PS1-layout */
         height = *(s16 *)(rec + 0x16); /* PS1-layout */
         gap = height - floor;
         /* the step-up stores are written in both arms of the sign test (one copy per arm is the form that matches; the test of the held buttons follows them) */
@@ -2824,12 +2824,12 @@ s32 Actor_try_sideways_leap(u8 *actor) {
 }
 
 s32 Map_wall_probe_actor(u8 *rec);
-s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
+s32 Map_probe_floor(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 
 /* A sideways step of the actor rec up onto a ledge (Actor_action_first_handlers entries 7 and 8 try it first). It needs the mode byte +0x74 set,
  * +0x46 above 0, the floor under the actor (func_80048E6C, less 0x30 and the halfword +0xA of the block at +0x78) not above its height +0x16, a wall
  * within 0x40 of the scratchpad probe point on the axis the heading names
- * (Map_wall_probe_actor), and two probe points 0x98 above the actor on that wall whose floors (func_80048EA4) agree and lie 0x68..0x98 above it. Then x / z
+ * (Map_wall_probe_actor), and two probe points 0x98 above the actor on that wall whose floors (Map_probe_floor) agree and lie 0x68..0x98 above it. Then x / z
  * step to the wall, the height becomes floor + 0x98, the heading snaps to the axis, the mode byte +9 becomes 0xD; returns 1. Else 0, the record unchanged.
  * The first floor has a temporary of its own, the +-1 sits inside the wall sum and |wall_dist| is not written back: each as the asm has it. */
 s32 Actor_try_ledge_step(u8 *rec) {
@@ -2888,8 +2888,8 @@ s32 Actor_try_ledge_step(u8 *rec) {
     }
     probe_a.vy -= 0x98;
     probe_b.vy -= 0x98;
-    floor_a = func_80048EA4((u8 *)&probe_a, 0, 0, ((StgRec *)rec)->f01);
-    floor_b = func_80048EA4((u8 *)&probe_b, 0, 0, ((StgRec *)rec)->f01);
+    floor_a = Map_probe_floor((u8 *)&probe_a, 0, 0, ((StgRec *)rec)->f01);
+    floor_b = Map_probe_floor((u8 *)&probe_b, 0, 0, ((StgRec *)rec)->f01);
     if (floor_a != floor_b) {
         return 0;
     }
@@ -3735,7 +3735,7 @@ clear:
 extern s8 D_800B55F9[];  /* not $gp in the asm: [] */
 
 /* While the player's life Player_life (PL_WORK.life) is not negative, sets the byte D_800B55F9 (PL_WORK.f449) and returns 1; else returns 0.
- * A nonzero f449 skips the player's hit registration (func_800341BC in Player_records_update) and Player_hit_react. Boss damage steps
+ * A nonzero f449 skips the player's hit registration (Nearobj_append_single in Player_records_update) and Player_hit_react. Boss damage steps
  * and scripted stage events call it; in a boss step whose boss life reached 0, the boss dies only while the player is alive. */
 s32 Player_disable_hits_if_alive(void) {
     if (Player_life[0] >= 0) {
@@ -3746,13 +3746,13 @@ s32 Player_disable_hits_if_alive(void) {
 }
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the C was already byte for byte the asm with D_800C1B93 declared [] (a scalar outside the gp
- * window), a MATCHING form since the m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"). Native test src/pc/functest/func_80042238.c
+ * window), a MATCHING form since the m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"). Native test src/pc/functest/Actor_end_check.c
  * (pc_functest: every branch of the record check, the flag byte, the want-check bytes, the 0x20D00 mask and the two key-offs). */
 /* Scene entry waits for this check to return 1 before taking over the player.
  * Marks the actor and ends it if inactive, in state 3, or if Actor_has_weapon_action
  * rejects a kind-1 action 0 (or 0x0E when D_800C1B93 is set). Ending clears +0xB4
  * and keys off voices 0x16 and 0x17. Kind-1 action 0x0D advances from phase 2 to 6. */
-s32 func_80042238(u8 *actor) {
+s32 Actor_end_check(u8 *actor) {
     s32 action;
 
     *(s8 *)(actor + 0x449) = -1; /* PS1-layout */

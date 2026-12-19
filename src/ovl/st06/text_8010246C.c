@@ -19,7 +19,7 @@
  * Stg_finish_city_hall_intro): places the player, queues CD id 0xB000A, waits for Cd_is_reading, then f04 += 1.
  * Switch on f05, then always Camera_step_scene_script() and Scene_step_script_record(). Case 0: Camera_init_scene_motion(0, 0,
  * 0), sets D_800BC7F0 and fA4 to addresses of St06_city_hall_intro_camera_commands and St06_city_hall_intro_scene_cues, clears the word at +0xC
- * and state, f05 += 1 and falls into 1. Case 1: when func_80042238(player) is nonzero, sets
+ * and state, f05 += 1 and falls into 1. Case 1: when Actor_end_check(player) is nonzero, sets
  * player kind = 3, f09 = 1, saved position (0, -1, -0x2580), saved rot.y = 0x800, f448 = 0x30,
  * D_800C0F96[0] = 0, fBD |= 0x10, the saved fix from the saved position << 16, calls
  * Scene_spawn_record(&St06_city_hall_intro_spawn_record), f05 += 1. Case 2: player f09 += 1, f05 += 1. Case 3: D_800AD146 =
@@ -39,7 +39,7 @@ void St06_setup_city_hall_intro(StgRec *r) {
         r->f05 += 1;
         /* fall through */
     case 1:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 1;
             pl->savedPos.y = -1;
@@ -133,7 +133,7 @@ void Stg_finish_city_hall_intro(StgRec *scene) {
         return;
     case 2:
         if (D_80098788 == 0) {
-            func_80053A08(0, 0xB);
+            Moji_start_stage_message(0, 0xB);
             scene->f05 += 1;
         }
         return;
@@ -215,7 +215,7 @@ void Stg_dispatch_f04_b(StgRec *rec) {
  * City Hall script branch from flags 0x622–0x626. Flag 0x626 sends
  * the scene straight to step 4. */
 void St06_select_city_hall_scene_branch(StgRec *scene) {
-    if (func_80042238(D_800B51B0) != 0) {
+    if (Actor_end_check(D_800B51B0) != 0) {
         if (Sce_flag_test(0x626U) != 0) {
             scene->f0B = 4;
             scene->f04 = 4;

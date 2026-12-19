@@ -9,7 +9,7 @@ extern s32 Nearobj_count, Nearobj_slot_mask; /* -G0 file: reached by lui/lw per 
  * At capacity (64 entries), return 0 before writing. Update the owner's
  * masked slot word, clearing its low byte when bit 0x80 is set. Reread the
  * eight source bytes for each active owner slot selected by the top 24 bits. */
-s32 func_800341BC(u8 *src, s32 radius, s32 common_flags, s32 shape_flags, s32 link_high_byte, u8 *owner, s32 entry_value, s32 link_flags, s32 owner_bits) {
+s32 Nearobj_append_single(u8 *src, s32 radius, s32 common_flags, s32 shape_flags, s32 link_high_byte, u8 *owner, s32 entry_value, s32 link_flags, s32 owner_bits) {
     u32 entry_index = Nearobj_count;
     NearRec *entry;
     u32 slot_bits;

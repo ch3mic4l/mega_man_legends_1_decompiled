@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic actor images and callee results. m7-d16sweep5 r1: st10 Stg_hopper_bounce_drop, the path through
- * its D16 site. ASM (state 4 with mask 0x20000000 of the word +0x35C set): turn f56 by func_80031F84(&pos, +0x364,
+ * its D16 site. ASM (state 4 with mask 0x20000000 of the word +0x35C set): turn f56 by Bearing_turn_quadrant(&pos, +0x364,
  * f56, 0) (r & 0xFFFF0000: (r + 0x800) & 0xFFF, else r), store the halfword +0xA = 0 (state and f0B: since m7-mainname33 r1
  * the named pair macro STG_SET_BYTE_PAIR, one halfword store on the PS1, two byte stores on the PC), then the case 0 entry: fAC 4, f44 -0x100, f46 0x300, f0B 0, f110 7, state++, +0x350 and
  * +0x34C 0, sub flags (| 0x20) & 0xFFB3, f44 0x100, f46 -0x300, f4E 0x80, Sound_queue_command_at(0xA2, &pos); cases 1/2:
@@ -103,12 +103,12 @@ void functest_st10_Stg_hopper_bounce_drop(void) {
     static const u16 flagset[] = {0, 0x80, 0x40, 0xC0, 0xFFFF, 0x0C};
     static const s16 f34s[] = {0, 2, 3, -1, 0x7FFF};
     u8 saved[HB_WIN], alt[HB_WIN];
-    FtBearingTurn *o1 = ft_hook_func_80031F84; FtSound *o2 = ft_hook_Sound_queue_command_at; FtMove *o3 = ft_hook_Actor_move_by_heading;
+    FtBearingTurn *o1 = ft_hook_Bearing_turn_quadrant; FtSound *o2 = ft_hook_Sound_queue_command_at; FtMove *o3 = ft_hook_Actor_move_by_heading;
     FtProbeRec *o4 = ft_hook_func_8004B414; FtFx47228 *o5 = ft_hook_Stage_pickup_drop_row;
     unsigned t, p, f, k, i, seed = 0, state_ctl = 0, word_ctl = 0;
 
     memcpy(saved, ps1ram + HB_REC, HB_WIN);
-    ft_hook_func_80031F84 = hb_turn_hook; ft_hook_Sound_queue_command_at = hb_sound_hook; ft_hook_Actor_move_by_heading = hb_move_hook;
+    ft_hook_Bearing_turn_quadrant = hb_turn_hook; ft_hook_Sound_queue_command_at = hb_sound_hook; ft_hook_Actor_move_by_heading = hb_move_hook;
     ft_hook_func_8004B414 = hb_probe_hook; ft_hook_Stage_pickup_drop_row = hb_fx_hook;
     for (t = 0; t < sizeof turns / sizeof turns[0]; t++)
     for (p = 0; p < sizeof probes / sizeof probes[0]; p++)
@@ -141,6 +141,6 @@ void functest_st10_Stg_hopper_bounce_drop(void) {
         FT_CHECK(memcmp(rec, alt, HB_WIN) != 0); word_ctl++;
     }
     FT_CHECK(state_ctl > 0 && word_ctl > 0);
-    ft_hook_func_80031F84 = o1; ft_hook_Sound_queue_command_at = o2; ft_hook_Actor_move_by_heading = o3; ft_hook_func_8004B414 = o4; ft_hook_Stage_pickup_drop_row = o5;
+    ft_hook_Bearing_turn_quadrant = o1; ft_hook_Sound_queue_command_at = o2; ft_hook_Actor_move_by_heading = o3; ft_hook_func_8004B414 = o4; ft_hook_Stage_pickup_drop_row = o5;
     memcpy(ps1ram + HB_REC, saved, HB_WIN);
 }

@@ -7,7 +7,7 @@
 extern s16 D_800B51C4[], D_800B51C6[], D_800B51C8[];
 extern s16 D_800B51DC[], D_800B51DE[], D_800B51E0[];
 
-/* PLAYER_POS_SVECTOR(): the player position as the `SVECTOR *` the vector routines take (func_80031BEC, Bearing_between_svec): the three
+/* PLAYER_POS_SVECTOR(): the player position as the `SVECTOR *` the vector routines take (Bearing_step_yaw, Bearing_between_svec): the three
  * position halfwords D_800B51C4/C6/C8 and the record's pad halfword after them are Player_work + 0x14..0x1B, the eight bytes of one
  * SVECTOR, and the original passes that address as it is (lui/addiu of D_800B51C4). The one place that holds the cast, the same in the
  * PS1 and the PC build (the four halfwords are adjacent in both), so a body names the view and does not cast the symbol by hand (user

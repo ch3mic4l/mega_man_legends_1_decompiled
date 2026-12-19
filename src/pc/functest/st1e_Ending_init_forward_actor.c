@@ -1,7 +1,7 @@
 /* DATA-OK: patterned synthetic record.
  * Asm 1AF0 calls Table_lookup_entry_stage(rec, 0), stores 0x02000200 at +0x158 and
  * 0x42100200 at +0x15C (the second in the delay slot of
- * func_800322A8(rec, 0, 0)), then bumps byte +8 after that call. */
+ * Actor_anim_select_yaw_pose(rec, 0, 0)), then bumps byte +8 after that call. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"

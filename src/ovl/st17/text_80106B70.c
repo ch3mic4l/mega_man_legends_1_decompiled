@@ -43,7 +43,7 @@ void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 St17_effect_row_kinds[];
 void St17_effect_rows_run(ObjHdr *arg0);
 void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
-void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 void func_80032488(void *rec);
 void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
@@ -136,7 +136,7 @@ void St17_group_06_step_scene_scripts(ObjHdr *h) {
     Stg_step_model_row_script_pair_33_37_a((u8 *)obj, tab);
     anim = obj->anim_id;
     if (anim != obj->prev_anim_id) {
-        func_800322A8((u8 *)obj, anim, tab->f02);
+        Actor_anim_select_yaw_pose((u8 *)obj, anim, tab->f02);
         return;
     }
     func_80032488(obj);

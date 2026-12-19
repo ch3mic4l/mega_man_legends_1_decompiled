@@ -25,7 +25,7 @@ extern u32 Shl05_state_handlers[];
 extern s8 D_800B56CC;
 
 /* Calls Shl05_state_handlers[f08](rec), copies the halfwords x, y, z of the position at +0x90 into a
- * local, then calls func_800341BC(local, 8, 0, 0x6000 if f0C != 0 else 0x4000, f01, rec +
+ * local, then calls Nearobj_append_single(local, 8, 0, 0x6000 if f0C != 0 else 0x4000, f01, rec +
  * 0xC4, the halfword at D_80089C6C + D_800B56CC * 8 | 0x08000000, 0, 0x80); finally
  * Shadow_queue_actor(rec, 0x18, 0x200, 0) and Hit_queue_target(rec), whichever branch ran. */
 /* Runs the shot state, then registers its display position for contact.
@@ -39,10 +39,10 @@ void Shl05_dispatch_and_register_shot(StgRec *rec) {
     contact_pos[1] = display_pos->y;
     contact_pos[2] = display_pos->z;
     if (rec->f0C != 0) {
-        func_800341BC((u8 *)contact_pos, 8, 0, 0x6000, rec->f01, (u8 *)rec + 0xC4, /* PS1-layout */
+        Nearobj_append_single((u8 *)contact_pos, 8, 0, 0x6000, rec->f01, (u8 *)rec + 0xC4, /* PS1-layout */
                       D_80089C6C[D_800B56CC].f0 | 0x08000000, 0, 0x80);
     } else {
-        func_800341BC((u8 *)contact_pos, 8, 0, 0x4000, rec->f01, (u8 *)rec + 0xC4, /* PS1-layout */
+        Nearobj_append_single((u8 *)contact_pos, 8, 0, 0x4000, rec->f01, (u8 *)rec + 0xC4, /* PS1-layout */
                       D_80089C6C[D_800B56CC].f0 | 0x08000000, 0, 0x80);
     }
     Shadow_queue_actor((u8 *)rec, 0x18, 0x200, 0);

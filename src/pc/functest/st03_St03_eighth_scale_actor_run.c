@@ -5,7 +5,7 @@
  *   - the eight bytes at +0x14 are copied to +0x2C, the 16 bytes at +0x1C to +0x34 and the eight at +0x54 to +0x5C; rand() is stored as a halfword at +0xBE; the object's first handler
  *     (the word St03_eighth_scale_actor_handlers[+8 byte], called through the R4 table with the record) runs after those stores and before the matrix is touched; RotMatrixYXZ of the angles at +0x54 into the
  *     matrix at +0x8C, then ScaleMatrix of that matrix by (0x200, 0x200, 0x200) (each rotation element * 0x200 >> 12; the pad halfword after m[2][2] takes that element's sign extension because the routine's last store is a whole word; the translation words are not touched);
- *   - with bit 0 of the flag byte +0 set: func_80051B68(record, 1, -1) queues a collision test of kind 1: the 12-byte record {object, kind 1, arg -1 (halfwords), val} at *Hit_test_queue_tail, which advances by 12.
+ *   - with bit 0 of the flag byte +0 set: Hit_queue_test(record, 1, -1) queues a collision test of kind 1: the 12-byte record {object, kind 1, arg -1 (halfwords), val} at *Hit_test_queue_tail, which advances by 12.
  *     The original sets no fourth argument (a3 is stale: ScaleMatrix touches only t0..t5 and v0, and the handler and rand left it), the PC build passes val = 0 (PC_HOOK(hit_queue), the
  *     native residue policy). The test checks the queued record with val = 0 over a slot pre-filled with 0xA5 (a val that was not stored shows), that nothing else of the queue changes,
  *     and that with bit 0 clear nothing is queued (the pointer and the area stay).
@@ -16,7 +16,7 @@
  * literal row E of Contact_test_object.c). With the queued val the word is unchanged (0x10) and the contact branch ran (+0x71 has bit 0x80, +0x7C is the hit); the same fixture with the
  * queued val poked to 0x12345678 gives 0x12345688, which tells the test that a different value would have shown. The check itself is checked against four flawed expectations (a val
  * left as the slot's junk, an argument 0 instead of -1, a queue pointer that did not advance, a matrix scaled by 0x100): each must be rejected.
- * Everything else runs for real (rand, the libgte routines, func_80051B68, Contact_run_queue, Contact_test_object, Map_set_probe_vector, Pool_class_of_id); only the handler is a private callback that logs
+ * Everything else runs for real (rand, the libgte routines, Hit_queue_test, Contact_run_queue, Contact_test_object, Map_set_probe_vector, Pool_class_of_id); only the handler is a private callback that logs
  * its call and a snapshot of the record. The whole 2 MiB image and the scratchpad must equal the expected ones (the start image with the writes above). */
 #include "functest.h"
 #include "wraps.h"

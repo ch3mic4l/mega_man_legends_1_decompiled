@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic fixtures. Family 1066 (92 B, MATCHING, two copies: st13 Stg_actor_set_anim_keep_frame, st1a Stg_actor_set_anim_keep_frame; the
  * st1a body changed in m7-stgunblock4 r1's formlint repair). The model is written from the st1a asm (PS1-layout
- * offsets), never from the C: lbu r+0xAD == anim: func_80032488(r). Else func_800322A8(r, anim, lbu r+0xA4), then
+ * offsets), never from the C: lbu r+0xAD == anim: func_80032488(r). Else Actor_anim_select_yaw_pose(r, anim, lbu r+0xA4), then
  * sb lbu r+0x0A + 1 (a reload after the call; 0xFF wraps to 0) at r+0x0A. */
 #include "functest.h"
 #include "wraps.h"
@@ -23,7 +23,7 @@ static unsigned kf_n_want, kf_n_got, *kf_n;
 static u8 *kf_ram;
 static unsigned kf_case;
 
-/* func_800322A8 and func_80032488 (the generic hook): logged with the record; each rewrites the state byte so the
+/* Actor_anim_select_yaw_pose and func_80032488 (the generic hook): logged with the record; each rewrites the state byte so the
  * increment must reload it. */
 static long long kf_gen(int kind, long long a, long long b, long long c) {
     KfCall *e = &kf_log[*kf_n < 2 ? *kf_n : 1];

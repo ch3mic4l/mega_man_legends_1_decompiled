@@ -85,7 +85,7 @@ extern u32 St1a_watch_previous_pool_40, St1a_watch_previous_pool_20, St1a_watch_
  *   - an entry whose key is the area's `key` (the record's signed byte +0x1C): for each pair whose code names one of the four pad classes and whose bit changed
  *     (set in the copy and different now: the bit 31 - (code & 0x1F)), the flag number at +0x14 of the entry's target record `slot` is set (Sce_flag_set);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the area's `current` (the record's word +0x18) = the entry's address and
- *     its byte +8 = 2 and, unless byte +0x1C is -1 or St1a_watch_first_spawn_id is 0xFF, for each pair of a class: the object func_80036294(code) is
+ *     its byte +8 = 2 and, unless byte +0x1C is -1 or St1a_watch_first_spawn_id is 0xFF, for each pair of a class: the object Nearobj_lookup_id(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
@@ -111,7 +111,7 @@ void Stg_watch_update(StgRec *rec) {
                         do {
                             switch (Pool_class_of_id(*code)) {
                             case 0x20: {
-                                StgRec *object = (StgRec *)func_80036294(*code);
+                                StgRec *object = (StgRec *)Nearobj_lookup_id(*code);
 
                                 work_b = (Pool_class20_in_use ^ St1a_watch_previous_pool_20) & St1a_watch_previous_pool_20;
                                 work_a = *code & 0x1F;
@@ -126,7 +126,7 @@ void Stg_watch_update(StgRec *rec) {
                                 break;
                             }
                             case 0x40: {
-                                StgRec *object = (StgRec *)func_80036294(*code);
+                                StgRec *object = (StgRec *)Nearobj_lookup_id(*code);
 
                                 work_b = (Pool_class40_in_use[0] ^ St1a_watch_previous_pool_40) & St1a_watch_previous_pool_40;
                                 work_a = *code & 0x1F;
@@ -141,7 +141,7 @@ void Stg_watch_update(StgRec *rec) {
                                 break;
                             }
                             case 0x60: {
-                                StgRec *object = (StgRec *)func_80036294(*code);
+                                StgRec *object = (StgRec *)Nearobj_lookup_id(*code);
 
                                 work_b = (Pool_class60_in_use ^ St1a_watch_previous_pool_60) & St1a_watch_previous_pool_60;
                                 work_a = *code & 0x1F;
@@ -156,7 +156,7 @@ void Stg_watch_update(StgRec *rec) {
                                 break;
                             }
                             case 0xE0: {
-                                StgRec *object = (StgRec *)func_80036294(*code);
+                                StgRec *object = (StgRec *)Nearobj_lookup_id(*code);
 
                                 work_b = (Pool_classE0_in_use ^ St1a_watch_previous_pool_e0) & St1a_watch_previous_pool_e0;
                                 work_a = *code & 0x1F;
@@ -819,7 +819,7 @@ void Stg_object_matrix_step(ObjHdr *header) {
     case 1:
         substate = record->f09;
         if (substate == 0) {
-            anchor = (StgRec *)func_80036294(*(u8 *)&record->f0C); /* unsigned load (lbu) of the s8 field */
+            anchor = (StgRec *)Nearobj_lookup_id(*(u8 *)&record->f0C); /* unsigned load (lbu) of the s8 field */
             *(MATRIX *)((u8 *)record + 0x18) = *(MATRIX *)((u8 *)anchor + 0x1E8); /* PS1-layout */
             rotation.vx = 0;
             rotation.vy = (u32)((StgMove *)record)->ang.y + 0x5DCu;
@@ -1427,7 +1427,7 @@ void MainGate_step_key_shutter_0(StgFx *shutter) {
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80053A08(0, 0xB);
+            Moji_start_stage_message(0, 0xB);
             D_800C1C84[0] &= ~1;
             D_800B526D[0] |= 0x40;
             ((StgRec *)shutter)->f09 = (((StgRec *)shutter)->f09 + 1);
@@ -1481,7 +1481,7 @@ void MainGate_step_key_shutter_1(StgFx *shutter) {
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80053A08(0, 0xF);
+            Moji_start_stage_message(0, 0xF);
             D_800C1C84[0] &= ~2;
             D_800B526D[0] |= 0x40;
             ((StgRec *)shutter)->f09 = (((StgRec *)shutter)->f09 + 1);
@@ -1535,7 +1535,7 @@ void MainGate_step_key_shutter_2(StgFx *shutter) {
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80053A08(0, 0x11);
+            Moji_start_stage_message(0, 0x11);
             D_800C1C84[0] &= ~4;
             D_800B526D[0] |= 0x40;
             ((StgRec *)shutter)->f09 = (((StgRec *)shutter)->f09 + 1);
@@ -1643,7 +1643,7 @@ void MainGate_step_south_shutter(StgFx *shutter) {
         return;
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80053A08(0, 0x13);
+            Moji_start_stage_message(0, 0x13);
             D_800C1C84[0] &= ~0x10;
             D_800B526D[0] |= 0x40;
             ((StgRec *)shutter)->f09 = (((StgRec *)shutter)->f09 + 1);

@@ -13,7 +13,7 @@
 #include "actorhelpers.h"
 #include "ovl/st1d_decls.h"
 #include "mojislot.h"
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Player_post_request(s32, s32, s32, s32);
 void Stg_interactive_object_setup(StgRec *);
 s32 Stg_interactive_object_available(StgRec *);
@@ -21,10 +21,10 @@ s32 Stg_interactive_object_facing_test(StgRec *);
 
 /* The state handler of an interactive stage object in st1d (PS1-layout: the group flags are the halfword at +0x308), state byte +8: 0 runs Stg_interactive_object_setup and goes on; 1 picks
  * animation 0, or animation 2 (speed 0x10) with group flag 2 set, by Stg_interactive_object_available; 2 waits until the player is bound to the record (PL_WORK f184) and Stg_interactive_object_facing_test answers
- * nonzero; 3 takes the player (func_80042238, his state 3, animation 0x30, Pool_apply_flags(0x3FE, 1)) and marks the record; 5 and 8 play animations 1 and 2 with sounds 0x103 and 0x104
+ * nonzero; 3 takes the player (Actor_end_check, his state 3, animation 0x30, Pool_apply_flags(0x3FE, 1)) and marks the record; 5 and 8 play animations 1 and 2 with sounds 0x103 and 0x104
  * until the group flag 2 comes up; 7 acts by the signed bytes +0xD, +0xE and +0xC (Player_post_request, Moji_start_row_message, scene flag 0x400 + byte +0xC); 6 and 9 step the animation,
- * moving on when the signed byte +0xA7 goes negative; 10 releases the player and clears group flag 2, back to state 1. Every state ends with func_80051B68 and the
- * effect func_800341BC (0x28) with the group's word at +0x320, cleared afterwards. */
+ * moving on when the signed byte +0xA7 goes negative; 10 releases the player and clears group flag 2, back to state 1. Every state ends with Hit_queue_test and the
+ * effect Nearobj_append_single (0x28) with the group's word at +0x320, cleared afterwards. */
 void Stg_interactive_object_state(StgRec *rec) {
     PL_WORK *pl;
     StgEffect308 *grp = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: group flags and effect vector */
@@ -37,9 +37,9 @@ void Stg_interactive_object_state(StgRec *rec) {
         /* fallthrough */
     case 1:
         if (Stg_interactive_object_available(rec) & 0xFF) { /* matching form: the low-byte mask of the return value; plain != 0 tests (here and at the two sites below) change the code and shrink the function from 1080 to 1068 bytes */
-            func_800322A8((u8 *)rec, 0, 0);
+            Actor_anim_select_yaw_pose((u8 *)rec, 0, 0);
         } else {
-            func_800322A8((u8 *)rec, 2, 0x10);
+            Actor_anim_select_yaw_pose((u8 *)rec, 2, 0x10);
             grp->f308 = grp->f308 | 2;
         }
         rec->f08 = rec->f08 + 1;
@@ -55,7 +55,7 @@ void Stg_interactive_object_state(StgRec *rec) {
         }
         break;
     case 3:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
@@ -71,7 +71,7 @@ void Stg_interactive_object_state(StgRec *rec) {
         break;
     case 5:
         if (!(grp->f308 & 2)) {
-            func_800322A8((u8 *)rec, 1, 0);
+            Actor_anim_select_yaw_pose((u8 *)rec, 1, 0);
             Sound_queue_command_at(0x103, &rec->pos);
         } else {
             rec->f08 = rec->f08 + 1;
@@ -114,7 +114,7 @@ void Stg_interactive_object_state(StgRec *rec) {
             break;
         }
         if (!(grp->f308 & 2)) {
-            func_800322A8((u8 *)rec, 2, 0);
+            Actor_anim_select_yaw_pose((u8 *)rec, 2, 0);
             Sound_queue_command_at(0x104, &rec->pos);
         } else {
             rec->f08 = rec->f08 + 1;
@@ -137,8 +137,8 @@ void Stg_interactive_object_state(StgRec *rec) {
         rec->f08 = 1;
         break;
     }
-    func_80051B68((u8 *)rec, 1, 0, 0);
-    func_800341BC((u8 *)&rec->pos, 0x28, 0, 0x8000, rec->f01, (u8 *)&grp->f320, 0x04000000, 0, 0x80);
+    Hit_queue_test((u8 *)rec, 1, 0, 0);
+    Nearobj_append_single((u8 *)&rec->pos, 0x28, 0, 0x8000, rec->f01, (u8 *)&grp->f320, 0x04000000, 0, 0x80);
     STG_SET_HALF_PAIR(grp->f320.vx, grp->f320.vy, 0, 0);
 }
 
@@ -153,7 +153,7 @@ void Stg_interactive_object_run(StgRec *h) {
     subrecord_bytes = record_bytes + 0x308; /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (record_bytes is a u8 * parameter) */
     ((StgRec *)record_bytes)->f15E = 0x4210;
     if (((StgRec *)record_bytes)->f08 != 0) {
-        if (func_8003648C(&record_bytes[0x328], record_bytes) != 0) { /* PS1-layout: the address of f328 passed to func_8003648C as a byte pointer */
+        if (Chase_step_toward_player(&record_bytes[0x328], record_bytes) != 0) { /* PS1-layout: the address of f328 passed to Chase_step_toward_player as a byte pointer */
             ((StgRec *)record_bytes)->f308 = ((StgRec *)record_bytes)->f308 | 1;
         } else {
             ((StgRec *)record_bytes)->f308 = ((StgRec *)record_bytes)->f308 & 0xFFFE;
@@ -161,9 +161,9 @@ void Stg_interactive_object_run(StgRec *h) {
     }
     PS1_FN(StgFn, St1d_interactive_object_handlers[((StgRec *)record_bytes)->f08])((StgRec *)record_bytes);
     if (((StgRec *)record_bytes)->f08 == 0) {
-        func_80051B68(record_bytes, 1, -1, 0x01000000);
+        Hit_queue_test(record_bytes, 1, -1, 0x01000000);
     } else {
-        func_800341BC(&subrecord_bytes[8] /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (record_bytes is a u8 * parameter) */, *(s16 *)&subrecord_bytes[0x16] /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (record_bytes is a u8 * parameter) */, 0, 0x8000, ((StgRec *)record_bytes)->f01, &subrecord_bytes[0x18] /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (record_bytes is a u8 * parameter) */, *(s32 *)&subrecord_bytes[0x4] /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (record_bytes is a u8 * parameter) */, 0, 0);
+        Nearobj_append_single(&subrecord_bytes[8] /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (record_bytes is a u8 * parameter) */, *(s16 *)&subrecord_bytes[0x16] /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (record_bytes is a u8 * parameter) */, 0, 0x8000, ((StgRec *)record_bytes)->f01, &subrecord_bytes[0x18] /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (record_bytes is a u8 * parameter) */, *(s32 *)&subrecord_bytes[0x4] /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (record_bytes is a u8 * parameter) */, 0, 0);
     }
     if (((StgRec *)record_bytes)->prev_anim_id == (u8)((StgRec *)record_bytes)->anim_id) {
         func_80032488(record_bytes);
@@ -184,7 +184,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
     switch (rec->f09) {
     case 0:
         Stg_interactive_object_setup(rec);
-        func_800322A8((u8 *)rec, 0, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 0, 0);
         rec->f09 = rec->f09 + 1;
         break;
     case 1:
@@ -201,7 +201,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
         break;
     case 3:
         Moji_start_slot_message(4, D_8008CE74, -1);
-        func_800322A8((u8 *)rec, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 1, 0);
         Sound_queue_command_at(0x103, &rec->pos);
         rec->f09 += 1;
         /* fallthrough */

@@ -3,8 +3,8 @@
  * (src/ovl/st03/text_8010EC54.c, st03__Stg_intro_step), `Stg_intro_step` of st10 (src/ovl/st10/text_80108C68.c, st10__Stg_intro_step) and `Stg_intro_step` of st1b (src/ovl/st1b/text_801079C0.c, st1b__Stg_intro_step), and `func_80110E1C` of st13 (src/ovl/st13/text_80110A10.c, st13__Stg_intro_step): equivalent 472-byte asm in the five overlays (m7-walkstops1 r2; st10 added by m7-stageasm15 r1). A stage-intro step on the byte at +9 of its record (s0), with the player record
  * s1 = D_800B51B0. The asm, in order (s2 is a register that is always 0: it is added to the halfword at +0x56 and tested, so both are no-ops):
  *   state >= 0x17: return. The table: 0 -> A, 1 -> B, 2 -> C, 3 and 21 -> E, 4 -> D, 20 -> F, 22 -> G, every other state returns.
- *   A (0): if the byte +0xAC != 3: func_800322A8(rec, 0, 0); byte +0xB = 0; byte +9 += 1. Falls into B.
- *   B (1): halfword +0x56 = (+0x56) & 0xFFF; if Camera_is_blending() != 0 return; func_80053A08(0, (s8)byte +0xC); then H.
+ *   A (0): if the byte +0xAC != 3: Actor_anim_select_yaw_pose(rec, 0, 0); byte +0xB = 0; byte +9 += 1. Falls into B.
+ *   B (1): halfword +0x56 = (+0x56) & 0xFFF; if Camera_is_blending() != 0 return; Moji_start_stage_message(0, (s8)byte +0xC); then H.
  *   C (2): w = D_80098A58; if w & 0x08000000 return; if (s8)Game_stage != 0x12, or (s8)byte +0xC != 0, or (w & 0xFF) != 0: H; else byte +9 = 0x14 and return.
  *   D (4): if Camera_is_blending() != 0 return; byte (s1 + 0xBD) &= 0xBF; byte s1[0] |= 2; if byte +0xAC != 3: byte +8 = 1, byte +9 = 0. Return.
  *   F (20): byte +0 &= 0xFD; byte +9 += 1. Return.
@@ -12,11 +12,11 @@
  *   G (22): if Camera_is_blending() != 0 return; byte (s1 + 0xBD) &= 0xBF (stored before Sce_flag_set runs: the delay slot of its jal); Sce_flag_set(0x238); byte s1[0] |= 2 (stored before
  *     Pool_defer_class20_free runs: its delay slot); Pool_defer_class20_free(rec).
  *
- * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook` for func_800322A8, func_80053A08 and
+ * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook` for Actor_anim_select_yaw_pose, Moji_start_stage_message and
  * Sce_flag_set, `ft_hook_Pool_defer_class20_free` and `ft_hook_camera_end_restore`; test doubles of pc_functest only): one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the
  * record and the player at the call). Camera_is_blending runs for real on the byte Camera_blend_ticks (it answers 1 when the byte is >= 0). The C's call log, and the whole of ps1ram and the scratchpad afterwards, must
  * equal the model's, for the st12 function and for the st03 one. (2) By construction (independent of the model): the fields each state leaves. Model-only controls (each must differ from the asm model
- * on at least three cases): the halfword +0x56 not masked, masked to 8 bits; state 0 not falling into 1; the test of Camera_is_blending inverted in state 1; func_80053A08's first argument 1, its second
+ * on at least three cases): the halfword +0x56 not masked, masked to 8 bits; state 0 not falling into 1; the test of Camera_is_blending inverted in state 1; Moji_start_stage_message's first argument 1, its second
  * argument unsigned; the flag 0x04000000; state 2 jumping to 0x15; the stage compared with 0x13; the low byte of D_80098A58 ignored; state 4 not clearing the 0x40 bit, setting 4 instead of 2; state 22's
  * sound 0x239, its f00 bit set after Pool_defer_class20_free; state 20 masking 0xFB; states 3 and 21 not stepping; the byte +0xAC test inverted in state 4; state 5 stepping; state 0 not clearing +0xB. */
 #include "functest.h"

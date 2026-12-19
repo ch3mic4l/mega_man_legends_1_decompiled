@@ -7,11 +7,11 @@
  *   1: if Camera_is_blending() == 0: Player_post_request(rec + 0x14, 1, 0, 0x14); byte +0xA += 1.
  *   2: if (s8)D_800987B0[0] == 0: Camera_move_end_scene_restore(); byte s1[0] |= 2; byte +0 |= 2; byte +0xA += 1.
  *   3: if Camera_is_blending() == 0: D_800B526D &= 0xBF; byte +0x35A = 0;
- *      byte +0x358 = St08_painter_animation_ids[0]; byte +0x359 = St08_painter_animation_counts[2 * byte +0x35A]; func_800322A8(rec, byte +0x358, 0)
+ *      byte +0x358 = St08_painter_animation_ids[0]; byte +0x359 = St08_painter_animation_counts[2 * byte +0x35A]; Actor_anim_select_yaw_pose(rec, byte +0x358, 0)
  *      (the byte +0x359 is stored in the delay slot, before the callee runs); byte +0xA = 0; byte +9 -= 1.
  *   every other state: nothing.
  *
- * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook` for func_800322A8 and
+ * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook` for Actor_anim_select_yaw_pose and
  * Player_post_request, `ft_hook_camera_hold` and `ft_hook_camera_end_restore`; test doubles of pc_functest only): one log record per call (callee, arguments with pointers as RAM offsets, the three
  * words of the camera target read through the pointer, a snapshot of the record and the player at the call). St08_find_actor_kind_50 and Camera_is_blending run for real (the pool in ps1ram; the byte
  * Camera_blend_ticks: Camera_is_blending answers 0 when it is negative). The C's call log, and the whole of ps1ram and the scratchpad afterwards, must equal the model's. (2) By construction (independent

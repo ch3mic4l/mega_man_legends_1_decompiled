@@ -216,7 +216,7 @@ extern u32 St0e_cutscene_skippable_handler_rows[];
 
 /* Entry 0 of the cutscene table St0e_cutscene_phases (then St0e_step_skippable_cutscene, St0e_finish_cutscene_and_advance_chapter): sets the cutscene up.
  * State machine on f05; cases 2, 3 and 4 always end by calling Camera_step_scene_script and Scene_step_script_record (case 1 calls them only inside its when, case 0 never).
- * case 0: when func_80042238(player) is non-zero: Sound_request_mix_fade(0x10), f05++.
+ * case 0: when Actor_end_check(player) is non-zero: Sound_request_mix_fade(0x10), f05++.
  * case 1: when D_80098788 is 0: the player's f00 &= 0xFC; Pool_apply_flags(0x56, 5); Pool_apply_flags(0x28, 0x80); Camera_init_scene_motion(0, 0, 0); state = 2; the word at 0x0C = 0; D_800BC7F0 = the address of St0e_cutscene_camera_commands; fA4 = the address of St0e_cutscene_handler_rows;
  * Scene_spawn_record(St0e_cutscene_spawn_records) and Scene_spawn_record(St0e_cutscene_spawn_records + 0x14); Camera_step_scene_script(); Scene_step_script_record(); f05++.
  * case 2: f05++ when Fade_timer is 0.
@@ -228,7 +228,7 @@ void St0e_setup_cutscene(StgRec *rec) {
 
     switch (rec->f05) {
     case 0:
-        if (func_80042238(D_800B51B0) != 0) {
+        if (Actor_end_check(D_800B51B0) != 0) {
             Sound_request_mix_fade(0x10);
             rec->f05 += 1;
         }
@@ -464,7 +464,7 @@ void Stg_title_controller_init(StgRec *rec) {
     }
     ((St0eTitleControllerRec *)rec)->entries[21].pad |= 0x8000;
     Table_lookup_entry_stage((u8 *)rec, NULL);
-    func_800322A8((u8 *)rec, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)rec, 0, 0);
     Stg_init_script_pair_cursor((s32)PS1_A(rec), sub, 0);
     rec->f10B = 0;
     rec->f117 = 0;
@@ -476,13 +476,13 @@ void Stg_title_controller_init(StgRec *rec) {
     rec->f0D++;
 }
 
-/* When state == 0: func_800322A8(rec, 2, 0), f0D = 0, state++. Then in every call: pos.x += 3
+/* When state == 0: Actor_anim_select_yaw_pose(rec, 2, 0), f0D = 0, state++. Then in every call: pos.x += 3
  * when f03 == 0, else pos.z += 3; then pos2 = pos, fix2 = fix, rot2 = rot. */
 void Stg_title_controller_phase_1_walk(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 2, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 2, 0);
         rec->f0D = 0;
         rec->state++;
     }
@@ -496,13 +496,13 @@ void Stg_title_controller_phase_1_walk(StgRec *rec) {
     m->rot2 = m->rot;
 }
 
-/* When state is 0: func_800322A8(rec, 0x10, 0), state++. When D_800C4C58 is 0x4B: Stg_init_script_pair_cursor(rec, the record at 0x500, 1). */
+/* When state is 0: Actor_anim_select_yaw_pose(rec, 0x10, 0), state++. When D_800C4C58 is 0x4B: Stg_init_script_pair_cursor(rec, the record at 0x500, 1). */
 /* FAKEMATCH(D7, edited body): the real script member's own-type address is retained across exactly one animation call for one use (D7, 2026-11-02 / 11-11; edited-body ruling 2026-11-18). */
 void Stg_title_controller_phase_2_cue_row_1(StgRec *rec) {
     StgTabRec *sub = &((St0eTitleControllerRec *)rec)->script;
 
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0x10, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 0x10, 0);
         rec->state++;
     }
     if (D_800C4C58 == 0x4B) {
@@ -510,7 +510,7 @@ void Stg_title_controller_phase_2_cue_row_1(StgRec *rec) {
     }
 }
 
-/* When state is 0: func_800322A8(r, 0x11, 0); the bytes at 0x10B and 0x117 = -1; the bytes at 0x143 and 0x147 = 0; state++.
+/* When state is 0: Actor_anim_select_yaw_pose(r, 0x11, 0); the bytes at 0x10B and 0x117 = -1; the bytes at 0x143 and 0x147 = 0; state++.
  * Then a switch on D_800C4C58, each case calling Stg_init_script_pair_cursor(r, the record at 0x500, n):
  * 0xBF: n = 2. 0xC9: n = 3. 0xCD: n = 4, and the bytes at 0x14B and 0x14F = 0. */
 void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
@@ -518,7 +518,7 @@ void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
 
     tab = &((St0eTitleControllerRec *)r)->script;
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 0x11, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 0x11, 0);
         r->f10B = -1;
         r->f117 = -1;
         r->f143 = 0;
@@ -540,19 +540,19 @@ void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
     }
 }
 
-/* When state is 0: func_800322A8(rec, 0x12, 0); Stg_init_script_pair_cursor(rec, the record at 0x500, 5); state++. */
+/* When state is 0: Actor_anim_select_yaw_pose(rec, 0x12, 0); Stg_init_script_pair_cursor(rec, the record at 0x500, 5); state++. */
 /* FAKEMATCH(D7, edited body): the real script member's own-type address is retained across exactly one animation call for one use (D7, 2026-11-02 / 11-11; edited-body ruling 2026-11-18). */
 void Stg_title_controller_phase_4_start_row_5(StgRec *rec) {
     StgTabRec *r = &((St0eTitleControllerRec *)rec)->script;
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0x12, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 0x12, 0);
         Stg_init_script_pair_cursor((s32)PS1_A(rec), r, 5);
         rec->state += 1;
     }
 }
 
 extern u8 D_800C4C48[]; /* main's scene record */
-/* When the byte at +0x0A is 0: f56 = 0x100 (0x400 when f03 is nonzero), func_800322A8(r, 0x14, 0), the bytes at +0x117
+/* When the byte at +0x0A is 0: f56 = 0x100 (0x400 when f03 is nonzero), Actor_anim_select_yaw_pose(r, 0x14, 0), the bytes at +0x117
  * and +0x10B = 0, at +0x14B, +0x147, +0x143 and +0x14F = -1, Stg_init_script_pair_cursor(r, r + 0x500, 8), and +0x0A += 1. Then on the
  * scene word at +0x10: 0xA0 or 0x1E - Stg_init_script_pair_cursor(r, r + 0x500, 6); 0x7C or 0x46 - 7; 0x5A or 0x8C - 8. */
 void Stg_title_controller_phase_5_sequences(StgRec *r) {
@@ -566,7 +566,7 @@ void Stg_title_controller_phase_5_sequences(StgRec *r) {
         } else {
             r->f56 = 0x400;
         }
-        func_800322A8((u8 *)r, 0x14, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 0x14, 0);
         r->f117 = 0;
         r->f10B = 0;
         r->f14B = -1;

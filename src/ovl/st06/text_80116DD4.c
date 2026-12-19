@@ -128,7 +128,7 @@ void Stg_update_flyer(u8 *);
 
 /* Mode 0 of St06_flyer_handlers (St06_step_flyer_modes's table): sets up the flyer. Clears its motion words and the work fields at +0x440..+0x4CC,
  * sets the scale/colour words, f440 = 0x26, +0x4CC = Map_cell_tile(&St06_flyer_fixed_target), f6E/fB0/fB2 from byte +8 of its Stage_class_40_kind_table descriptor,
- * f78 = St06_flyer_collision_bounds and the modes f08 = 1 (Stg_update_flyer), f09 = 6; calls Table_lookup_entry_stage, Chase_init and func_800322A8, then runs
+ * f78 = St06_flyer_collision_bounds and the modes f08 = 1 (Stg_update_flyer), f09 = 6; calls Table_lookup_entry_stage, Chase_init and Actor_anim_select_yaw_pose, then runs
  * mode 1, Stg_update_flyer, once. */
 void St06_init_flyer_then_update(u8 *rec) {
     StgRec *obj = (StgRec *)rec;
@@ -171,6 +171,6 @@ void St06_init_flyer_then_update(u8 *rec) {
     obj->f6E = desc_value;
     obj->fB0 = desc_value;
     obj->fB2 = desc_value;
-    func_800322A8((u8 *)obj, 0, obj->f0C);
+    Actor_anim_select_yaw_pose((u8 *)obj, 0, obj->f0C);
     Stg_update_flyer((u8 *)obj);
 }

@@ -22,7 +22,7 @@ void Stg_particle_emitter_step(StgRec *);
 
 void Stg_particle_fade_step(StgRec *);
 
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 void Table_lookup_entry_stage(u8 *, u8 *);
 void Stg_init_script_pair_cursor_b(void *, StgTabRec *, s32);
 void Stg_init_script_pair_cursor(void *, StgTabRec *, s32);
@@ -32,7 +32,7 @@ void Stg_init_script_pair_cursor_d(void *, StgTabRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
+s32 Moji_start_stage_message(s32, s32);
 extern s8 D_800C1B10;
 
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
@@ -234,7 +234,7 @@ void Camera_init_scene_motion(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Scene_reset_script_counters(void);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Pool_defer_class40_free(u8 *arg0);
 void St0b_load_lake_stage_request_placed(s32, s32);
 void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);
@@ -270,7 +270,7 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
         rec->f05++;
         break;
     case 1:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f00 |= 1;

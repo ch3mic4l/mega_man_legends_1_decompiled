@@ -1121,11 +1121,11 @@ def test_the_wrap_guard_still_sees_a_call_after_a_string_literal(tmp_path):
 
 def test_a_wrapped_main_function_is_flagged_only_when_every_caller_is_in_its_own_unit(tmp_path):
     game = _wrap_tree(tmp_path, {
-        "src/main/game_1.c": "void func_80042238(void) {\n}\nvoid user(void) {\n    func_80042238();\n}\n",
+        "src/main/game_1.c": "void Actor_end_check(void) {\n}\nvoid user(void) {\n    Actor_end_check();\n}\n",
         "src/main/game_2.c": "void other(void) {\n}\n"})
-    assert len(configure_pc.check_wrap_reach(tmp_path, game, wraps=["func_80042238"], doubles=set())) == 1
-    game2 = _wrap_tree(tmp_path, {"src/ovl/st05/text.c": "void func_80042238(void);\nvoid caller(void) {\n    func_80042238();\n}\n"})
-    assert configure_pc.check_wrap_reach(tmp_path, game + game2, wraps=["func_80042238"], doubles=set()) == []
+    assert len(configure_pc.check_wrap_reach(tmp_path, game, wraps=["Actor_end_check"], doubles=set())) == 1
+    game2 = _wrap_tree(tmp_path, {"src/ovl/st05/text.c": "void Actor_end_check(void);\nvoid caller(void) {\n    Actor_end_check();\n}\n"})
+    assert configure_pc.check_wrap_reach(tmp_path, game + game2, wraps=["Actor_end_check"], doubles=set()) == []
 
 
 def test_the_real_wrap_lists_are_reachable():

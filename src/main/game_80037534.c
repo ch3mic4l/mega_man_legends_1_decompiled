@@ -635,7 +635,7 @@ extern s16 D_800B5264[], D_800B5206[];
 extern u16 Pad_state_port2_edge[];
 extern s8 Player_camera_probe_mode[];
 extern u8 Camera_turn_end_command[];
-extern s32 Camera_probe_vector[]; /* three words: the vector func_80049C54 takes the cell list for */
+extern s32 Camera_probe_vector[]; /* three words: the vector Map_probe_move_blocked takes the cell list for */
 #ifdef VERSION_PC
 extern SVECTOR Camera_probe_origin[]; /* one complete eight-byte probe input; no native pointer fields */
 #else
@@ -663,7 +663,7 @@ s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
  * the position / angle words (+0xC, +0x10, +0x14 and +0x48..+0x50 from the two goal sets at +0x24.. / +0x3C.. and +0x68.. / +0x88..) by the
  * blend byte +0xA toward the player (stepped by +9; -1 = settled) or, settled and not locked (+1), follows the player with a speed-dependent
  * turn (Camera_turn_rate, from D_800B5264 and Camera_yaw_limit / Camera_yaw_distance) and a distance word Camera_follow_distance (0x200..0x300, grown by 10 while the
- * collision probe func_80049C54 on the +0x98 vector says clear, held 0x3C frames, shrunk otherwise); 1, 2, 3 and 5 wait for the button bit
+ * collision probe Map_probe_move_blocked on the +0x98 vector says clear, held 0x3C frames, shrunk otherwise); 1, 2, 3 and 5 wait for the button bit
  * 0x400 of Pad_state_port2_edge to go to the next state (2 and 3 follow the object whose address is at +0xE0, 3 and 5 the player); 4 turns the angle
  * toward the player's by at most 0x60 a frame and then calls Camera_replace_queued_command; 6 does nothing. Then the camera is aimed with Camera_build_orbit_matrix:
  * blended by the fade bytes +2 / +3 (0x100 - +3 steps, +2 of them) with the second goal set (+0x30, +0x34, +0x38, +0x78..+0x80), the angle
@@ -772,7 +772,7 @@ void Camera_scene_step(void) {
                 }
                 if (Player_camera_probe_mode[0] == 1) {
                     PS1_SET_CAMERA_PROBE(Camera_probe_origin, D_80098662, D_80098664, cam->f98, cam->f9C, cam->fA0);
-                    if (func_80049C54(PS1_P(u8, PS1_A(&Camera_probe_origin)), PS1_P(u8, PS1_A(&Camera_probe_origin)), Camera_probe_vector, 0xFFFF) == 0) {
+                    if (Map_probe_move_blocked(PS1_P(u8, PS1_A(&Camera_probe_origin)), PS1_P(u8, PS1_A(&Camera_probe_origin)), Camera_probe_vector, 0xFFFF) == 0) {
                         Camera_distance_hold = 0x3C;
                         Camera_follow_distance += 0xA;
                     } else if (Camera_distance_hold == 0) {

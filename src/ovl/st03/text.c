@@ -21,7 +21,7 @@ void Stg_spawn_list_by_index(s32);
 void Stg_run_queued_obj_handlers(void);
 u8 *Scene_spawn_record(u8 *arg0);
 
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 
 void St03_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
@@ -36,7 +36,7 @@ void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
+s32 Moji_start_stage_message(s32, s32);
 extern s8 D_800C1B10;
 
 
@@ -283,7 +283,7 @@ extern u32 Scene_slot_actors[];
  * with a number chosen by the first flag that is set (the branch needing flags 1 and 2 calls Scene_start_transition(8) and sets SCENE_STATE_BYTE to
  * 3 instead; the flag 0xC branch also calls Stg_run_queued_obj_slot(0) and Scene_spawn_record when flag 0x22 is set and flag 0x45 is clear), then sets the
  * state to 2 or 0xFF (the last three branches call Sce_flag_set(0x60A) first). State 2 sets 0xFF on flag 6, or on flag 0x604 clears it,
- * calls Scene_start_transition(8) and sets SCENE_STATE_BYTE to 4. State 3 acts on flag 0x1A (func_80053A08, Stg_run_queued_obj_handlers, Stg_spawn_list_by_index(0xA), state
+ * calls Scene_start_transition(8) and sets SCENE_STATE_BYTE to 4. State 3 acts on flag 0x1A (Moji_start_stage_message, Stg_run_queued_obj_handlers, Stg_spawn_list_by_index(0xA), state
  * 0xFF). State 4 keeps Scene_slot_actors[0] across Scene_start_transition(0x60) and goes to state 5. State 5, on flag 0x45, calls Pool_defer_class20_free on the
  * record that slot points to when its first byte is nonzero, calls Scene_start_transition(0x61), Sce_flag_set(0x46) and goes to state 0xFF. State
  * 0xFF does nothing. */
@@ -363,7 +363,7 @@ void St03_step_area_2_scene_select(TitleCtl *ctl) {
         break;
     case 3:
         if (Sce_flag_test(0x1A) != 0) {
-            func_80053A08(0, 0x67);
+            Moji_start_stage_message(0, 0x67);
             Stg_run_queued_obj_handlers();
             Stg_spawn_list_by_index(0xA);
             ctl->state = 0xFF;
@@ -930,7 +930,7 @@ extern u8 St03_forest_arrival_cues_a[], St03_forest_arrival_a_camera_commands[],
 extern u32 D_800BC7F0, D_80098A58, St03_spawned_slot_actors[];
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Camera_init_scene_motion(s32, s32, s32);
@@ -956,7 +956,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
     case 0:
         controller->f06++;
     case 1:
-        if (func_80042238((u8 *)player) == 0) {
+        if (Actor_end_check((u8 *)player) == 0) {
             break;
         }
         Scene_reset_script_counters();
@@ -1014,7 +1014,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         if (controller->f0C >= 0) {
             break;
         }
-        func_80053A08(0, 1);
+        Moji_start_stage_message(0, 1);
         controller->f06++;
         actor = PS1_P(StgRec, St03_spawned_slot_actors[1]);
         actor->f09 = 3;
@@ -1024,7 +1024,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         if (D_80098A58 & 0x08000000) {
             goto wait_cb;
         }
-        func_80053A08(0, 2);
+        Moji_start_stage_message(0, 2);
         controller->f06++;
         actor = PS1_P(StgRec, St03_spawned_slot_actors[0]);
         actor->f09 = 1;
@@ -1037,7 +1037,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
             goto wait_cb;
         }
         Scene_advance_script_record();
-        func_80053A08(0, 3);
+        Moji_start_stage_message(0, 3);
         controller->f06++;
         actor = PS1_P(StgRec, St03_spawned_slot_actors[0]);
         actor->f09 = 0;
@@ -1059,7 +1059,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         if (PS1_P(u8, controller->cb)[0] != 0xFF) {
             break;
         }
-        func_80053A08(0, 4);
+        Moji_start_stage_message(0, 4);
         controller->f06++;
         break;
     case 10:
@@ -1106,7 +1106,7 @@ extern u8 St03_police_car_scene_cues[], St03_police_car_scene_camera_commands[],
 extern u32 St03_spawned_slot_3_actor[]; /* the asm names the fourth word of St03_spawned_slot_actors on its own; read as an array it is reloaded after each store (a plain scalar or its CSE'd loads change the code) */
 
 /* A title controller's intro scene handler (the same record as func_80103578; f06 is the state, f07 a frame counter, cb the callback record): states 0 and 1 wait
- * for the player record to be free (func_80042238), save its position and angles and skip to state 2; state 2 counts f07 down, waits for the player to stand on
+ * for the player record to be free (Actor_end_check), save its position and angles and skip to state 2; state 2 counts f07 down, waits for the player to stand on
  * the ground (func_80048E6C) and turns the player toward St03_police_car_turn_target by up to 0x20 a frame; state 3 sets the draw vector and the callback, places the player at a
  * fixed spot and starts the scene object; state 4 waits for the callback to finish (or counts f07, turning the player); 5 and 6 set the scene up for the
  * sequel; 7 ends the controller. A finished CD read (Scene_check_skip_request) in states 2 to 5 jumps ahead (to 6, or to 5 from 4 and 5) with the player placed again. */
@@ -1121,7 +1121,7 @@ void Stg_step_police_car_scene(StgRec *record) {
     switch (controller->f06) {
     case 0:
     case 1:
-        if (func_80042238((u8 *)player) == 0) {
+        if (Actor_end_check((u8 *)player) == 0) {
             break;
         }
         controller->f07 = 0xA;
@@ -1142,11 +1142,11 @@ void Stg_step_police_car_scene(StgRec *record) {
         if (player_y != func_80048E6C((u8 *)player)) {
             break;
         }
-        turn_delta = func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)St03_police_car_turn_target, player->rot.y, 0x20); /* PS1-layout */
+        turn_delta = Bearing_step_yaw((SVECTOR *)&player->pos, (SVECTOR *)St03_police_car_turn_target, player->rot.y, 0x20); /* PS1-layout */
         if (((u32)turn_delta << 16) == 0) {
             player->f448 = 0x30;
             controller->f06++;
-            func_80053A08(0, 0x1F);
+            Moji_start_stage_message(0, 0x1F);
         } else {
             player->f448 = 0xD;
             player->savedRot.y = (player->savedRot.y + turn_delta) & 0xFFF;
@@ -1181,7 +1181,7 @@ void Stg_step_police_car_scene(StgRec *record) {
             }
         } else if (PS1_P(u8, controller->cb)[0] == 0xFF) {
             controller->f06++;
-            func_80053A08(0, 0x20);
+            Moji_start_stage_message(0, 0x20);
         }
         break;
     case 5:
@@ -1269,13 +1269,13 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
             break;
         }
         controller->f06++;
-        func_80053A08(0, 0x2D);
+        Moji_start_stage_message(0, 0x2D);
         break;
     case 2:
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        if (func_80042238((u8 *)player) == 0) {
+        if (Actor_end_check((u8 *)player) == 0) {
             break;
         }
         Camera_start_player();
@@ -1285,7 +1285,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St03_city_gate_unlock_scene_camera_commands);
         controller->cb = PS1_A(St03_city_gate_unlock_scene_cues);
-        func_80053A08(0, 0x2E);
+        Moji_start_stage_message(0, 0x2E);
         player->kind = 3;
         player->savedFix.x = 0xF4940000;
         player->savedFix.y = 0xFFFF0000;
@@ -1332,7 +1332,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         }
         Sce_flag_clear(0x606);
         controller->f06++;
-        func_80053A08(0, 0x2F);
+        Moji_start_stage_message(0, 0x2F);
         actor = PS1_P(StgRec, St03_spawned_slot_3_actor[0]);
         actor->f09 = 3;
         STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
@@ -1345,7 +1345,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
             break;
         }
         controller->f06++;
-        func_80053A08(0, 0x31);
+        Moji_start_stage_message(0, 0x31);
         actor = PS1_P(StgRec, St03_spawned_slot_3_actor[0]);
         actor->f09 = 0;
         STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
@@ -1358,7 +1358,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
             break;
         }
         controller->f06++;
-        func_80053A08(0, 0x33);
+        Moji_start_stage_message(0, 0x33);
         actor = PS1_P(StgRec, St03_spawned_slot_3_actor[0]);
         actor->f09 = 3;
         STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
@@ -1479,7 +1479,7 @@ extern u32 St03_spawned_slot_2_actor[];
 
 /* Per frame: a switch on f06 (cases 0 to 17) that steps a scripted sequence. It starts a camera
  * move (Camera_move_start), sets the player record's saved position and rotation, issues sound
- * and message calls (Sound_queue_command, Sce_flag_set, func_80053A08), counts f0C down, and waits on
+ * and message calls (Sound_queue_command, Sce_flag_set, Moji_start_stage_message), counts f0C down, and waits on
  * Sce_flag_test(0x607) or on D_80098A58 mask 0x08000000. After the switch, when f06 - 3 is below
  * 0xD as an unsigned value and the byte at c->cb is not 0xFF, calls the handler stored in the
  * word at +4 of that record with c. Then, when f06 is below 0x10 and Scene_check_skip_request() is nonzero,
@@ -1515,13 +1515,13 @@ void Stg_step_citizens_card_scene(StgRec *record) {
             break;
         }
         controller->f06++;
-        func_80053A08(0, 0x5F);
+        Moji_start_stage_message(0, 0x5F);
         break;
     case 2:
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        if (func_80042238((u8 *)player) == 0) {
+        if (Actor_end_check((u8 *)player) == 0) {
             break;
         }
         Camera_start_player();
@@ -1576,7 +1576,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         if (--controller->f0C >= 0) {
             break;
         }
-        func_80053A08(0, 0x35);
+        Moji_start_stage_message(0, 0x35);
         controller->f06++;
         break;
     case 7:
@@ -1630,7 +1630,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
             }
         }
         if (controller->f0C == 0x96) {
-            func_80053A08(0, 0x36);
+            Moji_start_stage_message(0, 0x36);
             Sce_flag_set(0x609);
             Sound_queue_command(0x15, 0, 0);
         }
@@ -1644,7 +1644,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
             break;
         }
         Sce_flag_clear(0x607);
-        func_80053A08(0, 0x37);
+        Moji_start_stage_message(0, 0x37);
         controller->f06++;
         break;
     case 12:
@@ -1676,14 +1676,14 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         break;
     case 15:
         first_actor = PS1_P(StgRec, St03_spawned_slot_actors[0]);
-        turn_delta = func_80031BEC((SVECTOR *)&player->savedPos, (SVECTOR *)&first_actor->pos, player->savedRot.y, 0x50);
+        turn_delta = Bearing_step_yaw((SVECTOR *)&player->savedPos, (SVECTOR *)&first_actor->pos, player->savedRot.y, 0x50);
         St03_citizens_card_turn_delta = turn_delta;
         player->savedRot.y = (player->savedRot.y + turn_delta) & 0xFFF;
         Player_move_saved_position(player, 0x200, 0, 0);
         if (--controller->f0C >= 0) {
             break;
         }
-        func_80053A08(0, 0x39);
+        Moji_start_stage_message(0, 0x39);
         player->f448 = 0x32;
         player->savedRot.y = 0x800;
         controller->f06++;
@@ -1761,7 +1761,7 @@ void Stg_step_officer_scene(StgRec *record) {
 
     switch (controller->f06) {
     case 0:
-        if (func_80042238((u8 *)player) == 0) {
+        if (Actor_end_check((u8 *)player) == 0) {
             break;
         }
         Stg_spawn_list_by_index(0xB);
@@ -1774,7 +1774,7 @@ void Stg_step_officer_scene(StgRec *record) {
         }
         controller->cb = PS1_A(St03_officer_scene_cues);
         controller->f06++;
-        func_80053A08(0, 0x5E);
+        Moji_start_stage_message(0, 0x5E);
     case 1:
         player->kind = 3;
         player->f09 = 1;
@@ -1823,7 +1823,7 @@ void Stg_step_officer_scene(StgRec *record) {
         break;
     case 4:
         if (PS1_P(u8, controller->cb)[0] == 0xFF) {
-            func_80053A08(0, 0x47);
+            Moji_start_stage_message(0, 0x47);
             Stg_run_queued_obj_handlers();
             Stg_spawn_list_by_index(0xC);
             actor = PS1_P(StgRec, St03_spawned_slot_actors[0]);
@@ -1851,7 +1851,7 @@ void Stg_step_officer_scene(StgRec *record) {
         }
         break;
     case 6:
-        turn_delta = func_80031BEC((SVECTOR *)&player->savedPos, (SVECTOR *)&actor->pos, player->savedRot.y, 0x20);
+        turn_delta = Bearing_step_yaw((SVECTOR *)&player->savedPos, (SVECTOR *)&actor->pos, player->savedRot.y, 0x20);
         player->savedRot.y = (player->savedRot.y + turn_delta) & 0xFFF;
         if (((u32)turn_delta << 16) == 0) {
             player->f448 = 0x31;
@@ -2012,7 +2012,7 @@ void Stg_setup_forest_turn_scene(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgRec *actor;
 
-    if (func_80042238((u8 *)player) != 0) {
+    if (Actor_end_check((u8 *)player) != 0) {
         actor = (StgRec *)Pool_take_class20_actor();
         if (actor != NULL) {
             actor->f00 = 1;
@@ -2054,7 +2054,7 @@ void Stg_step_forest_turn_scene(StgRec *rec) {
 
     switch (ctl->sub) {
     case 0:
-        func_80053A08(0, 0x6D);
+        Moji_start_stage_message(0, 0x6D);
         ctl->sub++;
         break;
     case 1:
@@ -2118,7 +2118,7 @@ void Stg_step_forest_turn_scene(StgRec *rec) {
         *(u32 *)(scene_obj + 0x40) = 0x0A8E0000; /* PS1-layout */
         *(u32 *)(scene_obj + 0x44) = 0x00400000; /* PS1-layout */
         *(u32 *)(scene_obj + 0x48) = 0; /* PS1-layout */
-        func_80053A08(0, 0x68);
+        Moji_start_stage_message(0, 0x68);
         ctl->sub++;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
@@ -2212,7 +2212,7 @@ void Stg_setup_forest_north_scene(StgRec *rec) {
     /* The player's fields are spelled through the record's address each time: a `pl` local is kept in a saved
      * register across the call and the loop by cc1 and the fields become register-relative; the original addresses
      * each field absolutely. */
-    if (func_80042238(D_800B51B0) != 0) {
+    if (Actor_end_check(D_800B51B0) != 0) {
         slot = D_8009F108;
         for (slot_index = 0; slot_index < 16; slot_index++, slot++) {
             if (slot->f0 != 0 && slot->f2 == 9 && slot->f4 == 2) {
@@ -2252,7 +2252,7 @@ void Stg_step_forest_north_scene(StgRec *rec) {
 
     switch (ctl->sub) {
     case 0:
-        func_80053A08(0, 0x70);
+        Moji_start_stage_message(0, 0x70);
         PS1_P(StgRec, ctl->obj)->f0D = 1;
         PS1_P(StgRec, ctl->obj)->f0E = 8;
         player->savedPos.x = -0xB12;

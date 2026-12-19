@@ -1,8 +1,8 @@
 /* DATA-OK: patterned synthetic record, scene bytes and source objects; offsets read from the asm.
  * Asm 8010B118 ORs 2 into byte +0 (in the jal delay slot), calls Table_lookup_entry_stage(rec, rec + 3),
  * then switches on the unsigned byte D_800C4C50. 0: 0x02000200 at +0x158, word 0x200 at +0x15C,
- * half 0x4210 at +0x15E, func_800322A8(rec, 2, 0), +9 = 1. 2/4/6: 0x04000400, 0x400, 0x4210,
- * func_800322A8(rec, 0, 0); then (the word at +0x24 of D_800C4C48 is loaded after the call) copies
+ * half 0x4210 at +0x15E, Actor_anim_select_yaw_pose(rec, 2, 0), +9 = 1. 2/4/6: 0x04000400, 0x400, 0x4210,
+ * Actor_anim_select_yaw_pose(rec, 0, 0); then (the word at +0x24 of D_800C4C48 is loaded after the call) copies
  * the object's bytes +0x14..+0x2B, adds 0x39A to the half at +0x16 and the word at +0x20, calls
  * func_80032488(rec), +9 = 3. Other modes skip all of it. Then +0xA = 0 and +0xD (read after the
  * calls) is incremented. The hooks move the object pointer and rewrite the bytes read later. */
@@ -34,7 +34,7 @@ static long long call(int kind, long long a, long long b, long long c) {
     poke(0xD, calls + 1 == want ? final_d : (u8)(final_d ^ (0x33 << calls)));
     if (calls == 0) {
         FT_CHECK(kind == FTG_F9C4 && b == (long long)(uintptr_t)(ps1ram + REC + 3));
-        if (want > 1) { /* the stores before func_800322A8 */
+        if (want > 1) { /* the stores before Actor_anim_select_yaw_pose */
             const u32 w158 = mode == 0 ? 0x02000200u : 0x04000400u;
             const u16 h15C = mode == 0 ? 0x200 : 0x400, h15E = 0x4210;
             memcpy(expected + 0x158, &w158, 4); memcpy(expected + 0x15C, &h15C, 2); memcpy(expected + 0x15E, &h15E, 2);

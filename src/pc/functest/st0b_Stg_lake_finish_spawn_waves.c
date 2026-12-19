@@ -2,11 +2,11 @@
 /* Test of st0b `Stg_lake_finish_spawn_waves` (src/ovl/st0b/text_80116A88.c, MATCHING; PC symbol st0b__Stg_lake_finish_spawn_waves), written for
  * m7-mainname15fix r1: it drives every state of the switch, whose `(u8)` casts on the state and fBD stores were dropped in
  * 5337884d39. Per state (pl the player):
- *   0: D_800C1B6C > 0 (st0b Stg_health_bar_lock_if_alive, real: it also stores 0xFFFF at D_800C1C84): fBD |= 0x40, func_80053A08(0, 2), f1C = 0,
+ *   0: D_800C1B6C > 0 (st0b Stg_health_bar_lock_if_alive, real: it also stores 0xFFFF at D_800C1C84): fBD |= 0x40, Moji_start_stage_message(0, 2), f1C = 0,
  *      state 1; else f09 = 5, state 0;
  *   1: mask 0x08000000 of D_80098A58 clear: Sound_queue_command(0x101, 0, 0), state 2;   2: Sound_request_mix_fade(0x10), Fade_start_task(0xA), state 3;
  *   3: Fade_timer and D_80098788 both 0: Hud_row5_clear() (real: Hud_row5_mode[0] = 0), state 4;
- *   4: func_80042238(pl) not 0: pl kind = 3, pl f09 = 0, state 5;
+ *   4: Actor_end_check(pl) not 0: pl kind = 3, pl f09 = 0, state 5;
  *   5: pl f76, f449, the halfwords +0x44/+0x46/+0x48 = 0, pl f00 &= 0xFC, Sce_flag_set(0x1B), f08 = 2, f09 = 0, state 0;
  *   any other state: nothing. The state 0xFF checks the wrap of the u8 state: no case reaches it.
  * The main callees go through the generic recording hook (wraps.h, ft_gen_hook; ft_st08_wrap opts into FTG_D854). */

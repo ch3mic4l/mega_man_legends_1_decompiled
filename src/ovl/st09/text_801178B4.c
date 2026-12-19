@@ -21,7 +21,7 @@
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
@@ -64,7 +64,7 @@ void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
 void St09_step_actor_impact_lunge(StgRec *arg0);
 extern u8 St09_mode_pick_weights[];
 s32 St09_mode_pick_weighted(StgRec *arg0);
-void func_80051B68(u8 *, s32, s32, u32);
+void Hit_queue_test(u8 *, s32, s32, u32);
 extern u32 St09_actor_with_children_modes[];
 void Stg_actor_with_children_step(StgRec *arg0);
 extern u32 St09_hopper_handlers[];
@@ -79,7 +79,7 @@ s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 St09_actor_slot_handlers[];
 typedef void StgFnV1(StgRec *, s32);
 void Stg_actor_slot_run(ObjHdr *h);
-s32 func_8003648C(void *arg0, u8 *arg1);
+s32 Chase_step_toward_player(void *arg0, u8 *arg1);
 extern u32 St09_interactive_object_handlers[];
 typedef void StgU8Fn(u8 *);
 void Stg_interactive_object_run(StgRec *arg0, s32 arg1);
@@ -228,7 +228,7 @@ extern u32 St09_watch_prev_class40_mask, St09_watch_prev_class20_mask, St09_watc
  *   - an entry whose key is the area's `key` (the record's signed byte +0x1C): for each pair whose code names one of the four pad classes and whose bit changed
  *     (set in the copy and different now: the bit 31 - (code & 0x1F)), the flag number at +0x14 of the entry's target record `slot` is set (Sce_flag_set);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the area's `current` (the record's word +0x18) = the entry's address and
- *     its byte +8 = 2 and, unless byte +0x1C is -1 or St09_watch_first_spawn_id is 0xFF, for each pair of a class: the object func_80036294(code) is
+ *     its byte +8 = 2 and, unless byte +0x1C is -1 or St09_watch_first_spawn_id is 0xFF, for each pair of a class: the object Nearobj_lookup_id(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
@@ -254,7 +254,7 @@ void Stg_watch_update(StgRec *rec) {
                         do {
                             switch (Pool_class_of_id(*code)) {
                             case 0x20: {
-                                StgRec *object = (StgRec *)func_80036294(*code);
+                                StgRec *object = (StgRec *)Nearobj_lookup_id(*code);
 
                                 work_b = (Pool_class20_in_use ^ St09_watch_prev_class20_mask) & St09_watch_prev_class20_mask;
                                 work_a = *code & 0x1F;
@@ -269,7 +269,7 @@ void Stg_watch_update(StgRec *rec) {
                                 break;
                             }
                             case 0x40: {
-                                StgRec *object = (StgRec *)func_80036294(*code);
+                                StgRec *object = (StgRec *)Nearobj_lookup_id(*code);
 
                                 work_b = (Pool_class40_in_use[0] ^ St09_watch_prev_class40_mask) & St09_watch_prev_class40_mask;
                                 work_a = *code & 0x1F;
@@ -284,7 +284,7 @@ void Stg_watch_update(StgRec *rec) {
                                 break;
                             }
                             case 0x60: {
-                                StgRec *object = (StgRec *)func_80036294(*code);
+                                StgRec *object = (StgRec *)Nearobj_lookup_id(*code);
 
                                 work_b = (Pool_class60_in_use ^ St09_watch_prev_class60_mask) & St09_watch_prev_class60_mask;
                                 work_a = *code & 0x1F;
@@ -299,7 +299,7 @@ void Stg_watch_update(StgRec *rec) {
                                 break;
                             }
                             case 0xE0: {
-                                StgRec *object = (StgRec *)func_80036294(*code);
+                                StgRec *object = (StgRec *)Nearobj_lookup_id(*code);
 
                                 work_b = (Pool_classE0_in_use ^ St09_watch_prev_classE0_mask) & St09_watch_prev_classE0_mask;
                                 work_a = *code & 0x1F;
@@ -883,7 +883,7 @@ extern u32 St09_shootable_object_mode_handlers[];
 extern s32 St09_shootable_nearobj_entry_values[];
 extern s32 St09_shootable_nearobj_shape_flags[];
 
-/* Per-frame: halfword +0x2C holds flags, halfword +0x2E gets rand() (after the first test). Mask 8 of the flags resets f40 to 0x808080 (before the rand); mask 2 calls Stg_shootable_object_take_hit. Dispatches St09_shootable_object_mode_handlers[f09]. If f00 mask 0x01 is still set: calls func_80051B68(record, 5, -1, 0) unless f09 is 1, and when f00 mask 0x01 is still set after that and mask 4 of the flags is set calls func_800341BC at f38 with y lowered by 0x80 (restored afterwards), using St09_shootable_nearobj_shape_flags and St09_shootable_nearobj_entry_values indexed by f03 >> 4. */
+/* Per-frame: halfword +0x2C holds flags, halfword +0x2E gets rand() (after the first test). Mask 8 of the flags resets f40 to 0x808080 (before the rand); mask 2 calls Stg_shootable_object_take_hit. Dispatches St09_shootable_object_mode_handlers[f09]. If f00 mask 0x01 is still set: calls Hit_queue_test(record, 5, -1, 0) unless f09 is 1, and when f00 mask 0x01 is still set after that and mask 4 of the flags is set calls Nearobj_append_single at f38 with y lowered by 0x80 (restored afterwards), using St09_shootable_nearobj_shape_flags and St09_shootable_nearobj_entry_values indexed by f03 >> 4. */
 void Stg_shootable_object_frame_update(StgRec *r) {
     u16 *flags = (u16 *)((u8 *)r + 0x2C); /* PS1-layout: the halfwords at 0x2C and 0x2E */
     if (flags[0] & 8) {
@@ -897,12 +897,12 @@ void Stg_shootable_object_frame_update(StgRec *r) {
     if (r->f00 & 1) {
         /* f09 is read again after the handler call (a cached local changes 19 lines) */
         if (r->f09 != 1) {
-            func_80051B68((u8 *)r, 5, -1, 0U);
+            Hit_queue_test((u8 *)r, 5, -1, 0U);
         }
         if ((r->f00 & 1) && (flags[0] & 4)) {
             r->f38.y = r->f38.y - 0x80;
             /* f03 is read for each table index (a cached local changes 17 lines and shrinks the function from 348 to 336 bytes) */
-            func_800341BC((u8 *)r + 0x38 /* PS1-layout */, 0xA0, 0, St09_shootable_nearobj_shape_flags[r->f03 >> 4], r->f01, (u8 *)r + 0x30 /* PS1-layout */, St09_shootable_nearobj_entry_values[r->f03 >> 4], 0, 0x80);
+            Nearobj_append_single((u8 *)r + 0x38 /* PS1-layout */, 0xA0, 0, St09_shootable_nearobj_shape_flags[r->f03 >> 4], r->f01, (u8 *)r + 0x30 /* PS1-layout */, St09_shootable_nearobj_entry_values[r->f03 >> 4], 0, 0x80);
             r->f38.y = r->f38.y + 0x80;
         }
     }

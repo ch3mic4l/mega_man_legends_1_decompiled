@@ -151,7 +151,7 @@ void St06_step_timed_turn_then_flag_linked(StgRec *r) {
 }
 
 /* State 0: state = 1, fAC = 1, f366 = 0x200, the halfword at +0x368 = -0x301, f36A = 0x1400. Later calls: turn f56 (+0x56)
- * towards the target at +0x366 by func_80031BEC(pos, +0x366, f56, 0x10) (mask 0xFFF) and, once that returns 0, OR 1 into f32C. */
+ * towards the target at +0x366 by Bearing_step_yaw(pos, +0x366, f56, 0x10) (mask 0xFFF) and, once that returns 0, OR 1 into f32C. */
 void St06_step_turn_toward_fixed_point(StgRec *r) {
     s32 delta;
 
@@ -163,7 +163,7 @@ void St06_step_turn_toward_fixed_point(StgRec *r) {
         STG_SET_BYTE_PAIR(r->f36A, r->f36B, 0, 0x14);
         return;
     }
-    delta = func_80031BEC((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)((u8 *)r + 0x366), /* PS1-layout */ r->f56, 0x10);
+    delta = Bearing_step_yaw((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)((u8 *)r + 0x366), /* PS1-layout */ r->f56, 0x10);
     r->f56 = (r->f56 + delta) & 0xFFF;
     if (((u32)delta << 16) == 0) {
         r->f32C |= 1;
@@ -381,13 +381,13 @@ void Stg_select_actor_mode(void *actor) {
 }
 
 /* Returns 1. f334 = byte +0x0A of the entry D_80098844[f02] (read through PS1_P); copies 8 bytes of f180[0] to +0x338;
- * func_800341BC(+0x338, 0x80, 0, 0x8000, f01, +0x340, f334 | 0x4880000, 0x800000, 0). */
+ * Nearobj_append_single(+0x338, 0x80, 0, 0x8000, f01, +0x340, f334 | 0x4880000, 0x800000, 0). */
 s32 St06_actor_append_near_object_a(StgRec *r) {
     Bytes8 *d = (Bytes8 *)((u8 *)r + 0x338); /* PS1-layout */
 
     r->f334 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xA];
     *d = *(Bytes8 *)&r->f180[0];
-    func_800341BC((u8 *)d, 0x80, 0, 0x8000, r->f01, (u8 *)r + 0x340 /* PS1-layout */, (u16)r->f334 | 0x4880000, 0x800000, 0);
+    Nearobj_append_single((u8 *)d, 0x80, 0, 0x8000, r->f01, (u8 *)r + 0x340 /* PS1-layout */, (u16)r->f334 | 0x4880000, 0x800000, 0);
     return 1;
 }
 
@@ -416,8 +416,8 @@ s32 St06_apply_hit_damage_step_2(StgRec *r) {
 
 /* Per-frame handler. Copies fAC to fAD, 8 bytes from pos to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C;
  * f15E = 0x4210, f32E = rand(), the word at +0x360 = SquareRoot0(f80); calls the handler St06_variant_actor_handlers[f08] (f08 at +0x08). When fAC
- * differs from fAD calls func_800322A8(record, fAC, 0); else func_80032488(record) when mask 0x10 of f32C is set, else
- * func_800322A8(record, fAD, fA4). When mask 8 of f04 of the group at +0x328 is set calls St06_actor_append_near_object_b(record). Ends with
+ * differs from fAD calls Actor_anim_select_yaw_pose(record, fAC, 0); else func_80032488(record) when mask 0x10 of f32C is set, else
+ * Actor_anim_select_yaw_pose(record, fAD, fA4). When mask 8 of f04 of the group at +0x328 is set calls St06_actor_append_near_object_b(record). Ends with
  * Shadow_queue_at_ground(record + 0x14, 0x100, 0x200, 0). */
 /* FAKEMATCH(D7, edited body): &h->group formed at 0x80110C70 in s1 and read once (f04) after the reaction call of whichever arm runs, three C calls between; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
 void St06_step_actor_with_variant_dispatch(ObjHdr *header) {
@@ -438,11 +438,11 @@ void St06_step_actor_with_variant_dispatch(ObjHdr *header) {
     {
         StgGrp328 *grp = &h->group;
         if (prev != cur) {
-            func_800322A8((u8 *)h, cur, 0);
+            Actor_anim_select_yaw_pose((u8 *)h, cur, 0);
         } else if (((StgRec *)h)->f32C & 0x10) {
             func_80032488(h);
         } else {
-            func_800322A8((u8 *)h, prev, ((StgRec *)h)->fA4);
+            Actor_anim_select_yaw_pose((u8 *)h, prev, ((StgRec *)h)->fA4);
         }
         if (grp->f04 & 8) {
             St06_actor_append_near_object_b((StgRec *)h);
@@ -490,7 +490,7 @@ void St06_init_scene_path_actor(StgRec *actor) {
     actor->f09 = 0;
     actor->state = 0;
     actor->f0B = 0;
-    func_800322A8((u8 *)actor, 4, 0);
+    Actor_anim_select_yaw_pose((u8 *)actor, 4, 0);
     actor->f15E = 0x4210;
 }
 

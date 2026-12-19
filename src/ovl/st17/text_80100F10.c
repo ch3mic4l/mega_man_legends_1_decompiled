@@ -30,8 +30,8 @@ extern u32 St17_axis_motion_phases[];
 void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
 void Table_lookup_entry_alt(u8 *, u8 *);
 void Actor_move_by_heading(u8 *, s32, s32, s32);
-void func_800322A8(u8 *, s32, s32);
-void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
+void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val);
 
 /* Starts clip 1 at frame 0x2E and later moves along positive X.
  * The final motion subtracts from roll and both horizontal velocities. */
@@ -79,7 +79,7 @@ void St17_step_actor_positive_x_and_roll(ObjHdr *header) {
         break;
     }
     if ((u8)actor->anim_id != actor->prev_anim_id) { /* the asm reads fAC as a byte (lbu), the field is s8 */
-        func_800322A8((u8 *)actor, 1, 0x2E);
+        Actor_anim_select_yaw_pose((u8 *)actor, 1, 0x2E);
         actor->prev_anim_id = actor->anim_id;
     } else if (actor->f08 == 4) {
         Actor_anim_step_pose(actor);
@@ -87,5 +87,5 @@ void St17_step_actor_positive_x_and_roll(ObjHdr *header) {
     } else {
         func_80032488(actor);
     }
-    func_80051B68((u8 *)actor, 1, -1, 0);
+    Hit_queue_test((u8 *)actor, 1, -1, 0);
 }

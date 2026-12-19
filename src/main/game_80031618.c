@@ -292,7 +292,7 @@ void Pool_flush_pending_frees(void) {
 /* Return a signed yaw step from current_angle toward the target bearing.
  * Use the full residual when it is below twice the halfword step size.
  * At exactly half a turn, use the reverse residual test and a positive sign. */
-s32 func_80031BEC(SVECTOR *from, SVECTOR *to, s16 current_angle, s32 step_size) {
+s32 Bearing_step_yaw(SVECTOR *from, SVECTOR *to, s16 current_angle, s32 step_size) {
     s16 step = step_size;
     u32 delta = (Bearing_between_svec(from, to) - current_angle) & 0xFFF;
 
@@ -309,7 +309,7 @@ s32 func_80031BEC(SVECTOR *from, SVECTOR *to, s16 current_angle, s32 step_size) 
 }
 
 /* Return a signed pitch step toward the elevation of the second point.
- * As in func_80031BEC, a residual below twice the step can replace it.
+ * As in Bearing_step_yaw, a residual below twice the step can replace it.
  * A half-turn residual takes the reverse test and keeps the positive sign. */
 s32 Bearing_step_pitch(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
     s16 step = lim;
@@ -411,7 +411,7 @@ extern u8 Bearing_default_target[]; /* not $gp in the asm: size over 32 or unsiz
  * and the overlays pass 0 or 1 and no data word holds the function's address, so the value fits (P-Q1). The functest covers 0, 1, 0x7FFF,
  * 0xFFFF, 0x10000 and negative words. The plain `(quadrants & 0xFFFF) == 0` swaps s1 and s2 (5 differing lines). */
 /* FAKEMATCH(narrow-latch, edited body): register-only u16 copy of an s32 whose callers pass 0 or 1 (narrow copy refused 2026-11-01; P-Q1, user 2026-11-29 09:4x) */
-s32 func_80031F84(SVECTOR *from, SVECTOR *to, s16 angle, s32 quadrants) {
+s32 Bearing_turn_quadrant(SVECTOR *from, SVECTOR *to, s16 angle, s32 quadrants) {
     s32 result = 0;
     s32 target_bearing;
     u16 sectors = quadrants; /* only the low halfword selects the mode (the old (quadrants & 0xFFFF) == 0 test) */

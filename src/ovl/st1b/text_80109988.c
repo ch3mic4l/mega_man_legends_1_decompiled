@@ -23,7 +23,7 @@
 void Flutter_step_actor_anim_7_to_8(StgRec *actor) {
     switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)actor, 7, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 7, 0);
         actor->f0C = 0x50;
         actor->state++;
         break;
@@ -36,7 +36,7 @@ void Flutter_step_actor_anim_7_to_8(StgRec *actor) {
         }
         break;
     case 3:
-        func_800322A8((u8 *)actor, 8, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 8, 0);
         actor->f56 -= 0x400;
         actor->state++;
         break;
@@ -59,10 +59,10 @@ void Flutter_step_actor_anim_7_to_8(StgRec *actor) {
 }
 
 /* The copy of st18 Stg_start_animation_6: animation 0x6 once at state 0.
- * If state == 0: func_800322A8(rec, 6, 0), state++. */
+ * If state == 0: Actor_anim_select_yaw_pose(rec, 6, 0), state++. */
 void Stg_start_animation_6(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 6, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 6, 0);
         obj->state++;
     }
 }
@@ -102,7 +102,7 @@ void Stg_dispatch_subtype(ObjHdr *h) {
     PS1_FN(StgFxFn, Flutter_route_and_facing_actor_kinds[obj->f3])(obj);
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; calls St1b_route_actor_handlers[f08](rec). RotMatrixYXZ(the angles at +0x54, the matrix at +0x8C); ScaleMatrix(that matrix, (0x200, 0x200, 0x200)); pos is copied to +0xAC. If f00 mask 0x01 is set: func_80051B68(rec, 1, -1, 0x01000008). If f00 mask 0x02 is set: Shadow_queue_actor(rec, 0x104, 0x200, 1).
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls St1b_route_actor_handlers[f08](rec). RotMatrixYXZ(the angles at +0x54, the matrix at +0x8C); ScaleMatrix(that matrix, (0x200, 0x200, 0x200)); pos is copied to +0xAC. If f00 mask 0x01 is set: Hit_queue_test(rec, 1, -1, 0x01000008). If f00 mask 0x02 is set: Shadow_queue_actor(rec, 0x104, 0x200, 1).
  * Kind 0 of the two-entry kind table Flutter_route_and_facing_actor_kinds (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
 void Stg_route_actor_run(StgFx *fx) {
     s32 scale[3];
@@ -118,7 +118,7 @@ void Stg_route_actor_run(StgFx *fx) {
     ScaleMatrix((MATRIX *)((u8 *)fx + 0x8C), (VECTOR *)scale); /* PS1-layout */
     *(StgPos *)((u8 *)fx + 0xAC) = ((StgMove *)fx)->pos; /* PS1-layout */
     if (((StgRec *)fx)->f00 & 1) {
-        func_80051B68((u8 *)fx, 1, -1, 0x01000008U);
+        Hit_queue_test((u8 *)fx, 1, -1, 0x01000008U);
     }
     if (((StgRec *)fx)->f00 & 2) {
         Shadow_queue_actor((u8 *)fx, 0x104, 0x200, 1);
@@ -163,9 +163,9 @@ void Stg_route_actor_init(StgRec *obj) {
 }
 
 /* If f0C == 0: Stg_route_actor_check_links(rec); St1b_route_actor_mode_handlers[f09](rec).
- If the byte at +0xF0 == 0, the player halfword at +0x6E < (s16)player fB0 / 2 and D_80098A58 mask 0x08000000 is clear: func_80053A08(0, 0x15), byte +0xF0 = 1.
- With sub = the record at +0xCC: if sub.f25 != 0 and player f71 >= 0: sub.f25 = 0. If player f71 < 0, sub.f25 == 0 and the mask is clear: func_80053A08(0, St1b_route_actor_message_ids[sub.f26]), sub.f25 = 1, and if sub.f26 != 2: sub.f26++.
- If player f184 == rec: player f184 = 0; if the mask is clear: player fBD |= 0x40, func_80042238(player), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
+ If the byte at +0xF0 == 0, the player halfword at +0x6E < (s16)player fB0 / 2 and D_80098A58 mask 0x08000000 is clear: Moji_start_stage_message(0, 0x15), byte +0xF0 = 1.
+ With sub = the record at +0xCC: if sub.f25 != 0 and player f71 >= 0: sub.f25 = 0. If player f71 < 0, sub.f25 == 0 and the mask is clear: Moji_start_stage_message(0, St1b_route_actor_message_ids[sub.f26]), sub.f25 = 1, and if sub.f26 != 2: sub.f26++.
+ If player f184 == rec: player f184 = 0; if the mask is clear: player fBD |= 0x40, Actor_end_check(player), Moji_start_stage_message(0, 0x13), f08 = 3, f09 = 0.
  * Slot 1 of the route actor's f08 table St1b_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(StgRec *obj) {
     StgSubCC *sub = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
@@ -177,7 +177,7 @@ void Stg_route_actor_step(StgRec *obj) {
         /* fB0 is read as u16 then cast to s16 (lhu + sll 16 in the original); the plain s16 field loads with lh */
         if (*((u8 *)obj + 0xF0) == 0 /* PS1-layout */ && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < (s16)*(u16 *)&pl->life_max / 2 &&
             !(D_80098A58 & 0x08000000)) {
-            func_80053A08(0, 0x15);
+            Moji_start_stage_message(0, 0x15);
             *((u8 *)obj + 0xF0) = 1; /* PS1-layout */
         }
         if (sub->f25 != 0) {
@@ -190,7 +190,7 @@ void Stg_route_actor_step(StgRec *obj) {
         }
         if (pl->f71 < 0) {
             if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
-                func_80053A08(0, St1b_route_actor_message_ids[sub->f26]);
+                Moji_start_stage_message(0, St1b_route_actor_message_ids[sub->f26]);
                 sub->f25 = 1;
                 if (sub->f26 != 2) {
                     sub->f26 = sub->f26 + 1;
@@ -201,8 +201,8 @@ void Stg_route_actor_step(StgRec *obj) {
             pl->f184 = 0;
             if (!(D_80098A58 & 0x08000000)) {
                 pl->fBD |= 0x40;
-                func_80042238((u8 *)pl);
-                func_80053A08(0, 0x13);
+                Actor_end_check((u8 *)pl);
+                Moji_start_stage_message(0, 0x13);
                 obj->f08 = 3;
                 obj->f09 = 0;
             }

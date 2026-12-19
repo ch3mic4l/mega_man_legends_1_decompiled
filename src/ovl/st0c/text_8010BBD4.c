@@ -19,7 +19,7 @@
 #include "ovl/st0c_decls.h"
 
 /* The step of a scene object that takes the player over for a short sequence (the same function as st10 Stg_hold_marker_hold_player; which scene it belongs to was not seen), on the
- * step byte f09 and the counter f0A (state); f03 is the variant, 0 the full one. 0 waits until func_80042238 lets the player be set (player kind 3, step 0), 1 gives the
+ * step byte f09 and the counter f0A (state); f03 is the variant, 0 the full one. 0 waits until Actor_end_check lets the player be set (player kind 3, step 0), 1 gives the
  * player animation 0x34 and clears the counter, 2 counts 17 frames and clears bit 1 of f00, 3 waits for the player's animation byte fA7 to go negative (animation end), starts the
  * variant's effect (Moji_start_row_message with the entry of St0c_hold_marker_message_ids) and, for the full variant, marks the record live (bit 1) and takes the player's position with y - 0xC8 as f38,
  * 4 turns the record's matrix about Y by 16 times the counter (reset to a 0x400-scaled identity first in the full variant) for as long as bit 27 of D_80098A58 is set and
@@ -32,7 +32,7 @@ void Stg_hold_marker_hold_player(StgRec *obj) {
 
     switch (obj->f09) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);

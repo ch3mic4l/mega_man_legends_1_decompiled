@@ -274,11 +274,11 @@ void Shl_append_beam_segments(StgRec *rec) {
     }
 }
 
-s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
+s32 Map_probe_move_blocked(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 u8 *Pool_take_small_effect(void);
 
 /* Steps along the shot's path: for each of the beam_bytes->count segments the point at step j (fix + step * j, the 16.16 upper halves) is probed from the point at
- * step segment = j - 1 (func_80049C54, the vector Shl0d_beam_probe_vector, every class); on a hit a kind-1 effect record (Pool_take_small_effect) of type 0x8A is placed at the
+ * step segment = j - 1 (Map_probe_move_blocked, the vector Shl0d_beam_probe_vector, every class); on a hit a kind-1 effect record (Pool_take_small_effect) of type 0x8A is placed at the
  * segment's start unless the scratchpad word's bits 0-1 are set, and the segment number segment + 1 is returned; 0 when nothing is hit. */
 s32 Shl_probe_beam_path(StgRec *rec) {
     Shl0dBeamLevel *beam_bytes;
@@ -291,7 +291,7 @@ s32 Shl_probe_beam_path(StgRec *rec) {
     s32 step_z;
     u8 segment; /* narrow step count, as the original (andi 0xFF before the multiplies, the test and the return): a u32 changes 54 lines and shrinks the function from 492 to 480 bytes */
 
-    PS1_RESIDUE(end_pos.w); /* func_80049C54 copies eight bytes from each of its two points, so the unwritten fourth halfword is read */
+    PS1_RESIDUE(end_pos.w); /* Map_probe_move_blocked copies eight bytes from each of its two points, so the unwritten fourth halfword is read */
     PS1_RESIDUE(start_pos.w);
     beam_bytes = (Shl0dBeamLevel *)((u8 *)rec + 0xBC); /* PS1-layout */
     step.x = (s32)((u32)rec->vel_x << 8);
@@ -309,7 +309,7 @@ s32 Shl_probe_beam_path(StgRec *rec) {
         start_pos.x = (((StgMove *)rec)->fix.x + step_x * segment) >> 16;
         start_pos.y = (((StgMove *)rec)->fix.y + step_y * segment) >> 16;
         start_pos.z = (((StgMove *)rec)->fix.z + step_z * segment) >> 16;
-        if (func_80049C54((u8 *)&end_pos, (u8 *)&start_pos, (s32 *)Shl0d_beam_probe_vector, 0xFFFF) != 0) {
+        if (Map_probe_move_blocked((u8 *)&end_pos, (u8 *)&start_pos, (s32 *)Shl0d_beam_probe_vector, 0xFFFF) != 0) {
             if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3)) {
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {

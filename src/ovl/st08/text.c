@@ -34,7 +34,7 @@ void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
+s32 Moji_start_stage_message(s32, s32);
 extern s8 D_800C1B10[];
 
 
@@ -868,7 +868,7 @@ void St08_set_message_value_by_count(StgRec *controller) {
 void Camera_init_scene_motion(s32, s32, s32);
 void Camera_reset_to_player(void);
 void Actor_work_clear(u8 *arg0);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 extern s16 Fade_timer;
 extern u8 D_800A395C;
 extern u8 Camera_eye_object[], St08_round_score_thresholds[];
@@ -905,7 +905,7 @@ void Stg_update_score_scene(void *record) {
     St08SceneMotion *motion = (St08SceneMotion *)Camera_eye_object;
     switch (controller->f04) {
     case 0:
-        if (func_80042238(D_800B51B0)) {
+        if (Actor_end_check(D_800B51B0)) {
             Sound_request_mix_fade(0x10); Stg_spawn_score_scene_objects();
             D_800C1B93 = 2; Actor_pad_masks_load((CornerRec *)D_800B51B0, 0);
             D_800B55FB = 1; Camera_init_scene_motion(0, 0, 0);
@@ -929,14 +929,14 @@ void Stg_update_score_scene(void *record) {
         } else {
             motion->f40 += 0xFFD30000u;
             if ((s32)motion->f40 <= 0) {
-                motion->f40 = 0; func_80053A08(0, 0);
+                motion->f40 = 0; Moji_start_stage_message(0, 0);
                 controller->f04 = 3; controller->f05 = 0;
             }
         }
         break;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            Sound_request_mix_fade(0x10); func_80053A08(0, (u32)D_800C1C24[0].round + 9);
+            Sound_request_mix_fade(0x10); Moji_start_stage_message(0, (u32)D_800C1C24[0].round + 9);
             controller->f04 = 4;
         }
         break;
@@ -945,43 +945,43 @@ void Stg_update_score_scene(void *record) {
             Sound_queue_command_at(0x163, &((PL_WORK *)D_800B51B0)->pos); D_800AD146 = 0x1E;
             Cd_enqueue_4_id(0x2001000F); D_800C4C52[0] = 0;
             D_800C4C58 = 0; D_800C4C54[0] = 0; Actor_work_clear(D_800B51B0);
-            func_80053A08(2, 0x1A); func_80053A08(1, 0x23);
-            func_80053A08(3, (u32)D_800C1C24[0].round + 0x2D); controller->f04 = 5;
+            Moji_start_stage_message(2, 0x1A); Moji_start_stage_message(1, 0x23);
+            Moji_start_stage_message(3, (u32)D_800C1C24[0].round + 0x2D); controller->f04 = 5;
         }
         break;
     case 5: Stg_step_score_round(controller); break;
     case 6:
-        if (func_80042238(D_800B51B0)) {
+        if (Actor_end_check(D_800B51B0)) {
             Sound_queue_command_at(0x163, &((PL_WORK *)D_800B51B0)->pos); Sound_request_mix_fade(0x40);
             Moji_stop_slot(2); Moji_stop_slot(3); Moji_stop_slot(1);
-            func_80053A08(0, 0x1F); controller->f04 = 7;
+            Moji_start_stage_message(0, 0x1F); controller->f04 = 7;
         }
         break;
     case 7:
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
             s32 *round = &D_800C1C24[0].round;
             if (D_800C4C52[0] < St08_round_score_thresholds[*round * 8]) {
-                Sound_queue_command(0x1A, 1, 0); func_80053A08(0, 3); St08_score_rank = 0xFF;
+                Sound_queue_command(0x1A, 1, 0); Moji_start_stage_message(0, 3); St08_score_rank = 0xFF;
             } else {
                 St08_score_rank = St08_insert_score_rank((u8 *)D_800C1C24, D_800C4C52[0]);
                 Scene_add_fade_step(7);
                 if (Sce_flag_test(0x314) == 0) {
                     if (St08_score_rank == 0) {
                         if (*round != 3) goto first_plain;
-                        Moji_set_call_index(100); func_80053A08(0, 7); Sce_flag_set(0x314);
+                        Moji_set_call_index(100); Moji_start_stage_message(0, 7); Sce_flag_set(0x314);
                         Sound_queue_command(0x1C, 1, 0); Sound_queue_command_at(0x164, &((PL_WORK *)D_800B51B0)->pos);
                     } else {
                         if (*round != 3) goto other_plain;
-                        Moji_set_call_index(100); Sce_flag_set(0x314); func_80053A08(0, 5);
+                        Moji_set_call_index(100); Sce_flag_set(0x314); Moji_start_stage_message(0, 5);
                         Sound_queue_command(0x1B, 1, 0);
                     }
                 } else if (St08_score_rank == 0) {
                 first_plain:
-                    St08_set_message_value_by_count(controller); func_80053A08(0, 6);
+                    St08_set_message_value_by_count(controller); Moji_start_stage_message(0, 6);
                     Sound_queue_command(0x1C, 1, 0); Sound_queue_command_at(0x164, &((PL_WORK *)D_800B51B0)->pos);
                 } else {
                 other_plain:
-                    St08_set_message_value_by_count(controller); func_80053A08(0, 4);
+                    St08_set_message_value_by_count(controller); Moji_start_stage_message(0, 4);
                     Sound_queue_command(0x1B, 1, 0);
                 }
                 if ((u32)D_800C1C24[0].round < 3) ++D_800C1C24[0].round;
@@ -992,9 +992,9 @@ void Stg_update_score_scene(void *record) {
     case 8:
         if (!(D_80098A58 & 0x08000000)) {
             if (St08_score_rank < 3) {
-                Moji_set_text_param(St08_score_rank + 9); func_80053A08(0, 0x1C);
+                Moji_set_text_param(St08_score_rank + 9); Moji_start_stage_message(0, 0x1C);
             } else {
-                func_80053A08(0, 0x1D);
+                Moji_start_stage_message(0, 0x1D);
             }
             controller->f04 = 9;
         }
@@ -1002,7 +1002,7 @@ void Stg_update_score_scene(void *record) {
     case 9:
         if (!(D_80098A58 & 0x08000000) && Sound_seq_slot_is_playing(0) == 0) {
             if ((u8)D_80098A58 == 0) { Fade_start_task(9); controller->f04 = 10; }
-            else { func_80053A08(0, 8); controller->f04 = 13; }
+            else { Moji_start_stage_message(0, 8); controller->f04 = 13; }
         }
         break;
     case 10: if (Fade_timer == 0) controller->f04 = 11; break;
@@ -1049,7 +1049,7 @@ extern u8 D_8011324C[];
 extern u8 D_801132EC[];
 void Scene_advance_script_record(void);
 
-/* State byte f05. 0: Scene_spawn_record(St08_scene_actor_spawn_record) returns an object whose byte 6 has mask 0x20 cleared; Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = address of D_8011324C, fA4 = address of D_801132EC, f05 = 1 and falls into case 1. 1: when func_80042238(player) is non-zero: player kind = 3, player f09 = 0, mask 2 cleared from player f00, f05 = f06 = f07 = 0, f04++ and Scene_advance_script_record(). */
+/* State byte f05. 0: Scene_spawn_record(St08_scene_actor_spawn_record) returns an object whose byte 6 has mask 0x20 cleared; Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = address of D_8011324C, fA4 = address of D_801132EC, f05 = 1 and falls into case 1. 1: when Actor_end_check(player) is non-zero: player kind = 3, player f09 = 0, mask 2 cleared from player f00, f05 = f06 = f07 = 0, f04++ and Scene_advance_script_record(). */
 void St08_step_scene_actor_setup(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *obj;
@@ -1064,7 +1064,7 @@ void St08_step_scene_actor_setup(StgRec *r) {
         r->f05 = r->f05 + 1;
         /* fallthrough */
     case 1:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f00 &= 0xFD;
@@ -1181,7 +1181,7 @@ extern s8 D_80118514;
  * Seed the scene camera from the player position and facing.
  * Clear the scene counters and advance to the painter sequence. */
 void Stg_setup_painter_scene(StgRec *scene) {
-    if (func_80042238(D_800B51B0) != 0) {
+    if (Actor_end_check(D_800B51B0) != 0) {
         D_800B51B9 = 0x10;
         D_800B526D |= 0x10;
         D_800B55F0 = 0;

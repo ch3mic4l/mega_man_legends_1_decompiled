@@ -1,10 +1,10 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the MATCHING `St0e_add_actor_near_entry` of the st0e overlay (src/ovl/st0e/text_8010148C.c; the C symbol of the PC build is
  * st0e__St0e_add_actor_near_entry), run for real through the whole chain: the FTG_D double of wraps.c forwards to __real_st0e__St0e_add_actor_near_entry
- * while ft_gen_hook is NULL, and the helper's call of func_800341BC goes through its ld --wrap double to the production function while
- * ft_hook_func_800341BC is NULL (m7-subrec2fix2: the repaired owner argument, record + 0x368 marked PS1-layout, is executed). The asm, rec the record:
+ * while ft_gen_hook is NULL, and the helper's call of Nearobj_append_single goes through its ld --wrap double to the production function while
+ * ft_hook_Nearobj_append_single is NULL (m7-subrec2fix2: the repaired owner argument, record + 0x368 marked PS1-layout, is executed). The asm, rec the record:
  *   - the word 0x368 = 0; the 8 bytes 0x14..0x1B (pos) are copied to 0x360..0x367 (fx_pos);
- *   - func_800341BC(rec + 0x360, 0x40, 0, 0x8000, lbu 1, rec + 0x368, (the word 0x370) | 0x04000000, 0, 0): with the count Nearobj_count n >= 0x40 (unsigned)
+ *   - Nearobj_append_single(rec + 0x360, 0x40, 0, 0x8000, lbu 1, rec + 0x368, (the word 0x370) | 0x04000000, 0, 0): with the count Nearobj_count n >= 0x40 (unsigned)
  *     it returns before any store; otherwise entry n of Nearobj_table gets the 8 source bytes, its halfword +6 = 0x10 | 0x8000, its word +8 =
  *     (lbu 1 << 24) | ((rec + 0x368) & 0x7FFFFF), Nearobj_entry_value[n] = the word 0x370 | 0x04000000, the count n + 1, then bits = the owner's second word
  *     (record +0x36C) & Nearobj_slot_mask, its low byte cleared when bit 7 is set, is stored back to record +0x36C, and for each set bit from the top
@@ -153,7 +153,7 @@ void functest_st0e_St0e_add_actor_near_entry(void) {
     u8 *img = malloc(PS1_RAM_SIZE);
     u8 *init = malloc(PS1_RAM_SIZE);
     FtGenHook *old_gen = ft_gen_hook;
-    FtEffect41BC *old_41bc = ft_hook_func_800341BC;
+    FtEffect41BC *old_41bc = ft_hook_Nearobj_append_single;
     unsigned t, full = 0, loop = 0;
 
     FT_CHECK(old_ram != NULL && img != NULL && init != NULL);
@@ -163,7 +163,7 @@ void functest_st0e_St0e_add_actor_near_entry(void) {
         free(init);
         return;
     }
-    /* the globals the production func_800341BC uses are the ps1ram words this test reads */
+    /* the globals the production Nearobj_append_single uses are the ps1ram words this test reads */
     FT_CHECK((u8 *)&Nearobj_count == ps1ram + COUNT_P);
     FT_CHECK((u8 *)&Nearobj_slot_mask == ps1ram + MASK_P);
     FT_CHECK((u8 *)Nearobj_table == ps1ram + TAB_P);
@@ -171,7 +171,7 @@ void functest_st0e_St0e_add_actor_near_entry(void) {
     FT_CHECK((u8 *)Nearobj_slot_records == ps1ram + PTRS_P);
     memcpy(old_ram, ps1ram, PS1_RAM_SIZE);
     ft_gen_hook = NULL;
-    ft_hook_func_800341BC = NULL;
+    ft_hook_Nearobj_append_single = NULL;
     rng = 0x51B0u;
     for (t = 0; t < NCASE; t++) {
         FT_CHECK(run_case(t, img, init));
@@ -183,7 +183,7 @@ void functest_st0e_St0e_add_actor_near_entry(void) {
     /* the case mix reaches the full-table path and the slot loop often */
     FT_CHECK(full >= NCASE / 4 && loop >= NCASE / 8);
     ft_gen_hook = old_gen;
-    ft_hook_func_800341BC = old_41bc;
+    ft_hook_Nearobj_append_single = old_41bc;
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     free(old_ram);
     free(img);

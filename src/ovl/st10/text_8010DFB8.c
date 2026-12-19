@@ -24,7 +24,7 @@ extern u8 St10_spawn_list_005C[];
 void Pool_release_small_effect(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
+s32 Moji_start_stage_message(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void Pool_defer_class20_free(u8 *arg0);
@@ -185,13 +185,13 @@ void Stg_award_a_end(StgRec *arg0);
 extern u32 St10_award_a_mode_handlers[];
 void Stg_award_a_state_run(StgRec *arg0);
 void Stg_award_b_end(StgRec *arg0);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Actor_work_clear(u8 *);
 extern u32 St10_hold_marker_set_flags[];
 extern u32 St10_hold_marker_message_ids[];
 
 /* Switch on f09 (pl is Player_work).
- * Case 0: when func_80042238(pl) is nonzero: pl->kind = 3, pl->f09 = 0, the word at pl+0xC = 0, f09++.
+ * Case 0: when Actor_end_check(pl) is nonzero: pl->kind = 3, pl->f09 = 0, the word at pl+0xC = 0, f09++.
  * Case 1: pl->f448 = 0x34, state = 0, f09++.
  * Case 2: when state is 0x11 or more: state = 0, f00 &= 0xFD, f09++; otherwise state++.
  * Case 3: when pl->fA7 is negative: Moji_start_row_message(2, 0, St10_hold_marker_message_ids[f03], 0); when f03 is 0: f00 |= 2 and f38 = (pl pos.x, pos.y - 0xC8, pos.z); then f09++.
@@ -205,7 +205,7 @@ void Stg_hold_marker_hold_player(StgRec *obj) {
 
     switch (obj->f09) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);

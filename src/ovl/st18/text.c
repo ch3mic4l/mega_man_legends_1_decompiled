@@ -34,7 +34,7 @@ void Stg_step_scheduled_animation(StgRec *);
 void Stg_init_vertex_schedule_and_brightness(StgRec *);
 void Stg_step_slot5_actor_and_brightness(StgRec *);
 
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 void Table_lookup_entry_stage(u8 *, u8 *);
 
 void Pool_release_small_effect(u8 *arg0);
@@ -490,58 +490,58 @@ void Stg_init_vertex_schedule_and_brightness(StgRec *r) {
     r->f08++;
 }
 
-/* When state is 0, calls func_800322A8(rec, 0x10, 0) and adds 1 to state. */
-/* Selects animation 0x10 through func_800322A8 once at state zero,
+/* When state is 0, calls Actor_anim_select_yaw_pose(rec, 0x10, 0) and adds 1 to state. */
+/* Selects animation 0x10 through Actor_anim_select_yaw_pose once at state zero,
  * then advances state. */
 void Stg_start_animation_10(StgRec *rec) {
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0x10, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 0x10, 0);
         rec->state++;
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0x11, 0) and adds 1 to state. */
-/* Selects animation 0x11 through func_800322A8 once at state zero,
+/* When state is 0, calls Actor_anim_select_yaw_pose(rec, 0x11, 0) and adds 1 to state. */
+/* Selects animation 0x11 through Actor_anim_select_yaw_pose once at state zero,
  * then advances state. */
 void Stg_start_animation_11(StgRec *rec) {
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0x11, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 0x11, 0);
         rec->state++;
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0x12, 0) and adds 1 to state. */
-/* Selects animation 0x12 through func_800322A8 once at state zero,
+/* When state is 0, calls Actor_anim_select_yaw_pose(rec, 0x12, 0) and adds 1 to state. */
+/* Selects animation 0x12 through Actor_anim_select_yaw_pose once at state zero,
  * then advances state. */
 void Stg_start_animation_12(StgRec *rec) {
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0x12, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 0x12, 0);
         rec->state++;
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0x13, 0) and adds 1 to state. */
-/* Selects animation 0x13 through func_800322A8 once at state zero,
+/* When state is 0, calls Actor_anim_select_yaw_pose(rec, 0x13, 0) and adds 1 to state. */
+/* Selects animation 0x13 through Actor_anim_select_yaw_pose once at state zero,
  * then advances state. */
 void Stg_start_animation_13(StgRec *rec) {
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0x13, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 0x13, 0);
         rec->state++;
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0x14, 0) and adds 1 to state. */
-/* Selects animation 0x14 through func_800322A8 once at state zero,
+/* When state is 0, calls Actor_anim_select_yaw_pose(rec, 0x14, 0) and adds 1 to state. */
+/* Selects animation 0x14 through Actor_anim_select_yaw_pose once at state zero,
  * then advances state. */
 void Stg_start_animation_14(StgRec *rec) {
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0x14, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 0x14, 0);
         rec->state++;
     }
 }
 
-/* State 0 calls func_800322A8(rec, 0x1B, 0) and adds 1 to state. State 1, when the byte at the
- * address in f98 is 0x35, calls func_800322A8(rec, 0x15, 0) and adds 1 to state. Other states do
+/* State 0 calls Actor_anim_select_yaw_pose(rec, 0x1B, 0) and adds 1 to state. State 1, when the byte at the
+ * address in f98 is 0x35, calls Actor_anim_select_yaw_pose(rec, 0x15, 0) and adds 1 to state. Other states do
  * nothing. */
 /* Starts animation 0x1B once, waits for its current entry byte to reach 0x35,
  * then selects animation 0x15 and advances state. Called as a phase handler. */
@@ -552,12 +552,12 @@ void Stg_chain_animation_1B_15(StgRec *r) {
     if (state != 1) {
         if (state < 2) {
             if (state == 0) {
-                func_800322A8((u8 *)r, 0x1B, 0);
+                Actor_anim_select_yaw_pose((u8 *)r, 0x1B, 0);
                 r->state++;
             }
         }
     } else if (*PS1_P(u8, r->f98) == 0x35) {
-        func_800322A8((u8 *)r, 0x15, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 0x15, 0);
         r->state++;
     }
 }
@@ -565,53 +565,53 @@ void Stg_chain_animation_1B_15(StgRec *r) {
 void Math_round_fixed_to_s16(s32 *arg0, s16 *arg1);
 
 /* When state is 0, rounds the fixed-point position (words from +0x1C) into the halfword pos with
- * Math_round_fixed_to_s16, calls func_800322A8(rec, 0x16, 0) and adds 1 to state. */
+ * Math_round_fixed_to_s16, calls Actor_anim_select_yaw_pose(rec, 0x16, 0) and adds 1 to state. */
 /* On phase entry, rounds the fixed-point position into pos, selects animation
- * 0x16 through func_800322A8 and advances state. */
+ * 0x16 through Actor_anim_select_yaw_pose and advances state. */
 void Stg_start_animation_16(StgRec *rec) {
     if (rec->state == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_800322A8((u8 *)rec, 0x16, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 0x16, 0);
         rec->state++;
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0x17, 0) and adds 1 to state. */
-/* Selects animation 0x17 through func_800322A8 once at state zero,
+/* When state is 0, calls Actor_anim_select_yaw_pose(rec, 0x17, 0) and adds 1 to state. */
+/* Selects animation 0x17 through Actor_anim_select_yaw_pose once at state zero,
  * then advances state. */
 void Stg_start_animation_17(StgRec *rec) {
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0x17, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 0x17, 0);
         rec->state++;
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0x18, 0) and adds 1 to state. */
-/* Selects animation 0x18 through func_800322A8 once at state zero,
+/* When state is 0, calls Actor_anim_select_yaw_pose(rec, 0x18, 0) and adds 1 to state. */
+/* Selects animation 0x18 through Actor_anim_select_yaw_pose once at state zero,
  * then advances state. */
 void Stg_start_animation_18(StgRec *rec) {
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0x18, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 0x18, 0);
         rec->state++;
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0x19, 0) and adds 1 to state. */
-/* Selects animation 0x19 through func_800322A8 once at state zero,
+/* When state is 0, calls Actor_anim_select_yaw_pose(rec, 0x19, 0) and adds 1 to state. */
+/* Selects animation 0x19 through Actor_anim_select_yaw_pose once at state zero,
  * then advances state. */
 void Stg_start_animation_19(StgRec *rec) {
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0x19, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 0x19, 0);
         rec->state++;
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 0x1a, 0) and adds 1 to state. */
-/* Selects animation 0x1A through func_800322A8 once at state zero,
+/* When state is 0, calls Actor_anim_select_yaw_pose(rec, 0x1a, 0) and adds 1 to state. */
+/* Selects animation 0x1A through Actor_anim_select_yaw_pose once at state zero,
  * then advances state. */
 void Stg_start_animation_1A(StgRec *rec) {
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0x1a, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 0x1a, 0);
         rec->state++;
     }
 }
@@ -625,7 +625,7 @@ void Stg_step_actor_positive_turn(StgRec *actor) {
 
     switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)actor, 0x10, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 0x10, 0);
         actor->f0C = 0x14;
         actor->f56 = 0x5DC;
         ((StgMove *)actor)->fix.x = 0xFEB60000;
@@ -659,7 +659,7 @@ void Stg_step_actor_negative_turn(StgRec *actor) {
 
     switch (actor->state) {
     case 0:
-        func_800322A8((u8 *)actor, 2, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 2, 0);
         actor->f0C = 0x14;
         ((StgMove *)actor)->fix.x = 0xFE5C0000;
         actor->f56 = 0;
@@ -893,80 +893,80 @@ void Stg_init_vertex_schedules(StgRec *rec) {
     rec->f08++;
 }
 
-/* When state is 0, calls func_800322A8(rec, 1, 0) and adds 1 to state. */
+/* When state is 0, calls Actor_anim_select_yaw_pose(rec, 1, 0) and adds 1 to state. */
 void Stg_start_animation_1(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 1, 0);
         r->state++;
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 2, 0) and adds 1 to state. */
-/* Slot 1 of St18_scheduled_animation_phases. Selects animation 0x2 through func_800322A8 once at state zero, then
+/* When state is 0, calls Actor_anim_select_yaw_pose(rec, 2, 0) and adds 1 to state. */
+/* Slot 1 of St18_scheduled_animation_phases. Selects animation 0x2 through Actor_anim_select_yaw_pose once at state zero, then
  * advances state. */
 void Stg_start_animation_2(StgRec *r) {
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 2, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 2, 0);
         r->state++;
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 3, 0) and adds 1 to state. */
-/* Selects animation 0x3 through func_800322A8 once at state zero, then
+/* When state is 0, calls Actor_anim_select_yaw_pose(rec, 3, 0) and adds 1 to state. */
+/* Selects animation 0x3 through Actor_anim_select_yaw_pose once at state zero, then
  * advances state. */
 void Stg_start_animation_3(StgRec *rec) {
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 3, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 3, 0);
         rec->state++;
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 4, 0) and adds 1 to state. */
-/* Selects animation 0x4 through func_800322A8 once at state zero, then
+/* When state is 0, calls Actor_anim_select_yaw_pose(rec, 4, 0) and adds 1 to state. */
+/* Selects animation 0x4 through Actor_anim_select_yaw_pose once at state zero, then
  * advances state. */
 void Stg_start_animation_4(StgRec *rec) {
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 4, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 4, 0);
         rec->state++;
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 5, 0) and adds 1 to state. */
-/* Selects animation 0x5 through func_800322A8 once at state zero, then
+/* When state is 0, calls Actor_anim_select_yaw_pose(rec, 5, 0) and adds 1 to state. */
+/* Selects animation 0x5 through Actor_anim_select_yaw_pose once at state zero, then
  * advances state. */
 void Stg_start_animation_5(StgRec *rec) {
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 5, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 5, 0);
         rec->state++;
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 6, 0) and adds 1 to state. */
-/* Selects animation 0x6 through func_800322A8 once at state zero, then
+/* When state is 0, calls Actor_anim_select_yaw_pose(rec, 6, 0) and adds 1 to state. */
+/* Selects animation 0x6 through Actor_anim_select_yaw_pose once at state zero, then
  * advances state. */
 void Stg_start_animation_6(StgRec *rec) {
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 6, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 6, 0);
         rec->state++;
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 7, 0) and adds 1 to state. */
-/* Selects animation 0x7 through func_800322A8 once at state zero, then
+/* When state is 0, calls Actor_anim_select_yaw_pose(rec, 7, 0) and adds 1 to state. */
+/* Selects animation 0x7 through Actor_anim_select_yaw_pose once at state zero, then
  * advances state. */
 void Stg_start_animation_7(StgRec *rec) {
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 7, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 7, 0);
         rec->state++;
     }
 }
 
-/* When state is 0, calls func_800322A8(rec, 8, 0) and adds 1 to state. */
-/* Selects animation 0x8 through func_800322A8 once at state zero, then
+/* When state is 0, calls Actor_anim_select_yaw_pose(rec, 8, 0) and adds 1 to state. */
+/* Selects animation 0x8 through Actor_anim_select_yaw_pose once at state zero, then
  * advances state. */
 void Stg_start_animation_8(StgRec *rec) {
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 8, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 8, 0);
         rec->state++;
     }
 }
@@ -992,13 +992,13 @@ void Stg_init_and_run_object_b(ObjHdr *header) {
 }
 
 /* Calls Table_lookup_entry_stage(rec, 0), sets f158 = 0x02000200, the word over f15C and f15E = 0x42100200
- * and f20 = 0xFE700000, calls func_800322A8(rec, 0, 0) and adds 1 to f08. */
+ * and f20 = 0xFE700000, calls Actor_anim_select_yaw_pose(rec, 0, 0) and adds 1 to f08. */
 void St18_init_object_and_set_y_neg_190(StgRec *r) {
     Table_lookup_entry_stage((u8 *)r, 0);
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f20 = 0xFE700000;
-    func_800322A8((u8 *)r, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)r, 0, 0);
     r->f08 += 1;
 }
 

@@ -31,9 +31,9 @@ static s32 effect(u8 *joint, s32 count, s32 zero, s32 mode, s32 kind,
 void functest_st06_St06_queue_joint_4_near_entry(void) {
     static const unsigned offsets[] = {0x170000, 0x184000, 0x198000};
     u8 saved[sizeof(StgRec)], expected[sizeof(StgRec)];
-    FtEffect41BC *old = ft_hook_func_800341BC;
+    FtEffect41BC *old = ft_hook_Nearobj_append_single;
     unsigned place, kind, i;
-    ft_hook_func_800341BC = effect;
+    ft_hook_Nearobj_append_single = effect;
     for (place = 0; place < sizeof offsets / sizeof offsets[0]; place++) {
         active = ps1ram + offsets[place];
         memcpy(saved, active, sizeof saved);
@@ -55,5 +55,5 @@ void functest_st06_St06_queue_joint_4_near_entry(void) {
         }
         memcpy(active, saved, sizeof saved);
     }
-    ft_hook_func_800341BC = old;
+    ft_hook_Nearobj_append_single = old;
 }

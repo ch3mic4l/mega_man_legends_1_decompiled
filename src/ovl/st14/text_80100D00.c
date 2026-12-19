@@ -6,7 +6,7 @@
 #include "memmap.h"
 #include "plwork.h"
 #include "objhdr.h"
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void St14_boss_enter_state_1(StgRec *arg0);
 void Pool_defer_classC0_free(u8 *arg0);
@@ -39,7 +39,7 @@ s32 Cd_is_reading(void);
 void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *rec);
 void Scene_reset_script_counters(void);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 extern u8 D_80098788;
 extern s16 Fade_timer[];
 extern u32 D_800BC7F0;
@@ -61,7 +61,7 @@ void Pool_apply_flags(s32 a, s32 b);
 void St14_step_scene_data_1B_load(StgRec *controller) {
     switch (controller->f05) {
     case 0:
-        if (func_80042238(D_800B51B0) != 0) {
+        if (Actor_end_check(D_800B51B0) != 0) {
             controller->state = 0x80;
             Sound_request_mix_fade(0x10);
             controller->f05 = controller->f05 + 1;

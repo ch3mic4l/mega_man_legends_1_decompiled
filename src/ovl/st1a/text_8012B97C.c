@@ -39,7 +39,7 @@ void MainGate_step_south_terminal(StgFx *terminal) {
         return;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80053A08(0, 1);
+            Moji_start_stage_message(0, 1);
             D_800C1C8A[0] &= 0xFFBF;
             D_800B526D[0] |= 0x40;
             ((StgRec *)terminal)->f09 += 1;
@@ -67,7 +67,7 @@ void MainGate_step_south_terminal(StgFx *terminal) {
     case 5:
         if (!(D_80098A58 & 0x08000000)) {
             D_800C1C8C[0] = 1;
-            func_80053A08(0, 0x1D);
+            Moji_start_stage_message(0, 0x1D);
             ((StgRec *)terminal)->f09 += 1;
         }
         return;
@@ -124,7 +124,7 @@ void MainGate_show_message_1B_in_bounds(StgFx *trigger) {
         }
         return;
     case 2:
-        func_80053A08(0, 0x1B);
+        Moji_start_stage_message(0, 0x1B);
         D_800B526D[0] |= 0x40;
         Sce_flag_set(0x6D);
         ((StgRec *)trigger)->f09 += 1;
@@ -165,7 +165,7 @@ void MainGate_step_box_message_06(StgFx *trigger) {
         }
         return;
     case 2:
-        func_80053A08(4, 6);
+        Moji_start_stage_message(4, 6);
         D_800C1C8A[0] |= 8;
         ((StgRec *)trigger)->f09 += 1;
         return;
@@ -204,7 +204,7 @@ void MainGate_step_box_message_08(StgFx *trigger) {
         }
         return;
     case 2:
-        func_80053A08(4, 8);
+        Moji_start_stage_message(4, 8);
         D_800C1C8A[0] |= 0x10;
         ((StgRec *)trigger)->f09 += 1;
         return;
@@ -249,7 +249,7 @@ void MainGate_step_box_message_07(StgFx *trigger) {
         }
         return;
     case 2:
-        func_80053A08(4, 7);
+        Moji_start_stage_message(4, 7);
         D_800C1C8A[0] |= 0x20;
         ((StgRec *)trigger)->f09 += 1;
         return;

@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, grid cells, tile bits and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `Shadow_queue_actor_unclamped` (src/main/game_8002C794.c): queues one 12-byte record at Shadow_queue[n] (n = the word Shadow_queue_count, below 0x40)
  * for the drawing pass, from an actor record. Stage rung of `build/pc/fncov/default.json` (the stop after func_8004B414). The whole callee chain runs for real:
- * func_80048E6C (the height probe's wrapper) with func_80048EA4, Map_set_probe_vector, Pool_class_of_id, Map_cells_around_point, Map_tile_by_index, Map_cell_index, the box tests
+ * func_80048E6C (the height probe's wrapper) with Map_probe_floor, Map_set_probe_vector, Pool_class_of_id, Map_cells_around_point, Map_tile_by_index, Map_cell_index, the box tests
  * Map_clip_box/E490/E750 through the table Map_box_tests and Map_part_slope_height (all C; no asm function is reached). The expectation comes from the original asm, read
  * instruction by instruction (Shadow_queue_actor_unclamped.s of the matching build's split), A the actor record (a byte pointer), n the word at Shadow_queue_count, Q = Shadow_queue + n * 12:
  *

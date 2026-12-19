@@ -527,7 +527,7 @@ void MainGate_begin_title_sequence(StgRec *record) {
         controller->sub++;
         break;
     case 1:
-        if (func_80042238((u8 *)player) != 0) {
+        if (Actor_end_check((u8 *)player) != 0) {
             controller->sub++;
         }
         break;

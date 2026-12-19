@@ -20,7 +20,7 @@ void StgFx_step_radial_fall(StgRec *);
 void St02_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *emitter);
 void Stg_particle_fade_step(StgRec *);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void Pool_release_small_effect(u8 *arg0);
 void Pool_defer_class20_free(u8 *arg0);
 extern u8 St02_pool_20_handler_rows[];
@@ -269,14 +269,14 @@ void St02_init_flight_motion_object(StgRec *rec) {
     rec->f08 += 1;
 }
 
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void Math_round_fixed_to_s16(s32 *fix, s16 *pos);
 
 /* St02_flight_motion_mode_handlers[0]. Start motion sequence 1 and switch to phase 1 after 30 ticks.
  * Update the halfword position from the fixed-point coordinates. */
 void Stg_step_flight_motion_sequence_1(StgRec *rec) {
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 1, 0);
         rec->f0C = 0;
         rec->state++;
     } else {
@@ -294,7 +294,7 @@ void Stg_step_flight_motion_sequence_1(StgRec *rec) {
  * Update the halfword position from the fixed-point coordinates. */
 void Stg_step_flight_motion_sequence_2(StgRec *rec) {
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 2, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 2, 0);
         rec->state++;
     } else {
         func_80032488(rec);
@@ -311,7 +311,7 @@ void Stg_step_flight_motion_sequence_2(StgRec *rec) {
 void Stg_step_flight_motion_sequence_3(StgRec *rec) {
     Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 3, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 3, 0);
         rec->f0C = 0;
         rec->state += 1;
         return;

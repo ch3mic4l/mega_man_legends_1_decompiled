@@ -148,7 +148,7 @@ void Actor_anim_unpack_pose(u8 *rec);
 void Actor_pose_build_yaw(u8 *rec);
 
 /* Selects animation `anim_id` of the record and its entry `entry_idx` (8-byte steps), caches their addresses and reloads the pose. */
-void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx) {
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx) {
     u32 anim;
     u32 entry;
 
@@ -163,7 +163,7 @@ void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx) {
     Actor_pose_build_yaw(rec);
 }
 
-/* The twin of func_800322A8 without the second reload (Actor_pose_build_yaw): selects animation `anim_id` of the record and its entry `entry_idx` (8-byte steps), caches their addresses and reloads the pose. */
+/* The twin of Actor_anim_select_yaw_pose without the second reload (Actor_pose_build_yaw): selects animation `anim_id` of the record and its entry `entry_idx` (8-byte steps), caches their addresses and reloads the pose. */
 void Actor_anim_select_no_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx) {
     u32 anim;
     u32 entry;

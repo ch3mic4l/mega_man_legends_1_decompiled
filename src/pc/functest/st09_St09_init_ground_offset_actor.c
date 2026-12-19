@@ -7,7 +7,7 @@
  *     (the table of type records), +0x35C and +0x360 = 0, the type record is PS1_P(table[R[2]]);
  *   - Chase_init(R + 0x36C, type[0xF], -0x60); then R[2] and D_80098844 are read AGAIN and h = type'[8]; +0x78 = (PS1_KSEG0_BASE | 0x11DEE4u), +0x10 = 0, the halfwords +0x6E, +0xB0, +0xB2 = h (the last in the
  *     delay slot of the next call); y = func_80048E6C(R) + 0x32 (halfword +0x16 = y, then read back with lh), +0x38C = -0x32, +8 = 1, +9 = 1, the halfword +0xA = 0 (in the delay slot of the next
- *     call), the word +0x20 = (s16)y << 16 (the delay slot of the next call), func_800322A8(R, 0xC, 0), and last the halfword +0x15E = 0x4210.
+ *     call), the word +0x20 = (s16)y << 16 (the delay slot of the next call), Actor_anim_select_yaw_pose(R, 0xC, 0), and last the halfword +0x15E = 0x4210.
  *
  * The four callees are **recording doubles** (wraps.h: the generic hook `ft_gen_hook`; test doubles of pc_functest only): one log record per call (callee, arguments as RAM offsets, a snapshot of
  * the record and of the 0x300 bytes around St09_ground_offset_group_last_ticks), then the case's scripted effect (a byte stored into RAM after the n-th call of a callee: "the callee changed this byte"); func_80048E6C
@@ -101,7 +101,7 @@ enum {
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "+0xD read unsigned", "+0xD not read again (the stale value)", "scratchpad byte not stored (0)", "St09_ground_offset_group_timers byte not stored",
                                                "a callee called first", "f00 | 2 stored after the callee", "stale +2 for the height", "stale D_80098844 for the height", "y = ret + 0x31", "word +0x20 from ret (no +0x32)",
                                                "word +0x20 = 0", "+0x78 wrong", "+0xA stored as a byte", "Chase_init's byte argument 0", "height read before the call", "+0x38C = -0x31",
-                                               "func_800322A8(rec, 0xB, 0)", "Chase_init(.., -0x5F)", "+0x348 = 0xE", "+0x10 not cleared", "+0xB2 not stored", "+0x15E stored before the call", "stray RAM store"};
+                                               "Actor_anim_select_yaw_pose(rec, 0xB, 0)", "Chase_init(.., -0x5F)", "+0x348 = 0xE", "+0x10 not cleared", "+0xB2 not stored", "+0x15E stored before the call", "stray RAM store"};
 
 static u8 base_ram[PS1_RAM_SIZE], init_ram[PS1_RAM_SIZE], c_ram[PS1_RAM_SIZE], m_ram[PS1_RAM_SIZE], exp_ram[PS1_RAM_SIZE], tmp_ram[PS1_RAM_SIZE], tmp2_ram[PS1_RAM_SIZE], keep_ram[PS1_RAM_SIZE];
 static u8 keep_scr[PS1_SCRATCH_SIZE], c_scr[PS1_SCRATCH_SIZE];

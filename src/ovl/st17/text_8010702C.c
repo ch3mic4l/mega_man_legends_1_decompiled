@@ -46,7 +46,7 @@ void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 St17_second_script_cursor_scripts[];
 void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
 void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_start_second_script_cursor_b(void *arg0, StgInitB *arg1, s32 arg2);
 void Model_rows_copy_with_delta(u32, u32, s32);
@@ -58,7 +58,7 @@ extern s32 D_800C4C58;
  * 0: f00 |= 2, Table_lookup_entry_stage(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 6, fAD = 0xFF, f78 = 0, t f02 = 0x37, t f00 = 0, Stg_start_first_script_cursor_b(rec, t, 0), Stg_start_second_script_cursor_b(rec, t, 0), f08++, then as 1.
  * 1: f08++ when t f00 == 0x92. 2: fAC = 7, t f02 = 0, f08++. 3: f08++ when fA7 == -1. 4: fAC = 8, f08++. 5: nothing.
  * Then t f00 += 1 and, by Scene_work.f10 (the scene counter, D_800C4C58): 0x1E, 0x37, 0x91: Stg_start_second_script_cursor_b(rec, t, 1); 0x87: Stg_start_first_script_cursor_b(rec, t, 1) and Stg_start_second_script_cursor_b(rec, t, 0); 0x2D, 0xAF: Stg_start_second_script_cursor_b(rec, t, 0).
- * Then Stg_step_model_row_script_pair_33_37_b(rec, t). If fAC differs from fAD, func_800322A8(rec, fAC, t f02); else func_80032488(rec). */
+ * Then Stg_step_model_row_script_pair_33_37_b(rec, t). If fAC differs from fAD, Actor_anim_select_yaw_pose(rec, fAC, t f02); else func_80032488(rec). */
 void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgInit *t;
@@ -130,7 +130,7 @@ void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
     Stg_step_model_row_script_pair_33_37_b((u8 *)obj, t);
     a = obj->anim_id;
     if (a != obj->prev_anim_id) {
-        func_800322A8((u8 *)obj, a, t->f02);
+        Actor_anim_select_yaw_pose((u8 *)obj, a, t->f02);
         return;
     }
     func_80032488(obj);
@@ -308,7 +308,7 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
         actor->f0D = 0;
         St17_text_pair_select_first(cursor, 0);
         St17_text_pair_select_second(cursor, 0);
-        func_800322A8((u8 *)actor, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 1, 0);
         actor->f08 += 1;
         break;
     case 2:
@@ -379,7 +379,7 @@ void St17_init_timed_paired_script_actor(StgRec *obj) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f00 |= 0x2;
     Table_lookup_entry_stage((u8 *)obj, 0);
-    func_800322A8((u8 *)obj, 1, 0);
+    Actor_anim_select_yaw_pose((u8 *)obj, 1, 0);
     Stg_init_script_pair_cursor(obj, (StgTabRec *)obj->f4E0, 6);
     obj->f0D = 0;
     obj->f09 += 1;
@@ -394,7 +394,7 @@ void St17_step_timed_paired_script_cues(StgRec *actor) {
 
     switch (D_800C4C58) {
     case 0x1E:
-        func_800322A8((u8 *)actor, 2, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 2, 0);
         Stg_init_script_pair_cursor(actor, cursor, 0);
         break;
     case 0x2D:
@@ -407,7 +407,7 @@ void St17_step_timed_paired_script_cues(StgRec *actor) {
         Stg_init_script_pair_cursor(actor, cursor, 3);
         break;
     case 0x78:
-        func_800322A8((u8 *)actor, 3, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 3, 0);
         break;
     case 0x8C:
         Stg_init_script_pair_cursor(actor, cursor, 4);
@@ -538,7 +538,7 @@ void St17_group_09_step_early_scene_scripts(ObjHdr *header) {
     Stg_step_model_row_script_pair_rows_10_12_a((u8 *)actor, cursor);
     clip = actor->anim_id;
     if (clip != actor->prev_anim_id) {
-        func_800322A8((u8 *)actor, clip, cursor->f02);
+        Actor_anim_select_yaw_pose((u8 *)actor, clip, cursor->f02);
         return;
     }
     func_80032488(actor);
@@ -686,7 +686,7 @@ void St17_group_09_step_scene_scripts(ObjHdr *h) {
     Stg_step_model_row_script_pair_rows_10_12_b((u8 *)obj, t);
     a = obj->anim_id;
     if (a != obj->prev_anim_id) {
-        func_800322A8((u8 *)obj, a, t->f02);
+        Actor_anim_select_yaw_pose((u8 *)obj, a, t->f02);
         return;
     }
     func_80032488(obj);
@@ -847,7 +847,7 @@ void St17_group_09_step_timed_text(ObjHdr *h) {
         obj->f0D = 0;
         St17_text_pair_select_first_b(tab, 0);
         St17_text_pair_select_second_b(tab, 0);
-        func_800322A8((u8 *)obj, 3, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 3, 0);
         obj->f08 += 1;
         break;
     case 1:
@@ -897,7 +897,7 @@ void St17_step_gated_clip_01_actor(ObjHdr *header) {
         ((StgRec *)header)->vel_z = 0;
         ((StgRec *)header)->f0C = 0;
         ((StgRec *)header)->f0D = 0;
-        func_800322A8((u8 *)header, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)header, 1, 0);
         ((StgRec *)header)->f08 += 1;
         break;
     case 1:
@@ -917,7 +917,7 @@ void St17_step_clip_00_actor(ObjHdr *hdr) {
         ((StgRec *)hdr)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)hdr, 0x200, 0x4210);
         ((StgRec *)hdr)->f78 = 0;
-        func_800322A8((u8 *)hdr, 0, 0);
+        Actor_anim_select_yaw_pose((u8 *)hdr, 0, 0);
         ((StgRec *)hdr)->f08 += 1;
     } else {
         func_80032488((StgRec *)hdr);
@@ -929,7 +929,7 @@ extern u32 St17_scene_model_script_states[];
 void Stg_step_model_row_script_pair_2A_40_a(StgRec *, void *);
 
 /* Per-frame step of an st17 object (queued-object table entry), as the st0a and st1a ones with another table: saves pos, fix, rot and
- * fAC, calls the state handler St17_scene_model_script_states[f08] and Stg_step_model_row_script_pair_2A_40_a with the cursor at +0x4E0, then func_800322A8 (animation change, the
+ * fAC, calls the state handler St17_scene_model_script_states[f08] and Stg_step_model_row_script_pair_2A_40_a with the cursor at +0x4E0, then Actor_anim_select_yaw_pose (animation change, the
  * cursor's f02 as third argument) if fAC changed, else func_80032488. */
 /* FAKEMATCH(D7): the f4E0 cursor is held across the handler call and Stg_step_model_row_script_pair_2A_40_a, which take it as void * / another type, so the 2+ typed calls rule does not cover it (D7, refused 2026-11-02 / 11-08) */
 void Stg_step_scene_model_scripts_and_animation(ObjHdr *h) {
@@ -946,7 +946,7 @@ void Stg_step_scene_model_scripts_and_animation(ObjHdr *h) {
     Stg_step_model_row_script_pair_2A_40_a(rec, cursor);
     new_anim = rec->anim_id;
     if (new_anim != rec->prev_anim_id) {
-        func_800322A8((u8 *)h, (s32)new_anim, (s32)cursor->f02);
+        Actor_anim_select_yaw_pose((u8 *)h, (s32)new_anim, (s32)cursor->f02);
     } else {
         func_80032488((StgRec *)h);
     }

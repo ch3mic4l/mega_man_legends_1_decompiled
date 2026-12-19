@@ -32,10 +32,10 @@ void functest_st05_Stg_run_turn_countdown(void) {
     static const s32 returns[] = {-33, -1, 0, 1, 33, 0x1234001f};
     u8 saved[sizeof(StgRec)], expected[sizeof(StgRec)];
     u8 *r = ps1ram + REC;
-    FtTurn *saved_hook = ft_hook_func_80031BEC;
+    FtTurn *saved_hook = ft_hook_Bearing_step_yaw;
     unsigned state, ti, ri;
     memcpy(saved, r, sizeof saved);
-    ft_hook_func_80031BEC = turn;
+    ft_hook_Bearing_step_yaw = turn;
     for (state = 0; state < 256; state++) for (ti = 0; ti < 6; ti++)
     for (ri = 0; ri < 6; ri++) {
         unsigned active = state == 0 || state == 1 || state == 3;
@@ -74,6 +74,6 @@ void functest_st05_Stg_run_turn_countdown(void) {
         FT_CHECK(calls == active);
         FT_CHECK(memcmp(r, expected, sizeof expected) == 0);
     }
-    ft_hook_func_80031BEC = saved_hook;
+    ft_hook_Bearing_step_yaw = saved_hook;
     memcpy(r, saved, sizeof saved);
 }

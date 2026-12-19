@@ -941,7 +941,7 @@ void St17_step_type_1A_effect_parent(ObjHdr *header) {
 
 extern s32 D_800C4C58;
 void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 u8 *Pool_take_small_effect(void);
 
 /* Sets up the parent model and creates three pairs of type 0x1A effects.
@@ -957,7 +957,7 @@ void St17_step_type_1A_effect_group_setup(StgRec *actor) {
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
         actor->f00 |= 2;
         Table_lookup_entry_stage((u8 *)actor, NULL);
-        func_800322A8((u8 *)actor, 0, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 0, 0);
         actor->state++;
         for (pair = 0; pair < 3; pair++) {
             for (member = 0; member < 2; member++) {
@@ -1013,7 +1013,7 @@ void St17_step_actor_depth_braking(ObjHdr *header) {
     actor->pos.z += actor->vel_z;
     ((StgMove *)actor)->fix.z = (u32)actor->pos.z << 0x10;
     if ((u8)actor->anim_id != actor->prev_anim_id) {
-        func_800322A8((u8 *)actor, (u8)actor->anim_id, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, (u8)actor->anim_id, 0);
         return;
     }
     func_80032488(actor);

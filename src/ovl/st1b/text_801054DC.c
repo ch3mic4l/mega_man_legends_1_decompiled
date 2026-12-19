@@ -21,7 +21,7 @@ void Stg_npc_turn_back_after_hits(StgRec *arg0, s32 arg1);
 
 /* State handler of an actor that walks on the ground (state in f08): 0 sets the animation 1 and the two sub-animations; 1 turns by the rates at sub+0x18..0x1C, snaps
  * to the ground height (func_80048E6C) and counts f09 down, then state 2; 2 waits (f09 counts up; at 10 it draws a random delay and returns to 1);
- * 3 adds func_80031BEC(player pos, own pos, f56, f64) to f56; 4 plays animation 4 once the animation word fA4 is 0 or 8 (sound 0x109, f46 = -0x100), then 5;
+ * 3 adds Bearing_step_yaw(player pos, own pos, f56, f64) to f56; 4 plays animation 4 once the animation word fA4 is 0 or 8 (sound 0x109, f46 = -0x100), then 5;
  * 5 plays animation 3 once fA7 is negative, then 6; 6 holds 0x258 above the ground (f46 set to rise, sink or stay) while turning by the rates; 8 turns by
  * Bearing_step_toward_angle(f66, f56, f64) and goes to 6 when that turn is 0. `probe` is what Stg_npc_move_or_free fills in and Stg_npc_set_turn_rate consumes; its meaning is
  * not read. The first word of the block at +0x348 is cleared at the end of the function, except on the early returns taken when Stg_npc_move_or_free returns nonzero. The actor is unidentified; the name says what the handler does (slot 0 of the NPC handler table, the roaming NPC). */
@@ -40,7 +40,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
     switch (actor->f08) {
     case 0:
         Stg_talk_npc_setup(actor);
-        func_800322A8((u8 *)actor, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 1, 0);
         Stg_set_slot01_flags((u8 *)actor, 0U);
         Stg_set_slot2_flag((u8 *)actor, 1U);
         actor->f08 = 1;
@@ -82,7 +82,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
         /* NEEDED (formlint plain variants): cast (s16) removed: 40 differing lines, size 1088 ->
          * 1080 B.
          */
-        turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64);
+        turn = (s16)Bearing_step_yaw((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64);
         probe = turn;
         actor->f56 = (actor->f56 + turn) & 0xFFF;
         /* NEEDED (formlint plain variants): mask & 0xFF removed: 38 differing lines, size 1088 ->
@@ -103,7 +103,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
         fa4 = actor->fA4;
         if (fa4 == 0 || fa4 == 8) {
             Sound_queue_command_at(0x109, &actor->pos);
-            func_800322A8((u8 *)actor, 4, 0);
+            Actor_anim_select_yaw_pose((u8 *)actor, 4, 0);
             Stg_set_slot01_flags((u8 *)actor, 1U);
             Stg_set_slot2_flag((u8 *)actor, 1U);
             actor->vel_y = -0x100;
@@ -127,7 +127,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
         break;
     case 5:
         if (actor->fA7 < 0) {
-            func_800322A8((u8 *)actor, 3, 0);
+            Actor_anim_select_yaw_pose((u8 *)actor, 3, 0);
             Stg_set_slot01_flags((u8 *)actor, 1U);
             Stg_set_slot2_flag((u8 *)actor, 0U);
             actor->f08 = actor->f08 + 1;
@@ -187,10 +187,10 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
 s32 Stg_talk_npc_wait_select(StgRec *);
 
 /* Switch on f08. 0: Stg_talk_npc_setup(rec), f08++. 1: if Stg_talk_npc_wait_select(rec) != 0: f08++.
- 2: turn = func_80031BEC(rec pos, player pos, f56, f64); f56 = (f56 + turn) & 0xFFF; if turn == 0 (as an s16) and Camera_is_blending() == 0: func_80053A08(0, 0x2A), func_800322A8(rec, 8, 0), f09 = 0, f08++.
+ 2: turn = Bearing_step_yaw(rec pos, player pos, f56, f64); f56 = (f56 + turn) & 0xFFF; if turn == 0 (as an s16) and Camera_is_blending() == 0: Moji_start_stage_message(0, 0x2A), Actor_anim_select_yaw_pose(rec, 8, 0), f09 = 0, f08++.
  3: if D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), f08++.
  4: if Camera_is_blending() == 0: player fBD &= 0xBF, player f00 |= 2, f08 = 1.
- After the switch: func_80051B68(rec, 1, -1, 0). unused_sub is not used.
+ After the switch: Hit_queue_test(rec, 1, -1, 0). unused_sub is not used.
  * Slot 1 of the two-entry actor handler table St1b_npc_variant_handlers. */
 void Stg_talk_npc_step(StgRec *obj, s32 *unused_sub) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -207,12 +207,12 @@ void Stg_talk_npc_step(StgRec *obj, s32 *unused_sub) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
+        turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
         obj->f56 = ((u16)obj->f56 + turn) & 0xFFF;
         if (((u32)turn << 16) == 0) {
             if (Camera_is_blending() == 0) {
-                func_80053A08(0, 0x2A);
-                func_800322A8((u8 *)obj, 8, 0);
+                Moji_start_stage_message(0, 0x2A);
+                Actor_anim_select_yaw_pose((u8 *)obj, 8, 0);
                 obj->f09 = 0;
                 obj->f08++;
             }
@@ -232,7 +232,7 @@ void Stg_talk_npc_step(StgRec *obj, s32 *unused_sub) {
         }
         break;
     }
-    func_80051B68((u8 *)obj, 1, -1, 0);
+    Hit_queue_test((u8 *)obj, 1, -1, 0);
 }
 
 /* v = f362. If hit_flags == 0: v = (((rand() * the scratchpad halfword at +0x2) & 0xF) - 8) * 4. Otherwise t = hit_flags >> 12: if t mask 0x1 is set, v = 0x10; if t mask 0x2 is set, v = -v. Stores the halfwords at +0x360 = 0, +0x362 = v, +0x364 = 0.
@@ -265,7 +265,7 @@ void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
     *(s16 *)(sub_bytes + 0x1C) = 0; /* PS1-layout */
 }
 
-/* dist = Actor_position_distance(player, rec). If dist < 0x258: if dist < 0x190, f08 = 4; else if f08 != 3: f08 = 3, func_800322A8(rec, 2, 0), Stg_set_slot01_flags(rec, 0), Stg_set_slot2_flag(rec, 1). Otherwise, if f08 is not 1 or 2: f08 = 1, func_800322A8(rec, 1, 0), Stg_set_slot01_flags(rec, 0), Stg_set_slot2_flag(rec, 1).
+/* dist = Actor_position_distance(player, rec). If dist < 0x258: if dist < 0x190, f08 = 4; else if f08 != 3: f08 = 3, Actor_anim_select_yaw_pose(rec, 2, 0), Stg_set_slot01_flags(rec, 0), Stg_set_slot2_flag(rec, 1). Otherwise, if f08 is not 1 or 2: f08 = 1, Actor_anim_select_yaw_pose(rec, 1, 0), Stg_set_slot01_flags(rec, 0), Stg_set_slot2_flag(rec, 1).
  * Called by the NPC state machine at slot 0 of the talking NPC's table: picks f08 (1, 3 or 4) by the player's distance, starting the matching animation. */
 void Stg_npc_pick_mode_by_distance(StgRec *obj) {
     u32 dist;
@@ -279,13 +279,13 @@ void Stg_npc_pick_mode_by_distance(StgRec *obj) {
         } else if (obj->f08 != 3) {
             obj->f08 = 3;
             /* the three calls are repeated in both arms: a shared tail changes the branch layout */
-            func_800322A8((u8 *)obj, 2, 0);
+            Actor_anim_select_yaw_pose((u8 *)obj, 2, 0);
             Stg_set_slot01_flags((u8 *)obj, 0);
             Stg_set_slot2_flag((u8 *)obj, 1);
         }
     } else if ((u32)(obj->f08 - 1) >= 2) {
         obj->f08 = 1;
-        func_800322A8((u8 *)obj, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 1, 0);
         Stg_set_slot01_flags((u8 *)obj, 0);
         Stg_set_slot2_flag((u8 *)obj, 1);
     }
@@ -322,8 +322,8 @@ s32 Stg_talk_npc_wait_select(StgRec *obj) {
         pos = (SVECTOR *)&obj->pos;
         ppos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
-        obj->f64 = ((s16)func_80031BEC(pos, ppos, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, obj->f56, 0x800) >> 3)
-                                                                     : ((s16)func_80031BEC(pos, ppos, obj->f56, 0x800) >> 3);
+        obj->f64 = ((s16)Bearing_step_yaw(pos, ppos, obj->f56, 0x800) < 0) ? ((u32)-(s16)Bearing_step_yaw(pos, ppos, obj->f56, 0x800) >> 3)
+                                                                     : ((s16)Bearing_step_yaw(pos, ppos, obj->f56, 0x800) >> 3);
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
@@ -388,7 +388,7 @@ void Stg_npc_rise_away_run(StgRec *obj) {
     PS1_FN(StgFn, St1b_npc_rise_away_handlers[obj->f08])(obj);
 }
 
-/* Stg_talk_npc_setup(rec), func_800322A8(rec, 3, rand() & 3), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 0). f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, f08++. Then Sound_queue_command_at(0x109, rec pos).
+/* Stg_talk_npc_setup(rec), Actor_anim_select_yaw_pose(rec, 3, rand() & 3), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 0). f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, f08++. Then Sound_queue_command_at(0x109, rec pos).
  * Slot 0 of the rise-away actor's two-entry state table St1b_npc_rise_away_handlers (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
 void Stg_npc_rise_away_init(StgRec *obj) {
     u16 pos_y;
@@ -398,7 +398,7 @@ void Stg_npc_rise_away_init(StgRec *obj) {
     u8 next_step;
 
     Stg_talk_npc_setup(obj);
-    func_800322A8((u8 *)obj, 3, rand() & 3);
+    Actor_anim_select_yaw_pose((u8 *)obj, 3, rand() & 3);
     Stg_set_slot01_flags((u8 *)obj, 1U);
     Stg_set_slot2_flag((u8 *)obj, 0U);
     next_step = obj->f08 + 1;
@@ -433,33 +433,33 @@ void Stg_npc_rise_away_step(StgRec *r) {
 }
 
 /* State-0 init, run by the object-loop handler Stg_init_and_run_object_b while f08 is 0: f00 |= 2, the model set-up
- * Table_lookup_entry_stage(rec, 0), scale 0x200 and colour 0x4210, animation 0 (func_800322A8), then f08++. Same family as
+ * Table_lookup_entry_stage(rec, 0), scale 0x200 and colour 0x4210, animation 0 (Actor_anim_select_yaw_pose), then f08++. Same family as
  * Flutter_init_actor_model_anim_0_a (text_801022D4.c) (relocation-masked match); Flutter_init_actor_model_a/_b are this init without the animation. */
 void Flutter_init_actor_model_anim_0_b(StgRec *obj) {
     obj->f00 |= 2;
     Table_lookup_entry_stage((u8 *)obj, 0);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
-    func_800322A8((u8 *)obj, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)obj, 0, 0);
     obj->f08 = obj->f08 + 1;
 }
 
-/* If state == 0: func_800322A8(rec, 1, 0), state++. */
+/* If state == 0: Actor_anim_select_yaw_pose(rec, 1, 0), state++. */
 void Stg_start_animation_1_a(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 1, 0);
         obj->state++;
     }
 }
 
-/* Switch on state. 0: func_800322A8(rec, 8, 0), state++. 1: if the record at the pointer f98 has f00 == 0x12: state = 0. */
+/* Switch on state. 0: Actor_anim_select_yaw_pose(rec, 8, 0), state++. 1: if the record at the pointer f98 has f00 == 0x12: state = 0. */
 void Flutter_step_linked_actor_anim_08(StgRec *obj) {
     u32 record;
 
     record = obj->state;
     switch (record) {
     case 0:
-        func_800322A8((u8 *)obj, 8, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 8, 0);
         obj->state = obj->state + 1;
         return;
     case 1:
@@ -498,71 +498,71 @@ void Flutter_init_actor_model_a(StgRec *obj) {
     obj->f08 = obj->f08 + 1;
 }
 
-/* Handler Flutter_scene_actor_cue_handlers[0]: while state is 0 starts animation 0x15 (func_800322A8(rec, 0x15, 0)) and steps state, so it
+/* Handler Flutter_scene_actor_cue_handlers[0]: while state is 0 starts animation 0x15 (Actor_anim_select_yaw_pose(rec, 0x15, 0)) and steps state, so it
  * runs once. Same family as Stg_scene_start_animation_15_b and st02 Stg_scene_start_animation_15. */
 void Stg_scene_start_animation_15_a(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 0x15, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 0x15, 0);
         obj->state++;
     }
 }
 
-/* Starts animation 0x16 once: in state 0 calls func_800322A8(rec, 0x16, 0) and advances the state. Mode table: Flutter_scene_actor_cue_handlers slot 1. */
+/* Starts animation 0x16 once: in state 0 calls Actor_anim_select_yaw_pose(rec, 0x16, 0) and advances the state. Mode table: Flutter_scene_actor_cue_handlers slot 1. */
 void Stg_scene_start_animation_16_a(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 0x16, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 0x16, 0);
         obj->state++;
     }
 }
 
 /* The Stg_start_animation_17 family (same asm, tools/families.py --extent; m7-extfam3 r1): also st02, st18. The first of the two st1b copies (the suffix rule, docs/naming.md). */
-/* If state == 0: func_800322A8(rec, 0x17, 0), state++. */
+/* If state == 0: Actor_anim_select_yaw_pose(rec, 0x17, 0), state++. */
 void Stg_start_animation_17(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 0x17, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 0x17, 0);
         obj->state++;
     }
 }
 
 /* The copy of st18 Stg_start_animation_18: animation 0x18 once at state 0.
- * If state == 0: func_800322A8(rec, 0x18, 0), state++. */
+ * If state == 0: Actor_anim_select_yaw_pose(rec, 0x18, 0), state++. */
 void Stg_start_animation_18(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 0x18, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 0x18, 0);
         obj->state++;
     }
 }
 
 /* The Stg_start_animation_19 family (same asm, tools/families.py --extent; m7-extfam3 r1): also st02, st18. The first of the two st1b copies (the suffix rule, docs/naming.md). */
-/* If state == 0: func_800322A8(rec, 0x19, 0), state++. */
+/* If state == 0: Actor_anim_select_yaw_pose(rec, 0x19, 0), state++. */
 void Stg_start_animation_19(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 0x19, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 0x19, 0);
         obj->state++;
     }
 }
 
-/* If state == 0: func_800322A8(rec, 0x1D, 0), state++. */
+/* If state == 0: Actor_anim_select_yaw_pose(rec, 0x1D, 0), state++. */
 void Stg_start_animation_1D(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 0x1d, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 0x1d, 0);
         obj->state++;
     }
 }
 
-/* Handler Flutter_scene_actor_cue_handlers[6]: while state is 0 starts animation 0x1A (func_800322A8(rec, 0x1A, 0)) and steps state, so it
+/* Handler Flutter_scene_actor_cue_handlers[6]: while state is 0 starts animation 0x1A (Actor_anim_select_yaw_pose(rec, 0x1A, 0)) and steps state, so it
  * runs once. Same family as Stg_start_animation_1A_b and st18 Stg_start_animation_1A. */
 void Stg_start_animation_1A_a(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 0x1a, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 0x1a, 0);
         obj->state++;
     }
 }
 
-/* If state == 0: func_800322A8(rec, 0x1B, 0), state++. */
+/* If state == 0: Actor_anim_select_yaw_pose(rec, 0x1B, 0), state++. */
 void St1b_start_animation_1B(StgRec *obj) {
     if (obj->state == 0) {
-        func_800322A8((u8 *)obj, 0x1b, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, 0x1b, 0);
         obj->state++;
     }
 }
@@ -622,8 +622,8 @@ void Flutter_init_facing_dialogue_actor(u8 *record) {
     actor->rot_z = 0;
     actor->f00 |= 2;
     /* the call is repeated in each arm and in the condition, as the original does (a single local does not compile to this) */
-    actor->f64 = ((s16)func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) >> 3)
-                                                              : ((s16)func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) >> 3);
+    actor->f64 = ((s16)Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) < 0) ? ((u32)-(s16)Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) >> 3)
+                                                              : ((s16)Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) >> 3);
     Table_lookup_entry_stage((u8 *)actor, 0);
     actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
@@ -634,7 +634,7 @@ void Flutter_init_facing_dialogue_actor(u8 *record) {
     actor->f6E = 0;
     actor->fB0 = 0;
     actor->fB2 = 0;
-    func_800322A8((u8 *)actor, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)actor, 0, 0);
     actor->f08 = 1;
     actor->f09 = 0;
 }

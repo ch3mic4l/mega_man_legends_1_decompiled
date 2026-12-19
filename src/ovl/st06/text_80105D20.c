@@ -66,7 +66,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         Scene_step_script_record();
         return;
     case 1:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 1;
             pl->f448 = 0x30;

@@ -16,7 +16,7 @@
 #include "psyq/libgpu.h"
 #include "stage_id.h"
 
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void Support_draw_frame(void);
 
 typedef void SupFn(void);
@@ -205,7 +205,7 @@ void Support_call_handler_a(void) {
 void Table_lookup_entry_stage(u8 *, u8 *);
 
 /* Handler 0 of Support_model_a_handlers (the table read in the split's data; Support_call_handler_a runs it with SUPPORT_CMD_A): sets up the record: both positions (halfword XYZ at +0x14 and +0x2C) and their 16.16 copies (-0x30, -0x48, 0x22), the three halfwords at 0x54..0x58 (0, -0x150, 0),
- * the words 0x158 and 0x15C, calls Table_lookup_entry_stage (with a null second argument) and func_800322A8 (arguments 1 and 0), then counts the step byte up. */
+ * the words 0x158 and 0x15C, calls Table_lookup_entry_stage (with a null second argument) and Actor_anim_select_yaw_pose (arguments 1 and 0), then counts the step byte up. */
 void Support_model_a_init(void *ptr) {
     SupCmd *rec = ptr;
 
@@ -224,7 +224,7 @@ void Support_model_a_init(void *ptr) {
     Table_lookup_entry_stage((u8 *)rec, 0);
     rec->f158 = 0x02000200;
     rec->f15C = 0x42100200;
-    func_800322A8((u8 *)rec, 1, 0);
+    Actor_anim_select_yaw_pose((u8 *)rec, 1, 0);
     rec->step += 1;
 }
 
@@ -247,7 +247,7 @@ void Support_call_handler_b(void) {
 /* Sets the move record m: pos.x and pos2.x to 0x40, pos.z and pos2.z to 0x60, pos.y and pos2.y to
  * 0, rot.x, rot.y and rot.z to 0, and the fix and fix2 words of each axis to the matching
  * pos.x/y/z << 16. Then calls Table_lookup_entry_stage(ptr, 0), stores 0x02000200 into f158 and 0x42100200
- * into the word at f15C, calls func_800322A8(ptr, 0, 0), adds 1 to the byte step and sets
+ * into the word at f15C, calls Actor_anim_select_yaw_pose(ptr, 0, 0), adds 1 to the byte step and sets
  * Support_model_b_anim_request to 0. */
 /* Handler 0 of Support_model_b_handlers: initializes the second SUPPORT model record, dispatched by Support_call_handler_b.
  * SupCmd is the existing command-record layout also used by Support_model_a_init;
@@ -280,19 +280,19 @@ void Support_model_b_init(void *record) {
     Table_lookup_entry_stage(record, 0);
     cmd->f158 = 0x02000200;
     cmd->f15C = 0x42100200;
-    func_800322A8(record, 0, 0);
+    Actor_anim_select_yaw_pose(record, 0, 0);
     cmd->step = cmd->step + 1;
     Support_model_b_anim_request = 0;
 }
 
 /* Handler 1 of Support_model_b_handlers: a pending animation request Support_model_b_anim_request (8, set by the
- * steps of Roll's talk, menus and weapon screens) selects that animation (func_800322A8) and is cleared; otherwise the animation tick (func_80032488). */
+ * steps of Roll's talk, menus and weapon screens) selects that animation (Actor_anim_select_yaw_pose) and is cleared; otherwise the animation tick (func_80032488). */
 void Support_model_b_animate(void *rec) {
     s16 *anim_request;
 
     anim_request = &Support_model_b_anim_request;
     if (*anim_request != 0) {
-        func_800322A8((u8 *)rec, *anim_request, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, *anim_request, 0);
         *anim_request = 0;
         return;
     }

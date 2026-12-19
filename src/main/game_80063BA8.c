@@ -70,7 +70,7 @@ extern u32 Player_request_hold_bits[]; /* per request: the D_80098A58 bits that 
 #define REQ_HOLD_BITS(i) (*PS1_P(u32, PS1_A(Player_request_hold_bits) + (u32)(i) * 4))
 
 /* Steps the two-phase request that Player_post_request posts in D_800987B0, on the first player's record: phase 0 and 2 set the record's state bytes and
- * call func_80053A08 with the request's two arguments, phase 1 and 3 hold bit 1 of the record's flag byte (set or cleared by request flag 1) until
+ * call Moji_start_stage_message with the request's two arguments, phase 1 and 3 hold bit 1 of the record's flag byte (set or cleared by request flag 1) until
  * D_80098A58 no longer holds the request off, then apply the flags (4, 8, 0x10: bit 1, +0xA, +0x449) and clear the active byte. */
 void Player_step_request(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -86,7 +86,7 @@ void Player_step_request(void) {
         pl->f184 = 0;
         pl->f44D = 0;
         req->phase++;
-        func_80053A08(req->arg_a, req->arg_b);
+        Moji_start_stage_message(req->arg_a, req->arg_b);
         if ((req->flags & 0x10) != 0) {
             pl->f449 = 1;
         }
@@ -118,7 +118,7 @@ void Player_step_request(void) {
         pl->f184 = 0;
         pl->f44D = 0;
         req->phase++;
-        func_80053A08(req->arg_a, req->arg_b);
+        Moji_start_stage_message(req->arg_a, req->arg_b);
         break;
     case 3:
         if ((req->flags & 1) != 0) {
@@ -155,7 +155,7 @@ void Player_step_request(void) {
         pl->f184 = 0;
         pl->f44D = 0;
         req->phase++;
-        func_80053A08(req->arg_a, req->arg_b);
+        Moji_start_stage_message(req->arg_a, req->arg_b);
         if ((req->flags & 0x10) != 0) {
             pl->f449 = 1;
         }
@@ -187,7 +187,7 @@ void Player_step_request(void) {
         pl->f184 = 0;
         pl->f44D = 0;
         req->phase++;
-        func_80053A08(req->arg_a, req->arg_b);
+        Moji_start_stage_message(req->arg_a, req->arg_b);
         break;
     case 3:
         if ((req->flags & 1) != 0) {

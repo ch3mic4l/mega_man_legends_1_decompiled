@@ -34,9 +34,9 @@ void St17_step_air_battle_area_02_idle(StgRec *arg0);
 extern u32 St17_axis_motion_phases[];
 void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
 void Actor_move_by_heading(u8 *, s32, s32, s32);
-void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
+void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val);
 void Table_lookup_entry_alt(u8 *, u8 *);
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 void func_80032488(void *rec);
 
 /* Starts clip 1 at frame 0x2E with positive Z velocity.
@@ -59,7 +59,7 @@ void St17_step_actor_positive_z_and_roll(ObjHdr *header) {
         actor->f78 = 0;
         actor->vel_x = 0;
         actor->vel_z = 0xC0;
-        func_800322A8((u8 *)actor, 1, 0x2E);
+        Actor_anim_select_yaw_pose((u8 *)actor, 1, 0x2E);
         actor->f08++;
         break;
     case 2:
@@ -85,7 +85,7 @@ void St17_step_actor_positive_z_and_roll(ObjHdr *header) {
         Actor_pose_build_yxz((u8 *)actor);
         break;
     }
-    func_80051B68((u8 *)actor, 1, -1, 0);
+    Hit_queue_test((u8 *)actor, 1, -1, 0);
 }
 
 void Contact_carry_actor_pose(u8 *rec, u8 *o);
@@ -113,7 +113,7 @@ void St17_step_actor_negative_x(ObjHdr *header) {
         actor->vel_z = 0;
         actor->f0C = 0;
         actor->f0D = 0;
-        func_800322A8((u8 *)actor, 0, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 0, 0);
         actor->f08++;
         return;
     case 1:
@@ -178,7 +178,7 @@ void St17_init_flyby_actor(StgRec *actor) {
     actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
     actor->f15E = 0x4210;
-    func_800322A8((u8 *)actor, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)actor, 0, 0);
 }
 
 extern s32 D_800C4C58;

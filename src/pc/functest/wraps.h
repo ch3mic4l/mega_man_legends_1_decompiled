@@ -1,4 +1,4 @@
-/* Hooks for the callees pc_functest links with `--wrap` (tools/pc/configure_pc.py, rule `linkfunctest`): func_80049C54 (the move probe), Actor_probe_player_direction (C now; it calls SetRotMatrix, SetTransMatrix and RotTrans, which have an HLE since m7-gtemat2, so the double stays only for the recorded calls) and
+/* Hooks for the callees pc_functest links with `--wrap` (tools/pc/configure_pc.py, rule `linkfunctest`): Map_probe_move_blocked (the move probe), Actor_probe_player_direction (C now; it calls SetRotMatrix, SetTransMatrix and RotTrans, which have an HLE since m7-gtemat2, so the double stays only for the recorded calls) and
  * Math_steer_direction (FUNCTIONAL since m7-userpath18, its own test; a recording double in Chase_step_toward_player_with_yaw.c and Chase_step_toward_object.c; a FUNCTEST_DOUBLES entry, wraps.c) and Stage_pickup_drop_row (asm; st00_Stg_actor_mode_update.c). A game call of one of them goes to `__wrap_<name>` (wraps.c): with the hook NULL it calls `__real_<name>`, the
  * production function, so a test that sets no hook sees the callee unchanged; a test that sets one replaces the callee for
  * its own run and puts the hook back to NULL at its end. */
@@ -84,7 +84,7 @@ typedef void FtMove(u8 *rec, s32 a, s32 b, s32 c);  /* Actor_move_by_heading */
 typedef void FtPosMove(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c); /* Position_add_rotated_offset (st05_Stg_init_support_choice_actor.c) */
 typedef s32 FtProbeRec(u8 *rec);                   /* func_8004B414, func_80048E6C */
 typedef void FtSound(s16 id, void *pos);           /* Sound_queue_command_at */
-typedef s32 FtHeight(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* func_80048EA4, the height probe (Shadow_queue_at_ground.c) */
+typedef s32 FtHeight(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* Map_probe_floor, the height probe (Shadow_queue_at_ground.c) */
 typedef u8 *FtAlloc(void);                         /* Pool_take_class60_actor */
 extern FtMove *ft_hook_Actor_move_by_heading;
 extern FtPosMove *ft_hook_Position_add_rotated_offset;
@@ -95,7 +95,7 @@ extern FtProbeRec *ft_hook_func_8004B414;
 extern FtProbeRec *ft_hook_func_80048E6C;
 extern FtProbeRec *ft_hook_Contact_probe_actor; /* st1a_Stg_enemy_shot_fly_aimed.c */
 extern FtSound *ft_hook_Sound_queue_command_at;
-extern FtHeight *ft_hook_func_80048EA4;
+extern FtHeight *ft_hook_Map_probe_floor;
 extern FtAlloc *ft_hook_Pool_take_class60_actor;
 typedef void FtPlSort(u8 *p);                      /* Buster_sort_parts_by_stat4 and its three siblings (Moji_cmd_97_choice_select's test) */
 extern FtPlSort *ft_hook_Buster_sort_parts_by_stat4;
@@ -103,15 +103,15 @@ extern FtPlSort *ft_hook_Buster_sort_parts_by_stat1;
 extern FtPlSort *ft_hook_Buster_sort_parts_by_stat2;
 extern FtPlSort *ft_hook_Buster_sort_parts_by_stat3;
 
-/* the callees of st00's Stg_actor_charge_at_player (st00_Stg_actor_charge_at_player.c): func_80031BEC (the turn) and Pool_defer_class20_free (the record's pool slot is freed); NULL outside that test */
+/* the callees of st00's Stg_actor_charge_at_player (st00_Stg_actor_charge_at_player.c): Bearing_step_yaw (the turn) and Pool_defer_class20_free (the record's pool slot is freed); NULL outside that test */
 typedef s32 FtTurn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 typedef void FtFree(u8 *rec);
-extern FtTurn *ft_hook_func_80031BEC;
+extern FtTurn *ft_hook_Bearing_step_yaw;
 extern FtFree *ft_hook_Pool_defer_class20_free;
 extern FtFree *ft_hook_Pool_defer_classC0_free;
-/* st13_Stg_start_hit_knockback.c: the bearing turn func_80031F84 (pos is the record's StgPos, sub the bearing record the callee reads); NULL outside that test */
+/* st13_Stg_start_hit_knockback.c: the bearing turn Bearing_turn_quadrant (pos is the record's StgPos, sub the bearing record the callee reads); NULL outside that test */
 typedef s32 FtBearingTurn(void *pos, u8 *sub, s16 angle, s32 flag);
-extern FtBearingTurn *ft_hook_func_80031F84;
+extern FtBearingTurn *ft_hook_Bearing_turn_quadrant;
 
 /* st12_Stg_intro_step.c: the camera restore Camera_move_end_scene_restore of main (--wrap), recorded by the test; NULL outside it */
 typedef void FtVoidHook(void);
@@ -147,7 +147,7 @@ extern FtBearing *ft_hook_Bearing_between_svec;
 typedef s32 FtBearingW(VECTOR *a, VECTOR *b);
 extern FtBearingW *ft_hook_Bearing_between_vec;
 
-extern FtMoveProbe *ft_hook_func_80049C54;
+extern FtMoveProbe *ft_hook_Map_probe_move_blocked;
 extern FtObjProbe *ft_hook_Actor_probe_player_direction;
 extern FtSteer *ft_hook_Math_steer_direction;
 extern FtHitFx *ft_hook_Player_start_hit_effect;
@@ -314,7 +314,7 @@ enum {
     FTG_33A28, FTG_ST08_5B9C,
     /* st05_St05_step_tossed_bounce.c: hand wrappers gated on ft_st05_collision_wrap */
     FTG_1D854, FTG_1E3F0, FTG_4AC8C,
-    /* st1a_Stg_actor_chaser_frame_update.c (an actor record's per-frame step): the overlay's three routines (C, FTG_D) and main's block routine func_8003648C (--wrap) */
+    /* st1a_Stg_actor_chaser_frame_update.c (an actor record's per-frame step): the overlay's three routines (C, FTG_D) and main's block routine Chase_step_toward_player (--wrap) */
     FTG_ST1A_69B0, FTG_ST1A_6B78, FTG_ST1A_6C10, FTG_3648C,
     /* st0e_St0e_step_spawned_child_actor.c (an actor record's per-frame step): the overlay's three routines it calls (C, FTG_D) */
     FTG_ST0E_50A0, FTG_ST0E_5148, FTG_ST0E_51B0,
@@ -610,9 +610,9 @@ typedef void FtSplitObs(void);
 extern FtSplitObs *ft_obs_pre_Model_split_quad;
 extern FtSplitObs *ft_obs_post_Model_split_quad;
 
-/* func_800341BC takes nine arguments, more than the generic hook: its own recording hook (st05_St05_step_phase_object_frame.c; NULL = the production function) */
+/* Nearobj_append_single takes nine arguments, more than the generic hook: its own recording hook (st05_St05_step_phase_object_frame.c; NULL = the production function) */
 typedef s32 FtEffect41BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
-extern FtEffect41BC *ft_hook_func_800341BC;
+extern FtEffect41BC *ft_hook_Nearobj_append_single;
 /* st06's final sub-record step; NULL forwards to the real overlay helper. */
 typedef void FtSt06SubStep(void *rec, void *sub);
 extern FtSt06SubStep *ft_hook_st06_Stg_step_model_row_halfword_script_pair_2A_40;
@@ -742,8 +742,8 @@ extern FtNearPair *ft_hook_near_pair;
 typedef SVECTOR *FtApplySV(MATRIX *, SVECTOR *, SVECTOR *);
 typedef u8 *FtObjectLookup(s32);
 extern FtApplySV *ft_hook_ApplyMatrixSV;
-/* func_80036294 */
-extern FtObjectLookup *ft_hook_func_80036294;
+/* Nearobj_lookup_id */
+extern FtObjectLookup *ft_hook_Nearobj_lookup_id;
 /* st0a heading family: one hook for each overlay's actor-step callee. */
 struct StgRec;
 typedef void FtStage34Step(struct StgRec *);

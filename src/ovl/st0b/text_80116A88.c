@@ -20,7 +20,7 @@
 void Stg_dispatch_fading_particle_state(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 void Table_lookup_entry_stage(u8 *, u8 *);
 void Stg_init_script_pair_cursor_b(void *, StgTabRec *, s32);
 void Stg_init_script_pair_cursor(void *, StgTabRec *, s32);
@@ -28,7 +28,7 @@ void Stg_init_script_pair_cursor_c(void *, StgTabRec *, s32);
 void Stg_init_script_pair_cursor_d(void *, StgTabRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
+s32 Moji_start_stage_message(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void St0b_free_multi_part_actor_and_child(StgRec *arg0);
@@ -280,7 +280,7 @@ void St0b_step_phase_and_animate_b(ObjHdr *h);
 void St0b_init_actor_anim_1_mode_1(StgRec *arg0);
 void Stg_start_animation_1(StgRec *arg0);
 void St0b_set_actor_or_parts_tint(StgRec *arg0, s16 arg1);
-s32 func_8003648C(void *arg0, u8 *arg1);
+s32 Chase_step_toward_player(void *arg0, u8 *arg1);
 void St0b_step_lake_actor_chase(StgRec *arg0, s32 *arg1);
 void Stg_step_lake_actor_sweeping_shot(u8 *arg0, u8 *arg1);
 void St0b_step_lake_actor_shoot(StgRec *arg0, s32 *arg1);
@@ -335,7 +335,7 @@ extern u32 St0b_bob_variant_frame_updates[];
 void Stg_variant_dispatch(ObjHdr *h);
 extern u32 St0b_bob_accelerate_state_handlers[];
 extern s32 St0b_shared_actor_scale[4];
-void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
+void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val);
 void Stg_bob_accelerate_frame_update(StgRec *arg0, s32 *arg1);
 void Stg_actor_queue_near_pair(StgRec *, s32 *);
 extern u32 St0b_aim_state_handlers[];
@@ -413,7 +413,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         if ((u32)ticks < 0x14) {
             owner->f1C = ticks + 1;
         } else {
-            func_80053A08(4, 1);
+            Moji_start_stage_message(4, 1);
             owner->f1C = 0;
             owner->state = owner->state + 1;
         }
@@ -427,7 +427,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
                 Moji_stop_slot(4);
                 Cd_enqueue_2(0, 1, 0);
             }
-            func_80053A08(4, 0);
+            Moji_start_stage_message(4, 0);
             owner->state = owner->state + 1;
         }
         break;
@@ -441,7 +441,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     case 3:
         if (Actor_has_weapon_action((s8 *)player) == 0) {
             Sound_queue_command(0x101, 0, 0);
-            func_80053A08(0, 0x18);
+            Moji_start_stage_message(0, 0x18);
             owner->f1C = 0;
             owner->f0C = (u8)owner->f0C + 1;
             owner->state = owner->state + 1;
@@ -472,7 +472,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
             for (slot = 0; slot < 4; slot++) {
                 Stg_spawn_lake_encounter_actor(owner, 0x32, slot, St0b_encounter_kind_32_spawn_poses + slot * 8);
             }
-            func_80053A08(4, 0x19);
+            Moji_start_stage_message(4, 0x19);
             owner->f0C = (u8)owner->f0C + 1;
             owner->state = owner->state + 1;
         }
@@ -488,7 +488,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
             for (slot = 7; slot < 0xA; slot++) {
                 Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, St0b_encounter_kind_2C_spawn_poses[0])) + slot * 8);
             }
-            func_80053A08(4, 0x1A);
+            Moji_start_stage_message(4, 0x1A);
             owner->f1C = 0;
             owner->f0C = (u8)owner->f0C + 1;
             owner->state = owner->state + 1;
@@ -498,7 +498,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         ticks = owner->f1C;
         if ((u32)ticks >= 0x258) {
             if ((ticks == 0x258) && (D_800B51C8[0] > 0) /* D_800B51C8 preserves the matching address load. Reading player->pos.z uses the hoisted base register. */) {
-                func_80053A08(4, 0xB);
+                Moji_start_stage_message(4, 0xB);
                 owner->f1C = owner->f1C + 1;
             }
         } else {
@@ -508,7 +508,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
             for (slot = 4; slot < 8; slot++) {
                 Stg_spawn_lake_encounter_actor(owner, 0x32, slot, St0b_encounter_kind_32_spawn_poses + slot * 8);
             }
-            func_80053A08(4, 0x1B);
+            Moji_start_stage_message(4, 0x1B);
             owner->f1C = 0;
             owner->f0C = (u8)owner->f0C + 1;
             owner->state = owner->state + 1;
@@ -519,7 +519,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
             for (slot = 0xA; slot < 0xD; slot++) {
                 Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, St0b_encounter_kind_2C_spawn_poses[0])) + slot * 8);
             }
-            func_80053A08(4, 0x1A);
+            Moji_start_stage_message(4, 0x1A);
             owner->f1C = 0;
             owner->f0C = (u8)owner->f0C + 1;
             owner->state = owner->state + 1;
@@ -530,7 +530,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
             for (slot = 0xD; slot < 0x11; slot++) {
                 Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, St0b_encounter_kind_2C_spawn_poses[0])) + slot * 8);
             }
-            func_80053A08(4, 0x19);
+            Moji_start_stage_message(4, 0x19);
             owner->f1C = 0;
             owner->f0C = (u8)owner->f0C + 1;
             owner->state = owner->state + 1;
@@ -541,7 +541,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         if ((u32)ticks >= 0x352) {
             if (ticks == 0x352) {
                 if (((s16)D_800C1B6E / 2) < D_800C1B6C) {
-                    func_80053A08(4, 0xC);
+                    Moji_start_stage_message(4, 0xC);
                 }
                 owner->f1C = owner->f1C + 1;
             }
@@ -552,7 +552,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
             for (slot = 0x11; slot < 0x14; slot++) {
                 Stg_spawn_lake_encounter_actor(owner, 0x2C, slot, (&PS1_RAM_REF(u8, St0b_encounter_kind_2C_spawn_poses[0])) + slot * 8);
             }
-            func_80053A08(4, 0x1A);
+            Moji_start_stage_message(4, 0x1A);
             owner->f1C = 0;
             owner->f0C = (u8)owner->f0C + 1;
             owner->state = owner->state + 1;
@@ -602,7 +602,7 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
     St0b_enter_mode_5_when_health_bar_empty(owner);
 }
 
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Hud_row5_clear(void);
 s32 Stg_health_bar_lock_if_alive(void);
 void Sound_request_mix_fade(u8);
@@ -612,9 +612,9 @@ extern u8 D_80098788;
 /* Stg_lake_finish_spawn_waves, row 1 of the lake encounter table St0b_lake_boat_encounter_mode_handlers (after Stg_lake_step_spawn_waves): once the
  * health bar locks it starts message 2, waits for the message window, plays sound 0x101, waits for Fade_timer and D_80098788
  * to clear, clears HUD row 5, releases the player with its motion fields cleared and sets flag 0x1B; else f09 = 5. */
-/* Steps by state (pl is the player). 0: when Stg_health_bar_lock_if_alive() is not 0: mask 0x40 of fBD set, func_80053A08(0, 2), f1C = 0, state++; otherwise f09 = 5 and state = 0.
+/* Steps by state (pl is the player). 0: when Stg_health_bar_lock_if_alive() is not 0: mask 0x40 of fBD set, Moji_start_stage_message(0, 2), f1C = 0, state++; otherwise f09 = 5 and state = 0.
  * 1: when mask 0x08000000 of D_80098A58 is clear: Sound_queue_command(0x101, 0, 0), state++. 2: Sound_request_mix_fade(0x10), Fade_start_task(0xA), state++.
- * 3: when Fade_timer and D_80098788 are both 0: Hud_row5_clear(), state++. 4: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++.
+ * 3: when Fade_timer and D_80098788 are both 0: Hud_row5_clear(), state++. 4: when Actor_end_check(pl) is not 0: kind = 3, f09 = 0 of the player, state++.
  * 5: f76, f449 and the halfwords at 0x44, 0x46 and 0x48 of the player = 0, mask 0x03 of its f00 cleared, Sce_flag_set(0x1B), f08 = 2, f09 = 0, state = 0. */
 void Stg_lake_finish_spawn_waves(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -622,7 +622,7 @@ void Stg_lake_finish_spawn_waves(StgRec *rec) {
     case 0:
         if (Stg_health_bar_lock_if_alive() != 0) {
             pl->fBD = pl->fBD | 0x40;
-            func_80053A08(0, 2);
+            Moji_start_stage_message(0, 2);
             rec->f1C = 0;
             rec->state = rec->state + 1;
             return;
@@ -650,7 +650,7 @@ void Stg_lake_finish_spawn_waves(StgRec *rec) {
         }
         break;
     case 4:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             rec->state = rec->state + 1;
@@ -690,7 +690,7 @@ void Stg_lake_wait_encounter_cue(StgRec *actor) {
         if ((u32) count < 0x168U) {
             actor->f1C = count + 1;
         } else {
-            func_80053A08(4, 3);
+            Moji_start_stage_message(4, 3);
             actor->f1C = 0;
             actor->state += 1;
         }
@@ -714,11 +714,11 @@ void Cd_enqueue_2(s32, s32, s32);
 extern u32 D_800C1C84[];
 
 /* Steps by state (pl is the player). 0: when Stg_health_bar_lock_if_alive() is not 0: mask 0x40 of fBD set, state++; otherwise f09 = 5, state = 0.
- * 1: when Actor_has_weapon_action(pl) is 0: Pool_apply_flags(0x7F, 1); when mask 0x08000000 of D_80098A58 is set, Moji_stop_slot(0) and Cd_enqueue_2(0, 1, 0); then func_80053A08(0, 4),
- * Sound_queue_command(0x101, 0, 0), f1C = 0, state++. 2: when that mask is clear: Pool_apply_flags(0x7F, 2); when Sce_flag_test(0x604) is not 0: func_80053A08(4, 5), state = 4;
- * otherwise func_80053A08(4, 6), Sound_queue_command(0x100, 0, 0), state = 3. 3: the halfword at D_800C1C84 = 0, mask 0x40 of fBD cleared, f09 = 4, state = 0.
+ * 1: when Actor_has_weapon_action(pl) is 0: Pool_apply_flags(0x7F, 1); when mask 0x08000000 of D_80098A58 is set, Moji_stop_slot(0) and Cd_enqueue_2(0, 1, 0); then Moji_start_stage_message(0, 4),
+ * Sound_queue_command(0x101, 0, 0), f1C = 0, state++. 2: when that mask is clear: Pool_apply_flags(0x7F, 2); when Sce_flag_test(0x604) is not 0: Moji_start_stage_message(4, 5), state = 4;
+ * otherwise Moji_start_stage_message(4, 6), Sound_queue_command(0x100, 0, 0), state = 3. 3: the halfword at D_800C1C84 = 0, mask 0x40 of fBD cleared, f09 = 4, state = 0.
  * 4: when mask 0x800000 of D_80098A58 is clear: Sound_request_mix_fade(0x10), Fade_start_task(0xA), state++. 5: when Fade_timer and D_80098788 are both 0: Hud_row5_clear(), state++.
- * 6: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++. 7: f76, f449 and the halfwords at 0x44, 0x46 and 0x48 of the player = 0, mask 0x03 of its f00
+ * 6: when Actor_end_check(pl) is not 0: kind = 3, f09 = 0 of the player, state++. 7: f76, f449 and the halfwords at 0x44, 0x46 and 0x48 of the player = 0, mask 0x03 of its f00
  * cleared, Sce_flag_set(0x1F), f08 = 2, f09 = 0, state = 0. */
 /* Stop the active audio when needed and play the next cue.
  * Flag 0x604 selects the scene exit or the next encounter. */
@@ -741,7 +741,7 @@ void Stg_lake_step_encounter_branch(StgRec *controller) {
                 Moji_stop_slot(0);
                 Cd_enqueue_2(0, 1, 0);
             }
-            func_80053A08(0, 4);
+            Moji_start_stage_message(0, 4);
             Sound_queue_command(0x101, 0, 0);
             controller->f1C = 0;
             controller->state = (controller->state + 1);
@@ -752,11 +752,11 @@ void Stg_lake_step_encounter_branch(StgRec *controller) {
         if (!(D_80098A58 & 0x08000000)) {
             Pool_apply_flags(0x7F, 2);
             if (Sce_flag_test(0x604U) != 0) {
-                func_80053A08(4, 5);
+                Moji_start_stage_message(4, 5);
                 controller->state = 4;
                 return;
             }
-            func_80053A08(4, 6);
+            Moji_start_stage_message(4, 6);
             Sound_queue_command(0x100, 0, 0);
             controller->state = 3;
             return;
@@ -784,7 +784,7 @@ void Stg_lake_step_encounter_branch(StgRec *controller) {
         }
         break;
     case 6:
-        if (func_80042238((u8 *)player) != 0) {
+        if (Actor_end_check((u8 *)player) != 0) {
             player->kind = 3;
             player->f09 = 0;
             controller->state = (controller->state + 1);
@@ -813,12 +813,12 @@ void Hud_row_remove_object(void *);
 void St0b_step_encounter_sound_cue(StgRec *);
 extern u32 St0b_kind_0C_actor;
 
-/* Steps by state (pl is the player; R is the record at St0b_kind_0C_actor). 0: when D_800C1B61[0] is 3: f0C = 0, state++. 1: when Stg_lake_trigger_row_reached(rec, 2) is not 0: func_80053A08(4, 7),
- * f0C++, state++. 2: when Stg_lake_trigger_row_reached(rec, 2) is not 0: when mask 0x800000 of D_80098A58 is set, Moji_stop_slot(4) and Cd_enqueue_2(0, 1, 0); func_80053A08(4, 9),
+/* Steps by state (pl is the player; R is the record at St0b_kind_0C_actor). 0: when D_800C1B61[0] is 3: f0C = 0, state++. 1: when Stg_lake_trigger_row_reached(rec, 2) is not 0: Moji_start_stage_message(4, 7),
+ * f0C++, state++. 2: when Stg_lake_trigger_row_reached(rec, 2) is not 0: when mask 0x800000 of D_80098A58 is set, Moji_stop_slot(4) and Cd_enqueue_2(0, 1, 0); Moji_start_stage_message(4, 9),
  * Hud_row_take(R, 0, 0, 0x50, 0x2C400040), R f0E = 1, f1C = 0, f0B = 0, f0C++, state++. 3: St0b_step_encounter_sound_cue(rec); once R f6E is 0 or below: when Stg_health_bar_lock_if_alive() is not 0
- * (with the same mask test and calls as in step 2), f0B = 0 and state++; otherwise f09 = 5 and state = 0. 4: when func_80042238(pl) is not 0: func_80053A08(0, 0x1F), state++.
+ * (with the same mask test and calls as in step 2), f0B = 0 and state++; otherwise f09 = 5 and state = 0. 4: when Actor_end_check(pl) is not 0: Moji_start_stage_message(0, 0x1F), state++.
  * 5: when mask 0x08000000 of D_80098A58 is clear: Sound_request_mix_fade(0x10), Sound_queue_command(0x101, 0, 0), Fade_start_task(0xA), state++. 6: when Fade_timer and D_80098788 are both 0:
- * R f08 = 2, func_8005D87C(), Hud_row_remove_object(R), state++. 7: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++. 8: Sce_flag_set(0x1D), f08 = 2, f09 = 0,
+ * R f08 = 2, func_8005D87C(), Hud_row_remove_object(R), state++. 7: when Actor_end_check(pl) is not 0: kind = 3, f09 = 0 of the player, state++. 8: Sce_flag_set(0x1D), f08 = 2, f09 = 0,
  * state = 0. While state is below 4 it ends with St0b_enter_mode_5_when_health_bar_empty(rec). */
 /* Register the encounter's HUD row and wait for the tracked actor to lose its HP.
  * Run the exit cues and set scene flag 0x1D when the player is ready. */
@@ -833,7 +833,7 @@ void Stg_lake_step_hud_encounter(StgRec *controller) {
         break;
     case 1:
         if (Stg_lake_trigger_row_reached(controller, 2) != 0) {
-            func_80053A08(4, 7);
+            Moji_start_stage_message(4, 7);
             controller->f0C = controller->f0C + 1;
             controller->state = controller->state + 1;
         }
@@ -844,7 +844,7 @@ void Stg_lake_step_hud_encounter(StgRec *controller) {
                 Moji_stop_slot(4);
                 Cd_enqueue_2(0, 1, 0);
             }
-            func_80053A08(4, 9);
+            Moji_start_stage_message(4, 9);
             Hud_row_take(PS1_P(u8, St0b_kind_0C_actor), 0, 0, 0x50, 0x2C400040);
             PS1_P(StgRec, St0b_kind_0C_actor)->f0E = 1;
             controller->f1C = 0;
@@ -870,8 +870,8 @@ void Stg_lake_step_hud_encounter(StgRec *controller) {
         }
         break;
     case 4:
-        if (func_80042238((u8 *)player) != 0) {
-            func_80053A08(0, 0x1F);
+        if (Actor_end_check((u8 *)player) != 0) {
+            Moji_start_stage_message(0, 0x1F);
             controller->state = controller->state + 1;
         }
         break;
@@ -892,7 +892,7 @@ void Stg_lake_step_hud_encounter(StgRec *controller) {
         }
         break;
     case 7:
-        if (func_80042238((u8 *)player) != 0) {
+        if (Actor_end_check((u8 *)player) != 0) {
             player->kind = 3;
             player->f09 = 0;
             controller->state = controller->state + 1;
@@ -916,7 +916,7 @@ extern s8 D_800B55F9;
 extern s8 D_800C1B11;
 
 /* 0: Actor_action_flags_reset(D_800B51B0), D_800B55F9 = 1, D_800B5325 = 0, Sound_request_mix_fade(0x10); when mask 0x8000000 of D_80098A58 is set, Moji_stop_slot(0) and Cd_enqueue_2(0, 1, 0);
- * func_80053A08(0, 0x12), state++. 1: when that mask is clear: Sound_queue_command(0x101, 0, 0), D_800C1B10 = 10, D_800C1B11 = 0, f08 = 2, f09 = 0, state = 0. */
+ * Moji_start_stage_message(0, 0x12), state++. 1: when that mask is clear: Sound_queue_command(0x101, 0, 0), D_800C1B10 = 10, D_800C1B11 = 0, f08 = 2, f09 = 0, state = 0. */
 void St0b_show_message_12_then_set_game_work_0A(StgRec *h) {
     switch (h->state) {
     case 0:
@@ -928,7 +928,7 @@ void St0b_show_message_12_then_set_game_work_0A(StgRec *h) {
             Moji_stop_slot(0);
             Cd_enqueue_2(0, 1, 0);
         }
-        func_80053A08(0, 0x12);
+        Moji_start_stage_message(0, 0x12);
         h->state = h->state + 1;
         break;
     case 1:

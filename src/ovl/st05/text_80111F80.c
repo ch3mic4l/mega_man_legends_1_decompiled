@@ -27,7 +27,7 @@
 extern u16 Game_stage;
 void Contact_clear_carry_links(s32 arg0);
 void Stg_spawn_list_by_index(s32);
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
@@ -184,7 +184,7 @@ void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 St05_title_continue_callback[], St05_title_continue_camera_script[];
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
@@ -269,7 +269,7 @@ void Stg_actor_shadow_release(StgRec *h);
 extern u32 St05_scene_cue_actor_handlers[];
 void St05_scene_cue_actor_run(ObjHdr *arg0);
 extern u8 D_800C4C4F;
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 void func_80032488(void *);
 void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 St05_offset_actor_handlers[];
@@ -379,7 +379,7 @@ extern u32 St05_mode_object_mode_handlers[];
 void Pool_defer_class20_free(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
-void func_80051B68(u8 *, s32, s32, u32);
+void Hit_queue_test(u8 *, s32, s32, u32);
 void St05_update_mode_object(StgRec *arg0);
 void St05_defer_record_3C0_free_00BC(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
@@ -509,7 +509,7 @@ extern s32 St05_turn_ahead_fix[4];
 /* The work of sub-state 0 of St05_chase_substate_handlers (St05_turn_to_point_ahead_of_linked_object_2264 calls it): the approach of the stage object to the object linked at +0x35C, by its own state +0xA. State 0
  * (first frame): state 1, animation 0, the halfword +0x330 cleared and the countdown at sub-record +4 set to 0x20; the target's 16-bit position (+0x14) and its fixed-point words (+0x1C..+0x28)
  * go to the scratch globals St05_turn_ahead_point / St05_turn_ahead_fix, Position_add_rotated_offset moves that position by 0x100 along the target's heading +0x56, and the turn rate +0x66 is the heading to the target
- * (func_80031BEC from the object to the scratch position, limit 0x800) divided by 32. State 1: the countdown at sub-record +4 steps down; while it is not negative the heading +0x56 turns
+ * (Bearing_step_yaw from the object to the scratch position, limit 0x800) divided by 32. State 1: the countdown at sub-record +4 steps down; while it is not negative the heading +0x56 turns
  * by +0x66, else the object goes to state 2 and takes the heading of the near-object entry at sub-record +0x34. State 2: only the last test. Last (states 0 to 2): bit 0 of the sub-record's
  * flags is set when bit 8 of the flags or bit 0 of +0xF or bit 0 of +0xE is set. */
 void St05_turn_to_point_ahead_of_linked_object(StgRec *obj) {
@@ -525,7 +525,7 @@ void St05_turn_to_point_ahead_of_linked_object(StgRec *obj) {
         *(St05P8 *)St05_turn_ahead_point = *(St05P8 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x35C)) + 0x14); /* PS1-layout: the link is a word (StgRec types its low half f35C) */
         *(St05P16 *)St05_turn_ahead_fix = *(St05P16 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x35C)) + 0x1C); /* PS1-layout */
         Position_add_rotated_offset(St05_turn_ahead_point, St05_turn_ahead_fix, *(s16 *)(PS1_P(u8, *(u32 *)((u8 *)obj + 0x35C)) + 0x56), 0x100, 0, 0); /* PS1-layout */
-        obj->f66 = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)St05_turn_ahead_point, obj->f56, 0x800) >> 5;
+        obj->f66 = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)St05_turn_ahead_point, obj->f56, 0x800) >> 5;
         /* fallthrough */
     case 1:
         if ((s16)(sub->f4.h = sub->f4.h - 1) < 0) {
@@ -611,7 +611,7 @@ extern u8 St05_turn_shoot_delays[];
 extern u8 D_800B51B0[];
 /* Sub-state 3 of the sub-record at +0x328 (St05_chase_substate_handlers[3], f09 = 3; the part that turns toward the player and drops a shot): the sub-record's word +0x54 is set to the address
  * of the player's record every frame. State 0 starts it: state 1, counter +8 cleared, flags bit 2, Chase_reset on the block at sub-record +0x24, the halfword +6 set to 0x5A, and bit 0 of the byte +0xF
- * of the three objects St05_paired_companions / St05_paired_companion_1 / St05_paired_companion_2 set. State 1 picks the side: the turn (func_80031BEC from the object to the player's position +0x14, limit 0x800) decides between the
+ * of the three objects St05_paired_companions / St05_paired_companion_1 / St05_paired_companion_2 set. State 1 picks the side: the turn (Bearing_step_yaw from the object to the player's position +0x14, limit 0x800) decides between the
  * vector index 3 (negative; the pitch angle is the halfword at sub-record +0x40) and 5 (the one at +0x42), whose address goes to +0x3C. State 2 turns the heading +0x56 (limit 0x20) and that pitch angle (Bearing_step_pitch,
  * limit 0x10) toward the vector at +0x3E8 of the player's record; when sub-record +0x38 is 0 and both turns came to less than their limits, state 3 and the countdown +4 is read from the byte table St05_turn_shoot_delays
  * by the byte +3. State 3 keeps turning the pitch; when St05_shooting_turn_kind equals the byte +3, +0x38 is 0 and +0x80 is below 0xC80000, a shot object (Pool_take_class60_actor: byte +0 = 1, +2 = 0x2E, +3 = 0x40 or 0x41
@@ -638,7 +638,7 @@ void Stg_turn_shoot_substate(StgRec *obj) {
         PS1_P(u8, St05_paired_companion_1)[0xF] |= 1;
         PS1_P(u8, St05_paired_companion_2)[0xF] |= 1;
     case 1:
-        if (func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->player) + 0x14), obj->f56, 0x800) < 0) {
+        if (Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->player) + 0x14), obj->f56, 0x800) < 0) {
             sub->muzzle_index = 3;
             sub->aim_pitch_addr = PS1_A(&sub->aim_pitch[0]);
         } else {
@@ -648,7 +648,7 @@ void Stg_turn_shoot_substate(StgRec *obj) {
         obj->state = 2;
     case 2:
         /* muzzle_index is 3 or 5 in the game, but the asm takes any halfword (the functest feeds -2..5): the vector is F180_AT, a byte displacement inside the record (see its definition) */
-        yaw = func_80031BEC(F180_AT(obj, sub->muzzle_index), (SVECTOR *)(PS1_P(u8, sub->player) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x20);
+        yaw = Bearing_step_yaw(F180_AT(obj, sub->muzzle_index), (SVECTOR *)(PS1_P(u8, sub->player) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x20);
         obj->f56 = (obj->f56 + yaw) & 0xFFF;
         pitch = Bearing_step_pitch(F180_AT(obj, sub->muzzle_index), (SVECTOR *)(PS1_P(u8, sub->player) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->aim_pitch_addr), 0x10);
         ang = PS1_P(u16, sub->aim_pitch_addr);
@@ -731,7 +731,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
         Chase_reset((u8 *)obj + 0x34C); /* PS1-layout */
         sub->f4.hs[1] = 0x5A;
     case 1:
-        if (func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->player) + 0x14), obj->f56, 0x800) < 0) {
+        if (Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->player) + 0x14), obj->f56, 0x800) < 0) {
             sub->muzzle_index = 3;
             sub->aim_pitch_addr = PS1_A(&sub->aim_pitch[0]);
         } else {
@@ -741,7 +741,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
         obj->state = 2;
     case 2:
         /* muzzle_index is 3 or 5 in the game, but the asm takes any halfword (the functest feeds -2..5): the vector is F180_AT, a byte displacement inside the record (see its definition) */
-        yaw = func_80031BEC(F180_AT(obj, sub->muzzle_index), (SVECTOR *)(PS1_P(u8, sub->player) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x20);
+        yaw = Bearing_step_yaw(F180_AT(obj, sub->muzzle_index), (SVECTOR *)(PS1_P(u8, sub->player) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x20);
         obj->f56 = (obj->f56 + yaw) & 0xFFF;
         pitch = Bearing_step_pitch(F180_AT(obj, sub->muzzle_index), (SVECTOR *)(PS1_P(u8, sub->player) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->aim_pitch_addr), 0x10);
         pitch_field = PS1_P(u16, sub->aim_pitch_addr);
@@ -845,7 +845,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
 }
 
 /* Sub-state 7 of the sub-record at +0x328 (St05_chase_substate_handlers[7], so StgFn): selected by f09 = 7; no store of 7 into f09 of this object class was found in the overlay's C or asm (the 7 and 8 of Stg_near_selected_mode_set and St05_paired_actor_take_hit belong to the classes with the sub-record at +0x348 and +0x308 and their own tables), so the byte can only come from the object's creation data [A] (docs/pc-card-t9.md, T9ze). State 0 sets the state 1, the byte +0xAC to 1 and
- * clears the counter +8 of the sub-record; state 1 turns the heading +0x56 toward the vector +0x14 of the object St05_paired_companions holds for the byte +0xD (func_80031BEC, limit 0x20) and, when the turn
+ * clears the counter +8 of the sub-record; state 1 turns the heading +0x56 toward the vector +0x14 of the object St05_paired_companions holds for the byte +0xD (Bearing_step_yaw, limit 0x20) and, when the turn
  * comes to 0, goes to state 2 with bit 4 of the byte +0xE set; state 2 waits until that object has the bit 4 of its byte +0xE (state 3) and counts the halfword +0xCA down while it is not 0; state 3
  * does the countdown and, at 0, goes to state 4 with the byte +0xF bit 6 set, +0xAC = 2, the sub-record's halfword +4 = 8 and, in the record St05_paired_throw_object names, the byte +9 = 1 and the halfword +0xA = 0;
  * state 4 counts the halfword +4 down and, below 0, clears the byte +0xAC and the bits 1 and 4 of the byte +0xE and sets the sub-record's flags bit 0. */
@@ -860,7 +860,7 @@ void Stg_step_aimed_signal(StgRec *obj) {
         sub->f8 = 0;
     case 1:
         /* NEEDED (formlint): reread `obj->f0D` x2 cached in a new local of the field's own type: 30 differing lines, size 428 -> 436 B. */
-        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, St05_paired_companions[obj->f0D]) + 0x14), obj->f56, 0x20);
+        yaw = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, St05_paired_companions[obj->f0D]) + 0x14), obj->f56, 0x20);
         obj->f56 = (obj->f56 + yaw) & 0xFFF;
         if ((s16)yaw < 0) {
             break;
@@ -917,7 +917,7 @@ void Stg_step_aimed_companion_release(StgRec *obj) {
         sub->f4.h = 8;
         obj->f0E |= 0x80;
     case 1:
-        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, St05_paired_companions[obj->f0D]) + 0x14), obj->f56, 0x20); /* NEEDED: `obj->f0D` reread: one cached local changes 35 lines, 564 -> 556 B */
+        yaw = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, St05_paired_companions[obj->f0D]) + 0x14), obj->f56, 0x20); /* NEEDED: `obj->f0D` reread: one cached local changes 35 lines, 564 -> 556 B */
         obj->f56 = (obj->f56 + yaw) & 0xFFF;
         if (sub->f4.h == 0) {
             if ((s16)yaw >= 0) {
@@ -982,7 +982,7 @@ void St05_step_near_object_face_player(StgRec *obj) {
         Sound_queue_command_at(0xE2, &obj->pos);
         /* fall through */
     case 2:
-        yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->player) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x80);
+        yaw = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->player) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x80);
         obj->f56 = (obj->f56 + yaw) & 0xFFF;
         pitch_a = Bearing_step_pitch((SVECTOR *)&obj->f180[3], (SVECTOR *)(PS1_P(u8, sub->player) + 0x3E8 /* PS1-layout: the player's vector */), sub->aim_pitch[0], 0x80);
         sub->aim_pitch[0] = (sub->aim_pitch[0] + pitch_a) & 0xFFF;
@@ -1082,14 +1082,14 @@ typedef struct {
 } St05Rec308;
 PS1_LAYOUT(St05Rec308, 0x58);
 extern u32 St05_paired_actor_frame_handlers[];
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
+s32 Nearobj_append_single(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 /* Entry 0 of the dispatch table St05_pool_20_kind_1C_subhandlers: the per-frame step of a stage object with a sub-record at +0x308 (the twin of Stg_roamer_frame for the +0x348 kind). It runs
  * the object's mode routine St05_paired_actor_frame_handlers[f08] (also once ahead of the first frame, when the mode is 0), copies the position pairs (+0x14 -> +0x2C, +0x1C.. -> +0x34..,
  * +0x54 -> +0x5C) as the "previous frame" values, sets f15E to 0x4210 and f30A to a random number, then animates (Actor_anim_select_no_yaw_pose when the animation byte
  * fAC changed, else Actor_anim_step_pose), turns the angle at +0x4E of the sub-record by a quarter of the turn rate f44 (negated when bit 8 of the sub-record's flags is set),
  * and publishes that angle (and its double) in the scratchpad words 0x138 / 0x148 for the draw. Bit 1 of f00 starts an effect (Shadow_queue_actor); bit 0 with bit 3 of
- * the flags queues the shadow record func_800341BC at the position +0x180 lowered by 0x40. The word at +0x14 of the sub-record is cleared at the end. Which
+ * the flags queues the shadow record Nearobj_append_single at the position +0x180 lowered by 0x40. The word at +0x14 of the sub-record is cleared at the end. Which
  * objects use it was not seen on screen. */
 void St05_step_paired_actor_frame(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -1126,7 +1126,7 @@ void St05_step_paired_actor_frame(ObjHdr *h) {
     if ((obj->f00 & 1) && (sub->flags & 8)) {
         sub->pos = *(P8 *)((u8 *)obj + 0x180); /* PS1-layout */
         sub->pos.b -= 0x40;
-        func_800341BC((u8 *)&sub->pos, 0xC8, 0, 0x8000, ((u8 *)obj)[1], (u8 *)sub + 0x14 /* PS1-layout */, sub->f8 | 0x4880000, 0x800000, 0);
+        Nearobj_append_single((u8 *)&sub->pos, 0xC8, 0, 0x8000, ((u8 *)obj)[1], (u8 *)sub + 0x14 /* PS1-layout */, sub->f8 | 0x4880000, 0x800000, 0);
     }
     sub->f14 = 0;
 }
@@ -1253,5 +1253,5 @@ void Stg_init_actor_companion(StgRec *obj) {
     sub->f54 = 0x140;
     sub->f50 = 0;
     sub->f4B = 0;
-    func_800322A8((u8 *)obj, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)obj, 0, 0);
 }

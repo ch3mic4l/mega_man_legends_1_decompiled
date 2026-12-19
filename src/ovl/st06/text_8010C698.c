@@ -18,7 +18,7 @@ void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void Stg_npc_turn_back_after_hits(StgRec *arg0, s32 arg1);
 void Stg_npc_set_turn_rate(StgRec *arg0, s32 arg1);
 
-/* The same body as st1b Stg_roaming_npc_step (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
+/* The same body as st1b Stg_roaming_npc_step (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add Bearing_step_yaw(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by Bearing_step_toward_angle). `probe` is the value the probe helper fills in and its consumer reads; its meaning
  * is not read. The actor is unidentified; the name says what the handler does (slot 0 of the NPC handler table, the roaming NPC). */
 void Stg_roaming_npc_step(StgRec *actor, s32 param) {
@@ -36,7 +36,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 param) {
     switch (actor->f08) {
     case 0:
         Stg_talk_npc_setup(actor);
-        func_800322A8((u8 *)actor, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 1, 0);
         Stg_set_slot01_flags(actor, 0U);
         Stg_set_slot2_flag(actor, 1U);
         actor->f08 = 1;
@@ -74,7 +74,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 param) {
         break;
     case 3:
         /* NEEDED: Dropping the signed halfword cast changes 40 lines (1088 -> 1080 B). */
-        turn = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64);
+        turn = (s16)Bearing_step_yaw((SVECTOR *)&pl->pos, (SVECTOR *)&actor->pos, actor->f56, actor->f64);
         probe = turn;
         actor->f56 = (actor->f56 + turn) & 0xFFF;
         /* NEEDED: Removing the byte mask changes 38 lines (1088 -> 1084 B). */
@@ -93,7 +93,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 param) {
         anim_frame = actor->fA4;
         if (anim_frame == 0 || anim_frame == 8) {
             Sound_queue_command_at(0x109, &actor->pos);
-            func_800322A8((u8 *)actor, 4, 0);
+            Actor_anim_select_yaw_pose((u8 *)actor, 4, 0);
             Stg_set_slot01_flags(actor, 1U);
             Stg_set_slot2_flag(actor, 1U);
             actor->vel_y = -0x100;
@@ -115,7 +115,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 param) {
         break;
     case 5:
         if (actor->fA7 < 0) {
-            func_800322A8((u8 *)actor, 3, 0);
+            Actor_anim_select_yaw_pose((u8 *)actor, 3, 0);
             Stg_set_slot01_flags(actor, 1U);
             Stg_set_slot2_flag(actor, 0U);
             actor->f08 = actor->f08 + 1;
@@ -168,9 +168,9 @@ void Stg_roaming_npc_step(StgRec *actor, s32 param) {
 
 s32 Stg_talk_npc_wait_select(StgRec *);
 
-/* Switch on the mode f08 (+0x08), then func_80051B68(record, 1, -1, 0). 0: Stg_talk_npc_setup and next mode. 1: next mode once
- * Stg_talk_npc_wait_select is non-zero. 2: turns f56 (+0x56) towards Player_work's pos by func_80031BEC(..., f56, f64) and, when
- * the turn is 0 and Camera_is_blending() is 0, plays func_80053A08(0, 0x2A), func_800322A8(record, 8, 0), clears f09 and goes to
+/* Switch on the mode f08 (+0x08), then Hit_queue_test(record, 1, -1, 0). 0: Stg_talk_npc_setup and next mode. 1: next mode once
+ * Stg_talk_npc_wait_select is non-zero. 2: turns f56 (+0x56) towards Player_work's pos by Bearing_step_yaw(..., f56, f64) and, when
+ * the turn is 0 and Camera_is_blending() is 0, plays Moji_start_stage_message(0, 0x2A), Actor_anim_select_yaw_pose(record, 8, 0), clears f09 and goes to
  * the next mode. 3: once mask 0x08000000 of D_80098A58 is clear, Camera_move_end_scene_restore() and next mode. 4: when
  * Camera_is_blending() is 0 clears mask 0x40 of the player's byte +0xBD, ORs 2 into its f00 and returns to mode 1.
  * Slot 1 of the two-entry actor handler table St06_actor_slot_handlers. */
@@ -189,12 +189,12 @@ void Stg_talk_npc_step(StgRec *r, s32 param2) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        turn = Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
         r->f56 = (r->f56 + turn) & 0xFFF;
         if (((u32)turn << 0x10) == 0) {
             if (Camera_is_blending() == 0) {
-                func_80053A08(0, 0x2A);
-                func_800322A8((u8 *)r, 8, 0);
+                Moji_start_stage_message(0, 0x2A);
+                Actor_anim_select_yaw_pose((u8 *)r, 8, 0);
                 r->f09 = 0;
                 r->f08 = r->f08 + 1;
             }
@@ -214,7 +214,7 @@ void Stg_talk_npc_step(StgRec *r, s32 param2) {
         }
         break;
     }
-    func_80051B68((u8 *)r, 1, -1, 0U);
+    Hit_queue_test((u8 *)r, 1, -1, 0U);
 }
 
 /* Sets the sub-record at +0x348 (StgSubTail): f18 = 0, the halfword at +0x1A = a turn value and the halfword at +0x1C = 0.
@@ -250,8 +250,8 @@ void Stg_npc_set_turn_rate(StgRec *r, s32 turn_flags) {
 }
 
 /* Picks the mode f08 (+0x08) from the distance Actor_position_distance(Player_work, record). Under 0x190: mode 4. From 0x190 to
- * under 0x258: mode 3, entered once with func_800322A8(record, 2, 0), Stg_set_slot01_flags(record, 0) and Stg_set_slot2_flag(record, 1).
- * 0x258 or more: mode 1 unless already 1 or 2, entered once with func_800322A8(record, 1, 0) and the same two calls.
+ * under 0x258: mode 3, entered once with Actor_anim_select_yaw_pose(record, 2, 0), Stg_set_slot01_flags(record, 0) and Stg_set_slot2_flag(record, 1).
+ * 0x258 or more: mode 1 unless already 1 or 2, entered once with Actor_anim_select_yaw_pose(record, 1, 0) and the same two calls.
  * Called by the NPC state machine at slot 0 of the talking NPC's table: picks f08 (1, 3 or 4) by the player's distance, starting the matching animation. */
 void Stg_npc_pick_mode_by_distance(StgRec *r) {
     u32 dist;
@@ -265,13 +265,13 @@ void Stg_npc_pick_mode_by_distance(StgRec *r) {
         } else if (r->f08 != 3) {
             r->f08 = 3;
             /* the three calls are repeated in both arms: a shared tail changes the branch layout */
-            func_800322A8((u8 *)r, 2, 0);
+            Actor_anim_select_yaw_pose((u8 *)r, 2, 0);
             Stg_set_slot01_flags(r, 0);
             Stg_set_slot2_flag(r, 1);
         }
     } else if ((u32)(r->f08 - 1) >= 2) {
         r->f08 = 1;
-        func_800322A8((u8 *)r, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 1, 0);
         Stg_set_slot01_flags(r, 0);
         Stg_set_slot2_flag(r, 1);
     }
@@ -311,8 +311,8 @@ s32 Stg_talk_npc_wait_select(StgRec *r) {
         pos = (SVECTOR *)&r->pos;
         ppos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
-        r->f64 = ((s16)func_80031BEC(pos, ppos, r->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, r->f56, 0x800) >> 3)
-                                                                     : ((s16)func_80031BEC(pos, ppos, r->f56, 0x800) >> 3);
+        r->f64 = ((s16)Bearing_step_yaw(pos, ppos, r->f56, 0x800) < 0) ? ((u32)-(s16)Bearing_step_yaw(pos, ppos, r->f56, 0x800) >> 3)
+                                                                     : ((s16)Bearing_step_yaw(pos, ppos, r->f56, 0x800) >> 3);
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
@@ -379,7 +379,7 @@ void Stg_npc_rise_away_run(StgRec *rec) {
     PS1_FN(StgFn, St06_npc_rise_away_handlers[rec->f08])(rec);
 }
 
-/* Stg_talk_npc_setup(record); func_800322A8(record, 3, rand() & 3); Stg_set_slot01_flags(record, 1); Stg_set_slot2_flag(record, 0);
+/* Stg_talk_npc_setup(record); Actor_anim_select_yaw_pose(record, 3, rand() & 3); Stg_set_slot01_flags(record, 1); Stg_set_slot2_flag(record, 0);
  * f46 (+0x46) = -0x10, f74 (+0x74) = 1, pos.y -= 0x50 with f20 (+0x20) = pos.y << 16, next mode f08, then
  * Sound_queue_command_at(0x109, &pos).
  * Slot 0 of the rise-away actor's two-entry state table St06_npc_rise_away_handlers (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
@@ -388,7 +388,7 @@ void Stg_npc_rise_away_init(StgRec *r) {
     u8 next_mode; /* u8: u32 or s32 differ in 8 lines */
 
     Stg_talk_npc_setup(r);
-    func_800322A8((u8 *)r, 3, rand() & 3);
+    Actor_anim_select_yaw_pose((u8 *)r, 3, rand() & 3);
     Stg_set_slot01_flags(r, 1U);
     Stg_set_slot2_flag(r, 0U);
     next_mode = r->f08 + 1;

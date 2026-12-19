@@ -19,7 +19,7 @@ void Thing_step(Rec *rec) {
     if ((s8)ramp[2] >= 0x10) {
         ramp[2] = 0x10; /* PS1-layout */
     }
-    rec->f44 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
+    rec->f44 = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
     rec->f10 = 1;
     rec->f12 = 2;
 }
@@ -129,8 +129,8 @@ def test_moved_unchanged_line_is_clean(repo):
     r, base = repo
     # the D_800B51C4 statement moves below the two stores, unchanged; a line above it shifts everything by one
     moved = BASE_C.replace(
-        "    rec->f44 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);\n    rec->f10 = 1;\n    rec->f12 = 2;\n",
-        "    rec->f10 = 1;\n    rec->f12 = 2;\n    rec->f44 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);\n")
+        "    rec->f44 = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);\n    rec->f10 = 1;\n    rec->f12 = 2;\n",
+        "    rec->f10 = 1;\n    rec->f12 = 2;\n    rec->f44 = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);\n")
     commit(r, "/* new header line */\n" + moved, "reorder")
     assert run(r, base)[0] == []
     # followed to its new place: a later change there is still found, at its BASE line number

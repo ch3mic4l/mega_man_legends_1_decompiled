@@ -129,13 +129,13 @@ void Stg_run_row_handler_c(StgHdlRec *h) {
 }
 
 /* Scene mode 0x1A (main Scene_mode_handlers[0x1A]), the City Hall license scene, stepped by the scene record's step byte +4.
- * Waits for func_80042238 on the player, sets the scene up (St06_setup_scene_spawn_two_actors), then runs the script rows and the player's script
+ * Waits for Actor_end_check on the player, sets the scene up (St06_setup_scene_spawn_two_actors), then runs the script rows and the player's script
  * until the rows end (to step 11) or Scene_check_skip_request reports input (step 10: stops message 0, queues Cd_enqueue_2, sets flag
  * 0x52B). Step 11 restores the player and camera and calls Game_advance_pending_chapter (chapter 1 -> 2). */
 void St06_step_license_scene(StgHdlRec *scene) {
     switch (scene->pad0[4]) {
     case 0:
-        if (func_80042238(D_800B51B0) != 0) {
+        if (Actor_end_check(D_800B51B0) != 0) {
             St06_setup_scene_spawn_two_actors(scene);
             Camera_step_scene_script();
             scene->pad0[4] += 1;
@@ -201,7 +201,7 @@ void St06_set_city_hall_entry_request(s16 x, s16 y, s16 z, s16 heading) {
 extern u8 D_8009F108[];
 extern s8 D_800C1B88;
 
-/* When func_80042238(Player_work) is non-zero: scans the 16 slots of D_8009F108 (0x3C0 bytes each) for the first with a
+/* When Actor_end_check(Player_work) is non-zero: scans the 16 slots of D_8009F108 (0x3C0 bytes each) for the first with a
  * non-zero first byte and byte 2 == 5 and stores the slot's address in f24 (+0x24) (the address past the 16th slot if none
  * matches). Then D_800C1B88 = 1, D_800C1B89[0] = 6, D_800C1B8A[0] = 0, ORs 0x20 into D_800B526D and clears 0x40, calls
  * Sce_flag_set with 0x318, 0x319 and 0x31A, sets St06_scene_camera_moved = 0, clears f05, f06 and f07 and steps f04. */
@@ -209,7 +209,7 @@ void St06_setup_city_hall_scene(StgRec *r) {
     s32 i;
     u8 *slot;
 
-    if (func_80042238(D_800B51B0) != 0) {
+    if (Actor_end_check(D_800B51B0) != 0) {
         i = 0;
         slot = D_8009F108;
         for (; i < 16; i++) {
@@ -248,7 +248,7 @@ typedef struct {
 PS1_LAYOUT(StgCamObj, 0x4C);
 
 /* The scripted scene with the object at r->f24 (rec) and the one at r->f28 (step +5 = r->f05, phase +4 = r->f04): camera moves
- * and messages (func_80053A08) in turn, the object made at step 5 (it becomes r->f24), the two objects of step 7 (stored at +0x28 and
+ * and messages (Moji_start_stage_message) in turn, the object made at step 5 (it becomes r->f24), the two objects of step 7 (stored at +0x28 and
  * +0x2C), the player placed beside rec at step 8, rec turning to the other object, then the player turned and walked off; phase 1 ends
  * with Moji_stop_slot and Cd_enqueue_2 once the scene and the messages are idle. */
 /* Step the City Hall scene's camera, dialogue and actors.
@@ -271,7 +271,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
 
     switch (scene->f05) {
     case 0:
-        func_80053A08(0, 0x15);
+        Moji_start_stage_message(0, 0x15);
         scene->f05++;
         break;
     case 1:
@@ -291,7 +291,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
         if (Camera_is_blending() == 0) {
             lead_actor->f0E = 8;
             lead_actor->f0D = 1;
-            func_80053A08(0, 0x16);
+            Moji_start_stage_message(0, 0x16);
             scene->f05++;
         }
         break;
@@ -344,7 +344,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
         if (Fade_timer == 0) {
             lead_actor->f0E = 8;
             lead_actor->f0D = 1;
-            func_80053A08(0, 0x6C);
+            Moji_start_stage_message(0, 0x6C);
             scene->f05++;
         }
         break;
@@ -414,14 +414,14 @@ void Stg_city_hall_step_scene(StgRec *scene) {
     case 9:
         from_pos = (SVECTOR *)&lead_actor->pos;
         to_pos = (SVECTOR *)&PS1_P(StgRec, scene->f28)->pos;
-        func_80031BEC(from_pos, to_pos, lead_actor->f56, 0x40); /* the first turn step's result is not used (two calls in the original) */
+        Bearing_step_yaw(from_pos, to_pos, lead_actor->f56, 0x40); /* the first turn step's result is not used (two calls in the original) */
         if (lead_actor->f56 < 0x200) {
-            turn = func_80031BEC(from_pos, to_pos, lead_actor->f56, 0x40);
+            turn = Bearing_step_yaw(from_pos, to_pos, lead_actor->f56, 0x40);
             if (turn > 0) {
                 lead_actor->f56 += turn;
             }
         } else {
-            func_80053A08(0, 0x6D);
+            Moji_start_stage_message(0, 0x6D);
             scene->f05++;
         }
         break;
@@ -439,17 +439,17 @@ void Stg_city_hall_step_scene(StgRec *scene) {
             camera->at[0] += 3223552.0;
             camera->at[1] += 0x20000;
         }
-        turn_to_player = func_80031BEC((SVECTOR *)&lead_actor->pos, (SVECTOR *)&player->pos, lead_actor->f56, 0x40);
+        turn_to_player = Bearing_step_yaw((SVECTOR *)&lead_actor->pos, (SVECTOR *)&player->pos, lead_actor->f56, 0x40);
         lead_actor->f56 += turn_to_player;
         if (scene->f10 == 0 && (s16)turn_to_player == 0) {
-            func_80053A08(0, 0x6E);
+            Moji_start_stage_message(0, 0x6E);
             player->f448 = 0x32;
             scene->f05++;
         }
         break;
     case 12:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80053A08(0, 0x6F);
+            Moji_start_stage_message(0, 0x6F);
             lead_actor->f0E = 8;
             lead_actor->f0D = 1;
             scene->f05++;
@@ -457,14 +457,14 @@ void Stg_city_hall_step_scene(StgRec *scene) {
         break;
     case 13:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80053A08(0, 0x70);
+            Moji_start_stage_message(0, 0x70);
             player->f448 = 0x32;
             scene->f05++;
         }
         break;
     case 14:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80053A08(0, 0x71);
+            Moji_start_stage_message(0, 0x71);
             lead_actor->f0E = 8;
             lead_actor->f0D = 1;
             scene->f05++;
@@ -472,7 +472,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
         break;
     case 15:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80053A08(0, 0x72);
+            Moji_start_stage_message(0, 0x72);
             player->f448 = 0x32;
             scene->f05++;
         }
@@ -549,12 +549,12 @@ void Stg_dispatch_f04_d(StgRec *obj) {
     PS1_FN(StgFn, St06_player_restore_scene_phases[obj->f04])(obj);
 }
 
-/* At f10 (+0x10) == 0: Sce_flag_clear(f06 + 0x243) and func_80053A08(0, 0x49). Once mask 0x08000000 of D_80098A58 is clear:
+/* At f10 (+0x10) == 0: Sce_flag_clear(f06 + 0x243) and Moji_start_stage_message(0, 0x49). Once mask 0x08000000 of D_80098A58 is clear:
  * Fade_start_task(9), clears the state byte (+0x0A) and calls Scene_advance_script_record(). */
 void St06_cue_message_49_then_advance(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         Sce_flag_clear(((StgRec *)h)->f06 + 0x243);
-        func_80053A08(0, 0x49);
+        Moji_start_stage_message(0, 0x49);
     }
     if (!(D_80098A58 & 0x08000000)) {
         Fade_start_task(9);
@@ -596,11 +596,11 @@ void Stg_scene_cue_arm_skip_after_fade(StgHdlRec *h) {
     }
 }
 
-/* At f10 (+0x10) == 1: func_80053A08(0, 0x4A) and f0E = 8, f0D = 1 on the record whose pointer is word f06 of the table at
+/* At f10 (+0x10) == 1: Moji_start_stage_message(0, 0x4A) and f0E = 8, f0D = 1 on the record whose pointer is word f06 of the table at
  * +0x24. At f10 == 0x3D calls Scene_advance_script_record(). */
 void St06_cue_actor_text_at_start(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 1) {
-        func_80053A08(0, 0x4A);
+        Moji_start_stage_message(0, 0x4A);
         PS1_P(StgRec, *(u32 *)((u8 *)h + 0x24 + ((StgRec *)h)->f06 * 4))->f0E = 8; /* PS1-layout */
         PS1_P(StgRec, *(u32 *)((u8 *)h + 0x24 + ((StgRec *)h)->f06 * 4))->f0D = 1; /* PS1-layout */
     }
@@ -617,7 +617,7 @@ void St06_wait_message_from_B6_then_advance_script(StgHdlRec *h) {
     }
 }
 
-/* At f10 (+0x10) == 1: if (s8)St06_find_set_flag_243_to_245() is not -1, func_80053A08(0, 0x4B) and f0E = 8, f0D = 1 on the record whose
+/* At f10 (+0x10) == 1: if (s8)St06_find_set_flag_243_to_245() is not -1, Moji_start_stage_message(0, 0x4B) and f0E = 8, f0D = 1 on the record whose
  * pointer is word f06 of the table at +0x24; otherwise Fade_start_task(9), state byte (+0x0A) = 0 and f04 = 4. At any other
  * f10, once mask 0x08000000 of D_80098A58 is clear: Fade_start_task(9), state byte = 0 and Scene_advance_script_record(). */
 void St06_step_message_4B_cue(StgHdlRec *h) {
@@ -626,7 +626,7 @@ void St06_step_message_4B_cue(StgHdlRec *h) {
     rec = (u8 *)(StgRec *)h; /* PS1-layout: rec[6] indexes the word table at 0x24 */
     if (((StgRec *)h)->f10 == 1) {
         if ((s8)St06_find_set_flag_243_to_245() != -1) { /* formlint: cast `(s8)` removed would give 6 differing lines, 212 -> 204 B */
-            func_80053A08(0, 0x4B);
+            Moji_start_stage_message(0, 0x4B);
             PS1_P(StgRec, *(u32 *)((((StgRec *)h)->f06 * 4) + rec + 0x24))->f0E = 8; /* PS1-layout: the word table at 0x24, indexed by f06 */
             PS1_P(StgRec, *(u32 *)((((StgRec *)h)->f06 * 4) + rec + 0x24))->f0D = 1; /* PS1-layout: the word table at 0x24, indexed by f06 */
             return;

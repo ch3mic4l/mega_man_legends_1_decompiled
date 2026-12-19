@@ -437,7 +437,7 @@ typedef struct {
     u8 f08;         /* 0x08, the phase: the index into the handler table */
     u8 pad09[2];
     u8 f0B;         /* 0x0B, a frame counter (the kick counts it down, the projectile up) */
-    u8 f0C;         /* 0x0C, a near-object ID (func_80036294's argument) */
+    u8 f0C;         /* 0x0C, a near-object ID (Nearobj_lookup_id's argument) */
     s8 f0D;         /* 0x0D, the near-object mask slot (lb) */
     u8 pad0E[6];
     StgPos pos;     /* 0x14, the position */
@@ -467,7 +467,7 @@ void Weapon_kick_init(u8 *rec) {
     /* PS1-layout: rec bytes +8/+B/+C/+D/+E, halfword +1A, words +78/+C4/+C8,
      * positions +14/+2C; near_obj word +198 and positions +400/+418. */
     rec[0xE] = *(u16 *)(rec + 0x1A);
-    near_obj = func_80036294(rec[0xC]);
+    near_obj = Nearobj_lookup_id(rec[0xC]);
     *(s32 *)(near_obj + 0x198) = 0;
     Nearobj_mask_clear(*(s8 *)(rec + 0xD));
     rec[0xB] = 0xB;
@@ -489,8 +489,8 @@ void Weapon_kick_init(u8 *rec) {
  * A hit spawns the hit effect, marks the target and advances to cleanup.
  * On frames without a hit, queues the current contact. The original looks up the target twice. */
 void Weapon_kick_step(u8 *kick) {
-    u8 *target = func_80036294(((WeaponObj *)kick)->f0C);
-    u8 *position_source = func_80036294(((WeaponObj *)kick)->f0C);
+    u8 *target = Nearobj_lookup_id(((WeaponObj *)kick)->f0C);
+    u8 *position_source = Nearobj_lookup_id(((WeaponObj *)kick)->f0C);
 
     *(StgPos *)(kick + 0x2C) = *(StgPos *)(position_source + 0x14); /* PS1-layout */
     ((WeaponObj *)kick)->f0B -= 1;
@@ -509,7 +509,7 @@ void Weapon_kick_step(u8 *kick) {
 
 /* Kick state 2 clears the target's hit marker and releases the kick record. */
 void Weapon_kick_finish(u8 *kick) {
-    u8 *target = func_80036294(((WeaponObj *)kick)->f0C);
+    u8 *target = Nearobj_lookup_id(((WeaponObj *)kick)->f0C);
 
     *(s32 *)(target + 0x198) = 0; /* PS1-layout */
     Pool_defer_child_effect_free(kick);
@@ -524,7 +524,7 @@ void Weapon_kick_finish(u8 *kick) {
 void Weapon_kick_queue_contact(u8 *kick) {
     /* PS1-layout: effect ID +0xC, side +0xE and positions +0x14/+0x2C, target positions +0x400/+0x418. */
     s32 target_id = *(s8 *)(kick + 0xC);
-    u8 *target = func_80036294(target_id & 0xFF);
+    u8 *target = Nearobj_lookup_id(target_id & 0xFF);
 
     /* PS1-layout: selected side +0xE and current contact position +0x14. */
     if (*(s8 *)(kick + 0xE) != 0) {

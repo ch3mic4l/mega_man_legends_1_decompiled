@@ -2,7 +2,7 @@
  * Asm 80101524 calls Table_lookup_entry_stage(rec, NULL), then stores 0x02000200 at +0x158
  * and 0x42100200 at +0x15C
  * and sets the overlay words St15_vertex_schedule_10_11 / St15_vertex_schedule_12_13 to the address St15_vertex_schedules_10_13_entries
- * then calls func_800322A8(rec, 0, 0)
+ * then calls Actor_anim_select_yaw_pose(rec, 0, 0)
  * and last bumps byte +8 (lbu/addiu/sb, wraps at 0xFF). */
 #include "functest.h"
 #include "wraps.h"
