@@ -572,7 +572,7 @@ PS1_LAYOUT(St08Rec, 0x50);
 /* Init: ORs mask 6 into f00, calls Table_lookup_entry_stage with the record and &f03, sets the six words m[0..5] to 0x1000,0,0x1000,0,0x1000,0, clears f30/f34, builds a Y rotation matrix at +0x18 from f0F << 10, sets f40 = 0x808080, f10 = address of D_801143A8, clears f48/f4C and advances f08. */
 void St08_init_y_turned_model_object(StgRec *r) {
     St08Rec *o = (St08Rec *)r;
-    /* unused frame slot shared with the sibling functions Stg_award_a_init, Stg_award_b_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_award_a_init, Stg_award_b_init (defined in st08/text_8010B248.c, not in this file): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused frame-size local: the original's frame is 0x10 bytes larger */
 
     o->flag |= 6;
