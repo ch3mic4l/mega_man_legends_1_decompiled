@@ -7,7 +7,8 @@ tree and the task's retained runs, printed as Markdown ready to paste, so the co
 
 TIP defaults to HEAD; both are read in the tree (default: the current directory's worktree). Printed, in this order:
 
-  `Review range: `BASE..TIP`` with both full shas: the field tools/reportlint.py reads ([T2] the tip is HEAD, [M1] two revisions).
+  `Review range: `BASE..TIP`` with both full shas: the field tools/reportlint.py reads ([T2] the tip is HEAD, [M1] two revisions);
+      when TIP is BASE (a report-only or research task, no commit) `Review range: `BASE..BASE` (empty: report only)` (m7-retrotool35).
   `## Commits`: the range's first-parent commits, oldest first, `- `sha10` subject`; a merge is marked with the parent(s) it merged
       and whether that parent is on master (a Step 0 merge); then git's `--shortstat` line of BASE..TIP.
   `## Tiers`: every game function whose tier moved in the range (tools/demotecheck.py `measure`: both revisions' C through the
@@ -279,7 +280,9 @@ def tested_line(tip, farm_line=None, tip_run=None):
 
 def fill(tree, base, tip, task=None, brief=None, report=None, tiers=True, want_progress=True, farm_line=None, snapshot=None):
     """The Markdown, as a list of lines."""
-    lines = [f"Review range: `{base}..{tip}`", ""]
+    # m7-retrotool35 (retro 2026-12-19 #2): a report-only or research task (no commit: BASE is TIP) gets its field already filled, the base
+    # twice with reportlint's marker, so [Y1] and [M1] read a declared empty range instead of a missing one
+    lines = [f"Review range: `{base}..{tip}`" + (" (empty: report only)" if base == tip else ""), ""]
     lines += commit_section(tree, base, tip)
     if tiers:
         lines += tier_section(tree, base, tip, want_progress)

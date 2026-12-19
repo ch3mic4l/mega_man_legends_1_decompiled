@@ -110,6 +110,31 @@ def test_without_task_the_checks_section_says_how(tree):
     assert sec[2].startswith("reportfill: no `--task`: run each check through `tools/checksummary.py run")
 
 
+def test_an_empty_range_prints_the_report_only_field_filled(tree):
+    """m7-retrotool35 (retro 2026-12-19 #2): BASE is TIP (a report-only or research task): the field is the base twice, marked; a range
+    with commits keeps the plain field (control)."""
+    head, base = git(tree, "rev-parse", "HEAD"), git(tree, "rev-parse", "master~1")
+    code, out = fill(tree, head, "--no-tiers")
+    assert code == 0 and out[0] == f"Review range: `{head}..{head}` (empty: report only)"
+    assert "- none (the range holds no commit)" in out
+    assert fill(tree, "HEAD", "HEAD", "--no-tiers")[1][0] == f"Review range: `{head}..{head}` (empty: report only)"   # names resolve first
+    assert fill(tree, base, "--no-tiers")[1][0] == f"Review range: `{base}..{head}`"
+
+
+def test_the_filled_report_only_parts_pass_reportlint_pre_review_range_rules(tree, capsys):
+    """The filled empty range clears [Y1] and [M1] under --pre-review; the same report without the field gets [Y1] (control)."""
+    head = git(tree, "rev-parse", "HEAD")
+    _, out = fill(tree, head, "--no-tiers")
+    report = tree / ".team/m7-x-r1-report.md"
+    report.write_text("# Report m7-x r1\n\n- Landed: a survey, no commit.\n\n" + "\n".join(out) + "\n\nSTATUS: DONE\n")
+    reportlint.main([str(report), "--pre-review", "--tree", str(tree)])
+    text = capsys.readouterr().out
+    assert "[Y1]" not in text and "[M1]" not in text, text
+    report.write_text("# Report m7-x r1\n\n- Landed: a survey, no commit.\n\n" + "\n".join(out[1:]) + "\n\nSTATUS: DONE\n")
+    reportlint.main([str(report), "--pre-review", "--tree", str(tree)])
+    assert "[Y1]" in capsys.readouterr().out
+
+
 def test_the_filled_parts_pass_reportlints_range_and_tested_rules(tree):
     """A report made of the filled parts, a summary and the status line: no [T1] [T2] [M1] [S1] finding."""
     base = git(tree, "rev-parse", "master~1")

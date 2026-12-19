@@ -698,11 +698,46 @@ def test_y1_only_the_field_counts(line, finding):
         assert len(found) == 1 and finding in found[0][2] and found[0][1] == 6 and "lists 1 commit line(s)" in found[0][2], found
 
 
-def test_y1_a_report_that_lists_no_commit_has_no_finding():
-    text = ("# r\n## Summary\n- survey only, no commit; commit `1a2b3c4d5e` of lane3 was read\n## Commits\n- none (the range holds no commit)\n"
-            "## Checks\n- 20261217 rows, 1048576 B\n| 1048576 | bytes |\n- defaced\n```\n- `1a2b3c4d5e` pasted log outside a commit section\n```\n"
-            "Tested: 1a2b3c4d5e (make check)\nSTATUS: DONE\n")
-    assert rp.listed_commits(rp.report_lines(text)) == [] and y1(text) == []
+Y1_NO_COMMIT = ("# r\n## Summary\n- survey only, no commit; commit `1a2b3c4d5e` of lane3 was read\n{field}## Commits\n- none (the range holds no commit)\n"
+                "## Checks\n- 20261217 rows, 1048576 B\n| 1048576 | bytes |\n- defaced\n```\n- `1a2b3c4d5e` pasted log outside a commit section\n```\n"
+                "Tested: 1a2b3c4d5e (make check)\nSTATUS: DONE\n")
+
+
+def test_y1_a_report_that_lists_no_commit_needs_the_field_too():
+    """m7-retrotool35 (retro 2026-12-19 #2): the no-commit exemption is gone: a report-only or research report with no field is a
+    finding that names the empty-range form; the filled form (reportfill's) or any valid field clears it."""
+    text = Y1_NO_COMMIT.format(field="")
+    assert rp.listed_commits(rp.report_lines(text)) == []
+    found = y1(text)
+    assert len(found) == 1 and found[0][1] == 1, found
+    assert "lists no commit and has no `Review range:` line" in found[0][2] and "`Review range: `BASE..BASE` (empty: report only)`" in found[0][2]
+
+
+@pytest.mark.parametrize("field", [
+    "Review range: `1a2b3c4d5e..1a2b3c4d5e` (empty: report only)\n",     # the filled report-only form
+    "Review range: 1a2b3c4d5e..1a2b3c4d5e (empty: report only)\n",       # no backticks
+    "Review range: `aaaa111..bbbb222`\n",                                 # any field: [M1] judges its value with a tree
+])
+def test_y1_a_report_that_lists_no_commit_clears_with_a_field(field):
+    assert y1(Y1_NO_COMMIT.format(field=field)) == []
+
+
+def test_y1_a_report_that_lists_no_commit_with_only_a_range_line():
+    found = y1(Y1_NO_COMMIT.format(field="Range: `1a2b3c4d5e..1a2b3c4d5e`\n"))
+    assert len(found) == 1 and found[0][1] == 4 and "lists no commit and has only a `Range:` line (line 4)" in found[0][2], found
+
+
+@pytest.mark.parametrize("value,want", [
+    ("`1a2b3c4..1a2b3c4` (empty: report only)", True),
+    ("1a2b3c4..1a2b3c4 (Empty: Report Only)", True),
+    ("`1a2b3c4..1a2b3c4` ( empty : report only )", True),
+    ("`1a2b3c4..1a2b3c4`", False),
+    ("`1a2b3c4..1a2b3c4` (empty)", False),                 # the marker is the whole phrase, never a part of it
+    ("`1a2b3c4..1a2b3c4` empty: report only", False),      # without its brackets
+])
+def test_empty_range_marker_forms(value, want):
+    assert rp.empty_range_marked([f"Review range: {value}"]) is want
+    assert rp.empty_range_marked([f"Range: {value}"]) is False          # only the field carries the marker
 
 
 def test_y1_listed_commits_shapes():
@@ -795,7 +830,9 @@ def test_y1_a_sha_range_on_a_range_line_alone_lists_no_commit(value):
     """A report whose only commit mention is `Range: A..B` lists no commit: no [Y1]; the advisory `Range:` warning is its
     whole answer (m7-p3sweep5, test_range_label_warning_is_advisory). The same line beside a commit list: the list decides."""
     text = f"# r\n## Summary\n- done\nRange: {value}\nTested: ddfceecdee (make check)\nSTATUS: DONE\n"
-    assert y1(text) == [] and y1(text.replace("Range:", "Review range:")) == []
+    assert rp.listed_commits(rp.report_lines(text)) == [] and y1(text.replace("Range:", "Review range:")) == []
+    found = y1(text)                    # m7-retrotool35: no commit listed, but no field either: the no-commit finding
+    assert len(found) == 1 and found[0][1] == 4 and "lists no commit and has only a `Range:` line (line 4)" in found[0][2], found
     found = y1(text.replace("Tested:", "## Commits\n- dddeacbbfb [sym] x\n\nTested:"))
     assert len(found) == 1 and found[0][1] == 6 and "(the first: `dddeacbbfb`)" in found[0][2] and "only a `Range:` line (line 4)" in found[0][2]
 
@@ -822,6 +859,29 @@ def test_y1_pre_review_exit_and_ack(tree, capsys):
     p = report(tree, head, summary=listed + f"\nReview range: `{base}..{head}`")
     rp.main([str(p), "--pre-review"])
     assert "[Y1]" not in capsys.readouterr().out
+
+
+def test_y1_m1_report_only_range_with_a_tree(tree, capsys):
+    """m7-retrotool35: the whole --pre-review path on a report that lists no commit. No field: [Y1]. `HEAD..HEAD` marked
+    `(empty: report only)`: neither [Y1] nor [M1]. The same range unmarked: [M1] (one revision). The marker on a range that holds a
+    commit, or on a BASE past TIP: [M1] (the marker claims one revision)."""
+    head, base = git(tree, "rev-parse", "HEAD"), git(tree, "rev-parse", "HEAD~1")
+    evidence(tree, "run-abc", head)
+
+    def run(field):
+        p = report(tree, head, summary="- survey only, no commit" + (f"\n{field}" if field else ""))
+        rp.main([str(p), "--pre-review"])
+        out = capsys.readouterr().out
+        return [r for r in ("Y1", "M1") if f"[{r}] " in out], out
+
+    assert run(None)[0] == ["Y1"]
+    assert run(f"Review range: `{head}..{head}` (empty: report only)")[0] == []
+    found, out = run(f"Review range: `{head}..{head}`")
+    assert found == ["M1"] and "is one revision (BASE is TIP)" in out and "(empty: report only)" in out, out
+    found, out = run(f"Review range: `{base}..{head}` (empty: report only)")
+    assert found == ["M1"] and "is marked `(empty: report only)` but" in out and "commits 1" in out, out
+    found, out = run(f"Review range: `{head}..{base}` (empty: report only)")
+    assert found == ["M1"] and "is marked `(empty: report only)` but" in out, out
 
 
 def test_status_and_tested_revision(tree):
