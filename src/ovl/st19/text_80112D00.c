@@ -551,7 +551,7 @@ void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void Stg_init_script_pair_cursor(void *, St19Rec14 *, s32);
 
 /* If state == 0: f54, f56, f58 = 0; f158 = 0x02000200; the word at +0x15C = 0x42100200; f00 |= 2; Table_lookup_entry_stage(rec, &f03); Actor_anim_select_yaw_pose(rec, 2, 0); Stg_init_script_pair_cursor(rec, f4E0, 0); f0D = 0; f0E++, f09++, state++. */
-/* FAKEMATCH(D7): the f4E0 sub-record address is read at the top and passed once to Stg_init_script_pair_cursor after Table_lookup_entry_stage and func_800322A8 (D7 one-use pointer, refused 2026-11-02; R2 covers one call, 2026-11-11) */
+/* FAKEMATCH(D7): the f4E0 sub-record address is read at the top and passed once to Stg_init_script_pair_cursor after Table_lookup_entry_stage and Actor_anim_select_yaw_pose (D7 one-use pointer, refused 2026-11-02; R2 covers one call, 2026-11-11) */
 void St19_init_early_script_actor(StgRec *r) {
     u8 *sub = r->f4E0;
 
@@ -813,7 +813,7 @@ void St19_select_late_actor_script_cues(StgRec *actor) {
 /* First call (state 0): sets pos to (0x3C, 0, 0x96) and f56 to 0, calls Actor_anim_select_yaw_pose(rec, 1, 0), sets f114 to 7, calls Stg_init_script_pair_cursor
  * (argument 0x1F) on the block at +0x4E0, clears f0D and advances f0E and the state. Afterwards, while f0E is nonzero, subtracts 8 from
  * pos.z. */
-/* FAKEMATCH(D7): the +0x4E0 sub-record address is held across func_800322A8 for one call (refused 2026-11-02). */
+/* FAKEMATCH(D7): the +0x4E0 sub-record address is held across Actor_anim_select_yaw_pose for one call (refused 2026-11-02). */
 void St19_step_actor_clip_01_slide_z(StgRec *rec) {
     u8 *sub_rec;
 

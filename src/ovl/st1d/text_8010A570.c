@@ -172,7 +172,7 @@ void Stg_actor_reaction_step(StgRec *rec) {
 
 /* Starts reaction animation D/E from the hit flag and saves the actor heading.
  * Enters state 1 with a one-frame tint hold and all three channels at 0x10. */
-/* FAKEMATCH(D7): the +0x348 reaction pointer is formed before func_800322A8 and used once after it (D7, refused 2026-11-02; R2 is for real members only, 2026-11-11) */
+/* FAKEMATCH(D7): the +0x348 reaction pointer is formed before Actor_anim_select_yaw_pose and used once after it (D7, refused 2026-11-02; R2 is for real members only, 2026-11-11) */
 void Stg_actor_reaction_begin(StgRec *actor) {
     u8 *tint;
     u8 *reaction;
@@ -1494,7 +1494,7 @@ void Stg_actor_variant_run_alt(ObjHdr *h) {
 /* Entry 0 of the mode table Subcity_alt_variant_handlers: the same set-up as st1d's Stg_actor_variant_init (bank 0x37, draw words 0x180, f78 =
  * St1d_alt_variant_actor_ground_probe_vector, hit bytes and hit points from the D_80098844 descriptor, byte 8 << 4); f03 0 gives mode 1, speed 0x80, animation 1,
  * else mode 3, speed 0x2D0, animation 0. Clears the damage word +0x350 and runs the mode 1 step Stg_actor_variant_step_alt once. */
-/* FAKEMATCH(D7, edited body): holds the hit member address across func_800322A8 for the damage store (2026-10-26). */
+/* FAKEMATCH(D7, edited body): holds the hit member address across Actor_anim_select_yaw_pose for the damage store (2026-10-26). */
 void Stg_actor_variant_init_alt(u8 *actor_bytes) {
     StgRec *rec = (StgRec *)actor_bytes; /* PS1-layout: the table is called with u8 * */
     StgVariantHit *hit;

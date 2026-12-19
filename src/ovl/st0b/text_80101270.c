@@ -2564,7 +2564,7 @@ typedef struct {
 } StgWalkerActor;
 /* PS1-layout: fields through +0x463 of the complete actor allocation. */
 PS1_LAYOUT(StgWalkerActor, 0x464);
-/* FAKEMATCH(D7, edited body): the Player_work pointer is set at the top and used once, after func_80031BEC (the asm keeps it in s3; D7, refused 2026-10-26). */
+/* FAKEMATCH(D7, edited body): the Player_work pointer is set at the top and used once, after Bearing_step_yaw (the asm keeps it in s3; D7, refused 2026-10-26). */
 void Stg_waypoint_component_step(StgRec *obj) {
     StgWalkerActor *actor = (StgWalkerActor *)obj;
     StgWalkerActorTail *tail = &actor->tail;

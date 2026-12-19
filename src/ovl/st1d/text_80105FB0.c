@@ -1196,7 +1196,7 @@ void Stg_actor_variant_step(StgRec *);
 void Actor_reset_13_joint_scales(u8 *);
 /* Initializes actor motion and reads hit flags and life from its descriptor.
  * Selects the variant speed and animation, clears pending damage and starts its tick. */
-/* FAKEMATCH(D7, edited body): holds the hit member address across func_800322A8 for the damage store (D7, 2026-10-26). The descriptor byte 0xB store is written ahead of the f1DC..fCA stores (Carry Q1, user 2026-11-11: the asm loads it first, and that load through the descriptor table cannot move above the may-alias byte stores through actor). */
+/* FAKEMATCH(D7, edited body): holds the hit member address across Actor_anim_select_yaw_pose for the damage store (D7, 2026-10-26). The descriptor byte 0xB store is written ahead of the f1DC..fCA stores (Carry Q1, user 2026-11-11: the asm loads it first, and that load through the descriptor table cannot move above the may-alias byte stores through actor). */
 void Stg_actor_variant_init(StgRec *actor) {
     StgVariantHit *hit;
     s32 type_life;

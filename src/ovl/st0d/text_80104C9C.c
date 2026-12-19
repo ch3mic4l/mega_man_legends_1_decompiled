@@ -3622,7 +3622,7 @@ extern s32 St0d_spiral_emitter_heights[];
  * St0d_spiral_emitter_distances[f0D] >> 12 and +0x1E is reduced by St0d_spiral_emitter_heights[f0D]. For each of six 2-byte
  * entries at +0x28 it calls Stg_draw_slot_pair_spiral(rec, angle, step) and advances step (back to 0 at
  * 0x19) when mask 0x01 of the entry's flags is set, else sets that mask when i < (f0F >> 2). */
-/* FAKEMATCH(D7): the +0x28 slot-array address is formed before func_80036294 and held across the Stg_draw_slot_pair_spiral calls (early address retained across calls, refused 2026-10-26) */
+/* FAKEMATCH(D7): the +0x28 slot-array address is formed before Nearobj_lookup_id and held across the Stg_draw_slot_pair_spiral calls (early address retained across calls, refused 2026-10-26) */
 void Stg_slot_emitter_spiral_step(StgRec *rec) {
     u8 *obj;
     s32 k;

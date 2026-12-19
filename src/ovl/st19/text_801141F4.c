@@ -785,7 +785,7 @@ void Stg_select_halfword_script_pair(u8 *arg0, St19Ent *arg1, s32 arg2);
 /* When state is 0: f54 = 0, f56 = 0x400, f58 = 0, f158 = 0x02000200, the word at 0x15C =
  * 0x42100200, f00 |= 2, Table_lookup_entry_stage, Actor_anim_select_yaw_pose(rec, 1, 0), Stg_select_halfword_script_pair on the sub-record
  * at f4E0 with index 1, f0D = 0, f09++, state++. */
-/* FAKEMATCH(D7): the f4E0 sub-record address is read at the top and passed once after Table_lookup_entry_stage and func_800322A8 (D7 one-use pointer, refused 2026-11-02; R2 covers one call, 2026-11-11) */
+/* FAKEMATCH(D7): the f4E0 sub-record address is read at the top and passed once after Table_lookup_entry_stage and Actor_anim_select_yaw_pose (D7 one-use pointer, refused 2026-11-02; R2 covers one call, 2026-11-11) */
 void St19_init_group_actor_script_cursors(StgRec *r) {
     u8 *sub = r->f4E0;
 

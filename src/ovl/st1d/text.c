@@ -867,7 +867,7 @@ void Stg_path_step_by_angle(StgRec *record) {
 /* Entry step for the object-waiting step St1d_path_wait_link_fa7_then_advance. Neither f0D nor f0E names an object: fAC = 5 (Actor_anim_select_yaw_pose) and the id byte at +0x43A = 0xFF.
  * Otherwise animation 0; the id (f0E when positive, else f0D) goes to the id byte st1dFx.f5A (+0x43A) and the named object gets mask 0x08
  * (f0E case also mask 0x04 on the f0D object) in its flag byte at +0xE. Then the byte at +0xA is incremented. */
-/* FAKEMATCH(D7, edited body): &rec->st1dFx is formed at entry and held across func_800322A8 for one store of its f5A on each path (D7, refused 2026-10-29 review; R1/R2 2026-11-11 name one use) */
+/* FAKEMATCH(D7, edited body): &rec->st1dFx is formed at entry and held across Actor_anim_select_yaw_pose for one store of its f5A on each path (D7, refused 2026-10-29 review; R1/R2 2026-11-11 name one use) */
 void St1d_path_start_link_wait(StgRec *rec) {
     St1dFx3E0 *fx = &rec->st1dFx;
     StgRec *other;

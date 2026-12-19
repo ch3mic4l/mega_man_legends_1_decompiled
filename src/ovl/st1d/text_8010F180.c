@@ -167,7 +167,7 @@ void Stg_actor_reaction_step_alt(StgRec *obj) {
 
 /* Starts reaction animation D/E from the hit flag and saves the actor heading.
  * Enters state 1 with a one-frame tint hold and all three channels at 0x10. */
-/* FAKEMATCH(D7): the +0x348 reaction pointer is formed before func_800322A8 and used once after it (D7, refused 2026-11-02; R2 is for real members only, 2026-11-11) */
+/* FAKEMATCH(D7): the +0x348 reaction pointer is formed before Actor_anim_select_yaw_pose and used once after it (D7, refused 2026-11-02; R2 is for real members only, 2026-11-11) */
 void Stg_actor_reaction_begin_alt(StgRec *actor) {
     u8 *tint;
     u8 *reaction;

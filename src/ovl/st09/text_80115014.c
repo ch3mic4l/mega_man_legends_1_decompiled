@@ -647,7 +647,7 @@ s32 Bearing_turn_quadrant(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 /* Responds to a hit by choosing a heading with Bearing_turn_quadrant and
  * starting motion and advancing the hit state. Shares its body with st0e's
  * Stg_start_hit_knockback (tools/families.py). */
-/* FAKEMATCH(D7, edited body): the motion member address is held across func_80031F84 for the hit countdown store (2026-11-08). */
+/* FAKEMATCH(D7, edited body): the motion member address is held across Bearing_turn_quadrant for the hit countdown store (2026-11-08). */
 void Stg_start_hit_knockback(StgRec *rec) {
     s32 facing;
     StgTurnMotionCC *motion = &((StgTurnMotionRec *)rec)->motion;

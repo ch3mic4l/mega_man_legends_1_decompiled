@@ -2053,7 +2053,7 @@ void Stg_leaper_start_approach(StgRec *rec) {
  * The same function as st09's Stg_start_hit_knockback (identical asm: tools/families.py). */
 /* On a hit outside reaction mode 6, computes facing from the hit record,
  * sets movement and reaction fields, and starts the reaction step. */
-/* FAKEMATCH(D7, edited body): the motion member address is held across func_80031F84 for the hit countdown store (2026-11-08), as in the st09 copy (Stg_start_hit_knockback, 0x80116104); functest st13_Stg_start_hit_knockback */
+/* FAKEMATCH(D7, edited body): the motion member address is held across Bearing_turn_quadrant for the hit countdown store (2026-11-08), as in the st09 copy (Stg_start_hit_knockback, 0x80116104); functest st13_Stg_start_hit_knockback */
 void Stg_start_hit_knockback(StgRec *rec) {
     s32 facing;
     StgTurnMotionCC *motion = &((StgTurnMotionRec *)rec)->motion;

@@ -959,7 +959,7 @@ void St06_init_table_cue_actor(StgRec *r) {
 }
 
 /* When state is 0: Actor_anim_select_yaw_pose(r, 1, 0), Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 0), f10C = 0x14, state += 1. */
-/* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to Stg_init_script_pair_cursor after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
+/* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to Stg_init_script_pair_cursor after Actor_anim_select_yaw_pose (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
 void St06_start_anim_1_select_table_0(StgRec *r) {
     StgTabRec *tab_rec;
 
@@ -973,7 +973,7 @@ void St06_start_anim_1_select_table_0(StgRec *r) {
 }
 
 /* When state is 0: Actor_anim_select_yaw_pose(r, 1, 0), Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 1), state += 1. */
-/* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to Stg_init_script_pair_cursor after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
+/* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to Stg_init_script_pair_cursor after Actor_anim_select_yaw_pose (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
 void St06_start_anim_1_select_table_1(StgRec *r) {
     StgTabRec *tab_rec;
 
@@ -1028,7 +1028,7 @@ void St06_step_anim_3_table_cues(StgRec *r) {
 }
 
 /* When state is 0: Actor_anim_select_yaw_pose(r, 4, 0), Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 8), f0D += 1, state += 1. */
-/* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to Stg_init_script_pair_cursor after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
+/* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to Stg_init_script_pair_cursor after Actor_anim_select_yaw_pose (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
 void St06_start_anim_4_select_table_8_stop_tick(StgRec *r) {
     StgTabRec *tab_rec;
 
@@ -1172,7 +1172,7 @@ void St06_step_scripted_actor_orbit(StgRec *actor) {
 }
 
 /* When state is 0: Actor_anim_select_yaw_pose(r, 0xB, 0), pos = (0x28, 0, -0x78), f56 = 0x400, Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 0x15), state += 1. While D_800C4C58 < 0xA, pos.x -= 4. */
-/* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to Stg_init_script_pair_cursor after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
+/* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to Stg_init_script_pair_cursor after Actor_anim_select_yaw_pose (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
 void St06_init_tab_actor_and_slide_x(StgRec *r) {
     StgTabRec *tab_rec;
 
@@ -1225,7 +1225,7 @@ void St06_start_anim_0D_once(StgRec *r) {
 }
 
 /* When state is 0: Actor_anim_select_yaw_pose(r, 0x10, 0), Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 0), state += 1. */
-/* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to Stg_init_script_pair_cursor after func_800322A8 (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
+/* FAKEMATCH(D7): the +0x4E0 StgTabRec address is formed at the top and passed once to Stg_init_script_pair_cursor after Actor_anim_select_yaw_pose (D7 one-use pointer, refused 2026-11-02; one C call, so the 11-08 two-call rule does not cover it) */
 void St06_start_anim_10_select_table_0(StgRec *r) {
     StgTabRec *tab_rec;
 

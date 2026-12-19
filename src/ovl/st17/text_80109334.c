@@ -349,7 +349,7 @@ extern u8 D_800C4C51;
 
 /* Group 0xB mode 3 starts clip 5 and two text cursors at phase 2 tick 1.
  * Later phase 2 cues replace one or both text strings and advance both cursors. */
-/* FAKEMATCH(D7, addr-across-call): the raw +0x4E0 cursor is formed at entry and passed to calls after Table_lookup_entry_stage and func_800322A8 (D7, refused 2026-10-26 / 11-02), and the scene record's address is held across those calls to the word read at +0x10 (addr-across-call, refused 2026-11-02 / 11-03) */
+/* FAKEMATCH(D7, addr-across-call): the raw +0x4E0 cursor is formed at entry and passed to calls after Table_lookup_entry_stage and Actor_anim_select_yaw_pose (D7, refused 2026-10-26 / 11-02), and the scene record's address is held across those calls to the word read at +0x10 (addr-across-call, refused 2026-11-02 / 11-03) */
 void St17_group_0B_step_timed_text(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u8 *cur = (u8 *)obj + 0x4E0; /* PS1-layout */
@@ -438,7 +438,7 @@ extern u8 D_800C4C50;
 
 /* Initialize the object and select animation and f09 from scene byte D_800C4C50.
  * Reset its paired script cursor through Stg_select_halfword_script_pair and advance f0D. The object kind is unknown. */
-/* FAKEMATCH(D7): the +0x4E0 cursor view is formed at entry and passed once to Stg_select_halfword_script_pair after Table_lookup_entry_stage and func_800322A8 (D7, refused 2026-10-26 / 11-02; R2 covers one call of a real member's own type, not a view) */
+/* FAKEMATCH(D7): the +0x4E0 cursor view is formed at entry and passed once to Stg_select_halfword_script_pair after Table_lookup_entry_stage and Actor_anim_select_yaw_pose (D7, refused 2026-10-26 / 11-02; R2 covers one call of a real member's own type, not a view) */
 void St17_group_0B_init_scene_variant_actor(StgRec *obj) {
     St19Ent *cursor = (St19Ent *)((u8 *)obj + 0x4E0); /* PS1-layout */
 

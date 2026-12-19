@@ -394,7 +394,7 @@ s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty);
  * each box is tested (the table Map_box_tests by its type), and each part of it that survives, not of the kind the class `cls` masks out, is cut by
  * Map_part_slope_height and lowers the candidate to its top, if it lies below it and above the probe point's bottom (halfword 0xC2; `dy` >= 0 also keeps
  * the candidate under the bottom). Repeats until the candidate stops moving. Returns it plus the offset at 0x12E. */
-/* FAKEMATCH(ps1-split, edited body): the point is copied straight to scratchpad 0xC0 through PS1_COPY_OVERLAP (FP8-Q1 2026-12-02, MC-Q1 user 2026-12-04; docs/hard/hard-m7-mapcoll1-variants.md); functest func_80048EA4 */
+/* FAKEMATCH(ps1-split, edited body): the point is copied straight to scratchpad 0xC0 through PS1_COPY_OVERLAP (FP8-Q1 2026-12-02, MC-Q1 user 2026-12-04; docs/hard/hard-m7-mapcoll1-variants.md); functest Map_probe_floor */
 s32 Map_probe_floor(u8 *pos, s32 *vec, s32 dy, u32 cls) {
     typedef struct { u16 x1, x0, z1, z0, y1, y0; } Extents; /* what Map_set_probe_vector writes at 0x124 */
     PS1_LAYOUT(Extents, 12);
@@ -792,7 +792,7 @@ s32 Contact_probe_actor(u8 *rec) {
  * strictly blocks, returning the tile's low 16 bits with the part's flag bits 0..3 above them. No cell blocks: 0. The part list is walked with a do-while (a count of 0 would not stop).
  * The cell record, its chain, the boxes and the parts are read through the records of include/mapcoll.h in the walk's form of Map_probe_floor and Map_probe_ceiling
  * (m7-fableswarm2: that form gives the original's registers; the byte-offset reads before it left 26 lines, docs/hard/hard-m7-fp8form1.md). */
-/* FAKEMATCH(ps1-split, edited body): both points are copied straight to scratchpad 0xC0 and 0xC8 through PS1_COPY_OVERLAP (FP8-Q1, user 2026-12-02; docs/hard/hard-m7-fp8form1.md); functest func_80049C54 */
+/* FAKEMATCH(ps1-split, edited body): both points are copied straight to scratchpad 0xC0 and 0xC8 through PS1_COPY_OVERLAP (FP8-Q1, user 2026-12-02; docs/hard/hard-m7-fp8form1.md); functest Map_probe_move_blocked */
 s32 Map_probe_move_blocked(u8 *pos, u8 *pos2, s32 *vec, u32 cls) {
     s16 box[6]; /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callee reads all six) */
     u16 org[3]; /* the cell record's position */
