@@ -2,7 +2,7 @@
 /* Equivalence test of `Scene_door_phase2` (MATCHING since m7-swfix23; src/main/game_800485E4.c; m7-card-t9zo): phase 2 of the door transition, `void Scene_door_phase2(u8 *rec)`. The expectation comes from the
  * original asm (Scene_door_phase2.s of the matching build's split), read instruction by instruction:
  *
- *   - the argument is kept (s0); Actor_work_clear is called with the player record, the address of D_800B51B0 (the first call, before any store);
+ *   - the argument is kept (s0); Actor_work_clear is called with the player record, the address of Player_work (the first call, before any store);
  *   - the WORD at D_800B51B8 (the record's bytes +8..+0xB) is set to 0 (one word store), the byte D_800A395C is set to 1;
  *   - Camera_reset_to_player is called (no arguments), then Sce_flag_clear with 0x7B3;
  *   - last, the byte `rec[0]` is set to 0. Nothing else is written, nothing is returned.
@@ -25,7 +25,7 @@
 
 void Scene_door_phase2(u8 *rec);
 
-#define PLAYER 0x000B51B0u /* D_800B51B0 */
+#define PLAYER 0x000B51B0u /* Player_work */
 #define WORD 0x000B51B8u   /* D_800B51B8: the record's bytes +8..+0xB */
 #define BYTE 0x000A395Cu   /* D_800A395C */
 #define RECA 0x00190000u   /* an ordinary place for the transition record */

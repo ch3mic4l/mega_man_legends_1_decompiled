@@ -821,7 +821,7 @@ extern u32 D_80118DA8[];
  * addresses of D_801185BC and D_80118DA8, f05, f06, f07 cleared, state &= 3, f04 += 1. After the switch in every case: state |= 1 when
  * Scene_check_skip_request() is nonzero, then Camera_step_scene_script() and Scene_step_script_record(). */
 void St19_start_cd_scene(StgRec *r) {
-    u8 *player = D_800B51B0;
+    u8 *player = Player_work;
 
     switch (r->f05) {
     case 0:

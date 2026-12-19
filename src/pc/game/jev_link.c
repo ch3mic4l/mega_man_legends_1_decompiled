@@ -146,7 +146,7 @@ static int wrcut_flag_top(const IdxRecord *rec, void *ctx) {
 
 /* Extra route facts belong to PC logs; shared state formatting and controller messages keep their existing contract. */
 static void append_route_facts(char *buf, size_t size) {
-    const PL_WORK *pl = (const PL_WORK *)D_800B51B0;
+    const PL_WORK *pl = (const PL_WORK *)Player_work;
     size_t used;
     int sp_energy = 0;
     int wrcut = -1;
@@ -259,7 +259,7 @@ static void append_recs(char *buf, size_t size) {
 }
 
 void pc_jev_state_text(char *buf, size_t size) {
-    const PL_WORK *pl = (const PL_WORK *)D_800B51B0;
+    const PL_WORK *pl = (const PL_WORK *)Player_work;
     int msg = 0, ask = 0, sel = 0, i;
     u32 txt = 0;
 

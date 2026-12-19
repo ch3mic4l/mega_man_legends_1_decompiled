@@ -92,7 +92,7 @@ void Stg_actor_charge_at_player(StgRec *rec) {
                 ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: clears state and f0B */
                 break;
             }
-            s->f44 = Bearing_step_yaw((SVECTOR *)((u8 *)rec + 0x14), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, rec->f64); /* PS1-layout: an SVECTOR at the start of pos */
+            s->f44 = Bearing_step_yaw((SVECTOR *)((u8 *)rec + 0x14), (SVECTOR *)&((PL_WORK *)Player_work)->pos, rec->f56, rec->f64); /* PS1-layout: an SVECTOR at the start of pos */
             rec->f56 = (rec->f56 + s->f44) & 0xFFF;
             Actor_move_by_heading((u8 *)rec, 0x300, 0, 0);
             s->f48 = Contact_move_actor((u8 *)rec);
@@ -1600,11 +1600,11 @@ void Stg_near_mode4_face_begin(StgRec *obj) {
  * by at most the turn limit sub.f6 (Bearing_step_yaw, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
  * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
- * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
+ * first animation pick. Reads Player_work (the player record). Returns nothing.
  */
 void Stg_near_mode4_face_track(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
@@ -1731,11 +1731,11 @@ void Stg_near_mode5_face_begin(StgRec *obj) {
  * by at most the turn limit sub.f6 (Bearing_step_yaw, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
  * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
- * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
+ * first animation pick. Reads Player_work (the player record). Returns nothing.
  */
 void Stg_near_mode5_face_track(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
@@ -1786,7 +1786,7 @@ void Stg_near_mode6_run(StgRec *obj) {
 void Stg_near_mode6_begin(StgRec *rec) {
     StgSub *sub;
     u32 r;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 k;
 
     rec->sub.f4 = rec->f56;
@@ -1857,7 +1857,7 @@ void Stg_near_mode7_run(StgRec *obj) {
 void Stg_near_mode7_camera_begin(StgRec *record) {
     s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
     SVECTOR from;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgSub *sub;
 
     record->sub.f4 = record->f56;
@@ -1884,7 +1884,7 @@ void Stg_near_mode7_camera_begin(StgRec *record) {
  * When Camera_is_blending() is 0: Player_post_request(&pos, 0xD, 0, f0C) and sub.cnt++. Regardless, f56 turns
  * toward the player by at most sub.f6. */
 void Stg_near_mode7_request_post(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (Camera_is_blending() == 0) {
         Player_post_request((s32)PS1_A(&rec->pos), 0xD, 0, (u8)rec->f0C);
@@ -1925,7 +1925,7 @@ void Stg_near_mode7_play_wait(StgRec *record) {
  * sub.flags |= 2 and f09 = f0D & 7. Regardless, f56 = (f56 + delta) & 0xFFF. */
 void Stg_near_mode7_face_end(StgRec *record) {
     StgSub *sub = &record->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 delta = Bearing_step_toward_angle(sub->f4, record->f56, sub->f6);
 
     if ((s16)delta == 0 || ((u8)record->f0D & 0x80)) {

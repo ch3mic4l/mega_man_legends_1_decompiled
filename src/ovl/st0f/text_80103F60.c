@@ -169,7 +169,7 @@ s32 Stg_select_city_hall_dialogue(void);
  * Case 2: turn = Bearing_step_yaw(&pos, &Player_work.pos, f56, f64), f56 = (f56 + turn) & 0xFFF; when (s16)turn is 0 and Camera_is_blending() is 0: Player_post_request(&pos, 3, 0, Stg_select_city_hall_dialogue()), Actor_anim_select_yaw_pose(r, 8, 0), f09 = 0, f08 += 1.
  * Case 3: when D_800987B0[0] is 0: Camera_move_end_scene_restore(), f08 += 1. Case 4: when Camera_is_blending() is 0: Player_work.fBD &= 0xBF, Player_work.f00 |= 2, f08 = 1. */
 void Stg_talk_npc_step_via_request(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 turn;
 
     switch (r->f08) {
@@ -214,7 +214,7 @@ void Stg_talk_npc_step_via_request(StgRec *r) {
 /* Same switch as Stg_talk_npc_step_via_request with differences: case 2 passes 1 as the last argument of Player_post_request; case 3 waits for D_80098A58 to have no 0x08000000 mask instead of D_800987B0[0] == 0;
  * case 4 also sets f03 = 0 and calls Sce_flag_set(0x204). */
 void St0f_step_npc_face_player_set_flag_204(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 turn;
 
     switch (r->f08) {
@@ -269,7 +269,7 @@ extern s32 St0f_talk_npc_reach_box;
 /* Waits for the City Hall scene cue, requests message 0x21, then restores
  * the camera and player control. Sets the scene flags and queues the follow-up. */
 void Stg_step_city_hall_message_21(StgRec *actor) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (actor->f08) {
     case 0:
@@ -349,7 +349,7 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 /* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st06, st08, st0a, st0c, st10, st11, st12, st1b. The second copy in st0f (the suffix rule, docs/naming.md), with its own camera target St0f_second_talk_camera_target. */
 /* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 s32 Stg_talk_npc_wait_select_b(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     SVECTOR *pos;
     SVECTOR *ppos;
 

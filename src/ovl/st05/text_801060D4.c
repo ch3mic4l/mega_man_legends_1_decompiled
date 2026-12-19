@@ -233,30 +233,30 @@ void Stg_step_downtown_camera_scene(StgRec *scene) {
         scene->f04++;
         break;
     case 1:
-        if (Actor_end_check(D_800B51B0) != 0) {
-            ((PL_WORK *)D_800B51B0)->kind = 3;
-            ((PL_WORK *)D_800B51B0)->f09 = 1;
-            ((PL_WORK *)D_800B51B0)->savedPos.x = 0x400;
-            ((PL_WORK *)D_800B51B0)->savedPos.y = -1;
-            ((PL_WORK *)D_800B51B0)->savedPos.z = 0x1D1F;
-            ((PL_WORK *)D_800B51B0)->savedFix.x = 0x04000000;
-            ((PL_WORK *)D_800B51B0)->savedFix.y = -0x10000;
-            ((PL_WORK *)D_800B51B0)->savedFix.z = 0x1D1F0000;
-            ((PL_WORK *)D_800B51B0)->savedRot.x = 0;
-            ((PL_WORK *)D_800B51B0)->savedRot.y = 0;
-            ((PL_WORK *)D_800B51B0)->savedRot.z = 0;
-            ((PL_WORK *)D_800B51B0)->f448 = 0;
-            ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
+        if (Actor_end_check(Player_work) != 0) {
+            ((PL_WORK *)Player_work)->kind = 3;
+            ((PL_WORK *)Player_work)->f09 = 1;
+            ((PL_WORK *)Player_work)->savedPos.x = 0x400;
+            ((PL_WORK *)Player_work)->savedPos.y = -1;
+            ((PL_WORK *)Player_work)->savedPos.z = 0x1D1F;
+            ((PL_WORK *)Player_work)->savedFix.x = 0x04000000;
+            ((PL_WORK *)Player_work)->savedFix.y = -0x10000;
+            ((PL_WORK *)Player_work)->savedFix.z = 0x1D1F0000;
+            ((PL_WORK *)Player_work)->savedRot.x = 0;
+            ((PL_WORK *)Player_work)->savedRot.y = 0;
+            ((PL_WORK *)Player_work)->savedRot.z = 0;
+            ((PL_WORK *)Player_work)->f448 = 0;
+            ((PL_WORK *)Player_work)->fBD |= 0x10;
             Camera_init_scene_motion(0, 0, 0);
             /* the camera yaw is stored before the angle is taken: the other way round one load serves both (7 differing lines) */
-            *(s32 *)((u8 *)camera + 0x40) = (u32)(((PL_WORK *)D_800B51B0)->rot.y + 0x800) << 16; /* PS1-layout */
-            camera_yaw = (((PL_WORK *)D_800B51B0)->rot.y + 0x800) & 0xFFF;
-            camera->eye[0] = ((PL_WORK *)D_800B51B0)->savedFix.x - rsin(camera_yaw) * 0x3840;
+            *(s32 *)((u8 *)camera + 0x40) = (u32)(((PL_WORK *)Player_work)->rot.y + 0x800) << 16; /* PS1-layout */
+            camera_yaw = (((PL_WORK *)Player_work)->rot.y + 0x800) & 0xFFF;
+            camera->eye[0] = ((PL_WORK *)Player_work)->savedFix.x - rsin(camera_yaw) * 0x3840;
             cos_yaw = rcos(camera_yaw);
             *(s32 *)((u8 *)camera + 0x44) = 0x800000; /* PS1-layout */
             *(s32 *)((u8 *)camera + 0x48) = 0x2000000; /* PS1-layout */
-            camera->eye[2] = ((PL_WORK *)D_800B51B0)->savedFix.z - cos_yaw * 0x3840;
-            camera->eye[1] = ((PL_WORK *)D_800B51B0)->savedFix.y - 0x2BC0000;
+            camera->eye[2] = ((PL_WORK *)Player_work)->savedFix.z - cos_yaw * 0x3840;
+            camera->eye[1] = ((PL_WORK *)Player_work)->savedFix.y - 0x2BC0000;
             scene->f04++;
         }
         break;
@@ -277,7 +277,7 @@ void Stg_step_downtown_camera_scene(StgRec *scene) {
         break;
     case 5:
         if (!(D_80098A58 & 0x08000000)) {
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
             D_80137E78 = rand() % 24;
             scene->f04++;
         }
@@ -285,14 +285,14 @@ void Stg_step_downtown_camera_scene(StgRec *scene) {
     case 6:
         /* The heading is read as halfword 0x2B of the record (rot.y, PS1-layout), twice: through ->rot.y cse merges the two reads into one lh (3 differing lines);
          * the yaw is stored before the angle is taken, as in state 1 (the other way round: 6 differing lines) */
-        *(s32 *)((u8 *)camera + 0x40) = (u32)(((s16 *)(PL_WORK *)D_800B51B0)[0x2B] + 0x800) << 16; /* PS1-layout */
-        camera_yaw = (((s16 *)(PL_WORK *)D_800B51B0)[0x2B] + 0x800) & 0xFFF; /* PS1-layout */
-        camera->eye[0] = ((PL_WORK *)D_800B51B0)->fix.x - rsin(camera_yaw) * 0x3840;
-        camera->eye[2] = ((PL_WORK *)D_800B51B0)->fix.z - rcos(camera_yaw) * 0x3840;
-        camera->eye[1] = ((PL_WORK *)D_800B51B0)->fix.y - 0x2BC0000;
+        *(s32 *)((u8 *)camera + 0x40) = (u32)(((s16 *)(PL_WORK *)Player_work)[0x2B] + 0x800) << 16; /* PS1-layout */
+        camera_yaw = (((s16 *)(PL_WORK *)Player_work)[0x2B] + 0x800) & 0xFFF; /* PS1-layout */
+        camera->eye[0] = ((PL_WORK *)Player_work)->fix.x - rsin(camera_yaw) * 0x3840;
+        camera->eye[2] = ((PL_WORK *)Player_work)->fix.z - rcos(camera_yaw) * 0x3840;
+        camera->eye[1] = ((PL_WORK *)Player_work)->fix.y - 0x2BC0000;
         break;
     case 7:
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             Moji_start_stage_message(0, 0x35);
             scene->f04++;
         }
@@ -318,7 +318,7 @@ void Stg_step_downtown_camera_scene(StgRec *scene) {
             (*request_mode)++;
             Sce_flag_clear(0x7E0);
             Sce_flag_clear(0x208);
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
             D_800A395C = 1;
             Camera_reset_to_player();
             scene->f00 = 0;
@@ -397,13 +397,13 @@ extern s32 St05_after_fade_camera_commands[0x1D];
 void St05_start_scene_camera_script_after_fade(TitleCtl *scene) {
     if (Fade_timer == 0) {
         Scene_spawn_record(St05_after_fade_spawn_record);
-        ((PL_WORK *)D_800B51B0)->savedPos.x = -0x100;
-        ((PL_WORK *)D_800B51B0)->savedPos.y = -1;
-        ((PL_WORK *)D_800B51B0)->savedPos.z = 0xB00;
-        ((PL_WORK *)D_800B51B0)->savedFix.x = -0x1000000;
-        ((PL_WORK *)D_800B51B0)->savedFix.y = -0x10000;
-        ((PL_WORK *)D_800B51B0)->savedFix.z = 0x0B000000;
-        ((PL_WORK *)D_800B51B0)->savedRot.y = 0x200;
+        ((PL_WORK *)Player_work)->savedPos.x = -0x100;
+        ((PL_WORK *)Player_work)->savedPos.y = -1;
+        ((PL_WORK *)Player_work)->savedPos.z = 0xB00;
+        ((PL_WORK *)Player_work)->savedFix.x = -0x1000000;
+        ((PL_WORK *)Player_work)->savedFix.y = -0x10000;
+        ((PL_WORK *)Player_work)->savedFix.z = 0x0B000000;
+        ((PL_WORK *)Player_work)->savedRot.y = 0x200;
         ((StgRec *)scene)->f07 = 1;
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St05_after_fade_camera_commands);
@@ -483,7 +483,7 @@ void Scene_add_fade_step(s32);
  * Fade_timer == 0: Fade_start_task(1), D_800A395C = 1, Camera_reset_to_player(), Pool_defer_class20_free on the record at f24, Pool_apply_flags(0x56, 0xA), Scene_add_fade_step(0xF), Camera_reset_to_player(). 5: when Fade_timer == 0:
  * Actor_work_clear(player) and f00 = 0. */
 void St05_step_cue_script_scene(StgRec *h) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* a local only so the address is formed once at entry (s1), as the original; case 5 reads D_800B51B0 again */
+    PL_WORK *pl = (PL_WORK *)Player_work; /* a local only so the address is formed once at entry (s1), as the original; case 5 reads Player_work again */
     switch (h->f04) {
     case 0:
         St05_init_scene_cue_script(h);
@@ -535,7 +535,7 @@ void St05_step_cue_script_scene(StgRec *h) {
         break;
     case 5:
         if (Fade_timer == 0) {
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
             h->f00 = 0;
         }
         break;
@@ -1654,7 +1654,7 @@ void Stg_actor_chase_player(StgRec *obj) {
     s32 ground_y;
 
     tail = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout: the tail of the record */
-    player = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)Player_work;
     switch (obj->state) {
     case 0:
         obj->state = 1;
@@ -1723,7 +1723,7 @@ void Stg_roamer_approach_player(StgRec *obj) {
     s32 ground_y;
 
     sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout: the tail of the record */
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (obj->state) {
     case 0:
         obj->state = 1;
@@ -1830,9 +1830,9 @@ void Stg_turn_relative_to_player(StgRec *record) {
         return;
     }
     if (record->f03 < 2 && record->f0C == 0) {
-        turn_step = Bearing_step_yaw((SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (SVECTOR *)&record->pos, record->f56, record->f66);
+        turn_step = Bearing_step_yaw((SVECTOR *)&((PL_WORK *)Player_work)->pos, (SVECTOR *)&record->pos, record->f56, record->f66);
     } else {
-        turn_step = Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66);
+        turn_step = Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, record->f56, record->f66);
     }
     if ((s16)turn_step == 0) { /* the asm tests the low halfword (sll 16; bnez). */
         sub->flags |= 1;

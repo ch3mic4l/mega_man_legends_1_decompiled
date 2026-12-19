@@ -188,18 +188,18 @@ extern u8 D_800A395C;
 extern s8 D_800C1B91;
 
 /* Per frame: a switch on f04. Case 0 calls St03_init_scene_camera_and_player_mode and adds 1 to f04 once
- * Actor_end_check(D_800B51B0) is nonzero. Case 1 adds 1 to f04 when the byte at fA4's target is
+ * Actor_end_check(Player_work) is nonzero. Case 1 adds 1 to f04 when the byte at fA4's target is
  * 0xFF, then sets f04 = 0xA when Scene_check_skip_request() is nonzero, and falls into case 2. Case 2 calls
- * Stg_run_row_handler(rec), Stg_cue_player_run(D_800B51B0), Camera_step_scene_script() and Scene_step_script_record(), then sets
+ * Stg_run_row_handler(rec), Stg_cue_player_run(Player_work), Camera_step_scene_script() and Scene_step_script_record(), then sets
  * f04 = 0xB if f04 is still 2. Case 10 calls Moji_stop_slot(0), Cd_enqueue_2(0, 1, 0),
  * Fog_first_setup(), sets D_800A395C = 1, calls Camera_reset_to_player(), clears mask 0x01 of f06 in the
- * record at f24 and adds 1 to f04. Case 11 calls Actor_work_clear(D_800B51B0), sets D_800C1B91 = 1
+ * record at f24 and adds 1 to f04. Case 11 calls Actor_work_clear(Player_work), sets D_800C1B91 = 1
  * and f00 = 0, and calls Sce_flag_set(0x45). */
 void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
     /* the state byte f04, the flag byte f00 and the link f24 are StgRec fields of the same record: cast at each use (no second pointer local) */
     switch (((StgRec *)scene)->f04) {
     case 0:
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             St03_init_scene_camera_and_player_mode(scene);
             ((StgRec *)scene)->f04++;
         }
@@ -214,7 +214,7 @@ void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
         /* fallthrough */
     case 2:
         Stg_run_row_handler(scene);
-        Stg_cue_player_run((StgRec *)D_800B51B0);
+        Stg_cue_player_run((StgRec *)Player_work);
         Camera_step_scene_script();
         Scene_step_script_record();
         if (((StgRec *)scene)->f04 == 2) {
@@ -231,7 +231,7 @@ void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
         ((StgRec *)scene)->f04++;
         break;
     case 11:
-        Actor_work_clear(D_800B51B0);
+        Actor_work_clear(Player_work);
         D_800C1B91 = 1;
         ((StgRec *)scene)->f00 = 0;
         Sce_flag_set(0x45);
@@ -353,7 +353,7 @@ void St03_step_skippable_scene_skip_flag_52A(StgHdlRec *ctl) {
     /* the state byte f04, the flag byte f00 and the links f24/f28 are StgRec fields of the same record: cast at each use */
     switch (((StgRec *)ctl)->f04) {
     case 0:
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             St03_init_skip_52A_scene_scripts_and_actors(ctl);
             Camera_step_scene_script();
             ((StgRec *)ctl)->f04++;
@@ -369,7 +369,7 @@ void St03_step_skippable_scene_skip_flag_52A(StgHdlRec *ctl) {
         /* fallthrough */
     case 2:
         Stg_run_row_handler_b(ctl);
-        Stg_cue_player_run_b((StgRec *)D_800B51B0);
+        Stg_cue_player_run_b((StgRec *)Player_work);
         Camera_step_scene_script();
         Scene_step_script_record();
         if (((StgRec *)ctl)->f04 == 2) {
@@ -389,7 +389,7 @@ void St03_step_skippable_scene_skip_flag_52A(StgHdlRec *ctl) {
         ((StgRec *)ctl)->f04++;
         break;
     case 11:
-        Actor_work_clear(D_800B51B0);
+        Actor_work_clear(Player_work);
         D_800A395C = 1;
         Camera_reset_behind_player();
         ((StgRec *)ctl)->f00 = 0;
@@ -863,7 +863,7 @@ void Stg_actor_chase_player(StgRec *rec) {
     s32 ground_y;
 
     tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the tail of the record */
-    player = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)Player_work;
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -932,7 +932,7 @@ void Stg_roamer_approach_player(StgRec *rec) {
     s32 ground_y;
 
     sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the tail of the record */
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -1037,9 +1037,9 @@ void Stg_turn_relative_to_player(StgRec *rec) {
         return;
     }
     if (rec->f03 < 2 && rec->f0C == 0) {
-        turn = Bearing_step_yaw((SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (SVECTOR *)&rec->pos, rec->f56, rec->f66);
+        turn = Bearing_step_yaw((SVECTOR *)&((PL_WORK *)Player_work)->pos, (SVECTOR *)&rec->pos, rec->f56, rec->f66);
     } else {
-        turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, rec->f66);
+        turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, rec->f56, rec->f66);
     }
     /* NEEDED (formlint): removing (s16) changes 4 lines, 236 -> 232 B. */
     if ((s16)turn == 0) {
@@ -2746,11 +2746,11 @@ extern s8 D_800987B0[];
  * by at most the turn limit sub.f6 (Bearing_step_yaw, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
  * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
- * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
+ * first animation pick. Reads Player_work (the player record). Returns nothing.
  */
 void Stg_near_mode4_face_track(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
@@ -2882,11 +2882,11 @@ void Stg_near_mode5_face_begin(StgRec *obj) {
  * by at most the turn limit sub.f6 (Bearing_step_yaw, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
  * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
- * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
+ * first animation pick. Reads Player_work (the player record). Returns nothing.
  */
 void Stg_near_mode5_face_track(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
@@ -2940,7 +2940,7 @@ void Stg_near_mode6_run(StgRec *obj) {
 void Stg_near_mode6_begin(StgRec *rec) {
     StgSub *sub;
     u32 r;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 k;
 
     rec->sub.f4 = rec->f56;
@@ -3020,7 +3020,7 @@ extern s32 D_800A396C;
 void Stg_near_mode7_camera_begin(StgRec *rec) {
     s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
     SVECTOR from;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgSub *sub;
 
     rec->sub.f4 = rec->f56;
@@ -3047,10 +3047,10 @@ u32 Camera_is_blending(void);
 void Player_post_request(s32, s32, s32, s32);
 /* State 1 of near-actor mode 7: once Camera_is_blending is 0, posts request 0xD (f0C) and goes on; faces the player meanwhile.
  * When Camera_is_blending() is 0: calls Player_post_request(&pos, 0xD, 0, f0C) and increments sub.cnt. In
- * every case then turns f56 toward the player (+0x14 of D_800B51B0) with Bearing_step_yaw(pos, ...,
+ * every case then turns f56 toward the player (+0x14 of Player_work) with Bearing_step_yaw(pos, ...,
  * f56, sub.f6) (mod 0x1000). */
 void Stg_near_mode7_request_post(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (Camera_is_blending() == 0) {
         Player_post_request((s32)PS1_A(&rec->pos), 0xD, 0, (u8)rec->f0C);
@@ -3095,7 +3095,7 @@ extern u8 D_800B51B9;
  * sub.f2, mask 0x02 of sub.flags and f09 = f0D & 7. Always adds (s16)delta to f56 (mod 0x1000). */
 void Stg_near_mode7_face_end(StgRec *rec) {
     StgSub *sub = &rec->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 delta = Bearing_step_toward_angle(sub->f4, rec->f56, sub->f6);
 
     if ((s16)delta == 0 || ((u8)rec->f0D & 0x80)) {

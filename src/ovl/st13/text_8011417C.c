@@ -243,7 +243,7 @@ void Actor_work_clear(u8 *);
  * on D_80098A58 before picking a script from St13_tile_scripts. Calls
  * Actor_work_clear for the player and clears event flag 0x60D at the end. */
 void Stg_tile_script_event_run(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (rec->f09) {
     case 0:
@@ -506,7 +506,7 @@ extern s32 D_8008CE3C;
  * 0x30, 0x36 and 0x35 around two messages (Moji_start_slot_message, sound 0x13F) and refills its life to life_max
  * (Player_change_life); when the text ends hands the player back, returns to mode 1 and clears scene flag 0x60C. */
 void Stg_life_refill_run(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (rec->f09) {
     case 0:
@@ -549,7 +549,7 @@ void Stg_life_refill_run(StgRec *rec) {
         break;
     case 6:
         if (Camera_is_blending() == 0) {
-            Actor_work_clear((u8 *)D_800B51B0);
+            Actor_work_clear((u8 *)Player_work);
             pl->f184 = 0;
             pl->f00 |= 2;
             rec->f08 = 1;
@@ -631,7 +631,7 @@ extern u8 D_80098788;
 /* Waits for the player's upper approach and control handoff before starting the boss introduction.
  * Saves the player's pose and requests message 0x14. */
 void St13_start_boss_intro_at_upper_height(StgRec *controller) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     /* NEEDED: widening `px` from s16 to s32 gives 1 differing line (formlint). */
     s16 player_x;
     /* NEEDED: widening `pz` from s16 to s32 gives 1 differing line (formlint). */
@@ -670,8 +670,8 @@ extern s32 St13_boss_trio_actor_2_hud_w10;
  * Assigns their HUD rows at Y positions 0, 0x14 and 0x28. */
 void St13_activate_boss_actor_trio(StgRec *controller) {
     if (!(D_80098A58 & 0x08000000)) {
-        Actor_work_clear(D_800B51B0);
-        ((PL_WORK *)D_800B51B0)->fBD &= 0xBF;
+        Actor_work_clear(Player_work);
+        ((PL_WORK *)Player_work)->fBD &= 0xBF;
         PS1_P(StgRec, St13_boss_trio_actors[0])->f0D = 1;
         PS1_P(StgRec, St13_boss_trio_actor_1)->f0D = 1;
         PS1_P(StgRec, St13_boss_trio_actor_2)->f0D = 1;
@@ -758,7 +758,7 @@ void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *h) {
     case 0:
         if (Sce_flag_test(St13_stage16_exit_flags[rec->f03]) != 0) {
             /* the flag byte through a pointer: cc1 shares its address between the load and the store; PL_WORK->fBD |= 0x40 forms it twice */
-            flags = &((PL_WORK *)D_800B51B0)->fBD;
+            flags = &((PL_WORK *)Player_work)->fBD;
             *flags |= 0x40;
             rec->f08 = rec->f08 + 1;
         }

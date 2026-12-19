@@ -224,7 +224,7 @@ void St03_init_forest_dialog_partner(StgRec *rec);
  * actor after the scene clears. */
 void Stg_step_forest_dialog_partner(u8 *rec) {
     StgRec *obj = (StgRec *)rec;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     /* unused frame slot shared with the sibling functions Stg_step_forest_dialog_lead (text_8010CD68.c): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger than the locals need */
 

@@ -667,7 +667,7 @@ void Stg_actor_chase_lead_in(StgRec *rec) {
     Actor_move_by_heading((u8 *)rec, (s32) rec->vel_x, (s32) rec->vel_y, (s32) rec->vel_z);
 }
 
-extern u8 D_800B51B0[];
+extern u8 Player_work[];
 extern s16 D_800B5206[];
 void Stg_actor_set_anim_keep_frame(StgRec *arg0, s32 arg1);
 void Stg_actor_enter_phase2_clip_01(StgRec *arg0);
@@ -679,7 +679,7 @@ void Stg_actor_start_charge(StgRec *r);
  * else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (Stg_actor_set_anim_keep_frame) by f56 against
  * f5E and moves (Actor_move_by_heading), sound 0x1B8 when fA4 is 2. */
 void Stg_actor_chase_player(StgRec *rec) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     StgActorTail4E0 *tail = (StgActorTail4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout: view from the enclosing actor; f10, f34, f36 and f38 are distinct fields */
     s32 new_heading;
     s32 in_window;
@@ -1624,7 +1624,7 @@ s32 Contact_probe_actor(u8 *);
 void Stg_enemy_shot_init(StgRec *rec) {
     u32 x, y, z;
     s32 mode;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the calls (matching form) */
+    PL_WORK *pl = (PL_WORK *)Player_work; /* held in a register across the calls (matching form) */
 
     rec->f88 = 0x3D08000E;
     rec->f8C = 0x2C808080;
@@ -2324,7 +2324,7 @@ void Stg_leaper_turn_to_player(StgRec *rec) {
 void Stg_leaper_approach_step(StgRec *rec) {
     s16 ang;
     u32 cnt;
-    u8 *pl = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
+    u8 *pl = Player_work; /* PS1-layout: Player_work base, kept across the calls */
 
     if (Stg_leaper_check_blocked(rec) == 0) {
         ang = rec->rot_x + ((St13LeaperRec *)rec)->f10A;

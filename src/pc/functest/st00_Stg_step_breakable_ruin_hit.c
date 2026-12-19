@@ -66,13 +66,13 @@ void functest_st00_Stg_step_breakable_ruin_hit(void) {
         cell=ps1ram+CELL+k*16;memset(ps1ram+CELL,0,32);
         w=mode==2?3u:mode==3?7u:mode==4?0x20000000u:0u;put32(cell,w);
         put16(cell+8,7);put16(cell+12,(u16)-9);put16(cell+14,(u16)bearing);
-        ((PL_WORK *)D_800B51B0)->f184=selected?PS1_A(r):0x12345678u;
+        ((PL_WORK *)Player_work)->f184=selected?PS1_A(r):0x12345678u;
         memcpy(expected,ps1ram,sizeof(expected));er=expected+REC;cell=expected+CELL+k*16;
         count=seen=0;hit=w&LOW_24_BITS;
         if(hit)put32(er+0x40,LOW_24_BITS);
         else { er[9]--;if(!er[9]) { want[count++]=FTG_RAND;er[9]=18;put32(er+0x40,0xFFC080);want[count++]=SOUND+0x11C;}else put32(er+0x40,0x808080); }
         /* Player selection resides in the same PS1 RAM image. */
-        sel=(unsigned)((u8 *)&((PL_WORK *)D_800B51B0)->f184-ps1ram);
+        sel=(unsigned)((u8 *)&((PL_WORK *)Player_work)->f184-ps1ram);
         if(selected) {want[count++]=FTG_DA8C;put32(expected+sel,0);put32(er+0x10,0);}
         want[count++]=FLAG;if(fc){put32(expected+sel,0);put32(er+0x10,0);}
         kill=((s32)(5u-hit)<0)||(w&0x20000000u);

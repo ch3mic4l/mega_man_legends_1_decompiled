@@ -80,7 +80,7 @@ void Stg_entry_setup(void) {
     s32 rect_off;
     s32 x, y, w, h;
     u32 rect_word;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     Backdrop_load_layers(PS1_P(void, St03_entry_backdrop_lists[D_800C1B61[0]]));
     rect_off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(rect_off);
@@ -425,7 +425,7 @@ void Sce_flag_set(u32 arg0);
  * flag 0x2C set and 0x2D, 0x26 and 0x2E clear, waits for the player
  * to stand inside the trigger rectangle, then starts scene 0x1C and sets 0x2E. */
 void Stg_check_forest_scene_trigger(TitleCtl *controller) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 state = ((StgRec *)controller)->f04; /* signed: the range test is slti */
     s32 dx;
     s32 dz;
@@ -949,7 +949,7 @@ void Sound_key_off_voices_15_to_23(void);
  * Advance through the callback records and handle a CD-driven skip. */
 void Stg_step_forest_arrival_scene(StgRec *record) {
     TitleCtl *controller = (TitleCtl *)record;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     StgRec *actor;
 
     switch (controller->f06) {
@@ -1114,7 +1114,7 @@ extern u32 St03_spawned_slot_3_actor[]; /* the asm names the fourth word of St03
  * Set story flag 4 when the sequence finishes. */
 void Stg_step_police_car_scene(StgRec *record) {
     TitleScn *controller = (TitleScn *)record;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 player_y;
     s32 turn_delta;
 
@@ -1246,7 +1246,7 @@ extern s32 D_800A396C;
  * Move the camera, time the actor cues and set story flag 0 on exit. */
 void Stg_step_city_gate_unlock_scene(StgRec *record) {
     TitleCtl *controller = (TitleCtl *)record;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 camera_target[4]; /* Camera_move_start copies four words */
     SVECTOR actor_pos;
     StgRec *actor;
@@ -1489,7 +1489,7 @@ extern u32 St03_spawned_slot_2_actor[];
  * Coordinate the camera, timed cues and dialogue, then set flags 6 and 0xB. */
 void Stg_step_citizens_card_scene(StgRec *record) {
     TitleCtl *controller = (TitleCtl *)record;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 camera_target[4]; /* Camera_move_start copies four words */
     SVECTOR actor_pos;
     StgRec *first_actor; /* the first actor St03_spawned_slot_actors (states 0 and 15); a separate local from actor, a shared one takes other registers (25 lines differ) */
@@ -1754,7 +1754,7 @@ extern u8 St03_officer_scene_cues[], St03_officer_scene_camera_commands[], St03_
  * Turn the player toward the actor and mark the scene complete with flag 0x17. */
 void Stg_step_officer_scene(StgRec *record) {
     TitleCtl *controller = (TitleCtl *)record;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     StgRec *actor = PS1_P(StgRec, St03_spawned_slot_actors[0]);
     StgRec *first_actor = PS1_P(StgRec, St03_spawned_slot_actors[0]); /* a second load of the same word: cc1 turns it into a copy of r, which the original keeps for state 3 */
     s32 turn_delta;
@@ -2009,7 +2009,7 @@ extern s8 St03_forest_turn_scene_skipped;
 /* Start the first St03_dispatch_f04_b_handlers phase once the player record is free.
  * Spawn the scene actor and clear its turn input and skip flag. */
 void Stg_setup_forest_turn_scene(StgRec *rec) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     StgRec *actor;
 
     if (Actor_end_check((u8 *)player) != 0) {
@@ -2049,7 +2049,7 @@ void Moji_stop_slot(s32);
 void Stg_step_forest_turn_scene(StgRec *rec) {
     TitleCtl *ctl = (TitleCtl *)rec;
     u8 *scene_obj = Camera_eye_object; /* PS1-layout */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     StgRec *actor;
 
     switch (ctl->sub) {
@@ -2140,7 +2140,7 @@ void Stg_step_forest_turn_scene(StgRec *rec) {
  * clear the actor mode and turn input, then reset the player. */
 void Stg_finish_forest_turn_scene(StgRec *rec) {
     TitleCtl *ctl = (TitleCtl *)rec;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (ctl->sub) {
     case 0:
@@ -2212,7 +2212,7 @@ void Stg_setup_forest_north_scene(StgRec *rec) {
     /* The player's fields are spelled through the record's address each time: a `pl` local is kept in a saved
      * register across the call and the loop by cc1 and the fields become register-relative; the original addresses
      * each field absolutely. */
-    if (Actor_end_check(D_800B51B0) != 0) {
+    if (Actor_end_check(Player_work) != 0) {
         slot = D_8009F108;
         for (slot_index = 0; slot_index < 16; slot_index++, slot++) {
             if (slot->f0 != 0 && slot->f2 == 9 && slot->f4 == 2) {
@@ -2220,20 +2220,20 @@ void Stg_setup_forest_north_scene(StgRec *rec) {
             }
         }
         ctl->obj = PS1_A(slot);
-        ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
-        x = ((PL_WORK *)D_800B51B0)->pos.x;
-        y = ((PL_WORK *)D_800B51B0)->pos.y;
-        z = ((PL_WORK *)D_800B51B0)->pos.z;
-        ((PL_WORK *)D_800B51B0)->savedRot.x = 0;
-        ((PL_WORK *)D_800B51B0)->savedRot.z = 0;
+        ((PL_WORK *)Player_work)->fBD |= 0x10;
+        x = ((PL_WORK *)Player_work)->pos.x;
+        y = ((PL_WORK *)Player_work)->pos.y;
+        z = ((PL_WORK *)Player_work)->pos.z;
+        ((PL_WORK *)Player_work)->savedRot.x = 0;
+        ((PL_WORK *)Player_work)->savedRot.z = 0;
         St03_forest_north_scene_skipped = 0;
-        ((PL_WORK *)D_800B51B0)->savedPos.x = x;
-        ((PL_WORK *)D_800B51B0)->savedPos.y = y;
-        ((PL_WORK *)D_800B51B0)->savedPos.z = z;
-        ((PL_WORK *)D_800B51B0)->savedFix.x = (u32)x << 0x10;
-        ((PL_WORK *)D_800B51B0)->savedFix.y = (u32)y << 0x10;
-        ((PL_WORK *)D_800B51B0)->savedFix.z = (u32)z << 0x10;
-        ((PL_WORK *)D_800B51B0)->savedRot.y = ((PL_WORK *)D_800B51B0)->rot.y;
+        ((PL_WORK *)Player_work)->savedPos.x = x;
+        ((PL_WORK *)Player_work)->savedPos.y = y;
+        ((PL_WORK *)Player_work)->savedPos.z = z;
+        ((PL_WORK *)Player_work)->savedFix.x = (u32)x << 0x10;
+        ((PL_WORK *)Player_work)->savedFix.y = (u32)y << 0x10;
+        ((PL_WORK *)Player_work)->savedFix.z = (u32)z << 0x10;
+        ((PL_WORK *)Player_work)->savedRot.y = ((PL_WORK *)Player_work)->rot.y;
         ctl->sub = 0;
         ctl->f06 = 0;
         ((TitleScn *)ctl)->f07 = 0; /* the frame counter at 7, unnamed in TitleCtl */
@@ -2246,7 +2246,7 @@ void Stg_setup_forest_north_scene(StgRec *rec) {
  * player skips the scene. */
 void Stg_step_forest_north_scene(StgRec *rec) {
     TitleCtl *ctl = (TitleCtl *)rec;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     StgRec *actor;
     StgRec *reloaded_actor;
 
@@ -2318,7 +2318,7 @@ void Game_advance_pending_chapter(void);
  * advance the story chapter and release the scene controller. */
 void Stg_finish_forest_north_scene(StgRec *rec) {
     TitleCtl *ctl = (TitleCtl *)rec;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (ctl->sub) {
     case 0:

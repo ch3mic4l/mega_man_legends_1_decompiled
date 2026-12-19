@@ -32,7 +32,7 @@ void Scene_start_transition(s32 mode) {
     s32 *clear_word;
     s32 word_index;
 
-    if (((PL_WORK *)D_800B51B0)->life >= 0) {
+    if (((PL_WORK *)Player_work)->life >= 0) {
         word_index = 15;
         transition = D_800C4C48;
         clear_word = (s32 *)(transition + 0x3C);

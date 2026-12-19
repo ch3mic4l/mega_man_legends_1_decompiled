@@ -1027,11 +1027,11 @@ void Stg_homing_orb_fade(StgRec *r) {
     }
 }
 
-/* Writes to out the unit vector (VectorNormalS) from the record rec to the player (D_800B51B0 pos); when any component of the difference lies outside -0x687E..0x687E all three are shifted right by 2 first. Returns out. */
+/* Writes to out the unit vector (VectorNormalS) from the record rec to the player (Player_work pos); when any component of the difference lies outside -0x687E..0x687E all three are shifted right by 2 first. Returns out. */
 StgPos *Stg_unit_dir_to_player(StgPos *out, StgRec *rec) {
     SVECTOR dir;
     VECTOR d;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     d.vx = pl->pos.x - rec->pos.x;
     d.vy = pl->pos.y - rec->pos.y;
@@ -1301,12 +1301,12 @@ void Stg_step_woods_homing_object_turn(StgRec *obj) {
     SVECTOR *pos;
 
     pos = (SVECTOR *)&obj->pos;
-    obj->f56 += Bearing_step_yaw(pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, obj->f56 & 0xFFF, 0x40);
+    obj->f56 += Bearing_step_yaw(pos, (SVECTOR *)((u8 *)(PL_WORK *)Player_work + 0x3A8) /* PS1-layout */, obj->f56 & 0xFFF, 0x40);
     obj->f0B--;
     if (obj->f0B == 0) {
         obj->f08++;
         obj->f0B = (rand() & 0x1F) + 0x64;
-        obj->f56 += Bearing_step_yaw(pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, obj->f56 & 0xFFF, 0x800);
+        obj->f56 += Bearing_step_yaw(pos, (SVECTOR *)((u8 *)(PL_WORK *)Player_work + 0x3A8) /* PS1-layout */, obj->f56 & 0xFFF, 0x800);
     }
     obj->state++;
     if (obj->state >= 3) {
@@ -1323,7 +1323,7 @@ void Stg_step_woods_homing_object_turn(StgRec *obj) {
 void Stg_step_woods_homing_object(StgRec *obj) {
     s32 radius;
 
-    obj->f56 += Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8) /* PS1-layout */, obj->f56 & 0xFFF, 0x20);
+    obj->f56 += Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)(PL_WORK *)Player_work + 0x3A8) /* PS1-layout */, obj->f56 & 0xFFF, 0x20);
     obj->vel_x = (u32)(-rsin(obj->f56) * 5) >> 2;
     obj->vel_y = 0;
     obj->vel_z = (u32)(-rcos(obj->f56) * 5) >> 2;
@@ -1910,7 +1910,7 @@ void St0a_dispatch_enemy_shot(ObjHdr *hdr) {
 void Stg_enemy_shot_init(StgRec *r) {
     u32 x, y, z;
     s32 mode;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the calls (matching form) */
+    PL_WORK *pl = (PL_WORK *)Player_work; /* held in a register across the calls (matching form) */
 
     r->f88 = 0x3D08000E;
     r->f8C = 0x2C808080;
@@ -2208,7 +2208,7 @@ void Stg_shot_init(StgRec *r) {
         rot.vx += ((rand() & 7) - 4) * 2;
         rot.vy += ((rand() & 7) - 4) * 2;
     } else {
-        switch (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x508)) /* PS1-layout */ {
+        switch (*(s8 *)((u8 *)(PL_WORK *)Player_work + 0x508)) /* PS1-layout */ {
         case 0:
             rot.vx += ((rand() & 3) - 2) * 2;
             rot.vy += ((rand() & 3) - 2) * 2;
@@ -2234,7 +2234,7 @@ void Stg_shot_init(StgRec *r) {
     rot.vy = 0;
     rot.vz = -0x1000;
     ApplyMatrix(mtx, &rot, &vec);
-    if (!(r->f03 & 0x40) && *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x507) >= 3 /* PS1-layout */) {
+    if (!(r->f03 & 0x40) && *(s8 *)((u8 *)(PL_WORK *)Player_work + 0x507) >= 3 /* PS1-layout */) {
         r->vel_x = ((u32)vec.vx * 0xF) >> 1; /* each vec word read in both arms: a local changes 14 lines, 1032 -> 1012 B (formlint) */
         r->vel_y = ((u32)vec.vy * 0xF) >> 1; /* a local: 24 lines, 1004 B */
         r->vel_z = ((u32)vec.vz * 0xF) >> 1; /* a local: 24 lines, 1008 B */
@@ -2267,7 +2267,7 @@ void Stg_shot_init(StgRec *r) {
     r->f02 = 0x82;
     Table_lookup_entry_stage((u8 *)r, NULL);
     r->f02 = 0x2E;
-    r->f0B = Weapon_get_slot_range(D_800B51B0, 2);
+    r->f0B = Weapon_get_slot_range(Player_work, 2);
     r->f08++;
     Stg_shot_fx_spawn(r, 0);
     Stg_near_obj_register(r);
@@ -2335,7 +2335,7 @@ void Stg_near_obj_register(StgRec *obj) {
     s32 player_val;
 
     PS1_RESIDUE(rel_pos[3]);
-    player_val = Weapon_get_slot_hit_value(D_800B51B0, 2);
+    player_val = Weapon_get_slot_hit_value(Player_work, 2);
     rel_pos[0] = obj->pos.x * 2 - (u16)((StgMove *)obj)->pos2.x; /* the copy of the position at +0x2C */
     rel_pos[1] = obj->pos.y * 2 - (u16)((StgMove *)obj)->pos2.y;
     rel_pos[2] = obj->pos.z * 2 - (u16)((StgMove *)obj)->pos2.z;

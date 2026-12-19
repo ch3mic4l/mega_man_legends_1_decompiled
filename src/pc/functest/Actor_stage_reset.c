@@ -7,7 +7,7 @@
  *   - `Actor_pad_masks_load(rec, Game_pad_mask_selection[0])` (the real C callee) copies the 16 halfwords of row `Game_pad_mask_selection[0]` of Actor_pad_mask_rows to +0x124 and
  *     derives the 16 at +0x144; `Player_reset_weapon_slots(rec)` (the real C callee) clears bytes 0..4 of the sixteen slots at +0x4F4 + 8*i and sets
  *     their halfword at +6 from the i-th table's second halfword (index byte 0);
- *   - the other stores are the constants of the C, in the asm's order; the player's record (D_800B51B0) gets +2 = 0, every other +2 = 1;
+ *   - the other stores are the constants of the C, in the asm's order; the player's record (Player_work) gets +2 = 0, every other +2 = 1;
  *     D_800C1B92 bit 0x80 picks (0, 0) or (3, 3) for +0/+6 and, in the clear case, the extra stores at +2/+3/+4/+8/+0xC.
  *
  * One expectation, by construction (a field-by-field list applied to a snapshot of the whole record with guards, no loop that clears the

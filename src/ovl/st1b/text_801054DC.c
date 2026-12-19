@@ -35,7 +35,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
     u32 fa4;
     s32 pos_y;
     u8 *sub = (u8 *)actor + 0x348; /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (actor->f08) {
     case 0:
@@ -193,7 +193,7 @@ s32 Stg_talk_npc_wait_select(StgRec *);
  After the switch: Hit_queue_test(rec, 1, -1, 0). unused_sub is not used.
  * Slot 1 of the two-entry actor handler table St1b_npc_variant_handlers. */
 void Stg_talk_npc_step(StgRec *obj, s32 *unused_sub) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 turn;
 
     switch (obj->f08) {
@@ -270,7 +270,7 @@ void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
 void Stg_npc_pick_mode_by_distance(StgRec *obj) {
     u32 dist;
 
-    dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)obj);
+    dist = Actor_position_distance((Pos14 *)Player_work, (Pos14 *)obj);
     if (dist < 0x258) {
         if (dist < 0x190) {
             if (obj->f08 != 4) {
@@ -314,7 +314,7 @@ void Stg_set_slot01_flags(u8 *obj_bytes, u8 enabled) {
 /* The same function as st04's func_8010528C (identical asm: tools/families.py).
  * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
 s32 Stg_talk_npc_wait_select(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     SVECTOR *pos;
     SVECTOR *ppos;
 

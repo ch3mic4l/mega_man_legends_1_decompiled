@@ -155,7 +155,7 @@ void Stg_roaming_npc_step(StgRec *actor) {
     u32 fa4;
     s32 pos_y;
     u8 *sub = (u8 *)actor + 0x348; /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (actor->f08) {
     case 0:
@@ -292,7 +292,7 @@ void Stg_talk_npc_step(StgRec *obj) {
     s32 turn;
     PL_WORK *pl;
 
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (obj->f08) {
     case 0:
         Stg_talk_npc_setup((u8 *)obj);
@@ -368,7 +368,7 @@ void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
 void Stg_npc_pick_mode_by_distance(StgRec *obj) {
     u32 dist;
 
-    dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)obj);
+    dist = Actor_position_distance((Pos14 *)Player_work, (Pos14 *)obj);
     if (dist < 0x258) {
         if (dist < 0x190) {
             if (obj->f08 != 4) {
@@ -417,7 +417,7 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
  * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
 s32 Stg_talk_npc_wait_select(u8 *h) {
     StgRec *obj = (StgRec *)h;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     SVECTOR *pos;
     SVECTOR *ppos;
 

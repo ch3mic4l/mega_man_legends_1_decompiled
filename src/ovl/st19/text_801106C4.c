@@ -358,7 +358,7 @@ extern u8 D_800C3570;
  * Sets up the entry actor and clears the scene controller. */
 void St19_finish_cd_scene_and_request_entry(StgRec *header) {
     StgRec *scene = (StgRec *)header;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (scene->f05) {
     case 0:
@@ -426,7 +426,7 @@ void Stg_script_pair_advance_player(u8 *);
 /* Sets the player's saved pose at frame 0xEB, then slides it along X.
  * While moving, plays sound 0x90 on 16-frame boundaries and advances the player script. */
 void St19_phase_00_cue_00_slide_player(StgHdlRec *header) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     StgRec *scene = (StgRec *)header;
     s16 slide_x; /* narrow: the asm stores the halfword before shifting it, an s32 local changes 1 line */
     s32 frame;
@@ -451,7 +451,7 @@ void St19_phase_00_cue_00_slide_player(StgHdlRec *header) {
     player->savedFix.x = (u32)slide_x << 16;
     frame = *frame_source;
     if (frame >= 0xEC && (frame & 0xF) == 0) {
-        Sound_queue_command_at(0x90, &((PL_WORK *)D_800B51B0)->savedPos);
+        Sound_queue_command_at(0x90, &((PL_WORK *)Player_work)->savedPos);
     }
     Stg_script_pair_advance_player((u8 *)player);
 }
@@ -467,14 +467,14 @@ extern s32 D_800B55D8;
  * each tick and plays positional sound 0x90 every sixteen ticks. */
 void St19_phase_00_cue_01_slide_player(StgHdlRec *header) {
     StgRec *scene = (StgRec *)header;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 tick = scene->f10;
     s16 slide_x; /* narrow: the asm stores the halfword before shifting it; an s32 local changes 1 line */
 
     switch (tick) {
     case 0:
-        ((PL_WORK *)D_800B51B0)->savedPos.x = -0x352;
-        ((PL_WORK *)D_800B51B0)->savedFix.x = -0x03520000;
+        ((PL_WORK *)Player_work)->savedPos.x = -0x352;
+        ((PL_WORK *)Player_work)->savedFix.x = -0x03520000;
         Stg_select_script_pair(1);
         break;
     case 0x14:
@@ -494,7 +494,7 @@ void St19_phase_00_cue_01_slide_player(StgHdlRec *header) {
     player->savedPos.x = slide_x;
     player->savedFix.x = (u32)slide_x << 16;
     if ((scene->f10 & 0xF) == 0) {
-        Sound_queue_command_at(0x90, &((PL_WORK *)D_800B51B0)->savedPos);
+        Sound_queue_command_at(0x90, &((PL_WORK *)Player_work)->savedPos);
     }
     Stg_script_pair_advance_player((u8 *)player);
 }
@@ -514,14 +514,14 @@ void St19_phase_00_cue_03_set_player_script(StgHdlRec *header) {
 
     switch (scene->f10) {
     case 0:
-        ((PL_WORK *)D_800B51B0)->savedPos.x = -0xC8;
-        ((PL_WORK *)D_800B51B0)->savedFix.x = -0xC80000;
-        ((PL_WORK *)D_800B51B0)->f448 = 0x81;
+        ((PL_WORK *)Player_work)->savedPos.x = -0xC8;
+        ((PL_WORK *)Player_work)->savedFix.x = -0xC80000;
+        ((PL_WORK *)Player_work)->f448 = 0x81;
         Stg_select_script_pair(5);
         break;
     case 2:
     case 8:
-        Sound_queue_command_at(0x90, &((PL_WORK *)D_800B51B0)->savedPos);
+        Sound_queue_command_at(0x90, &((PL_WORK *)Player_work)->savedPos);
         break;
     case 0xA:
         Stg_select_script_pair(6);
@@ -533,11 +533,11 @@ void St19_phase_00_cue_03_set_player_script(StgHdlRec *header) {
         Stg_select_script_pair(5);
         break;
     case 0x6E:
-        ((PL_WORK *)D_800B51B0)->f448 = 0x82;
+        ((PL_WORK *)Player_work)->f448 = 0x82;
         Stg_select_script_pair(8);
         break;
     }
-    Stg_script_pair_advance_player(D_800B51B0);
+    Stg_script_pair_advance_player(Player_work);
 }
 
 extern s32 St19_phase_00_cue_04_spawn_record;
@@ -563,7 +563,7 @@ void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *cue) {
         PS1_P(StgRec, scene->f24)->state = 0;
         break;
     }
-    Stg_script_pair_advance_player(D_800B51B0);
+    Stg_script_pair_advance_player(Player_work);
 }
 
 /* D_80118DA8 phase 0 cue 05: on its first tick sets the saved player Y to -5 (savedPos and its 16.16
@@ -572,8 +572,8 @@ void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *cue) {
 void St19_phase_00_cue_05_set_saved_y_and_restart_actor(StgHdlRec *h) {
     StgRec *cue = (StgRec *)h;
     if (cue->f10 == 0) {
-        ((PL_WORK *)D_800B51B0)->savedPos.y = -5;
-        ((PL_WORK *)D_800B51B0)->savedFix.y = 0xFFFB0000;
+        ((PL_WORK *)Player_work)->savedPos.y = -5;
+        ((PL_WORK *)Player_work)->savedFix.y = 0xFFFB0000;
         /* f24 is read as a raw word of the record, twice: the plain cue->f24 makes cc1 hoist its load above the
            two global stores (4 lines differ). */
         PS1_P(StgRec, *(u32 *)((u8 *)cue + 0x24) /* PS1-layout */)->f09 = 2;
@@ -588,7 +588,7 @@ void St19_phase_00_cue_06_select_player_script_0A(StgHdlRec *h) {
         D_800B55F8 = 0x83;
         Stg_select_script_pair(0xA);
     }
-    Stg_script_pair_advance_player(D_800B51B0);
+    Stg_script_pair_advance_player(Player_work);
 }
 
 /* Switch on f10. Case 0: the record at f24 gets f09 = 3 and state = 0, Stg_select_script_pair(0xA).
@@ -613,7 +613,7 @@ void St19_phase_00_cue_07_restart_actor_and_select_scripts_0A_to_0C(StgHdlRec *h
         Stg_select_script_pair(0xC);
         break;
     }
-    Stg_script_pair_advance_player(D_800B51B0);
+    Stg_script_pair_advance_player(Player_work);
 }
 
 /* D_80118DA8 phase 0 cue 08: on its first tick sets the saved player X to -0x12C (savedPos and its
@@ -622,8 +622,8 @@ void St19_phase_00_cue_07_restart_actor_and_select_scripts_0A_to_0C(StgHdlRec *h
 void St19_phase_00_cue_08_set_saved_x_and_restart_actor(StgHdlRec *h) {
     StgRec *cue = (StgRec *)h;
     if (cue->f10 == 0) {
-        ((PL_WORK *)D_800B51B0)->savedPos.x = -0x12C;
-        ((PL_WORK *)D_800B51B0)->savedFix.x = 0xFED40000;
+        ((PL_WORK *)Player_work)->savedPos.x = -0x12C;
+        ((PL_WORK *)Player_work)->savedFix.x = 0xFED40000;
         /* f24 is read as a raw word of the record, twice: the plain cue->f24 makes cc1 hoist its load above the
            two global stores (4 lines differ). */
         PS1_P(StgRec, *(u32 *)((u8 *)cue + 0x24) /* PS1-layout */)->f09 = 4;
@@ -640,7 +640,7 @@ void St19_phase_00_cue_09_set_saved_x_and_select_script_0E(StgHdlRec *h) {
         D_800B55D8 = 0xFF4C0000;
         Stg_select_script_pair(0xE);
     }
-    Stg_script_pair_advance_player(D_800B51B0);
+    Stg_script_pair_advance_player(Player_work);
 }
 
 extern s32 D_800B55DC;
@@ -667,7 +667,7 @@ void St19_phase_00_cue_0A_select_player_scripts(StgHdlRec *cue) {
         Stg_select_script_pair(0x11);
         break;
     }
-    Stg_script_pair_advance_player(D_800B51B0);
+    Stg_script_pair_advance_player(Player_work);
 }
 
 /* D_80118DA8 phase 0 cue 0B: on its first tick sets the saved player X to -0x12C (savedPos and its
@@ -676,8 +676,8 @@ void St19_phase_00_cue_0A_select_player_scripts(StgHdlRec *cue) {
 void St19_phase_00_cue_0B_set_saved_x_and_restart_actor(StgHdlRec *h) {
     StgRec *cue = (StgRec *)h;
     if (cue->f10 == 0) {
-        ((PL_WORK *)D_800B51B0)->savedPos.x = -0x12C;
-        ((PL_WORK *)D_800B51B0)->savedFix.x = 0xFED40000;
+        ((PL_WORK *)Player_work)->savedPos.x = -0x12C;
+        ((PL_WORK *)Player_work)->savedFix.x = 0xFED40000;
         /* f24 is read as a raw word of the record, twice: the plain cue->f24 makes cc1 hoist its load above the
            two global stores (4 lines differ). */
         PS1_P(StgRec, *(u32 *)((u8 *)cue + 0x24) /* PS1-layout */)->f09 = 6;
@@ -700,7 +700,7 @@ void St19_phase_00_cue_0C_set_saved_x_and_restart_actor(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x14) {
         Stg_select_script_pair(0x12);
     }
-    Stg_script_pair_advance_player(D_800B51B0);
+    Stg_script_pair_advance_player(Player_work);
 }
 
 /* D_80118DA8 phase 0 cue 0D: on its first tick sets the saved player X to -0x12C (savedPos and its
@@ -709,8 +709,8 @@ void St19_phase_00_cue_0C_set_saved_x_and_restart_actor(StgHdlRec *h) {
 void St19_phase_00_cue_0D_set_saved_x_and_restart_actor(StgHdlRec *h) {
     StgRec *cue = (StgRec *)h;
     if (cue->f10 == 0) {
-        ((PL_WORK *)D_800B51B0)->savedPos.x = -0x12C;
-        ((PL_WORK *)D_800B51B0)->savedFix.x = 0xFED40000;
+        ((PL_WORK *)Player_work)->savedPos.x = -0x12C;
+        ((PL_WORK *)Player_work)->savedFix.x = 0xFED40000;
         /* f24 is read as a raw word of the record, twice: the plain cue->f24 makes cc1 hoist its load above the
            two global stores (4 lines differ). */
         PS1_P(StgRec, *(u32 *)((u8 *)cue + 0x24) /* PS1-layout */)->f09 = 8;
@@ -727,9 +727,9 @@ extern u8 St19_phase_00_cue_0E_spawn_record[0x14];
 void St19_phase_00_cue_0E_set_saved_z_and_spawn_actor(StgHdlRec *h) {
     /* h is cast at each use: a StgRec * local makes cc1 keep the argument in a0 (7 lines differ). */
     if (((StgRec *)h)->f10 == 0) {
-        ((PL_WORK *)D_800B51B0)->savedPos.z = 0x12C;
-        ((PL_WORK *)D_800B51B0)->savedFix.z = 0x012C0000;
-        ((PL_WORK *)D_800B51B0)->f448 = 0x84;
+        ((PL_WORK *)Player_work)->savedPos.z = 0x12C;
+        ((PL_WORK *)Player_work)->savedFix.z = 0x012C0000;
+        ((PL_WORK *)Player_work)->f448 = 0x84;
         /* f24 is read as a raw word of the record, twice: the plain ((StgRec *)h)->f24 makes cc1 hoist its load above the
            global stores (11 lines differ). */
         PS1_P(StgRec, *(u32 *)((u8 *)h + 0x24) /* PS1-layout */)->f09 = 9;
@@ -758,7 +758,7 @@ void St19_phase_00_cue_0F_set_saved_xz_and_restart_actor(StgHdlRec *h) {
         PS1_P(StgRec, r->f24)->f09 = 0xA;
         PS1_P(StgRec, r->f24)->state = 0;
     }
-    Stg_script_pair_advance_player(D_800B51B0);
+    Stg_script_pair_advance_player(Player_work);
 }
 
 /* When f10 is 0: the record at f24 gets f09 = 0xB and state = 0. When f10 is 0x82: the record at
@@ -794,7 +794,7 @@ void St19_phase_00_cue_11_select_player_scripts(StgHdlRec *h) {
         Stg_select_script_pair(0x15);
         break;
     }
-    Stg_script_pair_advance_player(D_800B51B0);
+    Stg_script_pair_advance_player(Player_work);
 }
 
 /* When f10 is 0: the record at f24 gets f09 = 0xD and state = 0. */
@@ -880,7 +880,7 @@ void St19_step_phase_01_clear_actor_bits_and_request_stage(StgHdlRec *h) {
 /* FAKEMATCH(D12, edited body): identical scratchpad table assignments in the two arms of the player-pointer test (F2 ruling 2026-11-18). */
 void St19_step_phase_02_stage_request(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (rec->f10) {
     case 0:
@@ -932,7 +932,7 @@ void St19_step_phase_03_linked_actor_cues(StgHdlRec *cue) {
  * f10 > 0x50 and (rand() & 7) is 0: Sound_queue_command(0xA1, 0, 0). When f10 < 0x64: savedPos.z += 0x18
  * and savedFix.z = savedPos.z << 16. */
 void St19_step_phase_04_stage_request(StgHdlRec *h) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (((StgRec *)h)->f10) {
     case 0:
@@ -1277,7 +1277,7 @@ extern StgByteCur St19_script_cursor_pair[];
  * over the strings at f4 and f8 with the position bytes fE and f11 (St19_script_cursor1_position and St19_script_cursor1_script
  * reset by Stg_script_cursor1_select). Finally pl->f168 = cur->fC and pl->f169 = cur->fF. */
 void Stg_script_cursors_advance(void) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgByteCur *cur = St19_script_cursor_pair;
     s8 c; /* NEEDED: `c` stays s8: as s32 it changes 20 differing lines, size 232 -> 224 B */
     u32 b;
@@ -1446,7 +1446,7 @@ void St19_actor_cue_00_restart_linked_actor_states(StgHdlRec *header) {
 /* Actor cue 1 restarts the actor at f28 and clears mask 2 on the two other linked records.
  * It updates the player's saved X at entry and selects the f28 actor's next mode at tick 30. */
 void St19_actor_cue_01_restart_single_actor(StgHdlRec *cue) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     StgRec *actor; /* one pointer local reused for all the record loads: separate PS1_P reads change the registers and load f28 twice */
     s32 clearMask = ~2; /* the asm keeps -3 in a register for both ANDs: the plain `&= ~2` is an andi 0xFD */
     if (((StgRec *)cue)->f10 == 0) {
@@ -1488,7 +1488,7 @@ void St19_actor_cue_02_select_scripts(StgHdlRec *h) {
 /* Sets linked actor mode 3, slides the player for the first 12 frames,
  * then selects the next script and advances both cursors. */
 void St19_actor_cue_03_slide_player_and_select_script(StgHdlRec *header) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     if (((StgRec *)header)->f10 == 0) {
         StgRec *actor = PS1_P(StgRec, ((StgRec *)header)->f28); /* one load of f28: two PS1_P reads load it twice and change 14 lines */
         actor->f09 = 3;

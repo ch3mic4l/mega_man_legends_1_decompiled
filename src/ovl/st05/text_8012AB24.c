@@ -787,7 +787,7 @@ void Stg_event_object_init(StgRec *arg0);
 u8 Stg_player_in_reach(StgRec *, StgRec *);
 s32 Stg_selected_react(StgRec *);
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
-/* A stage object's hit test: when Stg_player_in_reach reports the player (D_800B51B0) in reach, Stg_selected_react may advance the state (+8); then the word at +0x48 with bit 29 set
+/* A stage object's hit test: when Stg_player_in_reach reports the player (Player_work) in reach, Stg_selected_react may advance the state (+8); then the word at +0x48 with bit 29 set
  * sets the mode +9 = 3 and +0xA = 0 and advances +8, and with bit 31 set (a negative word) the mode +9 = 3, +0xA = 0x1E, bit 3 of +0xC and advances +8. */
 void Stg_event_object_wait_trigger(StgRec *arg0);
 extern u32 St05_event_object_mode_handlers[];
@@ -841,7 +841,7 @@ extern u8 St05_scene_670_camera_yaws[], St05_scene_670_camera_pitches[], St05_sc
  * The scene's identity is still open. */
 void St05_step_scene_670(StgRec *record) {
     u8 *obj = Camera_eye_object; /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgFx *fx;
     s32 a3_2;
     s32 kind;

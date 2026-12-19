@@ -306,7 +306,7 @@ static inline u32 Scr_next(StgScr348 *sc) {
  * Advance to the timed handler when the cursor reaches the end-of-block flag. */
 void St19_read_actor_script_commands(StgRec *actor) {
     StgScr348 *script = &((St19ProxRec *)actor)->t.scr;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     u8 *operand;
     u32 opcode;
     u32 v;
@@ -438,7 +438,7 @@ void Stg_select_proximity_actor_cues(StgRec *arg0);
 /* Per-frame update of a stage record, run only while it is within 0x1F40 of the player: snapshot its position, run the state handler picked by
  * f09, advance the animation (restart it when the wanted clip fAC changed), then update the effect and store the status word at +0x360 (Contact_move_actor's result, OR'd with St19_restore_blocked_actor_axes's when D_8011F494 is set). */
 void St19_update_proximity_actor(StgRec *actor) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgTail107DD4 *tail = &((St19ProxRec *)actor)->t.tail;
 
     /* the asm tests only the low byte of the result (andi 0xFF) */
@@ -517,7 +517,7 @@ void St19_step_sound_script_after_first_tick(StgRec *r) {
 void St19_steer_actor_toward_waypoint(StgRec *actor) {
     SVECTOR target;
     StgTail107DD4 *tail = &((St19ProxRec *)actor)->t.tail;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s16 turn_rate = 0x20; /* matching form: widening to s32 changes 2 listing lines (the narrowing of the limit argument) */
     s32 dx;
     s32 dz;
@@ -555,7 +555,7 @@ void St19_steer_actor_toward_waypoint(StgRec *actor) {
 /* Follows the ground while counting down. Advances on expiry,
  * movement status or player proximity. */
 void St19_step_actor_ground_countdown(StgRec *actor) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     u16 countdown; /* matching form: widening changes eight instructions and shrinks the function by four bytes */
 
     actor->pos.y = Record_height_probe((u8 *)actor);
@@ -577,7 +577,7 @@ void St19_step_actor_ground_countdown(StgRec *actor) {
 /* Faces the player, jumps backward and lands at ground height.
  * Keeps retreating along the ground until the animation ends. */
 void St19_step_actor_retreat_jump(StgRec *actor) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 turn;
 
     switch (actor->state) {
@@ -704,7 +704,7 @@ extern u8 St19_proximity_home_half_widths_z[];
  * Otherwise, when pos is outside the St19_pos_in_xz_box box around the StgPos at +0x348 (half-widths from the St19_proximity_home_half_widths_x and St19_proximity_home_half_widths_z rows at
  * f03 * 0x38), the words at +0x358 and +0x354 are pointed at tables St19_proximity_return_script and St19_proximity_script_rows and f08 is set to 1. */
 void St19_chase_offset_player_position(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgPos target = pl->pos;
     s32 turn_rate = 0x20;
     s32 dx;
@@ -751,7 +751,7 @@ extern u8 St19_proximity_actor_half_widths_z[];
  * is not 0), if the player is inside the St19_pos_in_xz_box box around the StgPos at +0x348 and around pos and (fAC is not 0, or the player's f09 is
  * at least 7 or is 2 or 3). With the mask set, it clears it and repoints +0x354 at the St19_proximity_script_rows row when the player has left the +0x348 box. */
 void Stg_select_proximity_actor_cues(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgScr348 *sub = &((St19ProxRec *)r)->t.scr;
     u32 kind;
 
@@ -1588,7 +1588,7 @@ void Stg_homing_orb_fade(StgRec *r) {
 StgPos *Stg_unit_dir_to_player(StgPos *out, StgRec *r) {
     SVECTOR dir;
     VECTOR d;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     d.vx = pl->pos.x - r->pos.x;
     d.vy = pl->pos.y - r->pos.y;
@@ -1890,7 +1890,7 @@ extern u8 St19_route_actor_message_ids[];
 void Stg_route_actor_step(u8 *h) {
     StgRec *r = (StgRec *)h;
     St19Route *sub = &((St19RouteRec *)r)->route;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u8 cnt; /* matching form: a byte local for f26 (u32 or s32: 4 differing lines, 456 -> 452 B) */
 
     if (r->f0C == 0) {
@@ -1972,7 +1972,7 @@ void Stg_route_actor_request_stage_change(u8 *h) {
         }
         if ((D_800C356C == 2) && (Fade_timer == 0)) {
             D_800C356C += 1;
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
         }
     }
 }

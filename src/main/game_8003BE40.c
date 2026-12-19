@@ -21,9 +21,9 @@
 
 void Actor_stage_reset(void *actor, s32 restore_save);
 
-/* Actor_stage_reset on the player work D_800B51B0, passing restore_save on. */
+/* Actor_stage_reset on the player work Player_work, passing restore_save on. */
 void Player_stage_reset(s32 restore_save) {
-    Actor_stage_reset(D_800B51B0, restore_save);
+    Actor_stage_reset(Player_work, restore_save);
 }
 
 
@@ -118,7 +118,7 @@ void Actor_stage_reset(void *actor, s32 restore_save) {
     ((ActorInit *)actor)->b110 = 0;
     ((ActorInit *)actor)->b111 = 0;
     ((ActorInit *)actor)->b449 = 0;
-    if ((u8 *)actor == D_800B51B0) {
+    if ((u8 *)actor == Player_work) {
         ((ActorInit *)actor)->h2.b[0] = 0;
     } else {
         ((ActorInit *)actor)->h2.b[0] = 1;
@@ -163,8 +163,8 @@ void Actor_stage_reset(void *actor, s32 restore_save) {
 extern u16 Pad_state_port1_now[], D_800C0F96[], Player_second_scripted_input[]; /* first pad input and two scripted input rows; [] keeps absolute addressing */
 void Actor_mode_step(void *rec);
 
-/* Player record i of D_800B51B0, and its input halfwords +0x11C..+0x122 (not named in PL_WORK yet). */
-#define PL(i) (((PL_WORK *)D_800B51B0)[i])
+/* Player record i of Player_work, and its input halfwords +0x11C..+0x122 (not named in PL_WORK yet). */
+#define PL(i) (((PL_WORK *)Player_work)[i])
 #define PL_INPUT16(i, o) (*(u16 *)((u8 *)&PL(i) + 0x11C + (o))) /* PS1-layout */
 #define PL_INPUT32(i, o) (*(u32 *)((u8 *)&PL(i) + 0x11C + (o))) /* PS1-layout */
 /* Copies the four halfwords of an input row (at +0, +4, +6, +8) to player i. */
@@ -217,7 +217,7 @@ void Actor_frame_update(u8 *rec);
 /* For each of the two player records (Player_work, 0x5F4 bytes apart) that is live (bit 0 of the flag byte and of the mask byte at +6): updates
  * it with Actor_frame_update, and unless the bytes at +0x449 and +0x110 are set starts Nearobj_append_single on the record's +0x3E8 block with the
  * record's byte +1 and its +0x188 block (the second record passes 0x2000 where the first passes 0).
- * The two records written out, as the asm has them: cc1 reaches each field of D_800B51B0[i] by its own absolute address (D_800B51B6,
+ * The two records written out, as the asm has them: cc1 reaches each field of Player_work[i] by its own absolute address (D_800B51B6,
  * D_800B55F9, ...) and keeps only the record's address in s0. As a loop over a record pointer: 69 differing lines, 200 against 320 B; unrolled
  * through one record pointer: 4 lines. */
 void Player_records_update(void) {

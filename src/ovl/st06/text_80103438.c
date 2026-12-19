@@ -23,7 +23,7 @@ void Hud_rows_clear(void);
  * PLW_U8 keeps these accesses relative to +0x09. A PL_WORK pointer changes the generated addressing
  * (docs/hard/hard-m7-hardhand5.md, S5). */
 void St06_step_intro(StgRec *rec) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     switch (rec->f04) {
     case 0:
         St06_setup_intro_scene_cues(rec);
@@ -31,8 +31,8 @@ void St06_step_intro(StgRec *rec) {
         break;
     case 1:
         if (Actor_end_check((u8 *)player)) {
-            ((PL_WORK *)D_800B51B0)->kind = 3;
-            ((PL_WORK *)D_800B51B0)->f09 = 0;
+            ((PL_WORK *)Player_work)->kind = 3;
+            ((PL_WORK *)Player_work)->f09 = 0;
             player->f448 = 0;
             Scene_spawn_record(St06_intro_spawn_records);
             Scene_spawn_record(PS1_P(u8, PS1_A(St06_intro_spawn_records) + 0x28));
@@ -52,7 +52,7 @@ void St06_step_intro(StgRec *rec) {
         ((StgHdlRec *)rec)->countdown += 1u;
         if (((StgHdlRec *)rec)->countdown == 0x20) {
             rec->f04++;
-            ((PL_WORK *)D_800B51B0)->f00 ^= 2;
+            ((PL_WORK *)Player_work)->f00 ^= 2;
             Scene_spawn_record(St06_intro_delayed_spawn_record);
         }
         break;
@@ -513,7 +513,7 @@ void St06_cue_spawn_and_face_actor_800_a(StgHdlRec *h) {
  * 0x498) with its 16.16 copy, saved rot.y = 0x4F6 and f448 = 0x30; puts the f24 record at (0x2CE, -0x301, 0x4C0) with its
  * 16.16 copies, f56 = 0xCF6, f0E = 0, f0D = 1, f44 = 0; calls Scene_advance_script_record(). */
 void St06_cue_walk_actor_then_place_actor_and_player_a(StgHdlRec *h) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     if (((StgRec *)h)->f10 == 1) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->vel_x = 0x140;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 2;
@@ -550,7 +550,7 @@ void St06_cue_walk_actor_then_place_actor_and_player_a(StgHdlRec *h) {
  * After the next cue, places the player and actor once the message
  * hold clears, then advances the scene. */
 void St06_step_message_06_actor_placement(StgHdlRec *ctl) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     if (((StgRec *)ctl)->f10 == 0x1F) {
         PS1_P(StgRec, ((StgRec *)ctl)->f24)->f0E = 8;
         PS1_P(StgRec, ((StgRec *)ctl)->f24)->f0D = 1;
@@ -583,7 +583,7 @@ void St06_step_message_06_actor_placement(StgHdlRec *ctl) {
  * follow the order St06_step_intro and St06_set_stage_6_entry_request use (St06_set_city_hall_entry_request orders them differently); the unsigned addition
  * keeps the wrapping position update defined. */
 void Stg_advance_player_entry1(StgHdlRec *hdr) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     if (((StgRec *)hdr)->f10 == 1) {
         PS1_P(StgRec, ((StgRec *)hdr)->f24)->vel_x = 0x40;
@@ -614,7 +614,7 @@ void St06_step_message_scene_a_cue_03_group_01_idle(StgHdlRec *unused) {}
  * (f56 = 0x800, f44 = 0). */
 void St06_start_scene_place_player_and_spawn_4_a(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (r->f10 == 0) {
         pl->savedPos.x = -0x4E;
@@ -669,7 +669,7 @@ void St06_step_linked_actors_state_2_cue_a(StgHdlRec *h) {
     }
     if (((StgRec *)h)->f10 == 0x3D) {
         Scene_advance_script_record();
-        ((PL_WORK *)D_800B51B0)->f00 &= mask;
+        ((PL_WORK *)Player_work)->f00 &= mask;
         byte_ptr = PS1_P(u8, ((StgRec *)h)->f24);
         *byte_ptr &= mask;
     }
@@ -717,7 +717,7 @@ void St06_step_message_38_actor_cue_a(StgHdlRec *h) {
  * Advance the scene after the message hold clears. */
 void St06_step_message_39_actor_cue(StgHdlRec *handler) {
     if (((StgRec *)handler)->f10 == 1) {
-        ((PL_WORK *)D_800B51B0)->f00 |= 2;
+        ((PL_WORK *)Player_work)->f00 |= 2;
     }
     if (((StgRec *)handler)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)handler)->f2C)->f0E = 8;
@@ -762,7 +762,7 @@ void St06_step_message_3B_actor_cue(StgHdlRec *handler) {
  * the f24 record. At 0x3F: f24 record f0E = 0, f0D = 1, Player_work f448 = 0x30. From 0x4A on, once mask 0x08000000 of
  * D_80098A58 is clear, calls Scene_advance_script_record(). */
 void St06_step_message_3C_turn_cue_a(StgHdlRec *h) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (((StgRec *)h)->f10 == 0x10) {
         Sound_queue_command(0x18C, 0, 0);
@@ -837,7 +837,7 @@ void St06_step_message_3F_actor_cue_a(StgHdlRec *h) {
         Moji_start_stage_message(0, 0x3F);
     }
     if ((((StgRec *)h)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
-        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
+        ((PL_WORK *)Player_work)->f00 &= 0xFD;
         Scene_advance_script_record();
     }
 }
@@ -908,7 +908,7 @@ void St06_cue_spawn_and_face_actor_800_b(StgHdlRec *h) {
  * 0x498) with its 16.16 copy, saved rot.y = 0x4F6 and f448 = 0x30; puts the f24 record at (0x2CE, -0x301, 0x4C0) with its
  * 16.16 copies, f56 = 0xCF6, f0E = 0, f0D = 1, f44 = 0; calls Scene_advance_script_record(). */
 void St06_cue_walk_actor_then_place_actor_and_player_b(StgHdlRec *h) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     if (((StgRec *)h)->f10 == 1) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->vel_x = 0x140;
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0E = 2;
@@ -971,7 +971,7 @@ void St06_step_message_09_cue(StgHdlRec *handler) {
  * At the placement cue, sets the saved player pose and linked actor
  * pose once the message hold clears, then advances the scene. */
 void St06_step_message_0A_actor_placement(StgHdlRec *ctl) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     if (((StgRec *)ctl)->f10 == 0x1F) {
         PS1_P(StgRec, ((StgRec *)ctl)->f24)->f0E = 0x12;
         PS1_P(StgRec, ((StgRec *)ctl)->f24)->f0D = 1;
@@ -1002,7 +1002,7 @@ void St06_step_message_0A_actor_placement(StgHdlRec *ctl) {
 /* Twin of Stg_advance_player_entry1 that requests entry 4: moves the player's saved position 5 units along z
  * each frame, sets f44 of the linked record on frame 1 and on frame 0x96 requests stage 6, entry 4. */
 void Stg_advance_player_entry4(StgHdlRec *hdr) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     if (((StgRec *)hdr)->f10 == 1) {
         PS1_P(StgRec, ((StgRec *)hdr)->f24)->vel_x = 0x40;
@@ -1033,7 +1033,7 @@ void St06_step_message_scene_b_cue_05_group_0B_idle(StgHdlRec *unused) {}
  * (f56 = 0x800, f44 = 0). */
 void St06_start_scene_place_player_and_spawn_4_b(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (r->f10 == 0) {
         pl->savedPos.x = -0x4E;
@@ -1087,7 +1087,7 @@ void St06_step_linked_actors_state_2_cue_b(StgHdlRec *h) {
     }
     if (((StgRec *)h)->f10 == 0x3D) {
         Scene_advance_script_record();
-        ((PL_WORK *)D_800B51B0)->f00 &= mask;
+        ((PL_WORK *)Player_work)->f00 &= mask;
         byte_ptr = PS1_P(u8, ((StgRec *)h)->f24);
         *byte_ptr &= mask;
     }
@@ -1136,7 +1136,7 @@ void St06_step_message_38_actor_cue_b(StgHdlRec *h) {
  * Scene_advance_script_record(). */
 void St06_step_message_41_cue(StgRec *r) {
     if (r->f10 == 1) {
-        ((PL_WORK *)D_800B51B0)->f00 |= 2;
+        ((PL_WORK *)Player_work)->f00 |= 2;
     }
     if (r->f10 == 0x10) {
         PS1_P(StgRec, r->f2C)->f0E = 8; /* formlint: reread `r->f2C` x2 cached in a new local of the field's own type would give 7 differing lines, 176 -> 172 B */
@@ -1181,7 +1181,7 @@ void St06_cue_message_43_then_advance_script(StgRec *r) {
  * the f24 record. At 0x3F: f24 record f0E = 0, f0D = 1, Player_work f448 = 0x30. From 0x4A on, once mask 0x08000000 of
  * D_80098A58 is clear, calls Scene_advance_script_record(). */
 void St06_step_message_3C_turn_cue_b(StgHdlRec *h) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (((StgRec *)h)->f10 == 0x10) {
         Sound_queue_command(0x18C, 0, 0);
@@ -1256,7 +1256,7 @@ void St06_step_message_3F_actor_cue_b(StgHdlRec *h) {
         Moji_start_stage_message(0, 0x3F);
     }
     if ((((StgRec *)h)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
-        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
+        ((PL_WORK *)Player_work)->f00 &= 0xFD;
         Scene_advance_script_record();
     }
 }

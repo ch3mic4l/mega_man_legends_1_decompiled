@@ -27,7 +27,7 @@ def run(*args, cwd=ROOT):
 
 def test_player_work_byte_accessor():
     assert not lint("void f(void) { PLW_U8(9)++; PLW_U8(0) &= 0xFC; PLW_U8(0x76) = 0; }")
-    assert any("Player_work" in h for h in lint("void f(void) { D_800B51B0[9]++; }"))
+    assert any("Player_work" in h for h in lint("void f(void) { Player_work[9]++; }"))
 
 
 @pytest.mark.parametrize("offset", ["i", "i + 1", "-1", "0x5F4"])

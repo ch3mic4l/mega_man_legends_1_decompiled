@@ -25,7 +25,7 @@ extern u8 Shl0c_collision_bounds[];
 /* Init handler (f08 == 0): registers the record, aims it along the player's facing scaled by Shl0c_variant_scales[f0F], and seeds its position from
  * the player's sound position f3C8 one step ahead, then steps to the next state. */
 void Shl_initialize_player_bound_effect(StgRec *rec) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     MATRIX *matrix;
     SVECTOR angles;
     StgPos origin;
@@ -116,13 +116,13 @@ void Shl_update_player_bound_effect(StgRec *rec) {
         rec->fB4 = 0x02808080;
         if (rec->fC4 & 0x0C000000) {
             rec->fB4 = 0x02E0E0E0;
-            player_flags = D_800B51B0 + 0x44C; /* PS1-layout */ /* address in a register shared by the load and the store, as in the other arm */
+            player_flags = Player_work + 0x44C; /* PS1-layout */ /* address in a register shared by the load and the store, as in the other arm */
             *player_flags |= 3; /* PS1-layout */
         } else if (Shl_test_nearby_record_bearing(rec) & 0xFF) { /* NEEDED mask 0xFF: removed, 12 differing lines, 672 -> 668 B (formlint) */
-            player_flags = D_800B51B0 + 0x44C; /* PS1-layout */
+            player_flags = Player_work + 0x44C; /* PS1-layout */
             *player_flags |= 1; /* PS1-layout */
         }
-        timer = (s16 *)(D_800B51B0 + 0x55A); /* PS1-layout */ /* the address is kept in a register across the load and the store; reading it directly reloads it */
+        timer = (s16 *)(Player_work + 0x55A); /* PS1-layout */ /* the address is kept in a register across the load and the store; reading it directly reloads it */
         if (*timer == 0) { /* PS1-layout */
             Sound_queue_command_at(0x135, &rec->pos);
             Pool_defer_child_effect_free((u8 *)rec);
@@ -133,7 +133,7 @@ void Shl_update_player_bound_effect(StgRec *rec) {
             matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
             angles.vx = Camera_get_shot_pitch();
             angles.vz = 0;
-            angles.vy = (u16)((PL_WORK *)D_800B51B0)->rot.y & 0xFFF;
+            angles.vy = (u16)((PL_WORK *)Player_work)->rot.y & 0xFFF;
             RotMatrixYXZ(&angles, matrix);
             work_vec.vz = Shl0c_variant_scales[(s8)rec->f0F];
             work_vec.vy = work_vec.vz;
@@ -146,7 +146,7 @@ void Shl_update_player_bound_effect(StgRec *rec) {
             rec->vel_x = (u32)(work_vec.vx * 5) >> 1;
             rec->vel_y = (u32)(work_vec.vy * 5) >> 1;
             rec->vel_z = (u32)(work_vec.vz * 5) >> 1;
-            origin = ((PL_WORK *)D_800B51B0)->weapon_pos;
+            origin = ((PL_WORK *)Player_work)->weapon_pos;
             ((StgMove *)rec)->fix.x = (s32)((u32)(s32)origin.x << 16) + (s32)((u32)(s32)rec->vel_x << 10);
             pos_x = ((StgRecPosHalves *)rec)->f1C_hi; /* PS1-layout */ /* read early (before the fix.y store) to match the original load order and register */
             ((StgMove *)rec)->fix.y = (s32)((u32)(s32)origin.y << 16) + (s32)((u32)(s32)rec->vel_y << 10);
@@ -172,7 +172,7 @@ void Shl_update_player_bound_effect(StgRec *rec) {
  * the same family as shl_0d's copy. */
 s32 Shl_test_player_effect_end(void) {
     if (D_800B52CC & D_800B52EC) {
-        if (Actor_has_weapon_action((s8 *)D_800B51B0) != 0) {
+        if (Actor_has_weapon_action((s8 *)Player_work) != 0) {
             return 0;
         }
     }
@@ -223,7 +223,7 @@ extern s32 Shl_record_bearing_half_angles[];
  * squared distance 999999 inside an open bearing window around the player's yaw
  * (half-angle Shl_record_bearing_half_angles[f0F]); otherwise zero. */
 s32 Shl_test_nearby_record_bearing(StgRec *rec) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     StgPos player_pos;
     StgPos player_rot;
     StgPos other_pos;

@@ -49,12 +49,12 @@ extern s8 D_800C1B8B;
  * On completion, chapter 7 with flag 0x21 enters the air-battle area.
  * Otherwise the request returns to the Flutter. */
 void Stg_step_second_flight_scene_transition(StgStepHdl *step) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
-    /* the record is seen as StgRec for its bytes 0 and 4 and as a word at 0x0C (PS1-layout); the calls take D_800B51B0 itself, not player: through player the address is kept in a register and the calls reuse it */
+    PL_WORK *player = (PL_WORK *)Player_work;
+    /* the record is seen as StgRec for its bytes 0 and 4 and as a word at 0x0C (PS1-layout); the calls take Player_work itself, not player: through player the address is kept in a register and the calls reuse it */
 
     switch (((StgRec *)step)->f04) {
     case 0:
-        if (Actor_end_check((u8 *)D_800B51B0) != 0) {
+        if (Actor_end_check((u8 *)Player_work) != 0) {
             Camera_init_scene_motion(0, 0, 0);
             ((StgRec *)step)->f04++;
         }
@@ -127,7 +127,7 @@ void Stg_step_second_flight_scene_transition(StgStepHdl *step) {
             D_800C1B8B = 0;
             player->f00 |= 1;
             Cd_enqueue_2(0, 1, 0);
-            Actor_work_clear((u8 *)D_800B51B0);
+            Actor_work_clear((u8 *)Player_work);
         }
         break;
     }

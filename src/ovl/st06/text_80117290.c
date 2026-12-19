@@ -211,7 +211,7 @@ s32 Math_horizontal_distance(s16 *a, s16 *b);
  * Turn back toward the chosen target before handing off to the next state. */
 void Stg_step_flyer_attack(StgRec *actor) {
     StgTail440 *tail = &((St06Tail440Rec *)actor)->tail;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 approach_speed;
     s16 clamped_speed; /* the clamped speed, a halfword: s32 changes 18 lines and shrinks the function from 1056 to 1052 bytes */
     s16 height_delta; /* narrow: the product and the store use the sign-extended halfword; s32 changes 25 lines and shrinks the function from 1056 to 1052 bytes */
@@ -322,7 +322,7 @@ PS1_LAYOUT(St06SpawnTailRec, 0x4CC);
  * arms the tail timer and flag. The object's identity is not established. */
 void St06_step_flyer_launch_child(StgRec *obj) {
     St06SpawnTail *tail = &((St06SpawnTailRec *)obj)->tail;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     /* NEEDED (formlint): s32 turn gives 8 differing lines, 508 vs 516 B; asm narrows with sll/sra 16. */
     s16 turn;
     StgRec *child;
@@ -379,7 +379,7 @@ void St06_step_flyer_launch_child(StgRec *obj) {
  * When the animation cue arrives, spawns pieces at the flyer's joints.
  * The follow-up animation arms the timer and finishes this state. */
 void St06_step_flyer_release_pieces(StgRec *rec) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     /* NEEDED (formlint): local `turn`: s16 -> s32: 9 differing lines, size 344 -> 336 B. */
     s16 turn;
 
@@ -483,7 +483,7 @@ void St06_step_flyer_impact(StgRec *rec) {
 /* Switch on state (t = tail record at +0x440, pl = Player_work). Case 0: fAC = 8, state += 1, t f00 |= 0x20. Case 1: when fA7 is negative, fAC = 9 and state += 1; otherwise when fA6 is nonzero: if t f00 has mask 0x800 or St06_test_heading_ray_hit(r, pl) is 0, fAC = 0xA and state += 2, else Camera_set_shake_from_distance(0x10, 0x400, 0x2000, pos), Stage_idx_damage_hit_mask(t f7C, descriptor byte +0xB) and St06_spawn_fx_at_point_5_or_10(r). Case 2: the same test on fA6, but the first branch sets fAC = 0xA, state += 1, t f04 = 0x10, t f00 |= 0xC0. Case 3: f56 turns toward pl pos via Bearing_step_yaw (step 0x20, masked to 0xFFF); f4E = pos.y + 0x400 - Record_height_probe(r); Actor_move_by_heading(r, 0, D_800BBD38[t f04] * f4E >> 12, 0); t f04 counts down and state += 1 when negative. Case 4: f56 turns the same way; when fA7 is negative, t f00 |= 1 and the result masked with 0xF73F (0xF33F when t f0E is 0). */
 void St06_run_ray_hit_fx_sequence(StgRec *r) {
     StgTail440 *t = &((St06Tail440Rec *)r)->tail;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s16 y; /* narrow: the product and the store use the sign-extended halfword, as the original does */
     u32 flags;
 
@@ -553,7 +553,7 @@ void St06_run_ray_hit_fx_sequence(StgRec *r) {
  * Adjust forward speed and height while continuing the approach. */
 void Stg_step_flyer_pursuit(StgRec *actor) {
     StgTail440 *tail = &((St06Tail440Rec *)actor)->tail;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s16 turn; /* the bearing result stays a halfword: an s32 local changes 14 lines and the size */
     s16 height_error;
     s32 height_base;
@@ -4017,7 +4017,7 @@ void Stg_route_actor_init(StgRec *r) {
  * Slot 1 of the route actor's f08 table St06_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(StgRec *r) {
     StgSubCC *sub = &((St06SubCCRec *)r)->cc;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u8 cnt; /* matching form: a byte local for f26 (u32 or s32: 4 differing lines, 456 -> 452 B) */
 
     if (r->f0C == 0) {
@@ -4088,7 +4088,7 @@ void Stg_route_actor_request_stage_change(StgRec *r) {
         }
         if ((D_800C356C == 2) && (Fade_timer == 0)) {
             D_800C356C += 1;
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
         }
     }
 }

@@ -258,7 +258,7 @@ s32 Stg_talk_npc_wait_select_b(StgRec *);
  * restored, then the player released (flag 0x1FF cleared, or back to 0). Every pass Hit_queue_test(rec, 1, -1, 0) queues a hit
  * test when f00 bit 0 or 1 is set. Twin: st1b Stg_talk_object_step. */
 void Stg_talk_object_step(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (rec->f09) {
     case 0:
@@ -337,7 +337,7 @@ extern s32 St03_second_talk_camera_target[4]; /* the camera copies four words fr
  * camera target from the object's first 8-byte vector (+0x180; y lifted by 0x20) and aims the camera (Camera_move_start_scene_hold) at the player's heading
  * seen from the object plus 0x800. Returns 1 when it reacted, else 0. */
 s32 Stg_talk_npc_wait_select_b(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (pl->f184 == PS1_A(rec)) {
         /* matching: the angle call is repeated in the test and in each arm (one call in a local merges the arms), and each result is narrowed

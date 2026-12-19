@@ -257,7 +257,7 @@ extern u8 Camera_eye_object[]; /* an object record (PS1-layout) */
  * calls Sce_flag_set(0x234), Sce_flag_select_in_group(0x2E9). unused is never read. */
 void Stg_step_actor_introduction(StgRec *r, u32 unused) {
     u8 *obj = Camera_eye_object; /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 turn_r;
     s32 turn_pl;
 
@@ -637,7 +637,7 @@ extern u32 D_800C4C70;
  * first talk state. */
 void Stg_step_painter_talk(StgRec *painter) {
     St08AnimTail *anim = (St08AnimTail *)((u8 *)painter + 0x348); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 count;
     u8 anim_index; /* byte local: widening it to u32/s32 changes 11 lines and shrinks the function from 368 to 364 bytes (formlint) */
 
@@ -682,7 +682,7 @@ void Stg_step_painter_talk(StgRec *painter) {
  * is set, restores the camera and control when the request D_800987B0 is done, then restarts the
  * idle animation and goes back to slot 0. */
 void St08_step_painter_talk_camera_on_kind_50(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgRec *target;
     s32 cam[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words (x, y, z and a pad word) */
     /* The asm holds ~2 in its own register (li a0,-3) for both masked stores of case 0;
@@ -920,7 +920,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    sub->dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)obj);
+    sub->dist = Actor_position_distance((Pos14 *)Player_work, (Pos14 *)obj);
     switch (obj->f09) {
     case 0:
         sub->countdown = rand() & 0xFF;
@@ -1014,7 +1014,7 @@ void Stg_walker_wake_when_near(StgRec *r) {
     u32 dist;
     u32 state;
 
-    dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)r);
+    dist = Actor_position_distance((Pos14 *)Player_work, (Pos14 *)r);
     state = r->f09;
     STG_SET_HALF_PAIR_WORD(r->f350, r->f352, dist);
     switch (state) {
@@ -1050,7 +1050,7 @@ void Stg_intro_step(StgRec *rec) {
     s32 mode = rec->f09; /* read before pl is set: the original loads the mode first and sets the Player_work base after it (identical code needs this order) */
     u8 next; /* narrow u8 kept for the match: widening it changes 4 lines (the state read and the flags read swap registers) */
 
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (mode) {
     case 0:
         if ((u8)rec->anim_id != 3 /* lbu: fAC is declared s8, the original reads it unsigned */) {
@@ -1186,7 +1186,7 @@ void Stg_walker_appear_at_player(StgRec *rec) {
     u8 next; /* narrow local kept: widening it changes 4 lines (the state and the position are loaded in the other order) */
 
     sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (mode) {
     case 0:
         if (Actor_end_check((u8 *)pl) != 0) {
@@ -1264,7 +1264,7 @@ void Stg_walker_pick_turn_rate(StgRec *record, u32 hit_flags) {
 extern s32 St08_walker_selection_camera_target[4];
 /* Returns 1 when D_800B5334 is this record, else 0. In the 1 case: clears mask 2 of player f00, ORs mask 0x40 into player fBD, clears D_800B5334, copies the halfwords at +0x180, +0x182 (minus 0x20) and +0x184 into St08_walker_selection_camera_target and calls Camera_move_start_scene_hold(St08_walker_selection_camera_target, 0x100, Bearing_between_svec(player pos, rec pos) + 0x800, D_800A396C). */
 s32 Stg_walker_wait_select(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgRec *sel;
 
     sel = PS1_P(StgRec, D_800B5334);
@@ -1340,7 +1340,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
         spec[0] = 2;
         spec[1] = 9;
         spec[2] = 4;
-        if (!(Actor_probe_target_direction((u8 *)r, D_800B51B0, spec, outbuf) & 0x10)) {
+        if (!(Actor_probe_target_direction((u8 *)r, Player_work, spec, outbuf) & 0x10)) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
             ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
             if ((u8)r->anim_id != 0) {
@@ -2050,7 +2050,7 @@ void Stg_route_actor_step(StgRec *r) {
     StgSubCC *cc = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout */
     u8 next; /* narrow: widening it to s32 or u32 changes 4 lines and shrinks the function from 456 to 452 bytes (formlint) */
 
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     if (r->f0C == 0) {
         Stg_route_actor_check_links(r);
         PS1_FN(StgFn, St08_route_actor_mode_handlers[r->f09])(r);
@@ -2120,7 +2120,7 @@ void Stg_route_actor_request_stage_change(StgRec *r) {
         }
         if ((D_800C356C == 2) && (Fade_timer == 0)) {
             D_800C356C += 1;
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
         }
     }
 }

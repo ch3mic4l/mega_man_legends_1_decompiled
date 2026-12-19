@@ -781,8 +781,8 @@ void Actor_work_clear(u8 *);
 void Stg_step_scene_controller(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
-        if (Actor_end_check(D_800B51B0) != 0) {
-            ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
+        if (Actor_end_check(Player_work) != 0) {
+            ((PL_WORK *)Player_work)->f00 &= 0xFC;
             Cd_enqueue_4_id(0x2000001D);
             ctl->state++;
         }
@@ -826,8 +826,8 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
             D_800C3570 = 0xFF;
             ctl->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
-            ((PL_WORK *)D_800B51B0)->f00 |= 1;
-            Actor_work_clear(D_800B51B0);
+            ((PL_WORK *)Player_work)->f00 |= 1;
+            Actor_work_clear(Player_work);
         }
         return;
     default:

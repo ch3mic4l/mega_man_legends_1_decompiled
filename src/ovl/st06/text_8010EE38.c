@@ -21,7 +21,7 @@ s32 St06_talk_npc_14_wait_select(StgRec *);
  * toward the player and, when the turn is done and the window is idle, asks for window 0x14 and sets fAC to 8, 3 waits for the window to close and restores the
  * camera, 4 gives the player back (bit 0x80 of fBD cleared, flag 2 set) and returns to state 1. Every state ends with Hit_queue_test(actor, 1, -1, 0). */
 void St06_step_talk_npc_message_14(StgRec *actor) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 turn;
 
     switch (actor->f08) {
@@ -93,7 +93,7 @@ extern s32 St06_npc_14_talk_camera_target[4];
  * St06_npc_14_talk_camera_target = (f180[0].vx, f180[0].vy - 0x20, f180[0].vz) and
  * Camera_move_start_scene_hold(St06_npc_14_talk_camera_target, 0x100, Bearing_between_svec(Player_work pos, pos) + 0x800, D_800A396C). */
 s32 St06_talk_npc_14_wait_select(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 turn;
 
     if (PS1_RAM_REF(u32, D_800B5334) == PS1_A(r)) {

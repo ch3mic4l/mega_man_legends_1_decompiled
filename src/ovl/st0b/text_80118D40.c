@@ -432,7 +432,7 @@ void Stg_stage_start_step(StgHdlRec *rec) {
     s8 *mode; /* the byte's address is kept in a register (s1) across the case-5 code; D_800C356C used directly is re-formed at each access */
     switch (((StgRec *)rec)->f04) {
     case 0:
-        if (Actor_end_check((u8 *)D_800B51B0) != 0) {
+        if (Actor_end_check((u8 *)Player_work) != 0) {
             Sound_request_mix_fade(0x10U);
             Sound_key_off_voices_15_to_23();
             if (Game_stage[0] == STAGE_LAKE_JYUN) {
@@ -467,14 +467,14 @@ void Stg_stage_start_step(StgHdlRec *rec) {
         /* fallthrough */
     case 5:
         Stg_run_row_handler(rec);
-        Stg_cue_player_run((u8 *)D_800B51B0);
+        Stg_cue_player_run((u8 *)Player_work);
         mode = &D_800C356C;
         if (*mode == -1) {
             /* Whole-unit part of the 16.16 saved position. */
-            D_800C3560 = ((PL_WORK *)D_800B51B0)->savedFix.x >> 16;
-            D_800C3562 = ((PL_WORK *)D_800B51B0)->savedFix.y >> 16;
-            D_800C3564 = ((PL_WORK *)D_800B51B0)->savedFix.z >> 16;
-            D_800C356A = ((PL_WORK *)D_800B51B0)->savedRot.y;
+            D_800C3560 = ((PL_WORK *)Player_work)->savedFix.x >> 16;
+            D_800C3562 = ((PL_WORK *)Player_work)->savedFix.y >> 16;
+            D_800C3564 = ((PL_WORK *)Player_work)->savedFix.z >> 16;
+            D_800C356A = ((PL_WORK *)Player_work)->savedRot.y;
         }
         Camera_step_scene_script();
         Scene_step_script_record();
@@ -505,8 +505,8 @@ void Stg_stage_start_step(StgHdlRec *rec) {
             }
             ((StgRec *)rec)->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
-            ((PL_WORK *)D_800B51B0)->f00 |= 1;
-            Actor_work_clear((u8 *)D_800B51B0);
+            ((PL_WORK *)Player_work)->f00 |= 1;
+            Actor_work_clear((u8 *)Player_work);
         }
         return;
     default:

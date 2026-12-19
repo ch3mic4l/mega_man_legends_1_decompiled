@@ -152,7 +152,7 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
     u16 step; /* u16 needed: u32 or s32 is 2 differing lines */
 
     seq = (StgSeq4E0 *)((u8 *)actor + 0x4E0); /* PS1-layout: sub-record behind the record */
-    player = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)Player_work;
     switch (actor->state) {
     case 0:
         actor->state = 1;
@@ -452,7 +452,7 @@ void Stg_cue_children_and_wait(StgRec *r) {
     PL_WORK *pl;
 
     seq = (StgSeqDoor *)((u8 *)r + 0x4E0); /* PS1-layout: sub-record behind the record */
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (r->state) {
     case 0:
         r->state = 1;
@@ -554,7 +554,7 @@ void Stg_cue_children_then_midpoint(StgRec *r) {
     PL_WORK *pl;
 
     seq = (StgSeqDoor *)((u8 *)r + 0x4E0); /* PS1-layout: sub-record behind the record */
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (r->state) {
     case 0:
         r->state = 1;
@@ -682,7 +682,7 @@ void Stg_wait_player_in_entry_box(StgRec *r) {
     s32 dz;
     Stg4E0View *sub = (Stg4E0View *)((u8 *)r + 0x4E0); /* PS1-layout */
 
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (st) {
     case 0:
         r->state = 1;
@@ -924,7 +924,7 @@ void Stg_throwable_fly(StgRec *rec) {
     s16 *yaw; /* the player's heading, held in a pointer: the field read twice directly changes the code */
 
     if (flags & 0x20000000) {
-        yaw = &((PL_WORK *)D_800B51B0)->rot.y;
+        yaw = &((PL_WORK *)Player_work)->rot.y;
         rec->vel_x = (s32)((u32)-rsin(*yaw) << 5) >> 4;
         rec->vel_y = -0x1000;
         rec->vel_z = (s32)((u32)-rcos(*yaw) << 5) >> 4;
@@ -1064,7 +1064,7 @@ void Stg_step_launched_object_blink_out(StgRec *r) {
     s16 *yaw; /* the player's heading, held in a pointer: the field read twice directly changes the code */
 
     if (f & 0x20000000) {
-        yaw = &((PL_WORK *)D_800B51B0)->rot.y;
+        yaw = &((PL_WORK *)Player_work)->rot.y;
         r->vel_x = (s32)((u32)-rsin(*yaw) << 5) >> 4;
         r->vel_y = -0x1000;
         r->vel_z = (s32)((u32)-rcos(*yaw) << 5) >> 4;
@@ -1293,7 +1293,7 @@ s32 Contact_probe_actor(u8 *);
 void Stg_enemy_shot_init(StgRec *r) {
     u32 x, y, z;
     s32 mode;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the calls (matching form) */
+    PL_WORK *pl = (PL_WORK *)Player_work; /* held in a register across the calls (matching form) */
 
     r->f88 = 0x3D08000E;
     r->f8C = 0x2C808080;
@@ -1726,7 +1726,7 @@ void Stg_jump_toward_player_step(StgRec *rec) {
     SVECTOR *mypos;
     StgFx *fx;
     u16 rot; /* NEEDED (formlint): the heading's own width; u32 or s32: 1 differing line */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 t;
 
     switch (rec->state) {

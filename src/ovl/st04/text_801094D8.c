@@ -527,7 +527,7 @@ s32 Stg_award_b_ready(StgRec *arg0);
  * byte f0E, else mode 2) and sets flag 0x400 + f0C, or posts f0E through Player_post_request when f0D is 0; step 2 waits for bit 27 of
  * D_80098A58 to clear, releases the player (Actor_work_clear, f184 cleared, flag 2) and restarts the record at state 1. */
 void Stg_award_b_give(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     /* NEEDED (formlint): local `v`: s8 -> s32: 25 differing lines, size 492 -> 488 B. */
     s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */
     s32 n;

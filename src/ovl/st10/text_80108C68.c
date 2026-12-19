@@ -202,7 +202,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    sub->dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)obj);
+    sub->dist = Actor_position_distance((Pos14 *)Player_work, (Pos14 *)obj);
     switch (obj->f09) {
     case 0:
         sub->countdown = rand() & 0xFF;
@@ -296,7 +296,7 @@ void Stg_walker_wake_when_near(StgRec *obj) {
     u32 distance;
     u32 step;
 
-    distance = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)obj);
+    distance = Actor_position_distance((Pos14 *)Player_work, (Pos14 *)obj);
     step = obj->f09;
     STG_SET_HALF_PAIR_WORD(obj->f350, obj->f352, distance);
     switch (step) {
@@ -330,7 +330,7 @@ void Stg_intro_step(StgRec *rec) {
     s16 turn = 0; /* Widening to s32 changes 35 lines and shrinks 472 B to 460 B. */
     s32 mode = rec->f09;
 
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (mode) {
     case 0:
         if ((u8)rec->anim_id != 3) { /* unsigned byte load (lbu) */
@@ -479,7 +479,7 @@ PS1_LAYOUT(St10Tail348, 0x2C);
  * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *obj) {
     St10Tail348 *t = (St10Tail348 *)((u8 *)obj + 0x348); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (obj->f09) {
     case 0:
@@ -558,14 +558,14 @@ void Stg_walker_pick_turn_rate(StgRec *obj, u32 hit_flags) {
 extern s32 St10_walker_selection_camera_target[4];
 /* pl is Player_work. When pl->f184 equals obj: pl->f00 &= 0xFD, pl->fBD |= 0x40, pl->f184 = 0; St10_walker_selection_camera_target = (obj's halfwords at 0x180, 0x182 - 0x20, 0x184); Camera_move_start_scene_hold(St10_walker_selection_camera_target, 0x100, Bearing_between_svec(&pl->pos, &obj->pos) + 0x800, D_800A396C); returns 1. Otherwise returns 0. */
 s32 Stg_walker_wait_select(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgRec *sel;
 
-    sel = PS1_P(StgRec, ((PL_WORK *)D_800B51B0)->f184);
-    if (((PL_WORK *)D_800B51B0)->f184 == PS1_A(obj)) {
+    sel = PS1_P(StgRec, ((PL_WORK *)Player_work)->f184);
+    if (((PL_WORK *)Player_work)->f184 == PS1_A(obj)) {
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        ((PL_WORK *)D_800B51B0)->f184 = 0;
+        ((PL_WORK *)Player_work)->f184 = 0;
         /* codegen: the target point is read through plain halfword views (not the struct member), so the loads stay after the store to the player's f184 as in the original */
         St10_walker_selection_camera_target[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
         St10_walker_selection_camera_target[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
@@ -638,7 +638,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
         hit_params[0] = 2;
         hit_params[1] = 9;
         hit_params[2] = 4;
-        if (!(Actor_probe_target_direction((u8 *)r, D_800B51B0, hit_params, hit_result) & 0x10)) {
+        if (!(Actor_probe_target_direction((u8 *)r, Player_work, hit_params, hit_result) & 0x10)) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
             ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
             if (*(u8 *)((u8 *)r + 0xAC) != 0) { /* PS1-layout */
@@ -1407,7 +1407,7 @@ void Stg_shot_init(StgRec *shot) {
     shot->f02 = 0x82;
     Table_lookup_entry_stage((u8 *)shot, NULL);
     shot->f02 = 0x2E;
-    shot->f0B = Weapon_get_slot_range(D_800B51B0, 2);
+    shot->f0B = Weapon_get_slot_range(Player_work, 2);
     shot->f08++;
     Stg_shot_fx_spawn(shot, 0);
     Stg_near_obj_register(shot);
@@ -1470,7 +1470,7 @@ void Stg_near_obj_register(StgRec *obj) {
     s32 player_val;
 
     PS1_RESIDUE(rel_pos[3]);
-    player_val = Weapon_get_slot_hit_value(D_800B51B0, 2);
+    player_val = Weapon_get_slot_hit_value(Player_work, 2);
     rel_pos[0] = obj->pos.x * 2 - *(u16 *)((u8 *)obj + 0x2C); /* PS1-layout: the copy of the position at +0x2C */
     rel_pos[1] = obj->pos.y * 2 - *(u16 *)((u8 *)obj + 0x2E); /* PS1-layout */
     rel_pos[2] = obj->pos.z * 2 - *(u16 *)((u8 *)obj + 0x30); /* PS1-layout */
@@ -1837,7 +1837,7 @@ u8 Stg_player_in_reach(StgRec *arg0, StgRec *pl);
 s32 Stg_selected_react(StgRec *);
 /* When Stg_player_in_reach(obj, Player_work) is nonzero: f08++ if Stg_selected_react(obj) is nonzero; and when the word at 0x48 has mask 0x20000000: f09 = 3, state = 0, f08++. Then in every case, when the word at 0x48 is negative: f09 = 3, state = 0x1E, f0C |= 8, f08++. */
 void Stg_event_object_wait_trigger(StgRec *obj) {
-    if (Stg_player_in_reach(obj, (StgRec *)D_800B51B0) != 0) {
+    if (Stg_player_in_reach(obj, (StgRec *)Player_work) != 0) {
         if (Stg_selected_react(obj) != 0) {
             obj->f08 = obj->f08 + 1;
         }
@@ -1870,7 +1870,7 @@ extern s32 Moji_script_table[];
  * and resets the controller when the player cancels.
  * The same function as st05's Stg_message_event_step (identical asm: tools/families.py). */
 void Stg_message_event_step(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (obj->state) {
     case 0:

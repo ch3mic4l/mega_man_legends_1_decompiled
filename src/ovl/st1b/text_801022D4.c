@@ -55,7 +55,7 @@ void Flutter_step_ending_departure(StgRec *obj) {
         obj->f04++;
         break;
     case 1: {
-        PL_WORK *pl = (PL_WORK *)D_800B51B0;
+        PL_WORK *pl = (PL_WORK *)Player_work;
 
         if (Actor_end_check((u8 *)pl) != 0) {
             pl->f00 &= 0xFC;
@@ -104,8 +104,8 @@ void Flutter_step_ending_departure(StgRec *obj) {
             D_800C3570 = 0xFF;
             obj->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
-            ((PL_WORK *)D_800B51B0)->f00 |= 1;
-            Actor_work_clear(D_800B51B0);
+            ((PL_WORK *)Player_work)->f00 |= 1;
+            Actor_work_clear(Player_work);
         }
         break;
     }
@@ -993,11 +993,11 @@ void Stg_near_mode4_face_begin(StgRec *obj) {
  * by at most the turn limit sub.f6 (Bearing_step_yaw, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
  * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
- * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
+ * first animation pick. Reads Player_work (the player record). Returns nothing.
  */
 void Stg_near_mode4_face_track(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
@@ -1127,11 +1127,11 @@ void Stg_near_mode5_face_begin(StgRec *obj) {
  * by at most the turn limit sub.f6 (Bearing_step_yaw, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
  * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
- * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
+ * first animation pick. Reads Player_work (the player record). Returns nothing.
  */
 void Stg_near_mode5_face_track(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
@@ -1184,7 +1184,7 @@ void Stg_near_mode6_run(StgRec *obj) {
 void Stg_near_mode6_begin(StgRec *obj) {
     StgSub *sub;
     u32 r;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 k;
 
     obj->sub.f4 = obj->f56;
@@ -1263,7 +1263,7 @@ void Stg_near_mode7_run(StgRec *obj) {
 void Stg_near_mode7_camera_begin(StgRec *obj) {
     s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
     SVECTOR from;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgSub *sub;
 
     obj->sub.f4 = obj->f56;
@@ -1290,7 +1290,7 @@ void Stg_near_mode7_camera_begin(StgRec *obj) {
  * When Camera_is_blending() is 0: calls Player_post_request(pos, 0xD, 0, (u8)f0C) and increments sub.cnt. In
  * every case then f56 = (f56 + (s16)Bearing_step_yaw(pos, player pos, f56, sub.f6)) & 0xFFF. */
 void Stg_near_mode7_request_post(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (Camera_is_blending() == 0) {
         Player_post_request((s32)PS1_A(&obj->pos), 0xD, 0, (u8)obj->f0C);
@@ -1332,7 +1332,7 @@ void Stg_near_mode7_play_wait(StgRec *obj) {
  * (f56 + (s16)delta) & 0xFFF. */
 void Stg_near_mode7_face_end(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 delta = Bearing_step_toward_angle(sub->f4, obj->f56, sub->f6);
 
     if ((s16)delta == 0 || ((u8)obj->f0D & 0x80)) {

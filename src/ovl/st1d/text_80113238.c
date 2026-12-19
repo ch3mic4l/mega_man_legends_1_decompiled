@@ -29,7 +29,7 @@ void Stg_interactive_object_state(StgRec *rec) {
     PL_WORK *pl;
     StgEffect308 *grp = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: group flags and effect vector */
 
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (rec->f08) {
     case 0:
         Stg_interactive_object_setup(rec);
@@ -178,7 +178,7 @@ extern u32 D_8008CE74;
  * counter 0x2D and the group word 0x048C0002. The same function as st09 Stg_interactive_object_talk (identical asm, F164).
  * Slot 0 of the interactive object's f08 table St1d_interactive_object_handlers: waits to be the player's selection, then shows text slot 4. */
 void Stg_interactive_object_talk(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgHalves308 *grp = (StgHalves308 *)((u8 *)rec + 0x308); /* PS1-layout; D7 R1 (2026-11-11): one use, the pair store in state 5; the asm forms it once at the top (addiu a0, s0, 0x308 in the delay slot of the f09 range test) */
 
     switch (rec->f09) {
@@ -320,19 +320,19 @@ s32 Stg_interactive_object_available(StgRec *obj) {
 }
 
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
-/* Copies the 8 bytes at +0x180 of rec to +0xC4, and the player's pos (D_800B51B0 as PL_WORK) to
- * its fC4; with the three halfwords {2, 9, 4} calls Actor_probe_target_direction(rec, D_800B51B0, test_params, result_words) and
+/* Copies the 8 bytes at +0x180 of rec to +0xC4, and the player's pos (Player_work as PL_WORK) to
+ * its fC4; with the three halfwords {2, 9, 4} calls Actor_probe_target_direction(rec, Player_work, test_params, result_words) and
  * returns 0 when its result has mask 0x10, else 1. */
 s32 Stg_interactive_object_facing_test(StgRec *rec) {
     s32 result_words[4];
     s16 test_params[3];
 
     ((StgProbeRec *)rec)->probe = rec->f180[0];
-    ((PL_WORK *)D_800B51B0)->fC4 = ((PL_WORK *)D_800B51B0)->pos;
+    ((PL_WORK *)Player_work)->fC4 = ((PL_WORK *)Player_work)->pos;
     test_params[0] = 2;
     test_params[1] = 9;
     test_params[2] = 4;
-    if (Actor_probe_target_direction((u8 *)rec, D_800B51B0, test_params, result_words) & 0x10) {
+    if (Actor_probe_target_direction((u8 *)rec, Player_work, test_params, result_words) & 0x10) {
         return 0;
     }
     return 1;

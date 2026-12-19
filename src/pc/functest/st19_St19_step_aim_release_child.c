@@ -52,7 +52,7 @@ void functest_st19_St19_step_aim_release_child(void) {
     FtCone *oc = ft_hook_Bearing_in_opposed_windows_vec; FtAlloc *oa = ft_hook_Pool_take_class60_actor;
     FtApplyMatrix *om = ft_hook_ApplyMatrix; FtGenHook *op = ft_gen_hook;
     int s, active, flag, delay, ready, allowed, allocated, timer, pitch;
-    parent = (StgRec *)(ps1ram+REC); child = (StgRec *)(ps1ram+CHILD); player = (PL_WORK *)D_800B51B0;
+    parent = (StgRec *)(ps1ram+REC); child = (StgRec *)(ps1ram+CHILD); player = (PL_WORK *)Player_work;
     memcpy(sp,parent,sizeof sp); memcpy(sc,child,sizeof sc);
     ft_hook_Bearing_step_yaw=turn; ft_hook_Bearing_between_svec=bear; ft_hook_Bearing_in_opposed_windows_vec=cone_hook;
     ft_hook_Pool_take_class60_actor=alloc_hook; ft_hook_ApplyMatrix=matrix_hook; ft_gen_hook=pitch_hook;

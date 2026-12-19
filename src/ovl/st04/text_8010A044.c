@@ -266,7 +266,7 @@ extern u8 St04_held_message_audio_levels[];
  * volume to 0x7F, 7 requests music 0x20 and jumps to 10, which once Camera_is_blending is zero hands the player back
  * (Actor_work_clear, f184 = 0, flag 2) and resets the record to kind 1, state 0. States 8 and 9 are empty. */
 void St04_step_held_player_message_music(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (obj->f09) {
     case 0:
@@ -330,7 +330,7 @@ void St04_step_held_player_message_music(StgRec *obj) {
         break;
     case 10:
         if (Camera_is_blending() == 0) {
-            Actor_work_clear(D_800B51B0); /* the address itself, not `pl`: `(u8 *)pl` reuses s1 (`move a0,s1`) and loses the lui/addiu pair */
+            Actor_work_clear(Player_work); /* the address itself, not `pl`: `(u8 *)pl` reuses s1 (`move a0,s1`) and loses the lui/addiu pair */
             pl->f184 = 0;
             pl->f00 |= 2;
             obj->f08 = 1;

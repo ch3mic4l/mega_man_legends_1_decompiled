@@ -138,7 +138,7 @@ void Stg_actor_charge_at_player(StgRec *r) {
                 STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
                 return;
             }
-            pl = (PL_WORK *)D_800B51B0;
+            pl = (PL_WORK *)Player_work;
             step = Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
             g->f44 = step;
             r->f56 = (r->f56 + step) & 0xFFF;
@@ -462,7 +462,7 @@ void Stg_actor_hops_back(StgRec *rec) {
             rec->f328 |= 9;
             return;
         }
-        turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, 0x80);
+        turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, rec->f56, 0x80);
         rec->f36C = turn;
         rec->f56 = (rec->f56 + turn) & 0xFFF;
         break;

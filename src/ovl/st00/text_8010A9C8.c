@@ -523,7 +523,7 @@ void Stg_actor4e0_wander(StgRec *obj) {
  * firing an effect actor (sound 0xB2) on the f34 timer; f09 4 when f36 runs out, 9 on a wall. Also in st13. */
 void Stg_actor4e0_chase_player(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgRec *o;
     s32 turn;
     s32 hit;
@@ -917,7 +917,7 @@ void Stg_actor4e0_hit_bounce(StgRec *rec) {
  * player by a sixteenth of the bearing a frame for 0x10 frames, then the done flag. Also in st13. */
 void Stg_actor4e0_turn_to_player(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 count;
 
     switch (obj->state) {
@@ -945,7 +945,7 @@ void Stg_actor4e0_turn_to_player(StgRec *obj) {
  * 0xD3) on the ground height, a 0xD-frame wait, then the done flag. Also in st13. */
 void Stg_actor4e0_hop_to_player(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 count;
     s32 top;
 
@@ -3150,7 +3150,7 @@ void Stg_jump_toward_player_step(StgRec *rec) {
     SVECTOR *mypos;
     StgFx *fx;
     u16 rot; /* NEEDED (formlint): the heading's own width; u32 or s32: 1 differing line */
-    PL_WORK *pl = PS1_P(PL_WORK, PS1_A(D_800B51B0));
+    PL_WORK *pl = PS1_P(PL_WORK, PS1_A(Player_work));
     s32 t;
 
     switch (rec->state) {
@@ -3330,7 +3330,7 @@ s32 Bearing_in_windows_vec(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s
  * st09 copies, identical asm). */
 void Stg_child_dash_and_return(StgRec *rec) {
     StgBlkBC *blk = (StgBlkBC *)((u8 *)rec + 0xBC); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgPos savePos;
     StgPos saveRot;
     StgPos32 saveFix;

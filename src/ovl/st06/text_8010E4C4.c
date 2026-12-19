@@ -294,7 +294,7 @@ void St06_end_city_hall_contribution_dialogue(StgRec *r) {
 
     delta = Bearing_step_toward_angle(r->prev_rot_y, r->f56, r->f64);
     r->f56 = ((u16)r->f56 + delta) & 0xFFF;
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     if ((((u32)delta << 0x10) == 0) && (Camera_is_blending() == 0)) {
         Actor_anim_select_yaw_pose((u8 *)r, 0, 0);
         r->f0B = 0;

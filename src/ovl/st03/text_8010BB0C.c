@@ -245,7 +245,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 unused) {
     u32 a4;
     s32 pos_y;
     u8 *sub = (u8 *)actor + 0x348; /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (actor->f08) {
     case 0:
@@ -382,7 +382,7 @@ s32 Stg_talk_npc_wait_select(u8 *);
  * sets mask 0x02 of the player's f00 and goes back to f08 = 1.
  * Slot 1 of the two-entry actor handler table St03_actor_slot_handlers. */
 void Stg_talk_npc_step(StgRec *rec, s32 unused) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 turn;
 
     switch (rec->f08) {
@@ -459,7 +459,7 @@ void Stg_npc_set_turn_rate(StgRec *rec, s32 turn_flags) {
 void Stg_npc_pick_mode_by_distance(StgRec *rec) {
     u32 dist;
 
-    dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)rec);
+    dist = Actor_position_distance((Pos14 *)Player_work, (Pos14 *)rec);
     if (dist < 0x258) {
         if (dist < 0x190) {
             if (rec->f08 != 4) {
@@ -512,7 +512,7 @@ extern s32 St03_talk_camera_target[4];
  * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
 s32 Stg_talk_npc_wait_select(u8 *rec) {
     StgRec *obj = (StgRec *)rec;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 turn;
 
     if (pl->f184 == PS1_A(obj)) {

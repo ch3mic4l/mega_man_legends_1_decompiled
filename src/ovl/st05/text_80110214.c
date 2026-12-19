@@ -388,7 +388,7 @@ void St05_step_raid_actor_animation_13(StgRec *arg0);
 /* PS1EXACT(M1/D2): the measured exact C: the cancelling countdown++/-- pair and the empty fifth case */
 void Stg_run_turn_countdown(StgRec *rec) {
     u8 *countdown = (u8 *)rec + 0x368; /* PS1-layout: the countdown-record; its halfword at +4 is the step's countdown, at +0xA the wander angle */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     char state = rec->state;
     u16 frames_left;
     int angle; /* sum of the two signed halfword angles */

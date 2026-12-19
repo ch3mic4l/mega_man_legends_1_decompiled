@@ -411,7 +411,7 @@ extern s32 Game_life_lost_total[]; /* inside Game_work (+0x4C) */
  * at that player's maximum. The HUD reads slot 0's life at the same offset.
  * A negative amount in slot 0 also increases the running loss total. */
 void Player_change_life(s32 amount, s32 player_slot) {
-    PL_WORK *player = (PL_WORK *)(D_800B51B0 + player_slot * 0x5F4); /* PS1-layout: the player records are 0x5F4 apart */
+    PL_WORK *player = (PL_WORK *)(Player_work + player_slot * 0x5F4); /* PS1-layout: the player records are 0x5F4 apart */
     u32 life = (u16)player->life + amount;
     s16 max_life; /* Keep the signed cap for the halfword store. Widening changes 13 linked lines. */
 
@@ -610,7 +610,7 @@ void Projectile_init_homing(u8 *projectile) {
     launch_vector.vy = rotated_axis.vy;
     launch_vector.vx = rotated_axis.vx;
     launch_vector.vz = rotated_axis.vz;
-    speed = Projectile_homing_speed_table[((PL_WORK *)D_800B51B0)->f4F4.f4FE];
+    speed = Projectile_homing_speed_table[((PL_WORK *)Player_work)->f4F4.f4FE];
     /* PS1-layout: the three launch velocity halfwords at +0x44/+0x46/+0x48. */
     *(s16 *)(projectile + 0x44) = (launch_vector.vx * speed) >> 4;
     *(s16 *)(projectile + 0x46) = (launch_vector.vy * speed) >> 4;
@@ -627,7 +627,7 @@ void Projectile_init_homing(u8 *projectile) {
     spawn_y = *(u16 *)(projectile + 0x22);
     spawn_z = *(u16 *)(projectile + 0x26);
     /* Select the render word using the same level as the contact radius. */
-    *(u32 *)(projectile + 0x88) = Projectile_homing_texture_words[((PL_WORK *)D_800B51B0)->f4F4.f4FC];
+    *(u32 *)(projectile + 0x88) = Projectile_homing_texture_words[((PL_WORK *)Player_work)->f4F4.f4FC];
     spawn_x = *(u16 *)(projectile + 0x1E);
     *(u32 *)(projectile + 0x8C) = 0x2E808080;
     *(u16 *)(projectile + 0x16) = spawn_y;
@@ -640,7 +640,7 @@ void Projectile_init_homing(u8 *projectile) {
     *(StgPos *)(projectile + 0x2C) = ((WeaponObj *)projectile)->pos; /* PS1-layout */
     projectile[0x96] = 0xC0;
     projectile[0x97] = 0x60;
-    *(s16 *)(projectile + 0x98) = Projectile_homing_radius_table[((PL_WORK *)D_800B51B0)->f4F4.f4FC]; /* PS1-layout: halfword 0x98 of the record */
+    *(s16 *)(projectile + 0x98) = Projectile_homing_radius_table[((PL_WORK *)Player_work)->f4F4.f4FC]; /* PS1-layout: halfword 0x98 of the record */
     *(s16 *)(projectile + 0x7C) = 0;
     ((WeaponObj *)projectile)->f0B = 0;
     Projectile_homing_setup_nop(projectile, &launch_rotation);
@@ -691,7 +691,7 @@ void Projectile_step_homing(u8 *rec) {
     }
     *(StgPos32 *)(rec + 0x34) = ((WeaponObj *)rec)->pos32; /* PS1-layout */
     *(StgPos *)(rec + 0x2C) = ((WeaponObj *)rec)->pos; /* PS1-layout */
-    if (((WeaponObj *)rec)->f0B++ < Weapon_get_slot_range(D_800B51B0, 1)) { /* the shot's frame count */
+    if (((WeaponObj *)rec)->f0B++ < Weapon_get_slot_range(Player_work, 1)) { /* the shot's frame count */
         if (((WeaponObj *)rec)->f03 >= 0x80) {
             if ((((WeaponObj *)rec)->fBC | ((WeaponObj *)rec)->fC0) != 0) {
                 d.vx = *(s16 *)(rec + 0xBC) - *(s16 *)(rec + 0x14);
@@ -774,7 +774,7 @@ void Projectile_spawn_homing_end_effect(u8 *projectile, s32 variant) {
 void Projectile_queue_homing_contact(u8 *projectile) {
     /* PS1-layout: projectile radius at +0x98. */
     s32 radius = *(u16 *)(projectile + 0x98);
-    s32 hit_value = Weapon_get_slot_hit_value(D_800B51B0, 1);
+    s32 hit_value = Weapon_get_slot_hit_value(Player_work, 1);
 
     if (*(s8 *)(projectile + 0xC) != 0) { /* PS1-layout: variant byte. */
         /* PS1-layout: positions +0x14/+0x2C and hit result area +0xC4. */

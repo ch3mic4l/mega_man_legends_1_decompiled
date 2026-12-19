@@ -26,7 +26,7 @@
  * adds 10 to the counter, else gives the player animation 0x35 and goes to 5 (full variant) or straight to 10, 5 waits for the animation end and goes to 10, which plays the
  * variant's entry of St0c_hold_marker_set_flags (Sce_flag_set), releases the player (Actor_work_clear, f184 cleared, kind bit 1 set) and removes the record (Pool_defer_classE0_free). */
 void Stg_hold_marker_hold_player(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     VECTOR sc;
     u32 *m;
 

@@ -36,7 +36,7 @@ void Stg_obj_links_step_head_track(StgRec *rec) {
     if (s->flags & 2) {
         Stg_obj_links_check_hit(rec);
     }
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     base = (rec->f56 + s->f3C) & 0xFFF; /* kept in an s32 local: passed inline, the halfword f56 loads as lhu */
     step = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, base, 0x40);
     rec->f64 = step;
@@ -220,7 +220,7 @@ s32 Stg_branch_pick_weighted(StgRec *arg0);
 void Stg_walk_chase_player(StgRec *rec) {
     Stg1dGrp328E *g = (Stg1dGrp328E *)((u8 *)rec + 0x328); /* PS1-layout */
 
-    g->f58 = PS1_A(D_800B51B0);
+    g->f58 = PS1_A(Player_work);
     if (rec->f33C & 0x02000000) {
         rec->f330 = 0;
     }
@@ -323,7 +323,7 @@ void Stg_obj_links_charge_forward(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     StgRec *target;
 
-    *(u32 *)((u8 *)rec + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x380) = PS1_A(Player_work); /* PS1-layout */
     if (rec->f33C & 0x02000000) {
         rec->f330 = 0;
     }
@@ -387,7 +387,7 @@ void Stg_timed_turn_to_target(StgRec *actor) {
     s32 step; /* the turn step f66 (s16, sign-extended), read once for its absolute value */
     u8 *group = (u8 *)actor + 0x328; /* PS1-layout: typed below as Stg1dGrp328C, but for the countdown at +4 (its decrement load is unsigned) */
 
-    ((Stg1dGrp328C *)group)->player = PS1_A(D_800B51B0);
+    ((Stg1dGrp328C *)group)->player = PS1_A(Player_work);
     switch (actor->state) {
     case 0:
         actor->state = 1;
@@ -774,7 +774,7 @@ void Stg_approach_player(StgRec *rec) {
     Stg1dGrp328C *grp = (Stg1dGrp328C *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 turn_step;
 
-    grp->player = PS1_A(D_800B51B0);
+    grp->player = PS1_A(Player_work);
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -872,7 +872,7 @@ void Stg_dash_and_slide_attack(StgRec *rec) {
     s32 n;
     s32 v;
 
-    g->player = PS1_A(D_800B51B0);
+    g->player = PS1_A(Player_work);
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -997,7 +997,7 @@ void Stg_lunge_then_turn_to_player(StgRec *rec) {
     s32 d;
     s32 lim;
 
-    g->f58 = PS1_A(D_800B51B0);
+    g->f58 = PS1_A(Player_work);
     switch (rec->state) {
     case 0:
         rec->state = 1;

@@ -169,7 +169,7 @@ void Stg_route_actor_init(StgRec *obj) {
  * Slot 1 of the route actor's f08 table St1b_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(StgRec *obj) {
     StgSubCC *sub = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (obj->f0C == 0) {
         Stg_route_actor_check_links(obj);
@@ -241,7 +241,7 @@ void Stg_route_actor_request_stage_change(StgRec *obj) {
         }
         if ((D_800C356C == 2) && (Fade_timer == 0)) {
             D_800C356C += 1;
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
         }
     }
 }

@@ -481,8 +481,8 @@ u8 *Scene_spawn_record(u8 *arg0);
 /* Switch on f05. Case 0 calls Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0 to the address of St0d_boat_repair_camera_script
  * and fA4 to the address of St0d_boat_repair_cue_table, clears the word at +0x0C, calls Scene_spawn_record(St0d_boat_repair_spawn_pair)
  * and Scene_spawn_record(St0d_boat_repair_spawn_pair + 0x14), calls Sound_request_mix_fade(0x10), does f05 += 1 and falls into
- * case 1. Case 1, when Actor_end_check(D_800B51B0) is nonzero, sets D_800B51B8 to 3, D_800B51B9 to
- * 0, clears mask 0x02 of the first byte of D_800B51B0, clears state, calls
+ * case 1. Case 1, when Actor_end_check(Player_work) is nonzero, sets D_800B51B8 to 3, D_800B51B9 to
+ * 0, clears mask 0x02 of the first byte of Player_work, clears state, calls
  * Cd_enqueue_4_id(0x20000012), sets f05 to 0 and does f04 += 1. After the switch, on every call,
  * Camera_step_scene_script() then Scene_step_script_record(). */
 void St0d_step_boat_repair_scene_start(StgRec *rec) {
@@ -501,10 +501,10 @@ void St0d_step_boat_repair_scene_start(StgRec *rec) {
         rec->f05 = rec->f05 + 1;
         /* fallthrough */
     case 1:
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             D_800B51B8 = 3;
             D_800B51B9 = 0;
-            ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
+            ((PL_WORK *)Player_work)->f00 &= 0xFD;
             rec->state = 0;
             Cd_enqueue_4_id(0x20000012);
             rec->f05 = 0U;
@@ -590,7 +590,7 @@ void Stg_finish_boat_shop_repair(StgRec *scene) {
     case 1:
         phase_ptr = &D_800C356C;
         if (*phase_ptr == 2) {
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
             D_800A395C = 1;
             Camera_reset_to_player();
             Game_advance_pending_chapter();
@@ -848,7 +848,7 @@ void Stg_step_boat_shop_opening(StgRec *rec) {
     PL_WORK *pl;
     u32 id;
 
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (rec->f05) {
     case 0:
         Sound_request_mix_fade(0x10);
@@ -993,7 +993,7 @@ void St0d_step_boat_shop_lake_departure(StgRec *rec) {
         break;
     case 1:
         if (D_80098788 == 0 && Fade_timer == 0) {
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
             D_800A395C = 1;
             Camera_reset_to_player();
             rec->f05 = rec->f05 + 1;
@@ -1012,8 +1012,8 @@ void St0d_step_boat_shop_lake_departure(StgRec *rec) {
         D_800C356D = 0;
         D_800C3571 = 0xFF;
         D_800C3570 = 2;
-        ((PL_WORK *)D_800B51B0)->carry = 0;
-        ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
+        ((PL_WORK *)Player_work)->carry = 0;
+        ((PL_WORK *)Player_work)->f00 &= 0xFC;
         rec->f00 = 0;
         break;
     }
@@ -1026,11 +1026,11 @@ void St0d_step_boat_shop_first_visit_cue_00_idle(StgRec *rec) {}
 
 extern s32 St0d_boat_shop_load_3_spawn_record;
 
-/* When f10 is 0 - clears mask 0x02 of the first byte of D_800B51B0, calls Pool_defer_class20_free on the f2C
+/* When f10 is 0 - clears mask 0x02 of the first byte of Player_work, calls Pool_defer_class20_free on the f2C
  * record and on the f30 record, Scene_spawn_record(&St0d_boat_shop_load_3_spawn_record), St0d_load_boat_shop_stage_request(3). */
 void St0d_cue_free_actors_and_load_3(StgRec *rec) {
     if (rec->f10 == 0) {
-        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
+        ((PL_WORK *)Player_work)->f00 &= 0xFD;
         Pool_defer_class20_free(PS1_P(u8, rec->f2C));
         Pool_defer_class20_free(PS1_P(u8, rec->f30));
         Scene_spawn_record((u8 *)&PS1_RAM_REF(s32, St0d_boat_shop_load_3_spawn_record));
@@ -1043,13 +1043,13 @@ void Pool_defer_class40_free(u8 *);
 extern u8 St0d_boat_shop_fade_tick_0_spawn_pair[];
 extern u8 St0d_boat_shop_fade_tick_5A_spawn_pair[];
 
-/* When f10 is 0 - sets mask 0x02 in the first byte of D_800B51B0, calls Pool_defer_class40_free on the f28
+/* When f10 is 0 - sets mask 0x02 in the first byte of Player_work, calls Pool_defer_class40_free on the f28
  * record, Scene_spawn_record(St0d_boat_shop_fade_tick_0_spawn_pair) and Scene_spawn_record(St0d_boat_shop_fade_tick_0_spawn_pair + 0x14), sets f09 of the f24
  * record to 1, calls St0d_load_boat_shop_stage_request(5). Else when f10 is 0x5A - Scene_spawn_record(St0d_boat_shop_fade_tick_5A_spawn_pair) and
  * Scene_spawn_record(St0d_boat_shop_fade_tick_5A_spawn_pair + 0x14). Else when f10 is 0xFE - state |= 0x80, Fade_start_task(0xA). */
 void St0d_step_boat_shop_entry_fade(StgRec *rec) {
     if (rec->f10 == 0) {
-        ((PL_WORK *)D_800B51B0)->f00 |= 2;
+        ((PL_WORK *)Player_work)->f00 |= 2;
         Pool_defer_class40_free(PS1_P(u8, rec->f28));
         Scene_spawn_record(St0d_boat_shop_fade_tick_0_spawn_pair);
         Scene_spawn_record(St0d_boat_shop_fade_tick_0_spawn_pair + 0x14);
@@ -1071,7 +1071,7 @@ extern u8 St0d_boat_shop_fade_tick_5A_spawn_pair[];
  * set to 1, and the last branch triggers when f10 is 0xDD. */
 void St0d_step_boat_shop_entry_short_fade(StgRec *rec) {
     if (rec->f10 == 0) {
-        ((PL_WORK *)D_800B51B0)->f00 |= 2;
+        ((PL_WORK *)Player_work)->f00 |= 2;
         Scene_spawn_record(St0d_boat_shop_fade_tick_0_spawn_pair);
         Scene_spawn_record(St0d_boat_shop_fade_tick_0_spawn_pair + 0x14);
         PS1_P(u8, rec->f24)[9] = 1;
@@ -1152,7 +1152,7 @@ void St0d_animation_preview_setup(StgRec *ctl) {
 
     switch (ctl->f04) {
     case 0:
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             Fade_start_task(9U);
             ctl->f04 = ctl->f04 + 1;
         }

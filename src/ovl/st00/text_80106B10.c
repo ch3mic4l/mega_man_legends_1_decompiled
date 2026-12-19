@@ -287,7 +287,7 @@ extern u32 D_80098A58;
  * effect Nearobj_append_single (0x28) with the group's word at +0x320, cleared afterwards. */
 void Stg_interactive_object_state(StgRec *obj) {
     StgEffect308 *grp = (StgEffect308 *)((u8 *)obj + 0x308); /* PS1-layout: group flags and effect vector */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (obj->f08) {
     case 0:
@@ -445,7 +445,7 @@ extern u32 D_8008CE74;
  * Slot 0 of the interactive object's f08 table St00_interactive_object_handlers: waits to be the player's selection, then shows text slot 4. */
 void Stg_interactive_object_talk(u8 *obj) {
     StgRec *rec = (StgRec *)obj; /* the table passes the record as u8 * */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */
 
     switch (rec->f09) {
@@ -598,18 +598,18 @@ s32 Stg_interactive_object_available(StgRec *obj) {
  * word group at +0xC4, then asks Actor_probe_target_direction whether the player is blocked toward the record (the probe {2, 9, 4}): returns 1 (go on) when bit 0x10 of its answer is clear,
  * else 0 (the caller releases the player). */
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
-/* Copies the position block at +0x180 of obj to +0xC4 of obj and the pos of D_800B51B0 to its fC4, calls Actor_probe_target_direction(obj, D_800B51B0, {2, 9, 4},
+/* Copies the position block at +0x180 of obj to +0xC4 of obj and the pos of Player_work to its fC4, calls Actor_probe_target_direction(obj, Player_work, {2, 9, 4},
  * buffer); returns 0 when the result has bit 0x10 set, else 1. */
 s32 Stg_interactive_object_facing_test(u8 *obj) {
     s32 res[4];
     s16 probe[3];
 
     *(StgPos *)(obj + 0xC4) = *(StgPos *)(obj + 0x180); /* PS1-layout */
-    ((PL_WORK *)D_800B51B0)->fC4 = ((PL_WORK *)D_800B51B0)->pos;
+    ((PL_WORK *)Player_work)->fC4 = ((PL_WORK *)Player_work)->pos;
     probe[0] = 2;
     probe[1] = 9;
     probe[2] = 4;
-    if (Actor_probe_target_direction(obj, D_800B51B0, probe, res) & 0x10) {
+    if (Actor_probe_target_direction(obj, Player_work, probe, res) & 0x10) {
         return 0;
     }
     return 1;
@@ -1023,7 +1023,7 @@ typedef struct {
  * the same way; a height step or a wall sends it to f09 3 with f0D 1. Also in st09. */
 void Stg_approach_player_step(StgRec *obj) {
     Stg4E0 *t = (Stg4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 hit;
     s32 h;
     s32 y;
@@ -1104,7 +1104,7 @@ extern s16 St00_arena_player_bounds[4];
  * (each through the turn, f09 3, when not in view); leaving its own area it steps back and goes to 0xB. Also in st09. */
 void Stg_walk_in_arena(StgRec *rec) {
     St00Patrol *tail = (St00Patrol *)((u8 *)rec + 0x4E0); /* PS1-layout */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 ground_y;
     u32 dist_x;
     u32 dist_z;
@@ -1182,7 +1182,7 @@ extern s16 St00_charge_effect_forward_offsets[3];
  * bearing window gives f0D 1; animation cue 1 throws three effects with sound 0xC2. Also in st09. */
 void Stg_charge_forward(StgRec *obj) {
     Stg4E0 *t = (Stg4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgFx *fx;
     s32 hit;
     s32 y;
@@ -1397,7 +1397,7 @@ PS1_LAYOUT(St00TurnState, 10);
  * and sound 0xC8 on frames with fA4 mask 1; sets group flag 1 when the count runs out. Also in st09. */
 void Stg_timed_turn_to_player(StgRec *rec) {
     St00TurnState *turnState = (St00TurnState *)rec->f4E0;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s16 turn; /* NEEDED: s32 is 8 lines off, 296 vs 304 bytes; asm sign-extends the quotient with sll/sra. */
 
     switch (rec->state) {
@@ -1428,7 +1428,7 @@ extern u16 St00_turn_to_midpoint_near_box[4];
  * Steps the actor's yaw and sets mask 0x01 of the linked flags on completion. */
 void Stg_turn_to_box_midpoint(StgRec *rec) {
     St00TurnState *turnState = (St00TurnState *)rec->f4E0;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the switch, as the original does */
+    PL_WORK *pl = (PL_WORK *)Player_work; /* held in a register across the switch, as the original does */
     SVECTOR goal;
 
     switch (rec->state) {
@@ -1580,7 +1580,7 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
     u16 step; /* u16 needed: u32 or s32 is 2 differing lines */
 
     seq = (StgSeq4E0 *)((u8 *)actor + 0x4E0); /* PS1-layout: sub-record behind the record */
-    player = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)Player_work;
     switch (actor->state) {
     case 0:
         actor->state = 1;
@@ -1856,7 +1856,7 @@ void Stg_ground_slam_then_midpoint(StgRec *rec) {
  * or 3 by the player's bearing. Also in st09. */
 void Stg_cue_children_and_wait(StgRec *obj) {
     StgSeq4E0 *g = (StgSeq4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout: sub-record behind the record */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u32 t;
 
     switch (obj->state) {
@@ -1945,7 +1945,7 @@ void Stg_cue_children_and_wait(StgRec *obj) {
  * their flags), ending instead in f09 0xA (Stg_turn_to_box_midpoint) with f0D 8. Also in st09. */
 void Stg_cue_children_then_midpoint(StgRec *obj) {
     StgSeq4E0 *g = (StgSeq4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout: sub-record behind the record */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u32 t;
 
     switch (obj->state) {
@@ -2059,7 +2059,7 @@ void Stg_wait_player_in_entry_box(StgRec *rec) {
     s32 dz;
     Stg4E0View *sub = (Stg4E0View *)((u8 *)rec + 0x4E0); /* PS1-layout */
 
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (st) {
     case 0:
         rec->state = 1;

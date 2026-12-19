@@ -658,11 +658,11 @@ void St06_steer_by_player_side_and_spawn_kind_6(StgRec *r) {
         return;
     case 1:
         *(StgPos *)((u8 *)r + 0xC4) = *(StgPos *)((u8 *)r + 0x180); /* PS1-layout */
-        ((PL_WORK *)D_800B51B0)->fC4 = ((PL_WORK *)D_800B51B0)->pos;
+        ((PL_WORK *)Player_work)->fC4 = ((PL_WORK *)Player_work)->pos;
         vals[0] = 2;
         vals[1] = 9;
         vals[2] = 4;
-        hit = Actor_probe_target_direction((u8 *)r, D_800B51B0, vals, rotated_offset);
+        hit = Actor_probe_target_direction((u8 *)r, Player_work, vals, rotated_offset);
         if (hit & 1) {
             yaw = r->f56 - 0x10;
             yaw = yaw - ((s32)((u32)(u8)r->f0D << 24) >> 22); /* f0D read here and in the other arm: caching it in a local changes 19 lines and shrinks the function from 520 to 512 bytes */

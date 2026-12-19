@@ -202,7 +202,7 @@ extern s32 D_8008CE3C;
  * 21: when Camera_is_blending() is 0: pl->f09 = 0, pl byte 0xA = 0, pl->f184 = 0, f08 = 1, f09 = 0, state = 0.
  * After the switch, when pl->f09 is 0xB or 0xC: Moji_work_stop_all(), pl->f184 = 0, f08 = 1, f09 = 0, state = 0. */
 void Stg_paid_heal_event_step(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (obj->state) {
     case 0:
@@ -389,7 +389,7 @@ PS1_LAYOUT(St10OrbWords44, 0x4C);
  * After the switch, when pl->f09 is 0xB or 0xC: Moji_work_stop_all(), pl->f184 = 0, pl->fBD &= 0xBF, f08 = 1, f09 = 0, state = 0; when f0C has mask 4: Pool_defer_classE0_free(o).
  * Slot 3 of the event object's four-entry handler table St10_event_object_mode_handlers. */
 void Stg_chance_event_step(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgRec *p;
     u32 *m;
     StgPos *q;
@@ -768,7 +768,7 @@ void Actor_work_clear(u8 *);
  * player (Actor_work_clear) and resets this object when it finishes (mask 0x08000000 of D_80098A58).
  * The same function as st05's Stg_award_a_give (identical asm: tools/families.py). */
 void Stg_award_a_give(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */
     u32 n;
     u32 scaled;
@@ -1111,7 +1111,7 @@ s32 Stg_award_b_ready(StgRec *arg0);
  * D_80098A58 to clear, releases the player (Actor_work_clear, f184 cleared, flag 2) and restarts the record at state 1.
  * The same function as st04's Stg_award_b_give (identical asm: tools/families.py). */
 void Stg_award_b_give(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */
     s32 n;
     s32 scaled;

@@ -160,7 +160,7 @@ void Pool_defer_classE0_free(u8 *);
  * (Sce_flag_set), gives the player back (Actor_work_clear, f184 = 0) and frees the event. What the event is in the stage was not seen.
  */
 void Stg_hold_marker_hold_player(StgRec *evt) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     MATRIX *m;
     VECTOR scale;
 

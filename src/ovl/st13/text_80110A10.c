@@ -250,7 +250,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    sub->dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)obj);
+    sub->dist = Actor_position_distance((Pos14 *)Player_work, (Pos14 *)obj);
     switch (obj->f09) {
     case 0:
         sub->countdown = rand() & 0xFF;
@@ -346,7 +346,7 @@ void Stg_walker_wake_when_near(StgRec *rec) {
     u32 d;
     u32 v;
 
-    d = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)rec);
+    d = Actor_position_distance((Pos14 *)Player_work, (Pos14 *)rec);
     v = rec->f09;
     ((StgSteerSub *)((u8 *)rec + 0x348))->dist = d; /* PS1-layout */
     switch (v) {
@@ -379,7 +379,7 @@ void Stg_intro_step(StgRec *rec) {
     s16 turn = 0; /* the original keeps this zero in a saved register (cc1 does not fold it across the switch): the turn added to f56 and the test before the wait; plain constants change the code */
     s32 mode = rec->f09;
 
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (mode) {
     case 0:
         if ((u8)rec->anim_id != 3) { /* unsigned byte load (lbu) */
@@ -521,7 +521,7 @@ void Stg_walker_appear_at_player(StgRec *rec) {
     u8 next; /* narrow local kept: widening it changes 4 lines (the state and the position are loaded in the other order) */
 
     sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (mode) {
     case 0:
         if (Actor_end_check((u8 *)pl) != 0) {
@@ -602,14 +602,14 @@ extern s32 St13_walker_select_camera_target[4];
  * record, calls Camera_move_start_scene_hold(St13_walker_select_camera_target, 0x100, Bearing_between_svec(player pos, record
  * pos) + 0x800, D_800A396C) and returns 1. Otherwise returns 0. */
 s32 Stg_walker_wait_select(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgRec *sel;
 
-    sel = PS1_P(StgRec, ((PL_WORK *)D_800B51B0)->f184);
-    if (((PL_WORK *)D_800B51B0)->f184 == PS1_A(rec)) {
+    sel = PS1_P(StgRec, ((PL_WORK *)Player_work)->f184);
+    if (((PL_WORK *)Player_work)->f184 == PS1_A(rec)) {
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        ((PL_WORK *)D_800B51B0)->f184 = 0;
+        ((PL_WORK *)Player_work)->f184 = 0;
         /* codegen: the target point is read through plain halfword views (not the struct member), so the loads stay after the store to the player's f184 as in the original */
         St13_walker_select_camera_target[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
         St13_walker_select_camera_target[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
@@ -687,7 +687,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
         params[0] = 2;
         params[1] = 9;
         params[2] = 4;
-        if (!(Actor_probe_target_direction((u8 *)r, D_800B51B0, params, out) & 0x10)) {
+        if (!(Actor_probe_target_direction((u8 *)r, Player_work, params, out) & 0x10)) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
             ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
             if (*(u8 *)((u8 *)r + 0xAC) != 0) { /* PS1-layout */

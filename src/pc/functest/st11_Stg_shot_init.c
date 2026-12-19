@@ -39,7 +39,7 @@ static long long generic(int kind, long long a, long long b, long long c) {
         FT_CHECK(memcmp(r, expected, SIZE) == 0);
         return 0;
     case FTG_37634:
-        next(8); FT_CHECK(a == (long long)D_800B51B0 && b == 2);
+        next(8); FT_CHECK(a == (long long)Player_work && b == 2);
         FT_CHECK(r->f02 == 0x2e); return 0x1ab;
     default: FT_CHECK(0); return 0;
     }

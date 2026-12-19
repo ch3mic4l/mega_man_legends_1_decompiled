@@ -494,7 +494,7 @@ extern u32 Stage_class_40_kind_table; /* the descriptor table: a stored address 
  * firing an effect actor (sound 0xB2) on the f34 timer; f09 4 when f36 runs out, 9 on a wall. Also in st00. */
 void Stg_actor4e0_chase_player(StgRec *obj) {
     StgSub4E0 *grp = (StgSub4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgRec *spawned;
     s32 turn;
     s32 hit;
@@ -896,7 +896,7 @@ void Stg_actor4e0_turn_to_player(StgRec *rec) {
 
     state = rec->state;
     sub = (StgLiftSub *)((u8 *)rec + 0x4E0); /* PS1-layout */
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (state) {
     case 0:
         rec->state = 1;
@@ -929,7 +929,7 @@ void Stg_actor4e0_hop_to_player(StgRec *rec) {
 
     state = rec->state;
     sub = (StgLiftSub *)((u8 *)rec + 0x4E0); /* PS1-layout */
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (state) {
     case 0:
         rec->state = 1;
@@ -1189,7 +1189,7 @@ extern StgByteCur St13_script_cursor_pair[];
  * = fC and pl->f169 = fF. The cursors f4/f8 are 0 until the setters load them (Stg_script_cursor1_select / Stg_script_cursor2_select; the area-2 console's message
  * runs this first, m7-pcplay37): the PS1 then reads low RAM (KUSEG 0), hence PS1_P_LOW (as m7-lowcur1's steppers). */
 void Stg_script_cursors_advance(void) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgByteCur *cur = St13_script_cursor_pair;
     s8 c; /* matching: c stays a signed byte (an s32 c changes 20 listing lines and shrinks the function from 232 to 224 bytes) */
     s32 b;
@@ -1227,7 +1227,7 @@ extern u8 St13_saved_player_byte_171;
 /* On tick one sets player cue 0x81 and saves the two player state
  * bytes before clearing them for the scene. */
 void St13_cue_save_player_state_bytes(StgHdlRec *cue) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     /* matching form: u8 `saved170` (as u32 or s32: 1 differing line, same size); u8 `saved171` (as u32 or s32: 1 differing line, same size) */
     u8 saved170;
     u8 saved171;
@@ -1251,7 +1251,7 @@ void St13_cue_82_advance_script_cursors(StgHdlRec *header) {
     StgRec *cue = (StgRec *)header;
 
     if (cue->f10 == 1) {
-        ((PL_WORK *)D_800B51B0)->f448 = 0x82;
+        ((PL_WORK *)Player_work)->f448 = 0x82;
         Stg_script_cursor1_select(0);
         Stg_script_cursor2_select(0);
     }
@@ -1308,11 +1308,11 @@ PS1_LAYOUT(StgGateRec, 0xA8);
 /* Places the player and starts the CD sequence for scene 0x38.
  * After the script reaches step 5, sets flag 0x21 and schedules stage 0x12, area 0. */
 void St13_step_scene_38_exit(StgGateRec *gate) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (gate->step) {
     case 0:
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             player->kind = 3;
             player->f09 = 1;
             player->savedFix.x = 0x01040000;
@@ -1374,7 +1374,7 @@ void St13_step_scene_38_exit(StgGateRec *gate) {
             player->f170 = St13_saved_player_byte_170;
             player->f171 = St13_saved_player_byte_171;
             Cd_enqueue_2(0, 1, 0);
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
             gate->step = 0;
         }
         break;

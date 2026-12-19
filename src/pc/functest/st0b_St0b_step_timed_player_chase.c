@@ -16,7 +16,7 @@
 #include <string.h>
 
 void st0b__St0b_step_timed_player_chase(StgRec *rec);
-extern u8 D_800B51B0[];
+extern u8 Player_work[];
 
 #define REC 0x001F0000u
 #define REC_LEN 0x400u
@@ -45,12 +45,12 @@ void functest_st0b_St0b_step_timed_player_chase(void) {
     u8 rec_saved[REC_LEN], pl_saved[sizeof(PL_WORK)];
     unsigned si, fi, ci, di;
     memcpy(rec_saved, ps1ram + REC, REC_LEN);
-    memcpy(pl_saved, D_800B51B0, sizeof(pl_saved));
+    memcpy(pl_saved, Player_work, sizeof(pl_saved));
     ft_hook_Bearing_step_yaw = fake_turn;
     ft_hook_Actor_move_by_heading = fake_move;
     for (si = 0; si < sizeof(states); si++) for (fi = 0; fi < 7; fi++) for (ci = 0; ci < 6; ci++) for (di = 0; di < 4; di++) {
         StgRec *rec = (StgRec *)(ps1ram + REC);
-        PL_WORK *pl = (PL_WORK *)D_800B51B0;
+        PL_WORK *pl = (PL_WORK *)Player_work;
         u8 *r = ps1ram + REC;
         u8 exp[REC_LEN];
         u8 st = states[si];
@@ -60,7 +60,7 @@ void functest_st0b_St0b_step_timed_player_chase(void) {
         int run1, near;
         unsigned n;
         for (n = 0; n < REC_LEN; n++) r[n] = (u8)(n * 13 + si + fi);
-        memset(D_800B51B0, 0, sizeof(pl_saved));
+        memset(Player_work, 0, sizeof(pl_saved));
         rec->state = st;
         rec->vel_x = f44;
         rec->f56 = (s16)(0x0F00 + ci);
@@ -102,5 +102,5 @@ void functest_st0b_St0b_step_timed_player_chase(void) {
     ft_hook_Bearing_step_yaw = NULL;
     ft_hook_Actor_move_by_heading = NULL;
     memcpy(ps1ram + REC, rec_saved, REC_LEN);
-    memcpy(D_800B51B0, pl_saved, sizeof(pl_saved));
+    memcpy(Player_work, pl_saved, sizeof(pl_saved));
 }

@@ -919,7 +919,7 @@ void Actor_work_clear(u8 *);
 /* Advances the title scene after requesting disc cue 0x20000008.
  * Restores player control and sets scene flag 0x19 on completion. */
 void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (scene->state) {
     case 0:
@@ -1302,11 +1302,11 @@ void Stg_run_row_handler_b(StgHdlRec *h) {
    then c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, Actor_work_clear(pl), Sce_flag_set(0x54). */
 /* Loads CD request 0x20000011, runs the scene callbacks, restores player control and sets scene flag 0x54. */
 void Title_step_scene_54_exit(TitleCtl *c) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (c->state) {
     case 0:
-        if (Actor_end_check((u8 *)D_800B51B0) != 0) { /* the address is reloaded for the call, not taken from pl: the original does not share it */
+        if (Actor_end_check((u8 *)Player_work) != 0) { /* the address is reloaded for the call, not taken from pl: the original does not share it */
             pl->kind = 3;
             pl->f09 = 1;
             pl->fBD |= 0x10;
@@ -1358,7 +1358,7 @@ void Title_step_scene_54_exit(TitleCtl *c) {
             c->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
             pl->f00 |= 1;
-            Actor_work_clear((u8 *)D_800B51B0); /* reloaded, as above */
+            Actor_work_clear((u8 *)Player_work); /* reloaded, as above */
             Sce_flag_set(0x54);
         }
         break;

@@ -452,7 +452,7 @@ void Stg_facing_check(StgRec *obj) {
             if (D_800B5334 == PS1_A(obj)) {
                 D_800B5334 = 0;
                 if (((((((u16)D_800B5206[0] & 0xFFF) - (*(u16 *)((u8 *)obj + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
-                    Player_post_request((s32)PS1_A(D_800B51B0), 0, 0, 0xD2);
+                    Player_post_request((s32)PS1_A(Player_work), 0, 0, 0xD2);
                     obj->state = 1;
                 }
             }
@@ -479,10 +479,10 @@ void Stg_facing_check(StgRec *obj) {
     }
 }
 
-/* Switch on state. 0: state++; the words at 0x44, 0x48 = 0; falls into 1. 1: when D_800B51B0 (Player_work) f184 is obj: Player_post_request(&pos, 0, 0, f0C), state++. 2: when D_800987B0[0] is 0: state = 1.
+/* Switch on state. 0: state++; the words at 0x44, 0x48 = 0; falls into 1. 1: when Player_work (Player_work) f184 is obj: Player_post_request(&pos, 0, 0, f0C), state++. 2: when D_800987B0[0] is 0: state = 1.
  * Slot 3 of the facing actor's f08 table (the second entry of St12_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u32 record = obj->state;
     /* NEEDED (formlint): the & 0xFF mask; without it 10 differing lines, size 188 -> 184 B. */
     s32 state_index = record & 0xFF;

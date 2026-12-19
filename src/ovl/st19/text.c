@@ -111,7 +111,7 @@ void Stg_entry_setup(void) {
     rect_off = STAGE_RECT_WORD(rect_off);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (D_800C1B61[0]) {
     case 0:
         PS1_RAM_REF(s8, D_800B55FE[0]) = 1;
@@ -278,7 +278,7 @@ void St19_step_flag_34_transition_42(StgRec *scene) {
         break;
     case 1:
         if (Sce_flag_test(0x52) != 0) {
-            u8 *flags = &((PL_WORK *)D_800B51B0)->fBD;
+            u8 *flags = &((PL_WORK *)Player_work)->fBD;
 
             *flags |= 0x40;
             scene->f04++;
@@ -1274,11 +1274,11 @@ extern s8 D_800987B0[];
  * by at most the turn limit sub.f6 (Bearing_step_yaw, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
  * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
- * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
+ * first animation pick. Reads Player_work (the player record). Returns nothing.
  */
 void Stg_near_mode4_face_track(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
@@ -1409,11 +1409,11 @@ void Stg_near_mode5_face_begin(StgRec *obj) {
  * by at most the turn limit sub.f6 (Bearing_step_yaw, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
  * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
- * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
+ * first animation pick. Reads Player_work (the player record). Returns nothing.
  */
 void Stg_near_mode5_face_track(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
@@ -1466,7 +1466,7 @@ void Stg_near_mode6_run(StgRec *obj) {
 void Stg_near_mode6_begin(StgRec *rec) {
     StgSub *sub;
     u32 r;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 k;
 
     rec->sub.f4 = rec->f56;
@@ -1548,7 +1548,7 @@ extern s32 D_800A396C;
 void Stg_near_mode7_camera_begin(StgRec *r) {
     s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
     SVECTOR from;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgSub *sub;
 
     r->sub.f4 = r->f56;
@@ -1577,7 +1577,7 @@ void Player_post_request(s32, s32, s32, s32);
  * When Camera_is_blending() is 0: Player_post_request(&pos, 0xD, 0, (u8)f0C) and sub.cnt += 1. Always f56 =
  * (f56 + (s16)Bearing_step_yaw(&pos, Player_work + 0x14, f56, sub.f6)) & 0xFFF. */
 void Stg_near_mode7_request_post(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (Camera_is_blending() == 0) {
         Player_post_request((s32)PS1_A(&r->pos), 0xD, 0, (u8)r->f0C);
@@ -1620,7 +1620,7 @@ void Stg_near_mode7_play_wait(StgRec *r) {
  * 0xFFF. */
 void Stg_near_mode7_face_end(StgRec *r) {
     StgSub *sub = &r->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 delta = Bearing_step_toward_angle(sub->f4, r->f56, sub->f6);
 
     if ((s16)delta == 0 || ((u8)r->f0D & 0x80)) {
@@ -2075,7 +2075,7 @@ PS1_LAYOUT(St19BodyWork, 0x88);
 void St19_step_aim_release_child(u8 *raw) {
     StgRec *rec = (StgRec *)raw; /* St19_linked_part_aim_handlers is dispatched through StgRawFn. */
     St19BodyWork *work = (St19BodyWork *)((u8 *)rec + 0x2C8 /* PS1-layout */);
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgRec *child;
     u8 side;
     s32 turn;
@@ -3000,7 +3000,7 @@ void St19_defer_record_3C0_free_5E10(u8 *rec) {
  * f180[k] << 16 and does byte 0x365 += 1 if Bearing_in_opposed_windows_vec on them is nonzero; when (s8)f364 is not
  * 0 it is decremented. */
 void St19_aim_muzzle_at_player(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     St19MuzzleWork *sub = &((St19MuzzleRec *)r)->muzzle;
     s32 k;
     s32 ang;
@@ -3056,7 +3056,7 @@ STATIC_ASSERT(STG_OFF(St19MuzzlePiece, fix) == 0x1C, st19_muzzle_piece_fix_off);
 /* FAKEMATCH(D12, edited body): identical arms copy the player coordinates and aim the piece for either muzzle side (F2 ruling, 2026-11-18). */
 void St19_fire_muzzle(StgRec *actor) {
     St19MuzzleWork *muzzle = &((St19MuzzleRec *)actor)->muzzle;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     St19MuzzlePiece *piece;
     St19MuzzlePiece *effect_origin;
     StgFx *effect;
@@ -3175,7 +3175,7 @@ extern u8 St19_direction_choices[];
 void St19_choose_direction(StgRec *rec) {
     St19DirectionWork *work = &((St19DirKindRec *)rec)->dir;
     s32 direction = 0;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 angle, yaw, hit;
     u8 first; /* NEEDED: widening the table byte gives 28 differing lines, 616 -> 612 B. */
     s16 selected_direction; /* NEEDED: widening gives 40 differing lines, 616 -> 608 B; values are table bytes or 0xFF. */

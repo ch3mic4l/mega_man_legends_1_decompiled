@@ -24,7 +24,7 @@ extern s16 Fade_timer;
  * camera are ready, then restores the camera and player after the message. */
 void Flutter_step_facing_dialogue(u8 *header) {
     StgRec *obj = (StgRec *)header;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 camera_pos[4];
     SVECTOR *actor_pos;
     SVECTOR *player_pos;

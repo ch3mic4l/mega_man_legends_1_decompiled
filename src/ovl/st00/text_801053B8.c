@@ -253,7 +253,7 @@ void Stg_kind_actor_release(StgRec *rec);
  * while +0x4 stays non-negative group flag 0x10 clears +0x6. Phase 4 moves the record as phase 1 does (Actor_move_by_heading 0x33) and sets group flag 1 when +0x4 counted down goes negative. */
 void Stg_kind_actor_back_off_advance(StgRec *rec) {
     StgTail348 *s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 d;
     s32 height;
     /* the height read back from pos.y in phases 1 and 4: one local each (a shared one costs 8 differing lines) */

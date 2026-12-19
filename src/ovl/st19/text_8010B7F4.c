@@ -592,7 +592,7 @@ void Stg_facing_check(StgRec *obj) {
             if (D_800B5334 == PS1_A(obj)) {
                 D_800B5334 = 0;
                 if (((((((u16)D_800B5206[0] & 0xFFF) - (*(u16 *)((u8 *)obj + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
-                    Player_post_request((s32)PS1_A(D_800B51B0), 0, 0, 0xD2);
+                    Player_post_request((s32)PS1_A(Player_work), 0, 0, 0xD2);
                     obj->state = 1;
                 }
             }
@@ -623,7 +623,7 @@ void Stg_facing_check(StgRec *obj) {
  * Player_post_request(&pos, 0, 0, f0C) and state++. 2: if D_800987B0[0] == 0, state = 1.
  * Slot 3 of the facing actor's f08 table (the second entry of St19_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u32 st = rec->state;
     s32 sw = st & 0xFF; /* the mask stays: without it 10 differing lines, 188 -> 184 B */
 
@@ -964,7 +964,7 @@ s32 Stg_selected_react(StgRec *arg0);
  * 0x20000000, f09 = 3, state = 0, f08++. Then if the word at f48 is negative: f09 = 3, state = 0x1E,
  * f0C |= 8, f08++. */
 void Stg_event_object_wait_trigger(StgRec *r) {
-    if (Stg_player_in_reach(r, (StgRec *)D_800B51B0) != 0) {
+    if (Stg_player_in_reach(r, (StgRec *)Player_work) != 0) {
         if (Stg_selected_react(r) != 0) {
             r->f08 = r->f08 + 1;
         }
@@ -997,7 +997,7 @@ extern s32 Moji_script_table[];
  * and resets the controller when the player cancels.
  * The same function as st05's Stg_message_event_step (identical asm: tools/families.py). */
 void Stg_message_event_step(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (r->state) {
     case 0:
@@ -1056,7 +1056,7 @@ extern s32 D_8008CE3C;
  * state = 0.
  * After the switch, if pl f09 is 0xB or 0xC: Moji_work_stop_all(), pl f184 = 0, f08 = 1, f09 = 0, state = 0. */
 void Stg_paid_heal_event_step(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (r->state) {
     case 0:
@@ -1199,7 +1199,7 @@ extern u16 St19_chance_event_x_offsets[8];
  * state = 0, and Pool_defer_classE0_free(rec) if f0C has mask 4.
  * Slot 3 of the event object's four-entry handler table St19_event_object_mode_handlers. */
 void Stg_chance_event_step(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgFx *fx;
 
     switch (r->state) {
@@ -1583,7 +1583,7 @@ void Actor_work_clear(u8 *);
  * player (Actor_work_clear) and resets this object when it finishes (mask 0x08000000 of D_80098A58).
  * The same function as st05's Stg_award_a_give (identical asm: tools/families.py). */
 void Stg_award_a_give(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */
     u32 n;
     u32 scaled;
@@ -1917,7 +1917,7 @@ s32 Stg_award_b_ready(StgRec *arg0);
  * D_80098A58 to clear, releases the player (Actor_work_clear, f184 cleared, flag 2) and restarts the record at state 1.
  * The same function as st04's Stg_award_b_give (identical asm: tools/families.py). */
 void Stg_award_b_give(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */
     s32 n;
     s32 scaled;

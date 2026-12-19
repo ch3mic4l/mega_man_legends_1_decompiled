@@ -73,7 +73,7 @@ extern u32 Player_request_hold_bits[]; /* per request: the D_80098A58 bits that 
  * call Moji_start_stage_message with the request's two arguments, phase 1 and 3 hold bit 1 of the record's flag byte (set or cleared by request flag 1) until
  * D_80098A58 no longer holds the request off, then apply the flags (4, 8, 0x10: bit 1, +0xA, +0x449) and clear the active byte. */
 void Player_step_request(void) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     ReqRec *req = D_800987B0;
 
     if ((s8)req->active == 0) {
@@ -142,7 +142,7 @@ void Player_step_request(void) {
 extern u32 Player_request_hold_bits[];
 /* PS1EXACT(P5 bound-overrun): indexes the four-word Player_request_hold_bits by the unchecked u8 arg_a, as the original */
 void Player_step_request(void) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     ReqRec *req = D_800987B0;
 
     if ((s8)req->active == 0) {

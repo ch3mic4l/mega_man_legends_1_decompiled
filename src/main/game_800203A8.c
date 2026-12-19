@@ -3586,7 +3586,7 @@ void Actor_draw_all(void) {
     if (Frame_skip_scene_draw[0] != 0) {
         return;
     }
-    pl = PS1_P(PL_WORK, PS1_A(D_800B51B0));
+    pl = PS1_P(PL_WORK, PS1_A(Player_work));
     if (((s8)pl->f00 & pl->f06 & 2) != 0) {
         if (Player_draw_prepare(pl, Player0_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
             Player_draw_mesh_parts((u8 *)pl, Player0_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));

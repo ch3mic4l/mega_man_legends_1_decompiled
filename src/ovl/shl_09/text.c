@@ -162,7 +162,7 @@ void Shl09_initialize_flying_effect(StgRec *rec) {
     rec->rot_x = pitch;
     /* matching: the halfword through an address formed from the symbol; a plain `pl->rot.y` reads it from the constant address and the call
      * to Weapon_get_slot_range below then loads the record address again instead of deriving it from the one kept in a register */
-    yaw = *(u16 *)&((PL_WORK *)D_800B51B0)->rot.y;
+    yaw = *(u16 *)&((PL_WORK *)Player_work)->rot.y;
     rotation.vx = pitch;
     rec->f56 = yaw;
     rotation.vy = yaw;
@@ -175,7 +175,7 @@ void Shl09_initialize_flying_effect(StgRec *rec) {
     ScaleMatrix(&((Shl09MatrixRec *)rec)->matrix, &scale);
     Shl09_calculate_forward_step((s16 *)((u8 *)rec + 0x44) /* PS1-layout */, 0x32);
     /* the copy through the field's address and cast, as the original: the direct `->f3C8` copy changes four lines and grows the function from 460 to 464 bytes */
-    ((StgMove *)rec)->pos = *(StgPos *)&((PL_WORK *)D_800B51B0)->weapon_pos;
+    ((StgMove *)rec)->pos = *(StgPos *)&((PL_WORK *)Player_work)->weapon_pos;
     *(StgPos *)((u8 *)rec + 0xAC) = ((StgMove *)rec)->pos; /* PS1-layout */
     ((StgMove *)rec)->fix.x = (s32)((u32)((StgMove *)rec)->pos.x << 16);
     ((StgMove *)rec)->fix.y = (s32)((u32)((StgMove *)rec)->pos.y << 16);
@@ -186,7 +186,7 @@ void Shl09_initialize_flying_effect(StgRec *rec) {
     Table_lookup_entry_stage((u8 *)rec, (u8 *)rec + 0x3); /* PS1-layout */
     Shl09_register_flying_collision(rec);
     rec->f0E = 4;
-    lifetime_value = Weapon_get_slot_range(D_800B51B0, 9);
+    lifetime_value = Weapon_get_slot_range(Player_work, 9);
     rec->f08 = 1;
     rec->f0F = lifetime_value / 50;
 }
@@ -352,10 +352,10 @@ void Shl09_update_attachment_matrix(StgRec *rec) {
     PS1_RESIDUE(vector.pad);
     /* matching: the byte through an address formed from the symbol (a plain `pl->` field read would use the constant address and make the call
      * below load the record address again instead of deriving it from the one in a register) */
-    level = PS1_GET_S8_SCALAR(((PL_WORK *)D_800B51B0)->f4F4.attachment_level); /* a scalar-view read, as the original: the field read reloads the record address for the call below */
-    contact_value = Weapon_get_slot_hit_value(D_800B51B0, 9);
-    player_matrix = ((PL_WORK *)D_800B51B0)->matrix;
-    attachment_pos = ((PL_WORK *)D_800B51B0)->weapon_pos;
+    level = PS1_GET_S8_SCALAR(((PL_WORK *)Player_work)->f4F4.attachment_level); /* a scalar-view read, as the original: the field read reloads the record address for the call below */
+    contact_value = Weapon_get_slot_hit_value(Player_work, 9);
+    player_matrix = ((PL_WORK *)Player_work)->matrix;
+    attachment_pos = ((PL_WORK *)Player_work)->weapon_pos;
     effect_matrix = &((Shl09MatrixRec *)rec)->matrix;
     /* matching: the identity matrix stored word-wise over the halfword pairs, as the original does; nine ordinary `effect_matrix->m[i][j]` halfword assignments plus the zero padding halfword at +0x12 change 41 lines and grow the function from 732 to 752 bytes */
     STG_SET_HALF_PAIR(effect_matrix->m[0][0], effect_matrix->m[0][1], 0x1000, 0);
@@ -413,10 +413,10 @@ void Shl09_update_attachment_matrix(StgRec *rec) {
     PS1_RESIDUE(vector.pad);
     /* matching: the byte through an address formed from the symbol (a plain `pl->` field read would use the constant address and make the call
      * below load the record address again instead of deriving it from the one in a register) */
-    level = PS1_GET_S8_SCALAR(((PL_WORK *)D_800B51B0)->f4F4.attachment_level); /* a scalar-view read, as the original: the field read reloads the record address for the call below */
-    contact_value = Weapon_get_slot_hit_value(D_800B51B0, 9);
-    player_matrix = ((PL_WORK *)D_800B51B0)->matrix;
-    attachment_pos = ((PL_WORK *)D_800B51B0)->weapon_pos;
+    level = PS1_GET_S8_SCALAR(((PL_WORK *)Player_work)->f4F4.attachment_level); /* a scalar-view read, as the original: the field read reloads the record address for the call below */
+    contact_value = Weapon_get_slot_hit_value(Player_work, 9);
+    player_matrix = ((PL_WORK *)Player_work)->matrix;
+    attachment_pos = ((PL_WORK *)Player_work)->weapon_pos;
     effect_matrix = &((Shl09MatrixRec *)rec)->matrix;
     /* matching: the identity matrix stored word-wise over the halfword pairs, as the original does; nine ordinary `effect_matrix->m[i][j]` halfword assignments plus the zero padding halfword at +0x12 change 41 lines and grow the function from 732 to 752 bytes */
     STG_SET_HALF_PAIR(effect_matrix->m[0][0], effect_matrix->m[0][1], 0x1000, 0);
@@ -481,10 +481,10 @@ void Shl09_register_forward_span(ShlSrc *src) {
     PS1_RESIDUE(near_pos.w);
     /* matching: the copy through the field's address, straight from the symbol; a plain `pl->fix` (or a `PL_WORK *pl` local) makes cc1
      * copy the words 3+1 and reload the record address for the call below instead of deriving it from the field's */
-    player_fix = *(StgPos32 *)&((PL_WORK *)D_800B51B0)->fix;
+    player_fix = *(StgPos32 *)&((PL_WORK *)Player_work)->fix;
     player_fix.y += -0x500000;
-    radius = Shl09_forward_radii[*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x53C)]; /* PS1-layout: the player's signed byte +0x53C */
-    contact_value = Weapon_get_slot_hit_value(D_800B51B0, 9);
+    radius = Shl09_forward_radii[*(s8 *)((u8 *)(PL_WORK *)Player_work + 0x53C)]; /* PS1-layout: the player's signed byte +0x53C */
+    contact_value = Weapon_get_slot_hit_value(Player_work, 9);
     Shl09_calculate_forward_step(forward_step, 0x3C);
     x = player_fix.x;
     y = player_fix.y;
@@ -507,7 +507,7 @@ void Shl09_register_forward_span(ShlSrc *src) {
  * Player byte +0x53C selects Shl09_flying_contact_values's contact value; clears the contact-result words.
  * Called at initialization and each live flight step. */
 void Shl09_register_flying_collision(StgRec *rec) {
-    s32 level = *((u8 *)(PL_WORK *)D_800B51B0 + 0x53C); /* PS1-layout; the table index: the signed byte read unsigned and sign-extended at the index (lbu, sll 24, sra 22) */
+    s32 level = *((u8 *)(PL_WORK *)Player_work + 0x53C); /* PS1-layout; the table index: the signed byte read unsigned and sign-extended at the index (lbu, sll 24, sra 22) */
 
     Nearobj_append_pair((u8 *)rec + 0x14 /* PS1-layout */, 8, (u8 *)rec + 0x2C /* PS1-layout */, 0x5C, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */, Shl09_flying_contact_values[(s8)level] | 0x08000000, 0, 0x80);
     rec->fC4 = 0;

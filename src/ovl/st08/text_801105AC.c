@@ -367,7 +367,7 @@ void Stg_step_timed_trial(StgRec *trial) {
         break;
     case 1:
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
-            player = (PL_WORK *)D_800B51B0;
+            player = (PL_WORK *)Player_work;
             Actor_work_clear((u8 *)player);
             Sound_queue_command_at(0x16D, &player->pos);
             D_800AD146 = 0x50;
@@ -388,7 +388,7 @@ void Stg_step_timed_trial(StgRec *trial) {
         }
         break;
     case 3:
-        player = (PL_WORK *)D_800B51B0;
+        player = (PL_WORK *)Player_work;
         if (Actor_end_check((u8 *)player) != 0) {
             Sound_queue_command_at(0x16D, &player->pos);
             Sound_request_mix_fade(0x40);
@@ -519,7 +519,7 @@ void St08_step_trial_exit_request(StgRec *obj) {
     case 2:
         if (D_800C356C == 2) {
             D_800C356C++;
-            Actor_work_clear((u8 *)(PL_WORK *)D_800B51B0);
+            Actor_work_clear((u8 *)(PL_WORK *)Player_work);
             D_800AD146 = 0x7F;
             Pool_defer_classE0_free((u8 *)obj);
         }

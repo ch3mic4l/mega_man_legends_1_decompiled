@@ -791,7 +791,7 @@ STATIC_ASSERT(STG_OFF(StgSub2E8, side_sound_timer) == 0x49, stgsub2e8_side_sound
 void Stg_turning_actor_update(u8 *h) { /* the type St0a_turning_actor_handlers is called as */
     StgRec *rec = (StgRec *)h;
     StgSub2E8 *s = (StgSub2E8 *)((u8 *)rec + 0x2E8); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u32 dmg;
     u32 left;
     u16 at; /* NEEDED: u16 (u32 or s32: 3 differing lines) */
@@ -914,9 +914,9 @@ void Stg_turning_actor_step(StgRec *actor) {
 
     if (mode == 0) {
         if ((sub->f4A) & 0x10) {
-            turn = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, actor->f56 & 0xFFF, 6);
+            turn = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, actor->f56 & 0xFFF, 6);
             ang = (actor->f56 + (s16)sub->f44) & 0xFFF;
-            side = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 0xC);
+            side = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, ang, 0xC);
             actor->f56 = (actor->f56 + turn) & 0xFFF;
             if (turn != 0) {
                 if (sub->sound_timer == 0) {
@@ -940,10 +940,10 @@ void Stg_turning_actor_step(StgRec *actor) {
             }
             if (side * turn > 0) {
                 ang = (actor->f56 + (s16)sub->f44) & 0xFFF;
-                side = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 6);
+                side = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, ang, 6);
             } else {
                 ang = (actor->f56 + (s16)sub->f44) & 0xFFF;
-                side = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 0x18);
+                side = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, ang, 0x18);
             }
             sub->f44 = (sub->f44 + side) & 0xFFF;
             Stg_turning_actor_check_attack(actor);
@@ -953,11 +953,11 @@ void Stg_turning_actor_step(StgRec *actor) {
             if ((*(u8 *)&actor->f336) & 8) {
                 turn = 0;
             } else {
-                turn = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, actor->f56 & 0xFFF, 0xC);
+                turn = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, actor->f56 & 0xFFF, 0xC);
                 actor->f56 = (actor->f56 + turn) & 0xFFF;
             }
             ang = (actor->f56 + (s16)sub->f44) & 0xFFF;
-            side = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 0xC);
+            side = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, ang, 0xC);
             if (turn != 0) {
                 if (sub->sound_timer == 0) {
                     Sound_queue_command_at(0xDB, &actor->pos);
@@ -981,10 +981,10 @@ void Stg_turning_actor_step(StgRec *actor) {
             if (turn != 0) {
                 if (turn * side > 0) {
                     ang = (actor->f56 + (s16)sub->f44) & 0xFFF;
-                    side = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 6);
+                    side = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, ang, 6);
                 } else {
                     ang = (actor->f56 + (s16)sub->f44) & 0xFFF;
-                    side = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 0x18);
+                    side = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, ang, 0x18);
                 }
             }
             sub->f44 = (sub->f44 + side) & 0xFFF;
@@ -1012,7 +1012,7 @@ void Stg_turning_actor_step(StgRec *actor) {
     } else if (mode == 2) {
         actor->f56 = (actor->f56 + (s8)actor->f0E) & 0xFFF;
         ang = (actor->f56 + (s16)sub->f44) & 0xFFF;
-        side = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 0xC);
+        side = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, ang, 0xC);
         if (side != 0) {
             if (sub->side_sound_timer == 0) {
                 Sound_queue_command_at(0xDC, &actor->pos);
@@ -1025,10 +1025,10 @@ void Stg_turning_actor_step(StgRec *actor) {
         }
         if (side * (s8)actor->f0E > 0) {
             ang = (actor->f56 + (s16)sub->f44) & 0xFFF;
-            side = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 6);
+            side = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, ang, 6);
         } else {
             ang = (actor->f56 + (s16)sub->f44) & 0xFFF;
-            side = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 0x18);
+            side = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, ang, 0x18);
         }
         sub->f44 = (sub->f44 + side) & 0xFFF;
         actor->vel_x = 0xA0;
@@ -1058,11 +1058,11 @@ void Stg_turning_actor_approach(StgRec *r) {
             Sound_queue_command_at(0xDB, &r->pos);
         }
         pos = (SVECTOR *)&r->pos;
-        turn = Bearing_step_yaw(pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, r->f56 & 0xFFF, 0xC);
+        turn = Bearing_step_yaw(pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, r->f56 & 0xFFF, 0xC);
         ang = (r->f56 + turn) & 0xFFF;
         r->f56 = ang;
         cur = *(s16 *)&r->f32C; /* signed read (lh) kept in its own local: the masked sum would otherwise narrow it to lhu */
-        turn = Bearing_step_yaw(pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (ang + cur) & 0xFFF, 0xC);
+        turn = Bearing_step_yaw(pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, (ang + cur) & 0xFFF, 0xC);
         r->vel_x = 0xA0;
         r->f32C = (r->f32C + turn) & 0xFFF;
         Actor_move_by_heading((u8 *)r, 0xA0, 0, 0);
@@ -1098,7 +1098,7 @@ PS1_LAYOUT(StgBurstTail, 0x54);
  * Slot 3 of the turning actor's f09 table St0a_turning_actor_mode_handlers: fires a shot burst from its part along f56, then restores its saved state. */
 void Stg_turning_actor_fire_burst(StgRec *actor) {
     StgBurstTail *sub = (StgBurstTail *)((u8 *)actor + 0x2E8); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgRec *shot;
     StgFx *fx;
 
@@ -1299,7 +1299,7 @@ void Stg_turning_actor_throw_fragments(StgRec *);
  * The turning actor's per-frame step (called by Stg_turning_actor_step): probes the player and enters the attack state 3, else runs Stg_turning_actor_throw_fragments. */
 void Stg_turning_actor_check_attack(StgRec *actor) {
     StgTalkSub *s = (StgTalkSub *)((u8 *)actor + 0x2E8); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     pl->fC4 = pl->pos;
     ((StgProbeRec *)actor)->probe = actor->f180[1];
@@ -1528,7 +1528,7 @@ void Stg_track_player_pitch(StgRec *);
  * player in range and, on a hit with the cooldown at 0, sets f09 = 1 (Stg_shooter_fire) with burst 3; with mask 0x14 of f36A it turns the turret toward the player. */
 void Stg_shooter_watch(StgRec *actor) {
     StgShooter308 *sh = &((StgShooterRec *)actor)->shooter;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (*(s8 *)&actor->f36C != 0) {
         *(s8 *)&actor->f36C = *(s8 *)&actor->f36C - 1;
@@ -1545,7 +1545,7 @@ void Stg_shooter_watch(StgRec *actor) {
         if ((u32)(actor->f80 + 0xFFFF7FFF) <= 0xA17FFE) {
             pl->fC4 = pl->pos;
             ((StgShooterRec *)actor)->probe = actor->f180[2];
-            if ((Actor_probe_player_direction((u8 *)actor, D_800B51B0, &((StgShooterRec *)actor)->shooter.probe_shift, &((StgShooterRec *)actor)->shooter.probe_offset, actor->f56 + actor->f320.vy) & 2)
+            if ((Actor_probe_player_direction((u8 *)actor, Player_work, &((StgShooterRec *)actor)->shooter.probe_shift, &((StgShooterRec *)actor)->shooter.probe_offset, actor->f56 + actor->f320.vy) & 2)
                 && *(s8 *)&actor->f36C == 0) {
                 actor->f09 = 1;
                 actor->f36E = 0;
@@ -1565,7 +1565,7 @@ void Math_aim_at_target_with_lead(u8 *, PL_WORK *, s32, s32, s32);
 /* Turn toward the player, launch a shot and effect, and advance the burst. */
 void Stg_shooter_fire(StgRec *r) {
     StgShooter308 *sh = &((StgShooterRec *)r)->shooter;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgRec *shot;
     StgFx *fx;
     s32 cosine, sine;
@@ -1591,7 +1591,7 @@ void Stg_shooter_fire(StgRec *r) {
         shot->f24 = (u32)(s32)shot->pos.z << 16;
         pl->fC4 = pl->pos;
         ((StgShooterRec *)r)->probe = r->f180[2];
-        if (Actor_probe_player_direction((u8 *)r, D_800B51B0, &((StgShooterRec *)r)->shooter.probe_shift, &((StgShooterRec *)r)->shooter.probe_offset, r->f56 + r->f320.vy) & 2) {
+        if (Actor_probe_player_direction((u8 *)r, Player_work, &((StgShooterRec *)r)->shooter.probe_shift, &((StgShooterRec *)r)->shooter.probe_offset, r->f56 + r->f320.vy) & 2) {
             pl->fC4.x = pl->pos.x;
             pl->fC4.y = pl->pos.y - 0x50;
             pl->fC4.z = pl->pos.z;
@@ -1626,7 +1626,7 @@ void Stg_shooter_fire(StgRec *r) {
  * and Stg_track_player_pitch is called. Then the countdown f36E counts down by one; at 0 f09 becomes 1 if the byte at 0x36D is not 0, else 0x36D = 3, 0x36C = 0x3C and f09 = 0. */
 void Stg_shooter_wait_next_shot(StgRec *r) {
     StgShooter308 *sh = &((StgShooterRec *)r)->shooter;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if ((r->f36A & 0x14) && (r->f36E < 0x3C)) {
         s32 base = r->f56 + r->f320.vy; /* a local: the inline sum masked loads the halfwords unsigned (lhu) */
@@ -1696,7 +1696,7 @@ void Stg_track_player_pitch(StgRec *r) {
     /* The two angle arguments of the step calls, in call order: target (f368) then current (f328) in the unchanged branch,
      * the old pitch then the new target in the changed one. */
     s16 first, second;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (shooter->prev_f80 == r->f80) {
         u16 target = shooter->f368; /* the field's own type. NEEDED: u32 or s32 changes 5 lines. */
@@ -2186,7 +2186,7 @@ extern SVECTOR St0a_woods_boss_near_point_offsets[];
  * of v->fF2 and call Moji_start_stage_message(4, n) once each. */
 void Stg_woods_boss_step(StgRec *record) {
     StgWoodsBossBlk *boss = (StgWoodsBossBlk *)((u8 *)record + 0x440); /* PS1-layout */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     u32 slot_addr;
     s32 slot;
     s32 ground_y;
@@ -2451,7 +2451,7 @@ s8 St0a_woods_boss_pick_next_attack(StgRec *, u8 *);
  * f42) & 0xFFF and sub f0 mask 0x01 set. */
 void Stg_woods_boss_choose_attack(StgRec *rec) {
     StgWoodsBossBlk *r = (StgWoodsBossBlk *)((u8 *)rec + 0x440); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s16 turn; /* the s16 result of Bearing_step_yaw, kept narrow before the absolute-value tests: an s32 local changes the code and the size */
     u32 cnt;
     s16 *height; /* the player's height, held in a pointer: pl->pos.y read directly compiles to a load off the Player_work base */
@@ -2479,7 +2479,7 @@ void Stg_woods_boss_choose_attack(StgRec *rec) {
                 if ((s16)r->f40 != 0) {
                     return;
                 }
-                height = &((PL_WORK *)D_800B51B0)->pos.y;
+                height = &((PL_WORK *)Player_work)->pos.y;
                 if (ABS(*height - rec->pos.y) < 0x200) {
                     turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x80);
                     if ((ABS(turn) < 0x80) && ((u32)rec->f80 <= 0x1FFFFF)) {
@@ -2513,7 +2513,7 @@ s32 St0a_woods_boss_spawn_child_at_point(StgRec *arg0, s32 arg1);
  * takes 0x80 off byte 0x0C of the object at f80, clears f80 and goes to state 4. State 4: when fA7 is negative, f40 = 0x78 and mask 1 of f0 is set. */
 void Stg_woods_boss_step_spawn_attack(StgRec *rec) {
     StgWoodsBossBlk *r = (StgWoodsBossBlk *)((u8 *)rec + 0x440); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u8 *obj;
     u32 cnt;
     s32 flags;
@@ -2669,7 +2669,7 @@ void St0a_shift_woods_model_parts(StgRec *arg0, s32 arg1);
  * f0F and of f0 cleared, f4 = 0xF; in every pass it calls St0a_shift_woods_model_parts(rec, 1). State 6, below 0: f0 = (f0 | 1) & 0xDFFF. */
 void Stg_woods_boss_step_single_attack(StgRec *rec) {
     StgWoodsBossBlk *r = (StgWoodsBossBlk *)((u8 *)rec + 0x440); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgRec *obj;
     s32 turn;
     u32 cnt;
@@ -2775,7 +2775,7 @@ void Stg_woods_boss_step_single_attack(StgRec *rec) {
  * goes to state 4 with f4 = 0x69 (0x2D when pl->carry is set). State 4 counts f4 down with no test of mask 2 of f0F, and state 5 does not clear f0F. */
 void Stg_woods_boss_step_spread_attack(StgRec *record) {
     StgWoodsBossBlk *boss = (StgWoodsBossBlk *)((u8 *)record + 0x440); /* PS1-layout */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     StgRec *shot;
     s32 yaw_step;
     s32 shot_index;
@@ -2977,7 +2977,7 @@ void St0a_step_woods_boss_cued_animation(StgRec *boss) {
 #ifdef NON_MATCHING
 void Stg_woods_boss_step_circle(StgRec *rec) {
     StgRecC440 *r = (StgRecC440 *)((u8 *)rec + 0x440); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 turn;
     s32 ang;
     s32 w0; /* the four words are loaded into locals before the stores, as the original does; the last one is also the (unused) second argument of St0a_woods_boss_pick_next_attack */
@@ -3040,7 +3040,7 @@ void Stg_woods_boss_step_circle(StgRec *rec) {
                 if ((s16)r->f40 != 0) {
                     break;
                 }
-                height = &((PL_WORK *)D_800B51B0)->pos.y;
+                height = &((PL_WORK *)Player_work)->pos.y;
                 if (ABS(*height - rec->pos.y) < 0x200) {
                     t = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x80);
                     if ((ABS(t) < 0x80) && ((u32)rec->f80 <= 0x1FFFFF)) {
@@ -3072,7 +3072,7 @@ void Stg_woods_boss_step_circle(StgRec *rec) {
 /* PS1EXACT(P5/M15): Carry the fourth coordinate word into the unused pointer argument on both attack selections. */
 void Stg_woods_boss_step_circle(StgRec *rec) {
     StgRecC440 *r = (StgRecC440 *)((u8 *)rec + 0x440); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 turn;
     s32 ang;
     s32 w0; /* the four words are loaded into locals before the stores, as the original does; the last one is also the (unused) second argument of St0a_woods_boss_pick_next_attack */
@@ -3135,7 +3135,7 @@ void Stg_woods_boss_step_circle(StgRec *rec) {
                 if ((s16)r->f40 != 0) {
                     break;
                 }
-                height = &((PL_WORK *)D_800B51B0)->pos.y;
+                height = &((PL_WORK *)Player_work)->pos.y;
                 if (ABS(*height - rec->pos.y) < 0x200) {
                     t = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x80);
                     if ((ABS(t) < 0x80) && ((u32)rec->f80 <= 0x1FFFFF)) {
@@ -3170,7 +3170,7 @@ extern s16 D_800B5206[];
 /* State handler. State 0: if Bearing_in_opposed_windows_vec(fix, (f56 + 0x400) & 0xFFF, 0x400, pl->fix, D_800B5206[0], 0x800) is not 0 then fAC = 6, mask 0x40 of f440 set and 0x20
  * cleared; else fAC = 7, mask 0x20 set and 0x40 cleared; in either case sound 0xFC. State 1: when fA7 is negative, f440 = (f440 | 1) & 0xFE9F. */
 void St0a_woods_boss_step_pick_side_anim(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (r->state) {
     case 0:
@@ -3291,7 +3291,7 @@ void St0a_woods_boss_set_anim_A(StgRec *r) {
  * of its object and the field is cleared. State 6: when fA7 is negative, r->f40 = 0x78 and mask 1 of r->f0 is set. */
 void Stg_woods_boss_step_wait_for_parts(StgRec *record) {
     StgWoodsBossBlk *boss = (StgWoodsBossBlk *)((u8 *)record + 0x440); /* PS1-layout */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     u8 *part;
     s32 flags;
 
@@ -3390,7 +3390,7 @@ extern s32 D_800B5270;
  * cleared. Otherwise bit 7 is set and `turn` goes round by half a circle (+0x800). Returns 1. */
 s32 St0a_woods_boss_update_turn_from_player(StgRecF440 *actor) {
     StgF440Blk *blk = &actor->blk;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (((D_800B5226 != 0) && (D_800B5270 == (s32)PS1_A(actor))) || (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), blk->facing, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0)) {
         blk->flags = blk->flags & 0xFF7F;
@@ -3406,7 +3406,7 @@ s32 St0a_woods_boss_update_turn_from_player(StgRecF440 *actor) {
  * address): 4 if (the halfword at fC0 + 0x442 & 0xF) < 6; otherwise 4 if (its own +0x442 & 0xF) < 9; else 3. The second
  * parameter is unused. */
 s8 St0a_woods_boss_pick_next_attack(StgRec *r, u8 *unused) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgWoodsBossBlk *blk = (StgWoodsBossBlk *)((u8 *)r + 0x440); /* PS1-layout */
 
     if ((pl->carry != 0) && (pl->carry_addr == (s32)PS1_A(r))) {

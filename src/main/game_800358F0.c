@@ -224,7 +224,7 @@ void Actor_pools_update_distances(void) {
     u32 player_offset; /* byte offset of player k's record in Player_work (the asm's t4, added to the symbol) */
     for (k = 0; k < 2; k++) {
         player_offset = k * sizeof(PL_WORK);
-        at = ((PL_WORK *)&D_800B51B0[player_offset])->pos; /* PS1-layout: Player_work holds the two 0x5F4-byte player records */
+        at = ((PL_WORK *)&Player_work[player_offset])->pos; /* PS1-layout: Player_work holds the two 0x5F4-byte player records */
         for (i = 0; i < 16; ) {
             Pool16 *r = &((Pool16 *)D_8009F108)[i];
             i++;
@@ -271,7 +271,7 @@ u8 *Nearobj_lookup_id(s32 object_id) {
 
     switch (Pool_class_of_id(id)) {
     case 0:
-        return D_800B51B0 + (id & 0xF) * 0x5F4; /* PS1-layout: the linked player records use the PL_WORK stride. */
+        return Player_work + (id & 0xF) * 0x5F4; /* PS1-layout: the linked player records use the PL_WORK stride. */
     case 0x10:
         return Pool_child_effect_records + (id & 0xF) * 0x10C;
     case 0x20:
@@ -354,7 +354,7 @@ s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw) {
             velocity_or_step.vz = 0;
             velocity_or_step.vy = 0;
             velocity_or_step.vx = 0;
-            if (Actor_probe_player_direction(actor, D_800B51B0, &velocity_or_step, &delta, (s16)actor_yaw) & 0x10) {
+            if (Actor_probe_player_direction(actor, Player_work, &velocity_or_step, &delta, (s16)actor_yaw) & 0x10) {
                 return 0;
             }
             ((ChaseControl *)chase)->state = 1;
@@ -433,7 +433,7 @@ s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw) {
             velocity_or_step.vz = 9;
             velocity_or_step.vy = 9;
             velocity_or_step.vx = 9;
-            if (Actor_probe_player_direction(actor, D_800B51B0, &velocity_or_step, &delta, (s16)actor_yaw) & 0x10) {
+            if (Actor_probe_player_direction(actor, Player_work, &velocity_or_step, &delta, (s16)actor_yaw) & 0x10) {
                 ((ChaseControl *)chase)->timer--;
                 if (((ChaseControl *)chase)->timer == 0) {
                     goto clear;
@@ -626,7 +626,7 @@ s32 Chase_step_toward_object(u8 *chase) {
     if (*(s8 *)obj == 0) {
         goto free_id;
     }
-    player = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)Player_work;
     if (*(u32 *)(obj + 0x80) > 0x2EFFFFF) {
         goto free_all;
     }

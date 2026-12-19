@@ -1079,11 +1079,11 @@ extern s8 D_800987B0[];
  * by at most the turn limit sub.f6 (Bearing_step_yaw, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
  * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
- * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
+ * first animation pick. Reads Player_work (the player record). Returns nothing.
  */
 void Stg_near_mode4_face_track(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
@@ -1214,11 +1214,11 @@ void Stg_near_mode5_face_begin(StgRec *obj) {
  * by at most the turn limit sub.f6 (Bearing_step_yaw, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
  * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
- * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
+ * first animation pick. Reads Player_work (the player record). Returns nothing.
  */
 void Stg_near_mode5_face_track(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
@@ -1273,7 +1273,7 @@ void Stg_near_mode6_run(StgRec *obj) {
 void Stg_near_mode6_begin(StgRec *rec) {
     StgSub *sub;
     u32 r;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* Player_work */
+    PL_WORK *pl = (PL_WORK *)Player_work; /* Player_work */
     s32 k;
 
     rec->sub.f4 = rec->f56;
@@ -1351,7 +1351,7 @@ extern s32 D_800A396C;
 void Stg_near_mode7_camera_begin(StgRec *r) {
     s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
     SVECTOR from;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgSub *sub;
 
     r->sub.f4 = r->f56;
@@ -1381,7 +1381,7 @@ void Player_post_request(s32, s32, s32, s32);
  * sub.cnt. Always turn f56 by Bearing_step_yaw toward the player position (limit sub.f6), masked
  * 0xFFF. */
 void Stg_near_mode7_request_post(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* Player_work */
+    PL_WORK *pl = (PL_WORK *)Player_work; /* Player_work */
 
     if (Camera_is_blending() == 0) {
         Player_post_request((s32)PS1_A(&r->pos), 0xD, 0, (u8)r->f0C);
@@ -1425,7 +1425,7 @@ void Stg_near_mode7_play_wait(StgRec *r) {
  * step to f56, masked 0xFFF. */
 void Stg_near_mode7_face_end(StgRec *r) {
     StgSub *sub = &r->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 delta = Bearing_step_toward_angle(sub->f4, r->f56, sub->f6);
 
     if ((s16)delta == 0 || ((u8)r->f0D & 0x80)) {
@@ -1703,7 +1703,7 @@ void Museum_wait_receptionist_talk(StgRec *receptionist) {
  * that the introduction has played. */
 void Museum_step_receptionist_intro(StgRec *receptionist) {
     s32 camera_pos[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     u8 done = 0;
 
     switch (receptionist->state) {
@@ -1756,7 +1756,7 @@ void Museum_step_relic_donation(StgRec *receptionist) {
     s32 camera_pos[4];
     s32 relic_index;
     u8 done = 0; /* u8 (not u32 or s32): either wider type changes 26 lines and 648 -> 632 B (formlint) */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (receptionist->state) {
     case 0:
@@ -1869,7 +1869,7 @@ void Museum_step_relic_display(ObjHdr *hdr) {
     SVECTOR rot;
     MATRIX *mtx;
     s32 relic_index;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (display->f08) {
     case 0:

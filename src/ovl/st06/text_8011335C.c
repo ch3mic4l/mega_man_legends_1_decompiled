@@ -20,7 +20,7 @@ s32 St06_talk_npc_13_wait_select(StgRec *);
  * toward the player and, when the turn is done and the window is idle, asks for window 0x13 and sets fAC to 8, 3 waits for the window to close and restores the
  * camera, 4 gives the player back (bit 0x80 of fBD cleared, flag 2 set) and returns to state 1. Every state ends with Hit_queue_test(actor, 1, -1, 0). */
 void St06_step_talk_npc_message_13(StgRec *actor) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 turn;
 
     switch (actor->f08) {
@@ -93,7 +93,7 @@ extern s32 St06_npc_13_talk_camera_target[4];
  * Player_work f184 = 0, Player_work f00 &= 0xFD, Player_work fBD |= 0x80, St06_npc_13_talk_camera_target = (f180[0].vx, f180[0].vy - 0x20, f180[0].vz),
  * Camera_move_start_scene_hold(St06_npc_13_talk_camera_target, 0x100, Bearing_between_svec(Player_work pos, pos) + 0x800, D_800A396C). */
 s32 St06_talk_npc_13_wait_select(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 turn;
 
     if (PS1_RAM_REF(u32, D_800B5334) == PS1_A(r)) {
@@ -194,7 +194,7 @@ void St06_init_moving_talk_npc(StgRec *r) {
  * D_800A396C), Actor_anim_select_yaw_pose(record, 1, 0), St06_talker_5418_player_bearing = Bearing_between_svec(pos, Player_work pos), f08 = 2. Else when f0D is 0:
  * Actor_anim_tick_b(record); else Actor_anim_select_yaw_pose(record, (s8)f0E, 0), f0D = 0. */
 void Stg_talker_wait_select_5418(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 v[4];
     SVECTOR *rec_pos;
 
@@ -311,7 +311,7 @@ void Stg_talker_turn_back_release_5424(StgRec *r) {
 
     delta = Bearing_step_toward_angle(r->prev_rot_y, r->f56, r->f64);
     r->f56 = ((u16)r->f56 + delta) & 0xFFF;
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     if ((((u32)delta << 0x10) == 0) && (Camera_is_blending() == 0)) {
         Actor_anim_select_yaw_pose((u8 *)r, 0, 0);
         r->f09 = 0;

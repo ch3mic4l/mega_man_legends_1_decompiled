@@ -307,7 +307,7 @@ void Stg_boss_step_charge_attack(StgRec *record) {
     switch (record->state) {
     case 0: /* stacked on default */
     default:
-        ((StgSub440 *)attack)->pos = ((PL_WORK *)D_800B51B0)->pos;
+        ((StgSub440 *)attack)->pos = ((PL_WORK *)Player_work)->pos;
         record->state = record->state + 1;
         return;
     case 1:
@@ -326,7 +326,7 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         record->f56 = record->f56 + yaw_step;
         return;
     case 2:
-        record->f56 = record->f56 + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80);
+        record->f56 = record->f56 + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, record->f56 & 0xFFF, 0x80);
         record->pos.y = record->pos.y + D_80132F10[record->fA4];
         record->f20 = (u32)record->pos.y << 16;
         if (record->fA7 < 0) {
@@ -352,7 +352,7 @@ void Stg_boss_step_charge_attack(StgRec *record) {
     case 4:
         *(u16 *)(attack + 0xC8) = *(u16 *)(attack + 0xC8) + 1; /* PS1-layout */
         if (*(s16 *)(attack + 0xC8) < 0xA) { /* PS1-layout */
-            record->f56 = record->f56 + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x20);
+            record->f56 = record->f56 + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, record->f56 & 0xFFF, 0x20);
         }
         Actor_move_by_heading((u8 *)record, 0x400, 0, 0);
         if (St1a_pos_in_octagon_inner(&record->pos) == 0) {
@@ -467,7 +467,7 @@ PS1_LAYOUT(StgChaseShot, 0xB4);
 void Stg_boss_step_leap_attack(StgRec *record) {
     StgChaseSub *sub;
     SVECTOR aim_vector;
-    StgChaseShot *shot; /* the player record is read through ((PL_WORK *)D_800B51B0) at each use (no PL_WORK * local) */
+    StgChaseShot *shot; /* the player record is read through ((PL_WORK *)Player_work) at each use (no PL_WORK * local) */
     s32 step;
     u16 height; /* matching form: an unsigned halfword local gives the lhu/sh/sll of the original (a signed one sign-extends) */
     s32 elapsed_frames;
@@ -485,7 +485,7 @@ void Stg_boss_step_leap_attack(StgRec *record) {
         record->state = record->state + 1;
         return;
     case 1:
-        sub->pos = ((PL_WORK *)D_800B51B0)->pos;
+        sub->pos = ((PL_WORK *)Player_work)->pos;
         record->state = record->state + 1;
         return;
     case 2:
@@ -504,7 +504,7 @@ void Stg_boss_step_leap_attack(StgRec *record) {
         return;
     case 3:
         if (record->fA4 >= 0x10) {
-            record->f56 = record->f56 + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80);
+            record->f56 = record->f56 + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, record->f56 & 0xFFF, 0x80);
             if (record->fA4 == 0x10) {
                 Sound_queue_command_at(0x1EE, &record->pos);
                 aim_vector.vx = sub->pos.x - record->pos.x;
@@ -558,16 +558,16 @@ void Stg_boss_step_leap_attack(StgRec *record) {
             record->pos.z = z;
             return;
         }
-        if (St1a_pos_in_octagon_outer((s16 *)&((PL_WORK *)D_800B51B0)->pos) != 0) {
-            sub->pos = ((PL_WORK *)D_800B51B0)->pos;
+        if (St1a_pos_in_octagon_outer((s16 *)&((PL_WORK *)Player_work)->pos) != 0) {
+            sub->pos = ((PL_WORK *)Player_work)->pos;
         } else {
-            sub->fB0.vx = -((PL_WORK *)D_800B51B0)->pos.x;
-            sub->fB0.vy = ((PL_WORK *)D_800B51B0)->pos.y;
-            sub->fB0.vz = 0x400 - ((PL_WORK *)D_800B51B0)->pos.z;
+            sub->fB0.vx = -((PL_WORK *)Player_work)->pos.x;
+            sub->fB0.vy = ((PL_WORK *)Player_work)->pos.y;
+            sub->fB0.vz = 0x400 - ((PL_WORK *)Player_work)->pos.z;
             VectorNormalS(&sub->fB0, &aim_vector);
-            sub->pos.x = ((PL_WORK *)D_800B51B0)->pos.x + ((aim_vector.vx * 0x19) >> 10);
-            sub->pos.y = ((PL_WORK *)D_800B51B0)->pos.y + ((aim_vector.vy * 0x19) >> 10);
-            sub->pos.z = ((PL_WORK *)D_800B51B0)->pos.z + ((aim_vector.vz * 0x19) >> 10);
+            sub->pos.x = ((PL_WORK *)Player_work)->pos.x + ((aim_vector.vx * 0x19) >> 10);
+            sub->pos.y = ((PL_WORK *)Player_work)->pos.y + ((aim_vector.vy * 0x19) >> 10);
+            sub->pos.z = ((PL_WORK *)Player_work)->pos.z + ((aim_vector.vz * 0x19) >> 10);
         }
         height = record->pos.y + D_80132F20[record->fA4];
         record->pos.y = height;
@@ -598,16 +598,16 @@ void Stg_boss_step_leap_attack(StgRec *record) {
         }
         return;
     case 5:
-        if (St1a_pos_in_octagon_outer((s16 *)&((PL_WORK *)D_800B51B0)->pos) != 0) {
-            sub->pos = ((PL_WORK *)D_800B51B0)->pos;
+        if (St1a_pos_in_octagon_outer((s16 *)&((PL_WORK *)Player_work)->pos) != 0) {
+            sub->pos = ((PL_WORK *)Player_work)->pos;
         } else {
-            sub->fB0.vx = -((PL_WORK *)D_800B51B0)->pos.x;
-            sub->fB0.vy = ((PL_WORK *)D_800B51B0)->pos.y;
-            sub->fB0.vz = 0x400 - ((PL_WORK *)D_800B51B0)->pos.z;
+            sub->fB0.vx = -((PL_WORK *)Player_work)->pos.x;
+            sub->fB0.vy = ((PL_WORK *)Player_work)->pos.y;
+            sub->fB0.vz = 0x400 - ((PL_WORK *)Player_work)->pos.z;
             VectorNormalS(&sub->fB0, &aim_vector);
-            sub->pos.x = ((PL_WORK *)D_800B51B0)->pos.x + ((aim_vector.vx * 0x19) >> 10);
-            sub->pos.y = ((PL_WORK *)D_800B51B0)->pos.y + ((aim_vector.vy * 0x19) >> 10);
-            sub->pos.z = ((PL_WORK *)D_800B51B0)->pos.z + ((aim_vector.vz * 0x19) >> 10);
+            sub->pos.x = ((PL_WORK *)Player_work)->pos.x + ((aim_vector.vx * 0x19) >> 10);
+            sub->pos.y = ((PL_WORK *)Player_work)->pos.y + ((aim_vector.vy * 0x19) >> 10);
+            sub->pos.z = ((PL_WORK *)Player_work)->pos.z + ((aim_vector.vz * 0x19) >> 10);
         }
         record->f56 = record->f56 + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)sub, record->f56 & 0xFFF, 0x80);
         MainGate_add_height_clamp_at_minus_33(record, 0);
@@ -672,7 +672,7 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
     switch (st) {
     case 0:
     default:
-        sub->pos = ((PL_WORK *)D_800B51B0)->pos;
+        sub->pos = ((PL_WORK *)Player_work)->pos;
         rec->state = rec->state + 1;
         return;
     case 1:
@@ -688,7 +688,7 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
         rec->state = rec->state + 1;
         return;
     case 2:
-        rec->f56 = rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56 & 0xFFF, 0x80);
+        rec->f56 = rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, rec->f56 & 0xFFF, 0x80);
         y = rec->pos.y + D_80132F3C[rec->fA4];
         rec->pos.y = y;
         rec->f20 = (u32)(s32)y << 0x10;
@@ -864,7 +864,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
     switch (record->state) {
     case 0:
     default:
-        attack->pos = ((PL_WORK *)D_800B51B0)->pos;
+        attack->pos = ((PL_WORK *)Player_work)->pos;
         record->state += 1;
         return;
     case 1:
@@ -969,7 +969,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
                 }
             }
         }
-        record->f56 += Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80);
+        record->f56 += Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, record->f56 & 0xFFF, 0x80);
         height = record->pos.y + D_80132F58[record->fA4];
         record->pos.y = height;
         record->f20 = (u32)(s32)height << 0x10;
@@ -1003,7 +1003,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
         } else if (anim_frame == 8) {
             Pool_release_small_effect(PS1_P(u8, attack->fD0));
         }
-        record->f56 += Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80);
+        record->f56 += Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, record->f56 & 0xFFF, 0x80);
         if (record->fA7 < 0) {
             Stg_boss_spawn_kind_32_above_player();
             attack->f98 = 1;
@@ -1013,7 +1013,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
         }
         break;
     case 4:
-        record->f56 = (s16)(record->f56 - 0x40) + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80); /* matching form: the (s16) keeps cc1's fold from reassociating to (step -+ 0x40) + f56; the plain sum gives 2 differing lines in each of the ten cases */
+        record->f56 = (s16)(record->f56 - 0x40) + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, record->f56 & 0xFFF, 0x80); /* matching form: the (s16) keeps cc1's fold from reassociating to (step -+ 0x40) + f56; the plain sum gives 2 differing lines in each of the ten cases */
         if (record->fA7 < 0) {
             Stg_boss_spawn_kind_32_above_player();
             attack->f98 = 1;
@@ -1024,7 +1024,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
         }
         break;
     case 5:
-        record->f56 = (s16)(record->f56 + 0x40) + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
+        record->f56 = (s16)(record->f56 + 0x40) + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
         if (record->fA7 < 0) {
             Stg_boss_spawn_kind_32_above_player();
             attack->f98 = 1;
@@ -1035,7 +1035,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
         }
         break;
     case 6:
-        record->f56 = (s16)(record->f56 - 0x40) + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
+        record->f56 = (s16)(record->f56 - 0x40) + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
         if (record->fA7 < 0) {
             Stg_boss_spawn_kind_32_above_player();
             attack->f98 = 1;
@@ -1046,7 +1046,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
         }
         break;
     case 7:
-        record->f56 = (s16)(record->f56 + 0x40) + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
+        record->f56 = (s16)(record->f56 + 0x40) + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
         if (record->fA7 < 0) {
             Stg_boss_spawn_kind_32_above_player();
             attack->f98 = 1;
@@ -1057,7 +1057,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
         }
         break;
     case 8:
-        record->f56 = (s16)(record->f56 - 0x40) + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
+        record->f56 = (s16)(record->f56 - 0x40) + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
         if (record->fA7 < 0) {
             Stg_boss_spawn_kind_32_above_player();
             attack->f98 = 1;
@@ -1068,7 +1068,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
         }
         break;
     case 9:
-        record->f56 = (s16)(record->f56 + 0x40) + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
+        record->f56 = (s16)(record->f56 + 0x40) + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
         if (record->fA7 < 0) {
             Stg_boss_spawn_kind_32_above_player();
             attack->f98 = 1;
@@ -1079,7 +1079,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
         }
         break;
     case 11:
-        record->f56 = (s16)(record->f56 - 0x40) + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
+        record->f56 = (s16)(record->f56 - 0x40) + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
         if (record->fA7 < 0) {
             Stg_boss_spawn_kind_32_above_player();
             attack->f98 = 1;
@@ -1090,7 +1090,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
         }
         break;
     case 12:
-        record->f56 = (s16)(record->f56 + 0x40) + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
+        record->f56 = (s16)(record->f56 + 0x40) + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
         if (record->fA7 < 0) {
             Stg_boss_spawn_kind_32_above_player();
             attack->f98 = 1;
@@ -1101,7 +1101,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
         }
         break;
     case 13:
-        record->f56 = (s16)(record->f56 - 0x40) + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
+        record->f56 = (s16)(record->f56 - 0x40) + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
         if (record->fA7 < 0) {
             Stg_boss_spawn_kind_32_above_player();
             attack->f98 = 1;
@@ -1112,7 +1112,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
         }
         break;
     case 14:
-        record->f56 = (s16)(record->f56 + 0x40) + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
+        record->f56 = (s16)(record->f56 + 0x40) + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, record->f56 & 0xFFF, 0x80); /* matching form, as in case 4 */
         if (record->fA7 < 0) {
             attack->f98 = 1;
             attack->f9A = 0xE;
@@ -1250,8 +1250,8 @@ void Stg_boss_apply_hit_damage(StgRec *record) {
         *(u32 *)(hit_work + 8 + slot * 8) = 0; /* PS1-layout */
     }
     if (record->f6E < damage) {
-        if (((PL_WORK *)D_800B51B0)->life >= 0) {
-            ((PL_WORK *)D_800B51B0)->f449 = 1;
+        if (((PL_WORK *)Player_work)->life >= 0) {
+            ((PL_WORK *)Player_work)->f449 = 1;
             record->f6E = 0;
             ((StgSub440 *)hit_work)->f98 = -1;
             record->f09 = 7;
@@ -1797,7 +1797,7 @@ void St1a_dispatch_enemy_shot(ObjHdr *hdr) {
 void Stg_enemy_shot_init(StgRec *rec) {
     u32 x, y, z;
     s32 mode;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the calls (matching form) */
+    PL_WORK *pl = (PL_WORK *)Player_work; /* held in a register across the calls (matching form) */
 
     rec->f88 = 0x3D08000E;
     rec->f8C = 0x2C808080;
@@ -2181,7 +2181,7 @@ void Stg_hoverer_chase_player(StgRec *rec) {
     s32 hit;
     s32 vertical_step;
     s16 limit;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     SVECTOR here; /* written, never read: the original stores the position words' high halves at sp+0x18 */
     s32 pad[4]; /* never read or written: the frame bytes sp+0x20..0x2F */
 
@@ -2992,7 +2992,7 @@ extern s16 St1a_shot_speed_step[2];
  * 0x44 and copied to 0xCC): velocity f44..f48 = unit * St1a_carried_shot_initial_speed >> 4, f4C..f50 = unit * St1a_shot_speed_step >> 4. Then MainGate_set_matrix_from_velocity. */
 void St1a_step_carried_shot(StgRec *record) {
     StgMove *m = (StgMove *)record;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgPos *target;
     VECTOR dir;
     SVECTOR unit;

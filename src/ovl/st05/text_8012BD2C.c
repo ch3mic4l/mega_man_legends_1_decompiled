@@ -789,7 +789,7 @@ void Stg_event_object_init(StgRec *arg0);
 u8 Stg_player_in_reach(StgRec *, StgRec *);
 s32 Stg_selected_react(StgRec *);
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
-/* A stage object's hit test: when Stg_player_in_reach reports the player (D_800B51B0) in reach, Stg_selected_react may advance the state (+8); then the word at +0x48 with bit 29 set
+/* A stage object's hit test: when Stg_player_in_reach reports the player (Player_work) in reach, Stg_selected_react may advance the state (+8); then the word at +0x48 with bit 29 set
  * sets the mode +9 = 3 and +0xA = 0 and advances +8, and with bit 31 set (a negative word) the mode +9 = 3, +0xA = 0x1E, bit 3 of +0xC and advances +8. */
 void Stg_event_object_wait_trigger(StgRec *arg0);
 extern u32 St05_event_object_mode_handlers[];
@@ -924,7 +924,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
         break;
     case 5:
         if (!(D_80098A58 & 0x08000000) && (D_80098788 == 0)) {
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
             Moji_start_stage_message(2, 0x39);
             {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 7 differing lines, size 584 -> 588 B. */
@@ -958,7 +958,7 @@ void St05_step_timed_trial(StgRec *obj) {
         ((St05TrialRec *)obj)->timer += 1;
     } else {
         if (countdown % 7 == 0) {
-            Sound_queue_command_at(0x169, &((PL_WORK *)D_800B51B0)->pos);
+            Sound_queue_command_at(0x169, &((PL_WORK *)Player_work)->pos);
         }
         obj->f0D -= 1;
     }
@@ -968,7 +968,7 @@ void St05_step_timed_trial(StgRec *obj) {
         obj->f09 += 1;
         break;
     case 2:
-        Sound_queue_command_at(0x16A, &((PL_WORK *)D_800B51B0)->pos);
+        Sound_queue_command_at(0x16A, &((PL_WORK *)Player_work)->pos);
         St05_trial_time_rank = St05_insert_trial_time(obj);
         obj->f09 += 1;
         if (St05_trial_time_rank != 0) {
@@ -990,7 +990,7 @@ void St05_step_timed_trial(StgRec *obj) {
         }
         break;
     case 3:
-        Sound_queue_command_at(0x167, &((PL_WORK *)D_800B51B0)->pos);
+        Sound_queue_command_at(0x167, &((PL_WORK *)Player_work)->pos);
         /* fall through */
     case 0:
         /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */
@@ -1017,7 +1017,7 @@ s32 Sound_seq_slot_is_playing(s32 idx);
 void St05_step_message_32(StgRec *obj) {
     switch (obj->f0B) {
     case 0:
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             Moji_start_stage_message(0, 0x32);
             obj->f0B += 1;
         }
@@ -1034,7 +1034,7 @@ void St05_step_message_32(StgRec *obj) {
 void St05_step_message_34(StgRec *obj) {
     switch (obj->f0B) {
     case 0:
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             Moji_start_stage_message(0, 0x34);
             obj->f0B += 1;
         }
@@ -1064,7 +1064,7 @@ void St05_step_message_35(StgRec *rec) {
 
     switch (rec->f0B) {
     case 0:
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             St05_set_message_value_by_count(rec);
             Scene_add_fade_step(7);
             Moji_start_stage_message(0, 0x35);
@@ -1108,7 +1108,7 @@ void St05_step_message_35(StgRec *rec) {
 void St05_step_message_36(StgRec *trial) {
     switch (trial->f0B) {
     case 0:
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             Sce_flag_set((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
@@ -1155,7 +1155,7 @@ void St05_step_message_37(StgRec *obj) {
 
     switch (obj->f0B) {
     case 0:
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             St05_set_message_value_by_count(obj);
             Scene_add_fade_step(7);
             Moji_start_stage_message(0, 0x37);
@@ -1198,7 +1198,7 @@ void St05_step_message_37(StgRec *obj) {
 void St05_step_message_4D(StgRec *trial) {
     switch (trial->f0B) {
     case 0:
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             Sce_flag_set((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
@@ -1284,7 +1284,7 @@ void St05_step_message_38_exit_to_stage8(StgRec *obj) {
             Sce_flag_clear(0x7E0);
             Sce_flag_clear(0x200);
             D_800C1B88 = 1;
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
             Pool_defer_classE0_free((u8 *)obj);
         }
         break;

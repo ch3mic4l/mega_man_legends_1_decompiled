@@ -466,7 +466,7 @@ void Stg_hopper_chase_player(StgRec *rec) {
     StgPos *player_pos;
 
     state = rec->state;
-    player = (PL_WORK *)D_800B51B0; /* read after state: matching order */
+    player = (PL_WORK *)Player_work; /* read after state: matching order */
     if (state != 0) {
         if (state == 1) {
             goto steer;

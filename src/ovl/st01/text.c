@@ -200,7 +200,7 @@ void Stg_run_row_handler(TitleCtl *c) {
 void St01_step_scene_47(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             Camera_init_scene_motion(0, 0, 0);
             ctl->state++;
         }
@@ -241,7 +241,7 @@ void St01_step_scene_47(TitleCtl *ctl) {
         if (ctl->state == 10 && Fade_timer == 0) {
             Pool_apply_flags(0x56, 0x80);
             Cd_enqueue_2(0, 1, 0);
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
             D_800A395C = 1;
             Camera_reset_to_player();
             D_800C1B92[0] &= 0x7F;

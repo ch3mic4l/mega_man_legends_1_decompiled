@@ -28,7 +28,7 @@
 void St06_setup_city_hall_intro(StgRec *r) {
     PL_WORK *pl;
 
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (r->f05) {
     case 0:
         Camera_init_scene_motion(0, 0, 0);
@@ -106,25 +106,25 @@ void Stg_finish_city_hall_intro(StgRec *scene) {
     switch (scene->f05) {
     case 0:
         Fog_first_setup();
-        ((PL_WORK *)D_800B51B0)->kind = 3;
-        ((PL_WORK *)D_800B51B0)->f09 = 1;
-        ((PL_WORK *)D_800B51B0)->savedPos.x = -0x72D;
-        ((PL_WORK *)D_800B51B0)->savedPos.y = -0x301;
-        ((PL_WORK *)D_800B51B0)->savedPos.z = 0x9D;
-        ((PL_WORK *)D_800B51B0)->savedFix.x = 0xF8D30000;
-        ((PL_WORK *)D_800B51B0)->savedFix.y = 0xFCFF0000;
-        ((PL_WORK *)D_800B51B0)->savedFix.z = 0x9D0000;
-        ((PL_WORK *)D_800B51B0)->savedRot.x = 0;
-        ((PL_WORK *)D_800B51B0)->savedRot.y = 0xA08;
-        ((PL_WORK *)D_800B51B0)->savedRot.z = 0;
-        ((PL_WORK *)D_800B51B0)->f448 = 0;
-        ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
+        ((PL_WORK *)Player_work)->kind = 3;
+        ((PL_WORK *)Player_work)->f09 = 1;
+        ((PL_WORK *)Player_work)->savedPos.x = -0x72D;
+        ((PL_WORK *)Player_work)->savedPos.y = -0x301;
+        ((PL_WORK *)Player_work)->savedPos.z = 0x9D;
+        ((PL_WORK *)Player_work)->savedFix.x = 0xF8D30000;
+        ((PL_WORK *)Player_work)->savedFix.y = 0xFCFF0000;
+        ((PL_WORK *)Player_work)->savedFix.z = 0x9D0000;
+        ((PL_WORK *)Player_work)->savedRot.x = 0;
+        ((PL_WORK *)Player_work)->savedRot.y = 0xA08;
+        ((PL_WORK *)Player_work)->savedRot.z = 0;
+        ((PL_WORK *)Player_work)->f448 = 0;
+        ((PL_WORK *)Player_work)->fBD |= 0x10;
         scene->f05 += 1;
         return;
     case 1:
         Cd_enqueue_2(0, 1, 0);
         Pool_defer_class20_free(PS1_P(u8, scene->f24));
-        Actor_work_clear(D_800B51B0);
+        Actor_work_clear(Player_work);
         if (scene->state != 0) {
             D_800A395C = 1;
             Camera_reset_to_player();
@@ -178,7 +178,7 @@ void Stg_step_intro_player_input(StgHdlRec *hdr) {
     StgRec *scene;
     u16 keys; /* narrow: a u32 or s32 local changes 1 line (the OR takes the other operand order) */
 
-    player = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)Player_work;
     scene = (StgRec *)hdr;
     if (scene->f10 == 0) {
         player->savedPos.x = -0x804;
@@ -215,7 +215,7 @@ void Stg_dispatch_f04_b(StgRec *rec) {
  * City Hall script branch from flags 0x622–0x626. Flag 0x626 sends
  * the scene straight to step 4. */
 void St06_select_city_hall_scene_branch(StgRec *scene) {
-    if (Actor_end_check(D_800B51B0) != 0) {
+    if (Actor_end_check(Player_work) != 0) {
         if (Sce_flag_test(0x626U) != 0) {
             scene->f0B = 4;
             scene->f04 = 4;
@@ -250,7 +250,7 @@ extern u32 St06_variant_scene_cd_chunks[];
 void St06_step_load_variant_scene_script(StgRec *r) {
     PL_WORK *pl;
 
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (r->f05) {
     case 0:
         Cd_enqueue_4_id(St06_variant_scene_cd_chunks[r->f0B]);
@@ -295,7 +295,7 @@ void St06_step_skippable_cutscene(StgRec *r) {
 void St06_finish_city_hall_initial_scene(StgRec *scene) {
     Cd_enqueue_2(0, 1, 0);
     Fog_first_setup();
-    Actor_work_clear(D_800B51B0);
+    Actor_work_clear(Player_work);
     D_800A395C = 1;
     Camera_reset_to_player();
     Sce_flag_clear(0x621);
@@ -311,7 +311,7 @@ extern u8 St06_city_hall_scene_spawn_record[];
 void St06_setup_city_hall_scene_script(StgRec *scene) {
     PL_WORK *player;
 
-    player = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)Player_work;
     Pool_apply_flags(0x1A, 0x80);
     Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = St06_variant_scene_camera_commands[scene->f0B]; /* f0B is read again for the next table, not cached: a local changes 23 lines and shrinks the function from 356 to 344 bytes */
@@ -375,7 +375,7 @@ void St06_finish_city_hall_scene(StgRec *scene) {
     Fog_first_setup();
     D_800A395C = 1;
     if (scene->state & 1) {
-        ((PL_WORK *)D_800B51B0)->f00 |= 2;
+        ((PL_WORK *)Player_work)->f00 |= 2;
         actor->pos.x = 0x200;
         actor->pos.y = -0x4B0;
         actor->pos.z = 0x800;
@@ -387,7 +387,7 @@ void St06_finish_city_hall_scene(StgRec *scene) {
     } else {
         Camera_reset_behind_player();
     }
-    Actor_work_clear(D_800B51B0);
+    Actor_work_clear(Player_work);
     Sce_flag_clear(0x621U);
     St06_spawn_class_0D_at_actor(actor);
     Pool_defer_class40_free((u8 *)actor);
@@ -452,7 +452,7 @@ void St06_place_city_hall_linked_actor(StgRec *r) {
     StgMove *c;
 
     if (r->f10 == 0) {
-        ((PL_WORK *)D_800B51B0)->f00 |= 2;
+        ((PL_WORK *)Player_work)->f00 |= 2;
         c = PS1_P(StgMove, r->f24);
         c->pos.x = 0x200;
         c->pos.y = -0x708;

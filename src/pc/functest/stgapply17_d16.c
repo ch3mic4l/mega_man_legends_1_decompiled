@@ -190,7 +190,7 @@ static void case_st06_timer(unsigned s) {
     static const u16 counts[5] = {1, 2, 0x100, 0x1234, 0};
     u16 c = counts[s % 5], next = (u16)(c - 1);
     unsigned step = 3 + (s / 5) % 2;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u16 rot = pl->savedRot.y;
     seed(s + 7);
     ps1ram[REC + 2] = (u8)step;
@@ -243,7 +243,7 @@ static void case_st06_remaining(unsigned s) {
 }
 
 static void case_st06_variant(unsigned s) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     seed(s + 13);
     ps1ram[REC + 5] = 1;
     ps1ram[REC + 0x0B] = (u8)(s & 3);
@@ -293,7 +293,7 @@ static void case_st06_burst(unsigned s) {
 }
 
 static void case_st08_intro(unsigned s) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u8 plhead[0x10];
     unsigned i;
     seed(s + 23);
@@ -440,7 +440,7 @@ void functest_stgapply17_d16(void) {
         return;
     }
     memcpy(save, ps1ram, PS1_RAM_SIZE);
-    memcpy(plsave, D_800B51B0, sizeof plsave);
+    memcpy(plsave, Player_work, sizeof plsave);
     pc_r4_install(&table);
     ft_gen_hook = logger;
     ft_st1a_wrap = 1;
@@ -471,7 +471,7 @@ void functest_stgapply17_d16(void) {
     ft_gen_hook = old;
     pc_r4_install(NULL);
     D_800BC7F0[0] = script;
-    memcpy(D_800B51B0, plsave, sizeof plsave);
+    memcpy(Player_work, plsave, sizeof plsave);
     memcpy(ps1ram, save, PS1_RAM_SIZE);
     free(save);
 }

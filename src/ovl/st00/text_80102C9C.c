@@ -270,7 +270,7 @@ void Stg_actor_charge_at_player(StgRec *rec) {
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         }
-        turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, rec->f64);
+        turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, rec->f56, rec->f64);
         s->f44 = turn;
         rec->f56 = (rec->f56 + turn) & 0xFFF;
         Actor_move_by_heading((u8 *)rec, 0x300, 0, 0);
@@ -1348,7 +1348,7 @@ void Stg_kind_actor_wander(StgRec *rec) {
  * f09 = 4. Within distance 0x1E847 and facing the player (Bearing_in_opposed_windows_vec) it goes to f09 = 5 (the leap). */
 void Stg_kind_actor_chase(StgRec *rec) {
     StgSub *sub = &rec->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 step;
     s32 hit;
     s32 h;

@@ -461,10 +461,10 @@ extern u8 D_800C3571[];
  * completion, sets the next player position and facing and
  * resets the player actor work. */
 void St12_step_entry_scene(TitleCtl *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     switch (scene->state) {
     case 0:
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             player->kind = 3;
             player->f09 = 1;
             player->fBD |= 0x10;
@@ -535,7 +535,7 @@ void St12_step_entry_scene(TitleCtl *scene) {
             player->savedRot.y = 0x804;
             player->savedRot.z = 0;
             Cd_enqueue_2(0, 1, 0);
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
         }
         break;
     }

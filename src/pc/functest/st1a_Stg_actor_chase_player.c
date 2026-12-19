@@ -51,7 +51,7 @@ static void move(u8 *r,s32 a,s32 b,s32 c) { event(MOVE,(intptr_t)r,a,b,c,0,0); }
 static void sound(s16 id,void *pos) { event(SOUND,id,(intptr_t)pos,0,0,0,0); }
 static void model(void) {
     long long r=(intptr_t)(ps1ram+BASE);
-    PL_WORK *player=(PL_WORK *)D_800B51B0;
+    PL_WORK *player=(PL_WORK *)Player_work;
     u16 heading=g16(expected,0x56),counter,timer,diff,absdiff;
     int selection;
     emit(TURN,r+0x14,(intptr_t)&player->pos,(s16)heading,32,0,0,turn_result);
@@ -89,7 +89,7 @@ void functest_st1a_Stg_actor_chase_player(void) {
     static const s16 targets[]={-32768,-17,-16,-1,0,16,17,4095,32767};
     static const s32 turns[]={-33,0,32,0x12345};
     unsigned row,angle,t,i,flag;
-    memcpy(saved,ps1ram,sizeof(saved)); memset(D_800B51B0,0x5A,0x100); D_800B5206[0]=-12345;
+    memcpy(saved,ps1ram,sizeof(saved)); memset(Player_work,0x5A,0x100); D_800B5206[0]=-12345;
     ft_gen_hook=hook; ft_hook_Bearing_step_yaw=turn; ft_hook_Bearing_in_opposed_windows_vec=cone;
     ft_hook_Actor_move_by_heading=move; ft_hook_Sound_queue_command_at=sound;
     for(row=0;row<120;row++) for(angle=0;angle<9;angle++) for(t=0;t<4;t++) for(flag=0;flag<2;flag++) for(mode=0;mode<3;mode++) {

@@ -472,7 +472,7 @@ void St1d_dispatch_enemy_shot(ObjHdr *hdr) {
 void Stg_enemy_shot_init(StgRec *rec) {
     u32 x, y, z;
     s32 mode;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the calls (matching form) */
+    PL_WORK *pl = (PL_WORK *)Player_work; /* held in a register across the calls (matching form) */
 
     rec->f88 = 0x3D08000E;
     rec->f8C = 0x2C808080;

@@ -462,7 +462,7 @@ void Stg_forest_script_walk_on_cue(StgRec *rec) {
 /* Signals the next scene when the player talks to Roll in area 2.
  * As dialogue runs, Roll turns toward the player and switches her animation. */
 void Stg_step_roll_dialog(StgRec *actor) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 turn;
 
     switch (actor->state) {
@@ -568,7 +568,7 @@ void Stg_player_dialog_step(StgRec *actor) {
      * Both call results are tested after sll v0,16 at B074/B224: only the low halfword participates. */
     s16 turn_step;
 
-    player = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)Player_work;
     switch (actor->f08) {
     case 0:
         St03_init_dialog_actor_on_floor(actor);

@@ -23,7 +23,7 @@
 
 u32 *Effect_take_sprite_primitive(void);
 
-/* Switch on f09 (pl is the player record D_800B51B0). Case 0: when Sce_flag_test(0x57) == 0:
+/* Switch on f09 (pl is the player record Player_work). Case 0: when Sce_flag_test(0x57) == 0:
  * f09++; otherwise f09 = 0xFF. Case 1: when the word D_800C1C84[0] has mask 0x20: clear it, f09++.
  * Case 2: when Actor_end_check(pl) != 0: pl->kind = 3, pl->f09 = 0, f09++. Case 3: pl->f09++, f09++.
  * Case 4: D_800C0F96[0] = 0, pl->fBD |= 0x20, f09++. Case 5: when (s8)f0E == 0x20:
@@ -43,7 +43,7 @@ u32 *Effect_take_sprite_primitive(void);
  * Set the story flag after the entrance sequence finishes. */
 void Stg_step_maingate_intro(StgFx *entry_effect) {
     StgRec *scene = (StgRec *)entry_effect;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s8 countdown;  /* narrow: the zero test then compiles to sll 24, not andi 0xFF as the plain scene->f0E form does */
     s32 yaw; /* signed int: a (u16 & 0xFFF) compare would be unsigned (sltiu), the original is signed (slti) */
 

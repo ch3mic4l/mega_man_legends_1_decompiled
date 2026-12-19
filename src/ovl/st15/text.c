@@ -496,10 +496,10 @@ extern u8 D_800C1B92[];
 void St15_step_epilogue_exit(TitleCtl *scene) {
     switch (scene->state) {
     case 0:
-        if (Actor_end_check(D_800B51B0) == 0) {
+        if (Actor_end_check(Player_work) == 0) {
             return;
         }
-        ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
+        ((PL_WORK *)Player_work)->f00 &= 0xFC;
         Cd_enqueue_4_id(0x2001000A);
         scene->state++;
         return;
@@ -531,8 +531,8 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
         if (scene->state == 5 && Fade_timer == 0) {
             Cd_enqueue_2(0, 1, 0);
             scene->f00 = 0;
-            ((PL_WORK *)D_800B51B0)->f00 |= 1;
-            Actor_work_clear(D_800B51B0);
+            ((PL_WORK *)Player_work)->f00 |= 1;
+            Actor_work_clear(Player_work);
             D_800A395C = 1;
             Camera_reset_to_player();
             Title_task_rec = 0;

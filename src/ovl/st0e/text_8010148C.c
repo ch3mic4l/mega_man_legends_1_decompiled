@@ -132,7 +132,7 @@ STATIC_ASSERT(STG_OFF(St0ePromptRec, sprite) == 0x90, st0e_prompt_rec_sprite);
  * +0x320, cleared afterwards. Ported from st00's MATCHING C (the same locals: the group pointer first, the next state in a byte local, the kind an s8). */
 void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table St0e_actor_slot_handlers passes a second argument */ {
     StgEffect308 *grp = (StgEffect308 *)((u8 *)obj + 0x308); /* PS1-layout: group flags and effect vector (st00's form) */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     u8 nextState; /* a byte (or s16): as an s32, 11 differing lines */
 
     switch (obj->f08) {
@@ -287,7 +287,7 @@ void Stg_interactive_object_run(StgRec *rec, s32 unused) {
  * F164: st00 Stg_interactive_object_talk, st09 Stg_interactive_object_talk, st0e Stg_interactive_object_talk, st13 Stg_interactive_object_talk, st14 Stg_interactive_object_talk, st1a Stg_interactive_object_talk, st1d Stg_interactive_object_talk.
  * Slot 0 of the interactive object's f08 table St0e_interactive_object_handlers: waits to be the player's selection, then shows text slot 4. */
 void Stg_interactive_object_talk(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */
 
     switch (rec->f09) {
@@ -436,11 +436,11 @@ s32 Stg_interactive_object_facing_test(StgRec *rec) {
     s16 req[3];
 
     ((StgProbeRec *)rec)->probe = rec->f180[0];
-    ((PL_WORK *)D_800B51B0)->fC4 = ((PL_WORK *)D_800B51B0)->pos;
+    ((PL_WORK *)Player_work)->fC4 = ((PL_WORK *)Player_work)->pos;
     req[0] = 2;
     req[1] = 9;
     req[2] = 4;
-    if (Actor_probe_target_direction((u8 *)rec, D_800B51B0, req, out) & 0x10) {
+    if (Actor_probe_target_direction((u8 *)rec, Player_work, req, out) & 0x10) {
         return 0;
     }
     return 1;
@@ -598,13 +598,13 @@ void St0e_init_scene_actor(StgRec *actor, s32 unused1, s32 unused2) {
  * if f09 is not 0, Actor_move_by_heading(arg0, f44, f46, 0) and Contact_move_actor(arg0).
  * Then Actor_anim_tick_b(arg0); f78 = the address of St0e_scene_actor_trigger_probe_vector; Stage_trigger_test(arg0); f78 = the address of St0e_scene_actor_ground_probe_vector; Hit_queue_test(arg0, 1, 0, 0).
  * When f09 is not 0: when Record_height_probe(arg0) differs from the s16 at 0x2E, f46 += 0xC (once per call, not a loop); else, if f46 is non-zero, Sound_queue_command_at(0x187, &pos) and f46 = 0.
- * Switch on state, with pl = the player (D_800B51B0):
+ * Switch on state, with pl = the player (Player_work):
  * 0: when pl f184 is rec: pl f184 = 0, state = 2.
  * 1: when Actor_end_check(pl) is non-zero: pl kind = 3, pl f09 = 0, state++.
  * 2: when D_80098A58 does not have mask 0x08000000: Moji_start_stage_message(0, 0x1A), state = 3.
  * 3: when D_80098A58 does not have mask 0x08000000: pl f184 = 0, state = 0. */
 void St0e_step_cardon_scene_actor(StgRec *rec, s32 unused1, s32 unused2) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 ground;
     StgFx *fx;
     u8 *obj;
@@ -815,7 +815,7 @@ void Stg_actor_variant_step(StgRec *rec) {
     St0eRecC4 *flags = (St0eRecC4 *)((u8 *)rec + 0xC4); /* PS1-layout: the region at 0xC4 */
     St0eRec1D8 *cnt = (St0eRec1D8 *)((u8 *)rec + 0x1D8); /* PS1-layout: the region at 0x1D8 */
     StgBytes64 *bytes64 = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s16 offset[4];
     VECTOR rotated;
     u32 dmg;
@@ -1311,7 +1311,7 @@ void Stg_actor_approach_aim(StgRec *rec) {
     t = rec->f385;
     if (t != 0) {
         rec->f385 = --t;
-        rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, 0x80)) & 0xFFF;
+        rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, rec->f56, 0x80)) & 0xFFF;
         return;
     }
     rec->anim_id = 2;
@@ -1461,7 +1461,7 @@ void Stg_dispatch_state(StgRec *obj) {
 /* State 0 of the foe's close-range mode (slot 0 of St0e_close_range_states).
  * step = Bearing_step_yaw(&pos, &player pos, f56, f382); f56 = (f56 + step) & 0xFFF. When the s16 step is 0: fAC = 3, fCA |= 2, Actor_anim_select_yaw_pose(rec, 3, 0), state = 1, the s16 at 0xC8 = byte 0xB of the record D_80098844[f02] points to. */
 void Stg_actor_close_face_player(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 step;
     s32 model;
 
@@ -2468,7 +2468,7 @@ void St0e_defer_record_10C_free_5B40(StgRec *rec) {
  * Matching form (m7-swfix16): the three differences in a row, |dy| as a ternary. Test: st05_Stg_floater_rise_and_bob.c. */
 void Stg_floater_rise_and_bob(StgRec *rec) {
     StgSub *sub = (StgSub *)((u8 *)rec + 0xBC); /* PS1-layout: the flag/counter group at +0xBC */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 dx;
     s32 dz;
     s32 dy;
@@ -2985,7 +2985,7 @@ void Stg_leaper_turn_to_player(StgRec *rec) {
 void Stg_leaper_approach_step(StgRec *rec) {
     s16 turn;
     u32 left;
-    u8 *pl = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
+    u8 *pl = Player_work; /* PS1-layout: Player_work base, kept across the calls */
 
     if (Stg_leaper_check_blocked(rec) == 0) {
         turn = rec->rot_x + *(u16 *)((u8 *)rec + 0x10A); /* PS1-layout */
@@ -3212,7 +3212,7 @@ void Stg_hoverer_chase_player(StgRec *r) {
     s32 hit;
     s32 step;
     s16 limit;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     SVECTOR here; /* written, never read: the original stores the position words' high halves at sp+0x18 */
     s32 pad[4]; /* never read or written: the frame bytes sp+0x20..0x2F */
 
@@ -3787,7 +3787,7 @@ void St0e_dispatch_mode_saving_rotation(StgRec *rec) {
 void St0e_wait_player_ahead_and_set_tile(StgRec *rec) {
     s16 probe_pos[3];
 
-    if ((Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)rec) < 0x384) && (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)rec)->fix, rec->f56 + 0x400, 0x100, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, (s32) D_800B5206[0], 0x800) != 0)) {
+    if ((Actor_position_distance((Pos14 *)Player_work, (Pos14 *)rec) < 0x384) && (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)rec)->fix, rec->f56 + 0x400, 0x100, (VECTOR *)&((PL_WORK *)Player_work)->fix, (s32) D_800B5206[0], 0x800) != 0)) {
         rec->f09 = 1;
         if (rec->f0C == 0) {
             probe_pos[0] = -0x900;

@@ -24,7 +24,7 @@
 void Player_step_request(void);
 
 #define Q 0x000987B0u   /* D_800987B0, the request record (16 bytes taken) */
-#define PL 0x000B51B0u  /* D_800B51B0, the first player's record */
+#define PL 0x000B51B0u  /* Player_work, the first player's record */
 #define PLN 0x5F4u      /* its size */
 #define MASK 0x00098A58u /* D_80098A58 */
 #define TBL 0x0008DD54u /* Player_request_hold_bits, one word per request */

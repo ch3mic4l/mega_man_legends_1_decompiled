@@ -55,7 +55,7 @@ static MATRIX *scale(MATRIX *m, VECTOR *v) {
 }
 static MATRIX *mul(MATRIX *a, MATRIX *b) {
     FT_CHECK(step == 1 && (u8 *)b == rec + 0x8C && memcmp(b, want_matrix, 32) == 0);
-    FT_CHECK((u8 *)a != D_800B51B0 + 0x248 /* PS1-layout: the player's matrix */ && memcmp(a, player_matrix, 32) == 0); /* a copy */
+    FT_CHECK((u8 *)a != Player_work + 0x248 /* PS1-layout: the player's matrix */ && memcmp(a, player_matrix, 32) == 0); /* a copy */
     step = 2;
     fill((u8 *)b, 32, seed + 77u);
     memcpy(want_matrix, b, 32);
@@ -85,7 +85,7 @@ void functest_shl_09_Shl09_update_attachment_matrix(void) {
     u8 want[RECSIZE];
     FtScaleMat *old_scale = ft_hook_ScaleMatrix; FtMulMatrix *old_mul = ft_hook_MulMatrix2;
     FtApplyMatrix *old_apply = ft_hook_ApplyMatrix; FtEffect430C *old_near = ft_hook_Nearobj_append_pair;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     unsigned i;
     FT_CHECK(saved != NULL && initial != NULL); if (!saved || !initial) { free(saved); free(initial); return; }
     memcpy(saved, ps1ram, PS1_RAM_SIZE);
@@ -99,10 +99,10 @@ void functest_shl_09_Shl09_update_attachment_matrix(void) {
         u32 off_cell = OFFS + (u32)(level * 4), radius_cell = RADII + (u32)(level * 4), scale_cell = SCALES + (u32)(level * 8);
         s16 pos[3], contact;
         fill(rec, RECSIZE, seed);
-        fill(D_800B51B0 + 0x248, 32, seed + 5u); /* PS1-layout: the player's matrix */
-        memcpy(player_matrix, D_800B51B0 + 0x248, 32); /* PS1-layout */
+        fill(Player_work + 0x248, 32, seed + 5u); /* PS1-layout: the player's matrix */
+        memcpy(player_matrix, Player_work + 0x248, 32); /* PS1-layout */
         fill((u8 *)&pl->weapon_pos, 8, seed + 9u);
-        D_800B51B0[0x53C] = (u8)level; /* PS1-layout: the player's signed byte +0x53C */
+        Player_work[0x53C] = (u8)level; /* PS1-layout: the player's signed byte +0x53C */
         Weapon_slot_stat_tables[9] = PS1_KSEG0_BASE + TAB;
         contact = (s16)(seed * 0x2F3u + 0x8000u); /* both signs: the halfword is sign-extended before the or */
         fill(ps1ram + TAB, 64, seed + 13u);

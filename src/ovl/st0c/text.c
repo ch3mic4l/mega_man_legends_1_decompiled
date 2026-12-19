@@ -78,7 +78,7 @@ extern StgSpawnInit St0c_subgate_scene_lead_child_rows[4];
 /* Spawn the sub-gate scene actors and advance their dialogue.
  * Switch the scripted camera at the entrance trigger. */
 void Stg_step_subgate_entry_scene(StgRec *controller) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     StgRec *lead_actor;
     StgRec *spawned_actor;
     u32 *actor_slots;
@@ -257,7 +257,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
         break;
     case 11:
         Sound_queue_command_at(0x17D, &PS1_P(StgRec, St0c_subgate_scene_lead_actor)->pos);
-        Actor_work_clear(D_800B51B0); /* the address is formed again here, not taken from pl: passing pl adds a move and shrinks nothing (the original reloads it) */
+        Actor_work_clear(Player_work); /* the address is formed again here, not taken from pl: passing pl adds a move and shrinks nothing (the original reloads it) */
         Pool_apply_flags(8, 2);
         D_800A395C = 1;
         Camera_reset_behind_player();
@@ -302,7 +302,7 @@ void Stg_step_subgate_entry_scene_handoff(StgRec *scene) {
         } else if ((D_800C356C == 2) && (Fade_timer == 0)) {
             D_800C356C++;
             scene->f00 = 0;
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
         }
     }
     Camera_step_scene_script();
@@ -346,7 +346,7 @@ void Stg_finish_subgate_entry_scene(StgRec *controller) {
     PS1_P(StgRec, St0c_subgate_scene_lead_actor)->rot_z = 0;
     *((u8 *)lead_actor + 0xEC) = 2; /* PS1-layout: the byte at the start of fEC */
     PS1_P(StgRec, St0c_subgate_scene_lead_actor)->vel_x = 0x140;
-    Actor_work_clear(D_800B51B0);
+    Actor_work_clear(Player_work);
     Pool_apply_flags(8, 2);
     controller->f00 = 0;
 }
@@ -396,7 +396,7 @@ void Stg_entry_setup(void) {
      * 2026-10-24, mainrule1 2026-11-02); a separate `word` local measures MATCH too (tools/diff.py --nonmatching), so it is the form kept, not a device */
     rect_off = STAGE_RECT_WORD(rect_off);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     if (D_800C1B62[0] == 0) {
         if (Sce_flag_test(0x1A) == 0) {
@@ -674,13 +674,13 @@ void Stg_cue_player_run(u8 *work) {
 }
 
 
-/* On the player work (D_800B51B0). When f10 is 0: if *Game_stage == STAGE_LAKE_JYUN, Stg_request_entry_in_current_stage(2) and
+/* On the player work (Player_work). When f10 is 0: if *Game_stage == STAGE_LAKE_JYUN, Stg_request_entry_in_current_stage(2) and
  * savedFix x and z = 0xFE000000, y = 0xFEFF0000; else Stg_request_entry_in_current_stage(0) and savedFix x =
  * 0x0C000000, z = 0x14000000, y = 0xFFFF0000; then in both cases savedRot.y = 0x800. When f10 is 0xA,
  * player f0C = 1 and f0D = 0. */
 void Stg_cue_request_entry_place_player(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (rec->f10 == 0) {
         if (*Game_stage == STAGE_LAKE_JYUN) {
@@ -742,11 +742,11 @@ void Stg_cue_request_entry_and_spawn_fx(StgHdlRec *h) {
     }
 }
 
-/* On the player work (D_800B51B0), by f10 of the record. 0: Stg_request_entry_in_current_stage(2) when *Game_stage ==
+/* On the player work (Player_work), by f10 of the record. 0: Stg_request_entry_in_current_stage(2) when *Game_stage ==
  * 0xB, else Stg_request_entry_in_current_stage(0); mask 0x02 cleared in f00 of the record at f24; player f0C = 3, f0D =
  * 0. 1: mask 0x01 cleared in the player's f00. 0x14: mask 0x01 set in it. */
 void Stg_cue_request_entry_clear_link(StgHdlRec *h) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (((StgRec *)h)->f10 == 0) {
         if (Game_stage[0] == STAGE_LAKE_JYUN) {
@@ -771,7 +771,7 @@ void Stg_cue_request_entry_clear_link(StgHdlRec *h) {
  * 1 in the records at f28 and f2C. 0x46: player f0C = 2, f0D = 0. */
 void Stg_cue_request_entry_two_links(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (rec->f10 == 0) {
         PS1_P(StgRec, rec->f28)->f00 |= 2;
@@ -826,7 +826,7 @@ void Stg_stage_start_setup_cue_script(StgHdlRec *rec) {
         i += 1;
         p += 0x14; /* PS1-layout: 0x14-byte spawn records */
     } while (i < 10);
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     pl->kind = 3;
     pl->f09 = 1;
     STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
@@ -851,7 +851,7 @@ void Stg_stage_start_step(StgHdlRec *hdl) {
     s8 *mode; /* the byte's address is kept in a register (s1) across the case-5 code; D_800C356C used directly is re-formed at each access */
     switch (((StgRec *)hdl)->f04) {
     case 0:
-        if (Actor_end_check((u8 *)D_800B51B0) != 0) {
+        if (Actor_end_check((u8 *)Player_work) != 0) {
             Sound_request_mix_fade(0x10U);
             Sound_key_off_voices_15_to_23();
             if (Game_stage[0] == STAGE_LAKE_JYUN) {
@@ -886,14 +886,14 @@ void Stg_stage_start_step(StgHdlRec *hdl) {
         /* fallthrough */
     case 5:
         Stg_run_row_handler(hdl);
-        Stg_cue_player_run((u8 *)D_800B51B0);
+        Stg_cue_player_run((u8 *)Player_work);
         mode = &D_800C356C;
         if (*mode == -1) {
             /* the upper halves of the player's 16.16 savedFix words (the st0b copy Stg_stage_start_step's form) */
-            D_800C3560 = ((PL_WORK *)D_800B51B0)->savedFix.x >> 16;
-            D_800C3562 = ((PL_WORK *)D_800B51B0)->savedFix.y >> 16;
-            D_800C3564 = ((PL_WORK *)D_800B51B0)->savedFix.z >> 16;
-            D_800C356A = ((PL_WORK *)D_800B51B0)->savedRot.y;
+            D_800C3560 = ((PL_WORK *)Player_work)->savedFix.x >> 16;
+            D_800C3562 = ((PL_WORK *)Player_work)->savedFix.y >> 16;
+            D_800C3564 = ((PL_WORK *)Player_work)->savedFix.z >> 16;
+            D_800C356A = ((PL_WORK *)Player_work)->savedRot.y;
         }
         Camera_step_scene_script();
         Scene_step_script_record();
@@ -924,8 +924,8 @@ void Stg_stage_start_step(StgHdlRec *hdl) {
             }
             ((StgRec *)hdl)->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
-            ((PL_WORK *)D_800B51B0)->f00 |= 1;
-            Actor_work_clear((u8 *)D_800B51B0);
+            ((PL_WORK *)Player_work)->f00 |= 1;
+            Actor_work_clear((u8 *)Player_work);
         }
         return;
     default:
@@ -1339,7 +1339,7 @@ void Stg_hopper_chase_player(StgRec *rec) {
     s32 hit;
     s32 height;
     StgSub *tail = &rec->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (rec->state) {
     case 0:
@@ -2282,11 +2282,11 @@ void Stg_near_mode4_face_begin(StgRec *obj) {
  * by at most the turn limit sub.f6 (Bearing_step_yaw, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
  * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
- * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
+ * first animation pick. Reads Player_work (the player record). Returns nothing.
  */
 void Stg_near_mode4_face_track(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
@@ -2414,11 +2414,11 @@ void Stg_near_mode5_face_begin(StgRec *obj) {
  * by at most the turn limit sub.f6 (Bearing_step_yaw, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
  * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
- * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
+ * first animation pick. Reads Player_work (the player record). Returns nothing.
  */
 void Stg_near_mode5_face_track(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
@@ -2470,7 +2470,7 @@ void Stg_near_mode6_run(StgRec *obj) {
 void Stg_near_mode6_begin(StgRec *rec) {
     StgSub *sub;
     u32 r;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 k;
 
     rec->sub.f4 = rec->f56;
@@ -2538,7 +2538,7 @@ void Stg_near_mode7_run(StgRec *obj) {
 void Stg_near_mode7_camera_begin(StgRec *rec) {
     s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
     SVECTOR from;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgSub *sub;
 
     rec->sub.f4 = rec->f56;
@@ -2565,7 +2565,7 @@ void Stg_near_mode7_camera_begin(StgRec *rec) {
  * When Camera_is_blending() == 0: Player_post_request(&pos, 0xD, 0, (u8)f0C) and sub cnt += 1. Always f56 =
  * (f56 + (s16)Bearing_step_yaw(&pos, &player pos, f56, sub f6)) & 0xFFF. */
 void Stg_near_mode7_request_post(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (Camera_is_blending() == 0) {
         Player_post_request((s32)PS1_A(&rec->pos), 0xD, 0, (u8)rec->f0C);
@@ -2606,7 +2606,7 @@ void Stg_near_mode7_play_wait(StgRec *rec) {
  * sub f2, mask 0x02 set in sub flags, f09 = f0D & 7. Always f56 = (f56 + (s16)delta) & 0xFFF. */
 void Stg_near_mode7_face_end(StgRec *rec) {
     StgSub *sub = &rec->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 delta = Bearing_step_toward_angle(sub->f4, rec->f56, sub->f6);
 
     if ((s16)delta == 0 || ((u8)rec->f0D & 0x80)) {

@@ -505,7 +505,7 @@ PS1_ENTRY_ALIAS(Stg_face_near_obj_step, St03_step_idle, 28, 192, FORWARD(St03_st
 /* Turns the actor toward the player, then waits for the scene cue
  * to start animation 8. Returns to the wait when that animation ends. */
 void St03_step_face_player_and_wait_cue(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 st;
     u8 *sub;
     s32 turn;
@@ -610,7 +610,7 @@ void Stg_anim_8_on_window_flag_c(StgRec *r) {
  * Set the landing area's continuation flag 0x604 and turn the actor
  * toward the player through the dialogue animation. */
 void Stg_step_landing_flutter_dialog(StgRec *obj) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 turn;
 
     switch (obj->state) {

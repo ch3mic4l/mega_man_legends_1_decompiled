@@ -131,7 +131,7 @@ s32 Stage_enter_selected_area(void) {
     s32 stage = Game_stage[0];
     s32 area_index = D_800C1B61[0];
     StepWork *work = &D_800C1B10;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 sound_id;
 
     Stage_refresh_entry_tables();

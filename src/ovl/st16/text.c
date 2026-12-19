@@ -298,7 +298,7 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
 
     switch (h->f04) {
     case 0:
-        if (Actor_end_check((u8 *)&D_800B51B0) == 0) {
+        if (Actor_end_check((u8 *)&Player_work) == 0) {
             return;
         }
         Camera_init_scene_motion(0, 0, 0);
@@ -371,7 +371,7 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
             h->f00 = 0;
             D_800C1B8B = 1;
             Cd_enqueue_2(0, 1, 0);
-            Actor_work_clear((u8 *)&D_800B51B0);
+            Actor_work_clear((u8 *)&Player_work);
         }
         break;
     }
@@ -434,7 +434,7 @@ void Stg_switch_linked_records(StgStepHdl *h) {
     StgRec *second;
     u32 t;
     s32 lock_clear = ~2; /* The original holds -3 across both flag clears (2026-11-03). */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (rec->f10 == 0) {
         Stg_request_0A(2);

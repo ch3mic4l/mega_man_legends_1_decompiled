@@ -32,7 +32,7 @@ void st0e__Stg_hoverer_chase_player(StgRec *arg0);
 
 #define REC 0x001F0000u
 #define SZ_R 0x600u
-#define PLR 0x000B51B0u /* D_800B51B0, the player record */
+#define PLR 0x000B51B0u /* Player_work, the player record */
 #define DSW 0x000B51D0u /* D_800B51D0, the word the compare reads */
 #define OFF_SINTAB 0x00092348u /* the table rsin reads: 1025 halfwords */
 #define NFLAW 34

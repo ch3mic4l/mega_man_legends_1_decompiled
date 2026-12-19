@@ -870,7 +870,7 @@ s32 St05_append_attack_near_objects(StgRec *arg0);
 /* FAKEMATCH(D7): the raw +0x440 sub-record address is formed at entry and held across the rand, SquareRoot0, handler, animation and effect calls (early address retained across calls, refused 2026-10-26) */
 void St05_step_attack_actor_shadow(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u8 *sub;
     u32 prev;
     u32 cur;
@@ -1307,7 +1307,7 @@ extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own sy
 /* FAKEMATCH(ps1-split, edited body): the two positions reach Bearing_between_svec as SVECTOR through PS1_STGPOS_VECTOR_ARG (incompatible-view, R1 2026-11-19); functest st05_St05_step_dash_to_point_face_player kept. */
 void St05_step_dash_to_point_face_player(StgRec *obj) {
     St05RouteState *route = &((St05LandingRec *)obj)->route;
-    void *player_object = D_800B51B0; /* typed below without a hand cast, as Stg_route_choose_move_state */
+    void *player_object = Player_work; /* typed below without a hand cast, as Stg_route_choose_move_state */
     PL_WORK *player = player_object;
     s32 contact;
     u16 bearing; /* a 12-bit angle. NEEDED: as u32 or s32, 6 to 11 lines */
@@ -1951,7 +1951,7 @@ void Stg_step_downtown_spark_sequence(StgRec *obj) {
     /* NEEDED (formlint): local `next_state`: u8 -> s32: 9 differing lines. */
     u8 next_state; /* state + 1 read before the position copy is used: stored last, but a direct state++ there is scheduled after the loads (matching form) */
 
-    if (((PL_WORK *)D_800B51B0)->life >= 0) {
+    if (((PL_WORK *)Player_work)->life >= 0) {
         Sce_flag_set(0x660);
         Sound_stop_used_slots();
     }
@@ -2033,7 +2033,7 @@ void Stg_spawn_downtown_actor_shot(StgRec *rec) {
 
     allocated = (StgRec *)Pool_take_class60_actor();
     flags = &((LandingActor *)rec)->cycle;
-    player = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)Player_work;
     shot = allocated; /* a second name for the pointer: needed for the match (the permuter's finding) */
     if (shot != NULL) {
         shot->f00 = 3;
@@ -2150,9 +2150,9 @@ void Stg_spawn_player_orbit_shot(StgRec *rec) {
         sine = rsin(heading & 0xFFF);
         radius = ((heading << 0x12) >> 0x16) + 0x80;
         target = (StgPos *)((u8 *)rec + 0xC4); /* PS1-layout */
-        target->x = ((PL_WORK *)D_800B51B0)->pos.x + ((sine * radius) >> 0xC);
-        target->y = ((PL_WORK *)D_800B51B0)->pos.y;
-        target->z = ((PL_WORK *)D_800B51B0)->pos.z + ((cosine * radius) >> 0xC);
+        target->x = ((PL_WORK *)Player_work)->pos.x + ((sine * radius) >> 0xC);
+        target->y = ((PL_WORK *)Player_work)->pos.y;
+        target->z = ((PL_WORK *)Player_work)->pos.z + ((cosine * radius) >> 0xC);
         child->f1C = rec->f180[0].vx;
         child->f20 = rec->f180[0].vy - 0x104;
         child->f24 = rec->f180[0].vz; /* all three raw stores come before the shifts, read back from the record: the other order schedules differently */
@@ -2160,10 +2160,10 @@ void Stg_spawn_player_orbit_shot(StgRec *rec) {
         child->f20 = (u32)child->f20 << 0x10;
         child->f24 = (u32)child->f24 << 0x10;
         Math_round_fixed_to_s16(((StgMotionArr *)child)->fix.values, ((StgMotionArr *)child)->pos.values);
-        ((PL_WORK *)D_800B51B0)->fC4.x = target->x;
-        ((PL_WORK *)D_800B51B0)->fC4.y = target->y;
-        ((PL_WORK *)D_800B51B0)->fC4.z = target->z;
-        Math_aim_at_target((u8 *)child, D_800B51B0, 0x32, 0);
+        ((PL_WORK *)Player_work)->fC4.x = target->x;
+        ((PL_WORK *)Player_work)->fC4.y = target->y;
+        ((PL_WORK *)Player_work)->fC4.z = target->z;
+        Math_aim_at_target((u8 *)child, Player_work, 0x32, 0);
         Sound_queue_command_at(0xCE, &rec->pos);
     }
 }
@@ -2236,7 +2236,7 @@ s32 St05_turn_by_direction_test(StgRec *obj, s32 query_value, s32 turn_step) {
     ((St05LandingRec *)obj)->route.probe_args[1] = 9;
     ((St05LandingRec *)obj)->route.probe_args[0] = query_value;
     ((St05LandingRec *)obj)->route.probe_args[2] = 4;
-    result = Actor_probe_target_direction((u8 *)obj, D_800B51B0, ((St05LandingRec *)obj)->route.probe_args, ((St05LandingRec *)obj)->route.probe_out);
+    result = Actor_probe_target_direction((u8 *)obj, Player_work, ((St05LandingRec *)obj)->route.probe_args, ((St05LandingRec *)obj)->route.probe_out);
 
     if (!(result & 2)) {
         if (result & 1) {
@@ -2256,7 +2256,7 @@ s32 St05_turn_by_direction_test(StgRec *obj, s32 query_value, s32 turn_step) {
 /* FAKEMATCH(ps1-split, edited body): the route point and the player position reach Bearing_between_svec as SVECTOR through PS1_STGPOS_VECTOR_ARG (incompatible-view, R1 2026-11-19); functest st05_Stg_route_choose_move_state kept. */
 void Stg_route_choose_move_state(StgRec *rec) {
     St05RouteState *route = (St05RouteState *)((u8 *)rec + 0x440); /* PS1-layout */
-    void *player_object = D_800B51B0; /* the player record (plwork.h), typed below without a hand cast in this split body, as st0d Stg_camera_scene_step */
+    void *player_object = Player_work; /* the player record (plwork.h), typed below without a hand cast in this split body, as st0d Stg_camera_scene_step */
     PL_WORK *pl = player_object; /* the asm forms this address in the prologue (lui/addiu $a2) for the two bearing calls ([M14]) */
     u8 goal, point;
     s16 angle;
@@ -2418,7 +2418,7 @@ extern u8 St05_response_transition_actions[][4];
  * spellings, including the direct casts at the other accesses. */
 void St05_step_actor_response_transition(StgRec *obj) {
     u8 *actor_bytes = (u8 *)obj; /* PS1-layout */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     u8 *action_row;
     StgRec *self;
     s32 row = (s32)(*(u32 *)((u8 *)obj + 0x520) << 6) >> 16; /* PS1-layout */
@@ -2698,7 +2698,7 @@ void St05_step_kind9_camera(StgRec *);
 void St05_step_kind9_animation(StgRec *rec) {
     u32 frame_tick;
     s32 cue_row;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
@@ -2933,7 +2933,7 @@ extern u32 St05_paprika_record;
  * before restoring the camera and giving the player control again. */
 void St05_step_kind9_camera(StgRec *obj) {
     s32 focus[4]; /* Camera_move_start_scene_hold passes the pointer on to a copy of four words; the fourth is stack residue in the original */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     PS1_RESIDUE(focus[3]);
     switch (obj->state) {
@@ -4812,7 +4812,7 @@ void Stg_throwable_fly(StgRec *rec) {
     flags = rec->f9C;
     if (flags & 0x20000000) {
         /* a pointer to the heading: the original holds its address in s0 across the rsin/rcos calls, direct pl->rot.y expressions reload it */
-        s16 *heading = &((PL_WORK *)D_800B51B0)->rot.y;
+        s16 *heading = &((PL_WORK *)Player_work)->rot.y;
 
         rec->vel_x = (-rsin(*heading) * 0x20) >> 4;
         rec->vel_y = -0x1000;
@@ -5284,7 +5284,7 @@ void St05_defer_record_10C_free_2C34(StgRec *rec) {
  * Matching form (m7-swfix16): the three differences in a row, |dy| as a ternary. Test: st05_Stg_floater_rise_and_bob.c. */
 void Stg_floater_rise_and_bob(StgRec *rec) {
     StgSub *sub = (StgSub *)((u8 *)rec + 0xBC); /* PS1-layout: the flag/counter group at +0xBC */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 dx;
     s32 dz;
     s32 dy;
@@ -5548,7 +5548,7 @@ void Stg_route_actor_check_links(StgRec *arg0);
  * Slot 1 of the route actor's f08 table St05_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(StgRec *obj) {
     StgSubCC *sub = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (obj->f0C != 0) {
         return;
@@ -5622,7 +5622,7 @@ void Stg_route_actor_request_stage_change(StgRec *obj) {
         }
         if ((D_800C356C == 2) && (Fade_timer == 0)) {
             D_800C356C += 1;
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
         }
     }
 }
@@ -6053,7 +6053,7 @@ void Stg_facing_check(StgRec *obj) {
             if (D_800B5334 == PS1_A(obj)) {
                 D_800B5334 = 0;
                 if (((((((u16)D_800B5206[0] & 0xFFF) - (*(u16 *)((u8 *)obj + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
-                    Player_post_request((s32)PS1_A(D_800B51B0), 0, 0, 0xD2);
+                    Player_post_request((s32)PS1_A(Player_work), 0, 0, 0xD2);
                     obj->state = 1;
                 }
             }
@@ -6085,7 +6085,7 @@ void Stg_facing_check(StgRec *obj) {
  * D_800987B0[0] is 0.
  * Slot 3 of the facing actor's f08 table (the second entry of St05_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u32 state_byte = obj->state;
     /* NEEDED (formlint): mask `& 0xFF` removed: 10 differing lines, size 188 -> 184 B. */
     s32 state = state_byte & 0xFF;
@@ -6218,7 +6218,7 @@ void Stg_hoverer_chase_player(StgRec *rec) {
     s32 collision_flags;
     s32 velocity_step;
     s16 limit;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     SVECTOR here; /* written, never read: the original stores the position words' high halves at sp+0x18 */
     s32 pad[4]; /* never read or written: the frame bytes sp+0x20..0x2F */
 
@@ -6472,7 +6472,7 @@ void St05_step_slot_brightness_or_volume(StgRec *obj) {
         return;
     }
     if (((StgRecWords *)obj)->wBC /* PS1-layout */ & 0x22000000) {
-        Sound_queue_command_at(0x168, &((PL_WORK *)D_800B51B0)->pos);
+        Sound_queue_command_at(0x168, &((PL_WORK *)Player_work)->pos);
         ent[0xD] = 0x1E; /* PS1-layout */
         obj->f09 = 0;
         obj->f08 = obj->f08 + 1;
@@ -6489,7 +6489,7 @@ void St05_step_slot_brightness_or_volume(StgRec *obj) {
  * State step: sets the object's offset (f44, f46, f48) from the player's heading (rot.y): 0x600 times its sine and cosine as 4.12 values, negated, and f46 = -0x640; f4E = 0x80.
  * The two horizontal offsets are doubled when flag 0x20000000 of the word at +0xBC is set or the halfword at the player's +0x44 is 0x259 or more. Advances f09. */
 void St05_step_slot_actor_launch(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     obj->vel_z = -(rcos(pl->rot.y) * 0x600) >> 12;
     obj->vel_x = -(rsin(pl->rot.y) * 0x600) >> 12;
@@ -6561,7 +6561,7 @@ void Stg_advance_record_state(StgRec *h) {
 /* Clears the player flag and starts this actor at the player pose.
  * Registers the temporary class before assigning its running class. */
 void St05_init_actor_at_player_position(StgRec *actor) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     StgMove *movement = (StgMove *)actor;
 
     player->f00 &= 0xFD;
@@ -6596,7 +6596,7 @@ void St05_init_actor_at_player_position(StgRec *actor) {
 void St05_step_actor_follow_player_pose(StgRec *rec) {
     u8 *record_bytes = (u8 *)rec;
     StgMove *m = (StgMove *)rec;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     m->rot = pl->rot;
     m->pos = pl->pos;
@@ -6751,7 +6751,7 @@ void Stg_hit_spin_step(StgRec *obj) {
     u16 heading; /* NEEDED: as u32 or s32, 7 differing lines (976 B) */
 
     PS1_FN(St05HitStep, St05_hit_spin_mode_handlers[obj->f09])(obj);
-    player = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)Player_work;
     coord = &((St05SpinRec *)obj)->coord; /* the record typed for the three areas it reaches as a whole ([M34]) */
     if (obj->f0B != 0 && obj->f03 == 0) {
         Stg_dispatch_f0B_handler(obj);
@@ -6845,7 +6845,7 @@ void Stg_hit_spin_step(StgRec *obj) {
     u16 heading; /* NEEDED: as u32 or s32, 7 differing lines (976 B) */
 
     PS1_FN(St05HitStep, St05_hit_spin_mode_handlers[obj->f09])(obj);
-    player = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)Player_work;
     coord = &((St05SpinRec *)obj)->coord; /* the record typed for the three areas it reaches as a whole ([M34]) */
     if (obj->f0B != 0 && obj->f03 == 0) {
         Stg_dispatch_f0B_handler(obj);
@@ -7168,7 +7168,7 @@ void Actor_work_clear(u8 *arg0);
  * enable the player flag, and advance the hit-spin actor to
  * mode 3 with a fresh substate. */
 void St05_finish_hit_spin_and_reset_player(StgRec *actor) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     if (Camera_is_blending() == 0) {
         Actor_work_clear((u8 *)player);
@@ -7183,7 +7183,7 @@ void St05_finish_hit_spin_and_reset_player(StgRec *actor) {
 /* When Actor_end_check on the player returns nonzero it sets the player's kind to 3, its f09 to 0 and its word at +0xC to 0, and adds 1 to this
  * record's f0C. */
 void St05_hold_player_when_free(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (Actor_end_check((u8 *)pl) != 0) {
         pl->kind = 3;
@@ -7201,7 +7201,7 @@ extern s16 D_800C0F9A;
  * Choose a held mask from the player's side relative to the actor,
  * feed it into both pad rows, then advance the actor after 11 ticks. */
 void St05_step_player_pad_sequence(StgRec *actor) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     SVECTOR probe_scales;
     VECTOR player_offset;
 
@@ -7304,7 +7304,7 @@ void St05_step_actor_camera_cut(StgRec *actor) {
  * at the record's x and z plus a per-axis offset (the 16-bit player-minus-record difference when it is 0..15, else 0x64, or -0x64 when the difference is negative)
  * and y - 0x50, with f0D = 2. For any other variant it sets kind 1 / 0xB, f3 3, f0E 0x14 and f0F 8 at x, y - 0x50 and z - 0x28, with f0D = 8. */
 void St05_spawn_timed_offset_effect(StgRec *obj, s32 variant) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgFx *fx;
     /* NEEDED (formlint): local `dx`: s16 -> s32: 12 differing lines, size 400 -> 396 B. */
     s16 dx;
@@ -7493,7 +7493,7 @@ void Stg_shot_init(StgRec *shot) {
     shot->f02 = 0x82;
     Table_lookup_entry_stage((u8 *)shot, NULL);
     shot->f02 = 0x2E;
-    shot->f0B = Weapon_get_slot_range(D_800B51B0, 2);
+    shot->f0B = Weapon_get_slot_range(Player_work, 2);
     shot->f08++;
     Stg_shot_fx_spawn(shot, 0);
     Stg_near_obj_register(shot);
@@ -7558,7 +7558,7 @@ void Stg_near_obj_register(StgRec *obj) {
     s32 player_val;
 
     PS1_RESIDUE(rel_pos[3]);
-    player_val = Weapon_get_slot_hit_value(D_800B51B0, 2);
+    player_val = Weapon_get_slot_hit_value(Player_work, 2);
     rel_pos[0] = obj->pos.x * 2 - *(u16 *)((u8 *)obj + 0x2C); /* PS1-layout: the copy of the position at +0x2C */
     rel_pos[1] = obj->pos.y * 2 - *(u16 *)((u8 *)obj + 0x2E); /* PS1-layout */
     rel_pos[2] = obj->pos.z * 2 - *(u16 *)((u8 *)obj + 0x30); /* PS1-layout */
@@ -8153,10 +8153,10 @@ s32 Stg_selected_react(StgRec *);
 /* The word at +0x48 (the s16 pair f48/f4A read together; PS1-layout, taken from the whole record's bytes, not from the two-byte field). */
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
 
-/* A stage object's hit test: when Stg_player_in_reach reports the player (D_800B51B0) in reach, Stg_selected_react may advance the state (+8); then the word at +0x48 with bit 29 set
+/* A stage object's hit test: when Stg_player_in_reach reports the player (Player_work) in reach, Stg_selected_react may advance the state (+8); then the word at +0x48 with bit 29 set
  * sets the mode +9 = 3 and +0xA = 0 and advances +8, and with bit 31 set (a negative word) the mode +9 = 3, +0xA = 0x1E, bit 3 of +0xC and advances +8. */
 void Stg_event_object_wait_trigger(StgRec *obj) {
-    if (Stg_player_in_reach(obj, (StgRec *)D_800B51B0) != 0) {
+    if (Stg_player_in_reach(obj, (StgRec *)Player_work) != 0) {
         if (Stg_selected_react(obj) != 0) {
             obj->f08 = obj->f08 + 1;
         }
@@ -8189,7 +8189,7 @@ extern s32 Moji_script_table[];
  * 2: advances once the mask 0x08000000 of D_80098A58 is clear. 3: when Camera_is_blending() returns 0 clears the player's f184, f09 and byte +0xA, sets f08 to 1,
  * f09 to 0 and the state to 0. After the switch, if the player's f09 is 0xB or 0xC it calls Moji_work_stop_all, clears the player's f184 and sets f08 to 1, f09 to 0 and the state to 0. */
 void Stg_message_event_step(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (obj->state) {
     case 0:
@@ -8237,7 +8237,7 @@ extern u32 D_8008CE3C;
  * case 8 calls Player_change_life(pl->life_max, 0), which refills the life to life_max, and Stg_flag_681_set(f0D, 2).
  * The same function as st08's Stg_paid_heal_event_step (identical asm: tools/families.py). */
 void Stg_paid_heal_event_step(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (obj->state) {
     case 0:
@@ -8361,7 +8361,7 @@ void Stg_flags_220_advance(void);
 /* The same function as st10's Stg_chance_event_step (identical asm: tools/families.py).
  * Slot 3 of the event object's four-entry handler table St05_event_object_mode_handlers. */
 void Stg_chance_event_step(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgRec *p;
     u32 *m;
     StgPos *q;
@@ -8746,7 +8746,7 @@ void Stg_award_a_wait(StgRec *obj) {
  * Moji_start_row_message(0, 2, 0, 0). Then advances. 2: once the mask 0x08000000 of D_80098A58 is clear, calls Actor_work_clear(player), clears its f184, sets the mask 2 in its
  * f00, and sets f09 and the state to 0. */
 void Stg_award_a_give(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     /* NEEDED (formlint): local `v`: s8 -> s32: 25 differing lines, size 480 -> 476 B. */
     s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */
     u32 n;
@@ -9100,7 +9100,7 @@ s32 Stg_award_b_ready(StgRec *arg0);
  * argument, and the last step sets f08 to 1 and f09 to 0 once the mask 0x08000000 of D_80098A58 is clear (after Actor_work_clear(player), the player's f184 cleared and
  * the mask 2 set in its f00). */
 void Stg_award_b_give(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     /* NEEDED (formlint): local `v`: s8 -> s32: 25 differing lines, size 492 -> 488 B. */
     s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */
     s32 n;
@@ -9675,7 +9675,7 @@ void St05_init_scaled_model_on_ground(StgRec *obj) {
 /* Waits on the scenario flag while registering contact. Player
  * contact or the timeout sets flag 0x670 and advances the actor. */
 void St05_step_actor_flag_670_wait(StgRec *actor) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (Sce_flag_test(0x670) == 0) {
         if (actor->f0D != 0) {

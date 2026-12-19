@@ -101,11 +101,11 @@ static s32 observe(int kind, long long a, long long b, const u8 *pos) {
     FT_CHECK(n < planned);
     if (n >= planned) return 0;
     FT_CHECK(kind == events[n].kind && a == events[n].a && b == events[n].b);
-    FT_CHECK(memcmp(ps1ram + BASE, events[n].win, WIN) == 0 && memcmp(D_800B51B0, events[n].pl, sizeof(player)) == 0);
+    FT_CHECK(memcmp(ps1ram + BASE, events[n].win, WIN) == 0 && memcmp(Player_work, events[n].pl, sizeof(player)) == 0);
     FT_CHECK((s8)Game_stage[0] == events[n].stage && D_80098A58 == events[n].msg && ps1ram[8] == events[n].low);
     if (pos) FT_CHECK(memcmp(pos, events[n].pos, 8) == 0);
     m = D_80098A58;
-    poke(kind, ps1ram + BASE, D_800B51B0, (s8 *)&Game_stage[0], &m);
+    poke(kind, ps1ram + BASE, Player_work, (s8 *)&Game_stage[0], &m);
     D_80098A58 = m;
     return events[n].result;
 }
@@ -179,14 +179,14 @@ static void run(SceneStep step, const Case *c, unsigned seed) {
     expected[0xA] = c->state; expected[0xB] = c->f0B; expected[8] = (u8)(seed * 3);
     p32(expected, 0x2C, c->timer); p32(expected, 0x48, zero_link ? 0 : PS1_KSEG0_BASE + BASE + OTHER + (seed & 1) * 4);
     stage = c->stage; msg = c->msg; answers[0] = c->a0; answers[1] = c->a1;
-    memcpy(ps1ram + BASE, expected, WIN); memcpy(D_800B51B0, player, sizeof(player));
+    memcpy(ps1ram + BASE, expected, WIN); memcpy(Player_work, player, sizeof(player));
     Game_stage[0] = (u8)stage; D_80098A58 = msg;
     low8 = ps1ram[8] = (u8)(seed * 5 + 1);
     planned = seen = 0;
     model();
     step(ps1ram + BASE);
     FT_CHECK(seen == planned);
-    FT_CHECK(memcmp(ps1ram + BASE, expected, WIN) == 0 && memcmp(D_800B51B0, player, sizeof(player)) == 0);
+    FT_CHECK(memcmp(ps1ram + BASE, expected, WIN) == 0 && memcmp(Player_work, player, sizeof(player)) == 0);
     FT_CHECK((s8)Game_stage[0] == stage && D_80098A58 == msg && ps1ram[8] == low8);
 }
 
@@ -214,7 +214,7 @@ static void run_fixture(SceneStep step) {
     unsigned s, f, g, m, t, a, b, seed = 0;
     (void)fm_copy; (void)fm_pattern; (void)fm_cmp; (void)fm_far_controls;
     fm_save(&entry_image);
-    memcpy(saved, ps1ram + BASE, WIN); memcpy(pl_saved, D_800B51B0, sizeof(player));
+    memcpy(saved, ps1ram + BASE, WIN); memcpy(pl_saved, Player_work, sizeof(player));
     ft_gen_hook = generic; ft_hook_Sce_flag_test = flag; ft_hook_Sound_queue_command_at = sound; ft_hook_Nearobj_append_single = effect;
     {   /* state 0, Cardon Ruins, both flags set, timer 0: the whole first path */
         static const Case c = {0, 0, 0xE, 0, 0, 1, 1};
@@ -268,7 +268,7 @@ static void run_fixture(SceneStep step) {
     }
     ft_gen_hook = NULL; ft_hook_Sce_flag_test = NULL; ft_hook_Sound_queue_command_at = NULL; ft_hook_Nearobj_append_single = NULL;
     Game_stage[0] = stage_saved; D_80098A58 = msg_saved; ps1ram[8] = low_saved;
-    memcpy(ps1ram + BASE, saved, WIN); memcpy(D_800B51B0, pl_saved, sizeof(player));
+    memcpy(ps1ram + BASE, saved, WIN); memcpy(Player_work, pl_saved, sizeof(player));
     fm_load(&entry_image); fm_save(&restored_image); FT_CHECK(fm_equal(&entry_image, &restored_image));
 }
 

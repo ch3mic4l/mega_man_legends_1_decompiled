@@ -541,7 +541,7 @@ extern u32 Pool_class40_in_use[];
  * pools clear. Player interaction with the inner door sets flag 0x5F
  * and starts the key-room transfer. */
 void Subcity_step_key_door(StgRec *door) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     u32 clear_flag = 0;
     s8 delay; /* s8: an s32 gives 17 differing lines (528 -> 524 B) */
 
@@ -643,7 +643,7 @@ void Subcity_restore_key_door_node(StgRec *door) {
     door->f08 = 2;
 }
 
-/* f09 == 0: D_800C356C = 1, Stage_request_stage = 0x1D; with temp = D_800C1B61[0] * 10 the halfwords D_800C3560[0], D_800C3562[0], D_800C3564[0] and D_800C356A[0] are loaded from Subcity_reentry_x, Subcity_reentry_y, Subcity_reentry_z and Subcity_reentry_angle at offset temp, D_800C3571[0] = 0xFF, D_800C356D[0] = 0, D_800C3570[0] = 2, Stage_request_entry = Subcity_reentry_entry[temp], f09 += 1 and it returns. Otherwise, when D_800C356C is 2: D_800C356C = 3, Actor_work_clear(D_800B51B0) and f08 = 2. */
+/* f09 == 0: D_800C356C = 1, Stage_request_stage = 0x1D; with temp = D_800C1B61[0] * 10 the halfwords D_800C3560[0], D_800C3562[0], D_800C3564[0] and D_800C356A[0] are loaded from Subcity_reentry_x, Subcity_reentry_y, Subcity_reentry_z and Subcity_reentry_angle at offset temp, D_800C3571[0] = 0xFF, D_800C356D[0] = 0, D_800C3570[0] = 2, Stage_request_entry = Subcity_reentry_entry[temp], f09 += 1 and it returns. Otherwise, when D_800C356C is 2: D_800C356C = 3, Actor_work_clear(Player_work) and f08 = 2. */
 /* PS1-layout: the signed selector advances each field address in ten-byte steps. */
 /* FAKEMATCH(ps1-split, edited body): PS1_GET_BYTES_HALF reads the four aligned halfwords from byte data (R1, 2026-11-19). */
 void Subcity_request_area_reentry(StgRec *rec) {
@@ -666,7 +666,7 @@ void Subcity_request_area_reentry(StgRec *rec) {
     }
     if (D_800C356C == 2) {
         D_800C356C += 1;
-        Actor_work_clear(D_800B51B0);
+        Actor_work_clear(Player_work);
         rec->f08 = 2;
     }
 }

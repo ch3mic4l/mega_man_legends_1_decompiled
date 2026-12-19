@@ -135,7 +135,7 @@ void Stg_run_row_handler_c(StgHdlRec *h) {
 void St06_step_license_scene(StgHdlRec *scene) {
     switch (scene->pad0[4]) {
     case 0:
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             St06_setup_scene_spawn_two_actors(scene);
             Camera_step_scene_script();
             scene->pad0[4] += 1;
@@ -155,7 +155,7 @@ void St06_step_license_scene(StgHdlRec *scene) {
         /* fallthrough */
     case 4:
         Stg_run_row_handler_c(scene);
-        Stg_cue_player_run(D_800B51B0);
+        Stg_cue_player_run(Player_work);
         Camera_step_scene_script();
         Scene_step_script_record();
         if (scene->pad0[4] == 4) {
@@ -171,7 +171,7 @@ void St06_step_license_scene(StgHdlRec *scene) {
         scene->pad0[4] += 1;
         break;
     case 11:
-        Actor_work_clear(D_800B51B0);
+        Actor_work_clear(Player_work);
         D_800A395C = 1;
         Camera_reset_behind_player();
         D_800989FD = 1;
@@ -209,7 +209,7 @@ void St06_setup_city_hall_scene(StgRec *r) {
     s32 i;
     u8 *slot;
 
-    if (Actor_end_check(D_800B51B0) != 0) {
+    if (Actor_end_check(Player_work) != 0) {
         i = 0;
         slot = D_8009F108;
         for (; i < 16; i++) {
@@ -255,7 +255,7 @@ PS1_LAYOUT(StgCamObj, 0x4C);
  * Place the player next to the lead actor before the scripted exit. */
 void Stg_city_hall_step_scene(StgRec *scene) {
     StgRec *lead_actor = PS1_P(StgRec, scene->f24);
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     StgCamObj *camera = (StgCamObj *)Camera_eye_object; /* PS1-layout */
     StgMove *spawned_actor;
     StgRec *second_actor;
@@ -534,7 +534,7 @@ void St06_step_scene_player_restore(StgRec *scene) {
                 Camera_start_player();
             }
             *transition = *transition + 1;
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
             D_800A395C = 1;
             Camera_reset_to_player();
             scene->f00 = 0;

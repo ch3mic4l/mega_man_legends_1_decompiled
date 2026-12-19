@@ -1216,8 +1216,8 @@ void Stg_scene_step_start(StgHdlRec *scene) {
 
     switch (((StgRec *)scene)->f04) {
     case 0:
-        if (Actor_end_check(D_800B51B0) != 0) {
-            ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
+        if (Actor_end_check(Player_work) != 0) {
+            ((PL_WORK *)Player_work)->f00 &= 0xFC;
             ((StgRec *)scene)->f04 += 1;
         }
         return;
@@ -1283,8 +1283,8 @@ void Stg_scene_step_start(StgHdlRec *scene) {
             ((StgRec *)scene)->f00 = 0;
             /* +0xC is not consumed for routine 1: Cd_state_dispatch -> Cd_fade_pause_for_reseek. */
             Cd_enqueue_2(0, 1, cd_extra);
-            ((PL_WORK *)D_800B51B0)->f00 |= 1;
-            Actor_work_clear(D_800B51B0);
+            ((PL_WORK *)Player_work)->f00 |= 1;
+            Actor_work_clear(Player_work);
         }
         return;
     default:
@@ -1296,8 +1296,8 @@ void Stg_scene_step_start(StgHdlRec *scene) {
 void Stg_scene_step_start(StgHdlRec *scene) {
     switch (((StgRec *)scene)->f04) {
     case 0:
-        if (Actor_end_check(D_800B51B0) != 0) {
-            ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
+        if (Actor_end_check(Player_work) != 0) {
+            ((PL_WORK *)Player_work)->f00 &= 0xFC;
             ((StgRec *)scene)->f04 += 1;
         }
         return;
@@ -1362,8 +1362,8 @@ void Stg_scene_step_start(StgHdlRec *scene) {
             ((StgRec *)scene)->f00 = 0;
             /* +0xC is not consumed for routine 1: Cd_state_dispatch -> Cd_fade_pause_for_reseek. */
             ((void (*)(s32, s32))Cd_enqueue_2)(0, 1);
-            ((PL_WORK *)D_800B51B0)->f00 |= 1;
-            Actor_work_clear(D_800B51B0);
+            ((PL_WORK *)Player_work)->f00 |= 1;
+            Actor_work_clear(Player_work);
         }
         return;
     default:

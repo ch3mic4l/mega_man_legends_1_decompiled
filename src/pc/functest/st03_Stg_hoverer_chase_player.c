@@ -7,7 +7,7 @@
  *   halfword +0xE0 += (s16)+0x46 >> 4; if (s16)+0xE2 < (s16)+0xE0: +0xE0 = +0xE2 and +0x46 = 0.
  *   word +0x20 = ((s16)+0xDE + (s16)+0xE0) << 16, then += rsin((s16)+0xDC) * 0x190.
  *   halfword +0x56 = (+0x56 + 0x14) & 0xFFF.
- *   halfword +0x66 = (+0x66 + Bearing_step_yaw(rec + 0x14, D_800B51B0 + 0x14, (s16)+0x66, 0x20)) & 0xFFF.
+ *   halfword +0x66 = (+0x66 + Bearing_step_yaw(rec + 0x14, Player_work + 0x14, (s16)+0x66, 0x20)) & 0xFFF.
  *   halfword +0x44 += 5; if (s16)+0x44 > 0xA0: +0x44 = 0xA0.
  *   Position_add_rotated_offset(rec + 0x14, rec + 0x1C, (s16)+0x66, (s16)+0x44, 0, 0).
  *   hit = Contact_move_actor(rec). hit != 0: Map_reflect_collision_heading(rec + 0x66, hit) (a real function, mirrored in the model); return.
@@ -45,7 +45,7 @@ s32 rsin(s32 a);
 #define SZ_R 0x100u
 #define NFLAW 13
 #define MAXCALL 8
-#define PLR 0x000B51B0u /* D_800B51B0: the player record; D_800B51D0 is its word +0x20 */
+#define PLR 0x000B51B0u /* Player_work: the player record; D_800B51D0 is its word +0x20 */
 #define K_CB 1
 #define K_TURN 2
 #define K_MOVE 3

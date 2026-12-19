@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `Stg_intro_step` of the st12 overlay (src/ovl/st12/text_80105994.c; the C symbol of the PC build is st12__Stg_intro_step) and of `Stg_intro_step` of st03
  * (src/ovl/st03/text_8010EC54.c, st03__Stg_intro_step), `Stg_intro_step` of st10 (src/ovl/st10/text_80108C68.c, st10__Stg_intro_step) and `Stg_intro_step` of st1b (src/ovl/st1b/text_801079C0.c, st1b__Stg_intro_step), and `func_80110E1C` of st13 (src/ovl/st13/text_80110A10.c, st13__Stg_intro_step): equivalent 472-byte asm in the five overlays (m7-walkstops1 r2; st10 added by m7-stageasm15 r1). A stage-intro step on the byte at +9 of its record (s0), with the player record
- * s1 = D_800B51B0. The asm, in order (s2 is a register that is always 0: it is added to the halfword at +0x56 and tested, so both are no-ops):
+ * s1 = Player_work. The asm, in order (s2 is a register that is always 0: it is added to the halfword at +0x56 and tested, so both are no-ops):
  *   state >= 0x17: return. The table: 0 -> A, 1 -> B, 2 -> C, 3 and 21 -> E, 4 -> D, 20 -> F, 22 -> G, every other state returns.
  *   A (0): if the byte +0xAC != 3: Actor_anim_select_yaw_pose(rec, 0, 0); byte +0xB = 0; byte +9 += 1. Falls into B.
  *   B (1): halfword +0x56 = (+0x56) & 0xFFF; if Camera_is_blending() != 0 return; Moji_start_stage_message(0, (s8)byte +0xC); then H.
@@ -41,7 +41,7 @@ void st13__Stg_intro_step(StgRec *arg0);
 
 #define REC 0x001F0000u
 #define SZ_R 0x100u
-#define PLO 0x000B51B0u /* D_800B51B0 */
+#define PLO 0x000B51B0u /* Player_work */
 #define SZ_P 0x100u /* the player bytes the function touches lie below +0xC0 */
 #define A_98A58 0x00098A58u /* D_80098A58 */
 #define A_STAGE 0x000C1B60u /* Game_stage */

@@ -97,7 +97,7 @@ void Stg_entry_setup(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
     rect_off = STAGE_RECT_WORD(rect_off);
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
     switch (entry) {
@@ -236,11 +236,11 @@ PS1_LAYOUT(Stg09HdlEnt, 8);
 /* The junk shop husband's cutscene (scene 0x17, after his talk, event 0x60C; the scene handler St09_scene_f04_handlers points at): walks
  * the player in, turns him toward the husband once flag 0x60D is set and, once flag 0xC is set, releases the player and puts
  * him back at the fixed position (docs/pc-playthrough.md P12).
- * Cutscene state machine on f06 (record argument; PL_WORK at D_800B51B0 and the record St09_spawned_slot_actors[0] are also used). 0: once Actor_end_check(player) is nonzero, sets the player's kind = 3, f09 = 1, saved fixed position (0x58620000, 0xFDBF0000, 0x1D8B0000), saved rotation y = 0xDD4 and f448 = 0x30, sets a counter fC = 0x1E, calls Pool_apply_flags(0x3FE, 5) and ORs 3 into f00 and f06 of the scene record. 1: counts fC down and, when it reaches 0, sets fC = 0x24, f06 + 1, scene f09 = 1 and the halfword at +0xA = 0. 2: once Sce_flag_test(0x60D) is set, turns the player (f448 = 0xD on the first tick, then savedRot.y steps toward the scene record with Bearing_step_yaw, step limit 0x20, until fC runs out, then f448 = 0x30 and f06 + 1); state 2 then always falls into 3: once Sce_flag_test(0xC) is set, Actor_work_clear(player), f00 = 0, D_800A395C = 1, Pool_apply_flags(0x3FE, 0xA) and ORs 3 into f00 and f06 of the scene record. After the switch, while f06 is 1 or 2 it calls the handler named by the entry at fA4 unless its code is 0xFF; if Scene_check_skip_request() is then nonzero it stops sounds and Moji (Stg_run_queued_obj_handlers, Moji_work_stop_all, Player_clear_request, Cd_enqueue_2(0, 1, 0), Sound_key_off_voices_15_to_23), sets f06 = 3, Sce_flag_set(0xC) and puts the player back at the fixed position with rotation y = 0x961. */
+ * Cutscene state machine on f06 (record argument; PL_WORK at Player_work and the record St09_spawned_slot_actors[0] are also used). 0: once Actor_end_check(player) is nonzero, sets the player's kind = 3, f09 = 1, saved fixed position (0x58620000, 0xFDBF0000, 0x1D8B0000), saved rotation y = 0xDD4 and f448 = 0x30, sets a counter fC = 0x1E, calls Pool_apply_flags(0x3FE, 5) and ORs 3 into f00 and f06 of the scene record. 1: counts fC down and, when it reaches 0, sets fC = 0x24, f06 + 1, scene f09 = 1 and the halfword at +0xA = 0. 2: once Sce_flag_test(0x60D) is set, turns the player (f448 = 0xD on the first tick, then savedRot.y steps toward the scene record with Bearing_step_yaw, step limit 0x20, until fC runs out, then f448 = 0x30 and f06 + 1); state 2 then always falls into 3: once Sce_flag_test(0xC) is set, Actor_work_clear(player), f00 = 0, D_800A395C = 1, Pool_apply_flags(0x3FE, 0xA) and ORs 3 into f00 and f06 of the scene record. After the switch, while f06 is 1 or 2 it calls the handler named by the entry at fA4 unless its code is 0xFF; if Scene_check_skip_request() is then nonzero it stops sounds and Moji (Stg_run_queued_obj_handlers, Moji_work_stop_all, Player_clear_request, Cd_enqueue_2(0, 1, 0), Sound_key_off_voices_15_to_23), sets f06 = 3, Sce_flag_set(0xC) and puts the player back at the fixed position with rotation y = 0x961. */
 void Stg_step_junk_shop_husband_scene(StgRec *h) {
     Stg09Cut *cut = (Stg09Cut *)h; /* PS1-layout */
     StgRec *scene = PS1_P(StgRec, St09_spawned_slot_actors[0]);
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (cut->f06) {
     case 0:
@@ -604,7 +604,7 @@ void Stg_obj_links_step_head_track(StgRec *r) {
         Stg_obj_links_check_hit(r);
     }
     base = (r->f56 + g->f3C) & 0xFFF; /* a local: passed straight, cc1 narrows the load of f56 to lhu */
-    turn = Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, base, 0x40);
+    turn = Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, base, 0x40);
     r->f64 = turn;
     if (((g->f3C + turn + 0x500) & 0xFFF) < 0xA00) {
         g->f3C = g->f3C + turn;
@@ -798,7 +798,7 @@ s32 Stg_branch_pick_weighted(StgRec *arg0);
 void Stg_walk_chase_player(StgRec *r) {
     Stg1dGrp328E *g = (Stg1dGrp328E *)((u8 *)r + 0x328); /* PS1-layout */
 
-    STG_SET_HALF_PAIR_WORD(r->f380, r->f382, PS1_A(D_800B51B0));
+    STG_SET_HALF_PAIR_WORD(r->f380, r->f382, PS1_A(Player_work));
     if (r->f33C & 0x02000000) {
         r->f330 = 0;
     }
@@ -902,7 +902,7 @@ void Stg_obj_links_charge_forward(StgRec *obj) {
     StgGrp328 *group = (StgGrp328 *)((u8 *)obj + 0x328); /* PS1-layout */
     StgRec *target;
 
-    STG_SET_HALF_PAIR_WORD(obj->f380, obj->f382, PS1_A(D_800B51B0));
+    STG_SET_HALF_PAIR_WORD(obj->f380, obj->f382, PS1_A(Player_work));
     if (obj->f33C & 0x02000000) {
         obj->f330 = 0;
     }
@@ -968,7 +968,7 @@ void Stg_timed_turn_to_target(StgRec *actor) {
     StgGrp328 *group = (StgGrp328 *)((u8 *)actor + 0x328); /* PS1-layout */
     St09Links *links = (St09Links *)((u8 *)actor + 0x368); /* PS1-layout */
 
-    STG_SET_HALF_PAIR_WORD(actor->f380, actor->f382, PS1_A(D_800B51B0));
+    STG_SET_HALF_PAIR_WORD(actor->f380, actor->f382, PS1_A(Player_work));
     switch (actor->state) {
     case 0:
         actor->state = 1;
@@ -1356,7 +1356,7 @@ void Stg_approach_player(StgRec *rec) {
     Stg09Approach *grp = (Stg09Approach *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 turn_step;
 
-    STG_SET_HALF_PAIR_WORD(rec->f380, rec->f382, PS1_A(D_800B51B0));
+    STG_SET_HALF_PAIR_WORD(rec->f380, rec->f382, PS1_A(Player_work));
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -1473,7 +1473,7 @@ void Stg_dash_and_slide_attack(StgRec *r) {
     s32 n;
     s32 v;
 
-    STG_SET_HALF_PAIR_WORD(r->f380, r->f382, PS1_A(D_800B51B0));
+    STG_SET_HALF_PAIR_WORD(r->f380, r->f382, PS1_A(Player_work));
     switch (r->state) {
     case 0:
         r->state = 1;
@@ -1599,7 +1599,7 @@ void Stg_lunge_then_turn_to_player(StgRec *r) {
     s32 d;
     s32 lim;
 
-    STG_SET_HALF_PAIR_WORD(r->f380, r->f382, PS1_A(D_800B51B0));
+    STG_SET_HALF_PAIR_WORD(r->f380, r->f382, PS1_A(Player_work));
     switch (r->state) {
     case 0:
         r->state = 1;

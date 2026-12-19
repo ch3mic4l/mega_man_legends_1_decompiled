@@ -281,7 +281,7 @@ void Stg_interactive_object_setup(StgRec *obj) {
  * frees the player (Actor_work_clear) and goes back to state 1. After the switch the object's draw record is queued (Nearobj_append_single) and the word at +0x320 cleared. */
 void Stg_interactive_object_state(StgRec *rec) {
     StgEffect308 *grp = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: group flags and effect vector */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (rec->f08) {
     case 0:
@@ -432,7 +432,7 @@ void Stg_interactive_object_run(StgRec *obj) {
  * F164: st00 Stg_interactive_object_talk, st09 Stg_interactive_object_talk, st0e Stg_interactive_object_talk, st13 Stg_interactive_object_talk, st14 Stg_interactive_object_talk, st1a Stg_interactive_object_talk, st1d Stg_interactive_object_talk.
  * Slot 0 of the interactive object's f08 table St1a_interactive_object_handlers: waits to be the player's selection, then shows text slot 4. */
 void Stg_interactive_object_talk(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */
 
     switch (rec->f09) {
@@ -579,11 +579,11 @@ s32 Stg_interactive_object_facing_test(StgRec *obj) {
     s16 test_params[3];
 
     ((StgProbeRec *)obj)->probe = obj->f180[0];
-    ((PL_WORK *)D_800B51B0)->fC4 = ((PL_WORK *)D_800B51B0)->pos;
+    ((PL_WORK *)Player_work)->fC4 = ((PL_WORK *)Player_work)->pos;
     test_params[0] = 2;
     test_params[1] = 9;
     test_params[2] = 4;
-    if (Actor_probe_target_direction((u8 *)obj, D_800B51B0, test_params, result_words) & 0x10) {
+    if (Actor_probe_target_direction((u8 *)obj, Player_work, test_params, result_words) & 0x10) {
         return 0;
     }
     return 1;
@@ -986,7 +986,7 @@ void Stg_actor_turn_to_heading(StgRec *obj) {
  * f46, f48); then when Bearing_in_opposed_windows_vec(rec + 0x1C, f56, 0x400, &player fix, D_800B5206[0], 0x800)
  * is nonzero and (u32)f80 <= 0xF4240: f380 = 0x10, fAC = 2, f09 = 4, state = 0. */
 void Stg_actor_chase_until_dash_range(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (((StgTail348 *)((u8 *)obj + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & 5) {
         Stg_actor_start_turn_around(obj);
@@ -1122,7 +1122,7 @@ void Stg_actor_dash_recover_wait(StgRec *obj) {
  * Stg_actor_start_walk(rec) and returns; else f56 = (f56 + Bearing_step_yaw(&pos, &player pos, f56, 0x80))
  * & 0xFFF and Actor_move_by_heading(rec, f44, f46, f48). */
 void Stg_actor_back_off_facing_player(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     /* Widening the countdown gives 8 differing lines (160 to 156 B). */
     u16 remaining;
 
@@ -1413,7 +1413,7 @@ void Stg_ground_obj_mode1_watch(StgRec *rec) {
         return;
     }
     if (sub->flags & 0x20) {
-        PL_WORK *pl = (PL_WORK *)D_800B51B0;
+        PL_WORK *pl = (PL_WORK *)Player_work;
 
         rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x34)) & 0xFFF;
         if (rec->fA7 < 0) {
@@ -2367,7 +2367,7 @@ void Stg_gunner_attack_step(StgRec *rec) {
 
     if ((rec->f3B4 & 0x10) || (rec->f0B != 0)) {
         if (rec->f0B < 2U) {
-            rec->f56 = (((u16)rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56 & 0xFFF, 0x20)) & 0xFFF);
+            rec->f56 = (((u16)rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, rec->f56 & 0xFFF, 0x20)) & 0xFFF);
         }
         if (rec->f0B == 0) {
             Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
@@ -2698,7 +2698,7 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
     tmp = (StgBurst *)Pool_take_class60_actor(); /* o = tmp comes after the locals below: assigning o here schedules its register copy before them */
     flags = value;
     sub = (StgBurstSub *)((u8 *)obj + 0x348); /* PS1-layout */
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     o = tmp;
     e = &((StgGunnerRec *)obj)->timer;
     if (o != 0) {

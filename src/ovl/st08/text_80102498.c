@@ -139,7 +139,7 @@ u32 Camera_is_blending(void);
 /* Move the camera and stage the two actors for the painter dialogue.
  * Advance on the scene's timers and position checks, or take the skip path. */
 void Stg_step_painter_scene(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     u8 *scene_object = Camera_eye_object; /* PS1-layout */
     StgRec *lead_actor = PS1_P(StgRec, scene->f24);
     StgRec *other_actor = PS1_P(StgRec, scene->f28);
@@ -328,9 +328,9 @@ extern u8 D_800A395C;
 void St08_finish_painter_lipstick_scene(StgRec *r) {
     switch (r->f05) {
     case 0:
-        ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
+        ((PL_WORK *)Player_work)->fBD |= 0x10;
         if (*(u8 *)&D_80118514 != 0) { /* unsigned byte view: the plain s8 read compiles to lb, the original is lbu */
-            PL_WORK *pl = (PL_WORK *)D_800B51B0;
+            PL_WORK *pl = (PL_WORK *)Player_work;
             pl->savedPos.x = -0x514;
             pl->savedPos.z = 0x692;
             pl->savedFix.x = -0x05140000;
@@ -338,7 +338,7 @@ void St08_finish_painter_lipstick_scene(StgRec *r) {
             Pool_defer_class20_free((u8 *)PS1_P(StgRec, r->f24));
             Pool_defer_class20_free((u8 *)PS1_P(StgRec, r->f28));
         }
-        ((PL_WORK *)D_800B51B0)->savedRot.y = 0x400;
+        ((PL_WORK *)Player_work)->savedRot.y = 0x400;
         r->f05++;
         return;
     case 1:
@@ -347,9 +347,9 @@ void St08_finish_painter_lipstick_scene(StgRec *r) {
         Sce_flag_set(0x37);
         Scene_add_fade_step(0x18);
         Sce_flag_select_in_group(0x2E8);
-        Actor_work_clear(D_800B51B0);
+        Actor_work_clear(Player_work);
         D_800A395C = 1;
-        ((PL_WORK *)D_800B51B0)->f0A += 1;
+        ((PL_WORK *)Player_work)->f0A += 1;
         Camera_reset_to_player();
         r->f00 = 0;
         return;
@@ -1261,11 +1261,11 @@ extern s8 D_800987B0[];
  * by at most the turn limit sub.f6 (Bearing_step_yaw, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
  * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
- * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
+ * first animation pick. Reads Player_work (the player record). Returns nothing.
  */
 void Stg_near_mode4_face_track(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
@@ -1396,11 +1396,11 @@ void Stg_near_mode5_face_begin(StgRec *obj) {
  * by at most the turn limit sub.f6 (Bearing_step_yaw, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
  * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
- * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
+ * first animation pick. Reads Player_work (the player record). Returns nothing.
  */
 void Stg_near_mode5_face_track(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
@@ -1453,7 +1453,7 @@ void Stg_near_mode6_run(StgRec *obj) {
 void Stg_near_mode6_begin(StgRec *rec) {
     StgSub *sub;
     u32 r;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 k;
 
     rec->sub.f4 = rec->f56;
@@ -1532,7 +1532,7 @@ extern s32 D_800A396C;
 void Stg_near_mode7_camera_begin(StgRec *r) {
     s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
     SVECTOR from;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgSub *sub;
 
     r->sub.f4 = r->f56;
@@ -1560,7 +1560,7 @@ void Player_post_request(s32, s32, s32, s32);
  * When Camera_is_blending() is 0: Player_post_request(pos, 0xD, 0, f0C) and sub.cnt++. Always f56 = (f56 +
  * (s16)Bearing_step_yaw(pos, player pos, f56, sub.f6)) & 0xFFF. */
 void Stg_near_mode7_request_post(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (Camera_is_blending() == 0) {
         Player_post_request((s32)PS1_A(&r->pos), 0xD, 0, (u8)r->f0C);
@@ -1605,7 +1605,7 @@ extern u8 D_800B51BA;
  * (s16)delta) & 0xFFF. */
 void Stg_near_mode7_face_end(StgRec *r) {
     StgSub *sub = &r->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 delta = Bearing_step_toward_angle(sub->f4, r->f56, sub->f6);
 
     if ((s16)delta == 0 || ((u8)r->f0D & 0x80)) {
@@ -2049,7 +2049,7 @@ void Stg_react_or_slide_actor(StgRec *rec) {
             child[0] = 1; /* PS1-layout */
             child[2] = 0x21; /* PS1-layout */
         }
-        heading = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos);
+        heading = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos);
         D_800C4C53 = 1;
         rec->vel_x = (u32)(rsin(heading) * 0x19) >> 0xB;
         rec->vel_y = -0x10;
@@ -2408,7 +2408,7 @@ void Stg_roaming_npc_step(StgRec *actor, u32 unused) {
     u32 fa4;
     s32 pos_y;
     u8 *sub = (u8 *)actor + 0x348; /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (actor->f08) {
     case 0:
@@ -2548,7 +2548,7 @@ s32 Stg_talk_npc_wait_select(StgRec *);
  * of its f00 and f08 = 1.
  * Slot 1 of the two-entry actor handler table St08_actor_slot_handlers. */
 void Stg_talk_npc_step(StgRec *r, u32 unused) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 turn;
 
     switch (r->f08) {
@@ -2627,7 +2627,7 @@ void Stg_npc_set_turn_rate(StgRec *rec, s32 flags) {
 void Stg_npc_pick_mode_by_distance(StgRec *r) {
     u32 dist;
 
-    dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)r);
+    dist = Actor_position_distance((Pos14 *)Player_work, (Pos14 *)r);
     if (dist < 0x258) {
         if (dist < 0x190) {
             if (r->f08 != 4) {
@@ -2677,7 +2677,7 @@ extern s32 St08_talk_camera_target[4];
  * f180[0]. Returns 1, else 0.
  * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
 s32 Stg_talk_npc_wait_select(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     SVECTOR *pos;
     SVECTOR *ppos;
 

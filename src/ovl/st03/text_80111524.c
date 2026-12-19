@@ -633,7 +633,7 @@ void Stg_facing_check(StgRec *obj) {
             if (D_800B5334 == PS1_A(obj)) {
                 D_800B5334 = 0;
                 if (((((((u16)D_800B5206[0] & 0xFFF) - (*(u16 *)((u8 *)obj + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
-                    Player_post_request((s32)PS1_A(D_800B51B0), 0, 0, 0xD2);
+                    Player_post_request((s32)PS1_A(Player_work), 0, 0, 0xD2);
                     obj->state = 1;
                 }
             }
@@ -664,7 +664,7 @@ void Stg_facing_check(StgRec *obj) {
  * Player_post_request(pos address, 0, 0, f0C) and state++; returns. State 2: when D_800987B0[0] is 0, state = 1.
  * Slot 3 of the facing actor's f08 table (the second entry of St03_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u32 st = rec->state;
     /* NEEDED (formlint): the & 0xFF mask; without it 10 differing lines, size 188 -> 184 B. */
     s32 sel = st & 0xFF;
@@ -787,7 +787,7 @@ void St03_defer_record_10C_free_2220(StgRec *rec) {
  * +0x48 and falls into 1; 1 waits until the player is bound to this object (Player_work +0x184), then calls Player_post_request on its position with its f0C and moves to 2;
  * 2 goes back to 1 once D_800987B0 is zero. */
 void St03_post_player_request_when_bound(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u8 state = obj->state; /* u8: a u32 or s32 loses the sign-less compare tree (192 B -> 180 B or 196 B) */
 
     switch (state) {
@@ -913,7 +913,7 @@ void Stg_hoverer_chase_player(StgRec *r) {
     s32 hit;
     s32 step;
     s16 limit;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     SVECTOR here; /* written, never read: the original stores the position words' high halves at sp+0x18 */
     s32 pad[4]; /* never read or written: the frame bytes sp+0x20..0x2F */
 
@@ -1495,7 +1495,7 @@ void Stg_tile_event_post_request(void);
  * Cases 1 and 4: Stg_tile_script_step(rec); when f0D is 4, f09++. Case 5: Actor_work_clear(pl), pl->f00 |= 2, Sce_flag_clear(0x60D), f0C = 1, f0D = 0, f0E = the first byte
  * of St03_tile_scripts[1]'s script, f08 = 1. */
 void Stg_tile_script_event_run(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (rec->f09) {
     case 0:
@@ -1757,7 +1757,7 @@ extern s32 D_8008CE3C;
  * 0x30, 0x36 and 0x35 around two messages (Moji_start_slot_message, sound 0x13F) and refills its life to life_max
  * (Player_change_life); when the text ends hands the player back, returns to mode 1 and clears scene flag 0x60C. */
 void Stg_life_refill_run(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (rec->f09) {
     case 0:
@@ -1800,7 +1800,7 @@ void Stg_life_refill_run(StgRec *rec) {
         break;
     case 6:
         if (Camera_is_blending() == 0) {
-            Actor_work_clear((u8 *)D_800B51B0);
+            Actor_work_clear((u8 *)Player_work);
             pl->f184 = 0;
             pl->f00 |= 2;
             rec->f08 = 1;

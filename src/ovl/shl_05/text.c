@@ -114,9 +114,9 @@ void Shl05_initialize_shot(StgRec *shot) {
     direction.vy = velocity.vy;
     direction.vz = velocity.vz;
     /* the signed player byte is read for each axis, as the original loads it */
-    shot->vel_x = (direction.vx * SHOT_SCALE(((PL_WORK *)D_800B51B0)->f4F4.f51E)) >> 4;
-    shot->vel_y = (direction.vy * SHOT_SCALE(((PL_WORK *)D_800B51B0)->f4F4.f51E)) >> 4;
-    shot->vel_z = (direction.vz * SHOT_SCALE(((PL_WORK *)D_800B51B0)->f4F4.f51E)) >> 4;
+    shot->vel_x = (direction.vx * SHOT_SCALE(((PL_WORK *)Player_work)->f4F4.f51E)) >> 4;
+    shot->vel_y = (direction.vy * SHOT_SCALE(((PL_WORK *)Player_work)->f4F4.f51E)) >> 4;
+    shot->vel_z = (direction.vz * SHOT_SCALE(((PL_WORK *)Player_work)->f4F4.f51E)) >> 4;
     shot->accel_x = 0;
     shot->f50 = 0;
     shot->f7C = 0;
@@ -179,9 +179,9 @@ void Shl05_initialize_shot(StgRec *shot) {
     direction.vy = velocity.vy;
     direction.vz = velocity.vz;
     /* a scalar-view read of the signed player byte, as the original: it forms the byte's address once and loads the byte for each axis */
-    shot->vel_x = (direction.vx * D_80089C6C[PS1_GET_S8_SCALAR(((PL_WORK *)D_800B51B0)->f4F4.f51E)].scale) >> 4;
-    shot->vel_y = (direction.vy * D_80089C6C[PS1_GET_S8_SCALAR(((PL_WORK *)D_800B51B0)->f4F4.f51E)].scale) >> 4;
-    shot->vel_z = (direction.vz * D_80089C6C[PS1_GET_S8_SCALAR(((PL_WORK *)D_800B51B0)->f4F4.f51E)].scale) >> 4;
+    shot->vel_x = (direction.vx * D_80089C6C[PS1_GET_S8_SCALAR(((PL_WORK *)Player_work)->f4F4.f51E)].scale) >> 4;
+    shot->vel_y = (direction.vy * D_80089C6C[PS1_GET_S8_SCALAR(((PL_WORK *)Player_work)->f4F4.f51E)].scale) >> 4;
+    shot->vel_z = (direction.vz * D_80089C6C[PS1_GET_S8_SCALAR(((PL_WORK *)Player_work)->f4F4.f51E)].scale) >> 4;
     shot->accel_x = 0;
     shot->f50 = 0;
     shot->f7C = 0;

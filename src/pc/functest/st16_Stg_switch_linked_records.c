@@ -6,7 +6,7 @@
  *     D_800C356D = 0 and D_800C3570 = D_800C3571 = 0xFF);
  *   - the record at word h+0x24 (A): byte +9 = 2, byte +0xA = 0, byte +0 |= 3;
  *   - the record at word h+0x28 (B), then the one at word h+0x2C (C): byte +0 &= 0xFD (each read after the stores before it, so aliased pointers show);
- *   - the player's byte D_800B51B0 &= 0xFE.
+ *   - the player's byte Player_work &= 0xFE.
  * The expectation is `model()`, the asm in its order, on a copy of the whole of ps1ram; the C's whole image must equal it, and the scratchpad must be unchanged. Independent of the model:
  * `lit_row`, the stores as numbers. Flawed models (the gate on the low byte only, no gate, +9 = 1, +0xA kept, byte +0 = 3 instead of |= 3, B masked 0xFE, C skipped, player masked 0xFD,
  * player kept, the callee argument 1, B's step taken from A's pointer, B and C before A) run on the same cases and each must differ from the asm model on at least three cases. */
@@ -29,7 +29,7 @@ void st16__Stg_switch_linked_records(StgStepHdl *h);
 #define RA 0x001F1000u
 #define RB 0x001F1100u
 #define RC 0x001F1200u
-#define O_PL 0x000B51B0u /* D_800B51B0 */
+#define O_PL 0x000B51B0u /* Player_work */
 #define G 0x000C3560u    /* D_800C3560 .. D_800C3571 */
 #define NFLAW 12
 #define NCASE 2000

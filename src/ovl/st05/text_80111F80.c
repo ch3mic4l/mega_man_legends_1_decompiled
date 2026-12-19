@@ -608,7 +608,7 @@ extern u32 St05_paired_companion_1;
 extern u32 St05_paired_companion_2;
 extern s32 St05_shooting_turn_kind;
 extern u8 St05_turn_shoot_delays[];
-extern u8 D_800B51B0[];
+extern u8 Player_work[];
 /* Sub-state 3 of the sub-record at +0x328 (St05_chase_substate_handlers[3], f09 = 3; the part that turns toward the player and drops a shot): the sub-record's word +0x54 is set to the address
  * of the player's record every frame. State 0 starts it: state 1, counter +8 cleared, flags bit 2, Chase_reset on the block at sub-record +0x24, the halfword +6 set to 0x5A, and bit 0 of the byte +0xF
  * of the three objects St05_paired_companions / St05_paired_companion_1 / St05_paired_companion_2 set. State 1 picks the side: the turn (Bearing_step_yaw from the object to the player's position +0x14, limit 0x800) decides between the
@@ -626,7 +626,7 @@ void Stg_turn_shoot_substate(StgRec *obj) {
     u16 pitch; /* u16: the turn's result is truncated where the asm keeps it (s32 or u32: 21 differing lines, 1160 vs 1164 B) */
     u16 *ang;
 
-    sub->player = PS1_A(D_800B51B0);
+    sub->player = PS1_A(Player_work);
     switch (obj->state) {
     case 0:
         obj->state = 1;
@@ -722,7 +722,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
     u16 *pitch_field;
     u8 *shot;
 
-    sub->player = PS1_A(D_800B51B0);
+    sub->player = PS1_A(Player_work);
     switch (obj->state) {
     case 0:
         obj->state = 1;
@@ -756,7 +756,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
         }
         break;
     case 3:
-        pitch = Bearing_step_pitch(F180_AT(obj, sub->muzzle_index), (SVECTOR *)(D_800B51B0 + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->aim_pitch_addr), 0x10);
+        pitch = Bearing_step_pitch(F180_AT(obj, sub->muzzle_index), (SVECTOR *)(Player_work + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->aim_pitch_addr), 0x10);
         pitch_field = PS1_P(u16, sub->aim_pitch_addr);
         *pitch_field = (*pitch_field + pitch) & 0xFFF;
         if (sub->f38 == 0 && (u32)obj->f80 < St05_tracking_fire_f80_limits[obj->f03]) {
@@ -957,7 +957,7 @@ void Stg_step_aimed_companion_release(StgRec *obj) {
     }
 }
 
-extern u8 D_800B51B0[];
+extern u8 Player_work[];
 /* After the near-object signal, turns one heading and two pitch angles
  * toward the player. All three must settle before it advances to mode 5. */
 void St05_step_near_object_face_player(StgRec *obj) {
@@ -966,7 +966,7 @@ void St05_step_near_object_face_player(StgRec *obj) {
     s32 pitch_a;
     s32 pitch_b;
 
-    sub->player = PS1_A(D_800B51B0);
+    sub->player = PS1_A(Player_work);
     switch (obj->state) {
     case 0:
         if (!(PS1_P(u8, sub->near_entry)[0xF] & 8)) {

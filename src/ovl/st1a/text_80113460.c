@@ -595,10 +595,10 @@ void Stg_step_model_row_script_pair_7E(u8 *rec, void *cur) {
 
 /* Steps the same two script cursors as Stg_step_model_row_script_pair_7E (stop at 0x7E, wrap to index 0 at 0x7F), but
  * instead of calling Model_rows_copy_with_delta it copies each new byte to fC and fD (first cursor) or fF and
- * f10 (second), and to the player record's f168 (first) or f169 (second), through D_800B51B0. */
+ * f10 (second), and to the player record's f168 (first) or f169 (second), through Player_work. */
 void MainGate_step_player_script_cursors(u8 *unused, void *cursor_data) {
     StgScriptCur *cursors = (StgScriptCur *)cursor_data;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s8 first_index; /* narrow s8 as the original's lb: an s32 index changes 11 lines and shrinks the function from 200 to 196 bytes */
     s8 second_index; /* narrow s8 as the original's lb: an s32 index changes 6 lines */
     u32 first_byte;
@@ -1968,7 +1968,7 @@ void Stg_actor_chase_lead_in(StgRec *record) {
  * else counts the +0x4E0 tail's timers, picks turn animation 2, 7 or 8 (Stg_actor_set_anim_keep_frame) by f56 against
  * f5E and moves (Actor_move_by_heading), sound 0x1B8 when fA4 is 2. */
 void Stg_actor_chase_player(StgRec *rec) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     /* D7 (2026-10-26): f10 and the three counter fields share this real tail. */
     Stg1aActorTail *tail = (Stg1aActorTail *)((u8 *)rec + 0x4E0); /* PS1-layout: view from the enclosing actor. */
     s32 new_heading;

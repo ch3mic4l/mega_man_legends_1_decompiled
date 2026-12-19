@@ -423,7 +423,7 @@ void Stg_roaming_npc_step(StgRec *obj, s32 *unused_context) {
     s32 py;
 
     sub = (u8 *)obj + 0x348; /* PS1-layout */
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (obj->f08) {
     case 0:
         Stg_talk_npc_setup(obj);
@@ -570,7 +570,7 @@ void Stg_talk_npc_step(StgRec *obj, s32 *unused_context) {
     PL_WORK *pl;
     s32 turn;
 
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (obj->f08) {
     case 0:
         Stg_talk_npc_setup(obj);
@@ -647,7 +647,7 @@ void Stg_npc_pick_mode_by_distance(u8 *record_bytes) {
     StgRec *r = (StgRec *)record_bytes;
     u32 dist;
 
-    dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)r);
+    dist = Actor_position_distance((Pos14 *)Player_work, (Pos14 *)r);
     if (dist < 0x258) {
         if (dist < 0x190) {
             if (r->f08 != 4) {
@@ -701,7 +701,7 @@ extern s32 St05_talk_camera_target[4];
  * move to it (Camera_move_start_scene_hold) facing the object from the player; returns 1, else 0. The st06 variant St06_talk_npc_14_wait_select sets fBD bit 0x80.
  * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
 s32 Stg_talk_npc_wait_select(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 turn;
 
     if (pl->f184 == PS1_A(obj)) {

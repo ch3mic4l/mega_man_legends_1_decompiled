@@ -21,7 +21,7 @@ static void w32(u8 *p, u32 v) { memcpy(p, &v, 4); }
 static s32 turn(SVECTOR *a, SVECTOR *b, s16 heading, s32 limit) {
     StgRec *r = (StgRec *)(ps1ram + REC);
     FT_CHECK(calls++ == 0);
-    FT_CHECK(a == (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos);
+    FT_CHECK(a == (SVECTOR *)&((PL_WORK *)Player_work)->pos);
     FT_CHECK(b == (SVECTOR *)&r->pos && heading == (s16)0x8091 && limit == 24);
     return -0x123;
 }

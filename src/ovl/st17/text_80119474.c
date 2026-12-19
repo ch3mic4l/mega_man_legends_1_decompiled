@@ -154,7 +154,7 @@ void St17_step_timeline_linked_actors_and_cd(StgRec *controller) {
     case 0: {
         s32 clear = ~2; /* Matching form: the mask is kept in a register for both bit clears (an immediate andi 0xFD otherwise). */
 
-        ((PL_WORK *)D_800B51B0)->f00 &= clear;
+        ((PL_WORK *)Player_work)->f00 &= clear;
         linked = PS1_P(StgRec, controller->f24);
         linked->f00 &= clear;
         linked = PS1_P(StgRec, controller->f24); /* Matching form: the field is read twice (reusing the first pointer changes 31 listing lines and the size). */
@@ -376,7 +376,7 @@ PS1_LAYOUT(StgScriptCur, 0x10);
  * cursors of the block St17_sequence_pair_cursor_2B88 (0x7E holds, 0x7F restarts at 0, else +1), stores each cursor's
  * current byte and copies them to player f168/f169. The script contents are not identified. */
 void Stg_sequence_pair_step_player(void) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgScriptCur *c = (StgScriptCur *)St17_sequence_pair_cursor_2B88; /* PS1-layout */
     s8 t; /* matching: t stays a signed byte (widening it changes twenty listing lines, including load/store scheduling, and shrinks the function from 232 to 224 bytes) */
     s32 n;
@@ -609,7 +609,7 @@ void St17_step_phase_05_player_and_effect_setup(StgRec *scene) {
 
     switch (scene->f06) {
     case 0: {
-        PL_WORK *player = (PL_WORK *)D_800B51B0;
+        PL_WORK *player = (PL_WORK *)Player_work;
 
         player->kind = 3;
         player->f09 = 1; /* stored here, not where the asm stores it (after savedRot.y): that order changes 10 lines (the 1 loads after 0x800) */
@@ -720,7 +720,7 @@ void Scene_step_script_record(void);
  * spawn the scene actors. After the player check and Fade_timer wait, queue
  * stream 0x20010005 and advance to the script step. */
 void St17_prepare_scene_2A_stream(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u32 saved_mode;
 
     switch (obj->f05) {
@@ -830,7 +830,7 @@ void St17_finish_scene_and_set_flag_2A(StgRec *scene) {
     case 2:
         if (D_800C356C[0] == 2) {
             Fog_first_setup();
-            pl = (PL_WORK *)D_800B51B0;
+            pl = (PL_WORK *)Player_work;
             Actor_work_clear((u8 *)pl);
             pl->f168 = 0;
             pl->f169 = 0;

@@ -199,7 +199,7 @@ extern u32 St10_hold_marker_message_ids[];
  * Case 5: when pl->fA7 is negative: f09 = 0xA.
  * Case 10: Sce_flag_set(St10_hold_marker_set_flags[f03]); Actor_work_clear(pl); pl->f184 = 0; pl->f00 |= 2; Pool_defer_classE0_free(obj). */
 void Stg_hold_marker_hold_player(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     VECTOR sc;
     u32 *m;
 

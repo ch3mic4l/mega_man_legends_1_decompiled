@@ -245,7 +245,7 @@ PS1_LAYOUT(St04CamObj, 0x4C);
  * Restore the player and retire the scene actor. */
 void Stg_step_north_gate_camera(StgRec *actor) {
     St04CamObj *camera = (St04CamObj *)Camera_eye_object;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     SVECTOR *target_pos;
     s32 heading_delta;
     /* Shared unused slot: the sibling Stg_tile_cube_flatten (in this file; frame 0x30, registers saved at sp+0x28/0x2C, unused sp+0x10..0x27)
@@ -873,7 +873,7 @@ extern u8 St04_saved_camera_f03;
  * f30 = followDistance, clears the player's f184 and bit 0x80 of fBD, sets the flag bit 0x02 again and sets bits 0x11 of the tail's flags. */
 void St04_step_face_player_message(StgRec *obj) {
     StgSub64 *tail = (StgSub64 *)&obj->sub;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 turn;
 
     switch (obj->state) {
@@ -1042,7 +1042,7 @@ s32 St04_apply_hit_damage(StgRec *obj) {
 
 /* Selected-object reaction: when this record is the selected one, start state 1 at f09, set bit 0x80 of Player_work fBD and clear bit 0x10 of the sub group's flags; always returns 1. */
 s32 St04_start_face_player_message_when_bound(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (D_800B5334 == PS1_A(rec)) {
         rec->f09 = 1;
@@ -1078,7 +1078,7 @@ void St04_init_north_gate_tutorial_actor(StgRec *arg0);
 /* Run the north gate tutorial actor's two lines. When the gate cue
  * arrives, turn toward the exit, walk out and release the actor. */
 void Stg_step_north_gate_tutorial_actor(StgRec *obj) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     SVECTOR *exit_pos;
     s32 turn;
 
@@ -1559,7 +1559,7 @@ void Stg_step_thrown_object(StgRec *obj) {
     if (*(u32 *)((u8 *)obj + 0xBC) & 0x20000000) { /* PS1-layout */
         s32 horizontal_speed = (rand() & 0xF) + 0x20;
         s32 vertical_speed = (rand() & 0xF) + 0x28;
-        s16 *heading = &((PL_WORK *)D_800B51B0)->rot.y;
+        s16 *heading = &((PL_WORK *)Player_work)->rot.y;
         obj->vel_x = (-rsin(*heading) * horizontal_speed) >> 4;
         obj->vel_y = -vertical_speed * 0x100;
         obj->vel_z = (-rcos(*heading) * horizontal_speed) >> 4;
@@ -2004,7 +2004,7 @@ s32 Actor_end_check(u8 *);
  * message (Moji_start_row_message modes 0 / 1) and sets scene flag 0x400 + f0C, else the empty message (mode 2); then waits for the message window
  * (D_80098A58 mask 0x08000000) and releases the player (Actor_work_clear). The same function as st05's Stg_award_a_give (identical asm: tools/families.py). */
 void Stg_award_a_give(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     /* NEEDED (formlint): local `v`: s8 -> s32: 24 differing lines, size 480 -> 476 B. */
     s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */
     u32 n;

@@ -298,7 +298,7 @@ void Stg_facing_check(StgRec *obj) {
             if (D_800B5334 == PS1_A(obj)) {
                 D_800B5334 = 0;
                 if ((((((((u16)D_800B5206[0]) & 0xFFF) - (*(u16 *)((u8 *)obj + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
-                    Player_post_request((s32)PS1_A(D_800B51B0), 0, 0, 0xD2);
+                    Player_post_request((s32)PS1_A(Player_work), 0, 0, 0xD2);
                     obj->state = 1;
                 }
             }
@@ -325,10 +325,10 @@ void Stg_facing_check(StgRec *obj) {
     }
 }
 
-/* Switch on state. 0: the words at +0x44 and +0x48 = 0, state++, then as case 1. 1: if the word at +0x184 of the player work (D_800B51B0) == the rec address: Player_post_request(rec pos, 0, 0, f0C), state++. 2: if D_800987B0[0] == 0: state = 1.
+/* Switch on state. 0: the words at +0x44 and +0x48 = 0, state++, then as case 1. 1: if the word at +0x184 of the player work (Player_work) == the rec address: Player_post_request(rec pos, 0, 0, f0C), state++. 2: if D_800987B0[0] == 0: state = 1.
  * Slot 3 of the facing actor's f08 table (the second entry of St1b_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u32 record = obj->state;
     /* NEEDED (formlint): the & 0xFF mask; without it 10 differing lines, size 188 -> 184 B. */
     s32 state_index = record & 0xFF;
@@ -663,9 +663,9 @@ void Actor_work_clear(u8 *);
 void Stg_tile_script_step(StgRec *arg0);
 void Stg_tile_event_post_request(void);
 
-/* pl = the player work (D_800B51B0). Switch on f09. 0: if Actor_end_check(pl) != 0: pl kind = 3, pl f09 = 0, pl f448 = 0x30, the word at +0x0C of pl = 0, f09++. 1 and 4: Stg_tile_script_step(obj); if f0D == 4: f09++. 2: Stg_tile_event_post_request(), f09++. 3: if D_80098A58 mask 0x08000000 is clear: f0C = 2, f0D = 0, f0E = the byte at the address in St1b_tile_scripts[2], f09++. 5: Actor_work_clear(pl); pl f00 |= 2; Sce_flag_clear(0x60D); f0C = 1, f0D = 0, f0E = the byte at the address in St1b_tile_scripts[1]; f08 = 1. */
+/* pl = the player work (Player_work). Switch on f09. 0: if Actor_end_check(pl) != 0: pl kind = 3, pl f09 = 0, pl f448 = 0x30, the word at +0x0C of pl = 0, f09++. 1 and 4: Stg_tile_script_step(obj); if f0D == 4: f09++. 2: Stg_tile_event_post_request(), f09++. 3: if D_80098A58 mask 0x08000000 is clear: f0C = 2, f0D = 0, f0E = the byte at the address in St1b_tile_scripts[2], f09++. 5: Actor_work_clear(pl); pl f00 |= 2; Sce_flag_clear(0x60D); f0C = 1, f0D = 0, f0E = the byte at the address in St1b_tile_scripts[1]; f08 = 1. */
 void Stg_tile_script_event_run(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (obj->f09) {
     case 0:
@@ -883,7 +883,7 @@ extern u32 D_8008CE3C;
  * 0x30, 0x36 and 0x35 around two messages (Moji_start_slot_message, sound 0x13F) and refills its life to life_max
  * (Player_change_life); when the text ends hands the player back, returns to mode 1 and clears scene flag 0x60C. */
 void Stg_life_refill_run(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (rec->f09) {
     case 0:
@@ -926,7 +926,7 @@ void Stg_life_refill_run(StgRec *rec) {
         return;
     case 6:
         if (Camera_is_blending() == 0) {
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
             pl->f00 |= 2;
             pl->f184 = 0;
             rec->f08 = 1;

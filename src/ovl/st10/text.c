@@ -105,7 +105,7 @@ void Stg_entry_setup(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
     rect_off = STAGE_RECT_WORD(rect_off);
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
     if (Sce_flag_test(0x21B) == 0 && Sce_flag_test(0x21A) != 0 && D_800C1B72 >= 0xB) {
@@ -353,7 +353,7 @@ extern u8 St10_message_scene_camera_commands[];
  * +0xA4 is not 0xFF, calls the handler at +4 of that table with the record. */
 /* FAKEMATCH(ps1-split, edited body): R1 (2026-11-19) splits the countdown and cue-table address into their underlying bytes on PC. StgCueEnt names the flag byte and handler word at their original offsets. */
 void St10_step_message_scene_player_cues(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (rec->f06) {
     case 0:
@@ -542,8 +542,8 @@ void Stg_init_yass_scene_controller(void *obj) {
     linked_record->f06 &= 0xDF;
     linked_record = (StgRec *)Scene_spawn_record(base + 0x14); /* PS1-layout: the second 0x14-byte entry of the spawn-record table */
     linked_record->f06 &= 0xDF;
-    ((PL_WORK *)D_800B51B0)->kind = 3;
-    ((PL_WORK *)D_800B51B0)->f09 = 0;
+    ((PL_WORK *)Player_work)->kind = 3;
+    ((PL_WORK *)Player_work)->f09 = 0;
     D_800B51BC = 0;
 }
 
@@ -570,7 +570,7 @@ void Moji_stop_slot(s32);
 void St10_step_yass_scene_controller(StgRec *r) {
     switch (r->f04) {
     case 0:
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             Stg_init_yass_scene_controller(r);
             Camera_step_scene_script();
             r->f04 += 1;
@@ -586,7 +586,7 @@ void St10_step_yass_scene_controller(StgRec *r) {
         /* fallthrough */
     case 2:
         Stg_run_row_handler((StgHdlRec *)r);
-        Stg_cue_player_run((StgRec *)D_800B51B0);
+        Stg_cue_player_run((StgRec *)Player_work);
         Camera_step_scene_script();
         Scene_step_script_record();
         if (r->f04 == 2) {
@@ -602,9 +602,9 @@ void St10_step_yass_scene_controller(StgRec *r) {
         r->f04 += 1;
         break;
     case 11:
-        Actor_work_clear(D_800B51B0);
+        Actor_work_clear(Player_work);
         D_800A395C = 1;
-        ((PL_WORK *)D_800B51B0)->f00 |= 2;
+        ((PL_WORK *)Player_work)->f00 |= 2;
         Camera_reset_behind_player();
         r->f00 = 0;
         break;
@@ -1051,7 +1051,7 @@ void Stg_hopper_chase_player(StgRec *rec) {
     s32 hit;
     s32 height;
     StgSub *tail = &rec->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (rec->state) {
     case 0:
@@ -2084,11 +2084,11 @@ extern s8 D_800987B0[];
  * by at most the turn limit sub.f6 (Bearing_step_yaw, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
  * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
- * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
+ * first animation pick. Reads Player_work (the player record). Returns nothing.
  */
 void Stg_near_mode4_face_track(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
@@ -2222,11 +2222,11 @@ void Stg_near_mode5_face_begin(StgRec *obj) {
  * by at most the turn limit sub.f6 (Bearing_step_yaw, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
  * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
- * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
+ * first animation pick. Reads Player_work (the player record). Returns nothing.
  */
 void Stg_near_mode5_face_track(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
@@ -2280,7 +2280,7 @@ void Stg_near_mode6_run(StgRec *obj) {
 void Stg_near_mode6_begin(StgRec *rec) {
     StgSub *sub;
     u32 r;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 k;
 
     rec->sub.f4 = rec->f56;
@@ -2359,7 +2359,7 @@ extern s32 D_800A396C;
 void Stg_near_mode7_camera_begin(StgRec *obj) {
     s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
     SVECTOR from;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgSub *sub;
 
     obj->sub.f4 = obj->f56;
@@ -2388,7 +2388,7 @@ void Player_post_request(s32, s32, s32, s32);
  * When Camera_is_blending() is 0: Player_post_request(pos, 0xD, 0, (u8) f0C) and sub cnt++. Always f56 = (f56
  * + (s16) Bearing_step_yaw(pos, player pos, f56, sub f6)) & 0xFFF. */
 void Stg_near_mode7_request_post(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (Camera_is_blending() == 0) {
         Player_post_request((s32)PS1_A(&rec->pos), 0xD, 0, (u8)rec->f0C);
@@ -2430,7 +2430,7 @@ void Stg_near_mode7_play_wait(StgRec *obj) {
  * f2, sub flags |= 2 and f09 = f0D & 7. Always f56 = (f56 + (s16) delta) & 0xFFF. */
 void Stg_near_mode7_face_end(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 delta = Bearing_step_toward_angle(sub->f4, obj->f56, sub->f6);
 
     if ((s16)delta == 0 || ((u8)obj->f0D & 0x80)) {
@@ -2762,7 +2762,7 @@ void Stg_watch_turn_to_home_facing(StgRec *obj) {
  * In states 1 and 2 a zero first byte of Scene_work sets sub-record flag 0x01. */
 void Stg_watch_player_fidget(StgRec *rec) {
     StgSub *sub = &rec->sub;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     SVECTOR *pos;
     s32 d;
 
@@ -2811,13 +2811,13 @@ void Stg_watch_player_fidget(StgRec *rec) {
 s32 Stg_watcher_clear_player_selection(StgRec *record) {
     StgRec *obj;
 
-    obj = PS1_P(StgRec, ((PL_WORK *)D_800B51B0)->f184);
-    if (((PL_WORK *)D_800B51B0)->f184 == PS1_A(record)) {
+    obj = PS1_P(StgRec, ((PL_WORK *)Player_work)->f184);
+    if (((PL_WORK *)Player_work)->f184 == PS1_A(record)) {
         obj->f09 = 1;
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         /* PS1-layout: the flags halfword at +0x348 read through a raw view, not obj->sub.flags: through the named field cc1 hoists the player's f184 store above it */
         *(u16 *)((u8 *)obj + 0x348) &= 0xFFFD;
-        ((PL_WORK *)D_800B51B0)->f184 = 0;
+        ((PL_WORK *)Player_work)->f184 = 0;
         if (Game_stage[0] == STAGE_APPLE_MARKET) {
             Scene_start_transition(9);
             SCENE_STATE_BYTE = 1;

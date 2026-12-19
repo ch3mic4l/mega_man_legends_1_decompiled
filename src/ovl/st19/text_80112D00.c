@@ -408,7 +408,7 @@ extern u8 St19_saved_player_byte_171;
 
 void Math_round_fixed_to_s16(s32 *fix, s16 *pos);
 
-/* Switch on state (the player record is D_800B51B0).
+/* Switch on state (the player record is Player_work).
  * 0: when D_80098788[0] == 0 and Actor_end_check(player) != 0: player kind = 3, f09 = 1, savedFix = (0x02300000, 0xFFFF0000, 0x017C0000), fBD |= 0x10, Math_round_fixed_to_s16(&savedFix, &savedPos); f170 and f171 are kept in St19_saved_player_byte_170 and St19_saved_player_byte_171, then cleared; savedRot = (0, 0x400, 0); f448 = 0x30; Scene_add_fade_step(0xF), Camera_init_scene_motion(0, 0, 0), Pool_apply_flags(0x56, 0x80), Moji_work_stop_all(); state++.
  * 1: Stage_queue_sound_entry(0xB6, 1, 1), state++. 2: when Cd_is_busy() == 0: Cd_enqueue_4_id(0x20010014), state++. 3: when Cd_is_reading() != 0: f0C = 5, state++. 4: when --f0C == 0: state++.
  * 5: Fade_start_task(5), player f00 |= 2, state++, falls into 6: St19_setup_actor_cue_table(rec), state++, falls into 7: when Fade_timer == 0 and (the byte at cb == 0xFF or Scene_check_skip_request() != 0): Fade_start_task(0xB), state = 0xA. Falls into 10.
@@ -417,13 +417,13 @@ void Math_round_fixed_to_s16(s32 *fix, s16 *pos);
  * Wait for the callback, queue the Old City request and restore the saved player fields. */
 void St19_step_cd_cued_scene(StgHdlRec *handler) {
     TitleCtl *scene = (TitleCtl *)handler;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     u8 saved_f170; /* u8: a full-width local (u32 or s32) differs by 1 line, same size (score 200) */
     u8 saved_f171; /* u8 as lo170: a full-width local differs by 1 line, same size (score 200) */
 
     switch (scene->state) {
     case 0:
-        if (D_80098788[0] == 0 && Actor_end_check(D_800B51B0) != 0) {
+        if (D_80098788[0] == 0 && Actor_end_check(Player_work) != 0) {
             player->kind = 3;
             player->f09 = 1;
             player->savedFix.x = 0x02300000;
@@ -511,7 +511,7 @@ void St19_step_cd_cued_scene(StgHdlRec *handler) {
             player->savedRot.y = 0;
             Pool_apply_flags(0x56, 0x80);
             Cd_enqueue_2(0, 1, 0);
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
         }
         break;
     default:

@@ -36,7 +36,7 @@ void Nearobj_collide_pairs(void) {
 
     Draw_timer_last[0] = VSync(1);
     Nearobj_pick_screen_centre();
-    Nearobj_target = Nearobj_pick_nearest(D_800B51B0);
+    Nearobj_target = Nearobj_pick_nearest(Player_work);
     n = Nearobj_count[0];
     Nearobj_count[0] = 0;
     if (n < 2) {
@@ -72,7 +72,7 @@ void Nearobj_collide_pairs(void) {
 
     PS1_DRAW_TIMER_LAST() = VSync(1);
     Nearobj_pick_screen_centre();
-    Nearobj_target = Nearobj_pick_nearest(D_800B51B0);
+    Nearobj_target = Nearobj_pick_nearest(Player_work);
     n = Nearobj_count[0];
     Nearobj_clear_count[0] = 0;
     if (n < 2) {
@@ -254,7 +254,7 @@ void Nearobj_project_and_clear_vertices(void);
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 
-/* For the player record (D_800B51B0; the loop's own test stops it after one record, as the original's does) it projects the record's position
+/* For the player record (Player_work; the loop's own test stops it after one record, as the original's does) it projects the record's position
  * (+0x14) and, over the Nearobj_count near records (joined pairs, bits 10..9 of the flag halfword, are replaced by their midpoint), keeps the two
  * records whose projection lies closest to the screen's centre column (0xA0): the first with the depth under 0x500 inside the small window
  * (x 0x83..0xBD, y 1..0xEF), the second inside the window Nearobj_pick_windows for the mode (Player_mode8_pick_window while D_800B5320 is 8) -- both deeper than the
@@ -262,7 +262,7 @@ void Nearobj_project_and_clear_vertices(void);
  * about each choice (or none) under the record's flag bits 5 and 4. The call gets the last tested point, not the kept one (as in the original). */
 #ifdef NON_MATCHING
 void Nearobj_pick_screen_centre(void) {
-    u32 off;  /* byte offset of the player record in D_800B51B0 (0 for the one record) */
+    u32 off;  /* byte offset of the player record in Player_work (0 for the one record) */
     s8 *flp;  /* that record's flag byte f174: the loop's second walker, as in the asm */
     u32 n;
     s32 mode;
@@ -280,22 +280,22 @@ void Nearobj_pick_screen_centre(void) {
     } else {
         mode = 0;
     }
-    flp = (s8 *)&((PL_WORK *)D_800B51B0)->f174;
+    flp = (s8 *)&((PL_WORK *)Player_work)->f174;
     off = 0;
     do {
-        if (((PL_WORK *)(D_800B51B0 + off))->f00 & 1) { /* PS1-layout: Player_work's record at byte offset off */
+        if (((PL_WORK *)(Player_work + off))->f00 & 1) { /* PS1-layout: Player_work's record at byte offset off */
             bestB = 0x7FFFFFFF;
             bestA = 0x7FFFFFFF;
             idxB = -1;
             idxA = -1;
             gte_ctc2_rt(SPAD(0x08));
             gte_ctc2_tr(SPAD(0x08));
-            if (flp != (s8 *)&((PL_WORK *)D_800B51B0)->f174) {
+            if (flp != (s8 *)&((PL_WORK *)Player_work)->f174) {
                 cls = Nearobj_class_mask_mode1;
             } else {
                 cls = Nearobj_class_mask_mode0;
             }
-            gte_ldv0(&((PL_WORK *)(D_800B51B0 + off))->pos); /* PS1-layout: as above */
+            gte_ldv0(&((PL_WORK *)(Player_work + off))->pos); /* PS1-layout: as above */
             gte_ld_wait();
             gte_rtps();
             gte_mfc2_sz3q(&zbase);
@@ -341,25 +341,25 @@ void Nearobj_pick_screen_centre(void) {
             if (idxA >= 0) {
                 s32 pad_after[2]; /* frame-pad: 8 unused bytes, only for the original's frame */
                 if (*flp & 0x20) {
-                    Player_start_hit_effect(&cur, 1, D_800B51B0 + off /* PS1-layout */, idxA, 0);
+                    Player_start_hit_effect(&cur, 1, Player_work + off /* PS1-layout */, idxA, 0);
                 }
             } else if (*flp & 0x20) {
-                Player_start_hit_effect(&cur, 0, D_800B51B0 + off /* PS1-layout */, -1, 0);
+                Player_start_hit_effect(&cur, 0, Player_work + off /* PS1-layout */, -1, 0);
             }
             if (idxB >= 0) {
                 if (*flp & 0x10) {
-                    Player_start_hit_effect(&cur, 1, D_800B51B0 + off /* PS1-layout */, idxB, 1);
+                    Player_start_hit_effect(&cur, 1, Player_work + off /* PS1-layout */, idxB, 1);
                 }
             } else if (*flp & 0x10) {
-                Player_start_hit_effect(&cur, 0, D_800B51B0 + off /* PS1-layout */, -1, 1);
+                Player_start_hit_effect(&cur, 0, Player_work + off /* PS1-layout */, -1, 1);
             }
         }
         flp += sizeof(PL_WORK);
         off += sizeof(PL_WORK);
-    } while (flp == (s8 *)&((PL_WORK *)D_800B51B0)->f174);
+    } while (flp == (s8 *)&((PL_WORK *)Player_work)->f174);
 }
 #else
-extern PL_WORK Player_work_arr[] __asm__("D_800B51B0");
+extern PL_WORK Player_work_arr[] __asm__("Player_work");
 /* PS1EXACT(FM8-R R1 / D7): index a typed player alias and keep the one-use flags pointer and frame padding. */
 void Nearobj_pick_screen_centre(void) {
     u32 i;

@@ -128,7 +128,7 @@ s32 Actor_end_check(u8 *);
 void St0b_step_lake_scene_intro(StgRec *r) {
     PL_WORK *pl;
 
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (r->f05) {
     case 0:
         Pool_apply_flags(0x7E, 0x80);
@@ -231,7 +231,7 @@ void St0b_finish_lake_boat_arrival(StgRec *scene) {
             Fog_first_setup();
             D_800A395C = 1;
             Camera_reset_to_player();
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
             scene->f05 = scene->f05 + 1;
             break;
         case 2:
@@ -246,9 +246,9 @@ void St0b_finish_lake_boat_arrival(StgRec *scene) {
             D_800C356D = 0;
             D_800C3571 = 0xFF;
             D_800C3570 = 2;
-            ((PL_WORK *)D_800B51B0)->carry = 0;
+            ((PL_WORK *)Player_work)->carry = 0;
             D_800C1B93[0] = 0;
-            player = (PL_WORK *)D_800B51B0;
+            player = (PL_WORK *)Player_work;
             player->f00 |= 3;
             Game_advance_pending_chapter();
             scene->f00 = 0;
@@ -715,7 +715,7 @@ void St0b_step_entry_scene_table_switch(StgRec *r) {
     PL_WORK *pl;
     u8 *obj;
 
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (r->f05) {
     case 0:
         if (Actor_end_check((u8 *)pl) != 0) {
@@ -809,7 +809,7 @@ void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
                 Fog_first_setup();
             }
             Scene_advance_script_record();
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
             D_800A395C = 1;
             Camera_reset_to_player();
             Cd_enqueue_2(0, 1, 0);
@@ -829,9 +829,9 @@ void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
         D_800C356D = 0;
         D_800C3571 = 0xFF;
         D_800C3570 = 2;
-        ((PL_WORK *)D_800B51B0)->carry = 0;
+        ((PL_WORK *)Player_work)->carry = 0;
         D_800C1B93[0] = 0;
-        player = (PL_WORK *)D_800B51B0;
+        player = (PL_WORK *)Player_work;
         player->f00 |= 3;
         Sce_flag_clear(0x1F);
         scene->f00 = 0;
@@ -2136,7 +2136,7 @@ void Stg_update_multi_part_actor(StgRec *obj) {
     StgMultipartActor *actor = (StgMultipartActor *)obj;
     StgMultipartTail *tail = &actor->tail;
     StgMultipartActor *companion;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     int i;
     u32 value; /* the colour 0x4210, then the mode byte f09 (one local for both: see the marker above) */
     u32 *handlers;
@@ -2360,7 +2360,7 @@ void St0b_step_multipart_actor_approach_cues(StgRec *rec) {
     PL_WORK *pl;
     u32 st = rec->state;
 
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (st) {
     case 0:
         rec->state += 1;
@@ -2405,7 +2405,7 @@ void Stg_step_lake_actor_animation_attack(StgRec *rec) {
     s32 idx;
     StgFx *fx;
     u8 *src;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (rec->state) {
     case 0:
@@ -2475,7 +2475,7 @@ void St0b_step_timed_player_chase(StgRec *rec) {
 
     u32 st = rec->state;
 
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (st) {
     case 0:
         rec->state++;
@@ -2569,7 +2569,7 @@ void Stg_waypoint_component_step(StgRec *obj) {
     StgWalkerActor *actor = (StgWalkerActor *)obj;
     StgWalkerActorTail *tail = &actor->tail;
     StgPos *target;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 pz;
     s32 turn;
     s32 n; /* state 1: the x offset from the waypoint; state 2: the index into the part list (one register in the asm, a1) */
@@ -2708,7 +2708,7 @@ s32 Math_horizontal_distance(s16 *, s16 *);
 void St0b_step_turret_sweep_fire(StgRec *rec) {
     St0bTurretBlock *blk = PS1_P(St0bTurretBlock, PS1_A(rec) + 0x380);
     St0bTurretEntry *entry = PS1_P(St0bTurretEntry, PS1_A(blk->entries) + blk->index * 8); /* PS1-layout: unbounded index */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgMove *shot;
     s32 aim;
 
@@ -2844,7 +2844,7 @@ extern s16 St0b_lake_child_side_offset;
  * the spawn flag is set and resets after the descriptor's cooldown. */
 void Stg_step_lake_child_spawn(StgRec *rec) {
     StgSub380 *sub = (StgSub380 *)((u8 *)rec + 0x380); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgSpawnSeq *seq = &sub->seq;
     StgRec *spawned;
     StgRec *child;
@@ -3121,7 +3121,7 @@ s32 St0b_spawn_offset_child(StgRec *rec, s32 positive_z) {
         child->f00 = 1;
         child->f03 = 4;
         child->f02 = 0;
-        child->fB8 = PS1_A(&((PL_WORK *)D_800B51B0)->f3A8);
+        child->fB8 = PS1_A(&((PL_WORK *)Player_work)->f3A8);
         motion->pos = *(StgPos *)&rec->f180[2];
         motion->fix.x = (u32)motion->pos.x << 16;
         motion->fix.y = (u32)motion->pos.y << 16;
@@ -3160,7 +3160,7 @@ void Stg_fx_spawn_radial_burst(s32, s32, s32, StgPos *);
  * calls Camera_set_shake_from_distance(0x10, 0x400, 0x2000, the record's pos at +0x14) and Stg_fx_spawn_radial_burst(1, 0, 8,
  * that position). */
 void St0b_spawn_burst_near_player(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgPos *pos = (StgPos *)((u8 *)rec + 0x3C8); /* PS1-layout */
     StgFx *fx;
     s32 dist;
@@ -4235,11 +4235,11 @@ extern s8 D_800987B0[];
  * by at most the turn limit sub.f6 (Bearing_step_yaw, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
  * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
- * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
+ * first animation pick. Reads Player_work (the player record). Returns nothing.
  */
 void Stg_near_mode4_face_track(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
@@ -4370,11 +4370,11 @@ void Stg_near_mode5_face_begin(StgRec *obj) {
  * by at most the turn limit sub.f6 (Bearing_step_yaw, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
  * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
- * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
+ * first animation pick. Reads Player_work (the player record). Returns nothing.
  */
 void Stg_near_mode5_face_track(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
@@ -4428,7 +4428,7 @@ void Stg_near_mode6_run(StgRec *obj) {
 void Stg_near_mode6_begin(StgRec *rec) {
     StgSub *sub;
     u32 r;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 k;
 
     rec->sub.f4 = rec->f56;
@@ -4509,7 +4509,7 @@ extern s32 D_800A396C;
 void Stg_near_mode7_camera_begin(StgRec *rec) {
     s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
     SVECTOR from;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgSub *sub;
 
     rec->sub.f4 = rec->f56;
@@ -4538,7 +4538,7 @@ void Player_post_request(s32, s32, s32, s32);
  * When Camera_is_blending() is 0, calls Player_post_request(pos, 0xD, 0, f0C) and increments sub.cnt. Always
  * adds (s16)Bearing_step_yaw(pos, player pos, f56, sub.f6) to f56, masked 0xFFF. */
 void Stg_near_mode7_request_post(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (Camera_is_blending() == 0) {
         Player_post_request((s32)PS1_A(&rec->pos), 0xD, 0, (u8)rec->f0C);
@@ -4582,7 +4582,7 @@ void Stg_near_mode7_play_wait(StgRec *rec) {
  * 0xFFF. */
 void Stg_near_mode7_face_end(StgRec *rec) {
     StgSub *sub = &rec->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 delta = Bearing_step_toward_angle(sub->f4, rec->f56, sub->f6);
 
     if ((s16)delta == 0 || ((u8)rec->f0D & 0x80)) {

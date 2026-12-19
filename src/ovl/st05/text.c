@@ -413,7 +413,7 @@ void St05_finish_title_player_handoff(StgRec *rec) {
     u8 *player_mode;
     VECTOR camera_position;
 
-    St05_player_work_addr = PS1_A(D_800B51B0);
+    St05_player_work_addr = PS1_A(Player_work);
     switch (rec->f04) {
     case 0:
         Title_init_object_tables(rec);
@@ -469,7 +469,7 @@ void St05_finish_title_player_handoff(StgRec *rec) {
         PS1_P(PL_WORK, St05_player_work_addr)->rot.y = 0x64;
         Math_round_fixed_to_s16(((PlSavedMotionArr *)PS1_P(PL_WORK, St05_player_work_addr))->savedFix.values, ((PlSavedMotionArr *)PS1_P(PL_WORK, St05_player_work_addr))->savedPos.values);
         Math_round_fixed_to_s16(((StgMotionArr *)PS1_P(PL_WORK, St05_player_work_addr))->fix.values, ((StgMotionArr *)PS1_P(PL_WORK, St05_player_work_addr))->pos.values);
-        player_mode = &((PL_WORK *)D_800B51B0)->f09; /* the original holds this interior pointer across the calls below; PL_BASE_FROM_F09 steps back to the base */
+        player_mode = &((PL_WORK *)Player_work)->f09; /* the original holds this interior pointer across the calls below; PL_BASE_FROM_F09 steps back to the base */
         *player_mode += 1;
         PS1_P(PL_WORK, St05_player_work_addr)->f00 |= 2;
         camera_position.vx = D_800B51C4[0];
@@ -486,7 +486,7 @@ void St05_finish_title_player_handoff(StgRec *rec) {
             Pool_defer_class20_free(PS1_P(u8, rec->f28));
         }
         D_800AD146 = 0x7F;
-        Actor_work_clear(PL_BASE_FROM_F09((PL_WORK *)D_800B51B0, player_mode));
+        Actor_work_clear(PL_BASE_FROM_F09((PL_WORK *)Player_work, player_mode));
         break;
     }
 }
@@ -556,7 +556,7 @@ void Title_step_disc_loader(StgRec *loader) {
     phase = loader->f04;
     switch (phase) {
     case 0:
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             St05_init_title_scene_script(loader);
             loader->f04 += 1;
             return;
@@ -719,7 +719,7 @@ extern u8 St05_place_player_camera_commands[];
  * and f0A to D_800A395A / D_800A395B and calls Sound_queue_command(6, 0, 0) after clearing f00. What the scene is is not known. The stores to the object's fB0 and f6E are not guarded in the original
  * (a null object would write to low RAM); the pool does not run out here. */
 void Title_step_place_player_after_load(StgRec *record) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgRec *obj;
 
     switch (record->f06) {
@@ -808,7 +808,7 @@ extern s16 D_800B51B8;
 void Title_request_stream_55(TitleCtl *controller) {
     StgHdlRec *handler = (StgHdlRec *)controller;
     StgRec *scene = (StgRec *)handler;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     if (scene->f10 == 0) {
         D_800B51B8 = 3;
@@ -1014,7 +1014,7 @@ void St05_step_title_scene_channel_ramp(TitleCtl *header) {
     /* NEEDED (formlint): local `channel1_value`: s8 -> s32: 41 differing lines, size 384 -> 380 B. */
     s8 channel1_value;
 
-    player = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)Player_work;
     linked_obj = PS1_P(StgRec, ((StgRec *)ctl)->f24);
     timer = ((StgRec *)ctl)->f10;
     if (timer == 0) {
@@ -1088,7 +1088,7 @@ void Title_step_scene_player_arc(TitleCtl *controller) {
     StgRec *actor;
     PL_WORK *player;
 
-    player = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)Player_work;
     actor = PS1_P(StgRec, ((StgRec *)controller)->f24);
     if (((StgRec *)controller)->f10 == 0) {
         actor->f09 = 6;
@@ -1130,7 +1130,7 @@ void Title_finish_scene_player_arc(TitleCtl *controller) {
     PL_WORK *player;
     StgRec *actor;
 
-    player = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)Player_work;
     actor = PS1_P(StgRec, ((StgRec *)controller)->f24);
     if (((StgRec *)controller)->f10 == 0) {
         D_800B55F8 = 0;
@@ -1148,7 +1148,7 @@ void Title_finish_scene_player_arc(TitleCtl *controller) {
 void Title_place_linked_scene_actor(TitleCtl *controller) {
     StgRec *placed_actor = PS1_P(StgRec, controller->f2C);
     StgRec *linked_actor = PS1_P(StgRec, controller->obj2);
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     if (controller->f10 == 0) {
         placed_actor->pos.x = 0x400;
@@ -1177,7 +1177,7 @@ extern u16 St05_player_cue_f169;
  * In the selected segments, set the player action and advance the two cue
  * words from the frame count and the cue cycle. */
 void Stg_step_scene_actor_cues(TitleCtl *controller) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     StgRec *actor = PS1_P(StgRec, ((StgRec *)controller)->f2C);
 
     if (((StgRec *)controller)->f10 == 0) {
@@ -1260,8 +1260,8 @@ void Stg_step_scene_actor_cues(TitleCtl *controller) {
             St05_player_cue_tick += 1;
         }
     }
-    ((PL_WORK *)D_800B51B0)->f168 = St05_player_cue_f168;
-    ((PL_WORK *)D_800B51B0)->f169 = St05_player_cue_f169;
+    ((PL_WORK *)Player_work)->f168 = St05_player_cue_f168;
+    ((PL_WORK *)Player_work)->f169 = St05_player_cue_f169;
 }
 
 /* Handler step on f10. At 0: the record at f2C gets f0D = 1 and f0E += 1. At 0x122: Pool_defer_class40_free on that record and the
@@ -1356,7 +1356,7 @@ extern u8 St05_entry_scene_cues[];
 /* Waits for the player to be ready, then installs the scene tables
  * and puts the player in the opening pose before advancing the phase. */
 void St05_step_scene_entry_player_setup(StgRec *ctl) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (ctl->f05) {
     case 0:
@@ -1403,7 +1403,7 @@ void Hud_rows_clear(void);
 /* Coordinates the intro player walk and actor motion. The late phase
  * restores both poses and waits on the next scene callback. */
 void Stg_step_intro_scene_phase(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     PL_WORK *player_pose; /* a second name for the player record (permuter): it moves the load of f00 above the f448 store */
     StgRec *actor; /* the part the intro moves (the object at f24) */
 
@@ -1532,7 +1532,7 @@ void St05_finish_intro_scene(StgRec *obj) {
             Pool_apply_flags(0x56, 0x80);
             Cd_enqueue_2(0, 1, 0);
             St05_select_cursor_cue_scripts(0);
-            St05_step_cursor_cue_scripts(D_800B51B0);
+            St05_step_cursor_cue_scripts(Player_work);
             obj->f05 = obj->f05 + 1;
             return;
         case 1:
@@ -1542,7 +1542,7 @@ void St05_finish_intro_scene(StgRec *obj) {
     }
     return;
 finish:
-    Actor_work_clear(D_800B51B0);
+    Actor_work_clear(Player_work);
     D_800A395C = 1;
     Camera_reset_to_player();
     obj->f00 = 0;
@@ -1555,7 +1555,7 @@ extern u16 D_800C0F96[];
  * to finish before queuing the next CD chunk. Each waypoint advances its own
  * state so cc1 keeps the three pose-save blocks separate. */
 void Stg_step_intro_player_walk(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     D_800C0F96[0] = 0;
     switch (scene->state) {
@@ -1707,7 +1707,7 @@ void St05_idle_intro_cue_0(TitleCtl *ctl) {}
  * scripts at their scheduled frames, ticking both cursors on every call. */
 void St05_step_intro_cursor_cues(TitleCtl *header) {
     StgRec *scene = (StgRec *)header;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     if (scene->f10 == 0) {
         D_800B55F8 = 0x88;
@@ -1731,7 +1731,7 @@ void St05_finish_intro_cursor_cues(TitleCtl *header) {
     if (scene->f10 == 0) {
         D_800B5318 = 0;
         D_800B5319 = 0;
-        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
+        ((PL_WORK *)Player_work)->f00 &= 0xFD;
         St05_advance_intro_actor_mode(scene);
     }
 }
@@ -1869,7 +1869,7 @@ void Sce_flag_clear(u32 n);
  * saves the player pose and requests message 0x28. Once that message clears, it
  * returns player control, retires the scene slot and sets flags 0x620 and 0x52D. */
 void Stg_step_attack_item_scene(TitleCtl *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (scene->f06) {
     case 0:
@@ -1951,7 +1951,7 @@ void Stg_scene_slot_stop(s32);
 void Stg_scene_slots_reset(void);
 
 /* A state handler of the title controller's table (St05_scene_0C_0E_state_handlers). Matching: the player record's address is a local (`player`, held in s1 for
- * the whole function; with D_800B51B0 written at each use, the FUNCTIONAL form: 62 differing lines, 888 vs 856 B); the switch's table
+ * the whole function; with Player_work written at each use, the FUNCTIONAL form: 62 differing lines, 888 vs 856 B); the switch's table
  * jtbl_801000CC is this object's .rodata since m7-ovljtbl. Equivalence test (kept): src/pc/functest/st05_Stg_step_title_continue.c. The Continue
  * path runs 0 (the player's record is in), 1..2 (the CD and the flag 0x60F), 3 (the callback record answers 9), 4 (a 30-frame wait),
  * 5 (the player's start vectors) and 6 (the last set-up), 7 (back to the stage); after the switch the callback record's per-frame code runs
@@ -1960,7 +1960,7 @@ void Stg_scene_slots_reset(void);
  * Install the scene callbacks, wait for the CD and event flag,
  * then set the player's entry position and release control. */
 void Stg_step_title_continue(TitleCtl *controller) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (controller->f06) {
     case 0:
@@ -2074,7 +2074,7 @@ PS1_LAYOUT(StepTimer, 0xA);
  * the first actor's deployment (raid handler 9). */
 void Stg_step_raid_player_approach(StgHdlRec *handler) {
     StepTimer *sequence = (StepTimer *)handler; /* PS1-layout */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (sequence->state) {
     case 0:
@@ -2144,7 +2144,7 @@ extern u32 St05_spawned_slot_actors[];
  * Signals the second deployment through cue 0x608. */
 void Stg_step_raid_deploy_actor_1(StgHdlRec *handler) {
     StgStepRec *step_record = (StgStepRec *)handler; /* PS1-layout */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     StgRec *actor;
 
     switch (step_record->step) {
@@ -2229,7 +2229,7 @@ PS1_LAYOUT(StgWords4, 0x10);
    8: at 0 St05_spawned_slot_1_actor state = 4, St05_spawned_slot_3_actor f0F |= 0x10, Stg_scene_slot_stop(2). */
 void Stg_step_raid_deploy_actor_2(StgHdlRec *handler) {
     StgStepRec *step_record = (StgStepRec *)handler; /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgRec *dst;
     StgRec *src;
     /* NEEDED (formlint): local `t`: u16 -> u32: 1 differing line. */
@@ -2324,7 +2324,7 @@ extern u32 St05_spawned_slot_4_actor;
  * in place, signals the next sequence through cue 0x60F. */
 void Stg_step_raid_deploy_actor_3(StgHdlRec *handler) {
     StgStepRec *step_record = (StgStepRec *)handler; /* PS1-layout */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     StgRec *actor;
 
     switch (step_record->step) {
@@ -2412,7 +2412,7 @@ void Stg_step_raid_deploy_actor_3(StgHdlRec *handler) {
  * Also runs from the title controller's four-slot scene setup. */
 void Stg_step_raid_intro_player(StgHdlRec *handler) {
     StepTimer *step = (StepTimer *)handler; /* PS1-layout */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (step->state) {
     case 0:
@@ -2874,7 +2874,7 @@ extern u8 St05_title_controller_camera_commands[];
 /* Set up the player, dialogue and four scene slots for the title controller.
  * Advance the callback and return the player and slots on completion or skip. */
 void Stg_step_title_controller_scene(TitleCtl *controller) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (controller->f06) {
     case 0:

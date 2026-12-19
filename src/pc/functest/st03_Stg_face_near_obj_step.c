@@ -46,7 +46,7 @@ static u8 keep_ram[PS1_RAM_SIZE];
 static u8 keep_scr[PS1_SCRATCH_SIZE];
 static u8 want_ram[PS1_RAM_SIZE];
 
-/* the near-object ids and the physical offsets of their objects, by hand: pool base + slot * record size (Nearobj_lookup_id's C and asm: class 0x00 D_800B51B0 stride 0x5F4 slots id&0xF; 0x10
+/* the near-object ids and the physical offsets of their objects, by hand: pool base + slot * record size (Nearobj_lookup_id's C and asm: class 0x00 Player_work stride 0x5F4 slots id&0xF; 0x10
  * Pool_child_effect_records 0x10C &0xF; 0x20 D_8009F108 0x3C0 &0x1F; 0x40 Pool_class40_records 0x5A4 &0x1F; 0x60 Pool_class60_records 0x10C &0x1F; 0x80 (and 0xA0) Pool_class80_records 0x48 &0x3F; 0xC0 Pool_classC0_records 0x24 &0x1F; 0xE0 Pool_classE0_records 0x50
  * &0x1F; the class of an id below 0x20 is id & 0x10, else id & 0xE0 with 0xA0 read as 0x80) */
 typedef struct {

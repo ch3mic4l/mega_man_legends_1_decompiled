@@ -400,7 +400,7 @@ extern u32 St0b_encounter_kind_32_actors[8];
 /* Progress through the spawn tables when the encounter is ready for another wave.
  * Play the timed cues and hand off to the scene exit after the last group. */
 void Stg_lake_step_spawn_waves(StgRec *owner) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 ready;
     s32 slot;
     s32 ticks;
@@ -617,7 +617,7 @@ extern u8 D_80098788;
  * 3: when Fade_timer and D_80098788 are both 0: Hud_row5_clear(), state++. 4: when Actor_end_check(pl) is not 0: kind = 3, f09 = 0 of the player, state++.
  * 5: f76, f449 and the halfwords at 0x44, 0x46 and 0x48 of the player = 0, mask 0x03 of its f00 cleared, Sce_flag_set(0x1B), f08 = 2, f09 = 0, state = 0. */
 void Stg_lake_finish_spawn_waves(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     switch (rec->state) {
     case 0:
         if (Stg_health_bar_lock_if_alive() != 0) {
@@ -723,7 +723,7 @@ extern u32 D_800C1C84[];
 /* Stop the active audio when needed and play the next cue.
  * Flag 0x604 selects the scene exit or the next encounter. */
 void Stg_lake_step_encounter_branch(StgRec *controller) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     switch (controller->state) {
     case 0:
         if (Stg_health_bar_lock_if_alive() != 0) {
@@ -823,7 +823,7 @@ extern u32 St0b_kind_0C_actor;
 /* Register the encounter's HUD row and wait for the tracked actor to lose its HP.
  * Run the exit cues and set scene flag 0x1D when the player is ready. */
 void Stg_lake_step_hud_encounter(StgRec *controller) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     switch (controller->state) {
     case 0:
         if (D_800C1B61[0] == 3) {
@@ -915,12 +915,12 @@ extern s8 D_800B5325;
 extern s8 D_800B55F9;
 extern s8 D_800C1B11;
 
-/* 0: Actor_action_flags_reset(D_800B51B0), D_800B55F9 = 1, D_800B5325 = 0, Sound_request_mix_fade(0x10); when mask 0x8000000 of D_80098A58 is set, Moji_stop_slot(0) and Cd_enqueue_2(0, 1, 0);
+/* 0: Actor_action_flags_reset(Player_work), D_800B55F9 = 1, D_800B5325 = 0, Sound_request_mix_fade(0x10); when mask 0x8000000 of D_80098A58 is set, Moji_stop_slot(0) and Cd_enqueue_2(0, 1, 0);
  * Moji_start_stage_message(0, 0x12), state++. 1: when that mask is clear: Sound_queue_command(0x101, 0, 0), D_800C1B10 = 10, D_800C1B11 = 0, f08 = 2, f09 = 0, state = 0. */
 void St0b_show_message_12_then_set_game_work_0A(StgRec *h) {
     switch (h->state) {
     case 0:
-        Actor_action_flags_reset(D_800B51B0);
+        Actor_action_flags_reset(Player_work);
         D_800B55F9 = 1;
         D_800B5325 = 0;
         Sound_request_mix_fade(0x10);
@@ -1547,7 +1547,7 @@ void Stg_cue_player_run(u8 *player) {
  * stage 0xB: x = z = 0xFE000000, y = 0xFEFF0000; other stages: x = 0x0C000000, z = 0x14000000, y = 0xFFFF0000. When f10 is 0xA, sets the player's f0C = 1 and f0D = 0. */
 void Stg_cue_request_entry_place_player(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (rec->f10 == 0) {
         if (*Game_stage == STAGE_LAKE_JYUN) {
@@ -1612,7 +1612,7 @@ void Stg_cue_request_entry_and_spawn_fx(StgHdlRec *h) {
 /* By f10. 0: Stg_request_entry_in_current_stage(2) if *Game_stage is 0xB, else Stg_request_entry_in_current_stage(0); f00 of the record at f24 &= 0xFD; the player's f0C = 3, f0D = 0.
  * 1: the player's f00 &= 0xFE. 0x14: the player's f00 |= 1. */
 void Stg_cue_request_entry_clear_link(StgHdlRec *h) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (((StgRec *)h)->f10 == 0) {
         if (Game_stage[0] == STAGE_LAKE_JYUN) {
@@ -1638,7 +1638,7 @@ void Stg_cue_request_entry_clear_link(StgHdlRec *h) {
  * the linked states and player f0C/f0D; the event identity is unknown. */
 void Stg_cue_request_entry_two_links(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     if (rec->f10 == 0) {
         PS1_P(StgRec, rec->f28)->f00 |= 2;
@@ -1694,7 +1694,7 @@ void Stg_stage_start_setup_cue_script(StgHdlRec *handler) {
         i += 1;
         p += 0x14; /* PS1-layout: 0x14-byte spawn records */
     } while (i < 10);
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     pl->kind = 3;
     pl->f09 = 1;
     STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);

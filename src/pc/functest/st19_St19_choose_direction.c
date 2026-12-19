@@ -31,7 +31,7 @@ void functest_st19_St19_choose_direction(void) {
     u8 saved_obj[sizeof(StgRec)], saved_pl[sizeof(PL_WORK)], saved_table[16], expected[sizeof(StgRec)], want_player[sizeof(PL_WORK)];
     FtBearing *old_bear = ft_hook_Bearing_between_svec; FtObjProbe *old_probe = ft_hook_Actor_probe_player_direction;
     unsigned ai, pattern, hit, enabled, i;
-    obj = (StgRec *)(ps1ram + REC); player = (PL_WORK *)D_800B51B0;
+    obj = (StgRec *)(ps1ram + REC); player = (PL_WORK *)Player_work;
     memcpy(saved_obj, obj, sizeof saved_obj); memcpy(saved_pl, player, sizeof saved_pl); memcpy(saved_table, ps1ram + TABLE, 16);
     ft_hook_Bearing_between_svec = bear; ft_hook_Actor_probe_player_direction = probe;
     for (ai = 0; ai < sizeof angles / sizeof angles[0]; ai++) for (pattern = 0; pattern < 16; pattern++) for (hit = 0; hit < 4; hit++) for (enabled = 0; enabled < 2; enabled++) {

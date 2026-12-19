@@ -936,7 +936,7 @@ void Stg_gunner_attack_step(StgRec *rec) {
 
     if ((rec->f3B4 & 0x10) || rec->f0B != 0) {
         if (rec->f0B < 2U) {
-            rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56 & 0xFFF, 0x20)) & 0xFFF;
+            rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, rec->f56 & 0xFFF, 0x20)) & 0xFFF;
         }
         if (rec->f0B == 0) {
             Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
@@ -1272,7 +1272,7 @@ void Stg_gunner_fire_shot(StgRec *rec, s32 mode) {
     tmp = (StgBurst *)Pool_take_class60_actor(); /* o = tmp comes after the locals below: assigning o here schedules its register copy before them */
     flags = mode;
     sub = (StgBurstSub *)((u8 *)rec + 0x348); /* PS1-layout */
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     o = tmp;
     e = (u8 *)rec + 0x1D8; /* PS1-layout */
     if (o != 0) {
@@ -1573,7 +1573,7 @@ void Stg_actor_variant_step_alt(u8 *h) {
     St1dGrpC4 *c4 = (St1dGrpC4 *)((u8 *)rec + 0xC4); /* PS1-layout: c4->f6 is fCA and sub + 0x3A is f382; the original reaches them through these pointers in some arms and by name in others (same bytes), and the register choice follows */
     u8 *cnt = (u8 *)rec + 0x1D8; /* PS1-layout: f1D8, f1DC, f1DD in the hit arm */
     StgBytes64 *p64 = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout: three bytes cleared as p64->f0..f2 and the byte at +0x66 read through it */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 dmg;
     s32 r;
     u8 a6; /* matching form: an unsigned byte copy of the signed fA6 (lbu, not lb); a word local changes one instruction byte */
@@ -2082,7 +2082,7 @@ void St1d_actor_turn_to_player_then_run(StgRec *rec) {
     rec->f387 = 1;
     if (rec->f385 != 0) {
         rec->f385--;
-        rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, 0x80)) & 0xFFF;
+        rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, rec->f56, 0x80)) & 0xFFF;
         return;
     }
     rec->anim_id = 2;
@@ -2112,7 +2112,7 @@ void St1d_actor_turn_to_player_then_run(StgRec *rec) {
  * record in the halfword at +0xC8 and calls Stg_actor_update_fade_alt; otherwise calls Stg_chase_player_timed. */
 void Stg_actor_approach_chase_alt(StgRec *rec) {
     /* f1DE is read twice below: cached in a local it gives 26 differing lines */
-    if ((Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x400) == 0) || (rec->f1DE == 0)) {
+    if ((Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&((PL_WORK *)Player_work)->fix, ((PL_WORK *)Player_work)->rot.y, 0x400) == 0) || (rec->f1DE == 0)) {
         if ((rec->f03 == 2) && (rec->f1DE == 0)) {
             rec->f09 = 5;
             rec->state = 0;
@@ -2255,7 +2255,7 @@ extern u32 D_80098844;
  * halfword of the step is 0, sets fAC = 3, mask 0x02 of fCA, calls Actor_anim_select_yaw_pose(rec, fAC, 0),
  * state = 1 and the halfword at +0xC8 = byte [0xB] of the D_80098844[f02] record. */
 void Stg_actor_close_face_player_alt(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 step;
     s32 model;
 

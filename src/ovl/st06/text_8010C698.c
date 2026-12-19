@@ -29,7 +29,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 param) {
     s32 ground_y3;
     s32 turn_8;
     u8 *sub = (u8 *)actor + 0x348; /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u32 anim_frame;
     s32 actor_y;
 
@@ -175,7 +175,7 @@ s32 Stg_talk_npc_wait_select(StgRec *);
  * Camera_is_blending() is 0 clears mask 0x40 of the player's byte +0xBD, ORs 2 into its f00 and returns to mode 1.
  * Slot 1 of the two-entry actor handler table St06_actor_slot_handlers. */
 void Stg_talk_npc_step(StgRec *r, s32 param2) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 turn;
 
     switch (r->f08) {
@@ -256,7 +256,7 @@ void Stg_npc_set_turn_rate(StgRec *r, s32 turn_flags) {
 void Stg_npc_pick_mode_by_distance(StgRec *r) {
     u32 dist;
 
-    dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)r);
+    dist = Actor_position_distance((Pos14 *)Player_work, (Pos14 *)r);
     if (dist < 0x258) {
         if (dist < 0x190) {
             if (r->f08 != 4) {
@@ -303,7 +303,7 @@ void Stg_set_slot01_flags(StgRec *r, u8 clear_flags) {
  * f180[0]. Returns 1, else 0.
  * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
 s32 Stg_talk_npc_wait_select(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     SVECTOR *pos;
     SVECTOR *ppos;
 

@@ -27,7 +27,7 @@ extern s32 Shl0a_shell_texture_words[8];
  * the halfword +0x98 from Shl_shell_widths, the fixed-point position and the position are saved at +0x34 and +0x2C, and the launch sound 0x12F plays. */
 void Shl_initialize_ballistic_shell(StgHdlRec *handler) {
     StgRec *shell = (StgRec *)handler;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     SVECTOR direction;
     VECTOR rotated;
     MATRIX rotation;
@@ -53,7 +53,7 @@ void Shl_initialize_ballistic_shell(StgHdlRec *handler) {
     direction.vx = rotated.vx;
     direction.vy = rotated.vy;
     direction.vz = rotated.vz;
-    speed = Weapon_get_slot_range(D_800B51B0, 0xA);
+    speed = Weapon_get_slot_range(Player_work, 0xA);
     shell->vel_x = (direction.vx * speed) >> 4;
     shell->vel_y = (direction.vy * speed) >> 4;
     shell->vel_z = (direction.vz * speed) >> 4;
@@ -232,7 +232,7 @@ void Shl_spawn_shell_burst(StgRec *shell) {
     }
 }
 
-/* width = the halfword at +0x98; damage = Weapon_get_slot_hit_value(D_800B51B0, 1); calls Nearobj_append_pair with the
+/* width = the halfword at +0x98; damage = Weapon_get_slot_hit_value(Player_work, 1); calls Nearobj_append_pair with the
  * position at +0x14, width, the position at +0x2C, width, 0x200, 0x6000 when f0C != 0 (0x4000 otherwise),
  * f01, the area at +0xC4, damage | 0x88000000, 0 and 0x80. */
 /* Registers contact between the current and saved shell positions, using its
@@ -240,7 +240,7 @@ void Shl_spawn_shell_burst(StgRec *shell) {
  * Called at initialization and by the flight state. */
 void Shl_update_shell_contact(StgRec *shell) {
     s32 width = *(u16 *)&shell->f98;
-    s32 damage = Weapon_get_slot_hit_value(D_800B51B0, 1);
+    s32 damage = Weapon_get_slot_hit_value(Player_work, 1);
 
     if (shell->f0C != 0) { /* matching: the large Nearobj_append_pair call is written in both arms (one call with a conditional flag argument changes 20 listing lines and shrinks the function from 188 to 164 bytes) */
         Nearobj_append_pair((u8 *)shell + 0x14 /* PS1-layout */, width, (u8 *)shell + 0x2C /* PS1-layout */, width, 0x200, 0x6000, shell->f01, (u8 *)shell + 0xC4 /* PS1-layout */, damage | 0x88000000, 0, 0x80);

@@ -2237,7 +2237,7 @@ extern s16 D_800B5206[];
  * player's facing. Releases the hold and sets flag 0x614 on close. */
 void St00_step_scene_flag_614_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x614) == 0) {
-        PL_WORK *player = PS1_P(PL_WORK, PS1_A(D_800B51B0));
+        PL_WORK *player = PS1_P(PL_WORK, PS1_A(Player_work));
         switch (((StgBoxEnt *)entry)->state) {
         case 0:
             if (St00_test_record_in_entry_box(rec, entry) != 0) {
@@ -2467,7 +2467,7 @@ void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *entry) {
             }
             break;
         case 1:
-            if (D_800B51C6[0] == Record_height_probe(D_800B51B0)) {
+            if (D_800B51C6[0] == Record_height_probe(Player_work)) {
                 ((StgBoxEnt *)entry)->state = 2;
                 Moji_start_stage_message(0, ((StgBoxEnt *)entry)->f1);
                 return;
@@ -2515,7 +2515,7 @@ void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *entry) {
  * flag 0x61B. Releases the hold and sets 0x61C when the message closes. */
 void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61C) == 0) {
-        PL_WORK *player = PS1_P(PL_WORK, PS1_A(D_800B51B0));
+        PL_WORK *player = PS1_P(PL_WORK, PS1_A(Player_work));
         switch (((StgBoxEnt *)entry)->state) {
         case 0:
             if (St00_test_record_in_entry_box(rec, entry) != 0 && (Sce_flag_test(0x608) == 0 || Sce_flag_test(0x609) == 0)) {
@@ -2643,7 +2643,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
     s32 track;
 
     if (Sce_flag_test(0x608) == 0) {
-        player = (PL_WORK *)D_800B51B0;
+        player = (PL_WORK *)Player_work;
         switch (((StgBoxEnt *)cue)->state) {
         case 0:
             ((StgBoxEnt *)cue)->state = 1;
@@ -3004,7 +3004,7 @@ void Stg_step_breakable_ruin_hit(StgRec *obj) {
             obj->f40 = 0x808080;
         }
     }
-    sel = &((PL_WORK *)D_800B51B0)->f184;
+    sel = &((PL_WORK *)Player_work)->f184;
     if (*sel == PS1_A(obj)) {
         Sce_flag_set(0x60E);
         *sel = 0;

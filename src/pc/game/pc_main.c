@@ -442,7 +442,7 @@ static void save_now(const PcPassEvent *ev) {
     const char *name = PS1_P(const char, Save_file_names[sv->index]);
     s8 live = Game_stage;
     s8 live_entry = D_800C1B61[0];
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgPos live_pos = pl->pos;
     s16 live_ang = pl->rot.y;
     u8 live_car[3];
@@ -636,7 +636,7 @@ static void on_input_pass(const PcPassEvent *ev) {
         u32 window = *PS1_P(const u32, PS1_STAGE_WINDOW);
         int playing = pc_snd_seq_playing(0, 0);
         int area = (u8)D_800C1B61[0];
-        const PL_WORK *pl = (const PL_WORK *)D_800B51B0;
+        const PL_WORK *pl = (const PL_WORK *)Player_work;
         int play = D_800C1B10[0] == 3 && D_800C4C48[0] == 0 &&
                    (pl->f00 & pl->f06 & 1) && pl->life > 0;
         int input = play && (mask & (PC_PAD_UP | PC_PAD_DOWN | PC_PAD_LEFT | PC_PAD_RIGHT |

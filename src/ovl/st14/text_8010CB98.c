@@ -515,7 +515,7 @@ void St14_step_forward_leap(StgRec *actor) {
 
 s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
 
-/* Switch on f0B, with the player work (D_800B51B0). Case 0: pos is copied to +0x370 and from there
+/* Switch on f0B, with the player work (Player_work). Case 0: pos is copied to +0x370 and from there
  * to +0x368; f360 = f56 (as u16); when mask 0x80 of f32C is set and f366 < 3, f362 =
  * Bearing_between_svec(the copy at +0x370, &player pos); else f362 = 0xC00 (0x400 when mask 0x0001 of the
  * halfword at +0x32E is set) and the halfword at +0x370 = -0x200. Then if f362 - f360 >= 0x800,
@@ -526,7 +526,7 @@ s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
  * f330 (pos.x between (s16)f368 and (s16)f370, f56 between f360 and f362, divided by f332); when
  * f330 == 0: pos = the copy at +0x370, fAC = 0x13, f0B = 3, f1C, f20 and f24 = pos x, y, z << 16,
  * f56 = (u16)f362 & 0xFFF. Case 3: when fA7 == -1: mask 0x0001 set in f32C. */
-/* Switch on f0B, with the player work (D_800B51B0). Case 0: pos is copied to +0x370 and from there
+/* Switch on f0B, with the player work (Player_work). Case 0: pos is copied to +0x370 and from there
  * to +0x368; f360 = f56 (as u16); when mask 0x80 of f32C is set and f366 < 3, f362 =
  * Bearing_between_svec(the copy at +0x370, &player pos); else f362 = 0xC00 (0x400 when mask 0x0001 of the
  * halfword at +0x32E is set) and the halfword at +0x370 = -0x200. Then if f362 - f360 >= 0x800,
@@ -539,7 +539,7 @@ s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
  * f56 = (u16)f362 & 0xFFF. Case 3: when fA7 == -1: mask 0x0001 set in f32C. */
 void St14_step_interpolated_leap_and_turn(StgRec *rec) {
     u8 *g = (u8 *)rec + 0x328; /* PS1-layout: the group at 0x328 */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (rec->f0B) {
     case 0:
@@ -761,14 +761,14 @@ s32 St14_probe_player_and_turn_heading(StgRec *rec, s32 probe_range, s32 turn_st
     s32 probe_result[4];
     s16 probe_args[3];
     s32 r;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     pl->fC4 = *(StgPos *)((u8 *)pl + 0x3A8); /* PS1-layout: no named PL_WORK member at +0x3A8 */
     *(StgPos *)((u8 *)rec + 0xC4) = *(StgPos *)&rec->f180[0]; /* PS1-layout */
     probe_args[1] = 9;
     probe_args[0] = probe_range;
     probe_args[2] = 4;
-    r = Actor_probe_target_direction((u8 *)rec, D_800B51B0, probe_args, probe_result);
+    r = Actor_probe_target_direction((u8 *)rec, Player_work, probe_args, probe_result);
     if (!(r & 2)) {
         if (r & 1) {
             rec->f56 = rec->f56 - turn_step;
@@ -1597,7 +1597,7 @@ void St14_boss_enter_state_6(StgRec *arg0);
 /* FAKEMATCH(D7, edited body): the player address is formed before the hit check for the later turn (2026-11-18 F3 ruling). */
 void St14_boss_step_close_turn(StgRec *rec) {
     St14Area4E0 *sub = &((St14BossRec *)rec)->work;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u16 n; /* Widening changes the zero-extended counter load at 0x8010F180 (1 differing line). */
     u32 m;
     u32 k;
@@ -1650,7 +1650,7 @@ void St14_boss_step_charge(StgRec *rec) {
     s32 i;
     s32 hit;
 
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     if (rec->fA7 != 0) {
         St14_boss_enter_state_1(rec);
         return;
@@ -2068,7 +2068,7 @@ void Stg_throwable_fly(StgRec *rec) {
     s32 unused_frame[6]; /* unused: the original frame is 0x18 bytes larger */
 
     if (rec->f9C & 0x20000000) {
-        yaw = &((PL_WORK *)D_800B51B0)->rot.y; /* a pointer to the yaw: the original holds its address in s0 across the rsin/rcos calls, direct pl->rot.y expressions reload it */
+        yaw = &((PL_WORK *)Player_work)->rot.y; /* a pointer to the yaw: the original holds its address in s0 across the rsin/rcos calls, direct pl->rot.y expressions reload it */
         rec->vel_x = (-rsin(*yaw) * 0x20) >> 4;
         rec->vel_y = -0x1000;
         rec->vel_z = (-rcos(*yaw) * 0x20) >> 4;
@@ -2460,7 +2460,7 @@ s32 Contact_probe_actor(u8 *);
 void Stg_enemy_shot_init(StgRec *rec) {
     u32 x, y, z;
     s32 mode;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the calls (matching form) */
+    PL_WORK *pl = (PL_WORK *)Player_work; /* held in a register across the calls (matching form) */
 
     rec->f88 = 0x3D08000E;
     rec->f8C = 0x2C808080;
@@ -2833,7 +2833,7 @@ void Stg_hoverer_chase_player(StgRec *rec) {
     s32 hit;
     s32 vertical_step;
     s16 limit;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     SVECTOR here; /* written, never read: the original stores the position words' high halves at sp+0x18 */
     s32 pad[4]; /* never read or written: the frame bytes sp+0x20..0x2F */
 
@@ -3095,7 +3095,7 @@ extern s8 D_800987B0[];
 /* Starts the player scene when the player is ready, then waits for the
  * scene and camera restore to finish before returning player control. */
 void St14_step_player_scene_and_restore_control(StgRec *actor) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (actor->f09) {
     case 0:
@@ -3548,7 +3548,7 @@ extern u8 St14_message_cell_message_ids[];
 extern u8 St14_message_cell_boxes[];
 s32 St14_test_message_cell_box(void *, u8 *);
 
-/* Switch on state, with pl = D_800B51B0. Case 0: when D_80098A58 has no mask 0x08000000: pos.x =
+/* Switch on state, with pl = Player_work. Case 0: when D_80098A58 has no mask 0x08000000: pos.x =
  * pl->pos.x >> 9 and pos.z = pl->pos.z >> 9 (signed shifts of the s16 values); then when f0D == 1,
  * f0D = 0 and state += 1; else when St14_test_message_cell_box(rec, &St14_message_cell_boxes[(s8)f0C * 5]) != 0, state += 1;
  * else f09 = 0, state = 0. Case 1: Moji_start_stage_message(4, St14_message_cell_message_ids[f0C]); when (0x48 >> f0C) & 1,
@@ -3556,7 +3556,7 @@ s32 St14_test_message_cell_box(void *, u8 *);
  * no mask 0x800000: when (0x48 >> f0C) & 1, pl->fBD &= 0xBF; then f09 = 0, state = 0. */
 void St14_step_cell_message(StgRec *rec) {
     s32 st = rec->state;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (st) {
     case 0:

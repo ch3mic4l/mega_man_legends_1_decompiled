@@ -640,7 +640,7 @@ void Memory_copy_blocks16(void *src, void *dst, s32 count);  /* copies `count` 1
  * and display glyphs, then packs game and player state and copies the scene
  * flags and other save blocks. The caller seals the image before writing it. */
 void Save_image_build(void) {
-    u8 *player = D_800B51B0;
+    u8 *player = Player_work;
     u8 *game = D_800C1B10;
     u8 *image = Cd_sector_ring.bytes;
     s8 glyph; /* sll/sra by 24 at 0x800650E8 sign-extends the increment before the comparison with 8. */

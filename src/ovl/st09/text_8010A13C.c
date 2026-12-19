@@ -99,7 +99,7 @@ s32 Stg_interactive_object_facing_test(StgRec *);
  * Ends with Hit_queue_test and one Nearobj_append_single call. What the object is is not known. */
 void Stg_interactive_object_state(StgRec *rec, s32 unused) {
     StgEffect308 *grp = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: group flags and effect vector */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (rec->f08) {
     case 0:
@@ -256,7 +256,7 @@ extern u32 D_8008CE74;
  * Slot 0 of the interactive object's f08 table St09_interactive_object_handlers: waits to be the player's selection, then shows text slot 4. */
 void Stg_interactive_object_talk(u8 *h) { /* u8 *: the handler table St09_interactive_object_handlers calls it so (tablecheck); st1d's copy is called with a StgRec * */
     StgRec *rec = (StgRec *)h;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgHalves308 *grp = (StgHalves308 *)((u8 *)rec + 0x308); /* PS1-layout; D7 R1 (2026-11-11): one use, the pair store in state 5; the asm forms it once at the top (addiu a0, s0, 0x308 in the delay slot of the f09 range test) */
 
     switch (rec->f09) {
@@ -405,11 +405,11 @@ s32 Stg_interactive_object_facing_test(StgRec *r) {
     s16 spec[3];
 
     *(StgPos *)((u8 *)r + 0xC4) = *(StgPos *)((u8 *)r + 0x180); /* PS1-layout */
-    ((PL_WORK *)D_800B51B0)->fC4 = ((PL_WORK *)D_800B51B0)->pos;
+    ((PL_WORK *)Player_work)->fC4 = ((PL_WORK *)Player_work)->pos;
     spec[0] = 2;
     spec[1] = 9;
     spec[2] = 4;
-    if (Actor_probe_target_direction((u8 *)r, D_800B51B0, spec, out) & 0x10) {
+    if (Actor_probe_target_direction((u8 *)r, Player_work, spec, out) & 0x10) {
         return 0;
     }
     return 1;
@@ -635,7 +635,7 @@ void Stg_actor_variant_step(u8 *h) {
     St09GrpC4 *flags = (St09GrpC4 *)((u8 *)actor + 0xC4); /* PS1-layout */
     u8 *cnt = (u8 *)actor + 0x1D8; /* PS1-layout */
     StgBytes64 *bytes64 = (StgBytes64 *)((u8 *)actor + 0x64); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u32 dmg;
     s32 r;
     u8 st; /* narrow: widening it to s32 or u32 changes 16 lines and shrinks the function from 2324 to 2316 bytes (formlint) */
@@ -1142,7 +1142,7 @@ void Stg_actor_approach_aim(StgRec *r) {
     t = r->f385;
     if (t != 0) {
         r->f385 = --t;
-        r->f56 = (r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, r->f56, 0x80)) & 0xFFF;
+        r->f56 = (r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, r->f56, 0x80)) & 0xFFF;
         return;
     }
     r->anim_id = 2;
@@ -1290,7 +1290,7 @@ void Stg_dispatch_state(StgRec *obj) {
 /* State 0 of the foe's close-range mode (slot 0 of St09_close_range_states).
  * step = Bearing_step_yaw (pos, the player's pos, f56, f382); f56 += step, masked 0xFFF; when step (as s16) is 0: fAC = 3, fCA |= 2, Actor_anim_select_yaw_pose (record, fAC, 0), state = 1, the halfword at +0xC8 = byte +0xB of the record D_80098844[f02] translates to. */
 void Stg_actor_close_face_player(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 step;
     s32 model;
 
@@ -2129,7 +2129,7 @@ void Stg_actor_turn_to_heading(StgRec *r) {
 
 /* When the word at +0x35C has mask 5: Stg_actor_start_turn_around, return. Otherwise f56 += Bearing_step_yaw (pos, the player's pos, f56, 0x40), masked 0xFFF; Actor_move_by_heading (record, f44, f46, f48); when Bearing_in_opposed_windows_vec (+0x1C, f56, 0x400, the player's fix, D_800B5206[0], 0x800) is nonzero and f80 (as unsigned) <= 0xF4240: f380 = 0x10, fAC = 2, f09 = 4, state = 0. */
 void Stg_actor_chase_until_dash_range(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (((StgTail348 *)((u8 *)r + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & 5) {
         Stg_actor_start_turn_around(r);
@@ -2252,7 +2252,7 @@ void Stg_actor_dash_recover_wait(StgRec *r) {
 
 /* When the word at +0x35C has mask 5, f44 = 0. f382 counts down; at 0 Stg_actor_start_walk, return. Otherwise f56 += Bearing_step_yaw (pos, the player's pos, f56, 0x80), masked 0xFFF, and Actor_move_by_heading (record, f44, f46, f48). */
 void Stg_actor_back_off_facing_player(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u16 timer; /* u16 kept: u32 or s32 each give 8 differing lines, 160 -> 156 B */
 
     if (((StgTail348 *)((u8 *)r + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & 5) {
@@ -2558,7 +2558,7 @@ set_state:
         return;
     }
     if (sub->flags & 0x20) {
-        PL_WORK *pl = (PL_WORK *)D_800B51B0;
+        PL_WORK *pl = (PL_WORK *)Player_work;
 
         rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x34)) & 0xFFF;
         if (rec->fA7 < 0) {
@@ -3525,7 +3525,7 @@ STATIC_ASSERT(STG_OFF(Stg4E0, f3C) == 0x3C, stg4e0_off_f3c);
  * the same way; a height step or a wall sends it to f09 3 with f0D 1. Also in st00. */
 void Stg_approach_player_step(StgRec *obj) {
     Stg4E0 *t = (Stg4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 hit;
     s32 y;
     s32 h;
@@ -3597,7 +3597,7 @@ extern s16 St09_arena_player_bounds[4];
  * (each through the turn, f09 3, when not in view); leaving its own area it steps back and goes to 0xB. Also in st00. */
 void Stg_walk_in_arena(StgRec *obj) {
     Stg4E0 *tail = (Stg4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 ground_y;
     u32 dist_x;
     u32 dist_z;
@@ -3675,7 +3675,7 @@ extern s16 St09_charge_effect_forward_offsets[3];
  * bearing window gives f0D 1; animation cue 1 throws three effects with sound 0xC2. Also in st00. */
 void Stg_charge_forward(StgRec *obj) {
     Stg4E0 *t = (Stg4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgFx *fx;
     s32 hit;
     s32 y;
@@ -3892,7 +3892,7 @@ PS1_LAYOUT(StgPlayerTurnState, 10);
  * and sound 0xC8 on frames with fA4 mask 1; sets group flag 1 when the count runs out. Also in st00. */
 void Stg_timed_turn_to_player(StgRec *rec) {
     StgPlayerTurnState *turnState = (StgPlayerTurnState *)rec->f4E0;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s16 turn; /* NEEDED: s32 is 8 lines off, 296 vs 304 bytes; asm sign-extends the quotient with sll/sra. */
 
     switch (rec->state) {
@@ -3924,7 +3924,7 @@ extern u16 St09_turn_to_midpoint_alternate_box[4];
  */
 void Stg_turn_to_box_midpoint(StgRec *rec) {
     StgTabRec *turn_state = (StgTabRec *)((u8 *)rec + 0x4E0); /* PS1-layout: distinct flags, countdown and reset fields within f4E0[0x14]. */
-    PL_WORK *player = (PL_WORK *)D_800B51B0; /* held in a register across the switch, as the original does */
+    PL_WORK *player = (PL_WORK *)Player_work; /* held in a register across the switch, as the original does */
     SVECTOR goal;
 
     switch (rec->state) {

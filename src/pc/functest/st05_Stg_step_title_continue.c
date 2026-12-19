@@ -42,7 +42,7 @@
 
 void st05__Stg_step_title_continue(TitleCtl *c);
 
-#define PW 0x000B51B0u       /* D_800B51B0, the player record */
+#define PW 0x000B51B0u       /* Player_work, the player record */
 #define O_BC7F0 0x000BC7F0u  /* D_800BC7F0 */
 #define O_A395C 0x000A395Cu  /* D_800A395C */
 #define O_C1B11 0x000C1B11u  /* D_800C1B11 */

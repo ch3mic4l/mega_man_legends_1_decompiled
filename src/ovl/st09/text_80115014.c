@@ -152,7 +152,7 @@ PS1_LAYOUT(StgBlkBC, 0x38);
  * st09 copies, identical asm). */
 void Stg_child_dash_and_return(StgRec *r) {
     StgBlkBC *blk = (StgBlkBC *)((u8 *)r + 0xBC); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgPos savePos;
     StgPos saveRot;
     StgPos32 saveFix;
@@ -902,14 +902,14 @@ void Stg_leaper_turn_to_player(StgRec *r) {
     r->state += 1;
 }
 
-extern u8 D_800B51B0[];
+extern u8 Player_work[];
 extern s16 D_800B5206[];
-/* When Stg_leaper_check_blocked returns 0: the halfword at +0x10A is added to f54; at f54 == 0x40 the halfword becomes 0x20, at f54 == 0x180 it becomes -0x20. The halfword at +0xD2 is a counter: when nonzero it is decremented and Actor_move_by_heading(rec, f44, f46, f48) is called; then Bearing_in_opposed_windows_vec (the point at +0x1C, f56, 0x400, the fix of D_800B51B0, D_800B5206[0], 0x800) returning nonzero calls Stg_leaper_leap_start when f80 (as unsigned) is 0x9C40 or less; returning 0 with f80 (as unsigned) above 0x3D08F takes the same path as a counter of 0: the halfword at +0xD0 = 0x1E, f09 = 3, state = 0. */
+/* When Stg_leaper_check_blocked returns 0: the halfword at +0x10A is added to f54; at f54 == 0x40 the halfword becomes 0x20, at f54 == 0x180 it becomes -0x20. The halfword at +0xD2 is a counter: when nonzero it is decremented and Actor_move_by_heading(rec, f44, f46, f48) is called; then Bearing_in_opposed_windows_vec (the point at +0x1C, f56, 0x400, the fix of Player_work, D_800B5206[0], 0x800) returning nonzero calls Stg_leaper_leap_start when f80 (as unsigned) is 0x9C40 or less; returning 0 with f80 (as unsigned) above 0x3D08F takes the same path as a counter of 0: the halfword at +0xD0 = 0x1E, f09 = 3, state = 0. */
 void Stg_leaper_approach_step(StgRec *r) {
     /* s16 kept: widening `new_f54` to s32 gives 6 differing lines (296 -> 288 B) (formlint) */
     s16 new_f54;
     u32 counter;
-    u8 *pl = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
+    u8 *pl = Player_work; /* PS1-layout: Player_work base, kept across the calls */
 
     if (Stg_leaper_check_blocked(r) == 0) {
         new_f54 = (u16) r->rot_x + (u16) ((StgTurnMotionRec *)r)->motion.turn_step;

@@ -187,7 +187,7 @@ void Stg_entry_setup(void) {
     val = STAGE_RECT_WORD(val);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = val;
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (i) {
     case 0:
         Pool_player_in_use = 1u << 31; /* bit 31 (not an address) */

@@ -789,7 +789,7 @@ void Stg_event_object_init(StgRec *arg0);
 u8 Stg_player_in_reach(StgRec *, StgRec *);
 s32 Stg_selected_react(StgRec *);
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
-/* A stage object's hit test: when Stg_player_in_reach reports the player (D_800B51B0) in reach, Stg_selected_react may advance the state (+8); then the word at +0x48 with bit 29 set
+/* A stage object's hit test: when Stg_player_in_reach reports the player (Player_work) in reach, Stg_selected_react may advance the state (+8); then the word at +0x48 with bit 29 set
  * sets the mode +9 = 3 and +0xA = 0 and advances +8, and with bit 31 set (a negative word) the mode +9 = 3, +0xA = 0x1E, bit 3 of +0xC and advances +8. */
 void Stg_event_object_wait_trigger(StgRec *arg0);
 extern u32 St05_event_object_mode_handlers[];
@@ -824,14 +824,14 @@ void St05_step_actor_flag_670_wait(StgRec *arg0);
 extern u32 St05_tossed_interaction_object_handlers[];
 void St05_dispatch_tossed_interaction_object(ObjHdr *arg0);
 void St05_wait_object_interaction_target(StgRec *arg0);
-/* Switch on f09 (+9), pl = D_800B51B0 as PL_WORK. Case 0, when Actor_end_check(pl) is nonzero, pl
+/* Switch on f09 (+9), pl = Player_work as PL_WORK. Case 0, when Actor_end_check(pl) is nonzero, pl
  * kind = 3, pl f09 = 0, the word at pl+0xC = 0, state = 0, f09++. Case 1 sets pl f448 = 0x34,
  * state = 0, f09++. Case 2 counts state up; once it is >= 0x11 (unsigned) it clears state and
  * mask 0x02 of f00 and does f09++. Case 3, when pl's signed byte fA7 is negative, calls
  * Player_post_request(&f38 (the position at +0x38), 2, 0, 0x45) and Sce_flag_set(0x546), then f09++. Case 4, when
  * D_80098A58 & 0x08000000 is clear, calls Actor_work_clear(pl) and Pool_defer_classE0_free(rec). */
 void St05_step_player_request_45_then_free(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (obj->f09) {
     case 0:
@@ -960,7 +960,7 @@ void St05_spawn_kind_1F_rows(StgRec *parent) {
 /* Load the player start position and yaw from the selected timed-trial row.
  * Store the position in integer and 16.16 form and select the trial player mode. */
 void St05_set_trial_player_start_pose(StgRec *trial) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     player->kind = 3;
     player->f09 = 1;
@@ -979,7 +979,7 @@ void St05_set_trial_player_start_pose(StgRec *trial) {
 }
 
 /* St05_step_timed_trial tests the player's step against the gates of course f0F. The midpoint of the step
- * at D_800B51B0 must lie within the gate's band on one axis. On the other axis the step from pos2 to
+ * at Player_work must lie within the gate's band on one axis. On the other axis the step from pos2 to
  * trial->pos must start on the line or cross it. Return 0 for no hit and 1 for a gate out of order.
  * Hitting the expected gate advances f0C and returns 2 for the last gate or 3 if more follow.
  * Only flat != 0 uses previousX for the X midpoint. When flat == 0, the midpoint uses Z and
@@ -994,7 +994,7 @@ u8 St05_test_gate_crossed(StgRec *trial) {
     s32 gateIndex = 0;
     /* Keep the course index signed here. Dropping the s8 cast changes one line. */
     Gate *gate = PS1_P(Gate, St05_timed_trial_courses[(s8)trial->f0F].list);
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     StgPos *pos = &trial->pos;
     s16 gateX; /* A word changes 10 lines and shortens the function from 372 to 364 bytes. */
     s32 bandUnits;
@@ -1159,7 +1159,7 @@ extern s16 Fade_timer;
 extern s16 D_800AD146;
 
 /* Switch on f09. Case 0 calls Sound_request_mix_fade(0x10), Sce_flag_set(0x7E0) and St05_free_pool_kinds_0E_18_19_21(),
- * then f09++. Case 1 does f09++ once Actor_end_check(D_800B51B0) is nonzero. Case 2, when
+ * then f09++. Case 1 does f09++ once Actor_end_check(Player_work) is nonzero. Case 2, when
  * Fade_timer and D_80098788 are both 0, sets D_800AD146 = 0x50, calls Sound_queue_command(0x1D, 1, 0)
  * and Moji_start_stage_message(0, 0x2F), then f09++. Case 3, when D_80098A58 & 0x08000000 is clear, sets
  * f0E = 0 and f09 = 0 and does f08++. */
@@ -1172,7 +1172,7 @@ void St05_step_timed_trial_opening(StgRec *obj) {
         obj->f09 = obj->f09 + 1;
         return;
     case 1:
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             obj->f09 = obj->f09 + 1;
         }
         return;

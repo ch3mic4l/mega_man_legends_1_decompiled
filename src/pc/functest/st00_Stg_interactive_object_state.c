@@ -4,7 +4,7 @@
  * 0x438 bytes):
  *
  *   - the state byte S = rec[8] (lbu) picks a block by the jump table jtbl_801000D4 (sltiu 0xB: 11 or more goes to the tail; the slots, decoded from the .word list: 0 ->
- *     6B5C, 1 -> 6B74, 2 -> 6BC8, 3 -> 6C00, 4 -> 6C58, 5 -> 6C64, 6 -> 6E70, 7 -> 6CB4, 8 -> 6E0C, 9 -> 6E70, 10 -> 6EA0); s0 = rec, s1 = the player (D_800B51B0), s2 = rec + 0x308;
+ *     6B5C, 1 -> 6B74, 2 -> 6BC8, 3 -> 6C00, 4 -> 6C58, 5 -> 6C64, 6 -> 6E70, 7 -> 6CB4, 8 -> 6E0C, 9 -> 6E70, 10 -> 6EA0); s0 = rec, s1 = the player (Player_work), s2 = rec + 0x308;
  *   - 0: Stg_interactive_object_setup(rec), then rec[8] = rec[8] + 1 (reloaded after the call) and on into 1; 1: Stg_interactive_object_available(rec) & 0xFF nonzero: Actor_anim_select_yaw_pose(rec, 0, 0); zero:
  *     Actor_anim_select_yaw_pose(rec, 2, 0x10) and the halfword +0x308 |= 2 (reloaded after the call); then rec[8] + 1 (reloaded) and on into 2;
  *   - 2: the player's word +0x184 must equal rec's PS1 address (anything else: the tail, no store); then Stg_interactive_object_facing_test(rec) & 0xFF nonzero: rec[8] = rec[8] + 1
@@ -45,7 +45,7 @@ void st00__Stg_interactive_object_state(StgRec *rec);
 #define REC 0x001F0000u
 #define REC_LEN 0x400u
 #define REC_A (PS1_KSEG0_BASE + REC) /* the record's PS1 address */
-#define PL 0x000B51B0u               /* D_800B51B0, the player */
+#define PL 0x000B51B0u               /* Player_work, the player */
 #define PL_LEN 0x460u
 #define FLG 0x00098A58u /* D_80098A58 */
 #define FLG_W 0x00098A50u

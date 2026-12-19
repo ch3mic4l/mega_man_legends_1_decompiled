@@ -280,7 +280,7 @@ void Stg_roaming_npc_step(StgRec *actor) {
     u32 fa4;
     s32 pos_y;
     u8 *sub = (u8 *)actor + 0x348; /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (actor->f08) {
     case 0:
@@ -417,7 +417,7 @@ void Stg_talk_npc_step(StgRec *r) {
     PL_WORK *pl;
     s32 delta;
 
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (r->f08) {
     case 0:
         Stg_talk_npc_setup(r);
@@ -489,7 +489,7 @@ void Stg_npc_set_turn_rate(StgRec *r, s32 sel) {
 void Stg_npc_pick_mode_by_distance(StgRec *r) {
     u32 dist;
 
-    dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)r);
+    dist = Actor_position_distance((Pos14 *)Player_work, (Pos14 *)r);
     if (dist < 0x258) {
         if (dist < 0x190) {
             if (r->f08 != 4) {
@@ -537,7 +537,7 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 /* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py).
  * State 1 of Stg_talk_npc_step: waits for the player to pick this record. */
 s32 Stg_talk_npc_wait_select(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     SVECTOR *pos;
     SVECTOR *ppos;
 

@@ -262,7 +262,7 @@ void Actor_work_clear(u8 *);
  * the player (Actor_work_clear) and flags it (f00 bit 1) once the stage is idle (Camera_is_blending); every step
  * advances f09 when done. */
 void St04_step_held_player_messages_D2_D3(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (obj->f09) {
     case 0:

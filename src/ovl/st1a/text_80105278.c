@@ -23,7 +23,7 @@
  * and installs the finale's timed scene callback. */
 void MainGate_setup_finale_scene(StgRec *record) {
     TitleCtl *controller = (TitleCtl *)record; /* PS1-layout: the title controller record */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (controller->sub) {
     case 0:
@@ -138,7 +138,7 @@ void MainGate_finish_finale_scene(StgRec *event) {
     case 0:
         if (Fade_timer == 0) {
             Pool_apply_flags(0x156, 0x80);
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
             D_800B525C = 0;
             D_800B5318 = 0;
             D_800B5319 = 0;
@@ -206,7 +206,7 @@ void MainGate_cue_03_spawn_actor_and_fade(StgRec *scene) {
 
     mask = ~2;
     if (scene->f10 == 0) {
-        ((PL_WORK *)D_800B51B0)->f00 &= mask;
+        ((PL_WORK *)Player_work)->f00 &= mask;
         linked_flags = PS1_P(u8, scene->f24);
         *linked_flags &= mask;
         Scene_spawn_record(St1a_finale_second_spawn_records);
@@ -284,7 +284,7 @@ void MainGate_cue_06_spawn_actor_and_request_scene(StgRec *scene) {
 void MainGate_cue_07_set_actor_flags_and_request_scene(StgRec *scene) {
     if (scene->f10 == 0) {
         *PS1_P(u8, ((MainGateCueCtl *)scene)->links[11]) &= 0xFD;
-        ((PL_WORK *)D_800B51B0)->f00 |= 2;
+        ((PL_WORK *)Player_work)->f00 |= 2;
         *PS1_P(u8, scene->f24) |= 2;
         MainGate_set_stage17_entry_request(0xF);
     }
@@ -298,18 +298,18 @@ void MainGate_cue_08_place_player_and_actor(StgRec *scene) {
 
     switch (scene->f10) {
     case 0:
-        player = (PL_WORK *)D_800B51B0;
+        player = (PL_WORK *)Player_work;
         player->kind = 3;
         player->f09 = 1;
-        ((PL_WORK *)D_800B51B0)->savedPos.x = 0x80; /* store order kept for the match: the 0x80 and 0x800000 constants are loaded at the first use */
-        ((PL_WORK *)D_800B51B0)->savedPos.y = -1;
-        ((PL_WORK *)D_800B51B0)->savedPos.z = 0x6C0;
-        ((PL_WORK *)D_800B51B0)->savedFix.x = 0x800000;
-        ((PL_WORK *)D_800B51B0)->savedFix.y = -0x10000;
-        ((PL_WORK *)D_800B51B0)->savedFix.z = 0x06C00000;
-        ((PL_WORK *)D_800B51B0)->savedRot.x = 0;
-        ((PL_WORK *)D_800B51B0)->savedRot.y = 0x800;
-        ((PL_WORK *)D_800B51B0)->savedRot.z = 0;
+        ((PL_WORK *)Player_work)->savedPos.x = 0x80; /* store order kept for the match: the 0x80 and 0x800000 constants are loaded at the first use */
+        ((PL_WORK *)Player_work)->savedPos.y = -1;
+        ((PL_WORK *)Player_work)->savedPos.z = 0x6C0;
+        ((PL_WORK *)Player_work)->savedFix.x = 0x800000;
+        ((PL_WORK *)Player_work)->savedFix.y = -0x10000;
+        ((PL_WORK *)Player_work)->savedFix.z = 0x06C00000;
+        ((PL_WORK *)Player_work)->savedRot.x = 0;
+        ((PL_WORK *)Player_work)->savedRot.y = 0x800;
+        ((PL_WORK *)Player_work)->savedRot.z = 0;
         player->fBD |= 0x10;
         Stg_sequence_pair_select_first(0);
         Stg_sequence_pair_select_second(1);
@@ -325,12 +325,12 @@ void MainGate_cue_08_place_player_and_actor(StgRec *scene) {
         actor->f56 = 0xCE0;
         break;
     case 10:
-        ((PL_WORK *)D_800B51B0)->f448 = 0x80;
+        ((PL_WORK *)Player_work)->f448 = 0x80;
         Stg_sequence_pair_select_first(1);
         Stg_sequence_pair_select_second(0xB);
         break;
     case 30:
-        ((PL_WORK *)D_800B51B0)->f448 = 0x81;
+        ((PL_WORK *)Player_work)->f448 = 0x81;
         Stg_sequence_pair_select_second(0xB);
         break;
     case 25:
@@ -349,14 +349,14 @@ void MainGate_step_finale_cue_09_idle(StgRec *unused) {}
 /* Main Gate cue 0x0A clears mask 0x02 in the player flag byte at age zero. */
 void MainGate_cue_0A_clear_player_flag(StgRec *rec) {
     if (rec->f10 == 0) {
-        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
+        ((PL_WORK *)Player_work)->f00 &= 0xFD;
     }
 }
 
 /* Cue 0x0B sets mask 0x02 in the player flag byte on entry. */
 void MainGate_cue_0B_set_player_flag(StgRec *rec) {
     if (rec->f10 == 0) {
-        ((PL_WORK *)D_800B51B0)->f00 |= 2;
+        ((PL_WORK *)Player_work)->f00 |= 2;
     }
 }
 
@@ -366,10 +366,10 @@ void MainGate_cue_0C_select_player_sequences(StgRec *scene) {
     case 0x0:
         Stg_sequence_pair_select_first(0);
         Stg_sequence_pair_select_second(0);
-        ((PL_WORK *)D_800B51B0)->f448 = 0x82;
+        ((PL_WORK *)Player_work)->f448 = 0x82;
         break;
     case 0x32:
-        ((PL_WORK *)D_800B51B0)->f448 = 0x83;
+        ((PL_WORK *)Player_work)->f448 = 0x83;
         Stg_sequence_pair_select_first(0xE);
         Stg_sequence_pair_select_second(0xC);
         break;
@@ -378,7 +378,7 @@ void MainGate_cue_0C_select_player_sequences(StgRec *scene) {
         Stg_sequence_pair_select_first(0xF);
         break;
     case 0x1F4:
-        ((PL_WORK *)D_800B51B0)->f448 = 0x84;
+        ((PL_WORK *)Player_work)->f448 = 0x84;
         Stg_sequence_pair_select_first(3);
         Stg_sequence_pair_select_second(0xD);
         break;
@@ -433,7 +433,7 @@ void MainGate_cue_0F_set_actor_flags_and_fade(StgRec *scene) {
     s32 lock_clear = ~2;
 
     if (scene->f10 == 0) {
-        player = (PL_WORK *)D_800B51B0;
+        player = (PL_WORK *)Player_work;
         player->f448 = 0x30;
         player->f00 &= lock_clear;
         *PS1_P(u8, links->rec[12]) &= lock_clear;
@@ -582,7 +582,7 @@ extern u8 St1a_finale_cue_15_spawn_record[0x14]; /* a 0x14-byte spawn record */
 /* At entry, resets the saved player pose and starts sequence pair 4.
  * Later frames select the first or second sequence independently. */
 void MainGate_cue_15_reset_player_sequence(StgRec *scene) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (scene->f10) {
     case 1:
@@ -651,7 +651,7 @@ void MainGate_cue_16_select_player_sequences(StgRec *scene) {
 /* Cue 0x17 clears mask 0x02 in the player flag byte on entry. */
 void MainGate_cue_17_clear_player_flag(StgRec *rec) {
     if (rec->f10 == 0) {
-        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
+        ((PL_WORK *)Player_work)->f00 &= 0xFD;
     }
 }
 
@@ -661,7 +661,7 @@ void MainGate_cue_18_select_player_sequences(StgRec *scene) {
     s32 sequence_index;
     PL_WORK *player;
 
-    player = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)Player_work;
     switch (scene->f10) {
     case 0x0:
         player->f00 |= 2;
@@ -715,7 +715,7 @@ void MainGate_cue_1B_spawn_two_actors(StgRec *scene) {
 
     mask = ~2;
     if (scene->f10 == 0) {
-        ((PL_WORK *)D_800B51B0)->f00 &= mask;
+        ((PL_WORK *)Player_work)->f00 &= mask;
         linked_flags = PS1_P(u8, scene->f24);
         *linked_flags &= mask;
         Scene_spawn_record(&St1a_finale_cue_1B_spawn_records[0]);
@@ -730,7 +730,7 @@ void MainGate_cue_1B_spawn_two_actors(StgRec *scene) {
  * The child address is reloaded after the initial track calls. */
 /* FAKEMATCH(F1, edited body): the one-statement boundary around the age-zero Stg_sequence_pair_select_second(7) call keeps the f448 = 0x80 constant ahead of the request argument (without it: 2 lines, score 20); functest st1a_Stg_cutscene_player_track_step */
 void Stg_cutscene_player_track_step(StgRec *record) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     StgMove *child;
 
     switch (record->f10) {
@@ -812,7 +812,7 @@ void MainGate_cue_1D_set_player_and_actor_flags(StgRec *scene) {
     s32 lock_clear = ~2;
 
     if (scene->f10 == 0) {
-        player = (PL_WORK *)D_800B51B0;
+        player = (PL_WORK *)Player_work;
         player->f00 &= lock_clear;
         *PS1_P(u8, scene->f24) &= lock_clear;
         *PS1_P(u8, scene->f28) |= 2;
@@ -824,7 +824,7 @@ void MainGate_cue_1D_set_player_and_actor_flags(StgRec *scene) {
 /* Releases two linked actors and starts the player sequence pair.
  * Later cue frames change the two sequence slots. */
 void MainGate_cue_1E_release_linked_actors(StgRec *scene) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (scene->f10) {
     case 0:
@@ -860,10 +860,10 @@ void MainGate_cue_1F_select_sequences_and_set_player_cue(StgRec *rec) {
     case 1:
         Stg_sequence_pair_select_first(9);
         Stg_sequence_pair_select_second(9);
-        ((PL_WORK *)D_800B51B0)->f448 = 0x80;
+        ((PL_WORK *)Player_work)->f448 = 0x80;
         break;
     case 0x14:
-        ((PL_WORK *)D_800B51B0)->f448 = 0x8C;
+        ((PL_WORK *)Player_work)->f448 = 0x8C;
         break;
     }
 }
@@ -874,7 +874,7 @@ void MainGate_cue_20_place_linked_actor(StgRec *scene) {
     StgMove *actor;
 
     if (scene->f10 == 0) {
-        ((PL_WORK *)D_800B51B0)->f00 &= ~2;
+        ((PL_WORK *)Player_work)->f00 &= ~2;
         actor = PS1_P(StgMove, scene->f24);
         actor->pos.y = -0xC1;
         actor->pos.z = 0x620;
@@ -892,7 +892,7 @@ void MainGate_cue_20_place_linked_actor(StgRec *scene) {
 /* Sets the saved player pose and starts timed sequence cues.
  * From frame 0xA9, moves the player and linked actor along -Z. */
 void MainGate_cue_21_move_player_and_actor(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     StgMove *actor;
 
     switch (scene->f10) {
@@ -959,7 +959,7 @@ extern u16 St1a_finale_cue_22_y_offsets[];
 /* Moves the player and linked actor along -Z, with a table for the
  * actor's height. Reduces D_800AD144[0] to zero after frame 0x5A. */
 void MainGate_cue_22_advance_player_and_actor(StgRec *scene) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgRec *obj = PS1_P(StgRec, scene->f24);
 
     if (scene->f10 == 2) {

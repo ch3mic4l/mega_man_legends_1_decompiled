@@ -322,7 +322,7 @@ void St09_step_actor_rise_and_face_player(StgRec *r) {
     case 4:
         sub->f4--;
         if (sub->f4 >= 0) {
-            r->f56 = (r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, r->f56, 0x80)) & 0xFFF;
+            r->f56 = (r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, r->f56, 0x80)) & 0xFFF;
             return;
         }
         r->state = 5;
@@ -475,7 +475,7 @@ void St09_chase_player_then_spawn_fx(StgRec *r) {
         if (r->fA6 == 1) {
             Sound_queue_command_at(0xBD, &r->pos);
         }
-        r->f56 = (r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, r->f56, 0x20)) & 0xFFF;
+        r->f56 = (r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, r->f56, 0x20)) & 0xFFF;
         Actor_move_by_heading((u8 *)r, 0x80, 0, 0);
         mask = Contact_move_actor((u8 *)r);
         r->pos.y = Record_height_probe((u8 *)r);
@@ -571,7 +571,7 @@ void St09_step_chase_player_hop_at_drop(StgRec *r) {
         /* fallthrough */
     case 1:
         Hud_life_gauge_blink_once();
-        r->f56 = (r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, r->f56, 0x20)) & 0xFFF;
+        r->f56 = (r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, r->f56, 0x20)) & 0xFFF;
         Actor_move_by_heading((u8 *)r, 0x80, 0, 0);
         mask = Contact_move_actor((u8 *)r);
         r->pos.y = Record_height_probe((u8 *)r);
@@ -626,7 +626,7 @@ void Stg_turn_toward_player(StgRec *rec) {
         rec->anim_id = 1;
         tail->f8 = 0;
     case 1:
-        step = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, 0x20);
+        step = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, rec->f56, 0x20);
         rec->f56 = (rec->f56 + step) & 0xFFF;
         if (step >= 0 ? step < 0x20 : -step < 0x20) {
             tail->flags |= 1;
@@ -1293,7 +1293,7 @@ void Stg_step_husband_area_dialogue(StgRec *actor) {
     s32 dx;
     s32 dz;
 
-    player = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)Player_work;
     tail = (Stg09Tail *)((u8 *)actor + 0x348); /* PS1-layout */
     state = actor->state;
     if (state != 1) {
@@ -1721,7 +1721,7 @@ void Stg_kind_actor_chase(StgRec *rec) {
     s32 d;
 
     s = (Stg09Tail *)((u8 *)rec + 0x348); /* PS1-layout */
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -1786,7 +1786,7 @@ void Stg_kind_actor_back_off_advance(StgRec *r) {
     PL_WORK *pl;
 
     sub = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (r->state) {
     case 0:
         r->state = 1;

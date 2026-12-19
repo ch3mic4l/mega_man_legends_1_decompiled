@@ -415,7 +415,7 @@ PS1_LAYOUT(YawSlots, 0x20);
  * requests sound 0x8D and advances to Effect_draw_radial_lines. */
 void Effect_radial_init(u8 *effect) {
     StgFx *fx = (StgFx *)effect;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     YawSlots *arms = (YawSlots *)(effect + 0x28); /* PS1-layout */
     u8 arm; /* NEEDED: the asm shows the width: andi 0xFF after each increment (u32/s32 gives 216 B) */
 
@@ -474,10 +474,10 @@ void Effect_draw_radial_lines(u8 *rec) {
          * NEEDED (& 255): the asm's `andi 0xff` of rand(); without it 924 B (6 lines) / 1 line. */
         if (rec[3]) {
             s32 jitter = rand() & 255;
-            arms->angle[arm] = (((PL_WORK *)D_800B51B0)->rot.y + 0x80 + jitter) & 0xFFF;
+            arms->angle[arm] = (((PL_WORK *)Player_work)->rot.y + 0x80 + jitter) & 0xFFF;
         } else {
             s32 jitter = rand() & 255; /* NEEDED (& 255): the same `andi 0xff`; without it 1 line. */
-            arms->angle[arm] = (((PL_WORK *)D_800B51B0)->rot.y - 0x100 + jitter) & 0xFFF;
+            arms->angle[arm] = (((PL_WORK *)Player_work)->rot.y - 0x100 + jitter) & 0xFFF;
         }
         for (segment = 0; segment < (s16)arms->counter[arm] * 2; segment++) {
             SVECTOR start, end;

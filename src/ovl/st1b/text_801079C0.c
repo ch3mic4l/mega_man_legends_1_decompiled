@@ -45,7 +45,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    sub->dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)obj);
+    sub->dist = Actor_position_distance((Pos14 *)Player_work, (Pos14 *)obj);
     switch (obj->f09) {
     case 0:
         sub->countdown = rand() & 0xFF;
@@ -141,7 +141,7 @@ void Stg_walker_wake_when_near(StgRec *obj) {
     u32 distance;
     u32 step;
 
-    distance = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)obj);
+    distance = Actor_position_distance((Pos14 *)Player_work, (Pos14 *)obj);
     step = obj->f09;
     ((StgSteerSub *)((u8 *)obj + 0x348))->dist = distance; /* PS1-layout */
     switch (step) {
@@ -172,7 +172,7 @@ void Stg_intro_step(StgRec *rec) {
     s16 turn = 0; /* Widening to s32 changes 35 lines and shrinks 472 B to 460 B. */
     s32 mode = rec->f09;
 
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (mode) {
     case 0:
         if ((u8)rec->anim_id != 3) { /* unsigned byte load (lbu) */
@@ -301,7 +301,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
 void Actor_work_clear(u8 *);
 extern s16 Fade_timer;
 
-/* Switch on f09; the player is D_800B51B0.
+/* Switch on f09; the player is Player_work.
  0: if Actor_end_check(player) != 0: player kind = 3, player f09 = 0, the player word at +0xC = 0, f09++.
  1: player f448 = 0x30, f09++, then continues into 2.
  2: if Fade_timer == 0: Player_post_request(rec pos, 2, 0, 5); f44 = 0x200; f56 = 0xA8C; f00 |= 2; the halfword at +0x34C = 0xB4; pos = player pos; pos2 = pos; the 6 bytes at +0x36C = pos2; fix = player fix; fix2 = fix; pos.y -= 0x32; f09++.
@@ -323,7 +323,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
 
     step = obj->f09;
     sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (step) {
     case 0:
         if (Actor_end_check((u8 *)pl) != 0) {
@@ -409,7 +409,7 @@ extern s32 St1b_selection_camera_hold_point[4];
 
 /* If D_800B5334 == rec address (sel = the record it points to): player f00 &= 0xFD, player fBD |= 0x40, D_800B5334 = 0; St1b_selection_camera_hold_point = { halfword at sel +0x180, halfword at sel +0x182 - 0x20, halfword at sel +0x184 }; Camera_move_start_scene_hold(St1b_selection_camera_hold_point, 0x100, Bearing_between_svec(player pos, sel pos) + 0x800, D_800A396C); returns 1. Otherwise returns 0. */
 s32 Stg_walker_wait_select(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgRec *sel;
 
     sel = PS1_P(StgRec, D_800B5334);
@@ -486,7 +486,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
         hit_params[0] = 2;
         hit_params[1] = 9;
         hit_params[2] = 4;
-        if (!(Actor_probe_target_direction((u8 *)r, D_800B51B0, hit_params, hit_result) & 0x10)) {
+        if (!(Actor_probe_target_direction((u8 *)r, Player_work, hit_params, hit_result) & 0x10)) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
             *(StgWords4 *)((u8 *)r + 0x1C) = *(StgWords4 *)((u8 *)r + 0x34); /* PS1-layout: a 16-byte block move, four words */
             if (*(u8 *)((u8 *)r + 0xAC) != 0) { /* PS1-layout */

@@ -29,7 +29,7 @@
  * Turn the actor toward the player and wait for each message to clear.
  * On completion select the actor's next kind and clear its step bytes. */
 void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 turn_delta;
     u32 next_step; /* the advanced step, stored once at the shared tail (a plain actor->f08++ in each arm is not cross-jumped like the original) */
     SceneRec *scene = (SceneRec *)D_800C4C48;
@@ -176,7 +176,7 @@ s32 Stg_talk_npc_wait_select_b(StgRec *);
  * clears mask 0x40 of the player's byte +0xBD, ORs 2 into its f00 and returns to mode 1. Ends with
  * Hit_queue_test(record, 1, -1, 0). */
 void St06_step_talk_npc_message_48(StgRec *r, s32 spare) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 n;
 
     switch (r->f08) {
@@ -252,7 +252,7 @@ void St06_init_grounded_actor_facing_F38(StgRec *r) {
  * f00 mask 0x02, sets its fBD mask 0x40 and starts a scene-hold camera move (Camera_move_start_scene_hold) aimed just above
  * f180[0]. Returns 1, else 0. */
 s32 Stg_talk_npc_wait_select_b(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     SVECTOR *pos;
     SVECTOR *ppos;
 
@@ -352,7 +352,7 @@ void St06_init_actor_pose_and_anim_f0E(StgRec *r) {
  * sets the mode f08 (+0x08) = 2. Otherwise calls Actor_anim_tick_b(record) while f0D (+0x0D) is 0, else Actor_anim_select_yaw_pose(record, f0E, 0)
  * and clears f0D. */
 void Stg_talker_wait_select_5198(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 v[4];
     SVECTOR *rec_pos;
 
@@ -474,7 +474,7 @@ void Stg_talker_turn_back_release_51A4(StgRec *r) {
 
     delta = Bearing_step_toward_angle(r->prev_rot_y, r->f56, r->f64);
     r->f56 = ((u16)r->f56 + delta) & 0xFFF;
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     if ((((u32)delta << 0x10) == 0) && (Camera_is_blending() == 0)) {
         Actor_anim_select_yaw_pose((u8 *)r, 0, 0);
         r->f09 = 0;
@@ -516,7 +516,7 @@ void St06_dispatch_city_hall_contribution_dialogue(StgRec *obj) {
  * sets the mode f08 (+0x08) = 2. Otherwise calls Actor_anim_tick_b(record) while f0D (+0x0D) is 0, else Actor_anim_select_yaw_pose(record, f0E, 0)
  * and clears f0D. */
 void Stg_talker_wait_select_51CC(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 v[4];
     SVECTOR *rec_pos;
 

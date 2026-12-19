@@ -493,7 +493,7 @@ void Stg_update_paired_actor(StgRec *obj) {
         case 1: obj->f09 = St05_paired_next_modes[obj->f03]; break;
         case 9:
             if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C) /* PS1-layout: four fixed-position words. */, obj->f56, 0x400,
-                    (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x800)) St05_swap_route_descriptors(obj);
+                    (VECTOR *)&((PL_WORK *)Player_work)->fix, ((PL_WORK *)Player_work)->rot.y, 0x800)) St05_swap_route_descriptors(obj);
             else ctrl->flags &= ~0x20;
             obj->f09 = 5; break;
         case 6: case 7: obj->f09 = 5; break;
@@ -1457,7 +1457,7 @@ s32 St05_select_actor_exit_direction(StgRec *obj) {
     s32 exit_id;
 
     if (obj->f03 == 1) {
-        u32 player_direction = (u32)((Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA;
+        u32 player_direction = (u32)((Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos) + 0x200) & 0xFFF) >> 0xA;
         exit_id = PS1_P(St05WalkRow, obj->f340)->links[player_direction];
         if (exit_id != -1 && *(s8 *)((u8 *)obj + 0x351) != exit_id && !(*(u16 *)((u8 *)obj + 0x358) & (0x8000 >> player_direction))) { /* PS1-layout */
             eligible_exits.b[player_direction] = 1;
@@ -1480,7 +1480,7 @@ s32 St05_select_actor_exit_direction(StgRec *obj) {
         direction++;
     } while (direction < 4);
     if (obj->f03 == 0) {
-        u8 *player_exit = &eligible_exits.b[(u32)((Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA];
+        u8 *player_exit = &eligible_exits.b[(u32)((Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos) + 0x200) & 0xFFF) >> 0xA];
         if (*player_exit != 0 && eligible_count >= 2) {
             *player_exit = 0;
             eligible_count--;
@@ -1995,7 +1995,7 @@ void Stg_anim_8_on_window_flag_b(StgRec *r) {
  * St05_support_choice_actor_mode_handlers; the name follows the object's init (Stg_init_support_choice_actor) and what the step does, not what the object looks like (not seen on screen). */
 void St05_step_support_choice_actor_face_player(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0x348; /* PS1-layout: the sub-record; its halfword at +0xA is the wander angle */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     char st = obj->state; /* plain char and int: the types that match (permuter) */
     int base;
 

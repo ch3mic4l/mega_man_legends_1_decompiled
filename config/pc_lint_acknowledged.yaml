@@ -48,4 +48,4 @@ rules:
     src/pc/functest/st05_Stg_actor_apply_hit_damage.c: {"0xFFFFFF": 1}  # the same damage mask in the test
   extern-ptr: {}
   extern-bounds:
-    src/ovl/st0c/text.c: {"D_800B51B0+D_800B55FE": 1}  # D_800B51B0+D_800B55FE:R1(R1-exact-rw,Stg_entry_setup)
+    src/ovl/st0c/text.c: {"Player_work+D_800B55FE": 1}  # Player_work+D_800B55FE:R1(R1-exact-rw,Stg_entry_setup)

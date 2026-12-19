@@ -107,8 +107,8 @@ void Shl_initialize_timed_effect(u8 *effect_ptr) {
     ((ShlFxRec *)effect)->fC8 = 0;
     effect->f00 |= 6;
     effect->f06 |= 0x20;
-    effect->fD0 = *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x54C); /* PS1-layout: the player's byte +0x54C */
-    effect->fD4 = Weapon_get_slot_hit_value(D_800B51B0, 0xB);
+    effect->fD0 = *(s8 *)((u8 *)(PL_WORK *)Player_work + 0x54C); /* PS1-layout: the player's byte +0x54C */
+    effect->fD4 = Weapon_get_slot_hit_value(Player_work, 0xB);
     angles.vx = 0;
     angles.vy = (u16)effect->f64 & 0xFFF;
     angles.vz = 0;

@@ -1122,7 +1122,7 @@ void Stg_door_open_on_flag_7B1_at_tile(StgRec *r) {
     /* unused frame slot shared with the sibling functions Stg_door_open_on_flag_7B1_at_tile_b (in this unit): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
-    if ((Sce_flag_test(0x7B1U) != 0) && (((StgRecWords *)r)->w44 == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
+    if ((Sce_flag_test(0x7B1U) != 0) && (((StgRecWords *)r)->w44 == Map_cell_tile((s16 *)&((PL_WORK *)Player_work)->pos))) { /* PS1-layout: word over f44/f46 */
         r->f08 = 2;
         r->f0B = 0x10;
         Sce_flag_set(0x7B2U);
@@ -1415,8 +1415,8 @@ void Stg_obj_squash_run(ObjHdr *h) {
         edge.vz = edge_off.vz;
         gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(0x08)));
         gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(0x08)));
-        gte_lwc2(0, &((PL_WORK *)D_800B51B0)->pos, 0);
-        gte_lwc2(1, &((PL_WORK *)D_800B51B0)->pos, 4);
+        gte_lwc2(0, &((PL_WORK *)Player_work)->pos, 0);
+        gte_lwc2(1, &((PL_WORK *)Player_work)->pos, 4);
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
         gte_swc2(25, &view_a, 0);
@@ -1477,7 +1477,7 @@ void Stg_door_open_on_flag_7B1_at_tile_b(StgRec *r) {
     /* unused frame slot shared with the sibling functions Stg_door_open_on_flag_7B1_at_tile (in this unit): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
-    if ((Sce_flag_test(0x7B1U) != 0) && (((StgRecWords *)r)->w44 == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
+    if ((Sce_flag_test(0x7B1U) != 0) && (((StgRecWords *)r)->w44 == Map_cell_tile((s16 *)&((PL_WORK *)Player_work)->pos))) { /* PS1-layout: word over f44/f46 */
         r->f08 = 2;
         r->f0B = 0x10;
         Sce_flag_set(0x7B2U);

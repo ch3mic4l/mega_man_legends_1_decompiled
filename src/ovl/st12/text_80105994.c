@@ -179,7 +179,7 @@ void Stg_walker_step(StgRec *obj) {
         obj->f09 = 0;
         return;
     }
-    sub->dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)obj);
+    sub->dist = Actor_position_distance((Pos14 *)Player_work, (Pos14 *)obj);
     switch (obj->f09) {
     case 0:
         sub->countdown = rand() & 0xFF;
@@ -268,14 +268,14 @@ void Stg_walker_step(StgRec *obj) {
     }
 }
 
-/* Stores d = Actor_position_distance(D_800B51B0, obj) into the word at +0x350, then switches on f09. Case 0:
+/* Stores d = Actor_position_distance(Player_work, obj) into the word at +0x350, then switches on f09. Case 0:
  * when d < 0x12C (unsigned), calls Actor_anim_select_yaw_pose(obj, 4, 0), sets f0B to 0 and increments f09.
  * Case 1: when fA7 < 0, calls Actor_anim_select_yaw_pose(obj, 0, 0) and sets f08 to 1, f09 to 0 and f0B to 0. */
 void Stg_walker_wake_when_near(StgRec *obj) {
     u32 distance;
     u32 step;
 
-    distance = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)obj);
+    distance = Actor_position_distance((Pos14 *)Player_work, (Pos14 *)obj);
     step = obj->f09;
     ((StgSteerSub *)((u8 *)obj + 0x348))->dist = distance; /* PS1-layout */
     switch (step) {
@@ -311,7 +311,7 @@ void Stg_intro_step(StgRec *rec) {
     s16 turn = 0; /* Widening to s32 changes 35 lines and shrinks 472 B to 460 B. */
     s32 mode = rec->f09;
 
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (mode) {
     case 0:
         if ((u8)rec->anim_id != 3) { /* unsigned byte load (lbu) */
@@ -450,7 +450,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
     u8 next; /* narrow local kept: widening it changes 4 lines (the state and the position are loaded in the other order) */
 
     sub = (StgSteerSub *)((u8 *)obj + 0x348); /* PS1-layout */
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (mode) {
     case 0:
         if (Actor_end_check((u8 *)pl) != 0) {
@@ -535,14 +535,14 @@ extern s32 St12_scene_hold_target[4];
  * 0x100, Bearing_between_svec(player pos, that object's pos) + 0x800, D_800A396C) and returns 1. Otherwise
  * returns 0. */
 s32 Stg_walker_wait_select(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgRec *sel;
 
-    sel = PS1_P(StgRec, ((PL_WORK *)D_800B51B0)->f184);
-    if (((PL_WORK *)D_800B51B0)->f184 == PS1_A(obj)) {
+    sel = PS1_P(StgRec, ((PL_WORK *)Player_work)->f184);
+    if (((PL_WORK *)Player_work)->f184 == PS1_A(obj)) {
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;
-        ((PL_WORK *)D_800B51B0)->f184 = 0;
+        ((PL_WORK *)Player_work)->f184 = 0;
         /* codegen: the target point is read through plain halfword views (not the struct member), so the loads stay after the store to the player's f184 as in the original */
         St12_scene_hold_target[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
         St12_scene_hold_target[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
@@ -606,7 +606,7 @@ extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own sy
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 /* Returns 1 when the word at +0x350 is >= 0x64. Otherwise copies the StgPos at +0x180 to +0xC4, the
- * StgPos at D_800B51C4 into D_800B5274, and calls Actor_probe_target_direction(r, D_800B51B0, {2, 9, 4}, hit_result);
+ * StgPos at D_800B51C4 into D_800B5274, and calls Actor_probe_target_direction(r, Player_work, {2, 9, 4}, hit_result);
  * when mask 0x10 of its result is set returns 1. Otherwise: pos = pos2, fix = fix2;
  * if anim_id is nonzero it calls Actor_anim_select_yaw_pose(r, 0, 0) and sets f0B to
  * 0; else it increments f0B and, once f0B >= 0x3D, calls Actor_anim_select_yaw_pose(r, 1, 0), sets f09 to 0x14
@@ -625,7 +625,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
         hit_params[0] = 2;
         hit_params[1] = 9;
         hit_params[2] = 4;
-        if (!(Actor_probe_target_direction((u8 *)r, D_800B51B0, hit_params, hit_result) & 0x10)) {
+        if (!(Actor_probe_target_direction((u8 *)r, Player_work, hit_params, hit_result) & 0x10)) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
             ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
             if ((u8)r->anim_id != 0) {
@@ -739,7 +739,7 @@ extern u8 St12_route_actor_message_ids[];
  * Slot 1 of the route actor's f08 table St12_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(StgRec *obj) {
     StgSubCC *sub = (StgSubCC *)((u8 *)obj + 0xCC); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (obj->f0C != 0) {
         return;
@@ -817,7 +817,7 @@ void Stg_route_actor_request_stage_change(StgRec *obj) {
         }
         if ((D_800C356C == 2) && (Fade_timer == 0)) {
             D_800C356C += 1;
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
         }
     }
 }

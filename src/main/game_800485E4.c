@@ -63,7 +63,7 @@ s32 Actor_end_check(u8 *rec);
  * Selects the camera script from the transfer kind, installs the phase
  * table and clears the step counter before advancing to phase 1. */
 void Scene_door_phase0(u8 *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     Stg_req *request = Stage_request;
 
     switch (scene[5]) {  /* PS1-layout: the step byte +5 */
@@ -73,7 +73,7 @@ void Scene_door_phase0(u8 *scene) {
         scene[5] = scene[5] + 1;  /* PS1-layout */
         /* fallthrough */
     case 1:
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             *(u32 *)(Camera_eye_object + 0xC0) = Scene_door_start_camera_scripts[(s16)request->h10 >> 10]; /* PS1-layout: D_800BC7F0 */
             ((SceneRec *)scene)->fA4 = PS1_A(Scene_door_handler_rows);
             *(u32 *)(scene + 0xC) = 0; /* PS1-layout */
@@ -96,7 +96,7 @@ void Scene_step_script_record(void);
  * Coordinate the fades through the scene flags and load request, then advance to phase 2.
  * Run the camera updates after each step. */
 void Scene_door_phase1(u8 *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     Stg_req *req = Stage_request;
     /* s16 kept: widening `z_offset` to s32 gives 26 differing lines (formlint) */
     s16 z_offset;
@@ -207,9 +207,9 @@ void Camera_reset_to_player(void);
  * the transition record. The word clear of player +8 matches at 92 B.
  * Four field-byte stores produce 112 B. */
 void Scene_door_phase2(u8 *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
-    Actor_work_clear(D_800B51B0);
+    Actor_work_clear(Player_work);
     PS1_SET_BYTE_QUAD(player->kind, player->f09, player->f0A, player->f0B, 0, 0, 0, 0);
     D_800A395C[0] = 1;
     Camera_reset_to_player();
@@ -226,7 +226,7 @@ extern u16 D_800C0F96[]; /* a row of Game_work: set from the player's halfword +
  * the +0xBD bit and goes on to 3, step 3 finishes once byte +0xB is below the counter). Finishing moves the record to the next step of Scene_door_phase1 and its step
  * +0xA on, clears D_800C0F96 again, and replaces the +0xBD bit 0x20 by 0x40. */
 void Scene_door_wait_fade(u8 *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u16 *p;
     u32 t;
 
@@ -234,7 +234,7 @@ void Scene_door_wait_fade(u8 *rec) {
     switch (((SceneRec *)rec)->f0A) {
     case 0:
         ((SceneRec *)rec)->f0B = Scene_door_fade_wait_frames[Game_stage[0]];
-        ((PL_WORK *)D_800B51B0)->fBD |= 0x20;
+        ((PL_WORK *)Player_work)->fBD |= 0x20;
         ((SceneRec *)rec)->f0A = ((SceneRec *)rec)->f0A + 1;
         /* fallthrough */
     case 1:
@@ -246,7 +246,7 @@ void Scene_door_wait_fade(u8 *rec) {
         }
         goto done;
     case 2:
-        ((PL_WORK *)D_800B51B0)->fBD |= 0x20;
+        ((PL_WORK *)Player_work)->fBD |= 0x20;
         ((SceneRec *)rec)->f0A = ((SceneRec *)rec)->f0A + 1;
         /* fallthrough */
     case 3:
@@ -4033,7 +4033,7 @@ void Contact_clear_carry_links(s32 object_addr) {
     u8 *slot;
     u32 bits;
 
-    slot = D_800B51B0;
+    slot = Player_work;
     bits = Pool_player_in_use[0];
     for (i = 0; i < 2; i++, slot += 0x5F4) { /* PS1-layout */
         if ((bits << i) >> 31) {
@@ -5540,7 +5540,7 @@ s32 Moji_cmd_A5_aim_camera(MojiSlot *slot) {
     StgPos from;
     s32 yaw;
     ReqRec *request = D_800987B0;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (!(slot->flags & 0x1000000)) {
         slot->flags |= 0x1000000;
@@ -6386,7 +6386,7 @@ s32 Moji_cmd_BD_apply_shop_price(MojiSlot *slot) {
         Game_zenny_add(-Moji_price_table[Moji_price_item], 0, 0);
         if (Moji_price_item == 0x23) {
             life_max = PS1_RAM_REF(u16, Player_life_max[0]) + 0x10;
-            (PS1_P(PL_WORK, PS1_A(D_800B51B0)))->life_max = life_max; /* codegen: the store through the record is an absolute address as in the original; PS1_RAM_REF(u16, Player_life_max[0]) here keeps the array's address in a register (5 differing lines) */
+            (PS1_P(PL_WORK, PS1_A(Player_work)))->life_max = life_max; /* codegen: the store through the record is an absolute address as in the original; PS1_RAM_REF(u16, Player_life_max[0]) here keeps the array's address in a register (5 differing lines) */
             PS1_RAM_REF(s16, Player_life[0]) = life_max;
             Player_life_charge(1);
         } else if (Moji_price_item == 0x24) {
@@ -8722,7 +8722,7 @@ void Hud_life_gauge_check_idle(u8 *rec) {
     PL_WORK *player;
 
     if (rec[0xF] == 0) {
-        player = (PL_WORK *)D_800B51B0;
+        player = (PL_WORK *)Player_work;
         if ((u32)(rec[0xD] - 1) < 2) {
             *(u16 *)(rec + 0x18) += 1; /* PS1-layout */
             if (rec[0xC] != 0) {
@@ -8769,7 +8769,7 @@ extern s16 D_800B56B2[]; /* a player-work halfword (outside the gp window: [] ke
  * Counts the interval in HUD record byte +0xF and applies the minimum-charge
  * threshold before refilling. Upgrade tier 7 refills without the delay. */
 void Weapon_refill_normal_row_one(u8 *gauge_record) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 max_charge;
     s32 interval;
     s32 weapon_row;
@@ -8907,7 +8907,7 @@ void Hud_draw_weapon_gauge(u8 *rec) {
     s32 x, y, h, v;
     s32 i, r, t, sh;
     u8 *p;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 top;
     extern u32 Hud_drawn_gauges;
 
@@ -9397,7 +9397,7 @@ void Hud_life_gauge_release_hold(void) {
 /* Restores the player's life to its maximum and releases the hold on the gauge.
  * The first ruin's opening controller calls this when its scene finishes. */
 void Player_refill_life(void) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     pl->life = pl->life_max;
     Hud_life_gauge_release_hold();
@@ -9420,7 +9420,7 @@ s32 Hud_check_life_gauge_release(s32 release) {
  * With `charge` nonzero it adds 2 to the life (set to the maximum instead when 2 would reach it) and returns 1 once the life is at the maximum, else 0; with `charge` zero it only returns 1 when the life
  * equals the maximum. Called by Moji_cmd_B2_wait_life_charge once per frame during Data's "Energy Charge". */
 s32 Player_life_charge(s32 charge) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (charge != 0) {
         if (Player_life[0] + 2 >= pl->life_max) {
@@ -9439,7 +9439,7 @@ extern s8 D_800B5322[]; /* Player_work + 0x172: the player slot (outside the gp 
  * With charge nonzero, adds 16 units up to the table limit before returning.
  * The unlimited-charge entry is always treated as full. */
 s32 Weapon_charge_selected_special(s32 charge) {
-    s32 max_charge = Weapon_get_slot_max_charge(D_800B51B0, D_800B5322[0]);
+    s32 max_charge = Weapon_get_slot_max_charge(Player_work, D_800B5322[0]);
     u8 *row;
     s16 current_charge;
     u32 charge_offset = 0x4FA; /* the offset of the halfword in the row, kept out of the address constant (the original adds it after the row address) */
@@ -9448,7 +9448,7 @@ s32 Weapon_charge_selected_special(s32 charge) {
         return 1;
     }
     if (charge != 0) {
-        row = D_800B51B0 + Player_row_offset(D_800B5322[0]); /* PS1-layout: weapon charge halfwords 8 bytes apart */
+        row = Player_work + Player_row_offset(D_800B5322[0]); /* PS1-layout: weapon charge halfwords 8 bytes apart */
         current_charge = *(s16 *)(row + 0x4FA); /* PS1-layout: charge within the selected row */
         if (current_charge + 0x10 >= max_charge) {
             *(s16 *)(row + 0x4FA) = max_charge; /* PS1-layout: charge within the selected row */
@@ -9457,7 +9457,7 @@ s32 Weapon_charge_selected_special(s32 charge) {
         *(s16 *)(row + 0x4FA) = current_charge + 0x10; /* PS1-layout: charge within the selected row */
         return 0;
     }
-    return *(s16 *)(D_800B51B0 + Player_row_offset(D_800B5322[0]) + charge_offset) == max_charge; /* PS1-layout */
+    return *(s16 *)(Player_work + Player_row_offset(D_800B5322[0]) + charge_offset) == max_charge; /* PS1-layout */
 }
 
 extern s32 Map_visit_last_word[], Save_image_map_visit[], Map_visit_words[]; /* a 0x280-word buffer ends at Stage_choice_words; extents unknown */

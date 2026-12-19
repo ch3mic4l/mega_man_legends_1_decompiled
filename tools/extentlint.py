@@ -17,7 +17,7 @@ and the declarations added to the file (lines not in ORIG).
 Checks: 1 a declaration without a prototype; 2 a scalar extern whose address is used; 3 a view wider than the field it starts at, from
 `&rec->fNN` (any wider cast, also a word over a halfword: `*(u32 *)&arg0->f15C`, `*(u16 *)&arg0->fAC`), or a `(T *)&rec->f` indexed; 3b the same
 for a global `(T *)&D_x`; 4 a left shift of a signed/narrow variable or FIELD (`r->f44 << 8`, `p.f0C << 9`, `(*r).x << n`, `((r->f44)) << (n)`, any count, also 0, every comma declarator; run 8), unless the operand is cast to
-an unsigned 32-bit type first (the cast covers the whole operand: `(u32)*p`, `(u32)*(s16 *)&p[2]`, `(u32)*(s16 *)&r->f44`; r6); 4b Player_work (`D_800B51B0`) reached through anything but a `PL_WORK` view (`(u8 *)D_800B51B0`, `D_800B51B0 + N`, `D_800B51B0[N]`, a
+an unsigned 32-bit type first (the cast covers the whole operand: `(u32)*p`, `(u32)*(s16 *)&p[2]`, `(u32)*(s16 *)&r->f44`; r6); 4b Player_work reached through anything but a `PL_WORK` view (`(u8 *)Player_work`, `Player_work + N`, `Player_work[N]`, a
 byte-pointer local initialised from it, parentheses anywhere; N a literal, a local set once, or any expression: unevaluable is refused unless tagged) at an offset plwork.h names (run 8); 5 `&rec->f00` (or `(u8 *)&rec->fNN` of a field smaller than 8 bytes) passed as
 a call argument: the callee takes the record (or an aggregate), pass `(u8 *)rec` / `(u8 *)rec + 0xOFF /* PS1-layout */`; 6 an array indexed past
 its declared extent (`extern T D_x[N]` and `D_x[K]`, K >= N), and a pointer set to such an array, advanced by a do/while and dereferenced after
@@ -285,7 +285,7 @@ def _drop_one_pass(s, m):
         if content.startswith("(") and match_close(content, 0) == len(content) - 1:
             ok = True                                                   # `((x))`: the outer pair is redundant, whoever precedes it
         elif prev_ok and content:
-            if re.fullmatch(r"[A-Za-z_]\w*", content):                  # `(r)`, `(pl)`, `(D_800B51B0)`: not a cast `(T)`
+            if re.fullmatch(r"[A-Za-z_]\w*", content):                  # `(r)`, `(pl)`, `(Player_work)`: not a cast `(T)`
                 amb = bool(nxt) and (_w(nxt) or nxt in "(&*!~-")
                 ok = not _typeish(content) and (not amb or content[0].islower() or content.startswith("D_"))
             elif re.fullmatch(r"(?:[A-Za-z_]\w*(?:(?:->|\.)\w+|\[[^\[\]]*\])*|(?:0[xX][0-9A-Fa-f]+|\d+)[uUlL]*)", content):
@@ -293,7 +293,7 @@ def _drop_one_pass(s, m):
             elif re.fullmatch(r"&[A-Za-z_]\w*(?:(?:->|\.)\w+|\[[^\[\]]*\])*", content):
                 ok = not (nxt in "[.(" or s.startswith("->", c + 1))     # `(&r->f00)`, but not `(&a)[1]`
             elif re.fullmatch(r"(?:\(\s*\w+\s*\**\s*\))+(?:[A-Za-z_]\w*(?:(?:->|\.)\w+|\[[^\[\]]*\])*|(?:0[xX][0-9A-Fa-f]+|\d+)[uUlL]*)", content):
-                ok = not (nxt in "[.(" or s.startswith("->", c + 1))     # `((u8 *)D_800B51B0)` but not `((T *)x)->f`, `((T *)x)[i]`
+                ok = not (nxt in "[.(" or s.startswith("->", c + 1))     # `((u8 *)Player_work)` but not `((T *)x)->f`, `((T *)x)[i]`
         if ok:
             drop.update((o, c))
             last = c
@@ -726,7 +726,7 @@ def value_type(inner_casts, items, base):
 
 
 def handed_over(pre):
-    """True when the normal-form text `pre` before a `(T *)D_800B51B0` cast ends in `,` or in the `(` of a call: a word (`f(`), an index (`tbl[i](`), a dereference or a
+    """True when the normal-form text `pre` before a `(T *)Player_work` cast ends in `,` or in the `(` of a call: a word (`f(`), an index (`tbl[i](`), a dereference or a
     conditional (`(*g)(`, `(*get_cb())(`, `(c ? g : h)(`); not a cast group `(T)(`, not `if (` / `while (` / `return (` / `sizeof (` / `case (`."""
     pre = pre.rstrip()
     if pre.endswith(","):
@@ -742,11 +742,11 @@ def handed_over(pre):
 
 
 def pw_hits(fn, b, pw):
-    """Check 4b: Player_work (D_800B51B0) reached through a byte pointer or an offset at a place plwork.h names, instead of a `PL_WORK` view.
+    """Check 4b: Player_work reached through a byte pointer or an offset at a place plwork.h names, instead of a `PL_WORK` view.
     Offsets and indices may be any expression: a constant one (literals, locals initialised once) is looked up in plwork.h, any other is refused unless tagged."""
     hits = []
     raw = b
-    v = normalize(b)                                         # `(D_800B51B0)`, `((u8 *)D_800B51B0)`, `(pl)[n]`, `g (..)` are in their plain form here
+    v = normalize(b)                                         # `(Player_work)`, `((u8 *)Player_work)`, `(pl)[n]`, `g (..)` are in their plain form here
     nb = v.n
     lines = raw.splitlines()
 
@@ -768,13 +768,13 @@ def pw_hits(fn, b, pw):
     def flag(off, i, what):
         if off is None:
             if not tagged(i):
-                hits.append(f"{fn}: `{what}` reaches Player_work at an offset the lint cannot evaluate: use the `PL_WORK` view (`PL_WORK *pl = (PL_WORK *)D_800B51B0;` and its "
+                hits.append(f"{fn}: `{what}` reaches Player_work at an offset the lint cannot evaluate: use the `PL_WORK` view (`PL_WORK *pl = (PL_WORK *)Player_work;` and its "
                             "named fields), or a constant offset, or tag the line `/* PS1-layout */`")
             return
         name = cover(off)
         if name:
-            hits.append(f"{fn}: `{what}` reaches Player_work + 0x{off:X}, the field `{name}` of PL_WORK: use `PL_WORK *pl = (PL_WORK *)D_800B51B0;` and `pl->{name}` "
-                        "(plwork.h: never spell a named field as `D_800B51B0 + n`)")
+            hits.append(f"{fn}: `{what}` reaches Player_work + 0x{off:X}, the field `{name}` of PL_WORK: use `PL_WORK *pl = (PL_WORK *)Player_work;` and `pl->{name}` "
+                        "(plwork.h: never spell a named field as `Player_work + n`)")
         elif not tagged(i):
             hits.append(f"{fn}: `{what}` reaches Player_work + 0x{off:X}, which plwork.h does not name: add the field to PL_WORK, or tag the line `/* PS1-layout */`")
 
@@ -795,11 +795,11 @@ def pw_hits(fn, b, pw):
         return i
 
     def tail(i):
-        """(offset-or-None, end, text) when `D_800B51B0` ending at `i` is followed by `[idx]` or `+ off` (possibly after the `)` of a cast group), else None."""
+        """(offset-or-None, end, text) when `Player_work` ending at `i` is followed by `[idx]` or `+ off` (possibly after the `)` of a cast group), else None."""
         j = i
         while j < len(nb) and nb[j] in " \t\n":
             j += 1
-        if j < len(nb) and nb[j] == ")":                 # `((u8 *)D_800B51B0)[0x14]`, not a call's closing paren `g(D_800B51B0) + 4`
+        if j < len(nb) and nb[j] == ")":                 # `((u8 *)Player_work)[0x14]`, not a call's closing paren `g(Player_work) + 4`
             k = match_open(nb, j)
             pre = nb[:k].rstrip() if k >= 0 else "g"
             if re.search(r"\w$", pre) and not re.search(r"\b(?:return|case|else|do|sizeof)$", pre):
@@ -823,7 +823,7 @@ def pw_hits(fn, b, pw):
         if off is None or not 0 <= off < 0x5F4:
             hits.append(f"{fn}: PLW_U8 requires a constant Player_work offset in 0..0x5F3")
 
-    for m in re.finditer(r"(?P<cast>\(\s*(?P<T>\w+)\s*\*\s*\)\s*)?\bD_800B51B0\b", nb):
+    for m in re.finditer(r"(?P<cast>\(\s*(?P<T>\w+)\s*\*\s*\)\s*)?\bPlayer_work\b", nb):
         cast_t = m.group("T")
         t = tail(m.end())
         if cast_t == "PL_WORK" and t is None:
@@ -831,17 +831,17 @@ def pw_hits(fn, b, pw):
         if t is not None:
             flag(t[0], m.start(), v.disp(m.start(), t[1]))
         elif cast_t:
-            if not handed_over(nb[:m.start()]):                 # `f(.., (u8 *)D_800B51B0)`, `(*g)((u8 *)D_800B51B0)`, `tbl[i]((u8 *)D_800B51B0)` hand the record over: not an access
+            if not handed_over(nb[:m.start()]):                 # `f(.., (u8 *)Player_work)`, `(*g)((u8 *)Player_work)`, `tbl[i]((u8 *)Player_work)` hand the record over: not an access
                 flag(0, m.start(), v.disp(m.start(), m.end()))
-    # aliases, one per declarator (a `,` ends the initializer as a `;` does): `T *pl = (T2 *)D_800B51B0 [+ K];` / `pl = D_800B51B0;` with T not PL_WORK
-    for m in re.finditer(r"(?:(?P<T>\w+)\s*\*\s*)?\b(?P<v>[a-z_]\w*)\s*=\s*(?:\(\s*)*(?:\(\s*\w+\s*\*\s*\)\s*)?(?:\(\s*)*D_800B51B0\b(?:\s*\+\s*(?P<off>[^;]+?))?(?:\s*\))*\s*(?=[;,])", nb):
+    # aliases, one per declarator (a `,` ends the initializer as a `;` does): `T *pl = (T2 *)Player_work [+ K];` / `pl = Player_work;` with T not PL_WORK
+    for m in re.finditer(r"(?:(?P<T>\w+)\s*\*\s*)?\b(?P<v>[a-z_]\w*)\s*=\s*(?:\(\s*)*(?:\(\s*\w+\s*\*\s*\)\s*)?(?:\(\s*)*Player_work\b(?:\s*\+\s*(?P<off>[^;]+?))?(?:\s*\))*\s*(?=[;,])", nb):
         var, t = m.group("v"), m.group("T") or decl_type(raw, m.group("v"))
         if t == "PL_WORK":
             continue
         base = const_value(m.group("off"), raw) if m.group("off") else 0
         for u in re.finditer(r"(?<![\w.>])" + var + r"\s*(?:->|\.)\s*(\w+)", nb[m.end():]):          # a typed view of the record other than PL_WORK
-            hits.append(f"{fn}: `{u.group(0).strip()}` reaches Player_work (`{var} = D_800B51B0`) through a `{t or 'non-PL_WORK'}` view: use "
-                        f"`PL_WORK *{var} = (PL_WORK *)D_800B51B0` and its named fields (plwork.h)")
+            hits.append(f"{fn}: `{u.group(0).strip()}` reaches Player_work (`{var} = Player_work`) through a `{t or 'non-PL_WORK'}` view: use "
+                        f"`PL_WORK *{var} = (PL_WORK *)Player_work` and its named fields (plwork.h)")
         for u in re.finditer(r"\b" + var + r"\s*\[|\b" + var + r"\s*\+(?![+=])|(?<![\w)\]])\*\s*" + var + r"\b(?!\s*[\[+])", nb[m.end():]):
             at, text = m.end() + u.start(), u.group(0).strip()
             if text.endswith("["):
@@ -852,7 +852,7 @@ def pw_hits(fn, b, pw):
                 off, text = const_value(nb[at + len(u.group(0)):end], raw), v.disp(at, end)
             else:
                 off = 0
-            flag(None if base is None or off is None else base + off, at, re.sub(r"\s+", " ", text) + f"  [{var} = D_800B51B0]")
+            flag(None if base is None or off is None else base + off, at, re.sub(r"\s+", " ", text) + f"  [{var} = Player_work]")
     return hits
 
 BODY = re.compile(r"^[A-Za-z][^;{}\n]*\b(?!(?:if|for|while|switch|return|sizeof|else|do)\b)([A-Za-z_]\w*)\([^;{}]*\)\s*\{(?:[^\n]*\}[ \t]*(?:/\*[^\n]*?\*/[ \t]*|//[^\n]*)?$|.*?^\})", re.M | re.S)
@@ -891,7 +891,7 @@ def byte_pointer_info(func_text, file_arrays=()):
     """(pointers, arrays) of a function: the names declared `u8 *` / `s8 *` (parameters and locals, every comma declarator) that are not an alias of a table
     or a string, and the names declared as arrays (any type) plus the pointers that are such an alias. An alias is a pointer set (by its declaration or a later
     assignment) to a string, a global table `D_x` or a local array, bare or indexed (`D_x`, `D_x + i * 4`, `&D_x[i]`, `buf + 4`, `&buf[i]`), through a cast or parentheses:
-    its storage is a byte table, whatever the pointer's own type (a `D_x` that is not a `u8 *` / `s8 *` alias must be a table declared in the file: a `PL_WORK *pl = (PL_WORK *)D_800B51B0`
+    its storage is a byte table, whatever the pointer's own type (a `D_x` that is not a `u8 *` / `s8 *` alias must be a table declared in the file: a `PL_WORK *pl = (PL_WORK *)Player_work`
     is a record view). Char pointers returned by strchr/strrchr/strstr/strpbrk over a string (a char pointer or array, plus or minus an offset, or
     another such search) are string cursors; their aliases remain strings (m7-toolcarry5)."""
     text = blank_noncode(func_text)
@@ -1527,12 +1527,12 @@ def blank_noncode(text):
 
 
 def player_decls(text):
-    """The declaration statements of `text` (comments and strings blanked, whitespace collapsed) that declare `D_800B51B0`: `extern u8 D_800B51B0[];`, `u8 x, D_800B51B0[4];`,
-    `u8 D_800B51B0[0x400] = {0};`, also over several lines. Every comma declarator is read."""
+    """The declaration statements of `text` (comments and strings blanked, whitespace collapsed) that declare `Player_work`: `extern u8 Player_work[];`, `u8 x, Player_work[4];`,
+    `u8 Player_work[0x400] = {0};`, also over several lines. Every comma declarator is read."""
     out = []
     for stmt in re.split(r"[;{}]", re.sub(r"^[ \t]*#.*$", "", blank_noncode(text), flags=re.M)):          # preprocessor lines end no statement: drop them
         st = re.sub(r"\s+", " ", stmt).strip()
-        if "D_800B51B0" not in st:
+        if "Player_work" not in st:
             continue
         pieces = split_top(st)
         m = re.match(r"(extern )?([A-Za-z_]\w*)[\w *]*?[ *](\w+) ?(?:\[[^\]]*\] ?)*(?:=.*)?$", pieces[0])
@@ -1542,7 +1542,7 @@ def player_decls(text):
         for piece in pieces[1:]:
             m2 = re.match(r"\s*\**\s*(\w+)\s*(?:\[[^\]]*\]\s*)*(?:=.*)?$", piece)
             names.append(m2.group(1) if m2 else "")
-        if "D_800B51B0" in names:
+        if "Player_work" in names:
             out.append(st + ";")
     return out
 
@@ -1979,14 +1979,14 @@ def lint(orig, new, funcs=None, overlay=True, path=None, *, declarations_only=Fa
             hits.append(f"{m.group(1)}: declared without parameters `{l.strip()}`: give the full prototype (`(void)` if it takes none), "
                         "exactly the C definition's when there is one")
 
-    # 11. a file-local declaration of Player_work in an overlay: plwork.h declares `D_800B51B0` (an overlay file includes it); never declare it again, whatever the type.
+    # 11. a file-local declaration of Player_work in an overlay: plwork.h declares `Player_work` (an overlay file includes it); never declare it again, whatever the type.
     # Whole declaration statements (comments gone, any line breaks, every comma declarator); one that also stands in ORIG is not new.
     if overlay:
         old_decls = set(player_decls(orig))
         for d in player_decls(new):
             if d not in old_decls:
-                hits.append(f"D_800B51B0: declared again `{d}`: Player_work is declared by plwork.h (include it, it is in every overlay file already) and reached "
-                            "through `PL_WORK *pl = (PL_WORK *)D_800B51B0;`; delete this declaration")
+                hits.append(f"Player_work: declared again `{d}`: Player_work is declared by plwork.h (include it, it is in every overlay file already) and reached "
+                            "through `PL_WORK *pl = (PL_WORK *)Player_work;`; delete this declaration")
 
     # 7. two declarations of one function or extern in a file, one of them new (count in NEW above the count in ORIG)
     STMT_KW = {"return", "else", "if", "while", "for", "switch", "case", "do", "sizeof", "goto", "break", "continue"}
@@ -2047,7 +2047,7 @@ def lint(orig, new, funcs=None, overlay=True, path=None, *, declarations_only=Fa
             decl = re.search(r"extern\s+(\w+)\s+" + m.group(2) + r"\s*;", new)
             if decl and sizes.get(decl.group(1), 99) < sizes.get(m.group(1), 0) and m.group(2) not in scalars:
                 hits.append(f"{fn}: `{m.group(0)}` reads more than the declared `{decl.group(1)} {m.group(2)}`: use its enclosing buffer "
-                            "(for Player_work: `PL_WORK *pl = (PL_WORK *)D_800B51B0;` and its named field) or declare the real storage as an array")
+                            "(for Player_work: `PL_WORK *pl = (PL_WORK *)Player_work;` and its named field) or declare the real storage as an array")
 
     # 3c. a pointer taken from a field's address (`p = &r->sub;`, `(u8 *)&r->f10`) and then offset or indexed past that field's size (the expression walker above)
     for fn, b in nbodies.items():

@@ -84,7 +84,7 @@ void Stg_entry_setup(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
     off = STAGE_RECT_WORD(off);
-    ((PL_WORK *)D_800B51B0)->f44E = 1;
+    ((PL_WORK *)Player_work)->f44E = 1;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     extra = &St0a_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
@@ -263,7 +263,7 @@ extern u8 St0a_cd_0A_scene_cues[];
  * D_800C0F96[0] = 0, mask 0x20 into the player's fBD, state = 0x80, f0B = 0, f06 = 0, Cd_enqueue_4_id(0x2000000A), f05 = 0,
  * f04 += 1. Afterwards (all states) Camera_step_scene_script() and Scene_step_script_record(). */
 void St0a_step_scene_place_player_cd_0A(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s8 spawn_index; /* narrow loop index: the original sign-extends it (sll/sra 24); an s32 index changes 59 lines and shrinks the function from 540 to 508 bytes */
 
     switch (scene->f05) {
@@ -423,7 +423,7 @@ void Stg_finish_woods_entry_scene(StgRec *scene) {
         scene->f05 = scene->f05 + 1;
         break;
     case 1:
-        Actor_work_clear(D_800B51B0);
+        Actor_work_clear(Player_work);
         D_800A395C = 1;
         if (scene->state & 1) {
             Camera_reset_to_player();
@@ -516,7 +516,7 @@ void St0a_idle_placement_cue_7(StgRec *r) {}
  * Saves the pose for each cue, releases the scene actors at the start, and advances
  * the remaining actor at frames 0 and 50. */
 void Stg_step_woods_scene_player_cues(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     D_800C0F96[0] = 0;
     switch (scene->f06) {
@@ -600,7 +600,7 @@ extern s16 St0a_woods_scene_height_step;
  * saved rotation (0, 0x400, 0), f448 0x30, fBD mask 0x10, clears f00 mask 0x02 and advances f05. Case 2 counts f0B up to 0x2D, then loads St0a_cd_09_scene_spawn_records
  * (Scene_spawn_record), calls Fade_start_task(7) and Cd_enqueue_4_id(0x20000009), clears f05 and adds 1 to f04. Every call ends with Camera_step_scene_script and Scene_step_script_record. */
 void St0a_step_scene_place_player_cd_09(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (scene->f05) {
     case 0:
@@ -709,7 +709,7 @@ void St0a_step_woods_scene_player_restore(StgRec *scene) {
         }
         goto advance;
     case 1:
-        Actor_work_clear(D_800B51B0);
+        Actor_work_clear(Player_work);
         D_800A395C = 1;
         if (scene->state & 1) {
             Camera_reset_to_player();
@@ -887,10 +887,10 @@ void St0a_cue_set_player_mode_80_and_fade(StgRec *r) {
         Pool_defer_classE0_free(PS1_P(u8, ((StgRecF38 *)r)->f38));
         Pool_defer_classE0_free(PS1_P(u8, ((StgRecF38 *)r)->f3C));
         ((StgRecF06 *)r)->f06 = 0;
-        ((PL_WORK *)D_800B51B0)->f448 = 0x80;
+        ((PL_WORK *)Player_work)->f448 = 0x80;
         D_800B5318 = 0;
         D_800B5319 = 6;
-        pl = (PL_WORK *)D_800B51B0;
+        pl = (PL_WORK *)Player_work;
         pl->f00 |= 2;
     }
     /* The early returns, not a switch (case 0 falling into case 1): a switch tests state == 0 first and is 6 lines off. */
@@ -925,7 +925,7 @@ void St0a_step_scene_player_mode_30_cue(StgRec *scene) {
 /* When f10 is 0 calls Pool_defer_class20_free on the record at f30 and clears f06; at f10 == 0x1E calls Moji_start_stage_message(0, 0x28). Then steps on f06. Case 0 at f10 == 0x32
  * sets the player bytes +0x448 = 0x81, +0x168 = 0 and +0x169 = 0 and advances; case 1 clears +0x448 and advances once the signed player byte +0xA7 is -1. */
 void St0a_cue_message_28_then_player_mode_81(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (r->f10 == 0) {
         Pool_defer_class20_free(PS1_P(u8, r->f30));
@@ -1494,7 +1494,7 @@ void Stg_hopper_chase_player(StgRec *rec) {
     s32 hit;
     s32 height;
     StgSub *tail = &rec->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (rec->state) {
     case 0:

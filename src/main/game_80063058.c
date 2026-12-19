@@ -35,7 +35,7 @@ extern s8 D_800B5323;
 s32 Dbg_menu_step_normal_weapon(DbgMenuRec *rec) {
     s32 row;
     s8 selection; /* NEEDED: an s8 (the field's type): s32 gives 33 differing lines, 732 -> 728 B */
-    PL_WORK *player = PS1_P(PL_WORK, PS1_A(D_800B51B0));
+    PL_WORK *player = PS1_P(PL_WORK, PS1_A(Player_work));
     DbgMenuSub *cursor = &rec->sub[0];
 
     switch (rec->sub[0].state) {
@@ -108,7 +108,7 @@ extern s8 Player_headgear_setting;
 s32 Dbg_menu_step_headgear(DbgMenuRec *menu) {
     s32 row;
     s8 selection; /* the field's type; s32 gives 33 differing lines, 720 -> 716 B */
-    PL_WORK *player = PS1_P(PL_WORK, PS1_A(D_800B51B0));
+    PL_WORK *player = PS1_P(PL_WORK, PS1_A(Player_work));
     DbgMenuSub *cursor = &menu->sub[1];
 
     switch (cursor->state) {
@@ -231,7 +231,7 @@ s32 Dbg_menu_step_pad_layout(DbgMenuRec *rec) {
         return 0;
     case 3:
         if ((u16)cursor->prev != Game_pad_mask_selection[0]) {
-            Actor_pad_masks_load((CornerRec *)D_800B51B0, (u16)cursor->prev);
+            Actor_pad_masks_load((CornerRec *)Player_work, (u16)cursor->prev);
             Game_pad_mask_selection[0] = cursor->prev;
         }
         return 0;
@@ -252,7 +252,7 @@ extern u8 Player_start_setting_flags; /* read signed (lb) */
 s32 Dbg_menu_step_size_choice(DbgMenuRec *rec) {
     s32 row;
     s8 selected_row; /* the field's type; s32 gives 33 differing lines, 720 -> 716 B */
-    PL_WORK *player = PS1_P(PL_WORK, PS1_A(D_800B51B0));
+    PL_WORK *player = PS1_P(PL_WORK, PS1_A(Player_work));
     DbgMenuSub *cursor = &rec->sub[3];
 
     switch (cursor->state) {

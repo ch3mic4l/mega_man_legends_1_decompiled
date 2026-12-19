@@ -221,7 +221,7 @@ void St06_step_path_mover_fall(StgRec *stg) {
 /* d = Record_height_probe(record) - pos.y. When d < -0x10: pos = pos2, fix = fix2, f44 = 0, pos.y -= 0x10. Else when d >= 0x11 and
  * pos.y is below Player_work pos.y: pos.y += 0x10. Always f20 (+0x20) = pos.y << 16. */
 void St06_step_actor_height_toward_player(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s16 y; /* narrow: widening it to s32 changes 10 differing lines */
     s16 h; /* narrow: widening it to s32 changes 9 lines and shrinks the function from 204 to 200 bytes */
     s32 d;
@@ -612,7 +612,7 @@ void Stg_kind_dispatch_frame_update_b(ObjHdr *h) {
  * record's byte f09 (1, 3, 5). */
 void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
     SceneRec *scene = (SceneRec *)D_800C4C48;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 turn;
 
     if (scene->f00 == 0) {
@@ -705,7 +705,7 @@ s32 Stg_talk_npc_wait_select_c(StgRec *);
  * 0x08000000: Camera_move_end_scene_restore(), f08 += 1. 4: when Camera_is_blending() is 0: Player_work fBD &= 0xBF, Player_work f00
  * |= 2, f08 = 1. */
 void St06_step_talk_npc_message_49(StgRec *r, s32 param2) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 n;
 
     switch (r->f08) {
@@ -781,7 +781,7 @@ void St06_init_dialog_npc_on_floor(StgRec *r) {
  * f00 mask 0x02, sets its fBD mask 0x40 and starts a scene-hold camera move (Camera_move_start_scene_hold) aimed just above
  * f180[0]. Returns 1, else 0. */
 s32 Stg_talk_npc_wait_select_c(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     SVECTOR *pos;
     SVECTOR *ppos;
 
@@ -883,7 +883,7 @@ void St06_talker_init_53D0(StgRec *rec) {
  * Otherwise Actor_anim_tick_b(record) when f0D is 0, else Actor_anim_select_yaw_pose(record, (s8)f0E, 0) and f0D =
  * 0. */
 void Stg_talker_wait_select_53D0(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 v[4];
     SVECTOR *rec_pos;
 
@@ -1002,7 +1002,7 @@ void Stg_talker_turn_back_release_53DC(StgRec *r) {
 
     delta = Bearing_step_toward_angle(r->prev_rot_y, r->f56, r->f64);
     r->f56 = ((u16)r->f56 + delta) & 0xFFF;
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     if ((((u32)delta << 0x10) == 0) && (Camera_is_blending() == 0)) {
         Actor_anim_select_yaw_pose((u8 *)r, 0, 0);
         r->f09 = 0;

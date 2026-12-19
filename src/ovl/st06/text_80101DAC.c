@@ -19,7 +19,7 @@
  * for scene flag 0x607, clears it and times 0x20; step 3 counts the timer down, then mode 0xD and 0x10 more; step 4 counts down turning the
  * heading by -0x30 a frame, then mode 0x30 and scene flag 0x608 is cleared. Each finished step advances +2. */
 void St06_step_stage_flag_607_turn(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 timer;
 
     switch ((s8)r->f02) {

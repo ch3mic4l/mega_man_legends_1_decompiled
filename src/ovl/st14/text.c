@@ -210,7 +210,7 @@ PS1_LAYOUT(StgCellCoord, 2);
 
 /* Is the player inside the box of cells (bytes x, z as signed origin, then width and depth) that box points to? */
 s32 St14_test_player_in_cell_box(u8 *box) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgCellCoord *px = (StgCellCoord *)((u8 *)pl + 0x14); /* PS1-layout: pl->pos.x */
     StgCellCoord *pz = (StgCellCoord *)((u8 *)pl + 0x18); /* PS1-layout: pl->pos.z */
 
@@ -256,14 +256,14 @@ void St14_start_scene_25(StgRec *rec) {
 
     switch (rec->f05) {
     case 0:
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             Sound_request_mix_fade(0x10);
             rec->f05 = rec->f05 + 1;
         }
         break;
     case 1:
         if (D_80098788 == 0) {
-            ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
+            ((PL_WORK *)Player_work)->f00 &= 0xFC;
             Pool_apply_flags(0x56, 5);
             Pool_apply_flags(0x28, 0x80);
             Camera_init_scene_motion(0, 0, 0);
@@ -363,8 +363,8 @@ void St14_finish_scene_25_and_set_flag_529(StgRec *rec) {
             Fog_first_setup();
             D_800A395C = 1;
             Camera_reset_to_player();
-            Actor_work_clear(D_800B51B0);
-            ((PL_WORK *)D_800B51B0)->f00 |= 3;
+            Actor_work_clear(Player_work);
+            ((PL_WORK *)Player_work)->f00 |= 3;
             rec->f05 = rec->f05 + 1;
             break;
         case 2:

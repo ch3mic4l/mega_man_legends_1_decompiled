@@ -80,7 +80,7 @@ void Stg_entry_setup(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
     rect_off = STAGE_RECT_WORD(rect_off);
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
     if (entry == 0) {
@@ -166,7 +166,7 @@ void St04_spawn_area_list_by_flags_z_trigger(StgRec *obj) {
     u8 *a;
     u8 *b;
     u32 flag;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (obj->f04) {
     case 0:
@@ -228,7 +228,7 @@ void St04_spawn_area_list_by_flags_z_trigger(StgRec *obj) {
         }
         break;
     case 11:
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
@@ -958,7 +958,7 @@ void Actor_work_clear(u8 *);
 /* PS1EXACT(P5/M11/M34): the original matching C: cast-wide s32 accesses at +0x0C over the byte fields (D16) */
 void St04_step_player_message_scene(StgRec *rec) {
     u8 *entry;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* kept in a register for the three calls; the address written out each time reloads it (a0 = lui/addiu) */
+    PL_WORK *pl = (PL_WORK *)Player_work; /* kept in a register for the three calls; the address written out each time reloads it (a0 = lui/addiu) */
 
     switch (rec->f06) {
     case 0:
@@ -2013,11 +2013,11 @@ extern s8 D_800987B0[];
  * by at most the turn limit sub.f6 (Bearing_step_yaw, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
  * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
- * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
+ * first animation pick. Reads Player_work (the player record). Returns nothing.
  */
 void Stg_near_mode4_face_track(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
@@ -2150,11 +2150,11 @@ void Stg_near_mode5_face_begin(StgRec *obj) {
  * by at most the turn limit sub.f6 (Bearing_step_yaw, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
  * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
  * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
- * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
+ * first animation pick. Reads Player_work (the player record). Returns nothing.
  */
 void Stg_near_mode5_face_track(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (!((u8)obj->f0D & 0x40)) {
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
@@ -2207,7 +2207,7 @@ void Stg_near_mode6_run(StgRec *obj) {
 void Stg_near_mode6_begin(StgRec *obj) {
     StgSub *sub;
     u32 r;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 k;
 
     obj->sub.f4 = obj->f56;
@@ -2287,7 +2287,7 @@ extern s32 D_800A396C;
 void Stg_near_mode7_camera_begin(StgRec *obj) {
     s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
     SVECTOR from;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgSub *sub;
 
     obj->sub.f4 = obj->f56;
@@ -2319,7 +2319,7 @@ void Player_post_request(s32, s32, s32, s32);
  * When Camera_is_blending() == 0, calls Player_post_request(&pos, 0xD, 0, f0C) and increments sub.cnt. In every case adds the
  * (s16) result of Bearing_step_yaw(&pos, player position, f56, sub.f6) to f56 (mod 0x1000). */
 void Stg_near_mode7_request_post(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (Camera_is_blending() == 0) {
         Player_post_request((s32)PS1_A(&obj->pos), 0xD, 0, (u8)obj->f0C);
@@ -2361,7 +2361,7 @@ void Stg_near_mode7_play_wait(StgRec *obj) {
  * 0x0002 of sub.flags and f09 = f0D & 7. In every case f56 = (f56 + (s16)delta) & 0xFFF. */
 void Stg_near_mode7_face_end(StgRec *obj) {
     StgSub *sub = &obj->sub;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 delta = Bearing_step_toward_angle(sub->f4, obj->f56, sub->f6);
 
     /* NEEDED (formlint): cast `(u8)` removed (expression): 1 differing line. */
@@ -2530,7 +2530,7 @@ s32 *Offset_rotate_y(s32 *out, s32 yaw, s16 forward, s16 up, s16 side);
  * its x and z words), and the box reaches `margin` either side: the 16-bit distances to the player, plus `margin`, are both below twice `margin` (unsigned
  * halfwords). The two offset halfwords are read into s32 temporaries first (matching: reading them inside the sums changes the load order and the signedness). */
 u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 offset[4]; /* a VECTOR: Offset_rotate_y writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
     s32 lim;
     u16 dx; /* Required for matching: s32 changes 4 lines, u32 changes 5; either shrinks 168 to 164 bytes. */
@@ -2684,7 +2684,7 @@ void St04_step_walk_to_scene_mark(StgRec *obj) {
     if (obj->fA6 == 1) {
         Sound_queue_command(0x112, 0, 0);
     }
-    if (((PL_WORK *)D_800B51B0)->f71 < 0) {
+    if (((PL_WORK *)Player_work)->f71 < 0) {
         if (!(walk->flags & 2)) {
             walk->flags |= 2;
             Moji_start_stage_message(0, 0);
@@ -2721,7 +2721,7 @@ s32 St04_select_talk_message(void);
  * 0, then calls Camera_move_end_scene_restore() and advances f08; case 4 waits for Camera_is_blending() == 0, then
  * clears mask 0x40 of the player's fBD, sets mask 0x02 of the player's f00 and sets f08 = 1. */
 void Stg_talk_npc_step_via_request(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (obj->f08) {
     case 0:
@@ -2800,7 +2800,7 @@ extern s32 St04_talk_camera_target[4];
  * Bearing_between_svec(player pos, &pos) + 0x800, D_800A396C).
  * The same function as st03's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 s32 Stg_talk_npc_wait_select(StgRec *obj) {
-    PL_WORK *pl = PS1_P(PL_WORK, PS1_A(D_800B51B0));
+    PL_WORK *pl = PS1_P(PL_WORK, PS1_A(Player_work));
     SVECTOR *pos;
     SVECTOR *ppos;
 
@@ -3017,7 +3017,7 @@ extern u8 D_800C4C48[]; /* main's scene record */
  * In states 1 and 2 a zero first byte of Scene_work sets sub-record flag 0x01. */
 void Stg_watch_player_fidget(StgRec *rec) {
     StgSub *sub = &rec->sub;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     SVECTOR *pos;
     s32 angle;
 
@@ -3124,7 +3124,7 @@ void Stg_step_north_gate_actor(StgRec *actor) {
     SVECTOR target;
     s32 camera_target[4];
     s32 turn_delta;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     if (Sce_flag_test(0x618U) != 0) {
         actor->f08 = 0x1A;

@@ -1565,7 +1565,7 @@ void St17_spawn_orbit_homing_shot(StgRec *actor) {
         shot->f00 = 1;
         shot->f03 = 6;
         shot->f02 = 0;
-        shot->fB8 = PS1_A((u8 *)((PL_WORK *)D_800B51B0) + 0x3A8) /* PS1-layout */;
+        shot->fB8 = PS1_A((u8 *)((PL_WORK *)Player_work) + 0x3A8) /* PS1-layout */;
         shot->pos.x = actor->f180[10].vx;
         shot->pos.y = actor->f180[10].vy - 0x100;
         shot->pos.z = actor->f180[10].vz;

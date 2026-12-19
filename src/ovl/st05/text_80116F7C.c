@@ -444,7 +444,7 @@ s32 St05_select_talk_message(void);
  * Camera_is_blending() is 0: pl->fBD &= 0xBF, pl->f00 |= 2, f08 = 1. Always ends with
  * Hit_queue_test(rec, 1, -1, 0). */
 void St05_step_talk_npc_turn_and_talk(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 turn;
 
     switch (obj->f08) {
@@ -528,7 +528,7 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
  * actor positions to record a turn amount and sets player fields before handing the actor's
  * first f180 vector, raised by 0x20 (y - 0x20), to Camera_move_start_scene_hold. */
 s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
-    PL_WORK *pl = PS1_P(PL_WORK, PS1_A(D_800B51B0));
+    PL_WORK *pl = PS1_P(PL_WORK, PS1_A(Player_work));
     SVECTOR *actor_pos;
     SVECTOR *player_pos;
 
@@ -853,7 +853,7 @@ extern s32 St05_paprika_anim_row_2;
 /* Cycles Paprika's idle animations and sound cues. When the player interacts, selects the growl
  * or the scene based on event 0x640. */
 void St05_step_paprika_idle(StgRec *obj) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 tick = obj->f0E;
     s32 idle_pose = obj->f0D;
 
@@ -965,7 +965,7 @@ extern u8 Scene_mode;
  * Releases the camera when the message clears, then restores the player
  * controls and the actor's idle state after the camera finishes. */
 void St05_step_message_0B_camera(StgRec *obj) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 focus[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
     /* NEEDED (formlint): local `step`: u8 -> u32: 29 differing lines, size 456 -> 436 B. */
     /* NEEDED (formlint): local `step`: u8 -> s32: 17 differing lines, size 456 -> 452 B. */
@@ -1020,7 +1020,7 @@ extern s16 D_800AD146;
 /* Waits until the player can enter the scene, changes the player mode and requests the scene
  * music. Advances when the request clears and plays the entry sound. */
 void St05_step_paprika_scene_start(StgRec *obj) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (obj->f0B) {
     case 0:
@@ -1052,7 +1052,7 @@ u32 Stg_distance_3s16(StgPos *arg0, StgPos *arg1);
  * sub = 1 and the push step St05_paprika_push_z = -(rcos(b) * 0xA8) >> 10, St05_paprika_push_x = -(rsin(b) * 0xA8) >> 10, with b her bearing to the
  * player; otherwise sub = 0. Bumps f09. */
 void St05_step_paprika_camera_hold(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 look_at[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
     SVECTOR *pos = (SVECTOR *)&obj->pos;
     s32 bearing;
@@ -1087,7 +1087,7 @@ void St05_step_paprika_camera_hold(StgRec *obj) {
 void St05_step_paprika_player_spacing(StgRec *obj) {
     PL_WORK *player;
 
-    player = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)Player_work;
     if (Camera_is_blending() == 0 && Stg_distance_3s16(&player->pos, &obj->pos) >= 0x80) {
         obj->f09 = obj->f09 + 1;
         PS1_RAM_REF(u8, D_800B55F8) = 0x82;
@@ -1296,7 +1296,7 @@ s32 Contact_move_actor(u8 *);
  * and calls movement, sound and effect helpers. The actor's game identity is unknown. */
 /* FAKEMATCH(carry-temp, edited body): vertical carries the first bounce-table sample across the gravity and count stores (refused 2026-11-04). */
 void St05_step_tossed_bounce(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 vertical;
     s32 hit;
     s32 count;
@@ -2082,7 +2082,7 @@ s32 Bearing_between_vec(VECTOR *a, VECTOR *b);
  * The difference goes through an abs()-style ternary that evaluates its argument in the test and again in the chosen arm, so the original calls
  * Bearing_between_vec twice on either execution path (three static call sites; caching one bearing result changes 34 listing lines and shrinks the function from 172 to 108 bytes). The twin st0b:Stg_actor_faces_player has the same bytes. */
 s32 Stg_actor_faces_player(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     VECTOR *pos = (VECTOR *)&((StgMove *)rec)->fix; /* the 16.16 position, as the player's fix beside it */
 
     if ((rec->f56 - Bearing_between_vec(pos, (VECTOR *)&pl->fix) < 0
@@ -2116,7 +2116,7 @@ void Chase_reset(u8 *);
 /* A stage object's phase-1 handler (entry 1 of the phase table St05_phase_object_mode_handlers, run by St05_step_phase_object_modes; PS1-layout: s the flag halfword of the sub-block, +2 a seed, +4 a halfword step counter, +0x28 a work block).
  * rec +0xA counts calls: the first one sets the counter to seed % 40 + 0x5A. */
 void Stg_obj_phase1_step(u8 *rec, u16 *s) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 r;
 
     if (((StgRec *)rec)->state == 0) {

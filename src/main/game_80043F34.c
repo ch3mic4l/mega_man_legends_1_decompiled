@@ -1180,9 +1180,9 @@ void StgFx_spray_test_reach(u8 *rec) {
     StgFxSpray *spray = (StgFxSpray *)rec;
     s32 reach = StgFx_spray_reaches[spray->type];
 
-    if ((u32)(((PL_WORK *)D_800B51B0)->pos.x - spray->at.x + reach + 0x32) <= (u32)(reach * 2 + 0x64)
-        && (u32)(((PL_WORK *)D_800B51B0)->pos.z - spray->at.z + reach + 0x32) <= (u32)(reach * 2 + 0x64)
-        && (u32)(((PL_WORK *)D_800B51B0)->pos.y - spray->at.y + reach) <= (u32)(reach * 2 + 0x96)) {
+    if ((u32)(((PL_WORK *)Player_work)->pos.x - spray->at.x + reach + 0x32) <= (u32)(reach * 2 + 0x64)
+        && (u32)(((PL_WORK *)Player_work)->pos.z - spray->at.z + reach + 0x32) <= (u32)(reach * 2 + 0x64)
+        && (u32)(((PL_WORK *)Player_work)->pos.y - spray->at.y + reach) <= (u32)(reach * 2 + 0x96)) {
         spray->state = 5;
     }
     if ((u32)(Player_work2_pos_x[0] - spray->at.x + reach + 0x32) <= (u32)(reach * 2 + 0x64)

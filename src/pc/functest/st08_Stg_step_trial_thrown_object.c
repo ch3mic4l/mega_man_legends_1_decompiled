@@ -46,7 +46,7 @@ extern s16 D_80092348[1025];
 #define SZ_A 0x60u
 #define ALLOC 0x001F4000u
 #define SZ_AL 0x100u
-#define PLO 0x000B51B0u /* D_800B51B0; D_800B51C4 is +0x14 */
+#define PLO 0x000B51B0u /* Player_work; D_800B51C4 is +0x14 */
 #define SZ_P 0x100u
 #define NFLAW 43
 #define MAXCALL 20

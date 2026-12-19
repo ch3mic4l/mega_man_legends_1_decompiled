@@ -61,7 +61,7 @@ void Pool_apply_flags(s32 a, s32 b);
 void St14_step_scene_data_1B_load(StgRec *controller) {
     switch (controller->f05) {
     case 0:
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             controller->state = 0x80;
             Sound_request_mix_fade(0x10);
             controller->f05 = controller->f05 + 1;
@@ -69,7 +69,7 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
         break;
     case 1:
         if (D_80098788 == 0) {
-            ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
+            ((PL_WORK *)Player_work)->f00 &= 0xFC;
             Pool_apply_flags(0x10, 0x80);
             Pool_apply_flags(0x56, 5);
             Pool_apply_flags(0x28, 0x80);
@@ -151,8 +151,8 @@ void St14_finish_lake_scene_and_restore_player(StgRec *controller) {
     Pool_apply_flags(0x56, 0xA);
     Pool_defer_class40_free(PS1_P(u8, controller->f24));
     St14_spawn_scene_hud_actor();
-    Actor_work_clear(D_800B51B0);
-    ((PL_WORK *)D_800B51B0)->f00 |= 3;
+    Actor_work_clear(Player_work);
+    ((PL_WORK *)Player_work)->f00 |= 3;
     Fog_first_setup();
     D_800A395C = 1;
     Camera_reset_to_player();

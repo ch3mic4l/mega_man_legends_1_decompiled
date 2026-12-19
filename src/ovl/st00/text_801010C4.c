@@ -172,8 +172,8 @@ void St00_step_scene_01(TitleCtl *ctl) {
         }
         return;
     case 1:
-        if (Actor_end_check(D_800B51B0) != 0) {
-            ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
+        if (Actor_end_check(Player_work) != 0) {
+            ((PL_WORK *)Player_work)->f00 &= 0xFC;
             ctl->state++;
         }
         return;
@@ -225,8 +225,8 @@ void St00_step_scene_01(TitleCtl *ctl) {
             D_800C3571[0] = 0xFF;
             D_800C3570[0] = 2;
             Sce_flag_clear(0x604);
-            ((PL_WORK *)D_800B51B0)->f00 |= 1;
-            Actor_work_clear(D_800B51B0);
+            ((PL_WORK *)Player_work)->f00 |= 1;
+            Actor_work_clear(Player_work);
             ctl->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
         }
@@ -591,9 +591,9 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
         }
         return;
     case 1: {
-        PL_WORK *pl = (PL_WORK *)D_800B51B0;
+        PL_WORK *pl = (PL_WORK *)Player_work;
 
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             pl->f00 &= 0xFC;
             ctl->state++;
         }
@@ -644,7 +644,7 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
             Sce_flag_clear(0x605);
             ctl->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
         }
         break;
     default:
@@ -813,12 +813,12 @@ extern u8 St00_ruin_exit_spawn_records[0x28];
 extern u8 St00_ruin_exit_camera_commands[];
 extern u8 St00_ruin_exit_scene_cues[];
 
-/* Clears the low two bits of f00 in the record D_800B51B0, calls Camera_init_scene_motion(0, 0, 0), stores the address of St00_ruin_exit_camera_commands in D_800BC7F0,
+/* Clears the low two bits of f00 in the record Player_work, calls Camera_init_scene_motion(0, 0, 0), stores the address of St00_ruin_exit_camera_commands in D_800BC7F0,
  * sets D_800C3588 to 2, calls Scene_spawn_record for St00_ruin_exit_spawn_records and St00_ruin_exit_spawn_records + 0x14, stores the address of St00_ruin_exit_scene_cues in the callback field
  * cb and clears f0B, f0A and f0C. */
 /* FAKEMATCH(frame-pad): unused 8-byte frame slot; sibling Stg_kind_actor_update in another st00 file (refused for MATCHING, user 2026-11-07). */
 void St00_setup_ruin_exit_scene(TitleCtl *c) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     /* Unused frame slot: sibling functions Stg_kind_actor_update, St00_step_actor_contact_dispatch, Stg_two_child_actor_step_hud (in other st00 source files) have the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
 
@@ -860,7 +860,7 @@ void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
         Hud_rows_clear();
-        if (Actor_end_check(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             ctl->state++;
         }
         return;
@@ -909,8 +909,8 @@ void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
             Sce_flag_clear(0x606);
             ctl->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
-            ((PL_WORK *)D_800B51B0)->f00 |= 1;
-            Actor_work_clear(D_800B51B0);
+            ((PL_WORK *)Player_work)->f00 |= 1;
+            Actor_work_clear(Player_work);
         }
         break;
     default:

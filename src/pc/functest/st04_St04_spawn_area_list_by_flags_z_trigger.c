@@ -25,7 +25,7 @@
 void st04__St04_spawn_area_list_by_flags_z_trigger(StgRec *obj);
 
 #define REC 0x001F0000u
-#define O_PLAYER 0x000B51B0u /* D_800B51B0, Player_work */
+#define O_PLAYER 0x000B51B0u /* Player_work, Player_work */
 #define PL_SIZE 0x5F4u
 #define NCASE 3000
 #define MAXEV 4

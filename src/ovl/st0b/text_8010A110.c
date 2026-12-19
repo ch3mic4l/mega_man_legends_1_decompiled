@@ -1336,7 +1336,7 @@ void St0b_step_lake_actor_chase(StgRec *obj, s32 *sub) {
     u32 timer;
     u32 flags;
     u8 *chase;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     St0b_set_bob_height_from_counter(obj, sub);
     if (obj->state == 0) {
@@ -1446,7 +1446,7 @@ void St0b_step_lake_actor_pair_spawn(StgRec *obj, StgChase *sub) {
 /* Sweeps the actor's aim toward the player and fires from model point 3 when aligned. If the
  * sweep times out, skips the shot. Turns back to the home heading and signals completion. */
 void Stg_step_lake_actor_sweeping_shot(u8 *obj, u8 *chase) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 aim[3];
     VECTOR scale;
     SVECTOR rot;
@@ -2240,7 +2240,7 @@ void St0b_step_vertical_toward_limit(StgRec *rec, u8 *blk) {
 /* Returns 1 when f56 is within 0x50 of Bearing_between_vec(rec + 0x1C, player fix) (difference tested
  * in either direction, no wrap), else 0. The call is made again in each arm (the st05 copy's form). */
 s32 Stg_actor_faces_player(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     VECTOR *pos = (VECTOR *)((u8 *)rec + 0x1C); /* PS1-layout */
 
     if ((rec->f56 - Bearing_between_vec(pos, (VECTOR *)&pl->fix) < 0
@@ -2255,13 +2255,13 @@ s32 Stg_actor_faces_player(StgRec *rec) {
  * = Chase_step_toward_player(blk + 0x40, rec), Actor_move_by_heading(rec, 0x300, 0, 0), and the halfword at
  * +0x26 drops by 0x30 when it was >= 0. Flags are the halfword at +0x14: r nonzero sets mask
  * 0x20. r zero clears it, and when f0C == 2, the +0x18 value is negative and (s8)f0F == 0, sets
- * mask 0x11 if Bearing_step_yaw(&pos, D_800B51B0 + 0x14, f56, 0x800) as a signed halfword is > 0,
+ * mask 0x11 if Bearing_step_yaw(&pos, Player_work + 0x14, f56, 0x800) as a signed halfword is > 0,
  * else mask 0x09. Then, when f0C == 1 and the +0x26 value is now negative, clears mask 0x20 and
  * sets mask 0x09. Ends by decrementing the +0x18 halfword. */
 void St0b_step_lake_advance_and_turn_flags(StgRec *rec, u8 *blk) {
     s16 v26;
     s32 r;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (rec->state == 0) {
         ((StgSub308 *)blk)->f18 = (*(s16 *)(blk + 0x16) % 40) + 0x5A; /* PS1-layout */
@@ -3297,7 +3297,7 @@ void Stg_homing_orb_fade(StgRec *rec) {
 StgPos *Stg_unit_dir_to_player(StgPos *out, StgRec *rec) {
     SVECTOR dir;
     VECTOR d;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     d.vx = pl->pos.x - rec->pos.x;
     d.vy = pl->pos.y - rec->pos.y;
@@ -3567,7 +3567,7 @@ void Stg_throwable_fly(StgRec *rec) {
     u8 *fx;
 
     if (flags & 0x20000000) {
-        yaw = &((PL_WORK *)D_800B51B0)->rot.y; /* a pointer to the yaw: the original holds its address in a register across the rsin/rcos calls, direct field expressions reload it */
+        yaw = &((PL_WORK *)Player_work)->rot.y; /* a pointer to the yaw: the original holds its address in a register across the rsin/rcos calls, direct field expressions reload it */
         rec->vel_x = (-rsin(*yaw) * 0x20) >> 4;
         rec->vel_y = -0x1000;
         rec->vel_z = (-rcos(*yaw) * 0x20) >> 4;
@@ -4492,7 +4492,7 @@ extern s32 St0b_stage_exit_test_flags[5];
 /* A stage exit taken when the player binds to this record (named m7-stgapply43 r1; the owning actor is still unidentified): the
  * entry it copies is the stage request (Stage_request_stage stage, Stage_request_entry entry), not a camera setup as earlier comments said. */
 void Stg_step_stage_exit_when_bound(StgRec *rec, s16 *unused) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 event_id = St0b_stage_exit_message_ids[rec->f0D];
     s32 sequence_id = St0b_stage_exit_set_flags[rec->f0D];
     u32 flag_id = St0b_stage_exit_test_flags[rec->f0D];
@@ -6599,7 +6599,7 @@ void Stg_setup_lake_boat_encounter(StgRec *rec) {
         if (rec->f03 != 0) {
             St0b_spawn_kind_C_actor(rec);
         }
-        pl = (PL_WORK *)D_800B51B0;
+        pl = (PL_WORK *)Player_work;
         pl->f449 = -1;
         pl->f00 |= 3;
         if (rec->f03 == 0) {

@@ -529,7 +529,7 @@ void Stg_init_entry_object(StgRec *rec) {
     rec->f00 |= 6;
     *(s16 *)((u8 *)rec + 0x32) = (s32)((u32)rec->f0F << 0x18) >> 0x14; /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x30) /* PS1-layout */, (MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */);
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     p2c = (u8 *)rec + 0x2C; /* PS1-layout: f2C and the halfword at +0x32 */
     if (Game_stage[0] == STAGE_CARDON_RUINS) {
         Table_lookup_entry_stage((u8 *)rec, NULL);
@@ -660,7 +660,7 @@ void St0e_defer_classE0_free_A284(StgRec *rec) {
  * Same body as st13's Stg_entry_object_wait_player_use (tools/families.py). */
 /* FAKEMATCH(D7, edited body): the &gate sub-record address (StgTurnGateRec form 2, 2026-11-18 19:45) is formed at entry and read once, for the heading, after the flag calls (D7, refused 2026-10-26 / 11-02). */
 void Stg_entry_object_wait_player_use(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgTurnGate2C *gate = &((StgTurnGateRec *)obj)->gate;
     s32 msg_flags;
     s32 heading_sfx; /* matching form: one local for the heading and for the sound number (separate locals change the temporaries of the player copy: 12 listing lines) */
@@ -819,7 +819,7 @@ void Stg_lift_slide_to_limit(StgRec *obj) {
  * at +0x3A (the named f38.y lets cc1 hoist the D_800B55EA load above the store; the halfword view keeps the original's order).
  * Also in st13, st14. */
 void Stg_lift_carry_player(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u32 *p2c = &rec->f2C;
     s32 d;
 
@@ -912,11 +912,11 @@ void Stg_set_camera_by_stage(StgRec *rec) {
     rec->f09 = rec->f09 + 1;
 }
 
-/* When D_800C356C == 2 and Fade_timer == 0: D_800C356C += 1 and Actor_work_clear(D_800B51B0). */
+/* When D_800C356C == 2 and Fade_timer == 0: D_800C356C += 1 and Actor_work_clear(Player_work). */
 void Stg_entry_object_wait_camera_reset_player(StgRec *rec) {
     if (D_800C356C == 2 && Fade_timer == 0) {
         D_800C356C += 1;
-        Actor_work_clear(D_800B51B0);
+        Actor_work_clear(Player_work);
     }
 }
 
@@ -1127,7 +1127,7 @@ void Stg_player_contact_state_run(StgRec *obj) {
 void Stg_player_contact(StgRec *obj) {
     s32 obj_pos16[3];
     s16 fx_offset[3];
-    PL_WORK *player = (PL_WORK *)D_800B51B0; /* kept across the calls */
+    PL_WORK *player = (PL_WORK *)Player_work; /* kept across the calls */
 
     if (Math_distance_3s16_rec((u8 *)&player->pos, (u8 *)obj + 0x38) < 0x384) { /* PS1-layout: the position at +0x38 */
         obj_pos16[0] = (s32)obj->f38.x * 0x10000;
@@ -1390,7 +1390,7 @@ void Stg_obj_init_child(StgRec *obj) {
 void Stg_scene_flag_wait_and_shrink(StgRec *rec) {
     StgPos marker_pos;
     u32 scene_flag;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     u32 *scale_word = &rec->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s4, s0, 0x2C at 0x8010BA6C precedes Sce_flag_test. */
 
     marker_pos = rec->f38;
@@ -1681,7 +1681,7 @@ void Stg_step_flagged_model_effect(StgRec *record) {
     } entry; /* eight bytes handed to Model_table_entry_set, written one byte at a time */
     s16 effect_done; /* matching form: a narrow flag keeps the test on the register that holds it (a s32 drops the original's extra move) */
     u32 index;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 kind;
     s32 colour_phase;
     u8 *model;
@@ -2149,7 +2149,7 @@ void Stg_door_open_on_flag_7B1_at_tile(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st09:Stg_door_open_on_flag_7B1_at_tile, st09:Stg_door_open_on_flag_7B1_at_tile_b, st13:Stg_door_open_on_flag_7B1_at_tile (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
-    if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)rec + 0x44) == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
+    if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)rec + 0x44) == Map_cell_tile((s16 *)&((PL_WORK *)Player_work)->pos))) { /* PS1-layout: word over f44/f46 */
         rec->f08 = 2;
         rec->f0B = 0x10;
         Sce_flag_set(0x7B2U);

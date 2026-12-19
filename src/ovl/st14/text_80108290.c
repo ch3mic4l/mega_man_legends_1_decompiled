@@ -99,7 +99,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 *unused) /* the handler table
 
     s32 st = obj->f08; /* read before pl is set: with the initialiser or switch (obj->f08) the player address is loaded first (frame order) */
 
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (st) {
     case 0:
         Stg_interactive_object_setup(obj);
@@ -258,7 +258,7 @@ void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
  * F164: st00 Stg_interactive_object_talk, st09 Stg_interactive_object_talk, st0e Stg_interactive_object_talk, st13 Stg_interactive_object_talk, st14 Stg_interactive_object_talk, st1a Stg_interactive_object_talk, st1d Stg_interactive_object_talk.
  * Slot 0 of the interactive object's f08 table St14_interactive_object_handlers: waits to be the player's selection, then shows text slot 4. */
 void Stg_interactive_object_talk(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgArea308 *group = (StgArea308 *)((u8 *)rec + 0x308); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a0,s0,0x308 in the delay slot before the switch) and stores the f30C/f30E pair through it in case 5, with no call between */
 
     switch (rec->f09) {
@@ -407,18 +407,18 @@ s32 Stg_interactive_object_available(StgRec *obj) {
 
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 /* Copies the StgPos at +0x180 of rec into the StgPos at +0xC4 of rec and the player's pos
- * into the player's fC4. With sp20 = {2, 9, 4}, calls Actor_probe_target_direction(rec, D_800B51B0, sp20,
+ * into the player's fC4. With sp20 = {2, 9, 4}, calls Actor_probe_target_direction(rec, Player_work, sp20,
  * sp10); returns 0 when mask 0x10 of its result is set, 1 otherwise. */
 s32 Stg_interactive_object_facing_test(StgRec *rec) {
     s32 probe_result[4];
     s16 probe_args[3];
 
     *(StgPos *)((u8 *)rec + 0xC4) = *(StgPos *)((u8 *)rec + 0x180); /* PS1-layout */
-    ((PL_WORK *)D_800B51B0)->fC4 = ((PL_WORK *)D_800B51B0)->pos;
+    ((PL_WORK *)Player_work)->fC4 = ((PL_WORK *)Player_work)->pos;
     probe_args[0] = 2;
     probe_args[1] = 9;
     probe_args[2] = 4;
-    if (Actor_probe_target_direction((u8 *)rec, D_800B51B0, probe_args, probe_result) & 0x10) {
+    if (Actor_probe_target_direction((u8 *)rec, Player_work, probe_args, probe_result) & 0x10) {
         return 0;
     }
     return 1;
@@ -674,7 +674,7 @@ void Stg_actor_variant_step(u8 *record_bytes) {
     St14GrpC4 *c4 = (St14GrpC4 *)(record_bytes + 0xC4); /* PS1-layout */
     u8 *p1D8 = record_bytes + 0x1D8; /* PS1-layout */
     StgBytes64 *p64 = (StgBytes64 *)(record_bytes + 0x64); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     ((StgRec *)record_bytes)->fCA &= 0xF7;
     if (Chase_step_toward_player(record_bytes + 0x368 /* PS1-layout */, record_bytes) != 0) {
@@ -1192,7 +1192,7 @@ void Stg_actor_approach_aim(StgRec *rec) {
     t = rec->f385;
     if (t != 0) {
         rec->f385 = --t;
-        rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, 0x80)) & 0xFFF;
+        rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, rec->f56, 0x80)) & 0xFFF;
         return;
     }
     rec->anim_id = 2;
@@ -1353,7 +1353,7 @@ void Stg_dispatch_state(StgRec *obj) {
  * (s16)step == 0: fAC = 3, fCA |= 2, Actor_anim_select_yaw_pose(rec, fAC, 0), state = 1 and the halfword
  * +0xC8 = byte 0xB of the descriptor D_80098844[f02]. */
 void Stg_actor_close_face_player(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 step;
     s32 model;
 
@@ -2221,13 +2221,13 @@ void Stg_actor_turn_to_heading(StgRec *rec) {
     Stg_actor_try_start_chase(rec);
 }
 
-/* pl = Player_work (D_800B51B0). When mask 0x05 of the word at +0x35C is set:
+/* pl = Player_work (Player_work). When mask 0x05 of the word at +0x35C is set:
  * Stg_actor_start_turn_around(rec) and return. Otherwise f56 = (f56 + Bearing_step_yaw(&pos, &pl->pos, f56,
  * 0x40)) & 0xFFF, Actor_move_by_heading(rec, f44, f46, f48), and when Bearing_in_opposed_windows_vec(&+0x1C, f56,
  * 0x400, &pl->fix, D_800B5206[0], 0x800) != 0 and (u32)f80 <= 0xF4240: f380 = 0x10, fAC = 2,
  * f09 = 4, state = 0. */
 void Stg_actor_chase_until_dash_range(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (((StgTail348 *)((u8 *)rec + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & 5) {
         Stg_actor_start_turn_around(rec);
@@ -2352,11 +2352,11 @@ void Stg_actor_dash_recover_wait(StgRec *rec) {
     }
 }
 
-/* pl = Player_work (D_800B51B0). When mask 0x05 of the word at +0x35C is set: f44 = 0. f382 -=
+/* pl = Player_work (Player_work). When mask 0x05 of the word at +0x35C is set: f44 = 0. f382 -=
  * 1 (halfword); when it reaches 0, Stg_actor_start_walk(rec) and return. Otherwise f56 = (f56 +
  * Bearing_step_yaw(&pos, &pl->pos, f56, 0x80)) & 0xFFF and Actor_move_by_heading(rec, f44, f46, f48). */
 void Stg_actor_back_off_facing_player(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u16 left; /* left stays u16 (the asm's width): u32 changes 8 differing lines, size 160 -> 156 B (formlint NEEDED) */
 
     if (((StgTail348 *)((u8 *)rec + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & 5) {

@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `MainGate_setup_area_1_intro` of the st1a overlay (src/ovl/st1a/text.c; the C symbol of the PC build is st1a__MainGate_setup_area_1_intro): the intro step of the stage, a three-state
- * machine on the byte at +5 of its record (s2) with the player record s1 = D_800B51B0. The asm (456 bytes), in order:
+ * machine on the byte at +5 of its record (s2) with the player record s1 = Player_work. The asm (456 bytes), in order:
  *   state 0: Actor_end_check(s1) == 0 returns; Pool_apply_flags(0x15E, 0x80); byte +0xA = 0x80 (stored before Map_cell_tile runs: the delay slot of its jal); v = Map_cell_tile(St1a_area_1_intro_tile_point);
  *     halfword St1a_area_1_intro_tile = v; i = (s16)v; halfword St1a_area_1_intro_saved_tile_b = the halfword at D_8015C002 + 12 * i; byte D_800B51B8 (= s1 + 8) = 3; byte D_800B51B9 (= s1 + 9) = 0; byte +5 += 1; return.
  *   state 1: Stage_queue_sound_entry(0xBC, 1, 1); byte +5 += 1; falls into state 2.   state 2: continues.   states 3.. (any other value): return.
@@ -35,7 +35,7 @@ void st1a__MainGate_setup_area_1_intro(StgRec *arg0);
 
 #define REC 0x001F0000u
 #define SZ_R 0x100u
-#define PLO 0x000B51B0u /* D_800B51B0 */
+#define PLO 0x000B51B0u /* Player_work */
 #define SZ_P 0x5F4u
 #define IDX 0x0015C002u /* D_8015C002 */
 #define A_F708 0x0012F708u

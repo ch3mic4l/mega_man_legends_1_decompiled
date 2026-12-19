@@ -2824,7 +2824,7 @@ void Stg_homing_orb_fade(StgRec *obj) {
 StgPos *Stg_unit_dir_to_player(StgPos *out_pos, StgRec *obj) {
     SVECTOR dir;
     VECTOR d;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     d.vx = pl->pos.x - obj->pos.x;
     d.vy = pl->pos.y - obj->pos.y;
@@ -3526,7 +3526,7 @@ void Stg_shot_init(StgRec *r) {
     r->f02 = 0x82;
     Table_lookup_entry_stage((u8 *)r, NULL);
     r->f02 = 0x2E;
-    r->f0B = Weapon_get_slot_range(D_800B51B0, 2);
+    r->f0B = Weapon_get_slot_range(Player_work, 2);
     r->f08++;
     Stg_shot_fx_spawn(r, 0);
     Stg_near_obj_register(r);
@@ -3595,7 +3595,7 @@ void Stg_near_obj_register(StgRec *obj) {
     s32 player_val;
 
     PS1_RESIDUE(rel_pos[3]);
-    player_val = Weapon_get_slot_hit_value(D_800B51B0, 2);
+    player_val = Weapon_get_slot_hit_value(Player_work, 2);
     rel_pos[0] = obj->pos.x * 2 - (u16)((StgMove *)obj)->pos2.x;
     rel_pos[1] = obj->pos.y * 2 - (u16)((StgMove *)obj)->pos2.y;
     rel_pos[2] = obj->pos.z * 2 - (u16)((StgMove *)obj)->pos2.z;
@@ -4680,7 +4680,7 @@ extern s8 D_800C1B11;
  * D_80098A58 lacks the mask 0x08000000: calls Sound_queue_command(0x182, 0, 0) and Sound_key_off_voice(0x10),
  * sets the bytes D_800C1B10 = 0xA and D_800C1B11 = 0, f08 = 3, f09 = 0, state = 0, f0B = 0. */
 void St17_show_message_10_then_play_sound_182(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (obj->f09) {
     case 0:
@@ -4724,7 +4724,7 @@ extern u16 D_800C0F96[];
  * entry pose. Waits for the player setup check, advances the cue,
  * and sets player flags before handing off to mode 1. */
 void St17_step_player_entry_pose(StgRec *controller) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (controller->state) {
     case 0:
@@ -4773,7 +4773,7 @@ void St17_step_player_entry_pose(StgRec *controller) {
 /* Entry mode 2 spawns the linked records and starts the player at a fixed pose.
  * Saves that pose, selects the entry script and resets the controller for its next mode. */
 void St17_place_player_for_entry_mode_2(StgRec *controller) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     Stg_spawn_linked_records(controller);
     player->pos.x = 0;
@@ -4800,7 +4800,7 @@ void St17_place_player_for_entry_mode_2(StgRec *controller) {
 /* Entry mode 3 spawns the linked records and starts the player at a fixed pose.
  * Saves that pose, selects the entry script and resets the controller for its next mode. */
 void St17_place_player_for_entry_mode_3(StgRec *controller) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     Stg_spawn_linked_records(controller);
     player->pos.x = 0;

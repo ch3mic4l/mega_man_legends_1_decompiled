@@ -16,7 +16,7 @@ static StgRec *active;
 static long long hook(int kind,long long a,long long b,long long c) {
     if (kind == FTG_ST06_338C || kind == FTG_ST06_33F8) FT_CHECK((StgRec *)(intptr_t)a == active);
     if (mutate && (kind == FTG_ST06_338C || kind == FTG_5D7C0)) active->f04 = 9;
-    if (kind == FTG_42238) FT_CHECK((u8 *)(intptr_t)a == D_800B51B0);
+    if (kind == FTG_42238) FT_CHECK((u8 *)(intptr_t)a == Player_work);
     if (kind == FTG_ENQ4ID) FT_CHECK((u32)a == 0x2000000b);
     if (kind == FTG_ENQ2) FT_CHECK(a == 0 && b == 1 && c == 0);
     if (kind == FTG_17C30) FT_CHECK(a == 10);
@@ -51,7 +51,7 @@ void functest_st06_St06_step_intro(void) {
     FtGenHook *old=ft_gen_hook; FtFlagQuery *oldflag=ft_hook_Sce_flag_test; int oldwrap=ft_st1a_wrap;
     FtCdReady *oldready=ft_hook_cd_ready;
     int oldevent=ft_st06_event_wrap;
-    StgRec *r=(StgRec *)(ps1ram+REC); PL_WORK *p=(PL_WORK *)D_800B51B0; unsigned state,mode;
+    StgRec *r=(StgRec *)(ps1ram+REC); PL_WORK *p=(PL_WORK *)Player_work; unsigned state,mode;
     memcpy(saved,r,sizeof saved); memcpy(player_saved,p,sizeof player_saved);
     globals[0]=D_800C356C; globals[1]=D_800C356D; globals[2]=Stage_request_stage; globals[3]=Stage_request_entry; globals[4]=D_800C3570; globals[5]=D_800C3571;
     ft_gen_hook=hook; ft_hook_Sce_flag_test=flag_hook; ft_st1a_wrap=1; active=r; mutate=0;

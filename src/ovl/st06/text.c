@@ -533,7 +533,7 @@ extern u32 St06_sprite_dialogue_camera_list_0;
  * The byte-offset accesses at +0xA4, +0x24 and +0x28 preserve the load and
  * store order around the globals (the member form differs by 12 lines). */
 void Stg_city_hall_setup_sprite_dialogue(StgRec *controller) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (controller->f05) {
     case 0:
@@ -616,7 +616,7 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         }
         break;
     case 4:
-        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
+        ((PL_WORK *)Player_work)->f00 &= 0xFD;
         PS1_FN(TitleFn, PS1_P(StgCueEnt, h->cb)->handler)(h);
         if (PS1_P(StgCueEnt, h->cb)->flag == 0xFF) {
             h->sub += 1;
@@ -636,7 +636,7 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         }
         break;
     case 7:
-        ((PL_WORK *)D_800B51B0)->f00 |= 2;
+        ((PL_WORK *)Player_work)->f00 |= 2;
         PS1_FN(TitleFn, PS1_P(StgCueEnt, h->cb)->handler)(h);
         if (PS1_P(StgCueEnt, h->cb)->flag == 0xFF) {
             h->sub += 1;
@@ -688,7 +688,7 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         break;
     case 16:
         if (!(D_80098A58 & 0x08000000)) {
-            ((PL_WORK *)D_800B51B0)->f448 = 0;
+            ((PL_WORK *)Player_work)->f448 = 0;
             Scene_reset_script_counters();
             D_800BC7F0 = St06_sprite_dialogue_camera_list_0;
             h->cb = PS1_A(St06_sprite_dialogue_scene_cues);
@@ -724,7 +724,7 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         }
         break;
     case 22:
-        Actor_work_clear(D_800B51B0);
+        Actor_work_clear(Player_work);
         Fog_first_setup();
         D_800A395C = 1;
         Camera_reset_to_player();
@@ -783,7 +783,7 @@ void St06_step_scene_and_object_slots(StgHdlRec *h) {
 /* Open the scene and spawn three actors after the player is staged.
  * Handle dialogue or skip, then release the slots and restore player control. */
 void Stg_city_hall_step_three_actor_scene(StgHdlRec *controller) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (((StgRec *)controller)->f06) {
     case 0:

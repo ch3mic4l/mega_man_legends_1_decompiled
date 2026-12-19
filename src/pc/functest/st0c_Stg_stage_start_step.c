@@ -20,7 +20,7 @@
 #include <string.h>
 
 void st0c__Stg_stage_start_step(StgHdlRec *);
-extern u8 D_800B51B0[];
+extern u8 Player_work[];
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -55,13 +55,13 @@ static void cc_cam(s16 *out) { out[0] = D_800C3560; out[1] = D_800C3562; out[2] 
 static long long cc_hook(int kind, long long a, long long b, long long c) {
     unsigned n = cc_calls++;
     s16 cam[4];
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     cc_cam(cam);
     if (n == 0) {
         FT_CHECK(kind == FTG_ST0C_1968 && (u8 *)(intptr_t)a == ps1ram + CC_REC && b == 0 && c == 0);
         FT_CHECK(memcmp(cam, cc_sent, sizeof cam) == 0);
     } else if (n == 1) {
-        FT_CHECK(kind == FTG_ST0C_14BC && (u8 *)(intptr_t)a == D_800B51B0 && b == 0 && c == 0);
+        FT_CHECK(kind == FTG_ST0C_14BC && (u8 *)(intptr_t)a == Player_work && b == 0 && c == 0);
         FT_CHECK(memcmp(cam, cc_sent, sizeof cam) == 0);
         /* the player step writes the saved position and yaw: the copy reads them after this call */
         pl->savedFix.x = cc_cur->x; pl->savedFix.y = cc_cur->y; pl->savedFix.z = cc_cur->z;
@@ -88,14 +88,14 @@ void functest_st0c_Stg_stage_start_step(void) {
     int oldst1a = ft_st1a_wrap;
     unsigned ci, mi, i, runs = 0, copies = 0, shift15 = 0, low = 0, nozstore = 0;
 
-    memcpy(saved, ps1ram + CC_REC, CC_WIN); memcpy(savepl, D_800B51B0, sizeof savepl); cc_cam(savecam);
+    memcpy(saved, ps1ram + CC_REC, CC_WIN); memcpy(savepl, Player_work, sizeof savepl); cc_cam(savecam);
     ft_gen_hook = cc_hook; ft_hook_st0c_camera = cc_hook; ft_st1a_wrap = 1;
     for (ci = 0; ci < sizeof cc_cases / sizeof cc_cases[0]; ci++) {
         for (mi = 0; mi < sizeof cc_modes; mi++) {
             const CcCase *k = &cc_cases[ci];
             for (i = 0; i < CC_WIN; i++) ps1ram[CC_REC + i] = (u8)(i * 29 + ci * 13 + mi * 5 + 1);
             ps1ram[CC_REC + 4] = 5; /* PS1-layout: StgRec f04, the state */
-            for (i = 0; i < sizeof(PL_WORK); i++) D_800B51B0[i] = (u8)(i * 41 + ci * 3 + mi + 7); /* PS1-layout: the whole player image */
+            for (i = 0; i < sizeof(PL_WORK); i++) Player_work[i] = (u8)(i * 41 + ci * 3 + mi + 7); /* PS1-layout: the whole player image */
             cc_cur = k;
             cc_copy = cc_modes[mi] == -1;
             cc_sent[0] = (s16)(0x5A00 + ci); cc_sent[1] = (s16)(0xA5A0 + mi); cc_sent[2] = 0x3C3C; cc_sent[3] = (s16)0xC3C3;
@@ -136,7 +136,7 @@ void functest_st0c_Stg_stage_start_step(void) {
     FT_CHECK(copies == sizeof cc_cases / sizeof cc_cases[0]);
     FT_CHECK(shift15 == copies && low == copies && nozstore == copies);
     ft_gen_hook = oldgen; ft_hook_st0c_camera = oldcam; ft_st1a_wrap = oldst1a;
-    memcpy(ps1ram + CC_REC, saved, CC_WIN); memcpy(D_800B51B0, savepl, sizeof savepl);
+    memcpy(ps1ram + CC_REC, saved, CC_WIN); memcpy(Player_work, savepl, sizeof savepl);
     D_800C3560 = savecam[0]; D_800C3562 = savecam[1]; D_800C3564 = savecam[2]; D_800C356A = savecam[3];
     D_800C356C = savemode; Fade_timer = savea72; D_80098788 = save788;
 }

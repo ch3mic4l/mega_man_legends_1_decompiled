@@ -125,7 +125,7 @@ void Shl04_register_follow_collision(void *record) {
     u8 *followed;
 
     PS1_RESIDUE(predicted_pos[3]);
-    contact_value = Weapon_get_slot_hit_value(D_800B51B0, 4);
+    contact_value = Weapon_get_slot_hit_value(Player_work, 4);
     followed = Nearobj_lookup_id(rec->f0C);
     /* followed stays a byte pointer for the owner extent +0x3C8 passed below; the reads go through Shl04Near. */
     predicted_pos[0] = ((Shl04Near *)followed)->outx + (((Shl04Near *)followed)->outx - ((Shl04Near *)followed)->x) * 4;

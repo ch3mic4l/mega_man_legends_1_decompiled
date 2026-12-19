@@ -3,7 +3,7 @@
  * Nearobj_count (asm: `jal Nearobj_project_and_clear_vertices`, then `lw s5, Nearobj_count`; the pre-fix C read it at the top). The expectation comes from the original asm (Nearobj_pick_screen_centre.s
  * of the matching build's split), by construction:
  *
- *   - the player's record (D_800B51B0) has bit 0 of its first byte set, flag byte (+0x174) 0x20: the loop over the near records runs n times;
+ *   - the player's record (Player_work) has bit 0 of its first byte set, flag byte (+0x174) 0x20: the loop over the near records runs n times;
  *   - a record passes the class mask (Nearobj_class_mask_mode0 = 0x80, flags 0), its link word's object word has bit 7 clear, the projection (identity matrix, TR = (0, 0, 0x400),
  *     H 0x100, OFX 0xA0 << 16, OFY 0x78 << 16: the record at (0, 0, 0x300) against the player at the origin) puts it at depth 0x1C0 (> the player's 0x100 + 0x32, < 0x500)
  *     at screen (0xA0, 0x78), inside the first window: found = 1, index 0;
