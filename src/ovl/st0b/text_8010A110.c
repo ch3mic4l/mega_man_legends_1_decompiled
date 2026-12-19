@@ -72,7 +72,7 @@ void Fog_first_setup(void);
 void Camera_reset_to_player(void);
 void Actor_work_clear(u8 *arg0);
 extern u8 D_800A395C;
-extern u8 D_800B5226;
+extern u8 Player_work_carry;
 extern s16 Fade_timer;
 void St0b_load_lake_stage_request_placed(s32, s32);
 void Camera_step_scene_script(void);

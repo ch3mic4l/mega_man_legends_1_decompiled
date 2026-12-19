@@ -3382,17 +3382,17 @@ void Stg_woods_boss_step_wait_for_parts(StgRec *record) {
     }
 }
 
-extern s8 D_800B5226;
-extern s32 D_800B5270;
+extern s8 Player_work_carry;
+extern s32 Player_work_carry_addr;
 
-/* Is the player in view? Yes when D_800B5226 is set and D_800B5270 is this record, or when the bearing from the record's
+/* Is the player in view? Yes when Player_work_carry is set and Player_work_carry_addr is this record, or when the bearing from the record's
  * +0x1C to the player's fix is inside the windows of Bearing_in_opposed_windows_vec around `facing` and D_800B5206[0]: bit 7 of the flags is
  * cleared. Otherwise bit 7 is set and `turn` goes round by half a circle (+0x800). Returns 1. */
 s32 St0a_woods_boss_update_turn_from_player(StgRecF440 *actor) {
     StgF440Blk *blk = &actor->blk;
     PL_WORK *pl = (PL_WORK *)Player_work;
 
-    if (((D_800B5226 != 0) && (D_800B5270 == (s32)PS1_A(actor))) || (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), blk->facing, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0)) {
+    if (((Player_work_carry != 0) && (Player_work_carry_addr == (s32)PS1_A(actor))) || (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), blk->facing, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0)) {
         blk->flags = blk->flags & 0xFF7F;
     } else {
         blk->flags = blk->flags | 0x80;

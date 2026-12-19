@@ -2030,8 +2030,8 @@ extern s32 Player_work_fix2;
 extern s32 Player_work_fix;
 extern s32 D_800B51E8;
 extern s32 D_800B51D0;
-extern u16 D_800B520C;
-extern u16 D_800B5204;
+extern u16 Player_work_rot2;
+extern u16 Player_work_rot;
 extern s32 D_800B51EC;
 extern s32 D_800B51D4;
 extern u16 D_800B5210;
@@ -2039,7 +2039,7 @@ extern u16 D_800B5208;
 extern u8 D_800B5225;
 extern u8 D_800B5224;
 extern u8 D_800B5227;
-extern u8 D_800B5226;
+extern u8 Player_work_carry;
 extern u16 D_800B520E;
 extern s16 D_800B5206[];
 
@@ -2047,8 +2047,8 @@ extern s16 D_800B5206[];
  * Game_stage is 0xB13 or 0x61B. The first halfword goes to Player_work_pos2[0] and Player_work_pos[0] and, <<
  * 16, to Player_work_fix2 and Player_work_fix; the second to D_800B51DE[0] and D_800B51C6[0] and, << 16, to
  * D_800B51E8 and D_800B51D0; the third to D_800B51E0[0] and D_800B51C8[0] and, << 16, to
- * D_800B51EC and D_800B51D4; the fourth to D_800B520E and D_800B5206[0]. Also zeros D_800B520C,
- * D_800B5204, D_800B5210, D_800B5208 and the bytes D_800B5224 to D_800B5227. */
+ * D_800B51EC and D_800B51D4; the fourth to D_800B520E and D_800B5206[0]. Also zeros Player_work_rot2,
+ * Player_work_rot, D_800B5210, D_800B5208 and the bytes D_800B5224 to D_800B5227. */
 /* Places the player (PL_WORK position at +0x14, both copies, and the halfword at +0x56) at entry `entry` of the start table Support_player_start_x
  * (entry 9 in two areas) and clears the motion words and bytes. Run at the screen's opening and on leaving for a stage. */
 void Support_set_player_start(s32 entry) {
@@ -2076,8 +2076,8 @@ void Support_set_player_start(s32 entry) {
     D_800B51E8 = (s32)((u32)v << 16);
     D_800B51D0 = (s32)((u32)v << 16);
     v = *(u16 *)&Support_player_start_z[offset];
-    D_800B520C = 0;
-    D_800B5204 = 0;
+    Player_work_rot2 = 0;
+    Player_work_rot = 0;
     D_800B51E0[0] = v;
     D_800B51C8[0] = v;
     D_800B51EC = (s32)((u32)v << 16);
@@ -2088,7 +2088,7 @@ void Support_set_player_start(s32 entry) {
     D_800B5225 = 0;
     D_800B5224 = 0;
     D_800B5227 = 0;
-    D_800B5226 = 0;
+    Player_work_carry = 0;
     D_800B520E = v;
     D_800B5206[0] = v;
 }

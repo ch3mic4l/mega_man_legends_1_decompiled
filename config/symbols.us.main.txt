@@ -2078,3 +2078,7 @@ Player_work_pos = 0x800B51C4;
 Player_work_fix = 0x800B51CC;
 Player_work_pos2 = 0x800B51DC;
 Player_work_fix2 = 0x800B51E4;
+Player_work_rot = 0x800B5204;
+Player_work_rot2 = 0x800B520C;
+Player_work_carry = 0x800B5226;
+Player_work_carry_addr = 0x800B5270;

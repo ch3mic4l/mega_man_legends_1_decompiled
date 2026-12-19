@@ -272,8 +272,8 @@ void Stg_leash_obj_pick_wander(StgRec *arg0);
 void St0a_idle_woods_boss_3(StgRec *arg0);
 void St0a_woods_boss_set_anim_A(StgRec *arg0);
 extern s16 D_800B5206[];
-extern s8 D_800B5226;
-extern s32 D_800B5270;
+extern s8 Player_work_carry;
+extern s32 Player_work_carry_addr;
 typedef struct {
     u8 pad0[0x440];
     u16 f440;       /* 0x440 */

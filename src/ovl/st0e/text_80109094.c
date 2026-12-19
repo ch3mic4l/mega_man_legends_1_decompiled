@@ -972,11 +972,11 @@ void St0e_defer_classE0_free_AD84(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-/* When D_800B5226 != 0 and D_800B5270 equals the record's address: f09 = 1, f03 = 2, Sound_queue_command_at(0x113, &f38),
+/* When Player_work_carry != 0 and Player_work_carry_addr equals the record's address: f09 = 1, f03 = 2, Sound_queue_command_at(0x113, &f38),
  * Table_lookup_entry_stage(rec, &f03), f0D = 0x1E. Always Hit_queue_test(rec, 5, -1, 0). */
 void Stg_burst_object_wait_hold(StgRec *rec) {
-    if (D_800B5226 != 0) {
-        if (D_800B5270 == PS1_A(rec)) {
+    if (Player_work_carry != 0) {
+        if (Player_work_carry_addr == PS1_A(rec)) {
             rec->f09 = 1;
             rec->f03 = 2;
             Sound_queue_command_at(0x113, &rec->f38);

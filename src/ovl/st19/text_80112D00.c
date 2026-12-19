@@ -318,7 +318,7 @@ u8 *Scene_spawn_record(u8 *);
 extern s8 Player_work_kind;
 extern u8 D_800B55F8;
 extern s8 D_800B5224;
-extern s8 D_800B5226;
+extern s8 Player_work_carry;
 extern s16 D_800B55F0;
 extern s16 D_800B55F2;
 extern s16 D_800B55F4;

@@ -69,9 +69,9 @@ extern s16 Fade_timer;
 extern s8 D_800A395C;
 extern u8 Player_work_fix[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
 extern s16 D_800B5206[];
-extern s8 D_800B5226;
+extern s8 Player_work_carry;
 extern u8 D_800B526D;
-extern u32 D_800B5270;
+extern u32 Player_work_carry_addr;
 extern u32 D_800B5334;
 extern s8 D_800C1B61[];
 extern s8 D_800C1B62[];

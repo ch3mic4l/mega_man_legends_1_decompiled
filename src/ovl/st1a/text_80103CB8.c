@@ -293,7 +293,7 @@ void MainGate_step_camera_entry(StgRec *scene) {
         D_800B55F0 = 0;
         D_800B55F4 = 0;
         D_800B55F8 = 0x81;
-        D_800B5226 = 0;
+        Player_work_carry = 0;
         D_800B5224 = 0;
         player->f00 |= 3;
         player->fBD |= 0x10;
@@ -453,7 +453,7 @@ void MainGate_cue_0B_place_player_and_camera(StgRec *scene) {
         D_800B55F0 = 0;
         D_800B55F4 = 0;
         D_800B55F8 = 0x83;
-        D_800B5226 = 0;
+        Player_work_carry = 0;
         D_800B5224 = 0;
         player->f00 |= 3;
         ((PL_WORK *)Player_work)->fBD |= 0x10;

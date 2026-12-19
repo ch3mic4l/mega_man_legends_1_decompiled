@@ -923,7 +923,7 @@ void Camera_init_scene_motion(s32, s32, s32);
 extern u8 Player_work_kind;
 extern u8 D_800B51B9;
 extern u8 D_800B5224;
-extern u8 D_800B5226;
+extern u8 Player_work_carry;
 extern u8 D_800B526D;
 extern s32 D_800B55D8;
 extern s32 D_800B55DC;
@@ -968,7 +968,7 @@ void St17_start_cd_scene(StgRec *rec) {
             Player_work_kind = 3;
             D_800B51B9 = 1;
             D_800B55F8 = 0x30;
-            D_800B5226 = 0;
+            Player_work_carry = 0;
             D_800B5224 = 0;
             D_800B55E8 = 0;
             D_800B55EA = 0;
