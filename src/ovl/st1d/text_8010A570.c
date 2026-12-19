@@ -21,9 +21,9 @@
  * through one pointer (PS1-layout; m7-subrec3): StgBytes64 is the signed (lb) view. Readers: Stg_actor_knockback_step and
  * Stg_actor_update_fade_alt (f0, f1, f2). */
 typedef struct {
-    u8 f0;          /* 0x00 (StgRec 0x64) */
-    u8 f1;          /* 0x01 (StgRec 0x65) */
-    u8 f2;          /* 0x02 (StgRec 0x66) */
+    u8 red;         /* 0x00 (StgRec 0x64) */
+    u8 green;       /* 0x01 (StgRec 0x65) */
+    u8 blue;        /* 0x02 (StgRec 0x66) */
 } St1dChan64;
 PS1_LAYOUT(St1dChan64, 3);
 /* Per frame. When f03 == 2, builds f15E from the 5-bit fields of the bytes at +0x64..+0x66; the
@@ -44,19 +44,19 @@ void Stg_actor_knockback_step(StgRec *rec) {
     s1 = (StgHitC4 *)((u8 *)rec + 0xC4); /* PS1-layout */
     if (rec->f03 == 2) {
         c = (St1dChan64 *)((u8 *)rec + 0x64); /* PS1-layout: three colour channel bytes */
-        r = c->f0 & 0x1F; /* c->f0 is read again below: caching it changes 46 lines (724 -> 732 B) */
-        g = c->f1 & 0x1F;
-        b = c->f2 & 0x1F;
+        r = c->red & 0x1F; /* c->f0 is read again below: caching it changes 46 lines (724 -> 732 B) */
+        g = c->green & 0x1F;
+        b = c->blue & 0x1F;
         rec->f15E = r | ((u32)g << 5) | ((u32)b << 10);
-        c->f2++;
+        c->blue++;
         col = rec->f15E | ~0x7FFF;
         rec->f15E = col;
-        if ((s8)c->f2 >= 0x10) {
+        if ((s8)c->blue >= 0x10) {
             rec->f15E = col & 0x7FFF;
-            c->f2 = 0x10;
-            if ((s8)c->f0 != 0x10) {
-                c->f0 += 4;
-                c->f1 += 4;
+            c->blue = 0x10;
+            if ((s8)c->red != 0x10) {
+                c->red += 4;
+                c->green += 4;
             }
         }
     }
@@ -352,7 +352,7 @@ typedef struct {
     u8 eff28[8];    /* 0x28 (0x330) */
     u8 eff30[8];    /* 0x30 (0x338) */
     u8 pad38[0xA];
-    u16 f42;        /* 0x42 (0x34A) */
+    u16 flinch_damage; /* 0x42 (0x34A) */
     u8 pad44[0x4];
     s8 f48;         /* 0x48 (0x350) */
     u8 pad49[0x3];
@@ -386,8 +386,8 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
     owner = (StgRec *)Nearobj_lookup_id(part->f0C);
     joint_source = Nearobj_lookup_id(part->f0D);
     if (part->f09 != 2) {
-        if (effect_work->f42 != 0) {
-            effect_work->f42--;
+        if (effect_work->flinch_damage != 0) {
+            effect_work->flinch_damage--;
         }
         if (!(part->f0E & 2)) {
             hit_word = *(s32 *)((u8 *)part + 0x328); /* PS1-layout: a word over f328 and f32A */
@@ -415,11 +415,11 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
                         *(s8 *)&((StgRec *)joint_source)->f0E = -1;
                     }
                 } else {
-                    effect_work->f42 += hit_damage;
+                    effect_work->flinch_damage += hit_damage;
                     /* the sound id and the position pointer are set in each arm (a shared pointer or a preset id compiles differently) */
-                    if ((u32)effect_work->f42 >= PS1_P(u8, PS1_P(u32, D_80098844)[part->f02])[9]) {
+                    if ((u32)effect_work->flinch_damage >= PS1_P(u8, PS1_P(u32, D_80098844)[part->f02])[9]) {
                         sound_id = 0xA2;
-                        effect_work->f42 = 0;
+                        effect_work->flinch_damage = 0;
                         impact_pos = &part->pos;
                         owner->f0C |= 0x40;
                     } else {
@@ -2208,22 +2208,22 @@ void Stg_actor_update_fade_alt(StgRec *obj) {
     }
     if (obj->f03 == 2) {
         /* the three channels are read into u8 locals first (the original loads all three bytes before the masks); with s32 locals the loads are scheduled differently */
-        u8 b0 = chan->f0 & 0x1F;
-        u8 b1 = chan->f1 & 0x1F;
-        u8 b2 = chan->f2 & 0x1F;
+        u8 b0 = chan->red & 0x1F;
+        u8 b1 = chan->green & 0x1F;
+        u8 b2 = chan->blue & 0x1F;
         u8 n; /* a u8 local: as an s32, 17 differing lines (formlint) */
 
         obj->f15E = (b0 | (b1 << 5)) | ((u32)b2 << 10);
-        n = chan->f2 + 1;
-        chan->f2 = n;
+        n = chan->blue + 1;
+        chan->blue = n;
         color = obj->f15E | (-0x8000);
         obj->f15E = color;
-        if ((s8)chan->f2 >= 0x10) {
+        if ((s8)chan->blue >= 0x10) {
             obj->f15E = color & 0x7FFF;
-            chan->f2 = 0x10;
-            if ((s8)chan->f0 != 0x10) {
-                chan->f0 = chan->f0 + 4;
-                chan->f1 = chan->f1 + 4;
+            chan->blue = 0x10;
+            if ((s8)chan->red != 0x10) {
+                chan->red = chan->red + 4;
+                chan->green = chan->green + 4;
             }
         }
     }
@@ -2395,16 +2395,16 @@ void Stg_actor_face_player_fadeout_alt(StgRec *r) {
     }
     if (r->f03 == 2) {
         St1dChan64 *c0 = (St1dChan64 *)((u8 *)r + 0x64); /* PS1-layout: three colour channel bytes */
-        c1 = &c0->f1;
-        c2 = &c0->f2;
-        a = c0->f0 & 0x1F;
+        c1 = &c0->green;
+        c2 = &c0->blue;
+        a = c0->red & 0x1F;
         b = *c1 & 0x1F;
         c = *c2 & 0x1F;
         r->f15E = a | ((u32)b << 5) | ((u32)c << 10);
-        c0->f0 -= 4;
+        c0->red -= 4;
         *c1 -= 4;
         if (*(s8 *)((u8 *)r + 0x64) < 0) { /* PS1-layout: signed reload differs from the unsigned channel view */
-            c0->f0 = 0;
+            c0->red = 0;
             *c1 = 0;
             r->f15E |= 0x8000;
         }
@@ -2436,20 +2436,20 @@ void Stg_actor_hop_step_alt(StgRec *obj) {
     PS1_FN(StgFn, Subcity_alt_hop_states[obj->state])(obj);
     if (obj->f03 == 2) {
         St1dChan64 *red = (St1dChan64 *)((u8 *)obj + 0x64); /* PS1-layout: three colour channel bytes */
-        green = &red->f1;
+        green = &red->green;
         blue = (u8 *)&obj->f66;
         blue_level = *blue;
         if (blue_level == 0) {
             *(s16 *)&obj->f15E = -0x8000;
             *blue = 0;
             *green = 0;
-            red->f0 = 0;
+            red->red = 0;
         } else {
-            obj->f15E = (red->f0 & 0x1F) | ((*green & 0x1F) << 5) | ((blue_level & 0x1F) << 10);
-            red->f0 -= 4;
+            obj->f15E = (red->red & 0x1F) | ((*green & 0x1F) << 5) | ((blue_level & 0x1F) << 10);
+            red->red -= 4;
             *green -= 4;
             if (*(s8 *)((u8 *)obj + 0x64) < 0) { /* PS1-layout: signed reload differs from the unsigned channel view */
-                red->f0 = 0;
+                red->red = 0;
                 *green = 0;
                 obj->f15E |= 0x8000;
             }

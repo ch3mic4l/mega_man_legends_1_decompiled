@@ -859,3 +859,39 @@ listed. FAKEMATCH bodies and protected lines unchanged.
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1d 0x80102B54` | `St1d_step_burst_then_fade` | func (FAKEMATCH(narrow-latch)) | m7-pointrow1 r1: was FUNCTIONAL; the body links byte-identical as plain C (`docs/hard/hard-m7-pointrow1.md`, trial b). Name and locals (`row_index`, the u8 row copy under P-Q1) kept. |
+
+### m7-frenb1 r1 (row D)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `St1dChan64.f0` | `red` (was `f0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:94); sites: `src/ovl/st1d/text_8010A570.c` |
+| `St1dChan64.f1` | `green` (was `f1`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:94); sites: `src/ovl/st1d/text_8010A570.c` |
+| `St1dChan64.f2` | `blue` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:94); sites: `src/ovl/st1d/text_8010A570.c` |
+| `St1dChildSpawnRow.f02` | `child_byte_02` (was `f02`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:96); sites: `src/ovl/st1d/text_80105FB0.c` |
+| `St1dChildSpawnRow.f03` | `child_byte_03` (was `f03`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:96); sites: `src/ovl/st1d/text_80105FB0.c` |
+| `St1dChildSpawnRow.f04` | `child_byte_04` (was `f04`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:96); sites: `src/ovl/st1d/text_80105FB0.c` |
+| `St1dChildSpawnRow.f05` | `child_byte_05` (was `f05`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:96); sites: `src/ovl/st1d/text_80105FB0.c` |
+| `St1dChildSpawnRow.f08` | `child_params` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:96); sites: `src/ovl/st1d/text_80105FB0.c` |
+| `St1dFx308.f42` | `flinch_damage` (was `f42`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:93); sites: `src/ovl/st1d/text_8010A570.c` |
+| `St1dFxGrp.f38` | `effect_offset` (was `f38`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:92); sites: `src/ovl/st1d/text.c` |
+| `St1dFxGrp.f4C` | `countdown` (was `f4C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:92); sites: `src/ovl/st1d/text.c` |
+| `St1dFxGrp.f52` | `effect_selector` (was `f52`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:92); sites: `src/ovl/st1d/text.c` |
+| `St1dRec328.f08` | `attack` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:49); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text.c`, `src/ovl/st1d/text_801033E4.c` |
+| `St1dRec328.f14` | `hit_word` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:50); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text.c`, `src/ovl/st1d/text_801033E4.c` |
+| `St1dRec328.f3C` | `turn` (was `f3C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:51); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text.c` |
+| `St1dRec328.f44` | `children` (was `f44`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:52); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text.c` |
+| `St1dRec328.f4C` | `child_index` (was `f4C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:53); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text.c` |
+| `Stg1dGrp328C.f04` | `timer` (was `f04`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:74); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg1dGrp328C.f08` | `attack` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:75); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg1dGrp328C.f3C` | `turn` (was `f3C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:76); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg1dGrp328C.f40` | `link_a` (was `f40`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:77); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg1dGrp328C.f44` | `link_b` (was `f44`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:78); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg1dGrp328C.f48` | `link_c` (was `f48`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:79); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg1dGrp328C.f54` | `shot` (was `f54`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:80); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg1dGrp328D.f06` | `drop_row` (was `f06`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:59); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg1dGrp328D.f38` | `defeat_timer` (was `f38`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:63); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg1dGrp328D.f3C` | `turn` (was `f3C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:64); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg1dGrp328D.f44` | `link_b` (was `f44`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:66); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg1dGrp328D.f48` | `link_c` (was `f48`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:67); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg1dGrp328D.f50` | `burst` (was `f50`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:68); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg1dGrp328D.f0A` | `timer` (was `f0A`) | field | `.team/m7-renameplan2-r1-report.md` row D+ (hdr3:192–206); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_801033E4.c` |

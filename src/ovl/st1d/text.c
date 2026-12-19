@@ -1316,11 +1316,11 @@ void St1d_path_wait_fa7_then_anim_2(StgRec *rec) {
 /* PS1-layout: the group at 0x3E0 as St1d_step_burst_then_fade uses it: the start position of the effect at +0x38, the frame counter at +0x4C and the flag byte at +0x52. */
 typedef struct {
     u8 pad00[0x38];
-    StgPos f38;     /* 0x38 */
+    StgPos effect_offset; /* 0x38 */
     u8 pad40[0xC];
-    s16 f4C;        /* 0x4C */
+    s16 countdown;  /* 0x4C */
     u8 pad4E[0x4];
-    u8 f52;         /* 0x52 */
+    u8 effect_selector; /* 0x52 */
     u8 pad53;
 } St1dFxGrp;
 PS1_LAYOUT(St1dFxGrp, 0x54);
@@ -1350,27 +1350,27 @@ void St1d_step_burst_then_fade(StgRec *rec) {
 
     switch (rec->state) {
     case 0:
-        if (sub->f4C != 0) {
-            if ((sub->f4C & 3) == 0) {
-                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
-                row_index = sub->f52 & 7;
-                sub->f38 = Subcity_linked_actor_effect_point_offsets[row_index].pos;
+        if (sub->countdown != 0) {
+            if ((sub->countdown & 3) == 0) {
+                point_index = Subcity_linked_actor_effect_point_offsets[sub->effect_selector & 7].idx;
+                row_index = sub->effect_selector & 7;
+                sub->effect_offset = Subcity_linked_actor_effect_point_offsets[row_index].pos;
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
                     fx->kind = 5;
                     fx->f2 = 0x80;
                     fx->f3 = 0x40;
-                    fx->f0D = sub->f52 & 3;
+                    fx->f0D = sub->effect_selector & 3;
                     point = PS1_P(SVECTOR, PS1_A(rec) + (u32)point_index * (sizeof(SVECTOR)) + 0x180u); /* PS1-layout: point_index is a full unsigned byte (lbu); the parentheses keep pycparser (permuter import) from reading a cast. */
-                    fx->f38.x = point->vx + sub->f38.x;
-                    fx->f38.y = point->vy + sub->f38.y;
-                    fx->f38.z = point->vz + sub->f38.z;
+                    fx->f38.x = point->vx + sub->effect_offset.x;
+                    fx->f38.y = point->vy + sub->effect_offset.y;
+                    fx->f38.z = point->vz + sub->effect_offset.z;
                 }
             }
         } else {
             rec->state = rec->state + 1;
         }
-        sub->f4C = (u16)sub->f4C - 1;
+        sub->countdown = (u16)sub->countdown - 1;
         break;
     case 1:
         Hud_row_remove_object(rec);
@@ -1460,12 +1460,12 @@ void Stg_obj_links_update(ObjHdr *h) {
     } else {
         Actor_anim_step_pose(obj);
     }
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13A)) = sub->f3C;
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13A)) = sub->turn;
     Actor_pose_build_yaw((u8 *)obj);
     if (obj->f00 & 2) {
         Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
     }
-    for (sub->f4C = 0; sub->f4C < 2; sub->f4C++) { /* the index lives in the record, as the asm tests memory each time */
+    for (sub->child_index = 0; sub->child_index < 2; sub->child_index++) { /* the index lives in the record, as the asm tests memory each time */
         Subcity_child_step_saved_position = ((StgMove *)obj)->pos;
         Subcity_child_step_saved_fixed_position = ((StgMove *)obj)->fix;
         obj->f64 = obj->f56;
@@ -1473,14 +1473,14 @@ void Stg_obj_links_update(ObjHdr *h) {
         ((StgMove *)obj)->fix.x = (u32)(s32)((StgMove *)obj)->pos.x << 16;
         ((StgMove *)obj)->fix.y = (u32)(s32)((StgMove *)obj)->pos.y << 16;
         ((StgMove *)obj)->fix.z = (u32)(s32)((StgMove *)obj)->pos.z << 16;
-        obj->f56 = (sub->f3C + obj->f56) & 0xFFF;
-        Actor_move_by_heading((u8 *)obj, 0, -0x200, Subcity_child_side_offsets[sub->f4C]);
+        obj->f56 = (sub->turn + obj->f56) & 0xFFF;
+        Actor_move_by_heading((u8 *)obj, 0, -0x200, Subcity_child_side_offsets[sub->child_index]);
         /* the child is looked up again for each store: one shared pointer compiles to a different, shorter sequence */
-        child = PS1_P(u8, sub->f44[sub->f4C]);
+        child = PS1_P(u8, sub->children[sub->child_index]);
         *(u16 *)(child + 0x1C) = ((StgMove *)obj)->pos.x; /* PS1-layout */
-        child = PS1_P(u8, sub->f44[sub->f4C]);
+        child = PS1_P(u8, sub->children[sub->child_index]);
         *(u16 *)(child + 0x1E) = ((StgMove *)obj)->pos.y; /* PS1-layout */
-        child = PS1_P(u8, sub->f44[sub->f4C]);
+        child = PS1_P(u8, sub->children[sub->child_index]);
         *(u16 *)(child + 0x20) = ((StgMove *)obj)->pos.z; /* PS1-layout */
         ((StgMove *)obj)->pos = Subcity_child_step_saved_position;
         ((StgMove *)obj)->fix = Subcity_child_step_saved_fixed_position;
@@ -1489,9 +1489,9 @@ void Stg_obj_links_update(ObjHdr *h) {
     if ((obj->f00 & 2) && (sub->flags & 4)) {
         sub->pos = *(StgPos *)&obj->f180[0];
         sub->pos.y += 0x1E;
-        Nearobj_append_single((u8 *)&sub->pos, 0x50, 0, 0x8000, obj->f01, (u8 *)sub + 0x14 /* PS1-layout */, sub->f08 | 0x4880000, 0x800000, 0);
+        Nearobj_append_single((u8 *)&sub->pos, 0x50, 0, 0x8000, obj->f01, (u8 *)sub + 0x14 /* PS1-layout */, sub->attack | 0x4880000, 0x800000, 0);
     }
-    sub->f14 = 0;
+    sub->hit_word = 0;
 }
 
 /* The two record addresses at 0x368 of this object's record (PS1-layout: the bytes of StgRec's f368..f36E; the third address is f370). */

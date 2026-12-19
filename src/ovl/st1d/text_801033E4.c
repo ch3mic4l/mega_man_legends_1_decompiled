@@ -37,12 +37,12 @@ void Stg_obj_links_step_head_track(StgRec *rec) {
         Stg_obj_links_check_hit(rec);
     }
     pl = (PL_WORK *)Player_work;
-    base = (rec->f56 + s->f3C) & 0xFFF; /* kept in an s32 local: passed inline, the halfword f56 loads as lhu */
+    base = (rec->f56 + s->turn) & 0xFFF; /* kept in an s32 local: passed inline, the halfword f56 loads as lhu */
     step = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, base, 0x40);
     rec->f64 = step;
-    n = s->f3C;
+    n = s->turn;
     if (((n + (s16)step + 0x500) & 0xFFF) < 0xA00) {
-        s->f3C = n + step;
+        s->turn = n + step;
     }
     PS1_FN(StgFn, St1d_linked_actor_modes[rec->f09])(rec); /* reread, not cached in a local: a local is 44 differing lines, 716 -> 720 B (formlint) */
     if (s->flags & 1) {
@@ -83,27 +83,27 @@ void Stg_obj_links_step_head_track(StgRec *rec) {
     if (s->f34 != 0) {
         s->f34 = s->f34 - 1;
     }
-    if (s->f0A != 0) {
-        s->f0A = s->f0A - 1;
+    if (s->timer != 0) {
+        s->timer = s->timer - 1;
     }
     if (s->f36 != 0) {
         s->f36 = s->f36 - 1;
     }
     if (s->flags & 0x800) {
-        u32 t = s->f38 - 1;
-        s->f38 = t;
+        u32 t = s->defeat_timer - 1;
+        s->defeat_timer = t;
         if ((s16)t < 0) {
             StgFx *fx = (StgFx *)Pool_take_small_effect();
-            s->f50 = PS1_A(fx);
+            s->burst = PS1_A(fx);
             if (fx != NULL) {
-                PS1_P(StgFx, s->f50)->kind = 5; /* f50 read four times: one cached local gives 18 differing lines, 716 -> 704 B (formlint) */
-                PS1_P(StgFx, s->f50)->f2 = 0x80;
-                PS1_P(StgFx, s->f50)->f3 = 0x41;
-                PS1_P(StgFx, s->f50)->f38 = ((StgMove *)rec)->pos;
+                PS1_P(StgFx, s->burst)->kind = 5; /* f50 read four times: one cached local gives 18 differing lines, 716 -> 704 B (formlint) */
+                PS1_P(StgFx, s->burst)->f2 = 0x80;
+                PS1_P(StgFx, s->burst)->f3 = 0x41;
+                PS1_P(StgFx, s->burst)->f38 = ((StgMove *)rec)->pos;
             }
             Pool_defer_class20_free((u8 *)rec);
-            Pool_release_small_effect(PS1_P(u8, s->f44));
-            Pool_release_small_effect(PS1_P(u8, s->f48));
+            Pool_release_small_effect(PS1_P(u8, s->link_b));
+            Pool_release_small_effect(PS1_P(u8, s->link_c));
             PS1_P(StgRec, s->f40)->f0F |= 2;
             Stage_pickup_drop_row(rec, rec->f180, 0);
             Sound_queue_command_at(0xA1, (StgPos *)rec->f180);
@@ -137,24 +137,24 @@ void Stg_obj_links_step_spin(StgRec *rec) {
         ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
         grp->flags &= 0xFFFE;
     }
-    if (grp->f0A != 0) {
-        grp->f0A = grp->f0A - 1;
+    if (grp->timer != 0) {
+        grp->timer = grp->timer - 1;
     }
     if (grp->flags & 0x800) {
         s32 left = *(u16 *)&grp->f36 - 1; /* the asm loads the countdown unsigned (lhu), the field is s16 */
         *(u16 *)&grp->f36 = left;
         if ((s16)left < 0) {
             StgFx *burst = (StgFx *)Pool_take_small_effect();
-            grp->f50 = PS1_A(burst); /* f50 is reloaded for each store below, as in the asm */
+            grp->burst = PS1_A(burst); /* f50 is reloaded for each store below, as in the asm */
             if (burst != NULL) {
-                PS1_P(StgFx, grp->f50)->kind = 5;
-                PS1_P(StgFx, grp->f50)->f2 = 0x80;
-                PS1_P(StgFx, grp->f50)->f3 = 0x41;
-                PS1_P(StgFx, grp->f50)->f38 = ((StgMove *)rec)->pos;
+                PS1_P(StgFx, grp->burst)->kind = 5;
+                PS1_P(StgFx, grp->burst)->f2 = 0x80;
+                PS1_P(StgFx, grp->burst)->f3 = 0x41;
+                PS1_P(StgFx, grp->burst)->f38 = ((StgMove *)rec)->pos;
             }
             Pool_defer_class20_free((u8 *)rec);
-            Pool_release_small_effect(PS1_P(u8, grp->f44));
-            Pool_release_small_effect(PS1_P(u8, grp->f48));
+            Pool_release_small_effect(PS1_P(u8, grp->link_b));
+            Pool_release_small_effect(PS1_P(u8, grp->link_c));
             PS1_P(StgRec, grp->f40)->f0F |= 2;
             Stage_pickup_drop_row(rec, rec->f180, 1);
             Sound_queue_command_at(0xA1, (StgPos *)rec->f180);
@@ -395,8 +395,8 @@ void Stg_timed_turn_to_target(StgRec *actor) {
         actor->f66 = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&PS1_P(PL_WORK, ((Stg1dGrp328C *)group)->player)->pos, actor->f56, 0x800) >> 2;
         actor->f32C = 4;
         actor->f330 = 0;
-        PS1_P(StgRec, ((Stg1dGrp328C *)group)->f40)->f0F |= 1;
-        PS1_P(StgRec, ((Stg1dGrp328C *)group)->f44)->f09 = 0;
+        PS1_P(StgRec, ((Stg1dGrp328C *)group)->link_a)->f0F |= 1;
+        PS1_P(StgRec, ((Stg1dGrp328C *)group)->link_b)->f09 = 0;
         PS1_P(u8, actor->f370)[9] = 0;
     case 1:
         *(s16 *)(group + 4) -= 1; /* PS1-layout */
@@ -616,30 +616,30 @@ void Stg_obj_links_timed_step_forward(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 0x1C;
-        grp->f04 = 7;
-        grp->f08 = 0;
+        grp->timer = 7;
+        grp->attack = 0;
         /* fallthrough */
     case 1:
-        grp->f04 = grp->f04 - 1;
-        if (grp->f04 >= 0) {
+        grp->timer = grp->timer - 1;
+        if (grp->timer >= 0) {
             return;
         }
         rec->state = 2;
-        grp->f04 = 6;
+        grp->timer = 6;
         /* fallthrough */
     case 2:
-        grp->f04 = grp->f04 - 1;
-        if (grp->f04 >= 0) {
+        grp->timer = grp->timer - 1;
+        if (grp->timer >= 0) {
             return;
         }
         rec->state = 3;
-        grp->f04 = 0xA;
+        grp->timer = 0xA;
         /* fallthrough */
     case 3:
-        grp->f04 = grp->f04 - 1;
-        if (grp->f04 < 0) {
+        grp->timer = grp->timer - 1;
+        if (grp->timer < 0) {
             rec->state = 4;
-            grp->f04 = 7;
+            grp->timer = 7;
             goto state4;
         }
         Actor_move_by_heading((u8 *)rec, 0xF0, 0, 0);
@@ -664,8 +664,8 @@ snap_back:
         return;
     case 4:
 state4:
-        grp->f04 = grp->f04 - 1;
-        if (grp->f04 < 0) {
+        grp->timer = grp->timer - 1;
+        if (grp->timer < 0) {
             grp->flags |= 0x21;
         }
         break;
@@ -779,15 +779,15 @@ void Stg_approach_player(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 0x11;
-        grp->f04 = 0xA;
-        grp->f08 = 0;
+        grp->timer = 0xA;
+        grp->attack = 0;
         /* fallthrough */
     case 1:
-        grp->f04 = grp->f04 - 1;
-        if (grp->f04 < 0) {
+        grp->timer = grp->timer - 1;
+        if (grp->timer < 0) {
             rec->state = 2;
         } else {
-            rec->vel_y = 0xA - grp->f04;
+            rec->vel_y = 0xA - grp->timer;
         }
         /* fallthrough */
     case 2:
@@ -797,20 +797,20 @@ void Stg_approach_player(StgRec *rec) {
         }
         rec->state = 3;
         rec->anim_id = 0x12;
-        grp->f04 = 3;
+        grp->timer = 3;
         /* fallthrough */
     case 3:
-        grp->f04 = grp->f04 - 1;
-        if (grp->f04 >= 0) {
+        grp->timer = grp->timer - 1;
+        if (grp->timer >= 0) {
             break;
         }
         rec->state = 4;
         rec->f66 = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&PS1_P(PL_WORK, grp->player)->pos, rec->f56, 0x800) / 3;
-        grp->f04 = 3;
+        grp->timer = 3;
         /* fallthrough */
     case 4:
-        grp->f04 = grp->f04 - 1;
-        if (grp->f04 < 0) {
+        grp->timer = grp->timer - 1;
+        if (grp->timer < 0) {
             grp->flags |= 1;
         }
         turn_step = rec->f66;
@@ -883,15 +883,15 @@ void Stg_dash_and_slide_attack(StgRec *rec) {
             rec->anim_id = 0x14;
             rec->vel_z = 0x1C;
         }
-        g->f04 = 5;
-        g->f08 = 0;
+        g->timer = 5;
+        g->attack = 0;
         /* fallthrough */
     case 1:
-        g->f04 = g->f04 - 1;
-        if (g->f04 < 0) {
+        g->timer = g->timer - 1;
+        if (g->timer < 0) {
             rec->state = 2;
             rec->anim_id = rec->anim_id + 1;
-            g->f04 = 0xA;
+            g->timer = 0xA;
             Sound_queue_command_at(0xB7, &rec->pos);
             return;
         }
@@ -918,9 +918,9 @@ snap_back:
     default:
         return;
     case 2:
-        v = (u16)g->f04 - 1;
+        v = (u16)g->timer - 1;
         n = 5 - v;
-        g->f04 = v;
+        g->timer = v;
         rec->vel_y = n * 4;
         Actor_move_by_heading((u8 *)rec, 0, (s32)((u32)n << 18) >> 12, rec->vel_z * 0x10);
         if (Contact_move_actor((u8 *)rec) & 0x1000) {
@@ -928,39 +928,39 @@ snap_back:
             if (g->flags & 0x200) {
                 PL_WORK *pl = PS1_P(PL_WORK, g->player);
 
-                if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), (rec->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)&pl->fix /* PS1-layout: the saved address is the player's record */, pl->rot.y, 0x300) != 0) {
+                if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), (rec->f56 + g->turn) & 0xFFF, 0x18, (VECTOR *)&pl->fix /* PS1-layout: the saved address is the player's record */, pl->rot.y, 0x300) != 0) {
                     g->flags &= 0xFDFF;
-                    g->f54 = PS1_A(Pool_take_class60_actor());
-                    if (g->f54 != 0) {
-                        PS1_P(StgRec, g->f54)->f00 = 1;
-                        PS1_P(StgRec, g->f54)->f02 = 9;
-                        PS1_P(StgRec, g->f54)->f03 = 0;
-                        PS1_P(StgRec, g->f54)->pos = rec->pos;
-                        PS1_P(StgMove, g->f54)->fix = ((StgMove *)rec)->fix;
-                        Position_add_rotated_offset(PS1_P(StgMotionArr, g->f54)->pos.values, PS1_P(StgMotionArr, g->f54)->fix.values, (rec->f56 + g->f3C) & 0xFFF, 0x6E0, -0xD00, 0);
-                        PS1_P(StgRec, g->f54)->f64 = rec->f56;
-                        PS1_P(StgRec, g->f40)->f0F |= 1;
-                        PS1_P(StgRec, g->f44)->f09 = 0;
-                        PS1_P(StgRec, g->f48)->f09 = 0;
+                    g->shot = PS1_A(Pool_take_class60_actor());
+                    if (g->shot != 0) {
+                        PS1_P(StgRec, g->shot)->f00 = 1;
+                        PS1_P(StgRec, g->shot)->f02 = 9;
+                        PS1_P(StgRec, g->shot)->f03 = 0;
+                        PS1_P(StgRec, g->shot)->pos = rec->pos;
+                        PS1_P(StgMove, g->shot)->fix = ((StgMove *)rec)->fix;
+                        Position_add_rotated_offset(PS1_P(StgMotionArr, g->shot)->pos.values, PS1_P(StgMotionArr, g->shot)->fix.values, (rec->f56 + g->turn) & 0xFFF, 0x6E0, -0xD00, 0);
+                        PS1_P(StgRec, g->shot)->f64 = rec->f56;
+                        PS1_P(StgRec, g->link_a)->f0F |= 1;
+                        PS1_P(StgRec, g->link_b)->f09 = 0;
+                        PS1_P(StgRec, g->link_c)->f09 = 0;
                     }
                 }
             }
             rec->state = 3;
             rec->anim_id = rec->anim_id + 1;
-            g->f04 = 4;
+            g->timer = 4;
             return;
         }
         break;
     case 3:
-        g->f04 = g->f04 - 1;
-        if ((g->f04 < 0) && (g->flags & 0x40)) {
+        g->timer = g->timer - 1;
+        if ((g->timer < 0) && (g->flags & 0x40)) {
             rec->state = 4;
-            g->f04 = 0xF;
+            g->timer = 0xF;
         }
         /* fallthrough */
     case 4:
-        g->f04 = g->f04 - 1;
-        if (g->f04 < 0) {
+        g->timer = g->timer - 1;
+        if (g->timer < 0) {
             g->flags |= 1;
             if (g->flags & 0x40) {
                 if (g->flags & 8) {
@@ -1166,9 +1166,9 @@ void Stg_actor_frame_update(ObjHdr *h) {
     }
     if ((obj->f00 & 1) && (grp->flags & 4)) {
         grp->pos = *(StgPos *)&obj->f180[0]; /* PS1-layout */
-        Nearobj_append_single((u8 *)grp + 0xC /* PS1-layout */, 0x50, 0, 0x8000, obj->f01, (u8 *)grp + 0x14 /* PS1-layout */, grp->f08 | 0x04880000, 0x800000, 0);
+        Nearobj_append_single((u8 *)grp + 0xC /* PS1-layout */, 0x50, 0, 0x8000, obj->f01, (u8 *)grp + 0x14 /* PS1-layout */, grp->attack | 0x04880000, 0x800000, 0);
     }
-    grp->f14 = 0;
+    grp->hit_word = 0;
 }
 
 /* Init of the group actor: clears its motion words, sets the group at +0x328 (f03 mask 0x20 and f0C mask 0x10 pick its values) and the life
@@ -1286,12 +1286,12 @@ void Stg_actor_mode_update(StgRec *rec) {
     if (grp->f36 != 0) {
         grp->f36 = grp->f36 - 1;
     }
-    if (grp->f0A != 0) {
-        grp->f0A = grp->f0A - 1;
+    if (grp->timer != 0) {
+        grp->timer = grp->timer - 1;
     }
     if (grp->flags & 0x40) {
-        u32 t = grp->f38 - 1;
-        grp->f38 = t;
+        u32 t = grp->defeat_timer - 1;
+        grp->defeat_timer = t;
         if ((s16)t < 0) {
             fx = (StgFx *)Pool_take_small_effect();
             grp->f40 = PS1_A(fx);
@@ -1302,7 +1302,7 @@ void Stg_actor_mode_update(StgRec *rec) {
                 PS1_P(StgFx, grp->f40)->f38 = ((StgMove *)rec)->pos;
             }
             Pool_defer_class20_free((u8 *)rec);
-            Stage_pickup_drop_row(rec, rec->f180, grp->f06);
+            Stage_pickup_drop_row(rec, rec->f180, grp->drop_row);
             Sound_queue_command_at(0xA1, (StgPos *)rec->f180);
         }
     }
