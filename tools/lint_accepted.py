@@ -714,8 +714,18 @@ class RangeBase:
         import tempfile
         if self._tmp is None:
             tmp = tempfile.mkdtemp(prefix="rangebase-")
+            # a base whose tree has no `include` entry at all (git ls-tree exits 0 and lists nothing) lints with an empty include/,
+            # as the head side does when its own archive has none; a failed ls-tree is a LoadError, never "no headers"
+            listed = subprocess.run(["git", "ls-tree", "--name-only", self.sha, "--", "include"], cwd=self.root,
+                                    capture_output=True)
             try:
-                _include(self.root, self.sha, tmp)
+                if listed.returncode:
+                    raise LoadError(f"git ls-tree {self.sha[:12]} include: "
+                                    f"{listed.stderr.decode(errors='replace').strip()}")
+                if listed.stdout.strip():
+                    _include(self.root, self.sha, tmp)
+                else:
+                    os.mkdir(os.path.join(tmp, "include"))
             except (LoadError, OSError, subprocess.CalledProcessError) as e:
                 import shutil
                 shutil.rmtree(tmp, ignore_errors=True)

@@ -266,6 +266,33 @@ def test_rangebase_a_failed_git_archive_is_a_load_error(repo, monkeypatch):
         lint_accepted.RangeBase(str(repo), base).include()
 
 
+def test_rangebase_a_base_without_include_lints_with_empty_headers(tmp_path):
+    """A base tree with no `include` entry (git ls-tree lists nothing, exit 0) is a known state: an empty include/, not an error
+    (devicelint's own range test repositories have no headers)."""
+    run(tmp_path, "git", "init", "-q")
+    base = commit(tmp_path, {UNIT: SRC}, "base")
+    rb = lint_accepted.RangeBase(str(tmp_path), base)
+    try:
+        inc = rb.include()
+        assert os.listdir(os.path.join(inc, "include")) == []
+        rb.findings("devicelint", UNIT, "func_80101000")
+    finally:
+        rb.close()
+
+
+def test_rangebase_a_failed_ls_tree_is_a_load_error(repo, monkeypatch):
+    repo, base = repo
+    real = subprocess.run
+
+    def ls_tree_fails(cmd, *a, **k):
+        if list(cmd[:2]) == ["git", "ls-tree"]:
+            return subprocess.CompletedProcess(cmd, 128, b"", b"fatal: ls-tree failed")
+        return real(cmd, *a, **k)
+    monkeypatch.setattr(subprocess, "run", ls_tree_fails)
+    with pytest.raises(lint_accepted.LoadError, match="ls-tree failed"):
+        lint_accepted.RangeBase(str(repo), base).include()
+
+
 def test_rangebase_a_lint_that_raises_on_the_base_is_a_load_error(repo, monkeypatch):
     import devicelint
     repo, base = repo
