@@ -889,11 +889,11 @@ void Stg_route_walk_to_point(StgRec *obj) {
         ((St12Route *)((u8 *)obj + 0xCC))->heading /* PS1-layout */ = heading;
         turn = obj->f56 - heading;
         wrapped_turn = (turn < 0 ? -turn : turn) & 0xFFF;
-        ((St12Route *)((u8 *)obj + 0xCC))->f1A /* PS1-layout */ = wrapped_turn;
+        ((St12Route *)((u8 *)obj + 0xCC))->turn_angle /* PS1-layout */ = wrapped_turn;
         if (wrapped_turn >= 0x800) {
-            ((St12Route *)((u8 *)obj + 0xCC))->f1A /* PS1-layout */ = 0x1000 - wrapped_turn;
+            ((St12Route *)((u8 *)obj + 0xCC))->turn_angle /* PS1-layout */ = 0x1000 - wrapped_turn;
         }
-        ((St12Route *)((u8 *)obj + 0xCC))->f1C /* PS1-layout */ = (s16) (u16) ((St12Route *)((u8 *)obj + 0xCC))->f1A /* PS1-layout */ / 2;
+        ((St12Route *)((u8 *)obj + 0xCC))->half_turn_angle /* PS1-layout */ = (s16) (u16) ((St12Route *)((u8 *)obj + 0xCC))->turn_angle /* PS1-layout */ / 2;
     }
 }
 
@@ -939,7 +939,7 @@ void Stg_route_turn_advance(StgRec *rec) {
         }
     }
     /* NEEDED (formlint): caching the f4C speed step across the two branches changes 7 lines, 424 to 420 bytes. */
-    if (route->f1A > route->f1C) {
+    if (route->turn_angle > route->half_turn_angle) {
         rec->vel_x = rec->vel_x - rec->accel_x;
     } else {
         rec->vel_x = rec->vel_x + rec->accel_x;
