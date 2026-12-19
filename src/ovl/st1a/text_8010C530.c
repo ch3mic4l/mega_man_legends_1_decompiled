@@ -885,7 +885,7 @@ void Stg_actor_queue_near_record(StgRec *actor) {
 /* Ground check: builds a flag word at +0x35C (bit 0 when Contact_move_actor returns a bit in 0xF00). If f74 is 0, compares the
  * ground height from Record_height_probe with the halfword at +0x2E: equal snaps pos.y and fix.y to it; unequal with pad75[0] == 0
  * restores pos/fix from pos2/fix2 and sets bit 2 of the flag word. Then (still only when f74 is 0) sets bit 1 of the flag word. */
-/* FAKEMATCH(ps1-split, D7, edited body): the flag word over f35C/f35E and over the tail's f14/f16 and the high half of f2C through PS1_SET_HALF_PAIR / PS1_OR_HALF_PAIR_WORD / PS1_GET_WORD_HI_S16 (R1, user 2026-11-19); the tail pointer taken before func_8004B414 and used after it (D7, refused 2026-11-02). Functest st1a_Stg_ground_check_flags. */
+/* FAKEMATCH(ps1-split, D7, edited body): the flag word over f35C/f35E and over the tail's f14/f16 and the high half of f2C through PS1_SET_HALF_PAIR / PS1_OR_HALF_PAIR_WORD / PS1_GET_WORD_HI_S16 (R1, user 2026-11-19); the tail pointer taken before Contact_move_actor and used after it (D7, refused 2026-11-02). Functest st1a_Stg_ground_check_flags. */
 void Stg_ground_check_flags(StgRec *r) {
     StgSubTail *tail;
     s32 v;

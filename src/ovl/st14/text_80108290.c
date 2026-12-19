@@ -2122,7 +2122,7 @@ s32 Contact_move_actor(u8 *rec);
  * differs from the halfword at +0x2E and the byte at +0x75 is 0, copies pos2 and fix2 back to pos and fix and sets bit 2 (mask 4) of the word at
  * +0x35C; if v equals it, sets pos.y = v and fix.y = v << 16. Then (still inside the f74 == 0 case) sets bit 1 (mask 2) of that word.
  * The copy of Stg_ground_check_flags (st09, st1a). */
-/* FAKEMATCH(ps1-split, D7, edited body): the flag word over f35C/f35E and over the tail's f14/f16 and the high half of f2C through PS1_SET_HALF_PAIR / PS1_OR_HALF_PAIR_WORD / PS1_GET_WORD_HI_S16 (R1, user 2026-11-19); the tail pointer taken before func_8004B414 and used after it (D7, refused 2026-11-02). Functest st14_Stg_ground_check_flags. */
+/* FAKEMATCH(ps1-split, D7, edited body): the flag word over f35C/f35E and over the tail's f14/f16 and the high half of f2C through PS1_SET_HALF_PAIR / PS1_OR_HALF_PAIR_WORD / PS1_GET_WORD_HI_S16 (R1, user 2026-11-19); the tail pointer taken before Contact_move_actor and used after it (D7, refused 2026-11-02). Functest st14_Stg_ground_check_flags. */
 void Stg_ground_check_flags(StgRec *r) {
     StgSubTail *tail;
     s32 v;

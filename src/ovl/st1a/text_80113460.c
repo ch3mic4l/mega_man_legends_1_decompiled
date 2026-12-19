@@ -1870,7 +1870,7 @@ void Stg_actor_queue_hit_test(StgRec *rec) {
  * Stg_leaper_check_wall_and_ground). Updates ground_flags from the collision mask and ground height.
  * When ground checking is enabled, copies the measured height or
  * restores the saved position if the height differs and restoration is enabled. */
-/* FAKEMATCH(D7, edited body): the typed actor-tail address &((St1aActorRec *)rec)->work is formed before func_8004B414 and used once (ground_flags |= 2) after func_8004B414 and func_80048E6C; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
+/* FAKEMATCH(D7, edited body): the typed actor-tail address &((St1aActorRec *)rec)->work is formed before Contact_move_actor and used once (ground_flags |= 2) after Contact_move_actor and Record_height_probe; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
 void Stg_actor_chaser_check_wall_and_ground(StgRec *rec) {
     StgMove *motion;
     Stg1aActorTail *tail;

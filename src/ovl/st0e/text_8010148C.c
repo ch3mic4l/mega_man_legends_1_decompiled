@@ -2765,7 +2765,7 @@ void Stg_start_hit_knockback(StgRec *rec) {
 /* Checks ground contact and records the result in fEC. When ground
  * checking is enabled, copies the measured height or restores the
  * saved position if the height differs and restoration is enabled. Restores f54 before returning. */
-/* FAKEMATCH(D7): the raw +0xCC block pointer (assigned before the func_8004B414 call in C; the original calls func_8004B414 at 0x8010647C and forms +0xCC at 0x8010648C) is held across func_80048E6C to its one use, the read-modify-write of the word at +0xEC (D7, refused 2026-10-26 / 11-02; R1/R2 cover typed real members only) */
+/* FAKEMATCH(D7): the raw +0xCC block pointer (assigned before the Contact_move_actor call in C; the original calls Contact_move_actor at 0x8010647C and forms +0xCC at 0x8010648C) is held across Record_height_probe to its one use, the read-modify-write of the word at +0xEC (D7, refused 2026-10-26 / 11-02; R1/R2 cover typed real members only) */
 void Stg_leaper_check_wall_and_ground(StgRec *rec) {
     StgMove *m;
     u32 saved_f54;

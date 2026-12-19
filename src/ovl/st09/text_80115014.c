@@ -675,7 +675,7 @@ void Stg_start_hit_knockback(StgRec *rec) {
 /* Checks ground contact and records the result at +0xEC. When
  * enabled, the ground check copies the measured height or restores
  * the saved position on a mismatch. Restores f54 before returning. */
-/* FAKEMATCH(D7, edited body): holds motion across func_80048E6C (2026-11-08 ruling). */
+/* FAKEMATCH(D7, edited body): holds motion across Record_height_probe (2026-11-08 ruling). */
 void Stg_leaper_check_wall_and_ground(StgRec *rec) {
     StgMove *m;
     u16 saved_f54; /* keep the halfword store input in its original register */

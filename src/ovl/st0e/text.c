@@ -430,7 +430,7 @@ void Stg_cue_cardon_actor_phase_5(StgRec *controller) {
 }
 
 /* Calls St0e_title_controller_phases[f09](h); when f0D is 0: Actor_anim_tick_b(h); then, always, Stg_step_model_row_sequence_pair(h, the record at 0x500). */
-/* FAKEMATCH(D7): the raw +0x500 sub-record pointer is formed at the top and passed once after the handler call and func_80032488; D7 R1 covers only a typed sub-area (D7, refused 2026-11-02 / 11-11) */
+/* FAKEMATCH(D7): the raw +0x500 sub-record pointer is formed at the top and passed once after the handler call and Actor_anim_tick_b; D7 R1 covers only a typed sub-area (D7, refused 2026-11-02 / 11-11) */
 void Stg_title_controller_run(ObjHdr *h) {
     u8 *p = (u8 *)(StgRec *)h + 0x500; /* PS1-layout: the sub-record at 0x500, past the named fields of StgRec */
 

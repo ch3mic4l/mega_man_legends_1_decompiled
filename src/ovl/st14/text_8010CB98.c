@@ -958,7 +958,7 @@ extern u32 St14_title_controller_phases[];
 /* Per-frame step of a stage object: runs the handler St14_title_controller_phases[f09], calls Actor_anim_tick_b when the signed
  * byte f0D is 0, then calls Stg_step_model_row_sequence_pair with the record and the block at +0x500. */
 /* Equivalence test (kept): src/pc/functest/st14_Stg_title_controller_run.c (handler dispatch, the signed flag, callback mutations, all calls). */
-/* FAKEMATCH(D7): the raw +0x500 sub-record pointer is formed at the top and passed once after the handler call and func_80032488 (D7, refused 2026-11-02 / 11-11) */
+/* FAKEMATCH(D7): the raw +0x500 sub-record pointer is formed at the top and passed once after the handler call and Actor_anim_tick_b (D7, refused 2026-11-02 / 11-11) */
 void Stg_title_controller_run(ObjHdr *object) {
     u8 *update_block = (u8 *)object + 0x500; /* PS1-layout */
 
