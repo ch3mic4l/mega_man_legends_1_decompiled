@@ -8,7 +8,7 @@
 #include "plwork.h"
 
 extern u16 D_800B52CC;
-extern u16 D_800B52EC;
+extern u16 Player_work_btn_special_attack;
 s32 Actor_has_weapon_action(s8 *arg0);
 
 extern u32 Shl0d_state_handlers[];
@@ -133,7 +133,7 @@ void Shl_update_segmented_beam(StgRec *rec) {
 /* The copy of shl_0c's Shl_test_player_effect_end (identical code): 0 when the flags share a bit and Actor_has_weapon_action returns nonzero, else 1.
  * The record parameter is unused: Shl_update_segmented_beam passes it (the a0 move in the call's delay slot), which shl_0c's copy does not. */
 s32 Shl_test_player_effect_end(StgRec *rec) {
-    if (D_800B52CC & D_800B52EC) {
+    if (D_800B52CC & Player_work_btn_special_attack) {
         if (Actor_has_weapon_action((s8 *)Player_work) != 0) {
             return 0;
         }

@@ -6,7 +6,7 @@
 #include "actorhelpers.h"
 
 extern u16 D_800B52CC;
-extern u16 D_800B52EC;
+extern u16 Player_work_btn_special_attack;
 s32 Actor_has_weapon_action(s8 *arg0);
 
 extern u32 Shl0c_state_handlers[];
@@ -171,7 +171,7 @@ void Shl_update_player_bound_effect(StgRec *rec) {
  * Actor_has_weapon_action succeeds; otherwise one. The player-bound effect's end gate;
  * the same family as shl_0d's copy. */
 s32 Shl_test_player_effect_end(void) {
-    if (D_800B52CC & D_800B52EC) {
+    if (D_800B52CC & Player_work_btn_special_attack) {
         if (Actor_has_weapon_action((s8 *)Player_work) != 0) {
             return 0;
         }

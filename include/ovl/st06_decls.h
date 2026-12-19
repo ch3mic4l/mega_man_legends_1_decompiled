@@ -146,7 +146,7 @@ extern u8 D_800B51BA;
 extern s32 D_800B51BC;
 extern s16 D_800B5206[];
 extern u8 D_800B526D;
-extern u16 D_800B52D4;
+extern u16 Player_work_btn_forward;
 extern u32 D_800B5334;
 extern s32 D_800B55D8;
 extern s32 D_800B55DC;

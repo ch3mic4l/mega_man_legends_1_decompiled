@@ -2082,3 +2082,7 @@ Player_work_rot = 0x800B5204;
 Player_work_rot2 = 0x800B520C;
 Player_work_carry = 0x800B5226;
 Player_work_carry_addr = 0x800B5270;
+Player_work_btn_forward = 0x800B52D4;
+Player_work_btn_turn_left = 0x800B52D8;
+Player_work_btn_turn_right = 0x800B52DA;
+Player_work_btn_special_attack = 0x800B52EC;

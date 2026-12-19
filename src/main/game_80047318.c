@@ -516,7 +516,7 @@ void Effect_radial_release(u8 *effect) {
 }
 
 extern u8 D_800B51B9[];
-extern u16 D_800B52CC[], D_800B52D8[], D_800B52DA[]; /* unsized: addressed with lui, outside the gp window */
+extern u16 D_800B52CC[], Player_work_btn_turn_left[], Player_work_btn_turn_right[]; /* unsized: addressed with lui, outside the gp window */
 
 /* Tests whether the radial setup or draw should be skipped this frame.
  * Lets it run when the selected mask overlaps but its opposite is clear.
@@ -528,16 +528,16 @@ s32 Effect_radial_check_gate(u8 *effect) {
     if (D_800B51B9[0] == 3) {
         if (fx->f3 != 0) {
             active_bits = D_800B52CC[0];
-            if ((D_800B52DA[0] & active_bits) != 0) {
-                if ((D_800B52D8[0] & active_bits) != 0) {
+            if ((Player_work_btn_turn_right[0] & active_bits) != 0) {
+                if ((Player_work_btn_turn_left[0] & active_bits) != 0) {
                     return 1;
                 }
                 goto zero; /* a shared `return 0` after the set-up path; adjacent `return 1` / `return 0` fold into an sltu */
             }
         } else {
             active_bits = D_800B52CC[0];
-            if ((D_800B52D8[0] & active_bits) != 0) {
-                if ((D_800B52DA[0] & active_bits) != 0) {
+            if ((Player_work_btn_turn_left[0] & active_bits) != 0) {
+                if ((Player_work_btn_turn_right[0] & active_bits) != 0) {
                     return 1;
                 }
                 goto zero;

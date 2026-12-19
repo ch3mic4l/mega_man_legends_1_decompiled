@@ -161,11 +161,11 @@ void St06_step_scene_camera_script_2898(StgHdlRec *h) {
     Camera_step_scene_script();
 }
 
-/* Sets D_800C0F96[0] to 0, or to D_800B52D4 once h->f10 (+0x10) is 0x131 or more; then calls Camera_step_scene_script(). */
+/* Sets D_800C0F96[0] to 0, or to Player_work_btn_forward once h->f10 (+0x10) is 0x131 or more; then calls Camera_step_scene_script(). */
 void St06_step_camera_feed_input_from_131(StgHdlRec *h) {
     D_800C0F96[0] = 0;
     if (((StgRec *)h)->f10 >= 0x131) {
-        D_800C0F96[0] = D_800B52D4;
+        D_800C0F96[0] = Player_work_btn_forward;
     }
     Camera_step_scene_script();
 }
