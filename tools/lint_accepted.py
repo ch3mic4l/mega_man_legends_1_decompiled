@@ -818,14 +818,21 @@ class RangeBase:
             raise LoadError(f"range base {self.sha[:12]}: git show {path} failed")
         return out
 
-    def findings(self, tool, path, func):
-        """[(rule, text as the tool prints it, causal commits or None)] `tool` gives `func` of `path` at the base."""
+    def findings(self, tool, path, func, renames=None):
+        """[(rule, text as the tool prints it, causal commits or None)] `tool` gives `func` of `path` at the base. With `renames`
+        ({old address name: new name}; devicelint and extentlint only) the base text is linted with those names replaced first
+        (`renamed_text`, the whole file): `func` is then the function's renamed name."""
         if tool not in ("devicelint", "extentlint", "fakematch"):
             raise LoadError(f"range base {self.sha[:12]}: no base findings for {tool}")
+        if renames and tool == "fakematch":
+            raise LoadError(f"range base {self.sha[:12]}: no renamed base findings for {tool}")
         key = (tool, path, func) if tool == "fakematch" else (tool, path)
+        if renames:
+            key += (tuple(sorted(renames.items())),)   # m7-lintrename1: the renamed base is its own verdict (identity: the map)
         if key not in self._found:
             try:
-                self._found[key] = getattr(self, "_" + tool)(path, func)
+                self._found[key] = getattr(self, "_" + tool)(path, func, renames) if renames else \
+                    getattr(self, "_" + tool)(path, func)
             except LoadError:
                 raise
             except Exception as e:          # a lint that raises on the base text: no verdict, never "no finding"
@@ -833,16 +840,18 @@ class RangeBase:
         got = self._found[key]
         return got if tool == "fakematch" else got.get(func, [])
 
-    def _devicelint(self, path, func):
+    def _devicelint(self, path, func, renames=None):
         import devicelint
         text, out = self.text(path, "latin-1"), {}
+        text = renamed_text(text, renames) if renames else text
         for _line, f, rid, msg in devicelint.lint_source(None, text, os.path.join(self.include(), "include"), path=path):
             out.setdefault(f, []).append((f"{rid} {devicelint.RULE[rid][1]}", msg, None))
         return out
 
-    def _extentlint(self, path, func):
+    def _extentlint(self, path, func, renames=None):
         import extentlint
         text, out = self.text(path), {}
+        text = renamed_text(text, renames) if renames else text
         overlay = not (path.startswith("src/") and not path.startswith("src/ovl/"))
         with extentlint.at_root(self.include()):
             hits = extentlint.lint("", text, overlay=overlay, path=path)
@@ -879,7 +888,16 @@ class RangeBase:
             return []
         name, codec, out = walk[0], CODEC.get(tool, "utf-8"), []
         base_text = self.text(path, codec)
-        for r, t, commits in self.findings(tool, path, name):
+        found = list(self.findings(tool, path, name))
+        renames = None if tool == "fakematch" else address_renames(baseline, path, self.sha, walk[2])
+        if renames:
+            # m7-lintrename1 (class (a)): a lint that keys on a global's name (extentlint 4b on `Player_work`) judges a [sym]-renamed
+            # global by its new name only, so the base text, still spelling `D_800B51B0`, gives it no finding there. The base is
+            # also linted with the walk's proved address-name renames applied (the base file's own text and headers otherwise):
+            # its findings are the base's under the head's names. `_take` still carries one only through the shared proof.
+            seen = {t for _, t, _ in found}
+            found += [f for f in self.findings(tool, path, renames.get(name, name), renames) if f[1] not in seen]
+        for r, t, commits in found:
             if r != rule:
                 continue
             e = _entry(tool, r, path, name, t, self.sha, base_text, commits)
@@ -891,6 +909,24 @@ class RangeBase:
                     e["marker"] = _base_marker(base_text, name)
                 out.append(e)
         return out
+
+
+def address_renames(baseline, path, base, steps):
+    """{address name at the base: its name at HEAD} of the global renames (`func_XXXXXXXX`, `D_XXXXXXXX`: fakematch.ADDRESS_NAME_RE)
+    in the maps of `steps` (a `Baseline.walk`'s, newest first), composed oldest first; {} when a step is not proved rename-only
+    (`step_map` None: `_proof` refuses the walk anyway) or no address name is renamed. Local, member and pad-collapse keys are left
+    out: only a file-scope global's rename is applied to the whole base file."""
+    import fakematch
+    out = {}
+    for step in reversed(steps):
+        m = baseline.step_map(path, base, step)
+        if m is None:
+            return {}
+        out = {a: m.get(b, b) for a, b in out.items()}
+        for a, b in m.items():
+            if fakematch.ADDRESS_NAME_RE.match(a) and a not in out and a not in out.values():
+                out[a] = b
+    return {a: b for a, b in out.items() if a != b}
 
 
 def _base_marker(text, func):

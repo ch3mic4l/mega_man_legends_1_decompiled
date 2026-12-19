@@ -536,3 +536,88 @@ def test_fakematch_exits_2_when_the_base_cannot_be_read(tmp_path, monkeypatch, c
 
 def broken(self, *a):
     raise lint_accepted.LoadError("range base: unreadable (test)")
+
+
+# --- a lint that keys on a global's name: the base linted under the proved address renames ---------------------------------------
+
+def keyed_lint(old, new, overlay=True, path=None):
+    """A stand-in for extentlint rule 4b after the lane8 stack moved it from `D_800B51B0` to `Player_work`: it flags the callee only
+    by its new name `Hold_step`, so the base text (still `func_8002F9C4`) has no hit of its own."""
+    return [f"line {i}: `{l.strip()}` reaches the keyed name" for i, l in enumerate(new.split("\n"), 1) if "Hold_step(" in l]
+
+
+def keyed_rename(src=SRC, rows=True):
+    files = named(src.replace("func_8002F9C4", "Hold_step"))
+    files["config/symbols.us.ovl.st05.txt"] = (NAMED_SYMS.replace("func_8002F9C4", "Hold_step") if rows
+                                               else NAMED_SYMS)
+    return files
+
+
+def keyed_match(repo, base, head, monkeypatch):
+    import extentlint
+    monkeypatch.setattr(extentlint, "lint", keyed_lint)
+    monkeypatch.chdir(repo)
+    b = lint_accepted.Baseline(root=str(repo))
+    b.range_base = lint_accepted.RangeBase(str(repo), base)
+    text = run(repo, "git", "show", f"{head}:{UNIT}").stdout
+    hits = keyed_lint("", text)
+    assert hits
+    return [b.match("extentlint", "LINT", UNIT, "Stg_test_hold", h, text, head) for h in hits], b
+
+
+def test_extentlint_inherits_a_hit_keyed_on_a_global_renamed_in_the_range(repo, monkeypatch):
+    """Class (a) of the lane8 stack (the last 3 extentlint hits: `Player_work + 0x3A8` in st0a/st17): the head's lint keys on the
+    global's new name, so the base text gives it nothing; linted with the walk's proved address renames the base has the hit."""
+    repo, base = repo
+    head = commit(repo, keyed_rename(), "[sym] st05: name it and its callee")
+    got, b = keyed_match(repo, base, head, monkeypatch)
+    assert got == [f"range-base@{base[:12]}"] * 2 and b.inherited == 2, got
+
+
+@pytest.mark.parametrize("files,why", [
+    (lambda: keyed_rename(SRC.replace("a->f03 == 2", "a->f03 == 3")), "a proved rename plus a body edit"),
+    (lambda: keyed_rename(rows=False), "a callee rename with no symbol row"),
+])
+def test_extentlint_counts_a_keyed_hit_when_the_proof_refuses(repo, monkeypatch, files, why):
+    repo, base = repo
+    head = commit(repo, files(), "[sym] st05: " + why)
+    got, _ = keyed_match(repo, base, head, monkeypatch)
+    assert got == [None] * len(got), why
+
+
+def test_rangebase_renamed_findings_are_keyed_by_the_map(repo, monkeypatch):
+    """Identity (row (a)): the renamed base's findings are keyed by the map as well as the tool and path: no map gives the base's
+    own (none here, the oracle the head's name never reaches), another map gives that map's."""
+    import extentlint
+    repo, base = repo
+    monkeypatch.setattr(extentlint, "lint", keyed_lint)
+    rb = lint_accepted.RangeBase(str(repo), base)
+    assert rb.findings("extentlint", UNIT, "func_80101000") == []
+    got = rb.findings("extentlint", UNIT, "Stg_test_hold", {"func_80101000": "Stg_test_hold", "func_8002F9C4": "Hold_step"})
+    assert [r for r, _, _ in got] == ["LINT", "LINT"] and all("Hold_step(a)" in t for _, t, _ in got)
+    assert rb.findings("extentlint", UNIT, "Stg_test_hold", {"func_80101000": "Stg_test_hold", "func_8002F9C4": "Other"}) == []
+    assert rb.findings("extentlint", UNIT, "func_80101000") == []        # the unrenamed verdict is not overwritten
+    with pytest.raises(lint_accepted.LoadError, match="no renamed base findings for fakematch"):
+        rb.findings("fakematch", UNIT, "func_80101000", {"func_8002F9C4": "Hold_step"})
+
+
+class FakeSteps:
+    def __init__(self, maps):
+        self.maps = maps
+
+    def step_map(self, path, base, step):
+        return self.maps[step]
+
+
+@pytest.mark.parametrize("maps,want", [
+    ([{"func_8002F9C4": "Hold_step"}], {"func_8002F9C4": "Hold_step"}),
+    ([{"func_8002F9C4": "Hold_a"}, {"Hold_a": "Hold_b"}], {"func_8002F9C4": "Hold_b"}),          # composed oldest first
+    ([{"D_800B51B0": "Player_work", "arg0": "rec", "f3A8": "pos", "x[0]": "x"}], {"D_800B51B0": "Player_work"}),  # globals only
+    ([{"func_8002F9C4": "Hold_step"}, None], {}),                                               # an unproved step: nothing
+    ([{}], {}),
+    ([{"func_8002F9C4": "Hold_a"}, {"Hold_a": "func_8002F9C4"}], {}),                           # renamed back: no rename
+    ([{"D_800B51B0x": "P"}, {"func_8002F9C": "Q"}], {}),                                        # not address names
+])
+def test_address_renames(maps, want):
+    steps = list(reversed(range(len(maps))))         # a walk's steps are newest first
+    assert lint_accepted.address_renames(FakeSteps(maps), UNIT, "b" * 40, steps) == want
