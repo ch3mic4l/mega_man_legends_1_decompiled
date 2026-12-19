@@ -32,14 +32,14 @@ void Player_clear_request(void) {
     D_800987B0[0].value = 0;
 }
 
-extern s8 D_800C1B10[]; /* Game_work: the state byte */
+extern s8 Game_work[]; /* Game_work: the state byte */
 
 /* Posts a request into the record D_800987B0 while the state byte of Game_work is 3: the flags byte, the phase 2 when flags bit 1 is set
  * (else 0) with +3 cleared, the two arguments, the halfword +6 cleared, the value; the active byte is set first. */
 void Player_post_request(s32 value, s32 flags, s32 arg_a, s32 arg_b) {
     ReqRec *req = D_800987B0; /* the record address the asm holds in $t0 from the top, for the four later fields */
 
-    if (D_800C1B10[0] == 3) {
+    if (Game_work[0] == 3) {
         D_800987B0[0].active = 1;
         D_800987B0[0].flags = flags;
         if (flags & 2) {

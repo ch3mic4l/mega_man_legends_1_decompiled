@@ -29,7 +29,7 @@ void Stg_init_script_pair_cursor_d(void *, StgTabRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
-extern s8 D_800C1B10;
+extern s8 Game_work;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void St0b_free_multi_part_actor_and_child(StgRec *arg0);
 void Scene_advance_script_record(void);
@@ -916,7 +916,7 @@ extern s8 D_800B55F9;
 extern s8 D_800C1B11;
 
 /* 0: Actor_action_flags_reset(Player_work), D_800B55F9 = 1, D_800B5325 = 0, Sound_request_mix_fade(0x10); when mask 0x8000000 of D_80098A58 is set, Moji_stop_slot(0) and Cd_enqueue_2(0, 1, 0);
- * Moji_start_stage_message(0, 0x12), state++. 1: when that mask is clear: Sound_queue_command(0x101, 0, 0), D_800C1B10 = 10, D_800C1B11 = 0, f08 = 2, f09 = 0, state = 0. */
+ * Moji_start_stage_message(0, 0x12), state++. 1: when that mask is clear: Sound_queue_command(0x101, 0, 0), Game_work = 10, D_800C1B11 = 0, f08 = 2, f09 = 0, state = 0. */
 void St0b_show_message_12_then_set_game_work_0A(StgRec *h) {
     switch (h->state) {
     case 0:
@@ -934,7 +934,7 @@ void St0b_show_message_12_then_set_game_work_0A(StgRec *h) {
     case 1:
         if ((D_80098A58 & 0x8000000) == 0) {
             Sound_queue_command(0x101, 0, 0);
-            D_800C1B10 = 10;
+            Game_work = 10;
             D_800C1B11 = 0;
             h->f08 = 2;
             h->f09 = 0;

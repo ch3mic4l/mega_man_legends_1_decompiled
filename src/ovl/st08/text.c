@@ -35,7 +35,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 
 void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
-extern s8 D_800C1B10[];
+extern s8 Game_work[];
 
 
 void Stg_update_score_scene(void *arg0);

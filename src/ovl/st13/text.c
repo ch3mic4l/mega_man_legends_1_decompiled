@@ -37,7 +37,7 @@ extern u8 St13_chaser_ground_probe_vector[];
 
 void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
-extern s8 D_800C1B10;
+extern s8 Game_work;
 
 void Stg_actor_enter_phase1_clip_0F(void *arg0);
 

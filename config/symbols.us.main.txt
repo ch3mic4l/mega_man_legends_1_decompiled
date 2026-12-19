@@ -2072,3 +2072,4 @@ Stage_hed_find_node = 0x8003AC24; // type:func
 Record_height_probe = 0x80048E6C; // type:func
 Contact_move_actor = 0x8004B414; // type:func
 Player_work = 0x800B51B0;
+Game_work = 0x800C1B10;

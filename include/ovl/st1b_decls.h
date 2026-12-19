@@ -88,7 +88,7 @@ extern s16 D_800B5206[];
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 extern s8 D_800B5320;
 extern u32 D_800B5334;
-extern s8 D_800C1B10;
+extern s8 Game_work;
 extern u32 Game_play_frames;
 extern u32 Game_clear_frames;
 extern u16 Game_clear_count[];

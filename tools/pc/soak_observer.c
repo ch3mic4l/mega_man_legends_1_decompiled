@@ -141,7 +141,7 @@ void __wrap_pc_jev_top(const PcPassEvent *ev) {
         char state[1024], packet[1280];
         pc_jev_state_text(state, sizeof(state));
         int n = snprintf(packet, sizeof(packet), "pass=%u cd=%u since=%u main=%d step=%d screen=%u %s",
-            ev->pass, ev->cd, ev->since, D_800C1B10[0], D_800C1B10[1], Card_screen_work, state);
+            ev->pass, ev->cd, ev->since, Game_work[0], Game_work[1], Card_screen_work, state);
         queue_input(fd, packet, n, ev);
         enter(old);
     }

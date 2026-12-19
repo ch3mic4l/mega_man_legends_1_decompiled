@@ -297,7 +297,7 @@ extern s16 D_800BBB0E;
 extern s8 D_800BBB38;
 extern u32 D_800BC7F0;
 extern u16 D_800C0F96[];
-extern s8 D_800C1B10;
+extern s8 Game_work;
 extern s8 D_800C1B61[];
 extern s8 Game_stage[];
 extern s8 D_800C1B62[];

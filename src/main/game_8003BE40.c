@@ -3459,7 +3459,7 @@ void Actor_hit_reaction_start(u8 *rec, u32 flags) {
     rec[0xA] = 0;
 }
 
-extern u8 D_800C1B10[]; /* Game_work: the state byte +0 and the step byte +1 */
+extern u8 Game_work[]; /* Game_work: the state byte +0 and the step byte +1 */
 
 /* Saves the actor record's previous state (PS1-layout): the blocks +0x54, +0x14 and +0x1C go to +0x5C, +0x2C and +0x34, the bytes +0x74, +0xAC, +0x76 to +0x75, +0xAD, +0x77, the halfword +0x6E to
  * +0xB2; it calls Contact_move_actor in between. In mode +9 = 0 it sets the Game_work state byte to 9, the step byte to 0 and the mode to 1. */
@@ -3473,8 +3473,8 @@ void Actor_state_save(u8 *rec) {
     *(Bytes8 *)(rec + 0x2C) = *(Bytes8 *)(rec + 0x14);
     *(Words16 *)(rec + 0x34) = *(Words16 *)(rec + 0x1C);
     if (rec[9] == 0) {
-        D_800C1B10[0] = 9;
-        D_800C1B10[1] = 0;
+        Game_work[0] = 9;
+        Game_work[1] = 0;
         rec[9] = rec[9] + 1;
     }
 }

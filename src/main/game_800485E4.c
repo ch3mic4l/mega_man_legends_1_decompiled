@@ -5211,7 +5211,7 @@ extern u8 Moji_list_saved_scroll;
  * the delay counter (+4) to 5 and picks the cursor +0x71 from the remembered cursors +0x79/+0x7A/+0x7B (list flag bits 0x40/0x20/0x10) or the
  * flags' low six bits, list flag 0x80 setting window flag 0x8000. Every call sets D_80098A58 bit 0x40000 and, while the counter is above 0,
  * counts it down and returns 0. With the counter at 0 the pad edge halfword (+0xBA) decides: the cross bit 0x4000 chooses at once, the triangle
- * bit 0x1000 (with window flag 0x8000) or the start bit 0x8 (with the game state byte D_800C1B10 = 4) chooses the last entry (sound 0x83), a
+ * bit 0x1000 (with window flag 0x8000) or the start bit 0x8 (with the game state byte Game_work = 4) chooses the last entry (sound 0x83), a
  * choice otherwise plays sound 0x82; no such press returns 0, as does window flag 0x4000 with the cursor off the last entry and no triangle.
  * A choice puts the cursor (for 0xE8, its byte in Moji_list_items) in D_80098A58's low byte with bit 30; for 0xEA the cursors 1..4 call
  * Buster_sort_parts_by_stat1 through Buster_sort_parts_by_stat4 and return 0. Otherwise it remembers the cursor (in the slots the list flags name), writes 0xED at
@@ -5269,12 +5269,12 @@ s32 Moji_cmd_97_choice_select(MojiSlot *slot) {
             if (!(slot->pad.h.hBA & 8)) {
                 goto done;
             }
-            if (D_800C1B10[0] != 4) {
+            if (Game_work[0] != 4) {
                 goto done;
             }
         }
     }
-    if (((slot->pad.h.hBA & 0x1000) && (slot->flags & 0x8000)) || ((slot->pad.h.hBA & 8) && D_800C1B10[0] == 4)) {
+    if (((slot->pad.h.hBA & 0x1000) && (slot->flags & 0x8000)) || ((slot->pad.h.hBA & 8) && Game_work[0] == 4)) {
         slot->b71 = slot->b72 - 1;
         Sound_queue_command(0x83, 1, 0);
     } else {

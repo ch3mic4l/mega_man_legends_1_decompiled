@@ -18,7 +18,7 @@ extern StgEnt8 St0f_area_lock_flag_rows[];
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
-extern s8 D_800C1B10;
+extern s8 Game_work;
 void Pool_defer_class20_free(u8 *rec);
 extern s8 D_800B5320;
 extern s32 St0f_pool_20_handler_rows;

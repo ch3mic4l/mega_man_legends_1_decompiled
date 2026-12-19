@@ -622,7 +622,7 @@ extern u8 Save_header_title[];  /* the title of the save */
 extern u8 Play_time_glyphs[];  /* the glyphs of the display digits */
 extern u8 Game_stage[];
 extern u8 Save_image_header_stage[];  /* one byte of the save image's source area */
-extern u8 D_800C1B10[]; /* Game_work (Game_reset_start_work views it as a ResetWork) */
+extern u8 Game_work[]; /* Game_work (Game_reset_start_work views it as a ResetWork) */
 extern u8 Sce_flag[], Stage_choice_words[], Map_visit_words[];
 typedef struct {
     u8 b[8];
@@ -641,7 +641,7 @@ void Memory_copy_blocks16(void *src, void *dst, s32 count);  /* copies `count` 1
  * flags and other save blocks. The caller seals the image before writing it. */
 void Save_image_build(void) {
     u8 *player = Player_work;
-    u8 *game = D_800C1B10;
+    u8 *game = Game_work;
     u8 *image = Cd_sector_ring.bytes;
     s8 glyph; /* sll/sra by 24 at 0x800650E8 sign-extends the increment before the comparison with 8. */
 
@@ -783,9 +783,9 @@ void Save_image_seal(void) {
  * Game_work and the stage and mode bytes, in the order of the original (its loads are grouped by the compiler, not by the source); the request bytes
  * Stage_downtown_setup_request / Stage_city_hall_setup_request are cleared after the word is stored, the two counters at +0x1B76 and +0x1B77 are zeroed when out of range (0x18, 6), the eight bytes at
  * D_800C3560 come from Save_image_player_position_block unaligned, D_800C3570 is set to 2.
- * The word at +0x64 and the two counters are reached as Game_work fields (D_800C1B10 + offset), the request bytes through Stage_downtown_setup_request / Stage_city_hall_setup_request: cc1
+ * The word at +0x64 and the two counters are reached as Game_work fields (Game_work + offset), the request bytes through Stage_downtown_setup_request / Stage_city_hall_setup_request: cc1
  * then gives each access its own lui, as the asm has it. With the symbols Stage_downtown_setup_request / Game_downtown_unit_count / Game_city_hall_unit_count throughout cc1 keeps each
- * address in a register (58 differing lines); with the halfword also through D_800C1B10 + 0x64, 7. */
+ * address in a register (58 differing lines); with the halfword also through Game_work + 0x64, 7. */
 extern u32 Game_play_frames[]; /* the frame counter (30 per second) */
 extern s32 D_800B5ED8[], Save_image_clear_frames[], Save_image_play_frames[], Save_image_zenny[], Save_image_zenny_spent_0[], Save_image_zenny_spent_1[], Save_image_life_lost_total[], D_800B5F90[], Save_image_project_total_0[];
 extern s32 Save_image_project_total_1[], Save_image_project_total_2[], Save_image_project_total_3[], Save_image_project_total_5[], Save_image_project_total_4[], D_800C1B20[], Game_clear_frames[], Game_zenny[];
@@ -839,13 +839,13 @@ void Game_restore_saved_work(void) {
     Game_start_count[0] = Save_image_start_count[0];
     Game_start_count_limit[0] = Save_image_start_count_limit[0];
     D_800C1B72[0] = D_800B5F82[0];
-    *(s32 *)(&PS1_RAM_REF(u8, D_800C1B10[0]) + 0x64) = D_800B5F90[0]; /* PS1-layout: Game_work +0x64 */
+    *(s32 *)(&PS1_RAM_REF(u8, Game_work[0]) + 0x64) = D_800B5F90[0]; /* PS1-layout: Game_work +0x64 */
     PS1_SET_BYTE_PAIR(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0], 0, 0); /* the two named request bytes (the low halfword just stored through opaque Game_work); the enclosing view is opaque, so these may alias it. One PS1 halfword store. */
-    if (PS1_RAM_REF(u8, D_800C1B10[0x66]) >= 0x18) { /* PS1-layout: the counters at +0x66 and +0x67 */
-        PS1_RAM_REF(u8, D_800C1B10[0x66]) = 0;
+    if (PS1_RAM_REF(u8, Game_work[0x66]) >= 0x18) { /* PS1-layout: the counters at +0x66 and +0x67 */
+        PS1_RAM_REF(u8, Game_work[0x66]) = 0;
     }
-    if (PS1_RAM_REF(u8, D_800C1B10[0x67]) >= 6) {
-        PS1_RAM_REF(u8, D_800C1B10[0x67]) = 0;
+    if (PS1_RAM_REF(u8, Game_work[0x67]) >= 6) {
+        PS1_RAM_REF(u8, Game_work[0x67]) = 0;
     }
     *(Raw8 *)D_800C3560 = *(Raw8 *)Save_image_player_position_block;
     D_800C3570[0] = 2;
@@ -946,7 +946,7 @@ extern u8 D_800C3570[];      /* the byte at 0x18 of Stage_request (Stg_req b18) 
  * +0x15 byte last. The local base address is set once, with no call
  * before its only use (Q2, 2026-11-02). */
 void Game_reset_start_work(void) {
-    ResetWork *game = (ResetWork *)D_800C1B10;
+    ResetWork *game = (ResetWork *)Game_work;
     Stg_req *rec = Stage_request;
 
     game->w60 = 0x80;

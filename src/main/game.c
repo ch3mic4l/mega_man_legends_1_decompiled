@@ -1059,7 +1059,7 @@ void Title_reset_task_state(u8* rec) {
     rec[1] = 0; /* PS1-layout: task step */
 }
 
-extern u8 D_800C1B10[]; /* Game_work, read here by byte offset (PS1-layout); [] keeps lui addressing (outside the gp window) */
+extern u8 Game_work[]; /* Game_work, read here by byte offset (PS1-layout); [] keeps lui addressing (outside the gp window) */
 extern u16 Pad_state_port1_now[], Pad_state_port1_edge[];
 void Title_menu_tabs_draw(s32 tab);
 #define GW_U8(o) (gw[o])
@@ -1075,7 +1075,7 @@ void Title_menu_tabs_draw(s32 tab);
  * and its jump table. The table is the object's .rodata (make check byte-identical); the declarations it used from the other NON_MATCHING
  * block and from below were moved up here. */
 void Title_menu_step(u8 *obj) {
-    u8 *gw = D_800C1B10;
+    u8 *gw = Game_work;
     s32 opt;
     s32 sound;
 

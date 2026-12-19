@@ -47,7 +47,7 @@ typedef struct {
     u8 pad1B4[0x5C];
 } StepWork;
 PS1_LAYOUT(StepWork, 0x210);
-extern StepWork D_800C1B10; /* Game_work */
+extern StepWork Game_work; /* Game_work */
 
 typedef void StepFn(void);
 extern s8 Game_stage[]; /* one byte; incomplete array keeps absolute addressing */
@@ -78,18 +78,18 @@ s32 Stage_main_step(void) {
     s32 entry = D_800C1B61[0];
     s32 id, snd, last;
     u8 mode; /* the mode byte, read once for both tests (as s32 or u32: 15 differing lines, formlint) */
-    StepWork *w = &D_800C1B10;
+    StepWork *w = &Game_work;
 
     Stage_refresh_entry_tables();
     Sound_select_reverb_preset(Stage_reverb_presets[stage]);
-    last = D_800C1B10.sound_bank;
+    last = Game_work.sound_bank;
     id = PS1_P(s16, Stage_sound_banks[stage])[0];
     if (last != id) {
-        D_800C1B10.sound_bank = id;
+        Game_work.sound_bank = id;
         Memory_range_zero(MEMMAP_PTR(STAGE_CLEAR_FIRST), MEMMAP_PTR(STAGE_CLEAR_LAST));
         Cd_enqueue_6(id);
         snd = PS1_P(s16, Stage_sound_banks[stage])[entry + 1];
-        D_800C1B10.sound_entry = snd;
+        Game_work.sound_entry = snd;
         if (snd >= 0) {
             Cd_enqueue_6(snd);
         }
@@ -130,7 +130,7 @@ void Fade_build_darkened_palettes(void);
 s32 Stage_enter_selected_area(void) {
     s32 stage = Game_stage[0];
     s32 area_index = D_800C1B61[0];
-    StepWork *work = &D_800C1B10;
+    StepWork *work = &Game_work;
     PL_WORK *player = (PL_WORK *)Player_work;
     s32 sound_id;
 
@@ -203,19 +203,19 @@ void Stage_sync_player_sounds(void) {
     s32 id;
 
     id = Stage_player_headwear_sound_ids[Player_headgear_setting[0]];
-    if (D_800C1B10.sound_last[0] != id) {
-        D_800C1B10.sound_last[0] = id;
+    if (Game_work.sound_last[0] != id) {
+        Game_work.sound_last[0] = id;
         Cd_enqueue_6(id);
     }
     id = Stage_player_mode_sound_ids[(s8)Player_start_setting_flags[0] >> 1]; /* the setting is a signed byte read as u8 (without the (s8): 11 differing lines, 224 -> 216 B) */
-    if (D_800C1B10.sound_last[1] != id) {
-        D_800C1B10.sound_last[1] = id;
+    if (Game_work.sound_last[1] != id) {
+        Game_work.sound_last[1] = id;
         Cd_enqueue_6(id);
     }
     if (D_800B5322[0] >= 2) {
         id = Stage_player_slot_sound_ids[D_800B5322[0]];
-        if (D_800C1B10.sound_last[2] != id) {
-            D_800C1B10.sound_last[2] = id;
+        if (Game_work.sound_last[2] != id) {
+            Game_work.sound_last[2] = id;
             Cd_enqueue_6(id);
         }
     }

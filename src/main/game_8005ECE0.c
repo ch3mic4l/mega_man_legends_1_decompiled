@@ -23,7 +23,7 @@ extern u32 D_80098934[]; /* address of the display buffer; extent unknown, incom
 #include "taskrec.h"
 #include "sndseq.h"
 
-/* The START screen's gauge and count, each read in place at every use through a view of the object that holds it (the player's record Player_work, Game_work D_800C1B10): the
+/* The START screen's gauge and count, each read in place at every use through a view of the object that holds it (the player's record Player_work, Game_work Game_work): the
  * original (this unit is -G0) loads the address of each with its own `lui` at every access, which a struct member of a global gives and an element of an array of its own
  * (Player_life_max and the like) does not (cc1 keeps the array's address in a register). The asm names the three Player_life, Player_life_max and Game_start_count. */
 typedef struct {
@@ -33,7 +33,7 @@ typedef struct {
 PS1_LAYOUT(GAME_WORK_START, 0x7D);
 #define PLAYER_LIFE (((PL_WORK *)Player_work)->life)
 #define PLAYER_LIFE_MAX (((PL_WORK *)Player_work)->life_max)
-#define START_COUNT (((GAME_WORK_START *)D_800C1B10)->start_count)
+#define START_COUNT (((GAME_WORK_START *)Game_work)->start_count)
 
 extern u32 Moji_choice_word; /* the pad word of the START screen's choices (bits 0x10000, 0x40000, 0x80000 are tested; the low byte is the choice the third step stores) */
 
@@ -527,7 +527,7 @@ s32 Start_choice_find_support_destination(u8 *game);
  * Replies use START_TEXT entries 0x4C to 0x4F. On acceptance, save the old stage choices,
  * install the destination stage and area, then enter Support_screen_state at sub-step 2. */
 void Start_choice_open_support(u32 *state_word) {
-    u8 *game = (u8 *)D_800C1B10; /* PS1-layout: Game_work as bytes */
+    u8 *game = (u8 *)Game_work; /* PS1-layout: Game_work as bytes */
 
     switch ((s8)ST(2)) {
     case 0:
@@ -581,7 +581,7 @@ void Start_choice_open_support(u32 *state_word) {
         Music_request_area_sequence_change();
         Stage_main_step();
         Stage_enter_selected_area();
-        D_800C1B10[0] = 5;
+        Game_work[0] = 5;
         D_800C1B11 = 2;
         break;
     }

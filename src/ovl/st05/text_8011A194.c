@@ -36,7 +36,7 @@ void Stg_leash_obj_hover(StgRec *);
 void St05_spawn_timed_offset_effect(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-extern s8 D_800C1B10[];
+extern s8 Game_work[];
 void Pool_defer_classE0_free(u8 *arg0);
 void Pool_defer_class60_free(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
@@ -9204,10 +9204,10 @@ extern u8 Pool_class60_records[];
 void Stg_stage_slots_create(StgRec *rec) {
     s16 index; /* halfword loop index: widening it to s32 changes 51 lines and shrinks the function from 536 to 508 bytes; asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     StgRec *slot;
-    /* Game_work (the byte array D_800C1B10) as a one-use pointer: the asm holds its
+    /* Game_work (the byte array Game_work) as a one-use pointer: the asm holds its
      * address from entry to the +0x51 entry-point read, no call between (11-02 ruling).
-     * A direct D_800C1B10[0x51] read gives 532/536 B and 25 differing lines. */
-    const s8 *game_work = D_800C1B10;
+     * A direct Game_work[0x51] read gives 532/536 B and 25 differing lines. */
+    const s8 *game_work = Game_work;
 
     switch (*(s8 *)&Game_stage) {
     case STAGE_DOWNTOWN:

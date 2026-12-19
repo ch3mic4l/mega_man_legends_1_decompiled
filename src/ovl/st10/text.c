@@ -43,7 +43,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 
 void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
-extern s8 D_800C1B10;
+extern s8 Game_work;
 
 
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
@@ -2401,7 +2401,7 @@ s32 Camera_move_end_scene_restore(void);
 /* State 2 of near-actor mode 7: faces the player; request done: camera back and state 4; main state 6 entered: state 3.
  * f56 = (f56 + Bearing_step_yaw(pos, D_800B51C4, f56, sub f6)) & 0xFFF. When D_800987B0[0] is 0: sub
  * flags &= 0xFFFB, sub cnt += 2, fAC = Stg_near_stand_anim(f02) and Camera_move_end_scene_restore();
- * otherwise, when D_800C1B10 is 6, sub cnt++. */
+ * otherwise, when Game_work is 6, sub cnt++. */
 void Stg_near_mode7_face_track(StgRec *obj) {
     obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, obj->sub.f6)) & 0xFFF;
     if (D_800987B0[0] == 0) {
@@ -2409,15 +2409,15 @@ void Stg_near_mode7_face_track(StgRec *obj) {
         obj->sub.cnt += 2;
         obj->anim_id = Stg_near_stand_anim(obj->f02);
         Camera_move_end_scene_restore();
-    } else if (D_800C1B10 == 6) {
+    } else if (Game_work == 6) {
         obj->sub.cnt++;
     }
 }
 
 /* State 3 of near-actor mode 7: waits for main state 3 (Game_play_state) to come back, stops the texts and goes back to state 2.
- * When D_800C1B10 is 3: Moji_work_stop_all(), Moji_start_stage_message(0, 0xDC) and sub cnt--. */
+ * When Game_work is 3: Moji_work_stop_all(), Moji_start_stage_message(0, 0xDC) and sub cnt--. */
 void Stg_near_mode7_play_wait(StgRec *obj) {
-    if (D_800C1B10 == 3) {
+    if (Game_work == 3) {
         Moji_work_stop_all();
         Moji_start_stage_message(0, 0xDC);
         obj->sub.cnt--;

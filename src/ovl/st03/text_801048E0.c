@@ -27,7 +27,7 @@ void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
-extern s8 D_800C1B10;
+extern s8 Game_work;
 void Pool_defer_class60_free(u8 *arg0);
 void Pool_release_small_effect(u8 *arg0);
 void Pool_defer_class20_free(u8 *arg0);
@@ -3063,7 +3063,7 @@ s32 Camera_move_end_scene_restore(void);
 /* State 2 of near-actor mode 7: faces the player; request done: camera back and state 4; main state 6 entered: state 3.
  * Turns f56 toward the vector at D_800B51C4 with Bearing_step_yaw(pos, ..., f56, sub.f6) (mod
  * 0x1000). When D_800987B0[0] is 0: clears mask 0x04 of sub.flags, adds 2 to sub.cnt, sets fAC =
- * Stg_near_stand_anim(f02) and calls Camera_move_end_scene_restore(); else when D_800C1B10 == 6
+ * Stg_near_stand_anim(f02) and calls Camera_move_end_scene_restore(); else when Game_work == 6
  * increments sub.cnt. */
 void Stg_near_mode7_face_track(StgRec *rec) {
     rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->sub.f6)) & 0xFFF;
@@ -3072,16 +3072,16 @@ void Stg_near_mode7_face_track(StgRec *rec) {
         rec->sub.cnt += 2;
         rec->anim_id = Stg_near_stand_anim(rec->f02);
         Camera_move_end_scene_restore();
-    } else if (D_800C1B10 == 6) {
+    } else if (Game_work == 6) {
         rec->sub.cnt++;
     }
 }
 
 /* State 3 of near-actor mode 7: waits for main state 3 (Game_play_state) to come back, stops the texts and goes back to state 2.
- * When D_800C1B10 == 3: calls Moji_work_stop_all(), Moji_start_stage_message(0, 0xDC) and decrements
+ * When Game_work == 3: calls Moji_work_stop_all(), Moji_start_stage_message(0, 0xDC) and decrements
  * sub.cnt. */
 void Stg_near_mode7_play_wait(StgRec *rec) {
-    if (D_800C1B10 == 3) {
+    if (Game_work == 3) {
         Moji_work_stop_all();
         Moji_start_stage_message(0, 0xDC);
         rec->sub.cnt--;

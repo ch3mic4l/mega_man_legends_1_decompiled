@@ -4671,14 +4671,14 @@ void Stg_dispatch_subtype_c(StgRec *h) {
 
 void Sound_key_off_voice(s16 arg0);
 void Actor_action_flags_reset(u8 *);
-extern s8 D_800C1B10;
+extern s8 Game_work;
 extern s8 D_800C1B11;
 
 /* Switch on f09. Case 0: calls Actor_action_flags_reset on the player, sets the player's f449 = 1 and its byte
  * +0x175 = 0, calls Sound_request_mix_fade(0x10); when D_80098A58 has the mask 0x08000000 also calls
  * Moji_stop_slot(0) and Cd_enqueue_2(0, 1, 0); then Moji_start_stage_message(0, 0x10) and f09++. Case 1: when
  * D_80098A58 lacks the mask 0x08000000: calls Sound_queue_command(0x182, 0, 0) and Sound_key_off_voice(0x10),
- * sets the bytes D_800C1B10 = 0xA and D_800C1B11 = 0, f08 = 3, f09 = 0, state = 0, f0B = 0. */
+ * sets the bytes Game_work = 0xA and D_800C1B11 = 0, f08 = 3, f09 = 0, state = 0, f0B = 0. */
 void St17_show_message_10_then_play_sound_182(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)Player_work;
 
@@ -4699,7 +4699,7 @@ void St17_show_message_10_then_play_sound_182(StgRec *obj) {
         if (!(D_80098A58 & 0x08000000)) {
             Sound_queue_command(0x182, 0, 0);
             Sound_key_off_voice(0x10);
-            D_800C1B10 = 0xA;
+            Game_work = 0xA;
             D_800C1B11 = 0;
             obj->f08 = 3;
             obj->f09 = 0;

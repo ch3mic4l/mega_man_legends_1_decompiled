@@ -163,7 +163,7 @@ extern MapMark Island_map_marker_points[]; /* per index: the corner (x, y) of th
  * cursor, and links the textured quad into the current display buffer.
  * Called every frame by Island_map_step's drawing phase. */
 void Island_map_marker_draw(void) {
-    MapGameWork *work = (MapGameWork *)D_800C1B10;
+    MapGameWork *work = (MapGameWork *)Game_work;
     u32 *primitive_slot;
     MapQuad *quad;
     DispBuf *disp_buf;

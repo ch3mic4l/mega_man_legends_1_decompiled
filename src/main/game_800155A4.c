@@ -26,7 +26,7 @@
 typedef struct { s16 x, y, z, w; } Pos16;
 typedef struct { s32 x, y, z, w; } Pos32;
 
-/* The state record at D_800C1B10 (Game_work, 0x210 bytes; PS1-layout) as far as Game_init_state and Game_entry_state use it. */
+/* The state record at Game_work (Game_work, 0x210 bytes; PS1-layout) as far as Game_init_state and Game_entry_state use it. */
 typedef struct GameRec {
     s8 state;       /* 0x00, indexes the handler table */
     s8 sub;         /* 0x01 */
@@ -59,7 +59,7 @@ typedef void StateCall(GameRec *);
 void Player_place_at_spawn(PL_WORK *, Stg_req *, s32);
 void Sound_wait_for_fade_and_key_off(void);
 void Camera_scene_reset(void);
-extern GameRec D_800C1B10;
+extern GameRec Game_work;
 extern u16 Game_soft_reset_hold_frames, Pad_state_port1_now, Card_screen_work;
 extern s16 Fade_overlay_enable[];
 void Player_clear_request(void);
@@ -92,7 +92,7 @@ extern u16 Pad_state_port1_edge;
  * Clears the initial state and step, then dispatches the active game state,
  * updates play time, checks soft reset and yields each iteration. */
 void Game_run_main_task(void) {
-    GameRec *state = &D_800C1B10;
+    GameRec *state = &Game_work;
 
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
     PS1_SET_BYTE_QUAD(state->state, state->sub, state->cleared2, state->cleared3, 0, 0, 0, 0);
@@ -895,7 +895,7 @@ void Game_update_play_time(void) {
  * Once the hold timer reaches its threshold, shuts down the current scene
  * and schedules the title task. Releasing either button clears the timer. */
 void Game_check_soft_reset(void) {
-    s32 state = D_800C1B10.state;
+    s32 state = Game_work.state;
 
     if (state >= 3 && state != 6 && Card_screen_work == 0) {
         if ((Pad_state_port1_now & 9) == 9) {
@@ -1060,7 +1060,7 @@ void Screen_curtain_draw(void) {
 }
 #else
 extern u32 Curtain_display_buffer __asm__("D_80098934");
-#define CURTAIN_GAP (((u16 *)&D_800C1B10)[gap_index]) /* PS1-layout */
+#define CURTAIN_GAP (((u16 *)&Game_work)[gap_index]) /* PS1-layout */
 typedef union { POLY_F4 f4; u8 size[0x28]; } CurtainBar; /* a flat quad in a 0x28-byte packet slot */
 PS1_LAYOUT(CurtainBar, 0x28);
 

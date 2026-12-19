@@ -170,7 +170,7 @@ static void append_route_facts(char *buf, size_t size) {
      * read 31 from pass 4973 to 5112, gmode 1; the save runs only in gmode 3) */
     group = Stage_choice_group_by_stage[(u8)Game_stage];
     if (group >= 0 && group < 4) {
-        wrcut = (u8)D_800C1B10[0] != 3 ? -3 : jev_wrcut_count((const IdxRecord *)MEMMAP_PTR(STAGE_IDX), wrcut_flag_top, NULL);
+        wrcut = (u8)Game_work[0] != 3 ? -3 : jev_wrcut_count((const IdxRecord *)MEMMAP_PTR(STAGE_IDX), wrcut_flag_top, NULL);
     }
     snprintf(buf + used, size - used,
              " flag53d=%d flag521=%d boat_hp=%d boat_max=%u zenny_raw=%d"
@@ -224,7 +224,7 @@ static int pool_index(u32 addr, const u8 *pool, int records, int stride) {
 static int pieces_ok(void) {
     s8 group = Stage_choice_group_by_stage[(u8)Game_stage];
 
-    return group >= 0 && group < 4 && (u8)D_800C1B10[0] == 3;
+    return group >= 0 && group < 4 && (u8)Game_work[0] == 3;
 }
 
 static void append_recs(char *buf, size_t size) {
@@ -285,9 +285,9 @@ void pc_jev_state_text(char *buf, size_t size) {
              " flag21=%d flag44=%d flag53=%d flag534=%d flag535=%d flag536=%d flag49=%d flag607=%d flag2a=%d flag44b=%d flag563=%d flag4c8=%d wsel=%d flag604=%d"
              " flag521=%d jump=%d",
              (int)Game_stage, (unsigned)*PS1_P(const u32, PS1_STAGE_WINDOW), (int)pl->pos.x, (int)pl->pos.y, (int)pl->pos.z, (int)pl->rot.y,
-             (int)pl->life, (int)(u8)D_800C1B10[0], (int)(s8)D_800B5320[0], msg, ask, sel, (unsigned)txt, (pl->f168 | pl->f169) != 0 ? 1 : 0,
+             (int)pl->life, (int)(u8)Game_work[0], (int)(s8)D_800B5320[0], msg, ask, sel, (unsigned)txt, (pl->f168 | pl->f169) != 0 ? 1 : 0,
              (pl->f174 & 0x02) != 0 ? 1 : 0, (pl->f174 & 0x80) != 0 ? 1 : 0,
-             (unsigned)psyq_rand_calls(), (int)(u8)D_800C1B62[0], (int)Game_pending_chapter[0], (int)(u8)D_800C1B61[0], (int)(u8)D_800C1B10[1], (int)Title_task_rec.b.state,
+             (unsigned)psyq_rand_calls(), (int)(u8)D_800C1B62[0], (int)Game_pending_chapter[0], (int)(u8)D_800C1B61[0], (int)(u8)Game_work[1], (int)Title_task_rec.b.state,
              Sce_flag_test(0x1A) != 0, Sce_flag_test(0) != 0, Sce_flag_test(4) != 0, Sce_flag_test(0x605) != 0,
              Sce_flag_test(0x606) != 0, Sce_flag_test(0x608) != 0, Sce_flag_test(0x609) != 0, Sce_flag_test(0x7E1) != 0,
              /* m7-pcplay36: the Clozer sub-gate's three keys, the boss (0x53), the completed key (0x44) and the refractor scene's 0x21 */
