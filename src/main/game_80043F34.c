@@ -34,14 +34,14 @@ STATIC_ASSERT(sizeof(StgFxRate) == 4, stgfxrate_size);
 
 typedef struct {
     u8 f00;
-    u8 f01;
+    u8 pool_id;
     u8 f02;
     u8 f03;
     u8 pad4[4];
-    u8 f08;
+    u8 state;
     u8 f09;
-    u8 f0A;
-    u8 f0B;
+    u8 fade_progress;
+    u8 turn_count;
     s8 f0C;
     s8 f0D;
     s8 f0E;
@@ -55,8 +55,8 @@ typedef struct {
     s32 f2C;
     s32 f30;
     s32 f34;
-    StgPos f38;
-    u32 f40;
+    StgPos pos;
+    u32 colour;
     StgFxRate rate; /* +0x44 */
 } StgInitRec; /* PS1-layout: the stage effect record StgFx_init_effect sets up (offsets as the field names) */
 STATIC_ASSERT(sizeof(StgInitRec) == 0x48, stginitrec_size);
@@ -102,9 +102,9 @@ void StgFx_init_effect(u8 *rec) {
     fx->rate.speed = *(u16 *)(StgFx_init_speeds + fx->f0D * 4 + kind * 16);
     fade_accel = *(u16 *)(StgFx_init_accels + fx->f0D * 4 + kind * 16);
     flags = fx->f03;
-    fx->f40 = 0x02808080;
-    fx->f0A = 0;
-    fx->f38.w = 0;
+    fx->colour = 0x02808080;
+    fx->fade_progress = 0;
+    fx->pos.w = 0;
     fx->f18 = 0x1000;
     fx->f1C = 0;
     fx->f20 = 0x1000;
@@ -119,7 +119,7 @@ void StgFx_init_effect(u8 *rec) {
     fx->rate.accel = fade_accel;
     if (!(flags & 0x80)) {
         if (flags & 0x20) {
-            Sound_queue_command_at(0xA4, &fx->f38);
+            Sound_queue_command_at(0xA4, &fx->pos);
             fx->f0C = 0;
             mode = 2;
             Camera_set_shake_offset(0x1E);
@@ -128,14 +128,14 @@ void StgFx_init_effect(u8 *rec) {
                 child->f00 = 5;
                 child->f02 = 0x80;
                 child->f03 = 5;
-                child->f38 = fx->f38;
+                child->pos = fx->pos;
             }
             child = (StgInitRec *)Pool_take_small_effect();
             if (child != NULL) {
                 child->f00 = 0x45;
                 child->f02 = 0x80;
                 child->f03 = 6;
-                child->f38 = fx->f38;
+                child->pos = fx->pos;
             }
         } else {
             mode = flags & 0xF;
@@ -144,7 +144,7 @@ void StgFx_init_effect(u8 *rec) {
             }
             if (mode < 4) {
 check_dist:
-                if (Map_ground_height(&fx->f38.x) - fx->f38.y < 0x1E) {
+                if (Map_ground_height(&fx->pos.x) - fx->pos.y < 0x1E) {
 clear_state:
                     mode = 0;
                 } else {
@@ -158,10 +158,10 @@ clear_state:
     fx->f02 = StgFx_entry_lookup_kinds[fx->f0E];
     Table_lookup_entry_stage((u8 *)fx, (u8 *)&mode);
     fx->f02 = 0x80;
-    fx->f0B = 0;
-    fx->f08++;
+    fx->turn_count = 0;
+    fx->state++;
     if (fx->f0C != 0) {
-        Sound_queue_command_at(0xA1, &fx->f38);
+        Sound_queue_command_at(0xA1, &fx->pos);
     }
 }
 
@@ -192,18 +192,18 @@ void StgFx_step_effect(u8 *rec) {
     switch (((StgInitRec *)rec)->f0E) {
     case 0:
         if (((StgInitRec *)rec)->f03 & 0x40) {
-            Nearobj_append_single(rec + 0x38 /* PS1-layout: position within the effect record */, ((StgInitRec *)rec)->f38.w / 2, 0, 0xA000, ((StgInitRec *)rec)->f01, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
+            Nearobj_append_single(rec + 0x38 /* PS1-layout: position within the effect record */, ((StgInitRec *)rec)->pos.w / 2, 0, 0xA000, ((StgInitRec *)rec)->pool_id, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
         } else if (((StgInitRec *)rec)->f03 == 6) {
             if (((StgInitRec *)rec)->f0F != 0) {
                 px = Player_work_pos[0];
-                dx = ((StgInitRec *)rec)->f38.x;
+                dx = ((StgInitRec *)rec)->pos.x;
                 dx = px - dx;
                 px = D_800B51C6[0];
-                px = px - ((StgInitRec *)rec)->f38.y;
+                px = px - ((StgInitRec *)rec)->pos.y;
                 dy = px;
-                dz = D_800B51C8[0] - ((StgInitRec *)rec)->f38.z;
+                dz = D_800B51C8[0] - ((StgInitRec *)rec)->pos.z;
                 sum = dx * dx + dy * dy + dz * dz;
-                radius = ((StgInitRec *)rec)->f38.w;
+                radius = ((StgInitRec *)rec)->pos.w;
                 radius /= 2;
                 radius *= radius;
                 if ((u32)radius >= sum && D_800B5224[0] == 0) {
@@ -222,14 +222,14 @@ void StgFx_step_effect(u8 *rec) {
                     D_800B5338[0] = (D_800B5338[0] & ~0x00FFFFFFu) | ((D_800B5338[0] & 0x00FFFFFFu) + color_or_increment) | 0x01000000;
                 }
             } else {
-                Nearobj_append_single(rec + 0x38 /* PS1-layout: position within the effect record */, ((StgInitRec *)rec)->f38.w / 2, 0, 0xC000, ((StgInitRec *)rec)->f01, D_800986C0, 0x31000000, 0, 0x80);
+                Nearobj_append_single(rec + 0x38 /* PS1-layout: position within the effect record */, ((StgInitRec *)rec)->pos.w / 2, 0, 0xC000, ((StgInitRec *)rec)->pool_id, D_800986C0, 0x31000000, 0, 0x80);
             }
         } else {
-            Nearobj_append_single(rec + 0x38 /* PS1-layout: position within the effect record */, ((StgInitRec *)rec)->f38.w / 2, 0, 0xC000, ((StgInitRec *)rec)->f01, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
+            Nearobj_append_single(rec + 0x38 /* PS1-layout: position within the effect record */, ((StgInitRec *)rec)->pos.w / 2, 0, 0xC000, ((StgInitRec *)rec)->pool_id, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
         }
         break;
     case 1:
-        Nearobj_append_single(rec + 0x38 /* PS1-layout: position within the effect record */, ((StgInitRec *)rec)->f38.w / 2, 0, 0x4000, ((StgInitRec *)rec)->f01, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
+        Nearobj_append_single(rec + 0x38 /* PS1-layout: position within the effect record */, ((StgInitRec *)rec)->pos.w / 2, 0, 0x4000, ((StgInitRec *)rec)->pool_id, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
         break;
     case 2:
         break;
@@ -278,17 +278,17 @@ void Stage_fade_step(u8 *rec) {
     default:
     {
         rate->speed += rate->accel;
-        fx->f38.w += rate->speed;
+        fx->pos.w += rate->speed;
         level = 0x80;
         if (rate->speed <= 0) {
             level = Stage_fade_end_scale[fx->f0D * 4]; /* first the limit */
-            if (fx->f38.w < level) {
+            if (fx->pos.w < level) {
                 goto effect_end;
             }
             rate->accel = 0;
             rate->speed = Stage_fade_rebound_speed[fx->f0D * 4];
-            if (fx->f38.w <= Stage_fade_scale_bound[fx->f0D * 4]) {
-                level = (s32)((u32)(fx->f38.w - level) << 7) / fx->f38.w;
+            if (fx->pos.w <= Stage_fade_scale_bound[fx->f0D * 4]) {
+                level = (s32)((u32)(fx->pos.w - level) << 7) / fx->pos.w;
             } else {
                 level = 0x80;
             }
@@ -296,19 +296,19 @@ void Stage_fade_step(u8 *rec) {
         if (level < 0) {
             level = 0;
         }
-        fx->f40 = Stg_fx_color(level);
+        fx->colour = Stg_fx_color(level);
         break;
     }
     case 1:
     {
         rate->speed += rate->accel;
-        fx->f38.w += rate->speed;
-        if (fx->f38.w <= 0) {
+        fx->pos.w += rate->speed;
+        if (fx->pos.w <= 0) {
             goto effect_end;
         }
         level = Stage_fade_scale_bound_kind1[fx->f0D * 4]; /* first the bound */
-        if (rate->speed <= 0 && fx->f38.w <= level) {
-            level = 0x60 - (s32)((u32)(level - fx->f38.w) << 7) / level;
+        if (rate->speed <= 0 && fx->pos.w <= level) {
+            level = 0x60 - (s32)((u32)(level - fx->pos.w) << 7) / level;
         } else {
             level = 0x80;
         }
@@ -318,93 +318,93 @@ void Stage_fade_step(u8 *rec) {
         if (level < 0) {
             level = 0;
         }
-        fx->f40 = Stg_fx_color(level);
+        fx->colour = Stg_fx_color(level);
         break;
     }
     case 2:
     {
         rate->speed += rate->accel;
-        fx->f38.w += rate->speed;
+        fx->pos.w += rate->speed;
         if (rate->speed <= 0) {
         effect_end: /* the shared end of the kinds that finish: no colour, no matrix */
-            fx->f38.w = 0;
-            fx->f08++;
+            fx->pos.w = 0;
+            fx->state++;
             return;
         }
-        if (Stage_fade_scale_bound_kind2[fx->f0D * 4] < fx->f38.w) {
-            fx->f0A += Stage_fade_level_step_kind2[fx->f0D * 8];
-            level = fx->f0A <= 0x80 ? 0x80 - fx->f0A : 0;
+        if (Stage_fade_scale_bound_kind2[fx->f0D * 4] < fx->pos.w) {
+            fx->fade_progress += Stage_fade_level_step_kind2[fx->f0D * 8];
+            level = fx->fade_progress <= 0x80 ? 0x80 - fx->fade_progress : 0;
         } else {
             level = 0x80;
         }
-        fx->f40 = Stg_fx_color(level);
+        fx->colour = Stg_fx_color(level);
         break;
     }
     case 4:
     {
         rate->speed += rate->accel;
-        fx->f38.w += rate->speed;
+        fx->pos.w += rate->speed;
         if (rate->speed <= 0) {
-            if (fx->f38.w < 0x64) {
-                fx->f38.w = 0;
-                fx->f08++;
+            if (fx->pos.w < 0x64) {
+                fx->pos.w = 0;
+                fx->state++;
             }
             rate->accel = 0;
             rate->speed = -0x14;
-            if (fx->f38.w > 0x400) {
+            if (fx->pos.w > 0x400) {
                 level = 0x80;
             } else {
-                level = fx->f38.w >> 3;
+                level = fx->pos.w >> 3;
             }
         } else {
             level = 0x80;
         }
-        fx->f40 = Stg_fx_color(level);
+        fx->colour = Stg_fx_color(level);
         break;
     }
     case 5:
         rate->speed += rate->accel;
-        fx->f38.w += rate->speed;
+        fx->pos.w += rate->speed;
         if (rate->speed < 0x82) {
-            fx->f0A++;
+            fx->fade_progress++;
         }
-        if (fx->f0A >= 8) {
-            fx->f0A = 8;
-            fx->f08++;
+        if (fx->fade_progress >= 8) {
+            fx->fade_progress = 8;
+            fx->state++;
         }
-        level = (8 - fx->f0A) << 4;
-        fx->f40 = Stg_fx_color(level);
+        level = (8 - fx->fade_progress) << 4;
+        fx->colour = Stg_fx_color(level);
         break;
     case 6:
     {
         rate->speed += rate->accel;
-        fx->f38.w += rate->speed;
-        if (fx->f38.w > 0x800) {
-            fx->f0A += 0xA;
-            level = fx->f0A <= 0x80 ? 0x80 - fx->f0A : 0;
+        fx->pos.w += rate->speed;
+        if (fx->pos.w > 0x800) {
+            fx->fade_progress += 0xA;
+            level = fx->fade_progress <= 0x80 ? 0x80 - fx->fade_progress : 0;
         } else {
             level = 0x80;
         }
-        fx->f40 = Stg_fx_color(level);
+        fx->colour = Stg_fx_color(level);
         if (level == 0) {
-            fx->f38.w = 0;
-            fx->f08++;
+            fx->pos.w = 0;
+            fx->state++;
         }
         break;
     }
     }
     /* the end every kind shares but the reset: the scale matrix (0x1000 on the diagonal, then the scale over its low halfwords; no translation) turned about Y */
-    turn = fx->f0B;
+    turn = fx->turn_count;
     fx->f18 = 0x1000;
     fx->f20 = 0x1000;
     fx->f28 = 0x1000;
-    scale = (u16)fx->f38.w; /* read unsigned (the asm's lhu); only its low halfword is stored below */
+    scale = (u16)fx->pos.w; /* read unsigned (the asm's lhu); only its low halfword is stored below */
     fx->f1C = 0;
     fx->f24 = 0;
     fx->f2C = 0;
     fx->f30 = 0;
     fx->f34 = 0;
-    fx->f0B = turn + 1;
+    fx->turn_count = turn + 1;
     PS1_SET_WORD_HALF(fx->f28, 0, scale); /* m[2][2]; the three diagonal words are stored to here (one sh each) and named again in the call's word list, never read back */
     PS1_SET_WORD_HALF(fx->f20, 0, scale); /* m[1][1] */
     PS1_SET_WORD_HALF(fx->f18, 0, scale); /* m[0][0] */
@@ -831,20 +831,20 @@ void StgFx_init_shot_effect(u8 *effect_bytes) {
  * counted down there), and acc_x/acc_y/acc_z (+0x28/+0x2A/+0x2C) the acceleration added to the velocity halves each step in state 3 (cleared and set to 5 for y in state 2). */
 typedef struct {
     u8 f00;
-    u8 f01;
+    u8 pool_id;
     u8 pad2[0x6];
     u8 state;
     u8 f09;
     u8 steps_left;
     u8 pad0B[0x9];
     u32 f14;
-    u32 f18;
+    u32 rgbc;
     u16 x;
     u16 y;
     u16 z;
-    u8 f22;
-    u8 f23;
-    u16 f24;
+    u8 tex_u;
+    u8 tex_v;
+    u16 radius;
     u16 f26;
     u16 acc_x;
     u16 acc_y;
@@ -854,7 +854,7 @@ typedef struct {
     s16 vy;
     s16 vz;
     u8 pad36[0xA];
-    u32 f40;
+    u32 angle;
     u8 pad44[0x4];
 } StgFxMv;
 PS1_LAYOUT(StgFxMv, 0x48);
@@ -868,19 +868,19 @@ extern u8 StgFx_shot_sprite_v[];
 void StgFx_prepare_shot_effect(u8 *rec) {
     StgFxMv *fx = (StgFxMv *)rec;
 
-    if (fx->f40 == 0xFFFF) {
+    if (fx->angle == 0xFFFF) {
         Pool_release_small_effect(rec);
     } else {
-        fx->f22 = 0xA0;
-        fx->f23 = 0x40;
+        fx->tex_u = 0xA0;
+        fx->tex_v = 0x40;
         fx->state++;
         /* Read f24 again for the halving store. Caching it changes 11 lines (200 to 188 B). */
-        if (fx->f24 >= 0x40) {
+        if (fx->radius >= 0x40) {
             fx->x -= fx->vx / 256;
             fx->y -= fx->vy / 256;
             fx->z -= fx->vz / 256;
         }
-        fx->f24 >>= 1;
+        fx->radius >>= 1;
     }
 }
 
@@ -892,9 +892,9 @@ void StgFx_launch_shot_effect(u8 *rec) {
     fx->f26 = rand() & 0x3F;
     fx->steps_left = 0x10;
     fx->state++;
-    fx->vx = (u32)(-rsin(fx->f40)) >> 9;
+    fx->vx = (u32)(-rsin(fx->angle)) >> 9;
     fx->vy = (rand() & 3) - 0x14;
-    fx->vz = (u32)(-rcos(fx->f40)) >> 9;
+    fx->vz = (u32)(-rcos(fx->angle)) >> 9;
     fx->acc_z = 0;
     fx->acc_x = 0;
     fx->acc_y = 5;
@@ -908,10 +908,10 @@ void StgFx_move_shot_effect(u8 *rec) {
     int green_and_code; /* the green channel and command byte are kept in their own int: the plain one-expression forms schedule the shifts differently (permuter) */
     u32 steps_left;
 
-    if (Map_probe_move_blocked(&rec[0x1C] /* PS1-layout: the position */, &rec[0x1C] /* PS1-layout */, NULL, fx->f01) == 0) {
+    if (Map_probe_move_blocked(&rec[0x1C] /* PS1-layout: the position */, &rec[0x1C] /* PS1-layout */, NULL, fx->pool_id) == 0) {
         fx->f14 = 0x3D48002E;
         steps_left = fx->steps_left;
-        fx->f18 = ((steps_left << 3) | (green_and_code = (steps_left << 11) | 0x2E000000)) | (steps_left << 19);
+        fx->rgbc = ((steps_left << 3) | (green_and_code = (steps_left << 11) | 0x2E000000)) | (steps_left << 19);
         if (fx->steps_left-- != 0) {
             fx->vx += fx->acc_x;
             fx->x += fx->vx;
@@ -938,8 +938,8 @@ void StgFx_begin_shot_sprite(u8 *record) {
 
     /* Codegen in states 5–7: using * 4 shortens each function by 8 B. The shift keeps the subtract as a separate addiu. */
     /* NEEDED: caching effect->state for both origin loads changes 10 lines (108 -> 100 B). */
-    effect->f22 = *(u16 *)(StgFx_shot_sprite_u + (effect->state - 5 << 2));
-    effect->f23 = *(u16 *)(StgFx_shot_sprite_v + (effect->state - 5 << 2));
+    effect->tex_u = *(u16 *)(StgFx_shot_sprite_u + (effect->state - 5 << 2));
+    effect->tex_v = *(u16 *)(StgFx_shot_sprite_v + (effect->state - 5 << 2));
     effect->state++;
     Sound_queue_command_at(0x121, (StgPos *)&record[0x1C]); /* PS1-layout: the position at +0x1C */
 }
@@ -949,8 +949,8 @@ void StgFx_advance_shot_sprite(u8 *record) {
     StgFxMv *effect = (StgFxMv *)record;
 
     /* NEEDED: caching effect->state for both origin loads changes 11 lines (72 -> 68 B). */
-    effect->f22 = *(u16 *)(StgFx_shot_sprite_u + (effect->state - 5 << 2));
-    effect->f23 = *(u16 *)(StgFx_shot_sprite_v + (effect->state - 5 << 2));
+    effect->tex_u = *(u16 *)(StgFx_shot_sprite_u + (effect->state - 5 << 2));
+    effect->tex_v = *(u16 *)(StgFx_shot_sprite_v + (effect->state - 5 << 2));
     effect->state++;
 }
 
@@ -959,8 +959,8 @@ void StgFx_finish_shot_sprite(u8 *record) {
     StgFxMv *effect = (StgFxMv *)record;
 
     /* NEEDED: caching effect->state for both origin loads changes 5 lines (76 -> 64 B). */
-    effect->f22 = *(u16 *)(StgFx_shot_sprite_u + (effect->state - 5 << 2));
-    effect->f23 = *(u16 *)(StgFx_shot_sprite_v + (effect->state - 5 << 2));
+    effect->tex_u = *(u16 *)(StgFx_shot_sprite_u + (effect->state - 5 << 2));
+    effect->tex_v = *(u16 *)(StgFx_shot_sprite_v + (effect->state - 5 << 2));
     effect->state = 4;
 }
 
@@ -1010,9 +1010,9 @@ typedef struct {
     u8 state;       /* 0x08 */
     u8 variant;     /* 0x09: which of the five entries (0..4) */
     u8 type;        /* 0x0A */
-    u8 f0B;         /* 0x0B */
+    u8 timer;       /* 0x0B */
     u16 angle;      /* 0x0C */
-    u16 f0E;        /* 0x0E */
+    u16 angle_x;    /* 0x0E */
     u8 pad10[0x1C];
     u16 vel[3];     /* 0x2C */
     u16 accel[3];   /* 0x32 */
@@ -1049,7 +1049,7 @@ void StgFx_spray_move(u8 *rec) {
         if (collision & 0x1000) {
             spray->at.scale = (s32)((u32)spray->at.scale << 16) >> 17;
             if (((s32)((u32)spray->vel[1] << 16) >> 17) < 2) {
-                spray->f0B = 1;
+                spray->timer = 1;
                 settled_scale = spray->at.scale;
                 spray->vel[1] = 0;
                 *(u16 *)(rec + 0x26) = 0; /* PS1-layout: the matrix block +0x18..+0x28 (padding in StgFxSpray) */
@@ -1154,7 +1154,7 @@ void StgFx_spray_tumble(u8 *rec) {
 
     rotation = *(MATRIX *)(rec + 0x18); /* PS1-layout: the matrix at +0x18 */
     random_bits = rand();
-    turn_x = ((StgFxSpray *)rec)->f0E + 0x80;
+    turn_x = ((StgFxSpray *)rec)->angle_x + 0x80;
     angle_x = rec + 0xE; /* PS1-layout: the record's own fE, the halfword the next two lines work on */
     *(u16 *)angle_x = turn_x + (random_bits & 0x7F);
     angles.vx = *(u16 *)angle_x;
@@ -1260,7 +1260,7 @@ void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
         rec->type = type;
         rec->at.scale = StgFx_spray_scales[type];
         rec->angle = roll & 0xFFF;
-        rec->f0E = roll >> 4;
+        rec->angle_x = roll >> 4;
         rec->vel[0] = (rcos(angle) * (StgFx_spray_horizontal_speeds[type] + (roll & 3))) >> 12;
         rec->vel[1] = StgFx_spray_vertical_speeds[type] + (roll & 3);
         rec->vel[2] = (rsin(angle) * (StgFx_spray_horizontal_speeds[type] + (roll & 3))) >> 12;
@@ -1442,10 +1442,10 @@ void Stage_pickup_wait(u8 *rec) {
     s32 room; /* the height left between the floor (less the entry's limit) and the record's height */
     s32 speed;
 
-    spray->f0B--;
-    if (spray->f0B == 0) {
+    spray->timer--;
+    if (spray->timer == 0) {
         spray->state++;
-        spray->f0B = (rand() & 7) + 0x1E;
+        spray->timer = (rand() & 7) + 0x1E;
     }
     floor = Map_probe_floor(rec + 0x38 /* PS1-layout: the owner's position pointer */, (s32 *)(spray->f03 * 0x30 + Stage_pickup_contact_rows + spray->type * 0xC), *(s16 *)(rec + 0x2E) /* PS1-layout: a signed read of the u16 vel[1] */, 0xFFFF); /* PS1-layout: 0x30/0xC-byte table rows */
     lim = *(s16 *)(Stage_pickup_floor_clearances + spray->type * 0xC + spray->f03 * 0x30) + 1; /* PS1-layout: the halfword +0xA of a 0xC-byte table entry */
@@ -1474,9 +1474,9 @@ void Stage_pickup_blink(u8 *rec) {
     s32 speed;
     u8 count; /* a byte: the asm wraps it at 8 bits (formlint: a wider local differs in 12 lines) */
 
-    count = spray->f0B - 1;
+    count = spray->timer - 1;
     spray->kind ^= 2;
-    spray->f0B = count;
+    spray->timer = count;
     if (count == 0) {
         spray->state++;
     }
@@ -1566,7 +1566,7 @@ void Stage_pickup_tumble(u8 *rec) {
 
     mat = *(MATRIX *)(rec + 0x18); /* PS1-layout: the matrix at +0x18 */
     r = rand();
-    turn_x = ((StgFxSpray *)rec)->f0E + 0x80;
+    turn_x = ((StgFxSpray *)rec)->angle_x + 0x80;
     angle_x = rec + 0xE; /* PS1-layout: the record's own fE, the halfword the next three lines work on */
     *(u16 *)angle_x = turn_x;
     *(u16 *)angle_x = *(u16 *)angle_x + (r & 0x7F);
