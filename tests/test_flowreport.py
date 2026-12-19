@@ -572,7 +572,7 @@ def _collect_latency(tmp_path, monkeypatch, tips, tasks, commit_ts):
     def fake(cmd, cwd=None, **kw):
         if cmd[0] == "servbot":
             return 0, json.dumps(tips if cmd[1] == "tip" else tasks if cmd[1] == "ls" else []), ""
-        if cmd[0] == "git" and "--format=%ct" in cmd and cmd[-2] == "-1":
+        if cmd[0] == "git" and cmd[3:6] == ["log", "-1", "--format=%ct"]:    # git -C REPO log -1 --format=%ct SHA
             calls.append(cmd[-1])
             return (0, f"{commit_ts[cmd[-1]]:.0f}\n", "") if cmd[-1] in commit_ts else (128, "", "bad object")
         return 0, "", ""
