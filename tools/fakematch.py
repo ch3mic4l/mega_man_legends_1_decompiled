@@ -4389,14 +4389,42 @@ def marker_body_events(base, head):
             if "FAKEMATCH" not in after:
                 continue
             names = None
+            befores = []
             for parent in parents:
                 before = git_show(parent, path) or ""
+                befores.append(before)
                 edits = set(marker_body_edits(before, after)) if "FAKEMATCH" in before else set()
                 names = edits if names is None else names & edits
                 if not names:
                     break
+            # a failed git log reads as no [sym] commit (the event is kept)
+            if names and (git_lines("log", "-1", "--format=%s", commit) or [""])[0].startswith("[sym]"):
+                # m7-lintrename1: a [sym] commit that renames a name in the body and in the marker's note alike is no edit of the
+                # marker; the body check judges the rename itself (its proof, or a finding)
+                names = {n for n in names if not all(marker_note_renamed(n, b, after) for b in befores)}
             for name in sorted(names):
                 yield path, name, commit
+
+
+def marker_note_renamed(name, before, after):
+    """True when `name`'s definition in `after` is its predecessor's in `before` under a one-to-one identifier rename M
+    (rename_map with every pair admitted: whether the rename is proved is the body check's question) and its markers are the
+    predecessor's, classes the same and each note the old note with M applied (whitespace collapsed). Anything else: False."""
+    import devicelint
+    import lint_accepted
+    pred = predecessor(name, after, before)
+    if pred is None:
+        return False
+    prior = pick_definition(definitions(devicelint.matching_text(before)), pred[0])
+    current = pick_definition(definitions(devicelint.matching_text(after)), name)
+    if prior is None or current is None:
+        return False
+    m = rename_map(prior[0], current[0], lambda a, b: True)
+    if not m:
+        return False
+    marks = lambda t, f: [(list(args), " ".join(note.split())) for _, n, args, note in _markers(t, history=True) if n == f]
+    old, new = marks(before, pred[0]), marks(after, name)
+    return bool(old) and new == [(args, lint_accepted.renamed_text(note, m)) for args, note in old]
 
 
 def marker_body_text(name, commit):

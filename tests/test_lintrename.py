@@ -207,6 +207,54 @@ def test_fakematch_inherits_when_a_proved_rename_also_renames_the_marker_note(tm
     commit(tmp_path, {UNIT: promoted.replace("arg0", "rec")}, "[sym] st05: name the parameter")
     r = py(tmp_path, "fakematch.py", "--check", "--range", p, "src")
     assert r.returncode == 0 and tag(p) + ": src/ovl/st05/text.c: func_80101000: " in r.stdout, r.stdout + r.stderr
+    assert "marker and body edited together" not in r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("subject,edit", [
+    ("name the parameter", lambda t: t.replace("arg0", "rec")),                             # no [sym] commit
+    ("[sym] st05: name it", lambda t: t.replace("arg0", "rec").replace("held", "kept")),   # the note changed beyond the rename
+    ("[sym] st05: name it", lambda t: t.replace("arg0", "rec").replace("(D7)", "(D5)")),   # a marker class changed with it
+    ("[sym] st05: name it", lambda t: t.replace("arg0->", "rec->").replace("arg0)", "rec)").replace("arg0 held", "x held")),
+])                                                                                             # the note renamed by another map
+def test_fakematch_marker_body_event_kept_unless_the_note_follows_the_rename(tmp_path, subject, edit):
+    """Negative cases of marker_note_renamed: the marker-and-body event still reports."""
+    run(tmp_path, "git", "init", "-q")
+    fun = ("#ifdef NON_MATCHING\nvoid func_80101000(StgRec *arg0) {\n    arg0->f04 = 1;\n}\n#else\n"
+           "INCLUDE_ASM(\"x\", func_80101000);\n#endif\n")
+    commit(tmp_path, {UNIT: fun, "src/pc/functest/main.c": '} tests[] = {\n    {"st05_func_80101000", t},\n',
+                      "config/symbols.us.ovl.st05.txt": SYMS, "include/common.h": "\n"}, "base")
+    promoted = MARK.replace("a pointer", "arg0") + "void func_80101000(StgRec *arg0) {\n    arg0->f04 = 2;\n}\n"
+    p = commit(tmp_path, {UNIT: promoted}, "promote")
+    commit(tmp_path, {UNIT: edit(promoted)}, subject)
+    r = py(tmp_path, "fakematch.py", "--check", "--range", p, "src")
+    assert r.returncode == 1 and "marker and body edited together" in r.stdout, r.stdout + r.stderr
+
+
+def test_marker_note_renamed_unit(monkeypatch):
+    """Oracle: fixed before/after texts; the expected verdicts are written here, not derived from the texts."""
+    import fakematch
+    before = MARK.replace("a pointer", "arg0") + "void f(int arg0) {\n    g(arg0);\n}\n"
+    assert fakematch.marker_note_renamed("f", before, before.replace("arg0", "rec"))
+    assert not fakematch.marker_note_renamed("f", before, before.replace("g(arg0)", "g(rec)").replace("int arg0", "int rec"))
+    assert not fakematch.marker_note_renamed("f", before, before.replace("arg0", "rec").replace("g(", "h(").replace("held", "kept"))
+    assert not fakematch.marker_note_renamed("f", before, before.replace("arg0", "rec").replace("g(rec);", "g(rec); g(rec);"))
+    assert not fakematch.marker_note_renamed("f", before, "void f(int rec) {\n    g(rec);\n}\n")         # marker dropped
+    assert not fakematch.marker_note_renamed("f", "void f(int arg0) {\n}\n", "void f(int rec) {\n}\n")  # no marker before
+    assert not fakematch.marker_note_renamed("f", before, MARK + "void q(int arg0) {\n}\n")               # no such function
+
+
+def test_marker_body_event_kept_when_git_log_fails(tmp_path, monkeypatch):
+    """Exit status: the subject read (git log) failing reads as no [sym] commit, so the event is kept."""
+    import fakematch
+    run(tmp_path, "git", "init", "-q")
+    fun = MARK.replace("a pointer", "arg0") + "void func_80101000(StgRec *arg0) {\n    arg0->f04 = 2;\n}\n"
+    p = commit(tmp_path, {UNIT: fun}, "promote")
+    h = commit(tmp_path, {UNIT: fun.replace("arg0", "rec")}, "[sym] st05: name the parameter")
+    monkeypatch.chdir(tmp_path)
+    assert list(fakematch.marker_body_events(p, h)) == []
+    real = fakematch.git_lines
+    monkeypatch.setattr(fakematch, "git_lines", lambda *a: [] if a[:1] == ("log",) else real(*a))
+    assert [e[1] for e in fakematch.marker_body_events(p, h)] == ["func_80101000"]
 
 
 def test_rangebase_marker_helpers():
@@ -230,8 +278,12 @@ def test_fakematch_inherits_over_a_proved_callee_rename_that_adds_a_hint(tmp_pat
     commit(tmp_path, {UNIT: fun, "src/pc/functest/main.c": '} tests[] = {\n    {"st05_func_80101000", t},\n',
                       "config/symbols.us.ovl.st05.txt": "\n", "config/symbols.us.main.txt": "\n",
                       "include/callee.h": hdr}, "base")
-    promoted = '#include "callee.h"\n' + MARK + "void func_80101000(StgRec *arg0) {\n    arg0->f04 = 2;\n    func_8002F9C4(arg0);\n}\n"
-    p = commit(tmp_path, {UNIT: promoted}, "promote")
+    # promoted as it was, then edited after the promotion: the real case's `differs from the body promoted in` finding, which lists
+    # the rename-proof hints of later steps
+    promoted = '#include "callee.h"\n' + MARK + "void func_80101000(StgRec *arg0) {\n    arg0->f04 = 1;\n    func_8002F9C4(arg0);\n}\n"
+    commit(tmp_path, {UNIT: promoted}, "promote")
+    promoted = promoted.replace("= 1;", "= 2;")
+    p = commit(tmp_path, {UNIT: promoted}, "edit after the promotion")
     renamed = {UNIT: promoted.replace("func_8002F9C4", "Actor_tick"), "include/callee.h": hdr.replace("func_8002F9C4", "Actor_tick")}
     s = commit(tmp_path, {**renamed, "config/symbols.us.main.txt": "Actor_tick = 0x8002F9C4; // type:func\n"}, "[sym] main: name the tick")
     r = py(tmp_path, "fakematch.py", "--check", "--range", p, "--all-bodies", "src")
