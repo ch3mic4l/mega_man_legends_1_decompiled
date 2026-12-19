@@ -1187,6 +1187,18 @@ def progress_rows(repo, n=2, branch=None):
     return rows[-n:]
 
 
+def merge_time_of(tip, commit_ts=None):
+    """When a merged tip LANDED (m7-retrotool35; retro 2026-12-19, Rework 12-12 #1): Servbot's `closed` time, which it records when the
+    merge is on the integration branch. The merge commit's committer time is when the merge candidate was MADE (automerge builds it, then
+    gates it, often while the coder's last `servbot done` is still to come): reading it made `latency.median` -1304 s on 2026-12-19
+    (t1227: commit 1304 s before its task finished, closed 4564 s after). The commit time (COMMIT_TS) is a fallback for a tip with no
+    numeric `closed`; None when neither is known (the tip is left out of the latency, never counted as 0)."""
+    closed = tip.get("closed")
+    if isinstance(closed, (int, float)) and not isinstance(closed, bool):
+        return float(closed)
+    return commit_ts
+
+
 def collect(a, now, th_cfg):
     """Read every input once. Returns the plain-data dict `compute()` takes. Raises CollectError on a required input."""
     repo, orch = a["repo"], Path(a["orch_dir"])
@@ -1224,11 +1236,11 @@ def collect(a, now, th_cfg):
             tip_commits[t["id"]] = [float(x) for x in out.split()] if rc == 0 else None
         if t.get("state") == "merged":
             ts = None
-            if t.get("merged_as"):
+            if not merge_time_of(t) and t.get("merged_as"):
                 rc, out = _git(repo, "log", "-1", "--format=%ct", t["merged_as"])
                 if rc == 0 and out.strip():
                     ts = float(out.strip())
-            tip_merge_ts[t["id"]] = ts if ts is not None else t.get("closed")
+            tip_merge_ts[t["id"]] = merge_time_of(t, ts)
 
     ahead, last_push = None, None
     rc, out = _git(repo, "rev-list", "--count", f"origin/{branch}..{branch}")
@@ -1415,7 +1427,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
               f"(rate {r10:.2f}, limit {th['changes_rate_last10']})")
 
     # ---- 3. latency ---------------------------------------------------------------------------------------------------------
-    lat = []
+    lat, before = [], []
     for t in d["tips"]:
         mts = d["tip_merge_ts"].get(t["id"])
         if t.get("state") != "merged" or mts is None or mts < win0:
@@ -1423,9 +1435,13 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
         fins = [by_id[x]["finished"] for x in (t.get("tasks") or []) + (t.get("fixes") or [])
                 if x in by_id and by_id[x].get("role") == "code" and by_id[x].get("finished") is not None]
         if fins:
-            lat.append({"tip": t["id"], "lane": t.get("lane"), "seconds": mts - max(fins)})
+            row = {"tip": t["id"], "lane": t.get("lane"), "seconds": mts - max(fins)}
+            (lat if row["seconds"] >= 0 else before).append(row)
     secs = [x["seconds"] for x in lat]
-    latency = {"tips": lat, "median": statistics.median(secs) if secs else None, "worst": max(secs) if secs else None}
+    # m7-retrotool35: a merge time before the tip's last code finish is a wrong record, never a latency: it is listed apart
+    # (`latency.merged_before_finish`) and left out of the median and the worst, which read only real (>= 0) latencies
+    latency = {"tips": lat, "median": statistics.median(secs) if secs else None, "worst": max(secs) if secs else None,
+               "merged_before_finish": before}
 
     # ---- 4. idle lanes ------------------------------------------------------------------------------------------------------
     idle = {}
@@ -1801,6 +1817,10 @@ def render_md(f, alerts, now, trend=None):
     L.append(f"- {len(la['tips'])} tip(s) merged in the window: median {fmt_age(la['median'])}, worst {fmt_age(la['worst'])}")
     for x in la["tips"]:
         L.append(f"  - {x['tip']} {x['lane']}: {fmt_age(x['seconds'])}")
+    if la.get("merged_before_finish"):
+        L.append(f"- {len(la['merged_before_finish'])} tip(s) recorded as merged BEFORE their last coder task finished, left out of the "
+                 "median (a wrong merge time, never a latency): "
+                 + ", ".join(f"{x['tip']} {x['lane']} {-x['seconds']:.0f} s early" for x in la["merged_before_finish"]))
     L.append("")
     L.append("## 4. Idle lanes")
     if f.get("task_panes") is None:
