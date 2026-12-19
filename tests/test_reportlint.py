@@ -892,6 +892,36 @@ def test_y1_m1_report_only_range_with_a_tree(tree, capsys):
     assert found == ["M1"] and "is marked `(empty: report only)` but" in out, out
 
 
+def test_h13_a_report_only_range_needs_no_tip_gate(tree, capsys):
+    """m7-retrotool35: [H13]'s "no tip gate cited" GAP is for a range that holds commits. A report-only field (the marker, one
+    revision: the same text, or a short and a full sha of one commit) needs no tip gate; the same range unmarked, or the marker on
+    two revisions, still has the GAP (and [M1] judges the marker)."""
+    head, base = git(tree, "rev-parse", "HEAD"), git(tree, "rev-parse", "HEAD~1")
+    evidence(tree, "run-abc", head)
+
+    def h13(field):
+        p = report(tree, head, summary=f"- survey only, no commit\n{field}")
+        rp.main([str(p), "--pre-review"])
+        out = capsys.readouterr().out
+        return "[H13] " in out and "cites no tip gate job" in out
+
+    assert not h13(f"Review range: `{head}..{head}` (empty: report only)")
+    assert not h13(f"Review range: `{head[:10]}..{head}` (empty: report only)")      # one commit, two spellings (resolved in the tree)
+    assert h13(f"Review range: `{head}..{head}`")                                    # no marker: not declared report only
+    assert h13(f"Review range: `{base}..{head}` (empty: report only)")               # the marker on two revisions
+    assert h13(f"Review range: `{head}..nosuchref` (empty: report only)")            # an end that does not resolve: never a pass
+
+
+@pytest.mark.parametrize("tok,tree_needed,want", [
+    ("aaaa111..aaaa111", False, True),       # the same text: one revision without a tree
+    ("aaaa111..bbbb222", False, False),      # two texts and no tree to resolve them: not report only
+])
+def test_report_only_range_without_a_tree(tok, tree_needed, want):
+    lines = [f"Review range: `{tok}` (empty: report only)"]
+    assert rp.report_only_range(lines, None, tok) is want
+    assert rp.report_only_range([f"Review range: `{tok}`"], None, tok) is False      # no marker: never
+
+
 def test_status_and_tested_revision(tree):
     head, base = git(tree, "rev-parse", "HEAD"), git(tree, "rev-parse", "HEAD~1")
     evidence(tree, "run-abc", head)
@@ -2103,7 +2133,8 @@ def test_pre_review_counts_only_findings_the_report_does_not_account_for(tree, c
     undone = "- street 3 not cleared"
     p = report(tree, head, empty_range=True, summary=undone)
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1
-    out = capsys.readouterr().out.splitlines()
+    # the report-only field's [X1-info] line (no docs/claims.md in this tree; m7-retrotool35) is info, not a finding: left out here
+    out = [x for x in capsys.readouterr().out.splitlines() if "[X1-info]" not in x]
     assert out[1].startswith("reportlint: [D1] ") and out[-1].startswith("reportlint: pre-review: 1 not accounted for (0 accounted); fix each")
     # the advisory line, the finding, its how-to-clear line (m7-slpre1fix1), the summary; and (m7-retrotool4 r1) the unchecked
     # PASS claims' note and its count line
@@ -3457,9 +3488,9 @@ def test_shared_recipe_matrix(body, expected_findings, expected_notes):
     recipe_cases.assert_diagnostics(notes, expected_notes)
 
 
-def _recipewire_report(tree, body, *, env=True):
+def _recipewire_report(tree, body, *, env=True, empty_range=True):
     head = git(tree, "rev-parse", "HEAD")
-    p = report(tree, head, checks="", summary="Tooling complete.", empty_range=True)   # report only: the empty-range field (m7-retrotool35)
+    p = report(tree, head, checks="", summary="Tooling complete.", empty_range=empty_range)   # report only: the empty-range field (m7-retrotool35)
     block = ("## For the user\n```recipe\n" + ("# env: desktop session, sound on, fresh settings\n" if env else "")
              + f"# rev: {head}\n" + body + "\n```\n")
     p.write_text(p.read_text().replace("STATUS: DONE", block + "STATUS: DONE"))
@@ -3498,7 +3529,7 @@ def test_recipewire1_note_stays_a_note(tree, capsys, mode):
 
 
 def test_recipewire1_nonrecipe_brief_ignores_incidental_recipe(tree, capsys):
-    p, brief = _recipewire_report(tree, "make pc", env=False)
+    p, brief = _recipewire_report(tree, "make pc", env=False, empty_range=False)   # the plain mode, exact output: no range field
     brief.write_text("# Task m7-x\nFix the tooling.\n")
     assert rp.main([str(p), "--brief", str(brief)]) == 0
     assert capsys.readouterr().out == (

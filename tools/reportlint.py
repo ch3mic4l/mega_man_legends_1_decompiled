@@ -2102,6 +2102,22 @@ def h13_gate_log(log, tree, tip):
     return "ok", rev, steps
 
 
+def report_only_range(lines, tree, tok):
+    """True when the `Review range:` field TOK (`A..B`) is a declared report-only range (m7-retrotool35, retro 2026-12-19 #2): it
+    carries the `(empty: report only)` marker and its two ends are one revision: the same text, or, with a TREE, the same commit
+    when both resolve. Anything else (no marker, two revisions, an end that does not resolve) is False: [H13] then wants a tip gate,
+    and [M1] judges a marker on a range that is not one revision."""
+    if not empty_range_marked(lines):
+        return False
+    a, b = tok.split("..", 1)
+    if a == b:
+        return True
+    if not tree:
+        return False
+    ra = checksummary.resolve(tree, a)
+    return bool(ra) and ra == checksummary.resolve(tree, b)
+
+
 def tip_gate_fails(lines, tree, tip, in_fence, status, fetch=None, submitted=None):
     """[H13] (--pre-review; m7-retrotool34, retro 2026-12-18 #2): every FAIL step of the tip gate the report cites for the TIP is a
     finding unless a report line that names the step cites a ruling (RULING_RE, the [H12] form). The cited gate jobs are the MJS
@@ -2113,7 +2129,8 @@ def tip_gate_fails(lines, tree, tip, in_fence, status, fetch=None, submitted=Non
     6-hex suffix is random, so two jobs of one second have no order by id; m7-retrotool34fix1). When the order cannot be told (a
     record or its time missing, or equal times) the FAIL stands (fail closed) and its finding says why. Fails closed: a log that
     cannot be read or parsed, a report with a `Review range:` that cites no tip gate job, and cited tip gates none of which ran
-    at TIP are each a GAP finding. Not for a BLOCKED report."""
+    at TIP are each a GAP finding. Not for a BLOCKED report. A report-only range (report_only_range: the marker and one revision;
+    m7-retrotool35) holds no commit and needs no tip gate; a tip gate it does cite is still read."""
     if status and status.group(1) == "BLOCKED":
         return []
     fetch = fetch or (lambda jid: checksummary.mjs_out("logs", jid))
@@ -2128,6 +2145,8 @@ def tip_gate_fails(lines, tree, tip, in_fence, status, fetch=None, submitted=Non
                 cited.setdefault(jid, i)
     field = range_field(lines)
     if not cited:
+        if field[0] == "valid" and report_only_range(lines, tree, field[1]):
+            return []                     # m7-retrotool35: `BASE..BASE (empty: report only)` holds no commit, so it has no tip to gate
         if field[0] == "valid":
             return [("H13", field[2], "GAP: the report cites no tip gate job (no line naming `tip gate` / `--kind tip` with an MJS "
                      "ID), so the tip gate's steps cannot be read: cite the tip gate's MJS ID(s) on the line that reports it")]
