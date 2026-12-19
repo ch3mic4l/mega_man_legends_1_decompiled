@@ -1420,7 +1420,7 @@ extern u32 St0b_turn_z_variant_handlers[];
  * 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 at 0x18 to 0x34, scales that matrix (ScaleMatrix with 0x1000 on each axis), builds a local matrix with 0x1000 on the diagonal and 0 elsewhere,
  * RotMatrixZ(the halfword at 0x0C, &m) on it, and MulMatrix(the matrix at 0x18, &m). */
 /* FAKEMATCH(frame-pad): the two unused frame locals give the original's 152 B frame (sp+28..39 and sp+72..135 unused); its frame sibling is in another overlay (refused 2026-11-04, 2026-11-07: same-file sibling only) */
-void Stg_turn_z_variant_update(ObjHdr *h) {
+void Stg_turn_z_variant_update(ObjHdr *variant_actor) {
     VECTOR scale;
     /* unused frame slot shared with the sibling functions st0c:Stg_turn_z_variant_update (in other stage overlays): the same 152 B frame, registers saved at sp+16/20/24/40/48/56/136/140/144/148, unused local area sp+28..39, sp+72..135 */
     s32 pad1[2]; /* unused frame locals: the original frame is 0x48 bytes larger than the locals it uses (8 bytes between scale and m, 0x40 above m) */
@@ -1429,23 +1429,23 @@ void Stg_turn_z_variant_update(ObjHdr *h) {
     s32 pad2[16];
     MATRIX *mat;
 
-    if (((StgRec *)h)->f08 == 0) {
-        ((StgRec *)h)->f00 |= 4;
-        Table_lookup_entry_stage((u8 *)h, &((StgRec *)h)->f03);
-        *(s16 *)((u8 *)h + 0x10) = 0; /* PS1-layout */
-        ((StgRec *)h)->f40 = 0x808080;
-        ((StgRec *)h)->f08 = ((StgRec *)h)->f08 + 1;
+    if (((StgRec *)variant_actor)->f08 == 0) {
+        ((StgRec *)variant_actor)->f00 |= 4;
+        Table_lookup_entry_stage((u8 *)variant_actor, &((StgRec *)variant_actor)->f03);
+        *(s16 *)((u8 *)variant_actor + 0x10) = 0; /* PS1-layout */
+        ((StgRec *)variant_actor)->f40 = 0x808080;
+        ((StgRec *)variant_actor)->f08 = ((StgRec *)variant_actor)->f08 + 1;
     }
-    PS1_FN(StgFn, St0b_turn_z_variant_handlers[((StgRec *)h)->f03])((StgRec *)h);
-    mat = (MATRIX *)((u8 *)h + 0x18); /* PS1-layout: matrix view at +0x18 (8 words) */
-    *(u32 *)((u8 *)h + 0x18) = 0x1000; /* PS1-layout */
-    ((StgRec *)h)->f1C = 0;
-    ((StgRec *)h)->f20 = 0x1000;
-    ((StgRec *)h)->f24 = 0;
-    ((StgRec *)h)->f28 = 0x1000;
-    ((StgRec *)h)->f2C = 0;
-    ((StgRec *)h)->f30 = 0;
-    ((StgRec *)h)->f34 = 0;
+    PS1_FN(StgFn, St0b_turn_z_variant_handlers[((StgRec *)variant_actor)->f03])((StgRec *)variant_actor);
+    mat = (MATRIX *)((u8 *)variant_actor + 0x18); /* PS1-layout: matrix view at +0x18 (8 words) */
+    *(u32 *)((u8 *)variant_actor + 0x18) = 0x1000; /* PS1-layout */
+    ((StgRec *)variant_actor)->f1C = 0;
+    ((StgRec *)variant_actor)->f20 = 0x1000;
+    ((StgRec *)variant_actor)->f24 = 0;
+    ((StgRec *)variant_actor)->f28 = 0x1000;
+    ((StgRec *)variant_actor)->f2C = 0;
+    ((StgRec *)variant_actor)->f30 = 0;
+    ((StgRec *)variant_actor)->f34 = 0;
     /* matching form: the scale is stored z, y, x (the original's store order) */
     scale.vz = 0x1000;
     scale.vy = 0x1000;
@@ -1460,7 +1460,7 @@ void Stg_turn_z_variant_update(ObjHdr *h) {
     m.t[0] = 0;
     m.t[1] = 0;
     m.t[2] = 0;
-    RotMatrixZ(*(s16 *)((u8 *)h + 0xC), &m); /* PS1-layout */
+    RotMatrixZ(*(s16 *)((u8 *)variant_actor + 0xC), &m); /* PS1-layout */
     MulMatrix(mat, &m);
 }
 
