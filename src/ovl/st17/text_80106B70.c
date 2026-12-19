@@ -52,7 +52,8 @@ extern u8 D_800C4C48[];
 
 /* Group 6 mode 1 selects two scripts and changes from clip 4 to clip 5.
  * In the final mode, four animation frame cues write the top byte of the scene state. */
-/* FAKEMATCH(ps1-split, edited body): the scene byte +7 (the top byte of SceneRec f04, the state word) goes in through PS1_SET_WORD_BYTE (a byte store inside a declared word, R1, user 2026-11-19); byte +9 and the counter word as SceneRec f09 / f10 (no hand casts); functest st17_St17_group_06_step_scene_scripts */
+/* The scene bytes +7 and +9 and the counter word are SceneRec f07 / f09 / f10 (plain stores and reads since m7-frenb1's SceneRec retype; MATCHING
+ * since m7-frenb1fix1). Functest st17_St17_group_06_step_scene_scripts. */
 void St17_group_06_step_scene_scripts(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgTabRec *tab;
