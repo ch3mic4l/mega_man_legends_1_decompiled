@@ -40,6 +40,31 @@ def test_array_against_scalar_conflicts():
     assert conflicts("extern u8 D_80100000[];\n", "extern u8 D_80100000;\n") != []
 
 
+def test_extern_asm_label_keeps_the_c_name_and_shape():
+    first = 'extern u32 Head __asm__("Bank");\n'
+    second = 'extern u8 Slots[4] __asm__("Bank");\n'
+    assert xdeclcheck.decls(first + second) == {("Head", ("v", "u32", ())), ("Slots", ("v", "u8", ("4",)))}
+    assert not conflicts(first, second)
+    assert conflicts(first, "extern s32 Head;\n")
+    assert conflicts(second, "extern u8 Slots[5];\n")
+    assert not conflicts(second, "extern u8 Slots[];\n")
+    assert xdeclcheck.declaration_counts(first * 2) == {("Head", ("v", "u32", ())): 2}
+    assert xdeclcheck.declaration_lints(first, first * 2, "src/main/a.c")[0].startswith("Head: declared 2 times")
+
+
+def test_ps1exact_distinct_prototypes_remain_checked_when_the_guard_moves():
+    pc = "void Visit(u32 *a, s16 *keep); /* PC state */\n"
+    ps1 = "void Visit(u32 *a);\n"
+    text = ("#ifdef NON_MATCHING\n" + pc + "void Step(void) {}\n#else\n" + ps1
+            + "/* PS1EXACT(M11): the PS1 callee retains its own state. */\nvoid Step(void) {}\n#endif\n")
+    assert not xdeclcheck.declaration_lints("", text, "src/main/a.c")
+    assert conflicts(text, "void Visit(u32 *a);\n")  # both signatures still participate in cross-file checks
+    together = text.replace(ps1, "").replace(pc, pc + ps1)
+    assert "Visit" not in xdeclcheck.inherited_declaration_names(text, together)
+    hits = xdeclcheck.declaration_lints(text, together, "src/main/a.c")
+    assert len(hits) == 1 and hits[0].startswith("Visit: declared 2 times (lines 2, 3)")
+
+
 def test_prototypes_compare_by_parameter_types_not_names():
     assert conflicts("void func_80100000(s32 a);\n", "void func_80100000(s32 b);\n") == []
     assert conflicts("void func_80100000(s32 a);\n", "void func_80100000(u8 *b);\n") != []
