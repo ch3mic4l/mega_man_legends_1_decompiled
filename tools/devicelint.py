@@ -4091,7 +4091,7 @@ def lint_range(args):
     base, head = args[0], args[1] if len(args) == 2 else "HEAD"
     import shutil
     import tempfile
-    tmp = tempfile.mkdtemp(prefix="devicelint-")
+    tmp, baseline = tempfile.mkdtemp(prefix="devicelint-"), None
     try:
         for c in (base, head):
             git_out("rev-parse", "--verify", "--quiet", c + "^{commit}")
@@ -4102,6 +4102,9 @@ def lint_range(args):
         if tar.returncode == 0:
             subprocess.run(["tar", "-x", "-C", tmp], input=tar.stdout, check=True)
         total, accepted, baseline = 0, lint_accepted.Accepted(), lint_accepted.Baseline()
+        # m7-lintrename1: a finding the comparison base already had on the same body, or on one the range only renamed (the
+        # shared rename proof), is inherited: lint_accepted.RangeBase
+        baseline.range_base = lint_accepted.RangeBase(".", base)
         head_sha = git_out("rev-parse", "--verify", head + "^{commit}").strip()
         for p in sorted(n for n in names if n.endswith(".c") and ps1_source(n)):
             try:
@@ -4115,13 +4118,16 @@ def lint_range(args):
             for h in lint_source(old or None, new, os.path.join(tmp, "include"), range_mode=True, path=p):
                 if not report(p, h, new, accepted, baseline, head_sha):
                     total += 1
-        print(f"devicelint --range: {total} finding(s){lint_accepted.skipped_note(baseline.skipped)}", file=sys.stderr)
+        print(f"devicelint --range: {total} finding(s){lint_accepted.skipped_note(baseline.skipped)}"
+              f"{lint_accepted.inherited_note(baseline)}", file=sys.stderr)
         return 1 if total else 0
     except (RuntimeError, OSError, subprocess.CalledProcessError, lint_accepted.LoadError) as e:
         print(f"devicelint --range: {e}", file=sys.stderr)
         return 2
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+        if baseline is not None and baseline.range_base is not None:
+            baseline.range_base.close()
 
 
 def report(path, h, source_text, accepted, baseline=None, head=None):

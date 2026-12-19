@@ -53,7 +53,7 @@ or source that established it). The fix is a view that covers the bytes (a bigge
 record, never an untouched tag: the `/* PS1-layout */` tag does NOT waive an extent hit. `extentlint.py --selftest` runs the wave 13 and 14 recall cases and their
 fixed forms. Check 3e rejects an s32/s16 pointer cast in a Math_round_fixed_to_s16 argument, including tagged casts: this callee indexes three elements of
 each argument, so callers must pass real arrays (typically a motion/position view's `.values` member)."""
-import difflib, os, re, sys
+import contextlib, difflib, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fieldmacros  # noqa: E402  (StgRec's field-list regions, m7-rectype1)
@@ -129,6 +129,23 @@ def _root():
     if ROOT_OVERRIDE:
         return ROOT_OVERRIDE
     return os.getcwd() if os.path.isdir(os.path.join(os.getcwd(), "include", "ovl")) else ROOT
+
+
+@contextlib.contextmanager
+def at_root(root):
+    """Lint against the `include/` under `root` (m7-lintrename1: the range base's headers), then restore the caller's: ROOT_OVERRIDE
+    and the header struct table BY_STRUCT (which header_fields fills from the root's headers) are saved and put back, so the base's
+    record layouts never leak into the head's verdict."""
+    global ROOT_OVERRIDE
+    was, saved = ROOT_OVERRIDE, {k: dict(v) for k, v in BY_STRUCT.items()}
+    ROOT_OVERRIDE = root
+    BY_STRUCT.clear()
+    try:
+        yield
+    finally:
+        ROOT_OVERRIDE = was
+        BY_STRUCT.clear()
+        BY_STRUCT.update(saved)
 
 
 def header_fields():
@@ -2312,7 +2329,7 @@ def lint_range(args):
         print("usage: extentlint.py --range A B", file=sys.stderr)
         return 2
     a, b = args
-    tmp = tempfile.mkdtemp(prefix="extentlint-")
+    tmp, baseline = tempfile.mkdtemp(prefix="extentlint-"), None
     try:
         try:
             for c in (a, b):
@@ -2332,6 +2349,13 @@ def lint_range(args):
         ROOT_OVERRIDE = tmp
         import filecut, lint_accepted
         total, baseline = 0, lint_accepted.Baseline()
+        try:
+            # m7-lintrename1: a hit the comparison base already had on the same body, or on one the range only renamed (the
+            # shared rename proof), is inherited: lint_accepted.RangeBase
+            baseline.range_base = lint_accepted.RangeBase(".", a)
+        except lint_accepted.LoadError as e:
+            print(f"extentlint --range: {e}", file=sys.stderr)
+            return 2
         cuts = filecut.cut_texts(lambda *c: git_out(*c).stdout, a, b)       # a file cut out of another: its moved functions are not new
         head_sha = git_out("rev-parse", "--verify", b + "^{commit}").stdout.strip()
         for p in names:
@@ -2362,10 +2386,13 @@ def lint_range(args):
                     continue
                 print(f"LINT {p}: {h}")
                 total += 1
-        print(f"extentlint --range: {total} hit(s){lint_accepted.skipped_note(baseline.skipped)}", file=sys.stderr)
+        print(f"extentlint --range: {total} hit(s){lint_accepted.skipped_note(baseline.skipped)}"
+              f"{lint_accepted.inherited_note(baseline)}", file=sys.stderr)
         return 1 if total else 0
     finally:
         ROOT_OVERRIDE = None
+        if baseline is not None and baseline.range_base is not None:
+            baseline.range_base.close()
         shutil.rmtree(tmp, ignore_errors=True)
 
 

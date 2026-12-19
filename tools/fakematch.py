@@ -4421,7 +4421,7 @@ def main(argv=None):
         return 0
     total = 0
     reg = "src/pc/functest/main.c"
-    head = None
+    head = base = None
     if args.range:
         # Every FAKEMATCH function of the HEAD tree (not only the files the range changed) must have a registry row at HEAD: a
         # later commit that drops only the row, and a promotion of a function that never had one, are both findings.
@@ -4458,6 +4458,15 @@ def main(argv=None):
     tmp = None
     if args.range:
         print(f"range acceptance config (working tree): {os.path.abspath(accepted.path)}", file=sys.stderr)
+        try:
+            # m7-lintrename1: a finding the comparison base already had on the same body, or on one the range only renamed (the
+            # shared rename proof), is inherited: lint_accepted.RangeBase (its base tree is removed at exit). Not with
+            # --all-bodies, which re-judges every body under the current rules on purpose.
+            if not args.all_bodies:
+                baseline.range_base = lint_accepted.RangeBase(".", diff_base)
+        except lint_accepted.LoadError as e:
+            print(f"fakematch: {e}", file=sys.stderr)
+            return 2
         # The layouts of the reviewed revision, not of the working tree: a later header edit must not change an old commit's verdict.
         tmp = tempfile.TemporaryDirectory(prefix="fakematch-")
         tar = subprocess.run(["git", "archive", head, "include"], capture_output=True)
@@ -4473,7 +4482,7 @@ def main(argv=None):
     for msg in scoped_split_problems(head, include_dir=inc):
         print(msg)
         total += 1
-    in_scope = judged = 0
+    counts = [0, 0]
     if args.range:
         # m7-fmrange1: the body check judges only the marked functions the range adds or changes (body_changed); a range that
         # changes a rule file says so in one line (not a finding: --all-bodies re-judges every body under the new rules).
@@ -4491,6 +4500,30 @@ def main(argv=None):
             print(f"ACCEPTED ({hit}): {path}: {msg}" if hit else f"{path}: {msg}")
             if not hit:
                 total += 1
+    try:
+        total = _check_files(args, files, read, diff_base if args.range else None, inc, head, base, old, new, accepted, baseline,
+                             devicelint, lint_accepted, total, counts)
+    except lint_accepted.LoadError as e:
+        # m7-lintrename1: the baseline or the range base could not be read (a failed git command, a lint that raised on the base
+        # text): no verdict, never a clean one
+        print(f"fakematch: {e}", file=sys.stderr)
+        return 2
+    in_scope, judged = counts
+    if tmp is not None:
+        tmp.cleanup()
+    if args.range:
+        how = "every marked function (--all-bodies)" if args.all_bodies else "the ones the range adds or changes"
+        print(f"body check: {judged} of {in_scope} FAKEMATCH function(s) judged ({how})", file=sys.stderr)
+    print(f"fakematch --check: {total} finding(s){lint_accepted.skipped_note(baseline.skipped)}"
+          f"{lint_accepted.inherited_note(baseline)}", file=sys.stderr)
+    return 1 if total else 0
+
+
+def _check_files(args, files, read, diff_base, inc, head, base, old, new, accepted, baseline, devicelint, lint_accepted, total,
+                 counts):
+    """The per-file part of `--check` (split out by m7-lintrename1 so one handler turns a LoadError into exit 2); returns the new
+    total and leaves [in_scope, judged] in `counts`."""
+    in_scope = judged = 0
     for p in files:
         p = os.path.normpath(p)
         text = read(p)
@@ -4561,21 +4594,13 @@ def main(argv=None):
             notices, trace = [], {}
             for msg in body_findings(p, func, text, head, notices=notices, base=base, trace=trace):
                 # The accepted-findings list (config/lint_accepted.yaml, m7-linttool1fix2): only an exact listed history finding.
-                try:
-                    hit = accepted.history(p, func, msg, trace)
-                except lint_accepted.LoadError as e:
-                    print(f"fakematch: {e}", file=sys.stderr)
-                    return 2
+                hit = accepted.history(p, func, msg, trace)        # a LoadError: exit 2 (main's handler)
                 if hit:
                     print(f"ACCEPTED ({hit}): {p}: {msg}")
                     continue
                 # the baseline (config/lint_baseline/, user 2026-11-26 "Baseline them"): master's finding on a body that is unchanged
                 # or a proven rename, its causal commits kept (tools/lint_accepted.py)
-                try:
-                    bid = baseline.match("fakematch", "fakematch history", p, func, msg, text, head, commits=trace.get("commits"))
-                except lint_accepted.LoadError as e:
-                    print(f"fakematch: {e}", file=sys.stderr)
-                    return 2
+                bid = baseline.match("fakematch", "fakematch history", p, func, msg, text, head, commits=trace.get("commits"))
                 if bid:
                     print(f"BASELINE ({bid}): {p}: {msg}")
                     continue
@@ -4591,13 +4616,8 @@ def main(argv=None):
             else:
                 print(f"{p}: {func}: FAKEMATCH function has no functest registry row (it must keep its functest)")
             total += 1
-    if tmp is not None:
-        tmp.cleanup()
-    if args.range:
-        how = "every marked function (--all-bodies)" if args.all_bodies else "the ones the range adds or changes"
-        print(f"body check: {judged} of {in_scope} FAKEMATCH function(s) judged ({how})", file=sys.stderr)
-    print(f"fakematch --check: {total} finding(s){lint_accepted.skipped_note(baseline.skipped)}", file=sys.stderr)
-    return 1 if total else 0
+    counts[:] = [in_scope, judged]
+    return total
 
 
 if __name__ == "__main__":

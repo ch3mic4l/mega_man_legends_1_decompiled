@@ -1,0 +1,310 @@
+"""m7-lintrename1: the range lints (devicelint, extentlint, fakematch --check --range) carry a finding their comparison base already
+had across steps the shared rename proof accepts (tools/lint_accepted.py, RangeBase), and only those.
+
+Each case builds a small git repository with no baseline files at all: commit BASE holds a finding, later commits are range-checked
+against BASE. A pure rename ([sym], scoped symbol row) or a comment-only edit keeps the base's finding inherited; a body edit, an
+unproven rename, a new function and another text count. The unit cases cover the contract matrix: identity (the resolved base sha, the
+tool, the rule, the path, the function the walk reaches), fail closed (every read of the base that fails is a LoadError, exit 2),
+child exit statuses (git rev-parse, git show, git archive / tar), the oracle (the base's findings, never the head's) and the git
+revision forms RangeBase accepts."""
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import lint_accepted  # noqa: E402
+
+TOOLS = ROOT / "tools"
+BODY = ("    u8 *g = (u8 *)a + 0x348;\n    if (a->f03 == 2) {\n        func_8002F9C4(a);\n        return;\n    }\n"
+        "    a->f56 = g[0];\n    func_8002F9C4(a);\n}\n")
+SRC = "/* st05 */\nvoid func_8002F9C4(StgRec *a);\n\nvoid func_80101000(StgRec *a) {\n" + BODY
+UNIT = "src/ovl/st05/text.c"
+SYMS = "func_8002F9C4 = 0x8002F9C4;\n"
+NAMED_SYMS = SYMS + "Stg_test_hold = 0x80101000;\n"
+
+
+def run(cwd, *args, ok=(0,)):
+    r = subprocess.run(list(args), cwd=cwd, capture_output=True, text=True)
+    assert r.returncode in ok, r.stdout + r.stderr
+    return r
+
+
+def commit(repo, files, msg):
+    for path, text in files.items():
+        p = repo / path
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+    run(repo, "git", "add", "-A")
+    run(repo, "git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", msg)
+    return run(repo, "git", "rev-parse", "HEAD").stdout.strip()
+
+
+def py(repo, tool, *args, ok=(0, 1)):
+    return run(repo, sys.executable, str(TOOLS / tool), *args, ok=ok)
+
+
+@pytest.fixture
+def repo(tmp_path):
+    run(tmp_path, "git", "init", "-q")
+    (tmp_path / "include").mkdir()
+    (tmp_path / "include/common.h").write_text("/* empty */\n")
+    base = commit(tmp_path, {UNIT: SRC, "config/symbols.us.ovl.st05.txt": SYMS}, "base")
+    return tmp_path, base
+
+
+def named(src=SRC):
+    return {UNIT: src.replace("void func_80101000", "/* What it does. */\nvoid Stg_test_hold"),
+            "config/symbols.us.ovl.st05.txt": NAMED_SYMS}
+
+
+def tag(base):
+    return f"BASELINE (range-base@{base[:12]})"
+
+
+# --- devicelint --------------------------------------------------------------------------------------------------------------------
+
+def test_devicelint_inherits_a_base_finding_over_a_proved_rename(repo):
+    repo, base = repo
+    head = commit(repo, named(), "[sym] st05: name it")
+    r = py(repo, "devicelint.py", "--range", base, head)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert tag(base) + ": src/ovl/st05/text.c:" in r.stdout and ": Stg_test_hold: [D7 early-address]" in r.stdout
+    assert ("devicelint --range: 0 finding(s), 1 baseline finding(s) skipped (1 of them inherited from the range base)"
+            in r.stderr), r.stderr
+
+
+@pytest.mark.parametrize("files,why", [
+    ({UNIT: SRC.replace("a->f03 == 2", "a->f03 == 3")}, "a body edit, same finding text"),
+    ({UNIT: SRC.replace("void func_80101000", "void Stg_test_hold")}, "a rename with no symbol row"),
+    ({**named(SRC.replace("a->f03 == 2", "a->f03 == 4"))}, "a proved rename plus a body edit"),
+])
+def test_devicelint_counts_what_the_proof_refuses(repo, files, why):
+    repo, base = repo
+    head = commit(repo, files, "[sym] st05: " + why)
+    r = py(repo, "devicelint.py", "--range", base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, why + "\n" + r.stdout + r.stderr
+
+
+def test_devicelint_counts_a_new_function(repo):
+    repo, base = repo
+    head = commit(repo, {UNIT: SRC + "\nvoid func_80101100(StgRec *a) {\n" + BODY}, "add a twin")
+    r = py(repo, "devicelint.py", "--range", base, head)
+    assert r.returncode == 1 and ": func_80101100: [D7 early-address]" in r.stdout and "BASELINE" not in r.stdout, r.stdout
+
+
+def test_devicelint_counts_an_edit_then_a_restore_before_a_rename(repo):
+    """Every step after the base is proved on its own: an edit and its restore are two unproved steps."""
+    repo, base = repo
+    commit(repo, {UNIT: SRC.replace("a->f03 == 2", "a->f03 == 3")}, "edit")
+    commit(repo, {UNIT: SRC}, "restore")
+    head = commit(repo, named(), "[sym] st05: name it")
+    r = py(repo, "devicelint.py", "--range", base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+# --- extentlint --------------------------------------------------------------------------------------------------------------------
+
+EX_SRC = (SRC.replace("    a->f56 = g[0];", "    a->f56 = *((u8 *)a + 0xEC);").replace("(StgRec *a) {", "(StgRec *arg0) {")
+          .replace("a->", "arg0->").replace("(a)", "(arg0)").replace("(u8 *)a ", "(u8 *)arg0 "))
+
+
+def test_extentlint_inherits_a_base_hit_over_a_proved_rename(repo):
+    repo, _ = repo
+    base = commit(repo, {UNIT: EX_SRC}, "a byte view without its tag")
+    head = commit(repo, {UNIT: EX_SRC.replace("void func_80101000", "/* a comment */\nvoid Stg_test_hold").replace("arg0", "rec"),
+                         "config/symbols.us.ovl.st05.txt": NAMED_SYMS}, "[sym] st05: name it")
+    r = py(repo, "extentlint.py", "--range", base, head)
+    assert r.returncode == 0 and tag(base) + ": LINT src/ovl/st05/text.c: line " in r.stdout, r.stdout + r.stderr
+    assert "extentlint --range: 0 hit(s), 2 baseline finding(s) skipped (2 of them inherited from the range base)" in r.stderr
+    edit = commit(repo, {UNIT: (repo / UNIT).read_text().replace("== 2", "== 5")}, "edit")
+    r = py(repo, "extentlint.py", "--range", base, edit)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+def test_extentlint_counts_a_hit_the_base_did_not_have(repo):
+    """The oracle is the base's own lint, never the head's: a byte view the range adds counts, with the renames around it."""
+    repo, _ = repo
+    base = commit(repo, {UNIT: EX_SRC.replace("*((u8 *)arg0 + 0xEC)", "arg0->f56")}, "typed")
+    head = commit(repo, {UNIT: EX_SRC.replace("arg0", "rec"), "config/symbols.us.ovl.st05.txt": NAMED_SYMS},
+                  "[sym] st05: name the parameter")
+    r = py(repo, "extentlint.py", "--range", base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+    assert any(l.startswith("LINT src/ovl/st05/text.c: line ") and "0xEC" in l for l in r.stdout.splitlines()), r.stdout
+
+
+def test_extentlint_at_root_restores_the_callers_headers(tmp_path):
+    import extentlint
+    extentlint.BY_STRUCT.clear()
+    extentlint.BY_STRUCT["Head"] = {"f00": 4}
+    extentlint.ROOT_OVERRIDE = "/head"
+    try:
+        with pytest.raises(RuntimeError):
+            with extentlint.at_root(str(tmp_path)):
+                assert extentlint.ROOT_OVERRIDE == str(tmp_path) and extentlint.BY_STRUCT == {}
+                extentlint.BY_STRUCT["Base"] = {"f00": 2}
+                raise RuntimeError("a lint that fails on the base")
+        assert extentlint.ROOT_OVERRIDE == "/head" and extentlint.BY_STRUCT == {"Head": {"f00": 4}}
+    finally:
+        extentlint.ROOT_OVERRIDE = None
+        extentlint.BY_STRUCT.clear()
+
+
+# --- fakematch ---------------------------------------------------------------------------------------------------------------------
+
+MARK = "/* FAKEMATCH(D7): a pointer held across a call (refused 2026-11-02) */\n"
+
+
+def history_repo(tmp_path):
+    """A promotion whose body is not the FUNCTIONAL one it replaced: a history finding at P (no baseline file)."""
+    run(tmp_path, "git", "init", "-q")
+    fun = ("#ifdef NON_MATCHING\nvoid func_80101000(StgRec *arg0) {\n    arg0->f04 = 1;\n}\n#else\n"
+           "INCLUDE_ASM(\"x\", func_80101000);\n#endif\n")
+    commit(tmp_path, {UNIT: fun, "src/pc/functest/main.c": '} tests[] = {\n    {"st05_func_80101000", t},\n',
+                      "config/symbols.us.ovl.st05.txt": SYMS, "include/common.h": "\n"}, "base")
+    promoted = MARK + "void func_80101000(StgRec *arg0) {\n    arg0->f04 = 2;\n}\n"
+    return commit(tmp_path, {UNIT: promoted}, "promote"), promoted
+
+
+def test_fakematch_inherits_a_history_finding_over_a_proved_rename(tmp_path):
+    p, promoted = history_repo(tmp_path)
+    commit(tmp_path, {UNIT: promoted.replace("arg0", "rec")}, "[sym] st05: name the parameter")
+    r = py(tmp_path, "fakematch.py", "--check", "--range", p, "src")
+    assert r.returncode == 0 and tag(p) + ": src/ovl/st05/text.c: func_80101000: " in r.stdout, r.stdout + r.stderr
+    assert "(1 of them inherited from the range base)" in r.stderr
+    # --all-bodies re-judges every body on purpose: no range-base carry
+    r = py(tmp_path, "fakematch.py", "--check", "--range", p, "--all-bodies", "src")
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("subject,edit", [
+    ("rename the parameter", lambda t: t.replace("arg0", "rec")),                     # no [sym] commit: no proved step
+    ("[sym] st05: an edit", lambda t: t.replace("= 2;", "= 3;")),                       # a body edit
+])
+def test_fakematch_counts_what_the_proof_refuses(tmp_path, subject, edit):
+    p, promoted = history_repo(tmp_path)
+    commit(tmp_path, {UNIT: edit(promoted)}, subject)
+    r = py(tmp_path, "fakematch.py", "--check", "--range", p, "src")
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+# --- RangeBase: identity, fail closed, exit statuses, revision forms ----------------------------------------------------------------
+
+def test_rangebase_resolves_each_git_revision_form_to_the_full_sha(repo):
+    """Accepted forms (gitrevisions(7)): a full <sha1>, an abbreviated <sha1>, a <refname>, <rev>~<n>, <rev>^; each resolves to the
+    full 40-hex commit id, which alone keys the findings."""
+    repo, base = repo
+    head = commit(repo, named(), "[sym] st05: name it")
+    run(repo, "git", "branch", "-f", "basebranch", base)
+    for form in (base, base[:12], "basebranch", "HEAD~1", "HEAD^"):
+        assert lint_accepted.RangeBase(str(repo), form).sha == base, form
+    assert lint_accepted.RangeBase(str(repo), "HEAD").sha == head
+
+
+@pytest.mark.parametrize("form", ["no-such-ref", "HEAD^{tree}", "HEAD:src/ovl/st05/text.c", "HEAD~9", ""])
+def test_rangebase_refuses_any_other_revision(repo, form):
+    """Refused forms: an unknown name, a tree (<rev>^{tree}), a blob (<rev>:<path>), a revision past the root, an empty string."""
+    repo, _ = repo
+    with pytest.raises(lint_accepted.LoadError, match="not a commit"):
+        lint_accepted.RangeBase(str(repo), form)
+
+
+def test_rangebase_findings_are_keyed_by_the_base_sha(repo):
+    """Identity: the same tool, path and function at another base sha gives that base's findings (an instance is one base)."""
+    repo, base = repo
+    clean = commit(repo, {UNIT: SRC.replace("    func_8002F9C4(a);\n}\n", "}\n").replace(
+        "    u8 *g = (u8 *)a + 0x348;\n", "").replace("    a->f56 = g[0];\n", "")}, "no finding")
+    at_base = lint_accepted.RangeBase(str(repo), base).findings("devicelint", UNIT, "func_80101000")
+    at_clean = lint_accepted.RangeBase(str(repo), clean).findings("devicelint", UNIT, "func_80101000")
+    assert [r for r, _, _ in at_base] == ["D7 early-address"] and "D7 early-address" not in [r for r, _, _ in at_clean]
+
+
+def test_rangebase_entries_filter_by_tool_rule_and_function(repo, monkeypatch):
+    """Identity: only the walked function's findings of the asked tool and rule become entries, id `range-base@<sha12>`."""
+    repo, base = repo
+    head = commit(repo, named(), "[sym] st05: name it")
+    monkeypatch.chdir(repo)
+    rb, b = lint_accepted.RangeBase(str(repo), base), lint_accepted.Baseline(root=str(repo))
+    got = rb.entries(b, "devicelint", "D7 early-address", UNIT, "Stg_test_hold", head)
+    assert [(e["id"], e["function"], e["base"]) for e in got] == [(f"range-base@{base[:12]}", "func_80101000", base)]
+    assert rb.entries(b, "devicelint", "D5 unused-local", UNIT, "Stg_test_hold", head) == []
+    with pytest.raises(lint_accepted.LoadError, match="no base findings for formlint"):
+        rb.entries(b, "formlint", "D7 early-address", UNIT, "Stg_test_hold", head)        # a tool it cannot lint: fail closed
+    assert rb.entries(b, "devicelint", "D7 early-address", UNIT, "No_such_function", head) == []
+    assert rb.entries(b, "devicelint", "D7 early-address", "src/ovl/st05/other.c", "Stg_test_hold", head) == []
+
+
+def test_rangebase_a_failed_git_show_is_a_load_error(repo):
+    repo, base = repo
+    with pytest.raises(lint_accepted.LoadError, match="git show src/ovl/st05/none.c failed"):
+        lint_accepted.RangeBase(str(repo), base).findings("devicelint", "src/ovl/st05/none.c", "f")
+
+
+def test_rangebase_a_failed_include_archive_is_a_load_error(repo, monkeypatch):
+    repo, base = repo
+
+    def fail(root, rev, tmp):
+        raise subprocess.CalledProcessError(2, ["tar", "-x"])
+    monkeypatch.setattr(lint_accepted, "_include", fail)
+    with pytest.raises(lint_accepted.LoadError, match="range base"):
+        lint_accepted.RangeBase(str(repo), base).findings("devicelint", UNIT, "func_80101000")
+
+
+def test_rangebase_a_failed_git_archive_is_a_load_error(repo, monkeypatch):
+    repo, base = repo
+    real = subprocess.run
+
+    def archive_fails(cmd, *a, **k):
+        if list(cmd[:2]) == ["git", "archive"]:
+            return subprocess.CompletedProcess(cmd, 128, b"", b"fatal: archive failed")
+        return real(cmd, *a, **k)
+    monkeypatch.setattr(subprocess, "run", archive_fails)
+    with pytest.raises(lint_accepted.LoadError, match="archive failed"):
+        lint_accepted.RangeBase(str(repo), base).include()
+
+
+def test_rangebase_a_lint_that_raises_on_the_base_is_a_load_error(repo, monkeypatch):
+    import devicelint
+    repo, base = repo
+
+    def boom(*a, **k):
+        raise ValueError("cannot parse")
+    monkeypatch.setattr(devicelint, "lint_source", boom)
+    with pytest.raises(lint_accepted.LoadError, match="devicelint on src/ovl/st05/text.c: ValueError: cannot parse"):
+        lint_accepted.RangeBase(str(repo), base).findings("devicelint", UNIT, "func_80101000")
+
+
+@pytest.mark.parametrize("tool", ["devicelint", "extentlint"])
+def test_each_range_lint_exits_2_when_the_base_cannot_be_read(repo, monkeypatch, capsys, tool):
+    """Fail closed end to end: a range base that raises gives exit 2 with the reason, never 0 (clean) or a silent skip."""
+    repo, base = repo
+    monkeypatch.chdir(repo)
+    monkeypatch.setattr(lint_accepted.RangeBase, "entries", broken)
+    if tool == "devicelint":
+        import devicelint
+        rc = devicelint.lint_range([base, commit(repo, named(), "[sym] st05: name it")])
+    else:
+        import extentlint
+        commit(repo, {UNIT: EX_SRC}, "a byte view")
+        rc = extentlint.lint_range([base, commit(repo, {UNIT: EX_SRC.replace("arg0", "rec")}, "[sym] st05: name the parameter")])
+    err = capsys.readouterr().err
+    assert rc == 2 and "unreadable (test)" in err, err
+
+
+def test_fakematch_exits_2_when_the_base_cannot_be_read(tmp_path, monkeypatch, capsys):
+    import fakematch
+    p, promoted = history_repo(tmp_path)
+    commit(tmp_path, {UNIT: promoted.replace("arg0", "rec")}, "[sym] st05: name the parameter")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(lint_accepted.RangeBase, "entries", broken)
+    monkeypatch.setattr(sys, "argv", ["fakematch.py", "--check", "--range", p, "src"])
+    rc = fakematch.main()
+    err = capsys.readouterr().err
+    assert rc == 2 and "unreadable (test)" in err, err
+
+
+def broken(self, *a):
+    raise lint_accepted.LoadError("range base: unreadable (test)")

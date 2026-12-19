@@ -417,6 +417,7 @@ class Baseline:
         self.root, self.dir, self._entries, self.skipped = root, directory, None, 0
         self._show, self._rev, self._walks, self._steps = {}, {}, {}, {}
         self.taken, self._swaps = set(), set()
+        self.range_base, self.inherited = None, 0     # a RangeBase (`--range`): the findings at the range's comparison base
 
     def entries(self):
         if self._entries is None:
@@ -604,6 +605,16 @@ class Baseline:
         be the entry's exactly, plus only commits of steps `proof` proved rename-only (the exact history key; m7-lintbase1fix #2)."""
         path = os.path.normpath(path)
         cands = [e for e in self.entries() if e["tool"] == tool and e["rule"] == rule and os.path.normpath(e["file"]) == path]
+        got = self._take(cands, tool, rule, path, func, text, head_text, head_rev, commits)
+        if got is None and self.range_base is not None and head_rev:
+            got = self._take(self.range_base.entries(self, tool, rule, path, func, head_rev), tool, rule, path, func, text,
+                             head_text, head_rev, commits)
+            if got is not None:
+                self.inherited += 1
+        return got
+
+    def _take(self, cands, tool, rule, path, func, text, head_text, head_rev, commits):
+        """`match` over the entries `cands`: the id of the first one the shared proof carries to this finding, or None."""
         for e in cands:
             got = self.proof(e, path, func, head_text, head_rev)
             if got is None:
@@ -668,9 +679,137 @@ class Baseline:
         return out
 
 
+class RangeBase:
+    """The findings a range lint's comparison base already had (m7-lintrename1): `Baseline.match`'s second source, after the
+    baseline files. A finding at HEAD on a function whose history walk reaches the range base `sha` is inherited when the same tool
+    gave that function there the same rule and text (its lines counted from the definition) and the shared proof (`_proof`: each
+    step after the base proved rename-only by fakematch's own `body_change`) carries the base body to HEAD's, the text renamed by the
+    proved maps; for fakematch history, the base finding's causal commits plus only proved steps (as for a baseline entry). So a
+    pure rename (a [sym] commit, a shared-header member rename, a proved macro swap) or a comment-only edit in the range never
+    re-reports a finding the base had, and nothing else is carried: an edit the proof refuses, another text, another rule or a
+    function the walk does not follow to the base still counts (fail closed).
+
+    The base findings are each tool's own, at the base revision with the base's own `include/` (`git archive BASE include`):
+    devicelint `lint_source(None, text)` (every function), extentlint `lint("", text)` keyed by `hit_function`, fakematch history
+    `body_findings(..., BASE, base=BASE)` and ps1-split `split_sites`' byte-offset casts. Every failure to read the base (a git
+    command that fails, an archive that does not extract, a lint that raises) is a LoadError: the range lint stops with exit 2, it
+    never reads it as "no finding at the base"."""
+
+    def __init__(self, root, rev):
+        self.root = root
+        sha = (_git(root, "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}") or "").strip()
+        if not re.fullmatch(r"[0-9a-f]{40}", sha):
+            raise LoadError(f"range base {rev}: not a commit")
+        self.sha, self._tmp, self._found = sha, None, {}
+
+    def close(self):
+        import shutil
+        if self._tmp:
+            shutil.rmtree(self._tmp, ignore_errors=True)
+            self._tmp = None
+
+    def include(self):
+        """The directory holding the base's `include/` (extracted once); a failed extraction is a LoadError."""
+        import subprocess
+        import tempfile
+        if self._tmp is None:
+            tmp = tempfile.mkdtemp(prefix="rangebase-")
+            try:
+                _include(self.root, self.sha, tmp)
+            except (LoadError, OSError, subprocess.CalledProcessError) as e:
+                import shutil
+                shutil.rmtree(tmp, ignore_errors=True)
+                raise LoadError(f"range base {self.sha[:12]}: {e}")
+            if not os.path.isdir(os.path.join(tmp, "include")):
+                import shutil
+                shutil.rmtree(tmp, ignore_errors=True)
+                raise LoadError(f"range base {self.sha[:12]}: git archive gave no include/")
+            self._tmp = tmp
+            import atexit
+            atexit.register(self.close)     # every exit path of the range lint, the early `return 2`s included
+        return self._tmp
+
+    def text(self, path, codec="utf-8"):
+        out = _git(self.root, "show", f"{self.sha}:{path}", codec=codec)
+        if out is None:
+            raise LoadError(f"range base {self.sha[:12]}: git show {path} failed")
+        return out
+
+    def findings(self, tool, path, func):
+        """[(rule, text as the tool prints it, causal commits or None)] `tool` gives `func` of `path` at the base."""
+        if tool not in ("devicelint", "extentlint", "fakematch"):
+            raise LoadError(f"range base {self.sha[:12]}: no base findings for {tool}")
+        key = (tool, path, func) if tool == "fakematch" else (tool, path)
+        if key not in self._found:
+            try:
+                self._found[key] = getattr(self, "_" + tool)(path, func)
+            except LoadError:
+                raise
+            except Exception as e:          # a lint that raises on the base text: no verdict, never "no finding"
+                raise LoadError(f"range base {self.sha[:12]}: {tool} on {path}: {type(e).__name__}: {e}")
+        got = self._found[key]
+        return got if tool == "fakematch" else got.get(func, [])
+
+    def _devicelint(self, path, func):
+        import devicelint
+        text, out = self.text(path, "latin-1"), {}
+        for _line, f, rid, msg in devicelint.lint_source(None, text, os.path.join(self.include(), "include"), path=path):
+            out.setdefault(f, []).append((f"{rid} {devicelint.RULE[rid][1]}", msg, None))
+        return out
+
+    def _extentlint(self, path, func):
+        import extentlint
+        text, out = self.text(path), {}
+        overlay = not (path.startswith("src/") and not path.startswith("src/ovl/"))
+        with extentlint.at_root(self.include()):
+            hits = extentlint.lint("", text, overlay=overlay, path=path)
+        for h in hits:
+            f = extentlint.hit_function(text, h)
+            if f:
+                out.setdefault(f, []).append(("LINT", h, None))
+        return out
+
+    def _fakematch(self, path, func):
+        import devicelint
+        import fakematch
+        text, out = self.text(path), []
+        funcs = fakematch.marked(text)
+        if func not in funcs:
+            return out
+        with _InRoot(self.root):
+            if fakematch.SPLIT in funcs[func]:
+                sites = devicelint.split_sites(text, {func}, os.path.join(self.include(), "include")).get(func, [])
+                out += [("ps1-split", f"FAKEMATCH({fakematch.SPLIT}) {msg}: `{site}`", None)
+                        for _line, site, msg in sites if msg.startswith("pointer cast over a byte offset")]
+            trace = {}
+            for msg in fakematch.body_findings(path, func, text, self.sha, notices=[], base=self.sha, trace=trace):
+                out.append(("fakematch history", msg, trace.get("commits")))
+        return out
+
+    def entries(self, baseline, tool, rule, path, func, head_rev):
+        """Baseline-shaped entries (id `range-base@<sha12>`) of the base findings of the function `func` at `head_rev` comes from:
+        its name where `baseline.walk` reaches the base. [] when the walk does not reach it (created, moved in, or INCLUDE_ASM in
+        the range: such a function's findings are new)."""
+        head = baseline.resolve(head_rev)
+        walk = head and baseline.walk(path, func, head, self.sha)
+        if not walk:
+            return []
+        name, codec, out = walk[0], CODEC.get(tool, "utf-8"), []
+        base_text = self.text(path, codec)
+        for r, t, commits in self.findings(tool, path, name):
+            if r != rule:
+                continue
+            e = _entry(tool, r, path, name, t, self.sha, base_text, commits)
+            if e is not None:
+                e["id"] = f"range-base@{self.sha[:12]}"
+                out.append(e)
+        return out
+
+
 SKIPPED_NOTE_FORMAT = ", {count} baseline finding(s) skipped"
 # Non-capturing count: summary readers keep the actual finding count in group 1.
-SKIPPED_NOTE_RE = re.escape(SKIPPED_NOTE_FORMAT).replace(re.escape("{count}"), r"\d+")
+SKIPPED_NOTE_RE = (re.escape(SKIPPED_NOTE_FORMAT).replace(re.escape("{count}"), r"\d+")
+                   + r"(?: \(\d+ of them inherited from the range base\))?")        # inherited_note (m7-lintrename1)
 
 
 def undoes(later, earlier):
@@ -682,6 +821,12 @@ def undoes(later, earlier):
 
 def skipped_note(n):
     return SKIPPED_NOTE_FORMAT.format(count=n)
+
+
+def inherited_note(baseline):
+    """The summary's note of how many of the skipped findings the range base carried (RangeBase), or "" for none."""
+    n = getattr(baseline, "inherited", 0) if baseline is not None else 0
+    return f" ({n} of them inherited from the range base)" if n else ""
 
 
 def stale_line(e):
