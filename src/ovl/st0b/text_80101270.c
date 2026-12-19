@@ -787,7 +787,7 @@ void Stg_scene_run_until_fade_done(StgRec *h) {
         PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)h)->fA4)[1])((StgHdlRec *)h);
     }
     if (Fade_timer == 0) {
-        ((StgHdlRec *)h)->pad0[4] = ((StgHdlRec *)h)->pad0[4] + 1;
+        ((StgHdlRec *)h)->state = ((StgHdlRec *)h)->state + 1;
     }
     Camera_step_scene_script();
     Scene_step_script_record();
