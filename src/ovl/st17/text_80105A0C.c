@@ -569,31 +569,32 @@ void Stg_spark_write_sprite_packet_B524(void *entry, s32 color) {
 
 extern u8 St17_glow_spark_texture_u[];
 
-/* A 16-byte effect entry (PS1-layout: only the fields seen). */
+/* A 16-byte effect entry (PS1-layout: only the fields seen). The st17 view only: st02's StgGlowEnt is
+ * an unrelated 8-byte record. f04 and f08 stay unnamed (meaning not proven). */
 typedef struct {
     u8 pad00[0x4];
-    u8 f04;         /* 0x04 */
-    u8 f05;         /* 0x05 */
-    s16 f06;        /* 0x06 */
-    u16 f08;        /* 0x08 */
-    u16 f0A;        /* 0x0A */
-    s16 f0C;        /* 0x0C */
-    s16 f0E;        /* 0x0E */
+    u8 f04;         /* 0x04: the early writer draws only while it is below 2 */
+    u8 rgb_decay;   /* 0x05: subtracted from each of R, G and B */
+    s16 texture_phase; /* 0x06: >> 2 indexes St17_glow_spark_texture_u */
+    u16 f08;        /* 0x08: packet word 6 */
+    u16 x;          /* 0x0A: packet XY word, low half */
+    s16 y;          /* 0x0C: packet XY word, high half */
+    s16 z;          /* 0x0E: packet word 4 */
 } StgGlowEnt;
 PS1_LAYOUT(StgGlowEnt, 0x10);
 
-/* Fills a glow packet from Effect_take_sprite_primitive(): colour faded by f05, f0A | f0C << 16, f0E, f08,
- * and four words built from id = St17_glow_spark_texture_u[f06 >> 2]. */
+/* Fills a glow packet from Effect_take_sprite_primitive(): colour faded by rgb_decay, x | y << 16, z, f08,
+ * and four words built from id = St17_glow_spark_texture_u[texture_phase >> 2]. */
 void Stg_spark_write_aged_sprite_packet_B524_slot1(void *h, s32 color) {
     StgGlowEnt *glow = (StgGlowEnt *)h;
     u32 id;
     u32 *packet;
 
-    id = St17_glow_spark_texture_u[glow->f06 >> 2];
+    id = St17_glow_spark_texture_u[glow->texture_phase >> 2];
     packet = Effect_take_sprite_primitive();
-    packet[1] = color - glow->f05 * 0x10101;
-    packet[2] = glow->f0A | ((u32)glow->f0C << 16);
-    packet[4] = glow->f0E;
+    packet[1] = color - glow->rgb_decay * 0x10101;
+    packet[2] = glow->x | ((u32)glow->y << 16);
+    packet[4] = glow->z;
     /* Independent packet fields may be stored in this order (11-01 ruling). */
     packet[3] = id | 0x3D480000;
     packet[5] = (id + 0x1F) | 0x4E0000;
@@ -603,7 +604,7 @@ void Stg_spark_write_aged_sprite_packet_B524_slot1(void *h, s32 color) {
     packet[8] = 8;
 }
 
-/* Slot 2 of the packet writer table St17_glow_spark_packet_writers: the Stg_spark_write_aged_sprite_packet_B524_slot1 sprite packet (colour aged by f05, id from St17_glow_spark_texture_u),
+/* Slot 2 of the packet writer table St17_glow_spark_packet_writers: the Stg_spark_write_aged_sprite_packet_B524_slot1 sprite packet (colour aged by rgb_decay, id from St17_glow_spark_texture_u),
  * only while the phase byte f04 < 2 (unsigned). The Stg_spark_write_aged_sprite_packet_early shape, with word 5's constant
  * 0x4E0000 (the ungated writers' value) instead of that family's 0x2E0000. */
 void St17_spark_write_aged_sprite_packet_early(void *h, s32 color) {
@@ -612,11 +613,11 @@ void St17_spark_write_aged_sprite_packet_early(void *h, s32 color) {
     u32 *packet;
 
     if (glow->f04 < 2U) {
-        id = St17_glow_spark_texture_u[glow->f06 >> 2];
+        id = St17_glow_spark_texture_u[glow->texture_phase >> 2];
         packet = Effect_take_sprite_primitive();
-        packet[1] = color - glow->f05 * 0x10101;
-        packet[2] = glow->f0A | ((u32)glow->f0C << 16);
-        packet[4] = glow->f0E;
+        packet[1] = color - glow->rgb_decay * 0x10101;
+        packet[2] = glow->x | ((u32)glow->y << 16);
+        packet[4] = glow->z;
         /* Independent packet fields may be stored in this order (11-01 ruling). */
         packet[3] = id | 0x3D480000;
         packet[5] = (id + 0x1F) | 0x4E0000;
@@ -633,11 +634,11 @@ void Stg_spark_write_aged_sprite_packet_B524_slot3(void *h, s32 color) {
     u32 id;
     u32 *packet;
 
-    id = St17_glow_spark_texture_u[glow->f06 >> 2];
+    id = St17_glow_spark_texture_u[glow->texture_phase >> 2];
     packet = Effect_take_sprite_primitive();
-    packet[1] = color - glow->f05 * 0x10101;
-    packet[2] = glow->f0A | ((u32)glow->f0C << 16);
-    packet[4] = glow->f0E;
+    packet[1] = color - glow->rgb_decay * 0x10101;
+    packet[2] = glow->x | ((u32)glow->y << 16);
+    packet[4] = glow->z;
     /* Independent packet fields may be stored in this order (11-01 ruling). */
     packet[3] = id | 0x3D480000;
     packet[5] = (id + 0x1F) | 0x4E0000;
