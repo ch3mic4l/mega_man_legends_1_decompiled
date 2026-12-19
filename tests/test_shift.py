@@ -1008,7 +1008,9 @@ def test_the_real_lists_rebase_without_an_ambiguous_symbol_and_zero_pads_change_
     # 0x8010xxxx lines it dropped were overlay addresses, "outside" and not counted) and the st0c split (+5: D_800B51D0, D_800B51D4, D_800B55EA, D_800B55EC, D_800B55F4);
     # 465 since main 0x80013420 got its name Title_run_task (-3: st01, st07 and st15 no longer list D_80013420 as an undefined absolute)
     # Main gained one absolute symbol for Player_work_carry at 0x800B5226.
-    assert total["mai"] == 422 and total["shl"] + total["st0"] + total["st1"] + total["sup"] == 465
+    assert total["mai"] == 422
+    # Naming resident symbols lets the overlay linker take 56 more assignments from main.elf (465 - 56).
+    assert total["shl"] + total["st0"] + total["st1"] + total["sup"] == 409
 
 
 # --- splat's own LinkerWriter: the yaml and the script it writes agree, or one of the two tools refuses ----------------
