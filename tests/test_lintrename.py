@@ -143,12 +143,13 @@ CLIP_SRC = EX_SRC.replace("    arg0->f56 = *((u8 *)arg0 + 0xEC);\n", LONG).repla
 @pytest.mark.parametrize("new,carried", [
     ("Nearobj_append_single", True),    # longer: the head's quote is cut sooner, the renamed base text runs on past the cut
     ("Nearobj_append", True),           # one character longer: still past the cut
-    ("Near", False),                    # shorter: the head quote reaches past the base's own cut (tail unknown): counts
+    ("Near", True),                     # shorter: the base linted under the proved callee rename quotes the head's own text
 ])
 def test_extentlint_inherits_a_cut_quote_over_a_callee_rename(repo, new, carried):
     """Class (a) of the lane8 stack (Nearobj_append_single in st0b/st19, 13 of the last 17 extentlint hits): extentlint quotes a
-    source line cut at 90 characters, so a [sym] callee rename that lengthens the name moves the cut. Carried only when the head's
-    cut quote starts the renamed base text; a rename that shortens the line leaves characters the base never quoted: counts."""
+    source line cut at 90 characters, so a [sym] callee rename that lengthens the name moves the cut. A callee (address-name)
+    rename is applied to the base before it is linted (`address_renames`), so the base's quote is cut where the head's is, a
+    shorter name included; a body edit inside the cut still counts."""
     repo, _ = repo
     assert len(LONG.strip()) > 90
     base = commit(repo, {UNIT: CLIP_SRC}, "a long call with a byte view")
@@ -164,6 +165,25 @@ def test_extentlint_inherits_a_cut_quote_over_a_callee_rename(repo, new, carried
     edit = commit(repo, {UNIT: (repo / UNIT).read_text().replace("0x8000", "0x8001")}, "edit inside the cut")
     r = py(repo, "extentlint.py", "--range", base, edit)
     assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("new,carried", [
+    ("record_long", True),              # longer local name: the head's 90-character quote starts the renamed base text
+    ("r", False),                       # shorter: the head quote reaches past the base's own cut (tail unknown): counts
+])
+def test_extentlint_cut_quote_over_a_local_rename(repo, new, carried):
+    """A local (parameter) rename is never applied to the base text before it is linted (globals only), so a lengthening one is
+    carried only by `clipped_equal`, and a shortening one, whose head quote runs past where the base's cut stopped, counts."""
+    repo, _ = repo
+    base = commit(repo, {UNIT: CLIP_SRC}, "a long call with a byte view")
+    head = commit(repo, {UNIT: CLIP_SRC.replace("arg0", new)}, "[sym] st05: name the parameter")
+    r = py(repo, "extentlint.py", "--range", base, head)
+    lines = [l for l in r.stdout.splitlines() if "func_8002F9C4((u8 *)" + new + " + 0x14" in l]
+    assert lines, r.stdout + r.stderr
+    if carried:
+        assert r.returncode == 0 and all(l.startswith(tag(base)) for l in lines), r.stdout + r.stderr
+    else:
+        assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
 
 
 Q = "x" * 80
@@ -542,8 +562,8 @@ def broken(self, *a):
 
 def keyed_lint(old, new, overlay=True, path=None):
     """A stand-in for extentlint rule 4b after the lane8 stack moved it from `D_800B51B0` to `Player_work`: it flags the callee only
-    by its new name `Hold_step`, so the base text (still `func_8002F9C4`) has no hit of its own."""
-    return [f"line {i}: `{l.strip()}` reaches the keyed name" for i, l in enumerate(new.split("\n"), 1) if "Hold_step(" in l]
+    by its new name `Hold_step` at a call (the prototype is no function's line), so the base text (still `func_8002F9C4`) has no hit of its own."""
+    return [f"line {i}: `{l.strip()}` reaches the keyed name" for i, l in enumerate(new.split("\n"), 1) if "Hold_step(a)" in l]
 
 
 def keyed_rename(src=SRC, rows=True):
