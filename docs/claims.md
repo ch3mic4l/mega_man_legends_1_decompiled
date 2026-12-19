@@ -893,6 +893,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-retrotool35fix1 r1: `tools/flowreport.py`, `tests/test_flowreport.py`, `docs/claims.md` (own row); local test: lane tip (orchestrator); reopened for the tip gate fix (`tests/test_flowreport.py`) | released |
 | decomp | m7-retrotool35fix2 r1: `tools/flowreport.py`, `tests/test_flowreport.py`, `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
 | decomp | m7-retrotool35fix3 r1: `tools/flowreport.py`, `tests/test_flowreport.py`, `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
+| lane4 | m7-frenb1fix1 r1: FAKEMATCH findings of field batch 1 (BASE `67d6b8aa6c`): `src/ovl/st00/text_801010C4.c`, `src/ovl/st12/text_801018E8.c`, `src/ovl/st13/text.c`, `src/ovl/st17/text_80106B70.c`, `src/ovl/st08/text_801105AC.c`, `src/ovl/st1d/text_80105FB0.c`, `src/pc/functest/` (the four bodies' tests), `config/lint_baseline/` (fakematch/devicelint rows of the named bodies), `config/lint_accepted.yaml`, `tests/test_lint_baseline.py`, `docs/naming/`, `docs/naming-log/`, `docs/hard/hard-m7-frenb1fix1.md`, `docs/claims.md` (own row) | live |
 
 ## Coordination point: `game_80037534.c`
 
