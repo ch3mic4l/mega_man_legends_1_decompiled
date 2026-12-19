@@ -114,7 +114,7 @@ void St17_step_table_roll_actor(ObjHdr *header) {
         return;
     }
     if (actor->f0D == 0) {
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         return;
     }
     Actor_anim_step_pose(actor);
@@ -153,7 +153,7 @@ void St17_step_timed_model_animation(StgRec *actor) {
         Actor_anim_select_yaw_pose((u8 *)actor, 3, 0);
         break;
     }
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
 
 extern u32 St17_model_actor_states[];
@@ -256,7 +256,7 @@ anim_done:
     } else if (actor->prev_anim_id != (u8)actor->anim_id) {
         Actor_anim_select_yaw_pose((u8 *)actor, (u8)actor->anim_id, 0);
     } else {
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
     }
     /* flags loaded into a local first: inline, the load of the flags halfword comes after the other arguments */
     flags = work->f04;

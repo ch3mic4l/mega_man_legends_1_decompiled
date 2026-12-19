@@ -104,7 +104,7 @@ s32 Contact_probe_and_damage(u8 *record, s32 damage) {
         if (hit_mask > 0 && (hit_mask & 0xFFFF) <= 0x7FFF && (hit_mask & 0xF0000)) {
             Stage_idx_damage(hit_mask, damage);
         }
-        func_8004B414(record);
+        Contact_move_actor(record);
     } else {
         return 0;
     }
@@ -1823,9 +1823,9 @@ void Light_bake_item_faces(u32 *item) {
 
 /* The node address the stage's HED table (include/stagedata.h, STAGE_HED) pairs with the key key: the first record whose key word equals it, going on
  * while the node word of the next record is not 0 (the {0, 0} terminator) and not past 0x800 records; 0 when there is none.
- * MATCHING (m7-farmperm3, a farm permuter best of score 10; the functest src/pc/functest/func_8003AC24.c stays): the table is addressed from the literal at each of the three uses,
+ * MATCHING (m7-farmperm3, a farm permuter best of score 10; the functest src/pc/functest/Stage_hed_find_node.c stays): the table is addressed from the literal at each of the three uses,
  * not through a pointer local (15 differing lines). */
-s32 func_8003AC24(s32 key) {
+s32 Stage_hed_find_node(s32 key) {
     u32 i;
 
     for (i = 0; ((HedRecord *)MEMMAP_PTR(STAGE_HED))[i].node != 0; i++) {
@@ -1840,14 +1840,14 @@ s32 func_8003AC24(s32 key) {
 }
 
 /* Replaces the address word of record `slot` of the IDX records (12 bytes each from STAGE_IDX, the node word at +8: D_8015C008) with the node
- * address func_8003AC24 finds for `key` (0 when the key is not in the HED table) and returns the word it replaced.
+ * address Stage_hed_find_node finds for `key` (0 when the key is not in the HED table) and returns the word it replaced.
  * MATCHING (m7-swfix16; was FUNCTIONAL at 2 differing lines): the record is indexed from the literal address (IdxRecord at STAGE_IDX, the form
  * st00's St00_wait_flag_607_swap_idx_node matched with in m7-swfix14), which assembles to the asm's `addu at,s0,at`; the symbol forms `D_8015C008 + slot * 12`
  * give gas's `addu at,at,s0` (2 differing lines, docs/hard-ptrorder.md). `.venv/bin/python tools/diff.py Stage_idx_swap_node`: MATCH. */
 s32 Stage_idx_swap_node(s32 slot, s32 key) {
     s32 old = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[slot].node;
 
-    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[slot].node = func_8003AC24(key);
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[slot].node = Stage_hed_find_node(key);
     return old;
 }
 
@@ -1868,14 +1868,14 @@ extern s32 Stage_choice_words[]; /* per group, 0x80 words of 2-bit choices for t
 
 extern u32 Stage_choice_node_keys[2][2][4]; /* the 16 keys of Stage_idx_apply_choices's table: [untagged][choice - 1][group] */
 extern s16 D_8015D554[], D_8015D7A0[]; /* two vectors of three halfwords in the stage window */
-s32 func_8003AC24(s32 key);
+s32 Stage_hed_find_node(s32 key);
 s32 Stage_choice_get_for_stage(s32 stage, s32 rec);
 void Stage_choice_setup(void);
 extern u8 Stage_downtown_setup_request[], Stage_city_hall_setup_request[]; /* Game_work +0x64 / +0x65, the timer set-up request bytes (scene.h): unsized, absolute at -G32 */
 
 /* Picks, for each of the 0x800 records of D_8015C008 (see Stage_idx_hed_init; it stops at the first record whose address word is 0), one of four
  * table entries: a 2-bit choice from the stage's choice words (0: the record's halfword +6 to 0; 3: nothing; 1 and 2: the halfword to 0x64 / 0xC8 and the word
- * to an entry of the 16-entry table built from Stage_choice_node_keys by func_8003AC24, the group from bits 15..14 of the word the object's pointer +0x18
+ * to an entry of the 16-entry table built from Stage_choice_node_keys by Stage_hed_find_node, the group from bits 15..14 of the word the object's pointer +0x18
  * names, the choice by the choice and by whether the object is a 0x8100xxxx-tagged one in stage 5 or 6). Before that, in stage 6, two
  * vectors in the stage window are set from Stage_choice_get_for_stage's answers for 0x1C7 and 0x1F8. The first record's word is 1 during the walk and
  * 0 after it. Nothing runs when the stage's group byte Stage_choice_group_by_stage is negative. */
@@ -1898,7 +1898,7 @@ void Stage_idx_apply_choices(void) {
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 2; j++) {
             for (k = 0; k < 4; k++) {
-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+                tbl[i][j][k] = Stage_hed_find_node(Stage_choice_node_keys[i][j][k]);
             }
         }
     }
@@ -1981,7 +1981,7 @@ void Stage_idx_apply_choices(void) {
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 2; j++) {
             for (k = 0; k < 4; k++) {
-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+                tbl[i][j][k] = Stage_hed_find_node(Stage_choice_node_keys[i][j][k]);
             }
         }
     }

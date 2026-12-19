@@ -19,7 +19,7 @@
 #define ANIM_ENTRY(table, n) (*(u32 *)MEMMAP_PTR((table) + (n) * 4))
 
 /* The part of an actor record (PS1-layout) that Actor_anim_start writes and reads: the same fields as ActAnimSel at the first animation's offsets;
- * also the view of the twin ticks Actor_anim_step_primary and func_80032488. */
+ * also the view of the twin ticks Actor_anim_step_primary and Actor_anim_tick_b. */
 typedef struct {
     u8 pad0[0x94];
     u32 anim;  /* PS1 address of the chosen animation's entry table */
@@ -188,7 +188,7 @@ void Actor_anim_step_primary(u8 *actor, u8 unused) {
     s32 entry_test;
     u32 previous_entry;
     u8 *pose_word;
-    /* Unused frame slot shared by sibling func_80032488. Both leave sp+16..23 untouched in their 32-byte frames. */
+    /* Unused frame slot shared by sibling Actor_anim_tick_b. Both leave sp+16..23 untouched in their 32-byte frames. */
     u8 pad[8];
 
     delay = actor[0xA5] - 1; /* PS1-layout */
@@ -292,7 +292,7 @@ void Actor_anim_step_secondary(void *record, s32 mode_or_control, s32 control) {
  * control byte (+3) of the entry at +0x98: -1 restarts the delay from entry byte +1, another negative value jumps to entry
  * (b & 0x7F) of the animation at +0x94, otherwise the next entry. The entry's first word becomes +0xA4. Then calls
  * Actor_anim_unpack_pose (pose reload) and Actor_pose_build_yaw. Called every frame by the stage overlays. */
-void func_80032488(void *arg) {
+void Actor_anim_tick_b(void *arg) {
     u8 *rec = arg;
     s32 entry = ((ActAnimSel1 *)rec)->entry;
     s8 delay; /* a signed byte (as s32: 12 differing lines, 168 B against 176) */
@@ -329,7 +329,7 @@ void func_80032488(void *arg) {
     Actor_pose_build_yaw(rec);
 }
 
-/* The twin of Actor_anim_step_primary and func_80032488 that reloads only the pose (Actor_anim_unpack_pose): counts the delay byte +0xA5 down; at 0 reads the control byte (+3)
+/* The twin of Actor_anim_step_primary and Actor_anim_tick_b that reloads only the pose (Actor_anim_unpack_pose): counts the delay byte +0xA5 down; at 0 reads the control byte (+3)
  * of the entry at +0x98: -1 restarts the delay from the entry's byte +1, another negative value jumps to entry (b & 0x7F) of the animation at +0x94, otherwise
  * the entry 8 bytes on; the entry's first word becomes +0xA4. */
 /* FAKEMATCH(frame-pad): the unused pad[8] gives the original's 32 B frame (ra at sp+24, sp+16..23 and sp+28..31 unused); no function of this file has that frame (refused 2026-11-04, 2026-11-07: same-file sibling only) */

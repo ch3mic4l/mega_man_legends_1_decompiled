@@ -452,7 +452,7 @@ void Stg_spawn_pass(void) {
                                     RotMatrixY((u32)(s32)obj->f0C << 10, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
                                     STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, tile_index, 0);
                                     obj->f2C = IDX_TILES[tile_index].rec.node;
-                                    obj->f30 = func_8003AC24(rows[row].head);
+                                    obj->f30 = Stage_hed_find_node(rows[row].head);
                                 }
                             }
                             count++;
@@ -693,9 +693,9 @@ extern u32 Subcity_spawn_node_key;
  * (Game_stage[0], [1]), it walks the tiles of the scratchpad window and, for each tile index > 0, publishes the tile's node key in Subcity_spawn_node_key and looks at two groups of the
  * entry's rows (row 0 and row 1 of the list, 0x10 bytes each): a group that has not made an object yet and whose head word or key word equals Subcity_spawn_node_key makes two objects
  * (class 0x35, state 5) from its row and the row two places on (rows g, g + 2; f03 0 then 2). When the head word is the one that matched, the object's row first retargets
- * the tile: Subcity_spawn_node_key = the row's head word and the tile's node = func_8003AC24(the row's key). Group 1 compares with Subcity_spawn_node_key as group 0 left it. Each object has
+ * the tile: Subcity_spawn_node_key = the row's head word and the tile's node = Stage_hed_find_node(the row's key). Group 1 compares with Subcity_spawn_node_key as group 0 left it. Each object has
  * its turn f0C and f0D from the row's two kind bytes, a position from the tile plus the row's dx, dz (the y is the tile's), the matrix turned about Y by the turn, the tile index in f44, the tile's
- * node in f2C and func_8003AC24(head) in f30. A group is done once one of its allocations succeeded. */
+ * node in f2C and Stage_hed_find_node(head) in f30. A group is done once one of its allocations succeeded. */
 void Stg_spawn_pass_nodes(void) {
     StgSpawnRow *list = NULL;
     StgSpawnRow *row;
@@ -736,7 +736,7 @@ void Stg_spawn_pass_nodes(void) {
                             row = &list[i];
                             if (match) {
                                 Subcity_spawn_node_key = row->head;
-                                (*PS1_P(u32, STAGE_IDX + 8 + (off))) = func_8003AC24(row->key);
+                                (*PS1_P(u32, STAGE_IDX + 8 + (off))) = Stage_hed_find_node(row->key);
                             }
                             o = (StgRec *)Pool_take_classE0_object();
                             if (o != NULL) {
@@ -761,7 +761,7 @@ void Stg_spawn_pass_nodes(void) {
                                 RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
                                 STG_SET_HALF_PAIR(o->vel_x, o->vel_y, cell, 0);
                                 o->f2C = (*PS1_P(u32, STAGE_IDX + 8 + (off)));
-                                o->f30 = func_8003AC24(row->head);
+                                o->f30 = Stage_hed_find_node(row->head);
                             }
                         }
                     }
@@ -773,7 +773,7 @@ void Stg_spawn_pass_nodes(void) {
                             row = &list[i];
                             if (match) {
                                 Subcity_spawn_node_key = row->head;
-                                (*PS1_P(u32, STAGE_IDX + 8 + (off))) = func_8003AC24(row->key);
+                                (*PS1_P(u32, STAGE_IDX + 8 + (off))) = Stage_hed_find_node(row->key);
                             }
                             o = (StgRec *)Pool_take_classE0_object();
                             if (o != NULL) {
@@ -798,7 +798,7 @@ void Stg_spawn_pass_nodes(void) {
                                 RotMatrixY((u32)(s32)o->f0C << 10, (MATRIX *)((u8 *)o + 0x18) /* PS1-layout */);
                                 STG_SET_HALF_PAIR(o->vel_x, o->vel_y, cell, 0);
                                 o->f2C = (*PS1_P(u32, STAGE_IDX + 8 + (off)));
-                                o->f30 = func_8003AC24(row->head);
+                                o->f30 = Stage_hed_find_node(row->head);
                             }
                         }
                     }

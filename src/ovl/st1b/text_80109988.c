@@ -68,12 +68,12 @@ void Stg_start_animation_6(StgRec *obj) {
 }
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The second copy in st1b (the suffix rule, docs/naming.md). */
-/* Calls Flutter_walk_animation_mode_handlers[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec+0x1C, rec+0x14), func_80032488(rec). Then Stg_trigger_slot6_vertex_scripts(rec). */
+/* Calls Flutter_walk_animation_mode_handlers[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec+0x1C, rec+0x14), Actor_anim_tick_b(rec). Then Stg_trigger_slot6_vertex_scripts(rec). */
 void Stg_step_scheduled_animation_b(StgRec *obj) {
     PS1_FN(StgFn, Flutter_walk_animation_mode_handlers[obj->f09])(obj);
     if (obj->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
     }
     Stg_trigger_slot6_vertex_scripts(obj);
 }

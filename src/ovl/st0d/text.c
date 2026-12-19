@@ -1186,7 +1186,7 @@ void St0d_animation_preview_setup(StgRec *ctl) {
 }
 
 void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void Stg_step_model_row_script_pair_7E(u8 *rec, void *cur);
 extern u32 St0d_scene_model_script_states[];
 extern u8 D_800C4C48[];
@@ -1195,7 +1195,7 @@ typedef void StgFnInit(StgRec *, s32, StgInitA *);
 /* Per frame: copies pos, fix and rot to pos2, fix2 and rot2, sets fAD = fAC, then calls
  * St0d_scene_model_script_states[f08](rec, address of D_800C4C48, sub-record at +0x4E0) and Stg_step_model_row_script_pair_7E(rec, sub).
  * If fAC now differs from fAD, calls Actor_anim_select_yaw_pose(rec, fAC, the halfword at +0x4E2) and returns;
- * otherwise calls func_80032488(obj).
+ * otherwise calls Actor_anim_tick_b(obj).
  */
 /* FAKEMATCH(D7): the +0x4E0 cursor is a raw u8 * + K view held across the handler call and Stg_step_model_row_script_pair_7E and read after them; not a real member, so the 11-08 two-call rule does not cover it (D7, refused 2026-11-02) */
 void Stg_step_scene_model_scripts_and_animation(ObjHdr *obj) {
@@ -1215,7 +1215,7 @@ void Stg_step_scene_model_scripts_and_animation(ObjHdr *obj) {
         Actor_anim_select_yaw_pose((u8 *)obj, (s32)animation, (s32)init->f02);
         return;
     }
-    func_80032488(obj);
+    Actor_anim_tick_b(obj);
 }
 
 void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
@@ -1524,7 +1524,7 @@ typedef void StgFn3(StgRec *, s32 *, StgInitA *);
 /* Per frame. Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC, then calls the
  * handler St0d_boat_shop_actor_kind_handlers[f03](rec, D_800C4C48, the sub-record at +0x4E0) and Stg_step_model_row_script_pair_3F(rec, that
  * sub-record). When fAC now differs from fAD, calls Actor_anim_select_yaw_pose(rec, fAC, the halfword at
- * +0x4E2, StgInitA f02) and returns; otherwise calls func_80032488(h). */
+ * +0x4E2, StgInitA f02) and returns; otherwise calls Actor_anim_tick_b(h). */
 void St0d_run_boat_shop_script_actor(ObjHdr *h) {
     u32 animation;
     StgInitA *init; /* the two-cursor sub-record f4E0, passed unchanged to the handler and to Stg_step_model_row_script_pair_3F (2026-11-08 ruling) */
@@ -1541,7 +1541,7 @@ void St0d_run_boat_shop_script_actor(ObjHdr *h) {
         Actor_anim_select_yaw_pose((u8 *)h, (s32)animation, init->f02);
         return;
     }
-    func_80032488(h);
+    Actor_anim_tick_b(h);
 }
 
 extern u32 St0d_boat_shop_actor_state_handlers[];
@@ -2006,7 +2006,7 @@ void St0d_step_model_row_script_7E(StgRec *, StgInitA *);
  * Per frame. Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC, then calls
  * Stg_step_scene_animation(rec, the address of D_800C4C48, the sub-record at +0x4E0) and St0d_step_model_row_script_7E(rec,
  * that sub-record). When fAC now differs from fAD, calls Actor_anim_select_yaw_pose(rec, fAC, 0) and returns;
- * otherwise calls func_80032488(obj).
+ * otherwise calls Actor_anim_tick_b(obj).
  */
 void St0d_run_scene_animation_actor(ObjHdr *obj) {
     u32 animation;
@@ -2022,7 +2022,7 @@ void St0d_run_scene_animation_actor(ObjHdr *obj) {
         Actor_anim_select_yaw_pose((u8 *)obj, (s32)animation, 0);
         return;
     }
-    func_80032488(obj);
+    Actor_anim_tick_b(obj);
 }
 
 void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);

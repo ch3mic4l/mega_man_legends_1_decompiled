@@ -257,7 +257,7 @@ void Stg_near_actor_init(StgRec *actor) {
 }
 
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 void Hit_queue_test(u8 *, s32, s32, u32);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_selected_mode_set(StgRec *arg0);
@@ -267,8 +267,8 @@ extern u32 St12_near_actor_mode_handlers[];
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
- * mode handler St12_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (Actor_anim_select_yaw_pose) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row St12_near_actor_draw_args[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
+ * mode handler St12_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (Record_height_probe) unless bit 0x20 of f0D is set, starts the new animation (Actor_anim_select_yaw_pose) when fAC
+ * changed or else steps the current one (Actor_anim_tick_b), draws with the three words of the row St12_near_actor_draw_args[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (Hit_queue_test) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -287,14 +287,14 @@ void Stg_near_actor_step(StgRec *actor) {
         }
         PS1_FN(StgFn, St12_near_actor_mode_handlers[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
-            s32 ground_y = func_80048E6C((u8 *)actor);
+            s32 ground_y = Record_height_probe((u8 *)actor);
             actor->pos.y = ground_y;
             actor->f20 = (u32)ground_y << 0x10;
         }
         if (actor->prev_anim_id != (u8)actor->anim_id) { /* (u8) kept on fAC (an s8 field): without it 20 differing lines, 444 -> 452 B */
             Actor_anim_select_yaw_pose((u8 *)actor, (u8)actor->anim_id, 0); /* (u8) kept: without it 8 differing lines, 444 -> 452 B */
         } else {
-            func_80032488(actor);
+            Actor_anim_tick_b(actor);
         }
         if (actor->f00 & 2) {
             Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);
@@ -1634,7 +1634,7 @@ void Stg_actor_slot_run(ObjHdr *obj) {
 
 extern u8 St12_talk_npc_collision_bounds[];
 /* Init of a stage object (kind not known): mask 0x02 of f00, Table_lookup_entry_stage, the scale words and colour 0x4210, f64 = 0x40,
- * f78 = St12_talk_npc_collision_bounds, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
+ * f78 = St12_talk_npc_collision_bounds, the object put on the ground (Record_height_probe, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
  * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c Stg_talk_npc_setup.
  * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
 void Stg_talk_npc_setup(u8 *rec) {
@@ -1650,7 +1650,7 @@ void Stg_talk_npc_setup(u8 *rec) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(St12_talk_npc_collision_bounds);
-    height = func_80048E6C((u8 *)obj);
+    height = Record_height_probe((u8 *)obj);
     obj->pos.y = height;
     obj->f20 = (u32)(s32)(s16)height << 0x10;
     obj->f360 = 0xA;

@@ -82,7 +82,7 @@ extern FtNone *ft_hook_st05__Stg_bind_window_node_to_tile;
 /* the callees of st00's Stg_actor_back_off_and_fire (st00_Stg_actor_back_off_and_fire.c): recording doubles, NULL outside that test */
 typedef void FtMove(u8 *rec, s32 a, s32 b, s32 c);  /* Actor_move_by_heading */
 typedef void FtPosMove(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c); /* Position_add_rotated_offset (st05_Stg_init_support_choice_actor.c) */
-typedef s32 FtProbeRec(u8 *rec);                   /* func_8004B414, func_80048E6C */
+typedef s32 FtProbeRec(u8 *rec);                   /* Contact_move_actor, Record_height_probe */
 typedef void FtSound(s16 id, void *pos);           /* Sound_queue_command_at */
 typedef s32 FtHeight(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* Map_probe_floor, the height probe (Shadow_queue_at_ground.c) */
 typedef u8 *FtAlloc(void);                         /* Pool_take_class60_actor */
@@ -91,8 +91,8 @@ extern FtPosMove *ft_hook_Position_add_rotated_offset;
 /* Memory_copy_blocks32 (include/actorhelpers.h), the 32-byte block copy, as st00 Stg_anim_palette16_step's test records it (st00_Stg_anim_palette16_step.c): a NULL hook calls the production function */
 typedef void FtBlockCopy(void *src, void *dst, s32 blocks);
 extern FtBlockCopy *ft_hook_Memory_copy_blocks32;
-extern FtProbeRec *ft_hook_func_8004B414;
-extern FtProbeRec *ft_hook_func_80048E6C;
+extern FtProbeRec *ft_hook_Contact_move_actor;
+extern FtProbeRec *ft_hook_Record_height_probe;
 extern FtProbeRec *ft_hook_Contact_probe_actor; /* st1a_Stg_enemy_shot_fly_aimed.c */
 extern FtSound *ft_hook_Sound_queue_command_at;
 extern FtHeight *ft_hook_Map_probe_floor;
@@ -132,11 +132,11 @@ extern FtModelBlock *ft_hook_Model_block_draw;
 /* the jointed model drawer Model_draw_jointed_unflagged, called by Model_draw_jointed_pools_unflagged in its own unit (Model_draw_jointed_unflagged.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
 extern FtModelBlock *ft_hook_Model_draw_jointed_unflagged;
 
-/* func_8003AC24 (the HED lookup) is defined in the object of its caller Stage_idx_swap_node: pc_functest links a -fno-inline, weakened copy of that object (FUNCTEST_DOUBLES) and wraps.c defines
- * the strong func_8003AC24, which calls the hook when set and else ft_real_func_8003AC24, the copy's own body under a second name. Not in pc_game. */
+/* Stage_hed_find_node (the HED lookup) is defined in the object of its caller Stage_idx_swap_node: pc_functest links a -fno-inline, weakened copy of that object (FUNCTEST_DOUBLES) and wraps.c defines
+ * the strong Stage_hed_find_node, which calls the hook when set and else ft_real_Stage_hed_find_node, the copy's own body under a second name. Not in pc_game. */
 typedef s32 FtLookup(s32 key);
-extern FtLookup *ft_hook_func_8003AC24;
-s32 ft_real_func_8003AC24(s32 key);
+extern FtLookup *ft_hook_Stage_hed_find_node;
+s32 ft_real_Stage_hed_find_node(s32 key);
 
 /* FUNCTEST_DOUBLES keeps the production Bearing_between_svec from game_8002E3D0.c as __real_Bearing_between_svec in pc_functest.
  * The strong definition in wraps.c calls the hook when set and the production body otherwise. */

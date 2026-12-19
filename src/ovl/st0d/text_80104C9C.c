@@ -141,7 +141,7 @@ extern s32 Camera_motion_angle_y;
 extern s32 Camera_motion_angle_z;
 void St0d_animation_preview_setup(StgRec *arg0);
 void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void Stg_step_model_row_script_pair_7E(u8 *, void *);
 extern u32 St0d_scene_model_script_states[];
 extern u8 D_800C4C48[];
@@ -505,8 +505,8 @@ void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
- * mode handler St0d_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (Actor_anim_select_yaw_pose) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row St0d_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
+ * mode handler St0d_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (Record_height_probe) unless bit 0x20 of f0D is set, starts the new animation (Actor_anim_select_yaw_pose) when fAC
+ * changed or else steps the current one (Actor_anim_tick_b), draws with the three words of the row St0d_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (Hit_queue_test) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -528,14 +528,14 @@ void Stg_near_actor_step(StgRec *actor) {
         }
         PS1_FN(StgFn, St0d_near_actor_mode_handlers[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
-            move->pos.y = func_80048E6C((u8 *)actor);
+            move->pos.y = Record_height_probe((u8 *)actor);
             actor->f20 = (u32)(s32)move->pos.y << 16;
         }
         anim = actor->anim_id;
         if (actor->prev_anim_id != anim) {
             Actor_anim_select_yaw_pose((u8 *)actor, anim, 0);
         } else {
-            func_80032488(actor);
+            Actor_anim_tick_b(actor);
         }
         if (actor->f00 & 2) {
             Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);
@@ -1848,7 +1848,7 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
 }
 
 void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val);
 void St0d_init_camera_scene_actor(StgRec *, void *);
 void Stg_camera_scene_step(void *, void *);
@@ -1856,7 +1856,7 @@ void Stg_camera_scene_step(void *, void *);
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC. Calls St0d_init_camera_scene_actor(rec,
  * rec + 0x348) when f08 == 0, else Stg_camera_scene_step; then Hit_queue_test(rec, 1, -1, 0). When mask
  * 0x02 of f00 is set: Shadow_queue_actor(rec, 0x30, 0x200, 0). Then when fAC != fAD:
- * Actor_anim_select_yaw_pose(rec, fAC, 0) and return, else func_80032488(rec). */
+ * Actor_anim_select_yaw_pose(rec, fAC, 0) and return, else Actor_anim_tick_b(rec). */
 void St0d_run_camera_scene_actor(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     StgMove *m = (StgMove *)rec;
@@ -1880,7 +1880,7 @@ void St0d_run_camera_scene_actor(ObjHdr *h) {
         Actor_anim_select_yaw_pose((u8 *)rec, anim, 0);
         return;
     }
-    func_80032488(rec);
+    Actor_anim_tick_b(rec);
 }
 
 extern u8 St0d_camera_scene_actor_reach_box[];
@@ -1905,7 +1905,7 @@ void St0d_init_camera_scene_actor(StgRec *rec, void *sub) {
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is set again below */
     rec->f15E = 0x4210;
     rec->f78 = 0;
-    ((StgMove *)rec)->pos.y = func_80048E6C((u8 *)rec);
+    ((StgMove *)rec)->pos.y = Record_height_probe((u8 *)rec);
     rec->f20 = (u32)(s32)((StgMove *)rec)->pos.y << 16;
     rec->f10 = PS1_A(St0d_camera_scene_actor_reach_box);
     rec->f6E = 0;
@@ -2681,7 +2681,7 @@ void St0d_init_bobbing_mover_params(StgRec *arg0, s16 *arg1);
 void Stg_step_oscillating_actor(StgRec *r, StgTabRec *h);
 /* Copies pos, fix and rot to pos2, fix2 and rot2. When f08 == 0: St0d_init_bobbing_mover_params(rec, rec +
  * 0x348), Actor_anim_select_yaw_pose(rec, 0, 0), f08++ and return. Otherwise Stg_step_oscillating_actor(rec, rec +
- * 0x348) and func_80032488(rec). */
+ * 0x348) and Actor_anim_tick_b(rec). */
 void Stg_oscillating_actor_frame_update(ObjHdr *hdr) {
     ((StgMove *)hdr)->pos2 = ((StgMove *)hdr)->pos;
     ((StgMove *)hdr)->fix2 = ((StgMove *)hdr)->fix;
@@ -2693,7 +2693,7 @@ void Stg_oscillating_actor_frame_update(ObjHdr *hdr) {
         return;
     }
     Stg_step_oscillating_actor((StgRec *)hdr, (StgTabRec *)((u8 *)hdr + 0x348)); /* PS1-layout */
-    func_80032488(hdr);
+    Actor_anim_tick_b(hdr);
 }
 
 /* Sets mask 0x02 of f00, Table_lookup_entry_alt(rec, NULL), f158 = 0x2000200, f15C = 0x200 (with the
@@ -2739,7 +2739,7 @@ void Stg_step_oscillating_actor(StgRec *r, StgTabRec *h) {
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC. When f08 == 0: sets mask
  * 0x02 of f00, Table_lookup_entry_stage(h, 0), f158 = 0x02000200, f15C = 0x200 and f15E = 0x4210 (one word),
  * f78 = 0, fAC = 0, fAD = 0xFF, f08++. Then when fAC != fAD: Actor_anim_select_yaw_pose(h, fAC, 0) and return,
- * else func_80032488(h). */
+ * else Actor_anim_tick_b(h). */
 void St0d_step_actor_anim_by_index(ObjHdr *h) {
     u32 animation;
 
@@ -2762,7 +2762,7 @@ void St0d_step_actor_anim_by_index(ObjHdr *h) {
         Actor_anim_select_yaw_pose((u8 *)h, (s32)animation, 0);
         return;
     }
-    func_80032488(h);
+    Actor_anim_tick_b(h);
 }
 
 typedef struct {
@@ -2795,7 +2795,7 @@ void St0d_animation_preview_init(StgRec *rec) {
     STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     m->pos.z = -0xED;
-    m->pos.y = func_80048E6C((u8 *)rec);
+    m->pos.y = Record_height_probe((u8 *)rec);
     rec->scale_xy = 0x2000200;
     rec->f56 = 0xC00;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* then f15E again: the original stores the word, then the colour */
@@ -2851,7 +2851,7 @@ void St0d_animation_preview_step(StgRec *preview) {
     /* z before y: the store order that matches */
     motion->fix.z = (u32)motion->pos.z << 0x10;
     motion->fix.y = (u32)motion->pos.y << 0x10;
-    func_80032488(preview);
+    Actor_anim_tick_b(preview);
 }
 
 extern u32 St0d_animation_preview_handlers[];

@@ -37,7 +37,7 @@ void Actor_move_by_heading(u8 *, s32, s32, s32);
 void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val);
 void Table_lookup_entry_alt(u8 *, u8 *);
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 
 /* Starts clip 1 at frame 0x2E with positive Z velocity.
  * The final motion adds to roll and accelerates toward negative X and positive Z. */
@@ -66,7 +66,7 @@ void St17_step_actor_positive_z_and_roll(ObjHdr *header) {
         Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, actor->vel_z);
         /* fallthrough */
     case 1:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         break;
     case 3:
         if (actor->f0C < 0x40) {
@@ -124,7 +124,7 @@ void St17_step_actor_negative_x(ObjHdr *header) {
         Contact_carry_actor_pose(PS1_P(u8, Scene_slot_actors[2]), (u8 *)actor);
         /* fallthrough */
     case 2:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         return;
     }
 }

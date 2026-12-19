@@ -4,7 +4,7 @@
  *
  *   - the 8 bytes R+0x14..0x1B are copied to a probe point b2 on the stack and from there to b1 (two 8-byte copies, each loaded before the stores);
  *   - R+0x74 (signed byte) zero, or the halfword R+0x46 not above 0: return 0; y = the halfword R+0x16; V = the word R+0x78 (a PS1 address of six halfwords);
- *     func_80048E6C(R) (real: the ceiling over the record's point) - 0x30 - the halfword V+0xA below y: return 0;
+ *     Record_height_probe(R) (real: the ceiling over the record's point) - 0x30 - the halfword V+0xA below y: return 0;
  *   - dist = Map_wall_probe_actor(R) (real: the wall probe Map_wall_probe in the direction its own angle rule gives, the callee chain real); dir = (the halfword R+0x56 minus
  *     the halfword R+0x116 + 0x200) >> 10 (arithmetic; the asm uses R+0x116 whatever the actor's class: Map_wall_probe_actor leaves it out for the classes of
  *     Pool_class_of_id other than 0, so the two can disagree), turn = dir & 3;
@@ -46,7 +46,7 @@
 #include <string.h>
 
 s32 Actor_try_ledge_step(u8 *rec);
-s32 func_80048E6C(u8 *rec);
+s32 Record_height_probe(u8 *rec);
 s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 arg3);
 s32 Map_wall_probe_actor(u8 *rec);
 s32 Map_probe_floor(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
@@ -148,7 +148,7 @@ static s32 model(u8 *s1, Stat *st) {
     }
     /* PS1-layout: actor */
     s0 = rd16s(s1 + 0x16);
-    v0 = func_80048E6C(s1);
+    v0 = Record_height_probe(s1);
     /* PS1-layout: actor */
     vec = rd32(s1 + 0x78);
     V = at(vec);

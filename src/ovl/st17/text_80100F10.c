@@ -85,7 +85,7 @@ void St17_step_actor_positive_x_and_roll(ObjHdr *header) {
         Actor_anim_step_pose(actor);
         Actor_pose_build_yxz((u8 *)actor);
     } else {
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
     }
     Hit_queue_test((u8 *)actor, 1, -1, 0);
 }

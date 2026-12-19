@@ -5,12 +5,12 @@
  *   amount a = (word at +0x4F4) & its low 24 bits; 0: nothing. Else bits 0x38000000 of that word clear: sound 0xA3 (at the record's +0x14), nothing else. Else: +0xB2 := +0x6E (halfword, the
  *   old value), +0x6E -= a (halfword); if the result (as s16) is <= 0: group flags +0x4E0 := (flags & 0xFFFD) | 4 and a := (descriptor byte +9) * 16, the descriptor = (word at Stage_class_40_kind_table)[byte +2]
  *   (a PS1 address, then + (signed byte +0xD) * 16). Flag 4 (re-read) set: +0x4EA += a (halfword); if (s16)+0x4EA >= descriptor byte +9 * 16: sound 0xA2, then by the state byte +9: 0 -> 6;
- *   1, 2, 3, 9, 11 -> 7; 4, 5, 10 -> y = +0x16 (halfword, signed) read before func_80048E6C(rec): equal -> 6, else y re-read before Map_probe_record_ceiling(rec): equal -> 7, else the effect record
+ *   1, 2, 3, 9, 11 -> 7; 4, 5, 10 -> y = +0x16 (halfword, signed) read before Record_height_probe(rec): equal -> 6, else y re-read before Map_probe_record_ceiling(rec): equal -> 7, else the effect record
  *   (Pool_take_small_effect, real: byte 0 := 5, +2 := 0x80, +3 := 0x40, the record's +0x14..+0x1B copied to +0x38), Pool_defer_class40_free(rec), Stage_pickup_drop_row(rec, rec + 0x14, signed byte +0xD), sound 0xA1;
  *   then the halfword +0xA := 0 and +0x4EA := 0. Below the limit: sound 0xA0 (the halfword +0x4EA stays). Flag 4 clear: sound 0xA2 if (s16)+0x4EA >= the limit else 0xA0, nothing stored.
  *   Every path that took the amount ends with +0x15E := 0x7FFF. The return value is 1.
- * The callees (Sound_queue_command_at, func_80048E6C, Map_probe_record_ceiling, Pool_defer_class40_free, Stage_pickup_drop_row) are recording doubles (wraps.h, test doubles of pc_functest only): the log of the calls, in order,
- * is compared with the model's; Pool_take_small_effect runs for real over the pool windows. The record at +0x16 can be changed by func_80048E6C's double (the asm reads it again before the second call).
+ * The callees (Sound_queue_command_at, Record_height_probe, Map_probe_record_ceiling, Pool_defer_class40_free, Stage_pickup_drop_row) are recording doubles (wraps.h, test doubles of pc_functest only): the log of the calls, in order,
+ * is compared with the model's; Pool_take_small_effect runs for real over the pool windows. The record at +0x16 can be changed by Record_height_probe's double (the asm reads it again before the second call).
  * Each double also records the memory its real callee reads at its entry (the sound's eight position bytes, the record inputs of the two probes, the bytes Stage_pickup_drop_row reads), compared with the model's at the same point of the asm; and what the real callee
  * then follows: for both probes the vector whose address is the word at +0x78 (null: nothing; else its three words, which Map_set_probe_vector copies), for Stage_pickup_drop_row the class Pool_class_of_id gives the byte +1, the class-selected table's stored address
  * (D_80098844 / Stage_class_40_kind_table / Stage_class_60_kind_table / Stage_class_E0_kind_table), its entry word [byte +2 * 4] and the descriptor row's first word [row * 16] that goes to Stage_pickup_spray (the four tables differ, so a wrong class shows; a class of none of the four reads nothing).
@@ -70,7 +70,7 @@ typedef struct {
     u8 d9;            /* the descriptor byte +9 */
     s16 y;            /* +0x16 */
     s32 r6c, r9448;   /* the doubles' results */
-    int mut16;        /* the double of func_80048E6C stores `mutv` into +0x16 */
+    int mut16;        /* the double of Record_height_probe stores `mutv` into +0x16 */
     s16 mutv;
     u32 bits[2];
 } Case;
@@ -127,8 +127,8 @@ static void put_vec(Ev *e, SfImg *w, u32 rec) {
 }
 
 /* The memory each real callee reads at its entry and follows, taken at the call: from ps1ram in the doubles (w == NULL), from the model's image in the model, so the same moment of the asm:
- * the sound copies the eight position bytes (Sound_queue_command_at(id, pos)); func_80048E6C and Map_probe_record_ceiling read the animation-set byte +1, the position +0x14..+0x1B and the vector
- * word +0x78 (func_80048E6C also the halfword +0x2E) and, through Map_set_probe_vector, the vector's three words; Stage_pickup_drop_row reads the bytes +1 and +2 and the position, and follows the table
+ * the sound copies the eight position bytes (Sound_queue_command_at(id, pos)); Record_height_probe and Map_probe_record_ceiling read the animation-set byte +1, the position +0x14..+0x1B and the vector
+ * word +0x78 (Record_height_probe also the halfword +0x2E) and, through Map_set_probe_vector, the vector's three words; Stage_pickup_drop_row reads the bytes +1 and +2 and the position, and follows the table
  * the class of byte +1 selects: the table's stored address, the entry [byte +2 * 4] and the row's first word [row * 16]; Pool_defer_class40_free reads the slot address only. */
 static void ev_inputs(Ev *e, SfImg *w) {
     e->nin = 0;
@@ -674,7 +674,7 @@ void functest_st00_Stg_take_hit_stagger_or_defeat(void) {
     memcpy(sp_save, g_scratch, PS1_SCRATCH_SIZE);
     sf_snapshot();
     ft_hook_Sound_queue_command_at = dsnd;
-    ft_hook_func_80048E6C = de6c;
+    ft_hook_Record_height_probe = de6c;
     ft_hook_Stage_pickup_drop_row = d47;
     ft_hook_pool = dpool;
     ft_gen_hook = dgen;
@@ -738,7 +738,7 @@ void functest_st00_Stg_take_hit_stagger_or_defeat(void) {
         FT_CHECK(rej[f] > 0);
     }
     ft_hook_Sound_queue_command_at = NULL;
-    ft_hook_func_80048E6C = NULL;
+    ft_hook_Record_height_probe = NULL;
     ft_hook_Stage_pickup_drop_row = NULL;
     ft_hook_pool = NULL;
     ft_gen_hook = NULL;

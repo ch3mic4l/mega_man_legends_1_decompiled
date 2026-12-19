@@ -181,12 +181,12 @@ void Stg_start_animation_19_b(StgRec *obj) {
     }
 }
 
-/* Calls Flutter_scene_animation_handlers[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec+0x1C, rec+0x14), func_80032488(rec). */
+/* Calls Flutter_scene_animation_handlers[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec+0x1C, rec+0x14), Actor_anim_tick_b(rec). */
 void Stg_actor_run_step_and_animate_c(StgRec *obj) {
     PS1_FN(StgFn, Flutter_scene_animation_handlers[obj->f09])(obj);
     if (obj->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
     }
 }
 
@@ -199,7 +199,7 @@ void St1b_step_animated_actor_model(ObjHdr *h) {
     Shadow_queue_actor((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; calls Flutter_talk_object_states[f08](rec). If f00 mask 0x02 is set: Shadow_queue_actor(rec, 0x30, 0x200, 0). If state != 0: func_80032488(rec); else state++. */
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls Flutter_talk_object_states[f08](rec). If f00 mask 0x02 is set: Shadow_queue_actor(rec, 0x30, 0x200, 0). If state != 0: Actor_anim_tick_b(rec); else state++. */
 void Stg_state_dispatch_frame_update(ObjHdr *h) {
     ((StgMove *)((StgRec *)h))->pos2 = ((StgMove *)((StgRec *)h))->pos;
     ((StgMove *)((StgRec *)h))->fix2 = ((StgMove *)((StgRec *)h))->fix;
@@ -209,7 +209,7 @@ void Stg_state_dispatch_frame_update(ObjHdr *h) {
         Shadow_queue_actor((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
     if (((StgRec *)h)->state != 0) {
-        func_80032488(((StgRec *)h));
+        Actor_anim_tick_b(((StgRec *)h));
         return;
     }
     ((StgRec *)h)->state = ((StgRec *)h)->state + 1;

@@ -64,7 +64,7 @@ void St06_step_talk_npc_message_14(StgRec *actor) {
 
 /* State 0 of St06_step_talk_npc_message_14 (also run by St06_talk_npc_14_init_mode); St06_talk_npc_13_setup is the same function. */
 /* Initialises the record: ORs 2 into f00, Table_lookup_entry_stage(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200,
- * f15E = 0x4210, f78 = 0, pos.y = func_80048E6C(record) with f20 (+0x20) = pos.y << 16, f10 (+0x10) = &St06_talk_npc_14_reach_box, f6E, fB0,
+ * f15E = 0x4210, f78 = 0, pos.y = Record_height_probe(record) with f20 (+0x20) = pos.y << 16, f10 (+0x10) = &St06_talk_npc_14_reach_box, f6E, fB0,
  * fB2 and fAC = 0, fAD = 0xFF. */
 void St06_talk_npc_14_setup(StgRec *r) {
     s32 ypos;
@@ -75,7 +75,7 @@ void St06_talk_npc_14_setup(StgRec *r) {
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
-    ypos = func_80048E6C((u8 *)r);
+    ypos = Record_height_probe((u8 *)r);
     r->pos.y = ypos;
     r->f20 = (s32)((u32)ypos << 0x10);
     r->f10 = (s32)PS1_A(St06_talk_npc_14_reach_box);
@@ -356,7 +356,7 @@ void St06_step_actor_ground_snap_after_wait(StgRec *actor) {
         actor->f330 = actor->f330 - 1;
         return;
     }
-    floor_height = func_80048E6C((u8 *)actor);
+    floor_height = Record_height_probe((u8 *)actor);
     actor->pos.y = floor_height;
     actor->f20 = (s32)((u32)floor_height << 0x10);
     actor->f32C = actor->f32C | 0x81;

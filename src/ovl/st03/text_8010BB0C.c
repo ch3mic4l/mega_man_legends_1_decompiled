@@ -103,7 +103,7 @@ extern u8 St03_skip_52A_scene_cues[];
 void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene);
 void Stg_run_row_handler_b(StgHdlRec *scene);
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *);
 extern u32 St03_roamer_frame_handlers[];
@@ -202,17 +202,17 @@ void St03_defer_record_3C0_free_A8D4(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC(StgRec *rec);
 void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 void Sce_flag_clear(u32 arg0);
-s32 func_8004B414(u8 *rec);
+s32 Contact_move_actor(u8 *rec);
 extern SVECTOR St03_forest_script_walk_target;
 extern s16 D_801170A8;
 void Stg_forest_script_walk_on_cue(StgRec *rec);
 extern s32 St03_dialog_actor_reach_box;
 void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
-s32 func_80048E6C(u8 *rec);
+s32 Record_height_probe(u8 *rec);
 void St03_init_dialog_actor_on_floor(StgRec *rec);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void St03_trigger_north_forest_scene(StgRec *actor);
 s32 Sound_queue_command_at(s32, StgPos *);
 void Stg_step_forest_actor_footsteps(StgRec *actor);
@@ -262,14 +262,14 @@ void Stg_roaming_npc_step(StgRec *actor, s32 unused) {
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 40 differing lines, 1088 -> 1084 B */
             return;
         }
-        ground_y = func_80048E6C((u8 *)actor);
+        ground_y = Record_height_probe((u8 *)actor);
         actor->pos.y = ground_y;
         actor->f20 = (u32)ground_y << 0x10;
         if (probe != 0) {
             Stg_npc_set_turn_rate(actor, probe);
         }
         Stg_npc_pick_mode_by_distance(actor);
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         if (actor->f09 == 0) {
             actor->f08 = 2;
         } else {
@@ -292,7 +292,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 unused) {
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: 38 differing lines, 1088 -> 1084 B */
             return;
         }
-        ground_y2 = func_80048E6C((u8 *)actor);
+        ground_y2 = Record_height_probe((u8 *)actor);
         actor->pos.y = ground_y2;
         actor->f20 = (u32)ground_y2 << 0x10;
         if (probe != 0) {
@@ -311,12 +311,12 @@ void Stg_roaming_npc_step(StgRec *actor, s32 unused) {
             actor->f74 = 1;
             actor->f08 = actor->f08 + 1;
         } else {
-            func_80032488(actor);
+            Actor_anim_tick_b(actor);
         }
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: 36 differing lines, 1088 -> 1084 B */
             return;
         }
-        ground_y3 = func_80048E6C((u8 *)actor);
+        ground_y3 = Record_height_probe((u8 *)actor);
         actor->pos.y = ground_y3;
         actor->f20 = (u32)ground_y3 << 0x10;
         if (probe != 0) {
@@ -330,7 +330,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 unused) {
             Stg_set_slot2_flag((u8 *)actor, 0U);
             actor->f08 = actor->f08 + 1;
         } else {
-            func_80032488(actor);
+            Actor_anim_tick_b(actor);
         }
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: 34 differing lines, 1088 -> 1084 B */
             return;
@@ -341,7 +341,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 unused) {
         break;
     case 6:
         actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
-        probe = (s16)func_80048E6C((u8 *)actor) - 0x258; /* (s16) kept: without it 33 differing lines, 1088 -> 1080 B */
+        probe = (s16)Record_height_probe((u8 *)actor) - 0x258; /* (s16) kept: without it 33 differing lines, 1088 -> 1080 B */
         pos_y = actor->pos.y;
         if (probe < (u32)pos_y) {
             actor->vel_y = -0x100;
@@ -367,7 +367,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 unused) {
             actor->f08 = 6;
         }
     animate:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         break;
     }
     *(u32 *)sub = 0;
@@ -555,7 +555,7 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 advance) {
 
 s32 Map_test_point_outside(StgPos *);
 /* Actor_move_by_heading(rec, f44, f46, 0). When Map_test_point_outside(&pos) is non-zero the record is freed with Pool_defer_class20_free and 1 is returned. Otherwise
- * *hit = func_8004B414(rec) and 0 is returned.
+ * *hit = Contact_move_actor(rec) and 0 is returned.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *hit. */
 s32 Stg_npc_move_or_free(StgRec *rec, u32 *hit) {
     Actor_move_by_heading((u8 *) rec, (s32) rec->vel_x, (s32) rec->vel_y, 0);
@@ -563,7 +563,7 @@ s32 Stg_npc_move_or_free(StgRec *rec, u32 *hit) {
         Pool_defer_class20_free((u8 *) rec);
         return 1;
     }
-    *hit = func_8004B414((u8 *) rec);
+    *hit = Contact_move_actor((u8 *) rec);
     return 0;
 }
 
@@ -614,21 +614,21 @@ void Stg_npc_rise_away_init(StgRec *rec) {
     Sound_queue_command_at(0x109, &rec->pos);
 }
 
-/* Frees the record (Pool_defer_class20_free) when pos.y is below func_80048E6C(rec) - 0x7D0. f46 -= 0x10; then Stg_npc_move_or_free(rec, &sp10), and when that returns 0
- * func_80032488(rec).
+/* Frees the record (Pool_defer_class20_free) when pos.y is below Record_height_probe(rec) - 0x7D0. f46 -= 0x10; then Stg_npc_move_or_free(rec, &sp10), and when that returns 0
+ * Actor_anim_tick_b(rec).
  * Slot 1 of the rise-away actor's two-entry state table St03_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *rec) {
     u32 lim_word;
     u32 lim;
 
-    lim = (s16) func_80048E6C((u8 *)rec) - 0x7D0; /* NEEDED: the return halfword; without the cast 2 differing lines, 120 -> 112 B */
+    lim = (s16) Record_height_probe((u8 *)rec) - 0x7D0; /* NEEDED: the return halfword; without the cast 2 differing lines, 120 -> 112 B */
     lim_word = lim;
     if ((u32) rec->pos.y < lim) {
         Pool_defer_class20_free((u8 *)rec);
     }
     rec->vel_y = rec->vel_y - 0x10;
     if (!(Stg_npc_move_or_free(rec, &lim_word) & 0xFF)) { /* NEEDED: the return byte; without the mask 1 differing line, 120 -> 116 B */
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
 }
 
@@ -713,7 +713,7 @@ void St03_slow_walk_actor_frame_update(StgRec *rec) {
     if (rec->prev_anim_id != anim) {
         Actor_anim_select_yaw_pose((u8 *)rec, (s32) anim, 0);
     } else {
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
     if (rec->f00 & 2) {
         Shadow_queue_actor((u8 *)rec, 0x30, 0x200, 0);
@@ -839,7 +839,7 @@ void Stg_step_forest_cued_actor(ObjHdr *rec) {
             Actor_move_by_heading((u8 *)rec, (s32)((StgRec *)rec)->vel_x, 0, 0);
         }
         if (((StgRec *)rec)->f0D == 0) {
-            func_80032488(rec);
+            Actor_anim_tick_b(rec);
         } else {
             Actor_anim_select_yaw_pose((u8 *)rec, (s32)(s8)((StgRec *)rec)->f0E, 0);
             ((StgRec *)rec)->f0D = 0;
@@ -852,7 +852,7 @@ void Stg_step_forest_cued_actor(ObjHdr *rec) {
 void Stg_step_forest_dialog_lead(u8 *);
 /* Per-frame update of the object whose step is Stg_step_forest_dialog_lead: saves the previous position, fixed-point
  * position and rotation (angle) blocks (+0x14 -> +0x2C, +0x1C -> +0x34, +0x54 -> +0x5C), runs the step, queues the
- * shadow (Shadow_queue_actor) when mask 0x02 of f00 is set, then updates the model (func_80032488) from the second frame
+ * shadow (Shadow_queue_actor) when mask 0x02 of f00 is set, then updates the model (Actor_anim_tick_b) from the second frame
  * on (f09 counts the first). Same family (212 B) as St03_player_dialog_frame_update and
  * St03_forest_dialog_partner_frame_update. */
 void St03_forest_dialog_lead_frame_update(ObjHdr *obj) {
@@ -866,7 +866,7 @@ void St03_forest_dialog_lead_frame_update(ObjHdr *obj) {
         Shadow_queue_actor(r, 0x30, 0x200, 0);
     }
     if (((StgRec *)obj)->f09 != 0) {
-        func_80032488(r);
+        Actor_anim_tick_b(r);
     } else {
         ((StgRec *)obj)->f09++;
     }

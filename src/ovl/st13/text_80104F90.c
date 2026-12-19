@@ -2275,7 +2275,7 @@ void Stg_spawn_pass(void) {
                                     RotMatrixY((u32)(s32)obj->f0C << 10, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
                                     STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, tile_index, 0);
                                     obj->f2C = IDX_TILES[tile_index].rec.node;
-                                    obj->f30 = func_8003AC24(PS1_P(StgSpawnRow, rows_addr)[row].head);
+                                    obj->f30 = Stage_hed_find_node(PS1_P(StgSpawnRow, rows_addr)[row].head);
                                 }
                             }
                             row_id++;
@@ -2380,13 +2380,13 @@ extern u8 St13_near_actor_draw_parameters[];
 extern u32 St13_near_actor_mode_handlers[];
 void Stg_near_selected_mode_set(StgRec *);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
- * mode handler St13_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (Actor_anim_select_yaw_pose) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row St13_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
+ * mode handler St13_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (Record_height_probe) unless bit 0x20 of f0D is set, starts the new animation (Actor_anim_select_yaw_pose) when fAC
+ * changed or else steps the current one (Actor_anim_tick_b), draws with the three words of the row St13_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (Hit_queue_test) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -2407,14 +2407,14 @@ void Stg_near_actor_step(StgRec *actor) {
         }
         PS1_FN(StgFn, St13_near_actor_mode_handlers[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
-            actor->pos.y = func_80048E6C((u8 *)actor);
+            actor->pos.y = Record_height_probe((u8 *)actor);
             actor->f20 = (u32)(s32)actor->pos.y << 16;
         }
         anim = actor->anim_id;
         if (actor->prev_anim_id != anim) {
             Actor_anim_select_yaw_pose((u8 *)actor, anim, 0);
         } else {
-            func_80032488(actor);
+            Actor_anim_tick_b(actor);
         }
         if (actor->f00 & 2) {
             Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);
@@ -3727,7 +3727,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
 }
 
 void Chase_init(u8 *, u8, u32);
-s32 func_80048E6C(u8 *);
+s32 Record_height_probe(u8 *);
 void *Stg_turn_offset_by_heading(void *, s32, s16, s16, s32);
 extern u32 D_80098844;
 extern u8 St13_variant_actor_ground_probe_vector[];
@@ -3756,7 +3756,7 @@ PS1_LAYOUT(St13InteractRec, 0x318);
 STATIC_ASSERT(STG_OFF(St13InteractRec, f308) == 0x308, st13_interact_off_308);
 STATIC_ASSERT(STG_OFF(St13InteractRec, near_pos) == 0x310, st13_interact_off_310);
 
-/* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
+/* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from Record_height_probe, the animation rows, group flags 0 and word
  * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and Chase_init on +0x328. The position copy at +0x310 is the box turned by the heading f56
  * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02).
  * Called by the object's slot 0 state (Stg_interactive_object_state in st00) and Stg_interactive_object_talk (f09 0): sets the interactive object's flags, box and animation rows. */
@@ -3775,7 +3775,7 @@ void Stg_interactive_object_setup(StgRec *rec) {
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
-    height = func_80048E6C((u8 *)rec);
+    height = Record_height_probe((u8 *)rec);
     rec->pos.y = height;
     rec->f20 = (u32)height << 0x10;
     rec->f78 = (s32)PS1_A(St13_interactive_object_ground_probe_vector);
@@ -3917,7 +3917,7 @@ void Stg_interactive_object_state(StgRec *obj) {
         if (obj->fA7 < 0) {
             obj->f08 = obj->f08 + 1;
         }
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
         break;
     case 10:
         Pool_apply_flags(0x3FE, 2);
@@ -3941,7 +3941,7 @@ extern u32 St13_interactive_object_handlers[];
  * about the chase record at +0x328 and sets or clears bit 0 of the flag halfword at +0x308 from its answer. Then it runs the mode
  * handler St13_interactive_object_handlers[mode] (mode = byte +8). Mode 0 queues a hit test of the object (Hit_queue_test); any other mode appends the near-object record at
  * +0x310 (Nearobj_append_single, from the halfword +0x31E, the byte +1, the word at +0x30C and the address of the word at +0x320). If the animation number did
- * not change, the animation is ticked (func_80032488). The word at +0x320 is cleared last. `ext` is the group at +0x308.
+ * not change, the animation is ticked (Actor_anim_tick_b). The word at +0x320 is cleared last. `ext` is the group at +0x308.
  * Slot 1 of the interactive object's two-entry table St13_actor_slot_handlers (its slot 0 is this overlay's own handler, not st00's Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
 void Stg_interactive_object_run(StgRec *obj) {
     u8 *ext;
@@ -3963,7 +3963,7 @@ void Stg_interactive_object_run(StgRec *obj) {
         Nearobj_append_single(ext + 8 /* PS1-layout */, *(s16 *)(ext + 0x16) /* PS1-layout */, 0, 0x8000, obj->f01, ext + 0x18 /* PS1-layout */, *(s32 *)(ext + 4) /* PS1-layout */, 0, 0);
     }
     if (obj->prev_anim_id == (u8)obj->anim_id) {
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
     }
     *(s32 *)(ext + 0x18) = 0; /* PS1-layout */
 }
@@ -4611,7 +4611,7 @@ void Stg_actor_variant_release(StgRec *rec) {
 
 
 /* When f80 (u32) is <= 0x80000 or the halfword at Game_stage is 0x21D: f08 = 1, f09 = 5, state =
- * 0, fAC = 6, Actor_anim_select_yaw_pose(r, 6, 0), fCA |= 0x40; otherwise func_80032488(r). Then, in either
+ * 0, fAC = 6, Actor_anim_select_yaw_pose(r, 6, 0), fCA |= 0x40; otherwise Actor_anim_tick_b(r). Then, in either
  * case, when f03 == 2: the halfword at f15E = -0x8000 and the bytes at +0x64..+0x66 = 0. */
 void Stg_actor_variant_wait_player_near(StgRec *rec) {
     St13Colour64 *b64;
@@ -4627,7 +4627,7 @@ void Stg_actor_variant_wait_player_near(StgRec *rec) {
         Actor_anim_select_yaw_pose((u8 *)rec, 6, 0);
         rec->fCA |= 0x40;
     } else {
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
     if (rec->f03 == 2) {
         *(s16 *)&rec->f15E = -0x8000;
@@ -5254,8 +5254,8 @@ extern u32 St13_actor_hop_handlers[];
 /* Calls St13_actor_hop_handlers[state](r). When f03 == 2: with byte +0x66 == 0, the halfword f15E = -0x8000 and
  * bytes +0x64..+0x66 = 0; otherwise f15E packs the low 5 bits of bytes +0x64, +0x65, +0x66 (shifts
  * 0, 5, 10), bytes +0x64 and +0x65 -= 4 (both 0 and f15E |= 0x8000 when (s8) byte +0x64 < 0), and
- * byte +0x66 -= 1 (clamped to 0) when mask 0x8000 of f15E is set. Then func_80032488(r), fC4 =
- * func_8004B414(r), y = func_80048E6C(r); when mask 0x40 of the byte +0xCA is clear: if y - pos2.y
+ * byte +0x66 -= 1 (clamped to 0) when mask 0x8000 of f15E is set. Then Actor_anim_tick_b(r), fC4 =
+ * Contact_move_actor(r), y = Record_height_probe(r); when mask 0x40 of the byte +0xCA is clear: if y - pos2.y
  * >= 0x10 and f09 != 5: f09 = 5, state = 0, fAC = 6, Actor_anim_select_yaw_pose(r, 6, 0) (nothing else when f09
  * is already 5); if y - pos2.y < 0x10: when f09 == 5 and state != 2, state = 2, fAC = 7,
  * Actor_anim_select_yaw_pose(r, 7, 0), f74 = 0; and in every y - pos2.y < 0x10 case pos.y = y and f20 = y << 16 (neither store
@@ -5292,9 +5292,9 @@ void Stg_actor_hop_step(StgRec *rec) {
             }
         }
     }
-    func_80032488(rec);
-    c4->f0 = func_8004B414((u8 *)rec);
-    y = func_80048E6C((u8 *)rec);
+    Actor_anim_tick_b(rec);
+    c4->f0 = Contact_move_actor((u8 *)rec);
+    y = Record_height_probe((u8 *)rec);
     if (!(c4->f6 & 0x40)) {
         if (y - ((StgMove *)rec)->pos2.y >= 0x10) {
             if (rec->f09 != 5) {
@@ -5369,7 +5369,7 @@ void Stg_actor_hop_end(StgRec *rec) {
  * set, raises the +0x66 channel by one and, once it reaches 0x10, clears the top bit, pins it at 0x10 and raises the other two by four (until the +0x64 one is
  * 0x10). Then it runs the state: 0 and 1 advance the position along the heading (f56, or f56 + 0x800) and the pitch f46; 2 waits for fA7 == -1 and starts
  * animation 0xC; 3 and 4 wait for fA7 == -1 and return to state 0 (animation 1, or mode 8 with the bit 0x10 of +0xCA), state 4 also turns f56 toward the player.
- * Finally it bounces the record (func_8004B414 into +0xC4), and with the hit bits 0x300000 == 0x100000 at floor height it starts animation 9 or 0xB. */
+ * Finally it bounces the record (Contact_move_actor into +0xC4), and with the hit bits 0x300000 == 0x100000 at floor height it starts animation 9 or 0xB. */
 void Stg_actor_knockback_step(StgRec *rec) {
     St13Colour64 *col = (St13Colour64 *)((u8 *)rec + 0x64); /* PS1-layout: the three colour channels at +0x64..+0x66 */
     u8 *tail = (u8 *)rec + 0x348; /* PS1-layout */
@@ -5442,9 +5442,9 @@ void Stg_actor_knockback_step(StgRec *rec) {
         break;
     }
 
-    func_80032488(rec);
-    *(s32 *)grp = func_8004B414((u8 *)rec); /* PS1-layout */
-    floor = func_80048E6C((u8 *)rec);
+    Actor_anim_tick_b(rec);
+    *(s32 *)grp = Contact_move_actor((u8 *)rec); /* PS1-layout */
+    floor = Record_height_probe((u8 *)rec);
     if (((*(u32 *)(grp + 4) & 0x300000) == 0x100000) && (floor == rec->pos.y)) { /* PS1-layout */
         if (rec->state == 0) {
             rec->anim_id = 9;
@@ -5619,9 +5619,9 @@ void Stg_actor_reaction_turn_back(StgRec *rec) {
 void Stg_actor_ground_follow(StgRec *rec) {
     s32 ground_y;
 
-    func_80032488(rec);
-    rec->fC4 = func_8004B414((u8 *)rec);
-    ground_y = func_80048E6C((u8 *)rec);
+    Actor_anim_tick_b(rec);
+    rec->fC4 = Contact_move_actor((u8 *)rec);
+    ground_y = Record_height_probe((u8 *)rec);
     if (ground_y - ((StgMove *)rec)->pos2.y >= 0x10) {
         rec->f09 = 5;
         rec->state = 0;
@@ -5731,10 +5731,10 @@ void Stg_ground_obj_run(ObjHdr *header) {
     if (record->prev_anim_id != next_action) {
         Actor_anim_select_yaw_pose((u8 *)record, next_action, 0);
     } else {
-        func_80032488(record);
+        Actor_anim_tick_b(record);
     }
-    func_8004B414((u8 *)record);
-    ground_y = func_80048E6C((u8 *)record);
+    Contact_move_actor((u8 *)record);
+    ground_y = Record_height_probe((u8 *)record);
     if ((s8)record->f74 == 0) {
         s32 height_delta = record->pos.y - (s16)ground_y;
 
@@ -5770,7 +5770,7 @@ extern u8 St13_ground_object_ground_probe_vector[];
 
 /* Clears f54, f58, f64, f66, f74 and the byte at +0x75, ORs 2 into f00 and sets f56 = (f0C << 9) & 0xE00. It calls Table_lookup_entry_stage(rec, 0),
  * sets f158, +0x15A and f15C to 0x200, calls Chase_init on +0x388 with 3 and -0xC8, and sets f78 = St13_ground_object_ground_probe_vector. From the record
- * D_80098844[f02] it takes byte 8 << 4 for f6E, fB0 and fB2, byte 0xB for f354.z and byte 0xC for f35C. pos.y = func_80048E6C(rec)
+ * D_80098844[f02] it takes byte 8 << 4 for f6E, fB0 and fB2, byte 0xB for f354.z and byte 0xC for f35C. pos.y = Record_height_probe(rec)
  * and f20 = pos.y << 16; f08 = 1, f09, state and f0B = 0; f15E = 0x4210; Actor_anim_select_yaw_pose(rec, 5, 0); sub.f4 = 0xB4, sub.f6 = 0, bit 0
  * set in sub.flags; f354.w, f35E, f350 and the words at +0x368, +0x36C, +0x378 and +0x37C are cleared and pos is copied to +0x398. */
 void Stg_ground_obj_init(StgRec *rec) {
@@ -5795,7 +5795,7 @@ void Stg_ground_obj_init(StgRec *rec) {
     rec->f6E = m;
     rec->fB0 = m;
     rec->fB2 = m;
-    h = func_80048E6C((u8 *)rec);
+    h = Record_height_probe((u8 *)rec);
     rec->pos.y = h;
     rec->f20 = (u32)h << 0x10;
     rec->f08 = 1;
@@ -6498,7 +6498,7 @@ extern u32 St13_walker_handlers[];
 
 /* Per-frame step of a stage object of this overlay (mode table St13_walker_handlers): copies the position, fixed-point position and rotation to their
  * "previous" slots, remembers the animation number (fAC into fAD), runs the mode handler St13_walker_handlers[mode] (byte +8), then ticks the animation
- * (func_80032488) once the byte +0xB is nonzero (the first frame only sets it to 1). With bit 1 of the flag byte set it queues a record for
+ * (Actor_anim_tick_b) once the byte +0xB is nonzero (the first frame only sets it to 1). With bit 1 of the flag byte set it queues a record for
  * the draw pass (Shadow_queue_actor, 0x30, 0x200); except in mode 7 it queues a hit test (Hit_queue_test); in mode 1 it copies the position to +0x35C and lowers
  * the second halfword of that copy (+0x35E) by 0x1E. The word at +0x354 is cleared last. `ext` is the group at +0x348. The object is not known, so the function
  * keeps its address name.
@@ -6514,7 +6514,7 @@ void Stg_walker_run(ObjHdr *h) {
     PS1_FN(StgFn, St13_walker_handlers[obj->f08])(obj);
     ext = (u8 *)obj + 0x348; /* PS1-layout */
     if (obj->f0B != 0) {
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
     } else {
         obj->f0B = obj->f0B + 1;
     }
@@ -6537,7 +6537,7 @@ extern u16 St13_walker_scales[];
 
 /* Sets f54, f56, f58 = 0, f64 = 0x40, sets mask 0x02 in f00, Table_lookup_entry_stage(r, 0); f15E = 0x4210;
  * f15C and the halfwords at +0x15A and f158 = St13_walker_scales[(s8) f0E]; f78, f10 = the addresses
- * St13_walker_ground_probe_vector, St13_walker_reach_box; pos.y = func_80048E6C(r), f20 = y << 16, pos copied to the StgPos at
+ * St13_walker_ground_probe_vector, St13_walker_reach_box; pos.y = Record_height_probe(r), f20 = y << 16, pos copied to the StgPos at
  * +0x36C; a run of fields zeroed (f08, f09, state, sub.flags among them) and the word at +0x350 =
  * 0x7FFFFFFF. Then by f03: 1 gives Actor_anim_select_yaw_pose(r, 3, 0) and f08 = 3; 2 gives Actor_anim_select_yaw_pose(r, 2,
  * 0), f08 = 7 and mask 0x02 cleared in f00; any other value gives Actor_anim_select_yaw_pose(r, 1, 0) and f08 =
@@ -6559,7 +6559,7 @@ void Stg_walker_init(StgRec *rec) {
     rec->f15C = col;
     *(u16 *)((u8 *)rec + 0x15A) = col; /* PS1-layout */
     *(u16 *)&rec->scale_xy = col;
-    y = func_80048E6C((u8 *)rec);
+    y = Record_height_probe((u8 *)rec);
     rec->pos.y = y;
     rec->f20 = (u32)y << 16;
     *(StgPos *)((u8 *)rec + 0x36C) = rec->pos; /* PS1-layout */

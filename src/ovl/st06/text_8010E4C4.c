@@ -276,7 +276,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
         break;
     }
     if (actor->f0D == 0) {
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         return;
     }
     Actor_anim_select_yaw_pose((u8 *)actor, (s8)actor->f0E, 0);
@@ -287,7 +287,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
  * Stg_city_hall_step_contribution_dialogue): ends the dialogue and gives control back.
  * Turns f56 (+0x56) by Bearing_step_toward_angle(f5E, f56, f64) (mask 0xFFF). When the turn is 0 and Camera_is_blending() is 0:
  * Actor_anim_select_yaw_pose(record, 0, 0), f0B = 0, clears mask 0x80 of D_800B526D, ORs 2 into the player's f00, Sce_flag_clear with 0x23D
- * to 0x242 and f08 = 1; otherwise func_80032488(record). */
+ * to 0x242 and f08 = 1; otherwise Actor_anim_tick_b(record). */
 void St06_end_city_hall_contribution_dialogue(StgRec *r) {
     PL_WORK *pl;
     s32 delta;
@@ -309,7 +309,7 @@ void St06_end_city_hall_contribution_dialogue(StgRec *r) {
         r->f08 = 1;
         return;
     }
-    func_80032488(r);
+    Actor_anim_tick_b(r);
 }
 
 s32 Stage_choice_get_for_stage(s32 arg0, s32 arg1);
@@ -374,7 +374,7 @@ void St06_step_talk_npc_14(ObjHdr *h) {
     if (rec->prev_anim_id != anim) {
         Actor_anim_select_yaw_pose((u8 *)rec, anim, 0);
     } else {
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
     if (rec->f00 & 2) {
         Shadow_queue_actor((u8 *)rec, 0x30, 0x200, 0);

@@ -15,7 +15,7 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void Camera_step_scene_script(void);
@@ -52,7 +52,7 @@ s32 Stg_turn_pick_weighted(StgRec *arg0);
 void St09_defer_record_3C0_free_5D20(StgRec *arg0);
 void St09_hit_pause_4_frames(StgRec *arg0);
 u8 *Pool_take_small_effect(void);
-s32 func_8004B414(u8 *rec);
+s32 Contact_move_actor(u8 *rec);
 void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
 void St09_step_actor_impact_lunge(StgRec *arg0);
 extern u8 St09_mode_pick_weights[];
@@ -85,7 +85,7 @@ void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_close_wait_event(StgRec *arg0);
 void Stg_actor_close_ramp_up(StgRec *arg0);
 void Stg_actor_close_ramp_down(StgRec *arg0);
-s32 func_80048E6C(u8 *rec);
+s32 Record_height_probe(u8 *rec);
 extern u32 St09_actor_hop_handlers[];
 void Stg_actor_hop_step(StgRec *arg0);
 void Stg_actor_hop_start(StgRec *arg0);
@@ -137,7 +137,7 @@ extern u16 St09_defeat_burst_yaw_offsets[];
 s32 Bearing_in_windows_vec(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
 void Pool_defer_class40_free(u8 *arg0);
 /* Defeat state (entry 5 of its kind's f09 table) of an actor with two linked child records (+0x4E0 group, +0x34/+0x38):
- * kind 5 bursts at its f180 points every fourth frame, then it sinks while turning until the ground hit (func_8004B414),
+ * kind 5 bursts at its f180 points every fourth frame, then it sinks while turning until the ground hit (Contact_move_actor),
  * stops the children and bursts again; once both children report done (f0E mask 1) it releases itself and them
  * (Hud_row_remove_object, Pool_defer_class40_free, Pool_defer_class60_free) and drops a pickup row (Stage_pickup_drop_row). Also in st00. */
 void Stg_defeat_bursts_sink_release(StgRec *actor) {
@@ -205,7 +205,7 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
         step = step + actor->accel_y;
         actor->vel_y = step;
         actor->f20 = (u32)(*(u16 *)&actor->pos.y = actor->pos.y - 0x46) << 16; /* the stored halfword, shifted up: the original shifts the register it stored */
-        if (func_8004B414((u8 *)actor) & 0x1000) {
+        if (Contact_move_actor((u8 *)actor) & 0x1000) {
             actor->f00 &= 0xFD;
             i = Bearing_in_windows_vec((VECTOR *)&player->fix, (s32)player->rot.y, 0x800, (VECTOR *)&((StgMove *)actor)->fix, actor->f56, 0x400);
             linked = PS1_P(StgRec, seq->f34);
@@ -1164,11 +1164,11 @@ void Stg_throwable_draw_still(StgRec *r) {
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
-/* Collision response; returns 1 when the record has come to rest. func_8004B414 gives the hit mask. With mask 0x1000: |f46| <= 0xA00 sets the return value 1 and zeroes f44/f46/f48/f4C/f4E/f50; otherwise f46 = |f46 * 0xA0| >> 8 and f44, f48 are halved. Then, when Game_stage == STAGE_LAKE_JYUN and pos.y == -1, Pool_defer_child_effect_free on the record, sound 0x102, an effect record from Pool_take_small_effect gets the block at +0x88 (when it exists) and Stg_fill_position_effect_19 is called with it in any case; else sound 0xB3 and an effect record (when it gets one: kind 1, f2 = 0x83, f3 = 0) with the same block. Without mask 0x1000 the same effect record, when it gets one (sound 0xB3 unless the stage 0xB / pos.y == -1 case). Any hit ends with Contact_reflect_speed on the vector (three halfwords) at +0x44 with the hit mask.
+/* Collision response; returns 1 when the record has come to rest. Contact_move_actor gives the hit mask. With mask 0x1000: |f46| <= 0xA00 sets the return value 1 and zeroes f44/f46/f48/f4C/f4E/f50; otherwise f46 = |f46 * 0xA0| >> 8 and f44, f48 are halved. Then, when Game_stage == STAGE_LAKE_JYUN and pos.y == -1, Pool_defer_child_effect_free on the record, sound 0x102, an effect record from Pool_take_small_effect gets the block at +0x88 (when it exists) and Stg_fill_position_effect_19 is called with it in any case; else sound 0xB3 and an effect record (when it gets one: kind 1, f2 = 0x83, f3 = 0) with the same block. Without mask 0x1000 the same effect record, when it gets one (sound 0xB3 unless the stage 0xB / pos.y == -1 case). Any hit ends with Contact_reflect_speed on the vector (three halfwords) at +0x44 with the hit mask.
  * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
 s32 Stg_throwable_hit_bounce(StgRec *rec) {
     s32 ret = 0;
-    s32 hit = func_8004B414((u8 *)rec);
+    s32 hit = Contact_move_actor((u8 *)rec);
     StgFx *fx;
 
     if (hit != 0) {
@@ -1712,7 +1712,7 @@ s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 /* State 0: saves the player's pos and fix, D_800B5206[0] = Bearing_between_svec (player pos, pos), Actor_move_by_heading (player, 0, 0,
  * 0x800, or -0x800 without f0E mask 0x40), f56 = Bearing_between_svec (pos, player pos), f44/f48 = (player - pos) x/z / 32, then
  * restores the player; sub (+0xBC) f04 = 0x15. State 1: f04 counts down, f46 = (0x10 - f04) * 2, pos += (f44, f46, f48)
- * until func_8004B414 mask 0x3F00 or sub f14 mask 0x02000000. State 2: effect kind 7 at pos, f0E |= 1. */
+ * until Contact_move_actor mask 0x3F00 or sub f14 mask 0x02000000. State 2: effect kind 7 at pos, f0E |= 1. */
 /* Same function as st00's Stg_jump_toward_player_step (identical asm). The second heading, taken after the throw, is written in
  * each arm of the throw's if/else (M15; docs/hard/hard-m7-opusform3.md). */
 extern StgPos St09_jump_step_saved_player_position;
@@ -1766,7 +1766,7 @@ void Stg_jump_toward_player_step(StgRec *rec) {
         rec->f1C = (u32)(s32)rec->pos.x << 16;
         rec->f20 = (u32)(s32)rec->pos.y << 16;
         rec->f24 = (u32)(s32)rec->pos.z << 16;
-        if ((func_8004B414((u8 *)rec) & 0x3F00) == 0 && (tail->f14 & 0x02000000) == 0) {
+        if ((Contact_move_actor((u8 *)rec) & 0x3F00) == 0 && (tail->f14 & 0x02000000) == 0) {
             break;
         }
         rec->state = 2;
@@ -1812,7 +1812,7 @@ void Stg_child_rise_and_detach(StgRec *r) {
             r->vel_y = (0x20 - t) * 2;
             r->pos.y += r->vel_y;
             r->f20 = (u32)(s32)r->pos.y << 16;
-            if ((func_8004B414((u8 *)r) & 0x3F00) == 0 && (tail->f14 & 0x02000000) == 0) {
+            if ((Contact_move_actor((u8 *)r) & 0x3F00) == 0 && (tail->f14 & 0x02000000) == 0) {
                 break;
             }
         }

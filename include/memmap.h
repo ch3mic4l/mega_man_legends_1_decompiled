@@ -128,7 +128,7 @@
 #define STAGE_IDX 0x8015C000
 
 /* The stage archive's HED chunk (include/stagedata.h, HedRecord pairs up to a {0, 0} terminator) at its fixed load address;
- * func_8003AC24 looks a key up in it. */
+ * Stage_hed_find_node looks a key up in it. */
 #define STAGE_HED 0x8013A000
 
 /* The stage archive's HD2 chunk (include/stagedata.h, HedRecord pairs as in HED) at its fixed load address; Tile_draw_by_depth and

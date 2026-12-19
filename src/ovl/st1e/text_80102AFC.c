@@ -67,7 +67,7 @@ void Ending_step_actor_movement_mode_00_idle(StgRec *arg0);
 void Ending_move_actor_forward_slow(StgRec *h);
 void Ending_turn_and_move_actor(StgRec *arg0);
 void Math_round_fixed_to_s16(s32 *, s16 *);
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 extern u32 St1e_actor_movement_handlers[];
 void Stg_init_and_run_object(ObjHdr *h);
 void Ending_refresh_model_and_step_actor(StgRec *arg0);
@@ -175,12 +175,12 @@ void Stg_trigger_slot6_vertex_scripts(StgRec *);
 extern u32 Ending_chain_animation_handlers[];
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The second copy in st1e (the suffix rule, docs/naming.md). */
-/* Calls Ending_chain_animation_handlers[f09](rec). If f0D == 0: Math_round_fixed_to_s16(fix, pos) and func_80032488(rec). Then Stg_trigger_slot6_vertex_scripts(rec). */
+/* Calls Ending_chain_animation_handlers[f09](rec). If f0D == 0: Math_round_fixed_to_s16(fix, pos) and Actor_anim_tick_b(rec). Then Stg_trigger_slot6_vertex_scripts(rec). */
 void Stg_step_scheduled_animation_b(StgRec *rec) {
     PS1_FN(StgFn, Ending_chain_animation_handlers[rec->f09])(rec);
     if (rec->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
     Stg_trigger_slot6_vertex_scripts(rec);
 }
@@ -599,7 +599,7 @@ extern s8 Game_stage;
 extern u32 St1e_texture_node_keys[];
 /* The texture animator's one-time spawn, run by Stg_texture_update while the parent's f0F is 0: takes up to five class-0xC0
  * records (a NULL take is skipped) and sets kind 1, f2 = 6, subtype f3 = 0..4, f0F = 1 and the HED node
- * f1C = func_8003AC24(St1e_texture_node_keys[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
+ * f1C = Stage_hed_find_node(St1e_texture_node_keys[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
  * releases the parent (Pool_defer_classC0_free, the deferred class-0xC0 free). Same family in st02, st17 and st1e. */
 void Stg_texture_spawn_set(StgRec *r) {
     StgFxNode *fx;
@@ -618,7 +618,7 @@ void Stg_texture_spawn_set(StgRec *r) {
             fx->f0C = 0;
             fx->f0F = 1;
             key = St1e_texture_node_keys[i + base];
-            fx->f1C = func_8003AC24(key);
+            fx->f1C = Stage_hed_find_node(key);
             if (r->f06 & 0x20) {
                 fx->f06 |= 0x20;
             }

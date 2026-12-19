@@ -175,7 +175,7 @@ void Thing_rise(Rec *r) {
     /* NEEDED (formlint plain variants): cast (s16) removed: 2 differing lines, size 120 -> 112 B.
 
      */
-    limit = (s16) func_80048E6C((u8 *)r) - 0x7D0;
+    limit = (s16) Record_height_probe((u8 *)r) - 0x7D0;
     r->f46 -= 0x10;
 }
 
@@ -215,7 +215,7 @@ def test_split_delimiter_protected_set():
 
 def test_split_delimiter_changed_statement_is_a_finding(split_repo):
     r, base = split_repo
-    commit(r, SPLIT_C.replace("limit = (s16) func_80048E6C((u8 *)r) - 0x7D0;", "limit = func_80048E6C((u8 *)r) - 0x7D0;"), "type")
+    commit(r, SPLIT_C.replace("limit = (s16) Record_height_probe((u8 *)r) - 0x7D0;", "limit = Record_height_probe((u8 *)r) - 0x7D0;"), "type")
     assert run(r, base)[0] == [(7, ["needed"])]
 
 

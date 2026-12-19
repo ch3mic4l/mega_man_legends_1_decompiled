@@ -398,7 +398,7 @@ void St03_step_skippable_scene_skip_flag_52A(StgHdlRec *ctl) {
 }
 
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *);
 extern u32 St03_roamer_frame_handlers[];
@@ -407,7 +407,7 @@ extern u16 Game_stage;
 /* Per frame: when Game_stage is 5, calls Stg_face_near_obj_step(rec) and returns. Otherwise copies fAC to
  * fAD, saves pos, fix and rot into pos2, fix2 and rot2, sets f15E = 0x4210, stores rand() in the
  * halfword sub.f2 and calls St03_roamer_frame_handlers[f08](rec). Then calls Actor_anim_select_yaw_pose(rec, fAC, 0) if fAD
- * differs from fAC, else func_80032488(rec). Calls Shadow_queue_actor(rec, 0x30, 0x200, 0) when f00
+ * differs from fAC, else Actor_anim_tick_b(rec). Calls Shadow_queue_actor(rec, 0x30, 0x200, 0) when f00
  * mask 0x02 is set and tail flags mask 0x20 is clear. When f00 mask 0x01 and tail flags mask
  * 0x02 are set, copies pos to the tail position at +0x354, lowers its y by 0x28 and calls
  * Nearobj_append_single. Finally clears the word at +0x35C. */
@@ -432,7 +432,7 @@ void Stg_roamer_frame(StgRec *rec) {
     if (rec->prev_anim_id != cur) {
         Actor_anim_select_yaw_pose((u8 *)rec, cur, 0);
     } else {
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
     if ((rec->f00 & 2) && !(sub->flags & 0x20)) {
         Shadow_queue_actor((u8 *)rec, 0x30, 0x200, 0);
@@ -484,7 +484,7 @@ void Stg_roamer_init(StgRec *obj) {
         obj->fB2 = entry8;
     }
     if ((obj->f03 & 0xF0) != 0x50) {
-        s32 ground = func_80048E6C((u8 *)obj);
+        s32 ground = Record_height_probe((u8 *)obj);
         obj->pos.y = ground;
         obj->f20 = (u32)ground << 16;
     }
@@ -706,7 +706,7 @@ void Stg_roamer_defeat(StgRec *rec) {
         pos_y = rec->pos.y - 0x34;
         *(u16 *)&rec->pos.y = pos_y;
         rec->f20 = (u32)pos_y << 16;
-        if (func_8004B414((u8 *)rec) & 0x1000) {
+        if (Contact_move_actor((u8 *)rec) & 0x1000) {
             rec->f0B++;
             if (rec->f0B == 3) {
                 sub->f4 = 0x16;
@@ -761,10 +761,10 @@ void Stg_roamer_idle(StgRec *rec) {
 
 /* Per frame: state 0 sets state = 1, fAC = 1 and sub.f4 = 0x5A, then falls into state 1. State 1
  * counts sub.f4 down and sets mask 0x01 of sub.flags and returns once it is negative. Otherwise
- * it adds f66 to f56 (mod 0x1000), calls Actor_move_by_heading(rec, 0x30, 0, 0) and func_8004B414(rec),
- * and sets pos.y from func_80048E6C(rec). When pos.y is 0x11 or more above pos2.y, sets f09 =
+ * it adds f66 to f56 (mod 0x1000), calls Actor_move_by_heading(rec, 0x30, 0, 0) and Contact_move_actor(rec),
+ * and sets pos.y from Record_height_probe(rec). When pos.y is 0x11 or more above pos2.y, sets f09 =
  * 0xC, clears the halfword at +0x0A and restores pos and fix from pos2 and fix2; else, when the
- * func_8004B414 result has mask 0x0F00, adds 0x800 to f56 (mod 0x1000). */
+ * Contact_move_actor result has mask 0x0F00, adds 0x800 to f56 (mod 0x1000). */
 void Stg_move_arc_timed(StgRec *rec) {
     StgSub *sub;
     s32 hit;
@@ -787,8 +787,8 @@ void Stg_move_arc_timed(StgRec *rec) {
         }
         rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
         Actor_move_by_heading((u8 *)rec, 0x30, 0, 0);
-        hit = func_8004B414((u8 *)rec);
-        y = func_80048E6C((u8 *)rec);
+        hit = Contact_move_actor((u8 *)rec);
+        y = Record_height_probe((u8 *)rec);
         rec->pos.y = y;
         rec->f20 = (u32)y << 16;
         if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x11) {
@@ -807,9 +807,9 @@ void Stg_move_arc_timed(StgRec *rec) {
 
 /* Per frame: state 0 sets state = 1, fAC = 0xA and sub.f4 = 0xF, then falls into state 1. State
  * 1 counts sub.f4 down and sets mask 0x01 of sub.flags and returns once it is negative.
- * Otherwise it calls Actor_move_by_heading(rec, 0x80, 0, 0) and func_8004B414(rec), and sets pos.y from
- * func_80048E6C(rec). When pos.y is 0x11 or more above pos2.y, sets f09 = 0xC, clears the
- * halfword at +0x0A and restores pos and fix from pos2 and fix2; else, when the func_8004B414
+ * Otherwise it calls Actor_move_by_heading(rec, 0x80, 0, 0) and Contact_move_actor(rec), and sets pos.y from
+ * Record_height_probe(rec). When pos.y is 0x11 or more above pos2.y, sets f09 = 0xC, clears the
+ * halfword at +0x0A and restores pos and fix from pos2 and fix2; else, when the Contact_move_actor
  * result has mask 0x0F00, adds 0x800 to f56 (mod 0x1000). */
 void Stg_move_straight_timed(StgRec *rec) {
     StgSub *sub;
@@ -832,8 +832,8 @@ void Stg_move_straight_timed(StgRec *rec) {
             return;
         }
         Actor_move_by_heading((u8 *)rec, 0x80, 0, 0);
-        hit = func_8004B414((u8 *)rec);
-        y = func_80048E6C((u8 *)rec);
+        hit = Contact_move_actor((u8 *)rec);
+        y = Record_height_probe((u8 *)rec);
         rec->pos.y = y;
         rec->f20 = (u32)y << 16;
         if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x11) {
@@ -902,8 +902,8 @@ void Stg_actor_chase_player(StgRec *rec) {
         }
         rec->f56 = (rec->f56 + turn_step) & 0xFFF;
         Actor_move_by_heading((u8 *)rec, rec->vel_x * 0x10, 0, 0);
-        wall_hit = func_8004B414((u8 *)rec);
-        ground_y = func_80048E6C((u8 *)rec);
+        wall_hit = Contact_move_actor((u8 *)rec);
+        ground_y = Record_height_probe((u8 *)rec);
         rec->pos.y = ground_y;
         rec->f20 = (u32)ground_y << 16;
         if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x11) {
@@ -967,8 +967,8 @@ void Stg_roamer_approach_player(StgRec *rec) {
         }
         rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, rec->f66)) & 0xFFF;
         Actor_move_by_heading((u8 *)rec, rec->vel_x * 0x10, 0, 0);
-        hit = func_8004B414((u8 *)rec);
-        ground_y = func_80048E6C((u8 *)rec);
+        hit = Contact_move_actor((u8 *)rec);
+        ground_y = Record_height_probe((u8 *)rec);
         rec->pos.y = ground_y;
         rec->f20 = (u32)ground_y << 16;
         if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x11) {
@@ -1130,7 +1130,7 @@ void Stg_roamer_leap_attack(StgRec *rec) {
         rec->vel_y = rise * 4;
         /* the offset is the halfword that f46 receives, narrowed again for the call (the plain d * 0x40 differs) */
         Actor_move_by_heading((u8 *)rec, rec->vel_x * 0x10, (s16)(rise * 4) * 0x10, 0);
-        hit = func_8004B414((u8 *)rec);
+        hit = Contact_move_actor((u8 *)rec);
         if (hit == 0) {
             return;
         }
@@ -1156,8 +1156,8 @@ void Stg_roamer_leap_attack(StgRec *rec) {
             rec->vel_x = rec->vel_x - 1;
         }
         Actor_move_by_heading((u8 *)rec, rec->vel_x * 0x10, 0, 0);
-        func_8004B414((u8 *)rec);
-        ground_y = func_80048E6C((u8 *)rec);
+        Contact_move_actor((u8 *)rec);
+        ground_y = Record_height_probe((u8 *)rec);
         rec->pos.y = ground_y;
         rec->f20 = (u32)ground_y << 16;
         if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x11) {
@@ -1248,7 +1248,7 @@ void Stg_roamer_hop_forward(StgRec *obj) {
         if (sub->f4 >= 0) {
             if (sub->f4 < 2) {
                 Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
-                func_8004B414((u8 *)obj);
+                Contact_move_actor((u8 *)obj);
             }
         } else {
             sub->f4 = 7;
@@ -1260,7 +1260,7 @@ void Stg_roamer_hop_forward(StgRec *obj) {
             sub->f4 = timer;
             obj->vel_y = rise * 8;
             Actor_move_by_heading((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)rise << 0x13) >> 0xC, 0);
-            hit = func_8004B414((u8 *)obj);
+            hit = Contact_move_actor((u8 *)obj);
             if (hit != 0) {
                 if (hit & 0xF00) {
                     obj->vel_x = 0;
@@ -1326,7 +1326,7 @@ void Stg_roamer_hop_back(StgRec *rec) {
         if (sub->f4 >= 0) {
             if (sub->f4 < 2) {
                 Actor_move_by_heading((u8 *)rec, rec->vel_x, rec->vel_y, 0);
-                func_8004B414((u8 *)rec);
+                Contact_move_actor((u8 *)rec);
             }
         } else {
             sub->f4 = 0xB;
@@ -1338,7 +1338,7 @@ void Stg_roamer_hop_back(StgRec *rec) {
             sub->f4 = timer;
             rec->vel_y = rise * 8;
             Actor_move_by_heading((u8 *)rec, rec->vel_x * 0x10, (s32)((u32)rise << 19) >> 12, 0);
-            hit = func_8004B414((u8 *)rec);
+            hit = Contact_move_actor((u8 *)rec);
             if (hit != 0) {
                 if (hit & 0xF00) {
                     rec->vel_x = 0;
@@ -1424,7 +1424,7 @@ void Stg_roamer_jump_off_ledge(StgRec *obj) {
             obj->vel_y = (7 - left) * 2;
         }
         Actor_move_by_heading((u8 *)obj, (u32)(s32)obj->vel_x << 4, (u32)(s32)obj->vel_y << 4, 0);
-        hit_mask = func_8004B414((u8 *)obj);
+        hit_mask = Contact_move_actor((u8 *)obj);
         if (hit_mask != 0) {
             if (hit_mask & 0xF00) {
                 obj->vel_x = 0;
@@ -1803,7 +1803,7 @@ s32 Stg_roamer_check_hit(StgRec *rec) {
                 rec->f352 = knock;
                 if ((((StgTail348 *)((u8 *)rec + 0x348))->hit_flags & 0x20000000) /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */
                     || (s16)knock >= (s32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]
-                    || rec->pos.y != func_80048E6C((u8 *)rec)) {
+                    || rec->pos.y != Record_height_probe((u8 *)rec)) {
                     if (*(u16 *)(tail + 0x22) & 1) { /* PS1-layout */
                         bearing = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)(tail + 0x1C)); /* PS1-layout */
                         bearing16 = bearing;
@@ -1928,7 +1928,7 @@ extern u32 St03_near_actor_draw_parameters[];
 extern u32 St03_near_actor_mode_handlers[];
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_selected_mode_set(StgRec *);
-s32 func_80048E6C(u8 *);
+s32 Record_height_probe(u8 *);
 typedef struct {
     u8 b[8];
 } Bytes8;
@@ -1937,8 +1937,8 @@ void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val);
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
- * mode handler St03_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (Actor_anim_select_yaw_pose) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row St03_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
+ * mode handler St03_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (Record_height_probe) unless bit 0x20 of f0D is set, starts the new animation (Actor_anim_select_yaw_pose) when fAC
+ * changed or else steps the current one (Actor_anim_tick_b), draws with the three words of the row St03_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (Hit_queue_test) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -1961,13 +1961,13 @@ void Stg_near_actor_step(StgRec *actor) {
         }
         PS1_FN(StgFn, St03_near_actor_mode_handlers[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
-            actor->pos.y = func_80048E6C((u8 *)actor);
+            actor->pos.y = Record_height_probe((u8 *)actor);
             actor->f20 = (u32)actor->pos.y << 16;
         }
         if (actor->prev_anim_id != ((u8 *)actor)[0xAC]) { /* PS1-layout */
             Actor_anim_select_yaw_pose((u8 *)actor, ((u8 *)actor)[0xAC], 0); /* PS1-layout */
         } else {
-            func_80032488(actor);
+            Actor_anim_tick_b(actor);
         }
         if (actor->f00 & 2) {
             Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);

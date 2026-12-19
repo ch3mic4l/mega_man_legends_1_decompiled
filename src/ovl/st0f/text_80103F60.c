@@ -150,12 +150,12 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *r);
 extern u8 St0f_near_walk_speeds[];
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 extern u32 St0f_player_turn_sequence_states[];
 void Stg_state_dispatch_frame_update(ObjHdr *h);
 void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
-s32 func_80048E6C(u8 *rec);
+s32 Record_height_probe(u8 *rec);
 extern s32 St0f_turn_sequence_actor_reach_box;
 void St0f_init_turn_sequence_actor(StgRec *r);
 extern u32 St0f_talk_npc_kind_handlers[];
@@ -313,7 +313,7 @@ void Stg_step_city_hall_message_21(StgRec *actor) {
 }
 
 /* Init: f56 = 0xC00; f54 = 0; f58 = 0; f64 = 0x80; f48, f46 and f44 = 0; f00 |= 2; Table_lookup_entry_stage(r, 0); f158 = 0x1D701D7; the word at f15C = 0x1D7; f15E = 0x4210; f78 = 0;
- * v = func_80048E6C(r): pos.y = (s16)v and f20 = v << 16; f6E, fB0 and fB2 = 0; f10 = the address of St0f_talk_npc_reach_box; Sce_flag_clear(0x223); Actor_anim_select_yaw_pose(r, 0, 0); f09 = 0. */
+ * v = Record_height_probe(r): pos.y = (s16)v and f20 = v << 16; f6E, fB0 and fB2 = 0; f10 = the address of St0f_talk_npc_reach_box; Sce_flag_clear(0x223); Actor_anim_select_yaw_pose(r, 0, 0); f09 = 0. */
 void St0f_init_talk_npc(StgRec *r) {
     s32 v;
 
@@ -330,7 +330,7 @@ void St0f_init_talk_npc(StgRec *r) {
     STG_SET_SCALEZ_COLOUR(r, 0x1D7, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
-    v = func_80048E6C((u8 *)r);
+    v = Record_height_probe((u8 *)r);
     r->pos.y = v;
     r->f20 = (u32)v << 16;
     r->f6E = 0;

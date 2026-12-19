@@ -23,7 +23,7 @@
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
-s32 func_80048E6C(u8 *arg0);
+s32 Record_height_probe(u8 *arg0);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u16 Game_stage;
 void Stg_leash_obj_hover(StgRec *);
@@ -240,7 +240,7 @@ void St08_init_fade_message_actor(StgRec *);
 void St08_step_actor_motion_with_fade_message(StgRec *arg0);
 extern u32 St08_introduction_actor_states[];
 typedef void StgFnPA(StgRec *, u32);
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 void Stg_state_dispatch_frame_update_b(ObjHdr *arg0);
 void St08_init_introduction_actor(StgRec *);
 void Sce_flag_select_in_group(u32);
@@ -358,7 +358,7 @@ void Stg_step_actor_introduction(StgRec *r, u32 unused) {
     }
 }
 
-/* Init: clears f54/f58/f6E/fB0/fB2/f78, f64 = 0x80, ORs mask 2 into f00, calls Table_lookup_entry_stage(rec, NULL), sets the word at +0x158 to 0x02000200, the word at +0x15C to 0x200 and f15E = 0x4210. pos.y comes from func_80048E6C(rec) (f20 is the same value shifted up 16). Calls Actor_anim_select_yaw_pose(rec, 0, 0) and sets state 0. */
+/* Init: clears f54/f58/f6E/fB0/fB2/f78, f64 = 0x80, ORs mask 2 into f00, calls Table_lookup_entry_stage(rec, NULL), sets the word at +0x158 to 0x02000200, the word at +0x15C to 0x200 and f15E = 0x4210. pos.y comes from Record_height_probe(rec) (f20 is the same value shifted up 16). Calls Actor_anim_select_yaw_pose(rec, 0, 0) and sets state 0. */
 void St08_init_introduction_actor(StgRec *r) {
     s32 h16;
 
@@ -371,7 +371,7 @@ void St08_init_introduction_actor(StgRec *r) {
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
-    h16 = func_80048E6C((u8 *)r);
+    h16 = Record_height_probe((u8 *)r);
     r->pos.y = h16;
     r->f20 = (u32)h16 << 0x10;
     r->f6E = 0;
@@ -387,7 +387,7 @@ extern u32 St08_leash_obj_handlers[];
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
  * position and rotation (the fix words are read first, with f28 alongside, as the original does) and copies f28 to f40; runs
  * the state handler St08_leash_obj_handlers[f08], which also gets f28 (StgFnPA); calls Shadow_queue_actor with 0xC and 0x200 when mask 2 of f00 is
- * set; the first frame (f0B 0) only sets f0B to 1, later frames call func_80032488.
+ * set; the first frame (f0B 0) only sets f0B to 1, later frames call Actor_anim_tick_b.
  * The leashed object's per-frame wrapper (entry of D_80112060): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *obj) {
     StgMove *m = (StgMove *)obj;
@@ -413,7 +413,7 @@ void Stg_leash_obj_run(ObjHdr *obj) {
     }
     frame_count = ((StgRec *)obj)->f0B;
     if (frame_count != 0) {
-        func_80032488((StgRec *)obj);
+        Actor_anim_tick_b((StgRec *)obj);
         return;
     }
     ((StgRec *)obj)->f0B = frame_count + 1;
@@ -434,7 +434,7 @@ void Stg_leash_obj_init(StgRec *rec, u32 unused) {
     STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
-    ground_y = func_80048E6C((u8 *)rec) - 0x64;
+    ground_y = Record_height_probe((u8 *)rec) - 0x64;
     rec->pos.y = ground_y;
     rec->f20 = (u32)(s32)ground_y << 0x10;
     ((StgLeashRec *)rec)->home = rec->pos;
@@ -505,7 +505,7 @@ void Stg_leash_obj_release(StgRec *h, u32 unused) {
 extern u16 St08_ground_height_jitter[];
 s32 Map_test_point_outside(StgPos *);
 
-/* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
+/* A stage object keeps near the ground height Record_height_probe returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g: more than 0x64 above it, y drops to the ground plus a jitter
  * (0..7 table entries from the scratchpad's random halfword) less 0x64 and the step f46 is -0x10; more than 0x190 below it, y rises to the ground plus the jitter
  * less 0x190 and f46 is 0x10; in between y only gets the jitter added.
@@ -522,7 +522,7 @@ void Stg_leash_obj_hover(StgRec *r) {
         Pool_defer_class20_free((u8 *)r);
         return;
     }
-    ground = func_80048E6C((u8 *)r);
+    ground = Record_height_probe((u8 *)r);
     g = ground;
     jit = St08_ground_height_jitter[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
     y = r->pos.y;
@@ -671,7 +671,7 @@ void Stg_step_painter_talk(StgRec *painter) {
         Actor_anim_select_yaw_pose((u8 *)painter, anim->anim, 0);
     } else {
         anim->count = count - 1;
-        func_80032488(painter);
+        Actor_anim_tick_b(painter);
     }
     Hit_queue_test((u8 *)painter, 1, -1, 0U);
 }
@@ -730,11 +730,11 @@ void St08_step_painter_talk_camera_on_kind_50(StgRec *rec) {
     }
 }
 
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
-s32 func_80048E6C(u8 *arg0);
+s32 Record_height_probe(u8 *arg0);
 
-/* Per-frame: when f44 is non-zero, Actor_move_by_heading(rec, f44, 0, 0) moves the record and pos.y is reloaded from func_80048E6C (f20 is the same value shifted up 16). Then, if the signed byte f0E is 0, func_80032488; otherwise Actor_anim_select_yaw_pose(rec, f0D, 0) and f0E = 0. */
+/* Per-frame: when f44 is non-zero, Actor_move_by_heading(rec, f44, 0, 0) moves the record and pos.y is reloaded from Record_height_probe (f20 is the same value shifted up 16). Then, if the signed byte f0E is 0, Actor_anim_tick_b; otherwise Actor_anim_select_yaw_pose(rec, f0D, 0) and f0E = 0. */
 void St08_step_painter_move_and_anim(StgRec *r) {
     s32 move;
     s32 h;
@@ -742,12 +742,12 @@ void St08_step_painter_move_and_anim(StgRec *r) {
     move = r->vel_x;
     if (move != 0) {
         Actor_move_by_heading((u8 *)r, move, 0, 0);
-        h = func_80048E6C((u8 *)r);
+        h = Record_height_probe((u8 *)r);
         r->pos.y = h;
         r->f20 = (u32)h << 16;
     }
     if ((s8) r->f0E == 0) {
-        func_80032488(r);
+        Actor_anim_tick_b(r);
         return;
     }
     Actor_anim_select_yaw_pose((u8 *)r, r->f0D, 0);
@@ -784,7 +784,7 @@ extern u32 St08_walker_handlers[];
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
  * position and rotation, copies fAC to fAD, runs the state handler St08_walker_handlers[f08]; the first frame only sets f0B to 1, later
- * frames call func_80032488; calls Shadow_queue_actor with 0x30 when mask 2 of f00 is set and Hit_queue_test (2, -1, 0) unless f08 is 7.
+ * frames call Actor_anim_tick_b; calls Shadow_queue_actor with 0x30 when mask 2 of f00 is set and Hit_queue_test (2, -1, 0) unless f08 is 7.
  * In state 1 it copies the position into the tail at +0x348 (+0x14) and lowers its y by 0x1E; the tail word +0xC is cleared
  * every frame.
  * The same function as st10's Stg_walker_run (identical asm: tools/families.py). */
@@ -800,7 +800,7 @@ void Stg_walker_run(ObjHdr *obj) {
     frame_count = ((StgRec *)obj)->f0B;
     sub = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout */
     if (frame_count != 0) {
-        func_80032488((StgRec *)obj);
+        Actor_anim_tick_b((StgRec *)obj);
     } else {
         ((StgRec *)obj)->f0B = frame_count + 1;
     }
@@ -822,7 +822,7 @@ extern u8 D_80113B74[];
 extern u8 D_80113B68[];
 /* Sets a stage object of this overlay up (`rec` is its record; the setup half of the step functions above, caller not traced): clears the three motion halfwords
  * f54..f58 and the heading f56, the halfword f64 = 0x40, mask 2 of f00, the shape set-up Table_lookup_entry_stage, colour 0x4210, the size halfwords f158..f15C from the table
- * D_80113B80 indexed by the signed byte +0xE, the table addresses D_80113B68 (f10) and D_80113B74 (f78), the height from the ground (func_80048E6C), the
+ * D_80113B80 indexed by the signed byte +0xE, the table addresses D_80113B68 (f10) and D_80113B74 (f78), the height from the ground (Record_height_probe), the
  * position copy at +0x36C and clears the motion halfwords and state bytes; then by the kind byte +3 (0 or any other value, 1, 2) it starts the animation 1, 3 or 2 and
  * sets the state f08 to 1, 3 or 7 (kind 2 also drops flag 2). The table meanings are not decoded.
  * The same function as st12's Stg_walker_init (identical asm: tools/families.py).
@@ -842,7 +842,7 @@ void Stg_walker_init(StgRec *rec) {
     rec->f15C = size;
     ((StgScale *)((u8 *)rec + 0x158))->y = size; /* PS1-layout */
     ((StgScale *)((u8 *)rec + 0x158))->x = size; /* PS1-layout */
-    rec->pos.y = func_80048E6C((u8 *)rec);
+    rec->pos.y = Record_height_probe((u8 *)rec);
     rec->f20 = (u32)(s32)rec->pos.y << 0x10;
     *(StgPos *)((u8 *)rec + 0x36C) = rec->pos; /* PS1-layout */
     rec->f10 = PS1_A(D_80113B68);
@@ -891,7 +891,7 @@ void Stg_walker_pick_turn_rate(StgRec *arg0, u32 arg1);
 void Stg_walker_fall_to_ground(StgRec *arg0, u32 arg1);
 void Stg_walker_turn_back_after_hits(StgRec *arg0, s32 arg1);
 s32 Stg_walker_check_player_behind(StgRec *r);
-s32 func_8004B414(u8 *);
+s32 Contact_move_actor(u8 *);
 
 /* The per-frame step of a walking stage object (the same handler in six overlays; the object is unknown). It sends the object to state 6 when mask 0x20000000
  * of its flag word (sub->fC) is set and to state 4 when the hit check says so; otherwise it stores the distance to the player (sub->dist) and runs the sub-state f09:
@@ -942,7 +942,7 @@ void Stg_walker_step(StgRec *obj) {
             }
         }
         Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
-        hit = func_8004B414((u8 *)obj);
+        hit = Contact_move_actor((u8 *)obj);
         Stg_walker_fall_to_ground(obj, hit);
         limit = obj->f0D;
         if (limit != 0 && limit < (Math_distance_3s16_rec((u8 *)&obj->pos, (u8 *)&sub->target) >> 7)) {
@@ -993,7 +993,7 @@ void Stg_walker_step(StgRec *obj) {
         }
     case 15:
         Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
-        Stg_walker_fall_to_ground(obj, func_8004B414((u8 *)obj));
+        Stg_walker_fall_to_ground(obj, Contact_move_actor((u8 *)obj));
         sub->countdown = sub->countdown - 1;
         if (sub->countdown == 0) {
             obj->f09 = 0;
@@ -1148,7 +1148,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
             break;
         }
         Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
-        contact = func_8004B414((u8 *)rec);
+        contact = Contact_move_actor((u8 *)rec);
         if (contact != 0) {
             Contact_reflect_speed((SVECTOR *)((u8 *)rec + 0x44) /* PS1-layout */, contact);
         }
@@ -1176,7 +1176,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
     }
 }
 
-/* Per-frame, switch on f09. 0: when Actor_end_check(player) is non-zero, player kind = 3, player f09 = 0, the word at player +0xC = 0, f09++. 1: player f448 = 0x30, f09++, then falls into 2. 2: when Fade_timer is 0, Player_post_request(&rec +0x14, 2, 0, 5), f44 = 0x200, f56 = 0xA8C, ORs mask 2 into f00, the timer at +0x34C = 0xB4, copies the player's position and fix words into the record (pos, pos2, the copy at +0x36C, fix, fix2), pos.y -= 0x32, f09++. 3: counts the +0x34C timer down and on 0 does f09++, then falls into 4. 4: Actor_move_by_heading(rec, f44, 0, 0), Stg_walker_fall_to_ground(rec, func_8004B414(rec)); when D_800987B0[0] is 0: Actor_work_clear(player), ORs mask 2 into player f00, Sce_flag_set(0x239), f08 = 1, f09 = 0.
+/* Per-frame, switch on f09. 0: when Actor_end_check(player) is non-zero, player kind = 3, player f09 = 0, the word at player +0xC = 0, f09++. 1: player f448 = 0x30, f09++, then falls into 2. 2: when Fade_timer is 0, Player_post_request(&rec +0x14, 2, 0, 5), f44 = 0x200, f56 = 0xA8C, ORs mask 2 into f00, the timer at +0x34C = 0xB4, copies the player's position and fix words into the record (pos, pos2, the copy at +0x36C, fix, fix2), pos.y -= 0x32, f09++. 3: counts the +0x34C timer down and on 0 does f09++, then falls into 4. 4: Actor_move_by_heading(rec, f44, 0, 0), Stg_walker_fall_to_ground(rec, Contact_move_actor(rec)); when D_800987B0[0] is 0: Actor_work_clear(player), ORs mask 2 into player f00, Sce_flag_set(0x239), f08 = 1, f09 = 0.
  * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *rec) {
     PL_WORK *pl;
@@ -1226,7 +1226,7 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         /* fallthrough */
     case 4:
         Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
-        Stg_walker_fall_to_ground(rec, func_8004B414((u8 *)rec));
+        Stg_walker_fall_to_ground(rec, Contact_move_actor((u8 *)rec));
         if (D_800987B0[0] == 0) {
             Actor_work_clear((u8 *)pl);
             pl->f00 |= 2;
@@ -1282,9 +1282,9 @@ s32 Stg_walker_wait_select(StgRec *r) {
     return 0;
 }
 
-/* Falling step: h = func_80048E6C(rec). When mask 0x1000 of flags is clear, f46 += 4 and pos.y += f46; if pos.y is then greater than h, or when mask 0x1000 is set, pos.y = h and f46 = 0. f20 is set to pos.y shifted up 16. */
+/* Falling step: h = Record_height_probe(rec). When mask 0x1000 of flags is clear, f46 += 4 and pos.y += f46; if pos.y is then greater than h, or when mask 0x1000 is set, pos.y = h and f46 = 0. f20 is set to pos.y shifted up 16. */
 void Stg_walker_fall_to_ground(StgRec *r, u32 flags) {
-    s32 h = func_80048E6C((u8 *)r);
+    s32 h = Record_height_probe((u8 *)r);
     /* NEEDED (formlint plain variants): local d: u16 -> u32: 1 differing line; u16 -> s32: 1 differing line. */
     u16 d;
     /* NEEDED (formlint plain variants): local y: s16 -> s32: 16 differing lines, size 140 -> 132 B. */

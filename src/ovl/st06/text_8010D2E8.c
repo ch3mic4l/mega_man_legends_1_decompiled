@@ -217,7 +217,7 @@ void St06_step_talk_npc_message_48(StgRec *r, s32 spare) {
 }
 
 /* Initialises the record: f56 (+0x56) = -0xC8, f54, f58, f48, f46, f44, f78, f6E, fB0, fB2 = 0, f64 = 0x80, ORs 2 into f00,
- * Table_lookup_entry_stage(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, pos.y = func_80048E6C(record)
+ * Table_lookup_entry_stage(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, pos.y = Record_height_probe(record)
  * with f20 (+0x20) = pos.y << 16, f10 (+0x10) = &St06_grounded_actor_F38_reach_box, Actor_anim_select_yaw_pose(record, 0, 0) and f09 = 0. */
 void St06_init_grounded_actor_facing_F38(StgRec *r) {
     s32 t;
@@ -235,7 +235,7 @@ void St06_init_grounded_actor_facing_F38(StgRec *r) {
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
-    t = func_80048E6C((u8 *)r);
+    t = Record_height_probe((u8 *)r);
     r->pos.y = t;
     r->f20 = (s32)((u32)t << 16);
     r->f6E = 0;
@@ -349,7 +349,7 @@ void St06_init_actor_pose_and_anim_f0E(StgRec *r) {
 /* When D_800B5334 equals the record's address: clears D_800B5334, clears mask 0x02 of the player's f00, ORs 0x80 into its byte +0xBD,
  * calls Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(Player_work pos, pos) + 0x800, D_800A396C) with v = (f180[0].vx,
  * f180[0].vy - 0x20, f180[0].vz), Actor_anim_select_yaw_pose(record, 1, 0), stores Bearing_between_svec(pos, Player_work pos) in St06_talker_5198_player_bearing and
- * sets the mode f08 (+0x08) = 2. Otherwise calls func_80032488(record) while f0D (+0x0D) is 0, else Actor_anim_select_yaw_pose(record, f0E, 0)
+ * sets the mode f08 (+0x08) = 2. Otherwise calls Actor_anim_tick_b(record) while f0D (+0x0D) is 0, else Actor_anim_select_yaw_pose(record, f0E, 0)
  * and clears f0D. */
 void Stg_talker_wait_select_5198(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -373,19 +373,19 @@ void Stg_talker_wait_select_5198(StgRec *r) {
         return;
     }
     if (r->f0D == 0) {
-        func_80032488(r);
+        Actor_anim_tick_b(r);
         return;
     }
     Actor_anim_select_yaw_pose((u8 *)r, (s8)r->f0E, 0);
     r->f0D = 0;
 }
 
-/* Actor_move_by_heading(record, f44, 0, 0); then func_80032488(record) while f0D (+0x0D) is 0, else Actor_anim_select_yaw_pose(record, f0E, 0) and
+/* Actor_move_by_heading(record, f44, 0, 0); then Actor_anim_tick_b(record) while f0D (+0x0D) is 0, else Actor_anim_select_yaw_pose(record, f0E, 0) and
  * f0D = 0. */
 void Stg_move_forward_and_animate_b(StgRec *r) {
     Actor_move_by_heading((u8 *)r, r->vel_x, 0, 0);
     if (r->f0D == 0) {
-        func_80032488(r);
+        Actor_anim_tick_b(r);
         return;
     }
     Actor_anim_select_yaw_pose((u8 *)r, (s8)r->f0E, 0);
@@ -450,11 +450,11 @@ void Stg_talker_turn_to_player_request_51A4(StgRec *rec) {
         rec->f08 = rec->f08 + 1;
         return;
     }
-    func_80032488(rec);
+    Actor_anim_tick_b(rec);
 }
 
 /* When D_800987B0[0] is 0: Camera_move_end_scene_restore(), Actor_anim_select_yaw_pose(record, 1, 0) and next mode f08 (+0x08);
- * otherwise func_80032488(record). */
+ * otherwise Actor_anim_tick_b(record). */
 void Stg_talker_wait_request_done_51A4(StgRec *r) {
     if (D_800987B0[0] == 0) {
         Camera_move_end_scene_restore();
@@ -462,12 +462,12 @@ void Stg_talker_wait_request_done_51A4(StgRec *r) {
         r->f08 = r->f08 + 1;
         return;
     }
-    func_80032488(r);
+    Actor_anim_tick_b(r);
 }
 
 /* Turns f56 (+0x56) by Bearing_step_toward_angle(f5E, f56, f64) (mask 0xFFF). When the turn is 0 and Camera_is_blending() is 0:
  * Actor_anim_select_yaw_pose(record, 0, 0), f09 = 0, clears mask 0x80 of D_800B526D, ORs 2 into the player's f00 and sets f08 = 1;
- * otherwise func_80032488(record). */
+ * otherwise Actor_anim_tick_b(record). */
 void Stg_talker_turn_back_release_51A4(StgRec *r) {
     s32 delta;
     PL_WORK *pl;
@@ -483,7 +483,7 @@ void Stg_talker_turn_back_release_51A4(StgRec *r) {
         r->f08 = 1;
         return;
     }
-    func_80032488(r);
+    Actor_anim_tick_b(r);
 }
 
 extern u32 St06_contribution_dialogue_subtype_handlers[];
@@ -513,7 +513,7 @@ void St06_dispatch_city_hall_contribution_dialogue(StgRec *obj) {
 /* When D_800B5334 equals the record's address: clears D_800B5334, clears mask 0x02 of the player's f00, ORs 0x80 into its byte +0xBD,
  * calls Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec(Player_work pos, pos) + 0x800, D_800A396C) with v = (f180[0].vx,
  * f180[0].vy - 0x20, f180[0].vz), Actor_anim_select_yaw_pose(record, 1, 0), stores Bearing_between_svec(pos, Player_work pos) in St06_talker_51CC_player_bearing and
- * sets the mode f08 (+0x08) = 2. Otherwise calls func_80032488(record) while f0D (+0x0D) is 0, else Actor_anim_select_yaw_pose(record, f0E, 0)
+ * sets the mode f08 (+0x08) = 2. Otherwise calls Actor_anim_tick_b(record) while f0D (+0x0D) is 0, else Actor_anim_select_yaw_pose(record, f0E, 0)
  * and clears f0D. */
 void Stg_talker_wait_select_51CC(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -537,7 +537,7 @@ void Stg_talker_wait_select_51CC(StgRec *r) {
         return;
     }
     if (r->f0D == 0) {
-        func_80032488(r);
+        Actor_anim_tick_b(r);
         return;
     }
     Actor_anim_select_yaw_pose((u8 *)r, (s8)r->f0E, 0);
@@ -631,5 +631,5 @@ void St06_select_city_hall_contribution_dialogue(StgRec *actor) {
         actor->f08 = actor->f08 + 1;
         return;
     }
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }

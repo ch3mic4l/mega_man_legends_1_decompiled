@@ -3,7 +3,7 @@
  * dropped). The model is written from the st13 asm with the record's asm offsets (PS1-layout), never from the C:
  *   d = Bearing_step_yaw(r+0x14, D_800B51C4, lh +0x56, 0x40); sh (lhu +0x56 + d) & 0xFFF at +0x56 (a reload after the call).
  *   lw +0x4F0 != 0 and lbu +0x06 & 0x80: rand() & 1 ? A(r) : (B(r), Actor_move_by_heading(r, lh +0x44, lh +0x46, lh +0x48));
- *   return. Else func_80032488(r); Actor_move_by_heading(r, lh +0x44, lh +0x46, lh +0x48); k = lbu +0xA4 (a reload);
+ *   return. Else Actor_anim_tick_b(r); Actor_move_by_heading(r, lh +0x44, lh +0x46, lh +0x48); k = lbu +0xA4 (a reload);
  *   k == 5 or k == 0x13: Sound_queue_command_at(0x1B7, r+0x14).
  * A and B are the copies' own overlay routines (st13 Stg_actor_start_spark_attack / Stg_actor_return_to_chase, st1a Stg_actor_start_spark_attack /
  * Stg_actor_return_to_chase), recording doubles (FTG_D). Every call rewrites +0x44..+0x49 and +0xA4, so the later reads must

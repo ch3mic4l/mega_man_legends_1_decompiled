@@ -15,7 +15,7 @@
 #include "stgreq_ids.h"
 #include "ovl/stgrect.h"
 void Math_round_fixed_to_s16(s32 *, s16 *);
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 
 extern u32 St15_vertex_track_11_12_script_cursor;
 extern s16 St15_vertex_track_11_12_elapsed_ticks;
@@ -687,12 +687,12 @@ void St15_trigger_vertex_scripts_0F_12(StgRec *);
 extern u32 St15_scheduled_animation_a_phases[];
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The first of the two st15 copies (the suffix rule, docs/naming.md). */
-/* Calls St15_scheduled_animation_a_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), func_80032488(rec). Then St15_trigger_vertex_scripts_0F_12(rec). */
+/* Calls St15_scheduled_animation_a_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), Actor_anim_tick_b(rec). Then St15_trigger_vertex_scripts_0F_12(rec). */
 void Stg_step_scheduled_animation(StgRec *rec) {
     PS1_FN(StgFn, St15_scheduled_animation_a_phases[rec->f09])(rec);
     if (rec->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
     St15_trigger_vertex_scripts_0F_12(rec);
 }
@@ -920,12 +920,12 @@ void St15_trigger_vertex_scripts_10_13(StgRec *);
 extern u32 St15_scheduled_animation_b_phases[];
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The second copy in st15 (the suffix rule, docs/naming.md). */
-/* Calls St15_scheduled_animation_b_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), func_80032488(rec). Then St15_trigger_vertex_scripts_10_13(rec). */
+/* Calls St15_scheduled_animation_b_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), Actor_anim_tick_b(rec). Then St15_trigger_vertex_scripts_10_13(rec). */
 void Stg_step_scheduled_animation_b(StgRec *rec) {
     PS1_FN(StgFn, St15_scheduled_animation_b_phases[rec->f09])(rec);
     if (rec->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
     St15_trigger_vertex_scripts_10_13(rec);
 }
@@ -967,12 +967,12 @@ void Stg_start_animation_0(StgRec *r) {
 
 extern u32 St15_epilogue_animation_a_phases[];
 
-/* Calls St15_epilogue_animation_a_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), func_80032488(rec). */
+/* Calls St15_epilogue_animation_a_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), Actor_anim_tick_b(rec). */
 void Stg_actor_run_step_and_animate_a(StgRec *rec) {
     PS1_FN(StgFn, St15_epilogue_animation_a_phases[rec->f09])(rec);
     if (rec->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
 }
 
@@ -1008,7 +1008,7 @@ void Stg_step_kind_0a_epilogue_actor(ObjHdr *header) {
     }
     PS1_FN(StgFn, St15_kind_0A_epilogue_phases[((StgRec *)header)->f09])((StgRec *)header);
     Math_round_fixed_to_s16(((StgMotionArr *)header)->fix.values, ((StgMotionArr *)header)->pos.values);
-    func_80032488(header);
+    Actor_anim_tick_b(header);
 }
 
 /* State-0 init, run by the object-loop handler Stg_init_and_run_object_d (St15_pool_20_handler_rows[95]) while f08 is 0: the same
@@ -1043,12 +1043,12 @@ void St15_step_clip_01_bobbing_actor(StgRec *actor) {
 
 extern u32 St15_epilogue_animation_b_phases[];
 
-/* Calls St15_epilogue_animation_b_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), func_80032488(rec). */
+/* Calls St15_epilogue_animation_b_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), Actor_anim_tick_b(rec). */
 void Stg_actor_run_step_and_animate_b(StgRec *rec) {
     PS1_FN(StgFn, St15_epilogue_animation_b_phases[rec->f09])(rec);
     if (rec->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
 }
 
@@ -1104,12 +1104,12 @@ void St15_step_clip_00_bobbing_actor(StgRec *actor) {
 
 extern u32 St15_epilogue_animation_c_phases[];
 
-/* Calls St15_epilogue_animation_c_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), func_80032488(rec). */
+/* Calls St15_epilogue_animation_c_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), Actor_anim_tick_b(rec). */
 void Stg_actor_run_step_and_animate_c(StgRec *rec) {
     PS1_FN(StgFn, St15_epilogue_animation_c_phases[rec->f09])(rec);
     if (rec->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
 }
 

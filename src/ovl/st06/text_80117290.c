@@ -69,7 +69,7 @@ typedef struct {
 PS1_LAYOUT(St06TrackEntryRow, 8);
 extern u32 St06_flyer_mode_handlers[];
 
-/* Per-frame update of the record at h (t = the tail record at +0x440, fields named by offset from it). fAD = fAC; pos, fix and rot are copied to pos2, fix2 and rot2; f15E = 0x4210; t+2 = rand(); Hud_life_gauge_blink_once(); when t f00 has mask 4, St06_apply_hit_damage_mode_4(r). When t f00 has no 0x400, St06_check_outside_area(r) is nonzero and Stage_choice_get(the word at +0x4CC) > 0: t f0E = 0xB4 and t f00 |= 0x400. Calls the handler St06_flyer_mode_handlers[f09](r). When t f00 has mask 1: a switch on f09 (case 4: Pool_defer_class40_free(r), Hud_row_remove_object(r), a record from Pool_take_class20_actor() gets f00 = 1, f02 = 0x2F, f03 = 0, f0C = -1, f1C/f24 from r, f20 = r f20 - 0x00800000, fix from pos via Math_round_fixed_to_s16 and f56 = Bearing_between_svec(pos, the SVECTOR at t+0x38 set to (-0xB39, -1, -0x198A)); case 0 sets f09 to 0, cases 6 and 1 set f09 to f0D; the others f09 = 6), then the state halfword (state, f0B) = 0 and t f00 &= 0xFFFE. Then the counters t f0C, the halfword at t+0xA, t f0E and the halfword at t+0x82 each count down toward 0. When t f00 has mask 0x20: Actor_anim_select_yaw_pose(r, fAC, 0) if fAD differs from fAC, else func_80032488(r); otherwise Actor_anim_unpack_pose(r) and Actor_pose_build_yaw(r). f44/f46/f48 = (pos - pos2) * 0x10 per axis. When f00 has mask 2, Shadow_queue_at_ground(pos, 0x80, 0x200, f56). When f00 has mask 1: Nearobj_append_single calls for t f00 masks 2, 0x40 and 0x80 (sources at t+0x10, t+0x68 and t+0x58, radii 0xA0, 0x60, 0x60). t f78 = func_8004B414(r). */
+/* Per-frame update of the record at h (t = the tail record at +0x440, fields named by offset from it). fAD = fAC; pos, fix and rot are copied to pos2, fix2 and rot2; f15E = 0x4210; t+2 = rand(); Hud_life_gauge_blink_once(); when t f00 has mask 4, St06_apply_hit_damage_mode_4(r). When t f00 has no 0x400, St06_check_outside_area(r) is nonzero and Stage_choice_get(the word at +0x4CC) > 0: t f0E = 0xB4 and t f00 |= 0x400. Calls the handler St06_flyer_mode_handlers[f09](r). When t f00 has mask 1: a switch on f09 (case 4: Pool_defer_class40_free(r), Hud_row_remove_object(r), a record from Pool_take_class20_actor() gets f00 = 1, f02 = 0x2F, f03 = 0, f0C = -1, f1C/f24 from r, f20 = r f20 - 0x00800000, fix from pos via Math_round_fixed_to_s16 and f56 = Bearing_between_svec(pos, the SVECTOR at t+0x38 set to (-0xB39, -1, -0x198A)); case 0 sets f09 to 0, cases 6 and 1 set f09 to f0D; the others f09 = 6), then the state halfword (state, f0B) = 0 and t f00 &= 0xFFFE. Then the counters t f0C, the halfword at t+0xA, t f0E and the halfword at t+0x82 each count down toward 0. When t f00 has mask 0x20: Actor_anim_select_yaw_pose(r, fAC, 0) if fAD differs from fAC, else Actor_anim_tick_b(r); otherwise Actor_anim_unpack_pose(r) and Actor_pose_build_yaw(r). f44/f46/f48 = (pos - pos2) * 0x10 per axis. When f00 has mask 2, Shadow_queue_at_ground(pos, 0x80, 0x200, f56). When f00 has mask 1: Nearobj_append_single calls for t f00 masks 2, 0x40 and 0x80 (sources at t+0x10, t+0x68 and t+0x58, radii 0xA0, 0x60, 0x60). t f78 = Contact_move_actor(r). */
 /* Update the flyer through the state table at St06_flyer_mode_handlers.
  * Handle mode changes and tail timers, then update animation and motion.
  * Refresh the active contact points and the environment flags. */
@@ -154,7 +154,7 @@ void Stg_update_flyer(u8 *record) {
         if (actor->prev_anim_id != animation) {
             Actor_anim_select_yaw_pose((u8 *)actor, animation, 0);
         } else {
-            func_80032488(actor);
+            Actor_anim_tick_b(actor);
         }
     } else {
         Actor_anim_unpack_pose((u8 *)actor);
@@ -182,7 +182,7 @@ void Stg_update_flyer(u8 *record) {
                           PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + actor->f02 * 4))[0xA] | 0x05000000 /* PS1-layout: descriptor byte +0xA */, 0, 0x80);
         }
     }
-    tail->f78 = func_8004B414((u8 *)actor);
+    tail->f78 = Contact_move_actor((u8 *)actor);
 }
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at Pool_class40_records: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -280,7 +280,7 @@ void Stg_step_flyer_attack(StgRec *actor) {
             tail->f50 = player->pos;
         }
         actor->f56 = ((u16)actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&tail->f50, actor->f56, 0x20)) & 0xFFF;
-        height_delta = ((u16)actor->pos.y + 0x400) - func_80048E6C((u8 *)actor);
+        height_delta = ((u16)actor->pos.y + 0x400) - Record_height_probe((u8 *)actor);
         actor->accel_y = height_delta;
         Actor_move_by_heading((u8 *)actor, 0, (D_800BBD38[tail->f04] * height_delta) >> 0xC, 0);
         tail->f04 = tail->f04 - 1;
@@ -480,7 +480,7 @@ void St06_step_flyer_impact(StgRec *rec) {
 #define RAY_HIT(rec, pl) St06_test_heading_ray_hit((rec), (u8 *)(pl))
 #endif
 
-/* Switch on state (t = tail record at +0x440, pl = Player_work). Case 0: fAC = 8, state += 1, t f00 |= 0x20. Case 1: when fA7 is negative, fAC = 9 and state += 1; otherwise when fA6 is nonzero: if t f00 has mask 0x800 or St06_test_heading_ray_hit(r, pl) is 0, fAC = 0xA and state += 2, else Camera_set_shake_from_distance(0x10, 0x400, 0x2000, pos), Stage_idx_damage_hit_mask(t f7C, descriptor byte +0xB) and St06_spawn_fx_at_point_5_or_10(r). Case 2: the same test on fA6, but the first branch sets fAC = 0xA, state += 1, t f04 = 0x10, t f00 |= 0xC0. Case 3: f56 turns toward pl pos via Bearing_step_yaw (step 0x20, masked to 0xFFF); f4E = pos.y + 0x400 - func_80048E6C(r); Actor_move_by_heading(r, 0, D_800BBD38[t f04] * f4E >> 12, 0); t f04 counts down and state += 1 when negative. Case 4: f56 turns the same way; when fA7 is negative, t f00 |= 1 and the result masked with 0xF73F (0xF33F when t f0E is 0). */
+/* Switch on state (t = tail record at +0x440, pl = Player_work). Case 0: fAC = 8, state += 1, t f00 |= 0x20. Case 1: when fA7 is negative, fAC = 9 and state += 1; otherwise when fA6 is nonzero: if t f00 has mask 0x800 or St06_test_heading_ray_hit(r, pl) is 0, fAC = 0xA and state += 2, else Camera_set_shake_from_distance(0x10, 0x400, 0x2000, pos), Stage_idx_damage_hit_mask(t f7C, descriptor byte +0xB) and St06_spawn_fx_at_point_5_or_10(r). Case 2: the same test on fA6, but the first branch sets fAC = 0xA, state += 1, t f04 = 0x10, t f00 |= 0xC0. Case 3: f56 turns toward pl pos via Bearing_step_yaw (step 0x20, masked to 0xFFF); f4E = pos.y + 0x400 - Record_height_probe(r); Actor_move_by_heading(r, 0, D_800BBD38[t f04] * f4E >> 12, 0); t f04 counts down and state += 1 when negative. Case 4: f56 turns the same way; when fA7 is negative, t f00 |= 1 and the result masked with 0xF73F (0xF33F when t f0E is 0). */
 void St06_run_ray_hit_fx_sequence(StgRec *r) {
     StgTail440 *t = &((St06Tail440Rec *)r)->tail;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -526,7 +526,7 @@ void St06_run_ray_hit_fx_sequence(StgRec *r) {
         return;
     case 3:
         r->f56 = ((u16)r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x20)) & 0xFFF;
-        y = ((u16)r->pos.y + 0x400) - func_80048E6C((u8 *)r);
+        y = ((u16)r->pos.y + 0x400) - Record_height_probe((u8 *)r);
         r->accel_y = y;
         Actor_move_by_heading((u8 *)r, 0, (D_800BBD38[t->f04] * y) >> 0xC, 0);
         t->f04 = t->f04 - 1;
@@ -547,7 +547,7 @@ void St06_run_ray_hit_fx_sequence(StgRec *r) {
     }
 }
 
-/* t = tail record at +0x440, pl = Player_work. The position at t+0x50 = St06_flyer_fixed_target when t f00 has mask 0x400, else pl pos. Switch on state. Case 0: state += 1, fAC = 0, f4C = 0, t f00 |= 0x20, falls into case 1. Case 1: f56 turns toward t+0x50 via Bearing_step_yaw (step 0x60, masked to 0xFFF); when the turn is under 0x60: if t f02 has no mask 1 or t f0C is nonzero, state += 1 and t f04 = 0, else f0D = 3 and t f00 |= 1. Case 2: f56 turns with step 0x20; then, in order: when t f0C is 0 and t f00 has no 0x400 and f80 <= 0x7FFFF, f0D = 1 and t f00 |= 1; when t f0C is 0 and (flag word & 0x500) is 0x100, f0D = 1 (f80 <= 0x7FFFF), 2 (f80 <= 0x1FFFFF and t f88 is not 2) or 3, and t f00 |= 1; when St06_test_heading_ray_hit(r) is nonzero, f0D = 5 and t f00 |= 1. Otherwise t f80 counts up (clearing t f00 mask 0x400) while t f78 has mask 0xF00, else t f80 = 0; f4E = func_80048E6C(r) - 0x200 - t f80 * 8 - pos.y, set to +-0x80 when its magnitude is above 0x40 (the code also has a << 4 arm for a difference within 8, which the test above never reaches); Actor_move_by_heading(r, f4C + 0x100, (D_800BBCF8[t f04] * 5 >> 7) + f4E, 0); t f04 = (t f04 + 1) & 0x3F; f4C += 0x10 while below 0x80. */
+/* t = tail record at +0x440, pl = Player_work. The position at t+0x50 = St06_flyer_fixed_target when t f00 has mask 0x400, else pl pos. Switch on state. Case 0: state += 1, fAC = 0, f4C = 0, t f00 |= 0x20, falls into case 1. Case 1: f56 turns toward t+0x50 via Bearing_step_yaw (step 0x60, masked to 0xFFF); when the turn is under 0x60: if t f02 has no mask 1 or t f0C is nonzero, state += 1 and t f04 = 0, else f0D = 3 and t f00 |= 1. Case 2: f56 turns with step 0x20; then, in order: when t f0C is 0 and t f00 has no 0x400 and f80 <= 0x7FFFF, f0D = 1 and t f00 |= 1; when t f0C is 0 and (flag word & 0x500) is 0x100, f0D = 1 (f80 <= 0x7FFFF), 2 (f80 <= 0x1FFFFF and t f88 is not 2) or 3, and t f00 |= 1; when St06_test_heading_ray_hit(r) is nonzero, f0D = 5 and t f00 |= 1. Otherwise t f80 counts up (clearing t f00 mask 0x400) while t f78 has mask 0xF00, else t f80 = 0; f4E = Record_height_probe(r) - 0x200 - t f80 * 8 - pos.y, set to +-0x80 when its magnitude is above 0x40 (the code also has a << 4 arm for a difference within 8, which the test above never reaches); Actor_move_by_heading(r, f4C + 0x100, (D_800BBCF8[t f04] * 5 >> 7) + f4E, 0); t f04 = (t f04 + 1) & 0x3F; f4C += 0x10 while below 0x80. */
 /* Pursue the player or the alternate target at St06_flyer_fixed_target.
  * Choose an attack when the target is in range and the cooldown is clear.
  * Adjust forward speed and height while continuing the approach. */
@@ -622,7 +622,7 @@ void Stg_step_flyer_pursuit(StgRec *actor) {
         } else {
             tail->f80 = 0;
         }
-        height_base = func_80048E6C((u8 *)actor) - 0x200; /* separate statement: keeps the -0x200 before the f80 product */
+        height_base = Record_height_probe((u8 *)actor) - 0x200; /* separate statement: keeps the -0x200 before the f80 product */
         height_error = (height_base - (tail->f80 * 8)) - (u16)actor->pos.y;
         actor->accel_y = height_error;
         if (height_error >= 0) {
@@ -1904,7 +1904,7 @@ extern s32 St06_texture_u_scroll_ticks;
 void St06_init_texture_u_scroll(StgRec *rec) {
     s32 node;
 
-    node = func_8003AC24(0x200000);
+    node = Stage_hed_find_node(0x200000);
     St06_texture_u_scroll_ticks = 0;
     rec->f1C = node;
     rec->f08++;
@@ -3243,11 +3243,11 @@ void Stg_throwable_draw_still(StgRec *r) {
     r->f00 |= 2;
 }
 
-/* hit = func_8004B414(r); returns 0 unless hit is nonzero and hit has mask 0x1000 with |f46| <= 0xA00, where it returns 1 and zeroes f44/f46/f48/f4C/f4E/f50. With mask 0x1000 and |f46| > 0xA00, f46 = |f46 * 0xA0| >> 8 and f44 and f48 are halved. When Game_stage[0] is 0xB and pos.y is -1 (and mask 0x1000 is set): Pool_defer_child_effect_free(r), Sound_queue_command_at(0x102, pos), a record from Pool_take_small_effect() gets the 0x34 bytes at +0x88 copied to its +0x14, then Stg_fill_position_effect_19(r, fx). Otherwise: Sound_queue_command_at(0xB3, pos), skipped when mask 0x1000 is clear and Game_stage[0] is 0xB with pos.y -1, and a record from Pool_take_small_effect() (when non-NULL) gets kind = 1, f2 = 0x83, f3 = 0 and the same copy. For any nonzero hit: Contact_reflect_speed(the vector at +0x44, hit).
+/* hit = Contact_move_actor(r); returns 0 unless hit is nonzero and hit has mask 0x1000 with |f46| <= 0xA00, where it returns 1 and zeroes f44/f46/f48/f4C/f4E/f50. With mask 0x1000 and |f46| > 0xA00, f46 = |f46 * 0xA0| >> 8 and f44 and f48 are halved. When Game_stage[0] is 0xB and pos.y is -1 (and mask 0x1000 is set): Pool_defer_child_effect_free(r), Sound_queue_command_at(0x102, pos), a record from Pool_take_small_effect() gets the 0x34 bytes at +0x88 copied to its +0x14, then Stg_fill_position_effect_19(r, fx). Otherwise: Sound_queue_command_at(0xB3, pos), skipped when mask 0x1000 is clear and Game_stage[0] is 0xB with pos.y -1, and a record from Pool_take_small_effect() (when non-NULL) gets kind = 1, f2 = 0x83, f3 = 0 and the same copy. For any nonzero hit: Contact_reflect_speed(the vector at +0x44, hit).
  * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
 s32 Stg_throwable_hit_bounce(StgRec *rec) {
     s32 ret = 0;
-    s32 hit = func_8004B414((u8 *)rec);
+    s32 hit = Contact_move_actor((u8 *)rec);
     StgFx *fx;
 
     if (hit != 0) {

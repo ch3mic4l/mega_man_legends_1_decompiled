@@ -215,7 +215,7 @@ void Stg_ground_obj_mode5_run(StgRec *arg0);
 void St13_defer_record_3C0_free_09F0(StgRec *arg0);
 void Scene_add_fade_step(s32);
 s32 Math_distance_3s16_rec(u8 *, u8 *);
-s32 func_8004B414(u8 *);
+s32 Contact_move_actor(u8 *);
 void Stg_walker_pick_turn_rate(StgRec *arg0, u32 arg1);
 s32 Stg_walker_wait_select(StgRec *arg0);
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
@@ -272,7 +272,7 @@ void Stg_walker_step(StgRec *obj) {
             }
         }
         Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
-        hit = func_8004B414((u8 *)obj);
+        hit = Contact_move_actor((u8 *)obj);
         Stg_walker_fall_to_ground(obj, hit);
         limit = obj->f0D;
         if (limit != 0 && limit < (Math_distance_3s16_rec((u8 *)&obj->pos, (u8 *)&sub->target) >> 7)) {
@@ -323,7 +323,7 @@ void Stg_walker_step(StgRec *obj) {
         }
     case 15:
         Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
-        Stg_walker_fall_to_ground(obj, func_8004B414((u8 *)obj));
+        Stg_walker_fall_to_ground(obj, Contact_move_actor((u8 *)obj));
         sub->countdown = sub->countdown - 1;
         if (sub->countdown == 0) {
             obj->f09 = 0;
@@ -445,7 +445,7 @@ void Stg_walker_enter_step(StgRec *rec) {
 extern s16 D_800B5206[];
 /* Actor state machine (state 0: init, then 1): while the sub-record flag 0x2000000 is set it snaps the position back and stops;
  * else it moves by f44, slows f44 by the decay at sub+0x1C, snaps the position back when it is over 0x1000 from the target,
- * and resets to state 0 when fA7 < 0. Calls Actor_move_by_heading, func_8004B414, Contact_reflect_speed, Math_distance_3s16_rec, Stg_walker_fall_to_ground.
+ * and resets to state 0 when fA7 < 0. Calls Actor_move_by_heading, Contact_move_actor, Contact_reflect_speed, Math_distance_3s16_rec, Stg_walker_fall_to_ground.
  * The same function as st10's Stg_walker_slide_on_player_heading (identical asm: tools/families.py).
  * Slot 6 of the walker's state table (Stg_walker_run dispatches it); Stg_walker_step selects it when bit 0x20000000 of the word at +0x354 is set. Case 0 takes the player's heading (D_800B5206 = Player_work f56) and speed 0x200, slowed by 0x18 a frame; at fA7 < 0 it returns to slot 1. */
 void Stg_walker_slide_on_player_heading(StgRec *rec) {
@@ -477,7 +477,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
             break;
         }
         Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
-        contact = func_8004B414((u8 *)rec);
+        contact = Contact_move_actor((u8 *)rec);
         if (contact != 0) {
             Contact_reflect_speed((SVECTOR *)((u8 *)rec + 0x44) /* PS1-layout */, contact);
         }
@@ -561,7 +561,7 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         /* fallthrough */
     case 4:
         Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
-        Stg_walker_fall_to_ground(rec, func_8004B414((u8 *)rec));
+        Stg_walker_fall_to_ground(rec, Contact_move_actor((u8 *)rec));
         if (D_800987B0[0] == 0) {
             Actor_work_clear((u8 *)pl);
             pl->f00 |= 2;
@@ -620,12 +620,12 @@ s32 Stg_walker_wait_select(StgRec *rec) {
     return 0;
 }
 
-s32 func_80048E6C(u8 *rec);
-/* h = func_80048E6C(record). When mask 0x1000 of flags is clear: f46 += 4 and pos.y += f46, and if
+s32 Record_height_probe(u8 *rec);
+/* h = Record_height_probe(record). When mask 0x1000 of flags is clear: f46 += 4 and pos.y += f46, and if
  * the new pos.y is above (s16)h it is reset as below. When the mask is set (or on that reset):
  * pos.y = h, f46 = 0. Then f20 = pos.y * 0x10000. */
 void Stg_walker_fall_to_ground(StgRec *rec, u32 flags) {
-    s32 h = func_80048E6C((u8 *)rec);
+    s32 h = Record_height_probe((u8 *)rec);
     /* matching form: u16 `d` (as u32 or s32: 1 differing line, same size); s16 `y` (as s32: 16 differing lines, 140 -> 132 B) */
     u16 d;
     s16 y;
@@ -820,7 +820,7 @@ void Stg_actor4e0_init(StgRec *obj) {
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         Actor_anim_select_yaw_pose((u8 *)obj, 1, 0);
     } else {
-        height = grp->f3E = func_80048E6C((u8 *)obj);
+        height = grp->f3E = Record_height_probe((u8 *)obj);
         obj->f20 = (u32)(s32)height << 16;
         obj->pos.y = height;
         obj->f08 = 1;

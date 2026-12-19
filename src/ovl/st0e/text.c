@@ -429,14 +429,14 @@ void Stg_cue_cardon_actor_phase_5(StgRec *controller) {
     }
 }
 
-/* Calls St0e_title_controller_phases[f09](h); when f0D is 0: func_80032488(h); then, always, Stg_step_model_row_sequence_pair(h, the record at 0x500). */
+/* Calls St0e_title_controller_phases[f09](h); when f0D is 0: Actor_anim_tick_b(h); then, always, Stg_step_model_row_sequence_pair(h, the record at 0x500). */
 /* FAKEMATCH(D7): the raw +0x500 sub-record pointer is formed at the top and passed once after the handler call and func_80032488; D7 R1 covers only a typed sub-area (D7, refused 2026-11-02 / 11-11) */
 void Stg_title_controller_run(ObjHdr *h) {
     u8 *p = (u8 *)(StgRec *)h + 0x500; /* PS1-layout: the sub-record at 0x500, past the named fields of StgRec */
 
     PS1_FN(StgFn, St0e_title_controller_phases[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
-        func_80032488((StgRec *)h);
+        Actor_anim_tick_b((StgRec *)h);
     }
     Stg_step_model_row_sequence_pair((StgRec *)h, p);
 }
@@ -676,7 +676,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     }
 }
 
-/* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
+/* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from Record_height_probe, the animation rows, group flags 0 and word
  * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and Chase_init on +0x328. The position copy at +0x310 is the box turned by the heading f56
  * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02).
  * Called by the object's slot 0 state (Stg_interactive_object_state in st00) and Stg_interactive_object_talk (f09 0): sets the interactive object's flags, box and animation rows. */
@@ -695,7 +695,7 @@ void Stg_interactive_object_setup(StgRec *rec) {
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
-    height = func_80048E6C((u8 *)rec);
+    height = Record_height_probe((u8 *)rec);
     rec->pos.y = height;
     rec->f20 = (u32)height << 0x10;
     rec->f78 = (s32)PS1_A(St0e_interactive_object_ground_probe_vector);

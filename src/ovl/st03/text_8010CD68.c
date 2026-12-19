@@ -103,7 +103,7 @@ extern u8 St03_skip_52A_scene_cues[];
 void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene);
 void Stg_run_row_handler_b(StgHdlRec *scene);
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *rec);
 extern u32 St03_roamer_frame_handlers[];
@@ -203,17 +203,17 @@ void St03_defer_record_3C0_free_A8D4(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC(StgRec *rec);
 void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 void Sce_flag_clear(u32 arg0);
-s32 func_8004B414(u8 *rec);
+s32 Contact_move_actor(u8 *rec);
 extern SVECTOR St03_forest_script_walk_target;
 extern s16 D_801170A8;
 void Stg_forest_script_walk_on_cue(StgRec *rec);
 extern s32 St03_dialog_actor_reach_box;
 void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
-s32 func_80048E6C(u8 *rec);
+s32 Record_height_probe(u8 *rec);
 void St03_init_dialog_actor_on_floor(StgRec *rec);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void St03_trigger_north_forest_scene(StgRec *actor);
 s32 Sound_queue_command_at(s32, StgPos *);
 void Stg_step_forest_actor_footsteps(StgRec *actor);
@@ -341,10 +341,10 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
 
 void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
-s32 func_80048E6C(u8 *rec);
+s32 Record_height_probe(u8 *rec);
 
 /* Set-up: f64 = 0x40, f00 |= 2, Table_lookup_entry_stage(rec, rec + 3), f158 = 0x021A021A, the word at f15C = 0x21A, f15E = 0x4210, f78 = 0;
- * pos.y = func_80048E6C(rec) with f20 = pos.y << 16; f6E, fB0, fB2 = 0; Actor_anim_select_yaw_pose(rec, 0, 0); f09 = 0. */
+ * pos.y = Record_height_probe(rec) with f20 = pos.y << 16; f6E, fB0, fB2 = 0; Actor_anim_select_yaw_pose(rec, 0, 0); f09 = 0. */
 void St03_init_forest_dialog_lead(StgRec *rec) {
     s32 new_y;
 
@@ -355,7 +355,7 @@ void St03_init_forest_dialog_lead(StgRec *rec) {
     STG_SET_SCALEZ_COLOUR(rec, 0x21A, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
-    new_y = func_80048E6C((u8 *)rec);
+    new_y = Record_height_probe((u8 *)rec);
     rec->pos.y = new_y;
     rec->f20 = (u32)new_y << 16;
     rec->f6E = 0;
@@ -431,7 +431,7 @@ extern u32 St03_fast_walk_substate_handlers[];
 /* Per-frame update of an st03 record: saves pos/fix/rot as pos2/fix2/rot2, seeds sub.f2/sub.cnt with rand() and runs the
  * f09 handler of St03_fast_walk_substate_handlers; sub.flags mask 0x01 resets state and f0B and is dropped (f09 is stored
  * again only when it is 0, as in the original). Then restarts the animation when fAC
- * changed (else func_80032488), calls Shadow_queue_actor when f00 mask 0x02 is set, and ends with Hit_queue_test(rec, 3, -1, 0). */
+ * changed (else Actor_anim_tick_b), calls Shadow_queue_actor when f00 mask 0x02 is set, and ends with Hit_queue_test(rec, 3, -1, 0). */
 void St03_fast_walk_actor_frame_update(StgRec *rec) {
     rec->prev_anim_id = rec->anim_id;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -451,7 +451,7 @@ void St03_fast_walk_actor_frame_update(StgRec *rec) {
     if (rec->prev_anim_id != (u8)rec->anim_id) {
         Actor_anim_select_yaw_pose((u8 *)rec, (u8)rec->anim_id, 0);
     } else {
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
     if (rec->f00 & 2) {
         Shadow_queue_actor((u8 *)rec, 0x30, 0x200, 0);
@@ -728,7 +728,7 @@ void St03_fixed_point_walk_actor_frame_update(StgRec *rec) {
     if (rec->prev_anim_id != anim) {
         Actor_anim_select_yaw_pose((u8 *)rec, (s32) anim, 0);
     } else {
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
     if (rec->f00 & 2) {
         Shadow_queue_actor((u8 *)rec, 0x30, 0x200, 0);

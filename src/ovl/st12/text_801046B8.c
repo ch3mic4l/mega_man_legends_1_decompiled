@@ -138,8 +138,8 @@ void Stg_npc_set_turn_rate(StgRec *arg0, s32 arg1);
 void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void Stg_npc_turn_back_after_hits(StgRec *arg0, s32 arg1);
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
-void func_80032488(void *);
-s32 func_80048E6C(u8 *arg0);
+void Actor_anim_tick_b(void *);
+s32 Record_height_probe(u8 *arg0);
 s32 Sound_queue_command_at(s32 id, StgPos *pos);
 
 /* The same body as st1b Stg_roaming_npc_step (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add Bearing_step_yaw(player pos, own pos, f56, f64) to f56, 4 and 5 play
@@ -172,14 +172,14 @@ void Stg_roaming_npc_step(StgRec *actor) {
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 40 differing lines, 1088 -> 1084 B */
             return;
         }
-        ground_y = func_80048E6C((u8 *)actor);
+        ground_y = Record_height_probe((u8 *)actor);
         actor->pos.y = ground_y;
         actor->f20 = (u32)ground_y << 0x10;
         if (probe != 0) {
             Stg_npc_set_turn_rate(actor, probe);
         }
         Stg_npc_pick_mode_by_distance(actor);
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         if (actor->f09 == 0) {
             actor->f08 = 2;
         } else {
@@ -202,7 +202,7 @@ void Stg_roaming_npc_step(StgRec *actor) {
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 38 differing lines, 1088 -> 1084 B */
             return;
         }
-        ground_y2 = func_80048E6C((u8 *)actor);
+        ground_y2 = Record_height_probe((u8 *)actor);
         actor->pos.y = ground_y2;
         actor->f20 = (u32)ground_y2 << 0x10;
         if (probe != 0) {
@@ -221,12 +221,12 @@ void Stg_roaming_npc_step(StgRec *actor) {
             actor->f74 = 1;
             actor->f08 = actor->f08 + 1;
         } else {
-            func_80032488(actor);
+            Actor_anim_tick_b(actor);
         }
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 36 differing lines, 1088 -> 1084 B */
             return;
         }
-        ground_y3 = func_80048E6C((u8 *)actor);
+        ground_y3 = Record_height_probe((u8 *)actor);
         actor->pos.y = ground_y3;
         actor->f20 = (u32)ground_y3 << 0x10;
         if (probe != 0) {
@@ -240,7 +240,7 @@ void Stg_roaming_npc_step(StgRec *actor) {
             Stg_set_slot2_flag((u8 *)actor, 0U);
             actor->f08 = actor->f08 + 1;
         } else {
-            func_80032488(actor);
+            Actor_anim_tick_b(actor);
         }
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 34 differing lines, 1088 -> 1084 B */
             return;
@@ -251,7 +251,7 @@ void Stg_roaming_npc_step(StgRec *actor) {
         break;
     case 6:
         actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
-        probe = (s16)func_80048E6C((u8 *)actor) - 0x258; /* (s16) kept: without it 33 differing lines, 1088 -> 1080 B */
+        probe = (s16)Record_height_probe((u8 *)actor) - 0x258; /* (s16) kept: without it 33 differing lines, 1088 -> 1080 B */
         pos_y = actor->pos.y;
         if (probe < (u32)pos_y) {
             actor->vel_y = -0x100;
@@ -277,7 +277,7 @@ void Stg_roaming_npc_step(StgRec *actor) {
             actor->f08 = 6;
         }
     animate:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         break;
     }
     *(u32 *)sub = 0;
@@ -456,8 +456,8 @@ void Stg_npc_turn_back_after_hits(StgRec *obj, s32 advance) {
 }
 
 s32 Map_test_point_outside(StgPos *);
-s32 func_8004B414(u8 *);
-/* Actor_move_by_heading(obj, f44, f46, 0) (the whole record as bytes). When Map_test_point_outside(&pos) is non-zero: Pool_defer_class20_free(obj) and return 1. Otherwise *out = func_8004B414(obj) and return 0.
+s32 Contact_move_actor(u8 *);
+/* Actor_move_by_heading(obj, f44, f46, 0) (the whole record as bytes). When Map_test_point_outside(&pos) is non-zero: Pool_defer_class20_free(obj) and return 1. Otherwise *out = Contact_move_actor(obj) and return 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *obj, u32 *out) {
     Actor_move_by_heading((u8 *)obj, (s32) obj->vel_x, (s32) obj->vel_y, 0);
@@ -465,7 +465,7 @@ s32 Stg_npc_move_or_free(StgRec *obj, u32 *out) {
         Pool_defer_class20_free((u8 *)obj);
         return 1;
     }
-    *out = func_8004B414((u8 *) obj);
+    *out = Contact_move_actor((u8 *) obj);
     return 0;
 }
 
@@ -515,7 +515,7 @@ void Stg_npc_rise_away_init(StgRec *obj) {
     Sound_queue_command_at(0x109, &obj->pos);
 }
 
-/* temp = (s16)func_80048E6C(r) - 0x7D0; when pos.y is below temp (unsigned): Pool_defer_class20_free(r). f46 -= 0x10. When the low byte of Stg_npc_move_or_free(r, &result) is 0: func_80032488(r).
+/* temp = (s16)Record_height_probe(r) - 0x7D0; when pos.y is below temp (unsigned): Pool_defer_class20_free(r). f46 -= 0x10. When the low byte of Stg_npc_move_or_free(r, &result) is 0: Actor_anim_tick_b(r).
  * Slot 1 of the rise-away actor's two-entry state table St12_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 result;
@@ -523,7 +523,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
 
     /* NEEDED (formlint plain variants): cast (s16) removed: 2 differing lines, size 120 -> 112 B.
      */
-    height_limit = (s16) func_80048E6C((u8 *)r) - 0x7D0;
+    height_limit = (s16) Record_height_probe((u8 *)r) - 0x7D0;
     result = height_limit;
     if ((u32) r->pos.y < height_limit) {
         Pool_defer_class20_free((u8 *)r);
@@ -532,7 +532,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     /* NEEDED (formlint plain variants): mask & 0xFF removed: 1 differing lines, size 120 -> 116 B.
      */
     if (!(Stg_npc_move_or_free(r, &result) & 0xFF)) {
-        func_80032488(r);
+        Actor_anim_tick_b(r);
     }
 }
 
@@ -541,7 +541,7 @@ extern u32 St12_leash_obj_handlers[];
 
 /* The per-frame step of a stage object of this overlay with a one-step delay (`obj` is its record; run through the object table, caller not traced): it keeps the
  * previous motion block (pos2 = pos, fix2 = fix, rot2 = rot), runs the state handler St12_leash_obj_handlers[byte +8] on it, calls Shadow_queue_actor (0xC, 0x200) when
- * the record's flag 2 is set, and then steps the animation (func_80032488) only from the second step on: the first step sets the byte +0xB to 1 instead.
+ * the record's flag 2 is set, and then steps the animation (Actor_anim_tick_b) only from the second step on: the first step sets the byte +0xB to 1 instead.
  * Matching form: the casts of the ObjHdr at each use (an `StgRec *rec = (StgRec *)obj` local: 12 differing lines, 252 vs 240 B).
  * The leashed object's per-frame wrapper (entry of D_80107E2C): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *obj) {
@@ -553,7 +553,7 @@ void Stg_leash_obj_run(ObjHdr *obj) {
         Shadow_queue_actor((u8 *)obj, 0xC, 0x200, 0);
     }
     if (((StgRec *)obj)->f0B != 0) {
-        func_80032488((StgRec *)obj);
+        Actor_anim_tick_b((StgRec *)obj);
         return;
     }
     ((StgRec *)obj)->f0B++;
@@ -575,7 +575,7 @@ void Stg_leash_obj_init(StgRec *rec) {
     STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
-    ground_y = func_80048E6C((u8 *)rec) - 0x64;
+    ground_y = Record_height_probe((u8 *)rec) - 0x64;
     rec->pos.y = ground_y;
     rec->f20 = (u32)(s32)ground_y << 0x10;
     ((StgLeashRec *)rec)->home = rec->pos;
@@ -647,7 +647,7 @@ void Stg_leash_obj_release(StgRec *rec) {
 
 extern u16 St12_ground_height_jitter[];
 
-/* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
+/* A stage object keeps near the ground height Record_height_probe returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g: more than 0x64 above it, y drops to the ground plus a jitter
  * (0..7 table entries from the scratchpad's random halfword) less 0x64 and the step f46 is -0x10; more than 0x190 below it, y rises to the ground plus the jitter
  * less 0x190 and f46 is 0x10; in between y only gets the jitter added.
@@ -664,7 +664,7 @@ void Stg_leash_obj_hover(StgRec *obj) {
         Pool_defer_class20_free((u8 *)obj);
         return;
     }
-    ground = func_80048E6C((u8 *)obj);
+    ground = Record_height_probe((u8 *)obj);
     g = ground;
     jit = St12_ground_height_jitter[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
     y = obj->pos.y;
@@ -704,7 +704,7 @@ extern u32 St12_walker_handlers[];
 
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
  * position and rotation, copies fAC to fAD, runs the state handler St12_walker_handlers[f08]; the first frame only sets f0B to 1, later
- * frames call func_80032488; calls Shadow_queue_actor with 0x30 when f00 bit 1 is set and Hit_queue_test (2, -1, 0) unless f08 is 7.
+ * frames call Actor_anim_tick_b; calls Shadow_queue_actor with 0x30 when f00 bit 1 is set and Hit_queue_test (2, -1, 0) unless f08 is 7.
  * In state 1 it copies the position into the tail at +0x348 and lowers its y by 0x1E; the tail word fC is cleared every frame.
  * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table St12_walker_handlers (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
 void Stg_walker_run(ObjHdr *h) {
@@ -718,7 +718,7 @@ void Stg_walker_run(ObjHdr *h) {
     PS1_FN(StgFn, St12_walker_handlers[obj->f08])(obj);
     tail = (StgTail690 *)((u8 *)obj + 0x348); /* PS1-layout */
     if (obj->f0B != 0) {
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
     } else {
         obj->f0B++;
     }
@@ -741,7 +741,7 @@ extern u8 St12_walker_f10_data[];
 
 /* Sets a stage object of this overlay up (`rec` is its record; the setup half of the step functions above, caller not traced): clears the three motion words
  * f54..f58 and the heading f56, the word f64 = 0x40, flag 2, the shape set-up Table_lookup_entry_stage, colour 0x4210, the size halfwords f158..f15C from the table
- * St12_walker_scales indexed by the signed byte +0xE, the table addresses St12_walker_f10_data (f10) and St12_walker_f78_data (f78), the height from the ground (func_80048E6C), the
+ * St12_walker_scales indexed by the signed byte +0xE, the table addresses St12_walker_f10_data (f10) and St12_walker_f78_data (f78), the height from the ground (Record_height_probe), the
  * position copy at +0x36C and clears the motion and state bytes; then by the kind byte +3 (0 or any other value, 1, 2) it starts the animation 1, 3 or 2 and
  * sets the state f08 to 1, 3 or 7 (kind 2 also drops flag 2). The table meanings are not decoded.
  * Slot 0 of the walking object's two-entry handler table St12_walker_handlers. */
@@ -760,7 +760,7 @@ void Stg_walker_init(StgRec *rec) {
     rec->f15C = size;
     *(u16 *)((u8 *)rec + 0x15A) = size; /* PS1-layout */
     *(u16 *)&rec->scale_xy = size;
-    rec->pos.y = func_80048E6C((u8 *)rec);
+    rec->pos.y = Record_height_probe((u8 *)rec);
     rec->f20 = (u32)(s32)rec->pos.y << 0x10;
     *(StgPos *)((u8 *)rec + 0x36C) = rec->pos; /* PS1-layout */
     rec->f10 = PS1_A(St12_walker_f10_data);

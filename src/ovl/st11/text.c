@@ -277,7 +277,7 @@ void Stg_hopper_init(u8 *h) {
     Stg_actor_shadow_step((u8 *)obj);
 }
 
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 s32 Stg_actor_shadow_take_hit(StgRec *arg0);
 extern u32 St11_shadow_actor_mode_handlers[];
@@ -316,7 +316,7 @@ void Stg_actor_shadow_step(u8 *object) {
     if (actor->prev_anim_id != (u8)actor->anim_id)
         Actor_anim_select_yaw_pose((u8 *)actor, (u8)actor->anim_id, 0);
     else
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
     if (actor->f00 & 2)
         Shadow_queue_actor((u8 *)actor, 0x30, 0x200, 0);
     if ((actor->f00 & 1) && (tail->control.flags & 2)) {
@@ -361,10 +361,10 @@ void Stg_hopper_wait_hit(StgRec *obj) {
 /* Switch on state, with the group at +0x348 holding the halfwords flags, f4 (+4) and f8 (+8). Case
  * 0 does state += 1, sets fAC = 0x21, f44 = 0xD, f46 = -0x18 and f110 = 7, sets f4 = 4 and f8 = 0,
  * clears mask 0x0008 of flags and falls into case 1. Case 1 decrements f4; while it stays >= 0 it
- * returns, after calling Actor_move_by_heading(rec, f44, f46, 0) and func_8004B414(rec) when it is below
+ * returns, after calling Actor_move_by_heading(rec, f44, f46, 0) and Contact_move_actor(rec) when it is below
  * 2. When it goes negative it sets f4 = 7 and fAC = 0x22, does state += 1 and falls into case 2.
  * Case 2 decrements f4, sets rise = 4 - f4, f46 = rise * 8, calls Actor_move_by_heading(rec, f44 * 0x10,
- * (rise << 19) >> 12 (arithmetic), 0) and func_8004B414(rec); for a non-zero hit it sets f44 = 0
+ * (rise << 19) >> 12 (arithmetic), 0) and Contact_move_actor(rec); for a non-zero hit it sets f44 = 0
  * when mask 0xF00 is set and, when mask 0x1000 is set and f4 <= 0, sets f4 = 0x12 and fAC = 0x23
  * and does state += 1. Case 3 decrements f4 and, once it is negative, sets f110 = 6 and sets mask
  * 0x0109 in flags.
@@ -392,7 +392,7 @@ void Stg_hopper_hop_short(StgRec *obj) {
         if ((s16)countdown >= 0) {
             if ((s16)countdown < 2) {
                 Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
-                func_8004B414((u8 *)obj);
+                Contact_move_actor((u8 *)obj);
             }
             return;
         }
@@ -405,7 +405,7 @@ void Stg_hopper_hop_short(StgRec *obj) {
         sub->f4 = next_countdown;
         obj->vel_y = rise * 8;
         Actor_move_by_heading((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)rise << 19) >> 12, 0);
-        hit = func_8004B414((u8 *)obj);
+        hit = Contact_move_actor((u8 *)obj);
         if (hit != 0) {
             if (hit & 0xF00) {
                 obj->vel_x = 0;
@@ -442,9 +442,9 @@ PS1_LAYOUT(StgSubF8, 0xA);
  * 0 sets fAC = 0x25, f44 = -0xB, f46 = -0x18 and f110 = 7, does state += 1, sets f4 = 4 and f8 =
  * 0, clears mask 0x0008 of flags and falls into case 1. Case 1 decrements f4; when it is negative
  * it sets f4 = 0xB and fAC = 0x26, does state += 1 and continues into the case 2 step, otherwise
- * when f4 < 2 it calls Actor_move_by_heading(rec, f44, f46, 0) and func_8004B414(rec). Case 2 sets t = 8 -
+ * when f4 < 2 it calls Actor_move_by_heading(rec, f44, f46, 0) and Contact_move_actor(rec). Case 2 sets t = 8 -
  * (f4 - 1), f4 = f4 - 1 and f46 = t * 8, calls Actor_move_by_heading(rec, f44 << 4, (t << 19) >> 12
- * (arithmetic), 0) and func_8004B414(rec); for a non-zero hit it sets f44 = 0 when mask 0xF00 is
+ * (arithmetic), 0) and Contact_move_actor(rec); for a non-zero hit it sets f44 = 0 when mask 0xF00 is
  * set and, when mask 0x1000 is set and f4 <= 0, sets f4 = 0x26 and fAC = 0x27 and does state += 1.
  * Case 3 decrements f4 and, once it is negative, sets f4 = 0x11 and fAC = 0x28, does state += 1
  * and continues into the case 4 step. Case 4 decrements f4 and, once it is negative, sets mask
@@ -476,7 +476,7 @@ void Stg_hopper_hop_back(StgRec *obj) {
         }
         if (sub->f4 < 2) {
             Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
-            func_8004B414((u8 *)obj);
+            Contact_move_actor((u8 *)obj);
         }
         break;
     case 2:
@@ -486,7 +486,7 @@ void Stg_hopper_hop_back(StgRec *obj) {
         sub->f4 = n;
         obj->vel_y = rise * 8;
         Actor_move_by_heading((u8 *)obj, (u32)(s32)obj->vel_x << 4, (s32)((u32)rise << 19) >> 12, 0);
-        hit = func_8004B414((u8 *)obj);
+        hit = Contact_move_actor((u8 *)obj);
         if (hit != 0) {
             if (hit & 0xF00) {
                 obj->vel_x = 0;
@@ -539,7 +539,7 @@ PS1_LAYOUT(StgSubHit, 0x38);
 
 /* State handler (switch on the state byte, PS1-layout group at 0x348): state 4 spawns four effects at the vectors the table St11_hopper_drop_point_indices row names whenever
  * the counter reaches St11_hopper_drop_triggers[f0B], or, when the group's word 0x14 has bit 0x20000000, turns toward the bearing from Bearing_turn_quadrant and falls into state 0
- * (launch: animation 4, speed words, sound 0xA2); states 1 and 2 move, test the hit (func_8004B414) and on bit 0x1000 start the next state; state 3 waits for
+ * (launch: animation 4, speed words, sound 0xA2); states 1 and 2 move, test the hit (Contact_move_actor) and on bit 0x1000 start the next state; state 3 waits for
  * the byte 0xA4 to clear. Sets the colour 0x190C.
  * Mode 3 of the hopping actor's mode table St11_shadow_actor_mode_handlers: bounces high (f46 -0x300), dropping a pickup (Stage_pickup_drop_row) on landings, up to three. */
 void Stg_hopper_bounce_drop(StgRec *obj) {
@@ -603,7 +603,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
     case 2:
         Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
         obj->vel_y = (u16)obj->vel_y + (u16)obj->accel_y;
-        hit = func_8004B414((u8 *)obj);
+        hit = Contact_move_actor((u8 *)obj);
         if (hit != 0) {
             if (hit & 0xF00) {
                 obj->f56 = ((u16)obj->f56 + 0x800) & 0xFFF;
@@ -638,8 +638,8 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
 }
 
 /* Step of an st11 stage object: state 0 sets f44 = 0xC0, f66 = 0x18 and fAC = 9, then (as state 1) turns f56 by
- * Bearing_step_yaw(player pos, pos, f56, 0x18), moves by f44 (Actor_move_by_heading) and puts the height func_80048E6C gives into pos.y and f20.
- * A func_8004B414 hit (mask 0xF00) or a height change over 0x10 restores pos/fix from pos2/fix2 and adds 0x800 to f56. When the low
+ * Bearing_step_yaw(player pos, pos, f56, 0x18), moves by f44 (Actor_move_by_heading) and puts the height Record_height_probe gives into pos.y and f20.
+ * A Contact_move_actor hit (mask 0xF00) or a height change over 0x10 restores pos/fix from pos2/fix2 and adds 0x800 to f56. When the low
  * nine bits of sub.f2/sub.cnt are 0 it sets f09 = 1 and clears state and f0B. The same asm as st06 Stg_hopper_chase_player.
  * Mode 4 of the hopping actor's mode table St11_shadow_actor_mode_handlers: chases the player on the ground (speed 0xC0), turning back off walls and ledges, until mode 1. */
 /* FAKEMATCH(D7): the real member &rec->sub is formed at entry and read once (the f2/cnt halfword) after four calls; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
@@ -668,8 +668,8 @@ steer: /* shared tail of the first-call setup and state 1 */
     target = &pl->pos;
     rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)target, (SVECTOR *)&rec->pos, rec->f56, 0x18)) & 0xFFF;
     Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
-    hit = func_8004B414((u8 *)rec);
-    ground = func_80048E6C((u8 *)rec);
+    hit = Contact_move_actor((u8 *)rec);
+    ground = Record_height_probe((u8 *)rec);
     rec->pos.y = ground;
     rec->f20 = (u32)(s32)ground << 16;
     if ((hit & 0xF00) == 0) {
@@ -866,8 +866,8 @@ extern u32 St11_near_actor_mode_handlers[];
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
- * mode handler St11_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (Actor_anim_select_yaw_pose) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row St11_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
+ * mode handler St11_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (Record_height_probe) unless bit 0x20 of f0D is set, starts the new animation (Actor_anim_select_yaw_pose) when fAC
+ * changed or else steps the current one (Actor_anim_tick_b), draws with the three words of the row St11_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (Hit_queue_test) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -886,14 +886,14 @@ void Stg_near_actor_step(StgRec *actor) {
         }
         PS1_FN(StgFn, St11_near_actor_mode_handlers[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
-            s32 ground_y = func_80048E6C((u8 *)actor);
+            s32 ground_y = Record_height_probe((u8 *)actor);
             actor->pos.y = ground_y;
             actor->f20 = (u32)(s32)ground_y << 16;
         }
         if (actor->prev_anim_id != *(u8 *)&actor->anim_id) {
             Actor_anim_select_yaw_pose((u8 *)actor, *(u8 *)&actor->anim_id, 0);
         } else {
-            func_80032488(actor);
+            Actor_anim_tick_b(actor);
         }
         if (actor->f00 & 2) {
             Shadow_queue_actor((u8 *)actor, shape->w0, shape->w1, shape->w2);
@@ -2282,7 +2282,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
 
 extern u8 St11_talk_npc_collision_bounds[];
 /* Init of a stage object (kind not known): mask 0x02 of f00, Table_lookup_entry_stage, the scale words and colour 0x4210, f64 = 0x40,
- * f78 = St11_talk_npc_collision_bounds, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
+ * f78 = St11_talk_npc_collision_bounds, the object put on the ground (Record_height_probe, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
  * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c Stg_talk_npc_setup.
  * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
 void Stg_talk_npc_setup(StgRec *obj) {
@@ -2297,7 +2297,7 @@ void Stg_talk_npc_setup(StgRec *obj) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(St11_talk_npc_collision_bounds);
-    height = func_80048E6C((u8 *)obj);
+    height = Record_height_probe((u8 *)obj);
     obj->pos.y = height;
     obj->f20 = (u32)(s32)(s16)height << 0x10;
     obj->f360 = 0xA;

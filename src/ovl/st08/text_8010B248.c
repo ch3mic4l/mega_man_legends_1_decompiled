@@ -22,7 +22,7 @@
 #include "mojislot.h"
 #include "stage_id.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
-s32 func_80048E6C(u8 *arg0);
+s32 Record_height_probe(u8 *arg0);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u16 Game_stage;
 void Stg_leash_obj_hover(StgRec *);
@@ -239,7 +239,7 @@ void St08_init_fade_message_actor(StgRec *);
 void St08_step_actor_motion_with_fade_message(StgRec *arg0);
 extern u32 St08_introduction_actor_states[];
 typedef void StgFnPA(StgRec *, u32);
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 void Stg_state_dispatch_frame_update_b(ObjHdr *arg0);
 void St08_init_introduction_actor(StgRec *arg0);
 void Stg_leash_obj_wander(StgRec *arg0, u32 arg1);
@@ -256,7 +256,7 @@ typedef struct {
 PS1_LAYOUT(StgPoolSlot0, 0x3C0);
 extern StgPoolSlot0 D_8009F108[];
 StgPoolSlot0 *St08_find_actor_kind_50(void);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void St08_step_painter_move_and_anim(StgRec *arg0);
 extern u32 St08_painter_mode1_states[];
@@ -1030,7 +1030,7 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
     ((StgMove *)thrown)->fix.z = (s32)((u32)((StgMove *)thrown)->fix.z + ((u32)(s32)thrown->vel_z << 12));
     ((StgMove *)thrown)->fix.y = (s32)((u32)((StgMove *)thrown)->fix.y + ((u32)(s32)thrown->vel_y << 12));
     Math_round_fixed_to_s16(((StgMotionArr *)thrown)->fix.values, ((StgMotionArr *)thrown)->pos.values);
-    hit = func_8004B414((u8 *)thrown);
+    hit = Contact_move_actor((u8 *)thrown);
     if (hit != 0) {
         thrown->f0E = 1;
         Contact_reflect_speed((SVECTOR *)((u8 *)thrown + 0x44), hit); /* PS1-layout */

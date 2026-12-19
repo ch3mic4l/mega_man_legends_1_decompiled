@@ -1199,15 +1199,15 @@ extern u32 St04_near_actor_mode_handlers[];
 void Stg_near_selected_mode_set(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void Hit_queue_test(u8 *, s32, s32, u32);
-s32 func_80048E6C(u8 *);
+s32 Record_height_probe(u8 *);
 
 /* An actor's per-frame step while the player is near (state 1 of the table St04_near_actor_handlers; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
- * mode handler St04_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (Actor_anim_select_yaw_pose) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row St04_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
+ * mode handler St04_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (Record_height_probe) unless bit 0x20 of f0D is set, starts the new animation (Actor_anim_select_yaw_pose) when fAC
+ * changed or else steps the current one (Actor_anim_tick_b), draws with the three words of the row St04_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (Hit_queue_test) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. Two calls with the two kinds, not a
  * conditional kind: the single call with a ternary or a variable for the kind is 5 differing lines, 440 B vs 444 B. */
 void Stg_near_actor_step(StgRec *actor) {
@@ -1228,7 +1228,7 @@ void Stg_near_actor_step(StgRec *actor) {
         }
         PS1_FN(StgFn, St04_near_actor_mode_handlers[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
-            ground_y = func_80048E6C((u8 *)actor);
+            ground_y = Record_height_probe((u8 *)actor);
             actor->pos.y = ground_y;
             actor->f20 = (u32)ground_y << 0x10;
         }
@@ -1236,7 +1236,7 @@ void Stg_near_actor_step(StgRec *actor) {
         if (actor->prev_anim_id != anim) {
             Actor_anim_select_yaw_pose((u8 *)actor, anim, 0);
         } else {
-            func_80032488(actor);
+            Actor_anim_tick_b(actor);
         }
         if (actor->f00 & 2) {
             Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);
@@ -2623,7 +2623,7 @@ extern u32 St04_scene_mark_walker_mode_handlers[];
  * and releases the actor once the mode sets the arrival bit 0x0001 of f368. In detail: sets fAD = fAC, copies pos, fix and rot into pos2, fix2 and rot2, sets f15E = 0x4210 and f36A =
  * rand(), then calls St04_scene_mark_walker_mode_handlers[f09](obj). When mask 0x0001 of f368 is set, calls Pool_defer_class20_free(obj), zeroes the
  * halfword over state and f0B and clears that mask. Then Actor_anim_select_yaw_pose(obj, fAC, 0) if fAC differs from fAD, else
- * func_80032488(obj); Shadow_queue_actor(obj, 0x30, 0x200, 0) when mask 0x02 of f00 is set; finally
+ * Actor_anim_tick_b(obj); Shadow_queue_actor(obj, 0x30, 0x200, 0) when mask 0x02 of f00 is set; finally
  * Hit_queue_test(obj, 1, -1, 0x01000000). */
 void St04_step_scene_mark_walker(StgRec *obj) {
     u8 anim;
@@ -2644,7 +2644,7 @@ void St04_step_scene_mark_walker(StgRec *obj) {
     if (obj->prev_anim_id != anim) {
         Actor_anim_select_yaw_pose((u8 *)obj, anim, 0);
     } else {
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
     }
     if (obj->f00 & 2) {
         Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
@@ -2695,7 +2695,7 @@ void St04_step_walk_to_scene_mark(StgRec *obj) {
 extern u32 St04_talk_npc_subtype_handlers[];
 
 /* Per frame: copies pos, fix and rot into pos2, fix2 and rot2, calls St04_talk_npc_subtype_handlers[f03](h), calls Shadow_queue_actor(h,
- * 0x30, 0x200, 0) when mask 0x02 of f00 is set, and then calls func_80032488(h) if f09 != 0, else increments f09. */
+ * 0x30, 0x200, 0) when mask 0x02 of f00 is set, and then calls Actor_anim_tick_b(h) if f09 != 0, else increments f09. */
 void Stg_kind_dispatch_frame_update_a(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
@@ -2705,7 +2705,7 @@ void Stg_kind_dispatch_frame_update_a(ObjHdr *h) {
         Shadow_queue_actor((u8 *)h, 0x30, 0x200, 0);
     }
     if (((StgRec *)h)->f09 != 0) {
-        func_80032488(h);
+        Actor_anim_tick_b(h);
     } else {
         ((StgRec *)h)->f09++;
     }
@@ -2768,7 +2768,7 @@ void Table_lookup_entry_stage(u8 *, u8 *);
 extern u8 St04_talk_npc_reach_box[];
 
 /* Case 0 of Stg_talk_npc_step_via_request: sets up the talking NPC: turn step f64 = 0x80, mask 0x02 of f00, the model
- * (Table_lookup_entry_stage with &f03), scale and colour 0x4210, stands it on the floor (func_80048E6C into pos.y and the fixed-point
+ * (Table_lookup_entry_stage with &f03), scale and colour 0x4210, stands it on the floor (Record_height_probe into pos.y and the fixed-point
  * f20), f10 = St04_talk_npc_reach_box, then animation 0 and f09 = 0. Same family as St04_init_north_gate_actor, which sets f10 =
  * St04_north_gate_actor_reach_box (relocation-masked match). */
 void St04_init_talk_npc(StgRec *obj) {
@@ -2781,7 +2781,7 @@ void St04_init_talk_npc(StgRec *obj) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = 0;
-    floor_height = func_80048E6C((u8 *)obj);
+    floor_height = Record_height_probe((u8 *)obj);
     obj->pos.y = floor_height;
     obj->f20 = (u32)floor_height << 0x10;
     obj->f6E = 0;
@@ -2957,7 +2957,7 @@ void Stg_watcher_frame_update(StgRec *obj) {
     if (obj->prev_anim_id != anim) {
         Actor_anim_select_yaw_pose((u8 *)obj, anim, 0);
     } else {
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
     }
     if (obj->f00 & 2) {
         Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
@@ -3089,7 +3089,7 @@ s32 Stg_watcher_clear_player_selection(s32 record_address) {
 extern u32 St04_north_gate_actor_subtype_handlers[];
 
 /* Per frame: copies pos, fix and rot into pos2, fix2 and rot2, calls St04_north_gate_actor_subtype_handlers[f03](h), calls Shadow_queue_actor(h,
- * 0x30, 0x200, 0) when mask 0x02 of f00 is set, and then calls func_80032488(h) if f09 != 0, else increments f09. */
+ * 0x30, 0x200, 0) when mask 0x02 of f00 is set, and then calls Actor_anim_tick_b(h) if f09 != 0, else increments f09. */
 void Stg_kind_dispatch_frame_update_b(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
@@ -3099,7 +3099,7 @@ void Stg_kind_dispatch_frame_update_b(ObjHdr *h) {
         Shadow_queue_actor((u8 *)h, 0x30, 0x200, 0);
     }
     if (((StgRec *)h)->f09 != 0) {
-        func_80032488(h);
+        Actor_anim_tick_b(h);
     } else {
         ((StgRec *)h)->f09++;
     }
@@ -3256,7 +3256,7 @@ void Stg_step_north_gate_actor(StgRec *actor) {
 
 extern u8 St04_north_gate_actor_reach_box[];
 /* Case 0 of Stg_step_north_gate_actor: the set-up of St04_init_talk_npc (turn step, model, scale and colour, standing on the
- * floor through func_80048E6C, animation 0, f09 = 0) with f10 = St04_north_gate_actor_reach_box. Same family as St04_init_talk_npc
+ * floor through Record_height_probe, animation 0, f09 = 0) with f10 = St04_north_gate_actor_reach_box. Same family as St04_init_talk_npc
  * (relocation-masked match). */
 void St04_init_north_gate_actor(StgRec *obj) {
     s32 floor_height;
@@ -3268,7 +3268,7 @@ void St04_init_north_gate_actor(StgRec *obj) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = 0;
-    floor_height = func_80048E6C((u8 *)obj);
+    floor_height = Record_height_probe((u8 *)obj);
     obj->pos.y = floor_height;
     obj->f20 = (u32)floor_height << 0x10;
     obj->f6E = 0;
@@ -3282,7 +3282,7 @@ void St04_init_north_gate_actor(StgRec *obj) {
 extern u32 St04_north_gate_camera_subtype_handlers[];
 
 /* Per frame: copies pos, fix and rot into pos2, fix2 and rot2, calls St04_north_gate_camera_subtype_handlers[f03](h), calls Shadow_queue_actor(h,
- * 0x30, 0x200, 0) when mask 0x02 of f00 is set, and then calls func_80032488(h) if f09 != 0, else increments f09. */
+ * 0x30, 0x200, 0) when mask 0x02 of f00 is set, and then calls Actor_anim_tick_b(h) if f09 != 0, else increments f09. */
 void Stg_kind_dispatch_frame_update_c(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
@@ -3292,7 +3292,7 @@ void Stg_kind_dispatch_frame_update_c(ObjHdr *h) {
         Shadow_queue_actor((u8 *)h, 0x30, 0x200, 0);
     }
     if (((StgRec *)h)->f09 != 0) {
-        func_80032488(h);
+        Actor_anim_tick_b(h);
     } else {
         ((StgRec *)h)->f09++;
     }

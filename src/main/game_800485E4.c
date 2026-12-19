@@ -366,12 +366,12 @@ extern u32 Map_box_tests[]; /* the box tests, by (type & 0xF0) >> 4: PS1 code ad
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the null test on the stored address and PS1_P are for the PC's translation; on the PS1 PS1_P is a
  * plain cast, so `vec != 0 ? vec : 0` is the word itself and cc1 drops the test: the C is byte for byte the asm (`tools/diff.py
- * func_80048E6C` with the #ifdef dropped: MATCH). */
+ * Record_height_probe` with the #ifdef dropped: MATCH). */
 s32 Map_probe_floor(u8 *pos, s32 *vec, s32 dy, u32 cls);
 
 /* Calls Map_probe_floor (the height probe) for the record: its position halfwords at +0x14, the vector whose address is stored at +0x78 (0 = none),
  * the difference of the halfwords at +0x16 and +0x2E, and the byte at +1. Passes the probe's result on. */
-s32 func_80048E6C(u8 *rec) {
+s32 Record_height_probe(u8 *rec) {
     u32 vec = *(u32 *)(rec + 0x78); /* PS1-layout */
 
     /* PS1-layout: the record's position halfwords +0x14 (an owner extent: the probe copies 8 bytes) */
@@ -1105,7 +1105,7 @@ void Map_part_slope_height(s16 *box, u16 part_type) {
 #undef SLOPE_SCALE
 #undef SPH
 
-/* The bounce of a speed vector by a hit mask (the caller's func_8004B414 result): x/y/z are the halfwords at +0/+2/+4. The x group is the mask bits 0x300 (0x100: the
+/* The bounce of a speed vector by a hit mask (the caller's Contact_move_actor result): x/y/z are the halfwords at +0/+2/+4. The x group is the mask bits 0x300 (0x100: the
  * sign is turned negative), the z group 0xC00 (0x400), the y group 0x3000 (0x1000); each group sets x/z/y to its absolute value, negated when its bit says so; with the x and z groups
  * together the two speeds are exchanged (x from |z|, z from |x|, both from the copy of the vector). Returns 1 when any group was set. */
 /* MATCHING (m7-mainpromo6): each store takes the absolute value as a conditional expression (negated for a set sign bit), which keeps
@@ -1357,7 +1357,7 @@ void Map_set_probe_vector(Vec3i *vec) {
 s32 Map_collide_move(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
 
 extern s32 Contact_probe_height[]; /* the probe's height: the +4 word of the vector Contact_probe_point, declared where Contact_probe_floor uses it */
-/* Equivalence test: src/pc/functest/func_8004B414.c; the production collision
+/* Equivalence test: src/pc/functest/Contact_move_actor.c; the production collision
  * callees are exercised by literal truth-table rows and randomized records. */
 /* The position update of an actor record after its collision move: Map_collide_move moves the working position of the record's (x, y, z) at +0x14
  * towards the saved one at +0x2C (the mode byte +0x74; `flag` 0x8000 for the record class zero, byte +1 below 0x10; the vector at the PS1 address in +0x78, or none,
@@ -1372,7 +1372,7 @@ extern s32 Contact_probe_height[]; /* the probe's height: the +4 word of the vec
 #define SPAD8(off) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
 
 /* FAKEMATCH(D7, carry-temp, edited body): one-field scratch pointers and restore values held across unrelated clears (M13/M15, 2026-11-02); functest retained. */
-s32 func_8004B414(u8 *rec) {
+s32 Contact_move_actor(u8 *rec) {
     u32 vec = *(u32 *)(rec + 0x78); /* PS1-layout */
     u32 flag;
     s32 r;

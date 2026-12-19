@@ -85,8 +85,8 @@ void Stg_actor_charge_at_player(StgRec *rec) {
             s->f44 = step;
             rec->f56 = (rec->f56 + step) & 0xFFF;
             Actor_move_by_heading((u8 *)rec, 0x300, 0, 0);
-            s->f48 = func_8004B414((u8 *)rec);
-            h = func_80048E6C((u8 *)rec);
+            s->f48 = Contact_move_actor((u8 *)rec);
+            h = Record_height_probe((u8 *)rec);
             ((StgMove *)rec)->pos.y = h;
             ((StgMove *)rec)->fix.y = (u32)h << 16;
             a = ((StgMove *)rec)->pos.y;
@@ -148,8 +148,8 @@ void Stg_actor_back_off_and_fire(StgRec *rec) {
         } else {
             /* The step is written out in each arm (cc1 cross-jumps the shared part); one shared copy or a goto changes the layout. */
             Actor_move_by_heading((u8 *)rec, -0x70, 0, 0);
-            func_8004B414((u8 *)rec);
-            h = func_80048E6C((u8 *)rec);
+            Contact_move_actor((u8 *)rec);
+            h = Record_height_probe((u8 *)rec);
             ((StgMove *)rec)->pos.y = h;
             ((StgMove *)rec)->fix.y = (u32)h << 16;
             a = ((StgMove *)rec)->pos.y;
@@ -179,8 +179,8 @@ void Stg_actor_back_off_and_fire(StgRec *rec) {
         } else {
             /* the step again, written out per arm (see phase 1) */
             Actor_move_by_heading((u8 *)rec, -(s16)t * 0x20, 0, 0);
-            func_8004B414((u8 *)rec);
-            h = func_80048E6C((u8 *)rec);
+            Contact_move_actor((u8 *)rec);
+            h = Record_height_probe((u8 *)rec);
             ((StgMove *)rec)->pos.y = h;
             ((StgMove *)rec)->fix.y = (u32)h << 16;
             a = ((StgMove *)rec)->pos.y;
@@ -202,8 +202,8 @@ void Stg_actor_back_off_and_fire(StgRec *rec) {
         }
         /* the step again, written out per arm (see phase 1) */
         Actor_move_by_heading((u8 *)rec, 0xE0, 0, 0);
-        func_8004B414((u8 *)rec);
-        h = func_80048E6C((u8 *)rec);
+        Contact_move_actor((u8 *)rec);
+        h = Record_height_probe((u8 *)rec);
         ((StgMove *)rec)->pos.y = h;
         ((StgMove *)rec)->fix.y = (u32)h << 16;
         a = ((StgMove *)rec)->pos.y;
@@ -218,7 +218,7 @@ void Stg_actor_back_off_and_fire(StgRec *rec) {
 
 /* A bouncing stage object (group at +0x328): phase 0 aims the speeds +0x44 / +0x48 along the turn +0x56 and
  * arms a 0x73-frame counter; phase 1 moves it under gravity once the counter is below 0x64 and bounces the
- * speeds off func_8004B414's wall hits (0x100/0x200 x, 0x400/0x800 z, sound 0xDE); when the counter runs
+ * speeds off Contact_move_actor's wall hits (0x100/0x200 x, 0x400/0x800 z, sound 0xDE); when the counter runs
  * out, or on group flag bit 25, phase 2 waits two frames and retires it (flags 0x41). Same body as st00's Stg_bounce_update
  * (tested by src/pc/functest/st00_Stg_bounce_update.c). */
 void Stg_bounce_update(StgRec *rec) {
@@ -262,7 +262,7 @@ void Stg_bounce_update(StgRec *rec) {
         if (count < 0x64) {
             y_before = rec->pos.y;
             rec->f1C = (s32)((u32)rec->f1C + ((u32)rec->vel_x << 16)); /* unsigned word arithmetic: the speeds are signed and the position may wrap */
-            if (y_before != func_80048E6C((u8 *)rec)) {
+            if (y_before != Record_height_probe((u8 *)rec)) {
                 rec->f20 = rec->f20 + ((u32)rec->vel_y << 16);
                 rec->vel_y = (u16)rec->vel_y + rec->accel_y;
             } else {
@@ -271,7 +271,7 @@ void Stg_bounce_update(StgRec *rec) {
             rec->f24 = rec->f24 + ((u32)rec->vel_z << 16);
             Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* the callee reads fix[0..2] and writes pos[0..2] */
         }
-        hit = func_8004B414((u8 *)rec);
+        hit = Contact_move_actor((u8 *)rec);
         grp->f48 = hit;
         if (hit == 0) {
             break;
@@ -307,7 +307,7 @@ void Stg_bounce_update(StgRec *rec) {
 /* Mode 6 of the hopping +0x328 actor (entry 6 of its f09 table st1d St1d_actor_mode_handlers): a straight drop. The group counter +0x32C runs
  * from 0xA down; while it is >= 0 the vertical speed f46 = 0xA - counter (1 up to 0xA), then it stays. Each frame moves the
  * record by (0, f46 << 7, 0) (Actor_move_by_heading; f46 > 0 is down, negative Y is up). Once the counter is negative and
- * func_8004B414 reports the floor (mask 0x1000) it sets group flag 1, the wrapper's "mode done". The charge and the take-hit handler pick it. */
+ * Contact_move_actor reports the floor (mask 0x1000) it sets group flag 1, the wrapper's "mode done". The charge and the take-hit handler pick it. */
 void Stg_actor_drop_to_floor(StgRec *rec) {
     StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     u16 count;
@@ -330,7 +330,7 @@ void Stg_actor_drop_to_floor(StgRec *rec) {
         /* fallthrough */
     case 2:
         Actor_move_by_heading((u8 *)rec, 0, (u32)rec->vel_y << 7, 0);
-        if ((func_8004B414((u8 *)rec) & 0x1000) && (s16)(u16)grp->f04 < 0) {
+        if ((Contact_move_actor((u8 *)rec) & 0x1000) && (s16)(u16)grp->f04 < 0) {
             grp->f00 |= 1;
         }
         return;
@@ -339,7 +339,7 @@ void Stg_actor_drop_to_floor(StgRec *rec) {
 
 /* Mode 7 of the hopping +0x328 actor (entry 7 of its f09 table st1d St1d_actor_mode_handlers): five hops backward over the byte table St1d_backward_hop_steps. Each
  * frame moves by (f44 * 16, f46 * 16, 0) along the heading (Actor_move_by_heading) with f44 = -0x10 and f46 = (St1d_backward_hop_steps[f0B + 1] - counter) * 8,
- * negative (up, negative Y is up) early in the hop and positive late. On the floor (func_8004B414 mask 0x1000, sound 0xDE) f0B steps
+ * negative (up, negative Y is up) early in the hop and positive late. On the floor (Contact_move_actor mask 0x1000, sound 0xDE) f0B steps
  * by 2 to the next hop; a wall (mask 0xF00) zeroes f44. After the fifth (f0B >= 0xA): group flag 1 when f6E <= 0, else 0x12 frames
  * turning toward the player (Bearing_step_yaw, limit 0x80), then group flags 9. The take-hit handler picks 7 or 8 by the bearing to the point at +0x344. */
 void Stg_actor_hops_back(StgRec *rec) {
@@ -371,7 +371,7 @@ void Stg_actor_hops_back(StgRec *rec) {
         step = Subcity_back_hop_vertical_steps[rec->f0B] - count;
         rec->vel_y = step * 8;
         Actor_move_by_heading((u8 *)rec, rec->vel_x * 16, rec->vel_y * 16, 0);
-        hit = func_8004B414((u8 *)rec);
+        hit = Contact_move_actor((u8 *)rec);
         *(s32 *)(grp + 0x48) = hit; /* PS1-layout */
         if (hit == 0) {
             return;
@@ -412,7 +412,7 @@ void Stg_actor_hops_back(StgRec *rec) {
 /* Mode 8 of the hopping +0x328 actor (entry 8 of its f09 table st1d St1d_actor_mode_handlers): five hops forward, as Stg_actor_hops_back but with
  * f44 = 0x10 over the byte table Subcity_forward_hop_steps, or f44 = 8 over St1d_slow_forward_hop_steps (plus f32A = 7 and f330 from byte 0xB of the kind row) when f03 has
  * mask 0x40 (an init start 0x20 lower, pos.y += 0x20; also set by a charge on a height step). Each hop's f46 = (steps[f0B + 1] - counter) * 8 runs from up to down (negative Y
- * is up); the floor (func_8004B414 mask 0x1000, sound 0xDE) takes the next hop, a wall (mask 0xF00) zeroes f44. After the fifth:
+ * is up); the floor (Contact_move_actor mask 0x1000, sound 0xDE) takes the next hop, a wall (mask 0xF00) zeroes f44. After the fifth:
  * group flag 1 when f6E <= 0, else 0x12 frames turning toward the player (Bearing_step_yaw, limit 0x80), then group flags 9. */
 void Stg_actor_hops_forward(StgRec *rec) {
     StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
@@ -452,7 +452,7 @@ void Stg_actor_hops_forward(StgRec *rec) {
         step = PS1_P(u8, grp->f3C)[rec->f0B + 1] - count;
         rec->vel_y = step * 8;
         Actor_move_by_heading((u8 *)rec, rec->vel_x * 16, rec->vel_y * 16, 0);
-        hit = func_8004B414((u8 *)rec);
+        hit = Contact_move_actor((u8 *)rec);
         grp->f48 = hit;
         if (hit == 0) {
             return;
@@ -497,7 +497,7 @@ void Stg_actor_hops_forward(StgRec *rec) {
 /* Mode 9 of the hopping +0x328 actor (entry 9 of its f09 table st1d St1d_actor_mode_handlers): walks at the player and picks the attack. Every frame
  * f36E = the player-to-actor bearing less the player's yaw (Bearing_between_svec, D_800B5206). Mode 3 (Stg_actor_charge_at_player) when
  * f80 > 0x480000 with group flag 0x10. Else turns toward the player (limit 0x20) and walks 0x34 on the ground (sound 0xB0 when
- * fA6 == 1); a height step over 0x20 (position restored) or a wall (func_8004B414 mask 0xF00) gives mode 1 with f0E = 4. Then
+ * fA6 == 1); a height step over 0x20 (position restored) or a wall (Contact_move_actor mask 0xF00) gives mode 1 with f0E = 4. Then
  * mode 0xA when the countdown +0x35E is 0 and f80 <= 0x11FFF, or mode 4 (Stg_actor_back_off_and_fire) when the countdown +0x35C
  * is 0, f80 <= 0x11FFFF, the turn step is under 0x10 and ((f36E + 0x400) & 0xFFF) < 0x800 (f36E in the wrapped half-open
  * interval [-0x400, 0x400): -0x400 is in, +0x400 is out); else group flag 1 when flag 0x10 is clear. */
@@ -525,11 +525,11 @@ void Stg_actor_approach_pick_attack(StgRec *rec) {
         grp->f44 = step;
         rec->f56 = (rec->f56 + step) & 0xFFF;
         Actor_move_by_heading((u8 *)rec, 0x34, 0, 0);
-        grp->f48 = func_8004B414((u8 *)rec);
+        grp->f48 = Contact_move_actor((u8 *)rec);
         if (rec->fA6 == 1) {
             Sound_queue_command_at(0xB0, &rec->pos);
         }
-        height = func_80048E6C((u8 *)rec);
+        height = Record_height_probe((u8 *)rec);
         rec->pos.y = height;
         ((StgMove *)rec)->fix.y = (u32)height << 16;
         y = rec->pos.y;
@@ -599,8 +599,8 @@ void Stg_actor_walk_at_player_timed(StgRec *rec) {
         grp->f44 = step;
         rec->f56 = (rec->f56 + step) & 0xFFF;
         Actor_move_by_heading((u8 *)rec, 0x34, 0, 0);
-        grp->f48 = func_8004B414((u8 *)rec);
-        height = func_80048E6C((u8 *)rec);
+        grp->f48 = Contact_move_actor((u8 *)rec);
+        height = Record_height_probe((u8 *)rec);
         rec->pos.y = height;
         ((StgMove *)rec)->fix.y = (u32)height << 16;
         if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
@@ -832,7 +832,7 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
  * the bytes +0xD / +0xE from the records in the slots at g + 0x58 / g + 0x5C, takes one more record (Pool_take_class20_actor) into g + 0x4C (+0x374) and fills it from
  * the table row St1d_child_spawn_rows[byte +0xC * 0x14] (byte and word copies, the position halfwords widened to words at +0x1C..+0x3C, the clears at +0x54..+0x60);
  * a failed take gives everything back here too. Then it clears the motion words and the group's words, sets the hit points f6E / fB0 / fB2 from byte +8 of
- * the per-kind record D_80098844[byte +2] shifted left 4, the height from the ground (func_80048E6C), f08 = 1, f09 = 2 with flag 0x40 else 0, and the colour
+ * the per-kind record D_80098844[byte +2] shifted left 4, the height from the ground (Record_height_probe), f08 = 1, f09 = 2 with flag 0x40 else 0, and the colour
  * f15E = 0x4210. What the slots stand for is not decoded.
  * The same function as st09's Stg_init_actor_with_children (identical asm: tools/families.py). */
 typedef struct St1dChildSpawnRow {
@@ -937,7 +937,7 @@ void Stg_init_actor_with_children(StgRec *rec) {
     k = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4;
     rec->f78 = PS1_A(St1d_parent_actor_ground_probe_vector);
     rec->fB2 = rec->fB0 = rec->f6E = k;
-    rec->pos.y = func_80048E6C((u8 *)rec);
+    rec->pos.y = Record_height_probe((u8 *)rec);
     rec->f20 = (u32)(s32)rec->pos.y << 16;
     rec->f08 = 1;
     if (rec->f0F & 0x40) {
@@ -987,13 +987,13 @@ void Stg_actor_with_children_release(StgRec *rec) {
 }
 
 /* State 0 of the actor with children's f09 table (st1d St1d_actor_with_children_modes; run by Stg_actor_with_children_step): turns in place (the
- * halfword +0x36E += 0x40, 12-bit), clears f330 and keeps the record at its ground height (func_80048E6C). */
+ * halfword +0x36E += 0x40, 12-bit), clears f330 and keeps the record at its ground height (Record_height_probe). */
 void Stg_actor_with_children_turn_in_place(StgRec *rec) {
     s32 ground_height;
 
     rec->f330 = 0;
     STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, (*(u16 *)((u8 *)rec + 0x36E) + 0x40) & 0xFFF); /* PS1-layout: the halfword read over f36E and f36F */
-    ground_height = func_80048E6C((u8 *)rec);
+    ground_height = Record_height_probe((u8 *)rec);
     rec->pos.y = ground_height;
     rec->f20 = (u32) ground_height << 0x10;
 }
@@ -1045,7 +1045,7 @@ void Stg_actor_with_children_launch_pair(StgRec *rec) {
         }
         break;
     }
-    ground_y = func_80048E6C((u8 *)rec);
+    ground_y = Record_height_probe((u8 *)rec);
     rec->pos.y = ground_y;
     rec->f20 = (u32) ground_y << 0x10;
 }
@@ -1095,7 +1095,7 @@ void Stg_actor_with_children_defeat(StgRec *rec) {
         } else {
             Actor_move_by_heading((u8 *)rec, 0, rec->vel_y * 16, 0);
             rec->vel_y = rec->vel_y + rec->accel_y;
-            func_8004B414((u8 *)rec);
+            Contact_move_actor((u8 *)rec);
             return;
         }
     case 2:
@@ -1468,7 +1468,7 @@ void Stg_actor_variant_release(StgRec *rec) {
     Pool_defer_class20_free((u8 *)rec);
 }
 
-/* If f80 (unsigned) <= 0x80000 or the halfword Game_stage is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, Actor_anim_select_yaw_pose(rec, 6, 0), sets mask 0x40 of fCA; else calls func_80032488(rec). If f03 is 2: f15E = -0x8000 and clears the bytes at +0x64 to +0x66. */
+/* If f80 (unsigned) <= 0x80000 or the halfword Game_stage is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, Actor_anim_select_yaw_pose(rec, 6, 0), sets mask 0x40 of fCA; else calls Actor_anim_tick_b(rec). If f03 is 2: f15E = -0x8000 and clears the bytes at +0x64 to +0x66. */
 void Stg_actor_variant_wait_player_near(StgRec *rec) {
     StgBytes64 *channels;
 
@@ -1483,7 +1483,7 @@ void Stg_actor_variant_wait_player_near(StgRec *rec) {
         Actor_anim_select_yaw_pose((u8 *)rec, 6, 0);
         rec->fCA |= 0x40;
     } else {
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
     if (rec->f03 == 2) {
         *(s16 *)&rec->f15E = -0x8000;
@@ -2099,9 +2099,9 @@ void Stg_actor_hop_step(StgRec *rec) {
             }
         }
     }
-    func_80032488(rec);
-    blk->f0 = func_8004B414((u8 *)rec);
-    ground_height = func_80048E6C((u8 *)rec);
+    Actor_anim_tick_b(rec);
+    blk->f0 = Contact_move_actor((u8 *)rec);
+    ground_height = Record_height_probe((u8 *)rec);
     if (!(blk->f4.b.flags & 0x40)) {
         if ((ground_height - ((StgMove *)rec)->pos2.y) >= 0x10) {
             if (rec->f09 != 5) {

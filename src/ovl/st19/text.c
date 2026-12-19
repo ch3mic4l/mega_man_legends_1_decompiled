@@ -26,7 +26,7 @@ void Actor_pose_build_yaw(u8 *arg0);
 void Actor_pose_build_yxz(u8 *);
 void Actor_anim_unpack_pose(u8 *arg0);
 void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void Stg_script_cursors_advance(void);
 
 extern s32 D_800C4C58;
@@ -466,8 +466,8 @@ extern u32 St19_near_actor_mode_handlers[];
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
- * mode handler St19_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (Actor_anim_select_yaw_pose) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row St19_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
+ * mode handler St19_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (Record_height_probe) unless bit 0x20 of f0D is set, starts the new animation (Actor_anim_select_yaw_pose) when fAC
+ * changed or else steps the current one (Actor_anim_tick_b), draws with the three words of the row St19_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (Hit_queue_test) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -487,13 +487,13 @@ void Stg_near_actor_step(StgRec *actor) {
         }
         PS1_FN(StgFn, St19_near_actor_mode_handlers[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
-            actor->pos.y = func_80048E6C((u8 *)actor);
+            actor->pos.y = Record_height_probe((u8 *)actor);
             actor->f20 = (u32)(s32)actor->pos.y << 0x10;
         }
         if (actor->prev_anim_id != *(u8 *)&actor->anim_id) {
             Actor_anim_select_yaw_pose((u8 *)actor, *(u8 *)&actor->anim_id, 0);
         } else {
-            func_80032488(actor);
+            Actor_anim_tick_b(actor);
         }
         if (actor->f00 & 2) {
             Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);
@@ -2525,7 +2525,7 @@ void St19_reset_speed_y_on_fA6_mask_01(StgRec *r) {
 }
 
 void Camera_set_shake_from_distance(s32, u32, u32, s16 *);
-s32 func_8004B414(u8 *);
+s32 Contact_move_actor(u8 *);
 
 /* Fall step in St19_paired_actor_part_phases[2]. Moves the actor vertically and adds acceleration.
  * On vertical contact (mask 0x3000), plays the impact, starts clip 2, applies
@@ -2535,7 +2535,7 @@ void St19_step_actor_fall_and_impact(StgRec *actor) {
 
     Actor_move_by_heading((u8 *)actor, 0, actor->vel_y, 0);
     actor->vel_y = ((u16) actor->vel_y + (u16) actor->accel_y);
-    if (func_8004B414((u8 *)actor) & 0x3000) {
+    if (Contact_move_actor((u8 *)actor) & 0x3000) {
         impact_pos = &actor->pos;
         Sound_queue_command_at(0x1B5, impact_pos);
         actor->anim_id = 2;
@@ -2598,7 +2598,7 @@ extern u32 St19_kind_40_scene_actor_phases[];
 /* Slot 1 of the class table St19_pool_20_kind_40_handlers. Runs the phase handler St19_kind_40_scene_actor_phases[f09], then saves the pose:
  * the 8 bytes at +0x14 to +0x2C, the words at +0x1C..0x28 to +0x34..0x40 and the 8 bytes at +0x54 to
  * +0x5C (pos, fix, rot into pos2, fix2, rot2). When (s8)f0D is 0 it ticks the animation
- * (func_80032488), else Actor_anim_unpack_pose and Actor_pose_build_yaw. Same asm as st14 Stg_actor_phase_update. */
+ * (Actor_anim_tick_b), else Actor_anim_unpack_pose and Actor_pose_build_yaw. Same asm as st14 Stg_actor_phase_update. */
 void Stg_actor_phase_update(ObjHdr *h) {
     PS1_FN(StgFn, St19_kind_40_scene_actor_phases[((StgRec *)h)->f09])((StgRec *)h);
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
@@ -2608,7 +2608,7 @@ void Stg_actor_phase_update(ObjHdr *h) {
     ((StgMove *)h)->fix2.w = ((StgMove *)h)->fix.w;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     if ((s8)((StgRec *)h)->f0D == 0) {
-        func_80032488((u8 *)(StgRec *)h);
+        Actor_anim_tick_b((u8 *)(StgRec *)h);
     } else {
         Actor_anim_unpack_pose((u8 *)(StgRec *)h);
         Actor_pose_build_yaw((u8 *)(StgRec *)h);
@@ -3762,7 +3762,7 @@ extern u32 St19_kind_41_scene_actor_phases[];
 
 /* Slot 1 of the class table St19_pool_20_kind_41_handlers: Stg_actor_phase_update (above) with the phase table
  * St19_kind_41_scene_actor_phases. Runs St19_kind_41_scene_actor_phases[f09], saves pos, fix and rot into pos2, fix2 and rot2 (the same byte
- * copies), then when (s8)f0D is 0 ticks the animation (func_80032488), else Actor_anim_unpack_pose and
+ * copies), then when (s8)f0D is 0 ticks the animation (Actor_anim_tick_b), else Actor_anim_unpack_pose and
  * Actor_pose_build_yaw. */
 void Stg_actor_phase_update_b(ObjHdr *h) {
     PS1_FN(StgFn, St19_kind_41_scene_actor_phases[((StgRec *)h)->f09])((StgRec *)h);
@@ -3773,7 +3773,7 @@ void Stg_actor_phase_update_b(ObjHdr *h) {
     ((StgMove *)h)->fix2.w = ((StgMove *)h)->fix.w;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     if ((s8)((StgRec *)h)->f0D == 0) {
-        func_80032488((u8 *)(StgRec *)h);
+        Actor_anim_tick_b((u8 *)(StgRec *)h);
     } else {
         Actor_anim_unpack_pose((u8 *)(StgRec *)h);
         Actor_pose_build_yaw((u8 *)(StgRec *)h);

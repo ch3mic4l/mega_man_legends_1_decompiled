@@ -20,7 +20,7 @@ typedef struct {
 } StgSpawnMap;
 PS1_LAYOUT(StgSpawnMap, 8);
 
-/* A spawn row (0x10 bytes; the list ends with a row whose head word is 0): the head word is the end sentinel and the argument of func_8003AC24 (the node key of the objects),
+/* A spawn row (0x10 bytes; the list ends with a row whose head word is 0): the head word is the end sentinel and the argument of Stage_hed_find_node (the node key of the objects),
  * the key word at +4 is compared with the key word of the tile's node, the three halfwords are the offsets from the tile's position and the two kind bytes give one object each
  * (the high nibble the object's f03, the low nibble its turn in quarters). */
 typedef struct {

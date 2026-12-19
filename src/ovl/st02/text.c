@@ -2014,13 +2014,13 @@ void Stg_dispatch_state_b(StgRec *rec) {
 
 extern u32 St02_sequence_ab_actor_mode_handlers[];
 
-/* Calls the handler St02_sequence_ab_actor_mode_handlers[f09] with the record. When f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14) and func_80032488(rec). */
+/* Calls the handler St02_sequence_ab_actor_mode_handlers[f09] with the record. When f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14) and Actor_anim_tick_b(rec). */
 /* One copy of the family Stg_actor_run_step_and_animate (st1e; st15 and st1b as _a, _b, _c): identical asm (tools/families.py). */
 void Stg_actor_run_step_and_animate(StgRec *rec) {
     PS1_FN(StgFn, St02_sequence_ab_actor_mode_handlers[rec->f09])(rec);
     if (rec->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
 }
 
@@ -2370,12 +2370,12 @@ void St02_dispatch_animation_phase(StgRec *rec) {
     PS1_FN(StgFn, St02_animation_phase_mode_handlers[rec->f09])(rec);
 }
 
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void Stg_step_sequence_triggers_cd(StgRec *a);
 void Stg_init_sequence_actor_cd(StgRec *h);
 void Stg_sync_linked_roll_to_anim(StgRec *);
 
-/* When f08 == 0: Stg_init_sequence_actor_cd(obj). Then St02_dispatch_animation_phase(obj). When f0C == 0: Math_round_fixed_to_s16(obj + 0x1C, obj + 0x14) and func_80032488(obj).
+/* When f08 == 0: Stg_init_sequence_actor_cd(obj). Then St02_dispatch_animation_phase(obj). When f0C == 0: Math_round_fixed_to_s16(obj + 0x1C, obj + 0x14) and Actor_anim_tick_b(obj).
  * Finally Stg_step_sequence_triggers_cd(obj) and Stg_sync_linked_roll_to_anim(obj). */
 void St02_step_sequence_actor_cd(ObjHdr *obj) {
     if (((StgRec *)obj)->f08 == 0) {
@@ -2384,7 +2384,7 @@ void St02_step_sequence_actor_cd(ObjHdr *obj) {
     St02_dispatch_animation_phase((StgRec *)obj);
     if (((StgRec *)obj)->f0C == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
-        func_80032488((u8 *)(StgRec *)obj);
+        Actor_anim_tick_b((u8 *)(StgRec *)obj);
     }
     Stg_step_sequence_triggers_cd((StgRec *)obj);
     Stg_sync_linked_roll_to_anim((StgRec *)obj);

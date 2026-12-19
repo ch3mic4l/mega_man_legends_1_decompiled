@@ -53,9 +53,9 @@ void functest_st06_Stg_leash_obj_init(void) {
     static const s32 heights[] = {-32768, -32669, -1, 0, 99, 100, 101, 32767, 32867, 65535, 65536};
     u8 saved[sizeof expected];
     FtGenHook *old_hook = ft_gen_hook;
-    FtProbeRec *old_height = ft_hook_func_80048E6C;
+    FtProbeRec *old_height = ft_hook_Record_height_probe;
     unsigned a, b, h, m, i;
-    active = ps1ram + 0x140000; memcpy(saved, active, sizeof saved); ft_gen_hook = call; ft_hook_func_80048E6C = NULL;
+    active = ps1ram + 0x140000; memcpy(saved, active, sizeof saved); ft_gen_hook = call; ft_hook_Record_height_probe = NULL;
     for (a = 0; a < 16; a++) for (b = 0; b < 128; b++) for (h = 0; h < sizeof heights / sizeof heights[0]; h++) for (m = 0; m < 3; m++) {
         for (i = 0; i < sizeof expected; i++) expected[i] = (u8)(i * 37 + a * 11 + b + m);
         expected[0] = (u8)(a * 16 + b % 16); memcpy(active, expected, sizeof expected);
@@ -64,5 +64,5 @@ void functest_st06_Stg_leash_obj_init(void) {
         model(); st06__Stg_leash_obj_init((StgRec *)active, m ? -1 : 0x12345678);
         FT_CHECK(cursor == count && memcmp(active, expected, sizeof expected) == 0);
     }
-    ft_gen_hook = old_hook; ft_hook_func_80048E6C = old_height; memcpy(active, saved, sizeof saved);
+    ft_gen_hook = old_hook; ft_hook_Record_height_probe = old_height; memcpy(active, saved, sizeof saved);
 }

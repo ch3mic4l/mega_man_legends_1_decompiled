@@ -78,7 +78,7 @@ typedef struct {
     u32 child1;
     u32 target;     /* 0x58 (StgRec f380/f382 as one word): address of the object the charge and the timed turn aim at (st09 and st1d set it to
                      * the player work; read with PS1_P; m7-subrechdr1) */
-    s32 f5C;        /* 0x5C, the hit mask func_8004B414 returns (st1d Stg_obj_links_hop_back and its mirror store it) */
+    s32 f5C;        /* 0x5C, the hit mask Contact_move_actor returns (st1d Stg_obj_links_hop_back and its mirror store it) */
 } StgGrp328;
 PS1_LAYOUT(StgGrp328, 0x60);
 
@@ -1416,7 +1416,7 @@ typedef struct {
 STATIC_ASSERT(sizeof(StgFx) == 0x48, stgfx_end); /* the slot size of the pool Pool_take_small_effect hands out */
 
 /* The 0x24-byte pool record that Pool_take_classC0_object hands out (16 slots; not the 0x48-byte StgFx pool), as the spawners that fill it see the word at 0x1C: the
- * address of a HED node (func_8003AC24's result) (PS1-layout, 0x24 bytes). */
+ * address of a HED node (Stage_hed_find_node's result) (PS1-layout, 0x24 bytes). */
 typedef struct {
     u8 kind;       /* 0x00 */
     u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */

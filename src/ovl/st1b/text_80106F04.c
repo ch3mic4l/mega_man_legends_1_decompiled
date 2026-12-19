@@ -65,7 +65,7 @@ void Stg_talk_object_step(StgRec *obj) {
 }
 
 /* Set-up step 0 of Stg_talk_object_step: clears the rotation (f54, f58), registers the record in the stage bank
- * (Table_lookup_entry_stage), sets scale 0x200 and colour 0x4210, puts pos.y on the floor (func_80048E6C, f20 = y << 16), points
+ * (Table_lookup_entry_stage), sets scale 0x200 and colour 0x4210, puts pos.y on the floor (Record_height_probe, f20 = y << 16), points
  * f10 at St1b_floor_actor_reach_box and starts animation 3 with state 0. Same family as st03 Stg_actor_init_on_floor. */
 void Stg_actor_init_on_floor(StgRec *obj) {
     s32 pos_y;
@@ -79,7 +79,7 @@ void Stg_actor_init_on_floor(StgRec *obj) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = 0;
-    pos_y = func_80048E6C((u8 *)obj);
+    pos_y = Record_height_probe((u8 *)obj);
     obj->pos.y = pos_y;
     obj->f20 = (s32)((u32)pos_y << 0x10);
     obj->f6E = 0;
@@ -115,7 +115,7 @@ s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
     return 0;
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; calls St1b_leash_obj_handlers[f08](rec). If f00 mask 0x02 is set: Shadow_queue_actor(rec, 0xC, 0x200, 0). If f0B != 0: func_80032488(rec); else f0B++.
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls St1b_leash_obj_handlers[f08](rec). If f00 mask 0x02 is set: Shadow_queue_actor(rec, 0xC, 0x200, 0). If f0B != 0: Actor_anim_tick_b(rec); else f0B++.
  * The leashed object's per-frame wrapper (entry of Flutter_pool_20_kind_4E_subhandlers): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
@@ -126,7 +126,7 @@ void Stg_leash_obj_run(ObjHdr *h) {
         Shadow_queue_actor((u8 *)h, 0xC, 0x200, 0);
     }
     if (((StgRec *)h)->f0B != 0) {
-        func_80032488((StgRec *)h);
+        Actor_anim_tick_b((StgRec *)h);
     } else {
         ((StgRec *)h)->f0B++;
     }
@@ -147,7 +147,7 @@ void Stg_leash_obj_init(StgRec *rec) {
     STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
-    ground_y = func_80048E6C((u8 *)rec) - 0x64;
+    ground_y = Record_height_probe((u8 *)rec) - 0x64;
     rec->pos.y = ground_y;
     rec->f20 = (u32)(s32)ground_y << 0x10;
     ((StgLeashRec *)rec)->home = rec->pos;
@@ -220,7 +220,7 @@ void Stg_leash_obj_release(StgRec *rec) {
 
 extern u16 St1b_ground_height_jitter[];
 
-/* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
+/* A stage object keeps near the ground height Record_height_probe returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g: more than 0x64 above it, y drops to the ground plus a jitter
  * (0..7 table entries from the scratchpad's random halfword) less 0x64 and the step f46 is -0x10; more than 0x190 below it, y rises to the ground plus the jitter
  * less 0x190 and f46 is 0x10; in between y only gets the jitter added.
@@ -237,7 +237,7 @@ void Stg_leash_obj_hover(StgRec *obj) {
         Pool_defer_class20_free((u8 *)obj);
         return;
     }
-    ground = func_80048E6C((u8 *)obj);
+    ground = Record_height_probe((u8 *)obj);
     g = ground;
     jit = St1b_ground_height_jitter[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
     y = obj->pos.y;
@@ -264,7 +264,7 @@ void Stg_leash_obj_pick_wander(StgRec *obj) {
     obj->f66 = (rand() & 0xF) - 8;
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; fAD = fAC; calls St1b_walker_handlers[f08](rec). If f0B != 0: func_80032488(rec); else f0B++. If f00 mask 0x02 is set: Shadow_queue_actor(rec, 0x30, 0x200, 0). If f08 != 7: Hit_queue_test(rec, 2, -1, 0). If f08 == 1: pos is copied to +0x35C and the halfword at +0x35E -= 0x1E. Finally the word at +0x354 = 0.
+/* Copies pos, fix and rot to pos2, fix2 and rot2; fAD = fAC; calls St1b_walker_handlers[f08](rec). If f0B != 0: Actor_anim_tick_b(rec); else f0B++. If f00 mask 0x02 is set: Shadow_queue_actor(rec, 0x30, 0x200, 0). If f08 != 7: Hit_queue_test(rec, 2, -1, 0). If f08 == 1: pos is copied to +0x35C and the halfword at +0x35E -= 0x1E. Finally the word at +0x354 = 0.
  * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table St1b_walker_handlers (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
 void Stg_walker_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -277,7 +277,7 @@ void Stg_walker_run(ObjHdr *h) {
     PS1_FN(StgFn, St1b_walker_handlers[obj->f08])(obj);
     t = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout: the tail of the record from +0x348 */
     if (obj->f0B != 0) {
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
     } else {
         obj->f0B++;
     }
@@ -294,7 +294,7 @@ void Stg_walker_run(ObjHdr *h) {
     t->fC = 0;
 }
 
-/* Init: f54, f56, f58 = 0; f64 = 0x40; f00 |= 2; Table_lookup_entry_stage(rec, NULL); v = St1b_scale_by_f0E[f0E]; f15E = 0x4210; f78 = St1b_walker_collision_bounds; f15C, the halfword at +0x15A and the low halfword of f158 = v; pos.y = func_80048E6C(rec), f20 = pos.y << 16; pos is copied to +0x36C; f10 = St1b_walker_reach_box; f6E, fB0, fB2, f44, f46, f48, f74, f0E, f0F, f08, f09, state, f0B, sub.flags = 0; the words at f354.x and f354.z = 0; the word at +0x350 = 0x7FFFFFFF.
+/* Init: f54, f56, f58 = 0; f64 = 0x40; f00 |= 2; Table_lookup_entry_stage(rec, NULL); v = St1b_scale_by_f0E[f0E]; f15E = 0x4210; f78 = St1b_walker_collision_bounds; f15C, the halfword at +0x15A and the low halfword of f158 = v; pos.y = Record_height_probe(rec), f20 = pos.y << 16; pos is copied to +0x36C; f10 = St1b_walker_reach_box; f6E, fB0, fB2, f44, f46, f48, f74, f0E, f0F, f08, f09, state, f0B, sub.flags = 0; the words at f354.x and f354.z = 0; the word at +0x350 = 0x7FFFFFFF.
  Then switch on f03. 1: Actor_anim_select_yaw_pose(rec, 3, 0), f08 = 3. 2: Actor_anim_select_yaw_pose(rec, 2, 0), f08 = 7, f00 &= 0xFD. Otherwise (0 and default): Actor_anim_select_yaw_pose(rec, 1, 0), f08 = 1.
  * Slot 0 of the walking object's two-entry handler table St1b_walker_handlers. */
 void Stg_walker_init(StgRec *obj) {
@@ -313,7 +313,7 @@ void Stg_walker_init(StgRec *obj) {
     obj->f15C = packed_value;
     *(u16 *)((u8 *)obj + 0x15A) = packed_value; /* PS1-layout */
     *(u16 *)&obj->scale_xy = packed_value;
-    obj->pos.y = func_80048E6C((u8 *)obj);
+    obj->pos.y = Record_height_probe((u8 *)obj);
     obj->f20 = (u32)(s32)obj->pos.y << 0x10;
     *(StgPos *)((u8 *)obj + 0x36C) = obj->pos; /* PS1-layout */
     obj->f10 = PS1_A(St1b_walker_reach_box);

@@ -233,7 +233,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table St
         if (obj->fA7 < 0) {
             obj->f08 = obj->f08 + 1;
         }
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
         break;
     case 10:
         Pool_apply_flags(0x3FE, 2);
@@ -251,7 +251,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table St
 
 /* Per-frame handler: fAD = fAC; f15E = 0x4210. When f08 is non-zero, the u16 at 0x308 gets mask 1 set or cleared by Chase_step_toward_player(rec + 0x328, rec).
  * Calls St0e_interactive_object_handlers[f08](rec). Then when f08 is 0: Hit_queue_test(rec, 1, -1, 0x01000000); otherwise Nearobj_append_single(rec + 0x310, the s16 at 0x31E, 0, 0x8000, f01, rec + 0x320, the word at 0x30C, 0, 0).
- * When fAD still equals fAC: func_80032488(rec). Finally the word at 0x320 = 0.
+ * When fAD still equals fAC: Actor_anim_tick_b(rec). Finally the word at 0x320 = 0.
  * Slot 1 of the interactive object's two-entry table St0e_actor_slot_handlers (its slot 0 is this overlay's own handler, not st00's Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
 void Stg_interactive_object_run(StgRec *rec, s32 unused) {
     u8 *blk;
@@ -276,7 +276,7 @@ void Stg_interactive_object_run(StgRec *rec, s32 unused) {
         Nearobj_append_single(blk + 8 /* PS1-layout */, *(s16 *)(blk + 0x16 /* PS1-layout */), 0, 0x8000, rec->f01, blk + 0x18 /* PS1-layout */, *(s32 *)(blk + 4 /* PS1-layout */), 0, 0);
     }
     if (rec->prev_anim_id == (u8)rec->anim_id) {
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
     *(u32 *)(blk + 0x18) = 0; /* PS1-layout */
 }
@@ -594,10 +594,10 @@ void St0e_init_scene_actor(StgRec *actor, s32 unused1, s32 unused2) {
 
 /* Per-frame handler. When pos.x is above 0: a record from Pool_take_small_effect() gets flag = 5, kind = 0x80, f3 = 0x40 and the 8 bytes at f180[1]; Stg_fx_spawn_radial_burst(0, 1, 2, f180 + 1), (0, 2, 2, ...) and (0, 3, 4, ...);
  * a record from Pool_take_class60_actor() gets flag = 1, kind = 0x2A, byte 3 = 1, the 8 bytes at 0x14 and byte 0x0C = 3; Contact_clear_carry_links(arg0); f08 = 2; returns.
- * Otherwise, when the scene flag 0x60C is set: if f09 is 0, Actor_move_by_heading(arg0, f44, f46, 0), f46 += f4E, func_8004B414(arg0); when func_80048E6C(arg0) minus the s16 at 0x2E is below 0x10: pos.y = that height, f20 = it << 16, f74 = 0, f09 = 1, Sound_queue_command_at(0x187, &pos);
- * if f09 is not 0, Actor_move_by_heading(arg0, f44, f46, 0) and func_8004B414(arg0).
- * Then func_80032488(arg0); f78 = the address of St0e_scene_actor_trigger_probe_vector; Stage_trigger_test(arg0); f78 = the address of St0e_scene_actor_ground_probe_vector; Hit_queue_test(arg0, 1, 0, 0).
- * When f09 is not 0: when func_80048E6C(arg0) differs from the s16 at 0x2E, f46 += 0xC (once per call, not a loop); else, if f46 is non-zero, Sound_queue_command_at(0x187, &pos) and f46 = 0.
+ * Otherwise, when the scene flag 0x60C is set: if f09 is 0, Actor_move_by_heading(arg0, f44, f46, 0), f46 += f4E, Contact_move_actor(arg0); when Record_height_probe(arg0) minus the s16 at 0x2E is below 0x10: pos.y = that height, f20 = it << 16, f74 = 0, f09 = 1, Sound_queue_command_at(0x187, &pos);
+ * if f09 is not 0, Actor_move_by_heading(arg0, f44, f46, 0) and Contact_move_actor(arg0).
+ * Then Actor_anim_tick_b(arg0); f78 = the address of St0e_scene_actor_trigger_probe_vector; Stage_trigger_test(arg0); f78 = the address of St0e_scene_actor_ground_probe_vector; Hit_queue_test(arg0, 1, 0, 0).
+ * When f09 is not 0: when Record_height_probe(arg0) differs from the s16 at 0x2E, f46 += 0xC (once per call, not a loop); else, if f46 is non-zero, Sound_queue_command_at(0x187, &pos) and f46 = 0.
  * Switch on state, with pl = the player (D_800B51B0):
  * 0: when pl f184 is rec: pl f184 = 0, state = 2.
  * 1: when Actor_end_check(pl) is non-zero: pl kind = 3, pl f09 = 0, state++.
@@ -638,8 +638,8 @@ void St0e_step_cardon_scene_actor(StgRec *rec, s32 unused1, s32 unused2) {
         if (rec->f09 == 0) {
             Actor_move_by_heading((u8 *)rec, rec->vel_x, rec->vel_y, 0);
             rec->vel_y = rec->vel_y + rec->accel_y;
-            func_8004B414((u8 *)rec);
-            ground = func_80048E6C((u8 *)rec);
+            Contact_move_actor((u8 *)rec);
+            ground = Record_height_probe((u8 *)rec);
             if ((ground - ((StgMove *)rec)->pos2.y) < 0x10) {
                 rec->pos.y = ground;
                 rec->f20 = (u32)ground << 0x10;
@@ -649,16 +649,16 @@ void St0e_step_cardon_scene_actor(StgRec *rec, s32 unused1, s32 unused2) {
             }
         } else {
             Actor_move_by_heading((u8 *)rec, rec->vel_x, rec->vel_y, 0);
-            func_8004B414((u8 *)rec);
+            Contact_move_actor((u8 *)rec);
         }
     }
-    func_80032488(rec);
+    Actor_anim_tick_b(rec);
     rec->f78 = PS1_A(St0e_scene_actor_trigger_probe_vector);
     Stage_trigger_test((u8 *)rec);
     rec->f78 = PS1_A(St0e_scene_actor_ground_probe_vector);
     Hit_queue_test((u8 *)rec, 1, 0, 0);
     if (rec->f09 != 0) {
-        if (func_80048E6C((u8 *)rec) != ((StgMove *)rec)->pos2.y) {
+        if (Record_height_probe((u8 *)rec) != ((StgMove *)rec)->pos2.y) {
             rec->vel_y = rec->vel_y + 0xC;
         } else if (rec->vel_y != 0) {
             Sound_queue_command_at(0x187, &rec->pos);
@@ -1022,7 +1022,7 @@ void Stg_actor_variant_release(StgRec *rec) {
     Pool_defer_class20_free((u8 *)rec);
 }
 
-/* When f80 is at most 0x80000 or the u16 Game_stage is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, Actor_anim_select_yaw_pose(rec, 6, 0), fCA |= 0x40; otherwise func_80032488(rec).
+/* When f80 is at most 0x80000 or the u16 Game_stage is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, Actor_anim_select_yaw_pose(rec, 6, 0), fCA |= 0x40; otherwise Actor_anim_tick_b(rec).
  * When f03 is 2: f15E = -0x8000 and the bytes at 0x64, 0x65 and 0x66 = 0. */
 void Stg_actor_variant_wait_player_near(StgRec *rec) {
     St0eColour64 *colour_bytes;
@@ -1036,7 +1036,7 @@ void Stg_actor_variant_wait_player_near(StgRec *rec) {
         Actor_anim_select_yaw_pose((u8 *)rec, 6, 0);
         rec->fCA |= 0x40;
     } else {
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
     if (rec->f03 == 2) {
         *(s16 *)&rec->f15E = -0x8000;
@@ -1624,7 +1624,7 @@ void Stg_actor_face_player_fadeout(StgRec *r) {
 
 /* Calls St0e_actor_hop_handlers[state](rec). When f03 is 2: if the byte at 0x66 is 0, f15E = -0x8000 and the bytes at 0x66, 0x65 and 0x64 = 0;
  * otherwise f15E is built from the bytes at 0x64..0x66 (shifted left by 0, 5 and 10), the first two drop by 4 (both = 0 and f15E |= 0x8000 when the first goes negative), and the byte at 0x66 decrements, stopping at 0, while f15E has mask 0x8000.
- * Then func_80032488(rec); the word at 0xC4 = func_8004B414(rec); h = func_80048E6C(rec). When the byte at 0xCA lacks mask 0x40:
+ * Then Actor_anim_tick_b(rec); the word at 0xC4 = Contact_move_actor(rec); h = Record_height_probe(rec). When the byte at 0xCA lacks mask 0x40:
  * if h minus the s16 at 0x2E is at least 0x10 and f09 is not 5: f09 = 5, state = 0, fAC = 6, Actor_anim_select_yaw_pose(rec, 6, 0);
  * otherwise (below 0x10): when f09 is 5 and state is not 2: state = 2, fAC = 7, Actor_anim_select_yaw_pose(rec, 7, 0), f74 = 0; then pos.y = h and f20 = h << 16. */
 void Stg_actor_hop_step(StgRec *rec) {
@@ -1663,9 +1663,9 @@ void Stg_actor_hop_step(StgRec *rec) {
             }
         }
     }
-    func_80032488(rec);
-    blk->f0 = func_8004B414((u8 *)rec);
-    h = func_80048E6C((u8 *)rec);
+    Actor_anim_tick_b(rec);
+    blk->f0 = Contact_move_actor((u8 *)rec);
+    h = Record_height_probe((u8 *)rec);
     if (!(blk->f4.b.flags & 0x40)) {
         if ((h - ((StgMove *)rec)->pos2.y) >= 0x10) {
             if (rec->f09 != 5) {
@@ -1806,9 +1806,9 @@ void Stg_actor_knockback_step(StgRec *rec) {
         }
         break;
     }
-    func_80032488((u8 *)rec);
-    hit->f0 = func_8004B414((u8 *)rec); /* fC4 through the hit pointer, as the original does */
-    floor_y = func_80048E6C((u8 *)rec);
+    Actor_anim_tick_b((u8 *)rec);
+    hit->f0 = Contact_move_actor((u8 *)rec); /* fC4 through the hit pointer, as the original does */
+    floor_y = Record_height_probe((u8 *)rec);
     if ((hit->f4.w & 0x300000) == 0x100000 && floor_y == rec->pos.y) {
         /* the animation call is written in each arm: a shared one compiles to a different register use */
         if (rec->state == 0) {
@@ -1970,9 +1970,9 @@ void Stg_actor_reaction_turn_back(StgRec *rec) {
 void Stg_actor_ground_follow(StgRec *rec) {
     s32 ground_y;
 
-    func_80032488(rec);
-    rec->fC4 = func_8004B414((u8 *)rec);
-    ground_y = func_80048E6C((u8 *)rec);
+    Actor_anim_tick_b(rec);
+    rec->fC4 = Contact_move_actor((u8 *)rec);
+    ground_y = Record_height_probe((u8 *)rec);
     if (ground_y - ((StgMove *)rec)->pos2.y >= 0x10) {
         rec->f09 = 5;
         rec->state = 0;
@@ -1992,7 +1992,7 @@ void St0e_dispatch_spawned_child_actor_state(ObjHdr *hdr) {
 
 /* The spawned child actor's words after the generic record's sub (m7-subrec2; form 2 of docs/record-kinds.md, its handlers keep
  * StgRec *rec and cast at each access). contact: St0e_init_spawned_child_actor and St0e_update_move_contact_flags clear it, the
- * latter sets bit 1 (func_8004B414 mask 0xF00) and bit 2 (f74 zero); St0e_step_timed_substate, St0e_test_child_move_end and
+ * latter sets bit 1 (Contact_move_actor mask 0xF00) and bit 2 (f74 zero); St0e_step_timed_substate, St0e_test_child_move_end and
  * St0e_step_child_death_fall test it. fx_pos and fx_word: St0e_add_actor_near_entry copies pos to fx_pos, clears fx_word and
  * calls Nearobj_append_single with &fx_pos and the eight-byte owner block at (u8 *)rec + 0x368 (fx_word plus the 0x36C slot word, with
  * f370 | 0x04000000); St0e_init_spawned_child_actor clears fx_word and 0x36C, and St0e_apply_child_hit_damage and
@@ -2077,7 +2077,7 @@ void St0e_step_spawned_child_actor(StgRec *obj) {
         if (anim != obj->prev_anim_id) {
             Actor_anim_select_yaw_pose((u8 *)obj, anim, 0);
         } else {
-            func_80032488(obj);
+            Actor_anim_tick_b(obj);
         }
         St0e_update_move_contact_flags(obj);
         if (obj->f6E != 0) {
@@ -2121,10 +2121,10 @@ void St0e_apply_child_hit_damage(StgRec *rec) {
     }
 }
 
-/* The word at 0x35C = 0; when func_8004B414(rec) has any of mask 0xF00: that word |= 1; when f74 is 0: that word |= 2. */
+/* The word at 0x35C = 0; when Contact_move_actor(rec) has any of mask 0xF00: that word |= 1; when f74 is 0: that word |= 2. */
 void St0e_update_move_contact_flags(StgRec *rec) {
     ((St0eChildRec *)rec)->contact = 0;
-    if (func_8004B414((u8 *)rec) & 0xF00) {
+    if (Contact_move_actor((u8 *)rec) & 0xF00) {
         ((St0eChildRec *)rec)->contact |= 1;
     }
     if ((s8)rec->f74 == 0) {
@@ -2532,7 +2532,7 @@ void Stg_floater_set_flag_02(StgRec *rec) {
 
 /* Stg_move_hit_step: per-frame movement step of a stage record (obj), a mode handler reached through the overlay's handler table. In state 0 it first sets state 1,
  * f66 = 0x400 and bit 1 of the flags byte f00. Each frame adds the three accelerations f4C/f4E/f50 to the three speeds f44/f46/f48, adds each speed shifted left by
- * 8 to the matching fixed-point position word (+0x1C..+0x24), rounds the 16-bit position with Math_round_fixed_to_s16 and asks func_8004B414 for the hit mask; when its
+ * 8 to the matching fixed-point position word (+0x1C..+0x24), rounds the 16-bit position with Math_round_fixed_to_s16 and asks Contact_move_actor for the hit mask; when its
  * bit 0x1000 is set: bit 0 of fBC is set if f66 is 0, the accelerations f4C and f50 are cleared, the speeds f44 and f48 are halved, the heading f56 advances by f66
  * (modulo 0x1000), f66 drops by 0x20 and bit 1 of fBC is set. What f66 and fBC stand for is not known. */
 void Stg_move_hit_step(StgRec *obj) {
@@ -2558,7 +2558,7 @@ void Stg_move_hit_step(StgRec *obj) {
     ((StgMove *)obj)->fix.y = ((StgMove *)obj)->fix.y + (s32)((u32)obj->vel_y << 8);
     ((StgMove *)obj)->fix.z = ((StgMove *)obj)->fix.z + (s32)((u32)obj->vel_z << 8);
     Math_round_fixed_to_s16(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
-    if (func_8004B414((u8 *)obj) & 0x1000) {
+    if (Contact_move_actor((u8 *)obj) & 0x1000) {
         if (obj->f66 == 0) {
             obj->fBC = obj->fBC | 1;
         }
@@ -2574,7 +2574,7 @@ void Stg_move_hit_step(StgRec *obj) {
 
 /* Slot 3 of the floater's f09 table St0e_floater_mode_handlers (run by Stg_floater_mode_step, after Stg_move_hit_step): a hop
  * that ends on the floor. State 0: state 1, f46 = -0x32, f00 |= 2, f4E = 4, then the state 1 step. State 1:
- * pos.y += f46 (negative Y is up: it rises first; f20 = pos.y << 16), f46 += f4E; when func_8004B414 reports
+ * pos.y += f46 (negative Y is up: it rises first; f20 = pos.y << 16), f46 += f4E; when Contact_move_actor reports
  * the floor (mask 0x1000), state 2 and fBC |= 1. State 2 and above: nothing. Copy: st05's. */
 void Stg_floater_hop_to_floor(StgRec *obj) {
     s32 state;
@@ -2597,7 +2597,7 @@ void Stg_floater_hop_to_floor(StgRec *obj) {
     ((StgMove *)obj)->pos.y = y;
     obj->f20 = (u32)y << 16;
     obj->vel_y = obj->vel_y + obj->accel_y;
-    if (func_8004B414((u8 *)obj) & 0x1000) {
+    if (Contact_move_actor((u8 *)obj) & 0x1000) {
         obj->state = 2;
         obj->fBC = obj->fBC | 1;
     }
@@ -2776,11 +2776,11 @@ void Stg_leaper_check_wall_and_ground(StgRec *rec) {
     rec->rot_x = 0;
     rec->fEC = 0;
     blkCC = (u8 *)rec + 0xCC; /* PS1-layout: the sub-record at +0xCC */
-    if (func_8004B414((u8 *)rec) & 0xF00) {
+    if (Contact_move_actor((u8 *)rec) & 0xF00) {
         rec->fEC |= 1;
     }
     if ((s8)rec->f74 == 0) {
-        ground_y = func_80048E6C((u8 *)rec);
+        ground_y = Record_height_probe((u8 *)rec);
         if (ground_y != ((StgMove *)rec)->pos2.y) {
             if (*(s8 *)((u8 *)rec + 0x75) /* PS1-layout */ == 0) {
                 m = (StgMove *)rec;
@@ -3124,7 +3124,7 @@ s32 Stg_hoverer_chase_step_zero(u8 *record_bytes) {
 }
 
 /* Init of a stage object: sets mask 0x06 of f00, f78 = St0e_hoverer_ground_probe_vector, a random heading f56 and phase fDC (rand() & 0xFFF), fB4 and fE4, calls
- * Chase_init on the sub-record at +0xCC, and keeps the height func_80048E6C returns in fDE; pos.y is clamped to at most height - 0x82
+ * Chase_init on the sub-record at +0xCC, and keeps the height Record_height_probe returns in fDE; pos.y is clamped to at most height - 0x82
  * (fE0 = 0x82), else fE0 = pos.y - height; then the sub-record's f16 = -0x82 and f08 += 1. The second parameter is unused. Family F303: st03 Stg_hoverer_init,
  * st05 Stg_hoverer_init, st0e Stg_hoverer_init, st14 Stg_hoverer_init, st1a Stg_hoverer_init. */
 void Stg_hoverer_init(StgRec *r, s32 unused) {
@@ -3138,7 +3138,7 @@ void Stg_hoverer_init(StgRec *r, s32 unused) {
     r->f0C = 0;
     r->vel_x = 0;
     r->f56 = rand() & 0xFFF;
-    sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout; small Q5 (user 2026-11-11): one pass plus the f16 store, held in s1 across func_80048E6C as
+    sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout; small Q5 (user 2026-11-11): one pass plus the f16 store, held in s1 across Record_height_probe as
                                          * in the asm. Chase_init takes u8 * for every record offset its callers pass, hence the cast at the pass */
     r->fB4 = 0x808080;
     r->fE4 = 0x02000000;
@@ -3146,7 +3146,7 @@ void Stg_hoverer_init(StgRec *r, s32 unused) {
     r->fEC = 0;
     r->fE8 = 0;
     r->fDC = rand() & 0xFFF;
-    height = func_80048E6C((u8 *)r);
+    height = Record_height_probe((u8 *)r);
     r->fDE = height;
     if ((s16)height - 0x82 < r->pos.y) {
         r->pos.y = height - 0x82;
@@ -3160,7 +3160,7 @@ void Stg_hoverer_init(StgRec *r, s32 unused) {
 
 /*
  * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
- * word, from fDE + fE0); f44 counts down by 5 to 0; Position_add_rotated_offset moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
+ * word, from fDE + fE0); f44 counts down by 5 to 0; Position_add_rotated_offset moves the object and, while Contact_move_actor reports no hit, the height Record_height_probe returns pulls
  * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and Math_round_fixed_to_s16 rounds the position.
  */
 void Stg_hoverer_idle(StgRec *r) {
@@ -3181,8 +3181,8 @@ void Stg_hoverer_idle(StgRec *r) {
         r->vel_x = 0;
     }
     Position_add_rotated_offset((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->vel_x, 0, 0);
-    if (func_8004B414((u8 *)r) == 0) {
-        h = func_80048E6C((u8 *)r);
+    if (Contact_move_actor((u8 *)r) == 0) {
+        h = Record_height_probe((u8 *)r);
         d = h - r->fDE;
         if (d >= 0 ? d >= 0xB : -d >= 0xB) {
             if ((s32)((u32)(s32)d << 16) >= 0) {
@@ -3202,7 +3202,7 @@ s32 Map_reflect_collision_heading(u16 *angle, s32 flags);
 /* Per-frame flight step of a stage record (r) with its sub-record at +0xCC: the vertical speed f46 steps toward the player's height (PL_WORK fix.y)
  * (clamped to 0xA0) and moves the sub-record's offset up to its cap; f20 = base + offset plus a sine bob. Both headings advance
  * and wrap to 12 bits (f56 spins, f66 turns toward the player via Bearing_step_yaw); f44 speeds up to 0xA0 and Position_add_rotated_offset moves r.
- * With no hit (func_8004B414) the base follows the ground height (func_80048E6C), else Map_reflect_collision_heading reacts to the hit on f66. */
+ * With no hit (Contact_move_actor) the base follows the ground height (Record_height_probe), else Map_reflect_collision_heading reacts to the hit on f66. */
 /* The Stg_hoverer_chase_player family (same asm, tools/families.py --extent; m7-extfam1 r1): also st03, st05, st14, st1a, each in another file (refused as a frame sibling 2026-11-07). */
 /* FAKEMATCH(frame-pad): an unused s32 pad[4] gives the original 0x10 bytes at sp+0x20..0x2F (unused pad locals, refused 2026-11-03; no same-file frame sibling covers the gap, refused 2026-11-07) */
 void Stg_hoverer_chase_player(StgRec *r) {
@@ -3251,9 +3251,9 @@ void Stg_hoverer_chase_player(StgRec *r) {
         r->vel_x = 0xA0;
     }
     Position_add_rotated_offset((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->vel_x, 0, 0);
-    hit = func_8004B414((u8 *)r);
+    hit = Contact_move_actor((u8 *)r);
     if (hit == 0) {
-        h = func_80048E6C((u8 *)r);
+        h = Record_height_probe((u8 *)r);
         if ((s16)h != sub->f12) {
             d = h - sub->f12;
             if (d >= 0 ? d >= 0xB : -d >= 0xB) {
@@ -3276,7 +3276,7 @@ void Stg_hoverer_chase_player(StgRec *r) {
 
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
  * f66 at speed 0x200 (Position_add_rotated_offset). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
- * spawned at r's position, r's mode f08 becomes 2 and Stage_pickup_drop_first is told of r and its position. func_8004B414 runs on r every frame.
+ * spawned at r's position, r's mode f08 becomes 2 and Stage_pickup_drop_first is told of r and its position. Contact_move_actor runs on r every frame.
  * The same function as st03's Stg_hoverer_spin_then_release (identical asm: tools/families.py). */
 void Stg_hoverer_spin_then_release(StgRec *r) {
     StgFx *fx;
@@ -3300,7 +3300,7 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
         r->f08 = 2;
         Stage_pickup_drop_first(r, &r->pos);
     }
-    func_8004B414((u8 *)r);
+    Contact_move_actor((u8 *)r);
 }
 
 /* When fE8 is non-zero: mask 0x20000000 sets f0C = 1, f09 = 2 and f66 = Math_heading_xz(0, 0, the halfword at fF0, the halfword at fF4); mask 0x02000000 sets f09 = 2;

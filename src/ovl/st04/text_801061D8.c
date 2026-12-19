@@ -209,7 +209,7 @@ extern u32 St04_scene_mark_walker_handlers[];
 void St04_dispatch_scene_mark_walker(ObjHdr *h);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void Actor_anim_step_pose(void *rec);
 void Hit_queue_test(u8 *, s32, s32, u32);
 extern u32 St04_scene_mark_walker_mode_handlers[];
@@ -371,7 +371,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
 void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 
 /* Case 0 of Stg_step_north_gate_camera: sets up the actor: turn step f64 = 0x80, mask 0x02 of f00, the model (Table_lookup_entry_stage with
- * &f03), scale and colour 0x4210, stands it on the floor (func_80048E6C into pos.y and the fixed-point f20), then animation 0
+ * &f03), scale and colour 0x4210, stands it on the floor (Record_height_probe into pos.y and the fixed-point f20), then animation 0
  * and f09 = 0. Same family as st03 St03_init_forest_dialog_partner and St04_init_north_gate_tutorial_actor (relocation-masked match); St04_init_talk_npc is this set-up plus an f10 table. */
 void St04_init_north_gate_camera_actor(StgRec *obj) {
     s32 floor_height;
@@ -383,7 +383,7 @@ void St04_init_north_gate_camera_actor(StgRec *obj) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = 0;
-    floor_height = func_80048E6C((u8 *)obj);
+    floor_height = Record_height_probe((u8 *)obj);
     obj->pos.y = floor_height;
     obj->f20 = (u32)floor_height << 0x10;
     obj->f6E = 0;
@@ -701,8 +701,8 @@ void Stg_step_waypoint_box_tour(StgRec *actor) {
     case 1:
         actor->f56 = (actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)((u8 *)tour + 0x34), actor->f56, 8)) & 0xFFF; /* PS1-layout */
         Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, 0);
-        collision = func_8004B414((u8 *)actor);
-        ground_height = func_80048E6C((u8 *)actor);
+        collision = Contact_move_actor((u8 *)actor);
+        ground_height = Record_height_probe((u8 *)actor);
         actor->pos.y = ground_height;
         actor->f20 = (u32)ground_height << 16;
         pos_y = actor->pos.y;
@@ -812,7 +812,7 @@ void St04_step_quarter_turn_hit_check(StgRec *obj) {
         }
     case 2:
         Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
-        hit = func_8004B414((u8 *)obj);
+        hit = Contact_move_actor((u8 *)obj);
         extended_sub->sub.f4 = (extended_sub->sub.f4 - 1);
         if (extended_sub->sub.f4 < 0) {
             obj->state = 3;
@@ -1055,7 +1055,7 @@ s32 St04_start_face_player_message_when_bound(StgRec *rec) {
 
 extern u32 St04_north_gate_tutorial_subtype_handlers[];
 
-/* Saves pos2, fix2 and rot2; calls St04_north_gate_tutorial_subtype_handlers[f03]; if f00 & 2, Shadow_queue_actor(rec, 0x30, 0x200, 0); if f09 != 0, func_80032488, else f09++. */
+/* Saves pos2, fix2 and rot2; calls St04_north_gate_tutorial_subtype_handlers[f03]; if f00 & 2, Shadow_queue_actor(rec, 0x30, 0x200, 0); if f09 != 0, Actor_anim_tick_b, else f09++. */
 void Stg_kind_dispatch_frame_update_d(ObjHdr *h) {
     StgMove *m = (StgMove *)h;
 
@@ -1067,7 +1067,7 @@ void Stg_kind_dispatch_frame_update_d(ObjHdr *h) {
         Shadow_queue_actor((u8 *)h, 0x30, 0x200, 0);
     }
     if (((StgRec *)h)->f09 != 0) {
-        func_80032488(h);
+        Actor_anim_tick_b(h);
     } else {
         ((StgRec *)h)->f09++;
     }
@@ -1174,7 +1174,7 @@ void Stg_step_north_gate_tutorial_actor(StgRec *obj) {
 }
 
 /* Case 0 of Stg_step_north_gate_tutorial_actor: sets up the actor: turn step f64 = 0x80, mask 0x02 of f00, the model (Table_lookup_entry_stage with
- * &f03), scale and colour 0x4210, stands it on the floor (func_80048E6C into pos.y and the fixed-point f20), then animation 0
+ * &f03), scale and colour 0x4210, stands it on the floor (Record_height_probe into pos.y and the fixed-point f20), then animation 0
  * and f09 = 0. Same family as st03 St03_init_forest_dialog_partner and St04_init_north_gate_camera_actor (relocation-masked match); St04_init_talk_npc is this set-up plus an f10 table. */
 void St04_init_north_gate_tutorial_actor(StgRec *obj) {
     s32 floor_height;
@@ -1186,7 +1186,7 @@ void St04_init_north_gate_tutorial_actor(StgRec *obj) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = 0;
-    floor_height = func_80048E6C((u8 *)obj);
+    floor_height = Record_height_probe((u8 *)obj);
     obj->pos.y = floor_height;
     obj->f20 = (u32)floor_height << 0x10;
     obj->f6E = 0;
@@ -1475,7 +1475,7 @@ void St04_thrown_object_update(ObjHdr *obj) {
 extern u8 St04_thrown_object_collision_bounds[];
 
 /* Init: f00 |= 6; Table_lookup_entry_stage(rec, NULL); +0x54 = 0x400; +0x58 = 0; matrix words +0x8C, +0x94 and +0x9C set to 0x1000, the other words +0x90, +0x98, +0xA0..+0xA8 cleared; +0x56 = f0F * 0x10; RotMatrixYXZ and ScaleMatrix 0x200; +0x64 = 0x200;
- * halfwords +0x44, +0x46, +0x48, +0x4C, +0x4E and +0x50 cleared; +0x66 = 0x80; +0xBC..+0xC8 cleared; word at +0xB4 = 0x808080; fix2 = fix, pos2 = pos; f78 = St04_thrown_object_collision_bounds; func_8004B414(rec); +0x74 = 0; f08++. */
+ * halfwords +0x44, +0x46, +0x48, +0x4C, +0x4E and +0x50 cleared; +0x66 = 0x80; +0xBC..+0xC8 cleared; word at +0xB4 = 0x808080; fix2 = fix, pos2 = pos; f78 = St04_thrown_object_collision_bounds; Contact_move_actor(rec); +0x74 = 0; f08++. */
 void St04_init_collision_actor_matrix(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     s32 scale[3];
@@ -1517,7 +1517,7 @@ void St04_init_collision_actor_matrix(StgRec *h) {
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     h->f78 = (s32)PS1_A(St04_thrown_object_collision_bounds);
-    func_8004B414(record_bytes);
+    Contact_move_actor(record_bytes);
     h->f74 = 0;
     h->f08 = h->f08 + 1;
 }
@@ -1576,7 +1576,7 @@ s32 Stg_collide_thrown_object(StgRec *obj) {
     s32 landed = 0;
     s32 hit;
     s32 vertical_speed;
-    hit = func_8004B414((u8 *)obj);
+    hit = Contact_move_actor((u8 *)obj);
     if (hit != 0) {
         if (hit & 0x1000) {
             if ((obj->vel_y < 0 ? -obj->vel_y : obj->vel_y) < 0xA01) { /* the magnitude test spelled out: each arm compares, as the original does */

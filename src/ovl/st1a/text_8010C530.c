@@ -224,7 +224,7 @@ PS1_LAYOUT(St1aInteractRec, 0x318);
 STATIC_ASSERT(STG_OFF(St1aInteractRec, f308) == 0x308, st1a_interact_off_308);
 STATIC_ASSERT(STG_OFF(St1aInteractRec, near_pos) == 0x310, st1a_interact_off_310);
 
-/* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
+/* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from Record_height_probe, the animation rows, group flags 0 and word
  * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and Chase_init on +0x328. The position copy at +0x310 is the box turned by the heading f56
  * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02).
  * Called by the object's slot 0 state (Stg_interactive_object_state in st00) and Stg_interactive_object_talk (f09 0): sets the interactive object's flags, box and animation rows. */
@@ -243,7 +243,7 @@ void Stg_interactive_object_setup(StgRec *obj) {
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
-    height = func_80048E6C((u8 *)obj);
+    height = Record_height_probe((u8 *)obj);
     obj->pos.y = height;
     obj->f20 = (u32)height << 0x10;
     obj->f78 = (s32)PS1_A(St1a_interactive_object_ground_probe_vector);
@@ -379,7 +379,7 @@ void Stg_interactive_object_state(StgRec *rec) {
         if (rec->fA7 < 0) {
             rec->f08 = rec->f08 + 1;
         }
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
         break;
     case 10:
         Pool_apply_flags(0x3FE, 2);
@@ -398,7 +398,7 @@ void Stg_interactive_object_state(StgRec *rec) {
 /* Per frame: fAD = fAC and f15E = 0x4210. When f08 is nonzero mask 0x1 of the halfword f308 is
  * set if Chase_step_toward_player(rec + 0x328, rec) is nonzero, else cleared. Calls St1a_interactive_object_handlers[f08](rec),
  * then Hit_queue_test(rec, 1, -1, 0x01000000) when f08 is 0, else Nearobj_append_single on the group at
- * +0x308 with f01. When fAD equals (u8)fAC it calls func_80032488(rec); it ends by clearing the
+ * +0x308 with f01. When fAD equals (u8)fAC it calls Actor_anim_tick_b(rec); it ends by clearing the
  * word at +0x320.
  * Slot 1 of the interactive object's two-entry table St1a_actor_slot_handlers (slot 0 Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
 void Stg_interactive_object_run(StgRec *obj) {
@@ -421,7 +421,7 @@ void Stg_interactive_object_run(StgRec *obj) {
         Nearobj_append_single(group + 8 /* PS1-layout */, *(s16 *)(group + 0x16 /* PS1-layout */), 0, 0x8000, obj->f01, group + 0x18 /* PS1-layout */, *(s32 *)(group + 4 /* PS1-layout */), 0, 0);
     }
     if (obj->prev_anim_id == (u8)obj->anim_id) {
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
     }
     *(s32 *)(group + 0x18) = 0; /* PS1-layout */
 }
@@ -767,7 +767,7 @@ void Stg_actor_update(StgRec *rec) {
         if ((u8)rec->anim_id != rec->prev_anim_id) {
             Actor_anim_select_yaw_pose((u8 *)rec, (u8)rec->anim_id, 0);
         } else {
-            func_80032488(rec);
+            Actor_anim_tick_b(rec);
         }
         Stg_ground_check_flags(rec);
         Stg_actor_queue_near_record(rec);
@@ -882,8 +882,8 @@ void Stg_actor_queue_near_record(StgRec *actor) {
     Nearobj_append_single((u8 *)actor + 0x360 /* PS1-layout: the address of record +0x360 passed to Nearobj_append_single as a byte pointer */, 0x50, 0, 0x8000, actor->f01, (u8 *)actor + 0x368 /* PS1-layout: the address of record +0x368 (f368) passed to Nearobj_append_single as a byte pointer */, *(u32 *)((u8 *)actor + 0x378) /* PS1-layout: a word over f378 and f37A */ | 0x04080000, 0x800000, 0);
 }
 
-/* Ground check: builds a flag word at +0x35C (bit 0 when func_8004B414 returns a bit in 0xF00). If f74 is 0, compares the
- * ground height from func_80048E6C with the halfword at +0x2E: equal snaps pos.y and fix.y to it; unequal with pad75[0] == 0
+/* Ground check: builds a flag word at +0x35C (bit 0 when Contact_move_actor returns a bit in 0xF00). If f74 is 0, compares the
+ * ground height from Record_height_probe with the halfword at +0x2E: equal snaps pos.y and fix.y to it; unequal with pad75[0] == 0
  * restores pos/fix from pos2/fix2 and sets bit 2 of the flag word. Then (still only when f74 is 0) sets bit 1 of the flag word. */
 /* FAKEMATCH(ps1-split, D7, edited body): the flag word over f35C/f35E and over the tail's f14/f16 and the high half of f2C through PS1_SET_HALF_PAIR / PS1_OR_HALF_PAIR_WORD / PS1_GET_WORD_HI_S16 (R1, user 2026-11-19); the tail pointer taken before func_8004B414 and used after it (D7, refused 2026-11-02). Functest st1a_Stg_ground_check_flags. */
 void Stg_ground_check_flags(StgRec *r) {
@@ -892,11 +892,11 @@ void Stg_ground_check_flags(StgRec *r) {
 
     STG_SET_HALF_PAIR(r->f35C, r->f35E, 0, 0);
     tail = (StgSubTail *)((u8 *)r + 0x348); /* PS1-layout: the record tail from +0x348 */
-    if (func_8004B414((u8 *)r) & 0xF00) {
+    if (Contact_move_actor((u8 *)r) & 0xF00) {
         PS1_OR_HALF_PAIR_WORD(r->f35C, r->f35E, 1);
     }
     if ((s8)r->f74 == 0) {
-        v = func_80048E6C((u8 *)r);
+        v = Record_height_probe((u8 *)r);
         if (v != PS1_GET_WORD_HI_S16(r->f2C)) {
             if ((s8)r->f75 == 0) {
                 ((StgMove *)r)->pos = ((StgMove *)r)->pos2; /* PS1-layout */
@@ -1301,10 +1301,10 @@ void Stg_ground_obj_run(ObjHdr *hdr) {
     if (obj->prev_anim_id != (u8)obj->anim_id) { /* (u8) kept on fAC (fAD is an u8 already): without it 22 differing lines, 828 -> 836 B */
         Actor_anim_select_yaw_pose((u8 *)obj, (u8)obj->anim_id, 0); /* (u8) kept: without it 6 differing lines, 828 -> 836 B */
     } else {
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
     }
-    func_8004B414((u8 *)obj);
-    ground = func_80048E6C((u8 *)obj);
+    Contact_move_actor((u8 *)obj);
+    ground = Record_height_probe((u8 *)obj);
     if (*(s8 *)&obj->f74 == 0) {
         if ((obj->pos.y - (s16)ground < 0 ? -(obj->pos.y - (s16)ground) : (obj->pos.y - (s16)ground)) > 0x100) { /* (s16)ground kept: the original narrows the height to a halfword; without it 13 to 18 differing lines, 828 -> 832 or 840 B */
             obj->f03 = 0;
@@ -1334,7 +1334,7 @@ void Stg_ground_obj_run(ObjHdr *hdr) {
 
 /* Initialiser: clears f54, f58, f64, f66 and f74/f75, sets bit 1 of f00 and f56 from f0C, calls Table_lookup_entry_stage, sets f158, f15A and f15C to
  * 0x200 and f15E to 0x4210, and calls Chase_init on +0x388. From the per-kind record D_80098844[f02] it takes byte 8 times 16 (stored in
- * f6E, fB0 and fB2) and the bytes 0xB and 0xC (f354.z and f35C). Sets pos.y to the ground height (func_80048E6C), f08 to 1, f09 and the
+ * f6E, fB0 and fB2) and the bytes 0xB and 0xC (f354.z and f35C). Sets pos.y to the ground height (Record_height_probe), f08 to 1, f09 and the
  * state to 0, calls Actor_anim_select_yaw_pose(rec, 5, 0), sets the sub-record f4 = 0xB4, f6 = 0 and flag bit 0, clears f350, f354.w, f35E and the words
  * at +0x368, +0x36C, +0x378 and +0x37C, and saves pos at +0x398. */
 void Stg_ground_obj_init(StgRec *rec) {
@@ -1361,7 +1361,7 @@ void Stg_ground_obj_init(StgRec *rec) {
     rec->f6E = hit_points;
     rec->fB0 = hit_points;
     rec->fB2 = hit_points;
-    ground_y = func_80048E6C((u8 *)rec);
+    ground_y = Record_height_probe((u8 *)rec);
     rec->pos.y = ground_y;
     rec->f20 = (u32)ground_y << 0x10;
     rec->f08 = 1;
@@ -2034,7 +2034,7 @@ s8 Stg_ground_obj_take_push_hit(StgRec *rec) {
 /* The step of a stage object placed from a three-byte row of St1a_table_object_kinds (row f0C), by state f08: state 0 takes its kind (f02, f03)
  * from the row, sets the scale, the angles and the fixed-point position, and goes to state 1 (row 4: state 2 with the countdown
  * f0D = 0x40); state 1 refreshes the fixed-point position from pos; state 2 counts f0D down (Actor_move_by_heading each frame) back to
- * state 1. States 1 and 2 end with func_80032488 and Shadow_queue_actor(rec, the row's third byte, 0x200, 0). */
+ * state 1. States 1 and 2 end with Actor_anim_tick_b and Shadow_queue_actor(rec, the row's third byte, 0x200, 0). */
 void St1a_step_table_object(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     StgMove *move = (StgMove *)obj;
@@ -2071,7 +2071,7 @@ void St1a_step_table_object(ObjHdr *hdr) {
         /* z before y: the order the original loads and stores them in */
         move->fix.z = move->fix2.z = (s32)((u32)move->pos.z << 16);
         move->fix.y = move->fix2.y = (s32)((u32)move->pos.y << 16);
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
         Shadow_queue_actor((u8 *)obj, St1a_table_object_draw_parameters[obj->f0C * 3], 0x200, 0);
         return;
     case 2:
@@ -2081,7 +2081,7 @@ void St1a_step_table_object(ObjHdr *hdr) {
             obj->f08 = 1;
         }
         /* the tail of case 1 written out again (the original jumps into it); cc1 merges the two */
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
         Shadow_queue_actor((u8 *)obj, St1a_table_object_draw_parameters[obj->f0C * 3], 0x200, 0);
         return;
     }
@@ -2168,7 +2168,7 @@ void Stg_init_actor_record(u8 *p) {
     actor->fB0 = hit_points;
     actor->fB2 = hit_points;
     Actor_anim_select_yaw_pose((u8 *)actor, (u8)actor->anim_id, 0); /* the (u8) cast makes the reload an lbu, as the original (formlint: without it 1 differing line) */
-    group->ground = func_8004B414((u8 *)actor); /* PS1-layout */
+    group->ground = Contact_move_actor((u8 *)actor); /* PS1-layout */
     group->heading = (actor->f56 + 0x800) & 0xFFF; /* PS1-layout */
 }
 
@@ -2246,12 +2246,12 @@ void Stg_gunner_update(u8 *h) {
         }
     }
     PS1_FN(StgFn, St1a_gunner_mode_handlers[rec->f09])(rec);
-    func_80032488(rec);
+    Actor_anim_tick_b(rec);
     if (rec->fA6 & 0x40) {
         Sound_queue_command_at(0x1BD, &rec->pos);
     }
-    s1->contact = func_8004B414((u8 *)rec);
-    ht = func_80048E6C((u8 *)rec);
+    s1->contact = Contact_move_actor((u8 *)rec);
+    ht = Record_height_probe((u8 *)rec);
     rec->pos.y = ht;
     rec->f20 = (s32)((u32)(s32)ht << 0x10);
     if ((s1->f6C & 8) && rec->f09 != 1 && (s1->contact & 0xF00)) {
@@ -2784,7 +2784,7 @@ void MainGate_step_two_cursor_scene_actor(ObjHdr *header) {
     if ((u8)actor->anim_id != actor->prev_anim_id) {
         Actor_anim_select_yaw_pose((u8 *)actor, (u8)actor->anim_id, ((StgInit *)&actor->sub)->f02);
     } else {
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
     }
     if ((cursors->f12 != 0) && (actor->f00 & 2)) {
         Shadow_queue_actor((u8 *)actor, 0x26, 0x200, 0);
@@ -3214,7 +3214,7 @@ void MainGate_cue_03_select_actor_tracks(StgRec *actor, StgRec *tracks) {
     if (D_800C4C58 == 1) {
         Actor_anim_select_yaw_pose((u8 *)actor, 0, 0);
     } else {
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
     }
     switch (D_800C4C58) {
     case 0x1:
@@ -3235,7 +3235,7 @@ void MainGate_cue_03_select_actor_tracks(StgRec *actor, StgRec *tracks) {
  * and resets the second track on entry. */
 void MainGate_cue_04_switch_track_actor_pose(StgRec *actor, StgRec *tracks) {
     MainGate_bob_track_actor_height(actor);
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
     switch (D_800C4C58) {
     case 1:
         St1a_start_script_track_1_a(tracks, 4);
@@ -3270,7 +3270,7 @@ void MainGate_cue_05_step_track_actor_height(StgRec *actor, StgRec *tracks) {
         St1a_start_script_track_0_a(tracks, 1);
     }
     Actor_move_by_heading((u8 *) actor, 0, actor->vel_y, 0);
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
 
 /* During scene 1, selects track 1 on both tracks. Applies relative
@@ -3281,14 +3281,14 @@ void MainGate_cue_07_step_track_actor_motion(StgRec *actor, StgRec *tracks) {
         St1a_start_script_track_0_a(tracks, 1);
     }
     Actor_move_by_heading((u8 *) actor, actor->vel_x, actor->vel_y, 0);
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
 
 /* Applies the actor's relative forward and vertical motion
  * and ticks its animation on each frame of cue 8. */
 void MainGate_cue_08_step_track_actor_motion(StgRec *actor, StgRec *unused_tracks) {
     Actor_move_by_heading((u8 *)actor, actor->vel_x, actor->vel_y, 0);
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
 
 /* Saves the previous motion and runs the table entry for the
@@ -3335,7 +3335,7 @@ void MainGate_step_scripted_text_actor(ObjHdr *h) {
     if ((u8)obj->anim_id != obj->prev_anim_id) {
         Actor_anim_select_yaw_pose((u8 *)obj, (u8)obj->anim_id, text->clip_entry);
     } else {
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
     }
     if (obj->f00 & 2) {
         if (text->draw_mode == 1) {

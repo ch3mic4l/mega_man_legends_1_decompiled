@@ -58,7 +58,7 @@ extern s32 D_800C4C58;
  * 0: f00 |= 2, Table_lookup_entry_stage(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 6, fAD = 0xFF, f78 = 0, t f02 = 0x37, t f00 = 0, Stg_start_first_script_cursor_b(rec, t, 0), Stg_start_second_script_cursor_b(rec, t, 0), f08++, then as 1.
  * 1: f08++ when t f00 == 0x92. 2: fAC = 7, t f02 = 0, f08++. 3: f08++ when fA7 == -1. 4: fAC = 8, f08++. 5: nothing.
  * Then t f00 += 1 and, by Scene_work.f10 (the scene counter, D_800C4C58): 0x1E, 0x37, 0x91: Stg_start_second_script_cursor_b(rec, t, 1); 0x87: Stg_start_first_script_cursor_b(rec, t, 1) and Stg_start_second_script_cursor_b(rec, t, 0); 0x2D, 0xAF: Stg_start_second_script_cursor_b(rec, t, 0).
- * Then Stg_step_model_row_script_pair_33_37_b(rec, t). If fAC differs from fAD, Actor_anim_select_yaw_pose(rec, fAC, t f02); else func_80032488(rec). */
+ * Then Stg_step_model_row_script_pair_33_37_b(rec, t). If fAC differs from fAD, Actor_anim_select_yaw_pose(rec, fAC, t f02); else Actor_anim_tick_b(rec). */
 void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgInit *t;
@@ -133,7 +133,7 @@ void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
         Actor_anim_select_yaw_pose((u8 *)obj, a, t->f02);
         return;
     }
-    func_80032488(obj);
+    Actor_anim_tick_b(obj);
 }
 
 extern u32 St17_first_script_cursor_scripts_b[];
@@ -317,7 +317,7 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
         /* fall through */
     case 3:
         Actor_move_by_heading((u8 *)actor, actor->vel_z, 0, 0);
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         break;
     case 1:
     case 4:
@@ -357,7 +357,7 @@ void St17_step_actor_script_pair(void *rec, void *block);
 extern u32 St17_timed_paired_script_actor_handlers[];
 
 /* Per-frame update of the timed paired-script actor (state table St17_timed_paired_script_actor_handlers, entry 0 St17_init_timed_paired_script_actor); St17_pool_40_kind_06_handlers +0x14. */
-/* Per-frame step of a stage object: runs the handler St17_timed_paired_script_actor_handlers[f09], calls func_80032488 when f0D is 0,
+/* Per-frame step of a stage object: runs the handler St17_timed_paired_script_actor_handlers[f09], calls Actor_anim_tick_b when f0D is 0,
  * then calls St17_step_actor_script_pair with the record and the block at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void St17_timed_paired_script_actor_update(ObjHdr *h) {
@@ -365,7 +365,7 @@ void St17_timed_paired_script_actor_update(ObjHdr *h) {
 
     PS1_FN(StgFn, St17_timed_paired_script_actor_handlers[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
-        func_80032488((StgRec *)h);
+        Actor_anim_tick_b((StgRec *)h);
     }
     St17_step_actor_script_pair((StgRec *)h, sub);
 }
@@ -541,7 +541,7 @@ void St17_group_09_step_early_scene_scripts(ObjHdr *header) {
         Actor_anim_select_yaw_pose((u8 *)actor, clip, cursor->f02);
         return;
     }
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
 
 extern u32 St17_first_script_cursor_scripts_c[];
@@ -689,7 +689,7 @@ void St17_group_09_step_scene_scripts(ObjHdr *h) {
         Actor_anim_select_yaw_pose((u8 *)obj, a, t->f02);
         return;
     }
-    func_80032488(obj);
+    Actor_anim_tick_b(obj);
 }
 
 extern u32 St17_first_script_cursor_scripts_d[];
@@ -852,7 +852,7 @@ void St17_group_09_step_timed_text(ObjHdr *h) {
         break;
     case 1:
     case 3:
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
         break;
     case 2:
         break;
@@ -903,13 +903,13 @@ void St17_step_gated_clip_01_actor(ObjHdr *header) {
     case 1:
         break;
     case 2:
-        func_80032488((StgRec *)header);
+        Actor_anim_tick_b((StgRec *)header);
         break;
     }
 }
 
 /* Group 0A actor row 1 (St17_pool_40_kind_0A_handlers[1], after St17_step_gated_clip_01_actor): on the first frame sets f00 mask 0x02, scale
- * and colour 0x4210 and starts clip 0; afterwards ticks the clip (func_80032488). */
+ * and colour 0x4210 and starts clip 0; afterwards ticks the clip (Actor_anim_tick_b). */
 void St17_step_clip_00_actor(ObjHdr *hdr) {
     if (((StgRec *)hdr)->f08 == 0) {
         ((StgRec *)hdr)->f00 |= 0x2;
@@ -920,7 +920,7 @@ void St17_step_clip_00_actor(ObjHdr *hdr) {
         Actor_anim_select_yaw_pose((u8 *)hdr, 0, 0);
         ((StgRec *)hdr)->f08 += 1;
     } else {
-        func_80032488((StgRec *)hdr);
+        Actor_anim_tick_b((StgRec *)hdr);
     }
 }
 
@@ -930,7 +930,7 @@ void Stg_step_model_row_script_pair_2A_40_a(StgRec *, void *);
 
 /* Per-frame step of an st17 object (queued-object table entry), as the st0a and st1a ones with another table: saves pos, fix, rot and
  * fAC, calls the state handler St17_scene_model_script_states[f08] and Stg_step_model_row_script_pair_2A_40_a with the cursor at +0x4E0, then Actor_anim_select_yaw_pose (animation change, the
- * cursor's f02 as third argument) if fAC changed, else func_80032488. */
+ * cursor's f02 as third argument) if fAC changed, else Actor_anim_tick_b. */
 /* FAKEMATCH(D7): the f4E0 cursor is held across the handler call and Stg_step_model_row_script_pair_2A_40_a, which take it as void * / another type, so the 2+ typed calls rule does not cover it (D7, refused 2026-11-02 / 11-08) */
 void Stg_step_scene_model_scripts_and_animation(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -948,7 +948,7 @@ void Stg_step_scene_model_scripts_and_animation(ObjHdr *h) {
     if (new_anim != rec->prev_anim_id) {
         Actor_anim_select_yaw_pose((u8 *)h, (s32)new_anim, (s32)cursor->f02);
     } else {
-        func_80032488((StgRec *)h);
+        Actor_anim_tick_b((StgRec *)h);
     }
 }
 

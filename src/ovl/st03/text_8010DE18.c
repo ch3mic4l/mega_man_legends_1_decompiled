@@ -102,7 +102,7 @@ extern u8 St03_skip_52A_scene_cues[];
 void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene);
 void Stg_run_row_handler_b(StgHdlRec *scene);
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *);
 extern u32 St03_roamer_frame_handlers[];
@@ -202,17 +202,17 @@ void St03_defer_record_3C0_free_A8D4(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC(StgRec *rec);
 void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 void Sce_flag_clear(u32 arg0);
-s32 func_8004B414(u8 *rec);
+s32 Contact_move_actor(u8 *rec);
 extern SVECTOR St03_forest_script_walk_target;
 extern s16 D_801170A8;
 void Stg_forest_script_walk_on_cue(StgRec *rec);
 extern s32 St03_dialog_actor_reach_box;
 void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
-s32 func_80048E6C(u8 *rec);
+s32 Record_height_probe(u8 *rec);
 void St03_init_dialog_actor_on_floor(StgRec *rec);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void St03_trigger_north_forest_scene(StgRec *actor);
 s32 Sound_queue_command_at(s32, StgPos *);
 void Stg_step_forest_actor_footsteps(StgRec *actor);
@@ -332,7 +332,7 @@ void Stg_anim_8_on_window_flag_d(StgRec *r) {
 extern u32 St03_talk_object_state_handlers[];
 
 /* The per-frame update of this stage's object record: keeps the position, fix and rotation blocks in their previous-frame copies, runs the
- * handler of the state byte +8 (St03_talk_object_state_handlers), then, when bit 1 of the flags is set, Shadow_queue_actor; steps the animation (func_80032488) once
+ * handler of the state byte +8 (St03_talk_object_state_handlers), then, when bit 1 of the flags is set, Shadow_queue_actor; steps the animation (Actor_anim_tick_b) once
  * the animation state byte +0xA is non-zero, else sets it to 1. Called through St03_pool_20_kind_39_subhandlers as an ObjHdr handler; the record is cast at
  * each use: a `StgRec *r` local is copied into a second register (s1) before the Shadow_queue_actor call and the function grows by 12 bytes. */
 void Stg_state_dispatch_frame_update(ObjHdr *hdr) {
@@ -344,7 +344,7 @@ void Stg_state_dispatch_frame_update(ObjHdr *hdr) {
         Shadow_queue_actor((u8 *)hdr, 0x30, 0x200, 0);
     }
     if (((StgRec *)hdr)->state != 0) {
-        func_80032488(hdr);
+        Actor_anim_tick_b(hdr);
     } else {
         ((StgRec *)hdr)->state = ((StgRec *)hdr)->state + 1;
     }

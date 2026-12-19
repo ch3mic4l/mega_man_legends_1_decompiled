@@ -5,13 +5,13 @@
  * the block at +0x500, the previous indices (+0x50E = +0x50C, +0x512 = +0x510), copies D_80137F80 / St05_anim_cue_table to D_80137F88 / St05_anim_cue_table_previous, calls the state handler St05_animation_block_handlers[+8] (an overlay data
  * table of code addresses) with the record only (the three real handlers are defined with the record as their one parameter; the asm also leaves the two words in $a1 / $a2), restarts or steps the animation, and starts the effects 0x10000F / 0x120011 of the record's +0x88 when an index changed.
  *
- * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook` for rand, Actor_anim_select_yaw_pose and func_80032488, `ft_hook_anim` for Model_rows_copy_with_delta and Math_pack_divmod_scaled, the handler through a
+ * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook` for rand, Actor_anim_select_yaw_pose and Actor_anim_tick_b, `ft_hook_anim` for Model_rows_copy_with_delta and Math_pack_divmod_scaled, the handler through a
  * private R4 table; test doubles of pc_functest only). A double logs one record at entry: the callee, its arguments (a pointer as the RAM offset it points to), a snapshot of the record (0x520 bytes),
  * of the scratchpad words 0..15, of the four words D_80137F80..St05_anim_cue_table_previous (so the copies' place before the handler call is observed; the literal rows assert them at the handler's entry with old values distinct from the new ones) and the table, then applies the case's scripted effect (a byte stored into the image after the n-th call of a callee: "the callee changed this byte") and returns the
  * case's scripted value (rand; Math_pack_divmod_scaled: the value plus 0x10001 per earlier call).
  *
  * The expectation is `model()`, the asm in its order on the same start image: the indices +0x50C and +0x510 are loaded after rand (the mutation of rand is seen), the words D_80137F80 / St05_anim_cue_table too,
- * +0xAC / +0xAD are loaded after the handler (v1 is +0xAD, a1 is +0xAC; func_80032488 gets the record only, the flag +0x500 is read after the compare), the indices of the effects are loaded after the
+ * +0xAC / +0xAD are loaded after the handler (v1 is +0xAD, a1 is +0xAC; Actor_anim_tick_b gets the record only, the flag +0x500 is read after the compare), the indices of the effects are loaded after the
  * step call, +0x88 after Math_pack_divmod_scaled, and the second block after the first effect. Independent of the model: (1) **literal rows**: the expected call list and the expected stores as numbers; the
  * expected complete image is the initial image plus those stores, compared byte for byte with the C's result and the unflawed model's (a copy with one byte changed, also a shared stray store, must
  * be rejected); (2) for every case the bytes outside the record's written ranges and the scratchpad are unchanged in the C result and in the model's. Placements: the record at several RAM offsets.
@@ -111,7 +111,7 @@ enum {
 };
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "+0xAD not saved", "fix2 copied as three words", "rot and pos swapped", "rot2 not copied", "colour stored after rand", "colour bit inverted",
                                                "colour byte test inverted", "random stored as a byte", "table index + 1", "D_80137F88 / 8C stored after the handler call", "D_80137F88 not stored",
-                                               "D_80137F88 from St05_anim_cue_table", "flag test 2", "func_80032488 and Actor_anim_select_yaw_pose swapped", "Actor_anim_select_yaw_pose without the fA4 argument",
+                                               "D_80137F88 from St05_anim_cue_table", "flag test 2", "Actor_anim_tick_b and Actor_anim_select_yaw_pose swapped", "Actor_anim_select_yaw_pose without the fA4 argument",
                                                "+0x502 not saved", "+0x50E not saved", "first effect argument zero-extended", "Math_pack_divmod_scaled constant 0x34", "effect ids swapped",
                                                "second block from +0x50C", "second effect skipped", "Model_rows_copy_with_delta without the lookup result", "stray RAM store"};
 
@@ -683,7 +683,7 @@ static void literal_rows(void) {
 
     memset(base_ram, 0, PS1_RAM_SIZE);
 
-    /* A: f09 = 0 and the scratchpad bit 0 set (the upper bits are ignored): colour 0x3126; handler 1; the index unchanged and the block's flag set: func_80032488; no index changed: no effects */
+    /* A: f09 = 0 and the scratchpad bit 0 set (the upper bits are ignored): colour 0x3126; handler 1; the index unchanged and the block's flag set: Actor_anim_tick_b; no index changed: no effects */
     row_start(&l, "A colour 0x3126, flag, no effects", 1, 0, 5, 5, 7, 0x8001, 0x0001, 0x0010, 0x0020, 0x44, 0x11112222, 0x33334444, 0x12345678, 0x100);
     ex(&l, FTG_RAND, 0, 0, 0, 0, 3);
     ex(&l, K_H0 + 1, C0, 0, 0, 0, 3);
@@ -723,7 +723,7 @@ static void literal_rows(void) {
     st(&l, 0x511, 1, 0x80, 1);
     check_case(&l.cs, 1, &l);
 
-    /* D: both indices change and the flag is set: func_80032488, then both effects, the second result is the first plus 0x10001 */
+    /* D: both indices change and the flag is set: Actor_anim_tick_b, then both effects, the second result is the first plus 0x10001 */
     row_start(&l, "D both effects", 1, 0, 2, 2, 0, 0x0001, 0x0003, 0x0010, 0x0020, 0x00000088, 0xFFFFFFFF, 0xC0000000, 0x00000001, 0x00100000);
     l.cs.mut[0] = (Mut){K_H0 + 1, 0, 0x50C, 0x34};
     l.cs.mut[1] = (Mut){K_H0 + 1, 0, 0x510, 0x25};

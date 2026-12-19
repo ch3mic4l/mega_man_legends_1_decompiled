@@ -5,13 +5,13 @@
  *
  *   byte +0xAD = byte +0xAC; 8 bytes +0x14 -> +0x2C; 16 bytes +0x1C -> +0x34; 8 bytes +0x54 -> +0x5C; halfwords +0x186 + 8 i = 0x4210 (i 0..13); halfword S+2 =
  *   rand(); word S+0xE0 = SquareRoot0(word +0x80); the handler St05_attack_actor_shadow_handlers[byte +8] with the record; then (both read after it) +0xAD != +0xAC: Actor_anim_select_yaw_pose(rec,
- *   +0xAC, 0); else halfword S+0 & 0x10: func_80032488(rec); else Actor_anim_select_yaw_pose(rec, +0xAD, byte +0xA4); S+0 & 8 (read again): St05_append_attack_near_objects(rec).
+ *   +0xAC, 0); else halfword S+0 & 0x10: Actor_anim_tick_b(rec); else Actor_anim_select_yaw_pose(rec, +0xAD, byte +0xA4); S+0 & 8 (read again): St05_append_attack_near_objects(rec).
  *   px = (s16) P+0x14 >> 9; the first i of 0..15 with minx <= px < maxx and minz <= pz < maxz (pz = (s16) P+0x18 >> 9; s8 bounds): byte S+0xEC = i (16 when
  *   none); likewise for the record's +0x14/+0x18 over i 0..3, 4 becoming 3: byte S+0xED. S+0 & 0x100 (read again): v = the 8 bytes +0x180, halfword v+2 +=
  *   0x1E0, Shadow_queue_at_ground(&v, 0x12C, 0x200, 0); S+0 & 0x80 (read again): for i = 3, 6, 9, 12: v = the 8 bytes +0x180 + 8 i, v+2 += 0xA0,
  *   Shadow_queue_at_ground(&v, 0xC8, 0x155, (s16) +0x56 (read again each time)).
  *
- * Every callee is a recording double: rand, Actor_anim_select_yaw_pose and func_80032488 through the generic hook (FTG_RAND, FTG_22A8, FTG_2488), SquareRoot0 through
+ * Every callee is a recording double: rand, Actor_anim_select_yaw_pose and Actor_anim_tick_b through the generic hook (FTG_RAND, FTG_22A8, FTG_2488), SquareRoot0 through
  * ft_hook_solsw105 (FTG_SQROOT0), St05_append_attack_near_objects through a FUNCTEST_OVL_DOUBLES entry (FTG_ST05_APPEND_ATTACK_NEAR), the shadow queue through
  * ft_hook_shadow_ground (wraps.h) and the handler through a private R4 table (two stand-ins, by the low bit of the index, each logging the
  * record's PS1 address it is given and snapshotting and writing through it; the index stays below the table's 19
@@ -360,7 +360,7 @@ void functest_st05_St05_step_attack_actor_shadow(void) {
     memcpy(ssaved, g_scratch, PS1_SCRATCH_SIZE);
     pc_r4_install(&r4_t);
 
-    /* 1. a literal row: fAC = fAD = 7, S+0 = 0x0198 (bits 3, 4, 7, 8: func_80032488, the append, the five shadows), the player in window 2 only, the record in
+    /* 1. a literal row: fAC = fAD = 7, S+0 = 0x0198 (bits 3, 4, 7, 8: Actor_anim_tick_b, the append, the five shadows), the player in window 2 only, the record in
      * none (S+0xED = 3), the handler index 5 (stand-in 1) */
     {
         u32 rec = REC_A + 0x1000;

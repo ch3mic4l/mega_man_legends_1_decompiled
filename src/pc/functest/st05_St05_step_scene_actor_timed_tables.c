@@ -2,7 +2,7 @@
  * st05 St05_step_scene_actor_timed_tables (296 B asm, MATCHING; m7-stgapply70 r1): a handler of St05_scene_actor_mode_handlers (obj a0, block a1). lbu +9 == 0:
  * St05_init_halfword_table_pair(block, 5); lbu +8 (after the call) indexes St05_scene_actor_anim_ids (lbu) for Actor_anim_select_yaw_pose(obj, it, 0); sb 0 block +0x16; lbu +9
  * (reloaded) + 1, sb. Else lbu block +0x16: 0x14, 0x50, 5 -> St05_init_halfword_table_pair(block, 2); 0x87, 0x46, 0xA -> St05_init_halfword_table_pair(block, 5);
- * then func_80032488(obj); lbu block +0x16 (reloaded) + 1, sb. Last Shadow_queue_actor(obj, 0x30, 0x200, 0).
+ * then Actor_anim_tick_b(obj); lbu block +0x16 (reloaded) + 1, sb. Last Shadow_queue_actor(obj, 0x30, 0x200, 0).
  * Every callee goes through ft_gen_hook (FTG_ST05_200DC, FTG_22A8, FTG_2488, FTG_C8CC): the hook checks the arguments and the window,
  * the table and the scene byte at each call, then changes them, so each reload after a call shows. */
 #include "functest.h"

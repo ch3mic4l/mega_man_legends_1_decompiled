@@ -847,7 +847,7 @@ void Ending_step_kind_09_effect(ObjHdr *effect) {
         ((StgRec *)effect)->f08++;
     }
     Math_round_fixed_to_s16(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
-    func_80032488((void *)effect);
+    Actor_anim_tick_b((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
         Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
     }
@@ -865,7 +865,7 @@ void Ending_step_kind_13_effect(ObjHdr *effect) {
         ((StgRec *)effect)->f08++;
     }
     Math_round_fixed_to_s16(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
-    func_80032488((void *)effect);
+    Actor_anim_tick_b((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
         Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
     }
@@ -883,7 +883,7 @@ void Ending_step_kind_17_effect(ObjHdr *effect) {
         ((StgRec *)effect)->f08++;
     }
     Math_round_fixed_to_s16(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
-    func_80032488((void *)effect);
+    Actor_anim_tick_b((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
         Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
     }
@@ -901,7 +901,7 @@ void Ending_step_kind_26_effect(ObjHdr *effect) {
         ((StgRec *)effect)->f08++;
     }
     Math_round_fixed_to_s16(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
-    func_80032488((void *)effect);
+    Actor_anim_tick_b((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
         Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
     }
@@ -932,7 +932,7 @@ void Ending_step_kind_2D_effect(ObjHdr *header) {
         }
     }
     Math_round_fixed_to_s16(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
-    func_80032488(effect);
+    Actor_anim_tick_b(effect);
     if (effect->f00 & 2) {
         Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
     }
@@ -950,7 +950,7 @@ void Ending_step_kind_34_effect(ObjHdr *effect) {
         ((StgRec *)effect)->f08++;
     }
     Math_round_fixed_to_s16(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
-    func_80032488((void *)effect);
+    Actor_anim_tick_b((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
         Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
     }
@@ -968,7 +968,7 @@ void Ending_step_kind_38_effect(ObjHdr *effect) {
         ((StgRec *)effect)->f08++;
     }
     Math_round_fixed_to_s16(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
-    func_80032488((void *)effect);
+    Actor_anim_tick_b((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
         Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
     }
@@ -999,7 +999,7 @@ void Ending_step_kind_5C_effect(ObjHdr *header) {
         }
     }
     Math_round_fixed_to_s16(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
-    func_80032488(effect);
+    Actor_anim_tick_b(effect);
     if (effect->f00 & 2) {
         Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
     }
@@ -1112,12 +1112,12 @@ void Stg_scene_actor_slide_neg_z(StgRec *r) {
 extern u32 St1e_actor_movement_handlers[];
 
 /* Calls the handler at St1e_actor_movement_handlers[f09] with the record. Afterwards, when f0D is 0, runs
- * Math_round_fixed_to_s16 on the three words from 0x1C and pos, then func_80032488. */
+ * Math_round_fixed_to_s16 on the three words from 0x1C and pos, then Actor_anim_tick_b. */
 void Stg_actor_run_step_and_animate(StgRec *rec) {
     PS1_FN(StgFn, St1e_actor_movement_handlers[rec->f09])(rec);
     if (rec->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_80032488((void *)rec);
+        Actor_anim_tick_b((void *)rec);
     }
 }
 
@@ -1210,7 +1210,7 @@ void Ending_step_actor_pose(ObjHdr *hdr) {
             Actor_pose_build_yxz((u8 *)hdr);
             return;
         }
-        func_80032488((void *)(StgRec *)hdr);
+        Actor_anim_tick_b((void *)(StgRec *)hdr);
     }
 }
 
@@ -1469,13 +1469,13 @@ extern u32 Ending_scheduled_animation_handlers[];
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The first of the two st1e copies (the suffix rule, docs/naming.md). */
 /* Calls the handler at Ending_scheduled_animation_handlers[f09] with the record. When f0D is 0 it then runs Math_round_fixed_to_s16
- * on the three words from 0x1C and pos, then func_80032488. Regardless, it finishes with
+ * on the three words from 0x1C and pos, then Actor_anim_tick_b. Regardless, it finishes with
  * Stg_trigger_slot5_vertex_scripts(rec). */
 void Stg_step_scheduled_animation(StgRec *rec) {
     PS1_FN(StgFn, Ending_scheduled_animation_handlers[rec->f09])(rec);
     if (rec->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_80032488((void *)rec);
+        Actor_anim_tick_b((void *)rec);
     }
     Stg_trigger_slot5_vertex_scripts(rec);
 }

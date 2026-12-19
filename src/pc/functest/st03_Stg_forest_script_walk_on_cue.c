@@ -2,7 +2,7 @@
  * The scripted walk on scene flag 0x609, by the state byte +0xA: 0 stores state + 1 and falls into 1; 1 calls Sce_flag_test(0x609)
  * and, when nonzero, Sce_flag_clear(0x609), re-reads the state after it and stores fAC = 2, state + 1 and the halfword +0x34C
  * (sub +4) = 0x5A; 2 calls Bearing_step_yaw(rec + 0x14, St03_forest_script_walk_target, (s16)f56, 0x50), re-reads f56 and stores (f56 + r) & 0xFFF,
- * calls Actor_move_by_heading(rec, 0x140, 0, 0) and func_8004B414(rec), then reads the s16 pos.x (+0x14) and pos.z (+0x18) and the s16
+ * calls Actor_move_by_heading(rec, 0x140, 0, 0) and Contact_move_actor(rec), then reads the s16 pos.x (+0x14) and pos.z (+0x18) and the s16
  * words St03_forest_script_walk_target / D_801170A8: when dx*dx + dz*dz (32-bit, signed compare, slti) < 0x800 it calls Sce_flag_set(0x607) and
  * stores the re-read state + 1; then, when the signed byte fA6 is 1, Sound_queue_command(0x10B, 0, 0). Other states do nothing.
  * The doubles log their arguments and change the state byte, f56, the position and fA6, so every re-read is observable. */
@@ -105,9 +105,9 @@ void functest_st03_Stg_forest_script_walk_on_cue(void) {
         unsigned i;
         for (i = 0; i < WIN; ++i) win_init[i] = (u8)(0x3D + i * 5);
         win_init[0xA] = (u8)(st == 4 ? 0xFF : st);
-        win_init[0xA6] = a6s[(a + 1) & 3]; /* changed by func_8004B414's double */
+        win_init[0xA6] = a6s[(a + 1) & 3]; /* changed by Contact_move_actor's double */
         w16(win_init, 0x14, (s16)(geo[g][0] ^ 0x5555)); /* replaced by Actor_move_by_heading's double */
-        w16(win_init, 0x18, (s16)(geo[g][1] ^ 0x2222)); /* replaced by func_8004B414's double */
+        w16(win_init, 0x18, (s16)(geo[g][1] ^ 0x2222)); /* replaced by Contact_move_actor's double */
         move_x = geo[g][0]; step_z = geo[g][1]; step_a6 = a6s[a];
         w16(ps1ram, TGT, geo[g][2]); w16(ps1ram, TGT + 2, 0x1357); w16(ps1ram, TGT + 4, geo[g][3]);
         flag_ret = fl ? -1 : 0; turn_ret = turns[t];

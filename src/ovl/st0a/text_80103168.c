@@ -787,7 +787,7 @@ extern u32 St0a_servbot_run_states[];
  * (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at +0x32A, follows Chase_step_toward_player on +0x34C into group flag 0x10, runs
  * St0a_servbot_damage_take with group flag 4, the state handler (row St0a_servbot_run_states), and with group flag 1 (state done) state 0 stays 0 and states 1 and 2 free the record
  * (Pool_defer_class20_free); then +0xA = 0 and the flag clears. Counts the halfword +0x332 down, restarts the animation (Actor_anim_select_yaw_pose) if it changed or else steps it
- * (func_80032488), runs Shadow_queue_actor with 0x30 and 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 2, copies the position to +0x334
+ * (Actor_anim_tick_b), runs Shadow_queue_actor with 0x30 and 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 2, copies the position to +0x334
  * and starts the effect Nearobj_append_single on it. */
 void St0a_servbot_run(u8 *record_bytes) {
     u8 *s;
@@ -827,7 +827,7 @@ void St0a_servbot_run(u8 *record_bytes) {
     if (((StgRec *)record_bytes)->prev_anim_id != *(u8 *)&((StgRec *)record_bytes)->anim_id) {
         Actor_anim_select_yaw_pose((u8 *)record_bytes, *(u8 *)&((StgRec *)record_bytes)->anim_id, 0);
     } else {
-        func_80032488(record_bytes);
+        Actor_anim_tick_b(record_bytes);
     }
     if (((StgRec *)record_bytes)->f00 & 2) {
         Shadow_queue_actor((u8 *)record_bytes, 0x30, 0x200, 0);
@@ -1134,7 +1134,7 @@ void Stg_near_actor_init(StgRec *actor) {
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_selected_mode_set(StgRec *arg0);
 void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val);
-s32 func_80048E6C(u8 *arg0);
+s32 Record_height_probe(u8 *arg0);
 typedef struct {
     u8 b[8];
 } Bytes8;
@@ -1145,8 +1145,8 @@ extern u32 St0a_near_actor_mode_handlers[];
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
- * mode handler St0a_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (Actor_anim_select_yaw_pose) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row St0a_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
+ * mode handler St0a_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (Record_height_probe) unless bit 0x20 of f0D is set, starts the new animation (Actor_anim_select_yaw_pose) when fAC
+ * changed or else steps the current one (Actor_anim_tick_b), draws with the three words of the row St0a_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (Hit_queue_test) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -1169,13 +1169,13 @@ void Stg_near_actor_step(StgRec *actor) {
         }
         PS1_FN(StgFn, St0a_near_actor_mode_handlers[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
-            actor->pos.y = func_80048E6C((u8 *)actor);
+            actor->pos.y = Record_height_probe((u8 *)actor);
             actor->f20 = (u32)actor->pos.y << 16;
         }
         if (actor->prev_anim_id != *(u8 *)&actor->anim_id) {
             Actor_anim_select_yaw_pose((u8 *)actor, *(u8 *)&actor->anim_id, 0);
         } else {
-            func_80032488(actor);
+            Actor_anim_tick_b(actor);
         }
         if (actor->f00 & 2) {
             Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);
@@ -2488,7 +2488,7 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
 }
 
 void Table_lookup_entry_alt(u8 *rec, u8 *key);
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
 
@@ -2548,7 +2548,7 @@ void Stg_step_woods_rising_actor(ObjHdr *header) {
         Actor_anim_select_yaw_pose((u8 *)actor, animation, 0);
         return;
     }
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
 
 extern u32 St0a_actor_slot_handlers[];
@@ -2571,7 +2571,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
 
 extern u8 St0a_talk_npc_collision_bounds[];
 /* Init of a stage object (not known): f54/f58 = 0, f64 = 0x40, mask 0x02 of f00, Table_lookup_entry_stage, the scale words and colour 0x4210,
- * f78 = St0a_talk_npc_collision_bounds; pos.y and the 16.16 f20 take the height func_80048E6C gives; f360 = 0xA, f44 = 0x80, f354.x = 0x80; the work fields (sub,
+ * f78 = St0a_talk_npc_collision_bounds; pos.y and the 16.16 f20 take the height Record_height_probe gives; f360 = 0xA, f44 = 0x80, f354.x = 0x80; the work fields (sub,
  * f350/f352, f362/f364, f6E, fB0, fB2, f10, f74, f46, f48, f09, f0C) are cleared. Same asm in st03, st0a, st0c and st10 (family F92).
  * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
 void Stg_talk_npc_setup(StgRec *r) {
@@ -2586,7 +2586,7 @@ void Stg_talk_npc_setup(StgRec *r) {
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = PS1_A(St0a_talk_npc_collision_bounds);
-    height = func_80048E6C((u8 *)r);
+    height = Record_height_probe((u8 *)r);
     r->pos.y = height;
     r->f20 = (u32)(s32)(s16)height << 0x10;
     r->f360 = 0xA;

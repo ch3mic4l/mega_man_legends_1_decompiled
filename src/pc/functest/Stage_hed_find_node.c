@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are table offsets, record indices, key and node words and expected values derived by hand from the asm. */
-/* Equivalence test of the MATCHING `func_8003AC24` (src/main/game_80037534.c): the lookup of a key in the stage's HED table (0x8013A000, records of a key word
- * and a node word, `include/stagedata.h`). The asm is func_8003AC24.s of the matching build's split. In words:
+/* Equivalence test of the MATCHING `Stage_hed_find_node` (src/main/game_80037534.c): the lookup of a key in the stage's HED table (0x8013A000, records of a key word
+ * and a node word, `include/stagedata.h`). The asm is Stage_hed_find_node.s of the matching build's split. In words:
  *
  *   - the node word of record 0 (D_8013A004) is loaded first: 0 returns 0 (the key is not looked at);
  *   - else i = 0 (a byte offset, step 8) and the walk: i >= 0x4000 (unsigned) returns 0; the key word at 0x8013A000 + i equal to arg0 (32 bits) returns the word at
@@ -29,7 +29,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 func_8003AC24(s32 arg0);
+s32 Stage_hed_find_node(s32 arg0);
 
 #define SGN (1u << 31) /* the sign bit: a key or node word with it set (no literal 0x80... address in this file) */
 #define TAB_OFF 0x0013A000u /* STAGE_HED */
@@ -121,12 +121,12 @@ static void check_case(u32 arg, u32 want, const char *what) {
             return;
         }
         if (!agree)
-            fprintf(stderr, "func_8003AC24 test: %s: the asm model gives 0x%08X, wanted 0x%08X\n", what, m, want);
+            fprintf(stderr, "Stage_hed_find_node test: %s: the asm model gives 0x%08X, wanted 0x%08X\n", what, m, want);
         FT_CHECK(agree);
     }
-    ret = func_8003AC24((s32)arg);
+    ret = Stage_hed_find_node((s32)arg);
     if ((u32)ret != want)
-        fprintf(stderr, "func_8003AC24 test: %s: arg 0x%08X returned 0x%08X, wanted 0x%08X\n", what, arg, (u32)ret, want);
+        fprintf(stderr, "Stage_hed_find_node test: %s: arg 0x%08X returned 0x%08X, wanted 0x%08X\n", what, arg, (u32)ret, want);
     FT_CHECK((u32)ret == want);
     FT_CHECK(memcmp(ps1ram + WIN_LO, img, WIN_LEN) == 0);
 
@@ -200,7 +200,7 @@ static u32 construct(u32 arg) { /* the expectation by construction, not by the a
     return 0;
 }
 
-void functest_func_8003AC24(void) {
+void functest_Stage_hed_find_node(void) {
     unsigned n, k;
 
     for (flaw = 0; flaw <= 6; flaw++) {

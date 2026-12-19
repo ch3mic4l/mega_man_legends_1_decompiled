@@ -167,19 +167,19 @@ PS1_LAYOUT(P8, 8);
 extern u32 St00_actor_frame_handlers[];
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_kind_actor_step with the state handler row St00_actor_frame_handlers): remembers
  * the animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
- * +0x32A, runs the handler, restarts the animation (Actor_anim_select_yaw_pose) if it changed it or else steps it (func_80032488), runs Shadow_queue_actor with 0x30 and
+ * +0x32A, runs the handler, restarts the animation (Actor_anim_select_yaw_pose) if it changed it or else steps it (Actor_anim_tick_b), runs Shadow_queue_actor with 0x30 and
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect Nearobj_append_single
  * on them. Clears the word +0x33C. */
 void Stg_actor_frame_update(ObjHdr *h);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 St00_hopping_actor_ground_probe_vector[];
-s32 func_80048E6C(u8 *);
+s32 Record_height_probe(u8 *);
 void Chase_init(u8 *, u8, u32);
 /* Sets an actor slot up (PS1-layout; the twin of St00_matrix_actor_setup with the group at +0x328 and its record at +0x32C..+0x378): flag bit 1, size words 0x200, the
  * group's flags 0 (flag bit 5 of +3) or 0xE, the record index +0x32E = 1 with bit 4 of +0xC, Chase_init on +0x34C with the descriptor byte +0xF of the table
  * D_80098844 (by the byte +2, then the record index), the halfwords +0x35C.. cleared and +0x362 = 4, +0x3A = +0x1A, the halfwords +0x6E, +0xB0, +0xB2 =
  * descriptor byte +8 * 16 * ((+0xF & 0x7F) + 1), the state handler row St00_hopping_actor_ground_probe_vector. With flag bit 6 of +3: state row 1, 8, y += 0x20 and animation 0xC; else on the
- * ground (func_80048E6C into y), animation 0. */
+ * ground (Record_height_probe into y), animation 0. */
 void Stg_actor_setup(StgRec *rec);
 extern u32 St00_actor_mode_handlers[];
 s32 Chase_step_toward_player(void *, u8 *);
@@ -198,11 +198,11 @@ void Stg_actor_turn_to_player(StgRec *rec);
 void Stg_actor_back_off_and_fire(StgRec *obj);
 extern u8 St00_forward_hop_steps[];
 extern u8 St00_slow_forward_hop_steps[];
-s32 func_8004B414(u8 *);
+s32 Contact_move_actor(u8 *);
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the byte +0xA is the phase, 0 and 1 fall into 2). Phase 0 sets the animation 0xC and, with
  * record flag bit 6 of +3, the step table St00_slow_forward_hop_steps (group +0x3C holds its PS1 address, +0x2 = 7, +0x4 its first byte, +0x8 the descriptor byte +0xB; +0x44 = 8)
  * or else St00_forward_hop_steps (+0x44 = 0x10); group flag 4 clears when +0x6E is not positive. Phase 1 goes to 2 when the counter +0x4 is negative. Phase 2 counts +0x4 down,
- * sets +0x46 and moves the record (Actor_move_by_heading) by the table byte +0xB+1 less the counter; func_8004B414's result goes to +0x48: 0x1000 plays sound 0xDE and
+ * sets +0x46 and moves the record (Actor_move_by_heading) by the table byte +0xB+1 less the counter; Contact_move_actor's result goes to +0x48: 0x1000 plays sound 0xDE and
  * steps +0xB by 2: below 0xA back to phase 1 with the next table byte as the counter, else flag 1 (when +0x6E is not positive) or phase 3 (animation 0x11, counter 0x12).
  * Phase 3 counts +0x4 down (flags 9 when it goes negative), else turns +0x56 by Bearing_step_yaw's angle toward the player. */
 void Stg_actor_hops_forward(StgRec *rec);
@@ -210,15 +210,15 @@ extern s16 D_800B5206[];
 s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as Stg_actor_hops_forward's): +0x36E = the heading from the player (D_800B51C4) to the record less the player's yaw. Phase 0 sets
  * +0xAC = 1, the group's +0x4 = 0x5A and +0x8 = 0 and falls into phase 1. Phase 1 leaves with +0x9 = 3 (and +0xA, +0xB = 0) when +0x80 is above 0x480000 and group flag 0x10
- * is set; else it turns +0x56 by Bearing_step_yaw's angle (limit 0x20, kept in the group's +0x44), moves the record (Actor_move_by_heading), takes func_8004B414's result into +0x48
- * (sound 0xB0 when +0xA6 is 1) and the height +0x16 from func_80048E6C. A height more than 0x20 from +0x2E restores the motion block from its second copy, and it or a +0x48
+ * is set; else it turns +0x56 by Bearing_step_yaw's angle (limit 0x20, kept in the group's +0x44), moves the record (Actor_move_by_heading), takes Contact_move_actor's result into +0x48
+ * (sound 0xB0 when +0xA6 is 1) and the height +0x16 from Record_height_probe. A height more than 0x20 from +0x2E restores the motion block from its second copy, and it or a +0x48
  * with bits 0xF00 sends the record to +0x9 = 1, +0xA = 0, +0xE = 4. Otherwise group flag 1 is cleared (with +0x36 = 0 and +0x80 <= 0x11FFF, +0x9 = 0xA) or, unless
  * flag 0x10 is set, set; with +0x34 = 0, +0x80 <= 0x11FFFF, a turn |+0x44| < 0x10 and (+0x46 + 0x400) & 0xFFF < 0x800 the record goes to +0x9 = 4. */
 void Stg_actor_approach_pick_attack(StgRec *rec);
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the twin of Stg_actor_approach_pick_attack's tail): phase 0 sets +0xAC = 4, the group's +0x4 = 0x2D and +0x8 =
  * the descriptor byte +0xA of D_80098844 (by the byte +2, then the group's halfword +6) and falls into phase 1, which plays sound 0xB5 when +0xA6 is 1, counts the group's
- * +0x4 down (at or below 0: +0x36 = 0x2D and flag 1), turns +0x56 by Bearing_step_yaw's angle (limit 0x20, kept in +0x44), moves the record, takes func_8004B414's result into
- * +0x48 and the height +0x16 from func_80048E6C; a height more than 0x20 from +0x2E restores the motion block from its second copy. */
+ * +0x4 down (at or below 0: +0x36 = 0x2D and flag 1), turns +0x56 by Bearing_step_yaw's angle (limit 0x20, kept in +0x44), moves the record, takes Contact_move_actor's result into
+ * +0x48 and the height +0x16 from Record_height_probe; a height more than 0x20 from +0x2E restores the motion block from its second copy. */
 void Stg_actor_walk_at_player_timed(StgRec *rec);
 u8 *Pool_take_class60_actor(void);
 /* Starts the effect of an actor slot (PS1-layout): an actor of Pool_take_class60_actor (its PS1 address goes to +0x374; none: nothing more) is marked live (byte +0 = 1) and, by the group
@@ -248,7 +248,7 @@ extern u32 St00_matrix_actor_frame_handlers[];
 /* An actor slot's per-frame wrapper (PS1-layout: the matrix at +0x208, the group at +0x348 and its record at +0x37C): remembers the animation
  * (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at
  * +0x34A, runs the state handler St00_matrix_actor_frame_handlers[byte +8], then restarts the animation (Actor_anim_select_yaw_pose) if the handler changed it or else steps it
- * (func_80032488), scales the matrix when the group's flag 0x20 is set, runs Shadow_queue_actor with 0x30 and 0x200 and, with flag 8, copies the
+ * (Actor_anim_tick_b), scales the matrix when the group's flag 0x20 is set, runs Shadow_queue_actor with 0x30 and 0x200 and, with flag 8, copies the
  * 8 bytes at +0x180 to +0x354 and starts the effect Nearobj_append_single on them. Clears the word +0x35C. */
 void St00_matrix_actor_frame_update(ObjHdr *h);
 extern u8 D_8011C014[];
@@ -365,7 +365,7 @@ void Stg_throwable_fly(StgRec *rec);
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
-/* The hit handler of the record: func_8004B414's hit mask (0: nothing happens). With mask bit 0x1000 (a bounce) a vertical speed +0x46 within
+/* The hit handler of the record: Contact_move_actor's hit mask (0: nothing happens). With mask bit 0x1000 (a bounce) a vertical speed +0x46 within
  * +-0xA00 stops the record (the six speed halfwords cleared, returns 1), else +0x46 becomes |v * 0xA0| >> 8 and +0x44/+0x48 are halved. The hit
  * effect: in stage 0xB with the height +0x16 = -1 (bounce only) Pool_defer_child_effect_free, sound 0x102 and the effect Stg_fill_position_effect_19 (given Pool_take_small_effect's
  * record even when it is 0); else sound 0xB3 (not for the other mask in that stage case) and an effect record (kind 1, 0x83) that takes the 0x34
@@ -865,12 +865,12 @@ void Stg_tile_trigger_update(ObjHdr *h) {
     obj->f40 = 0x808080;
 }
 
-s32 func_8003AC24(s32);
+s32 Stage_hed_find_node(s32);
 s32 Map_cell_tile(s16 *);
 
 /* State 0 of the floor trigger's state table (st00 St00_tile_trigger_handlers; run by Stg_tile_trigger_update): sets f00 mask 0x06, builds its
  * Y-turned matrix at +0x18 (f0C << 10), takes the map tile under it (Map_cell_tile, word +0x44), saves that tile's stage-entry
- * node (+0x2C) and the alternate node func_8003AC24 gives (+0x30), then goes to Stg_tile_trigger_wait. */
+ * node (+0x2C) and the alternate node Stage_hed_find_node gives (+0x30), then goes to Stg_tile_trigger_wait. */
 void Stg_tile_trigger_init(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
     s32 *w = (s32 *)rec;
@@ -885,7 +885,7 @@ void Stg_tile_trigger_init(StgRec *rec) {
     PS1_SET_HALF_PAIR_WORD(rec->vel_x, rec->vel_y, Map_cell_tile((s16 *)&rec->f38));
     rec->f08 += 1;
     w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node;
-    w[12] = func_8003AC24(*PS1_KUSEG_P(s32, w[11] & PSX_TAG_ADDR_MASK) & ~0x1000);
+    w[12] = Stage_hed_find_node(*PS1_KUSEG_P(s32, w[11] & PSX_TAG_ADDR_MASK) & ~0x1000);
 }
 
 extern u32 Effect_sprite_queue[];
@@ -2451,7 +2451,7 @@ void St00_step_scene_flag_619_prompt(StgRec *rec, u8 *entry) {
     }
 }
 
-s32 func_80048E6C(u8 *);
+s32 Record_height_probe(u8 *);
 
 /* Waits for the player to reach the entry and touch the ground before
  * opening its message. Releases the hold and sets flag 0x61A on close. */
@@ -2467,7 +2467,7 @@ void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *entry) {
             }
             break;
         case 1:
-            if (D_800B51C6[0] == func_80048E6C(D_800B51B0)) {
+            if (D_800B51C6[0] == Record_height_probe(D_800B51B0)) {
                 ((StgBoxEnt *)entry)->state = 2;
                 Moji_start_stage_message(0, ((StgBoxEnt *)entry)->f1);
                 return;
@@ -2714,7 +2714,7 @@ void St00_dispatch_flag_607_object_state(ObjHdr *hdr) {
  * f00, calls Table_lookup_entry_stage(arg0, &f03), stores 0x1000, 0, 0x1000, 0, 0x1000 in the words at
  * 0x18..0x28 and f40 = 0x808080. With f03 != 0 it sets f08 = 5. With f03 == 0 it sets f08 = 1,
  * the halfword at 0x20 = 0, the word at 0x44 = Map_cell_tile(&f38), the word at 0x2C = the
- * node of that STAGE_IDX record and the word at 0x30 = func_8003AC24(0x40500). Either way it
+ * node of that STAGE_IDX record and the word at 0x30 = Stage_hed_find_node(0x40500). Either way it
  * ends with Sce_flag_clear(0x607). */
 void St00_init_object_unless_flag_607(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
@@ -2741,7 +2741,7 @@ void St00_init_object_unless_flag_607(StgRec *rec) {
         v = Map_cell_tile((s16 *)&rec->f38);
         PS1_SET_HALF_PAIR_WORD(rec->vel_x, rec->vel_y, v);
         w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[v].node;
-        w[12] = func_8003AC24(0x40500);
+        w[12] = Stage_hed_find_node(0x40500);
     }
     Sce_flag_clear(0x607);
 }
@@ -2897,7 +2897,7 @@ extern StgCell D_80122620[];
  * D_80122620[f03 & 1]. With f03 >= 0x80, f03 == 0x81 first copies 16 model table entries into
  * St00_ruin_saved_model_entries and 0x19 halfwords into St00_ruin_saved_palette; then f08 = 5, state = 0, mask 0x40 of f00
  * set, and when f03 & 0x4F the words at 0x44, 0x0C, 0x2C get the tile index, its STAGE_IDX
- * node and func_8003AC24(St00_ruin_image_keys[f03 & 0xF]). With f03 < 0x80, f08 = 1 and state = 0x64.
+ * node and Stage_hed_find_node(St00_ruin_image_keys[f03 & 0xF]). With f03 < 0x80, f08 = 1 and state = 0x64.
  * Ends with the word at 0x48 = (rand() & 7) * 3. */
 void Stg_init_flagged_ruin_object(StgRec *obj) {
     /* PS1-layout: the words at 0x0C, 0x14 (the model's address), 0x18..0x28, 0x2C, 0x44 and 0x48 of the record */
@@ -2969,7 +2969,7 @@ void Stg_init_flagged_ruin_object(StgRec *obj) {
         if (obj->f03 & 0x4F) {
             W(17) = Map_cell_tile((s16 *)&obj->f38);
             W(3) = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[W(17)].node;
-            W(11) = func_8003AC24(St00_ruin_image_keys[obj->f03 & 0xF]);
+            W(11) = Stage_hed_find_node(St00_ruin_image_keys[obj->f03 & 0xF]);
         }
     } else {
         obj->f08 = 1;

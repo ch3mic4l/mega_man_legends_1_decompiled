@@ -19,7 +19,7 @@ extern u16 Game_stage;
 void Actor_pose_build_yaw(u8 *arg0);
 void Actor_anim_unpack_pose(u8 *arg0);
 void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void Stg_script_cursors_advance(void);
 extern s32 D_800C4C58;
 void Scene_clear_spawned_actor_tracking(void);
@@ -186,7 +186,7 @@ void St19_countdown_then_wait_player_not_below(St19Rec344 *arg0);
 void St19_start_clip_01_with_sound_1B4(StgRec *arg0);
 void St19_reset_speed_y_on_fA6_mask_01(StgRec *arg0);
 void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
-s32 func_8004B414(u8 *);
+s32 Contact_move_actor(u8 *);
 void St19_step_actor_fall_and_impact(StgRec *arg0);
 void St19_step_paired_part_actor_state_04_idle(StgRec *);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
@@ -642,7 +642,7 @@ void St19_step_actor_clip_02(StgRec *actor) {
         Actor_pose_build_yaw((u8 *)actor);
         return;
     case 2:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         return;
     }
 }
@@ -660,7 +660,7 @@ void St19_step_actor_clip_03_walk_left(StgRec *actor) {
         actor->state++;
         /* fallthrough */
     case 1:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         actor->pos.x -= 2;
         return;
     }
@@ -672,11 +672,11 @@ void St19_step_actor_left_from_x_514(StgRec *actor) {
     switch (actor->state) {
     case 0:
         actor->pos.x = -0x514;
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         actor->state++;
         /* fallthrough */
     case 1:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         actor->pos.x--;
         return;
     }
@@ -698,7 +698,7 @@ void St19_step_actor_clip_04(StgRec *actor) {
         Actor_pose_build_yaw((u8 *)actor);
         return;
     case 2:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         return;
     }
 }
@@ -719,7 +719,7 @@ void St19_step_actor_clip_05(StgRec *actor) {
         Actor_pose_build_yaw((u8 *)actor);
         return;
     case 2:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         return;
     }
 }
@@ -758,7 +758,7 @@ extern u32 St19_group_actor_phases[];
 void Stg_step_model_row_halfword_script_pair_2A_40(void *arg0, void *arg1);
 /* Per-frame step of st19's group actor (an outer ObjCall handler, `St19_pool_40_kind_0B_handlers[7]`): runs its state handler
  * St19_group_actor_phases[f09] (slot 0 St19_init_group_actor_script_cursors), then snapshots the position, fixed-point position and rotation
- * that handler left (pos2/fix2/rot2) before it steps the animation (func_80032488 when f0D is 0, else Actor_anim_unpack_pose and
+ * that handler left (pos2/fix2/rot2) before it steps the animation (Actor_anim_tick_b when f0D is 0, else Actor_anim_unpack_pose and
  * Actor_pose_build_yaw) and its script cursors at +0x4E0 (Stg_step_model_row_halfword_script_pair_2A_40). Same family as St19_early_script_actor_frame_update (relocation-masked match). */
 /* FAKEMATCH(D7): the +0x4E0 block address is formed at the top and passed once after the state handler and the animation calls (D7 pointer across calls, refused 2026-11-02; R2 covers one call of a real member, 2026-11-11) */
 void St19_group_actor_frame_update(ObjHdr *h) {
@@ -772,7 +772,7 @@ void St19_group_actor_frame_update(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     if (obj->f0D == 0) {
-        func_80032488((u8 *)obj);
+        Actor_anim_tick_b((u8 *)obj);
     } else {
         Actor_anim_unpack_pose((u8 *)obj);
         Actor_pose_build_yaw((u8 *)obj);
@@ -920,25 +920,25 @@ void St19_group_0B_hold_clip_01_pose(StgRec *actor) {
 
 /* Slot 1 of the group-0B step table St19_group_0B_phases (before St19_group_0B_step_clip_02). On its first call
  * (state 0) starts clip 1 (Actor_anim_select_yaw_pose(rec, 1, 0)) and advances state; every call then ticks the
- * animation (func_80032488). The group-09 copy is Stg_step_animation_1. */
+ * animation (Actor_anim_tick_b). The group-09 copy is Stg_step_animation_1. */
 void Stg_step_animation_1_b(StgRec *rec) {
     if (rec->state == 0) {
         Actor_anim_select_yaw_pose((u8 *)rec, 1, 0);
         rec->state = rec->state + 1;
     }
-    func_80032488(rec);
+    Actor_anim_tick_b(rec);
 }
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 
-/* Group 0B actor mode 2 (St19_group_0B_phases[2]): selects clip 2 on entry, then ticks it each frame (func_80032488). */
+/* Group 0B actor mode 2 (St19_group_0B_phases[2]): selects clip 2 on entry, then ticks it each frame (Actor_anim_tick_b). */
 void St19_group_0B_step_clip_02(StgRec *actor) {
     if (actor->state == 0) {
         Actor_anim_select_yaw_pose((u8 *)actor, 2, 0);
         actor->state += 1;
     }
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 
 /* Group 0B actor mode 3 (St19_group_0B_phases[3]): sets the heading f56 to -0x400 and selects clip 3 on entry, then ticks it each frame. */
 void St19_group_0B_step_clip_03(StgRec *actor) {
@@ -947,16 +947,16 @@ void St19_group_0B_step_clip_03(StgRec *actor) {
         Actor_anim_select_yaw_pose((u8 *)actor, 3, 0);
         actor->state = actor->state + 1;
     }
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
 
-/* Group 0B actor mode 4 (St19_group_0B_phases[4]): selects clip 4 on entry, then ticks it each frame (func_80032488). */
+/* Group 0B actor mode 4 (St19_group_0B_phases[4]): selects clip 4 on entry, then ticks it each frame (Actor_anim_tick_b). */
 void St19_group_0B_step_clip_04(StgRec *actor) {
     if (actor->state == 0) {
         Actor_anim_select_yaw_pose((u8 *)actor, 4, 0);
         actor->state = actor->state + 1;
     }
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
 
 /* The group 0B pose table selects this empty callback.
@@ -1000,7 +1000,7 @@ void St19_group_0B_step_clips_05_to_0A(StgRec *actor) {
         actor->state = 1;
         break;
     }
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
 
 /* The group 0B pose table selects this empty callback.
@@ -1021,7 +1021,7 @@ void St19_step_actor_clip_0B(StgRec *actor) {
         Actor_pose_build_yaw((u8 *)actor);
         return;
     case 2:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         return;
     }
 }
@@ -1039,7 +1039,7 @@ void St19_step_actor_clip_0C(StgRec *actor) {
         Actor_pose_build_yaw((u8 *)actor);
         return;
     case 2:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         return;
     }
 }
@@ -1058,7 +1058,7 @@ void St19_step_actor_clip_0D(StgRec *actor) {
         Actor_pose_build_yaw((u8 *)actor);
         return;
     case 2:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         return;
     }
 }
@@ -1073,7 +1073,7 @@ void St19_step_actor_clip_0E(StgRec *actor) {
         actor->state++;
         /* fallthrough */
     case 1:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         return;
     }
 }
@@ -1088,7 +1088,7 @@ void St19_step_actor_clip_0F_walk_left(StgRec *actor) {
         actor->state++;
         /* fallthrough */
     case 1:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         actor->pos.x -= 2;
         return;
     }
@@ -1100,11 +1100,11 @@ void St19_place_actor_and_step_left(StgRec *actor) {
     switch (actor->state) {
     case 0:
         actor->pos.x = -0x4E2;
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         actor->state++;
         /* fallthrough */
     case 1:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         actor->pos.x--;
         return;
     }
@@ -1126,7 +1126,7 @@ void St19_step_actor_clip_10(StgRec *actor) {
         actor->state = actor->state + 1;
         /* fallthrough */
     case 1:
-        func_80032488((u8 *)actor);
+        Actor_anim_tick_b((u8 *)actor);
         return;
     }
 }
@@ -1150,7 +1150,7 @@ void St19_group_0B_step_clips_11_to_13(StgRec *actor) {
         actor->state = 3;
         break;
     case 3:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         break;
     }
 }

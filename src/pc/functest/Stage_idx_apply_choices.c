@@ -4,7 +4,7 @@
  *
  *   - the halfword Stage_downtown_setup_request (the two request bytes Stage_downtown_setup_request / Stage_city_hall_setup_request) not 0: Stage_choice_setup() first;
  *   - stage = the signed byte Game_stage (read after that call), grp = the signed byte Stage_choice_group_by_stage[stage]; negative: nothing more happens (the first record's word is not written);
- *   - the first record's address word D_8015C008 = 1, then the 16 table entries tbl[i] = func_8003AC24(Stage_choice_node_keys[i]), i = 0..15 in order (the asm's three nested loops, 2 x 2 x 4);
+ *   - the first record's address word D_8015C008 = 1, then the 16 table entries tbl[i] = Stage_hed_find_node(Stage_choice_node_keys[i]), i = 0..15 in order (the asm's three nested loops, 2 x 2 x 4);
  *   - Game_stage read again equal to 6: Stage_choice_get_for_stage(6, 0x1C7) - 1 below 2 (unsigned: the answer 1 or 2) sets the halfwords D_8015D554/56/58 (record 0x1C7's +0/+2/+4) to -0x1200, -0x300,
  *     0xA00, any other answer to -0x11F0, -0x300, 0xA10; then Stage_choice_get_for_stage(6, 0x1F8) the same way for D_8015D7A0/A2/A4 (record 0x1F8): 0x2000, -0x300, 0xE00, else 0x2010, -0x300, 0xE10;
  *   - tagged = (stage - 5) below 2 (unsigned, the first read's stage); for each block g = 0, 16, ..., 0x7F0: bits = the word Stage_choice_words[grp * 0x80 + g / 16]; for its 16 records n = g + s,
@@ -13,7 +13,7 @@
  *     word at byte koff + (tagged and (the word at obj & 0xFFFF0000) == 0x81000000 ? 0 : 0x20) + (sel == 2 ? 0x10 : 0);
  *   - after the last block the first word is 0.
  *
- * The callees: func_8003AC24 (the HED lookup, C) is replaced by the test's lookup (wraps.c, ft_hook_func_8003AC24), which records each key with the first record's word at the time of the
+ * The callees: Stage_hed_find_node (the HED lookup, C) is replaced by the test's lookup (wraps.c, ft_hook_Stage_hed_find_node), which records each key with the first record's word at the time of the
  * call and answers a hash of the key; Stage_choice_setup (C, cross-object) by the generic hook (--wrap, FTG_B5B4), which records the call with the request halfword and the first word, and in
  * some scenes changes the stage's group byte or the stage byte (the asm reads both after the call); Stage_choice_get_for_stage (MATCHING, C in the same unit) runs for real and the model has its own
  * copy of it. Expectations: (1) literal rows, whose wanted RAM is the pre-image plus the stores written out by hand (a negative group with and without a request, every choice for
@@ -249,10 +249,10 @@ static void run_both(void) {
     memcpy(ps1ram, pre, PS1_RAM_SIZE);
     cur = &log_c;
     log_c.n = 0;
-    ft_hook_func_8003AC24 = lookup;
+    ft_hook_Stage_hed_find_node = lookup;
     ft_gen_hook = gen_hook;
     Stage_idx_apply_choices();
-    ft_hook_func_8003AC24 = NULL;
+    ft_hook_Stage_hed_find_node = NULL;
     ft_gen_hook = NULL;
 }
 static void agree(const char *name) {

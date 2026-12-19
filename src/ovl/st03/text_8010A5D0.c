@@ -102,7 +102,7 @@ extern u8 St03_skip_52A_scene_cues[];
 void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene);
 void Stg_run_row_handler_b(StgHdlRec *scene);
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *);
 extern u32 St03_roamer_frame_handlers[];
@@ -263,7 +263,7 @@ void Hit_queue_test(u8 *, s32, s32, u32);
 
 /* Per-frame update of an st03 record: saves pos/fix/rot as pos2/fix2/rot2, seeds sub.f2/sub.cnt with rand() and runs the
  * f09 handler of St03_forest_script_actor_mode_handlers; sub.flags mask 0x01 resets f09, state and f0B and is dropped. Then restarts the animation when fAC
- * changed (else func_80032488), calls Shadow_queue_actor when f00 mask 0x02 is set, and ends with Hit_queue_test(rec, 1, -1, 0).
+ * changed (else Actor_anim_tick_b), calls Shadow_queue_actor when f00 mask 0x02 is set, and ends with Hit_queue_test(rec, 1, -1, 0).
  * Mode 1 of St03_forest_script_actor_handlers (mode 0 Stg_init_forest_script_actor, which also calls it once at its end): the forest script actor's per-frame run. */
 void St03_forest_script_actor_run(StgRec *rec) {
     u8 anim; /* NEEDED: u8 (fAC is a byte); a u32 or s32 local is 2 differing lines (formlint) */
@@ -284,7 +284,7 @@ void St03_forest_script_actor_run(StgRec *rec) {
     if (rec->prev_anim_id != anim) {
         Actor_anim_select_yaw_pose((u8 *)rec, (s32) anim, 0);
     } else {
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
     if (rec->f00 & 2) {
         Shadow_queue_actor((u8 *)rec, 0x30, 0x200, 0);
@@ -413,7 +413,7 @@ void Stg_forest_script_turn_on_cue(StgRec *rec) {
 }
 
 void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
-s32 func_8004B414(u8 *rec);
+s32 Contact_move_actor(u8 *rec);
 extern SVECTOR St03_forest_script_walk_target;
 extern s16 D_801170A8;
 
@@ -445,7 +445,7 @@ void Stg_forest_script_walk_on_cue(StgRec *rec) {
         turn = Bearing_step_yaw((SVECTOR *)&rec->pos, &St03_forest_script_walk_target, rec->f56, 0x50);
         rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
         Actor_move_by_heading((u8 *)rec, 0x140, 0, 0);
-        func_8004B414((u8 *)rec);
+        Contact_move_actor((u8 *)rec);
         dx = rec->pos.x - St03_forest_script_walk_target.vx;
         dz = rec->pos.z - St03_forest_script_walk_target.vz;
         if ((s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz) < 0x800) {
@@ -528,7 +528,7 @@ void Stg_step_roll_dialog(StgRec *actor) {
 void Stg_player_dialog_step(StgRec *);
 /* Per-frame update of the object whose step is Stg_player_dialog_step: saves the previous position, fixed-point
  * position and rotation (angle) blocks (+0x14 -> +0x2C, +0x1C -> +0x34, +0x54 -> +0x5C), runs the step, queues the
- * shadow (Shadow_queue_actor) when mask 0x02 of f00 is set, then updates the model (func_80032488) from the second frame
+ * shadow (Shadow_queue_actor) when mask 0x02 of f00 is set, then updates the model (Actor_anim_tick_b) from the second frame
  * on (f09 counts the first). Same family (212 B) as St03_forest_dialog_partner_frame_update and
  * St03_forest_dialog_lead_frame_update. */
 void St03_player_dialog_frame_update(ObjHdr *obj) {
@@ -542,7 +542,7 @@ void St03_player_dialog_frame_update(ObjHdr *obj) {
         Shadow_queue_actor(r, 0x30, 0x200, 0);
     }
     if (((StgRec *)obj)->f09 != 0) {
-        func_80032488(r);
+        Actor_anim_tick_b(r);
     } else {
         ((StgRec *)obj)->f09++;
     }
@@ -676,9 +676,9 @@ extern s32 St03_dialog_actor_reach_box;
 
 void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
-s32 func_80048E6C(u8 *rec);
+s32 Record_height_probe(u8 *rec);
 
-/* Set-up: f64 = 0x80, f00 |= 2, Table_lookup_entry_stage(rec, rec + 3), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec)
+/* Set-up: f64 = 0x80, f00 |= 2, Table_lookup_entry_stage(rec, rec + 3), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0. pos.y = Record_height_probe(rec)
  * and f20 = that value << 16; f6E, fB0, fB2 = 0; f10 = the address of St03_dialog_actor_reach_box; Actor_anim_select_yaw_pose(rec, 0, 0); f09 = 0, state = 0. */
 void St03_init_dialog_actor_on_floor(StgRec *rec) {
     s32 new_y;
@@ -690,7 +690,7 @@ void St03_init_dialog_actor_on_floor(StgRec *rec) {
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
-    new_y = func_80048E6C((u8 *)rec);
+    new_y = Record_height_probe((u8 *)rec);
     rec->pos.y = new_y;
     rec->f20 = (u32)new_y << 16;
     rec->f6E = 0;
@@ -705,7 +705,7 @@ void St03_init_dialog_actor_on_floor(StgRec *rec) {
 void Stg_step_forest_dialog_partner(u8 *);
 /* Per-frame update of the object whose step is Stg_step_forest_dialog_partner: saves the previous position, fixed-
  * point position and rotation (angle) blocks (+0x14 -> +0x2C, +0x1C -> +0x34, +0x54 -> +0x5C), runs the step, queues
- * the shadow (Shadow_queue_actor) when mask 0x02 of f00 is set, then updates the model (func_80032488) from the second
+ * the shadow (Shadow_queue_actor) when mask 0x02 of f00 is set, then updates the model (Actor_anim_tick_b) from the second
  * frame on (f09 counts the first). Same family (212 B) as St03_player_dialog_frame_update and
  * St03_forest_dialog_lead_frame_update. */
 void St03_forest_dialog_partner_frame_update(ObjHdr *obj) {
@@ -719,7 +719,7 @@ void St03_forest_dialog_partner_frame_update(ObjHdr *obj) {
         Shadow_queue_actor(r, 0x30, 0x200, 0);
     }
     if (((StgRec *)obj)->f09 != 0) {
-        func_80032488(r);
+        Actor_anim_tick_b(r);
     } else {
         ((StgRec *)obj)->f09++;
     }

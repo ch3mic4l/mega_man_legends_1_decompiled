@@ -4,7 +4,7 @@
  * 0); sb 0 block +0x15 and +0x16; lbu +9 + 1, sb; return. Else lb +0xA7 == -1: lbu +8, sb 0 +9, sb +8 + 1. lbu block +0x16: 0x41,
  * 0xAA, 0 -> St05_init_halfword_table_pair(block, 4); 0xFF, 0xA5, 0x3C -> (block, 6). Then lbu block +0x16 and +0x15 (after the call);
  * sb +0x16 + 1; +0x15 below 0xAA and lbu +0xA4 == 0xE: Actor_anim_select_yaw_pose(obj, St05_scene_actor_anim_ids[lbu +8], 0xE), lbu block +0x15 + 1, sb, return;
- * else func_80032488(obj). Every callee goes through ft_gen_hook (FTG_ST05_200DC, FTG_22A8, FTG_2488): the hook checks the arguments
+ * else Actor_anim_tick_b(obj). Every callee goes through ft_gen_hook (FTG_ST05_200DC, FTG_22A8, FTG_2488): the hook checks the arguments
  * and the window, the table and the scene byte at each call, then changes them, so each reload after a call shows. */
 #include "functest.h"
 #include "wraps.h"

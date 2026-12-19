@@ -18,7 +18,7 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void Camera_step_scene_script(void);
@@ -55,7 +55,7 @@ s32 Stg_turn_pick_weighted(StgRec *arg0);
 void St09_defer_record_3C0_free_5D20(StgRec *arg0);
 void St09_hit_pause_4_frames(StgRec *arg0);
 u8 *Pool_take_small_effect(void);
-s32 func_8004B414(u8 *rec);
+s32 Contact_move_actor(u8 *rec);
 void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
 void St09_step_actor_impact_lunge(StgRec *arg0);
 extern u8 St09_mode_pick_weights[];
@@ -88,7 +88,7 @@ void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_close_wait_event(StgRec *arg0);
 void Stg_actor_close_ramp_up(StgRec *arg0);
 void Stg_actor_close_ramp_down(StgRec *arg0);
-s32 func_80048E6C(u8 *rec);
+s32 Record_height_probe(u8 *rec);
 extern u32 St09_actor_hop_handlers[];
 void Stg_actor_hop_step(StgRec *arg0);
 void Stg_actor_hop_start(StgRec *arg0);
@@ -147,7 +147,7 @@ typedef struct {
 PS1_LAYOUT(StgBlkBC, 0x38);
 
 /* A child actor of the parent StgRec at +0xF0 (the slot f180[f0D] of that parent): it shudders (sound 0xC5), hops, dashes
- * forward until a wall hit (func_8004B414 mask 0x3F00, shake 0xA, sound 0xC6) or the player's bearing window, then turns and
+ * forward until a wall hit (Contact_move_actor mask 0x3F00, shake 0xA, sound 0xC6) or the player's bearing window, then turns and
  * glides back to its slot (sound 0xC7) and sets its done flags. Kind 9 trail effects while state < 5. A table handler (st00 and
  * st09 copies, identical asm). */
 void Stg_child_dash_and_return(StgRec *r) {
@@ -214,7 +214,7 @@ void Stg_child_dash_and_return(StgRec *r) {
             blk->f04 = blk->f04 - 1;
         }
         Actor_move_by_heading((u8 *)r, r->vel_x * 0x10, 0, 0);
-        if ((func_8004B414((u8 *)r) & 0x3F00) || (blk->f14 & 0x02000000)) {
+        if ((Contact_move_actor((u8 *)r) & 0x3F00) || (blk->f14 & 0x02000000)) {
             if (blk->f04 == 0) {
                 r->state = 5;
                 r->f0E |= 4;
@@ -228,7 +228,7 @@ void Stg_child_dash_and_return(StgRec *r) {
         break;
     case 4:
         Actor_move_by_heading((u8 *)r, (r->vel_x + 8) * 0x10, 0, 0);
-        hitMask = func_8004B414((u8 *)r);
+        hitMask = Contact_move_actor((u8 *)r);
         r->vel_x = (s32)((u32)(u16)r->vel_x << 16) >> 17; /* matching: unsigned read (lhu) of f44, halved with its sign; stored after the call */
         if (hitMask & 0x3F00) {
             r->state = 5;
@@ -686,11 +686,11 @@ void Stg_leaper_check_wall_and_ground(StgRec *rec) {
     rec->rot_x = 0;
     rec->fEC = 0;
     motion = &((StgTurnMotionRec *)rec)->motion;
-    if (func_8004B414((u8 *)rec) & 0xF00) {
+    if (Contact_move_actor((u8 *)rec) & 0xF00) {
         rec->fEC |= 1;
     }
     if ((s8)rec->f74 == 0) {
-        ground_y = func_80048E6C((u8 *)rec);
+        ground_y = Record_height_probe((u8 *)rec);
         if (ground_y != ((StgMove *)rec)->pos2.y) {
             if ((s8)rec->f75 == 0) {
                 m = (StgMove *)rec;

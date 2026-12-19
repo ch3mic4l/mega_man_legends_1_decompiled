@@ -1,16 +1,16 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets read off the asm and ps1ram offsets of scratch buffers; every value is generated. */
 /* Equivalence test of the FUNCTIONAL `Stg_hoverer_chase_player` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_hoverer_chase_player). The expectation is a model
  * written from the original asm, instruction by instruction, over a byte image of the stage record r (sub = r + 0xCC, the player record at 0x800B51B0). Every callee is a double:
- * Stg_hoverer_chase_step_zero (a double, FTG_ST05_44B8, that logs and returns what its body Chase_step_toward_player(r + 0xCC, r) == 0 gives), Bearing_step_yaw, Position_add_rotated_offset, func_8004B414 and
- * func_80048E6C through their own hooks, Math_round_fixed_to_s16 through FTG_30150; rsin runs for real. The doubles log their arguments in order; the log must equal the model's.
+ * Stg_hoverer_chase_step_zero (a double, FTG_ST05_44B8, that logs and returns what its body Chase_step_toward_player(r + 0xCC, r) == 0 gives), Bearing_step_yaw, Position_add_rotated_offset, Contact_move_actor and
+ * Record_height_probe through their own hooks, Math_round_fixed_to_s16 through FTG_30150; rsin runs for real. The doubles log their arguments in order; the log must equal the model's.
  *
  *   - 801244B8 (r+0xCC, r) == 0: r+9 = 0;  r+0xDC += 0x22;  r+0x20 = (s16 r+0xDE + s16 r+0xE0) << 16;
  *   - step = +5 when (player+0x20 - r+0x20) >= 0 else -5; r+0x46 += step; when |s16 r+0x46| > 0xA0 it is set to +-0xA0 (the sign of the new value);
  *   - sub+0x14 += (s16 r+0x46) >> 4; when sub+0x16 < (s16 sub+0x14): sub+0x14 = sub+0x16 and r+0x46 = 0;
  *   - r+0x20 = ((sub+0x12 + sub+0x14) << 16) + rsin(sub+0x10) * 0x190;  r+0x56 = (r+0x56 + 0x14) & 0xFFF;
  *   - r+0x66 = (r+0x66 + Bearing_step_yaw(r+0x14, player+0x14, r+0x66, 0x20)) & 0xFFF;  r+0x44 += 5, at most 0xA0;  Position_add_rotated_offset(r+0x14, r+0x1C, r+0x66, r+0x44, 0, 0);
- *   - hit = func_8004B414(r): when nonzero, Map_reflect_collision_heading(r+0x66, hit) (the reflect of the angle, modelled here from its comment);
- *   - else h = func_80048E6C(r); when (s16)h != sub+0x12: d = (s16)(h - sub+0x12); |d| <= 10 sets sub+0x12 = h, else +-0xA by the sign of d; then r+0x20 as above and Math_round_fixed_to_s16(r+0x1C, r+0x14).
+ *   - hit = Contact_move_actor(r): when nonzero, Map_reflect_collision_heading(r+0x66, hit) (the reflect of the angle, modelled here from its comment);
+ *   - else h = Record_height_probe(r); when (s16)h != sub+0x12: d = (s16)(h - sub+0x12); |d| <= 10 sets sub+0x12 = h, else +-0xA by the sign of d; then r+0x20 as above and Math_round_fixed_to_s16(r+0x1C, r+0x14).
  *
  * Paths counted: both results of 801244B8, both signs of the step, the clamp of r+0x46 on each side, the lim clamp, the hit path, equal, near (each sign) and far (each sign). */
 #include "functest.h"
@@ -279,15 +279,15 @@ void functest_st05_Stg_hoverer_chase_player(void) {
         memset(&g_log, 0, sizeof(g_log));
         ft_hook_Bearing_step_yaw = h_turn;
         ft_hook_Position_add_rotated_offset = h_move;
-        ft_hook_func_8004B414 = h_b414;
-        ft_hook_func_80048E6C = h_8e6c;
+        ft_hook_Contact_move_actor = h_b414;
+        ft_hook_Record_height_probe = h_8e6c;
         ft_gen_hook = gen;
         ft_st1a_wrap = 1;
         st05__Stg_hoverer_chase_player((StgRec *)(ps1ram + REC));
         ft_hook_Bearing_step_yaw = NULL;
         ft_hook_Position_add_rotated_offset = NULL;
-        ft_hook_func_8004B414 = NULL;
-        ft_hook_func_80048E6C = NULL;
+        ft_hook_Contact_move_actor = NULL;
+        ft_hook_Record_height_probe = NULL;
         ft_gen_hook = NULL;
         ft_st1a_wrap = 0;
         memcpy(got, ps1ram + REC, REC_LEN);

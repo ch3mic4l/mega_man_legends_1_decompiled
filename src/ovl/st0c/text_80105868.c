@@ -22,16 +22,16 @@ void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void Stg_npc_turn_back_after_hits(StgRec *rec, s32 val);
 
 /* A state machine on f08; the word at 0x348 = 0 at the end (skipped by the early returns). In the cases below, "ground" means: Stg_npc_move_or_free(rec, &val) returning non-zero (low byte) returns at once; otherwise
- * pos.y = func_80048E6C(rec), f20 = pos.y << 16, and Stg_npc_set_turn_rate(rec, val) when val is non-zero (val is set by Stg_npc_move_or_free).
+ * pos.y = Record_height_probe(rec), f20 = pos.y << 16, and Stg_npc_set_turn_rate(rec, val) when val is non-zero (val is set by Stg_npc_move_or_free).
  * 0: Stg_talk_npc_setup, Actor_anim_select_yaw_pose(rec, 1, 0), Stg_set_slot01_flags(rec, 0), Stg_set_slot2_flag(rec, 1), f08 = 1.
- * 1: f54, f56, f58 += the halfwords at 0x360, 0x362, 0x364 (each & 0xFFF); ground; Stg_npc_pick_mode_by_distance; func_80032488; f08 = 2 when f09 is 0, else f09--.
+ * 1: f54, f56, f58 += the halfwords at 0x360, 0x362, 0x364 (each & 0xFFF); ground; Stg_npc_pick_mode_by_distance; Actor_anim_tick_b; f08 = 2 when f09 is 0, else f09--.
  * 2: when f09 is 0xA: Stg_npc_set_turn_rate(rec, 0), f08 = 1, f09 = rand() & 0x3F. Then Stg_npc_pick_mode_by_distance and f09++.
- * 3: f56 += (s16)Bearing_step_yaw(player pos, pos, f56, f64) (& 0xFFF); ground; Stg_npc_pick_mode_by_distance; func_80032488.
- * 4: when fA4 is 0 or 8: Sound_queue_command_at(0x109, &pos), Actor_anim_select_yaw_pose(rec, 4, 0), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 1), f46 = -0x100, f74 = 1, f08++; else func_80032488. Then ground.
- * 5: when fA7 is negative: Actor_anim_select_yaw_pose(rec, 3, 0), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 0), f08++; else func_80032488. Then Stg_npc_move_or_free and Stg_npc_set_turn_rate as above (no pos.y update).
- * 6: f56 += the halfword at 0x362 (& 0xFFF); f46 = -0x100, 0x40 or 0 as pos.y is above, below or equal to (s16)func_80048E6C(rec) - 0x258; Stg_npc_move_or_free; Stg_npc_set_turn_rate(rec, val) when val is non-zero or f09 & 0x3F is 0;
- *    Stg_npc_turn_back_after_hits(rec, val); f09++; func_80032488.
- * 8: r = Bearing_step_toward_angle(f66, f56, f64); f56 += r (& 0xFFF); f08 = 6 when r is 0; func_80032488. */
+ * 3: f56 += (s16)Bearing_step_yaw(player pos, pos, f56, f64) (& 0xFFF); ground; Stg_npc_pick_mode_by_distance; Actor_anim_tick_b.
+ * 4: when fA4 is 0 or 8: Sound_queue_command_at(0x109, &pos), Actor_anim_select_yaw_pose(rec, 4, 0), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 1), f46 = -0x100, f74 = 1, f08++; else Actor_anim_tick_b. Then ground.
+ * 5: when fA7 is negative: Actor_anim_select_yaw_pose(rec, 3, 0), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 0), f08++; else Actor_anim_tick_b. Then Stg_npc_move_or_free and Stg_npc_set_turn_rate as above (no pos.y update).
+ * 6: f56 += the halfword at 0x362 (& 0xFFF); f46 = -0x100, 0x40 or 0 as pos.y is above, below or equal to (s16)Record_height_probe(rec) - 0x258; Stg_npc_move_or_free; Stg_npc_set_turn_rate(rec, val) when val is non-zero or f09 & 0x3F is 0;
+ *    Stg_npc_turn_back_after_hits(rec, val); f09++; Actor_anim_tick_b.
+ * 8: r = Bearing_step_toward_angle(f66, f56, f64); f56 += r (& 0xFFF); f08 = 6 when r is 0; Actor_anim_tick_b. */
 void Stg_roaming_npc_step(StgRec *rec) {
     u32 val;
     u8 *sub;
@@ -61,14 +61,14 @@ void Stg_roaming_npc_step(StgRec *rec) {
         if (Stg_npc_move_or_free(rec, &val) & 0xFF) { /* the original reads the result as a byte: without the mask the function is 4 bytes shorter and 30+ lines differ */
             return;
         }
-        h = func_80048E6C((u8 *)rec);
+        h = Record_height_probe((u8 *)rec);
         rec->pos.y = h;
         rec->f20 = (u32)h << 0x10;
         if (val != 0) {
             Stg_npc_set_turn_rate(rec, val);
         }
         Stg_npc_pick_mode_by_distance(rec);
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
         if (rec->f09 == 0) {
             rec->f08 = 2;
         } else {
@@ -91,7 +91,7 @@ void Stg_roaming_npc_step(StgRec *rec) {
         if (Stg_npc_move_or_free(rec, &val) & 0xFF) { /* byte result, as above */
             return;
         }
-        h = func_80048E6C((u8 *)rec);
+        h = Record_height_probe((u8 *)rec);
         rec->pos.y = h;
         rec->f20 = (u32)h << 0x10;
         if (val != 0) {
@@ -110,12 +110,12 @@ void Stg_roaming_npc_step(StgRec *rec) {
             rec->f74 = 1;
             rec->f08 += 1;
         } else {
-            func_80032488(rec);
+            Actor_anim_tick_b(rec);
         }
         if (Stg_npc_move_or_free(rec, &val) & 0xFF) { /* byte result, as above */
             return;
         }
-        h = func_80048E6C((u8 *)rec);
+        h = Record_height_probe((u8 *)rec);
         rec->pos.y = h;
         rec->f20 = (u32)h << 0x10;
         if (val != 0) {
@@ -129,7 +129,7 @@ void Stg_roaming_npc_step(StgRec *rec) {
             Stg_set_slot2_flag((u8 *)rec, 0);
             rec->f08 += 1;
         } else {
-            func_80032488(rec);
+            Actor_anim_tick_b(rec);
         }
         if (Stg_npc_move_or_free(rec, &val) & 0xFF) { /* byte result, as above */
             return;
@@ -140,7 +140,7 @@ void Stg_roaming_npc_step(StgRec *rec) {
         break;
     case 6:
         rec->f56 = (rec->f56 + *(u16 *)(sub + 0x1A) /* PS1-layout */) & 0xFFF;
-        val = (s16)func_80048E6C((u8 *)rec) - 0x258; /* the halfword is sign-extended: plain s32 changes 33 lines and shrinks the function from 1088 to 1080 bytes */
+        val = (s16)Record_height_probe((u8 *)rec) - 0x258; /* the halfword is sign-extended: plain s32 changes 33 lines and shrinks the function from 1088 to 1080 bytes */
         y = rec->pos.y;
         if (val < (u32)y) {
             rec->vel_y = -0x100;
@@ -166,7 +166,7 @@ void Stg_roaming_npc_step(StgRec *rec) {
             rec->f08 = 6;
         }
 step_anim:
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
         break;
     }
     }
@@ -340,7 +340,7 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 val) {
     }
 }
 
-/* Actor_move_by_heading(rec, f44, f46, 0). When Map_test_point_outside(&pos) is non-zero: Pool_defer_class20_free(rec), return 1. Otherwise *out = func_8004B414(rec), return 0.
+/* Actor_move_by_heading(rec, f44, f46, 0). When Map_test_point_outside(&pos) is non-zero: Pool_defer_class20_free(rec), return 1. Otherwise *out = Contact_move_actor(rec), return 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *rec, u32 *out) {
     Actor_move_by_heading((u8 *)rec, (s32) rec->vel_x, (s32) rec->vel_y, 0);
@@ -348,7 +348,7 @@ s32 Stg_npc_move_or_free(StgRec *rec, u32 *out) {
         Pool_defer_class20_free((u8 *)rec);
         return 1;
     }
-    *out = func_8004B414((u8 *) rec);
+    *out = Contact_move_actor((u8 *) rec);
     return 0;
 }
 
@@ -399,20 +399,20 @@ void Stg_npc_rise_away_init(StgRec *rec) {
     Sound_queue_command_at(0x109, &rec->pos);
 }
 
-/* t = (s16)func_80048E6C(r) - 0x7D0; when pos.y is below t (unsigned), Pool_defer_class20_free(r). f46 -= 0x10; when Stg_npc_move_or_free(r, &t) returns 0 (low byte), func_80032488(r).
+/* t = (s16)Record_height_probe(r) - 0x7D0; when pos.y is below t (unsigned), Pool_defer_class20_free(r). f46 -= 0x10; when Stg_npc_move_or_free(r, &t) returns 0 (low byte), Actor_anim_tick_b(r).
  * Slot 1 of the rise-away actor's two-entry state table St0c_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 val;
     u32 t;
 
-    t = (s16) func_80048E6C((u8 *)r) - 0x7D0;
+    t = (s16) Record_height_probe((u8 *)r) - 0x7D0;
     val = t;
     if ((u32) r->pos.y < t) {
         Pool_defer_class20_free((u8 *)r);
     }
     r->vel_y = (s16) (r->vel_y - 0x10);
     if (!(Stg_npc_move_or_free(r, &val) & 0xFF)) {
-        func_80032488(r);
+        Actor_anim_tick_b(r);
     }
 }
 
@@ -768,9 +768,9 @@ void Stg_turning_actor_step(StgRec *actor) {
                 sub->sound_timer--;
             }
             Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, 0);
-            hit = func_8004B414((u8 *)actor);
+            hit = Contact_move_actor((u8 *)actor);
             if (!(hit & 0x3000)) {
-                ground_y = func_80048E6C((u8 *)actor);
+                ground_y = Record_height_probe((u8 *)actor);
                 actor->pos.y = ground_y;
                 actor->f20 = (u32)ground_y << 16;
             }
@@ -958,8 +958,8 @@ void Stg_timed_retreat_step(StgRec *rec) {
             sub->sound_timer = timer - 1;
         }
         Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 + 0x800, rec->vel_x, 0, 0);
-        if (!(func_8004B414((u8 *)rec) & 0x3000)) {
-            height = func_80048E6C((u8 *)rec);
+        if (!(Contact_move_actor((u8 *)rec) & 0x3000)) {
+            height = Record_height_probe((u8 *)rec);
             rec->pos.y = height;
             rec->f20 = (u32)(s32)height << 0x10;
         }
@@ -977,7 +977,7 @@ void Stg_timed_retreat_step(StgRec *rec) {
  * f09 = 1, a zero byte at f336 and at +0x33B, and s->f4A &= 0xFB. 2: when fAD differs from
  * (u8)fAC, Actor_anim_select_no_yaw_pose(rec, (u8)fAC, 0) and fAD = fAC; else when fA7 == -1: f09 = 1, zero bytes
  * at f336 and +0x33B, fAC = 0, s->f4A &= 0xFB, Actor_anim_select_no_yaw_pose(rec, 0, 0), fAD = fAC. Then, whatever
- * the state: unless func_8004B414(rec) has mask 0x3000 set, pos.y = func_80048E6C(rec) and f20 =
+ * the state: unless Contact_move_actor(rec) has mask 0x3000 set, pos.y = Record_height_probe(rec) and f20 =
  * that value << 16.
  * Slot 5 of the turning actor's f09 table St0c_turning_actor_mode_handlers: slides back (or forward) while its countdown runs, or waits out an animation, then slot 1. */
 void Stg_turning_actor_recoil(StgRec *rec) {
@@ -1026,8 +1026,8 @@ void Stg_turning_actor_recoil(StgRec *rec) {
         }
         break;
     }
-    if (!(func_8004B414((u8 *)rec) & 0x3000)) {
-        yy = func_80048E6C((u8 *)rec);
+    if (!(Contact_move_actor((u8 *)rec) & 0x3000)) {
+        yy = Record_height_probe((u8 *)rec);
         rec->pos.y = yy;
         rec->f20 = (u32)(s32)yy << 16;
     }
@@ -1589,7 +1589,7 @@ void Stg_retarget_angle_toward(StgRec *rec, s16 val, s16 ref) {
     }
 }
 
-/* pos2 = pos, fix2 = fix, rot2 = rot; calls St0c_leash_obj_handlers[f08](hdr); Shadow_queue_actor(hdr, 0xC, 0x200, 0) when mask 2 of f00 is set; then func_80032488(hdr) when f0B is non-zero, else f0B++.
+/* pos2 = pos, fix2 = fix, rot2 = rot; calls St0c_leash_obj_handlers[f08](hdr); Shadow_queue_actor(hdr, 0xC, 0x200, 0) when mask 2 of f00 is set; then Actor_anim_tick_b(hdr) when f0B is non-zero, else f0B++.
  * The leashed object's per-frame wrapper (entry of St0c_pool_20_kind_4E_subhandlers): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *hdr) {
     ((StgMove *)hdr)->pos2 = ((StgMove *)hdr)->pos;
@@ -1600,7 +1600,7 @@ void Stg_leash_obj_run(ObjHdr *hdr) {
         Shadow_queue_actor((u8 *)hdr, 0xC, 0x200, 0);
     }
     if (((StgRec *)hdr)->f0B != 0) {
-        func_80032488(hdr);
+        Actor_anim_tick_b(hdr);
     } else {
         ((StgRec *)hdr)->f0B++;
     }
@@ -1621,7 +1621,7 @@ void Stg_leash_obj_init(StgRec *rec) {
     STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
-    ground_y = func_80048E6C((u8 *)rec) - 0x64;
+    ground_y = Record_height_probe((u8 *)rec) - 0x64;
     rec->pos.y = ground_y;
     rec->f20 = (u32)(s32)ground_y << 0x10;
     ((StgLeashRec *)rec)->home = rec->pos;
@@ -1692,7 +1692,7 @@ void Stg_leash_obj_release(StgRec *rec) {
 
 extern u16 St0c_ground_height_jitter[];
 
-/* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
+/* A stage object keeps near the ground height Record_height_probe returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g (the halfword-narrowed result): when y > g - 0x64, y = the ground plus a jitter
  * (a St0c_ground_height_jitter entry indexed by the scratchpad halfword at 0x2, masked with 7) less 0x64 and the step f46 is -0x10; when y < g - 0x190, y = the ground plus the jitter
  * less 0x190 and f46 is 0x10; in between y only gets the jitter added.
@@ -1709,7 +1709,7 @@ void Stg_leash_obj_hover(StgRec *rec) {
         Pool_defer_class20_free((u8 *)rec);
         return;
     }
-    ground = func_80048E6C((u8 *)rec);
+    ground = Record_height_probe((u8 *)rec);
     g = ground;
     jit = St0c_ground_height_jitter[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
     y = rec->pos.y;

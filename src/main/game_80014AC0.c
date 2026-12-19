@@ -297,7 +297,7 @@ void Motion_step_object(u8 *rec, u8 *sub) {
     if (rec[0xAD] != rec[0xAC]) {
         Actor_anim_select_yaw_pose(rec, rec[0xAC], 0);
     } else {
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
 }
 

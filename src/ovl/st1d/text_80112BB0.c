@@ -166,7 +166,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     }
 }
 
-/* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
+/* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from Record_height_probe, the animation rows, group flags 0 and word
  * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and Chase_init on +0x328. The position copy at +0x310 is the box turned by the heading f56
  * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02). The same function as st00's Stg_interactive_object_setup.
  * Called by the object's slot 0 state (Stg_interactive_object_state in st00) and Stg_interactive_object_talk (f09 0): sets the interactive object's flags, box and animation rows. */
@@ -184,7 +184,7 @@ void Stg_interactive_object_setup(StgRec *obj) {
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
-    obj->pos.y = func_80048E6C((u8 *)obj);
+    obj->pos.y = Record_height_probe((u8 *)obj);
     obj->f20 = (u32)(s32)obj->pos.y << 16;
     obj->f78 = PS1_A(St1d_interactive_object_ground_probe_vector);
     obj->f10 = PS1_A(St1d_interactive_object_reach_box);

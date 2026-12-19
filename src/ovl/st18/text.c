@@ -681,7 +681,7 @@ void Stg_step_actor_negative_turn(StgRec *actor) {
     Actor_move_by_heading((u8 *)actor, 0x50, 0, 0);
 }
 
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void Stg_trigger_slot5_vertex_scripts(StgRec *);
 extern u32 D_800C4C78;
 extern u16 St18_phase_1_frame_linked_states[];
@@ -690,7 +690,7 @@ extern u16 St18_phase_2_frame_linked_states[];
 extern u32 St18_slot5_actor_phases[];
 
 /* Calls the handler at index f09 of St18_slot5_actor_phases, then when f0D is 0 rounds the position with
- * Math_round_fixed_to_s16 and calls func_80032488. Calls Stg_trigger_slot5_vertex_scripts. Then by f09, using the byte at the
+ * Math_round_fixed_to_s16 and calls Actor_anim_tick_b. Calls Stg_trigger_slot5_vertex_scripts. Then by f09, using the byte at the
  * address in f98 as an index, stores a halfword table value at +0x0C of the record D_800C4C78
  * points to. Case 1 uses St18_phase_1_frame_linked_states when the byte is at least 0x22, case 2 uses St18_phase_2_frame_linked_states when
  * it is below 5, case 5 uses St18_phase_5_frame_linked_states when fAC is 0x15 and the byte is at least 0x1B. Finally,
@@ -724,7 +724,7 @@ void Stg_step_slot5_actor_and_brightness(StgRec *rec) {
     PS1_FN(StgFn, St18_slot5_actor_phases[rec->f09])(rec);
     if (rec->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
     Stg_trigger_slot5_vertex_scripts(rec);
     phase = rec->f09;
@@ -978,7 +978,7 @@ void Stg_step_scheduled_animation(StgRec *rec) {
     PS1_FN(StgFn, St18_scheduled_animation_phases[rec->f09])(rec);
     if (rec->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
     Stg_trigger_slot6_vertex_scripts(rec);
 }
@@ -1139,13 +1139,13 @@ void St18_play_four_frame_uv_anim_once(ObjHdr *h) {
 }
 
 u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
-s32 func_8003AC24(s32 arg0);
+s32 Stage_hed_find_node(s32 arg0);
 
 typedef struct { u8 kind; u8 pad1; u8 f2; u8 pad3[0x9]; s8 f0C; s8 f0D; u8 pad0E[0xE]; s32 f1C; } StgPoolSlotB; /* PS1-layout, partial: the pool slot's first 0x20 bytes */
 PS1_LAYOUT(StgPoolSlotB, 0x20);
 
 /* Take a small-pool slot and initialize it as type 0x0B, kind 1.
- * Clear both byte fields and obtain its key with func_8003AC24(0xC0000).
+ * Clear both byte fields and obtain its key with Stage_hed_find_node(0xC0000).
  * Main's takeoff pool-slot handler also calls this allocator.
  */
 void Stg_spawn_type_0B(void) {
@@ -1157,6 +1157,6 @@ void Stg_spawn_type_0B(void) {
         slot->f2 = 0xB;
         slot->f0D = 0;
         slot->f0C = 0;
-        slot->f1C = func_8003AC24(0xC0000);
+        slot->f1C = Stage_hed_find_node(0xC0000);
     }
 }

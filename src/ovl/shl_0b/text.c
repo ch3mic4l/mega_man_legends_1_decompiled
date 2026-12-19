@@ -162,14 +162,14 @@ void Shl_initialize_timed_effect(u8 *effect_ptr) {
 }
 
 s32 Map_cell_tile(s16 *arg0);
-s32 func_8004B414(u8 *rec);
+s32 Contact_move_actor(u8 *rec);
 
 void Shl_spawn_ending_effect(u8 *rec);
 
 /* When Contact_probe_and_damage(rec, 0) is 0x7FFF, f7C is nonzero or Map_cell_tile at +0x14 is 0: Shl_spawn_ending_effect, Pool_defer_child_effect_free
  * and return. Otherwise: copies f1C/f20/f24/f28 to f34..f40 and the 8 bytes at +0x14 to f2C, adds f4E to the halfword
  * f46, adds f44/f46/f48 << 8 to f1C/f20/f24 and copies their upper halves to f14/f16/f18 and fAC/fAE/fB0. Then
- * func_8004B414(rec): a negative result sets f74 = 0 and f08 = 2; otherwise mask 0x1000 of it does the same, and
+ * Contact_move_actor(rec): a negative result sets f74 = 0 and f08 = 2; otherwise mask 0x1000 of it does the same, and
  * Contact_reflect_speed(rec + 0x44, result) is called. Ends with Shl_update_effect_contact(rec, 0x4000). */
 void Shl_update_airborne_effect(u8 *effect_ptr) {
     ShlFxRec *effect = (ShlFxRec *)effect_ptr;
@@ -202,7 +202,7 @@ void Shl_update_airborne_effect(u8 *effect_ptr) {
     effect->fB0 = pos_z;
     effect->f16 = pos_y;
     effect->fAE = pos_y;
-    result = func_8004B414((u8 *)effect);
+    result = Contact_move_actor((u8 *)effect);
     if (result >= 0) {
         if (result & 0x1000) {
             effect->f74 = 0;
@@ -217,11 +217,11 @@ void Shl_update_airborne_effect(u8 *effect_ptr) {
 }
 
 u16 Stage_trigger_test(u8 *rec);
-s32 func_80048E6C(u8 *arg0);
+s32 Record_height_probe(u8 *arg0);
 
 /* Per-frame step of a grounded SHL effect: when the probe Contact_probe_and_damage finds no floor (0x7FFF) it spawns the
  * end effect and frees the record; otherwise it saves the previous motion (fix2 = fix, pos2 = pos), runs the
- * motion/collision helpers, snaps the height to the floor func_80048E6C finds (the halfword +0x16 and its 16.16
+ * motion/collision helpers, snaps the height to the floor Record_height_probe finds (the halfword +0x16 and its 16.16
  * copy +0x20), copies the position into +0xAC..+0xB0, and when the existing timer (+0xCC) expires, reloads it with 60 and goes to
  * action 3. Ends with the 0x6000 contact box of Shl_update_effect_contact. */
 void Shl_update_grounded_effect(u8 *effect_ptr) {
@@ -236,10 +236,10 @@ void Shl_update_grounded_effect(u8 *effect_ptr) {
     ((StgMove *)effect)->fix2 = ((StgMove *)effect)->fix;
     ((StgMove *)effect)->pos2 = ((StgMove *)effect)->pos;
     Stage_trigger_test((u8 *)effect);
-    func_8004B414((u8 *)effect);
+    Contact_move_actor((u8 *)effect);
     /* The height is stored straight from the call and f16 is read back twice: caching the call's result in a local
      * folds the rereads (the lhu of +0x16 goes away), changing 14 lines and shrinking the function from 248 to 244 bytes. */
-    effect->f16 = func_80048E6C((u8 *)effect);
+    effect->f16 = Record_height_probe((u8 *)effect);
     effect->f20 = (u32)effect->f16 << 0x10;
     effect->fAC = effect->f14;
     effect->fAE = effect->f16;
@@ -271,9 +271,9 @@ void Shl_update_timed_effect(u8 *fx) {
         ((StgMove *)effect)->fix2 = ((StgMove *)effect)->fix;
         ((StgMove *)effect)->pos2 = *pos;
         Stage_trigger_test((u8 *)effect);
-        func_8004B414((u8 *)effect);
+        Contact_move_actor((u8 *)effect);
         /* NEEDED reload: caching f16 changes 12 lines, 336 -> 332 B (stageasm54). */
-        effect->f16 = func_80048E6C((u8 *)effect);
+        effect->f16 = Record_height_probe((u8 *)effect);
         effect->f20 = (u32)effect->f16 << 0x10;
         effect->fAC = effect->f14;
         effect->fAE = effect->f16;

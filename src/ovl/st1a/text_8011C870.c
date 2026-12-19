@@ -1466,7 +1466,7 @@ StgRec *MainGate_spawn_kind_16_hud_actor(void) {
 
 /* Two-state step on f08. State 0 (init): f00 mask 0x02, Table_lookup_entry_stage, clears f44..f4A and f78, scale/colour, animation 0x14
  * (Actor_anim_select_yaw_pose), clears f0C..f0F, advances f08. State 1: Actor_move_by_heading with f44 when it is nonzero; then a set f0C starts
- * animation f0D and clears f0C, else func_80032488. St1a_pool_40_kind_16_handlers[1]: class-0x40 kind 0x16, sub 1. */
+ * animation f0D and clears f0C, else Actor_anim_tick_b. St1a_pool_40_kind_16_handlers[1]: class-0x40 kind 0x16, sub 1. */
 void MainGate_step_kind_16_sub_1_actor(ObjHdr *header) {
     StgRec *record = (StgRec *)header;
     s32 forward_speed;
@@ -1493,7 +1493,7 @@ void MainGate_step_kind_16_sub_1_actor(ObjHdr *header) {
             Actor_move_by_heading((u8 *) record, forward_speed, 0, 0);
         }
         if (record->f0C == 0) {
-            func_80032488((u8 *) record);
+            Actor_anim_tick_b((u8 *) record);
             return;
         }
         Actor_anim_select_yaw_pose((u8 *) record, (s32) record->f0D, 0);
@@ -2093,7 +2093,7 @@ s32 Stg_hoverer_chase_step_zero(u8 *record_bytes) {
 /* Initializes the record: sets mask 0x06 of f00, calls Table_lookup_entry_stage(r, 0), sets f78 to the
  * address of D_801330AC, f74 to 1, f0C and f44 to 0, f56 to rand() & 0xFFF, fB4, fE4, calls
  * Chase_init on the sub-record at offset 0xCC with (1, -0x60), clears fEC and fE8, sets fDC
- * to rand() & 0xFFF, and stores func_80048E6C(r) in fDE. When pos.y is above that height minus
+ * to rand() & 0xFFF, and stores Record_height_probe(r) in fDE. When pos.y is above that height minus
  * 0x82 it sets pos.y to the height minus 0x82 and fE0 to 0x82, else fE0 is pos.y minus the
  * height. Sets the halfword at offset 0xE2 to -0x82 and advances f08. */
 /* Initializes animation and motion, clamps the height against ground minus 0x82 and seeds the sub-record.
@@ -2116,7 +2116,7 @@ void Stg_hoverer_init(StgRec *rec) {
     rec->fEC = 0;
     rec->fE8 = 0;
     rec->fDC = rand() & 0xFFF;
-    ground_height = func_80048E6C((u8 *)rec);
+    ground_height = Record_height_probe((u8 *)rec);
     rec->fDE = ground_height;
     if ((s16)ground_height - 0x82 < rec->pos.y) { /* NEEDED: signed return halfword (sll/sra 16); removing (s16): 13 lines, 256 -> 244 B. */
         rec->pos.y = ground_height - 0x82;
@@ -2130,7 +2130,7 @@ void Stg_hoverer_init(StgRec *rec) {
 
 /*
  * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
- * word, from fDE + fE0); f44 counts down by 5 to 0; Position_add_rotated_offset moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
+ * word, from fDE + fE0); f44 counts down by 5 to 0; Position_add_rotated_offset moves the object and, while Contact_move_actor reports no hit, the height Record_height_probe returns pulls
  * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and Math_round_fixed_to_s16 rounds the position.
  * The same function as st0e's Stg_hoverer_idle (identical asm: tools/families.py). */
 void Stg_hoverer_idle(StgRec *r) {
@@ -2151,8 +2151,8 @@ void Stg_hoverer_idle(StgRec *r) {
         r->vel_x = 0;
     }
     Position_add_rotated_offset((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->vel_x, 0, 0);
-    if (func_8004B414((u8 *)r) == 0) {
-        h = func_80048E6C((u8 *)r);
+    if (Contact_move_actor((u8 *)r) == 0) {
+        h = Record_height_probe((u8 *)r);
         d = h - r->fDE;
         if (d >= 0 ? d >= 0xB : -d >= 0xB) {
             if ((s32)((u32)(s32)d << 16) >= 0) {
@@ -2220,9 +2220,9 @@ void Stg_hoverer_chase_player(StgRec *rec) {
         rec->vel_x = 0xA0;
     }
     Position_add_rotated_offset((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f66, rec->vel_x, 0, 0);
-    hit = func_8004B414((u8 *)rec);
+    hit = Contact_move_actor((u8 *)rec);
     if (hit == 0) {
-        ground_height = func_80048E6C((u8 *)rec);
+        ground_height = Record_height_probe((u8 *)rec);
         if ((s16)ground_height != sub->f12) {
             height_delta = ground_height - sub->f12;
             if (height_delta >= 0 ? height_delta >= 0xB : -height_delta >= 0xB) {
@@ -2245,7 +2245,7 @@ void Stg_hoverer_chase_player(StgRec *rec) {
 
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
  * f66 at speed 0x200 (Position_add_rotated_offset). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
- * spawned at r's position, r's mode f08 becomes 2 and Stage_pickup_drop_first is told of r and its position. func_8004B414 runs on r every frame.
+ * spawned at r's position, r's mode f08 becomes 2 and Stage_pickup_drop_first is told of r and its position. Contact_move_actor runs on r every frame.
  * The same function as st03's Stg_hoverer_spin_then_release (identical asm: tools/families.py). */
 void Stg_hoverer_spin_then_release(StgRec *r) {
     StgFx *fx;
@@ -2269,7 +2269,7 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
         r->f08 = 2;
         Stage_pickup_drop_first(r, &r->pos);
     }
-    func_8004B414((u8 *)r);
+    Contact_move_actor((u8 *)r);
 }
 
 /* When fE8 is nonzero: mask 0x20000000 sets f0C to 1, f09 to 2 and f66 to Math_heading_xz(0, 0,
@@ -3589,7 +3589,7 @@ void MainGate_step_foe_part_idle(StgRec *unused) {}
  * part and moves on. State 1 lowers the block angle by f46, brightens fB4 by 0x80808 a frame up to 0x2E80807F (then 0x808080), spawns a spark StgFx (kind 5, 0x1D/0x42)
  * at the part's position with a random scatter of -0x80..0x7F and counts the counter up; while the angle is not negative the part falls (pos.y += f46, f46 += f4E);
  * once it is, the first part to land sets the owner's f0F bit 5, shakes the screen (Camera_set_shake_from_distance) and, for part 5, spawns a dust StgFx at the owner's position on the
- * ground (func_80048E6C) and plays sound 0x1E0; then the counter is set to 16. State 2 counts the counter at 0xC0 down, then sets the rise step f46 to a 60th of the
+ * ground (Record_height_probe) and plays sound 0x1E0; then the counter is set to 16. State 2 counts the counter at 0xC0 down, then sets the rise step f46 to a 60th of the
  * way back to the owner's joint f0D, the counter to 60 and the owner's f0F bit 4. State 3 rises by f46 until the counter runs out, then snaps to the joint and sets the
  * block flags 0x11. */
 /* Drop the linked part when its owner signals and scatter sparks as it falls.
@@ -3645,7 +3645,7 @@ void Stg_step_part_drop_and_rise(StgRec *part) {
                         effect->f3 = 6;
                         effect->f0F = 2;
                         effect->f38 = PS1_P(StgRec, part_state->owner)->pos;
-                        effect->f38.y = func_80048E6C((u8 *)part);
+                        effect->f38.y = Record_height_probe((u8 *)part);
                         Sound_queue_command_at(0x1E0, &part->pos);
                     }
                 }
@@ -3681,7 +3681,7 @@ void Stg_step_part_drop_and_rise(StgRec *part) {
 }
 
 /* Switch on state. Case 0: advances state, sets f4E to (the owner's pos.y minus
- * func_80048E6C(owner) plus 0x20) / 8, where the owner is the record at fF0, sets the halfword
+ * Record_height_probe(owner) plus 0x20) / 8, where the owner is the record at fF0, sets the halfword
  * at 0xC0 to 8 and falls into case 1. Case 1: while the halfword at 0xC0 is nonzero it subtracts
  * f4E from pos.y, syncs f20 to pos.y << 16, decrements that halfword and returns; else when mask
  * 0x80 of the owner's f0F is set it advances state and resets the halfword to 8.
@@ -3697,7 +3697,7 @@ void MainGate_step_foe_part_drop_and_return(StgRec *part) {
     switch (part->state) {
     case 0:
         part->state++;
-        floor = func_80048E6C((u8 *)PS1_P(StgRec, part->fF0)) + 0x20; /* the +0x20 is added before the subtraction; the u8 * is the callee's record argument, not a layout view (PS1-layout) */
+        floor = Record_height_probe((u8 *)PS1_P(StgRec, part->fF0)) + 0x20; /* the +0x20 is added before the subtraction; the u8 * is the callee's record argument, not a layout view (PS1-layout) */
         /* fF0 is read from the record at each use: caching it in a local shrinks the function from 412 to 408 bytes and changes 38 lines */
         part->accel_y = (PS1_P(StgRec, part->fF0)->pos.y - floor) / 8;
         *(s16 *)&part->fC0 = 8;

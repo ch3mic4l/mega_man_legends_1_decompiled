@@ -563,8 +563,8 @@ void Stg_actor_queue_hit_test(StgRec *rec) {
 }
 
 /* The chaser's wall and ground check, called each frame by Stg_actor_chaser_frame_update (the same work as
- * Stg_leaper_check_wall_and_ground). Clears the flag word at +0x4F4 and ORs 1 into it when func_8004B414 returns any of the 0xF00 bits. When byte +0x74 is 0 it reads
- * func_80048E6C. If that height differs from the s16 at +0x2E, then with byte +0x75 equal to 0 pos and fix are restored from pos2 and fix2 and
+ * Stg_leaper_check_wall_and_ground). Clears the flag word at +0x4F4 and ORs 1 into it when Contact_move_actor returns any of the 0xF00 bits. When byte +0x74 is 0 it reads
+ * Record_height_probe. If that height differs from the s16 at +0x2E, then with byte +0x75 equal to 0 pos and fix are restored from pos2 and fix2 and
  * 4 is ORed into the flag word; if it is equal, the height is stored in pos.y and (<< 16) in the word at +0x38. In that +0x74 == 0 case it
  * finally ORs 2 into the flag word. */
 /* FAKEMATCH(ps1-split, D7, edited body): the f2C high half through PS1_GET_WORD_HI_S16, and the final OR of 2 into the declared flag word f4F4 through PS1_OR_WORD_VIA, which the original makes through the record tail base at 0x4E0 (+0x14); PC: the declared word (R1, user 2026-11-19). That base is formed before func_8004B414 and used once after the later calls (D7, refused 2026-11-02). Functest st13_Stg_actor_chaser_check_wall_and_ground. */
@@ -575,11 +575,11 @@ void Stg_actor_chaser_check_wall_and_ground(StgRec *r) {
 
     tail = (u8 *)r + 0x4E0; /* PS1-layout: the record tail at 0x4E0, the base the original ORs f4F4 through */
     r->f4F4 = 0;
-    if (func_8004B414((u8 *)r) & 0xF00) {
+    if (Contact_move_actor((u8 *)r) & 0xF00) {
         r->f4F4 |= 1;
     }
     if ((s8)r->f74 == 0) {
-        ground_y = func_80048E6C((u8 *)r);
+        ground_y = Record_height_probe((u8 *)r);
         if (ground_y != PS1_GET_WORD_HI_S16(r->f2C)) {
             if ((s8)r->f75 == 0) {
                 m = (StgMove *)r;
@@ -597,7 +597,7 @@ void Stg_actor_chaser_check_wall_and_ground(StgRec *r) {
 
 void Stg_actor_idle_until_hit(StgRec *);
 void Stg_actor_anim_then_return_to_chase(StgRec *);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void Stg_actor_return_to_chase(u8 *arg0);
 void Stg_actor_start_spark_attack(StgRec *arg0);
 
@@ -612,7 +612,7 @@ void Stg_dispatch_zero_or_other_state(StgRec *rec) {
 }
 
 /* flag = 0; when f0D is nonzero, flag = (word at +0x4F0 != 0). When f6E != fB0, flag = 1. When flag is set:
- * Actor_anim_select_yaw_pose(r, 4, 0) and state += 1; otherwise func_80032488(r). */
+ * Actor_anim_select_yaw_pose(r, 4, 0) and state += 1; otherwise Actor_anim_tick_b(r). */
 void Stg_actor_idle_until_hit(StgRec *r) {
     s32 flag;
 
@@ -627,11 +627,11 @@ void Stg_actor_idle_until_hit(StgRec *r) {
         Actor_anim_select_yaw_pose((u8 *)r, 4, 0);
         r->state += 1;
     } else {
-        func_80032488(r);
+        Actor_anim_tick_b(r);
     }
 }
 
-/* The hit reaction's second state (after Stg_actor_idle_until_hit, mode 0): ticks the animation (func_80032488) until the
+/* The hit reaction's second state (after Stg_actor_idle_until_hit, mode 0): ticks the animation (Actor_anim_tick_b) until the
  * tick it ends (fA7 set), then goes back to the chase (Stg_actor_return_to_chase). The plain copy of a
  * family of four, two per unit in st13 and st1a (tools/families.py --extent); the _b copy ends the spark attack. */
 void Stg_actor_anim_then_return_to_chase(StgRec *rec) {
@@ -639,7 +639,7 @@ void Stg_actor_anim_then_return_to_chase(StgRec *rec) {
         Stg_actor_return_to_chase((u8 *)rec);
         return;
     }
-    func_80032488(rec);
+    Actor_anim_tick_b(rec);
 }
 
 void Stg_actor_chase_lead_in(StgRec *);
@@ -655,7 +655,7 @@ void Stg_dispatch_zero_or_other_state_b(StgRec *rec) {
     }
 }
 
-/* When fA7 is nonzero: Actor_anim_select_yaw_pose(rec, 2, 0), state += 1 and return. Otherwise func_80032488(rec) and
+/* When fA7 is nonzero: Actor_anim_select_yaw_pose(rec, 2, 0), state += 1 and return. Otherwise Actor_anim_tick_b(rec) and
  * Actor_move_by_heading(rec, f44, f46, f48). */
 void Stg_actor_chase_lead_in(StgRec *rec) {
     if (rec->fA7 != 0) {
@@ -663,7 +663,7 @@ void Stg_actor_chase_lead_in(StgRec *rec) {
         rec->state += 1;
         return;
     }
-    func_80032488(rec);
+    Actor_anim_tick_b(rec);
     Actor_move_by_heading((u8 *)rec, (s32) rec->vel_x, (s32) rec->vel_y, (s32) rec->vel_z);
 }
 
@@ -747,7 +747,7 @@ void Stg_actor_chase_player(StgRec *rec) {
 
 /* f56 = (f56 + Bearing_step_yaw(&pos, D_800B51C4, f56, 0x40)) & 0xFFF. When the word at +0x4F0 is nonzero and f06 has
  * mask 0x80: Stg_actor_start_spark_attack if rand() & 1 (then return), else Stg_actor_return_to_chase and Actor_move_by_heading (then return).
- * Otherwise func_80032488, Actor_move_by_heading, and when fA4 is 5 or 0x13, Sound_queue_command_at(0x1B7, &pos). */
+ * Otherwise Actor_anim_tick_b, Actor_move_by_heading, and when fA4 is 5 or 0x13, Sound_queue_command_at(0x1B7, &pos). */
 void Stg_actor_walk_toward_player(StgRec *rec) {
     s32 hit;
     u32 kind;
@@ -762,7 +762,7 @@ void Stg_actor_walk_toward_player(StgRec *rec) {
         Actor_move_by_heading((u8 *)rec, (s32)rec->vel_x, (s32)rec->vel_y, (s32)rec->vel_z);
         return;
     }
-    func_80032488(rec);
+    Actor_anim_tick_b(rec);
     Actor_move_by_heading((u8 *)rec, (s32)rec->vel_x, (s32)rec->vel_y, (s32)rec->vel_z);
     kind = rec->fA4;
     hit = kind == 5;
@@ -819,7 +819,7 @@ void Stg_actor_spark_attack_run(StgRec *rec) {
 
 /* f56 = (f56 + Bearing_step_yaw(&pos, D_800B51C4, f56, 0x80)) & 0xFFF. When fA7 is nonzero: Actor_anim_select_yaw_pose(rec, 5,
  * 0), state += 1 and return. Otherwise f44 = -0x600 when fA4 == 3, -0x400 when fA4 == 9, 0 when fA4 == 0xB; then
- * func_80032488 and Actor_move_by_heading(rec, f44, f46, f48). */
+ * Actor_anim_tick_b and Actor_move_by_heading(rec, f44, f46, f48). */
 void Stg_actor_spark_attack_backstep(StgRec *rec) {
     rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80)) & 0xFFF;
     if (rec->fA7 != 0) {
@@ -837,11 +837,11 @@ void Stg_actor_spark_attack_backstep(StgRec *rec) {
     if (rec->fA4 == 0xB) {
         rec->vel_x = 0;
     }
-    func_80032488(rec);
+    Actor_anim_tick_b(rec);
     Actor_move_by_heading((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
 }
 
-/* State 2 of Stg_actor_spark_attack_run: ticks the animation (func_80032488) until the tick it ends (fA7 set), then goes
+/* State 2 of Stg_actor_spark_attack_run: ticks the animation (Actor_anim_tick_b) until the tick it ends (fA7 set), then goes
  * back to the chase (Stg_actor_return_to_chase). The _b copy (suffix rule) of
  * Stg_actor_anim_then_return_to_chase, the same body; two copies per unit in st13 and st1a. */
 void Stg_actor_anim_then_return_to_chase_b(StgRec *rec) {
@@ -849,7 +849,7 @@ void Stg_actor_anim_then_return_to_chase_b(StgRec *rec) {
         Stg_actor_return_to_chase((u8 *)rec);
         return;
     }
-    func_80032488(rec);
+    Actor_anim_tick_b(rec);
 }
 
 void Stg_actor_charge_until_anim_end(StgRec *);
@@ -866,7 +866,7 @@ void Stg_dispatch_zero_or_other_state_c(StgRec *rec) {
 }
 
 /* When fA7 is nonzero: Actor_anim_select_yaw_pose(rec, 0xA, 0), the word at +0x510 = 0, the halfword at +0x51A = 0x20 if
- * rand() & 1 else -0x20, state += 1 and return. Otherwise func_80032488 and Actor_move_by_heading(rec, f44, f46, f48). */
+ * rand() & 1 else -0x20, state += 1 and return. Otherwise Actor_anim_tick_b and Actor_move_by_heading(rec, f44, f46, f48). */
 void Stg_actor_charge_until_anim_end(StgRec *rec) {
     if (rec->fA7 != 0) {
         Actor_anim_select_yaw_pose((u8 *)rec, 0xA, 0);
@@ -880,19 +880,19 @@ void Stg_actor_charge_until_anim_end(StgRec *rec) {
         rec->state += 1;
         return;
     }
-    func_80032488(rec);
+    Actor_anim_tick_b(rec);
     Actor_move_by_heading((u8 *)rec, (s32)rec->vel_x, (s32)rec->vel_y, (s32)rec->vel_z);
 }
 
 /* When fA7 is nonzero: Stg_actor_enter_phase1_clip_0F(r) and return. Otherwise f56 = (f56 + the halfword at +0x51A) & 0xFFF and
- * func_80032488(r). */
+ * Actor_anim_tick_b(r). */
 void Stg_actor_turn_until_anim_end(StgRec *r) {
     if (r->fA7 != 0) {
         Stg_actor_enter_phase1_clip_0F(r);
         return;
     }
     r->f56 = ((u16)r->f56 + *(u16 *)((u8 *)r + 0x51A) /* PS1-layout */) & 0xFFF;
-    func_80032488(r);
+    Actor_anim_tick_b(r);
 }
 
 extern u32 St13_actor_chaser_knockdown_handlers[];
@@ -906,7 +906,7 @@ void Stg_dispatch_state(StgRec *obj) {
 /* When (s8)f74 is 0: Sound_queue_command_at(0x1BC, &pos). If f6E is 0: fx = Pool_take_small_effect(); when non-NULL, fx kind = 5, f2
  * = 0x80, f3 = 0, f38 = pos; then Stage_pickup_drop_first(r, &pos), f08 = 2, f09 = 0, state = 0 and return. Otherwise
  * Actor_anim_select_yaw_pose(r, 0xC, 0), state += 1 and return. When f74 is nonzero: f74 = 1, Actor_move_by_heading(r, f44, f46, f48),
- * f46 += f4E, func_80032488(r). */
+ * f46 += f4E, Actor_anim_tick_b(r). */
 void Stg_fall_arc_then_check_life(StgRec *r) {
     StgFx *fx;
 
@@ -933,42 +933,42 @@ void Stg_fall_arc_then_check_life(StgRec *r) {
     r->f74 = 1;
     Actor_move_by_heading((u8 *)r, r->vel_x, r->vel_y, r->vel_z);
     r->vel_y = (u16)r->vel_y + r->accel_y;
-    func_80032488((u8 *)r);
+    Actor_anim_tick_b((u8 *)r);
 }
 
 /* Sub-state 1 of the chaser's knocked-down phase (St13_actor_chaser_knockdown_handlers[1]; 0 Stg_fall_arc_then_check_life, 2 Stg_actor_get_up_turn_then_chase).
- * If fA7 is nonzero, calls Actor_anim_select_yaw_pose(rec, 0xD, 0) and adds 1 to the byte at +0x0A; otherwise calls func_80032488. */
+ * If fA7 is nonzero, calls Actor_anim_select_yaw_pose(rec, 0xD, 0) and adds 1 to the byte at +0x0A; otherwise calls Actor_anim_tick_b. */
 void Stg_actor_wait_anim_end_start_clip_0D(StgRec *rec) {
     if (rec->fA7 != 0) {
         Actor_anim_select_yaw_pose((u8 *)rec, 0xD, 0);
         rec->state = rec->state + 1;
         return;
     }
-    func_80032488(rec);
+    Actor_anim_tick_b(rec);
 }
 
 /* Sub-state 2 of the chaser's knocked-down phase (St13_actor_chaser_knockdown_handlers[2]), after Stg_actor_wait_anim_end_start_clip_0D: when the
  * get-up clip ends (fA7 set) turns the heading f56 a quarter turn (-0x400) and goes back to the chase
- * (Stg_actor_return_to_chase); until then it only ticks the animation (func_80032488). */
+ * (Stg_actor_return_to_chase); until then it only ticks the animation (Actor_anim_tick_b). */
 void Stg_actor_get_up_turn_then_chase(StgRec *rec) {
     if (rec->fA7 != 0) {
         rec->f56 -= 0x400;
         Stg_actor_return_to_chase((u8 *) rec);
         return;
     }
-    func_80032488(rec);
+    Actor_anim_tick_b(rec);
 }
 
 
 /* When the byte at +0xAD != mode: Actor_anim_select_yaw_pose(rec, mode, the byte at +0xA4) and the state byte (+0xA) += 1.
- * Otherwise func_80032488(rec). */
+ * Otherwise Actor_anim_tick_b(rec). */
 void Stg_actor_set_anim_keep_frame(StgRec *rec, s32 mode) {
     if (rec->prev_anim_id != mode) {
         Actor_anim_select_yaw_pose((u8 *)rec, mode, rec->fA4);
         rec->state += 1;
         return;
     }
-    func_80032488(rec);
+    Actor_anim_tick_b(rec);
 }
 
 /* Actor_anim_select_yaw_pose(r, 0xF, 0); halfword at +0x514 = 0x3C; f44 = 0x200; f46 = 0; f4E = 0; f09 = 1; state = 0. */
@@ -1477,10 +1477,10 @@ void Stg_throwable_draw_still(StgRec *rec) {
 
 typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
-s32 func_8004B414(u8 *);
+s32 Contact_move_actor(u8 *);
 extern s8 Game_stage[];
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
-/* hit = func_8004B414(rec). When hit is nonzero: with mask 0x1000 set, if |f46| <= 0xA00 sets ret = 1 and zeroes
+/* hit = Contact_move_actor(rec). When hit is nonzero: with mask 0x1000 set, if |f46| <= 0xA00 sets ret = 1 and zeroes
  * f44, f46, f48, f4C, f4E, f50, else f46 = (|f46 * 0xA0|) >> 8 (stored to the s16) and f44, f48 >>= 1; then, still
  * in the mask 0x1000 case, for Game_stage[0] == STAGE_LAKE_JYUN and pos.y == -1 calls Pool_defer_child_effect_free(rec), Sound_queue_command_at(0x102,
  * &pos), allocates fx with Pool_take_small_effect, copies the StgBlk52 at +0x88 into fx+0x14 when fx is non-NULL and calls
@@ -1490,7 +1490,7 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
  * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
 s32 Stg_throwable_hit_bounce(StgRec *rec) {
     s32 ret = 0;
-    s32 hit = func_8004B414((u8 *)rec);
+    s32 hit = Contact_move_actor((u8 *)rec);
     StgFx *fx;
 
     if (hit != 0) {
@@ -2078,8 +2078,8 @@ void Stg_start_hit_knockback(StgRec *rec) {
     }
 }
 
-/* Saves the halfword at +0x54 and zeroes it, clears the flag word at +0xEC and ORs 1 into it when func_8004B414 returns any of the 0xF00
- * bits. When byte +0x74 is 0 it reads func_80048E6C. If that height differs from the s16 at +0x2E, then with byte +0x75 equal to 0 pos and
+/* Saves the halfword at +0x54 and zeroes it, clears the flag word at +0xEC and ORs 1 into it when Contact_move_actor returns any of the 0xF00
+ * bits. When byte +0x74 is 0 it reads Record_height_probe. If that height differs from the s16 at +0x2E, then with byte +0x75 equal to 0 pos and
  * fix are restored from pos2 and fix2 and 4 is ORed into the flag word; if it is equal, the height is stored in pos.y and (<< 16) in the
  * word at +0x38. In that +0x74 == 0 case it ORs 2 into the flag word. It then restores the halfword at +0x54. */
 /* FAKEMATCH(ps1-split, D7, edited body): the high half of f2C through PS1_GET_WORD_HI_S16, and the final OR of 2 into the declared flag word fEC through PS1_OR_WORD_VIA, which the original makes through the block base at 0xCC (+0x20); PC: the declared word (R1, user 2026-11-19). That base is formed before func_8004B414 and used once after the later calls (D7, refused 2026-11-02). Functest st13_Stg_leaper_check_wall_and_ground. */
@@ -2093,11 +2093,11 @@ void Stg_leaper_check_wall_and_ground(StgRec *rec) {
     rec->rot_x = 0;
     rec->fEC = 0;
     blk = (u8 *)rec + 0xCC; /* PS1-layout: the block at 0xCC, the base the original ORs fEC through */
-    if (func_8004B414((u8 *)rec) & 0xF00) {
+    if (Contact_move_actor((u8 *)rec) & 0xF00) {
         rec->fEC |= 1;
     }
     if ((s8)rec->f74 == 0) {
-        ground_y = func_80048E6C((u8 *)rec);
+        ground_y = Record_height_probe((u8 *)rec);
         if (ground_y != PS1_GET_WORD_HI_S16(rec->f2C)) {
             if ((s8)rec->f75 == 0) {
                 m = (StgMove *)rec;

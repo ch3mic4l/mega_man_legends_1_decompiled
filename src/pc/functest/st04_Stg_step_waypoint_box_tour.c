@@ -3,7 +3,7 @@
  * s0 = the record, s1 = s0 + 0x348 (the tail); the tables are St04_tour_waypoint_x, _z, _widths and _depths: entries of 8 bytes, the index counts entries (index * 4 halfwords).
  *   - state = byte 0xA. 0: state = 1, byte 0xAC = 1, halfword 0x44 = 0x31; i = lhu 0x384; halfword 0x37C = x[i] + ((s16)w[i] >> 1), halfword 0x37E = 0, halfword 0x380 = z[i] + ((s16)d[i] >> 1),
  *     halfword 0x350 = 0; then state 1's body. 1: the body alone. Any other state: nothing happens.
- *   - body: halfword 0x56 = (0x56 + Bearing_step_yaw(rec + 0x14, rec + 0x37C, (s16)0x56, 8)) & 0xFFF; Actor_move_by_heading(rec, (s16)0x44, 0, 0); hit = func_8004B414(rec); y = func_80048E6C(rec);
+ *   - body: halfword 0x56 = (0x56 + Bearing_step_yaw(rec + 0x14, rec + 0x37C, (s16)0x56, 8)) & 0xFFF; Actor_move_by_heading(rec, (s16)0x44, 0, 0); hit = Contact_move_actor(rec); y = Record_height_probe(rec);
  *     halfword 0x16 = y; word 0x20 = y << 16; d = (s16)0x16 - (s16)0x2E. |d| >= 0x21: halfword 0x56 = (0x56 + 0x800) & 0xFFF, halfword 0x16 = lhu 0x2E, word 0x20 = lw 0x38, return.
  *     Else hit & 0xF00: halfword 0x56 = (0x56 + 0x800) & 0xFFF. Then i = lhu 0x384; (u32)((s16)0x14 - (s16)x[i]) < (u32)(s16)w[i] and (u32)((s16)0x18 - (s16)z[i]) < (u32)(s16)d[i]:
  *     i + 1 stored at 0x384 (0 when it reaches 4), halfword 0x348 |= 1.
@@ -33,8 +33,8 @@ void st04__Stg_step_waypoint_box_tour(StgRec *arg0);
 void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
 
 _Static_assert(FT_SAME_TYPE(*ft_hook_Bearing_step_yaw, Bearing_step_yaw), "turn hook type");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_8004B414, func_8004B414), "probe hook type");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_80048E6C, func_80048E6C), "height hook type");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Contact_move_actor, Contact_move_actor), "probe hook type");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Record_height_probe, Record_height_probe), "height hook type");
 
 #define O_ARG 0x001F0000u /* the record passed in */
 #define O_TX 0x0010CA7Cu  /* the tables: x, z, w, d of entry i at O_TX + 8 * i + 0, 2, 4, 6 */
@@ -376,8 +376,8 @@ void functest_st04_Stg_step_waypoint_box_tour(void) {
         pat_ram[k] = (u8)nx();
     ft_hook_Bearing_step_yaw = h_turn;
     ft_hook_Actor_move_by_heading = h_move;
-    ft_hook_func_8004B414 = h_probe;
-    ft_hook_func_80048E6C = h_height;
+    ft_hook_Contact_move_actor = h_probe;
+    ft_hook_Record_height_probe = h_height;
     for (i = 0; i < sizeof lits / sizeof lits[0]; i++) {
         char name[32];
 
@@ -397,8 +397,8 @@ void functest_st04_Stg_step_waypoint_box_tour(void) {
     }
     ft_hook_Bearing_step_yaw = NULL;
     ft_hook_Actor_move_by_heading = NULL;
-    ft_hook_func_8004B414 = NULL;
-    ft_hook_func_80048E6C = NULL;
+    ft_hook_Contact_move_actor = NULL;
+    ft_hook_Record_height_probe = NULL;
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
             fprintf(stderr, "st04 Stg_step_waypoint_box_tour: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);

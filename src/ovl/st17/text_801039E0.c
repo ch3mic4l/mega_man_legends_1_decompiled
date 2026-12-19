@@ -935,7 +935,7 @@ extern u32 St17_effect_parent_phases[];
 void St17_step_type_1A_effect_parent(ObjHdr *header) {
     PS1_FN(StgFn, St17_effect_parent_phases[((StgRec *)header)->f09])((StgRec *)header);
     if (((StgRec *)header)->f0C != 0) {
-        func_80032488(header);
+        Actor_anim_tick_b(header);
     }
 }
 
@@ -1016,7 +1016,7 @@ void St17_step_actor_depth_braking(ObjHdr *header) {
         Actor_anim_select_yaw_pose((u8 *)actor, (u8)actor->anim_id, 0);
         return;
     }
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
 
 /* Decrements f0D of obj; when it reaches 0, or when f08 of the record whose address is in f2C is

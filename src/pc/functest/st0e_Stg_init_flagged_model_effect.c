@@ -34,10 +34,10 @@ static s32 cell(s16 *p){FT_CHECK((u8 *)p==ps1ram+R+0x38&&calls++==(kind==3?3:2))
 static s32 lookup(s32 k){FT_CHECK(k==0x12345678&&calls++==(kind==3?4:3));check(4);return hed;}
 void functest_st0e_Stg_init_flagged_model_effect(void){
     FtGenHook *oldgen=ft_gen_hook;FtFlagQuery *oldflag=ft_hook_Sce_flag_test;
-    FtCell *oldcell=ft_hook_Map_cell_tile;FtLookup *oldlookup=ft_hook_func_8003AC24;
+    FtCell *oldcell=ft_hook_Map_cell_tile;FtLookup *oldlookup=ft_hook_Stage_hed_find_node;
     unsigned f,k,i,j;
     memcpy(saved,ps1ram,sizeof(saved));ft_gen_hook=gen;ft_hook_Sce_flag_test=flag;
-    ft_hook_Map_cell_tile=cell;ft_hook_func_8003AC24=lookup;
+    ft_hook_Map_cell_tile=cell;ft_hook_Stage_hed_find_node=lookup;
     for(kind=0;kind<4;++kind)for(f=0;f<2;++f)for(k=0;k<16;++k){
         restored=f;tile=k;node=0x12345678u+k*0x1020304u;hed=0x89ABCDEFu+k;
         for(i=0;i<sizeof(StgRec);++i)ps1ram[R+i]=(u8)(i*13+k*7);
@@ -60,7 +60,7 @@ void functest_st0e_Stg_init_flagged_model_effect(void){
         calls=0;st0e__Stg_init_flagged_model_effect((StgRec *)(ps1ram+R));
         FT_CHECK(calls==(kind==3?5:4));FT_CHECK(memcmp(ps1ram,want,sizeof(want))==0);
     }
-    ft_gen_hook=oldgen;ft_hook_Sce_flag_test=oldflag;ft_hook_Map_cell_tile=oldcell;ft_hook_func_8003AC24=oldlookup;
+    ft_gen_hook=oldgen;ft_hook_Sce_flag_test=oldflag;ft_hook_Map_cell_tile=oldcell;ft_hook_Stage_hed_find_node=oldlookup;
     memcpy(ps1ram,saved,sizeof(saved));
-    FT_CHECK(memcmp(ps1ram,saved,sizeof(saved))==0&&ft_gen_hook==oldgen&&ft_hook_Sce_flag_test==oldflag&&ft_hook_Map_cell_tile==oldcell&&ft_hook_func_8003AC24==oldlookup);
+    FT_CHECK(memcmp(ps1ram,saved,sizeof(saved))==0&&ft_gen_hook==oldgen&&ft_hook_Sce_flag_test==oldflag&&ft_hook_Map_cell_tile==oldcell&&ft_hook_Stage_hed_find_node==oldlookup);
 }

@@ -19,7 +19,7 @@
 #include "gamehelpers.h"
 #include "sndseq.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
-s32 func_80048E6C(u8 *arg0);
+s32 Record_height_probe(u8 *arg0);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u16 Game_stage;
 void Stg_leash_obj_hover(StgRec *);
@@ -236,7 +236,7 @@ void St08_init_fade_message_actor(StgRec *);
 void St08_step_actor_motion_with_fade_message(StgRec *arg0);
 extern u32 St08_introduction_actor_states[];
 typedef void StgFnPA(StgRec *, u32);
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 void Stg_state_dispatch_frame_update_b(ObjHdr *arg0);
 void St08_init_introduction_actor(StgRec *arg0);
 void Stg_leash_obj_wander(StgRec *arg0, u32 arg1);
@@ -253,7 +253,7 @@ typedef struct {
 PS1_LAYOUT(StgPoolSlot0, 0x3C0);
 extern StgPoolSlot0 D_8009F108[];
 StgPoolSlot0 *St08_find_actor_kind_50(void);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void St08_step_painter_move_and_anim(StgRec *arg0);
 extern u32 St08_painter_mode1_states[];
@@ -986,19 +986,19 @@ void St08_dispatch_five_tile_animation(ObjHdr *hdr) {
     PS1_FN(StgFn, St08_five_tile_animation_handlers[obj->f08])(obj);
 }
 
-s32 func_8003AC24(s32);
+s32 Stage_hed_find_node(s32);
 extern u8 D_80118345;
 extern u8 D_8011837F[];
 extern u8 D_801183B9[];
 extern u8 D_801183F3[];
 extern u8 D_8011842D[];
 
-/* Init: func_8003AC24(0x40100) is stored at +0x20; a 0 result frees the record with Pool_defer_classC0_free and returns. Otherwise clears bytes +0x14..+0x18, sets +0x19 = D_80118345 and +0x1A..+0x1D from the tables D_8011837F, D_801183B9, D_801183F3, D_8011842D indexed by twice bytes +0x15..+0x18, and advances f08. */
+/* Init: Stage_hed_find_node(0x40100) is stored at +0x20; a 0 result frees the record with Pool_defer_classC0_free and returns. Otherwise clears bytes +0x14..+0x18, sets +0x19 = D_80118345 and +0x1A..+0x1D from the tables D_8011837F, D_801183B9, D_801183F3, D_8011842D indexed by twice bytes +0x15..+0x18, and advances f08. */
 void Stg_five_tile_anim_init(StgRec *h) {
     s32 node;
     u32 frame_ticks;
 
-    node = func_8003AC24(0x40100);
+    node = Stage_hed_find_node(0x40100);
     *(s32 *)((u8 *)h + 0x20) = node; /* PS1-layout: HED node word at +0x20 */
     if (node == 0) {
         Pool_defer_classC0_free((u8 *)h);
@@ -1072,12 +1072,12 @@ extern u8 D_801184F9[];
 extern u8 D_80118533[];
 extern u8 D_8011856D[];
 
-/* Same shape as Stg_five_tile_anim_init: func_8003AC24(0x30100) is stored at +0x1C (0 frees the record). Clears bytes +0x14..+0x18, sets +0x16 = D_80118485 and +0x17..+0x1A from the tables D_801184BF, D_801184F9, D_80118533, D_8011856D indexed by twice bytes +0x15..+0x18, and advances f08. */
+/* Same shape as Stg_five_tile_anim_init: Stage_hed_find_node(0x30100) is stored at +0x1C (0 frees the record). Clears bytes +0x14..+0x18, sets +0x16 = D_80118485 and +0x17..+0x1A from the tables D_801184BF, D_801184F9, D_80118533, D_8011856D indexed by twice bytes +0x15..+0x18, and advances f08. */
 void Stg_two_tile_anim_init(StgRec *h) {
     s32 node;
     u32 frame_ticks;
 
-    node = func_8003AC24(0x30100);
+    node = Stage_hed_find_node(0x30100);
     h->f1C = node;
     if (node == 0) {
         Pool_defer_classC0_free((u8 *)h);

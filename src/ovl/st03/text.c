@@ -1107,7 +1107,7 @@ extern u32 St03_spawned_slot_3_actor[]; /* the asm names the fourth word of St03
 
 /* A title controller's intro scene handler (the same record as func_80103578; f06 is the state, f07 a frame counter, cb the callback record): states 0 and 1 wait
  * for the player record to be free (Actor_end_check), save its position and angles and skip to state 2; state 2 counts f07 down, waits for the player to stand on
- * the ground (func_80048E6C) and turns the player toward St03_police_car_turn_target by up to 0x20 a frame; state 3 sets the draw vector and the callback, places the player at a
+ * the ground (Record_height_probe) and turns the player toward St03_police_car_turn_target by up to 0x20 a frame; state 3 sets the draw vector and the callback, places the player at a
  * fixed spot and starts the scene object; state 4 waits for the callback to finish (or counts f07, turning the player); 5 and 6 set the scene up for the
  * sequel; 7 ends the controller. A finished CD read (Scene_check_skip_request) in states 2 to 5 jumps ahead (to 6, or to 5 from 4 and 5) with the player placed again. */
 /* Turn the player toward the police-car scene and start its actor and dialogue.
@@ -1139,7 +1139,7 @@ void Stg_step_police_car_scene(StgRec *record) {
             break;
         }
         player_y = player->pos.y;
-        if (player_y != func_80048E6C((u8 *)player)) {
+        if (player_y != Record_height_probe((u8 *)player)) {
             break;
         }
         turn_delta = Bearing_step_yaw((SVECTOR *)&player->pos, (SVECTOR *)St03_police_car_turn_target, player->rot.y, 0x20); /* PS1-layout */

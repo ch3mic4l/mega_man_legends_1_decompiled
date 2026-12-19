@@ -283,8 +283,8 @@ void Actor_mode_step(void *rec) {
 }
 
 void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
-s32 func_80048E6C(u8 *arg0);
-s32 func_8004B414(u8 *rec);
+s32 Record_height_probe(u8 *arg0);
+s32 Contact_move_actor(u8 *rec);
 u16 Stage_trigger_test(u8 *rec);
 void Contact_carry_actor_pose(u8 *rec, u8 *o);
 void Contact_carry_actor_saved_pose(u8 *rec, u8 *o);
@@ -318,7 +318,7 @@ void Actor_frame_update(u8 *rec) {
     }
     if ((u8)(rec[8] - 1) < 2 && (*(u32 *)(rec + 0x74) & 0xFF00FF) == 0) {
         actor_height = ((StgMove *)rec)->pos.y;
-        floor_height = func_80048E6C(rec) - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA); /* PS1-layout */
+        floor_height = Record_height_probe(rec) - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA); /* PS1-layout */
         if (actor_height < floor_height - 0x20) {
             if (*(s8 *)(rec + 0x75) == 0) {
                 if (rec[9] == 0xE) {
@@ -343,7 +343,7 @@ void Actor_frame_update(u8 *rec) {
             ((StgMove *)rec)->fix.y = (u32)floor_height << 16;
         }
     }
-    if (func_8004B414(rec) < 0) {
+    if (Contact_move_actor(rec) < 0) {
         ((StgRec *)rec)->vel_z = 0;
         ((StgRec *)rec)->vel_x = 0;
         *(u16 *)(rec + 0x14) = *(u16 *)(rec + 0x2C);
@@ -459,7 +459,7 @@ void Hit_queue_target(u8 *rec);
  * action 0xA with that value in +0xB; a zero result with +8 = 0xA00 (byte +9 = 0xA, byte +0xA = 0) sets phase 1. The flag byte +6 gets bits 0 and 1 (action 0 with
  * +0x449 zero and +0x110 zero: and Player_hit_react runs; a countdown +0x111 in +0x110 > 0 clears bit 1 while it has bit 1 set, and ends at 0 with +0x71 cleared).
  * +0x174 bits 6 and 7 select Weapon_dispatch_normal (0x80) or Weapon_dispatch_special; +0x188 is cleared. Unless +0xBD has bit 7, the handlers Actor_action_first_handlers[+9] and then
- * Actor_action_second_handlers[+9] (the byte read again) run on the record; func_8004B414 with +0x74 = 1, its bit 0x2000 set, action 7 or 8 below phase 4 starts sound 0x15
+ * Actor_action_second_handlers[+9] (the byte read again) run on the record; Contact_move_actor with +0x74 = 1, its bit 0x2000 set, action 7 or 8 below phase 4 starts sound 0x15
  * (Actor_anim_request) and phase 4; Hit_queue_target ends it. The record is accessed at raw byte offsets: the position
  * copy is an SVECTOR then a VECTOR, which is what gives the asm its unaligned and aligned word moves. */
 /* PS1-layout */
@@ -526,7 +526,7 @@ void Actor_action_step(u8 *rec) {
         PS1_FN(RecFn, Actor_action_second_handlers[((StgRec *)rec)->f09])(rec);
     }
     /* PS1-layout: the record's raw byte offsets */
-    result = func_8004B414(rec);
+    result = Contact_move_actor(rec);
     if (*(s8 *)(rec + 0x74) == 1 && (result & 0x2000) && (u8)(((StgRec *)rec)->f09 - 7) < 2 && ((StgRec *)rec)->state < 4) {
         Actor_anim_request(rec, 0x15, 0, 1);
         ((StgRec *)rec)->state = 4;
@@ -2511,7 +2511,7 @@ void Actor_check_floor_drop(u8 *actor) {
 
     if (((StgRec *)actor)->state == 1) {
         actor_height = ((StgRec *)actor)->pos.y;
-        floor_height = func_80048E6C(actor) - 0x20;
+        floor_height = Record_height_probe(actor) - 0x20;
         if (floor_height - *PS1_P(s16, *(u32 *)(actor + 0x78) + 0xA) < actor_height) { /* PS1-layout */
             ((StgRec *)actor)->f09 = 7;
             *(s16 *)(actor + 0xA) = 4; /* PS1-layout */
@@ -2827,7 +2827,7 @@ s32 Map_wall_probe_actor(u8 *rec);
 s32 Map_probe_floor(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 
 /* A sideways step of the actor rec up onto a ledge (Actor_action_first_handlers entries 7 and 8 try it first). It needs the mode byte +0x74 set,
- * +0x46 above 0, the floor under the actor (func_80048E6C, less 0x30 and the halfword +0xA of the block at +0x78) not above its height +0x16, a wall
+ * +0x46 above 0, the floor under the actor (Record_height_probe, less 0x30 and the halfword +0xA of the block at +0x78) not above its height +0x16, a wall
  * within 0x40 of the scratchpad probe point on the axis the heading names
  * (Map_wall_probe_actor), and two probe points 0x98 above the actor on that wall whose floors (Map_probe_floor) agree and lie 0x68..0x98 above it. Then x / z
  * step to the wall, the height becomes floor + 0x98, the heading snaps to the axis, the mode byte +9 becomes 0xD; returns 1. Else 0, the record unchanged.
@@ -2853,7 +2853,7 @@ s32 Actor_try_ledge_step(u8 *rec) {
         return 0;
     }
     height = ((StgRec *)rec)->pos.y;
-    floor_here = func_80048E6C(rec) - 0x30;
+    floor_here = Record_height_probe(rec) - 0x30;
     if (floor_here - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA) < height) { /* PS1-layout */
         return 0;
     }
@@ -3462,14 +3462,14 @@ void Actor_hit_reaction_start(u8 *rec, u32 flags) {
 extern u8 D_800C1B10[]; /* Game_work: the state byte +0 and the step byte +1 */
 
 /* Saves the actor record's previous state (PS1-layout): the blocks +0x54, +0x14 and +0x1C go to +0x5C, +0x2C and +0x34, the bytes +0x74, +0xAC, +0x76 to +0x75, +0xAD, +0x77, the halfword +0x6E to
- * +0xB2; it calls func_8004B414 in between. In mode +9 = 0 it sets the Game_work state byte to 9, the step byte to 0 and the mode to 1. */
+ * +0xB2; it calls Contact_move_actor in between. In mode +9 = 0 it sets the Game_work state byte to 9, the step byte to 0 and the mode to 1. */
 void Actor_state_save(u8 *rec) {
     *(Bytes8 *)(rec + 0x5C) = *(Bytes8 *)(rec + 0x54);
     rec[0xAD] = rec[0xAC];
     *(u16 *)(rec + 0xB2) = *(u16 *)(rec + 0x6E);
     rec[0x75] = rec[0x74];
     rec[0x77] = rec[0x76];
-    func_8004B414(rec);
+    Contact_move_actor(rec);
     *(Bytes8 *)(rec + 0x2C) = *(Bytes8 *)(rec + 0x14);
     *(Words16 *)(rec + 0x34) = *(Words16 *)(rec + 0x1C);
     if (rec[9] == 0) {

@@ -522,7 +522,7 @@ void Stg_step_city_hall_kind29_path(ObjHdr *header) {
             obj->f0D--;
         }
         Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
-        obj->pos.y = func_80048E6C((u8 *)obj);
+        obj->pos.y = Record_height_probe((u8 *)obj);
         obj->f20 = (u32)obj->pos.y << 16;
         Stg_fx_matrix_build((StgFx *)obj, 0x200);
         return;

@@ -29,8 +29,8 @@ PS1_LAYOUT(St1dChan64, 3);
 /* Per frame. When f03 == 2, builds f15E from the 5-bit fields of the bytes at +0x64..+0x66; the
  * third byte counts up to 0x10, then the first two rise by 4 until the first is 0x10. Switch on
  * state. Cases 0 and 1 call Position_add_rotated_offset (then f46 += f4E); case 2 and cases 3/4 act when fA7 ==
- * -1 (animation and state changes); case 4 also turns f56 with Bearing_step_yaw. Then func_80032488,
- * fC4 = func_8004B414, and when func_80048E6C equals pos.y and mask 0x300000 of the word at +0xC8
+ * -1 (animation and state changes); case 4 also turns f56 with Bearing_step_yaw. Then Actor_anim_tick_b,
+ * fC4 = Contact_move_actor, and when Record_height_probe equals pos.y and mask 0x300000 of the word at +0xC8
  * is 0x100000, plays animation 9 (state 0) or 0xB and sets state = 2. */
 void Stg_actor_knockback_step(StgRec *rec) {
     StgTail348B *s2;
@@ -101,9 +101,9 @@ void Stg_actor_knockback_step(StgRec *rec) {
         }
         break;
     }
-    func_80032488((u8 *)rec);
-    s1->f0 = func_8004B414((u8 *)rec); /* fC4 through the s1 pointer, as the original does */
-    v = func_80048E6C((u8 *)rec);
+    Actor_anim_tick_b((u8 *)rec);
+    s1->f0 = Contact_move_actor((u8 *)rec); /* fC4 through the s1 pointer, as the original does */
+    v = Record_height_probe((u8 *)rec);
     if ((s1->f4.w & 0x300000) == 0x100000 && v == rec->pos.y) {
         /* the animation call is written in each arm: a shared one compiles to a different register use */
         if (rec->state == 0) {
@@ -274,9 +274,9 @@ void Stg_actor_reaction_turn_back(StgRec *rec) {
 void Stg_actor_ground_follow(StgRec *rec) {
     s32 ground_y;
 
-    func_80032488(rec);
-    rec->fC4 = func_8004B414((u8 *)rec);
-    ground_y = func_80048E6C((u8 *)rec);
+    Actor_anim_tick_b(rec);
+    rec->fC4 = Contact_move_actor((u8 *)rec);
+    ground_y = Record_height_probe((u8 *)rec);
     if (ground_y - ((StgMove *)rec)->pos2.y >= 0x10) {
         rec->f09 = 5;
         rec->state = 0;
@@ -670,7 +670,7 @@ PS1_LAYOUT(StgTmr, 8);
 /* Sets up an actor of stage 29 (`actor` is its record; the set-up half of a per-frame step, caller not traced): clears the counters at +0x54 / +0x58 and
  * the motion words +0x350 / +0x354, sets flag 2, copies the low nibble of byte +3 to byte +0xF and registers the record (Table_lookup_entry_stage, with the address of byte
  * +0xF). The byte +0x3B4 gets 0x28 when the high nibble of byte +3 is clear, else 8; the group at +0x348 gets its halfword +0x66 cleared, the word +0x60
- * the ground result of func_8004B414 and the halfword +0x64 the actor's heading (+0x56) turned by half a circle (+0x800, 12 bits). Byte +0x73 comes from byte +0xA of the
+ * the ground result of Contact_move_actor and the halfword +0x64 the actor's heading (+0x56) turned by half a circle (+0x800, 12 bits). Byte +0x73 comes from byte +0xA of the
  * per-kind record D_80098844[byte +2], the hit points +0x6E / +0xB0 / +0xB2 from its byte +8 shifted left 5; the animation number +0xAC and the state bytes
  * +9 / +0x74 / +0xAD are cleared, f08 = 1, the handler table pointer +0x78 is St1d_actor_record_ground_probe_vector and the colour f15E = 0x4210; Chase_init sets up the group's
  * +0x360 record (7, -0x60) and Actor_anim_select_yaw_pose starts the animation. What the actor is is not decoded. */
@@ -729,7 +729,7 @@ void Stg_init_actor_record(StgRec *actor) {
     actor->fB0 = hit_points;
     actor->fB2 = hit_points;
     Actor_anim_select_yaw_pose((u8 *)actor, (u8)actor->anim_id, 0); /* the (u8) cast makes the reload an lbu, as the original (formlint: without it 1 differing line) */
-    group->ground = func_8004B414((u8 *)actor); /* PS1-layout */
+    group->ground = Contact_move_actor((u8 *)actor); /* PS1-layout */
     group->heading = (actor->f56 + 0x800) & 0xFFF; /* PS1-layout */
 }
 
@@ -809,12 +809,12 @@ void Stg_gunner_update(StgRec *rec) {
         }
     }
     PS1_FN(StgFn, St1d_gunner_mode_handlers[rec->f09])(rec);
-    func_80032488(rec);
+    Actor_anim_tick_b(rec);
     if (rec->fA6 & 0x40) {
         Sound_queue_command_at(0x1BD, &rec->pos);
     }
-    s->contact = func_8004B414((u8 *)rec);
-    y = func_80048E6C((u8 *)rec);
+    s->contact = Contact_move_actor((u8 *)rec);
+    y = Record_height_probe((u8 *)rec);
     rec->pos.y = y;
     rec->f20 = (u32)y << 16;
     if ((s->f6C & 8) && rec->f09 != 1 && (s->contact & 0xF00)) {
@@ -1410,7 +1410,7 @@ void Stg_init_object_with_children(u8 *header) {
 }
 
 /* Keeps the objects a record names in step with it. Looks up the owner (id f0C, Nearobj_lookup_id); when it is live (f6E >= 0) it steps the
- * record's animation (func_80032488) unless the owner's f0C has mask 0x01, then moves the live objects with ids f0D and f0E to the
+ * record's animation (Actor_anim_tick_b) unless the owner's f0C has mask 0x01, then moves the live objects with ids f0D and f0E to the
  * record's points f180[1] and f180[2]. A dead owner sets f08 = 2 (the release state). State 1 of the step table Subcity_object_with_children_handlers.
  * The two point copies move all four halfwords of the SVECTOR (pad too) into the linked record's StgPos with memcpy (same 8-byte size;
  * the asm's lwl/lwr copy), not through a StgPos lvalue over the SVECTOR. */
@@ -1421,7 +1421,7 @@ void Stg_object_with_children_step(u8 *rec_bytes) {
 
     if (owner->f6E >= 0) {
         if (!(owner->f0C & 1)) {
-            func_80032488(rec_bytes);
+            Actor_anim_tick_b(rec_bytes);
         }
         if (((StgRec *)rec_bytes)->f0D > 0) {
             links[0] = (StgRec *)Nearobj_lookup_id(((StgRec *)rec_bytes)->f0D);
@@ -1779,7 +1779,7 @@ void St1d_defer_record_3C0_free_DD38(u8 *rec) {
 
 /* When f80 <= 0x120000 (unsigned) or the halfword Game_stage is 0x21D, sets f08 = 1, f09 = 5,
  * state = 0, fAC = 6, calls Actor_anim_select_yaw_pose(rec, 6, 0) and sets mask 0x40 of fCA; otherwise calls
- * func_80032488. Then, when f03 == 2, f15E = -0x8000 and the bytes at +0x64..+0x66 = 0. */
+ * Actor_anim_tick_b. Then, when f03 == 2, f15E = -0x8000 and the bytes at +0x64..+0x66 = 0. */
 void St1d_wait_actor_f80_or_area_2(u8 *h) {
     StgRec *rec = (StgRec *)h;
     StgBytes64 *channels;
@@ -1795,7 +1795,7 @@ void St1d_wait_actor_f80_or_area_2(u8 *h) {
         Actor_anim_select_yaw_pose((u8 *)rec, 6, 0);
         rec->fCA |= 0x40;
     } else {
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
     if (rec->f03 == 2) {
         *(s16 *)&rec->f15E = -0x8000;
@@ -2421,8 +2421,8 @@ void Stg_actor_face_player_fadeout_alt(StgRec *r) {
 /* Per-frame step of a stage object of this overlay (an entry of the object table, handler table Subcity_alt_hop_states indexed by the state byte +0xA): runs the state
  * handler, then for a record of type 2 (byte +3) fades its colour halfword f15E: three bytes at +0x64..+0x66 hold the 5-bit red, green and blue levels, the colour is
  * built from them and red and green drop by 4 per frame; when red goes negative both are cleared and bit 15 of the colour is set, which counts blue down by one per frame.
- * With blue at zero the colour is the bare bit 15 and the three bytes are cleared. Then the animation is ticked (func_80032488), the word at +0xC4 receives the
- * result of func_8004B414 and `ground_y` the height probe (func_80048E6C). Unless bit 6 of the byte +0xCA is set: `ground_y` exceeding the previous y (pos2.y) by 0x10 or more
+ * With blue at zero the colour is the bare bit 15 and the three bytes are cleared. Then the animation is ticked (Actor_anim_tick_b), the word at +0xC4 receives the
+ * result of Contact_move_actor and `ground_y` the height probe (Record_height_probe). Unless bit 6 of the byte +0xCA is set: `ground_y` exceeding the previous y (pos2.y) by 0x10 or more
  * switches the record to byte +9 = 5, state 0, animation 6 (once); otherwise the record is put on the ground (pos.y and the fixed-point y f20), and if it was in byte +9 = 5 and not
  * yet in state 2 it moves to state 2 with animation 7 and clears f74. `hit` is the group at +0xC4. The object is not known, so the function keeps its address name. */
 void Stg_actor_hop_step_alt(StgRec *obj) {
@@ -2462,9 +2462,9 @@ void Stg_actor_hop_step_alt(StgRec *obj) {
             }
         }
     }
-    func_80032488(obj);
-    hit->f0 = func_8004B414((u8 *)obj);
-    ground_y = func_80048E6C((u8 *)obj);
+    Actor_anim_tick_b(obj);
+    hit->f0 = Contact_move_actor((u8 *)obj);
+    ground_y = Record_height_probe((u8 *)obj);
     if (!(hit->f4.b.flags & 0x40)) {
         if (ground_y - ((StgMove *)obj)->pos2.y >= 0x10) {
             if (obj->f09 != 5) {

@@ -265,13 +265,13 @@ extern u32 St05_scene_cue_actor_handlers[];
 void St05_scene_cue_actor_run(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 St05_offset_actor_handlers[];
 void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 St05_offset_actor_mode_handlers[];
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void St05_defer_record_3C0_free_BE44(StgRec *arg0);
 void St05_step_offset_actor_animation_21(StgRec *arg0);
@@ -286,9 +286,9 @@ void St05_defer_record_3C0_free_C644(StgRec *h);
 /* Switch on state. Case 0: fAC = 0x25, f44 = -0xB, f46 = -0x18, f110 = 7, state += 1, the halfword at sub+4 = 4,
  * the halfword at sub+8 = 0, clears mask 0x0008 of the halfword at sub+0, then falls into case 1. Case 1:
  * decrements the halfword at sub+4; when the result is 0 or 1 (as an s16): Actor_move_by_heading(rec, f44, f46, 0),
- * func_8004B414(rec) and return; when it is >= 2: nothing; when it went negative: sub+4 = 0xB, fAC = 0x26, state
+ * Contact_move_actor(rec) and return; when it is >= 2: nothing; when it went negative: sub+4 = 0xB, fAC = 0x26, state
  * += 1 and falls into case 2. Case 2: t = the halfword at sub+4 minus 1, stored back; f46 = (8 - t) * 8;
- * Actor_move_by_heading(rec, f44 * 0x10, (s32)((8 - t) << 0x13) >> 0xC, 0); with v = func_8004B414(rec): v == 0 returns;
+ * Actor_move_by_heading(rec, f44 * 0x10, (s32)((8 - t) << 0x13) >> 0xC, 0); with v = Contact_move_actor(rec): v == 0 returns;
  * otherwise mask 0xF00 of v sets f44 = 0, and when mask 0x1000 of v is set and the halfword at sub+4 is <= 0:
  * sub+4 = 0x26, fAC = 0x27, state += 1 and return. Case 3: decrements the halfword at sub+4; when it goes
  * negative: sub+4 = 0x11, fAC = 0x28, state += 1 and falls into case 4. Case 4: decrements the halfword at sub+4;
@@ -327,7 +327,7 @@ void St05_step_one_shot_hop(StgRec *h) {
             /* NEEDED (formlint): cast `(s16)` removed (expression): 10 differing lines, size 504 -> 508 B. */
             if ((s16)initial_countdown < 2) {
                 Actor_move_by_heading((u8 *)h, h->vel_x, h->vel_y, 0);
-                func_8004B414((u8 *)h);
+                Contact_move_actor((u8 *)h);
                 return;
             }
         } else {
@@ -341,7 +341,7 @@ void St05_step_one_shot_hop(StgRec *h) {
             sub->f4 = move_countdown;
             h->vel_y = vertical_step * 8;
             Actor_move_by_heading((u8 *)h, h->vel_x * 0x10, (s32)((u32)vertical_step << 0x13) >> 0xC, 0);
-            hit_flags = func_8004B414((u8 *)h);
+            hit_flags = Contact_move_actor((u8 *)h);
             if (hit_flags != 0) {
                 if (hit_flags & 0xF00) {
                     h->vel_x = 0;
@@ -446,7 +446,7 @@ void St05_step_two_bounce_leap(StgRec *obj) {
     case 2:
         Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
         obj->vel_y = obj->vel_y + obj->accel_y;
-        result = func_8004B414((u8 *)obj);
+        result = Contact_move_actor((u8 *)obj);
         if (result != 0) {
             if (result & 0xF00) {
                 obj->f56 = (obj->f56 + 0x800) & 0xFFF;
@@ -509,8 +509,8 @@ void St05_steer_with_ground_limit(StgRec *rec) {
         result = Bearing_step_yaw((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, 0x18);
         rec->f56 = ((u16)rec->f56 + result) & 0xFFF;
         Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
-        collision_flags = func_8004B414((u8 *)rec);
-        result = func_80048E6C((u8 *)rec);
+        collision_flags = Contact_move_actor((u8 *)rec);
+        result = Record_height_probe((u8 *)rec);
         rec->pos.y = result;
         rec->f20 = (u32)result << 16;
         if ((collision_flags & 0xF00) != 0 || rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x11) {
@@ -534,7 +534,7 @@ void St05_steer_with_ground_limit(StgRec *rec) {
  * step that starts negative: negative Y is up), falls as the step grows and lands on the floor with animation 0x23 and sound 0xD8;
  * St05_step_low_hop is the same hop with a smaller rise. */
 /* A four-state attack handler of the st05 boss (the twin of St05_step_one_shot_hop with animation 0x21..0x23): state 0 sets animation 0x21, the step f44 = 0x12 / f46 = -0x40,
- * the group 7, the countdown sub.f4 = 4 and clears flag bit 3; state 1 counts sub.f4 down and moves the object (Actor_move_by_heading, func_8004B414) on its last two
+ * the group 7, the countdown sub.f4 = 4 and clears flag bit 3; state 1 counts sub.f4 down and moves the object (Actor_move_by_heading, Contact_move_actor) on its last two
  * ticks, then reloads it with 12 and goes to animation 0x22; state 2 moves it with a step that grows as the countdown runs (f46 = (4 - f4) * 8), zeroes f44 on
  * a wall hit (bits 0xF00) and, on a floor hit (bit 0x1000) once the countdown is spent, reloads it with 0x12, goes to animation 0x23 and plays sound 0xD8;
  * state 3 counts sub.f4 down and then goes to group 6 with flag bits 0 and 3 set. */
@@ -560,7 +560,7 @@ void St05_step_high_hop(StgRec *h) {
         if (--sub->f4 >= 0) {
             if (sub->f4 < 2) {
                 Actor_move_by_heading((u8 *)h, h->vel_x, h->vel_y, 0);
-                func_8004B414((u8 *)h);
+                Contact_move_actor((u8 *)h);
                 return;
             }
             break;
@@ -575,7 +575,7 @@ void St05_step_high_hop(StgRec *h) {
         sub->f4 = cnt;
         h->vel_y = step * 8;
         Actor_move_by_heading((u8 *)h, h->vel_x * 0x10, (s32)((u32)step << 0x13) >> 0xC, 0);
-        hit = func_8004B414((u8 *)h);
+        hit = Contact_move_actor((u8 *)h);
         if (hit != 0) {
             if (hit & 0xF00) {
                 h->vel_x = 0;
@@ -762,8 +762,8 @@ void Hit_queue_test(u8 *, s32, s32, u32);
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
- * mode handler St05_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (Actor_anim_select_yaw_pose) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row St05_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
+ * mode handler St05_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (Record_height_probe) unless bit 0x20 of f0D is set, starts the new animation (Actor_anim_select_yaw_pose) when fAC
+ * changed or else steps the current one (Actor_anim_tick_b), draws with the three words of the row St05_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (Hit_queue_test) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -784,7 +784,7 @@ void Stg_near_actor_step(StgRec *actor) {
         }
         PS1_FN(StgFn, St05_near_actor_mode_handlers[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
-            ground_y = func_80048E6C((u8 *)actor);
+            ground_y = Record_height_probe((u8 *)actor);
             actor->pos.y = ground_y;
             actor->f20 = (u32)ground_y << 16;
         }
@@ -792,7 +792,7 @@ void Stg_near_actor_step(StgRec *actor) {
         if (actor->prev_anim_id != animation) {
             Actor_anim_select_yaw_pose((u8 *)actor, animation, 0);
         } else {
-            func_80032488(actor);
+            Actor_anim_tick_b(actor);
         }
         if (actor->f00 & 2) {
             Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);

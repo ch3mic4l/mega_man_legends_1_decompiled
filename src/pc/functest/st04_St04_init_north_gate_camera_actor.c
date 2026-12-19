@@ -36,7 +36,7 @@ static s32 floor_probe(u8 *p) {
 void functest_st04_St04_init_north_gate_camera_actor(void) {
     static const s32 heights[] = {0, 1, -1, 0x7FFF, -0x8000, 0x12345678, (s32)0xFFFF8001u};
     unsigned h, seed, i;
-    ft_gen_hook = call; ft_hook_func_80048E6C = floor_probe;
+    ft_gen_hook = call; ft_hook_Record_height_probe = floor_probe;
     for (h = 0; h < sizeof(heights) / sizeof(*heights); h++) for (seed = 0; seed < 4; seed++) {
         for (i = 0; i < sizeof(bytes); i++) expected[i] = (u8)(i * 43 + seed * 71);
         memcpy(bytes, expected, sizeof(bytes)); height = heights[h]; phase = 0;
@@ -44,5 +44,5 @@ void functest_st04_St04_init_north_gate_camera_actor(void) {
         st04__St04_init_north_gate_camera_actor((StgRec *)(bytes + 16));
         FT_CHECK(phase == 3 && memcmp(bytes, expected, sizeof(bytes)) == 0);
     }
-    ft_gen_hook = NULL; ft_hook_func_80048E6C = NULL;
+    ft_gen_hook = NULL; ft_hook_Record_height_probe = NULL;
 }

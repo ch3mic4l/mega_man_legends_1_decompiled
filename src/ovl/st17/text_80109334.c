@@ -69,7 +69,7 @@ void Stg_start_second_script_cursor_f(void *arg0, StgInitB *arg1, s32 arg2);
 void Stg_step_model_row_script_pair_2A_40_b(u8 *, void *);
 void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 extern u8 D_800C4C48[];
 
 /* Group 0xB mode 2 saves the transform and updates two byte-script cursors.
@@ -194,7 +194,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
         Actor_anim_select_yaw_pose((u8 *)obj, a, t->f02);
         return;
     }
-    func_80032488(obj);
+    Actor_anim_tick_b(obj);
 }
 
 extern u32 St17_first_script_cursor_scripts_f[];
@@ -376,7 +376,7 @@ void St17_group_0B_step_timed_text(ObjHdr *h) {
             St17_text_pair_select_second_c(cur, 0);
             Actor_anim_select_yaw_pose((u8 *)obj, 5, 0);
         } else if ((u32)(D_800C4C58 - 0x16) < 0x28 || D_800C4C58 >= 0x1AF) {
-            func_80032488(obj);
+            Actor_anim_tick_b(obj);
         }
         switch (*(s32 *)(scene + 0x10)) { /* PS1-layout: the word at +0x10 of the scene record is D_800C4C58 */
         case 0x14:
@@ -417,7 +417,7 @@ void St17_group_0B_actor_update(ObjHdr *h) {
 
     PS1_FN(StgFn, St17_group_0B_actor_handlers[obj->f09])(obj);
     if (obj->f0D == 0) {
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
     }
     Stg_step_model_row_halfword_script_pair_2A_40(obj, tab);
 }
@@ -790,7 +790,7 @@ void St17_step_orbit_actor(StgRec *actor) {
     if ((u8)actor->anim_id != actor->prev_anim_id) {
         Actor_anim_select_yaw_pose((u8 *)actor, (u8)actor->anim_id, 0);
     } else {
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
     }
     if ((actor->f08 != 2) && (actor->f09 != 3)) {
         St17_orbit_actor_append_near_points(actor);
@@ -1589,7 +1589,7 @@ void St17_spawn_orbit_homing_shot(StgRec *actor) {
 void St17_step_cursor_effect_group_and_anim(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     St17_step_cursor_effect_group(record_bytes);
-    func_80032488(record_bytes);
+    Actor_anim_tick_b(record_bytes);
 }
 
 /* Kind 0x0F keeps the glow spark group handle and nine source vectors at +0x440.
@@ -1627,7 +1627,7 @@ void St17_step_scene_actor(ObjHdr *h) {
     if ((u8)obj->anim_id != obj->prev_anim_id) {
         Actor_anim_select_yaw_pose((u8 *)obj, (u8)obj->anim_id, obj->f0D);
     } else {
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
     }
     St17_copy_scene_actor_spark_points(obj, &((St17SceneSparkActor *)obj)->spark);
 }

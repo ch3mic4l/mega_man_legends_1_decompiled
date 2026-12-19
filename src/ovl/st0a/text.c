@@ -1151,7 +1151,7 @@ void Stg_hopper_init(u8 *h) {
     Stg_actor_shadow_step((u8 *)obj);
 }
 
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 s32 Stg_actor_shadow_take_hit(StgRec *arg0);
 extern u32 St0a_shadow_actor_mode_handlers[];
@@ -1189,7 +1189,7 @@ void Stg_actor_shadow_step(u8 *object) {
     if (actor->prev_anim_id != (u8)actor->anim_id)
         Actor_anim_select_yaw_pose((u8 *)actor, (u8)actor->anim_id, 0);
     else
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
     if (actor->f00 & 2)
         Shadow_queue_actor((u8 *)actor, 0x30, 0x200, 0);
     if ((actor->f00 & 1) && (tail->control.flags & 2)) {
@@ -1233,8 +1233,8 @@ void Stg_hopper_wait_hit(StgRec *obj) {
 }
 
 /* Steps on state with the halfword counter f4 of the sub-record (+0x348). State 0 sets fAC 0x21, f44 0xD, f46 -0x18, f110 7, f4 4, f8 0, clears flags mask 8 and falls into 1.
- * State 1 counts f4 down; while it is 0 or more it calls Actor_move_by_heading and func_8004B414 once it is below 2 and returns; when negative it sets f4 7, fAC 0x22, adds 1 to state
- * and falls into 2. State 2 counts f4 down, sets f46 to 8 * (4 - f4) and moves with Actor_move_by_heading (f44 * 0x10, the rise); on a hit from func_8004B414 mask 0xF00 clears f44 and mask 0x1000 with f4 at most 0 sets
+ * State 1 counts f4 down; while it is 0 or more it calls Actor_move_by_heading and Contact_move_actor once it is below 2 and returns; when negative it sets f4 7, fAC 0x22, adds 1 to state
+ * and falls into 2. State 2 counts f4 down, sets f46 to 8 * (4 - f4) and moves with Actor_move_by_heading (f44 * 0x10, the rise); on a hit from Contact_move_actor mask 0xF00 clears f44 and mask 0x1000 with f4 at most 0 sets
  * f4 0x12, fAC 0x23 and advances. State 3 counts f4 down and, once negative, sets f110 6 and flags mask 0x109.
  * Mode 1 of the hopping actor's five-entry mode table St0a_shadow_actor_mode_handlers: a short, flat hop forward, landing on a hit (mask 0x1000). */
 void Stg_hopper_hop_short(StgRec *obj) {
@@ -1260,7 +1260,7 @@ void Stg_hopper_hop_short(StgRec *obj) {
         if ((s16)countdown >= 0) {
             if ((s16)countdown < 2) {
                 Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
-                func_8004B414((u8 *)obj);
+                Contact_move_actor((u8 *)obj);
             }
             return;
         }
@@ -1273,7 +1273,7 @@ void Stg_hopper_hop_short(StgRec *obj) {
         sub->f4 = next_countdown;
         obj->vel_y = rise * 8;
         Actor_move_by_heading((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)rise << 19) >> 12, 0);
-        hit = func_8004B414((u8 *)obj);
+        hit = Contact_move_actor((u8 *)obj);
         if (hit != 0) {
             if (hit & 0xF00) {
                 obj->vel_x = 0;
@@ -1296,10 +1296,10 @@ void Stg_hopper_hop_short(StgRec *obj) {
     }
 }
 
-s32 func_8004B414(u8 *);
+s32 Contact_move_actor(u8 *);
 
 /* Steps on state with the halfword counter f4 of the sub-record (+0x348), as Stg_hopper_hop_short does. State 0 sets fAC 0x25, f44 -0xB, f46 -0x18, f110 7, f4 4, f8 0, clears
- * flags mask 8 and falls into 1. State 1 counts f4 down, calls Actor_move_by_heading and func_8004B414 while it is 0 or 1, and once negative sets f4 0xB, fAC 0x26, advances
+ * flags mask 8 and falls into 1. State 1 counts f4 down, calls Actor_move_by_heading and Contact_move_actor while it is 0 or 1, and once negative sets f4 0xB, fAC 0x26, advances
  * and falls into 2. State 2 counts f4 down, sets f46 to 8 * (8 - f4), moves with Actor_move_by_heading and on a hit with mask 0xF00 clears f44; a hit with mask 0x1000 and f4 at most 0 sets
  * f4 0x26, fAC 0x27 and advances. State 3 counts f4 down and, once negative, sets f4 0x11, fAC 0x28, advances and falls into 4, which counts f4 down and, once negative,
  * sets flags mask 0x109 and f110 6. */
@@ -1331,7 +1331,7 @@ void Stg_hopper_hop_back(StgRec *obj) {
         if ((s16)countdown >= 0) {
             if ((s16)countdown < 2) {
                 Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
-                func_8004B414((u8 *)obj);
+                Contact_move_actor((u8 *)obj);
             }
             return;
         }
@@ -1345,7 +1345,7 @@ void Stg_hopper_hop_back(StgRec *obj) {
         sub->f4 = next_countdown;
         obj->vel_y = rise * 8;
         Actor_move_by_heading((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)rise << 0x13) >> 0xC, 0);
-        hit = func_8004B414((u8 *)obj);
+        hit = Contact_move_actor((u8 *)obj);
         if (hit != 0) {
             if (hit & 0xF00) {
                 obj->vel_x = 0;
@@ -1385,7 +1385,7 @@ extern u8 St0a_hopper_puff_points[4][4];
 /* Steps on state and always ends by setting f15E to 0x190C. State 4 with the word at +0x35C lacking mask 0x20000000 waits for f4 to equal St0a_hopper_puff_frames[f0B] and, while the
  * halfword at +0x34 of the sub-record is below 3, makes up to four Pool_take_small_effect effect records (kind 3, 0x83, positions from f180[St0a_hopper_puff_points[f0B][i]]) and adds 1 to f0B (mod 4);
  * f4 then counts up mod 0x40. With the mask set it takes f56 from Bearing_turn_quadrant, clears the state/f0B halfword and falls into state 0, which sets fAC 4, f44 0x100, f46 -0x300, f4E 0x80, f110 7,
- * clears f0B, f4 and f8, plays sound 0xA2, advances and falls into 1 and 2. Those move with Actor_move_by_heading, add f4E to f46 and read func_8004B414; a hit with mask 0xF00 adds 0x800 to f56,
+ * clears f0B, f4 and f8, plays sound 0xA2, advances and falls into 1 and 2. Those move with Actor_move_by_heading, add f4E to f46 and read Contact_move_actor; a hit with mask 0xF00 adds 0x800 to f56,
  * one with mask 0x1000 plays sound 0xDA,
  * sets f44 0x60, f46 -0x200 and advances; only while flags mask 0x40 is clear does it also set that mask, add 1 to the
  * +0x34 halfword and call Stage_pickup_drop_row (when mask 0x80 was already set and the halfword is below 3), then set mask
@@ -1449,7 +1449,7 @@ void Stg_hopper_bounce_drop(StgRec *r) {
     case 2:
         Actor_move_by_heading((u8 *)r, r->vel_x, r->vel_y, 0);
         r->vel_y = r->vel_y + r->accel_y;
-        ret = func_8004B414((u8 *)r);
+        ret = Contact_move_actor((u8 *)r);
         if (ret != 0) {
             if (ret & 0xF00) {
                 r->f56 = (r->f56 + 0x800) & 0xFFF;
@@ -1484,7 +1484,7 @@ void Stg_hopper_bounce_drop(StgRec *r) {
 }
 
 /* Steering step (state 0 first sets f44 = 0xC0, f66 = 0x18, fAC = 9): turns f56 toward the player (Bearing_step_yaw), moves by f44 and sets
- * pos.y / f20 from the ground height (func_80048E6C). A wall hit (mask 0xF00) or a height change over 0x10 from pos2 restores pos and fix
+ * pos.y / f20 from the ground height (Record_height_probe). A wall hit (mask 0xF00) or a height change over 0x10 from pos2 restores pos and fix
  * and half-turns. When the low nine bits of the sub f2/cnt halfword are 0 it sets f09 = 1 and clears state and f0B. */
 /* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s2 at entry (addiu s2, s1, 0x348) and keeps it across the four calls for its one
  * read (lhu 0x2(s2), the f2/cnt halfword: STG_GET_BYTE_PAIR_HALF, user 2026-11-10 question 31); tail is a real member's own type.
@@ -1506,8 +1506,8 @@ void Stg_hopper_chase_player(StgRec *rec) {
     case 1:
         rec->f56 = ((u16)rec->f56 + Bearing_step_yaw((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, 0x18)) & 0xFFF;
         Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
-        hit = func_8004B414((u8 *)rec);
-        height = func_80048E6C((u8 *)rec);
+        hit = Contact_move_actor((u8 *)rec);
+        height = Record_height_probe((u8 *)rec);
         rec->pos.y = height;
         rec->f20 = (u32)height << 16;
         /* pos.y is read again at each use, as the asm does (lh after the store); a local copy: 10 lines off, 388 -> 392 B (formlint) */
@@ -1598,7 +1598,7 @@ typedef void StgFnScene(StgRec *, u8 *, s16 *);
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
  * position and rotation, copies fAC to fAD, runs the state handler St0a_woods_scene_actor_subtype_handlers[f03] with the scene record D_800C4C48 and the
- * tail at +0x348, then restarts the animation when fAC changed (Actor_anim_select_yaw_pose) or steps it (func_80032488). */
+ * tail at +0x348, then restarts the animation when fAC changed (Actor_anim_select_yaw_pose) or steps it (Actor_anim_tick_b). */
 void St0a_step_woods_scene_actor(ObjHdr *h) {
     u8 anim; /* a u8 local: as a u32 or an s32, 1 differing line (formlint) */
 
@@ -1611,7 +1611,7 @@ void St0a_step_woods_scene_actor(ObjHdr *h) {
     if (anim != ((StgRec *)h)->prev_anim_id) {
         Actor_anim_select_yaw_pose((u8 *)h, anim, 0);
     } else {
-        func_80032488((StgRec *)h);
+        Actor_anim_tick_b((StgRec *)h);
     }
 }
 

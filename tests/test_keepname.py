@@ -17,7 +17,7 @@ void Stg_actor_hop_step(StgRec *rec, s32 mode) {
     u8 *blk;
     s32 i, n = 2;
     blk = (u8 *)rec + 0xC4; /* PS1-layout */
-    *(s32 *)blk = func_8004B414((u8 *)rec);
+    *(s32 *)blk = Contact_move_actor((u8 *)rec);
     for (i = 0; i < n; i++) {
         if (!(blk[6] & 0x40)) {
             return;

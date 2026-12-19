@@ -173,7 +173,7 @@ s32 Stg_walker_check_player_behind(StgRec *r);
 void Scene_add_fade_step(s32);
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 s32 Math_distance_3s16_rec(u8 *, u8 *);
-s32 func_8004B414(u8 *);
+s32 Contact_move_actor(u8 *);
 
 /* The per-frame step of a walking stage object (the same handler in six overlays; the object is unknown). It sends the object to state 6 when bit 0x20000000
  * of its flag word (sub->fC) is set and to state 4 when the hit check says so; otherwise it stores the distance to the player (sub->dist) and runs the sub-state f09:
@@ -224,7 +224,7 @@ void Stg_walker_step(StgRec *obj) {
             }
         }
         Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
-        hit = func_8004B414((u8 *)obj);
+        hit = Contact_move_actor((u8 *)obj);
         Stg_walker_fall_to_ground(obj, hit);
         limit = obj->f0D;
         if (limit != 0 && limit < (Math_distance_3s16_rec((u8 *)&obj->pos, (u8 *)&sub->target) >> 7)) {
@@ -275,7 +275,7 @@ void Stg_walker_step(StgRec *obj) {
         }
     case 15:
         Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
-        Stg_walker_fall_to_ground(obj, func_8004B414((u8 *)obj));
+        Stg_walker_fall_to_ground(obj, Contact_move_actor((u8 *)obj));
         sub->countdown = sub->countdown - 1;
         if (sub->countdown == 0) {
             obj->f09 = 0;
@@ -397,7 +397,7 @@ extern s16 D_800B5206[];
 
 /* Actor state machine (state 0: init, then 1): while the sub-record flag 0x2000000 is set it snaps the position back and stops;
  * else it moves by f44, slows f44 by the decay at sub+0x1C, snaps the position back when it is over 0x1000 from the target,
- * and resets to state 0 when fA7 < 0. Calls Actor_move_by_heading, func_8004B414, Contact_reflect_speed, Math_distance_3s16_rec, Stg_walker_fall_to_ground.
+ * and resets to state 0 when fA7 < 0. Calls Actor_move_by_heading, Contact_move_actor, Contact_reflect_speed, Math_distance_3s16_rec, Stg_walker_fall_to_ground.
  * Slot 6 of the walker's state table (Stg_walker_run dispatches it); Stg_walker_step selects it when bit 0x20000000 of the word at +0x354 is set. Case 0 takes the player's heading (D_800B5206 = Player_work f56) and speed 0x200, slowed by 0x18 a frame; at fA7 < 0 it returns to slot 1. */
 void Stg_walker_slide_on_player_heading(StgRec *rec) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
@@ -428,7 +428,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
             break;
         }
         Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
-        contact = func_8004B414((u8 *)rec);
+        contact = Contact_move_actor((u8 *)rec);
         if (contact != 0) {
             Contact_reflect_speed((SVECTOR *)((u8 *)rec + 0x44) /* PS1-layout */, contact);
         }
@@ -475,7 +475,7 @@ PS1_LAYOUT(St10Tail348, 0x2C);
  * Case 1: pl->f448 = 0x30, f09++, then continues into case 2.
  * Case 2: when Fade_timer is 0: Player_post_request(&pos, 2, 0, 5); f44 = 0x200; f56 = 0xA8C; f00 |= 2; t->f4 = 0xB4; pos, pos2 and t->pos = pl->pos; fix, fix2 = pl->fix; pos.y -= 0x32; f09++.
  * Case 3: t->f4--, and when it reaches 0 f09++; continues into case 4.
- * Case 4: Actor_move_by_heading(obj, f44, 0, 0); Stg_walker_fall_to_ground(obj, func_8004B414(obj)); when D_800987B0[0] is 0: Actor_work_clear(pl), pl->f00 |= 2, Sce_flag_set(0x239), f08 = 1, f09 = 0.
+ * Case 4: Actor_move_by_heading(obj, f44, 0, 0); Stg_walker_fall_to_ground(obj, Contact_move_actor(obj)); when D_800987B0[0] is 0: Actor_work_clear(pl), pl->f00 |= 2, Sce_flag_set(0x239), f08 = 1, f09 = 0.
  * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *obj) {
     St10Tail348 *t = (St10Tail348 *)((u8 *)obj + 0x348); /* PS1-layout */
@@ -518,7 +518,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         /* fallthrough */
     case 4:
         Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
-        Stg_walker_fall_to_ground(obj, func_8004B414((u8 *)obj));
+        Stg_walker_fall_to_ground(obj, Contact_move_actor((u8 *)obj));
         if (D_800987B0[0] == 0) {
             Actor_work_clear((u8 *)pl);
             pl->f00 |= 2;
@@ -576,9 +576,9 @@ s32 Stg_walker_wait_select(StgRec *obj) {
     return 0;
 }
 
-/* h = func_80048E6C(obj). When hit_flags does not have mask 0x1000: f46 += 4, pos.y += f46 and, when pos.y (halfword) is still not above h, that is all; when it is above h, or when hit_flags has mask 0x1000, pos.y = h and f46 = 0. Finally f20 = pos.y << 16. */
+/* h = Record_height_probe(obj). When hit_flags does not have mask 0x1000: f46 += 4, pos.y += f46 and, when pos.y (halfword) is still not above h, that is all; when it is above h, or when hit_flags has mask 0x1000, pos.y = h and f46 = 0. Finally f20 = pos.y << 16. */
 void Stg_walker_fall_to_ground(StgRec *obj, u32 hit_flags) {
-    s32 h = func_80048E6C((u8 *)obj);
+    s32 h = Record_height_probe((u8 *)obj);
     /* NEEDED (formlint plain variants): local d: u16 -> u32: 1 differing lines. local d: u16 ->
      * s32: 1 differing lines.
      */

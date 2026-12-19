@@ -265,13 +265,13 @@ extern u32 St05_scene_cue_actor_handlers[];
 void St05_scene_cue_actor_run(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 St05_offset_actor_handlers[];
 void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 St05_offset_actor_mode_handlers[];
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void St05_defer_record_3C0_free_BE44(StgRec *arg0);
 void St05_step_offset_actor_animation_21(StgRec *arg0);
@@ -483,11 +483,11 @@ void St05_update_objcall_counter_object(ObjHdr *h) {
 }
 
 void Table_lookup_entry_stage(u8 *, u8 *);
-s32 func_80048E6C(u8 *);
+s32 Record_height_probe(u8 *);
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 
 /* Step 0 of the St05_objcall_counter_object_handlers table (St05_update_objcall_counter_object runs it with the counter record at +0x348): marks the record live, scale 0x200
- * and colour 0x4210, f78 = 0, adds func_80048E6C's result less 0x4C0 to pos.y and sets the 16.16 f20 from it,
+ * and colour 0x4210, f78 = 0, adds Record_height_probe's result less 0x4C0 to pos.y and sets the 16.16 f20 from it,
  * sets the counter's accumulator to 0x88000 and its step to 0, starts animation 0 and steps f08. `owner` is not read. */
 void St05_init_scene_actor_vertical_motion(StgRec *obj, StgRec *owner, StgCnt *motion) {
     s32 start_y;
@@ -499,7 +499,7 @@ void St05_init_scene_actor_vertical_motion(StgRec *obj, StgRec *owner, StgCnt *m
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = 0;
-    ground = func_80048E6C((u8 *) obj); /* called before pos.y is read, as in the asm */
+    ground = Record_height_probe((u8 *) obj); /* called before pos.y is read, as in the asm */
     /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line (lh for the asm's lhu). */
     start_y = (u16)obj->pos.y + ground - 0x4C0;
     obj->pos.y = start_y;
@@ -512,7 +512,7 @@ void St05_init_scene_actor_vertical_motion(StgRec *obj, StgRec *owner, StgCnt *m
 
 /* While motion f04 > 0x8000: pos.y += f04 >> 16, f20 += f04, motion f00++ and at 0x10 motion f00 = 0, f04 -= 0x8000. Otherwise, when owner f09 == 4 and owner f10 >= 0x79: motion f08 = 0, f0A = 0xE, f0C = 0, obj f08++.
  * Counter storage wraps at 16 bits; the signed halfword comparison controls the 16-tick reset.
- * Then func_80032488 (always). */
+ * Then Actor_anim_tick_b (always). */
 void St05_step_scene_actor_vertical_coast(StgRec *obj, StgRec *owner, StgCnt *motion) {
     s32 vertical_speed;
     u32 counter;
@@ -534,7 +534,7 @@ void St05_step_scene_actor_vertical_coast(StgRec *obj, StgRec *owner, StgCnt *mo
         motion->f0C = 0;
         obj->f08 = obj->f08 + 1;
     }
-    func_80032488(obj);
+    Actor_anim_tick_b(obj);
 }
 
 
@@ -597,12 +597,12 @@ void St05_step_scene_actor_counter_fall(StgRec *obj, StgRec *scene, StgCnt *grou
 }
 
 
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 
 /* Mode 4 of St05_objcall_counter_object_handlers, run by St05_update_objcall_counter_object with the +0x348 counter group as `motion`: moves the
  * object vertically by the counter's speed each frame and adds 0x8000 to the speed every 5 frames (the sign of the
  * speed is not traced, so the name says neither up nor down), then steps the animation.
- * The halfword at +0x16 -= the halfword at motion +6; f20 -= motion f04; motion f00++ and at 5: motion f00 = 0, f04 += 0x8000. Then func_80032488. */
+ * The halfword at +0x16 -= the halfword at motion +6; f20 -= motion f04; motion f00++ and at 5: motion f00 = 0, f04 += 0x8000. Then Actor_anim_tick_b. */
 void St05_step_vertical_accelerate(StgRec *obj, StgRec *owner, StgCnt *motion) {
     u32 counter;
     s32 vertical_step;
@@ -617,7 +617,7 @@ void St05_step_vertical_accelerate(StgRec *obj, StgRec *owner, StgCnt *motion) {
         motion->f00 = 0U;
         motion->f04 = (s32) (motion->f04 + 0x8000);
     }
-    func_80032488(obj);
+    Actor_anim_tick_b(obj);
 }
 
 extern u32 St05_objcall_mode_object_handlers[];
@@ -625,7 +625,7 @@ extern u32 St05_objcall_mode_object_handlers[];
 /* Per-frame step of a stage object that has a mode handler table (St05_objcall_mode_object_handlers, indexed by the byte at +0x08; St05_init_mode_actor_anim_9 is the first entry): remembers the
  * animation number (+0xAC into +0xAD), copies the position (+0x14), the fixed-point position (+0x1C) and the heading (+0x54) to their previous-frame
  * copies, sets the colour halfword (+0x15E) to 0x4210 and the halfword at +0x34A to a random number, and calls the mode's handler. Then the
- * animation is restarted (Actor_anim_select_yaw_pose, with 0 for the sub-frame) if the handler changed the number, stepped (func_80032488) if the flag 1 of
+ * animation is restarted (Actor_anim_select_yaw_pose, with 0 for the sub-frame) if the handler changed the number, stepped (Actor_anim_tick_b) if the flag 1 of
  * the group at +0x348 is set, and otherwise restarted at the byte +0xA4; last a shadow is queued (Shadow_queue_actor, 0x30, 0x200). Called through the
  * object call table by Actor_step_pool_20. What the object is in the game is not known. */
 void St05_update_objcall_mode_object(ObjHdr *h) {
@@ -641,7 +641,7 @@ void St05_update_objcall_mode_object(ObjHdr *h) {
     if (obj->prev_anim_id != (u8)obj->anim_id) {
         Actor_anim_select_yaw_pose((u8 *)obj, (u8)obj->anim_id, 0);
     } else if (obj->sub.flags & 1) {
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
     } else {
         Actor_anim_select_yaw_pose((u8 *)obj, obj->prev_anim_id, obj->fA4);
     }
@@ -751,7 +751,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
 
 extern u8 St05_talk_npc_collision_bounds[];
 /* Init of a stage object (kind not known): mask 0x02 of f00, Table_lookup_entry_stage, the scale words and colour 0x4210, f64 = 0x40,
- * f78 = St05_talk_npc_collision_bounds, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
+ * f78 = St05_talk_npc_collision_bounds, the object put on the ground (Record_height_probe, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
  * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c Stg_talk_npc_setup and st08 Stg_talk_npc_setup.
  * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
 void Stg_talk_npc_setup(StgRec *obj) {
@@ -766,7 +766,7 @@ void Stg_talk_npc_setup(StgRec *obj) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(St05_talk_npc_collision_bounds);
-    height = func_80048E6C((u8 *)obj);
+    height = Record_height_probe((u8 *)obj);
     obj->pos.y = height;
     obj->f20 = (u32)(s32)(s16)height << 0x10;
     obj->f360 = 0xA;

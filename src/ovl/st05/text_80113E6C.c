@@ -265,13 +265,13 @@ extern u32 St05_scene_cue_actor_handlers[];
 void St05_scene_cue_actor_run(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 St05_offset_actor_handlers[];
 void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 St05_offset_actor_mode_handlers[];
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void St05_defer_record_3C0_free_BE44(StgRec *arg0);
 void St05_step_offset_actor_animation_21(StgRec *arg0);
@@ -380,7 +380,7 @@ void St05_defer_record_3C0_free_00BC(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void St05_step_raid_actor_animation_13(StgRec *arg0);
 extern u32 St05_objcall_counter_object_handlers[];
-s32 func_80048E6C(u8 *);
+s32 Record_height_probe(u8 *);
 typedef struct {
     u16 f00;
     s32 f04;
@@ -1665,7 +1665,7 @@ extern u32 St05_leash_obj_handlers[];
 typedef void StgFnW(StgRec *, u32);
 
 /* Per-frame wrapper of the stage object St05_pool_20_kind_4E_subhandlers names (the st03 Stg_leash_obj_run body): keeps last frame's position, fix and turn (pos2, fix2,
- * rot2), runs the state handler St05_leash_obj_handlers[f08], the shadow (Shadow_queue_actor, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488.
+ * rot2), runs the state handler St05_leash_obj_handlers[f08], the shadow (Shadow_queue_actor, size 0xC) while flag bit 1 is set, and from the second frame on Actor_anim_tick_b.
  * The leashed object's per-frame wrapper (entry of St05_pool_20_kind_4E_subhandlers): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *h) {
     /* the record is viewed through a cast at each use (a StgRec * local copy of h: 12 differing lines, 240 -> 252 B) */
@@ -1677,7 +1677,7 @@ void Stg_leash_obj_run(ObjHdr *h) {
         Shadow_queue_actor((u8 *)h, 0xC, 0x200, 0);
     }
     if (((StgRec *)h)->f0B != 0) {
-        func_80032488(h);
+        Actor_anim_tick_b(h);
     } else {
         ((StgRec *)h)->f0B++;
     }
@@ -1698,7 +1698,7 @@ void Stg_leash_obj_init(StgRec *rec) {
     STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
-    ground_y = func_80048E6C((u8 *)rec) - 0x64;
+    ground_y = Record_height_probe((u8 *)rec) - 0x64;
     rec->pos.y = ground_y;
     rec->f20 = (u32)(s32)ground_y << 0x10;
     ((StgLeashRec *)rec)->home = rec->pos;
@@ -1784,7 +1784,7 @@ void Stg_leash_obj_hover(StgRec *obj) {
     if (Map_test_point_outside(&obj->pos) != 0) {
         Pool_defer_class20_free((u8 *)obj);
     } else {
-        h = func_80048E6C((u8 *)obj);
+        h = Record_height_probe((u8 *)obj);
         lift = St05_ground_height_jitter[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
         if (obj->pos.y > h - 0x64) {
             obj->pos.y = h - 0x64 + lift;
@@ -2021,7 +2021,7 @@ void St05_step_support_choice_actor_face_player(StgRec *obj) {
 
 extern u32 St05_talk_npc_kind_handlers[];
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2. Calls St05_talk_npc_kind_handlers[f03](rec). When f00 & 2: Shadow_queue_actor(rec, 0x30, 0x200, 0). When f09 != 0: func_80032488(rec), else f09++. */
+/* Copies pos, fix and rot to pos2, fix2 and rot2. Calls St05_talk_npc_kind_handlers[f03](rec). When f00 & 2: Shadow_queue_actor(rec, 0x30, 0x200, 0). When f09 != 0: Actor_anim_tick_b(rec), else f09++. */
 void Stg_kind_dispatch_frame_update(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
@@ -2031,7 +2031,7 @@ void Stg_kind_dispatch_frame_update(ObjHdr *h) {
         Shadow_queue_actor((u8 *)h, 0x30, 0x200, 0);
     }
     if (((StgRec *)h)->f09 != 0) {
-        func_80032488(h);
+        Actor_anim_tick_b(h);
     } else {
         ((StgRec *)h)->f09++;
     }

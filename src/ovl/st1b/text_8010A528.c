@@ -625,12 +625,12 @@ void Stg_variant_state_dispatch(ObjHdr *h) {
     PS1_FN(StgFn, handlers[obj->f08])(obj);
 }
 
-/* f20 = func_8003AC24(Flutter_tile_script_node_keys[f03]). If f20 == 0: Pool_defer_classC0_free(rec), return. f0C = 0 if f03 == 0, 3 if f03 == 2, else 1. f0D = 0; f0E = the byte at the address in St1b_tile_scripts[f0C]; f08++. */
+/* f20 = Stage_hed_find_node(Flutter_tile_script_node_keys[f03]). If f20 == 0: Pool_defer_classC0_free(rec), return. f0C = 0 if f03 == 0, 3 if f03 == 2, else 1. f0D = 0; f0E = the byte at the address in St1b_tile_scripts[f0C]; f08++. */
 void Stg_tile_script_init(StgRec *obj) {
     s32 result;
     u8 *p;
 
-    result = func_8003AC24(Flutter_tile_script_node_keys[obj->f03]);
+    result = Stage_hed_find_node(Flutter_tile_script_node_keys[obj->f03]);
     obj->f20 = result;
     if (result == 0) {
         Pool_defer_classC0_free((u8 *)obj);
@@ -797,13 +797,13 @@ void St1b_dispatch_five_tile_animation(ObjHdr *hdr) {
 }
 
 /* Mode 0 of the five-tile animation (f08 table St1b_five_tile_animation_handlers): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
- * with func_8003AC24, releasing the record (Pool_defer_classC0_free) when either is missing; else clears the five frame
+ * with Stage_hed_find_node, releasing the record (Pool_defer_classC0_free) when either is missing; else clears the five frame
  * indices +0x0C..+0x10, seeds the tick counters +0x11..+0x15 from each strip's first entry and steps to mode 1. */
 void Stg_five_tile_anim_init(StgRec *rec) {
     u8 *record_bytes = (u8 *)rec; /* PS1-layout: bytes 0x10..0x15 are not StgRec fields yet */
 
-    rec->f1C = func_8003AC24(0x130000);
-    if ((rec->f1C == 0) || ((rec->f20 = func_8003AC24(0x130200)) == 0)) {
+    rec->f1C = Stage_hed_find_node(0x130000);
+    if ((rec->f1C == 0) || ((rec->f20 = Stage_hed_find_node(0x130200)) == 0)) {
         Pool_defer_classC0_free((u8 *)rec);
         return;
     }

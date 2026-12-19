@@ -410,7 +410,7 @@ typedef struct {
 PS1_LAYOUT(StgCopy34, 0x34);
 
 /* Returns settled (0 unless set below). Sets f74 = 1, calls Shl05_update_distance_value(rec), contact_mask =
- * func_8004B414(rec); nothing more happens when contact_mask == 0. When contact_mask & 0x1000 is set: if
+ * Contact_move_actor(rec); nothing more happens when contact_mask == 0. When contact_mask & 0x1000 is set: if
  * |f46| < 0x1001, settled = 1 and f44, f46, f48, f4C, f4E, f50 are cleared; else f46 = |f46 *
  * 0xA0| >> 8 and f44, f48 are halved (arithmetic shift). Then if Game_stage[0] == STAGE_LAKE_JYUN and
  * pos.y == -1: Pool_defer_child_effect_free(rec), Sound_queue_command_at(0x102, &pos), fx = Pool_take_small_effect(), copy the
@@ -434,7 +434,7 @@ s32 Shl05_resolve_shot_contact(StgRec *rec) {
     settled = 0;
     rec->f74 = 1;
     Shl05_update_distance_value(rec);
-    contact_mask = func_8004B414((u8 *)rec);
+    contact_mask = Contact_move_actor((u8 *)rec);
     if (contact_mask != 0) {
         if (contact_mask & 0x1000) {
             vertical_speed = rec->vel_y;

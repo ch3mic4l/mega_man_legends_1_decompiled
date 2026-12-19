@@ -107,15 +107,15 @@ void functest_st07_Stg_step_scripted_actor(void) {
     static const s32 vs[] = {0, 1, -1, 0x12345};
     u8 saved[WIN], sc[12];
     FtGenHook *oldhook = ft_gen_hook;
-    FtProbeRec *oldh = ft_hook_func_80048E6C;
+    FtProbeRec *oldh = ft_hook_Record_height_probe;
     unsigned i, j, k, m, cases = 0;
     memcpy(saved, ps1ram + REC, WIN); memcpy(sc, ps1ram + SC50, 12);
-    ft_gen_hook = call; ft_hook_func_80048E6C = NULL;
+    ft_gen_hook = call; ft_hook_Record_height_probe = NULL;
     for (i = 0; i < 4; i++) for (j = 0; j < 5; j++) for (k = 0; k < 5; k++) for (m = 0; m < 8; m++) {
         exercise(f08s[i], s50s[j], s51s[k], s58s[m], hs[(j + m) & 3], vs[(k + m) & 3], (u8)(m * 51), cases);
         cases++;
     }
     FT_CHECK(cases == 800);
-    ft_gen_hook = oldhook; ft_hook_func_80048E6C = oldh;
+    ft_gen_hook = oldhook; ft_hook_Record_height_probe = oldh;
     memcpy(ps1ram + REC, saved, WIN); memcpy(ps1ram + SC50, sc, 12);
 }

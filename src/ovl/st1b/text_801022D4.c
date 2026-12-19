@@ -183,8 +183,8 @@ void Stg_near_actor_init(StgRec *actor) {
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
- * mode handler St1b_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (Actor_anim_select_yaw_pose) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row Flutter_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
+ * mode handler St1b_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (Record_height_probe) unless bit 0x20 of f0D is set, starts the new animation (Actor_anim_select_yaw_pose) when fAC
+ * changed or else steps the current one (Actor_anim_tick_b), draws with the three words of the row Flutter_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (Hit_queue_test) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -207,13 +207,13 @@ void Stg_near_actor_step(StgRec *actor) {
         }
         PS1_FN(StgFn, St1b_near_actor_mode_handlers[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
-            actor->pos.y = func_80048E6C((u8 *)actor);
+            actor->pos.y = Record_height_probe((u8 *)actor);
             actor->f20 = (u32)actor->pos.y << 16;
         }
         if (actor->prev_anim_id != ((u8 *)actor)[0xAC]) { /* PS1-layout */
             Actor_anim_select_yaw_pose((u8 *)actor, ((u8 *)actor)[0xAC] /* PS1-layout */, 0);
         } else {
-            func_80032488(actor);
+            Actor_anim_tick_b(actor);
         }
         if (actor->f00 & 2) {
             Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);
@@ -1531,7 +1531,7 @@ void Flutter_step_group_actor_animation(ObjHdr *header) {
     if (*(u8 *)&actor->anim_id != actor->prev_anim_id) {
         Actor_anim_select_yaw_pose((u8 *)actor, *(u8 *)&actor->anim_id, 0);
     } else {
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
     }
     Hit_queue_test((u8 *)actor, 1, -1, 0);
 }
@@ -1626,12 +1626,12 @@ void Flutter_step_group_actor_vertical_drop(StgRec *actor) {
 }
 
 /* Calls Flutter_group_actor_mode_handlers[f09](record). Then when f0D is 0: Math_round_fixed_to_s16(the three words at +0x1C, pos)
- * and func_80032488(record). */
+ * and Actor_anim_tick_b(record). */
 void Stg_actor_run_step_and_animate_a(StgRec *obj) {
     PS1_FN(StgFn, Flutter_group_actor_mode_handlers[obj->f09])(obj);
     if (obj->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
     }
 }
 
@@ -1672,7 +1672,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
 
 extern u8 St1b_talk_npc_collision_bounds[];
 /* Init of a stage object (kind not known): mask 0x02 of f00, Table_lookup_entry_stage, the scale words and colour 0x4210, f64 = 0x40,
- * f78 = St1b_talk_npc_collision_bounds, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
+ * f78 = St1b_talk_npc_collision_bounds, the object put on the ground (Record_height_probe, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
  * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c Stg_talk_npc_setup.
  * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
 void Stg_talk_npc_setup(StgRec *obj) {
@@ -1687,7 +1687,7 @@ void Stg_talk_npc_setup(StgRec *obj) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(St1b_talk_npc_collision_bounds);
-    height = func_80048E6C((u8 *)obj);
+    height = Record_height_probe((u8 *)obj);
     obj->pos.y = height;
     obj->f20 = (u32)(s32)(s16)height << 0x10;
     obj->f360 = 0xA;

@@ -20,7 +20,7 @@ void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void Stg_npc_turn_back_after_hits(StgRec *arg0, s32 arg1);
 
 /* State handler of an actor that walks on the ground (state in f08): 0 sets the animation 1 and the two sub-animations; 1 turns by the rates at sub+0x18..0x1C, snaps
- * to the ground height (func_80048E6C) and counts f09 down, then state 2; 2 waits (f09 counts up; at 10 it draws a random delay and returns to 1);
+ * to the ground height (Record_height_probe) and counts f09 down, then state 2; 2 waits (f09 counts up; at 10 it draws a random delay and returns to 1);
  * 3 adds Bearing_step_yaw(player pos, own pos, f56, f64) to f56; 4 plays animation 4 once the animation word fA4 is 0 or 8 (sound 0x109, f46 = -0x100), then 5;
  * 5 plays animation 3 once fA7 is negative, then 6; 6 holds 0x258 above the ground (f46 set to rise, sink or stay) while turning by the rates; 8 turns by
  * Bearing_step_toward_angle(f66, f56, f64) and goes to 6 when that turn is 0. `probe` is what Stg_npc_move_or_free fills in and Stg_npc_set_turn_rate consumes; its meaning is
@@ -55,14 +55,14 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
-        ground_y = func_80048E6C((u8 *)actor);
+        ground_y = Record_height_probe((u8 *)actor);
         actor->pos.y = ground_y;
         actor->f20 = (u32)ground_y << 0x10;
         if (probe != 0) {
             Stg_npc_set_turn_rate(actor, probe);
         }
         Stg_npc_pick_mode_by_distance(actor);
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         if (actor->f09 == 0) {
             actor->f08 = 2;
         } else {
@@ -91,7 +91,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
-        ground_y2 = func_80048E6C((u8 *)actor);
+        ground_y2 = Record_height_probe((u8 *)actor);
         actor->pos.y = ground_y2;
         actor->f20 = (u32)ground_y2 << 0x10;
         if (probe != 0) {
@@ -110,7 +110,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
             actor->f74 = 1;
             actor->f08 = actor->f08 + 1;
         } else {
-            func_80032488(actor);
+            Actor_anim_tick_b(actor);
         }
         /* NEEDED (formlint plain variants): mask & 0xFF removed: 36 differing lines, size 1088 ->
          * 1084 B.
@@ -118,7 +118,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) {
             return;
         }
-        ground_y3 = func_80048E6C((u8 *)actor);
+        ground_y3 = Record_height_probe((u8 *)actor);
         actor->pos.y = ground_y3;
         actor->f20 = (u32)ground_y3 << 0x10;
         if (probe != 0) {
@@ -132,7 +132,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
             Stg_set_slot2_flag((u8 *)actor, 0U);
             actor->f08 = actor->f08 + 1;
         } else {
-            func_80032488(actor);
+            Actor_anim_tick_b(actor);
         }
         /* NEEDED (formlint plain variants): mask & 0xFF removed: 34 differing lines, size 1088 ->
          * 1084 B.
@@ -149,7 +149,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
         /* NEEDED (formlint plain variants): cast (s16) removed: 33 differing lines, size 1088 ->
          * 1080 B.
          */
-        probe = (s16)func_80048E6C((u8 *)actor) - 0x258;
+        probe = (s16)Record_height_probe((u8 *)actor) - 0x258;
         pos_y = actor->pos.y;
         if (probe < (u32)pos_y) {
             actor->vel_y = -0x100;
@@ -178,7 +178,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
             actor->f08 = 6;
         }
     animate:
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         break;
     }
     *(u32 *)sub = 0;
@@ -352,7 +352,7 @@ void Stg_npc_turn_back_after_hits(StgRec *obj, s32 advance) {
     }
 }
 
-/* Actor_move_by_heading(rec, f44, f46, 0). If Map_test_point_outside(rec pos) != 0: Pool_defer_class20_free(rec), returns 1. Otherwise *result = func_8004B414(rec), returns 0.
+/* Actor_move_by_heading(rec, f44, f46, 0). If Map_test_point_outside(rec pos) != 0: Pool_defer_class20_free(rec), returns 1. Otherwise *result = Contact_move_actor(rec), returns 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *obj, u32 *result) {
     Actor_move_by_heading((u8 *)obj, (s32) obj->vel_x, (s32) obj->vel_y, 0);
@@ -360,7 +360,7 @@ s32 Stg_npc_move_or_free(StgRec *obj, u32 *result) {
         Pool_defer_class20_free((u8 *)obj);
         return 1;
     }
-    *result = func_8004B414((u8 *) obj);
+    *result = Contact_move_actor((u8 *) obj);
     return 0;
 }
 
@@ -411,7 +411,7 @@ void Stg_npc_rise_away_init(StgRec *obj) {
     Sound_queue_command_at(0x109, &obj->pos);
 }
 
-/* limit = (s16)func_80048E6C(rec) - 0x7D0; if pos.y < limit (unsigned): Pool_defer_class20_free(rec). f46 -= 0x10. If Stg_npc_move_or_free(rec, &limit) returns 0: func_80032488(rec).
+/* limit = (s16)Record_height_probe(rec) - 0x7D0; if pos.y < limit (unsigned): Pool_defer_class20_free(rec). f46 -= 0x10. If Stg_npc_move_or_free(rec, &limit) returns 0: Actor_anim_tick_b(rec).
  * Slot 1 of the rise-away actor's two-entry state table St1b_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 result;
@@ -419,7 +419,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
 
     /* NEEDED (formlint plain variants): cast (s16) removed: 2 differing lines, size 120 -> 112 B.
      */
-    height_limit = (s16) func_80048E6C((u8 *)r) - 0x7D0;
+    height_limit = (s16) Record_height_probe((u8 *)r) - 0x7D0;
     result = height_limit;
     if ((u32) r->pos.y < height_limit) {
         Pool_defer_class20_free((u8 *)r);
@@ -428,7 +428,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     /* NEEDED (formlint plain variants): mask & 0xFF removed: 1 differing lines, size 120 -> 116 B.
      */
     if (!(Stg_npc_move_or_free(r, &result) & 0xFF)) {
-        func_80032488(r);
+        Actor_anim_tick_b(r);
     }
 }
 
@@ -470,12 +470,12 @@ void Flutter_step_linked_actor_anim_08(StgRec *obj) {
     }
 }
 
-/* Calls Flutter_linked_actor_animation_handlers[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec +0x1C, rec pos), func_80032488(rec). */
+/* Calls Flutter_linked_actor_animation_handlers[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec +0x1C, rec pos), Actor_anim_tick_b(rec). */
 void Stg_actor_run_step_and_animate_b(StgRec *obj) {
     PS1_FN(StgFn, Flutter_linked_actor_animation_handlers[obj->f09])(obj);
     if (obj->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
     }
 }
 
@@ -573,7 +573,7 @@ void Flutter_step_scene_actor_cue(StgRec *actor) {
     PS1_FN(StgFn, Flutter_scene_actor_cue_handlers[actor->f09])(actor);
     if (actor->f0D == 0) {
         Math_round_fixed_to_s16(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
     }
     if (actor->f0C != 0) {
         u8 *cue_table = Flutter_animated_scene_cues;
@@ -607,7 +607,7 @@ void Flutter_update_facing_dialogue_actor(ObjHdr *header) {
         Shadow_queue_actor((u8 *)((StgRec *)header), 0x30, 0x200, 0);
     }
     if (((StgRec *)header)->f09 != 0) {
-        func_80032488(((StgRec *)header));
+        Actor_anim_tick_b(((StgRec *)header));
         return;
     }
     ((StgRec *)header)->f09 = ((StgRec *)header)->f09 + 1;
@@ -629,7 +629,7 @@ void Flutter_init_facing_dialogue_actor(u8 *record) {
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
     actor->f15E = 0x4210;
     actor->f78 = 0;
-    actor->pos.y = func_80048E6C((u8 *)actor);
+    actor->pos.y = Record_height_probe((u8 *)actor);
     actor->f20 = (u32)actor->pos.y << 16;
     actor->f6E = 0;
     actor->fB0 = 0;

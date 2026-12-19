@@ -2,7 +2,7 @@
  * Stg_actor_get_up_turn_then_chase (were func_801176B0, func_80101ADC; 76 B each, MATCHING, the same asm), tested
  * for the st1a formlint repair (the `(s16)` cast on the f56 store dropped: `rec->f56 -= 0x400`, the st13 copy's
  * form). The asm of each, with the record's asm offsets (PS1-layout):
- *   lb v0, 0xA7(a0); beqz -> jal func_80032488 (a0 = the record); else lhu v0, 0x56(a0); addiu v0, -0x400;
+ *   lb v0, 0xA7(a0); beqz -> jal Actor_anim_tick_b (a0 = the record); else lhu v0, 0x56(a0); addiu v0, -0x400;
  *   jal Stg_actor_return_to_chase with sh v0, 0x56(a0) in its delay slot (a0 = the record); return.
  * So the f56 store lands before the call, and nothing else in the record changes. Both callees are recording doubles
  * (FTG_2488, a --wrap of main; FTG_ST13_1BD8 / FTG_ST1A_77AC, the copies' own Stg_actor_return_to_chase as

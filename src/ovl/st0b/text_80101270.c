@@ -905,12 +905,12 @@ void St0b_step_scene_offset_with_cues(StgHdlRec *handler) {
     actor->pos.z = actor->pos.z + delta.point.z;
 }
 
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void Stg_step_model_row_halfword_script_pair_rows_10_12(void *, void *);
 extern u32 St0b_variant_script_actor_mode_handlers[];
 
 /* Per-frame update of the variant script actor (state table St0b_variant_script_actor_mode_handlers, entry 0 St0b_init_variant_script_actor); St0b_pool_40_kind_09_subhandlers +0x20. */
-/* Calls the handler St0b_variant_script_actor_mode_handlers[f09] with the record, calls func_80032488 on it when f0D is 0, then
+/* Calls the handler St0b_variant_script_actor_mode_handlers[f09] with the record, calls Actor_anim_tick_b on it when f0D is 0, then
  * calls Stg_step_model_row_halfword_script_pair_rows_10_12 with the record and the address at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void St0b_variant_script_actor_update(ObjHdr *h) {
@@ -919,7 +919,7 @@ void St0b_variant_script_actor_update(ObjHdr *h) {
 
     PS1_FN(StgFn, St0b_variant_script_actor_mode_handlers[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
-        func_80032488((StgRec *)h);
+        Actor_anim_tick_b((StgRec *)h);
     }
     Stg_step_model_row_halfword_script_pair_rows_10_12((StgRec *)h, p);
 }
@@ -1117,12 +1117,12 @@ void Stg_step_model_row_halfword_script_pair_rows_10_12(void *rec, void *blk) {
     scripts->f08 = scripts->f06;
 }
 
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void Stg_step_model_row_halfword_script_pair_rows_10_12_b(void *arg0, void *arg1);
 extern u32 St0b_script_actor_A570_mode_handlers[];
 
 /* Per-frame update of the scripted actor of state table St0b_script_actor_A570_mode_handlers; St0b_pool_40_kind_09_subhandlers +0x24. */
-/* Calls the handler St0b_script_actor_A570_mode_handlers[f09] with the record, calls func_80032488 on it when f0D is 0, then
+/* Calls the handler St0b_script_actor_A570_mode_handlers[f09] with the record, calls Actor_anim_tick_b on it when f0D is 0, then
  * calls Stg_step_model_row_halfword_script_pair_rows_10_12_b with the record and the address at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void St0b_script_actor_A570_update(ObjHdr *h) {
@@ -1131,7 +1131,7 @@ void St0b_script_actor_A570_update(ObjHdr *h) {
 
     PS1_FN(StgFn, St0b_script_actor_A570_mode_handlers[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
-        func_80032488((StgRec *)h);
+        Actor_anim_tick_b((StgRec *)h);
     }
     Stg_step_model_row_halfword_script_pair_rows_10_12_b((StgRec *)h, p);
 }
@@ -1327,7 +1327,7 @@ void Stg_step_model_row_halfword_script_pair_2A_40_a(void *, void *);
 extern u32 St0b_lake_cued_actor_mode_handlers[];
 
 /* Per-frame update of the lake cued actor (state table St0b_lake_cued_actor_mode_handlers, entry 0 Stg_init_lake_cued_actor); St0b_pool_40_kind_0B_subhandlers +0x14. */
-/* Calls the handler St0b_lake_cued_actor_mode_handlers[f09] with the record, calls func_80032488 on it when f0D is 0, then
+/* Calls the handler St0b_lake_cued_actor_mode_handlers[f09] with the record, calls Actor_anim_tick_b on it when f0D is 0, then
  * calls Stg_step_model_row_halfword_script_pair_2A_40_a with the record and the address at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void St0b_lake_cued_actor_update(ObjHdr *h) {
@@ -1336,7 +1336,7 @@ void St0b_lake_cued_actor_update(ObjHdr *h) {
 
     PS1_FN(StgFn, St0b_lake_cued_actor_mode_handlers[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
-        func_80032488((StgRec *)h);
+        Actor_anim_tick_b((StgRec *)h);
     }
     Stg_step_model_row_halfword_script_pair_2A_40_a((StgRec *)h, p);
 }
@@ -1363,7 +1363,7 @@ void Stg_init_lake_cued_actor(StgRec *actor) {
         actor->pos.x = 0xFF;
         actor->pos.y = 0;
         actor->pos.z = 0x190;
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         actor->f09 = 5;
         break;
     case 5:
@@ -1372,7 +1372,7 @@ void Stg_init_lake_cued_actor(StgRec *actor) {
         actor->pos.x = 0xFF;
         actor->pos.y = 0;
         actor->pos.z = 0x190;
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
         actor->f09 = 6;
         break;
     }
@@ -1583,7 +1583,7 @@ void Stg_step_model_row_halfword_script_pair_2A_40_b(void *arg0, void *arg1);
 extern u8 D_800C4C4F;
 extern u32 St0b_payload_script_actor_mode_handlers[];
 
-/* Calls the handler St0b_payload_script_actor_mode_handlers[f09] with the record and calls func_80032488 on it when f0D is 0.
+/* Calls the handler St0b_payload_script_actor_mode_handlers[f09] with the record and calls Actor_anim_tick_b on it when f0D is 0.
  * Then, only when the byte D_800C4C4F is 0, calls Stg_step_model_row_halfword_script_pair_2A_40_b with the record and the address at
  * +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for a conditional tail call (refused 2026-10-26, reaffirmed by R2). */
@@ -1594,7 +1594,7 @@ void St0b_step_mode_and_payload(ObjHdr *h) {
     sub = (u8 *)(StgRec *)h + 0x4E0; /* PS1-layout: payload starts at +0x4E0. */
     PS1_FN(StgFn, St0b_payload_script_actor_mode_handlers[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
-        func_80032488((StgRec *)h);
+        Actor_anim_tick_b((StgRec *)h);
     }
     if (D_800C4C4F == 0) {
         Stg_step_model_row_halfword_script_pair_2A_40_b((StgRec *)h, sub);
@@ -3265,13 +3265,13 @@ extern u32 St0b_drift_actor_modes[];
 
 /* Class handler (St0b_pool_40_kind_0C_subhandlers[2]): calls the mode handler St0b_drift_actor_modes[f09] (St0b_init_actor_anim_0_mode_1, St0b_step_drift_x_and_up,
  * St0b_init_actor_rowtab_mode_3, St0b_idle_drift_actor_3) with the record and the address of the block at +0x380, then the animation tick
- * func_80032488 when f0D is 0. */
+ * Actor_anim_tick_b when f0D is 0. */
 void St0b_step_actor_modes_and_anim(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     PS1_FN(StgFn2, St0b_drift_actor_modes[rec->f09])(rec, (s32 *)((u8 *)rec + 0x380) /* PS1-layout */);
     if (rec->f0D == 0) {
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
 }
 
@@ -3414,15 +3414,15 @@ void Stg_near_actor_init(StgRec *actor) {
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_selected_mode_set(StgRec *);
-s32 func_80048E6C(u8 *);
+s32 Record_height_probe(u8 *);
 extern s32 St0b_near_actor_draw_parameters[];
 extern u32 St0b_near_actor_mode_handlers[];
 
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
- * mode handler St0b_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (Actor_anim_select_yaw_pose) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row St0b_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
+ * mode handler St0b_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (Record_height_probe) unless bit 0x20 of f0D is set, starts the new animation (Actor_anim_select_yaw_pose) when fAC
+ * changed or else steps the current one (Actor_anim_tick_b), draws with the three words of the row St0b_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (Hit_queue_test) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -3441,14 +3441,14 @@ void Stg_near_actor_step(StgRec *actor) {
         }
         PS1_FN(StgFn, St0b_near_actor_mode_handlers[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
-            actor->pos.y = func_80048E6C((u8 *)actor);
+            actor->pos.y = Record_height_probe((u8 *)actor);
             ((StgMove *)actor)->fix.y = (s32)((u32)actor->pos.y << 0x10);
         }
         /* the original reads fAC unsigned here (lbu), though it is the signed field elsewhere: the casts keep that load */
         if (actor->prev_anim_id != (u8)actor->anim_id) {
             Actor_anim_select_yaw_pose((u8 *)actor, (u8)actor->anim_id, 0);
         } else {
-            func_80032488(actor);
+            Actor_anim_tick_b(actor);
         }
         if (actor->f00 & 2) {
             Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);

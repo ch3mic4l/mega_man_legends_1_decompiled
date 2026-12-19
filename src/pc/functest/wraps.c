@@ -274,10 +274,10 @@ void st05__Stg_bind_window_node_to_tile(void) {
 }
 
 /* the HED lookup: the strong definition over the weakened one of the functest-only copy of game_80037534.c (tools/pc/configure_pc.py, FUNCTEST_DOUBLES); NULL hook = the production body */
-FtLookup *ft_hook_func_8003AC24;
+FtLookup *ft_hook_Stage_hed_find_node;
 
-s32 func_8003AC24(s32 key) {
-    return ft_hook_func_8003AC24 != NULL ? ft_hook_func_8003AC24(key) : ft_real_func_8003AC24(key);
+s32 Stage_hed_find_node(s32 key) {
+    return ft_hook_Stage_hed_find_node != NULL ? ft_hook_Stage_hed_find_node(key) : ft_real_Stage_hed_find_node(key);
 }
 
 /* the callees of Stg_step_title_continue (st05_Stg_step_title_continue.c): one generic hook, a NULL hook calls the production function */
@@ -288,8 +288,8 @@ FtGenHook *ft_gen_hook;
 /* the callees of st00's Stg_actor_back_off_and_fire: same rule, a NULL hook calls the production function (Pool_take_class60_actor: the actor allocation inside the real Stg_actor_spawn_shot (was func_80104078)) */
 FtMove *ft_hook_Actor_move_by_heading;
 FtPosMove *ft_hook_Position_add_rotated_offset;
-FtProbeRec *ft_hook_func_8004B414;
-FtProbeRec *ft_hook_func_80048E6C;
+FtProbeRec *ft_hook_Contact_move_actor;
+FtProbeRec *ft_hook_Record_height_probe;
 FtProbeRec *ft_hook_Contact_probe_actor;
 FtSound *ft_hook_Sound_queue_command_at;
 FtHeight *ft_hook_Map_probe_floor;
@@ -310,8 +310,8 @@ FtPlSort *ft_hook_Buster_sort_parts_by_stat3;
 
 void __real_Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
 void __real_Position_add_rotated_offset(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c);
-s32 __real_func_8004B414(u8 *rec);
-s32 __real_func_80048E6C(u8 *rec);
+s32 __real_Contact_move_actor(u8 *rec);
+s32 __real_Record_height_probe(u8 *rec);
 s32 __real_Contact_probe_actor(u8 *rec);
 s32 __real_Map_probe_floor(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 s32 __real_Sound_queue_command_at(s32 id, StgPos *pos);
@@ -344,20 +344,20 @@ void __wrap_Memory_copy_blocks32(void *src, void *dst, s32 blocks) {
     }
 }
 
-/* func_8004B414 and func_80048E6C have two kinds of test double: their own hook (st00_Stg_actor_back_off_and_fire.c) and the generic one (st05_St05_step_phase_object_frame.c); one wrapper each,
+/* Contact_move_actor and Record_height_probe have two kinds of test double: their own hook (st00_Stg_actor_back_off_and_fire.c) and the generic one (st05_St05_step_phase_object_frame.c); one wrapper each,
  * the own hook first, then the generic hook, else the production function */
-s32 __wrap_func_8004B414(u8 *rec) {
-    if (ft_hook_func_8004B414 != NULL) {
-        return ft_hook_func_8004B414(rec);
+s32 __wrap_Contact_move_actor(u8 *rec) {
+    if (ft_hook_Contact_move_actor != NULL) {
+        return ft_hook_Contact_move_actor(rec);
     }
-    return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_B414, FTG_ARG(rec), 0, 0) : __real_func_8004B414(rec);
+    return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_B414, FTG_ARG(rec), 0, 0) : __real_Contact_move_actor(rec);
 }
 
-s32 __wrap_func_80048E6C(u8 *rec) {
-    if (ft_hook_func_80048E6C != NULL) {
-        return ft_hook_func_80048E6C(rec);
+s32 __wrap_Record_height_probe(u8 *rec) {
+    if (ft_hook_Record_height_probe != NULL) {
+        return ft_hook_Record_height_probe(rec);
     }
-    return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_8E6C, FTG_ARG(rec), 0, 0) : __real_func_80048E6C(rec);
+    return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_8E6C, FTG_ARG(rec), 0, 0) : __real_Record_height_probe(rec);
 }
 
 s32 __wrap_Map_probe_floor(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
@@ -751,10 +751,10 @@ FTG_D(FTG_5F2C, st05__Stg_run_queued_obj_slot_b, (s8 a), (a), a, 0, 0)
 FTG_R(FTG_RAND, psyq_rand, (void), (), 0, 0, 0)
 FTG_V(FTG_22A8, Actor_anim_select_yaw_pose, (u8 * a, s32 b, s32 c), (a, b, c), a, b, c)
 FTG_V(FTG_2304, Actor_anim_select_no_yaw_pose, (u8 * a, s32 b, s32 c), (a, b, c), a, b, c)
-FTG_V(FTG_2488, func_80032488, (void *a), (a), a, 0, 0)
+FTG_V(FTG_2488, Actor_anim_tick_b, (void *a), (a), a, 0, 0)
 FTG_V(FTG_2538, Actor_anim_step_pose, (void *a), (a), a, 0, 0)
 FTG_V(FTG_346C, Actor_pose_build_yaw, (u8 * a), (a), a, 0, 0)
-/* func_8004B414 and func_80048E6C: hand-written wrappers above (they also have their own hooks) */
+/* Contact_move_actor and Record_height_probe: hand-written wrappers above (they also have their own hooks) */
 
 /* the callees of St05_init_kind0_stage_object (st05_St05_init_kind0_stage_object.c) */
 FTG_V(FTG_6478, Chase_init, (u8 * a, u8 b, u32 c), (a, b, c), a, b, c)
@@ -1281,7 +1281,7 @@ void __wrap_Math_rotate_point_about_pivot(MATRIX *m, VECTOR *a, VECTOR *b) {
 
 /* Every `__real_` and `__wrap_` entry point has the production type: the compiler compares each with the declaration the definition and its callers share (actorhelpers.h,
  * mojislot.h, movecheck.h, scene.h, stgmove.h, stgqueue.h). The recording hooks (wraps.h) are their own interface; the wrappers convert the arguments at that boundary.
- * Math_steer_direction and func_8003AC24 are defined here under the production name (a conflicting type is a compile error); st05's Stg_bind_window_node_to_tile (C, in an overlay, a FUNCTEST_OVL_DOUBLES entry) is `void (void)` like its production definition. */
+ * Math_steer_direction and Stage_hed_find_node are defined here under the production name (a conflicting type is a compile error); st05's Stg_bind_window_node_to_tile (C, in an overlay, a FUNCTEST_OVL_DOUBLES entry) is `void (void)` like its production definition. */
 _Static_assert(FT_SAME_TYPE(__real_Map_probe_move_blocked, Map_probe_move_blocked), "__real_Map_probe_move_blocked vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Map_probe_move_blocked, Map_probe_move_blocked), "__wrap_Map_probe_move_blocked vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Actor_probe_player_direction, Actor_probe_player_direction), "__real_Actor_probe_player_direction vs its declaration");
@@ -1318,14 +1318,14 @@ _Static_assert(FT_SAME_TYPE(*ft_hook_Position_add_rotated_offset, Position_add_r
 _Static_assert(FT_SAME_TYPE(__real_Memory_copy_blocks32, Memory_copy_blocks32), "__real_Memory_copy_blocks32 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Memory_copy_blocks32, Memory_copy_blocks32), "__wrap_Memory_copy_blocks32 vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_Memory_copy_blocks32, Memory_copy_blocks32), "the block copy hook vs the declaration of Memory_copy_blocks32");
-_Static_assert(FT_SAME_TYPE(__real_func_8004B414, func_8004B414), "__real_func_8004B414 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8004B414, func_8004B414), "__wrap_func_8004B414 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Contact_move_actor, Contact_move_actor), "__real_Contact_move_actor vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Contact_move_actor, Contact_move_actor), "__wrap_Contact_move_actor vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Nearobj_append_single, Nearobj_append_single), "__real_Nearobj_append_single vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Nearobj_append_single, Nearobj_append_single), "__wrap_Nearobj_append_single vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Contact_probe_actor, Contact_probe_actor), "__real_Contact_probe_actor vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Contact_probe_actor, Contact_probe_actor), "__wrap_Contact_probe_actor vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80048E6C, func_80048E6C), "__real_func_80048E6C vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80048E6C, func_80048E6C), "__wrap_func_80048E6C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Record_height_probe, Record_height_probe), "__real_Record_height_probe vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Record_height_probe, Record_height_probe), "__wrap_Record_height_probe vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Map_probe_floor, Map_probe_floor), "__real_Map_probe_floor vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Map_probe_floor, Map_probe_floor), "__wrap_Map_probe_floor vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_Map_probe_floor, Map_probe_floor), "the height hook vs the declaration of Map_probe_floor");
@@ -1369,7 +1369,7 @@ _Static_assert(FT_SAME_TYPE(__real_Weapon_dispatch_normal, Weapon_dispatch_norma
 _Static_assert(FT_SAME_TYPE(__wrap_Weapon_dispatch_normal, Weapon_dispatch_normal), "__wrap_Weapon_dispatch_normal vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Weapon_dispatch_special, Weapon_dispatch_special), "__real_Weapon_dispatch_special vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Weapon_dispatch_special, Weapon_dispatch_special), "__wrap_Weapon_dispatch_special vs its declaration");
-_Static_assert(FT_SAME_TYPE(ft_real_func_8003AC24, func_8003AC24), "ft_real_func_8003AC24 vs its declaration");
+_Static_assert(FT_SAME_TYPE(ft_real_Stage_hed_find_node, Stage_hed_find_node), "ft_real_Stage_hed_find_node vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Contact_probe_floor, Contact_probe_floor), "__real_Contact_probe_floor vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Contact_carry_position, Contact_carry_position), "__real_Contact_carry_position vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Contact_push_out, Contact_push_out), "__real_Contact_push_out vs its declaration");

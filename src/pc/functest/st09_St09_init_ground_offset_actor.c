@@ -6,11 +6,11 @@
  *   - Table_lookup_entry_stage(R, 0); the words +0x158 = 0x02000200, +0x15C = 0x200, +0x380 = 1, the halfword +0x348 = 0xEE; R[2] is read, +0x37C and +0x384 = 0x1000, +0x34C, +0x350 = 0, D_80098844 is read
  *     (the table of type records), +0x35C and +0x360 = 0, the type record is PS1_P(table[R[2]]);
  *   - Chase_init(R + 0x36C, type[0xF], -0x60); then R[2] and D_80098844 are read AGAIN and h = type'[8]; +0x78 = (PS1_KSEG0_BASE | 0x11DEE4u), +0x10 = 0, the halfwords +0x6E, +0xB0, +0xB2 = h (the last in the
- *     delay slot of the next call); y = func_80048E6C(R) + 0x32 (halfword +0x16 = y, then read back with lh), +0x38C = -0x32, +8 = 1, +9 = 1, the halfword +0xA = 0 (in the delay slot of the next
+ *     delay slot of the next call); y = Record_height_probe(R) + 0x32 (halfword +0x16 = y, then read back with lh), +0x38C = -0x32, +8 = 1, +9 = 1, the halfword +0xA = 0 (in the delay slot of the next
  *     call), the word +0x20 = (s16)y << 16 (the delay slot of the next call), Actor_anim_select_yaw_pose(R, 0xC, 0), and last the halfword +0x15E = 0x4210.
  *
  * The four callees are **recording doubles** (wraps.h: the generic hook `ft_gen_hook`; test doubles of pc_functest only): one log record per call (callee, arguments as RAM offsets, a snapshot of
- * the record and of the 0x300 bytes around St09_ground_offset_group_last_ticks), then the case's scripted effect (a byte stored into RAM after the n-th call of a callee: "the callee changed this byte"); func_80048E6C
+ * the record and of the 0x300 bytes around St09_ground_offset_group_last_ticks), then the case's scripted effect (a byte stored into RAM after the n-th call of a callee: "the callee changed this byte"); Record_height_probe
  * returns the case's value. The expectation is `model()`, the asm in its order (the two reads of R[0xD], R[2] and D_80098844 are separate reads). The call log (count, order, arguments, snapshots) and the
  * final 2 MiB image and scratchpad must equal the C run's. Independent of the model: (1) **literal rows**: the call list and the stores as numbers, the expected complete image = the initial image
  * plus those stores, compared byte for byte with the C's result and the unflawed model's (a shared stray store must be rejected); (2) every byte outside the written ranges is unchanged.
@@ -66,7 +66,7 @@ typedef struct {
     u8 sb;     /* the scratchpad byte */
     u8 c0;     /* +0 */
     u8 h8, hF; /* the type record's bytes +8 and +0xF */
-    s32 ret;   /* what func_80048E6C returns */
+    s32 ret;   /* what Record_height_probe returns */
     Mut mut[3];
     u32 nmut;
 } Case;

@@ -1658,7 +1658,7 @@ void Stg_step_intro_actor_motion(StgRec *scene) {
         frame = scene->f10 - 0x3C; /* 0x20 - frame is written out in each use (cc1 shares it; a second local takes another register) */
         actor->pos.x = (frame * 0x8C + (s32)((u32)(0x20 - frame) << 10)) / 32;
         actor->pos.z = (frame * 0x1C7B + (0x20 - frame) * 0x2100) / 32;
-        actor->pos.y = func_80048E6C((u8 *)actor) + (-(s32)((u32)(s32)D_800BBCF8[frame] << 9) >> 12);
+        actor->pos.y = Record_height_probe((u8 *)actor) + (-(s32)((u32)(s32)D_800BBCF8[frame] << 9) >> 12);
         actor->f1C = (u32)(s32)actor->pos.x << 16;
         actor->f24 = (u32)(s32)actor->pos.z << 16;
         actor->f20 = (u32)(s32)actor->pos.y << 16;
@@ -1672,7 +1672,7 @@ void Stg_step_intro_actor_motion(StgRec *scene) {
         frame = scene->f10 - 0x5C;
         actor->pos.x = (-(frame * 0x1C0) + (0x14 - frame) * 0x8C) / 20; /* the subtrahend written first as a negation: it makes cc1 compute frame * 0x1C0 before 0x14 - frame, as the original (matching form) */
         actor->pos.z = (frame * 0x1978 + (0x14 - frame) * 0x1C7B) / 20;
-        actor->pos.y = func_80048E6C((u8 *)actor);
+        actor->pos.y = Record_height_probe((u8 *)actor);
         actor->f1C = (u32)(s32)actor->pos.x << 16;
         actor->f24 = (u32)(s32)actor->pos.z << 16;
         actor->f20 = (u32)(s32)actor->pos.y << 16;

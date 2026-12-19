@@ -11,13 +11,13 @@
  *   - block 3: C - 1; >= 0: Actor_move_by_heading(record, -(C) << 5, 0, 0) and the height block; else +0xA = 4, C = 6, then block 4;
  *   - block 4: C - 1; >= 0: Actor_move_by_heading(record, 0xE0, 0, 0) and the height block; else the byte at (the word at D_80098844)[byte +2] + (group +6) * 16 + 0xC is loaded (lbu,
  *     before the flag store), the group flags |= 1 and the group +0x34 = the byte;
- *   - the height block: func_8004B414(record) (result dropped), y = func_80048E6C(record); +0x16 = y (sh), the word +0x20 = y << 16 (all 32 bits of the result), d = (+0x16
+ *   - the height block: Contact_move_actor(record) (result dropped), y = Record_height_probe(record); +0x16 = y (sh), the word +0x20 = y << 16 (all 32 bits of the result), d = (+0x16
  *     reloaded, lh) - (+0x2E); d >= 0x21 or d <= -0x21 (a signed compare with 0x21 on d, or on -d for a negative d) copies the 8 bytes at +0x2C to +0x14 and the 16 bytes at
  *     +0x34 to +0x1C.
  *
- * The callees are recording doubles (wraps.h: Sound_queue_command_at, Actor_move_by_heading, func_8004B414, func_80048E6C and, as the call inside the real Stg_actor_spawn_shot, Pool_take_class60_actor): each call is logged with the
+ * The callees are recording doubles (wraps.h: Sound_queue_command_at, Actor_move_by_heading, Contact_move_actor, Record_height_probe and, as the call inside the real Stg_actor_spawn_shot, Pool_take_class60_actor): each call is logged with the
  * arguments and a snapshot of the record's state byte, +0xAC, the counter, the group +8, the group flags and the group +0x34 at the call, so a store moved across a call shows.
- * func_80048E6C returns the case's height (all 32 bits, also values beyond a halfword).
+ * Record_height_probe returns the case's height (all 32 bits, also values beyond a halfword).
  *
  * Expectations. (1) The literal rows: the fields and the events written down by hand from the list above (`lit_rows`), checked against the model. (2) `model()`, the asm
  * above over an image of the windows (the record 0x400 bytes, the table word D_80098844, the table of descriptor addresses and the descriptors) with the events recorded
@@ -408,7 +408,7 @@ static unsigned check_row(const Row *r, SfImg *m, SfImg *pre, const Log *lg, con
             RK(lg->e[i].snap[3] == 0); /* +8 is cleared before the call (the store sits in its delay slot) */
         }
         /* the memory a callee reads, as the call finds it. No store to the position (+0x14: x, y, z, w), the fixed position (+0x20) or +0x2E happens before the last
-         * call (the height is stored after func_80048E6C returns), so every event sees the case's own bytes, written down here by hand */
+         * call (the height is stored after Record_height_probe returns), so every event sees the case's own bytes, written down here by hand */
         {
             const u8 exp[8] = {0xA1, 0xA2, (u8)r->c.pos_y, (u8)((u16)r->c.pos_y >> 8), 0xA5, 0xA6, 0xA7, 0xA8};
 
@@ -479,8 +479,8 @@ void functest_st00_Stg_actor_back_off_and_fire(void) {
     sf_snapshot();
     ft_hook_Sound_queue_command_at = h_sound;
     ft_hook_Actor_move_by_heading = h_move;
-    ft_hook_func_8004B414 = h_probe;
-    ft_hook_func_80048E6C = h_height;
+    ft_hook_Contact_move_actor = h_probe;
+    ft_hook_Record_height_probe = h_height;
     ft_hook_Pool_take_class60_actor = h_alloc;
 
     /* (1) the literal rows against the model, and the C == the model on each */
@@ -551,8 +551,8 @@ void functest_st00_Stg_actor_back_off_and_fire(void) {
     FT_CHECK(c_paths[0] > 20 && c_paths[1] > 100 && c_paths[2] > 100 && c_paths[3] > 100 && c_paths[4] > 100 && c_paths[5] > 100 && c_paths[6] > 500);
     ft_hook_Sound_queue_command_at = NULL;
     ft_hook_Actor_move_by_heading = NULL;
-    ft_hook_func_8004B414 = NULL;
-    ft_hook_func_80048E6C = NULL;
+    ft_hook_Contact_move_actor = NULL;
+    ft_hook_Record_height_probe = NULL;
     ft_hook_Pool_take_class60_actor = NULL;
     memcpy(ps1ram, ram_save, PS1_RAM_SIZE);
     memcpy(g_scratch, sp_save, PS1_SCRATCH_SIZE);

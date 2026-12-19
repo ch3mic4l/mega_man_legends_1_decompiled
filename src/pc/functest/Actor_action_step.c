@@ -9,7 +9,7 @@
  *     R+0x71 = 0, R+0x110 = 0, R+6 |= 3; else bit 1 of the new value set: R+6 &= 0xFD, clear: R+6 |= 3; R+0x110 negative: R+6 |= 3; R+0x449 nonzero: R+6 |= 3;
  *   - the word R+0x188 = 0, then R+0x174 (signed) & 0xC0: 0x80 Weapon_dispatch_normal(R), another nonzero value Weapon_dispatch_special(R) (both are stand-ins of the test: asm stubs until m7-userpath23 / m7-userpath29);
  *   - unless R+0xBD (signed) has bit 7: the word Actor_action_first_handlers[R+9] called with R, then (R+9 loaded again) Actor_action_second_handlers[R+9] called with R;
- *   - func_8004B414(R) (the position update, real); with R+0x74 (signed) = 1 and the result's bit 0x2000 and R+9 in 7..8 and R+0xA below 4: Actor_anim_request(R, 0x15,
+ *   - Contact_move_actor(R) (the position update, real); with R+0x74 (signed) = 1 and the result's bit 0x2000 and R+9 in 7..8 and R+0xA below 4: Actor_anim_request(R, 0x15,
  *     0, 1), R+0xA = 4, halfwords R+0x46 and R+0x4E = 0; last Hit_queue_target(R) (the list, real).
  *
  * The two handler tables in dispatch order (Actor_action_first_handlers, then Actor_action_second_handlers, 21 entries each). Of the 42 words, the before table's entries 5, 7, 8
@@ -35,7 +35,7 @@
  *
  * Two independent expectations: (1) the literal rows `fixtures`: a record built by hand, the expected bytes = the copies (by construction) plus per-row
  * patches, the handler log as text, the stub names reached, the queue; scenes: empty (the probe and the position update do nothing), one that makes the probe
- * answer 4 (a box with the part flag 0x4000 around the point), and the floor-raise one of func_8004B414's rows (result 0x2006); (2) `model()`, the asm's code
+ * answer 4 (a box with the part flag 0x4000 around the point), and the floor-raise one of Contact_move_actor's rows (result 0x2006); (2) `model()`, the asm's code
  * above with its registers over the record's bytes, calling the same real chain (the production handlers of the table in the mode); for every row the model must equal the
  * literal image, and the C too, on the whole record (0x600 bytes), the scratchpad window 0x30..0x13F (`lit_scratch`: the initial window plus the stores the asm chain
  * makes for the row's scene, derived from the callees' descriptions: the point copy at S+0xC0 and the destination at S+0xC8, S+0xF6 the mode byte, S+0x100..0x117 and the
@@ -63,7 +63,7 @@
 
 void Actor_action_step(u8 *rec);
 s32 Map_probe_trigger_part(SVECTOR *pos);
-s32 func_8004B414(u8 *rec);
+s32 Contact_move_actor(u8 *rec);
 void Actor_anim_request(void *, u8, s16, u8);
 void Hit_queue_target(u8 *rec);
 s32 Map_clip_box(s16 *box, s32 arg1);
@@ -415,7 +415,7 @@ after_flag:
     } else {
         st->skipped++;
     }
-    a0 = (u32)func_8004B414(r);
+    a0 = (u32)Contact_move_actor(r);
     v1 = (u32)(s32)(s8)r[0x74]; /* PS1-layout */
     if (v1 == 1 && (a0 & 0x2000u) != 0) {
         v0 = r[9] - 7u; /* PS1-layout */
@@ -604,7 +604,7 @@ static const Fx fixtures[] = {
      .calls = CALL_4174C | CALL_426F8 | CALL_42734},
     {.name = "R+0x449 negative: R+6 |= 3 and the countdown is not looked at", .scene = S_EMPTY, .init = {B1, {0x449, 1, 0x80}, {0x110, 1, 3}, {0x111, 1, 5}},
      .expect = {{6, 1, 3}, Z}, .log = "B0 A0", .calls = CALL_4174C | CALL_426F8 | CALL_42734},
-    /* the sound: the floor raise of func_8004B414 (y -0x400 -> 0xFC81), mode R+0x74 = 1, action 7 or 8, phase below 4 */
+    /* the sound: the floor raise of Contact_move_actor (y -0x400 -> 0xFC81), mode R+0x74 = 1, action 7 or 8, phase below 4 */
     {.name = "sound: R+9 = 7, R+0xA = 3, result 0x2006: Actor_anim_request(0x15), phase 4, R+0x46 and R+0x4E cleared", .scene = S_FLOOR,
      .init = {B1, {0x16, 2, 0xFC00}, {0x74, 1, 1}, {9, 1, 7}, {0xA, 1, 3}, {0x46, 2, 0x1111}, {0x4E, 2, 0x2222}},
      .expect = {{6, 1, 3}, {0x16, 2, 0xFC81}, {0x20, 4, 0xFC810000u}, {0xAC, 1, 0x15}, {0xAD, 1, 0xFF}, {0xA, 1, 4}, {0x5F2, 1, 7}, {0x46, 2, 0}, {0x4E, 2, 0}}, .log = "D7 C7",
@@ -992,7 +992,7 @@ static void run_case(void) {
         start.rec[i] = (u8)rng();
     start.rec[1] = b1;
     memcpy(start.rec + 0x14, pos, 8);
-    memset(start.rec + 0x78, 0, 4); /* no vector (func_8004B414's own test has them) */
+    memset(start.rec + 0x78, 0, 4); /* no vector (Contact_move_actor's own test has them) */
     start.rec[0] = (u8)rng();
     start.rec[9] = rng() % 2 == 0 ? (u8)(7 + rng() % 2) : rng() % 4 == 0 ? 0xA : (u8)(rng() % 21);
     start.rec[0xA] = rng() % 3 == 0 ? 0 : rng() % 2 ? (u8)(rng() % 4) : (u8)(rng() % 7);

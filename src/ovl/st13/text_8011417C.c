@@ -393,7 +393,7 @@ void St13_dispatch_five_tile_animation(ObjHdr *hdr) {
     PS1_FN(StgFn, St13_five_tile_animation_handlers[obj->f08])(obj);
 }
 
-s32 func_8003AC24(s32 arg0);
+s32 Stage_hed_find_node(s32 arg0);
 extern u8 St13_tile_strip_0_ticks;
 extern u8 St13_tile_strip_1_ticks[];
 extern u8 St13_tile_strip_2_ticks[];
@@ -401,7 +401,7 @@ extern u8 St13_tile_strip_3_ticks[];
 extern u8 St13_tile_strip_4_ticks[];
 
 /* Mode 0 of the five-tile animation (f08 table St13_five_tile_animation_handlers): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
- * with func_8003AC24, releasing the record (Pool_defer_classC0_free) when either is missing; else clears the five frame
+ * with Stage_hed_find_node, releasing the record (Pool_defer_classC0_free) when either is missing; else clears the five frame
  * indices +0x0C..+0x10, seeds the tick counters +0x11..+0x15 from each strip's first entry and steps to mode 1. */
 void Stg_five_tile_anim_init(StgRec *rec) {
     u8 *record_bytes;
@@ -409,9 +409,9 @@ void Stg_five_tile_anim_init(StgRec *rec) {
     s32 second_node;
 
     record_bytes = (u8 *)rec; /* PS1-layout */
-    first_node = func_8003AC24(0x130000);
+    first_node = Stage_hed_find_node(0x130000);
     rec->f1C = first_node;
-    if ((first_node == 0) || (second_node = func_8003AC24(0x130200), rec->f20 = second_node, (second_node == 0))) {
+    if ((first_node == 0) || (second_node = Stage_hed_find_node(0x130200), rec->f20 = second_node, (second_node == 0))) {
         Pool_defer_classC0_free((u8 *)rec);
         return;
     }

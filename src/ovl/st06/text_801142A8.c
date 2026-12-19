@@ -94,10 +94,10 @@ void Stg_dispatch_and_queue_contact(StgFx *h) {
 
 /* Handler with two phases on f09.
  * f09 == 0: ORs 2 into f00, calls Table_lookup_entry_stage(r, 0), sets f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f78 = 0,
- * adds func_80048E6C(r) to pos.y (stored at +0x16, and shifted left 16 into f20), calls Actor_anim_select_yaw_pose(r, t[0], t[1]) with
+ * adds Record_height_probe(r) to pos.y (stored at +0x16, and shifted left 16 into f20), calls Actor_anim_select_yaw_pose(r, t[0], t[1]) with
  * t = St06_scene_actor_anim_rows + f08 * 4, sets f0D = 0, f0E = 1, f0F = 0 and f09 += 1.
  * Otherwise: copies the 8 bytes at +0x14 to +0x2C, the 16 bytes at f1C to +0x34 and the 8 bytes at +0x54 to +0x5C, calls
- * func_80032488(r); when D_800C4C51 == 1 sets f09 = 0 and f08 += 1.
+ * Actor_anim_tick_b(r); when D_800C4C51 == 1 sets f09 = 0 and f08 += 1.
  * Always ends with Shadow_queue_actor(r, 0x30, 0x200, 0). */
 void St06_init_scene_actor_wait_selector_1(StgRec *r) {
     u32 new_y;
@@ -110,7 +110,7 @@ void St06_init_scene_actor_wait_selector_1(StgRec *r) {
         STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
         r->f15E = 0x4210;
         r->f78 = 0;
-        new_y = (u16)r->pos.y + func_80048E6C((u8 *)r);
+        new_y = (u16)r->pos.y + Record_height_probe((u8 *)r);
         r->pos.y = new_y;
         r->f20 = (s32)((u32)new_y << 0x10);
         row = &St06_scene_actor_anim_rows[r->f08 * 4];
@@ -125,7 +125,7 @@ void St06_init_scene_actor_wait_selector_1(StgRec *r) {
         m->pos2 = m->pos;
         m->fix2 = m->fix;
         m->rot2 = m->rot;
-        func_80032488((u8 *)r);
+        Actor_anim_tick_b((u8 *)r);
         if (D_800C4C51 == 1) {
             r->f09 = 0;
             r->f08 = r->f08 + 1;
@@ -137,7 +137,7 @@ void St06_init_scene_actor_wait_selector_1(StgRec *r) {
 /* Handler with two phases on f09.
  * f09 == 0: calls Actor_anim_select_yaw_pose(r, t[0], t[1]) with t = St06_scene_actor_anim_rows + f08 * 4, sets f0C = t[2] and f09 += 1.
  * Otherwise: copies the 8 bytes at +0x14 to +0x2C, the 16 bytes at f1C to +0x34 and the 8 bytes at +0x54 to +0x5C; when f08 == 2 and
- * fA4 == 0x17 sets f10C = 0xC; when fA7 == -1 it counts f0C down and, once f0C is 0, sets f09 = 0 and f08 += 1; then calls func_80032488(r).
+ * fA4 == 0x17 sets f10C = 0xC; when fA7 == -1 it counts f0C down and, once f0C is 0, sets f09 = 0 and f08 += 1; then calls Actor_anim_tick_b(r).
  * Always ends with Shadow_queue_actor(r, 0x30, 0x200, 0). */
 void St06_step_timed_animation_row(StgRec *r) {
     u8 *row;
@@ -164,14 +164,14 @@ void St06_step_timed_animation_row(StgRec *r) {
                 r->f0C = count - 1;
             }
         }
-        func_80032488((u8 *)r);
+        Actor_anim_tick_b((u8 *)r);
     }
     Shadow_queue_actor((u8 *)r, 0x30, 0x200, 0);
 }
 
 /* Handler with two phases on f09.
  * f09 == 0: calls Actor_anim_select_yaw_pose(r, t[0], t[1]) with t = St06_scene_actor_anim_rows + f08 * 4 and sets f09 += 1.
- * Otherwise: copies the 8 bytes at +0x14 to +0x2C, the 16 bytes at +0x1C to +0x34 and the 8 bytes at +0x54 to +0x5C, then calls func_80032488(r).
+ * Otherwise: copies the 8 bytes at +0x14 to +0x2C, the 16 bytes at +0x1C to +0x34 and the 8 bytes at +0x54 to +0x5C, then calls Actor_anim_tick_b(r).
  * Always ends with Shadow_queue_actor(r, 0x30, 0x200, 0). */
 void St06_play_scene_actor_last_anim(StgRec *r) {
     u8 *row;
@@ -184,7 +184,7 @@ void St06_play_scene_actor_last_anim(StgRec *r) {
         ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
         ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
         ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
-        func_80032488((u8 *)r);
+        Actor_anim_tick_b((u8 *)r);
     }
     Shadow_queue_actor((u8 *)r, 0x30, 0x200, 0);
 }
@@ -482,11 +482,11 @@ void St06_init_bouncing_actor(StgRec *actor) {
     STG_SET_BYTE_QUAD(actor->f0C, actor->f0D, actor->f0E, actor->f0F, 0, 0, 0, 0);
 }
 
-/* Calls func_80032488(r) and Actor_move_by_heading(r, 0x61, 0, 0), increments f0F and does f08 += 1 when f0F was 0x2D. */
+/* Calls Actor_anim_tick_b(r) and Actor_move_by_heading(r, 0x61, 0, 0), increments f0F and does f08 += 1 when f0F was 0x2D. */
 void St06_step_timed_actor_forward_motion(StgRec *r) {
     u32 prev;
 
-    func_80032488(r);
+    Actor_anim_tick_b(r);
     Actor_move_by_heading((u8 *)r, 0x61, 0, 0);
     prev = r->f0F;
     r->f0F = prev + 1;
@@ -495,20 +495,20 @@ void St06_step_timed_actor_forward_motion(StgRec *r) {
     }
 }
 
-/* Calls func_80032488(r). */
+/* Calls Actor_anim_tick_b(r). */
 void St06_step_actor_animation_5248(StgRec *r) {
-    func_80032488(r);
+    Actor_anim_tick_b(r);
 }
 
-/* Adds -0x400000 to f20, calls Math_round_fixed_to_s16 with the three words from +0x1C and pos, then func_80032488(r). */
+/* Adds -0x400000 to f20, calls Math_round_fixed_to_s16 with the three words from +0x1C and pos, then Actor_anim_tick_b(r). */
 void St06_step_bouncing_actor_rise(StgRec *r) {
     r->f20 += 0xFFC00000;
     Math_round_fixed_to_s16(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout: three words from 0x1C */
-    func_80032488(r);
+    Actor_anim_tick_b(r);
 }
 
 /* Takes the record at Scene_slot_actors[0]: copies its pos, fix.x and fix.z, sets fix.y = its fix.y + 0x02600000, calls
- * Math_round_fixed_to_s16(&fix, &pos), then func_80032488(r). */
+ * Math_round_fixed_to_s16(&fix, &pos), then Actor_anim_tick_b(r). */
 void St06_step_follow_lead_actor(StgRec *r) {
     StgMove *m = (StgMove *)r;
     StgMove *src = PS1_P(StgMove, Scene_slot_actors[0]);
@@ -518,13 +518,13 @@ void St06_step_follow_lead_actor(StgRec *r) {
     m->fix.y = src->fix.y + 0x02600000;
     m->fix.z = src->fix.z;
     Math_round_fixed_to_s16(((StgMotionArr *)m)->fix.values, ((StgMotionArr *)m)->pos.values);
-    func_80032488((u8 *)r);
+    Actor_anim_tick_b((u8 *)r);
 }
 
 /* Sets a stage object to the position words f1C and f24 of the record Scene_slot_actors[0] points at, toggles its flag f0F (bit 0)
  * and moves f1C by -0x80000 when the bit is now set, +0x80000 when clear (so the object alternates on either side of that
  * position, 8 units in the 16.16 position word), then calls Math_round_fixed_to_s16 with the words at +0x1C and the halfwords at +0x14
- * and finishes with func_80032488(obj). Argument: obj, the stage object record. No return value. What the record at
+ * and finishes with Actor_anim_tick_b(obj). Argument: obj, the stage object record. No return value. What the record at
  * Scene_slot_actors[0] is and what the two callees do is not read here, so the name stays func_. */
 void St06_step_jitter_at_lead_actor(StgRec *obj) {
     StgRec *src = PS1_P(StgRec, Scene_slot_actors[0]);
@@ -538,7 +538,7 @@ void St06_step_jitter_at_lead_actor(StgRec *obj) {
         obj->f1C = obj->f1C + 0x80000;
     }
     Math_round_fixed_to_s16(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout */
-    func_80032488((u8 *)obj);
+    Actor_anim_tick_b((u8 *)obj);
 }
 
 /* Bounces the actor three times, playing an impact cue and
@@ -554,11 +554,11 @@ void St06_step_actor_three_bounces(StgRec *actor) {
     if (idx != 1) {
         /* two separate tests with the same exit, kept apart: a switch or one merged test orders the compares differently */
         if (idx >= 2) {
-            func_80032488((u8 *)actor);
+            Actor_anim_tick_b((u8 *)actor);
             return;
         }
         if (idx != 0) {
-            func_80032488((u8 *)actor);
+            Actor_anim_tick_b((u8 *)actor);
             return;
         }
         actor->f09 = step + 1;
@@ -570,7 +570,7 @@ void St06_step_actor_three_bounces(StgRec *actor) {
     }
     Actor_move_by_heading((u8 *)actor, (s16)((u16)actor->vel_x * 0x10), (s16)((u16)actor->vel_y * 0x10), 0);
     actor->vel_y = actor->vel_y + actor->accel_y;
-    if (func_8004B414((u8 *)actor) & 0x1000) {
+    if (Contact_move_actor((u8 *)actor) & 0x1000) {
         Sound_queue_command_at(0x155, &actor->pos);
         cnt = actor->f0B - 1;
         actor->vel_y = -0x40;
@@ -587,7 +587,7 @@ void St06_step_actor_three_bounces(StgRec *actor) {
     } else {
         actor->state = actor->state - 1;
     }
-    func_80032488((u8 *)actor);
+    Actor_anim_tick_b((u8 *)actor);
 }
 
 /* Sets f15E = 0x4210, then calls the handler St06_forward_motion_actor_handlers[f08](record). */
@@ -617,10 +617,10 @@ void St06_init_forward_motion_launch(StgRec *r) {
     r->f08 += 1;
 }
 
-/* Calls func_80032488(rec_ptr). */
+/* Calls Actor_anim_tick_b(rec_ptr). */
 void St06_step_actor_animation_55C8(StgRec *h) {
     void *rec_ptr = (void *)h;
-    func_80032488(rec_ptr);
+    Actor_anim_tick_b(rec_ptr);
 }
 
 /* Move the actor along its heading and update its height.
@@ -635,19 +635,19 @@ void St06_step_actor_forward_motion(StgRec *actor) {
     actor->vel_x = actor->vel_x + actor->accel_x;
     actor->vel_y = actor->vel_y + actor->accel_y;
     actor->vel_z = actor->vel_z + actor->f50;
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
 
-/* Sets f4C = -0x40 and f08 = 4, then calls func_80032488(r). */
+/* Sets f4C = -0x40 and f08 = 4, then calls Actor_anim_tick_b(r). */
 void St06_set_accel_and_enter_mode_4(StgRec *h) {
     u8 *rec_bytes = (u8 *)h;
     h->accel_x = -0x40;
     h->f08 = 4;
-    func_80032488(rec_bytes);
+    Actor_anim_tick_b(rec_bytes);
 }
 
 /* Adds f4C, f4E and f50 to f44, f46 and f48 (16 bit), calls Actor_move_by_heading(r, -f44, 0, 0), subtracts f46 << 12 from f20, sets
- * pos.y = f20 >> 16 and calls func_80032488(r). Then, in the record at D_800C4C70, sets fix.x = f1C, fix.y = f20 + 0x02600000,
+ * pos.y = f20 >> 16 and calls Actor_anim_tick_b(r). Then, in the record at D_800C4C70, sets fix.x = f1C, fix.y = f20 + 0x02600000,
  * fix.z = f24 and calls Math_round_fixed_to_s16(&fix, &pos). */
 void St06_step_forward_motion_and_place_follower(StgRec *r) {
     StgMove *o;
@@ -660,7 +660,7 @@ void St06_step_forward_motion_and_place_follower(StgRec *r) {
     t = r->f20 - (s32)((u32)r->vel_y << 12);
     r->f20 = t;
     r->pos.y = t >> 16;
-    func_80032488((u8 *)r);
+    Actor_anim_tick_b((u8 *)r);
     o = PS1_P(StgMove, D_800C4C70);
     o->fix.x = r->f1C;
     o->fix.y = (s32)(r->f20 + 0x02600000);
@@ -697,7 +697,7 @@ void St06_step_scene_effect_model(StgFx *effect) {
     ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
-    func_80032488((u8 *)actor);
+    Actor_anim_tick_b((u8 *)actor);
 }
 
 extern u32 St06_shadow_and_hit_actor_states[];
@@ -757,11 +757,11 @@ void Stg_actor_init_with_anim_f0E(StgRec *r) {
     r->f08 = r->f08 + 1;
 }
 
-/* Calls Actor_move_by_heading(r, f44, 0, 0). When f0D is 0 calls func_80032488(r); otherwise calls Actor_anim_select_yaw_pose(r, f0E, 0) and sets f0D = 0. */
+/* Calls Actor_move_by_heading(r, f44, 0, 0). When f0D is 0 calls Actor_anim_tick_b(r); otherwise calls Actor_anim_select_yaw_pose(r, f0E, 0) and sets f0D = 0. */
 void Stg_move_forward_and_animate_e(StgRec *r) {
     Actor_move_by_heading((u8 *)r, r->vel_x, 0, 0);
     if (r->f0D == 0) {
-        func_80032488(r);
+        Actor_anim_tick_b(r);
         return;
     }
     Actor_anim_select_yaw_pose((u8 *)r, (s8)r->f0E, 0);
@@ -769,7 +769,7 @@ void Stg_move_forward_and_animate_e(StgRec *r) {
 }
 
 /* Per-frame handler. Copies pos to pos2, fix.x/y/z/w to fix2 and rot to rot2; calls the handler St06_leash_obj_handlers[f08](record, fix.w);
- * when f00 has the mask 0x02 set calls Shadow_queue_actor(r, 0xC, 0x200, 0). When f0B is nonzero calls func_80032488(r); otherwise sets f0B = 1.
+ * when f00 has the mask 0x02 set calls Shadow_queue_actor(r, 0xC, 0x200, 0). When f0B is nonzero calls Actor_anim_tick_b(r); otherwise sets f0B = 1.
  * The leashed object's per-frame wrapper (entry of St06_pool_20_kind_4E_subhandlers): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *obj) {
     s32 fx, fy, fz;
@@ -792,7 +792,7 @@ void Stg_leash_obj_run(ObjHdr *obj) {
     }
     started = ((StgRec *)obj)->f0B;
     if (started != 0) {
-        func_80032488((u8 *)((StgRec *)obj));
+        Actor_anim_tick_b((u8 *)((StgRec *)obj));
         return;
     }
     ((StgRec *)obj)->f0B = started + 1;
@@ -813,7 +813,7 @@ void Stg_leash_obj_init(StgRec *rec, s32 spare) {
     STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
-    ground_y = func_80048E6C((u8 *)rec) - 0x64;
+    ground_y = Record_height_probe((u8 *)rec) - 0x64;
     rec->pos.y = ground_y;
     rec->f20 = (u32)(s32)ground_y << 0x10;
     ((StgLeashRec *)rec)->home = rec->pos;
@@ -883,7 +883,7 @@ void Stg_leash_obj_release(StgRec *r, s32 spare) {
 
 extern u16 St06_ground_height_jitter[];
 
-/* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
+/* A stage object keeps near the ground height Record_height_probe returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g: more than 0x64 above it, y drops to the ground plus a jitter
  * (0..7 table entries from the scratchpad's random halfword) less 0x64 and the step f46 is -0x10; more than 0x190 below it, y rises to the ground plus the jitter
  * less 0x190 and f46 is 0x10; in between y only gets the jitter added.
@@ -900,7 +900,7 @@ void Stg_leash_obj_hover(StgRec *r) {
         Pool_defer_class20_free((u8 *)r);
         return;
     }
-    ground = func_80048E6C((u8 *)r);
+    ground = Record_height_probe((u8 *)r);
     g = ground;
     jit = St06_ground_height_jitter[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
     y = r->pos.y;
@@ -928,14 +928,14 @@ void Stg_leash_obj_pick_wander(StgRec *r) {
 }
 
 /* Per-frame update of the table-cue actor (state table St06_table_cue_actor_mode_handlers, entry 0 St06_init_table_cue_actor); slot 0 of St06_pool_40_kind_0B_subhandlers. */
-/* An ObjCall handler: runs the state handler St06_table_cue_actor_mode_handlers[f09], calls func_80032488(rec) when f0D is 0, then calls Stg_step_model_row_halfword_script_pair_2A_40(rec, &f4E0). */
+/* An ObjCall handler: runs the state handler St06_table_cue_actor_mode_handlers[f09], calls Actor_anim_tick_b(rec) when f0D is 0, then calls Stg_step_model_row_halfword_script_pair_2A_40(rec, &f4E0). */
 /* FAKEMATCH(D7, edited body): hold f4E0's address across the state handler and optional update (R2 scope 2026-11-11). */
 void St06_table_cue_actor_update(ObjHdr *hdr) {
     u8 *tab_rec = ((StgRec *)hdr)->f4E0;
 
     PS1_FN(StgFn, St06_table_cue_actor_mode_handlers[((StgRec *)hdr)->f09])((StgRec *)hdr);
     if (((StgRec *)hdr)->f0D == 0) {
-        func_80032488((StgRec *)hdr);
+        Actor_anim_tick_b((StgRec *)hdr);
     }
     Stg_step_model_row_halfword_script_pair_2A_40((StgRec *)hdr, tab_rec);
 }
@@ -1191,7 +1191,7 @@ void St06_init_tab_actor_and_slide_x(StgRec *r) {
     }
 }
 
-/* When state is 0: Actor_anim_select_yaw_pose(r, 0xC, 0), pos = (0x14, 0, -0x46), f54 = f56 = f58 = 0, Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 0x17), func_80032488(r), state += 1. D_800C4C58 of 0x8E calls Stg_init_script_pair_cursor(r, tab, 0x1A), 0xA5 calls it with 0x17. */
+/* When state is 0: Actor_anim_select_yaw_pose(r, 0xC, 0), pos = (0x14, 0, -0x46), f54 = f56 = f58 = 0, Stg_init_script_pair_cursor(r, the StgTabRec at +0x4E0, 0x17), Actor_anim_tick_b(r), state += 1. D_800C4C58 of 0x8E calls Stg_init_script_pair_cursor(r, tab, 0x1A), 0xA5 calls it with 0x17. */
 void St06_place_actor_and_step_anim_C_cues(StgRec *r) {
     StgTabRec *tab_rec;
 
@@ -1205,7 +1205,7 @@ void St06_place_actor_and_step_anim_C_cues(StgRec *r) {
         r->pos.y = 0;
         r->pos.z = -0x46;
         Stg_init_script_pair_cursor(r, tab_rec, 0x17);
-        func_80032488(r);
+        Actor_anim_tick_b(r);
         r->state += 1;
     }
     if (D_800C4C58 == 0x8E) {
@@ -1311,7 +1311,7 @@ void Stg_step_model_row_halfword_script_pair_2A_40(void *owner_rec, void *tab_pt
     t->f08 = t->f06;
 }
 
-/* Copies pos/fix/rot to pos2/fix2/rot2 and fAC to fAD, then calls the handler St06_scene_flight_actor_handlers[f08](r, D_800C4C48, r + 0x440). When fAC changed, Actor_anim_select_yaw_pose(r, fAC, 0), else func_80032488(r). When pos.y >= -0x7FF, Shadow_queue_actor(r, 0x100, 0x200, 0). */
+/* Copies pos/fix/rot to pos2/fix2/rot2 and fAC to fAD, then calls the handler St06_scene_flight_actor_handlers[f08](r, D_800C4C48, r + 0x440). When fAC changed, Actor_anim_select_yaw_pose(r, fAC, 0), else Actor_anim_tick_b(r). When pos.y >= -0x7FF, Shadow_queue_actor(r, 0x100, 0x200, 0). */
 void St06_update_scene_flight_actor(ObjHdr *h) {
     StgRec *stg_rec = (StgRec *)h;
     u8 anim_id; /* u8: u32 or s32 differ in 1 line */
@@ -1325,7 +1325,7 @@ void St06_update_scene_flight_actor(ObjHdr *h) {
     if (anim_id != stg_rec->prev_anim_id) {
         Actor_anim_select_yaw_pose((u8 *)stg_rec, (s32)anim_id, 0);
     } else {
-        func_80032488((u8 *)stg_rec);
+        Actor_anim_tick_b((u8 *)stg_rec);
     }
     if (stg_rec->pos.y >= -0x7FF) {
         Shadow_queue_actor((u8 *)stg_rec, 0x100, 0x200, 0);
@@ -1334,7 +1334,7 @@ void St06_update_scene_flight_actor(ObjHdr *h) {
 
 void Table_lookup_entry_alt(u8 *, u8 *);
 
-/* Init step of the f08 dispatch (called through St06_scene_flight_actor_handlers[f08]; tab_bytes is the StgTabRec at +0x440): f00 |= 2, Table_lookup_entry_alt(r, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f78 = fAC = f09 = 0, fAD = 0xFF, tab_bytes->f00 = 0. pos.y += func_80048E6C(r), tab_bytes->f02 = pos.y, f20 = pos.y << 16, f08 += 1. */
+/* Init step of the f08 dispatch (called through St06_scene_flight_actor_handlers[f08]; tab_bytes is the StgTabRec at +0x440): f00 |= 2, Table_lookup_entry_alt(r, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f78 = fAC = f09 = 0, fAD = 0xFF, tab_bytes->f00 = 0. pos.y += Record_height_probe(r), tab_bytes->f02 = pos.y, f20 = pos.y << 16, f08 += 1. */
 void St06_init_scene_actor_flight(StgRec *r, u8 *spare, u8 *tab_bytes) {
     s16 y; /* narrow: widening it to s32 changes 1 line (formlint) */
 
@@ -1347,7 +1347,7 @@ void St06_init_scene_actor_flight(StgRec *r, u8 *spare, u8 *tab_bytes) {
     r->anim_id = 0;
     r->prev_anim_id = 0xFF;
     ((StgTabRec *)tab_bytes)->f00 = 0;
-    y = ((StgMove *)r)->pos.y + func_80048E6C((u8 *)r);
+    y = ((StgMove *)r)->pos.y + Record_height_probe((u8 *)r);
     ((StgMove *)r)->pos.y = y;
     ((StgTabRec *)tab_bytes)->f02 = y;
     r->f09 = 0;

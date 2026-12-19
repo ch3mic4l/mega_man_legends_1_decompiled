@@ -109,7 +109,7 @@ void St16_step_flight_height_phase_02_idle(StgRec *unused) {}
 
 void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 
 extern u32 St16_flight_height_phases[];
 
@@ -154,13 +154,13 @@ void St16_start_animation_1_then_unpack_pose(StgRec *r) {
 
 /* Slot 2 of the step table St16_vertex_a_phases (after the two St16_start_animation_1_then_unpack_pose steps).
  * On its first call (state 0) starts clip 1 (Actor_anim_select_yaw_pose(rec, 1, 0)) and advances state; every call
- * then ticks the animation (func_80032488). Copies: st19 Stg_step_animation_1 / _b. */
+ * then ticks the animation (Actor_anim_tick_b). Copies: st19 Stg_step_animation_1 / _b. */
 void Stg_step_animation_1(StgRec *rec) {
     if (rec->state == 0) {
         Actor_anim_select_yaw_pose((u8 *)rec, 1, 0);
         rec->state = rec->state + 1;
     }
-    func_80032488(rec);
+    Actor_anim_tick_b(rec);
 }
 
 extern u32 St16_vertex_a_phases[];
@@ -506,7 +506,7 @@ void Stg_step_reverse_facing_flight_actor(ObjHdr *header) {
         ((StgRec *)header)->f08++;
     }
     PS1_FN(StgFn, St16_flight_actor_phases[((StgRec *)header)->f09])((StgRec *)header);
-    func_80032488(header);
+    Actor_anim_tick_b(header);
 }
 
 /* Selects the flight animation update for the current scene variant. */
@@ -517,7 +517,7 @@ void Stg_step_flight_variant_animation(StgRec *actor) {
     }
     if (D_800C4C50 == 1) {
         if (D_800C4C51 == D_800C4C50) {
-            func_80032488(actor);
+            Actor_anim_tick_b(actor);
             return;
         }
         Actor_anim_unpack_pose((u8 *)actor);

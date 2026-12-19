@@ -5,7 +5,7 @@
  *     byte 0x75 = v1 (delay slot); rand(); idx = lbu 8 (after rand); halfword 0x34A = the low half of rand's result; the word St13_ground_obj_mode_handlers + 4 * idx, a code address, called with rec;
  *   - after the handler: words 0x1C / 0x24 / 0x20 = lh 0x14 / 0x18 / 0x16 << 16 (the last in the delay slot), v0 = Chase_step_toward_player(rec + 0x388, rec);
  *     halfword 0x348 = lhu 0x348 | 0x20 when v0 != 0, else & 0xFFDF;
- *   - lbu 0xAD and lbu 0xAC (after the 0x348 store): Actor_anim_select_yaw_pose(rec, lbu 0xAC, 0) when they differ, else func_80032488(rec); func_8004B414(rec); g = func_80048E6C(rec);
+ *   - lbu 0xAD and lbu 0xAC (after the 0x348 store): Actor_anim_select_yaw_pose(rec, lbu 0xAC, 0) when they differ, else Actor_anim_tick_b(rec); Contact_move_actor(rec); g = Record_height_probe(rec);
  *   - lb 0x74 (after the probes) == 0: y = lh 0x16, gs = (s16)g; f03 = 0 when y - gs > 0x100 (y >= gs) or gs - y > 0x100 (y < gs); y = lh 0x16 again (after the f03 store);
  *     y < gs: halfword 0x16 = y + 0x28, then when gs < (s16)(y + 0x28): halfword 0x16 = g; y >= gs: halfword 0x16 = g;
  *   - Shadow_queue_actor(rec, 0x80, 0x200, 0); lhu 0x348 & 1: the 8 bytes +0x180 -> +0x360, Nearobj_append_single(rec + 0x360, 0x6E, 0, 0x8000, lbu 1, rec + 0x368, lhu 0x358 | 0x04880000,
@@ -14,7 +14,7 @@
  *   - always: words 0x368 and 0x378 = 0.
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook for rand, Chase_step_toward_player (with ft_st1a_wrap),
- * Actor_anim_select_yaw_pose, func_80032488, func_8004B414, func_80048E6C and Shadow_queue_actor; the own hook of Nearobj_append_single; ft_hook_debris for rsin and rcos; test doubles of pc_functest only) and the
+ * Actor_anim_select_yaw_pose, Actor_anim_tick_b, Contact_move_actor, Record_height_probe and Shadow_queue_actor; the own hook of Nearobj_append_single; ft_hook_debris for rsin and rcos; test doubles of pc_functest only) and the
  * handler a native function the table address resolves to (the r4 function table): one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the record at the
  * call), then the case's scripted effects (bytes a callee that gets the record stores into it: the bytes the asm reads after that call; rsin, rcos and rand get none) and results. The C's call
  * log and the whole of ps1ram must equal the model's. (2) By construction (independent of the model): the three copies, 0x15E, 0x75, the halfword 0x34A and the two cleared words as
@@ -47,8 +47,8 @@ void st13__Stg_ground_obj_run(ObjHdr *h);
 /* log kinds above the FTG_ ones */
 #define K_H 900000     /* the table handler; v[0] = the handler's number */
 #define K_41BC 900001  /* Nearobj_append_single */
-/* model-only controls: 1 attr1 read as lhu (zero-extended), 2 f74 read before func_80048E6C, 3 fAC / fAD read before the handler, 4 the distance limit 0x102, 5 pos.y read
- * before func_80048E6C, 6 the sum compared as s32 (no halfword wrap), 7 rsin's product >> 11, 8 0x56 read before the first Nearobj_append_single, 9 f01 not read again for the second call,
+/* model-only controls: 1 attr1 read as lhu (zero-extended), 2 f74 read before Record_height_probe, 3 fAC / fAD read before the handler, 4 the distance limit 0x102, 5 pos.y read
+ * before Record_height_probe, 6 the sum compared as s32 (no halfword wrap), 7 rsin's product >> 11, 8 0x56 read before the first Nearobj_append_single, 9 f01 not read again for the second call,
  * 10 flags & 2 tested on the value read before the first call, 11 0x20 set when Chase_step_toward_player returns 0, 12 fix.y from pos.x, 13 0x34A from rand's result >> 1, 14 the second
  * call's sixth argument rec + 0x368, 15 the copy from +0x188 */
 #define NFLAW 15

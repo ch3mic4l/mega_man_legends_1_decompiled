@@ -122,7 +122,7 @@ extern u32 St0b_boat_shop_scene_phases[];
 void Stg_dispatch_f04_c(StgRec *arg0);
 void Stg_scene_run_until_fade_done(StgRec *h);
 void St0b_advance_scene_script_record_26E4(StgHdlRec *arg0);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void Stg_step_model_row_halfword_script_pair_rows_10_12(void *, void *);
 extern u32 St0b_variant_script_actor_mode_handlers[];
 void St0b_variant_script_actor_update(ObjHdr *h);
@@ -675,7 +675,7 @@ void Stg_step_oscillating_actor(StgRec *r, StgTabRec *h);
 
 /* Copies pos, fix, rot to pos2, fix2, rot2. When f08 is 0: St0b_init_oscillating_actor(rec, the record at
  * +0x348), Actor_anim_select_yaw_pose(rec, 0, 0), f08++. Otherwise: Stg_step_oscillating_actor(rec, the record at +0x348),
- * then func_80032488(rec). */
+ * then Actor_anim_tick_b(rec). */
 void Stg_oscillating_actor_frame_update(ObjHdr *header) {
     ((StgMove *)header)->pos2 = ((StgMove *)header)->pos;
     ((StgMove *)header)->fix2 = ((StgMove *)header)->fix;
@@ -687,7 +687,7 @@ void Stg_oscillating_actor_frame_update(ObjHdr *header) {
         return;
     }
     Stg_step_oscillating_actor((StgRec *)header, (StgTabRec *)((u8 *)header + 0x348)); /* PS1-layout */
-    func_80032488(header);
+    Actor_anim_tick_b(header);
 }
 
 /* Kind 0x1D in St0b_pool_20_handler_rows uses the scratchpad +0x58 dispatcher's 0x3C0-byte slots.
@@ -744,18 +744,18 @@ void Stg_step_oscillating_actor(StgRec *r, StgTabRec *h) {
     }
 }
 
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 extern u32 St0b_phase_and_animate_a_handlers[];
 extern u8 D_800C4C48[];
 
 /* Object-loop handler (ObjCall table St0b_pool_20_kind_2B_subhandlers[0]): runs the phase handler St0b_phase_and_animate_a_handlers[f09] (phase 0 is
- * St0b_init_scene_variant_actor), then steps the animation (func_80032488) while f0D is 0.
+ * St0b_init_scene_variant_actor), then steps the animation (Actor_anim_tick_b) while f0D is 0.
  * St0b_step_phase_and_animate_b is the same code for St0b_pool_20_kind_2B_subhandlers[1] with the table St0b_phase_and_animate_b_handlers. */
 void St0b_step_phase_and_animate_a(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn, St0b_phase_and_animate_a_handlers[rec->f09])(rec);
     if (rec->f0D == 0) {
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
 }
 
@@ -791,7 +791,7 @@ void St0b_init_scene_variant_actor(StgRec *rec) {
         ((StgMove *)rec)->pos.y += 0x39A;
         ((StgMove *)rec)->fix = o->fix;
         ((StgMove *)rec)->fix.y += 0x39A;
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
         rec->f09 = 3;
         break;
     }
@@ -834,13 +834,13 @@ void St0b_place_below_first_spawned_actor(StgRec *rec) {
 extern u32 St0b_phase_and_animate_b_handlers[];
 
 /* Object-loop handler (ObjCall table St0b_pool_20_kind_2B_subhandlers[1]): runs the phase handler St0b_phase_and_animate_b_handlers[f09] (phase 0 is
- * St0b_init_actor_anim_1_mode_1), then steps the animation (func_80032488) while f0D is 0; the same
+ * St0b_init_actor_anim_1_mode_1), then steps the animation (Actor_anim_tick_b) while f0D is 0; the same
  * code as St0b_step_phase_and_animate_a. */
 void St0b_step_phase_and_animate_b(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn, St0b_phase_and_animate_b_handlers[rec->f09])(rec);
     if (rec->f0D == 0) {
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
 }
 
@@ -937,7 +937,7 @@ void St0b_step_lake_actor_dispatch(ObjHdr *obj) {
         if (anim2 != ((StgRec *)obj)->prev_anim_id) {
             Actor_anim_select_yaw_pose((u8 *)obj, anim2, 0);
         } else {
-            func_80032488((StgRec *)obj);
+            Actor_anim_tick_b((StgRec *)obj);
         }
     }
     Offset_rotate_y(dir, ((StgRec *)obj)->f56, 0x400, 0, 0);
@@ -1775,7 +1775,7 @@ extern u32 St0b_lake_multipart_companion_mode_handlers[];
 /* fAD = fAC; pos, fix, rot are copied to pos2, fix2, rot2; the halfword sub.f2 = rand(); calls
  * St0b_lake_multipart_companion_mode_handlers[f09](rec). When sub.flags mask 0x01 is set: f09 = 0, the halfword at state = 0,
  * mask 0x01 cleared. Then Actor_anim_select_yaw_pose(rec, fAC, 0) and return when fAC changed from fAD, else
- * func_80032488(rec). */
+ * Actor_anim_tick_b(rec). */
 void St0b_step_lake_multipart_companion(StgRec *rec) {
     u8 cur;
 
@@ -1795,7 +1795,7 @@ void St0b_step_lake_multipart_companion(StgRec *rec) {
         Actor_anim_select_yaw_pose((u8 *)rec, cur, 0);
         return;
     }
-    func_80032488(rec);
+    Actor_anim_tick_b(rec);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1813,15 +1813,15 @@ void Stg_advance_from_state_0_clear_fAC_b(StgRec *rec) {
 }
 
 extern u32 St0b_ground_probe_actor_handlers[];
-s32 func_80048E6C(u8 *arg0);
-s32 func_8004B414(u8 *rec);
+s32 Record_height_probe(u8 *arg0);
+s32 Contact_move_actor(u8 *rec);
 
 /* fAD = fAC; copies pos, fix, rot to pos2, fix2, rot2; f15E = 0x4210; f31E = rand(); calls
  * St0b_ground_probe_actor_handlers[f08](rec, rec + 0x308). When f31C mask 0x80 is set or fAC == 1: Actor_anim_select_yaw_pose(rec,
- * fAC, 0) if fAC changed from fAD, else func_80032488(rec). Otherwise: Actor_anim_select_no_yaw_pose(rec, fAC,
+ * fAC, 0) if fAC changed from fAD, else Actor_anim_tick_b(rec). Otherwise: Actor_anim_select_no_yaw_pose(rec, fAC,
  * 0) if fAC changed, else Actor_anim_step_pose(rec); scratchpad halfwords at 0x128 = f54 and at 0x12C =
- * f58 (0 when f54 is nonzero); Actor_pose_build_yaw(rec). In both cases then: s = func_80048E6C(rec);
- * the word at group+0x30 = 0; func_8004B414(rec) goes to group+0x2C, and when its mask 0x1000 is
+ * f58 (0 when f54 is nonzero); Actor_pose_build_yaw(rec). In both cases then: s = Record_height_probe(rec);
+ * the word at group+0x30 = 0; Contact_move_actor(rec) goes to group+0x2C, and when its mask 0x1000 is
  * clear and pos.y == s, group+0x30 = 1; group+0x34 = (s != -1); Nearobj_append_single(rec + 0x180, 0xC0,
  * 0, 0x8000, f01, group + 0x38, group halfword +0x1E | 0x05880000, 0x800000, group halfword
  * +0x14 & 0x80); then the word at group+0x38 = 0. */
@@ -1849,7 +1849,7 @@ void St0b_step_ground_probe_actor_dispatch(ObjHdr *h) {
         if (rec->prev_anim_id != cur2) {
             Actor_anim_select_yaw_pose((u8 *)rec, cur2, 0);
         } else {
-            func_80032488(rec);
+            Actor_anim_tick_b(rec);
         }
     } else {
         scr = (u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
@@ -1866,9 +1866,9 @@ void St0b_step_ground_probe_actor_dispatch(ObjHdr *h) {
         scr[2] = v58;
         Actor_pose_build_yaw((u8 *)rec);
     }
-    probe_y = func_80048E6C((u8 *)rec);
+    probe_y = Record_height_probe((u8 *)rec);
     *(s32 *)(group + 0x30) = 0;
-    probe = func_8004B414((u8 *)rec);
+    probe = Contact_move_actor((u8 *)rec);
     *(s32 *)(group + 0x2C) = probe;
     if (!(probe & 0x1000) && rec->pos.y == probe_y) {
         *(s32 *)(group + 0x30) = 1;
@@ -2489,7 +2489,7 @@ set_y: /* the shared tail of the two sway arms: the height is the table height p
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
     actor->f0B = actor->f0B + 1;
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
 
 /* Sets the scene actor's scale, color and first animation.
@@ -3793,7 +3793,7 @@ typedef struct { s32 w[13]; } StgBlk52; /* 0x34 bytes copied word by word */
 PS1_LAYOUT(StgBlk52, 0x34);
 extern s8 Game_stage[];
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
-/* Returns 1 only in the first case below, else 0; does nothing when func_8004B414(rec) gives 0
+/* Returns 1 only in the first case below, else 0; does nothing when Contact_move_actor(rec) gives 0
  * (hit). Hit mask 0x1000: when |f46| <= 0xA00, ret = 1 and f44, f46, f48, f4C, f4E, f50 = 0;
  * otherwise f46 = |f46 * 0xA0| >> 8 and f44, f48 are halved. Then, when Game_stage[0] == STAGE_LAKE_JYUN and
  * pos.y == -1: Pool_defer_child_effect_free(rec), Sound_queue_command_at(0x102, &pos), a Pool_take_small_effect() record gets the
@@ -3805,7 +3805,7 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
  * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
 s32 Stg_throwable_hit_bounce(StgRec *rec) {
     s32 ret = 0;
-    s32 hit = func_8004B414((u8 *)rec);
+    s32 hit = Contact_move_actor((u8 *)rec);
     StgFx *fx;
 
     if (hit != 0) {

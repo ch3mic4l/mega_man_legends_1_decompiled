@@ -128,7 +128,7 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
         linked->f06 |= 0x20;
         break;
     case 1:
-        func_80032488(record);
+        Actor_anim_tick_b(record);
         break;
     case 3:
         record->rot_z = 0x28;
@@ -236,7 +236,7 @@ void St17_step_actor_z_velocity_limit(StgRec *actor, s32 *unused_subrecord) {
     if (*(u8 *)&actor->anim_id != actor->prev_anim_id) {
         Actor_anim_select_yaw_pose((u8 *)actor, *(u8 *)&actor->anim_id, 0);
     } else {
-        func_80032488(actor);
+        Actor_anim_tick_b(actor);
     }
 }
 
@@ -294,7 +294,7 @@ PS1_LAYOUT(StgSubWords, 0x1A);
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC, stores rand() in the halfword at
  * sub_words + 0x16, calls St17_set_point_brightness(obj, sub_words, 0xC, 0x4210) and St17_point_actor_states[f08](obj, sub_words). Then
- * calls Actor_anim_select_yaw_pose(obj, fAC, 0) when fAC differs from fAD, else func_80032488(obj), and
+ * calls Actor_anim_select_yaw_pose(obj, fAC, 0) when fAC differs from fAD, else Actor_anim_tick_b(obj), and
  * finally increments the halfword at sub_words + 0x142. */
 void St17_step_point_actor_state_and_clip(StgRec *obj, s32 *sub_words) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
@@ -307,7 +307,7 @@ void St17_step_point_actor_state_and_clip(StgRec *obj, s32 *sub_words) {
     if (*(u8 *)&obj->anim_id != obj->prev_anim_id) {
         Actor_anim_select_yaw_pose((u8 *)obj, *(u8 *)&obj->anim_id, 0);
     } else {
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
     }
     ((StgPoints *)sub_words)->f142 = ((StgPoints *)sub_words)->f142 + 1;
 }
@@ -1846,7 +1846,7 @@ void St17_spawn_mirrored_linked_effects(StgRec *actor, StgFxPair *pair) {
 /* Saves pos, fix, rot into pos2, fix2, rot2. When f08 is 0 it ORs f00 with 2, calls
  * Table_lookup_entry_alt(rec, 0), sets f158 = 0x0C000C00, the word at +0x15C = 0xC00 and then f15E = 0x4210,
  * f78 = 0, calls Actor_anim_select_yaw_pose(rec, 0, 0), does f08++ and returns. Otherwise it does, when f09 is
- * 1, pos.z -= 0x18 and fix.x = pos.x << 16, and in either case then calls func_80032488(rec). */
+ * 1, pos.z -= 0x18 and fix.x = pos.x << 16, and in either case then calls Actor_anim_tick_b(rec). */
 void St17_init_and_step_model_negative_z(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgMove *m = (StgMove *)obj;
@@ -1869,7 +1869,7 @@ void St17_init_and_step_model_negative_z(ObjHdr *h) {
         m->pos.z = m->pos.z - 0x18;
         m->fix.x = (s32)((u32)(s32)m->pos.x << 0x10);
     }
-    func_80032488(h);
+    Actor_anim_tick_b(h);
 }
 
 extern u32 St17_scene_descender_states[];
@@ -1911,9 +1911,9 @@ void St17_init_scene_descender(StgRec *obj, s32 *block) {
 
 extern u8 D_800C4C51;
 
-/* Calls func_80032488 on the record, then f08++ when D_800C4C51 is 1. */
+/* Calls Actor_anim_tick_b on the record, then f08++ when D_800C4C51 is 1. */
 void St17_tick_anim_until_scene_step_1(StgRec *obj, s32 *unused_1) {
-    func_80032488(obj);
+    Actor_anim_tick_b(obj);
     if (D_800C4C51 == 1) {
         obj->f08 = obj->f08 + 1;
     }
@@ -4394,7 +4394,7 @@ extern s8 Game_stage;
 extern u32 St17_texture_node_keys[];
 /* The texture animator's one-time spawn, run by Stg_texture_update while the parent's f0F is 0: takes up to five class-0xC0
  * records (a NULL take is skipped) and sets kind 1, f2 = 6, subtype f3 = 0..4, f0F = 1 and the HED node
- * f1C = func_8003AC24(St17_texture_node_keys[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
+ * f1C = Stage_hed_find_node(St17_texture_node_keys[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
  * releases the parent (Pool_defer_classC0_free, the deferred class-0xC0 free). Same family in st02, st17 and st1e. */
 void Stg_texture_spawn_set(StgRec *obj) {
     StgFxNode *fx;
@@ -4413,7 +4413,7 @@ void Stg_texture_spawn_set(StgRec *obj) {
             fx->f0C = 0;
             fx->f0F = 1;
             key = St17_texture_node_keys[i + base];
-            fx->f1C = func_8003AC24(key);
+            fx->f1C = Stage_hed_find_node(key);
             if (obj->f06 & 0x20) {
                 fx->f06 |= 0x20;
             }

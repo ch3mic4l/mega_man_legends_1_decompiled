@@ -107,14 +107,14 @@ triggers; the file carries `DATA-OK` for its 2,784 synthetic hex literals; 80,91
 through the asm model, 4,000 random cases; 16,271 checks). A model-only mutation fails each fixture runner (m7-stage19 r3).
 
 The stage rung's ninth to thirteenth (m7-stage20; each with literal fixture rows also run through the asm model on the same input, random sweeps, C
-mutations and a model-only control): `Map_collide_move` (the collision move; 21,572 checks, 21,285 when written), `func_8004B414` (the position update after it, on the
+mutations and a model-only control): `Map_collide_move` (the collision move; 21,572 checks, 21,285 when written), `Contact_move_actor` (the position update after it, on the
 game's box-test table `Map_box_tests` and the production box callees, no scripted callee; 13,661 checks, 13,600 when written), `Shadow_queue_actor_unclamped` (queue one record for the drawing
 pass, every load where the asm loads it, three literal overlap rows; 13,578 checks), `Player_draw_prepare` (vertex projection, fog colour, OT hook; 4,560 checks)
-and `Music_request_area_sequence_change` (the per-frame music hook; 6,026 checks). **Not covered when these were written:** everything behind `Map_part_collide` (9,532 bytes, asm): `func_8004B414`'s x/z
+and `Music_request_area_sequence_change` (the per-frame music hook; 6,026 checks). **Not covered when these were written:** everything behind `Map_part_collide` (9,532 bytes, asm): `Contact_move_actor`'s x/z
 results and mixed axes, `Map_collide_move`'s BDC8 call, result and x/y/z corrections, and the asm box tests of table indices 4..7; `Map_collide_move`'s test kept
 a labelled stand-in box test for its correction shifts (not a production callee, no evidence about BDC8; `docs/hard.md`). User decision 2026-10-05: the gap
 was accepted until the stage path reached `Map_part_collide`, which then became a big stop. It is closed (m7-bdc8 and m7-bdc8c, below): `Map_part_collide` and the box tests of
-indices 4..7 are C with their own tests, and both tests run the production chain; no scene of either test reaches indices 4..7 (`func_8004B414`'s scenes use the
+indices 4..7 are C with their own tests, and both tests run the production chain; no scene of either test reaches indices 4..7 (`Contact_move_actor`'s scenes use the
 first-part types 0x00..0x3F and >= 0x100, `Map_collide_move`'s table has traps there), so those tests have no evidence about the dispatch to them.
 
 Round 6 (functest6) added six more, again with two independent expectations (by construction and an instruction-by-instruction asm model in the test) and 2-5 hand mutations of the C that fail the test (in the task's report): `Map_clip_wall_right_top` and `func_8004E750` (stage rung; the left- and right-leaning slanted-wall box clips behind `Map_clip_box`'s table `Map_box_tests`, entries 2 and 3 of the type's high nibble: the sign flip at 0x25 / 0x35, the four scratchpad offsets, the interpolated edges by truncating division, the three-way return, inverted and degenerate boxes, raw halfword edges, 40,000 random cases, a case whose 32-bit product wraps judged by the asm model alone; 364,694 and 364,049 checks), `func_8002D320` (stage rung; the blend of two keyframes: destination and source record of 0x14 bytes from the two halves of the argument, counts of the two lists in two bytes, two words of each 12-byte entry plus the offset, indices up to 0xFFFF, list layouts that overlap or coincide, list addresses that are no RAM address behind a zero count; 13,408), `Map_clear_near_bits` (title rung; the map bitmap's visited bits: the gate bit 0, the cell by floor division by 512 of two signed halfword differences, nine signed offset pairs, the unsigned bounds against the row's width and height, the byte at (w * y + x) >> 3 and the bit of the COLUMN (x & 7), which differ from the byte's own bit index unless the width is a multiple of 8; the largest map's last cell (254, 254) reached with origin -32768 and position 32767 (base cell 127, offset 127: byte 8128 loses 0x02) and the same inputs with width or height 254 rejected; 75,691), `func_80039A60` (title rung; the ring's head record and its command: the count word decremented before the record is read, commands 0..6 and unsigned larger ones, the 57-word copy both ways, the mode byte at +5 of the source block, compared in every case; 21,277) and `Camera_init_scene_motion` (title rung; the camera move's start: eighteen word stores and two byte stores at their symbols' offsets, 16-bit shifts of the whole register, 12-bit masks, the callee `Camera_set_shake_offset(0)` doing nothing; 12,517).
@@ -190,22 +190,22 @@ skipped in the sweeps (5 of 60,000 cases) and avoided by the rows, not tested. B
 by its type; 400,075 checks): the memory it touches is one image (the box words in `ps1ram` and the scratchpad window 0xB0..0x13F); every callee runs for real; three
 readings of every row (literal, an independent asm model in goto form, `bdmodel.h`, and the C); 179 literal rows over the 86 jump-table entries; a model-only control and
 the collateral-store control; 400,000 seeded random cases, 647 skipped because the model predicts a division trap, leaving 399,353 model-versus-C comparisons, with every reachable branch asserted; 48 hand
-mutations of the C, caught bar three equivalent ones. `Map_collide_move` and `func_8004B414` now run the production `Map_part_collide` (m7-bdc8c: `Map_collide_move` 48 rows, 15 of
-them the former scripted-stand-in rows replaced, and 7,000 sweep cases; `func_8004B414` 24 rows, 5 new, and 4,500 sweep cases): BDC8's arguments, its nonzero results, the
+mutations of the C, caught bar three equivalent ones. `Map_collide_move` and `Contact_move_actor` now run the production `Map_part_collide` (m7-bdc8c: `Map_collide_move` 48 rows, 15 of
+them the former scripted-stand-in rows replaced, and 7,000 sweep cases; `Contact_move_actor` 24 rows, 5 new, and 4,500 sweep cases): BDC8's arguments, its nonzero results, the
 adjustment's additions of S+0x106 / 0x108 / 0x10A, the shifts of nonzero corrections and the result bits 0x300 / 0xC00 / 0x3000 alone and combined. The shift of S+0x10E
 to S+0x114 is not shown by deleting it: the walk clears S+0x10E at entry and no reachable callee writes it, an unreachable, equivalent survivor. Two literal rows of
 `Map_collide_move` give a result of two axes (0x501: x then z; 0x1101: y then x, each over three passes with one `Map_edge_move` probe per pass); the other combinations (ties
 between probes, mixed signs, the remaining BDC8 bodies) are checked against the model in the sweeps only, since with the production callee a position change is whatever
 BDC8 does and no scripted position exists to write them from.
 
-**Division traps (san-div, r1 and r2).** `make pc-san-test` stopped on `func_8004B414`'s test: a random case with a flat part reached a division by zero in
+**Division traps (san-div, r1 and r2).** `make pc-san-test` stopped on `Contact_move_actor`'s test: a random case with a flat part reached a division by zero in
 `Bdc8_slope`. The asm guards every division in `Map_part_collide` (`bnez; break 7`, and the `break 6` test for INT_MIN / -1), so the C, which divides plainly, is faithful and
 the input is one the PS1 traps on; the plain build only passed because the SIGFPE handler dropped the case (3 of 4,500). The three tests that run the production
-`Map_part_collide` (`Map_part_collide`, `Map_collide_move`, `func_8004B414`; a breakpoint count over ten other tests, `Actor_action_step`'s and `Actor_try_ledge_step`'s among them, showed no call) now keep such inputs out. `func_8004B414`'s
+`Map_part_collide` (`Map_part_collide`, `Map_collide_move`, `Contact_move_actor`; a breakpoint count over ten other tests, `Actor_action_step`'s and `Actor_try_ledge_step`'s among them, showed no call) now keep such inputs out. `Contact_move_actor`'s
 generator gives every part a nonzero height and box extents of at least 10, so no divisor is 0, and a SIGFPE in its model chain or its C is a failed check, no longer a
 drop. `Map_part_collide` and `Map_collide_move` skip a case only when the asm model predicted the trap (`DIVI`, and `bd_ff14_trap` for `Map_wall_resolve_diagonal`'s denominator); an
 unexpected SIGFPE in the model's callee chain, or in the production call, is a failed check (`n_unexp == 0` in `Map_collide_move`; `BD_OK(0)` in `Map_part_collide`). Each test
-has a control that injects a SIGFPE into one phase and requires exactly one detection with the counters otherwise unchanged (`trap_control` in `func_8004B414` and
+has a control that injects a SIGFPE into one phase and requires exactly one detection with the counters otherwise unchanged (`trap_control` in `Contact_move_actor` and
 `Map_collide_move`, `bd_trap_control` in `Map_part_collide`, whose literal row 20 takes the injection); making the injected production-phase trap a skip again fails the control.
 The same run found `Weapon_apply_attack_selection`'s test indexing `sel_hit[8]` out of bounds in a model-only control (a test bug, fixed with `if (sel < 8)`); no production code changed.
 
@@ -258,7 +258,7 @@ equivalent survivors (the `0x800` / `0x7FF` rounding that no table value reaches
 at the visited cell, the first quad's scale kept, `D_80098934` / byte 0 after `y3`, and `b` cached are each caught. Not constructible as a fixture: the reload of `D_80098794`.
 The stops measured in r1: the user path (`--press cd:9+400 START --press cd:9+700 START --press pass:4400 START --frames 12000`) stopped at `Player_hit_react`
 (`frame_calls=4420`), the scripted path (`--press cd:9+400 START --press cd:9+700 CROSS --frames 9000`) at `Actor_try_ledge_step` (7340); neither moved because of this batch.
-The next stops of the user path (m7-userpath4): `func_8003AC24` (main, the HED lookup of the node paired with a key: literal rows, an asm model, flawed-model
+The next stops of the user path (m7-userpath4): `Stage_hed_find_node` (main, the HED lookup of the node paired with a key: literal rows, an asm model, flawed-model
 controls and seeded sweeps; 72,223 checks; the final C is 108 bytes against the original's 120, 15 differing lines); `st00:Stg_tile_trigger_update` (the per-frame step of a
 stage-object record: the state handler by byte +8, the IDX node for kind 0xA, bit 1 of byte 0 for kinds 0xA and 0x17, the colour 0x808080 / 0x2404040 from three RTPS
 projections and a depth interpolation; 856 bytes of C against 836, 59 differing lines: hand-written GTE code and the division): 20 literal rows (the image, the SZ /
@@ -328,7 +328,7 @@ of C against 128 of asm): complete literal images, the collateral-store control,
 counters; 7,011 checks, 13 of 13 mutants rejected. `func_801062EC`, `func_8010648C`, `func_80104864` matched (no test). Both paths now stop at
 `st00:func_80104A08` (476 bytes of asm, four lines from a match: `docs/hard-ptrorder.md`).
 m7-userpath10: `st00:func_80104A08` FUNCTIONAL after one more 20-minute permuter run (`docs/hard-ptrorder.md`): its five callees (`Table_lookup_entry_stage`, `Chase_init`,
-`func_80048E6C`, `Actor_anim_select_yaw_pose`, `Sce_flag_test`) run for real on a synthetic record, descriptor, animation and frame chain with a sine table; 16 literal rows with
+`Record_height_probe`, `Actor_anim_select_yaw_pose`, `Sce_flag_test`) run for real on a synthetic record, descriptor, animation and frame chain with a sine table; 16 literal rows with
 the complete image of every window the fixture writes plus every other byte of `ps1ram` (2 MiB) and the scratchpad compared with the starting state (15
 outside-window stray-store controls, the restoration checked), the twelve translation bytes +0x174..+0x17F masked (the caller leaves the matrix translation
 uninitialised); 17 flawed models; 30,000 seeded cases with path counters; 61 mutants of the C, 55 rejected, 6 equivalent (two of them the `PS1_ORDER()` host barriers:

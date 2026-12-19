@@ -8,12 +8,12 @@
  *      bearing = Bearing_between_svec(rec + 0x14, player), +0x44 = rsin(bearing + 0x400) * fCC >> 12, +0x48 = rcos(..) likewise, Stg_spawn_trial_split_object(rec, bearing) (a new record from Pool_take_class60_actor);
  *      0x04000000: aim at rec + 0xC4; else no aim. Aim: bearing = Bearing_between_svec(rec + 0x14, target), +0x44 = rsin(bearing) * fCC >> 12, +0x48 = rcos(bearing) * fCC >> 12, +0xE = 1.
  *   4: +0x56 = (+0x56 + 8) & 0xFFF; +0x46 += +0x4E; the words +0x1C += +0x44 * 0x1000, +0x24 += +0x48 * 0x1000, +0x20 += +0x46 * 0x1000; Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14);
- *      hit = func_8004B414(rec); if hit: +0xE = 1, Contact_reflect_speed(rec + 0x44, hit); St08_build_thrown_object_matrix (8 bytes +0x14 to +0xAC, RotMatrixYXZ(rec + 0x54, rec + 0x8C), ScaleMatrix by 0x300, 0x240, 0x180
+ *      hit = Contact_move_actor(rec); if hit: +0xE = 1, Contact_reflect_speed(rec + 0x44, hit); St08_build_thrown_object_matrix (8 bytes +0x14 to +0xAC, RotMatrixYXZ(rec + 0x54, rec + 0x8C), ScaleMatrix by 0x300, 0x240, 0x180
  *      by f0D), St08_add_thrown_object_near_entry (Nearobj_append_single(copy of the 8 bytes +0x14, 0x78 - f0D * 0x1E, 0, 0x8000, +1, rec + 0xBC, 0x04880000, 0x800000, 0x80), word +0xBC = 0),
  *      Shadow_queue_actor(rec, 0x64 - f0D * 20, 0x200, 0).
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook for Math_round_fixed_to_s16, Table_lookup_entry_stage, Moji_start_stage_message,
- * rand and Shadow_queue_actor; the own hooks of Sound_queue_command_at, Bearing_between_svec, Pool_take_class60_actor, func_8004B414, Nearobj_append_single, RotMatrixYXZ and ScaleMatrix; ft_hook_pool for Pool_defer_class60_free; test doubles of
+ * rand and Shadow_queue_actor; the own hooks of Sound_queue_command_at, Bearing_between_svec, Pool_take_class60_actor, Contact_move_actor, Nearobj_append_single, RotMatrixYXZ and ScaleMatrix; ft_hook_pool for Pool_defer_class60_free; test doubles of
  * pc_functest only): one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the record and the player at the call). rsin, rcos and Contact_reflect_speed run for real
  * (the quarter-wave table is filled by the test). The C's call log, and the whole of ps1ram and the scratchpad afterwards, must equal the model's. (2) By construction (independent of the model):
  * the three copies, the +0x56 step, the cleared word +0xBC, the end path's last call and untouched f0D, the f0D step, the last call, the fixed-point deltas. Model-only controls (each must differ
@@ -509,7 +509,7 @@ static int run_case(const char *what, const char *fn, Step8C784Fn *step, u32 see
     ft_hook_Sound_queue_command_at = h_sound;
     ft_hook_Bearing_between_svec = h_bear;
     ft_hook_Pool_take_class60_actor = h_alloc;
-    ft_hook_func_8004B414 = h_probe;
+    ft_hook_Contact_move_actor = h_probe;
     ft_hook_Nearobj_append_single = h_41bc;
     ft_hook_RotMatrixYXZ = h_rot;
     ft_hook_ScaleMatrix = h_scale;
@@ -519,7 +519,7 @@ static int run_case(const char *what, const char *fn, Step8C784Fn *step, u32 see
     ft_hook_Sound_queue_command_at = NULL;
     ft_hook_Bearing_between_svec = NULL;
     ft_hook_Pool_take_class60_actor = NULL;
-    ft_hook_func_8004B414 = NULL;
+    ft_hook_Contact_move_actor = NULL;
     ft_hook_Nearobj_append_single = NULL;
     ft_hook_RotMatrixYXZ = NULL;
     ft_hook_ScaleMatrix = NULL;

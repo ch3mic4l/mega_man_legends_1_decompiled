@@ -162,7 +162,7 @@ void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 
 /* Per-frame update: saves the transform as the previous-frame copy and, on the first frame (f08 is 0),
  * initialises the record (Table_lookup_entry_stage) and advances f08. Then calls Actor_anim_select_yaw_pose when the byte fAC
- * differs from fAD, else func_80032488. */
+ * differs from fAD, else Actor_anim_tick_b. */
 void St17_init_and_step_model_clip(ObjHdr *obj) {
     u32 cur;
 
@@ -186,7 +186,7 @@ void St17_init_and_step_model_clip(ObjHdr *obj) {
         Actor_anim_select_yaw_pose((u8 *)obj, cur, 0);
         return;
     }
-    func_80032488(obj);
+    Actor_anim_tick_b(obj);
 }
 
 extern u32 St17_axis_motion_phases[];
@@ -197,7 +197,7 @@ void St17_dispatch_axis_motion_phase(ObjHdr *hdr) {
     PS1_FN(StgFn, St17_axis_motion_phases[obj->f09])(obj);
 }
 
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 
 /* Initializes the actor model and clip, then steps its X or Z position according to f0C.
  * Saves the current transform and advances the animation every call. */
@@ -224,7 +224,7 @@ void St17_step_actor_axis_motion(StgRec *actor) {
     ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
 
 #include "psyq/libc.h"
@@ -237,7 +237,7 @@ typedef void St17Hdl(StgRec *, u8 *);
 /* Per-frame step of a stage object with a mode handler: copies the position, fixed-point position and rotation to their second copies,
  * stores a random halfword in f32E (the first halfword after the 0x328 group's header), runs the mode handler St17_row_table_actor_states[f08] on the
  * object and its 0x328 group, starts the animation (Actor_anim_select_yaw_pose, from fAC and f0C) when the byte fAC differs from fAD, else steps it
- * (func_80032488), queues the collision test (Hit_queue_test, kind 1) and remembers fAC in fAD. fAC is read as an unsigned byte, as the
+ * (Actor_anim_tick_b), queues the collision test (Hit_queue_test, kind 1) and remembers fAC in fAD. fAC is read as an unsigned byte, as the
  * original does. St17_pool_20_kind_0A_handlers[1]: sub 1 of the type-0x0A table (entry 0x0A of St17_pool_20_handler_rows). */
 void St17_step_type_0A_sub_1_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
@@ -251,7 +251,7 @@ void St17_step_type_0A_sub_1_actor(ObjHdr *hdr) {
     if ((u8)obj->anim_id != obj->prev_anim_id) {
         Actor_anim_select_yaw_pose((u8 *)obj, (u8)obj->anim_id, obj->f0C);
     } else {
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
     }
     Hit_queue_test((u8 *)obj, 1, -1, 0);
     obj->prev_anim_id = obj->anim_id;

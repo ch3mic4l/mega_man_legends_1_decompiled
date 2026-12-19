@@ -192,7 +192,7 @@ void St06_copy_pose_from_linked_record(StgRec *r) {
 }
 
 /* Holds the falling pose briefly, then accelerates toward the floor.
- * Clamps to the height from func_80048E6C and plays the landing sound and effect.
+ * Clamps to the height from Record_height_probe and plays the landing sound and effect.
  * On animation completion, selects the next actor mode from the bit in f0C. */
 void St06_step_actor_landing(StgRec *rec) {
     s16 floor; /* narrow: widening it to s32 changes 10 lines and shrinks the function from 400 to 392 bytes */
@@ -214,7 +214,7 @@ void St06_step_actor_landing(StgRec *rec) {
             rec->vel_y = rec->vel_y + 0x30;
         }
         Actor_move_by_heading((u8 *)rec, rec->vel_x, rec->vel_y, 0);
-        floor = func_80048E6C((u8 *)rec);
+        floor = Record_height_probe((u8 *)rec);
         if (floor < rec->pos.y) {
             pos = (u8 *)&rec->pos;
             rec->f20 = (u32)floor << 16;
@@ -244,7 +244,7 @@ void St06_step_actor_landing(StgRec *rec) {
     }
 }
 
-/* fAC = 0xC, f46 += 0x30, Actor_move_by_heading(record, f44, f46, 0); when func_80048E6C(record) is below pos.y: f46 = f44 = 0, f08 = 2,
+/* fAC = 0xC, f46 += 0x30, Actor_move_by_heading(record, f44, f46, 0); when Record_height_probe(record) is below pos.y: f46 = f44 = 0, f08 = 2,
  * f09 = 0, state and f0B = 0, Camera_set_shake_from_distance(0x10, 0x400, 0x2000, &pos). */
 void St06_step_fall_and_land_with_shake(StgRec *r) {
     s16 f46; /* narrow: the original sign-extends the sum (sll/sra 16) for the call; an s32 local changes 5 lines and shrinks the function from 144 to 136 B */
@@ -253,7 +253,7 @@ void St06_step_fall_and_land_with_shake(StgRec *r) {
     f46 = r->vel_y + 0x30;
     r->vel_y = f46;
     Actor_move_by_heading((u8 *)r, r->vel_x, f46, 0);
-    if (func_80048E6C((u8 *)r) < r->pos.y) {
+    if (Record_height_probe((u8 *)r) < r->pos.y) {
         r->vel_y = 0;
         r->vel_x = 0;
         r->f08 = 2;
@@ -416,7 +416,7 @@ s32 St06_apply_hit_damage_step_2(StgRec *r) {
 
 /* Per-frame handler. Copies fAC to fAD, 8 bytes from pos to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C;
  * f15E = 0x4210, f32E = rand(), the word at +0x360 = SquareRoot0(f80); calls the handler St06_variant_actor_handlers[f08] (f08 at +0x08). When fAC
- * differs from fAD calls Actor_anim_select_yaw_pose(record, fAC, 0); else func_80032488(record) when mask 0x10 of f32C is set, else
+ * differs from fAD calls Actor_anim_select_yaw_pose(record, fAC, 0); else Actor_anim_tick_b(record) when mask 0x10 of f32C is set, else
  * Actor_anim_select_yaw_pose(record, fAD, fA4). When mask 8 of f04 of the group at +0x328 is set calls St06_actor_append_near_object_b(record). Ends with
  * Shadow_queue_at_ground(record + 0x14, 0x100, 0x200, 0). */
 /* FAKEMATCH(D7, edited body): &h->group formed at 0x80110C70 in s1 and read once (f04) after the reaction call of whichever arm runs, three C calls between; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
@@ -440,7 +440,7 @@ void St06_step_actor_with_variant_dispatch(ObjHdr *header) {
         if (prev != cur) {
             Actor_anim_select_yaw_pose((u8 *)h, cur, 0);
         } else if (((StgRec *)h)->f32C & 0x10) {
-            func_80032488(h);
+            Actor_anim_tick_b(h);
         } else {
             Actor_anim_select_yaw_pose((u8 *)h, prev, ((StgRec *)h)->fA4);
         }

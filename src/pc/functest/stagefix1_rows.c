@@ -49,8 +49,8 @@ static void run(void (*step)(StgRec *)) {
     memcpy(saved, r, SIZE);
     ft_hook_Bearing_step_yaw = turn;
     ft_hook_Actor_move_by_heading = move;
-    ft_hook_func_8004B414 = probe;
-    ft_hook_func_80048E6C = height;
+    ft_hook_Contact_move_actor = probe;
+    ft_hook_Record_height_probe = height;
     for (s = 0; s < 4; s++) for (d = 0; d < 7; d++)
     for (h = 0; h < 4; h++) for (t = 0; t < 4; t++) for (sign = 0; sign < 2; sign++) {
         s16 saved_y = sign ? -100 : 100;
@@ -83,7 +83,7 @@ static void run(void (*step)(StgRec *)) {
         FT_CHECK(memcmp(r, expected, SIZE) == 0);
     }
     ft_hook_Bearing_step_yaw = NULL; ft_hook_Actor_move_by_heading = NULL;
-    ft_hook_func_8004B414 = NULL; ft_hook_func_80048E6C = NULL;
+    ft_hook_Contact_move_actor = NULL; ft_hook_Record_height_probe = NULL;
     memcpy(r, saved, SIZE);
 }
 void functest_st11_Stg_hopper_chase_player(void) { run(st11__Stg_hopper_chase_player); }

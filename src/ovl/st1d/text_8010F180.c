@@ -14,7 +14,7 @@
 
 /* Per frame. While f03 == 2 it fades the colour in f15E (5-bit channel bytes at +0x64..+0x66). Switch on
  * state: 0/1 move with Position_add_rotated_offset, 2 and 3/4 wait for the animation end (fA7 == -1) and reset the
- * state, 4 also turns f56. Then func_80048E6C == pos.y with mask 0x300000 of +0xC8 == 0x100000 plays
+ * state, 4 also turns f56. Then Record_height_probe == pos.y with mask 0x300000 of +0xC8 == 0x100000 plays
  * animation 9 or 0xB and sets state 2. Slot 6 of the alt table Subcity_alt_variant_mode_handlers, whose base table Subcity_variant_actor_modes holds Stg_actor_knockback_step
  * there: the same function with f44 0x80, not 0x50. */
 void Stg_actor_knockback_step_alt(StgRec *rec) {
@@ -86,9 +86,9 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
         }
         break;
     }
-    func_80032488((u8 *)rec);
-    ctl->f0 = func_8004B414((u8 *)rec);
-    ground_y = func_80048E6C((u8 *)rec);
+    Actor_anim_tick_b((u8 *)rec);
+    ctl->f0 = Contact_move_actor((u8 *)rec);
+    ground_y = Record_height_probe((u8 *)rec);
     if ((ctl->f4.w & 0x300000) == 0x100000 && ground_y == rec->pos.y) {
         /* the animation call is written in each arm: a shared one compiles to a different register use */
         if (rec->state == 0) {
@@ -277,9 +277,9 @@ void Subcity_step_actor_turn(StgRec *actor) {
 void Stg_actor_ground_follow_b(StgRec *rec) {
     s32 ground_y;
 
-    func_80032488(rec);
-    rec->fC4 = func_8004B414((u8 *)rec);
-    ground_y = func_80048E6C((u8 *)rec);
+    Actor_anim_tick_b(rec);
+    rec->fC4 = Contact_move_actor((u8 *)rec);
+    ground_y = Record_height_probe((u8 *)rec);
     if (ground_y - ((StgMove *)rec)->pos2.y >= 0x10) {
         rec->f09 = 5;
         rec->state = 0;

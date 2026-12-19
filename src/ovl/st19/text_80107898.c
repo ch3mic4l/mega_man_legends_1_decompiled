@@ -22,7 +22,7 @@ extern u16 Game_stage;
 void Actor_pose_build_yaw(u8 *arg0);
 void Actor_anim_unpack_pose(u8 *arg0);
 void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void Stg_script_cursors_advance(void);
 extern s32 D_800C4C58;
 void Scene_clear_spawned_actor_tracking(void);
@@ -189,7 +189,7 @@ void St19_countdown_then_wait_player_not_below(St19Rec344 *arg0);
 void St19_start_clip_01_with_sound_1B4(StgRec *arg0);
 void St19_reset_speed_y_on_fA6_mask_01(StgRec *arg0);
 void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
-s32 func_8004B414(u8 *);
+s32 Contact_move_actor(u8 *);
 void St19_step_actor_fall_and_impact(StgRec *arg0);
 void St19_step_paired_part_actor_state_04_idle(StgRec *);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
@@ -436,7 +436,7 @@ u8 St19_restore_blocked_actor_axes(StgRec *);
 void Stg_select_proximity_actor_cues(StgRec *arg0);
 
 /* Per-frame update of a stage record, run only while it is within 0x1F40 of the player: snapshot its position, run the state handler picked by
- * f09, advance the animation (restart it when the wanted clip fAC changed), then update the effect and store the status word at +0x360 (func_8004B414's result, OR'd with St19_restore_blocked_actor_axes's when D_8011F494 is set). */
+ * f09, advance the animation (restart it when the wanted clip fAC changed), then update the effect and store the status word at +0x360 (Contact_move_actor's result, OR'd with St19_restore_blocked_actor_axes's when D_8011F494 is set). */
 void St19_update_proximity_actor(StgRec *actor) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgTail107DD4 *tail = &((St19ProxRec *)actor)->t.tail;
@@ -452,7 +452,7 @@ void St19_update_proximity_actor(StgRec *actor) {
         if (actor->prev_anim_id != (u8)actor->anim_id) {
             Actor_anim_select_yaw_pose((u8 *)actor, (u8)actor->anim_id, 0);
         } else {
-            func_80032488(actor);
+            Actor_anim_tick_b(actor);
         }
         actor->prev_anim_id = actor->anim_id;
         tail->vec38 = actor->f180[0];
@@ -463,7 +463,7 @@ void St19_update_proximity_actor(StgRec *actor) {
             Hit_queue_test((u8 *)actor, 3, -1, 0);
         }
         tail->word40[0] = 0;
-        tail->status = func_8004B414((u8 *)actor);
+        tail->status = Contact_move_actor((u8 *)actor);
         if (D_8011F494 != 0) {
             tail->status |= St19_restore_blocked_actor_axes(actor);
         }
@@ -530,7 +530,7 @@ void St19_steer_actor_toward_waypoint(StgRec *actor) {
     target.vx = actor->f364;
     target.vz = actor->f366;
     actor->f56 = (actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, &target, actor->f56, turn_rate)) & 0xFFF;
-    actor->pos.y = func_80048E6C((u8 *)actor);
+    actor->pos.y = Record_height_probe((u8 *)actor);
     actor->f1C = (u32)(s32)actor->pos.x << 0x10;
     actor->f20 = (u32)(s32)actor->pos.y << 0x10;
     actor->f24 = (u32)(s32)actor->pos.z << 0x10;
@@ -558,7 +558,7 @@ void St19_step_actor_ground_countdown(StgRec *actor) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     u16 countdown; /* matching form: widening changes eight instructions and shrinks the function by four bytes */
 
-    actor->pos.y = func_80048E6C((u8 *)actor);
+    actor->pos.y = Record_height_probe((u8 *)actor);
     actor->f1C = (u32)(s32)actor->pos.x << 0x10;
     actor->f20 = (u32)(s32)actor->pos.y << 0x10;
     actor->f24 = (u32)(s32)actor->pos.z << 0x10;
@@ -601,11 +601,11 @@ void St19_step_actor_retreat_jump(StgRec *actor) {
         return;
     case 2:
         /* Keep the signed halfword comparison with the floor height (81 diff lines without cast). */
-        if (actor->pos.y >= (s16)func_80048E6C((u8 *)actor)) {
+        if (actor->pos.y >= (s16)Record_height_probe((u8 *)actor)) {
             actor->anim_id = 6;
             actor->vel_z = 0;
             actor->vel_y = 0;
-            actor->pos.y = func_80048E6C((u8 *)actor);
+            actor->pos.y = Record_height_probe((u8 *)actor);
             actor->f35E = 0x14;
             actor->f1C = (u32)(s32)actor->pos.x << 0x10;
             actor->f20 = (u32)(s32)actor->pos.y << 0x10;
@@ -622,7 +622,7 @@ void St19_step_actor_retreat_jump(StgRec *actor) {
         actor->vel_y = actor->vel_y + actor->vel_z;
         return;
     case 3:
-        actor->pos.y = func_80048E6C((u8 *)actor);
+        actor->pos.y = Record_height_probe((u8 *)actor);
         actor->f1C = (u32)(s32)actor->pos.x << 0x10;
         actor->f20 = (u32)(s32)actor->pos.y << 0x10;
         actor->f24 = (u32)(s32)actor->pos.z << 0x10;
@@ -642,7 +642,7 @@ void St19_step_timed_actor_leap(StgRec *actor) {
         actor->anim_id = 9;
         actor->vel_x = 0x1E0;
         actor->vel_y = 0;
-        actor->pos.y = func_80048E6C((u8 *)actor);
+        actor->pos.y = Record_height_probe((u8 *)actor);
         actor->f1C = (u32)(s32)actor->pos.x << 0x10;
         actor->f20 = (u32)(s32)actor->pos.y << 0x10;
         actor->f24 = (u32)(s32)actor->pos.z << 0x10;
@@ -673,7 +673,7 @@ void St19_step_timed_actor_leap(StgRec *actor) {
     case 26:
         actor->f08 = 1;
         /* the ground snap repeats case 0's: written out in each arm, the original jumps to the shared tail */
-        actor->pos.y = func_80048E6C((u8 *)actor);
+        actor->pos.y = Record_height_probe((u8 *)actor);
         actor->f1C = (u32)(s32)actor->pos.x << 0x10;
         actor->f20 = (u32)(s32)actor->pos.y << 0x10;
         actor->f24 = (u32)(s32)actor->pos.z << 0x10;
@@ -717,7 +717,7 @@ void St19_chase_offset_player_position(StgRec *r) {
         turn_rate = 0xC8;
     }
     r->f56 = (r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&target, r->f56, turn_rate)) & 0xFFF;
-    r->pos.y = func_80048E6C((u8 *)r);
+    r->pos.y = Record_height_probe((u8 *)r);
     r->f1C = (u32)(s32)r->pos.x << 0x10;
     r->f20 = (u32)(s32)r->pos.y << 0x10;
     r->f24 = (u32)(s32)r->pos.z << 0x10;

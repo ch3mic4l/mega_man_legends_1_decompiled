@@ -257,7 +257,7 @@ void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 St0a_near_walk_speeds[];
 void Table_lookup_entry_alt(u8 *rec, u8 *key);
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 void Actor_move_by_heading(u8 *, s32, s32, s32);
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
@@ -996,9 +996,9 @@ void Stg_turning_actor_step(StgRec *actor) {
                 sub->sound_timer--;
             }
             Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, 0);
-            hit = func_8004B414((u8 *)actor);
+            hit = Contact_move_actor((u8 *)actor);
             if (!(hit & 0x3000)) {
-                ground_y = func_80048E6C((u8 *)actor);
+                ground_y = Record_height_probe((u8 *)actor);
                 actor->pos.y = ground_y;
                 actor->f20 = (u32)ground_y << 16;
             }
@@ -1169,7 +1169,7 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
 
 
 /* While f32E is nonzero: counts the byte f330 down (at 0 calls Sound_queue_command_at with sound id 0xDB and pos, and reloads 0x30), moves by f44 along the
- * heading f56 + 0x800 (Position_add_rotated_offset), puts pos.y on the ground (func_80048E6C) unless func_8004B414 returns 0x3000 bits, and decrements f32E.
+ * heading f56 + 0x800 (Position_add_rotated_offset), puts pos.y on the ground (Record_height_probe) unless Contact_move_actor returns 0x3000 bits, and decrements f32E.
  * When f32E is 0 it sets f09 to 1 and clears f336 and +0x33B. */
 void Stg_timed_retreat_step(StgRec *rec) {
     StgSub2E8 *sub = (StgSub2E8 *)((u8 *)rec + 0x2E8); /* PS1-layout */
@@ -1184,8 +1184,8 @@ void Stg_timed_retreat_step(StgRec *rec) {
             sub->sound_timer = timer - 1;
         }
         Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 + 0x800, rec->vel_x, 0, 0);
-        if (!(func_8004B414((u8 *)rec) & 0x3000)) {
-            height = func_80048E6C((u8 *)rec);
+        if (!(Contact_move_actor((u8 *)rec) & 0x3000)) {
+            height = Record_height_probe((u8 *)rec);
             rec->pos.y = height;
             rec->f20 = (u32)(s32)height << 0x10;
         }
@@ -1203,8 +1203,8 @@ void Stg_timed_retreat_step(StgRec *rec) {
  * else f09 = 1, byte f336 = 0, byte at +0x33B = 0, byte +0x332 &= 0xFB. 1: the same with f56
  * (no +0x800) as the angle. 2: when fAD != (u8)fAC: Actor_anim_select_no_yaw_pose(rec, fAC, 0), fAD = fAC;
  * else when fA7 == -1: f09 = 1, f336 byte = 0, byte +0x33B = 0, fAC = 0, byte +0x332 &= 0xFB,
- * Actor_anim_select_no_yaw_pose(rec, 0, 0), fAD = fAC. After the switch, when func_8004B414(rec) & 0x3000 is zero,
- * pos.y = func_80048E6C(rec) and f20 = pos.y << 16.
+ * Actor_anim_select_no_yaw_pose(rec, 0, 0), fAD = fAC. After the switch, when Contact_move_actor(rec) & 0x3000 is zero,
+ * pos.y = Record_height_probe(rec) and f20 = pos.y << 16.
  * Slot 5 of the turning actor's f09 table St0a_turning_actor_mode_handlers: slides back (or forward) while its countdown runs, or waits out an animation, then slot 1. */
 void Stg_turning_actor_recoil(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
@@ -1252,8 +1252,8 @@ void Stg_turning_actor_recoil(StgRec *rec) {
         }
         break;
     }
-    if (!(func_8004B414((u8 *)rec) & 0x3000)) {
-        yy = func_80048E6C((u8 *)rec);
+    if (!(Contact_move_actor((u8 *)rec) & 0x3000)) {
+        yy = Record_height_probe((u8 *)rec);
         rec->pos.y = yy;
         rec->f20 = (u32)(s32)yy << 16;
     }
@@ -1814,7 +1814,7 @@ void Stg_retarget_angle_toward(StgRec *r, s16 target, s16 current) {
 extern u32 St0a_leash_obj_handlers[];
 
 /* Per-frame entry of a record: copies pos, fix and rot to pos2, fix2 and rot2 and calls the handler St0a_leash_obj_handlers[f08]. With mask 0x02 of f00 set it calls
- * Shadow_queue_actor(rec, 0xC, 0x200, 0). Then, when f0B is not 0, it calls func_80032488 and returns; when it is 0 it sets f0B to 1.
+ * Shadow_queue_actor(rec, 0xC, 0x200, 0). Then, when f0B is not 0, it calls Actor_anim_tick_b and returns; when it is 0 it sets f0B to 1.
  * The leashed object's per-frame wrapper (entry of St0a_pool_20_kind_4E_subhandlers): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *h) {
     u8 f0b;
@@ -1828,13 +1828,13 @@ void Stg_leash_obj_run(ObjHdr *h) {
     }
     f0b = ((StgRec *)h)->f0B;
     if (f0b != 0) {
-        func_80032488(h);
+        Actor_anim_tick_b(h);
         return;
     }
     ((StgRec *)h)->f0B = f0b + 1;
 }
 
-s32 func_80048E6C(u8 *arg0);
+s32 Record_height_probe(u8 *arg0);
 /* Starts the leash object at its ground-relative height and saves that position as home. */
 void Stg_leash_obj_init(StgRec *rec) {
     s32 ground_y;
@@ -1850,7 +1850,7 @@ void Stg_leash_obj_init(StgRec *rec) {
     STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
-    ground_y = func_80048E6C((u8 *)rec) - 0x64;
+    ground_y = Record_height_probe((u8 *)rec) - 0x64;
     rec->pos.y = ground_y;
     rec->f20 = (u32)(s32)ground_y << 0x10;
     ((StgLeashRec *)rec)->home = rec->pos;
@@ -1922,7 +1922,7 @@ void Stg_leash_obj_release(StgRec *rec) {
 extern u16 St0a_ground_height_jitter[];
 s32 Map_test_point_outside(StgPos *);
 
-/* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
+/* A stage object keeps near the ground height Record_height_probe returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g: more than 0x64 above it, y drops to the ground plus a jitter
  * (0..7 table entries from the scratchpad's random halfword) less 0x64 and the step f46 is -0x10; more than 0x190 below it, y rises to the ground plus the jitter
  * less 0x190 and f46 is 0x10; in between y only gets the jitter added.
@@ -1939,7 +1939,7 @@ void Stg_leash_obj_hover(StgRec *r) {
         Pool_defer_class20_free((u8 *)r);
         return;
     }
-    ground = func_80048E6C((u8 *)r);
+    ground = Record_height_probe((u8 *)r);
     g = ground;
     jit = St0a_ground_height_jitter[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
     y = r->pos.y;
@@ -2010,7 +2010,7 @@ void Stg_step_woods_turning_actor(ObjHdr *header) {
         Actor_anim_select_yaw_pose((u8 *)actor, animation, 0);
         return;
     }
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
 
 /* The woods boss's block from 0x440 (PS1-layout; it lies over StgRec's tail from 0x440, StgRec's own f440 and pad442):
@@ -3676,7 +3676,7 @@ void Stg_step_model_row_script_pair_2A_40(StgRec *, void *);
 /* The per-frame step of the st0a timed scene actor (queued-object table entry). It saves pos, fix and rot into their previous-frame
  * copies, copies fAC to fAD, runs the state St0a_timed_scene_actor_subtype_handlers[f03] (0 Stg_step_timed_scene_actor, 1 Stg_step_scene_actor_reply) with the
  * scene record and the timer sub-record at 0x480, runs Stg_step_model_row_script_pair_2A_40 on that sub-record, then Actor_anim_select_yaw_pose
- * (animation change to fAC) if fAC changed, else func_80032488 (the animation tick). h: the object. */
+ * (animation change to fAC) if fAC changed, else Actor_anim_tick_b (the animation tick). h: the object. */
 void St0a_update_timed_scene_actor(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 new_anim; /* byte-wide as fAC and fAD are: a wider local changes one line of the compare (formlint) */
@@ -3692,6 +3692,6 @@ void St0a_update_timed_scene_actor(ObjHdr *h) {
     if (new_anim != rec->prev_anim_id) {
         Actor_anim_select_yaw_pose((u8 *)h, (s32)new_anim, 0);
     } else {
-        func_80032488((u8 *)h);
+        Actor_anim_tick_b((u8 *)h);
     }
 }
