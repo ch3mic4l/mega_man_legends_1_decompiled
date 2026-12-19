@@ -547,3 +547,37 @@ at route +0x10 and +0x14. Neither reads them. Only the event reads the
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `StgHdlRec.countdown` | `f0C` (was `countdown`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/stgrec.h`, `src/ovl/st0c/text.c` |
+
+### m7-frenb1 r1 (row R3)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgBurstTail.f32E` | `countdown` (was `f32E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (F§2.3); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgBurstTail.f332` | `flags_and_recoil` (was `f332`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (grp2:136); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgBurstTail.f338` | `throw_delays` (was `f338`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (grp2:136); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgSub2E8.f0` | `hit_x` (was `f0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (F§2.3); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgSub2E8.f2` | `hit_y` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (F§2.3); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgSub2E8.f4` | `hit_z` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (F§2.3); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgSub2E8.f8` | `hit_word` (was `f8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (F§2.3); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgSub2E8.f40` | `flinch_damage` (was `f40`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (F§2.3); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgSub2E8.f42` | `attr` (was `f42`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (F§2.3); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgSub2E8.f44` | `part_angle` (was `f44`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (F§2.3); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgSub2E8.f4A` | `flags` (was `f4A`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (F§2.3); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgSub2E8.f4B` | `recoil_frames` (was `f4B`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (F§2.3); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgSub2E8.f4C` | `resume_mode` (was `f4C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (F§2.3); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgTalkSub.f08` | `hit_word` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (F§2.3); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgTalkSub.f40` | `flinch_damage` (was `f40`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (F§2.3); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgTalkSub.f42` | `attr` (was `f42`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (F§2.3); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgTalkSub.f44` | `part_angle` (was `f44`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (F§2.3); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgTalkSub.f48` | `sound_timer` (was `f48`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (F§2.3); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgTalkSub.f49` | `side_sound_timer` (was `f49`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (F§2.3); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgTalkSub.f4A` | `flags` (was `f4A`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (F§2.3); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgTalkSub.f4E` | `attack_flags` (was `f4E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (F§2.3); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgTalkSub.f50` | `throw_delay` (was `f50`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (F§2.3); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgTalkSub.f53` | `cooldown` (was `f53`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (F§2.3); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgTalkSub.f54` | `throw_high` (was `f54`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (F§2.3); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgTalkSub.f0C` | `near_slots` (was `f0C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (grp2:129); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgTalkSub.f28` | `probe_x_scale` (was `f28`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (grp2:130); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgTalkSub.f2A` | `probe_y_scale` (was `f2A`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (grp2:130); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgTalkSub.f2C` | `probe_z_scale` (was `f2C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (grp2:130); sites: `src/ovl/st0c/text_80105868.c` |
+| `StgTalkSub.throw_delay` | `throw_interval` (was `throw_delay`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3; sites: `src/ovl/st0c/text_80105868.c` |
