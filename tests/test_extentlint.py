@@ -117,6 +117,25 @@ def test_return_of_element_zero_is_not_a_declared_extent():
     assert len(hits) == 1 and "past the declared extent 2" in hits[0]
 
 
+def test_asm_labels_do_not_hide_repeated_c_declarations():
+    word = 'extern s32 Head __asm__("Data");\n'
+    array = 'extern u8 Bytes[] __asm__("Data");\n'
+    assert not lint(word + array)
+    assert lint(word + array + word)[0].startswith("Head: declared 2 times (lines 1, 3)")
+    assert lint(array + "extern u8 Bytes[];\n")[0].startswith("Bytes: declared 2 times")
+
+
+def test_only_opposite_ps1exact_arms_can_split_a_prototype():
+    pc = "void Visit(u32 *a, s16 *keep);\n"
+    ps1 = "void Visit(u32 *a);\n"
+    text = ("#ifdef NON_MATCHING\n" + pc + "void Step(void) {}\n#else\n" + ps1
+            + "/* PS1EXACT(M11): the PS1 callee retains its own state. */\nvoid Step(void) {}\n#endif\n")
+    assert not lint(text)
+    assert lint(text + ps1, text)[0].startswith("Visit: declared 3 times")
+    assert lint(text.replace("#else", "#elif OTHER\n#else"))[0].startswith("Visit: declared 2 times")
+    assert lint(text.replace(ps1, "").replace(pc, pc + ps1), text)[0].startswith("Visit: declared 2 times")
+
+
 def test_declaration_without_prototype_is_new_only():
     assert lint("void Lint_probe();\n")[0].startswith("Lint_probe: declared without parameters")
     assert lint("void Lint_probe();\n", orig="void Lint_probe();\n") == []        # the line stood in ORIG
