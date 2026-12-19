@@ -183,7 +183,10 @@ def test_extentlint_cut_quote_over_a_local_rename(repo, new, carried):
     if carried:
         assert r.returncode == 0 and all(l.startswith(tag(base)) for l in lines), r.stdout + r.stderr
     else:
-        assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+        # Only the cut-quote line counts: the short `u8 *g = (u8 *)r + 0x348;` line is whole in both quotes and is carried by
+        # the scoped local-rename proof (arg0 -> r), so it stays BASELINE.
+        assert r.returncode == 1 and lines and all(l.startswith("LINT ") for l in lines), r.stdout + r.stderr
+        assert "extentlint --range: 1 hit(s)" in r.stderr, r.stderr
 
 
 Q = "x" * 80
