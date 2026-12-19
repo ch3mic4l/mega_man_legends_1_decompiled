@@ -210,10 +210,14 @@ ROWS_CDE = [
     ("| (e) Foreign syntax |", "A parser of YAML, Python strings or git revisions (or another syntax it does not own) lists the forms it "
      "accepts, each named from that syntax's spec, tests each, and fails closed on any other form",
      "One test per accepted form, one per refused form."),
+    # row (f) (m7-retrotool35; retro 2026-12-19 #3, its "row (d)")
+    ("| (f) Input states |", "Every input state the code reads (a scheduler or job state, a file's presence, the order of IDs or records, a regex's "
+     "group count) has a closed list of the states it accepts", "A state outside the list, a missing input or an input out of order is a finding "
+     "or a GAP line, never clean. One test per listed state, and one per state outside the list, missing or out of order."),
 ]
 
 
-@pytest.mark.parametrize("row,rule,test", ROWS_CDE, ids=["exit_status", "oracle", "foreign_syntax"])
+@pytest.mark.parametrize("row,rule,test", ROWS_CDE, ids=["exit_status", "oracle", "foreign_syntax", "input_states"])
 def test_contract_matrix_rows_c_to_e_each_carry_their_rule_and_required_test(tmp_path, row, rule, test):
     task, _review = matrix_briefs(tmp_path, body="Fix tools/a.py.")
     line = next(x for x in task.splitlines() if x.startswith(row))
@@ -224,7 +228,7 @@ def test_contract_matrix_rows_are_in_order_a_to_e_and_form_one_table(tmp_path):
     task, _review = matrix_briefs(tmp_path, body="Fix tools/a.py.")
     sec = task[task.index("## Contract matrix"):task.index("\nChecks (ALL as MJS jobs")]
     rows = [x.split("|")[1].strip() for x in sec.splitlines() if x.startswith("| (")]
-    assert rows == ["(a) Identity", "(b) Fail closed", "(c) Exit status", "(d) Oracle", "(e) Foreign syntax"]
+    assert rows == ["(a) Identity", "(b) Fail closed", "(c) Exit status", "(d) Oracle", "(e) Foreign syntax", "(f) Input states"]
     table = [x for x in sec.splitlines() if x.startswith("|")]
     assert table[:2] == ["| Row | Required |", "| --- | --- |"] and all(x.count("|") == 3 for x in table)
 
@@ -233,11 +237,19 @@ def test_contract_matrix_review_line_checks_rows_c_to_e(tmp_path):
     _task, review = matrix_briefs(tmp_path, body="Fix tools/a.py.")
     line = next(x for x in review.splitlines() if x.startswith("**Contract matrix (tool task):**"))
     for part in ("(c) every child process's exit status is collected", "(d) no verifier builds its expected result from the input it checks",
-                 "(e) a parser of a foreign syntax (YAML, Python strings, git revisions)", "an ignored exit status, a self-made oracle or an "
-                 "unlisted accepted form is class=code"):
+                 "(e) a parser of a foreign syntax (YAML, Python strings, git revisions)",
+                 "(f) every input state the code reads (scheduler state, file presence, ID order, regex group count) has a closed list",
+                 "a missing or an unordered input is a finding or a GAP", "an ignored exit status, a self-made oracle, an "
+                 "unlisted accepted form or an unlisted input state is class=code"):
         assert part in line, part
 
 
 def test_plain_brief_has_none_of_rows_c_to_e(tmp_path):
     task, review = matrix_briefs(tmp_path)
     assert not any(row in task for row, _r, _t in ROWS_CDE) and "(e) a parser of a foreign syntax" not in review
+    assert "(f) every input state" not in review
+
+
+def test_contract_matrix_header_names_the_row_f_retro(tmp_path):
+    task, _review = matrix_briefs(tmp_path, body="Fix tools/a.py.")
+    assert "## Contract matrix (tool task; retro 2026-12-17 #1, rows (c)-(e) retro 2026-12-18 #1, row (f) retro 2026-12-19 #3)" in task

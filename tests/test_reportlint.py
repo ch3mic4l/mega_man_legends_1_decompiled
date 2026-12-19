@@ -610,11 +610,15 @@ def evidence(tree, run, rev, n=3, dirty=()):
     (d / "results.json").write_text(json.dumps({"results": [{"id": str(i), "pass": True} for i in range(n)], "revision": rev, "dirty": list(dirty)}))
 
 
-def report(tree, head, status="DONE", summary="- street 3 cleared by inputs, carded", checks=None, tested=True, times="Start 09:00, end 12:50."):
+def report(tree, head, status="DONE", summary="- street 3 cleared by inputs, carded", checks=None, tested=True, times="Start 09:00, end 12:50.",
+           empty_range=False):
     checks = checks if checks is not None else ("- make check: OK\n- make pc-check: OK\n- git diff --check: clean\n- routelint.py --range: 0 findings\n"
                                                 "- branchclash.py: no conflict\n- pytest trio: 12 passed\n- release check 3/3 at the tip: "
                                                 "build/pc/release-check/run-abc/results.json\n")
-    text = f"# m7-x r1 report\n## Summary\n{summary}\n## Times\n{times}\n## Checks\n{checks}\n" + (f"Tested: {head} (make check)\n" if tested else "") \
+    # empty_range (m7-retrotool35): the report-only field `HEAD..HEAD (empty: report only)` a --pre-review run needs since [Y1] dropped
+    # its no-commit exemption; written after the checks so the earlier lines keep their numbers
+    text = f"# m7-x r1 report\n## Summary\n{summary}\n## Times\n{times}\n## Checks\n{checks}\n" \
+        + (f"Review range: `{head}..{head}` (empty: report only)\n" if empty_range else "") + (f"Tested: {head} (make check)\n" if tested else "") \
         + (f"STATUS: {status}\n" if status else "")
     p = tree / ".team/m7-x-r1-report.md"
     p.write_text(text)
@@ -647,8 +651,12 @@ def test_range_label_warning_is_advisory(tree, capsys, pre_review):
     span = git(tree, "rev-parse", "HEAD~1") + ".." + head
     p = report(tree, head, summary=f"Range: {span}")
     args = [str(p)] + (["--pre-review"] if pre_review else [])
-    assert rp.main(args) == 0
-    assert "warning: line 3 uses `Range:`. Use `Review range: BASE..TIP`" in capsys.readouterr().out
+    # the warning is advisory in both modes; --pre-review also has [Y1] (m7-retrotool35: a report that lists no commit is no longer
+    # exempt, and a `Range:` line is not the field)
+    assert rp.main(args) == (1 if pre_review else 0)
+    out = capsys.readouterr().out
+    assert "warning: line 3 uses `Range:`. Use `Review range: BASE..TIP`" in out
+    assert ("[Y1] " in out and "lists no commit and has only a `Range:` line (line 3)" in out) is pre_review
 
     p = report(tree, head, summary=f"Range: {span}\nReview range: {span}")
     infos = []
@@ -698,11 +706,46 @@ def test_y1_only_the_field_counts(line, finding):
         assert len(found) == 1 and finding in found[0][2] and found[0][1] == 6 and "lists 1 commit line(s)" in found[0][2], found
 
 
-def test_y1_a_report_that_lists_no_commit_has_no_finding():
-    text = ("# r\n## Summary\n- survey only, no commit; commit `1a2b3c4d5e` of lane3 was read\n## Commits\n- none (the range holds no commit)\n"
-            "## Checks\n- 20261217 rows, 1048576 B\n| 1048576 | bytes |\n- defaced\n```\n- `1a2b3c4d5e` pasted log outside a commit section\n```\n"
-            "Tested: 1a2b3c4d5e (make check)\nSTATUS: DONE\n")
-    assert rp.listed_commits(rp.report_lines(text)) == [] and y1(text) == []
+Y1_NO_COMMIT = ("# r\n## Summary\n- survey only, no commit; commit `1a2b3c4d5e` of lane3 was read\n{field}## Commits\n- none (the range holds no commit)\n"
+                "## Checks\n- 20261217 rows, 1048576 B\n| 1048576 | bytes |\n- defaced\n```\n- `1a2b3c4d5e` pasted log outside a commit section\n```\n"
+                "Tested: 1a2b3c4d5e (make check)\nSTATUS: DONE\n")
+
+
+def test_y1_a_report_that_lists_no_commit_needs_the_field_too():
+    """m7-retrotool35 (retro 2026-12-19 #2): the no-commit exemption is gone: a report-only or research report with no field is a
+    finding that names the empty-range form; the filled form (reportfill's) or any valid field clears it."""
+    text = Y1_NO_COMMIT.format(field="")
+    assert rp.listed_commits(rp.report_lines(text)) == []
+    found = y1(text)
+    assert len(found) == 1 and found[0][1] == 1, found
+    assert "lists no commit and has no `Review range:` line" in found[0][2] and "`Review range: `BASE..BASE` (empty: report only)`" in found[0][2]
+
+
+@pytest.mark.parametrize("field", [
+    "Review range: `1a2b3c4d5e..1a2b3c4d5e` (empty: report only)\n",     # the filled report-only form
+    "Review range: 1a2b3c4d5e..1a2b3c4d5e (empty: report only)\n",       # no backticks
+    "Review range: `aaaa111..bbbb222`\n",                                 # any field: [M1] judges its value with a tree
+])
+def test_y1_a_report_that_lists_no_commit_clears_with_a_field(field):
+    assert y1(Y1_NO_COMMIT.format(field=field)) == []
+
+
+def test_y1_a_report_that_lists_no_commit_with_only_a_range_line():
+    found = y1(Y1_NO_COMMIT.format(field="Range: `1a2b3c4d5e..1a2b3c4d5e`\n"))
+    assert len(found) == 1 and found[0][1] == 4 and "lists no commit and has only a `Range:` line (line 4)" in found[0][2], found
+
+
+@pytest.mark.parametrize("value,want", [
+    ("`1a2b3c4..1a2b3c4` (empty: report only)", True),
+    ("1a2b3c4..1a2b3c4 (Empty: Report Only)", True),
+    ("`1a2b3c4..1a2b3c4` ( empty : report only )", True),
+    ("`1a2b3c4..1a2b3c4`", False),
+    ("`1a2b3c4..1a2b3c4` (empty)", False),                 # the marker is the whole phrase, never a part of it
+    ("`1a2b3c4..1a2b3c4` empty: report only", False),      # without its brackets
+])
+def test_empty_range_marker_forms(value, want):
+    assert rp.empty_range_marked([f"Review range: {value}"]) is want
+    assert rp.empty_range_marked([f"Range: {value}"]) is False          # only the field carries the marker
 
 
 def test_y1_listed_commits_shapes():
@@ -795,7 +838,9 @@ def test_y1_a_sha_range_on_a_range_line_alone_lists_no_commit(value):
     """A report whose only commit mention is `Range: A..B` lists no commit: no [Y1]; the advisory `Range:` warning is its
     whole answer (m7-p3sweep5, test_range_label_warning_is_advisory). The same line beside a commit list: the list decides."""
     text = f"# r\n## Summary\n- done\nRange: {value}\nTested: ddfceecdee (make check)\nSTATUS: DONE\n"
-    assert y1(text) == [] and y1(text.replace("Range:", "Review range:")) == []
+    assert rp.listed_commits(rp.report_lines(text)) == [] and y1(text.replace("Range:", "Review range:")) == []
+    found = y1(text)                    # m7-retrotool35: no commit listed, but no field either: the no-commit finding
+    assert len(found) == 1 and found[0][1] == 4 and "lists no commit and has only a `Range:` line (line 4)" in found[0][2], found
     found = y1(text.replace("Tested:", "## Commits\n- dddeacbbfb [sym] x\n\nTested:"))
     assert len(found) == 1 and found[0][1] == 6 and "(the first: `dddeacbbfb`)" in found[0][2] and "only a `Range:` line (line 4)" in found[0][2]
 
@@ -822,6 +867,59 @@ def test_y1_pre_review_exit_and_ack(tree, capsys):
     p = report(tree, head, summary=listed + f"\nReview range: `{base}..{head}`")
     rp.main([str(p), "--pre-review"])
     assert "[Y1]" not in capsys.readouterr().out
+
+
+def test_y1_m1_report_only_range_with_a_tree(tree, capsys):
+    """m7-retrotool35: the whole --pre-review path on a report that lists no commit. No field: [Y1]. `HEAD..HEAD` marked
+    `(empty: report only)`: neither [Y1] nor [M1]. The same range unmarked: [M1] (one revision). The marker on a range that holds a
+    commit, or on a BASE past TIP: [M1] (the marker claims one revision)."""
+    head, base = git(tree, "rev-parse", "HEAD"), git(tree, "rev-parse", "HEAD~1")
+    evidence(tree, "run-abc", head)
+
+    def run(field):
+        p = report(tree, head, summary="- survey only, no commit" + (f"\n{field}" if field else ""))
+        rp.main([str(p), "--pre-review"])
+        out = capsys.readouterr().out
+        return [r for r in ("Y1", "M1") if f"[{r}] " in out], out
+
+    assert run(None)[0] == ["Y1"]
+    assert run(f"Review range: `{head}..{head}` (empty: report only)")[0] == []
+    found, out = run(f"Review range: `{head}..{head}`")
+    assert found == ["M1"] and "is one revision (BASE is TIP)" in out and "(empty: report only)" in out, out
+    found, out = run(f"Review range: `{base}..{head}` (empty: report only)")
+    assert found == ["M1"] and "is marked `(empty: report only)` but" in out and "commits 1" in out, out
+    found, out = run(f"Review range: `{head}..{base}` (empty: report only)")
+    assert found == ["M1"] and "is marked `(empty: report only)` but" in out, out
+
+
+def test_h13_a_report_only_range_needs_no_tip_gate(tree, capsys):
+    """m7-retrotool35: [H13]'s "no tip gate cited" GAP is for a range that holds commits. A report-only field (the marker, one
+    revision: the same text, or a short and a full sha of one commit) needs no tip gate; the same range unmarked, or the marker on
+    two revisions, still has the GAP (and [M1] judges the marker)."""
+    head, base = git(tree, "rev-parse", "HEAD"), git(tree, "rev-parse", "HEAD~1")
+    evidence(tree, "run-abc", head)
+
+    def h13(field):
+        p = report(tree, head, summary=f"- survey only, no commit\n{field}")
+        rp.main([str(p), "--pre-review"])
+        out = capsys.readouterr().out
+        return "[H13] " in out and "cites no tip gate job" in out
+
+    assert not h13(f"Review range: `{head}..{head}` (empty: report only)")
+    assert not h13(f"Review range: `{head[:10]}..{head}` (empty: report only)")      # one commit, two spellings (resolved in the tree)
+    assert h13(f"Review range: `{head}..{head}`")                                    # no marker: not declared report only
+    assert h13(f"Review range: `{base}..{head}` (empty: report only)")               # the marker on two revisions
+    assert h13(f"Review range: `{head}..nosuchref` (empty: report only)")            # an end that does not resolve: never a pass
+
+
+@pytest.mark.parametrize("tok,tree_needed,want", [
+    ("aaaa111..aaaa111", False, True),       # the same text: one revision without a tree
+    ("aaaa111..bbbb222", False, False),      # two texts and no tree to resolve them: not report only
+])
+def test_report_only_range_without_a_tree(tok, tree_needed, want):
+    lines = [f"Review range: `{tok}` (empty: report only)"]
+    assert rp.report_only_range(lines, None, tok) is want
+    assert rp.report_only_range([f"Review range: `{tok}`"], None, tok) is False      # no marker: never
 
 
 def test_status_and_tested_revision(tree):
@@ -2029,13 +2127,14 @@ def test_pre_review_counts_only_findings_the_report_does_not_account_for(tree, c
     head = git(tree, "rev-parse", "HEAD")
     evidence(tree, "run-abc", head)
     brief = str(tree / "brief.md")
-    p = report(tree, head)
+    p = report(tree, head, empty_range=True)
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 0
     assert capsys.readouterr().out.splitlines()[-1] == "reportlint: pre-review: 0 not accounted for (0 accounted)"
     undone = "- street 3 not cleared"
-    p = report(tree, head, summary=undone)
+    p = report(tree, head, empty_range=True, summary=undone)
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1
-    out = capsys.readouterr().out.splitlines()
+    # the report-only field's [X1-info] line (no docs/claims.md in this tree; m7-retrotool35) is info, not a finding: left out here
+    out = [x for x in capsys.readouterr().out.splitlines() if "[X1-info]" not in x]
     assert out[1].startswith("reportlint: [D1] ") and out[-1].startswith("reportlint: pre-review: 1 not accounted for (0 accounted); fix each")
     # the advisory line, the finding, its how-to-clear line (m7-slpre1fix1), the summary; and (m7-retrotool4 r1) the unchecked
     # PASS claims' note and its count line
@@ -2043,17 +2142,17 @@ def test_pre_review_counts_only_findings_the_report_does_not_account_for(tree, c
     assert len(out) == 6 and out[3].startswith("reportlint: unchecked [U1] ") and "claim note(s) unchecked" in out[4]
     base = "- make check: OK\n- make pc-check: OK\n- git diff --check: clean\n- routelint.py --range: 0 findings\n- branchclash.py: no conflict\n" \
            "- pytest trio: 12 passed\n- release check 3/3 at the tip: build/pc/release-check/run-abc/results.json\n"
-    p = report(tree, head, summary=undone, checks=base + "- reportlint: 0 findings (run last)\n")
+    p = report(tree, head, empty_range=True, summary=undone, checks=base + "- reportlint: 0 findings (run last)\n")
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1   # a result line that names no tag accounts for nothing
     capsys.readouterr()
-    p = report(tree, head, summary=undone, checks=base + "- reportlint: 1 finding ([D1] wrong: street 3 is named as not done, best result and lever given)\n")
+    p = report(tree, head, empty_range=True, summary=undone, checks=base + "- reportlint: 1 finding ([D1] wrong: street 3 is named as not done, best result and lever given)\n")
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1   # the tag named on the result line is no acknowledgment any more
     capsys.readouterr()
     ack = "- reportlint ack [D1] `street 3 not cleared`: wrong, street 3 is named as not done with its best result and lever\n"
-    p = report(tree, head, summary=undone, checks=base + "- reportlint: 1 finding\n" + ack)
+    p = report(tree, head, empty_range=True, summary=undone, checks=base + "- reportlint: 1 finding\n" + ack)
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 0
     assert capsys.readouterr().out.splitlines()[-1] == "reportlint: pre-review: 0 not accounted for (1 accounted)"
-    p = report(tree, head, summary=undone, checks=base + "- notes: [D1] is mentioned here only\n")
+    p = report(tree, head, empty_range=True, summary=undone, checks=base + "- notes: [D1] is mentioned here only\n")
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1   # a tag elsewhere is no acknowledgment
     assert rp.main([str(p), "--brief", brief]) == 1                    # the plain mode is unchanged
     capsys.readouterr()
@@ -2070,26 +2169,26 @@ def test_pre_review_acknowledges_findings_one_by_one(tree, capsys):
     brief = str(tree / "brief.md")
     two_missing = "- make check: OK\n- git diff --check: clean\n- routelint.py --range: 0 findings\n- pytest trio: 12 passed\n" \
                   "- release check 3/3 at the tip: build/pc/release-check/run-abc/results.json\n"   # no pc-check, no branchclash line
-    p = report(tree, head, checks=two_missing)
+    p = report(tree, head, empty_range=True, checks=two_missing)
     assert rules(rp.lint(p, tree / "brief.md", tree)) == ["C1", "C1"]
     out_of = lambda: capsys.readouterr().out.splitlines()
     # a raw pasted diagnostic (it even quotes the missing command) neither acknowledges the finding nor stands in for its result line
     raw = "reportlint: [C1] .team/m7-x-r1-report.md:9: the brief's checks name `make pc-check`; the report has no line for it\n" \
           "reportlint: [C1] .team/m7-x-r1-report.md:9: the brief's checks name `tools/branchclash.py`; the report has no line for it\n"
-    p = report(tree, head, checks=two_missing + raw)
+    p = report(tree, head, empty_range=True, checks=two_missing + raw)
     assert rules(rp.lint(p, tree / "brief.md", tree)) == ["C1", "C1"]
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1
     assert out_of()[-1].startswith("reportlint: pre-review: 2 not accounted for (0 accounted)")
     # one acknowledged finding does not cover a second of the same rule
     ack1 = "- reportlint ack [C1] \"name `make pc-check`\": not run, the PC build is untouched by a docs-only range\n"
-    p = report(tree, head, checks=two_missing + ack1)
+    p = report(tree, head, empty_range=True, checks=two_missing + ack1)
     assert rules(rp.lint(p, tree / "brief.md", tree)) == ["C1", "C1"]   # the ack line is no result line for the check either
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1
     out = out_of()
     assert [x for x in out if x.startswith("reportlint: [C1]")] and all("branchclash" in x for x in out if x.startswith("reportlint: [C1]"))
     assert out[-1].startswith("reportlint: pre-review: 1 not accounted for (1 accounted)")
     # the same ack twice covers the one finding it names, never the other; the spare line is reported as a repeat
-    p = report(tree, head, checks=two_missing + ack1 + ack1)
+    p = report(tree, head, empty_range=True, checks=two_missing + ack1 + ack1)
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1
     out = out_of()
     assert out[-1].startswith("reportlint: pre-review: 1 not accounted for (1 accounted)")
@@ -2099,12 +2198,12 @@ def test_pre_review_acknowledges_findings_one_by_one(tree, capsys):
                 "- reportlint ack [C1] \"name `make pc-check`\": ok\n",
                 "- reportlint ack [C1] `check`: not run, the PC build is untouched\n",
                 "- reportlint ack [C1] name make pc-check, not run, the PC build is untouched\n"):
-        p = report(tree, head, checks=two_missing + ack1.replace("make pc-check", "tools/branchclash.py") + bad)
+        p = report(tree, head, empty_range=True, checks=two_missing + ack1.replace("make pc-check", "tools/branchclash.py") + bad)
         assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1, bad
         assert out_of()[-1].startswith("reportlint: pre-review: 1 not accounted for (1 accounted)"), bad
     # each finding acknowledged on its own line: the check passes, and the plain mode still reports both
     ack2 = "- reportlint ack [C1] `tools/branchclash.py`: no lane branch is open beside this one, so there is nothing to test-merge\n"
-    p = report(tree, head, checks=two_missing + ack1 + ack2)
+    p = report(tree, head, empty_range=True, checks=two_missing + ack1 + ack2)
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 0
     assert out_of()[-1] == "reportlint: pre-review: 0 not accounted for (2 accounted)"
     assert rp.main([str(p), "--brief", brief]) == 1 and out_of()[-1] == "reportlint: 2 findings"
@@ -2124,7 +2223,7 @@ def test_pre_review_ack_subject_must_identify_one_finding(tree, capsys):
                   "- release check 3/3 at the tip: build/pc/release-check/run-abc/results.json\n"   # no pc-check, no branchclash line
     out_of = lambda: capsys.readouterr().out.splitlines()
     shared = "- reportlint ack [C1] \"the brief's checks name\": pc-check is irrelevant for this docs-only change\n"
-    p = report(tree, head, checks=two_missing + shared + shared)
+    p = report(tree, head, empty_range=True, checks=two_missing + shared + shared)
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1
     out = out_of()
     assert out[-1].startswith("reportlint: pre-review: 2 not accounted for (0 accounted)")
@@ -2133,14 +2232,14 @@ def test_pre_review_ack_subject_must_identify_one_finding(tree, capsys):
     assert sum("is ambiguous: 2 findings hold it" in x for x in out) == 2
     # the shared subject beside a unique ack for pc-check: still ambiguous, so branchclash stays unaccounted
     ack1 = "- reportlint ack [C1] \"name `make pc-check`\": not run, the PC build is untouched by a docs-only range\n"
-    p = report(tree, head, checks=two_missing + ack1 + shared)
+    p = report(tree, head, empty_range=True, checks=two_missing + ack1 + shared)
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1
     out = out_of()
     assert out[-1].startswith("reportlint: pre-review: 1 not accounted for (1 accounted)")
     assert [x for x in out if x.startswith("reportlint: [C1]")] and all("branchclash" in x for x in out if x.startswith("reportlint: [C1]"))
     # a duplicate of a unique ack placed before the other finding's own ack never takes it over
     ack2 = "- reportlint ack [C1] `tools/branchclash.py`: no lane branch is open beside this one, so there is nothing to test-merge\n"
-    p = report(tree, head, checks=two_missing + ack1 + ack1 + ack2)
+    p = report(tree, head, empty_range=True, checks=two_missing + ack1 + ack1 + ack2)
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 0
     out = out_of()
     assert out[-1] == "reportlint: pre-review: 0 not accounted for (2 accounted)"
@@ -3389,9 +3488,9 @@ def test_shared_recipe_matrix(body, expected_findings, expected_notes):
     recipe_cases.assert_diagnostics(notes, expected_notes)
 
 
-def _recipewire_report(tree, body, *, env=True):
+def _recipewire_report(tree, body, *, env=True, empty_range=True):
     head = git(tree, "rev-parse", "HEAD")
-    p = report(tree, head, checks="", summary="Tooling complete.")
+    p = report(tree, head, checks="", summary="Tooling complete.", empty_range=empty_range)   # report only: the empty-range field (m7-retrotool35)
     block = ("## For the user\n```recipe\n" + ("# env: desktop session, sound on, fresh settings\n" if env else "")
              + f"# rev: {head}\n" + body + "\n```\n")
     p.write_text(p.read_text().replace("STATUS: DONE", block + "STATUS: DONE"))
@@ -3430,7 +3529,7 @@ def test_recipewire1_note_stays_a_note(tree, capsys, mode):
 
 
 def test_recipewire1_nonrecipe_brief_ignores_incidental_recipe(tree, capsys):
-    p, brief = _recipewire_report(tree, "make pc", env=False)
+    p, brief = _recipewire_report(tree, "make pc", env=False, empty_range=False)   # the plain mode, exact output: no range field
     brief.write_text("# Task m7-x\nFix the tooling.\n")
     assert rp.main([str(p), "--brief", str(brief)]) == 0
     assert capsys.readouterr().out == (

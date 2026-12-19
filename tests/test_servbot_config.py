@@ -80,8 +80,11 @@ def test_servbot_parses_the_tracked_review_lint(sb, tmp_path):
     core, _ = sb
     assert hasattr(core, "parse_review_lint"), f"Servbot at {SERVBOT_SRC} has no review_lint: merge its branch m7-slmjs1 (b386a8d) first"
     cfg = committed_config(core, tmp_path)
-    assert cfg["review_lint"] == {**REVIEW_LINT, "timeout": 600.0}
-    assert core.parse_review_lint("mml", REVIEW_LINT) == cfg["review_lint"]
+    # m7-retrotool35: Servbot since m7-revlintbatch1/retrotool34 adds identity, wait and pending_job to the parsed block, and the tracked
+    # review_lint_wait sets wait: the given keys stay as given; the rest is the parse of the block with its sibling merged
+    assert {k: cfg["review_lint"][k] for k in REVIEW_LINT} == {**REVIEW_LINT, "timeout": 600.0}
+    merged = {**REVIEW_LINT, **({"wait": cfg["review_lint"]["wait"]} if cfg["review_lint"].get("wait") else {})}
+    assert core.parse_review_lint("mml", merged) == cfg["review_lint"]
 
 
 def test_the_tracked_rangelint_wait_finds_the_job_in_the_pending_note_revlint_job_writes():
@@ -116,6 +119,26 @@ def test_servbot_merges_the_tracked_rangelint_wait(sb, tmp_path):
         assert "review_rangelint_wait" in cfg and "wait" not in (cfg.get("review_rangelint") or {})
         return
     assert cfg["review_rangelint"]["wait"][-1] == "{job}" and cfg["review_rangelint"]["pending_job"].startswith("^state: PENDING: MJS job (")
+
+
+def test_the_tracked_review_lint_wait_names_one_mjswake_waiter():
+    """m7-retrotool35: the sibling `review_lint_wait` block names ONE mjswake waiter on `{job}` and no `pending_job` of its own, so Servbot's
+    default (review_lint's `job` regex) finds the id in the line tools/mjs/reportlint_job.py prints after a submit. No Servbot needed."""
+    import yaml
+    raw = yaml.safe_load((ROOT / "config" / "servbot.yaml").read_text())
+    side = raw["review_lint_wait"]
+    assert set(side) == {"wait"} and "review_lint" in raw and not set(side) & set(raw["review_lint"])
+    assert Path(side["wait"][1]).name == "mjswake.py" and side["wait"][-1] == "{job}"
+    assert side["wait"] == raw["review_rangelint_wait"]["wait"]              # the one waiter both lints use
+
+
+def test_servbot_merges_the_tracked_review_lint_wait(sb, tmp_path):
+    core, _ = sb
+    cfg = committed_config(core, tmp_path)
+    if not hasattr(core, "with_wait"):
+        assert "review_lint_wait" in cfg and "wait" not in (cfg.get("review_lint") or {})
+        return
+    assert cfg["review_lint"]["wait"][-1] == "{job}" and cfg["review_lint"]["pending_job"] == REVIEW_LINT["job"]
 
 
 JOB_VERDICT = {"match": r"^(\d{6}-\d{6}-[0-9a-f]{6}) (?:done|failed|cancelled|lost)\b", "command": ["/home/chris/.local/bin/mjs", "logs", "{id}"],

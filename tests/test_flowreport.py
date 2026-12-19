@@ -557,6 +557,216 @@ def test_latency_median_and_worst():
     assert len(f["latency"]["tips"]) == 2
 
 
+# m7-retrotool35 (retro 2026-12-19, Rework 12-12 #1): `latency.median` read -1304 s because the merge time was the merge commit's
+# committer time (when automerge MADE the candidate, before the coder's last finish), not when the tip landed (Servbot's `closed`).
+
+def _collect_latency(tmp_path, monkeypatch, tips, tasks, commit_ts):
+    """collect() on fake Servbot lists and a fake git whose `log -1 --format=%ct SHA` gives COMMIT_TS[SHA]; returns (data, git calls)."""
+    repo = tmp_path / "repo"
+    (repo / "config").mkdir(parents=True)
+    (repo / "config" / "servbot.yaml").write_text("panes:\n  a: {lane: laneA, branch: brA}\n")
+    orch = tmp_path / "orch"
+    orch.mkdir()
+    calls = []
+
+    def fake(cmd, cwd=None, **kw):
+        if cmd[0] == "servbot":
+            return 0, json.dumps(tips if cmd[1] == "tip" else tasks if cmd[1] == "ls" else []), ""
+        if cmd[0] == "git" and cmd[3:6] == ["log", "-1", "--format=%ct"]:    # git -C REPO log -1 --format=%ct SHA
+            calls.append(cmd[-1])
+            v = commit_ts.get(cmd[-1])
+            if v is None:
+                return 128, "", "bad object"
+            return 0, (v if isinstance(v, str) else f"{v:.0f}\n"), ""   # a str is printed as is (empty or unparsed output)
+        return 0, "", ""
+    monkeypatch.setattr(fr, "_run", fake)
+    return fr.collect({"repo": str(repo), "orch_dir": str(orch), "queue": "q", "window_hours": 24}, NOW, {"branches": {}}), calls
+
+
+def test_latency_reads_the_landing_time_when_the_merge_commit_precedes_the_last_finish(tmp_path, monkeypatch):
+    """The fixture of 2026-12-19 (t1227): merge commit made 1304 s before the task's finish, the tip closed 4564 s after it. The
+    latency is +4564 s from `closed`; the commit time is never read for a tip that has one (control: the old reading gave -1304)."""
+    fin = NOW - 2 * H
+    tips = [{"id": "t1227", "lane": "laneA", "state": "merged", "tasks": ["c1"], "fixes": [], "merged_as": "f82ab11632", "closed": fin + 4564}]
+    d, calls = _collect_latency(tmp_path, monkeypatch, tips, [task("c1", finished=fin)], {"f82ab11632": fin - 1304})
+    assert d["tip_merge_ts"] == {"t1227": fin + 4564} and calls == []
+    f, _ = run(d)
+    assert f["latency"]["median"] == 4564 and f["latency"]["worst"] == 4564 and f["latency"]["merged_before_finish"] == []
+    old = dict(d, tip_merge_ts={"t1227": fin - 1304})
+    assert run(old)[0]["latency"]["median"] is None          # the old reading: left out now, never a negative median
+
+
+@pytest.mark.parametrize("closed,commit,want", [
+    (NOW - H, NOW - 3 * H, NOW - H),          # closed wins over the commit time
+    (None, NOW - 3 * H, NOW - 3 * H),         # no closed: the commit time is the fallback
+    ("12:00", NOW - 3 * H, NOW - 3 * H),      # a closed that is not a number is no time
+    (True, NOW - 3 * H, NOW - 3 * H),         # nor is a bool
+    (None, None, None),                       # neither: unknown, the tip is left out (never 0)
+])
+def test_merge_time_of_states(closed, commit, want):
+    assert fr.merge_time_of({"closed": closed}, commit) == want
+
+
+# m7-retrotool35fix1 (review of m7-retrotool35 r1, P2): a merged tip whose merge time cannot be read was dropped from the latency
+# without a word, and the median of the other tips looked complete. Each failed lookup is now a named GAP with its reason.
+
+@pytest.mark.parametrize("tip,commit_ts,calls_want,reason", [
+    ({"merged_as": "deadbeef00", "closed": None}, {}, ["deadbeef00"],
+     "no `closed` time; `git log -1 --format=%ct deadbeef00` exited 128"),                       # git exits non-zero
+    ({"closed": None}, {}, [], "no `closed` time and no `merged_as` commit"),                      # no commit to look up
+    ({"merged_as": "deadbeef00", "closed": "12:00"}, {"deadbeef00": ""}, ["deadbeef00"],
+     "`closed` '12:00' is not a number; `git log -1 --format=%ct deadbeef00` printed no time"),  # empty successful output
+    ({"merged_as": "deadbeef00"}, {"deadbeef00": "yesterday\n"}, ["deadbeef00"],
+     "no `closed` time; `git log -1 --format=%ct deadbeef00` printed unparsed 'yesterday' (not a decimal integer)"),  # no number
+])
+def test_failed_merge_time_lookup_alone_is_a_named_gap(tmp_path, monkeypatch, tip, commit_ts, calls_want, reason):
+    """The failed lookup alone: no latency sample, no median, and the tip is a GAP (figures and Markdown) with its reason, never a 0."""
+    tips = [{"id": "t1", "lane": "laneA", "state": "merged", "tasks": ["c1"], "fixes": [], **tip}]
+    d, calls = _collect_latency(tmp_path, monkeypatch, tips, [task("c1", finished=NOW - H)], commit_ts)
+    assert calls == calls_want and d["tip_merge_ts"] == {"t1": None} and d["tip_merge_unknown"] == {"t1": reason}
+    f, _ = run(d)
+    la = f["latency"]
+    assert la["tips"] == [] and la["median"] is None and la["complete"] is False and la["unknown_n"] == 1
+    assert la["unknown"] == [{"tip": "t1", "lane": "laneA", "reason": reason}]
+    md = fr.render_md(f, [], NOW)
+    assert f"- GAP: merge time of tip t1 (laneA) unknown, left out of the median: {reason}" in md
+    assert "(INCOMPLETE: 1 merged tip(s) without a merge time left out)" in md
+
+
+# m7-retrotool35fix2 (review of m7-retrotool35fix1 r1, P2): `%ct` was read with float(), which took fractions, exponents, nan and
+# infinities as times. Contract row (e): git's `%ct` is one decimal integer; every other form is a named GAP.
+
+CT_REFUSED = [
+    ("1.5", "unparsed '1.5' (not a decimal integer)"),                 # a fraction
+    ("1e9", "unparsed '1e9' (not a decimal integer)"),                 # exponent notation
+    ("nan", "unparsed 'nan' (not a decimal integer)"),                 # not a number
+    ("inf", "unparsed 'inf' (not a decimal integer)"),                 # an infinity
+    ("-inf", "unparsed '-inf' (not a decimal integer)"),
+    ("Infinity", "unparsed 'Infinity' (not a decimal integer)"),
+    ("-5", "unparsed '-5' (not a decimal integer)"),                   # a sign
+    ("+5", "unparsed '+5' (not a decimal integer)"),
+    ("1_000", "unparsed '1_000' (not a decimal integer)"),             # int() takes `_` separators
+    ("\u0661\u0662", "unparsed '\u0661\u0662' (not a decimal integer)"),  # Arabic-Indic digits: int() and `\d` take them
+    ("0x10", "unparsed '0x10' (not a decimal integer)"),               # hex
+    ("1 2", "unparsed '1 2' (not a decimal integer)"),                 # two numbers
+    ("", "no time"),                                                   # empty
+    ("9" * 400, f"out-of-range {('9' * 400)[:40]!r} (not an integer of at most 12 digits)"),    # overflow: float() of it is inf or an error
+    ("9" * 13, f"out-of-range {'9' * 13!r} (not an integer of at most 12 digits)"),              # one digit over the bound
+    ("0" + "9" * 12, f"out-of-range '0{'9' * 12}' (not an integer of at most 12 digits)"),       # leading zeros count toward the bound
+    # m7-retrotool35fix3: past Python's int-string limit (4300 digits) int() raised ValueError and crashed collect()
+    ("9" * 5000, f"out-of-range {('9' * 5000)[:40]!r} (not an integer of at most 12 digits)"),
+]
+
+
+@pytest.mark.parametrize("text,reason", CT_REFUSED)
+def test_parse_ct_refuses_every_form_but_a_decimal_integer(text, reason):
+    assert fr.parse_ct(text) == (None, reason)
+
+
+@pytest.mark.parametrize("text,want", [("1766140000", 1766140000), ("0", 0), ("001766140000", 1766140000), ("9" * 12, 10 ** 12 - 1)])
+def test_parse_ct_accepts_a_decimal_integer(text, want):
+    assert fr.parse_ct(text) == (want, None)
+
+
+@pytest.mark.parametrize("exc", [ValueError, OverflowError])
+def test_parse_ct_conversion_error_is_the_out_of_range_reason(monkeypatch, exc):
+    """m7-retrotool35fix3: an int() failure inside the bound (forced here: the length check keeps it from happening) is the same
+    named reason, never an exception out of collect()."""
+    def boom(_text):
+        raise exc("forced")
+    monkeypatch.setattr(fr, "int", boom, raising=False)
+    assert fr.parse_ct("1766140000") == (None, "out-of-range '1766140000' (not an integer of at most 12 digits)")
+
+
+@pytest.mark.parametrize("printed,why", [("1.5\n", "unparsed '1.5' (not a decimal integer)"),
+                                         ("1e9\n", "unparsed '1e9' (not a decimal integer)"),
+                                         ("nan\n", "unparsed 'nan' (not a decimal integer)"),
+                                         ("inf\n", "unparsed 'inf' (not a decimal integer)"),
+                                         ("-5\n", "unparsed '-5' (not a decimal integer)"),
+                                         ("", "no time"),
+                                         ("9" * 400 + "\n", f"out-of-range {('9' * 400)[:40]!r} (not an integer of at most 12 digits)"),
+                                         ("9" * 5000 + "\n", f"out-of-range {('9' * 5000)[:40]!r} (not an integer of at most 12 digits)")])
+def test_merge_commit_time_outside_the_integer_grammar_is_a_named_gap(tmp_path, monkeypatch, printed, why):
+    """`git log -1 --format=%ct` printing a fraction, an exponent, nan, inf, a sign, nothing or an overflowing integer: no sample, the
+    tip is a GAP with its reason, unknown_n 1, complete false, and the median text says INCOMPLETE (float() took the first four)."""
+    reason = f"no `closed` time; `git log -1 --format=%ct deadbeef00` printed {why}"
+    tips = [{"id": "t1", "lane": "laneA", "state": "merged", "tasks": ["c1"], "fixes": [], "merged_as": "deadbeef00"}]
+    d, calls = _collect_latency(tmp_path, monkeypatch, tips, [task("c1", finished=NOW - H)], {"deadbeef00": printed})
+    assert calls == ["deadbeef00"] and d["tip_merge_ts"] == {"t1": None} and d["tip_merge_unknown"] == {"t1": reason}
+    f, _ = run(d)
+    la = f["latency"]
+    assert la["tips"] == [] and la["median"] is None and la["unknown_n"] == 1 and la["complete"] is False
+    assert fr.flatten_metrics(f)["latency.unknown_n"] == 1
+    md = fr.render_md(f, [], NOW)
+    assert f"- GAP: merge time of tip t1 (laneA) unknown, left out of the median: {reason}" in md
+    assert "(INCOMPLETE: 1 merged tip(s) without a merge time left out)" in md
+
+
+def test_merge_commit_time_plain_integer_is_accepted(tmp_path, monkeypatch):
+    """Control: a plain decimal integer (with git's newline) is a sample; no GAP, complete."""
+    tips = [{"id": "t1", "lane": "laneA", "state": "merged", "tasks": ["c1"], "fixes": [], "merged_as": "deadbeef00"}]
+    d, calls = _collect_latency(tmp_path, monkeypatch, tips, [task("c1", finished=NOW - H)], {"deadbeef00": f"{int(NOW - 30 * M)}\n"})
+    assert calls == ["deadbeef00"] and d["tip_merge_ts"] == {"t1": float(int(NOW - 30 * M))} and d["tip_merge_unknown"] == {}
+    la = run(d)[0]["latency"]
+    assert la["median"] == 30 * M and la["unknown_n"] == 0 and la["complete"] is True
+    assert "GAP:" not in fr.render_md(run(d)[0], [], NOW)
+
+
+def test_failed_merge_time_lookup_beside_a_valid_sample_marks_the_median_incomplete(tmp_path, monkeypatch):
+    """A failed lookup (git exit 128) beside a tip with a real `closed`: the median reads only the valid sample, and the report says
+    it is incomplete and names the tip it lacks (control: the valid tip alone is complete, with no GAP line)."""
+    tips = [{"id": "t1", "lane": "laneA", "state": "merged", "tasks": ["c1"], "fixes": [], "closed": NOW - 30 * M},
+            {"id": "t2", "lane": "laneA", "state": "merged", "tasks": ["c2"], "fixes": [], "merged_as": "deadbeef00", "closed": None}]
+    tasks = [task("c1", finished=NOW - H), task("c2", finished=NOW - H)]
+    d, calls = _collect_latency(tmp_path, monkeypatch, tips, tasks, {})
+    assert calls == ["deadbeef00"]
+    f, _ = run(d)
+    la = f["latency"]
+    assert la["median"] == 30 * M and [x["tip"] for x in la["tips"]] == ["t1"]
+    assert la["complete"] is False and [x["tip"] for x in la["unknown"]] == ["t2"]
+    md = fr.render_md(f, [], NOW)
+    assert "median 30m, worst 30m (INCOMPLETE: 1 merged tip(s) without a merge time left out)" in md
+    assert "- GAP: merge time of tip t2 (laneA) unknown" in md and "exited 128" in md
+    assert fr.flatten_metrics(f)["latency.unknown_n"] == 1
+    ok, _ = _collect_latency(tmp_path / "control", monkeypatch, tips[:1], tasks[:1], {})   # own folder: collect() made repo/ above
+    f2, _ = run(ok)
+    assert f2["latency"]["complete"] is True and f2["latency"]["unknown"] == []
+    md2 = fr.render_md(f2, [], NOW)
+    assert "GAP:" not in md2 and "INCOMPLETE" not in md2
+
+
+def test_merged_tip_missing_from_the_merge_time_map_is_a_gap():
+    """Data whose collect recorded no entry for a merged tip (no time, no reason) is a GAP too, never a silent skip."""
+    d = data(tips=[{"id": "t9", "lane": "laneA", "state": "merged", "tasks": [], "fixes": []}], tasks=[])
+    la = run(d)[0]["latency"]
+    assert la["unknown"] == [{"tip": "t9", "lane": "laneA", "reason": "no merge time recorded"}] and la["complete"] is False
+
+
+def test_trend_marks_an_incomplete_median():
+    """The trend row of the median carries `(incomplete)` on a day whose last run left merged tips out; other rows and days do not."""
+    day1 = NOW - fr.DAY
+    runs = [(day1, {"latency.median": 600.0, "latency.unknown_n": 0.0})]
+    L = fr.build_trend(runs, {"latency.median": 1200.0, "latency.unknown_n": 1.0}, NOW)
+    row = next(x for x in L if "`latency.median`" in x)
+    assert row.count("(incomplete)") == 1 and row.rstrip(" |").endswith("20m (incomplete)")
+    assert all("(incomplete)" not in x for x in L if "`latency.median`" not in x)
+
+
+def test_a_merge_recorded_before_the_last_finish_is_listed_apart_never_in_the_median(tmp_path):
+    """Two tips: one real latency (+30 min), one merge time before the last finish (fix round finished later). The median and
+    worst read only the real one; the other is listed under merged_before_finish and in the Markdown."""
+    tips = [{"id": "t1", "lane": "laneA", "state": "merged", "tasks": ["c1"], "fixes": []},
+            {"id": "t2", "lane": "laneA", "state": "merged", "tasks": ["c2"], "fixes": ["c3"]}]
+    tasks = [task("c1", finished=NOW - 90 * M), task("c2", finished=NOW - 3 * H), task("c3", finished=NOW - 40 * M)]
+    d = data(tips=tips, tasks=tasks, tip_merge_ts={"t1": NOW - 60 * M, "t2": NOW - 2 * H})
+    f, _ = run(d)
+    la = f["latency"]
+    assert la["median"] == 30 * M and la["worst"] == 30 * M and [x["tip"] for x in la["tips"]] == ["t1"]
+    assert la["merged_before_finish"] == [{"tip": "t2", "lane": "laneA", "seconds": -80 * M}]
+    md = fr.render_md(f, [], NOW)
+    assert "1 tip(s) recorded as merged BEFORE their last coder task finished" in md and "t2 laneA 4800 s early" in md
+
+
 def test_last_merge_matches_lane_or_branch_name():
     d = data(merges=[{"sha": "x", "ts": NOW - 5 * H, "name": "brA"}, {"sha": "y", "ts": NOW - 9 * H, "name": "laneA"},
                      {"sha": "z", "ts": NOW - 1 * H, "name": "other"}])
