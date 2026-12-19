@@ -208,7 +208,7 @@ DRIVER = r"""
 
 s8 Game_stage;
 s8 D_800C1B61[4];
-u8 D_800C1B10[4];
+u8 Game_work[4];
 u8 D_800C4C48[4];
 u32 pc_hooks_frames_completed(void) { return 7; }
 void ps1_fatal(const char *fmt, ...) { va_list ap; va_start(ap, fmt); vfprintf(stderr, fmt, ap); va_end(ap); exit(3); }
