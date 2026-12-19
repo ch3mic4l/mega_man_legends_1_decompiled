@@ -850,7 +850,7 @@ void Stg_actor_variant_wait_player_near(u8 *h) {
     StgRec *rec = (StgRec *)h;
     StgBytes64 *p64;
 
-    void Actor_anim_select_yaw_pose(u8 *rec, s32 arg1, s32 arg2);
+    void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 
     p64 = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
     if (((u32)rec->f80 <= 0x80000U) || (*(u16 *)&Game_stage == STAGE_AREA(STAGE_SUB_CITY, 2))) {

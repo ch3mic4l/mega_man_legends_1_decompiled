@@ -146,7 +146,7 @@ void Title_cue_reset_actor_state(TitleCtl *c);
 void St00_step_title_cue_05_place_actor(TitleCtl *c);
 void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c);
 extern s8 D_800A2D0B;
-void func_801009B0(TitleCtl *c);
+void Title_step_intro_cue_07_advance_actor_modes(TitleCtl *c);
 void St00_step_title_cue_08_lower_actor(TitleCtl *c);
 void St00_step_intro_cue_09_slot2_mode_2(TitleCtl *c);
 void St00_step_title_actor_cues(TitleCtl *c);

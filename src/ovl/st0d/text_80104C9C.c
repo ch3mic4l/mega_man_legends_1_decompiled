@@ -643,27 +643,27 @@ s32 Stg_near_walk_anim(u8);
 extern u8 St0d_near_mode1_turn_delays[];
 /* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
  * s = St0d_near_mode1_action_choices[(f0D & 0x30) + (rand() & 0xF)] selects the case. Case 0: fAC =
- * Stg_near_walk_anim(f02), f44 = Stg_near_move_speed(arg0, 1). Case 1: fAC = Stg_near_stand_anim(f02) and the
+ * Stg_near_walk_anim(f02), f44 = Stg_near_move_speed(rec, 1). Case 1: fAC = Stg_near_stand_anim(f02) and the
  * row becomes St0d_near_mode1_delays[1]. Otherwise: when f35E == f366 (as s16) s = 0xFF; else fAC =
  * Stg_near_walk_anim(f02), f64 = f352 when f35C != 0 else (f352 + 0x800) & 0xFFF, row = St0d_near_mode1_turn_delays.
  * Then (always) f350 = row[rand() & 0xF] (row starts as St0d_near_mode1_delays[0]) and, when s != 0xFF,
  * state = state + 1 + s. */
-void Stg_near_mode1_pick(StgRec *arg0) {
+void Stg_near_mode1_pick(StgRec *rec) {
     StgSubTail *t;
     u8 *row = St0d_near_mode1_delays[0];
-    u8 *idx = St0d_near_mode1_action_choices + ((u8)arg0->f0D & 0x30);
+    u8 *idx = St0d_near_mode1_action_choices + ((u8)rec->f0D & 0x30);
     /* NEEDED (formlint): local `s`: u8 -> u32: 14 differing lines, size 356 -> 352 B; local `s`: u8 -> s32: 14 differing lines, size 356 -> 352 B. */
     u8 s;
 
     s = idx[rand() & 0xF];
-    t = (StgSubTail *)&arg0->sub;
+    t = (StgSubTail *)&rec->sub;
     switch (s) {
     case 0:
-        arg0->anim_id = Stg_near_walk_anim(arg0->f02);
-        arg0->vel_x = Stg_near_move_speed(arg0, 1);
+        rec->anim_id = Stg_near_walk_anim(rec->f02);
+        rec->vel_x = Stg_near_move_speed(rec, 1);
         break;
     case 1:
-        arg0->anim_id = Stg_near_stand_anim(arg0->f02);
+        rec->anim_id = Stg_near_stand_anim(rec->f02);
         row = St0d_near_mode1_delays[1];
         break;
     default:
@@ -671,17 +671,17 @@ void Stg_near_mode1_pick(StgRec *arg0) {
             s = 0xFF;
             break;
         }
-        arg0->anim_id = Stg_near_walk_anim(arg0->f02);
+        rec->anim_id = Stg_near_walk_anim(rec->f02);
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 19 differing lines, size 356 -> 340 B. */
-        arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         row = St0d_near_mode1_turn_delays;
         break;
     }
     t->f8 = row[rand() & 0xF];
     if (s != 0xFF) {
-        s32 st = arg0->state + 1;
+        s32 st = rec->state + 1;
 
-        arg0->state = s + st;
+        rec->state = s + st;
     }
 }
 
@@ -761,22 +761,22 @@ void Stg_near_mode1_action_start(StgRec *rec) {
  * When (s8)fA7 < 0 and f02 != 0x49: fAC = Stg_near_stand_anim(f02). Then when --f350 == 0: f02 ==
  * 0x49 gives fAC = 9 and state = 10, else fAC = Stg_near_walk_anim(f02) and state++; also f64 =
  * f352 when f35C != 0 else (f352 + 0x800) & 0xFFF, and f35E = f366. */
-void Stg_near_mode1_action_wait(StgRec *arg0) {
-    StgSubTail *t = (StgSubTail *)&arg0->sub;
+void Stg_near_mode1_action_wait(StgRec *rec) {
+    StgSubTail *t = (StgSubTail *)&rec->sub;
 
-    if (arg0->fA7 < 0 && arg0->f02 != 0x49) {
-        arg0->anim_id = Stg_near_stand_anim(arg0->f02);
+    if (rec->fA7 < 0 && rec->f02 != 0x49) {
+        rec->anim_id = Stg_near_stand_anim(rec->f02);
     }
     if (--t->f8 == 0) {
-        if (arg0->f02 == 0x49) {
-            arg0->anim_id = 9;
-            arg0->state = 10;
+        if (rec->f02 == 0x49) {
+            rec->anim_id = 9;
+            rec->state = 10;
         } else {
-            arg0->anim_id = Stg_near_walk_anim(arg0->f02);
-            arg0->state++;
+            rec->anim_id = Stg_near_walk_anim(rec->f02);
+            rec->state++;
         }
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 12 differing lines, size 232 -> 216 B. */
-        arg0->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
         t->f16 = t->f1E;
     }
 }
@@ -1502,40 +1502,40 @@ void Stg_near_mode6_run(StgRec *obj) {
 }
 
 /* State 0 of near-actor mode 6 (kind 0x34 when selected): a player in front gets the face-the-player states 1..3 (message f0C), else states 4..5 (f0C + 1).
- * sub.f4 = f56 and sub.f2 = fAC; r = Stg_player_in_front_box(arg0, 0xFA, 0xC8). When r is nonzero: fAC =
+ * sub.f4 = f56 and sub.f2 = fAC; r = Stg_player_in_front_box(rec, 0xFA, 0xC8). When r is nonzero: fAC =
  * Stg_near_stand_anim(f02), sub.f6 = turn >> 3 (-turn >> 3 for a negative turn) with turn =
  * (s16)Bearing_step_yaw(&pos, player +0x14, f56, 0x800), sub.cnt++, k = (u8)f0C. Otherwise sub.f6
  * = 1 when (s16)Bearing_step_yaw(&pos, player +0x14, f56, 0x20) > 0 else 0, fAC = 3 or 4 to
  * match, sub.cnt = 4, k = (u8)f0C + 1. Then Player_post_request(&pos, 0, 0, (u8)k). */
-void Stg_near_mode6_begin(StgRec *arg0) {
+void Stg_near_mode6_begin(StgRec *rec) {
     StgSub *sub;
     u32 r;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 k;
 
-    arg0->sub.f4 = arg0->f56;
-    arg0->sub.f2 = arg0->anim_id;
-    r = Stg_player_in_front_box(arg0, 0xFA, 0xC8);
-    sub = &arg0->sub;
+    rec->sub.f4 = rec->f56;
+    rec->sub.f2 = rec->anim_id;
+    r = Stg_player_in_front_box(rec, 0xFA, 0xC8);
+    sub = &rec->sub;
     if (r) {
-        arg0->anim_id = Stg_near_stand_anim(arg0->f02);
+        rec->anim_id = Stg_near_stand_anim(rec->f02);
         /* NEEDED (formlint): cast `(s16)` removed: 7 differing lines, size 340 -> 332 B; cast `(s16)` removed: 6 differing lines, size 340 -> 336 B. */
-        sub->f6 = ((s16)Bearing_step_yaw((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)Bearing_step_yaw((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3)
+        sub->f6 = ((s16)Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) < 0) ? ((u32)-(s16)Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 3)
                                                                       /* NEEDED (formlint): cast `(s16)` removed: 9 differing lines, size 340 -> 332 B. */
-                                                                      : ((s16)Bearing_step_yaw((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) >> 3);
+                                                                      : ((s16)Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 3);
         sub->cnt++;
         /* NEEDED (formlint): cast `(u8)` removed: 1 differing line. */
-        k = (u8)arg0->f0C;
+        k = (u8)rec->f0C;
     } else {
         /* NEEDED (formlint): cast `(s16)` removed: 5 differing lines, size 340 -> 336 B. */
-        s32 g = (s16)Bearing_step_yaw((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x20) > 0;
+        s32 g = (s16)Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x20) > 0;
 
         sub->f6 = g;
-        arg0->anim_id = g ? 3 : 4;
+        rec->anim_id = g ? 3 : 4;
         sub->cnt = 4;
-        k = (u8)arg0->f0C + 1;
+        k = (u8)rec->f0C + 1;
     }
-    Player_post_request((s32)PS1_A(&arg0->pos), 0, 0, (u8)k);
+    Player_post_request((s32)PS1_A(&rec->pos), 0, 0, (u8)k);
 }
 
 extern s8 D_800987B0[];
@@ -1619,14 +1619,14 @@ void Player_post_request(s32, s32, s32, s32);
 /* State 1 of near-actor mode 7: once Camera_is_blending is 0, posts request 0xD (f0C) and goes on; faces the player meanwhile.
  * When Camera_is_blending() == 0: Player_post_request(&pos, 0xD, 0, (u8)f0C), sub.cnt++. Always f56 =
  * (f56 + (s16)Bearing_step_yaw(&pos, player +0x14, f56, sub.f6)) & 0xFFF. */
-void Stg_near_mode7_request_post(StgRec *arg0) {
+void Stg_near_mode7_request_post(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (Camera_is_blending() == 0) {
-        Player_post_request((s32)PS1_A(&arg0->pos), 0xD, 0, (u8)arg0->f0C);
-        arg0->sub.cnt++;
+        Player_post_request((s32)PS1_A(&rec->pos), 0xD, 0, (u8)rec->f0C);
+        rec->sub.cnt++;
     }
-    arg0->f56 = (arg0->f56 +  Bearing_step_yaw((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->sub.f6)) & 0xFFF;
+    rec->f56 = (rec->f56 +  Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->sub.f6)) & 0xFFF;
 }
 
 s32 Camera_move_end_scene_restore(void);
@@ -3421,15 +3421,15 @@ extern u32 St0d_award_b_handlers[];
  * Nearobj_append_single(&p, 0x32, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80), then the word at
  * +0x48 = 0. */
 void Stg_award_b_update(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *rec = (StgRec *)h;
     StgPos p;
 
-    Hit_queue_test((u8 *)arg0, 7, 0, 0U);
-    PS1_FN(StgFn, St0d_award_b_handlers[arg0->f08])(arg0);
-    p = arg0->f38;
+    Hit_queue_test((u8 *)rec, 7, 0, 0U);
+    PS1_FN(StgFn, St0d_award_b_handlers[rec->f08])(rec);
+    p = rec->f38;
     p.y -= 0x2D;
-    Nearobj_append_single((u8 *)&p, 0x32, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x48, 0x04000000, 0, 0x80); /* PS1-layout: +0x48 block passed to Nearobj_append_single (reads/writes block +4) */
-    ((St05Orb *)arg0)->f48 = 0;
+    Nearobj_append_single((u8 *)&p, 0x32, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80); /* PS1-layout: +0x48 block passed to Nearobj_append_single (reads/writes block +4) */
+    ((St05Orb *)rec)->f48 = 0;
 }
 
 extern u8 St0d_award_b_reach_box[];

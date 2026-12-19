@@ -612,7 +612,7 @@ void St05_step_ground_wave_states(StgRec *arg0);
 extern u32 St05_kind9_scene_actor_handlers[];
 void St05_update_kind9_scene_actor(ObjHdr *h);
 void St05_start_animation_2_once(StgRec *arg0);
-void func_8011F5A0(StgRec *arg0);
+void St05_step_animation_block_cue(StgRec *arg0);
 extern u32 St05_animation_block_actor_mode_handlers[];
 void St05_update_animation_block_actor(StgRec *arg0);
 void St05_defer_class40_free_EBFC(StgRec *arg0);

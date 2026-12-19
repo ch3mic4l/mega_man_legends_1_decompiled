@@ -1160,9 +1160,9 @@ extern u32 St09_hopper_handlers[];
 
 /* Calls the handler St09_hopper_handlers[f08] with the record, then clears the word at +0x35C. */
 void Stg_run_state_clear_f35C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, St09_hopper_handlers[arg0->f08])(arg0);
-    STG_SET_HALF_PAIR(arg0->f35C, arg0->f35E, 0, 0);
+    StgRec *rec = (StgRec *)h;
+    PS1_FN(StgFn, St09_hopper_handlers[rec->f08])(rec);
+    STG_SET_HALF_PAIR(rec->f35C, rec->f35E, 0, 0);
 }
 
 void St09_three_mode_actor_run(StgRec *);

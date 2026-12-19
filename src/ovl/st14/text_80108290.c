@@ -2300,11 +2300,11 @@ void Stg_actor_dash_until_blocked(StgRec *rec) {
     u16 remaining; /* NEEDED: widening to u32 or s32 changes 1 line (312 -> 312 B). */
     u32 b_a4;
     u32 state;
-    u32 temp_v3;
-    u8 *temp_s2;
+    u32 descriptor_byte;
+    u8 *tail;
 
     advance = 0;
-    temp_s2 = (u8 *)rec + 0x348; /* PS1-layout */
+    tail = (u8 *)rec + 0x348; /* PS1-layout */
     if (((StgTail348 *)((u8 *)rec + 0x348))->hit_flags & 1) { /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */
         advance = 1;
         if (rec->f06 & 0x80) {
@@ -2319,19 +2319,19 @@ void Stg_actor_dash_until_blocked(StgRec *rec) {
     if (play != 0) {
         Sound_queue_command_at(0x196, (StgPos *)&rec->pos);
     }
-    if (((StgTail348 *)temp_s2)->hit_flags & 4) {
+    if (((StgTail348 *)tail)->hit_flags & 4) {
         advance = 1;
     }
-    remaining = *(s16 *)(temp_s2 + 0x38) - 1; /* PS1-layout */
-    *(s16 *)(temp_s2 + 0x38) = remaining; /* PS1-layout */
+    remaining = *(s16 *)(tail + 0x38) - 1; /* PS1-layout */
+    *(s16 *)(tail + 0x38) = remaining; /* PS1-layout */
     if (!(remaining & 0xFFFF)) {
         advance = 1;
     }
     if (advance != 0) {
         rec->anim_id = 0;
-        temp_v3 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB];
-        *(s16 *)(temp_s2 + 0x38) = 0x30;
-        *(u32 *)(temp_s2 + 0x30) = temp_v3 | 0x01000000;
+        descriptor_byte = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB];
+        *(s16 *)(tail + 0x38) = 0x30;
+        *(u32 *)(tail + 0x30) = descriptor_byte | 0x01000000;
         state = rec->state;
         rec->state = state + 1;
         return;

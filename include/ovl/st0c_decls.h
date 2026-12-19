@@ -253,7 +253,7 @@ void Stg_cue_request_entry_and_spawn_fx(StgHdlRec *h);
 void Stg_cue_request_entry_clear_link(StgHdlRec *h);
 void Stg_stage_start_setup_cue_script(StgHdlRec *);
 void Stg_run_row_handler(StgHdlRec *arg0);
-void func_80101CB8(ObjHdr *arg0);
+void Stg_run_state_clear_f35C(ObjHdr *arg0);
 void St0c_defer_record_3C0_free_2114(u8 *arg0);
 void Stg_hopper_chase_player(StgRec *arg0);
 s32 Stg_actor_shadow_take_hit(StgRec *arg0);

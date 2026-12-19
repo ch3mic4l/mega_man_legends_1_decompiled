@@ -3247,14 +3247,14 @@ void St14_step_expanding_fading_effect(StgRec *r) {
 }
 
 
-/* Nearobj_append_single(&pos, (s8)f0F * 3 + 0x40, 0, 0xA000, f01, arg0 + 0xBC, 0x08000020, 0, 0x80); then
+/* Nearobj_append_single(&pos, (s8)f0F * 3 + 0x40, 0, 0xA000, f01, rec + 0xBC, 0x08000020, 0, 0x80); then
  * the words at +0xBC, +0xC0, +0xC4, +0xC8 = 0. */
-void St14_append_near_object_and_clear_slots(StgRec *arg0) {
-    Nearobj_append_single((u8 *)&arg0->pos, (*(s8 *)&arg0->f0F * 3) + 0x40, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0xBC /* PS1-layout */, 0x08000020, 0, 0x80);
-    *(s32 *)&arg0->fBC = 0;
-    arg0->fC0 = 0;
-    arg0->fC4 = 0;
-    *(s32 *)((u8 *)arg0 + 0xC8) /* PS1-layout */ = 0;
+void St14_append_near_object_and_clear_slots(StgRec *rec) {
+    Nearobj_append_single((u8 *)&rec->pos, (*(s8 *)&rec->f0F * 3) + 0x40, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */, 0x08000020, 0, 0x80);
+    *(s32 *)&rec->fBC = 0;
+    rec->fC0 = 0;
+    rec->fC4 = 0;
+    *(s32 *)((u8 *)rec + 0xC8) /* PS1-layout */ = 0;
 }
 
 extern u32 St14_anim_handlers[];
