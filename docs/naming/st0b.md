@@ -1056,3 +1056,45 @@ survey does not establish that broader cross-file typing work is exhausted.
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st0b` view of a 0x14-byte sub-record | `StgOscTab` (was `StgTabRec`) | type | `.team/m7-renameplan2-r1-report.md` row P2 and its decision bullet (the StgTabRec split; hdr2:184-187): src/ovl/st0b/text_8010A110.c (St0b_init_oscillating_actor, Stg_step_oscillating_actor and their caller) is a non-script user of StgTabRec, now its own view type in include/ovl/stgrec.h with the same placeholder members |
+
+### m7-frenb2 r1 (row B1)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgAimSrc.f00` | `warp` (was `f00`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:87); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0d/text.c` |
+| `StgAimSrc.f02` | `x` (was `f02`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:88); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0d/text.c` |
+| `StgAimSrc.f04` | `z` (was `f04`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:89); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0d/text.c` |
+| `StgAimRec.f04` | `frames_left` (was `f04`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:98); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0d/text.c` |
+| `StgAimSrc.f06` | `yaw` (was `f06`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:90); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0d/text.c` |
+| `StgAimRec.f06` | `target_vel_x` (was `f06`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:99); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0d/text.c` |
+| `StgAimSrc.f08` | `frames` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:91); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0d/text.c` |
+| `StgAimRec.f08` | `target_vel_z` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:100); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0d/text.c` |
+| `StgAimSrc.f0A` | `link` (was `f0A`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:92); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0d/text.c` |
+| `StgAimRec.f0A` | `target_yaw` (was `f0A`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:101); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0d/text.c` |
+| `StgAimRec.f0C` | `link` (was `f0C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:102); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0d/text.c` |
+| `StgAimRec.f10` | `vel_x_fix` (was `f10`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:103); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0d/text.c` |
+| `StgDash.f14` | `flags` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:64); sites: `src/ovl/st0b/text_8010A110.c` |
+| `StgChase.f14` | `flags` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:73); sites: `src/ovl/st0b/text_8010A110.c` |
+| `StgAimRec.f14` | `vel_z_fix` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:104); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0d/text.c` |
+| `StgChase.f18` | `timer` (was `f18`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:74); sites: `src/ovl/st0b/text_8010A110.c` |
+| `StgAimRec.f18` | `vel_x_step` (was `f18`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:105); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0d/text.c` |
+| `StgChase.f1A` | `aim_yaw` (was `f1A`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:75); sites: `src/ovl/st0b/text_8010A110.c` |
+| `StgDash.f1C` | `distance` (was `f1C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:65); sites: `src/ovl/st0b/text_8010A110.c` |
+| `StgAimRec.f1C` | `vel_z_step` (was `f1C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:106); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0d/text.c` |
+| `StgDash.f1E` | `top_speed` (was `f1E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:66); sites: `src/ovl/st0b/text_8010A110.c` |
+| `StgSparkHead.f2` | `vel_y` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:121); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0e/text_80109094.c` |
+| `StgSparkRowA.f2` | `vel_y` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:121); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0e/text_80109094.c` |
+| `StgSparkRowB.f2` | `vel_y` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:121); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0e/text_80109094.c` |
+| `StgDash.f20` | `turn_mode` (was `f20`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:67); sites: `src/ovl/st0b/text_8010A110.c` |
+| `StgAimRec.f20` | `yaw_fix` (was `f20`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:107); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0d/text.c` |
+| `StgDash.f22` | `turn_steps` (was `f22`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:68); sites: `src/ovl/st0b/text_8010A110.c` |
+| `StgAimRec.f24` | `yaw_step` (was `f24`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:108); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0d/text.c` |
+| `StgAimRec.f28` | `rowtab` (was `f28`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:109); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0d/text.c` |
+| `StgAimRec.f2C` | `path_entry` (was `f2C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:110); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0d/text.c` |
+| `StgSparkHead.f4` | `accel_y` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:122); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0e/text_80109094.c` |
+| `StgSparkRowA.f4` | `accel_y` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:122); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0e/text_80109094.c` |
+| `StgSparkRowB.f4` | `accel_y` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:122); sites: `src/ovl/st0b/text_8010A110.c`, `src/ovl/st0e/text_80109094.c` |
+| `StgSub308.f04` | `effect` (was `f04`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:48); sites: `src/ovl/st0b/text_8010A110.c` |
+| `StgSub308.f14` | `flags` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:49); sites: `src/ovl/st0b/text_8010A110.c` |
+| `StgSub308.f18` | `timer` (was `f18`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:51); sites: `src/ovl/st0b/text_8010A110.c` |
+| `StgSub308.f1A` | `aim_yaw` (was `f1A`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:52); sites: `src/ovl/st0b/text_8010A110.c` |

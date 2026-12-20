@@ -2340,31 +2340,31 @@ void Stg_aim_frame_update(StgRec *rec, s32 *unused) {
 
 /* The four halfwords an aim record copies from the table entry it points to (PS1-layout, entry offsets 2..0xB). */
 typedef struct {
-    s16 f00;        /* 0x00 */
-    s16 f02;        /* 0x02 */
-    s16 f04;        /* 0x04 */
-    u16 f06;        /* 0x06 */
-    u16 f08;        /* 0x08 */
-    u16 f0A;        /* 0x0A */
+    s16 warp;        /* 0x00 */
+    s16 x;        /* 0x02 */
+    s16 z;        /* 0x04 */
+    u16 yaw;        /* 0x06 */
+    u16 frames;        /* 0x08 */
+    u16 link;        /* 0x0A */
 } StgAimSrc;
 PS1_LAYOUT(StgAimSrc, 0xC);
 /* The sub-record at +0xCC of a record, as the aim step sees it: the halfword copies at 4..0xC, the per-step deltas at 0x18, 0x1C and 0x24, the entry address at 0x2C (PS1-layout). */
 typedef struct {
     u8 pad0[0x4];
-    u16 f04;        /* 0x04 */
-    s16 f06;        /* 0x06 */
-    s16 f08;        /* 0x08 */
-    s16 f0A;        /* 0x0A */
-    s16 f0C;        /* 0x0C */
+    u16 frames_left;        /* 0x04 */
+    s16 target_vel_x;        /* 0x06 */
+    s16 target_vel_z;        /* 0x08 */
+    s16 target_yaw;        /* 0x0A */
+    s16 link;        /* 0x0C */
     u8 pad0E[0x2];
-    s32 f10;        /* 0x10 */
-    s32 f14;        /* 0x14 */
-    s32 f18;        /* 0x18 */
-    s32 f1C;        /* 0x1C */
-    s32 f20;        /* 0x20 */
-    s32 f24;        /* 0x24 */
-    u32 f28;        /* 0x28, address of a record (PS1_P) */
-    u32 f2C;        /* 0x2C */
+    s32 vel_x_fix;        /* 0x10 */
+    s32 vel_z_fix;        /* 0x14 */
+    s32 vel_x_step;        /* 0x18 */
+    s32 vel_z_step;        /* 0x1C */
+    s32 yaw_fix;        /* 0x20 */
+    s32 yaw_step;        /* 0x24 */
+    u32 rowtab;        /* 0x28, address of a record (PS1_P) */
+    u32 path_entry;        /* 0x2C */
 } StgAimRec;
 PS1_LAYOUT(StgAimRec, 0x30);
 #define HIT_DAMAGE_MASK 0xFFFFFF /* the damage: the low 24 bits of a hit word, not an OT link */
@@ -2390,13 +2390,13 @@ void Stg_aim_state_start(StgRec *rec, s32 *sub) {
     rec->f10 = 0;
     rec->vel_y = 0;
     rec->vel_z = 0;
-    aim->f10 = rec->vel_x * 0x10000;
-    aim->f14 = rec->vel_z * 0x10000;
-    aim->f20 = rec->f56 * 0x10000;
+    aim->vel_x_fix = rec->vel_x * 0x10000;
+    aim->vel_z_fix = rec->vel_z * 0x10000;
+    aim->yaw_fix = rec->f56 * 0x10000;
     if (rec->f03 == 1) {
-        aim->f2C = PS1_A(St0d_aim_path_variant1);
+        aim->path_entry = PS1_A(St0d_aim_path_variant1);
     } else {
-        aim->f2C = PS1_A(St0d_aim_path_default);
+        aim->path_entry = PS1_A(St0d_aim_path_default);
     }
     Stg_aim_load_path_step(rec, aim);
     *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
@@ -2420,7 +2420,7 @@ void Stg_aim_state_start(StgRec *rec, s32 *sub) {
         fx->f0C = rec->f01;
         fx->f06 |= 0x20;
     }
-    aim->f28 = PS1_A(Stg_rowtab_create(rec, 2, PS1_A(&rec->pos)));
+    aim->rowtab = PS1_A(Stg_rowtab_create(rec, 2, PS1_A(&rec->pos)));
     rec->f09 = 0;
     rec->f08++;
 }
@@ -2438,13 +2438,13 @@ void Stg_aim_state_start(StgRec *rec, s32 *sub) {
     rec->f10 = 0;
     rec->vel_y = 0;
     rec->vel_z = 0;
-    aim->f10 = rec->vel_x * 0x10000;
-    aim->f14 = rec->vel_z * 0x10000;
-    aim->f20 = (u32)(s32)rec->f56 << 16;
+    aim->vel_x_fix = rec->vel_x * 0x10000;
+    aim->vel_z_fix = rec->vel_z * 0x10000;
+    aim->yaw_fix = (u32)(s32)rec->f56 << 16;
     if (rec->f03 == 1) {
-        aim->f2C = PS1_A(St0d_aim_path_variant1);
+        aim->path_entry = PS1_A(St0d_aim_path_variant1);
     } else {
-        aim->f2C = PS1_A(St0d_aim_path_default);
+        aim->path_entry = PS1_A(St0d_aim_path_default);
     }
     Stg_aim_load_path_step(rec, aim);
     STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0); /* PS1-layout */
@@ -2470,7 +2470,7 @@ void Stg_aim_state_start(StgRec *rec, s32 *sub) {
     }
     row_pos[1] = PS1_A(&rec->pos);
     row_pos[0] = row_pos[1];
-    aim->f28 = PS1_A(Stg_rowtab_create(rec, 2, row_pos[0]));
+    aim->rowtab = PS1_A(Stg_rowtab_create(rec, 2, row_pos[0]));
     rec->f09 = 0;
     rec->f08++;
 }
@@ -2502,27 +2502,27 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *sub) {
     s32 hitB;
 
     hitA = 0;
-    aim->f04 = aim->f04 - 1;
+    aim->frames_left = aim->frames_left - 1;
     hitB = 0;
     /* f04 is re-read (u16 field, tested as s16): cached in a local, 20 differing lines, 956 -> 952 B */
-    if ((s16)aim->f04 <= 0) {
-        if ((s16)aim->f04 == 0) {
-            aim->f10 = (u32)(s32)aim->f06 << 16;
-            aim->f14 = (u32)(s32)aim->f08 << 16;
-            aim->f20 = (u32)(s32)aim->f0A << 16;
-            next = aim->f0C;
+    if ((s16)aim->frames_left <= 0) {
+        if ((s16)aim->frames_left == 0) {
+            aim->vel_x_fix = (u32)(s32)aim->target_vel_x << 16;
+            aim->vel_z_fix = (u32)(s32)aim->target_vel_z << 16;
+            aim->yaw_fix = (u32)(s32)aim->target_yaw << 16;
+            next = aim->link;
             if (next < 0) {
                 if (next != -1) {
-                    aim->f2C = PS1_A(St0d_aim_second_path) + (next & 0x7F) * 0xC;
+                    aim->path_entry = PS1_A(St0d_aim_second_path) + (next & 0x7F) * 0xC;
                 }
             } else {
-                aim->f2C += 0xC;
+                aim->path_entry += 0xC;
             }
         }
-        entry = PS1_P(StgAimSrc, aim->f2C);
-        if (entry->f00 != 0) {
-            dx = (entry->f02 - rec->pos.x) << 16;
-            dz = (entry->f04 - rec->pos.z) << 16;
+        entry = PS1_P(StgAimSrc, aim->path_entry);
+        if (entry->warp != 0) {
+            dx = (entry->x - rec->pos.x) << 16;
+            dz = (entry->z - rec->pos.z) << 16;
             ((StgMove *)rec)->fix.x += dx;
             ((StgMove *)rec)->fix.z += dz;
             ((StgMove *)rec)->fix2.x += dx;
@@ -2535,22 +2535,22 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *sub) {
             Player_work_fix[8] += dz;
             Math_round_fixed_to_s16(PS1_P(StgMoveArr, PS1_A(Player_work_fix) - STG_OFF(StgMoveArr, fix))->fix.values, PS1_P(StgMoveArr, PS1_A(Player_work_fix) - STG_OFF(StgMoveArr, fix))->pos.values); /* Player_work base from the PS1 address of its fix field. */
             Math_round_fixed_to_s16(PS1_P(StgMoveArr, PS1_A(Player_work_fix) - STG_OFF(StgMoveArr, fix))->fix2.values, PS1_P(StgMoveArr, PS1_A(Player_work_fix) - STG_OFF(StgMoveArr, fix))->pos2.values);
-            aim->f2C += 0xC;
+            aim->path_entry += 0xC;
         }
         Stg_aim_load_path_step(rec, aim);
     }
-    aim->f10 += aim->f18;
-    rec->vel_x = aim->f10 >> 16;
-    aim->f14 += aim->f1C;
-    rec->vel_z = aim->f14 >> 16;
-    aim->f20 += aim->f24;
-    rec->f56 = aim->f20 >> 16;
+    aim->vel_x_fix += aim->vel_x_step;
+    rec->vel_x = aim->vel_x_fix >> 16;
+    aim->vel_z_fix += aim->vel_z_step;
+    rec->vel_z = aim->vel_z_fix >> 16;
+    aim->yaw_fix += aim->yaw_step;
+    rec->f56 = aim->yaw_fix >> 16;
     Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, rec->vel_z);
     if (rec->f09 == 0 && (u32)Math_horizontal_distance(&rec->pos.x, (s16 *)St0d_aim_second_path_trigger_pos) < 0x40) {
         first = St0d_aim_second_path;
-        aim->f2C = PS1_A(first);
-        if (first->f00 != 0) {
-            aim->f04 = St0d_aim_second_path_initial_f04;
+        aim->path_entry = PS1_A(first);
+        if (first->warp != 0) {
+            aim->frames_left = St0d_aim_second_path_initial_f04;
         } else {
             Stg_aim_load_path_step(rec, aim);
         }
@@ -2574,7 +2574,7 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *sub) {
             D_800C1B6C = 0;
         }
         if (((s16)D_800C1B6E / 2) >= D_800C1B6C) {
-            *(u8 *)(PS1_P(u8, aim->f28) + 0xC) |= 1; /* PS1-layout: byte +0xC of the record at f28 */
+            *(u8 *)(PS1_P(u8, aim->rowtab) + 0xC) |= 1; /* PS1-layout: byte +0xC of the record at f28 */
         }
     }
 }
@@ -2586,23 +2586,23 @@ void Stg_aim_load_path_step(StgRec *rec, StgAimRec *aim) {
     StgAimSrc *src;
     s32 a;
 
-    src = PS1_P(StgAimSrc, aim->f2C);
-    aim->f04 = src->f08;
-    aim->f06 = src->f02;
-    aim->f08 = src->f04;
-    aim->f0A = src->f06;
-    aim->f0C = src->f0A;
+    src = PS1_P(StgAimSrc, aim->path_entry);
+    aim->frames_left = src->frames;
+    aim->target_vel_x = src->x;
+    aim->target_vel_z = src->z;
+    aim->target_yaw = src->yaw;
+    aim->link = src->link;
     /* f04 is re-read and divided by as s16 (a u16 field): cached in a local, 21 differing lines, 332 -> 320 B */
-    aim->f18 = (s32)((u32)(aim->f06 - rec->vel_x) << 0x10) / (s16)aim->f04;
-    aim->f1C = (s32)((u32)(aim->f08 - rec->vel_z) << 0x10) / (s16)aim->f04;
-    a = (aim->f0A - rec->f56) & 0xFFF;
+    aim->vel_x_step = (s32)((u32)(aim->target_vel_x - rec->vel_x) << 0x10) / (s16)aim->frames_left;
+    aim->vel_z_step = (s32)((u32)(aim->target_vel_z - rec->vel_z) << 0x10) / (s16)aim->frames_left;
+    a = (aim->target_yaw - rec->f56) & 0xFFF;
     if (a >= 0x801) {
         a -= 0x1000;
     }
     if (a < -0x800) {
         a = 0x1000 - a;
     }
-    aim->f24 = (s32)((u32)a << 0x10) / (s16)aim->f04;
+    aim->yaw_step = (s32)((u32)a << 0x10) / (s16)aim->frames_left;
 }
 
 /* When mask 0x01 of f00 is set, copies pos (at +0x14) to sub+0x38 and then sub+0x38 to sub+0x30,

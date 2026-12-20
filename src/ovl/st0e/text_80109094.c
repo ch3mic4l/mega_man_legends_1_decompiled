@@ -2449,8 +2449,8 @@ void St0e_defer_record_48_free_D9D8(StgRec *rec) {
  * while other kinds add two words for the effect position fields. */
 typedef struct {
     s16 speed;
-    u16 f2;
-    u16 f4;
+    u16 vel_y;
+    u16 accel_y;
     u16 f6;
     u32 f8;
     u8 fC;
@@ -2461,8 +2461,8 @@ STATIC_ASSERT(sizeof(StgSparkRowA) == 0x10, stgsparkrowa_size);
 
 typedef struct {
     s16 speed;
-    u16 f2;
-    u16 f4;
+    u16 vel_y;
+    u16 accel_y;
     u16 f6;
     u32 f8;
     u32 fC;
@@ -2473,8 +2473,8 @@ STATIC_ASSERT(sizeof(StgSparkRowB) == 0x14, stgsparkrowb_size);
 /* The twelve bytes both spark rows begin with: the radial speed (scaled by rsin / rcos of the spark's angle), three halfwords the spark keeps as they are, and the word f8. */
 typedef struct {
     s16 speed;
-    u16 f2;
-    u16 f4;
+    u16 vel_y;
+    u16 accel_y;
     u16 f6;
     u32 f8;
 } StgSparkHead;
@@ -2531,8 +2531,8 @@ void Stg_fx_spawn_radial_burst(s32 kind, s32 row_index, s32 count, void *pos) {
             }
             ((St0eRiseFx *)fx)->vel_x = (rsin(angle) * row->speed) >> 12;
             ((St0eRiseFx *)fx)->vel_z = (rcos(angle) * row->speed) >> 12;
-            ((St0eRiseFx *)fx)->vel_y = row->f2;
-            ((St0eRiseFx *)fx)->accel_y = row->f4;
+            ((St0eRiseFx *)fx)->vel_y = row->vel_y;
+            ((St0eRiseFx *)fx)->accel_y = row->accel_y;
             fx->f24 = row->f6;
         }
         angle += step + (rand() & 0x3F);
@@ -2574,8 +2574,8 @@ void Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s
             }
             *(s16 *)((u8 *)fx + 0x28) /* PS1-layout */ = (rsin(angle) * row->head.speed) >> 12;
             *(s16 *)((u8 *)fx + 0x2C) /* PS1-layout */ = (rcos(angle) * row->head.speed) >> 12;
-            *(u16 *)((u8 *)fx + 0x2A) /* PS1-layout */ = row->head.f2;
-            *(u16 *)((u8 *)fx + 0x2E) /* PS1-layout */ = row->head.f4;
+            *(u16 *)((u8 *)fx + 0x2A) /* PS1-layout */ = row->head.vel_y;
+            *(u16 *)((u8 *)fx + 0x2E) /* PS1-layout */ = row->head.accel_y;
             fx->f24 = row->head.f6;
         }
         angle += step + (rand() & 0x3F);
