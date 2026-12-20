@@ -1209,11 +1209,11 @@ extern u8 St03_route_last_waypoint;
 
 /* The 0xBC..0xC6 halfwords of the record, used as a small counter block (f2 is the animation phase, f8 the index of the current waypoint in the table). */
 typedef struct {
-    u16 f0;
-    u16 f2;
-    s16 f4;
+    u16 phase_flags;
+    u16 trail_pattern;
+    s16 pause_frames;
     s16 f6;
-    s16 f8;
+    s16 waypoint_index;
 } St03Cnt;
 PS1_LAYOUT(St03Cnt, 0xA);
 
@@ -1249,12 +1249,12 @@ void Stg_follow_waypoint_route(StgRec *rec) {
         }
         rec->accel_x = 0x16;
         rec->vel_z = 0;
-        cnt->f8 = 1;
+        cnt->waypoint_index = 1;
     case 1:
         if (rec->f0F & 0x40) {
-            t = St03_route_mask40_waypoints + cnt->f8;
+            t = St03_route_mask40_waypoints + cnt->waypoint_index;
         } else {
-            t = St03_route_waypoints + cnt->f8;
+            t = St03_route_waypoints + cnt->waypoint_index;
         }
         St03_route_waypoint_vector[0].vx = t->x;
         St03_route_waypoint_vector[0].vy = 0;
@@ -1270,15 +1270,15 @@ void Stg_follow_waypoint_route(StgRec *rec) {
         ex = rec->pos.x - (t->x - ((s16)w >> 1));
         ez = rec->pos.z - (t->z - ((s16)h >> 1));
         if (ex < (u32)(s16)w && ez < (u32)(s16)h) {
-            if (cnt->f8 == St03_route_last_waypoint) {
-                cnt->f0 |= 1;
+            if (cnt->waypoint_index == St03_route_last_waypoint) {
+                cnt->phase_flags |= 1;
                 rec->vel_x = 0;
                 rec->vel_y = 0;
                 rec->vel_z = 0;
                 rec->rot_x = 0;
                 rec->rot_z = 0;
             }
-            cnt->f8 = cnt->f8 + 1;
+            cnt->waypoint_index = cnt->waypoint_index + 1;
         }
         dx = St03_route_waypoint_vector[0].vx - rec->pos.x;
         St03_route_waypoint_vector[0].vx = dx;
@@ -1309,7 +1309,7 @@ void Stg_follow_waypoint_route(StgRec *rec) {
             ((StgFx *)p)->f3 = 1;
             St03_route_effect_pos[0] = rec->pos;
             St03_route_effect_fix[0] = ((StgMove *)rec)->fix;
-            off = i * 8 + (cnt->f2 & 3) * 32;
+            off = i * 8 + (cnt->trail_pattern & 3) * 32;
             Position_add_rotated_offset((s16 *)St03_route_effect_pos, (s32 *)St03_route_effect_fix, rec->f56, *(s16 *)((u8 *)St03_route_effect_offsets + off),
                           *(s16 *)((u8 *)St03_route_effect_offsets + 2 + off), *(s16 *)((u8 *)St03_route_effect_offsets + 4 + off));
             *(u16 *)(p + 0x1C) = St03_route_effect_pos[0].x;
@@ -1341,8 +1341,8 @@ typedef void StgFnU8(u8 *);
 typedef struct {
     u8 pad0[0x18];
     s16 heading; /* 0x18 (StgRec +0xE4) */
-    s16 f1A;     /* 0x1A */
-    s16 f1C;     /* 0x1C */
+    s16 turn_angle;     /* 0x1A */
+    s16 half_turn_angle;     /* 0x1C */
     u8 pad1E[0x2];
     u8 point;    /* 0x20, index into St03_route_points (8 B each) */
 } St03Route;
@@ -1585,11 +1585,11 @@ void Stg_route_walk_to_point(StgRec *rec) {
         ((RouteActor *)rec)->route.heading = ang;
         diff = rec->f56 - ang;
         adiff = (diff < 0 ? -diff : diff) & 0xFFF;
-        ((RouteActor *)rec)->route.f1A = adiff;
+        ((RouteActor *)rec)->route.turn_angle = adiff;
         if (adiff >= 0x800) {
-            ((RouteActor *)rec)->route.f1A = 0x1000 - adiff;
+            ((RouteActor *)rec)->route.turn_angle = 0x1000 - adiff;
         }
-        ((RouteActor *)rec)->route.f1C = (s16) (u16) ((RouteActor *)rec)->route.f1A / 2;
+        ((RouteActor *)rec)->route.half_turn_angle = (s16) (u16) ((RouteActor *)rec)->route.turn_angle / 2;
     }
 }
 
@@ -1634,7 +1634,7 @@ void Stg_route_turn_advance(StgRec *rec) {
             Stg_route_point_event(rec);
         }
     }
-    if (route->f1A > route->f1C) {
+    if (route->turn_angle > route->half_turn_angle) {
         rec->vel_x = rec->vel_x - rec->accel_x; /* NEEDED: caching rec->accel_x in a local changes 7 lines, 424 -> 420 B */
     } else {
         rec->vel_x = rec->vel_x + rec->accel_x;
