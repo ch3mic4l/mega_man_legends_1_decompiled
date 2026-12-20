@@ -1791,8 +1791,8 @@ typedef struct {
     u16 cur;        /* 0x00 */
     u16 prev;       /* 0x02, also the global St05_cue_cursor_a_previous */
     s16 idx;        /* 0x04, also the global St05_cue_cursor_a_index */
-    u16 f06;        /* 0x06 */
-    u16 f08;        /* 0x08 */
+    u16 cur2;        /* 0x06 */
+    u16 prev2;        /* 0x08 */
     s16 idx2;       /* 0x0A */
     u32 tab;        /* 0x0C PS1 address of a s16 table, also the global St05_cue_cursor_a_table */
     u32 tab2;       /* 0x10 PS1 address of a u16 table */
@@ -1845,7 +1845,7 @@ void St05_step_cursor_cue_scripts(u8 *record_bytes) {
         }
     }
     c->cur = PS1_P(u16, c->tab)[c->idx];
-    c->f08 = c->f06;
+    c->prev2 = c->cur2;
     /* NEEDED (formlint): reread `c->tab2` x2 cached in a new local: 11 differing lines.
      * Markers are sign-extended halfword loads held in s32 locals. */
     secondary_marker = (PS1_P(s16, c->tab2) + c->idx2)[1];
@@ -1856,11 +1856,11 @@ void St05_step_cursor_cue_scripts(u8 *record_bytes) {
             c->idx2 = c->idx2 + 1;
         }
     }
-    c->f06 = PS1_P(u16, c->tab2)[c->idx2];
+    c->cur2 = PS1_P(u16, c->tab2)[c->idx2];
     /* PS1-layout: record views use the explicit byte offsets below. */
     record_bytes[0x168] = c->cur;
     /* PS1-layout: record views use the explicit byte offsets below. */
-    record_bytes[0x169] = c->f06;
+    record_bytes[0x169] = c->cur2;
 }
 
 void Sce_flag_clear(u32 n);

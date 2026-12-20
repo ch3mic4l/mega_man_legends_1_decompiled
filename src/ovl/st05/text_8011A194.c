@@ -158,8 +158,8 @@ typedef struct {
     u16 cur;        /* 0x00 */
     u16 prev;       /* 0x02, also the global St05_cue_cursor_a_previous */
     s16 idx;        /* 0x04, also the global St05_cue_cursor_a_index */
-    u16 f06;        /* 0x06 */
-    u16 f08;        /* 0x08 */
+    u16 cur2;        /* 0x06 */
+    u16 prev2;        /* 0x08 */
     s16 idx2;       /* 0x0A */
     u32 tab;        /* 0x0C PS1 address of a s16 table, also the global St05_cue_cursor_a_table */
     u32 tab2;       /* 0x10 PS1 address of a u16 table */
@@ -390,11 +390,11 @@ void St05_step_raid_actor_animation_13(StgRec *arg0);
 extern u32 St05_objcall_counter_object_handlers[];
 s32 Record_height_probe(u8 *);
 typedef struct {
-    u16 f00;
-    s32 f04;
-    u16 f08;
-    u16 f0A;
-    u16 f0C;
+    u16 speed_tick;
+    s32 vertical_speed;
+    u16 ramp;
+    u16 ramp_step;
+    u16 ramp_ticks;
 } StgCnt;
 PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
@@ -480,41 +480,41 @@ extern u8 St05_attack_actor_collision_bounds[];
 typedef struct {
     u8 f00;        /* 0x00 */
     u8 pad01;
-    u8 f02;        /* 0x02 */
+    u8 kind;        /* 0x02 */
     u8 pad03[0x5];
     u8 f08;        /* 0x08 */
     u8 f09;        /* 0x09 */
-    u8 f0A;        /* 0x0A */
+    u8 state;        /* 0x0A */
     u8 pad0B;
-    s8 f0C;        /* 0x0C */
+    s8 start_index;        /* 0x0C */
     u8 pad0D[0x7];
     StgPos pos;    /* 0x14 */
     s32 x32;       /* 0x1C */
     s32 y32;       /* 0x20 */
     s32 z32;       /* 0x24 */
     u8 pad28[0x2C];
-    s16 f54;       /* 0x54 */
+    s16 rot_x;       /* 0x54 */
     u16 f56;       /* 0x56 */
-    s16 f58;       /* 0x58 */
+    s16 rot_z;       /* 0x58 */
     u8 pad5A[0xA];
     s32 f64;       /* 0x64 */
     u8 pad68[0x6];
-    s16 f6E;       /* 0x6E */
+    s16 life;       /* 0x6E */
     u8 pad70[0x8];
-    u32 f78;       /* 0x78 */
+    u32 collision_bounds;       /* 0x78 */
     u8 pad7C[0x30];
-    u8 fAC;        /* 0xAC */
-    u8 fAD;        /* 0xAD */
+    u8 anim_id;        /* 0xAC */
+    u8 prev_anim_id;        /* 0xAD */
     u8 padAE[0x2];
-    s16 fB0;       /* 0xB0 */
-    s16 fB2;       /* 0xB2 */
+    s16 life_max;       /* 0xB0 */
+    s16 life_prev;       /* 0xB2 */
     u8 padB4[0xA4];
-    u32 f158;      /* 0x158 */
+    u32 scale_xy;      /* 0x158 */
     s32 f15C;      /* 0x15C; its upper half is f15E ((s16 *)&f15C)[1], stored after it */
 } St05Obj;
 STATIC_ASSERT(sizeof(St05Obj) == 0x160, st05obj_size);
 typedef struct {
-    s16 f00;       /* 0x00 */
+    s16 flags;       /* 0x00 */
     u8 pad02[0x2];
     s16 f04;       /* 0x04 */
     s16 f06;       /* 0x06 */
@@ -527,12 +527,12 @@ typedef struct {
     s16 f14;       /* 0x14 */
     u8 pad16[0x2];
     s32 f18;       /* 0x18 */
-    s32 f1C;       /* 0x1C */
-    s32 f20;       /* 0x20 */
+    s32 on_ground;       /* 0x1C */
+    s32 near_handle;       /* 0x20 */
     s32 f24;       /* 0x24 */
 } St05Sub;
 typedef struct {
-    u16 x, y, z, f56;
+    u16 x, y, z, heading;
 } St05Start;
 STATIC_ASSERT(sizeof(St05Start) == 8, st05start_size);
 STATIC_ASSERT(sizeof(St05Sub) == 0x28, st05sub_size);
@@ -550,17 +550,17 @@ typedef struct {
     u8 pad00[0x14];
     StgPos pos;   /* 0x14 */
     u8 pad1C[0x6E - 0x1C];
-    u16 f6E;      /* 0x6E */
+    u16 life;      /* 0x6E */
     u8 pad70[0xB2 - 0x70];
-    u16 fB2;      /* 0xB2 */
+    u16 life_prev;      /* 0xB2 */
     u8 padB4[0x15E - 0xB4];
-    u16 f15E;     /* 0x15E */
+    u16 colour;     /* 0x15E */
 } St05Hit;
 PS1_LAYOUT(St05Hit, 0x160);
 typedef struct {
     u16 flags;    /* 0x00 */
     u8 pad02[0x1E];
-    u32 f20;      /* 0x20 */
+    u32 damage;      /* 0x20 */
 } St05HitSub;
 PS1_LAYOUT(St05HitSub, 0x24);
 void St05_step_turn_angle_ramp(u8 *, u16 *);
@@ -958,17 +958,17 @@ typedef struct {
     LandingHitRow rows[9];
     u8 chase[0x10];
     u8 padB0[0x30];
-    u32 fE0;        /* 0xE0 (record +0x520): SquareRoot0(f80), the distance St05_step_attack_actor_shadow stores each frame; read by
+    u32 target_distance;        /* 0xE0 (record +0x520): SquareRoot0(f80), the distance St05_step_attack_actor_shadow stores each frame; read by
                      * St05_step_landing_actor_states (at most 0x1800: the life gauge blinks), Stg_step_spinning_attack (0x300 or more:
                      * shots) and St05_step_actor_response_transition */
     u8 padE4[2];
-    s16 fE6;        /* 0xE6 (record +0x526): the shot's aim parameter; Stg_step_downtown_burst_fire and Stg_step_spinning_attack set it,
+    s16 shot_aim;        /* 0xE6 (record +0x526): the shot's aim parameter; Stg_step_downtown_burst_fire and Stg_step_spinning_attack set it,
                      * Stg_spawn_downtown_actor_shot reads it (<< 9) */
-    u8 fE8;         /* 0xE8 (record +0x528): the burst mode (2 or 3; bits 1 and 2 pick the shot's speed and effect in
+    u8 burst_mode;         /* 0xE8 (record +0x528): the burst mode (2 or 3; bits 1 and 2 pick the shot's speed and effect in
                      * Stg_spawn_downtown_actor_shot); Stg_step_downtown_burst_fire and Stg_step_spinning_attack test it */
     u8 fE9;         /* 0xE9 (record +0x529): the shot count of a burst (Stg_step_downtown_burst_fire), the spin's shot flag
                      * (Stg_step_spinning_attack) */
-    u8 fEA, fEB, fEC, fED, fEE;
+    u8 fEA, fEB, fEC, point, goal;
     u8 padEF;
 } LandingCycle;
 PS1_LAYOUT(LandingCycle, 0xF0);
@@ -996,7 +996,7 @@ typedef struct {
     StgPos to;      /* 0xC0: the route point it moves to; w the heading to turn to */
     s16 probe_args[4]; /* 0xC8: the three halfwords Actor_probe_target_direction takes; the fourth is not written here */
     s32 probe_out[6]; /* 0xD0: where it writes its answer (the extent is not known) */
-    u8 fE8;         /* 0xE8: cleared when a move starts */
+    u8 burst_mode;         /* 0xE8: cleared when a move starts */
     u8 padE9[0x4];
     u8 point;       /* 0xED: index of the route point the actor is at (St05_dash_route_points) */
     u8 goal;        /* 0xEE: index of the route point it heads for */
@@ -1080,8 +1080,8 @@ start_animation:
         i++;
     } while (i < 14);
     obj->f15E = 0;
-    sub->fED = 1;
-    sub->fEE = 1;
+    sub->point = 1;
+    sub->goal = 1;
     sub->fEB = 0;
     sub->fEA = 0;
     sub->blend = 0xF;
@@ -1098,7 +1098,7 @@ void St05_step_landing_actor_states(StgRec *obj) {
     s32 left;
     u8 *row;
 
-    if (((LandingActor *)obj)->cycle.fE0 <= 0x1800) {
+    if (((LandingActor *)obj)->cycle.target_distance <= 0x1800) {
         Hud_life_gauge_blink_once();
     }
     if (obj->f440 & 2) {
@@ -1436,7 +1436,7 @@ void Stg_step_targeted_jump(StgRec *actor) {
                 actor->state += 1;
                 actor->f0B = 0;
                 actor->f74 = 1;
-                if (work->fE8 == 0) {
+                if (work->burst_mode == 0) {
                     actor->vel_y = -0x700;
                 } else {
                     actor->vel_y = -0xE00;
@@ -1459,7 +1459,7 @@ void Stg_step_targeted_jump(StgRec *actor) {
     }
     if (*(s8 *)&actor->f74 != 0) { /* the asm tests the byte signed (lb) */
         duration = 0x38;
-        if (work->fE8 == 0) {
+        if (work->burst_mode == 0) {
             duration = 0x1C;
         }
         vertical_speed = actor->vel_y + 0x80;
@@ -1548,7 +1548,7 @@ void Stg_step_downtown_burst_fire(StgRec *obj) {
                         obj->pad502[0x26] = 0;
                         obj->pad502[0x27] = 8;
                     } else {
-                        burst->fE8 = 2;
+                        burst->burst_mode = 2;
                         burst->fE9 = 0x20;
                     }
                     burst->fEA = (burst->fEA + 1) & 3;
@@ -1557,7 +1557,7 @@ void Stg_step_downtown_burst_fire(StgRec *obj) {
                         obj->pad502[0x26] = 1;
                         obj->pad502[0x27] = 4;
                     } else {
-                        burst->fE8 = 3;
+                        burst->burst_mode = 3;
                         burst->fE9 = 8;
                     }
                     burst->fEB = (burst->fEB + 1) & 3;
@@ -1570,8 +1570,8 @@ void Stg_step_downtown_burst_fire(StgRec *obj) {
             }
             break;
         default:
-            if ((burst->fE8 == 2) || (obj->fA7 == -1)) {
-                burst->fE6 = 0;
+            if ((burst->burst_mode == 2) || (obj->fA7 == -1)) {
+                burst->shot_aim = 0;
                 Stg_spawn_downtown_actor_shot(obj);
                 shot_index = obj->state;
                 obj->state = (shot_index < burst->fE9) ? shot_index + 1 : 0xFF;
@@ -2045,14 +2045,14 @@ void Stg_spawn_downtown_actor_shot(StgRec *rec) {
         angle_offset = spread + 0x800;
         cos_yaw = rcos(rec->f56 + angle_offset);
         sin_yaw = rsin(rec->f56 + angle_offset);
-        ((St05LandingRec *)rec)->probe.x = rec->pos.x + ((u32)(sin_yaw * (s32)flags->fE0) >> 0xC);
+        ((St05LandingRec *)rec)->probe.x = rec->pos.x + ((u32)(sin_yaw * (s32)flags->target_distance) >> 0xC);
         if ((s8)shot->f0F == 1) {
             /* Caching player->f3AA: formlint 32 differing lines, size 692 -> 684 B. */
             ((St05LandingRec *)rec)->probe.y = player->f3AA + 0x50;
         } else {
             ((St05LandingRec *)rec)->probe.y = player->f3AA;
         }
-        ((St05LandingRec *)rec)->probe.z = rec->pos.z + ((u32)(cos_yaw * (s32)flags->fE0) >> 0xC);
+        ((St05LandingRec *)rec)->probe.z = rec->pos.z + ((u32)(cos_yaw * (s32)flags->target_distance) >> 0xC);
         if ((s8)shot->f0F == 1) {
             shot->f1C = rec->f180[0].vx + ((sin_yaw * 3) >> 5);
             shot->f20 = rec->f180[0].vy - 0x3C;
@@ -2070,13 +2070,13 @@ void Stg_spawn_downtown_actor_shot(StgRec *rec) {
         player->fC4.y = ((St05LandingRec *)rec)->probe.y;
         player->fC4.z = ((St05LandingRec *)rec)->probe.z;
         if ((s8)shot->f0F != 0) {
-            Math_aim_at_target((u8 *)shot, (u8 *)player, (flags->fE8 & 2) ? 0x78 : 0x28, (u32)(s32)flags->fE6 << 9);
+            Math_aim_at_target((u8 *)shot, (u8 *)player, (flags->burst_mode & 2) ? 0x78 : 0x28, (u32)(s32)flags->shot_aim << 9);
             Sound_queue_command_at(0xCE, &rec->pos);
         } else {
-            Effect_set_velocity_toward_point((u8 *)shot, &player->fC4, (flags->fE8 & 2) ? 0x80 : 0x60);
+            Effect_set_velocity_toward_point((u8 *)shot, &player->fC4, (flags->burst_mode & 2) ? 0x80 : 0x60);
             Sound_queue_command_at(0xE3, &rec->pos);
         }
-        St05_spawn_shot_effect(shot, flags->fE8 & 1);
+        St05_spawn_shot_effect(shot, flags->burst_mode & 1);
     }
 }
 
@@ -2293,7 +2293,7 @@ void Stg_route_choose_move_state(StgRec *rec) {
             rec->f09 = 3;
         } else {
             rec->f09 = 5;
-            route->fE8 = 0;
+            route->burst_mode = 0;
             route->flags |= 0x40;
         }
         break;
@@ -2334,7 +2334,7 @@ void Stg_route_choose_move_state(StgRec *rec) {
         angle = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(route->to), PS1_STGPOS_VECTOR_ARG(pl->pos));
         route->from.w = rec->f56;
         route->to.w = angle;
-        route->fE8 = 0;
+        route->burst_mode = 0;
         rec->f09 = 5;
         break;
     case 10:
@@ -2356,7 +2356,7 @@ void Stg_route_choose_move_state(StgRec *rec) {
         angle = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(route->to), PS1_STGPOS_VECTOR_ARG(pl->pos));
         route->from.w = rec->f56;
         route->to.w = angle;
-        route->fE8 = 0;
+        route->burst_mode = 0;
         rec->f09 = 5;
         break;
     }
@@ -2368,7 +2368,7 @@ void Stg_route_choose_move_state(StgRec *rec) {
 s32 St05_select_actor_response(StgRec *obj) {
     LandingCycle *work = &((LandingActor *)obj)->cycle;
     s32 accepted = 0;
-    s32 kind = ((LandingActor *)obj)->cycle.fED; /* the route point the actor is at (St05RouteState point) */
+    s32 kind = ((LandingActor *)obj)->cycle.point; /* the route point the actor is at (St05RouteState point) */
     /* NEEDED (formlint): local `input`: u8 -> u32: 30 differing lines, size 376 -> 356 B. */
     /* NEEDED (formlint): local `input`: u8 -> s32: 30 differing lines, size 376 -> 356 B. */
     u8 input = ((LandingActor *)obj)->cycle.fEC;
@@ -2378,31 +2378,31 @@ s32 St05_select_actor_response(StgRec *obj) {
     switch (kind) {
     case 0:
         if (input == 1 || input == 5 || input == 8 || (input == 4 && mode_bits == 0)) {
-            work->fEE = 1; /* the goal point (St05RouteState goal) */
+            work->goal = 1; /* the goal point (St05RouteState goal) */
             accepted = 1;
         }
         break;
     case 1:
         if (input == 0 || (input == 4 && mode_bits_copy == 0)) {
-            work->fEE = 0; /* the goal point (St05RouteState goal) */
+            work->goal = 0; /* the goal point (St05RouteState goal) */
             accepted = 1;
         } else if (input == 2 || (input == 5 && mode_bits_copy == 0)) {
-            work->fEE = 2; /* the goal point (St05RouteState goal) */
+            work->goal = 2; /* the goal point (St05RouteState goal) */
             accepted = 1;
         } else if (input == 3 || input == 0xE || (input == 8 && mode_bits_copy == 0)) {
-            work->fEE = 3; /* the goal point (St05RouteState goal) */
+            work->goal = 3; /* the goal point (St05RouteState goal) */
             accepted = 1;
         }
         break;
     case 2:
         if (input == 1 || input == 4 || input == 8 || (input == 5 && mode_bits == 0)) {
-            work->fEE = 1; /* the goal point (St05RouteState goal) */
+            work->goal = 1; /* the goal point (St05RouteState goal) */
             accepted = 1;
         }
         break;
     case 3:
         if (input == 1 || input == 4 || input == 5 || (input == 8 && mode_bits == 0)) {
-            work->fEE = 1; /* the goal point (St05RouteState goal) */
+            work->goal = 1; /* the goal point (St05RouteState goal) */
             accepted = 1;
         }
         break;
@@ -2636,9 +2636,9 @@ void St05_update_kind9_scene_actor(ObjHdr *h) {
 
 /* One 0x3C0-byte slot of the 16-slot object pool at D_8009F108 (PS1-layout): the flag byte at 0 (bit 0: in use) and the kind byte at 2. */
 typedef struct {
-    u8 f0;
+    u8 flags;
     u8 f1;
-    u8 f2;
+    u8 kind;
     u8 pad3[0x3BD];
 } StgPoolSlot;
 PS1_LAYOUT(StgPoolSlot, 0x3C0);
@@ -2675,7 +2675,7 @@ void St05_init_kind9_scene_actor(StgRec *obj) {
     obj->f0E = St05_kind9_anim_rows[1];
     Actor_anim_select_yaw_pose((u8 *)obj, St05_kind9_anim_rows[obj->f0D * 2], 0);
     for (slot = 0; slot < 0x10; slot++) {
-        if ((D_8009F108[slot].f0 & 1) && D_8009F108[slot].f2 == 0x2A) {
+        if ((D_8009F108[slot].flags & 1) && D_8009F108[slot].kind == 0x2A) {
             ((St05Kind9Rec *)obj)->linked_slot = PS1_A(&D_8009F108[slot]);
         }
     }
@@ -2993,16 +2993,16 @@ extern u32 St05_anim_cue_table_previous;
 /* the animation block at 0x500 of the record (PS1-layout): the flags and their previous value, the two table indices at 0x0A and 0x0C with the values read
  * from them (0x10, previous 0x0E and 0x12) and a random halfword at 0x14; f04 is the step's frame counter (Stg_step_actor_anim_timeline) */
 typedef struct {
-    u16 f00;
-    u16 f02;
-    s16 f04;
+    u16 flags;
+    u16 prev_flags;
+    s16 frame;
     u16 f06;
     u16 f08;
-    u16 f0A;
-    u16 f0C;
-    u16 f0E;
-    u16 f10;
-    u16 f12;
+    u16 cue_index;
+    u16 cue_a;
+    u16 prev_cue_a;
+    u16 cue_b;
+    u16 prev_cue_b;
     u16 f14;
 } StgAnimBlk;
 PS1_LAYOUT(StgAnimBlk, 0x16);
@@ -3045,10 +3045,10 @@ void Stg_step_animation_block(ObjHdr *header) {
     } else {
         obj->f15E = 0x4210;
     }
-    animation->f02 = animation->f00;
+    animation->prev_flags = animation->flags;
     animation->f14 = rand();
-    animation->f0E = animation->f0C;
-    animation->f12 = animation->f10;
+    animation->prev_cue_a = animation->cue_a;
+    animation->prev_cue_b = animation->cue_b;
     D_80137F88 = D_80137F80;
     St05_anim_cue_table_previous = St05_anim_cue_table;
     PS1_FN(StgFn, St05_animation_block_handlers[obj->f08])(obj);
@@ -3056,17 +3056,17 @@ void Stg_step_animation_block(ObjHdr *header) {
     current_animation = *(u8 *)&obj->anim_id;
     if (previous_animation != current_animation) {
         Actor_anim_select_yaw_pose((u8 *)obj, current_animation, 0);
-    } else if (animation->f00 & 1) {
+    } else if (animation->flags & 1) {
         Actor_anim_tick_b(obj);
     } else {
         Actor_anim_select_yaw_pose((u8 *)obj, previous_animation, obj->fA4);
     }
-    cue = animation->f0C;
-    if ((s16)animation->f0E != cue) {
+    cue = animation->cue_a;
+    if ((s16)animation->prev_cue_a != cue) {
         Model_rows_copy_with_delta(obj->f88, 0x10000F, Math_pack_divmod_scaled((u32)cue, 0x33, 0x37, 5));
     }
-    cue = animation->f10;
-    if ((s16)animation->f12 != cue) {
+    cue = animation->cue_b;
+    if ((s16)animation->prev_cue_b != cue) {
         Model_rows_copy_with_delta(obj->f88, 0x120011, Math_pack_divmod_scaled((u32)cue, 0x33, 0x37, 5));
     }
 }
@@ -3083,11 +3083,11 @@ void Stg_init_animation_block(StgRec *rec) {
     rec->rot_x = 0;
     rec->rot_z = 0;
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
-    animation->f00 = animation->f02 = 1;
-    STG_SET_HALF_PAIR(animation->f04, animation->f06, 0, 0);
-    STG_SET_HALF_PAIR(animation->f08, animation->f0A, 0, 0);
-    STG_SET_HALF_PAIR(animation->f0C, animation->f0E, 0, 0);
-    STG_SET_HALF_PAIR(animation->f10, animation->f12, 0, 0);
+    animation->flags = animation->prev_flags = 1;
+    STG_SET_HALF_PAIR(animation->frame, animation->f06, 0, 0);
+    STG_SET_HALF_PAIR(animation->f08, animation->cue_index, 0, 0);
+    STG_SET_HALF_PAIR(animation->cue_a, animation->prev_cue_a, 0, 0);
+    STG_SET_HALF_PAIR(animation->cue_b, animation->prev_cue_b, 0, 0);
     rec->f00 |= 2;
     Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->scale_xy = 0x02000200;
@@ -3126,40 +3126,40 @@ void Stg_step_actor_anim_timeline(StgRec *obj) {
 
     if (obj->f0B == 0) {
         obj->f0B = 1;
-        anim->f04 = 0;
+        anim->frame = 0;
         switch (obj->state) { /* reread: caching state changes 4 listing lines (formlint) */
         case 0:
             obj->anim_id = 1;
-            anim->f00 &= 0xFFFE;
+            anim->flags &= 0xFFFE;
             frame_table = St05_anim_cue_table_cell_d[0];
-            anim->f10 = 0xC;
-            anim->f0C = 7;
+            anim->cue_b = 0xC;
+            anim->cue_a = 7;
             break;
         case 1:
             obj->anim_id = 1;
-            anim->f00 &= 0xFFFE;
+            anim->flags &= 0xFFFE;
             frame_table = St05_anim_cue_table_cell_a[0];
-            anim->f10 = 3;
-            anim->f0C = 0;
+            anim->cue_b = 3;
+            anim->cue_a = 0;
             break;
         case 2:
             obj->anim_id = 1;
-            anim->f00 &= 0xFFFE;
+            anim->flags &= 0xFFFE;
             frame_table = St05_anim_cue_table_cell_a[0];
-            anim->f10 = 3;
-            anim->f0C = 1;
+            anim->cue_b = 3;
+            anim->cue_a = 1;
             break;
         case 3:
-            anim->f00 |= 1;
+            anim->flags |= 1;
             frame_table = St05_anim_cue_table_cell_b[0];
-            anim->f10 = 4;
-            anim->f0C = 4;
+            anim->cue_b = 4;
+            anim->cue_a = 4;
             break;
         case 4:
             obj->anim_id = 2;
             frame_table = St05_anim_cue_table_cell_c[0];
-            anim->f10 = 9;
-            anim->f0C = 6;
+            anim->cue_b = 9;
+            anim->cue_a = 6;
             break;
         default:
             return;
@@ -3167,97 +3167,97 @@ void Stg_step_actor_anim_timeline(StgRec *obj) {
         St05_anim_cue_table = frame_table;
     } else {
         /* The cue cases reread f04 after the increment. A cached local changes 61 lines (988 -> 1016 B). */
-        anim->f04 = anim->f04 + 1;
+        anim->frame = anim->frame + 1;
         switch (obj->state) {
         case 0:
-            switch (anim->f04) {
+            switch (anim->frame) {
             case 0xA:
-                anim->f00 |= 4;
+                anim->flags |= 4;
                 break;
             case 0xD2:
-                anim->f10 = 0xC;
-                anim->f00 &= 0xFFFB;
+                anim->cue_b = 0xC;
+                anim->flags &= 0xFFFB;
                 break;
             }
             break;
         case 1:
-            switch (anim->f04) {
+            switch (anim->frame) {
             case 0x28:
-                anim->f00 |= 4;
+                anim->flags |= 4;
                 break;
             case 0x46:
-                anim->f10 = 3;
-                anim->f00 &= 0xFFFB;
+                anim->cue_b = 3;
+                anim->flags &= 0xFFFB;
                 break;
             }
             break;
         case 2:
-            switch (anim->f04) {
+            switch (anim->frame) {
             case 0xF:
             case 0x73:
-                anim->f00 |= 4;
+                anim->flags |= 4;
                 break;
             case 0x55:
             case 0xC3:
-                anim->f10 = 3;
-                anim->f00 &= 0xFFFB;
+                anim->cue_b = 3;
+                anim->flags &= 0xFFFB;
                 break;
             case 0xDD:
-                anim->f0C = 3;
+                anim->cue_a = 3;
                 break;
             case 0xDC:
             case 0xE0:
-                anim->f0C = 2;
+                anim->cue_a = 2;
                 break;
             }
             break;
         case 3:
-            switch (anim->f04) {
+            switch (anim->frame) {
             case 0x14:
             case 0x64:
-                anim->f00 |= 4;
+                anim->flags |= 4;
                 break;
             case 0x50:
             case 0xD2:
-                anim->f10 = 4;
-                anim->f00 &= 0xFFFB;
+                anim->cue_b = 4;
+                anim->flags &= 0xFFFB;
                 break;
             }
-            if (anim->f04 == 0xFF) {
-                anim->f0C = 5;
-                anim->f10 = 5;
+            if (anim->frame == 0xFF) {
+                anim->cue_a = 5;
+                anim->cue_b = 5;
             }
             break;
         case 4:
-            switch (anim->f04) {
+            switch (anim->frame) {
             case 0xA:
-                anim->f10 = 7;
+                anim->cue_b = 7;
                 break;
             case 0x23:
-                anim->f10 = 8;
+                anim->cue_b = 8;
                 break;
             case 0x2D:
-                anim->f00 |= 4;
+                anim->flags |= 4;
                 break;
             case 0x64:
-                anim->f10 = 9;
-                anim->f00 &= 0xFFFB;
+                anim->cue_b = 9;
+                anim->flags &= 0xFFFB;
                 break;
             case 0x73:
             case 0xBE:
-                anim->f00 |= 4;
+                anim->flags |= 4;
                 break;
             case 0xAA:
             case 0x17E:
-                anim->f10 = 0xC;
-                anim->f00 &= 0xFFFB;
+                anim->cue_b = 0xC;
+                anim->flags &= 0xFFFB;
                 break;
             }
-            if (anim->f04 == 0x6E) {
+            if (anim->frame == 0x6E) {
                 obj->anim_id = 3;
                 frame_table = St05_anim_cue_table_cell_d[0];
-                anim->f10 = 0xC;
-                anim->f0C = 7;
+                anim->cue_b = 0xC;
+                anim->cue_a = 7;
                 St05_anim_cue_table = frame_table;
             }
             break;
@@ -3285,28 +3285,28 @@ void Stg_step_animation_state(StgRec *actor) {
     }
     if (actor->f0B == 0) {
         actor->f0B = 1;
-        animation_state->f04 = 0;
+        animation_state->frame = 0;
         /* rec->state is read again here; a local copy gives 3 differing lines (formlint) */
         switch (actor->state) {
         case 0:
             actor->anim_id = 4;
-            animation_state->f00 &= 0xFFFE;
-            animation_state->f0C = 7;
+            animation_state->flags &= 0xFFFE;
+            animation_state->cue_a = 7;
             St05_anim_cue_table = St05_anim_cue_table_cell_d[0];
-            animation_state->f10 = 0xC;
-            animation_state->f0E = 0xFF;
-            animation_state->f12 = 0xFF;
+            animation_state->cue_b = 0xC;
+            animation_state->prev_cue_a = 0xFF;
+            animation_state->prev_cue_b = 0xFF;
             break;
         case 3:
             actor->anim_id = 5;
-            animation_state->f0C = 8;
+            animation_state->cue_a = 8;
             break;
         case 5:
             actor->anim_id = 6;
             actor->f108 = 0x13;
             St05_anim_cue_table = St05_anim_cue_table_cell_e[0];
-            animation_state->f10 = 0xF;
-            animation_state->f0C = 9;
+            animation_state->cue_b = 0xF;
+            animation_state->cue_a = 9;
             break;
         case 6:
             actor->anim_id = 7;
@@ -3314,120 +3314,120 @@ void Stg_step_animation_state(StgRec *actor) {
             break;
         case 8:
             St05_anim_cue_table = St05_anim_cue_table_cell_d[0];
-            animation_state->f10 = 4;
-            animation_state->f0C = 0xB;
+            animation_state->cue_b = 4;
+            animation_state->cue_a = 0xB;
             break;
         case 9:
-            animation_state->f0C = 7;
+            animation_state->cue_a = 7;
             St05_anim_cue_table = St05_anim_cue_table_cell_c[0];
-            animation_state->f00 |= 4;
+            animation_state->flags |= 4;
             break;
         }
     } else {
         /* f04 is read again at each use below; caching it in a local gives 85 differing lines (1448 -> 1484 B) (formlint) */
-        animation_state->f04 = animation_state->f04 + 1;
+        animation_state->frame = animation_state->frame + 1;
         switch (actor->state) {
         case 0:
-            switch (animation_state->f04) {
+            switch (animation_state->frame) {
             case 0x28:
-                animation_state->f00 |= 4;
+                animation_state->flags |= 4;
                 break;
             case 0x4B:
-                animation_state->f10 = 0xC;
-                animation_state->f00 &= 0xFFFB;
+                animation_state->cue_b = 0xC;
+                animation_state->flags &= 0xFFFB;
                 break;
             }
-            if (animation_state->f04 == 0x10) {
-                animation_state->f00 |= 1;
+            if (animation_state->frame == 0x10) {
+                animation_state->flags |= 1;
                 actor->f09 = 1;
             }
             break;
         case 1:
-            switch (animation_state->f04) {
+            switch (animation_state->frame) {
             case 0xA:
-                animation_state->f00 |= 4;
+                animation_state->flags |= 4;
                 break;
             case 0x50:
-                animation_state->f10 = 0xC;
-                animation_state->f00 &= 0xFFFB;
+                animation_state->cue_b = 0xC;
+                animation_state->flags &= 0xFFFB;
                 break;
             }
             break;
         case 3:
-            switch (animation_state->f04) {
+            switch (animation_state->frame) {
             case 5:
             case 0x32:
             case 0x5A:
-                animation_state->f00 |= 4;
+                animation_state->flags |= 4;
                 break;
             case 0x1E:
             case 0x55:
             case 0x94:
-                animation_state->f10 = 0xC;
-                animation_state->f00 &= 0xFFFB;
+                animation_state->cue_b = 0xC;
+                animation_state->flags &= 0xFFFB;
                 break;
             }
             break;
         case 5:
-            switch (animation_state->f04) {
+            switch (animation_state->frame) {
             case 0xA:
-                animation_state->f00 |= 4;
+                animation_state->flags |= 4;
                 break;
             case 0x32:
             case 0xB4:
-                animation_state->f0C = 0xA;
+                animation_state->cue_a = 0xA;
                 break;
             case 0xAA:
-                animation_state->f10 = 0xF;
-                animation_state->f00 &= 0xFFFB;
+                animation_state->cue_b = 0xF;
+                animation_state->flags &= 0xFFFB;
                 break;
             case 0x36:
             case 0xB8:
-                animation_state->f0C = 9;
+                animation_state->cue_a = 9;
                 break;
             }
             break;
         case 6:
-            switch (animation_state->f04) {
+            switch (animation_state->frame) {
             case 5:
             case 0xAA:
-                animation_state->f00 |= 4;
+                animation_state->flags |= 4;
                 break;
             case 0x87:
             case 0xFF:
-                animation_state->f10 = 0xF;
-                animation_state->f00 &= 0xFFFB;
+                animation_state->cue_b = 0xF;
+                animation_state->flags &= 0xFFFB;
                 break;
             case 0x28:
             case 0xC8:
-                animation_state->f0C = 0xA;
+                animation_state->cue_a = 0xA;
                 break;
             case 0x2C:
             case 0xCC:
-                animation_state->f0C = 9;
+                animation_state->cue_a = 9;
                 break;
             }
             break;
         case 8:
-            switch (animation_state->f04) {
+            switch (animation_state->frame) {
             case 0x1E:
             case 0x46:
             case 0x78:
             case 0xC8:
-                animation_state->f00 |= 4;
+                animation_state->flags |= 4;
                 break;
             case 0x41:
             case 0x73:
             case 0xB9:
             case 0xFF:
-                animation_state->f10 = 0xC;
-                animation_state->f00 &= 0xFFFB;
+                animation_state->cue_b = 0xC;
+                animation_state->flags &= 0xFFFB;
                 break;
             }
-            switch (animation_state->f04) {
+            switch (animation_state->frame) {
             case 0x1E:
                 actor->anim_id = 8;
-                animation_state->f0C = 7;
+                animation_state->cue_a = 7;
                 break;
             case 0x46:
                 actor->anim_id = 9;
@@ -3442,7 +3442,7 @@ void Stg_step_animation_state(StgRec *actor) {
             }
             break;
         case 9:
-            switch (animation_state->f04) {
+            switch (animation_state->frame) {
             case 1:
                 actor->anim_id = 0xB;
                 break;
@@ -3452,9 +3452,9 @@ void Stg_step_animation_state(StgRec *actor) {
                 break;
             case 0xF5:
                 actor->anim_id = 0xD;
-                animation_state->f0C = 0xC;
-                animation_state->f10 = 0x10;
-                animation_state->f00 &= 0xFFFB;
+                animation_state->cue_a = 0xC;
+                animation_state->cue_b = 0x10;
+                animation_state->flags &= 0xFFFB;
                 break;
             }
             break;
@@ -3469,16 +3469,16 @@ void St05_step_animation_block_cue(StgRec *actor) {
     StgAnimBlk *animation = &((St05AnimRec *)actor)->anim;
     /* NEEDED (formlint): reread `animation->f00` x2 cached in a new local of the field's own type: 18 differing lines,
      * size 192 -> 180 B. */
-    if ((St05_anim_cue_table != St05_anim_cue_table_previous) || ((animation->f00 ^ animation->f02) & 4)) {
-        animation->f0A = 0;
+    if ((St05_anim_cue_table != St05_anim_cue_table_previous) || ((animation->flags ^ animation->prev_flags) & 4)) {
+        animation->cue_index = 0;
     }
-    if (animation->f00 & 4) {
+    if (animation->flags & 4) {
         /* NEEDED (formlint): cast `(s16)` removed (expression): 22 differing lines, size 192 -> 220 B. */
-        if ((s16)animation->f0A % 3 == 0) {
+        if ((s16)animation->cue_index % 3 == 0) {
             /* NEEDED (formlint): cast `(s16)` removed (expression): 23 differing lines, size 192 -> 216 B. */
-            animation->f10 = PS1_P(u16, St05_anim_cue_table)[(s16)animation->f0A / 3];
+            animation->cue_b = PS1_P(u16, St05_anim_cue_table)[(s16)animation->cue_index / 3];
         }
-        animation->f0A = (animation->f0A + 1) & 0xF;
+        animation->cue_index = (animation->cue_index + 1) & 0xF;
     }
 }
 
@@ -3489,10 +3489,10 @@ typedef void StgTabFn(StgRec *, void *); /* how the St05_scene_actor_mode_handle
  * St05_init_halfword_table_pair fills and three counter bytes behind it (offsets from +0x4E0). */
 typedef struct {
     StgTabRec tab;  /* 0x00 */
-    u8 f14;         /* 0x14: a phase byte: cleared by St05_tab_obj_run_tables_0_and_1 and St05_step_actor_animated_advance, read by the latter */
-    u8 f15;         /* 0x15: a frame count: St05_step_scene_actor_intro, St05_tab_obj_run_tables_0_and_1, St05_step_actor_move_with_sparkles,
+    u8 phase;         /* 0x14: a phase byte: cleared by St05_tab_obj_run_tables_0_and_1 and St05_step_actor_animated_advance, read by the latter */
+    u8 ticks;         /* 0x15: a frame count: St05_step_scene_actor_intro, St05_tab_obj_run_tables_0_and_1, St05_step_actor_move_with_sparkles,
                      * St05_step_timed_cue_animation (below 0xAA, the cue animation repeats) */
-    u8 f16;         /* 0x16: a frame count the cue switches test: St05_step_scene_actor_timed_tables, St05_step_timed_cue_animation */
+    u8 step;         /* 0x16: a frame count the cue switches test: St05_step_scene_actor_timed_tables, St05_step_timed_cue_animation */
     u8 pad17;
 } St05SceneBlk;
 PS1_LAYOUT(St05SceneBlk, 0x18);
@@ -3540,7 +3540,7 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
             height = obj->pos.y + Record_height_probe((u8 *)obj);
             obj->pos.y = height;
             obj->f20 = (u32)height << 0x10;
-            sub->f15 = 0;
+            sub->ticks = 0;
             St05_init_halfword_table_pair((u8 *)sub, 0);
             Actor_anim_select_yaw_pose((u8 *)obj, (s32)St05_scene_actor_anim_ids[obj->f08], 0);
             St05_spawn_eight_effects(obj);
@@ -3565,10 +3565,10 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
         }
         break;
     case 2:
-        if (sub->f15 & 1) {
+        if (sub->ticks & 1) {
             St05_spawn_eight_effects(obj);
         }
-        sub->f15 = sub->f15 + 1;
+        sub->ticks = sub->ticks + 1;
         Actor_anim_select_yaw_pose((u8 *)obj, 0x1A, 0);
         break;
     case 3:
@@ -3603,8 +3603,8 @@ void St05_tab_obj_run_tables_0_and_1(StgRec *obj, void *sub_record) {
     u8 *scene = D_800C4C48;
 
     if (obj->f09 == 0) {
-        ((St05SceneBlk *)sub_record)->f15 = 0;
-        ((St05SceneBlk *)sub_record)->f14 = 0;
+        ((St05SceneBlk *)sub_record)->ticks = 0;
+        ((St05SceneBlk *)sub_record)->phase = 0;
         St05_init_halfword_table_pair(sub_record, 0);
         St05_spawn_eight_effects_above(obj);
         Actor_anim_select_yaw_pose((u8 *)obj, (s32)St05_scene_actor_anim_ids[obj->f08], 0);
@@ -3626,10 +3626,10 @@ void St05_step_scene_actor_timed_tables(StgRec *obj, void *sub_record) {
     if (obj->f09 == 0) {
         St05_init_halfword_table_pair(sub_record, 5);
         Actor_anim_select_yaw_pose((u8 *)obj, (s32)St05_scene_actor_anim_ids[obj->f08], 0);
-        ((St05SceneBlk *)sub_record)->f16 = 0;
+        ((St05SceneBlk *)sub_record)->step = 0;
         obj->f09 = obj->f09 + 1;
     } else {
-        switch (((St05SceneBlk *)sub_record)->f16) {
+        switch (((St05SceneBlk *)sub_record)->step) {
         case 0x14:
         case 0x50:
         case 0x5:
@@ -3642,7 +3642,7 @@ void St05_step_scene_actor_timed_tables(StgRec *obj, void *sub_record) {
             break;
         }
         Actor_anim_tick_b(obj);
-        ((St05SceneBlk *)sub_record)->f16 = ((St05SceneBlk *)sub_record)->f16 + 1;
+        ((St05SceneBlk *)sub_record)->step = ((St05SceneBlk *)sub_record)->step + 1;
     }
     Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
 }
@@ -3681,16 +3681,16 @@ void St05_step_actor_animated_advance(StgRec *actor, void *sub_record) {
     if (actor->f09 == 0) {
         actor->f56 = 0x800;
         Actor_anim_select_yaw_pose((u8 *)actor, (s32)St05_scene_actor_anim_ids[actor->f08], 0);
-        ((St05SceneBlk *)sub_record)->f14 = 0;
+        ((St05SceneBlk *)sub_record)->phase = 0;
         actor->f09 += 1;
     } else {
         if (actor->fA7 & 0x80) {
-            phase = ((St05SceneBlk *)sub_record)->f14;
+            phase = ((St05SceneBlk *)sub_record)->phase;
             if (phase != 0) {
                 actor->f09 = 0;
                 actor->f08 += 1;
             } else {
-                ((St05SceneBlk *)sub_record)->f14 = phase + 1;
+                ((St05SceneBlk *)sub_record)->phase = phase + 1;
                 goto advance;
             }
         } else {
@@ -3716,14 +3716,14 @@ void St05_step_actor_move_with_sparkles(StgRec *obj, void *sub_record) {
 
     if (obj->f09 == 0) {
         Actor_anim_select_yaw_pose((u8 *)obj, (s32)St05_scene_actor_anim_ids[obj->f08], 0);
-        ex->f15 = 0;
+        ex->ticks = 0;
         obj->f09 = obj->f09 + 1;
     } else {
         if (obj->fA7 == -1) {
             obj->f09 = 0;
             obj->f08 = obj->f08 + 1;
         } else {
-            t = ex->f15;
+            t = ex->ticks;
             if (t < 0x28) {
                 if (!(t & 1)) {
                     obj->f20 += 0xFFFC0000;
@@ -3735,11 +3735,11 @@ void St05_step_actor_move_with_sparkles(StgRec *obj, void *sub_record) {
                 obj->f1C += 0x30000;
                 obj->pos.x += 3;
             }
-            ex->f15 = ex->f15 + 1;
+            ex->ticks = ex->ticks + 1;
         }
         Actor_anim_tick_b(obj);
     }
-    if (ex->f15 < 8) {
+    if (ex->ticks < 8) {
         Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
     }
 }
@@ -3757,8 +3757,8 @@ void St05_step_timed_cue_animation(StgRec *obj, void *sub_record) {
         *(u16 *)&obj->f56 += 0x200;
         St05_init_halfword_table_pair(sub_record, 6);
         Actor_anim_select_yaw_pose((u8 *)obj, (s32)St05_scene_actor_anim_ids[obj->f08], 0);
-        ((St05SceneBlk *)sub_record)->f15 = 0;
-        ((St05SceneBlk *)sub_record)->f16 = 0;
+        ((St05SceneBlk *)sub_record)->ticks = 0;
+        ((St05SceneBlk *)sub_record)->step = 0;
         obj->f09 = obj->f09 + 1;
         return;
     }
@@ -3766,7 +3766,7 @@ void St05_step_timed_cue_animation(StgRec *obj, void *sub_record) {
         obj->f09 = 0;
         obj->f08 = obj->f08 + 1;
     }
-    timer = ((St05SceneBlk *)sub_record)->f16;
+    timer = ((St05SceneBlk *)sub_record)->step;
     switch (timer) {
     case 0x41:
     case 0xAA:
@@ -3781,10 +3781,10 @@ void St05_step_timed_cue_animation(StgRec *obj, void *sub_record) {
         St05_init_halfword_table_pair(sub_record, table_index);
         break;
     }
-    ((St05SceneBlk *)sub_record)->f16 += 1;
-    if ((((St05SceneBlk *)sub_record)->f15 < 0xAA) && (obj->fA4 == 0xE)) {
+    ((St05SceneBlk *)sub_record)->step += 1;
+    if ((((St05SceneBlk *)sub_record)->ticks < 0xAA) && (obj->fA4 == 0xE)) {
         Actor_anim_select_yaw_pose((u8 *)obj, (s32)St05_scene_actor_anim_ids[obj->f08], 0xE);
-        ((St05SceneBlk *)sub_record)->f15 += 1;
+        ((St05SceneBlk *)sub_record)->ticks += 1;
         return;
     }
     Actor_anim_tick_b(obj);
@@ -4487,7 +4487,7 @@ typedef struct {
     u8 f0C;        /* 0x0C (+0xD8) */
     u8 f0D;        /* 0x0D (+0xD9) */
     u8 f0E;        /* 0x0E (+0xDA) */
-    u8 f0F;        /* 0x0F (+0xDB) */
+    u8 flags;        /* 0x0F (+0xDB) */
     s16 f10;       /* 0x10 (+0xDC) */
     s16 f12;       /* 0x12 (+0xDE) */
     s16 f14;       /* 0x14 (+0xE0) */
@@ -4545,7 +4545,7 @@ void Stg_route_update_speed(u8 *record_bytes) {
                 braking_distance = base + 0x580;
             }
             if (braking_distance >= distance_sum) {
-                route->f0F |= 0x10;
+                route->flags |= 0x10;
                 obj->accel_x = 0;
             }
         } else {
@@ -8044,14 +8044,14 @@ void St05_defer_classE0_free_7C28(StgRec *rec) {
  * Nearobj_append_single writes its handle into. */
 typedef struct {
     u8 pad0;
-    u8 f01;       /* 0x01 */
+    u8 owner_id;       /* 0x01 */
     u8 pad02[6];
     u8 f08;       /* 0x08 */
     u8 pad09[0x2F];
-    StgPos f38;   /* 0x38 */
+    StgPos position;   /* 0x38 */
     u32 f40;      /* 0x40 */
     u8 pad44[4];
-    u32 f48;      /* 0x48 */
+    u32 near_handle;      /* 0x48 */
 } St05Fx;
 PS1_LAYOUT(St05Fx, 0x4C);
 extern u32 St05_event_object_handlers[];
@@ -8064,10 +8064,10 @@ void Stg_step_and_queue_near_entry(ObjHdr *h) {
 
     Hit_queue_test((u8 *)rec, 7, 0, 0);
     PS1_FN(StgFn, St05_event_object_handlers[rec->f08])((StgRec *)rec);
-    p = rec->f38;
+    p = rec->position;
     p.y -= 0x50;
-    Nearobj_append_single((u8 *)&p, 0x64, 0, 0x8000, rec->f01, (u8 *)h + 0x48 /* PS1-layout: the handle word, a record member of the enclosing object */, 0x4000000, 0, 0x80);
-    rec->f48 = 0;
+    Nearobj_append_single((u8 *)&p, 0x64, 0, 0x8000, rec->owner_id, (u8 *)h + 0x48 /* PS1-layout: the handle word, a record member of the enclosing object */, 0x4000000, 0, 0x80);
+    rec->near_handle = 0;
 }
 
 /* The record Stg_event_object_init and Stg_award_a_init set up (PS1-layout, offsets in the comments): +0x18 is a MATRIX (rotation part 0x18..0x2C, translation 0x2C..0x34 zeroed here). */
@@ -9046,10 +9046,10 @@ void Stg_award_b_update(ObjHdr *h) {
 
     Hit_queue_test((u8 *)rec, 7, 0, 0);
     PS1_FN(StgFn, St05_award_b_handlers[rec->f08])((StgRec *)rec);
-    p = rec->f38;
+    p = rec->position;
     p.y -= 0x2D;
-    Nearobj_append_single((u8 *)&p, 0x32, 0, 0x8000, rec->f01, (u8 *)h + 0x48 /* PS1-layout: the handle word, a record member of the enclosing object */, 0x4000000, 0, 0x80);
-    rec->f48 = 0;
+    Nearobj_append_single((u8 *)&p, 0x32, 0, 0x8000, rec->owner_id, (u8 *)h + 0x48 /* PS1-layout: the handle word, a record member of the enclosing object */, 0x4000000, 0, 0x80);
+    rec->near_handle = 0;
 }
 
 extern u8 St05_award_b_reach_box[];

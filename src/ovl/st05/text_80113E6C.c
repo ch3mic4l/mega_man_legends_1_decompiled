@@ -151,8 +151,8 @@ typedef struct {
     u16 cur;        /* 0x00 */
     u16 prev;       /* 0x02, also the global St05_cue_cursor_a_previous */
     s16 idx;        /* 0x04, also the global St05_cue_cursor_a_index */
-    u16 f06;        /* 0x06 */
-    u16 f08;        /* 0x08 */
+    u16 cur2;        /* 0x06 */
+    u16 prev2;        /* 0x08 */
     s16 idx2;       /* 0x0A */
     u32 tab;        /* 0x0C PS1 address of a s16 table, also the global St05_cue_cursor_a_table */
     u32 tab2;       /* 0x10 PS1 address of a u16 table */
@@ -382,11 +382,11 @@ void St05_step_raid_actor_animation_13(StgRec *arg0);
 extern u32 St05_objcall_counter_object_handlers[];
 s32 Record_height_probe(u8 *);
 typedef struct {
-    u16 f00;
-    s32 f04;
-    u16 f08;
-    u16 f0A;
-    u16 f0C;
+    u16 speed_tick;
+    s32 vertical_speed;
+    u16 ramp;
+    u16 ramp_step;
+    u16 ramp_ticks;
 } StgCnt;
 PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);

@@ -152,8 +152,8 @@ typedef struct {
     u16 cur;        /* 0x00 */
     u16 prev;       /* 0x02, also the global St05_cue_cursor_a_previous */
     s16 idx;        /* 0x04, also the global St05_cue_cursor_a_index */
-    u16 f06;        /* 0x06 */
-    u16 f08;        /* 0x08 */
+    u16 cur2;        /* 0x06 */
+    u16 prev2;        /* 0x08 */
     s16 idx2;       /* 0x0A */
     u32 tab;        /* 0x0C PS1 address of a s16 table, also the global St05_cue_cursor_a_table */
     u32 tab2;       /* 0x10 PS1 address of a u16 table */
@@ -383,11 +383,11 @@ void St05_step_raid_actor_animation_13(StgRec *arg0);
 extern u32 St05_objcall_counter_object_handlers[];
 s32 Record_height_probe(u8 *);
 typedef struct {
-    u16 f00;
-    s32 f04;
-    u16 f08;
-    u16 f0A;
-    u16 f0C;
+    u16 speed_tick;
+    s32 vertical_speed;
+    u16 ramp;
+    u16 ramp_step;
+    u16 ramp_ticks;
 } StgCnt;
 PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
@@ -1424,41 +1424,41 @@ void St05_step_paprika_turning_trail(StgRec *rec) {
 typedef struct {
     u8 f00;        /* 0x00 */
     u8 pad01;
-    u8 f02;        /* 0x02 */
+    u8 kind;        /* 0x02 */
     u8 pad03[0x5];
     u8 f08;        /* 0x08 */
     u8 f09;        /* 0x09 */
-    u8 f0A;        /* 0x0A */
+    u8 state;        /* 0x0A */
     u8 pad0B;
-    s8 f0C;        /* 0x0C */
+    s8 start_index;        /* 0x0C */
     u8 pad0D[0x7];
     StgPos pos;    /* 0x14 */
     s32 x32;       /* 0x1C */
     s32 y32;       /* 0x20 */
     s32 z32;       /* 0x24 */
     u8 pad28[0x2C];
-    s16 f54;       /* 0x54 */
+    s16 rot_x;       /* 0x54 */
     u16 f56;       /* 0x56 */
-    s16 f58;       /* 0x58 */
+    s16 rot_z;       /* 0x58 */
     u8 pad5A[0xA];
     s32 f64;       /* 0x64 */
     u8 pad68[0x6];
-    s16 f6E;       /* 0x6E */
+    s16 life;       /* 0x6E */
     u8 pad70[0x8];
-    u32 f78;       /* 0x78 */
+    u32 collision_bounds;       /* 0x78 */
     u8 pad7C[0x30];
-    u8 fAC;        /* 0xAC */
-    u8 fAD;        /* 0xAD */
+    u8 anim_id;        /* 0xAC */
+    u8 prev_anim_id;        /* 0xAD */
     u8 padAE[0x2];
-    s16 fB0;       /* 0xB0 */
-    s16 fB2;       /* 0xB2 */
+    s16 life_max;       /* 0xB0 */
+    s16 life_prev;       /* 0xB2 */
     u8 padB4[0xA4];
-    u32 f158;      /* 0x158 */
+    u32 scale_xy;      /* 0x158 */
     s32 f15C;      /* 0x15C; its upper half is f15E ((s16 *)&f15C)[1], stored after it */
 } St05Obj;
 STATIC_ASSERT(sizeof(St05Obj) == 0x160, st05obj_size);
 typedef struct {
-    s16 f00;       /* 0x00 */
+    s16 flags;       /* 0x00 */
     u8 pad02[0x2];
     s16 f04;       /* 0x04 */
     s16 f06;       /* 0x06 */
@@ -1471,12 +1471,12 @@ typedef struct {
     s16 f14;       /* 0x14 */
     u8 pad16[0x2];
     s32 f18;       /* 0x18 */
-    s32 f1C;       /* 0x1C */
-    s32 f20;       /* 0x20 */
+    s32 on_ground;       /* 0x1C */
+    s32 near_handle;       /* 0x20 */
     s32 f24;       /* 0x24 */
 } St05Sub;
 typedef struct {
-    u16 x, y, z, f56;
+    u16 x, y, z, heading;
 } St05Start;
 STATIC_ASSERT(sizeof(St05Start) == 8, st05start_size);
 STATIC_ASSERT(sizeof(St05Sub) == 0x28, st05sub_size);
@@ -1532,42 +1532,42 @@ void St05_step_phase_object_frame(ObjHdr *obj) {
     s16 val; /* s16: the height compare sign-extends the call's result through it (s32: 14 differing lines, 532 vs 536 B) */
     u16 *scratch;
 
-    ((St05Obj *)rec)->fAD = ((St05Obj *)rec)->fAC;
+    ((St05Obj *)rec)->prev_anim_id = ((St05Obj *)rec)->anim_id;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     ((StgRec *)rec)->f15E = 0x4210;
     ((StgRec *)rec)->f32A = rand();
     PS1_FN(St05ObjFn, St05_phase_object_handlers[((St05Obj *)rec)->f08])(rec, sub);
-    if ((*(u16 *)sub & 0x200) || ((St05Obj *)rec)->fAC == 1) { /* PS1-layout: the sub-block's flags, lhu (St05Sub.f00 is signed) */
-        if (((St05Obj *)rec)->fAD != ((St05Obj *)rec)->fAC) {
-            Actor_anim_select_yaw_pose(rec, ((St05Obj *)rec)->fAC, 0);
+    if ((*(u16 *)sub & 0x200) || ((St05Obj *)rec)->anim_id == 1) { /* PS1-layout: the sub-block's flags, lhu (St05Sub.f00 is signed) */
+        if (((St05Obj *)rec)->prev_anim_id != ((St05Obj *)rec)->anim_id) {
+            Actor_anim_select_yaw_pose(rec, ((St05Obj *)rec)->anim_id, 0);
         } else {
             Actor_anim_tick_b(rec);
         }
     } else {
         scratch = (u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
-        anim = ((St05Obj *)rec)->fAC;
-        if (((St05Obj *)rec)->fAD != anim) {
+        anim = ((St05Obj *)rec)->anim_id;
+        if (((St05Obj *)rec)->prev_anim_id != anim) {
             Actor_anim_select_no_yaw_pose(rec, anim, 0);
         } else {
             Actor_anim_step_pose(rec);
         }
         scratch[0] = *(u16 *)(rec + 0x54); /* PS1-layout */
         val = 0;
-        if (((St05Obj *)rec)->f54 == 0) {
+        if (((St05Obj *)rec)->rot_x == 0) {
             val = *(u16 *)(rec + 0x58); /* PS1-layout */
         }
         scratch[2] = val;
         Actor_pose_build_yaw(rec);
     }
-    ((St05Sub *)sub)->f1C = 0;
+    ((St05Sub *)sub)->on_ground = 0;
     hit = Contact_move_actor(rec);
     ((St05Sub *)sub)->f18 = hit;
     if (!(hit & 0x1000)) {
         val = Record_height_probe(rec); /* the call first, then the read of +0x16, as the asm */
         if (((St05Obj *)rec)->pos.y == val) {
-            ((St05Sub *)sub)->f1C = 1;
+            ((St05Sub *)sub)->on_ground = 1;
         }
     }
     val = (*(u16 *)sub >> 2) & 0x80;
@@ -1594,17 +1594,17 @@ void St05_init_kind0_stage_object(u8 *rec, u8 *sub) {
     s32 descriptor_byte;
     s32 health;
 
-    start_address = PS1_A(St05_kind0_object_starts) + (u32)((s32)object->f0C * 8); /* the asm reads +0xC first; the displacement is signed and may lie before the table */
-    sub_work->f00 = 0xA;
+    start_address = PS1_A(St05_kind0_object_starts) + (u32)((s32)object->start_index * 8); /* the asm reads +0xC first; the displacement is signed and may lie before the table */
+    sub_work->flags = 0xA;
     sub_work->f04 = 0;
     sub_work->f06 = 0;
     sub_work->f08 = 0;
     sub_work->f0C = -1;
-    descriptor_byte = PS1_P(u8, PS1_P(u32, D_80098844)[object->f02])[0xA]; /* the asm loads the type record's byte here, before the stores to +0x14, +0x12, +0x20.., which may overwrite it */
-    sub_work->f20 = 0;
+    descriptor_byte = PS1_P(u8, PS1_P(u32, D_80098844)[object->kind])[0xA]; /* the asm loads the type record's byte here, before the stores to +0x14, +0x12, +0x20.., which may overwrite it */
+    sub_work->near_handle = 0;
     sub_work->f24 = 0;
     sub_work->f18 = 0;
-    sub_work->f1C = 0;
+    sub_work->on_ground = 0;
     sub_work->f14 = 8;
     sub_work->f12 = 8;
     start_entry = PS1_P(St05Start, start_address);
@@ -1612,29 +1612,29 @@ void St05_init_kind0_stage_object(u8 *rec, u8 *sub) {
     Chase_init((u8 *)sub_work + 0x28, 0xB, 0); /* PS1-layout */
     object->f00 |= 2;
     Table_lookup_entry_stage((u8 *)object, 0);
-    object->f158 = 0x02000200;
+    object->scale_xy = 0x02000200;
     object->f15C = 0x200;
     ((s16 *)&object->f15C)[1] = 0x4210;
-    object->f54 = 0;
-    object->f56 = start_entry->f56;
-    object->f58 = 0;
+    object->rot_x = 0;
+    object->f56 = start_entry->heading;
+    object->rot_z = 0;
     object->pos.x = start_entry->x;
     object->pos.y = start_entry->y;
     object->pos.z = start_entry->z; /* the load-then-store form (user 2026-11-09, carry Q1 2026-11-11): the asm loads start_entry->z here, ahead of the stores below (the start entry may lie anywhere in RAM), and stores it after them */
     object->x32 = (u32)(s32)object->pos.x << 16;
-    object->fAD = 0xFF;
+    object->prev_anim_id = 0xFF;
     object->f64 = 0;
-    object->fAC = 0;
+    object->anim_id = 0;
     object->y32 = (u32)(s32)object->pos.y << 16;
     object->z32 = (u32)(s32)object->pos.z << 16;
-    health = PS1_P(u8, PS1_P(u32, D_80098844)[object->f02])[8] << 4;
-    object->f78 = PS1_A(St05_attack_actor_collision_bounds);
+    health = PS1_P(u8, PS1_P(u32, D_80098844)[object->kind])[8] << 4;
+    object->collision_bounds = PS1_A(St05_attack_actor_collision_bounds);
     object->f08 = 1;
     object->f09 = 0;
-    object->f0A = 0;
-    object->f6E = health;
-    object->fB0 = health;
-    object->fB2 = health;
+    object->state = 0;
+    object->life = health;
+    object->life_max = health;
+    object->life_prev = health;
 }
 
 extern u32 St05_phase_object_mode_handlers[];
@@ -1644,17 +1644,17 @@ typedef struct {
     u8 pad00[0x14];
     StgPos pos;   /* 0x14 */
     u8 pad1C[0x6E - 0x1C];
-    u16 f6E;      /* 0x6E */
+    u16 life;      /* 0x6E */
     u8 pad70[0xB2 - 0x70];
-    u16 fB2;      /* 0xB2 */
+    u16 life_prev;      /* 0xB2 */
     u8 padB4[0x15E - 0xB4];
-    u16 f15E;     /* 0x15E */
+    u16 colour;     /* 0x15E */
 } St05Hit;
 PS1_LAYOUT(St05Hit, 0x160);
 typedef struct {
     u16 flags;    /* 0x00 */
     u8 pad02[0x1E];
-    u32 f20;      /* 0x20 */
+    u32 damage;      /* 0x20 */
 } St05HitSub;
 PS1_LAYOUT(St05HitSub, 0x24);
 void St05_apply_hit_damage(St05Hit *, St05HitSub *);
@@ -1682,31 +1682,31 @@ void St05_step_phase_object_modes(u8 *rec, u8 *state_data) {
         St05_turn_tilt_or_sway(rec, phase_flags);
         St05_ease_height_to_selected_level(rec, phase_flags);
     }
-    switch (((St05Obj *)rec)->fAC) {
+    switch (((St05Obj *)rec)->anim_id) {
     case 0:
         if (*phase_flags & 4) {
-            ((St05Obj *)rec)->fAC = 1;
+            ((St05Obj *)rec)->anim_id = 1;
         }
         if (*phase_flags & 0x400) {
-            ((St05Obj *)rec)->fAC = 2;
+            ((St05Obj *)rec)->anim_id = 2;
         }
         break;
     case 1:
         if ((s8)rec[0xA7] == -1) {
             if (*phase_flags & 4) {
-                ((St05Obj *)rec)->fAC = 1;
-                ((St05Obj *)rec)->fAD = 0xFF;
+                ((St05Obj *)rec)->anim_id = 1;
+                ((St05Obj *)rec)->prev_anim_id = 0xFF;
             } else {
-                ((St05Obj *)rec)->fAC = 0;
+                ((St05Obj *)rec)->anim_id = 0;
             }
         }
         if (*phase_flags & 0x400) {
-            ((St05Obj *)rec)->fAC = 2;
+            ((St05Obj *)rec)->anim_id = 2;
         }
         break;
     case 2:
         if ((s8)rec[0xA7] == -1) {
-            ((St05Obj *)rec)->fAC = 3;
+            ((St05Obj *)rec)->anim_id = 3;
         }
         break;
     }
@@ -1751,19 +1751,19 @@ s32 Sound_queue_command_at(s32, StgPos *);
  * amount (the old value to +0xB2; at or below zero the flags get bit 9 and bit 0 set, bits 1, 5, 6 and 7 cleared), the effect 0xA0 starts at the position and the colour +0x15E
  * becomes 0x7FFF; a nonzero amount of another kind starts the effect 0xA3; either way flag bit 2 is set. With a zero amount flag bit 2 is cleared. */
 void St05_apply_hit_damage(St05Hit *o, St05HitSub *s) {
-    u32 w = s->f20;
+    u32 w = s->damage;
     u32 amount = w & ((1U << 24) - 1); /* the low 24 bits */
     u32 f;
 
     if (amount != 0) {
         if (w & 0x18000000) {
-            o->fB2 = o->f6E;
-            o->f6E -= amount;
-            if ((s32)((u32)o->f6E << 16) <= 0) {
+            o->life_prev = o->life;
+            o->life -= amount;
+            if ((s32)((u32)o->life << 16) <= 0) {
                 s->flags = (s->flags & 0xFF1D) | 0x201;
             }
             Sound_queue_command_at(0xA0, &o->pos);
-            o->f15E = 0x7FFF;
+            o->colour = 0x7FFF;
         } else {
             Sound_queue_command_at(0xA3, &o->pos);
         }

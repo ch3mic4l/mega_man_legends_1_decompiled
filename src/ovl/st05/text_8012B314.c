@@ -154,8 +154,8 @@ typedef struct {
     u16 cur;        /* 0x00 */
     u16 prev;       /* 0x02, also the global St05_cue_cursor_a_previous */
     s16 idx;        /* 0x04, also the global St05_cue_cursor_a_index */
-    u16 f06;        /* 0x06 */
-    u16 f08;        /* 0x08 */
+    u16 cur2;        /* 0x06 */
+    u16 prev2;        /* 0x08 */
     s16 idx2;       /* 0x0A */
     u32 tab;        /* 0x0C PS1 address of a s16 table, also the global St05_cue_cursor_a_table */
     u32 tab2;       /* 0x10 PS1 address of a u16 table */
@@ -385,11 +385,11 @@ void St05_step_raid_actor_animation_13(StgRec *arg0);
 extern u32 St05_objcall_counter_object_handlers[];
 s32 Record_height_probe(u8 *);
 typedef struct {
-    u16 f00;
-    s32 f04;
-    u16 f08;
-    u16 f0A;
-    u16 f0C;
+    u16 speed_tick;
+    s32 vertical_speed;
+    u16 ramp;
+    u16 ramp_step;
+    u16 ramp_ticks;
 } StgCnt;
 PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
@@ -473,41 +473,41 @@ extern u8 St05_attack_actor_collision_bounds[];
 typedef struct {
     u8 f00;        /* 0x00 */
     u8 pad01;
-    u8 f02;        /* 0x02 */
+    u8 kind;        /* 0x02 */
     u8 pad03[0x5];
     u8 f08;        /* 0x08 */
     u8 f09;        /* 0x09 */
-    u8 f0A;        /* 0x0A */
+    u8 state;        /* 0x0A */
     u8 pad0B;
-    s8 f0C;        /* 0x0C */
+    s8 start_index;        /* 0x0C */
     u8 pad0D[0x7];
     StgPos pos;    /* 0x14 */
     s32 x32;       /* 0x1C */
     s32 y32;       /* 0x20 */
     s32 z32;       /* 0x24 */
     u8 pad28[0x2C];
-    s16 f54;       /* 0x54 */
+    s16 rot_x;       /* 0x54 */
     u16 f56;       /* 0x56 */
-    s16 f58;       /* 0x58 */
+    s16 rot_z;       /* 0x58 */
     u8 pad5A[0xA];
     s32 f64;       /* 0x64 */
     u8 pad68[0x6];
-    s16 f6E;       /* 0x6E */
+    s16 life;       /* 0x6E */
     u8 pad70[0x8];
-    u32 f78;       /* 0x78 */
+    u32 collision_bounds;       /* 0x78 */
     u8 pad7C[0x30];
-    u8 fAC;        /* 0xAC */
-    u8 fAD;        /* 0xAD */
+    u8 anim_id;        /* 0xAC */
+    u8 prev_anim_id;        /* 0xAD */
     u8 padAE[0x2];
-    s16 fB0;       /* 0xB0 */
-    s16 fB2;       /* 0xB2 */
+    s16 life_max;       /* 0xB0 */
+    s16 life_prev;       /* 0xB2 */
     u8 padB4[0xA4];
-    u32 f158;      /* 0x158 */
+    u32 scale_xy;      /* 0x158 */
     s32 f15C;      /* 0x15C; its upper half is f15E ((s16 *)&f15C)[1], stored after it */
 } St05Obj;
 STATIC_ASSERT(sizeof(St05Obj) == 0x160, st05obj_size);
 typedef struct {
-    s16 f00;       /* 0x00 */
+    s16 flags;       /* 0x00 */
     u8 pad02[0x2];
     s16 f04;       /* 0x04 */
     s16 f06;       /* 0x06 */
@@ -520,12 +520,12 @@ typedef struct {
     s16 f14;       /* 0x14 */
     u8 pad16[0x2];
     s32 f18;       /* 0x18 */
-    s32 f1C;       /* 0x1C */
-    s32 f20;       /* 0x20 */
+    s32 on_ground;       /* 0x1C */
+    s32 near_handle;       /* 0x20 */
     s32 f24;       /* 0x24 */
 } St05Sub;
 typedef struct {
-    u16 x, y, z, f56;
+    u16 x, y, z, heading;
 } St05Start;
 STATIC_ASSERT(sizeof(St05Start) == 8, st05start_size);
 STATIC_ASSERT(sizeof(St05Sub) == 0x28, st05sub_size);
@@ -543,17 +543,17 @@ typedef struct {
     u8 pad00[0x14];
     StgPos pos;   /* 0x14 */
     u8 pad1C[0x6E - 0x1C];
-    u16 f6E;      /* 0x6E */
+    u16 life;      /* 0x6E */
     u8 pad70[0xB2 - 0x70];
-    u16 fB2;      /* 0xB2 */
+    u16 life_prev;      /* 0xB2 */
     u8 padB4[0x15E - 0xB4];
-    u16 f15E;     /* 0x15E */
+    u16 colour;     /* 0x15E */
 } St05Hit;
 PS1_LAYOUT(St05Hit, 0x160);
 typedef struct {
     u16 flags;    /* 0x00 */
     u8 pad02[0x1E];
-    u32 f20;      /* 0x20 */
+    u32 damage;      /* 0x20 */
 } St05HitSub;
 PS1_LAYOUT(St05HitSub, 0x24);
 void St05_step_turn_angle_ramp(u8 *, u16 *);
@@ -741,14 +741,14 @@ void St05_defer_classE0_free_7C28(StgRec *arg0);
  * Nearobj_append_single writes its handle into. */
 typedef struct {
     u8 pad0;
-    u8 f01;       /* 0x01 */
+    u8 owner_id;       /* 0x01 */
     u8 pad02[6];
     u8 f08;       /* 0x08 */
     u8 pad09[0x2F];
-    StgPos f38;   /* 0x38 */
+    StgPos position;   /* 0x38 */
     u32 f40;      /* 0x40 */
     u8 pad44[4];
-    u32 f48;      /* 0x48 */
+    u32 near_handle;      /* 0x48 */
 } St05Fx;
 PS1_LAYOUT(St05Fx, 0x4C);
 extern u32 St05_event_object_handlers[];
