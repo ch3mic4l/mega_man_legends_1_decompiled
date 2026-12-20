@@ -732,7 +732,7 @@ void St17_prepare_scene_2A_stream(StgRec *obj) {
         Pool_apply_flags(0x7E, 0x80);
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St17_scene_2A_camera_commands);
-        ((StgHdlRec *)obj)->fA4 = PS1_A(St17_scene_2A_cues); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */
+        ((StgHdlRec *)obj)->script_record = PS1_A(St17_scene_2A_cues); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */
         STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0);
         Scene_spawn_record(St17_scene_2A_spawn_record);
         obj->f05 = obj->f05 + 1;
@@ -774,7 +774,7 @@ void St17_step_scene_2A_script(StgRec *obj) {
         if (Cd_is_reading() != 0) {
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(St17_scene_2A_after_load_camera_commands);
-            ((StgHdlRec *)obj)->fA4 = PS1_A(St17_scene_2A_after_load_cues); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */
+            ((StgHdlRec *)obj)->script_record = PS1_A(St17_scene_2A_after_load_cues); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */
             obj->f05 = obj->f05 + 1;
         }
         break;
@@ -785,7 +785,7 @@ void St17_step_scene_2A_script(StgRec *obj) {
                 obj->f05 = 0;
                 obj->f04 = obj->f04 + 1;
             }
-            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)obj)->fA4)[1])(obj);
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)obj)->script_record)[1])(obj);
         } else {
             obj->f05 = 0;
             obj->f04 = obj->f04 + 1;

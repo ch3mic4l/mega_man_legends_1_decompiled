@@ -481,7 +481,7 @@ void Ending_cue_16_set_actor_modes(TitleCtl *ctl) {
     StgRec *actor;
     StgRec *last_actor;
 
-    if (ctl->f10 == 0) {
+    if (ctl->record_frames == 0) {
         Stg_request_entry(1);
         /* the flag bytes are viewed as s8, as in Ending_cue_07_place_actor */
         *PS1_P(s8, ctl->slots[4]) &= ~2;
@@ -509,7 +509,7 @@ void Ending_cue_16_set_actor_modes(TitleCtl *ctl) {
         last_actor->state = 0;
         last_actor->f00 |= 2;
     }
-    if (ctl->f10 == 0x78) {
+    if (ctl->record_frames == 0x78) {
         actor = PS1_P(StgRec, ctl->slots[1]);
         actor->state = 3;
     }
@@ -760,8 +760,8 @@ void Stg_start_scene_script(TitleCtl *ctl) { /* ctl is unused; Stg_step_scene_co
  * callback table at fA4 on this record. Used by the scene controller; no direct writes.
  * The callback family has copies outside this pool. */
 void Stg_run_row_handler(StgHdlRec *rec) {
-    if (rec->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, rec->fA4)[1])(rec);
+    if (rec->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, rec->script_record)[1])(rec);
     }
 }
 
@@ -789,12 +789,12 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
         return;
     case 1:
         if (Cd_is_reading() != 0) {
-            ctl->f0C = 0x1E;
+            ctl->countdown = 0x1E;
             ctl->state++;
         }
         return;
     case 2:
-        if (--ctl->f0C == 0) {
+        if (--ctl->countdown == 0) {
             Fade_start_task(2);
             ctl->state++;
         }
@@ -804,7 +804,7 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
         ctl->state++;
         /* fall through */
     case 4:
-        if (Fade_timer == 0 && *PS1_P(u8, ctl->fA4) == 0xFF) {
+        if (Fade_timer == 0 && *PS1_P(u8, ctl->script_record) == 0xFF) {
             Fade_start_task(0xB);
             ctl->state++;
         }
@@ -824,7 +824,7 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
             D_800C356D = 0;
             D_800C3571 = 0xFF;
             D_800C3570 = 0xFF;
-            ctl->f00 = 0;
+            ctl->active = 0;
             Cd_enqueue_2(0, 1, 0);
             ((PL_WORK *)Player_work)->f00 |= 1;
             Actor_work_clear(Player_work);

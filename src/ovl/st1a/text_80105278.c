@@ -51,8 +51,8 @@ void MainGate_setup_finale_scene(StgRec *record) {
         if (Cd_is_reading() != 0) {
             Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(St1a_finale_camera_commands);
-            controller->fA4 = PS1_A(St1a_finale_scene_cues);
-            controller->f0C = 0;
+            controller->script_record = PS1_A(St1a_finale_scene_cues);
+            controller->countdown = 0;
             player->kind = 3;
             player->f09 = 1;
             player->savedPos.x = 0x80;
@@ -98,10 +98,10 @@ void MainGate_step_finale_input(StgRec *record) {
 
     switch (ctl->sub) {
     case 1:
-        PS1_FN(StgFn, PS1_P(u32, ctl->fA4)[1])((StgRec *)ctl);
+        PS1_FN(StgFn, PS1_P(u32, ctl->script_record)[1])((StgRec *)ctl);
         break;
     case 2:
-        if (ctl->f08 == 0xFF) {
+        if (ctl->first_selector == 0xFF) {
             ctl->state = 2;
             ctl->sub = 0;
             break;
@@ -109,7 +109,7 @@ void MainGate_step_finale_input(StgRec *record) {
         /* fall through */
     case 0:
         /* the callback word is read in both arms: cached in a local, 9 differing lines, size 272 -> 264 B (formlint) */
-        PS1_FN(StgFn, PS1_P(u32, ctl->fA4)[1])((StgRec *)ctl);
+        PS1_FN(StgFn, PS1_P(u32, ctl->script_record)[1])((StgRec *)ctl);
         flags = ctl->f0A;
         if (!(flags & 0x80) && (flags & 1)) {
             Fade_start_task(8);

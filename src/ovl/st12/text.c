@@ -327,7 +327,7 @@ void St12_request_3_and_switch_to_linked_pair(StgHdlRec *handler) {
     TitleCtl *scene = (TitleCtl *)handler;
     StgRec *actor;
 
-    if (scene->f10 == 0) {
+    if (scene->record_frames == 0) {
         St12_set_stage0C_entry_request(3);
         actor = PS1_P(StgRec, scene->slots[2]);
         actor->f00 = 0;
@@ -343,7 +343,7 @@ void St12_request_3_and_switch_to_linked_pair(StgHdlRec *handler) {
         actor->f00 = 0;
         actor = PS1_P(StgRec, scene->slots[6]);
         actor->f00 = 0;
-        if (scene->f10 == 0) {
+        if (scene->record_frames == 0) {
             actor = PS1_P(StgRec, scene->slots[0]);
             actor->f09 = 1;
             actor->state = 0xA;
@@ -380,7 +380,7 @@ void St12_request_4_and_enable_linked_trio(StgHdlRec *handler) {
     TitleCtl *scene = (TitleCtl *)handler;
     StgRec *actor;
 
-    if (scene->f10 == 0) {
+    if (scene->record_frames == 0) {
         St12_set_stage0C_entry_request(4);
         actor = PS1_P(StgRec, scene->slots[9]);
         actor->f00 |= 6;
@@ -397,7 +397,7 @@ void St12_set_request_4_linked_trio_states(StgHdlRec *handler) {
     TitleCtl *scene = (TitleCtl *)handler;
     StgRec *actor;
 
-    if (scene->f10 == 0xA) {
+    if (scene->record_frames == 0xA) {
         actor = PS1_P(StgRec, scene->slots[9]);
         actor->f09 = 1;
         actor->state = 0x14;
@@ -426,7 +426,7 @@ void St12_init_entry_scene_records(StgHdlRec *controller) {
     i = 0;
     entry = St12_entry_scene_spawn_records;
     D_800BC7F0 = PS1_A(St12_entry_scene_camera_commands);
-    controller->fA4 = PS1_A(St12_entry_scene_cues);
+    controller->script_record = PS1_A(St12_entry_scene_cues);
     do {
         Scene_spawn_record(entry);
         i += 1;
@@ -436,8 +436,8 @@ void St12_init_entry_scene_records(StgHdlRec *controller) {
 
 /* When f08 is not 0xFF: calls the function in word 1 of the table at fA4 with obj. */
 void Stg_run_row_handler(StgHdlRec *obj) {
-    if (obj->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, obj->fA4)[1])(obj);
+    if (obj->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, obj->script_record)[1])(obj);
     }
 }
 
@@ -483,15 +483,15 @@ void St12_step_entry_scene(TitleCtl *scene) {
 
     case 2:
         if (Cd_is_reading() != 0) {
-            scene->f0C = 5;
+            scene->countdown = 5;
             scene->state++;
         }
         break;
 
     case 3:
         /* Rereading the timer preserves the match. Caching changes three instructions. */
-        scene->f0C = scene->f0C - 1u;
-        if (scene->f0C == 0) {
+        scene->countdown = scene->countdown - 1u;
+        if (scene->countdown == 0) {
             scene->state++;
         }
         break;
@@ -505,7 +505,7 @@ void St12_step_entry_scene(TitleCtl *scene) {
         scene->state++;
         /* fallthrough */
     case 6:
-        if (Fade_timer == 0 && (*PS1_P(u8, scene->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
+        if (Fade_timer == 0 && (*PS1_P(u8, scene->script_record) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xA);
             scene->state = 0xA;
         }
@@ -525,7 +525,7 @@ void St12_step_entry_scene(TitleCtl *scene) {
             Stage_request_entry = 2;
             D_800C356D[0] = 0;
             D_800C3570[0] = 2;
-            scene->f00 = 0;
+            scene->active = 0;
             player->savedFix.x = 0xFE0000;
             player->savedFix.y = 0xFF9F0000;
             player->savedFix.z = 0xBF0000;

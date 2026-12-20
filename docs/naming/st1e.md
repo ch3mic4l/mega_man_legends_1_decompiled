@@ -317,3 +317,13 @@ so neither field had two provable readers ([M33]; MJS 261209-124111-9880be, 2 fi
 | `SceneEnt.f0` | `scene_key` (was `f0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F194); sites: `src/ovl/st1e/text.c` |
 | `SceneEnt.f2` | `scene_word_key` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F194); sites: `src/ovl/st1e/text.c` |
 | `SceneEnt.f4` | `script_index` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F194); sites: `src/ovl/st1e/text.c` |
+
+### m7-frenb4 r1 (row hSR)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `SceneRec.f00` | `active` (was `f00`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/st1e/text.c`, `src/pc/functest/Hud_step.c` |
+| `SceneRec.f08` | `first_selector` (was `f08`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/st1e/text.c` |
+| `SceneRec.f0C` | `countdown` (was `f0C`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/st1e/text.c` |
+| `SceneRec.f10` | `record_frames` (was `f10`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/st1e/text.c` |
+| `SceneRec.fA4` | `script_record` (was `fA4`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr2:97–115); sites: `include/scenerec.h`, `src/ovl/st1e/text.c` |

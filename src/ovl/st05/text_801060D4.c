@@ -336,8 +336,8 @@ void func_8010651C(void) {}
 /* When f08 != 0xFF: calls the code address in word 1 of the table at fA4, with the record. A copy of main Scene_run_takeoff_handler
  * (user 2026-11-24 rule: "takeoff" names main's caller, so a behaviour name); st05's third copy by address (suffix rule). */
 void Stg_run_row_handler_c(StgHdlRec *handler) {
-    if (handler->f08 != 0xFF) {
-        PS1_FN(TitleFn, PS1_P(u32, handler->fA4)[1])((TitleCtl *)handler);
+    if (handler->first_selector != 0xFF) {
+        PS1_FN(TitleFn, PS1_P(u32, handler->script_record)[1])((TitleCtl *)handler);
     }
 }
 
@@ -368,7 +368,7 @@ void Title_intro_camera_request(TitleCtl *h) {
         D_800C356D[0] = 0;
         D_800C3571 = 0xFF;
         D_800C3570 = 2;
-        h->f00 = 0;
+        h->active = 0;
         break;
     }
 }
@@ -457,7 +457,7 @@ extern s32 St05_message_78_scene_cues;
 
 /* Sets the table pointer at fA4 to St05_message_78_scene_cues, clears bytes 0x7, 0xA and 0xB and the word at +0xC, then Pool_apply_flags(0x56, 5) and Sce_flag_clear(0x246). */
 void St05_init_scene_cue_script(StgRec *obj) {
-    ((StgHdlRec *)obj)->fA4 = PS1_A(&St05_message_78_scene_cues); /* the word at 0xA4 as StgHdlRec has it (StgRec has a byte there); as st04 does */
+    ((StgHdlRec *)obj)->script_record = PS1_A(&St05_message_78_scene_cues); /* the word at 0xA4 as StgHdlRec has it (StgRec has a byte there); as st04 does */
     obj->f0B = 0;
     obj->state = 0;
     STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0);
@@ -469,8 +469,8 @@ void St05_init_scene_cue_script(StgRec *obj) {
 
 /* As Stg_run_row_handler_c: when f08 != 0xFF, calls the code address in word 1 of the table at fA4. */
 void Stg_run_row_handler_d(StgHdlRec *handler) {
-    if (handler->f08 != 0xFF) {
-        PS1_FN(TitleFn, PS1_P(u32, handler->fA4)[1])((TitleCtl *)handler);
+    if (handler->first_selector != 0xFF) {
+        PS1_FN(TitleFn, PS1_P(u32, handler->script_record)[1])((TitleCtl *)handler);
     }
 }
 

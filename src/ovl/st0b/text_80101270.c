@@ -136,7 +136,7 @@ void St0b_step_lake_scene_intro(StgRec *r) {
         r->state = 0x80;
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(St0b_boat_arrival_scene_camera_commands);
-        ((StgHdlRec *)r)->fA4 = PS1_A(St0b_boat_arrival_scene_cues); /* PS1-layout */
+        ((StgHdlRec *)r)->script_record = PS1_A(St0b_boat_arrival_scene_cues); /* PS1-layout */
         St0b_load_lake_stage_request(4);
         Cd_enqueue_6(0x7F);
         r->f05++;
@@ -168,7 +168,7 @@ void St0b_step_lake_scene_intro(StgRec *r) {
             Fade_start_task(2);
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(St0b_boat_arrival_scene_after_load_camera_commands);
-            ((StgHdlRec *)r)->fA4 = PS1_A(St0b_boat_arrival_scene_after_load_cues); /* PS1-layout */
+            ((StgHdlRec *)r)->script_record = PS1_A(St0b_boat_arrival_scene_after_load_cues); /* PS1-layout */
             r->f05++;
         }
         break;
@@ -200,7 +200,7 @@ void St0b_step_skippable_boat_arrival_scene(StgRec *r) {
         r->f05 = 0;
         r->f04 = r->f04 + 1;
     } else {
-        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])((StgHdlRec *)r);
+        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->script_record)[1])((StgHdlRec *)r);
         if ((r->f08 != 2 && Scene_check_skip_request() != 0) || r->state == 1) {
             Fade_start_task(8);
             r->f05 = 0;
@@ -737,7 +737,7 @@ void St0b_step_entry_scene_table_switch(StgRec *r) {
         Camera_init_scene_motion(0, 0, 0);
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(St0b_boat_shop_scene_camera_commands);
-        ((StgHdlRec *)r)->fA4 = PS1_A(St0b_boat_shop_scene_cues); /* PS1-layout */
+        ((StgHdlRec *)r)->script_record = PS1_A(St0b_boat_shop_scene_cues); /* PS1-layout */
         Fade_start_task(2);
         Camera_step_scene_script();
         Scene_step_script_record();
@@ -748,7 +748,7 @@ void St0b_step_entry_scene_table_switch(StgRec *r) {
         Scene_step_script_record();
         if (Fade_timer == 0) {
             D_800BC7F0 = PS1_A(St0b_boat_shop_scene_after_fade_camera_commands);
-            ((StgHdlRec *)r)->fA4 = PS1_A(St0b_boat_shop_scene_after_fade_cues); /* PS1-layout */
+            ((StgHdlRec *)r)->script_record = PS1_A(St0b_boat_shop_scene_after_fade_cues); /* PS1-layout */
             r->f05 = 0;
             r->f06 = 0;
             r->f07 = 0;
@@ -764,7 +764,7 @@ void St0b_step_entry_scene_table_switch(StgRec *r) {
  * f04. Both paths end with Camera_step_scene_script and Scene_step_script_record. */
 void St0b_scene_step_until_choice(StgRec *r) {
     if (r->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])((StgHdlRec *)r);
+        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->script_record)[1])((StgHdlRec *)r);
         if (Scene_check_skip_request() != 0 && !(r->state & 0x80)) {
             r->state = r->state | 1;
             Fade_start_task(0xA);
@@ -783,8 +783,8 @@ void St0b_scene_step_until_choice(StgRec *r) {
 /* When f08 is not 0xFF, calls the handler at index 1 of the table whose address fA4 holds. When
  * Fade_timer is 0, increments the byte at +4. Always ends with Camera_step_scene_script and Scene_step_script_record. */
 void Stg_scene_run_until_fade_done(StgRec *h) {
-    if (((StgHdlRec *)h)->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)h)->fA4)[1])((StgHdlRec *)h);
+    if (((StgHdlRec *)h)->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)h)->script_record)[1])((StgHdlRec *)h);
     }
     if (Fade_timer == 0) {
         ((StgHdlRec *)h)->state = ((StgHdlRec *)h)->state + 1;

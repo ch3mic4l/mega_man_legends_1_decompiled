@@ -588,17 +588,17 @@ extern u32 St06_sprite_dialogue_camera_list_3;
 void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
     switch (h->sub) {
     case 0:
-        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->fA4)->handler)(h);
+        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->script_record)->handler)(h);
         if ((D_800C1B11 == 2) && (PS1_P(StgRec, h->slots[0])->f08 != 0) && (PS1_P(StgRec, h->slots[1])->f08 != 0)) {
             Scene_reset_script_counters();
             D_800BC7F0 = St06_sprite_dialogue_camera_list_0;
-            h->fA4 = PS1_A(St06_sprite_dialogue_scene_cues);
+            h->script_record = PS1_A(St06_sprite_dialogue_scene_cues);
             h->sub += 1;
         }
         break;
     case 1:
-        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->fA4)->handler)(h);
-        if (PS1_P(StgCueEnt, h->fA4)->flag == 0xFF) {
+        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->script_record)->handler)(h);
+        if (PS1_P(StgCueEnt, h->script_record)->flag == 0xFF) {
             h->sub += 1;
         }
         break;
@@ -611,14 +611,14 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         if (!(D_80098A58 & 0x08000000)) {
             Scene_reset_script_counters();
             D_800BC7F0 = St06_sprite_dialogue_camera_list_1;
-            h->fA4 = PS1_A(St06_sprite_dialogue_scene_cues);
+            h->script_record = PS1_A(St06_sprite_dialogue_scene_cues);
             h->sub += 1;
         }
         break;
     case 4:
         ((PL_WORK *)Player_work)->f00 &= 0xFD;
-        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->fA4)->handler)(h);
-        if (PS1_P(StgCueEnt, h->fA4)->flag == 0xFF) {
+        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->script_record)->handler)(h);
+        if (PS1_P(StgCueEnt, h->script_record)->flag == 0xFF) {
             h->sub += 1;
         }
         break;
@@ -631,14 +631,14 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         if (!(D_80098A58 & 0x08000000)) {
             Scene_reset_script_counters();
             D_800BC7F0 = St06_sprite_dialogue_camera_list_2;
-            h->fA4 = PS1_A(St06_sprite_dialogue_scene_cues);
+            h->script_record = PS1_A(St06_sprite_dialogue_scene_cues);
             h->sub += 1;
         }
         break;
     case 7:
         ((PL_WORK *)Player_work)->f00 |= 2;
-        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->fA4)->handler)(h);
-        if (PS1_P(StgCueEnt, h->fA4)->flag == 0xFF) {
+        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->script_record)->handler)(h);
+        if (PS1_P(StgCueEnt, h->script_record)->flag == 0xFF) {
             h->sub += 1;
         }
         break;
@@ -671,13 +671,13 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         if (!(D_80098A58 & 0x08000000)) {
             Scene_reset_script_counters();
             D_800BC7F0 = St06_sprite_dialogue_camera_list_3;
-            h->fA4 = PS1_A(St06_sprite_dialogue_scene_cues);
+            h->script_record = PS1_A(St06_sprite_dialogue_scene_cues);
             h->sub += 1;
         }
         break;
     case 14:
-        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->fA4)->handler)(h);
-        if (PS1_P(StgCueEnt, h->fA4)->flag == 0xFF) {
+        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->script_record)->handler)(h);
+        if (PS1_P(StgCueEnt, h->script_record)->flag == 0xFF) {
             h->sub += 1;
         }
         break;
@@ -691,13 +691,13 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
             ((PL_WORK *)Player_work)->f448 = 0;
             Scene_reset_script_counters();
             D_800BC7F0 = St06_sprite_dialogue_camera_list_0;
-            h->fA4 = PS1_A(St06_sprite_dialogue_scene_cues);
+            h->script_record = PS1_A(St06_sprite_dialogue_scene_cues);
             h->sub += 1;
         }
         break;
     case 17:
-        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->fA4)->handler)(h);
-        if (PS1_P(StgCueEnt, h->fA4)->flag == 0xFF) {
+        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->script_record)->handler)(h);
+        if (PS1_P(StgCueEnt, h->script_record)->flag == 0xFF) {
             h->sub += 1;
         }
         break;
@@ -731,7 +731,7 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         Pool_defer_class20_free(PS1_P(u8, h->slots[0]));
         Pool_defer_class20_free(PS1_P(u8, h->slots[1]));
         St06_spawn_actor_pair_from_sources(St06_actor_pair_spawn_records);
-        h->f00 = 0;
+        h->active = 0;
         break;
     }
     if (D_80098A58 & 0x200000) {
@@ -791,7 +791,7 @@ void Stg_city_hall_step_three_actor_scene(StgHdlRec *controller) {
             Scene_reset_script_counters();
             Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(St06_three_actor_scene_camera_commands);
-            controller->fA4 = PS1_A(St06_three_actor_scene_cues);
+            controller->script_record = PS1_A(St06_three_actor_scene_cues);
             Moji_start_stage_message(0, 0xA);
             Sce_flag_clear(0x607U);
             Sce_flag_clear(0x608U);
@@ -840,7 +840,7 @@ void Stg_city_hall_step_three_actor_scene(StgHdlRec *controller) {
         break;
     }
     if (((StgRec *)controller)->f06 != 0) {
-        u32 scene_desc = controller->fA4;
+        u32 scene_desc = controller->script_record;
 
         if (PS1_P(StgCueEnt, scene_desc)->flag != 0xFF) {
             PS1_FN(StgHdlFn, PS1_P(StgCueEnt, scene_desc)->handler)(controller);

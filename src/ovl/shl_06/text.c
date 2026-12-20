@@ -16,7 +16,7 @@ extern u32 Shl06_state_handlers[];
  * Called by the shell overlay entry table; the state table is local to this shell.
  * Family name; the main and stage copies keep their address names (other lanes). */
 void Stg_dispatch_and_queue_contact(StgHdlRec *rec) {
-    PS1_FN(StgHdlFn, Shl06_state_handlers[rec->f08])(rec);
+    PS1_FN(StgHdlFn, Shl06_state_handlers[rec->first_selector])(rec);
     Hit_queue_target((u8 *)rec);
 }
 

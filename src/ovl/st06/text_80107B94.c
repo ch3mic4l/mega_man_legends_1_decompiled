@@ -209,7 +209,7 @@ void Stg_cue_player_run_b(u8 *player) {
 void St06_setup_scene_actors(StgHdlRec *h) {
     Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(St06_scene_actors_camera_commands);
-    h->fA4 = PS1_A(St06_scene_actors_scene_cues);
+    h->script_record = PS1_A(St06_scene_actors_scene_cues);
     Scene_spawn_record(St06_scene_actors_spawn_records);
     Scene_spawn_record(St06_scene_actors_spawn_records + 0x14);
     Scene_spawn_record(St06_scene_actors_spawn_records + 0x28);
@@ -222,8 +222,8 @@ void St06_setup_scene_actors(StgHdlRec *h) {
 /* When f08 is not 0xFF, calls the function held at word [1] of the table that fA4 addresses, with
  * h. */
 void Stg_run_row_handler_e(StgHdlRec *h) {
-    if (h->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
+    if (h->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, h->script_record)[1])(h);
     }
 }
 
@@ -245,7 +245,7 @@ void St06_step_scene_actors_script(StgHdlRec *h) {
         }
         break;
     case 1:
-        if (*PS1_P(u8, h->fA4) == 0xFF) {
+        if (*PS1_P(u8, h->script_record) == 0xFF) {
             ((StgRec *)h)->f04 += 1;
         }
         if (Scene_check_skip_request() != 0) {

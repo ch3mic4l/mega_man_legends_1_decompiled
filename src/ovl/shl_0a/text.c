@@ -11,7 +11,7 @@ extern u32 Shl0a_state_handlers[];
 
 /* Calls Shl0a_state_handlers[f08](rec), then Hit_queue_target(rec). */
 void Stg_dispatch_and_queue_contact(StgHdlRec *rec) {
-    PS1_FN(StgHdlFn, Shl0a_state_handlers[rec->f08])(rec);
+    PS1_FN(StgHdlFn, Shl0a_state_handlers[rec->first_selector])(rec);
     Hit_queue_target((u8 *)rec);
 }
 

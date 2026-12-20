@@ -1125,7 +1125,7 @@ void Stg_title_controller_phase_5_sequences(StgRec *r) {
         Stg_init_script_pair_cursor((s32)PS1_A(r), (void *)sub, 8);
         r->state += 1;
     }
-    switch (scene->f10) {
+    switch (scene->record_frames) {
     case 0xA0:
     case 0x1E:
         Stg_init_script_pair_cursor((s32)PS1_A(r), (void *)sub, 6);

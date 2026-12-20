@@ -879,3 +879,9 @@ low half of +0xD0), owner and callee extents, `D_80098844` descriptor bytes, and
 | `Stg5898Ent.f3` | `length` (was `f3`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F178); sites: `src/ovl/st0e/text_80109094.c` |
 | `Stg5898Ent.f4` | `speed` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F179); sites: `src/ovl/st0e/text_80109094.c` |
 | `Stg5898Ent.f6` | `radius` (was `f6`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F180); sites: `src/ovl/st0e/text_80109094.c` |
+
+### m7-frenb4 r1 (row hSR)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `SceneRec.fA4` | `script_record` (was `fA4`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr2:97–115); sites: `include/scenerec.h`, `src/ovl/st0e/text.c` |

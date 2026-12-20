@@ -709,8 +709,8 @@ void functest_Hud_step(void) {
      * objects in this one unit, so the four accesses are volatile: kept in this order and made. */
     FT_CHECK((u8 *)&Scene_work == ps1ram + SCENE);
     ((volatile u8 *)ps1ram)[SCENE] = 0xA5;
-    FT_CHECK(*(volatile u8 *)&Scene_work.f00 == 0xA5);
-    *(volatile u8 *)&Scene_work.f00 = 0x3C;
+    FT_CHECK(*(volatile u8 *)&Scene_work.active == 0xA5);
+    *(volatile u8 *)&Scene_work.active = 0x3C;
     FT_CHECK(((volatile u8 *)ps1ram)[SCENE] == 0x3C);
     memcpy(ps1ram, ram_save, PS1_RAM_SIZE);
 

@@ -1225,7 +1225,7 @@ void Stg_step_sequence_triggers_ab(StgRec *a) {
         St00_sequence_a_trigger_cursor += 6;
     }
     t = PS1_P(StgTrig, St00_sequence_b_trigger_cursor);
-    if (*(u8 *)t != 0xFF && t->scene_key == *(u16 *)(w + 8) && t->trigger_frame == ((SceneRec *)w)->f1C) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
+    if (*(u8 *)t != 0xFF && t->scene_key == *(u16 *)(w + 8) && t->trigger_frame == ((SceneRec *)w)->script_second_selector_frames) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
         Stg_start_sequence_b(a, t->sequence_index);
         St00_sequence_b_trigger_cursor += 6;
     }
@@ -1810,7 +1810,7 @@ void Stg_step_sequence_triggers_sprite(StgRec *a) {
         St00_sprite_sequence_a_trigger_cursor += 6;
     }
     t = PS1_P(StgTrig, St00_sprite_sequence_b_trigger_cursor);
-    if (*(u8 *)t != 0xFF && t->scene_key == *(u16 *)(w + 8) && t->trigger_frame == ((SceneRec *)w)->f1C) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
+    if (*(u8 *)t != 0xFF && t->scene_key == *(u16 *)(w + 8) && t->trigger_frame == ((SceneRec *)w)->script_second_selector_frames) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
         Stg_start_sprite_sequence_b(a, t->sequence_index);
         St00_sprite_sequence_b_trigger_cursor += 6;
     }
@@ -2223,7 +2223,7 @@ void Stg_step_sequence_triggers_sprite_alt(StgRec *a) {
         D_801224A0 += 6;
     }
     t = PS1_P(StgTrig, D_801224A4);
-    if (*(u8 *)t != 0xFF && t->scene_key == *(u16 *)(w + 8) && t->trigger_frame == ((SceneRec *)w)->f1C) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
+    if (*(u8 *)t != 0xFF && t->scene_key == *(u16 *)(w + 8) && t->trigger_frame == ((SceneRec *)w)->script_second_selector_frames) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
         Stg_start_sprite_alt_sequence_b(a, t->sequence_index);
         D_801224A4 += 6;
     }

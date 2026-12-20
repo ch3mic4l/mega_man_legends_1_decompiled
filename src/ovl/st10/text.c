@@ -549,8 +549,8 @@ void Stg_init_yass_scene_controller(void *obj) {
 
 /* When f08 != 0xFF, calls the handler held at word +4 of the table at fA4 with the record. */
 void Stg_run_row_handler(StgHdlRec *obj) {
-    if (obj->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, obj->fA4)[1])(obj);
+    if (obj->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, obj->script_record)[1])(obj);
     }
 }
 
@@ -577,7 +577,7 @@ void St10_step_yass_scene_controller(StgRec *r) {
         }
         break;
     case 1:
-        if (PS1_P(u8, ((StgHdlRec *)r)->fA4)[0] == 0xFF) { /* PS1-layout: the table-address view of the record */
+        if (PS1_P(u8, ((StgHdlRec *)r)->script_record)[0] == 0xFF) { /* PS1-layout: the table-address view of the record */
             r->f04 += 1;
         }
         if (Scene_check_skip_request() != 0) {
@@ -2786,7 +2786,7 @@ void Stg_watch_player_fidget(StgRec *rec) {
             rec->anim_id = 8;
             rec->state++;
         }
-        if (Scene_work.f00 == 0) {
+        if (Scene_work.active == 0) {
             sub->flags |= 1;
         }
         return;
@@ -2797,7 +2797,7 @@ void Stg_watch_player_fidget(StgRec *rec) {
             rec->state--;
             sub->f4 = (STG_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) & 0x3F) + 8;
         }
-        if (Scene_work.f00 == 0) {
+        if (Scene_work.active == 0) {
             sub->flags |= 1;
         }
         return;

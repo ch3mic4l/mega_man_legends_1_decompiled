@@ -1268,14 +1268,14 @@ extern u8 St13_scene_38_scene_cues[];
 void St13_install_scene_38_script(StgHdlRec *controller) {
     Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(St13_scene_38_camera_commands);
-    controller->fA4 = PS1_A(St13_scene_38_scene_cues);
+    controller->script_record = PS1_A(St13_scene_38_scene_cues);
 }
 
 /* When f08 != 0xFF, calls the function whose address is the second word (index 1) of the table
  * at fA4, with the record. */
 void Stg_run_row_handler(StgHdlRec *rec) {
-    if (rec->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, rec->fA4)[1])(rec);
+    if (rec->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, rec->script_record)[1])(rec);
     }
 }
 

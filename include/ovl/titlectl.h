@@ -14,8 +14,8 @@ typedef void TitleFn(TitleCtl *);
 typedef struct {
     u8 f00;          /* 0x00 */
     u8 pad1[5];
-    u8 f06;          /* 0x06, the state */
-    u8 f07;          /* 0x07, a frame counter */
+    u8 scene_state;          /* 0x06, the state */
+    u8 frame_counter;          /* 0x07, a frame counter */
     u8 pad8[0x9C];
     u32 cb;          /* 0xA4, as TitleCtl's */
 } TitleScn;

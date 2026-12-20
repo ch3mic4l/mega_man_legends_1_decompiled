@@ -146,7 +146,7 @@ void Title_step_intro_sprite_cues(TitleCtl *ctl) {
     StgRec *sprite;
     /* ctl->f10 is read again at each of its three tests (the stores between may alias it as far as cc1 knows): caching it in a local
      * shrinks the function from 284 to 272 bytes. */
-    if (ctl->f10 == 0) {
+    if (ctl->record_frames == 0) {
         D_800BBA9C[0] = 0x82;
         D_800BBA90[0] &= 0xFD;
         D_800BBB20 -= 0x38;
@@ -157,14 +157,14 @@ void Title_step_intro_sprite_cues(TitleCtl *ctl) {
         sprite = PS1_P(StgRec, *(u32 *)((u8 *)ctl + 0x24)); /* PS1-layout */
         sprite->f09 = 1;
         sprite->state = 0;
-        ctl->f0C = 3;
+        ctl->countdown = 3;
     }
-    if (ctl->f10 == 0x898) {
+    if (ctl->record_frames == 0x898) {
         D_800BBA90[0] |= 2;
     }
-    if (ctl->f06 == 0 && ctl->f10 >= 0x899) {
-        if (--ctl->f0C == 0) {
-            ctl->f0C = 3;
+    if (ctl->f06 == 0 && ctl->record_frames >= 0x899) {
+        if (--ctl->countdown == 0) {
+            ctl->countdown = 3;
             D_800BBA9C[0]--;
             if (D_800BBA9C[0] == -11) {
                 ctl->f06++;
@@ -178,14 +178,14 @@ void Title_step_intro_sprite_cues(TitleCtl *ctl) {
 void St01_start_scene_script(TitleCtl *c) {
     Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(St01_title_camera_commands);
-    c->fA4 = PS1_A(St01_title_scene_cues);
+    c->script_record = PS1_A(St01_title_scene_cues);
     Scene_spawn_record((u8 *)St01_title_spawn_record);
 }
 
 /* Call the callback record's per-frame code (entry 1) unless the controller's f08 says there is none. */
 void Stg_run_row_handler(TitleCtl *c) {
-    if (c->f08 != 0xFF) {
-        PS1_FN(TitleFn, PS1_P(u32, c->fA4)[1])(c);
+    if (c->first_selector != 0xFF) {
+        PS1_FN(TitleFn, PS1_P(u32, c->script_record)[1])(c);
     }
 }
 
@@ -212,12 +212,12 @@ void St01_step_scene_47(TitleCtl *ctl) {
         return;
     case 2:
         if (Cd_is_reading() != 0) {
-            ctl->f0C = 5;
+            ctl->countdown = 5;
             ctl->state++;
         }
         return;
     case 3:
-        if (--ctl->f0C == 0) {
+        if (--ctl->countdown == 0) {
             ctl->state++;
         }
         return;
@@ -228,7 +228,7 @@ void St01_step_scene_47(TitleCtl *ctl) {
         /* fall through */
     case 5:
         if (Fade_timer == 0) {
-            if (PS1_P(u8, ctl->fA4)[0] == 0xFF || Scene_check_skip_request() != 0) {
+            if (PS1_P(u8, ctl->script_record)[0] == 0xFF || Scene_check_skip_request() != 0) {
                 Fade_start_task(10);
                 ctl->state = 10;
             }
@@ -245,7 +245,7 @@ void St01_step_scene_47(TitleCtl *ctl) {
             D_800A395C = 1;
             Camera_reset_to_player();
             D_800C1B92[0] &= 0x7F;
-            ctl->f00 = 0;
+            ctl->active = 0;
             D_80098AA9 = 0;
             Title_task_rec[0]++;
             Thread_request_reopen(Title_run_task);

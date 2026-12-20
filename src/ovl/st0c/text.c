@@ -88,7 +88,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
     case 0:
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St0c_subgate_scene_camera_commands);
-        ((StgHdlRec *)controller)->fA4 = PS1_A(St0c_subgate_scene_cues);
+        ((StgHdlRec *)controller)->script_record = PS1_A(St0c_subgate_scene_cues);
         STG_SET_BYTE_QUAD(controller->f0C, controller->f0D, controller->f0E, controller->f0F, 0, 0, 0, 0);
         if (Actor_end_check((u8 *)player) != 0) {
             spawn_index = 3;
@@ -216,7 +216,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
             PS1_P(StgRec, St0c_subgate_scene_lead_actor)->f00 |= 6;
             Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(St0c_subgate_scene_case7_camera_commands);
-            ((StgHdlRec *)controller)->fA4 = PS1_A(St0c_subgate_scene_case7_cues);
+            ((StgHdlRec *)controller)->script_record = PS1_A(St0c_subgate_scene_case7_cues);
             STG_SET_BYTE_QUAD(controller->f0C, controller->f0D, controller->f0E, controller->f0F, 0, 0, 0, 0);
             controller->f06 = 0xF0;
             controller->f05 = controller->f05 + 1;
@@ -818,7 +818,7 @@ void Stg_stage_start_setup_cue_script(StgHdlRec *rec) {
     } else {
         D_800BC7F0 = PS1_A(St0c_stage_start_camera_commands);
     }
-    rec->fA4 = PS1_A(St0c_stage_start_scene_cues);
+    rec->script_record = PS1_A(St0c_stage_start_scene_cues);
     i = 0;
     p = St0c_stage_start_spawn_records;
     do {
@@ -835,8 +835,8 @@ void Stg_stage_start_setup_cue_script(StgHdlRec *rec) {
 /* When f08 != 0xFF: calls the code address in the word at +4 of the record whose address is in
  * fA4, with the record. */
 void Stg_run_row_handler(StgHdlRec *rec) {
-    if (rec->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, rec->fA4)[1])(rec);
+    if (rec->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, rec->script_record)[1])(rec);
     }
 }
 
@@ -864,13 +864,13 @@ void Stg_stage_start_step(StgHdlRec *hdl) {
         return;
     case 1:
         if (Cd_is_reading() != 0) {
-            hdl->f0C = 0x17;
+            hdl->countdown = 0x17;
             ((StgRec *)hdl)->f04 += 1;
         }
         return;
     case 2:
-        hdl->f0C -= 1;
-        if (hdl->f0C == 0) {
+        hdl->countdown -= 1;
+        if (hdl->countdown == 0) {
             ((StgRec *)hdl)->f04 += 1;
         }
         return;
@@ -879,7 +879,7 @@ void Stg_stage_start_step(StgHdlRec *hdl) {
         ((StgRec *)hdl)->f04 += 1;
         /* fallthrough */
     case 4:
-        if (Fade_timer == 0 && (*PS1_P(u8, hdl->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
+        if (Fade_timer == 0 && (*PS1_P(u8, hdl->script_record) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xAU);
             ((StgRec *)hdl)->f04 += 1;
         }

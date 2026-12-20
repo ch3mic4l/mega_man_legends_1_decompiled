@@ -952,7 +952,7 @@ void St17_start_cd_scene(StgRec *rec) {
         rec->state = 0x80;
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(St17_cd_load_scene_camera_commands);
-        ((StgHdlRec *)rec)->fA4 = PS1_A(St17_cd_load_scene_cues);
+        ((StgHdlRec *)rec)->script_record = PS1_A(St17_cd_load_scene_cues);
         Scene_spawn_record(St17_cd_load_scene_spawn_records);
         Scene_spawn_record(St17_cd_load_scene_spawn_records + 0x14);
         St17_copy_title_record_entry(0, 0);
@@ -994,7 +994,7 @@ void St17_start_cd_scene(StgRec *rec) {
         if (Cd_is_reading() != 0) {
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(St17_cd_load_scene_after_load_camera_commands);
-            ((StgHdlRec *)rec)->fA4 = PS1_A(St17_cd_load_scene_after_load_cues);
+            ((StgHdlRec *)rec)->script_record = PS1_A(St17_cd_load_scene_after_load_cues);
             D_800BBAB0 = 0x8C;
             D_800BBAE8 = -0x3C;
             /* Codegen: next and flags are read into locals before f05-f07 are cleared; this gives the original's load order
@@ -1028,7 +1028,7 @@ void Stg_run_scene_script(StgRec *r) {
     if (r->f08 == 0xFF) {
         transition_value = 0x14;
     } else {
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->script_record)[1])(r);
         if (Scene_check_skip_request() == 0 && r->state != 1) {
             goto skip_reset;
         }
@@ -1592,7 +1592,7 @@ void St17_queue_scene_data_03(StgRec *scene) {
         Pool_apply_flags(0x5E, 0x80);
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St17_scene_03_camera_commands);
-        ((StgHdlRec *)scene)->fA4 = PS1_A(St17_scene_03_cues);
+        ((StgHdlRec *)scene)->script_record = PS1_A(St17_scene_03_cues);
         STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);
         Scene_spawn_record(St17_scene_03_spawn_records);
         Scene_spawn_record(St17_scene_03_spawn_records + 0x14);
@@ -1653,7 +1653,7 @@ void St17_step_scene_data_03_timeline(StgRec *controller) {
         if (Cd_is_reading() != 0) {
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(St17_scene_03_after_load_camera_commands);
-            ((StgHdlRec *)controller)->fA4 = PS1_A(St17_scene_03_after_load_cues);
+            ((StgHdlRec *)controller)->script_record = PS1_A(St17_scene_03_after_load_cues);
             Fade_start_task(1);
             controller->f05 = 1;
         }
@@ -1665,7 +1665,7 @@ void St17_step_scene_data_03_timeline(StgRec *controller) {
         }
         /* fall through */
     case 2:
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->fA4)[1])(controller);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->script_record)[1])(controller);
         state = controller->state;
         if (!(state & 0x80) && (state & 1)) {
             controller->state = state | 2;
@@ -1676,12 +1676,12 @@ void St17_step_scene_data_03_timeline(StgRec *controller) {
         Camera_step_scene_script();
         break;
     case 3:
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->fA4)[1])(controller);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->script_record)[1])(controller);
         Camera_step_scene_script();
         break;
     case 4:
         if (controller->f08 != 0xFF) {
-            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->fA4)[1])(controller);
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->script_record)[1])(controller);
             state = controller->state;
             if (!(state & 0x80) && (state & 1)) {
                 Fade_start_task(8);
@@ -2175,7 +2175,7 @@ void St17_queue_scene_data_06(StgRec *scene) {
         Pool_apply_flags(0x5E, 0x80);
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St17_scene_06_camera_commands);
-        ((StgHdlRec *)scene)->fA4 = PS1_A(St17_scene_06_cues);
+        ((StgHdlRec *)scene)->script_record = PS1_A(St17_scene_06_cues);
         STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);
         Scene_spawn_record(St17_scene_06_first_spawn_record);
         scene->state = 0x80;
@@ -2241,13 +2241,13 @@ void St17_step_scene_data_06_timeline(StgRec *controller) {
         if (Cd_is_reading() != 0) {
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(St17_scene_06_after_load_camera_commands);
-            ((StgHdlRec *)controller)->fA4 = PS1_A(St17_scene_06_after_load_cues);
+            ((StgHdlRec *)controller)->script_record = PS1_A(St17_scene_06_after_load_cues);
             controller->f05 = 1;
             controller->state = controller->state & 0x7F;
         }
         break;
     case 1:
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->fA4)[1])(controller);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->script_record)[1])(controller);
         state = controller->state;
         if (!(state & 0x80) && (state & 1)) {
             controller->state = state | 2;
@@ -2258,12 +2258,12 @@ void St17_step_scene_data_06_timeline(StgRec *controller) {
         Camera_step_scene_script();
         break;
     case 2:
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->fA4)[1])(controller);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->script_record)[1])(controller);
         Camera_step_scene_script();
         break;
     case 3:
         if (controller->f08 != 0xFF) {
-            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->fA4)[1])(controller);
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)controller)->script_record)[1])(controller);
             state = controller->state;
             if (!(state & 0x80) && (state & 1)) {
                 Fade_start_task(8);

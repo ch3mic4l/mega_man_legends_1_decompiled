@@ -962,7 +962,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         Scene_reset_script_counters();
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St03_forest_arrival_a_camera_commands);
-        controller->fA4 = PS1_A(St03_forest_arrival_cues_a);
+        controller->script_record = PS1_A(St03_forest_arrival_cues_a);
         controller->f06++;
     case 2: {
         player->kind = 3;
@@ -991,14 +991,14 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         if (D_800C1B11 != 2) {
             break;
         }
-        ((TitleScn *)controller)->f07 = 1; /* the frame counter at 7, unnamed in TitleCtl */
+        ((TitleScn *)controller)->frame_counter = 1; /* the frame counter at 7, unnamed in TitleCtl */
         controller->f06++;
         Scene_reset_script_counters();
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St03_forest_arrival_b_camera_commands);
-        controller->fA4 = PS1_A(St03_forest_arrival_cues_b);
+        controller->script_record = PS1_A(St03_forest_arrival_cues_b);
     case 4:
-        if (PS1_P(u8, controller->fA4)[1] != 1) {
+        if (PS1_P(u8, controller->script_record)[1] != 1) {
             break;
         }
         controller->f06++;
@@ -1007,11 +1007,11 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         player->savedFix.z = 0x05970000;
         Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
         player->savedRot.y = 0x4E7;
-        controller->f0C = 0xF;
+        controller->countdown = 0xF;
         break;
     case 5:
-        controller->f0C--;
-        if (controller->f0C >= 0) {
+        controller->countdown--;
+        if (controller->countdown >= 0) {
             break;
         }
         Moji_start_stage_message(0, 1);
@@ -1056,7 +1056,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
     case 9:
     wait_cb:
-        if (PS1_P(u8, controller->fA4)[0] != 0xFF) {
+        if (PS1_P(u8, controller->script_record)[0] != 0xFF) {
             break;
         }
         Moji_start_stage_message(0, 4);
@@ -1066,24 +1066,24 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        controller->f0C = 8;
+        controller->countdown = 8;
         controller->f06++;
         break;
     case 11:
-        controller->f0C--;
-        if (controller->f0C != 0) {
+        controller->countdown--;
+        if (controller->countdown != 0) {
             break;
         }
         Actor_work_clear((u8 *)player);
-        controller->f00 = 0;
+        controller->active = 0;
         D_800A395C = 1;
         Sce_flag_set(3);
         Stg_run_queued_obj_handlers();
         Stg_spawn_list_by_index(0);
         break;
     }
-    if (controller->f06 >= 2 && PS1_P(u8, controller->fA4)[0] != 0xFF) {
-        PS1_FN(TitleFn, PS1_P(u32, controller->fA4)[1])(controller);
+    if (controller->f06 >= 2 && PS1_P(u8, controller->script_record)[0] != 0xFF) {
+        PS1_FN(TitleFn, PS1_P(u32, controller->script_record)[1])(controller);
     }
     if ((u8)(controller->f06 - 3) < 8 && Scene_check_skip_request() != 0) {
         Moji_work_stop_all();
@@ -1092,7 +1092,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         Sound_key_off_voices_15_to_23();
         Sound_queue_command(0x108, 0, 0);
         controller->f06 = 0xB;
-        controller->f0C = 1;
+        controller->countdown = 1;
         Sce_flag_set(0xA);
         player->savedFix.x = 0xEE180000;
         player->savedFix.y = 0xFFFF0000;
@@ -1118,14 +1118,14 @@ void Stg_step_police_car_scene(StgRec *record) {
     s32 player_y;
     s32 turn_delta;
 
-    switch (controller->f06) {
+    switch (controller->scene_state) {
     case 0:
     case 1:
         if (Actor_end_check((u8 *)player) == 0) {
             break;
         }
-        controller->f07 = 0xA;
-        controller->f06 += 2;
+        controller->frame_counter = 0xA;
+        controller->scene_state += 2;
         player->kind = 3;
         player->f09 = 1;
         player->fBD |= 0x10;
@@ -1134,8 +1134,8 @@ void Stg_step_police_car_scene(StgRec *record) {
         player->savedRot = player->rot;
         player->f448 = 0x30;
     case 2:
-        if (controller->f07 != 0) {
-            controller->f07--;
+        if (controller->frame_counter != 0) {
+            controller->frame_counter--;
             break;
         }
         player_y = player->pos.y;
@@ -1145,7 +1145,7 @@ void Stg_step_police_car_scene(StgRec *record) {
         turn_delta = Bearing_step_yaw((SVECTOR *)&player->pos, (SVECTOR *)St03_police_car_turn_target, player->rot.y, 0x20); /* PS1-layout */
         if (((u32)turn_delta << 16) == 0) {
             player->f448 = 0x30;
-            controller->f06++;
+            controller->scene_state++;
             Moji_start_stage_message(0, 0x1F);
         } else {
             player->f448 = 0xD;
@@ -1169,18 +1169,18 @@ void Stg_step_police_car_scene(StgRec *record) {
         PS1_P(StgRec, St03_spawned_slot_3_actor[0])->f09 = 1;
         *(s16 *)(PS1_P(u8, St03_spawned_slot_3_actor[0]) + 0xA) = 0; /* PS1-layout: the state byte and f0B cleared together */
         PS1_P(StgRec, St03_spawned_slot_3_actor[0])->f56 = 0x600;
-        controller->f07 = 0xA;
-        controller->f06++;
+        controller->frame_counter = 0xA;
+        controller->scene_state++;
         break;
     case 4:
         if (PS1_P(u8, controller->cb)[1] == 1) {
-            if (controller->f07 == 0) {
+            if (controller->frame_counter == 0) {
                 player->savedRot.y = (player->savedRot.y + 0x20) & 0xFFF;
             } else {
-                controller->f07--;
+                controller->frame_counter--;
             }
         } else if (PS1_P(u8, controller->cb)[0] == 0xFF) {
-            controller->f06++;
+            controller->scene_state++;
             Moji_start_stage_message(0, 0x20);
         }
         break;
@@ -1188,7 +1188,7 @@ void Stg_step_police_car_scene(StgRec *record) {
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        controller->f06 += 2;
+        controller->scene_state += 2;
         player->savedRot.y = 0;
         D_800A395C = 1;
         Sce_flag_set(4);
@@ -1196,7 +1196,7 @@ void Stg_step_police_car_scene(StgRec *record) {
         Stg_spawn_list_by_index(1);
         break;
     case 6:
-        controller->f06++;
+        controller->scene_state++;
         player->savedRot.y = 0;
         Sce_flag_set(4);
         Stg_run_queued_obj_handlers();
@@ -1207,19 +1207,19 @@ void Stg_step_police_car_scene(StgRec *record) {
         Actor_work_clear((u8 *)player);
         break;
     }
-    if (controller->f06 == 4 && PS1_P(u8, controller->cb)[0] != 0xFF) {
+    if (controller->scene_state == 4 && PS1_P(u8, controller->cb)[0] != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, controller->cb)[1])((StgHdlRec *)controller);
     }
-    if ((u32)(controller->f06 - 2) < 4 && Scene_check_skip_request() != 0) {
+    if ((u32)(controller->scene_state - 2) < 4 && Scene_check_skip_request() != 0) {
         Moji_work_stop_all();
         Player_clear_request();
         Cd_enqueue_2(0, 1, 0);
         Sound_key_off_voices_15_to_23();
         Sound_queue_command(0x108, 0, 0);
-        if (controller->f06 < 4) {
-            controller->f06 = 6;
+        if (controller->scene_state < 4) {
+            controller->scene_state = 6;
         } else {
-            controller->f06 = 5;
+            controller->scene_state = 5;
         }
         player->savedFix.x = 0xF6400000;
         player->savedFix.y = 0xFFFF0000;
@@ -1284,7 +1284,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         Scene_reset_script_counters();
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St03_city_gate_unlock_scene_camera_commands);
-        controller->fA4 = PS1_A(St03_city_gate_unlock_scene_cues);
+        controller->script_record = PS1_A(St03_city_gate_unlock_scene_cues);
         Moji_start_stage_message(0, 0x2E);
         player->kind = 3;
         player->savedFix.x = 0xF4940000;
@@ -1376,16 +1376,16 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
         actor->f0C = PS1_P(StgRec, St03_spawned_slot_4_actor[0])->f01;
         actor->f0D = PS1_P(StgRec, St03_spawned_slot_5_actor[0])->f01;
-        controller->f0C = 200;
+        controller->countdown = 200;
         break;
     case 8:
-        if (--controller->f0C == 0x8C) {
+        if (--controller->countdown == 0x8C) {
             actor = PS1_P(StgRec, St03_spawned_slot_1_actor[0]);
             actor->f09 = 1;
             STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
             actor->f0C = PS1_P(StgRec, St03_spawned_slot_5_actor[0])->f01;
         }
-        if (controller->f0C == 0x50) {
+        if (controller->countdown == 0x50) {
             controller->f06++;
             actor = PS1_P(StgRec, St03_spawned_slot_4_actor[0]);
             actor->f09 = 1;
@@ -1394,7 +1394,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         }
         break;
     case 9:
-        if (--controller->f0C >= 0) {
+        if (--controller->countdown >= 0) {
             break;
         }
         Scene_advance_script_record();
@@ -1407,7 +1407,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         Stg_run_queued_obj_slot(3);
         Stg_run_queued_obj_slot(4);
         Stg_run_queued_obj_slot(1);
-        controller->f0C = 0xB4;
+        controller->countdown = 0xB4;
         Sound_queue_command(0x10F, 0, 0);
         PS1_P(StgRec, St03_spawned_slot_5_actor[0])->f56 = 0x800;
         PS1_P(u8, St03_spawned_slot_5_actor[0])[0xF] |= 0x40;
@@ -1416,7 +1416,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         PS1_P(u8, St03_spawned_slot_5_actor[0])[0xB] = 0;
         break;
     case 10:
-        if (--controller->f0C >= 0) {
+        if (--controller->countdown >= 0) {
             break;
         }
         player->savedRot.y = 0x800;
@@ -1427,20 +1427,20 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         D_800A395C = 1;
         Camera_reset_to_player();
         Stg_run_queued_obj_slot(5);
-        controller->f00 = 0;
+        controller->active = 0;
         Sce_flag_set(0);
         break;
     case 12:
         Camera_start_player();
         Actor_work_clear((u8 *)player);
-        controller->f00 = 0;
+        controller->active = 0;
         Sce_flag_set(0);
         player->fBD &= 0xBF;
         player->f00 |= 2;
         break;
     }
-    if ((u32)(controller->f06 - 3) < 8 && PS1_P(u8, controller->fA4)[0] != 0xFF) { /* c->cb is read twice, as the original does: cached in a local, the code differs in 13 lines (1920 -> 1912 B) */
-        PS1_FN(StgHdlFn, PS1_P(u32, controller->fA4)[1])((StgHdlRec *)controller);
+    if ((u32)(controller->f06 - 3) < 8 && PS1_P(u8, controller->script_record)[0] != 0xFF) { /* c->cb is read twice, as the original does: cached in a local, the code differs in 13 lines (1920 -> 1912 B) */
+        PS1_FN(StgHdlFn, PS1_P(u32, controller->script_record)[1])((StgHdlRec *)controller);
     }
     if (controller->f06 < 0xB && Scene_check_skip_request() != 0) {
         Stg_run_queued_obj_slot(3);
@@ -1528,7 +1528,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         Scene_reset_script_counters();
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St03_citizens_card_scene_camera_commands);
-        controller->fA4 = PS1_A(St03_citizens_card_scene_cues);
+        controller->script_record = PS1_A(St03_citizens_card_scene_cues);
         player->kind = 3;
         player->f09 = 1;
         player->savedFix.x = 0x18BD0000;
@@ -1550,30 +1550,30 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         actor->f09 = 2;
         STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
         Sound_queue_command(0x150, 0, 0);
-        controller->f0C = 0x5A;
+        controller->countdown = 0x5A;
         controller->f06++;
         /* fall through */
     case 4:
-        if (--controller->f0C >= 0) {
+        if (--controller->countdown >= 0) {
             break;
         }
         Sound_queue_command(0x150, 0, 0);
-        controller->f0C = 0x28;
+        controller->countdown = 0x28;
         controller->f06++;
         break;
     case 5:
-        if (--controller->f0C >= 0) {
+        if (--controller->countdown >= 0) {
             break;
         }
         actor = PS1_P(StgRec, St03_spawned_slot_2_actor[0]);
         actor->f09 = 2;
         STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
         Sce_flag_set(0x609);
-        controller->f0C = 0x14;
+        controller->countdown = 0x14;
         controller->f06++;
         break;
     case 6:
-        if (--controller->f0C >= 0) {
+        if (--controller->countdown >= 0) {
             break;
         }
         Moji_start_stage_message(0, 0x35);
@@ -1606,35 +1606,35 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         actor = PS1_P(StgRec, St03_spawned_slot_3_actor[0]);
         actor->f09 = 2;
         STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
-        controller->f0C = 0x14;
+        controller->countdown = 0x14;
         controller->f06++;
         break;
     case 9:
-        if (--controller->f0C >= 0) {
+        if (--controller->countdown >= 0) {
             break;
         }
         Sce_flag_set(0x609);
-        controller->f0C = 0x168;
+        controller->countdown = 0x168;
         controller->f06++;
         St03_citizens_card_sound_cue_cursor = PS1_A(St03_citizens_card_sound_cues);
         break;
     case 10:
-        if (controller->f0C != 0) {
-            controller->f0C--;
-            if (controller->f0C != 0) {
+        if (controller->countdown != 0) {
+            controller->countdown--;
+            if (controller->countdown != 0) {
                 sound_cue = PS1_P(s16, St03_citizens_card_sound_cue_cursor);
-                if (controller->f0C == sound_cue[0]) { /* PS1-layout: {s16 frame; s16 id} */
+                if (controller->countdown == sound_cue[0]) { /* PS1-layout: {s16 frame; s16 id} */
                     Sound_queue_command_at(sound_cue[1], &player->pos);
                     St03_citizens_card_sound_cue_cursor += 4;
                 }
             }
         }
-        if (controller->f0C == 0x96) {
+        if (controller->countdown == 0x96) {
             Moji_start_stage_message(0, 0x36);
             Sce_flag_set(0x609);
             Sound_queue_command(0x15, 0, 0);
         }
-        if (controller->f0C < 0x5B && !(D_80098A58 & 0x08000000)) {
+        if (controller->countdown < 0x5B && !(D_80098A58 & 0x08000000)) {
             controller->f06++;
             Sce_flag_set(0x609);
         }
@@ -1654,24 +1654,24 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         Scene_advance_script_record();
         Stg_run_queued_obj_handlers();
         Stg_spawn_list_by_index(0xF);
-        controller->f0C = 0x1E;
+        controller->countdown = 0x1E;
         controller->f06++;
         player->f00 |= 2;
         break;
     case 13:
-        if (--controller->f0C >= 0) {
+        if (--controller->countdown >= 0) {
             break;
         }
         Sce_flag_set(0x609);
-        controller->f0C = 0x14;
+        controller->countdown = 0x14;
         controller->f06++;
         break;
     case 14:
-        if (--controller->f0C >= 0) {
+        if (--controller->countdown >= 0) {
             break;
         }
         player->f448 = 1;
-        controller->f0C = 0xC;
+        controller->countdown = 0xC;
         controller->f06++;
         break;
     case 15:
@@ -1680,7 +1680,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         St03_citizens_card_turn_delta = turn_delta;
         player->savedRot.y = (player->savedRot.y + turn_delta) & 0xFFF;
         Player_move_saved_position(player, 0x200, 0, 0);
-        if (--controller->f0C >= 0) {
+        if (--controller->countdown >= 0) {
             break;
         }
         Moji_start_stage_message(0, 0x39);
@@ -1694,7 +1694,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         }
         Sce_flag_clear(0x607);
         Actor_work_clear((u8 *)player);
-        controller->f00 = 0;
+        controller->active = 0;
         D_800A395C = 1;
         Camera_reset_to_player();
         Stg_run_queued_obj_handlers();
@@ -1709,15 +1709,15 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         Sce_flag_clear(0x607);
         Camera_start_player();
         Actor_work_clear((u8 *)player);
-        controller->f00 = 0;
+        controller->active = 0;
         Stg_run_queued_obj_handlers();
         Sce_flag_set(6);
         Sce_flag_set(0xB);
         Stg_spawn_list_by_index(0x10);
         break;
     }
-    if ((u32)(controller->f06 - 3) < 0xD && PS1_P(u8, controller->fA4)[0] != 0xFF) { /* c->cb is read twice, as the original does: cached in a local, the code differs in 64 lines (1980 -> 1968 B) */
-        PS1_FN(StgHdlFn, PS1_P(u32, controller->fA4)[1])((StgHdlRec *)controller);
+    if ((u32)(controller->f06 - 3) < 0xD && PS1_P(u8, controller->script_record)[0] != 0xFF) { /* c->cb is read twice, as the original does: cached in a local, the code differs in 64 lines (1980 -> 1968 B) */
+        PS1_FN(StgHdlFn, PS1_P(u32, controller->script_record)[1])((StgHdlRec *)controller);
     }
     if (controller->f06 < 0x10 && Scene_check_skip_request() != 0) {
         Sce_flag_set(0x607);
@@ -1772,7 +1772,7 @@ void Stg_step_officer_scene(StgRec *record) {
         } else {
             D_800BC7F0 = PS1_A(St03_officer_scene_camera_commands);
         }
-        controller->fA4 = PS1_A(St03_officer_scene_cues);
+        controller->script_record = PS1_A(St03_officer_scene_cues);
         controller->f06++;
         Moji_start_stage_message(0, 0x5E);
     case 1:
@@ -1788,7 +1788,7 @@ void Stg_step_officer_scene(StgRec *record) {
             /* the stores below are repeated in each arm: with a shared tail the constants get another register */
             player->savedRot.x = 0;
             player->savedRot.z = 0;
-            controller->f0C = 0xA;
+            controller->countdown = 0xA;
         } else {
             player->savedFix.x = 0x170B0000;
             player->savedFix.y = 0xFFFF0000;
@@ -1797,7 +1797,7 @@ void Stg_step_officer_scene(StgRec *record) {
             player->savedRot.y = 0x1D1;
             player->savedRot.x = 0;
             player->savedRot.z = 0;
-            controller->f0C = 0xC;
+            controller->countdown = 0xC;
         }
         player->f448 = 0x30;
         controller->f06++;
@@ -1810,19 +1810,19 @@ void Stg_step_officer_scene(StgRec *record) {
         player->f448 = 1;
     case 3:
         Player_move_saved_position(player, 0x200, 0, 0);
-        if (controller->f0C == 5) {
+        if (controller->countdown == 5) {
             Scene_advance_script_record();
             first_actor->f09 = 3;
             STG_SET_BYTE_PAIR(first_actor->state, first_actor->f0B, 0, 0);
         }
-        controller->f0C--;
-        if (controller->f0C == 0) {
+        controller->countdown--;
+        if (controller->countdown == 0) {
             player->f448 = 0x30;
             controller->f06++;
         }
         break;
     case 4:
-        if (PS1_P(u8, controller->fA4)[0] == 0xFF) {
+        if (PS1_P(u8, controller->script_record)[0] == 0xFF) {
             Moji_start_stage_message(0, 0x47);
             Stg_run_queued_obj_handlers();
             Stg_spawn_list_by_index(0xC);
@@ -1839,13 +1839,13 @@ void Stg_step_officer_scene(StgRec *record) {
                 actor->f56 = 0x727;
             }
             D_800A395C = 1;
-            controller->f0C = 0x1E;
+            controller->countdown = 0x1E;
             controller->f06++;
         }
         break;
     case 5:
-        controller->f0C--;
-        if (controller->f0C == 0) {
+        controller->countdown--;
+        if (controller->countdown == 0) {
             player->f448 = 0xD;
             controller->f06++;
         }
@@ -1855,21 +1855,21 @@ void Stg_step_officer_scene(StgRec *record) {
         player->savedRot.y = (player->savedRot.y + turn_delta) & 0xFFF;
         if (((u32)turn_delta << 16) == 0) {
             player->f448 = 0x31;
-            controller->f0C = 0x1E;
+            controller->countdown = 0x1E;
             controller->f06++;
         }
         break;
     case 7:
-        if ((controller->f0C == 0 || --controller->f0C == 0) && !(D_80098A58 & 0x08000000)) {
+        if ((controller->countdown == 0 || --controller->countdown == 0) && !(D_80098A58 & 0x08000000)) {
             Actor_work_clear((u8 *)player);
-            controller->f00 = 0;
+            controller->active = 0;
             Sce_flag_set(0x17);
         }
         break;
     }
     if (controller->f06 != 0) {
-        if (controller->f06 < 5 && PS1_P(u8, controller->fA4)[0] != 0xFF) {
-            PS1_FN(TitleFn, PS1_P(u32, controller->fA4)[1])(controller);
+        if (controller->f06 < 5 && PS1_P(u8, controller->script_record)[0] != 0xFF) {
+            PS1_FN(TitleFn, PS1_P(u32, controller->script_record)[1])(controller);
         }
         if (controller->f06 != 0 && controller->f06 < 7 && Scene_check_skip_request() != 0) {
             if (controller->f06 < 5) {
@@ -1881,7 +1881,7 @@ void Stg_step_officer_scene(StgRec *record) {
             Sound_key_off_voices_15_to_23();
             Sound_queue_command(0x108, 0, 0);
             controller->f06 = 7;
-            controller->f0C = 0;
+            controller->countdown = 0;
             player->kind = 3;
             player->f09 = 1;
             player->fBD |= 0x10;
@@ -2035,7 +2035,7 @@ void Stg_setup_forest_turn_scene(StgRec *rec) {
         player->fBD = (player->fBD | 0x20) & 0xBF;
         ((TitleCtl *)rec)->sub = 0;
         ((TitleCtl *)rec)->f06 = 0;
-        ((TitleScn *)rec)->f07 = 0; /* the frame counter at 7, unnamed in TitleCtl */
+        ((TitleScn *)rec)->frame_counter = 0; /* the frame counter at 7, unnamed in TitleCtl */
         ((TitleCtl *)rec)->state++;
     }
 }
@@ -2172,7 +2172,7 @@ void Stg_finish_forest_turn_scene(StgRec *rec) {
         Actor_work_clear((u8 *)player);
         D_800A395C = 1;
         Camera_reset_to_player();
-        ctl->f00 = 0;
+        ctl->active = 0;
         break;
     }
 }
@@ -2236,7 +2236,7 @@ void Stg_setup_forest_north_scene(StgRec *rec) {
         ((PL_WORK *)Player_work)->savedRot.y = ((PL_WORK *)Player_work)->rot.y;
         ctl->sub = 0;
         ctl->f06 = 0;
-        ((TitleScn *)ctl)->f07 = 0; /* the frame counter at 7, unnamed in TitleCtl */
+        ((TitleScn *)ctl)->frame_counter = 0; /* the frame counter at 7, unnamed in TitleCtl */
         ctl->state++;
     }
 }
@@ -2343,7 +2343,7 @@ void Stg_finish_forest_north_scene(StgRec *rec) {
     case 1:
         Actor_work_clear((u8 *)player);
         Game_advance_pending_chapter();
-        ctl->f00 = 0;
+        ctl->active = 0;
         break;
     }
 }

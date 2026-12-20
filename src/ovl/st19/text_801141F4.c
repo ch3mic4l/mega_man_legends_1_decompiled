@@ -463,84 +463,84 @@ void St19_step_group_09_actor_cues(ObjHdr *h) {
     St19_dispatch_group_09_phase((StgRec *)h);
     switch (D_800C4C50) {
     case 0:
-        if (scene->f10 == 1) {
+        if (scene->record_frames == 1) {
             Stg_start_second_script_cursor(h, sub, 0);
             Stg_start_first_script_cursor(h, sub, 0);
         }
         break;
     case 7:
-        if (scene->f10 == 1) {
+        if (scene->record_frames == 1) {
             Stg_start_first_script_cursor(h, sub, 1);
         }
-        if (scene->f10 == 0x14) {
+        if (scene->record_frames == 0x14) {
             Stg_start_second_script_cursor(h, sub, 1);
             Stg_start_first_script_cursor(h, sub, 2);
         }
         break;
     case 9:
-        if (scene->f10 == 1) {
+        if (scene->record_frames == 1) {
             Stg_start_first_script_cursor(h, sub, 3);
         }
-        if (scene->f10 == 0x18) {
+        if (scene->record_frames == 0x18) {
             Stg_start_first_script_cursor(h, sub, 4);
         }
-        if (scene->f10 == 0x20) {
+        if (scene->record_frames == 0x20) {
             Stg_start_first_script_cursor(h, sub, 0xC);
         }
         break;
     case 11:
-        if (scene->f10 == 1) {
+        if (scene->record_frames == 1) {
             Stg_start_second_script_cursor(h, sub, 3);
             Stg_start_first_script_cursor(h, sub, 5);
         }
-        if (scene->f10 == 0x14) {
+        if (scene->record_frames == 0x14) {
             Stg_start_first_script_cursor(h, sub, 5);
         }
-        if (scene->f10 == 0x32) {
+        if (scene->record_frames == 0x32) {
             Stg_start_first_script_cursor(h, sub, 5);
         }
         break;
     case 12:
-        if (scene->f10 == 1) {
+        if (scene->record_frames == 1) {
             Stg_start_first_script_cursor(h, sub, 5);
             Stg_start_second_script_cursor(h, sub, 3);
         }
-        if (scene->f10 == 0x32) {
+        if (scene->record_frames == 0x32) {
             Stg_start_first_script_cursor(h, sub, 5);
         }
-        if (scene->f10 == 0x8C) {
+        if (scene->record_frames == 0x8C) {
             Stg_start_first_script_cursor(h, sub, 7);
         }
         break;
     case 14:
-        if (scene->f10 == 1) {
+        if (scene->record_frames == 1) {
             Stg_start_first_script_cursor(h, sub, 8);
             Stg_start_second_script_cursor(h, sub, 4);
         }
-        if (scene->f10 == 0xA) {
+        if (scene->record_frames == 0xA) {
             Stg_start_first_script_cursor(h, sub, 9);
             Stg_start_second_script_cursor(h, sub, 5);
         }
         break;
     case 16:
-        if (scene->f10 == 0xA) {
+        if (scene->record_frames == 0xA) {
             Stg_start_first_script_cursor(h, sub, 0xA);
             Stg_start_second_script_cursor(h, sub, 2);
         }
-        if (scene->f10 == 0x29) {
+        if (scene->record_frames == 0x29) {
             Stg_start_first_script_cursor(h, sub, 0xA);
             Stg_start_second_script_cursor(h, sub, 2);
         }
-        if (scene->f10 == 0x32) {
+        if (scene->record_frames == 0x32) {
             Stg_start_first_script_cursor(h, sub, 0xA);
         }
-        if (scene->f10 == 0x46) {
+        if (scene->record_frames == 0x46) {
             Stg_start_first_script_cursor(h, sub, 0xA);
             Stg_start_second_script_cursor(h, sub, 7);
         }
         break;
     case 17:
-        if (scene->f10 == 1) {
+        if (scene->record_frames == 1) {
             Stg_start_first_script_cursor(h, sub, 0xB);
             Stg_start_second_script_cursor(h, sub, 6);
         }
@@ -1196,167 +1196,167 @@ void St19_step_group_0B_actor_cues(ObjHdr *h) {
     St19_dispatch_group_0B_phase((StgRec *)h);
     switch (D_800C4C50) {
     case 0:
-        if (scene->f10 == 1) {
+        if (scene->record_frames == 1) {
             Stg_start_first_script_cursor_b(h, sub, 0);
         }
-        if (scene->f10 == 0x32) {
+        if (scene->record_frames == 0x32) {
             Stg_start_second_script_cursor_b(h, sub, 0);
         }
-        if (scene->f10 == 0x46) {
+        if (scene->record_frames == 0x46) {
             Stg_start_second_script_cursor_b(h, sub, 0);
         }
-        if (scene->f10 == 0x5A) {
+        if (scene->record_frames == 0x5A) {
             Stg_start_second_script_cursor_b(h, sub, 0);
         }
-        if (scene->f10 == 0x6E) {
+        if (scene->record_frames == 0x6E) {
             Stg_start_second_script_cursor_b(h, sub, 0);
         }
-        if (scene->f10 == 0x82) {
+        if (scene->record_frames == 0x82) {
             Stg_start_second_script_cursor_b(h, sub, 0);
         }
-        if (scene->f10 == 0x96) {
+        if (scene->record_frames == 0x96) {
             Stg_start_second_script_cursor_b(h, sub, 0);
         }
-        if (scene->f10 == 0xD2) {
+        if (scene->record_frames == 0xD2) {
             Stg_start_second_script_cursor_b(h, sub, 0);
         }
-        if (scene->f10 == 0xE6) {
+        if (scene->record_frames == 0xE6) {
             Stg_start_second_script_cursor_b(h, sub, 0);
         }
-        if (scene->f10 == 0xFA) {
+        if (scene->record_frames == 0xFA) {
             Stg_start_second_script_cursor_b(h, sub, 0);
         }
         break;
     case 1:
-        if (scene->f10 == 1) {
+        if (scene->record_frames == 1) {
             Stg_start_second_script_cursor_b(h, sub, 0);
         }
-        if (scene->f10 == 0xA) {
+        if (scene->record_frames == 0xA) {
             Stg_start_second_script_cursor_b(h, sub, 0);
         }
-        if (scene->f10 == 0x1E) {
+        if (scene->record_frames == 0x1E) {
             Stg_start_second_script_cursor_b(h, sub, 1);
             Stg_start_first_script_cursor_b(h, sub, 2);
         }
         break;
     case 3:
-        if (scene->f10 == 1) {
+        if (scene->record_frames == 1) {
             Stg_start_first_script_cursor_b(h, sub, 3);
             Stg_start_second_script_cursor_b(h, sub, 2);
         }
         break;
     case 4:
-        if (scene->f10 == 1) {
+        if (scene->record_frames == 1) {
             Stg_start_second_script_cursor_b(h, sub, 2);
             Stg_start_first_script_cursor_b(h, sub, 3);
         }
-        if (scene->f10 == 0xA) {
+        if (scene->record_frames == 0xA) {
             Stg_start_second_script_cursor_b(h, sub, 3);
         }
-        if (scene->f10 == 0x14) {
+        if (scene->record_frames == 0x14) {
             Stg_start_second_script_cursor_b(h, sub, 4);
             Stg_start_first_script_cursor_b(h, sub, 4);
         }
         break;
     case 6:
-        if (scene->f10 == 1) {
+        if (scene->record_frames == 1) {
             Stg_start_first_script_cursor_b(h, sub, 5);
         }
-        if (scene->f10 == 0x14) {
+        if (scene->record_frames == 0x14) {
             Stg_start_second_script_cursor_b(h, sub, 6);
         }
-        if (scene->f10 == 0x3C) {
+        if (scene->record_frames == 0x3C) {
             Stg_start_second_script_cursor_b(h, sub, 0x11);
         }
-        if (scene->f10 == 0x5A) {
+        if (scene->record_frames == 0x5A) {
             Stg_start_second_script_cursor_b(h, sub, 0x11);
         }
-        if (scene->f10 == 0xC8) {
+        if (scene->record_frames == 0xC8) {
             Stg_start_second_script_cursor_b(h, sub, 0x12);
         }
-        if (scene->f10 == 0x118) {
+        if (scene->record_frames == 0x118) {
             Stg_start_second_script_cursor_b(h, sub, 0x12);
         }
-        if (scene->f10 == 0x145) {
+        if (scene->record_frames == 0x145) {
             Stg_start_second_script_cursor_b(h, sub, 0x13);
         }
-        if (scene->f10 == 0x186) {
+        if (scene->record_frames == 0x186) {
             Stg_start_second_script_cursor_b(h, sub, 0x14);
         }
         break;
     case 7:
-        if (scene->f10 == 1) {
+        if (scene->record_frames == 1) {
             Stg_start_first_script_cursor_b(h, sub, 3);
         }
-        if (scene->f10 == 5) {
+        if (scene->record_frames == 5) {
             Stg_start_second_script_cursor_b(h, sub, 2);
         }
         break;
     case 8:
-        if (scene->f10 == 1) {
+        if (scene->record_frames == 1) {
             Stg_start_first_script_cursor_b(h, sub, 6);
         }
-        if (scene->f10 == 5) {
+        if (scene->record_frames == 5) {
             Stg_start_second_script_cursor_b(h, sub, 7);
         }
-        if (scene->f10 == 0x14) {
+        if (scene->record_frames == 0x14) {
             Stg_start_second_script_cursor_b(h, sub, 8);
         }
-        if (scene->f10 == 0x46) {
+        if (scene->record_frames == 0x46) {
             Stg_start_second_script_cursor_b(h, sub, 0x15);
         }
-        if (scene->f10 == 0xAA) {
+        if (scene->record_frames == 0xAA) {
             Stg_start_second_script_cursor_b(h, sub, 0x16);
         }
-        if (scene->f10 == 0xFA) {
+        if (scene->record_frames == 0xFA) {
             Stg_start_second_script_cursor_b(h, sub, 0x17);
         }
-        if (scene->f10 == 0x12C) {
+        if (scene->record_frames == 0x12C) {
             Stg_start_second_script_cursor_b(h, sub, 0x17);
         }
-        if (scene->f10 == 0x17C) {
+        if (scene->record_frames == 0x17C) {
             Stg_start_second_script_cursor_b(h, sub, 0x18);
         }
         break;
     case 9:
-        if (scene->f10 == 1) {
+        if (scene->record_frames == 1) {
             Stg_start_second_script_cursor_b(h, sub, 9);
             Stg_start_first_script_cursor_b(h, sub, 7);
         }
-        if (scene->f10 == 0xA) {
+        if (scene->record_frames == 0xA) {
             Stg_start_second_script_cursor_b(h, sub, 0xA);
         }
-        if (scene->f10 == 0x20) {
+        if (scene->record_frames == 0x20) {
             Stg_start_second_script_cursor_b(h, sub, 0xC);
             Stg_start_first_script_cursor_b(h, sub, 8);
         }
-        if (scene->f10 == 0x32) {
+        if (scene->record_frames == 0x32) {
             Stg_start_second_script_cursor_b(h, sub, 0xD);
             Stg_start_first_script_cursor_b(h, sub, 9);
         }
         break;
     case 15:
-        if (scene->f10 == 1) {
+        if (scene->record_frames == 1) {
             Stg_start_second_script_cursor_b(h, sub, 0xC);
             Stg_start_first_script_cursor_b(h, sub, 7);
         }
-        if (scene->f10 == 0x28) {
+        if (scene->record_frames == 0x28) {
             Stg_start_second_script_cursor_b(h, sub, 0xE);
             Stg_start_first_script_cursor_b(h, sub, 0xA);
         }
-        if (scene->f10 == 0x46) {
+        if (scene->record_frames == 0x46) {
             Stg_start_second_script_cursor_b(h, sub, 0xE);
         }
-        if (scene->f10 == 0x6E) {
+        if (scene->record_frames == 0x6E) {
             Stg_start_second_script_cursor_b(h, sub, 0x1A);
         }
         break;
     case 17:
-        if (scene->f10 == 1) {
+        if (scene->record_frames == 1) {
             Stg_start_second_script_cursor_b(h, sub, 0xF);
             Stg_start_first_script_cursor_b(h, sub, 0xB);
         }
-        if (scene->f10 == 0xE6) {
+        if (scene->record_frames == 0xE6) {
             Stg_start_second_script_cursor_b(h, sub, 5);
         }
         break;

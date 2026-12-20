@@ -261,7 +261,7 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
         rec->state = 0x80;
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(&St0b_lake_entry_scene_camera_commands);
-        ((StgHdlRec *)rec)->fA4 = PS1_A(&St0b_lake_entry_scene_cues); /* PS1-layout */
+        ((StgHdlRec *)rec)->script_record = PS1_A(&St0b_lake_entry_scene_cues); /* PS1-layout */
         Scene_spawn_record(St0b_lake_entry_scene_spawn_records);
         obj = PS1_P(StgRec, rec->f24);
         obj->f09 = 9;
@@ -297,7 +297,7 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
         if (Cd_is_reading() != 0) {
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(&St0b_lake_entry_scene_after_load_camera_commands);
-            ((StgHdlRec *)rec)->fA4 = PS1_A(&St0b_lake_entry_scene_after_load_cues); /* PS1-layout */
+            ((StgHdlRec *)rec)->script_record = PS1_A(&St0b_lake_entry_scene_after_load_cues); /* PS1-layout */
             rec->f05 = 0;
             rec->state &= 1;
             rec->f04++;
@@ -320,7 +320,7 @@ void Stg_run_scene_script(StgRec *r) {
     if (r->f08 == 0xFF) {
         code = 0x14;
     } else {
-        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])((StgHdlRec *)r);
+        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->script_record)[1])((StgHdlRec *)r);
         if (Scene_check_skip_request() == 0 && r->state != 1) {
             goto skip_reset;
         }

@@ -1686,7 +1686,7 @@ void Stg_stage_start_setup_cue_script(StgHdlRec *handler) {
     } else {
         D_800BC7F0 = PS1_A(St0b_stage_start_other_camera_commands);
     }
-    handler->fA4 = PS1_A(St0b_stage_start_scene_cues);
+    handler->script_record = PS1_A(St0b_stage_start_scene_cues);
     i = 0;
     p = St0b_stage_start_spawn_records;
     do {
@@ -1702,7 +1702,7 @@ void Stg_stage_start_setup_cue_script(StgHdlRec *handler) {
 
 /* When f08 is not 0xFF, calls the handler stored in word 1 of the table at fA4 with handler. */
 void Stg_run_row_handler(StgHdlRec *handler) {
-    if (handler->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, handler->fA4)[1])(handler);
+    if (handler->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, handler->script_record)[1])(handler);
     }
 }

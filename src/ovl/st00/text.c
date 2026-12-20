@@ -262,7 +262,7 @@ void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t) {
  * object's f15E = 0x4210 and the second object's f40 = 0x808080; at 0x1A9 the object takes f09 = 6, state 0; at 0x1D1 the second object
  * takes f09 = 2, state 0. */
 void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c) {
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         St00_title_overlay_enabled = 1;
         St00_title_overlay_blue = 0x40;
         St00_title_overlay_green = 0x40;
@@ -271,11 +271,11 @@ void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c) {
         St00_title_overlay_blend_mode = 2;
         PS1_P(StgRec, c->slots[3])->f40 = 0x808080; /* formlint: reread `c->obj2` x3 cached in a new local of the field's own type would give 15 differing lines, 184 -> 164 B */
     }
-    if (c->f10 == 0x1A9) {
+    if (c->record_frames == 0x1A9) {
         PS1_P(StgRec, c->slots[0])->f09 = 6;
         PS1_P(StgRec, c->slots[0])->state = 0;
     }
-    if (c->f10 == 0x1D1) {
+    if (c->record_frames == 0x1D1) {
         PS1_P(StgRec, c->slots[3])->f09 = 2;
         PS1_P(StgRec, c->slots[3])->state = 0;
     }
@@ -284,7 +284,7 @@ void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c) {
 /* Title controller, at its counter f10 == 0: clears St00_title_overlay_enabled, sets the object's fix.x = 0, f56 = 0x800, f09 = 1, state 0, and the second
  * object's f09 = 0, state 0, f38.x = 0, f40 = 0x808080. */
 void St00_step_title_cue_01_reset_actors(TitleCtl *c) {
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         St00_title_overlay_enabled = 0;
         ((StgMove *)PS1_P(StgRec, c->slots[0]))->fix.x = 0; /* formlint: reread `c->obj` x4 cached in a new local of the field's own type would give 11 differing lines, 124 -> 104 B */
         PS1_P(StgRec, c->slots[0])->f56 = 0x800;
@@ -299,7 +299,7 @@ void St00_step_title_cue_01_reset_actors(TitleCtl *c) {
 
 /* Title controller: at its counter f10 == 0x1E the object takes f09 = 2, state 0. */
 void St00_step_intro_cue_02_slot0_mode_2(TitleCtl *c) {
-    if (c->f10 == 0x1E) {
+    if (c->record_frames == 0x1E) {
         PS1_P(StgRec, c->slots[0])->f09 = 2; /* formlint: reread `c->obj` x2 cached in a new local of the field's own type would give 6 differing lines, 48 -> 40 B */
         PS1_P(StgRec, c->slots[0])->state = 0;
     }
@@ -314,7 +314,7 @@ void St00_idle_intro_cue_03(TitleCtl *scene) {
  * on the cue's tick 0 (c->f10 == 0) the cued record c->obj gets f09 = 0 and state = 0, so its step
  * starts over. Copies: Title_cue_reset_actor_state_b (slot 31), _c (St00_ruin_exit_scene_cues slot 19). */
 void Title_cue_reset_actor_state(TitleCtl *c) {
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
         PS1_P(StgRec, c->slots[0])->f09 = 0;
         PS1_P(StgRec, c->slots[0])->state = 0;
@@ -326,14 +326,14 @@ void Title_cue_reset_actor_state(TitleCtl *c) {
 void St00_step_title_cue_05_place_actor(TitleCtl *c) {
     StgRec *o = PS1_P(StgRec, c->slots[0]);
 
-    if (c->f10 == 0) { /* formlint: reread `c->f10` x2 cached in a new local of the field's own type would give 14 differing lines */
+    if (c->record_frames == 0) { /* formlint: reread `c->f10` x2 cached in a new local of the field's own type would give 14 differing lines */
         o->f09 = 2;
         ((StgMove *)o)->fix.y = 0xFEF00000;
         o->state = 0;
         ((StgMove *)o)->fix.x = 0;
         ((StgMove *)o)->fix.z = 0xD590000;
     }
-    if (c->f10 == 0x14) {
+    if (c->record_frames == 0x14) {
         o->state = 0;
         o->f09 = 0;
     }
@@ -344,11 +344,11 @@ void St00_step_title_cue_05_place_actor(TitleCtl *c) {
 void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c) {
     StgFx *fx;
 
-    if (c->f10 == 0x1E) { /* formlint: reread `c->f10` x2 cached in a new local of the field's own type would give 4 differing lines, 144 -> 140 B */
+    if (c->record_frames == 0x1E) { /* formlint: reread `c->f10` x2 cached in a new local of the field's own type would give 4 differing lines, 144 -> 140 B */
         PS1_P(StgRec, c->slots[0])->f09 = 3; /* formlint: reread `c->obj` x2 cached in a new local of the field's own type would give 6 differing lines, 144 -> 136 B */
         PS1_P(StgRec, c->slots[0])->state = 0;
     }
-    if (c->f10 == 0x60) {
+    if (c->record_frames == 0x60) {
         fx = (StgFx *)Pool_take_small_effect();
         fx->flag = 1;
         fx->kind = 2;
@@ -371,22 +371,22 @@ void Title_step_intro_cue_07_advance_actor_modes(TitleCtl *scene) {
     StgRec *actor = PS1_P(StgRec, scene->slots[0]);
 
     /* NEEDED: caching scene->f10 changes 21 listing lines (140 -> 132 B). */
-    if (scene->f10 == 0) {
+    if (scene->record_frames == 0) {
         actor->f09 = 4;
         actor->state = 0;
     }
-    if (scene->f10 == 0x78) {
+    if (scene->record_frames == 0x78) {
         D_800A2D0B = 1;
     }
-    if (scene->f10 == 0xD2) {
+    if (scene->record_frames == 0xD2) {
         actor->f09 = 5;
         actor->state = 0;
     }
-    if (scene->f10 == 0x136) {
+    if (scene->record_frames == 0x136) {
         actor->f09 = 7;
         actor->state = 0;
     }
-    if (scene->f10 == 0x172) {
+    if (scene->record_frames == 0x172) {
         PS1_P(StgRec, scene->slots[2])->f09 = 1;
     }
 }
@@ -395,7 +395,7 @@ void Title_step_intro_cue_07_advance_actor_modes(TitleCtl *scene) {
 void St00_step_title_cue_08_lower_actor(TitleCtl *c) {
     StgRec *o = PS1_P(StgRec, c->slots[0]);
 
-    if (c->f10 == 0x32) {
+    if (c->record_frames == 0x32) {
         o->f09 = 8;
         o->state = 0;
         ((StgMove *)o)->fix.y += 0x500000;
@@ -406,7 +406,7 @@ void St00_step_title_cue_08_lower_actor(TitleCtl *c) {
 void St00_step_intro_cue_09_slot2_mode_2(TitleCtl *c) {
     StgRec *o = PS1_P(StgRec, c->slots[2]);
 
-    if (c->f10 == 0x3C) {
+    if (c->record_frames == 0x3C) {
         o->f09 = 2;
         o->state = 0;
     }
@@ -418,7 +418,7 @@ void St00_step_intro_cue_09_slot2_mode_2(TitleCtl *c) {
 void St00_step_title_actor_cues(TitleCtl *ctl) {
     StgPoolSlot *p;
 
-    if (ctl->f10 == 0) {
+    if (ctl->record_frames == 0) {
         p = (StgPoolSlot *)Pool_take_classC0_object();
         p->kind = 1;
         p->f2 = 3;
@@ -438,19 +438,19 @@ void St00_step_title_actor_cues(TitleCtl *ctl) {
         p->f3 = 0;
         p->f5 = 0;
     }
-    if (ctl->f10 == 0x1A) {
+    if (ctl->record_frames == 0x1A) {
         PS1_P(StgRec, ctl->slots[8])->f09 = 1; /* f44 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
         PS1_P(StgRec, ctl->slots[8])->state = 0;
     }
-    if (ctl->f10 == 0x21) {
+    if (ctl->record_frames == 0x21) {
         PS1_P(StgRec, ctl->slots[9])->f09 = 1; /* f48 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
         PS1_P(StgRec, ctl->slots[9])->state = 0;
     }
-    if (ctl->f10 == 0x28) {
+    if (ctl->record_frames == 0x28) {
         PS1_P(StgRec, ctl->slots[7])->f09 = 1; /* f40 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
         PS1_P(StgRec, ctl->slots[7])->state = 0;
     }
-    if (ctl->f10 == 0x31) {
+    if (ctl->record_frames == 0x31) {
         PS1_P(StgRec, ctl->slots[0])->f09 = 9; /* obj read twice: one cached local gives 7 differing lines, 340 -> 332 B (formlint) */
         PS1_P(StgRec, ctl->slots[0])->state = 0;
         D_80122424 = 1;
@@ -459,7 +459,7 @@ void St00_step_title_actor_cues(TitleCtl *ctl) {
 
 /* Title controller: at its counter f10 == 0 bit 1 of the f2C record's f00 is cleared and the object takes f09 = 0xA, state 0. */
 void St00_cue_main_object_mode_A(TitleCtl *c) {
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         PS1_P(StgRec, c->slots[2])->f00 &= 0xFD;
         PS1_P(StgRec, c->slots[0])->f09 = 0xA; /* formlint: reread `c->obj` x2 cached in a new local of the field's own type would give 3 differing lines, 72 -> 64 B */
         PS1_P(StgRec, c->slots[0])->state = 0;
@@ -469,7 +469,7 @@ void St00_cue_main_object_mode_A(TitleCtl *c) {
 /* Title controller, by its counter f10: at 0 the object takes f09 = 0xB, state 0, fix.x = 0, fix.y = 0, f56 = 0; at 1, 0xD and 0x19 the
  * records at f34, f38 and f3C take f09 = 1, state 0; at 0x44 the second object takes f09 = 3, state 0. */
 void St00_cue_scene_object_modes(TitleCtl *c) {
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         StgRec *o = PS1_P(StgRec, c->slots[0]);
         o->f09 = 0xB;
         o->state = 0;
@@ -477,19 +477,19 @@ void St00_cue_scene_object_modes(TitleCtl *c) {
         ((StgMove *)o)->fix.y = 0;
         o->f56 = 0;
     }
-    if (c->f10 == 1) {
+    if (c->record_frames == 1) {
         PS1_P(StgRec, c->slots[4])->f09 = 1; /* formlint: reread `c->f34` x2 cached in a new local of the field's own type would give 6 differing lines, 212 -> 204 B */
         PS1_P(StgRec, c->slots[4])->state = 0;
     }
-    if (c->f10 == 0xD) {
+    if (c->record_frames == 0xD) {
         PS1_P(StgRec, c->slots[5])->f09 = 1; /* formlint: reread `c->f38` x2 cached in a new local of the field's own type would give 6 differing lines, 212 -> 204 B */
         PS1_P(StgRec, c->slots[5])->state = 0;
     }
-    if (c->f10 == 0x19) {
+    if (c->record_frames == 0x19) {
         PS1_P(StgRec, c->slots[6])->f09 = 1; /* formlint: reread `c->f3C` x2 cached in a new local of the field's own type would give 6 differing lines, 212 -> 204 B */
         PS1_P(StgRec, c->slots[6])->state = 0;
     }
-    if (c->f10 == 0x44) {
+    if (c->record_frames == 0x44) {
         PS1_P(StgRec, c->slots[3])->f09 = 3; /* formlint: reread `c->obj2` x2 cached in a new local of the field's own type would give 6 differing lines, 212 -> 204 B */
         PS1_P(StgRec, c->slots[3])->state = 0;
     }
@@ -497,7 +497,7 @@ void St00_cue_scene_object_modes(TitleCtl *c) {
 
 /* Title controller: at its counter 0 the second object takes f09 = 3 and state 0. */
 void St00_title_set_actor2_mode_3(TitleCtl *c) {
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         PS1_P(StgRec, c->slots[3])->f09 = 3; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
         PS1_P(StgRec, c->slots[3])->state = 0;
     }
@@ -506,7 +506,7 @@ void St00_title_set_actor2_mode_3(TitleCtl *c) {
 /* Title controller: at its counter 0 the sprite object takes f09 = 0xC, state 0 and its z moves by 0xC80000. */
 void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c) {
     StgRec *o;
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         o = PS1_P(StgRec, c->slots[0]);
         o->f09 = 0xC;
         o->state = 0;
@@ -519,11 +519,11 @@ void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c) {
 void St00_step_title_sprite_effects(TitleCtl *ctl) {
     StgRec *o;
     StgFx *effect;
-    if (ctl->f10 == 6) {
+    if (ctl->record_frames == 6) {
         D_80122424 = 0;
     }
     /* NEEDED (formlint): f10: caching the timer changes 5 listing lines and size 304 -> 292 B. */
-    if (ctl->f10 < 0x1F) {
+    if (ctl->record_frames < 0x1F) {
         o = PS1_P(StgRec, ctl->slots[0]);
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
@@ -549,7 +549,7 @@ void St00_step_title_sprite_effects(TitleCtl *ctl) {
 /* Slot 31 of the title cue table St00_title_scene_cues: the same code as Title_cue_reset_actor_state (on tick 0
  * the cued record c->obj gets f09 = 0 and state = 0). */
 void Title_cue_reset_actor_state_b(TitleCtl *c) {
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
         PS1_P(StgRec, c->slots[0])->f09 = 0;
         PS1_P(StgRec, c->slots[0])->state = 0;
@@ -558,7 +558,7 @@ void Title_cue_reset_actor_state_b(TitleCtl *c) {
 
 /* Title controller: at its counter f10 == 0 the object takes f09 = 0xB, state 0. */
 void St00_step_intro_cue_13_slot0_mode_B(TitleCtl *c) {
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         PS1_P(StgRec, c->slots[0])->f09 = 0xB; /* formlint: reread `c->obj` x2 cached in a new local of the field's own type would give 6 differing lines, 48 -> 40 B */
         PS1_P(StgRec, c->slots[0])->state = 0;
     }
@@ -595,7 +595,7 @@ void St00_init_title_scene_records(TitleCtl *c) {
     fx->f20 = 0xE00;
     c->f64 = PS1_A(fx);
     St00_title_overlay_enabled = 0;
-    c->fA4 = PS1_A(St00_title_scene_cues);
+    c->script_record = PS1_A(St00_title_scene_cues);
 }
 
 /* If D_80122424 is 1, adds 0x20000 to Camera_motion_pos_y when bit 1 of the halfword at scratchpad 2 is set, else subtracts 0x20000; then, unless
@@ -608,7 +608,7 @@ void St00_step_cue_callback_with_scroll_sway(TitleCtl *c) {
             Camera_motion_pos_y[0] += 0xFFFE0000;
         }
     }
-    if (c->f08 != 0xFF) {
-        PS1_FN(TitleFn, PS1_P(u32, c->fA4)[1])(c);
+    if (c->first_selector != 0xFF) {
+        PS1_FN(TitleFn, PS1_P(u32, c->script_record)[1])(c);
     }
 }

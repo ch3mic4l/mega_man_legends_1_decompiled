@@ -929,10 +929,10 @@ void St04_step_scene_script_table(StgRec *obj) {
         Scene_reset_script_counters();
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St04_script_table_camera_commands);
-        ((StgHdlRec *)obj)->fA4 = PS1_A(St04_script_table_scene_cues);
+        ((StgHdlRec *)obj)->script_record = PS1_A(St04_script_table_scene_cues);
         obj->f06 += 1;
     }
-    entry = PS1_P(StgCueEnt, ((StgHdlRec *)obj)->fA4);
+    entry = PS1_P(StgCueEnt, ((StgHdlRec *)obj)->script_record);
     if (entry->flag != 0xFF) {
         PS1_FN(StgHdlFn, entry->handler)((StgHdlRec *)obj);
     }
@@ -966,7 +966,7 @@ void St04_step_player_message_scene(StgRec *rec) {
             Scene_reset_script_counters();
             Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(St04_player_message_camera_commands);
-            ((StgHdlRec *)rec)->fA4 = PS1_A(St04_player_message_scene_cues);
+            ((StgHdlRec *)rec)->script_record = PS1_A(St04_player_message_scene_cues);
             pl->kind = 3;
             pl->f09 = 1;
             pl->savedFix.x = 0xFFE00000;
@@ -1009,7 +1009,7 @@ void St04_step_player_message_scene(StgRec *rec) {
         break;
     }
     if (rec->f06 != 0) {
-        entry = PS1_P(u8, ((StgHdlRec *)rec)->fA4);
+        entry = PS1_P(u8, ((StgHdlRec *)rec)->script_record);
         /* PS1-layout: a table entry is 8 bytes, its kind byte at 0 (0xFF ends the table) and the handler address at 4 */
         if (entry[0] != 0xFF) {
             PS1_FN(StgHdlFn, *(u32 *)(entry + 4))((StgHdlRec *)rec); /* PS1-layout */

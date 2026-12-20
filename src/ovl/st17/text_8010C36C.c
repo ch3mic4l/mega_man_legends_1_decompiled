@@ -140,12 +140,12 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
         /* NEEDED (formlint plain variants): reread scene->f10 x2 cached in a new local of the field's own type: 16 differing
          * lines, size 820 -> 816 B.
          */
-        if (scene->f10 & 8) {
+        if (scene->record_frames & 8) {
             record->rot_z = record->rot_z + 0xA;
         } else {
             record->rot_z = record->rot_z - 0xA;
         }
-        if (scene->f10 == 0x5A) {
+        if (scene->record_frames == 0x5A) {
             record->vel_x = -0x14;
             record->vel_y = 0x40;
             record->accel_y = 4;

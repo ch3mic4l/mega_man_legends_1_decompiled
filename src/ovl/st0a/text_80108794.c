@@ -858,7 +858,7 @@ void Stg_turning_actor_update(u8 *h) { /* the type St0a_turning_actor_handlers i
             rec->f15E = 0x7FFF;
         }
     }
-    if (Scene_work.f00 == 0) {
+    if (Scene_work.active == 0) {
         PS1_FN(StgFn, St0a_turning_actor_mode_handlers[rec->f09])(rec);
     }
     Actor_anim_step_pose(rec);

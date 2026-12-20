@@ -615,7 +615,7 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
     PL_WORK *player = (PL_WORK *)Player_work;
     s32 turn;
 
-    if (scene->f00 == 0) {
+    if (scene->active == 0) {
         actor->f08 = 0xA;
     }
     switch (actor->f08) {
@@ -637,14 +637,14 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
         }
         break;
     case 3:
-        if (scene->f09 == 1) {
+        if (scene->second_selector == 1) {
             actor->f56 = ((u16)actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64)) & 0xFFF;
         } else {
             actor->f08 = actor->f08 + 1;
         }
         break;
     case 4:
-        if (scene->f09 == 3) {
+        if (scene->second_selector == 3) {
             actor->pos.x = 0xA0;
             actor->pos.z = -0x12C;
             actor->f56 = 0x700;
@@ -652,7 +652,7 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
         }
         break;
     case 5:
-        if (scene->f09 == 5) {
+        if (scene->second_selector == 5) {
             actor->f08 = actor->f08 + 1;
         }
         break;

@@ -67,12 +67,12 @@ void Flutter_step_ending_departure(StgRec *obj) {
     }
     case 2:
         if (Cd_is_reading() != 0) {
-            ((StgStepHdl *)obj)->f0C = 0x14;
+            ((StgStepHdl *)obj)->countdown = 0x14;
             obj->f04++;
         }
         break;
     case 3:
-        if (--((StgStepHdl *)obj)->f0C == 0) {
+        if (--((StgStepHdl *)obj)->countdown == 0) {
             Fade_start_task(2);
             obj->f04++;
         }
@@ -82,7 +82,7 @@ void Flutter_step_ending_departure(StgRec *obj) {
         obj->f04++;
         /* fall through */
     case 5:
-        if ((Fade_timer == 0) && (*PS1_P(u8, ((StgHdlRec *)obj)->fA4) == 0xFF)) {
+        if ((Fade_timer == 0) && (*PS1_P(u8, ((StgHdlRec *)obj)->script_record) == 0xFF)) {
             Fade_start_task(0xB);
             obj->f04++;
         }

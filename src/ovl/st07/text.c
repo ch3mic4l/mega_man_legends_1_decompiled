@@ -219,10 +219,10 @@ void Title_step_intro_load(TitleCtl *c) {
     case 0:
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St07_title_intro_load_camera_commands);
-        c->fA4 = PS1_A(St07_title_intro_load_cue_rows);
+        c->script_record = PS1_A(St07_title_intro_load_cue_rows);
         c->f0A = 0x80;
         c->f0B = 0;
-        c->f0C = 0;
+        c->countdown = 0;
         Scene_spawn_record(St07_title_intro_spawn_record);
         i = 0;
         j = 0;
@@ -240,20 +240,20 @@ void Title_step_intro_load(TitleCtl *c) {
         c->sub++;
         break;
     case 1:
-        PS1_FN(TitleFn, PS1_P(u32, c->fA4)[1])(c);
+        PS1_FN(TitleFn, PS1_P(u32, c->script_record)[1])(c);
         if (Cd_is_reading() != 0) {
             c->sub++;
         }
         break;
     case 2:
-        PS1_FN(TitleFn, PS1_P(u32, c->fA4)[1])(c);
+        PS1_FN(TitleFn, PS1_P(u32, c->script_record)[1])(c);
         if (c->f0B == 0xA) {
             Fade_start_task(2);
         }
         if (c->f0B == 0x1E) {
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(St07_title_intro_confirm_camera_commands);
-            c->fA4 = PS1_A(St07_title_intro_confirm_cue_rows);
+            c->script_record = PS1_A(St07_title_intro_confirm_cue_rows);
             c->state = 1;
             c->sub = 0;
         }
@@ -276,14 +276,14 @@ extern s16 Fade_timer;
 void Title_wait_intro_confirm(TitleCtl *c) {
     switch (c->sub) {
     case 0:
-        PS1_FN(TitleFn, PS1_P(u32, c->fA4)[1])(c);
+        PS1_FN(TitleFn, PS1_P(u32, c->script_record)[1])(c);
         if (Fade_timer == 0) {
             c->f0A &= 0x7F;
             c->sub++;
         }
         break;
     case 1:
-        if (c->f08 == 0xFF) {
+        if (c->first_selector == 0xFF) {
             Fade_start_task(0x14);
             c->state = 2;
             c->sub = 0;
@@ -291,7 +291,7 @@ void Title_wait_intro_confirm(TitleCtl *c) {
         } else {
             u8 flags; /* the flags byte +0x0A, read once after the handler (formlint: as s32 or u32, 19 differing lines) */
 
-            PS1_FN(TitleFn, PS1_P(u32, c->fA4)[1])(c);
+            PS1_FN(TitleFn, PS1_P(u32, c->script_record)[1])(c);
             flags = c->f0A;
             if ((flags & 1) && !(flags & 0x80)) {
                 Fade_start_task(0xA);
@@ -339,7 +339,7 @@ void Title_handoff_game_task(TitleCtl *title) {
         D_800A395C = 1;
         Camera_reset_to_player();
         ((u8 *)D_800C1B92)[0] &= 0x7F;
-        title->f00 = 0;
+        title->active = 0;
         D_80098AA9 = 0;
         Title_task_rec[0]++;
         Thread_request_reopen(Title_run_task);
@@ -369,7 +369,7 @@ extern s8 D_800BBAC8[], D_800BBB38[], D_800BBC18[]; /* A title controller handle
 /* At counter zero clears record 0 and selects mode 3 for title records 1, 3 and 7. */
 void Title_set_record_modes(StgHdlRec *h) {
     TitleCtl *c = (TitleCtl *)h;
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         D_800BBA90[0] = 0;
         D_800BBAC8[0] = 3;
         D_800BBB38[0] = 3;
@@ -390,11 +390,11 @@ void Title_spawn_four_effects(StgHdlRec *h) {
     StgFx *fx;
 
     i = 0;
-    if (c->f10 == 0) { /* NEEDED: `c->f10` is read again at each of its 2 uses, as the original does: a local for it changes 3 differing lines, size 216 -> 212 B */
+    if (c->record_frames == 0) { /* NEEDED: `c->f10` is read again at each of its 2 uses, as the original does: a local for it changes 3 differing lines, size 216 -> 212 B */
         D_800BBB38[0] = 0;
         D_800BBC18[0] = 0;
     }
-    if (c->f10 == 0x82) {
+    if (c->record_frames == 0x82) {
         do {
             fx = (StgFx *)Pool_take_small_effect();
             k = i;
@@ -427,7 +427,7 @@ void Title_load_record_group_1(StgHdlRec *h) {
     s32 i;
     u8 *p;
 
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         i = 1;
         p = St07_title_group_1_spawn_records;
         Pool_defer_class20_free(PS1_P(u8, c->slots[0]));
@@ -456,7 +456,7 @@ void Title_load_record_group_2(StgHdlRec *h) {
     u8 *p;
     StgFx *fx;
 
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         for (i = 0; i < 3; i++) {
             Pool_defer_class20_free(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[i])); /* PS1-layout: the words at +0x24, +0x28, +0x2C */
         }
@@ -472,7 +472,7 @@ void Title_load_record_group_2(StgHdlRec *h) {
         } while (i < 7);
         Stg_request_stage_7_entry(2);
     }
-    if (c->f10 == 0x82) {
+    if (c->record_frames == 0x82) {
         fx = (StgFx *)Pool_take_small_effect();
         fx->flag = 1;
         fx->kind = 8;
@@ -509,7 +509,7 @@ void Title_load_record_group_3(StgHdlRec *h) {
     s32 i;
     u8 *p;
 
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         for (i = 0; i < 3; i++) {
             Pool_defer_class20_free(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[i])); /* PS1-layout: the words at +0x24, +0x28, +0x2C */
         }
@@ -536,7 +536,7 @@ void Title_load_record_group_4(StgHdlRec *h) {
     s32 i;
     u8 *p;
 
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         for (i = 0; i < 5; i++) {
             Pool_defer_class20_free(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[i])); /* PS1-layout: the words at +0x24..+0x34 */
         }
@@ -566,7 +566,7 @@ void Title_load_record_group_5(StgHdlRec *h) {
     s32 i;
     u8 *p;
 
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         i = 15;
         Pool_defer_class20_free(PS1_P(u8, c->slots[0]));
         Pool_defer_class20_free(PS1_P(u8, c->slots[1]));
@@ -889,7 +889,7 @@ void Title_load_scene_records(TitleCtl *c) {
     i = 0;
     p = St07_title_scene_spawn_records;
     D_800BC7F0 = PS1_A(St07_title_scene_camera_commands);
-    c->fA4 = PS1_A(St07_title_scene_cue_rows);
+    c->script_record = PS1_A(St07_title_scene_cue_rows);
     do {
         Scene_spawn_record(p);
         i += 1;
@@ -900,8 +900,8 @@ void Title_load_scene_records(TitleCtl *c) {
 /* Unless f08 == 0xFF: calls the code address at word [1] of the table at fA4, with h. */
 /* Proposed Title_step_callback. Calls callback word 1 at fA4 unless the descriptor byte f08 is 0xFF. */
 void Stg_run_row_handler(StgHdlRec *h) {
-    if (h->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
+    if (h->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, h->script_record)[1])(h);
     }
 }
 
@@ -934,13 +934,13 @@ void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
         break;
     case 1:
         if (Cd_is_reading() != 0) {
-            scene->f0C = 0x19;
+            scene->countdown = 0x19;
             scene->state++;
         }
         break;
     case 2:
-        scene->f0C--;
-        if (scene->f0C == 0) {
+        scene->countdown--;
+        if (scene->countdown == 0) {
             Fade_start_task(2);
             scene->state++;
         }
@@ -951,7 +951,7 @@ void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
         /* fallthrough */
     case 4:
         if (Fade_timer == 0) {
-            if (*PS1_P(u8, scene->fA4) == 0xFF || Scene_check_skip_request() != 0) {
+            if (*PS1_P(u8, scene->script_record) == 0xFF || Scene_check_skip_request() != 0) {
                 Fade_start_task(0xA);
                 scene->state++;
             }
@@ -977,7 +977,7 @@ void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
             D_800C3562 = 0;
             D_800C356D[0] = 0;
             D_800C3570 = 2;
-            scene->f00 = 0;
+            scene->active = 0;
             Cd_enqueue_2(0, 1, 0);
             player->f00 |= 1;
             Actor_work_clear((u8 *)player);
@@ -1132,16 +1132,16 @@ void Title_step_fx_mode_7(StgHdlRec *h) {
 void Title_step_actor_modes_3_4(StgHdlRec *h) {
     u8 *obj;
 
-    if (((TitleCtl *)h)->f10 == 0) {
+    if (((TitleCtl *)h)->record_frames == 0) {
         obj = PS1_P(u8, ((TitleCtl *)h)->slots[2]);
         obj[0xC] = 0;
     }
-    if (((TitleCtl *)h)->f10 == 0x1E) {
+    if (((TitleCtl *)h)->record_frames == 0x1E) {
         obj = PS1_P(u8, ((TitleCtl *)h)->slots[2]);
         obj[9] = 3;
         obj[0xA] = 0;
     }
-    if (((TitleCtl *)h)->f10 == 0x140) {
+    if (((TitleCtl *)h)->record_frames == 0x140) {
         obj = PS1_P(u8, ((TitleCtl *)h)->slots[2]);
         obj[9] = 4;
         obj[0xA] = 0;
@@ -1281,7 +1281,7 @@ void Title_load_scene_records_alt(TitleCtl *c) {
     i = 0;
     p = St07_title_alt_scene_spawn_records;
     D_800BC7F0 = PS1_A(St07_title_alt_scene_camera_commands);
-    c->fA4 = PS1_A(St07_title_alt_scene_cue_rows);
+    c->script_record = PS1_A(St07_title_alt_scene_cue_rows);
     do {
         Scene_spawn_record(p);
         i += 1;
@@ -1292,8 +1292,8 @@ void Title_load_scene_records_alt(TitleCtl *c) {
 /* Same body as Stg_run_row_handler: unless f08 == 0xFF, calls the code address at word [1] of the table at fA4, with h. */
 /* Proposed Title_step_callback. Calls callback word 1 at fA4 unless f08 is 0xFF, as Stg_run_row_handler. */
 void Stg_run_row_handler_b(StgHdlRec *h) {
-    if (h->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
+    if (h->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, h->script_record)[1])(h);
     }
 }
 
@@ -1317,13 +1317,13 @@ void Title_step_scene_54_exit(TitleCtl *c) {
         break;
     case 1:
         if (Cd_is_reading() != 0) {
-            c->f0C = 0x19;
+            c->countdown = 0x19;
             c->state++;
         }
         break;
     case 2:
-        c->f0C--;
-        if (c->f0C == 0) {
+        c->countdown--;
+        if (c->countdown == 0) {
             Fade_start_task(2);
             c->state++;
         }
@@ -1334,7 +1334,7 @@ void Title_step_scene_54_exit(TitleCtl *c) {
         /* fallthrough */
     case 4:
         if (Fade_timer == 0) {
-            if (*PS1_P(u8, c->fA4) == 0xFF || Scene_check_skip_request() != 0) {
+            if (*PS1_P(u8, c->script_record) == 0xFF || Scene_check_skip_request() != 0) {
                 Fade_start_task(0xA);
                 c->state++;
             }
@@ -1355,7 +1355,7 @@ void Title_step_scene_54_exit(TitleCtl *c) {
             D_800C356D[0] = 0;
             D_800C3571 = 0xFF;
             D_800C3570 = 2;
-            c->f00 = 0;
+            c->active = 0;
             Cd_enqueue_2(0, 1, 0);
             pl->f00 |= 1;
             Actor_work_clear((u8 *)Player_work); /* reloaded, as above */

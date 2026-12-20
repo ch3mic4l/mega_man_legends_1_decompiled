@@ -832,7 +832,7 @@ void St19_start_cd_scene(StgRec *r) {
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         r->f0B = 0;
         D_800BC7F0 = PS1_A(&D_8011856C);
-        ((StgHdlRec *)r)->fA4 = PS1_A(&D_80118D98);
+        ((StgHdlRec *)r)->script_record = PS1_A(&D_80118D98);
         Scene_spawn_record(&St19_scene_spawn_pair[0]);
         Scene_spawn_record(&St19_scene_spawn_pair[0x14]);
         r->f05++;
@@ -869,7 +869,7 @@ void St19_start_cd_scene(StgRec *r) {
         if (Cd_is_reading() != 0) {
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(&D_801185BC);
-            ((StgHdlRec *)r)->fA4 = PS1_A(&D_80118DA8);
+            ((StgHdlRec *)r)->script_record = PS1_A(&D_80118DA8);
             r->f05 = 0;
             r->f06 = 0;
             r->f07 = 0;
@@ -897,7 +897,7 @@ void St19_run_scene_script(StgRec *rec) {
     if (rec->f08 == 0xFF) {
         code = 0xA;
     } else {
-        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)rec)->fA4)[1])((StgHdlRec *)rec);
+        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)rec)->script_record)[1])((StgHdlRec *)rec);
         if (Scene_check_skip_request() == 0 && rec->state != 1) {
             goto skip_reset;
         }

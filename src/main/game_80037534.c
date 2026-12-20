@@ -695,7 +695,7 @@ void Camera_scene_step(void) {
     switch (Camera_work.follow_state) {
     case 0:
         if (cam->ticks >= 0) {
-            if (Scene_work.f00 == 0) {
+            if (Scene_work.active == 0) {
                 if (PS1_GET_HALF_PAIR_WORD(Player_work_pos[0], D_800B51C6[0]) != PS1_GET_HALF_PAIR_WORD(Player_work_pos2[0], Player_work_pos2[1]) || D_800B51C8[0] != D_800B51E0[0]) {
                     cam->target.w[0] = Player_work_pos[0];
                     cam->target.w[1] = D_800B51C6[0] - cam->height;

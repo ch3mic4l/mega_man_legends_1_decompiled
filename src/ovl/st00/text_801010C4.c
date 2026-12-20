@@ -184,12 +184,12 @@ void St00_step_scene_01(TitleCtl *ctl) {
         return;
     case 3:
         if (Cd_is_reading() != 0) {
-            ctl->f0C = 0x37;
+            ctl->countdown = 0x37;
             ctl->state++;
         }
         return;
     case 4:
-        if (--ctl->f0C == 0) {
+        if (--ctl->countdown == 0) {
             ctl->state++;
             Fade_start_task(2);
         }
@@ -203,7 +203,7 @@ void St00_step_scene_01(TitleCtl *ctl) {
         Camera_step_scene_script();
         Scene_step_script_record();
         if (Fade_timer == 0) {
-            if ((ctl->f09 == 0x13 && ctl->f10 == 0x2C) || Scene_check_skip_request() != 0) {
+            if ((ctl->second_selector == 0x13 && ctl->record_frames == 0x2C) || Scene_check_skip_request() != 0) {
                 Fade_start_task(10);
                 ctl->state++;
             }
@@ -227,7 +227,7 @@ void St00_step_scene_01(TitleCtl *ctl) {
             Sce_flag_clear(0x604);
             ((PL_WORK *)Player_work)->f00 |= 1;
             Actor_work_clear(Player_work);
-            ctl->f00 = 0;
+            ctl->active = 0;
             Cd_enqueue_2(0, 1, 0);
         }
         break;
@@ -249,31 +249,31 @@ void Title_step_cue_00_timed_actor_modes(TitleCtl *c) {
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
 
     /* NEEDED (formlint): caching f10 changes 23 lines, 184 -> 168 B. */
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         obj->f15E = 0x2108;
     }
-    if (c->f10 == 0x14A) {
+    if (c->record_frames == 0x14A) {
         StgRec *a = PS1_P(StgRec, c->slots[2]); /* NEEDED (formlint): caching f2C changes 35 lines, 184 -> 176 B; caching obj2 changes 37 lines, 184 -> 172 B. */
         StgRec *b = PS1_P(StgRec, c->slots[3]);
 
         b->f0C = 1;
         a->f0C = 1;
     }
-    if (c->f10 == 0x1AE) {
+    if (c->record_frames == 0x1AE) {
         obj->f09 = 1;
         obj->state = 0;
     }
-    if (c->f10 == 0x1B8) {
+    if (c->record_frames == 0x1B8) {
         obj->f0B = 1;
     }
-    if (c->f10 == 0x1EF) {
+    if (c->record_frames == 0x1EF) {
         StgRec *a = PS1_P(StgRec, c->slots[2]); /* NEEDED (formlint): caching f2C changes 35 lines, 184 -> 176 B; caching obj2 changes 37 lines, 184 -> 172 B. */
         StgRec *b = PS1_P(StgRec, c->slots[3]);
 
         b->f0C = 2;
         a->f0C = 2;
     }
-    if (c->f10 == 0x219) {
+    if (c->record_frames == 0x219) {
         obj->f09 = 2;
         obj->state = 0;
     }
@@ -287,13 +287,13 @@ void Title_step_cue_01_actor_modes(TitleCtl *c) {
     StgRec *a; /* both records are loaded (f2C first) before the stores, as in the original; direct stores change the load order */
     StgRec *b;
 
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         /* c->obj is re-read for each store, as in the original; caching it shrinks the function (112 -> 100 bytes) */
         PS1_P(StgRec, c->slots[1])->f00 |= 2;
         PS1_P(StgRec, c->slots[0])->f09 = 3;
         PS1_P(StgRec, c->slots[0])->state = 0;
     }
-    if (c->f10 == 0x82) {
+    if (c->record_frames == 0x82) {
         a = PS1_P(StgRec, c->slots[2]);
         b = PS1_P(StgRec, c->slots[3]);
         b->f0C = 1;
@@ -304,7 +304,7 @@ void Title_step_cue_01_actor_modes(TitleCtl *c) {
 
 /* Title controller: at its counter 0 the object takes f09 = 4 and state 0. */
 void St00_step_scene2_cue_02_slot0_mode_4(TitleCtl *c) {
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         PS1_P(StgRec, c->slots[0])->f09 = 4; /* the field is re-read at each use, as in St00_step_scene2_cue_03_slot0_mode_5 below */
         PS1_P(StgRec, c->slots[0])->state = 0;
     }
@@ -312,7 +312,7 @@ void St00_step_scene2_cue_02_slot0_mode_4(TitleCtl *c) {
 
 /* Title controller: at its counter 0 the sprite object takes f09 = 5 and state 0. */
 void St00_step_scene2_cue_03_slot0_mode_5(TitleCtl *c) {
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         PS1_P(StgRec, c->slots[0])->f09 = 5; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
         PS1_P(StgRec, c->slots[0])->state = 0;
     }
@@ -323,7 +323,7 @@ void St00_step_scene2_cue_03_slot0_mode_5(TitleCtl *c) {
 void Title_step_cue_04_position_actor(TitleCtl *scene) {
     StgRec *actor;
 
-    if (scene->f10 == 0) {
+    if (scene->record_frames == 0) {
         actor = PS1_P(StgRec, scene->slots[1]);
         actor->f1C = 0x01F40000;
         actor->f20 = 0xE3FF0000;
@@ -338,7 +338,7 @@ void Title_step_cue_04_position_actor(TitleCtl *scene) {
 void Title_step_cue_05_spawn_effect(TitleCtl *scene) {
     StgFx *effect;
 
-    if (scene->f10 == 0) {
+    if (scene->record_frames == 0) {
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != 0) {
             effect->flag = 1;
@@ -356,7 +356,7 @@ void Title_step_cue_05_spawn_effect(TitleCtl *scene) {
 
 /* Title controller: at its counter 0 the object takes f09 = 6 and state 0. */
 void St00_cue_actor_mode_6(TitleCtl *c) {
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
         PS1_P(StgRec, c->slots[0])->f09 = 6;
         PS1_P(StgRec, c->slots[0])->state = 0;
@@ -369,13 +369,13 @@ void Title_step_cue_07_turn_and_advance_actors(TitleCtl *scene) {
     StgRec *actor;
 
     /* NEEDED: caching scene->f10 changes 6 listing lines (80 -> 76 B). */
-    if (scene->f10 == 0) {
+    if (scene->record_frames == 0) {
         actor = PS1_P(StgRec, scene->slots[0]);
         actor->f56 = 0x800;
         actor->f09 = 7;
         actor->state = 0;
     }
-    if (scene->f10 == 0x2D) {
+    if (scene->record_frames == 0x2D) {
         actor = PS1_P(StgRec, scene->slots[1]);
         actor->f09 = 1;
         actor->state = 0;
@@ -391,7 +391,7 @@ void St00_idle_scene2_cue_08(TitleCtl *scene) {}
 void St00_cue_set_actor_modes_8_and_0(TitleCtl *c) {
     StgRec *obj;
 
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         obj = PS1_P(StgRec, c->slots[0]);
         obj->f09 = 8;
         obj->state = 0;
@@ -427,7 +427,7 @@ void func_80101678(void) {
 
 /* Title controller: at its counter 0x1E the object takes f09 = 9 and state 0. */
 void St00_cue_main_object_mode_9_at_1E(TitleCtl *c) {
-    if (c->f10 == 0x1E) {
+    if (c->record_frames == 0x1E) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
         PS1_P(StgRec, c->slots[0])->f09 = 9;
         PS1_P(StgRec, c->slots[0])->state = 0;
@@ -439,12 +439,12 @@ void St00_cue_main_object_mode_9_at_1E(TitleCtl *c) {
 void St00_step_scene2_cue_0F_slot1_modes_3_and_0(TitleCtl *c) {
     StgRec *o = PS1_P(StgRec, c->slots[1]);
 
-    if (c->f10 == 0) { /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
+    if (c->record_frames == 0) { /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
         o->f09 = 3;
         o->state = 0;
         o->f24 = 0;
     }
-    if (c->f10 == 0x3C) {
+    if (c->record_frames == 0x3C) {
         o->f09 = 0;
         o->state = 0;
     }
@@ -457,7 +457,7 @@ void St00_spawn_drifting_effect_at_angles(StgPos *src, s16 ang_x, s16 ang_y);
 void Title_spawn_drifting_effect_pair(TitleCtl *scene) {
     StgPos position;
 
-    if (scene->f10 == 0) {
+    if (scene->record_frames == 0) {
         position.x = 0x260;
         position.y = -0x1D70;
         position.z = -0xF0;
@@ -492,7 +492,7 @@ void St00_idle_scene2_cue_12(TitleCtl *scene) {
 void Title_step_cue_13_actor_modes(TitleCtl *scene) {
     StgRec *slot4_actor;
 
-    if (scene->f10 == 0x3C) {
+    if (scene->record_frames == 0x3C) {
         /* NEEDED: caching scene->obj changes 3 listing lines (84 -> 76 B). */
         PS1_P(StgRec, scene->slots[0])->f09 = 0xB;
         PS1_P(StgRec, scene->slots[0])->state = 0;
@@ -505,14 +505,14 @@ void Title_step_cue_13_actor_modes(TitleCtl *scene) {
 
 /* Title controller: at its counter 0 the word at 0x24 of the third object is set to 0xFE400000. */
 void St00_step_scene2_cue_14_set_slot1_z(TitleCtl *c) {
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         PS1_P(StgRec, c->slots[1])->f24 = 0xFE400000;
     }
 }
 
 /* Title controller: at its counter 0 the record f28 takes f09 = 2 and state 0. */
 void St00_step_scene2_cue_15_slot1_mode_2(TitleCtl *c) {
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
         PS1_P(StgRec, c->slots[1])->f09 = 2;
         PS1_P(StgRec, c->slots[1])->state = 0;
@@ -528,7 +528,7 @@ void St00_idle_scene2_cue_16(TitleCtl *scene) {
 /* On the first frame of cue 0x17, reset slot 1 to mode and
  * state 0, and set the state of slot 4 to 2. */
 void Title_step_cue_17_reset_actor_states(TitleCtl *scene) {
-    if (scene->f10 == 0) {
+    if (scene->record_frames == 0) {
         PS1_P(StgRec, scene->slots[1])->f09 = 0; /* NEEDED: caching scene->f28 changes 2 listing lines (60 -> 52 B) */
         PS1_P(StgRec, scene->slots[1])->state = 0;
         PS1_P(StgRec, scene->slots[4])->state = 2;
@@ -561,16 +561,16 @@ void St00_init_scene_camera_and_records(TitleCtl *c) {
         i += 1;
         p += 0x14;
     } while (i < 0xE);
-    c->fA4 = PS1_A(St00_second_scene_cues);
+    c->script_record = PS1_A(St00_second_scene_cues);
 }
 
 
 /* When the byte f08 is not 0xFF: calls the code address held in the word at +4 of the callback
  * record at cb, passing the controller. */
 void Stg_run_row_handler(TitleCtl *c) {
-    if (c->f08 != 0xFF) {
+    if (c->first_selector != 0xFF) {
         /* the per-frame code address is word 1 of the callback record at c->cb */
-        PS1_FN(TitleFn, *(u32 *)((u8 *)PS1_P(u8, c->fA4) + 4) /* PS1-layout */)(c);
+        PS1_FN(TitleFn, *(u32 *)((u8 *)PS1_P(u8, c->script_record) + 4) /* PS1-layout */)(c);
     }
 }
 
@@ -606,12 +606,12 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
         return;
     case 3:
         if (Cd_is_reading() != 0) {
-            ctl->f0C = 0x1E;
+            ctl->countdown = 0x1E;
             ctl->state++;
         }
         return;
     case 4:
-        if (--ctl->f0C == 0) {
+        if (--ctl->countdown == 0) {
             Fade_start_task(2);
             ctl->state++;
         }
@@ -621,7 +621,7 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
         ctl->state++;
         return;
     case 6:
-        if (Fade_timer == 0 && (Scene_check_skip_request() != 0 || ctl->f08 == 0xFF)) {
+        if (Fade_timer == 0 && (Scene_check_skip_request() != 0 || ctl->first_selector == 0xFF)) {
             Fade_start_task(10);
             ctl->state++;
         }
@@ -642,7 +642,7 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
             D_800C3571[0] = 0xFF;
             *(u8 *)D_800C3570 = 0xFF; /* u8 view: the plain s8 store loads -1 into a second register (12 differing lines) */
             Sce_flag_clear(0x605);
-            ctl->f00 = 0;
+            ctl->active = 0;
             Cd_enqueue_2(0, 1, 0);
             Actor_work_clear(Player_work);
         }
@@ -654,7 +654,7 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
 
 /* Title controller: at its counter 0xF the record f28 takes f09 = 1 and state 0. */
 void St00_cue_set_actor_mode_1(TitleCtl *c) {
-    if (c->f10 == 0xF) {
+    if (c->record_frames == 0xF) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
         PS1_P(StgRec, c->slots[1])->f09 = 1;
         PS1_P(StgRec, c->slots[1])->state = 0;
@@ -681,11 +681,11 @@ void Stg_ruin_scene_spawn_effects(TitleCtl *ctl) {
     u16 base_z = target->pos.z;
     s16 spawn_pos[3];
 
-    if (ctl->f10 == 0) {
+    if (ctl->record_frames == 0) {
         PS1_P(StgRec, ctl->slots[1])->f09 = 3;
         PS1_P(StgRec, ctl->slots[1])->state = 0;
     }
-    if (ctl->f10 == 0xE6) {
+    if (ctl->record_frames == 0xE6) {
         spawn_pos[0] = base_x - 0x40;
         spawn_pos[1] = base_y - 0x174;
         spawn_pos[2] = base_z + 0x58;
@@ -695,19 +695,19 @@ void Stg_ruin_scene_spawn_effects(TitleCtl *ctl) {
         spawn_pos[2] = -0x384;
         St00_ruin_fixed_emitter = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
-    if (ctl->f10 == 0xF0) {
+    if (ctl->record_frames == 0xF0) {
         spawn_pos[0] = base_x + 0x7E;
         spawn_pos[1] = base_y - 0x180;
         spawn_pos[2] = base_z + 0x28;
         St00_ruin_target_emitter_F0 = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
-    if (ctl->f10 == 0xF5) {
+    if (ctl->record_frames == 0xF5) {
         spawn_pos[0] = base_x + 0x38;
         spawn_pos[1] = base_y - 0xE8;
         spawn_pos[2] = base_z + 0x78;
         St00_ruin_target_emitter_F5 = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
-    if (ctl->f10 == 0x104) {
+    if (ctl->record_frames == 0x104) {
         spawn_pos[0] = base_x - 0x28;
         spawn_pos[1] = base_y - 0x128;
         spawn_pos[2] = base_z + 0xC4;
@@ -732,7 +732,7 @@ void St00_cue_set_actor_byte_128(TitleCtl *c) {
 
 /* Title controller: at its counter 0 the sprite object takes f09 = 1 and state 0. */
 void St00_step_ruin_scene_cue_slot0_mode_1(TitleCtl *c) {
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         PS1_P(StgRec, c->slots[0])->f09 = 1; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
         PS1_P(StgRec, c->slots[0])->state = 0;
     }
@@ -749,7 +749,7 @@ void St00_idle_ruin_scene_cue_03_group1(TitleCtl *scene) {
 void Stg_ruin_scene_replace_effects(TitleCtl *ctl) {
     StgFx *fx;
 
-    if (ctl->f10 == 0) {
+    if (ctl->record_frames == 0) {
         /* NEEDED: the original reloads ctl->f28 for both stores. Caching the field shrinks 268 -> 260 B (formlint). */
         PS1_P(StgRec, ctl->slots[1])->f09 = 0;
         PS1_P(StgRec, ctl->slots[1])->state = 0;
@@ -762,7 +762,7 @@ void Stg_ruin_scene_replace_effects(TitleCtl *ctl) {
         Pool_release_small_effect(PS1_P(u8, St00_ruin_target_emitter_104));
         Pool_release_small_effect(PS1_P(u8, St00_ruin_fixed_emitter));
     }
-    if (ctl->f10 == 0x3C) {
+    if (ctl->record_frames == 0x3C) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != 0) {
             fx->flag = 1;
@@ -783,7 +783,7 @@ void Pool_apply_flags(s32 a, s32 b);
 /* Title controller: at its counter 0 the record f28 takes f09 = 2 and state 0, its byte f128 is set to 0xD, and
  * Pool_apply_flags(0x40, 0x80) is called. */
 void St00_step_ruin_scene_cue_slot1_mode_2_pool_flags(TitleCtl *c) {
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         /* c->f28 is re-read for each store, as in the original; caching it in the condition shrinks the function (84 -> 72 bytes) */
         PS1_P(StgRec, c->slots[1])->f09 = 2;
         PS1_P(StgRec, c->slots[1])->state = 0;
@@ -795,7 +795,7 @@ void St00_step_ruin_scene_cue_slot1_mode_2_pool_flags(TitleCtl *c) {
 /* Slot 19 of the cue table St00_ruin_exit_scene_cues (installed below as the callback table): the same code as
  * Title_cue_reset_actor_state (on tick 0 the cued record c->obj gets f09 = 0 and state = 0). */
 void Title_cue_reset_actor_state_c(TitleCtl *c) {
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
         PS1_P(StgRec, c->slots[0])->f09 = 0;
         PS1_P(StgRec, c->slots[0])->state = 0;
@@ -828,19 +828,19 @@ void St00_setup_ruin_exit_scene(TitleCtl *c) {
     D_800C3588 = 2;
     Scene_spawn_record(St00_ruin_exit_spawn_records);
     Scene_spawn_record(St00_ruin_exit_spawn_records + 0x14);
-    c->fA4 = PS1_A(St00_ruin_exit_scene_cues);
+    c->script_record = PS1_A(St00_ruin_exit_scene_cues);
     c->f0B = 0;
     c->f0A = 0;
-    c->f0C = 0;
+    c->countdown = 0;
 }
 
 
 /* When the byte f08 is not 0xFF: calls the code address held in the word at +4 of the callback
  * record at cb, passing the controller. */
 void Stg_run_row_handler_b(TitleCtl *c) {
-    if (c->f08 != 0xFF) {
+    if (c->first_selector != 0xFF) {
         /* the per-frame code address is word 1 of the callback record at c->cb */
-        PS1_FN(TitleFn, *(u32 *)((u8 *)PS1_P(u8, c->fA4) + 4) /* PS1-layout */)(c);
+        PS1_FN(TitleFn, *(u32 *)((u8 *)PS1_P(u8, c->script_record) + 4) /* PS1-layout */)(c);
     }
 }
 
@@ -871,12 +871,12 @@ void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
         return;
     case 2:
         if (Cd_is_reading() != 0) {
-            ctl->f0C = 0x1E;
+            ctl->countdown = 0x1E;
             ctl->state++;
         }
         return;
     case 3:
-        if (--ctl->f0C == 0) {
+        if (--ctl->countdown == 0) {
             ctl->state++;
         }
         return;
@@ -885,7 +885,7 @@ void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
         ctl->state++;
         /* fallthrough */
     case 5:
-        if (Fade_timer == 0 && (ctl->f08 == 0xFF || Scene_check_skip_request() != 0)) {
+        if (Fade_timer == 0 && (ctl->first_selector == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(10);
             ctl->state++;
         }
@@ -907,7 +907,7 @@ void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
             D_800C3571[0] = 0xFF;
             *(u8 *)D_800C3570 = 0xFF; /* u8 view: the plain s8 store loads -1 into a second register (11 differing lines) */
             Sce_flag_clear(0x606);
-            ctl->f00 = 0;
+            ctl->active = 0;
             Cd_enqueue_2(0, 1, 0);
             ((PL_WORK *)Player_work)->f00 |= 1;
             Actor_work_clear(Player_work);

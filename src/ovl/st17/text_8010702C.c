@@ -108,7 +108,7 @@ void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
         break;
     }
     t->frame += 1;
-    switch (Scene_work.f10) { /* the arms with identical bodies (0x1E, 0x37, 0x91) are separate blocks in the original: merged, cc1 compiles them to one shared block */
+    switch (Scene_work.record_frames) { /* the arms with identical bodies (0x1E, 0x37, 0x91) are separate blocks in the original: merged, cc1 compiles them to one shared block */
     case 0x1E:
         Stg_start_second_script_cursor_b(obj, t, 1);
         break;
@@ -325,8 +325,8 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
         Actor_pose_build_yaw((u8 *)actor);
         break;
     }
-    if (scene->f09 == 6) {
-        scene_counter = scene->f10;
+    if (scene->second_selector == 6) {
+        scene_counter = scene->record_frames;
         /* one test per value, in the original's order: grouped with || (identical bodies merged), cc1 compiles a different chain */
         if (scene_counter == 0x2D) {
             St17_text_pair_select_first(cursor, 1);
@@ -658,8 +658,8 @@ void St17_group_09_step_scene_scripts(ObjHdr *h) {
     case 2:
         if (D_800C4C51 == 3 && D_800C4C58 == 0x73) {
             Stg_start_second_script_cursor_d(obj, t, 0);
-        } else if (scene->f09 == 4) {
-            if (scene->f10 == 1) {
+        } else if (scene->second_selector == 4) {
+            if (scene->record_frames == 1) {
                 obj->anim_id = 2;
                 Stg_start_first_script_cursor_d(obj, t, 1);
                 Stg_start_second_script_cursor_d(obj, t, 1);
@@ -858,7 +858,7 @@ void St17_group_09_step_timed_text(ObjHdr *h) {
         break;
     }
     /* the gotos into the shared case bodies are kept for matching: the structured condition chain changes nine lines */
-    counter = scene->f10;
+    counter = scene->record_frames;
     if (counter == 0xA) {
         goto set_first;
     }

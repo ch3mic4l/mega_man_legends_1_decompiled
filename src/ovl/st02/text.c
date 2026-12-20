@@ -1178,7 +1178,7 @@ void Stg_scene_init_script(StgHdlRec *scene) {
         }
     }
     St02_start_scene_camera_offset_mode = 0;
-    scene->fA4 = PS1_A(St02_start_scene_cues);
+    scene->script_record = PS1_A(St02_start_scene_cues);
 }
 
 /* When f08 is not 0xFF, calls the handler at word 1 of the table whose address is in fA4, with
@@ -1186,8 +1186,8 @@ void Stg_scene_init_script(StgHdlRec *scene) {
 /* Proposed: Stg_scene_call_script_handler. */
 /* Proposed field: StgHdlRec.script_entry (fA4). */
 void Stg_run_row_handler(StgHdlRec *scene) {
-    if (scene->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, scene->fA4)[1])(scene);
+    if (scene->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, scene->script_record)[1])(scene);
     }
 }
 
@@ -1243,7 +1243,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
         ((StgRec *)scene)->f04 += 1;
         /* fallthrough */
     case 5:
-        if (Fade_timer == 0 && (*PS1_P(u8, scene->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
+        if (Fade_timer == 0 && (*PS1_P(u8, scene->script_record) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xA);
             ((StgRec *)scene)->f04 += 1;
         }
@@ -1323,7 +1323,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
         ((StgRec *)scene)->f04 += 1;
         /* fallthrough */
     case 5:
-        if (Fade_timer == 0 && (*PS1_P(u8, scene->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
+        if (Fade_timer == 0 && (*PS1_P(u8, scene->script_record) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xA);
             ((StgRec *)scene)->f04 += 1;
         }

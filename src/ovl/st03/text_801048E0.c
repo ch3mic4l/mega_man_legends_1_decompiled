@@ -115,7 +115,7 @@ void Stg_step_forest_approach_player(StgRec *rec) {
         player->f0D++;
         break;
     case 2:
-        if (scene->f09 == 3) {
+        if (scene->second_selector == 3) {
             player->f0D++;
         }
         break;
@@ -163,7 +163,7 @@ extern u8 St03_flag_45_scene_cues[];
 void St03_init_scene_camera_and_player_mode(StgHdlRec *scene) {
     Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(St03_flag_45_camera_commands);
-    scene->fA4 = PS1_A(St03_flag_45_scene_cues);
+    scene->script_record = PS1_A(St03_flag_45_scene_cues);
     Player_work_kind = 3;
     D_800B51B9 = 0;
     D_800B51BC = 0;
@@ -172,8 +172,8 @@ void St03_init_scene_camera_and_player_mode(StgHdlRec *scene) {
 /* When f08 is not 0xFF: calls the handler in word +4 of the record that fA4 points to, passing
  * the record. */
 void Stg_run_row_handler(StgHdlRec *scene) {
-    if (scene->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, scene->fA4)[1])(scene);
+    if (scene->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, scene->script_record)[1])(scene);
     }
 }
 
@@ -205,7 +205,7 @@ void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
         }
         break;
     case 1:
-        if (PS1_P(u8, scene->fA4)[0] == 0xFF) {
+        if (PS1_P(u8, scene->script_record)[0] == 0xFF) {
             ((StgRec *)scene)->f04++;
         }
         if (Scene_check_skip_request() != 0) {
@@ -273,19 +273,19 @@ void Stg_step_forest_dialog_player(StgRec *rec) {
         player->f0D++;
         /* fallthrough */
     case 2:
-        if (scene->f09 == 1) {
+        if (scene->second_selector == 1) {
             Moji_start_stage_message(0, 0xB3);
             player->f0D++;
         }
         break;
     case 4:
-        if (scene->f09 == 5) {
+        if (scene->second_selector == 5) {
             player->savedRot.y = (player->savedRot.y + Bearing_step_yaw((SVECTOR *)&player->pos, (SVECTOR *)&PS1_P(StgMove, Scene_slot_actors[0])->pos, player->rot.y, 0x800)) & 0xFFF;
             player->f0D++;
         }
         break;
     case 5:
-        if (scene->f09 == 6) {
+        if (scene->second_selector == 6) {
             Moji_start_stage_message(0, 0xB8);
             player->f0D++;
         }
@@ -323,7 +323,7 @@ void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene) {
 
     Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(St03_skip_52A_camera_commands);
-    scene->fA4 = PS1_A(St03_skip_52A_scene_cues);
+    scene->script_record = PS1_A(St03_skip_52A_scene_cues);
     rec = Scene_spawn_record(St03_skip_52A_spawn_records);
     rec[6] = rec[6] & 0xDF;
     Scene_spawn_record(St03_skip_52A_spawn_records + 0x14);
@@ -335,8 +335,8 @@ void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene) {
 /* When f08 is not 0xFF: calls the handler in word +4 of the record that fA4 points to, passing
  * the record. */
 void Stg_run_row_handler_b(StgHdlRec *scene) {
-    if (scene->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, scene->fA4)[1])(scene);
+    if (scene->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, scene->script_record)[1])(scene);
     }
 }
 
@@ -360,7 +360,7 @@ void St03_step_skippable_scene_skip_flag_52A(StgHdlRec *ctl) {
         }
         break;
     case 1:
-        if (PS1_P(u8, ctl->fA4)[0] == 0xFF) {
+        if (PS1_P(u8, ctl->script_record)[0] == 0xFF) {
             ((StgRec *)ctl)->f04++;
         }
         if (Scene_check_skip_request() != 0) {

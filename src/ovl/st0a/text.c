@@ -270,7 +270,7 @@ void St0a_step_scene_place_player_cd_0A(StgRec *scene) {
     case 0:
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St0a_cd_0A_scene_camera_commands);
-        ((StgHdlRec *)scene)->fA4 = PS1_A(St0a_cd_0A_scene_cues);
+        ((StgHdlRec *)scene)->script_record = PS1_A(St0a_cd_0A_scene_cues);
         STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);
         Pool_apply_flags(0xA, 0x80);
         Scene_spawn_record(St0a_cd_0A_scene_spawn_records);
@@ -340,7 +340,7 @@ void St0a_step_skippable_scene_after_cd_0A(StgRec *r) {
         if (Cd_is_reading() != 0) {
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(St0a_cd_0A_scene_after_load_camera_commands);
-            ((StgHdlRec *)r)->fA4 = PS1_A(St0a_cd_0A_scene_after_load_cues);
+            ((StgHdlRec *)r)->script_record = PS1_A(St0a_cd_0A_scene_after_load_cues);
             r->state &= 0x7F;
             r->f05++;
         }
@@ -350,7 +350,7 @@ void St0a_step_skippable_scene_after_cd_0A(StgRec *r) {
             r->f05 = 0;
             r->f04++;
         } else {
-            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->script_record)[1])(r);
             flags = r->state;
             if ((flags & 1) != 0 && (flags & 0x80) == 0) {
                 r->f05 = 0;
@@ -607,7 +607,7 @@ void St0a_step_scene_place_player_cd_09(StgRec *scene) {
         Pool_apply_flags(0x5E, 0x80);
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St0a_cd_09_scene_camera_commands);
-        ((StgHdlRec *)scene)->fA4 = PS1_A(St0a_cd_09_scene_cues);
+        ((StgHdlRec *)scene)->script_record = PS1_A(St0a_cd_09_scene_cues);
         STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);
         D_800AD146 = 0x7F;
         St0a_woods_scene_height = -0x259;
@@ -668,13 +668,13 @@ void St0a_step_skippable_scene_after_cd_09(StgRec *r) {
             Hud_rows_clear();
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(St0a_cd_09_scene_after_load_camera_commands);
-            ((StgHdlRec *)r)->fA4 = PS1_A(St0a_cd_09_scene_after_load_cues);
+            ((StgHdlRec *)r)->script_record = PS1_A(St0a_cd_09_scene_after_load_cues);
             r->f05++;
         }
         break;
     case 1:
         if (r->f08 != 0xFF) {
-            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->script_record)[1])(r);
             if (Scene_check_skip_request() != 0) {
                 if ((r->state & 0x80) == 0) {
                     r->state |= 1;
@@ -1639,7 +1639,7 @@ void St0a_set_woods_actor_anim_19_wait_scene_5(StgRec *r, u8 *owner_bytes, s16 *
         }
     } else {
         r->prev_anim_id = 0xFF;
-        if (((StgOwnerRec *)owner_bytes)->f09 == 5) {
+        if (((StgOwnerRec *)owner_bytes)->second_selector == 5) {
             r->f08++;
         }
     }
@@ -1662,7 +1662,7 @@ void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *r, u8 *owner_bytes, s16
         r->f08++;
         break;
     case 1:
-        if (((StgOwnerRec *)owner_bytes)->f09 == 5) {
+        if (((StgOwnerRec *)owner_bytes)->second_selector == 5) {
             Actor_move_by_heading((u8 *)r, 0x80, 0, 0);
         }
         break;
