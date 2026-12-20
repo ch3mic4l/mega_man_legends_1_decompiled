@@ -155,10 +155,10 @@ void St06_init_flyer_then_update(u8 *rec) {
     *(u32 *)((u8 *)obj + 0x4A4) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x4B0) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x4B4) = 0; /* PS1-layout */
-    tail->f78 = 0;
-    tail->f0C = 0;
-    tail->f0E = 0;
-    tail->f80 = 0;
+    tail->hit_mask = 0;
+    tail->cooldown = 0;
+    tail->outside_timer = 0;
+    tail->blocked_frames = 0;
     *(u16 *)((u8 *)obj + 0x4C2) = 0; /* PS1-layout */
     tail->f88 = 0;
     *(s32 *)((u8 *)obj + 0x4CC) = Map_cell_tile((s16 *)&St06_flyer_fixed_target); /* PS1-layout: the whole position, the callee reads point[0] and point[2] */

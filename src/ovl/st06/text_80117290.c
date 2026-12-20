@@ -85,18 +85,18 @@ void Stg_update_flyer(u8 *record) {
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
     actor->f15E = 0x4210;
-    tail->f02 = rand();
+    tail->rand_sample = rand();
     Hud_life_gauge_blink_once();
-    if (tail->f00 & 4) {
+    if (tail->flags & 4) {
         St06_apply_hit_damage_mode_4(actor);
     }
-    if (!(tail->f00 & 0x400) && St06_check_outside_area(actor) != 0 && Stage_choice_get(*(s32 *)((u8 *)actor + 0x4CC) /* PS1-layout */) > 0) {
-        tail->f0E = 0xB4;
-        tail->f00 = tail->f00 | 0x400;
+    if (!(tail->flags & 0x400) && St06_check_outside_area(actor) != 0 && Stage_choice_get(*(s32 *)((u8 *)actor + 0x4CC) /* PS1-layout */) > 0) {
+        tail->outside_timer = 0xB4;
+        tail->flags = tail->flags | 0x400;
     }
     /* Caching stg->f09: formlint 29 differing lines, size 1268 -> 1256 B. */
     PS1_FN(StgFn, St06_flyer_mode_handlers[actor->f09])(actor);
-    if (tail->f00 & 1) {
+    if (tail->flags & 1) {
         switch (actor->f09) {
         case 4:
             Pool_defer_class40_free((u8 *)actor);
@@ -135,21 +135,21 @@ void Stg_update_flyer(u8 *record) {
             break;
         }
         STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0); /* one halfword store over state and f0B */
-        tail->f00 = tail->f00 & 0xFFFE;
+        tail->flags = tail->flags & 0xFFFE;
     }
-    if (tail->f0C != 0) {
-        tail->f0C = tail->f0C - 1;
+    if (tail->cooldown != 0) {
+        tail->cooldown = tail->cooldown - 1;
     }
     if (*(s16 *)((u8 *)tail + 0xA) != 0) { /* PS1-layout */
         *(s16 *)((u8 *)tail + 0xA) = *(s16 *)((u8 *)tail + 0xA) - 1; /* PS1-layout */
     }
-    if (tail->f0E != 0) {
-        tail->f0E = tail->f0E - 1;
+    if (tail->outside_timer != 0) {
+        tail->outside_timer = tail->outside_timer - 1;
     }
     if (*(u16 *)((u8 *)tail + 0x82) != 0) { /* PS1-layout */
         *(u16 *)((u8 *)tail + 0x82) = *(u16 *)((u8 *)tail + 0x82) - 1; /* PS1-layout */
     }
-    if (tail->f00 & 0x20) {
+    if (tail->flags & 0x20) {
         animation = actor->anim_id;
         if (actor->prev_anim_id != animation) {
             Actor_anim_select_yaw_pose((u8 *)actor, animation, 0);
@@ -167,22 +167,22 @@ void Stg_update_flyer(u8 *record) {
         Shadow_queue_at_ground(&actor->pos, 0x80, 0x200, actor->f56);
     }
     if (actor->f00 & 1) {
-        if (tail->f00 & 2) {
+        if (tail->flags & 2) {
             *(StgPos *)((u8 *)tail + 0x10) = actor->pos; /* PS1-layout */
             Nearobj_append_single((u8 *)tail + 0x10 /* PS1-layout: the 8-byte source */, 0xA0, 0, 0x8000, actor->f01, (u8 *)tail + 0x18 /* PS1-layout: the object's record */, 0x04080000, 0, 0);
         }
-        if (tail->f00 & 0x40) {
+        if (tail->flags & 0x40) {
             *(StgPos *)((u8 *)tail + 0x68) = *(StgPos *)&actor->f180[10]; /* PS1-layout */
             Nearobj_append_single((u8 *)tail + 0x68 /* PS1-layout */, 0x60, 0, 0x8000, actor->f01, (u8 *)tail + 0x70 /* PS1-layout */,
                           PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + actor->f02 * 4))[0xA] | 0x05000000 /* PS1-layout: descriptor byte +0xA */, 0, 0x80);
         }
-        if (tail->f00 & 0x80) {
+        if (tail->flags & 0x80) {
             *(StgPos *)((u8 *)tail + 0x58) = *(StgPos *)&actor->f180[5]; /* PS1-layout */
             Nearobj_append_single((u8 *)tail + 0x58 /* PS1-layout */, 0x60, 0, 0x8000, actor->f01, (u8 *)tail + 0x60 /* PS1-layout */,
                           PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + actor->f02 * 4))[0xA] | 0x05000000 /* PS1-layout: descriptor byte +0xA */, 0, 0x80);
         }
     }
-    tail->f78 = Contact_move_actor((u8 *)actor);
+    tail->hit_mask = Contact_move_actor((u8 *)actor);
 }
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at Pool_class40_records: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -220,17 +220,17 @@ void Stg_step_flyer_attack(StgRec *actor) {
     case 0:
         actor->anim_id = 7;
         actor->state = actor->state + 1;
-        tail->f04 = 0x1E;
-        tail->f00 = tail->f00 | 0x20;
+        tail->phase = 0x1E;
+        tail->flags = tail->flags | 0x20;
         Sound_queue_command_at(0xFD, &actor->pos);
         tail->f88 = 0;
         /* fall through */
     case 1:
-        tail->f04 = tail->f04 - 1;
-        if (tail->f04 < 0) {
+        tail->phase = tail->phase - 1;
+        if (tail->phase < 0) {
             actor->state = actor->state + 1;
-            tail->f04 = 0x10;
-            tail->f00 = tail->f00 & 0xFFDF;
+            tail->phase = 0x10;
+            tail->flags = tail->flags & 0xFFDF;
         }
         break;
     case 2:
@@ -239,7 +239,7 @@ void Stg_step_flyer_attack(StgRec *actor) {
         *(StgPos *)((u8 *)tail + 0x38) = player->pos;
         *(StgPos32 *)((u8 *)tail + 0x40) = player->fix;
         Position_add_rotated_offset((s16 *)((u8 *)tail + 0x38), (s32 *)((u8 *)tail + 0x40), Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&actor->pos) & 0xFFF, 0x1100, 0, 0);
-        approach_speed = Math_horizontal_distance((s16 *)&actor->pos, (s16 *)((u8 *)tail + 0x38)) / (tail->f04 + 1);
+        approach_speed = Math_horizontal_distance((s16 *)&actor->pos, (s16 *)((u8 *)tail + 0x38)) / (tail->phase + 1);
         actor->accel_x = approach_speed;
         clamped_speed = approach_speed;
         if ((s16)approach_speed >= 0x41) {
@@ -248,18 +248,18 @@ void Stg_step_flyer_attack(StgRec *actor) {
         actor->accel_x = clamped_speed;
         height_delta = (u16)player->pos.y - ((u16)actor->pos.y + 0x40);
         actor->accel_y = height_delta;
-        Actor_move_by_heading((u8 *)actor, actor->accel_x * 0x10, (D_800BBCF8[tail->f04] * height_delta) >> 0xC, 0);
+        Actor_move_by_heading((u8 *)actor, actor->accel_x * 0x10, (D_800BBCF8[tail->phase] * height_delta) >> 0xC, 0);
         if (St06_test_heading_ray_hit(actor) != 0) {
             actor->state = 5;
-            tail->f00 = tail->f00 | 0x20;
+            tail->flags = tail->flags | 0x20;
             break;
         }
-        tail->f04 = tail->f04 - 1;
-        if (tail->f04 < 0) {
+        tail->phase = tail->phase - 1;
+        if (tail->phase < 0) {
             actor->state = actor->state + 1;
-            tail->f00 = tail->f00 | 0x20;
-            tail->f04 = 0x10;
-            tail->f00 = tail->f00 | 0xC0;
+            tail->flags = tail->flags | 0x20;
+            tail->phase = 0x10;
+            tail->flags = tail->flags | 0xC0;
         }
         break;
     case 3:
@@ -269,32 +269,32 @@ void Stg_step_flyer_attack(StgRec *actor) {
         if (actor->fA7 < 0) {
             actor->anim_id = 0;
             actor->state = actor->state + 1;
-            tail->f04 = 0x10;
-            tail->f00 = tail->f00 & 0xFF3F;
+            tail->phase = 0x10;
+            tail->flags = tail->flags & 0xFF3F;
         }
         break;
     case 4:
-        if (tail->f00 & 0x400) {
-            tail->f50 = St06_flyer_fixed_target;
+        if (tail->flags & 0x400) {
+            tail->target = St06_flyer_fixed_target;
         } else {
-            tail->f50 = player->pos;
+            tail->target = player->pos;
         }
-        actor->f56 = ((u16)actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&tail->f50, actor->f56, 0x20)) & 0xFFF;
+        actor->f56 = ((u16)actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&tail->target, actor->f56, 0x20)) & 0xFFF;
         height_delta = ((u16)actor->pos.y + 0x400) - Record_height_probe((u8 *)actor);
         actor->accel_y = height_delta;
-        Actor_move_by_heading((u8 *)actor, 0, (D_800BBD38[tail->f04] * height_delta) >> 0xC, 0);
-        tail->f04 = tail->f04 - 1;
-        if (tail->f04 < 0) {
+        Actor_move_by_heading((u8 *)actor, 0, (D_800BBD38[tail->phase] * height_delta) >> 0xC, 0);
+        tail->phase = tail->phase - 1;
+        if (tail->phase < 0) {
             actor->f0D = 6;
-            tail->f0C = 0x1E;
-            tail->f00 = tail->f00 | 1;
+            tail->cooldown = 0x1E;
+            tail->flags = tail->flags | 1;
         }
         break;
     case 5:
         if (actor->fA7 < 0) {
             actor->f0D = 5;
-            tail->f0C = 0x1E;
-            tail->f00 = tail->f00 | 1;
+            tail->cooldown = 0x1E;
+            tail->flags = tail->flags | 1;
         }
         break;
     }
@@ -413,7 +413,7 @@ void St06_step_flyer_release_pieces(StgRec *rec) {
         break;
     case 3:
         if (rec->fA7 < 0) {
-            ((St06Tail440Rec *)rec)->tail.f0C = 0x5A;
+            ((St06Tail440Rec *)rec)->tail.cooldown = 0x5A;
             rec->f440 |= 1;
         }
         break;
@@ -433,7 +433,7 @@ void St06_step_flyer_impact(StgRec *rec) {
         rec->state++;
         rec->anim_id = 0xB;
         rec->accel_y = 0x10;
-        ((St06Tail440Rec *)rec)->tail.f04 = 0x10;
+        ((St06Tail440Rec *)rec)->tail.phase = 0x10;
         rec->f78 = 0;
         rec->f440 |= 0x20;
         return;
@@ -442,8 +442,8 @@ void St06_step_flyer_impact(StgRec *rec) {
         rec->vel_y += rec->accel_y;
         rec->vel_z = rec->vel_z >> 1;
         rec->accel_y += 0x10; /* before the counter: the store order keeps the f4E store ahead of the counter's */
-        frames = (u16)((St06Tail440Rec *)rec)->tail.f04 - 1;
-        ((St06Tail440Rec *)rec)->tail.f04 = frames;
+        frames = (u16)((St06Tail440Rec *)rec)->tail.phase - 1;
+        ((St06Tail440Rec *)rec)->tail.phase = frames;
         if (frames < 0) {
             rec->state++;
         }
@@ -452,8 +452,8 @@ void St06_step_flyer_impact(StgRec *rec) {
         if (*(u8 *)&rec->anim_id != 0xC && rec->fA7 < 0) {
             rec->anim_id = 0xC;
         }
-        if (tail->f78 & 0x1000) {
-            tail->f00 |= 1;
+        if (tail->hit_mask & 0x1000) {
+            tail->flags |= 1;
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
                 fx->kind = 5;
@@ -491,7 +491,7 @@ void St06_run_ray_hit_fx_sequence(StgRec *r) {
     case 0:
         r->anim_id = 8;
         r->state = r->state + 1;
-        t->f00 = t->f00 | 0x20;
+        t->flags = t->flags | 0x20;
         return;
     case 1:
         if (r->fA7 < 0) {
@@ -500,27 +500,27 @@ void St06_run_ray_hit_fx_sequence(StgRec *r) {
             return;
         }
         if (r->fA6 != 0) {
-            if ((t->f00 & 0x800) || RAY_HIT(r, pl) == 0) {
+            if ((t->flags & 0x800) || RAY_HIT(r, pl) == 0) {
                 r->anim_id = 0xA;
                 r->state = r->state + 2;
                 return;
             }
             Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)&r->pos);
-            Stage_idx_damage_hit_mask(t->f7C, PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + r->f02 * 4))[0xB] /* PS1-layout: descriptor byte +0xB */);
+            Stage_idx_damage_hit_mask(t->hit_word, PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + r->f02 * 4))[0xB] /* PS1-layout: descriptor byte +0xB */);
             St06_spawn_fx_at_point_5_or_10(r);
         }
         return;
     case 2:
         if (r->fA6 != 0) {
-            if ((t->f00 & 0x800) || RAY_HIT(r, pl) == 0) {
+            if ((t->flags & 0x800) || RAY_HIT(r, pl) == 0) {
                 r->anim_id = 0xA;
                 r->state = r->state + 1;
-                t->f04 = 0x10;
-                t->f00 = t->f00 | 0xC0;
+                t->phase = 0x10;
+                t->flags = t->flags | 0xC0;
                 return;
             }
             Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)&r->pos);
-            Stage_idx_damage_hit_mask(t->f7C, PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + r->f02 * 4))[0xB] /* PS1-layout: descriptor byte +0xB */);
+            Stage_idx_damage_hit_mask(t->hit_word, PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + r->f02 * 4))[0xB] /* PS1-layout: descriptor byte +0xB */);
             St06_spawn_fx_at_point_5_or_10(r);
         }
         return;
@@ -528,19 +528,19 @@ void St06_run_ray_hit_fx_sequence(StgRec *r) {
         r->f56 = ((u16)r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x20)) & 0xFFF;
         y = ((u16)r->pos.y + 0x400) - Record_height_probe((u8 *)r);
         r->accel_y = y;
-        Actor_move_by_heading((u8 *)r, 0, (D_800BBD38[t->f04] * y) >> 0xC, 0);
-        t->f04 = t->f04 - 1;
-        if (t->f04 < 0) {
+        Actor_move_by_heading((u8 *)r, 0, (D_800BBD38[t->phase] * y) >> 0xC, 0);
+        t->phase = t->phase - 1;
+        if (t->phase < 0) {
             r->state = r->state + 1;
         }
         return;
     case 4:
         r->f56 = ((u16)r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x20)) & 0xFFF;
         if (r->fA7 < 0) {
-            flags = t->f00 | 1;
-            t->f00 = flags & 0xF73F;
-            if (t->f0E == 0) {
-                t->f00 = flags & 0xF33F;
+            flags = t->flags | 1;
+            t->flags = flags & 0xF73F;
+            if (t->outside_timer == 0) {
+                t->flags = flags & 0xF33F;
             }
         }
         return;
@@ -560,10 +560,10 @@ void Stg_step_flyer_pursuit(StgRec *actor) {
     u16 recovery_count;
     u8 state; /* narrow copy of the state byte: the switch and the first increment use it, as the original does */
 
-    if (tail->f00 & 0x400) {
-        tail->f50 = St06_flyer_fixed_target;
+    if (tail->flags & 0x400) {
+        tail->target = St06_flyer_fixed_target;
     } else {
-        tail->f50 = player->pos;
+        tail->target = player->pos;
     }
     state = actor->state;
     switch (state) {
@@ -571,31 +571,31 @@ void Stg_step_flyer_pursuit(StgRec *actor) {
         actor->state = state + 1;
         actor->anim_id = 0;
         actor->accel_x = 0;
-        tail->f00 = tail->f00 | 0x20;
+        tail->flags = tail->flags | 0x20;
         /* fallthrough */
     case 1:
-        turn = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&tail->f50, actor->f56, 0x60);
+        turn = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&tail->target, actor->f56, 0x60);
         actor->f56 = ((u16)actor->f56 + turn) & 0xFFF;
         if (turn < 0x60) {
-            if (!(tail->f02 & 1) || tail->f0C != 0) {
+            if (!(tail->rand_sample & 1) || tail->cooldown != 0) {
                 actor->state = actor->state + 1;
-                tail->f04 = 0;
+                tail->phase = 0;
                 return;
             }
             /* the f0D store and the flag set repeat in each arm below, as the original has them (cc1 merges the tails) */
             actor->f0D = 3;
-            tail->f00 = tail->f00 | 1;
+            tail->flags = tail->flags | 1;
             return;
         }
         return;
     case 2:
-        actor->f56 = ((u16)actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&tail->f50, actor->f56, 0x20)) & 0xFFF;
-        if (tail->f0C == 0 && !(tail->f00 & 0x400) && (u32)actor->f80 <= 0x7FFFF) {
+        actor->f56 = ((u16)actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)&tail->target, actor->f56, 0x20)) & 0xFFF;
+        if (tail->cooldown == 0 && !(tail->flags & 0x400) && (u32)actor->f80 <= 0x7FFFF) {
             actor->f0D = 1;
-            tail->f00 = tail->f00 | 1;
+            tail->flags = tail->flags | 1;
             return;
         }
-        if (tail->f0C == 0 && (*(u32 *)tail /* the flag word f00 with f02 */ & 0x500) == 0x100) {
+        if (tail->cooldown == 0 && (*(u32 *)tail /* the flag word f00 with f02 */ & 0x500) == 0x100) {
             if ((u32)actor->f80 <= 0x7FFFF) {
                 actor->f0D = 1;
             } else if (tail->f88 != 2) {
@@ -607,23 +607,23 @@ void Stg_step_flyer_pursuit(StgRec *actor) {
             } else {
                 actor->f0D = 3;
             }
-            tail->f00 = tail->f00 | 1;
+            tail->flags = tail->flags | 1;
             return;
         }
         if (St06_test_heading_ray_hit(actor) != 0) {
             actor->f0D = 5;
-            tail->f00 = tail->f00 | 1;
+            tail->flags = tail->flags | 1;
             return;
         }
-        if (tail->f78 & 0xF00) {
-            recovery_count = tail->f80 + 1; /* the count is read before the flag word and stored after it, as the original does */
-            tail->f00 = tail->f00 & 0xFBFF;
-            tail->f80 = recovery_count;
+        if (tail->hit_mask & 0xF00) {
+            recovery_count = tail->blocked_frames + 1; /* the count is read before the flag word and stored after it, as the original does */
+            tail->flags = tail->flags & 0xFBFF;
+            tail->blocked_frames = recovery_count;
         } else {
-            tail->f80 = 0;
+            tail->blocked_frames = 0;
         }
         height_base = Record_height_probe((u8 *)actor) - 0x200; /* separate statement: keeps the -0x200 before the f80 product */
-        height_error = (height_base - (tail->f80 * 8)) - (u16)actor->pos.y;
+        height_error = (height_base - (tail->blocked_frames * 8)) - (u16)actor->pos.y;
         actor->accel_y = height_error;
         if (height_error >= 0) {
             if (height_error >= 0x41) {
@@ -647,8 +647,8 @@ scale:
                 }
             }
         }
-        Actor_move_by_heading((u8 *)actor, actor->accel_x + 0x100, ((D_800BBCF8[tail->f04] * 5) >> 7) + actor->accel_y, 0);
-        tail->f04 = (tail->f04 + 1) & 0x3F;
+        Actor_move_by_heading((u8 *)actor, actor->accel_x + 0x100, ((D_800BBCF8[tail->phase] * 5) >> 7) + actor->accel_y, 0);
+        tail->phase = (tail->phase + 1) & 0x3F;
         if (actor->accel_x < 0x80) {
             actor->accel_x = actor->accel_x + 0x10;
         }
@@ -1159,21 +1159,21 @@ void St06_init_city_hall_linked_slots(StgRec *r) {
             if (o != NULL) {
                 e = &St06_city_hall_linked_slot_inits[i];
                 St06_city_hall_linked_slot_actors[i] = PS1_A(o);
-                o->f00 = e->f0;
-                o->f02 = e->f1;
-                o->f04 = e->f2;
-                o->f03 = e->f3;
+                o->f00 = e->flag;
+                o->f02 = e->kind;
+                o->f04 = e->sub;
+                o->f03 = e->variant;
                 STG_SET_BYTE_QUAD(o->f08, o->f09, o->state, o->f0B, 0, 0, 0, 0);
                 PS1_SET_BYTE_QUAD_WORD(o->f0C, o->f0D, o->f0E, o->f0F, e->f4);
                 o->f0C = o->f0C | 0x10;
-                o->pos.x = e->f8; /* e->f8 is read twice: cached in a local it is 49 differing lines, 468 -> 456 B */
-                o->pos.y = e->fA; /* e->fA is read twice: cached in a local it is 48 differing lines, 468 -> 456 B */
-                o->pos.z = e->fC; /* e->fC is read twice: cached in a local it is 47 differing lines, 468 -> 460 B */
-                o->f1C = (u32)(s32)(s16)e->f8 << 16;
-                o->f20 = (u32)(s32)(s16)e->fA << 16;
-                o->f24 = (u32)(s32)(s16)e->fC << 16;
+                o->pos.x = e->x; /* e->f8 is read twice: cached in a local it is 49 differing lines, 468 -> 456 B */
+                o->pos.y = e->y; /* e->fA is read twice: cached in a local it is 48 differing lines, 468 -> 456 B */
+                o->pos.z = e->z; /* e->fC is read twice: cached in a local it is 47 differing lines, 468 -> 460 B */
+                o->f1C = (u32)(s32)(s16)e->x << 16;
+                o->f20 = (u32)(s32)(s16)e->y << 16;
+                o->f24 = (u32)(s32)(s16)e->z << 16;
                 o->rot_x = 0;
-                o->f56 = e->fE;
+                o->f56 = e->heading;
                 o->rot_z = 0;
                 if (i != 5) {
                     STG_SET_HALF_PAIR(o->f328, o->f32A, 0, 0);
@@ -1220,16 +1220,16 @@ void St06_place_city_hall_linked_slots(StgRec *r) {
         STG_SET_BYTE_QUAD(o->f08, o->f09, o->state, o->f0B, 0, 0, 0, 0); /* one word store over f08..f0B */
         PS1_SET_BYTE_QUAD_WORD(o->f0C, o->f0D, o->f0E, o->f0F, e->f4); /* the flag word f4 of the table entry, stored whole over f0C..f0F */
         /* e->f8 is read twice (here and for the 16.16 copy below), as the original does; caching it in a local changes 21 lines and shrinks the function from 232 to 220 bytes */
-        o->pos.x = e->f8;
+        o->pos.x = e->x;
         /* e->fA is read twice, as the original does; caching it in a local changes 21 lines and shrinks the function from 232 to 220 bytes */
-        o->pos.y = e->fA;
+        o->pos.y = e->y;
         /* e->fC is read twice, as the original does; caching it in a local changes 10 lines and shrinks the function from 232 to 220 bytes */
-        o->pos.z = e->fC;
-        o->f1C = (s32)((u32)(s32)(s16)e->f8 << 0x10);
-        o->f20 = (s32)((u32)(s32)(s16)e->fA << 0x10);
-        o->f24 = (s32)((u32)(s32)(s16)e->fC << 0x10);
+        o->pos.z = e->z;
+        o->f1C = (s32)((u32)(s32)(s16)e->x << 0x10);
+        o->f20 = (s32)((u32)(s32)(s16)e->y << 0x10);
+        o->f24 = (s32)((u32)(s32)(s16)e->z << 0x10);
         o->rot_x = 0;
-        o->f56 = e->fE;
+        o->f56 = e->heading;
         o->rot_z = 0;
         STG_SET_HALF_PAIR(o->f328, o->f32A, 0, 0);
     }
@@ -1270,9 +1270,9 @@ void Stg_step_city_hall_linked_slots(StgRec *rec) {
             if (slot->f02 == 0x23) {
                 link_group = (u8 *)slot + 0x328; /* PS1-layout */
                 if (((s8)rec->f0F >> i) & 1 && (s16)busy == 0) {
-                    link->f04 = (link->f04 & 0xFF7F) | 0x100;
+                    link->flags = (link->flags & 0xFF7F) | 0x100;
                 } else {
-                    link->f04 = (link->f04 | 0x80) & 0xFEFF;
+                    link->flags = (link->flags | 0x80) & 0xFEFF;
                 }
                 if (slot->f0C & 2) {
                     slot->f0C = slot->f0C & 0xFD;
