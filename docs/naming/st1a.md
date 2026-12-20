@@ -1890,3 +1890,11 @@ views; the type and comment lines; and the FAKEMATCH body.
 | `StgHitSub.f74` | `threshold_cursor` (was `f74`) | field | `.team/m7-renameplan1fix1-r1-report.md` row X (F+§3a); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80117BCC.c` |
 | `StgHitSub.f78` | `cue_hold` (was `f78`) | field | `.team/m7-renameplan1fix1-r1-report.md` row X (F+§3a); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80117BCC.c` |
 | `StgHitSub.f7A` | `cue_priority` (was `f7A`) | field | `.team/m7-renameplan1fix1-r1-report.md` row X (F+§3a); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80117BCC.c` |
+
+### m7-frenb4 r1 (row hSTG)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgBox318.f0` | `x` (was `f0`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:236–246); sites: `include/ovl/stgrec.h`, `src/ovl/st1a/text_8010C530.c` |
+| `StgBox318.f2` | `y` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:236–246); sites: `include/ovl/stgrec.h`, `src/ovl/st1a/text_8010C530.c` |
+| `StgMove.f00` | `flags` (was `f00`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:51); sites: `include/ovl/stgrec.h`, `src/ovl/st1a/text_80105278.c` |

@@ -764,7 +764,7 @@ void Stg_cutscene_player_track_step(StgRec *record) {
         child->rot.z = 0;
         child->rot.x = 0;
         child->rot.y = 0x800;
-        child->f00 |= 2;
+        child->flags |= 2;
         MainGate_set_stage17_entry_request(2);
         break;
     }
@@ -885,7 +885,7 @@ void MainGate_cue_20_place_linked_actor(StgRec *scene) {
         actor->rot.z = 0;
         actor->rot.x = 0;
         actor->rot.y = 0x800;
-        actor->f00 |= 2;
+        actor->flags |= 2;
     }
 }
 

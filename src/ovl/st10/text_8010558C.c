@@ -1072,7 +1072,7 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
                 ((s32 *)((u8 *)actor + 0x318))[0] = (u32)(s32)pl->fC4.x << 16; /* PS1-layout: three fixed-point words */
                 ((s32 *)((u8 *)actor + 0x318))[1] = (u32)(s32)pl->fC4.y << 16; /* PS1-layout */
                 ((s32 *)((u8 *)actor + 0x318))[2] = (u32)(s32)pl->fC4.z << 16; /* PS1-layout */
-                Position_add_rotated_offset(((PlWorkPosArr *)pl)->fC4.values, (s32 *)((u8 *)actor + 0x318) /* PS1-layout */, (actor->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
+                Position_add_rotated_offset(((PlWorkPosArr *)pl)->target_pos.values, (s32 *)((u8 *)actor + 0x318) /* PS1-layout */, (actor->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
                 pl->fC4.y += 0x50;
                 Effect_set_velocity_toward_point((u8 *)shot, &pl->fC4, 0x30);
                 fx = (StgFx *)Pool_take_small_effect();
@@ -1674,7 +1674,7 @@ void Stg_track_player_pitch(StgRec *r) {
     } else {
         first = shooter->f328 & 0xfff;
         pl->fC4 = pl->pos;
-        second = shooter->f368 = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, shooter->f366, 0, 0xac) & 0xfff;
+        second = shooter->f368 = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->launch_pos.values, ((PlWorkPosArr *)pl)->target_pos.values, shooter->f366, 0, 0xac) & 0xfff;
         shooter->f328 = second;
         if (first >= 0 && first < 0x800) {
             if (second >= 0x800 && second < 0xfff) {

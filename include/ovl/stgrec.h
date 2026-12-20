@@ -30,10 +30,10 @@ typedef struct {
     u8 phase;       /* 0x04 */
     u8 step;        /* 0x05 */
     s16 life;       /* 0x06 */
-    s16 f8;         /* 0x08 */
-    s16 fA;         /* 0x0A */
-    s16 fC;         /* 0x0C */
-    s16 fE;         /* 0x0E */
+    s16 radius;         /* 0x08 */
+    s16 x;         /* 0x0A */
+    s16 y;         /* 0x0C */
+    s16 z;         /* 0x0E */
 } StgSpark;
 PS1_LAYOUT(StgSpark, 0x10);
 
@@ -87,10 +87,10 @@ PS1_LAYOUT(StgGrp328, 0x60);
  * four words. The handlers keep its address in a register next to the record's own. */
 typedef struct {
     StgPos pos;     /* 0x00 (0x2C8) */
-    u32 f08;        /* 0x08 (0x2D0) */
-    u32 f0C;        /* 0x0C (0x2D4) */
-    u32 f10;        /* 0x10 (0x2D8), a bit set of live child records (bit n: the child made with index n) */
-    u32 f14;        /* 0x14 (0x2DC) */
+    u32 hit_word;        /* 0x08 (0x2D0) */
+    u32 near_slots;        /* 0x0C (0x2D4) */
+    u32 live_children;        /* 0x10 (0x2D8), a bit set of live child records (bit n: the child made with index n) */
+    u32 child_select;        /* 0x14 (0x2DC) */
 } StgSaved06;
 STATIC_ASSERT(sizeof(StgSaved06) == 0x18, stgsaved06_size);
 
@@ -780,7 +780,7 @@ typedef struct StgTurnGate2C {
 } StgTurnGate2C;
 typedef struct StgTurnGateRec {
     STG_REC_HEAD_PREFIX
-    u8 f0F;         /* 0x0F */
+    u8 heading_byte;         /* 0x0F */
     STG_REC_010_B
     StgTurnGate2C gate; /* 0x2C */
 } StgTurnGateRec;
@@ -992,7 +992,7 @@ STATIC_ASSERT(STG_OFF(StgShooter308, countdown) == 0x66, stgshooter308_off_count
 #define STG_SET_HALF_BYTE_BYTE_WORD(h0, b2, b3, word) PS1_SET_HALF_BYTE_BYTE_WORD(h0, b2, b3, word)
 
 /* The four box halfwords of an actor slot at +0x318 of the record (f4 is StgRec f31C, f6 is f31E; PS1-layout). */
-typedef struct { s16 f0, f2, f4, f6; } StgBox318;
+typedef struct { s16 x, y, z, f6; } StgBox318;
 PS1_LAYOUT(StgBox318, 8);
 
 /* A 0x14-byte record set up from two tables indexed by the second argument (st06's sub-record at 0x4E0; PS1-layout: offsets in the comments). */
@@ -1031,9 +1031,9 @@ PS1_LAYOUT(St1bFlutterTab, sizeof(StgTabRec));
 /* The three bytes at +0x64 of the record (the same bytes as StgRec's f64 and the low half of f66; PS1-layout), set or tested one at a time by the
  * handlers that keep a pointer to them in a saved register. */
 typedef struct {
-    s8 f0;          /* 0x00 */
-    s8 f1;          /* 0x01 */
-    s8 f2;          /* 0x02 */
+    s8 red;          /* 0x00 */
+    s8 green;          /* 0x01 */
+    s8 blue;          /* 0x02 */
 } StgBytes64;
 PS1_LAYOUT(StgBytes64, 3);
 
@@ -1186,7 +1186,7 @@ PS1_LAYOUT(StgTail348B, 0x3E);
 /* The hit group at +0xC4 (StgRec fC4): the floor-hit result word, then the hit mask word at +4 (StgRec 0xC8) whose byte 2 (StgRec fCA) holds
  * the flag bits (PS1-layout: cast the record with (StgHitC4 *)((u8 *)r + 0xC4), tagged PS1-layout). */
 typedef struct {
-    s32 f0;         /* 0x00 (StgRec fC4) */
+    s32 contact_result;         /* 0x00 (StgRec fC4) */
     union {
         u32 w;      /* 0x04 (StgRec 0xC8), the mask word */
         struct {
@@ -1194,7 +1194,7 @@ typedef struct {
             u8 flags;   /* 0x06 (StgRec fCA) */
             u8 pad3[0x1];
         } b;
-    } f4;
+    } hit_mask;
 } StgHitC4;
 PS1_LAYOUT(StgHitC4, 8);
 
@@ -1283,7 +1283,7 @@ typedef StgInit StgInitB;
 /* The motion block of the same record, for the handlers that copy it as a whole (PS1-layout: offsets in the comments; StgRec's f38 and
  * f40 overlap fix2: f38 covers its y and z, f40 is its w). Seen copied as pos2 = pos, fix2 = fix and rot2 = rot. */
 typedef struct {
-    u8 f00;         /* 0x00, the record's flags byte (StgRec f00; mask 0x02 set by st1a's Main Gate handlers) */
+    u8 flags;         /* 0x00, the record's flags byte (StgRec f00; mask 0x02 set by st1a's Main Gate handlers) */
     u8 pad01[0x13];
     StgPos pos;     /* 0x14 */
     StgPos32 fix;   /* 0x1C */
@@ -1348,22 +1348,22 @@ STATIC_ASSERT(STG_OFF(StgMoveArr, fix2) == 0x34, stgmovearr_fix2);
  * work, as StgMotionArr). */
 typedef struct {
     u8 pad0[0xC4];
-    StgPosArr fC4;    /* 0xC4 */
+    StgPosArr target_pos;    /* 0xC4 */
 } PlWorkPosArr;
 PS1_LAYOUT(PlWorkPosArr, 0xCC);
 #ifndef VERSION_PC
-STATIC_ASSERT(STG_OFF(PlWorkPosArr, fC4) == 0xC4, plworkposarr_fc4);
+STATIC_ASSERT(STG_OFF(PlWorkPosArr, target_pos) == 0xC4, plworkposarr_fc4);
 #endif
 
 /* StgRec's fourth f180 vector (0x198) as an array, for Math_compute_launch_pitch (main), which indexes its two position arguments [0..2]
  * (PS1-layout view over the record, as PlWorkPosArr). */
 typedef struct {
     u8 pad0[0x198];
-    StgPosArr f198;   /* 0x198, f180[3] */
+    StgPosArr launch_pos;   /* 0x198, f180[3] */
 } StgRecVec3Arr;
 PS1_LAYOUT(StgRecVec3Arr, 0x1A0);
 #ifndef VERSION_PC
-STATIC_ASSERT(STG_OFF(StgRecVec3Arr, f198) == 0x198, stgrecvec3arr_f198);
+STATIC_ASSERT(STG_OFF(StgRecVec3Arr, launch_pos) == 0x198, stgrecvec3arr_f198);
 #endif
 
 /* The two bytes `state` (0x0A) and f0B of a StgRec as one halfword, for the handlers that clear both with one store (PS1-layout view over

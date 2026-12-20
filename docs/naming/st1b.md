@@ -735,3 +735,9 @@ and row 9 selects 0x8010D174 (area 1).
 | `St1bRoute.f1A` | `turn_angle` (was `f1A`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr5:34); sites: `include/ovl/st1b_route.h`, `src/ovl/st1b/text_80109988.c` |
 | `St1bRoute.f1C` | `half_turn_angle` (was `f1C`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr5:34); sites: `include/ovl/st1b_route.h`, `src/ovl/st1b/text_80109988.c` |
 | `St1bFade.f44` | `uv_rows` (was `f44`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr3:207–217); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
+
+### m7-frenb4 r1 (row hSTG)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgSteerSub.fC` | `state_flags` (was `fC`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:44); sites: `include/ovl/stgsteer.h`, `src/ovl/st1b/text_801079C0.c` |

@@ -942,14 +942,14 @@ void Stg_interactive_object_setup(StgRec *obj) {
     obj->f74 = 0;
     obj->f308 = 0;
     *sum = obj->pos;
-    box->f0 = -0x30;
-    box->f2 = -0x48;
+    box->x = -0x30;
+    box->y = -0x48;
     box->f6 = 0x48;
     obj->f31C = 0;
     STG_SET_HALF_PAIR(obj->f30C, obj->f30E, 0, 0x888);
     obj->f30A = 0;
     Chase_init((u8 *)obj + 0x328, 0, -0x60); /* PS1-layout: the group at +0x328 */
-    Stg_turn_offset_by_heading(&turned, obj->f56, box->f0, box->f2, obj->f31C);
+    Stg_turn_offset_by_heading(&turned, obj->f56, box->x, box->y, obj->f31C);
     *sum = turned;
     sum->x += obj->pos.x;
     sum->y += obj->pos.y;

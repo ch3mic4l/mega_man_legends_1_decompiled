@@ -1146,3 +1146,12 @@ survey does not establish that broader cross-file typing work is exhausted.
 | `StgSpawnEnt.f5` | `distance` (was `f5`) | field | `.team/m7-renameplan1fix1-r1-report.md` row X (F+188); sites: `src/ovl/st0b/text_80116A88.c` |
 | `StgSpawnEnt.f6` | `turn_flags` (was `f6`) | field | `.team/m7-renameplan1fix1-r1-report.md` row X (F+188); sites: `src/ovl/st0b/text_80116A88.c` |
 | `StgSpawnEnt.f7` | `rise_delay` (was `f7`) | field | `.team/m7-renameplan1fix1-r1-report.md` row X (F+188); sites: `src/ovl/st0b/text_80116A88.c` |
+
+### m7-frenb4 r1 (row hSTG)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgSpark.f8` | `radius` (was `f8`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:199–207); sites: `include/ovl/stgrec.h`, `src/ovl/st0b/text_8010A110.c` |
+| `StgSpark.fA` | `x` (was `fA`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:199–207); sites: `include/ovl/stgrec.h`, `src/ovl/st0b/text_8010A110.c` |
+| `StgSpark.fC` | `y` (was `fC`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:199–207); sites: `include/ovl/stgrec.h`, `src/ovl/st0b/text_8010A110.c` |
+| `StgSpark.fE` | `z` (was `fE`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:199–207); sites: `include/ovl/stgrec.h`, `src/ovl/st0b/text_8010A110.c` |

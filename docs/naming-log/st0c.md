@@ -161,3 +161,7 @@ Field rename batch 1, row R3 of the approved plans (`.team/m7-renameplan1fix1-r1
 ## m7-frenb2 r1 (row 0c)
 
 Field rename batch 2, row 0c of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 18 member(s) of `StgSpawnInit`, `St0cDropRec`, `St0cRoute` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at f862e5fa6e; name rows in `docs/naming/st0c.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hSTG)
+
+Field rename batch 4, row hSTG of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 2 member(s) of `PlWorkPosArr`, `StgRecVec3Arr` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0c.md`). No PS1 byte changes.

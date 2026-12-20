@@ -146,3 +146,7 @@ Field rename batch 2, row hFADE of the approved plans (`.team/m7-renameplan2-r1-
 renameplan2 review P3 #2 (from hdr3:215): the comments of `Stg_tile_cube_flatten` and `Stg_tile_cube_restore` called the bytes at
 1, 3, 5 and 7 of each 0xC-byte row "colour bytes"; they are the v bytes of the UV rows (`St1bFade.uv_rows`) that the `*_v_offsets` tables
 shift. Comments corrected; no code change.
+
+## m7-frenb4 r1 (row hSTG)
+
+Field rename batch 4, row hSTG of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 1 member(s) of `StgSteerSub` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st1b.md`). No PS1 byte changes.

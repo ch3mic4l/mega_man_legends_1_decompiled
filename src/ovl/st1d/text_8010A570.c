@@ -79,7 +79,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
     case 3:
     case 4:
         if (rec->fA7 == -1) {
-            if (rec->f03 == 2 && (s1->f4.b.flags & 0x10)) {
+            if (rec->f03 == 2 && (s1->hit_mask.b.flags & 0x10)) {
                 rec->f09 = 8;
                 rec->state = 0; /* stored in each arm: one store after the if/else is scheduled after li 0x50/sh f44 */
             } else {
@@ -92,7 +92,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
             rec->f0F = 0;
             s2->f3D = 0x78;
             s2->f3C = 0;
-            s1->f4.b.flags = 0;
+            s1->hit_mask.b.flags = 0;
             rec->f395 = 0x20;
         }
         if (rec->state == 4) {
@@ -102,9 +102,9 @@ void Stg_actor_knockback_step(StgRec *rec) {
         break;
     }
     Actor_anim_tick_b((u8 *)rec);
-    s1->f0 = Contact_move_actor((u8 *)rec); /* fC4 through the s1 pointer, as the original does */
+    s1->contact_result = Contact_move_actor((u8 *)rec); /* fC4 through the s1 pointer, as the original does */
     v = Record_height_probe((u8 *)rec);
-    if ((s1->f4.w & 0x300000) == 0x100000 && v == rec->pos.y) {
+    if ((s1->hit_mask.w & 0x300000) == 0x100000 && v == rec->pos.y) {
         /* the animation call is written in each arm: a shared one compiles to a different register use */
         if (rec->state == 0) {
             rec->anim_id = 9;
@@ -114,7 +114,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
             Actor_anim_select_yaw_pose((u8 *)rec, 0xB, 0);
         }
         rec->state = 2;
-        s1->f4.b.flags |= 0x20;
+        s1->hit_mask.b.flags |= 0x20;
     }
 }
 
@@ -147,21 +147,21 @@ void Stg_actor_reaction_step(StgRec *rec) {
     PS1_FN(StgFn, St1d_actor_reaction_handlers[rec->state])(rec);
     v = *(s8 *)&rec->f387;
     if (v == 0) {
-        r = c->f0 & 0x1F;
-        g = c->f1 & 0x1F;
-        b = c->f2 & 0x1F;
+        r = c->red & 0x1F;
+        g = c->green & 0x1F;
+        b = c->blue & 0x1F;
         rec->f15E = r | ((u32)g << 5) | ((u32)b << 10);
-        c->f0 -= 4;
-        c->f1 -= 4;
-        if (c->f0 < 0) {
-            c->f0 = 0;
-            c->f1 = 0;
+        c->red -= 4;
+        c->green -= 4;
+        if (c->red < 0) {
+            c->red = 0;
+            c->green = 0;
             rec->f15E |= 0x8000;
         }
         if ((s16)rec->f15E & 0x8000) {
-            c->f2--;
-            if (c->f2 < 0) {
-                c->f2 = 0;
+            c->blue--;
+            if (c->blue < 0) {
+                c->blue = 0;
             }
         }
     } else {
@@ -203,9 +203,9 @@ void Stg_actor_reaction_turn_hold_tint(StgRec *rec) {
 
     Stg_actor_reaction_turn_quarter((StgRec *)rec);
     rec->f387 = 1;
-    c->f0 = 0x10;
-    c->f1 = 0x10;
-    c->f2 = 0x10;
+    c->red = 0x10;
+    c->green = 0x10;
+    c->blue = 0x10;
 }
 
 /* Sets fAC = 2, calls Actor_anim_select_yaw_pose(rec, 2, 0), then state = 3, f44 = 0x1E0, f382 = 0x10, f387 =
@@ -1665,9 +1665,9 @@ void Stg_actor_variant_step_alt(u8 *h) {
                             } else {
                                 rec->f09 = 3;
                                 rec->state = 5;
-                                p64->f2 = 0;
-                                p64->f1 = 0;
-                                p64->f0 = 0;
+                                p64->blue = 0;
+                                p64->green = 0;
+                                p64->red = 0;
                             }
                             *(s16 *)(sub + 0x3A) = 0x80; /* PS1-layout */
                         } else {
@@ -1700,9 +1700,9 @@ void Stg_actor_variant_step_alt(u8 *h) {
                             } else {
                                 rec->f09 = 3;
                                 rec->state = 5;
-                                p64->f2 = 0;
-                                p64->f1 = 0;
-                                p64->f0 = 0;
+                                p64->blue = 0;
+                                p64->green = 0;
+                                p64->red = 0;
                             }
                             c4->hit_flags &= 0x7F;
                             *(s16 *)(sub + 0x3A) = 0x80; /* PS1-layout */
@@ -1738,7 +1738,7 @@ void Stg_actor_variant_step_alt(u8 *h) {
         Stg_actor_ground_follow_b(rec);
     }
     if (rec->f03 == 2) {
-        if (((s16)rec->f15E & 0x8000) && p64->f2 == 0) {
+        if (((s16)rec->f15E & 0x8000) && p64->blue == 0) {
             rec->f00 &= 0xFD;
         }
         if (!(rec->f00 & 2)) { /* the copy and the call are written in each arm (the original has both): a shared copy with the last argument chosen by the test is another sequence */
@@ -1799,9 +1799,9 @@ void St1d_wait_actor_f80_or_area_2(u8 *h) {
     }
     if (rec->f03 == 2) {
         *(s16 *)&rec->f15E = -0x8000;
-        channels->f2 = 0;
-        channels->f1 = 0;
-        channels->f0 = 0;
+        channels->blue = 0;
+        channels->green = 0;
+        channels->red = 0;
     }
 }
 
@@ -1817,21 +1817,21 @@ void Stg_actor_patrol_step_alt(StgRec *obj) {
 
     PS1_FN(StgFn, Subcity_alt_patrol_states[obj->state])(obj);
     if (obj->f03 == 2) {
-        red = chan->f0 & 0x1F;
-        green = chan->f1 & 0x1F;
-        blue = chan->f2 & 0x1F;
+        red = chan->red & 0x1F;
+        green = chan->green & 0x1F;
+        blue = chan->blue & 0x1F;
         obj->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
-        chan->f0 -= 4;
-        chan->f1 -= 4;
-        if (chan->f0 < 0) {
-            chan->f0 = 0;
-            chan->f1 = 0;
+        chan->red -= 4;
+        chan->green -= 4;
+        if (chan->red < 0) {
+            chan->red = 0;
+            chan->green = 0;
             obj->f15E |= 0x8000;
         }
         if ((s16)obj->f15E & 0x8000) {
-            chan->f2--;
-            if (chan->f2 < 0) {
-                chan->f2 = 0;
+            chan->blue--;
+            if (chan->blue < 0) {
+                chan->blue = 0;
             }
         }
     }
@@ -2336,16 +2336,16 @@ void Stg_actor_fade_step_alt(StgRec *obj) {
     obj->anim_id = 5;
     Actor_anim_select_yaw_pose((u8 *)obj, 5, 0);
     obj->state = 6;
-    obj->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 33 differing lines, 200 -> 208 B (formlint) */
-    fade->f2++;
+    obj->f15E = (fade->red & 0x1F) | ((fade->green & 0x1F) << 5) | ((fade->blue & 0x1F) << 10); /* f0 reread below, not cached: a local is 33 differing lines, 200 -> 208 B (formlint) */
+    fade->blue++;
     tint = obj->f15E | (-0x8000);
     obj->f15E = tint;
-    if (fade->f2 >= 0x10) {
+    if (fade->blue >= 0x10) {
         obj->f15E = tint & 0x7FFF;
-        fade->f2 = 0x10;
-        if (fade->f0 != 0x10) {
-            fade->f0 += 4;
-            fade->f1 += 4;
+        fade->blue = 0x10;
+        if (fade->red != 0x10) {
+            fade->red += 4;
+            fade->green += 4;
         }
     }
 }
@@ -2363,16 +2363,16 @@ void Stg_actor_face_player_fade_alt(StgRec *obj) {
     if (obj->fA7 == -1) {
         obj->state = 0;
     }
-    obj->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 30 differing lines, 236 -> 244 B (formlint) */
-    fade->f2++;
+    obj->f15E = (fade->red & 0x1F) | ((fade->green & 0x1F) << 5) | ((fade->blue & 0x1F) << 10); /* f0 reread below, not cached: a local is 30 differing lines, 236 -> 244 B (formlint) */
+    fade->blue++;
     tint = obj->f15E | (-0x8000);
     obj->f15E = tint;
-    if (fade->f2 >= 0x10) {
+    if (fade->blue >= 0x10) {
         obj->f15E = tint & 0x7FFF;
-        fade->f2 = 0x10;
-        if (fade->f0 != 0x10) {
-            fade->f0 += 4;
-            fade->f1 += 4;
+        fade->blue = 0x10;
+        if (fade->red != 0x10) {
+            fade->red += 4;
+            fade->green += 4;
         }
     }
 }
@@ -2463,9 +2463,9 @@ void Stg_actor_hop_step_alt(StgRec *obj) {
         }
     }
     Actor_anim_tick_b(obj);
-    hit->f0 = Contact_move_actor((u8 *)obj);
+    hit->contact_result = Contact_move_actor((u8 *)obj);
     ground_y = Record_height_probe((u8 *)obj);
-    if (!(hit->f4.b.flags & 0x40)) {
+    if (!(hit->hit_mask.b.flags & 0x40)) {
         if (ground_y - ((StgMove *)obj)->pos2.y >= 0x10) {
             if (obj->f09 != 5) {
                 obj->f09 = 5;

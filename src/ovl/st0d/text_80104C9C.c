@@ -2472,18 +2472,18 @@ void Stg_spark_step_rise_drift_z(StgRec *rec, StgPos *spark) {
         ((StgSpark *)spark)->phase++;
         t = (s32)((u32)r << 0x10);
         ((StgSpark *)spark)->life = 0x40 - (r & 7);
-        ((StgSpark *)spark)->f8 = 0x40 - ((t >> 0x12) & 7);
+        ((StgSpark *)spark)->radius = 0x40 - ((t >> 0x12) & 7);
         ((StgSpark *)spark)->step = 0;
-        ((StgSpark *)spark)->fA = PS1_P(StgPos, ((StgSpark *)spark)->src)->x - ((t >> 0x14) & 0x1F);
-        ((StgSpark *)spark)->fC = PS1_P(StgPos, ((StgSpark *)spark)->src)->y;
-        ((StgSpark *)spark)->fE = PS1_P(StgPos, ((StgSpark *)spark)->src)->z - ((t >> 0x16) & 0x1F);
+        ((StgSpark *)spark)->x = PS1_P(StgPos, ((StgSpark *)spark)->src)->x - ((t >> 0x14) & 0x1F);
+        ((StgSpark *)spark)->y = PS1_P(StgPos, ((StgSpark *)spark)->src)->y;
+        ((StgSpark *)spark)->z = PS1_P(StgPos, ((StgSpark *)spark)->src)->z - ((t >> 0x16) & 0x1F);
         return;
     }
     ((StgSpark *)spark)->step += 2;
     ((StgSpark *)spark)->life--;
-    ((StgSpark *)spark)->f8 += 2;
-    ((StgSpark *)spark)->fC = ((StgSpark *)spark)->fC - (8 + (r & 7));
-    ((StgSpark *)spark)->fE = ((StgSpark *)spark)->fE + 0x10 + (((u32)r >> 2) & 7);
+    ((StgSpark *)spark)->radius += 2;
+    ((StgSpark *)spark)->y = ((StgSpark *)spark)->y - (8 + (r & 7));
+    ((StgSpark *)spark)->z = ((StgSpark *)spark)->z + 0x10 + (((u32)r >> 2) & 7);
     if (((StgSpark *)spark)->life == 0) {
         ((StgSpark *)spark)->phase = 0;
     }
@@ -2497,20 +2497,20 @@ void Stg_spark_step_rise_drift_neg_x_z(StgRec *h0, StgPos *h1) {
     if (((StgSpark *)h1)->phase == 0) {
         ((StgSpark *)h1)->phase++;
         ((StgSpark *)h1)->life = 0x40 - (r & 7);
-        ((StgSpark *)h1)->f8 = 0xC4 - (((s16)r >> 1) & 7);
+        ((StgSpark *)h1)->radius = 0xC4 - (((s16)r >> 1) & 7);
         ((StgSpark *)h1)->step = 0;
-        ((StgSpark *)h1)->fA = PS1_P(StgPos, ((StgSpark *)h1)->src)->x - (((s16)r >> 2) & 0x3F);
-        ((StgSpark *)h1)->fC = PS1_P(StgPos, ((StgSpark *)h1)->src)->y;
-        ((StgSpark *)h1)->fE = PS1_P(StgPos, ((StgSpark *)h1)->src)->z - (((s16)r >> 4) & 0x3F);
+        ((StgSpark *)h1)->x = PS1_P(StgPos, ((StgSpark *)h1)->src)->x - (((s16)r >> 2) & 0x3F);
+        ((StgSpark *)h1)->y = PS1_P(StgPos, ((StgSpark *)h1)->src)->y;
+        ((StgSpark *)h1)->z = PS1_P(StgPos, ((StgSpark *)h1)->src)->z - (((s16)r >> 4) & 0x3F);
         return;
     }
     ((StgSpark *)h1)->step += 1;
     ((StgSpark *)h1)->life -= 1;
     ((StgSpark *)h1)->life = ((StgSpark *)h1)->life; /* the original reloads and stores life again here; without this the lhu/lbu of life and step swap order */
-    ((StgSpark *)h1)->f8 += 3;
-    ((StgSpark *)h1)->fA -= 0xC + (r & 7);
-    ((StgSpark *)h1)->fC -= 0xC + (((s16)r >> 2) & 7);
-    ((StgSpark *)h1)->fE += 0x10 + (((s16)r >> 4) & 7);
+    ((StgSpark *)h1)->radius += 3;
+    ((StgSpark *)h1)->x -= 0xC + (r & 7);
+    ((StgSpark *)h1)->y -= 0xC + (((s16)r >> 2) & 7);
+    ((StgSpark *)h1)->z += 0x10 + (((s16)r >> 4) & 7);
     if (((StgSpark *)h1)->life == 0) {
         ((StgSpark *)h1)->phase = 0;
     }
@@ -2528,21 +2528,21 @@ void Stg_spark_step_rise_drift_x_z(StgRec *h0, StgPos *h1) {
     if (((StgSpark *)h1)->phase == 0) {
         ((StgSpark *)h1)->phase++;
         ((StgSpark *)h1)->life = 0x40 - (r & 7);
-        ((StgSpark *)h1)->f8 = 0xC4 - (((s16)r >> 2) & 7);
+        ((StgSpark *)h1)->radius = 0xC4 - (((s16)r >> 2) & 7);
         ((StgSpark *)h1)->step = 0;
-        ((StgSpark *)h1)->fA = PS1_P(StgPos, ((StgSpark *)h1)->src)->x + (((s16)r >> 4) & 0x3F);
-        ((StgSpark *)h1)->fC = PS1_P(StgPos, ((StgSpark *)h1)->src)->y;
-        ((StgSpark *)h1)->fE = PS1_P(StgPos, ((StgSpark *)h1)->src)->z - (((s16)r >> 6) & 0x3F);
+        ((StgSpark *)h1)->x = PS1_P(StgPos, ((StgSpark *)h1)->src)->x + (((s16)r >> 4) & 0x3F);
+        ((StgSpark *)h1)->y = PS1_P(StgPos, ((StgSpark *)h1)->src)->y;
+        ((StgSpark *)h1)->z = PS1_P(StgPos, ((StgSpark *)h1)->src)->z - (((s16)r >> 6) & 0x3F);
         return;
     }
     ((StgSpark *)h1)->step += 1;
     life = ((StgSpark *)h1)->life;
     life -= 1;
     ((StgSpark *)h1)->life = life;
-    ((StgSpark *)h1)->f8 += 3;
-    ((StgSpark *)h1)->fA += 0xC + (r & 7);
-    ((StgSpark *)h1)->fC -= 0xC + (((s16)r >> 2) & 7);
-    ((StgSpark *)h1)->fE += 0x10 + (((s16)r >> 4) & 7);
+    ((StgSpark *)h1)->radius += 3;
+    ((StgSpark *)h1)->x += 0xC + (r & 7);
+    ((StgSpark *)h1)->y -= 0xC + (((s16)r >> 2) & 7);
+    ((StgSpark *)h1)->z += 0x10 + (((s16)r >> 4) & 7);
     if (((StgSpark *)h1)->life == 0) {
         ((StgSpark *)h1)->phase = 0;
     }
@@ -2560,17 +2560,17 @@ void Stg_spark_step_rise(StgRec *rec, StgPos *spark) {
         ((StgSpark *)spark)->phase = ((StgSpark *)spark)->phase + 1;
         ((StgSpark *)spark)->life = 0x40 - (r & 7);
         r16 = r << 16;
-        ((StgSpark *)spark)->f8 = 0x40 - ((r16 >> 18) & 7);
+        ((StgSpark *)spark)->radius = 0x40 - ((r16 >> 18) & 7);
         ((StgSpark *)spark)->step = 0;
-        ((StgSpark *)spark)->fA = PS1_P(StgPos, ((StgSpark *)spark)->src)->x - ((r16 >> 20) & 0x1F);
-        ((StgSpark *)spark)->fC = PS1_P(StgPos, ((StgSpark *)spark)->src)->y;
-        ((StgSpark *)spark)->fE = PS1_P(StgPos, ((StgSpark *)spark)->src)->z - ((r16 >> 22) & 0x1F);
+        ((StgSpark *)spark)->x = PS1_P(StgPos, ((StgSpark *)spark)->src)->x - ((r16 >> 20) & 0x1F);
+        ((StgSpark *)spark)->y = PS1_P(StgPos, ((StgSpark *)spark)->src)->y;
+        ((StgSpark *)spark)->z = PS1_P(StgPos, ((StgSpark *)spark)->src)->z - ((r16 >> 22) & 0x1F);
         return;
     }
     ((StgSpark *)spark)->step = ((StgSpark *)spark)->step + 2;
     ((StgSpark *)spark)->life = ((StgSpark *)spark)->life - 1;
-    ((StgSpark *)spark)->f8 = ((StgSpark *)spark)->f8 + 2;
-    ((StgSpark *)spark)->fC = (((StgSpark *)spark)->fC - 8) - (r & 7);
+    ((StgSpark *)spark)->radius = ((StgSpark *)spark)->radius + 2;
+    ((StgSpark *)spark)->y = (((StgSpark *)spark)->y - 8) - (r & 7);
     if (((StgSpark *)spark)->life == 0) {
         ((StgSpark *)spark)->phase = 0;
     }
@@ -2589,15 +2589,15 @@ void Stg_spark_step_slow_rise(StgRec *rec, StgPos *spark) {
         ((StgSpark *)spark)->phase++;
         ((StgSpark *)spark)->life = 0x40 - (r & 3);
         t = (s32)((u32)r << 0x10);
-        ((StgSpark *)spark)->f8 = 7 - ((t >> 0x12) & 1);
+        ((StgSpark *)spark)->radius = 7 - ((t >> 0x12) & 1);
         ((StgSpark *)spark)->step = 0;
-        ((StgSpark *)spark)->fA = PS1_P(StgPos, ((StgSpark *)spark)->src)->x - ((t >> 0x14) & 3);
-        ((StgSpark *)spark)->fC = PS1_P(StgPos, ((StgSpark *)spark)->src)->y - ((t >> 0x16) & 3);
-        ((StgSpark *)spark)->fE = PS1_P(StgPos, ((StgSpark *)spark)->src)->z - ((t >> 0x18) & 3);
+        ((StgSpark *)spark)->x = PS1_P(StgPos, ((StgSpark *)spark)->src)->x - ((t >> 0x14) & 3);
+        ((StgSpark *)spark)->y = PS1_P(StgPos, ((StgSpark *)spark)->src)->y - ((t >> 0x16) & 3);
+        ((StgSpark *)spark)->z = PS1_P(StgPos, ((StgSpark *)spark)->src)->z - ((t >> 0x18) & 3);
     } else if (((StgSpark *)spark)->phase == 1) {
         ((StgSpark *)spark)->step++;
         ((StgSpark *)spark)->life = ((StgSpark *)spark)->life - 1; /* written out: `life--` keeps the value in a register instead of reloading it for the test */
-        ((StgSpark *)spark)->fC = ((StgSpark *)spark)->fC - 1;
+        ((StgSpark *)spark)->y = ((StgSpark *)spark)->y - 1;
         if (((StgSpark *)spark)->life == 0) {
             if (*(s32 *)((u8 *)rec + 0xC) /* PS1-layout */ >= 0x12D) {
                 ((StgSpark *)spark)->phase = 2;
@@ -2617,13 +2617,13 @@ void Stg_spark_write_sprite_packet(StgPos *entry, s32 color) {
 
     packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     packet[1] = color - spark->step * 0x10101;
-    packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
-    packet[4] = spark->fE;
+    packet[2] = (u16)spark->x | ((u32)(s32)spark->y << 16);
+    packet[4] = spark->z;
     packet[7] = 0x1F40;
     packet[3] = 0x3D480040;
     packet[5] = 0x4E005F;
     packet[9] = 0x1F5F;
-    packet[6] = (u16)spark->f8; /* zero-extended: the plain s16 read would sign-extend */
+    packet[6] = (u16)spark->radius; /* zero-extended: the plain s16 read would sign-extend */
     packet[8] = 8;
 }
 
@@ -2639,13 +2639,13 @@ void Stg_spark_write_aged_sprite_packet(StgPos *entry, s32 color) {
     base = St0d_aged_spark_texture_u[spark->life >> 2];
     packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     packet[1] = color - spark->step * 0x10101;
-    packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
-    packet[4] = spark->fE;
+    packet[2] = (u16)spark->x | ((u32)(s32)spark->y << 16);
+    packet[4] = spark->z;
     packet[3] = base | 0x3D480000;
     packet[5] = (base + 0x1F) | 0x4E0000;
     packet[7] = base | 0x1F00;
     packet[9] = (base + 0x1F) | 0x1F00;
-    packet[6] = (u16)spark->f8; /* zero-extended: the plain s16 read would sign-extend */
+    packet[6] = (u16)spark->radius; /* zero-extended: the plain s16 read would sign-extend */
     packet[8] = 8;
 }
 
@@ -2664,15 +2664,15 @@ void Stg_spark_write_aged_sprite_packet_early(StgPos *rec, s32 color) {
         packet = (u8 *)Effect_take_sprite_primitive();
         /* PS1-layout: the packet from Effect_take_sprite_primitive, words at +0x04, 0x08, 0x0C, 0x10, 0x14, 0x18, 0x1C, 0x20, 0x24 */
         *(s32 *)(packet + 4) = color - spark->step * 0x10101;
-        *(s32 *)(packet + 8) = (u16)spark->fA | ((u32)(s32)spark->fC << 0x10); /* NEEDED: removing (u16): 1 differing line, same size. */
+        *(s32 *)(packet + 8) = (u16)spark->x | ((u32)(s32)spark->y << 0x10); /* NEEDED: removing (u16): 1 differing line, same size. */
         /* Carry Q1 (2026-11-11): read spark before the may-alias packet stores. */
-        *(s32 *)(packet + 0x10) = spark->fE; /* PS1-layout */
+        *(s32 *)(packet + 0x10) = spark->z; /* PS1-layout */
         uv_right = uv_left + 0x1F;
         *(s32 *)(packet + 0xC) = uv_left | 0x3D480000;
         *(s32 *)(packet + 0x14) = uv_right | 0x2E0000;
         *(s32 *)(packet + 0x1C) = uv_left | 0x1F00;
         *(s32 *)(packet + 0x24) = uv_right | 0x1F00;
-        *(s32 *)(packet + 0x18) = (u16)spark->f8; /* NEEDED: removing (u16): 1 differing line, same size. Carry Q1: read spark before the may-alias constant packet store. */
+        *(s32 *)(packet + 0x18) = (u16)spark->radius; /* NEEDED: removing (u16): 1 differing line, same size. Carry Q1: read spark before the may-alias constant packet store. */
         *(s32 *)(packet + 0x20) = 8;
     }
 }

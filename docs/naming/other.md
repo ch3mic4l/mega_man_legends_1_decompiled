@@ -353,3 +353,10 @@ Source for every row: the gunner actor's step `Stg_gunner_update` (st1d `text_80
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | PC twin of st11 0x80100578 | `St11_spawn_clozer_entry_flag_records_void` | func | The adapter in `src/pc/runtime/fntwins.c` calls `st11__Stg_spawn_clozer_entry_flag_records` and discards its result to satisfy `StgFn`. The registration and type checks in `src/pc/functest/fntwins.c` identify this twin. |
+
+### m7-frenb4 r1 (row hSTG)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgBox318.f4` | `z` (was `f4`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:236–246); sites: `include/ovl/stgrec.h` |
+| `StgTurnGateRec.f0F` | `heading_byte` (was `f0F`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:43); sites: `include/ovl/stgrec.h` |

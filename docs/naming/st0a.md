@@ -816,3 +816,14 @@ the sites go through shared views whose width and sign match each access.
 | `StgTimerRec.fD` | `first_previous` (was `fD`) | field | `.team/m7-renameplan2-r1-report.md` row R4F+ (hdr3:119–128); sites: `include/ovl/st0a_decls.h`, `src/ovl/st0a/text_8010F1F0.c` |
 | `StgTimerRec.fE` | `first_index` (was `fE`) | field | `.team/m7-renameplan2-r1-report.md` row R4F+ (hdr3:119–128); sites: `include/ovl/st0a_decls.h`, `src/ovl/st0a/text_8010F1F0.c` |
 | `StgTimerRec.fF` | `second_value` (was `fF`) | field | `.team/m7-renameplan2-r1-report.md` row R4F+ (hdr3:119–128); sites: `include/ovl/st0a_decls.h`, `src/ovl/st0a/text_8010F1F0.c` |
+
+### m7-frenb4 r1 (row hSTG)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `PlWorkPosArr.fC4` | `target_pos` (was `fC4`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:56); sites: `include/ovl/stgrec.h`, `src/ovl/st0a/text_80108794.c` |
+| `StgRecVec3Arr.f198` | `launch_pos` (was `f198`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:47); sites: `include/ovl/stgrec.h`, `src/ovl/st0a/text_80108794.c` |
+| `StgSpark.f8` | `radius` (was `f8`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:199–207); sites: `include/ovl/stgrec.h`, `src/ovl/st0a/text_80108794.c` |
+| `StgSpark.fA` | `x` (was `fA`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:199–207); sites: `include/ovl/stgrec.h`, `src/ovl/st0a/text_80108794.c` |
+| `StgSpark.fC` | `y` (was `fC`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:199–207); sites: `include/ovl/stgrec.h`, `src/ovl/st0a/text_80108794.c` |
+| `StgSpark.fE` | `z` (was `fE`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:199–207); sites: `include/ovl/stgrec.h`, `src/ovl/st0a/text_80108794.c` |

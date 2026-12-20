@@ -604,3 +604,10 @@ at route +0x10 and +0x14. Neither reads them. Only the event reads the
 | `St0cRoute.f1C` | `half_turn_angle` (was `f1C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0c (grp2:210); sites: `src/ovl/st0c/text_80105868.c` |
 | `St0cRoute.f25` | `message_latched` (was `f25`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0c (grp2:211); sites: `src/ovl/st0c/text_80105868.c` |
 | `St0cRoute.f26` | `message_index` (was `f26`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0c (grp2:211); sites: `src/ovl/st0c/text_80105868.c` |
+
+### m7-frenb4 r1 (row hSTG)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `PlWorkPosArr.fC4` | `target_pos` (was `fC4`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:56); sites: `include/ovl/stgrec.h`, `src/ovl/st0c/text_80105868.c` |
+| `StgRecVec3Arr.f198` | `launch_pos` (was `f198`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:47); sites: `include/ovl/stgrec.h`, `src/ovl/st0c/text_80105868.c` |

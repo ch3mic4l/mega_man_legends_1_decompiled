@@ -50,3 +50,9 @@ these sites; shared headers and protected lines remain unchanged.
 
 - `text.c` `Shl08_initialize_homing_shot` tests the target word +0xBC as `((StgRecWords *)rec)->wBC` (`lw`); still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). No names changed.
 - Kept raw: `Shl08_update_homing_shot` (+0xBC, line 147): the line sits under its codegen note (fC0 reread, 24 differing lines), a protected line.
+
+### m7-frenb4 r1 (row hSTG)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgHitC4.f4` | `hit_mask` (was `f4`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:29); sites: `include/ovl/stgrec.h`, `src/ovl/shl_08/text.c` |

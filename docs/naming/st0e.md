@@ -835,3 +835,15 @@ low half of +0xD0), owner and callee extents, `D_80098844` descriptor bytes, and
 | `StgSelPair.f8` | `second_previous` (was `f8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
 | `StgSelPair.fA` | `second_index` (was `fA`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
 | `StgSelPair.fC` | `first_script` (was `fC`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
+
+### m7-frenb4 r1 (row hSTG)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgBox318.f0` | `x` (was `f0`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:236–246); sites: `include/ovl/stgrec.h`, `src/ovl/st0e/text.c` |
+| `StgBox318.f2` | `y` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:236–246); sites: `include/ovl/stgrec.h`, `src/ovl/st0e/text.c` |
+| `StgBytes64.f0` | `red` (was `f0`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:20); sites: `include/ovl/stgrec.h`, `src/ovl/st0e/text_8010148C.c` |
+| `StgBytes64.f1` | `green` (was `f1`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:20); sites: `include/ovl/stgrec.h`, `src/ovl/st0e/text_8010148C.c` |
+| `StgBytes64.f2` | `blue` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:20); sites: `include/ovl/stgrec.h`, `src/ovl/st0e/text_8010148C.c` |
+| `StgHitC4.f0` | `contact_result` (was `f0`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:29); sites: `include/ovl/stgrec.h`, `src/ovl/st0e/text_8010148C.c` |
+| `StgHitC4.f4` | `hit_mask` (was `f4`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:29); sites: `include/ovl/stgrec.h`, `src/ovl/st0e/text_8010148C.c` |

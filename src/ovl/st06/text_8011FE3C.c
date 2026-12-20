@@ -434,7 +434,7 @@ void Stg_child_refresh_or_release(StgRec *child) {
 
     owner = PS1_P(StgRec, child->fB8);
     owner_state = &owner->f2C8;
-    owner_flags = owner_state->f14;
+    owner_flags = owner_state->child_select;
     if ((owner_flags >> 1) == child->f03) {
         if (owner_flags & 1) {
             child->f8C = 0x200;
@@ -446,7 +446,7 @@ void Stg_child_refresh_or_release(StgRec *child) {
             MulMatrix2(&rot, &((St06PoseRec *)child)->mtx);
         }
     }
-    if (!(owner_state->f10 & PS1_SLLV(1u, child->f03))) {
+    if (!(owner_state->live_children & PS1_SLLV(1u, child->f03))) {
         Pool_defer_class60_free((u8 *)child);
     }
 }

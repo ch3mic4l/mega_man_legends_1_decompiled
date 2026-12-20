@@ -64,7 +64,7 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
     case 3:
     case 4:
         if (rec->fA7 == -1) {
-            if (rec->f03 == 2 && (ctl->f4.b.flags & 0x10)) {
+            if (rec->f03 == 2 && (ctl->hit_mask.b.flags & 0x10)) {
                 rec->f09 = 8;
                 rec->state = 0; /* stored in each arm: one store after the if/else is scheduled after li 0x50/sh f44 */
             } else {
@@ -77,7 +77,7 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
             rec->f0F = 0;
             ext->f3D = 0x78;
             ext->f3C = 0;
-            ctl->f4.b.flags = 0;
+            ctl->hit_mask.b.flags = 0;
             rec->f395 = 0x20;
         }
         if (rec->state == 4) {
@@ -87,9 +87,9 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
         break;
     }
     Actor_anim_tick_b((u8 *)rec);
-    ctl->f0 = Contact_move_actor((u8 *)rec);
+    ctl->contact_result = Contact_move_actor((u8 *)rec);
     ground_y = Record_height_probe((u8 *)rec);
-    if ((ctl->f4.w & 0x300000) == 0x100000 && ground_y == rec->pos.y) {
+    if ((ctl->hit_mask.w & 0x300000) == 0x100000 && ground_y == rec->pos.y) {
         /* the animation call is written in each arm: a shared one compiles to a different register use */
         if (rec->state == 0) {
             rec->anim_id = 9;
@@ -99,7 +99,7 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
             Actor_anim_select_yaw_pose((u8 *)rec, 0xB, 0);
         }
         rec->state = 2;
-        ctl->f4.b.flags |= 0x20;
+        ctl->hit_mask.b.flags |= 0x20;
     }
 }
 

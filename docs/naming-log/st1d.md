@@ -570,3 +570,7 @@ Field rename batch 3, row 09 of the approved plans (`.team/m7-renameplan1fix1-r1
 ## m7-frenb4 r1 (row h1D)
 
 Field rename batch 4, row h1D of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 22 member(s) of `St1dFx3E0`, `St1dGrpC4`, `St1dSnd64`, `St1dTail348`, `StgActTail` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st1d.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hSTG)
+
+Field rename batch 4, row hSTG of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 7 member(s) of `StgBox318`, `StgBytes64`, `StgHitC4` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st1d.md`). No PS1 byte changes.

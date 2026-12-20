@@ -909,9 +909,9 @@ void Stg_actor_variant_step(StgRec *rec) {
                             } else {
                                 rec->f09 = 3;
                                 rec->state = 5;
-                                bytes64->f2 = 0;
-                                bytes64->f1 = 0;
-                                bytes64->f0 = 0;
+                                bytes64->blue = 0;
+                                bytes64->green = 0;
+                                bytes64->red = 0;
                             }
                             *(s16 *)(tail + 0x3A) = 0x80; /* PS1-layout */
                         } else {
@@ -946,9 +946,9 @@ void Stg_actor_variant_step(StgRec *rec) {
                             } else {
                                 rec->f09 = 3;
                                 rec->state = 5;
-                                bytes64->f2 = 0;
-                                bytes64->f1 = 0;
-                                bytes64->f0 = 0;
+                                bytes64->blue = 0;
+                                bytes64->green = 0;
+                                bytes64->red = 0;
                             }
                             flags->fCA = flags->fCA & 0x7F;
                             *(s16 *)(tail + 0x3A) = 0x80; /* PS1-layout */
@@ -982,7 +982,7 @@ void Stg_actor_variant_step(StgRec *rec) {
         Stg_actor_ground_follow(rec);
     }
     if (rec->f03 == 2) {
-        if (((s16)rec->f15E & 0x8000) && bytes64->f2 == 0) { /* PS1-layout */
+        if (((s16)rec->f15E & 0x8000) && bytes64->blue == 0) { /* PS1-layout */
             rec->f00 &= 0xFD;
         }
         if (!(rec->f00 & 2)) { /* Matching form: the copy and the call are written in each arm (the arms differ in the last argument only) */
@@ -1423,16 +1423,16 @@ void Stg_actor_update_fade(u8 *actor) {
         Stg_chase_player_timed(rec);
     }
     if (rec->f03 == 2) { /* f03 reread below, not cached: a local is 5 differing lines (formlint) */
-        rec->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 35 differing lines, 340 -> 348 B (formlint) */
-        fade->f2++;
+        rec->f15E = (fade->red & 0x1F) | ((fade->green & 0x1F) << 5) | ((fade->blue & 0x1F) << 10); /* f0 reread below, not cached: a local is 35 differing lines, 340 -> 348 B (formlint) */
+        fade->blue++;
         tint = rec->f15E | (-0x8000);
         rec->f15E = tint;
-        if (fade->f2 >= 0x10) {
+        if (fade->blue >= 0x10) {
             rec->f15E = tint & 0x7FFF;
-            fade->f2 = 0x10;
-            if (fade->f0 != 0x10) {
-                fade->f0 += 4;
-                fade->f1 += 4;
+            fade->blue = 0x10;
+            if (fade->red != 0x10) {
+                fade->red += 4;
+                fade->green += 4;
             }
         }
     }
@@ -1541,16 +1541,16 @@ void Stg_actor_fade_step(StgRec *obj) {
     obj->anim_id = 5;
     Actor_anim_select_yaw_pose((u8 *)obj, 5, 0);
     obj->state = 6;
-    obj->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 33 differing lines, 200 -> 208 B (formlint) */
-    fade->f2++;
+    obj->f15E = (fade->red & 0x1F) | ((fade->green & 0x1F) << 5) | ((fade->blue & 0x1F) << 10); /* f0 reread below, not cached: a local is 33 differing lines, 200 -> 208 B (formlint) */
+    fade->blue++;
     tint = obj->f15E | (-0x8000);
     obj->f15E = tint;
-    if (fade->f2 >= 0x10) {
+    if (fade->blue >= 0x10) {
         obj->f15E = tint & 0x7FFF;
-        fade->f2 = 0x10;
-        if (fade->f0 != 0x10) {
-            fade->f0 += 4;
-            fade->f1 += 4;
+        fade->blue = 0x10;
+        if (fade->red != 0x10) {
+            fade->red += 4;
+            fade->green += 4;
         }
     }
 }
@@ -1568,16 +1568,16 @@ void Stg_actor_face_player_fade(StgRec *obj) {
     if (obj->fA7 == -1) {
         obj->state = 0;
     }
-    obj->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 30 differing lines, 236 -> 244 B (formlint) */
-    fade->f2++;
+    obj->f15E = (fade->red & 0x1F) | ((fade->green & 0x1F) << 5) | ((fade->blue & 0x1F) << 10); /* f0 reread below, not cached: a local is 30 differing lines, 236 -> 244 B (formlint) */
+    fade->blue++;
     tint = obj->f15E | (-0x8000);
     obj->f15E = tint;
-    if (fade->f2 >= 0x10) {
+    if (fade->blue >= 0x10) {
         obj->f15E = tint & 0x7FFF;
-        fade->f2 = 0x10;
-        if (fade->f0 != 0x10) {
-            fade->f0 += 4;
-            fade->f1 += 4;
+        fade->blue = 0x10;
+        if (fade->red != 0x10) {
+            fade->red += 4;
+            fade->green += 4;
         }
     }
 }
@@ -1664,9 +1664,9 @@ void Stg_actor_hop_step(StgRec *rec) {
         }
     }
     Actor_anim_tick_b(rec);
-    blk->f0 = Contact_move_actor((u8 *)rec);
+    blk->contact_result = Contact_move_actor((u8 *)rec);
     h = Record_height_probe((u8 *)rec);
-    if (!(blk->f4.b.flags & 0x40)) {
+    if (!(blk->hit_mask.b.flags & 0x40)) {
         if ((h - ((StgMove *)rec)->pos2.y) >= 0x10) {
             if (rec->f09 != 5) {
                 rec->f09 = 5;
@@ -1784,7 +1784,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
     case 3:
     case 4:
         if (rec->fA7 == -1) {
-            if (rec->f03 == 2 && (hit->f4.b.flags & 0x10)) {
+            if (rec->f03 == 2 && (hit->hit_mask.b.flags & 0x10)) {
                 rec->f09 = 8;
                 rec->state = 0; /* stored in each arm: one store after the if/else is scheduled after li 0x50/sh f44 */
             } else {
@@ -1797,7 +1797,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
             rec->f0F = 0;
             blk->f3D = 0x78;
             blk->f3C = 0;
-            hit->f4.b.flags = 0;
+            hit->hit_mask.b.flags = 0;
             rec->f395 = 0x20;
         }
         if (rec->state == 4) {
@@ -1807,9 +1807,9 @@ void Stg_actor_knockback_step(StgRec *rec) {
         break;
     }
     Actor_anim_tick_b((u8 *)rec);
-    hit->f0 = Contact_move_actor((u8 *)rec); /* fC4 through the hit pointer, as the original does */
+    hit->contact_result = Contact_move_actor((u8 *)rec); /* fC4 through the hit pointer, as the original does */
     floor_y = Record_height_probe((u8 *)rec);
-    if ((hit->f4.w & 0x300000) == 0x100000 && floor_y == rec->pos.y) {
+    if ((hit->hit_mask.w & 0x300000) == 0x100000 && floor_y == rec->pos.y) {
         /* the animation call is written in each arm: a shared one compiles to a different register use */
         if (rec->state == 0) {
             rec->anim_id = 9;
@@ -1819,7 +1819,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
             Actor_anim_select_yaw_pose((u8 *)rec, 0xB, 0);
         }
         rec->state = 2;
-        hit->f4.b.flags |= 0x20;
+        hit->hit_mask.b.flags |= 0x20;
     }
 }
 

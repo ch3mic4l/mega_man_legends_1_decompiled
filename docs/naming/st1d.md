@@ -953,3 +953,15 @@ listed. FAKEMATCH bodies and protected lines unchanged.
 | `St1dTail348.f3E` | `cooldown` (was `f3E`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr5:33); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_80105FB0.c`, `src/ovl/st1d/text_8010A570.c` |
 | `StgActTail.f64` | `heading` (was `f64`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr5:32); sites: `include/ovl/stgacttail.h`, `src/ovl/st1d/text_8010A570.c` |
 | `StgActTail.f6C` | `flags` (was `f6C`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr5:32); sites: `include/ovl/stgacttail.h`, `src/ovl/st1d/text_8010A570.c` |
+
+### m7-frenb4 r1 (row hSTG)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgBox318.f0` | `x` (was `f0`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:236–246); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text_80112BB0.c` |
+| `StgBox318.f2` | `y` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:236–246); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text_80112BB0.c` |
+| `StgBytes64.f0` | `red` (was `f0`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:20); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text_80105FB0.c`, `src/ovl/st1d/text_8010A570.c` |
+| `StgBytes64.f1` | `green` (was `f1`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:20); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text_80105FB0.c`, `src/ovl/st1d/text_8010A570.c` |
+| `StgBytes64.f2` | `blue` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:20); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text_80105FB0.c`, `src/ovl/st1d/text_8010A570.c` |
+| `StgHitC4.f0` | `contact_result` (was `f0`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:29); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text_80105FB0.c`, `src/ovl/st1d/text_8010A570.c`, `src/ovl/st1d/text_8010F180.c` |
+| `StgHitC4.f4` | `hit_mask` (was `f4`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:29); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text_80105FB0.c`, `src/ovl/st1d/text_8010A570.c`, `src/ovl/st1d/text_8010F180.c` |

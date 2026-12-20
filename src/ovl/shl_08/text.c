@@ -49,7 +49,7 @@ void Shl08_initialize_homing_shot(StgRec *rec) {
 
     rec->f78 = PS1_A(Shl08_collision_bounds);
     rec->fC4 = 0;
-    ((StgHitC4 *)((u8 *)rec + 0xC4))->f4.w = 0; /* PS1-layout: the hit mask word (StgRec 0xC8) */
+    ((StgHitC4 *)((u8 *)rec + 0xC4))->hit_mask.w = 0; /* PS1-layout: the hit mask word (StgRec 0xC8) */
     rec->f00 |= 6;
     rec->f06 |= 0x20;
     pitch = Camera_get_shot_pitch();

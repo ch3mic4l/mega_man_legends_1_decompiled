@@ -3786,14 +3786,14 @@ void Stg_interactive_object_setup(StgRec *rec) {
     rec->f74 = 0;
     rec->f308 = 0;
     *sum = rec->pos;
-    box->f0 = -0x30;
-    box->f2 = -0x48;
+    box->x = -0x30;
+    box->y = -0x48;
     box->f6 = 0x48;
     rec->f31C = 0;
     STG_SET_HALF_PAIR(rec->f30C, rec->f30E, 0, 0x888);
     rec->f30A = 0;
     Chase_init((u8 *)rec + 0x328, 0, -0x60); /* PS1-layout */
-    Stg_turn_offset_by_heading(&turned, rec->f56, box->f0, box->f2, (s16)rec->f31C);
+    Stg_turn_offset_by_heading(&turned, rec->f56, box->x, box->y, (s16)rec->f31C);
     *sum = turned;
     sum->x += rec->pos.x;
     sum->y += rec->pos.y;
@@ -4495,9 +4495,9 @@ void Stg_actor_variant_step(StgRec *actor) {
                                 } else {
                                     actor->f09 = 3;
                                     actor->state = 5;
-                                    bytes64->f2 = 0;
-                                    bytes64->f1 = 0;
-                                    bytes64->f0 = 0;
+                                    bytes64->blue = 0;
+                                    bytes64->green = 0;
+                                    bytes64->red = 0;
                                 }
                                 ((StgTail348 *)tail)->u38.h.f382 = 0x80;
                             } else {
@@ -4532,9 +4532,9 @@ void Stg_actor_variant_step(StgRec *actor) {
                                 } else {
                                     actor->f09 = 3;
                                     actor->state = 5;
-                                    bytes64->f2 = 0;
-                                    bytes64->f1 = 0;
-                                    bytes64->f0 = 0;
+                                    bytes64->blue = 0;
+                                    bytes64->green = 0;
+                                    bytes64->red = 0;
                                 }
                                 flags->action_flags &= 0x7F;
                                 ((StgTail348 *)tail)->u38.h.f382 = 0x80;
@@ -4569,7 +4569,7 @@ void Stg_actor_variant_step(StgRec *actor) {
         Stg_actor_ground_follow(actor);
     }
     if (actor->f03 == 2) {
-        if (((s16)actor->f15E & 0x8000) && bytes64->f2 == 0) {
+        if (((s16)actor->f15E & 0x8000) && bytes64->blue == 0) {
             actor->f00 &= 0xFD;
         }
         if (!(actor->f00 & 2)) { /* Matching form: the copy and the call are written in each arm (the arms differ in the last argument only) */
@@ -5043,16 +5043,16 @@ void Stg_actor_update_fade(StgRec *rec) {
         Stg_chase_player_timed(rec);
     }
     if (rec->f03 == 2) { /* f03 reread below, not cached: a local is 5 differing lines (formlint) */
-        rec->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 35 differing lines, 340 -> 348 B (formlint) */
-        fade->f2++;
+        rec->f15E = (fade->red & 0x1F) | ((fade->green & 0x1F) << 5) | ((fade->blue & 0x1F) << 10); /* f0 reread below, not cached: a local is 35 differing lines, 340 -> 348 B (formlint) */
+        fade->blue++;
         tint = rec->f15E | (-0x8000);
         rec->f15E = tint;
-        if (fade->f2 >= 0x10) {
+        if (fade->blue >= 0x10) {
             rec->f15E = tint & 0x7FFF;
-            fade->f2 = 0x10;
-            if (fade->f0 != 0x10) {
-                fade->f0 += 4;
-                fade->f1 += 4;
+            fade->blue = 0x10;
+            if (fade->red != 0x10) {
+                fade->red += 4;
+                fade->green += 4;
             }
         }
     }
@@ -5166,16 +5166,16 @@ void Stg_actor_fade_step(StgRec *rec) {
     rec->anim_id = 5;
     Actor_anim_select_yaw_pose((u8 *)rec, 5, 0);
     rec->state = 6;
-    rec->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 33 differing lines, 200 -> 208 B (formlint) */
-    fade->f2++;
+    rec->f15E = (fade->red & 0x1F) | ((fade->green & 0x1F) << 5) | ((fade->blue & 0x1F) << 10); /* f0 reread below, not cached: a local is 33 differing lines, 200 -> 208 B (formlint) */
+    fade->blue++;
     tint = rec->f15E | (-0x8000);
     rec->f15E = tint;
-    if (fade->f2 >= 0x10) {
+    if (fade->blue >= 0x10) {
         rec->f15E = tint & 0x7FFF;
-        fade->f2 = 0x10;
-        if (fade->f0 != 0x10) {
-            fade->f0 += 4;
-            fade->f1 += 4;
+        fade->blue = 0x10;
+        if (fade->red != 0x10) {
+            fade->red += 4;
+            fade->green += 4;
         }
     }
 }
@@ -5193,16 +5193,16 @@ void Stg_actor_face_player_fade(StgRec *rec) {
     if (rec->fA7 == -1) {
         rec->state = 0;
     }
-    rec->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 30 differing lines, 236 -> 244 B (formlint) */
-    fade->f2++;
+    rec->f15E = (fade->red & 0x1F) | ((fade->green & 0x1F) << 5) | ((fade->blue & 0x1F) << 10); /* f0 reread below, not cached: a local is 30 differing lines, 236 -> 244 B (formlint) */
+    fade->blue++;
     tint = rec->f15E | (-0x8000);
     rec->f15E = tint;
-    if (fade->f2 >= 0x10) {
+    if (fade->blue >= 0x10) {
         rec->f15E = tint & 0x7FFF;
-        fade->f2 = 0x10;
-        if (fade->f0 != 0x10) {
-            fade->f0 += 4;
-            fade->f1 += 4;
+        fade->blue = 0x10;
+        if (fade->red != 0x10) {
+            fade->red += 4;
+            fade->green += 4;
         }
     }
 }
@@ -5539,9 +5539,9 @@ void Stg_actor_reaction_begin(StgRec *actor) {
     }
     actor->state = 1;
     reaction[0x3F] = 1; /* PS1-layout: f387 */
-    tint->f0 = 0x10;
-    tint->f1 = 0x10;
-    tint->f2 = 0x10;
+    tint->red = 0x10;
+    tint->green = 0x10;
+    tint->blue = 0x10;
 }
 
 /* Calls Stg_actor_reaction_turn_quarter(r), then sets byte +0x387 = 1 and bytes +0x64, +0x65, +0x66 = 0x10. */
