@@ -26,12 +26,12 @@ typedef struct Shl06Rec {
     u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */
     u8 f02;         /* 0x02 */
     u8 pad3[0x9];
-    u8 f0C;         /* 0x0C */
+    u8 contact_mask_selector;         /* 0x0C */
     u8 pad0D[0x7];
     StgPos pos;     /* 0x14 */
     StgPos32 fix;   /* 0x1C */
     u8 pad2C[0x38];
-    u16 f64;        /* 0x64 */
+    u16 launch_yaw;        /* 0x64 */
 } Shl06Rec;
 PS1_LAYOUT(Shl06Rec, 0x68);
 
@@ -211,10 +211,10 @@ void Shl06_register_collision(StgRec *obj) {
 void Shl06_copy_shot(Shl06Rec *src, Shl06Rec *dst) {
     dst->f00 = 1;
     dst->f02 = src->f02;
-    dst->f0C = src->f0C;
+    dst->contact_mask_selector = src->contact_mask_selector;
     dst->pos = src->pos;
     dst->fix = src->fix;
-    dst->f64 = src->f64;
+    dst->launch_yaw = src->launch_yaw;
 }
 
 extern s32 Shl06_collision_bounds[3]; /* Throws the record off: its heading is pitch minus a random 0x10..0x1F, tilted by spread (& 0xFFF); the unit vector -0x1000 on z, turned by it, is scaled

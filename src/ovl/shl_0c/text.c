@@ -185,10 +185,10 @@ extern s32 Shl0c_contact_radii[];
 /* PS1-layout: the four words at 0xBC of the record, the sub-blocks Nearobj_append_single works on (offsets from the record start). */
 typedef struct {
     u8 pad0[0xBC];
-    u32 fBC;        /* 0xBC */
-    u32 fC0;        /* 0xC0 */
-    u32 fC4;        /* 0xC4 */
-    u32 fC8;        /* 0xC8 */
+    u32 first_hit_word;        /* 0xBC */
+    u32 first_near_slots;        /* 0xC0 */
+    u32 second_hit_word;        /* 0xC4 */
+    u32 second_near_slots;        /* 0xC8 */
 } StgSubWords;
 STATIC_ASSERT(sizeof(StgSubWords) == 0xCC, stgsubwords_size);
 
@@ -208,10 +208,10 @@ void Shl_update_player_effect_contact(StgRec *rec) {
     pos.z = (s32)((u32)mv->fix.z + ((u32)(s32)rec->vel_z << 10)) >> 16;
     Nearobj_append_single((u8 *)&pos, Shl0c_contact_radii[(s8)rec->f0F], 0, 0, rec->f01, (u8 *)w + 0xC4 /* PS1-layout */, 0x02000001, 0, 0x80);
     Nearobj_append_single((u8 *)&pos, Shl0c_contact_radii[(s8)rec->f0F], 0, 0x4000, rec->f01, (u8 *)w + 0xBC /* PS1-layout */, 0x28000001, 0, 0x80);
-    w->fBC = 0;
-    w->fC0 = 0;
-    w->fC4 = 0;
-    w->fC8 = 0;
+    w->first_hit_word = 0;
+    w->first_near_slots = 0;
+    w->second_hit_word = 0;
+    w->second_near_slots = 0;
 }
 
 extern u8 Pool_class60_records[];

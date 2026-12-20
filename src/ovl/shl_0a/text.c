@@ -98,10 +98,10 @@ typedef struct {
     STG_REC_010_B
     StgPos previous_pos;    /* 0x2C */
     StgPos32 previous_fix;  /* 0x34 */
-    s16 f44;                /* 0x44: the speed x, y, z (f44, f46, f48) */
-    s16 f46;
+    s16 vel_x;                /* 0x44: the speed x, y, z (f44, f46, f48) */
+    s16 vel_y;
     STG_REC_048_GENERIC
-    s16 f4C;
+    s16 accel_x;
     STG_REC_04E_TO_090
     StgPosUV display_pos;   /* 0x90 */
 } Shl0aShellRec;

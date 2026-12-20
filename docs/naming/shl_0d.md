@@ -66,3 +66,10 @@ of at the top of the function. Code bytes unchanged.
 - `text.c`: the 3 `u16` reads of StgRec's position high halves (+0x1E / +0x22 / +0x26, the integer parts of the 16.16 words `f1C` / `f20` / `f24`) now read `((StgRecPosHalves *)rec)->f1C_hi` / `f20_hi` / `f24_hi`, a view cast over the owner record, still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). Functions: `Shl_update_beam_transform`.
 - Kept raw: none in this file.
 - No names changed.
+
+### m7-frenb4 r1 (row SH)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `Shl0dBeam.f02` | `length_scale` (was `f02`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:36); sites: `src/ovl/shl_0d/text.c` |
+| `Shl0dBeam.f03` | `step_factor` (was `f03`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:36); sites: `src/ovl/shl_0d/text.c` |

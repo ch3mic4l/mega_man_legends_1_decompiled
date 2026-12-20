@@ -212,8 +212,8 @@ void Shl_update_beam_transform(StgRec *rec) {
 typedef struct {
     u8 f00;
     u8 count;     /* +0xBD: full segments in bits 3..7, tail length in bits 0..2 */
-    u8 f02;
-    s8 f03;
+    u8 length_scale;
+    s8 step_factor;
     s32 width;    /* +0xC0 */
     s32 color;    /* +0xC4 */
 } Shl0dBeam;

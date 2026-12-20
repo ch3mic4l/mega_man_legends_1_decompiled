@@ -18,7 +18,7 @@ u32 Shl05_distance_3s16(StgPos *pos_a, StgPos *pos_b);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Hit_queue_target(u8 *);
 /* Eight-byte tuning rows: signed rendering value at +0 and velocity scale at +4. */
-typedef struct { s16 f0, f2, scale, f6; } Shl05Tuning;
+typedef struct { s16 contact_value, f2, scale, f6; } Shl05Tuning;
 PS1_LAYOUT(Shl05Tuning, 8);
 extern Shl05Tuning D_80089C6C[];
 extern u32 Shl05_state_handlers[];
@@ -40,10 +40,10 @@ void Shl05_dispatch_and_register_shot(StgRec *rec) {
     contact_pos[2] = display_pos->z;
     if (rec->f0C != 0) {
         Nearobj_append_single((u8 *)contact_pos, 8, 0, 0x6000, rec->f01, (u8 *)rec + 0xC4, /* PS1-layout */
-                      D_80089C6C[D_800B56CC].f0 | 0x08000000, 0, 0x80);
+                      D_80089C6C[D_800B56CC].contact_value | 0x08000000, 0, 0x80);
     } else {
         Nearobj_append_single((u8 *)contact_pos, 8, 0, 0x4000, rec->f01, (u8 *)rec + 0xC4, /* PS1-layout */
-                      D_80089C6C[D_800B56CC].f0 | 0x08000000, 0, 0x80);
+                      D_80089C6C[D_800B56CC].contact_value | 0x08000000, 0, 0x80);
     }
     Shadow_queue_actor((u8 *)rec, 0x18, 0x200, 0);
     Hit_queue_target((u8 *)rec);
@@ -59,11 +59,11 @@ void Math_round_fixed_to_s16(s32 *, s16 *);
 /* The display words of the record (PS1-layout: the position at 0x90 and the size pair at 0x96/0x97, the 0x18 at 0x98). */
 typedef struct {
     u8 pad00[0x90];
-    u16 f90;
-    u16 f92;
-    u16 f94;
-    u8 f96;
-    u8 f97;
+    u16 display_x;
+    u16 display_y;
+    u16 display_z;
+    u8 display_size;
+    u8 display_height;
     u16 f98;
 } StgDisp;
 PS1_LAYOUT(StgDisp, 0x9A);
@@ -129,15 +129,15 @@ void Shl05_initialize_shot(StgRec *shot) {
     ((Shl05Motion *)shot)->previous_fix.point.z = (s32)((u32)((Shl05Motion *)shot)->fix.point.z - ((u32)(s32)shot->vel_z << 10));
     Math_round_fixed_to_s16(((Shl05Motion *)shot)->previous_fix.values, ((Shl05Motion *)shot)->previous_pos.values);
     shot->f78 = (s32)PS1_A(Shl05_collision_bounds);
-    ((StgDisp *)shot)->f96 = Shl05_display_size_pairs[0]; /* PS1-layout */
-    ((StgDisp *)shot)->f97 = Shl05_display_heights[0]; /* PS1-layout */
+    ((StgDisp *)shot)->display_size = Shl05_display_size_pairs[0]; /* PS1-layout */
+    ((StgDisp *)shot)->display_height = Shl05_display_heights[0]; /* PS1-layout */
     ((StgDisp *)shot)->f98 = 0x18;
     shot->f00 |= 2;
     shot->f74 = 1;
     Shl05_update_distance_value(shot);
-    ((StgDisp *)shot)->f90 = shot->pos.x;
-    ((StgDisp *)shot)->f92 = shot->pos.y - 8;
-    ((StgDisp *)shot)->f94 = shot->pos.z;
+    ((StgDisp *)shot)->display_x = shot->pos.x;
+    ((StgDisp *)shot)->display_y = shot->pos.y - 8;
+    ((StgDisp *)shot)->display_z = shot->pos.z;
     shot->f0E &= 0xFB;
     shot->f08++;
     Sound_queue_command_at(0x127, &shot->pos);
@@ -194,15 +194,15 @@ void Shl05_initialize_shot(StgRec *shot) {
     ((Shl05Motion *)shot)->previous_fix.point.z = (s32)((u32)((Shl05Motion *)shot)->fix.point.z - ((u32)(s32)shot->vel_z << 10));
     Math_round_fixed_to_s16(((Shl05Motion *)shot)->previous_fix.values, ((Shl05Motion *)shot)->previous_pos.values);
     shot->f78 = (s32)PS1_A(Shl05_collision_bounds);
-    ((StgDisp *)shot)->f96 = Shl05_display_size_pairs[0]; /* PS1-layout */
-    ((StgDisp *)shot)->f97 = Shl05_display_heights[0]; /* PS1-layout */
+    ((StgDisp *)shot)->display_size = Shl05_display_size_pairs[0]; /* PS1-layout */
+    ((StgDisp *)shot)->display_height = Shl05_display_heights[0]; /* PS1-layout */
     ((StgDisp *)shot)->f98 = 0x18;
     shot->f00 |= 2;
     shot->f74 = 1;
     Shl05_update_distance_value(shot);
-    ((StgDisp *)shot)->f90 = shot->pos.x;
-    ((StgDisp *)shot)->f92 = shot->pos.y - 8;
-    ((StgDisp *)shot)->f94 = shot->pos.z;
+    ((StgDisp *)shot)->display_x = shot->pos.x;
+    ((StgDisp *)shot)->display_y = shot->pos.y - 8;
+    ((StgDisp *)shot)->display_z = shot->pos.z;
     shot->f0E &= 0xFB;
     shot->f08++;
     Sound_queue_command_at(0x127, &shot->pos);

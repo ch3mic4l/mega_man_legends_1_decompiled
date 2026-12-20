@@ -49,3 +49,14 @@ view and this file's own `StgDisp`.
 Kept raw and tagged: the +0x90..+0x97 display words (subrec shared-header carry row 46, NO PAIR), the hi halves at 0x1E/0x22/0x26 and the
 byte at 0x8C (one reader each), the `StgCopy34` block copies and the owner extents passed to callees, the comment lines, and the FUNCTIONAL
 `Shl05_initialize_shot` body.
+
+### m7-frenb4 r1 (row SH)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `Shl05Tuning.f0` | `contact_value` (was `f0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:22); sites: `src/ovl/shl_05/text.c` |
+| `StgDisp.f96` | `display_size` (was `f96`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:25); sites: `src/ovl/shl_05/text.c` |
+| `StgDisp.f97` | `display_height` (was `f97`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:25); sites: `src/ovl/shl_05/text.c` |
+| `StgDisp.f90` | `display_x` (was `f90`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:24); sites: `src/ovl/shl_05/text.c` |
+| `StgDisp.f92` | `display_y` (was `f92`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:24); sites: `src/ovl/shl_05/text.c` |
+| `StgDisp.f94` | `display_z` (was `f94`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:24); sites: `src/ovl/shl_05/text.c` |

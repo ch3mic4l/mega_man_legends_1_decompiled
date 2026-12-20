@@ -119,7 +119,7 @@ void Shl09_dispatch_flying_state(StgFx *header) {
  * (RotMatrixYXZ / ScaleMatrix build it there; the transient kind uses 0x8C..0x9B otherwise). A kind type (docs/record-kinds.md, form 2). */
 typedef struct {
     STG_REC_HEAD_PREFIX
-    u8 f0F;
+    u8 frames_left;
     STG_REC_010_A
     STG_REC_048_GENERIC
     s16 f4C;
