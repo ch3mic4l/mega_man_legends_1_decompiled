@@ -392,6 +392,8 @@ FRENB3_ROWS = (
 # make pc-check green at each. Keys at 51d0b203cb, where every body is the final one; a fakematch -2 row holds the text a range from
 # the batch base 292b2109b9 prints. The st05 companion split rows (moved here from NAMEGLOB2_ROWS), the st09 split row, the st04 D5
 # row and the shl_03 extentlint row were re-keyed in place; the shl_0b D22 row is the inherited cast row SH's renames re-exposed.
+# Second commit: the st05 companion's devicelint split-cast row (new, inherited), the st0a/st14/st1d formlint rows (re-keyed in place)
+# and the st0e knockback formlint row (new, inherited).
 FRENB4_BASE = "51d0b203cb51d8d21cffd4b34083af7a3f89585f"
 FRENB4_ROWS = (
     "bl-fakematch-main.game_80037534-Camera_scene_reset-1",
@@ -430,6 +432,24 @@ FRENB4_ROWS = (
     "bl-devicelint-ovl.st04-Stg_award_a_init-1",
     "bl-extentlint-ovl.shl_03-Shl03_spawn_impact-1",
     "bl-devicelint-ovl.shl_0b-Shl_update_airborne_effect-1",
+    "bl-devicelint-split-ovl.st05-Stg_init_actor_companion-1",
+    "bl-formlint-ovl.st0a-Stg_particle_emitter_step-1",
+    "bl-formlint-ovl.st14-Stg_actor_hop_step-1",
+    "bl-formlint-ovl.st14-Stg_actor_hop_step-2",
+    "bl-formlint-ovl.st14-Stg_actor_hop_step-3",
+    "bl-formlint-ovl.st14-Stg_actor_hop_step-4",
+    "bl-formlint-ovl.st14-Stg_actor_hop_step-5",
+    "bl-formlint-ovl.st14-Stg_actor_hop_step-6",
+    "bl-formlint-ovl.st14-Stg_actor_hop_step-7",
+    "bl-formlint-ovl.st1d-Stg_gunner_update-1",
+    "bl-formlint-ovl.st1d-Stg_gunner_update-2",
+    "bl-formlint-ovl.st1d-Stg_gunner_update-3",
+    "bl-formlint-ovl.st1d-Stg_gunner_update-4",
+    "bl-formlint-ovl.st1d-Stg_gunner_update-5",
+    "bl-formlint-ovl.st1d-Stg_gunner_update-6",
+    "bl-formlint-ovl.st1d-Stg_gunner_update-7",
+    "bl-formlint-ovl.st1d-Stg_gunner_update-8",
+    "bl-formlint-ovl.st0e-Stg_actor_knockback_step-1",
 )
 # Rows whose body was renamed after their census, each pinned by exact entry ID.
 PINNED_RENAME_BASES = {
