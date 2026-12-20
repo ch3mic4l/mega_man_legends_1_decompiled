@@ -67,7 +67,7 @@ void Stg_anim_palette16_step(StgAnim *);
 void Memory_copy_blocks32(void *, void *, s32);
 extern u16 St00_anim_palette16_slots[], St00_anim_palette16_fade_flags[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 Stg_anim_advance_b(StgAnim *);
-typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
+typedef struct { u16 scene_key, trigger_frame, sequence_index; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 Scene_script_second_selector_frames;
@@ -635,7 +635,7 @@ void Stg_init_or_step_object_b(ObjHdr *h) {
 }
 
 typedef struct StgInitRow {
-    s16 x, y, z, yaw, f44, f1D8, amp, period; /* 16 bytes, indexed by the record's byte +3 */
+    s16 x, y, z, yaw, move_speed, yaw_step, amp, period; /* 16 bytes, indexed by the record's byte +3 */
 } StgInitRow;
 PS1_LAYOUT(StgInitRow, 0x10);
 extern StgInitRow D_8011BF60[];
@@ -657,7 +657,7 @@ void Stg_init_bobbing_object(StgRec *rec) {
     rec->f20 = (u32)D_8011BF60[rec->f03].y << 16;
     rec->f24 = (u32)D_8011BF60[rec->f03].z << 16;
     Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
-    rec->vel_x = D_8011BF60[rec->f03].f44;
+    rec->vel_x = D_8011BF60[rec->f03].move_speed;
     rec->vel_y = 0;
     rec->vel_z = 0;
     rec->f56 = D_8011BF60[rec->f03].yaw;
@@ -672,7 +672,7 @@ void Stg_init_bobbing_object(StgRec *rec) {
     wave->period = period;
     wave->step = 0x1000 / (s16)period;
     wave->amp = D_8011BF60[rec->f03].amp;
-    rec->f1D8 = D_8011BF60[rec->f03].f1D8;
+    rec->f1D8 = D_8011BF60[rec->f03].yaw_step;
     rec->f1DA = D_8011BF60[rec->f03].y;
     rec->f08++;
 }

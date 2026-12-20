@@ -64,7 +64,7 @@ void Stg_anim_palette16_step(StgAnim *);
 void Memory_copy_blocks32(void *, void *, s32);
 extern u16 St00_anim_palette16_slots[], St00_anim_palette16_fade_flags[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 Stg_anim_advance_b(StgAnim *);
-typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
+typedef struct { u16 scene_key, trigger_frame, sequence_index; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 Scene_script_second_selector_frames;

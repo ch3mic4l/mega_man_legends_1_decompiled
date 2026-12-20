@@ -936,9 +936,9 @@ void StgFx_init_attached_sprite(StgFx *fx) {
 
 /* One frame of the 4-entry sprite table (4 bytes each, PS1-layout): two bytes and a halfword. */
 typedef struct {
-    u8 f0;
-    u8 f1;
-    u16 f2;
+    u8 brightness;
+    u8 sprite_f23;
+    u16 size;
 } StgFxFrame;
 extern StgFxFrame St16_fx_parent_sprite_frames[4];
 /* Places the effect at its parent's position offset by pos2 rotated about the parent's heading, then steps its 4-frame animation cycle.
@@ -974,9 +974,9 @@ void StgFx_step_attached_sprite(StgRec *r) {
     if (((StgFx *)r)->f26 == 4) {
         ((StgFx *)r)->f26 = 0;
     }
-    ((StgFx *)r)->f22 = St16_fx_parent_sprite_frames[((StgFx *)r)->f26].f0;
-    ((StgFx *)r)->f23 = St16_fx_parent_sprite_frames[((StgFx *)r)->f26].f1;
-    ((StgFx *)r)->f24 = St16_fx_parent_sprite_frames[((StgFx *)r)->f26].f2;
+    ((StgFx *)r)->f22 = St16_fx_parent_sprite_frames[((StgFx *)r)->f26].brightness;
+    ((StgFx *)r)->f23 = St16_fx_parent_sprite_frames[((StgFx *)r)->f26].sprite_f23;
+    ((StgFx *)r)->f24 = St16_fx_parent_sprite_frames[((StgFx *)r)->f26].size;
 }
 
 void StgFx_init_attached_sprite(StgFx *arg0);

@@ -783,9 +783,9 @@ void StgFx_init_attached_sprite(StgFx *fx) {
 
 /* One frame of the 4-entry sprite table at St02_fx_parent_sprite_frames (4 bytes each, PS1-layout), as StgFx_step_attached_sprite copies it into the effect: two bytes and a halfword. */
 typedef struct {
-    u8 f0;
-    u8 f1;
-    u16 f2;
+    u8 brightness;
+    u8 sprite_f23;
+    u16 size;
 } StgFxFrame;
 PS1_LAYOUT(StgFxFrame, 4);
 extern StgFxFrame St02_fx_parent_sprite_frames[4];
@@ -822,9 +822,9 @@ void StgFx_step_attached_sprite(StgRec *rec) {
     if (((StgFx *)rec)->f26 == 4) {
         ((StgFx *)rec)->f26 = 0;
     }
-    ((StgFx *)rec)->f22 = St02_fx_parent_sprite_frames[((StgFx *)rec)->f26].f0;
-    ((StgFx *)rec)->f23 = St02_fx_parent_sprite_frames[((StgFx *)rec)->f26].f1;
-    ((StgFx *)rec)->f24 = St02_fx_parent_sprite_frames[((StgFx *)rec)->f26].f2;
+    ((StgFx *)rec)->f22 = St02_fx_parent_sprite_frames[((StgFx *)rec)->f26].brightness;
+    ((StgFx *)rec)->f23 = St02_fx_parent_sprite_frames[((StgFx *)rec)->f26].sprite_f23;
+    ((StgFx *)rec)->f24 = St02_fx_parent_sprite_frames[((StgFx *)rec)->f26].size;
 }
 
 

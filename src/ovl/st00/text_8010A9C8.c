@@ -67,7 +67,7 @@ void Stg_anim_palette16_step(StgAnim *);
 void Memory_copy_blocks32(void *, void *, s32);
 extern u16 St00_anim_palette16_slots[], St00_anim_palette16_fade_flags[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 Stg_anim_advance_b(StgAnim *);
-typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
+typedef struct { u16 scene_key, trigger_frame, sequence_index; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 Scene_script_second_selector_frames;
@@ -1220,13 +1220,13 @@ void Stg_step_sequences_ab(StgRec *rec) {
 void Stg_step_sequence_triggers_ab(StgRec *a) {
     u8 *w = D_800C4C48;
     StgTrig *t = PS1_P(StgTrig, St00_sequence_a_trigger_cursor);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
-        Stg_start_sequence_a(a, t->f4);
+    if (*(u8 *)t != 0xFF && t->scene_key == *(u16 *)(D_800C4C48 + 8) && t->trigger_frame == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
+        Stg_start_sequence_a(a, t->sequence_index);
         St00_sequence_a_trigger_cursor += 6;
     }
     t = PS1_P(StgTrig, St00_sequence_b_trigger_cursor);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == ((SceneRec *)w)->f1C) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
-        Stg_start_sequence_b(a, t->f4);
+    if (*(u8 *)t != 0xFF && t->scene_key == *(u16 *)(w + 8) && t->trigger_frame == ((SceneRec *)w)->f1C) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
+        Stg_start_sequence_b(a, t->sequence_index);
         St00_sequence_b_trigger_cursor += 6;
     }
     Stg_step_sequences_ab(a);
@@ -1805,13 +1805,13 @@ void Stg_start_sprite_sequence_b(StgRec *, s32);
 void Stg_step_sequence_triggers_sprite(StgRec *a) {
     u8 *w = D_800C4C48;
     StgTrig *t = PS1_P(StgTrig, St00_sprite_sequence_a_trigger_cursor);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
-        Stg_start_sprite_sequence_a(a, t->f4);
+    if (*(u8 *)t != 0xFF && t->scene_key == *(u16 *)(D_800C4C48 + 8) && t->trigger_frame == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
+        Stg_start_sprite_sequence_a(a, t->sequence_index);
         St00_sprite_sequence_a_trigger_cursor += 6;
     }
     t = PS1_P(StgTrig, St00_sprite_sequence_b_trigger_cursor);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == ((SceneRec *)w)->f1C) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
-        Stg_start_sprite_sequence_b(a, t->f4);
+    if (*(u8 *)t != 0xFF && t->scene_key == *(u16 *)(w + 8) && t->trigger_frame == ((SceneRec *)w)->f1C) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
+        Stg_start_sprite_sequence_b(a, t->sequence_index);
         St00_sprite_sequence_b_trigger_cursor += 6;
     }
     Stg_step_sprite_sequences(a);
@@ -2218,13 +2218,13 @@ void Stg_start_sprite_alt_sequence_b(StgRec *, s32);
 void Stg_step_sequence_triggers_sprite_alt(StgRec *a) {
     u8 *w = D_800C4C48;
     StgTrig *t = PS1_P(StgTrig, D_801224A0);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
-        Stg_start_sprite_alt_sequence_a(a, t->f4);
+    if (*(u8 *)t != 0xFF && t->scene_key == *(u16 *)(D_800C4C48 + 8) && t->trigger_frame == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
+        Stg_start_sprite_alt_sequence_a(a, t->sequence_index);
         D_801224A0 += 6;
     }
     t = PS1_P(StgTrig, D_801224A4);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == ((SceneRec *)w)->f1C) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
-        Stg_start_sprite_alt_sequence_b(a, t->f4);
+    if (*(u8 *)t != 0xFF && t->scene_key == *(u16 *)(w + 8) && t->trigger_frame == ((SceneRec *)w)->f1C) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
+        Stg_start_sprite_alt_sequence_b(a, t->sequence_index);
         D_801224A4 += 6;
     }
     Stg_step_sprite_sequences_alt(a);

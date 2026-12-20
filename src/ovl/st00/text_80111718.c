@@ -69,7 +69,7 @@ void Stg_anim_palette16_step(StgAnim *);
 void Memory_copy_blocks32(void *, void *, s32);
 extern u16 St00_anim_palette16_slots[], St00_anim_palette16_fade_flags[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 Stg_anim_advance_b(StgAnim *);
-typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
+typedef struct { u16 scene_key, trigger_frame, sequence_index; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 Scene_script_second_selector_frames;
@@ -2097,7 +2097,7 @@ void St00_init_entry_op_lists(StgRec *rec) {
  * different signedness (St00_step_scene_flag_618_pose_prompt `lh`, St00_step_scene_flag_621_delayed_prompt `lhu`), so it stays padding. */
 typedef struct {
     u8 f0;
-    s8 f1;
+    s8 message_base;
     s8 ox, oy;
     u16 w, h;
     s8 state;
@@ -2243,9 +2243,9 @@ void St00_step_scene_flag_614_prompt(StgRec *rec, u8 *entry) {
             if (St00_test_record_in_entry_box(rec, entry) != 0) {
                 ((StgBoxEnt *)entry)->state = 1;
                 if (((D_800B5206[0] - 0x200) & 0xFFF) < 0x400) {
-                    Moji_start_stage_message(0, ((StgBoxEnt *)entry)->f1);
+                    Moji_start_stage_message(0, ((StgBoxEnt *)entry)->message_base);
                 } else {
-                    Moji_start_stage_message(0, ((StgBoxEnt *)entry)->f1 + 1);
+                    Moji_start_stage_message(0, ((StgBoxEnt *)entry)->message_base + 1);
                 }
                 player->fBD |= 0x40;
                 Pool_apply_flags(0x27E, 1);
@@ -2299,7 +2299,7 @@ void Stg_step_area_clear_dialog(StgRec *rec, u8 *entry) {
                     *(u16 *)(entry + 0xC) = 0; /* PS1-layout */
                     Sce_flag_set(0x615);
                     if (Sce_flag_test(0x622) == 0) {
-                        Moji_start_stage_message(0, ((StgBoxEnt *)entry)->f1);
+                        Moji_start_stage_message(0, ((StgBoxEnt *)entry)->message_base);
                     }
                 }
             }
@@ -2322,7 +2322,7 @@ void Stg_step_area_clear_dialog(StgRec *rec, u8 *entry) {
                 if (i == 16) {
                     ((StgBoxEnt *)entry)->state = 2;
                     if (Sce_flag_test(0x622) == 0) {
-                        Moji_start_stage_message(0, ((StgBoxEnt *)entry)->f1 + 1);
+                        Moji_start_stage_message(0, ((StgBoxEnt *)entry)->message_base + 1);
                     }
                     Sce_flag_set(0x61F);
                 }
@@ -2345,7 +2345,7 @@ void St00_step_scene_flag_616_prompt(StgRec *rec, u8 *trigger) {
         case 0:
             if (St00_test_record_in_entry_box(rec, trigger) != 0) {
                 ((StgBoxEnt *)trigger)->state = 1;
-                Moji_start_stage_message(0, ((StgBoxEnt *)trigger)->f1);
+                Moji_start_stage_message(0, ((StgBoxEnt *)trigger)->message_base);
                 D_800B526D |= 0x40;
                 Pool_apply_flags(0x27E, 1);
                 rec->f00 |= 1;
@@ -2372,7 +2372,7 @@ void St00_step_scene_flag_617_prompt(StgRec *rec, u8 *trigger) {
         case 0:
             if (St00_test_record_in_entry_box(rec, trigger) != 0) {
                 ((StgBoxEnt *)trigger)->state = 1;
-                Moji_start_stage_message(0, ((StgBoxEnt *)trigger)->f1);
+                Moji_start_stage_message(0, ((StgBoxEnt *)trigger)->message_base);
                 D_800B526D |= 0x40;
                 Pool_apply_flags(0x27E, 1);
                 rec->f00 |= 1;
@@ -2401,7 +2401,7 @@ void St00_step_scene_flag_618_pose_prompt(StgRec *actor, u8 *entry) {
                 s16 pose_frames = *(s16 *)(entry + 0xC); /* PS1-layout */
                 if (pose_frames >= 0x5A) {
                     ((StgBoxEnt *)entry)->state = 1;
-                    Moji_start_stage_message(0, ((StgBoxEnt *)entry)->f1);
+                    Moji_start_stage_message(0, ((StgBoxEnt *)entry)->message_base);
                     D_800B526D |= 0x40;
                     Pool_apply_flags(0x27E, 1);
                     actor->f00 |= 1;
@@ -2469,7 +2469,7 @@ void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *entry) {
         case 1:
             if (D_800B51C6[0] == Record_height_probe(Player_work)) {
                 ((StgBoxEnt *)entry)->state = 2;
-                Moji_start_stage_message(0, ((StgBoxEnt *)entry)->f1);
+                Moji_start_stage_message(0, ((StgBoxEnt *)entry)->message_base);
                 return;
             }
             break;
@@ -2493,7 +2493,7 @@ void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *entry) {
         case 0:
             if (St00_test_record_in_entry_box(rec, entry) != 0) {
                 ((StgBoxEnt *)entry)->state = 1;
-                Moji_start_stage_message(0, ((StgBoxEnt *)entry)->f1);
+                Moji_start_stage_message(0, ((StgBoxEnt *)entry)->message_base);
                 D_800B526D |= 0x40;
                 Pool_apply_flags(0x27E, 1);
                 rec->f00 |= 1;
@@ -2521,9 +2521,9 @@ void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *entry) {
             if (St00_test_record_in_entry_box(rec, entry) != 0 && (Sce_flag_test(0x608) == 0 || Sce_flag_test(0x609) == 0)) {
                 ((StgBoxEnt *)entry)->state = 1;
                 if (Sce_flag_test(0x61B) != 0) {
-                    Moji_start_stage_message(0, ((StgBoxEnt *)entry)->f1);
+                    Moji_start_stage_message(0, ((StgBoxEnt *)entry)->message_base);
                 } else {
-                    Moji_start_stage_message(0, ((StgBoxEnt *)entry)->f1 + 1);
+                    Moji_start_stage_message(0, ((StgBoxEnt *)entry)->message_base + 1);
                 }
                 player->fBD |= 0x40;
                 Pool_apply_flags(0x27E, 1);
@@ -2549,7 +2549,7 @@ void St00_step_scene_flag_61D_prompt(StgRec *actor, u8 *entry) {
         case 0:
             if (Sce_flag_test(0x60E) != 0) {
                 ((StgBoxEnt *)entry)->state = 1;
-                Moji_start_stage_message(0, ((StgBoxEnt *)entry)->f1);
+                Moji_start_stage_message(0, ((StgBoxEnt *)entry)->message_base);
                 D_800B526D |= 0x40;
                 Pool_apply_flags(0x27E, 1);
                 actor->f00 |= 1;
@@ -2575,7 +2575,7 @@ void St00_step_scene_flag_61E_prompt(StgRec *actor, u8 *entry) {
         case 0:
             if (St00_test_record_in_entry_box(actor, entry) != 0) {
                 ((StgBoxEnt *)entry)->state = 1;
-                Moji_start_stage_message(0, ((StgBoxEnt *)entry)->f1);
+                Moji_start_stage_message(0, ((StgBoxEnt *)entry)->message_base);
                 D_800B526D |= 0x40;
                 Pool_apply_flags(0x27E, 1);
                 actor->f00 |= 1;
@@ -2618,7 +2618,7 @@ void St00_step_scene_flag_621_delayed_prompt(StgRec *actor, u8 *entry) {
             if ((s16)*countdown < 0) {
                 ((StgBoxEnt *)entry)->state = 2;
                 Pool_apply_flags(0x20, 1);
-                Moji_start_stage_message(0, ((StgBoxEnt *)entry)->f1);
+                Moji_start_stage_message(0, ((StgBoxEnt *)entry)->message_base);
             }
             break;
         case 2:
@@ -2662,7 +2662,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
         case 2:
             if (Fade_timer == 0) {
                 ((StgBoxEnt *)cue)->state = 3;
-                Moji_start_stage_message(0, ((StgBoxEnt *)cue)->f1);
+                Moji_start_stage_message(0, ((StgBoxEnt *)cue)->message_base);
                 Pool_apply_flags(0x2FF, 5);
             }
             break;
@@ -3929,9 +3929,9 @@ void StgFx_init_attached_sprite(StgFx *fx) {
 
 /* One frame of the 4-entry sprite table (4 bytes each, PS1-layout): two bytes and a halfword. */
 typedef struct {
-    u8 f0;
-    u8 f1;
-    u16 f2;
+    u8 brightness;
+    u8 sprite_f23;
+    u16 size;
 } StgFxFrame;
 extern StgFxFrame St00_fx_parent_sprite_frames[4];
 /* The stage copy of st16 StgFx_step_attached_sprite: follows the parent, four-frame cycle.
@@ -3966,9 +3966,9 @@ void StgFx_step_attached_sprite(StgRec *rec) {
     if (((StgFx *)rec)->f26 == 4) {
         ((StgFx *)rec)->f26 = 0;
     }
-    ((StgFx *)rec)->f22 = St00_fx_parent_sprite_frames[((StgFx *)rec)->f26].f0;
-    ((StgFx *)rec)->f23 = St00_fx_parent_sprite_frames[((StgFx *)rec)->f26].f1;
-    ((StgFx *)rec)->f24 = St00_fx_parent_sprite_frames[((StgFx *)rec)->f26].f2;
+    ((StgFx *)rec)->f22 = St00_fx_parent_sprite_frames[((StgFx *)rec)->f26].brightness;
+    ((StgFx *)rec)->f23 = St00_fx_parent_sprite_frames[((StgFx *)rec)->f26].sprite_f23;
+    ((StgFx *)rec)->f24 = St00_fx_parent_sprite_frames[((StgFx *)rec)->f26].size;
 }
 
 void StgFx_step_attached_sprite(StgRec *);
