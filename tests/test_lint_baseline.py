@@ -303,11 +303,30 @@ FRENB1FIX1_ROWS = (
 # restore commit ae69fac01a: m7-frenb1 r1's retype 103256d862 and its withdrawal ae69fac01a are a round trip, the body at the restore
 # is token-identical to acabe5acc4's (no rename claimed: an empty diff); the other added causal commits are the proved [sym] renames.
 FRENB1FIX2_RESTORED = {"bl-fakematch-ovl.st13-Stg_actor_chaser_frame_update-1": "ae69fac01ab9886d6b95c5178505ddff448147ab"}
+# m7-frenb2 r1: batch 2's field renames changed these bodies (rename-only; the prover cannot follow a unit-local record rename or a
+# line it re-reports); each row is the exact key at the lane4 revision below, the last rename row, where every body is the final one.
+# The fakematch -2 rows are the same keys with the text a range from the batch base f862e5fa6e prints (its shared-header note differs).
+FRENB2_BASE = "8e7662e5d8d4f6dcf9f1229494afa8017f75dbc4"
+FRENB2_ROWS = (
+    "bl-fakematch-ovl.st06-St06_spawn_actor_from_source-1",
+    "bl-fakematch-ovl.st06-St06_spawn_actor_from_source-2",
+    "bl-fakematch-ovl.st06-St06_spawn_actor_pair_from_sources-1",
+    "bl-fakematch-ovl.st06-St06_spawn_actor_pair_from_sources-2",
+    "bl-fakematch-ovl.st17-St17_init_random_drift_motion-1",
+    "bl-fakematch-ovl.st17-St17_init_random_drift_motion-2",
+    "bl-devicelint-ovl.st06-Stg_homing_shot_init-1",
+    "bl-devicelint-promotion-ovl.st06-St06_spawn_actor_pair_from_sources-1",
+    "bl-devicelint-split-alias-ovl.st06-St06_spawn_actor_from_source-1",
+    "bl-devicelint-split-alias-ovl.st06-St06_spawn_actor_pair_from_sources-1",
+    "bl-devicelint-ovl.st17-St17_step_point_timers-1",
+    "bl-extentlint-ovl.st0a-Stg_step_woods_homing_object-1",
+)
 # Rows whose body was renamed after their census, each pinned by exact entry ID.
 PINNED_RENAME_BASES = {
     **FRENB1FIX2_RESTORED,
     **dict.fromkeys(NAMEGLOB2_ROWS, NAMEGLOB2_BASE),
     **dict.fromkeys(FRENB1FIX1_ROWS, FRENB1FIX1_BASE),
+    **dict.fromkeys(FRENB2_ROWS, FRENB2_BASE),
     # m7-lane8carry2: 8f891d02b825 renamed this body's callee to Stg_near_stand_anim.
     ST06_PICK_BASELINE_ID: "8f891d02b8251e087b4de3fe3013a5fda3f382aa",
     # m7-gname11 (merged d4cfa7da24) renamed D_8011CB08 on the cast line; m7-gname11fix1 keyed the row to the promotion/split-cast
@@ -359,6 +378,15 @@ def test_frenb1fix1_pins_only_the_renamed_bodies():
     for key in FRENB1FIX1_ROWS:
         row = rows[key]
         source = run(ROOT, "git", "show", f"{FRENB1FIX1_BASE}:{row['file']}").stdout
+        assert lint_accepted.definition_sha(source, row["function"]) == row["body_sha256"], key
+
+
+def test_frenb2_pins_only_the_renamed_bodies():
+    rows = {e["id"]: e for e in lint_accepted.Baseline(root=str(ROOT)).entries()}
+    for key in FRENB2_ROWS:
+        row = rows[key]
+        assert row["base"] == FRENB2_BASE, key
+        source = run(ROOT, "git", "show", f"{FRENB2_BASE}:{row['file']}").stdout
         assert lint_accepted.definition_sha(source, row["function"]) == row["body_sha256"], key
 
 

@@ -29,3 +29,16 @@
   body_sha256: "3c3fe71d26cb699df7ef50e3d29f5ac3e342c65739259995a40c0ff2fb252fc5"
   base: "3e08e76a8db481b5bc449fd0a7f343d9a1195369"
   ruling: "user 2026-11-26 Baseline them"
+
+# m7-frenb2 r1 (user 2026-11-26 "Baseline them"): a finding on a body batch 2's field renames touched, keyed at lane4 8e7662e5d8d4f6dcf9f1229494afa8017f75dbc4
+# (the renamed body; pinned in tests/test_lint_baseline.py, FRENB2_ROWS). A later body change counts again.
+- id: "bl-devicelint-ovl.st17-St17_step_point_timers-1"
+  kind: "baseline"
+  tool: "devicelint"
+  rule: "D22 byte-offset-read"
+  file: "src/ovl/st17/text_8010C36C.c"
+  function: "St17_step_point_timers"
+  text: "M39 byte-offset cast read on typed object: ( u32 * ) ( ( u8 * ) points + 0x130 )"
+  body_sha256: "9adeca76ae8f153f0052ce09a6b72fb9f63a929f1e42fecb0746fe6c17247cb6"
+  base: "8e7662e5d8d4f6dcf9f1229494afa8017f75dbc4"
+  ruling: "user 2026-11-26 Baseline them"
