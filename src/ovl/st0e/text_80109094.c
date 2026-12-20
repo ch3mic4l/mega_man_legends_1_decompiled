@@ -1601,7 +1601,7 @@ typedef struct {
     u8 f0F;
     STG_REC_010_B
     STG_REC_02C_GENERIC
-    StgPosArr f38;
+    StgPosArr point;
     u32 f40;
     s16 f44, f46;
 } St0eFlaggedModelEffect;
@@ -1609,7 +1609,7 @@ PS1_LAYOUT(St0eFlaggedModelEffect, 0x48);
 #ifndef VERSION_PC
 STATIC_ASSERT(STG_OFF(St0eFlaggedModelEffect, pos) == 0x14, st0e_effect_pos);
 STATIC_ASSERT(STG_OFF(St0eFlaggedModelEffect, f0C) == 0x0C, st0e_effect_node);
-STATIC_ASSERT(STG_OFF(St0eFlaggedModelEffect, f38) == 0x38, st0e_effect_point);
+STATIC_ASSERT(STG_OFF(St0eFlaggedModelEffect, point) == 0x38, st0e_effect_point);
 STATIC_ASSERT(STG_OFF(St0eFlaggedModelEffect, f44) == 0x44, st0e_effect_tile);
 #endif
 
@@ -1655,7 +1655,7 @@ void Stg_init_flagged_model_effect(StgRec *rec) {
         vtx++;
     }
     effect->state = (effect->f03 - 1) * 0x10;
-    PS1_SET_HALF_PAIR_WORD(effect->f44, effect->f46, Map_cell_tile(effect->f38.values));
+    PS1_SET_HALF_PAIR_WORD(effect->f44, effect->f46, Map_cell_tile(effect->point.values));
     node = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[(s32)PS1_GET_HALF_PAIR_WORD(effect->f44, effect->f46)].node;
     PS1_SET_BYTE_QUAD_WORD(effect->f0C, effect->f0D, effect->f0E, effect->f0F, node);
     effect->f2C = Stage_hed_find_node(St0e_flagged_model_node_key);
