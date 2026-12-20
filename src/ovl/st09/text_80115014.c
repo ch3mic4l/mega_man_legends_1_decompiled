@@ -829,7 +829,7 @@ void Stg_leaper_turn_back_step(StgRec *r) {
     StgSubCC *cc = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout; D7 R1 (2026-11-11): one field (f0A, record +0xD6); the asm forms the base once at the top (addiu a1, a0, 0xCC in the delay slot of the Stg_leaper_pick_action call, which returns) and reads f0A through it on the stepping path */
     s32 angle;
 
-    if (r->f56 == cc->f0A) {
+    if (r->f56 == cc->heading_target) {
         Stg_leaper_pick_action(r);
         return;
     }
@@ -842,7 +842,7 @@ void Stg_leaper_turn_back_step(StgRec *r) {
         }
         r->rot_x &= 0xFFF;
     }
-    if (cc->f0A < r->f56) {
+    if (cc->heading_target < r->f56) {
         r->f56 -= 0x40;
     } else {
         r->f56 += 0x40;

@@ -1860,19 +1860,19 @@ void Stg_cell_select_next(StgRec *rec) {
                 break;
             }
         } else {
-            choices = PS1_P(u8, track->f0E * 8 + (u32)track->f00 + choice);
+            choices = PS1_P(u8, track->cell * 8 + (u32)track->cell_table + choice);
             next_cell = choices[4]; /* PS1-layout: transition bytes of the 8-byte entry */
             if (choice == 3) {
                 break;
             }
         }
         random_bits = rand() >> (choice * 4);
-        threshold = PS1_P(u8, track->f00)[next_cell * 8 + 2] & 0xF;
+        threshold = PS1_P(u8, track->cell_table)[next_cell * 8 + 2] & 0xF;
         if ((random_bits & 0xF) < threshold || threshold == 0) {
             break;
         }
     }
-    track->f0E = next_cell;
+    track->cell = next_cell;
 }
 
 
@@ -2059,18 +2059,18 @@ void Stg_route_actor_step(StgRec *r) {
             Moji_start_stage_message(0, 0x15);
             *(u8 *)&r->fF0 = 1;
         }
-        if (cc->f25 != 0 && pl->f71 >= 0) {
-            cc->f25 = 0;
+        if (cc->message_latched != 0 && pl->f71 >= 0) {
+            cc->message_latched = 0;
         }
         /* f71 is read again here as in the original: a cached local changes 6 lines and shrinks the function from 456 to 444 bytes (formlint) */
         if (pl->f71 < 0) {
-            if (cc->f25 == 0 && !(D_80098A58 & 0x08000000)) {
+            if (cc->message_latched == 0 && !(D_80098A58 & 0x08000000)) {
                 /* NEEDED (formlint): cc->f26 is read twice as in the original; a cached local changes 57 lines, 456 -> 472 B */
-                Moji_start_stage_message(0, St08_route_actor_message_ids[cc->f26]);
-                next = cc->f26;
-                cc->f25 = 1;
+                Moji_start_stage_message(0, St08_route_actor_message_ids[cc->message_index]);
+                next = cc->message_index;
+                cc->message_latched = 1;
                 if (next != 2) {
-                    cc->f26 = next + 1;
+                    cc->message_index = next + 1;
                 }
             }
         }

@@ -741,3 +741,10 @@ and row 9 selects 0x8010D174 (area 1).
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `StgSteerSub.fC` | `state_flags` (was `fC`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:44); sites: `include/ovl/stgsteer.h`, `src/ovl/st1b/text_801079C0.c` |
+
+### m7-frenb4 r1 (row hCC)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgSubCC.f25` | `message_latched` (was `f25`) | field | `.team/m7-renameplan2-r1-report.md` row hCC (hdr3:69–90); sites: `include/ovl/stgrec.h`, `src/ovl/st1b/text_80109988.c` |
+| `StgSubCC.f26` | `message_index` (was `f26`) | field | `.team/m7-renameplan2-r1-report.md` row hCC (hdr3:69–90); sites: `include/ovl/stgrec.h`, `src/ovl/st1b/text_80109988.c` |

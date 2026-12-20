@@ -847,3 +847,9 @@ low half of +0xD0), owner and callee extents, `D_80098844` descriptor bytes, and
 | `StgBytes64.f2` | `blue` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:20); sites: `include/ovl/stgrec.h`, `src/ovl/st0e/text_8010148C.c` |
 | `StgHitC4.f0` | `contact_result` (was `f0`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:29); sites: `include/ovl/stgrec.h`, `src/ovl/st0e/text_8010148C.c` |
 | `StgHitC4.f4` | `hit_mask` (was `f4`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:29); sites: `include/ovl/stgrec.h`, `src/ovl/st0e/text_8010148C.c` |
+
+### m7-frenb4 r1 (row hCC)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgSubCC.f0A` | `heading_target` (was `f0A`) | field | `.team/m7-renameplan2-r1-report.md` row hCC (hdr3:69–90); sites: `include/ovl/stgrec.h`, `src/ovl/st0e/text_8010148C.c` |

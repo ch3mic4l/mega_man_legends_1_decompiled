@@ -4671,19 +4671,19 @@ void Stg_cell_select_next(StgRec *rec) {
                 break;
             }
         } else {
-            choices = PS1_P(u8, track->f0E * 8 + (u32)track->f00 + choice);
+            choices = PS1_P(u8, track->cell * 8 + (u32)track->cell_table + choice);
             next_cell = choices[4]; /* PS1-layout: transition bytes of the 8-byte entry */
             if (choice == 3) {
                 break;
             }
         }
         random_bits = rand() >> (choice * 4);
-        threshold = PS1_P(u8, track->f00)[next_cell * 8 + 2] & 0xF;
+        threshold = PS1_P(u8, track->cell_table)[next_cell * 8 + 2] & 0xF;
         if ((random_bits & 0xF) < threshold || threshold == 0) {
             break;
         }
     }
-    track->f0E = next_cell;
+    track->cell = next_cell;
 }
 
 
@@ -5559,19 +5559,19 @@ void Stg_route_actor_step(StgRec *obj) {
         Moji_start_stage_message(0, 0x15);
         *(u8 *)&obj->fF0 = 1;
     }
-    if (sub->f25 != 0) {
+    if (sub->message_latched != 0) {
         /* NEEDED (formlint): reread `pl->f71` x2 cached in a new local of the field's own type: 12 differing
          * lines, size 456 -> 444 B. */
         if (pl->f71 >= 0) {
-            sub->f25 = 0;
+            sub->message_latched = 0;
         }
     }
     if (pl->f71 < 0) {
-        if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
-            Moji_start_stage_message(0, St05_route_actor_message_ids[sub->f26]);
-            sub->f25 = 1;
-            if (sub->f26 != 2) {
-                sub->f26 = sub->f26 + 1;
+        if (sub->message_latched == 0 && !(D_80098A58 & 0x08000000)) {
+            Moji_start_stage_message(0, St05_route_actor_message_ids[sub->message_index]);
+            sub->message_latched = 1;
+            if (sub->message_index != 2) {
+                sub->message_index = sub->message_index + 1;
             }
         }
     }
@@ -9450,10 +9450,10 @@ void Stg_route_check_separation(StgRec *obj, StgRec *other) {
         }
     } while (0);
     do {
-        cell->f0F |= 2;
+        cell->flags |= 2;
     } while (0);
     if (narrow_distance < 0x3C0) {
-        cell->f0F |= 4;
+        cell->flags |= 4;
         cell->f10 = 0;
     }
     cell->f14 = signed_distance;
@@ -9494,7 +9494,7 @@ s16 Stg_route_way_clear(StgRec *actor, StgRec *other) {
     }
     box.w2 = (other->pos.x >> 9) + 0x40;
     box.w3 = (other->pos.z >> 9) + 0x40;
-    entry_flags = PS1_P(u8, sub->f00 + sub->f0E * 8)[3]; /* PS1-layout */
+    entry_flags = PS1_P(u8, sub->cell_table + sub->cell * 8)[3]; /* PS1-layout */
     ok = 1;
     if ((!(entry_flags & 1) || Stg_route_cell_clear(&box, heading, 1, 0x10) != 0)
         && (!(entry_flags & 0x10) || Stg_route_cell_clear(&box, (heading + 2) & 3, -1, 0x10) != 0)

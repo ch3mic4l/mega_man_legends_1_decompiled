@@ -611,3 +611,10 @@ at route +0x10 and +0x14. Neither reads them. Only the event reads the
 |---|---|---|---|
 | `PlWorkPosArr.fC4` | `target_pos` (was `fC4`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:56); sites: `include/ovl/stgrec.h`, `src/ovl/st0c/text_80105868.c` |
 | `StgRecVec3Arr.f198` | `launch_pos` (was `f198`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:47); sites: `include/ovl/stgrec.h`, `src/ovl/st0c/text_80105868.c` |
+
+### m7-frenb4 r1 (row hCC)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgSubCC.f25` | `message_latched` (was `f25`) | field | `.team/m7-renameplan2-r1-report.md` row hCC (hdr3:69–90); sites: `include/ovl/stgrec.h`, `src/ovl/st0c/text_80105868.c` |
+| `StgSubCC.f26` | `message_index` (was `f26`) | field | `.team/m7-renameplan2-r1-report.md` row hCC (hdr3:69–90); sites: `include/ovl/stgrec.h`, `src/ovl/st0c/text_80105868.c` |

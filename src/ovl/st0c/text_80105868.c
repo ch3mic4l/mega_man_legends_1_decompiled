@@ -2066,20 +2066,20 @@ void Stg_route_actor_step(StgRec *rec) {
             Moji_start_stage_message(0, 0x15);
             *(u8 *)&rec->fF0 = 1;
         }
-        if (sub->f25 != 0) {
+        if (sub->message_latched != 0) {
             /* matching form: `pl->f71` read twice (cached in a local: 11 differing lines, 456 -> 444 B) */
             if (pl->f71 >= 0) {
-                sub->f25 = 0;
+                sub->message_latched = 0;
             }
         }
         if (pl->f71 < 0) {
-            if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
+            if (sub->message_latched == 0 && !(D_80098A58 & 0x08000000)) {
                 /* matching form: `sub->f26` read twice (cached in a local: 57 differing lines, 456 -> 472 B) */
-                Moji_start_stage_message(0, St0c_route_actor_message_ids[sub->f26]);
-                cnt = sub->f26;
-                sub->f25 = 1;
+                Moji_start_stage_message(0, St0c_route_actor_message_ids[sub->message_index]);
+                cnt = sub->message_index;
+                sub->message_latched = 1;
                 if (cnt != 2) {
-                    sub->f26 = cnt + 1;
+                    sub->message_index = cnt + 1;
                 }
             }
         }

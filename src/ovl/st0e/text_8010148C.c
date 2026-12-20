@@ -2908,7 +2908,7 @@ void Stg_leaper_turn_back_step(StgRec *actor) {
                                                        * first branch's delay slot) and reads the target f0A (record +0xD6) through it (lh v0,0xA(a1)), with no call between */
     s16 turn;
 
-    if (actor->f56 == sub->f0A) {
+    if (actor->f56 == sub->heading_target) {
         Stg_leaper_pick_action(actor);
         return;
     }
@@ -2921,7 +2921,7 @@ void Stg_leaper_turn_back_step(StgRec *actor) {
         }
         actor->rot_x &= 0xFFF;
     }
-    if (sub->f0A < actor->f56) {
+    if (sub->heading_target < actor->f56) {
         actor->f56 -= 0x40;
     } else {
         actor->f56 += 0x40;

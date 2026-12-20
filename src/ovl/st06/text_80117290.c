@@ -1730,10 +1730,10 @@ void Stg_route_check_separation(StgRec *obj, StgRec *other) {
         }
     } while (0);
     do {
-        cell->f0F |= 2;
+        cell->flags |= 2;
     } while (0);
     if (narrow_distance < 0x3C0) {
-        cell->f0F |= 4;
+        cell->flags |= 4;
         cell->f10 = 0;
     }
     cell->f14 = signed_distance;
@@ -1774,7 +1774,7 @@ s16 Stg_route_way_clear(StgRec *actor, StgRec *other) {
     }
     box.w2 = (other->pos.x >> 9) + 0x40;
     box.w3 = (other->pos.z >> 9) + 0x40;
-    entry_flags = PS1_P(u8, sub->f00 + sub->f0E * 8)[3]; /* PS1-layout */
+    entry_flags = PS1_P(u8, sub->cell_table + sub->cell * 8)[3]; /* PS1-layout */
     ok = 1;
     if ((!(entry_flags & 1) || Stg_route_cell_clear(&box, heading, 1, 0x10) != 0)
         && (!(entry_flags & 0x10) || Stg_route_cell_clear(&box, (heading + 2) & 3, -1, 0x10) != 0)
@@ -2917,19 +2917,19 @@ void Stg_cell_select_next(StgRec *rec) {
                 break;
             }
         } else {
-            choices = PS1_P(u8, track->f0E * 8 + (u32)track->f00 + choice);
+            choices = PS1_P(u8, track->cell * 8 + (u32)track->cell_table + choice);
             next_cell = choices[4]; /* PS1-layout: transition bytes of the 8-byte entry */
             if (choice == 3) {
                 break;
             }
         }
         random_bits = rand() >> (choice * 4);
-        threshold = PS1_P(St06TrackCellRow, track->f00)[next_cell].mode & 0xF;
+        threshold = PS1_P(St06TrackCellRow, track->cell_table)[next_cell].mode & 0xF;
         if ((random_bits & 0xF) < threshold || threshold == 0) {
             break;
         }
     }
-    track->f0E = next_cell;
+    track->cell = next_cell;
 }
 
 
@@ -4005,8 +4005,8 @@ void Stg_route_actor_init(StgRec *r) {
     *(u8 *)((u8 *)r + 0xEE) = 0xF; /* PS1-layout */
     *(u8 *)((u8 *)r + 0xEF) = 0; /* PS1-layout */
     *(u8 *)&r->fF0 = 0; /* the message-once byte Stg_route_actor_step tests and sets */
-    ((St06SubCCRec *)r)->cc.f25 = 0;
-    ((St06SubCCRec *)r)->cc.f26 = 0;
+    ((St06SubCCRec *)r)->cc.message_latched = 0;
+    ((St06SubCCRec *)r)->cc.message_index = 0;
     Stg_route_actor_step(r);
 }
 
@@ -4028,19 +4028,19 @@ void Stg_route_actor_step(StgRec *r) {
             *(u8 *)&r->fF0 = 1;
         }
         /* matching form: pl->f71 read in both tests below (one cached local: 11 differing lines, 456 -> 444 B) */
-        if (sub->f25 != 0) {
+        if (sub->message_latched != 0) {
             if (pl->f71 >= 0) {
-                sub->f25 = 0;
+                sub->message_latched = 0;
             }
         }
         if (pl->f71 < 0) {
-            if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
+            if (sub->message_latched == 0 && !(D_80098A58 & 0x08000000)) {
                 /* matching form: sub->f26 read again after the call (one cached local: 57 differing lines, 456 -> 472 B) */
-                Moji_start_stage_message(0, St06_route_actor_message_ids[sub->f26]);
-                cnt = sub->f26;
-                sub->f25 = 1;
+                Moji_start_stage_message(0, St06_route_actor_message_ids[sub->message_index]);
+                cnt = sub->message_index;
+                sub->message_latched = 1;
                 if (cnt != 2) {
-                    sub->f26 = cnt + 1;
+                    sub->message_index = cnt + 1;
                 }
             }
         }

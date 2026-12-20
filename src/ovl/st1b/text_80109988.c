@@ -180,20 +180,20 @@ void Stg_route_actor_step(StgRec *obj) {
             Moji_start_stage_message(0, 0x15);
             *((u8 *)obj + 0xF0) = 1; /* PS1-layout */
         }
-        if (sub->f25 != 0) {
+        if (sub->message_latched != 0) {
             /* NEEDED (formlint plain variants): reread pl->f71 x2 cached in a new local of the
              * field's own type: 11 differing lines, size 456 -> 444 B.
              */
             if (pl->f71 >= 0) {
-                sub->f25 = 0;
+                sub->message_latched = 0;
             }
         }
         if (pl->f71 < 0) {
-            if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
-                Moji_start_stage_message(0, St1b_route_actor_message_ids[sub->f26]);
-                sub->f25 = 1;
-                if (sub->f26 != 2) {
-                    sub->f26 = sub->f26 + 1;
+            if (sub->message_latched == 0 && !(D_80098A58 & 0x08000000)) {
+                Moji_start_stage_message(0, St1b_route_actor_message_ids[sub->message_index]);
+                sub->message_latched = 1;
+                if (sub->message_index != 2) {
+                    sub->message_index = sub->message_index + 1;
                 }
             }
         }

@@ -1202,13 +1202,13 @@ PS1_LAYOUT(StgHitC4, 8);
  * StgRec offsets the same bytes have; cast the record with (StgSubCC *)((u8 *)r + 0xCC), tagged PS1-layout). The bytes at 0x25 and 0x26 (StgRec
  * 0xF1, 0xF2) are a counter pair the player-contact code of about 10 overlays keeps there. */
 typedef struct {
-    s32 f00;        /* 0x00 (StgRec fCC) */
+    s32 cell_table;        /* 0x00 (StgRec fCC) */
     s32 f04;        /* 0x04 (fD0) */
     u8 pad08[0x2];
-    s16 f0A;        /* 0x0A (0xD6) */
+    s16 heading_target;        /* 0x0A (0xD6) */
     u8 pad0C[0x2];
-    u8 f0E;         /* 0x0E (0xDA) */
-    u8 f0F;         /* 0x0F (0xDB), flag bits */
+    u8 cell;         /* 0x0E (0xDA) */
+    u8 flags;         /* 0x0F (0xDB), flag bits */
     s16 f10;        /* 0x10 (0xDC) */
     s16 f12;        /* 0x12 (0xDE) */
     s16 f14;        /* 0x14 (0xE0) */
@@ -1216,8 +1216,8 @@ typedef struct {
     u8 pad18[0x4];
     u32 f1C;        /* 0x1C (fE8) */
     u8 pad20[0x5];
-    u8 f25;         /* 0x25 (0xF1) */
-    u8 f26;         /* 0x26 (0xF2) */
+    u8 message_latched;         /* 0x25 (0xF1) */
+    u8 message_index;         /* 0x26 (0xF2) */
 } StgSubCC;
 STATIC_ASSERT(sizeof(StgSubCC) == 0x28, stgsubcc_size); /* the last field ends at 0x27, rounded up to the word alignment */
 #ifndef VERSION_PC /* as the StgRec offsets above */
