@@ -586,7 +586,7 @@ extern u8 Scene_takeoff_spawn_records[]; /* four 0x14-byte spawn records; incomp
 extern u8 Scene_takeoff_camera_commands[];
 extern u8 Scene_takeoff_handler_rows[];
 extern u32 D_800BC7F0[]; /* one word, the address of a word that is -1 while the script is stopped; extent unknown, an incomplete array preserves absolute addressing */
-void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
+void Camera_init_scene_motion(s32 offset_x, s32 offset_y, s32 offset_z);
 
 /* Initializes the camera and its command cursor for the takeoff. Places the first handler row in the scene record,
  * spawns its four objects and clears the color overlay enable word at +0x64. */

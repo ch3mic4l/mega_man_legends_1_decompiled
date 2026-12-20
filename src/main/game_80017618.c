@@ -504,7 +504,7 @@ void Fade_dispatch_task(void) {
 }
 
 extern u8 Fade_ctl_phase;
-void Thread_yield_with_value(s16 arg0);
+void Thread_yield_with_value(s16 value);
 
 /* MATCHING (m7-swfix19; was FUNCTIONAL): the C was already byte for byte the asm (`tools/diff.py Fade_task` with the #ifdef dropped:
  * MATCH). */
@@ -1908,7 +1908,7 @@ s32 Sound_voice_can_start(u8 *cmd, u8 *sreq) {
     return 1;
 }
 
-s32 Sound_voice_can_start(u8 *cmd, u8 *arg0);
+s32 Sound_voice_can_start(u8 *cmd, u8 *sreq);
 
 /* Sound_command_start_voices: the handler of queued sound commands of kind 2 (entry 2 of Sound_command_handlers, run by the per-frame sound step).
  * Reads the command's table record (Sound_command_records[halfword at +2]): bank slot (Sound_find_bank_slot of byte 0, mask 0x3F), tone block (bytes 1..2),
@@ -2097,8 +2097,8 @@ typedef struct {
 PS1_LAYOUT(SndCtl, 0x24); /* the view's extent (the fields the mixer uses from Sound_control), not the size of the whole object */
 extern s8 Sound_player_slot_mode[];
 extern u8 Sound_player_slot_sequence[];
-void func_80070974(s32 arg0);
-void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2);
+void func_80070974(s32);
+void Cd_enqueue_2(s32 file, s32 routine, s32 extra);
 
 void Sound_mixer_step(void) {
     SndCtl *s = (SndCtl *)Sound_control; /* PS1-layout */
@@ -2293,11 +2293,11 @@ extern u8 Cd_ring_flags[10]; /* 1 = slot filled, indexed like Cd_sector_ring */
 void Cd_request_finish(void);
 void Cd_pause_drive(void);
 void Cd_sync_cb(u8 intr, u8 *result);
-void Cd_read_buffer_start(s32 arg0, u8 *arg1);
+void Cd_read_buffer_start(s32 file, u8 *dest);
 void Cd_control_retry(u8 cmd, u8 *param, u8 *result);
 void Cd_control_b_retry(u8 cmd, u8 *param, u8 *result);
-void Cd_set_mode(u8 arg0);
-void Cd_set_mix_volume(u8 arg0);
+void Cd_set_mode(u8 mode);
+void Cd_set_mix_volume(u8 vol);
 
 /* Starts the CD-ROM: CdInit until it succeeds, clears the ring write index and the callback and status flags, sets mode 0 (Setmode), empties the 16-record request queue and points the current and tail pointers at its start. */
 void Cd_loader_init(void) {
@@ -3400,7 +3400,7 @@ void Cd_enqueue_4_id(u32 id) {
 }
 
 
-void Cd_enqueue_7(s32 arg0);
+void Cd_enqueue_7(s32 sector);
 
 /* Looks chunk `id` up as Cd_enqueue_4_id does and appends a kind-7 request for its start sector (the file's first sector plus the low 24 bits of the record's first word). */
 void Cd_enqueue_7_id(u32 id) {

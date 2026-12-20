@@ -227,7 +227,7 @@ void Music_start_area_sequence(void);
 void Camera_translate(s16 *v);
 void Pool_free_or_shift(s32 pools, s16 *offset);
 void Stage_idx_save_choices(void);
-void Screen_fx_stop(s32 arg0);
+void Screen_fx_stop(s32 slot);
 void Pool_apply_flags(s32 a, s32 b);
 void Game_advance_stage_change_after_fade(u8 *task);
 

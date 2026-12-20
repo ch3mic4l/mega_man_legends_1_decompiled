@@ -880,11 +880,11 @@ extern s16 Fade_timer[]; /* the fade-in countdown the title states wait on (also
 /* beyond the gp window: scalars would be gp-relative and fail to link, so these stay incomplete arrays (linking only, not a layout claim) */
 extern u16 Pad_state_port1_edge[];
 void Hud_reset_work(void);
-void Cd_yield_until_idle(s32 arg0);
+void Cd_yield_until_idle(s32 unused_mode);
 void Music_request_area_sequence(void);
 void Player_clear_request(void);
 void Title_copy_image_blocks(void);
-void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 id, s32 word_a, s32 word_b);
 void Pool_flush_pending_frees(void);
 
 typedef void TaskFn(u8 *r);
@@ -944,11 +944,11 @@ void Title_toggle_stage(u8 *task) {
 }
 
 extern u8 Title_scene_kind_handlers[], Title_scene_environment[], D_800808D0[]; /* the first scene's data tables (extents unknown) */
-void Pool_reset_actor_pools(s32 arg0);
+void Pool_reset_actor_pools(s32 with_players);
 void Fog_first_setup(void);
 void Stage_reset_low_work(void);
 void Scene_apply_environment(u8 *a, u8 *b);
-void Title_step_scene_objects(u8 *arg0);
+void Title_step_scene_objects(u8 *task);
 
 /* Starts the title backdrop: step 0 (once Fade_timer is 0) resets the actor pools and the scratchpad state and installs the scene's tables,
  * step 1 starts the scene (kind 2). The step is the byte at +1.
@@ -982,8 +982,8 @@ void Title_start_scene(u8 *task) {
 
 void Title_draw_backdrop(void);
 void Title_draw_lower_quads(void);
-void Title_advance_kind_after_fade(u8 *arg0);
-void Title_advance_step_after_fade(u8 *arg0);
+void Title_advance_kind_after_fade(u8 *task);
+void Title_advance_step_after_fade(u8 *task);
 
 /* The title backdrop's fade-in, hold and fade-out step: step 0 waits for Fade_timer to be 0, steps 1, 2 and 4 run the shared updates, step 3 counts
  * the hold timer (u16 at +4, 0x384 frames) down and moves on. The step is the byte at +1.
@@ -1198,7 +1198,7 @@ void Title_menu_step(u8 *obj) {
  * on once the fade is done (Title_advance_step_after_fade); step 3 steps the card screens until they are done (the step byte moves by what Card_screen_step
  * returns); step 4 calls Fade_start_task(0x16) and leaves for Game_run_main_task when D_800C1B92 is 1, otherwise starts fade 9 and goes back to kind 4
  * step 0. Every call ends in Menu_draw_backdrop. */
-s32 Card_screen_step(s32 arg0);
+s32 Card_screen_step(s32 mode);
 
 void Title_continue_step(u8 *task) {
     switch (((TaskRec *)task)->b.sub) {

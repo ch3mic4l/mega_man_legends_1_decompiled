@@ -33,7 +33,7 @@ void Model_draw_jointed_pools_unflagged(void) {
 }
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
-void Model_block_draw(ModelHead *arg0);
+void Model_block_draw(ModelHead *blk);
 /* The joint offsets of the records Model_draw_jointed_unflagged draws (PS1-layout; the view's extent up to the end of the offsets): one SVECTOR per joint, its
  * pad halfword the joint's colour. */
 typedef struct {
