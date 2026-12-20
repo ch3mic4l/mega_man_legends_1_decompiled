@@ -304,11 +304,11 @@ void Stg_route_walk_to_point(StgRec *obj) {
         route->heading = heading;
         turn = obj->f56 - heading;
         wrapped_turn = (turn < 0 ? -turn : turn) & 0xFFF;
-        route->f1A = wrapped_turn;
+        route->turn_angle = wrapped_turn;
         if (wrapped_turn >= 0x800) {
-            route->f1A = 0x1000 - wrapped_turn;
+            route->turn_angle = 0x1000 - wrapped_turn;
         }
-        route->f1C = (s16) (u16) route->f1A / 2;
+        route->half_turn_angle = (s16) (u16) route->turn_angle / 2;
     }
 }
 
@@ -354,7 +354,7 @@ void Stg_route_turn_advance(StgRec *rec) {
         }
     }
     /* NEEDED (formlint): caching the f4C speed step across the two branches changes 7 lines, 424 to 420 bytes. */
-    if (route->f1A > route->f1C) {
+    if (route->turn_angle > route->half_turn_angle) {
         rec->vel_x = rec->vel_x - rec->accel_x;
     } else {
         rec->vel_x = rec->vel_x + rec->accel_x;

@@ -136,3 +136,7 @@ Field rename batch 1, row P1 of the approved plans (`.team/m7-renameplan1fix1-r1
 ## m7-frenb1 r1 (row P2)
 
 Retype row P2 of `.team/m7-renameplan2-r1-report.md` (the StgTabRec split): `St1bFlutterTab` for src/ovl/st1b/text_801079C0.c:685, :697 (the flutter talk actor). StgTabRec stays the script-pair cursor view. Members keep their offset names; the St19Ent names for the script-pair view (+8) are not in this commit. No PS1 byte changes.
+
+## m7-frenb2 r1 (row hFADE)
+
+Field rename batch 2, row hFADE of the approved plans (`.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 6 member(s) of `St1bFade`, `St1bRoute` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at f862e5fa6e; name rows in `docs/naming/st1b.md`). No PS1 byte changes.

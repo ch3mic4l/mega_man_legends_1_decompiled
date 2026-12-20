@@ -724,3 +724,14 @@ and row 9 selects 0x8010D174 (area 1).
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1b` view of a 0x14-byte sub-record | `St1bFlutterTab` (was `StgTabRec`) | type | `.team/m7-renameplan2-r1-report.md` row P2 and its decision bullet (the StgTabRec split; hdr2:184-187): src/ovl/st1b/text_801079C0.c:685, :697 (the flutter talk actor) is a non-script user of StgTabRec, now its own view type in include/ovl/stgrec.h with the same placeholder members |
+
+### m7-frenb2 r1 (row hFADE)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `St1bFade.f08` | `mode` (was `f08`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr3:207–217); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
+| `St1bFade.f0B` | `flatten_step` (was `f0B`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr3:207–217); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
+| `St1bFade.f0C` | `yaw_quarters` (was `f0C`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr3:207–217); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
+| `St1bRoute.f1A` | `turn_angle` (was `f1A`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr5:34); sites: `include/ovl/st1b_route.h`, `src/ovl/st1b/text_80109988.c` |
+| `St1bRoute.f1C` | `half_turn_angle` (was `f1C`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr5:34); sites: `include/ovl/st1b_route.h`, `src/ovl/st1b/text_80109988.c` |
+| `St1bFade.f44` | `uv_rows` (was `f44`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr3:207–217); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |

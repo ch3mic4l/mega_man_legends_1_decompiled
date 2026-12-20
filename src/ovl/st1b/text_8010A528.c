@@ -525,23 +525,23 @@ void Stg_tile_cube_flatten(StgRec *obj) {
     /* unused frame slot shared with the sibling functions Stg_tile_cube_restore (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused frame local: the original frame is 0x10 larger */
 
-    if (((St1bFade *)obj)->f0B != 0) {
-        ((St1bFade *)obj)->f0B--;
+    if (((St1bFade *)obj)->flatten_step != 0) {
+        ((St1bFade *)obj)->flatten_step--;
         /* matching form: the identity matrix is initialized word by word (ordinary MATRIX component stores change 14 lines) */
         ((St1bFade *)obj)->f1C = 0;
         ((St1bFade *)obj)->f24 = 0;
         ((St1bFade *)obj)->f18 = 0x1000;
         ((St1bFade *)obj)->f20 = 0x1000;
         ((St1bFade *)obj)->f28 = 0x1000;
-        *(s16 *)&((St1bFade *)obj)->f20 = (s32)((u32)((St1bFade *)obj)->f0B << 12) / 24;
+        *(s16 *)&((St1bFade *)obj)->f20 = (s32)((u32)((St1bFade *)obj)->flatten_step << 12) / 24;
         mat = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
-        RotMatrixY((s32)((u32)(s32)((St1bFade *)obj)->f0C << 10), mat);
+        RotMatrixY((s32)((u32)(s32)((St1bFade *)obj)->yaw_quarters << 10), mat);
         i = 0;
         k = 0;
         off = 0;
         do {
             /* PS1-layout: q is a 0xC-byte vertex record; its colour bytes sit at 1, 3, 5 and 7 */
-            q = PS1_P(u8, ((St1bFade *)obj)->f44) + off;
+            q = PS1_P(u8, ((St1bFade *)obj)->uv_rows) + off;
             q[1] = q[1] + St1b_tile_vertex_0_v_offsets[k];
             i++;
             q[3] = q[3] + Flutter_tile_vertex_1_v_offsets[k];
@@ -552,7 +552,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         } while (i < 4);
         return;
     }
-    ((St1bFade *)obj)->f08++;
+    ((St1bFade *)obj)->mode++;
 }
 
 /* If Map_cell_tile(&f38) == Map_cell_tile(Player_work_pos) and Sce_flag_test(0x7B1) == 0: f0B = 0, f08++.
@@ -578,23 +578,23 @@ void Stg_tile_cube_restore(StgRec *obj) {
     /* unused frame slot shared with the sibling functions Stg_tile_cube_flatten (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused frame local: the original frame is 0x10 larger */
 
-    if (((St1bFade *)obj)->f0B < 0x18U) {
-        ((St1bFade *)obj)->f0B++;
+    if (((St1bFade *)obj)->flatten_step < 0x18U) {
+        ((St1bFade *)obj)->flatten_step++;
         /* matching form: the identity matrix is initialized word by word (ordinary MATRIX component stores change 14 lines) */
         ((St1bFade *)obj)->f1C = 0;
         ((St1bFade *)obj)->f24 = 0;
         ((St1bFade *)obj)->f18 = 0x1000;
         ((St1bFade *)obj)->f20 = 0x1000;
         ((St1bFade *)obj)->f28 = 0x1000;
-        *(s16 *)&((St1bFade *)obj)->f20 = (s32)((u32)((St1bFade *)obj)->f0B << 12) / 24;
+        *(s16 *)&((St1bFade *)obj)->f20 = (s32)((u32)((St1bFade *)obj)->flatten_step << 12) / 24;
         mat = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
-        RotMatrixY((s32)((u32)(s32)((St1bFade *)obj)->f0C << 10), mat);
+        RotMatrixY((s32)((u32)(s32)((St1bFade *)obj)->yaw_quarters << 10), mat);
         i = 0;
         k = 0;
         off = 0;
         do {
             /* PS1-layout: q is a 0xC-byte vertex record; its colour bytes sit at 1, 3, 5 and 7 */
-            q = PS1_P(u8, ((St1bFade *)obj)->f44) + off;
+            q = PS1_P(u8, ((St1bFade *)obj)->uv_rows) + off;
             q[1] = q[1] - St1b_tile_vertex_0_v_offsets[k];
             i++;
             q[3] = q[3] - Flutter_tile_vertex_1_v_offsets[k];
@@ -605,7 +605,7 @@ void Stg_tile_cube_restore(StgRec *obj) {
         } while (i < 4);
         return;
     }
-    ((St1bFade *)obj)->f08 = 1;
+    ((St1bFade *)obj)->mode = 1;
 }
 
 /* The tile cube state table selects this empty callback.
