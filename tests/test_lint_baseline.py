@@ -400,6 +400,7 @@ FRENB4_ROWS = (
     "bl-fakematch-main.game_80037534-Camera_scene_reset-2",
     "bl-fakematch-main.game_80037534-Camera_scene_step-1",
     "bl-fakematch-main.game_80037534-Camera_scene_step-2",
+    "bl-fakematch-main.game_80037534-Camera_scene_step-3",
     "bl-fakematch-ovl.st03-Stg_near_mode2_pick-1",
     "bl-fakematch-ovl.st04-Stg_near_mode2_pick-1",
     "bl-fakematch-ovl.st05-Stg_init_actor_companion-1",
