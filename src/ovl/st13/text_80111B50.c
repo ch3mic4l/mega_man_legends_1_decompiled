@@ -1301,7 +1301,7 @@ typedef struct {
     u8 pad05[0x7];
     s32 wait;       /* 0x0C */
     u8 pad10[0x94];
-    u32 fA4;        /* 0xA4, address of a table (PS1_P) */
+    u32 exit_marker_addr;        /* 0xA4, address of a table (PS1_P) */
 } StgGateRec;
 PS1_LAYOUT(StgGateRec, 0xA8);
 
@@ -1349,7 +1349,7 @@ void St13_step_scene_38_exit(StgGateRec *gate) {
         gate->step++;
         /* fallthrough */
     case 5:
-        if (Fade_timer == 0 && (*PS1_P(u8, gate->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
+        if (Fade_timer == 0 && (*PS1_P(u8, gate->exit_marker_addr) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xA);
             Sce_flag_set(0x21);
             gate->step = 0xA;

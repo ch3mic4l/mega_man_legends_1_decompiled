@@ -383,16 +383,16 @@ void St13_dispatch_actor_chaser(ObjHdr *hdr) {
 /* Actor sub-record at +0x4E0 (PS1-layout), through the pursuit counters at +0x518 and the turn step at +0x51A. */
 typedef struct {
     u8 pad0[0x10];
-    u32 f10;             /* 0x10 */
+    u32 chase_probe_result;             /* 0x10 */
     u8 pad14[0xC];
-    u32 f20;             /* 0x20, the low 24 bits are the damage taken */
+    u32 hit_word;             /* 0x20, the low 24 bits are the damage taken */
     u8 pad24[4];
     SVECTOR bearing_pos; /* 0x28 */
-    u32 f30;             /* 0x30 */
-    u16 f34;             /* 0x34 */
-    u16 f36;             /* 0x36 */
-    u16 f38;             /* 0x38 */
-    s16 f3A;             /* 0x3A, the turn step Stg_actor_charge_until_anim_end sets (+-0x20: s16, so -0x20 stays addiu -0x20) and Stg_actor_turn_until_anim_end adds to f56 */
+    u32 hit_attributes;             /* 0x30 */
+    u16 phase_timer;             /* 0x34 */
+    u16 attack_cooldown;             /* 0x36 */
+    u16 flag80_frames;             /* 0x38 */
+    s16 turn_step;             /* 0x3A, the turn step Stg_actor_charge_until_anim_end sets (+-0x20: s16, so -0x20 stays addiu -0x20) and Stg_actor_turn_until_anim_end adds to f56 */
 } StgActorTail4E0;
 PS1_LAYOUT(StgActorTail4E0, 0x3C);
 
@@ -435,11 +435,11 @@ void Stg_actor_chaser_init(StgRec *rec) {
     v = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[8] * 0x10; /* PS1-layout: entry of the table, byte +8 */
     rec->fB2 = 0;
     rec->f74 = 0;
-    ((St13ChaserRec *)rec)->tail.f10 = 0;
+    ((St13ChaserRec *)rec)->tail.chase_probe_result = 0;
     rec->f4F4 = 0;
-    ((St13ChaserRec *)rec)->tail.f20 = 0;
+    ((St13ChaserRec *)rec)->tail.hit_word = 0;
     *(u32 *)((u8 *)rec + 0x504) = 0; /* PS1-layout */
-    ((St13ChaserRec *)rec)->tail.f30 = 0;
+    ((St13ChaserRec *)rec)->tail.hit_attributes = 0;
     rec->fB0 = v;
     rec->f6E = v;
     Actor_anim_select_yaw_pose((u8 *)rec, 3, 0);
@@ -511,7 +511,7 @@ void Stg_take_hit_knock_back(StgRec *rec) {
                 rec->fB2 = hit_meter - 1;
             }
         }
-        damage = tail->f20 & ((1u << 24) - 1);
+        damage = tail->hit_word & ((1u << 24) - 1);
         if (damage != 0) {
             start_recoil = 0;
             if (rec->f09 == 6) {
@@ -531,7 +531,7 @@ void Stg_take_hit_knock_back(StgRec *rec) {
             if (start_recoil != 0) {
                 Actor_anim_select_yaw_pose((u8 *)rec, 0xB, 0);
                 rec->fB2 = 0;
-                tail->f30 = 0;
+                tail->hit_attributes = 0;
                 bearing = Bearing_turn_quadrant(&rec->pos, (u8 *)&tail->bearing_pos, rec->f56, 0);
                 if (bearing & 0xFFFF0000) {
                     rec->f56 = bearing;
@@ -555,7 +555,7 @@ void Stg_take_hit_knock_back(StgRec *rec) {
  * Nearobj_append_single(rec + 0x4F8, 0x80, 0, 0x8000, f01, rec + 0x500, (word at +0x510) | 0x04080000, 0x800000, 0). */
 void Stg_actor_queue_hit_test(StgRec *rec) {
     if (rec->f0D != 0) {
-        ((St13ChaserRec *)rec)->tail.f20 = 0;
+        ((St13ChaserRec *)rec)->tail.hit_word = 0;
         *(StgPos *)((u8 *)rec + 0x4F8) = rec->pos; /* PS1-layout */
         ((StgPos *)((u8 *)rec + 0x4F8))->y -= 0x80; /* PS1-layout */
         Nearobj_append_single((u8 *)rec + 0x4F8 /* PS1-layout */, 0x80, 0, 0x8000, rec->f01, (u8 *)rec + 0x500 /* PS1-layout */, *(s32 *)((u8 *)rec + 0x510 /* PS1-layout */) | 0x04080000, 0x800000, 0);
@@ -618,7 +618,7 @@ void Stg_actor_idle_until_hit(StgRec *r) {
 
     flag = 0;
     if (r->f0D != 0) {
-        flag = ((St13ChaserRec *)r)->tail.f10 != 0;
+        flag = ((St13ChaserRec *)r)->tail.chase_probe_result != 0;
     }
     if (r->f6E != r->fB0) {
         flag = 1;
@@ -696,17 +696,17 @@ void Stg_actor_chase_player(StgRec *rec) {
     rec->f56 = new_heading;
     in_window = Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)rec)->fix, (s32)new_heading, 0x400, (VECTOR *)&player->fix, (s32)D_800B5206[0], 0x800);
     if (rec->f06 & 0x80) {
-        flagged_frames = tail->f38;
+        flagged_frames = tail->flag80_frames;
         if (flagged_frames < 0x1EU) {
-            tail->f38 = flagged_frames + 1;
+            tail->flag80_frames = flagged_frames + 1;
         }
     } else {
-        tail->f38 = 0U;
+        tail->flag80_frames = 0U;
     }
-    action_wait = tail->f36;
+    action_wait = tail->attack_cooldown;
     if (action_wait != 0) {
-        tail->f36 = action_wait - 1;
-    } else if ((tail->f38 >= 0x1EU) && ((u32)rec->f80 <= 0x9C400U) && (in_window != 0)) {
+        tail->attack_cooldown = action_wait - 1;
+    } else if ((tail->flag80_frames >= 0x1EU) && ((u32)rec->f80 <= 0x9C400U) && (in_window != 0)) {
         if ((rand() & 0xF) < 7) {
             Stg_actor_start_spark_attack(rec);
             return;
@@ -714,15 +714,15 @@ void Stg_actor_chase_player(StgRec *rec) {
         Stg_actor_start_charge(rec);
         return;
     }
-    step_wait = tail->f34 - 1;
-    tail->f34 = step_wait;
+    step_wait = tail->phase_timer - 1;
+    tail->phase_timer = step_wait;
     if (!(step_wait & 0xFFFF)) {
-        if (tail->f10 == 0) {
+        if (tail->chase_probe_result == 0) {
             Stg_actor_enter_phase2_clip_01(rec);
             Actor_move_by_heading((u8 *)rec, (s32)rec->vel_x, (s32)rec->vel_y, (s32)rec->vel_z);
             return;
         }
-        tail->f34 = 0x3CU;
+        tail->phase_timer = 0x3CU;
     }
     /* matching form: the two `(u16)` casts (without one: 21 differing lines, 548 -> 540 B) */
     heading_bits = (u16)rec->f56;
@@ -753,7 +753,7 @@ void Stg_actor_walk_toward_player(StgRec *rec) {
     u32 kind;
 
     rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)((u8 *)rec + 0x14), (SVECTOR *)Player_work_pos, rec->f56, 0x40)) & 0xFFF; /* PS1-layout */
-    if ((((St13ChaserRec *)rec)->tail.f10 != 0) && (rec->f06 & 0x80)) {
+    if ((((St13ChaserRec *)rec)->tail.chase_probe_result != 0) && (rec->f06 & 0x80)) {
         if (rand() & 1) {
             Stg_actor_start_spark_attack(rec);
             return;
@@ -870,12 +870,12 @@ void Stg_dispatch_zero_or_other_state_c(StgRec *rec) {
 void Stg_actor_charge_until_anim_end(StgRec *rec) {
     if (rec->fA7 != 0) {
         Actor_anim_select_yaw_pose((u8 *)rec, 0xA, 0);
-        ((St13ChaserRec *)rec)->tail.f30 = 0;
+        ((St13ChaserRec *)rec)->tail.hit_attributes = 0;
         /* matching form: the store is written in each arm (a ?: or a local for the value moves the registers) */
         if (rand() & 1) {
-            ((St13ChaserRec *)rec)->tail.f3A = 0x20;
+            ((St13ChaserRec *)rec)->tail.turn_step = 0x20;
         } else {
-            ((St13ChaserRec *)rec)->tail.f3A = -0x20;
+            ((St13ChaserRec *)rec)->tail.turn_step = -0x20;
         }
         rec->state += 1;
         return;
@@ -1921,15 +1921,15 @@ typedef struct {
     MATRIX mat;      /* 0x8C */
     StgPos pos_draw; /* 0xAC */
     u8 padB4[0x19];  /* 0xB4 (StgRec fB4 ...; the byte at 0xCC, which Stg_leaper_init clears) */
-    s8 fCD;          /* 0xCD */
-    u16 fCE;         /* 0xCE */
-    u16 fD0;         /* 0xD0 */
-    u16 fD2;         /* 0xD2 */
+    s8 turn_side;          /* 0xCD */
+    u16 walk_timer;         /* 0xCE */
+    u16 wait_timer;         /* 0xD0 */
+    u16 approach_timer;         /* 0xD2 */
     u8 padD4[0x1C];  /* 0xD4 (the heading target 0xD6, StgSubCC f0A; the chase record at 0xD8; StgRec fE8, fEC) */
-    StgPos fF0;      /* 0xF0 */
+    StgPos hit_pos;      /* 0xF0 */
     u8 padF8[0x10];  /* 0xF8 (StgRec fF8, fFC: Nearobj_append_single's 8-byte result area) */
-    u16 f108;        /* 0x108 */
-    u16 f10A;        /* 0x10A */
+    u16 hit_attributes;        /* 0x108 */
+    u16 tilt_step;        /* 0x10A */
 } St13LeaperRec;
 PS1_LAYOUT(St13LeaperRec, 0x10C);
 
@@ -2022,11 +2022,11 @@ void Stg_leaper_pick_action(StgRec *rec) {
         rec->accel_y = 0;
         pick_ce = St13_leaper_action_durations[rand() & 7];
         rec->f09 = 0;
-        ((St13LeaperRec *)rec)->fCE = pick_ce;
+        ((St13LeaperRec *)rec)->walk_timer = pick_ce;
     } else {
         pick_d0 = St13_leaper_action_durations[rand() & 7];
         rec->f09 = 2;
-        ((St13LeaperRec *)rec)->fD0 = pick_d0;
+        ((St13LeaperRec *)rec)->wait_timer = pick_d0;
     }
     rec->state = 0;
     Stg_leaper_frame_update(rec);
@@ -2119,9 +2119,9 @@ void Stg_leaper_check_wall_and_ground(StgRec *rec) {
  * Nearobj_append_single(rec+0xF0, 0x28, 0, 0x8000, f01, rec+0xF8, (u16 at +0x108) | 0x04080000, 0x800000, 0). */
 void Stg_leaper_queue_hit_test(StgRec *rec) {
     rec->fF8 = 0;
-    ((St13LeaperRec *)rec)->fF0 = ((StgMove *)rec)->pos;
+    ((St13LeaperRec *)rec)->hit_pos = ((StgMove *)rec)->pos;
     *(u16 *)((u8 *)rec + 0xF2) -= 0x28; /* PS1-layout */
-    Nearobj_append_single((u8 *)&((St13LeaperRec *)rec)->fF0, 0x28, 0, 0x8000, rec->f01, (u8 *)rec + 0xF8 /* PS1-layout: Nearobj_append_single uses 8 bytes from here */, ((St13LeaperRec *)rec)->f108 | 0x04080000, 0x800000, 0);
+    Nearobj_append_single((u8 *)&((St13LeaperRec *)rec)->hit_pos, 0x28, 0, 0x8000, rec->f01, (u8 *)rec + 0xF8 /* PS1-layout: Nearobj_append_single uses 8 bytes from here */, ((St13LeaperRec *)rec)->hit_attributes | 0x04080000, 0x800000, 0);
 }
 
 void Stg_leaper_tilt_forward(StgRec *arg0);
@@ -2160,15 +2160,15 @@ void Stg_leaper_walk_step(StgRec *rec) {
     u16 cnt;
 
     if (Stg_leaper_check_blocked(rec) == 0) {
-        cnt = ((St13LeaperRec *)rec)->fCE;
+        cnt = ((St13LeaperRec *)rec)->walk_timer;
         cnt--;
-        ((St13LeaperRec *)rec)->fCE = cnt;
+        ((St13LeaperRec *)rec)->walk_timer = cnt;
         if (cnt == 0) {
             Stg_leaper_pick_action(rec);
             return;
         }
         if ((rand() & 0xF) >= 0xA) {
-            if (((St13LeaperRec *)rec)->fCD != 0) {
+            if (((St13LeaperRec *)rec)->turn_side != 0) {
                 rec->f56 += 0x40;
             } else {
                 rec->f56 -= 0x40;
@@ -2327,20 +2327,20 @@ void Stg_leaper_approach_step(StgRec *rec) {
     u8 *pl = Player_work; /* PS1-layout: Player_work base, kept across the calls */
 
     if (Stg_leaper_check_blocked(rec) == 0) {
-        ang = rec->rot_x + ((St13LeaperRec *)rec)->f10A;
+        ang = rec->rot_x + ((St13LeaperRec *)rec)->tilt_step;
         rec->rot_x = ang;
         if (ang == 0x40) {
-            ((St13LeaperRec *)rec)->f10A = 0x20;
+            ((St13LeaperRec *)rec)->tilt_step = 0x20;
         }
         if (rec->rot_x == 0x180) {
             /* NEEDED (subrec8): through the u16 field f10A this store compiles as ori 0xFFE0 instead of addiu -0x20 (1 differing line, make check red
              * at db31854610); the field stays u16 for the lhu read above */
             *(s16 *)((u8 *)rec + 0x10A) = -0x20; /* PS1-layout */
         }
-        cnt = ((St13LeaperRec *)rec)->fD2;
+        cnt = ((St13LeaperRec *)rec)->approach_timer;
         if (cnt != 0) {
             cnt--;
-            ((St13LeaperRec *)rec)->fD2 = cnt;
+            ((St13LeaperRec *)rec)->approach_timer = cnt;
             Actor_move_by_heading((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
             if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&((PL_WORK *)pl)->fix, (s32) D_800B5206[0], 0x800) != 0) {
                 if ((u32) rec->f80 <= 0x9C40U) {
@@ -2351,7 +2351,7 @@ void Stg_leaper_approach_step(StgRec *rec) {
             }
         } else {
 block_10:
-            ((St13LeaperRec *)rec)->fD0 = 0x1E;
+            ((St13LeaperRec *)rec)->wait_timer = 0x1E;
             rec->f09 = 3;
             rec->state = 0;
         }
@@ -2381,7 +2381,7 @@ void Stg_leaper_leap_air(StgRec *rec) {
     }
     if ((s8) rec->f74 == 0) {
         *(s16 *)((u8 *)rec + 0xD0) = 0x1E; /* PS1-layout */
-        ((St13LeaperRec *)rec)->f108 = 0;
+        ((St13LeaperRec *)rec)->hit_attributes = 0;
         rec->f09 = 3;
         rec->state = 0;
         return;
@@ -2389,7 +2389,7 @@ void Stg_leaper_leap_air(StgRec *rec) {
     if (rec->fF8 & 0x02000000) {
         /* matching form: u8 `st` (as u32 or s32: 6 differing lines, same size) */
         u8 st = rec->state + 1;
-        ((St13LeaperRec *)rec)->f108 = 0;
+        ((St13LeaperRec *)rec)->hit_attributes = 0;
         rec->f56 = (rec->f56 + 0x800) & 0xFFF;
         rec->state = st;
         return;
@@ -2664,35 +2664,35 @@ void St13_dispatch_wandering_spark(StgFx *h) {
 /* PS1-layout: the effect record (the StgFx slot, 0x48 bytes) as the spark initialiser fills it in. */
 typedef struct {
     u8 kind;         /* 0x00 */
-    u8 f01;          /* 0x01 */
+    u8 link_high_byte;          /* 0x01 */
     u8 pad2[6];
-    u8 f08;          /* 0x08 */
+    u8 handler_index;          /* 0x08 */
     u8 f09;          /* 0x09 */
     u8 f0A;          /* 0x0A */
     u8 f0B;          /* 0x0B */
     u8 pad0C;
-    s8 f0D;          /* 0x0D */
+    s8 phase_seed;          /* 0x0D */
     u8 pad0E[6];
     u32 f14;         /* 0x14 */
     u32 f18;         /* 0x18 */
-    u16 f1C;         /* 0x1C */
-    u16 f1E;         /* 0x1E */
-    u16 f20;         /* 0x20 */
+    u16 pos_x;         /* 0x1C */
+    u16 pos_y;         /* 0x1E */
+    u16 pos_z;         /* 0x20 */
     u8 f22;          /* 0x22 */
     u8 f23;          /* 0x23 */
-    u16 f24;         /* 0x24 */
+    u16 radius;         /* 0x24 */
     u8 pad26[6];
-    u16 f2C;         /* 0x2C */
-    s16 f2E;         /* 0x2E */
-    u32 f30;         /* 0x30 */
-    u32 f34;         /* 0x34 */
+    u16 bob_phase;         /* 0x2C */
+    s16 life_timer;         /* 0x2E */
+    u32 hit_word;         /* 0x30 */
+    u32 owner_slots;         /* 0x34 */
     u16 f38;         /* 0x38 */
-    u16 f3A;         /* 0x3A */
+    u16 base_y;         /* 0x3A */
     u16 f3C;         /* 0x3C */
     u8 pad3E[2];
-    u8 f40;          /* 0x40 */
-    u8 f41;          /* 0x41 */
-    s16 f42;         /* 0x42 */
+    u8 shade;          /* 0x40 */
+    u8 frame_index;          /* 0x41 */
+    s16 wander_phase;         /* 0x42 */
     u8 pad44[4];
 } StgFxSparkInit;
 extern u8 St13_spark_frame_pairs[0x10];
@@ -2706,29 +2706,29 @@ void Stg_fx_spark_init(StgRec *h) {
     StgFxSparkInit *init = (StgFxSparkInit *)h;
     u32 shade;
 
-    init->f08 = 1;
-    init->f40 = 0x80;
-    init->f2E = 0x24;
+    init->handler_index = 1;
+    init->shade = 0x80;
+    init->life_timer = 0x24;
     init->f09 = 0;
     init->f0A = 0;
     init->f0B = 0;
-    init->f2C = 0;
+    init->bob_phase = 0;
     init->kind = init->kind | 2;
-    init->f42 = init->f0D;
-    init->f41 = rand() & 3;
-    init->f30 = 0;
-    init->f34 = 0;
-    init->f38 = init->f1C;
-    init->f3A = init->f1E;
-    init->f3C = init->f20;
-    shade = init->f40;
+    init->wander_phase = init->phase_seed;
+    init->frame_index = rand() & 3;
+    init->hit_word = 0;
+    init->owner_slots = 0;
+    init->f38 = init->pos_x;
+    init->base_y = init->pos_y;
+    init->f3C = init->pos_z;
+    shade = init->shade;
     init->f14 = 0x3D08002E;
     init->f18 = 0x2E000000 | ((u32)shade << 16) | ((u32)shade << 8) | shade;
     /* f41 is read again for f23 (not cached in a local): caching it changes 8 lines and shrinks the function from 308 to 300 bytes */
-    init->f22 = St13_spark_frame_pairs[init->f41 * 2];
-    init->f23 = St13_spark_frame_pairs_second[init->f41 * 2];
-    init->f24 = 0x20;
-    Nearobj_append_single((u8 *)init + 0x1C /* PS1-layout */, 0x20, 0, 0xA000, init->f01, (u8 *)init + 0x30 /* PS1-layout */, 0x68000010, 0, 0x80);
+    init->f22 = St13_spark_frame_pairs[init->frame_index * 2];
+    init->f23 = St13_spark_frame_pairs_second[init->frame_index * 2];
+    init->radius = 0x20;
+    Nearobj_append_single((u8 *)init + 0x1C /* PS1-layout */, 0x20, 0, 0xA000, init->link_high_byte, (u8 *)init + 0x30 /* PS1-layout */, 0x68000010, 0, 0x80);
 }
 
 s32 Map_probe_floor(u8 *, s32 *, s32, u32);
@@ -2738,38 +2738,38 @@ extern s32 St13_spark_ground_probe_vector[3];
 /* PS1-layout: the effect record (the StgFx slot, 0x48 bytes) as this handler sees the part before 0x28 and the flags. */
 typedef struct {
     u8 pad0;
-    u8 f01;          /* 0x01 */
+    u8 link_high_byte;          /* 0x01 */
     u8 pad2[6];
-    u8 f08;          /* 0x08 */
+    u8 handler_index;          /* 0x08 */
     u8 pad9[0xF];
     u32 f18;         /* 0x18 */
-    u16 f1C;         /* 0x1C */
-    u16 f1E;         /* 0x1E */
-    u16 f20;         /* 0x20 */
+    u16 pos_x;         /* 0x1C */
+    u16 pos_y;         /* 0x1E */
+    u16 pos_z;         /* 0x20 */
     u8 f22;          /* 0x22 */
     u8 f23;          /* 0x23 */
-    u16 f24;         /* 0x24 */
+    u16 radius;         /* 0x24 */
     u8 pad26[8];
-    s16 f2E;         /* 0x2E */
-    u32 f30;         /* 0x30 */
+    s16 life_timer;         /* 0x2E */
+    u32 hit_word;         /* 0x30 */
     u8 pad34[0xC];
-    u8 f40;          /* 0x40 */
+    u8 shade;          /* 0x40 */
     u8 pad41[3];
 } StgFxSpark;
 PS1_LAYOUT(StgFxSpark, 0x44);
 
 /* PS1-layout: the part of the same record from 0x28 (angle, timers, the animation block at +8, the height base +0x12, the colour and frame bytes). */
 typedef struct {
-    s32 f0;          /* 0x28 */
-    u16 f4;          /* 0x2C */
-    s16 f6;          /* 0x2E */
-    s32 f8;          /* 0x30 */
+    s32 base_heading;          /* 0x28 */
+    u16 bob_phase;          /* 0x2C */
+    s16 life_timer;          /* 0x2E */
+    s32 hit_word;          /* 0x30 */
     u8 padC[6];
-    u16 f12;         /* 0x3A */
+    u16 base_y;         /* 0x3A */
     u8 pad14[4];
-    u8 f18;          /* 0x40 */
-    u8 f19;          /* 0x41 */
-    u16 f1A;         /* 0x42 */
+    u8 shade;          /* 0x40 */
+    u8 frame_index;          /* 0x41 */
+    u16 wander_phase;         /* 0x42 */
 } StgFxSparkTail;
 PS1_LAYOUT(StgFxSparkTail, 0x1C);
 
@@ -2788,46 +2788,46 @@ void Stg_spark_wander_step(StgRec *h) {
     s32 shade;
     s16 ground_height; /* kept s16: s32 changes 4 lines (628 -> 624 bytes) */
 
-    if (Map_probe_move_blocked((u8 *)fx + 0x1C /* PS1-layout */, (u8 *)fx + 0x1C /* PS1-layout */, St13_spark_ground_probe_vector, fx->f01) == 0 && !(fx->f30 & 0x02000000)) {
-        scale_input = fx->f2E;
+    if (Map_probe_move_blocked((u8 *)fx + 0x1C /* PS1-layout */, (u8 *)fx + 0x1C /* PS1-layout */, St13_spark_ground_probe_vector, fx->link_high_byte) == 0 && !(fx->hit_word & 0x02000000)) {
+        scale_input = fx->life_timer;
         if (scale_input >= 6) {
-            fx->f40 = 0x80;
+            fx->shade = 0x80;
         } else {
-            fx->f40 = scale_input * 0x10;
+            fx->shade = scale_input * 0x10;
         }
-        shade = t->f18;
+        shade = t->shade;
         fx->f18 = 0x2E000000 | ((u32)shade << 16) | ((u32)shade << 8) | shade;
-        t->f19 = t->f19 + 1;
-        if (t->f19 >= 7) {
-            t->f19 = 0;
+        t->frame_index = t->frame_index + 1;
+        if (t->frame_index >= 7) {
+            t->frame_index = 0;
         }
-        fx->f22 = St13_spark_frame_pairs[t->f19 * 2];
-        fx->f23 = St13_spark_frame_pairs_second[t->f19 * 2];
-        fx->f24 = fx->f24 + 2;
-        t->f1A = t->f1A + 1;
-        ang = (t->f0 + ((s32)((u32)rsin((u32)(t->f1A & 0x3F) << 6) << 8) >> 12)) & 0xFFF;
-        fx->f1C = fx->f1C + ((rsin(ang) * 0x28) >> 12);
-        fx->f20 = fx->f20 + ((rcos(ang) * 0x28) >> 12);
-        t->f4 = (t->f4 + 0x20) & 0xFFF;
-        fx->f1E = t->f12 + ((rsin(t->f4) * 0x50) >> 12);
-        sp.x = fx->f1C;
-        sp.y = fx->f1E;
-        sp.z = fx->f20;
+        fx->f22 = St13_spark_frame_pairs[t->frame_index * 2];
+        fx->f23 = St13_spark_frame_pairs_second[t->frame_index * 2];
+        fx->radius = fx->radius + 2;
+        t->wander_phase = t->wander_phase + 1;
+        ang = (t->base_heading + ((s32)((u32)rsin((u32)(t->wander_phase & 0x3F) << 6) << 8) >> 12)) & 0xFFF;
+        fx->pos_x = fx->pos_x + ((rsin(ang) * 0x28) >> 12);
+        fx->pos_z = fx->pos_z + ((rcos(ang) * 0x28) >> 12);
+        t->bob_phase = (t->bob_phase + 0x20) & 0xFFF;
+        fx->pos_y = t->base_y + ((rsin(t->bob_phase) * 0x50) >> 12);
+        sp.x = fx->pos_x;
+        sp.y = fx->pos_y;
+        sp.z = fx->pos_z;
         PS1_RESIDUE(sp.w);
-        sp.y = Map_probe_floor((u8 *)&sp, St13_spark_ground_probe_vector, 0, fx->f01);
+        sp.y = Map_probe_floor((u8 *)&sp, St13_spark_ground_probe_vector, 0, fx->link_high_byte);
         ground_height = sp.y;
-        if (ground_height < (s16)fx->f1E) {
-            fx->f1E = ground_height;
+        if (ground_height < (s16)fx->pos_y) {
+            fx->pos_y = ground_height;
         }
-        Nearobj_append_single((u8 *)fx + 0x1C /* PS1-layout */, fx->f24, 0, 0xA000, fx->f01, (u8 *)t + 8 /* PS1-layout */, 0x68000010, 0, 0x80);
-        t->f8 = 0;
+        Nearobj_append_single((u8 *)fx + 0x1C /* PS1-layout */, fx->radius, 0, 0xA000, fx->link_high_byte, (u8 *)t + 8 /* PS1-layout */, 0x68000010, 0, 0x80);
+        t->hit_word = 0;
         /* NEEDED: caching `t->f6` in a local gives 6 differing lines, size 628 -> 620 B (formlint). */
-        t->f6 = t->f6 - 1;
-        if (t->f6 == 0) {
-            fx->f08 = fx->f08 + 1;
+        t->life_timer = t->life_timer - 1;
+        if (t->life_timer == 0) {
+            fx->handler_index = fx->handler_index + 1;
         }
     } else {
-        fx->f08 = fx->f08 + 1;
+        fx->handler_index = fx->handler_index + 1;
     }
 }
 

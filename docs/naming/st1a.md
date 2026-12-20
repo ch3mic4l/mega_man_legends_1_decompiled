@@ -1769,3 +1769,40 @@ views; the type and comment lines; and the FAKEMATCH body.
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `StgMsgCur.f12` | `shadow_enabled` (was `f12`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 17 (st17+:306); sites: `src/ovl/st1a/text_80113460.c` |
+
+### m7-frenb3 r1 (row 13)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgFxSpark.f01` | `link_high_byte` (was `f01`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:106); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSpark.f08` | `handler_index` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:107); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSpark.f1C` | `pos_x` (was `f1C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:109); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSpark.f1E` | `pos_y` (was `f1E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:110); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSpark.f20` | `pos_z` (was `f20`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:111); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSpark.f24` | `radius` (was `f24`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:114); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSpark.f2E` | `life_timer` (was `f2E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:115); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSpark.f30` | `hit_word` (was `f30`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:116); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSpark.f40` | `shade` (was `f40`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:117); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkInit.f01` | `link_high_byte` (was `f01`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:77); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkInit.f08` | `handler_index` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:78); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkInit.f0D` | `phase_seed` (was `f0D`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:82); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkInit.f1C` | `pos_x` (was `f1C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:85); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkInit.f1E` | `pos_y` (was `f1E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:86); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkInit.f20` | `pos_z` (was `f20`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:87); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkInit.f24` | `radius` (was `f24`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:90); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkInit.f2C` | `bob_phase` (was `f2C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:91); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkInit.f2E` | `life_timer` (was `f2E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:92); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkInit.f30` | `hit_word` (was `f30`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:93); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkInit.f34` | `owner_slots` (was `f34`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:94); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkInit.f3A` | `base_y` (was `f3A`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:96); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkInit.f40` | `shade` (was `f40`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:98); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkInit.f41` | `frame_index` (was `f41`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:99); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkInit.f42` | `wander_phase` (was `f42`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:100); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkTail.f0` | `base_heading` (was `f0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:123); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkTail.f12` | `base_y` (was `f12`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:127); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkTail.f18` | `shade` (was `f18`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:128); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkTail.f19` | `frame_index` (was `f19`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:129); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkTail.f1A` | `wander_phase` (was `f1A`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:130); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkTail.f4` | `bob_phase` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:124); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkTail.f6` | `life_timer` (was `f6`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:125); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFxSparkTail.f8` | `hit_word` (was `f8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 13 (st13+:126); sites: `src/ovl/st13/text.c`, `src/ovl/st1a/text_80127AE4.c` |

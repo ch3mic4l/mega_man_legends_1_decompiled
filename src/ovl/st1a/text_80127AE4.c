@@ -643,35 +643,35 @@ void St1a_dispatch_wandering_spark(StgFx *hdr) {
 /* PS1-layout: the effect record (the StgFx slot, 0x48 bytes) as the spark initialiser fills it in. */
 typedef struct {
     u8 kind;         /* 0x00 */
-    u8 f01;          /* 0x01 */
+    u8 link_high_byte;          /* 0x01 */
     u8 pad2[6];
-    u8 f08;          /* 0x08 */
+    u8 handler_index;          /* 0x08 */
     u8 f09;          /* 0x09 */
     u8 f0A;          /* 0x0A */
     u8 f0B;          /* 0x0B */
     u8 pad0C;
-    s8 f0D;          /* 0x0D */
+    s8 phase_seed;          /* 0x0D */
     u8 pad0E[6];
     u32 f14;         /* 0x14 */
     u32 f18;         /* 0x18 */
-    u16 f1C;         /* 0x1C */
-    u16 f1E;         /* 0x1E */
-    u16 f20;         /* 0x20 */
+    u16 pos_x;         /* 0x1C */
+    u16 pos_y;         /* 0x1E */
+    u16 pos_z;         /* 0x20 */
     u8 f22;          /* 0x22 */
     u8 f23;          /* 0x23 */
-    u16 f24;         /* 0x24 */
+    u16 radius;         /* 0x24 */
     u8 pad26[6];
-    u16 f2C;         /* 0x2C */
-    s16 f2E;         /* 0x2E */
-    u32 f30;         /* 0x30 */
-    u32 f34;         /* 0x34 */
+    u16 bob_phase;         /* 0x2C */
+    s16 life_timer;         /* 0x2E */
+    u32 hit_word;         /* 0x30 */
+    u32 owner_slots;         /* 0x34 */
     u16 f38;         /* 0x38 */
-    u16 f3A;         /* 0x3A */
+    u16 base_y;         /* 0x3A */
     u16 f3C;         /* 0x3C */
     u8 pad3E[2];
-    u8 f40;          /* 0x40 */
-    u8 f41;          /* 0x41 */
-    s16 f42;         /* 0x42 */
+    u8 shade;          /* 0x40 */
+    u8 frame_index;          /* 0x41 */
+    s16 wander_phase;         /* 0x42 */
     u8 pad44[4];
 } StgFxSparkInit;
 PS1_LAYOUT(StgFxSparkInit, 0x48);
@@ -682,65 +682,65 @@ void Stg_fx_spark_init(StgRec *h) {
     StgFxSparkInit *fx = (StgFxSparkInit *)h;
     u32 shade;
 
-    fx->f08 = 1;
-    fx->f40 = 0x80;
-    fx->f2E = 0x24;
+    fx->handler_index = 1;
+    fx->shade = 0x80;
+    fx->life_timer = 0x24;
     fx->f09 = 0;
     fx->f0A = 0;
     fx->f0B = 0;
-    fx->f2C = 0;
+    fx->bob_phase = 0;
     fx->kind = fx->kind | 2;
-    fx->f42 = fx->f0D;
-    fx->f41 = rand() & 3;
-    fx->f30 = 0;
-    fx->f34 = 0;
-    fx->f38 = fx->f1C;
-    fx->f3A = fx->f1E;
-    fx->f3C = fx->f20;
-    shade = fx->f40;
+    fx->wander_phase = fx->phase_seed;
+    fx->frame_index = rand() & 3;
+    fx->hit_word = 0;
+    fx->owner_slots = 0;
+    fx->f38 = fx->pos_x;
+    fx->base_y = fx->pos_y;
+    fx->f3C = fx->pos_z;
+    shade = fx->shade;
     fx->f14 = 0x3D08002E;
     fx->f18 = 0x2E000000 | ((u32)shade << 16) | ((u32)shade << 8) | shade;
     /* f41 is read again for f23 (not cached in a local): caching it changes 8 lines and shrinks the function from 308 to 300 bytes */
-    fx->f22 = St1a_spark_frame_first[fx->f41 * 2];
-    fx->f23 = St1a_spark_frame_second[fx->f41 * 2];
-    fx->f24 = 0x20;
-    Nearobj_append_single((u8 *)fx + 0x1C /* PS1-layout */, 0x20, 0, 0xA000, fx->f01, (u8 *)fx + 0x30 /* PS1-layout */, 0x68000010, 0, 0x80);
+    fx->f22 = St1a_spark_frame_first[fx->frame_index * 2];
+    fx->f23 = St1a_spark_frame_second[fx->frame_index * 2];
+    fx->radius = 0x20;
+    Nearobj_append_single((u8 *)fx + 0x1C /* PS1-layout */, 0x20, 0, 0xA000, fx->link_high_byte, (u8 *)fx + 0x30 /* PS1-layout */, 0x68000010, 0, 0x80);
 }
 
 /* PS1-layout: the effect record (the StgFx slot, 0x48 bytes) as this handler sees the part before 0x28 and the flags. */
 typedef struct {
     u8 pad0;
-    u8 f01;          /* 0x01 */
+    u8 link_high_byte;          /* 0x01 */
     u8 pad2[6];
-    u8 f08;          /* 0x08 */
+    u8 handler_index;          /* 0x08 */
     u8 pad9[0xF];
     u32 f18;         /* 0x18 */
-    u16 f1C;         /* 0x1C */
-    u16 f1E;         /* 0x1E */
-    u16 f20;         /* 0x20 */
+    u16 pos_x;         /* 0x1C */
+    u16 pos_y;         /* 0x1E */
+    u16 pos_z;         /* 0x20 */
     u8 f22;          /* 0x22 */
     u8 f23;          /* 0x23 */
-    u16 f24;         /* 0x24 */
+    u16 radius;         /* 0x24 */
     u8 pad26[8];
-    s16 f2E;         /* 0x2E */
-    u32 f30;         /* 0x30 */
+    s16 life_timer;         /* 0x2E */
+    u32 hit_word;         /* 0x30 */
     u8 pad34[0xC];
-    u8 f40;          /* 0x40 */
+    u8 shade;          /* 0x40 */
     u8 pad41[3];
 } StgFxSpark;
 PS1_LAYOUT(StgFxSpark, 0x44);
 /* PS1-layout: the part of the same record from 0x28 (angle, timers, the animation block at +8, the height base +0x12, the colour and frame bytes). */
 typedef struct {
-    s32 f0;          /* 0x28 */
-    u16 f4;          /* 0x2C */
-    s16 f6;          /* 0x2E */
-    s32 f8;          /* 0x30 */
+    s32 base_heading;          /* 0x28 */
+    u16 bob_phase;          /* 0x2C */
+    s16 life_timer;          /* 0x2E */
+    s32 hit_word;          /* 0x30 */
     u8 padC[6];
-    u16 f12;         /* 0x3A */
+    u16 base_y;         /* 0x3A */
     u8 pad14[4];
-    u8 f18;          /* 0x40 */
-    u8 f19;          /* 0x41 */
-    u16 f1A;         /* 0x42 */
+    u8 shade;          /* 0x40 */
+    u8 frame_index;          /* 0x41 */
+    u16 wander_phase;         /* 0x42 */
 } StgFxSparkTail;
 PS1_LAYOUT(StgFxSparkTail, 0x1C);
 /* The same function as st13's Stg_spark_wander_step (identical asm: tools/families.py). */
@@ -756,46 +756,46 @@ void Stg_spark_wander_step(StgRec *h) {
     s32 shade;
     s16 ground_height; /* kept s16: s32 changes 4 lines (628 -> 624 bytes) */
 
-    if (Map_probe_move_blocked((u8 *)effect_record + 0x1C /* PS1-layout */, (u8 *)effect_record + 0x1C /* PS1-layout */, St1a_spark_ground_probe_vector, effect_record->f01) == 0 && !(effect_record->f30 & 0x02000000)) {
-        scale_input = effect_record->f2E;
+    if (Map_probe_move_blocked((u8 *)effect_record + 0x1C /* PS1-layout */, (u8 *)effect_record + 0x1C /* PS1-layout */, St1a_spark_ground_probe_vector, effect_record->link_high_byte) == 0 && !(effect_record->hit_word & 0x02000000)) {
+        scale_input = effect_record->life_timer;
         if (scale_input >= 6) {
-            effect_record->f40 = 0x80;
+            effect_record->shade = 0x80;
         } else {
-            effect_record->f40 = scale_input * 0x10;
+            effect_record->shade = scale_input * 0x10;
         }
-        shade = tail->f18;
+        shade = tail->shade;
         effect_record->f18 = 0x2E000000 | ((u32)shade << 16) | ((u32)shade << 8) | shade;
-        tail->f19 = tail->f19 + 1;
-        if (tail->f19 >= 7) {
-            tail->f19 = 0;
+        tail->frame_index = tail->frame_index + 1;
+        if (tail->frame_index >= 7) {
+            tail->frame_index = 0;
         }
-        effect_record->f22 = St1a_spark_frame_first[tail->f19 * 2];
-        effect_record->f23 = St1a_spark_frame_second[tail->f19 * 2];
-        effect_record->f24 = effect_record->f24 + 2;
-        tail->f1A = tail->f1A + 1;
-        heading = (tail->f0 + ((s32)((u32)rsin((u32)(tail->f1A & 0x3F) << 6) << 8) >> 12)) & 0xFFF;
-        effect_record->f1C = effect_record->f1C + ((rsin(heading) * 0x28) >> 12);
-        effect_record->f20 = effect_record->f20 + ((rcos(heading) * 0x28) >> 12);
-        tail->f4 = (tail->f4 + 0x20) & 0xFFF;
-        effect_record->f1E = tail->f12 + ((rsin(tail->f4) * 0x50) >> 12);
-        ground_probe.x = effect_record->f1C;
-        ground_probe.y = effect_record->f1E;
-        ground_probe.z = effect_record->f20;
+        effect_record->f22 = St1a_spark_frame_first[tail->frame_index * 2];
+        effect_record->f23 = St1a_spark_frame_second[tail->frame_index * 2];
+        effect_record->radius = effect_record->radius + 2;
+        tail->wander_phase = tail->wander_phase + 1;
+        heading = (tail->base_heading + ((s32)((u32)rsin((u32)(tail->wander_phase & 0x3F) << 6) << 8) >> 12)) & 0xFFF;
+        effect_record->pos_x = effect_record->pos_x + ((rsin(heading) * 0x28) >> 12);
+        effect_record->pos_z = effect_record->pos_z + ((rcos(heading) * 0x28) >> 12);
+        tail->bob_phase = (tail->bob_phase + 0x20) & 0xFFF;
+        effect_record->pos_y = tail->base_y + ((rsin(tail->bob_phase) * 0x50) >> 12);
+        ground_probe.x = effect_record->pos_x;
+        ground_probe.y = effect_record->pos_y;
+        ground_probe.z = effect_record->pos_z;
         PS1_RESIDUE(ground_probe.w);
-        ground_probe.y = Map_probe_floor((u8 *)&ground_probe, St1a_spark_ground_probe_vector, 0, effect_record->f01);
+        ground_probe.y = Map_probe_floor((u8 *)&ground_probe, St1a_spark_ground_probe_vector, 0, effect_record->link_high_byte);
         ground_height = ground_probe.y;
-        if (ground_height < (s16)effect_record->f1E) {
-            effect_record->f1E = ground_height;
+        if (ground_height < (s16)effect_record->pos_y) {
+            effect_record->pos_y = ground_height;
         }
-        Nearobj_append_single((u8 *)effect_record + 0x1C /* PS1-layout */, effect_record->f24, 0, 0xA000, effect_record->f01, (u8 *)tail + 8 /* PS1-layout */, 0x68000010, 0, 0x80);
-        tail->f8 = 0;
+        Nearobj_append_single((u8 *)effect_record + 0x1C /* PS1-layout */, effect_record->radius, 0, 0xA000, effect_record->link_high_byte, (u8 *)tail + 8 /* PS1-layout */, 0x68000010, 0, 0x80);
+        tail->hit_word = 0;
         /* NEEDED: caching `tail->f6` in a local gives 6 differing lines, size 628 -> 620 B (formlint). */
-        tail->f6 = tail->f6 - 1;
-        if (tail->f6 == 0) { /* kept as a reread: a cached local changes 6 lines (628 -> 620 bytes) */
-            effect_record->f08 = effect_record->f08 + 1;
+        tail->life_timer = tail->life_timer - 1;
+        if (tail->life_timer == 0) { /* kept as a reread: a cached local changes 6 lines (628 -> 620 bytes) */
+            effect_record->handler_index = effect_record->handler_index + 1;
         }
     } else {
-        effect_record->f08 = effect_record->f08 + 1;
+        effect_record->handler_index = effect_record->handler_index + 1;
     }
 }
 

@@ -1426,3 +1426,7 @@ Field rename batch 1, row P1 of the approved plans (`.team/m7-renameplan1fix1-r1
 ## m7-frenb1 r1 (row 1a)
 
 Field rename batch 1, row 1a of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 89 member(s) of `MainGateOpeningCtl`, `MainGateTitleActor`, `St1aCarriedShot`, `Stg1aActorTail`, `StgAnimCursorBlock`, `StgBobSub`, `StgChaseShot`, `StgChaseSub`, `StgFoeFlags`, `StgFoeInit`, `StgFxA118`, `StgHalSub`, `StgHitTail`, `StgHopSub`, `StgMsgIn`, `StgRecFade`, `StgRecSlots`, `StgSub440C`, `StgTail440B`, `StgTail440C`, `StgTmr` renamed with the NAMEABLE map only (sites from a scoped `tools/rename.py field --dry-run` per type copy at 56f6c227be). No PS1 byte changes.
+
+## m7-frenb3 r1 (row 13)
+
+Field rename batch 3, row 13 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 32 member(s) of `StgFxSpark`, `StgFxSparkInit`, `StgFxSparkTail` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st1a.md`). No PS1 byte changes.
