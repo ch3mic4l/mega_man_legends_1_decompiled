@@ -888,26 +888,26 @@ void St04_step_face_player_message(StgRec *obj) {
         }
         obj->f64 = (u32)turn >> 3;
         tail->f3E = 0;
-        St04_saved_camera_f02 = Camera_work.f02;
-        Camera_work.f02 = 0x10;
+        St04_saved_camera_f02 = Camera_work.blendWeight;
+        Camera_work.blendWeight = 0x10;
         player->f00 &= 0xFD;
         St04_saved_camera_f03 = Camera_work.f03;
         Camera_work.f03 = 0xF0;
-        Camera_work.f78.w[0] = obj->f180[0].vx;
-        Camera_work.f78.w[1] = obj->f180[0].vy;
-        Camera_work.f78.w[2] = obj->f180[0].vz;
-        Camera_work.f30 = 0x100;
-        Camera_work.f34 = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos) + 0x800;
-        Camera_work.f38 = Camera_work.cameraDistance;
+        Camera_work.blendPosition.w[0] = obj->f180[0].vx;
+        Camera_work.blendPosition.w[1] = obj->f180[0].vy;
+        Camera_work.blendPosition.w[2] = obj->f180[0].vz;
+        Camera_work.blendDistance = 0x100;
+        Camera_work.blendYaw = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos) + 0x800;
+        Camera_work.blendPitch = Camera_work.pitch;
         break;
     case 1:
-        if (Camera_work.f02 != 0) {
-            Camera_work.f02 = Camera_work.f02 - 1;
+        if (Camera_work.blendWeight != 0) {
+            Camera_work.blendWeight = Camera_work.blendWeight - 1;
         }
         turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
         obj->f56 = (obj->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
-            if (Camera_work.f02 == 1) {
+            if (Camera_work.blendWeight == 1) {
                 obj->state = 2;
                 obj->anim_id = 8;
                 Moji_start_stage_message(0, obj->f0D);
@@ -926,16 +926,16 @@ void St04_step_face_player_message(StgRec *obj) {
         }
         break;
     case 3:
-        if (Camera_work.f02 >= 0x10) {
+        if (Camera_work.blendWeight >= 0x10) {
             player->f184 = 0;
-            Camera_work.f02 = St04_saved_camera_f02;
+            Camera_work.blendWeight = St04_saved_camera_f02;
             Camera_work.f03 = St04_saved_camera_f03;
-            Camera_work.f30 = Camera_work.followDistance;
+            Camera_work.blendDistance = Camera_work.followDistance;
             player->fBD &= 0x7F;
             player->f00 |= 2;
             tail->sub.flags |= 0x11;
         } else {
-            Camera_work.f02 = Camera_work.f02 + 1;
+            Camera_work.blendWeight = Camera_work.blendWeight + 1;
         }
         break;
     }
