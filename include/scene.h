@@ -54,17 +54,17 @@ extern s32 Game_project_total_5[], Game_project_total_4[];
  * Game_work (config/xdecl_exceptions.yaml); the request bytes at +0x64 / +0x65 stay their own objects (Stage_downtown_setup_request / Stage_city_hall_setup_request, question 34). */
 typedef struct {
     u8 pad00[0x28];
-    u32 f28;
-    u32 f2C;
-    u32 f30;
-    u32 f34;
-    s32 f38;
-    s32 f3C;
+    u32 project_total_0;
+    u32 project_total_1;
+    u32 project_total_2;
+    u32 project_total_3;
+    s32 project_total_5;
+    s32 project_total_4;
     u8 pad40[0x10];
     s8 stage;
     u8 pad51[0x15];
-    u8 f66;
-    u8 f67;
+    u8 downtown_unit_count;
+    u8 city_hall_unit_count;
     u8 pad68[0x210 - 0x68];
 } GameWork;
 PS1_LAYOUT(GameWork, 0x210);
