@@ -12,7 +12,12 @@ this helper instead of listing forms by hand:
 
 `check` fails on an uncaught exception (anything but Refused), on a value other than the listed one (type included), on an
 accept of a refused form, on a refusal of an accepted form or one whose message lacks the listed text. `problems()` fails on an
-unlisted form, an unknown form id, a form listed twice, or a corpus entry of an unknown family.
+unlisted form, an unknown form id, a form listed twice, a corpus entry of an unknown family, an accept/refuse table that is not a
+mapping, or a declared family no form belongs to (m7-parsercorpus1fix1: never a vacuous pass).
+
+Identity (m7-parsercorpus1fix1): a load is cached by (path, the file's text), so a corpus edited at an already-loaded path is
+read anew; a missing or unreadable file is a CorpusError at every call, never an earlier cached result. The corpus itself must
+hold a non-empty `forms` list of mappings and a non-empty `parsers` mapping of mappings.
 """
 import math
 from functools import lru_cache
@@ -32,13 +37,30 @@ class CorpusError(Exception):
     """The corpus file itself is malformed."""
 
 
-@lru_cache(maxsize=None)
 def _load(path=CORPUS):
-    doc = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    """(forms, parsers) of the corpus at `path` as its text reads NOW: the cache key holds the text, never the path alone."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        raise CorpusError(f"{path}: unreadable corpus ({type(e).__name__}: {e})") from None
+    return _parse(str(path), text)
+
+
+@lru_cache(maxsize=32)
+def _parse(path, text):
+    try:
+        doc = yaml.safe_load(text)
+    except yaml.YAMLError as e:
+        raise CorpusError(f"{path}: not YAML ({e})"[:300]) from None
     if not isinstance(doc, dict) or doc.get("version") != 1:
         raise CorpusError(f"{path}: not a version-1 corpus")
+    raw = doc.get("forms")
+    if not isinstance(raw, list) or not raw:
+        raise CorpusError(f"{path}: `forms` must be a non-empty list, got {type(raw).__name__}")
     forms = {}
-    for f in doc.get("forms") or []:
+    for f in raw:
+        if not isinstance(f, dict):
+            raise CorpusError(f"{path}: a form must be a mapping, got {f!r}"[:300])
         fid = f.get("id")
         if not isinstance(fid, str) or fid in forms:
             raise CorpusError(f"{path}: form id {fid!r} missing or repeated")
@@ -59,6 +81,9 @@ def _load(path=CORPUS):
     parsers = doc.get("parsers")
     if not isinstance(parsers, dict) or not parsers:
         raise CorpusError(f"{path}: no parsers")
+    for name, entry in parsers.items():
+        if not isinstance(entry, dict):
+            raise CorpusError(f"{path}: parser {name}: entry must be a mapping, got {type(entry).__name__}")
     return forms, parsers
 
 
@@ -77,13 +102,23 @@ def problems(name, path=CORPUS):
     if not isinstance(entry, dict):
         return [f"{name}: no corpus entry"]
     out = []
-    fams = entry.get("families") or []
-    bad = [f for f in fams if f not in FAMILIES]
-    if bad or not fams:
+    fams = entry.get("families")
+    if not isinstance(fams, list) or not fams or [f for f in fams if f not in FAMILIES]:
         out.append(f"{name}: families {fams!r} (known: {FAMILIES})")
+        fams = [f for f in fams if f in FAMILIES] if isinstance(fams, list) else []
+    for fam in fams:
+        if not any(f["family"] == fam for f in all_forms.values()):
+            out.append(f"{name}: family {fam} has no form in the corpus (nothing would be checked)")
     if not isinstance(entry.get("spec"), str) or not entry["spec"]:
         out.append(f"{name}: no spec line (name the syntax's spec)")
-    accept, refuse = entry.get("accept") or {}, entry.get("refuse") or {}
+    accept, refuse = entry.get("accept", {}), entry.get("refuse", {})
+    for key, table in (("accept", accept), ("refuse", refuse)):
+        if not isinstance(table, dict):
+            out.append(f"{name}: `{key}` must be a mapping of form id to outcome, got {type(table).__name__}")
+    accept = accept if isinstance(accept, dict) else {}
+    refuse = refuse if isinstance(refuse, dict) else {}
+    if not accept and not refuse:
+        out.append(f"{name}: no form listed under accept or refuse (a vacuous entry)")
     for fid in sorted(set(accept) & set(refuse)):
         out.append(f"{name}: form {fid} is both accepted and refused")
     for fid in sorted(set(accept) | set(refuse)):
@@ -102,8 +137,14 @@ def problems(name, path=CORPUS):
 
 def case_ids(name, path=CORPUS):
     """The form ids parser `name` is checked on (every form of its families), sorted."""
-    fams = parsers(path).get(name, {}).get("families") or []
-    return sorted(fid for fid, f in forms(path).items() if f["family"] in fams)
+    entry = parsers(path).get(name)
+    if entry is None:
+        raise CorpusError(f"{path}: no corpus entry for parser {name}")
+    fams = entry.get("families")
+    ids = sorted(fid for fid, f in forms(path).items() if isinstance(fams, list) and f["family"] in fams)
+    if not ids:
+        raise CorpusError(f"{path}: parser {name}: no form of its families {fams!r} (a vacuous case list)")
+    return ids
 
 
 def _same(got, want):
@@ -127,7 +168,9 @@ def outcome(adapter, text):
 def check(name, adapter, fid, path=CORPUS):
     """Assert parser `name` (through `adapter`) gives form `fid` exactly its listed outcome."""
     entry, form = parsers(path)[name], forms(path)[fid]
-    accept, refuse = entry.get("accept") or {}, entry.get("refuse") or {}
+    accept, refuse = entry.get("accept", {}), entry.get("refuse", {})
+    if not isinstance(accept, dict) or not isinstance(refuse, dict):
+        raise AssertionError(f"{name}: accept/refuse must be mappings (run problems())")
     label = f"{name} on {fid} ({form['kind']}; {form['text'][:40]!r})"
     try:
         kind, value = outcome(adapter, form["text"])

@@ -163,3 +163,111 @@ def test_helper_refuses_a_malformed_corpus(tmp_path, edit):
     path.write_text(CORPUS.replace(*edit))
     with pytest.raises(fsx.CorpusError):
         fsx.forms(path)
+
+
+# --- m7-parsercorpus1fix1: identity, vacuous coverage, the forms the review named ------------------------------------------------
+
+def test_edited_corpus_at_a_loaded_path_is_read_anew(corpus):
+    """Contract row (a): the corpus text is part of the cache identity. Only the contents change, at the same path."""
+    fsx.check("p", strict, "one", corpus)
+    assert fsx.problems("p", corpus) == []
+    corpus.write_text(CORPUS.replace("accept: {one: 1}", "accept: {one: 2}"))
+    with pytest.raises(AssertionError, match="corpus says 2"):
+        fsx.check("p", strict, "one", corpus)
+    corpus.write_text(CORPUS.replace("refuse: {frac: \"bad\"}", "refuse: {}"))
+    assert any("form frac (fraction) is not listed" in p for p in fsx.problems("p", corpus))
+    corpus.write_text(CORPUS.replace("text: \"1\"", "text: \"7\""))
+    assert fsx.forms(corpus)["one"]["text"] == "7"
+
+
+def test_removed_corpus_fails_closed_after_a_load(corpus):
+    """Contract row (b): a missing corpus is a CorpusError at every entry point, never the earlier cached load."""
+    assert fsx.case_ids("p", corpus) == ["frac", "one"]
+    corpus.unlink()
+    for call in (lambda: fsx.forms(corpus), lambda: fsx.parsers(corpus), lambda: fsx.problems("p", corpus),
+                 lambda: fsx.case_ids("p", corpus), lambda: fsx.check("p", strict, "one", corpus)):
+        with pytest.raises(fsx.CorpusError, match="unreadable corpus"):
+            call()
+
+
+def test_unreadable_and_non_yaml_corpus_fail_closed(tmp_path):
+    bad_utf8 = tmp_path / "bad.yaml"
+    bad_utf8.write_bytes(b"version: 1\nforms: [\xff]\n")
+    with pytest.raises(fsx.CorpusError, match="unreadable corpus"):
+        fsx.forms(bad_utf8)
+    not_yaml = tmp_path / "notyaml.yaml"
+    not_yaml.write_text("version: 1\nforms: [\n")
+    with pytest.raises(fsx.CorpusError, match="not YAML"):
+        fsx.forms(not_yaml)
+
+
+FORMS_BLOCK = """forms:
+  - {id: one, family: number, kind: "decimal", text: "1"}
+  - {id: frac, family: number, kind: "fraction", text: "1.5"}
+"""
+
+
+@pytest.mark.parametrize("forms_text, needle", [
+    ("", "`forms` must be a non-empty list, got NoneType"),          # missing
+    ("forms:\n", "`forms` must be a non-empty list, got NoneType"),  # null
+    ("forms: []\n", "`forms` must be a non-empty list, got list"),   # empty
+    ("forms: {}\n", "`forms` must be a non-empty list, got dict"),   # wrong container
+    ("forms: [one]\n", "a form must be a mapping")])
+def test_missing_null_or_empty_form_set_is_refused(tmp_path, forms_text, needle):
+    """Contract rows (b)/(f): a corpus without forms never yields zero cases and zero problems."""
+    path = tmp_path / "corpus.yaml"
+    path.write_text(CORPUS.replace(FORMS_BLOCK, forms_text))
+    for call in (lambda: fsx.problems("p", path), lambda: fsx.case_ids("p", path)):
+        with pytest.raises(fsx.CorpusError, match=needle.replace("(", r"\(")):
+            call()
+
+
+def test_reviewers_vacuous_entry_is_a_finding(tmp_path):
+    """The review's reproduction: spec + families [number], no accept/refuse, and no form of that family in the corpus."""
+    path = tmp_path / "corpus.yaml"
+    path.write_text(CORPUS.replace(FORMS_BLOCK, FORMS_BLOCK.replace("family: number", "family: duration"))
+                    .replace("    accept: {one: 1}\n    refuse: {frac: \"bad\"}\n", ""))
+    found = fsx.problems("p", path)
+    assert any("family number has no form in the corpus" in p for p in found), found
+    assert any("no form listed under accept or refuse" in p for p in found), found
+    with pytest.raises(fsx.CorpusError, match="vacuous case list"):
+        fsx.case_ids("p", path)
+
+
+@pytest.mark.parametrize("edit, needle", [
+    (("families: [number]", "families: [number, duration]"), "family duration has no form in the corpus"),  # populated corpus
+    (("families: [number]", "families: [number, revision]"), "family revision has no form in the corpus"),
+    (("families: [number]", "families: number"), "families 'number'"),
+    (("families: [number]", "families: []"), "families []"),
+    (("accept: {one: 1}", "accept: [one]"), "`accept` must be a mapping"),
+    (("refuse: {frac: \"bad\"}", "refuse: frac"), "`refuse` must be a mapping")])
+def test_declared_family_without_forms_and_bad_tables(tmp_path, edit, needle):
+    path = tmp_path / "corpus.yaml"
+    path.write_text(CORPUS.replace(*edit))
+    assert CORPUS.replace(*edit) != CORPUS
+    found = fsx.problems("p", path)
+    assert any(needle in p for p in found), found
+
+
+def test_parser_entry_that_is_not_a_mapping_is_refused(tmp_path):
+    path = tmp_path / "corpus.yaml"
+    path.write_text(CORPUS + "  q: 3\n")
+    with pytest.raises(fsx.CorpusError, match="parser q: entry must be a mapping"):
+        fsx.parsers(path)
+
+
+def test_case_ids_of_an_unknown_parser_is_refused(corpus):
+    with pytest.raises(fsx.CorpusError, match="no corpus entry for parser nope"):
+        fsx.case_ids("nope", corpus)
+
+
+def test_corpus_holds_the_review_forms():
+    """m7-parsercorpus1 r1 review #3: YAML 1.1 binary int (and the audit's base-60 float and ~ null), each listed for every
+    number parser, the YAML one with its independent value (0b10 = 2, 1:30.5 = 90.5)."""
+    texts = {f["text"]: fid for fid, f in fsx.forms().items()}
+    for text in ("0b10", "1:30.5", "~"):
+        assert text in texts, text
+    entry = fsx.parsers()["flowreport.load_config.realert_hours"]
+    assert entry["accept"]["binary"] == 2 and type(entry["accept"]["binary"]) is int
+    assert entry["accept"]["sexagesimal-float"] == 90.5
+    assert "yaml-null" in entry["refuse"]
