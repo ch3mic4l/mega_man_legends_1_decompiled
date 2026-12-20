@@ -1184,7 +1184,7 @@ void Stg_scene_init_script(StgHdlRec *scene) {
 /* When f08 is not 0xFF, calls the handler at word 1 of the table whose address is in fA4, with
  * the record. */
 /* Proposed: Stg_scene_call_script_handler. */
-/* Proposed field: StgHdlRec.script_entry (fA4). */
+/* Field: StgHdlRec (SceneRec) script_record at +0xA4 (m7-frenb4 row hSR; was the proposed script_entry). */
 void Stg_run_row_handler(StgHdlRec *scene) {
     if (scene->first_selector != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, scene->script_record)[1])(scene);

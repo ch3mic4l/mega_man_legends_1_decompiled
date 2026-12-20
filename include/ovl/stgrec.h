@@ -1226,11 +1226,11 @@ STATIC_ASSERT(STG_OFF(StgSubCC, f14) == 0x14, stgsubcc_off_f14);
 STATIC_ASSERT(STG_OFF(StgSubCC, f16) == 0x16, stgsubcc_off_f16);
 #endif
 
-/* The scene record as the handlers that call through its script record (fA4, a table of handler addresses, PS1_FN) see it: SceneRec
- * (include/scenerec.h), one type since m7-frenb1 (plan 2 row P1); its `countdown` is f0C, its link30 slots[3]. */
+/* The scene record as the handlers that call through its script record (script_record, a table of handler addresses, PS1_FN) see it:
+ * SceneRec (include/scenerec.h), one type since m7-frenb1 (plan 2 row P1); its countdown is `countdown`, its link30 slots[3]. */
 typedef SceneRec StgHdlRec;
 
-/* The same record seen by the st16 step handlers: SceneRec (m7-frenb1 P1); their step byte (f04) is `state`, the frame counter f0C. */
+/* The same record seen by the st16 step handlers: SceneRec (m7-frenb1 P1); their step byte (+0x04) is `state`, the frame counter `countdown`. */
 typedef SceneRec StgStepHdl;
 typedef void StgStepFn(StgStepHdl *);
 
