@@ -73,19 +73,19 @@ typedef struct {
     u16 rand_value; /* 0x02: a random number each frame (Stg_update_actor_and_companion: rand()) */
     union { u32 w; s16 h; s16 hs[2]; } f4; /* 0x04: cleared as a word by St05_init_near_object_with_companion, a countdown halfword in St05_step_linked_signal_sounds and Stg_turn_shoot_substate (hs[1], +6, is a second counter set to 0x5A there) */
     u16 f8;         /* 0x08: or-ed into the shadow record's word g */
-    s16 fA;         /* 0x0A: a counter that counts down */
+    s16 timer;         /* 0x0A: a counter that counts down */
     St05P8 pos;     /* 0x0C */
-    u32 f14;        /* 0x14 */
-    u32 f18;        /* 0x18 */
+    u32 hit_word;        /* 0x14 */
+    u32 near_slots;        /* 0x18 */
     u8 pad1C[0x18];
     u32 near_entry; /* 0x34, address of the near-object entry made by Nearobj_lookup_id (PS1_P) */
-    s16 f38;        /* 0x38: a counter that counts down */
+    s16 shot_cooldown;        /* 0x38: a counter that counts down */
     s16 muzzle_index; /* 0x3A: 3 or 5, the index of the vector at +0x180 (+0x198 / +0x1A8) that Stg_turn_shoot_substate turns toward the player */
     u32 aim_pitch_addr; /* 0x3C, the address of aim_pitch[0] or [1] (with muzzle_index 3 or 5): Stg_turn_shoot_substate steps that angle toward the player */
     u16 aim_pitch[2]; /* 0x40, the two pitch angles (& 0xFFF) of the turn-and-shoot sub-state */
     u32 companion;  /* 0x44, address of the companion object made by St05_init_near_object_with_companion (PS1_P) */
     s32 f48;        /* 0x48 */
-    u32 f4C;        /* 0x4C */
+    u32 fx;        /* 0x4C */
     u32 shot;       /* 0x50, address of the last shot object Stg_turn_shoot_substate made (Pool_take_class60_actor, kind 0x2E) */
     u32 player;     /* 0x54, address of the player's record (PS1_P), set by St05_step_near_object_face_player */
     u32 f58;        /* 0x58 */

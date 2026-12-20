@@ -905,7 +905,7 @@ void Stg_update_actor_and_companion(ObjHdr *header) {
         work->pos.b += 0x38;
         Nearobj_append_single((u8 *)&work->pos, 0x100, 0, 0x8000, actor->f01, (u8 *)work + 0x14 /* PS1-layout */, work->f8 | 0x4880000, 0x800000, 0);
     }
-    work->f14 = 0;
+    work->hit_word = 0;
 }
 
 extern u32 St05_actor_and_companion_collision_bounds[];
@@ -938,9 +938,9 @@ void St05_init_near_object_with_companion(StgRec *obj) {
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     sub->f4.w = 0;
-    STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);
-    sub->f14 = 0;
-    sub->f18 = 0;
+    STG_SET_HALF_PAIR(sub->f8, sub->timer, 0, 0);
+    sub->hit_word = 0;
+    sub->near_slots = 0;
     sub->flags |= 0xB2;
     near_entry = Nearobj_lookup_id(obj->f0D);
     sub->near_entry = PS1_A(near_entry);
@@ -950,12 +950,12 @@ void St05_init_near_object_with_companion(StgRec *obj) {
     sub->aim_pitch[0] = 0;
     sub->aim_pitch[1] = 0;
     sub->f48 = 0;
-    sub->f4C = 0;
+    sub->fx = 0;
     sub->shot = 0;
     sub->player = 0;
     sub->f58 = 0;
     sub->f5C = 0;
-    sub->f38 = 0;
+    sub->shot_cooldown = 0;
     obj->f6E = 0;
     obj->fB0 = 0;
     obj->fB2 = 0;

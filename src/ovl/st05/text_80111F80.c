@@ -458,11 +458,11 @@ void St05_step_chase_mode(StgRec *obj) {
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         sub->flags &= 0xFFFE;
     }
-    if (sub->fA != 0) {
-        sub->fA--;
+    if (sub->timer != 0) {
+        sub->timer--;
     }
-    if (sub->f38 != 0) {
-        sub->f38--;
+    if (sub->shot_cooldown != 0) {
+        sub->shot_cooldown--;
     }
 }
 
@@ -484,11 +484,11 @@ void St05_step_attack_mode_reset(StgRec *obj) {
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         sub->flags &= 0xFFFE;
     }
-    if (sub->fA != 0) {
-        sub->fA--;
+    if (sub->timer != 0) {
+        sub->timer--;
     }
-    if (sub->f38 != 0) {
-        sub->f38--;
+    if (sub->shot_cooldown != 0) {
+        sub->shot_cooldown--;
     }
 }
 
@@ -586,12 +586,12 @@ void Stg_step_companion_throw(StgRec *obj) {
                 *(St05P8 *)(PS1_P(u8, St05_paired_throw_object) + 0x14) = *(St05P8 *)&obj->pos; /* PS1-layout */
                 *(St05P16 *)(PS1_P(u8, St05_paired_throw_object) + 0x1C) = *(St05P16 *)((u8 *)obj + 0x1C); /* PS1-layout: the four words at 0x1C..0x28 */
             }
-            sub->f4C = PS1_A(Pool_take_small_effect());
-            if (sub->f4C != 0) { /* NEEDED: `sub->f4C` reread x5: one cached local changes 67 differing lines, size 648 -> 636 B */
-                *PS1_P(u8, sub->f4C) = 5;
-                PS1_P(StgRec, sub->f4C)->f02 = 0x80;
-                PS1_P(StgRec, sub->f4C)->f03 = 0x42;
-                *(St05P8 *)(PS1_P(u8, sub->f4C) + 0x38) = *(St05P8 *)&obj->f180[0]; /* PS1-layout */
+            sub->fx = PS1_A(Pool_take_small_effect());
+            if (sub->fx != 0) { /* NEEDED: `sub->f4C` reread x5: one cached local changes 67 differing lines, size 648 -> 636 B */
+                *PS1_P(u8, sub->fx) = 5;
+                PS1_P(StgRec, sub->fx)->f02 = 0x80;
+                PS1_P(StgRec, sub->fx)->f03 = 0x42;
+                *(St05P8 *)(PS1_P(u8, sub->fx) + 0x38) = *(St05P8 *)&obj->f180[0]; /* PS1-layout */
             }
             if (sub->flags & 0x200) {
                 Pool_defer_class20_free((u8 *)obj);
@@ -653,7 +653,7 @@ void Stg_turn_shoot_substate(StgRec *obj) {
         pitch = Bearing_step_pitch(F180_AT(obj, sub->muzzle_index), (SVECTOR *)(PS1_P(u8, sub->player) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->aim_pitch_addr), 0x10);
         ang = PS1_P(u16, sub->aim_pitch_addr);
         *ang = (*ang + pitch) & 0xFFF;
-        if (sub->f38 == 0) {
+        if (sub->shot_cooldown == 0) {
             if ((s16)yaw >= 0 ? (s16)yaw < 0x20 : -(s16)yaw < 0x20) {
                 if ((s16)pitch >= 0 ? (s16)pitch < 0x10 : -(s16)pitch < 0x10) {
                     obj->state = 3;
@@ -666,7 +666,7 @@ void Stg_turn_shoot_substate(StgRec *obj) {
         pitch = Bearing_step_pitch(F180_AT(obj, sub->muzzle_index), (SVECTOR *)(PS1_P(u8, sub->player) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->aim_pitch_addr), 0x10);
         ang = PS1_P(u16, sub->aim_pitch_addr);
         *ang = (*ang + pitch) & 0xFFF;
-        if (St05_shooting_turn_kind == obj->f03 && sub->f38 == 0 && (u32)obj->f80 <= 0xC7FFFF) {
+        if (St05_shooting_turn_kind == obj->f03 && sub->shot_cooldown == 0 && (u32)obj->f80 <= 0xC7FFFF) {
             sub->shot = PS1_A(Pool_take_class60_actor());
             /* the shot's address is read from +0x50 again for every store, as the asm does (cached in a local: 50 differing lines, 1108 vs 1164 B; tools/diff.py on the built tree after that temporary edit) */
             if (sub->shot != 0) {
@@ -683,7 +683,7 @@ void Stg_turn_shoot_substate(StgRec *obj) {
                 PS1_P(StgRec, sub->shot)->f1C = (u32)PS1_P(StgRec, sub->shot)->pos.x << 16;
                 PS1_P(StgRec, sub->shot)->f20 = (u32)PS1_P(StgRec, sub->shot)->pos.y << 16;
                 PS1_P(StgRec, sub->shot)->f24 = (u32)PS1_P(StgRec, sub->shot)->pos.z << 16;
-                sub->f38 = 5;
+                sub->shot_cooldown = 5;
                 Sound_queue_command_at(0xE3, &obj->pos);
             }
         }
@@ -746,7 +746,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
         pitch = Bearing_step_pitch(F180_AT(obj, sub->muzzle_index), (SVECTOR *)(PS1_P(u8, sub->player) + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->aim_pitch_addr), 0x10);
         pitch_field = PS1_P(u16, sub->aim_pitch_addr);
         *pitch_field = (*pitch_field + pitch) & 0xFFF;
-        if (sub->f38 == 0) {
+        if (sub->shot_cooldown == 0) {
             if ((s16)yaw >= 0 ? (s16)yaw < 0x20 : -(s16)yaw < 0x20) {
                 if ((s16)pitch >= 0 ? (s16)pitch < 0x10 : -(s16)pitch < 0x10) {
                     obj->state = 3;
@@ -759,7 +759,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
         pitch = Bearing_step_pitch(F180_AT(obj, sub->muzzle_index), (SVECTOR *)(Player_work + 0x3E8 /* PS1-layout: the player's vector */), *PS1_P(s16, sub->aim_pitch_addr), 0x10);
         pitch_field = PS1_P(u16, sub->aim_pitch_addr);
         *pitch_field = (*pitch_field + pitch) & 0xFFF;
-        if (sub->f38 == 0 && (u32)obj->f80 < St05_tracking_fire_f80_limits[obj->f03]) {
+        if (sub->shot_cooldown == 0 && (u32)obj->f80 < St05_tracking_fire_f80_limits[obj->f03]) {
             shot = Pool_take_class60_actor();
             sub->shot = PS1_A(shot);
             if (shot != 0) {
@@ -777,14 +777,14 @@ void Stg_step_tracking_fire(StgRec *obj) {
                 PS1_P(StgRec, sub->shot)->f1C = (u32)PS1_P(StgRec, sub->shot)->pos.x << 16;
                 PS1_P(StgRec, sub->shot)->f20 = (u32)PS1_P(StgRec, sub->shot)->pos.y << 16;
                 PS1_P(StgRec, sub->shot)->f24 = (u32)PS1_P(StgRec, sub->shot)->pos.z << 16;
-                sub->f38 = 5;
+                sub->shot_cooldown = 5;
                 Sound_queue_command_at(0xE3, &obj->pos);
             }
         }
         sub->f4.h--;
         if (sub->f4.h < 0) {
             obj->state = 1;
-            sub->f38 = 0x2D;
+            sub->shot_cooldown = 0x2D;
             if (!(sub->flags & 0x100)) {
                 sub->flags |= 1;
             }
@@ -975,7 +975,7 @@ void St05_step_near_object_face_player(StgRec *obj) {
         /* fall through */
     case 1:
         obj->state++;
-        sub->f38 = 7;
+        sub->shot_cooldown = 7;
         sub->f8 = 0;
         sub->flags |= 4;
         Sound_queue_command_at(0xE1, &obj->pos);
