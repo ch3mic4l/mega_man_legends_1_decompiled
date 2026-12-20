@@ -42,6 +42,9 @@ docs/lane-rules-history.md`**: a ruling may already have decided it (stays FUNCT
   of the bodies it touches (new baseline revision and body hash) without the per-body rename proof of [P7]/[P20]. The report lists
   those bodies and names the rename commits; the reviewer checks the per-body diff is identifiers only. A retype, an include swap, a
   width change or any expression change keeps the full [P7]/[P20] check (old-type view or edited-body promotion).
+- [P20c] Strict renaming only (user 2026-12-19: "I want a strict renaming only policy from here on out. We have already settled the
+  code."): naming work changes identifiers and comments only. No retype, struct split or merge, field width or layout change, include
+  swap or expression change, even where a plan row asks for one; such items are listed as "Deferred (not naming)" and need the user's go.
 
 ## Refused forms checklist [P13]
 
