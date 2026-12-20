@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 T = str(ROOT / ".team") + "/"
 OBL = None
 LANES={
+ "lane1":("mml-coder","Claude Opus 5.5","~/MML1-farmhits","farmhits"),
  "decomp":("mml-coder2","Claude Opus 5.5","~/MML1-decomp","decomp"),
  "lane4":("mml-coder4","Claude Opus 5.5","~/MML1-lane4","lane4"),
  "lane3":("mml-coder3","Codex GPT-6.1 Sol medium","~/MML1-lane3","lane3"),
