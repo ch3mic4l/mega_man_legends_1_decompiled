@@ -1,9 +1,9 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at 783a1e772ab398098640ab49c7441e11c5ae311a that the census before it carried there
+# reported on master at ef574e87513fa0f65b543e841f1ed7cee21dd324 that the census before it carried there
 # (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # ovl st04. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline 783a1e772ab398098640ab49c7441e11c5ae311a --tool extentlint --rekey-from b0eb41aef48b5030c282d440130bc7dfb38627d5 --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline ef574e87513fa0f65b543e841f1ed7cee21dd324 --tool extentlint --rekey --write` rewrites it, `--check` compares it.
 
 - id: "bl-extentlint-ovl.st04-Stg_award_a_init-1"
   kind: "baseline"
@@ -11,9 +11,9 @@
   rule: "LINT"
   file: "src/ovl/st04/text_801061D8.c"
   function: "Stg_award_a_init"
-  text: "line +11: `func_8002F9C4((u8 *)ORB, (u8 *)ORB + 3);` offsets a byte view of a record (`(u8 *)NAME + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
-  body_sha256: "7713d3c88a5eba6b823b83c9f6b35071b70701cef26886257fae4d2de00a782b"
-  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
+  text: "line +11: `Table_lookup_entry_stage((u8 *)ORB, (u8 *)ORB + 3);` offsets a byte view of a record (`(u8 *)NAME + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
+  body_sha256: "f93a207c40e1e2a5bd239f2fe7496f05d57dd689b365e12e317c2b439bfdc33d"
+  base: "ef574e87513fa0f65b543e841f1ed7cee21dd324"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st04-Stg_tile_cube_init-1"
   kind: "baseline"
@@ -21,7 +21,7 @@
   rule: "LINT"
   file: "src/ovl/st04/text_801061D8.c"
   function: "Stg_tile_cube_init"
-  text: "line +4: `func_8002F9C4((u8 *)o, (u8 *)o + 3);` offsets a byte view of a record (`(u8 *)NAME + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
-  body_sha256: "18f0b5cbe293704f0c7e8d114498c9d733ebcc70b751cc12f8ecf7c078becd5d"
-  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
+  text: "line +4: `Table_lookup_entry_stage((u8 *)o, (u8 *)o + 3);` offsets a byte view of a record (`(u8 *)NAME + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
+  body_sha256: "0547d198a165a92fc31f74b1ed82defd3a0f780689f5ca4af49dfc0368dd8a24"
+  base: "ef574e87513fa0f65b543e841f1ed7cee21dd324"
   ruling: "user 2026-11-26 Baseline them"

@@ -8,7 +8,8 @@ and the cross-provider review sentence consistently.
 
 Contract matrix (m7-retrotool33; retro 2026-12-17 #1): a tool brief gets a
 "Contract matrix" section after its body and one review line; rows (a) Identity and (b) Fail closed
-(retrotool33), (c) Exit status, (d) Oracle and (e) Foreign syntax (m7-retrotool34; retro 2026-12-18 #1), each with a required test. tool=True forces
+(retrotool33), (c) Exit status, (d) Oracle and (e) Foreign syntax (m7-retrotool34; retro 2026-12-18 #1) and (f) Input states
+(m7-retrotool35; retro 2026-12-19 #3, the "row (d)" that retro adds to 12-18's three), each with a required test. tool=True forces
 it, tool=False leaves it out, tool=None (the default) decides from the text: a
 brief whose title or body names a path under `tools/` is a tool brief. Any
 other tool= value is refused: an unknown answer is never read as "no matrix".
@@ -39,7 +40,7 @@ CODERS={
  "neon":("agy Gemini 4 Neon medium","Codex"),
 }
 TOOLS_PATH_RE = re.compile(r"(?<![A-Za-z0-9_.-])tools/")   # `tools/x.py`, ~/MML1/tools/..., never `mytools/`
-MATRIX = """## Contract matrix (tool task; retro 2026-12-17 #1, rows (c)-(e) retro 2026-12-18 #1)
+MATRIX = """## Contract matrix (tool task; retro 2026-12-17 #1, rows (c)-(e) retro 2026-12-18 #1, row (f) retro 2026-12-19 #3)
 The report holds a table headed `Contract matrix` with every row below, each with its evidence (the test names) and a result. A row without a result is a finding.
 | Row | Required |
 | --- | --- |
@@ -48,14 +49,17 @@ The report holds a table headed `Contract matrix` with every row below, each wit
 | (c) Exit status | Every child process the tool starts (subprocess, shell pipeline, MJS client, git) has its exit status collected; a non-zero status is a finding or a GAP line, never ignored and never read as clean (a pipeline runs with pipefail or checks each part). One test per child: it makes only that child exit non-zero and asserts the finding or GAP. |
 | (d) Oracle | A verifier never builds its expected result from the input it checks: the expected side comes from an independent source (a fixed table, the other revision, a recorded run). One test per verifier: it corrupts the checked input and asserts a finding (an oracle derived from that input would agree with it and stay clean). |
 | (e) Foreign syntax | A parser of YAML, Python strings or git revisions (or another syntax it does not own) lists the forms it accepts, each named from that syntax's spec, tests each, and fails closed on any other form (a finding or a GAP, never a silent accept). One test per accepted form, one per refused form. |
+| (f) Input states | Every input state the code reads (a scheduler or job state, a file's presence, the order of IDs or records, a regex's group count) has a closed list of the states it accepts, written in the code or the report. A state outside the list, a missing input or an input out of order is a finding or a GAP line, never clean. One test per listed state, and one per state outside the list, missing or out of order. |
 """
 MATRIX_REVIEW = ("**Contract matrix (tool task):** check the report's `Contract matrix` table against the code: (a) every input "
                  "that decides a cache, reuse key or selection is in the key and has its own test changing only that input; (b) "
                  "every error, unknown or partial state ends as a GAP or a finding, never as clean; (c) every child process's exit "
                  "status is collected and a non-zero one is a finding or a GAP; (d) no verifier builds its expected result from the "
                  "input it checks; (e) a parser of a foreign syntax (YAML, Python strings, git revisions) lists and tests the forms it "
-                 "accepts from that syntax's spec and fails closed on any other. A missing input, a state read as clean, an ignored "
-                 "exit status, a self-made oracle or an unlisted accepted form is class=code.\n")
+                 "accepts from that syntax's spec and fails closed on any other; (f) every input state the code reads (scheduler state, file "
+                 "presence, ID order, regex group count) has a closed list, and a state outside it, a missing or an unordered input is a "
+                 "finding or a GAP, each state with its test. A missing input, a state read as clean, an ignored "
+                 "exit status, a self-made oracle, an unlisted accepted form or an unlisted input state is class=code.\n")
 
 
 def is_tool_brief(title, body, tool=None):

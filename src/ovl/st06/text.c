@@ -525,7 +525,7 @@ extern u8 St06_sprite_dialogue_start_scene_cues[];
 extern u32 St06_sprite_dialogue_camera_list_0;
 
 /* The handler of the title record's first scene (states f05 0 and 1): state 0 resets the request lists and the animation set, keeps the record's objects f24 and f28
- * for St06_release_record_pair and starts state 1, which waits for func_80042238 on the player and then places it (kind 3, saved position (0, -1, -0x8C), saved heading 0x800,
+ * for St06_release_record_pair and starts state 1, which waits for Actor_end_check on the player and then places it (kind 3, saved position (0, -1, -0x8C), saved heading 0x800,
  * velocity bit 0x10) and moves the record on to f04 + 1. The rest of the frame is Camera_step_scene_script and Scene_step_script_record.
  * Matching form: the words +0xA4, +0x24 and +0x28 of the record are reached through a byte-offset cast, not the struct members: cc1 then does not move the stores
  * across the global stores around them (the member form hoists the +0xA4 store and loads both words first, 12 differing lines). */
@@ -533,7 +533,7 @@ extern u32 St06_sprite_dialogue_camera_list_0;
  * The byte-offset accesses at +0xA4, +0x24 and +0x28 preserve the load and
  * store order around the globals (the member form differs by 12 lines). */
 void Stg_city_hall_setup_sprite_dialogue(StgRec *controller) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (controller->f05) {
     case 0:
@@ -549,7 +549,7 @@ void Stg_city_hall_setup_sprite_dialogue(StgRec *controller) {
         STG_SET_BYTE_QUAD(controller->f0C, controller->f0D, controller->f0E, controller->f0F, 0, 0, 0, 0); /* a word over f0C..f0F */
         controller->f05 += 1;
     case 1:
-        if (func_80042238((u8 *)player) != 0) {
+        if (Actor_end_check((u8 *)player) != 0) {
             player->kind = 3;
             player->f09 = 1;
             player->savedPos.y = -1;
@@ -581,7 +581,7 @@ extern u32 St06_sprite_dialogue_camera_list_3;
  * identified). Steps 0, 1, 4, 7, 14 and 17 run word 1 of the current callback record h->cb on the controller; step 0 moves on when D_800C1B11 is 2 and both sprite objects
  * have started (f08), the others when the record's first byte is 0xFF (step 4 clears bit 1 of the player's f00, step 7 sets it). Steps 3, 6, 13 and 16 wait for pad bit 27 of
  * D_80098A58 to clear and then, like step 0, call Scene_reset_script_counters and select a new D_800BC7F0 value and the record St06_sprite_dialogue_scene_cues (step 16 also clears the player byte +0x448); steps 9 and
- * 11 only wait for the pad bit. Steps 2, 5, 8, 10, 12, 15 and 18 start one of the sounds func_80053A08(0, 0xC..0x12) and note which sprite object (h->f0A, 1 or 2) speaks.
+ * 11 only wait for the pad bit. Steps 2, 5, 8, 10, 12, 15 and 18 start one of the sounds Moji_start_stage_message(0, 0xC..0x12) and note which sprite object (h->f0A, 1 or 2) speaks.
  * Step 19 sets f0B bit 7 and, when the pad bit is clear, goes to 21; step 20 waits for Fade_timer to reach 0, calls Fade_start_task(1) and goes on; step 21 waits for it again;
  * step 22 shuts the scene down (frees both sprite objects, runs St06_spawn_actor_pair_from_sources, clears h->f00). Pad bit 21 sets the speaking object's animation (fAC = 8, fAD = 0xFF), and an event
  * (Scene_check_skip_request) with f0B bit 7 clear jumps to step 20 and sets f0B |= 0x81. */
@@ -603,7 +603,7 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         }
         break;
     case 2:
-        func_80053A08(0, 0xC);
+        Moji_start_stage_message(0, 0xC);
         h->f0A = 1;
         h->sub += 1;
         break;
@@ -616,14 +616,14 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         }
         break;
     case 4:
-        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
+        ((PL_WORK *)Player_work)->f00 &= 0xFD;
         PS1_FN(TitleFn, PS1_P(StgCueEnt, h->cb)->handler)(h);
         if (PS1_P(StgCueEnt, h->cb)->flag == 0xFF) {
             h->sub += 1;
         }
         break;
     case 5:
-        func_80053A08(0, 0xD);
+        Moji_start_stage_message(0, 0xD);
         h->f0A = 2;
         h->sub += 1;
         break;
@@ -636,14 +636,14 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         }
         break;
     case 7:
-        ((PL_WORK *)D_800B51B0)->f00 |= 2;
+        ((PL_WORK *)Player_work)->f00 |= 2;
         PS1_FN(TitleFn, PS1_P(StgCueEnt, h->cb)->handler)(h);
         if (PS1_P(StgCueEnt, h->cb)->flag == 0xFF) {
             h->sub += 1;
         }
         break;
     case 8:
-        func_80053A08(0, 0xE);
+        Moji_start_stage_message(0, 0xE);
         h->f0A = 1;
         h->sub += 1;
         break;
@@ -653,7 +653,7 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         }
         break;
     case 10:
-        func_80053A08(0, 0xF);
+        Moji_start_stage_message(0, 0xF);
         h->f0A = 2;
         h->sub += 1;
         break;
@@ -663,7 +663,7 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         }
         break;
     case 12:
-        func_80053A08(0, 0x10);
+        Moji_start_stage_message(0, 0x10);
         h->f0A = 1;
         h->sub += 1;
         break;
@@ -682,13 +682,13 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         }
         break;
     case 15:
-        func_80053A08(0, 0x11);
+        Moji_start_stage_message(0, 0x11);
         h->f0A = 2;
         h->sub += 1;
         break;
     case 16:
         if (!(D_80098A58 & 0x08000000)) {
-            ((PL_WORK *)D_800B51B0)->f448 = 0;
+            ((PL_WORK *)Player_work)->f448 = 0;
             Scene_reset_script_counters();
             D_800BC7F0 = St06_sprite_dialogue_camera_list_0;
             h->cb = PS1_A(St06_sprite_dialogue_scene_cues);
@@ -702,7 +702,7 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         }
         break;
     case 18:
-        func_80053A08(0, 0x12);
+        Moji_start_stage_message(0, 0x12);
         h->f0A = 1;
         h->sub += 1;
         break;
@@ -724,7 +724,7 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         }
         break;
     case 22:
-        Actor_work_clear(D_800B51B0);
+        Actor_work_clear(Player_work);
         Fog_first_setup();
         D_800A395C = 1;
         Camera_reset_to_player();
@@ -779,20 +779,20 @@ void St06_step_scene_and_object_slots(StgHdlRec *h) {
     }
 }
 
-/* Switch on f06 (pl = Player_work). Case 0: when func_80042238(pl) is nonzero: Scene_reset_script_counters(), Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = St06_three_actor_scene_camera_commands, fA4 = St06_three_actor_scene_cues, func_80053A08(0, 0xA), Sce_flag_clear on 0x607, 0x608, 0x609 and 0x604, Stg_scene_slots_reset(), Stg_scene_slot_start(i, i) for i = 0..2, f06 += 1. Case 1: when D_80098A58 has no 0x08000000, Sce_flag_set(0x608), f06 += 1. Case 2: when Sce_flag_test(0x604) is set, Sce_flag_clear(0x604), Fade_start_task(0xA), f06 += 1. Case 3: when Fade_timer is 0: Stg_scene_slot_stop(i) for i = 0..2, St06_set_spawned_actors_state_2(), sets D_800C356C = 2, Stage_request_stage = 6, Stage_request_entry = 1, clears D_800C3560/62/64/6A/6D, sets D_800C3571 = 0xFF, D_800C3570 = 2, D_800A395C = 1, Actor_work_clear(pl), f00 = 0. While f06 is nonzero: when the byte at the descriptor fA4 is not 0xFF, calls the handler word at descriptor +4 with h; then when f06 is 1 or 2 and Scene_check_skip_request() is nonzero: Moji_work_stop_all(), Player_clear_request(), Cd_enqueue_2(0, 1, 0), Sound_key_off_voices_15_to_23(), Sce_flag_set(0x604), f06 = 2. */
+/* Switch on f06 (pl = Player_work). Case 0: when Actor_end_check(pl) is nonzero: Scene_reset_script_counters(), Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = St06_three_actor_scene_camera_commands, fA4 = St06_three_actor_scene_cues, Moji_start_stage_message(0, 0xA), Sce_flag_clear on 0x607, 0x608, 0x609 and 0x604, Stg_scene_slots_reset(), Stg_scene_slot_start(i, i) for i = 0..2, f06 += 1. Case 1: when D_80098A58 has no 0x08000000, Sce_flag_set(0x608), f06 += 1. Case 2: when Sce_flag_test(0x604) is set, Sce_flag_clear(0x604), Fade_start_task(0xA), f06 += 1. Case 3: when Fade_timer is 0: Stg_scene_slot_stop(i) for i = 0..2, St06_set_spawned_actors_state_2(), sets D_800C356C = 2, Stage_request_stage = 6, Stage_request_entry = 1, clears D_800C3560/62/64/6A/6D, sets D_800C3571 = 0xFF, D_800C3570 = 2, D_800A395C = 1, Actor_work_clear(pl), f00 = 0. While f06 is nonzero: when the byte at the descriptor fA4 is not 0xFF, calls the handler word at descriptor +4 with h; then when f06 is 1 or 2 and Scene_check_skip_request() is nonzero: Moji_work_stop_all(), Player_clear_request(), Cd_enqueue_2(0, 1, 0), Sound_key_off_voices_15_to_23(), Sce_flag_set(0x604), f06 = 2. */
 /* Open the scene and spawn three actors after the player is staged.
  * Handle dialogue or skip, then release the slots and restore player control. */
 void Stg_city_hall_step_three_actor_scene(StgHdlRec *controller) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (((StgRec *)controller)->f06) {
     case 0:
-        if (func_80042238((u8 *)player) != 0) {
+        if (Actor_end_check((u8 *)player) != 0) {
             Scene_reset_script_counters();
             Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(St06_three_actor_scene_camera_commands);
             controller->fA4 = PS1_A(St06_three_actor_scene_cues);
-            func_80053A08(0, 0xA);
+            Moji_start_stage_message(0, 0xA);
             Sce_flag_clear(0x607U);
             Sce_flag_clear(0x608U);
             Sce_flag_clear(0x609U);

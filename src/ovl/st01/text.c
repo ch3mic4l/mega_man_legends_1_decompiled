@@ -36,7 +36,7 @@ extern u32 D_80098934[1];
 void Title_run_task(void);
 void Thread_request_reopen(void (*)(void));
 void Camera_init_scene_motion(s32, s32, s32);
-s32 func_80042238(void *);
+s32 Actor_end_check(void *);
 void Actor_work_clear(void *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
@@ -49,7 +49,7 @@ void Map_overlay_select_stage_row(s32);
 void Camera_reset_to_player(void);
 void Pool_defer_class20_free(u8 *);
 void Table_lookup_entry_stage(u8 *, u8 *);
-void func_800322A8(StgRec *, s32, s32);
+void Actor_anim_select_yaw_pose(StgRec *, s32, s32);
 void Pool_defer_classC0_free(u8 *);
 
 void St01_start_scene_script(TitleCtl *);
@@ -200,7 +200,7 @@ void Stg_run_row_handler(TitleCtl *c) {
 void St01_step_scene_47(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
-        if (func_80042238(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             Camera_init_scene_motion(0, 0, 0);
             ctl->state++;
         }
@@ -241,7 +241,7 @@ void St01_step_scene_47(TitleCtl *ctl) {
         if (ctl->state == 10 && Fade_timer == 0) {
             Pool_apply_flags(0x56, 0x80);
             Cd_enqueue_2(0, 1, 0);
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
             D_800A395C = 1;
             Camera_reset_to_player();
             D_800C1B92[0] &= 0x7F;
@@ -315,7 +315,7 @@ void Stg_title_sprite_update(ObjHdr *h) {
         ((StgRec *)h)->f08++;
     }
     PS1_FN(StgFn, St01_title_sprite_handlers[((StgRec *)h)->f09])((StgRec *)h);
-    func_800322A8((StgRec *)h, 0, 0);
+    Actor_anim_select_yaw_pose((StgRec *)h, 0, 0);
 }
 
 /* An object-loop handler (St01_pool_C0_handlers[32], slot 0x68): main calls it through ObjCall; the slot is viewed as a StgRec. */

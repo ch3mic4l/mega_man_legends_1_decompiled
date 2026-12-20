@@ -17,8 +17,8 @@ extern s32 St0f_scene_lock_slot_ids;
 extern StgEnt8 St0f_area_lock_flag_rows[];
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
-extern s8 D_800C1B10;
+s32 Moji_start_stage_message(s32, s32);
+extern s8 Game_work;
 void Pool_defer_class20_free(u8 *rec);
 extern s8 D_800B5320;
 extern s32 St0f_pool_20_handler_rows;
@@ -150,26 +150,26 @@ extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *r);
 extern u8 St0f_near_walk_speeds[];
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 extern u32 St0f_player_turn_sequence_states[];
 void Stg_state_dispatch_frame_update(ObjHdr *h);
 void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
-void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);
-s32 func_80048E6C(u8 *rec);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
+s32 Record_height_probe(u8 *rec);
 extern s32 St0f_turn_sequence_actor_reach_box;
 void St0f_init_turn_sequence_actor(StgRec *r);
 extern u32 St0f_talk_npc_kind_handlers[];
 void Stg_kind_dispatch_frame_update(ObjHdr *h);
 void St0f_init_talk_npc(StgRec *r);
-void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
+void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 Stg_talk_npc_wait_select_b(StgRec *);
 s32 Stg_select_city_hall_dialogue(void);
 
-/* Switch on f08, then func_80051B68(r, 1, -1, 0). Case 0: St0f_init_talk_npc(r), f08 += 1. Case 1: when Stg_talk_npc_wait_select_b(r) is non-zero, f08 += 1.
- * Case 2: turn = func_80031BEC(&pos, &Player_work.pos, f56, f64), f56 = (f56 + turn) & 0xFFF; when (s16)turn is 0 and Camera_is_blending() is 0: Player_post_request(&pos, 3, 0, Stg_select_city_hall_dialogue()), func_800322A8(r, 8, 0), f09 = 0, f08 += 1.
+/* Switch on f08, then Hit_queue_test(r, 1, -1, 0). Case 0: St0f_init_talk_npc(r), f08 += 1. Case 1: when Stg_talk_npc_wait_select_b(r) is non-zero, f08 += 1.
+ * Case 2: turn = Bearing_step_yaw(&pos, &Player_work.pos, f56, f64), f56 = (f56 + turn) & 0xFFF; when (s16)turn is 0 and Camera_is_blending() is 0: Player_post_request(&pos, 3, 0, Stg_select_city_hall_dialogue()), Actor_anim_select_yaw_pose(r, 8, 0), f09 = 0, f08 += 1.
  * Case 3: when D_800987B0[0] is 0: Camera_move_end_scene_restore(), f08 += 1. Case 4: when Camera_is_blending() is 0: Player_work.fBD &= 0xBF, Player_work.f00 |= 2, f08 = 1. */
 void Stg_talk_npc_step_via_request(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 turn;
 
     switch (r->f08) {
@@ -183,12 +183,12 @@ void Stg_talk_npc_step_via_request(StgRec *r) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        turn = Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
         r->f56 = (r->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
             if (Camera_is_blending() == 0) {
                 Player_post_request((s32)PS1_A(&r->pos), 3, 0, Stg_select_city_hall_dialogue());
-                func_800322A8((u8 *)r, 8, 0);
+                Actor_anim_select_yaw_pose((u8 *)r, 8, 0);
                 r->f09 = 0;
                 r->f08 += 1;
             }
@@ -208,13 +208,13 @@ void Stg_talk_npc_step_via_request(StgRec *r) {
         }
         break;
     }
-    func_80051B68((u8 *)r, 1, -1, 0);
+    Hit_queue_test((u8 *)r, 1, -1, 0);
 }
 
 /* Same switch as Stg_talk_npc_step_via_request with differences: case 2 passes 1 as the last argument of Player_post_request; case 3 waits for D_80098A58 to have no 0x08000000 mask instead of D_800987B0[0] == 0;
  * case 4 also sets f03 = 0 and calls Sce_flag_set(0x204). */
 void St0f_step_npc_face_player_set_flag_204(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 turn;
 
     switch (r->f08) {
@@ -228,12 +228,12 @@ void St0f_step_npc_face_player_set_flag_204(StgRec *r) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
+        turn = Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
         r->f56 = ((u16)r->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
             if (Camera_is_blending() == 0) {
                 Player_post_request((s32)PS1_A(&r->pos), 3, 0, 1);
-                func_800322A8((u8 *)r, 8, 0);
+                Actor_anim_select_yaw_pose((u8 *)r, 8, 0);
                 r->f09 = 0;
                 r->f08 += 1;
             }
@@ -255,7 +255,7 @@ void St0f_step_npc_face_player_set_flag_204(StgRec *r) {
         }
         break;
     }
-    func_80051B68((u8 *)r, 1, -1, 0);
+    Hit_queue_test((u8 *)r, 1, -1, 0);
 }
 
 void Sce_flag_select_in_group(u32 which);
@@ -269,7 +269,7 @@ extern s32 St0f_talk_npc_reach_box;
 /* Waits for the City Hall scene cue, requests message 0x21, then restores
  * the camera and player control. Sets the scene flags and queues the follow-up. */
 void Stg_step_city_hall_message_21(StgRec *actor) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (actor->f08) {
     case 0:
@@ -284,7 +284,7 @@ void Stg_step_city_hall_message_21(StgRec *actor) {
     case 2:
         Moji_set_price(0x7D0);
         Player_post_request((s32)PS1_A(&actor->pos), 2, 0, 0x21);
-        func_800322A8((u8 *)actor, 8, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, 8, 0);
         actor->f09 = 0;
         actor->f08 += 1;
         break;
@@ -309,11 +309,11 @@ void Stg_step_city_hall_message_21(StgRec *actor) {
         }
         break;
     }
-    func_80051B68((u8 *)actor, 1, -1, 0);
+    Hit_queue_test((u8 *)actor, 1, -1, 0);
 }
 
 /* Init: f56 = 0xC00; f54 = 0; f58 = 0; f64 = 0x80; f48, f46 and f44 = 0; f00 |= 2; Table_lookup_entry_stage(r, 0); f158 = 0x1D701D7; the word at f15C = 0x1D7; f15E = 0x4210; f78 = 0;
- * v = func_80048E6C(r): pos.y = (s16)v and f20 = v << 16; f6E, fB0 and fB2 = 0; f10 = the address of St0f_talk_npc_reach_box; Sce_flag_clear(0x223); func_800322A8(r, 0, 0); f09 = 0. */
+ * v = Record_height_probe(r): pos.y = (s16)v and f20 = v << 16; f6E, fB0 and fB2 = 0; f10 = the address of St0f_talk_npc_reach_box; Sce_flag_clear(0x223); Actor_anim_select_yaw_pose(r, 0, 0); f09 = 0. */
 void St0f_init_talk_npc(StgRec *r) {
     s32 v;
 
@@ -330,7 +330,7 @@ void St0f_init_talk_npc(StgRec *r) {
     STG_SET_SCALEZ_COLOUR(r, 0x1D7, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
-    v = func_80048E6C((u8 *)r);
+    v = Record_height_probe((u8 *)r);
     r->pos.y = v;
     r->f20 = (u32)v << 16;
     r->f6E = 0;
@@ -338,7 +338,7 @@ void St0f_init_talk_npc(StgRec *r) {
     r->fB2 = 0;
     r->f10 = (s32)PS1_A(&St0f_talk_npc_reach_box);
     Sce_flag_clear(0x223);
-    func_800322A8((u8 *)r, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)r, 0, 0);
     r->f09 = 0;
 }
 
@@ -349,7 +349,7 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 /* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st03, st04, st05, st06, st08, st0a, st0c, st10, st11, st12, st1b. The second copy in st0f (the suffix rule, docs/naming.md), with its own camera target St0f_second_talk_camera_target. */
 /* The same function as st04's Stg_talk_npc_wait_select (identical asm: tools/families.py). */
 s32 Stg_talk_npc_wait_select_b(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     SVECTOR *pos;
     SVECTOR *ppos;
 
@@ -357,8 +357,8 @@ s32 Stg_talk_npc_wait_select_b(StgRec *r) {
         pos = (SVECTOR *)&r->pos;
         ppos = (SVECTOR *)&pl->pos;
         /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
-        r->f64 = ((s16)func_80031BEC(pos, ppos, r->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, r->f56, 0x800) >> 3)
-                                                                     : ((s16)func_80031BEC(pos, ppos, r->f56, 0x800) >> 3);
+        r->f64 = ((s16)Bearing_step_yaw(pos, ppos, r->f56, 0x800) < 0) ? ((u32)-(s16)Bearing_step_yaw(pos, ppos, r->f56, 0x800) >> 3)
+                                                                     : ((s16)Bearing_step_yaw(pos, ppos, r->f56, 0x800) >> 3);
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x40;

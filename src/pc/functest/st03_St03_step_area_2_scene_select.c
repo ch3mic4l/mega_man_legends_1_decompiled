@@ -3,7 +3,7 @@
  * handler of stage 3's title-style controller (a switch on the state byte at +4: 0 picks the next screen from the scene-flag queries, 2 and 3 wait for a flag, 4 saves the
  * first slot of the actor table Scene_slot_actors across a scene change and 5 frees the record the slot names).
  *
- * **Callees.** The scene-flag query Sce_flag_test (ft_hook_Sce_flag_test), func_80053A08, Sce_flag_set and Sce_flag_clear (the generic hook ft_gen_hook), Pool_defer_class20_free (its own
+ * **Callees.** The scene-flag query Sce_flag_test (ft_hook_Sce_flag_test), Moji_start_stage_message, Sce_flag_set and Sce_flag_clear (the generic hook ft_gen_hook), Pool_defer_class20_free (its own
  * hook) and the asm routine Stg_run_queued_obj_slot of the overlay (a strong definition here: the stub is weak) are **recording doubles** (test doubles of pc_functest, not the production
  * functions; the hooks are NULL outside this test), and so are the overlay's C functions Stg_spawn_list_by_index (queues and spawns the entry's objects) and Stg_run_queued_obj_handlers (runs the queued
  * objects' handlers): both are in the same translation unit as St03_step_area_2_scene_select, so tools/pc/configure_pc.py FUNCTEST_OVL_DOUBLES weakens them and wraps.c defines the strong

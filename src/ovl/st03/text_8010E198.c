@@ -16,7 +16,7 @@
 #include "actorhelpers.h"
 #include "psyq/libgpu.h"
 void Stg_spawn_list_by_index(s32);
-s32 func_8003648C(void *, u8 *);
+s32 Chase_step_toward_player(void *, u8 *);
 void St03_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
@@ -25,8 +25,8 @@ void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
-extern s8 D_800C1B10;
+s32 Moji_start_stage_message(s32, s32);
+extern s8 Game_work;
 void Pool_defer_class60_free(u8 *arg0);
 void Pool_release_small_effect(u8 *arg0);
 void Pool_defer_class20_free(u8 *arg0);
@@ -87,7 +87,7 @@ void St03_idle_flag_45_scene_cue(StgHdlRec *arg0);
 extern u32 St03_cue_player_handlers[];
 void Stg_cue_player_run(StgRec *rec);
 void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
-extern s8 D_800B51B8;
+extern s8 Player_work_kind;
 extern u8 D_800B51B9;
 extern s32 D_800B51BC;
 extern u32 D_800BC7F0;
@@ -104,8 +104,8 @@ extern u8 St03_skip_52A_spawn_records[];
 extern u8 St03_skip_52A_scene_cues[];
 void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene);
 void Stg_run_row_handler_b(StgHdlRec *scene);
-void func_800322A8(u8 *, s32, s32);
-void func_80032488(void *);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
+void Actor_anim_tick_b(void *);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *);
 extern u32 St03_roamer_frame_handlers[];
@@ -198,23 +198,23 @@ extern u8 St03_near_walk_speeds[];
 extern u32 St03_forest_script_actor_handlers[];
 void St03_dispatch_forest_script_actor(ObjHdr *h);
 extern u32 St03_forest_script_actor_mode_handlers[];
-void func_80051B68(u8 *, s32, s32, u32);
+void Hit_queue_test(u8 *, s32, s32, u32);
 void St03_forest_script_actor_run(StgRec *rec);
 void St03_defer_record_3C0_free_A8D4(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC(StgRec *rec);
 void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 void Sce_flag_clear(u32 arg0);
-s32 func_8004B414(u8 *rec);
+s32 Contact_move_actor(u8 *rec);
 extern SVECTOR St03_forest_script_walk_target;
 extern s16 D_801170A8;
 void Stg_forest_script_walk_on_cue(StgRec *rec);
 extern s32 St03_dialog_actor_reach_box;
 void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-s32 func_80048E6C(u8 *rec);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+s32 Record_height_probe(u8 *rec);
 void St03_init_dialog_actor_on_floor(StgRec *rec);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void St03_trigger_north_forest_scene(StgRec *actor);
 s32 Sound_queue_command_at(s32, StgPos *);
 void Stg_step_forest_actor_footsteps(StgRec *actor);
@@ -255,10 +255,10 @@ s32 Stg_talk_npc_wait_select_b(StgRec *);
 
 /* The talk object's step, the only f08 state (St03_talk_object_state_handlers[0]) of the object a class-0x20 kind-57 row runs. On f09: the set-up,
  * the wait for the player's pick (Stg_talk_npc_wait_select_b), message f0C posted once the camera is idle (Player_post_request), the camera
- * restored, then the player released (flag 0x1FF cleared, or back to 0). Every pass func_80051B68(rec, 1, -1, 0) queues a hit
+ * restored, then the player released (flag 0x1FF cleared, or back to 0). Every pass Hit_queue_test(rec, 1, -1, 0) queues a hit
  * test when f00 bit 0 or 1 is set. Twin: st1b Stg_talk_object_step. */
 void Stg_talk_object_step(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (rec->f09) {
     case 0:
@@ -296,12 +296,12 @@ void Stg_talk_object_step(StgRec *rec) {
         }
         break;
     }
-    func_80051B68((u8 *)rec, 1, -1, 0U);
+    Hit_queue_test((u8 *)rec, 1, -1, 0U);
 }
 
 extern u8 St03_floor_actor_reach_box[];
 /* Set-up step 0 of Stg_talk_object_step: clears the rotation (f54, f58), registers the record in the stage bank
- * (Table_lookup_entry_stage), sets scale 0x200 and colour 0x4210, puts pos.y on the floor (func_80048E6C, f20 = y << 16), points
+ * (Table_lookup_entry_stage), sets scale 0x200 and colour 0x4210, puts pos.y on the floor (Record_height_probe, f20 = y << 16), points
  * f10 at St03_floor_actor_reach_box and starts animation 3 with state 0. Twin: st1b Stg_actor_init_on_floor. */
 void Stg_actor_init_on_floor(StgRec *rec) {
     s32 py;
@@ -315,14 +315,14 @@ void Stg_actor_init_on_floor(StgRec *rec) {
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
-    py = func_80048E6C((u8 *)rec);
+    py = Record_height_probe((u8 *)rec);
     rec->pos.y = py;
     rec->f20 = (s32)((u32)py << 0x10);
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;
     rec->f10 = (s32)PS1_A(St03_floor_actor_reach_box);
-    func_800322A8((u8 *)rec, 3, 0);
+    Actor_anim_select_yaw_pose((u8 *)rec, 3, 0);
     rec->state = 0;
 }
 
@@ -333,21 +333,21 @@ extern s32 St03_second_talk_camera_target[4]; /* the camera copies four words fr
 
 /* The Stg_talk_npc_wait_select family (same asm, tools/families.py --extent; m7-extfam3 r1): also st04, st05, st06, st08, st0a, st0c, st10, st11, st12, st1b and st03's own Stg_talk_npc_wait_select. The second copy in st03 (the suffix rule, docs/naming.md), with its own camera target St03_second_talk_camera_target. */
 /* The player's interaction with this object: when D_800B5334 holds the record's own address, sets the turn step +0x64 to an eighth of the
- * (positive) angle func_80031BEC measures toward the player, unbinds the player (+0x184 = 0, flag bit 2 off, +0xBD bit 0x40 on), builds the
+ * (positive) angle Bearing_step_yaw measures toward the player, unbinds the player (+0x184 = 0, flag bit 2 off, +0xBD bit 0x40 on), builds the
  * camera target from the object's first 8-byte vector (+0x180; y lifted by 0x20) and aims the camera (Camera_move_start_scene_hold) at the player's heading
  * seen from the object plus 0x800. Returns 1 when it reacted, else 0. */
 s32 Stg_talk_npc_wait_select_b(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (pl->f184 == PS1_A(rec)) {
         /* matching: the angle call is repeated in the test and in each arm (one call in a local merges the arms), and each result is narrowed
          * to s16 as the original does (the s32 form changes 5, 9 and 6 lines and shrinks the function from 304 to 300, 296 and 300 bytes);
          * the negative arm shifts the negated angle as unsigned (srl), the positive arm as signed (sra), as the sibling Stg_step_landing_flutter_dialog */
-        if ((s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) < 0) {
-            rec->f64 = (u32)-(s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 3;
+        if ((s16)Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) < 0) {
+            rec->f64 = (u32)-(s16)Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 3;
         } else {
             /* matching: the (s16) narrowing again (without it 6 lines change and the function shrinks from 304 to 300 bytes) */
-            rec->f64 = (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 3;
+            rec->f64 = (s16)Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 3;
         }
         pl->f184 = 0;
         pl->f00 &= ~2;
@@ -364,7 +364,7 @@ s32 Stg_talk_npc_wait_select_b(StgRec *rec) {
 extern u32 St03_leash_obj_handlers[];
 
 /* Per-frame wrapper of the stage object St03_pool_20_kind_4E_subhandlers names: keeps last frame's position, fix and turn (pos2, fix2, rot2), runs the state handler
- * St03_leash_obj_handlers[f08], the shadow (Shadow_queue_actor, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488.
+ * St03_leash_obj_handlers[f08], the shadow (Shadow_queue_actor, size 0xC) while flag bit 1 is set, and from the second frame on Actor_anim_tick_b.
  * The leashed object's per-frame wrapper (entry of St03_pool_20_kind_4E_subhandlers): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *h) {
     /* the record is viewed through a cast at each use (a StgRec * local copy of h: 12 differing lines, 240 -> 252 B) */
@@ -376,7 +376,7 @@ void Stg_leash_obj_run(ObjHdr *h) {
         Shadow_queue_actor((u8 *)h, 0xC, 0x200, 0);
     }
     if (((StgRec *)h)->f0B != 0) {
-        func_80032488(h);
+        Actor_anim_tick_b(h);
     } else {
         ((StgRec *)h)->f0B++;
     }
@@ -397,7 +397,7 @@ void Stg_leash_obj_init(StgRec *rec) {
     STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
     rec->f15E = 0x4210;
     rec->f78 = 0;
-    ground_y = func_80048E6C((u8 *)rec) - 0x64;
+    ground_y = Record_height_probe((u8 *)rec) - 0x64;
     rec->pos.y = ground_y;
     rec->f20 = (u32)(s32)ground_y << 0x10;
     ((StgLeashRec *)rec)->home = rec->pos;
@@ -408,7 +408,7 @@ void Stg_leash_obj_init(StgRec *rec) {
     rec->vel_y = 0;
     rec->vel_z = 0;
     rec->sub.f4 = (rand() & 0x7F) | 1;
-    func_800322A8((u8 *)rec, 0, 0);
+    Actor_anim_select_yaw_pose((u8 *)rec, 0, 0);
     rec->f08 = 1;
     rec->f0B = 0;
 }
@@ -427,7 +427,7 @@ void Stg_leash_obj_wander(StgRec *rec) {
 s32 Math_distance_3s16_rec(u8 *, u8 *);
 void Stg_leash_obj_pick_wander(StgRec *rec);
 /* d = Math_distance_3s16_rec(&pos, the vector at +0x364) >> 7, stored at +0x350. f09 0: when d >= f0D and f0D != 0, f09++; otherwise reset (below). f09 1: f56 is advanced by
- * func_80031BEC toward the point at +0x364 (with f56 and f64, & 0xFFF); when d < 2 it resets: Stg_leash_obj_pick_wander(rec), f08 = 1, f09 = 0. Always ends with Stg_leash_obj_hover(rec).
+ * Bearing_step_yaw toward the point at +0x364 (with f56 and f64, & 0xFFF); when d < 2 it resets: Stg_leash_obj_pick_wander(rec), f08 = 1, f09 = 0. Always ends with Stg_leash_obj_hover(rec).
  * Slot 3 of the leashed object's state table St03_leash_obj_handlers: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
 void Stg_leash_obj_return_home(StgRec *rec) {
     s32 d;
@@ -446,7 +446,7 @@ void Stg_leash_obj_return_home(StgRec *rec) {
         }
         goto reset_state;
     case 1:
-        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((StgLeashRec *)rec)->home, rec->f56, rec->f64)) & 0xFFF;
+        rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&((StgLeashRec *)rec)->home, rec->f56, rec->f64)) & 0xFFF;
         if ((u32)((StgLeashRec *)rec)->home_dist >= 2U) {
             break;
         }
@@ -468,7 +468,7 @@ void Stg_leash_obj_release(StgRec *rec) {
 extern u16 St03_ground_height_jitter[];
 s32 Map_test_point_outside(StgPos *);
 
-/* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
+/* A stage object keeps near the ground height Record_height_probe returns for it: it moves by its own step (f44, f46), and when Map_test_point_outside says it has left
  * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g: more than 0x64 above it, y drops to the ground plus a jitter
  * (0..7 table entries from the scratchpad's random halfword) less 0x64 and the step f46 is -0x10; more than 0x190 below it, y rises to the ground plus the jitter
  * less 0x190 and f46 is 0x10; in between y only gets the jitter added.
@@ -485,7 +485,7 @@ void Stg_leash_obj_hover(StgRec *rec) {
         Pool_defer_class20_free((u8 *)rec);
         return;
     }
-    ground = func_80048E6C((u8 *)rec);
+    ground = Record_height_probe((u8 *)rec);
     g = ground;
     jit = St03_ground_height_jitter[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
     y = rec->pos.y;
@@ -515,7 +515,7 @@ void Stg_leash_obj_pick_wander(StgRec *rec) {
 extern u32 St03_walker_handlers[];
 
 /* Per-frame wrapper of the stage object St03_pool_20_kind_62_subhandlers names: keeps last frame's position, fix and turn and fAC in fAD, runs the state handler
- * St03_walker_handlers[f08], func_80032488 from the second frame on, the shadow (size 0x30) while flag bit 1 is set, func_80051B68 outside state 7; in state 1
+ * St03_walker_handlers[f08], Actor_anim_tick_b from the second frame on, the shadow (size 0x30) while flag bit 1 is set, Hit_queue_test outside state 7; in state 1
  * the point at +0x35C follows the position 0x1E lower; the word at +0x354 is cleared every frame.
  * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table St03_walker_handlers (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
 void Stg_walker_run(ObjHdr *h) {
@@ -529,7 +529,7 @@ void Stg_walker_run(ObjHdr *h) {
     PS1_FN(StgFn, St03_walker_handlers[((StgRec *)h)->f08])((StgRec *)h);
     s = (StgSubTail *)((u8 *)h + 0x348); /* PS1-layout */
     if (((StgRec *)h)->f0B != 0) {
-        func_80032488(h);
+        Actor_anim_tick_b(h);
     } else {
         ((StgRec *)h)->f0B++;
     }
@@ -537,7 +537,7 @@ void Stg_walker_run(ObjHdr *h) {
         Shadow_queue_actor((u8 *)h, 0x30, 0x200, 0);
     }
     if (((StgRec *)h)->f08 != 7) {
-        func_80051B68((u8 *)h, 2, -1, 0U);
+        Hit_queue_test((u8 *)h, 2, -1, 0U);
     }
     if (((StgRec *)h)->f08 == 1) {
         *(StgPos *)((u8 *)s + 0x14) = ((StgRec *)h)->pos; /* PS1-layout: record +0x35C */
@@ -551,7 +551,7 @@ extern u8 St03_walker_collision_bounds[];
 extern u16 St03_walker_colours[];
 
 /* Initialiser of a drifting stage object (the st13 Stg_walker_init / st1b Stg_walker_init family): clears its steps, sets the brightness and colour (the
- * colour halfword from St03_walker_colours by the index byte f0E, stored over 0x158..0x15E), drops the object to the ground height func_80048E6C returns and
+ * colour halfword from St03_walker_colours by the index byte f0E, stored over 0x158..0x15E), drops the object to the ground height Record_height_probe returns and
  * keeps that position at 0x36C, installs its handler tables (f78, f10), clears its counters and sub-record, then picks the animation and state by
  * the kind byte f03 (0: anim 1, state 1; 1: anim 3, state 3; 2: anim 2, state 7 and flag bit 1 cleared).
  * Slot 0 of the walking object's two-entry handler table St03_walker_handlers. */
@@ -571,7 +571,7 @@ void Stg_walker_init(StgRec *rec) {
     rec->f15C = col;
     ((StgScale *)((u8 *)rec + 0x158))->y = col; /* PS1-layout */
     ((StgScale *)((u8 *)rec + 0x158))->x = col; /* PS1-layout */
-    y = func_80048E6C((u8 *)rec);
+    y = Record_height_probe((u8 *)rec);
     rec->pos.y = y;
     rec->f20 = (u32)y << 16;
     *(StgPos *)((u8 *)rec + 0x36C) = rec->pos; /* PS1-layout */
@@ -597,15 +597,15 @@ void Stg_walker_init(StgRec *rec) {
     switch (rec->f03) {
     case 0: /* a case label shared with default: the original tests t < 2 after t == 1 */
     default:
-        func_800322A8((u8 *)rec, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 1, 0);
         rec->f08 = 1;
         return;
     case 1:
-        func_800322A8((u8 *)rec, 3, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 3, 0);
         rec->f08 = 3;
         return;
     case 2:
-        func_800322A8((u8 *)rec, 2, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 2, 0);
         rec->f08 = 7;
         rec->f00 &= 0xFD;
         return;

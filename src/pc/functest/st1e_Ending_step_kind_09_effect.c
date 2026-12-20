@@ -1,7 +1,7 @@
 /* DATA-OK: patterned synthetic record; offsets and words read from the asm.
  * Asm 80101350 (twin 801016EC, same asm): when byte +8 is 0, calls Table_lookup_entry_stage(rec, NULL),
- * stores 0x02000200 at +0x158 and 0x42100200 at +0x15C, calls func_800322A8(rec, 1, 0),
- * then reloads byte +8 and bumps it. Always: Math_round_fixed_to_s16(rec+0x1C, rec+0x14), func_80032488(rec),
+ * stores 0x02000200 at +0x158 and 0x42100200 at +0x15C, calls Actor_anim_select_yaw_pose(rec, 1, 0),
+ * then reloads byte +8 and bumps it. Always: Math_round_fixed_to_s16(rec+0x1C, rec+0x14), Actor_anim_tick_b(rec),
  * then reads byte +0 and, if bit 2 is set, calls Shadow_queue_actor(rec, 0x32, 0x2AB, 0). */
 #include "functest.h"
 #include "wraps.h"
@@ -23,7 +23,7 @@ static void snapshot(void) { FT_CHECK(memcmp(ps1ram + REC, expected, sizeof(expe
 static long long call(int kind, long long a, long long b, long long c) {
     unsigned n = ++calls;
     unsigned base = first ? 2 : 0;
-    if (first && n == 2) { /* both words are stored before func_800322A8 */
+    if (first && n == 2) { /* both words are stored before Actor_anim_select_yaw_pose */
         const u32 w158 = 0x02000200u, w15C = 0x42100200u;
         memcpy(expected + 0x158, &w158, 4); memcpy(expected + 0x15C, &w15C, 4);
     }

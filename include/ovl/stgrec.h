@@ -78,7 +78,7 @@ typedef struct {
     u32 child1;
     u32 target;     /* 0x58 (StgRec f380/f382 as one word): address of the object the charge and the timed turn aim at (st09 and st1d set it to
                      * the player work; read with PS1_P; m7-subrechdr1) */
-    s32 f5C;        /* 0x5C, the hit mask func_8004B414 returns (st1d Stg_obj_links_hop_back and its mirror store it) */
+    s32 f5C;        /* 0x5C, the hit mask Contact_move_actor returns (st1d Stg_obj_links_hop_back and its mirror store it) */
 } StgGrp328;
 PS1_LAYOUT(StgGrp328, 0x60);
 
@@ -267,7 +267,7 @@ PS1_LAYOUT(StgArea308, 0x8);
     u32 fA8;        /* 0xA8 */
 /* The region from fAC on, for a kind with its own fields before it (shl_09's effect MATRIX, Shl09MatrixRec). */
 #define STG_REC_0AC_GENERIC \
-    s8 anim_id;     /* 0xAC, the animation number (main Actor_anim_start stores it; Motion_step_object restarts the animation through func_800322A8 when it differs from prev_anim_id) */ \
+    s8 anim_id;     /* 0xAC, the animation number (main Actor_anim_start stores it; Motion_step_object restarts the animation through Actor_anim_select_yaw_pose when it differs from prev_anim_id) */ \
     u8 prev_anim_id; /* 0xAD, anim_id of the previous frame (Motion_step_object copies it; -1 forces a restart) */ \
     s16 fAE;        /* 0xAE */ \
     s16 fB0;        /* 0xB0 */ \
@@ -892,7 +892,7 @@ typedef struct {
     u16 approach_timer;
     u16 hit_countdown;
     s16 target_heading;
-    u8 chase[0x10]; /* chase record passed to func_8003648C */
+    u8 chase[0x10]; /* chase record passed to Chase_step_toward_player */
     s32 chase_result;
     u32 ground_flags;
     StgPos hit_position;
@@ -1093,11 +1093,11 @@ STATIC_ASSERT(STG_OFF(StgRecWords, w374) == STG_OFF(StgRec, f374), stgrecwords_w
 #endif
 
 /* The record tail from +0x348 as st0e St0e_step_spawned_child_actor and the per-frame step family (st14 Stg_actor_update, st09 Stg_actor_update, st1a
- * Stg_actor_update) use it: the 0x10-byte chase record that func_8003648C (Chase_step_toward_player_with_yaw) advances, then the
+ * Stg_actor_update) use it: the 0x10-byte chase record that Chase_step_toward_player (Chase_step_toward_player_with_yaw) advances, then the
  * word at 0x358 that keeps the step's result (PS1-layout: offsets from 0x348; reach it as (StgChase348 *)((u8 *)r + 0x348)). */
 typedef struct {
     u8 chase[0x10]; /* 0x00 (StgRec 0x348..0x357), the chase record */
-    s32 hit;        /* 0x10 (StgRec 0x358), func_8003648C's result */
+    s32 hit;        /* 0x10 (StgRec 0x358), Chase_step_toward_player's result */
 } StgChase348;
 PS1_LAYOUT(StgChase348, 0x14);
 
@@ -1112,7 +1112,7 @@ typedef struct {
 } StgHalves308;
 PS1_LAYOUT(StgHalves308, 8);
 
-/* StgSubTail extended through the 8-byte bearing record at +0x1C that func_80031F84 reads (PS1-layout; st0c and st10 use it). */
+/* StgSubTail extended through the 8-byte bearing record at +0x1C that Bearing_turn_quadrant reads (PS1-layout; st0c and st10 use it). */
 typedef struct {
     u8 pad0[0x8];
     s16 f8;         /* 0x08 */
@@ -1138,7 +1138,7 @@ typedef struct {
     s16 f8;         /* 0x08 (StgRec f350) */
     s16 fA;         /* 0x0A (StgRec f352), a countdown (lh) */
     u8 padC[8];
-    u32 hit_flags;  /* 0x14 (StgRec f35C and f35E as one word): the hit result word whose address the handlers pass to func_800341BC;
+    u32 hit_flags;  /* 0x14 (StgRec f35C and f35E as one word): the hit result word whose address the handlers pass to Nearobj_append_single;
                      * readers test its bits 25 and 29 or its low 24 bits (the damage taken); Stg_roamer_frame clears it
                      * (m7-subrechdr1: 18 reader functions, all lw) */
     u8 pad18[28];
@@ -1416,7 +1416,7 @@ typedef struct {
 STATIC_ASSERT(sizeof(StgFx) == 0x48, stgfx_end); /* the slot size of the pool Pool_take_small_effect hands out */
 
 /* The 0x24-byte pool record that Pool_take_classC0_object hands out (16 slots; not the 0x48-byte StgFx pool), as the spawners that fill it see the word at 0x1C: the
- * address of a HED node (func_8003AC24's result) (PS1-layout, 0x24 bytes). */
+ * address of a HED node (Stage_hed_find_node's result) (PS1-layout, 0x24 bytes). */
 typedef struct {
     u8 kind;       /* 0x00 */
     u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */

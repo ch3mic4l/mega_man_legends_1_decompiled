@@ -20,7 +20,7 @@ void StgFx_step_radial_fall(StgRec *);
 void St02_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *emitter);
 void Stg_particle_fade_step(StgRec *);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void Pool_release_small_effect(u8 *arg0);
 void Pool_defer_class20_free(u8 *arg0);
 extern u8 St02_pool_20_handler_rows[];
@@ -183,7 +183,7 @@ extern u32 St02_scene_anim_09_state_handlers[];
 void Stg_dispatch_state_e(StgRec *arg0);
 extern u32 St02_animation_phase_mode_handlers[];
 void St02_dispatch_animation_phase(StgRec *arg0);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void Stg_step_sequence_triggers_cd(StgRec *a);
 void Stg_init_sequence_actor_cd(StgRec *h);
 void Stg_sync_linked_roll_to_anim(StgRec *);
@@ -269,14 +269,14 @@ void St02_init_flight_motion_object(StgRec *rec) {
     rec->f08 += 1;
 }
 
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void Math_round_fixed_to_s16(s32 *fix, s16 *pos);
 
 /* St02_flight_motion_mode_handlers[0]. Start motion sequence 1 and switch to phase 1 after 30 ticks.
  * Update the halfword position from the fixed-point coordinates. */
 void Stg_step_flight_motion_sequence_1(StgRec *rec) {
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 1, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 1, 0);
         rec->f0C = 0;
         rec->state++;
     } else {
@@ -285,7 +285,7 @@ void Stg_step_flight_motion_sequence_1(StgRec *rec) {
             rec->f09 = 1;
             rec->state = 0;
         }
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
     }
     Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
 }
@@ -294,10 +294,10 @@ void Stg_step_flight_motion_sequence_1(StgRec *rec) {
  * Update the halfword position from the fixed-point coordinates. */
 void Stg_step_flight_motion_sequence_2(StgRec *rec) {
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 2, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 2, 0);
         rec->state++;
     } else {
-        func_80032488(rec);
+        Actor_anim_tick_b(rec);
         if (*PS1_P(u8, rec->f98) == 0x47) {
             rec->f09 = 0;
             rec->state = 0;
@@ -311,12 +311,12 @@ void Stg_step_flight_motion_sequence_2(StgRec *rec) {
 void Stg_step_flight_motion_sequence_3(StgRec *rec) {
     Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 3, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 3, 0);
         rec->f0C = 0;
         rec->state += 1;
         return;
     }
-    func_80032488(rec);
+    Actor_anim_tick_b(rec);
 }
 
 extern u32 St02_flight_motion_mode_handlers[];
@@ -1484,7 +1484,7 @@ extern u32 St02_texture_node_keys[];
 
 /* The texture animator's one-time spawn, run by Stg_texture_update while the parent's f0F is 0: takes up to five class-0xC0
  * records (a NULL take is skipped) and sets kind 1, f2 = 6, subtype f3 = 0..4, f0F = 1 and the HED node
- * f1C = func_8003AC24(St02_texture_node_keys[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
+ * f1C = Stage_hed_find_node(St02_texture_node_keys[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
  * releases the parent (Pool_defer_classC0_free, the deferred class-0xC0 free). Same family in st02, st17 and st1e. */
 void Stg_texture_spawn_set(StgRec *rec) {
     StgFxNode *fx;
@@ -1503,7 +1503,7 @@ void Stg_texture_spawn_set(StgRec *rec) {
             fx->f0C = 0;
             fx->f0F = 1;
             resource_key = St02_texture_node_keys[i + stage_base];
-            fx->f1C = func_8003AC24(resource_key);
+            fx->f1C = Stage_hed_find_node(resource_key);
             if (rec->f06 & 0x20) {
                 fx->f06 |= 0x20;
             }

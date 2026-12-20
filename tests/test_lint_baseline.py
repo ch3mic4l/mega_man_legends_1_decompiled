@@ -279,8 +279,22 @@ def test_baseline_base_on_incoming_staged_merge(repo, monkeypatch):
 
 ST06_PICK_BASELINE_ID = "bl-fakematch-ovl.st06-Stg_near_mode2_pick-1"
 ST00_DIE_BASELINE_ID = "bl-devicelint-ovl.st00-Stg_shootable_object_die-1"
-# Rows whose body was renamed after their census, so they keep a base of their own (one named row each, never a second row).
+# The namefin2/3 renames were already present at the nameglob2 merge.
+NAMEGLOB2_BASE = "928e8f4b88c5697ccd365c140c084a030f33ee7d"
+NAMEGLOB2_ROWS = (
+    "bl-devicelint-ovl.st03-func_8011006C-1",
+    "bl-fakematch-ovl.st05-split-Stg_init_actor_companion-1",
+    "bl-fakematch-ovl.st0b-split-Stg_init_lake_multipart_actor-1",
+    "bl-fakematch-ovl.st0b-split-Stg_init_lake_multipart_actor-2",
+    "bl-fakematch-ovl.st17-split-St17_group_06_step_scene_scripts-1",
+    "bl-fakematch-ovl.st1a-split-Stg_enemy_hit_step-1",
+    "bl-fakematch-ovl.st09-split-Stg_ground_check_flags-1",
+    "bl-fakematch-ovl.st14-split-Stg_ground_check_flags-1",
+    "bl-fakematch-ovl.st1a-split-Stg_ground_check_flags-1",
+)
+# Rows whose body was renamed after their census, each pinned by exact entry ID.
 PINNED_RENAME_BASES = {
+    **dict.fromkeys(NAMEGLOB2_ROWS, NAMEGLOB2_BASE),
     # m7-lane8carry2: 8f891d02b825 renamed this body's callee to Stg_near_stand_anim.
     ST06_PICK_BASELINE_ID: "8f891d02b8251e087b4de3fe3013a5fda3f382aa",
     # m7-gname11 (merged d4cfa7da24) renamed D_8011CB08 on the cast line; m7-gname11fix1 keyed the row to the promotion/split-cast
@@ -317,6 +331,14 @@ def test_a_second_st06_row_cannot_use_the_rename_revision(monkeypatch):
 
 def test_a_second_st00_row_cannot_use_the_rename_revision(monkeypatch):
     a_second_row_cannot_use_the_rename_revision(monkeypatch, ST00_DIE_BASELINE_ID)
+
+
+def test_nameglob2_pins_only_the_renamed_bodies():
+    rows = {e["id"]: e for e in lint_accepted.Baseline(root=str(ROOT)).entries()}
+    for key in NAMEGLOB2_ROWS:
+        row = rows[key]
+        source = run(ROOT, "git", "show", f"{NAMEGLOB2_BASE}:{row['file']}").stdout
+        assert lint_accepted.definition_sha(source, row["function"]) == row["body_sha256"], key
 
 
 def a_second_row_cannot_use_the_rename_revision(monkeypatch, pinned_id):

@@ -15,20 +15,20 @@
  *   - s1 = Pool_take_classE0_object(); 0: next. Else s1[0] = 5, s1[2] = the class byte (0x2F; st1d: 0x34), s1[3] = lbu(row + 0xE + s3) >> 4, Table_lookup_entry_stage(s1, s1 + 3) [the byte store is in the delay slot of the call: before it], s1[0xD] = the count (the low
  *     byte of sp40), s1[0xC] = lbu(row + 0xE + s3) & 0xF; an 8-byte copy of the tile record (D_8015C000 + off) to the stack (dead); sh s1[0x38] = D_80117C84-table[4 * (s8 s1[0xC])] + lhu D_8015C000[off] + lhu row[8];
  *     sh s1[0x3C] = lhu D_8015C004[off] + lhu row[0xC] + table[4 * (s8 s1[0xC]) + 2]; sh s1[0x3A] = lhu D_8015C002[off] + lhu row[0xA]; the words 0x1000, 0, 0x1000, 0, 0x1000 at s1 + 0x18..0x28;
- *     RotMatrixY(s8 s1[0xC] << 10, s1 + 0x18); sw s1[0x44] = cell; sw s1[0x2C] = the word D_8015C008[off]; sw s1[0x30] = func_8003AC24(the word at row + 0);
+ *     RotMatrixY(s8 s1[0xC] << 10, s1 + 0x18); sw s1[0x44] = cell; sw s1[0x2C] = the word D_8015C008[off]; sw s1[0x30] = Stage_hed_find_node(the word at row + 0);
  *   - after the two objects: sp40 += 1 and D_800C1B8E = lbu D_800C1B8E + 1 (a byte store), whatever the number of objects made. Row step 0x10.
  * Nothing else is written but the stack. All four callees go through recording hooks (wraps.h) that log each call with its arguments in one ordered trace: Pool_take_classE0_object (ALLOC, its result) and
  * Table_lookup_entry_stage (F9C4, both pointers) and RotMatrixY (ROTY, the angle and the matrix pointer) run **for real** behind their hooks (Pool_take_classE0_object: the first free record of the pool Pool_classE0_records and its in-use
  * word Pool_classE0_in_use; Table_lookup_entry_stage: the entry lookup in the table at 0x8016C000, whose fixture has one entry for each f03 value 0..15 so that a hit stores the entry's word at record + 0x88; RotMatrixY, the
- * library routine); func_8003AC24 is a double (LOOKUP: it logs its key and returns key * 0x101 + 0x7000 + the number of calls so far). The order per object comes from the asm (st13: jal Pool_take_classE0_object,
- * jal Table_lookup_entry_stage, jal RotMatrixY at 0x80108E40, jal func_8003AC24 at 0x80108E64): ALLOC(0) alone, or ALLOC(r), F9C4(r, r + 3), ROTY((s8) r[0xC] << 10, r + 0x18), LOOKUP(key) with its result in r[0x30].
+ * library routine); Stage_hed_find_node is a double (LOOKUP: it logs its key and returns key * 0x101 + 0x7000 + the number of calls so far). The order per object comes from the asm (st13: jal Pool_take_classE0_object,
+ * jal Table_lookup_entry_stage, jal RotMatrixY at 0x80108E40, jal Stage_hed_find_node at 0x80108E64): ALLOC(0) alone, or ALLOC(r), F9C4(r, r + 3), ROTY((s8) r[0xC] << 10, r + 0x18), LOOKUP(key) with its result in r[0x30].
  *
  * Expectations. (1) `lits`: literal rows (a hand-made scene each, the expected object fields written as numbers from the description above, and the exact 24-call trace of the two-row scene), and a
  * pool-full scene (in-use word all ones): six ALLOC(0) calls and nothing else, the count byte still bumped, no other byte changed. (2) `model()`: the asm above on a register copy over the same image, calling
  * the same hooks; the C's final 2 MiB image and scratchpad and its whole call trace must equal the model's, and every trace must have the asm's shape above (each unit: 40 or more objects made and 40 or more
  * failed allocations over its cases). (3) Model-only controls (each must differ from the asm model on at least three cases): the x bound inclusive, the nibbles of the kind byte swapped, the count byte not bumped, the local count not bumped, the tile index row-major
  * transposed, the z position from the tile's y, the key compared with the row's head word, one object instead of two, the end test before the first row, a tile index 0 spawning too, the node word of
- * the tile replaced by the tile index, the turn table scaled by 2 bytes, func_8003AC24 called before RotMatrixY (the call order
+ * the tile replaced by the tile index, the turn table scaled by 2 bytes, Stage_hed_find_node called before RotMatrixY (the call order
  * only: it must differ, by the trace, on both units); and, for st09 (each must differ on at least three cases): its objects encoded as st13's (the shared form of the first version of the C),
  * the table indexed by the turn alone, f0C the low nibble of the kind byte, the class 0x2F. Hand mutants of the C under test that this test fails are listed in the report of m7-sweep72-r1. */
 #include "functest.h"
@@ -53,7 +53,7 @@ void st09__Stg_spawn_pass(void);
 void st0e__Stg_spawn_pass(void);
 void st1a__Stg_spawn_pass(void);
 u8 *Pool_take_classE0_object(void);
-s32 func_8003AC24(s32 key);
+s32 Stage_hed_find_node(s32 key);
 void Table_lookup_entry_stage(u8 *, u8 *);
 
 #define A(off) (PS1_KSEG0_BASE + (off))
@@ -158,7 +158,7 @@ static MATRIX *rec_roty(s32 r, MATRIX *m) {
     return __real_RotMatrixY(r, m);
 }
 
-/* the double of func_8003AC24 */
+/* the double of Stage_hed_find_node */
 #define MAXLOG 64
 static s32 lk_keys[MAXLOG];
 static int lk_n;
@@ -172,7 +172,7 @@ static s32 sp_lookup(s32 key) {
     return r;
 }
 
-/* the shape of a trace, from the asm: per object either ALLOC(0) alone, or ALLOC(r), F9C4(r, r + 3), RotMatrixY((s8 r[0xC]) << 10, r + 0x18), func_8003AC24(key) whose
+/* the shape of a trace, from the asm: per object either ALLOC(0) alone, or ALLOC(r), F9C4(r, r + 3), RotMatrixY((s8 r[0xC]) << 10, r + 0x18), Stage_hed_find_node(key) whose
  * result is the word at r + 0x30 (r[0xC] and r + 0x30 read from the final image `img`, which nothing writes after); counts the failed and the made objects */
 static int tr_shape(const char *name, const char *what, const Ev *t, int n, const u8 *img, unsigned *fails, unsigned *made) {
     int i = 0;
@@ -318,12 +318,12 @@ static void sp_model(const Unit *u, unsigned flaw) {
                                 sp_wr32(s1 + 0x28, 0x1000);
                                 sp_wr16(s1 + 0x3A, v1b);
                                 if (flaw == 17) /* the lookup before RotMatrixY: the same image, only the trace differs */
-                                    sp_wr32(s1 + 0x30, (u32)func_8003AC24(sp_rd32(sp_ps(s2))));
+                                    sp_wr32(s1 + 0x30, (u32)Stage_hed_find_node(sp_rd32(sp_ps(s2))));
                                 RotMatrixY((s32)(turn << 10), (MATRIX *)(ps1ram + s1 + 0x18));
                                 sp_wr32(s1 + 0x44, (u32)s6);
                                 sp_wr32(s1 + 0x2C, sp_rd32(sp_ps(A(O_IDX + 8u) + s4)));
                                 if (flaw != 17)
-                                    sp_wr32(s1 + 0x30, (u32)func_8003AC24(sp_rd32(sp_ps(s2))));
+                                    sp_wr32(s1 + 0x30, (u32)Stage_hed_find_node(sp_rd32(sp_ps(s2))));
                             }
                             if (flaw != 4)
                                 sp_cnt += 1;
@@ -629,7 +629,7 @@ static int sp_lits(const Unit *u) {
     lk_n = 0;
     tr_n = 0;
     sp_call(u);
-    /* the whole call trace, by hand from the asm: per object Pool_take_classE0_object, Table_lookup_entry_stage(rec, rec + 3), RotMatrixY(turn << 10, rec + 0x18), func_8003AC24(the row's head) */
+    /* the whole call trace, by hand from the asm: per object Pool_take_classE0_object, Table_lookup_entry_stage(rec, rec + 3), RotMatrixY(turn << 10, rec + 0x18), Stage_hed_find_node(the row's head) */
     if (tr_n != 24) {
         fprintf(stderr, "%s: literal: %d calls of the four callees (want 24)\n", u->name, tr_n);
         ok = 0;
@@ -761,7 +761,7 @@ void functest_stg_spawn_pass(void) {
     memcpy(old_scr, g_scratch, PS1_SCRATCH_SIZE);
     for (k = 0; k < PS1_RAM_SIZE; k++)
         pat_ram[k] = (u8)((k * 131u + 7u) >> 3);
-    ft_hook_func_8003AC24 = sp_lookup;
+    ft_hook_Stage_hed_find_node = sp_lookup;
     ft_hook_Pool_take_classE0_object = rec_alloc;
     ft_gen_hook = rec_gen;
     ft_hook_RotMatrixY = rec_roty;
@@ -785,7 +785,7 @@ void functest_stg_spawn_pass(void) {
             fprintf(stderr, "stg_spawn_pass: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
-    ft_hook_func_8003AC24 = NULL;
+    ft_hook_Stage_hed_find_node = NULL;
     ft_hook_Pool_take_classE0_object = NULL;
     ft_gen_hook = NULL;
     ft_hook_RotMatrixY = NULL;

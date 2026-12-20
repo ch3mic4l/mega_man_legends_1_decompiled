@@ -4,11 +4,11 @@
  * store `STG_SET_BYTE_PAIR_HALF(f36E, f36F, (STG_GET_BYTE_PAIR_HALF(f36E, f36F) + 0x40) & 0xFFF)` (m7-subrec10fix1).
  * The asm, on the record r (r+N = the byte offset N):
  *   turn_in_place: the halfword r+0x330 := 0; the halfword r+0x36E := (lhu r+0x36E + 0x40) & 0xFFF (the carry from the low byte
- *     into the high byte kept, the 12-bit wrap); y := func_80048E6C(r); the halfword r+0x16 := y; the word r+0x20 := (u32)y << 16.
+ *     into the high byte kept, the 12-bit wrap); y := Record_height_probe(r); the halfword r+0x16 := y; the word r+0x20 := (u32)y << 16.
  *   launch_pair, state (byte r+0xA) 0: the same r+0x330 clear and r+0x36E add; then when ((s16 r+0x56) + the new halfword) & 0x3FF
  *     is 0: r+0xA := 1, the halfword r+0x32C := 0xF, and (case 1, falling through) r+0x32C := 0xE (not negative, so nothing spawns);
  *     a state above 1: only the r+0x330 clear; both: the ground height as above.
- * Expectations. `model()` replays that on a copy of the record image; the C runs with a recording double for func_80048E6C (wraps.h,
+ * Expectations. `model()` replays that on a copy of the record image; the C runs with a recording double for Record_height_probe (wraps.h,
  * pc_functest only: it answers a case value). The whole RAM image and the call log (one call, the record's RAM offset) must be equal.
  * The record is filled with a per-case pattern, so the bytes next to the pair (r+0x36D, r+0x370) and every other byte are checked.
  * Model-only controls: each flawed model (low byte only with no carry, high byte untouched, no 12-bit mask, a 16-bit store spilling
@@ -143,13 +143,13 @@ static void pt_run(int which) {
         pt_load(ps1ram, seed, halves[a], h56s[b], st);
         pt_calls = 0;
         pt_arg = 0;
-        ft_hook_func_80048E6C = pt_h_height;
+        ft_hook_Record_height_probe = pt_h_height;
         if (which == 0) {
             st09__Stg_actor_with_children_turn_in_place((StgRec *)(ps1ram + PT_REC));
         } else {
             st09__Stg_actor_with_children_launch_pair((StgRec *)(ps1ram + PT_REC));
         }
-        ft_hook_func_80048E6C = NULL;
+        ft_hook_Record_height_probe = NULL;
         FT_CHECK(pt_calls == 1 && pt_arg == PT_REC);
         FT_CHECK(memcmp(ps1ram, exp, PS1_RAM_SIZE) == 0);
         memcpy(ps1ram, saved, PS1_RAM_SIZE);

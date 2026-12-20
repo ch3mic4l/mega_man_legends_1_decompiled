@@ -2,7 +2,7 @@
 /* Equivalence test of the 200 B family (m7-stagefam8): the st09 `Stg_actor_fade_step` (src/ovl/st09/text_8010A13C.c) and st0e `Stg_actor_fade_step`
  * (src/ovl/st0e/text_8010148C.c), the same body as st1d `Stg_actor_fade_step` (whose own test, st1d_Stg_actor_fade_step.c, this file is adapted from). Each copy
  * starts the fade of the record's colour bytes. The asm (200 bytes, identical in every copy), in order; a0 = the record `o`:
- *   - o[0xAC] = 5; func_800322A8(o, 5, 0) (the generic hook, FTG_22A8: the C must call it exactly once, with o[0xAC] already 5 and o[0xA] not yet changed); o[0xA] = 6;
+ *   - o[0xAC] = 5; Actor_anim_select_yaw_pose(o, 5, 0) (the generic hook, FTG_22A8: the C must call it exactly once, with o[0xAC] already 5 and o[0xA] not yet changed); o[0xA] = 6;
  *   - r = o[0x64], g = o[0x65], b = o[0x66] (b is read twice, once for the pack and once for the increment); o[0x15E] (halfword) = (r & 0x1F) | ((g & 0x1F) << 5) | ((b & 0x1F) << 10);
  *   - o[0x66] = b + 1; o[0x15E] = o[0x15E] | 0x8000 (the halfword is reloaded; the or is with -0x8000);
  *   - if (signed byte o[0x66] >= 0x10): o[0x15E] = the or'd value & 0x7FFF; o[0x66] = 0x10; if (signed byte o[0x64] != 0x10) { o[0x64] += 4; o[0x65] += 4 } (byte stores, wrapping).
@@ -125,7 +125,7 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2]) {
     ft_gen_hook = NULL;
 
     if (ncalls != 1 || extra != 0) {
-        fprintf(stderr, "%s (%s): func_800322A8 called %d times (want 1), %d unexpected hook calls\n", copies[cur].name, what, ncalls, extra);
+        fprintf(stderr, "%s (%s): Actor_anim_select_yaw_pose called %d times (want 1), %d unexpected hook calls\n", copies[cur].name, what, ncalls, extra);
         ok = 0;
     } else if (call_a != (long long)(intptr_t)o || call_b != cb || call_c != 0 || call_fac != 5 || call_state != orig_state) {
         fprintf(stderr, "%s (%s): the call's arguments or the record at the call differ (b %lld, c %lld, fAC %u, state %u)\n", copies[cur].name, what, call_b, call_c, call_fac, call_state);

@@ -14,3 +14,4 @@ changes-code | comment  | \bchanges? the code\b
 differs-by   | comment  | \bdiffers? by \d+ (?:differing )?lines?\b
 direct-casts | function | \bdirect casts?\b
 D_800B51C4   | line     | \bD_800B51C4\b
+Player_work_pos | line     | \bPlayer_work_pos\b

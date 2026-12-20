@@ -87,7 +87,7 @@ void Shl03_initialize_shot(u8 *record) {
     ((StgMove *)shot)->pos2 = ((StgMove *)shot)->pos; /* the copy of the position at +0x2C */
     ((StgPosUV *)((u8 *)shot + 0x90))->u = 0x80; /* PS1-layout: the size bytes 0x96 and 0x97 of the display position at +0x90 */
     ((StgPosUV *)((u8 *)shot + 0x90))->v = 0x80; /* PS1-layout */
-    *(u16 *)&shot->f98 = Shl03_collision_extents[*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x50C)]; /* PS1-layout: the player's signed byte +0x50C */
+    *(u16 *)&shot->f98 = Shl03_collision_extents[*(s8 *)((u8 *)(PL_WORK *)Player_work + 0x50C)]; /* PS1-layout: the player's signed byte +0x50C */
     shot->f7C = 0;
     shot->f0B = 0;
     shot->f09 = 0;
@@ -139,7 +139,7 @@ void Shl03_update_shot(u8 *record) {
         shot->vel_z = (u16)shot->vel_z + (u16)shot->f50;
     }
     previous_age = shot->f0B++;
-    if (previous_age < Weapon_get_slot_range(D_800B51B0, 3)) {
+    if (previous_age < Weapon_get_slot_range(Player_work, 3)) {
         if (shot->f0B & 1) {
             record[0x96] = 0xA0; /* PS1-layout */
             record[0x97] = 0x60; /* PS1-layout */
@@ -218,7 +218,7 @@ void Shl_spawn_trail_effect(ShlSrc *src) {
  * Called at initialization and after each live flight step. */
 void Shl03_register_collision(StgRec *obj) {
     s32 extent = *(u16 *)&obj->f98;
-    s32 contact_value = Weapon_get_slot_hit_value(D_800B51B0, 3);
+    s32 contact_value = Weapon_get_slot_hit_value(Player_work, 3);
 
     if (obj->f0C != 0) { /* matching: the large Nearobj_append_pair call is written in both arms (one call with a conditional flag argument changes 20 listing lines and shrinks the function from 188 to 164 bytes) */
         Nearobj_append_pair((u8 *)obj + 0x14 /* PS1-layout */, extent, (u8 *)obj + 0x2C /* PS1-layout */, extent, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, contact_value | 0x88000000, 0, 0x80);

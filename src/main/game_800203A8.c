@@ -1607,7 +1607,7 @@ void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
     /* the camera's rotation and translation, eight words */
     gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
     gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
-    pos.vx = *(u16 *)D_800B51C4; /* the player's position */
+    pos.vx = *(u16 *)Player_work_pos; /* the player's position */
     pos.vy = *(u16 *)D_800B51C6;
     pos.vz = *(u16 *)D_800B51C8;
     gte_lwc2(0, &pos, 0);
@@ -1652,7 +1652,7 @@ void Map_draw_visible_models(void);
  * block of D_80097C90 to scratchpad 0x1D0 and runs Map_window_draw (mode 1) or Map_draw_tiles, timing it into Draw_elapsed_tiles_or_sprites. It then reloads the matrix,
  * projects the position at slot +0xAC of every live slot of the 32-slot pool Pool_class60_records (flag bit 0, byte +2 = 0x33, byte +3 = 0xFE) with RTPS and, when
  * its depth is positive, calls Effect_draw_radial_mesh with the screen x, y and the slot's bytes +0xA and +0xB doubled. Then it rotates the vector at
- * D_800B51C4 (translation included) into scratchpad 0x1B8..0x1C0, sets 0x1BC to 0x1C0's word + 0x172 and the word at 0x7C (0x02000000, or 0 while
+ * Player_work_pos (translation included) into scratchpad 0x1B8..0x1C0, sets 0x1BC to 0x1C0's word + 0x172 and the word at 0x7C (0x02000000, or 0 while
  * the record D_800C4C48 is running), copies a block of Fog_depth_factors to scratchpad 0x100 and of D_80097C90 to 0x120 and runs Map_draw_visible_models, timing it
  * into Draw_elapsed_models_or_shadows. Draw_timer_last holds the last reading. */
 /* FAKEMATCH(ps1-split, edited body): scratchpad words and the slot's vector through split macros (R1, user 2026-11-19; FP6-Q1 (a), user 2026-12-02); the pad unset (R2, user 2026-11-19); the third timing's word through PS1_DRAW_TIMER_LAST ([M27] exception FP6S-Q1 (a), user 2026-12-03). Functest Scene_draw_step. */
@@ -1697,7 +1697,7 @@ void Scene_draw_step(void) {
             }
         }
     }
-    v.vx = D_800B51C4[0];
+    v.vx = Player_work_pos[0];
     v.vy = D_800B51C6[0];
     v.vz = D_800B51C8[0];
     PS1_RESIDUE(v.pad); /* the PS1 leaves the pad as the loop left it (VZ0 takes only the low halfword); PC supplies zero */
@@ -3586,7 +3586,7 @@ void Actor_draw_all(void) {
     if (Frame_skip_scene_draw[0] != 0) {
         return;
     }
-    pl = PS1_P(PL_WORK, PS1_A(D_800B51B0));
+    pl = PS1_P(PL_WORK, PS1_A(Player_work));
     if (((s8)pl->f00 & pl->f06 & 2) != 0) {
         if (Player_draw_prepare(pl, Player0_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
             Player_draw_mesh_parts((u8 *)pl, Player0_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));

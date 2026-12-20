@@ -9,7 +9,7 @@
 #include <string.h>
 void st1a__Stg_cutscene_player_track_step(StgRec *);
 _Static_assert(__builtin_types_compatible_p(__typeof__(st1a__Stg_cutscene_player_track_step),StgFn),"handler type");
-extern u8 D_800B51B0[];
+extern u8 Player_work[];
 #define BASE 0x1b0000u
 #define SIZE 0x1000u
 #define PLAYER 0x600u
@@ -78,23 +78,23 @@ void functest_st1a_Stg_cutscene_player_track_step(void) {
     static const u32 edges[]={0,0x45,0x46,0x47,0xb3,0xb4,0xb5,0xf9,0xfa,0xfb,0xfd,0xfe,0xff,0x103,0x104,0x105,0x123,0x124,0x125,0x13a,0x13b,0x13c,0x149,0x14a,0x14b,0x158,0x159,0x15a,0x167,0x168,0x169,0x185,0x186,0x187,0x7fffffffu,((u32)INT32_MIN),0xffffffffu};
     u8 saved[SIZE],saved_player[PLAYER]; unsigned i; u32 age;
     FtGenHook *old=ft_gen_hook;
-    memcpy(saved,ps1ram+BASE,SIZE); memcpy(saved_player,D_800B51B0,PLAYER);
+    memcpy(saved,ps1ram+BASE,SIZE); memcpy(saved_player,Player_work,PLAYER);
     for(seed=0;seed<131072+37*16;seed++) {
         age=seed<131072?seed/2:edges[(seed-131072)/16];
         for(i=0;i<SIZE;i++) initial[i]=(u8)(seed*29u+i*67u);
         for(i=0;i<PLAYER;i++) initial_player[i]=(u8)(seed*31u+i*47u);
         put32(initial+REC+0x10,age);
-        put32(initial+REC+0x24,(seed&4)?PS1_A(D_800B51B0):PS1_KSEG0_BASE+BASE+((seed&8)?REC:0x400));
+        put32(initial+REC+0x24,(seed&4)?PS1_A(Player_work):PS1_KSEG0_BASE+BASE+((seed&8)?REC:0x400));
         put32(initial+REC+0x28,PS1_KSEG0_BASE+BASE+((seed&4)?REC:0x600));
         put32(initial+REC+0x2c,PS1_KSEG0_BASE+BASE+((seed&8)?REC:0x600));
         memcpy(expect,initial,SIZE); memcpy(expect_player,initial_player,PLAYER);
         memset(&wanted,0,sizeof wanted); actor=expect; player=expect_player; logp=&wanted; model();
-        memcpy(ps1ram+BASE,initial,SIZE); memcpy(D_800B51B0,initial_player,PLAYER);
-        memset(&actual,0,sizeof actual); actor=ps1ram+BASE; player=D_800B51B0; logp=&actual; ft_gen_hook=hook;
+        memcpy(ps1ram+BASE,initial,SIZE); memcpy(Player_work,initial_player,PLAYER);
+        memset(&actual,0,sizeof actual); actor=ps1ram+BASE; player=Player_work; logp=&actual; ft_gen_hook=hook;
         st1a__Stg_cutscene_player_track_step((StgRec *)(ps1ram+BASE+REC)); ft_gen_hook=old;
         FT_CHECK(memcmp(expect,ps1ram+BASE,SIZE)==0);
-        FT_CHECK(memcmp(expect_player,D_800B51B0,PLAYER)==0);
+        FT_CHECK(memcmp(expect_player,Player_work,PLAYER)==0);
         FT_CHECK(memcmp(&wanted,&actual,sizeof wanted)==0);
     }
-    memcpy(ps1ram+BASE,saved,SIZE); memcpy(D_800B51B0,saved_player,PLAYER);
+    memcpy(ps1ram+BASE,saved,SIZE); memcpy(Player_work,saved_player,PLAYER);
 }

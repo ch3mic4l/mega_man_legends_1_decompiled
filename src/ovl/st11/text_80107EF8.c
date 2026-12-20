@@ -27,8 +27,8 @@ extern u8 St11_scene_spawn_list_a[];
 void Pool_release_small_effect(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
-extern s8 D_800C1B10;
+s32 Moji_start_stage_message(s32, s32);
+extern s8 Game_work;
 void Pool_defer_class20_free(u8 *arg0);
 extern u8 St11_pool_20_handler_rows[];
 extern u8 St11_pool_40_handler_rows[];
@@ -400,11 +400,11 @@ void Stg_tile_cube_init(StgRec *obj) {
 
 s32 Map_cell_tile(s16 *);
 s32 Sce_flag_test(u32 arg0);
-/* When Map_cell_tile(&f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is non-zero: f0B = 0x18; f08++.
+/* When Map_cell_tile(&f38) equals Map_cell_tile(Player_work_pos) and Sce_flag_test(0x7B1) is non-zero: f0B = 0x18; f08++.
  * Slot 1 of the tile cube's handler table St11_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 set. */
 void Stg_tile_cube_wait_event_set(StgRec *obj) {
     s32 a = Map_cell_tile((s16 *)&obj->f38);
-    s32 b = Map_cell_tile(D_800B51C4);
+    s32 b = Map_cell_tile(Player_work_pos);
 
     if (a == b && Sce_flag_test(0x7B1) != 0) {
         obj->f0B = 0x18;
@@ -454,13 +454,13 @@ void Stg_tile_cube_flatten(StgRec *obj) {
     }
 }
 
-/* When Map_cell_tile(&f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is 0: f0B = 0; f08++.
+/* When Map_cell_tile(&f38) equals Map_cell_tile(Player_work_pos) and Sce_flag_test(0x7B1) is 0: f0B = 0; f08++.
  * Slot 3 of the tile cube's handler table St11_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 clear. */
 void Stg_tile_cube_wait_event_clear(StgRec *obj) {
     s32 tile;
 
     tile = Map_cell_tile((s16 *)&obj->f38); /* PS1-layout */
-    if ((tile == Map_cell_tile(D_800B51C4)) && (Sce_flag_test(0x7B1U) == 0)) {
+    if ((tile == Map_cell_tile(Player_work_pos)) && (Sce_flag_test(0x7B1U) == 0)) {
         obj->f0B = 0;
         obj->f08 = obj->f08 + 1;
     }
@@ -604,7 +604,7 @@ void Stg_hold_marker_cycle_sprite_u(StgFx *fx);
 /* Step 1 of the hold marker's f08 table (St11_hold_marker_handlers[1], after Stg_hold_marker_init): f08++ once the player's current selection
  * (D_800B5334) is this record. Every frame its point is f38 when f3 is 0, else the halfwords +0x1C/+0x1E/+0x20, and for f3
  * nonzero and not 3 it first steps the sprite (Stg_hold_marker_cycle_sprite_u); then it queues the marker at that point as a near
- * object (func_800341BC). Same family as the
+ * object (Nearobj_append_single). Same family as the
  * st0c and st10 copies (relocation-masked match). */
 void Stg_hold_marker_wait_interact(StgRec *h) {
     StgFx *obj = (StgFx *)h;
@@ -627,5 +627,5 @@ void Stg_hold_marker_wait_interact(StgRec *h) {
             Stg_hold_marker_cycle_sprite_u(obj);
         }
     }
-    func_800341BC((u8 *)&sp, 0x28, 0, 0x8000, obj->pool_id, (u8 *)(StgRec *)obj + 0x48 /* PS1-layout */, 0x04000000, 0, 0x80);
+    Nearobj_append_single((u8 *)&sp, 0x28, 0, 0x8000, obj->pool_id, (u8 *)(StgRec *)obj + 0x48 /* PS1-layout */, 0x04000000, 0, 0x80);
 }

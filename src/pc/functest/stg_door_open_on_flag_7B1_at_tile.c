@@ -4,7 +4,7 @@
  * the same 29 instructions in every copy), read instruction by instruction:
  *
  *   - `Sce_flag_test(0x7B1)` (byte 0xF6 of Sce_flag, mask 0x40); zero returns at once;
- *   - `Map_cell_tile(D_800B51C4)` (the player's x/z point; the tile model below follows its asm); then the word at record+0x44 is loaded (lw, after the call, all
+ *   - `Map_cell_tile(Player_work_pos)` (the player's x/z point; the tile model below follows its asm); then the word at record+0x44 is loaded (lw, after the call, all
  *     32 bits) and compared with the returned tile (bne on the whole register); unequal returns;
  *   - equal: byte +8 = 2, byte +0xB = 0x10 (in the delay slot of the jal), `Sce_flag_set(0x7B2)` (sets bit 0x20 of byte 0xF6: 0x7B2 is outside every range that
  *     function follows), then `Sound_queue_command_at(0x105, record + 0x38)` (the queue write: unless the write pointer Sound_queue_tail is the sentinel Effect_sprite_queue, byte 1 at the
@@ -38,7 +38,7 @@ typedef void (*DoorFn)(StgRec *);
 #define QPTR_OFF 0x00098938u /* Sound_queue_tail: the queue write pointer, a PS1 address */
 #define QBASE 0x000BE4F8u    /* Sound_command_queue: the request records */
 #define QSENT 0x000BE6D8u    /* Effect_sprite_queue: the queue's sentinel */
-#define PX_OFF 0x000B51C4u   /* D_800B51C4: the player's x; z at +4 */
+#define PX_OFF 0x000B51C4u   /* Player_work_pos: the player's x; z at +4 */
 #define TBASE 0x001C0000u    /* the tile table */
 #define REC_A 0x001F0000u    /* a record clear of every other area */
 #define REC_F (FLAGS + 0xF4u - 0x38u) /* a record whose +0x38 word holds the flag byte 0xF6 (the flags 0x7B0..0x7B7) as its byte 2 */

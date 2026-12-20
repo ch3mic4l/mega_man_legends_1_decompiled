@@ -260,14 +260,14 @@ main, unsigned char) and vary one axis.
     plain global as independent, as `Math_steer_direction` in `docs/hard-ptrorder.md` also found) while the later raw stores keep the word store
     before them, which is the original's order and register choice.
 
-- *D1 amendment, 2026-10-11 (fifth): `src/main/nearobj_table.c` (`func_800341BC` and `Nearobj_append_pair`, 0x800341BC..0x8003450C) is compiled at
+- *D1 amendment, 2026-10-11 (fifth): `src/main/nearobj_table.c` (`Nearobj_append_single` and `Nearobj_append_pair`, 0x800341BC..0x8003450C) is compiled at
   `-G0`, the rest of main stays `-G32` (provisional).* Approved by the user (the gate put to them after m7-userpath24), adopted in
   m7-userpath25. Evidence, measured on the binary and the C:
   - Both functions read the near-object count `Nearobj_count` and the mask `Nearobj_slot_mask` by `lui`/`lw` (and `lui at`/`sw` for the count's store),
     where a scalar `extern s32` of a `-G32` file is `$gp`-relative and the `[]` form builds the address once. At `-G32` they stopped at 28
     and 80 differing lines; at `-G0` they match (`tools/diff.py`: MATCH for both; the permuter's two finds `k = *(u32 *)(f + 4); w4 = k;` and the
     loop step `bits <<= 1, k++` are in `docs/hard-ptrorder.md`).
-  - The boundaries: the block starts at `func_800341BC` and ends before `Nearobj_collide_pairs` (0x8003450C, exclusive; the userpath24 note's 0x80034510 was
+  - The boundaries: the block starts at `Nearobj_append_single` and ends before `Nearobj_collide_pairs` (0x8003450C, exclusive; the userpath24 note's 0x80034510 was
     wrong). The two functions are adjacent, with no data between them. The neighbours cannot join the `-G0` file: `Math_steer_direction` (just before) has
     33 `$gp` word references and `Nearobj_collide_pairs` (just after) has 1, so at `-G0` they would stop matching. The cut is `nearobj_table.c` (-G0)
     and `game_8003450C.c` (the rest of the old `actor_anim.c` up to 0x80037534, `-G32` as before); `actor_anim.c` keeps everything before

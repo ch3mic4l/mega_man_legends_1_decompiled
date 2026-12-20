@@ -40,8 +40,8 @@ extern s32 Shadow_queue_count;         /* the queue's length (a scalar: this fil
 void Shadow_draw_queued_quad(QueueRec *rec, s32 radius, s32 spread, s32 angle, s32 fade_level);
 extern s16 Shadow_queue_ground_y[], Shadow_queue_z[], Shadow_queue_angle_spread[], Shadow_queue_drop_height[];
 extern u16 Shadow_queue_radius_bits[]; /* the fields of Shadow_queue[n], as the asm names them */
-s32 func_80048E6C(u8 *arg0);
-s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
+s32 Record_height_probe(u8 *arg0);
+s32 Map_probe_floor(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
 /* Queue one shadow and advance the count. Use the actor's height when +0x76 is set,
  * otherwise probe the ground. The actor may overlap the queue or its count. */
 void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
@@ -57,7 +57,7 @@ void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
             height = *(s16 *)(actor + 0x16); /* PS1-layout */
             Shadow_queue[slot].f2 = height;
         } else {
-            height = func_80048E6C(actor);
+            height = Record_height_probe(actor);
             Shadow_queue[slot].f2 = height;
         }
         Shadow_queue[slot].f4 = ((ShlSrc *)actor)->h18;
@@ -74,7 +74,7 @@ void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
 }
 
 /* Queues one record (up to 0x40 of them; Shadow_queue_count is the count) for Shadow_draw_queue to draw: from the actor `actor`: its halfword +0x14, its height
- * (the halfword +0x16 when the byte +0x76 is set, else the higher of that and the height probe func_80048E6C finds), +0x18, the low 12 bits of +0x56 with
+ * (the halfword +0x16 when the byte +0x76 is set, else the higher of that and the height probe Record_height_probe finds), +0x18, the low 12 bits of +0x56 with
  * div64 / 64 above them, flags8 with top2 in bits 14.., and the height's difference from +0x16. The count goes through PS1_RAM_REF: as a plain scalar,
  * gcc-12/13 on the host moved the count's store above the +0x16 read when actor + 0x16 is the count word (m7-mainpromo3fix2); the macro hides the
  * object's identity from the host compiler and leaves the PS1 tokens alone. */
@@ -89,7 +89,7 @@ void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2) {
         if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
             h = *(s16 *)(actor + 0x16); /* PS1-layout */
         } else {
-            h = func_80048E6C(actor);
+            h = Record_height_probe(actor);
             if (h < *(s16 *)(actor + 0x16)) { /* PS1-layout */
                 h = *(s16 *)(actor + 0x16); /* PS1-layout */
             }
@@ -103,7 +103,7 @@ void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2) {
     }
 }
 
-/* Queue a shadow at the probed ground height (func_80048EA4) under the supplied position, for Shadow_draw_queue.
+/* Queue a shadow at the probed ground height (Map_probe_floor) under the supplied position, for Shadow_draw_queue.
  * Pack `angle` and `spread` into +6, and `radius` with the position's fourth halfword (+6) shifted into the top two bits into +8.
  * Save the ground-to-source height difference for the renderer.
  * Drop the request when all 64 slots are occupied. */
@@ -117,7 +117,7 @@ void Shadow_queue_at_ground(void *position, s32 radius, s32 spread, s32 angle) {
         s32 height;
 
         ((u16 *)Shadow_queue)[slot * 6] = *(u16 *)pos;
-        height = func_80048EA4(pos, 0, 0, 0xFFFF);
+        height = Map_probe_floor(pos, 0, 0, 0xFFFF);
         Shadow_queue_ground_y[slot * 6] = height;
         Shadow_queue_z[slot * 6] = *(u16 *)(pos + 4); /* PS1-layout */
         Shadow_queue_angle_spread[slot * 6] = (angle & 0xFFF) | ((spread >> 6) << 12);

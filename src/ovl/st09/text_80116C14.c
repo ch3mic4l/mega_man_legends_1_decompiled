@@ -15,8 +15,8 @@
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *rec);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_tick_b(void *rec);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void Camera_step_scene_script(void);
@@ -53,12 +53,12 @@ s32 Stg_turn_pick_weighted(StgRec *arg0);
 void St09_defer_record_3C0_free_5D20(StgRec *arg0);
 void St09_hit_pause_4_frames(StgRec *arg0);
 u8 *Pool_take_small_effect(void);
-s32 func_8004B414(u8 *rec);
+s32 Contact_move_actor(u8 *rec);
 void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
 void St09_step_actor_impact_lunge(StgRec *arg0);
 extern u8 St09_mode_pick_weights[];
 s32 St09_mode_pick_weighted(StgRec *arg0);
-void func_80051B68(u8 *, s32, s32, u32);
+void Hit_queue_test(u8 *, s32, s32, u32);
 extern u32 St09_actor_with_children_modes[];
 void Stg_actor_with_children_step(StgRec *arg0);
 extern u32 St09_hopper_handlers[];
@@ -73,7 +73,7 @@ s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 St09_actor_slot_handlers[];
 typedef void StgFnV1(StgRec *, s32);
 void Stg_actor_slot_run(ObjHdr *h);
-s32 func_8003648C(void *arg0, u8 *arg1);
+s32 Chase_step_toward_player(void *arg0, u8 *arg1);
 extern u32 St09_interactive_object_handlers[];
 typedef void StgU8Fn(u8 *);
 void Stg_interactive_object_run(StgRec *arg0, s32 arg1);
@@ -86,7 +86,7 @@ void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_close_wait_event(StgRec *arg0);
 void Stg_actor_close_ramp_up(StgRec *arg0);
 void Stg_actor_close_ramp_down(StgRec *arg0);
-s32 func_80048E6C(u8 *rec);
+s32 Record_height_probe(u8 *rec);
 extern u32 St09_actor_hop_handlers[];
 void Stg_actor_hop_step(StgRec *arg0);
 void Stg_actor_hop_start(StgRec *arg0);
@@ -332,10 +332,10 @@ void Stg_dispatch_block_pair_cycle(StgRec *obj) {
 void Pool_defer_classC0_free(u8 *arg0);
 extern u32 St09_block_pair_block_a;
 extern u32 St09_block_pair_block_b;
-/* key = func_8003AC24(0x50000). When key is 0: Pool_defer_classC0_free(rec). Otherwise n = the node at key & PSX_TAG_ADDR_MASK; f08++; St09_block_pair_block_a = n->sub[0]; St09_block_pair_block_b = n->sub[1]; f1C = word 9 (offset 0x24) of the block at the PS1 address n->sub[0]; f20 = word 9 of the block at n->sub[1]. */
+/* key = Stage_hed_find_node(0x50000). When key is 0: Pool_defer_classC0_free(rec). Otherwise n = the node at key & PSX_TAG_ADDR_MASK; f08++; St09_block_pair_block_a = n->sub[0]; St09_block_pair_block_b = n->sub[1]; f1C = word 9 (offset 0x24) of the block at the PS1 address n->sub[0]; f20 = word 9 of the block at n->sub[1]. */
 void Stg_block_pair_cycle_init(StgRec *r) {
     StgNode *n;
-    s32 key = func_8003AC24(0x50000);
+    s32 key = Stage_hed_find_node(0x50000);
     u32 b;
 
     if (key == 0) {
@@ -422,7 +422,7 @@ s32 Map_cell_tile(s16 *);
 
 /* When Map_cell_tile at the player's pos equals the halfword at +0xC, f04 += 1. */
 void St09_wait_player_on_trigger_tile(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     if (Map_cell_tile((s16 *)&pl->pos) == *(u16 *)((u8 *)r + 0xC) /* PS1-layout */) {
         r->f04 += 1;

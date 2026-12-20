@@ -241,12 +241,12 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * little-endian order (ps1_get_bytes_svector_, include/psyq/libgte.h). p a `u8 *` into the byte array, evaluated once.
  *
  * PS1_COPY_OVERLAP(dst, src): the struct copy the original makes from *src to *dst, two pointers to objects of one size that
- * may overlap (FP8-Q1, user 2026-12-02; the "overlap" form: main func_80049C54 copies its two 8-byte points to scratchpad 0xC0
+ * may overlap (FP8-Q1, user 2026-12-02; the "overlap" form: main Map_probe_move_blocked copies its two 8-byte points to scratchpad 0xC0
  * and 0xC8, and a caller may pass a point that lies inside that area). PS1: the plain assignment `*dst = *src`, which cc1
  * compiles as the original's block move (for up to eight bytes both words are loaded before the first store). PC: memmove
  * (through include/psyq/libc.h, C4: the file that uses the macro includes it), which is defined for overlapping objects and
  * gives that same result. Objects of at most eight bytes (a larger block move stores before its last load); each pointer
- * evaluated once. MC-Q1 (user 2026-12-04) admits it also for the point copies of main func_80048EA4, Map_probe_ceiling,
+ * evaluated once. MC-Q1 (user 2026-12-04) admits it also for the point copies of main Map_probe_floor, Map_probe_ceiling,
  * Map_wall_probe and Map_probe_trigger_part, and F069-Q1 (a) (user 2026-12-07) for that of Map_ground_height (tools/fakematch.py
  * SCOPED_SPLIT holds it to the functions it lists).
  *

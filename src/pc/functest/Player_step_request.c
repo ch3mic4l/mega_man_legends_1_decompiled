@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, request bytes and values derived by hand from the asm. */
 /* Coverage of `Player_step_request` (src/main/game_80063BA8.c, FUNCTIONAL: its body matches with the D1 amendment of 2026-11-19, but the extent of Player_request_hold_bits
- * under its u8 index is unproven, so the PC body reads the table word through the RAM image; m7-ubfree2fix r1). It steps the two-phase request in the block at D_800987B0 (+0 active, +1 flags, +2 phase, +4/+5 the arguments of func_80053A08) on the first player's record:
+ * under its u8 index is unproven, so the PC body reads the table word through the RAM image; m7-ubfree2fix r1). It steps the two-phase request in the block at D_800987B0 (+0 active, +1 flags, +2 phase, +4/+5 the arguments of Moji_start_stage_message) on the first player's record:
  *   - active byte 0 (a signed lb): nothing happens; phase (a signed lb) 0 / 1 / 2 / 3 select the four steps, any other value does nothing;
- *   - phase 0: record +9 = 0x10, +0xA = 0, +0x184 = 0 (a word), +0x44D = 0, phase = 1, func_80053A08(+4, +5), then +0x449 = 1 when flag 0x10;
- *   - phase 2: +0x184 = 0, +0x44D = 0, phase = 3, func_80053A08(+4, +5);
+ *   - phase 0: record +9 = 0x10, +0xA = 0, +0x184 = 0 (a word), +0x44D = 0, phase = 1, Moji_start_stage_message(+4, +5), then +0x449 = 1 when flag 0x10;
+ *   - phase 2: +0x184 = 0, +0x44D = 0, phase = 3, Moji_start_stage_message(+4, +5);
  *   - phase 1 / 3: bit 1 of record +0 is cleared when flag 1 else set; Moji_work_stop_all when record +9 is 0xB or 0xC; while D_80098A58 & Player_request_hold_bits[+4] holds the request off
  *     nothing more happens (the active byte stays); otherwise phase 1 sets bit 1 again unless flag 4, adds 1 to +0xA when +9 == 0x10 unless flag 8, clears +0x449 on flag 0x10;
  *     phase 3 sets bit 1; both clear the active byte.
@@ -24,7 +24,7 @@
 void Player_step_request(void);
 
 #define Q 0x000987B0u   /* D_800987B0, the request record (16 bytes taken) */
-#define PL 0x000B51B0u  /* D_800B51B0, the first player's record */
+#define PL 0x000B51B0u  /* Player_work, the first player's record */
 #define PLN 0x5F4u      /* its size */
 #define MASK 0x00098A58u /* D_80098A58 */
 #define TBL 0x0008DD54u /* Player_request_hold_bits, one word per request */

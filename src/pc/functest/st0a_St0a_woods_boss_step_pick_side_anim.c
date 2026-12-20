@@ -7,7 +7,7 @@
  *     windows (base1 = (the signed halfword +0x56 + 0x400) & 0xFFF, width 0x400; base2 = the signed halfword D_800B5206 (Player_work + 0x56), width 0x800, which contains every
  *     distance): inside -> +0xAC = 6, flags (+0x440) |= 0x40, &= ~0x20; outside -> +0xAC = 7, |= 0x20, &= ~0x40; then Sound_queue_command_at (real) queues the id 0xFC with the
  *     two words at +0x14 (the queue record at Sound_queue_tail: byte 0 = 1, the halfword at +2, the words at +4 and +8, the write end advances by 0x14);
- *   - St0a_woods_boss_update_turn_from_player (returns 1): when D_800B5226 != 0 and D_800B5270 equals the record's emulated address (an emulated address is what that word holds: a stored value, not a
+ *   - St0a_woods_boss_update_turn_from_player (returns 1): when Player_work_carry != 0 and Player_work_carry_addr equals the record's emulated address (an emulated address is what that word holds: a stored value, not a
  *     pointer), Bearing_in_opposed_windows_vec is not called and flags (+0x440) &= ~0x80; else Bearing_in_opposed_windows_vec(record + 0x1C, the halfword +0x484 (base1), 0x400, player + 0x1C, D_800B5206, 0x800)
  *     inside -> flags &= ~0x80, outside -> flags |= 0x80 and the halfword +0x482 = (+0x482 + 0x800) & 0xFFF.
  *
@@ -119,7 +119,7 @@ static int rest_unchanged(void) {
 }
 
 /* One case. which: 0 = St0a_woods_boss_step_pick_side_anim, 1 = St0a_woods_boss_update_turn_from_player. The record gets random bytes, then the fields under test. cond (St0a_woods_boss_update_turn_from_player): 0 neither of the two skip conditions,
- * 1 both (D_800B5226 != 0 and D_800B5270 == the record's emulated address: no call), 2 only D_800B5226, 3 only D_800B5270. want: the literal verdict of the window or -1. */
+ * 1 both (Player_work_carry != 0 and Player_work_carry_addr == the record's emulated address: no call), 2 only Player_work_carry, 3 only Player_work_carry_addr. want: the literal verdict of the window or -1. */
 static void run_case(const char *tag, int which, s32 ax, s32 az, s32 bx, s32 bz, s32 f56, u32 f484, s32 pl56, int cond, int want, int full) {
     u32 i, q0 = QBASE + (rng() % 8) * 0x14;
     s32 t, base1, ret = 1, inside, exp_calls;

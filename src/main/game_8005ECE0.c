@@ -23,7 +23,7 @@ extern u32 D_80098934[]; /* address of the display buffer; extent unknown, incom
 #include "taskrec.h"
 #include "sndseq.h"
 
-/* The START screen's gauge and count, each read in place at every use through a view of the object that holds it (the player's record D_800B51B0, Game_work D_800C1B10): the
+/* The START screen's gauge and count, each read in place at every use through a view of the object that holds it (the player's record Player_work, Game_work Game_work): the
  * original (this unit is -G0) loads the address of each with its own `lui` at every access, which a struct member of a global gives and an element of an array of its own
  * (Player_life_max and the like) does not (cc1 keeps the array's address in a register). The asm names the three Player_life, Player_life_max and Game_start_count. */
 typedef struct {
@@ -31,9 +31,9 @@ typedef struct {
     u8 start_count; /* 0x7C, the count shown on the START screen (Game_start_count) */
 } GAME_WORK_START;
 PS1_LAYOUT(GAME_WORK_START, 0x7D);
-#define PLAYER_LIFE (((PL_WORK *)D_800B51B0)->life)
-#define PLAYER_LIFE_MAX (((PL_WORK *)D_800B51B0)->life_max)
-#define START_COUNT (((GAME_WORK_START *)D_800C1B10)->start_count)
+#define PLAYER_LIFE (((PL_WORK *)Player_work)->life)
+#define PLAYER_LIFE_MAX (((PL_WORK *)Player_work)->life_max)
+#define START_COUNT (((GAME_WORK_START *)Game_work)->start_count)
 
 extern u32 Moji_choice_word; /* the pad word of the START screen's choices (bits 0x10000, 0x40000, 0x80000 are tested; the low byte is the choice the third step stores) */
 
@@ -84,7 +84,7 @@ s32 Start_cancel_check(void);
  * Steps 5–6 wait for the window and return to the list, clearing the spent item
  * flag in step 6. Step 7 waits for the CD and clears the menu state. */
 s32 Start_choice_list_step(u32 *state_word) {
-    u8 *player = D_800B51B0;
+    u8 *player = Player_work;
 
     switch ((s8)ST(1)) {
     case 0:
@@ -527,7 +527,7 @@ s32 Start_choice_find_support_destination(u8 *game);
  * Replies use START_TEXT entries 0x4C to 0x4F. On acceptance, save the old stage choices,
  * install the destination stage and area, then enter Support_screen_state at sub-step 2. */
 void Start_choice_open_support(u32 *state_word) {
-    u8 *game = (u8 *)D_800C1B10; /* PS1-layout: Game_work as bytes */
+    u8 *game = (u8 *)Game_work; /* PS1-layout: Game_work as bytes */
 
     switch ((s8)ST(2)) {
     case 0:
@@ -581,7 +581,7 @@ void Start_choice_open_support(u32 *state_word) {
         Music_request_area_sequence_change();
         Stage_main_step();
         Stage_enter_selected_area();
-        D_800C1B10[0] = 5;
+        Game_work[0] = 5;
         D_800C1B11 = 2;
         break;
     }
@@ -846,7 +846,7 @@ extern u8 Start_choice_index;
 /* FAKEMATCH(D12, narrow-latch, edited body): identical effect calls keep pl in s1 (F2, 2026-11-18); the register-only u16 position copies a u8, range 0..255 (P-Q1, 2026-11-29). */
 s32 Start_down_menu_step(u32 *state_word) {
     u32 list_pos;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u32 pad = Pad_state_port1_edge[0];
     s32 flags;
 
@@ -1026,7 +1026,7 @@ s32 Start_pad_layout_step(u32 *state_word) {
                 Sound_queue_command(0x83, 1, 0);
             }
             Moji_work_stop_all();
-            Actor_pad_masks_load((CornerRec *)D_800B51B0, Game_pad_mask_selection[0]);
+            Actor_pad_masks_load((CornerRec *)Player_work, Game_pad_mask_selection[0]);
             Cd_enqueue_6(0x16);
             ST(1)++;
         } else {
@@ -1101,7 +1101,7 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
  * when the saved mode (+0xB) is not the player's current one (+0x170) and clears the player's +0x110. Always returns 1 (the step is done). */
 /* FAKEMATCH(ps1-split, edited body): the snapshot's halfword at +8 and Moji_scenario_short_list's first two bytes are each read with one lhu through PS1_GET_BYTES_HALF (user 2026-11-19, R1); m7-bytepair3's FUNCTIONAL row (docs/hard/hard-m7-bytepair3.md); equiv: src/pc/functest/Start_reset_player_if_changed.c */
 s32 Start_reset_player_if_changed(u8 *snap) {
-    u8 *player = D_800B51B0;
+    u8 *player = Player_work;
 
     /* PS1-layout: the snapshot bytes +8..+0xB */
     if (snap[0xB] != (s8)D_800B5320[0] || PS1_GET_BYTES_HALF(snap + 8) != PS1_GET_BYTES_HALF(Moji_scenario_short_list) /* one lhu each: the snapshot's +8 and the first two list bytes */ || snap[0xA] != Moji_scenario_short_list[2]) {
@@ -1166,7 +1166,7 @@ extern PlOrderRow Buster_part_stat1[], Buster_part_stat2[], Buster_part_stat3[];
  * Moji_cmd_97_choice_select selects this sort from the buster list.
  * Higher values come first and empty slots move to the end. */
 void Buster_sort_parts_by_stat1(u8 *unused_script) {
-    u8 *player = D_800B51B0;
+    u8 *player = Player_work;
     s32 pass;
     s32 slot;
 
@@ -1190,7 +1190,7 @@ void Buster_sort_parts_by_stat1(u8 *unused_script) {
  * Moji_cmd_97_choice_select selects this sort from the buster list.
  * Higher values come first and empty slots move to the end. */
 void Buster_sort_parts_by_stat2(u8 *unused_script) {
-    u8 *player = D_800B51B0;
+    u8 *player = Player_work;
     s32 pass;
     s32 slot;
 
@@ -1214,7 +1214,7 @@ void Buster_sort_parts_by_stat2(u8 *unused_script) {
  * Moji_cmd_97_choice_select selects this sort from the buster list.
  * Higher values come first and empty slots move to the end. */
 void Buster_sort_parts_by_stat3(u8 *unused_script) {
-    u8 *player = D_800B51B0;
+    u8 *player = Player_work;
     s32 pass;
     s32 slot;
 
@@ -1238,7 +1238,7 @@ void Buster_sort_parts_by_stat3(u8 *unused_script) {
  * Moji_cmd_97_choice_select selects this sort from the buster list.
  * Higher values come first and empty slots move to the end. */
 void Buster_sort_parts_by_stat4(u8 *unused_script) {
-    u8 *player = D_800B51B0;
+    u8 *player = Player_work;
     s32 pass;
     s32 slot;
 
@@ -1272,14 +1272,14 @@ void Player_order_swap(u8 *base, s32 i, s32 j) {
  * Sums the equipped parts' levels, with a third slot under scene flag 0x526,
  * and caps each result at 7 in Player_work. */
 void Buster_levels_rebuild(void) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s32 part_count = Sce_flag_test(0x526) != 0 ? 3 : 2;
     s32 part_slot;
 
-    ((PL_WORK *)D_800B51B0)->f4F4.f4FC = 0;
-    ((PL_WORK *)D_800B51B0)->f4F4.f4FD = 0;
-    ((PL_WORK *)D_800B51B0)->f4F4.f4FE = 0;
-    ((PL_WORK *)D_800B51B0)->f4F4.f4FF = 0;
+    ((PL_WORK *)Player_work)->f4F4.f4FC = 0;
+    ((PL_WORK *)Player_work)->f4F4.f4FD = 0;
+    ((PL_WORK *)Player_work)->f4F4.f4FE = 0;
+    ((PL_WORK *)Player_work)->f4F4.f4FF = 0;
     for (part_slot = 0; part_slot < part_count; part_slot++) {
         s32 part = ((u8 *)player + part_slot)[0x450]; /* PS1-layout: the picked part of player part_slot */
 
@@ -1312,7 +1312,7 @@ extern u8 Start_choice_index, Start_preview_part;
  * Flag 0x526 adds the third slot. The window and pad state determine whether the preview
  * uses the equipped part, the highlighted part, or an empty slot. */
 void Start_buster_bars_sum(u32 *state_word) {
-    u8 *players = D_800B51B0;
+    u8 *players = Player_work;
     s32 part_slot;
     s32 part;
     s32 slot_count = Sce_flag_test(0x526) != 0 ? 3 : 2;
@@ -1415,7 +1415,7 @@ extern u8 D_8008D7E8[]; /* the table Start_bar_table_column_1 starts at +4 of: r
  * A table value of 0xFF marks that bar empty and uses width 0x58.
  * A negative slot clears the targets and empty flags before blending. */
 void Start_load_bar_targets(u32 *state_word, s32 selected_slot) {
-    u8 *player = D_800B51B0;
+    u8 *player = Player_work;
     u16 *row_index;
     u8 *picks;
     u8 *bar_table;
@@ -1720,7 +1720,7 @@ void Start_weapon_charge_draw(s32 slot_index) {
     u32 *p = PS1_P(u32, *prim_slot);
     u32 *head = p;
     s32 charge = Player_weapon_charge[slot_index * 4];
-    s32 charge_limit = Weapon_get_slot_max_charge(D_800B51B0, slot_index);
+    s32 charge_limit = Weapon_get_slot_max_charge(Player_work, slot_index);
     u32 *digits;
     u32 *disp_slot;
     /* unused: sizes the original's 56 B frame (the frame-pad device above; the same slot in Hud_draw_weapon_gauge's and Cd_state_read_chunks' asm) */

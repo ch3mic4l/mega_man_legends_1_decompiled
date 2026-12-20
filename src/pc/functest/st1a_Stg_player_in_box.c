@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
 /* Equivalence test of the FAKEMATCH(narrow-latch) `Stg_player_in_box` of the st1a overlay (src/ovl/st1a/text_8012B97C.c; the C symbol of the PC build is st1a__Stg_player_in_box): a box test of the player's
  * position against the four bytes of a blob (a1). The asm (Stg_player_in_box.s of the matching build's split), step by step:
- *   - v1 = lhu D_800B51C4 [the player's x]; a0 = lbu 0(a1), then a0 = (a0 << 24) >> 24 arithmetic [signed byte b0]; v1 = (v1 << 16) >> 25 arithmetic [= the signed halfword >> 9];
+ *   - v1 = lhu Player_work_pos [the player's x]; a0 = lbu 0(a1), then a0 = (a0 << 24) >> 24 arithmetic [signed byte b0]; v1 = (v1 << 16) >> 25 arithmetic [= the signed halfword >> 9];
  *     v1 = (v1 - a0) & 0xFFFF; a0 = lbu 2(a1) [b2]; v1 = v1 < a0 (unsigned); when v1 is 0 the result v0 is 0 and the function returns;
  *   - else v0 = lhu D_800B51C8 [the player's z]; v1 = signed byte lbu 1(a1) [b1]; v0 = ((v0 << 16) >> 25) - b1, & 0xFFFF; v1 = lbu 3(a1) [b3]; v0 = v0 < v1 (unsigned).
  * So the result is 1 or 0, nothing is stored (the function is a leaf with no frame), a0 is unused.
@@ -25,7 +25,7 @@
 typedef struct { u8 b[4]; } StgBlob4;
 s32 st1a__Stg_player_in_box(StgRec *arg0, StgBlob4 *arg1);
 
-#define O_X 0x000B51C4u /* D_800B51C4 */
+#define O_X 0x000B51C4u /* Player_work_pos */
 #define O_Z 0x000B51C8u /* D_800B51C8 */
 #define O_BLOB 0x001F0000u
 #define O_REC 0x001F0100u

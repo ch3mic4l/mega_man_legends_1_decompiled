@@ -3,20 +3,20 @@
  * PC build is st1a__Stg_boss_step_release_linked_object; m7-demfunc1). The expectation comes from the original asm (Stg_boss_step_release_linked_object.s of
  * the matching build's split, 0x1C4 bytes, jump table jtbl_801004B8), read instruction by instruction; s1 = record + 0x440 (the sub-record), state = byte +0xA:
  *
- *   - state 0 or 9 and above (sltiu 9): the 8 bytes at D_800B51C4 to s1 (lwl/lwr, both words loaded first); byte +0xA = (loaded again) + 1;
- *   - 1: v = func_80031BEC(rec + 0x14, s1, halfword +0x56 & 0xFFF, 0x80); v != 0: halfword +0x56 = (loaded after the call) + v, done; v == 0: halfword s1+0x98
+ *   - state 0 or 9 and above (sltiu 9): the 8 bytes at Player_work_pos to s1 (lwl/lwr, both words loaded first); byte +0xA = (loaded again) + 1;
+ *   - 1: v = Bearing_step_yaw(rec + 0x14, s1, halfword +0x56 & 0xFFF, 0x80); v != 0: halfword +0x56 = (loaded after the call) + v, done; v == 0: halfword s1+0x98
  *     = 1, byte s1+0x9A = 0xF, byte s1+0x9B = 0, byte +0xA += 1, then o = Pool_take_class60_actor(); o != 0: word s1+0xD8 = o, byte o+0 = 1, byte o+3 = 1, byte o+2 = 0x33,
  *     word o+0xB8 = &D_800B5558, word o+0xD4 = rec;
- *   - 2: v = func_80031BEC(rec + 0x14, &D_800B51C4, halfword +0x56 & 0xFFF, 0x80); halfword +0x56 = (loaded after the call) + v; signed byte +0xA7 (lb) < 0:
+ *   - 2: v = Bearing_step_yaw(rec + 0x14, &Player_work_pos, halfword +0x56 & 0xFFF, 0x80); halfword +0x56 = (loaded after the call) + v; signed byte +0xA7 (lb) < 0:
  *     s1+0x98 = 1, s1+0x9A = 0x10, s1+0x9B = 0, byte +0xA += 1;
  *   - 3: byte +0xA4 == 9: Sound_queue_command_at(0x1FD, rec + 0x14), then byte (word s1+0xD8, loaded after the call)+0xC = 1; then +0xA7 < 0: s1+0x98 = 1, s1+0x9A = 0,
  *     s1+0x9B = 0, byte +0xA += 1;
  *   - 4: byte +9 = 1, byte +0xA = 0, byte +0xB = 0;  5..8: nothing.
  *
- * The three callees are recording doubles through their own hooks (wraps.h: ft_hook_func_80031BEC, ft_hook_Pool_take_class60_actor, ft_hook_Sound_queue_command_at), each call
+ * The three callees are recording doubles through their own hooks (wraps.h: ft_hook_Bearing_step_yaw, ft_hook_Pool_take_class60_actor, ft_hook_Sound_queue_command_at), each call
  * logged with its arguments and a snapshot of the record and sub-record at the call; the turn double returns a scripted step and may rewrite +0x56 (so the
  * halfword must be loaded again after the call; only in state 1, where the C sequences the call first: state 2's `f56 = f56 + call` leaves the order to the
- * compiler, which is sound because the real func_80031BEC (src/main/game_80031618.c) writes no memory); the allocation double returns a scripted object (or none), also one lying on s1+0xD8; the sound double may
+ * compiler, which is sound because the real Bearing_step_yaw (src/main/game_80031618.c) writes no memory); the allocation double returns a scripted object (or none), also one lying on s1+0xD8; the sound double may
  * repoint s1+0xD8 (so the word must be loaded after it). Two independent expectations: literal rows (by hand) and `model()`, the asm in its order over an
  * image of ps1ram, for a seeded sweep over every state 0..255; model-only controls (`g_wrong` 1..14) must each be rejected. ps1ram and the scratchpad are
  * restored at the end and checked byte for byte. */
@@ -34,7 +34,7 @@
 
 void st1a__Stg_boss_step_release_linked_object(StgRec *record);
 
-#define P51C4 0x000B51C4u /* D_800B51C4: the player's position */
+#define P51C4 0x000B51C4u /* Player_work_pos: the player's position */
 #define P5558 0x000B5558u /* D_800B5558 */
 #define REC_A 0x001C0000u /* the records */
 #define OBJ_A 0x001A0000u /* the allocated objects and the s1+0xD8 targets */
@@ -317,7 +317,7 @@ void functest_st1a_Stg_boss_step_release_linked_object(void) {
 
     memcpy(saved, ps1ram, PS1_RAM_SIZE);
     memcpy(ssaved, g_scratch, PS1_SCRATCH_SIZE);
-    ft_hook_func_80031BEC = h_turn;
+    ft_hook_Bearing_step_yaw = h_turn;
     ft_hook_Pool_take_class60_actor = h_alloc;
     ft_hook_Sound_queue_command_at = h_sound;
 
@@ -452,7 +452,7 @@ void functest_st1a_Stg_boss_step_release_linked_object(void) {
         FT_CHECK(rejected > 0);
     }
 
-    ft_hook_func_80031BEC = NULL;
+    ft_hook_Bearing_step_yaw = NULL;
     ft_hook_Pool_take_class60_actor = NULL;
     ft_hook_Sound_queue_command_at = NULL;
     memcpy(ps1ram, saved, PS1_RAM_SIZE);

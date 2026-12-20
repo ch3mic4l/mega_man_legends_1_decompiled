@@ -9,10 +9,10 @@
  *     fx+0 := 1, fx+2 := 0xF, fx+3 := 4, fx+0xC := 0, the halfwords fx+0x1C / 0x1E / 0x20 := r+0x90 / 0x92 / 0x94, r+0xE := 2;
  *   - the halfwords r+0x90 / 0x92 / 0x94 := r+0x14 / 0x16 / 0x18 (the position the move just made);
  *   - the hit section, always: Contact_probe_actor(r); when it returns nonzero or the word r+0x9C has bit 0x02000000: r+0x8 := 4, r+0x96 := 0, r+0x97 := 0x40; else when r+0 & 1:
- *     func_800341BC(r+0x14, lhu r+0x98 + 0x10, 0, 0xA000, lbu r+1, r+0x9C, (lb r+0xD) | 0x08000000, 0, 0x80); finally the word r+0x9C := 0.
+ *     Nearobj_append_single(r+0x14, lhu r+0x98 + 0x10, 0, 0xA000, lbu r+1, r+0x9C, (lb r+0xD) | 0x08000000, 0, 0x80); finally the word r+0x9C := 0.
  *
  * Every callee is a **recording double** (wraps.h; test doubles of pc_functest only): Math_round_fixed_to_s16 through the generic hook (FTG_30150), Pool_defer_class60_free through ft_hook_pool (FTP_18D8), Pool_take_small_effect
- * through ft_hook_debris (FTG_31618), Contact_probe_actor through ft_hook_Contact_probe_actor (wraps.c, added with this test) and func_800341BC through ft_hook_func_800341BC. A double logs one entry at its call: the
+ * through ft_hook_debris (FTG_31618), Contact_probe_actor through ft_hook_Contact_probe_actor (wraps.c, added with this test) and Nearobj_append_single through ft_hook_Nearobj_append_single. A double logs one entry at its call: the
  * callee, its arguments (a pointer as the RAM offset it points to) and a snapshot of the record (0xA0 bytes), then applies the case's scripted effect (Math_round_fixed_to_s16 writes the case's three position
  * halfwords at r+0x14; Pool_take_small_effect returns the case's fx record or NULL; Contact_probe_actor returns the case's value).
  *
@@ -421,13 +421,13 @@ static int run(const Case *cs, const Lit *lit, unsigned seen[F_NFLAW]) {
     ft_hook_pool = pool_hook;
     ft_hook_debris = debris_hook;
     ft_hook_Contact_probe_actor = hit_hook;
-    ft_hook_func_800341BC = fx_hook;
+    ft_hook_Nearobj_append_single = fx_hook;
     st1a__Stg_enemy_shot_fly_aimed((StgRec *)(ps1ram + cs->rec));
     ft_gen_hook = NULL;
     ft_hook_pool = NULL;
     ft_hook_debris = NULL;
     ft_hook_Contact_probe_actor = NULL;
-    ft_hook_func_800341BC = NULL;
+    ft_hook_Nearobj_append_single = NULL;
     if (!same_log(cs->name, &c_log, &m_log))
         ok = 0;
     if (memcmp(ps1ram, m_ram, PS1_RAM_SIZE) != 0) {

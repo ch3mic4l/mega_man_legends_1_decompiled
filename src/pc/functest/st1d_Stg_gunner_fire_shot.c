@@ -18,7 +18,7 @@
 #include <string.h>
 
 void st1d__Stg_gunner_fire_shot(StgRec *rec, s32 mode);
-extern u8 D_800B51B0[];
+extern u8 Player_work[];
 
 #define REC 0x001F0000u
 #define REC_LEN 0x400u
@@ -47,7 +47,7 @@ void functest_st1d_Stg_gunner_fire_shot(void) {
     unsigned m, nib, none;
     memcpy(rec_saved, ps1ram + REC, REC_LEN);
     memcpy(shot_saved, ps1ram + SHOT, SHOT_LEN);
-    memcpy(pl_saved, D_800B51B0, sizeof(pl_saved));
+    memcpy(pl_saved, Player_work, sizeof(pl_saved));
     ft_hook_Pool_take_class60_actor = fake_alloc;
     ft_hook_Sound_queue_command_at = fake_sound;
     ft_hook_Position_add_rotated_offset = fake_posmove;
@@ -60,7 +60,7 @@ void functest_st1d_Stg_gunner_fire_shot(void) {
         unsigned n;
         for (n = 0; n < REC_LEN; n++) ps1ram[REC + n] = (u8)(n * 7 + m);
         for (n = 0; n < SHOT_LEN; n++) shot[n] = (u8)(0xA5 ^ n);
-        memset(D_800B51B0, 0, sizeof(pl_saved));
+        memset(Player_work, 0, sizeof(pl_saved));
         rec->f03 = (u8)(0x30 | nib);
         rec->f56 = (s16)(0x123 * (m + 1));
         rec->f80 = 0x40000;
@@ -86,7 +86,7 @@ void functest_st1d_Stg_gunner_fire_shot(void) {
         FT_CHECK(w32(shot + 0x20) == (s32)((u32)(u16)h16(shot + 0x16) << 16)); /* PS1-layout */
         FT_CHECK(w32(shot + 0x24) == (s32)((u32)(u16)h16(shot + 0x18) << 16)); /* PS1-layout */
         FT_CHECK(g_aims == (alt ? 1u : 0u));
-        if (alt) FT_CHECK(g_aim_rec == shot && g_aim_pl == (PL_WORK *)D_800B51B0 && g_aim_a == 0x14 && g_aim_b == 0 && g_aim_c == 0xFF);
+        if (alt) FT_CHECK(g_aim_rec == shot && g_aim_pl == (PL_WORK *)Player_work && g_aim_a == 0x14 && g_aim_b == 0 && g_aim_c == 0xFF);
     }
     ft_hook_Pool_take_class60_actor = NULL;
     ft_hook_Sound_queue_command_at = NULL;
@@ -94,5 +94,5 @@ void functest_st1d_Stg_gunner_fire_shot(void) {
     ft_hook_Math_aim_at_target_with_lead = NULL;
     memcpy(ps1ram + REC, rec_saved, REC_LEN);
     memcpy(ps1ram + SHOT, shot_saved, SHOT_LEN);
-    memcpy(D_800B51B0, pl_saved, sizeof(pl_saved));
+    memcpy(Player_work, pl_saved, sizeof(pl_saved));
 }

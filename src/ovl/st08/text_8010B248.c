@@ -21,15 +21,15 @@
 #include "bearing.h"
 #include "mojislot.h"
 #include "stage_id.h"
-extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
-s32 func_80048E6C(u8 *arg0);
+extern s16 Player_work_pos[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
+s32 Record_height_probe(u8 *arg0);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u16 Game_stage;
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
-extern s8 D_800C1B10[];
+s32 Moji_start_stage_message(s32, s32);
+extern s8 Game_work[];
 void Stg_update_score_scene(void *arg0);
 void Pool_defer_class60_free(u8 *arg0);
 void Pool_defer_class20_free(u8 *arg0);
@@ -113,17 +113,17 @@ extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 extern s16 D_800B5206[];
 extern u8 D_800B526D;
-extern s32 D_800B55D8;
+extern s32 Player_work_saved_fix;
 extern s32 D_800B55DC;
 extern s32 D_800B55E0;
-extern u16 D_800B55E8;
+extern u16 Player_work_saved_pos;
 extern u16 D_800B55EA;
 extern u16 D_800B55EC;
-extern s16 D_800B55F0;
+extern s16 Player_work_saved_rot;
 extern u16 D_800B55F2;
 extern s16 D_800B55F4;
 extern s8 D_80118514;
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Stg_setup_painter_scene(StgRec *arg0);
 extern u32 St08_painter_scene_phases[];
 void Stg_dispatch_f04_b(StgRec *arg0);
@@ -220,7 +220,7 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 void Table_lookup_entry_stage(u8 *, u8 *);
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 void St08_init_react_or_slide_actor(StgRec *arg0);
 extern u32 St08_react_or_slide_states[];
 void Stg_react_or_slide_run(StgRec *arg0);
@@ -239,7 +239,7 @@ void St08_init_fade_message_actor(StgRec *);
 void St08_step_actor_motion_with_fade_message(StgRec *arg0);
 extern u32 St08_introduction_actor_states[];
 typedef void StgFnPA(StgRec *, u32);
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 void Stg_state_dispatch_frame_update_b(ObjHdr *arg0);
 void St08_init_introduction_actor(StgRec *arg0);
 void Stg_leash_obj_wander(StgRec *arg0, u32 arg1);
@@ -256,8 +256,8 @@ typedef struct {
 PS1_LAYOUT(StgPoolSlot0, 0x3C0);
 extern StgPoolSlot0 D_8009F108[];
 StgPoolSlot0 *St08_find_actor_kind_50(void);
-void func_80032488(void *rec);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_tick_b(void *rec);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void St08_step_painter_move_and_anim(StgRec *arg0);
 extern u32 St08_painter_mode1_states[];
 void Stg_animated_object_mode1_run(StgRec *arg0);
@@ -270,7 +270,7 @@ void Stg_walker_enter_step(StgRec *arg0);
 extern u32 St08_track_actor_handlers[];
 void Stg_dispatch_track_actor_state(ObjHdr *arg0);
 void Stg_track_actor_tilt_to_ground(StgRec *, s32);
-void func_80051B68(u8 *, s32, s32, u32);
+void Hit_queue_test(u8 *, s32, s32, u32);
 extern u32 St08_track_actor_mode_handlers[];
 void Stg_track_actor_step(StgRec *arg0);
 void St08_defer_record_10C_free_9B1C(StgRec *arg0);
@@ -328,7 +328,7 @@ void Stg_route_point_event(StgRec *obj) {
         st = obj->state;
         if (st == 0) {
             if (!(D_80098A58 & 0x08000000)) {
-                func_80053A08(0, 0x17);
+                Moji_start_stage_message(0, 0x17);
                 obj->vel_x = 0;
                 obj->state = obj->state + 1;
             }
@@ -338,7 +338,7 @@ void Stg_route_point_event(StgRec *obj) {
                 Cd_enqueue_7_id(0x140006);
             }
         } else if (st == 2) {
-            func_80053A08(0, 0x16);
+            Moji_start_stage_message(0, 0x16);
             obj->state = obj->state + 1;
         } else if (st == 3) {
             if (!(D_80098A58 & 0x08000000)) {
@@ -421,7 +421,7 @@ void Stg_route_point_event(StgRec *obj) {
                 s32 dist;
                 u32 wp;
                 obj->state = obj->state + 1;
-                func_80053A08(0, 0x18);
+                Moji_start_stage_message(0, 0x18);
                 wp = sub->wp;
                 dist = Math_distance_3s16_rec(St08_route_segment_origins + wp * 8, St08_route_segment_origins + 0x10 + wp * 8);
                 sub->dist = dist;
@@ -534,7 +534,7 @@ void Stg_route_actor_check_links(StgRec *rec) {
 
 extern u32 St08_facing_actor_handlers[];
 
-/* Per-frame tail: copies 8 bytes from +0x14 to +0x2C, fix to fix2, f28 to f40 and 8 bytes from +0x54 to +0x5C; calls the handler St08_facing_actor_handlers[f08](rec, f28); builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C scaled by 0x200 on each axis; copies 8 bytes from +0x14 to +0xAC. Mask 1 of f00 -> func_80051B68(rec, 1, -1, 0x20000008); mask 2 -> Shadow_queue_actor(rec, 0x104, 0x200, 1).
+/* Per-frame tail: copies 8 bytes from +0x14 to +0x2C, fix to fix2, f28 to f40 and 8 bytes from +0x54 to +0x5C; calls the handler St08_facing_actor_handlers[f08](rec, f28); builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C scaled by 0x200 on each axis; copies 8 bytes from +0x14 to +0xAC. Mask 1 of f00 -> Hit_queue_test(rec, 1, -1, 0x20000008); mask 2 -> Shadow_queue_actor(rec, 0x104, 0x200, 1).
  * Kind 1 of the two-entry kind table St08_route_and_facing_actor_subtypes (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
 void Stg_facing_actor_run(StgFx *obj) {
     VECTOR scale;
@@ -563,7 +563,7 @@ void Stg_facing_actor_run(StgFx *obj) {
     ScaleMatrix(m, &scale);
     *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)((u8 *)obj + 0x14);
     if (((StgRec *)obj)->f00 & 1) {
-        func_80051B68((u8 *)obj, 1, -1, 0x20000008U);
+        Hit_queue_test((u8 *)obj, 1, -1, 0x20000008U);
     }
     if (((StgRec *)obj)->f00 & 2) {
         Shadow_queue_actor((u8 *)obj, 0x104, 0x200, 1);
@@ -631,7 +631,7 @@ void Stg_facing_check(StgRec *obj, u32 unused_arg) { /* unused_arg is unused: th
             if (D_800B5334 == PS1_A(obj)) {
                 D_800B5334 = 0;
                 if (((((((u16)D_800B5206[0] & 0xFFF) - (*(u16 *)((u8 *)obj + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
-                    Player_post_request((s32)PS1_A(D_800B51B0), 0, 0, 0xD2);
+                    Player_post_request((s32)PS1_A(Player_work), 0, 0, 0xD2);
                     obj->state = 1;
                 }
             }
@@ -661,7 +661,7 @@ void Stg_facing_check(StgRec *obj, u32 unused_arg) { /* unused_arg is unused: th
 /* State byte. 0: state = 1, clears the words at +0x44 and +0x48 and falls into 1. 1: when player f184 is this record it calls Player_post_request(&pos, 0, 0, f0C) and state++ (the case returns either way). 2: when D_800987B0[0] is 0 state = 1.
  * Slot 3 of the facing actor's f08 table (the second entry of St08_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u8 st = rec->state; /* a byte: as u32 or s32 the match breaks (9 differing lines) */
     s32 st32 = st;
 
@@ -705,13 +705,13 @@ void Stg_fx_matrix_build(StgFx *fx, s16 factor) {
 }
 
 
-/* Copies 8 bytes from +0x14 to a local and calls func_800341BC(&local, 0x1E, 0, 0x8000, f01, rec + 0xBC, 0x0C800000, 0x800000, 0x80), then clears the word at +0xBC. */
+/* Copies 8 bytes from +0x14 to a local and calls Nearobj_append_single(&local, 0x1E, 0, 0x8000, f01, rec + 0xBC, 0x0C800000, 0x800000, 0x80), then clears the word at +0xBC. */
 void St08_add_struck_object_near_entry(StgRec *r) {
     Bytes8 buf;
 
     /* PS1-layout: +0x14, +0xBC */
     buf = *(Bytes8 *)((u8 *)r + 0x14);
-    func_800341BC((u8 *)&buf, 0x1E, 0, 0x8000, r->f01, (u8 *)r + 0xBC, 0x0C800000, 0x800000, 0x80);
+    Nearobj_append_single((u8 *)&buf, 0x1E, 0, 0x8000, r->f01, (u8 *)r + 0xBC, 0x0C800000, 0x800000, 0x80);
     STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
 }
 
@@ -780,7 +780,7 @@ void Stg_react_with_periodic_effect(StgRec *rec) {
             }
         }
         D_800C4C53 = 0;
-        bearing = Bearing_between_svec((SVECTOR *)&((StgMove *)rec)->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos);
+        bearing = Bearing_between_svec((SVECTOR *)&((StgMove *)rec)->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos);
         rec->vel_x = (u32)(rsin(bearing) * 0x19) >> 0xB;
         rec->vel_y = -0x10;
         rec->vel_z = (u32)(rcos(bearing) * 0xF) >> 9;
@@ -893,13 +893,13 @@ void St08_build_thrown_object_matrix(StgRec *r) {
 /* The two bytes the original's rodata carries after the 6-byte initialiser of sc (the word's tail): emitted here, right behind it. */
 const u16 D_801001DE = 0x673A;
 
-/* Copies 8 bytes from +0x14 to a local and calls func_800341BC(&local, 0x78 - f0D * 0x1E, 0, 0x8000, f01, rec + 0xBC, 0x04880000, 0x800000, 0x80), then clears the word at +0xBC. */
+/* Copies 8 bytes from +0x14 to a local and calls Nearobj_append_single(&local, 0x78 - f0D * 0x1E, 0, 0x8000, f01, rec + 0xBC, 0x04880000, 0x800000, 0x80), then clears the word at +0xBC. */
 void St08_add_thrown_object_near_entry(StgRec *r) {
     u8 buf[8];
 
     /* PS1-layout: +0x14, +0xBC */
     *(StgBytes8 *)buf = *(StgBytes8 *)((u8 *)r + 0x14);
-    func_800341BC(buf, 0x78 - r->f0D * 0x1E, 0, 0x8000, r->f01, (u8 *)r + 0xBC, 0x04880000, 0x800000, 0x80);
+    Nearobj_append_single(buf, 0x78 - r->f0D * 0x1E, 0, 0x8000, r->f01, (u8 *)r + 0xBC, 0x04880000, 0x800000, 0x80);
     STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
 }
 
@@ -986,12 +986,12 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
     flags = ((St08ModelRec *)thrown)->hit_flags;
     if (flags & 0x20000000) {
         thrown->fCC = (rand() & 3) * 10 + 300;
-        bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)D_800B51C4);
+        bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)Player_work_pos);
         thrown->vel_x = (u32)(rsin(bearing) * thrown->fCC) >> 12;
         thrown->vel_z = (u32)(rcos(bearing) * thrown->fCC) >> 12;
         thrown->f0E = 1;
     } else if (flags & 0x02000000) {
-        bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)D_800B51C4);
+        bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)Player_work_pos);
         thrown->vel_x = (u32)(rsin(bearing) * thrown->fCC) >> 12;
         thrown->vel_z = (u32)(rcos(bearing) * thrown->fCC) >> 12;
         thrown->f0E = 1;
@@ -1006,7 +1006,7 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
                 ((StgRec *)near_obj)->f0C += 1;
             } else {
                 *(s32 *)(near_obj + 0x48) += 0x1E; /* PS1-layout */
-                func_80053A08(4, 0x2C);
+                Moji_start_stage_message(4, 0x2C);
             }
             Pool_defer_class60_free((u8 *)thrown);
             return;
@@ -1014,7 +1014,7 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
         thrown->f0D++;
         thrown->f0E = 1;
         thrown->f78 = PS1_A(D_801140D0) + thrown->f0D * 0xC;
-        bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)D_800B51C4);
+        bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)Player_work_pos);
         thrown->vel_x = (u32)(rsin(bearing + 0x400) * thrown->fCC) >> 12;
         thrown->vel_z = (u32)(rcos(bearing + 0x400) * thrown->fCC) >> 12;
         Stg_spawn_trial_split_object(thrown, bearing);
@@ -1030,7 +1030,7 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
     ((StgMove *)thrown)->fix.z = (s32)((u32)((StgMove *)thrown)->fix.z + ((u32)(s32)thrown->vel_z << 12));
     ((StgMove *)thrown)->fix.y = (s32)((u32)((StgMove *)thrown)->fix.y + ((u32)(s32)thrown->vel_y << 12));
     Math_round_fixed_to_s16(((StgMotionArr *)thrown)->fix.values, ((StgMotionArr *)thrown)->pos.values);
-    hit = func_8004B414((u8 *)thrown);
+    hit = Contact_move_actor((u8 *)thrown);
     if (hit != 0) {
         thrown->f0E = 1;
         Contact_reflect_speed((SVECTOR *)((u8 *)thrown + 0x44), hit); /* PS1-layout */
@@ -1042,12 +1042,12 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
 
 extern u32 St08_trial_thrown_object_handlers[];
 
-/* A handler of the table St08_trial_thrown_object_handlers: the record and the object of its near-object id (func_80036294). */
+/* A handler of the table St08_trial_thrown_object_handlers: the record and the object of its near-object id (Nearobj_lookup_id). */
 typedef void StgObjFn(StgRec *, u8 *);
 
 /* ObjCallR handler (objhdr.h): no result. */
 void St08_run_trial_thrown_object(ObjHdr *h) {
-    PS1_FN(StgObjFn, St08_trial_thrown_object_handlers[((StgRec *)h)->f08])((StgRec *)h, func_80036294(((StgRec *)h)->f0F));
+    PS1_FN(StgObjFn, St08_trial_thrown_object_handlers[((StgRec *)h)->f08])((StgRec *)h, Nearobj_lookup_id(((StgRec *)h)->f0F));
 }
 
 extern u32 St08_tile_cube_handlers[];
@@ -1140,11 +1140,11 @@ void Stg_tile_cube_init(StgRec *r) {
 }
 
 s32 Map_cell_tile(s16 *);
-/* When Map_cell_tile of the record's f38 position equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is non-zero: f0B = 0x18 and f08++.
+/* When Map_cell_tile of the record's f38 position equals Map_cell_tile(Player_work_pos) and Sce_flag_test(0x7B1) is non-zero: f0B = 0x18 and f08++.
  * Slot 1 of the tile cube's handler table St08_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 set. */
 void Stg_tile_cube_wait_event_set(StgRec *r) {
     s32 a = Map_cell_tile((s16 *)&r->f38);
-    s32 b = Map_cell_tile(D_800B51C4);
+    s32 b = Map_cell_tile(Player_work_pos);
 
     if (a == b && Sce_flag_test(0x7B1) != 0) {
         r->f0B = 0x18;
@@ -1219,13 +1219,13 @@ void Stg_tile_cube_flatten(StgRec *rec) {
     FADE->f08++;
 }
 
-/* When Map_cell_tile of the record's f38 position equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is zero: f0B = 0 and f08++.
+/* When Map_cell_tile of the record's f38 position equals Map_cell_tile(Player_work_pos) and Sce_flag_test(0x7B1) is zero: f0B = 0 and f08++.
  * Slot 3 of the tile cube's handler table St08_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 clear. */
 void Stg_tile_cube_wait_event_clear(StgRec *r) {
     s32 tile;
 
     tile = Map_cell_tile((s16 *)&r->f38);
-    if ((tile == Map_cell_tile(D_800B51C4)) && (Sce_flag_test(0x7B1U) == 0)) {
+    if ((tile == Map_cell_tile(Player_work_pos)) && (Sce_flag_test(0x7B1U) == 0)) {
         r->f0B = 0;
         r->f08 =  (r->f08 + 1);
     }
@@ -1279,17 +1279,17 @@ void Stg_idle_tile_cube_6(StgRec *r) {}
 
 extern u32 St08_event_object_handlers[];
 
-/* Calls func_80051B68(rec, 7, 0, 0) and the handler St08_event_object_handlers[f08](rec); copies 8 bytes from +0x38 to a local, lowers its halfword at byte 2 by 0x50, calls func_800341BC(&local, 0x64, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80) and clears the word at +0x48. */
+/* Calls Hit_queue_test(rec, 7, 0, 0) and the handler St08_event_object_handlers[f08](rec); copies 8 bytes from +0x38 to a local, lowers its halfword at byte 2 by 0x50, calls Nearobj_append_single(&local, 0x64, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80) and clears the word at +0x48. */
 void Stg_step_and_queue_near_entry(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     u8 buf[8];
 
-    func_80051B68((u8 *)rec, 7, 0, 0U);
+    Hit_queue_test((u8 *)rec, 7, 0, 0U);
     PS1_FN(StgFn, St08_event_object_handlers[rec->f08])(rec);
     *(StgBytes8 *)buf = *(StgBytes8 *)((u8 *)rec + 0x38);
     *(u16 *)&buf[2] -= 0x50;
-    func_800341BC(buf, 0x64, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80);
+    Nearobj_append_single(buf, 0x64, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80);
     STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
 }
 
@@ -1371,7 +1371,7 @@ u8 Stg_player_in_reach(StgRec *arg0, StgRec *pl);
 s32 Stg_selected_react(StgRec *arg0);
 /* When Stg_player_in_reach(rec, player) is non-zero: f08++ if Stg_selected_react(rec) is non-zero, and when the word at +0x48 has mask 0x20000000, f09 = 3, state = 0 and f08++. Independently, when the word at +0x48 is negative: f09 = 3, state = 0x1E, f0C |= 8, f08++. */
 void Stg_event_object_wait_trigger(StgRec *r) {
-    if (Stg_player_in_reach(r, (StgRec *)D_800B51B0) != 0) {
+    if (Stg_player_in_reach(r, (StgRec *)Player_work) != 0) {
         if (Stg_selected_react(r) != 0) {
             r->f08 = r->f08 + 1;
         }
@@ -1403,7 +1403,7 @@ extern s32 Moji_script_table[];
 /* Holds the player (f09 0x10) and calls Moji_start_slot_message with Moji_script_table[f0B]; once D_80098A58 mask 0x08000000 is clear and
  * Camera_is_blending() is 0, releases the player and sets f08 1. Player f09 0xB or 0xC aborts it (Moji_work_stop_all). */
 void Stg_message_event_step(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (r->state) {
     case 0:
@@ -1451,9 +1451,9 @@ extern u32 D_8008CE3C;
 /* The paid heal event: shows the message Moji_script_table[f0B]; when the low byte of D_80098A58 (the choice) is 0,
  * Game_zenny_cannot_pay(-0xA) < 0 (too few zenny) shows D_8008CE08, otherwise Game_zenny_add(-0xA, 0, 0) pays 10 zenny and
  * case 8 calls Player_change_life(pl->life_max, 0), which refills the life to life_max, and Stg_flag_681_set(f0D, 2).
- * State machine on the player (D_800B51B0: f09 is set with byte +0xA = 0 in cases 0, 4, 8, 10 and 21). 0: f09 = 0x10. 1: Moji_start_slot_message(0, Moji_script_table[f0B], -1). 2: once D_80098A58 mask 0x08000000 is clear, state 3 if its low byte is 0, else 0x14. 3: Game_zenny_cannot_pay(-0xA) < 0 -> Moji_start_slot_message(0, D_8008CE08, -1) and state 0x14; else Game_zenny_add(-0xA, 0, 0), f0E = 0x10. 4: f09 = 0x11. 5: when player fA7 < 0, f0E = 0x10. 6: counts f0E down, then Sound_queue_command_at(0x13E, &f38) and f0E = 0x10. 7: counts f0E down, then Moji_start_slot_message(0, D_8008CE00, -1). 8: when the mask is clear: f09 = 0x14, Moji_start_slot_message(0, D_8008CE04, -1), Sound_queue_command_at(0x13F, &f38), Player_change_life(player fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2). 9: waits for fA7 < 0. 10: when the mask is clear: Moji_start_slot_message(0, D_8008CE3C, -1), f09 = 0x13. 11: mask clear and fA7 < 0 -> state 0x14. 12 to 19 do nothing. 20: waits for the mask to clear. 21: when Camera_is_blending() is 0: player f09 = 0 and f184 = 0, f08 = 1, f09 = 0, state = 0. Any other state does nothing. After the switch, when player f09 is 0xB or 0xC: Moji_work_stop_all(), f184 = 0, f08 = 1, f09 = 0, state = 0. */
+ * State machine on the player (Player_work: f09 is set with byte +0xA = 0 in cases 0, 4, 8, 10 and 21). 0: f09 = 0x10. 1: Moji_start_slot_message(0, Moji_script_table[f0B], -1). 2: once D_80098A58 mask 0x08000000 is clear, state 3 if its low byte is 0, else 0x14. 3: Game_zenny_cannot_pay(-0xA) < 0 -> Moji_start_slot_message(0, D_8008CE08, -1) and state 0x14; else Game_zenny_add(-0xA, 0, 0), f0E = 0x10. 4: f09 = 0x11. 5: when player fA7 < 0, f0E = 0x10. 6: counts f0E down, then Sound_queue_command_at(0x13E, &f38) and f0E = 0x10. 7: counts f0E down, then Moji_start_slot_message(0, D_8008CE00, -1). 8: when the mask is clear: f09 = 0x14, Moji_start_slot_message(0, D_8008CE04, -1), Sound_queue_command_at(0x13F, &f38), Player_change_life(player fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2). 9: waits for fA7 < 0. 10: when the mask is clear: Moji_start_slot_message(0, D_8008CE3C, -1), f09 = 0x13. 11: mask clear and fA7 < 0 -> state 0x14. 12 to 19 do nothing. 20: waits for the mask to clear. 21: when Camera_is_blending() is 0: player f09 = 0 and f184 = 0, f08 = 1, f09 = 0, state = 0. Any other state does nothing. After the switch, when player f09 is 0xB or 0xC: Moji_work_stop_all(), f184 = 0, f08 = 1, f09 = 0, state = 0. */
 void Stg_paid_heal_event_step(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (r->state) {
     case 0:
@@ -1580,7 +1580,7 @@ void Stg_flags_220_advance(void);
  * Player f09 0xB or 0xC aborts it (Moji_work_stop_all).
  * Slot 3 of the event object's four-entry handler table St08_event_object_mode_handlers. */
 void Stg_chance_event_step(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgRec *p;
     u32 *m;
     StgPos *q;
@@ -1879,17 +1879,17 @@ void Stg_award_a_init(StgRec *rec) {
 
 extern u32 St08_award_a_subtype_handlers[];
 
-/* Calls the handler St08_award_a_subtype_handlers[f03](rec). When f03 is not 2: func_80051B68(rec, 7, 0, 0); copies 8 bytes from +0x38 to a local, lowers its halfword at byte 2 by 0x2D, calls func_800341BC(&local, 0x28, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80) and clears the word at +0x48. */
+/* Calls the handler St08_award_a_subtype_handlers[f03](rec). When f03 is not 2: Hit_queue_test(rec, 7, 0, 0); copies 8 bytes from +0x38 to a local, lowers its halfword at byte 2 by 0x2D, calls Nearobj_append_single(&local, 0x28, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80) and clears the word at +0x48. */
 void Stg_award_a_update(StgRec *rec) {
     StgPos query_pos;
 
     PS1_FN(StgFn, St08_award_a_subtype_handlers[rec->f03])(rec);
     if (rec->f03 != 2) { /* f03 read again: the handler may change it (one cached read: 22 differing lines, 208 -> 212 B) */
-        func_80051B68((u8 *)rec, 7, 0, 0U);
+        Hit_queue_test((u8 *)rec, 7, 0, 0U);
         /* PS1-layout: +0x48 */
         query_pos = rec->f38;
         query_pos.y -= 0x2D;
-        func_800341BC((u8 *)&query_pos, 0x28, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80);
+        Nearobj_append_single((u8 *)&query_pos, 0x28, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80);
         STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
     }
 }
@@ -1946,17 +1946,17 @@ void Stg_award_a_wait(StgRec *r) {
 
 void Actor_work_clear(u8 *);
 /* The same function as st05's Stg_award_a_give (identical asm: tools/families.py). */
-/* Takes the player once func_80042238 allows it; if Stg_award_a_ready then passes, calls Player_post_request or Moji_start_row_message by f0D
+/* Takes the player once Actor_end_check allows it; if Stg_award_a_ready then passes, calls Player_post_request or Moji_start_row_message by f0D
  * (mask 0x80 also calls Sce_flag_set). Once D_80098A58 mask 0x08000000 is clear, releases the player and resets. */
 void Stg_award_a_give(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */
     u32 n;
     u32 scaled;
 
     switch (r->state) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
@@ -2216,17 +2216,17 @@ void Stg_award_a_burst_spawn(StgRec *r) {
 
 extern u32 St08_award_b_handlers[];
 
-/* func_80051B68(rec, 7, 0, 0); calls the handler St08_award_b_handlers[f08](rec). Copies 8 bytes from +0x38 to a local, lowers its halfword at byte 2 by 0x2D, calls func_800341BC(&local, 0x32, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80) and clears the word at +0x48. */
+/* Hit_queue_test(rec, 7, 0, 0); calls the handler St08_award_b_handlers[f08](rec). Copies 8 bytes from +0x38 to a local, lowers its halfword at byte 2 by 0x2D, calls Nearobj_append_single(&local, 0x32, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80) and clears the word at +0x48. */
 void Stg_award_b_update(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
     u8 buf[8];
 
-    func_80051B68((u8 *)rec, 7, 0, 0U);
+    Hit_queue_test((u8 *)rec, 7, 0, 0U);
     PS1_FN(StgFn, St08_award_b_handlers[rec->f08])(rec);
     *(StgBytes8 *)buf = *(StgBytes8 *)((u8 *)rec + 0x38);
     *(u16 *)&buf[2] -= 0x2D;
-    func_800341BC(buf, 0x32, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80);
+    Nearobj_append_single(buf, 0x32, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80);
     STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
 }
 
@@ -2271,20 +2271,20 @@ void Stg_award_b_wait(StgRec *r) {
 }
 
 s32 Stg_award_b_ready(StgRec *arg0);
-/* Pickup collection step (st05's Stg_award_b_give): step 0 waits for func_80042238 on the player, then puts the player in kind 3 (f448
+/* Pickup collection step (st05's Stg_award_b_give): step 0 waits for Actor_end_check on the player, then puts the player in kind 3 (f448
  * 0x30, the word at 0xC cleared); step 1 opens the item message (Moji_start_row_message: a money amount when f0D has bit 7, else the item
  * byte f0E, else mode 2) and sets flag 0x400 + f0C, or posts f0E through Player_post_request when f0D is 0; step 2 waits for bit 27 of
  * D_80098A58 to clear, releases the player (Actor_work_clear, f184 cleared, flag 2) and restarts the record at state 1.
  * The same function as st04's Stg_award_b_give (identical asm: tools/families.py). */
 void Stg_award_b_give(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */
     s32 n;
     s32 scaled;
 
     switch (r->f09) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
@@ -2377,10 +2377,10 @@ extern u8 Pool_class60_records[];
 void Stg_stage_slots_create(StgRec *rec) {
     s16 index; /* halfword loop index: widening it to s32 changes 51 lines and shrinks the function from 536 to 508 bytes; asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     StgRec *slot;
-    /* Game_work (the byte array D_800C1B10) as a one-use pointer: the asm holds its
+    /* Game_work (the byte array Game_work) as a one-use pointer: the asm holds its
      * address from entry to the +0x51 entry-point read, no call between (11-02 ruling).
-     * A direct D_800C1B10[0x51] read gives 532/536 B and 25 differing lines. */
-    const s8 *game_work = D_800C1B10;
+     * A direct Game_work[0x51] read gives 532/536 B and 25 differing lines. */
+    const s8 *game_work = Game_work;
 
     switch (*(s8 *)&Game_stage) {
     case STAGE_DOWNTOWN:
@@ -2871,21 +2871,21 @@ void Stg_dispatch_subtype_b(ObjHdr *h) {
     PS1_FN(StgFxFn, St08_ground_effect_and_static_model_kinds[fx->f3])(fx);
 }
 
-extern s8 D_800B51B8;
+extern s8 Player_work_kind;
 extern s8 D_800B55F8;
 /* The same code as St08_place_player_at_saved_pose (text.c): the player's kind byte = 3 and f09 = 1, the point
- * x, y, z into the saved and the fixed position, the heading into D_800B55F2, D_800B55F0/F4/F8 cleared and
+ * x, y, z into the saved and the fixed position, the heading into D_800B55F2, Player_work_saved_rot/F4/F8 cleared and
  * mask 0x10 set in D_800B526D. Callers: Stg_step_trial_start and Stg_step_timed_trial (0, -1, 0x300, 0). */
 void St08_place_player_at_saved_pose_b(s32 x, s32 y, s32 z, s32 heading) {
-    D_800B51B8 = 3;
+    Player_work_kind = 3;
     D_800B51B9 = 1;
-    D_800B55E8 = x;
+    Player_work_saved_pos = x;
     D_800B55EA = y;
     D_800B55EC = z;
-    D_800B55D8 = (u32)x << 0x10;
+    Player_work_saved_fix = (u32)x << 0x10;
     D_800B55DC = (u32)y << 0x10;
     D_800B55E0 = (u32)z << 0x10;
-    D_800B55F0 = 0;
+    Player_work_saved_rot = 0;
     D_800B55F2 = heading;
     D_800B55F4 = 0;
     D_800B55F8 = 0;
@@ -3019,7 +3019,7 @@ s32 St08_trial_round_over(StgRec *r) {
 
 void Sound_queue_command(u16, s32, s32);
 void Sound_request_mix_fade(u8);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void St08_place_player_at_saved_pose_b(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
 void Stg_spawn_trial_round_objects(void *);
 extern u8 D_80098788;
@@ -3030,7 +3030,7 @@ extern u8 D_80098788;
 void Stg_step_trial_start(StgRec *trial) {
     switch (trial->f09) {
     case 0:
-        if (func_80042238(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             Stg_spawn_trial_round_objects(trial);
             Sound_request_mix_fade(0x10);
             St08_place_player_at_saved_pose_b(0, -1, 0x300, 0);
@@ -3041,7 +3041,7 @@ void Stg_step_trial_start(StgRec *trial) {
     case 1:
         if ((Fade_timer == 0) && (D_80098788 == 0)) {
             Sound_queue_command(0x21, 1, 0);
-            func_80053A08(0, 0xD);
+            Moji_start_stage_message(0, 0xD);
             trial->f09 = 0;
             trial->f08 = trial->f08 + 1;
         }

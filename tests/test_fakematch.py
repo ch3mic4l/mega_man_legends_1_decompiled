@@ -1600,11 +1600,11 @@ def test_mapcoll_split_macros_are_scoped():
     # F069-Q1 (a) (user 2026-12-07): PS1_COPY_OVERLAP also in Map_ground_height (a sixth probe), not in other functions of the file
     path = "src/main/game_800485E4.c"
     cp = "s32 {name}(u8 *pos) {{\n    PS1_COPY_OVERLAP((Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)), (Bytes8 *)pos);\n    return 0;\n}}\n"
-    for name in ("func_80049C54", "func_80048EA4", "Map_probe_ceiling", "Map_wall_probe", "Map_probe_trigger_part",
+    for name in ("Map_probe_move_blocked", "Map_probe_floor", "Map_probe_ceiling", "Map_wall_probe", "Map_probe_trigger_part",
                  "Map_ground_height"):
         assert fakematch.scoped_split_problems(texts={path: cp.format(name=name)}) == [], name
     hits = fakematch.scoped_split_problems(texts={path: cp.format(name="Map_collide_move"),
-                                                  "src/main/game_80010000.c": cp.format(name="func_80048EA4")})
+                                                  "src/main/game_80010000.c": cp.format(name="Map_probe_floor")})
     assert len(hits) == 2 and all("uses PS1_COPY_OVERLAP, which the ruling allows only in" in h for h in hits), hits
     # F066-Q1 (a) (user 2026-12-05): Effect_scale_start's two child-position copies, in its own file only
     fx = "void {name}(u8 *rec) {{\n    PS1_COPY_OVERLAP((Bytes8 *)(rec + 0x38), (Bytes8 *)rec);\n}}\n"

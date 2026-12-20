@@ -69,7 +69,7 @@ void Stg_entry_setup(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
     rect_off = STAGE_RECT_WORD(rect_off);
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
     switch (entry) {
@@ -293,7 +293,7 @@ extern s16 St1a_area_1_intro_tile_point[4];
 extern u16 St1a_area_1_intro_saved_tile_b;
 
 
-/* Switches on f05. Case 0, when func_80042238(D_800B51B0) != 0, calls Pool_apply_flags(0x15E,
+/* Switches on f05. Case 0, when Actor_end_check(Player_work) != 0, calls Pool_apply_flags(0x15E,
  * 0x80), sets state = 0x80, St1a_area_1_intro_tile = Map_cell_tile(St1a_area_1_intro_tile_point), St1a_area_1_intro_saved_tile_b = the halfword
  * at STAGE_IDX + 2 + (s16)tile * 12, player kind = 3 and f09 = 0, and f05 += 1. Case 1 calls
  * Stage_queue_sound_entry(0xBC, 1, 1), does f05 += 1 and falls into case 2. Case 2 calls
@@ -302,12 +302,12 @@ extern u16 St1a_area_1_intro_saved_tile_b;
  * calls Scene_spawn_record(St1a_area_1_intro_spawn_records), sets f04 = 1, f05, f06 and f07 = 0, and calls
  * Camera_step_scene_script() and Scene_step_script_record(). */
 void MainGate_setup_area_1_intro(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 tile;
 
     switch (rec->f05) {
     case 0:
-        if (func_80042238(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             Pool_apply_flags(0x15E, 0x80);
             rec->state = 0x80;
             tile = Map_cell_tile(St1a_area_1_intro_tile_point);
@@ -316,8 +316,8 @@ void MainGate_setup_area_1_intro(StgRec *rec) {
              * address here, not through pl: the original has the load first and the two player stores filling its delay (the other
              * order, or the stores through pl, schedule the load after them). */
             St1a_area_1_intro_saved_tile_b = *PS1_P(u16, STAGE_IDX + 2 + (s16)tile * 12);
-            ((PL_WORK *)D_800B51B0)->kind = 3;
-            ((PL_WORK *)D_800B51B0)->f09 = 0;
+            ((PL_WORK *)Player_work)->kind = 3;
+            ((PL_WORK *)Player_work)->f09 = 0;
             rec->f05 = rec->f05 + 1;
         }
         break;
@@ -398,7 +398,7 @@ void MainGate_step_area_1_intro_input(StgRec *scene) {
 /* Initializes the player after the load flag clears, then
  * writes the area 1 camera settings and finishes the record. */
 void MainGate_step_area_1_player_setup(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (scene->f05) {
     case 0:
@@ -499,7 +499,7 @@ void MainGate_cue_02_set_tile_and_spawn_actors(StgRec *scene) {
 /* Clears player flag mask 0x02 on entry to opening cue 3. */
 void MainGate_opening_cue_03_clear_player_flag(StgRec *scene) {
     if (scene->f10 == 0) {
-        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
+        ((PL_WORK *)Player_work)->f00 &= 0xFD;
     }
 }
 
@@ -1234,7 +1234,7 @@ PS1_LAYOUT(StgScriptCur, 0x10);
  * that goes with Stg_sequence_pair_select_first_9700 / _second_9700: steps the two byte-sequence cursors
  * in St1a_sequence_pair_cursor_9700 (0x7E holds, 0x7F restarts) and copies their current bytes to player f168 and f169. */
 void Stg_sequence_pair_step_player(void) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     /* PS1-layout: St1a_sequence_pair_cursor_9700 is the first byte of the 0x10-byte cursor block (declared as one u8, so the block is reached through its PS1
      * address, as the st17/st19 copies do: a plain cast reads past the u8 object, UBSan object-size; m7-sanplay1) */
     StgScriptCur *cursors = PS1_P(StgScriptCur, PS1_A(&St1a_sequence_pair_cursor_9700));
@@ -1415,7 +1415,7 @@ void MainGate_arena_cue_03_place_player_and_effects(StgRec *scene) {
     s32 slot;
     StgRec *effect;
 
-    player = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)Player_work;
     switch (scene->f10) {
     case 0x0:
         slot = 0;
@@ -1503,7 +1503,7 @@ void MainGate_arena_cue_06_advance_display_value(StgRec *scene) {
         ((StgRec *)Scene_spawn_record(St1a_arena_cue_06_spawn_record))->rot_z = 0x140;
         /* signed byte views: the original keeps the mask -3 in a register (matching form) */
         *(s8 *)PS1_P(u8, scene->f24) &= ~2;
-        *(s8 *)&((PL_WORK *)D_800B51B0)->f00 &= ~2;
+        *(s8 *)&((PL_WORK *)Player_work)->f00 &= ~2;
         return;
     }
     if (scene->f10 < 0x168) {
@@ -1655,7 +1655,7 @@ extern u16 D_800B55EA; /* u16 as in text_80105278.c (st1a_decls.h no longer decl
 
 /* A handler of the st1a scene-script table (rec->f10 is the step: 0 or 1; other values do nothing). Step 0 clears D_800BBB38, releases the six objects
  * whose addresses the record keeps at +0x28..+0x3C (Pool_defer_class20_free each), runs MainGate_set_stage1A_entry_request(0xF), then marks the object at +0x24 (flag bit 1 set, its
- * byte +9 cleared, its y position -0x15) and calls Fade_start_task(2). Step 1 loads the camera / light words D_800B55D8..D_800B55F8 and D_800B51B8/9 with
+ * byte +9 cleared, its y position -0x15) and calls Fade_start_task(2). Step 1 loads the camera / light words Player_work_saved_fix..D_800B55F8 and Player_work_kind/9 with
  * fixed values and sets bit 4 of D_800B526D. What the scene is is not read yet. */
 void MainGate_arena_cue_0E_release_actors_and_reset_view(StgRec *rec) {
     StgRec *cam_obj;
@@ -1678,16 +1678,16 @@ void MainGate_arena_cue_0E_release_actors_and_reset_view(StgRec *rec) {
         Fade_start_task(2);
         break;
     case 1:
-        D_800B51B8 = 3;
+        Player_work_kind = 3;
         D_800B51B9 = 1;
         *(s16 *)&D_800B55EA = -1; /* PS1-layout */
         D_800B55EC = 0x898;
         D_800B55DC = 0xFFFF0000;
         D_800B55E0 = 0x08980000;
         D_800B55F2 = 0x800;
-        D_800B55E8 = 0;
-        D_800B55D8 = 0;
-        D_800B55F0 = 0;
+        Player_work_saved_pos = 0;
+        Player_work_saved_fix = 0;
+        Player_work_saved_rot = 0;
         D_800B55F4 = 0;
         D_800B55F8 = 0x30;
         D_800B526D |= 0x10;
@@ -1698,7 +1698,7 @@ void MainGate_arena_cue_0E_release_actors_and_reset_view(StgRec *rec) {
 /* Selects player tracks on frames 0, 0x78, 0xF0 and 0x127.
  * Steps the cursors that fill the player's f168 and f169 each tick. */
 void MainGate_arena_cue_0F_select_player_tracks(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (scene->f10) {
     case 0:
@@ -1738,7 +1738,7 @@ void MainGate_arena_cue_10_advance_linked_actor(StgRec *scene) {
  * Clears the controller timers and advances to its input handler. */
 void MainGate_setup_arena_intro(StgRec *record) {
     TitleCtl *controller = (TitleCtl *)record; /* PS1-layout: the title controller record */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (controller->sub) {
     case 0:
@@ -1755,7 +1755,7 @@ void MainGate_setup_arena_intro(StgRec *record) {
         controller->sub++;
         break;
     case 1:
-        if (func_80042238((u8 *)player) != 0) {
+        if (Actor_end_check((u8 *)player) != 0) {
             Pool_apply_flags(0x100, 0x80);
             controller->sub++;
         }
@@ -1819,7 +1819,7 @@ void MainGate_step_arena_intro_input(StgRec *scene) {
  * when needed. Sets up the fade and area 0x0F request, initializes
  * the arena actor, then clears the scene record. */
 void MainGate_step_arena_start(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (scene->f05) {
     case 0:
@@ -1922,7 +1922,7 @@ void Stg_sequence_pair_select_second_9714(s32 sequence_index) {
  * St1a_sequence_pair_first_position_9714 through the script at St1a_sequence_pair_first_script_9714, 0x7E holds, 0x7F restarts; the second cursor at +5 / +0xC),
  * then the +0 and +3 bytes go to the player's f168 and f169. */
 void Stg_sequence_pair_step_player_b(void) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     /* PS1-layout: the second channel's 0x10-byte StgScriptCur block, reached through the PS1 address of the one-byte symbol as in
      * Stg_sequence_pair_step_player. The index bytes +2 and +5 stay raw u8 views: the original reads them as u8 (cast to s8 at the
      * index) and stores them as u8, while StgScriptCur declares idx0 / idx1 s8 (subreclint cast-sign). */

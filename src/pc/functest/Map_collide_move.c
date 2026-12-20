@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `Map_collide_move` (src/main/game_800485E4.c): the collision move of an actor. Stage rung of `build/pc/fncov/default.json`
- * (the stop at pass 7339 after func_8004B414's callers). Its callees Map_cells_around_point, Map_tile_by_index, Map_cell_index and Map_part_collide (with its own callees) run for real;
+ * (the stop at pass 7339 after Contact_move_actor's callers). Its callees Map_cells_around_point, Map_tile_by_index, Map_cell_index and Map_part_collide (with its own callees) run for real;
  * the box tests of the table Map_box_tests are the real Map_clip_box behind recording wrappers (indices 0 and 1). The expectation comes from the original asm, read instruction by
  * instruction (Map_collide_move.s of the matching build's split); S is the scratchpad:
  *
@@ -32,7 +32,7 @@
  * to it (the box words, box[4] = org y + that sub-part's y0, box[5] = org y + its y1, the sub-part's type halfword, the test's result), and its result is `moved`. The box tests of
  * the table are the real Map_clip_box behind recording wrappers (indices 0 and 1: the game has it at both) and a trap (2..7: the game has Map_clip_wall_right_top, E750 and the FUNCTIONAL
  * callees Map_clip_wall_right_bottom, ECD0, EF90, F150 there; the scenes do not exercise indices 4..7: the first sub-part's type nibble, which picks the test, is 0 or 1; `bt_trap` counts and
- * returns 0, so a wrong index shows as a failed check, not as a call to address 0; the real table is in func_8004B414.c). The later sub-parts of a box carry any type, so BDC8's
+ * returns 0, so a wrong index shows as a failed check, not as a call to address 0; the real table is in Contact_move_actor.c). The later sub-parts of a box carry any type, so BDC8's
  * whole jump table is reachable.
  * Covered: BDC8's arguments, its nonzero result (the walk goes to the adjustment at once), the adjustment's additions of S+0x106/0x108/0x10A and the shifts S+0x100.. -> S+0x106.. and
  * S+0x10C.. -> S+0x112.. of nonzero corrections (the rows below and the sweeps; deleting an addition or a shift from the C fails the test, with one exception: the S+0x10E -> S+0x114

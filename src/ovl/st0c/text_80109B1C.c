@@ -57,7 +57,7 @@ void Stg_route_point_event(StgRec *obj) {
         st = obj->state;
         if (st == 0) {
             if (!(D_80098A58 & 0x08000000)) {
-                func_80053A08(0, 0x17);
+                Moji_start_stage_message(0, 0x17);
                 obj->vel_x = 0;
                 obj->state = obj->state + 1;
             }
@@ -67,7 +67,7 @@ void Stg_route_point_event(StgRec *obj) {
                 Cd_enqueue_7_id(0x140006);
             }
         } else if (st == 2) {
-            func_80053A08(0, 0x16);
+            Moji_start_stage_message(0, 0x16);
             obj->state = obj->state + 1;
         } else if (st == 3) {
             if (!(D_80098A58 & 0x08000000)) {
@@ -150,7 +150,7 @@ void Stg_route_point_event(StgRec *obj) {
                 s32 dist;
                 u32 point;
                 obj->state = obj->state + 1;
-                func_80053A08(0, 0x18);
+                Moji_start_stage_message(0, 0x18);
                 point = sub->point;
                 dist = Math_distance_3s16_rec(St0c_route_segment_origins + point * 8, St0c_route_segment_origins + 0x10 + point * 8);
                 *(s32 *)((u8 *)sub + 0x10) = dist; /* PS1-layout */
@@ -262,7 +262,7 @@ void Stg_route_actor_check_links(StgRec *rec) {
 }
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, then calls the handler St0c_facing_actor_handlers[f08](fx). RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C), ScaleMatrix(that matrix, 0x200 on each axis),
- * the position at 0xAC = pos. When mask 1 of f00 is set: func_80051B68(fx, 1, -1, 0x20000008). When mask 2 is set: Shadow_queue_actor(fx, 0x104, 0x200, 1).
+ * the position at 0xAC = pos. When mask 1 of f00 is set: Hit_queue_test(fx, 1, -1, 0x20000008). When mask 2 is set: Shadow_queue_actor(fx, 0x104, 0x200, 1).
  * Kind 1 of the two-entry kind table St0c_route_and_facing_actor_subtypes (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
 void Stg_facing_actor_run(StgFx *fx) {
     s32 scale[3];
@@ -278,7 +278,7 @@ void Stg_facing_actor_run(StgFx *fx) {
     ScaleMatrix((MATRIX *)((u8 *)fx + 0x8C), (VECTOR *)scale); /* PS1-layout */
     *(StgPos *)((u8 *)fx + 0xAC) = ((StgRec *)fx)->pos; /* PS1-layout */
     if (((StgRec *)fx)->f00 & 1) {
-        func_80051B68((u8 *)fx, 1, -1, 0x20000008);
+        Hit_queue_test((u8 *)fx, 1, -1, 0x20000008);
     }
     if (((StgRec *)fx)->f00 & 2) {
         Shadow_queue_actor((u8 *)fx, 0x104, 0x200, 1);
@@ -325,7 +325,7 @@ void Stg_facing_check(StgRec *obj) {
             if (D_800B5334 == PS1_A(obj)) {
                 D_800B5334 = 0;
                 if ((((((((u16)D_800B5206[0]) & 0xFFF) - (*(u16 *)((u8 *)obj + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
-                    Player_post_request((s32)PS1_A(D_800B51B0), 0, 0, 0xD2);
+                    Player_post_request((s32)PS1_A(Player_work), 0, 0, 0xD2);
                     obj->state = 1;
                 }
             }
@@ -356,7 +356,7 @@ void Stg_facing_check(StgRec *obj) {
  * 2: when D_800987B0[0] is 0, state = 1.
  * Slot 3 of the facing actor's f08 table (the second entry of St0c_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u32 cur = rec->state;
     /* matching form: the `& 0xFF` mask (without it: 10 differing lines, 188 -> 184 B) */
     s32 low = cur & 0xFF;
@@ -437,7 +437,7 @@ void Stg_shot_init(StgRec *r) {
         rot.vx += ((rand() & 7) - 4) * 2;
         rot.vy += ((rand() & 7) - 4) * 2;
     } else {
-        switch (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x508)) /* PS1-layout */ {
+        switch (*(s8 *)((u8 *)(PL_WORK *)Player_work + 0x508)) /* PS1-layout */ {
         case 0:
             rot.vx += ((rand() & 3) - 2) * 2;
             rot.vy += ((rand() & 3) - 2) * 2;
@@ -464,7 +464,7 @@ void Stg_shot_init(StgRec *r) {
     rot.vy = 0;
     rot.vz = -0x1000;
     ApplyMatrix(mtx, &rot, &vec);
-    if (!(r->f03 & 0x40) && *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x507) >= 3 /* PS1-layout */) {
+    if (!(r->f03 & 0x40) && *(s8 *)((u8 *)(PL_WORK *)Player_work + 0x507) >= 3 /* PS1-layout */) {
         r->vel_x = (u32)(vec.vx * 0xF) >> 1; /* each vec word read in both arms: a local changes 14 lines, 1032 -> 1012 B (formlint) */
         r->vel_y = (u32)(vec.vy * 0xF) >> 1; /* a local: 24 lines, 1004 B */
         r->vel_z = (u32)(vec.vz * 0xF) >> 1; /* a local: 24 lines, 1008 B */
@@ -497,7 +497,7 @@ void Stg_shot_init(StgRec *r) {
     r->f02 = 0x82;
     Table_lookup_entry_stage((u8 *)r, NULL);
     r->f02 = 0x2E;
-    r->f0B = Weapon_get_slot_range(D_800B51B0, 2);
+    r->f0B = Weapon_get_slot_range(Player_work, 2);
     r->f08++;
     Stg_shot_fx_spawn(r, 0);
     Stg_near_obj_register(r);
@@ -562,7 +562,7 @@ void Stg_near_obj_register(StgRec *obj) {
     s32 player_val;
 
     PS1_RESIDUE(rel_pos[3]);
-    player_val = Weapon_get_slot_hit_value(D_800B51B0, 2);
+    player_val = Weapon_get_slot_hit_value(Player_work, 2);
     rel_pos[0] = obj->pos.x * 2 - *(u16 *)((u8 *)obj + 0x2C); /* PS1-layout: the copy of the position at +0x2C */
     rel_pos[1] = obj->pos.y * 2 - *(u16 *)((u8 *)obj + 0x2E); /* PS1-layout */
     rel_pos[2] = obj->pos.z * 2 - *(u16 *)((u8 *)obj + 0x30); /* PS1-layout */
@@ -1104,7 +1104,7 @@ void Stg_hold_marker_init(StgRec *rec) {
 /* Step 1 of the hold marker's f08 table (St0c_hold_marker_handlers[1], after Stg_hold_marker_init): f08++ once the player's current selection
  * (D_800B5334) is this record. Every frame its point is f38 when f3 is 0, else the halfwords +0x1C/+0x1E/+0x20, and for f3
  * nonzero and not 3 it first steps the sprite (Stg_hold_marker_cycle_sprite_u); then it queues the marker at that point as a near
- * object (func_800341BC). Same family as the
+ * object (Nearobj_append_single). Same family as the
  * st10 and st11 copies (relocation-masked match). */
 void Stg_hold_marker_wait_interact(StgRec *h) {
     StgFx *fx = (StgFx *)h;
@@ -1125,5 +1125,5 @@ void Stg_hold_marker_wait_interact(StgRec *h) {
             Stg_hold_marker_cycle_sprite_u(fx);
         }
     }
-    func_800341BC((u8 *)&sp, 0x28, 0, 0x8000, fx->pool_id, (u8 *)(StgRec *)fx + 0x48 /* PS1-layout */, 0x04000000, 0, 0x80);
+    Nearobj_append_single((u8 *)&sp, 0x28, 0, 0x8000, fx->pool_id, (u8 *)(StgRec *)fx + 0x48 /* PS1-layout */, 0x04000000, 0, 0x80);
 }

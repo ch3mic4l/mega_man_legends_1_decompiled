@@ -32,7 +32,7 @@ static long long call(int kind, long long a, long long b, long long c) {
 }
 static s32 turn(SVECTOR *a, SVECTOR *b, s16 heading, s32 limit) {
     s16 old; memcpy(&old, expected + 0x56, 2);
-    FT_CHECK((u8 *)a == ps1ram + REC + 0x14 && (void *)b == (void *)D_800B51C4);
+    FT_CHECK((u8 *)a == ps1ram + REC + 0x14 && (void *)b == (void *)Player_work_pos);
     FT_CHECK(heading == old && limit == 0x34 && calls++ == (kind_byte ? 2u : 1u));
     snapshot();
     if(callee_mode==3) { expected[0xA7]^=0x80;ps1ram[REC+0xA7]=expected[0xA7]; }
@@ -46,7 +46,7 @@ void functest_st1a_Stg_ground_obj_mode1_watch(void) {
     static const s8 signs[] = {-128, -1, 0, 127};
     static const s16 headings[] = {-32768, -1, 0, 0xFFF, 32767};
     u8 saved[sizeof(expected)]; unsigned k,d,r,f,s,h,i;
-    memcpy(saved, ps1ram + REC, sizeof(saved)); ft_st1a_damage_step_wrap=1; ft_gen_hook=call; ft_hook_func_80031BEC = turn;
+    memcpy(saved, ps1ram + REC, sizeof(saved)); ft_st1a_damage_step_wrap=1; ft_gen_hook=call; ft_hook_Bearing_step_yaw = turn;
     for (k=0;k<2;k++) for(d=0;d<5;d++) for(r=0;r<7;r++) for(f=0;f<4;f++) for(s=0;s<4;s++) for(h=0;h<5;h++) {
         u8 initial_mode=modes[(k+d+r+f+s+h)%6];
         unsigned effective_flags=flags[f];
@@ -67,5 +67,5 @@ void functest_st1a_Stg_ground_obj_mode1_watch(void) {
         }
         FT_CHECK(calls==(early?1u:(k+1u+((result==0 && (effective_flags&0x20))?1u:0u)))); snapshot();
     }
-    ft_gen_hook=NULL; ft_st1a_damage_step_wrap=0; ft_hook_func_80031BEC=NULL; memcpy(ps1ram+REC,saved,sizeof(saved));
+    ft_gen_hook=NULL; ft_st1a_damage_step_wrap=0; ft_hook_Bearing_step_yaw=NULL; memcpy(ps1ram+REC,saved,sizeof(saved));
 }

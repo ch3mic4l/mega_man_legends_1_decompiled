@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are bearings, windows and result words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80031F84` (src/main/game_80031618.c, a stop of the stage 9 contact code seen by the seeded walks of m7-stops9): the quadrant of the bearing
- * between two positions against an angle. Arguments a, b (two SVECTOR pointers), angle (a halfword), flag (a word, only its low 16 bits count). The asm (func_80031F84.s of the matching
+/* Equivalence test of the FUNCTIONAL `Bearing_turn_quadrant` (src/main/game_80031618.c, a stop of the stage 9 contact code seen by the seeded walks of m7-stops9): the quadrant of the bearing
+ * between two positions against an angle. Arguments a, b (two SVECTOR pointers), angle (a halfword), flag (a word, only its low 16 bits count). The asm (Bearing_turn_quadrant.s of the matching
  * build's split), in its order:
  *   - the result s0 = 0; the halfword at b + 6 is read: when its bit 0 is CLEAR the call is Bearing_between_svec(b, &Bearing_default_target), else Bearing_between_svec(a, b); t = the callee's result (the full word);
  *   - flag & 0xFFFF == 0: bearing = (s16)t, d = bearing - (s16)angle; ((d + 0x400) & 0xFFF) < 0x800: result = (bearing + 0x800) & 0xFFF, else result = (t & 0xFFF) | 0x10000;
@@ -26,7 +26,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 func_80031F84(SVECTOR *a, SVECTOR *b, s16 angle, s32 flag);
+s32 Bearing_turn_quadrant(SVECTOR *a, SVECTOR *b, s16 angle, s32 flag);
 
 #define POS_A 0x000C0000u
 #define POS_B 0x000C0100u
@@ -138,7 +138,7 @@ static void run_case(const char *tag, s32 t, s32 angle, s32 flag, u32 pad, int64
     }
     memset(&rec, 0, sizeof(rec));
     rec.t = t;
-    got = func_80031F84((SVECTOR *)(ps1ram + POS_A), (SVECTOR *)(ps1ram + POS_B), (s16)angle, flag);
+    got = Bearing_turn_quadrant((SVECTOR *)(ps1ram + POS_A), (SVECTOR *)(ps1ram + POS_B), (s16)angle, flag);
     if (full) {
         wrote = memcmp(ram_snap, ps1ram, PS1_RAM_SIZE) != 0;
     }
@@ -154,7 +154,7 @@ static void run_case(const char *tag, s32 t, s32 angle, s32 flag, u32 pad, int64
     if (got != exp || got != mod || (want >= 0 && got != want) || wrote || !one_call || !args) {
         fails++;
         if (fails < 20) {
-            fprintf(stderr, "func_80031F84(%s: t 0x%X angle 0x%X flag 0x%X pad 0x%X): got 0x%X, construction 0x%X, model 0x%X, literal %lld; wrote %d, calls %d, pointers %d\n", tag, (u32)t,
+            fprintf(stderr, "Bearing_turn_quadrant(%s: t 0x%X angle 0x%X flag 0x%X pad 0x%X): got 0x%X, construction 0x%X, model 0x%X, literal %lld; wrote %d, calls %d, pointers %d\n", tag, (u32)t,
                     (u32)angle, (u32)flag, pad, (u32)got, (u32)exp, (u32)mod, (long long)want, wrote, rec.calls, args);
         }
     }
@@ -212,7 +212,7 @@ static const Row rows[] = {
     {0x400, (s16)0x8000, 1, 1, 0x20800}, /* angle -0x8000: d = 0x8400, 0x400 modulo 0x1000: D */
 };
 
-void functest_func_80031F84(void) {
+void functest_Bearing_turn_quadrant(void) {
     static const s32 angles[] = {0, 1, 0x1FF, 0x200, 0x400, 0x5FF, 0x600, 0x800, 0x9FF, 0xA00, 0xC00, 0xDFF, 0xE00, 0xFFF, 0x1000, 0x7FFF, 0x8000, 0xFFFF, 0x1234, -0x400, -1};
     static const s32 flags[] = {0, 1, 0x10000, 0xFFFF, 0x12340000, 0x12340001, (s32)(1u << 31), 0x7FFF};
     static const u32 pads[] = {0, 1, 2, 3, 0xFFFE, 0xFFFF, 0x8000, 0x0100};
@@ -246,7 +246,7 @@ void functest_func_80031F84(void) {
     }
     for (f = 1; f < FLAWS; f++) {
         if (seen[f] == 0) {
-            fprintf(stderr, "func_80031F84: the flawed model \"%s\" was never rejected\n", flaw_name[f]);
+            fprintf(stderr, "Bearing_turn_quadrant: the flawed model \"%s\" was never rejected\n", flaw_name[f]);
         }
         FT_CHECK(seen[f] > 0);
     }
@@ -256,5 +256,5 @@ void functest_func_80031F84(void) {
     FT_CHECK(memcmp(ram_snap, ps1ram, PS1_RAM_SIZE) != 0);
     ps1ram[0x1F0000] ^= 0x5A;
     ft_hook_Bearing_between_svec = NULL;
-    printf("func_80031F84: %d calls, %d failures\n", calls, fails);
+    printf("Bearing_turn_quadrant: %d calls, %d failures\n", calls, fails);
 }

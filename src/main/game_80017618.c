@@ -1551,7 +1551,7 @@ void Sound_init(void) {
         Sound_player_slot_mode[i] = -1;
         ((u8 *)&Sound_sequence_slots)[i] = 0xFF; /* PS1-layout */
     }
-    Sound_listener_actor = PS1_A(D_800B51B0);
+    Sound_listener_actor = PS1_A(Player_work);
     env.mask = 1;
     env.value = 0;
     SpuSetEnv(&env);

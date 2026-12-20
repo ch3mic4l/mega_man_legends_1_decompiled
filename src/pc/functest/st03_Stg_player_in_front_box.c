@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, record offsets and masks derived by hand from the asm. */
 /* Equivalence test of `Stg_player_in_front_box` of the st03 overlay (src/ovl/st03/text_801048E0.c; MATCHING since m7-swfix13; the C symbol of the PC build is st03__Stg_player_in_front_box; m7-card-t9k).
  * arg0 is a stage record (halfwords x at +0x14 and z at +0x18, the angle at +0x56), arg1 and arg2 are values. It asks whether the record lies within arg2 of the player on both
- * ground axes. The asm (Stg_player_in_front_box.s of the matching build's split), step by step, with R the record, P the player's two halfwords (D_800B51C4 and D_800B51C8, loaded unsigned):
+ * ground axes. The asm (Stg_player_in_front_box.s of the matching build's split), step by step, with R the record, P the player's two halfwords (Player_work_pos and D_800B51C8, loaded unsigned):
  *   - calls Offset_rotate_y(v, lh R+0x56, (s16)(arg1 << 4) [sll 20, sra 16], 0, 0) with v a four-word vector on its stack (the fifth argument, 0, is on the stack too);
  *   - dx = arg2 + (lhu R+0x14 + lh v+2 - lhu P_x), dz = arg2 + (lhu R+0x18 + lh v+10 - lhu P_z) (v+2 and v+10 are the high halves of the words 0 and 2);
  *   - lim = (arg2 & 0xFFFF) * 2; the result is 0 when (dx & 0xFFFF) >= lim (unsigned compare of two non-negative words), else (dz & 0xFFFF) < lim; dz is not masked
@@ -59,7 +59,7 @@ extern s16 D_80092348[1025]; /* libgte's quarter-wave table: RotMatrixY -> lib_s
 
 #define O_REC 0x00124000u /* the record: the halfword x at +0x14 and z at +0x18 (y at +0x16 is a sentinel), the angle at +0x56 */
 #define REC_LEN 0x80u
-#define O_PX 0x000B51C4u /* D_800B51C4 */
+#define O_PX 0x000B51C4u /* Player_work_pos */
 #define O_PY 0x000B51C6u /* D_800B51C6: between the two, never read */
 #define O_PZ 0x000B51C8u /* D_800B51C8 */
 

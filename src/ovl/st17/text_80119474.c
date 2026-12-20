@@ -154,7 +154,7 @@ void St17_step_timeline_linked_actors_and_cd(StgRec *controller) {
     case 0: {
         s32 clear = ~2; /* Matching form: the mask is kept in a register for both bit clears (an immediate andi 0xFD otherwise). */
 
-        ((PL_WORK *)D_800B51B0)->f00 &= clear;
+        ((PL_WORK *)Player_work)->f00 &= clear;
         linked = PS1_P(StgRec, controller->f24);
         linked->f00 &= clear;
         linked = PS1_P(StgRec, controller->f24); /* Matching form: the field is read twice (reusing the first pointer changes 31 listing lines and the size). */
@@ -305,7 +305,7 @@ extern s8 D_800C356C[];
 extern s8 D_800C356D[];
 extern u8 D_800C3570[];
 extern u8 D_800C3571[];
-extern u16 D_800B55E8;
+extern u16 Player_work_saved_pos;
 extern u16 D_800B55EA;
 extern u16 D_800B55EC;
 extern u16 D_800B55F2;
@@ -320,7 +320,7 @@ void St17_set_stage17_entry_request_saved_pose_b(u8 *unused_0, s32 entry) {
     D_800C356D[0] = 0;
     D_800C3571[0] = 0xFF;
     D_800C3570[0] = 0xFF;
-    D_800C3560[0] = D_800B55E8;
+    D_800C3560[0] = Player_work_saved_pos;
     D_800C3562[0] = D_800B55EA;
     D_800C3564[0] = D_800B55EC;
     D_800C356A[0] = D_800B55F2;
@@ -376,7 +376,7 @@ PS1_LAYOUT(StgScriptCur, 0x10);
  * cursors of the block St17_sequence_pair_cursor_2B88 (0x7E holds, 0x7F restarts at 0, else +1), stores each cursor's
  * current byte and copies them to player f168/f169. The script contents are not identified. */
 void Stg_sequence_pair_step_player(void) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgScriptCur *c = (StgScriptCur *)St17_sequence_pair_cursor_2B88; /* PS1-layout */
     s8 t; /* matching: t stays a signed byte (widening it changes twenty listing lines, including load/store scheduling, and shrinks the function from 232 to 224 bytes) */
     s32 n;
@@ -609,7 +609,7 @@ void St17_step_phase_05_player_and_effect_setup(StgRec *scene) {
 
     switch (scene->f06) {
     case 0: {
-        PL_WORK *player = (PL_WORK *)D_800B51B0;
+        PL_WORK *player = (PL_WORK *)Player_work;
 
         player->kind = 3;
         player->f09 = 1; /* stored here, not where the asm stores it (after savedRot.y): that order changes 10 lines (the 1 loads after 0x800) */
@@ -711,7 +711,7 @@ extern u32 D_800BC7F0;
 extern u8 St17_scene_2A_spawn_record[];
 extern u8 St17_scene_2A_camera_commands[];
 extern u8 St17_scene_2A_cues[];
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Camera_init_scene_motion(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -720,7 +720,7 @@ void Scene_step_script_record(void);
  * spawn the scene actors. After the player check and Fade_timer wait, queue
  * stream 0x20010005 and advance to the script step. */
 void St17_prepare_scene_2A_stream(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     u32 saved_mode;
 
     switch (obj->f05) {
@@ -738,7 +738,7 @@ void St17_prepare_scene_2A_stream(StgRec *obj) {
         obj->f05 = obj->f05 + 1;
         break;
     case 1:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             Fade_start_task(1);
             obj->f05 = obj->f05 + 1;
         }
@@ -830,7 +830,7 @@ void St17_finish_scene_and_set_flag_2A(StgRec *scene) {
     case 2:
         if (D_800C356C[0] == 2) {
             Fog_first_setup();
-            pl = (PL_WORK *)D_800B51B0;
+            pl = (PL_WORK *)Player_work;
             Actor_work_clear((u8 *)pl);
             pl->f168 = 0;
             pl->f169 = 0;

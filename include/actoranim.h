@@ -5,7 +5,7 @@
 
 /* The animation tick of an actor record (src/main/actor_anim.c; the records are PS1-layout, callers pass a StgRec, a SeekRec or
  * a bare byte pointer, so the parameter is `void *`). */
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 
 /* The same tick without the second pose reload (Actor_pose_build_yaw). */
 void Actor_anim_step_pose(void *rec);

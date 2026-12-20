@@ -17,8 +17,8 @@
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *rec);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_tick_b(void *rec);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void Camera_step_scene_script(void);
@@ -55,12 +55,12 @@ s32 Stg_turn_pick_weighted(StgRec *arg0);
 void St09_defer_record_3C0_free_5D20(StgRec *arg0);
 void St09_hit_pause_4_frames(StgRec *arg0);
 u8 *Pool_take_small_effect(void);
-s32 func_8004B414(u8 *rec);
+s32 Contact_move_actor(u8 *rec);
 void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
 void St09_step_actor_impact_lunge(StgRec *arg0);
 extern u8 St09_mode_pick_weights[];
 s32 St09_mode_pick_weighted(StgRec *arg0);
-void func_80051B68(u8 *, s32, s32, u32);
+void Hit_queue_test(u8 *, s32, s32, u32);
 extern u32 St09_actor_with_children_modes[];
 void Stg_actor_with_children_step(StgRec *arg0);
 extern u32 St09_hopper_handlers[];
@@ -75,7 +75,7 @@ s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 St09_actor_slot_handlers[];
 typedef void StgFnV1(StgRec *, s32);
 void Stg_actor_slot_run(ObjHdr *h);
-s32 func_8003648C(void *arg0, u8 *arg1);
+s32 Chase_step_toward_player(void *arg0, u8 *arg1);
 extern u32 St09_interactive_object_handlers[];
 typedef void StgU8Fn(u8 *);
 void Stg_interactive_object_run(StgRec *arg0, s32 arg1);
@@ -88,7 +88,7 @@ void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_close_wait_event(StgRec *arg0);
 void Stg_actor_close_ramp_up(StgRec *arg0);
 void Stg_actor_close_ramp_down(StgRec *arg0);
-s32 func_80048E6C(u8 *rec);
+s32 Record_height_probe(u8 *rec);
 extern u32 St09_actor_hop_handlers[];
 void Stg_actor_hop_step(StgRec *arg0);
 void Stg_actor_hop_start(StgRec *arg0);
@@ -147,12 +147,12 @@ typedef struct {
 PS1_LAYOUT(StgBlkBC, 0x38);
 
 /* A child actor of the parent StgRec at +0xF0 (the slot f180[f0D] of that parent): it shudders (sound 0xC5), hops, dashes
- * forward until a wall hit (func_8004B414 mask 0x3F00, shake 0xA, sound 0xC6) or the player's bearing window, then turns and
+ * forward until a wall hit (Contact_move_actor mask 0x3F00, shake 0xA, sound 0xC6) or the player's bearing window, then turns and
  * glides back to its slot (sound 0xC7) and sets its done flags. Kind 9 trail effects while state < 5. A table handler (st00 and
  * st09 copies, identical asm). */
 void Stg_child_dash_and_return(StgRec *r) {
     StgBlkBC *blk = (StgBlkBC *)((u8 *)r + 0xBC); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgPos savePos;
     StgPos saveRot;
     StgPos32 saveFix;
@@ -214,7 +214,7 @@ void Stg_child_dash_and_return(StgRec *r) {
             blk->f04 = blk->f04 - 1;
         }
         Actor_move_by_heading((u8 *)r, r->vel_x * 0x10, 0, 0);
-        if ((func_8004B414((u8 *)r) & 0x3F00) || (blk->f14 & 0x02000000)) {
+        if ((Contact_move_actor((u8 *)r) & 0x3F00) || (blk->f14 & 0x02000000)) {
             if (blk->f04 == 0) {
                 r->state = 5;
                 r->f0E |= 4;
@@ -228,7 +228,7 @@ void Stg_child_dash_and_return(StgRec *r) {
         break;
     case 4:
         Actor_move_by_heading((u8 *)r, (r->vel_x + 8) * 0x10, 0, 0);
-        hitMask = func_8004B414((u8 *)r);
+        hitMask = Contact_move_actor((u8 *)r);
         r->vel_x = (s32)((u32)(u16)r->vel_x << 16) >> 17; /* matching: unsigned read (lhu) of f44, halved with its sign; stored after the call */
         if (hitMask & 0x3F00) {
             r->state = 5;
@@ -245,7 +245,7 @@ void Stg_child_dash_and_return(StgRec *r) {
         if (!(r->f0E & 8)) {
             break;
         }
-        turn = func_80031BEC(&PS1_P(StgRec, blk->f34)->f180[r->f0D], (SVECTOR *)&r->pos, r->f56, 0x20);
+        turn = Bearing_step_yaw(&PS1_P(StgRec, blk->f34)->f180[r->f0D], (SVECTOR *)&r->pos, r->f56, 0x20);
         r->f56 = (r->f56 + turn) & 0xFFF;
         if ((s16)turn != 0) {
             break;
@@ -374,7 +374,7 @@ typedef struct {
     MATRIX mat;      /* 0x8C, the model's rotation, scaled by 0x200 on each axis */
     Bytes8 pos_draw; /* 0xAC, the 8 bytes of pos, copied after the handler */
     u8 padB4[0x8];   /* 0xB4 (StgRec fB4, the colour word) */
-    u32 near[2];     /* 0xBC, the 8-byte near-object block func_800341BC gets as `f` (it masks [1]); [0] holds flag bits */
+    u32 near[2];     /* 0xBC, the 8-byte near-object block Nearobj_append_single gets as `f` (it masks [1]); [0] holds flag bits */
     u8 padC4[0x8];
     s16 fCC;         /* 0xCC */
     s16 noise;       /* 0xCE, a rand() value every frame */
@@ -429,7 +429,7 @@ extern s32 St09_pacing_object_scale_vz;
 
 /* Per-frame step of one st09 object kind: saves pos/fix/rot to their copies, sets the colour and a rand() noise halfword, plays
  * sound 0xA3 on flag bits 0x39000000, runs the handler St09_pacing_object_mode_handlers[f09], then copies pos for drawing, builds the scaled matrix
- * and, by f00 mask 2 / mask 1, calls Shadow_queue_actor and adds a near-object record (func_800341BC). */
+ * and, by f00 mask 2 / mask 1, calls Shadow_queue_actor and adds a near-object record (Nearobj_append_single). */
 void St09_update_pacing_object(StgRec *rec) {
     StgMove *move = (StgMove *)rec;
     St09Tail8C *kind = (St09Tail8C *)rec; /* PS1-layout */
@@ -453,7 +453,7 @@ void St09_update_pacing_object(StgRec *rec) {
         Shadow_queue_actor((u8 *)rec, 0x50, 0x200, 0);
     }
     if (rec->f00 & 1) {
-        func_800341BC((u8 *)&move->pos, 0x50, 0, 0xE000, rec->f01, (u8 *)kind->near, ((rec->f03 & 0x7F) * 2) | 0x29000000, 0, 0x80);
+        Nearobj_append_single((u8 *)&move->pos, 0x50, 0, 0xE000, rec->f01, (u8 *)kind->near, ((rec->f03 & 0x7F) * 2) | 0x29000000, 0, 0x80);
     }
 }
 
@@ -558,7 +558,7 @@ extern u32 St09_leaper_mode_handlers[];
 extern u16 St09_leaper_bob_steps[];
 
 /* Per-frame step of a stage object (kind not shown): saves the previous position, fixed-point position and rotation, sets fB4
- * to 0x808080, copies f74 to the byte after it, runs Stg_start_hit_knockback and stores func_8003648C's result at fE8, runs the state
+ * to 0x808080, copies f74 to the byte after it, runs Stg_start_hit_knockback and stores Chase_step_toward_player's result at fE8, runs the state
  * handler St09_leaper_mode_handlers[f09]. Unless f08 is 2 it copies the position to +0xAC, steps a 32-entry phase byte at +0xCC through
  * St09_leaper_bob_steps into fAE, builds the matrix at +0x8C from the rotation (RotMatrixYXZ) scaled by 0x200, calls Stg_leaper_check_wall_and_ground,
  * Stg_leaper_queue_hit_test (not in state 6) and Shadow_queue_actor with 0x28 when f00 bit 1 is set. */
@@ -574,7 +574,7 @@ void Stg_leaper_frame_update(StgRec *obj) {
     ((StgRec *)obj)->fB4 = 0x808080;
     ((StgRec *)obj)->f75 = ((StgRec *)obj)->f74;
     Stg_start_hit_knockback((StgRec *)obj);
-    ((StgRec *)obj)->fE8 = func_8003648C((u8 *)obj + 0xD8, (u8 *)obj); /* PS1-layout */
+    ((StgRec *)obj)->fE8 = Chase_step_toward_player((u8 *)obj + 0xD8, (u8 *)obj); /* PS1-layout */
     PS1_FN(StgFn, St09_leaper_mode_handlers[((StgRec *)obj)->f09])((StgRec *)obj);
     if (((StgRec *)obj)->f08 != 2) {
         *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)&m->pos; /* PS1-layout: the 8 bytes at 0xAC */
@@ -641,20 +641,20 @@ void Stg_leaper_start_approach(StgRec *r) {
     }
 }
 
-s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
+s32 Bearing_turn_quadrant(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 /* The Stg_start_hit_knockback family (same asm, tools/families.py --extent; m7-extfam1 r1): also st13. */
 /* The same function as st0e's Stg_start_hit_knockback (identical asm: tools/families.py). */
-/* Responds to a hit by choosing a heading with func_80031F84 and
+/* Responds to a hit by choosing a heading with Bearing_turn_quadrant and
  * starting motion and advancing the hit state. Shares its body with st0e's
  * Stg_start_hit_knockback (tools/families.py). */
-/* FAKEMATCH(D7, edited body): the motion member address is held across func_80031F84 for the hit countdown store (2026-11-08). */
+/* FAKEMATCH(D7, edited body): the motion member address is held across Bearing_turn_quadrant for the hit countdown store (2026-11-08). */
 void Stg_start_hit_knockback(StgRec *rec) {
     s32 facing;
     StgTurnMotionCC *motion = &((StgTurnMotionRec *)rec)->motion;
 
     if ((rec->f09 != 6) && (rec->fF8 & 0x38000000)) {
         ((StgTurnMotionRec *)rec)->motion.proximity_flags = 0;
-        facing = func_80031F84(&rec->pos, (u8 *)&((StgTurnMotionRec *)rec)->motion.hit_bearing, rec->f56, 0);
+        facing = Bearing_turn_quadrant(&rec->pos, (u8 *)&((StgTurnMotionRec *)rec)->motion.hit_bearing, rec->f56, 0);
         if (facing & 0xFFFF0000) {
             rec->f56 = (facing + 0x800) & 0xFFF;
         } else {
@@ -675,7 +675,7 @@ void Stg_start_hit_knockback(StgRec *rec) {
 /* Checks ground contact and records the result at +0xEC. When
  * enabled, the ground check copies the measured height or restores
  * the saved position on a mismatch. Restores f54 before returning. */
-/* FAKEMATCH(D7, edited body): holds motion across func_80048E6C (2026-11-08 ruling). */
+/* FAKEMATCH(D7, edited body): holds motion across Record_height_probe (2026-11-08 ruling). */
 void Stg_leaper_check_wall_and_ground(StgRec *rec) {
     StgMove *m;
     u16 saved_f54; /* keep the halfword store input in its original register */
@@ -686,11 +686,11 @@ void Stg_leaper_check_wall_and_ground(StgRec *rec) {
     rec->rot_x = 0;
     rec->fEC = 0;
     motion = &((StgTurnMotionRec *)rec)->motion;
-    if (func_8004B414((u8 *)rec) & 0xF00) {
+    if (Contact_move_actor((u8 *)rec) & 0xF00) {
         rec->fEC |= 1;
     }
     if ((s8)rec->f74 == 0) {
-        ground_y = func_80048E6C((u8 *)rec);
+        ground_y = Record_height_probe((u8 *)rec);
         if (ground_y != ((StgMove *)rec)->pos2.y) {
             if ((s8)rec->f75 == 0) {
                 m = (StgMove *)rec;
@@ -707,14 +707,14 @@ void Stg_leaper_check_wall_and_ground(StgRec *rec) {
     rec->rot_x = saved_f54;
 }
 
-/* fF8 = 0; the StgPos at +0xF0 = pos, its halfword at +0xF2 -= 0x28; func_800341BC (+0xF0, 0x28, 0, 0x8000, f01, +0xF8,
+/* fF8 = 0; the StgPos at +0xF0 = pos, its halfword at +0xF2 -= 0x28; Nearobj_append_single (+0xF0, 0x28, 0, 0x8000, f01, +0xF8,
  * the halfword at +0x108 | 0x04080000, 0x800000, 0). */
 void Stg_leaper_queue_hit_test(StgRec *r) {
     r->fF8 = 0;
     ((StgTurnMotionRec *)r)->motion.hit_position = ((StgMove *)r)->pos;
     *(u16 *)((u8 *)r + 0xF2) -= 0x28; /* PS1-layout */
     /* PS1-layout: +0xF0, +0xF8 */
-    func_800341BC((u8 *)r + 0xF0, 0x28, 0, 0x8000, r->f01, (u8 *)r + 0xF8, ((StgTurnMotionRec *)r)->motion.proximity_flags | 0x04080000, 0x800000, 0); /* PS1-layout */
+    Nearobj_append_single((u8 *)r + 0xF0, 0x28, 0, 0x8000, r->f01, (u8 *)r + 0xF8, ((StgTurnMotionRec *)r)->motion.proximity_flags | 0x04080000, 0x800000, 0); /* PS1-layout */
 }
 
 void Stg_leaper_tilt_forward(StgRec *arg0);
@@ -890,11 +890,11 @@ void Stg_dispatch_zero_or_other_state_c(StgRec *rec) {
     }
 }
 
-/* func_80031BEC turns f56 towards the position at D_800B51C4 (step 0x80); when its low halfword is nonzero, f56 = (f56 + the turn) & 0xFFF; when it is 0, state is incremented. */
+/* Bearing_step_yaw turns f56 towards the position at Player_work_pos (step 0x80); when its low halfword is nonzero, f56 = (f56 + the turn) & 0xFFF; when it is 0, state is incremented. */
 void Stg_leaper_turn_to_player(StgRec *r) {
     s32 turn;
 
-    turn = func_80031BEC((SVECTOR *) &r->pos, (SVECTOR *) D_800B51C4, r->f56, 0x80);
+    turn = Bearing_step_yaw((SVECTOR *) &r->pos, (SVECTOR *) Player_work_pos, r->f56, 0x80);
     if (((u32)turn << 0x10) != 0) {
         r->f56 = ((u16) r->f56 + turn) & 0xFFF;
         return;
@@ -902,14 +902,14 @@ void Stg_leaper_turn_to_player(StgRec *r) {
     r->state += 1;
 }
 
-extern u8 D_800B51B0[];
+extern u8 Player_work[];
 extern s16 D_800B5206[];
-/* When Stg_leaper_check_blocked returns 0: the halfword at +0x10A is added to f54; at f54 == 0x40 the halfword becomes 0x20, at f54 == 0x180 it becomes -0x20. The halfword at +0xD2 is a counter: when nonzero it is decremented and Actor_move_by_heading(rec, f44, f46, f48) is called; then Bearing_in_opposed_windows_vec (the point at +0x1C, f56, 0x400, the fix of D_800B51B0, D_800B5206[0], 0x800) returning nonzero calls Stg_leaper_leap_start when f80 (as unsigned) is 0x9C40 or less; returning 0 with f80 (as unsigned) above 0x3D08F takes the same path as a counter of 0: the halfword at +0xD0 = 0x1E, f09 = 3, state = 0. */
+/* When Stg_leaper_check_blocked returns 0: the halfword at +0x10A is added to f54; at f54 == 0x40 the halfword becomes 0x20, at f54 == 0x180 it becomes -0x20. The halfword at +0xD2 is a counter: when nonzero it is decremented and Actor_move_by_heading(rec, f44, f46, f48) is called; then Bearing_in_opposed_windows_vec (the point at +0x1C, f56, 0x400, the fix of Player_work, D_800B5206[0], 0x800) returning nonzero calls Stg_leaper_leap_start when f80 (as unsigned) is 0x9C40 or less; returning 0 with f80 (as unsigned) above 0x3D08F takes the same path as a counter of 0: the halfword at +0xD0 = 0x1E, f09 = 3, state = 0. */
 void Stg_leaper_approach_step(StgRec *r) {
     /* s16 kept: widening `new_f54` to s32 gives 6 differing lines (296 -> 288 B) (formlint) */
     s16 new_f54;
     u32 counter;
-    u8 *pl = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
+    u8 *pl = Player_work; /* PS1-layout: Player_work base, kept across the calls */
 
     if (Stg_leaper_check_blocked(r) == 0) {
         new_f54 = (u16) r->rot_x + (u16) ((StgTurnMotionRec *)r)->motion.turn_step;

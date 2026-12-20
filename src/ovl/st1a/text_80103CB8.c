@@ -107,7 +107,7 @@ void Stg_intro_effect_step(StgRec *obj) {
     s16 effectPos[3]; /* signed: the asm reuses the -193 and 1500 of savedPos (an unsigned array zero-extends -193 and -150) */
     u32 frame;
 
-    player = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)Player_work;
     switch (obj->f06) {
     case 0:
         player->kind = 3;
@@ -184,7 +184,7 @@ void MainGate_title_cue_02_start_player_tracks(StgRec *scene) {
     switch (scene->f10) {
     case 0:
         scene->f06 = 0;
-        ((PL_WORK *)D_800B51B0)->f00 |= 1;
+        ((PL_WORK *)Player_work)->f00 |= 1;
         Stg_sequence_pair_select_second_9714(4);
         Stg_sequence_pair_select_first_9714(1);
         break;
@@ -252,7 +252,7 @@ void MainGate_title_cue_05_start_actor_motion(StgRec *scene) {
     actor = PS1_P(MainGateTitleActor, scene->f24);
     if (scene->f10 == 0) {
         MainGate_set_stage1A_entry_request_at(0xB, 0, 0, 0, 0U);
-        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
+        ((PL_WORK *)Player_work)->f00 &= 0xFD;
         Scene_spawn_record(St1a_title_cue_05_spawn_record);
         actor->pos.y = -0x64;
         actor->pos.x = 0;
@@ -269,7 +269,7 @@ void MainGate_title_cue_05_start_actor_motion(StgRec *scene) {
  * The height uses wrapping fixed-point arithmetic and a signed halfword load.
  * Child and player fields retain the original callback-visible store order. */
 void MainGate_step_camera_entry(StgRec *scene) {
-    PL_WORK *player=(PL_WORK *)D_800B51B0;
+    PL_WORK *player=(PL_WORK *)Player_work;
     u32 camera_height;
     /* The asm holds ~2 in its own register for both masked stores (user ruling 2026-11-03, lock_clear mask local). */
     s32 lock_clear = ~2;
@@ -281,19 +281,19 @@ void MainGate_step_camera_entry(StgRec *scene) {
         *PS1_P(u8, scene->f24) &= lock_clear;
         PS1_P(StgRec, scene->f24)->vel_y = 0;
         MainGate_set_stage1A_entry_request_at(2, 0, -0xC1, 0x780, 0x800U);
-        D_800B51B8 = 3;
+        Player_work_kind = 3;
         D_800B51B9 = 1;
         D_800B55EA = -0xC1;
         D_800B55EC = 0x780;
         D_800B55DC = 0xFF3F0000;
         D_800B55E0 = 0x07800000;
         D_800B55F2 = 0x800;
-        D_800B55E8 = 0;
-        D_800B55D8 = 0;
-        D_800B55F0 = 0;
+        Player_work_saved_pos = 0;
+        Player_work_saved_fix = 0;
+        Player_work_saved_rot = 0;
         D_800B55F4 = 0;
         D_800B55F8 = 0x81;
-        D_800B5226 = 0;
+        Player_work_carry = 0;
         D_800B5224 = 0;
         player->f00 |= 3;
         player->fBD |= 0x10;
@@ -333,7 +333,7 @@ void MainGate_title_cue_07_step_actor_motion(StgRec *scene) {
     case 0:
         scene->f06 = 0;
         MainGate_set_stage1A_entry_request_at(0xB, 0, 0, 0, 0U);
-        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
+        ((PL_WORK *)Player_work)->f00 &= 0xFD;
         *PS1_P(u8, scene->f28) |= 2;
         actor->pos.y = -0x12C;
         actor->pos.z = -0x96;
@@ -435,28 +435,28 @@ void MainGate_title_cue_0A_set_actor_motion(StgRec *scene) {
 /* Sets the player and camera pose on cue entry and advances the
  * sequence on frame 0x3C. Services the scene camera each tick. */
 void MainGate_cue_0B_place_player_and_camera(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (scene->f10) {
     case 0:
         PS1_P(StgRec, scene->f24)->f00 &= 0xFD;
         MainGate_set_stage1A_entry_request_at(2, 0, -0xC1, 0x898, 0x800U);
-        D_800B51B8 = 3;
+        Player_work_kind = 3;
         D_800B51B9 = 1;
         D_800B55EA = -0xC1;
         D_800B55EC = 0x898;
         D_800B55DC = 0xFF3F0000;
         D_800B55E0 = 0x08980000;
         D_800B55F2 = 0x800;
-        D_800B55E8 = 0;
-        D_800B55D8 = 0;
-        D_800B55F0 = 0;
+        Player_work_saved_pos = 0;
+        Player_work_saved_fix = 0;
+        Player_work_saved_rot = 0;
         D_800B55F4 = 0;
         D_800B55F8 = 0x83;
-        D_800B5226 = 0;
+        Player_work_carry = 0;
         D_800B5224 = 0;
         player->f00 |= 3;
-        ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
+        ((PL_WORK *)Player_work)->fBD |= 0x10;
         Stg_sequence_pair_select_second_9714(3);
         Stg_sequence_pair_select_first_9714(3);
         break;
@@ -511,7 +511,7 @@ extern u8 St1a_title_scene_cues[];
  * the controller to its input step. */
 void MainGate_begin_title_sequence(StgRec *record) {
     TitleCtl *controller = (TitleCtl *)record; /* PS1-layout: the title controller record */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (controller->sub) {
     case 0:
@@ -527,7 +527,7 @@ void MainGate_begin_title_sequence(StgRec *record) {
         controller->sub++;
         break;
     case 1:
-        if (func_80042238((u8 *)player) != 0) {
+        if (Actor_end_check((u8 *)player) != 0) {
             controller->sub++;
         }
         break;
@@ -611,21 +611,21 @@ StgRec *MainGate_spawn_kind_16_hud_actor(void);
  * kind-0x16 actor before clearing the scene record. */
 void MainGate_step_arena_entry_setup(StgRec *scene) {
     s16 effect_pos[3];
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (scene->f05) {
     case 0:
         if (Fade_timer == 0) {
-            D_800B51B8 = 3;
+            Player_work_kind = 3;
             D_800B51B9 = 1;
             D_800B55EA = -1;
             D_800B55DC = -0x10000;
-            D_800B55E8 = 0;
+            Player_work_saved_pos = 0;
             D_800B55EC = 0;
-            D_800B55D8 = 0;
+            Player_work_saved_fix = 0;
             D_800B55E0 = 0;
             D_800B55F4 = 0;
-            D_800B55F0 = 0;
+            Player_work_saved_rot = 0;
             D_800B55F2 = 0x800;
             D_800B55F8 = 0;
             D_800B5318 = 0;

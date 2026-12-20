@@ -1,7 +1,7 @@
 /* Equivalence test of the FUNCTIONAL `Pool_reset_actor_pools` (src/main/game_8002E3D0.c): the actor-pool reset. Boot rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (Pool_reset_actor_pools.s of the matching build's split):
  *
- *   - the player pool (D_800B51B0) is reset only when the argument is nonzero (beqz on the whole word); the other seven pools always are;
+ *   - the player pool (Player_work) is reset only when the argument is nonzero (beqz on the whole word); the other seven pools always are;
  *   - a pool reset is: Memory_range_zero over the words from the pool's first word up to and including the last-word address (given as an offset in the
  *     asm: 0xBE4, 0x10BC, 0x3BFC, 0x168C, 0x217C, 0x11FC, 0x23C, 0x9FC), then a loop of N records (the bound is the sltiu: 2, 0x10, 0x10, 4, 0x20,
  *     0x40, 0x10, 0x20) that stores (kind | index) in the byte at +1 of each record, the record address stepping by the stride (0x5F4, 0x10C,

@@ -16,8 +16,8 @@ void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
-extern s8 D_800C1B10;
+s32 Moji_start_stage_message(s32, s32);
+extern s8 Game_work;
 void Pool_defer_class60_free(u8 *arg0);
 void Pool_defer_class20_free(u8 *arg0);
 extern u8 St04_pool_20_handler_rows[];
@@ -202,9 +202,9 @@ extern u8 St04_near_walk_speeds[];
 extern u32 St04_scene_mark_walker_handlers[];
 void St04_dispatch_scene_mark_walker(ObjHdr *h);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *rec);
-void func_80051B68(u8 *, s32, s32, u32);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_tick_b(void *rec);
+void Hit_queue_test(u8 *, s32, s32, u32);
 extern u32 St04_scene_mark_walker_mode_handlers[];
 void St04_step_scene_mark_walker(StgRec *arg0);
 void St04_defer_record_3C0_free_4E08(StgRec *arg0);
@@ -254,7 +254,7 @@ void St04_spawn_scene_child_actor(StgRec *arg0);
 s32 St04_actor_in_scene_bounds(StgRec *arg0);
 void St04_wait_child_in_scene_bounds(StgRec *arg0);
 void Scene_add_fade_step(s32);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Actor_work_clear(u8 *);
 
 /* Sub-state machine (f09) of the record: waits for the message/pause bits of D_80098A58, hands the player to
@@ -262,7 +262,7 @@ void Actor_work_clear(u8 *);
  * the player (Actor_work_clear) and flags it (f00 bit 1) once the stage is idle (Camera_is_blending); every step
  * advances f09 when done. */
 void St04_step_held_player_messages_D2_D3(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
 
     switch (obj->f09) {
     case 0:
@@ -271,7 +271,7 @@ void St04_step_held_player_messages_D2_D3(StgRec *obj) {
         }
         break;
     case 1:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             STG_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
@@ -284,12 +284,12 @@ void St04_step_held_player_messages_D2_D3(StgRec *obj) {
         break;
     case 3:
         pl->f448 = 0x35;
-        func_80053A08(0, 0xD2);
+        Moji_start_stage_message(0, 0xD2);
         obj->f09 = obj->f09 + 1;
         break;
     case 4:
         if (pl->fA7 < 0 && (D_80098A58 & 0x08000000) == 0) {
-            func_80053A08(0, 0xD3);
+            Moji_start_stage_message(0, 0xD3);
             obj->f09 = obj->f09 + 1;
         }
         break;

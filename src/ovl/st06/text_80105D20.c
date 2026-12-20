@@ -49,7 +49,7 @@ STATIC_ASSERT(STG_OFF(St06CutsceneRec, f38) == 0x38, st06_cutscene_off_38);
  * Camera_step_scene_script and Scene_step_script_record), 11 to 16 move the player and the objects to the scene positions and release them, and state 12 fills the request record. */
 /* FAKEMATCH(frame-pad, addr-across-call, edited body): pad[4] is an unused frame local for the original's 0x10 extra bytes (D5, refused 2026-11-01 / 11-07: no same-file frame sibling); in states 5 and 13 mode holds D_800C356C's address across the calls for its one read-modify-write (refused 2026-11-02 / 11-03). The word at +0x38 is read through the St06CutsceneRec kind type (form 2), records 4 and 5 through the one St06_cutscene_spawn_records table. Functest st06_St06_cutscene_stage_step stays registered. */
 void St06_cutscene_stage_step(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     St06Req *req;
     s8 *mode;
     s32 pad[4]; /* Matching form: unused, the original frame is 0x10 bytes larger than the C needs */
@@ -66,7 +66,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         Scene_step_script_record();
         return;
     case 1:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 1;
             pl->f448 = 0x30;
@@ -174,8 +174,8 @@ void St06_cutscene_stage_step(StgRec *rec) {
         if (D_80098A58 & 0x08000000) {
             return;
         }
-        ((PL_WORK *)D_800B51B0)->f00 |= 2; /* Matching form: the player record is addressed afresh here, not through the cached pl */
-        Actor_work_clear(D_800B51B0);
+        ((PL_WORK *)Player_work)->f00 |= 2; /* Matching form: the player record is addressed afresh here, not through the cached pl */
+        Actor_work_clear(Player_work);
         Fog_first_setup();
         D_800A395C = 1;
         Camera_reset_to_player();
@@ -240,7 +240,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
             pl->savedRot.y = 0x800;
             pl->rot.y = 0x800;
             pl->f448 = 0x30;
-            ((PL_WORK *)D_800B51B0)->f00 |= 2;
+            ((PL_WORK *)Player_work)->f00 |= 2;
             Scene_spawn_record(St06_cutscene_spawn_records);
             PS1_P(StgRec, rec->f24)->pos.x = 0x6F;
             PS1_P(StgRec, rec->f24)->pos.y = -1;
@@ -274,7 +274,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
     case 15:
         if (Fade_timer == 0) {
             Sce_flag_set(0x2C);
-            Actor_work_clear(D_800B51B0);
+            Actor_work_clear(Player_work);
             Pool_defer_class20_free(PS1_P(u8, rec->f34));
             Pool_defer_class20_free(PS1_P(u8, ((St06CutsceneRec *)rec)->f38));
             Pool_defer_class20_free(PS1_P(u8, rec->f30));
@@ -287,7 +287,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         }
         return;
     case 16:
-        ((PL_WORK *)D_800B51B0)->f00 |= 2;
+        ((PL_WORK *)Player_work)->f00 |= 2;
         Fog_first_setup();
         D_800A395C = 1;
         Camera_reset_to_player();
@@ -315,7 +315,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         PS1_P(StgRec, rec->f30)->f56 = 0x800;
         PS1_P(StgRec, rec->f30)->vel_x = 0;
         Sce_flag_set(0x2C);
-        Actor_work_clear(D_800B51B0);
+        Actor_work_clear(Player_work);
         Pool_defer_class20_free(PS1_P(u8, rec->f28));
         Pool_defer_class20_free(PS1_P(u8, rec->f2C));
         Pool_defer_class20_free(PS1_P(u8, rec->f30));

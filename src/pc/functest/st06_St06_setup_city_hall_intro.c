@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic records only. m7-d16sweep6 r1: the word clears of +0xC (f0C..f0F, STG_SET_BYTE_QUAD) in the set-up
  * step of three scene handlers, each run once from that step:
  * - st06 St06_setup_city_hall_intro, f05 0: Camera_init_scene_motion(0, 0, 0); D_800BC7F0[0] = &St06_city_hall_intro_camera_commands, +0xA4 = &St06_city_hall_intro_scene_cues; the clear;
- *   state = 0; f05++; falls into step 1: func_80042238(player) (0 here: the player is not touched); Camera_step_scene_script(),
+ *   state = 0; f05++; falls into step 1: Actor_end_check(player) (0 here: the player is not touched); Camera_step_scene_script(),
  *   Scene_step_script_record().
  * - st06 St06_setup_scene_with_cd_loads, f05 0: Camera_init_scene_motion(0, 0, 0); state = 0x80; the clear; D_800BC7F0[0] = &St06_cd_load_scene_camera_commands, +0xA4 =
  *   &St06_cd_load_scene_cues; Scene_spawn_record(St06_cd_load_scene_spawn_record); D_800BBA90[0] = St06_cd_load_scene_layer0_init[0], the halfwords D_800BBAB0/D_800BBAB2 =
@@ -111,7 +111,7 @@ void functest_st06_St06_setup_city_hall_intro(void) {
         w_seed(seed, 0, before, plb);
         w_wr32(0xA4, PS1_A(St06_city_hall_intro_scene_cues));
         w_want[0xA] = 0; /* PS1-layout: state */
-        w_at = 1; /* func_80042238 */
+        w_at = 1; /* Actor_end_check */
         st06__St06_setup_city_hall_intro((StgRec *)(ps1ram + W_REC));
         FT_CHECK(w_n == 4 && w_seen == 1);
         for (i = 0; i < 4 && i < w_n; i++) FT_CHECK(w_kind[i] == kinds[i]);

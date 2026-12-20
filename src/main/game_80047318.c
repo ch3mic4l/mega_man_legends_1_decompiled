@@ -38,7 +38,7 @@ void Camera_set_shake_offset(s32 power);
 s32 Map_ground_height(s16 *pos);
 s32 Math_distance_3s16(s16 *a, s16 *b);
 s32 Sound_queue_command_at(s32 id, StgPos *pos);
-extern s16 D_800B51C4[];
+extern s16 Player_work_pos[];
 /* PS1-layout: 0x48-byte effect records, state bytes +0..C, matrix +18,
  * position +38, scale +3E, colour +40 and velocity halfwords +44/+46. */
 /* PS1EXACT(P4/P5 cast-read): the measured exact C: about twenty pointer casts over byte offsets of the `u8 *` record beside the ps1-split macros */
@@ -153,7 +153,7 @@ void Effect_scale_start(u8 *rec) {
     pos = (s16 *)(rec + 0x38 /* PS1-layout */);
     rec[0xB] = 0;
     rec[8]++;
-    entry = Math_distance_3s16(pos, D_800B51C4); /* the distance lands in the mode word and is not read again */
+    entry = Math_distance_3s16(pos, Player_work_pos); /* the distance lands in the mode word and is not read again */
     if (*(s8 *)(rec + 0xC /* PS1-layout */) != 0) Sound_queue_command_at(0xA1, (StgPos *)pos);
 }
 
@@ -166,11 +166,11 @@ extern u8 D_800986D8[];
 void Effect_scale_draw_step(u8 *effect) {
     PS1_FN(ObjFn, Effect_scale_substate_handlers[((StgFx *)effect)->f09])(effect);
     if (((StgFx *)effect)->f3 & 0x40) {
-        func_800341BC(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xA000, ((StgFx *)effect)->pool_id, D_800986D8, 0x10000008, 0, 0x80);
+        Nearobj_append_single(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xA000, ((StgFx *)effect)->pool_id, D_800986D8, 0x10000008, 0, 0x80);
     } else if (((StgFx *)effect)->f3 == 6) {
-        func_800341BC(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, ((StgFx *)effect)->pool_id, D_800986D8, 0x30000000, 0, 0x80);
+        Nearobj_append_single(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, ((StgFx *)effect)->pool_id, D_800986D8, 0x30000000, 0, 0x80);
     } else {
-        func_800341BC(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, ((StgFx *)effect)->pool_id, D_800986D8, 0x10000008, 0, 0x80);
+        Nearobj_append_single(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, ((StgFx *)effect)->pool_id, D_800986D8, 0x10000008, 0, 0x80);
     }
 }
 
@@ -415,7 +415,7 @@ PS1_LAYOUT(YawSlots, 0x20);
  * requests sound 0x8D and advances to Effect_draw_radial_lines. */
 void Effect_radial_init(u8 *effect) {
     StgFx *fx = (StgFx *)effect;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     YawSlots *arms = (YawSlots *)(effect + 0x28); /* PS1-layout */
     u8 arm; /* NEEDED: the asm shows the width: andi 0xFF after each increment (u32/s32 gives 216 B) */
 
@@ -474,10 +474,10 @@ void Effect_draw_radial_lines(u8 *rec) {
          * NEEDED (& 255): the asm's `andi 0xff` of rand(); without it 924 B (6 lines) / 1 line. */
         if (rec[3]) {
             s32 jitter = rand() & 255;
-            arms->angle[arm] = (((PL_WORK *)D_800B51B0)->rot.y + 0x80 + jitter) & 0xFFF;
+            arms->angle[arm] = (((PL_WORK *)Player_work)->rot.y + 0x80 + jitter) & 0xFFF;
         } else {
             s32 jitter = rand() & 255; /* NEEDED (& 255): the same `andi 0xff`; without it 1 line. */
-            arms->angle[arm] = (((PL_WORK *)D_800B51B0)->rot.y - 0x100 + jitter) & 0xFFF;
+            arms->angle[arm] = (((PL_WORK *)Player_work)->rot.y - 0x100 + jitter) & 0xFFF;
         }
         for (segment = 0; segment < (s16)arms->counter[arm] * 2; segment++) {
             SVECTOR start, end;
@@ -516,7 +516,7 @@ void Effect_radial_release(u8 *effect) {
 }
 
 extern u8 D_800B51B9[];
-extern u16 D_800B52CC[], D_800B52D8[], D_800B52DA[]; /* unsized: addressed with lui, outside the gp window */
+extern u16 D_800B52CC[], Player_work_btn_turn_left[], Player_work_btn_turn_right[]; /* unsized: addressed with lui, outside the gp window */
 
 /* Tests whether the radial setup or draw should be skipped this frame.
  * Lets it run when the selected mask overlaps but its opposite is clear.
@@ -528,16 +528,16 @@ s32 Effect_radial_check_gate(u8 *effect) {
     if (D_800B51B9[0] == 3) {
         if (fx->f3 != 0) {
             active_bits = D_800B52CC[0];
-            if ((D_800B52DA[0] & active_bits) != 0) {
-                if ((D_800B52D8[0] & active_bits) != 0) {
+            if ((Player_work_btn_turn_right[0] & active_bits) != 0) {
+                if ((Player_work_btn_turn_left[0] & active_bits) != 0) {
                     return 1;
                 }
                 goto zero; /* a shared `return 0` after the set-up path; adjacent `return 1` / `return 0` fold into an sltu */
             }
         } else {
             active_bits = D_800B52CC[0];
-            if ((D_800B52D8[0] & active_bits) != 0) {
-                if ((D_800B52DA[0] & active_bits) != 0) {
+            if ((Player_work_btn_turn_left[0] & active_bits) != 0) {
+                if ((Player_work_btn_turn_right[0] & active_bits) != 0) {
                     return 1;
                 }
                 goto zero;

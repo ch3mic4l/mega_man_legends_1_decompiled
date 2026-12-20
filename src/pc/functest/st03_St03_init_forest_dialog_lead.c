@@ -54,12 +54,12 @@ void functest_st03_St03_init_forest_dialog_lead(void) {
     static const s32 vs[] = {0, 1, -1, 0x7FFF, 0x8000, 0x12345678, -0xFFFB, 0x7FFFFFFF};
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;
-    FtProbeRec *oldprobe = ft_hook_func_80048E6C;
+    FtProbeRec *oldprobe = ft_hook_Record_height_probe;
     unsigned f0, j, cases = 0;
     memcpy(saved, ps1ram + REC, WIN);
-    ft_gen_hook = call; ft_hook_func_80048E6C = NULL;
+    ft_gen_hook = call; ft_hook_Record_height_probe = NULL;
     for (f0 = 0; f0 < 256; f0 += 3) for (j = 0; j < 8; j++) { exercise(f0, vs[j], f0 + j * 5); cases++; }
     FT_CHECK(cases == 86 * 8);
-    ft_gen_hook = oldhook; ft_hook_func_80048E6C = oldprobe;
+    ft_gen_hook = oldhook; ft_hook_Record_height_probe = oldprobe;
     memcpy(ps1ram + REC, saved, WIN);
 }

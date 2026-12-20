@@ -3,7 +3,7 @@
  * dropped). Each copy calls its own overlay's copy of Stg_actor_airborne_move (family 589: st09 was func_8010E360, st14
  * func_8010C4B4, st1a func_8010E588), which runs for real here. The model is written from the st14 asm with the record's asm offsets
  * (PS1-layout), never from the C:
- *   Sound_queue_command_at(0x197, r+0x14); v = func_80031F84(r+0x14, r+0x370, lh +0x56, 0); sh (v & 0xFFFF0000) ? (v + 0x800) &
+ *   Sound_queue_command_at(0x197, r+0x14); v = Bearing_turn_quadrant(r+0x14, r+0x370, lh +0x56, 0); sh (v & 0xFFFF0000) ? (v + 0x800) &
  *   0xFFF : v at +0x56; sh 0x80 at +0x44, -0x280 at +0x46, 0x40 at +0x4E; then (589) sb 1 at +0x74,
  *   Actor_move_by_heading(r, lh +0x44, lh +0x46, lh +0x48), sh lhu +0x46 + lhu +0x4E at +0x46.
  * The three callees are recording doubles; the log holds each call's arguments and a hash of the record at the call
@@ -113,15 +113,15 @@ static void run(void (*fn)(void *)) {
 
 void functest_st14_Stg_actor_hit_hop_start(void) {
     FtSound *old_sound = ft_hook_Sound_queue_command_at;
-    FtBearingTurn *old_bear = ft_hook_func_80031F84;
+    FtBearingTurn *old_bear = ft_hook_Bearing_turn_quadrant;
     FtMove *old_move = ft_hook_Actor_move_by_heading;
     ft_hook_Sound_queue_command_at = hh_sound;
-    ft_hook_func_80031F84 = hh_bear;
+    ft_hook_Bearing_turn_quadrant = hh_bear;
     ft_hook_Actor_move_by_heading = hh_move;
     run(st09__Stg_actor_hit_hop_start);
     run(st14__Stg_actor_hit_hop_start);
     run(st1a__Stg_actor_hit_hop_start);
     ft_hook_Sound_queue_command_at = old_sound;
-    ft_hook_func_80031F84 = old_bear;
+    ft_hook_Bearing_turn_quadrant = old_bear;
     ft_hook_Actor_move_by_heading = old_move;
 }

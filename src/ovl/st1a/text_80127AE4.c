@@ -23,9 +23,9 @@
 
 u32 *Effect_take_sprite_primitive(void);
 
-/* Switch on f09 (pl is the player record D_800B51B0). Case 0: when Sce_flag_test(0x57) == 0:
+/* Switch on f09 (pl is the player record Player_work). Case 0: when Sce_flag_test(0x57) == 0:
  * f09++; otherwise f09 = 0xFF. Case 1: when the word D_800C1C84[0] has mask 0x20: clear it, f09++.
- * Case 2: when func_80042238(pl) != 0: pl->kind = 3, pl->f09 = 0, f09++. Case 3: pl->f09++, f09++.
+ * Case 2: when Actor_end_check(pl) != 0: pl->kind = 3, pl->f09 = 0, f09++. Case 3: pl->f09++, f09++.
  * Case 4: D_800C0F96[0] = 0, pl->fBD |= 0x20, f09++. Case 5: when (s8)f0E == 0x20:
  * Sound_queue_command(0x105, 0, 0); then f0E -= 1 (stored as s8) and, when it is 0: Sound_queue_command(0x185,
  * 0, 0), Stage_idx_swap_node(Map_cell_tile(St1a_intro_swap_tile_points), 0x10060400), the same with St1a_intro_swap_tile_points + 8 and
@@ -43,7 +43,7 @@ u32 *Effect_take_sprite_primitive(void);
  * Set the story flag after the entrance sequence finishes. */
 void Stg_step_maingate_intro(StgFx *entry_effect) {
     StgRec *scene = (StgRec *)entry_effect;
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     s8 countdown;  /* narrow: the zero test then compiles to sll 24, not andi 0xFF as the plain scene->f0E form does */
     s32 yaw; /* signed int: a (u16 & 0xFFF) compare would be unsigned (sltiu), the original is signed (slti) */
 
@@ -63,7 +63,7 @@ void Stg_step_maingate_intro(StgFx *entry_effect) {
         }
         return;
     case 2:
-        if (func_80042238((u8 *)player) != 0) {
+        if (Actor_end_check((u8 *)player) != 0) {
             player->kind = 3;
             player->f09 = 0;
             scene->f09 = scene->f09 + 1;
@@ -677,7 +677,7 @@ typedef struct {
 PS1_LAYOUT(StgFxSparkInit, 0x48);
 /* Effect handler: resets a freshly made spark record (state 1, shade 0x80, random f41 0..3 picking the f22/f23
  * pair from the St1a_spark_frame_first table, f24 = 0x20), copies f1C/f1E/f20 to f38/f3A/f3C, and starts the 0x20-frame
- * motion via func_800341BC. Same asm as st13's Stg_fx_spark_init (tools/families.py). */
+ * motion via Nearobj_append_single. Same asm as st13's Stg_fx_spark_init (tools/families.py). */
 void Stg_fx_spark_init(StgRec *h) {
     StgFxSparkInit *fx = (StgFxSparkInit *)h;
     u32 shade;
@@ -704,7 +704,7 @@ void Stg_fx_spark_init(StgRec *h) {
     fx->f22 = St1a_spark_frame_first[fx->f41 * 2];
     fx->f23 = St1a_spark_frame_second[fx->f41 * 2];
     fx->f24 = 0x20;
-    func_800341BC((u8 *)fx + 0x1C /* PS1-layout */, 0x20, 0, 0xA000, fx->f01, (u8 *)fx + 0x30 /* PS1-layout */, 0x68000010, 0, 0x80);
+    Nearobj_append_single((u8 *)fx + 0x1C /* PS1-layout */, 0x20, 0, 0xA000, fx->f01, (u8 *)fx + 0x30 /* PS1-layout */, 0x68000010, 0, 0x80);
 }
 
 /* PS1-layout: the effect record (the StgFx slot, 0x48 bytes) as this handler sees the part before 0x28 and the flags. */
@@ -745,18 +745,18 @@ typedef struct {
 PS1_LAYOUT(StgFxSparkTail, 0x1C);
 /* The same function as st13's Stg_spark_wander_step (identical asm: tools/families.py). */
 /* Updates the effect shade, texture frame and oscillating position while
- * collision and flag checks allow. Clamps height through func_80048EA4,
- * calls func_800341BC and advances f08 on expiry or collision. */
+ * collision and flag checks allow. Clamps height through Map_probe_floor,
+ * calls Nearobj_append_single and advances f08 on expiry or collision. */
 void Stg_spark_wander_step(StgRec *h) {
     StgFxSpark *effect_record = (StgFxSpark *)h;
     StgFxSparkTail *tail = (StgFxSparkTail *)((u8 *)effect_record + 0x28 /* PS1-layout */);
-    StgPos ground_probe; /* func_80048EA4 copies all eight bytes of the position; w is never written (stack residue on the PS1) */
+    StgPos ground_probe; /* Map_probe_floor copies all eight bytes of the position; w is never written (stack residue on the PS1) */
     s32 heading;
     s32 scale_input;
     s32 shade;
     s16 ground_height; /* kept s16: s32 changes 4 lines (628 -> 624 bytes) */
 
-    if (func_80049C54((u8 *)effect_record + 0x1C /* PS1-layout */, (u8 *)effect_record + 0x1C /* PS1-layout */, St1a_spark_ground_probe_vector, effect_record->f01) == 0 && !(effect_record->f30 & 0x02000000)) {
+    if (Map_probe_move_blocked((u8 *)effect_record + 0x1C /* PS1-layout */, (u8 *)effect_record + 0x1C /* PS1-layout */, St1a_spark_ground_probe_vector, effect_record->f01) == 0 && !(effect_record->f30 & 0x02000000)) {
         scale_input = effect_record->f2E;
         if (scale_input >= 6) {
             effect_record->f40 = 0x80;
@@ -782,12 +782,12 @@ void Stg_spark_wander_step(StgRec *h) {
         ground_probe.y = effect_record->f1E;
         ground_probe.z = effect_record->f20;
         PS1_RESIDUE(ground_probe.w);
-        ground_probe.y = func_80048EA4((u8 *)&ground_probe, St1a_spark_ground_probe_vector, 0, effect_record->f01);
+        ground_probe.y = Map_probe_floor((u8 *)&ground_probe, St1a_spark_ground_probe_vector, 0, effect_record->f01);
         ground_height = ground_probe.y;
         if (ground_height < (s16)effect_record->f1E) {
             effect_record->f1E = ground_height;
         }
-        func_800341BC((u8 *)effect_record + 0x1C /* PS1-layout */, effect_record->f24, 0, 0xA000, effect_record->f01, (u8 *)tail + 8 /* PS1-layout */, 0x68000010, 0, 0x80);
+        Nearobj_append_single((u8 *)effect_record + 0x1C /* PS1-layout */, effect_record->f24, 0, 0xA000, effect_record->f01, (u8 *)tail + 8 /* PS1-layout */, 0x68000010, 0, 0x80);
         tail->f8 = 0;
         /* NEEDED: caching `tail->f6` in a local gives 6 differing lines, size 628 -> 620 B (formlint). */
         tail->f6 = tail->f6 - 1;
@@ -799,9 +799,9 @@ void Stg_spark_wander_step(StgRec *h) {
     }
 }
 
-/* obj = func_80036294((s8)f0C); obj->f0C is decremented; Pool_release_small_effect(rec). */
+/* obj = Nearobj_lookup_id((s8)f0C); obj->f0C is decremented; Pool_release_small_effect(rec). */
 void Stg_spark_release_from_emitter(StgRec *rec) {
-    StgRec *obj = (StgRec *)func_80036294(*(s8 *)&rec->f0C);
+    StgRec *obj = (StgRec *)Nearobj_lookup_id(*(s8 *)&rec->f0C);
     obj->f0C = obj->f0C - 1;
     Pool_release_small_effect((u8 *)rec);
 }
@@ -844,7 +844,7 @@ void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright);
  * and reseeds expired sparks from the stage configuration and RNG. */
 void Stg_fx_sparks_update(StgRec *effect) {
     Ent8 *ents = (Ent8 *)((u8 *)effect + 0x28); /* PS1-layout */
-    StgRec *owner = (StgRec *)func_80036294((s8)effect->f0C);
+    StgRec *owner = (StgRec *)Nearobj_lookup_id((s8)effect->f0C);
     u8 i;
     for (i = 0; i < 4; i++) {
         if (ents[i].b2 == 0) {
@@ -939,7 +939,7 @@ void MainGate_init_offset_sprite(StgRec *record) {
     sprite->f0F = 0;
     sprite->kind |= 2;
     sprite->f0D -= 3;
-    owner = (StgRec *)func_80036294(*(s8 *)&sprite->f0C);
+    owner = (StgRec *)Nearobj_lookup_id(*(s8 *)&sprite->f0C);
     sprite->f1C = owner->f38.x + St1a_offset_sprite_x_offsets[*(s8 *)&sprite->f0D * 3];
     sprite->f1E = owner->f38.y + St1a_offset_sprite_y_offsets[*(s8 *)&sprite->f0D * 3];
     sprite->f20 = owner->f38.z + St1a_offset_sprite_z_offsets[*(s8 *)&sprite->f0D * 3];
@@ -1095,7 +1095,7 @@ void MainGate_init_owner_sprite(StgRec *record) {
     sprite->kind |= 2;
     sprite->f0E = St1a_owner_sprite_scene_cues[*(s8 *)&sprite->f0D * 4];
     sprite->f0F = 0; /* stored after f0E: store order kept for the match */
-    owner = (StgRec *)func_80036294(*(s8 *)&sprite->f0C);
+    owner = (StgRec *)Nearobj_lookup_id(*(s8 *)&sprite->f0C);
     sprite->f1C = owner->pos.x + St1a_owner_sprite_x_offsets[*(s8 *)&sprite->f0D * 3];
     sprite->f1E = owner->pos.y + St1a_owner_sprite_y_offsets[*(s8 *)&sprite->f0D * 3];
     sprite->f20 = owner->pos.z + St1a_owner_sprite_z_offsets[*(s8 *)&sprite->f0D * 3];
@@ -1130,12 +1130,12 @@ void St1a_dispatch_camera_offset_sprite(StgFx *hdr) {
     PS1_FN(StgFn, St1a_camera_offset_sprite_states[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* func_80036294((s8)f0C) is called and its result unused; f08 = 1; f09 and f0A = 0; f0B = 0x10;
+/* Nearobj_lookup_id((s8)f0C) is called and its result unused; f08 = 1; f09 and f0A = 0; f0B = 0x10;
  * f0E = 0; kind |= 2; f0F = rand() & 7; f14 = 0x3DC00029; f24 = 0x40; calls MainGate_place_camera_offset_sprite(rec). */
 void MainGate_init_camera_offset_sprite(StgRec *h) {
     StgFx *fx = (StgFx *)h;
 
-    func_80036294(*(s8 *)&fx->f0C);
+    Nearobj_lookup_id(*(s8 *)&fx->f0C);
     fx->f08 = 1;
     fx->f09 = 0;
     fx->f0A = 0;
@@ -1148,13 +1148,13 @@ void MainGate_init_camera_offset_sprite(StgRec *h) {
     MainGate_place_camera_offset_sprite(fx);
 }
 
-/* obj = func_80036294(f0C); calls MainGate_place_camera_offset_sprite(rec); f0F++ and when it is >= 8: f0F = 0.
+/* obj = Nearobj_lookup_id(f0C); calls MainGate_place_camera_offset_sprite(rec); f0F++ and when it is >= 8: f0F = 0.
  * Then, separately: when mask 0x01 of obj's f00 is clear: Pool_release_small_effect(rec); and when obj's f38.y
  * != 0: f08 = 2. */
 void MainGate_follow_owner_camera_offset_sprite(StgRec *h) {
     StgRec *obj;
 
-    obj = (StgRec *)func_80036294(h->f0C);
+    obj = (StgRec *)Nearobj_lookup_id(h->f0C);
     MainGate_place_camera_offset_sprite(h);
     ((StgFx *)h)->f0F++;
     if (((StgFx *)h)->f0F >= 8) {
@@ -1168,10 +1168,10 @@ void MainGate_follow_owner_camera_offset_sprite(StgRec *h) {
     }
 }
 
-/* func_80036294((s8)f0C) is called and its result unused; calls MainGate_place_camera_offset_sprite(rec); f0B -= 2; when
+/* Nearobj_lookup_id((s8)f0C) is called and its result unused; calls MainGate_place_camera_offset_sprite(rec); f0B -= 2; when
  * f0B == 0: Pool_release_small_effect(rec). */
 void MainGate_count_down_camera_offset_sprite(StgRec *record) {
-    func_80036294(*(s8 *)&record->f0C);
+    Nearobj_lookup_id(*(s8 *)&record->f0C);
     MainGate_place_camera_offset_sprite(record);
     record->f0B -= 2;
     if (record->f0B == 0) {
@@ -1184,7 +1184,7 @@ extern s32 Camera_position_block[];
  * drop. Selects its texture frame and packs its current grayscale shade. */
 void MainGate_place_camera_offset_sprite(void *record) {
     StgFx *sprite = record;
-    StgRec *owner = (StgRec *)func_80036294((s8)sprite->f0C);
+    StgRec *owner = (StgRec *)Nearobj_lookup_id((s8)sprite->f0C);
     StgPos camera;
     s32 angle;
     s32 axis_offset;
@@ -1214,12 +1214,12 @@ void St1a_dispatch_owner_orbit_sprite(StgFx *hdr) {
     PS1_FN(StgFn, St1a_owner_orbit_sprite_states[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-/* func_80036294((s8)f0C) is called and its result unused; f08 = 1; f09 and f0A = 0; f0B = 0x10;
+/* Nearobj_lookup_id((s8)f0C) is called and its result unused; f08 = 1; f09 and f0A = 0; f0B = 0x10;
  * kind |= 0x22; f0F = rand() & 1; calls Stg_place_owner_orbit_sprite(rec). */
 void MainGate_init_owner_orbit_sprite(StgRec *h) {
     StgFx *fx = (StgFx *)h;
 
-    func_80036294(*(s8 *)&fx->f0C);
+    Nearobj_lookup_id(*(s8 *)&fx->f0C);
     fx->f08 = 1;
     fx->f09 = 0;
     fx->f0A = 0;
@@ -1230,12 +1230,12 @@ void MainGate_init_owner_orbit_sprite(StgRec *h) {
 }
 
 /* Same shape as MainGate_follow_owner_camera_offset_sprite but calls Stg_place_owner_orbit_sprite(rec) and wraps f0F to 0 when it is >= 3: obj
- * = func_80036294(f0C); Stg_place_owner_orbit_sprite(rec); f0F++; then, separately, Pool_release_small_effect(rec) when mask
+ * = Nearobj_lookup_id(f0C); Stg_place_owner_orbit_sprite(rec); f0F++; then, separately, Pool_release_small_effect(rec) when mask
  * 0x01 of obj's f00 is clear, and f08 = 2 when obj's f38.y != 0. */
 void MainGate_step_owner_orbit_sprite(StgRec *h) {
     StgRec *obj;
 
-    obj = (StgRec *)func_80036294(h->f0C);
+    obj = (StgRec *)Nearobj_lookup_id(h->f0C);
     Stg_place_owner_orbit_sprite((u8 *)h);
     ((StgFx *)h)->f0F++;
     if (((StgFx *)h)->f0F >= 3) {
@@ -1249,10 +1249,10 @@ void MainGate_step_owner_orbit_sprite(StgRec *h) {
     }
 }
 
-/* func_80036294((s8)f0C) is called and its result unused; calls Stg_place_owner_orbit_sprite(rec); f0B -= 2; when
+/* Nearobj_lookup_id((s8)f0C) is called and its result unused; calls Stg_place_owner_orbit_sprite(rec); f0B -= 2; when
  * f0B == 0: Pool_release_small_effect(rec). */
 void MainGate_count_down_owner_orbit_sprite(StgRec *record) {
-    func_80036294(*(s8 *)&record->f0C);
+    Nearobj_lookup_id(*(s8 *)&record->f0C);
     Stg_place_owner_orbit_sprite((u8 *)record);
     record->f0B -= 2;
     if (record->f0B == 0) {
@@ -1272,7 +1272,7 @@ extern s16 St1a_orbit_sprite_f24[], St1a_orbit_sprite_radii[], St1a_orbit_sprite
  * Runs while the owning effect updates its visible sprite. */
 void Stg_place_owner_orbit_sprite(u8 *record) {
     StgFx *sprite = (StgFx *)record;
-    StgRec *owner = (StgRec *)func_80036294((s8)sprite->f0C);
+    StgRec *owner = (StgRec *)Nearobj_lookup_id((s8)sprite->f0C);
     StgRec *player;
     s32 angle;
     s32 offset;
@@ -1324,7 +1324,7 @@ typedef struct {
 void Stg_place_owner_orbit_sprite(u8 *record) {
     SceneIdView *scene = (SceneIdView *)D_800C4C48;
     StgFx *sprite = (StgFx *)record;
-    StgRec *owner = (StgRec *)func_80036294((s8)sprite->f0C);
+    StgRec *owner = (StgRec *)Nearobj_lookup_id((s8)sprite->f0C);
     StgRec *player = PS1_P(StgRec, Scene_slot_actors[0]);
     s32 angle;
     u32 shade;
@@ -1452,7 +1452,7 @@ extern u32 St1a_indexed_near_effect_phases[];
 extern u8 D_801397DC[];
 
 /* Per-frame step of an effect object (kind not shown): runs the state handler St1a_indexed_near_effect_phases[f09], reads the colour from the byte
- * table St1a_indexed_near_colours (row f0E, column f0D; plus 0x20 when Game_stage_mode is below 2) and fires func_800341BC from the position f38
+ * table St1a_indexed_near_colours (row f0E, column f0D; plus 0x20 when Game_stage_mode is below 2) and fires Nearobj_append_single from the position f38
  * (radius f38.w / 2, 0xA000, colour | 0x10000000). */
 void MainGate_step_indexed_near_effect(StgRec *effect) {
     u32 color;
@@ -1466,7 +1466,7 @@ void MainGate_step_indexed_near_effect(StgRec *effect) {
         color_table = St1a_indexed_near_colours;
         color = (color_table + (s8)effect->f0E * 4)[effect->f0D] + 0x20;
     }
-    func_800341BC((u8 *)effect + 0x38 /* PS1-layout */, effect->f38.w / 2, 0, 0xA000, effect->f01, D_801397DC, color | 0x10000000, 0, 0x80);
+    Nearobj_append_single((u8 *)effect + 0x38 /* PS1-layout */, effect->f38.w / 2, 0, 0xA000, effect->f01, D_801397DC, color | 0x10000000, 0, 0x80);
 }
 
 extern s16 St1a_scaled_fade_stop_sizes[];

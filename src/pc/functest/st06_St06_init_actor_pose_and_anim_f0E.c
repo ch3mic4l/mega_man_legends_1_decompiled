@@ -4,9 +4,9 @@
  * lbu/ori 2/sb +0; jal Table_lookup_entry_stage(rec, 0); then, all read after the call: sw 0x02000200 at +0x158, sw 0x200 at +0x15C, sh 0 at
  * +0x54/+0x58, sw 0 at +0x78/+0x10, sh 0 at +0x44/+0x46, sw (lh +0x14/+0x16/+0x18) << 16 at +0x1C/+0x20/+0x24, sh 0x4210 at +0x15E,
  * halfwords +0x14/+0x16/+0x18 copied to +0x2C/+0x2E/+0x30, +0x54 (already 0)/+0x56/+0x58 (already 0) to +0x5C/+0x5E/+0x60, the three
- * words to +0x34/+0x38/+0x3C, sh 0 at +0x48/+0x4C/+0x4E/+0x50, sb 0 at +9, sh 0x80 at +0x64; jal func_800322A8(rec, lb +0xE, 0);
+ * words to +0x34/+0x38/+0x3C, sh 0 at +0x48/+0x4C/+0x4E/+0x50, sb 0 at +9, sh 0x80 at +0x64; jal Actor_anim_select_yaw_pose(rec, lb +0xE, 0);
  * sb 0 at +0xD, sb (lbu +8, reloaded after the call) + 1 at +8. The doubles record order, arguments and the record at each call,
- * and change the record: Table_lookup_entry_stage rewrites the fields read after it (+0xE, +0x14..+0x19, +0x56), func_800322A8 rewrites +8 and
+ * and change the record: Table_lookup_entry_stage rewrites the fields read after it (+0xE, +0x14..+0x19, +0x56), Actor_anim_select_yaw_pose rewrites +8 and
  * +0xD, so a read hoisted above a call shows. Cases: halfword signs and the 16-bit top, a signed +0xE, +8 wrapping at 0xFF.
  * St06_init_moving_talk_npc differs only in its constants: sw 0x01D701D7 at +0x158, sw 0x1D7 at +0x15C, sw &St06_moving_and_facing_talk_npc_reach_box at +0x10 (no sw 0 there);
  * St06_init_facing_talk_npc as St06_init_moving_talk_npc without the sb 0 at +9. St06_init_interaction_actor_pose (text_80107B94.c) as St06_init_actor_pose_and_anim_f0E without the sw at +0x3C

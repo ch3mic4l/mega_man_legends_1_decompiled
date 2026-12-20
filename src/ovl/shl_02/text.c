@@ -58,7 +58,7 @@ void Shl_initialize_aimed_shot(StgRec *shot) {
         rotation.vx += ((rand() & 7) - 4) * 2;
         rotation.vy += ((rand() & 7) - 4) * 2;
     } else {
-        switch (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x508) /* PS1-layout */) {
+        switch (*(s8 *)((u8 *)(PL_WORK *)Player_work + 0x508) /* PS1-layout */) {
         case 0:
             rotation.vx += ((rand() & 3) - 2) * 2;
             rotation.vy += ((rand() & 3) - 2) * 2;
@@ -83,7 +83,7 @@ void Shl_initialize_aimed_shot(StgRec *shot) {
     rotation.vy = 0;
     rotation.vz = -0x1000;
     ApplyMatrix(&((Shl02MatrixRec *)shot)->matrix, &rotation, &direction);
-    if (!(shot->f03 & 0x40) && *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x507) /* PS1-layout */ >= 3) {
+    if (!(shot->f03 & 0x40) && *(s8 *)((u8 *)(PL_WORK *)Player_work + 0x507) /* PS1-layout */ >= 3) {
         /* NEEDED rereads: vx 14 lines, 1016 -> 996 B; vy/vz 24 lines,
          * 1016 -> 988/992 B when cached (formlint). */
         shot->vel_x = ((u32)direction.vx * 0xF) >> 1;
@@ -118,7 +118,7 @@ void Shl_initialize_aimed_shot(StgRec *shot) {
     ((StgMove *)shot)->pos2 = ((StgMove *)shot)->pos;
     shot->fB4 = 0x02808080;
     Table_lookup_entry_stage((u8 *)shot, NULL);
-    shot->f0B = Weapon_get_slot_range(D_800B51B0, 2);
+    shot->f0B = Weapon_get_slot_range(Player_work, 2);
     shot->f08++;
     Stg_shot_fx_spawn(shot, 0);
     Stg_near_obj_register(shot);
@@ -192,7 +192,7 @@ void Stg_near_obj_register(StgRec *obj) {
     s32 player_val;
 
     PS1_RESIDUE(rel_pos[3]);
-    player_val = Weapon_get_slot_hit_value(D_800B51B0, 2);
+    player_val = Weapon_get_slot_hit_value(Player_work, 2);
     rel_pos[0] = obj->pos.x * 2 - *(u16 *)((u8 *)obj + 0x2C); /* PS1-layout: the copy of the position at +0x2C */
     rel_pos[1] = obj->pos.y * 2 - *(u16 *)((u8 *)obj + 0x2E); /* PS1-layout */
     rel_pos[2] = obj->pos.z * 2 - *(u16 *)((u8 *)obj + 0x30); /* PS1-layout */

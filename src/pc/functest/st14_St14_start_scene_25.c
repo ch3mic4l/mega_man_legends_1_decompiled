@@ -26,7 +26,7 @@
 void st14__St14_start_scene_25(StgRec *rec);
 
 #define REC 0x001F0000u
-#define O_PLAYER 0x000B51B0u /* D_800B51B0, Player_work */
+#define O_PLAYER 0x000B51B0u /* Player_work, Player_work */
 #define O_8788 0x00098788u   /* D_80098788 */
 #define O_BC7F0 0x000BC7F0u  /* D_800BC7F0 */
 #define O_15094 0x00115094u  /* St14_scene_25_spawn_records */

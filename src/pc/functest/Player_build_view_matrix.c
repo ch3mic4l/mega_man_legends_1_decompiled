@@ -2,7 +2,7 @@
 /* Test of main `Player_build_view_matrix` (src/main/game_8003545C.c, MATCHING; named in m7-mainname33 r1, was `func_800355F0`), written for m7-mainname33 r1,
  * where its closing 32-byte copy `*(Words32 *)out = *(Words32 *)&view` became the plain `*out = view` (the same eight lw/sw pairs).
  * The asm: o = slot * 0x5F4; the SVECTOR (vx = -pitch & 0xFFF, vy = (lhu D_800B5206[o] + lhu D_800B52C6[o] + 0x800) & 0xFFF, vz = 0)
- * goes to RotMatrixYXZ, TransposeMatrix copies its result into the second matrix; the VECTOR (-lh D_800B51C4[o], 0x96 - lh
+ * goes to RotMatrixYXZ, TransposeMatrix copies its result into the second matrix; the VECTOR (-lh Player_work_pos[o], 0x96 - lh
  * D_800B51C6[o], -lh D_800B51C8[o]) goes through ApplyMatrixLV(view, v, &view.t); then the whole 32-byte view (m and t) is copied
  * to `out`, which is returned. Checked: (1) by hand, the identity (yaw sum 0x800, pitch 0) and the half turn (yaw sum 0), where
  * t is the negated offset or x, 0x96 - y, z exactly; (2) for both player slots and edge / random inputs, against the same library
@@ -24,7 +24,7 @@ MATRIX *Player_build_view_matrix(MATRIX *out, s32 player_slot, s32 pitch);
 
 #define YAW_A_OFF 0x000B5206u /* D_800B5206: the yaw halfword +0x56 of player record 0 */
 #define YAW_B_OFF 0x000B52C6u /* D_800B52C6: the turn halfword +0x116 */
-#define POS_OFF 0x000B51C4u   /* D_800B51C4 / C6 / C8: the position halfwords x, y, z */
+#define POS_OFF 0x000B51C4u   /* Player_work_pos / C6 / C8: the position halfwords x, y, z */
 #define STRIDE 0x5F4u
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: zero in the test's RAM until filled */

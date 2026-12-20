@@ -20,7 +20,7 @@ extern u8 Nearobj_list_id0[], Nearobj_list_id1[], Nearobj_list_id2[], Nearobj_li
 
 /* The object of a near-object id (src/main/game_800358F0.c; a host pointer on the PC), 0 for none. The parameter is an s32 for the callers' sake: the stage
  * handlers pass a signed byte id as loaded (a u8 or s8 parameter would narrow it again with an andi/sll-sra at the call); the definition narrows it to u8 itself. */
-u8 *func_80036294(s32 id);
+u8 *Nearobj_lookup_id(s32 id);
 
 /* An unaligned-capable 8-byte copy unit (the source and the object records are copied 8 bytes at a time with lwl/lwr and swl/swr). */
 typedef struct {
@@ -28,9 +28,9 @@ typedef struct {
 } NearSrc8;
 
 /* The near-object table's appenders (src/main/nearobj_table.c, MATCHING at -G0; the callers are main and the overlays): one declaration, included by the definitions
- * and every caller. The types are the asm's call sites'. func_800341BC appends one record (`a` the 8-byte source, `f` the object's record); Nearobj_append_pair the
+ * and every caller. The types are the asm's call sites'. Nearobj_append_single appends one record (`a` the 8-byte source, `f` the object's record); Nearobj_append_pair the
  * two-record variant (the 11-argument call). */
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
+s32 Nearobj_append_single(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 s32 Nearobj_append_pair(u8 *a, s32 b, u8 *a2, s32 b2, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 #endif

@@ -58,7 +58,7 @@ void functest_st09_Stg_enemy_hit_step(void){
     u8 saved[sizeof(StgRec)],ts[1024],ds[16],initial[sizeof(StgRec)],expected[sizeof(StgRec)],desc_expected[16],table_expected[1024];
     u32 root=D_80098844;unsigned s,m,h,c,l,b,n,e,i,active;int want,actual;
     memcpy(saved,ps1ram+REC,sizeof(saved));memcpy(ts,ps1ram+TABLE,sizeof(ts));memcpy(ds,ps1ram+DESC,sizeof(ds));
-    D_80098844=PS1_A(ps1ram+TABLE);ft_hook_func_80031F84=bearing;ft_hook_Sound_queue_command_at_word=sound;
+    D_80098844=PS1_A(ps1ram+TABLE);ft_hook_Bearing_turn_quadrant=bearing;ft_hook_Sound_queue_command_at_word=sound;
     for(s=0;s<12;s++)for(m=0;m<12;m++)for(h=0;h<5;h++)for(c=0;c<5;c++)for(l=0;l<3;l++)for(b=0;b<6;b++)for(n=0;n<2;n++)for(e=0;e<5;e++){
         if(m>=7 && (s || h!=1 || c || l!=1 || b || n || e))continue;
         if(s>=4 && (m!=2 || h!=1 || c || l!=1 || b || n || e))continue;
@@ -87,6 +87,6 @@ void functest_st09_Stg_enemy_hit_step(void){
         FT_CHECK(memcmp(ps1ram+REC,expected,sizeof(expected))==0 && memcmp(ps1ram+DESC,desc_expected,16)==0);
         FT_CHECK(D_80098844==PS1_A(ps1ram+TABLE) && memcmp(ps1ram+TABLE,table_expected,sizeof(table_expected))==0);
     }
-    ft_hook_func_80031F84=NULL;ft_hook_Sound_queue_command_at_word=NULL;D_80098844=root;
+    ft_hook_Bearing_turn_quadrant=NULL;ft_hook_Sound_queue_command_at_word=NULL;D_80098844=root;
     memcpy(ps1ram+REC,saved,sizeof(saved));memcpy(ps1ram+TABLE,ts,sizeof(ts));memcpy(ps1ram+DESC,ds,sizeof(ds));
 }

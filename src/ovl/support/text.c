@@ -16,7 +16,7 @@
 #include "psyq/libgpu.h"
 #include "stage_id.h"
 
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void Support_draw_frame(void);
 
 typedef void SupFn(void);
@@ -205,7 +205,7 @@ void Support_call_handler_a(void) {
 void Table_lookup_entry_stage(u8 *, u8 *);
 
 /* Handler 0 of Support_model_a_handlers (the table read in the split's data; Support_call_handler_a runs it with SUPPORT_CMD_A): sets up the record: both positions (halfword XYZ at +0x14 and +0x2C) and their 16.16 copies (-0x30, -0x48, 0x22), the three halfwords at 0x54..0x58 (0, -0x150, 0),
- * the words 0x158 and 0x15C, calls Table_lookup_entry_stage (with a null second argument) and func_800322A8 (arguments 1 and 0), then counts the step byte up. */
+ * the words 0x158 and 0x15C, calls Table_lookup_entry_stage (with a null second argument) and Actor_anim_select_yaw_pose (arguments 1 and 0), then counts the step byte up. */
 void Support_model_a_init(void *ptr) {
     SupCmd *rec = ptr;
 
@@ -224,13 +224,13 @@ void Support_model_a_init(void *ptr) {
     Table_lookup_entry_stage((u8 *)rec, 0);
     rec->f158 = 0x02000200;
     rec->f15C = 0x42100200;
-    func_800322A8((u8 *)rec, 1, 0);
+    Actor_anim_select_yaw_pose((u8 *)rec, 1, 0);
     rec->step += 1;
 }
 
-/* Handler 1 of Support_model_a_handlers: the first model's per-frame animation tick (main's func_80032488). */
+/* Handler 1 of Support_model_a_handlers: the first model's per-frame animation tick (main's Actor_anim_tick_b). */
 void Support_model_a_animate(void *rec) {
-    func_80032488(rec);
+    Actor_anim_tick_b(rec);
 }
 
 /* Support_model_a_handlers selects this empty callback in slot 2, after the init and animate entries. */
@@ -247,7 +247,7 @@ void Support_call_handler_b(void) {
 /* Sets the move record m: pos.x and pos2.x to 0x40, pos.z and pos2.z to 0x60, pos.y and pos2.y to
  * 0, rot.x, rot.y and rot.z to 0, and the fix and fix2 words of each axis to the matching
  * pos.x/y/z << 16. Then calls Table_lookup_entry_stage(ptr, 0), stores 0x02000200 into f158 and 0x42100200
- * into the word at f15C, calls func_800322A8(ptr, 0, 0), adds 1 to the byte step and sets
+ * into the word at f15C, calls Actor_anim_select_yaw_pose(ptr, 0, 0), adds 1 to the byte step and sets
  * Support_model_b_anim_request to 0. */
 /* Handler 0 of Support_model_b_handlers: initializes the second SUPPORT model record, dispatched by Support_call_handler_b.
  * SupCmd is the existing command-record layout also used by Support_model_a_init;
@@ -280,23 +280,23 @@ void Support_model_b_init(void *record) {
     Table_lookup_entry_stage(record, 0);
     cmd->f158 = 0x02000200;
     cmd->f15C = 0x42100200;
-    func_800322A8(record, 0, 0);
+    Actor_anim_select_yaw_pose(record, 0, 0);
     cmd->step = cmd->step + 1;
     Support_model_b_anim_request = 0;
 }
 
 /* Handler 1 of Support_model_b_handlers: a pending animation request Support_model_b_anim_request (8, set by the
- * steps of Roll's talk, menus and weapon screens) selects that animation (func_800322A8) and is cleared; otherwise the animation tick (func_80032488). */
+ * steps of Roll's talk, menus and weapon screens) selects that animation (Actor_anim_select_yaw_pose) and is cleared; otherwise the animation tick (Actor_anim_tick_b). */
 void Support_model_b_animate(void *rec) {
     s16 *anim_request;
 
     anim_request = &Support_model_b_anim_request;
     if (*anim_request != 0) {
-        func_800322A8((u8 *)rec, *anim_request, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, *anim_request, 0);
         *anim_request = 0;
         return;
     }
-    func_80032488(rec);
+    Actor_anim_tick_b(rec);
 }
 
 /* Support_model_b_handlers selects this empty callback in slot 2, after the init and animate entries. */
@@ -2026,12 +2026,12 @@ extern u8 Support_player_start_x[];
 extern u8 Support_player_start_y[];
 extern u8 Support_player_start_z[];
 extern u8 Support_player_start_yaw[];
-extern s32 D_800B51E4;
-extern s32 D_800B51CC;
+extern s32 Player_work_fix2;
+extern s32 Player_work_fix;
 extern s32 D_800B51E8;
 extern s32 D_800B51D0;
-extern u16 D_800B520C;
-extern u16 D_800B5204;
+extern u16 Player_work_rot2;
+extern u16 Player_work_rot;
 extern s32 D_800B51EC;
 extern s32 D_800B51D4;
 extern u16 D_800B5210;
@@ -2039,16 +2039,16 @@ extern u16 D_800B5208;
 extern u8 D_800B5225;
 extern u8 D_800B5224;
 extern u8 D_800B5227;
-extern u8 D_800B5226;
+extern u8 Player_work_carry;
 extern u16 D_800B520E;
 extern s16 D_800B5206[];
 
 /* Takes the entry `entry` of the 8-byte entries at Support_player_start_x (four halfwords), but entry 9 when
- * Game_stage is 0xB13 or 0x61B. The first halfword goes to D_800B51DC[0] and D_800B51C4[0] and, <<
- * 16, to D_800B51E4 and D_800B51CC; the second to D_800B51DE[0] and D_800B51C6[0] and, << 16, to
+ * Game_stage is 0xB13 or 0x61B. The first halfword goes to Player_work_pos2[0] and Player_work_pos[0] and, <<
+ * 16, to Player_work_fix2 and Player_work_fix; the second to D_800B51DE[0] and D_800B51C6[0] and, << 16, to
  * D_800B51E8 and D_800B51D0; the third to D_800B51E0[0] and D_800B51C8[0] and, << 16, to
- * D_800B51EC and D_800B51D4; the fourth to D_800B520E and D_800B5206[0]. Also zeros D_800B520C,
- * D_800B5204, D_800B5210, D_800B5208 and the bytes D_800B5224 to D_800B5227. */
+ * D_800B51EC and D_800B51D4; the fourth to D_800B520E and D_800B5206[0]. Also zeros Player_work_rot2,
+ * Player_work_rot, D_800B5210, D_800B5208 and the bytes D_800B5224 to D_800B5227. */
 /* Places the player (PL_WORK position at +0x14, both copies, and the halfword at +0x56) at entry `entry` of the start table Support_player_start_x
  * (entry 9 in two areas) and clears the motion words and bytes. Run at the screen's opening and on leaving for a stage. */
 void Support_set_player_start(s32 entry) {
@@ -2066,18 +2066,18 @@ void Support_set_player_start(s32 entry) {
     }
     offset = index * 8;
     v = *(u16 *)&Support_player_start_x[offset];
-    D_800B51DC[0] = v;
-    D_800B51C4[0] = v;
-    D_800B51E4 = (s32)((u32)v << 16);
-    D_800B51CC = (s32)((u32)v << 16);
+    Player_work_pos2[0] = v;
+    Player_work_pos[0] = v;
+    Player_work_fix2 = (s32)((u32)v << 16);
+    Player_work_fix = (s32)((u32)v << 16);
     v = *(u16 *)&Support_player_start_y[offset];
     D_800B51DE[0] = v;
     D_800B51C6[0] = v;
     D_800B51E8 = (s32)((u32)v << 16);
     D_800B51D0 = (s32)((u32)v << 16);
     v = *(u16 *)&Support_player_start_z[offset];
-    D_800B520C = 0;
-    D_800B5204 = 0;
+    Player_work_rot2 = 0;
+    Player_work_rot = 0;
     D_800B51E0[0] = v;
     D_800B51C8[0] = v;
     D_800B51EC = (s32)((u32)v << 16);
@@ -2088,7 +2088,7 @@ void Support_set_player_start(s32 entry) {
     D_800B5225 = 0;
     D_800B5224 = 0;
     D_800B5227 = 0;
-    D_800B5226 = 0;
+    Player_work_carry = 0;
     D_800B520E = v;
     D_800B5206[0] = v;
 }

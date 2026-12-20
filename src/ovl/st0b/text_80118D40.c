@@ -19,7 +19,7 @@
 void Stg_dispatch_fading_particle_state(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 void Table_lookup_entry_stage(u8 *, u8 *);
 void Stg_init_script_pair_cursor_b(void *, StgTabRec *, s32);
 void Stg_init_script_pair_cursor(void *, StgTabRec *, s32);
@@ -27,8 +27,8 @@ void Stg_init_script_pair_cursor_c(void *, StgTabRec *, s32);
 void Stg_init_script_pair_cursor_d(void *, StgTabRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
-extern s8 D_800C1B10;
+s32 Moji_start_stage_message(s32, s32);
+extern s8 Game_work;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void St0b_free_multi_part_actor_and_child(StgRec *arg0);
 void Scene_advance_script_record(void);
@@ -68,7 +68,7 @@ void Fog_first_setup(void);
 void Camera_reset_to_player(void);
 void Actor_work_clear(u8 *arg0);
 extern u8 D_800A395C;
-extern u8 D_800B5226;
+extern u8 Player_work_carry;
 extern s16 Fade_timer;
 void St0b_load_lake_stage_request_placed(s32, s32);
 void Camera_step_scene_script(void);
@@ -118,7 +118,7 @@ extern u32 St0b_boat_shop_scene_phases[];
 void Stg_dispatch_f04_c(StgRec *arg0);
 void Stg_scene_run_until_fade_done(StgRec *h);
 void St0b_advance_scene_script_record_26E4(StgHdlRec *arg0);
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 void Stg_step_model_row_halfword_script_pair_rows_10_12(void *, void *);
 extern u32 St0b_variant_script_actor_mode_handlers[];
 void St0b_variant_script_actor_update(ObjHdr *h);
@@ -267,7 +267,7 @@ typedef void StgSubFn2(s32, s32);
 extern u32 St0b_spark_motion_handlers[];
 extern u32 St0b_spark_packet_writers[];
 void Stg_spark_entry_step_and_draw(StgRec *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *);
+void Actor_anim_tick_b(void *);
 extern u32 St0b_phase_and_animate_a_handlers[];
 void St0b_step_phase_and_animate_a(ObjHdr *h);
 void Stg_start_animation_2(StgRec *arg0);
@@ -279,7 +279,7 @@ void St0b_step_phase_and_animate_b(ObjHdr *h);
 void St0b_init_actor_anim_1_mode_1(StgRec *arg0);
 void Stg_start_animation_1(StgRec *arg0);
 void St0b_set_actor_or_parts_tint(StgRec *arg0, s16 arg1);
-s32 func_8003648C(void *arg0, u8 *arg1);
+s32 Chase_step_toward_player(void *arg0, u8 *arg1);
 void St0b_step_lake_actor_chase(StgRec *arg0, s32 *arg1);
 void Stg_step_lake_actor_sweeping_shot(u8 *arg0, u8 *arg1);
 void St0b_step_lake_actor_shoot(StgRec *arg0, s32 *arg1);
@@ -296,8 +296,8 @@ extern u32 St0b_ground_probe_actor_handlers[];
 void Actor_anim_select_no_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void Actor_anim_step_pose(void *rec);
 void Actor_pose_build_yaw(u8 *arg0);
-s32 func_80048E6C(u8 *arg0);
-s32 func_8004B414(u8 *rec);
+s32 Record_height_probe(u8 *arg0);
+s32 Contact_move_actor(u8 *rec);
 void St0b_step_ground_probe_actor_dispatch(ObjHdr *h);
 void St0b_step_lake_advance_and_turn_flags(StgRec *arg0, u8 *arg1);
 void St0b_defer_record_3C0_free_E34C(StgRec *arg0, s32 *arg1);
@@ -334,7 +334,7 @@ extern u32 St0b_bob_variant_frame_updates[];
 void Stg_variant_dispatch(ObjHdr *h);
 extern u32 St0b_bob_accelerate_state_handlers[];
 extern s32 St0b_shared_actor_scale[4];
-void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
+void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val);
 void Stg_bob_accelerate_frame_update(StgRec *arg0, s32 *arg1);
 void Stg_actor_queue_near_pair(StgRec *, s32 *);
 extern u32 St0b_aim_state_handlers[];
@@ -416,13 +416,13 @@ void Cd_enqueue_4_id(u32);
 void Sound_key_off_voices_15_to_23(void);
 s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Stg_cue_player_run(u8 *);
 void Stg_stage_start_setup_cue_script(StgHdlRec *);
 extern u8 D_80098788;
 extern s8 Game_stage[];
 
-/* Stage handler, steps by f04. 0: when func_80042238(player) is not 0: Sound_request_mix_fade(0x10), Sound_key_off_voices_15_to_23(), Cd_enqueue_4_id(0x20010013) when Game_stage is 0xB, else
+/* Stage handler, steps by f04. 0: when Actor_end_check(player) is not 0: Sound_request_mix_fade(0x10), Sound_key_off_voices_15_to_23(), Cd_enqueue_4_id(0x20010013) when Game_stage is 0xB, else
  * 0x2000000E. 1: when Cd_is_reading() is not 0, the word at 0x0C = 0x17. 2: counts that word down to 0. 3: Stg_stage_start_setup_cue_script(rec), f04++, then 4 runs in the same pass. 4: when Fade_timer is 0 and byte
  * *fA4 is 0xFF or Scene_check_skip_request() is not 0: Fade_start_task(0xA), f04++; then 5 runs in the same pass in any case. 5: Stg_run_row_handler(rec), Stg_cue_player_run(player); when D_800C356C is -1, D_800C3560..64 take the upper halves
  * of the player's savedFix and D_800C356A its savedRot.y; Camera_step_scene_script(), Scene_step_script_record(). When still in step 5 with Fade_timer and D_80098788 both 0, D_800C356C = 2
@@ -432,7 +432,7 @@ void Stg_stage_start_step(StgHdlRec *rec) {
     s8 *mode; /* the byte's address is kept in a register (s1) across the case-5 code; D_800C356C used directly is re-formed at each access */
     switch (((StgRec *)rec)->f04) {
     case 0:
-        if (func_80042238((u8 *)D_800B51B0) != 0) {
+        if (Actor_end_check((u8 *)Player_work) != 0) {
             Sound_request_mix_fade(0x10U);
             Sound_key_off_voices_15_to_23();
             if (Game_stage[0] == STAGE_LAKE_JYUN) {
@@ -467,14 +467,14 @@ void Stg_stage_start_step(StgHdlRec *rec) {
         /* fallthrough */
     case 5:
         Stg_run_row_handler(rec);
-        Stg_cue_player_run((u8 *)D_800B51B0);
+        Stg_cue_player_run((u8 *)Player_work);
         mode = &D_800C356C;
         if (*mode == -1) {
             /* Whole-unit part of the 16.16 saved position. */
-            D_800C3560 = ((PL_WORK *)D_800B51B0)->savedFix.x >> 16;
-            D_800C3562 = ((PL_WORK *)D_800B51B0)->savedFix.y >> 16;
-            D_800C3564 = ((PL_WORK *)D_800B51B0)->savedFix.z >> 16;
-            D_800C356A = ((PL_WORK *)D_800B51B0)->savedRot.y;
+            D_800C3560 = ((PL_WORK *)Player_work)->savedFix.x >> 16;
+            D_800C3562 = ((PL_WORK *)Player_work)->savedFix.y >> 16;
+            D_800C3564 = ((PL_WORK *)Player_work)->savedFix.z >> 16;
+            D_800C356A = ((PL_WORK *)Player_work)->savedRot.y;
         }
         Camera_step_scene_script();
         Scene_step_script_record();
@@ -505,8 +505,8 @@ void Stg_stage_start_step(StgHdlRec *rec) {
             }
             ((StgRec *)rec)->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
-            ((PL_WORK *)D_800B51B0)->f00 |= 1;
-            Actor_work_clear((u8 *)D_800B51B0);
+            ((PL_WORK *)Player_work)->f00 |= 1;
+            Actor_work_clear((u8 *)Player_work);
         }
         return;
     default:

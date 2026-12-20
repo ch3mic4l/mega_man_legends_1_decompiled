@@ -16,8 +16,8 @@
 #include "ovl/st06_decls.h"
 
 /* State 0 of the scene actor whose state table is St06_grounded_scene_actor_states (step Stg_step_scene_walk_cues): registers the record in the stage
- * bank (Table_lookup_entry_stage), sets its scale and colour, puts it on the floor (func_80048E6C, pos.y and f20), points f78 at St06_grounded_scene_actor_collision_bounds,
- * clears its motion fields and enters state 1 with anim 2 (func_800322A8). St06_init_grounded_scene_actor_b is the same code. */
+ * bank (Table_lookup_entry_stage), sets its scale and colour, puts it on the floor (Record_height_probe, pos.y and f20), points f78 at St06_grounded_scene_actor_collision_bounds,
+ * clears its motion fields and enters state 1 with anim 2 (Actor_anim_select_yaw_pose). St06_init_grounded_scene_actor_b is the same code. */
 void St06_init_grounded_scene_actor(StgRec *rec) {
     s32 height;
     /* Unused frame slot shared with sibling St06_init_grounded_scene_actor_b: 0x28-byte frame, sp+16..31 unused, s0 and ra saved at sp+32/36. */
@@ -29,7 +29,7 @@ void St06_init_grounded_scene_actor(StgRec *rec) {
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
-    height = func_80048E6C((u8 *)rec);
+    height = Record_height_probe((u8 *)rec);
     rec->pos.y = height;
     rec->f20 = (u32)height << 16;
     rec->f78 = PS1_A(St06_grounded_scene_actor_collision_bounds);
@@ -44,7 +44,7 @@ void St06_init_grounded_scene_actor(StgRec *rec) {
     rec->f08 = 1;
     rec->f09 = 0;
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-    func_800322A8((u8 *)rec, 2, 0);
+    Actor_anim_select_yaw_pose((u8 *)rec, 2, 0);
 }
 
 /* Wait for the first dialogue cue, then walk for a timed interval.
@@ -54,7 +54,7 @@ void Stg_step_scene_walk_cues(StgRec *actor) {
     switch (actor->f09) {
     case 0:
         if (Fade_timer == 0) {
-            func_80053A08(0, 0x12);
+            Moji_start_stage_message(0, 0x12);
             actor->f09 = actor->f09 + 1;
             Sound_queue_command(0x16F, 0, 0);
         }
@@ -83,7 +83,7 @@ void Stg_step_scene_walk_cues(StgRec *actor) {
         /* fallthrough */
     case 3:
         if (D_800C4C51 == 2) {
-            func_80053A08(0, 0x14);
+            Moji_start_stage_message(0, 0x14);
             actor->pos.x = 0x1EA;
             actor->pos.y = -1;
             actor->pos.z = -0x1371;
@@ -120,7 +120,7 @@ void St06_defer_record_3C0_free_40DC(StgRec *rec) {
 }
 
 /* Per-frame handler. Copies pos to pos2, fix.x/y/z/w to fix2 and rot to rot2; calls the handler St06_grounded_scene_actor_b_states[f08](record, fix.w).
- * When mask 2 of f00 is set calls Shadow_queue_actor(record, 0x30, 0x200, 0). When state is non-zero calls func_80032488(record),
+ * When mask 2 of f00 is set calls Shadow_queue_actor(record, 0x30, 0x200, 0). When state is non-zero calls Actor_anim_tick_b(record),
  * else state = 1. */
 void Stg_state_dispatch_frame_update_b(ObjHdr *obj) {
     s32 fx, fy, fz;
@@ -143,7 +143,7 @@ void Stg_state_dispatch_frame_update_b(ObjHdr *obj) {
     }
     st = ((StgRec *)obj)->state;
     if (st != 0) {
-        func_80032488((u8 *)((StgRec *)obj));
+        Actor_anim_tick_b((u8 *)((StgRec *)obj));
         return;
     }
     ((StgRec *)obj)->state = st + 1;
@@ -163,7 +163,7 @@ void St06_init_grounded_scene_actor_b(StgRec *rec, s32 unused) {
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
-    height = func_80048E6C((u8 *)rec);
+    height = Record_height_probe((u8 *)rec);
     rec->pos.y = height;
     rec->f20 = (u32)height << 16;
     rec->f78 = PS1_A(St06_grounded_scene_actor_b_collision_bounds);
@@ -178,5 +178,5 @@ void St06_init_grounded_scene_actor_b(StgRec *rec, s32 unused) {
     rec->f08 = 1;
     rec->f09 = 0;
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-    func_800322A8((u8 *)rec, 2, 0);
+    Actor_anim_select_yaw_pose((u8 *)rec, 2, 0);
 }

@@ -17,8 +17,8 @@ void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
-extern s8 D_800C1B10;
+s32 Moji_start_stage_message(s32, s32);
+extern s8 Game_work;
 void Pool_defer_class60_free(u8 *arg0);
 void Pool_defer_class20_free(u8 *arg0);
 extern u8 St04_pool_20_handler_rows[];
@@ -203,9 +203,9 @@ extern u8 St04_near_walk_speeds[];
 extern u32 St04_scene_mark_walker_handlers[];
 void St04_dispatch_scene_mark_walker(ObjHdr *h);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *rec);
-void func_80051B68(u8 *, s32, s32, u32);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_tick_b(void *rec);
+void Hit_queue_test(u8 *, s32, s32, u32);
 extern u32 St04_scene_mark_walker_mode_handlers[];
 void St04_step_scene_mark_walker(StgRec *arg0);
 void St04_defer_record_3C0_free_4E08(StgRec *arg0);
@@ -460,17 +460,17 @@ void Stg_award_a_burst_spawn(StgRec *obj) {
 
 extern u32 St04_award_b_handlers[];
 
-/* func_80051B68(rec, 7, 0, 0); calls St04_award_b_handlers[f08]; copies 8 bytes from +0x38 with y -= 0x2D; func_800341BC(tmp, 0x32, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80); clears the word at +0x48. */
+/* Hit_queue_test(rec, 7, 0, 0); calls St04_award_b_handlers[f08]; copies 8 bytes from +0x38 with y -= 0x2D; Nearobj_append_single(tmp, 0x32, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80); clears the word at +0x48. */
 void Stg_award_b_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     StgPos tmp;
 
-    func_80051B68((u8 *)obj, 7, 0, 0);
+    Hit_queue_test((u8 *)obj, 7, 0, 0);
     PS1_FN(StgFn, St04_award_b_handlers[obj->f08])(obj);
     tmp = obj->f38;
     tmp.y -= 0x2D;
     /* PS1-layout: record views use the explicit byte offsets below. */
-    func_800341BC((u8 *)&tmp, 0x32, 0, 0x8000, obj->f01, (u8 *)obj + 0x48, 0x04000000, 0, 0x80);
+    Nearobj_append_single((u8 *)&tmp, 0x32, 0, 0x8000, obj->f01, (u8 *)obj + 0x48, 0x04000000, 0, 0x80);
     STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
 }
 
@@ -517,17 +517,17 @@ void Stg_award_b_wait(StgRec *obj) {
     }
 }
 
-s32 func_80042238(u8 *rec);
+s32 Actor_end_check(u8 *rec);
 void Actor_work_clear(u8 *rec);
 void Moji_start_row_message(s32 kind, u32 mode, u32 arg, s32 slot);
 s32 Stg_award_b_ready(StgRec *arg0);
 
-/* Pickup collection step (st05's Stg_award_b_give): step 0 waits for func_80042238 on the player, then puts the player in kind 3 (f448
+/* Pickup collection step (st05's Stg_award_b_give): step 0 waits for Actor_end_check on the player, then puts the player in kind 3 (f448
  * 0x30, the word at 0xC cleared); step 1 opens the item message (Moji_start_row_message: a money amount when f0D has bit 7, else the item
  * byte f0E, else mode 2) and sets flag 0x400 + f0C, or posts f0E through Player_post_request when f0D is 0; step 2 waits for bit 27 of
  * D_80098A58 to clear, releases the player (Actor_work_clear, f184 cleared, flag 2) and restarts the record at state 1. */
 void Stg_award_b_give(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     /* NEEDED (formlint): local `v`: s8 -> s32: 25 differing lines, size 492 -> 488 B. */
     s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */
     s32 n;
@@ -535,7 +535,7 @@ void Stg_award_b_give(StgRec *obj) {
 
     switch (obj->f09) {
     case 0:
-        if (func_80042238((u8 *)pl) != 0) {
+        if (Actor_end_check((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;

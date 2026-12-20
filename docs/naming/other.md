@@ -347,3 +347,9 @@ Source for every row: the gunner actor's step `Stg_gunner_update` (st1d `text_80
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `StgAnim +0x08` | `mode` (was `f08`) | field | st00 `text_80118B1C.c` dispatches `St00_anim_handlers[a->mode]` and `St00_anim_script_switch_handlers[mode]`, steps it (`mode++`, `= 2`); the spawners of 11 overlays (st02, st07, st08, st0b, st0d, st13, st14, st16, st17, st1d, st1e) set 1. Kept: `f00` (no C user). |
+
+### m7-namefin2fix1 r1 — PC function twin
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| PC twin of st11 0x80100578 | `St11_spawn_clozer_entry_flag_records_void` | func | The adapter in `src/pc/runtime/fntwins.c` calls `st11__Stg_spawn_clozer_entry_flag_records` and discards its result to satisfy `StgFn`. The registration and type checks in `src/pc/functest/fntwins.c` identify this twin. |

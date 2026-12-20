@@ -2,11 +2,11 @@
 /* Test of st0b `Stg_lake_finish_spawn_waves` (src/ovl/st0b/text_80116A88.c, MATCHING; PC symbol st0b__Stg_lake_finish_spawn_waves), written for
  * m7-mainname15fix r1: it drives every state of the switch, whose `(u8)` casts on the state and fBD stores were dropped in
  * 5337884d39. Per state (pl the player):
- *   0: D_800C1B6C > 0 (st0b Stg_health_bar_lock_if_alive, real: it also stores 0xFFFF at D_800C1C84): fBD |= 0x40, func_80053A08(0, 2), f1C = 0,
+ *   0: D_800C1B6C > 0 (st0b Stg_health_bar_lock_if_alive, real: it also stores 0xFFFF at D_800C1C84): fBD |= 0x40, Moji_start_stage_message(0, 2), f1C = 0,
  *      state 1; else f09 = 5, state 0;
  *   1: mask 0x08000000 of D_80098A58 clear: Sound_queue_command(0x101, 0, 0), state 2;   2: Sound_request_mix_fade(0x10), Fade_start_task(0xA), state 3;
  *   3: Fade_timer and D_80098788 both 0: Hud_row5_clear() (real: Hud_row5_mode[0] = 0), state 4;
- *   4: func_80042238(pl) not 0: pl kind = 3, pl f09 = 0, state 5;
+ *   4: Actor_end_check(pl) not 0: pl kind = 3, pl f09 = 0, state 5;
  *   5: pl f76, f449, the halfwords +0x44/+0x46/+0x48 = 0, pl f00 &= 0xFC, Sce_flag_set(0x1B), f08 = 2, f09 = 0, state 0;
  *   any other state: nothing. The state 0xFF checks the wrap of the u8 state: no case reaches it.
  * The main callees go through the generic recording hook (wraps.h, ft_gen_hook; ft_st08_wrap opts into FTG_D854). */
@@ -19,7 +19,7 @@
 #include <string.h>
 
 void st0b__Stg_lake_finish_spawn_waves(StgRec *rec);
-extern u8 D_800B51B0[];
+extern u8 Player_work[];
 extern s16 D_800C1B6C;
 extern u8 D_800C1C84[];
 extern u32 D_80098A58;
@@ -58,18 +58,18 @@ void functest_st0b_Stg_lake_finish_spawn_waves(void) {
     int st08_saved = ft_st08_wrap;
     unsigned si, v;
     memcpy(rec_saved, ps1ram + REC, REC_LEN);
-    memcpy(pl_saved, D_800B51B0, sizeof(pl_saved));
+    memcpy(pl_saved, Player_work, sizeof(pl_saved));
     ft_gen_hook = fake_gen;
     ft_st08_wrap = 1;
     for (si = 0; si < sizeof(states); si++) for (v = 0; v < 4; v++) {
         StgRec *rec = (StgRec *)(ps1ram + REC);
-        PL_WORK *pl = (PL_WORK *)D_800B51B0;
+        PL_WORK *pl = (PL_WORK *)Player_work;
         u8 exp[REC_LEN], pexp[sizeof(PL_WORK)];
         u8 st = states[si];
         unsigned n, nev = 0;
         int pass;
         for (n = 0; n < REC_LEN; n++) ps1ram[REC + n] = (u8)(n * 11 + si + v);
-        for (n = 0; n < sizeof(PL_WORK); n++) D_800B51B0[n] = (u8)(n * 5 + v + 0x81); /* PS1-layout: a fill pattern over the whole player record */
+        for (n = 0; n < sizeof(PL_WORK); n++) Player_work[n] = (u8)(n * 5 + v + 0x81); /* PS1-layout: a fill pattern over the whole player record */
         rec->state = st;
         pl->fBD = (u8)(v < 2 ? 0x81 : 0x00); /* masks 0x40 and 0x20 clear, so a wrong OR shows */
         /* v picks the condition: 0 and 2 take the case's "go" arm, 1 and 3 its "stay" arm */
@@ -82,7 +82,7 @@ void functest_st0b_Stg_lake_finish_spawn_waves(void) {
         Hud_row5_mode[0] = 0x55AA;
         g_ret42238 = pass ? (v ? -1 : 1) : 0;
         memcpy(exp, ps1ram + REC, REC_LEN);
-        memcpy(pexp, D_800B51B0, sizeof(PL_WORK));
+        memcpy(pexp, Player_work, sizeof(PL_WORK));
         g_nev = 0;
         st0b__Stg_lake_finish_spawn_waves(rec);
         switch (st) {
@@ -126,12 +126,12 @@ void functest_st0b_Stg_lake_finish_spawn_waves(void) {
             break;
         }
         FT_CHECK(memcmp(ps1ram + REC, exp, REC_LEN) == 0);
-        FT_CHECK(memcmp(D_800B51B0, pexp, sizeof(PL_WORK)) == 0);
+        FT_CHECK(memcmp(Player_work, pexp, sizeof(PL_WORK)) == 0);
     }
     ft_gen_hook = NULL;
     ft_st08_wrap = st08_saved;
     memcpy(ps1ram + REC, rec_saved, REC_LEN);
-    memcpy(D_800B51B0, pl_saved, sizeof(pl_saved));
+    memcpy(Player_work, pl_saved, sizeof(pl_saved));
     D_800C1B6C = b6c_saved; wr32(D_800C1C84, c84_saved); D_80098A58 = a58_saved;
     Fade_timer = a72_saved; D_80098788 = r788_saved; Hud_row5_mode[0] = be2c_saved;
 }

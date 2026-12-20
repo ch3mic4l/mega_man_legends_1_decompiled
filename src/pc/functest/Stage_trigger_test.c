@@ -33,7 +33,7 @@
  *   - 0x50: param low byte 0: call with a3 = 6; else Game_stage 0xE: flag 0x608 is set when flag 0x1E is clear; any other stage: flag 0x605 when flag 0x27 is
  *     clear. 0x52: low byte 0: when flag 0x44 is clear call with a3 = 0xC; else when flag 0x49 is clear call with a3 = 0x11. 0x53: needs the low byte 0 (else
  *     returns): flag 0x56 clear: D_800C1C8A |= 0x40, else call with a3 = 1. 0x54: D_800C1C84 |= 1 << (param & 0x1F). 0x56: low byte 0: call with a3 = 0x1C;
- *   - Player_post_request with the byte at Game_work (D_800C1B10) equal to 3 writes the record at 0x800987B0: byte 0 = 1, byte 1 = a1, halfword +2 = 2 when a1 & 2
+ *   - Player_post_request with the byte at Game_work equal to 3 writes the record at 0x800987B0: byte 0 = 1, byte 1 = a1, halfword +2 = 2 when a1 & 2
  *     else 0, bytes +4 = a2, +5 = a3, halfword +6 = 0, word +8 = a0; flags: byte n >> 3, mask 0x80 >> (n & 7); Stage_trigger_check_locked(e): 0 when flag 0x7E0 and
  *     flag (e.flags & 0x1F | 0x7E0) are both clear, else 1 at once when flag 0x7C0 or (e.flags & 0x1F | 0x7C0) is set, else Player_post_request(0, 0, 0, e.h4) and 1;
  *     Stage_trigger_request_scene(e): kind 1: byte D_800C1B62 zero and flag 0x2C set: scene 0x1B; kind 2: flag 0x28 clear: set it, scene 0x18; kind 3: flag 0x29 clear: set
@@ -86,10 +86,10 @@ u16 Stage_trigger_test(u8 *rec);
 s32 Map_clip_box(s16 *box, s32 arg1);
 
 extern u8 Stage_request[], D_800987B0[], Sce_flag[], D_800C1C84[], D_800C1C8A[], D_800C4C48[], Cd_request_queue[], Cd_file_table[], Stage_sound_banks[];
-extern u8 D_8008AA44[], D_800C1B10[], D_800C1B62[], Stage_loaded_sound_bank[], Stage_loaded_sound_entry[], Game_stage[];
+extern u8 D_8008AA44[], Game_work[], D_800C1B62[], Stage_loaded_sound_bank[], Stage_loaded_sound_entry[], Game_stage[];
 extern u32 Cd_request_tail;
 extern u8 Pool_class20_in_use[], Pool_class40_in_use[], Pool_class60_in_use[], Pool_class80_in_use[], Pool_class60_records[];
-extern u8 D_800B51B0[], D_8009F108[], Pool_class40_records[], Pool_child_effect_records[], Pool_class80_records[], Pool_classC0_records[], Pool_classE0_records[], D_800BBA90[];
+extern u8 Player_work[], D_8009F108[], Pool_class40_records[], Pool_child_effect_records[], Pool_class80_records[], Pool_classC0_records[], Pool_classE0_records[], D_800BBA90[];
 extern u8 Pool_player_in_use[], Pool_child_effect_in_use[], Pool_classE0_in_use[];
 extern u32 Pool_classC0_in_use[]; /* u32 as in the other pool fixtures (one declaration per global) */
 
@@ -106,7 +106,7 @@ typedef struct {
 enum { PR_PLAYERS, PR_9F108, PR_C3580, PR_BFB20, PR_9CF88, PR_A3B40, PR_A2D08, PR_BF118, PR_BBA90, PR_W_888C, PR_W_87E8, PR_W_8B20, PR_W_89F0, PR_W_87CC,
        PR_W_8838, PR_W_87EC, PR_W_89CC, PR_N };
 static const PoolRegion pool_reg[PR_N] = {
-    [PR_PLAYERS] = {D_800B51B0, 2 * 0x5F4}, [PR_9F108] = {D_8009F108, 0x10 * 0x3C0}, [PR_C3580] = {Pool_class40_records, 4 * 0x5A4}, [PR_BFB20] = {Pool_child_effect_records, 0x10 * 0x10C},
+    [PR_PLAYERS] = {Player_work, 2 * 0x5F4}, [PR_9F108] = {D_8009F108, 0x10 * 0x3C0}, [PR_C3580] = {Pool_class40_records, 4 * 0x5A4}, [PR_BFB20] = {Pool_child_effect_records, 0x10 * 0x10C},
     [PR_9CF88] = {Pool_class60_records, 0x20 * 0x10C}, [PR_A3B40] = {Pool_class80_records, 0x40 * 0x48}, [PR_A2D08] = {Pool_classC0_records, 0x10 * 0x24}, [PR_BF118] = {Pool_classE0_records, 0x20 * 0x50},
     [PR_BBA90] = {D_800BBA90, 0xB * 0x38}, [PR_W_888C] = {Pool_player_in_use, 4}, [PR_W_87E8] = {Pool_class20_in_use, 4}, [PR_W_8B20] = {Pool_class40_in_use, 4}, [PR_W_89F0] = {Pool_child_effect_in_use, 4},
     [PR_W_87CC] = {Pool_class60_in_use, 4}, [PR_W_8838] = {Pool_class80_in_use, 8}, [PR_W_87EC] = {(u8 *)Pool_classC0_in_use, 4}, [PR_W_89CC] = {Pool_classE0_in_use, 4},
@@ -917,7 +917,7 @@ static void run_case(void) {
     for (k = 0; k < 0x80; k++)
         D_8008AA44[k] = (u8)rng();
     memcpy(in.tab, D_8008AA44, 0x80);
-    D_800C1B10[0] = pct(50) ? 3 : (u8)rnd(0, 6);
+    Game_work[0] = pct(50) ? 3 : (u8)rnd(0, 6);
     D_800C1B62[0] = pct(50) ? 0 : (u8)(1 + rng() % 5);
     p16((u8 *)Player_life, 0, pct(25) ? (u32)(0x10000 - 1 - (int)(rng() % 9)) : rng() % 100);
     Game_stage[0] = pct(30) ? 0xE : (u8)rnd(0, 20);
@@ -932,7 +932,7 @@ static void run_case(void) {
     memset(Cd_request_queue, 0, 0x20);
     Cd_request_tail = PS1_A(Cd_request_queue);
     in.qaddr = PS1_A(Cd_request_queue);
-    in.b1e0 = D_800C1B10[0];
+    in.b1e0 = Game_work[0];
     in.b62 = D_800C1B62[0];
     in.h521e = (s16)g16s((u8 *)Player_life, 0);
     in.stage = (u8)Game_stage[0];
@@ -1293,7 +1293,7 @@ static void fx_run(const Fx *x) {
         Sce_flag[x->flags[k] >> 3] |= (u8)(0x80u >> (x->flags[k] & 7));
     for (k = 0; k < 0x80; k++)
         D_8008AA44[k] = (u8)(7 * k + 3);
-    D_800C1B10[0] = x->b1e0;
+    Game_work[0] = x->b1e0;
     D_800C1B62[0] = 0;
     p16((u8 *)Player_life, 0, 5);
     Game_stage[0] = (s8)x->stage;
@@ -1355,7 +1355,7 @@ static void fx_run(const Fx *x) {
     in.hit.type = x->type;
     in.hit.param = x->par;
     in.ent = PS1_KSEG0_BASE + ENT;
-    in.b1e0 = D_800C1B10[0];
+    in.b1e0 = Game_work[0];
     in.b62 = D_800C1B62[0];
     in.h521e = (s16)g16s((u8 *)Player_life, 0);
     in.stage = (u8)Game_stage[0];
@@ -1418,7 +1418,7 @@ void functest_Stage_trigger_test(void) {
     keep(Cd_file_table, 12 * 248);
     keep(D_8008AA44, 0x80);
     keep(Map_box_tests, 32);
-    keep(D_800C1B10, 1);
+    keep(Game_work, 1);
     keep(D_800C1B62, 1);
     keep(Stage_loaded_sound_bank, 2);
     keep(Stage_loaded_sound_entry, 2);

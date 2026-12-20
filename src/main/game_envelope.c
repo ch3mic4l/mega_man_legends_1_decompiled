@@ -625,10 +625,10 @@ s32 Scene_check_skip_request(void);
 void Sce_flag_select_in_group(u32 which);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 void Actor_work_clear(u8 *);
 
-/* The step handler of the scene's start object (a StateRec; the step is the byte at +4, PS1-layout). Step 0 waits for func_80042238 on the player's record D_800B51B0 and queues the read of the
+/* The step handler of the scene's start object (a StateRec; the step is the byte at +4, PS1-layout). Step 0 waits for Actor_end_check on the player's record Player_work and queues the read of the
  * chunk 0x2001000B (clearing the player's low two flag bits); step 1 waits for Cd_is_reading and sets the counter at +0xC to 0x1E; step 2 counts it down; step 3 starts the scene script
  * (Scene_start_takeoff_script) and falls into step 4, which waits for the fade Fade_timer and the script's cursor byte (the first byte of the record at +0xA4 being 0xFF, or Scene_check_skip_request); step 5 runs the
  * script record's handler (Scene_run_takeoff_handler), the fade colour of the bytes +0x68, +0x6C, +0x70 and the word +0x74 (when the word at +0x64 is set), the two per-frame helpers and, at the word +0x14 =
@@ -638,8 +638,8 @@ void Scene_step_flutter_takeoff(u8 *rec) {
     /* PS1-layout: the bytes +0, +4, +0x68, +0x6C, +0x70, the halfword +0x74, the words +0xC, +0x14, +0x64, +0xA4 */
     switch (rec[4]) {
     case 0:
-        if (func_80042238(D_800B51B0) != 0) {
-            ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
+        if (Actor_end_check(Player_work) != 0) {
+            ((PL_WORK *)Player_work)->f00 &= 0xFC;
             rec[4]++; /* PS1-layout */
             Cd_enqueue_4_id(0x2001000B);
         }
@@ -691,8 +691,8 @@ void Scene_step_flutter_takeoff(u8 *rec) {
             D_800C3570[0] = 2;
             rec[0] = 0; /* PS1-layout */
             Cd_enqueue_2(0, 1, 0);
-            ((PL_WORK *)D_800B51B0)->f00 |= 1;
-            Actor_work_clear(D_800B51B0);
+            ((PL_WORK *)Player_work)->f00 |= 1;
+            Actor_work_clear(Player_work);
             Sce_flag_select_in_group(0x2EB);
             Sce_flag_set(0x55);
             Game_advance_pending_chapter();

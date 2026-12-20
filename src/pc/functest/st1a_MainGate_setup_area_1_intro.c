@@ -1,8 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `MainGate_setup_area_1_intro` of the st1a overlay (src/ovl/st1a/text.c; the C symbol of the PC build is st1a__MainGate_setup_area_1_intro): the intro step of the stage, a three-state
- * machine on the byte at +5 of its record (s2) with the player record s1 = D_800B51B0. The asm (456 bytes), in order:
- *   state 0: func_80042238(s1) == 0 returns; Pool_apply_flags(0x15E, 0x80); byte +0xA = 0x80 (stored before Map_cell_tile runs: the delay slot of its jal); v = Map_cell_tile(St1a_area_1_intro_tile_point);
- *     halfword St1a_area_1_intro_tile = v; i = (s16)v; halfword St1a_area_1_intro_saved_tile_b = the halfword at D_8015C002 + 12 * i; byte D_800B51B8 (= s1 + 8) = 3; byte D_800B51B9 (= s1 + 9) = 0; byte +5 += 1; return.
+ * machine on the byte at +5 of its record (s2) with the player record s1 = Player_work. The asm (456 bytes), in order:
+ *   state 0: Actor_end_check(s1) == 0 returns; Pool_apply_flags(0x15E, 0x80); byte +0xA = 0x80 (stored before Map_cell_tile runs: the delay slot of its jal); v = Map_cell_tile(St1a_area_1_intro_tile_point);
+ *     halfword St1a_area_1_intro_tile = v; i = (s16)v; halfword St1a_area_1_intro_saved_tile_b = the halfword at D_8015C002 + 12 * i; byte Player_work_kind (= s1 + 8) = 3; byte D_800B51B9 (= s1 + 9) = 0; byte +5 += 1; return.
  *   state 1: Stage_queue_sound_entry(0xBC, 1, 1); byte +5 += 1; falls into state 2.   state 2: continues.   states 3.. (any other value): return.
  *   state 2 (common): Camera_init_scene_motion(0, 0, 0); word D_800BC7F0 = &St1a_area_1_intro_camera_commands; word +0xA4 = &St1a_area_1_intro_scene_cues; word +0xC = 0; s1[8] = 3; halfword s1+0x43A = -1; word s1+0x42C = 0xFFFF0000;
  *     halfword s1+0x442 = 0x800; v0 = s1[0xBD]; s1[9] = 1; halfwords s1+0x438, 0x43C, 0x440, 0x444 = 0; words s1+0x428, 0x430 = 0; s1[0x448] = 0x30; s1[0xBD] = v0 | 0x10 (stored before
@@ -11,11 +11,11 @@
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook` and, for Map_cell_tile,
  * `ft_hook_Map_cell_tile`; test doubles of pc_functest only): one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the record and the player at the call) and
- * the scripted results (func_80042238: 0, 1, 0x100 or a word with only the top bit; Map_cell_tile: a word whose low halfword is the tile index, negative or not, the upper one noise). The C's call log, and the
+ * the scripted results (Actor_end_check: 0, 1, 0x100 or a word with only the top bit; Map_cell_tile: a word whose low halfword is the tile index, negative or not, the upper one noise). The C's call log, and the
  * whole of ps1ram and the scratchpad afterwards, must equal the model's. (2) By construction (independent of the model): the fields of a finished state 2, of a finished state 0 and the
  * untouched image for the other states. Model-only controls (each must differ from the asm model on at least three cases): fBD |= 0x20, state 1 not falling into state 2, state 0 adding 2,
  * the byte +0xA stored after Map_cell_tile, the tile index not sign-extended, St1a_area_1_intro_tile narrowed to a byte, byte +7 stored after Camera_step_scene_script, fBD stored after Scene_spawn_record, Stage_queue_sound_entry's
- * last argument 0, Pool_apply_flags's arguments swapped, the func_80042238 test narrowed to a byte, Scene_spawn_record's argument moved by 4, the final state byte +5 = 1, the index stride 8, the state
+ * last argument 0, Pool_apply_flags's arguments swapped, the Actor_end_check test narrowed to a byte, Scene_spawn_record's argument moved by 4, the final state byte +5 = 1, the index stride 8, the state
  * 3 and above run as state 2. */
 #include "functest.h"
 #include "wraps.h"
@@ -35,7 +35,7 @@ void st1a__MainGate_setup_area_1_intro(StgRec *arg0);
 
 #define REC 0x001F0000u
 #define SZ_R 0x100u
-#define PLO 0x000B51B0u /* D_800B51B0 */
+#define PLO 0x000B51B0u /* Player_work */
 #define SZ_P 0x5F4u
 #define IDX 0x0015C002u /* D_8015C002 */
 #define A_F708 0x0012F708u

@@ -151,7 +151,7 @@ void St06_step_timed_turn_then_flag_linked(StgRec *r) {
 }
 
 /* State 0: state = 1, fAC = 1, f366 = 0x200, the halfword at +0x368 = -0x301, f36A = 0x1400. Later calls: turn f56 (+0x56)
- * towards the target at +0x366 by func_80031BEC(pos, +0x366, f56, 0x10) (mask 0xFFF) and, once that returns 0, OR 1 into f32C. */
+ * towards the target at +0x366 by Bearing_step_yaw(pos, +0x366, f56, 0x10) (mask 0xFFF) and, once that returns 0, OR 1 into f32C. */
 void St06_step_turn_toward_fixed_point(StgRec *r) {
     s32 delta;
 
@@ -163,7 +163,7 @@ void St06_step_turn_toward_fixed_point(StgRec *r) {
         STG_SET_BYTE_PAIR(r->f36A, r->f36B, 0, 0x14);
         return;
     }
-    delta = func_80031BEC((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)((u8 *)r + 0x366), /* PS1-layout */ r->f56, 0x10);
+    delta = Bearing_step_yaw((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)((u8 *)r + 0x366), /* PS1-layout */ r->f56, 0x10);
     r->f56 = (r->f56 + delta) & 0xFFF;
     if (((u32)delta << 16) == 0) {
         r->f32C |= 1;
@@ -192,7 +192,7 @@ void St06_copy_pose_from_linked_record(StgRec *r) {
 }
 
 /* Holds the falling pose briefly, then accelerates toward the floor.
- * Clamps to the height from func_80048E6C and plays the landing sound and effect.
+ * Clamps to the height from Record_height_probe and plays the landing sound and effect.
  * On animation completion, selects the next actor mode from the bit in f0C. */
 void St06_step_actor_landing(StgRec *rec) {
     s16 floor; /* narrow: widening it to s32 changes 10 lines and shrinks the function from 400 to 392 bytes */
@@ -214,7 +214,7 @@ void St06_step_actor_landing(StgRec *rec) {
             rec->vel_y = rec->vel_y + 0x30;
         }
         Actor_move_by_heading((u8 *)rec, rec->vel_x, rec->vel_y, 0);
-        floor = func_80048E6C((u8 *)rec);
+        floor = Record_height_probe((u8 *)rec);
         if (floor < rec->pos.y) {
             pos = (u8 *)&rec->pos;
             rec->f20 = (u32)floor << 16;
@@ -244,7 +244,7 @@ void St06_step_actor_landing(StgRec *rec) {
     }
 }
 
-/* fAC = 0xC, f46 += 0x30, Actor_move_by_heading(record, f44, f46, 0); when func_80048E6C(record) is below pos.y: f46 = f44 = 0, f08 = 2,
+/* fAC = 0xC, f46 += 0x30, Actor_move_by_heading(record, f44, f46, 0); when Record_height_probe(record) is below pos.y: f46 = f44 = 0, f08 = 2,
  * f09 = 0, state and f0B = 0, Camera_set_shake_from_distance(0x10, 0x400, 0x2000, &pos). */
 void St06_step_fall_and_land_with_shake(StgRec *r) {
     s16 f46; /* narrow: the original sign-extends the sum (sll/sra 16) for the call; an s32 local changes 5 lines and shrinks the function from 144 to 136 B */
@@ -253,7 +253,7 @@ void St06_step_fall_and_land_with_shake(StgRec *r) {
     f46 = r->vel_y + 0x30;
     r->vel_y = f46;
     Actor_move_by_heading((u8 *)r, r->vel_x, f46, 0);
-    if (func_80048E6C((u8 *)r) < r->pos.y) {
+    if (Record_height_probe((u8 *)r) < r->pos.y) {
         r->vel_y = 0;
         r->vel_x = 0;
         r->f08 = 2;
@@ -381,13 +381,13 @@ void Stg_select_actor_mode(void *actor) {
 }
 
 /* Returns 1. f334 = byte +0x0A of the entry D_80098844[f02] (read through PS1_P); copies 8 bytes of f180[0] to +0x338;
- * func_800341BC(+0x338, 0x80, 0, 0x8000, f01, +0x340, f334 | 0x4880000, 0x800000, 0). */
+ * Nearobj_append_single(+0x338, 0x80, 0, 0x8000, f01, +0x340, f334 | 0x4880000, 0x800000, 0). */
 s32 St06_actor_append_near_object_a(StgRec *r) {
     Bytes8 *d = (Bytes8 *)((u8 *)r + 0x338); /* PS1-layout */
 
     r->f334 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xA];
     *d = *(Bytes8 *)&r->f180[0];
-    func_800341BC((u8 *)d, 0x80, 0, 0x8000, r->f01, (u8 *)r + 0x340 /* PS1-layout */, (u16)r->f334 | 0x4880000, 0x800000, 0);
+    Nearobj_append_single((u8 *)d, 0x80, 0, 0x8000, r->f01, (u8 *)r + 0x340 /* PS1-layout */, (u16)r->f334 | 0x4880000, 0x800000, 0);
     return 1;
 }
 
@@ -416,8 +416,8 @@ s32 St06_apply_hit_damage_step_2(StgRec *r) {
 
 /* Per-frame handler. Copies fAC to fAD, 8 bytes from pos to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C;
  * f15E = 0x4210, f32E = rand(), the word at +0x360 = SquareRoot0(f80); calls the handler St06_variant_actor_handlers[f08] (f08 at +0x08). When fAC
- * differs from fAD calls func_800322A8(record, fAC, 0); else func_80032488(record) when mask 0x10 of f32C is set, else
- * func_800322A8(record, fAD, fA4). When mask 8 of f04 of the group at +0x328 is set calls St06_actor_append_near_object_b(record). Ends with
+ * differs from fAD calls Actor_anim_select_yaw_pose(record, fAC, 0); else Actor_anim_tick_b(record) when mask 0x10 of f32C is set, else
+ * Actor_anim_select_yaw_pose(record, fAD, fA4). When mask 8 of f04 of the group at +0x328 is set calls St06_actor_append_near_object_b(record). Ends with
  * Shadow_queue_at_ground(record + 0x14, 0x100, 0x200, 0). */
 /* FAKEMATCH(D7, edited body): &h->group formed at 0x80110C70 in s1 and read once (f04) after the reaction call of whichever arm runs, three C calls between; D7 R2 covers exactly one call (D7, refused 2026-11-02; R2 scope 2026-11-11 11:25) */
 void St06_step_actor_with_variant_dispatch(ObjHdr *header) {
@@ -438,11 +438,11 @@ void St06_step_actor_with_variant_dispatch(ObjHdr *header) {
     {
         StgGrp328 *grp = &h->group;
         if (prev != cur) {
-            func_800322A8((u8 *)h, cur, 0);
+            Actor_anim_select_yaw_pose((u8 *)h, cur, 0);
         } else if (((StgRec *)h)->f32C & 0x10) {
-            func_80032488(h);
+            Actor_anim_tick_b(h);
         } else {
-            func_800322A8((u8 *)h, prev, ((StgRec *)h)->fA4);
+            Actor_anim_select_yaw_pose((u8 *)h, prev, ((StgRec *)h)->fA4);
         }
         if (grp->f04 & 8) {
             St06_actor_append_near_object_b((StgRec *)h);
@@ -490,7 +490,7 @@ void St06_init_scene_path_actor(StgRec *actor) {
     actor->f09 = 0;
     actor->state = 0;
     actor->f0B = 0;
-    func_800322A8((u8 *)actor, 4, 0);
+    Actor_anim_select_yaw_pose((u8 *)actor, 4, 0);
     actor->f15E = 0x4210;
 }
 
@@ -658,11 +658,11 @@ void St06_steer_by_player_side_and_spawn_kind_6(StgRec *r) {
         return;
     case 1:
         *(StgPos *)((u8 *)r + 0xC4) = *(StgPos *)((u8 *)r + 0x180); /* PS1-layout */
-        ((PL_WORK *)D_800B51B0)->fC4 = ((PL_WORK *)D_800B51B0)->pos;
+        ((PL_WORK *)Player_work)->fC4 = ((PL_WORK *)Player_work)->pos;
         vals[0] = 2;
         vals[1] = 9;
         vals[2] = 4;
-        hit = Actor_probe_target_direction((u8 *)r, D_800B51B0, vals, rotated_offset);
+        hit = Actor_probe_target_direction((u8 *)r, Player_work, vals, rotated_offset);
         if (hit & 1) {
             yaw = r->f56 - 0x10;
             yaw = yaw - ((s32)((u32)(u8)r->f0D << 24) >> 22); /* f0D read here and in the other arm: caching it in a local changes 19 lines and shrinks the function from 520 to 512 bytes */

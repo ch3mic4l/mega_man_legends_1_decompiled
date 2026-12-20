@@ -52,9 +52,9 @@ void functest_st08_St08_init_fade_message_actor(void) {
     static const u32 heights[] = {0, 1, 0x7FFF, 0x8000, 0xFFFF, 0x12345678, 0xFFFF8001u, 0xFFFF0000u};
     u8 saved[WIN];
     FtGenHook *old = ft_gen_hook;
-    FtProbeRec *oldprobe = ft_hook_func_80048E6C;
+    FtProbeRec *oldprobe = ft_hook_Record_height_probe;
     unsigned flags, h, i;
-    memcpy(saved, ps1ram + BASE, WIN); ft_gen_hook = hook; ft_hook_func_80048E6C = NULL;
+    memcpy(saved, ps1ram + BASE, WIN); ft_gen_hook = hook; ft_hook_Record_height_probe = NULL;
     for (flags = 0; flags < 256; flags++) for (h = 0; h < sizeof heights / sizeof heights[0]; h++) {
         seed = flags + h; height = (s32)heights[h];
         for (i = 0; i < WIN; i++) expected[i] = (u8)(i * 37 + seed * 13 + (i >> 4));
@@ -64,5 +64,5 @@ void functest_st08_St08_init_fade_message_actor(void) {
         calls = 0; st08__St08_init_fade_message_actor((StgRec *)(ps1ram + BASE));
         FT_CHECK(calls == 3 && memcmp(ps1ram + BASE, expected, WIN) == 0);
     }
-    ft_gen_hook = old; ft_hook_func_80048E6C = oldprobe; memcpy(ps1ram + BASE, saved, WIN);
+    ft_gen_hook = old; ft_hook_Record_height_probe = oldprobe; memcpy(ps1ram + BASE, saved, WIN);
 }

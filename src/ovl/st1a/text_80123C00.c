@@ -48,7 +48,7 @@ void MainGate_move_and_reattach_foe_part(StgRec *part) {
         part->accel_x = 0x60;
         part->state++;
         step->f4 = Math_horizontal_distance(PS1_P(StgMotionArr, step->f34)->pos.values,
-                                ((StgPosArr *)&((PL_WORK *)D_800B51B0)->pos)->values) /
+                                ((StgPosArr *)&((PL_WORK *)Player_work)->pos)->values) /
                    (part->accel_x + 0x10);
         Sound_queue_command_at(0x1DA, &part->pos);
         /* fallthrough */

@@ -1,8 +1,8 @@
-/* Equivalence test of `func_80042238` (src/main/game_8003BE40.c, MATCHING since m7-swfix18): the per-frame check of an actor record. Title rung of
+/* Equivalence test of `Actor_end_check` (src/main/game_8003BE40.c, MATCHING since m7-swfix18): the per-frame check of an actor record. Title rung of
  * `build/pc/fncov/default.json`. Its callees are C and run for real: Actor_has_weapon_action (the asm reads the signed byte at +0x174 and tests it with 0xC0,
  * then the signed byte at +0x177: either nonzero gives 1, else 0) and Sound_key_off_voice (SsUtKeyOffV, the sound stub of src/pc/runtime/snd.h, which records
  * its call count and the latest argument).
- * The expectation comes from the original asm, read instruction by instruction (func_80042238.s of the matching build's split), record R:
+ * The expectation comes from the original asm, read instruction by instruction (Actor_end_check.s of the matching build's split), record R:
  *
  *   - first, with no condition: byte 0xFF at R+0x449, and R+0xBD gets its bit 0x40 set (read-modify-write of the unsigned byte);
  *   - R+0 bit 0 clear: straight to the end sequence. Otherwise b8 = R+8: when it is not 1, go to the kind-3 test below;
@@ -29,7 +29,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 func_80042238(u8 *arg0);
+s32 Actor_end_check(u8 *arg0);
 
 #define REC 0x00123000u
 #define REC_WIN (REC - 0x40u)
@@ -179,7 +179,7 @@ static void run_case(u8 b0, u8 kind, u8 sub, u8 ba, u8 flag, u8 b174, u8 b177) {
     memcpy(ps1ram + REC_WIN, before.rec, REC_WLEN);
     memcpy(ps1ram + FLAG_WIN, before.flag, FLAG_WLEN);
     pc_snd_reset();
-    got = func_80042238(ps1ram + REC);
+    got = Actor_end_check(ps1ram + REC);
     kr = pc_snd_record(PC_SND_SsUtKeyOffV);
     ncalls++;
     if (m.ended) {
@@ -198,12 +198,12 @@ static void run_case(u8 b0, u8 kind, u8 sub, u8 ba, u8 flag, u8 b174, u8 b177) {
     ok = got == m.ret && kr->calls == (u32)m.keyoffs && (m.keyoffs == 0 || kr->arg[0] == m.lastvoice) &&
          memcmp(ps1ram + REC_WIN, want_c.rec, REC_WLEN) == 0 && memcmp(ps1ram + FLAG_WIN, want_c.flag, FLAG_WLEN) == 0;
     if (!ok)
-        fprintf(stderr, "func_80042238: b0 0x%02X kind %u sub 0x%02X +A %u flag %u +174 0x%02X +177 0x%02X: ret %d (want %d), key-offs %u (want %d)\n", b0, kind, sub,
+        fprintf(stderr, "Actor_end_check: b0 0x%02X kind %u sub 0x%02X +A %u flag %u +174 0x%02X +177 0x%02X: ret %d (want %d), key-offs %u (want %d)\n", b0, kind, sub,
                 ba, flag, b174, b177, got, m.ret, kr->calls, m.keyoffs);
     FT_CHECK(ok);
 }
 
-void functest_func_80042238(void) {
+void functest_Actor_end_check(void) {
     static const u8 B0[] = {0x01, 0x00, 0xFF, 0xFE, 0x03, 0x80, 0x81};
     static const u8 KIND[] = {1, 3, 0, 2, 4, 0xFF, 0x81, 0x11};
     static const u8 SUB[] = {0, 0xE, 0xD, 1, 0xF, 0x0C, 0xFF, 0x8E, 0x4E, 0x2D};

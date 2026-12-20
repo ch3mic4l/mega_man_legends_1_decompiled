@@ -158,11 +158,11 @@ void St17_step_air_battle_transitions(StgRec *controller) {
 }
 
 void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 
 /* Per-frame update: saves the transform as the previous-frame copy and, on the first frame (f08 is 0),
- * initialises the record (Table_lookup_entry_stage) and advances f08. Then calls func_800322A8 when the byte fAC
- * differs from fAD, else func_80032488. */
+ * initialises the record (Table_lookup_entry_stage) and advances f08. Then calls Actor_anim_select_yaw_pose when the byte fAC
+ * differs from fAD, else Actor_anim_tick_b. */
 void St17_init_and_step_model_clip(ObjHdr *obj) {
     u32 cur;
 
@@ -183,10 +183,10 @@ void St17_init_and_step_model_clip(ObjHdr *obj) {
     }
     cur = (u8)((StgRec *)obj)->anim_id; /* the (u8) is needed: without it 1 line differs */
     if (cur != ((StgRec *)obj)->prev_anim_id) {
-        func_800322A8((u8 *)obj, cur, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, cur, 0);
         return;
     }
-    func_80032488(obj);
+    Actor_anim_tick_b(obj);
 }
 
 extern u32 St17_axis_motion_phases[];
@@ -197,7 +197,7 @@ void St17_dispatch_axis_motion_phase(ObjHdr *hdr) {
     PS1_FN(StgFn, St17_axis_motion_phases[obj->f09])(obj);
 }
 
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 
 /* Initializes the actor model and clip, then steps its X or Z position according to f0C.
  * Saves the current transform and advances the animation every call. */
@@ -207,7 +207,7 @@ void St17_step_actor_axis_motion(StgRec *actor) {
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
         actor->f00 |= 2;
         Table_lookup_entry_stage((u8 *)actor, 0);
-        func_800322A8((u8 *)actor, actor->f03, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, actor->f03, 0);
         actor->state++;
     }
     switch (actor->f0C) {
@@ -224,20 +224,20 @@ void St17_step_actor_axis_motion(StgRec *actor) {
     ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
 
 #include "psyq/libc.h"
 
-void func_80051B68(u8 *, s32, s32, u32);
+void Hit_queue_test(u8 *, s32, s32, u32);
 extern u32 St17_row_table_actor_states[];
 
 typedef void St17Hdl(StgRec *, u8 *);
 
 /* Per-frame step of a stage object with a mode handler: copies the position, fixed-point position and rotation to their second copies,
  * stores a random halfword in f32E (the first halfword after the 0x328 group's header), runs the mode handler St17_row_table_actor_states[f08] on the
- * object and its 0x328 group, starts the animation (func_800322A8, from fAC and f0C) when the byte fAC differs from fAD, else steps it
- * (func_80032488), queues the collision test (func_80051B68, kind 1) and remembers fAC in fAD. fAC is read as an unsigned byte, as the
+ * object and its 0x328 group, starts the animation (Actor_anim_select_yaw_pose, from fAC and f0C) when the byte fAC differs from fAD, else steps it
+ * (Actor_anim_tick_b), queues the collision test (Hit_queue_test, kind 1) and remembers fAC in fAD. fAC is read as an unsigned byte, as the
  * original does. St17_pool_20_kind_0A_handlers[1]: sub 1 of the type-0x0A table (entry 0x0A of St17_pool_20_handler_rows). */
 void St17_step_type_0A_sub_1_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
@@ -249,11 +249,11 @@ void St17_step_type_0A_sub_1_actor(ObjHdr *hdr) {
     grp[3] = rand();
     PS1_FN(St17Hdl, St17_row_table_actor_states[obj->f08])(obj, (u8 *)grp /* PS1-layout: the 0x328 group */);
     if ((u8)obj->anim_id != obj->prev_anim_id) {
-        func_800322A8((u8 *)obj, (u8)obj->anim_id, obj->f0C);
+        Actor_anim_select_yaw_pose((u8 *)obj, (u8)obj->anim_id, obj->f0C);
     } else {
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
     }
-    func_80051B68((u8 *)obj, 1, -1, 0);
+    Hit_queue_test((u8 *)obj, 1, -1, 0);
     obj->prev_anim_id = obj->anim_id;
 }
 
@@ -355,9 +355,9 @@ void St17_apply_row_hit_to_stage_health(StgRec *obj, u8 *record_bytes) {
     }
 }
 
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
+s32 Nearobj_append_single(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
-/* Runs after St17_apply_row_hit_to_stage_health: for each of the three 8-byte hit entries at +0x3C, calls func_800341BC with the entry's
+/* Runs after St17_apply_row_hit_to_stage_health: for each of the three 8-byte hit entries at +0x3C, calls Nearobj_append_single with the entry's
  * +0x24 slot (arg f01 of rec) and then clears the hit word. */
 void St17_register_row_hit_points(StgRec *rec, u8 *obj) {
     s8 i; /* narrow index: the asm sign-extends it each pass */
@@ -365,7 +365,7 @@ void St17_register_row_hit_points(StgRec *rec, u8 *obj) {
 
     for (i = 0; i < 3; i++) {
         off = i * 8;
-        func_800341BC(obj + (off + 0x24), 0x140, 0, 0, rec->f01, obj + (off + 0x3C), 0x02000000, 0, 0x80); /* PS1-layout */
+        Nearobj_append_single(obj + (off + 0x24), 0x140, 0, 0, rec->f01, obj + (off + 0x3C), 0x02000000, 0, 0x80); /* PS1-layout */
         *(u32 *)(obj + off + 0x3C) = 0; /* PS1-layout */
     }
 }

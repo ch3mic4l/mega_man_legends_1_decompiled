@@ -2,14 +2,14 @@
 /* Equivalence test of `Stage_idx_swap_node` (src/main/game_80037534.c, MATCHING since m7-swfix16): "swap the node address of IDX record `slot` for the one the HED table pairs with `key`".
  * The expectation comes from the original asm (Stage_idx_swap_node.s of the matching build's split), in its order:
  *
- *   s0 = slot * 12 (sll 1, addu slot, sll 2: 32-bit); s1 = the word at D_8015C008 + s0 (the old node word, read BEFORE the call); v0 = func_8003AC24(key); the word at
+ *   s0 = slot * 12 (sll 1, addu slot, sll 2: 32-bit); s1 = the word at D_8015C008 + s0 (the old node word, read BEFORE the call); v0 = Stage_hed_find_node(key); the word at
  *   D_8015C008 + s0 = v0; return s1. Nothing else is written.
  *
- * func_8003AC24 is defined in the same object, so `ld --wrap` does not reach it. Two kinds of fixture:
+ * Stage_hed_find_node is defined in the same object, so `ld --wrap` does not reach it. Two kinds of fixture:
  *   (A) integration: the production callee on a HED table built here: the lookup is observable through the word stored, with distinct nonzero node words per record, so the key
  *       the function passes on (arg1, not arg0), the record it writes (slot * 12) and the value returned (the old word, not the new one) are each fixed by the result;
  *   (B) the call itself: pc_functest links a -fno-inline, weakened copy of game_80037534.c (tools/pc/configure_pc.py, FUNCTEST_DOUBLES, FUNCTEST_REAL_ALIAS) and wraps.c's strong
- *       func_8003AC24 calls `ft_hook_func_8003AC24` when it is set (never in pc_game). The hook here records the key, the call count, the entry memory (the IDX record's word,
+ *       Stage_hed_find_node calls `ft_hook_Stage_hed_find_node` when it is set (never in pc_game). The hook here records the key, the call count, the entry memory (the IDX record's word,
  *       which must still be the old one, and the first HED record) and, as its scripted effect, overwrites that IDX word with a third value during the call, so a load of the
  *       old word before the call (the asm: s1 before the jal) gives a different return than one after it. It returns a scripted node word.
  * The expectation does not call the C: (1) `asm_model()`, the asm's steps with its registers and an independent lookup (the walk of the HED table written from the asm's
@@ -62,7 +62,7 @@ enum { F_NONE, F_NEW_RETURNED, F_KEY_IS_SLOT, F_SLOT_8, F_PLUS4, F_NO_STORE, F_R
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "new word returned", "key replaced by the slot", "record slot * 8", "record + 4", "store skipped", "old word read after the store",
                                                "stray store"};
 
-/* the asm's lookup, from func_8003AC24.s's description: the node word of record 0 first; then the walk by byte offset i += 8 while the node word is nonzero, at most 0x800 records */
+/* the asm's lookup, from Stage_hed_find_node.s's description: the node word of record 0 first; then the walk by byte offset i += 8 while the node word is nonzero, at most 0x800 records */
 static u32 lookup(const u8 *img, u32 key) {
     u32 i = 0;
 
@@ -254,7 +254,7 @@ static void run(const char *what, s32 slot, s32 key, int with_flaws, int have_wa
     memcpy(ps1ram, init_ram, PS1_RAM_SIZE);
 }
 
-/* ---- (B) the call itself: the recording replacement of func_8003AC24 (ft_hook_func_8003AC24) and the asm model with the same one ---- */
+/* ---- (B) the call itself: the recording replacement of Stage_hed_find_node (ft_hook_Stage_hed_find_node) and the asm model with the same one ---- */
 #define DL_MAX 4
 typedef struct {
     u32 calls;
@@ -324,9 +324,9 @@ static void run_dbl(const char *what, s32 slot, s32 key, u32 ret, u32 effect, in
     d_effect = effect;
     memcpy(init_ram, ps1ram, PS1_RAM_SIZE);
     memset(&dl_c, 0, sizeof(dl_c));
-    ft_hook_func_8003AC24 = hook_c;
+    ft_hook_Stage_hed_find_node = hook_c;
     ret_c = Stage_idx_swap_node(slot, key);
-    ft_hook_func_8003AC24 = NULL;
+    ft_hook_Stage_hed_find_node = NULL;
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     nbcases++;
 
@@ -460,7 +460,7 @@ void functest_Stage_idx_swap_node(void) {
             FT_CHECK(drejected[i] > 0);
         }
     }
-    FT_CHECK(ft_hook_func_8003AC24 == NULL);
+    FT_CHECK(ft_hook_Stage_hed_find_node == NULL);
     FT_CHECK(ncontrols > 1000);
     FT_CHECK(ncases > 4900);
     FT_CHECK(nhit > 300 && nmiss > 300 && nzero > 100);

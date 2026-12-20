@@ -583,20 +583,38 @@ def listed_commits(lines):
     return out
 
 
+EMPTY_RANGE_MARK = "(empty: report only)"
+EMPTY_RANGE_MARK_RE = re.compile(r"\(\s*empty\s*:\s*report only\s*\)", re.I)   # the field's marker for a range of no commit
+
+
 def missing_range_field(lines):
-    """[Y1] (--pre-review; m7-retrotool33): the report lists commits and holds no `Review range:` field. An invalid field is
-    range_declaration's [M1], never a second finding here; a report that lists no commit has no finding."""
+    """[Y1] (--pre-review; m7-retrotool33): the report holds no `Review range:` field. An invalid field is range_declaration's [M1],
+    never a second finding here. m7-retrotool35 (retro 2026-12-19 #2): a report that lists no commit is no longer exempt (hand-written
+    research and report-only reports dropped the field): it names its empty range `Review range: `BASE..BASE` (empty: report only)`,
+    which tools/reportfill.py prints filled for a range of no commit."""
     if range_field(lines)[0] != "absent":
         return []
     commits = listed_commits(lines)
-    if not commits:
-        return []
-    line, sha = commits[0]
     label = next((i for i, x in enumerate(lines, 1) if RANGE_LABEL_RE.match(x)), None)
     has = (f"only a `Range:` line (line {label}), which no range lint reads" if label
            else "no `Review range:` line (a range named in prose is not the field)")
+    if not commits:
+        line = label or next((i for i, x in enumerate(lines, 1) if x.strip()), 1)
+        return [("Y1", line, f"the report lists no commit and has {has}: a report-only or research report names its empty range in a "
+                 f"line of its own `Review range: `BASE..BASE` {EMPTY_RANGE_MARK}` (tools/reportfill.py BASE prints it filled), "
+                 "a report with commits `Review range: BASE..TIP`")]
+    line, sha = commits[0]
     return [("Y1", line, f"the report lists {len(commits)} commit line(s) (the first: `{sha}`) and has {has}: add a line of its "
              "own `Review range: BASE..TIP` (two revisions) so the range lints can run")]
+
+
+def empty_range_marked(lines):
+    """True when the first `Review range:` field carries the report-only marker `(empty: report only)` (m7-retrotool35)."""
+    for x in lines:
+        f = REVIEW_RANGE_FIELD_RE.match(x)
+        if f:
+            return bool(EMPTY_RANGE_MARK_RE.search(f.group(1)))
+    return False
 
 
 def range_field(lines):
@@ -2084,6 +2102,22 @@ def h13_gate_log(log, tree, tip):
     return "ok", rev, steps
 
 
+def report_only_range(lines, tree, tok):
+    """True when the `Review range:` field TOK (`A..B`) is a declared report-only range (m7-retrotool35, retro 2026-12-19 #2): it
+    carries the `(empty: report only)` marker and its two ends are one revision: the same text, or, with a TREE, the same commit
+    when both resolve. Anything else (no marker, two revisions, an end that does not resolve) is False: [H13] then wants a tip gate,
+    and [M1] judges a marker on a range that is not one revision."""
+    if not empty_range_marked(lines):
+        return False
+    a, b = tok.split("..", 1)
+    if a == b:
+        return True
+    if not tree:
+        return False
+    ra = checksummary.resolve(tree, a)
+    return bool(ra) and ra == checksummary.resolve(tree, b)
+
+
 def tip_gate_fails(lines, tree, tip, in_fence, status, fetch=None, submitted=None):
     """[H13] (--pre-review; m7-retrotool34, retro 2026-12-18 #2): every FAIL step of the tip gate the report cites for the TIP is a
     finding unless a report line that names the step cites a ruling (RULING_RE, the [H12] form). The cited gate jobs are the MJS
@@ -2095,7 +2129,8 @@ def tip_gate_fails(lines, tree, tip, in_fence, status, fetch=None, submitted=Non
     6-hex suffix is random, so two jobs of one second have no order by id; m7-retrotool34fix1). When the order cannot be told (a
     record or its time missing, or equal times) the FAIL stands (fail closed) and its finding says why. Fails closed: a log that
     cannot be read or parsed, a report with a `Review range:` that cites no tip gate job, and cited tip gates none of which ran
-    at TIP are each a GAP finding. Not for a BLOCKED report."""
+    at TIP are each a GAP finding. Not for a BLOCKED report. A report-only range (report_only_range: the marker and one revision;
+    m7-retrotool35) holds no commit and needs no tip gate; a tip gate it does cite is still read."""
     if status and status.group(1) == "BLOCKED":
         return []
     fetch = fetch or (lambda jid: checksummary.mjs_out("logs", jid))
@@ -2110,6 +2145,8 @@ def tip_gate_fails(lines, tree, tip, in_fence, status, fetch=None, submitted=Non
                 cited.setdefault(jid, i)
     field = range_field(lines)
     if not cited:
+        if field[0] == "valid" and report_only_range(lines, tree, field[1]):
+            return []                     # m7-retrotool35: `BASE..BASE (empty: report only)` holds no commit, so it has no tip to gate
         if field[0] == "valid":
             return [("H13", field[2], "GAP: the report cites no tip gate job (no line naming `tip gate` / `--kind tip` with an MJS "
                      "ID), so the tip gate's steps cannot be read: cite the tip gate's MJS ID(s) on the line that reports it")]
@@ -4527,11 +4564,21 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
             bad = [r for r, v in zip(rng, (rbase, rtip)) if not v]
             out.append(("M1", rline, f"the review range {rng[0]}..{rng[1]} does not resolve ({', '.join(bad)}: not a commit in this "
                         "tree): its renames' preflight and evidence are unchecked, which is no pass"))
-        if rbase and rtip and (git(tree, "rev-list", "--count", f"{rbase}..{rtip}") or "").strip() == "0":
-            # m7-harden7 r1 (retro 2026-11-23 #2): `TIP..TIP` (or a BASE past TIP) holds no commit: M1 has nothing to check
+        marked = bool(field) and empty_range_marked(lines)
+        count = (git(tree, "rev-list", "--count", f"{rbase}..{rtip}") or "").strip() if rbase and rtip else None
+        if marked and rbase and rtip and not (rbase == rtip and count == "0"):
+            # m7-retrotool35: the report-only marker is a claim that the range is one revision; any other range (commits, a BASE past
+            # TIP, a count git did not give) is a finding, never a quiet pass
+            out.append(("M1", rline, f"the review range field is marked `{EMPTY_RANGE_MARK}` but {rng[0][:12]}..{rng[1][:12]} is not one "
+                        f"revision (BASE {rbase[:10]}, TIP {rtip[:10]}, commits {count or 'unknown'}): drop the marker and name "
+                        "`BASE..TIP`, or name the base twice when the task made no commit"))
+        elif rbase and rtip and count == "0" and not (marked and rbase == rtip):
+            # m7-harden7 r1 (retro 2026-11-23 #2): `TIP..TIP` (or a BASE past TIP) holds no commit: M1 has nothing to check;
+            # m7-retrotool35: a report-only range `BASE..BASE` says so with the marker and is no finding
             one = "one revision (BASE is TIP)" if rbase == rtip else "empty (BASE is not behind TIP)"
             out.append(("M1", rline, f"the review range {rng[0][:12]}..{rng[1][:12]} is {one}: it holds no commit, so its renames' "
-                        "preflight and evidence are unchecked, which is no pass; name the real range `BASE..TIP`"))
+                        "preflight and evidence are unchecked, which is no pass; name the real range `BASE..TIP` (a report-only "
+                        f"task with no commit: `BASE..BASE {EMPTY_RANGE_MARK}`)"))
         if rbase and rtip:
             at = eval_head or rtip
             out += rename_evidence(lines, tree, rbase, rtip, rline)
@@ -4926,7 +4973,8 @@ HOW_TO_CLEAR = {
           "give each site a separate `file:line: kept raw: reason` or "
           "`file:line: fixed in SHA: reason` disposition",
     "X3": "restore the protected line as it was at BASE (with its comment), or ask for a `Protect-allow:` line in the brief",
-    "Y1": "add a line of its own `Review range: BASE..TIP` (two revisions: the Step 0 merge and the tip); a `Range:` line or "
+    "Y1": "add a line of its own `Review range: BASE..TIP` (two revisions: the Step 0 merge and the tip); a report with no commit: "
+          "`Review range: `BASE..BASE` (empty: report only)` (tools/reportfill.py BASE prints it); a `Range:` line or "
           "a range in prose is not read",
 }
 

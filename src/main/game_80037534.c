@@ -59,7 +59,7 @@ void Player_refill_selected_weapon(void) {
     s32 slot_index;
 
     slot_index = D_800B5322[0];
-    slot_record = D_800B51B0 + (s32)((u32)slot_index << 3); /* PS1-layout: 8-byte weapon slot stride from Player_work */
+    slot_record = Player_work + (s32)((u32)slot_index << 3); /* PS1-layout: 8-byte weapon slot stride from Player_work */
     *(s16 *)(slot_record + 0x4FA) = PS1_P(s16, Weapon_slot_stat_tables[slot_index])[*(s8 *)(slot_record + 0x4F5) * 4 + 1]; /* PS1-layout: slot charge and charge level */
 }
 
@@ -104,7 +104,7 @@ s32 Contact_probe_and_damage(u8 *record, s32 damage) {
         if (hit_mask > 0 && (hit_mask & 0xFFFF) <= 0x7FFF && (hit_mask & 0xF0000)) {
             Stage_idx_damage(hit_mask, damage);
         }
-        func_8004B414(record);
+        Contact_move_actor(record);
     } else {
         return 0;
     }
@@ -547,7 +547,7 @@ extern u8 Camera_initial_command[];
 void Camera_distances_reset(void);
 
 /* Resets the scene camera block to its start state: clears it, sets mode byte 1, the three rates (0x200, 0x30 and the 0x96 at +0x5C),
- * puts the player's position (D_800B51C4/C6/C8) in the four vector slots (+0x48, +0x68, +0x88, +0x98), zeroes the camera's globals,
+ * puts the player's position (Player_work_pos/C6/C8) in the four vector slots (+0x48, +0x68, +0x88, +0x98), zeroes the camera's globals,
  * clears the 16-word table D_8009A55C, sets the tuning words and starts the aim (Camera_build_orbit_matrix on the +0x48 vector), the
  * record queue (Camera_replace_queued_command) and the mode (Camera_distances_reset).
  * Independent assembly model and mutant checks: src/pc/functest/Camera_scene_reset.c. */
@@ -559,7 +559,7 @@ void Camera_scene_reset(void) {
 
     Memory_range_zero(cam, &cam->fE0);
     cam->f00 = 1;
-    x = D_800B51C4[0];
+    x = Player_work_pos[0];
     y = D_800B51C6[0];
     z = D_800B51C8[0];
     cam->distance = 0x200;
@@ -635,7 +635,7 @@ extern s16 D_800B5264[], D_800B5206[];
 extern u16 Pad_state_port2_edge[];
 extern s8 Player_camera_probe_mode[];
 extern u8 Camera_turn_end_command[];
-extern s32 Camera_probe_vector[]; /* three words: the vector func_80049C54 takes the cell list for */
+extern s32 Camera_probe_vector[]; /* three words: the vector Map_probe_move_blocked takes the cell list for */
 #ifdef VERSION_PC
 extern SVECTOR Camera_probe_origin[]; /* one complete eight-byte probe input; no native pointer fields */
 #else
@@ -648,7 +648,7 @@ s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
 s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
 
 #define CAM_FOLLOW_PLAYER()                                  \
-    cam->home.w[0] = D_800B51C4[0];                          \
+    cam->home.w[0] = Player_work_pos[0];                          \
     cam->home.w[1] = D_800B51C6[0] - cam->height;            \
     cam->home.w[2] = D_800B51C8[0]
 /* the followed object's motion block (pos +0x14, rot +0x54), its address read again at each use (the asm's) */
@@ -663,7 +663,7 @@ s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
  * the position / angle words (+0xC, +0x10, +0x14 and +0x48..+0x50 from the two goal sets at +0x24.. / +0x3C.. and +0x68.. / +0x88..) by the
  * blend byte +0xA toward the player (stepped by +9; -1 = settled) or, settled and not locked (+1), follows the player with a speed-dependent
  * turn (Camera_turn_rate, from D_800B5264 and Camera_yaw_limit / Camera_yaw_distance) and a distance word Camera_follow_distance (0x200..0x300, grown by 10 while the
- * collision probe func_80049C54 on the +0x98 vector says clear, held 0x3C frames, shrunk otherwise); 1, 2, 3 and 5 wait for the button bit
+ * collision probe Map_probe_move_blocked on the +0x98 vector says clear, held 0x3C frames, shrunk otherwise); 1, 2, 3 and 5 wait for the button bit
  * 0x400 of Pad_state_port2_edge to go to the next state (2 and 3 follow the object whose address is at +0xE0, 3 and 5 the player); 4 turns the angle
  * toward the player's by at most 0x60 a frame and then calls Camera_replace_queued_command; 6 does nothing. Then the camera is aimed with Camera_build_orbit_matrix:
  * blended by the fade bytes +2 / +3 (0x100 - +3 steps, +2 of them) with the second goal set (+0x30, +0x34, +0x38, +0x78..+0x80), the angle
@@ -696,8 +696,8 @@ void Camera_scene_step(void) {
     case 0:
         if (cam->ticks >= 0) {
             if (Scene_work.f00 == 0) {
-                if (PS1_GET_HALF_PAIR_WORD(D_800B51C4[0], D_800B51C6[0]) != PS1_GET_HALF_PAIR_WORD(D_800B51DC[0], D_800B51DC[1]) || D_800B51C8[0] != D_800B51E0[0]) {
-                    cam->target.w[0] = D_800B51C4[0];
+                if (PS1_GET_HALF_PAIR_WORD(Player_work_pos[0], D_800B51C6[0]) != PS1_GET_HALF_PAIR_WORD(Player_work_pos2[0], Player_work_pos2[1]) || D_800B51C8[0] != D_800B51E0[0]) {
+                    cam->target.w[0] = Player_work_pos[0];
                     cam->target.w[1] = D_800B51C6[0] - cam->height;
                     cam->target.w[2] = D_800B51C8[0];
                 }
@@ -772,7 +772,7 @@ void Camera_scene_step(void) {
                 }
                 if (Player_camera_probe_mode[0] == 1) {
                     PS1_SET_CAMERA_PROBE(Camera_probe_origin, D_80098662, D_80098664, cam->f98, cam->f9C, cam->fA0);
-                    if (func_80049C54(PS1_P(u8, PS1_A(&Camera_probe_origin)), PS1_P(u8, PS1_A(&Camera_probe_origin)), Camera_probe_vector, 0xFFFF) == 0) {
+                    if (Map_probe_move_blocked(PS1_P(u8, PS1_A(&Camera_probe_origin)), PS1_P(u8, PS1_A(&Camera_probe_origin)), Camera_probe_vector, 0xFFFF) == 0) {
                         Camera_distance_hold = 0x3C;
                         Camera_follow_distance += 0xA;
                     } else if (Camera_distance_hold == 0) {
@@ -926,7 +926,7 @@ extern s32 Camera_distance_blend_active, Camera_distance_blend_frames, Camera_di
 void Camera_step_behind_player(void) {
     CameraWork *camera = &PS1_RAM_REF(CameraWork, Camera_work);
 
-    PS1_RAM_REF(s32, Camera_follow_position[0]) = D_800B51C4[0];
+    PS1_RAM_REF(s32, Camera_follow_position[0]) = Player_work_pos[0];
     PS1_RAM_REF(s32, Camera_follow_position_y[0]) = D_800B51C6[0] - 0xD2;
     PS1_RAM_REF(s32, Camera_follow_position_z[0]) = D_800B51C8[0];
     PS1_RAM_REF(s32, Camera_yaw[0]) = D_800B5206[0] + 0x800;
@@ -1072,7 +1072,7 @@ void Camera_set_aim_pitch(s32 pitch, s32 unused) {
             camera->cameraDistance = pitch;
             camera->f44 = pitch;
             if (camera->ticks <= 0) {
-                camera->home.w[0] = D_800B51C4[0];
+                camera->home.w[0] = Player_work_pos[0];
                 camera->home.w[1] = D_800B51C6[0] - camera->height;
                 camera->home.w[2] = D_800B51C8[0];
             }
@@ -1098,7 +1098,7 @@ void Camera_distances_reset(void) {
 extern s8 D_800A3959[];
 
 /* Puts the camera back behind the player: the defaults of Camera_distances_reset (D_800A396C 0x30, Camera_follow_distance and D_800A3964 0x200, Camera_blend_ticks -1,
- * the player's byte Player_camera_probe_mode 0) plus D_800A3959 0 and the height offset D_800A39B4 0x96; the player's position (D_800B51C4/C6/C8) goes into
+ * the player's byte Player_camera_probe_mode 0) plus D_800A3959 0 and the height offset D_800A39B4 0x96; the player's position (Player_work_pos/C6/C8) goes into
  * the camera's position, its target and the vector Camera_follow_position, and the camera yaw Camera_yaw is the player's yaw D_800B5206 plus 0x800 (behind).
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
  * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. Its native
@@ -1111,9 +1111,9 @@ void Camera_reset_to_player(void) {
     D_800A3959[0] = 0;
     Player_camera_probe_mode[0] = 0;
     D_800A39B4[0] = 0x96;
-    Camera_eye_target[0].tx = D_800B51C4[0];
-    Camera_eye_target[0].x = D_800B51C4[0];
-    Camera_follow_position[0] = D_800B51C4[0];
+    Camera_eye_target[0].tx = Player_work_pos[0];
+    Camera_eye_target[0].x = Player_work_pos[0];
+    Camera_follow_position[0] = Player_work_pos[0];
     Camera_eye_target[0].ty = D_800B51C6[0];
     Camera_eye_target[0].y = D_800B51C6[0];
     Camera_follow_position_y[0] = D_800B51C6[0];
@@ -1368,7 +1368,7 @@ void Camera_start_player(void) {
     camera->transition = -4;
     camera->f24 = camera->followDistance;
     cur = camera->heading & 0xFFF;
-    camera->target.w[0] = D_800B51C4[0];
+    camera->target.w[0] = Player_work_pos[0];
     Player_camera_probe_mode[0] = 0;
     camera->yaw = cur;
     camera->f2C = camera->cameraDistance;
@@ -1565,7 +1565,7 @@ void Camera_reset_behind_player(void) {
     camera->transition = -4;
     camera->f24 = Camera_orbit_distance;
     current = Camera_orbit_yaw & 0xFFF;
-    camera->target.w[0] = D_800B51C4[0];
+    camera->target.w[0] = Player_work_pos[0];
     Player_camera_probe_mode[0] = 0;
     camera->yaw = current;
     camera->f2C = Camera_orbit_pitch;
@@ -1823,9 +1823,9 @@ void Light_bake_item_faces(u32 *item) {
 
 /* The node address the stage's HED table (include/stagedata.h, STAGE_HED) pairs with the key key: the first record whose key word equals it, going on
  * while the node word of the next record is not 0 (the {0, 0} terminator) and not past 0x800 records; 0 when there is none.
- * MATCHING (m7-farmperm3, a farm permuter best of score 10; the functest src/pc/functest/func_8003AC24.c stays): the table is addressed from the literal at each of the three uses,
+ * MATCHING (m7-farmperm3, a farm permuter best of score 10; the functest src/pc/functest/Stage_hed_find_node.c stays): the table is addressed from the literal at each of the three uses,
  * not through a pointer local (15 differing lines). */
-s32 func_8003AC24(s32 key) {
+s32 Stage_hed_find_node(s32 key) {
     u32 i;
 
     for (i = 0; ((HedRecord *)MEMMAP_PTR(STAGE_HED))[i].node != 0; i++) {
@@ -1840,14 +1840,14 @@ s32 func_8003AC24(s32 key) {
 }
 
 /* Replaces the address word of record `slot` of the IDX records (12 bytes each from STAGE_IDX, the node word at +8: D_8015C008) with the node
- * address func_8003AC24 finds for `key` (0 when the key is not in the HED table) and returns the word it replaced.
+ * address Stage_hed_find_node finds for `key` (0 when the key is not in the HED table) and returns the word it replaced.
  * MATCHING (m7-swfix16; was FUNCTIONAL at 2 differing lines): the record is indexed from the literal address (IdxRecord at STAGE_IDX, the form
  * st00's St00_wait_flag_607_swap_idx_node matched with in m7-swfix14), which assembles to the asm's `addu at,s0,at`; the symbol forms `D_8015C008 + slot * 12`
  * give gas's `addu at,at,s0` (2 differing lines, docs/hard-ptrorder.md). `.venv/bin/python tools/diff.py Stage_idx_swap_node`: MATCH. */
 s32 Stage_idx_swap_node(s32 slot, s32 key) {
     s32 old = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[slot].node;
 
-    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[slot].node = func_8003AC24(key);
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[slot].node = Stage_hed_find_node(key);
     return old;
 }
 
@@ -1868,14 +1868,14 @@ extern s32 Stage_choice_words[]; /* per group, 0x80 words of 2-bit choices for t
 
 extern u32 Stage_choice_node_keys[2][2][4]; /* the 16 keys of Stage_idx_apply_choices's table: [untagged][choice - 1][group] */
 extern s16 D_8015D554[], D_8015D7A0[]; /* two vectors of three halfwords in the stage window */
-s32 func_8003AC24(s32 key);
+s32 Stage_hed_find_node(s32 key);
 s32 Stage_choice_get_for_stage(s32 stage, s32 rec);
 void Stage_choice_setup(void);
 extern u8 Stage_downtown_setup_request[], Stage_city_hall_setup_request[]; /* Game_work +0x64 / +0x65, the timer set-up request bytes (scene.h): unsized, absolute at -G32 */
 
 /* Picks, for each of the 0x800 records of D_8015C008 (see Stage_idx_hed_init; it stops at the first record whose address word is 0), one of four
  * table entries: a 2-bit choice from the stage's choice words (0: the record's halfword +6 to 0; 3: nothing; 1 and 2: the halfword to 0x64 / 0xC8 and the word
- * to an entry of the 16-entry table built from Stage_choice_node_keys by func_8003AC24, the group from bits 15..14 of the word the object's pointer +0x18
+ * to an entry of the 16-entry table built from Stage_choice_node_keys by Stage_hed_find_node, the group from bits 15..14 of the word the object's pointer +0x18
  * names, the choice by the choice and by whether the object is a 0x8100xxxx-tagged one in stage 5 or 6). Before that, in stage 6, two
  * vectors in the stage window are set from Stage_choice_get_for_stage's answers for 0x1C7 and 0x1F8. The first record's word is 1 during the walk and
  * 0 after it. Nothing runs when the stage's group byte Stage_choice_group_by_stage is negative. */
@@ -1898,7 +1898,7 @@ void Stage_idx_apply_choices(void) {
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 2; j++) {
             for (k = 0; k < 4; k++) {
-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+                tbl[i][j][k] = Stage_hed_find_node(Stage_choice_node_keys[i][j][k]);
             }
         }
     }
@@ -1981,7 +1981,7 @@ void Stage_idx_apply_choices(void) {
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 2; j++) {
             for (k = 0; k < 4; k++) {
-                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+                tbl[i][j][k] = Stage_hed_find_node(Stage_choice_node_keys[i][j][k]);
             }
         }
     }

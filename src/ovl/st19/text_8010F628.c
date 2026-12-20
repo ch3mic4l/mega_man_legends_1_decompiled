@@ -18,8 +18,8 @@
 extern u16 Game_stage;
 void Actor_pose_build_yaw(u8 *arg0);
 void Actor_anim_unpack_pose(u8 *arg0);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void func_80032488(void *rec);
+void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_tick_b(void *rec);
 void Stg_script_cursors_advance(void);
 extern s32 D_800C4C58;
 void Scene_clear_spawned_actor_tracking(void);
@@ -32,8 +32,8 @@ void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
-s32 func_80053A08(s32, s32);
-extern s8 D_800C1B10;
+s32 Moji_start_stage_message(s32, s32);
+extern s8 Game_work;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void Pool_release_small_effect(u8 *arg0);
 void Pool_defer_class60_free(u8 *arg0);
@@ -186,7 +186,7 @@ void St19_countdown_then_wait_player_not_below(St19Rec344 *arg0);
 void St19_start_clip_01_with_sound_1B4(StgRec *arg0);
 void St19_reset_speed_y_on_fA6_mask_01(StgRec *arg0);
 void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
-s32 func_8004B414(u8 *);
+s32 Contact_move_actor(u8 *);
 void St19_step_actor_fall_and_impact(StgRec *arg0);
 void St19_step_paired_part_actor_state_04_idle(StgRec *);
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
@@ -251,7 +251,7 @@ void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
 void Stg_idle_tile_cube_5(StgRec *arg0);
 void Stg_idle_tile_cube_6(StgRec *arg0);
 extern u32 St19_event_object_handlers[];
-void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
+void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val);
 void Stg_step_and_queue_near_entry(ObjHdr *h);
 extern u32 St19_event_object_mode_handlers[];
 void Stg_event_object_run(StgRec *arg0);
@@ -790,18 +790,18 @@ void Scene_step_script_record(void);
 void Scene_reset_script_counters(void);
 void Pool_apply_flags(s32, s32);
 void Stg_select_script_pair(s32);
-s32 func_80042238(u8 *);
+s32 Actor_end_check(u8 *);
 u8 *Scene_spawn_record(u8 *);
-extern s8 D_800B51B8;
+extern s8 Player_work_kind;
 extern u8 D_800B51B9;
 extern u8 D_800B55F8;
 extern s8 D_800B5224;
-extern s8 D_800B5226;
-extern s16 D_800B55F0;
+extern s8 Player_work_carry;
+extern s16 Player_work_saved_rot;
 extern s16 D_800B55F2;
 extern s16 D_800B55F4;
-extern s32 D_800B55D8;
-extern s16 D_800B55E8;
+extern s32 Player_work_saved_fix;
+extern s16 Player_work_saved_pos;
 extern s16 D_800B55EA;
 extern s16 D_800B55EC;
 extern s32 D_800B55DC;
@@ -815,13 +815,13 @@ extern u32 D_80118DA8[];
 
 /* Switch on f05. 0: Pool_apply_flags(0x7E, 0x80), Sound_key_off_voices_15_to_23(), Camera_init_scene_motion(0, 0, 0), state = 0x80, clears the word at +0x0C and f0B, sets
  * D_800BC7F0 and fA4 to the addresses of D_8011856C and D_80118D98, calls Scene_spawn_record on St19_scene_spawn_pair[0] and [0x14], f05 += 1. 1: when
- * func_80042238(player) is nonzero, sets D_800B51B8 = 3, D_800B51B9 = 1, D_800B55F8 = 0x30, clears D_800B5224/D_800B5226/D_800B55D8..E0/
- * D_800B55E8..EC/D_800B55F0..F4, ORs 0x10 into D_800B526D, clears mask 0x02 of the player's first byte, Stg_select_script_pair(0), f05 += 1. 2: when
+ * Actor_end_check(player) is nonzero, sets Player_work_kind = 3, D_800B51B9 = 1, D_800B55F8 = 0x30, clears D_800B5224/Player_work_carry/Player_work_saved_fix..E0/
+ * Player_work_saved_pos..EC/Player_work_saved_rot..F4, ORs 0x10 into D_800B526D, clears mask 0x02 of the player's first byte, Stg_select_script_pair(0), f05 += 1. 2: when
  * Fade_timer is 0, Cd_enqueue_4_id(0x20000019), f05 += 1. 3: when Cd_is_reading() is nonzero: Scene_reset_script_counters(), D_800BC7F0 and fA4 set to the
  * addresses of D_801185BC and D_80118DA8, f05, f06, f07 cleared, state &= 3, f04 += 1. After the switch in every case: state |= 1 when
  * Scene_check_skip_request() is nonzero, then Camera_step_scene_script() and Scene_step_script_record(). */
 void St19_start_cd_scene(StgRec *r) {
-    u8 *player = D_800B51B0;
+    u8 *player = Player_work;
 
     switch (r->f05) {
     case 0:
@@ -838,19 +838,19 @@ void St19_start_cd_scene(StgRec *r) {
         r->f05++;
         break;
     case 1:
-        if (func_80042238(player) != 0) {
-            D_800B51B8 = 3;
+        if (Actor_end_check(player) != 0) {
+            Player_work_kind = 3;
             D_800B51B9 = 1;
             D_800B55F8 = 0x30;
-            D_800B5226 = 0;
+            Player_work_carry = 0;
             D_800B5224 = 0;
-            D_800B55E8 = 0;
+            Player_work_saved_pos = 0;
             D_800B55EA = 0;
             D_800B55EC = 0;
-            D_800B55D8 = 0;
+            Player_work_saved_fix = 0;
             D_800B55DC = 0;
             D_800B55E0 = 0;
-            D_800B55F0 = 0;
+            Player_work_saved_rot = 0;
             D_800B55F2 = 0;
             D_800B55F4 = 0;
             D_800B526D |= 0x10;
