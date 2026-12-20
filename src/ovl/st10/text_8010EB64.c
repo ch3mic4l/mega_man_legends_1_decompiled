@@ -204,7 +204,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
     Tri3 lifetimes; /* f24 for each f0C 0..2 */
     Tri3 next_f0C; /* f0C the set-up leaves for each f0C 0..2 */
 
-    fx->kind |= 2;
+    fx->flag |= 2;
     switch (fx->f3) { /* NEEDED: case 2 rereads fx->f3; cached in a local it is 14 differing lines (formlint) */
     case 0:
         fx->f14 = 0x3D48000E;
@@ -262,7 +262,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
         next_f0C = St10_sprite_fx_case3_f0C_bytes;
         fx->f24 = (char)lifetimes.b[(s8)fx->f0C]; /* NEEDED: the (char) cast, without it 11 differing lines, 656 -> 664 B (formlint) */
         fx->f0C = next_f0C.b[(s8)fx->f0C];
-        fx->kind |= 0x20;
+        fx->flag |= 0x20;
         return;
     case 4:
         fx->f14 = 0x3D08000E;
@@ -274,7 +274,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
         fx->f18 = 0x2E000080;
         fx->f26 = 0;
         fx->f24 = 0x28;
-        fx->kind |= 0x20;
+        fx->flag |= 0x20;
         return;
     }
 }

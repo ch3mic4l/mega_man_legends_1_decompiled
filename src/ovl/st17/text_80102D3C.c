@@ -430,10 +430,10 @@ void St17_step_model_actor_flight(StgRec *actor, s32 *work_words) {
     case 0:
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 5;
-            effect->f2 = 0x80;
+            effect->flag = 5;
+            effect->kind = 0x80;
             effect->f3 = 0x41;
-            effect->f38 = actor->pos;
+            effect->pos = actor->pos;
         }
         work->flight_ticks = 0;
         if (actor->pos.z < 0x400) {
@@ -464,10 +464,10 @@ void St17_step_model_actor_flight(StgRec *actor, s32 *work_words) {
         if (distance_x >= 0x601 || actor->pos.z >= 0x400) {
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
-                effect->kind = 5;
-                effect->f2 = 0x80;
+                effect->flag = 5;
+                effect->kind = 0x80;
                 effect->f3 = 0x41;
-                effect->f38 = actor->pos;
+                effect->pos = actor->pos;
             }
             /* the same tail as the end of case 0, written again (the asm shares it by a jump; cc1 merges them) */
             work->flags |= 0x20;

@@ -552,9 +552,9 @@ void Stg_leash_obj_pick_wander(StgRec *r) {
 /* One 0x3C0-byte slot of the 16-slot pool at D_8009F108 (PS1-layout): the signed byte at 0 (zero when the slot is free) and the
  * byte at 2 (0x50 for the slot this routine looks for); the rest is not understood yet. */
 typedef struct {
-    s8 f0;
+    s8 occupancy;
     u8 f1;
-    u8 f2;
+    u8 kind;
     u8 pad3[0x3BD];
 } StgPoolSlot0;
 PS1_LAYOUT(StgPoolSlot0, 0x3C0);
@@ -568,7 +568,7 @@ StgPoolSlot0 *St08_find_actor_kind_50(void) {
 
     p = D_8009F108;
     for (i = 0; i < 16; i++) {
-        if ((p->f0 != 0) && (p->f2 == 0x50)) {
+        if ((p->occupancy != 0) && (p->kind == 0x50)) {
             return p;
         }
         p++;
@@ -909,7 +909,7 @@ void Stg_walker_step(StgRec *obj) {
     /* NEEDED (formlint plain variants): local n: s16 -> s32: 27 differing lines, size 860 -> 856 B. */
     s16 n;
 
-    if (sub->fC & 0x20000000) {
+    if (sub->state_flags & 0x20000000) {
         Scene_add_fade_step(2);
         obj->f08 = 6;
         obj->f09 = 0;
@@ -1137,7 +1137,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
         rec->f09 += 1;
         /* fallthrough */
     case 1:
-        if (sub->fC & 0x2000000) {
+        if (sub->state_flags & 0x2000000) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             /* NEEDED unsigned byte: removing the cast changes 1 line. */
@@ -1206,7 +1206,7 @@ void Stg_walker_appear_at_player(StgRec *rec) {
             rec->vel_x = 0x200;
             rec->f56 = 0xA8C;
             rec->f00 |= 2;
-            sub->f4 = 0xB4;
+            sub->timer = 0xB4;
             ((StgMove *)rec)->pos = pl->pos;
             ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
             *(StgPos *)((u8 *)sub + 0x24) = ((StgMove *)rec)->pos2; /* PS1-layout */
@@ -1218,8 +1218,8 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         }
         break;
     case 3:
-        timer = (u16)sub->f4 - 1;
-        sub->f4 = timer;
+        timer = (u16)sub->timer - 1;
+        sub->timer = timer;
         if (((u32)timer << 16) == 0) { /* the halfword test the original does (sll 16), not a plain compare */
             rec->f09 = rec->f09 + 1;
         }
@@ -1512,10 +1512,10 @@ typedef struct {
     u8 idx;         /* 0x0E (0xDA) */
     u8 flags;       /* 0x0F (0xDB) */
     u8 pad10[0x2];
-    s16 f12;        /* 0x12 (0xDE) */
+    s16 corner_angle;        /* 0x12 (0xDE) */
     u8 pad14[0x2];
-    s16 f16;        /* 0x16 (0xE2) */
-    s16 f18;        /* 0x18 (0xE4) */
+    s16 pivot_x;        /* 0x16 (0xE2) */
+    s16 pivot_z;        /* 0x18 (0xE4) */
 } StgSubCCCell;
 PS1_LAYOUT(StgSubCCCell, 0x1C);
 
@@ -1541,27 +1541,27 @@ void Stg_track_actor_turn_corner(StgRec *rec, u32 unused) {
             side = 1;
             rec->f56 = ((rec->fD8 << 10) + 0x400) & 0xFFF;
         }
-        rec->pos.x = cell->f16;
-        rec->pos.z = cell->f18;
+        rec->pos.x = cell->pivot_x;
+        rec->pos.z = cell->pivot_z;
         cell_dir = cell->dir;
         if (cell_dir == 0) {
-            rec->pos.x -= side * cell->f12; /* cell->f12 is reread 4x: a local differs in 46 lines (508 -> 476 B) */
+            rec->pos.x -= side * cell->corner_angle; /* cell->f12 is reread 4x: a local differs in 46 lines (508 -> 476 B) */
             rec->pos.z -= 0x200;
         } else if (cell_dir == 1) {
             rec->pos.x -= 0x200;
-            rec->pos.z += side * cell->f12;
+            rec->pos.z += side * cell->corner_angle;
         } else if (cell_dir == 2) {
-            rec->pos.x += side * cell->f12;
+            rec->pos.x += side * cell->corner_angle;
             rec->pos.z += 0x200;
         } else {
             rec->pos.x += 0x200;
-            rec->pos.z -= side * cell->f12;
+            rec->pos.z -= side * cell->corner_angle;
         }
         rec->f1C = (u32)(s32)rec->pos.x << 16;
         rec->f24 = (u32)(s32)rec->pos.z << 16;
         Stg_cell_select_next(rec);
         cell->flags &= 0xFE;
-        cell->f12 = 0;
+        cell->corner_angle = 0;
         rec->f09 = 1;
     } else {
         Stg_track_place_record(rec);
@@ -1604,23 +1604,23 @@ s32 Stg_route_check_entry(u8 *record_bytes) {
     if (cell_x == PS1_P(u8, cell_table)[entry_index * 8] && cell_z == PS1_P(u8, cell_table)[entry_index * 8 + 1]) {
         turn_bit = (PS1_P(u8, cell_table)[entry_index * 8 + 2] & 0x10) >> 4;
         cell_offset_sum = (obj->pos.x & 0x1FF) + (obj->pos.z & 0x1FF);
-        sub->f12 = cell_offset_sum;
+        sub->corner_angle = cell_offset_sum;
         /* Caching the stored direction changes 25 lines, 456 -> 444 B. */
         if (sub->dir < 2) {
-            sub->f12 = 0x200 - cell_offset_sum;
+            sub->corner_angle = 0x200 - cell_offset_sum;
         }
-        sub->f16 = cell_x - 0x40;
-        sub->f18 = cell_z - 0x40;
+        sub->pivot_x = cell_x - 0x40;
+        sub->pivot_z = cell_z - 0x40;
         if (sub->dir & 1) {
             s32 direction_axis = (sub->dir >> 1) & 1;
             cell_z -= 0x41;
-            sub->f18 = cell_z + (((turn_bit + direction_axis + 1) & 1) * 2);
+            sub->pivot_z = cell_z + (((turn_bit + direction_axis + 1) & 1) * 2);
         } else {
             s32 turn_axis = turn_bit + ((sub->dir >> 1) & 1);
-            sub->f16 += ((turn_axis & 1) * 2) - 1;
+            sub->pivot_x += ((turn_axis & 1) * 2) - 1;
         }
-        sub->f16 = (u32)(s32)sub->f16 << 9;
-        sub->f18 = (u32)(s32)sub->f18 << 9;
+        sub->pivot_x = (u32)(s32)sub->pivot_x << 9;
+        sub->pivot_z = (u32)(s32)sub->pivot_z << 9;
         if (turn_bit) {
             sub->turn = (sub->dir + 3) & 3;
         } else {
@@ -1645,10 +1645,10 @@ void Stg_track_place_record(StgRec *rec) {
     if (*PS1_P(u8, sub->tbl + sub->idx * 8 + 2) & 0x10) {
         sign = -1;
     }
-    cosv = (u32)rcos(sub->f12) * 8192;
-    sinv = rsin(sub->f12);
-    rec->f1C = sub->f16 * 65536; /* PS1-layout */
-    rec->f24 = sub->f18 * 65536; /* PS1-layout */
+    cosv = (u32)rcos(sub->corner_angle) * 8192;
+    sinv = rsin(sub->corner_angle);
+    rec->f1C = sub->pivot_x * 65536; /* PS1-layout */
+    rec->f24 = sub->pivot_z * 65536; /* PS1-layout */
     sinv *= 8192;
     direction = rec->fD8;
     if (direction == 0) {
@@ -1665,7 +1665,7 @@ void Stg_track_place_record(StgRec *rec) {
         rec->f24 = coords->f24 + sign * cosv;
     }
     Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    rec->f56 = (sub->dir << 10) + sign * (u16)sub->f12;
+    rec->f56 = (sub->dir << 10) + sign * (u16)sub->corner_angle;
 }
 
 /* Route-walker state block at +0xCC (per-kind record cast, form 2; fields match StgRec +0xCC..+0xEC). */
@@ -1860,19 +1860,19 @@ void Stg_cell_select_next(StgRec *rec) {
                 break;
             }
         } else {
-            choices = PS1_P(u8, track->f0E * 8 + (u32)track->f00 + choice);
+            choices = PS1_P(u8, track->cell * 8 + (u32)track->cell_table + choice);
             next_cell = choices[4]; /* PS1-layout: transition bytes of the 8-byte entry */
             if (choice == 3) {
                 break;
             }
         }
         random_bits = rand() >> (choice * 4);
-        threshold = PS1_P(u8, track->f00)[next_cell * 8 + 2] & 0xF;
+        threshold = PS1_P(u8, track->cell_table)[next_cell * 8 + 2] & 0xF;
         if ((random_bits & 0xF) < threshold || threshold == 0) {
             break;
         }
     }
-    track->f0E = next_cell;
+    track->cell = next_cell;
 }
 
 
@@ -2059,18 +2059,18 @@ void Stg_route_actor_step(StgRec *r) {
             Moji_start_stage_message(0, 0x15);
             *(u8 *)&r->fF0 = 1;
         }
-        if (cc->f25 != 0 && pl->f71 >= 0) {
-            cc->f25 = 0;
+        if (cc->message_latched != 0 && pl->f71 >= 0) {
+            cc->message_latched = 0;
         }
         /* f71 is read again here as in the original: a cached local changes 6 lines and shrinks the function from 456 to 444 bytes (formlint) */
         if (pl->f71 < 0) {
-            if (cc->f25 == 0 && !(D_80098A58 & 0x08000000)) {
+            if (cc->message_latched == 0 && !(D_80098A58 & 0x08000000)) {
                 /* NEEDED (formlint): cc->f26 is read twice as in the original; a cached local changes 57 lines, 456 -> 472 B */
-                Moji_start_stage_message(0, St08_route_actor_message_ids[cc->f26]);
-                next = cc->f26;
-                cc->f25 = 1;
+                Moji_start_stage_message(0, St08_route_actor_message_ids[cc->message_index]);
+                next = cc->message_index;
+                cc->message_latched = 1;
                 if (next != 2) {
-                    cc->f26 = next + 1;
+                    cc->message_index = next + 1;
                 }
             }
         }

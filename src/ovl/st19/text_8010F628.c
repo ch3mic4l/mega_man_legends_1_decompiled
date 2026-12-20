@@ -296,7 +296,7 @@ void Stg_sprite_fx_init(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     StgTri2 loc;
 
-    fx->kind |= 2;
+    fx->flag |= 2;
     /* NEEDED (formlint): f3 read by the switch and again for f09; cached, 12 differing lines. */
     switch (fx->f3) {
     case 0:
@@ -356,7 +356,7 @@ void Stg_sprite_fx_init(StgRec *h) {
         /* NEEDED (formlint): the (u8) cast; without it 11 differing lines, size 656 -> 664 B. */
         fx->f24 = (u8)((s8 *)&loc)[*(s8 *)&fx->f0C];
         fx->f0C = *((s8 *)&loc + *(s8 *)&fx->f0C + 8);
-        fx->kind |= 0x20;
+        fx->flag |= 0x20;
         return;
     case 4:
         fx->f14 = 0x3D08000E;
@@ -368,7 +368,7 @@ void Stg_sprite_fx_init(StgRec *h) {
         STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f26 = 0;
         fx->f24 = 0x28;
-        fx->kind |= 0x20;
+        fx->flag |= 0x20;
         return;
     }
 }
@@ -615,14 +615,14 @@ void Table_lookup_entry_stage(u8 *, u8 *);
 
 /* A 0x10-byte entry of the table at St19_scene_model_transforms (PS1-layout: offsets in the comments). */
 typedef struct {
-    u16 f00;        /* 0x00 */
-    u16 f02;        /* 0x02 */
-    u16 f04;        /* 0x04 */
-    s16 f06;        /* 0x06, scale */
-    u16 f08;        /* 0x08 */
-    u16 f0A;        /* 0x0A */
-    u16 f0C;        /* 0x0C */
-    u8 f0E[2];      /* 0x0E */
+    u16 x;        /* 0x00 */
+    u16 y;        /* 0x02 */
+    u16 z;        /* 0x04 */
+    s16 scale;        /* 0x06, scale */
+    u16 rot_x;        /* 0x08 */
+    u16 rot_y;        /* 0x0A */
+    u16 rot_z;        /* 0x0C */
+    u8 entry_key[2];      /* 0x0E */
 } StgSpawnEnt;
 PS1_LAYOUT(StgSpawnEnt, 0x10);
 extern StgSpawnEnt St19_scene_model_transforms[];
@@ -645,22 +645,22 @@ void St19_init_table_model(StgRec *rec) {
     rec->f0E = 0;
     rec->f0F = 0;
     entry = &St19_scene_model_transforms[rec->f0C];
-    rotation.vx = entry->f08;
+    rotation.vx = entry->rot_x;
     matrix = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout */
-    rotation.vy = entry->f0A;
-    rotation.vz = entry->f0C;
+    rotation.vy = entry->rot_y;
+    rotation.vz = entry->rot_z;
     RotMatrixYXZ(&rotation, matrix);
-    scale = entry->f06;
+    scale = entry->scale;
     scale_axes.vy = scale;
     scale_axes.vz = scale;
     scale_axes.vx = scale;
     ScaleMatrix(matrix, &scale_axes);
-    rec->f38.x = entry->f00;
-    rec->f38.y = entry->f02;
-    rec->f38.z = entry->f04;
+    rec->f38.x = entry->x;
+    rec->f38.y = entry->y;
+    rec->f38.z = entry->z;
     rec->f40 = 0x808080;
     rec->f02 = 0x16;
-    Table_lookup_entry_stage((u8 *)rec, entry->f0E);
+    Table_lookup_entry_stage((u8 *)rec, entry->entry_key);
     rec->f02 = 0x1B;
 }
 
@@ -712,8 +712,8 @@ void St19_emit_kind_03_particles(StgRec *emitter) {
             if (particle != NULL) {
                 /* f0C and f03 are read again below, not cached: caching either changes 4-8 lines and shrinks the function from 340 to 336 bytes */
                 variant = emitter->f0C + emitter->f03 * 2;
-                particle->kind = 3;
-                particle->f2 = emitter->f02;
+                particle->flag = 3;
+                particle->kind = emitter->f02;
                 particle->f3 = emitter->f03;
                 particle->f0C = emitter->f0C;
                 particle->f0D = 1;
@@ -832,7 +832,7 @@ void St19_start_cd_scene(StgRec *r) {
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         r->f0B = 0;
         D_800BC7F0 = PS1_A(&D_8011856C);
-        ((StgHdlRec *)r)->fA4 = PS1_A(&D_80118D98);
+        ((StgHdlRec *)r)->script_record = PS1_A(&D_80118D98);
         Scene_spawn_record(&St19_scene_spawn_pair[0]);
         Scene_spawn_record(&St19_scene_spawn_pair[0x14]);
         r->f05++;
@@ -869,7 +869,7 @@ void St19_start_cd_scene(StgRec *r) {
         if (Cd_is_reading() != 0) {
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(&D_801185BC);
-            ((StgHdlRec *)r)->fA4 = PS1_A(&D_80118DA8);
+            ((StgHdlRec *)r)->script_record = PS1_A(&D_80118DA8);
             r->f05 = 0;
             r->f06 = 0;
             r->f07 = 0;
@@ -897,7 +897,7 @@ void St19_run_scene_script(StgRec *rec) {
     if (rec->f08 == 0xFF) {
         code = 0xA;
     } else {
-        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)rec)->fA4)[1])((StgHdlRec *)rec);
+        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)rec)->script_record)[1])((StgHdlRec *)rec);
         if (Scene_check_skip_request() == 0 && rec->state != 1) {
             goto skip_reset;
         }

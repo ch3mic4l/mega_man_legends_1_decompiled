@@ -929,10 +929,10 @@ void St04_step_scene_script_table(StgRec *obj) {
         Scene_reset_script_counters();
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St04_script_table_camera_commands);
-        ((StgHdlRec *)obj)->fA4 = PS1_A(St04_script_table_scene_cues);
+        ((StgHdlRec *)obj)->script_record = PS1_A(St04_script_table_scene_cues);
         obj->f06 += 1;
     }
-    entry = PS1_P(StgCueEnt, ((StgHdlRec *)obj)->fA4);
+    entry = PS1_P(StgCueEnt, ((StgHdlRec *)obj)->script_record);
     if (entry->flag != 0xFF) {
         PS1_FN(StgHdlFn, entry->handler)((StgHdlRec *)obj);
     }
@@ -966,7 +966,7 @@ void St04_step_player_message_scene(StgRec *rec) {
             Scene_reset_script_counters();
             Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(St04_player_message_camera_commands);
-            ((StgHdlRec *)rec)->fA4 = PS1_A(St04_player_message_scene_cues);
+            ((StgHdlRec *)rec)->script_record = PS1_A(St04_player_message_scene_cues);
             pl->kind = 3;
             pl->f09 = 1;
             pl->savedFix.x = 0xFFE00000;
@@ -1009,7 +1009,7 @@ void St04_step_player_message_scene(StgRec *rec) {
         break;
     }
     if (rec->f06 != 0) {
-        entry = PS1_P(u8, ((StgHdlRec *)rec)->fA4);
+        entry = PS1_P(u8, ((StgHdlRec *)rec)->script_record);
         /* PS1-layout: a table entry is 8 bytes, its kind byte at 0 (0xFF ends the table) and the handler address at 4 */
         if (entry[0] != 0xFF) {
             PS1_FN(StgHdlFn, *(u32 *)(entry + 4))((StgHdlRec *)rec); /* PS1-layout */
@@ -1122,10 +1122,10 @@ typedef struct {
     s16 f4;         /* 0x04 (StgRec sub.f4) */
     s16 f6;         /* 0x06 (StgRec sub.f6) */
     s16 f8;         /* 0x08 (StgRec f350) */
-    u16 fA;         /* 0x0A (StgRec f352) */
+    u16 home_heading;         /* 0x0A (StgRec f352) */
     StgPos pos;     /* 0x0C (StgRec f354) */
     u8 pad14[0xC];
-    u16 f20;        /* 0x20 (StgRec f368) */
+    u16 near_range;        /* 0x20 (StgRec f368) */
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
 void Table_lookup_entry_stage(u8 *, u8 *);
@@ -1171,12 +1171,12 @@ void Stg_near_actor_init(StgRec *actor) {
     sub->f8 = 0;
     /* matching form: f0D is read twice, not cached; caching it in a local changes 16 listing lines (448 -> 444 B) */
     if (actor->f0D & 0x10) {
-        sub->f20 = 0x2710;
+        sub->near_range = 0x2710;
     } else {
-        sub->f20 = 0x1388;
+        sub->near_range = 0x1388;
     }
     sub->pos = actor->pos;
-    sub->fA = actor->f56;
+    sub->home_heading = actor->f56;
     actor->f10 = PS1_A(St04_near_actor_reach_box);
     actor->rot_x = 0;
     actor->rot_z = 0;
@@ -1373,11 +1373,11 @@ void Stg_near_mode1_pick(StgRec *obj) {
         }
         obj->anim_id = Stg_near_walk_anim(obj->f02);
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 19 differing lines, size 356 -> 340 B. */
-        obj->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        obj->f64 = (t->f14 != 0) ? t->home_heading : (t->home_heading + 0x800) & 0xFFF;
         row = St04_near_mode1_turn_delays;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    t->countdown = row[rand() & 0xF];
     if (s != 0xFF) {
         s32 st = obj->state + 1;
 
@@ -1470,7 +1470,7 @@ void Stg_near_mode1_action_wait(StgRec *obj) {
     if (obj->fA7 < 0 && obj->f02 != 0x49) {
         obj->anim_id = Stg_near_stand_anim(obj->f02);
     }
-    if (--t->f8 == 0) {
+    if (--t->countdown == 0) {
         if (obj->f02 == 0x49) {
             obj->anim_id = 9;
             obj->state = 10;
@@ -1479,7 +1479,7 @@ void Stg_near_mode1_action_wait(StgRec *obj) {
             obj->state++;
         }
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 12 differing lines, size 232 -> 216 B. */
-        obj->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        obj->f64 = (t->f14 != 0) ? t->home_heading : (t->home_heading + 0x800) & 0xFFF;
         t->f16 = t->f1E;
     }
 }
@@ -1570,7 +1570,7 @@ typedef struct {
     u8 pad0[8];
     s16 countdown; /* +0x08: countdown, record +0x350 */
     u8 padA[12];
-    s16 f16;     /* +0x16: record +0x35E */
+    s16 turn_phase;     /* +0x16: record +0x35E */
     u8 pad18[4];
     s16 heading;  /* +0x1C: heading, record +0x364 */
 } StgChoiceTail;
@@ -1590,7 +1590,7 @@ void Stg_near_mode2_pick(StgRec *rec) {
     tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout: f16, heading and countdown are distinct fields (D7 ruling). */
     switch (action) {
     case 0:
-        if (tail->f16 == 0) {
+        if (tail->turn_phase == 0) {
             rec->state++;
         } else {
             rec->state += 2;
@@ -1640,7 +1640,7 @@ void Stg_near_mode2_walk(StgRec *obj) {
     } else {
 test_b:
         if (sub->f14 == 0 && sub->f18 == 1) {
-            obj->f56 = (sub->fA + 0x800) & 0xFFF;
+            obj->f56 = (sub->home_heading + 0x800) & 0xFFF;
             obj->pos = *(StgPos *)((u8 *)sub + 0xC); /* PS1-layout */
 set_fix:
             obj->f1C = (u32)obj->pos.x << 16;
@@ -1653,11 +1653,11 @@ set_fix:
         obj->f64 = (obj->f56 + 0x800) & 0xFFF;
         sub->f16 = 1 - sub->f16;
         obj->state = 1;
-    } else if (--sub->f8 == 0) {
+    } else if (--sub->countdown == 0) {
         obj->state = 1;
     } else if (Stg_player_in_front_box(obj, 0x40, 0x64)) {
         obj->anim_id = Stg_near_stand_anim(obj->f02);
-        sub->f8 = 0x3C;
+        sub->countdown = 0x3C;
         obj->state = 6;
     }
 }
@@ -1682,11 +1682,11 @@ void Stg_turn_step(StgRec *obj) {
         tail->f18 = tail->f1E;
         tail->f16 = 1 - tail->f16;
         obj->state = 1;
-    } else if (--tail->f8 == 0) {
+    } else if (--tail->countdown == 0) {
         obj->state = 1;
     } else if (Stg_player_in_front_box(obj, 0x40, 0x64)) {
         obj->anim_id = Stg_near_stand_anim(obj->f02);
-        tail->f8 = 0x3C;
+        tail->countdown = 0x3C;
         obj->state = 6;
         return;
     }
@@ -1762,13 +1762,13 @@ void Stg_wander_init(StgRec *obj) {
  * box width / depth at +0x14 / +0x16 (f35C / f35E; inside means |pos - home| < size / 2), the countdown at +8 (f350) and the flag at +0x1E (f366). */
 typedef struct {
     u8 pad0[0x8];
-    s16 f8;         /* 0x08 (StgRec f350) */
+    s16 countdown;         /* 0x08 (StgRec f350) */
     u8 padA[0x2];
     StgPos pos;     /* 0x0C (StgRec f354) */
-    u16 f14;        /* 0x14 (StgRec f35C) */
-    u16 f16;        /* 0x16 (StgRec f35E) */
+    u16 box_extent_x;        /* 0x14 (StgRec f35C) */
+    u16 box_extent_z;        /* 0x16 (StgRec f35E) */
     u8 pad18[0x6];
-    u16 f1E;        /* 0x1E (StgRec f366) */
+    u16 state_after_turn;        /* 0x1E (StgRec f366) */
 } StgSubBox;
 PS1_LAYOUT(StgSubBox, 0x20);
 extern u8 St04_wander_kind_2A_action_choices[];
@@ -1815,8 +1815,8 @@ void Stg_wander_pick(StgRec *enemy) {
         enemy->anim_id = Stg_near_stand_anim(enemy->f02);
         break;
     case 2:
-        box_w = box->f14;
-        box_d = box->f16;
+        box_w = box->box_extent_x;
+        box_d = box->box_extent_z;
         dx = enemy->pos.x - box->pos.x + ((s16)box_w >> 1);
         dz = enemy->pos.z - box->pos.z + ((s16)box_d >> 1);
         if (dx < (s16)box_w && dz < (s16)box_d) {
@@ -1829,10 +1829,10 @@ void Stg_wander_pick(StgRec *enemy) {
     default:
         enemy->f64 = rand() & 0xFFF;
         enemy->anim_id = Stg_near_walk_anim(enemy->f02);
-        box->f1E = 1;
+        box->state_after_turn = 1;
         break;
     }
-    box->f8 = pause_row[rand() & 0xF];
+    box->countdown = pause_row[rand() & 0xF];
     if (action != 0xFF) {
         s32 next = enemy->state + 1;
 
@@ -1900,18 +1900,18 @@ void Stg_wander_walk(StgRec *obj) {
         obj->state = 5;
         obj->f64 = (0x800 - obj->f56) & 0xFFF;
         t->f1E = 2;
-        t->f8 = t->f8 + 0xA;
+        t->countdown = t->countdown + 0xA;
     } else if (cur2 < (lo2 - half2)) {
         obj->pos.z = lo2 - half2;
         obj->state = 5;
         obj->f64 = (0x800 - obj->f56) & 0xFFF;
         t->f1E = 2;
-        t->f8 = t->f8 + 0xA;
+        t->countdown = t->countdown + 0xA;
     }
     obj->f1C = (s32)((u32)(s32)obj->pos.x << 16);
     obj->f20 = (u32)(s32)obj->pos.y << 16;
     obj->f24 = (u32)(s32)obj->pos.z << 16;
-    if (--t->f8 == 0) {
+    if (--t->countdown == 0) {
         obj->state = 1;
     }
 }
@@ -2897,7 +2897,7 @@ void Stg_watcher_init(StgRec *obj) {
     obj->f15E = 0x4210;
     sub->flags = 2;
     STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
-    STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);
+    STG_SET_HALF_PAIR(sub->f8, sub->home_heading, 0, 0);
     fix = ((StgMove *)obj)->fix;
     sub->pos = obj->pos;
     Position_add_rotated_offset((s16 *)&sub->pos, (s32 *)&fix, obj->f56, 0x100, 0, 0);

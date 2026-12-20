@@ -159,7 +159,7 @@ void St15_set_stage15_entry_request(s8 value) {
 void St15_cue_request_1_and_enable_actor_trio(StgRec *record) {
     TitleCtl *scene = (TitleCtl *)record;
 
-    if (scene->f10 == 0) {
+    if (scene->record_frames == 0) {
         St15_set_stage15_entry_request(1);
         *PS1_P(u8, scene->slots[4]) |= 2;
         *PS1_P(u8, scene->slots[2]) |= 2;
@@ -176,7 +176,7 @@ void St15_cue_place_and_enable_actors(StgHdlRec *handler_record) {
     s32 clear_lock = ~2; /* one mask shared by the three child unlocks */
     TitleCtl *scene = (TitleCtl *)handler_record; /* the handler table's record type viewed once as the scene control record */
 
-    if (scene->f10 == 0) {
+    if (scene->record_frames == 0) {
         St15_set_stage15_entry_request(0);
         child = PS1_P(StgRec, scene->slots[4]);
         child->f00 &= clear_lock;
@@ -197,7 +197,7 @@ void St15_cue_place_and_enable_actors(StgHdlRec *handler_record) {
         child = PS1_P(StgRec, scene->slots[3]);
         child->f00 |= 2;
     }
-    if (scene->f10 == 0x96) {
+    if (scene->record_frames == 0x96) {
         linked_obj = PS1_P(StgRec, scene->slots[0]);
         linked_obj->f09 = 1;
         linked_obj->state = 0;
@@ -401,12 +401,12 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
             PS1_RAM_REF(u8, D_800BBAC8) |= 3;
             Pool_apply_flags(0x56, 0x80);
             Fade_start_task(2);
-            scene->f0C = 0;
+            scene->countdown = 0;
             scene->sub++;
         }
         break;
     case 1:
-        if (scene->f0C == 0x12C) {
+        if (scene->countdown == 0x12C) {
             Fade_start_task(0xA);
             scene->sub++;
         }
@@ -418,19 +418,19 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
             *flags &= 0xFC;
             D_800BBB00 |= 3;
             Fade_start_task(2);
-            scene->f0C = 0;
+            scene->countdown = 0;
             scene->sub++;
             Moji_format_clear_time();
             Moji_start_slot_message(0, D_8008CE90, -1);
         }
         break;
     case 3:
-        if (scene->f0C == 0x12C) {
+        if (scene->countdown == 0x12C) {
             scene->sub++;
         }
         break;
     case 4:
-        if (scene->f0C == 0x5DC || (Pad_state_port1_edge & 8)) {
+        if (scene->countdown == 0x5DC || (Pad_state_port1_edge & 8)) {
             Fade_start_task(0xB);
             scene->sub++;
         }
@@ -442,7 +442,7 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
         }
         break;
     }
-    scene->f0C = scene->f0C + 1u;
+    scene->countdown = scene->countdown + 1u;
 }
 
 void Camera_init_scene_motion(s32, s32, s32);
@@ -471,8 +471,8 @@ void Stg_start_scene_script_and_spawn_7(StgRec *scene) {
 
 /* If f08 != 0xFF: calls the function at word 1 of the table at fA4, with h. */
 void Stg_run_row_handler(StgHdlRec *h) {
-    if (h->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
+    if (h->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, h->script_record)[1])(h);
     }
 }
 
@@ -507,13 +507,13 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
         if (Cd_is_reading() == 0) {
             return;
         }
-        scene->f0C = 1;
+        scene->countdown = 1;
         scene->state++;
         return;
     case 2:
         /* Rereading the timer preserves the match. Caching changes three instructions. */
-        scene->f0C = scene->f0C - 1u;
-        if (scene->f0C != 0) {
+        scene->countdown = scene->countdown - 1u;
+        if (scene->countdown != 0) {
             return;
         }
         Fade_start_task(2);
@@ -530,7 +530,7 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
         Scene_step_script_record();
         if (scene->state == 5 && Fade_timer == 0) {
             Cd_enqueue_2(0, 1, 0);
-            scene->f00 = 0;
+            scene->active = 0;
             ((PL_WORK *)Player_work)->f00 |= 1;
             Actor_work_clear(Player_work);
             D_800A395C = 1;

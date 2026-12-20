@@ -76,7 +76,7 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
             Camera_init_scene_motion(0, 0, 0);
             STG_SET_BYTE_QUAD(controller->f0C, controller->f0D, controller->f0E, controller->f0F, 0, 0, 0, 0);
             D_800BC7F0 = PS1_A(St14_scene_1B_camera_commands);
-            ((StgHdlRec *)controller)->fA4 = PS1_A(St14_scene_1B_scene_cues);
+            ((StgHdlRec *)controller)->script_record = PS1_A(St14_scene_1B_scene_cues);
             Scene_spawn_record(St14_scene_1B_spawn_records);
             Camera_step_scene_script();
             Scene_step_script_record();
@@ -102,7 +102,7 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
         if (Fade_timer[0] == 0) {
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(St14_scene_1B_second_camera_commands);
-            ((StgHdlRec *)controller)->fA4 = PS1_A(St14_scene_1B_second_scene_cues);
+            ((StgHdlRec *)controller)->script_record = PS1_A(St14_scene_1B_second_scene_cues);
             controller->f05 = 0;
             controller->state = controller->state & 1;
             controller->f04++;
@@ -124,7 +124,7 @@ void St14_step_scene_callback_until_input(StgRec *ctl) {
         ctl->f05 = 0;
         ctl->f04 += 1;
     } else {
-        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)ctl)->fA4)[1])((StgHdlRec *)ctl);
+        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)ctl)->script_record)[1])((StgHdlRec *)ctl);
         if (Scene_check_skip_request() != 0 || ctl->state == 1) {
             ctl->f05 = 0;
             ctl->f04 += 1;

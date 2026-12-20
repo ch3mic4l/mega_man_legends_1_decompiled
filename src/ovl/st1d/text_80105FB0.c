@@ -1065,10 +1065,10 @@ void Stg_actor_with_children_defeat(StgRec *rec) {
         rec->accel_y = 3;
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
+            fx->flag = 5;
+            fx->kind = 0x80;
             fx->f3 = 0x41;
-            fx->f38 = *(StgPos *)((u8 *)rec + 0x180); /* PS1-layout */
+            fx->pos = *(StgPos *)((u8 *)rec + 0x180); /* PS1-layout */
         }
         *(s8 *)((u8 *)rec + 0xFB) = -1; /* PS1-layout: the top byte of fF8 */
         rec->f330 = 0;
@@ -1083,10 +1083,10 @@ void Stg_actor_with_children_defeat(StgRec *rec) {
             rec->f0F |= 4;
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0x40;
-                fx->f38 = *(StgPos *)((u8 *)rec + 0x188); /* PS1-layout */
+                fx->pos = *(StgPos *)((u8 *)rec + 0x188); /* PS1-layout */
             }
             Stage_pickup_drop_first(rec, (u8 *)rec + 0x180); /* PS1-layout */
             if (!(rec->f0F & 0x42)) {
@@ -1171,15 +1171,15 @@ void Stg_actor_variant_run(ObjHdr *h) {
     PS1_FN(StgFn, Subcity_variant_actor_states[obj->f08])(obj);
     if (obj->f03 == 2) {
         if (obj->f08 != 0) {
-            if (snd->f3 != 0 && snd->f0 == 0) {
+            if (snd->sound_latch != 0 && snd->red == 0) {
                 Sound_queue_command_at(0x190, &((StgMove *)obj)->pos);
-                snd->f3 = 0;
+                snd->sound_latch = 0;
             }
-            if (snd->f3 == 0 && snd->f0 > 0) {
+            if (snd->sound_latch == 0 && snd->red > 0) {
                 Sound_queue_command_at(0x191, &((StgMove *)obj)->pos);
-                snd->f3 = 1;
+                snd->sound_latch = 1;
             }
-            if ((*(s16 *)&obj->f15E & 0x8000) && (snd->f2 == 0)) { /* the signed halfword read (lh) */
+            if ((*(s16 *)&obj->f15E & 0x8000) && (snd->blue == 0)) { /* the signed halfword read (lh) */
                 obj->f00 &= 0xFD;
             }
         }
@@ -1294,7 +1294,7 @@ void Stg_actor_variant_step(StgRec *rec) {
             if ((!(rec->fCA & 0x10) && (u16)rec->f1D8 >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) || (((StgVariantRec *)rec)->hit.damage & 0x20000000)) {
                 if (rec->f09 != 5) {
                     Sound_queue_command_at(0xA2, &rec->pos);
-                    c4->f6 = (c4->f6 | 0x10) & 0xDF;
+                    c4->hit_flags = (c4->hit_flags | 0x10) & 0xDF;
                     *(s16 *)cnt = 0; /* PS1-layout */
                     cnt[4] = 0; /* PS1-layout */
                     cnt[5] = 0x1E; /* PS1-layout */
@@ -1302,7 +1302,7 @@ void Stg_actor_variant_step(StgRec *rec) {
                     r = Bearing_turn_quadrant(&rec->pos, sub + 0x10 /* PS1-layout */, rec->f56, 0);
                     rec->vel_x = 0xC0;
                     rec->vel_y = -0xC0;
-                    c4->f6 &= 0xFD;
+                    c4->hit_flags &= 0xFD;
                     rec->f56 = (r + 0x800) & 0xFFF;
                     if ((r & 0xFFFF0000) == 0) {
                         rec->state = 0;
@@ -1355,23 +1355,23 @@ void Stg_actor_variant_step(StgRec *rec) {
                             } else {
                                 rec->f09 = 3;
                                 rec->state = 5;
-                                p64->f2 = 0;
-                                p64->f1 = 0;
-                                p64->f0 = 0;
+                                p64->blue = 0;
+                                p64->green = 0;
+                                p64->red = 0;
                             }
-                            ((St1dTail348 *)sub)->f3A = 0x80;
+                            ((St1dTail348 *)sub)->turn_step = 0x80;
                         } else {
                             rec->f09 = 0;
                             rec->state = 6;
-                            if (!(c4->f6 & 0x80)) {
+                            if (!(c4->hit_flags & 0x80)) {
                                 c4->f7 = 0;
-                                c4->f6 |= 0x80;
+                                c4->hit_flags |= 0x80;
                             }
-                            ((St1dTail348 *)sub)->f3A = 0x10;
-                            if (rec->f03 != 2 && !(c4->f6 & 1)) {
+                            ((St1dTail348 *)sub)->turn_step = 0x10;
+                            if (rec->f03 != 2 && !(c4->hit_flags & 1)) {
                                 rec->f09 = 4;
                                 rec->anim_id = 5;
-                                c4->f6 = (c4->f6 | 3) & 0x7F;
+                                c4->hit_flags = (c4->hit_flags | 3) & 0x7F;
                                 Actor_anim_select_yaw_pose((u8 *)rec, (u8)rec->anim_id, 0); /* fAC reread, not cached: a local gives 20 differing lines (2324 -> 2320 B) */
                             }
                         }
@@ -1390,12 +1390,12 @@ void Stg_actor_variant_step(StgRec *rec) {
                             } else {
                                 rec->f09 = 3;
                                 rec->state = 5;
-                                p64->f2 = 0;
-                                p64->f1 = 0;
-                                p64->f0 = 0;
+                                p64->blue = 0;
+                                p64->green = 0;
+                                p64->red = 0;
                             }
-                            c4->f6 &= 0x7F;
-                            ((St1dTail348 *)sub)->f3A = 0x80;
+                            c4->hit_flags &= 0x7F;
+                            ((St1dTail348 *)sub)->turn_step = 0x80;
                         }
                     }
                 }
@@ -1428,7 +1428,7 @@ void Stg_actor_variant_step(StgRec *rec) {
         Stg_actor_ground_follow(rec);
     }
     if (rec->f03 == 2) {
-        if (((s16)rec->f15E & 0x8000) && p64->f2 == 0) {
+        if (((s16)rec->f15E & 0x8000) && p64->blue == 0) {
             rec->f00 &= 0xFD;
         }
         if (!(rec->f00 & 2)) { /* the copy and the call are written in each arm (the original has both): a shared copy with the last argument chosen by the test is another sequence */
@@ -1442,7 +1442,7 @@ void Stg_actor_variant_step(StgRec *rec) {
         *(SVECTOR *)sub = rec->f180[0]; /* PS1-layout */
         Nearobj_append_single(sub, 0x50, 0, 0x8000, rec->f01, sub + 8 /* PS1-layout */, (s8)rec->f73 | 0x04080000, 0x800000, 0);
     }
-    if (c4->f6 & 2) {
+    if (c4->hit_flags & 2) {
         sv.vy = 0x4D0;
         sv.vx = 0;
         sv.vz = -0x20;
@@ -1450,12 +1450,12 @@ void Stg_actor_variant_step(StgRec *rec) {
         ((StgPos *)sub)->x = rec->f180[2].vx + out.vx;
         ((StgPos *)sub)->y = rec->f180[2].vy + out.vy;
         ((StgPos *)sub)->z = rec->f180[2].vz + out.vz;
-        Nearobj_append_single(sub, 0x28, 0, 0x8000, rec->f01, sub + 0x18 /* PS1-layout */, c4->f4 | 0x05080000, 0, 0x80);
+        Nearobj_append_single(sub, 0x28, 0, 0x8000, rec->f01, sub + 0x18 /* PS1-layout */, c4->near_attr | 0x05080000, 0, 0x80);
         ApplyMatrix((MATRIX *)((u8 *)rec + 0x268) /* PS1-layout */, &sv, &out);
         ((StgPos *)sub)->x = rec->f180[4].vx + out.vx;
         ((StgPos *)sub)->y = rec->f180[4].vy + out.vy;
         ((StgPos *)sub)->z = rec->f180[4].vz + out.vz;
-        Nearobj_append_single(sub, 0x28, 0, 0x8000, rec->f01, sub + 0x18 /* PS1-layout */, c4->f4 | 0x05080000, 0, 0x80);
+        Nearobj_append_single(sub, 0x28, 0, 0x8000, rec->f01, sub + 0x18 /* PS1-layout */, c4->near_attr | 0x05080000, 0, 0x80);
     }
     if (rec->f03 != 2 && (rec->f00 & 2)) {
         Shadow_queue_actor((u8 *)rec, 0xA0, 0x200, 0);
@@ -1487,9 +1487,9 @@ void Stg_actor_variant_wait_player_near(StgRec *rec) {
     }
     if (rec->f03 == 2) {
         *(s16 *)&rec->f15E = -0x8000;
-        channels->f2 = 0;
-        channels->f1 = 0;
-        channels->f0 = 0;
+        channels->blue = 0;
+        channels->green = 0;
+        channels->red = 0;
     }
 }
 
@@ -1505,21 +1505,21 @@ void Stg_actor_patrol_step(StgRec *obj) {
 
     PS1_FN(StgFn, Subcity_actor_patrol_handlers[obj->state])(obj);
     if (obj->f03 == 2) {
-        red = chan->f0 & 0x1F;
-        green = chan->f1 & 0x1F;
-        blue = chan->f2 & 0x1F;
+        red = chan->red & 0x1F;
+        green = chan->green & 0x1F;
+        blue = chan->blue & 0x1F;
         obj->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
-        chan->f0 -= 4;
-        chan->f1 -= 4;
-        if (chan->f0 < 0) {
-            chan->f0 = 0;
-            chan->f1 = 0;
+        chan->red -= 4;
+        chan->green -= 4;
+        if (chan->red < 0) {
+            chan->red = 0;
+            chan->green = 0;
             obj->f15E |= 0x8000;
         }
         if ((s16)obj->f15E & 0x8000) {
-            chan->f2--;
-            if (chan->f2 < 0) {
-                chan->f2 = 0;
+            chan->blue--;
+            if (chan->blue < 0) {
+                chan->blue = 0;
             }
         }
     }
@@ -1714,32 +1714,32 @@ void Stg_state_tint_step_alt(StgRec *obj) {
         if (hold == 0) {
             /* PS1-layout: the three 5-bit channels are read into narrow locals first (the original loads all three bytes before the masks);
              * as u32/s32: b0 12, b1 13, b2 4 differing lines; with the masks inline instead of locals: 13 to 16 lines. */
-            u8 b0 = ramp->f0 & 0x1F;
-            u8 b1 = ramp->f1 & 0x1F;
-            u8 b2 = ramp->f2 & 0x1F; /* u8: see above */
+            u8 b0 = ramp->red & 0x1F;
+            u8 b1 = ramp->green & 0x1F;
+            u8 b2 = ramp->blue & 0x1F; /* u8: see above */
             obj->f15E = (b0 | (b1 << 5)) | ((u32)b2 << 10);
             /* PS1-layout: the +0x66 channel steps up */
-            n = ramp->f2 + 1;
-            ramp->f2 = n;
+            n = ramp->blue + 1;
+            ramp->blue = n;
             tint = obj->f15E | (-0x8000);
             obj->f15E = tint;
             /* PS1-layout: the ramp bytes again */
-            if (ramp->f2 >= 0x10) {
+            if (ramp->blue >= 0x10) {
                 obj->f15E = tint & 0x7FFF;
-                ramp->f2 = 0x10;
+                ramp->blue = 0x10;
                 /* PS1-layout: channels +0x64, +0x65 */
-                if (ramp->f0 != 0x10) {
-                    ramp->f0 = ramp->f0 + 4;
-                    ramp->f1 = ramp->f1 + 4;
+                if (ramp->red != 0x10) {
+                    ramp->red = ramp->red + 4;
+                    ramp->green = ramp->green + 4;
                 }
             }
         } else {
             obj->f387 = hold - 1;
             *(s16 *)&obj->f15E = -0x8000;
             /* PS1-layout: the three channels cleared */
-            ramp->f2 = 0;
-            ramp->f1 = 0;
-            ramp->f0 = 0;
+            ramp->blue = 0;
+            ramp->green = 0;
+            ramp->red = 0;
         }
     }
 }
@@ -1866,27 +1866,27 @@ void Stg_actor_update_fade(StgRec *rec) {
         Stg_chase_player_timed_b(rec);
     }
     if (rec->f03 == 2) { /* f03 reread below, not cached: a local is 5 differing lines (formlint) */
-        rec->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 35 differing lines, 340 -> 348 B (formlint) */
-        fade->f2++;
+        rec->f15E = (fade->red & 0x1F) | ((fade->green & 0x1F) << 5) | ((fade->blue & 0x1F) << 10); /* f0 reread below, not cached: a local is 35 differing lines, 340 -> 348 B (formlint) */
+        fade->blue++;
         tint = rec->f15E | (-0x8000);
         rec->f15E = tint;
-        if (fade->f2 >= 0x10) {
+        if (fade->blue >= 0x10) {
             rec->f15E = tint & 0x7FFF;
-            fade->f2 = 0x10;
-            if (fade->f0 != 0x10) {
-                fade->f0 += 4;
-                fade->f1 += 4;
+            fade->blue = 0x10;
+            if (fade->red != 0x10) {
+                fade->red += 4;
+                fade->green += 4;
             }
         }
     }
     if (rec->fA7 == -1) {
         if (rec->f03 != 2) {
-            flags->f6 &= 0xFD;
+            flags->hit_flags &= 0xFD;
             rec->vel_x = 0x50;
             rec->f09 = 0;
-            group->f3A = 0x10;
-            group->f3E = 0x3C;
-            flags->f6 |= 0x80;
+            group->turn_step = 0x10;
+            group->cooldown = 0x3C;
+            flags->hit_flags |= 0x80;
             flags->f7 = 0;
         } else {
             rec->f09 = 8;
@@ -1963,9 +1963,9 @@ void Stg_actor_close_end(StgRec *rec) {
             rec->f09 = 8;
             rec->state = 0;
         }
-        if (flags->f6 & 0x80) {
+        if (flags->hit_flags & 0x80) {
             flags->f7 = 0;
-            flags->f6 = flags->f6 | 0x80;
+            flags->hit_flags = flags->hit_flags | 0x80;
         }
         grp->u38.h.f382 = 0x10;
         rec->anim_id = 1;
@@ -1983,16 +1983,16 @@ void Stg_actor_fade_step(StgRec *obj) {
     obj->anim_id = 5;
     Actor_anim_select_yaw_pose((u8 *)obj, 5, 0);
     obj->state = 6;
-    obj->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 33 differing lines, 200 -> 208 B (formlint) */
-    fade->f2++;
+    obj->f15E = (fade->red & 0x1F) | ((fade->green & 0x1F) << 5) | ((fade->blue & 0x1F) << 10); /* f0 reread below, not cached: a local is 33 differing lines, 200 -> 208 B (formlint) */
+    fade->blue++;
     tint = obj->f15E | (-0x8000);
     obj->f15E = tint;
-    if (fade->f2 >= 0x10) {
+    if (fade->blue >= 0x10) {
         obj->f15E = tint & 0x7FFF;
-        fade->f2 = 0x10;
-        if (fade->f0 != 0x10) {
-            fade->f0 += 4;
-            fade->f1 += 4;
+        fade->blue = 0x10;
+        if (fade->red != 0x10) {
+            fade->red += 4;
+            fade->green += 4;
         }
     }
 }
@@ -2010,16 +2010,16 @@ void Stg_actor_face_player_fade(StgRec *obj) {
     if (obj->fA7 == -1) {
         obj->state = 0;
     }
-    obj->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 30 differing lines, 236 -> 244 B (formlint) */
-    fade->f2++;
+    obj->f15E = (fade->red & 0x1F) | ((fade->green & 0x1F) << 5) | ((fade->blue & 0x1F) << 10); /* f0 reread below, not cached: a local is 30 differing lines, 236 -> 244 B (formlint) */
+    fade->blue++;
     tint = obj->f15E | (-0x8000);
     obj->f15E = tint;
-    if (fade->f2 >= 0x10) {
+    if (fade->blue >= 0x10) {
         obj->f15E = tint & 0x7FFF;
-        fade->f2 = 0x10;
-        if (fade->f0 != 0x10) {
-            fade->f0 += 4;
-            fade->f1 += 4;
+        fade->blue = 0x10;
+        if (fade->red != 0x10) {
+            fade->red += 4;
+            fade->green += 4;
         }
     }
 }
@@ -2100,9 +2100,9 @@ void Stg_actor_hop_step(StgRec *rec) {
         }
     }
     Actor_anim_tick_b(rec);
-    blk->f0 = Contact_move_actor((u8 *)rec);
+    blk->contact_result = Contact_move_actor((u8 *)rec);
     ground_height = Record_height_probe((u8 *)rec);
-    if (!(blk->f4.b.flags & 0x40)) {
+    if (!(blk->hit_mask.b.flags & 0x40)) {
         if ((ground_height - ((StgMove *)rec)->pos2.y) >= 0x10) {
             if (rec->f09 != 5) {
                 rec->f09 = 5;

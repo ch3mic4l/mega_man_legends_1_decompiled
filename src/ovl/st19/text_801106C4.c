@@ -828,8 +828,8 @@ void St19_phase_00_cue_13_spawn_opposed_effects(StgHdlRec *header) {
     case 0xA:
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 1;
-            effect->f2 = 5;
+            effect->flag = 1;
+            effect->kind = 5;
             effect->f0C = 5;
             effect->f0E = 2;
             effect->f1C = 0x1C2;
@@ -839,8 +839,8 @@ void St19_phase_00_cue_13_spawn_opposed_effects(StgHdlRec *header) {
         }
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 1;
-            effect->f2 = 5;
+            effect->flag = 1;
+            effect->kind = 5;
             effect->f0C = 5;
             effect->f0E = 2;
             effect->f1C = 0x1C2;
@@ -1843,7 +1843,7 @@ void St19_setup_actor_cue_table(StgHdlRec *h) {
     u8 *s;
 
     D_800BC7F0 = PS1_A(&St19_actor_cue_scene_camera_commands);
-    h->fA4 = PS1_A(&St19_actor_cue_scene_cues);
+    h->script_record = PS1_A(&St19_actor_cue_scene_cues);
     i = 0;
     do {
         p = (StgRec *)Pool_take_small_effect();
@@ -1877,8 +1877,8 @@ void St19_setup_actor_cue_table(StgHdlRec *h) {
 
 /* When f08 is not 0xFF: calls the handler PS1_FN(StgHdlFn, word 1 of the table at fA4)(h). */
 void Stg_run_row_handler(StgHdlRec *h) {
-    if (h->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
+    if (h->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, h->script_record)[1])(h);
     }
 }
 

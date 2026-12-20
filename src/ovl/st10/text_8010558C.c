@@ -1072,13 +1072,13 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
                 ((s32 *)((u8 *)actor + 0x318))[0] = (u32)(s32)pl->fC4.x << 16; /* PS1-layout: three fixed-point words */
                 ((s32 *)((u8 *)actor + 0x318))[1] = (u32)(s32)pl->fC4.y << 16; /* PS1-layout */
                 ((s32 *)((u8 *)actor + 0x318))[2] = (u32)(s32)pl->fC4.z << 16; /* PS1-layout */
-                Position_add_rotated_offset(((PlWorkPosArr *)pl)->fC4.values, (s32 *)((u8 *)actor + 0x318) /* PS1-layout */, (actor->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
+                Position_add_rotated_offset(((PlWorkPosArr *)pl)->target_pos.values, (s32 *)((u8 *)actor + 0x318) /* PS1-layout */, (actor->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
                 pl->fC4.y += 0x50;
                 Effect_set_velocity_toward_point((u8 *)shot, &pl->fC4, 0x30);
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 3;
-                    fx->f2 = 0xF;
+                    fx->flag = 3;
+                    fx->kind = 0xF;
                     fx->f3 = 3;
                     fx->f0C = 1;
                     fx->f1C = shot->pos.x;
@@ -1215,10 +1215,10 @@ void Stg_launch_from_second_point(StgRec *obj) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x40;
-        fx->f38 = *(StgPos *)&obj->f180[1]; /* PS1-layout */
+        fx->pos = *(StgPos *)&obj->f180[1]; /* PS1-layout */
         Stage_pickup_drop_first((u8 *)obj, &obj->f180);
     }
     Contact_clear_carry_links(PS1_A(obj));
@@ -1561,8 +1561,8 @@ void Stg_shooter_fire(StgRec *actor) {
         Stg_track_player_pitch(actor);
         shot_fx = (StgFx *)Pool_take_small_effect();
         if (shot_fx != NULL) {
-            shot_fx->kind = 3;
-            shot_fx->f2 = 0x83;
+            shot_fx->flag = 3;
+            shot_fx->kind = 0x83;
             shot_fx->f3 = 0;
             shot_fx->f1C = actor->f180[3].vx;
             shot_fx->f1E = actor->f180[3].vy;
@@ -1610,10 +1610,10 @@ void Stg_launch_from_third_point(StgRec *rec) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x40;
-        fx->f38 = *(StgPos *)&rec->f180[2]; /* PS1-layout */
+        fx->pos = *(StgPos *)&rec->f180[2]; /* PS1-layout */
         Stage_pickup_drop_first((u8 *)rec, &rec->f180);
     }
     if (rec->f03 == 0) {
@@ -1674,7 +1674,7 @@ void Stg_track_player_pitch(StgRec *r) {
     } else {
         first = shooter->f328 & 0xfff;
         pl->fC4 = pl->pos;
-        second = shooter->f368 = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, shooter->f366, 0, 0xac) & 0xfff;
+        second = shooter->f368 = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->launch_pos.values, ((PlWorkPosArr *)pl)->target_pos.values, shooter->f366, 0, 0xac) & 0xfff;
         shooter->f328 = second;
         if (first >= 0 && first < 0x800) {
             if (second >= 0x800 && second < 0xfff) {

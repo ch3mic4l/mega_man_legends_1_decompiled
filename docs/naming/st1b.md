@@ -735,3 +735,65 @@ and row 9 selects 0x8010D174 (area 1).
 | `St1bRoute.f1A` | `turn_angle` (was `f1A`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr5:34); sites: `include/ovl/st1b_route.h`, `src/ovl/st1b/text_80109988.c` |
 | `St1bRoute.f1C` | `half_turn_angle` (was `f1C`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr5:34); sites: `include/ovl/st1b_route.h`, `src/ovl/st1b/text_80109988.c` |
 | `St1bFade.f44` | `uv_rows` (was `f44`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr3:207–217); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
+
+### m7-frenb4 r1 (row hSTG)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgSteerSub.fC` | `state_flags` (was `fC`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:44); sites: `include/ovl/stgsteer.h`, `src/ovl/st1b/text_801079C0.c` |
+
+### m7-frenb4 r1 (row hCC)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgSubCC.f25` | `message_latched` (was `f25`) | field | `.team/m7-renameplan2-r1-report.md` row hCC (hdr3:69–90); sites: `include/ovl/stgrec.h`, `src/ovl/st1b/text_80109988.c` |
+| `StgSubCC.f26` | `message_index` (was `f26`) | field | `.team/m7-renameplan2-r1-report.md` row hCC (hdr3:69–90); sites: `include/ovl/stgrec.h`, `src/ovl/st1b/text_80109988.c` |
+
+### m7-frenb4 r1 (row hTAIL)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgSubTail.f8` | `countdown` (was `f8`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr3:150–164; st17 uses checked); sites: `include/ovl/stgrec.h`, `src/ovl/st1b/text_801022D4.c` |
+| `StgSubTail.fA` | `home_heading` (was `fA`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr3:150–164; st17 uses checked); sites: `include/ovl/stgrec.h`, `src/ovl/st1b/text_801022D4.c` |
+| `StgTail348.f4` | `timer` (was `f4`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr3:136–149); sites: `include/ovl/stgrec.h`, `src/ovl/st1b/text_801079C0.c` |
+
+### m7-frenb4 r1 (row R5)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `SceneEnt.f0` | `scene_key` (was `f0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F194); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_801079C0.c` |
+| `SceneEnt.f2` | `scene_word_key` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F194); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_801079C0.c` |
+| `SceneEnt.f4` | `script_index` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F194); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_801079C0.c` |
+
+### m7-frenb4 r1 (row C)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `St05Cube.f03` | `variant` (was `f03`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:58); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
+| `St05Cube.f08` | `mode` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:59); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
+| `St05Cube.f0C` | `yaw_quarters` (was `f0C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:60); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
+| `St05Cube.f14` | `model` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:61); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
+| `St05Cube.f44` | `uv_rows` (was `f44`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:63); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
+| `St05Cube.f00` | `flag` (was `f00`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:57); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
+
+### m7-frenb4 r1 (row R2)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgChoiceTail.f16` | `turn_phase` (was `f16`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F+§1); sites: `src/ovl/st1b/text_801022D4.c` |
+| `StgSub348.fA` | `home_heading` (was `fA`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F128–129); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_801022D4.c` |
+| `StgSub348.f20` | `near_range` (was `f20`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F128–129); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_801022D4.c` |
+| `StgSubBox.f8` | `countdown` (was `f8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st1b/text_801022D4.c` |
+| `StgSubBox.f14` | `box_extent_x` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st1b/text_801022D4.c` |
+| `StgSubBox.f16` | `box_extent_z` (was `f16`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st1b/text_801022D4.c` |
+| `StgSubBox.f1E` | `state_after_turn` (was `f1E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st1b/text_801022D4.c` |
+
+### m7-frenb4 r1 (row hSR)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `SceneRec.f08` | `first_selector` (was `f08`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/st1b/text.c`, `src/ovl/st1b/text_801079C0.c` |
+| `SceneRec.f09` | `second_selector` (was `f09`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/st1b/text_801079C0.c` |
+| `SceneRec.f0C` | `countdown` (was `f0C`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/st1b/text.c`, `src/ovl/st1b/text_801022D4.c` |
+| `SceneRec.f1C` | `script_second_selector_frames` (was `f1C`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/st1b/text_801079C0.c` |
+| `SceneRec.fA4` | `script_record` (was `fA4`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr2:97–115); sites: `include/scenerec.h`, `src/ovl/st1b/text.c`, `src/ovl/st1b/text_801022D4.c` |

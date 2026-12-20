@@ -63,3 +63,18 @@ Kept raw and tagged (26 `PS1-layout` lines, 26 at BASE):
 - `text.c`: the `u32` store of 0 to StgRec's hit mask word +0xC8 now writes `((StgHitC4 *)((u8 *)r + 0xC4))->f4.w`, the shared hit group view's mask word (`sw`, as shl_09 does), still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). Functions: `Shl_initialize_player_bound_effect`.
 - Kept raw (tagged as before): none in this file.
 - No names changed.
+
+### m7-frenb4 r1 (row SH)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgSubWords.fBC` | `first_hit_word` (was `fBC`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:34); sites: `src/ovl/shl_0c/text.c` |
+| `StgSubWords.fC0` | `first_near_slots` (was `fC0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:34); sites: `src/ovl/shl_0c/text.c` |
+| `StgSubWords.fC4` | `second_hit_word` (was `fC4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:34); sites: `src/ovl/shl_0c/text.c` |
+| `StgSubWords.fC8` | `second_near_slots` (was `fC8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:34); sites: `src/ovl/shl_0c/text.c` |
+
+### m7-frenb4 r1 (row hSTG)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgHitC4.f4` | `hit_mask` (was `f4`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:29); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0c/text.c` |

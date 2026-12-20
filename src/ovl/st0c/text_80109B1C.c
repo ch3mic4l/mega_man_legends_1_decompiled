@@ -588,8 +588,8 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0x85;
+        fx->flag = 1;
+        fx->kind = 0x85;
         fx->f1C = *(u16 *)&rec->pos.x;
         fx->f1E = *(u16 *)&rec->pos.y;
         fx->f20 = *(u16 *)&rec->pos.z;
@@ -638,9 +638,9 @@ void Stg_colour_pulse_emit_step(StgRec *rec) {
 
     if (!(a->f0B & 0xF)) {
         n = (StgFx *)Pool_take_small_effect();
-        n->kind = 3;
+        n->flag = 3;
         /* matching form: `a->f0C` read twice (cached in a local: 7 differing lines, 292 -> 284 B) */
-        n->f2 = a->f0C;
+        n->kind = a->f0C;
         n->f3 = a->f3;
         n->f0C = a->f0C;
         n->f0D = 1;
@@ -723,7 +723,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
     Tri3 lifetimes; /* lifetime for each f0C 0..2 */
     Tri3 next_f0C; /* f0C the set-up leaves for each f0C 0..2 */
 
-    fx->kind |= 2;
+    fx->flag |= 2;
     switch (fx->f3) { /* NEEDED: case 2 rereads fx->f3; cached in a local it is 14 differing lines (formlint) */
     case 0:
         fx->f14 = 0x3D48000E;
@@ -781,7 +781,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
         next_f0C = St0c_sprite_fx_case3_f0C_bytes;
         fx->f24 = (char)lifetimes.b[(s8)fx->f0C]; /* NEEDED: the (char) cast, without it 11 differing lines, 656 -> 664 B (formlint) */
         fx->f0C = next_f0C.b[(s8)fx->f0C];
-        fx->kind |= 0x20;
+        fx->flag |= 0x20;
         return;
     case 4:
         fx->f14 = 0x3D08000E;
@@ -793,7 +793,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
         STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f26 = 0;
         fx->f24 = 0x28;
-        fx->kind |= 0x20;
+        fx->flag |= 0x20;
         return;
     }
 }
@@ -1027,11 +1027,11 @@ void Stg_run_state_clear_f48(ObjHdr *h) {
 /* A row of the table at St0c_hold_marker_stage_rows (8 bytes, ended by a negative stage byte; PS1-layout). */
 typedef struct {
     s8 stage;   /* 0x00 */
-    u8 f1;      /* 0x01 */
-    u8 f2;      /* 0x02 */
-    u8 f3;      /* 0x03 */
-    s16 f4;     /* 0x04 */
-    s16 f6;     /* 0x06 */
+    u8 tpage_mode;      /* 0x01 */
+    u8 tpage_abr;      /* 0x02 */
+    u8 tpage_base;      /* 0x03 */
+    s16 clut_x;     /* 0x04 */
+    s16 clut_y;     /* 0x06 */
 } StgFxRow;
 PS1_LAYOUT(StgFxRow, 8);
 extern StgFxRow St0c_hold_marker_stage_rows[];
@@ -1087,11 +1087,11 @@ void Stg_hold_marker_init(StgRec *rec) {
         ((StgFx *)rec)->f20 = rec->f38.z;
         if (rec->f03 != 3) {
             ((StgFx *)rec)->f14 =
-                ((((u32)(s32)St0c_hold_marker_stage_rows[idx].f6 << 6) | (u32)(St0c_hold_marker_stage_rows[idx].f4 / 16)) << 0x10) |
-                (((u32)St0c_hold_marker_stage_rows[idx].f1 << 7) | ((u32)St0c_hold_marker_stage_rows[idx].f2 << 5) | St0c_hold_marker_stage_rows[idx].f3);
+                ((((u32)(s32)St0c_hold_marker_stage_rows[idx].clut_y << 6) | (u32)(St0c_hold_marker_stage_rows[idx].clut_x / 16)) << 0x10) |
+                (((u32)St0c_hold_marker_stage_rows[idx].tpage_mode << 7) | ((u32)St0c_hold_marker_stage_rows[idx].tpage_abr << 5) | St0c_hold_marker_stage_rows[idx].tpage_base);
         } else {
             ((StgFx *)rec)->f14 =
-                ((u32)St0c_hold_marker_stage_rows[idx].f1 << 7) | ((u32)St0c_hold_marker_stage_rows[idx].f2 << 5) | St0c_hold_marker_stage_rows[idx].f3 | 0x3EC00000;
+                ((u32)St0c_hold_marker_stage_rows[idx].tpage_mode << 7) | ((u32)St0c_hold_marker_stage_rows[idx].tpage_abr << 5) | St0c_hold_marker_stage_rows[idx].tpage_base | 0x3EC00000;
             *(u16 *)((u8 *)rec + 0x1E) = *(u16 *)((u8 *)rec + 0x1E) - *(u16 *)((u8 *)rec + 0x24); /* PS1-layout */
         }
     }
@@ -1115,7 +1115,7 @@ void Stg_hold_marker_wait_interact(StgRec *h) {
     }
     /* NEEDED (formlint): reread fx->f3 x2 cached in a new local of the field's own type: 4 differing lines, size 236 -> 232 B. */
     if (fx->f3 == 0) {
-        sp = fx->f38;
+        sp = fx->pos;
     } else {
         sp.x = fx->f1C;
         sp.y = fx->f1E;

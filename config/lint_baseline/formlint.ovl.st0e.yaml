@@ -24,3 +24,17 @@
   body_sha256: "22a174c32ce8a300382df7a62d39867b4a561a8bd2cb5ef70c632b3a59da5091"
   base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
   ruling: "user 2026-11-26 Baseline them"
+
+# m7-frenb4 r1: the inherited reread finding of this body (text unchanged at the batch base 292b2109b9; `ch->r` is not renamed);
+# rows hSTG, hCC, hFX and hTAIL renamed members elsewhere in the body, so formlint's range from 292b2109b9 judged it again.
+# Keyed at the last rename row ([P20b], RENAMEFM-Q1 (a)); pinned in tests/test_lint_baseline.py (FRENB4_ROWS).
+- id: "bl-formlint-ovl.st0e-Stg_actor_knockback_step-1"
+  kind: "baseline"
+  tool: "formlint"
+  rule: "NEEDED without a comment"
+  file: "src/ovl/st0e/text_8010148C.c"
+  function: "Stg_actor_knockback_step"
+  text: "reread `ch->r` x2 cached in a new local of the field's own type: 46 differing lines, size 724 -> 732 B"
+  body_sha256: "65f5f1c7d1f1b7dd9f7cdfad0fc63eadb730a445a49f6352e8f78d7aa724bcce"
+  base: "51d0b203cb51d8d21cffd4b34083af7a3f89585f"
+  ruling: "user 2026-11-26 Baseline them"

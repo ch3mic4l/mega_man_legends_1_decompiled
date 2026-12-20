@@ -538,3 +538,58 @@ The six FAKEMATCH bodies, codegen-warned lines and callee owner extents are kept
 | `StgInit.fD` | `first_previous` (was `fD`) | field (StgInitA and StgInitB are typedef aliases of StgInit) | `.team/m7-renameplan2-r1-report.md` row R4F+ (hdr3:91–109); sites: `include/ovl/stgrec.h`, `src/ovl/st06/text_80103438.c`, `src/ovl/st0d/text.c`, `src/ovl/st16/text_80100F68.c`, `src/ovl/st17/text_80106B70.c`, `src/ovl/st17/text_8010702C.c`, `src/ovl/st17/text_80108BD4.c`, `src/ovl/st17/text_80109334.c`, `src/ovl/st1a/text_8010C530.c`, `src/ovl/st1a/text_80113460.c`, `src/ovl/st1a/text_80117BCC.c` |
 | `StgInit.fE` | `first_index` (was `fE`) | field (StgInitA and StgInitB are typedef aliases of StgInit) | `.team/m7-renameplan2-r1-report.md` row R4F+ (hdr3:91–109); sites: `include/ovl/stgrec.h`, `src/ovl/st06/text_80103438.c`, `src/ovl/st0d/text.c`, `src/ovl/st16/text_80100F68.c`, `src/ovl/st17/text_80106B70.c`, `src/ovl/st17/text_8010702C.c`, `src/ovl/st17/text_80108BD4.c`, `src/ovl/st17/text_80109334.c`, `src/ovl/st1a/text_8010C530.c`, `src/ovl/st1a/text_80113460.c`, `src/ovl/st1a/text_80117BCC.c` |
 | `StgInit.fF` | `second_value` (was `fF`) | field (StgInitA and StgInitB are typedef aliases of StgInit) | `.team/m7-renameplan2-r1-report.md` row R4F+ (hdr3:91–109); sites: `include/ovl/stgrec.h`, `src/ovl/st0d/text.c`, `src/ovl/st16/text_80100F68.c`, `src/ovl/st17/text_80106B70.c`, `src/ovl/st17/text_8010702C.c`, `src/ovl/st17/text_80108BD4.c`, `src/ovl/st17/text_80109334.c`, `src/ovl/st1a/text_8010C530.c`, `src/ovl/st1a/text_80113460.c`, `src/ovl/st1a/text_80117BCC.c` |
+
+### m7-frenb4 r1 (row hSTG)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgSpark.f8` | `radius` (was `f8`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:199–207); sites: `include/ovl/stgrec.h`, `src/ovl/st0d/text_80104C9C.c` |
+| `StgSpark.fA` | `x` (was `fA`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:199–207); sites: `include/ovl/stgrec.h`, `src/ovl/st0d/text_80104C9C.c` |
+| `StgSpark.fC` | `y` (was `fC`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:199–207); sites: `include/ovl/stgrec.h`, `src/ovl/st0d/text_80104C9C.c` |
+| `StgSpark.fE` | `z` (was `fE`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:199–207); sites: `include/ovl/stgrec.h`, `src/ovl/st0d/text_80104C9C.c` |
+
+### m7-frenb4 r1 (row hFX)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st0d/text.c` |
+| `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st0d/text.c` |
+| `StgFx.f06` | `mask` (was `f06`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st0d/text.c` |
+
+### m7-frenb4 r1 (row hTAIL)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgSubTail.f8` | `countdown` (was `f8`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr3:150–164; st17 uses checked); sites: `include/ovl/stgrec.h`, `src/ovl/st0d/text_80104C9C.c` |
+| `StgSubTail.fA` | `home_heading` (was `fA`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr3:150–164; st17 uses checked); sites: `include/ovl/stgrec.h`, `src/ovl/st0d/text_80104C9C.c` |
+
+### m7-frenb4 r1 (row C)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `St05Orb.f0A` | `state` (was `f0A`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (st04:66); sites: `src/ovl/st0d/text_80104C9C.c` |
+| `St05Orb.f10` | `reach_box` (was `f10`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (st04:70); sites: `src/ovl/st0d/text_80104C9C.c` |
+| `St05Orb.f3E` | `spawn_flag` (was `f3E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (st04:71); sites: `src/ovl/st0d/text_80104C9C.c` |
+| `St05Orb.f40` | `colour` (was `f40`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (st04:72); sites: `src/ovl/st0d/text_80104C9C.c` |
+| `St05Orb.f4C` | `near_slots` (was `f4C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (st04:75); sites: `src/ovl/st0d/text_80104C9C.c` |
+
+### m7-frenb4 r1 (row R2)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgChoiceTail.f16` | `turn_phase` (was `f16`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F+§1); sites: `src/ovl/st0d/text_80104C9C.c` |
+| `StgSub348.fA` | `home_heading` (was `fA`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F128–129); sites: `src/ovl/st0d/text_80104C9C.c` |
+| `StgSub348.f20` | `near_range` (was `f20`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F128–129); sites: `src/ovl/st0d/text_80104C9C.c` |
+| `StgSubBox.f8` | `countdown` (was `f8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st0d/text_80104C9C.c` |
+| `StgSubBox.f14` | `box_extent_x` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st0d/text_80104C9C.c` |
+| `StgSubBox.f16` | `box_extent_z` (was `f16`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st0d/text_80104C9C.c` |
+| `StgSubBox.f1E` | `state_after_turn` (was `f1E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st0d/text_80104C9C.c` |
+
+### m7-frenb4 r1 (row hSR)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `SceneRec.f08` | `first_selector` (was `f08`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/st0d/text.c` |
+| `SceneRec.f09` | `second_selector` (was `f09`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/st0d/text.c` |
+| `SceneRec.f10` | `record_frames` (was `f10`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/st0d/text.c` |
+| `SceneRec.fA4` | `script_record` (was `fA4`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr2:97–115); sites: `include/scenerec.h`, `src/ovl/st0d/text.c` |

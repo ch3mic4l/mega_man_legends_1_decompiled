@@ -1,0 +1,20 @@
+# The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): fakematch rows for the
+# functions of ovl st08. This file holds only [P20b] re-key rows (m7-frenb4 r1); a range or whole-tree check skips such a finding only
+# on the body hashed here or a proven rename of it; a changed body or text counts again.
+
+# m7-frenb4 r1, [P20b] (RENAMEFM-Q1 (a), user 2026-12-19): re-keyed for rename-only commits (identifiers only, make check
+# byte-identical and make pc-check green at each revision): batch 4's member renames made these FAKEMATCH bodies differ from their
+# promoted bodies. Exact history keys at lane4 51d0b203cb51d8d21cffd4b34083af7a3f89585f; one row per distinct text: a whole-tree check prints
+# the -1 text, a range from the batch base 292b2109b9 may print another (-2). Pinned in tests/test_lint_baseline.py (FRENB4_ROWS).
+# A later body change counts again.
+- id: "bl-fakematch-ovl.st08-Stg_track_place_record-1"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/ovl/st08/text_801077AC.c"
+  function: "Stg_track_place_record"
+  text: "Stg_track_place_record: FAKEMATCH body differs from the body promoted in 7ff50d2ca933 (src/ovl/st08/text_801077AC.c at 7ff50d2ca933^): `( sub -> f12 ) * 8192` -> `( sub -> corner_angle ) * 8192`; after the promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change; no shared-header rename proof at e137942401a3: no identifier is renamed in a header the unit includes; the [sym] default-name exception does not cover the member, tag or typedef name(s) f12, f16, f18; split the rename into its own commit; no shared-header rename proof at 9f31da21804a: `func_8002EA50` -> `Stage_spawn_entry_list` in include/actorhelpers.h: an ordinary name, not a struct or union member declarator (the rename-only proof takes struct or union member renames only); split the rename into its own commit"
+  body_sha256: "6cb8279d7a4d6bef534bc78aad364f4e3a8696bf3d4ca44ef8788e0edc0a0bdd"
+  commits: "7ff50d2ca933233e9b27137338d09ef307cde7e3 e137942401a34a322d876c45970c53804735cd77 9f31da21804a0b5f9657d18566b5035f05241641 a6296379a849b92b7ecd4d29471930b962abd11a cd9fc14757dc8a59eda594abc9a5b31b28864369"
+  base: "51d0b203cb51d8d21cffd4b34083af7a3f89585f"
+  ruling: "user 2026-11-26 Baseline them"

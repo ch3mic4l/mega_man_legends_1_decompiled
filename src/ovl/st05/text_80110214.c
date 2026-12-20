@@ -151,8 +151,8 @@ typedef struct {
     u16 cur;        /* 0x00 */
     u16 prev;       /* 0x02, also the global St05_cue_cursor_a_previous */
     s16 idx;        /* 0x04, also the global St05_cue_cursor_a_index */
-    u16 f06;        /* 0x06 */
-    u16 f08;        /* 0x08 */
+    u16 cur2;        /* 0x06 */
+    u16 prev2;        /* 0x08 */
     s16 idx2;       /* 0x0A */
     u32 tab;        /* 0x0C PS1 address of a s16 table, also the global St05_cue_cursor_a_table */
     u32 tab2;       /* 0x10 PS1 address of a u16 table */
@@ -456,11 +456,11 @@ void Stg_anim_8_on_window_flag_a(StgRec *r) {
 
 /* A counter record: a halfword step (f00), a 16.16 accumulator (f04) and two halfwords (f08, f0A) and a halfword (f0C). */
 typedef struct {
-    u16 f00;
-    s32 f04;
-    u16 f08;
-    u16 f0A;
-    u16 f0C;
+    u16 speed_tick;
+    s32 vertical_speed;
+    u16 ramp;
+    u16 ramp_step;
+    u16 ramp_ticks;
 } StgCnt;
 PS1_LAYOUT(StgCnt, 0x10);
 
@@ -504,8 +504,8 @@ void St05_init_scene_actor_vertical_motion(StgRec *obj, StgRec *owner, StgCnt *m
     start_y = (u16)obj->pos.y + ground - 0x4C0;
     obj->pos.y = start_y;
     obj->f20 = (u32)start_y << 0x10;
-    motion->f04 = 0x88000;
-    motion->f00 = 0;
+    motion->vertical_speed = 0x88000;
+    motion->speed_tick = 0;
     Actor_anim_select_yaw_pose((u8 *) obj, 0, 0);
     obj->f08 = obj->f08 + 1;
 }
@@ -517,21 +517,21 @@ void St05_step_scene_actor_vertical_coast(StgRec *obj, StgRec *owner, StgCnt *mo
     s32 vertical_speed;
     u32 counter;
 
-    vertical_speed = motion->f04;
+    vertical_speed = motion->vertical_speed;
     if (vertical_speed > 0x8000) {
         obj->pos.y = (obj->pos.y + (vertical_speed >> 16));
-        obj->f20 = obj->f20 + motion->f04;
-        counter = motion->f00 + 1;
-        motion->f00 = counter;
+        obj->f20 = obj->f20 + motion->vertical_speed;
+        counter = motion->speed_tick + 1;
+        motion->speed_tick = counter;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 5 differing lines, size 204 -> 192 B. */
         if ((s16)counter == 0x10) {
-            motion->f00 = 0;
-            motion->f04 = motion->f04 - 0x8000;
+            motion->speed_tick = 0;
+            motion->vertical_speed = motion->vertical_speed - 0x8000;
         }
     } else if ((owner->f09 == 4) && (owner->f10 >= 0x79)) {
-        motion->f08 = 0;
-        motion->f0A = 0xE;
-        motion->f0C = 0;
+        motion->ramp = 0;
+        motion->ramp_step = 0xE;
+        motion->ramp_ticks = 0;
         obj->f08 = obj->f08 + 1;
     }
     Actor_anim_tick_b(obj);
@@ -546,19 +546,19 @@ void St05_step_scene_actor_counter_rise(StgRec *obj, StgRec *scene, StgCnt *grou
     u32 ticks;
 
     if (scene->f07 == 0) {
-        angle = group->f08;
+        angle = group->ramp;
         if (angle < 0x600) {
-            group->f08 = angle + group->f0A;
-            ticks = group->f0C;
+            group->ramp = angle + group->ramp_step;
+            ticks = group->ramp_ticks;
             ticks = ticks + 1;
-            group->f0C = ticks;
+            group->ramp_ticks = ticks;
             if ((ticks & 3) == 0) {
-                group->f0A += 0x14;
+                group->ramp_step += 0x14;
             }
         } else {
-            group->f08 = 0x600;
-            group->f0A = 0xE;
-            group->f0C = 0;
+            group->ramp = 0x600;
+            group->ramp_step = 0xE;
+            group->ramp_ticks = 0;
             scene->f07 = 1;
         }
     }
@@ -566,7 +566,7 @@ void St05_step_scene_actor_counter_rise(StgRec *obj, StgRec *scene, StgCnt *grou
         obj->f08 = obj->f08 + 1;
     }
     Actor_anim_step_pose(obj);
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x130)) = group->f08;
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x130)) = group->ramp;
     Actor_pose_build_yaw((u8 *)obj);
 }
 
@@ -576,23 +576,23 @@ void St05_step_scene_actor_counter_rise(StgRec *obj, StgRec *scene, StgCnt *grou
 void St05_step_scene_actor_counter_fall(StgRec *obj, StgRec *scene, StgCnt *group) {
     s16 angle; /* NEEDED: signed halfword f08; widening to s32 changes 15 lines, 204 -> 208 B. */
     u32 ticks;
-    angle = group->f08;
+    angle = group->ramp;
     if (angle > 0) {
-        group->f08 = angle - group->f0A;
-        ticks = group->f0C;
+        group->ramp = angle - group->ramp_step;
+        ticks = group->ramp_ticks;
         ticks = ticks + 1;
-        group->f0C = ticks;
-        if ((ticks & 3) == 0) { group->f0A += 0x14; }
+        group->ramp_ticks = ticks;
+        if ((ticks & 3) == 0) { group->ramp_step += 0x14; }
     } else {
-        group->f08 = 0;
+        group->ramp = 0;
     }
     if (scene->f09 == 6 && scene->f10 >= 0x33) {
-        group->f00 = 0;
-        group->f04 = 0x10000;
+        group->speed_tick = 0;
+        group->vertical_speed = 0x10000;
         obj->f08 = obj->f08 + 1;
     }
     Actor_anim_step_pose(obj);
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x130)) = group->f08;
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x130)) = group->ramp;
     Actor_pose_build_yaw((u8 *)obj);
 }
 
@@ -609,13 +609,13 @@ void St05_step_vertical_accelerate(StgRec *obj, StgRec *owner, StgCnt *motion) {
 
     vertical_step = *(s16 *)((u8 *)motion + 6); /* PS1-layout */
     *(u16 *)((u8 *)obj + 0x16) = *(u16 *)((u8 *)obj + 0x16) - vertical_step; /* PS1-layout */
-    obj->f20 = (s32) (obj->f20 - motion->f04);
-    counter = motion->f00 + 1;
-    motion->f00 = counter;
+    obj->f20 = (s32) (obj->f20 - motion->vertical_speed);
+    counter = motion->speed_tick + 1;
+    motion->speed_tick = counter;
     /* NEEDED (formlint): cast `(s16)` removed (expression): 5 differing lines, size 120 -> 112 B. */
     if ((s16) counter == 5) {
-        motion->f00 = 0U;
-        motion->f04 = (s32) (motion->f04 + 0x8000);
+        motion->speed_tick = 0U;
+        motion->vertical_speed = (s32) (motion->vertical_speed + 0x8000);
     }
     Actor_anim_tick_b(obj);
 }

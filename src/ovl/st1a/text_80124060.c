@@ -1219,8 +1219,8 @@ void MainGate_lower_kind_31_effect_on_cue_19(StgFx *effect, void *scene_data, vo
         }
         break;
     case 1:
-        effect->f38.y -= 0x20;
-        if (effect->f38.y == 0) {
+        effect->pos.y -= 0x20;
+        if (effect->pos.y == 0) {
             effect->f09 = effect->f09 + 1;
         }
         break;
@@ -1242,8 +1242,8 @@ void MainGate_raise_kind_31_effect_on_cue_04(StgFx *effect, void *scene_data, vo
         }
         break;
     case 1:
-        effect->f38.y += 8;
-        if (effect->f38.y == 0x100) {
+        effect->pos.y += 8;
+        if (effect->pos.y == 0x100) {
             effect->f09++;
         }
         break;
@@ -1922,8 +1922,8 @@ void MainGate_init_kind_37_particle_source(StgFx *h) {
     do {
         particle = (StgFx *)Pool_take_small_effect();
         if (particle != NULL) {
-            particle->kind = 1;
-            particle->f2 = 0x18;
+            particle->flag = 1;
+            particle->kind = 0x18;
             particle->f3 = 1;
             particle->f0C = record->f01;
         }

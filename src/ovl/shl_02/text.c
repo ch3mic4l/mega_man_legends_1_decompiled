@@ -221,8 +221,8 @@ void Stg_shot_fx_spawn(StgRec *shot, s32 mode) {
 
     effect = (StgFx *)Pool_take_small_effect();
     if (effect != NULL) {
-        effect->kind = 1;
-        effect->f2 = 0x85;
+        effect->flag = 1;
+        effect->kind = 0x85;
         effect->f1C = shot->pos.x;
         effect->f1E = shot->pos.y;
         effect->f20 = shot->pos.z;

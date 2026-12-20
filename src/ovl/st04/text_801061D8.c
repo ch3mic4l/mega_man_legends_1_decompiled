@@ -888,26 +888,26 @@ void St04_step_face_player_message(StgRec *obj) {
         }
         obj->f64 = (u32)turn >> 3;
         tail->f3E = 0;
-        St04_saved_camera_f02 = Camera_work.f02;
-        Camera_work.f02 = 0x10;
+        St04_saved_camera_f02 = Camera_work.blendWeight;
+        Camera_work.blendWeight = 0x10;
         player->f00 &= 0xFD;
         St04_saved_camera_f03 = Camera_work.f03;
         Camera_work.f03 = 0xF0;
-        Camera_work.f78.w[0] = obj->f180[0].vx;
-        Camera_work.f78.w[1] = obj->f180[0].vy;
-        Camera_work.f78.w[2] = obj->f180[0].vz;
-        Camera_work.f30 = 0x100;
-        Camera_work.f34 = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos) + 0x800;
-        Camera_work.f38 = Camera_work.cameraDistance;
+        Camera_work.blendPosition.w[0] = obj->f180[0].vx;
+        Camera_work.blendPosition.w[1] = obj->f180[0].vy;
+        Camera_work.blendPosition.w[2] = obj->f180[0].vz;
+        Camera_work.blendDistance = 0x100;
+        Camera_work.blendYaw = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos) + 0x800;
+        Camera_work.blendPitch = Camera_work.pitch;
         break;
     case 1:
-        if (Camera_work.f02 != 0) {
-            Camera_work.f02 = Camera_work.f02 - 1;
+        if (Camera_work.blendWeight != 0) {
+            Camera_work.blendWeight = Camera_work.blendWeight - 1;
         }
         turn = Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
         obj->f56 = (obj->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
-            if (Camera_work.f02 == 1) {
+            if (Camera_work.blendWeight == 1) {
                 obj->state = 2;
                 obj->anim_id = 8;
                 Moji_start_stage_message(0, obj->f0D);
@@ -926,16 +926,16 @@ void St04_step_face_player_message(StgRec *obj) {
         }
         break;
     case 3:
-        if (Camera_work.f02 >= 0x10) {
+        if (Camera_work.blendWeight >= 0x10) {
             player->f184 = 0;
-            Camera_work.f02 = St04_saved_camera_f02;
+            Camera_work.blendWeight = St04_saved_camera_f02;
             Camera_work.f03 = St04_saved_camera_f03;
-            Camera_work.f30 = Camera_work.followDistance;
+            Camera_work.blendDistance = Camera_work.followDistance;
             player->fBD &= 0x7F;
             player->f00 |= 2;
             tail->sub.flags |= 0x11;
         } else {
-            Camera_work.f02 = Camera_work.f02 + 1;
+            Camera_work.blendWeight = Camera_work.blendWeight + 1;
         }
         break;
     }
@@ -974,11 +974,11 @@ void Stg_step_face_tour_waypoint(StgRec *obj) {
             remaining_turn = Bearing_step_yaw(pos, target, obj->f56, 0x800);
         }
         obj->f64 = (u32)remaining_turn >> 3;
-        tail->f4 = 8;
+        tail->timer = 8;
         tail->f8 = 0;
     case 1:
-        tail->f4--;
-        if (tail->f4 <= 0) {
+        tail->timer--;
+        if (tail->timer <= 0) {
             tail->flags |= 1;
         }
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)tail + 0x34), obj->f56, obj->f64)) & 0xFFF; /* PS1-layout */
@@ -1276,10 +1276,10 @@ void Stg_waypoint_actor_init(StgRec *h) {
 
 /* The block at 0xBC of the record (PS1-layout): flag halfword, a halfword masked by 3, the index of the waypoint in the box table. */
 typedef struct {
-    u16 f00;        /* 0x00 (StgRec fBC) */
-    u16 f02;        /* 0x02 (fBE) */
+    u16 flags;        /* 0x00 (StgRec fBC) */
+    u16 random;        /* 0x02 (fBE) */
     u8 pad04[0x4];
-    s16 f08;        /* 0x08 (fC4), the box number */
+    s16 waypoint_index;        /* 0x08 (fC4), the box number */
 } St04Blk;
 PS1_LAYOUT(St04Blk, 0xA);
 /* The record seen through the block at 0xBC (m7-subrec23): blk.f00 (lhu) is read by Stg_run_route_phase and Stg_follow_waypoint_route. */
@@ -1302,10 +1302,10 @@ void Stg_run_route_phase(StgRec *obj) {
     PS1_FN(StgFn, St04_route_phase_mode_handlers[obj->f09])(obj);
     /* PS1-layout: record views use the explicit byte offsets below. */
     *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)((u8 *)obj + 0x14);
-    if (((St04BlkRec *)obj)->blk.f00 & 1) {
+    if (((St04BlkRec *)obj)->blk.flags & 1) {
         obj->f09 = 0;
         ((StgStateHw *)obj)->state_f0B = 0;
-        ((St04BlkRec *)obj)->blk.f00 = (((St04BlkRec *)obj)->blk.f00 & 0xFFFE);
+        ((St04BlkRec *)obj)->blk.flags = (((St04BlkRec *)obj)->blk.flags & 0xFFFE);
     }
 }
 
@@ -1388,14 +1388,14 @@ void Stg_follow_waypoint_route(StgRec *r) {
         }
         r->accel_x = 0x16;
         r->vel_z = 0;
-        blk->f08 = 1;
+        blk->waypoint_index = 1;
         /* fallthrough */
     case 1:
         /* r->f0F is read in both tests, not cached: a local changes 34 lines and shrinks the function from 1008 to 1000 bytes */
         if (r->f0F & 0x40) { /* the same table lookup in both arms, as the original */
-            box = St04_route_mask40_waypoints + blk->f08;
+            box = St04_route_mask40_waypoints + blk->waypoint_index;
         } else {
-            box = St04_route_waypoints + blk->f08;
+            box = St04_route_waypoints + blk->waypoint_index;
         }
         St04_route_waypoint_vector[0].vx = box->x;
         St04_route_waypoint_vector[0].vy = 0;
@@ -1411,15 +1411,15 @@ void Stg_follow_waypoint_route(StgRec *r) {
         dx = r->pos.x - (box->x - ((s16)w >> 1));
         dz = r->pos.z - (box->z - ((s16)h >> 1));
         if (dx < (u32)(s16)w && dz < (u32)(s16)h) {
-            if (blk->f08 == St04_route_last_waypoint) {
-                blk->f00 |= 1;
+            if (blk->waypoint_index == St04_route_last_waypoint) {
+                blk->flags |= 1;
                 r->vel_x = 0;
                 r->vel_y = 0;
                 r->vel_z = 0;
                 r->rot_x = 0;
                 r->rot_z = 0;
             }
-            blk->f08 = blk->f08 + 1;
+            blk->waypoint_index = blk->waypoint_index + 1;
         }
         /* the vector is re-read from the global in each term, not cached: a local changes 17 lines and grows the function from 1008 to 1012 bytes (vz: 16 lines) */
         St04_route_waypoint_vector[0].vx = St04_route_waypoint_vector[0].vx - r->pos.x;
@@ -1448,7 +1448,7 @@ void Stg_follow_waypoint_route(StgRec *r) {
             p[3] = 1; /* PS1-layout */
             St04_route_effect_pos[0] = r->pos;
             St04_route_effect_fix[0] = ((StgMove *)r)->fix;
-            var = blk->f02 & 3; /* the variant, read once (the stack argument stores keep the compiler from sharing a field read) */
+            var = blk->random & 3; /* the variant, read once (the stack argument stores keep the compiler from sharing a field read) */
             Position_add_rotated_offset((s16 *)&St04_route_effect_pos[0], (s32 *)St04_route_effect_fix, r->f56, St04_route_effect_offsets[var][i].a, St04_route_effect_offsets[var][i].b, St04_route_effect_offsets[var][i].c); /* PS1-layout: the whole StgPos (x, y, z), which Math_round_fixed_to_s16 writes by index */
             *(u16 *)(p + 0x1C) = St04_route_effect_pos[0].x; /* PS1-layout: the position written back */
             *(u16 *)(p + 0x1E) = St04_route_effect_pos[0].y; /* PS1-layout */
@@ -1646,24 +1646,24 @@ void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
 }
 
 /* The record func_801272EC sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
- * 12-byte table entry (Model_table_entry on the model at +0x14) that receives eight colour words picked by the byte at +3. */
+ * 12-byte table entry (Model_table_entry on the model at +0x14) that receives eight words of (u, v) pairs (the UV rows, not colours) picked by the byte at +3. */
 typedef struct {
-    u8 f00;
+    u8 flag;
     u8 pad01[2];
-    u8 f03;
+    u8 variant;
     u8 pad04[4];
-    u8 f08;
+    u8 mode;
     u8 pad09[3];
-    s8 f0C;
+    s8 yaw_quarters;
     u8 pad0D[7];
-    u32 f14;
+    u32 model;
     u32 m[5];
     u8 pad2C[0x40 - 0x2C];
     u32 f40;
-    u32 f44;
+    u32 uv_rows;
 } St05Cube;
 PS1_LAYOUT(St05Cube, 0x48);
-#define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
+#define CUBE_W(o, n, v) (*PS1_P(u32, (o)->uv_rows + (n)) = (v))
 u8 *Model_table_entry(u32, u32);
 /* Init (St05Cube): f00 |= 6; Table_lookup_entry_stage; matrix words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10); f40 = 0x808080; f08++; f44 = PS1 address of Model_table_entry(f14, 0x10000);
  * then 8 colour words are written into that entry according to f03 (0..3).
@@ -1671,18 +1671,18 @@ u8 *Model_table_entry(u32, u32);
 void Stg_tile_cube_init(StgRec *obj) {
     St05Cube *o = (St05Cube *)obj;
 
-    o->f00 |= 6;
+    o->flag |= 6;
     Table_lookup_entry_stage((u8 *)o, (u8 *)o + 3);
     o->m[0] = 0x1000;
     o->m[1] = 0;
     o->m[2] = 0x1000;
     o->m[3] = 0;
     o->m[4] = 0x1000;
-    RotMatrixY((s32)((u32)(s32)o->f0C << 10), (MATRIX *)o->m);
+    RotMatrixY((s32)((u32)(s32)o->yaw_quarters << 10), (MATRIX *)o->m);
     o->f40 = 0x808080;
-    o->f08 = o->f08 + 1;
-    o->f44 = PS1_A(Model_table_entry(o->f14, 0x10000));
-    switch (o->f03) {
+    o->mode = o->mode + 1;
+    o->uv_rows = PS1_A(Model_table_entry(o->model, 0x10000));
+    switch (o->variant) {
     case 0:
         CUBE_W(o, 0x0, 0xB7D0B7E7);
         CUBE_W(o, 0x4, 0xA0D0A0E7);
@@ -1785,7 +1785,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         tab = 0;
         ent = 0;
         do {
-            St04TileUv *p = PS1_P(St04TileUv, ((St05Cube *)obj)->f44 + ent);
+            St04TileUv *p = PS1_P(St04TileUv, ((St05Cube *)obj)->uv_rows + ent);
 
             p->v0 = p->v0 + St04_tile_vertex_0_v_offsets[tab];
             i++;
@@ -1836,7 +1836,7 @@ void Stg_tile_cube_restore(StgRec *obj) {
         tab = 0;
         ent = 0;
         do {
-            St04TileUv *p = PS1_P(St04TileUv, ((St05Cube *)obj)->f44 + ent);
+            St04TileUv *p = PS1_P(St04TileUv, ((St05Cube *)obj)->uv_rows + ent);
 
             p->v0 = p->v0 - St04_tile_vertex_0_v_offsets[tab];
             i++;
@@ -1874,21 +1874,21 @@ typedef struct {
     u8 pad04[4];
     u8 f08;
     u8 f09;
-    u8 f0A;
+    u8 state;
     u8 pad0B;
     u8 f0C;
     s8 f0D;
     u8 pad0E;
     s8 f0F;
-    u32 f10;      /* 0x10, the PS1 address of St04_award_a_reach_box / St04_award_b_reach_box */
+    u32 reach_box;      /* 0x10, the PS1 address of St04_award_a_reach_box / St04_award_b_reach_box */
     u8 pad14[4];
     u32 m[8];     /* 0x18 */
     u8 pad38[6];
-    s16 f3E;      /* 0x3E */
-    u32 f40;      /* 0x40 */
+    s16 spawn_flag;      /* 0x3E */
+    u32 colour;      /* 0x40 */
     s32 f44;      /* 0x44 */
     u32 f48;      /* 0x48 */
-    u32 f4C;      /* 0x4C */
+    u32 near_slots;      /* 0x4C */
 } St05Orb;
 PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)obj)
@@ -1901,8 +1901,8 @@ void Stg_award_a_init(StgRec *obj) {
 
     ORB->f00 |= 6;
     if (ORB->f03 == 0) {
-        h = ORB->f3E;
-        ORB->f3E = 0;
+        h = ORB->spawn_flag;
+        ORB->spawn_flag = 0;
         ORB->f44 = h;
     }
     Table_lookup_entry_stage((u8 *)ORB, (u8 *)ORB + 3);
@@ -1915,10 +1915,10 @@ void Stg_award_a_init(StgRec *obj) {
     ORB->m[6] = 0;
     ORB->m[7] = 0;
     RotMatrixY((s32)((u32)(s32)ORB->f0F << 6), (MATRIX *)ORB->m);
-    ORB->f40 = 0x808080;
-    ORB->f10 = PS1_A(St04_award_a_reach_box);
+    ORB->colour = 0x808080;
+    ORB->reach_box = PS1_A(St04_award_a_reach_box);
     ORB->f48 = 0;
-    ORB->f4C = 0;
+    ORB->near_slots = 0;
     ORB->f08 = ORB->f08 + 1;
 }
 

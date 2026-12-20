@@ -34,7 +34,7 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
     u32 next_step; /* the advanced step, stored once at the shared tail (a plain actor->f08++ in each arm is not cross-jumped like the original) */
     SceneRec *scene = (SceneRec *)D_800C4C48;
 
-    if (scene->f00 == 0) {
+    if (scene->active == 0) {
         actor->f08 = 0x1B;
     }
     switch (actor->f08) {
@@ -43,7 +43,7 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
         next_step = actor->f08 + 1;
         goto store;
     case 1:
-        if (scene->f09 == 2) {
+        if (scene->second_selector == 2) {
             player->f00 &= 0xFD;
             next_step = actor->f08 + 1;
             goto store;
@@ -99,13 +99,13 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
         goto settle;
     case 11:
         if (!(D_80098A58 & 0x08000000)) {
-            s32 scene_tick = scene->f1C;
+            s32 scene_tick = scene->script_second_selector_frames;
             if (scene_tick >= 0x103) {
                 actor->f08++;
                 Scene_advance_script_record();
                 player->f00 |= 2;
             } else if (scene_tick < 0x100) {
-                scene->f1C = 0x100;
+                scene->script_second_selector_frames = 0x100;
             }
         }
         break;
@@ -119,7 +119,7 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
         }
         break;
     case 14:
-        if (scene->f09 == 6) {
+        if (scene->second_selector == 6) {
             next_step = actor->f08 + 1;
             goto store;
         }

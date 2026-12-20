@@ -332,7 +332,7 @@ void Stg_sprite_fx_init(StgRec *h) {
     Bytes3 sizes;
     Bytes3 next_values;
 
-    obj->kind |= 2;
+    obj->flag |= 2;
     switch (obj->f3) {
     case 0:
         obj->f14 = 0x3D48000E;
@@ -390,7 +390,7 @@ void Stg_sprite_fx_init(StgRec *h) {
         next_values = St0a_sprite_fx_case3_f0C_bytes;
         obj->f24 = *((u8 *)&sizes + (s8)obj->f0C);
         obj->f0C = *((u8 *)&next_values + (s8)obj->f0C);
-        obj->kind |= 0x20;
+        obj->flag |= 0x20;
         break;
     case 4:
         obj->f14 = 0x3D08000E;
@@ -402,7 +402,7 @@ void Stg_sprite_fx_init(StgRec *h) {
         STG_SET_BYTE_PAIR(obj->f0A, obj->f0B, 0, 0);
         obj->f26 = 0;
         obj->f24 = 0x28;
-        obj->kind |= 0x20;
+        obj->flag |= 0x20;
         break;
     }
 }

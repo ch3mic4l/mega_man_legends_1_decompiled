@@ -939,11 +939,11 @@ void Stg_shootable_object_die(StgRec *rec) {
         Contact_clear_carry_links(PS1_A(rec));
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 5;
-            effect->f2 = 0x80;
+            effect->flag = 5;
+            effect->kind = 0x80;
             effect->f3 = 0x42;
-            effect->f38 = rec->f38;
-            effect->f38.y -= 0x80;
+            effect->pos = rec->f38;
+            effect->pos.y -= 0x80;
         }
         /* fall through */
     case 1:

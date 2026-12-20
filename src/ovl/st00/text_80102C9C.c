@@ -67,7 +67,7 @@ void Stg_anim_palette16_step(StgAnim *);
 void Memory_copy_blocks32(void *, void *, s32);
 extern u16 St00_anim_palette16_slots[], St00_anim_palette16_fade_flags[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 Stg_anim_advance_b(StgAnim *);
-typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
+typedef struct { u16 scene_key, trigger_frame, sequence_index; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 Scene_script_second_selector_frames;
@@ -1241,10 +1241,10 @@ void Stg_kind_actor_update(StgRec *rec) {
         if (*(s16 *)((u8 *)tail + 0x36) < 0) { /* PS1-layout: the countdown halfword at tail + 0x36, actor + 0x37E, read signed */
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0x41;
-                fx->f38 = rec->pos;
+                fx->pos = rec->pos;
             }
             Pool_defer_class20_free((u8 *)rec);
             Stage_pickup_drop_first(rec, (u8 *)rec + 0x180); /* PS1-layout */

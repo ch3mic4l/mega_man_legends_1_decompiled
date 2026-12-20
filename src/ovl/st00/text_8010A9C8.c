@@ -67,7 +67,7 @@ void Stg_anim_palette16_step(StgAnim *);
 void Memory_copy_blocks32(void *, void *, s32);
 extern u16 St00_anim_palette16_slots[], St00_anim_palette16_fade_flags[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 Stg_anim_advance_b(StgAnim *);
-typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
+typedef struct { u16 scene_key, trigger_frame, sequence_index; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 Scene_script_second_selector_frames;
@@ -349,10 +349,10 @@ void Stg_actor4e0_step(StgRec *obj) {
             }
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0x40;
-                fx->f38 = obj->pos;
+                fx->pos = obj->pos;
             }
             Pool_defer_class40_free((u8 *)obj);
             Stage_pickup_drop_row(obj, &obj->pos, obj->f0D);
@@ -1119,10 +1119,10 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
                         } else {
                             fx = (StgFx *)Pool_take_small_effect();
                             if (fx != NULL) {
-                                fx->kind = 5;
-                                fx->f2 = 0x80;
+                                fx->flag = 5;
+                                fx->kind = 0x80;
                                 fx->f3 = 0x40;
-                                fx->f38 = rec->pos;
+                                fx->pos = rec->pos;
                             }
                             Pool_defer_class40_free((u8 *)rec);
                             Stage_pickup_drop_row(rec, &rec->pos, rec->f0D);
@@ -1220,13 +1220,13 @@ void Stg_step_sequences_ab(StgRec *rec) {
 void Stg_step_sequence_triggers_ab(StgRec *a) {
     u8 *w = D_800C4C48;
     StgTrig *t = PS1_P(StgTrig, St00_sequence_a_trigger_cursor);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
-        Stg_start_sequence_a(a, t->f4);
+    if (*(u8 *)t != 0xFF && t->scene_key == *(u16 *)(D_800C4C48 + 8) && t->trigger_frame == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
+        Stg_start_sequence_a(a, t->sequence_index);
         St00_sequence_a_trigger_cursor += 6;
     }
     t = PS1_P(StgTrig, St00_sequence_b_trigger_cursor);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == ((SceneRec *)w)->f1C) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
-        Stg_start_sequence_b(a, t->f4);
+    if (*(u8 *)t != 0xFF && t->scene_key == *(u16 *)(w + 8) && t->trigger_frame == ((SceneRec *)w)->script_second_selector_frames) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
+        Stg_start_sequence_b(a, t->sequence_index);
         St00_sequence_b_trigger_cursor += 6;
     }
     Stg_step_sequences_ab(a);
@@ -1805,13 +1805,13 @@ void Stg_start_sprite_sequence_b(StgRec *, s32);
 void Stg_step_sequence_triggers_sprite(StgRec *a) {
     u8 *w = D_800C4C48;
     StgTrig *t = PS1_P(StgTrig, St00_sprite_sequence_a_trigger_cursor);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
-        Stg_start_sprite_sequence_a(a, t->f4);
+    if (*(u8 *)t != 0xFF && t->scene_key == *(u16 *)(D_800C4C48 + 8) && t->trigger_frame == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
+        Stg_start_sprite_sequence_a(a, t->sequence_index);
         St00_sprite_sequence_a_trigger_cursor += 6;
     }
     t = PS1_P(StgTrig, St00_sprite_sequence_b_trigger_cursor);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == ((SceneRec *)w)->f1C) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
-        Stg_start_sprite_sequence_b(a, t->f4);
+    if (*(u8 *)t != 0xFF && t->scene_key == *(u16 *)(w + 8) && t->trigger_frame == ((SceneRec *)w)->script_second_selector_frames) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
+        Stg_start_sprite_sequence_b(a, t->sequence_index);
         St00_sprite_sequence_b_trigger_cursor += 6;
     }
     Stg_step_sprite_sequences(a);
@@ -2218,13 +2218,13 @@ void Stg_start_sprite_alt_sequence_b(StgRec *, s32);
 void Stg_step_sequence_triggers_sprite_alt(StgRec *a) {
     u8 *w = D_800C4C48;
     StgTrig *t = PS1_P(StgTrig, D_801224A0);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(D_800C4C48 + 8) && t->f2 == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
-        Stg_start_sprite_alt_sequence_a(a, t->f4);
+    if (*(u8 *)t != 0xFF && t->scene_key == *(u16 *)(D_800C4C48 + 8) && t->trigger_frame == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
+        Stg_start_sprite_alt_sequence_a(a, t->sequence_index);
         D_801224A0 += 6;
     }
     t = PS1_P(StgTrig, D_801224A4);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == ((SceneRec *)w)->f1C) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
-        Stg_start_sprite_alt_sequence_b(a, t->f4);
+    if (*(u8 *)t != 0xFF && t->scene_key == *(u16 *)(w + 8) && t->trigger_frame == ((SceneRec *)w)->script_second_selector_frames) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
+        Stg_start_sprite_alt_sequence_b(a, t->sequence_index);
         D_801224A4 += 6;
     }
     Stg_step_sprite_sequences_alt(a);
@@ -2906,8 +2906,8 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
                 Sound_queue_command_at(0xB3, &rec->pos);
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != 0) {
-                    fx->kind = 1;
-                    fx->f2 = 0x83;
+                    fx->flag = 1;
+                    fx->kind = 0x83;
                     fx->f3 = 0;
                     *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
                 }
@@ -2918,8 +2918,8 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
             }
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 1;
-                fx->f2 = 0x83;
+                fx->flag = 1;
+                fx->kind = 0x83;
                 fx->f3 = 0;
                 *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
             }
@@ -2960,23 +2960,23 @@ void Stg_integrate_clamped_velocity(StgRec *rec) {
 
 /* Sets fx kind = 5 and f2 = 0x80; f3 = 0x42 when state is 0, else 2; f38 = the position of rec. */
 void Stg_throwable_set_break_fx(StgRec *rec, StgFx *fx) {
-    fx->kind = 5;
-    fx->f2 = 0x80;
+    fx->flag = 5;
+    fx->kind = 0x80;
     if (rec->state == 0) {
         fx->f3 = 0x42;
     } else {
         fx->f3 = 2;
     }
-    fx->f38 = rec->pos;
+    fx->pos = rec->pos;
 }
 
 /* Fills an effect record as kind 1, variant 0x19 at the record's position (shl_05's Stg_fill_position_effect_19).
  * Sets fx kind = 1, f2 = 0x19, f3 = 0; f38 = the position of rec. */
 void Stg_fill_position_effect_19(StgRec *rec, StgFx *fx) {
-    fx->kind = 1;
-    fx->f2 = 0x19;
+    fx->flag = 1;
+    fx->kind = 0x19;
     fx->f3 = 0;
-    fx->f38 = rec->pos;
+    fx->pos = rec->pos;
 }
 
 extern u32 St00_child_actor_handlers[];
@@ -3197,11 +3197,11 @@ void Stg_jump_toward_player_step(StgRec *rec) {
     case 2:
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 7;
-            fx->f2 = 0x80;
+            fx->flag = 7;
+            fx->kind = 0x80;
             fx->f3 = 0;
             Actor_move_by_heading((u8 *)rec, 0x1000, 0, 0);
-            fx->f38 = rec->pos;
+            fx->pos = rec->pos;
         }
         rec->f00 &= 0xFD;
         rec->f0E |= 1;
@@ -3243,10 +3243,10 @@ void Stg_child_rise_and_detach(StgRec *rec) {
     case 2:
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 7;
-            fx->f2 = 0x80;
+            fx->flag = 7;
+            fx->kind = 0x80;
             fx->f3 = 0;
-            fx->f38 = rec->pos;
+            fx->pos = rec->pos;
         }
         rec->f00 &= 0xFD;
         rec->f0E |= 1;
@@ -3495,8 +3495,8 @@ move_step:
                 savePos = rec->pos;
                 saveFix = ((StgMove *)rec)->fix;
                 Actor_move_by_heading((u8 *)rec, -0x300, 0, 0);
-                fx->kind = 9;
-                fx->f2 = 0xF;
+                fx->flag = 9;
+                fx->kind = 0xF;
                 fx->f3 = 0;
                 fx->f1C = rec->pos.x;
                 fx->f1E = rec->pos.y;

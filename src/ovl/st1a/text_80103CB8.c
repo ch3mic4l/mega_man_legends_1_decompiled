@@ -59,14 +59,14 @@ void Stg_transition_step(StgRec *record) {
                 slot = (frame >> 2) % 14;
                 effect = (StgFx *)Pool_take_small_effect();
                 if (effect != NULL) {
-                    effect->kind = 5;
-                    effect->f2 = 0x80;
+                    effect->flag = 5;
+                    effect->kind = 0x80;
                     effect->f3 = 2;
                     effect->f0D = 3;
                     effect->f0C = 0;
                     effect->f0E = 0;
                     /* PS1-layout: the owner's fourteen 8-byte points at +0x180 */
-                    effect->f38 = *PS1_P(StgPos, source_address + 0x180 + slot * 8);
+                    effect->pos = *PS1_P(StgPos, source_address + 0x180 + slot * 8);
                 }
             }
         }
@@ -521,8 +521,8 @@ void MainGate_begin_title_sequence(StgRec *record) {
         Camera_init_scene_motion(0, 0, 0);
         MainGate_set_stage1A_entry_request_at(0xF, 0, 0, 0, 0U);
         D_800BC7F0 = PS1_A(St1a_title_camera_commands);
-        controller->fA4 = PS1_A(St1a_title_scene_cues);
-        controller->f0C = 0;
+        controller->script_record = PS1_A(St1a_title_scene_cues);
+        controller->countdown = 0;
         Scene_spawn_record(St1a_title_spawn_record);
         controller->sub++;
         break;
@@ -559,12 +559,12 @@ void MainGate_step_title_input(StgRec *record) {
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(St1a_title_after_load_camera_commands);
             St1a_title_flags &= ~0x80;
-            ctl->fA4 = PS1_A(St1a_title_after_load_cues);
+            ctl->script_record = PS1_A(St1a_title_after_load_cues);
             ctl->sub++;
         }
         break;
     case 1:
-        PS1_FN(StgFn, PS1_P(u32, ctl->fA4)[1])((StgRec *)ctl);
+        PS1_FN(StgFn, PS1_P(u32, ctl->script_record)[1])((StgRec *)ctl);
         if (!(St1a_title_flags & 0x80) && (St1a_title_flags & 1)) {
             St1a_title_flags |= 2;
             Fade_start_task(8);
@@ -575,12 +575,12 @@ void MainGate_step_title_input(StgRec *record) {
         Camera_step_scene_script();
         break;
     case 2:
-        PS1_FN(StgFn, PS1_P(u32, ctl->fA4)[1])((StgRec *)ctl);
+        PS1_FN(StgFn, PS1_P(u32, ctl->script_record)[1])((StgRec *)ctl);
         Camera_step_scene_script();
         break;
     case 3:
-        if (ctl->f08 != 0xFF) {
-            PS1_FN(StgFn, PS1_P(u32, ctl->fA4)[1])((StgRec *)ctl);
+        if (ctl->first_selector != 0xFF) {
+            PS1_FN(StgFn, PS1_P(u32, ctl->script_record)[1])((StgRec *)ctl);
             if (!(St1a_title_flags & 0x80) && (St1a_title_flags & 1)) {
                 Fade_start_task(8);
                 Pool_apply_flags(0x17E, 0x80);

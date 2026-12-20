@@ -190,9 +190,9 @@ void St06_play_scene_actor_last_anim(StgRec *r) {
 }
 
 typedef struct StgTrig {
-    u8 f0;  /* 0x0: D_800C4C51 value to match, 0xFF ends the table */
+    u8 selector;  /* 0x0: D_800C4C51 value to match, 0xFF ends the table */
     u8 f1;
-    s16 f2; /* 0x2: D_800C4C58 value to match */
+    s16 frame; /* 0x2: D_800C4C58 value to match */
 } StgTrig;
 PS1_LAYOUT(StgTrig, 4);
 
@@ -203,9 +203,9 @@ extern StgTrig St06_actor_scene_triggers[];
  * of the actor field fFC between 1 and 0xB. */
 void St06_step_actor_scene_trigger(StgRec *actor) {
     StgTrig *trigger = &St06_actor_scene_triggers[actor->f0D];
-    u32 selector = trigger->f0;
+    u32 selector = trigger->selector;
 
-    if (selector != 0xFF && D_800C4C51 == selector && D_800C4C58 == trigger->f2) {
+    if (selector != 0xFF && D_800C4C51 == selector && D_800C4C58 == trigger->frame) {
         actor->f0D++;
         actor->f0F = 0;
         actor->f0E = (s8)actor->f0E == 0;
@@ -261,10 +261,10 @@ void Stg_init_contact_approach(StgRec *rec) {
     rec->f56 = rec->f56 + Bearing_step_yaw(pos_ptr, (SVECTOR *)D_800B5558, rec->f56, 0x200);
     rec->rot_x = rec->rot_x + Bearing_step_pitch(pos_ptr, (SVECTOR *)D_800B5558, 0xC00, 0x400);
     rec->f2C8.pos = rec->pos;
-    rec->f2C8.f10 = 0; /* stores kept in the original's order: 0x2D8, 0x2DC, then 0x2D0, 0x2D4 */
-    rec->f2C8.f14 = 0;
-    rec->f2C8.f08 = 0;
-    rec->f2C8.f0C = 0;
+    rec->f2C8.live_children = 0; /* stores kept in the original's order: 0x2D8, 0x2DC, then 0x2D0, 0x2D4 */
+    rec->f2C8.child_select = 0;
+    rec->f2C8.hit_word = 0;
+    rec->f2C8.near_slots = 0;
     rec->f0B = 0;
     rec->f08 = rec->f08 + 1;
     Actor_anim_select_no_yaw_pose((u8 *)rec, 0, 0);
@@ -323,7 +323,7 @@ void Stg_step_contact_approach(StgRec *rec) {
         rec->state = 0xF;
     }
     St06_queue_joint_4_near_entry(rec);
-    rec->f2C8.f14 = rec->f0B * 2;
+    rec->f2C8.child_select = rec->f0B * 2;
 }
 
 /* Mode 4 of St06_contact_approach_handlers (after Stg_step_contact_approach, which sets the count; mode 5 is Stg_step_saved_path_return). When fA7 is
@@ -371,7 +371,7 @@ void Stg_step_saved_path_return(StgRec *rec) {
             rec->f08 += 1;
         }
     }
-    saved->f14 = rec->f0B;
+    saved->child_select = rec->f0B;
     Actor_anim_step_pose(rec);
     Actor_pose_build_yxz((u8 *)rec);
 }
@@ -386,7 +386,7 @@ void St06_free_contact_actor_and_key_off_12(StgRec *h) {
 
 /* Returns 1 when the top byte of f2C8.f08 is nonzero; otherwise returns Contact_probe_actor(r) != 0. */
 s32 St06_test_hit_or_collision(StgRec *r) {
-    if ((r->f2C8.f08 & (0xFFu << 24)) == 0) {
+    if ((r->f2C8.hit_word & (0xFFu << 24)) == 0) {
         return Contact_probe_actor((u8 *)r) != 0;
     }
     return 1;
@@ -404,7 +404,7 @@ PS1_LAYOUT(Stg06EffectWords, 8);
 void St06_queue_joint_4_near_entry(StgRec *owner) {
     Nearobj_append_single((u8 *)&owner->f180[4], 0x20, 0, 0xA000, owner->f01,
                  (u8 *)((Stg06EffectWords *)((u8 *)owner + 0x2D0))->words /* PS1-layout */, 0x64000010, 0, 0);
-    owner->f2C8.f08 = 0;
+    owner->f2C8.hit_word = 0;
 }
 
 /* When Pool_take_class60_actor() returns a record c: c f00 = 1, f02 = 0x16, f03 = (u8)slot, fB8 = this
@@ -422,13 +422,13 @@ void St06_spawn_approach_marker(StgRec *r, s32 slot) {
         *(Bytes8 *)((u8 *)c + 0xAC) = *(Bytes8 *)&r->pos; /* PS1-layout */
         ((StgMove *)c)->rot = ((StgMove *)r)->rot;
         c->fB4 = 0x808080;
-        r->f2C8.f10 |= 1 << slot;
+        r->f2C8.live_children |= 1 << slot;
     }
 }
 
 /* Clears the mask (1 << bit_idx) in f2C8.f10. */
 void St06_clear_approach_marker_bit(StgRec *r, s32 bit_idx) {
-    r->f2C8.f10 &= ~(1 << bit_idx);
+    r->f2C8.live_children &= ~(1 << bit_idx);
 }
 
 extern u32 St06_bouncing_actor_handlers[];

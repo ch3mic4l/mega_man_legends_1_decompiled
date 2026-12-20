@@ -256,7 +256,7 @@ void St16_start_camera_script_and_spawn_3_records(StgStepHdl *h) {
     i = 0;
     rec = St16_first_flight_spawn_records;
     D_800BC7F0 = PS1_A(&St16_first_flight_camera_commands);
-    h->fA4 = PS1_A(&St16_first_flight_scene_cues);
+    h->script_record = PS1_A(&St16_first_flight_scene_cues);
     do {
         Scene_spawn_record(rec);
         i += 1;
@@ -270,8 +270,8 @@ void St16_start_camera_script_and_spawn_3_records(StgStepHdl *h) {
  * Other overlay copies defer the family rename.
  */
 void Stg_run_row_handler(StgStepHdl *h) {
-    if (h->f08 != 0xFF) {
-        PS1_FN(StgStepFn, PS1_P(u32, h->fA4)[1])(h);
+    if (h->first_selector != 0xFF) {
+        PS1_FN(StgStepFn, PS1_P(u32, h->script_record)[1])(h);
     }
 }
 
@@ -329,12 +329,12 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
         if (Cd_is_reading() == 0) {
             return;
         }
-        h->f0C = 2;
+        h->countdown = 2;
         h->state += 1;
         return;
     case 3:
-        *(u32 *)&h->f0C -= 1u; /* addiu wraps the counter's low word */
-        if (h->f0C != 0) {
+        *(u32 *)&h->countdown -= 1u; /* addiu wraps the counter's low word */
+        if (h->countdown != 0) {
             return;
         }
         h->state += 1;
@@ -347,7 +347,7 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
         h->state += 1;
     case 6:
         if (Fade_timer[0] == 0) {
-            if (*PS1_P(u8, h->fA4) == 0xFF || Scene_check_skip_request() != 0) {
+            if (*PS1_P(u8, h->script_record) == 0xFF || Scene_check_skip_request() != 0) {
                 Fade_start_task(0xA);
                 h->state = 0xA;
                 Sce_flag_set(0x25);
@@ -368,7 +368,7 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
             D_800C3571 = 0xFF;
             D_800C356D = 0;
             D_800C3570 = 2;
-            h->f00 = 0;
+            h->active = 0;
             D_800C1B8B = 1;
             Cd_enqueue_2(0, 1, 0);
             Actor_work_clear((u8 *)&Player_work);
@@ -461,7 +461,7 @@ void Stg_cue_linked_flight_phase_3(StgStepHdl *step) {
 
     if (actor->f05 == 0) {
         if ((D_800C1B62[0] == 7) && (Sce_flag_test(0x21) != 0)) {
-            *PS1_P(u8, step->fA4) = 0xFF;
+            *PS1_P(u8, step->script_record) = 0xFF;
             return;
         }
         if (Fade_timer[0] == 0) {
@@ -489,7 +489,7 @@ void Stg_load_second_flight_scene_records(StgStepHdl *scene) {
     index = 0;
     script_record = St16_second_flight_spawn_records;
     D_800BC7F0 = PS1_A(St16_second_flight_camera_commands);
-    scene->fA4 = PS1_A(St16_second_flight_scene_cues);
+    scene->script_record = PS1_A(St16_second_flight_scene_cues);
     do {
         Scene_spawn_record(script_record);
         index++;
@@ -503,7 +503,7 @@ void Stg_load_second_flight_scene_records(StgStepHdl *scene) {
  * Other overlay copies defer the family rename.
  */
 void Stg_run_row_handler_b(StgStepHdl *h) {
-    if (h->f08 != 0xFF) {
-        PS1_FN(StgStepFn, PS1_P(u32, h->fA4)[1])(h);
+    if (h->first_selector != 0xFF) {
+        PS1_FN(StgStepFn, PS1_P(u32, h->script_record)[1])(h);
     }
 }

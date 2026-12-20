@@ -2509,8 +2509,8 @@ void Stg_fx_spawn_radial_burst(s32 kind, s32 row_index, s32 count, void *pos) {
     for (i = 0; i < count; i++) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0x11;
+            fx->flag = 1;
+            fx->kind = 0x11;
             fx->f3 = kind;
             fx->f0C = row_index;
             fx->f18 = 0x2E808080;
@@ -2521,8 +2521,8 @@ void Stg_fx_spawn_radial_burst(s32 kind, s32 row_index, s32 count, void *pos) {
                 row = (StgSparkHead *)&St0e_spark_burst_nonzero_kind_rows[row_index];
                 /* Each arm reads row->f8 once. Caching it in a u32 gives 15 differing lines, 520 -> 512 B. */
                 fx->f34 = row->f8;
-                STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, ((StgSparkRowB *)row)->fC);
-                STG_SET_HALF_PAIR_WORD(fx->f38.z, fx->f38.w, ((StgSparkRowB *)row)->f10);
+                STG_SET_HALF_PAIR_WORD(fx->pos.x, fx->pos.y, ((StgSparkRowB *)row)->fC);
+                STG_SET_HALF_PAIR_WORD(fx->pos.z, fx->pos.w, ((StgSparkRowB *)row)->f10);
             } else {
                 row = (StgSparkHead *)&St0e_spark_burst_kind_0_rows[row_index];
                 fx->f14 = row->f8;
@@ -2553,8 +2553,8 @@ void Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s
     for (i = 0; i < count; i++) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0x11;
+            fx->flag = 1;
+            fx->kind = 0x11;
             fx->f3 = kind;
             fx->f0C = idx;
             fx->f18 = 0x2E808080;
@@ -2564,8 +2564,8 @@ void Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s
             if (kind != 0) {
                 row = (StgSparkRow *)&St0e_spark_burst_nonzero_kind_rows[idx];
                 fx->f34 = row->b.f8;
-                STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, row->b.fC);
-                STG_SET_HALF_PAIR_WORD(fx->f38.z, fx->f38.w, row->b.f10);
+                STG_SET_HALF_PAIR_WORD(fx->pos.x, fx->pos.y, row->b.fC);
+                STG_SET_HALF_PAIR_WORD(fx->pos.z, fx->pos.w, row->b.f10);
             } else {
                 row = (StgSparkRow *)&St0e_spark_burst_kind_0_rows[idx];
                 fx->f14 = row->a.f8;
@@ -2589,13 +2589,13 @@ void St0e_dispatch_sparks(ObjHdr *hdr) {
 
 /* One of the four 8-byte entries at 0x28 of the record (PS1-layout). */
 typedef struct {
-    u8 f0;
-    u8 f1;
-    s8 f2;
-    u8 f3;
-    u8 f4;
+    u8 yaw;
+    u8 pitch;
+    s8 delay;
+    u8 length;
+    u8 speed;
     u8 pad5;
-    s16 f6;
+    s16 radius;
 } Stg5898Ent;
 PS1_LAYOUT(Stg5898Ent, 8);
 /* Slot 0 of the spark effect's state table (St0e_sparks_handlers[0]; slot 1 Stg_fx_sparks_update): f08 = 1, clears f09, state,
@@ -2615,12 +2615,12 @@ void Stg_fx_sparks_init(StgRec *fx) {
     fx->f0E = 0;
     fx->f0F = 0;
     for (i = 0; i < 4; i++) {
-        sparks[i].f0 = rand() & 0x1F;
-        sparks[i].f1 = rand() & 0xF;
-        sparks[i].f2 = (rand() & 0x3F) + 1;
-        sparks[i].f3 = St0e_sparks_subtype_parameters[fx->f03].val + (rand() & 0x1F);
-        sparks[i].f4 = St0e_sparks_subtype_parameters[fx->f03].h2;
-        sparks[i].f6 = St0e_sparks_subtype_parameters[fx->f03].h4 + (rand() & 0x3F);
+        sparks[i].yaw = rand() & 0x1F;
+        sparks[i].pitch = rand() & 0xF;
+        sparks[i].delay = (rand() & 0x3F) + 1;
+        sparks[i].length = St0e_sparks_subtype_parameters[fx->f03].val + (rand() & 0x1F);
+        sparks[i].speed = St0e_sparks_subtype_parameters[fx->f03].h2;
+        sparks[i].radius = St0e_sparks_subtype_parameters[fx->f03].h4 + (rand() & 0x3F);
     }
 }
 
@@ -2633,22 +2633,22 @@ void Stg_fx_sparks_update(StgRec *effect) {
     StgRec *owner = (StgRec *)Nearobj_lookup_id((s8)effect->f0C);
     u8 i;
     for (i = 0; i < 4; i++) {
-        if (ents[i].f2 == 0) {
-            s32 angle = (s16)((u32)ents[i].f1 << 8);
-            s32 yaw = ents[i].f0 << 7;
+        if (ents[i].delay == 0) {
+            s32 angle = (s16)((u32)ents[i].pitch << 8);
+            s32 yaw = ents[i].yaw << 7;
             s32 radial, height, brightness;
             SVECTOR p0, p1;
-            radial = (rsin(angle) * ents[i].f6) >> 12;
-            height = (rcos(angle) * ents[i].f6) >> 12;
+            radial = (rsin(angle) * ents[i].radius) >> 12;
+            height = (rcos(angle) * ents[i].radius) >> 12;
             p0.vx = owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12);
             p0.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
             p0.vy = owner->f38.y + height;
-            radial = (rsin(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
-            height = (rcos(angle) * (ents[i].f6 + ents[i].f3)) >> 12;
+            radial = (rsin(angle) * (ents[i].radius + ents[i].length)) >> 12;
+            height = (rcos(angle) * (ents[i].radius + ents[i].length)) >> 12;
             p1.vx = owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12);
             p1.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
             p1.vy = owner->f38.y + height;
-            brightness = ents[i].f6 >= 24 ? 16 : ents[i].f6 - 8;
+            brightness = ents[i].radius >= 24 ? 16 : ents[i].radius - 8;
             {
                 /* The target passes the unwritten SVECTOR pads as the z words' upper halves; the
                  * callee reads only each low half (StgSparkPt, include/ovl/stgsparkline.h). */
@@ -2656,19 +2656,19 @@ void Stg_fx_sparks_update(StgRec *effect) {
                 StgSparkPt start = {(u16)p1.vx | ((u32)(u16)p1.vy << 16), p1.vz, 0};
                 Stg_fx_spark_line(end, start, brightness);
             }
-            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].f4 != 2)
-                ents[i].f4--;
-            ents[i].f6 -= ents[i].f4;
-            if (ents[i].f6 < 8) {
-                ents[i].f0 = rand() & 0x1f;
-                ents[i].f1 = rand() & 0x0f;
-                ents[i].f2 = (rand() & 0x3f) + 1;
-                ents[i].f3 = St0e_sparks_subtype_parameters[effect->f03].val + (rand() & 0x1f);
-                ents[i].f4 = St0e_sparks_subtype_parameters[effect->f03].h2;
-                ents[i].f6 = St0e_sparks_subtype_parameters[effect->f03].h4 + (rand() & 0x3f);
+            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && ents[i].speed != 2)
+                ents[i].speed--;
+            ents[i].radius -= ents[i].speed;
+            if (ents[i].radius < 8) {
+                ents[i].yaw = rand() & 0x1f;
+                ents[i].pitch = rand() & 0x0f;
+                ents[i].delay = (rand() & 0x3f) + 1;
+                ents[i].length = St0e_sparks_subtype_parameters[effect->f03].val + (rand() & 0x1f);
+                ents[i].speed = St0e_sparks_subtype_parameters[effect->f03].h2;
+                ents[i].radius = St0e_sparks_subtype_parameters[effect->f03].h4 + (rand() & 0x3f);
             }
         } else {
-            ents[i].f2--;
+            ents[i].delay--;
         }
     }
 }

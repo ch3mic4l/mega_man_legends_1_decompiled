@@ -460,7 +460,7 @@ void Stg_stage_start_step(StgHdlRec *rec) {
         ((StgRec *)rec)->f04 += 1;
         /* fallthrough */
     case 4:
-        if (Fade_timer == 0 && (*PS1_P(u8, rec->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
+        if (Fade_timer == 0 && (*PS1_P(u8, rec->script_record) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xAU);
             ((StgRec *)rec)->f04 += 1;
         }

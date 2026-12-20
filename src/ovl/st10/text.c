@@ -496,11 +496,11 @@ void Stg_step_yass_player_cue_sequence(StgRec *record) {
     case 7:
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 5;
-            effect->f2 = 0x80;
+            effect->flag = 5;
+            effect->kind = 0x80;
             effect->f3 = 0x41;
-            effect->f38 = scene_actor->pos;
-            effect->f38.y = scene_actor->pos.y - 0x64;
+            effect->pos = scene_actor->pos;
+            effect->pos.y = scene_actor->pos.y - 0x64;
             Pool_defer_class60_free((u8 *)scene_actor);
             player->f0D++;
         }
@@ -549,8 +549,8 @@ void Stg_init_yass_scene_controller(void *obj) {
 
 /* When f08 != 0xFF, calls the handler held at word +4 of the table at fA4 with the record. */
 void Stg_run_row_handler(StgHdlRec *obj) {
-    if (obj->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, obj->fA4)[1])(obj);
+    if (obj->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, obj->script_record)[1])(obj);
     }
 }
 
@@ -577,7 +577,7 @@ void St10_step_yass_scene_controller(StgRec *r) {
         }
         break;
     case 1:
-        if (PS1_P(u8, ((StgHdlRec *)r)->fA4)[0] == 0xFF) { /* PS1-layout: the table-address view of the record */
+        if (PS1_P(u8, ((StgHdlRec *)r)->script_record)[0] == 0xFF) { /* PS1-layout: the table-address view of the record */
             r->f04 += 1;
         }
         if (Scene_check_skip_request() != 0) {
@@ -649,7 +649,7 @@ void Stg_hopper_init(u8 *hdr) {
     STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     sub->flags = 0x10E;
-    STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
+    STG_SET_HALF_PAIR(sub->timer, sub->f6, 0, 0);
     STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
     STG_SET_HALF_PAIR(obj->f360, obj->f362, 0, 0);
@@ -788,12 +788,12 @@ void Stg_hopper_hop_short(StgRec *obj) {
         obj->vel_x = 0xD;
         obj->vel_y = -0x18;
         obj->f110 = 7;
-        sub->f4 = 4;
+        sub->timer = 4;
         sub->f8 = 0;
         sub->flags = sub->flags & 0xFFF7;
     case 1:
-        countdown = sub->f4 - 1;
-        sub->f4 = countdown;
+        countdown = sub->timer - 1;
+        sub->timer = countdown;
         if ((s16)countdown >= 0) {
             if ((s16)countdown < 2) {
                 Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
@@ -801,13 +801,13 @@ void Stg_hopper_hop_short(StgRec *obj) {
             }
             return;
         }
-        sub->f4 = 7;
+        sub->timer = 7;
         obj->anim_id = 0x22;
         obj->state = obj->state + 1;
     case 2:
-        next_countdown = *(u16 *)&sub->f4 - 1;
+        next_countdown = *(u16 *)&sub->timer - 1;
         rise = 4 - next_countdown;
-        sub->f4 = next_countdown;
+        sub->timer = next_countdown;
         obj->vel_y = rise * 8;
         Actor_move_by_heading((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)rise << 19) >> 12, 0);
         hit = Contact_move_actor((u8 *)obj);
@@ -815,16 +815,16 @@ void Stg_hopper_hop_short(StgRec *obj) {
             if (hit & 0xF00) {
                 obj->vel_x = 0;
             }
-            if ((hit & 0x1000) && sub->f4 <= 0) {
-                sub->f4 = 0x12;
+            if ((hit & 0x1000) && sub->timer <= 0) {
+                sub->timer = 0x12;
                 obj->anim_id = 0x23;
                 obj->state = obj->state + 1;
             }
         }
         break;
     case 3:
-        countdown = sub->f4 - 1;
-        sub->f4 = countdown;
+        countdown = sub->timer - 1;
+        sub->timer = countdown;
         if ((s16)countdown < 0) {
             obj->f110 = 6;
             sub->flags = sub->flags | 0x109;
@@ -856,13 +856,13 @@ void Stg_hopper_hop_back(StgRec *obj) {
         obj->vel_y = -0x18;
         obj->f110 = 7;
         obj->state++;
-        sub->f4 = 4;
+        sub->timer = 4;
         sub->f8 = 0;
         sub->flags &= 0xFFF7;
         /* fall through */
     case 1:
-        countdown = sub->f4 - 1;
-        sub->f4 = countdown;
+        countdown = sub->timer - 1;
+        sub->timer = countdown;
         if ((s16)countdown >= 0) {
             if ((s16)countdown < 2) {
                 Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
@@ -870,14 +870,14 @@ void Stg_hopper_hop_back(StgRec *obj) {
             }
             return;
         }
-        sub->f4 = 0xB;
+        sub->timer = 0xB;
         obj->anim_id = 0x26;
         obj->state++;
         /* fall through */
     case 2:
-        next_countdown = (u16)sub->f4 - 1; /* unsigned load into an int: the plain u16 local masks the subtract */
+        next_countdown = (u16)sub->timer - 1; /* unsigned load into an int: the plain u16 local masks the subtract */
         rise = 8 - next_countdown;
-        sub->f4 = next_countdown;
+        sub->timer = next_countdown;
         obj->vel_y = rise * 8;
         Actor_move_by_heading((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)rise << 0x13) >> 0xC, 0);
         hit = Contact_move_actor((u8 *)obj);
@@ -885,26 +885,26 @@ void Stg_hopper_hop_back(StgRec *obj) {
             if (hit & 0xF00) {
                 obj->vel_x = 0;
             }
-            if ((hit & 0x1000) && sub->f4 <= 0) {
-                sub->f4 = 0x26;
+            if ((hit & 0x1000) && sub->timer <= 0) {
+                sub->timer = 0x26;
                 obj->anim_id = 0x27;
                 obj->state++;
             }
         }
         return;
     case 3:
-        countdown = sub->f4 - 1;
-        sub->f4 = countdown;
+        countdown = sub->timer - 1;
+        sub->timer = countdown;
         if ((s16)countdown >= 0) {
             return;
         }
-        sub->f4 = 0x11;
+        sub->timer = 0x11;
         obj->anim_id = 0x28;
         obj->state++;
         /* fall through */
     case 4:
-        countdown = sub->f4 - 1;
-        sub->f4 = countdown;
+        countdown = sub->timer - 1;
+        sub->timer = countdown;
         if ((s16)countdown < 0) {
             sub->flags |= 0x109;
             obj->f110 = 6;
@@ -963,8 +963,8 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
                         if (fx == NULL) {
                             break;
                         }
-                        fx->kind = 3;
-                        fx->f2 = 0x83;
+                        fx->flag = 3;
+                        fx->kind = 0x83;
                         fx->f3 = 0;
                         fx->f1C = obj->f180[St10_hopper_puff_points[obj->f0B][i]].vx;
                         fx->f1E = obj->f180[St10_hopper_puff_points[obj->f0B][i]].vy - i * 0xC;
@@ -1119,8 +1119,8 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
                     if (fx == NULL) {
                         break;
                     }
-                    fx->kind = 1;
-                    fx->f2 = 0x83;
+                    fx->flag = 1;
+                    fx->kind = 0x83;
                     fx->f3 = 3;
                     fx->f1C = obj->f180[St10_hopper_burst_points[i]].vx;
                     fx->f1E = (u16)obj->f180[St10_hopper_burst_points[i]].vy - i * 0xC;
@@ -1134,8 +1134,8 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
                 /* NEEDED (formlint plain variants): reread tail->fA x2 cached in a new local of the
                  * field's own type: 7 differing lines, size 600 -> 604 B.
                  */
-                tail->fA = tail->fA + amount;
-                if ((*(u32 *)((u8 *)tail + 0x14) /* PS1-layout */ & 0x20000000) || ((s16)tail->fA >= PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[0x19] /* PS1-layout */)) {
+                tail->flinch_damage = tail->flinch_damage + amount;
+                if ((*(u32 *)((u8 *)tail + 0x14) /* PS1-layout */ & 0x20000000) || ((s16)tail->flinch_damage >= PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[0x19] /* PS1-layout */)) {
                     Sound_queue_command_at(0xA2, &obj->pos);
                     turn = Bearing_turn_quadrant(&obj->pos, (u8 *)tail + 0x1C /* PS1-layout */, obj->f56, 0);
                     obj->f56 = turn + 0x800;
@@ -1144,7 +1144,7 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
                     } else {
                         obj->f09 = 2;
                     }
-                    tail->fA = 0;
+                    tail->flinch_damage = 0;
                 }
                 STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             } else {
@@ -1176,10 +1176,10 @@ typedef struct {
     s16 f4;         /* 0x04 (StgRec sub.f4) */
     s16 f6;         /* 0x06 (StgRec sub.f6) */
     s16 f8;         /* 0x08 (StgRec f350) */
-    u16 fA;         /* 0x0A (StgRec f352) */
+    u16 home_heading;         /* 0x0A (StgRec f352) */
     StgPos pos;     /* 0x0C (StgRec f354) */
     u8 pad14[0xC];
-    u16 f20;        /* 0x20 (StgRec f368) */
+    u16 near_range;        /* 0x20 (StgRec f368) */
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
 extern u8 St10_near_actor_reach_box[];
@@ -1223,12 +1223,12 @@ void Stg_near_actor_init(StgRec *actor) {
     sub->f8 = 0;
     /* f0D read twice: caching it in a local gives 16 differing lines (448 -> 444 B) (formlint) */
     if (actor->f0D & 0x10) {
-        sub->f20 = 0x2710;
+        sub->near_range = 0x2710;
     } else {
-        sub->f20 = 0x1388;
+        sub->near_range = 0x1388;
     }
     sub->pos = actor->pos;
-    sub->fA = actor->f56;
+    sub->home_heading = actor->f56;
     actor->f10 = PS1_A(St10_near_actor_reach_box);
     actor->rot_x = 0;
     actor->rot_z = 0;
@@ -1426,11 +1426,11 @@ void Stg_near_mode1_pick(StgRec *rec) {
         }
         rec->anim_id = Stg_near_walk_anim(rec->f02);
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 19 differing lines, size 356 -> 340 B. */
-        rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        rec->f64 = (t->f14 != 0) ? t->home_heading : (t->home_heading + 0x800) & 0xFFF;
         row = St10_near_mode1_turn_delays;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    t->countdown = row[rand() & 0xF];
     if (s != 0xFF) {
         s32 st = rec->state + 1;
 
@@ -1524,7 +1524,7 @@ void Stg_near_mode1_action_wait(StgRec *rec) {
     if (rec->fA7 < 0 && rec->f02 != 0x49) {
         rec->anim_id = Stg_near_stand_anim(rec->f02);
     }
-    if (--t->f8 == 0) {
+    if (--t->countdown == 0) {
         if (rec->f02 == 0x49) {
             rec->anim_id = 9;
             rec->state = 10;
@@ -1533,7 +1533,7 @@ void Stg_near_mode1_action_wait(StgRec *rec) {
             rec->state++;
         }
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 12 differing lines, size 232 -> 216 B. */
-        rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        rec->f64 = (t->f14 != 0) ? t->home_heading : (t->home_heading + 0x800) & 0xFFF;
         t->f16 = t->f1E;
     }
 }
@@ -1626,7 +1626,7 @@ typedef struct {
     u8 pad0[8];
     s16 countdown; /* +0x08: countdown, record +0x350 */
     u8 padA[12];
-    s16 f16;     /* +0x16: record +0x35E */
+    s16 turn_phase;     /* +0x16: record +0x35E */
     u8 pad18[4];
     s16 heading;  /* +0x1C: heading, record +0x364 */
 } StgChoiceTail;
@@ -1646,7 +1646,7 @@ void Stg_near_mode2_pick(StgRec *rec) {
     tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout: f16, heading and countdown are distinct fields (D7 ruling). */
     switch (action) {
     case 0:
-        if (tail->f16 == 0) {
+        if (tail->turn_phase == 0) {
             rec->state++;
         } else {
             rec->state += 2;
@@ -1699,7 +1699,7 @@ void Stg_near_mode2_walk(StgRec *obj) {
     }
     if (tail->f14 == 0) {
         if (tail->f18 == 1) {
-            obj->f56 = (tail->fA + 0x800) & 0xFFF;
+            obj->f56 = (tail->home_heading + 0x800) & 0xFFF;
             obj->pos = *(StgPos *)((u8 *)tail + 0xC); /* PS1-layout */
 snap:
             obj->f1C = (s32)((u32)(s32)obj->pos.x << 16);
@@ -1715,12 +1715,12 @@ step:
         tail->f16 = 1 - tail->f16;
         obj->state = 1;
     } else {
-        tail->f8--;
-        if (tail->f8 == 0) {
+        tail->countdown--;
+        if (tail->countdown == 0) {
             obj->state = 1;
         } else if (Stg_player_in_front_box(obj, 0x40, 0x64)) {
             obj->anim_id = Stg_near_stand_anim(obj->f02);
-            tail->f8 = 0x3C;
+            tail->countdown = 0x3C;
             obj->state = 6;
         }
     }
@@ -1746,11 +1746,11 @@ void Stg_turn_step(StgRec *obj) {
         tail->f18 = tail->f1E;
         tail->f16 = 1 - tail->f16;
         obj->state = 1;
-    } else if (--tail->f8 == 0) {
+    } else if (--tail->countdown == 0) {
         obj->state = 1;
     } else if (Stg_player_in_front_box(obj, 0x40, 0x64)) {
         obj->anim_id = Stg_near_stand_anim(obj->f02);
-        tail->f8 = 0x3C;
+        tail->countdown = 0x3C;
         obj->state = 6;
         return;
     }
@@ -1827,13 +1827,13 @@ void Stg_wander_init(StgRec *obj) {
  * box half-sizes at +0x14 / +0x16 (f35C / f35E) read unsigned around it, the countdown at +8 (f350) and the flag at +0x1E (f366). */
 typedef struct {
     u8 pad0[0x8];
-    s16 f8;         /* 0x08 (StgRec f350) */
+    s16 countdown;         /* 0x08 (StgRec f350) */
     u8 padA[0x2];
     StgPos pos;     /* 0x0C (StgRec f354) */
-    u16 f14;        /* 0x14 (StgRec f35C) */
-    u16 f16;        /* 0x16 (StgRec f35E) */
+    u16 box_extent_x;        /* 0x14 (StgRec f35C) */
+    u16 box_extent_z;        /* 0x16 (StgRec f35E) */
     u8 pad18[0x6];
-    u16 f1E;        /* 0x1E (StgRec f366) */
+    u16 state_after_turn;        /* 0x1E (StgRec f366) */
 } StgSubBox;
 PS1_LAYOUT(StgSubBox, 0x20);
 extern u8 St10_wander_kind_2A_action_choices[];
@@ -1880,8 +1880,8 @@ void Stg_wander_pick(StgRec *obj) {
         obj->anim_id = Stg_near_stand_anim(obj->f02);
         break;
     case 2:
-        hx = t->f14;
-        hz = t->f16;
+        hx = t->box_extent_x;
+        hz = t->box_extent_z;
         dx = obj->pos.x - t->pos.x + ((s16)hx >> 1);
         dz = obj->pos.z - t->pos.z + ((s16)hz >> 1);
         if (dx < (s16)hx && dz < (s16)hz) {
@@ -1894,10 +1894,10 @@ void Stg_wander_pick(StgRec *obj) {
     default:
         obj->f64 = rand() & 0xFFF;
         obj->anim_id = Stg_near_walk_anim(obj->f02);
-        t->f1E = 1;
+        t->state_after_turn = 1;
         break;
     }
-    t->f8 = wait[rand() & 0xF];
+    t->countdown = wait[rand() & 0xF];
     if (s != 0xFF) {
         s32 st = obj->state + 1;
 
@@ -1970,18 +1970,18 @@ void Stg_wander_walk(StgRec *obj) {
         obj->state = 5;
         obj->f64 = (0x800 - obj->f56) & 0xFFF;
         t->f1E = 2;
-        t->f8 = t->f8 + 0xA;
+        t->countdown = t->countdown + 0xA;
     } else if (cur2 < (lo2 - half2)) {
         obj->pos.z = lo2 - half2;
         obj->state = 5;
         obj->f64 = (0x800 - obj->f56) & 0xFFF;
         t->f1E = 2;
-        t->f8 = t->f8 + 0xA;
+        t->countdown = t->countdown + 0xA;
     }
     obj->f1C = (s32)((u32)(s32)obj->pos.x << 16);
     obj->f20 = (u32)(s32)obj->pos.y << 16;
     obj->f24 = (u32)(s32)obj->pos.z << 16;
-    if (--t->f8 == 0) {
+    if (--t->countdown == 0) {
         obj->state = 1;
     }
 }
@@ -2648,7 +2648,7 @@ void Stg_watcher_init(StgRec *obj) {
     obj->f15E = 0x4210;
     sub->flags = 2;
     STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
-    STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);
+    STG_SET_HALF_PAIR(sub->f8, sub->home_heading, 0, 0);
     fix = ((StgMove *)obj)->fix;
     sub->pos = obj->pos;
     Position_add_rotated_offset((s16 *)&sub->pos, (s32 *)&fix, obj->f56, 0x100, 0, 0);
@@ -2786,7 +2786,7 @@ void Stg_watch_player_fidget(StgRec *rec) {
             rec->anim_id = 8;
             rec->state++;
         }
-        if (Scene_work.f00 == 0) {
+        if (Scene_work.active == 0) {
             sub->flags |= 1;
         }
         return;
@@ -2797,7 +2797,7 @@ void Stg_watch_player_fidget(StgRec *rec) {
             rec->state--;
             sub->f4 = (STG_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) & 0x3F) + 8;
         }
-        if (Scene_work.f00 == 0) {
+        if (Scene_work.active == 0) {
             sub->flags |= 1;
         }
         return;

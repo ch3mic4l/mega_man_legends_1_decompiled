@@ -295,10 +295,10 @@ void Stg_interactive_object_destroy(StgRec *rec) {
     StgFx *fx = (StgFx *)Pool_take_small_effect();
 
     if (fx != 0) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0;
-        fx->f38 = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
+        fx->pos = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
         Stage_pickup_drop_first(rec, &rec->pos);
         Pool_defer_class20_free((u8 *)rec);
     }

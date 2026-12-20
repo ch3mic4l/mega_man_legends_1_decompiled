@@ -16,7 +16,7 @@ extern u32 Shl06_state_handlers[];
  * Called by the shell overlay entry table; the state table is local to this shell.
  * Family name; the main and stage copies keep their address names (other lanes). */
 void Stg_dispatch_and_queue_contact(StgHdlRec *rec) {
-    PS1_FN(StgHdlFn, Shl06_state_handlers[rec->f08])(rec);
+    PS1_FN(StgHdlFn, Shl06_state_handlers[rec->first_selector])(rec);
     Hit_queue_target((u8 *)rec);
 }
 
@@ -26,12 +26,12 @@ typedef struct Shl06Rec {
     u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */
     u8 f02;         /* 0x02 */
     u8 pad3[0x9];
-    u8 f0C;         /* 0x0C */
+    u8 contact_mask_selector;         /* 0x0C */
     u8 pad0D[0x7];
     StgPos pos;     /* 0x14 */
     StgPos32 fix;   /* 0x1C */
     u8 pad2C[0x38];
-    u16 f64;        /* 0x64 */
+    u16 launch_yaw;        /* 0x64 */
 } Shl06Rec;
 PS1_LAYOUT(Shl06Rec, 0x68);
 
@@ -156,8 +156,8 @@ void Shl06_spawn_impact(StgRec *rec) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 2;
         variant = D_800B56D4;
         if (variant >= 3) {
@@ -165,7 +165,7 @@ void Shl06_spawn_impact(StgRec *rec) {
         }
         fx->f0D = variant;
         fx->f0E = 1;
-        fx->f38 = rec->pos;
+        fx->pos = rec->pos;
     }
 }
 
@@ -180,8 +180,8 @@ void Shl_spawn_trail_effect(ShlSrc *src) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0x83;
+        fx->flag = 1;
+        fx->kind = 0x83;
         fx->f3 = 1;
         fx->f1C = src->h14;
         fx->f1E = src->h16;
@@ -211,10 +211,10 @@ void Shl06_register_collision(StgRec *obj) {
 void Shl06_copy_shot(Shl06Rec *src, Shl06Rec *dst) {
     dst->f00 = 1;
     dst->f02 = src->f02;
-    dst->f0C = src->f0C;
+    dst->contact_mask_selector = src->contact_mask_selector;
     dst->pos = src->pos;
     dst->fix = src->fix;
-    dst->f64 = src->f64;
+    dst->launch_yaw = src->launch_yaw;
 }
 
 extern s32 Shl06_collision_bounds[3]; /* Throws the record off: its heading is pitch minus a random 0x10..0x1F, tilted by spread (& 0xFFF); the unit vector -0x1000 on z, turned by it, is scaled

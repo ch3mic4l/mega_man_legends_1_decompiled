@@ -828,7 +828,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
     s8 tab[16]; /* two 8-byte rows */
     s32 k;
 
-    fx->kind |= 2;
+    fx->flag |= 2;
     /* NEEDED (formlint): f3 read by the switch and again for f09; cached, 12 differing lines. */
     switch (fx->f3) {
     case 0:
@@ -900,7 +900,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
         /* the table index is the signed byte f0C, read twice like the asm */
         fx->f24 = (u8)*(tab + *(s8 *)((u8 *)fx + 0xC) /* PS1-layout */);
         fx->f0C = (tab + *(s8 *)((u8 *)fx + 0xC) /* PS1-layout */)[8];
-        fx->kind |= 0x20;
+        fx->flag |= 0x20;
         return;
     case 4:
         fx->f14 = 0x3D08000E;
@@ -912,7 +912,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
         STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f26 = 0;
         fx->f24 = 0x28;
-        fx->kind |= 0x20;
+        fx->flag |= 0x20;
         return;
     }
 }

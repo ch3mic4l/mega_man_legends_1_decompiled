@@ -42,17 +42,17 @@ typedef struct {
     u16 flags;      /* 0x00 */
     u8 pad2[0x6];
     s16 f8;         /* 0x08 (StgRec f350) */
-    u16 fA;         /* 0x0A (StgRec f352) */
+    u16 home_heading;         /* 0x0A (StgRec f352) */
     StgPos pos;     /* 0x0C (StgRec f354) */
     u8 pad14[0xC];
-    u16 f20;        /* 0x20 (StgRec f368) */
+    u16 near_range;        /* 0x20 (StgRec f368) */
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
 /* The record seen up to its halfword counter at 0x386 (PS1-layout: StgRec has only a pad byte there). A struct member access keeps the store order
  * of the original; a plain u16 cast at +0x386 hoists the store. */
 typedef struct {
     u8 pad0[0x386];
-    u16 f386;       /* 0x386 */
+    u16 flinch_damage;       /* 0x386 */
 } StgRec386;
 PS1_LAYOUT(StgRec386, 0x388);
 /* The record's tail from the counters at 0x348 to the target position at 0x398/0x39C (PS1-layout: StgRec has only pad bytes there). */
@@ -68,7 +68,7 @@ typedef void StgFnU8(u8 *);
 /* The tail of the record at 0x348 as this spawner reads it: the halfword at +0x6A (PS1-layout, 0x6C bytes from the record offset 0x348). */
 typedef struct {
     u8 pad0[0x6A];
-    u16 f6A;
+    u16 spread_seed;
 } StgBurstSub;
 PS1_LAYOUT(StgBurstSub, 0x6C);
 /* The effect record Pool_take_class60_actor returns, as this spawner fills it (PS1-layout: the kind bytes, the byte at +0xF, the position at +0x14 and the
@@ -80,7 +80,7 @@ typedef struct {
     u8 pad3;
     u8 f4;          /* 0x04 */
     u8 pad5[0xA];
-    s8 fF;          /* 0x0F */
+    s8 shot_kind;          /* 0x0F */
     u8 pad10[0x4];
     StgPos pos;     /* 0x14 */
     StgPos32 fix;   /* 0x1C */
@@ -140,69 +140,69 @@ STATIC_ASSERT(STG_OFF(St1aSpinDraw, color) == 0x2C, st1aspin_color);
 
 /* The sub-record at 0x440 of the record, the part the per-frame update uses (PS1-layout: offsets from 0x440 in the comments). */
 typedef struct {
-    u16 f00;         /* 0x00, flag bits */
+    u16 flags;         /* 0x00, flag bits */
     u16 f02;         /* 0x02, a random halfword */
     u8 pad04[0x4];
     u16 f08;         /* 0x08 */
-    s16 fA;          /* 0x0A */
+    s16 flinch_damage;          /* 0x0A */
     u32 fC;          /* 0x0C */
-    s16 f10;         /* 0x10 */
-    s16 f12;         /* 0x12 */
-    s16 f14;         /* 0x14 */
+    s16 emit_x;         /* 0x10 */
+    s16 emit_y;         /* 0x12 */
+    s16 emit_z;         /* 0x14 */
     u8 pad16[0x22];
-    SVECTOR f38;     /* 0x38 */
-    VECTOR f40;      /* 0x40 */
+    SVECTOR emit_offset;     /* 0x38 */
+    VECTOR emit_offset_rot;      /* 0x40 */
     u8 pad50[0x2];
     s8 f52;          /* 0x52 */
     s8 f53;          /* 0x53 */
     u8 pad54[0x1C];
     u16 f70;         /* 0x70 */
     u8 pad72[0x6];
-    u16 f78;         /* 0x78 */
-    s16 f7A;         /* 0x7A */
+    u16 cue_hold;         /* 0x78 */
+    s16 cue_priority;         /* 0x7A */
 } StgFoeSub;
 PS1_LAYOUT(StgFoeSub, 0x7C);
 /* The sub-record at 0x440 of the record, the part the hit handler uses (PS1-layout: offsets from 0x440 in the comments). */
 typedef struct {
-    u16 f00;         /* 0x00, flag bits */
+    u16 flags;         /* 0x00, flag bits */
     u8 pad02[0x8];
-    u16 fA;          /* 0x0A */
+    u16 flinch_damage;          /* 0x0A */
     u8 pad0C[0xC];
-    u32 f18;         /* 0x18 */
+    u32 hit_word;         /* 0x18 */
     u8 pad1C[0x58];
-    u32 f74;         /* 0x74, address of the next s32 threshold */
-    s16 f78;         /* 0x78 */
-    s16 f7A;         /* 0x7A */
+    u32 threshold_cursor;         /* 0x74, address of the next s32 threshold */
+    s16 cue_hold;         /* 0x78 */
+    s16 cue_priority;         /* 0x7A */
 } StgHitSub;
 PS1_LAYOUT(StgHitSub, 0x7C);
 /* The sub-record at 0x440 of the record (PS1-layout: offsets from 0x440 in the comments). */
 /* The effect object Pool_take_class60_actor hands out (PS1-layout: offsets in the comments). */
 typedef struct {
-    u8 f00;          /* 0x00 */
+    u8 flag;          /* 0x00 */
     u8 pad01;
-    u8 f02;          /* 0x02 */
+    u8 kind;          /* 0x02 */
     u8 f03;          /* 0x03 */
     u8 pad04[0x08];
-    u8 fC;           /* 0x0C */
+    u8 release;           /* 0x0C */
     u8 pad0D[0x7];
     StgPos pos;      /* 0x14 */
     u8 pad1C[0x28];
     SVECTOR dir;     /* 0x44 */
     u8 pad4C[0x6C];
-    u32 fB8;         /* 0xB8 */
+    u32 target;         /* 0xB8 */
     u8 padBC[0x18];
-    u32 fD4;         /* 0xD4 */
+    u32 carrier;         /* 0xD4 */
 } StgEffObj;
 PS1_LAYOUT(StgEffObj, 0xD8);
 typedef struct {
     StgPos pos;      /* 0x00 */
     u8 pad8[0x90];
-    s16 f98;         /* 0x98 */
-    u8 f9A;          /* 0x9A */
-    u8 f9B;          /* 0x9B */
-    s16 f9C;         /* 0x9C */
+    s16 anim_request;         /* 0x98 */
+    u8 anim_id;          /* 0x9A */
+    u8 anim_entry;          /* 0x9B */
+    s16 color_index;         /* 0x9C */
     u8 pad9E[0x3A];
-    u32 fD8;         /* 0xD8, address of the effect object */
+    u32 carried_shot;         /* 0xD8, address of the effect object */
 } StgSub440;
 PS1_LAYOUT(StgSub440, 0xDC);
 typedef struct {
@@ -210,11 +210,11 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 /* The sub-record at 0xBC of the record: flags, a counter, and the address of the parent record (PS1-layout, 0x38 bytes). */
 typedef struct {
-    u16 f0;         /* 0x00, flags */
+    u16 flags;         /* 0x00, flags */
     u8 pad2[0x2];
-    u16 f4;         /* 0x04, counter */
+    u16 countdown;         /* 0x04, counter */
     u8 pad6[0x2E];
-    u32 f34;        /* 0x34, address of the parent StgRec (PS1_P) */
+    u32 parent;        /* 0x34, address of the parent StgRec (PS1_P) */
 } StgSubBC;
 PS1_LAYOUT(StgSubBC, 0x38);
 /* A 0x18-byte entry of the stage's spawn list (PS1-layout); the list ends at a first byte of -1. */

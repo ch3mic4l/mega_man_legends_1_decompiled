@@ -1072,11 +1072,11 @@ extern u8 St0b_encounter_kind_32_bytes_0C[];
 extern u8 St0b_encounter_kind_32_bytes_0D[]; /* the original addresses each byte of the 4-byte rows as its own symbol (a lui each); one base would share the address */
 extern u8 St0b_encounter_kind_32_bytes_0E[];
 typedef struct StgSpawnEnt {
-    s32 f0;
-    u8 f4;
-    u8 f5;
-    u8 f6;
-    u8 f7;
+    s32 variant;
+    u8 top_speed;
+    u8 distance;
+    u8 turn_flags;
+    u8 rise_delay;
 } StgSpawnEnt;
 PS1_LAYOUT(StgSpawnEnt, 8);
 extern StgSpawnEnt St0b_encounter_kind_2C_setups[];
@@ -1108,11 +1108,11 @@ void Stg_spawn_lake_encounter_actor(StgRec *owner, s32 kind, s32 index, u8 *spaw
             rec->f02 = 0x2C;
             e = &St0b_encounter_kind_2C_setups[index];
             rec->f04 = 0;
-            rec->f03 = e->f0;
-            ((u8 *)rec)[0xC] = e->f4; /* PS1-layout */
-            ((u8 *)rec)[0xD] = e->f5; /* PS1-layout */
-            rec->f0E = e->f6;
-            rec->f0F = e->f7;
+            rec->f03 = e->variant;
+            ((u8 *)rec)[0xC] = e->top_speed; /* PS1-layout */
+            ((u8 *)rec)[0xD] = e->distance; /* PS1-layout */
+            rec->f0E = e->turn_flags;
+            rec->f0F = e->rise_delay;
         } else {
             St0b_encounter_kind_32_actors[index] = PS1_A(rec);
             rec->f02 = 0x32;
@@ -1589,8 +1589,8 @@ void Stg_cue_request_entry_and_spawn_fx(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 5) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 5;
+            fx->flag = 1;
+            fx->kind = 5;
             fx->f0C = 5;
             fx->f0E = 2;
             fx->f1C = 0x85;
@@ -1686,7 +1686,7 @@ void Stg_stage_start_setup_cue_script(StgHdlRec *handler) {
     } else {
         D_800BC7F0 = PS1_A(St0b_stage_start_other_camera_commands);
     }
-    handler->fA4 = PS1_A(St0b_stage_start_scene_cues);
+    handler->script_record = PS1_A(St0b_stage_start_scene_cues);
     i = 0;
     p = St0b_stage_start_spawn_records;
     do {
@@ -1702,7 +1702,7 @@ void Stg_stage_start_setup_cue_script(StgHdlRec *handler) {
 
 /* When f08 is not 0xFF, calls the handler stored in word 1 of the table at fA4 with handler. */
 void Stg_run_row_handler(StgHdlRec *handler) {
-    if (handler->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, handler->fA4)[1])(handler);
+    if (handler->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, handler->script_record)[1])(handler);
     }
 }

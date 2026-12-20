@@ -93,7 +93,7 @@ void Stg_step_second_flight_scene_transition(StgStepHdl *step) {
         /* fallthrough */
     case 6:
         if (Fade_timer[0] == 0) {
-            if (*PS1_P(u8, step->fA4) == 0xFF || Scene_check_skip_request() != 0) {
+            if (*PS1_P(u8, step->script_record) == 0xFF || Scene_check_skip_request() != 0) {
                 Fade_start_task(0xA);
                 ((StgRec *)step)->f04 = 0xA;
             }

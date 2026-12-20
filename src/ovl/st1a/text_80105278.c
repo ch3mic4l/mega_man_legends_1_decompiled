@@ -51,8 +51,8 @@ void MainGate_setup_finale_scene(StgRec *record) {
         if (Cd_is_reading() != 0) {
             Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(St1a_finale_camera_commands);
-            controller->fA4 = PS1_A(St1a_finale_scene_cues);
-            controller->f0C = 0;
+            controller->script_record = PS1_A(St1a_finale_scene_cues);
+            controller->countdown = 0;
             player->kind = 3;
             player->f09 = 1;
             player->savedPos.x = 0x80;
@@ -98,10 +98,10 @@ void MainGate_step_finale_input(StgRec *record) {
 
     switch (ctl->sub) {
     case 1:
-        PS1_FN(StgFn, PS1_P(u32, ctl->fA4)[1])((StgRec *)ctl);
+        PS1_FN(StgFn, PS1_P(u32, ctl->script_record)[1])((StgRec *)ctl);
         break;
     case 2:
-        if (ctl->f08 == 0xFF) {
+        if (ctl->first_selector == 0xFF) {
             ctl->state = 2;
             ctl->sub = 0;
             break;
@@ -109,7 +109,7 @@ void MainGate_step_finale_input(StgRec *record) {
         /* fall through */
     case 0:
         /* the callback word is read in both arms: cached in a local, 9 differing lines, size 272 -> 264 B (formlint) */
-        PS1_FN(StgFn, PS1_P(u32, ctl->fA4)[1])((StgRec *)ctl);
+        PS1_FN(StgFn, PS1_P(u32, ctl->script_record)[1])((StgRec *)ctl);
         flags = ctl->f0A;
         if (!(flags & 0x80) && (flags & 1)) {
             Fade_start_task(8);
@@ -764,7 +764,7 @@ void Stg_cutscene_player_track_step(StgRec *record) {
         child->rot.z = 0;
         child->rot.x = 0;
         child->rot.y = 0x800;
-        child->f00 |= 2;
+        child->flags |= 2;
         MainGate_set_stage17_entry_request(2);
         break;
     }
@@ -885,7 +885,7 @@ void MainGate_cue_20_place_linked_actor(StgRec *scene) {
         actor->rot.z = 0;
         actor->rot.x = 0;
         actor->rot.y = 0x800;
-        actor->f00 |= 2;
+        actor->flags |= 2;
     }
 }
 
@@ -1301,10 +1301,10 @@ void Stg_actor_mode_update(StgRec *rec) {
             fx = (StgFx *)Pool_take_small_effect();
             group->f40 = PS1_A(fx);
             if (fx != 0) {
-                fx->kind = 5;
-                PS1_P(StgFx, group->f40)->f2 = 0x80; /* NEEDED (formlint): reread group->f40 x3 cached in a new local of the field's own type: 8 differing lines, size 612 -> 604 B. */
+                fx->flag = 5;
+                PS1_P(StgFx, group->f40)->kind = 0x80; /* NEEDED (formlint): reread group->f40 x3 cached in a new local of the field's own type: 8 differing lines, size 612 -> 604 B. */
                 PS1_P(StgFx, group->f40)->f3 = 0x41;
-                PS1_P(StgFx, group->f40)->f38 = rec->pos;
+                PS1_P(StgFx, group->f40)->pos = rec->pos;
             }
             Pool_defer_class20_free((u8 *)rec);
             Stage_pickup_drop_row(rec, (u8 *)&rec->f180[0], group->f06);

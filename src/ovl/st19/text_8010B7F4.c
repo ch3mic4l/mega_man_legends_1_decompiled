@@ -663,24 +663,24 @@ void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
 }
 
 /* The record func_801272EC sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
- * 12-byte table entry (Model_table_entry on the model at +0x14) that receives eight colour words picked by the byte at +3. */
+ * 12-byte table entry (Model_table_entry on the model at +0x14) that receives eight words of (u, v) pairs (the UV rows, not colours) picked by the byte at +3. */
 typedef struct {
-    u8 f00;
+    u8 flag;
     u8 pad01[2];
-    u8 f03;
+    u8 variant;
     u8 pad04[4];
-    u8 f08;
+    u8 mode;
     u8 pad09[3];
-    s8 f0C;
+    s8 yaw_quarters;
     u8 pad0D[7];
-    u32 f14;
+    u32 model;
     u32 m[5];
     u8 pad2C[0x40 - 0x2C];
     u32 f40;
-    u32 f44;
+    u32 uv_rows;
 } St05Cube;
 PS1_LAYOUT(St05Cube, 0x48);
-#define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
+#define CUBE_W(o, n, v) (*PS1_P(u32, (o)->uv_rows + (n)) = (v))
 u8 *Model_table_entry(u32, u32);
 /* Init: f00 |= 6, Table_lookup_entry_stage(rec, rec + 3), matrix words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000,
  * RotMatrixY(f0C << 10, m), f40 = 0x808080, f08++, f44 = Model_table_entry(f14, 0x10000). Then switch
@@ -690,18 +690,18 @@ u8 *Model_table_entry(u32, u32);
 void Stg_tile_cube_init(StgRec *r) {
     St05Cube *o = (St05Cube *)r;
 
-    o->f00 |= 6;
+    o->flag |= 6;
     Table_lookup_entry_stage((u8 *)o, (u8 *)o + 3);
     o->m[0] = 0x1000;
     o->m[1] = 0;
     o->m[2] = 0x1000;
     o->m[3] = 0;
     o->m[4] = 0x1000;
-    RotMatrixY((s32)((u32)(s32)o->f0C << 10), (MATRIX *)o->m);
+    RotMatrixY((s32)((u32)(s32)o->yaw_quarters << 10), (MATRIX *)o->m);
     o->f40 = 0x808080;
-    o->f08 = o->f08 + 1;
-    o->f44 = PS1_A(Model_table_entry(o->f14, 0x10000));
-    switch (o->f03) {
+    o->mode = o->mode + 1;
+    o->uv_rows = PS1_A(Model_table_entry(o->model, 0x10000));
+    switch (o->variant) {
     case 0:
         CUBE_W(o, 0x0, 0xB7D0B7E7);
         CUBE_W(o, 0x4, 0xA0D0A0E7);
@@ -788,7 +788,7 @@ void Stg_tile_cube_flatten(StgRec *r) {
         tab = 0;
         ent = 0;
         do {
-            u8 *p = PS1_P(u8, ((St05Cube *)r)->f44 + ent);
+            u8 *p = PS1_P(u8, ((St05Cube *)r)->uv_rows + ent);
 
             p[1] = p[1] + St19_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
@@ -841,7 +841,7 @@ void Stg_tile_cube_restore(StgRec *r) {
         tab = 0;
         ent = 0;
         do {
-            u8 *p = PS1_P(u8, ((St05Cube *)r)->f44 + ent);
+            u8 *p = PS1_P(u8, ((St05Cube *)r)->uv_rows + ent);
 
             p[1] = p[1] - St19_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
@@ -888,21 +888,21 @@ typedef struct {
     u8 pad04[4];
     u8 f08;
     u8 f09;
-    u8 f0A;
+    u8 state;
     u8 pad0B;
     u8 f0C;
     s8 f0D;
     u8 pad0E;
     s8 f0F;
-    u32 f10;      /* 0x10, the PS1 address of D_80137674 / D_801376B4 */
+    u32 reach_box;      /* 0x10, the PS1 address of D_80137674 / D_801376B4 */
     u8 pad14[4];
     u32 m[8];     /* 0x18 */
     u8 pad38[6];
-    s16 f3E;      /* 0x3E */
-    u32 f40;      /* 0x40 */
+    s16 spawn_flag;      /* 0x3E */
+    u32 colour;      /* 0x40 */
     s32 f44;      /* 0x44 */
     u32 f48;      /* 0x48 */
-    u32 f4C;      /* 0x4C */
+    u32 near_slots;      /* 0x4C */
 } St05Orb;
 PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)rec)
@@ -929,12 +929,12 @@ void Stg_event_object_init(StgRec *rec) {
     ORB->m[6] = 0;
     ORB->m[7] = 0;
     RotMatrixY((ORB->f03 & 3) << 10, (MATRIX *)ORB->m);
-    ORB->f40 = 0x808080;
-    ORB->f10 = PS1_A(St19_event_object_reach_box);
+    ORB->colour = 0x808080;
+    ORB->reach_box = PS1_A(St19_event_object_reach_box);
     ORB->f48 = 0;
-    ORB->f4C = 0;
+    ORB->near_slots = 0;
     ORB->f09 = 0;
-    ORB->f0A = 0;
+    ORB->state = 0;
     ORB->f0C = 0;
     ORB->f0F = 0x28;
     ORB->f08 = ORB->f08 + 1;
@@ -1307,8 +1307,8 @@ void Stg_chance_event_step(StgRec *r) {
     case 21:
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0xB;
+            fx->flag = 1;
+            fx->kind = 0xB;
             fx->f3 = 3;
             fx->f0E = 0x14;
             fx->f0C = 0;
@@ -1345,11 +1345,11 @@ void Stg_chance_event_step(StgRec *r) {
     case 30:
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
+            fx->flag = 5;
+            fx->kind = 0x80;
             fx->f3 = 0x41;
-            fx->f38 = r->f38;
-            fx->f38.y = r->f38.y - 0x64;
+            fx->pos = r->f38;
+            fx->pos.y = r->f38.y - 0x64;
             ((St05Orb *)r)->f44 = PS1_A(fx);
             r->f00 &= 0xFD;
             if (!(r->f0C & 8)) {
@@ -1363,7 +1363,7 @@ void Stg_chance_event_step(StgRec *r) {
         break;
     case 31:
         fx = PS1_P(StgFx, ((St05Orb *)r)->f44);
-        if (*(s8 *)&fx->kind == 0) {
+        if (*(s8 *)&fx->flag == 0) {
             r->state = 0x28;
         }
         break;
@@ -1483,8 +1483,8 @@ void Stg_award_a_init(StgRec *rec) {
 
     ORB->f00 |= 6;
     if (ORB->f03 == 0) {
-        h = ORB->f3E;
-        ORB->f3E = 0;
+        h = ORB->spawn_flag;
+        ORB->spawn_flag = 0;
         ORB->f44 = h;
     }
     Table_lookup_entry_stage((u8 *)ORB, (u8 *)ORB + 3);
@@ -1497,10 +1497,10 @@ void Stg_award_a_init(StgRec *rec) {
     ORB->m[6] = 0;
     ORB->m[7] = 0;
     RotMatrixY((s32)((u32)(s32)ORB->f0F << 6), (MATRIX *)ORB->m);
-    ORB->f40 = 0x808080;
-    ORB->f10 = PS1_A(St19_award_a_reach_box);
+    ORB->colour = 0x808080;
+    ORB->reach_box = PS1_A(St19_award_a_reach_box);
     ORB->f48 = 0;
-    ORB->f4C = 0;
+    ORB->near_slots = 0;
     ORB->f08 = ORB->f08 + 1;
 }
 
@@ -1879,8 +1879,8 @@ void Stg_award_b_init(StgRec *r) {
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
     r->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
-    saved = ((St05Orb *)r)->f3E;
-    ((St05Orb *)r)->f3E = 0;
+    saved = ((St05Orb *)r)->spawn_flag;
+    ((St05Orb *)r)->spawn_flag = 0;
     ((St05Orb *)r)->f44 = saved;
     Table_lookup_entry_stage((u8 *)r, (u8 *)r + 3); /* PS1-layout */
     /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
@@ -2141,9 +2141,9 @@ void Stg_colour_pulse_emit_step(StgRec *r) {
 
     if (!(a->f0B & 0xF)) {
         n = (StgFx *)Pool_take_small_effect();
-        n->kind = 3;
+        n->flag = 3;
         /* a->f0C re-read at each use: a local copy gives 7 differing lines (292 -> 284 B) (formlint) */
-        n->f2 = a->f0C;
+        n->kind = a->f0C;
         n->f3 = a->f3;
         n->f0C = a->f0C;
         n->f0D = 1;
@@ -2233,8 +2233,8 @@ void Stg_puff_emit_short(StgRec *rec) {
         if ((age & 3) == 0) {
             child = (StgFx *)Pool_take_small_effect();
             if (child != NULL) {
-                child->kind = 3;
-                child->f2 = FX(rec)->f2;
+                child->flag = 3;
+                child->kind = FX(rec)->kind;
                 child->f3 = FX(rec)->f3;
                 child->f0C = FX(rec)->f0C;
                 child->f0D = 1;
@@ -2297,8 +2297,8 @@ void Stg_puff_emit_long(StgRec *rec) {
         if ((age & 0xF) == 0) {
             child = (StgFx *)Pool_take_small_effect();
             if (child != NULL) {
-                child->kind = 3;
-                child->f2 = FX(rec)->f2;
+                child->flag = 3;
+                child->kind = FX(rec)->kind;
                 child->f3 = FX(rec)->f3;
                 child->f0C = FX(rec)->f0C;
                 child->f0D = 1;
@@ -2362,8 +2362,8 @@ void Stg_puff_emit_continuous(StgRec *r) {
         if (!(src->f09 & 7)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 3;
-                fx->f2 = src->f2;
+                fx->flag = 3;
+                fx->kind = src->kind;
                 fx->f3 = src->f3;
                 fx->f0C = src->f0C; /* f0C copied before the f0D store: store order kept for the match */
                 fx->f0D = 1;
@@ -2388,12 +2388,12 @@ typedef struct {
     u8 pad00[0x0E];
     s8 life;    /* 0x0E */
     u8 pad0F[0x09];
-    s32 f18;    /* 0x18 */
-    u16 f1C;    /* 0x1C */
-    u16 f1E;    /* 0x1E */
-    u16 f20;    /* 0x20 */
+    s32 colour;    /* 0x18 */
+    u16 x;    /* 0x1C */
+    u16 y;    /* 0x1E */
+    u16 z;    /* 0x20 */
     u8 pad22[2];
-    u16 f24;    /* 0x24 */
+    u16 size;    /* 0x24 */
 } Stg114Debris;
 PS1_LAYOUT(Stg114Debris, 0x28);
 /* If signed f0E > 0: f1C -= rand() & 7, f20 -= rand() & 7, f1E = f1E - 0xA - (rand() & 7), f0E--, f24 += 2,
@@ -2402,12 +2402,12 @@ void Stg_puff_particle_fast(StgRec *h) {
     Stg114Debris *p = (Stg114Debris *)h; /* PS1-layout */
 
     if (p->life > 0) {
-        p->f1C = p->f1C - (rand() & 7);
-        p->f20 = p->f20 - (rand() & 7);
-        p->f1E = (u16)(p->f1E - 0xA) - (rand() & 7); /* the narrow cast of the first step keeps cc1 from folding 0xA into the random term */
+        p->x = p->x - (rand() & 7);
+        p->z = p->z - (rand() & 7);
+        p->y = (u16)(p->y - 0xA) - (rand() & 7); /* the narrow cast of the first step keeps cc1 from folding 0xA into the random term */
         p->life--;
-        p->f24 += 2;
-        p->f18 += 0xFFFEFEFF;
+        p->size += 2;
+        p->colour += 0xFFFEFEFF;
         return;
     }
     Pool_release_small_effect((u8 *)h);
@@ -2423,8 +2423,8 @@ void Stg_puff_emit_burst(StgRec *r) {
         if (!(((StgFx *)r)->f09 & 3)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 3;
-                fx->f2 = ((StgFx *)r)->f2;
+                fx->flag = 3;
+                fx->kind = ((StgFx *)r)->kind;
                 fx->f3 = ((StgFx *)r)->f3;
                 fx->f0C = ((StgFx *)r)->f0C; /* f0C copied before the f0D store: store order kept for the match */
                 fx->f0D = 1;

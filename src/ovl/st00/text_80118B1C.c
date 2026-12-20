@@ -64,7 +64,7 @@ void Stg_anim_palette16_step(StgAnim *);
 void Memory_copy_blocks32(void *, void *, s32);
 extern u16 St00_anim_palette16_slots[], St00_anim_palette16_fade_flags[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 Stg_anim_advance_b(StgAnim *);
-typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
+typedef struct { u16 scene_key, trigger_frame, sequence_index; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 Scene_script_second_selector_frames;
@@ -552,7 +552,7 @@ void St00_init_entry_op_lists(StgRec *rec);
  * the record's position, then the extents, the state byte the handlers keep at +8 (St00_step_scene_flag_610_stream_cue and St00_step_scene_flag_610_prompt read and set it through the byte pointer)
  * and seven bytes nothing here reads. */
 typedef struct {
-    u8 f0, f1;
+    u8 f0, message_base;
     s8 ox, oy;
     u16 w, h;
     s8 state;
@@ -643,7 +643,7 @@ void Stg_sprite_fx_init(StgRec *h) {
     Bytes3 tab_f24;
     Bytes3 tab_f0C;
 
-    obj->kind |= 2;
+    obj->flag |= 2;
     switch (obj->f3) {
     case 0:
         obj->f14 = 0x3D48000E;
@@ -701,7 +701,7 @@ void Stg_sprite_fx_init(StgRec *h) {
         tab_f0C = St00_sprite_fx_kind_3_modes;
         obj->f24 = *((u8 *)&tab_f24 + (s8)obj->f0C);
         obj->f0C = *((u8 *)&tab_f0C + (s8)obj->f0C);
-        obj->kind |= 0x20;
+        obj->flag |= 0x20;
         break;
     case 4:
         obj->f14 = 0x3D08000E;
@@ -713,7 +713,7 @@ void Stg_sprite_fx_init(StgRec *h) {
         STG_SET_BYTE_PAIR(obj->f0A, obj->f0B, 0, 0);
         obj->f26 = 0;
         obj->f24 = 0x28;
-        obj->kind |= 0x20;
+        obj->flag |= 0x20;
         break;
     }
 }

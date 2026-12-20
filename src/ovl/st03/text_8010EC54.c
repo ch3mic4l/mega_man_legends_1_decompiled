@@ -282,7 +282,7 @@ void Stg_walker_step(StgRec *obj) {
     /* NEEDED (formlint plain variants): local n: s16 -> s32: 27 differing lines, size 860 -> 856 B. */
     s16 n;
 
-    if (sub->fC & 0x20000000) {
+    if (sub->state_flags & 0x20000000) {
         Scene_add_fade_step(2);
         obj->f08 = 6;
         obj->f09 = 0;
@@ -509,7 +509,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
         rec->f09 += 1;
         /* fallthrough */
     case 1:
-        if (sub->fC & 0x2000000) {
+        if (sub->state_flags & 0x2000000) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             if ((u8)rec->anim_id != 0) {
@@ -835,8 +835,8 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
 
     if (p != NULL) {
         /* PS1-layout: p is the new effect object's slot: halfwords 0x1C, 0x1E, 0x20 (u16), word 0x28 (u32) and byte 0xF (u8) differ in signedness from StgFx */
-        ((StgFx *)p)->kind = 1;
-        ((StgFx *)p)->f2 = 0;
+        ((StgFx *)p)->flag = 1;
+        ((StgFx *)p)->kind = 0;
         ((StgFx *)p)->f3 = 0;
         ((StgFx *)p)->f0C = 0;
         ((StgFx *)p)->f0E = a;
@@ -846,9 +846,9 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
         *(u16 *)(p + 0x20) = pos[2]; /* PS1-layout */
         ((StgFx *)p)->f26 = n;
         if (flag != 0) {
-            ((StgFx *)p)->f06 |= 0x20;
+            ((StgFx *)p)->mask |= 0x20;
         } else {
-            ((StgFx *)p)->f06 &= 0xDF;
+            ((StgFx *)p)->mask &= 0xDF;
         }
         *(u32 *)(p + 0x28) = w; /* PS1-layout */
         for (i = 0; i < n; i++) {
@@ -1304,8 +1304,8 @@ void Stg_follow_waypoint_route(StgRec *rec) {
                 break;
             }
             /* PS1-layout: the effect object's halfwords 0x1C..0x20 (u16 stores; StgFx declares them s16) */
-            ((StgFx *)p)->kind = 1;
-            ((StgFx *)p)->f2 = 0x83;
+            ((StgFx *)p)->flag = 1;
+            ((StgFx *)p)->kind = 0x83;
             ((StgFx *)p)->f3 = 1;
             St03_route_effect_pos[0] = rec->pos;
             St03_route_effect_fix[0] = ((StgMove *)rec)->fix;

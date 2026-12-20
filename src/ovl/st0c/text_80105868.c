@@ -899,13 +899,13 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
                 ((s32 *)((u8 *)actor + 0x318))[0] = (u32)(s32)pl->fC4.x << 16; /* PS1-layout: three fixed-point words */
                 ((s32 *)((u8 *)actor + 0x318))[1] = (u32)(s32)pl->fC4.y << 16; /* PS1-layout */
                 ((s32 *)((u8 *)actor + 0x318))[2] = (u32)(s32)pl->fC4.z << 16; /* PS1-layout */
-                Position_add_rotated_offset(((PlWorkPosArr *)pl)->fC4.values, (s32 *)((u8 *)actor + 0x318) /* PS1-layout */, (actor->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
+                Position_add_rotated_offset(((PlWorkPosArr *)pl)->target_pos.values, (s32 *)((u8 *)actor + 0x318) /* PS1-layout */, (actor->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
                 pl->fC4.y += 0x50;
                 Effect_set_velocity_toward_point((u8 *)shot, &pl->fC4, 0x30);
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 3;
-                    fx->f2 = 0xF;
+                    fx->flag = 3;
+                    fx->kind = 0xF;
                     fx->f3 = 3;
                     fx->f0C = 1;
                     fx->f1C = shot->pos.x;
@@ -1042,10 +1042,10 @@ void Stg_launch_from_second_point(StgRec *rec) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x40;
-        fx->f38 = *(StgPos *)&rec->f180[1]; /* PS1-layout */
+        fx->pos = *(StgPos *)&rec->f180[1]; /* PS1-layout */
         Stage_pickup_drop_first((u8 *)rec, &rec->f180);
     }
     Contact_clear_carry_links(PS1_A(rec));
@@ -1389,8 +1389,8 @@ void Stg_shooter_fire(StgRec *actor) {
         Stg_track_player_pitch(actor);
         shot_fx = (StgFx *)Pool_take_small_effect();
         if (shot_fx != NULL) {
-            shot_fx->kind = 3;
-            shot_fx->f2 = 0x83;
+            shot_fx->flag = 3;
+            shot_fx->kind = 0x83;
             shot_fx->f3 = 0;
             shot_fx->f1C = actor->f180[3].vx;
             shot_fx->f1E = actor->f180[3].vy;
@@ -1438,10 +1438,10 @@ void Stg_launch_from_third_point(StgRec *rec) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x40;
-        fx->f38 = *(StgPos *)&rec->f180[2]; /* PS1-layout */
+        fx->pos = *(StgPos *)&rec->f180[2]; /* PS1-layout */
         Stage_pickup_drop_first((u8 *)rec, &rec->f180);
     }
     if (rec->f03 == 0) {
@@ -1502,7 +1502,7 @@ void Stg_track_player_pitch(StgRec *r) {
     } else {
         first = shooter->f328 & 0xfff;
         pl->fC4 = pl->pos;
-        second = shooter->f368 = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, shooter->f366, 0, 0xac) & 0xfff;
+        second = shooter->f368 = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->launch_pos.values, ((PlWorkPosArr *)pl)->target_pos.values, shooter->f366, 0, 0xac) & 0xfff;
         shooter->f328 = second;
         if (first >= 0 && first < 0x800) {
             if (second >= 0x800 && second < 0xfff) {
@@ -1923,16 +1923,16 @@ void Stg_sprite_drop_end(StgRec *rec) {
 
 /* fx->kind = 7, f2 = 0x80, f3 = 0x42, f38 = rec->pos. */
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *rec, StgFx *fx) {
-    fx->kind = 7;
-    fx->f2 = 0x80;
+    fx->flag = 7;
+    fx->kind = 0x80;
     fx->f3 = 0x42;
-    fx->f38 = rec->pos;
+    fx->pos = rec->pos;
 }
 
 /* fx->kind = 3, f2 = 0x83, f3 = 0, f1C = rec->pos.x, f1E = -1, f20 = rec->pos.z. */
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *rec, StgFx *fx) {
-    fx->kind = 3;
-    fx->f2 = 0x83;
+    fx->flag = 3;
+    fx->kind = 0x83;
     fx->f3 = 0;
     fx->f1C = rec->pos.x;
     fx->f1E = -1;
@@ -2066,20 +2066,20 @@ void Stg_route_actor_step(StgRec *rec) {
             Moji_start_stage_message(0, 0x15);
             *(u8 *)&rec->fF0 = 1;
         }
-        if (sub->f25 != 0) {
+        if (sub->message_latched != 0) {
             /* matching form: `pl->f71` read twice (cached in a local: 11 differing lines, 456 -> 444 B) */
             if (pl->f71 >= 0) {
-                sub->f25 = 0;
+                sub->message_latched = 0;
             }
         }
         if (pl->f71 < 0) {
-            if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
+            if (sub->message_latched == 0 && !(D_80098A58 & 0x08000000)) {
                 /* matching form: `sub->f26` read twice (cached in a local: 57 differing lines, 456 -> 472 B) */
-                Moji_start_stage_message(0, St0c_route_actor_message_ids[sub->f26]);
-                cnt = sub->f26;
-                sub->f25 = 1;
+                Moji_start_stage_message(0, St0c_route_actor_message_ids[sub->message_index]);
+                cnt = sub->message_index;
+                sub->message_latched = 1;
                 if (cnt != 2) {
-                    sub->f26 = cnt + 1;
+                    sub->message_index = cnt + 1;
                 }
             }
         }

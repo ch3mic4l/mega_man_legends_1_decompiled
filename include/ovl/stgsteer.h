@@ -14,7 +14,7 @@ typedef struct {
     s16 countdown;  /* 0x04, frames left in the current walk/wait: drawn at random (rand() & 0xFF, or 1..32), counted down to 0 */
     u8 pad6[0x2];
     u32 dist;       /* 0x08 (StgRec f350), the distance to the player (Actor_position_distance result, stored each frame; walk speed switches at 300) */
-    u32 fC;         /* 0x0C (StgRec f354, a flag word) */
+    u32 state_flags;         /* 0x0C (StgRec f354, a flag word) */
     u8 pad10[0xC];
     s16 decel;      /* 0x1C (StgRec f364, the speed damper step): taken from vel_x each frame until the speed is below it, then both cleared */
     u8 pad1E[0x6];

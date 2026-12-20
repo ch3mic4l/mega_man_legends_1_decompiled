@@ -284,7 +284,6 @@ ST00_DIE_BASELINE_ID = "bl-devicelint-ovl.st00-Stg_shootable_object_die-1"
 NAMEGLOB2_BASE = "928e8f4b88c5697ccd365c140c084a030f33ee7d"
 NAMEGLOB2_ROWS = (
     "bl-devicelint-ovl.st03-func_8011006C-1",
-    "bl-fakematch-ovl.st05-split-Stg_init_actor_companion-1",
     "bl-fakematch-ovl.st1a-split-Stg_enemy_hit_step-1",
     "bl-fakematch-ovl.st09-split-Stg_ground_check_flags-1",
     "bl-fakematch-ovl.st14-split-Stg_ground_check_flags-1",
@@ -388,6 +387,71 @@ FRENB3_ROWS = (
     "bl-devicelint-split-ovl.st0b-Stg_init_lake_multipart_actor-2",
     "bl-devicelint-ovl.st06-Stg_update_flyer-1",
 )
+# m7-frenb4 r1: batch 4's member renames changed these bodies; each is a [P20b] re-key (RENAMEFM-Q1 (a)): the 19 row commits
+# (b7ef548df2..139f5b355d, plus the comment-only cac67aa664 and 51d0b203cb) change identifiers only, make check byte-identical and
+# make pc-check green at each. Keys at 51d0b203cb, where every body is the final one; a fakematch -2 row holds the text a range from
+# the batch base 292b2109b9 prints. The st05 companion split rows (moved here from NAMEGLOB2_ROWS), the st09 split row, the st04 D5
+# row and the shl_03 extentlint row were re-keyed in place; the shl_0b D22 row is the inherited cast row SH's renames re-exposed.
+# Second commit: the st05 companion's devicelint split-cast row (new, inherited), the st0a/st14/st1d formlint rows (re-keyed in place)
+# and the st0e knockback formlint row (new, inherited).
+FRENB4_BASE = "51d0b203cb51d8d21cffd4b34083af7a3f89585f"
+FRENB4_ROWS = (
+    "bl-fakematch-main.game_80037534-Camera_scene_reset-1",
+    "bl-fakematch-main.game_80037534-Camera_scene_reset-2",
+    "bl-fakematch-main.game_80037534-Camera_scene_step-1",
+    "bl-fakematch-main.game_80037534-Camera_scene_step-2",
+    "bl-fakematch-main.game_80037534-Camera_scene_step-3",
+    "bl-fakematch-ovl.st03-Stg_near_mode2_pick-1",
+    "bl-fakematch-ovl.st04-Stg_near_mode2_pick-1",
+    "bl-fakematch-ovl.st05-Stg_init_actor_companion-1",
+    "bl-fakematch-ovl.st05-Stg_init_actor_companion-2",
+    "bl-fakematch-ovl.st05-St05_init_kind9_scene_actor-1",
+    "bl-fakematch-ovl.st05-St05_init_kind9_scene_actor-2",
+    "bl-fakematch-ovl.st05-Stg_route_choose_move_state-1",
+    "bl-fakematch-ovl.st05-Stg_route_choose_move_state-2",
+    "bl-fakematch-ovl.st05-Stg_track_place_record-1",
+    "bl-fakematch-ovl.st08-Stg_track_place_record-1",
+    "bl-fakematch-ovl.st0a-Stg_near_mode2_pick-1",
+    "bl-fakematch-ovl.st0a-Stg_launch_from_third_point-1",
+    "bl-fakematch-ovl.st0b-Stg_near_mode2_pick-1",
+    "bl-fakematch-ovl.st0c-Stg_launch_from_third_point-1",
+    "bl-fakematch-ovl.st0d-Stg_near_mode2_pick-1",
+    "bl-fakematch-ovl.st10-Stg_near_mode2_pick-1",
+    "bl-fakematch-ovl.st10-Stg_launch_from_third_point-1",
+    "bl-fakematch-ovl.st11-Stg_near_mode2_pick-1",
+    "bl-fakematch-ovl.st11-Stg_launch_from_third_point-1",
+    "bl-fakematch-ovl.st12-Stg_near_mode2_pick-1",
+    "bl-fakematch-ovl.st19-Stg_near_mode2_pick-1",
+    "bl-fakematch-ovl.st1d-St1d_step_countdown_point_fx-1",
+    "bl-fakematch-ovl.st05-split-Stg_init_actor_companion-1",
+    "bl-devicelint-split-alias-ovl.st05-Stg_init_actor_companion-1",
+    "bl-devicelint-split-alias-ovl.st05-Stg_init_actor_companion-2",
+    "bl-devicelint-split-alias-ovl.st05-Stg_init_actor_companion-3",
+    "bl-devicelint-split-alias-ovl.st05-Stg_init_actor_companion-4",
+    "bl-devicelint-split-alias-ovl.st05-Stg_init_actor_companion-5",
+    "bl-fakematch-ovl.st09-split-Stg_shootable_object_die-1",
+    "bl-devicelint-ovl.st04-Stg_award_a_init-1",
+    "bl-extentlint-ovl.shl_03-Shl03_spawn_impact-1",
+    "bl-devicelint-ovl.shl_0b-Shl_update_airborne_effect-1",
+    "bl-devicelint-split-ovl.st05-Stg_init_actor_companion-1",
+    "bl-formlint-ovl.st0a-Stg_particle_emitter_step-1",
+    "bl-formlint-ovl.st14-Stg_actor_hop_step-1",
+    "bl-formlint-ovl.st14-Stg_actor_hop_step-2",
+    "bl-formlint-ovl.st14-Stg_actor_hop_step-3",
+    "bl-formlint-ovl.st14-Stg_actor_hop_step-4",
+    "bl-formlint-ovl.st14-Stg_actor_hop_step-5",
+    "bl-formlint-ovl.st14-Stg_actor_hop_step-6",
+    "bl-formlint-ovl.st14-Stg_actor_hop_step-7",
+    "bl-formlint-ovl.st1d-Stg_gunner_update-1",
+    "bl-formlint-ovl.st1d-Stg_gunner_update-2",
+    "bl-formlint-ovl.st1d-Stg_gunner_update-3",
+    "bl-formlint-ovl.st1d-Stg_gunner_update-4",
+    "bl-formlint-ovl.st1d-Stg_gunner_update-5",
+    "bl-formlint-ovl.st1d-Stg_gunner_update-6",
+    "bl-formlint-ovl.st1d-Stg_gunner_update-7",
+    "bl-formlint-ovl.st1d-Stg_gunner_update-8",
+    "bl-formlint-ovl.st0e-Stg_actor_knockback_step-1",
+)
 # Rows whose body was renamed after their census, each pinned by exact entry ID.
 PINNED_RENAME_BASES = {
     **FRENB1FIX2_RESTORED,
@@ -395,6 +459,7 @@ PINNED_RENAME_BASES = {
     **dict.fromkeys(FRENB1FIX1_ROWS, FRENB1FIX1_BASE),
     **dict.fromkeys(FRENB2_ROWS, FRENB2_BASE),
     **dict.fromkeys(FRENB3_ROWS, FRENB3_BASE),
+    **dict.fromkeys(FRENB4_ROWS, FRENB4_BASE),
     # m7-lane8carry2: 8f891d02b825 renamed this body's callee to Stg_near_stand_anim.
     ST06_PICK_BASELINE_ID: "8f891d02b8251e087b4de3fe3013a5fda3f382aa",
     # m7-gname11 (merged d4cfa7da24) renamed D_8011CB08 on the cast line; m7-gname11fix1 keyed the row to the promotion/split-cast

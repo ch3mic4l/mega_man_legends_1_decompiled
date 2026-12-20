@@ -812,17 +812,17 @@ extern s8 Game_stage;
  * radial state and frame zero. */
 void StgFx_init_particle_emitter(StgFx *fx) {
     fx->f0E = 0;
-    fx->kind |= 2;
+    fx->flag |= 2;
     if (Game_stage == STAGE_FLUTTER_FLIGHT) {
         fx->f14 = 0x3CC80027;
     } else {
         fx->f14 = 0x3C880026;
     }
     fx->f18 = 0x2E808080;
-    *(u32 *)&fx->f38 = 0xA0000; /* PS1-layout: the word at 0x38 of the StgPos */
+    *(u32 *)&fx->pos = 0xA0000; /* PS1-layout: the word at 0x38 of the StgPos */
     fx->f26 = 0;
     fx->f34 = 0;
-    STG_SET_HALF_PAIR(fx->f38.z, fx->f38.w, 0, 0xffff);
+    STG_SET_HALF_PAIR(fx->pos.z, fx->pos.w, 0, 0xffff);
     fx->f08++;
 }
 
@@ -871,8 +871,8 @@ void StgFx_step_particle_emitter(StgFx *self) {
     self->f20 = ((s32)src->f24 >> 16) + (u16)out.vz;
     if ((s32)self->f34 <= 0x8FFFFF) {
         self->f34 = self->f34 + 0x170A3;
-        STG_SET_HALF_PAIR_WORD(self->f38.x, self->f38.y, ((StgMove *)self)->fix2.y + 0x8000); /* the word over f38.x/y, read as StgMove fix2.y */
-        STG_SET_HALF_PAIR_WORD(self->f38.z, self->f38.w, ((StgMove *)self)->fix2.z - 0x147A); /* the word over f38.z/w, read as StgMove fix2.z */
+        STG_SET_HALF_PAIR_WORD(self->pos.x, self->pos.y, ((StgMove *)self)->fix2.y + 0x8000); /* the word over f38.x/y, read as StgMove fix2.y */
+        STG_SET_HALF_PAIR_WORD(self->pos.z, self->pos.w, ((StgMove *)self)->fix2.z - 0x147A); /* the word over f38.z/w, read as StgMove fix2.z */
     }
     self->f26 = (self->f26 + 1) & 3; /* f26 is reread below (not cached in a local): caching it changes 10 lines and shrinks the function from 532 to 524 bytes */
     self->f24 = (s32)self->f34 >> 16;
@@ -882,8 +882,8 @@ void StgFx_step_particle_emitter(StgFx *self) {
     if ((s8)self->f0E == 4) {
         StgFx *fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 6;
+            fx->flag = 1;
+            fx->kind = 6;
             fx->f3 = 0;
             fx->f0C = 6;
             fx->f0D = 1;
@@ -899,7 +899,7 @@ void StgFx_step_particle_emitter(StgFx *self) {
             *(u16 *)((u8 *)fx + 0x2E) = rz; /* PS1-layout */
             *(u16 *)((u8 *)fx + 0x30) = yaw; /* PS1-layout */
             ((StgMove *)fx)->fix2.x = ((StgMove *)self)->fix2.y;
-            STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, ((StgMove *)self)->fix2.z); /* the word over self's f38.z/w, read as StgMove fix2.z */
+            STG_SET_HALF_PAIR_WORD(fx->pos.x, fx->pos.y, ((StgMove *)self)->fix2.z); /* the word over self's f38.z/w, read as StgMove fix2.z */
         }
         self->f0E = 0;
     }
@@ -923,7 +923,7 @@ void StgFx_particle_source_or_radial_child_update(StgRec *r) {
 /* Sets the stage-specific sprite words, tint and frame zero, then
  * advances f08. */
 void StgFx_init_attached_sprite(StgFx *fx) {
-    fx->kind |= 2;
+    fx->flag |= 2;
     if (Game_stage == STAGE_FLUTTER_FLIGHT) {
         fx->f14 = 0x3CC80027;
     } else {
@@ -936,9 +936,9 @@ void StgFx_init_attached_sprite(StgFx *fx) {
 
 /* One frame of the 4-entry sprite table (4 bytes each, PS1-layout): two bytes and a halfword. */
 typedef struct {
-    u8 f0;
-    u8 f1;
-    u16 f2;
+    u8 brightness;
+    u8 sprite_f23;
+    u16 size;
 } StgFxFrame;
 extern StgFxFrame St16_fx_parent_sprite_frames[4];
 /* Places the effect at its parent's position offset by pos2 rotated about the parent's heading, then steps its 4-frame animation cycle.
@@ -974,9 +974,9 @@ void StgFx_step_attached_sprite(StgRec *r) {
     if (((StgFx *)r)->f26 == 4) {
         ((StgFx *)r)->f26 = 0;
     }
-    ((StgFx *)r)->f22 = St16_fx_parent_sprite_frames[((StgFx *)r)->f26].f0;
-    ((StgFx *)r)->f23 = St16_fx_parent_sprite_frames[((StgFx *)r)->f26].f1;
-    ((StgFx *)r)->f24 = St16_fx_parent_sprite_frames[((StgFx *)r)->f26].f2;
+    ((StgFx *)r)->f22 = St16_fx_parent_sprite_frames[((StgFx *)r)->f26].brightness;
+    ((StgFx *)r)->f23 = St16_fx_parent_sprite_frames[((StgFx *)r)->f26].sprite_f23;
+    ((StgFx *)r)->f24 = St16_fx_parent_sprite_frames[((StgFx *)r)->f26].size;
 }
 
 void StgFx_init_attached_sprite(StgFx *arg0);
@@ -1059,8 +1059,8 @@ void StgFx_spawn_sprite_pair(StgRec *r) {
     ApplyMatrixSV((MATRIX *)mtx, &in, &out);
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 6;
+        fx->flag = 1;
+        fx->kind = 6;
         fx->f3 = 2;
         fx->f0C = 6;
         fx->f0D = 1;
@@ -1081,8 +1081,8 @@ void StgFx_spawn_sprite_pair(StgRec *r) {
     }
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 6;
+        fx->flag = 1;
+        fx->kind = 6;
         fx->f3 = 2;
         fx->f0C = 6;
         fx->f0D = 1;
@@ -1153,8 +1153,8 @@ StgFx *StgFx_spawn_attached(s32 parent_addr, s16 offset_x, s16 offset_y, s16 off
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 6;
+        fx->flag = 1;
+        fx->kind = 6;
         fx->f3 = variant;
         fx->f0D = 0;
         fx->f28 = parent_addr;

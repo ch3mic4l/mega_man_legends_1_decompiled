@@ -963,8 +963,8 @@ void St17_step_type_1A_effect_group_setup(StgRec *actor) {
             for (member = 0; member < 2; member++) {
                 effect = (StgFx *)Pool_take_small_effect();
                 if (effect != NULL) {
-                    effect->kind = 1;
-                    effect->f2 = 0x1A;
+                    effect->flag = 1;
+                    effect->kind = 0x1A;
                     effect->f3 = 0;
                     effect->f0C = actor->f01; /* stored before f0D: the original loads f01, stores f0D, then f0C */
                     effect->f0D = pair + 1;

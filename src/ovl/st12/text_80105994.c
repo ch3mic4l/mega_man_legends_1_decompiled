@@ -168,7 +168,7 @@ void Stg_walker_step(StgRec *obj) {
     /* NEEDED (formlint plain variants): local n: s16 -> s32: 27 differing lines, size 860 -> 856 B. */
     s16 n;
 
-    if (sub->fC & 0x20000000) {
+    if (sub->state_flags & 0x20000000) {
         Scene_add_fade_step(2);
         obj->f08 = 6;
         obj->f09 = 0;
@@ -399,7 +399,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
         rec->f09 += 1;
         /* fallthrough */
     case 1:
-        if (sub->fC & 0x2000000) {
+        if (sub->state_flags & 0x2000000) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             if ((u8)rec->anim_id != 0) {
@@ -750,18 +750,18 @@ void Stg_route_actor_step(StgRec *obj) {
         Moji_start_stage_message(0, 0x15);
         *(u8 *)&obj->fF0 = 1;
     }
-    if (sub->f25 != 0) {
+    if (sub->message_latched != 0) {
         /* NEEDED: caching `pl->f71` in a local gives 11 differing lines, size 456 -> 444 B (formlint). */
         if (pl->f71 >= 0) {
-            sub->f25 = 0;
+            sub->message_latched = 0;
         }
     }
     if (pl->f71 < 0) { /* kept as a reread: a cached local changes 11 lines (456 -> 444 bytes) */
-        if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
-            Moji_start_stage_message(0, St12_route_actor_message_ids[sub->f26]);
-            sub->f25 = 1;
-            if (sub->f26 != 2) {
-                sub->f26 = sub->f26 + 1;
+        if (sub->message_latched == 0 && !(D_80098A58 & 0x08000000)) {
+            Moji_start_stage_message(0, St12_route_actor_message_ids[sub->message_index]);
+            sub->message_latched = 1;
+            if (sub->message_index != 2) {
+                sub->message_index = sub->message_index + 1;
             }
         }
     }

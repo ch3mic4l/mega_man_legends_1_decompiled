@@ -611,16 +611,16 @@ void Stg_texture_spawn_set(StgRec *r) {
     for (i = 0; i < 5; i++) {
         fx = (StgFxNode *)Pool_take_classC0_object();
         if (fx != NULL) {
-            fx->f2 = 6;
-            fx->kind = 1;
+            fx->kind = 6;
+            fx->flag = 1;
             fx->f3 = i;
             fx->f0D = 0;
             fx->f0C = 0;
             fx->f0F = 1;
             key = St1e_texture_node_keys[i + base];
-            fx->f1C = Stage_hed_find_node(key);
+            fx->hed_node = Stage_hed_find_node(key);
             if (r->f06 & 0x20) {
-                fx->f06 |= 0x20;
+                fx->mask |= 0x20;
             }
         }
     }

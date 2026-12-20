@@ -67,7 +67,7 @@ void Stg_anim_palette16_step(StgAnim *);
 void Memory_copy_blocks32(void *, void *, s32);
 extern u16 St00_anim_palette16_slots[], St00_anim_palette16_fade_flags[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 Stg_anim_advance_b(StgAnim *);
-typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
+typedef struct { u16 scene_key, trigger_frame, sequence_index; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 Scene_script_second_selector_frames;
@@ -264,19 +264,19 @@ void Stg_kind_actor_back_off_advance(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 7;
-        s->f4 = 0xC;
+        s->timer = 0xC;
         s->f8 = 0;
         Chase_reset((u8 *)s + 0x24); /* PS1-layout */
         /* fall through */
     case 1:
-        s->f4 -= 1;
-        if (s->f4 < 0) {
+        s->timer -= 1;
+        if (s->timer < 0) {
             rec->state = 2;
             rec->anim_id = (s->f2 & 1) + 0xC;
-            s->f4 = 6;
+            s->timer = 6;
             s->flags |= 0x20;
         } else {
-            if (s->f4 >= 3) {
+            if (s->timer >= 3) {
                 Actor_move_by_heading((u8 *)rec, -0x50, 0, 0);
                 Contact_move_actor((u8 *)rec);
                 height = Record_height_probe((u8 *)rec);
@@ -293,11 +293,11 @@ void Stg_kind_actor_back_off_advance(StgRec *rec) {
         }
         /* fall through */
     case 2:
-        s->f4 -= 1;
-        if (s->f4 < 0) {
+        s->timer -= 1;
+        if (s->timer < 0) {
             rec->state = 3;
             rec->anim_id += 2;
-            s->f4 = (*(u16 *)((u8 *)s + 2) & 7) + 8; /* PS1-layout: the halfword over f2 and cnt */
+            s->timer = (*(u16 *)((u8 *)s + 2) & 7) + 8; /* PS1-layout: the halfword over f2 and cnt */
             if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
                 s->f6 = (*(u16 *)((u8 *)s + 2) & 3) + 1; /* PS1-layout */
             } else {
@@ -308,16 +308,16 @@ void Stg_kind_actor_back_off_advance(StgRec *rec) {
         }
         /* fall through */
     case 3:
-        s->f4 -= 1;
-        if (s->f4 < 0) {
+        s->timer -= 1;
+        if (s->timer < 0) {
             s->f6 -= 1;
             if (s->f6 < 0) {
                 rec->state = 4;
                 rec->anim_id += 2;
-                s->f4 = 0xD;
+                s->timer = 0xD;
             } else {
                 rec->anim_id ^= 1;
-                s->f4 = (*(u16 *)((u8 *)s + 2) & 7) + 7; /* PS1-layout */
+                s->timer = (*(u16 *)((u8 *)s + 2) & 7) + 7; /* PS1-layout */
                 break;
             }
         } else {
@@ -339,8 +339,8 @@ void Stg_kind_actor_back_off_advance(StgRec *rec) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
-        s->f4 -= 1;
-        if (s->f4 < 0) {
+        s->timer -= 1;
+        if (s->timer < 0) {
             s->flags |= 1;
         }
         break;
@@ -378,14 +378,14 @@ void Stg_kind_actor_fall(StgRec *rec) {
             rec->accel_y = 0x40;
             rec->f56 &= 0xFFF;
         }
-        s->f4 = 0x10;
+        s->timer = 0x10;
         s->f6 = 0;
         s->f8 = 0;
         s->flags &= 0xFFD7;
         /* fall through */
     case 2:
-        s->f4 -= 1;
-        if (s->f4 < 0) {
+        s->timer -= 1;
+        if (s->timer < 0) {
             rec->state = 1;
             rec->vel_x = 0x88;
             rec->vel_y = -0xF0;
@@ -411,7 +411,7 @@ void Stg_kind_actor_fall(StgRec *rec) {
             rec->vel_x = 0xF0;
             rec->vel_y = 0;
             rec->accel_y = 0;
-            s->f4 = 2;
+            s->timer = 2;
         } else {
             s->flags |= 9;
         }
@@ -436,18 +436,18 @@ void Stg_kind_actor_leap(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 7;
-        s->f4 = 9;
+        s->timer = 9;
         /* the table byte is read into a local before the flag store: written straight into s->f8 after the flag clear, the original's load order is lost */
         step = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA]; /* PS1-layout: descriptor byte +0xA */
         s->flags &= 0xFFDF;
         s->f8 = step;
         /* fall through */
     case 1:
-        s->f4 -= 1;
-        if (s->f4 < 0) {
+        s->timer -= 1;
+        if (s->timer < 0) {
             rec->state = 2;
             rec->anim_id = 8;
-            s->f4 = 0xB;
+            s->timer = 0xB;
         } else {
             Actor_move_by_heading((u8 *)rec, -0x50, 0, 0);
             Contact_move_actor((u8 *)rec);
@@ -463,23 +463,23 @@ void Stg_kind_actor_leap(StgRec *rec) {
         }
         /* fall through */
     case 2:
-        s->f4 -= 1;
-        if (s->f4 < 0) {
+        s->timer -= 1;
+        if (s->timer < 0) {
             rec->state = 3;
             rec->anim_id = 9;
-            s->f4 = -3;
+            s->timer = -3;
             Actor_move_by_heading((u8 *)rec, 0x640, -0x5A0, 0);
             Contact_move_actor((u8 *)rec);
             Sound_queue_command_at(0xBA, &rec->pos);
         }
         break;
     case 3:
-        s->f4 += 1;
+        s->timer += 1;
         /* the square is formed in each arm (the mult sits in the branch delay slot); a shared local product moves it before the test */
-        if (s->f4 < 0) {
-            rec->pos.y = rec->pos.y - s->f4 * s->f4 * 4;
+        if (s->timer < 0) {
+            rec->pos.y = rec->pos.y - s->timer * s->timer * 4;
         } else {
-            rec->pos.y = rec->pos.y + s->f4 * s->f4 * 4;
+            rec->pos.y = rec->pos.y + s->timer * s->timer * 4;
         }
         ((StgMove *)rec)->fix.y = (u32)rec->pos.y << 16;
         Actor_move_by_heading((u8 *)rec, 0x370, 0, 0);
@@ -490,7 +490,7 @@ void Stg_kind_actor_leap(StgRec *rec) {
         if (v & 0x1000) {
             rec->state = 4;
             rec->anim_id = 0xA;
-            s->f4 = 0xA;
+            s->timer = 0xA;
             s->f8 = 0;
         }
         if (s->hit_flags & 0x02000000) {
@@ -511,8 +511,8 @@ void Stg_kind_actor_leap(StgRec *rec) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
-        s->f4 -= 1;
-        if (s->f4 <= 0) {
+        s->timer -= 1;
+        if (s->timer <= 0) {
             s->flags |= 1;
         }
         break;
@@ -635,7 +635,7 @@ void Stg_init_or_step_object_b(ObjHdr *h) {
 }
 
 typedef struct StgInitRow {
-    s16 x, y, z, yaw, f44, f1D8, amp, period; /* 16 bytes, indexed by the record's byte +3 */
+    s16 x, y, z, yaw, move_speed, yaw_step, amp, period; /* 16 bytes, indexed by the record's byte +3 */
 } StgInitRow;
 PS1_LAYOUT(StgInitRow, 0x10);
 extern StgInitRow D_8011BF60[];
@@ -657,7 +657,7 @@ void Stg_init_bobbing_object(StgRec *rec) {
     rec->f20 = (u32)D_8011BF60[rec->f03].y << 16;
     rec->f24 = (u32)D_8011BF60[rec->f03].z << 16;
     Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
-    rec->vel_x = D_8011BF60[rec->f03].f44;
+    rec->vel_x = D_8011BF60[rec->f03].move_speed;
     rec->vel_y = 0;
     rec->vel_z = 0;
     rec->f56 = D_8011BF60[rec->f03].yaw;
@@ -672,7 +672,7 @@ void Stg_init_bobbing_object(StgRec *rec) {
     wave->period = period;
     wave->step = 0x1000 / (s16)period;
     wave->amp = D_8011BF60[rec->f03].amp;
-    rec->f1D8 = D_8011BF60[rec->f03].f1D8;
+    rec->f1D8 = D_8011BF60[rec->f03].yaw_step;
     rec->f1DA = D_8011BF60[rec->f03].y;
     rec->f08++;
 }
@@ -942,14 +942,14 @@ void Stg_interactive_object_setup(StgRec *obj) {
     obj->f74 = 0;
     obj->f308 = 0;
     *sum = obj->pos;
-    box->f0 = -0x30;
-    box->f2 = -0x48;
+    box->x = -0x30;
+    box->y = -0x48;
     box->f6 = 0x48;
     obj->f31C = 0;
     STG_SET_HALF_PAIR(obj->f30C, obj->f30E, 0, 0x888);
     obj->f30A = 0;
     Chase_init((u8 *)obj + 0x328, 0, -0x60); /* PS1-layout: the group at +0x328 */
-    Stg_turn_offset_by_heading(&turned, obj->f56, box->f0, box->f2, obj->f31C);
+    Stg_turn_offset_by_heading(&turned, obj->f56, box->x, box->y, obj->f31C);
     *sum = turned;
     sum->x += obj->pos.x;
     sum->y += obj->pos.y;

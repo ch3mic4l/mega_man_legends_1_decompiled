@@ -75,7 +75,7 @@ void Scene_door_phase0(u8 *scene) {
     case 1:
         if (Actor_end_check(Player_work) != 0) {
             *(u32 *)(Camera_eye_object + 0xC0) = Scene_door_start_camera_scripts[(s16)request->h10 >> 10]; /* PS1-layout: D_800BC7F0 */
-            ((SceneRec *)scene)->fA4 = PS1_A(Scene_door_handler_rows);
+            ((SceneRec *)scene)->script_record = PS1_A(Scene_door_handler_rows);
             *(u32 *)(scene + 0xC) = 0; /* PS1-layout */
             scene[5] = 0;  /* PS1-layout */
             scene[4] = scene[4] + 1;  /* PS1-layout */
@@ -241,7 +241,7 @@ void Scene_door_wait_fade(u8 *rec) {
         p = D_800C0F96;
         /* Caching pl->btn_forward across the switch cases changes 13 linked lines (328 -> 324 B). */
         *p = pl->btn_forward;
-        if (((SceneRec *)rec)->f10 < 0x25) {
+        if (((SceneRec *)rec)->record_frames < 0x25) {
             return;
         }
         goto done;
@@ -252,7 +252,7 @@ void Scene_door_wait_fade(u8 *rec) {
     case 3:
         p = D_800C0F96;
         *p = pl->btn_forward;
-        if (((SceneRec *)rec)->f0B < ((SceneRec *)rec)->f10) {
+        if (((SceneRec *)rec)->f0B < ((SceneRec *)rec)->record_frames) {
             goto done;
         }
         break;
@@ -8591,14 +8591,14 @@ void Hud_step(void) {
         Hud_work[0].rec[0].count1 -= 1;
     }
     Hud_drawn_gauges = 0;
-    if (Hud_slide_scene_byte != Scene_work.f00) { /* NEEDED: `Scene_work.f00` is read again below, as the original does: a local for it changes 53 differing lines, size 1128 -> 1120 B */
+    if (Hud_slide_scene_byte != Scene_work.active) { /* NEEDED: `Scene_work.f00` is read again below, as the original does: a local for it changes 53 differing lines, size 1128 -> 1120 B */
         if (Hud_slide_scene_byte != 0) {
             Hud_slide_step = 3;
         } else {
             Hud_slide_step = 0;
         }
     }
-    Hud_slide_scene_byte = Scene_work.f00;
+    Hud_slide_scene_byte = Scene_work.active;
     switch (Hud_slide_step) {
     case 0:
     default:

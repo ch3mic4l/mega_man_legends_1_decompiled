@@ -47,18 +47,18 @@ void MainGate_move_and_reattach_foe_part(StgRec *part) {
         part->fB4 = 0x808080;
         part->accel_x = 0x60;
         part->state++;
-        step->f4 = Math_horizontal_distance(PS1_P(StgMotionArr, step->f34)->pos.values,
+        step->countdown = Math_horizontal_distance(PS1_P(StgMotionArr, step->parent)->pos.values,
                                 ((StgPosArr *)&((PL_WORK *)Player_work)->pos)->values) /
                    (part->accel_x + 0x10);
         Sound_queue_command_at(0x1DA, &part->pos);
         /* fallthrough */
     case 1:
         motion = (StgMotionArr *)part;
-        Position_add_rotated_offset(motion->pos.values, motion->fix.values, PS1_P(StgRec, step->f34)->f56, part->accel_x * 0x10, 0, 0);
-        step->f4--;
-        if ((s16)step->f4 < 0) {
+        Position_add_rotated_offset(motion->pos.values, motion->fix.values, PS1_P(StgRec, step->parent)->f56, part->accel_x * 0x10, 0, 0);
+        step->countdown--;
+        if ((s16)step->countdown < 0) {
             part->state++;
-            step->f4 = 4;
+            step->countdown = 4;
             part->fB4 = 0x2E505050;
         }
         return;
@@ -66,45 +66,45 @@ void MainGate_move_and_reattach_foe_part(StgRec *part) {
         return;
     case 2:
         motion = (StgMotionArr *)part;
-        Position_add_rotated_offset(motion->pos.values, motion->fix.values, PS1_P(StgRec, step->f34)->f56, part->accel_x * 0x10, 0, 0);
+        Position_add_rotated_offset(motion->pos.values, motion->fix.values, PS1_P(StgRec, step->parent)->f56, part->accel_x * 0x10, 0, 0);
         part->fB4 += 0xFFEFEFF0;
-        step->f4--;
-        if ((s16)step->f4 < 0) {
+        step->countdown--;
+        if ((s16)step->countdown < 0) {
             part->state++;
             part->f00 &= 0xFD;
-            owner = PS1_P(StgRec, step->f34);
+            owner = PS1_P(StgRec, step->parent);
             owner->f0C++;
             Sound_queue_command_at(0x1DB, &part->pos);
         }
         return;
     case 3:
-        if (PS1_P(StgRec, step->f34)->f0E & 4) {
+        if (PS1_P(StgRec, step->parent)->f0E & 4) {
             part->f00 |= 2;
             part->state++;
-            owner = PS1_P(StgRec, step->f34);
+            owner = PS1_P(StgRec, step->parent);
             /* NEEDED: a shared local for the two reads of f0D changes nine
              * lines. Each state loads the byte for its own pose copy. */
             part->pos = ((MainGateFoePartOwner *)owner)->part_pose[part->f0D];
             part->f1C = (u32)part->f1C << 16;
             part->f20 = part->f20 << 16;
             part->f24 = part->f24 << 16;
-            step->f4 = 4;
-            step->f0 |= 0x40;
+            step->countdown = 4;
+            step->flags |= 0x40;
         }
         return;
     case 4:
         part->fB4 += 0x101010;
-        owner = PS1_P(StgRec, step->f34);
+        owner = PS1_P(StgRec, step->parent);
         part->pos = ((MainGateFoePartOwner *)owner)->part_pose[part->f0D];
         part->f1C = (u32)part->f1C << 16;
         part->f20 = part->f20 << 16;
         part->f24 = part->f24 << 16;
-        step->f4--;
-        if ((s16)step->f4 < 0) {
+        step->countdown--;
+        if ((s16)step->countdown < 0) {
             part->fB4 = 0x808080;
-            owner = PS1_P(StgRec, step->f34);
+            owner = PS1_P(StgRec, step->parent);
             owner->f0F |= 0x10;
-            step->f0 |= 0x11;
+            step->flags |= 0x11;
         }
         return;
     }

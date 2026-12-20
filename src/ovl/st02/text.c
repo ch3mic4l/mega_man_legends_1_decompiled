@@ -1154,8 +1154,8 @@ void Stg_scene_init_script(StgHdlRec *scene) {
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         St02_start_scene_effect = PS1_A(fx);
+        fx->flag = 1;
         fx->kind = 1;
-        fx->f2 = 1;
         fx->f0C = 1;
         fx->f0D = 1;
         fx->f1C = 0x50;
@@ -1163,31 +1163,31 @@ void Stg_scene_init_script(StgHdlRec *scene) {
     }
     node = (StgFxNode *)Pool_take_classC0_object();
     if (node != NULL) {
-        node->kind = 1;
-        node->f2 = 6;
+        node->flag = 1;
+        node->kind = 6;
         node->f0F = 0;
-        node->f06 |= 0x20;
+        node->mask |= 0x20;
     }
     for (effect_index = 0; effect_index < 4; effect_index++) {
         node = (StgFxNode *)Pool_take_classC0_object();
         if (node != NULL) {
-            node->kind = 1;
-            node->f2 = 4;
+            node->flag = 1;
+            node->kind = 4;
             node->f3 = effect_index + 0xA;
-            node->f06 |= 0x20;
+            node->mask |= 0x20;
         }
     }
     St02_start_scene_camera_offset_mode = 0;
-    scene->fA4 = PS1_A(St02_start_scene_cues);
+    scene->script_record = PS1_A(St02_start_scene_cues);
 }
 
 /* When f08 is not 0xFF, calls the handler at word 1 of the table whose address is in fA4, with
  * the record. */
 /* Proposed: Stg_scene_call_script_handler. */
-/* Proposed field: StgHdlRec.script_entry (fA4). */
+/* Field: StgHdlRec (SceneRec) script_record at +0xA4 (m7-frenb4 row hSR; was the proposed script_entry). */
 void Stg_run_row_handler(StgHdlRec *scene) {
-    if (scene->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, scene->fA4)[1])(scene);
+    if (scene->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, scene->script_record)[1])(scene);
     }
 }
 
@@ -1243,7 +1243,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
         ((StgRec *)scene)->f04 += 1;
         /* fallthrough */
     case 5:
-        if (Fade_timer == 0 && (*PS1_P(u8, scene->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
+        if (Fade_timer == 0 && (*PS1_P(u8, scene->script_record) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xA);
             ((StgRec *)scene)->f04 += 1;
         }
@@ -1323,7 +1323,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
         ((StgRec *)scene)->f04 += 1;
         /* fallthrough */
     case 5:
-        if (Fade_timer == 0 && (*PS1_P(u8, scene->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
+        if (Fade_timer == 0 && (*PS1_P(u8, scene->script_record) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xA);
             ((StgRec *)scene)->f04 += 1;
         }
@@ -1800,7 +1800,7 @@ void Stg_step_sequences_ab(StgRec *rec) {
     }
 }
 
-typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
+typedef struct { u16 scene_key, trigger_frame, sequence_index; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern u32 St02_sequence_a_trigger_cursor;
@@ -1818,13 +1818,13 @@ void Stg_step_sequences_ab(StgRec *);
 void Stg_step_sequence_triggers_ab(StgRec *rec) {
     u8 *scene_work = D_800C4C48;
     StgTrig *trigger = PS1_P(StgTrig, St02_sequence_a_trigger_cursor);
-    if (*(u8 *)trigger != 0xFF && trigger->f0 == *(u16 *)(D_800C4C48 + 8) && trigger->f2 == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
-        Stg_start_sequence_a(rec, trigger->f4);
+    if (*(u8 *)trigger != 0xFF && trigger->scene_key == *(u16 *)(D_800C4C48 + 8) && trigger->trigger_frame == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
+        Stg_start_sequence_a(rec, trigger->sequence_index);
         St02_sequence_a_trigger_cursor += 6;
     }
     trigger = PS1_P(StgTrig, St02_sequence_b_trigger_cursor);
-    if (*(u8 *)trigger != 0xFF && trigger->f0 == *(u16 *)(scene_work + 8) && trigger->f2 == *(s32 *)(scene_work + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
-        Stg_start_sequence_b(rec, trigger->f4);
+    if (*(u8 *)trigger != 0xFF && trigger->scene_key == *(u16 *)(scene_work + 8) && trigger->trigger_frame == *(s32 *)(scene_work + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
+        Stg_start_sequence_b(rec, trigger->sequence_index);
         St02_sequence_b_trigger_cursor += 6;
     }
     Stg_step_sequences_ab(rec);
@@ -2131,13 +2131,13 @@ void Stg_step_sequences_cd(StgRec *);
 void Stg_step_sequence_triggers_cd(StgRec *rec) {
     u8 *scene_work = D_800C4C48;
     StgTrig *trigger = PS1_P(StgTrig, St02_sequence_c_trigger_cursor);
-    if (*(u8 *)trigger != 0xFF && trigger->f0 == *(u16 *)(D_800C4C48 + 8) && trigger->f2 == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
-        Stg_start_sequence_c(rec, trigger->f4);
+    if (*(u8 *)trigger != 0xFF && trigger->scene_key == *(u16 *)(D_800C4C48 + 8) && trigger->trigger_frame == Scene_script_second_selector_frames) { /* PS1-layout: byte 0 of f0 */
+        Stg_start_sequence_c(rec, trigger->sequence_index);
         St02_sequence_c_trigger_cursor += 6;
     }
     trigger = PS1_P(StgTrig, St02_sequence_d_trigger_cursor);
-    if (*(u8 *)trigger != 0xFF && trigger->f0 == *(u16 *)(scene_work + 8) && trigger->f2 == *(s32 *)(scene_work + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
-        Stg_start_sequence_d(rec, trigger->f4);
+    if (*(u8 *)trigger != 0xFF && trigger->scene_key == *(u16 *)(scene_work + 8) && trigger->trigger_frame == *(s32 *)(scene_work + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
+        Stg_start_sequence_d(rec, trigger->sequence_index);
         St02_sequence_d_trigger_cursor += 6;
     }
     Stg_step_sequences_cd(rec);

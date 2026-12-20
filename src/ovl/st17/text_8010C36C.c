@@ -140,12 +140,12 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
         /* NEEDED (formlint plain variants): reread scene->f10 x2 cached in a new local of the field's own type: 16 differing
          * lines, size 820 -> 816 B.
          */
-        if (scene->f10 & 8) {
+        if (scene->record_frames & 8) {
             record->rot_z = record->rot_z + 0xA;
         } else {
             record->rot_z = record->rot_z - 0xA;
         }
-        if (scene->f10 == 0x5A) {
+        if (scene->record_frames == 0x5A) {
             record->vel_x = -0x14;
             record->vel_y = 0x40;
             record->accel_y = 4;
@@ -1302,39 +1302,39 @@ void Stg_update_attachment_spawns(StgRec *actor, StgPoints *points) {
         if (points->point_state[point_index] == 0) {
             spawn = (StgFx *)Pool_take_small_effect();
             if (spawn != NULL) {
-                spawn->kind = 1;
+                spawn->flag = 1;
                 *((u8 *)spawn + 4) = 0; /* PS1-layout: StgFx pad4 */
                 /* the cases in the asm's order (2, 0, 1, 9) and their f2/f3 stores in its order */
                 switch (point_index) {
                 case 2:
-                    spawn->f2 = 0x14;
+                    spawn->kind = 0x14;
                     spawn->f3 = 1;
                     spawn->f0E = 0;
                     *(u32 *)((u8 *)spawn + 0x44) = PS1_A(&points->pts[2]); /* PS1-layout: StgFx pad44 */
                     break;
                 case 0:
-                    spawn->f2 = 0x14;
+                    spawn->kind = 0x14;
                     spawn->f3 = 2;
                     spawn->f0E = 0;
                     *(u32 *)((u8 *)spawn + 0x44) = PS1_A(&points->pts[0]); /* PS1-layout: StgFx pad44 */
                     break;
                 case 1:
                     spawn->f3 = 3;
-                    spawn->f2 = 0x14;
+                    spawn->kind = 0x14;
                     spawn->f0E = 0;
                     *(u32 *)((u8 *)spawn + 0x44) = PS1_A(&points->pts[1]); /* PS1-layout: StgFx pad44 */
                     break;
                 case 9:
                     spawn->f3 = 4;
-                    spawn->f2 = 0x14;
+                    spawn->kind = 0x14;
                     spawn->f0E = 0;
                     *(u32 *)((u8 *)spawn + 0x44) = PS1_A(&points->pts[9]); /* PS1-layout: StgFx pad44 */
                     break;
                 default:
-                    spawn->kind = 5;
-                    spawn->f2 = 0x80;
+                    spawn->flag = 5;
+                    spawn->kind = 0x80;
                     spawn->f3 = 0x41;
-                    spawn->f38 = points->pts[point_index];
+                    spawn->pos = points->pts[point_index];
                     spawn->f0D = 1;
                     ((StgRecF8 *)actor)->slot[point_index + 1][3] = -1;
                     Sound_queue_command_at(0xA1, &points->pts[point_index]);
@@ -1760,8 +1760,8 @@ void St17_spawn_kind_07_at_selected_point(StgRec *obj, StgRec *source, s32 index
             o->f24 = (u32)o->pos.z << 0x10;
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0x14;
+                fx->flag = 1;
+                fx->kind = 0x14;
                 *((u8 *)fx + 4) = 0; /* PS1-layout: StgFx pad4 */
                 fx->f3 = 0;
                 fx->f1C = o->pos.x;
@@ -2375,12 +2375,12 @@ void Stg_fx_spawn_kind5_at_pos(void *motion_bytes) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x42;
-        fx->f38.x = ((StgMove *)motion_bytes)->pos.x;
-        fx->f38.y = ((StgMove *)motion_bytes)->pos.y;
-        fx->f38.z = ((StgMove *)motion_bytes)->pos.z;
+        fx->pos.x = ((StgMove *)motion_bytes)->pos.x;
+        fx->pos.y = ((StgMove *)motion_bytes)->pos.y;
+        fx->pos.z = ((StgMove *)motion_bytes)->pos.z;
     }
 }
 
@@ -2611,16 +2611,16 @@ void Stg_sprite_drop_end(StgRec *obj) {
 
 /* Sets fx's kind = 7, f2 = 0x80, f3 = 0x42 and f38 = obj's pos. */
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *obj, StgFx *fx) {
-    fx->kind = 7;
-    fx->f2 = 0x80;
+    fx->flag = 7;
+    fx->kind = 0x80;
     fx->f3 = 0x42;
-    fx->f38 = obj->pos;
+    fx->pos = obj->pos;
 }
 
 /* Sets fx's kind = 3, f2 = 0x83, f3 = 0, f1C = obj's pos.x, f1E = -1 and f20 = obj's pos.z. */
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *obj, StgFx *fx) {
-    fx->kind = 3;
-    fx->f2 = 0x83;
+    fx->flag = 3;
+    fx->kind = 0x83;
     fx->f3 = 0;
     fx->f1C = obj->pos.x;
     fx->f1E = -1;
@@ -3169,10 +3169,10 @@ void St17_finish_kind_07_drift_motion(StgRec *actor, s32 *unused) {
     case 0:
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 5;
-            effect->f2 = 0x80;
+            effect->flag = 5;
+            effect->kind = 0x80;
             effect->f3 = 0x41;
-            effect->f38 = ((StgMove *)actor)->pos;
+            effect->pos = ((StgMove *)actor)->pos;
             effect->f0D = 0;
         }
         actor->f09 = actor->f09 + 1;
@@ -3621,8 +3621,8 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0x85;
+        fx->flag = 1;
+        fx->kind = 0x85;
         fx->f1C = *(u16 *)&rec->pos.x;
         fx->f1E = *(u16 *)&rec->pos.y;
         fx->f20 = *(u16 *)&rec->pos.z;
@@ -3671,7 +3671,7 @@ void St17_step_twelve_frame_fade(StgFx *effect) {
     if (effect->f08 == 0) {
         effect->f14 = 0x3D48000E;
         effect->f18 = 0x2E808080;
-        effect->kind |= 2;
+        effect->flag |= 2;
         /* these two table reads are overwritten by the first step below but stay for the match: deleting them changes 26 lines */
         effect->f22 = St17_twelve_frame_fade_frame_bytes_22[0];
         effect->f23 = St17_twelve_frame_fade_frame_bytes_23[0];
@@ -3711,12 +3711,12 @@ void St17_emit_sparks_below(StgFx *emitter) {
     if ((s8)emitter->f0E % 5 == 0) {
         spark = (StgFx *)Pool_take_small_effect();
         if (spark != NULL) {
-            spark->kind = 5;
-            spark->f2 = 0x80;
+            spark->flag = 5;
+            spark->kind = 0x80;
             spark->f3 = 0x41;
             spark->f0D = 2;
-            spark->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)emitter + 0x44) /* PS1-layout */);
-            position = &spark->f38;
+            spark->pos = *PS1_P(StgPos, *(u32 *)((u8 *)emitter + 0x44) /* PS1-layout */);
+            position = &spark->pos;
             random_bits = rand();
             random_half = random_bits;
             dx = (random_half >> 2) & 0x1FF;
@@ -3760,12 +3760,12 @@ void St17_emit_sparks_negative_x(StgFx *emitter) {
     if ((s8)emitter->f0E % 5 == 0) {
         spark = (StgFx *)Pool_take_small_effect();
         if (spark != NULL) {
-            spark->kind = 5;
-            spark->f2 = 0x80;
+            spark->flag = 5;
+            spark->kind = 0x80;
             spark->f3 = 0x41;
             spark->f0D = 2;
-            spark->f38 = *PS1_P(StgPos, ((St17SparkEmitter *)emitter)->anchor);
-            position = &spark->f38; /* set before rand(): the original keeps it in a register across the call */
+            spark->pos = *PS1_P(StgPos, ((St17SparkEmitter *)emitter)->anchor);
+            position = &spark->pos; /* set before rand(): the original keeps it in a register across the call */
             random_bits = rand();
             random_half = random_bits;
             if (random_bits & 1) {
@@ -3808,12 +3808,12 @@ void St17_emit_sparks_positive_x(StgFx *emitter) {
     if ((s8)emitter->f0E % 5 == 0) {
         spark = (StgFx *)Pool_take_small_effect();
         if (spark != NULL) {
-            spark->kind = 5;
-            spark->f2 = 0x80;
+            spark->flag = 5;
+            spark->kind = 0x80;
             spark->f3 = 0x41;
             spark->f0D = 2;
-            spark->f38 = *PS1_P(StgPos, ((St17SparkEmitter *)emitter)->anchor);
-            position = &spark->f38; /* set before rand(): the original keeps it in a register across the call */
+            spark->pos = *PS1_P(StgPos, ((St17SparkEmitter *)emitter)->anchor);
+            position = &spark->pos; /* set before rand(): the original keeps it in a register across the call */
             random_bits = rand();
             random_half = random_bits;
             if (random_bits & 1) {
@@ -3855,12 +3855,12 @@ void St17_emit_sparks_negative_z(StgFx *emitter) {
     if ((s8)emitter->f0E % 5 == 0) {
         spark = (StgFx *)Pool_take_small_effect();
         if (spark != NULL) {
-            spark->kind = 5;
-            spark->f2 = 0x80;
+            spark->flag = 5;
+            spark->kind = 0x80;
             spark->f3 = 0x41;
             spark->f0D = 2;
-            spark->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)emitter + 0x44) /* PS1-layout */);
-            position = &spark->f38;
+            spark->pos = *PS1_P(StgPos, *(u32 *)((u8 *)emitter + 0x44) /* PS1-layout */);
+            position = &spark->pos;
             random_bits = rand();
             random_half = random_bits;
             dx = (random_half >> 2) & 0x1FF;
@@ -3941,7 +3941,7 @@ void St17_init_type_1A_screen_flash(StgRec *rec)
     fx->f0B = 0;
     fx->f18 = 0x2E404040;
     fx->f14 = 0x3D080029;
-    fx->f06 |= 0x20;
+    fx->mask |= 0x20;
     fx->f22 = St17_screen_flash_frame_bytes_22[fx->f0F * 2]; /* NEEDED: f0F reread for both bytes; one u8 local costs 12 lines, 476 -> 472 B (formlint) */
     fx->f23 = St17_screen_flash_frame_bytes_23[fx->f0F * 2];
     fx->f24 = 0x30;
@@ -4085,7 +4085,7 @@ void St17_activate_delayed_random_effect(StgRec *rec) {
     fx->f0D = cnt;
     if (((u32)cnt << 0x18) == 0) { /* the original tests the shifted byte (sll 24), not a masked compare */
         fx->f08 = 2;
-        fx->kind |= 2;
+        fx->flag |= 2;
         /* the redundant scene condition is kept: its plain equivalent D_800C4C50 != 7 changes eight lines */
         if ((D_800C4C50 == 5) || (D_800C4C50 != 7)) {
             ang = (u32)((rand() & 0xF) + 0x10) << 6;
@@ -4156,7 +4156,7 @@ void St17_step_sphere_effect_expansion(StgRec *record) {
     St17_draw_sphere_quads(effect, color, shade);
     if ((s8)effect->f0E == 0) {
         effect->f08 = 3;
-        effect->kind &= 0xFD;
+        effect->flag &= 0xFD;
     }
 }
 
@@ -4406,16 +4406,16 @@ void Stg_texture_spawn_set(StgRec *obj) {
     for (i = 0; i < 5; i++) {
         fx = (StgFxNode *)Pool_take_classC0_object();
         if (fx != NULL) {
-            fx->f2 = 6;
-            fx->kind = 1;
+            fx->kind = 6;
+            fx->flag = 1;
             fx->f3 = i;
             fx->f0D = 0;
             fx->f0C = 0;
             fx->f0F = 1;
             key = St17_texture_node_keys[i + base];
-            fx->f1C = Stage_hed_find_node(key);
+            fx->hed_node = Stage_hed_find_node(key);
             if (obj->f06 & 0x20) {
-                fx->f06 |= 0x20;
+                fx->mask |= 0x20;
             }
         }
     }

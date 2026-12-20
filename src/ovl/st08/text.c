@@ -1060,7 +1060,7 @@ void St08_step_scene_actor_setup(StgRec *r) {
         obj->f06 &= 0xDF;
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8011324C);
-        ((StgHdlRec *)r)->fA4 = PS1_A(D_801132EC);
+        ((StgHdlRec *)r)->script_record = PS1_A(D_801132EC);
         r->f05 = r->f05 + 1;
         /* fallthrough */
     case 1:
@@ -1086,7 +1086,7 @@ void Fade_start_task(u32);
 /* When f08 is not 0xFF it calls the handler fA4[1] with the record; when Scene_check_skip_request() is then non-zero: Fade_start_task(10), f05 = 0, f04 += 1. When f08 is 0xFF: f05 = 0, f04 += 2. Always ends with Camera_step_scene_script() and Scene_step_script_record(). */
 void St08_step_scene_script_skippable(StgRec *r) {
     if (r->f08 != 0xFF) {
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])(r);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)r)->script_record)[1])(r);
         if (Scene_check_skip_request() != 0) {
             Fade_start_task(10);
             r->f05 = 0;
@@ -1102,8 +1102,8 @@ void St08_step_scene_script_skippable(StgRec *r) {
 
 /* When f08 is not 0xFF it calls the handler fA4[1] with the record. When Fade_timer is 0 the byte at +4 is incremented. Ends with Camera_step_scene_script() and Scene_step_script_record(). */
 void Stg_scene_run_until_fade_done(StgRec *h) {
-    if (((StgHdlRec *)h)->f08 != 0xFF) {
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)h)->fA4)[1])(h);
+    if (((StgHdlRec *)h)->first_selector != 0xFF) {
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)h)->script_record)[1])(h);
     }
     if (Fade_timer == 0) {
         ((StgHdlRec *)h)->state = ((StgHdlRec *)h)->state + 1;

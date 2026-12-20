@@ -344,21 +344,21 @@ typedef struct {
     u8 pad04[4];
     u8 f08;
     u8 f09;
-    u8 f0A;
+    u8 state;
     u8 pad0B;
     u8 f0C;
     s8 f0D;
     u8 pad0E;
     s8 f0F;
-    u32 f10;      /* 0x10, the PS1 address of D_80137674 / D_801376B4 */
+    u32 reach_box;      /* 0x10, the PS1 address of D_80137674 / D_801376B4 */
     u8 pad14[4];
     u32 m[8];     /* 0x18 */
     u8 pad38[6];
-    s16 f3E;      /* 0x3E */
-    u32 f40;      /* 0x40 */
+    s16 spawn_flag;      /* 0x3E */
+    u32 colour;      /* 0x40 */
     s32 f44;      /* 0x44 */
     u32 f48;      /* 0x48 */
-    u32 f4C;      /* 0x4C */
+    u32 near_slots;      /* 0x4C */
 } St05Orb;
 PS1_LAYOUT(St05Orb, 0x50);
 
@@ -667,8 +667,8 @@ void Stg_award_a_init(StgRec *rec) {
 
     ORB->f00 |= 6;
     if (ORB->f03 == 0) {
-        h = ORB->f3E;
-        ORB->f3E = 0;
+        h = ORB->spawn_flag;
+        ORB->spawn_flag = 0;
         ORB->f44 = h;
     }
     Table_lookup_entry_stage((u8 *)ORB, (u8 *)ORB + 3);
@@ -681,10 +681,10 @@ void Stg_award_a_init(StgRec *rec) {
     ORB->m[6] = 0;
     ORB->m[7] = 0;
     RotMatrixY((s32)((u32)(s32)ORB->f0F << 6), (MATRIX *)ORB->m);
-    ORB->f40 = 0x808080;
-    ORB->f10 = PS1_A(St10_award_a_reach_box);
+    ORB->colour = 0x808080;
+    ORB->reach_box = PS1_A(St10_award_a_reach_box);
     ORB->f48 = 0;
-    ORB->f4C = 0;
+    ORB->near_slots = 0;
     ORB->f08 = ORB->f08 + 1;
 }
 
@@ -1073,8 +1073,8 @@ void Stg_award_b_init(StgRec *obj) {
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
     obj->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
-    saved = ((St05Orb *)obj)->f3E;
-    ((St05Orb *)obj)->f3E = 0;
+    saved = ((St05Orb *)obj)->spawn_flag;
+    ((St05Orb *)obj)->spawn_flag = 0;
     STG_SET_HALF_PAIR_WORD(obj->vel_x, obj->vel_y, saved);
     Table_lookup_entry_stage((u8 *)obj, &obj->f03);
     /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
@@ -1207,11 +1207,11 @@ extern u8 St10_hold_marker_f10_data[];
 /* A row of the table at St10_hold_marker_stage_rows (8 bytes, ended by a negative stage byte; PS1-layout). */
 typedef struct {
     s8 stage;   /* 0x00 */
-    u8 f1;      /* 0x01 */
-    u8 f2;      /* 0x02 */
-    u8 f3;      /* 0x03 */
-    s16 f4;     /* 0x04 */
-    s16 f6;     /* 0x06 */
+    u8 tpage_mode;      /* 0x01 */
+    u8 tpage_abr;      /* 0x02 */
+    u8 tpage_base;      /* 0x03 */
+    s16 clut_x;     /* 0x04 */
+    s16 clut_y;     /* 0x06 */
 } StgFxRow;
 PS1_LAYOUT(StgFxRow, 8);
 extern StgFxRow St10_hold_marker_stage_rows[];
@@ -1266,11 +1266,11 @@ void Stg_hold_marker_init(StgRec *obj) {
         ((StgFx *)obj)->f20 = obj->f38.z;
         if (obj->f03 != 3) {
             STG_SET_HALF_PAIR_WORD(obj->pos.x, obj->pos.y,
-                ((((u32)(s32)St10_hold_marker_stage_rows[idx].f6 << 6) | (u32)(St10_hold_marker_stage_rows[idx].f4 / 16)) << 0x10) |
-                (((u32)St10_hold_marker_stage_rows[idx].f1 << 7) | ((u32)St10_hold_marker_stage_rows[idx].f2 << 5) | St10_hold_marker_stage_rows[idx].f3));
+                ((((u32)(s32)St10_hold_marker_stage_rows[idx].clut_y << 6) | (u32)(St10_hold_marker_stage_rows[idx].clut_x / 16)) << 0x10) |
+                (((u32)St10_hold_marker_stage_rows[idx].tpage_mode << 7) | ((u32)St10_hold_marker_stage_rows[idx].tpage_abr << 5) | St10_hold_marker_stage_rows[idx].tpage_base));
         } else {
             STG_SET_HALF_PAIR_WORD(obj->pos.x, obj->pos.y,
-                ((u32)St10_hold_marker_stage_rows[idx].f1 << 7) | ((u32)St10_hold_marker_stage_rows[idx].f2 << 5) | St10_hold_marker_stage_rows[idx].f3 | 0x3EC00000);
+                ((u32)St10_hold_marker_stage_rows[idx].tpage_mode << 7) | ((u32)St10_hold_marker_stage_rows[idx].tpage_abr << 5) | St10_hold_marker_stage_rows[idx].tpage_base | 0x3EC00000);
             *(u16 *)((u8 *)obj + 0x1E) = *(u16 *)((u8 *)obj + 0x1E) - *(u16 *)((u8 *)obj + 0x24); /* PS1-layout: two lhu reads, the StgFx fields f1E/f24 are s16 */
         }
     }
@@ -1297,7 +1297,7 @@ void Stg_hold_marker_wait_interact(StgRec *h) {
      * type: 4 differing lines, size 236 -> 232 B.
      */
     if (obj->f3 == 0) {
-        sp = obj->f38;
+        sp = obj->pos;
     } else {
         sp.x = obj->f1C;
         sp.y = obj->f1E;

@@ -53,7 +53,7 @@ void Shl09_initialize_attached_effect(StgRec *rec) {
     PS1_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
     rec->fC0 = 0;
     rec->fC4 = 0;
-    ((StgHitC4 *)((u8 *)rec + 0xC4))->f4.w = 0; /* PS1-layout: the hit mask word (StgRec 0xC8) */
+    ((StgHitC4 *)((u8 *)rec + 0xC4))->hit_mask.w = 0; /* PS1-layout: the hit mask word (StgRec 0xC8) */
     rec->f00 |= 6;
     rec->f06 |= 0x20;
     Nearobj_mask_clear(rec->f0D);
@@ -119,7 +119,7 @@ void Shl09_dispatch_flying_state(StgFx *header) {
  * (RotMatrixYXZ / ScaleMatrix build it there; the transient kind uses 0x8C..0x9B otherwise). A kind type (docs/record-kinds.md, form 2). */
 typedef struct {
     STG_REC_HEAD_PREFIX
-    u8 f0F;
+    u8 frames_left;
     STG_REC_010_A
     STG_REC_048_GENERIC
     s16 f4C;
@@ -155,7 +155,7 @@ void Shl09_initialize_flying_effect(StgRec *rec) {
     PS1_RESIDUE(scale.pad);
     rec->f78 = (s32)PS1_A(Shl09_collision_bounds);
     rec->fC4 = 0;
-    ((StgHitC4 *)((u8 *)rec + 0xC4))->f4.w = 0; /* PS1-layout: the hit mask word (StgRec 0xC8) */
+    ((StgHitC4 *)((u8 *)rec + 0xC4))->hit_mask.w = 0; /* PS1-layout: the hit mask word (StgRec 0xC8) */
     rec->f00 |= 6;
     rec->f06 |= 0x20;
     pitch = Camera_get_shot_pitch();
@@ -522,8 +522,8 @@ void Shl09_spawn_flying_child(ShlSrc *src) {
 
     fx = (StgFx *)Pool_take_child_effect_slot();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = src->b2;
+        fx->flag = 1;
+        fx->kind = src->b2;
         fx->f3 = 1;
         fx->f0C = src->b1;
     }
@@ -565,8 +565,8 @@ void Shl09_spawn_forward_effect(ShlSrc *rec) {
     acc[2] = (s32)(((u32)PS1_GET_BYTES_S16(src.b + 4) << 0x10) + ((u32)out[2] << 8));
     fx = (Shl09ForwardFx *)Pool_take_child_effect_slot();
     if (fx != NULL) {
-        fx->header.kind = 1;
-        fx->header.f2 = rec->b2;
+        fx->header.flag = 1;
+        fx->header.kind = rec->b2;
         fx->header.f3 = 2;
         fx->header.f0C = rec->b1;
         hw = PS1_GET_WORD_HI_S16(acc[0]);

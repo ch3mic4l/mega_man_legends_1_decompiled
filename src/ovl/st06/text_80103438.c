@@ -44,20 +44,20 @@ void St06_step_intro(StgRec *rec) {
         if (Cd_is_reading()) {
             rec->state |= 1;
             Hud_rows_clear();
-            ((StgHdlRec *)rec)->f0C = 0;
+            ((StgHdlRec *)rec)->countdown = 0;
             rec->f04++;
         }
         break;
     case 3: /* The row handler word at +0x0C counts up to 32 here. */
-        ((StgHdlRec *)rec)->f0C += 1u;
-        if (((StgHdlRec *)rec)->f0C == 0x20) {
+        ((StgHdlRec *)rec)->countdown += 1u;
+        if (((StgHdlRec *)rec)->countdown == 0x20) {
             rec->f04++;
             ((PL_WORK *)Player_work)->f00 ^= 2;
             Scene_spawn_record(St06_intro_delayed_spawn_record);
         }
         break;
     case 4:
-        if (((StgHdlRec *)rec)->f08 == 0xFF) {
+        if (((StgHdlRec *)rec)->first_selector == 0xFF) {
             rec->f04++;
         } else if (Scene_check_skip_request() && rec->state == 1 && !Fade_timer && !D_80098788) {
             Fade_start_task(10);
@@ -124,7 +124,7 @@ void St06_setup_scene_with_cd_loads(StgRec *r) {
         r->state = 0x80;
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(St06_cd_load_scene_camera_commands);
-        h->fA4 = PS1_A(St06_cd_load_scene_cues);
+        h->script_record = PS1_A(St06_cd_load_scene_cues);
         Scene_spawn_record(St06_cd_load_scene_spawn_record);
         D_800BBA90[0] = St06_cd_load_scene_layer0_init[0];
         *(u16 *)D_800BBAB0 = *(u16 *)(St06_cd_load_scene_layer0_init + 2);
@@ -147,7 +147,7 @@ void St06_setup_scene_with_cd_loads(StgRec *r) {
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(St06_cd_load_scene_after_load_camera_commands);
             next = r->f04 + 1; /* read before the fA4 store, as the original does; the plain increment after the stores loads f04 later (3 lines differ) */
-            h->fA4 = PS1_A(St06_cd_load_scene_after_load_cues);
+            h->script_record = PS1_A(St06_cd_load_scene_after_load_cues);
             r->f05 = 0;
             r->state = r->state & 1;
             r->f04 = next;
@@ -170,7 +170,7 @@ void Stg_run_scene_script(StgRec *r) {
     if (r->f08 == 0xFF) {
         code = 0x14;
     } else {
-        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])((StgHdlRec *)r);
+        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->script_record)[1])((StgHdlRec *)r);
         if (Scene_check_skip_request() == 0 && r->state != 1) {
             goto skip_reset;
         }
@@ -1290,11 +1290,11 @@ void St06_select_scene_script_by_flag_629(StgRec *r) {
     Camera_init_scene_motion(0, 0, 0);
     if (Sce_flag_test(0x629U) != 0) {
         D_800BC7F0 = PS1_A(&St06_flag_629_set_camera_commands);
-        ((StgHdlRec *)r)->fA4 = PS1_A(&St06_flag_629_set_scene_cues);
+        ((StgHdlRec *)r)->script_record = PS1_A(&St06_flag_629_set_scene_cues);
         Sce_flag_select_in_group(0x2E1);
     } else {
         D_800BC7F0 = PS1_A(&St06_flag_629_clear_camera_commands);
-        ((StgHdlRec *)r)->fA4 = PS1_A(&St06_flag_629_clear_scene_cues);
+        ((StgHdlRec *)r)->script_record = PS1_A(&St06_flag_629_clear_scene_cues);
     }
     r->f0B = 0;
     r->state = 0;
@@ -1306,7 +1306,7 @@ void St06_select_scene_script_by_flag_629(StgRec *r) {
 
 /* Unless f08 (+0x08) is 0xFF, calls the handler stored as word 1 of the table at fA4 (+0xA4) with the record. */
 void Stg_run_row_handler_b(StgHdlRec *h) {
-    if (h->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
+    if (h->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, h->script_record)[1])(h);
     }
 }

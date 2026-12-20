@@ -49,7 +49,7 @@ void Shl08_initialize_homing_shot(StgRec *rec) {
 
     rec->f78 = PS1_A(Shl08_collision_bounds);
     rec->fC4 = 0;
-    ((StgHitC4 *)((u8 *)rec + 0xC4))->f4.w = 0; /* PS1-layout: the hit mask word (StgRec 0xC8) */
+    ((StgHitC4 *)((u8 *)rec + 0xC4))->hit_mask.w = 0; /* PS1-layout: the hit mask word (StgRec 0xC8) */
     rec->f00 |= 6;
     rec->f06 |= 0x20;
     pitch = Camera_get_shot_pitch();
@@ -217,14 +217,14 @@ void Shl08_spawn_impact(ShlSrc *src) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 2;
         fx->f0D = Shl08_impact_variants[D_800B56E4];
         fx->f0E = 1;
-        fx->f38.x = src->h14;
-        fx->f38.y = src->h16;
-        fx->f38.z = src->h18;
+        fx->pos.x = src->h14;
+        fx->pos.y = src->h16;
+        fx->pos.z = src->h18;
     }
 }
 

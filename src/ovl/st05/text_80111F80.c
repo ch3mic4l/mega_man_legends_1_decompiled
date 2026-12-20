@@ -156,8 +156,8 @@ typedef struct {
     u16 cur;        /* 0x00 */
     u16 prev;       /* 0x02, also the global St05_cue_cursor_a_previous */
     s16 idx;        /* 0x04, also the global St05_cue_cursor_a_index */
-    u16 f06;        /* 0x06 */
-    u16 f08;        /* 0x08 */
+    u16 cur2;        /* 0x06 */
+    u16 prev2;        /* 0x08 */
     s16 idx2;       /* 0x0A */
     u32 tab;        /* 0x0C PS1 address of a s16 table, also the global St05_cue_cursor_a_table */
     u32 tab2;       /* 0x10 PS1 address of a u16 table */
@@ -387,11 +387,11 @@ void St05_step_raid_actor_animation_13(StgRec *arg0);
 extern u32 St05_objcall_counter_object_handlers[];
 s32 Record_height_probe(u8 *);
 typedef struct {
-    u16 f00;
-    s32 f04;
-    u16 f08;
-    u16 f0A;
-    u16 f0C;
+    u16 speed_tick;
+    s32 vertical_speed;
+    u16 ramp;
+    u16 ramp_step;
+    u16 ramp_ticks;
 } StgCnt;
 PS1_LAYOUT(StgCnt, 0x10);
 typedef void StgFnS(StgRec *, StgRec *, StgCnt *);
@@ -1060,22 +1060,22 @@ typedef struct {
     u16 f8;         /* 0x08: or-ed into the shadow record's word g */
     u16 fA;         /* 0x0A */
     P8 pos;         /* 0x0C */
-    u32 f14;        /* 0x14 */
+    u32 near_handle;        /* 0x14 */
     u32 f18;        /* 0x18 */
     u8 pad1C[0x18];
     u32 comp;       /* 0x34, address of the companion object made by the set-up Stg_init_actor_companion (PS1_P) */
-    u32 f38;        /* 0x38, address of a 0x14-byte table entry */
-    u32 f3C;        /* 0x3C, address of a 0x14-byte table entry */
+    u32 first_row;        /* 0x38, address of a 0x14-byte table entry */
+    u32 second_row;        /* 0x3C, address of a 0x14-byte table entry */
     u16 f40;        /* 0x40 */
     u16 f42;        /* 0x42 */
     u16 f44;        /* 0x44 */
     u8 pad46[2];
     u8 f48;         /* 0x48 */
     u8 f49;         /* 0x49 */
-    u8 f4A;         /* 0x4A */
+    u8 walk_direction;         /* 0x4A */
     u8 f4B;         /* 0x4B */
     u16 f4C;        /* 0x4C */
-    u16 f4E;        /* 0x4E */
+    u16 travel_angle;        /* 0x4E */
     u16 f50;        /* 0x50 */
     u16 f52;        /* 0x52 */
     u32 f54;        /* 0x54 */
@@ -1113,9 +1113,9 @@ void St05_step_paired_actor_frame(ObjHdr *h) {
     }
     sub->f48 = 0;
     if (sub->flags & 0x100) {
-        sub->f4E = (sub->f4E + ((-obj->vel_x) >> 2)) & 0xFFF; /* NEEDED: `obj->vel_x` reread x2: one cached local changes 17 differing lines, size 576 -> 588 B */
+        sub->travel_angle = (sub->travel_angle + ((-obj->vel_x) >> 2)) & 0xFFF; /* NEEDED: `obj->vel_x` reread x2: one cached local changes 17 differing lines, size 576 -> 588 B */
     } else {
-        sub->f4E = (sub->f4E + (obj->vel_x >> 2)) & 0xFFF;
+        sub->travel_angle = (sub->travel_angle + (obj->vel_x >> 2)) & 0xFFF;
     }
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x138)) = *(u16 *)((u8 *)sub + 0x4E); /* PS1-layout: NEEDED; typed f4E makes ST05 four bytes short (subrec84). */
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x148)) = *(u16 *)((u8 *)sub + 0x4E) * 2; /* PS1-layout: same codegen constraint. */
@@ -1128,7 +1128,7 @@ void St05_step_paired_actor_frame(ObjHdr *h) {
         sub->pos.b -= 0x40;
         Nearobj_append_single((u8 *)&sub->pos, 0xC8, 0, 0x8000, ((u8 *)obj)[1], (u8 *)sub + 0x14 /* PS1-layout */, sub->f8 | 0x4880000, 0x800000, 0);
     }
-    sub->f14 = 0;
+    sub->near_handle = 0;
 }
 
 u8 *Pool_take_class60_actor(void);
@@ -1219,19 +1219,19 @@ void Stg_init_actor_companion(StgRec *obj) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
     STG_SET_HALF_PAIR(sub->f8, sub->fA, 0, 0);
-    sub->f14 = 0;
+    sub->near_handle = 0;
     sub->f18 = 0;
     sub->flags |= 6;
     Chase_init((u8 *)sub + 0x24, PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xF], -0x200); /* PS1-layout */
     if (!(sub->flags & 0x200)) {
-        sub->f38 = St05_route_walk_rows[obj->f03] + St05_route_walk_first_rows[obj->f03] * 0x14;
-        sub->f3C = St05_route_walk_rows[obj->f03] + St05_route_walk_second_rows[obj->f03] * 0x14;
+        sub->first_row = St05_route_walk_rows[obj->f03] + St05_route_walk_first_rows[obj->f03] * 0x14;
+        sub->second_row = St05_route_walk_rows[obj->f03] + St05_route_walk_second_rows[obj->f03] * 0x14;
         sub->f49 = 3;
         /* f38 read twice: caching it in a local gives 14 differing lines (1152 -> 1148 B) (formlint) */
-        sub->f40 = PS1_P(u16, sub->f38)[2];
+        sub->f40 = PS1_P(u16, sub->first_row)[2];
         sub->f42 = 0;
-        sub->f44 = PS1_P(u16, sub->f38)[3];
-        sub->f4A = St05_route_walk_start_directions[obj->f03];
+        sub->f44 = PS1_P(u16, sub->first_row)[3];
+        sub->walk_direction = St05_route_walk_start_directions[obj->f03];
         St05_paired_companions[obj->f03] = sub->comp;
         St05_paired_actors[obj->f03] = PS1_A(obj);
         St05_pair_check_delay = 0;
@@ -1247,7 +1247,7 @@ void Stg_init_actor_companion(StgRec *obj) {
         }
     }
     sub->f4C = 0;
-    sub->f4E = 0;
+    sub->travel_angle = 0;
     sub->f48 = 0;
     sub->f52 = 0;
     sub->f54 = 0x140;

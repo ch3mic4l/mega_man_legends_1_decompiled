@@ -444,10 +444,10 @@ void St09_step_actor_impact_lunge(StgRec *actor) {
         if (Contact_move_actor((u8 *)actor) != 0) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 2;
-                *(Bytes8 *)&fx->f38 = *(Bytes8 *)&actor->f180[0];
+                *(Bytes8 *)&fx->pos = *(Bytes8 *)&actor->f180[0];
             }
             sub->flags |= 9;
         }
@@ -497,10 +497,10 @@ void St09_chase_player_then_spawn_fx(StgRec *r) {
             if (sub->timer < 0) {
                 obj = (StgFx *)Pool_take_small_effect();
                 if (obj != NULL) {
-                    obj->kind = 5;
-                    obj->f2 = 0x80;
+                    obj->flag = 5;
+                    obj->kind = 0x80;
                     obj->f3 = 2;
-                    *(Bytes8 *)&obj->f38 = *(Bytes8 *)&r->f180[0];
+                    *(Bytes8 *)&obj->pos = *(Bytes8 *)&r->f180[0];
                 }
                 sub->flags |= 9;
                 return;
@@ -605,10 +605,10 @@ void St09_spawn_fx_and_finish(StgRec *r) {
     r->f350 = 0;
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 2;
-        *(Bytes8 *)&fx->f38 = *(Bytes8 *)&r->f180[0];
+        *(Bytes8 *)&fx->pos = *(Bytes8 *)&r->f180[0];
     }
     r->sub.flags |= 1;
 }
@@ -1079,10 +1079,10 @@ void Stg_actor_with_children_defeat(StgRec *r) {
         r->accel_y = 3;
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
+            fx->flag = 5;
+            fx->kind = 0x80;
             fx->f3 = 0x41;
-            fx->f38 = *(StgPos *)&r->f180[0];
+            fx->pos = *(StgPos *)&r->f180[0];
         }
         *(s8 *)((u8 *)r + 0xFB) = -1; /* PS1-layout: the top byte of fF8 */
         r->f330 = 0;
@@ -1097,10 +1097,10 @@ void Stg_actor_with_children_defeat(StgRec *r) {
             r->f0F |= 4;
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0x40;
-                fx->f38 = *(StgPos *)&r->f180[1];
+                fx->pos = *(StgPos *)&r->f180[1];
             }
             Stage_pickup_drop_first(r, r->f180);
             if (!(r->f0F & 0x42)) {
@@ -1423,8 +1423,8 @@ void Stg_step_husband_scene_approach(StgRec *r) {
         if (s->timer == 0 || --s->timer == 0) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 3;
-                fx->f2 = 0x83;
+                fx->flag = 3;
+                fx->kind = 0x83;
                 fx->f3 = 0;
                 St09_husband_effect_pos[0] = r->pos;
                 St09_husband_effect_fix[0] = ((StgMove *)r)->fix;
@@ -1603,10 +1603,10 @@ void Stg_kind_actor_update(u8 *hdr) {
         if (tail->death_timer < 0) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0x41;
-                fx->f38 = rec->pos;
+                fx->pos = rec->pos;
             }
             Pool_defer_class20_free((u8 *)rec);
             Stage_pickup_drop_first(rec, rec->f180);
@@ -1896,14 +1896,14 @@ void Stg_kind_actor_fall(StgRec *rec) {
             rec->accel_y = 0x40;
             rec->f56 &= 0xFFF;
         }
-        s->f4 = 0x10;
+        s->timer = 0x10;
         s->f6 = 0;
         s->f8 = 0;
         s->flags &= 0xFFD7;
         /* fall through */
     case 2:
-        s->f4 -= 1;
-        if (s->f4 < 0) {
+        s->timer -= 1;
+        if (s->timer < 0) {
             rec->state = 1;
             rec->vel_x = 0x88;
             rec->vel_y = -0xF0;
@@ -1929,7 +1929,7 @@ void Stg_kind_actor_fall(StgRec *rec) {
             rec->vel_x = 0xF0;
             rec->vel_y = 0;
             rec->accel_y = 0;
-            s->f4 = 2;
+            s->timer = 2;
         } else {
             s->flags |= 9;
         }
@@ -2191,14 +2191,14 @@ void Stg_interactive_object_setup(StgRec *rec) {
     rec->f74 = 0;
     rec->f308 = 0;
     *sum = rec->pos;
-    box->f0 = -0x30;
-    box->f2 = -0x48;
+    box->x = -0x30;
+    box->y = -0x48;
     box->f6 = 0x48;
     rec->f31C = 0;
     STG_SET_HALF_PAIR(rec->f30C, rec->f30E, 0, 0x888);
     rec->f30A = 0;
     Chase_init((u8 *)rec + 0x328 /* PS1-layout */, 0, -0x60);
-    Stg_turn_offset_by_heading(&turned, rec->f56, box->f0, box->f2, (s16)rec->f31C);
+    Stg_turn_offset_by_heading(&turned, rec->f56, box->x, box->y, (s16)rec->f31C);
     *sum = turned;
     sum->x += rec->pos.x;
     sum->y += rec->pos.y;

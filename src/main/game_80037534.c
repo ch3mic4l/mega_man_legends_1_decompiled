@@ -215,17 +215,17 @@ void Stage_idx_debris(s32 bits1, s32 bits2, s32 rec) {
         for (i = 0; i < count1; i++) {
             piece = (StgFx *)Pool_take_small_effect();
             if (piece != 0) {
-                piece->kind = 5;
-                piece->f2 = 0x80;
+                piece->flag = 5;
+                piece->kind = 0x80;
                 piece->f3 = 2;
                 rnd = rand();
                 theta = i * step_a - (rnd & 0x1F);
                 if (count1 == 1) {
                     radius = 0;
                 }
-                piece->f38.x = pos.x + ((u32)(rcos(theta) * radius) >> 12);
-                piece->f38.y = pos.y - ((u32)((((rnd & 0xFF) + ((rnd >> 7) & 0xFF)) - 0x100) * (scatter >> 1)) >> 8);
-                piece->f38.z = pos.z + ((u32)(rsin(theta) * radius) >> 12);
+                piece->pos.x = pos.x + ((u32)(rcos(theta) * radius) >> 12);
+                piece->pos.y = pos.y - ((u32)((((rnd & 0xFF) + ((rnd >> 7) & 0xFF)) - 0x100) * (scatter >> 1)) >> 8);
+                piece->pos.z = pos.z + ((u32)(rsin(theta) * radius) >> 12);
             }
         }
     }
@@ -233,8 +233,8 @@ void Stage_idx_debris(s32 bits1, s32 bits2, s32 rec) {
         for (i = 0; i < count2; i++) {
             piece = (StgFx *)Pool_take_small_effect();
             if (piece != 0) {
-                piece->f2 = 0x83;
-                piece->kind = 1;
+                piece->kind = 0x83;
+                piece->flag = 1;
                 piece->f3 = 2;
                 rnd = rand();
                 theta = i * step_b - (rnd & 0x1F);
@@ -557,45 +557,45 @@ void Camera_scene_reset(void) {
     s32 x, y, z;
     s32 i;
 
-    Memory_range_zero(cam, &cam->fE0);
+    Memory_range_zero(cam, &cam->followObj);
     cam->f00 = 1;
     x = Player_work_pos[0];
     y = D_800B51C6[0];
     z = D_800B51C8[0];
     cam->distance = 0x200;
-    cam->f24 = 0x200;
+    cam->moveStartDistance = 0x200;
     cam->followDistance = 0x200;
-    cam->f44 = 0x30;
-    cam->f2C = 0x30;
-    cam->cameraDistance = 0x30;
+    cam->destinationPitch = 0x30;
+    cam->moveStartPitch = 0x30;
+    cam->pitch = 0x30;
     cam->height = 0x96;
     cam->mode = 0;
-    cam->f02 = 0;
+    cam->blendWeight = 0;
     cam->f03 = 0;
-    PS1_SET_BYTE_QUAD_WORD(cam->f04, cam->follow_state, cam->lock, cam->f07, 0);
+    PS1_SET_BYTE_QUAD_WORD(cam->f04, cam->follow_state, cam->lock, cam->homeLift, 0);
     PS1_SET_BYTE_QUAD_WORD(cam->state, cam->transition, cam->ticks, cam->f0B, 0);
     cam->f18 = 0;
-    cam->f20 = 0;
-    cam->f1C = 0;
+    cam->pitchOffset = 0;
+    cam->headingOffset = 0;
     cam->goal = 0;
     cam->yaw = 0;
     cam->heading = 0;
-    cam->fE0 = 0;
+    cam->followObj = 0;
     cam->target.w[0] = x;
     cam->position.w[0] = x;
     cam->home.w[0] = x;
-    cam->f98 = x;
+    cam->probeX = x;
     cam->target.w[1] = y;
     cam->position.w[1] = y;
     cam->home.w[1] = y;
-    cam->f9C = y;
+    cam->probeY = y;
     cam->target.w[2] = z;
     cam->position.w[2] = z;
     cam->home.w[2] = z;
-    cam->fA0 = z;
+    cam->probeZ = z;
     cam->follow_state = 0;
     cam->lock = 0;
-    cam->f07 = 0;
+    cam->homeLift = 0;
     cam->f04 = 1;
     cam->ticks = -1;
     Camera_follow_frames = 0;
@@ -625,7 +625,7 @@ void Camera_scene_reset(void) {
     Camera_distance_blend_active = 1;
     Camera_distance_blend_frames = 1;
     Camera_distance_blend_target = 0x4B0;
-    Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
+    Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->pitch);
     Camera_replace_queued_command(PS1_A(Camera_initial_command));
     Camera_distances_reset();
 }
@@ -652,7 +652,7 @@ s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
     cam->home.w[1] = D_800B51C6[0] - cam->height;            \
     cam->home.w[2] = D_800B51C8[0]
 /* the followed object's motion block (pos +0x14, rot +0x54), its address read again at each use (the asm's) */
-#define CAM_TARGET() PS1_P(StgMove, cam->fE0)
+#define CAM_TARGET() PS1_P(StgMove, cam->followObj)
 #define CAM_FOLLOW_TARGET()                                  \
     cam->home.w[0] = CAM_TARGET()->pos.x;                    \
     cam->home.w[1] = CAM_TARGET()->pos.y - cam->height;      \
@@ -695,7 +695,7 @@ void Camera_scene_step(void) {
     switch (Camera_work.follow_state) {
     case 0:
         if (cam->ticks >= 0) {
-            if (Scene_work.f00 == 0) {
+            if (Scene_work.active == 0) {
                 if (PS1_GET_HALF_PAIR_WORD(Player_work_pos[0], D_800B51C6[0]) != PS1_GET_HALF_PAIR_WORD(Player_work_pos2[0], Player_work_pos2[1]) || D_800B51C8[0] != D_800B51E0[0]) {
                     cam->target.w[0] = Player_work_pos[0];
                     cam->target.w[1] = D_800B51C6[0] - cam->height;
@@ -710,8 +710,8 @@ void Camera_scene_step(void) {
                 fade = cam->ticks;
                 other = 0x40 - fade;
                 /* Reread distance/f44: caching misses by 80/68 lines (formlint); preserves the asm loads and allocation. */
-                cam->followDistance = (cam->f24 * fade + cam->distance * other) >> 6;
-                cam->cameraDistance = (cam->f2C * fade + cam->f44 * other) >> 6;
+                cam->followDistance = (cam->moveStartDistance * fade + cam->distance * other) >> 6;
+                cam->pitch = (cam->moveStartPitch * fade + cam->destinationPitch * other) >> 6;
                 cam->home.w[1] = (cam->position.w[1] * fade + cam->target.w[1] * other) >> 6;
                 /* Reread state: caching misses by 9 lines (formlint). */
                 if (cam->state == 3) {
@@ -725,7 +725,7 @@ void Camera_scene_step(void) {
             } else {
                 cam->ticks = -1;
                 cam->followDistance = cam->distance;
-                cam->cameraDistance = cam->f44;
+                cam->pitch = cam->destinationPitch;
                 cam->home.w[1] = cam->target.w[1];
                 if (cam->state == 3) {
                     cam->heading = D_800B5206[0] + 0x800;
@@ -771,7 +771,7 @@ void Camera_scene_step(void) {
                     cam->heading = Camera_yaw_limit(D_800B5206[0] + 0x800, Camera_turn_rate, 0x200);
                 }
                 if (Player_camera_probe_mode[0] == 1) {
-                    PS1_SET_CAMERA_PROBE(Camera_probe_origin, D_80098662, D_80098664, cam->f98, cam->f9C, cam->fA0);
+                    PS1_SET_CAMERA_PROBE(Camera_probe_origin, D_80098662, D_80098664, cam->probeX, cam->probeY, cam->probeZ);
                     if (Map_probe_move_blocked(PS1_P(u8, PS1_A(&Camera_probe_origin)), PS1_P(u8, PS1_A(&Camera_probe_origin)), Camera_probe_vector, 0xFFFF) == 0) {
                         Camera_distance_hold = 0x3C;
                         Camera_follow_distance += 0xA;
@@ -805,7 +805,7 @@ void Camera_scene_step(void) {
             cam->follow_state = 3;
         }
         /* Reread fE0: caching misses by 84 lines, 2616 -> 2624 B (formlint); keep the asm target loads. */
-        if (cam->fE0 != 0) {
+        if (cam->followObj != 0) {
             CAM_FOLLOW_TARGET();
             cam->heading = CAM_TARGET()->rot.y + 0x800;
         }
@@ -815,7 +815,7 @@ void Camera_scene_step(void) {
             cam->follow_state = 5;
             goto follow;
         }
-        if (cam->fE0 != 0) {
+        if (cam->followObj != 0) {
             CAM_FOLLOW_TARGET();
         }
         break;
@@ -857,13 +857,13 @@ void Camera_scene_step(void) {
         break;
     }
     total = 0x100 - cam->f03;
-    fade = cam->f02;
+    fade = cam->blendWeight;
     rest = total - fade;
     if (fade != 0) {
         s32 near, far;
         gap = cam->heading;
         /* Reread f34: caching misses by 39 lines (formlint); the short-way allocation follows the asm. */
-        other = cam->f34;
+        other = cam->blendYaw;
         near = other - gap;
         if (gap < other) {
             far = other - 0x1000;
@@ -881,12 +881,12 @@ void Camera_scene_step(void) {
         }
         {
         s32 px, py, pz, dist, yaw, tilt;
-        px = (cam->f78.w[0] * rest + cam->home.w[0] * fade) / total;
-        py = (cam->f78.w[1] * rest + cam->home.w[1] * fade) / total;
-        dist = (cam->f30 * rest + cam->followDistance * fade) / total;
-        yaw = (cam->f34 * rest + gap * fade) / total;
-        tilt = (cam->f38 * rest + cam->cameraDistance * fade) / total;
-        pz = (cam->f78.w[2] * rest + cam->home.w[2] * fade) / total;
+        px = (cam->blendPosition.w[0] * rest + cam->home.w[0] * fade) / total;
+        py = (cam->blendPosition.w[1] * rest + cam->home.w[1] * fade) / total;
+        dist = (cam->blendDistance * rest + cam->followDistance * fade) / total;
+        yaw = (cam->blendYaw * rest + gap * fade) / total;
+        tilt = (cam->blendPitch * rest + cam->pitch * fade) / total;
+        pz = (cam->blendPosition.w[2] * rest + cam->home.w[2] * fade) / total;
         vec[0] = px;
         vec[1] = py;
         vec[2] = pz;
@@ -895,13 +895,13 @@ void Camera_scene_step(void) {
         }
         return;
     }
-    cam->home.w[1] = cam->home.w[1] - cam->f07;
-    Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading + cam->f1C, cam->cameraDistance + cam->f20);
-    if (cam->f07 != 0) {
-        if (cam->f07 < 0xA) {
-            cam->f07 = 0;
+    cam->home.w[1] = cam->home.w[1] - cam->homeLift;
+    Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading + cam->headingOffset, cam->pitch + cam->pitchOffset);
+    if (cam->homeLift != 0) {
+        if (cam->homeLift < 0xA) {
+            cam->homeLift = 0;
         } else {
-            cam->f07 = cam->f07 - 0xA;
+            cam->homeLift = cam->homeLift - 0xA;
         }
     }
 }
@@ -953,17 +953,17 @@ void Camera_step_behind_player(void) {
             break;
         }
     }
-    camera->home.w[1] -= camera->f07; /* subtract shake from the aim height */
+    camera->home.w[1] -= camera->homeLift; /* subtract shake from the aim height */
     PS1_RAM_REF(u8, Camera_shot_pitch_enabled[0]) = 1;
     Camera_build_orbit_matrix((s32 *)((u8 *)camera + 0x48) /* PS1-layout: target */,
                   camera->followDistance /* distance */,
                   camera->heading /* heading */,
-                  camera->cameraDistance /* pitch */);
-    if (camera->f07 != 0) {
-        if (camera->f07 < 10) {
-            camera->f07 = 0;
+                  camera->pitch /* pitch */);
+    if (camera->homeLift != 0) {
+        if (camera->homeLift < 10) {
+            camera->homeLift = 0;
         } else {
-            camera->f07 -= 10;
+            camera->homeLift -= 10;
         }
     }
 }
@@ -1010,12 +1010,12 @@ void Camera_reset_aim_view(void) {
         s32 heading;
 
         camera->ticks = 0x40 - camera->ticks;
-        camera->f24 = camera->followDistance;
-        camera->f2C = camera->cameraDistance;
+        camera->moveStartDistance = camera->followDistance;
+        camera->moveStartPitch = camera->pitch;
         /* NEEDED: caching the two home copies gives 48 differing lines, 316 -> 360 B. */
         camera->position = camera->home;
         camera->distance = 0x200;
-        camera->f44 = 0x30;
+        camera->destinationPitch = 0x30;
         camera->target = camera->home;
         camera->height = 0x96;
         camera->target.w[1] = D_800B51C6[0] - 0x96; /* through D_800A39E0 (as in Camera_set_aim_pitch): the copy above must stay ahead of it */
@@ -1026,7 +1026,7 @@ void Camera_reset_aim_view(void) {
         camera->yaw = heading;
         return;
     }
-    camera->cameraDistance = 0x30;
+    camera->pitch = 0x30;
     camera->followDistance = 0x200;
     camera->ticks = 0;
 }
@@ -1049,17 +1049,17 @@ void Camera_set_aim_pitch(s32 pitch, s32 unused) {
     CameraWork *camera = &Camera_work;
     s32 heading;
     if (camera->lock != 0) {
-        camera->cameraDistance = pitch;
+        camera->pitch = pitch;
     } else if ((u8)camera->mode == 0) {
         if (camera->state == 0) {
             camera->ticks = 0x40;
             Camera_follow_distance = 0x200;
-            camera->f24 = camera->followDistance;
-            camera->f2C = camera->cameraDistance;
+            camera->moveStartDistance = camera->followDistance;
+            camera->moveStartPitch = camera->pitch;
             /* NEEDED: caching camera->home differs by 61 lines, 440 -> 484 B. */
             camera->position = camera->home;
             camera->distance = 0x190;
-            camera->f44 = pitch;
+            camera->destinationPitch = pitch;
             camera->target = camera->home;
             camera->height = 0xD2;
             camera->target.w[1] = D_800B51C6[0] - 0xD2; /* through D_800A39E0: the copy above must stay ahead of it */
@@ -1069,8 +1069,8 @@ void Camera_set_aim_pitch(s32 pitch, s32 unused) {
             camera->goal = heading;
             camera->yaw = heading;
         } else if (camera->state == 3) {
-            camera->cameraDistance = pitch;
-            camera->f44 = pitch;
+            camera->pitch = pitch;
+            camera->destinationPitch = pitch;
             if (camera->ticks <= 0) {
                 camera->home.w[0] = Player_work_pos[0];
                 camera->home.w[1] = D_800B51C6[0] - camera->height;
@@ -1364,14 +1364,14 @@ void Camera_start_player(void) {
     Camera_follow_distance = 0x200;
     camera->height = 0x96;
     camera->distance = 0x200;
-    camera->f44 = 0x30;
+    camera->destinationPitch = 0x30;
     camera->transition = -4;
-    camera->f24 = camera->followDistance;
+    camera->moveStartDistance = camera->followDistance;
     cur = camera->heading & 0xFFF;
     camera->target.w[0] = Player_work_pos[0];
     Player_camera_probe_mode[0] = 0;
     camera->yaw = cur;
-    camera->f2C = camera->cameraDistance;
+    camera->moveStartPitch = camera->pitch;
     camera->target.w[1] = D_800B51C6[0] - 0x96;
     camera->target.w[2] = D_800B51C8[0];
     yaw = (D_800B5206[0] + 0x800) & 0xFFF;
@@ -1424,14 +1424,14 @@ void Camera_move_start(s32 *target, s32 dist, s32 yaw, s32 pitch) {
     Camera_work.position = Camera_work.home;
     Camera_follow_distance = 0x200;
     Player_camera_probe_mode[0] = 0;
-    Camera_work.f24 = Camera_work.followDistance;
+    Camera_work.moveStartDistance = Camera_work.followDistance;
     Camera_work.yaw = Camera_work.heading & 0xFFF;
-    Camera_work.f2C = Camera_work.cameraDistance;
+    Camera_work.moveStartPitch = Camera_work.pitch;
     Camera_work.target = *(Vec16 *)target;
     cur = Camera_work.yaw;
     Camera_work.distance = dist;
     Camera_work.goal = yaw;
-    Camera_work.f44 = pitch;
+    Camera_work.destinationPitch = pitch;
     Camera_work.transition = -4;
     if (yaw < cur) {
         s32 d = cur - yaw;
@@ -1561,14 +1561,14 @@ void Camera_reset_behind_player(void) {
     Camera_follow_distance = 0x200;
     camera->height = 0x96;
     camera->distance = 0x200;
-    camera->f44 = 0x30;
+    camera->destinationPitch = 0x30;
     camera->transition = -4;
-    camera->f24 = Camera_orbit_distance;
+    camera->moveStartDistance = Camera_orbit_distance;
     current = Camera_orbit_yaw & 0xFFF;
     camera->target.w[0] = Player_work_pos[0];
     Player_camera_probe_mode[0] = 0;
     camera->yaw = current;
-    camera->f2C = Camera_orbit_pitch;
+    camera->moveStartPitch = Camera_orbit_pitch;
     camera->target.w[1] = D_800B51C6[0] - 0x96;
     camera->target.w[2] = D_800B51C8[0];
     goal = (D_800B5206[0] + 0x800) & 0xFFF;

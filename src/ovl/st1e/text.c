@@ -481,7 +481,7 @@ void Ending_cue_16_set_actor_modes(TitleCtl *ctl) {
     StgRec *actor;
     StgRec *last_actor;
 
-    if (ctl->f10 == 0) {
+    if (ctl->record_frames == 0) {
         Stg_request_entry(1);
         /* the flag bytes are viewed as s8, as in Ending_cue_07_place_actor */
         *PS1_P(s8, ctl->slots[4]) &= ~2;
@@ -509,7 +509,7 @@ void Ending_cue_16_set_actor_modes(TitleCtl *ctl) {
         last_actor->state = 0;
         last_actor->f00 |= 2;
     }
-    if (ctl->f10 == 0x78) {
+    if (ctl->record_frames == 0x78) {
         actor = PS1_P(StgRec, ctl->slots[1]);
         actor->state = 3;
     }
@@ -690,10 +690,10 @@ void Ending_step_script_close(StgRec *rec) {
         if (Cd_is_reading() != 0) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0x22;
+                fx->flag = 1;
+                fx->kind = 0x22;
                 fx->f3 = 0;
-                fx->f06 |= 0x20;
+                fx->mask |= 0x20;
             }
             Fade_start_task(2);
             rec->f05++;
@@ -760,8 +760,8 @@ void Stg_start_scene_script(TitleCtl *ctl) { /* ctl is unused; Stg_step_scene_co
  * callback table at fA4 on this record. Used by the scene controller; no direct writes.
  * The callback family has copies outside this pool. */
 void Stg_run_row_handler(StgHdlRec *rec) {
-    if (rec->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, rec->fA4)[1])(rec);
+    if (rec->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, rec->script_record)[1])(rec);
     }
 }
 
@@ -789,12 +789,12 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
         return;
     case 1:
         if (Cd_is_reading() != 0) {
-            ctl->f0C = 0x1E;
+            ctl->countdown = 0x1E;
             ctl->state++;
         }
         return;
     case 2:
-        if (--ctl->f0C == 0) {
+        if (--ctl->countdown == 0) {
             Fade_start_task(2);
             ctl->state++;
         }
@@ -804,7 +804,7 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
         ctl->state++;
         /* fall through */
     case 4:
-        if (Fade_timer == 0 && *PS1_P(u8, ctl->fA4) == 0xFF) {
+        if (Fade_timer == 0 && *PS1_P(u8, ctl->script_record) == 0xFF) {
             Fade_start_task(0xB);
             ctl->state++;
         }
@@ -824,7 +824,7 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
             D_800C356D = 0;
             D_800C3571 = 0xFF;
             D_800C3570 = 0xFF;
-            ctl->f00 = 0;
+            ctl->active = 0;
             Cd_enqueue_2(0, 1, 0);
             ((PL_WORK *)Player_work)->f00 |= 1;
             Actor_work_clear(Player_work);
@@ -1285,9 +1285,9 @@ extern u32 Ending_slot5_pair_10_scripts[], Ending_slot5_pair_12_scripts[], Endin
 /* One entry of the two trigger schedules (Ending_slot5_pair_10_cue_cursor and Ending_slot5_pair_12_cue_cursor, Ending_slot6_pair_10_cue_cursor and Ending_slot6_pair_12_cue_cursor point into them; the stage sets them): f0's low byte is 0xFF at the end, f0 and f2 are the
  * scene keys a trigger waits for, f4 selects the table word to hand on. */
 typedef struct {
-    u16 f0;
-    u16 f2;
-    u16 f4;
+    u16 scene_key;
+    u16 scene_word_key;
+    u16 script_index;
 } SceneEnt;
 PS1_LAYOUT(SceneEnt, 6);
 
@@ -1302,14 +1302,14 @@ void Stg_trigger_slot5_vertex_scripts(StgRec *rec) {
 
     scene_rec = D_800C4C48;
     entry = PS1_P(SceneEnt, Ending_slot5_pair_10_cue_cursor);
-    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == Scene_script_second_selector_frames)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
-        Ending_slot5_pair_10_script_cursor = Ending_slot5_pair_10_scripts[entry->f4];
+    if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->scene_word_key == Scene_script_second_selector_frames)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
+        Ending_slot5_pair_10_script_cursor = Ending_slot5_pair_10_scripts[entry->script_index];
         Stg_apply_slot5_vertex_pair_10(rec);
         Ending_slot5_pair_10_cue_cursor += 6;
     }
     entry = PS1_P(SceneEnt, Ending_slot5_pair_12_cue_cursor);
-    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
-        Ending_slot5_pair_12_script_cursor = Ending_slot5_pair_12_scripts[entry->f4];
+    if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)&scene_rec[8]) && ((s32)entry->scene_word_key == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
+        Ending_slot5_pair_12_script_cursor = Ending_slot5_pair_12_scripts[entry->script_index];
         Stg_apply_slot5_vertex_pair_12(rec);
         Ending_slot5_pair_12_cue_cursor += 6;
     }
@@ -1564,14 +1564,14 @@ void Stg_trigger_slot6_vertex_scripts(StgRec *rec) {
 
     scene_rec = D_800C4C48;
     entry = PS1_P(SceneEnt, Ending_slot6_pair_10_cue_cursor);
-    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == Scene_script_second_selector_frames)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
-        Ending_slot6_pair_10_script_cursor = Ending_slot6_pair_10_scripts[entry->f4];
+    if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->scene_word_key == Scene_script_second_selector_frames)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
+        Ending_slot6_pair_10_script_cursor = Ending_slot6_pair_10_scripts[entry->script_index];
         Stg_apply_slot6_vertex_pair_10(rec);
         Ending_slot6_pair_10_cue_cursor += 6;
     }
     entry = PS1_P(SceneEnt, Ending_slot6_pair_12_cue_cursor);
-    if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
-        Ending_slot6_pair_12_script_cursor = Ending_slot6_pair_12_scripts[entry->f4];
+    if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)&scene_rec[8]) && ((s32)entry->scene_word_key == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
+        Ending_slot6_pair_12_script_cursor = Ending_slot6_pair_12_scripts[entry->script_index];
         Stg_apply_slot6_vertex_pair_12(rec);
         Ending_slot6_pair_12_cue_cursor += 6;
     }

@@ -272,12 +272,12 @@ void Stg_fx_spawn_kind5_at_point(StgPos *point) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x42;
-        fx->f38.x = point->x;
-        fx->f38.y = point->y;
-        fx->f38.z = point->z;
+        fx->pos.x = point->x;
+        fx->pos.y = point->y;
+        fx->pos.z = point->z;
     }
 }
 

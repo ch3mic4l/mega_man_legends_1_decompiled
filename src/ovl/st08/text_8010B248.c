@@ -248,9 +248,9 @@ void Stg_leash_obj_pick_wander(StgRec *arg0);
 /* One 0x3C0-byte slot of the 16-slot pool at D_8009F108 (PS1-layout): the signed byte at 0 (zero when the slot is free) and the
  * byte at 2 (0x50 for the slot this routine looks for); the rest is not understood yet. */
 typedef struct {
-    s8 f0;
+    s8 occupancy;
     u8 f1;
-    u8 f2;
+    u8 kind;
     u8 pad3[0x3BD];
 } StgPoolSlot0;
 PS1_LAYOUT(StgPoolSlot0, 0x3C0);
@@ -1060,42 +1060,42 @@ void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
 }
 
 /* The record func_801272EC sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
- * 12-byte table entry (Model_table_entry on the model at +0x14) that receives eight colour words picked by the byte at +3. */
+ * 12-byte table entry (Model_table_entry on the model at +0x14) that receives eight words of (u, v) pairs (the UV rows, not colours) picked by the byte at +3. */
 typedef struct {
-    u8 f00;
+    u8 flag;
     u8 pad01[2];
-    u8 f03;
+    u8 variant;
     u8 pad04[4];
-    u8 f08;
+    u8 mode;
     u8 pad09[3];
-    s8 f0C;
+    s8 yaw_quarters;
     u8 pad0D[7];
-    u32 f14;
+    u32 model;
     u32 m[5];
     u8 pad2C[0x40 - 0x2C];
     u32 f40;
-    u32 f44;
+    u32 uv_rows;
 } St05Cube;
 PS1_LAYOUT(St05Cube, 0x48);
-#define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
+#define CUBE_W(o, n, v) (*PS1_P(u32, (o)->uv_rows + (n)) = (v))
 u8 *Model_table_entry(u32, u32);
 /* Init: ORs mask 6 into f00, Table_lookup_entry_stage(rec, rec + 3), sets the five words at +0x18 (the 3x3 matrix) to 0x1000, 0, 0x1000, 0, 0x1000 and rotates it with RotMatrixY(f0C << 10), f40 = 0x808080, f08++, f44 = Model_table_entry(f14, 0x10000). Then, by f03 (0 to 3), stores eight constant words into the table entry at f44 (offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28).
  * Slot 0 of the tile cube's seven-entry handler table St08_tile_cube_handlers (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
 void Stg_tile_cube_init(StgRec *r) {
     St05Cube *o = (St05Cube *)r;
 
-    o->f00 |= 6;
+    o->flag |= 6;
     Table_lookup_entry_stage((u8 *)o, (u8 *)o + 3);
     o->m[0] = 0x1000;
     o->m[1] = 0;
     o->m[2] = 0x1000;
     o->m[3] = 0;
     o->m[4] = 0x1000;
-    RotMatrixY((s32)((u32)(s32)o->f0C << 10), (MATRIX *)o->m);
+    RotMatrixY((s32)((u32)(s32)o->yaw_quarters << 10), (MATRIX *)o->m);
     o->f40 = 0x808080;
-    o->f08 = o->f08 + 1;
-    o->f44 = PS1_A(Model_table_entry(o->f14, 0x10000));
-    switch (o->f03) {
+    o->mode = o->mode + 1;
+    o->uv_rows = PS1_A(Model_table_entry(o->model, 0x10000));
+    switch (o->variant) {
     case 0:
         CUBE_W(o, 0x0, 0xB7D0B7E7);
         CUBE_W(o, 0x4, 0xA0D0A0E7);
@@ -1301,21 +1301,21 @@ typedef struct {
     u8 pad04[4];
     u8 f08;
     u8 f09;
-    u8 f0A;
+    u8 state;
     u8 pad0B;
     u8 f0C;
     s8 f0D;
     u8 pad0E;
     s8 f0F;
-    u32 f10;      /* 0x10, the PS1 address of D_80137674 / D_801376B4 */
+    u32 reach_box;      /* 0x10, the PS1 address of D_80137674 / D_801376B4 */
     u8 pad14[4];
     u32 m[8];     /* 0x18 */
     u8 pad38[6];
-    s16 f3E;      /* 0x3E */
-    u32 f40;      /* 0x40 */
+    s16 spawn_flag;      /* 0x3E */
+    u32 colour;      /* 0x40 */
     s32 f44;      /* 0x44 */
     u32 f48;      /* 0x48 */
-    u32 f4C;      /* 0x4C */
+    u32 near_slots;      /* 0x4C */
 } St05Orb;
 PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)rec)
@@ -1338,12 +1338,12 @@ void Stg_event_object_init(StgRec *rec) {
     ORB->m[6] = 0;
     ORB->m[7] = 0;
     RotMatrixY((ORB->f03 & 3) << 10, (MATRIX *)ORB->m);
-    ORB->f40 = 0x808080;
-    ORB->f10 = PS1_A(D_80114144);
+    ORB->colour = 0x808080;
+    ORB->reach_box = PS1_A(D_80114144);
     ORB->f48 = 0;
-    ORB->f4C = 0;
+    ORB->near_slots = 0;
     ORB->f09 = 0;
-    ORB->f0A = 0;
+    ORB->state = 0;
     ORB->f0C = 0;
     ORB->f0F = 0x28;
     ORB->f08 = ORB->f08 + 1;
@@ -1856,8 +1856,8 @@ void Stg_award_a_init(StgRec *rec) {
 
     ORB->f00 |= 6;
     if (ORB->f03 == 0) {
-        h = ORB->f3E;
-        ORB->f3E = 0;
+        h = ORB->spawn_flag;
+        ORB->spawn_flag = 0;
         ORB->f44 = h;
     }
     Table_lookup_entry_stage((u8 *)ORB, (u8 *)ORB + 3);
@@ -1870,10 +1870,10 @@ void Stg_award_a_init(StgRec *rec) {
     ORB->m[6] = 0;
     ORB->m[7] = 0;
     RotMatrixY((s32)((u32)(s32)ORB->f0F << 6), (MATRIX *)ORB->m);
-    ORB->f40 = 0x808080;
-    ORB->f10 = PS1_A(D_80114184);
+    ORB->colour = 0x808080;
+    ORB->reach_box = PS1_A(D_80114184);
     ORB->f48 = 0;
-    ORB->f4C = 0;
+    ORB->near_slots = 0;
     ORB->f08 = ORB->f08 + 1;
 }
 
@@ -2128,10 +2128,10 @@ void Stg_award_a_part_move(StgRec *r) {
         /* fallthrough */
     case 2:
         lim = (s16)(child->f38.y - 0x50); /* read before the 0x48 store: the original loads the child's height first */
-        ((St05Orb *)r)->f48 = ((St05Orb *)r)->f48 - ((St05Orb *)r)->f4C;
+        ((St05Orb *)r)->f48 = ((St05Orb *)r)->f48 - ((St05Orb *)r)->near_slots;
         y = (u16)r->f4A;
         r->f38.y = y;
-        ((St05Orb *)r)->f4C = ((St05Orb *)r)->f4C + 0xFFFC0000U;
+        ((St05Orb *)r)->near_slots = ((St05Orb *)r)->near_slots + 0xFFFC0000U;
         if (lim < (s16)y) {
             u8 *m = (u8 *)((St05Orb *)child)->m;
             /* matching form: the child matrix is cleared with word stores (halfword stores of the same values change the code) */
@@ -2239,8 +2239,8 @@ void Stg_award_b_init(StgRec *r) {
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
     r->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
-    saved = ((St05Orb *)r)->f3E;
-    ((St05Orb *)r)->f3E = 0;
+    saved = ((St05Orb *)r)->spawn_flag;
+    ((St05Orb *)r)->spawn_flag = 0;
     ((St05Orb *)r)->f44 = saved;
     Table_lookup_entry_stage((u8 *)r, &r->f03);
     /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
@@ -2488,9 +2488,9 @@ void Stg_route_group_unpack_slots(StgRec *rec) {
 /* The flag byte and the timer halfword of the sub-record at 0xCC (PS1-layout: StgRec 0xDB and 0xE8). */
 typedef struct {
     u8 pad00[0xF];
-    u8 f0F;         /* 0x0F (StgRec fDB) */
+    u8 flags;         /* 0x0F (StgRec fDB) */
     u8 pad10[0xC];
-    s16 f1C;        /* 0x1C (StgRec fE8) */
+    s16 timer;        /* 0x1C (StgRec fE8) */
 } StgSubCCTimer;
 PS1_LAYOUT(StgSubCCTimer, 0x1E);
 void Stg_route_check_separation(StgRec *, StgRec *);
@@ -2516,14 +2516,14 @@ void Stg_route_group_keep_distance(StgRec *rec) {
                 Stg_route_check_separation(actor, (StgRec *)(Pool_class60_records + St08_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
             }
         }
-        if (sub->f0F & 0x20) {
-            if ((sub->f0F & 0x50) == 0x50) {
-                if (sub->f1C > 0) {
-                    sub->f1C--;
+        if (sub->flags & 0x20) {
+            if ((sub->flags & 0x50) == 0x50) {
+                if (sub->timer > 0) {
+                    sub->timer--;
                     continue;
                 }
-                sub->f0F &= 0xEF;
-                sub->f1C = 0xF;
+                sub->flags &= 0xEF;
+                sub->timer = 0xF;
             }
             for (j = 0; j < St08_route_group_counts[rec->f03].count; j++) {
                 if (i != j) {
@@ -2534,16 +2534,16 @@ void Stg_route_group_keep_distance(StgRec *rec) {
                 }
             }
             if (hit != 0) {
-                sub->f1C = (u16)sub->f1C + 1;
-                if (sub->f1C >= 0x10) {
-                    sub->f1C = 0;
-                    if (!(sub->f0F & 0x40)) {
-                        sub->f0F |= 1;
+                sub->timer = (u16)sub->timer + 1;
+                if (sub->timer >= 0x10) {
+                    sub->timer = 0;
+                    if (!(sub->flags & 0x40)) {
+                        sub->flags |= 1;
                     }
-                    sub->f0F &= 0xCF;
+                    sub->flags &= 0xCF;
                 }
             } else {
-                sub->f1C = 0;
+                sub->timer = 0;
             }
         }
     }
@@ -2617,10 +2617,10 @@ void Stg_route_check_separation(StgRec *obj, StgRec *other) {
         }
     } while (0);
     do {
-        cell->f0F |= 2;
+        cell->flags |= 2;
     } while (0);
     if (narrow_distance < 0x3C0) {
-        cell->f0F |= 4;
+        cell->flags |= 4;
         cell->f10 = 0;
     }
     cell->f14 = signed_distance;
@@ -2661,7 +2661,7 @@ s16 Stg_route_way_clear(StgRec *actor, StgRec *other) {
     }
     box.w2 = (other->pos.x >> 9) + 0x40;
     box.w3 = (other->pos.z >> 9) + 0x40;
-    entry_flags = PS1_P(u8, sub->f00 + sub->f0E * 8)[3]; /* PS1-layout */
+    entry_flags = PS1_P(u8, sub->cell_table + sub->cell * 8)[3]; /* PS1-layout */
     ok = 1;
     if ((!(entry_flags & 1) || Stg_route_cell_clear(&box, heading, 1, 0x10) != 0)
         && (!(entry_flags & 0x10) || Stg_route_cell_clear(&box, (heading + 2) & 3, -1, 0x10) != 0)

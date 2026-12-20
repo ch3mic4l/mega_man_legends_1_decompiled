@@ -653,14 +653,14 @@ void MainGate_step_scene_timed_actor(ObjHdr *header) {
         break;
     case 1:
         actor->prev_anim_id = 0xFF;
-        if (scene->f09 == 0x1B && scene->f10 == 5) {
+        if (scene->second_selector == 0x1B && scene->record_frames == 5) {
             Stg_start_second_script_cursor_c(actor, (StgInitB *)script, 2);
             actor->f08++;
         }
         break;
     case 2:
-        if (scene->f09 == 0x1B) {
-            switch (scene->f10) {
+        if (scene->second_selector == 0x1B) {
+            switch (scene->record_frames) {
             case 0x64:
                 Stg_start_first_script_cursor_c(actor, script, 1);
                 /* fallthrough */
@@ -680,14 +680,14 @@ void MainGate_step_scene_timed_actor(ObjHdr *header) {
                 break;
             }
         }
-        if (scene->f09 == 0x1D && scene->f10 == 1) {
+        if (scene->second_selector == 0x1D && scene->record_frames == 1) {
             Stg_start_first_script_cursor_c(actor, script, 2);
             Stg_start_second_script_cursor_c(actor, (StgInitB *)script, 1);
             actor->f08++;
         }
         break;
     case 3:
-        if (scene->f10 == 0x19) {
+        if (scene->record_frames == 0x19) {
             actor->anim_id = 2;
             script->anim_entry = 0;
             Stg_start_second_script_cursor_c(actor, (StgInitB *)script, 3);
@@ -702,7 +702,7 @@ void MainGate_step_scene_timed_actor(ObjHdr *header) {
         break;
     case 5:
         actor->prev_anim_id = 0xFF;
-        switch (scene->f10) {
+        switch (scene->record_frames) {
         case 0x82:
             Stg_start_second_script_cursor_c(actor, (StgInitB *)script, 3);
             actor->f08++;
@@ -716,7 +716,7 @@ void MainGate_step_scene_timed_actor(ObjHdr *header) {
         }
         break;
     case 6:
-        switch (scene->f10) {
+        switch (scene->record_frames) {
         case 0x91:
             Stg_start_second_script_cursor_c(actor, (StgInitB *)script, 1);
             break;
@@ -2199,10 +2199,10 @@ void Stg_fall_arc_then_check_life(StgRec *r) {
         if (r->f6E == 0) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0;
-                fx->f38 = r->pos;
+                fx->pos = r->pos;
             }
             Stage_pickup_drop_first(r, &r->pos);
             r->f08 = 2;

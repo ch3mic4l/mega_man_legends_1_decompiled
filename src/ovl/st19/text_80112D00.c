@@ -460,12 +460,12 @@ void St19_step_cd_cued_scene(StgHdlRec *handler) {
         return;
     case 3:
         if (Cd_is_reading() != 0) {
-            scene->f0C = 5;
+            scene->countdown = 5;
             scene->state++;
         }
         return;
     case 4:
-        if (--scene->f0C == 0) {
+        if (--scene->countdown == 0) {
             scene->state++;
         }
         return;
@@ -479,7 +479,7 @@ void St19_step_cd_cued_scene(StgHdlRec *handler) {
         scene->state++;
         /* fallthrough */
     case 7:
-        if (Fade_timer == 0 && (*PS1_P(u8, scene->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
+        if (Fade_timer == 0 && (*PS1_P(u8, scene->script_record) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xB);
             scene->state = 0xA;
         }
@@ -499,7 +499,7 @@ void St19_step_cd_cued_scene(StgHdlRec *handler) {
             D_800C356D[0] = 0;
             D_800C3571 = 0xFF;
             D_800C3570 = 2;
-            scene->f00 = 0;
+            scene->active = 0;
             player->savedFix.x = 0x01040000;
             player->savedFix.y = 0xFFFF0000;
             player->savedFix.z = 0x017C0000;

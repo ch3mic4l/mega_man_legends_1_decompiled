@@ -257,8 +257,8 @@ void Stg_request_1_and_spawn_kind_1_effect(StgHdlRec *controller) {
     if (((StgRec *)controller)->f10 == 0xB) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 5;
+            fx->flag = 1;
+            fx->kind = 5;
             fx->f0C = 5;
             fx->f0E = 2;
             fx->f1E = -0x14D;
@@ -327,7 +327,7 @@ void St12_request_3_and_switch_to_linked_pair(StgHdlRec *handler) {
     TitleCtl *scene = (TitleCtl *)handler;
     StgRec *actor;
 
-    if (scene->f10 == 0) {
+    if (scene->record_frames == 0) {
         St12_set_stage0C_entry_request(3);
         actor = PS1_P(StgRec, scene->slots[2]);
         actor->f00 = 0;
@@ -343,7 +343,7 @@ void St12_request_3_and_switch_to_linked_pair(StgHdlRec *handler) {
         actor->f00 = 0;
         actor = PS1_P(StgRec, scene->slots[6]);
         actor->f00 = 0;
-        if (scene->f10 == 0) {
+        if (scene->record_frames == 0) {
             actor = PS1_P(StgRec, scene->slots[0]);
             actor->f09 = 1;
             actor->state = 0xA;
@@ -380,7 +380,7 @@ void St12_request_4_and_enable_linked_trio(StgHdlRec *handler) {
     TitleCtl *scene = (TitleCtl *)handler;
     StgRec *actor;
 
-    if (scene->f10 == 0) {
+    if (scene->record_frames == 0) {
         St12_set_stage0C_entry_request(4);
         actor = PS1_P(StgRec, scene->slots[9]);
         actor->f00 |= 6;
@@ -397,7 +397,7 @@ void St12_set_request_4_linked_trio_states(StgHdlRec *handler) {
     TitleCtl *scene = (TitleCtl *)handler;
     StgRec *actor;
 
-    if (scene->f10 == 0xA) {
+    if (scene->record_frames == 0xA) {
         actor = PS1_P(StgRec, scene->slots[9]);
         actor->f09 = 1;
         actor->state = 0x14;
@@ -426,7 +426,7 @@ void St12_init_entry_scene_records(StgHdlRec *controller) {
     i = 0;
     entry = St12_entry_scene_spawn_records;
     D_800BC7F0 = PS1_A(St12_entry_scene_camera_commands);
-    controller->fA4 = PS1_A(St12_entry_scene_cues);
+    controller->script_record = PS1_A(St12_entry_scene_cues);
     do {
         Scene_spawn_record(entry);
         i += 1;
@@ -436,8 +436,8 @@ void St12_init_entry_scene_records(StgHdlRec *controller) {
 
 /* When f08 is not 0xFF: calls the function in word 1 of the table at fA4 with obj. */
 void Stg_run_row_handler(StgHdlRec *obj) {
-    if (obj->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, obj->fA4)[1])(obj);
+    if (obj->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, obj->script_record)[1])(obj);
     }
 }
 
@@ -483,15 +483,15 @@ void St12_step_entry_scene(TitleCtl *scene) {
 
     case 2:
         if (Cd_is_reading() != 0) {
-            scene->f0C = 5;
+            scene->countdown = 5;
             scene->state++;
         }
         break;
 
     case 3:
         /* Rereading the timer preserves the match. Caching changes three instructions. */
-        scene->f0C = scene->f0C - 1u;
-        if (scene->f0C == 0) {
+        scene->countdown = scene->countdown - 1u;
+        if (scene->countdown == 0) {
             scene->state++;
         }
         break;
@@ -505,7 +505,7 @@ void St12_step_entry_scene(TitleCtl *scene) {
         scene->state++;
         /* fallthrough */
     case 6:
-        if (Fade_timer == 0 && (*PS1_P(u8, scene->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
+        if (Fade_timer == 0 && (*PS1_P(u8, scene->script_record) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xA);
             scene->state = 0xA;
         }
@@ -525,7 +525,7 @@ void St12_step_entry_scene(TitleCtl *scene) {
             Stage_request_entry = 2;
             D_800C356D[0] = 0;
             D_800C3570[0] = 2;
-            scene->f00 = 0;
+            scene->active = 0;
             player->savedFix.x = 0xFE0000;
             player->savedFix.y = 0xFF9F0000;
             player->savedFix.z = 0xBF0000;
@@ -565,11 +565,11 @@ void Stg_colour_pulse_emit_step(u8 *obj_bytes) {
 
     if (!(a->f0B & 0xF)) {
         n = (StgFx *)Pool_take_small_effect();
-        n->kind = 3;
+        n->flag = 3;
         /* NEEDED (formlint plain variants): reread a->f0C x2 cached in a new local of the field's
          * own type: 7 differing lines, size 292 -> 284 B.
          */
-        n->f2 = a->f0C;
+        n->kind = a->f0C;
         n->f3 = a->f3;
         n->f0C = a->f0C;
         n->f0D = 1;
@@ -652,24 +652,24 @@ void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
 }
 
 /* The record func_801272EC sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
- * 12-byte table entry (Model_table_entry on the model at +0x14) that receives eight colour words picked by the byte at +3. */
+ * 12-byte table entry (Model_table_entry on the model at +0x14) that receives eight words of (u, v) pairs (the UV rows, not colours) picked by the byte at +3. */
 typedef struct {
-    u8 f00;
+    u8 flag;
     u8 pad01[2];
-    u8 f03;
+    u8 variant;
     u8 pad04[4];
-    u8 f08;
+    u8 mode;
     u8 pad09[3];
-    s8 f0C;
+    s8 yaw_quarters;
     u8 pad0D[7];
-    u32 f14;
+    u32 model;
     u32 m[5];
     u8 pad2C[0x40 - 0x2C];
     u32 f40;
-    u32 f44;
+    u32 uv_rows;
 } St05Cube;
 PS1_LAYOUT(St05Cube, 0x48);
-#define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
+#define CUBE_W(o, n, v) (*PS1_P(u32, (o)->uv_rows + (n)) = (v))
 void Table_lookup_entry_stage(u8 *, u8 *);
 u8 *Model_table_entry(u32, u32);
 /* f00 |= 6; Table_lookup_entry_stage(obj, obj + 3); the words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10, m); f40 = 0x808080; f08++; f44 = PS1_A(Model_table_entry(f14, 0x10000)). Switch on f03 (0..3): stores eight words at offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 (relative to the address held in f44), with a different constant set for each case.
@@ -677,18 +677,18 @@ u8 *Model_table_entry(u32, u32);
 void Stg_tile_cube_init(StgRec *obj) {
     St05Cube *o = (St05Cube *)obj;
 
-    o->f00 |= 6;
+    o->flag |= 6;
     Table_lookup_entry_stage((u8 *)o, (u8 *)o + 3);
     o->m[0] = 0x1000;
     o->m[1] = 0;
     o->m[2] = 0x1000;
     o->m[3] = 0;
     o->m[4] = 0x1000;
-    RotMatrixY((s32)((u32)(s32)o->f0C << 10), (MATRIX *)o->m);
+    RotMatrixY((s32)((u32)(s32)o->yaw_quarters << 10), (MATRIX *)o->m);
     o->f40 = 0x808080;
-    o->f08 = o->f08 + 1;
-    o->f44 = PS1_A(Model_table_entry(o->f14, 0x10000));
-    switch (o->f03) {
+    o->mode = o->mode + 1;
+    o->uv_rows = PS1_A(Model_table_entry(o->model, 0x10000));
+    switch (o->variant) {
     case 0:
         CUBE_W(o, 0x0, 0xB7D0B7E7);
         CUBE_W(o, 0x4, 0xA0D0A0E7);
@@ -775,7 +775,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         tbl_off = 0;
         prim_off = 0;
         do {
-            prim = PS1_P(u8, ((St05Cube *)obj)->f44) + prim_off;
+            prim = PS1_P(u8, ((St05Cube *)obj)->uv_rows) + prim_off;
             prim[1] += St12_tile_vertex_0_v_offsets[tbl_off]; /* PS1-layout */
             i++;
             prim[3] += St12_tile_vertex_1_v_offsets[tbl_off]; /* PS1-layout */
@@ -827,7 +827,7 @@ void Stg_tile_cube_restore(StgRec *obj) {
         tbl_off = 0;
         prim_off = 0;
         do {
-            prim = PS1_P(u8, ((St05Cube *)obj)->f44) + prim_off;
+            prim = PS1_P(u8, ((St05Cube *)obj)->uv_rows) + prim_off;
             prim[1] -= St12_tile_vertex_0_v_offsets[tbl_off]; /* PS1-layout */
             i++;
             prim[3] -= St12_tile_vertex_1_v_offsets[tbl_off]; /* PS1-layout */

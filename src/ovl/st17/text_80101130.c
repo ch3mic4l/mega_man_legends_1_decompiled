@@ -297,8 +297,8 @@ void St17_spawn_flyby_fx_set_18(StgRec *obj) {
     do {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0x1A;
+            fx->flag = 1;
+            fx->kind = 0x1A;
             fx->f3 = 1;
             fx->f0C = obj->f01;
             fx->f0D = i;

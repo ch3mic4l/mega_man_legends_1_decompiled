@@ -35,8 +35,8 @@ void func_80100224(void) {
 /* If f08 != 0xFF: calls (the table at the address in fA4)[1](rec). A copy of main Scene_run_takeoff_handler (user 2026-11-24
  * rule: a behaviour name); st1b's first copy by address (suffix rule). */
 void Stg_run_row_handler(StgHdlRec *obj) {
-    if (obj->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, obj->fA4)[1])(obj);
+    if (obj->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, obj->script_record)[1])(obj);
     }
 }
 
@@ -1026,8 +1026,8 @@ void Stg_start_scene_script_and_spawn_7(StgRec *scene) {
 
 /* If f08 != 0xFF: calls (the table at the address in fA4)[1](rec). */
 void Stg_run_row_handler_b(StgHdlRec *obj) {
-    if (obj->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, obj->fA4)[1])(obj);
+    if (obj->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, obj->script_record)[1])(obj);
     }
 }
 
@@ -1064,12 +1064,12 @@ void Flutter_step_post_maingate_scene(StgRec *obj) {
         break;
     }
     case 1:
-        ((StgStepHdl *)obj)->f0C = 0x32;
+        ((StgStepHdl *)obj)->countdown = 0x32;
         obj->f04++;
         break;
     case 2:
-        countdown = ((StgStepHdl *)obj)->f0C - 1;
-        ((StgStepHdl *)obj)->f0C = countdown;
+        countdown = ((StgStepHdl *)obj)->countdown - 1;
+        ((StgStepHdl *)obj)->countdown = countdown;
         if (countdown == 0) {
             Fade_start_task(2);
             obj->f04++;
@@ -1081,7 +1081,7 @@ void Flutter_step_post_maingate_scene(StgRec *obj) {
         /* fall through */
     case 4:
         if (Fade_timer == 0) {
-            if (*PS1_P(u8, ((StgHdlRec *)obj)->fA4) == 0xFF || Scene_check_skip_request() != 0) {
+            if (*PS1_P(u8, ((StgHdlRec *)obj)->script_record) == 0xFF || Scene_check_skip_request() != 0) {
                 Fade_start_task(0xA);
                 obj->f04++;
             }
@@ -1290,7 +1290,7 @@ void Flutter_begin_ending_departure(StgRec *unused) {
 
 /* If f08 != 0xFF: calls (the table at the address in fA4)[1](rec). */
 void Stg_run_row_handler_c(StgHdlRec *obj) {
-    if (obj->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, obj->fA4)[1])(obj);
+    if (obj->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, obj->script_record)[1])(obj);
     }
 }

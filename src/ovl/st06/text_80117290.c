@@ -456,12 +456,12 @@ void St06_step_flyer_impact(StgRec *rec) {
             tail->flags |= 1;
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0x42;
                 fx->f0C = 1;
                 fx->f0D = 2;
-                fx->f38 = ((StgMove *)rec)->pos;
+                fx->pos = ((StgMove *)rec)->pos;
                 return;
             }
         } else {
@@ -700,10 +700,10 @@ s32 St06_spawn_fx_at_point_5_or_10(StgRec *r) {
         fx_rec->f0C = 1;
         fx_rec->f0D = 1;
         if (r->fA6 == 1) {
-            fx_rec->f38 = *(StgPos *)&r->f180[5];
+            fx_rec->pos = *(StgPos *)&r->f180[5];
             return 0;
         }
-        fx_rec->f38 = *(StgPos *)&r->f180[10];
+        fx_rec->pos = *(StgPos *)&r->f180[10];
     }
     return 0;
 }
@@ -939,7 +939,7 @@ void St06_step_model_byte_cycle(StgRec *r) {
     r->f0D = (u8)r->f0D + 4;
     /* p points at a model entry; the bytes at offsets 0, 2, 4 and 6 are read and written in the condition and both arms (tagged per line). */
     do {
-        p = Model_table_entry(((St05Cube *)r)->f14, i + 0x10000);
+        p = Model_table_entry(((St05Cube *)r)->model, i + 0x10000);
         if (moved != 0 || (i == 0 && p[0] >= 0xA0)) { /* PS1-layout */
             moved = 1;
             p[0] -= 0x1C; /* PS1-layout */
@@ -969,7 +969,7 @@ void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
     PS1_FN(StgFn, St06_tile_cube_handlers[obj->f08])(obj);
 }
 
-#define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
+#define CUBE_W(o, n, v) (*PS1_P(u32, (o)->uv_rows + (n)) = (v))
 /* Init of a cube record o: f00 |= 6, Table_lookup_entry_stage(o, o + 3), the matrix m set to the identity diagonal and turned by RotMatrixY(f0C << 10),
  * f40 = 0x808080, f08 += 1, f44 = Model_table_entry(f14, 0x10000). Then f03 (0 to 3) picks eight words written into the model at f44
  * (offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28).
@@ -977,18 +977,18 @@ void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
 void Stg_tile_cube_init(StgRec *rec) {
     St05Cube *o = (St05Cube *)rec;
 
-    o->f00 |= 6;
+    o->flag |= 6;
     Table_lookup_entry_stage((u8 *)o, (u8 *)o + 3); /* PS1-layout: the address of byte +3 of the record passed to Table_lookup_entry_stage as a byte pointer */
     o->m[0] = 0x1000;
     o->m[1] = 0;
     o->m[2] = 0x1000;
     o->m[3] = 0;
     o->m[4] = 0x1000;
-    RotMatrixY((s32)((u32)(s32)o->f0C << 10), (MATRIX *)o->m);
+    RotMatrixY((s32)((u32)(s32)o->yaw_quarters << 10), (MATRIX *)o->m);
     o->f40 = 0x808080;
-    o->f08 = o->f08 + 1;
-    o->f44 = PS1_A(Model_table_entry(o->f14, 0x10000));
-    switch (o->f03) {
+    o->mode = o->mode + 1;
+    o->uv_rows = PS1_A(Model_table_entry(o->model, 0x10000));
+    switch (o->variant) {
     case 0:
         CUBE_W(o, 0x0, 0xB7D0B7E7);
         CUBE_W(o, 0x4, 0xA0D0A0E7);
@@ -1067,7 +1067,7 @@ void Stg_tile_cube_flatten(StgRec *r) {
         k = 0;
         o = 0;
         do {
-            e = (St06TileVertexRow *)(PS1_P(u8, ((St05Cube *)r)->f44) + o);
+            e = (St06TileVertexRow *)(PS1_P(u8, ((St05Cube *)r)->uv_rows) + o);
             e->v0 = e->v0 + St06_tile_vertex_0_v_offsets[k];
             i++;
             e->v1 = e->v1 + St06_tile_vertex_1_v_offsets[k];
@@ -1116,7 +1116,7 @@ void Stg_tile_cube_restore(StgRec *r) {
         k = 0;
         o = 0;
         do {
-            e = (St06TileVertexRow *)(PS1_P(u8, ((St05Cube *)r)->f44) + o);
+            e = (St06TileVertexRow *)(PS1_P(u8, ((St05Cube *)r)->uv_rows) + o);
             e->v0 = e->v0 - St06_tile_vertex_0_v_offsets[k];
             i++;
             e->v1 = e->v1 - St06_tile_vertex_1_v_offsets[k];
@@ -1589,9 +1589,9 @@ s16 Stg_route_way_clear(StgRec *, StgRec *);
 /* The flag byte and the timer halfword of the sub-record at 0xCC (PS1-layout: StgRec 0xDB and 0xE8). */
 typedef struct {
     u8 pad00[0xF];
-    u8 f0F;         /* 0x0F (StgRec fDB) */
+    u8 flags;         /* 0x0F (StgRec fDB) */
     u8 pad10[0xC];
-    s16 f1C;        /* 0x1C (StgRec fE8) */
+    s16 timer;        /* 0x1C (StgRec fE8) */
 } StgSubCCTimer;
 PS1_LAYOUT(StgSubCCTimer, 0x1E);
 
@@ -1630,14 +1630,14 @@ void Stg_route_group_keep_distance(StgRec *rec) {
                 Stg_route_check_separation(actor, (StgRec *)(Pool_class60_records + St06_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
             }
         }
-        if (sub->f0F & 0x20) {
-            if ((sub->f0F & 0x50) == 0x50) {
-                if (sub->f1C > 0) {
-                    sub->f1C--;
+        if (sub->flags & 0x20) {
+            if ((sub->flags & 0x50) == 0x50) {
+                if (sub->timer > 0) {
+                    sub->timer--;
                     continue;
                 }
-                sub->f0F &= 0xEF;
-                sub->f1C = 0xF;
+                sub->flags &= 0xEF;
+                sub->timer = 0xF;
             }
             for (j = 0; j < St06_route_group_counts[rec->f03].count; j++) {
                 if (i != j) {
@@ -1648,16 +1648,16 @@ void Stg_route_group_keep_distance(StgRec *rec) {
                 }
             }
             if (hit != 0) {
-                sub->f1C = (u16)sub->f1C + 1;
-                if (sub->f1C >= 0x10) {
-                    sub->f1C = 0;
-                    if (!(sub->f0F & 0x40)) {
-                        sub->f0F |= 1;
+                sub->timer = (u16)sub->timer + 1;
+                if (sub->timer >= 0x10) {
+                    sub->timer = 0;
+                    if (!(sub->flags & 0x40)) {
+                        sub->flags |= 1;
                     }
-                    sub->f0F &= 0xCF;
+                    sub->flags &= 0xCF;
                 }
             } else {
-                sub->f1C = 0;
+                sub->timer = 0;
             }
         }
     }
@@ -1730,10 +1730,10 @@ void Stg_route_check_separation(StgRec *obj, StgRec *other) {
         }
     } while (0);
     do {
-        cell->f0F |= 2;
+        cell->flags |= 2;
     } while (0);
     if (narrow_distance < 0x3C0) {
-        cell->f0F |= 4;
+        cell->flags |= 4;
         cell->f10 = 0;
     }
     cell->f14 = signed_distance;
@@ -1774,7 +1774,7 @@ s16 Stg_route_way_clear(StgRec *actor, StgRec *other) {
     }
     box.w2 = (other->pos.x >> 9) + 0x40;
     box.w3 = (other->pos.z >> 9) + 0x40;
-    entry_flags = PS1_P(u8, sub->f00 + sub->f0E * 8)[3]; /* PS1-layout */
+    entry_flags = PS1_P(u8, sub->cell_table + sub->cell * 8)[3]; /* PS1-layout */
     ok = 1;
     if ((!(entry_flags & 1) || Stg_route_cell_clear(&box, heading, 1, 0x10) != 0)
         && (!(entry_flags & 0x10) || Stg_route_cell_clear(&box, (heading + 2) & 3, -1, 0x10) != 0)
@@ -1999,8 +1999,8 @@ void St06_init_city_hall_map_slots(StgRec *r) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
                 St06_raid_progress_fx[i] = PS1_A(fx);
-                fx->kind = 1; /* kind before f2: the store order keeps the constant 1 in a register */
-                fx->f2 = 0xC;
+                fx->flag = 1; /* kind before f2: the store order keeps the constant 1 in a register */
+                fx->kind = 0xC;
                 fx->f3 = 0;
                 fx->f0C = 0;
                 fx->f0D = 0;
@@ -2375,12 +2375,12 @@ void Stg_fx_spawn_kind5_at_pos(void *src) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x42;
-        fx->f38.x = ((StgMove *)src)->pos.x;
-        fx->f38.y = ((StgMove *)src)->pos.y;
-        fx->f38.z = ((StgMove *)src)->pos.z;
+        fx->pos.x = ((StgMove *)src)->pos.x;
+        fx->pos.y = ((StgMove *)src)->pos.y;
+        fx->pos.z = ((StgMove *)src)->pos.z;
     }
 }
 
@@ -2917,19 +2917,19 @@ void Stg_cell_select_next(StgRec *rec) {
                 break;
             }
         } else {
-            choices = PS1_P(u8, track->f0E * 8 + (u32)track->f00 + choice);
+            choices = PS1_P(u8, track->cell * 8 + (u32)track->cell_table + choice);
             next_cell = choices[4]; /* PS1-layout: transition bytes of the 8-byte entry */
             if (choice == 3) {
                 break;
             }
         }
         random_bits = rand() >> (choice * 4);
-        threshold = PS1_P(St06TrackCellRow, track->f00)[next_cell].mode & 0xF;
+        threshold = PS1_P(St06TrackCellRow, track->cell_table)[next_cell].mode & 0xF;
         if ((random_bits & 0xF) < threshold || threshold == 0) {
             break;
         }
     }
-    track->f0E = next_cell;
+    track->cell = next_cell;
 }
 
 
@@ -3284,8 +3284,8 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
                 Sound_queue_command_at(0xB3, &rec->pos);
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != 0) {
-                    fx->kind = 1;
-                    fx->f2 = 0x83;
+                    fx->flag = 1;
+                    fx->kind = 0x83;
                     fx->f3 = 0;
                     *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
                 }
@@ -3296,8 +3296,8 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
             }
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 1;
-                fx->f2 = 0x83;
+                fx->flag = 1;
+                fx->kind = 0x83;
                 fx->f3 = 0;
                 *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
             }
@@ -3338,23 +3338,23 @@ void Stg_integrate_clamped_velocity(StgRec *rec) {
 
 /* fx gets kind = 5, f2 = 0x80, f3 = 0x42 when state is 0 (else 2), f38 = the pos of rec. */
 void Stg_throwable_set_break_fx(StgRec *rec, StgFx *fx) {
-    fx->kind = 5;
-    fx->f2 = 0x80;
+    fx->flag = 5;
+    fx->kind = 0x80;
     if (rec->state == 0) {
         fx->f3 = 0x42;
     } else {
         fx->f3 = 2;
     }
-    fx->f38 = rec->pos;
+    fx->pos = rec->pos;
 }
 
 /* Fills an effect record as kind 1, variant 0x19 at the record's position (shl_05's Stg_fill_position_effect_19).
  * fx_rec gets kind = 1, f2 = 0x19, f3 = 0, f38 = the pos of r. */
 void Stg_fill_position_effect_19(StgRec *r, StgFx *fx_rec) {
-    fx_rec->kind = 1;
-    fx_rec->f2 = 0x19;
+    fx_rec->flag = 1;
+    fx_rec->kind = 0x19;
     fx_rec->f3 = 0;
-    fx_rec->f38 = r->pos;
+    fx_rec->pos = r->pos;
 }
 
 /* pos2 = pos, fix2 = fix, rot2 = rot; fBE = rand(); the handler St06_waypoint_actor_handlers[f08](r). RotMatrixYXZ of the vector at +0x54 into the matrix at +0x8C, ScaleMatrix(matrix, (0x200, 0x200, 0x200)), Hit_queue_test(r, 1, -1, 0x01000008). */
@@ -3458,10 +3458,10 @@ void Stg_route_phase_pause(StgRec *r) {
 
 /* The block at 0xBC of the record (PS1-layout): flag halfword, a halfword masked by 3, the index of the waypoint in the box table. */
 typedef struct {
-    u16 f00;        /* 0x00 (StgRec fBC) */
-    u16 f02;        /* 0x02 (fBE) */
+    u16 flags;        /* 0x00 (StgRec fBC) */
+    u16 random;        /* 0x02 (fBE) */
     u8 pad04[0x4];
-    s16 f08;        /* 0x08 (fC4), the box number */
+    s16 waypoint_index;        /* 0x08 (fC4), the box number */
 } St04Blk;
 PS1_LAYOUT(St04Blk, 0xA);
 /* The waypoint walker's record seen through that block (offsets from the record start; StgRec keeps words there). */
@@ -3515,14 +3515,14 @@ void Stg_follow_waypoint_route(StgRec *r) {
         }
         r->accel_x = 0x16;
         r->vel_z = 0;
-        blk->f08 = 1;
+        blk->waypoint_index = 1;
         /* fallthrough */
     case 1:
         /* r->f0F is read in both tests, not cached: a local changes 34 lines and shrinks the function from 1008 to 1000 bytes */
         if (r->f0F & 0x40) { /* the same table lookup in both arms, as the original */
-            box = St06_route_mask40_waypoints + blk->f08;
+            box = St06_route_mask40_waypoints + blk->waypoint_index;
         } else {
-            box = St06_route_waypoints + blk->f08;
+            box = St06_route_waypoints + blk->waypoint_index;
         }
         St06_route_waypoint_vector[0].vx = box->x;
         St06_route_waypoint_vector[0].vy = 0;
@@ -3538,15 +3538,15 @@ void Stg_follow_waypoint_route(StgRec *r) {
         dx = r->pos.x - (box->x - ((s16)w >> 1));
         dz = r->pos.z - (box->z - ((s16)h >> 1));
         if (dx < (u32)(s16)w && dz < (u32)(s16)h) {
-            if (blk->f08 == St06_route_last_waypoint) {
-                blk->f00 |= 1;
+            if (blk->waypoint_index == St06_route_last_waypoint) {
+                blk->flags |= 1;
                 r->vel_x = 0;
                 r->vel_y = 0;
                 r->vel_z = 0;
                 r->rot_x = 0;
                 r->rot_z = 0;
             }
-            blk->f08 = blk->f08 + 1;
+            blk->waypoint_index = blk->waypoint_index + 1;
         }
         /* the vector is re-read from the global in each term, not cached: a local changes 17 lines and grows the function from 1008 to 1012 bytes (vz: 16 lines) */
         St06_route_waypoint_vector[0].vx = St06_route_waypoint_vector[0].vx - r->pos.x;
@@ -3570,12 +3570,12 @@ void Stg_follow_waypoint_route(StgRec *r) {
             if (p == NULL) {
                 break;
             }
-            p->kind = 1;
-            p->f2 = 0x83;
+            p->flag = 1;
+            p->kind = 0x83;
             p->f3 = 1;
             St06_route_effect_pos[0] = r->pos;
             St06_route_effect_fix[0] = ((StgMove *)r)->fix;
-            var = blk->f02 & 3; /* the variant, read once (the stack argument stores keep the compiler from sharing a field read) */
+            var = blk->random & 3; /* the variant, read once (the stack argument stores keep the compiler from sharing a field read) */
             Position_add_rotated_offset((s16 *)&St06_route_effect_pos[0], (s32 *)St06_route_effect_fix, r->f56, St06_route_effect_offsets[var][i].a, St06_route_effect_offsets[var][i].b, St06_route_effect_offsets[var][i].c); /* PS1-layout: the whole StgPos (x, y, z), which Math_round_fixed_to_s16 writes by index */
             p->f1C = St06_route_effect_pos[0].x; /* the position written back */
             p->f1E = St06_route_effect_pos[0].y;
@@ -3792,8 +3792,8 @@ void St06_step_damage_and_death_fx(StgRec *rec, void *opaque) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
                 rnd = rand();
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0x41;
                 fx->f0D = 1;
                 Offset_rotate_y(vec, rec->f56, -0x2000, 0, 0);
@@ -3805,14 +3805,14 @@ void St06_step_damage_and_death_fx(StgRec *rec, void *opaque) {
                 }
                 if (rnd != 0 || rec->pos.x != 0) {
                     off[2] = off[2] + ((rnd >> 6) & 0xF);
-                    fx->f38.x = rec->pos.x + off[0];
-                    fx->f38.z = rec->pos.z + off[2];
-                    fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
+                    fx->pos.x = rec->pos.x + off[0];
+                    fx->pos.z = rec->pos.z + off[2];
+                    fx->pos.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
                 } else { /* D12: the same four statements; the test only shapes codegen */
                     off[2] = off[2] + ((rnd >> 6) & 0xF);
-                    fx->f38.x = rec->pos.x + off[0];
-                    fx->f38.z = rec->pos.z + off[2];
-                    fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
+                    fx->pos.x = rec->pos.x + off[0];
+                    fx->pos.z = rec->pos.z + off[2];
+                    fx->pos.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
                 }
             }
         }
@@ -3824,8 +3824,8 @@ void St06_step_damage_and_death_fx(StgRec *rec, void *opaque) {
     case 2:
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0xB;
+            fx->flag = 1;
+            fx->kind = 0xB;
             fx->f3 = 3;
             fx->f0E = 0x28;
             fx->f0C = 0;
@@ -4005,8 +4005,8 @@ void Stg_route_actor_init(StgRec *r) {
     *(u8 *)((u8 *)r + 0xEE) = 0xF; /* PS1-layout */
     *(u8 *)((u8 *)r + 0xEF) = 0; /* PS1-layout */
     *(u8 *)&r->fF0 = 0; /* the message-once byte Stg_route_actor_step tests and sets */
-    ((St06SubCCRec *)r)->cc.f25 = 0;
-    ((St06SubCCRec *)r)->cc.f26 = 0;
+    ((St06SubCCRec *)r)->cc.message_latched = 0;
+    ((St06SubCCRec *)r)->cc.message_index = 0;
     Stg_route_actor_step(r);
 }
 
@@ -4028,19 +4028,19 @@ void Stg_route_actor_step(StgRec *r) {
             *(u8 *)&r->fF0 = 1;
         }
         /* matching form: pl->f71 read in both tests below (one cached local: 11 differing lines, 456 -> 444 B) */
-        if (sub->f25 != 0) {
+        if (sub->message_latched != 0) {
             if (pl->f71 >= 0) {
-                sub->f25 = 0;
+                sub->message_latched = 0;
             }
         }
         if (pl->f71 < 0) {
-            if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
+            if (sub->message_latched == 0 && !(D_80098A58 & 0x08000000)) {
                 /* matching form: sub->f26 read again after the call (one cached local: 57 differing lines, 456 -> 472 B) */
-                Moji_start_stage_message(0, St06_route_actor_message_ids[sub->f26]);
-                cnt = sub->f26;
-                sub->f25 = 1;
+                Moji_start_stage_message(0, St06_route_actor_message_ids[sub->message_index]);
+                cnt = sub->message_index;
+                sub->message_latched = 1;
                 if (cnt != 2) {
-                    sub->f26 = cnt + 1;
+                    sub->message_index = cnt + 1;
                 }
             }
         }

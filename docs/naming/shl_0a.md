@@ -68,3 +68,25 @@ Kept raw and tagged (15 `PS1-layout` lines, 15 at BASE):
 - `text.c`: the 3 `u16` reads of StgRec's position high halves (+0x1E / +0x22 / +0x26, the integer parts of the 16.16 words `f1C` / `f20` / `f24`) now read `((StgRecPosHalves *)rec)->f1C_hi` / `f20_hi` / `f24_hi`, a view cast over the owner record, still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). Functions: `Shl_initialize_ballistic_shell`.
 - Kept raw: none in this file.
 - No names changed.
+
+### m7-frenb4 r1 (row SH)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `Shl0aShellRec.f44` | `vel_x` (was `f44`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:33); sites: `src/ovl/shl_0a/text.c` |
+| `Shl0aShellRec.f46` | `vel_y` (was `f46`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:33); sites: `src/ovl/shl_0a/text.c` |
+| `Shl0aShellRec.f4C` | `accel_x` (was `f4C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:33); sites: `src/ovl/shl_0a/text.c` |
+
+### m7-frenb4 r1 (row hFX)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0a/text.c` |
+| `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0a/text.c` |
+| `StgFx.f38` | `pos` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0a/text.c` |
+
+### m7-frenb4 r1 (row hSR)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `SceneRec.f08` | `first_selector` (was `f08`) | field | `.team/m7-renameplan2-r1-report.md` row hSR (hdr4:282); sites: `include/scenerec.h`, `src/ovl/shl_0a/text.c` |

@@ -689,12 +689,12 @@ void Stg_fx_spawn_kind5_at_point(StgPos *point) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x42;
-        fx->f38.x = point->x;
-        fx->f38.y = point->y;
-        fx->f38.z = point->z;
+        fx->pos.x = point->x;
+        fx->pos.y = point->y;
+        fx->pos.z = point->z;
     }
 }
 
@@ -729,17 +729,17 @@ void St14_spawn_crossing_fx(StgRec *rec, s32 arg) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x17;
+        fx->flag = 5;
+        fx->kind = 0x17;
         fx->f3 = 0;
         fx->f0C = kind;
         if (arg & 2) {
-            fx->f38.x = 0;
+            fx->pos.x = 0;
         } else {
-            fx->f38.x = -0x400;
+            fx->pos.x = -0x400;
         }
-        fx->f38.y = (u16)rec->pos.y - 0x80;
-        fx->f38.z = rec->pos.z;
+        fx->pos.y = (u16)rec->pos.y - 0x80;
+        fx->pos.z = rec->pos.z;
     }
     Sound_queue_command_at(!(kind & 1) ? 0x192 : 0x195, &rec->pos);
 }
@@ -1125,7 +1125,7 @@ void Stg_title_controller_phase_5_sequences(StgRec *r) {
         Stg_init_script_pair_cursor((s32)PS1_A(r), (void *)sub, 8);
         r->state += 1;
     }
-    switch (scene->f10) {
+    switch (scene->record_frames) {
     case 0xA0:
     case 0x1E:
         Stg_init_script_pair_cursor((s32)PS1_A(r), (void *)sub, 6);
@@ -1719,10 +1719,10 @@ void St14_boss_finish_defeat_clip(StgRec *boss) {
     if (boss->fA7 != 0) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
+            fx->flag = 5;
+            fx->kind = 0x80;
             fx->f3 = 0;
-            fx->f38 = boss->pos;
+            fx->pos = boss->pos;
             fx->f0D = 2;
         }
         Stage_pickup_drop_first(boss, &boss->pos);
@@ -1787,10 +1787,10 @@ void St14_boss_step_landing_and_spawn_gate(StgRec *boss) {
         Sound_queue_command_at(0x19B, &boss->pos);
         gate = (StgFx *)Pool_take_small_effect();
         if (gate != NULL) {
-            gate->kind = 5;
-            gate->f2 = 0x80;
+            gate->flag = 5;
+            gate->kind = 0x80;
             gate->f3 = 6;
-            gate->f38 = boss->pos;
+            gate->pos = boss->pos;
             gate->f0C = 0;
             gate->f0D = 0;
             gate->f0E = 0;
@@ -2363,8 +2363,8 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
                 Sound_queue_command_at(0xB3, &rec->pos);
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != 0) {
-                    fx->kind = 1;
-                    fx->f2 = 0x83;
+                    fx->flag = 1;
+                    fx->kind = 0x83;
                     fx->f3 = 0;
                     *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
                 }
@@ -2375,8 +2375,8 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
             }
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 1;
-                fx->f2 = 0x83;
+                fx->flag = 1;
+                fx->kind = 0x83;
                 fx->f3 = 0;
                 *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
             }
@@ -2417,23 +2417,23 @@ void Stg_integrate_clamped_velocity(StgRec *rec) {
 
 /* fx: kind = 5, f2 = 0x80, f3 = 0x42 when rec state == 0, else 2, f38 = rec pos. */
 void Stg_throwable_set_break_fx(StgRec *rec, StgFx *effect) {
-    effect->kind = 5;
-    effect->f2 = 0x80;
+    effect->flag = 5;
+    effect->kind = 0x80;
     if (rec->state == 0) {
         effect->f3 = 0x42;
     } else {
         effect->f3 = 2;
     }
-    effect->f38 = rec->pos;
+    effect->pos = rec->pos;
 }
 
 /* Fills an effect record as kind 1, variant 0x19 at the record's position (shl_05's Stg_fill_position_effect_19).
  * fx: kind = 1, f2 = 0x19, f3 = 0, f38 = rec pos. */
 void Stg_fill_position_effect_19(StgRec *rec, StgFx *effect) {
-    effect->kind = 1;
-    effect->f2 = 0x19;
+    effect->flag = 1;
+    effect->kind = 0x19;
     effect->f3 = 0;
-    effect->f38 = rec->pos;
+    effect->pos = rec->pos;
 }
 
 extern u32 St14_enemy_shot_handlers[];
@@ -2579,8 +2579,8 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
         if (*(s8 *)&rec->f0E == 0 || (--*(s8 *)&rec->f0E, *(s8 *)&rec->f0E == 0)) { /* NEEDED: `rec->f0E` is read again at each of its 3 uses, as the original does: a local for it changes 4 differing lines */
             trail = (StgFx *)Pool_take_small_effect();
             if (trail != 0) {
-                trail->kind = 1;
-                trail->f2 = 0xF;
+                trail->flag = 1;
+                trail->kind = 0xF;
                 trail->f3 = 4;
                 trail->f0C = 0;
                 trail->f1C = ((St14ShotRec *)rec)->spr_x;
@@ -2641,8 +2641,8 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E = *(s8 *)&rec->f0E - 1, *(s8 *)&rec->f0E == 0)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0xF;
+                fx->flag = 1;
+                fx->kind = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
                 fx->f1C = ((St14ShotRec *)rec)->spr_x;
@@ -2702,8 +2702,8 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E = *(s8 *)&rec->f0E - 1, *(s8 *)&rec->f0E == 0)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0xF;
+                fx->flag = 1;
+                fx->kind = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
                 fx->f1C = ((St14ShotRec *)rec)->spr_x;
@@ -2913,10 +2913,10 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
     if (timer > 0x2FFFFFF) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
+            fx->flag = 5;
+            fx->kind = 0x80;
             fx->f3 = 0x42;
-            fx->f38 = r->pos;
+            fx->pos = r->pos;
         }
         r->f08 = 2;
         Stage_pickup_drop_first(r, &r->pos);

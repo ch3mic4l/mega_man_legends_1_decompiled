@@ -29,50 +29,50 @@ PS1_LAYOUT(ShlFxTail, 0xC);
 
 typedef struct ShlFxRec {
     u8 pad0;
-    u8 f01;         /* 0x01 */
+    u8 link_high_byte;         /* 0x01 */
     u8 pad2[0x6];
-    u8 f08;         /* 0x08 */
+    u8 state;         /* 0x08 */
     u8 pad9[0xB];
-    u16 f14;        /* 0x14 */
-    u16 f16;        /* 0x16 */
-    u16 f18;        /* 0x18 */
+    u16 pos_x;        /* 0x14 */
+    u16 pos_y;        /* 0x16 */
+    u16 pos_z;        /* 0x18 */
     u8 pad1A[0x2];
-    s32 f1C;        /* 0x1C */
-    s32 f20;        /* 0x20 */
-    s32 f24;        /* 0x24 */
-    s32 f28;        /* 0x28 */
-    u8 f2C[0x8];    /* 0x2C, copied from 0x14 */
-    s32 f34;        /* 0x34 */
-    s32 f38;        /* 0x38 */
-    s32 f3C;        /* 0x3C */
-    s32 f40;        /* 0x40 */
-    s16 f44;        /* 0x44 */
-    u16 f46;        /* 0x46 */
-    s16 f48;        /* 0x48 */
+    s32 fix_x;        /* 0x1C */
+    s32 fix_y;        /* 0x20 */
+    s32 fix_z;        /* 0x24 */
+    s32 fix_w;        /* 0x28 */
+    u8 previous_pos[0x8];    /* 0x2C, copied from 0x14 */
+    s32 previous_fix_x;        /* 0x34 */
+    s32 previous_fix_y;        /* 0x38 */
+    s32 previous_fix_z;        /* 0x3C */
+    s32 previous_fix_w;        /* 0x40 */
+    s16 vel_x;        /* 0x44 */
+    u16 vel_y;        /* 0x46 */
+    s16 vel_z;        /* 0x48 */
     u8 pad4A[0x4];
-    u16 f4E;        /* 0x4E */
+    u16 accel_y;        /* 0x4E */
     u8 pad50[0x24];
     u8 f74;         /* 0x74 */
     u8 pad75[0x7];
-    s16 f7C;        /* 0x7C */
+    s16 contact_stop;        /* 0x7C */
     u8 pad7E[0x2E];
-    u16 fAC;        /* 0xAC */
-    u16 fAE;        /* 0xAE */
-    u16 fB0;        /* 0xB0 */
+    u16 display_x;        /* 0xAC */
+    u16 display_y;        /* 0xAE */
+    u16 display_z;        /* 0xB0 */
     u16 padB2;
-    u32 fB4;        /* 0xB4 */
+    u32 tint;        /* 0xB4 */
     u8 padB8[4];
     u32 fBC;        /* 0xBC */
     u32 fC0;        /* 0xC0 */
-    u32 fC4;        /* 0xC4 */
-    u32 fC8;        /* 0xC8 */
+    u32 hit_word;        /* 0xC4 */
+    u32 near_slots;        /* 0xC8 */
     ShlFxTail tail; /* 0xCC: lifetime, alternate tint, ending */
 } ShlFxRec;
 STATIC_ASSERT(sizeof(ShlFxRec) == 0xD8, shlfxrec_size);
 
 /* Calls the handler Shl0b_state_handlers[f08] with the record, then Hit_queue_target(rec). */
 void Stg_dispatch_and_queue_contact(u8 *rec) {
-    PS1_FN(ShlFn, Shl0b_state_handlers[((ShlFxRec *)rec)->f08])(rec);
+    PS1_FN(ShlFn, Shl0b_state_handlers[((ShlFxRec *)rec)->state])(rec);
     Hit_queue_target(rec);
 }
 
@@ -104,7 +104,7 @@ void Shl_initialize_timed_effect(u8 *effect_ptr) {
     STG_SET_HALF_PAIR(effect->fBC, effect->fBE, 0, 0);
     effect->fC0 = 0;
     effect->fC4 = 0;
-    ((ShlFxRec *)effect)->fC8 = 0;
+    ((ShlFxRec *)effect)->near_slots = 0;
     effect->f00 |= 6;
     effect->f06 |= 0x20;
     effect->fD0 = *(s8 *)((u8 *)(PL_WORK *)Player_work + 0x54C); /* PS1-layout: the player's byte +0x54C */
@@ -178,40 +178,40 @@ void Shl_update_airborne_effect(u8 *effect_ptr) {
     u32 pos_x;
     u32 pos_z;
 
-    if ((Contact_probe_and_damage((u8 *)effect, 0) == 0x7FFF) || (effect->f7C != 0) || (Map_cell_tile((s16 *)((u8 *)effect + 0x14)) == 0 /* PS1-layout */)) {
+    if ((Contact_probe_and_damage((u8 *)effect, 0) == 0x7FFF) || (effect->contact_stop != 0) || (Map_cell_tile((s16 *)((u8 *)effect + 0x14)) == 0 /* PS1-layout */)) {
         Shl_spawn_ending_effect((u8 *)effect);
         Pool_defer_child_effect_free((u8 *)effect);
         return;
     }
-    effect->f34 = effect->f1C;
-    effect->f38 = effect->f20;
-    effect->f3C = effect->f24;
-    effect->f40 = effect->f28;
-    *(B8 *)effect->f2C = *(B8 *)((u8 *)effect + 0x14); /* PS1-layout */
+    effect->previous_fix_x = effect->fix_x;
+    effect->previous_fix_y = effect->fix_y;
+    effect->previous_fix_z = effect->fix_z;
+    effect->previous_fix_w = effect->fix_w;
+    *(B8 *)effect->previous_pos = *(B8 *)((u8 *)effect + 0x14); /* PS1-layout */
     /* `effect->vel_y` is read 2 times: cached in a local it gives 35 differing lines (368 -> 364 B) (formlint) */
-    effect->f46 = (effect->f46 + effect->f4E);
-    effect->f1C = effect->f1C + (s32)((u32)(s32)effect->f44 << 8);
-    effect->f24 = effect->f24 + (s32)((u32)(s32)effect->f48 << 8);
-    effect->f20 = effect->f20 + (s32)((u32)(s32)(s16)effect->f46 << 8);
+    effect->vel_y = (effect->vel_y + effect->accel_y);
+    effect->fix_x = effect->fix_x + (s32)((u32)(s32)effect->vel_x << 8);
+    effect->fix_z = effect->fix_z + (s32)((u32)(s32)effect->vel_z << 8);
+    effect->fix_y = effect->fix_y + (s32)((u32)(s32)(s16)effect->vel_y << 8);
     pos_x = *(u16 *)((u8 *)effect + 0x1E); /* PS1-layout: the upper half of f1C */
     pos_y = *(u16 *)((u8 *)effect + 0x22); /* PS1-layout: the upper half of f20 */
     pos_z = *(u16 *)((u8 *)effect + 0x26); /* PS1-layout: the upper half of f24 */
-    effect->f14 = pos_x;
-    effect->fAC = pos_x;
-    effect->f18 = pos_z;
-    effect->fB0 = pos_z;
-    effect->f16 = pos_y;
-    effect->fAE = pos_y;
+    effect->pos_x = pos_x;
+    effect->display_x = pos_x;
+    effect->pos_z = pos_z;
+    effect->display_z = pos_z;
+    effect->pos_y = pos_y;
+    effect->display_y = pos_y;
     result = Contact_move_actor((u8 *)effect);
     if (result >= 0) {
         if (result & 0x1000) {
             effect->f74 = 0;
-            effect->f08 = 2;
+            effect->state = 2;
         }
         Contact_reflect_speed((SVECTOR *)((u8 *)effect + 0x44), result); /* PS1-layout */
     } else {
         effect->f74 = 0;
-        effect->f08 = 2;
+        effect->state = 2;
     }
     Shl_update_effect_contact(effect, 0x4000);
 }
@@ -239,14 +239,14 @@ void Shl_update_grounded_effect(u8 *effect_ptr) {
     Contact_move_actor((u8 *)effect);
     /* The height is stored straight from the call and f16 is read back twice: caching the call's result in a local
      * folds the rereads (the lhu of +0x16 goes away), changing 14 lines and shrinking the function from 248 to 244 bytes. */
-    effect->f16 = Record_height_probe((u8 *)effect);
-    effect->f20 = (u32)effect->f16 << 0x10;
-    effect->fAC = effect->f14;
-    effect->fAE = effect->f16;
-    effect->fB0 = effect->f18;
+    effect->pos_y = Record_height_probe((u8 *)effect);
+    effect->fix_y = (u32)effect->pos_y << 0x10;
+    effect->display_x = effect->pos_x;
+    effect->display_y = effect->pos_y;
+    effect->display_z = effect->pos_z;
     if (--effect->tail.timer == 0) {
         effect->tail.timer = 0x3C;
-        effect->f08 = 3;
+        effect->state = 3;
     }
     Shl_update_effect_contact(effect, 0x6000);
 }
@@ -273,21 +273,21 @@ void Shl_update_timed_effect(u8 *fx) {
         Stage_trigger_test((u8 *)effect);
         Contact_move_actor((u8 *)effect);
         /* NEEDED reload: caching f16 changes 12 lines, 336 -> 332 B (stageasm54). */
-        effect->f16 = Record_height_probe((u8 *)effect);
-        effect->f20 = (u32)effect->f16 << 0x10;
-        effect->fAC = effect->f14;
-        effect->fAE = effect->f16;
-        effect->fB0 = effect->f18;
+        effect->pos_y = Record_height_probe((u8 *)effect);
+        effect->fix_y = (u32)effect->pos_y << 0x10;
+        effect->display_x = effect->pos_x;
+        effect->display_y = effect->pos_y;
+        effect->display_z = effect->pos_z;
         pad = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
         if (pad & 2) {
             if (pad & 1) {
                 Sound_queue_command_at(0x133, pos);
             }
-            effect->fB4 = 0xE0E0E0;
+            effect->tint = 0xE0E0E0;
         } else if (tail->alternate != 0) {
-            effect->fB4 = 0x8080C0;
+            effect->tint = 0x8080C0;
         } else {
-            effect->fB4 = 0x808080;
+            effect->tint = 0x808080;
         }
         /* NEEDED reload: caching timer changes 3 lines at the same 336 B (stageasm54). */
         tail->timer = (s32)((u32)tail->timer - 1u);
@@ -305,14 +305,14 @@ void Shl_update_timed_effect(u8 *fx) {
 void Shl_update_effect_contact(ShlFxRec *rec, s32 flags) {
     StgPos pos;
 
-    pos.x = rec->f14;
-    pos.y = rec->f16 - 0x28;
-    pos.z = rec->f18;
-    Nearobj_append_single((u8 *)&pos, 0x30, 0, flags & 0xFFFF, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */, rec->tail.ending | 0x08000000, 0, 0x80);
+    pos.x = rec->pos_x;
+    pos.y = rec->pos_y - 0x28;
+    pos.z = rec->pos_z;
+    Nearobj_append_single((u8 *)&pos, 0x30, 0, flags & 0xFFFF, rec->link_high_byte, (u8 *)rec + 0xC4 /* PS1-layout */, rec->tail.ending | 0x08000000, 0, 0x80);
     rec->fBC = 0;
     rec->fC0 = 0;
-    rec->fC4 = 0;
-    rec->fC8 = 0;
+    rec->hit_word = 0;
+    rec->near_slots = 0;
 }
 
 /* Takes a record from Pool_take_small_effect; if there is one: kind = 5, f2 = 0x80, f3 = 2, f0C = 1, f0E = 1,
@@ -322,12 +322,12 @@ void Shl_spawn_ending_effect(u8 *rec) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 2;
         fx->f0C = 1;
         fx->f0D = Shl_ending_effect_variants[((ShlFxRec *)rec)->tail.alternate];
         fx->f0E = 1;
-        memcpy(&fx->f38, rec + 0x14, 8);
+        memcpy(&fx->pos, rec + 0x14, 8);
     }
 }

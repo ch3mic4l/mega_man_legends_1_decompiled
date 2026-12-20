@@ -151,6 +151,6 @@
   file: "src/ovl/st0a/text_8010F1F0.c"
   function: "Stg_particle_emitter_step"
   text: "cast `(s8)` removed: 2 differing lines, size 328 -> 320 B"
-  body_sha256: "30019b18873b5c6382e1abc1d41d17cdc195140dda471ab18b831da948510802"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  body_sha256: "0cc85f14fa46d4b4b6e4177d00935a47e119b148e9c6fb9a2b843e4198322890"
+  base: "51d0b203cb51d8d21cffd4b34083af7a3f89585f"
   ruling: "user 2026-11-26 Baseline them"

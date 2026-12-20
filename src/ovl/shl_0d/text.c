@@ -212,8 +212,8 @@ void Shl_update_beam_transform(StgRec *rec) {
 typedef struct {
     u8 f00;
     u8 count;     /* +0xBD: full segments in bits 3..7, tail length in bits 0..2 */
-    u8 f02;
-    s8 f03;
+    u8 length_scale;
+    s8 step_factor;
     s32 width;    /* +0xC0 */
     s32 color;    /* +0xC4 */
 } Shl0dBeam;
@@ -313,8 +313,8 @@ s32 Shl_probe_beam_path(StgRec *rec) {
             if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3)) {
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 1;
-                    fx->f2 = 0x8A;
+                    fx->flag = 1;
+                    fx->kind = 0x8A;
                     fx->f3 = 1;
                     fx->f1C = start_pos.x;
                     fx->f1E = start_pos.y;

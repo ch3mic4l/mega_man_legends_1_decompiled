@@ -656,10 +656,10 @@ void Stg_obj_links_step_head_track(StgRec *r) {
             fx = (StgFx *)Pool_take_small_effect();
             g->death_fx = PS1_A(fx);
             if (fx != 0) {
-                fx->kind = 5;
-                PS1_P(StgFx, g->death_fx)->f2 = 0x80; /* f50 read three times: one cached local gives 9 differing lines, 716 -> 708 B (formlint) */
+                fx->flag = 5;
+                PS1_P(StgFx, g->death_fx)->kind = 0x80; /* f50 read three times: one cached local gives 9 differing lines, 716 -> 708 B (formlint) */
                 PS1_P(StgFx, g->death_fx)->f3 = 0x41;
-                PS1_P(StgFx, g->death_fx)->f38 = r->pos;
+                PS1_P(StgFx, g->death_fx)->pos = r->pos;
             }
             Pool_defer_class20_free((u8 *)r);
             Pool_release_small_effect(PS1_P(u8, g->link_b));
@@ -708,10 +708,10 @@ void Stg_obj_links_step_spin(StgRec *r) {
             fx = (StgFx *)Pool_take_small_effect();
             g->death_fx = PS1_A(fx);
             if (fx != 0) {
-                fx->kind = 5;
-                PS1_P(StgFx, g->death_fx)->f2 = 0x80; /* f50 read three times: one cached local gives 9 differing lines, 448 -> 440 B (formlint) */
+                fx->flag = 5;
+                PS1_P(StgFx, g->death_fx)->kind = 0x80; /* f50 read three times: one cached local gives 9 differing lines, 448 -> 440 B (formlint) */
                 PS1_P(StgFx, g->death_fx)->f3 = 0x41;
-                PS1_P(StgFx, g->death_fx)->f38 = r->pos;
+                PS1_P(StgFx, g->death_fx)->pos = r->pos;
             }
             Pool_defer_class20_free((u8 *)r);
             Pool_release_small_effect(PS1_P(u8, g->link_b));
@@ -1931,11 +1931,11 @@ void Stg_actor_mode_update(u8 *h) {
             fx = (StgFx *)Pool_take_small_effect();
             grp->death_fx = PS1_A(fx);
             if (fx != 0) {
-                fx->kind = 5;
+                fx->flag = 5;
                 /* NEEDED: grp->f40 is re-read at each store; cached in a local it is 8 differing lines, size 612 -> 604 B (formlint) */
-                PS1_P(StgFx, grp->death_fx)->f2 = 0x80;
+                PS1_P(StgFx, grp->death_fx)->kind = 0x80;
                 PS1_P(StgFx, grp->death_fx)->f3 = 0x41;
-                PS1_P(StgFx, grp->death_fx)->f38 = rec->pos;
+                PS1_P(StgFx, grp->death_fx)->pos = rec->pos;
             }
             Pool_defer_class20_free((u8 *)rec);
             pos = (StgPos *)rec->f180;

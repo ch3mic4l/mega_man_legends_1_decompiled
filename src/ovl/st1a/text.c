@@ -328,7 +328,7 @@ void MainGate_setup_area_1_intro(StgRec *rec) {
     case 2:
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St1a_area_1_intro_camera_commands);
-        ((StgHdlRec *)rec)->fA4 = PS1_A(St1a_area_1_intro_scene_cues);
+        ((StgHdlRec *)rec)->script_record = PS1_A(St1a_area_1_intro_scene_cues);
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         pl->kind = 3;
         pl->f09 = 1; /* stored second: written after savedRot.y it is scheduled three stores later than the original has it */
@@ -360,11 +360,11 @@ void MainGate_step_area_1_intro_input(StgRec *scene) {
     switch (scene->f05) {
     case 0:
     case 2:
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->script_record)[1])(scene);
         Camera_step_scene_script();
         break;
     case 1:
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->script_record)[1])(scene);
         if (!(scene->state & 0x80) && (scene->state & 1)) {
             Fade_start_task(8);
             scene->f04 = 2;
@@ -376,7 +376,7 @@ void MainGate_step_area_1_intro_input(StgRec *scene) {
         /* case 1's body written out again: cc1 cross-jumps this copy into case 1's code (the asm branches back to it); with the
          * arms swapped (== 0xFF first) the function is 20 lines off */
         if (scene->f08 != 0xFF) {
-            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->script_record)[1])(scene);
             if (!(scene->state & 0x80) && (scene->state & 1)) {
                 Fade_start_task(8);
                 scene->f04 = 2;
@@ -599,7 +599,7 @@ void MainGate_step_scene_raising_objects(StgRec *record) {
     s32 phase;
 
     /* NEEDED: reloading frame f10 keeps 488/488 B, 0 lines; caching it is 476 B, 18 lines. */
-    if (ctl->f10 == 0) {
+    if (ctl->record_frames == 0) {
         object = PS1_P(StgMove, ctl->slots[11]);
         object->pos.y = -1;
         object->pos.z = -0xC0;
@@ -615,7 +615,7 @@ void MainGate_step_scene_raising_objects(StgRec *record) {
     phase = ctl->f06;
     switch (phase) {
     case 0:
-        if (ctl->f10 == 0x96) ctl->f06++;
+        if (ctl->record_frames == 0x96) ctl->f06++;
         break;
     case 1:
         PS1_P(IdxRecord, STAGE_IDX)[(s32)St1a_area_1_intro_tile].b += 4; /* PS1-layout */
@@ -624,7 +624,7 @@ void MainGate_step_scene_raising_objects(StgRec *record) {
         PS1_P(StgRec, ctl->slots[1])->f38.y += 4;
         PS1_P(StgRec, ctl->slots[2])->f38.y += 4;
         PS1_P(StgRec, ctl->slots[10])->f38.y += 4; /* NEEDED: cached f4c is 14 lines off, 488 -> 480 B. */
-        if (ctl->f10 == 0x116) ctl->f06++;
+        if (ctl->record_frames == 0x116) ctl->f06++;
         break;
     case 2:
         PS1_P(StgRec, ctl->slots[1])->f00 &= ~phase;
@@ -958,7 +958,7 @@ void MainGate_cue_group1_03_spawn_effects_and_place_actors(StgRec *scene) {
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 ((ObjHdr *)effect)->flag = 1;
-                effect->f2 = 0x1C;
+                effect->kind = 0x1C;
                 effect->f3 = 3;
                 effect->f0C = source_actor->pool_id;
                 effect->f0D = 0;
@@ -966,7 +966,7 @@ void MainGate_cue_group1_03_spawn_effects_and_place_actors(StgRec *scene) {
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 ((ObjHdr *)effect)->flag = 1;
-                effect->f2 = 0x1C;
+                effect->kind = 0x1C;
                 effect->f3 = 4;
                 effect->f0C = source_actor->pool_id;
                 effect->f0D = source_index;
@@ -975,7 +975,7 @@ void MainGate_cue_group1_03_spawn_effects_and_place_actors(StgRec *scene) {
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 ((ObjHdr *)effect)->flag = 1;
-                effect->f2 = 0x1C;
+                effect->kind = 0x1C;
                 effect->f3 = 4;
                 effect->f0C = source_actor->pool_id;
                 effect->f0D = source_index;
@@ -1749,8 +1749,8 @@ void MainGate_setup_arena_intro(StgRec *record) {
         MainGate_set_stage1A_entry_request(2);
         Scene_reset_script_counters();
         D_800BC7F0 = PS1_A(St1a_arena_intro_camera_commands);
-        controller->fA4 = PS1_A(St1a_arena_intro_scene_cues);
-        controller->f0C = 0;
+        controller->script_record = PS1_A(St1a_arena_intro_scene_cues);
+        controller->countdown = 0;
         Scene_spawn_record(St1a_arena_intro_spawn_record);
         controller->sub++;
         break;
@@ -1780,7 +1780,7 @@ void MainGate_setup_arena_intro(StgRec *record) {
 void MainGate_step_arena_intro_input(StgRec *scene) {
     switch (scene->f05) {
     case 0:
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->script_record)[1])(scene);
         if (!(St1a_arena_intro_flags & 0x80) && (St1a_arena_intro_flags & 1)) {
             St1a_arena_intro_flags |= 2;
             Fade_start_task(8);
@@ -1790,13 +1790,13 @@ void MainGate_step_arena_intro_input(StgRec *scene) {
         Camera_step_scene_script();
         break;
     case 1:
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->script_record)[1])(scene);
         Camera_step_scene_script();
         break;
     case 2:
         /* the fade and mode step written out in each arm: cc1 cross-jumps the copies into one tail (the asm branches into it) */
         if (scene->f08 != 0xFF) {
-            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->script_record)[1])(scene);
             if (!(St1a_arena_intro_flags & 0x80) && (St1a_arena_intro_flags & 1)) {
                 Fade_start_task(8);
                 scene->f05 = 0;

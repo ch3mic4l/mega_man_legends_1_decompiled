@@ -466,7 +466,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
     StgFx *h = (StgFx *)rec;
     s32 c;
 
-    h->kind |= 2;
+    h->flag |= 2;
     switch (h->f3) { /* f3 is read again in case 2 (f09 = f3): one cached local changes 12 lines */
     case 0:
         h->f14 = 0x3D48000E;
@@ -531,7 +531,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
 
             h->f24 = a[*(s8 *)&h->f0C];
             h->f0C = b[*(s8 *)&h->f0C];
-            h->kind |= 0x20;
+            h->flag |= 0x20;
         }
         return;
     case 4:
@@ -544,7 +544,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
         STG_SET_BYTE_PAIR(h->f0A, h->f0B, 0, 0);
         h->f26 = 0;
         h->f24 = 0x28;
-        h->kind |= 0x20;
+        h->flag |= 0x20;
         return;
     }
 }
@@ -937,7 +937,7 @@ void MainGate_init_offset_sprite(StgRec *record) {
     sprite->f0B = 0;
     sprite->f0E = 0;
     sprite->f0F = 0;
-    sprite->kind |= 2;
+    sprite->flag |= 2;
     sprite->f0D -= 3;
     owner = (StgRec *)Nearobj_lookup_id(*(s8 *)&sprite->f0C);
     sprite->f1C = owner->f38.x + St1a_offset_sprite_x_offsets[*(s8 *)&sprite->f0D * 3];
@@ -1092,7 +1092,7 @@ void MainGate_init_owner_sprite(StgRec *record) {
     sprite->f09 = 0;
     sprite->f0A = 0;
     sprite->f0B = 0;
-    sprite->kind |= 2;
+    sprite->flag |= 2;
     sprite->f0E = St1a_owner_sprite_scene_cues[*(s8 *)&sprite->f0D * 4];
     sprite->f0F = 0; /* stored after f0E: store order kept for the match */
     owner = (StgRec *)Nearobj_lookup_id(*(s8 *)&sprite->f0C);
@@ -1141,7 +1141,7 @@ void MainGate_init_camera_offset_sprite(StgRec *h) {
     fx->f0A = 0;
     fx->f0B = 0x10;
     fx->f0E = 0;
-    fx->kind |= 2;
+    fx->flag |= 2;
     fx->f0F = rand() & 7;
     fx->f14 = 0x3DC00029;
     fx->f24 = 0x40;
@@ -1224,7 +1224,7 @@ void MainGate_init_owner_orbit_sprite(StgRec *h) {
     fx->f09 = 0;
     fx->f0A = 0;
     fx->f0B = 0x10;
-    fx->kind |= 0x22;
+    fx->flag |= 0x22;
     fx->f0F = rand() & 1;
     Stg_place_owner_orbit_sprite((u8 *)fx);
 }
@@ -1614,7 +1614,7 @@ void MainGate_init_effect_texture_frame(StgRec *record) {
     effect->f14 = 0x3D48002C; /* f14 before f18 only to get the original register and store order */
     effect->f18 = 0x2EC06060;
     effect->f0D = 0;
-    effect->kind |= 0x22;
+    effect->flag |= 0x22;
     if (effect->f3 != 0) {
         effect->f0E = St1a_texture_growing_frame_ticks[0];
         /* Caching f0D changes 59 listing lines. */
@@ -1757,7 +1757,7 @@ void MainGate_step_fading_particle(StgFx *fx) {
 
     switch (fx->f08) {
     case 0:
-        fx->kind |= 2;
+        fx->flag |= 2;
         fx->f08++;
         /* fallthrough */
     case 1:
@@ -1792,10 +1792,10 @@ void MainGate_step_particle_emitter(StgFx *emitter) {
     if (emitter->f0B == 8) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0x21;
+            fx->flag = 1;
+            fx->kind = 0x21;
             fx->f3 = 1;
-            fx->f06 = emitter->f06;
+            fx->mask = emitter->mask;
             fx->f0C = 0;
             fx->f0D = (rand() & 7) * 2 - (u8)(emitter->f0D - 0x40); /* the emitter heading turned back a quarter (u8 angle) */
             fx->f1C = emitter->f1C + (rand() & 0xF);
@@ -1910,8 +1910,8 @@ StgFx *MainGate_spawn_warmed_particle_emitter(u16 *position, s8 f24_start, s8 f2
 
     emitter = (StgFx *)Pool_take_small_effect();
     if (emitter != NULL) {
-        emitter->kind = 1;
-        emitter->f2 = 0x21;
+        emitter->flag = 1;
+        emitter->kind = 0x21;
         emitter->f3 = 0;
         emitter->f18 = f18_init;
         emitter->f0C = 0;
@@ -1923,9 +1923,9 @@ StgFx *MainGate_spawn_warmed_particle_emitter(u16 *position, s8 f24_start, s8 f2
         emitter->f20 = position[2];
         emitter->f26 = warmup_steps;
         if (flag_20 != 0) {
-            emitter->f06 = emitter->f06 | 0x20;
+            emitter->mask = emitter->mask | 0x20;
         } else {
-            emitter->f06 = emitter->f06 & 0xDF;
+            emitter->mask = emitter->mask & 0xDF;
         }
         emitter->f28 = vertical_step;
         for (step = 0; step < warmup_steps; step++) {
@@ -1942,8 +1942,8 @@ StgFx *MainGate_spawn_spinning_particle(s16 pos_x, s16 pos_y, s8 texture_index, 
 
     particle = (StgFx *)Pool_take_small_effect();
     if (particle != NULL) {
-        particle->kind = 1;
-        particle->f2 = 0x21;
+        particle->flag = 1;
+        particle->kind = 0x21;
         particle->f3 = 2;
         particle->f0C = texture_index;
         particle->f1C = pos_x;

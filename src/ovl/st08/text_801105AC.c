@@ -245,9 +245,9 @@ void Stg_leash_obj_pick_wander(StgRec *arg0);
 /* One 0x3C0-byte slot of the 16-slot pool at D_8009F108 (PS1-layout): the signed byte at 0 (zero when the slot is free) and the
  * byte at 2 (0x50 for the slot this routine looks for); the rest is not understood yet. */
 typedef struct {
-    s8 f0;
+    s8 occupancy;
     u8 f1;
-    u8 f2;
+    u8 kind;
     u8 pad3[0x3BD];
 } StgPoolSlot0;
 PS1_LAYOUT(StgPoolSlot0, 0x3C0);
@@ -638,8 +638,8 @@ void Stg_puff_emit_short(StgRec *rec) {
         if ((age & 3) == 0) {
             child = (StgFx *)Pool_take_small_effect();
             if (child != NULL) {
-                child->kind = 3;
-                child->f2 = FX(rec)->f2;
+                child->flag = 3;
+                child->kind = FX(rec)->kind;
                 child->f3 = FX(rec)->f3;
                 child->f0C = FX(rec)->f0C;
                 child->f0D = 1;
@@ -702,8 +702,8 @@ void Stg_puff_emit_long(StgRec *rec) {
         if ((age & 0xF) == 0) {
             child = (StgFx *)Pool_take_small_effect();
             if (child != NULL) {
-                child->kind = 3;
-                child->f2 = FX(rec)->f2;
+                child->flag = 3;
+                child->kind = FX(rec)->kind;
                 child->f3 = FX(rec)->f3;
                 child->f0C = FX(rec)->f0C;
                 child->f0D = 1;
@@ -764,8 +764,8 @@ void Stg_puff_emit_continuous(StgRec *r) {
         if (!(self->f09 & 7)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 3;
-                fx->f2 = self->f2;
+                fx->flag = 3;
+                fx->kind = self->kind;
                 fx->f3 = self->f3;
                 fx->f0C = self->f0C; /* f0C copied before the f0D store: store order kept for the match */
                 fx->f0D = 1;
@@ -790,12 +790,12 @@ typedef struct {
     u8 pad00[0x0E];
     s8 life;    /* 0x0E */
     u8 pad0F[0x09];
-    s32 f18;    /* 0x18 */
-    u16 f1C;    /* 0x1C */
-    u16 f1E;    /* 0x1E */
-    u16 f20;    /* 0x20 */
+    s32 colour;    /* 0x18 */
+    u16 x;    /* 0x1C */
+    u16 y;    /* 0x1E */
+    u16 z;    /* 0x20 */
     u8 pad22[2];
-    u16 f24;    /* 0x24 */
+    u16 size;    /* 0x24 */
 } Stg114Debris;
 PS1_LAYOUT(Stg114Debris, 0x28);
 /* While `life` is positive: f1C and f20 each drop by rand() & 7, f1E drops by 0xA plus rand() & 7, life is decremented, f24 += 2, f18 += 0xFFFEFEFF. When life is 0 or less the record is released with Pool_release_small_effect. */
@@ -803,12 +803,12 @@ void Stg_puff_particle_fast(StgRec *h) {
     Stg114Debris *debris = (Stg114Debris *)h; /* PS1-layout */
 
     if (debris->life > 0) {
-        debris->f1C = debris->f1C - (rand() & 7);
-        debris->f20 = debris->f20 - (rand() & 7);
-        debris->f1E = (u16)(debris->f1E - 0xA) - (rand() & 7); /* the narrow cast of the first step keeps cc1 from folding 0xA into the random term */
+        debris->x = debris->x - (rand() & 7);
+        debris->z = debris->z - (rand() & 7);
+        debris->y = (u16)(debris->y - 0xA) - (rand() & 7); /* the narrow cast of the first step keeps cc1 from folding 0xA into the random term */
         debris->life--;
-        debris->f24 += 2;
-        debris->f18 += 0xFFFEFEFF;
+        debris->size += 2;
+        debris->colour += 0xFFFEFEFF;
         return;
     }
     Pool_release_small_effect((u8 *)h);
@@ -824,8 +824,8 @@ void Stg_puff_emit_burst(StgRec *r) {
         if (!(((StgFx *)r)->f09 & 3)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 3;
-                fx->f2 = ((StgFx *)r)->f2;
+                fx->flag = 3;
+                fx->kind = ((StgFx *)r)->kind;
                 fx->f3 = ((StgFx *)r)->f3;
                 fx->f0C = ((StgFx *)r)->f0C; /* f0C copied before the f0D store: store order kept for the match */
                 fx->f0D = 1;

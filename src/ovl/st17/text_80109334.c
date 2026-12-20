@@ -113,7 +113,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
         break;
     case 2:
         obj->prev_anim_id = 0xFF;
-        v = scene->f10;
+        v = scene->record_frames;
         if (v == 0x32) {
             Stg_start_second_script_cursor_f(obj, t, 0xA);
         } else if (v == 0x5A) {
@@ -125,11 +125,11 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
         }
         break;
     case 3:
-        switch (scene->f09) {
+        switch (scene->second_selector) {
         case 1:
             break;
         case 2:
-            if (scene->f10 == 1) {
+            if (scene->record_frames == 1) {
                 obj->anim_id = 2;
                 t->anim_entry = 0;
                 Stg_start_second_script_cursor_f(obj, t, 0);
@@ -139,7 +139,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
         }
         break;
     case 4:
-        switch (scene->f10) {
+        switch (scene->record_frames) {
         case 0xA:
             Stg_start_first_script_cursor_f(obj, t, 7);
             Stg_start_second_script_cursor_f(obj, t, 7);
@@ -158,8 +158,8 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
         }
         break;
     case 5:
-        if (scene->f09 == 2) {
-            v = scene->f10;
+        if (scene->second_selector == 2) {
+            v = scene->record_frames;
             if (v == 0x96) {
                 Stg_start_first_script_cursor_f(obj, t, 8);
                 Stg_start_second_script_cursor_f(obj, t, 8);
@@ -167,8 +167,8 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
                 Stg_start_first_script_cursor_f(obj, t, 2);
                 Stg_start_second_script_cursor_f(obj, t, 2);
             }
-        } else if (scene->f09 == 3) {
-            if (scene->f10 == 1) {
+        } else if (scene->second_selector == 3) {
+            if (scene->record_frames == 1) {
                 obj->anim_id = 4;
                 t->anim_entry = 0;
                 obj->f08 += 1;
@@ -176,7 +176,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
         }
         break;
     case 6:
-        v = scene->f10;
+        v = scene->record_frames;
         if (v == 1) {
             Stg_start_first_script_cursor_f(obj, t, 9);
             Stg_start_second_script_cursor_f(obj, t, 9);
@@ -1397,10 +1397,10 @@ void St17_step_cursor_effect_group(u8 *record_bytes) {
             u32 point = St17_cursor_effect_point_indices[rand() & 0xF];
             StgFx *fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 2;
-                fx->f38 = ((St17CursorRec *)rec)->points[point];
+                fx->pos = ((St17CursorRec *)rec)->points[point];
                 fx->f0D = 2;
             }
         }

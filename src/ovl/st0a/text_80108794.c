@@ -447,18 +447,18 @@ void Stg_spark_step_rise_drift_z(StgRec *rec, StgSpark *p) {
         p->phase++;
         t = (s32)((u32)r << 0x10);
         p->life = 0x40 - (r & 7);
-        p->f8 = 0x40 - ((t >> 0x12) & 7);
+        p->radius = 0x40 - ((t >> 0x12) & 7);
         p->step = 0;
-        p->fA = PS1_P(StgPos, p->src)->x - ((t >> 0x14) & 0x1F); /* NEEDED: p->src is read three times; cached in a local it is 13 differing lines, 264 -> 252 B */
-        p->fC = PS1_P(StgPos, p->src)->y;
-        p->fE = PS1_P(StgPos, p->src)->z - ((t >> 0x16) & 0x1F);
+        p->x = PS1_P(StgPos, p->src)->x - ((t >> 0x14) & 0x1F); /* NEEDED: p->src is read three times; cached in a local it is 13 differing lines, 264 -> 252 B */
+        p->y = PS1_P(StgPos, p->src)->y;
+        p->z = PS1_P(StgPos, p->src)->z - ((t >> 0x16) & 0x1F);
         return;
     }
     p->step += 2;
     p->life--;
-    p->f8 += 2;
-    p->fC = p->fC - (8 + (r & 7));
-    p->fE = p->fE + 0x10 + (((u32)r >> 2) & 7);
+    p->radius += 2;
+    p->y = p->y - (8 + (r & 7));
+    p->z = p->z + 0x10 + (((u32)r >> 2) & 7);
     if (p->life == 0) {
         p->phase = 0;
     }
@@ -473,21 +473,21 @@ void Stg_spark_step_rise_drift_neg_x_z(StgRec *rec, StgSpark *spark) {
     if (spark->phase == 0) {
         spark->phase++;
         spark->life = 0x40 - (r & 7);
-        spark->f8 = 0xC4 - (((s16)r >> 1) & 7);
+        spark->radius = 0xC4 - (((s16)r >> 1) & 7);
         spark->step = 0;
-        spark->fA = PS1_P(StgPos, spark->src)->x - (((s16)r >> 2) & 0x3F); /* NEEDED: spark->src is read three times; cached in a local it is 13 differing lines, 296 -> 284 B */
-        spark->fC = PS1_P(StgPos, spark->src)->y;
-        spark->fE = PS1_P(StgPos, spark->src)->z - (((s16)r >> 4) & 0x3F);
+        spark->x = PS1_P(StgPos, spark->src)->x - (((s16)r >> 2) & 0x3F); /* NEEDED: spark->src is read three times; cached in a local it is 13 differing lines, 296 -> 284 B */
+        spark->y = PS1_P(StgPos, spark->src)->y;
+        spark->z = PS1_P(StgPos, spark->src)->z - (((s16)r >> 4) & 0x3F);
         return;
     }
     spark->step += 1;
     life = spark->life;
     life -= 1;
     spark->life = life;
-    spark->f8 += 3;
-    spark->fA -= 0xC + (r & 7);
-    spark->fC -= 0xC + (((s16)r >> 2) & 7);
-    spark->fE += 0x10 + (((s16)r >> 4) & 7);
+    spark->radius += 3;
+    spark->x -= 0xC + (r & 7);
+    spark->y -= 0xC + (((s16)r >> 2) & 7);
+    spark->z += 0x10 + (((s16)r >> 4) & 7);
     if (spark->life == 0) {
         spark->phase = 0;
     }
@@ -505,21 +505,21 @@ void Stg_spark_step_rise_drift_x_z(StgRec *rec, StgSpark *spark) {
     if (spark->phase == 0) {
         spark->phase++;
         spark->life = 0x40 - (r & 7);
-        spark->f8 = 0xC4 - (((s16)r >> 2) & 7);
+        spark->radius = 0xC4 - (((s16)r >> 2) & 7);
         spark->step = 0;
-        spark->fA = PS1_P(StgPos, spark->src)->x + (((s16)r >> 4) & 0x3F); /* NEEDED: spark->src is read three times; cached in a local it is 13 differing lines, 296 -> 284 B */
-        spark->fC = PS1_P(StgPos, spark->src)->y;
-        spark->fE = PS1_P(StgPos, spark->src)->z - (((s16)r >> 6) & 0x3F);
+        spark->x = PS1_P(StgPos, spark->src)->x + (((s16)r >> 4) & 0x3F); /* NEEDED: spark->src is read three times; cached in a local it is 13 differing lines, 296 -> 284 B */
+        spark->y = PS1_P(StgPos, spark->src)->y;
+        spark->z = PS1_P(StgPos, spark->src)->z - (((s16)r >> 6) & 0x3F);
         return;
     }
     spark->step += 1;
     life = spark->life;
     life -= 1;
     spark->life = life;
-    spark->f8 += 3;
-    spark->fA += 0xC + (r & 7);
-    spark->fC -= 0xC + (((s16)r >> 2) & 7);
-    spark->fE += 0x10 + (((s16)r >> 4) & 7);
+    spark->radius += 3;
+    spark->x += 0xC + (r & 7);
+    spark->y -= 0xC + (((s16)r >> 2) & 7);
+    spark->z += 0x10 + (((s16)r >> 4) & 7);
     if (spark->life == 0) {
         spark->phase = 0;
     }
@@ -538,17 +538,17 @@ void Stg_spark_step_rise(StgRec *rec, StgSpark *spark) {
         spark->phase = spark->phase + 1;
         spark->life = 0x40 - (r & 7);
         r16 = r << 16;
-        spark->f8 = 0x40 - ((r16 >> 18) & 7);
+        spark->radius = 0x40 - ((r16 >> 18) & 7);
         spark->step = 0;
-        spark->fA = PS1_P(StgPos, spark->src)->x - ((r16 >> 20) & 0x1F); /* NEEDED: spark->src is read three times; cached in a local it is 13 differing lines, 240 -> 228 B */
-        spark->fC = PS1_P(StgPos, spark->src)->y;
-        spark->fE = PS1_P(StgPos, spark->src)->z - ((r16 >> 22) & 0x1F);
+        spark->x = PS1_P(StgPos, spark->src)->x - ((r16 >> 20) & 0x1F); /* NEEDED: spark->src is read three times; cached in a local it is 13 differing lines, 240 -> 228 B */
+        spark->y = PS1_P(StgPos, spark->src)->y;
+        spark->z = PS1_P(StgPos, spark->src)->z - ((r16 >> 22) & 0x1F);
         return;
     }
     spark->step = spark->step + 2;
     spark->life = spark->life - 1; /* NEEDED: spark->life is read twice; cached in a local it is 14 differing lines, 240 -> 236 B */
-    spark->f8 = spark->f8 + 2;
-    spark->fC = (spark->fC - 8) - (r & 7);
+    spark->radius = spark->radius + 2;
+    spark->y = (spark->y - 8) - (r & 7);
     if (spark->life == 0) {
         spark->phase = 0;
     }
@@ -566,15 +566,15 @@ void Stg_spark_step_slow_rise(StgRec *rec, StgSpark *spark) {
         spark->phase++;
         spark->life = 0x40 - (r & 3);
         t = (s32)((u32)r << 0x10);
-        spark->f8 = 7 - ((t >> 0x12) & 1);
+        spark->radius = 7 - ((t >> 0x12) & 1);
         spark->step = 0;
-        spark->fA = PS1_P(StgPos, spark->src)->x - ((t >> 0x14) & 3); /* NEEDED: spark->src is read three times; cached in a local it is 13 differing lines, 288 -> 280 B */
-        spark->fC = PS1_P(StgPos, spark->src)->y - ((t >> 0x16) & 3);
-        spark->fE = PS1_P(StgPos, spark->src)->z - ((t >> 0x18) & 3);
+        spark->x = PS1_P(StgPos, spark->src)->x - ((t >> 0x14) & 3); /* NEEDED: spark->src is read three times; cached in a local it is 13 differing lines, 288 -> 280 B */
+        spark->y = PS1_P(StgPos, spark->src)->y - ((t >> 0x16) & 3);
+        spark->z = PS1_P(StgPos, spark->src)->z - ((t >> 0x18) & 3);
     } else if (spark->phase == 1) {
         spark->step++;
         spark->life = spark->life - 1; /* written out: `life--` keeps the value in a register instead of reloading it for the test */
-        spark->fC = spark->fC - 1;
+        spark->y = spark->y - 1;
         if (spark->life == 0) {
             if (((StgSparkTab *)rec)->tick >= 0x12D) { /* rec is the group table (St0a_spark_motion_handlers are called with it) */
                 spark->phase = 2;
@@ -594,13 +594,13 @@ void Stg_spark_write_sprite_packet(StgSpark *spark, s32 color) {
 
     packet = Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     packet[1] = color - spark->step * 0x10101;
-    packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
-    packet[4] = spark->fE;
+    packet[2] = (u16)spark->x | ((u32)(s32)spark->y << 16);
+    packet[4] = spark->z;
     packet[7] = 0x1F40;
     packet[3] = 0x3D480040;
     packet[5] = 0x4E005F;
     packet[9] = 0x1F5F;
-    packet[6] = (u16)spark->f8; /* zero-extended: the plain s16 read would sign-extend */
+    packet[6] = (u16)spark->radius; /* zero-extended: the plain s16 read would sign-extend */
     packet[8] = 8;
 }
 
@@ -615,13 +615,13 @@ void Stg_spark_write_aged_sprite_packet(StgSpark *spark, s32 color) {
     base = St0a_aged_spark_texture_u[(s32)((u32)(u16)spark->life << 16) >> 18];
     packet = Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     packet[1] = color - spark->step * 0x10101;
-    packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
-    packet[4] = spark->fE;
+    packet[2] = (u16)spark->x | ((u32)(s32)spark->y << 16);
+    packet[4] = spark->z;
     packet[3] = base | 0x3D480000;
     packet[5] = (base + 0x1F) | 0x4E0000;
     packet[7] = base | 0x1F00;
     packet[9] = (base + 0x1F) | 0x1F00;
-    packet[6] = (u16)spark->f8; /* zero-extended: the plain s16 read would sign-extend */
+    packet[6] = (u16)spark->radius; /* zero-extended: the plain s16 read would sign-extend */
     packet[8] = 8;
 }
 
@@ -639,15 +639,15 @@ void Stg_spark_write_aged_sprite_packet_early(StgSpark *spark, s32 color) {
         table_value = St0a_aged_spark_texture_u[(s32)((u32)(u16)spark->life << 0x10) >> 0x12];
         packet = Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
         packet[1] = color - spark->step * 0x10101;
-        packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 0x10);
+        packet[2] = (u16)spark->x | ((u32)(s32)spark->y << 0x10);
         /* Carry Q1 (2026-11-11): spark and packet may alias; write at the read. */
-        packet[4] = spark->fE;
+        packet[4] = spark->z;
         last_value = table_value + 0x1F;
         packet[3] = table_value | 0x3D480000;
         packet[5] = last_value | 0x2E0000;
         packet[7] = table_value | 0x1F00;
         packet[9] = last_value | 0x1F00;
-        packet[6] = (u16)spark->f8; /* NEEDED: without the cast, 1 differing line, 228 -> 228 B. */
+        packet[6] = (u16)spark->radius; /* NEEDED: without the cast, 1 differing line, 228 -> 228 B. */
         packet[8] = 8;
     }
 }
@@ -858,7 +858,7 @@ void Stg_turning_actor_update(u8 *h) { /* the type St0a_turning_actor_handlers i
             rec->f15E = 0x7FFF;
         }
     }
-    if (Scene_work.f00 == 0) {
+    if (Scene_work.active == 0) {
         PS1_FN(StgFn, St0a_turning_actor_mode_handlers[rec->f09])(rec);
     }
     Actor_anim_step_pose(rec);
@@ -1125,13 +1125,13 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
                 ((s32 *)((u8 *)actor + 0x318))[0] = (u32)(s32)pl->fC4.x << 16; /* PS1-layout: three fixed-point words */
                 ((s32 *)((u8 *)actor + 0x318))[1] = (u32)(s32)pl->fC4.y << 16; /* PS1-layout */
                 ((s32 *)((u8 *)actor + 0x318))[2] = (u32)(s32)pl->fC4.z << 16; /* PS1-layout */
-                Position_add_rotated_offset(((PlWorkPosArr *)pl)->fC4.values, (s32 *)((u8 *)actor + 0x318) /* PS1-layout */, (actor->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
+                Position_add_rotated_offset(((PlWorkPosArr *)pl)->target_pos.values, (s32 *)((u8 *)actor + 0x318) /* PS1-layout */, (actor->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
                 pl->fC4.y += 0x50;
                 Effect_set_velocity_toward_point((u8 *)shot, &pl->fC4, 0x30);
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 3;
-                    fx->f2 = 0xF;
+                    fx->flag = 3;
+                    fx->kind = 0xF;
                     fx->f3 = 3;
                     fx->f0C = 1;
                     fx->f1C = shot->pos.x;
@@ -1270,10 +1270,10 @@ void Stg_launch_from_second_point(StgRec *r) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x40;
-        fx->f38 = *(StgPos *)&r->f180[1]; /* PS1-layout */
+        fx->pos = *(StgPos *)&r->f180[1]; /* PS1-layout */
         Stage_pickup_drop_first((u8 *)r, &r->f180);
     }
     Contact_clear_carry_links(PS1_A(r));
@@ -1607,8 +1607,8 @@ void Stg_shooter_fire(StgRec *r) {
         Stg_track_player_pitch(r);
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 3;
-            fx->f2 = 0x83;
+            fx->flag = 3;
+            fx->kind = 0x83;
             fx->f3 = 0;
             fx->f1C = r->f180[3].vx;
             fx->f1E = r->f180[3].vy;
@@ -1658,10 +1658,10 @@ void Stg_launch_from_third_point(StgRec *rec) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x40;
-        fx->f38 = *(StgPos *)&rec->f180[2]; /* PS1-layout */
+        fx->pos = *(StgPos *)&rec->f180[2]; /* PS1-layout */
         Stage_pickup_drop_first((u8 *)rec, &rec->f180);
     }
     if (rec->f03 == 0) {
@@ -1722,7 +1722,7 @@ void Stg_track_player_pitch(StgRec *r) {
     } else {
         first = shooter->f328 & 0xfff;
         pl->fC4 = pl->pos;
-        second = shooter->f368 = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->f198.values, ((PlWorkPosArr *)pl)->fC4.values, shooter->f366, 0, 0xac) & 0xfff;
+        second = shooter->f368 = Math_compute_launch_pitch(((StgRecVec3Arr *)r)->launch_pos.values, ((PlWorkPosArr *)pl)->target_pos.values, shooter->f366, 0, 0xac) & 0xfff;
         shooter->f328 = second;
         if (first >= 0 && first < 0x800) {
             if (second >= 0x800 && second < 0xfff) {
@@ -2353,12 +2353,12 @@ void Stg_woods_boss_step(StgRec *record) {
                                 boss->flags &= 0x7FFF;
                                 effect = (StgFx *)Pool_take_small_effect();
                                 if (effect != NULL) {
-                                    effect->kind = 5;
-                                    effect->f2 = 0x80;
+                                    effect->flag = 5;
+                                    effect->kind = 0x80;
                                     effect->f3 = 0x42;
                                     effect->f0C = 1;
                                     effect->f0D = 0;
-                                    effect->f38 = boss->pos;
+                                    effect->pos = boss->pos;
                                 }
                             }
                             PS1_P(StgFx, boss->emitters[slot])->f1C = boss->pos.x;
@@ -3227,12 +3227,12 @@ void Stg_woods_boss_step_defeat(StgRec *record) {
             Position_add_rotated_offset((s16 *)&boss->pos68, (s32 *)&boss->fix70, (u32)(s32)boss->defeat_step << 9, St0a_woods_boss_defeat_effect_forward_offsets[effect_row * 4], St0a_woods_boss_defeat_effect_up_offsets[effect_row * 4], 0);
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
-                effect->kind = 5;
-                effect->f2 = 0x80;
+                effect->flag = 5;
+                effect->kind = 0x80;
                 effect->f3 = 0x41;
                 effect->f0C = 1;
                 effect->f0D = 0;
-                effect->f38 = boss->pos68;
+                effect->pos = boss->pos68;
             }
             boss->defeat_step++;
             if (boss->defeat_step >= 8) {

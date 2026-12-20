@@ -1705,7 +1705,7 @@ void Scene_draw_step(void) {
     gte_ld_wait();
     gte_mvmva(1, 0, 0, 0, 0);
     gte_swc2_mac(MEMMAP_PTR(SCRATCHPAD(0x1B8)));
-    if (Scene_work.f00 != 0) {
+    if (Scene_work.active != 0) {
         PS1_SET_SCRATCH_WORD(0x7C, 0);
     } else {
         PS1_SET_SCRATCH_WORD(0x7C, 0x2000000);
@@ -3836,7 +3836,7 @@ s32 Player_draw_prepare(void *player, u32 *ot) {
     gte_rtps();
     gte_mfc2_sz3q(&depth);
     PS1_SET_SCRATCH_WORD(0xE4, 0x24808080);
-    if (Scene_work.f00 == 0) {
+    if (Scene_work.active == 0) {
         hit_timer = Player_get_invulnerability_timer();
         camo_timer = Player_get_camouflage_timer();
         if (!(hit_timer < 0x5A && camo_timer < 0x5A && (PS1_GET_SCRATCH_HALF(2) & 1))) {

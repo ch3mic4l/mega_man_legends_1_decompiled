@@ -183,12 +183,12 @@ void Shl03_spawn_impact(u8 *rec) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 2;
         fx->f0D = Shl03_impact_variants[D_800B56BC];
         fx->f0E = 1;
-        memcpy(&fx->f38, rec + 0x14, 8);
+        memcpy(&fx->pos, rec + 0x14, 8);
     }
 }
 
@@ -201,8 +201,8 @@ void Shl_spawn_trail_effect(ShlSrc *src) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0x83;
+        fx->flag = 1;
+        fx->kind = 0x83;
         fx->f3 = 1;
         fx->f1C = src->h14;
         fx->f1E = src->h16;

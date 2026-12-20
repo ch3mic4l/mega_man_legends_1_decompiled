@@ -455,18 +455,18 @@ void Stg_spark_step_rise_drift_z(StgRec *unused, s32 spark_addr) {
         PS1_P(StgSpark, spark_addr)->phase++;
         t = (s32)((u32)r << 0x10);
         PS1_P(StgSpark, spark_addr)->life = 0x40 - (r & 7);
-        PS1_P(StgSpark, spark_addr)->f8 = 0x40 - ((t >> 0x12) & 7);
+        PS1_P(StgSpark, spark_addr)->radius = 0x40 - ((t >> 0x12) & 7);
         PS1_P(StgSpark, spark_addr)->step = 0;
-        PS1_P(StgSpark, spark_addr)->fA = PS1_P(StgPos, PS1_P(StgSpark, spark_addr)->src)->x - ((t >> 0x14) & 0x1F);
-        PS1_P(StgSpark, spark_addr)->fC = PS1_P(StgPos, PS1_P(StgSpark, spark_addr)->src)->y;
-        PS1_P(StgSpark, spark_addr)->fE = PS1_P(StgPos, PS1_P(StgSpark, spark_addr)->src)->z - ((t >> 0x16) & 0x1F);
+        PS1_P(StgSpark, spark_addr)->x = PS1_P(StgPos, PS1_P(StgSpark, spark_addr)->src)->x - ((t >> 0x14) & 0x1F);
+        PS1_P(StgSpark, spark_addr)->y = PS1_P(StgPos, PS1_P(StgSpark, spark_addr)->src)->y;
+        PS1_P(StgSpark, spark_addr)->z = PS1_P(StgPos, PS1_P(StgSpark, spark_addr)->src)->z - ((t >> 0x16) & 0x1F);
         return;
     }
     PS1_P(StgSpark, spark_addr)->step += 2;
     PS1_P(StgSpark, spark_addr)->life--;
-    PS1_P(StgSpark, spark_addr)->f8 += 2;
-    PS1_P(StgSpark, spark_addr)->fC = PS1_P(StgSpark, spark_addr)->fC - (8 + (r & 7));
-    PS1_P(StgSpark, spark_addr)->fE = PS1_P(StgSpark, spark_addr)->fE + 0x10 + (((u32)r >> 2) & 7);
+    PS1_P(StgSpark, spark_addr)->radius += 2;
+    PS1_P(StgSpark, spark_addr)->y = PS1_P(StgSpark, spark_addr)->y - (8 + (r & 7));
+    PS1_P(StgSpark, spark_addr)->z = PS1_P(StgSpark, spark_addr)->z + 0x10 + (((u32)r >> 2) & 7);
     if (PS1_P(StgSpark, spark_addr)->life == 0) {
         PS1_P(StgSpark, spark_addr)->phase = 0;
     }
@@ -483,20 +483,20 @@ void Stg_spark_step_rise_drift_neg_x_z(StgRec *unused_owner, s32 spark_address) 
     if (PS1_P(StgSpark, spark_address)->phase == 0) {
         PS1_P(StgSpark, spark_address)->phase++;
         PS1_P(StgSpark, spark_address)->life = 0x40 - (random_value & 7);
-        PS1_P(StgSpark, spark_address)->f8 = 0xC4 - (((s16)random_value >> 1) & 7);
+        PS1_P(StgSpark, spark_address)->radius = 0xC4 - (((s16)random_value >> 1) & 7);
         PS1_P(StgSpark, spark_address)->step = 0;
-        PS1_P(StgSpark, spark_address)->fA = PS1_P(StgPos, PS1_P(StgSpark, spark_address)->src)->x - (((s16)random_value >> 2) & 0x3F);
-        PS1_P(StgSpark, spark_address)->fC = PS1_P(StgPos, PS1_P(StgSpark, spark_address)->src)->y;
-        PS1_P(StgSpark, spark_address)->fE = PS1_P(StgPos, PS1_P(StgSpark, spark_address)->src)->z - (((s16)random_value >> 4) & 0x3F);
+        PS1_P(StgSpark, spark_address)->x = PS1_P(StgPos, PS1_P(StgSpark, spark_address)->src)->x - (((s16)random_value >> 2) & 0x3F);
+        PS1_P(StgSpark, spark_address)->y = PS1_P(StgPos, PS1_P(StgSpark, spark_address)->src)->y;
+        PS1_P(StgSpark, spark_address)->z = PS1_P(StgPos, PS1_P(StgSpark, spark_address)->src)->z - (((s16)random_value >> 4) & 0x3F);
         return;
     }
     PS1_P(StgSpark, spark_address)->step += 1;
     PS1_P(StgSpark, spark_address)->life -= 1;
     PS1_P(StgSpark, spark_address)->life = PS1_P(StgSpark, spark_address)->life; /* the original reloads and stores life again here; without this the lhu/lbu of life and step swap order */
-    PS1_P(StgSpark, spark_address)->f8 += 3;
-    PS1_P(StgSpark, spark_address)->fA -= 0xC + (random_value & 7);
-    PS1_P(StgSpark, spark_address)->fC -= 0xC + (((s16)random_value >> 2) & 7);
-    PS1_P(StgSpark, spark_address)->fE += 0x10 + (((s16)random_value >> 4) & 7);
+    PS1_P(StgSpark, spark_address)->radius += 3;
+    PS1_P(StgSpark, spark_address)->x -= 0xC + (random_value & 7);
+    PS1_P(StgSpark, spark_address)->y -= 0xC + (((s16)random_value >> 2) & 7);
+    PS1_P(StgSpark, spark_address)->z += 0x10 + (((s16)random_value >> 4) & 7);
     if (PS1_P(StgSpark, spark_address)->life == 0) {
         PS1_P(StgSpark, spark_address)->phase = 0;
     }
@@ -514,21 +514,21 @@ void Stg_spark_step_rise_drift_x_z(StgRec *h0, s32 h1) {
     if (PS1_P(StgSpark, h1)->phase == 0) {
         PS1_P(StgSpark, h1)->phase++;
         PS1_P(StgSpark, h1)->life = 0x40 - (r & 7);
-        PS1_P(StgSpark, h1)->f8 = 0xC4 - (((s16)r >> 2) & 7);
+        PS1_P(StgSpark, h1)->radius = 0xC4 - (((s16)r >> 2) & 7);
         PS1_P(StgSpark, h1)->step = 0;
-        PS1_P(StgSpark, h1)->fA = PS1_P(StgPos, PS1_P(StgSpark, h1)->src)->x + (((s16)r >> 4) & 0x3F);
-        PS1_P(StgSpark, h1)->fC = PS1_P(StgPos, PS1_P(StgSpark, h1)->src)->y;
-        PS1_P(StgSpark, h1)->fE = PS1_P(StgPos, PS1_P(StgSpark, h1)->src)->z - (((s16)r >> 6) & 0x3F);
+        PS1_P(StgSpark, h1)->x = PS1_P(StgPos, PS1_P(StgSpark, h1)->src)->x + (((s16)r >> 4) & 0x3F);
+        PS1_P(StgSpark, h1)->y = PS1_P(StgPos, PS1_P(StgSpark, h1)->src)->y;
+        PS1_P(StgSpark, h1)->z = PS1_P(StgPos, PS1_P(StgSpark, h1)->src)->z - (((s16)r >> 6) & 0x3F);
         return;
     }
     PS1_P(StgSpark, h1)->step += 1;
     life = PS1_P(StgSpark, h1)->life;
     life -= 1;
     PS1_P(StgSpark, h1)->life = life;
-    PS1_P(StgSpark, h1)->f8 += 3;
-    PS1_P(StgSpark, h1)->fA += 0xC + (r & 7);
-    PS1_P(StgSpark, h1)->fC -= 0xC + (((s16)r >> 2) & 7);
-    PS1_P(StgSpark, h1)->fE += 0x10 + (((s16)r >> 4) & 7);
+    PS1_P(StgSpark, h1)->radius += 3;
+    PS1_P(StgSpark, h1)->x += 0xC + (r & 7);
+    PS1_P(StgSpark, h1)->y -= 0xC + (((s16)r >> 2) & 7);
+    PS1_P(StgSpark, h1)->z += 0x10 + (((s16)r >> 4) & 7);
     if (PS1_P(StgSpark, h1)->life == 0) {
         PS1_P(StgSpark, h1)->phase = 0;
     }
@@ -548,17 +548,17 @@ void Stg_spark_step_rise(StgRec *unused, s32 spark_addr) {
         PS1_P(StgSpark, (u32)spark_addr)->phase = PS1_P(StgSpark, (u32)spark_addr)->phase + 1;
         PS1_P(StgSpark, (u32)spark_addr)->life = 0x40 - (r & 7);
         r16 = r << 16;
-        PS1_P(StgSpark, (u32)spark_addr)->f8 = 0x40 - ((r16 >> 18) & 7);
+        PS1_P(StgSpark, (u32)spark_addr)->radius = 0x40 - ((r16 >> 18) & 7);
         PS1_P(StgSpark, (u32)spark_addr)->step = 0;
-        PS1_P(StgSpark, (u32)spark_addr)->fA = PS1_P(StgPos, PS1_P(StgSpark, (u32)spark_addr)->src)->x - ((r16 >> 20) & 0x1F);
-        PS1_P(StgSpark, (u32)spark_addr)->fC = PS1_P(StgPos, PS1_P(StgSpark, (u32)spark_addr)->src)->y;
-        PS1_P(StgSpark, (u32)spark_addr)->fE = PS1_P(StgPos, PS1_P(StgSpark, (u32)spark_addr)->src)->z - ((r16 >> 22) & 0x1F);
+        PS1_P(StgSpark, (u32)spark_addr)->x = PS1_P(StgPos, PS1_P(StgSpark, (u32)spark_addr)->src)->x - ((r16 >> 20) & 0x1F);
+        PS1_P(StgSpark, (u32)spark_addr)->y = PS1_P(StgPos, PS1_P(StgSpark, (u32)spark_addr)->src)->y;
+        PS1_P(StgSpark, (u32)spark_addr)->z = PS1_P(StgPos, PS1_P(StgSpark, (u32)spark_addr)->src)->z - ((r16 >> 22) & 0x1F);
         return;
     }
     PS1_P(StgSpark, (u32)spark_addr)->step = PS1_P(StgSpark, (u32)spark_addr)->step + 2;
     PS1_P(StgSpark, (u32)spark_addr)->life = PS1_P(StgSpark, (u32)spark_addr)->life - 1;
-    PS1_P(StgSpark, (u32)spark_addr)->f8 = PS1_P(StgSpark, (u32)spark_addr)->f8 + 2;
-    PS1_P(StgSpark, (u32)spark_addr)->fC = (PS1_P(StgSpark, (u32)spark_addr)->fC - 8) - (r & 7);
+    PS1_P(StgSpark, (u32)spark_addr)->radius = PS1_P(StgSpark, (u32)spark_addr)->radius + 2;
+    PS1_P(StgSpark, (u32)spark_addr)->y = (PS1_P(StgSpark, (u32)spark_addr)->y - 8) - (r & 7);
     if (PS1_P(StgSpark, (u32)spark_addr)->life == 0) {
         PS1_P(StgSpark, (u32)spark_addr)->phase = 0;
     }
@@ -577,15 +577,15 @@ void Stg_spark_step_slow_rise(StgRec *rec, s32 spark_addr) {
         PS1_P(StgSpark, spark_addr)->phase++;
         PS1_P(StgSpark, spark_addr)->life = 0x40 - (r & 3);
         t = (s32)((u32)r << 0x10);
-        PS1_P(StgSpark, spark_addr)->f8 = 7 - ((t >> 0x12) & 1);
+        PS1_P(StgSpark, spark_addr)->radius = 7 - ((t >> 0x12) & 1);
         PS1_P(StgSpark, spark_addr)->step = 0;
-        PS1_P(StgSpark, spark_addr)->fA = PS1_P(StgPos, PS1_P(StgSpark, spark_addr)->src)->x - ((t >> 0x14) & 3);
-        PS1_P(StgSpark, spark_addr)->fC = PS1_P(StgPos, PS1_P(StgSpark, spark_addr)->src)->y - ((t >> 0x16) & 3);
-        PS1_P(StgSpark, spark_addr)->fE = PS1_P(StgPos, PS1_P(StgSpark, spark_addr)->src)->z - ((t >> 0x18) & 3);
+        PS1_P(StgSpark, spark_addr)->x = PS1_P(StgPos, PS1_P(StgSpark, spark_addr)->src)->x - ((t >> 0x14) & 3);
+        PS1_P(StgSpark, spark_addr)->y = PS1_P(StgPos, PS1_P(StgSpark, spark_addr)->src)->y - ((t >> 0x16) & 3);
+        PS1_P(StgSpark, spark_addr)->z = PS1_P(StgPos, PS1_P(StgSpark, spark_addr)->src)->z - ((t >> 0x18) & 3);
     } else if (PS1_P(StgSpark, spark_addr)->phase == 1) {
         PS1_P(StgSpark, spark_addr)->step++;
         PS1_P(StgSpark, spark_addr)->life = PS1_P(StgSpark, spark_addr)->life - 1; /* written out: `life--` keeps the value in a register instead of reloading it for the test */
-        PS1_P(StgSpark, spark_addr)->fC = PS1_P(StgSpark, spark_addr)->fC - 1;
+        PS1_P(StgSpark, spark_addr)->y = PS1_P(StgSpark, spark_addr)->y - 1;
         if (PS1_P(StgSpark, spark_addr)->life == 0) {
             if (*(s32 *)((u8 *)rec + 0xC) /* PS1-layout */ >= 0x12D) {
                 PS1_P(StgSpark, spark_addr)->phase = 2;
@@ -606,14 +606,14 @@ void Stg_spark_write_sprite_packet(s32 spark_ref, s32 color) {
 
     packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     packet[1] = (u32)color - spark->step * 0x10101;
-    packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
-    packet[4] = spark->fE;
+    packet[2] = (u16)spark->x | ((u32)(s32)spark->y << 16);
+    packet[4] = spark->z;
     /* Independent packet fields may be stored in this order (11-01 ruling). */
     packet[7] = 0x1F40;
     packet[3] = 0x3D480040;
     packet[5] = 0x4E005F;
     packet[9] = 0x1F5F;
-    packet[6] = (u16)spark->f8; /* NEEDED: without the cast, 1 differing line, 164 -> 164 B. */
+    packet[6] = (u16)spark->radius; /* NEEDED: without the cast, 1 differing line, 164 -> 164 B. */
     packet[8] = 8;
 }
 
@@ -632,15 +632,15 @@ void Stg_spark_write_aged_sprite_packet(s32 spark_ref, s32 color) {
     table_value = St0b_aged_spark_texture_u[(s32)((u32)(u16)spark->life << 16) >> 18];
     packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
     packet[1] = (u32)color - spark->step * 0x10101;
-    packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
-    packet[4] = spark->fE;
+    packet[2] = (u16)spark->x | ((u32)(s32)spark->y << 16);
+    packet[4] = spark->z;
     last_value = table_value + 0x1F;
     /* Independent packet fields may be stored in this order (11-01 ruling). */
     packet[3] = table_value | 0x3D480000;
     packet[5] = last_value | 0x4E0000;
     packet[7] = table_value | 0x1F00;
     packet[9] = last_value | 0x1F00;
-    packet[6] = (u16)spark->f8; /* NEEDED: without the cast, 1 differing line, 208 -> 208 B. */
+    packet[6] = (u16)spark->radius; /* NEEDED: without the cast, 1 differing line, 208 -> 208 B. */
     packet[8] = 8;
 }
 
@@ -657,15 +657,15 @@ void Stg_spark_write_aged_sprite_packet_early(s32 spark_ref, s32 color) {
         table_value = St0b_aged_spark_texture_u[(s32)((u32)(u16)spark->life << 16) >> 18];
         packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
         packet[1] = (u32)color - spark->step * 0x10101;
-        packet[2] = (u16)spark->fA | ((u32)(s32)spark->fC << 16);
-        packet[4] = spark->fE;
+        packet[2] = (u16)spark->x | ((u32)(s32)spark->y << 16);
+        packet[4] = spark->z;
         last_value = table_value + 0x1F;
         /* Independent packet fields may be stored in this order (11-01 ruling). */
         packet[3] = table_value | 0x3D480000;
         packet[5] = last_value | 0x2E0000;
         packet[7] = table_value | 0x1F00;
         packet[9] = last_value | 0x1F00;
-        packet[6] = (u16)spark->f8; /* NEEDED: without the cast, 1 differing line, 228 -> 228 B. */
+        packet[6] = (u16)spark->radius; /* NEEDED: without the cast, 1 differing line, 228 -> 228 B. */
         packet[8] = 8;
     }
 }
@@ -1238,16 +1238,16 @@ void Stg_step_lake_actor_dash(StgRec *actor, StgDash *dash) {
     if (dash->flags & 0x1000) {
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 1;
-            effect->f2 = 0x15;
+            effect->flag = 1;
+            effect->kind = 0x15;
             effect->f3 = 0;
             effect->f0C = actor->f01;
             effect->f0D = 1;
         }
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 1;
-            effect->f2 = 0x15;
+            effect->flag = 1;
+            effect->kind = 0x15;
             effect->f3 = 2;
             effect->f0C = actor->f01;
             effect->f0D = 1;
@@ -1297,12 +1297,12 @@ void St0b_step_lake_actor_rise_through_y0(StgRec *rec, s32 *blk) {
         blk[1] = (s32)PS1_A(fx);
         if (fx != 0) {
             /* the original reloads the effect's address from blk[1] before every store (written out to match) */
-            PS1_P(StgFx, blk[1])->kind = 5;
-            PS1_P(StgFx, blk[1])->f2 = 0x10;
+            PS1_P(StgFx, blk[1])->flag = 5;
+            PS1_P(StgFx, blk[1])->kind = 0x10;
             PS1_P(StgFx, blk[1])->f3 = 5;
-            PS1_P(StgFx, blk[1])->f38.x = rec->pos.x;
-            PS1_P(StgFx, blk[1])->f38.y = 0;
-            PS1_P(StgFx, blk[1])->f38.z = rec->pos.z;
+            PS1_P(StgFx, blk[1])->pos.x = rec->pos.x;
+            PS1_P(StgFx, blk[1])->pos.y = 0;
+            PS1_P(StgFx, blk[1])->pos.z = rec->pos.z;
             Sound_queue_command_at(0x149, &rec->pos);
         }
         rec->state = rec->state + 1;
@@ -1574,12 +1574,12 @@ void Stg_step_lake_actor_rise(StgRec *rec, s32 *rise) {
         rise[1] = (s32)PS1_A(effect);
         if (effect != 0) {
             /* the original reloads the effect's address from rise[1] before every store (written out to match) */
-            PS1_P(StgFx, rise[1])->kind = 5;
-            PS1_P(StgFx, rise[1])->f2 = 0x10;
+            PS1_P(StgFx, rise[1])->flag = 5;
+            PS1_P(StgFx, rise[1])->kind = 0x10;
             PS1_P(StgFx, rise[1])->f3 = 5;
-            PS1_P(StgFx, rise[1])->f38.x = rec->pos.x;
-            PS1_P(StgFx, rise[1])->f38.y = 0;
-            PS1_P(StgFx, rise[1])->f38.z = rec->pos.z;
+            PS1_P(StgFx, rise[1])->pos.x = rec->pos.x;
+            PS1_P(StgFx, rise[1])->pos.y = 0;
+            PS1_P(StgFx, rise[1])->pos.z = rec->pos.z;
         }
         rec->state += 1;
         /* fallthrough */
@@ -1632,26 +1632,26 @@ void Stg_step_lake_actor_rise_fade(StgRec *rec, s32 *rise) {
         effect = (StgFx *)Pool_take_small_effect();
         rise[1] = (s32)PS1_A(effect);
         if (effect != 0) {
-            effect->kind = 5;
-            PS1_P(StgFx, rise[1])->f2 = 0x10;
+            effect->flag = 5;
+            PS1_P(StgFx, rise[1])->kind = 0x10;
             PS1_P(StgFx, rise[1])->f3 = 2;
-            PS1_P(StgFx, rise[1])->f38 = rec->pos;
+            PS1_P(StgFx, rise[1])->pos = rec->pos;
         }
         effect = (StgFx *)Pool_take_small_effect();
         rise[2] = (s32)PS1_A(effect);
         if (effect != 0) {
-            effect->kind = 5;
-            PS1_P(StgFx, rise[2])->f2 = 0x10;
+            effect->flag = 5;
+            PS1_P(StgFx, rise[2])->kind = 0x10;
             PS1_P(StgFx, rise[2])->f3 = 3;
-            PS1_P(StgFx, rise[2])->f38 = rec->pos;
+            PS1_P(StgFx, rise[2])->pos = rec->pos;
         }
         effect = (StgFx *)Pool_take_small_effect();
         rise[3] = (s32)PS1_A(effect);
         if (effect != 0) {
-            effect->kind = 5;
-            PS1_P(StgFx, rise[3])->f2 = 0x10;
+            effect->flag = 5;
+            PS1_P(StgFx, rise[3])->kind = 0x10;
             PS1_P(StgFx, rise[3])->f3 = 4;
-            PS1_P(StgFx, rise[3])->f38 = rec->pos;
+            PS1_P(StgFx, rise[3])->pos = rec->pos;
         }
         Sound_queue_command_at(0x14D, &rec->pos);
         rec->state += 1;
@@ -2337,10 +2337,10 @@ void Stg_step_lake_actor_descent_burst(StgRec *rec, u8 *state_data) {
     case 0:
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
+            fx->flag = 5;
+            fx->kind = 0x80;
             fx->f3 = 0x41;
-            fx->f38 = rec->pos;
+            fx->pos = rec->pos;
         }
         Sound_queue_command_at(0xA1, &rec->pos);
         sub->timer = 0x78;
@@ -2378,38 +2378,38 @@ void Stg_step_lake_actor_descent_burst(StgRec *rec, u8 *state_data) {
             if ((sub->timer & 3) == 0) {
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 5;
-                    fx->f2 = 0x80;
+                    fx->flag = 5;
+                    fx->kind = 0x80;
                     fx->f3 = 0x42;
-                    fx->f38.x = rec->pos.x + (rand() & 0x3F);
-                    fx->f38.y = rec->pos.y + (rand() & 0x3F);
-                    fx->f38.z = rec->pos.z + (rand() & 0x3F);
+                    fx->pos.x = rec->pos.x + (rand() & 0x3F);
+                    fx->pos.y = rec->pos.y + (rand() & 0x3F);
+                    fx->pos.z = rec->pos.z + (rand() & 0x3F);
                 }
                 /* the original calls this unconditionally: with no effect allocated fx is 0 and the position read is low RAM at +0x38, which the PC maps explicitly */
-                Sound_queue_command_at(0xA1, &PS1_P_LOW(StgFx, PS1_A(fx))->f38);
+                Sound_queue_command_at(0xA1, &PS1_P_LOW(StgFx, PS1_A(fx))->pos);
             }
         } else if (sub->timer == 0) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0x42;
-                fx->f38.x = rec->pos.x + (rand() & 0x3F);
-                fx->f38.y = rec->pos.y + (rand() & 0x3F);
-                fx->f38.z = rec->pos.z + (rand() & 0x3F);
+                fx->pos.x = rec->pos.x + (rand() & 0x3F);
+                fx->pos.y = rec->pos.y + (rand() & 0x3F);
+                fx->pos.z = rec->pos.z + (rand() & 0x3F);
             }
             sub->effect = PS1_A(Pool_take_small_effect());
             if (sub->effect != 0) {
                 /* the original reloads the effect's address from sub->f04 before every store (written out to match) */
-                PS1_P(StgFx, sub->effect)->kind = 5;
-                PS1_P(StgFx, sub->effect)->f2 = 0x10;
+                PS1_P(StgFx, sub->effect)->flag = 5;
+                PS1_P(StgFx, sub->effect)->kind = 0x10;
                 PS1_P(StgFx, sub->effect)->f3 = 5;
-                PS1_P(StgFx, sub->effect)->f38.x = rec->pos.x;
-                PS1_P(StgFx, sub->effect)->f38.y = 0;
-                PS1_P(StgFx, sub->effect)->f38.z = rec->pos.z;
+                PS1_P(StgFx, sub->effect)->pos.x = rec->pos.x;
+                PS1_P(StgFx, sub->effect)->pos.y = 0;
+                PS1_P(StgFx, sub->effect)->pos.z = rec->pos.z;
             }
             /* the original calls this unconditionally: with no effect allocated fx is 0 and the position read is low RAM at +0x38, which the PC maps explicitly */
-            Sound_queue_command_at(0x14D, &PS1_P_LOW(StgFx, PS1_A(fx))->f38);
+            Sound_queue_command_at(0x14D, &PS1_P_LOW(StgFx, PS1_A(fx))->pos);
         }
         if (sub->timer == 2) {
             rec->f00 &= 0xFD;
@@ -2425,8 +2425,8 @@ void Stg_step_lake_actor_descent_burst(StgRec *rec, u8 *state_data) {
     if (rec->state < 2) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0xB;
+            fx->flag = 1;
+            fx->kind = 0xB;
             fx->f3 = 3;
             fx->f0E = 0x14;
             fx->f0C = 0;
@@ -2855,12 +2855,12 @@ void Stg_fx_spawn_kind5_at_pos(void *rec) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x42;
-        fx->f38.x = ((StgMove *)rec)->pos.x;
-        fx->f38.y = ((StgMove *)rec)->pos.y;
-        fx->f38.z = ((StgMove *)rec)->pos.z;
+        fx->pos.x = ((StgMove *)rec)->pos.x;
+        fx->pos.y = ((StgMove *)rec)->pos.y;
+        fx->pos.z = ((StgMove *)rec)->pos.z;
     }
 }
 
@@ -3097,17 +3097,17 @@ void Stg_sprite_drop_end(StgRec *rec) {
 
 /* Fills the effect: kind = 7, f2 = 0x80, f3 = 0x42, f38 = the record's pos. */
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *rec, StgFx *effect) {
-    effect->kind = 7;
-    effect->f2 = 0x80;
+    effect->flag = 7;
+    effect->kind = 0x80;
     effect->f3 = 0x42;
-    effect->f38 = rec->pos;
+    effect->pos = rec->pos;
 }
 
 /* Fills the effect: kind = 3, f2 = 0x83, f3 = 0, f1C = the record's pos.x, f1E = -1, f20 =
  * pos.z. */
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *rec, StgFx *effect) {
-    effect->kind = 3;
-    effect->f2 = 0x83;
+    effect->flag = 3;
+    effect->kind = 0x83;
     effect->f3 = 0;
     effect->f1C = rec->pos.x;
     effect->f1E = -1;
@@ -3842,8 +3842,8 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
                 Sound_queue_command_at(0xB3, &rec->pos);
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != 0) {
-                    fx->kind = 1;
-                    fx->f2 = 0x83;
+                    fx->flag = 1;
+                    fx->kind = 0x83;
                     fx->f3 = 0;
                     *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
                 }
@@ -3854,8 +3854,8 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
             }
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 1;
-                fx->f2 = 0x83;
+                fx->flag = 1;
+                fx->kind = 0x83;
                 fx->f3 = 0;
                 *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
             }
@@ -3897,23 +3897,23 @@ void Stg_integrate_clamped_velocity(StgRec *rec) {
 /* Fills the effect: kind = 5, f2 = 0x80, f3 = 0x42 when state is 0 else 2, f38 = the record's
  * pos. */
 void Stg_throwable_set_break_fx(StgRec *rec, StgFx *effect) {
-    effect->kind = 5;
-    effect->f2 = 0x80;
+    effect->flag = 5;
+    effect->kind = 0x80;
     if (rec->state == 0) {
         effect->f3 = 0x42;
     } else {
         effect->f3 = 2;
     }
-    effect->f38 = rec->pos;
+    effect->pos = rec->pos;
 }
 
 /* Fills an effect record as kind 1, variant 0x19 at the record's position (shl_05's Stg_fill_position_effect_19).
  * Fills the effect: kind = 1, f2 = 0x19, f3 = 0, f38 = the record's pos. */
 void Stg_fill_position_effect_19(StgRec *rec, StgFx *effect) {
-    effect->kind = 1;
-    effect->f2 = 0x19;
+    effect->flag = 1;
+    effect->kind = 0x19;
     effect->f3 = 0;
-    effect->f38 = rec->pos;
+    effect->pos = rec->pos;
 }
 
 extern u32 St0b_slot0_follower_handlers[];
@@ -4041,20 +4041,20 @@ void Stg_bob_init_spawn_fx_pair(StgRec *rec, s32 *state_data) {
     rec->vel_z = 0;
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0x15;
+        fx->flag = 1;
+        fx->kind = 0x15;
         fx->f3 = 0;
         fx->f0C = rec->f01;
-        fx->f06 |= 0x20;
+        fx->mask |= 0x20;
         fx->f0D = 0;
     }
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0x15;
+        fx->flag = 1;
+        fx->kind = 0x15;
         fx->f3 = 1;
         fx->f0C = rec->f01;
-        fx->f06 |= 0x20;
+        fx->mask |= 0x20;
     }
     rec->f08++;
 }
@@ -4193,20 +4193,20 @@ void Stg_aim_state_start(StgRec *rec, s32 *state_data) {
     *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0x15;
+        fx->flag = 1;
+        fx->kind = 0x15;
         fx->f3 = 0;
         fx->f0D = 0;
         fx->f0C = rec->f01;
-        fx->f06 |= 0x20;
+        fx->mask |= 0x20;
     }
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->f2 = 0x15;
-        fx->kind = 1;
+        fx->kind = 0x15;
+        fx->flag = 1;
         fx->f3 = 1;
         fx->f0C = rec->f01;
-        fx->f06 |= 0x20;
+        fx->mask |= 0x20;
     }
     aim->rowtab = PS1_A(Stg_rowtab_create(rec, 2, PS1_A(&rec->pos)));
     rec->f09 = 0;
@@ -4241,20 +4241,20 @@ void Stg_aim_state_start(StgRec *rec, s32 *state_data) {
     STG_SET_HALF_BYTE_BYTE_WORD(rec->fC8, rec->fCA, rec->fCB, 0); /* PS1-layout */
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0x15;
+        fx->flag = 1;
+        fx->kind = 0x15;
         fx->f3 = 0;
         fx->f0C = rec->f01;
-        fx->f06 |= 0x20;
+        fx->mask |= 0x20;
         fx->f0D = 0;
     }
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0x15;
+        fx->flag = 1;
+        fx->kind = 0x15;
         fx->f3 = 1;
         fx->f0C = rec->f01;
-        fx->f06 |= 0x20;
+        fx->mask |= 0x20;
     }
     row_pos[1] = PS1_A(&rec->pos);
     row_pos[0] = row_pos[1];
@@ -4776,19 +4776,19 @@ void St0b_spawn_trail_burst(StgRec *actor) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x10;
+        fx->flag = 5;
+        fx->kind = 0x10;
         fx->f3 = 0;
         fx->f0C = 0;
-        fx->f38 = ((StgMove *)actor)->pos;
+        fx->pos = ((StgMove *)actor)->pos;
     }
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x10;
+        fx->flag = 5;
+        fx->kind = 0x10;
         fx->f3 = 1;
         fx->f0C = 0;
-        fx->f38 = ((StgMove *)actor)->pos;
+        fx->pos = ((StgMove *)actor)->pos;
     }
     Stg_fx_spawn_radial_burst(1, 0, 8, &((StgMove *)actor)->pos);
 }
@@ -4988,9 +4988,9 @@ void Stg_colour_pulse_emit_step(StgRec *rec) {
 
     if (!(a->f0B & 0xF)) {
         n = (StgFx *)Pool_take_small_effect();
-        n->kind = 3;
+        n->flag = 3;
         /* a->f0C re-read at each use: a local copy gives 7 differing lines (292 -> 284 B) (formlint) */
-        n->f2 = a->f0C;
+        n->kind = a->f0C;
         n->f3 = a->f3;
         n->f0C = a->f0C;
         n->f0D = 1;
@@ -5088,8 +5088,8 @@ void Stg_puff_emit_short(StgRec *rec) {
         if ((age & 3) == 0) {
             child = (StgFx *)Pool_take_small_effect();
             if (child != NULL) {
-                child->kind = 3;
-                child->f2 = FX(rec)->f2;
+                child->flag = 3;
+                child->kind = FX(rec)->kind;
                 child->f3 = FX(rec)->f3;
                 child->f0C = FX(rec)->f0C;
                 child->f0D = 1;
@@ -5152,8 +5152,8 @@ void Stg_puff_emit_long(StgRec *rec) {
         if ((age & 0xF) == 0) {
             child = (StgFx *)Pool_take_small_effect();
             if (child != NULL) {
-                child->kind = 3;
-                child->f2 = FX(rec)->f2;
+                child->flag = 3;
+                child->kind = FX(rec)->kind;
                 child->f3 = FX(rec)->f3;
                 child->f0C = FX(rec)->f0C;
                 child->f0D = 1;
@@ -5217,8 +5217,8 @@ void Stg_puff_emit_continuous(StgRec *r) {
         if (!(effect->f09 & 7)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 3;
-                fx->f2 = effect->f2;
+                fx->flag = 3;
+                fx->kind = effect->kind;
                 fx->f3 = effect->f3;
                 fx->f0C = effect->f0C; /* f0C copied before the f0D store: store order kept for the match */
                 fx->f0D = 1;
@@ -5243,12 +5243,12 @@ typedef struct {
     u8 pad00[0x0E];
     s8 life;    /* 0x0E */
     u8 pad0F[0x09];
-    s32 f18;    /* 0x18 */
-    u16 f1C;    /* 0x1C */
-    u16 f1E;    /* 0x1E */
-    u16 f20;    /* 0x20 */
+    s32 colour;    /* 0x18 */
+    u16 x;    /* 0x1C */
+    u16 y;    /* 0x1E */
+    u16 z;    /* 0x20 */
     u8 pad22[2];
-    u16 f24;    /* 0x24 */
+    u16 size;    /* 0x24 */
 } Stg114Debris;
 PS1_LAYOUT(Stg114Debris, 0x28);
 
@@ -5259,12 +5259,12 @@ void Stg_puff_particle_fast(StgRec *h) {
     Stg114Debris *debris = (Stg114Debris *)h; /* PS1-layout */
 
     if (debris->life > 0) {
-        debris->f1C = debris->f1C - (rand() & 7);
-        debris->f20 = debris->f20 - (rand() & 7);
-        debris->f1E = (u16)(debris->f1E - 0xA) - (rand() & 7); /* the narrow cast of the first step keeps cc1 from folding 0xA into the random term */
+        debris->x = debris->x - (rand() & 7);
+        debris->z = debris->z - (rand() & 7);
+        debris->y = (u16)(debris->y - 0xA) - (rand() & 7); /* the narrow cast of the first step keeps cc1 from folding 0xA into the random term */
         debris->life--;
-        debris->f24 += 2;
-        debris->f18 += 0xFFFEFEFF;
+        debris->size += 2;
+        debris->colour += 0xFFFEFEFF;
         return;
     }
     Pool_release_small_effect((u8 *)h);
@@ -5281,8 +5281,8 @@ void Stg_puff_emit_burst(StgRec *effect_record) {
         if (!(((StgFx *)effect_record)->f09 & 3)) {
             spawned_effect = (StgFx *)Pool_take_small_effect();
             if (spawned_effect != NULL) {
-                spawned_effect->kind = 3;
-                spawned_effect->f2 = ((StgFx *)effect_record)->f2;
+                spawned_effect->flag = 3;
+                spawned_effect->kind = ((StgFx *)effect_record)->kind;
                 spawned_effect->f3 = ((StgFx *)effect_record)->f3;
                 spawned_effect->f0C = ((StgFx *)effect_record)->f0C; /* f0C copied before the f0D store: store order kept for the match */
                 spawned_effect->f0D = 1;
@@ -5346,7 +5346,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
     StgTri lut_a;
     StgTri lut_b;
 
-    fx->kind |= 2;
+    fx->flag |= 2;
     /* f3 is read again in case 2, not cached: the cached form differs in 12 lines */
     switch (fx->f3) {
     case 0:
@@ -5405,7 +5405,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
         lut_b = *(StgTri *)St0b_sprite_fx_case3_f0C_bytes;
         fx->f24 = lut_a.b[(s8)fx->f0C];
         fx->f0C = lut_b.b[(s8)fx->f0C];
-        fx->kind |= 0x20;
+        fx->flag |= 0x20;
         return;
     case 4:
         fx->f14 = 0x3D08000E;
@@ -5417,7 +5417,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
         STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f26 = 0;
         fx->f24 = 0x28;
-        fx->kind |= 0x20;
+        fx->flag |= 0x20;
         break;
     }
 }
@@ -5925,8 +5925,8 @@ void Stg_fx_spawn_radial_burst(s32 kind, s32 row_index, s32 count, StgPos *pos) 
     for (i = 0; i < count; i++) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0x11;
+            fx->flag = 1;
+            fx->kind = 0x11;
             fx->f3 = kind;
             fx->f0C = row_index;
             fx->f18 = 0x2E808080;
@@ -5937,8 +5937,8 @@ void Stg_fx_spawn_radial_burst(s32 kind, s32 row_index, s32 count, StgPos *pos) 
                 row = (StgSparkHead *)&St0b_spark_burst_rows[row_index];
                 /* formlint: each kind reads row->f8 once. Caching both sites in one u32 gives 15 differing lines, 520 -> 512 B. */
                 fx->f34 = row->f8;
-                STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, ((StgSparkRowB *)row)->fC);
-                STG_SET_HALF_PAIR_WORD(fx->f38.z, fx->f38.w, ((StgSparkRowB *)row)->f10);
+                STG_SET_HALF_PAIR_WORD(fx->pos.x, fx->pos.y, ((StgSparkRowB *)row)->fC);
+                STG_SET_HALF_PAIR_WORD(fx->pos.z, fx->pos.w, ((StgSparkRowB *)row)->f10);
             } else {
                 row = (StgSparkHead *)&St0b_spark_burst_kind_0_rows[row_index];
                 fx->f14 = row->f8;
@@ -5969,8 +5969,8 @@ void Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s
     for (i = 0; i < count; i++) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0x11;
+            fx->flag = 1;
+            fx->kind = 0x11;
             fx->f3 = kind;
             fx->f0C = idx;
             fx->f18 = 0x2E808080;
@@ -5980,8 +5980,8 @@ void Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s
             if (kind != 0) {
                 row = (StgSparkRow *)&St0b_spark_burst_rows[idx];
                 fx->f34 = row->b.f8;
-                STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, row->b.fC);
-                STG_SET_HALF_PAIR_WORD(fx->f38.z, fx->f38.w, row->b.f10);
+                STG_SET_HALF_PAIR_WORD(fx->pos.x, fx->pos.y, row->b.fC);
+                STG_SET_HALF_PAIR_WORD(fx->pos.z, fx->pos.w, row->b.f10);
             } else {
                 row = (StgSparkRow *)&St0b_spark_burst_kind_0_rows[idx];
                 fx->f14 = row->a.f8;
@@ -6396,7 +6396,7 @@ extern u8 St0b_phased_sprite_fx_sizes[];
 void St0b_start_phased_sprite_fx(StgRec *r) {
     ((StgFx *)r)->f14 = 0x3DC8000A;
     ((StgFx *)r)->f18 = 0x2E808080;
-    ((StgFx *)r)->kind = ((StgFx *)r)->kind | 2;
+    ((StgFx *)r)->flag = ((StgFx *)r)->flag | 2;
     ((StgFx *)r)->f22 = *St0b_phased_sprite_fx_frame_bytes_22;
     ((StgFx *)r)->f23 = *St0b_phased_sprite_fx_frame_bytes_23;
     ((StgFx *)r)->f24 = *St0b_phased_sprite_fx_sizes;

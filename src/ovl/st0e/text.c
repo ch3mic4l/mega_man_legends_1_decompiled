@@ -242,7 +242,7 @@ void St0e_setup_cutscene(StgRec *rec) {
             rec->state = 2;
             STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
             D_800BC7F0 = PS1_A(St0e_cutscene_camera_commands);
-            ((StgHdlRec *)rec)->fA4 = PS1_A(St0e_cutscene_handler_rows);
+            ((StgHdlRec *)rec)->script_record = PS1_A(St0e_cutscene_handler_rows);
             Scene_spawn_record(St0e_cutscene_spawn_records);
             Scene_spawn_record(St0e_cutscene_spawn_records + 0x14);
             Camera_step_scene_script();
@@ -269,7 +269,7 @@ void St0e_setup_cutscene(StgRec *rec) {
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(St0e_cutscene_skippable_camera_commands);
             next = rec->f04 + 1; /* read before the store to fA4, as the original does (a plain f04 += 1 at the end reads it after the stores: 5 lines differ) */
-            ((StgHdlRec *)rec)->fA4 = PS1_A(St0e_cutscene_skippable_handler_rows);
+            ((StgHdlRec *)rec)->script_record = PS1_A(St0e_cutscene_skippable_handler_rows);
             rec->f05 = 0;
             rec->state = rec->state & 3;
             rec->f04 = next;
@@ -294,7 +294,7 @@ void St0e_step_skippable_cutscene(StgRec *ctl) {
         ctl->f05 = 0;
         ctl->f04 = ctl->f04 + 1;
     } else {
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)ctl)->fA4)[1])(ctl);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)ctl)->script_record)[1])(ctl);
         if (ctl->state == 3) {
             PS1_P(StgRec, ctl->f28)->f08 = 2;
             Fade_start_task(8);
@@ -706,14 +706,14 @@ void Stg_interactive_object_setup(StgRec *rec) {
     rec->f74 = 0;
     rec->f308 = 0;
     *sum = rec->pos;
-    box->f0 = -0x30;
-    box->f2 = -0x48;
+    box->x = -0x30;
+    box->y = -0x48;
     box->f6 = 0x48;
     rec->f31C = 0;
     STG_SET_HALF_PAIR(rec->f30C, rec->f30E, 0, 0x888);
     rec->f30A = 0;
     Chase_init((u8 *)rec + 0x328, 0, -0x60); /* PS1-layout: the address of f328 passed to Chase_init as a byte pointer */
-    Stg_turn_offset_by_heading(&turned, rec->f56, box->f0, box->f2, (s16)rec->f31C);
+    Stg_turn_offset_by_heading(&turned, rec->f56, box->x, box->y, (s16)rec->f31C);
     *sum = turned;
     sum->x += rec->pos.x;
     sum->y += rec->pos.y;

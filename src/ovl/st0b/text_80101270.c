@@ -136,7 +136,7 @@ void St0b_step_lake_scene_intro(StgRec *r) {
         r->state = 0x80;
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(St0b_boat_arrival_scene_camera_commands);
-        ((StgHdlRec *)r)->fA4 = PS1_A(St0b_boat_arrival_scene_cues); /* PS1-layout */
+        ((StgHdlRec *)r)->script_record = PS1_A(St0b_boat_arrival_scene_cues); /* PS1-layout */
         St0b_load_lake_stage_request(4);
         Cd_enqueue_6(0x7F);
         r->f05++;
@@ -168,7 +168,7 @@ void St0b_step_lake_scene_intro(StgRec *r) {
             Fade_start_task(2);
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(St0b_boat_arrival_scene_after_load_camera_commands);
-            ((StgHdlRec *)r)->fA4 = PS1_A(St0b_boat_arrival_scene_after_load_cues); /* PS1-layout */
+            ((StgHdlRec *)r)->script_record = PS1_A(St0b_boat_arrival_scene_after_load_cues); /* PS1-layout */
             r->f05++;
         }
         break;
@@ -200,7 +200,7 @@ void St0b_step_skippable_boat_arrival_scene(StgRec *r) {
         r->f05 = 0;
         r->f04 = r->f04 + 1;
     } else {
-        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])((StgHdlRec *)r);
+        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->script_record)[1])((StgHdlRec *)r);
         if ((r->f08 != 2 && Scene_check_skip_request() != 0) || r->state == 1) {
             Fade_start_task(8);
             r->f05 = 0;
@@ -654,15 +654,15 @@ void Stg_spawn_lake_scene_effects(StgRec *rec) {
     case 0x4C:
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
+            fx->flag = 5;
+            fx->kind = 0x80;
             fx->f3 = 0x41;
             *((u8 *)fx + 4) = 0; /* PS1-layout: the unnamed byte at 0x04 */
             fx->f0C = 0;
             fx->f0D = 3;
-            fx->f38.x = St0b_lake_scene_effect_positions[rec->f10 / 20 - 1].vx + (rand() & 0x1F);
-            fx->f38.y = St0b_lake_scene_effect_positions[rec->f10 / 20 - 1].vy + (rand() & 0x1F);
-            fx->f38.z = St0b_lake_scene_effect_positions[rec->f10 / 20 - 1].vz - 0x1F;
+            fx->pos.x = St0b_lake_scene_effect_positions[rec->f10 / 20 - 1].vx + (rand() & 0x1F);
+            fx->pos.y = St0b_lake_scene_effect_positions[rec->f10 / 20 - 1].vy + (rand() & 0x1F);
+            fx->pos.z = St0b_lake_scene_effect_positions[rec->f10 / 20 - 1].vz - 0x1F;
         }
         /* fallthrough */
     case 0xA:
@@ -673,15 +673,15 @@ void Stg_spawn_lake_scene_effects(StgRec *rec) {
     case 0x58:
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
+            fx->flag = 5;
+            fx->kind = 0x80;
             *((u8 *)fx + 4) = 0; /* PS1-layout: the unnamed byte at 0x04 */
             fx->f3 = 0x40;
             fx->f0C = 0;
             fx->f0D = 0;
-            fx->f38.x = tab[rand() & 7][0];
-            fx->f38.y = tab[rand() & 7][1];
-            fx->f38.z = tab[rand() & 7][2];
+            fx->pos.x = tab[rand() & 7][0];
+            fx->pos.y = tab[rand() & 7][1];
+            fx->pos.z = tab[rand() & 7][2];
         }
         break;
     }
@@ -737,7 +737,7 @@ void St0b_step_entry_scene_table_switch(StgRec *r) {
         Camera_init_scene_motion(0, 0, 0);
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         D_800BC7F0 = PS1_A(St0b_boat_shop_scene_camera_commands);
-        ((StgHdlRec *)r)->fA4 = PS1_A(St0b_boat_shop_scene_cues); /* PS1-layout */
+        ((StgHdlRec *)r)->script_record = PS1_A(St0b_boat_shop_scene_cues); /* PS1-layout */
         Fade_start_task(2);
         Camera_step_scene_script();
         Scene_step_script_record();
@@ -748,7 +748,7 @@ void St0b_step_entry_scene_table_switch(StgRec *r) {
         Scene_step_script_record();
         if (Fade_timer == 0) {
             D_800BC7F0 = PS1_A(St0b_boat_shop_scene_after_fade_camera_commands);
-            ((StgHdlRec *)r)->fA4 = PS1_A(St0b_boat_shop_scene_after_fade_cues); /* PS1-layout */
+            ((StgHdlRec *)r)->script_record = PS1_A(St0b_boat_shop_scene_after_fade_cues); /* PS1-layout */
             r->f05 = 0;
             r->f06 = 0;
             r->f07 = 0;
@@ -764,7 +764,7 @@ void St0b_step_entry_scene_table_switch(StgRec *r) {
  * f04. Both paths end with Camera_step_scene_script and Scene_step_script_record. */
 void St0b_scene_step_until_choice(StgRec *r) {
     if (r->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->fA4)[1])((StgHdlRec *)r);
+        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)r)->script_record)[1])((StgHdlRec *)r);
         if (Scene_check_skip_request() != 0 && !(r->state & 0x80)) {
             r->state = r->state | 1;
             Fade_start_task(0xA);
@@ -783,8 +783,8 @@ void St0b_scene_step_until_choice(StgRec *r) {
 /* When f08 is not 0xFF, calls the handler at index 1 of the table whose address fA4 holds. When
  * Fade_timer is 0, increments the byte at +4. Always ends with Camera_step_scene_script and Scene_step_script_record. */
 void Stg_scene_run_until_fade_done(StgRec *h) {
-    if (((StgHdlRec *)h)->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)h)->fA4)[1])((StgHdlRec *)h);
+    if (((StgHdlRec *)h)->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)h)->script_record)[1])((StgHdlRec *)h);
     }
     if (Fade_timer == 0) {
         ((StgHdlRec *)h)->state = ((StgHdlRec *)h)->state + 1;
@@ -2428,8 +2428,8 @@ void Stg_step_lake_actor_animation_attack(StgRec *rec) {
         if (hi != 0) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 9;
-                fx->f2 = 0xF;
+                fx->flag = 9;
+                fx->kind = 0xF;
                 fx->f3 = 3;
                 fx->f0C = 0;
                 src = (u8 *)rec + idx * 8; /* PS1-layout: the record cursor, a stride of 8 bytes from the record base */
@@ -3013,12 +3013,12 @@ void St0b_on_part_1_destroyed(StgRec *rec) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x42;
         fx->f0C = 1;
         fx->f0D = 2;
-        fx->f38 = ((StgMultipartActor *)rec)->parts[4];
+        fx->pos = ((StgMultipartActor *)rec)->parts[4];
     }
     rec->f107 = -1;
     rec->f10B = -1;
@@ -3033,12 +3033,12 @@ void St0b_spawn_effect_and_advance(StgRec *rec) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x42;
         fx->f0C = 1;
         fx->f0D = 2;
-        fx->f38 = ((StgMultipartActor *)rec)->parts[6];
+        fx->pos = ((StgMultipartActor *)rec)->parts[6];
     }
     rec->f10F = -1;
     rec->f113 = -1;
@@ -3053,12 +3053,12 @@ void St0b_spawn_burst_at_sub_point(StgRec *rec) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x42;
         fx->f0C = 1;
         fx->f0D = 2;
-        fx->f38 = ((StgMultipartActor *)rec)->parts[8];
+        fx->pos = ((StgMultipartActor *)rec)->parts[8];
     }
     rec->f11B = -1;
     *(u8 *)&rec->f0D += 1;
@@ -3072,12 +3072,12 @@ void St0b_on_part_4_destroyed(StgRec *rec) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x42;
         fx->f0C = 1;
         fx->f0D = 2;
-        fx->f38 = ((StgMultipartActor *)rec)->parts[7];
+        fx->pos = ((StgMultipartActor *)rec)->parts[7];
     }
     rec->f117 = -1;
     *(u8 *)&rec->f0D += 1;
@@ -3091,12 +3091,12 @@ void St0b_spawn_burst_at_linked_record(StgRec *rec) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x42;
         fx->f0C = 1;
         fx->f0D = 2;
-        fx->f38 = PS1_P(StgRec, ((StgMultipartActor *)rec)->tail.companion)->pos;
+        fx->pos = PS1_P(StgRec, ((StgMultipartActor *)rec)->tail.companion)->pos;
     }
     PS1_P(StgRec, ((StgMultipartActor *)rec)->tail.companion)->f00 &= 0xFD;
 }
@@ -3173,21 +3173,21 @@ void St0b_spawn_burst_near_player(StgRec *rec) {
     Position_add_rotated_offset((s16 *)pos, (s32 *)((u8 *)rec + 0x3D0) /* PS1-layout */, (bearing + ((rand() & 3) << 5)) & 0xFFF, dist * 0x10, 0, 0);
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x10;
+        fx->flag = 5;
+        fx->kind = 0x10;
         fx->f3 = 0;
         fx->f0C = 0;
-        fx->f38 = *pos;
-        fx->f38.y = -1;
+        fx->pos = *pos;
+        fx->pos.y = -1;
     }
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x10;
+        fx->flag = 5;
+        fx->kind = 0x10;
         fx->f3 = 1;
         fx->f0C = 0;
-        fx->f38 = *pos;
-        fx->f38.y = -1;
+        fx->pos = *pos;
+        fx->pos.y = -1;
     }
     Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)&rec->pos);
     Stg_fx_spawn_radial_burst(1, 0, 8, pos);
@@ -3206,16 +3206,16 @@ void Stg_emit_lake_actor_effect(StgRec *rec) {
             sub->fx_pos = ((StgMove *)rec)->pos;
             sub->fx_fix = ((StgMove *)rec)->fix;
             Position_add_rotated_offset((s16 *)&sub->fx_pos, (s32 *)&sub->fx_fix, rec->f56, 0x1000, 0, 0);
-            fx->kind = 5;
-            fx->f2 = 0x10;
+            fx->flag = 5;
+            fx->kind = 0x10;
             fx->f3 = 1;
             if (sub->base_y != -1) {
                 fx->f0C = 1;
             } else {
                 fx->f0C = 2;
             }
-            fx->f38 = ((StgMove *)rec)->pos;
-            fx->f38.y = -1;
+            fx->pos = ((StgMove *)rec)->pos;
+            fx->pos.y = -1;
         }
     }
     sub->fx_timer = (sub->fx_timer + 1) & 0xF;
@@ -3237,21 +3237,21 @@ void Stg_spawn_lake_actor_forward_burst(StgRec *rec) {
     Position_add_rotated_offset((s16 *)pos, fix, rec->f56, 0x1000, 0, 0);
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x10;
+        fx->flag = 5;
+        fx->kind = 0x10;
         fx->f3 = 0;
         fx->f0C = 0;
-        fx->f38 = *pos;
-        fx->f38.y = -1;
+        fx->pos = *pos;
+        fx->pos.y = -1;
     }
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x10;
+        fx->flag = 5;
+        fx->kind = 0x10;
         fx->f3 = 1;
         fx->f0C = 0;
-        fx->f38 = *pos;
-        fx->f38.y = -1;
+        fx->pos = *pos;
+        fx->pos.y = -1;
     }
     Stg_fx_spawn_radial_burst(1, 0, 8, pos);
 }
@@ -3345,10 +3345,10 @@ typedef struct {
     u16 flags;      /* 0x00 */
     u8 pad2[0x6];
     s16 f8;         /* 0x08 (StgRec f350) */
-    u16 fA;         /* 0x0A (StgRec f352) */
+    u16 home_heading;         /* 0x0A (StgRec f352) */
     StgPos pos;     /* 0x0C (StgRec f354) */
     u8 pad14[0xC];
-    u16 f20;        /* 0x20 (StgRec f368) */
+    u16 near_range;        /* 0x20 (StgRec f368) */
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
 extern u8 St0b_near_actor_reach_box[];
@@ -3388,12 +3388,12 @@ void Stg_near_actor_init(StgRec *actor) {
     sub->f8 = 0;
     /* f0D read twice: caching it in a local gives 16 differing lines (448 -> 444 B) (formlint) */
     if (actor->f0D & 0x10) {
-        sub->f20 = 0x2710;
+        sub->near_range = 0x2710;
     } else {
-        sub->f20 = 0x1388;
+        sub->near_range = 0x1388;
     }
     sub->pos = actor->pos;
-    sub->fA = actor->f56;
+    sub->home_heading = actor->f56;
     actor->f10 = PS1_A(St0b_near_actor_reach_box);
     actor->rot_x = 0;
     actor->rot_z = 0;
@@ -3588,11 +3588,11 @@ void Stg_near_mode1_pick(StgRec *rec) {
         }
         rec->anim_id = Stg_near_walk_anim(rec->f02);
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 19 differing lines, size 356 -> 340 B. */
-        rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        rec->f64 = (t->f14 != 0) ? t->home_heading : (t->home_heading + 0x800) & 0xFFF;
         row = St0b_near_mode1_turn_delays;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    t->countdown = row[rand() & 0xF];
     if (s != 0xFF) {
         s32 st = rec->state + 1;
 
@@ -3684,7 +3684,7 @@ void Stg_near_mode1_action_wait(StgRec *rec) {
     if (rec->fA7 < 0 && rec->f02 != 0x49) {
         rec->anim_id = Stg_near_stand_anim(rec->f02);
     }
-    if (--t->f8 == 0) {
+    if (--t->countdown == 0) {
         if (rec->f02 == 0x49) {
             rec->anim_id = 9;
             rec->state = 10;
@@ -3693,7 +3693,7 @@ void Stg_near_mode1_action_wait(StgRec *rec) {
             rec->state++;
         }
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 12 differing lines, size 232 -> 216 B. */
-        rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        rec->f64 = (t->f14 != 0) ? t->home_heading : (t->home_heading + 0x800) & 0xFFF;
         t->f16 = t->f1E;
     }
 }
@@ -3784,7 +3784,7 @@ typedef struct {
     u8 pad0[8];
     s16 countdown; /* +0x08: countdown, record +0x350 */
     u8 padA[12];
-    s16 f16;     /* +0x16: record +0x35E */
+    s16 turn_phase;     /* +0x16: record +0x35E */
     u8 pad18[4];
     s16 heading;  /* +0x1C: heading, record +0x364 */
 } StgChoiceTail;
@@ -3804,7 +3804,7 @@ void Stg_near_mode2_pick(StgRec *rec) {
     tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout: f16, heading and countdown are distinct fields (D7 ruling). */
     switch (action) {
     case 0:
-        if (tail->f16 == 0) {
+        if (tail->turn_phase == 0) {
             rec->state++;
         } else {
             rec->state += 2;
@@ -3859,7 +3859,7 @@ void Stg_near_mode2_walk(StgRec *rec) {
     }
     if (tail->f14 == 0) {
         if (tail->f18 == 1) {
-            rec->f56 = (tail->fA + 0x800) & 0xFFF;
+            rec->f56 = (tail->home_heading + 0x800) & 0xFFF;
             rec->pos = *(StgPos *)((u8 *)tail + 0xC); /* PS1-layout */
 snap:
             rec->f1C = (s32)((u32)(s32)rec->pos.x << 16);
@@ -3875,12 +3875,12 @@ step:
         tail->f16 = 1 - tail->f16;
         rec->state = 1;
     } else {
-        tail->f8--;
-        if (tail->f8 == 0) {
+        tail->countdown--;
+        if (tail->countdown == 0) {
             rec->state = 1;
         } else if (Stg_player_in_front_box(rec, 0x40, 0x64)) {
             rec->anim_id = Stg_near_stand_anim(rec->f02);
-            tail->f8 = 0x3C;
+            tail->countdown = 0x3C;
             rec->state = 6;
         }
     }
@@ -3906,11 +3906,11 @@ void Stg_turn_step(StgRec *obj) {
         tail->f18 = tail->f1E;
         tail->f16 = 1 - tail->f16;
         obj->state = 1;
-    } else if (--tail->f8 == 0) {
+    } else if (--tail->countdown == 0) {
         obj->state = 1;
     } else if (Stg_player_in_front_box(obj, 0x40, 0x64)) {
         obj->anim_id = Stg_near_stand_anim(obj->f02);
-        tail->f8 = 0x3C;
+        tail->countdown = 0x3C;
         obj->state = 6;
         return;
     }
@@ -3987,13 +3987,13 @@ void Stg_wander_init(StgRec *rec) {
  * box half-sizes at +0x14 / +0x16 (f35C / f35E) read unsigned around it, the countdown at +8 (f350) and the flag at +0x1E (f366). */
 typedef struct {
     u8 pad0[0x8];
-    s16 f8;         /* 0x08 (StgRec f350) */
+    s16 countdown;         /* 0x08 (StgRec f350) */
     u8 padA[0x2];
     StgPos pos;     /* 0x0C (StgRec f354) */
-    u16 f14;        /* 0x14 (StgRec f35C) */
-    u16 f16;        /* 0x16 (StgRec f35E) */
+    u16 box_extent_x;        /* 0x14 (StgRec f35C) */
+    u16 box_extent_z;        /* 0x16 (StgRec f35E) */
     u8 pad18[0x6];
-    u16 f1E;        /* 0x1E (StgRec f366) */
+    u16 state_after_turn;        /* 0x1E (StgRec f366) */
 } StgSubBox;
 PS1_LAYOUT(StgSubBox, 0x20);
 extern u8 St0b_wander_kind_2A_action_choices[];
@@ -4040,8 +4040,8 @@ void Stg_wander_pick(StgRec *rec) {
         rec->anim_id = Stg_near_stand_anim(rec->f02);
         break;
     case 2:
-        hx = t->f14;
-        hz = t->f16;
+        hx = t->box_extent_x;
+        hz = t->box_extent_z;
         dx = rec->pos.x - t->pos.x + ((s16)hx >> 1);
         dz = rec->pos.z - t->pos.z + ((s16)hz >> 1);
         if (dx < (s16)hx && dz < (s16)hz) {
@@ -4054,10 +4054,10 @@ void Stg_wander_pick(StgRec *rec) {
     default:
         rec->f64 = rand() & 0xFFF;
         rec->anim_id = Stg_near_walk_anim(rec->f02);
-        t->f1E = 1;
+        t->state_after_turn = 1;
         break;
     }
-    t->f8 = wait[rand() & 0xF];
+    t->countdown = wait[rand() & 0xF];
     if (s != 0xFF) {
         s32 st = rec->state + 1;
 
@@ -4123,18 +4123,18 @@ void Stg_wander_walk(StgRec *rec) {
         rec->state = 5;
         rec->f64 = (0x800 - rec->f56) & 0xFFF;
         t->f1E = 2;
-        t->f8 = t->f8 + 0xA;
+        t->countdown = t->countdown + 0xA;
     } else if (cur2 < (lo2 - half2)) {
         rec->pos.z = lo2 - half2;
         rec->state = 5;
         rec->f64 = (0x800 - rec->f56) & 0xFFF;
         t->f1E = 2;
-        t->f8 = t->f8 + 0xA;
+        t->countdown = t->countdown + 0xA;
     }
     rec->f1C = (s32)((u32)(s32)rec->pos.x << 16);
     rec->f20 = (u32)(s32)rec->pos.y << 16;
     rec->f24 = (u32)(s32)rec->pos.z << 16;
-    if (--t->f8 == 0) {
+    if (--t->countdown == 0) {
         rec->state = 1;
     }
 }

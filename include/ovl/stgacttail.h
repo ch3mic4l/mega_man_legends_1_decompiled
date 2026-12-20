@@ -15,10 +15,10 @@ typedef struct {
     u8 chase[0x10]; /* 0x18 (record +0x360): the chase record Chase_init sets up (kind +6, state +7, height +0xF) */
     u8 pad28[0x38];
     s32 contact;    /* 0x60: Contact_move_actor's contact result, stored each frame (bits 0xF00 tested) */
-    s16 f64;
+    s16 heading;
     u16 damage_total; /* 0x66: the damage summed since the last flinch (compared with the kind's byte +9 * 0x10), counted down by 1 each frame */
     u8 pad68[0x4];
-    u8 f6C;
+    u8 flags;
     u8 pad6D[0x3];
 } StgActTail;
 PS1_LAYOUT(StgActTail, 0x70);

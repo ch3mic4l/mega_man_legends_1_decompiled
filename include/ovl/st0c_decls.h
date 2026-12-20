@@ -29,13 +29,13 @@ typedef void StgU8Fn(u8 *);
 typedef struct {
     u16 flags;      /* 0x00 */
     u8 pad2[2];
-    s16 f4;         /* 0x04 */
+    s16 puff_frame;         /* 0x04 */
     u8 pad6[2];
     s16 f8;         /* 0x08 */
     u8 padA[0xA];
-    u32 f14;        /* 0x14 */
+    u32 hit_word;        /* 0x14 */
     u8 pad18[0x1C];
-    s16 f34;        /* 0x34 */
+    s16 drops;        /* 0x34 */
 } StgSubHit;
 PS1_LAYOUT(StgSubHit, 0x38);
 /* The block at 0x348 of the record as this initialiser keeps its address in a register (PS1-layout: offsets from 0x348 in the comments; StgRec's sub, f350, f352,
@@ -44,10 +44,10 @@ typedef struct {
     u16 flags;      /* 0x00 */
     u8 pad2[0x6];
     s16 f8;         /* 0x08 (StgRec f350) */
-    u16 fA;         /* 0x0A (StgRec f352) */
+    u16 home_heading;         /* 0x0A (StgRec f352) */
     StgPos pos;     /* 0x0C (StgRec f354) */
     u8 pad14[0xC];
-    u16 f20;        /* 0x20 (StgRec f368) */
+    u16 near_range;        /* 0x20 (StgRec f368) */
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
 /* The block at 0x2E8 of the record as Stg_turning_actor_update keeps its address in a register (PS1-layout: offsets from 0x2E8 in the comments; StgRec's f2F0, f328, f32A,

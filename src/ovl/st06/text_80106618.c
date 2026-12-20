@@ -29,7 +29,7 @@ void Stg_city_hall_step_scene_player(StgRec *player) {
         break;
     case 1:
         /* NEEDED: caching the two scene->f09 reads changes 7 assembly lines. */
-        if (scene->f09 == 1) {
+        if (scene->second_selector == 1) {
             ((PL_WORK *)player)->f0D++;
         }
         break;
@@ -52,7 +52,7 @@ void Stg_city_hall_step_scene_player(StgRec *player) {
         ((PL_WORK *)player)->f0D++;
         break;
     case 5:
-        if (scene->f09 == 5) {
+        if (scene->second_selector == 5) {
             ((PL_WORK *)player)->savedRot.y = 0x800;
             ((PL_WORK *)player)->f0D++;
         }
@@ -105,7 +105,7 @@ void St06_setup_scene_spawn_two_actors(StgHdlRec *h) {
 
     Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(St06_two_actor_scene_camera_commands);
-    h->fA4 = PS1_A(St06_two_actor_scene_cues);
+    h->script_record = PS1_A(St06_two_actor_scene_cues);
     pass = 0;
     spawn_rec = St06_two_actor_spawn_records;
 next:
@@ -123,8 +123,8 @@ next:
 /* Unless f08 (+0x08) is 0xFF, calls the handler stored as word 1 of the table at fA4 (+0xA4) with the record. A copy of main
  * Scene_run_takeoff_handler (user 2026-11-24 rule: a behaviour name); st06's third copy by address (suffix rule). */
 void Stg_run_row_handler_c(StgHdlRec *h) {
-    if (h->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
+    if (h->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, h->script_record)[1])(h);
     }
 }
 
@@ -146,7 +146,7 @@ void St06_step_license_scene(StgHdlRec *scene) {
         scene->state += 1;
         break;
     case 3:
-        if (*PS1_P(u8, scene->fA4) == 0xFF) {
+        if (*PS1_P(u8, scene->script_record) == 0xFF) {
             scene->state += 1;
         }
         if (Scene_check_skip_request() != 0) {
@@ -175,7 +175,7 @@ void St06_step_license_scene(StgHdlRec *scene) {
         D_800A395C = 1;
         Camera_reset_behind_player();
         D_800989FD = 1;
-        scene->f00 = 0;
+        scene->active = 0;
         Scene_add_fade_step(0x16);
         Game_advance_pending_chapter();
         break;
@@ -674,7 +674,7 @@ void Stg_city_hall_start_selected_scene(StgHdlRec *h) {
         ((StgRec *)h)->f08 = 1;
         ((StgRec *)h)->f10 = 0;
         ((StgRec *)h)->f09 = 0;
-        ((StgHdlRec *)h)->fA4 = PS1_A(St06_selection_next_scene_cues);
+        ((StgHdlRec *)h)->script_record = PS1_A(St06_selection_next_scene_cues);
         Sce_flag_clear(((StgRec *)h)->f06 + 0x243);
     }
 }
@@ -685,7 +685,7 @@ void func_80107AE8(void) {}
 /* Sets fA4 (+0xA4) = &St06_selection_scene_cues, clears f0B, the state byte (+0x0A), the word at +0x0C and f07, calls Pool_apply_flags(0x56,
  * 5), f06 = St06_find_set_flag_243_to_245() and St06_collect_flags_243_to_245_mask(record). */
 void St06_init_scene_selection_cues(StgRec *r) {
-    ((StgHdlRec *)r)->fA4 = PS1_A(St06_selection_scene_cues);
+    ((StgHdlRec *)r)->script_record = PS1_A(St06_selection_scene_cues);
     r->f0B = 0;
     r->state = 0;
     STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
@@ -698,7 +698,7 @@ void St06_init_scene_selection_cues(StgRec *r) {
 
 /* Unless f08 (+0x08) is 0xFF, calls the handler stored as word 1 of the table at fA4 (+0xA4) with the record. */
 void Stg_run_row_handler_d(StgHdlRec *h) {
-    if (h->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, h->fA4)[1])(h);
+    if (h->first_selector != 0xFF) {
+        PS1_FN(StgHdlFn, PS1_P(u32, h->script_record)[1])(h);
     }
 }

@@ -87,16 +87,16 @@ void St17_group_06_step_scene_scripts(ObjHdr *h) {
         break;
     case 1:
         obj->prev_anim_id = 0xFF;
-        if (scene->f09 == 3 && scene->f10 == 0xA) {
+        if (scene->second_selector == 3 && scene->record_frames == 0xA) {
             Stg_start_second_script_cursor(obj, (StgInitB *)tab, 2);
             obj->f08 += 1;
         }
         break;
     case 2:
-        if (scene->f09 == 3 && scene->f10 == 0x2D) {
+        if (scene->second_selector == 3 && scene->record_frames == 0x2D) {
             Stg_start_first_script_cursor(obj, (StgInitA *)tab, 2);
             Stg_start_second_script_cursor(obj, (StgInitB *)tab, 0);
-        } else if (scene->f09 == 4 && scene->f10 == 1) {
+        } else if (scene->second_selector == 4 && scene->record_frames == 1) {
             Stg_start_first_script_cursor(obj, (StgInitA *)tab, 1);
             Stg_start_second_script_cursor(obj, (StgInitB *)tab, 1);
             obj->anim_id = 5;
@@ -105,13 +105,13 @@ void St17_group_06_step_scene_scripts(ObjHdr *h) {
         break;
     case 3:
         obj->prev_anim_id = 0xFF;
-        if (scene->f09 == 4 && scene->f10 == 0xA) {
+        if (scene->second_selector == 4 && scene->record_frames == 0xA) {
             obj->f08 += 1;
         }
         break;
     case 4:
-        if (scene->f09 == 5) {
-            counter = scene->f10;
+        if (scene->second_selector == 5) {
+            counter = scene->record_frames;
             if (counter == 1) {
                 Stg_start_second_script_cursor(obj, (StgInitB *)tab, 3);
             } else if (counter == 0x1E) {

@@ -62,13 +62,13 @@ void MainGate_step_kind_16_joint_bursts(StgRec *rec) {
         for (i = n; i < n + 3; i++) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 2;
-                fx->f38 = *(StgPos *)((u8 *)rec + 0x180 + i * 8); /* PS1-layout: the walk runs past f180[10] (up to 15 positions) */
-                fx->f38.x = (u16)(fx->f38.x - 0x80 + (rand() & 0xFF)); /* kept as written (formlint: cast `(u16)` removed gives 3 differing lines; mask `& 0xFF` removed gives 21 differing lines) */
-                fx->f38.y = (u16)(fx->f38.y - 0x80 + (rand() & 0xFF)); /* kept as written (formlint: cast `(u16)` removed gives 3 differing lines; mask `& 0xFF` removed gives 21 differing lines) */
-                fx->f38.z = (u16)(fx->f38.z - 0x80 + (rand() & 0xFF)); /* kept as written (formlint: cast `(u16)` removed gives 3 differing lines; mask `& 0xFF` removed gives 21 differing lines) */
+                fx->pos = *(StgPos *)((u8 *)rec + 0x180 + i * 8); /* PS1-layout: the walk runs past f180[10] (up to 15 positions) */
+                fx->pos.x = (u16)(fx->pos.x - 0x80 + (rand() & 0xFF)); /* kept as written (formlint: cast `(u16)` removed gives 3 differing lines; mask `& 0xFF` removed gives 21 differing lines) */
+                fx->pos.y = (u16)(fx->pos.y - 0x80 + (rand() & 0xFF)); /* kept as written (formlint: cast `(u16)` removed gives 3 differing lines; mask `& 0xFF` removed gives 21 differing lines) */
+                fx->pos.z = (u16)(fx->pos.z - 0x80 + (rand() & 0xFF)); /* kept as written (formlint: cast `(u16)` removed gives 3 differing lines; mask `& 0xFF` removed gives 21 differing lines) */
             }
         }
         *(s16 *)(s + 0xCE) = *(u16 *)(s + 0xCE) + 1; /* PS1-layout */
@@ -314,8 +314,8 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         yaw_step = Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)attack, record->f56 & 0xFFF, 0x80);
         if (yaw_step == 0) {
             *(u16 *)(attack + 0x98) = 1; /* PS1-layout */
-            ((StgSub440 *)attack)->f9A = 1;
-            ((StgSub440 *)attack)->f9B = 0;
+            ((StgSub440 *)attack)->anim_id = 1;
+            ((StgSub440 *)attack)->anim_entry = 0;
             if (!(rand() & 3)) {
                 Sound_queue_command_at(0x1FC, &record->pos);
             }
@@ -331,8 +331,8 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         record->f20 = (u32)record->pos.y << 16;
         if (record->fA7 < 0) {
             *(u16 *)(attack + 0x98) = 1; /* PS1-layout */
-            ((StgSub440 *)attack)->f9A = 2;
-            ((StgSub440 *)attack)->f9B = 0;
+            ((StgSub440 *)attack)->anim_id = 2;
+            ((StgSub440 *)attack)->anim_entry = 0;
             record->state = record->state + 1;
             return;
         }
@@ -341,8 +341,8 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         if (record->fA7 < 0) {
             Sound_queue_command_at(0x1EC, &record->pos);
             *(u16 *)(attack + 0x98) = 1; /* PS1-layout */
-            ((StgSub440 *)attack)->f9A = 3;
-            ((StgSub440 *)attack)->f9B = 0;
+            ((StgSub440 *)attack)->anim_id = 3;
+            ((StgSub440 *)attack)->anim_entry = 0;
             *(u16 *)(attack + 0x9C) = 1; /* PS1-layout */
             *(u16 *)(attack + 0xC8) = 0; /* PS1-layout */
             record->state = record->state + 1;
@@ -361,24 +361,24 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         }
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 5;
-            effect->f2 = 0x1D;
+            effect->flag = 5;
+            effect->kind = 0x1D;
             effect->f0E = 1;
             effect->f0D = 0;
             effect->f3 = 0x22;
             if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
-                effect->f38 = ((St1aCarrier *)record)->point_a;
+                effect->pos = ((St1aCarrier *)record)->point_a;
             } else {
-                effect->f38 = ((St1aCarrier *)record)->attachment;
+                effect->pos = ((St1aCarrier *)record)->attachment;
             }
-            effect->f38.y = -0x1F;
+            effect->pos.y = -0x1F;
             return;
         }
         break;
     case 5:
         *(u16 *)(attack + 0x98) = 1; /* PS1-layout */
-        ((StgSub440 *)attack)->f9A = 4;
-        ((StgSub440 *)attack)->f9B = 0;
+        ((StgSub440 *)attack)->anim_id = 4;
+        ((StgSub440 *)attack)->anim_entry = 0;
         *(u16 *)(attack + 0x9C) = 0; /* PS1-layout */
         record->state = record->state + 1;
         return;
@@ -394,8 +394,8 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         yaw_step = Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)target_pos, record->f56 & 0xFFF, 0x80);
         if ((record->fA7 < 0) && (yaw_step == 0) && (record->pos.y == -0x33)) {
             *(u16 *)(attack + 0x98) = 1; /* PS1-layout */
-            ((StgSub440 *)attack)->f9A = 0;
-            ((StgSub440 *)attack)->f9B = 0;
+            ((StgSub440 *)attack)->anim_id = 0;
+            ((StgSub440 *)attack)->anim_entry = 0;
             record->state = record->state + 1;
             return;
         }
@@ -682,9 +682,9 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
             return;
         }
         Sound_queue_command_at(0x1F1, &rec->pos);
-        sub->f98 = 1;
-        sub->f9A = 5;
-        sub->f9B = 0;
+        sub->anim_request = 1;
+        sub->anim_id = 5;
+        sub->anim_entry = 0;
         rec->state = rec->state + 1;
         return;
     case 2:
@@ -695,9 +695,9 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
         if (rec->fA7 < 0) {
             Sound_queue_command_at(0x1FF, &rec->pos);
             Sound_queue_command_at(0x1F2, &rec->pos);
-            sub->f98 = 1;
-            sub->f9A = 6;
-            sub->f9B = 0;
+            sub->anim_request = 1;
+            sub->anim_id = 6;
+            sub->anim_entry = 0;
             rec->state = rec->state + 1;
         }
         return;
@@ -710,8 +710,8 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
             obj = (StgEffObj *)Pool_take_class60_actor();
             if (obj != NULL) {
                 target = &((St1aCarrier *)rec)->point_a;
-                obj->f00 = 1;
-                obj->f02 = 0x32;
+                obj->flag = 1;
+                obj->kind = 0x32;
                 obj->f03 = 3;
                 dir.vx = target->x - rec->pos.x;
                 dir.vy = 0;
@@ -722,17 +722,17 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
             }
         }
         if (rec->fA7 < 0) {
-            sub->f98 = 1;
-            sub->f9A = 7;
-            sub->f9B = 0;
+            sub->anim_request = 1;
+            sub->anim_id = 7;
+            sub->anim_entry = 0;
             rec->state = rec->state + 1;
         }
         break;
     case 4:
         if (rec->fA7 < 0) {
-            sub->f98 = 1;
-            sub->f9A = 0;
-            sub->f9B = 0;
+            sub->anim_request = 1;
+            sub->anim_id = 0;
+            sub->anim_entry = 0;
             rec->state = rec->state + 1;
         }
         break;
@@ -779,39 +779,39 @@ void Stg_boss_step_release_linked_object(StgRec *record) {
             record->f56 = record->f56 + step;
             return;
         }
-        sub->f98 = 1;
-        sub->f9A = 0xF;
-        sub->f9B = 0;
+        sub->anim_request = 1;
+        sub->anim_id = 0xF;
+        sub->anim_entry = 0;
         record->state = record->state + 1;
         obj = (StgEffObj *)Pool_take_class60_actor();
         if (obj != NULL) {
-            sub->fD8 = PS1_A(obj);
-            obj->f00 = 1;
-            obj->f02 = 0x33; /* store order kept for the match (it fixes which registers hold 1 and 0x33) */
+            sub->carried_shot = PS1_A(obj);
+            obj->flag = 1;
+            obj->kind = 0x33; /* store order kept for the match (it fixes which registers hold 1 and 0x33) */
             obj->f03 = 1;
-            obj->fB8 = PS1_A(D_800B5558);
-            obj->fD4 = PS1_A(record);
+            obj->target = PS1_A(D_800B5558);
+            obj->carrier = PS1_A(record);
             return;
         }
         return;
     case 2:
         record->f56 = record->f56 + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)Player_work_pos, record->f56 & 0xFFF, 0x80);
         if (record->fA7 < 0) {
-            sub->f98 = 1;
-            sub->f9A = 0x10;
-            sub->f9B = 0;
+            sub->anim_request = 1;
+            sub->anim_id = 0x10;
+            sub->anim_entry = 0;
             record->state = record->state + 1;
         }
         break;
     case 3:
         if (record->fA4 == 9) {
             Sound_queue_command_at(0x1FD, &record->pos);
-            PS1_P(StgEffObj, sub->fD8)->fC = 1;
+            PS1_P(StgEffObj, sub->carried_shot)->release = 1;
         }
         if (record->fA7 < 0) {
-            sub->f98 = 1;
-            sub->f9A = 0;
-            sub->f9B = 0;
+            sub->anim_request = 1;
+            sub->anim_id = 0;
+            sub->anim_entry = 0;
             record->state = record->state + 1;
         }
         break;
@@ -876,15 +876,15 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
         glow = (StgFx *)Pool_take_small_effect();
         attack->glow_fx = PS1_A(glow);
         if (glow != NULL) {
-            glow->kind = 5;
-            PS1_P(StgFx, attack->glow_fx)->f2 = 0x1D;
+            glow->flag = 5;
+            PS1_P(StgFx, attack->glow_fx)->kind = 0x1D;
             *(s8 *)&PS1_P(StgFx, attack->glow_fx)->f0D = -0x80; /* matching form: the original stores a signed byte (li -0x80); the u8 field gives li 0x80 */
             PS1_P(StgFx, attack->glow_fx)->f0E = 1;
             PS1_P(StgFx, attack->glow_fx)->f0F = 1;
             PS1_P(StgFx, attack->glow_fx)->f3 = 3;
-            PS1_P(StgFx, attack->glow_fx)->f38.x = (record->f1D8 + ((St1aCarrier *)record)->attachment.x) >> 1;
-            PS1_P(StgFx, attack->glow_fx)->f38.y = (record->f1DA + ((St1aCarrier *)record)->attachment.y) >> 1;
-            PS1_P(StgFx, attack->glow_fx)->f38.z = (((St1aCarrier *)record)->point_a.z + ((St1aCarrier *)record)->attachment.z) >> 1;
+            PS1_P(StgFx, attack->glow_fx)->pos.x = (record->f1D8 + ((St1aCarrier *)record)->attachment.x) >> 1;
+            PS1_P(StgFx, attack->glow_fx)->pos.y = (record->f1DA + ((St1aCarrier *)record)->attachment.y) >> 1;
+            PS1_P(StgFx, attack->glow_fx)->pos.z = (((St1aCarrier *)record)->point_a.z + ((St1aCarrier *)record)->attachment.z) >> 1;
         }
         Sound_queue_command_at(0x1FE, &record->pos);
         Sound_queue_command_at(0x1F7, &record->pos);
@@ -901,14 +901,14 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
         do {
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
-                effect->kind = 5;
-                effect->f2 = 0x1D;
+                effect->flag = 5;
+                effect->kind = 0x1D;
                 effect->f0D = 3;
                 effect->f0E = 1;
                 effect->f3 = 0x22;
-                effect->f38.x = record->pos.x + (D_800BBCF8[step_value] * 0x1000 >> 16); /* matching form: a plain >> 4 of the table entry compiles to lhu, sll 16, sra 20 (the original: lh, sra 4); with both plain the function grows from 2868 to 2876 bytes (69 differing lines) */
-                effect->f38.y = -0x1F - (rand() & 0x3F);
-                effect->f38.z = record->pos.z + (Math_cos_table[step_value] * 0x1000 >> 16); /* matching form, as for x */
+                effect->pos.x = record->pos.x + (D_800BBCF8[step_value] * 0x1000 >> 16); /* matching form: a plain >> 4 of the table entry compiles to lhu, sll 16, sra 20 (the original: lh, sra 4); with both plain the function grows from 2868 to 2876 bytes (69 differing lines) */
+                effect->pos.y = -0x1F - (rand() & 0x3F);
+                effect->pos.z = record->pos.z + (Math_cos_table[step_value] * 0x1000 >> 16); /* matching form, as for x */
                 step_value = (step_value + 0x15) & 0x3F;
             }
             dust_index += 1;
@@ -916,12 +916,12 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
         if (attack->fE0 != 0 && attack->frames == 0x50) {
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
-                effect->kind = 5;
-                effect->f2 = 0x80;
+                effect->flag = 5;
+                effect->kind = 0x80;
                 effect->f3 = 6;
                 effect->f0F = 3;
-                effect->f38 = record->pos;
-                effect->f38.y = -1;
+                effect->pos = record->pos;
+                effect->pos.y = -1;
             }
         }
         anim_frame = record->fA4;
@@ -930,8 +930,8 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
                 Sound_queue_command_at(0x1F8, &record->pos);
                 secondary_effect = (StgFx *)Pool_take_class60_actor();
                 if (secondary_effect != NULL) {
-                    secondary_effect->kind = 1;
-                    secondary_effect->f2 = 0x33;
+                    secondary_effect->flag = 1;
+                    secondary_effect->kind = 0x33;
                     secondary_effect->f3 = 0xFC;
                     ((StgRec *)secondary_effect)->pos.x = 0xFF;
                     ((StgRec *)secondary_effect)->pos.y = 0x10;
@@ -944,17 +944,17 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
             if (record->fA4 == 0x30) {
                 effect = (StgFx *)Pool_take_small_effect();
                 if (effect != NULL) {
-                    effect->kind = 5;
-                    effect->f2 = 0x80;
+                    effect->flag = 5;
+                    effect->kind = 0x80;
                     effect->f3 = 6;
                     effect->f0F = 3;
-                    effect->f38 = record->pos;
-                    effect->f38.y = -1;
+                    effect->pos = record->pos;
+                    effect->pos.y = -1;
                 }
             }
-            PS1_P(StgFx, attack->glow_fx)->f38.x = (record->f1D8 + ((St1aCarrier *)record)->attachment.x) >> 1;
-            PS1_P(StgFx, attack->glow_fx)->f38.y = ((record->f1DA + ((St1aCarrier *)record)->attachment.y) >> 1) - 0x64;
-            PS1_P(StgFx, attack->glow_fx)->f38.z = (((St1aCarrier *)record)->point_a.z + ((St1aCarrier *)record)->attachment.z) >> 1;
+            PS1_P(StgFx, attack->glow_fx)->pos.x = (record->f1D8 + ((St1aCarrier *)record)->attachment.x) >> 1;
+            PS1_P(StgFx, attack->glow_fx)->pos.y = ((record->f1DA + ((St1aCarrier *)record)->attachment.y) >> 1) - 0x64;
+            PS1_P(StgFx, attack->glow_fx)->pos.z = (((St1aCarrier *)record)->point_a.z + ((St1aCarrier *)record)->attachment.z) >> 1;
             PS1_P(StgFx, attack->glow_fx)->f0F += 0xA;
             if ((u8)PS1_P(StgFx, attack->glow_fx)->f0F >= 0xDC) {
                 PS1_P(StgFx, attack->glow_fx)->f0F = 0xDC;
@@ -962,10 +962,10 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
             if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
                 secondary_effect = (StgFx *)Pool_take_class60_actor();
                 if (secondary_effect != NULL) {
-                    secondary_effect->kind = 1;
-                    secondary_effect->f2 = 0x32;
+                    secondary_effect->flag = 1;
+                    secondary_effect->kind = 0x32;
                     secondary_effect->f3 = 0;
-                    ((StgRec *)secondary_effect)->pos = PS1_P(StgFx, attack->glow_fx)->f38;
+                    ((StgRec *)secondary_effect)->pos = PS1_P(StgFx, attack->glow_fx)->pos;
                 }
             }
         }
@@ -976,8 +976,8 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
         if (record->fA7 < 0 && attack->frames >= 0x5B) {
             secondary_effect = (StgFx *)Pool_take_class60_actor();
             if (secondary_effect != NULL) {
-                secondary_effect->kind = 1;
-                secondary_effect->f2 = 0x33;
+                secondary_effect->flag = 1;
+                secondary_effect->kind = 0x33;
                 secondary_effect->f3 = 0xFC;
                 ((StgRec *)secondary_effect)->pos.y = 0x10;
                 ((StgRec *)secondary_effect)->pos.z = 0x10;
@@ -996,9 +996,9 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
     case 3:
         anim_frame = record->fA4;
         if (anim_frame < 8) {
-            PS1_P(StgFx, attack->glow_fx)->f38.x = (record->f1D8 + ((St1aCarrier *)record)->attachment.x) >> 1;
-            PS1_P(StgFx, attack->glow_fx)->f38.y = ((record->f1DA + ((St1aCarrier *)record)->attachment.y) >> 1) - 0x64;
-            PS1_P(StgFx, attack->glow_fx)->f38.z = (((St1aCarrier *)record)->point_a.z + ((St1aCarrier *)record)->attachment.z) >> 1;
+            PS1_P(StgFx, attack->glow_fx)->pos.x = (record->f1D8 + ((St1aCarrier *)record)->attachment.x) >> 1;
+            PS1_P(StgFx, attack->glow_fx)->pos.y = ((record->f1DA + ((St1aCarrier *)record)->attachment.y) >> 1) - 0x64;
+            PS1_P(StgFx, attack->glow_fx)->pos.z = (((St1aCarrier *)record)->point_a.z + ((St1aCarrier *)record)->attachment.z) >> 1;
             PS1_P(StgFx, attack->glow_fx)->f0D -= 0x10;
         } else if (anim_frame == 8) {
             Pool_release_small_effect(PS1_P(u8, attack->glow_fx));
@@ -1253,7 +1253,7 @@ void Stg_boss_apply_hit_damage(StgRec *record) {
         if (((PL_WORK *)Player_work)->life >= 0) {
             ((PL_WORK *)Player_work)->f449 = 1;
             record->f6E = 0;
-            ((StgSub440 *)hit_work)->f98 = -1;
+            ((StgSub440 *)hit_work)->anim_request = -1;
             record->f09 = 7;
             record->state = 0;
             record->f0B = 0;
@@ -1687,16 +1687,16 @@ void Stg_sprite_drop_end(StgRec *record) {
 
 /* Sets effect's kind to 7, f2 to 0x80, f3 to 0x42 and f38 to the record's pos. */
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *record, StgFx *effect) {
-    effect->kind = 7;
-    effect->f2 = 0x80;
+    effect->flag = 7;
+    effect->kind = 0x80;
     effect->f3 = 0x42;
-    effect->f38 = record->pos;
+    effect->pos = record->pos;
 }
 
 /* Sets effect's kind to 3, f2 to 0x83, f3 to 0, f1C to pos.x, f1E to -1 and f20 to pos.z. */
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *record, StgFx *effect) {
-    effect->kind = 3;
-    effect->f2 = 0x83;
+    effect->flag = 3;
+    effect->kind = 0x83;
     effect->f3 = 0;
     effect->f1C = record->pos.x;
     effect->f1E = -1;
@@ -1753,8 +1753,8 @@ void Stg_spark_emitter_spawn_step(StgRec *rec) {
     anchor = (StgRec *)Nearobj_lookup_id((s8)rec->f0F);
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != 0) {
-        fx->kind = 1;
-        fx->f2 = 0x13;
+        fx->flag = 1;
+        fx->kind = 0x13;
         fx->f3 = 0;
         fx->f0C = rec->f01;
         fx->f0D = rec->f0D;
@@ -1936,8 +1936,8 @@ void Stg_enemy_shot_fly_aimed(StgRec *record) {
         if (cnt == 0) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0xF;
+                fx->flag = 1;
+                fx->kind = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
                 fx->f1C = ((St1aSpriteFxRec *)record)->fx_x;
@@ -1992,8 +1992,8 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E = *(s8 *)&rec->f0E - 1, *(s8 *)&rec->f0E == 0)) {
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
-                effect->kind = 1;
-                effect->f2 = 0xF;
+                effect->flag = 1;
+                effect->kind = 0xF;
                 effect->f3 = 4;
                 effect->f0C = 0;
                 effect->f1C = ((St1aSpriteFxRec *)rec)->fx_x;
@@ -2048,8 +2048,8 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E = *(s8 *)&rec->f0E - 1, *(s8 *)&rec->f0E == 0)) {
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
-                effect->kind = 1;
-                effect->f2 = 0xF;
+                effect->flag = 1;
+                effect->kind = 0xF;
                 effect->f3 = 4;
                 effect->f0C = 0;
                 effect->f1C = ((St1aSpriteFxRec *)rec)->fx_x;
@@ -2261,10 +2261,10 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
     if (timer > 0x2FFFFFF) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
+            fx->flag = 5;
+            fx->kind = 0x80;
             fx->f3 = 0x42;
-            fx->f38 = r->pos;
+            fx->pos = r->pos;
         }
         r->f08 = 2;
         Stage_pickup_drop_first(r, &r->pos);
@@ -2563,8 +2563,8 @@ s32 MainGate_mover_find_blocked_step(StgRec *record) {
         if (Map_probe_move_blocked((u8 *)end, (u8 *)start, D_801330D0, 0xFFFF) != 0) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0x1E;
+                fx->flag = 1;
+                fx->kind = 0x1E;
                 fx->f3 = 1;
                 fx->f1C = start[0];
                 fx->f1E = start[1];
@@ -2696,10 +2696,10 @@ void Stg_step_scaled_motion(StgRec *record) {
         record->state = 8; record->f08++;
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 5; effect->f2 = 0x1D; effect->f0D = 1; effect->f0E = 1; effect->f3 = 2;
-            effect->f38.x = ((StgMove *)record)->pos.x;
-            effect->f38.y = ((StgMove *)record)->pos.y;
-            effect->f38.z = ((StgMove *)record)->pos.z;
+            effect->flag = 5; effect->kind = 0x1D; effect->f0D = 1; effect->f0E = 1; effect->f3 = 2;
+            effect->pos.x = ((StgMove *)record)->pos.x;
+            effect->pos.y = ((StgMove *)record)->pos.y;
+            effect->pos.z = ((StgMove *)record)->pos.z;
         }
     }
     ((StgMove *)record)->fix2 = ((StgMove *)record)->fix;
@@ -2833,12 +2833,12 @@ void St1a_fx_spawn_kind5_f3_2_at_pos(StgRec *record) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 2;
-        fx->f38.x = record->pos.x;
-        fx->f38.y = record->pos.y;
-        fx->f38.z = record->pos.z;
+        fx->pos.x = record->pos.x;
+        fx->pos.y = record->pos.y;
+        fx->pos.z = record->pos.z;
     }
 }
 
@@ -2874,8 +2874,8 @@ void MainGate_step_velocity_trail_until_probe(StgRec *rec) {
     rec->fB0 = z;
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x1D;
+        fx->flag = 5;
+        fx->kind = 0x1D;
         fx->f0D = 0;
         if (rec->f03 == 2) {
             fx->f0E = 0;
@@ -2883,9 +2883,9 @@ void MainGate_step_velocity_trail_until_probe(StgRec *rec) {
             fx->f0E = 1;
         }
         fx->f3 = 2;
-        fx->f38.x = m->pos.x;
-        fx->f38.y = m->pos.y;
-        fx->f38.z = m->pos.z;
+        fx->pos.x = m->pos.x;
+        fx->pos.y = m->pos.y;
+        fx->pos.z = m->pos.z;
     }
 }
 
@@ -3259,12 +3259,12 @@ void St1a_fx_spawn_kind5_f3_2_at_pos_b(StgRec *record) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 2;
-        fx->f38.x = record->pos.x;
-        fx->f38.y = record->pos.y;
-        fx->f38.z = record->pos.z;
+        fx->pos.x = record->pos.x;
+        fx->pos.y = record->pos.y;
+        fx->pos.z = record->pos.z;
     }
 }
 
@@ -3622,15 +3622,15 @@ void Stg_step_part_drop_and_rise(StgRec *part) {
         }
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 5;
-            effect->f2 = 0x1D;
+            effect->flag = 5;
+            effect->kind = 0x1D;
             effect->f3 = 0x42;
             effect->f0D = 3;
             effect->f0E = 0;
-            effect->f38 = part->pos;
-            effect->f38.x = (u16)(effect->f38.x - 0x80 + (rand() & 0xFF)); /* (u16): without it 3 lines change; & 0xFF: the random byte (1 line without it) */
-            effect->f38.y = (u16)(effect->f38.y - 0x80 + (rand() & 0xFF)); /* (u16): without it 3 lines change; & 0xFF: the random byte (1 line without it) */
-            effect->f38.z = (u16)(effect->f38.z - 0x80 + (rand() & 0xFF)); /* (u16): without it 3 lines change; & 0xFF: the random byte (1 line without it) */
+            effect->pos = part->pos;
+            effect->pos.x = (u16)(effect->pos.x - 0x80 + (rand() & 0xFF)); /* (u16): without it 3 lines change; & 0xFF: the random byte (1 line without it) */
+            effect->pos.y = (u16)(effect->pos.y - 0x80 + (rand() & 0xFF)); /* (u16): without it 3 lines change; & 0xFF: the random byte (1 line without it) */
+            effect->pos.z = (u16)(effect->pos.z - 0x80 + (rand() & 0xFF)); /* (u16): without it 3 lines change; & 0xFF: the random byte (1 line without it) */
         }
         *(s16 *)((u8 *)part_state + 4) += 1; /* PS1-layout: the halfword counter at 0xC0 */
         if (part_state->angle < 0) {
@@ -3640,12 +3640,12 @@ void Stg_step_part_drop_and_rise(StgRec *part) {
                 if (part->f0D == 5) {
                     effect = (StgFx *)Pool_take_small_effect();
                     if (effect != NULL) {
-                        effect->kind = 5;
-                        effect->f2 = 0x80;
+                        effect->flag = 5;
+                        effect->kind = 0x80;
                         effect->f3 = 6;
                         effect->f0F = 2;
-                        effect->f38 = PS1_P(StgRec, part_state->owner)->pos;
-                        effect->f38.y = Record_height_probe((u8 *)part);
+                        effect->pos = PS1_P(StgRec, part_state->owner)->pos;
+                        effect->pos.y = Record_height_probe((u8 *)part);
                         Sound_queue_command_at(0x1E0, &part->pos);
                     }
                 }
@@ -3703,15 +3703,15 @@ void MainGate_step_foe_part_drop_and_return(StgRec *part) {
         *(s16 *)&part->fC0 = 8;
         /* fallthrough */
     case 1:
-        if ((s16)s1->f4 != 0) {
+        if ((s16)s1->countdown != 0) {
             part->pos.y -= part->accel_y;
             part->f20 = (u32)(s32)part->pos.y << 16;
-            s1->f4 = s1->f4 - 1;
+            s1->countdown = s1->countdown - 1;
             return;
         }
-        if (*(s8 *)&PS1_P(StgRec, s1->f34)->f0F & 0x80) {
+        if (*(s8 *)&PS1_P(StgRec, s1->parent)->f0F & 0x80) {
             part->state++;
-            s1->f4 = 8;
+            s1->countdown = 8;
             return;
         }
         return;
