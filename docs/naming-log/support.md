@@ -63,3 +63,7 @@ Nineteen leftover SUPPORT data names, identifier-only: the weapon panel's y offs
 ## m7-frenb1 r1 (row hMISC)
 
 Field rename batch 1, row hMISC of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 2 member(s) of `SupCmd` renamed with the NAMEABLE map only (sites from a scoped `tools/rename.py field --dry-run` per type copy at 56f6c227be). No PS1 byte changes.
+
+## m7-frenb3 r1 (row S)
+
+Field rename batch 3, row S of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 3 member(s) of `SupScreen` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/support.md`). No PS1 byte changes.

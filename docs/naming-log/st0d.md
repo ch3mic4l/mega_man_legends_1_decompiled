@@ -349,3 +349,7 @@ Renamed all 49 code-referenced overlay-own `D_801` globals in `src/ovl/st0d/` (`
 ## m7-frenb1 r1 (row P2)
 
 Retype row P2 of `.team/m7-renameplan2-r1-report.md` (the StgTabRec split): `StgOscTab` for src/ovl/st0d/text_80104C9C.c (Stg_step_oscillating_actor and its caller). StgTabRec stays the script-pair cursor view. Members keep their offset names; the St19Ent names for the script-pair view (+8) are not in this commit. No PS1 byte changes.
+
+## m7-frenb3 r1 (row S)
+
+Field rename batch 3, row S of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 1 member(s) of `St0dModelRec` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st0d.md`). No PS1 byte changes.

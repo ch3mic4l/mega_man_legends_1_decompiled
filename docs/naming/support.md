@@ -177,3 +177,11 @@ First sub-record pass on `src/ovl/support/text.c` (file-local types only; no sha
 |---|---|---|---|
 | `SupCmd.f158` | `scale_xy` (was `f158`) | field | `.team/m7-renameplan2-r1-report.md` row hMISC; sites: `include/support.h`, `src/ovl/support/text.c`, `src/pc/functest/support_Support_draw_frame.c` |
 | `SupCmd.f15C` | `scale_z_colour` (was `f15C`) | field | `.team/m7-renameplan2-r1-report.md` row hMISC (hdr5:25); sites: `include/support.h`, `src/ovl/support/text.c`, `src/pc/functest/support_Support_draw_frame.c` |
+
+### m7-frenb3 r1 (row S)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `SupScreen.f02` | `sub_step` (was `f02`) | field | `.team/m7-renameplan1fix1-r1-report.md` row S (grp2:177); sites: `src/ovl/support/text.c` |
+| `SupScreen.f03` | `sub_step_2` (was `f03`) | field | `.team/m7-renameplan1fix1-r1-report.md` row S (grp2:177); sites: `src/ovl/support/text.c` |
+| `SupScreen.f0A` | `view_or_scroll_frames` (was `f0A`) | field | `.team/m7-renameplan1fix1-r1-report.md` row S (grp2:177); sites: `src/ovl/support/text.c` |

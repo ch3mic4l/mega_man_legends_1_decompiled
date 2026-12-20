@@ -504,3 +504,9 @@ The six FAKEMATCH bodies, codegen-warned lines and callee owner extents are kept
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st0d` view of a 0x14-byte sub-record | `StgOscTab` (was `StgTabRec`) | type | `.team/m7-renameplan2-r1-report.md` row P2 and its decision bullet (the StgTabRec split; hdr2:184-187): src/ovl/st0d/text_80104C9C.c (Stg_step_oscillating_actor and its caller) is a non-script user of StgTabRec, now its own view type in include/ovl/stgrec.h with the same placeholder members |
+
+### m7-frenb3 r1 (row S)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `St0dModelRec.fAC` | `model_pos` (was `fAC`) | field | `.team/m7-renameplan1fix1-r1-report.md` row S (grp2:212); sites: `src/ovl/st0d/text_80104C9C.c` |
