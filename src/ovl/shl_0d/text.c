@@ -9,7 +9,7 @@
 
 extern u16 D_800B52CC;
 extern u16 Player_work_btn_special_attack;
-s32 Actor_has_weapon_action(s8 *arg0);
+s32 Actor_has_weapon_action(s8 *actor);
 
 extern u32 Shl0d_state_handlers[];
 
@@ -18,13 +18,13 @@ void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, Shl0d_state_handlers[obj->f08])(obj);
 }
 
-s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32 id, StgPos *at);
 s32 Shl_test_player_effect_end(StgRec *rec);
 void Shl_update_beam_transform(StgRec *rec);
 void Shl_append_beam_segments(StgRec *rec);
 s32 Shl_probe_beam_path(StgRec *rec);
 s32 Shl_test_beam_contact(StgRec *rec);
-void Table_lookup_entry_stage(u8 *rec, u8 *arg1);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
 extern u8 Shl0d_beam_step_factors[8];
 extern u8 Shl0d_beam_length_scales[8];
 extern s32 Shl0d_beam_contact_radii[8];
@@ -274,7 +274,7 @@ void Shl_append_beam_segments(StgRec *rec) {
     }
 }
 
-s32 Map_probe_move_blocked(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
+s32 Map_probe_move_blocked(u8 *pos, u8 *pos2, s32 *vec, u32 cls);
 u8 *Pool_take_small_effect(void);
 
 /* Steps along the shot's path: for each of the beam_bytes->count segments the point at step j (fix + step * j, the 16.16 upper halves) is probed from the point at
