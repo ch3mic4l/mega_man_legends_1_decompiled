@@ -1751,7 +1751,7 @@ void Stg_sprite_drop_run(ObjHdr *h) {
  * on by the init; the step reads it as the low half of f98) and a scroll counter (cleared by the init, stepped by the step). */
 typedef struct {
     STG_REC_HEAD_PREFIX
-    u8 f0F;
+    u8 drop_flags;
     STG_REC_010_A
     STG_REC_048_GENERIC
     s16 accel_x;
@@ -1951,13 +1951,13 @@ typedef struct {
     s32 dist;      /* 0x10 [0xDC], distance to the current route point (Stg_route_aim_point, Stg_route_walk_to_point) */
     s32 prev_dist; /* 0x14 [0xE0], dist of the previous step (Stg_route_aim_point, Stg_route_walk_to_point) */
     s16 heading;   /* 0x18 [0xE4] */
-    s16 f1A;       /* 0x1A [0xE6] */
-    s16 f1C;       /* 0x1C [0xE8] */
+    s16 turn_angle;       /* 0x1A [0xE6] */
+    s16 half_turn_angle;       /* 0x1C [0xE8] */
     s16 top_speed; /* 0x1E [0xEA], the speed f44 accelerates to (set by Stg_route_actor_init, read by Stg_route_walk_to_point) */
     u8 point;      /* 0x20 [0xEC], index into St0c_route_points (8 B each) */
     u8 pad21[0x4];
-    u8 f25;        /* 0x25 [0xF1], StgSubCC f25: the message flag (cleared by Stg_route_actor_init, read by Stg_route_actor_step) */
-    u8 f26;        /* 0x26 [0xF2], StgSubCC f26: the message index (cleared by Stg_route_actor_init, read by Stg_route_actor_step) */
+    u8 message_latched;        /* 0x25 [0xF1], StgSubCC f25: the message flag (cleared by Stg_route_actor_init, read by Stg_route_actor_step) */
+    u8 message_index;        /* 0x26 [0xF2], StgSubCC f26: the message index (cleared by Stg_route_actor_init, read by Stg_route_actor_step) */
 } St0cRoute;
 PS1_LAYOUT(St0cRoute, 0x28);
 
@@ -2044,8 +2044,8 @@ void Stg_route_actor_init(StgRec *rec) {
     *(u8 *)((u8 *)rec + 0xEE) = 0xF; /* PS1-layout */
     *(u8 *)((u8 *)rec + 0xEF) = 0; /* PS1-layout */
     *(u8 *)((u8 *)rec + 0xF0) = 0; /* PS1-layout */
-    ((St0cRouteRec *)rec)->route.f25 = 0;
-    ((St0cRouteRec *)rec)->route.f26 = 0;
+    ((St0cRouteRec *)rec)->route.message_latched = 0;
+    ((St0cRouteRec *)rec)->route.message_index = 0;
     Stg_route_actor_step(rec);
 }
 
@@ -2183,11 +2183,11 @@ void Stg_route_walk_to_point(StgRec *rec) {
         ((St0cRouteRec *)rec)->route.heading = ang;
         delta = rec->f56 - ang;
         diff = (delta < 0 ? -delta : delta) & 0xFFF;
-        ((St0cRouteRec *)rec)->route.f1A = diff;
+        ((St0cRouteRec *)rec)->route.turn_angle = diff;
         if (diff >= 0x800) {
-            ((St0cRouteRec *)rec)->route.f1A = 0x1000 - diff;
+            ((St0cRouteRec *)rec)->route.turn_angle = 0x1000 - diff;
         }
-        ((St0cRouteRec *)rec)->route.f1C = (((St0cRouteRec *)rec)->route.f1A / 2);
+        ((St0cRouteRec *)rec)->route.half_turn_angle = (((St0cRouteRec *)rec)->route.turn_angle / 2);
     }
 }
 
@@ -2232,7 +2232,7 @@ void Stg_route_turn_advance(StgRec *rec) {
         }
     }
     /* NEEDED (formlint): caching the f4C speed step across the two branches changes 7 lines, 424 to 420 bytes. */
-    if (route->f1A > route->f1C) {
+    if (route->turn_angle > route->half_turn_angle) {
         rec->vel_x = rec->vel_x - rec->accel_x;
     } else {
         rec->vel_x = rec->vel_x + rec->accel_x;
