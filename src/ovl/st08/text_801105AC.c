@@ -245,9 +245,9 @@ void Stg_leash_obj_pick_wander(StgRec *arg0);
 /* One 0x3C0-byte slot of the 16-slot pool at D_8009F108 (PS1-layout): the signed byte at 0 (zero when the slot is free) and the
  * byte at 2 (0x50 for the slot this routine looks for); the rest is not understood yet. */
 typedef struct {
-    s8 f0;
+    s8 occupancy;
     u8 f1;
-    u8 f2;
+    u8 kind;
     u8 pad3[0x3BD];
 } StgPoolSlot0;
 PS1_LAYOUT(StgPoolSlot0, 0x3C0);

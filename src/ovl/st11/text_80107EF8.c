@@ -320,22 +320,22 @@ void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
 /* The record func_801272EC sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
  * 12-byte table entry (Model_table_entry on the model at +0x14) that receives eight colour words picked by the byte at +3. */
 typedef struct {
-    u8 f00;
+    u8 flag;
     u8 pad01[2];
-    u8 f03;
+    u8 variant;
     u8 pad04[4];
-    u8 f08;
+    u8 mode;
     u8 pad09[3];
-    s8 f0C;
+    s8 yaw_quarters;
     u8 pad0D[7];
-    u32 f14;
+    u32 model;
     u32 m[5];
     u8 pad2C[0x40 - 0x2C];
     u32 f40;
-    u32 f44;
+    u32 uv_rows;
 } St05Cube;
 PS1_LAYOUT(St05Cube, 0x48);
-#define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
+#define CUBE_W(o, n, v) (*PS1_P(u32, (o)->uv_rows + (n)) = (v))
 void Table_lookup_entry_stage(u8 *, u8 *);
 u8 *Model_table_entry(u32, u32);
 /* Init: f00 |= 6; Table_lookup_entry_stage(o, o + 3); the matrix words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10, matrix); f40 = 0x808080; f08++; f44 = the address of Model_table_entry(f14, 0x10000). Then, by f03 (0..3), eight constant words at offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 of that entry at f44 (a different set for each f03).
@@ -343,18 +343,18 @@ u8 *Model_table_entry(u32, u32);
 void Stg_tile_cube_init(StgRec *obj) {
     St05Cube *o = (St05Cube *)obj;
 
-    o->f00 |= 6;
+    o->flag |= 6;
     Table_lookup_entry_stage((u8 *)o, (u8 *)o + 3);
     o->m[0] = 0x1000;
     o->m[1] = 0;
     o->m[2] = 0x1000;
     o->m[3] = 0;
     o->m[4] = 0x1000;
-    RotMatrixY((s32)((u32)(s32)o->f0C << 10), (MATRIX *)o->m);
+    RotMatrixY((s32)((u32)(s32)o->yaw_quarters << 10), (MATRIX *)o->m);
     o->f40 = 0x808080;
-    o->f08 = o->f08 + 1;
-    o->f44 = PS1_A(Model_table_entry(o->f14, 0x10000));
-    switch (o->f03) {
+    o->mode = o->mode + 1;
+    o->uv_rows = PS1_A(Model_table_entry(o->model, 0x10000));
+    switch (o->variant) {
     case 0:
         CUBE_W(o, 0x0, 0xB7D0B7E7);
         CUBE_W(o, 0x4, 0xA0D0A0E7);
@@ -439,7 +439,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         tab = 0;
         ent = 0;
         do {
-            u8 *p = PS1_P(u8, ((St05Cube *)obj)->f44 + ent);
+            u8 *p = PS1_P(u8, ((St05Cube *)obj)->uv_rows + ent);
 
             p[1] = p[1] + St11_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
@@ -491,7 +491,7 @@ void Stg_tile_cube_restore(StgRec *obj) {
         tab = 0;
         ent = 0;
         do {
-            u8 *p = PS1_P(u8, ((St05Cube *)obj)->f44 + ent);
+            u8 *p = PS1_P(u8, ((St05Cube *)obj)->uv_rows + ent);
 
             p[1] = p[1] - St11_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;

@@ -2188,9 +2188,9 @@ void Stg_dispatch_f04_b(StgRec *obj) {
 /* One 0x3C0-byte slot of the 16-slot object pool at D_8009F108 (PS1-layout): the signed byte at 0 (zero when the slot is free), the
  * kind byte at 2 and the byte at 4; the rest is not understood yet. */
 typedef struct {
-    s8 f0;
+    s8 occupancy;
     u8 f1;
-    u8 f2;
+    u8 kind;
     u8 f3;
     u8 f4;
     u8 pad5[0x3BB];
@@ -2215,7 +2215,7 @@ void Stg_setup_forest_north_scene(StgRec *rec) {
     if (Actor_end_check(Player_work) != 0) {
         slot = D_8009F108;
         for (slot_index = 0; slot_index < 16; slot_index++, slot++) {
-            if (slot->f0 != 0 && slot->f2 == 9 && slot->f4 == 2) {
+            if (slot->occupancy != 0 && slot->kind == 9 && slot->f4 == 2) {
                 break;
             }
         }

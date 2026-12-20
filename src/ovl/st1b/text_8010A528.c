@@ -439,7 +439,7 @@ void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
     PS1_FN(StgFn, St1b_tile_cube_handlers[obj->f08])(obj);
 }
 
-#define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
+#define CUBE_W(o, n, v) (*PS1_P(u32, (o)->uv_rows + (n)) = (v))
 /* Sets mask 0x06 in f00, calls Table_lookup_entry_stage(record, record + 3), writes the five words m[0..4] (0x1000, 0, 0x1000, 0, 0x1000),
  * builds RotMatrixY(f0C << 10) into m, sets f40 = 0x808080 and adds 1 to f08. Then f44 = Model_table_entry(f14, 0x10000) (as a PS1
  * address) and, by the byte f03 (0..3), writes eight words at offsets 0x0..0x28 of that table (the one for f03 == 1 ends in -0x18).
@@ -447,18 +447,18 @@ void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
 void Stg_tile_cube_init(StgRec *obj) {
     St05Cube *o = (St05Cube *)obj;
 
-    o->f00 |= 6;
+    o->flag |= 6;
     Table_lookup_entry_stage((u8 *)o, (u8 *)o + 3 /* PS1-layout */);
     o->m[0] = 0x1000;
     o->m[1] = 0;
     o->m[2] = 0x1000;
     o->m[3] = 0;
     o->m[4] = 0x1000;
-    RotMatrixY((s32)((u32)(s32)o->f0C << 10), (MATRIX *)o->m);
+    RotMatrixY((s32)((u32)(s32)o->yaw_quarters << 10), (MATRIX *)o->m);
     o->f40 = 0x808080;
-    o->f08 = o->f08 + 1;
-    o->f44 = PS1_A(Model_table_entry(o->f14, 0x10000));
-    switch (o->f03) {
+    o->mode = o->mode + 1;
+    o->uv_rows = PS1_A(Model_table_entry(o->model, 0x10000));
+    switch (o->variant) {
     case 0:
         CUBE_W(o, 0x0, 0xB7D0B7E7);
         CUBE_W(o, 0x4, 0xA0D0A0E7);

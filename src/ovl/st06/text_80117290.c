@@ -939,7 +939,7 @@ void St06_step_model_byte_cycle(StgRec *r) {
     r->f0D = (u8)r->f0D + 4;
     /* p points at a model entry; the bytes at offsets 0, 2, 4 and 6 are read and written in the condition and both arms (tagged per line). */
     do {
-        p = Model_table_entry(((St05Cube *)r)->f14, i + 0x10000);
+        p = Model_table_entry(((St05Cube *)r)->model, i + 0x10000);
         if (moved != 0 || (i == 0 && p[0] >= 0xA0)) { /* PS1-layout */
             moved = 1;
             p[0] -= 0x1C; /* PS1-layout */
@@ -969,7 +969,7 @@ void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
     PS1_FN(StgFn, St06_tile_cube_handlers[obj->f08])(obj);
 }
 
-#define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
+#define CUBE_W(o, n, v) (*PS1_P(u32, (o)->uv_rows + (n)) = (v))
 /* Init of a cube record o: f00 |= 6, Table_lookup_entry_stage(o, o + 3), the matrix m set to the identity diagonal and turned by RotMatrixY(f0C << 10),
  * f40 = 0x808080, f08 += 1, f44 = Model_table_entry(f14, 0x10000). Then f03 (0 to 3) picks eight words written into the model at f44
  * (offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28).
@@ -977,18 +977,18 @@ void Stg_dispatch_tile_cube_state(ObjHdr *hdr) {
 void Stg_tile_cube_init(StgRec *rec) {
     St05Cube *o = (St05Cube *)rec;
 
-    o->f00 |= 6;
+    o->flag |= 6;
     Table_lookup_entry_stage((u8 *)o, (u8 *)o + 3); /* PS1-layout: the address of byte +3 of the record passed to Table_lookup_entry_stage as a byte pointer */
     o->m[0] = 0x1000;
     o->m[1] = 0;
     o->m[2] = 0x1000;
     o->m[3] = 0;
     o->m[4] = 0x1000;
-    RotMatrixY((s32)((u32)(s32)o->f0C << 10), (MATRIX *)o->m);
+    RotMatrixY((s32)((u32)(s32)o->yaw_quarters << 10), (MATRIX *)o->m);
     o->f40 = 0x808080;
-    o->f08 = o->f08 + 1;
-    o->f44 = PS1_A(Model_table_entry(o->f14, 0x10000));
-    switch (o->f03) {
+    o->mode = o->mode + 1;
+    o->uv_rows = PS1_A(Model_table_entry(o->model, 0x10000));
+    switch (o->variant) {
     case 0:
         CUBE_W(o, 0x0, 0xB7D0B7E7);
         CUBE_W(o, 0x4, 0xA0D0A0E7);
@@ -1067,7 +1067,7 @@ void Stg_tile_cube_flatten(StgRec *r) {
         k = 0;
         o = 0;
         do {
-            e = (St06TileVertexRow *)(PS1_P(u8, ((St05Cube *)r)->f44) + o);
+            e = (St06TileVertexRow *)(PS1_P(u8, ((St05Cube *)r)->uv_rows) + o);
             e->v0 = e->v0 + St06_tile_vertex_0_v_offsets[k];
             i++;
             e->v1 = e->v1 + St06_tile_vertex_1_v_offsets[k];
@@ -1116,7 +1116,7 @@ void Stg_tile_cube_restore(StgRec *r) {
         k = 0;
         o = 0;
         do {
-            e = (St06TileVertexRow *)(PS1_P(u8, ((St05Cube *)r)->f44) + o);
+            e = (St06TileVertexRow *)(PS1_P(u8, ((St05Cube *)r)->uv_rows) + o);
             e->v0 = e->v0 - St06_tile_vertex_0_v_offsets[k];
             i++;
             e->v1 = e->v1 - St06_tile_vertex_1_v_offsets[k];
@@ -3458,10 +3458,10 @@ void Stg_route_phase_pause(StgRec *r) {
 
 /* The block at 0xBC of the record (PS1-layout): flag halfword, a halfword masked by 3, the index of the waypoint in the box table. */
 typedef struct {
-    u16 f00;        /* 0x00 (StgRec fBC) */
-    u16 f02;        /* 0x02 (fBE) */
+    u16 flags;        /* 0x00 (StgRec fBC) */
+    u16 random;        /* 0x02 (fBE) */
     u8 pad04[0x4];
-    s16 f08;        /* 0x08 (fC4), the box number */
+    s16 waypoint_index;        /* 0x08 (fC4), the box number */
 } St04Blk;
 PS1_LAYOUT(St04Blk, 0xA);
 /* The waypoint walker's record seen through that block (offsets from the record start; StgRec keeps words there). */
@@ -3515,14 +3515,14 @@ void Stg_follow_waypoint_route(StgRec *r) {
         }
         r->accel_x = 0x16;
         r->vel_z = 0;
-        blk->f08 = 1;
+        blk->waypoint_index = 1;
         /* fallthrough */
     case 1:
         /* r->f0F is read in both tests, not cached: a local changes 34 lines and shrinks the function from 1008 to 1000 bytes */
         if (r->f0F & 0x40) { /* the same table lookup in both arms, as the original */
-            box = St06_route_mask40_waypoints + blk->f08;
+            box = St06_route_mask40_waypoints + blk->waypoint_index;
         } else {
-            box = St06_route_waypoints + blk->f08;
+            box = St06_route_waypoints + blk->waypoint_index;
         }
         St06_route_waypoint_vector[0].vx = box->x;
         St06_route_waypoint_vector[0].vy = 0;
@@ -3538,15 +3538,15 @@ void Stg_follow_waypoint_route(StgRec *r) {
         dx = r->pos.x - (box->x - ((s16)w >> 1));
         dz = r->pos.z - (box->z - ((s16)h >> 1));
         if (dx < (u32)(s16)w && dz < (u32)(s16)h) {
-            if (blk->f08 == St06_route_last_waypoint) {
-                blk->f00 |= 1;
+            if (blk->waypoint_index == St06_route_last_waypoint) {
+                blk->flags |= 1;
                 r->vel_x = 0;
                 r->vel_y = 0;
                 r->vel_z = 0;
                 r->rot_x = 0;
                 r->rot_z = 0;
             }
-            blk->f08 = blk->f08 + 1;
+            blk->waypoint_index = blk->waypoint_index + 1;
         }
         /* the vector is re-read from the global in each term, not cached: a local changes 17 lines and grows the function from 1008 to 1012 bytes (vz: 16 lines) */
         St06_route_waypoint_vector[0].vx = St06_route_waypoint_vector[0].vx - r->pos.x;
@@ -3575,7 +3575,7 @@ void Stg_follow_waypoint_route(StgRec *r) {
             p->f3 = 1;
             St06_route_effect_pos[0] = r->pos;
             St06_route_effect_fix[0] = ((StgMove *)r)->fix;
-            var = blk->f02 & 3; /* the variant, read once (the stack argument stores keep the compiler from sharing a field read) */
+            var = blk->random & 3; /* the variant, read once (the stack argument stores keep the compiler from sharing a field read) */
             Position_add_rotated_offset((s16 *)&St06_route_effect_pos[0], (s32 *)St06_route_effect_fix, r->f56, St06_route_effect_offsets[var][i].a, St06_route_effect_offsets[var][i].b, St06_route_effect_offsets[var][i].c); /* PS1-layout: the whole StgPos (x, y, z), which Math_round_fixed_to_s16 writes by index */
             p->f1C = St06_route_effect_pos[0].x; /* the position written back */
             p->f1E = St06_route_effect_pos[0].y;

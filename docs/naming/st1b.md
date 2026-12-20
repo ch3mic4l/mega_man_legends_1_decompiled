@@ -764,3 +764,14 @@ and row 9 selects 0x8010D174 (area 1).
 | `SceneEnt.f0` | `scene_key` (was `f0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F194); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_801079C0.c` |
 | `SceneEnt.f2` | `scene_word_key` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F194); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_801079C0.c` |
 | `SceneEnt.f4` | `script_index` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F194); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_801079C0.c` |
+
+### m7-frenb4 r1 (row C)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `St05Cube.f03` | `variant` (was `f03`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:58); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
+| `St05Cube.f08` | `mode` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:59); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
+| `St05Cube.f0C` | `yaw_quarters` (was `f0C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:60); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
+| `St05Cube.f14` | `model` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:61); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
+| `St05Cube.f44` | `uv_rows` (was `f44`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:63); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
+| `St05Cube.f00` | `flag` (was `f00`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (hdr1:57); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |

@@ -2992,21 +2992,21 @@ typedef struct {
     u8 pad04[4];
     u8 f08;
     u8 f09;
-    u8 f0A;
+    u8 state;
     u8 pad0B;
     u8 f0C;
     s8 f0D;
     u8 pad0E;
     s8 f0F;
-    u32 f10;      /* 0x10, the PS1 address of D_80137674 / D_801376B4 */
+    u32 reach_box;      /* 0x10, the PS1 address of D_80137674 / D_801376B4 */
     u8 pad14[4];
     u32 m[8];     /* 0x18 */
     u8 pad38[6];
-    s16 f3E;      /* 0x3E */
-    u32 f40;      /* 0x40 */
+    s16 spawn_flag;      /* 0x3E */
+    u32 colour;      /* 0x40 */
     s32 f44;      /* 0x44 */
     u32 f48;      /* 0x48 */
-    u32 f4C;      /* 0x4C */
+    u32 near_slots;      /* 0x4C */
 } St05Orb;
 PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)rec)
@@ -3022,8 +3022,8 @@ void Stg_award_a_init(StgRec *rec) {
 
     ORB->f00 |= 6;
     if (ORB->f03 == 0) {
-        height = ORB->f3E;
-        ORB->f3E = 0;
+        height = ORB->spawn_flag;
+        ORB->spawn_flag = 0;
         ORB->f44 = height;
     }
     Table_lookup_entry_stage((u8 *)ORB, (u8 *)ORB + 3);
@@ -3036,10 +3036,10 @@ void Stg_award_a_init(StgRec *rec) {
     ORB->m[6] = 0;
     ORB->m[7] = 0;
     RotMatrixY((s32)((u32)(s32)ORB->f0F << 6), (MATRIX *)ORB->m);
-    ORB->f40 = 0x808080;
-    ORB->f10 = PS1_A(St0d_award_a_reach_box);
+    ORB->colour = 0x808080;
+    ORB->reach_box = PS1_A(St0d_award_a_reach_box);
     ORB->f48 = 0;
-    ORB->f4C = 0;
+    ORB->near_slots = 0;
     ORB->f08 = ORB->f08 + 1;
 }
 
@@ -3331,10 +3331,10 @@ void Stg_award_a_part_move(StgRec *rec) {
         /* fallthrough */
     case 2:
         reset_height = (s16)((u16)linked_rec->f38.y - 0x50);
-        STG_SET_HALF_PAIR_WORD(rec->vel_z, rec->f4A, ((St05Orb *)rec)->f48 - ((St05Orb *)rec)->f4C);
+        STG_SET_HALF_PAIR_WORD(rec->vel_z, rec->f4A, ((St05Orb *)rec)->f48 - ((St05Orb *)rec)->near_slots);
         height = rec->f4A;
         rec->f38.y = height;
-        STG_SET_HALF_PAIR_WORD(rec->accel_x, rec->accel_y, ((St05Orb *)rec)->f4C + 0xFFFC0000);
+        STG_SET_HALF_PAIR_WORD(rec->accel_x, rec->accel_y, ((St05Orb *)rec)->near_slots + 0xFFFC0000);
         if (reset_height < (s16)height) {
             linked_rec->f03 = 0;
             linked_rec->f08 = 1;
@@ -3441,8 +3441,8 @@ void Stg_award_b_init(StgRec *rec) {
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
     rec->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
-    saved = ((St05Orb *)rec)->f3E;
-    ((St05Orb *)rec)->f3E = 0;
+    saved = ((St05Orb *)rec)->spawn_flag;
+    ((St05Orb *)rec)->spawn_flag = 0;
     ((St05Orb *)rec)->f44 = saved;
     Table_lookup_entry_stage((u8 *)rec, &rec->f03);
     /* the identity matrix as the original's word stores (sw of 0x1000 / 0), through St05Orb's m[] words: typed halfword stores would emit sh stores */
@@ -3458,7 +3458,7 @@ void Stg_award_b_init(StgRec *rec) {
     rec->f40 = 0x808080;
     rec->f10 = (s32)PS1_A(St0d_award_b_reach_box);
     ((St05Orb *)rec)->f48 = 0;
-    ((St05Orb *)rec)->f4C = 0;
+    ((St05Orb *)rec)->near_slots = 0;
     rec->f08++;
 }
 
