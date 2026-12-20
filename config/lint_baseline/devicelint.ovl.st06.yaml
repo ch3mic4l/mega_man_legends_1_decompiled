@@ -118,3 +118,17 @@
   body_sha256: "975ee921c9f7c8c0c04d2c17c9cfcb945f872eca2b78268386c794e992c3cc77"
   base: "3e08e76a8db481b5bc449fd0a7f343d9a1195369"
   ruling: "user 2026-11-26 Baseline them"
+
+# m7-frenb3 r1: the inherited D22 cast of this body (unchanged text since m7-frenb2's row 06 f187ec82a9); row H's rename-only commit
+# 8d60b015cc renamed members on its line, so devicelint's range from acabe5acc4 judged it again. Keyed at the last rename row
+# ([P20b], RENAMEFM-Q1 (a)); pinned in tests/test_lint_baseline.py (FRENB3_ROWS).
+- id: "bl-devicelint-ovl.st06-Stg_update_flyer-1"
+  kind: "baseline"
+  tool: "devicelint"
+  rule: "D22 byte-offset-read"
+  file: "src/ovl/st06/text_80117290.c"
+  function: "Stg_update_flyer"
+  text: "M39 byte-offset cast read on typed object: ( s32 * ) ( ( u8 * ) actor + 0x4CC )"
+  body_sha256: "c58bd80b6259011a387f9b3d18f0dc789812870aa56e4c213e619e4448938c12"
+  base: "95ed0b601ce7cbda208281ddfcd9abffe63df928"
+  ruling: "user 2026-11-26 Baseline them"
