@@ -23,7 +23,7 @@ typedef struct {
 /* The START screen's step routines of src/main/game_8005ECE0.c and the helpers they call (all take the state word, the word Start_menu_step points to; all four are C).
  * Shared by their definitions, their callers and the functest wrappers (src/pc/functest/wraps.c). */
 void Start_buster_bars_begin_blend(u32 *state_word);
-void Start_buster_bars_blend(u32 *state_word, s32 arg1);
+void Start_buster_bars_blend(u32 *state_word, s32 mode);
 void Start_choice_cycle(u32 *state_word);
 void Start_load_bar_targets(u32 *state_word, s32 slot);
 void Start_buster_bars_add_equipped(u32 *state_word, s32 part_row);

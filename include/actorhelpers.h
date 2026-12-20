@@ -17,9 +17,9 @@ void Stage_spawn_entry_list(u8 *list, s32 place);
 void Scene_apply_environment(u8 *src, u8 *p);
 void Map_overlay_select_stage_row(s32 tile_address);
 s32 Contact_move_actor(u8 *rec);
-s32 Contact_probe_and_damage(u8 *rec, s32 arg1); /* the hit test of an actor record (game_80037534.c) */
+s32 Contact_probe_and_damage(u8 *rec, s32 damage); /* the hit test of an actor record (game_80037534.c) */
 s32 Record_height_probe(u8 *rec);
-s32 Map_probe_floor(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* the height probe (game_800485E4.c) */
+s32 Map_probe_floor(u8 *pos, s32 *vec, s32 dy, u32 cls); /* the height probe (game_800485E4.c) */
 u8 *Pool_take_class60_actor(void);
 s32 Stage_hed_find_node(s32 key);
 /* The idle-timeout step of the menu cursor records (asm): reads and writes only globals (D_800BBD81, Hud_life_gauge_state, Hud_life_gauge_close_inhibit) and no argument register, so it takes none. */
@@ -36,26 +36,26 @@ void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 si
  * Keep the s32 result so the callers do not add a redundant sign extension. */
 s32 Weapon_get_attack_frame_offset(u8 *player, s32 slot_index);
 /* The class of an animation-set number (0x40 picks the second joint layout of Pool_class_of_id's callers in actor_anim.c and game_800358F0.c). */
-s32 Pool_class_of_id(u32 arg0);
+s32 Pool_class_of_id(u32 id);
 /* The same table halfword at +2 of the row chosen by the byte +0x4F6 (Projectile_step_homing compares a counter with it): an int return for the same reason. */
-s32 Weapon_get_slot_range(u8 *arg0, s32 arg1);
+s32 Weapon_get_slot_range(u8 *player, s32 slot_index);
 /* The same table halfword at +1 of the row chosen by the byte +0x4F5 (Weapon_refill_normal_row_one and Weapon_charge_selected_special compare it with counters; 0x7FFF = no limit): an int return for the same reason (it was declared s16 here before m7-card-t9t: the sign extension
  * after the call is not in the original). */
-s32 Weapon_get_slot_max_charge(u8 *arg0, s32 arg1);
+s32 Weapon_get_slot_max_charge(u8 *player, s32 slot_index);
 /* The offset of a player slot's row in the per-player words of Player_work (+0x4F4.., 8 bytes per slot). A function, not a macro: the original's code for Weapon_charge_selected_special reads the slot byte afresh
  * for it, which only the inline expansion gives (tools/progress.py leaves a header's inline helpers out of the function census). */
 static inline s32 Player_row_offset(s8 slot) {
     return slot * 8;
 }
 /* The slot arg1 of the record's table halfword by the byte +0x4F4 (Projectile_queue_homing_contact ORs it with 0x08000000): an int return for the same reason. */
-s32 Weapon_get_slot_hit_value(u8 *arg0, s32 arg1);
+s32 Weapon_get_slot_hit_value(u8 *player, s32 slot_index);
 /* The actor record handlers of src/main/game_8003BE40.c and game_800426F8.c that call each other and the functests: the record is a byte pointer.
  * Actor_move_local moves the record by the three turn halfwords, Weapon_select_normal_attack_animation gives the animation byte +0x104, Actor_try_sideways_leap and Weapon_dispatch_normal are record handlers
  * (the latter dispatches Weapon_normal_handlers by the byte +0x171). */
 void Actor_move_local(u8 *rec, s16 forward, s16 up, s16 side);
 s32 Weapon_select_normal_attack_animation(u8 *actor);
 s32 Actor_try_sideways_leap(u8 *actor);
-void Weapon_dispatch_normal(u8 *arg0);
+void Weapon_dispatch_normal(u8 *actor);
 s32 Weapon_select_special_attack_animation(u8 *actor);
 void Weapon_dispatch_special(u8 *rec); /* the same dispatch by the byte +0x170 through Weapon_special_handlers */
 void Weapon_kick_queue_contact(u8 *rec);
@@ -78,7 +78,7 @@ void Pool_defer_child_effect_free(u8 *slot);
 s32 Player_get_camouflage_timer(void);
 void Hud_life_gauge_blink_once(void);
 s32 Math_test_horizontal_view(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
-void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 id, s32 word_a, s32 word_b);
 void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
 s32 Math_bearing_between_positions(void *from, void *to); /* the bearing (0x1000 = a turn) of the position at `from` (halfwords x +0, z +4) to the one at `to`, +0x800 (game_8002E3D0.c) */
 s32 Math_pitch_between_positions(void *from, void *to); /* the elevation (0x1000 - ratan2(horizontal distance, dy), & 0xFFF; halfwords x +0, y +2, z +4) of the same two positions (game_8002E3D0.c) */

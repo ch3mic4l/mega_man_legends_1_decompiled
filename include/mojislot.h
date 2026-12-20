@@ -95,8 +95,8 @@ typedef void MojiDrawFn(MojiSlot *);
 void Moji_sub_03_frame_place(MojiSlot *slot);
 
 /* The message-window background (a MojiDrawFn: the frame and the fill of a window), shared with its native test. */
-void Moji_draw_window_background(MojiSlot *arg0);
-s32 Moji_cmd_97_choice_select(MojiSlot *arg0);
+void Moji_draw_window_background(MojiSlot *r);
+s32 Moji_cmd_97_choice_select(MojiSlot *slot);
 
 /* The message command that patches the 8 bytes after itself with one of three templates (a MojiCmdFn of src/main/game_800485E4.c, MATCHING; test src/pc/functest/Moji_cmd_D1_patch_weapon_text.c, which asserts it against MojiCmdFn). */
 s32 Moji_cmd_D1_patch_weapon_text(MojiSlot *slot);
