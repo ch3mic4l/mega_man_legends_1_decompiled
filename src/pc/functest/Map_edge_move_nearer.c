@@ -8,7 +8,7 @@
  * Hand mutations of the C this test fails are listed in the commit. */
 #include "wm400.h"
 
-s32 Map_edge_move_nearer(s16 *arg0, s16 *arg1, s32 arg2);
+s32 Map_edge_move_nearer(s16 *pos, s16 *pos2, s32 flags);
 
 static s32 model(u8 *img, s32 mode, int *trap, int *path) {
     s16 e[3];

@@ -29,7 +29,7 @@
 #include <string.h>
 
 #include "ovl/stgrec.h"
-void st04__Stg_step_waypoint_box_tour(StgRec *arg0);
+void st04__Stg_step_waypoint_box_tour(StgRec *actor);
 void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
 
 _Static_assert(FT_SAME_TYPE(*ft_hook_Bearing_step_yaw, Bearing_step_yaw), "turn hook type");

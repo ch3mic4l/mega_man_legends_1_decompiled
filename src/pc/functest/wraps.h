@@ -587,7 +587,7 @@ typedef s32 FtPlProbe(u8 *obj, u8 *pl, s16 *a, s32 *b);
 extern FtPlProbe *ft_hook_Actor_probe_target_direction;
 
 /* Sound_queue_command's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */
-void __real_Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
+void __real_Sound_queue_command(u16, s32, s32);
 
 /* Offset_rotate_y (the turned offset vector; src/main/game_8002E3D0.c, FUNCTIONAL) as st03's Stg_player_in_front_box calls it (src/pc/functest/st03_Stg_player_in_front_box.c): its own recording hook with all five arguments
  * (`out` the host pointer of the caller's vector); NULL (every other test) calls the production function. A call inside its own translation unit (Actor_move_by_heading, Position_add_rotated_offset) is not reached. */

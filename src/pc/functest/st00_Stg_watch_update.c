@@ -54,7 +54,7 @@ void st09__Stg_watch_update(StgRec *rec);
 void st0e__Stg_watch_update(StgRec *rec);
 void st14__Stg_watch_update(StgRec *rec);
 void st1a__Stg_watch_update(StgRec *rec);
-s32 Pool_class_of_id(u32 arg0);
+s32 Pool_class_of_id(u32 id);
 void Sce_flag_set(u32 n);
 
 #define NA 3     /* target areas */

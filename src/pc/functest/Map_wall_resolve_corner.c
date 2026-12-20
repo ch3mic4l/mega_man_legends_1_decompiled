@@ -8,7 +8,7 @@
  * |dz| < |dx| branch: +4 added to each id, 5 y, 6 xz D2 0, 7 xz). Hand mutations of the C this test fails are listed in the commit. */
 #include "wmtest.h"
 
-s32 Map_wall_resolve_corner(s16 *arg0, s32 arg1);
+s32 Map_wall_resolve_corner(s16 *pos, s32 mode);
 
 static s32 model(u8 *img, s32 mode, int *trap, int *path) {
     s16 e[3];

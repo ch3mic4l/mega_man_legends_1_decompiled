@@ -18,8 +18,8 @@
 #include <math.h>
 #include <string.h>
 
-void st05__Stg_event_object_init(StgRec *arg0);
-void st05__Stg_award_a_init(StgRec *arg0);
+void st05__Stg_event_object_init(StgRec *obj);
+void st05__Stg_award_a_init(StgRec *obj);
 
 #define REC 0x00140000u
 #define STAGE 0x000C1B60u /* Game_stage */

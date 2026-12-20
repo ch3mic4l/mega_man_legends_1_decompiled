@@ -22,7 +22,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 Camera_yaw_distance(s32 arg0, s32 cam_yaw); /* cam_yaw: unread (the caller passes the block's yaw word too) */
+s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw); /* cam_yaw: unread (the caller passes the block's yaw word too) */
 
 #define YAW_OFF 0x000A3968u /* Camera_yaw: the camera yaw word */
 

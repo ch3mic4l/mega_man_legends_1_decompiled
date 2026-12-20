@@ -9,7 +9,7 @@
 #include "ovl/stgrec.h"
 #include "ovl/titlectl.h"
 
-void Scene_idle_handler(TitleCtl *arg0);
+void Scene_idle_handler(TitleCtl *ctl);
 s32 st11__Stg_spawn_clozer_entry_flag_records(StgRec *h);
 void st09__Stg_actor_update_fade(u8 *actor);
 void st0e__Stg_actor_update_fade(u8 *actor);

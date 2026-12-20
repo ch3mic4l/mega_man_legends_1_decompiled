@@ -48,16 +48,16 @@
 #include <stdlib.h>
 #include <string.h>
 
-s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 arg2);
+s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls);
 s32 Map_cells_around_point(SVECTOR *, s32);
-s32 Map_tile_by_index(s32 arg0);
-s32 Map_cell_index(s16 *arg0);
-s32 Pool_class_of_id(u32 arg0);
-s32 Map_clip_box(s16 *box, s32 arg1);
-s32 Map_clip_wall_right_top(s16 *box, s32 arg1);
-s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
-s32 Map_clip_wall_right_bottom(s16 *box, s32 arg1);
-s32 Map_clip_wall_left_bottom(s16 *box, s32 arg1);
+s32 Map_tile_by_index(s32 cell);
+s32 Map_cell_index(s16 *point);
+s32 Pool_class_of_id(u32 id);
+s32 Map_clip_box(s16 *box, s32 unused_type);
+s32 Map_clip_wall_right_top(s16 *box, s32 type);
+s32 Map_clip_wall_left_top(s16 *box, s32 type);
+s32 Map_clip_wall_right_bottom(s16 *box, s32 type);
+s32 Map_clip_wall_left_bottom(s16 *box, s32 type);
 s32 Map_clip_diamond(s16 *box);
 s32 Map_clip_octagon(s16 *box);
 typedef s32 BoxFn(s16 *box, s32 type);

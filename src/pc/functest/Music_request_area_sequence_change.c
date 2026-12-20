@@ -29,7 +29,7 @@
 #include <string.h>
 
 void Music_request_area_sequence_change(void);
-void Sound_request_mix_fade(u8 arg0);
+void Sound_request_mix_fade(u8 directions);
 
 #define WIN_LO 0x00082100u /* the tables Music_area_sequence_tables (index S, signed bytes) and Stage_music_hooks (index A, 0..255) and their margins */
 #define WIN_LEN 0x00000800u

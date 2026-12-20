@@ -27,7 +27,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void Contact_clear_carry_links(s32 arg0);
+void Contact_clear_carry_links(s32 object_addr);
 
 typedef struct {
     u32 off;    /* the pool's PS1 offset */

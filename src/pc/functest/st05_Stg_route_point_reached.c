@@ -19,7 +19,7 @@
 #include <string.h>
 
 #include "ovl/stgrec.h"
-s32 st05__Stg_route_point_reached(StgRec *arg0);
+s32 st05__Stg_route_point_reached(StgRec *obj);
 
 #define O_REC 0x001F0000u /* the record passed in */
 #define O_TAB 0x001322E4u /* the table of table bytes */

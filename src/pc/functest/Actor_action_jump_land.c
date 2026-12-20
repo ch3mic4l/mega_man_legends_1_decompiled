@@ -48,7 +48,7 @@
 void Actor_action_jump_land(u8 *rec);
 void Actor_stick_step(u8 *rec, s16 idx);
 void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force);
-void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 id, s32 word_a, s32 word_b);
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table */
 

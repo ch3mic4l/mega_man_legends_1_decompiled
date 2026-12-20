@@ -43,12 +43,12 @@
 
 void Camera_scene_step(void);
 void Camera_run_queued_command(void);
-void Camera_replace_queued_command(s32 arg0);
+void Camera_replace_queued_command(s32 command_address);
 void Camera_build_eye(void);
 void Camera_step_behind_player(void);
 s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
 s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
-s32 Map_probe_move_blocked(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
+s32 Map_probe_move_blocked(u8 *pos, u8 *pos2, s32 *vec, u32 cls);
 void Camera_build_orbit_matrix(s32 *vec, s32 a1, s32 a2, s32 a3);
 
 #define CAM 0x000A3958u   /* Camera_work, the camera block */

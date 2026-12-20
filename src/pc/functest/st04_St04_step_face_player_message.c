@@ -29,7 +29,7 @@
 #include <string.h>
 
 #include "ovl/stgrec.h"
-void st04__St04_step_face_player_message(StgRec *arg0);
+void st04__St04_step_face_player_message(StgRec *obj);
 
 _Static_assert(FT_SAME_TYPE(*ft_hook_Bearing_step_yaw, Bearing_step_yaw), "turn hook type");
 _Static_assert(FT_SAME_TYPE(*ft_hook_Bearing_between_svec, Bearing_between_svec), "bearing hook type");

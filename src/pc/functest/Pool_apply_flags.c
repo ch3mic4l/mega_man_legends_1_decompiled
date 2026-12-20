@@ -55,7 +55,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void Pool_apply_flags(s32 arg0, s32 arg1);
+void Pool_apply_flags(s32 pool_mask, s32 flags);
 
 /* ---- the windows ---- */
 #define S31 (1u << 31) /* slot 0 of an occupancy word (not an address) */

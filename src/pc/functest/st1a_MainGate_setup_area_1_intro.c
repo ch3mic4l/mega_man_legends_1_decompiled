@@ -31,7 +31,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1a__MainGate_setup_area_1_intro(StgRec *arg0);
+void st1a__MainGate_setup_area_1_intro(StgRec *rec);
 
 #define REC 0x001F0000u
 #define SZ_R 0x100u

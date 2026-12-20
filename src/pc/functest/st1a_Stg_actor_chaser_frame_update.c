@@ -29,7 +29,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1a__Stg_actor_chaser_frame_update(StgRec *arg0);
+void st1a__Stg_actor_chaser_frame_update(StgRec *rec);
 
 #define REC 0x001F0000u
 #define SZ_R 0x600u

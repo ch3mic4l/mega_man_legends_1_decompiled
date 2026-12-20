@@ -94,11 +94,11 @@ static void bd_read(u8 *img) {
     memcpy(img + BD_AREA_LEN, g_scratch + BD_SP_LO, BD_SP_LEN);
 }
 
-s32 Map_edge_move(s16 *arg0, s16 *arg1, s32 arg2);
-s32 Map_wall_resolve_yz(s16 *arg0, s16 *arg1, s32 arg2);
-s32 Map_wall_resolve_xy(s16 *arg0, s16 *arg1, s32 arg2);
-s32 Map_wall_resolve_diagonal(s16 *arg0, s32 arg1);
-s32 Map_wall_resolve_corner(s16 *arg0, s32 arg1);
+s32 Map_edge_move(s16 *pos, s16 *pos2, s32 flags);
+s32 Map_wall_resolve_yz(s16 *pos, s16 *dst, s32 edge_sel);
+s32 Map_wall_resolve_xy(s16 *pos, s16 *dst, s32 edge_sel);
+s32 Map_wall_resolve_diagonal(s16 *pos, s32 mode);
+s32 Map_wall_resolve_corner(s16 *pos, s32 mode);
 
 enum { BF_F44C, BF_F8BC, BF_FBE8, BF_FF14, BF_501E8 };
 

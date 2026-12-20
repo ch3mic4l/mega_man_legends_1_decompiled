@@ -28,7 +28,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0e__Stg_hoverer_chase_player(StgRec *arg0);
+void st0e__Stg_hoverer_chase_player(StgRec *r);
 
 #define REC 0x001F0000u
 #define SZ_R 0x600u

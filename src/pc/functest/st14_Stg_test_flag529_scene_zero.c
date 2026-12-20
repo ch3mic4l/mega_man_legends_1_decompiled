@@ -22,7 +22,7 @@
 #include <string.h>
 
 #include "ovl/stgrec.h"
-s32 st14__Stg_test_flag529_scene_zero(StgRec *arg0);
+s32 st14__Stg_test_flag529_scene_zero(StgRec *rec);
 
 #define O_FLAGS 0x000BE378u /* Sce_flag */
 #define O_SCENE 0x000C4C48u /* D_800C4C48 */

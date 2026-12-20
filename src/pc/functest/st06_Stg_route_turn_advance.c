@@ -34,9 +34,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st06__Stg_route_turn_advance(StgRec *arg0);
-void st06__Stg_route_point_event(StgRec *arg0);
-void st06__Stg_route_actor_hit_on_contact(StgMove *arg0);
+void st06__Stg_route_turn_advance(StgRec *rec);
+void st06__Stg_route_point_event(StgRec *r);
+void st06__Stg_route_actor_hit_on_contact(StgMove *mv);
 void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 

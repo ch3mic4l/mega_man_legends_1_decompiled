@@ -58,7 +58,7 @@ typedef struct {
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: RotMatrixY reads it, and it is zero in the test's RAM until filled */
 s32 Map_trigger_lookup(u8 *rec, u32 vec, Hit *out);
-s32 Map_clip_box(s16 *box, s32 arg1);
+s32 Map_clip_box(s16 *box, s32 unused_type);
 
 #define REC 0x00123000u /* the actor record: 0x80 bytes used */
 #define REC_WIN (REC - 0x40u)

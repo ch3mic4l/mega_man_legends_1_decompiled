@@ -27,7 +27,7 @@
 extern u8 Weapon_attack_rows[], Pool_child_effect_records[], Actor_effect_counts_by_class[], Actor_effect_limits[], Player_effect_limit_rows[];
 extern s8 D_800B5320[], Player_mode6_effect_limit_row[];
 
-s32 Actor_try_weapon_request(u8 *rec, s32 arg1);
+s32 Actor_try_weapon_request(u8 *rec, s32 request);
 s32 Weapon_dispatch_attack_request(u8 *rec, s32 a1, s16 a2, s32 a3);
 s32 Actor_test_pool_room(void);
 

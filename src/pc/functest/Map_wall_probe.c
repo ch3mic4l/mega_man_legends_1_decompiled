@@ -48,10 +48,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 arg3);
+s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 cls);
 s32 Map_cells_around_point(SVECTOR *, s32);
-s32 Map_tile_by_index(s32 arg0);
-s32 Pool_class_of_id(u32 arg0);
+s32 Map_tile_by_index(s32 cell);
+s32 Pool_class_of_id(u32 id);
 
 #define SP_LO 0x30u
 #define SP_LEN 0x110u

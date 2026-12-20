@@ -28,8 +28,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st09__Stg_actor_update_fade(u8 *arg0);
-void st0e__Stg_actor_update_fade(u8 *arg0);
+void st09__Stg_actor_update_fade(u8 *actor);
+void st0e__Stg_actor_update_fade(u8 *actor);
 void st09_Stg_actor_update_fade_stg(StgRec *rec);
 void st0e_Stg_actor_update_fade_stg(StgRec *rec);
 

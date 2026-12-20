@@ -42,7 +42,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void Stage_fade_step(u8 *arg0);
+void Stage_fade_step(u8 *rec);
 
 #define TA 0x8A1A8u /* Stage_fade_end_scale */
 #define TC 0x8A1C8u /* Stage_fade_scale_bound_kind1 */

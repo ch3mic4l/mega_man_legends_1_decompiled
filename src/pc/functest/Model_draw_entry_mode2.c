@@ -27,7 +27,7 @@
 
 #include "psyq/libgpu.h"
 
-void Model_draw_entry_mode2(u8 *arg0);
+void Model_draw_entry_mode2(u8 *pair);
 
 #define ENTRY 0x00153000u /* the two entries, 8 bytes each */
 #define FACES 0x00153100u /* the face lists: 16 bytes a face */

@@ -29,10 +29,10 @@
 #include <string.h>
 
 void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2);
-s32 Record_height_probe(u8 *arg0);
-s32 Map_clip_box(s16 *box, s32 arg1);
-s32 Map_clip_wall_right_top(s16 *box, s32 arg1);
-s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
+s32 Record_height_probe(u8 *rec);
+s32 Map_clip_box(s16 *box, s32 unused_type);
+s32 Map_clip_wall_right_top(s16 *box, s32 type);
+s32 Map_clip_wall_left_top(s16 *box, s32 type);
 
 #define SP_LO 0x30u
 #define SP_LEN 0x110u

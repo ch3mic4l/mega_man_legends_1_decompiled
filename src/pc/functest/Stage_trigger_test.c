@@ -83,7 +83,7 @@ typedef struct {
 
 extern s16 D_80092348[1025];
 u16 Stage_trigger_test(u8 *rec);
-s32 Map_clip_box(s16 *box, s32 arg1);
+s32 Map_clip_box(s16 *box, s32 unused_type);
 
 extern u8 Stage_request[], D_800987B0[], Sce_flag[], D_800C1C84[], D_800C1C8A[], D_800C4C48[], Cd_request_queue[], Cd_file_table[], Stage_sound_banks[];
 extern u8 D_8008AA44[], Game_work[], D_800C1B62[], Stage_loaded_sound_bank[], Stage_loaded_sound_entry[], Game_stage[];

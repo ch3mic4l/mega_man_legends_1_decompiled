@@ -27,7 +27,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st03__Stg_anim_palette_step(StgAnim *arg0);
+void st03__Stg_anim_palette_step(StgAnim *a);
 
 #define TABLE 0x0011C758u /* St03_anim_palette_bases: per script number S, N, M (6 bytes each); St03_anim_palette_counts = N, St03_anim_palette_fades = M */
 #define IMG 0x000AD168u   /* D_800AD168: the image-word table */

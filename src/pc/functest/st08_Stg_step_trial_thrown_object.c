@@ -36,7 +36,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st08__Stg_step_trial_thrown_object(StgRec *arg0, u8 *arg1);
+void st08__Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj);
 extern u8 D_801140D0[];
 extern s16 D_80092348[1025];
 

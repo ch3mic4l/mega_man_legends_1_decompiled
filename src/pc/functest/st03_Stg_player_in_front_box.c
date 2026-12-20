@@ -53,7 +53,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-u8 st03__Stg_player_in_front_box(StgRec *rec, s32 arg1, s32 arg2);
+u8 st03__Stg_player_in_front_box(StgRec *rec, s32 dist, s32 range);
 s32 *__wrap_Offset_rotate_y(s32 *out, s32 ang, s16 a2, s16 a3, s16 d); /* the entry point the C's call reaches (wraps.c): the oracle calls it too */
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: RotMatrixY -> lib_sincos read it; it is zero in the test's RAM until filled */
 

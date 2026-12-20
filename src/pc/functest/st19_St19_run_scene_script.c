@@ -26,7 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st19__St19_run_scene_script(StgRec *arg0);
+void st19__St19_run_scene_script(StgRec *rec);
 
 #define REC 0x001F0000u
 #define SZ_R 0x100u

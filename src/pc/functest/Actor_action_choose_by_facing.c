@@ -36,13 +36,13 @@ extern u8 Weapon_attack_rows[], Pool_child_effect_records[], Actor_effect_counts
 extern s8 D_800B5320[], Player_mode6_effect_limit_row[];
 
 void Actor_action_choose_by_facing(u8 *rec);
-s32 Actor_try_weapon_request(u8 *rec, s32 arg1);
+s32 Actor_try_weapon_request(u8 *rec, s32 request);
 s32 Actor_test_held_weapon_request(u8 *rec);
 s32 Actor_try_move_forward(u8 *rec);
-s32 Actor_try_move_left(u8 *rec, s32 arg1);
-s32 Actor_try_move_right(u8 *rec, s32 arg1);
-s32 Actor_try_move_back(u8 *rec, s32 arg1);
-s32 Actor_try_walk_backward(u8 *rec, s32 arg1);
+s32 Actor_try_move_left(u8 *rec, s32 use_edge);
+s32 Actor_try_move_right(u8 *rec, s32 use_edge);
+s32 Actor_try_move_back(u8 *rec, s32 use_edge);
+s32 Actor_try_walk_backward(u8 *rec, s32 use_edge);
 s32 Actor_try_jump_with_recovery(u8 *rec);
 
 #define LAUNDER(sym) ({ u8 *p_ = (u8 *)(sym); __asm__("" : "+r"(p_)); p_; })

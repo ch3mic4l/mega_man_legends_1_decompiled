@@ -33,7 +33,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void Stage_pickup_spray(void *pos, u32 arg1);
+void Stage_pickup_spray(void *pos, u32 spec);
 u8 *Pool_take_small_effect(void);
 void Pool_release_small_effect(u8 *rec);
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it, and it is zero in the test's RAM until filled */

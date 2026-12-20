@@ -29,7 +29,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 Stage_hed_find_node(s32 arg0);
+s32 Stage_hed_find_node(s32 key);
 
 #define SGN (1u << 31) /* the sign bit: a key or node word with it set (no literal 0x80... address in this file) */
 #define TAB_OFF 0x0013A000u /* STAGE_HED */

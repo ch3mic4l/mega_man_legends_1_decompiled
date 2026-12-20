@@ -23,7 +23,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void Actor_anim_step_secondary(void *rec, s32 arg1, s32 arg2);
+void Actor_anim_step_secondary(void *rec, s32 mode_or_control, s32 control);
 
 #define REC_OFF 0x000C0000u /* an arbitrary record, 0x108 bytes used */
 #define REC_SZ 0x110u

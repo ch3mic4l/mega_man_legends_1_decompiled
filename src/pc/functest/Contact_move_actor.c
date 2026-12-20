@@ -43,14 +43,14 @@
 s32 Contact_move_actor(u8 *rec);
 s32 Map_collide_move(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
 s32 Map_cells_around_point(SVECTOR *, s32);
-s32 Map_clip_box(s16 *box, s32 arg1);
-s32 Map_clip_wall_right_top(s16 *box, s32 arg1);
-s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
+s32 Map_clip_box(s16 *box, s32 unused_type);
+s32 Map_clip_wall_right_top(s16 *box, s32 type);
+s32 Map_clip_wall_left_top(s16 *box, s32 type);
 typedef struct {
     s32 x, y, z;
 } Vec3i; /* the game file's own typedef, for the callee's declaration */
-void Map_set_probe_vector(Vec3i *arg0);
-s32 Pool_class_of_id(u32 arg0);
+void Map_set_probe_vector(Vec3i *vec);
+s32 Pool_class_of_id(u32 id);
 
 #define SP_LO 0x30u
 #define SP_LEN 0x110u

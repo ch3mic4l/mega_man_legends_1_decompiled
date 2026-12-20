@@ -54,11 +54,11 @@
 
 s32 Map_probe_trigger_part(SVECTOR *pos);
 s32 Map_cells_around_point(SVECTOR *, s32);
-s32 Map_tile_by_index(s32 arg0);
-s32 Map_cell_index(s16 *arg0);
-s32 Map_clip_box(s16 *box, s32 arg1);
-s32 Map_clip_wall_right_top(s16 *box, s32 arg1);
-s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
+s32 Map_tile_by_index(s32 cell);
+s32 Map_cell_index(s16 *point);
+s32 Map_clip_box(s16 *box, s32 unused_type);
+s32 Map_clip_wall_right_top(s16 *box, s32 type);
+s32 Map_clip_wall_left_top(s16 *box, s32 type);
 typedef s32 BoxFn(s16 *box, s32 type);
 
 #define SP_LO 0x30u

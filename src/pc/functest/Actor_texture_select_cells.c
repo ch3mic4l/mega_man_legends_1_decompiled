@@ -26,7 +26,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void Actor_texture_select_cells(s32 arg0, u32 arg1, u32 arg2);
+void Actor_texture_select_cells(s32 unused_actor_addr, u32 cell_a, u32 cell_b);
 
 #define BLOCK_A_OFF 0x000F7820u /* 0x800F7820 */
 #define BLOCK_B_OFF 0x000F7830u /* 0x800F7830 */

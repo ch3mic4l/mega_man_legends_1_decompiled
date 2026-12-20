@@ -23,7 +23,7 @@
 #include <string.h>
 
 typedef struct { u8 b[4]; } StgBlob4;
-s32 st1a__Stg_player_in_box(StgRec *arg0, StgBlob4 *arg1);
+s32 st1a__Stg_player_in_box(StgRec *rec, StgBlob4 *rect);
 
 #define O_X 0x000B51C4u /* Player_work_pos */
 #define O_Z 0x000B51C8u /* D_800B51C8 */

@@ -20,7 +20,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1a__St1a_draw_screen_flash(s32 arg0, s32 arg1);
+void st1a__St1a_draw_screen_flash(s32 unused, s32 row_index);
 void psyq_srand(u32 seed);
 int psyq_rand(void);
 

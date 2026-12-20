@@ -29,17 +29,17 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 Map_probe_floor(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
-s32 Map_clip_box(s16 *box, s32 arg1);
-s32 Map_clip_wall_right_top(s16 *box, s32 arg1);
-s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
-s32 Map_clip_wall_right_bottom(s16 *box, s32 arg1);
-s32 Map_clip_wall_left_bottom(s16 *box, s32 arg1);
+s32 Map_probe_floor(u8 *pos, s32 *vec, s32 dy, u32 cls);
+s32 Map_clip_box(s16 *box, s32 unused_type);
+s32 Map_clip_wall_right_top(s16 *box, s32 type);
+s32 Map_clip_wall_left_top(s16 *box, s32 type);
+s32 Map_clip_wall_right_bottom(s16 *box, s32 type);
+s32 Map_clip_wall_left_bottom(s16 *box, s32 type);
 s32 Map_clip_diamond(s16 *box);
 s32 Map_clip_octagon(s16 *box);
 s32 Map_tile_by_index(s32 cell);
 s32 Map_cell_index(s16 *point);
-s32 Map_cells_around_point(SVECTOR *pos, s32 arg1);
+s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty);
 
 typedef s32 BoxFn(s16 *box, s32 type);
 

@@ -36,7 +36,7 @@
 void Save_image_build(void);
 void Save_encode_title_glyphs(void);
 void Stage_idx_save_choices(void);
-s32 Stage_choice_get_packed(s32 arg0);
+s32 Stage_choice_get_packed(s32 record_index);
 void Stage_reset_tagged_counter(u8 *out, s32 tag);
 void Stage_count_tagged_records(u8 *count, s32 tagA, u32 tagB);
 

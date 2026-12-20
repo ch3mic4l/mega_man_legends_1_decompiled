@@ -27,7 +27,7 @@
 #include <string.h>
 
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-s32 Record_height_probe(u8 *arg0);
+s32 Record_height_probe(u8 *rec);
 _Static_assert(FT_SAME_TYPE(*ft_hook_Record_height_probe, Record_height_probe), "height probe hook type");
 
 static s32 probe_ret;

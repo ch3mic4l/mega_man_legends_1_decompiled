@@ -31,8 +31,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st08__Stg_walker_slide_on_player_heading(StgRec *arg0);
-void st08__Stg_walker_fall_to_ground(StgRec *arg0, u32 arg1);
+void st08__Stg_walker_slide_on_player_heading(StgRec *rec);
+void st08__Stg_walker_fall_to_ground(StgRec *r, u32 flags);
 s32 Contact_reflect_speed(SVECTOR *spd, s32 mask);
 s32 Math_distance_3s16_rec(u8 *a, u8 *b);
 

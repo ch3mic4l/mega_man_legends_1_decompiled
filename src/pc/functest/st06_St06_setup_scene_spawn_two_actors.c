@@ -23,7 +23,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st06__St06_setup_scene_spawn_two_actors(StgHdlRec *arg0);
+void st06__St06_setup_scene_spawn_two_actors(StgHdlRec *h);
 
 #define REC 0x001F0000u
 #define SZ_R 0x100u

@@ -20,7 +20,7 @@
 
 #include <stdlib.h>
 
-s32 Moji_cmd_A4_wait_frames(MojiSlot *arg0);
+s32 Moji_cmd_A4_wait_frames(MojiSlot *slot);
 
 #define SCR 0x00130000u
 #define SCR_LEN 0x40u

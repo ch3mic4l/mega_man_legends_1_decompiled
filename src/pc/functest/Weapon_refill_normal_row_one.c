@@ -31,7 +31,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void Weapon_refill_normal_row_one(u8 *arg0);
+void Weapon_refill_normal_row_one(u8 *gauge_record);
 
 #define PW_OFF 0x000B51B0u   /* Player_work */
 #define PW_LO 0x80u          /* the window of Player_work the case may touch: +0x80 .. +0x980 */

@@ -21,7 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0e__St0e_step_hit_swing_decay(StgRec *arg0);
+void st0e__St0e_step_hit_swing_decay(StgRec *rec);
 
 #define REC 0x001F2000u /* the record (a synthetic offset in ps1ram) */
 #define NFLAW 11

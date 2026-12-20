@@ -29,7 +29,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st19__St19_step_point_fx_then_flag(StgRec *arg0);
+void st19__St19_step_point_fx_then_flag(StgRec *r);
 
 #define REC 0x001F0000u
 #define RECLEN 0xA00u

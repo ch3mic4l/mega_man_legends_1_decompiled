@@ -32,14 +32,14 @@
 #include <stdio.h>
 #include <string.h>
 
-void st13__Stg_anim_palette_step(StgAnim *arg0);
+void st13__Stg_anim_palette_step(StgAnim *a);
 void st14__Stg_anim_palette_step(StgAnim *arg0);
 void st15__Stg_anim_palette_step(StgAnim *arg0);
 void st16__Stg_anim_palette_step(StgAnim *arg0);
-void st17__Stg_anim_palette_step(StgAnim *arg0);
+void st17__Stg_anim_palette_step(StgAnim *a);
 void st1a__Stg_anim_palette_step(StgAnim *arg0);
-void st1d__Stg_anim_palette_step(StgAnim *arg0);
-void st1e__Stg_anim_palette_step(StgAnim *arg0);
+void st1d__Stg_anim_palette_step(StgAnim *a);
+void st1e__Stg_anim_palette_step(StgAnim *anim);
 
 typedef void (*PaletteStepFn)(StgAnim *);
 static PaletteStepFn g_fn;

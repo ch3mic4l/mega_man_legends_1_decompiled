@@ -7,7 +7,7 @@
  * Hand mutations of the C this test fails are listed in the commit. */
 #include "wmtest.h"
 
-s32 Map_wall_resolve_xy(s16 *arg0, s16 *arg1, s32 arg2);
+s32 Map_wall_resolve_xy(s16 *pos, s16 *dst, s32 edge_sel);
 
 /* the asm, read register by register: e[0] (the edge S+0xF0 for arg2 != 0, else S+0xF8, minus S+0xC0), e[1], the probes, the wall move, else the nearer-edge picks */
 static s32 pick(const u8 *img, u32 lo, u32 hi, u32 c) {

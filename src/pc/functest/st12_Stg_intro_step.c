@@ -33,11 +33,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st12__Stg_intro_step(StgRec *arg0);
-void st03__Stg_intro_step(StgRec *arg0);
-void st10__Stg_intro_step(StgRec *arg0);
-void st1b__Stg_intro_step(StgRec *arg0);
-void st13__Stg_intro_step(StgRec *arg0);
+void st12__Stg_intro_step(StgRec *rec);
+void st03__Stg_intro_step(StgRec *rec);
+void st10__Stg_intro_step(StgRec *rec);
+void st1b__Stg_intro_step(StgRec *rec);
+void st13__Stg_intro_step(StgRec *rec);
 
 #define REC 0x001F0000u
 #define SZ_R 0x100u

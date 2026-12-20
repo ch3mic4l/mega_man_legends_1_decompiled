@@ -27,7 +27,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void Score_records_init(s32 arg0);
+void Score_records_init(s32 restore);
 
 #define T_FF64 0x0008FF64u /* Score_default_values_0 */
 #define T_D034 0x0008D034u /* Score_default_names_0 */

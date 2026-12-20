@@ -27,7 +27,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 Sound_interpolate_pitch_ratio(s32 arg0, s32 arg1);
+s32 Sound_interpolate_pitch_ratio(s32 semitones, s32 fraction);
 
 #define UP_OFF 0x00082C70u /* Sound_pitch_up_ratios: 12 words, the ratios going up */
 #define DN_OFF 0x00082CA0u /* Sound_pitch_down_ratios: 12 words, the ratios going down */

@@ -25,9 +25,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st09__Stg_actor_hit_hop_launch(StgRec *arg0);
-void st09__Stg_actor_hop_wall_stop(StgRec *arg0);
-void st09__Stg_actor_airborne_move(StgRec *arg0);
+void st09__Stg_actor_hit_hop_launch(StgRec *r);
+void st09__Stg_actor_hop_wall_stop(StgRec *r);
+void st09__Stg_actor_airborne_move(StgRec *r);
 
 #define REC 0x001F0000u /* the record */
 #define SZ_R 0x200u
