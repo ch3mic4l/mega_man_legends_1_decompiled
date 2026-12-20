@@ -60,16 +60,16 @@ typedef struct {
     u16 flags;      /* 0x00 */
     u8 pad02[2];
     s16 timer;      /* 0x04 */
-    s16 f06;        /* 0x06 */
-    s16 f08;        /* 0x08 */
+    s16 desc_row;        /* 0x06 */
+    s16 attack;        /* 0x08 */
     u8 pad0A[0xA];
-    u32 f14;        /* 0x14 */
+    u32 hit;        /* 0x14 */
     u8 pad18[0x1C];
-    s16 f34;        /* 0x34 */
+    s16 fire_cooldown;        /* 0x34 */
     u8 pad36[0xE];
-    s16 f44;        /* 0x44 */
+    s16 turn_step;        /* 0x44 */
     u8 pad46[2];
-    s32 f48;        /* 0x48 */
+    s32 move_hits;        /* 0x48 */
 } Stg09Grp48;
 PS1_LAYOUT(Stg09Grp48, 0x4C);
 
@@ -95,7 +95,7 @@ void Stg_actor_charge_at_player(StgRec *r) {
         r->anim_id = 2;
         r->f64 = 0;
         g->timer = 5;
-        g->f08 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[g->f06 * 16 + 0xA]; /* PS1-layout: descriptor row (16 bytes), byte +0xA */
+        g->attack = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[g->desc_row * 16 + 0xA]; /* PS1-layout: descriptor row (16 bytes), byte +0xA */
         /* fallthrough */
     case 1:
         g->timer--;
@@ -131,19 +131,19 @@ void Stg_actor_charge_at_player(StgRec *r) {
             r->state = 5;
             r->anim_id++;
             g->timer = 0xA;
-            g->f08 = 0;
+            g->attack = 0;
         } else {
-            if (g->f14 & 0x02000000) {
+            if (g->hit & 0x02000000) {
                 r->f09 = 6;
                 STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
                 return;
             }
             pl = (PL_WORK *)Player_work;
             step = Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
-            g->f44 = step;
+            g->turn_step = step;
             r->f56 = (r->f56 + step) & 0xFFF;
             Actor_move_by_heading((u8 *)r, 0x300, 0, 0);
-            g->f48 = Contact_move_actor((u8 *)r);
+            g->move_hits = Contact_move_actor((u8 *)r);
             r->pos.y = Record_height_probe((u8 *)r);
             /* NEEDED (formlint): pos.y read again for f20 and y; cached, 17 differing lines. */
             r->f20 = (u32)(s32)r->pos.y << 16;
@@ -158,7 +158,7 @@ void Stg_actor_charge_at_player(StgRec *r) {
                 ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
                 g->timer = -1;
             }
-            if (g->f48 & 0xF00) {
+            if (g->move_hits & 0xF00) {
                 g->timer = -1;
             }
             return;
@@ -170,7 +170,7 @@ void Stg_actor_charge_at_player(StgRec *r) {
         }
         g->timer--;
         if (g->timer < 0) {
-            g->f34 = 0x1E;
+            g->fire_cooldown = 0x1E;
             g->flags |= 1;
         }
         break;
@@ -192,14 +192,14 @@ void Stg_actor_back_off_and_fire(StgRec *r) {
         r->state = 1;
         r->anim_id = 0x15;
         g->timer = 0xD;
-        g->f08 = 0;
+        g->attack = 0;
         Sound_queue_command_at(0xB1, &r->pos);
         /* fallthrough */
     case 1:
         g->timer--;
         if (g->timer < 0) {
             r->state = 2;
-            if (g->f06 != 0) {
+            if (g->desc_row != 0) {
                 g->timer = 0;
             } else {
                 g->timer = 0x10;
@@ -252,9 +252,9 @@ void Stg_actor_back_off_and_fire(StgRec *r) {
     case 4:
         g->timer--;
         if (g->timer < 0) {
-            b = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[g->f06 * 16 + 0xC]; /* PS1-layout: descriptor row (16 bytes), byte +0xC */
+            b = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[g->desc_row * 16 + 0xC]; /* PS1-layout: descriptor row (16 bytes), byte +0xC */
             g->flags |= 1;
-            g->f34 = b;
+            g->fire_cooldown = b;
             return;
         }
         Actor_move_by_heading((u8 *)r, 0xE0, 0, 0);
@@ -841,7 +841,7 @@ extern u32 St09_ground_offset_actor_handlers[];
 typedef struct {
     StgTail348 base;
     u8 pad3C[0x8];
-    u16 f44;
+    u16 height_offset;
 } Stg09Tail;
 PS1_LAYOUT(Stg09Tail, 0x48);
 
@@ -876,10 +876,10 @@ void St09_step_ground_offset_actor(ObjHdr *obj) {
         ScaleMatrix((MATRIX *)((u8 *)obj + 0x248) /* PS1-layout */, (VECTOR *)((u8 *)tail + 0x34) /* PS1-layout */);
     }
     if (((StgRec *)obj)->f00 & 2) {
-        ((StgRec *)obj)->pos.y += tail->f44;
+        ((StgRec *)obj)->pos.y += tail->height_offset;
         ((StgRec *)obj)->f20 = (u32)((StgRec *)obj)->pos.y << 16;
         Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
-        ((StgRec *)obj)->pos.y -= tail->f44;
+        ((StgRec *)obj)->pos.y -= tail->height_offset;
         ((StgRec *)obj)->f20 = (u32)((StgRec *)obj)->pos.y << 16;
     }
     if ((((StgRec *)obj)->f00 & 1) && (tail->base.flags & 4)) {

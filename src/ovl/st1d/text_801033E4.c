@@ -198,17 +198,17 @@ typedef struct {
     u16 flags;      /* 0x00 */
     u8 pad02[0x32];
     s16 f34;        /* 0x34 */
-    s16 f36;        /* 0x36 */
+    s16 pick_delay;        /* 0x36 */
     u8 pad38[0x4];
-    u16 f3C;        /* 0x3C */
+    u16 turn;        /* 0x3C */
     u8 pad3E[0x2];
-    u32 f40;        /* 0x40, address of an object (PS1_P) */
-    u32 f44;        /* 0x44, address of an object (PS1_P) */
-    u32 f48;        /* 0x48, address of an object (PS1_P) */
+    u32 link_a;        /* 0x40, address of an object (PS1_P) */
+    u32 link_b;        /* 0x44, address of an object (PS1_P) */
+    u32 link_c;        /* 0x48, address of an object (PS1_P) */
     u8 pad4C[0x8];
-    u32 f54;        /* 0x54, address of the made record (PS1_P) */
-    u32 f58;        /* 0x58, address of the player record (PS1_P) */
-    s32 f5C;        /* 0x5C, the hit mask */
+    u32 shot;        /* 0x54, address of the made record (PS1_P) */
+    u32 target;        /* 0x58, address of the player record (PS1_P) */
+    s32 move_hits;        /* 0x5C, the hit mask */
 } Stg1dGrp328E;
 PS1_LAYOUT(Stg1dGrp328E, 0x60);
 
@@ -220,7 +220,7 @@ s32 Stg_branch_pick_weighted(StgRec *arg0);
 void Stg_walk_chase_player(StgRec *rec) {
     Stg1dGrp328E *g = (Stg1dGrp328E *)((u8 *)rec + 0x328); /* PS1-layout */
 
-    g->f58 = PS1_A(Player_work);
+    g->target = PS1_A(Player_work);
     if (rec->f33C & 0x02000000) {
         rec->f330 = 0;
     }
@@ -237,10 +237,10 @@ void Stg_walk_chase_player(StgRec *rec) {
         if (rec->fA6 == 2) {
             Sound_queue_command_at(0xB6, &rec->pos);
         }
-        rec->f64 = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&PS1_P(PL_WORK, g->f58)->pos, rec->f56, 0x10);
+        rec->f64 = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&PS1_P(PL_WORK, g->target)->pos, rec->f56, 0x10);
         rec->f56 = ((u16)rec->f56 + rec->f64) & 0xFFF;
         Actor_move_by_heading((u8 *)rec, 0x100, 0, 0);
-        g->f5C = Contact_move_actor((u8 *)rec);
+        g->move_hits = Contact_move_actor((u8 *)rec);
         rec->pos.y = Record_height_probe((u8 *)rec);
         /* `rec->pos.y` is read 4 times: cached in a local it gives 17 differing lines (formlint) */
         ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 16;
@@ -251,7 +251,7 @@ void Stg_walk_chase_player(StgRec *rec) {
             ((StgMove *)rec)->fix.y = ((StgMove *)rec)->fix2.y;
             return;
         }
-        if (g->f5C & 0xF00) {
+        if (g->move_hits & 0xF00) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 0xB;
@@ -273,8 +273,8 @@ void Stg_walk_chase_player(StgRec *rec) {
             }
             return;
         }
-        if ((rec->f03 == 0) && (g->f36 == 0)) {
-            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x100, (VECTOR *)&PS1_P(PL_WORK, g->f58)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->f58)->rot.y, 0x100) != 0) {
+        if ((rec->f03 == 0) && (g->pick_delay == 0)) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x100, (VECTOR *)&PS1_P(PL_WORK, g->target)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->target)->rot.y, 0x100) != 0) {
                 switch (Stg_branch_pick_weighted(rec)) {
                 case 0:
                     g->flags |= 0x40;
@@ -292,20 +292,20 @@ void Stg_walk_chase_player(StgRec *rec) {
             }
         }
         if ((rec->f03 == 1) && (g->f34 == 0)) {
-            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), (rec->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)&PS1_P(PL_WORK, g->f58)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->f58)->rot.y, 0x300) != 0) {
-                g->f54 = PS1_A(Pool_take_class60_actor());
-                if (g->f54 != 0) {
-                    PS1_P(StgRec, g->f54)->f00 = 1;
-                    PS1_P(StgRec, g->f54)->f02 = 9;
-                    PS1_P(StgRec, g->f54)->f03 = 0;
-                    PS1_P(StgRec, g->f54)->pos = rec->pos;
-                    PS1_P(StgMove, g->f54)->fix = ((StgMove *)rec)->fix;
-                    Position_add_rotated_offset(PS1_P(StgMotionArr, g->f54)->pos.values, PS1_P(StgMotionArr, g->f54)->fix.values, (rec->f56 + g->f3C) & 0xFFF, 0x6E0, -0xD00, 0);
-                    PS1_P(StgRec, g->f54)->f64 = rec->f56;
+            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), (rec->f56 + g->turn) & 0xFFF, 0x18, (VECTOR *)&PS1_P(PL_WORK, g->target)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->target)->rot.y, 0x300) != 0) {
+                g->shot = PS1_A(Pool_take_class60_actor());
+                if (g->shot != 0) {
+                    PS1_P(StgRec, g->shot)->f00 = 1;
+                    PS1_P(StgRec, g->shot)->f02 = 9;
+                    PS1_P(StgRec, g->shot)->f03 = 0;
+                    PS1_P(StgRec, g->shot)->pos = rec->pos;
+                    PS1_P(StgMove, g->shot)->fix = ((StgMove *)rec)->fix;
+                    Position_add_rotated_offset(PS1_P(StgMotionArr, g->shot)->pos.values, PS1_P(StgMotionArr, g->shot)->fix.values, (rec->f56 + g->turn) & 0xFFF, 0x6E0, -0xD00, 0);
+                    PS1_P(StgRec, g->shot)->f64 = rec->f56;
                     g->f34 = 0x3C;
-                    PS1_P(StgRec, g->f40)->f0F |= 1;
-                    PS1_P(StgRec, g->f44)->f09 = 0;
-                    PS1_P(StgRec, g->f48)->f09 = 0;
+                    PS1_P(StgRec, g->link_a)->f0F |= 1;
+                    PS1_P(StgRec, g->link_b)->f09 = 0;
+                    PS1_P(StgRec, g->link_c)->f09 = 0;
                 }
             }
         }
@@ -681,11 +681,11 @@ typedef struct {
     u8 pad02[2];
     u16 timer;    /* 0x04 */
     u8 pad06[2];
-    u16 f08;      /* 0x08 */
+    u16 attack;      /* 0x08 */
     u8 pad0A[2];
-    P8 fC;        /* 0x0C */
-    u32 f14;      /* 0x14 */
-    u32 f18;      /* 0x18: the near-object flags word that Nearobj_append_single reads and writes at its sixth argument + 4 */
+    P8 near_pos;        /* 0x0C */
+    u32 hit;      /* 0x14 */
+    u32 near_slots;      /* 0x18: the near-object flags word that Nearobj_append_single reads and writes at its sixth argument + 4 */
 } Stg02Timer;
 PS1_LAYOUT(Stg02Timer, 0x1C);
 /* Entry 9 of the f09 table of the linked-object actor (init Stg_obj_init_links): animation 0x1D and a phased countdown that moves it back (-0x50, then
@@ -702,7 +702,7 @@ void Stg_timed_step_back(StgRec *rec) {
         rec->state = 1;
         rec->anim_id = 0x1D;
         g->timer = 0xD;
-        g->f08 = 0;
+        g->attack = 0;
         /* fallthrough */
     case 1:
         g->timer--;
@@ -981,12 +981,12 @@ snap_back:
 typedef struct {
     u16 flags;      /* 0x00 */
     u8 pad02[0x2];
-    s16 f04;        /* 0x04 */
+    s16 timer;        /* 0x04 */
     u8 pad06[0x2];
-    s16 f08;        /* 0x08 */
+    s16 attack;        /* 0x08 */
     u8 pad0A[0x4E];
-    u32 f58;        /* 0x58, address of the player record (PS1_P) */
-    u32 f5C;        /* 0x5C, Contact_move_actor's result */
+    u32 target;        /* 0x58, address of the player record (PS1_P) */
+    u32 move_hits;        /* 0x5C, Contact_move_actor's result */
 } Stg09Grp328D;
 PS1_LAYOUT(Stg09Grp328D, 0x60);
 /* Entry 13 of the f09 table of the linked-object actor (init Stg_obj_init_links): a short forward move (0x180 a frame for 6 frames; a height step gives
@@ -997,7 +997,7 @@ void Stg_lunge_then_turn_to_player(StgRec *rec) {
     s32 d;
     s32 lim;
 
-    g->f58 = PS1_A(Player_work);
+    g->target = PS1_A(Player_work);
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -1006,18 +1006,18 @@ void Stg_lunge_then_turn_to_player(StgRec *rec) {
         } else {
             rec->anim_id = 0x17;
         }
-        g->f04 = 6;
-        g->f08 = 0;
+        g->timer = 6;
+        g->attack = 0;
         /* fallthrough */
     case 1:
-        g->f04 = g->f04 - 1;
-        if (g->f04 < 0) {
+        g->timer = g->timer - 1;
+        if (g->timer < 0) {
             rec->state = 2;
-            g->f04 = 4;
+            g->timer = 4;
             goto slide;
         }
         Actor_move_by_heading((u8 *)rec, 0x180, 0, 0);
-        g->f5C = Contact_move_actor((u8 *)rec);
+        g->move_hits = Contact_move_actor((u8 *)rec);
         rec->pos.y = Record_height_probe((u8 *)rec);
         rec->f20 = (u32)(s32)rec->pos.y << 16;
         d = rec->pos.y - ((StgMove *)rec)->pos2.y;
@@ -1036,26 +1036,26 @@ snap_back:
             return;
         }
 bounce:
-        if (g->f5C & 0xF00) {
+        if (g->move_hits & 0xF00) {
             rec->f09 = 0xB;
             ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout */
         }
         return;
     case 2:
 slide:
-        g->f04 = g->f04 - 1;
-        if (g->f04 < 0) {
+        g->timer = g->timer - 1;
+        if (g->timer < 0) {
             rec->state = 3;
-            rec->f66 = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&PS1_P(PL_WORK, g->f58)->pos, rec->f56, 0x800) / 3;
-            g->f04 = 3;
+            rec->f66 = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&PS1_P(PL_WORK, g->target)->pos, rec->f56, 0x800) / 3;
+            g->timer = 3;
             /* fallthrough */
     case 3:
-            g->f04 = g->f04 - 1;
-            if (g->f04 < 0) {
+            g->timer = g->timer - 1;
+            if (g->timer < 0) {
                 g->flags |= 1;
             }
             lim = rec->f66;
-            rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&PS1_P(PL_WORK, g->f58)->pos, rec->f56, lim < 0 ? -lim : lim)) & 0xFFF;
+            rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&PS1_P(PL_WORK, g->target)->pos, rec->f56, lim < 0 ? -lim : lim)) & 0xFFF;
         }
         break;
     }

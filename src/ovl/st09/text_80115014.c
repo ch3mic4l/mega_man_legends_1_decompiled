@@ -464,10 +464,10 @@ void St09_defer_record_10C_free_5BD0(StgRec *rec) {
 
 typedef struct {
     u8 pad0[6];
-    s16 f06;
-    s16 f08;
-    s16 f0A;
-    s16 f0C;
+    s16 run_timer;
+    s16 pause_timer;
+    s16 speed;
+    s16 yaw;
 } StgSub6;
 
 /* Steps the pacing object's alternating runs and pauses. Reverses its signed speed at each
@@ -486,29 +486,29 @@ void Stg_step_pacing_object(StgRec *obj) {
         /* fallthrough */
     case 1:
         if (((St09Tail8C *)obj)->near[0] & 0x04000000) {
-            motion->f0A = -motion->f0A;
-            motion->f06 = (obj->f0D - motion->f06 < 0) ? (motion->f06 - obj->f0D) : (obj->f0D - motion->f06);
+            motion->speed = -motion->speed;
+            motion->run_timer = (obj->f0D - motion->run_timer < 0) ? (motion->run_timer - obj->f0D) : (obj->f0D - motion->run_timer);
         }
-        motion->f06 -= 1;
-        if (motion->f06 >= 0) {
-            Actor_move_by_heading((u8 *)obj, (u32)(s32)motion->f0A << 4, 0, 0);
+        motion->run_timer -= 1;
+        if (motion->run_timer >= 0) {
+            Actor_move_by_heading((u8 *)obj, (u32)(s32)motion->speed << 4, 0, 0);
             break;
         }
         obj->state = 2;
         /* fallthrough */
     case 2:
-        motion->f08 -= 1;
-        if (motion->f08 >= 0) {
+        motion->pause_timer -= 1;
+        if (motion->pause_timer >= 0) {
             break;
         }
         obj->state = 1;
-        motion->f06 = obj->f0D;
-        motion->f08 = (s8)obj->f0E; /* cast stays: without it 5 differing lines (392 -> 384 B) */
-        motion->f0A = -motion->f0A;
+        motion->run_timer = obj->f0D;
+        motion->pause_timer = (s8)obj->f0E; /* cast stays: without it 5 differing lines (392 -> 384 B) */
+        motion->speed = -motion->speed;
         break;
     }
-    obj->f56 = motion->f0C;
-    motion->f0C = (motion->f0C + ((obj->f03 & 0x7F) * 0x10)) & 0xFFF;
+    obj->f56 = motion->yaw;
+    motion->yaw = (motion->yaw + ((obj->f03 & 0x7F) * 0x10)) & 0xFFF;
 }
 
 extern u32 St09_leaper_handlers[];

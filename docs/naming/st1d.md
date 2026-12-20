@@ -905,3 +905,24 @@ listed. FAKEMATCH bodies and protected lines unchanged.
 | `StgTmr.f4` | `fx_wait` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 1a (st1a:132); sites: `src/ovl/st1d/text_8010A570.c` |
 | `StgTmr.f5` | `burst_count` (was `f5`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 1a (st1a:133); sites: `src/ovl/st1d/text_8010A570.c` |
 | `StgTmr.f6` | `volley_index` (was `f6`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 1a (st1a:134); sites: `src/ovl/st1d/text_8010A570.c` |
+
+### m7-frenb3 r1 (row 09)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `Stg02Timer.f08` | `attack` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:97); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg02Timer.f14` | `hit` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:99); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg02Timer.f18` | `near_slots` (was `f18`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:100); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg02Timer.fC` | `near_pos` (was `fC`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:98); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg09Grp328D.f04` | `timer` (was `f04`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:141); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg09Grp328D.f08` | `attack` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:142); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg09Grp328D.f58` | `target` (was `f58`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:143); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg09Grp328D.f5C` | `move_hits` (was `f5C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:144); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg1dGrp328E.f36` | `pick_delay` (was `f36`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:106); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg1dGrp328E.f3C` | `turn` (was `f3C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:107); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg1dGrp328E.f40` | `link_a` (was `f40`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:108); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg1dGrp328E.f44` | `link_b` (was `f44`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:109); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg1dGrp328E.f48` | `link_c` (was `f48`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:110); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg1dGrp328E.f54` | `shot` (was `f54`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:111); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg1dGrp328E.f58` | `target` (was `f58`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:112); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/text_801033E4.c` |
+| `Stg1dGrp328E.f5C` | `move_hits` (was `f5C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:113); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/text_801033E4.c` |
