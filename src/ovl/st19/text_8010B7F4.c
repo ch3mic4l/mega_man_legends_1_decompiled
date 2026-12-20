@@ -176,15 +176,15 @@ void St19_defer_record_3C0_free_4104(u8 *arg0);
 void St19_unwind_two_angles_then_mode_2(u8 *arg0);
 typedef struct {
     u8 pad0[0x16];
-    s16 f16;
+    s16 pos_y;
     u8 pad18[0x32C];
-    u16 f344;
+    u16 volley_timer;
     u8 pad346[0x5];
-    u8 f34B;
+    u8 volley_step;
     u8 pad34C[0x1];
-    u8 f34D;
+    u8 flags;
     u8 pad34E[0x1];
-    u8 f34F;
+    u8 volleys;
 } St19Rec344;
 PS1_LAYOUT(St19Rec344, 0x350);
 void St19_countdown_then_wait_player_not_below(St19Rec344 *arg0);
@@ -255,13 +255,13 @@ extern u8 St19_route_segment_origins[];
 /* The sub-record at 0xCC as this handler sees it (PS1-layout: offsets from 0xCC). */
 typedef struct {
     u8 pad00[0x10];
-    s32 f10;        /* 0x10 */
-    s32 f14;        /* 0x14 */
+    s32 dist;        /* 0x10 */
+    s32 prev_dist;        /* 0x14 */
     u8 pad18[0x8];
-    u8 f20;         /* 0x20 */
-    s8 f21;         /* 0x21 */
-    u8 f22;         /* 0x22 */
-    u8 f23;         /* 0x23 */
+    u8 point;         /* 0x20 */
+    s8 wait_ticks;         /* 0x21 */
+    u8 links_alive;         /* 0x22 */
+    u8 stop_sound_played;         /* 0x23 */
 } StgSubCC24;
 PS1_LAYOUT(StgSubCC24, 0x24);
 
@@ -296,7 +296,7 @@ void Stg_route_point_event(StgRec *r) {
                 r->state = r->state + 1;
             }
         } else if (st == 1) {
-            if (!(sub->f22 & 1) && !(D_80098A58 & 0x08000000)) {
+            if (!(sub->links_alive & 1) && !(D_80098A58 & 0x08000000)) {
                 r->state = st + 1;
                 Cd_enqueue_7_id(0x140006);
             }
@@ -314,12 +314,12 @@ void Stg_route_point_event(StgRec *r) {
         }
         break;
     case 5:
-        if (!(sub->f22 & 2)) {
+        if (!(sub->links_alive & 2)) {
             r->state = r->state + 1;
         } else {
-            if (sub->f23 == 0) {
+            if (sub->stop_sound_played == 0) {
                 Sound_queue_command_at(0x17D, &r->pos);
-                sub->f23 = 1;
+                sub->stop_sound_played = 1;
             }
             r->vel_x = 0;
         }
@@ -328,18 +328,18 @@ void Stg_route_point_event(StgRec *r) {
             if (r->vel_x == 0) {
                 Sound_queue_command_at(0x17C, &r->pos);
             }
-            sub->f23 = 0;
+            sub->stop_sound_played = 0;
             Stg_route_aim_point(r);
             r->state = 0;
         }
         break;
     case 7:
-        if (!(sub->f22 & 4)) {
+        if (!(sub->links_alive & 4)) {
             r->state = r->state + 1;
         } else {
-            if (sub->f23 == 0) {
+            if (sub->stop_sound_played == 0) {
                 Sound_queue_command_at(0x17D, &r->pos);
-                sub->f23 = 1;
+                sub->stop_sound_played = 1;
             }
             r->vel_x = 0;
         }
@@ -348,18 +348,18 @@ void Stg_route_point_event(StgRec *r) {
             if (r->vel_x == 0) {
                 Sound_queue_command_at(0x17C, &r->pos);
             }
-            sub->f23 = 0;
+            sub->stop_sound_played = 0;
             Stg_route_aim_point(r);
             r->state = 0;
         }
         break;
     case 10:
-        if (!(sub->f22 & 8)) {
+        if (!(sub->links_alive & 8)) {
             r->state = r->state + 1;
         } else {
-            if (sub->f23 == 0) {
+            if (sub->stop_sound_played == 0) {
                 Sound_queue_command_at(0x17D, &r->pos);
-                sub->f23 = 1;
+                sub->stop_sound_played = 1;
             }
             r->vel_x = 0;
         }
@@ -368,7 +368,7 @@ void Stg_route_point_event(StgRec *r) {
             if (r->vel_x == 0) {
                 Sound_queue_command_at(0x17C, &r->pos);
             }
-            sub->f23 = 0;
+            sub->stop_sound_played = 0;
             Stg_route_aim_point(r);
             r->state = 0;
             Cd_enqueue_7_id(0x140009);
@@ -377,17 +377,17 @@ void Stg_route_point_event(StgRec *r) {
     case 12:
         st = r->state;
         if (st == 0) {
-            if (sub->f23 == 0) {
+            if (sub->stop_sound_played == 0) {
                 Sound_queue_command_at(0x17D, &r->pos);
-                sub->f23 = 1;
+                sub->stop_sound_played = 1;
             }
             if (!(D_80098A58 & 0x08000000)) {
                 r->state = r->state + 1;
                 Moji_start_stage_message(0, 0x18);
-                idx = sub->f20 * 8;
+                idx = sub->point * 8;
                 v = Math_distance_3s16_rec(St19_route_segment_origins + idx, St19_route_segment_origins + 0x10 + idx);
-                sub->f10 = v;
-                sub->f14 = v;
+                sub->dist = v;
+                sub->prev_dist = v;
                 r->vel_x = 0;
             }
         } else if (st == 1) {
@@ -397,8 +397,8 @@ void Stg_route_point_event(StgRec *r) {
                 r->state = r->state + 1;
             }
         } else {
-            if (sub->f21 != 0) {
-                sub->f21 = sub->f21 - 1;
+            if (sub->wait_ticks != 0) {
+                sub->wait_ticks = sub->wait_ticks - 1;
             } else {
                 r->f09 = 1;
                 r->accel_x = 0xF;
@@ -452,14 +452,14 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
     Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
-    v = Math_distance_3s16_rec((u8 *)&r->pos, St19_route_segment_targets + sub->f20 * 8);
-    sub->f10 = v;
+    v = Math_distance_3s16_rec((u8 *)&r->pos, St19_route_segment_targets + sub->point * 8);
+    sub->dist = v;
     if (v < 0x25D) {
-        v = Math_distance_3s16_rec((u8 *)&r->pos, St19_route_segment_targets + sub->f20 * 8 - 8);
-        sub->f10 = v;
-        sub->f14 = v;
+        v = Math_distance_3s16_rec((u8 *)&r->pos, St19_route_segment_targets + sub->point * 8 - 8);
+        sub->dist = v;
+        sub->prev_dist = v;
         r->f09 = 3;
-        sub->f21 = 0x3C;
+        sub->wait_ticks = 0x3C;
         *(s16 *)((u8 *)sub + 0x1E) /* PS1-layout */ = 0x400;
         r->vel_x = 0;
     }
