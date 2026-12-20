@@ -407,8 +407,8 @@ s32 St06_flag_1FF_set_with_flags_7E1_7E5(TitleCtl *h) {
 /* On-disc source record St06_scene_2_spawn_source (0x1C bytes). */
 typedef struct {
     u8 pad0;
-    u8 f01;
-    u8 f02;
+    u8 kind;
+    u8 sub;
     u8 pad3;
     u8 f04;
     u8 pad5[3];
@@ -439,7 +439,7 @@ s32 Stg_flag_1FF_set(TitleCtl *ctl) {
 }
 
 typedef struct {
-    u8 pad00, f01, f02, pad03[5];
+    u8 pad00, kind, sub, pad03[5];
     u32 f08;
     StgPos pos;
 } St06SpawnPairSource;
@@ -463,8 +463,8 @@ void St06_spawn_actor_pair_from_sources(u8 *base) {
             p = &src->pos;
             St06_actor_pair[i] = PS1_A(d);
             d->f00 = 1;
-            d->f02 = src->f01;
-            d->f04 = src->f02;
+            d->f02 = src->kind;
+            d->f04 = src->sub;
             d->f03 = 1;
             STG_SET_HALF_PAIR_WORD(d->pos.x, d->pos.y, PS1_GET_HALF_PAIR_WORD(p->x, p->y));
             PS1_SET_BYTE_QUAD_WORD(d->f0C, d->f0D, d->f0E, d->f0F, src->f08);
@@ -491,8 +491,8 @@ void St06_spawn_actor_from_source(St06SpawnSource *src_ptr) {
         m = (StgMove *)d;
         p = &src_ptr->pos;
         d->f00 = 1;
-        d->f02 = src_ptr->f01;
-        d->f04 = src_ptr->f02;
+        d->f02 = src_ptr->kind;
+        d->f04 = src_ptr->sub;
         d->f03 = src_ptr->f04;
         STG_SET_HALF_PAIR_WORD(d->pos.x, d->pos.y, PS1_GET_HALF_PAIR_WORD(p->x, p->y));
         packed = src_ptr->f08;
