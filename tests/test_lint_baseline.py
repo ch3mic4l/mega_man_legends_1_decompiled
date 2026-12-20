@@ -299,8 +299,13 @@ FRENB1FIX1_ROWS = (
     # The st08 D5 frame-slot row (text unchanged) re-keyed to the body m7-frenb1 r1's field renames left.
     "bl-devicelint-ovl.st08-St08_init_y_turned_model_object-1",
 )
+# m7-frenb1fix2: st13 Stg_actor_chaser_frame_update's census finding (the d9cd66a0d9af promotion; text unchanged) re-keyed at the
+# restore commit ae69fac01a: m7-frenb1 r1's retype 103256d862 and its withdrawal ae69fac01a are a round trip, the body at the restore
+# is token-identical to acabe5acc4's (no rename claimed: an empty diff); the other added causal commits are the proved [sym] renames.
+FRENB1FIX2_RESTORED = {"bl-fakematch-ovl.st13-Stg_actor_chaser_frame_update-1": "ae69fac01ab9886d6b95c5178505ddff448147ab"}
 # Rows whose body was renamed after their census, each pinned by exact entry ID.
 PINNED_RENAME_BASES = {
+    **FRENB1FIX2_RESTORED,
     **dict.fromkeys(NAMEGLOB2_ROWS, NAMEGLOB2_BASE),
     **dict.fromkeys(FRENB1FIX1_ROWS, FRENB1FIX1_BASE),
     # m7-lane8carry2: 8f891d02b825 renamed this body's callee to Stg_near_stand_anim.
