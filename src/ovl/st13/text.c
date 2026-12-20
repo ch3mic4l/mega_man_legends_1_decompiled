@@ -1055,13 +1055,13 @@ void St13_dispatch_spark_emitter(ObjHdr *hdr) {
  * stores to +0x90..+0x94 are s16 and stay raw (the fields are u16). */
 typedef struct {
     u8 pad0[0x90];
-    u16 f90;        /* 0x90 */
-    u16 f92;        /* 0x92 */
-    u16 f94;        /* 0x94 */
+    u16 sample_x;        /* 0x90 */
+    u16 sample_y;        /* 0x92 */
+    u16 sample_z;        /* 0x94 */
     u8 f96;         /* 0x96 */
     u8 f97;         /* 0x97 */
-    u16 f98;        /* 0x98 */
-    u16 f9A;        /* 0x9A */
+    u16 base_radius;        /* 0x98 */
+    u16 frame_phase;        /* 0x9A */
     u8 pad9C[0x4];  /* 0x9C, the word below: reached only by address (Nearobj_append_single uses 8 bytes from it) */
 } St13Tail90;
 PS1_LAYOUT(St13Tail90, 0xA0);
@@ -1153,9 +1153,9 @@ void Stg_throwable_run(ObjHdr *h) {
     if (*(s8 *)&((StgRec *)h)->f0F == 6) {
         ((StgRec *)h)->f0F = 0;
     }
-    sp[0] = ((St13Tail90 *)h)->f90;
-    sp[1] = ((St13Tail90 *)h)->f92;
-    sp[2] = ((St13Tail90 *)h)->f94;
+    sp[0] = ((St13Tail90 *)h)->sample_x;
+    sp[1] = ((St13Tail90 *)h)->sample_y;
+    sp[2] = ((St13Tail90 *)h)->sample_z;
     PS1_RESIDUE(sp[3]);
     if (!(((StgRec *)h)->f03 & 1)) {
         /* the call is written in both arms (matching form): one call with a selected argument compiles differently */
@@ -1213,16 +1213,16 @@ void Stg_throwable_launch(StgRec *rec) {
         ((St13Tail90 *)rec)->f96 = St13_launched_shape_u[*(s8 *)&rec->f0F * 2];
         ((St13Tail90 *)rec)->f97 = St13_launched_shape_v[*(s8 *)&rec->f0F * 2];
     }
-    ((St13Tail90 *)rec)->f98 = 0x20;
+    ((St13Tail90 *)rec)->base_radius = 0x20;
     rec->f74 = 1;
     rec->f00 |= 2;
     if ((s16)Stg_throwable_hit_bounce(rec)) { /* kept as written: cast `(s16)` removed changes 2 lines (504 -> 500 B) */
         rec->f08 = 3;
         rec->f0D = 0;
     }
-    ((St13Tail90 *)rec)->f90 = rec->pos.x;
-    ((St13Tail90 *)rec)->f92 = rec->pos.y - 0x10;
-    ((St13Tail90 *)rec)->f94 = rec->pos.z;
+    ((St13Tail90 *)rec)->sample_x = rec->pos.x;
+    ((St13Tail90 *)rec)->sample_y = rec->pos.y - 0x10;
+    ((St13Tail90 *)rec)->sample_z = rec->pos.z;
     rec->f0E &= 0xFB;
     rec->f08++;
 }
@@ -1333,11 +1333,11 @@ void Stg_throwable_break(StgRec *rec) {
     rec->f88 = 0x3D48000E;
     rec->f8C = 0x2C808080;
     rec->pos.x = x;
-    ((St13Tail90 *)rec)->f90 = x;
+    ((St13Tail90 *)rec)->sample_x = x;
     rec->pos.y = y;
-    ((St13Tail90 *)rec)->f92 = y;
+    ((St13Tail90 *)rec)->sample_y = y;
     rec->pos.z = z;
-    ((St13Tail90 *)rec)->f94 = z;
+    ((St13Tail90 *)rec)->sample_z = z;
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 48 lines (268 -> 276 B) */
         ((St13Tail90 *)rec)->f96 = St13_launched_mask80_shape_u[*(s8 *)&rec->f0F * 2];
@@ -1346,7 +1346,7 @@ void Stg_throwable_break(StgRec *rec) {
         ((St13Tail90 *)rec)->f96 = St13_launched_shape_u[*(s8 *)&rec->f0F * 2];
         ((St13Tail90 *)rec)->f97 = St13_launched_shape_v[*(s8 *)&rec->f0F * 2];
     }
-    ((St13Tail90 *)rec)->f98 = 0x20;
+    ((St13Tail90 *)rec)->base_radius = 0x20;
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         Stg_throwable_set_break_fx(rec, fx);
@@ -1458,9 +1458,9 @@ void Stg_throwable_draw_still(StgRec *rec) {
     rec->f7C = 0;
     rec->f76 = 0;
     Math_round_fixed_to_s16(((StgMotionArr *)m)->fix.values, ((StgMotionArr *)m)->pos.values); /* kept as written: reread `m->fix` x2 cached in a local changes 31 lines (332 -> 364 B) */
-    ((St13Tail90 *)rec)->f90 = m->pos.x;
-    ((St13Tail90 *)rec)->f92 = m->pos.y - 0x10;
-    ((St13Tail90 *)rec)->f94 = m->pos.z;
+    ((St13Tail90 *)rec)->sample_x = m->pos.x;
+    ((St13Tail90 *)rec)->sample_y = m->pos.y - 0x10;
+    ((St13Tail90 *)rec)->sample_z = m->pos.z;
     m->fix2 = m->fix;
     m->pos2 = m->pos;
     if (rec->f03 & 0x80) {
@@ -1471,7 +1471,7 @@ void Stg_throwable_draw_still(StgRec *rec) {
         ((St13Tail90 *)rec)->f96 = St13_launched_shape_u[*(s8 *)&rec->f0F * 2];
         ((St13Tail90 *)rec)->f97 = St13_launched_shape_v[*(s8 *)&rec->f0F * 2];
     }
-    ((St13Tail90 *)rec)->f98 = 0x20;
+    ((St13Tail90 *)rec)->base_radius = 0x20;
     rec->f00 |= 2;
 }
 
@@ -1636,22 +1636,22 @@ void Stg_enemy_shot_init(StgRec *rec) {
     y = ((StgRecPosHalves *)rec)->f20_hi; /* PS1-layout */
     z = ((StgRecPosHalves *)rec)->f24_hi; /* PS1-layout */
     rec->pos.x = x;
-    ((St13Tail90 *)rec)->f90 = x;
+    ((St13Tail90 *)rec)->sample_x = x;
     rec->pos.y = y;
-    ((St13Tail90 *)rec)->f92 = y;
+    ((St13Tail90 *)rec)->sample_y = y;
     rec->pos.z = z;
-    ((St13Tail90 *)rec)->f94 = z;
+    ((St13Tail90 *)rec)->sample_z = z;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     mode = rec->f03;
     ((St13Tail90 *)rec)->f96 = 0xE0;
     ((St13Tail90 *)rec)->f97 = 0x20;
-    ((St13Tail90 *)rec)->f98 = 0x20;
+    ((St13Tail90 *)rec)->base_radius = 0x20;
     rec->f0D = 0x14;
-    ((St13Tail90 *)rec)->f9A = 0;
+    ((St13Tail90 *)rec)->frame_phase = 0;
     switch (mode) {
     case 3:
-        ((St13Tail90 *)rec)->f98 = 0x30;
+        ((St13Tail90 *)rec)->base_radius = 0x30;
         rec->f8C = 0x2C8080FF;
         rec->f0D = 0x28;
         /* fallthrough */
@@ -1739,7 +1739,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
         rec->state = next;
         ((St13Tail90 *)rec)->f96 = St13_enemy_shot_frame_pairs[(u8)next];
         ((St13Tail90 *)rec)->f97 = St13_enemy_shot_frame_pairs_second[rec->state];
-        ((St13Tail90 *)rec)->f9A = (((St13Tail90 *)rec)->f9A + 8) & 0x3F;
+        ((St13Tail90 *)rec)->frame_phase = (((St13Tail90 *)rec)->frame_phase + 8) & 0x3F;
         ((StgMove *)rec)->fix.x += (u32)(rec->vel_x + rec->accel_x) << 16;
         ((StgMove *)rec)->fix.y += (u32)rec->vel_y << 16;
         ((StgMove *)rec)->fix.z += (u32)(rec->vel_z + rec->f50) << 16;
@@ -1751,22 +1751,22 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
                 fx->kind = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
-                fx->f1C = ((St13Tail90 *)rec)->f90;
-                fx->f1E = ((St13Tail90 *)rec)->f92;
-                fx->f20 = ((St13Tail90 *)rec)->f94;
+                fx->f1C = ((St13Tail90 *)rec)->sample_x;
+                fx->f1E = ((St13Tail90 *)rec)->sample_y;
+                fx->f20 = ((St13Tail90 *)rec)->sample_z;
                 rec->f0E = 2;
             }
         }
-        ((St13Tail90 *)rec)->f90 = ((StgMove *)rec)->pos.x;
-        ((St13Tail90 *)rec)->f92 = ((StgMove *)rec)->pos.y;
-        ((St13Tail90 *)rec)->f94 = ((StgMove *)rec)->pos.z;
+        ((St13Tail90 *)rec)->sample_x = ((StgMove *)rec)->pos.x;
+        ((St13Tail90 *)rec)->sample_y = ((StgMove *)rec)->pos.y;
+        ((St13Tail90 *)rec)->sample_z = ((StgMove *)rec)->pos.z;
     }
     if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
         ((St13Tail90 *)rec)->f96 = 0;
         ((St13Tail90 *)rec)->f97 = 0x40;
     } else if (rec->f00 & 1) {
-        Nearobj_append_single((u8 *)&((StgMove *)rec)->pos, ((St13Tail90 *)rec)->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout: Nearobj_append_single uses 8 bytes from here */, rec->f0D | 0x08000000, 0, 0x80);
+        Nearobj_append_single((u8 *)&((StgMove *)rec)->pos, ((St13Tail90 *)rec)->base_radius + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout: Nearobj_append_single uses 8 bytes from here */, rec->f0D | 0x08000000, 0, 0x80);
     }
     rec->f9C = 0;
 }
@@ -1799,7 +1799,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
         rec->state = next;
         ((St13Tail90 *)rec)->f96 = St13_enemy_shot_frame_pairs[(u8)next];
         ((St13Tail90 *)rec)->f97 = St13_enemy_shot_frame_pairs_second[rec->state];
-        ((St13Tail90 *)rec)->f9A = (((St13Tail90 *)rec)->f9A + 8) & 0x3F;
+        ((St13Tail90 *)rec)->frame_phase = (((St13Tail90 *)rec)->frame_phase + 8) & 0x3F;
         Actor_move_by_heading((u8 *)rec, (s32)rec->vel_x, (s32)rec->vel_y, (s32)rec->vel_z);
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E -= 1, *(s8 *)&rec->f0E == 0)) {
             fx = (StgFx *)Pool_take_small_effect();
@@ -1808,22 +1808,22 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
                 fx->kind = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
-                fx->f1C = ((St13Tail90 *)rec)->f90;
-                fx->f1E = ((St13Tail90 *)rec)->f92;
-                fx->f20 = ((St13Tail90 *)rec)->f94;
+                fx->f1C = ((St13Tail90 *)rec)->sample_x;
+                fx->f1E = ((St13Tail90 *)rec)->sample_y;
+                fx->f20 = ((St13Tail90 *)rec)->sample_z;
                 rec->f0E = 2;
             }
         }
-        ((St13Tail90 *)rec)->f90 = ((StgMove *)rec)->pos.x;
-        ((St13Tail90 *)rec)->f92 = ((StgMove *)rec)->pos.y;
-        ((St13Tail90 *)rec)->f94 = ((StgMove *)rec)->pos.z;
+        ((St13Tail90 *)rec)->sample_x = ((StgMove *)rec)->pos.x;
+        ((St13Tail90 *)rec)->sample_y = ((StgMove *)rec)->pos.y;
+        ((St13Tail90 *)rec)->sample_z = ((StgMove *)rec)->pos.z;
     }
     if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
         ((St13Tail90 *)rec)->f96 = 0;
         ((St13Tail90 *)rec)->f97 = 0x40;
     } else if (rec->f00 & 1) {
-        Nearobj_append_single((u8 *)&((StgMove *)rec)->pos, ((St13Tail90 *)rec)->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout: Nearobj_append_single uses 8 bytes from here */, rec->f0D | 0x08000000, 0, 0x80);
+        Nearobj_append_single((u8 *)&((StgMove *)rec)->pos, ((St13Tail90 *)rec)->base_radius + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout: Nearobj_append_single uses 8 bytes from here */, rec->f0D | 0x08000000, 0, 0x80);
     }
     rec->f9C = 0;
 }
@@ -1856,7 +1856,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
         rec->state = next;
         ((St13Tail90 *)rec)->f96 = St13_enemy_shot_frame_pairs[(u8)next];
         ((St13Tail90 *)rec)->f97 = St13_enemy_shot_frame_pairs_second[rec->state];
-        ((St13Tail90 *)rec)->f9A = (((St13Tail90 *)rec)->f9A + 8) & 0x3F;
+        ((St13Tail90 *)rec)->frame_phase = (((St13Tail90 *)rec)->frame_phase + 8) & 0x3F;
         Actor_move_by_heading((u8 *)rec, (s32)rec->vel_x, (s32)rec->vel_y, (s32)rec->vel_z);
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E -= 1, *(s8 *)&rec->f0E == 0)) {
             fx = (StgFx *)Pool_take_small_effect();
@@ -1865,22 +1865,22 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
                 fx->kind = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
-                fx->f1C = ((St13Tail90 *)rec)->f90;
-                fx->f1E = ((St13Tail90 *)rec)->f92;
-                fx->f20 = ((St13Tail90 *)rec)->f94;
+                fx->f1C = ((St13Tail90 *)rec)->sample_x;
+                fx->f1E = ((St13Tail90 *)rec)->sample_y;
+                fx->f20 = ((St13Tail90 *)rec)->sample_z;
                 rec->f0E = 2;
             }
         }
-        ((St13Tail90 *)rec)->f90 = ((StgMove *)rec)->pos.x;
-        ((St13Tail90 *)rec)->f92 = ((StgMove *)rec)->pos.y;
-        ((St13Tail90 *)rec)->f94 = ((StgMove *)rec)->pos.z;
+        ((St13Tail90 *)rec)->sample_x = ((StgMove *)rec)->pos.x;
+        ((St13Tail90 *)rec)->sample_y = ((StgMove *)rec)->pos.y;
+        ((St13Tail90 *)rec)->sample_z = ((StgMove *)rec)->pos.z;
     }
     if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
         ((St13Tail90 *)rec)->f96 = 0;
         ((St13Tail90 *)rec)->f97 = 0x40;
     } else if (rec->f00 & 1) {
-        Nearobj_append_single((u8 *)&((StgMove *)rec)->pos, ((St13Tail90 *)rec)->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout: Nearobj_append_single uses 8 bytes from here */, rec->f0D | 0x08000000, 0, 0x80);
+        Nearobj_append_single((u8 *)&((StgMove *)rec)->pos, ((St13Tail90 *)rec)->base_radius + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout: Nearobj_append_single uses 8 bytes from here */, rec->f0D | 0x08000000, 0, 0x80);
     }
     rec->f9C = 0;
 }
