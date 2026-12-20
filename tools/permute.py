@@ -697,8 +697,15 @@ def check_start(root, unit, func, directory, options=SCORE_OPTIONS):
 
 # --- running -----------------------------------------------------------------------------------------
 
+TIME_DIGITS = 9                  # at most 9 digits (~31 years in seconds): the bound runs before int() (Python's 4300-digit limit)
+
+
 def parse_time(text):
-    m = re.fullmatch(r"(\d+)([smh]?)", text.strip())
+    """`--time` as seconds. Accepted (m7-parsercorpus1; corpus tests/data/foreign_syntax.yaml): 1 to TIME_DIGITS ASCII digits with
+    an optional `s`, `m` or `h` (lower case), surrounding white space stripped. Every other form (a fraction, an exponent, a sign,
+    `_`, non-ASCII digits, nan/inf, another unit, an over-long number) is a PermuteError naming `--time`, never an exception of
+    another kind: `\\d` and int() took other scripts' digits, and a 5000-digit number raised ValueError."""
+    m = re.fullmatch(r"([0-9]{1,%d})([smh]?)" % TIME_DIGITS, text.strip())
     if not m:
         raise PermuteError(f"--time {text!r}: expected a number of seconds, or 90s, 30m, 2h")
     return int(m.group(1)) * {"": 1, "s": 1, "m": 60, "h": 3600}[m.group(2)]

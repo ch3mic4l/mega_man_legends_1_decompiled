@@ -2079,16 +2079,35 @@ def accepted_clause(text, key, subject, coder=None):
 
 
 UNTIL_CHANGED_RE = re.compile(r"\buntil (?:it |the (?:cause|subject) )?chang(?:ed|es)\b", re.I)
-FOR_HOURS_RE = re.compile(r"\bfor (\d+(?:\.\d+)?) ?h(?:ours?)?\b", re.I)
+# `for <token> h|hour|hours`, the token anything with a digit of any script (or nan/inf), so parse_hours sees, and refuses, the
+# forms a plain `\d+` pattern took silently (non-ASCII digits, 5000 digits -> float inf) or skipped (1e9, nan); prose without a
+# digit ("for each hour") is no time.
+FOR_HOURS_RE = re.compile(r"\bfor ([+-]?(?:nan|inf(?:inity)?)|[^\s\d]*\d\S*?) ?h(?:ours?)?\b", re.I)
+HOURS_RE = re.compile(r"[0-9]{1,6}(?:\.[0-9]{1,6})?")   # ASCII only, bounded before float(): at most 999999.999999 h
+
+
+def parse_hours(text):
+    """A disposition's stated hours (m7-parsercorpus1; corpus tests/data/foreign_syntax.yaml). The one accepted form: 1 to 6 ASCII
+    digits, optionally `.` and 1 to 6 more. Returns (hours, None), or (None, reason) for every other form: empty text, a leading
+    or trailing `.`, an exponent, nan/inf, a sign, `_`, non-ASCII digits, inner or surrounding spaces, more digits."""
+    if not text:
+        return None, "no time"
+    if not HOURS_RE.fullmatch(text):
+        return None, f"unparsed {text[:40]!r} (not a decimal of at most 6.6 digits)"
+    return float(text), None
 
 
 def acceptance_hours(text):
     """The time a disposition states for itself (m7-slwake1): `ACCEPTED until changed` -> inf (muted until the cause changes or the
-    alert clears), `ACCEPTED for 12h` -> 12.0; None -> the configured accepted_realert_hours."""
+    alert clears), `ACCEPTED for 12h` -> 12.0; None -> the configured accepted_realert_hours, also for a stated time parse_hours
+    refuses (fail closed: a refused time never mutes longer than the configured default; m7-parsercorpus1)."""
     if UNTIL_CHANGED_RE.search(text):
         return math.inf
     m = FOR_HOURS_RE.search(text)
-    return float(m.group(1)) if m else None
+    if not m:
+        return None
+    hours, _why = parse_hours(m.group(1))
+    return hours
 
 
 def accepted_alerts(store, alerts, figures, now, hours):

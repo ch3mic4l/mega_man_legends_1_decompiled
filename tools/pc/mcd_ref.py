@@ -395,7 +395,10 @@ SIGNATURE = {"format": "", "fresh": "", "find": "s", "first": "s", "next": "", "
 def parse_number(text):
     if not NUMBER.match(text):
         raise ValueError(f"bad number {text[:40]!r}")
-    n = int(text, 16 if text[:2] in ("0x", "0X") else 10)
+    try:
+        n = int(text, 16 if text[:2] in ("0x", "0X") else 10)
+    except ValueError:  # only past Python's 4300-digit limit, far past 0xFFFFFFFF (m7-parsercorpus1)
+        raise ValueError(f"number {text[:40]!r} is past 0xFFFFFFFF") from None
     if n > 0xFFFFFFFF:
         raise ValueError(f"number {text[:40]!r} is past 0xFFFFFFFF")
     return n
