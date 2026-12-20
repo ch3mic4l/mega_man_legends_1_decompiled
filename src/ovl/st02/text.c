@@ -29,11 +29,11 @@ void Stg_particle_emitter_step(StgRec *);
 
 void Stg_particle_fade_step(StgRec *);
 
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 
-void Pool_release_small_effect(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
 
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 
 extern u8 St02_pool_20_handler_rows[];
 extern u8 St02_pool_40_handler_rows[];
@@ -90,7 +90,7 @@ void Stg_entry_setup(void) {
     Map_overlay_select_stage_row(0);
 }
 
-void Sce_flag_set(u32 arg0);
+void Sce_flag_set(u32 n);
 extern u8 D_800989FC;
 
 /* Calls Sce_flag_set(0x600), then adds 1 to the byte D_800989FC. */
@@ -102,8 +102,8 @@ void St02_set_scene_flag_600(void) {
     *entry_flag += 1;
 }
 
-s32 Sce_flag_test(u32 arg0);
-void Scene_start_transition(s32 arg0);
+s32 Sce_flag_test(u32 flag);
+void Scene_start_transition(s32 mode);
 void St02_set_scene_flag_600(void);
 extern u8 St02_scene_flag_transition_rows[];
 
@@ -1125,7 +1125,7 @@ void Stg_scene_start_actor_with_fill(StgHdlRec *scene) {
 }
 
 void Camera_init_scene_motion(s32, s32, s32);
-u8 *Scene_spawn_record(u8 *arg0);
+u8 *Scene_spawn_record(u8 *spawn_record);
 u8 *Pool_take_classC0_object(void);
 extern u32 D_800BC7F0;
 extern u32 St02_start_scene_camera_commands[];
@@ -1372,7 +1372,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
 }
 #endif
 
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
 
 /* Table_lookup_entry_stage(rec, NULL); the words at 0x158 = 0x02000200, 0x15C = 0x21080200 and 0x78 = 0; Actor_anim_select_yaw_pose(rec, 0, 0); f08++. */
 void St02_init_scaled_object_anim_0(StgRec *rec) {
@@ -1687,8 +1687,8 @@ void St02_init_actor_rotation_and_scale(StgRec *rec) {
     St02_scene_reload_entry_on_key_change(rec);
 }
 
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 
 /* State 1 of St02_animated_actor_frame_handlers (Stg_animated_actor_frame_update), also run by St02_init_actor_rotation_and_scale: when the key
  * byte f0C differs from the last one seen (f0D), looks its entry up again (Table_lookup_entry_stage(rec, &f0C)) and restarts
@@ -1721,8 +1721,8 @@ void Stg_animated_actor_frame_update(ObjHdr *obj) {
     Actor_pose_build_yxz((u8 *)rec);
 }
 
-void Model_rows_copy_with_delta(u32 arg0, u32 arg1, s32 arg2);
-s32 Math_pack_divmod_scaled(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
+void Model_rows_copy_with_delta(u32 model_addr, u32 keys, s32 delta);
+s32 Math_pack_divmod_scaled(u32 value, s32 remainder_scale, s32 quotient_scale, u32 divisor);
 extern u32 St02_sequence_a_scripts[];
 extern volatile u32 St02_sequence_a_cursor; /* a stored address (u32 slot); matching: volatile keeps the original reload and scheduling (without it three functions change 12-13 lines each and shrink from 116 to 108 bytes) */
 extern u16 St02_sequence_a_tick_count;
@@ -1807,7 +1807,7 @@ extern u32 St02_sequence_a_trigger_cursor;
 extern s32 Scene_script_second_selector_frames;
 void Stg_start_sequence_a(StgRec *, s32);
 extern u32 St02_sequence_b_trigger_cursor;
-void Stg_start_sequence_b(StgRec *arg0, s32 arg1);
+void Stg_start_sequence_b(StgRec *rec, s32 sequence_index);
 void Stg_step_sequences_ab(StgRec *);
 /* Two trigger tables of 6-byte entries (halfwords f0, f2, f4) with cursors St02_sequence_a_trigger_cursor and
  * St02_sequence_b_trigger_cursor: when the entry's first byte is not 0xFF and its f0 equals the halfword at
@@ -2121,7 +2121,7 @@ void Stg_step_sequences_cd(StgRec *rec) {
 extern u32 St02_sequence_c_trigger_cursor;
 void Stg_start_sequence_c(StgRec *, s32);
 extern u32 St02_sequence_d_trigger_cursor;
-void Stg_start_sequence_d(StgRec *arg0, s32 arg1);
+void Stg_start_sequence_d(StgRec *rec, s32 sequence_index);
 void Stg_step_sequences_cd(StgRec *);
 /* Same two-table trigger as Stg_step_sequence_triggers_ab with cursors St02_sequence_c_trigger_cursor (calls Stg_start_sequence_c(rec, f4))
  * and St02_sequence_d_trigger_cursor (calls Stg_start_sequence_d(rec, f4)); each advances by 6 when its entry matches (first
