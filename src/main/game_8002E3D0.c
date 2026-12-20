@@ -270,7 +270,7 @@ PS1_LAYOUT(SpawnRec, 0x14);
 
 /* The common head of every spawned record. */
 typedef struct {
-    u8 f00;
+    u8 flag;
     u8 f01;
     u16 f02;
     u16 f04;
@@ -297,15 +297,15 @@ PS1_LAYOUT(SpawnActor, 0x64);
 /* An object of class 0x80, 0xC0 or 0xE0, as far as a spawn fills it. */
 typedef struct {
     SpawnHead head;
-    StgPos f14;
-    s16 f1C, f1E, f20, pad22;
+    StgPos pos;
+    s16 x, y, z, pad22;
     u8 pad24[0x14];
-    StgPos f38;
+    StgPos spawn_pos;
 } SpawnObject;
 PS1_LAYOUT(SpawnObject, 0x40);
 
 static inline void Spawn_head(SpawnHead *head, SpawnRec *entry) {
-    head->f00 = entry->flag;
+    head->flag = entry->flag;
     head->f02 = entry->h2.h;
     head->f04 = entry->h4;
     head->f0C = entry->w8;
@@ -322,10 +322,10 @@ static inline void Spawn_pose(SpawnActor *actor, SpawnRec *entry) {
 }
 
 static inline void Spawn_place(SpawnObject *object, SpawnRec *entry) {
-    object->f38 = entry->pos;
-    object->f1C = entry->pos.x;
-    object->f1E = entry->pos.y;
-    object->f20 = entry->pos.z;
+    object->spawn_pos = entry->pos;
+    object->x = entry->pos.x;
+    object->y = entry->pos.y;
+    object->z = entry->pos.z;
 }
 
 /* Creates a record for each entry of a stage's spawn list. Players are only placed when `place` is set. The support car (class 0x60, selector
@@ -388,7 +388,7 @@ void Stage_spawn_entry_list(u8 *list, s32 place) {
             object = (SpawnObject *)Pool_take_classC0_object();
             if (object != NULL) {
                 Spawn_head(&object->head, entry);
-                object->f14 = entry->pos;
+                object->pos = entry->pos;
             }
             break;
         case 0xE0:
