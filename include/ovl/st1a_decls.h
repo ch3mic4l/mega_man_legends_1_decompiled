@@ -164,15 +164,15 @@ typedef struct {
 PS1_LAYOUT(StgFoeSub, 0x7C);
 /* The sub-record at 0x440 of the record, the part the hit handler uses (PS1-layout: offsets from 0x440 in the comments). */
 typedef struct {
-    u16 f00;         /* 0x00, flag bits */
+    u16 flags;         /* 0x00, flag bits */
     u8 pad02[0x8];
-    u16 fA;          /* 0x0A */
+    u16 flinch_damage;          /* 0x0A */
     u8 pad0C[0xC];
-    u32 f18;         /* 0x18 */
+    u32 hit_word;         /* 0x18 */
     u8 pad1C[0x58];
-    u32 f74;         /* 0x74, address of the next s32 threshold */
-    s16 f78;         /* 0x78 */
-    s16 f7A;         /* 0x7A */
+    u32 threshold_cursor;         /* 0x74, address of the next s32 threshold */
+    s16 cue_hold;         /* 0x78 */
+    s16 cue_priority;         /* 0x7A */
 } StgHitSub;
 PS1_LAYOUT(StgHitSub, 0x7C);
 /* The sub-record at 0x440 of the record (PS1-layout: offsets from 0x440 in the comments). */

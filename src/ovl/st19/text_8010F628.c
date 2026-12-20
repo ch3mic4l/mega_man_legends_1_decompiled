@@ -615,14 +615,14 @@ void Table_lookup_entry_stage(u8 *, u8 *);
 
 /* A 0x10-byte entry of the table at St19_scene_model_transforms (PS1-layout: offsets in the comments). */
 typedef struct {
-    u16 f00;        /* 0x00 */
-    u16 f02;        /* 0x02 */
-    u16 f04;        /* 0x04 */
-    s16 f06;        /* 0x06, scale */
-    u16 f08;        /* 0x08 */
-    u16 f0A;        /* 0x0A */
-    u16 f0C;        /* 0x0C */
-    u8 f0E[2];      /* 0x0E */
+    u16 x;        /* 0x00 */
+    u16 y;        /* 0x02 */
+    u16 z;        /* 0x04 */
+    s16 scale;        /* 0x06, scale */
+    u16 rot_x;        /* 0x08 */
+    u16 rot_y;        /* 0x0A */
+    u16 rot_z;        /* 0x0C */
+    u8 entry_key[2];      /* 0x0E */
 } StgSpawnEnt;
 PS1_LAYOUT(StgSpawnEnt, 0x10);
 extern StgSpawnEnt St19_scene_model_transforms[];
@@ -645,22 +645,22 @@ void St19_init_table_model(StgRec *rec) {
     rec->f0E = 0;
     rec->f0F = 0;
     entry = &St19_scene_model_transforms[rec->f0C];
-    rotation.vx = entry->f08;
+    rotation.vx = entry->rot_x;
     matrix = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout */
-    rotation.vy = entry->f0A;
-    rotation.vz = entry->f0C;
+    rotation.vy = entry->rot_y;
+    rotation.vz = entry->rot_z;
     RotMatrixYXZ(&rotation, matrix);
-    scale = entry->f06;
+    scale = entry->scale;
     scale_axes.vy = scale;
     scale_axes.vz = scale;
     scale_axes.vx = scale;
     ScaleMatrix(matrix, &scale_axes);
-    rec->f38.x = entry->f00;
-    rec->f38.y = entry->f02;
-    rec->f38.z = entry->f04;
+    rec->f38.x = entry->x;
+    rec->f38.y = entry->y;
+    rec->f38.z = entry->z;
     rec->f40 = 0x808080;
     rec->f02 = 0x16;
-    Table_lookup_entry_stage((u8 *)rec, entry->f0E);
+    Table_lookup_entry_stage((u8 *)rec, entry->entry_key);
     rec->f02 = 0x1B;
 }
 

@@ -1879,3 +1879,14 @@ views; the type and comment lines; and the FAKEMATCH body.
 | `StgSubBC.f0` | `flags` (was `f0`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr5:16); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80123C00.c` |
 | `StgSubBC.f4` | `countdown` (was `f4`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr5:16); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_8011C870.c`, `src/ovl/st1a/text_80123C00.c` |
 | `StgSubBC.f34` | `parent` (was `f34`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr5:16); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_8011C870.c`, `src/ovl/st1a/text_80123C00.c` |
+
+### m7-frenb4 r1 (row X)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgHitSub.f00` | `flags` (was `f00`) | field | `.team/m7-renameplan1fix1-r1-report.md` row X (F+§3a); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80117BCC.c` |
+| `StgHitSub.fA` | `flinch_damage` (was `fA`) | field | `.team/m7-renameplan1fix1-r1-report.md` row X (F+§3a); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80117BCC.c` |
+| `StgHitSub.f18` | `hit_word` (was `f18`) | field | `.team/m7-renameplan1fix1-r1-report.md` row X (F+§3a); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80117BCC.c` |
+| `StgHitSub.f74` | `threshold_cursor` (was `f74`) | field | `.team/m7-renameplan1fix1-r1-report.md` row X (F+§3a); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80117BCC.c` |
+| `StgHitSub.f78` | `cue_hold` (was `f78`) | field | `.team/m7-renameplan1fix1-r1-report.md` row X (F+§3a); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80117BCC.c` |
+| `StgHitSub.f7A` | `cue_priority` (was `f7A`) | field | `.team/m7-renameplan1fix1-r1-report.md` row X (F+§3a); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80117BCC.c` |

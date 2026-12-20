@@ -2338,7 +2338,7 @@ s32 St1a_foe_apply_hit_damage(StgRec *rec) {
             rec->f6E = rec->f6E - damage;
             if (rec->f6E <= 0) {
                 if (Player_disable_hits_if_alive() != 0) {
-                    hit->f00 &= 0xFFF3;
+                    hit->flags &= 0xFFF3;
                     rec->fB2 = 0;
                     rec->f6E = 0;
                     damage = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[9]; /* PS1-layout: entry of the table, byte +9 */
@@ -2346,43 +2346,43 @@ s32 St1a_foe_apply_hit_damage(StgRec *rec) {
                     rec->f6E = 1;
                 }
             }
-            under_threshold = hit->f7A;
-            if (hit->f7A < 0) {
-                if (rec->f6E < *PS1_P(s32, hit->f74)) {
-                    hit->f7A = 0;
-                    hit->f78 = 0x3C;
-                    hit->f74 += 4;
+            under_threshold = hit->cue_priority;
+            if (hit->cue_priority < 0) {
+                if (rec->f6E < *PS1_P(s32, hit->threshold_cursor)) {
+                    hit->cue_priority = 0;
+                    hit->cue_hold = 0x3C;
+                    hit->threshold_cursor += 4;
                     Sound_queue_command_at(0x1E1, &rec->pos);
                 }
-                under_threshold = hit->f7A < 3;
+                under_threshold = hit->cue_priority < 3;
             } else {
                 under_threshold = under_threshold < 3;
             }
             if (under_threshold != 0) {
-                if (rec->f6E < (rec->fB0 / 10) * 7 && !(hit->f00 & 0x800)) {
-                    hit->f7A = 3;
-                    hit->f78 = 0x3C;
-                    hit->f00 |= 0x800;
+                if (rec->f6E < (rec->fB0 / 10) * 7 && !(hit->flags & 0x800)) {
+                    hit->cue_priority = 3;
+                    hit->cue_hold = 0x3C;
+                    hit->flags |= 0x800;
                     Sound_queue_command_at(0x1E5, &rec->pos);
-                } else if (rec->f6E < (rec->fB0 / 10) * 5 && !(hit->f00 & 0x1000)) {
-                    hit->f7A = 3;
-                    hit->f78 = 0x3C;
-                    hit->f00 |= 0x1000;
+                } else if (rec->f6E < (rec->fB0 / 10) * 5 && !(hit->flags & 0x1000)) {
+                    hit->cue_priority = 3;
+                    hit->cue_hold = 0x3C;
+                    hit->flags |= 0x1000;
                     Sound_queue_command_at(0x1E6, &rec->pos);
-                } else if (rec->f6E < (rec->fB0 / 10) * 2 && !(hit->f00 & 0x2000)) {
-                    hit->f7A = 3;
-                    hit->f78 = 0x3C;
-                    hit->f00 |= 0x2000;
+                } else if (rec->f6E < (rec->fB0 / 10) * 2 && !(hit->flags & 0x2000)) {
+                    hit->cue_priority = 3;
+                    hit->cue_hold = 0x3C;
+                    hit->flags |= 0x2000;
                     Sound_queue_command_at(0x1E7, &rec->pos);
                 }
             }
             /* NEEDED (formlint): caching fA changes 7 lines, 868 -> 872 B. */
-            if (hit->f00 & 8) {
-                hit->fA = hit->fA + damage;
+            if (hit->flags & 8) {
+                hit->flinch_damage = hit->flinch_damage + damage;
                 /* NEEDED (formlint): signed fA comparison; dropping its cast changes 5 lines. */
-                if ((hit->f18 & 0x20000000) || (s16)hit->fA >= (s32)PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[9]) { /* PS1-layout */
+                if ((hit->hit_word & 0x20000000) || (s16)hit->flinch_damage >= (s32)PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[9]) { /* PS1-layout */
                     Sound_queue_command_at(0xA2, &rec->pos);
-                    hit->fA = 0;
+                    hit->flinch_damage = 0;
                 }
             } else {
                 Sound_queue_command_at(0xA0, &rec->pos);

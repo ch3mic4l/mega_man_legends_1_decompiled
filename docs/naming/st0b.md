@@ -1136,3 +1136,13 @@ survey does not establish that broader cross-file typing work is exhausted.
 |---|---|---|---|
 | `StgMultipartComponent.f04` | `angle` (was `f04`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0b (st0b+45–46); sites: `src/ovl/st0b/text_80101270.c` |
 | `StgMultipartComponent.f06` | `turn` (was `f06`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0b (st0b+45–46); sites: `src/ovl/st0b/text_80101270.c` |
+
+### m7-frenb4 r1 (row X)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgSpawnEnt.f0` | `variant` (was `f0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row X (F+188); sites: `src/ovl/st0b/text_80116A88.c` |
+| `StgSpawnEnt.f4` | `top_speed` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row X (F+188); sites: `src/ovl/st0b/text_80116A88.c` |
+| `StgSpawnEnt.f5` | `distance` (was `f5`) | field | `.team/m7-renameplan1fix1-r1-report.md` row X (F+188); sites: `src/ovl/st0b/text_80116A88.c` |
+| `StgSpawnEnt.f6` | `turn_flags` (was `f6`) | field | `.team/m7-renameplan1fix1-r1-report.md` row X (F+188); sites: `src/ovl/st0b/text_80116A88.c` |
+| `StgSpawnEnt.f7` | `rise_delay` (was `f7`) | field | `.team/m7-renameplan1fix1-r1-report.md` row X (F+188); sites: `src/ovl/st0b/text_80116A88.c` |

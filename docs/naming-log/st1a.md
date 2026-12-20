@@ -1446,3 +1446,7 @@ Field rename batch 4, row h1D of the approved plans (`.team/m7-renameplan1fix1-r
 ## m7-frenb4 r1 (row hMG)
 
 Field rename batch 4, row hMG of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 22 member(s) of `StgEffObj`, `StgFoeSub`, `StgSub440`, `StgSubBC` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st1a.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row X)
+
+Field rename batch 4, row X of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 6 member(s) of `StgHitSub` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st1a.md`). No PS1 byte changes.

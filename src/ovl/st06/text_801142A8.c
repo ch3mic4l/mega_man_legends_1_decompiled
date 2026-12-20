@@ -190,9 +190,9 @@ void St06_play_scene_actor_last_anim(StgRec *r) {
 }
 
 typedef struct StgTrig {
-    u8 f0;  /* 0x0: D_800C4C51 value to match, 0xFF ends the table */
+    u8 selector;  /* 0x0: D_800C4C51 value to match, 0xFF ends the table */
     u8 f1;
-    s16 f2; /* 0x2: D_800C4C58 value to match */
+    s16 frame; /* 0x2: D_800C4C58 value to match */
 } StgTrig;
 PS1_LAYOUT(StgTrig, 4);
 
@@ -203,9 +203,9 @@ extern StgTrig St06_actor_scene_triggers[];
  * of the actor field fFC between 1 and 0xB. */
 void St06_step_actor_scene_trigger(StgRec *actor) {
     StgTrig *trigger = &St06_actor_scene_triggers[actor->f0D];
-    u32 selector = trigger->f0;
+    u32 selector = trigger->selector;
 
-    if (selector != 0xFF && D_800C4C51 == selector && D_800C4C58 == trigger->f2) {
+    if (selector != 0xFF && D_800C4C51 == selector && D_800C4C58 == trigger->frame) {
         actor->f0D++;
         actor->f0F = 0;
         actor->f0E = (s8)actor->f0E == 0;
