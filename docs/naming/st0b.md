@@ -1129,3 +1129,10 @@ survey does not establish that broader cross-file typing work is exhausted.
 | `StgWalkerActorTail.f384` | `count` (was `f384`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:194); sites: `src/ovl/st0b/text_80101270.c` |
 | `StgWalkerActorTail.f386` | `timer` (was `f386`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:195); sites: `src/ovl/st0b/text_80101270.c` |
 | `StgWalkerActorTail.f3E4` | `ticks` (was `f3E4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:196); sites: `src/ovl/st0b/text_80101270.c` |
+
+### m7-frenb3 r1 (row 0b)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgMultipartComponent.f04` | `angle` (was `f04`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0b (st0b+45–46); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgMultipartComponent.f06` | `turn` (was `f06`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0b (st0b+45–46); sites: `src/ovl/st0b/text_80101270.c` |

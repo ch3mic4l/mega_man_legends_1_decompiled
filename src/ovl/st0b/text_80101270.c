@@ -2084,7 +2084,7 @@ typedef struct {
 typedef struct {
     u8 index;
     u8 gap1[3];
-    u16 f04, f06;
+    u16 angle, turn;
 } StgMultipartComponent;
 typedef struct {
     u16 flags, random, count, timer;
@@ -2192,9 +2192,9 @@ void Stg_update_multi_part_actor(StgRec *obj) {
         /* both (u8) casts needed (formlint: without the first 31 differing lines, without the second 13, 2084 B each) */
         if (actor->prev_anim_id != (u8)actor->anim_id) Actor_anim_select_no_yaw_pose((u8 *)actor, (u8)actor->anim_id, 0);
         else Actor_anim_step_pose((StgRec *)actor);
-        y = tail->components[0].f04;
+        y = tail->components[0].angle;
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x16A)) = y;
-        y = tail->components[1].f04;
+        y = tail->components[1].angle;
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x162)) = y;
         Actor_pose_build_yaw((u8 *)actor);
     } else {
