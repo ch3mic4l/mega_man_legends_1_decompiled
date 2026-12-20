@@ -140,3 +140,9 @@ Retype row P2 of `.team/m7-renameplan2-r1-report.md` (the StgTabRec split): `St1
 ## m7-frenb2 r1 (row hFADE)
 
 Field rename batch 2, row hFADE of the approved plans (`.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 6 member(s) of `St1bFade`, `St1bRoute` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at f862e5fa6e; name rows in `docs/naming/st1b.md`). No PS1 byte changes.
+
+## m7-frenb2 r1 (carried, row hFADE)
+
+renameplan2 review P3 #2 (from hdr3:215): the comments of `Stg_tile_cube_flatten` and `Stg_tile_cube_restore` called the bytes at
+1, 3, 5 and 7 of each 0xC-byte row "colour bytes"; they are the v bytes of the UV rows (`St1bFade.uv_rows`) that the `*_v_offsets` tables
+shift. Comments corrected; no code change.

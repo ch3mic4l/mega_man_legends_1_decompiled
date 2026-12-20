@@ -514,8 +514,8 @@ void Stg_tile_cube_wait_event_set(StgRec *obj) {
     }
 }
 
-/* Fades the colour bytes of four 0xC-byte vertex records back up by the table and spins the matrix; steps the counter down.
- * Slot 2 of the tile cube's handler table St1b_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
+/* Adds the v offset tables to the v bytes of the four 0xC-byte UV rows at uv_rows and spins the matrix; steps flatten_step down.
+ * Slot 2 of the tile cube's handler table St1b_tile_cube_handlers: flattens the cube over 24 frames (Y scale flatten_step/24) while sliding its texture rows. */
 void Stg_tile_cube_flatten(StgRec *obj) {
     s32 i;
     s32 k;
@@ -540,7 +540,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         k = 0;
         off = 0;
         do {
-            /* PS1-layout: q is a 0xC-byte vertex record; its colour bytes sit at 1, 3, 5 and 7 */
+            /* PS1-layout: q is a 0xC-byte UV row; its v bytes sit at 1, 3, 5 and 7 */
             q = PS1_P(u8, ((St1bFade *)obj)->uv_rows) + off;
             q[1] = q[1] + St1b_tile_vertex_0_v_offsets[k];
             i++;
@@ -567,7 +567,7 @@ void Stg_tile_cube_wait_event_clear(StgRec *obj) {
     }
 }
 
-/* Fades the colour bytes of four 0xC-byte vertex records by the table and spins the matrix; marks done after 0x18 steps.
+/* Takes the v offset tables back off the v bytes of the four 0xC-byte UV rows at uv_rows and spins the matrix; done after 0x18 steps.
  * Slot 4 of the tile cube's handler table St1b_tile_cube_handlers: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
 void Stg_tile_cube_restore(StgRec *obj) {
     s32 i;
@@ -593,7 +593,7 @@ void Stg_tile_cube_restore(StgRec *obj) {
         k = 0;
         off = 0;
         do {
-            /* PS1-layout: q is a 0xC-byte vertex record; its colour bytes sit at 1, 3, 5 and 7 */
+            /* PS1-layout: q is a 0xC-byte UV row; its v bytes sit at 1, 3, 5 and 7 */
             q = PS1_P(u8, ((St1bFade *)obj)->uv_rows) + off;
             q[1] = q[1] - St1b_tile_vertex_0_v_offsets[k];
             i++;
