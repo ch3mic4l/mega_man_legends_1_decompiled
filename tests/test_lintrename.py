@@ -489,9 +489,44 @@ def test_rangebase_resolves_each_git_revision_form_to_the_full_sha(repo):
     assert lint_accepted.RangeBase(str(repo), "HEAD").sha == head
 
 
-@pytest.mark.parametrize("form", ["no-such-ref", "HEAD^{tree}", "HEAD:src/ovl/st05/text.c", "HEAD~9", ""])
-def test_rangebase_refuses_any_other_revision(repo, form):
-    """Refused forms: an unknown name, a tree (<rev>^{tree}), a blob (<rev>:<path>), a revision past the root, an empty string."""
+@pytest.mark.parametrize("form", ["base", "base12", "basebranch", "refs/heads/basebranch", "v1.0-tag", "HEAD~1", "HEAD~",
+                                  "HEAD^", "HEAD^1", "HEAD~1^0", "HEAD^^~0"])
+def test_rangebase_each_accepted_form_passes_the_syntax_check(repo, form):
+    """m7-lintrename1fix1 contract row (e), one case per accepted family: full and abbreviated <sha1>, a branch name, a full
+    refs/ path, a tag name (with `.` and `-`), <rev>~<n>, <rev>~, <rev>^, <rev>^<n>, and chained suffixes; each resolves to the
+    base's full sha."""
+    repo, base = repo
+    commit(repo, named(), "[sym] st05: name it")
+    run(repo, "git", "branch", "-f", "basebranch", base)
+    run(repo, "git", "tag", "-f", "v1.0-tag", base)
+    text = {"base": base, "base12": base[:12]}.get(form, form)
+    lint_accepted.revision_syntax(text)
+    assert lint_accepted.RangeBase(str(repo), text).sha == base, form
+
+
+@pytest.mark.parametrize("form,why", [
+    ("HEAD@{0}", "reflog selector"), ("basebranch@{1}", "reflog selector"), ("@{-1}", "reflog selector"),
+    ("@{upstream}", "reflog selector"),
+    ("HEAD^{commit}", "explicit peeling"), ("HEAD^{}", "explicit peeling"), ("HEAD^{tree}", "explicit peeling"),
+    ("HEAD^{/name}", "explicit peeling"), ("HEAD^{commit}^{commit}", "explicit peeling"),
+    ("HEAD:src/ovl/st05/text.c", "path or message search"), (":/name it", "path or message search"),
+    ("HEAD~1..HEAD", "range or exclusion"), ("^HEAD", "range or exclusion"),
+    ("", "empty revision"), ("@", "unsupported revision syntax"), ("-HEAD", "unsupported revision syntax"),
+    ("refs//heads", "unsupported revision syntax"), ("x.lock", "unsupported revision syntax"),
+    ("HEAD~x", "unsupported revision syntax"), ("HEAD weird", "unsupported revision syntax"),
+])
+def test_rangebase_refuses_each_unsupported_form_before_git(repo, monkeypatch, form, why):
+    """Refused families, each with its named error, raised before any git command runs (git itself would resolve the reflog and
+    peel forms to the tip: the review's HEAD@{0}^{commit} and HEAD^{commit}^{commit})."""
+    repo, _ = repo
+    monkeypatch.setattr(lint_accepted, "_git", lambda *a, **k: pytest.fail(f"git called for {form!r}"))
+    with pytest.raises(lint_accepted.LoadError, match=why):
+        lint_accepted.RangeBase(str(repo), form)
+
+
+@pytest.mark.parametrize("form", ["no-such-ref", "HEAD~9", "deadbeef"])
+def test_rangebase_refuses_a_well_formed_revision_git_cannot_resolve(repo, form):
+    """Well-formed but no commit: an unknown name, a revision past the root, an abbreviated sha that names nothing."""
     repo, _ = repo
     with pytest.raises(lint_accepted.LoadError, match="not a commit"):
         lint_accepted.RangeBase(str(repo), form)

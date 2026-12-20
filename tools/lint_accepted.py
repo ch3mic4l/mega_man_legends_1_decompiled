@@ -752,6 +752,37 @@ class Baseline:
         return out
 
 
+# The git revision forms a range base may be given as (m7-lintrename1fix1, review P2 of m7-lintrename1; gitrevisions(7)), checked
+# BEFORE git sees the text: a <sha1> (full or abbreviated, 4-40 hex digits), a <refname> (HEAD, a branch or tag name, refs/...
+# paths), then any run of the ancestry suffixes <rev>~[<n>] and parent suffixes <rev>^[<n>]. Every other form is refused with a
+# named LoadError, never handed to git: a reflog selector (<refname>@{<n>}, @{-<n>}, @{upstream}, any `@{`), an explicit
+# peel (<rev>^{<type>}, <rev>^{}, <rev>^{/<text>}), a path (<rev>:<path>), a message search (:/<text>), a range (`..`, `...`, a
+# `^<rev>` exclusion), an empty text and anything else. A refname here is the conservative subset of git-check-ref-format(1):
+# components of [A-Za-z0-9_.-] (no leading `.` or `-`, no `..`, no `.lock` end) joined by single `/`; a name with other
+# characters (an `@` included) is refused although git might accept it (fail closed).
+_REV_SHA = r"[0-9a-f]{4,40}"
+_REV_COMPONENT = r"(?!\.)(?!-)[A-Za-z0-9_.-]+(?<!\.lock)"
+_REV_REFNAME = rf"{_REV_COMPONENT}(?:/{_REV_COMPONENT})*"
+_REV_SUFFIX = r"(?:~[0-9]*|\^[0-9]*)"
+REVISION_RE = re.compile(rf"(?:{_REV_SHA}|{_REV_REFNAME}){_REV_SUFFIX}*")
+
+
+def revision_syntax(rev):
+    """Raise LoadError naming the refused family unless `rev` is one of REVISION_RE's accepted forms (see above)."""
+    if not isinstance(rev, str) or not rev:
+        raise LoadError(f"range base {rev!r}: empty revision (unsupported revision syntax)")
+    if "@{" in rev:
+        raise LoadError(f"range base {rev}: reflog selector `@{{...}}` refused (unsupported revision syntax)")
+    if "^{" in rev:
+        raise LoadError(f"range base {rev}: explicit peeling `^{{...}}` refused (unsupported revision syntax)")
+    if ":" in rev:
+        raise LoadError(f"range base {rev}: a path or message search (`:`) refused (unsupported revision syntax)")
+    if ".." in rev or rev.startswith("^"):
+        raise LoadError(f"range base {rev}: a revision range or exclusion refused (unsupported revision syntax)")
+    if not REVISION_RE.fullmatch(rev):
+        raise LoadError(f"range base {rev}: unsupported revision syntax (a sha, a refname, then ~N/^N suffixes only)")
+
+
 class RangeBase:
     """The findings a range lint's comparison base already had (m7-lintrename1): `Baseline.match`'s second source, after the
     baseline files. A finding at HEAD on a function whose history walk reaches the range base `sha` is inherited when the same tool
@@ -770,6 +801,7 @@ class RangeBase:
 
     def __init__(self, root, rev):
         self.root = root
+        revision_syntax(rev)
         sha = (_git(root, "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}") or "").strip()
         if not re.fullmatch(r"[0-9a-f]{40}", sha):
             raise LoadError(f"range base {rev}: not a commit")
