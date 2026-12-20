@@ -464,7 +464,7 @@ extern s16 Fade_timer;
  * the position pair at 0x36C). */
 typedef struct {
     u8 pad0[0x4];
-    s16 f4;         /* 0x04 (StgRec sub.f4) */
+    s16 countdown;         /* 0x04 (StgRec sub.f4) */
     u8 pad6[0x1E];
     StgPos pos;     /* 0x24 (StgRec f36C) */
 } St10Tail348;
@@ -500,7 +500,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
             obj->vel_x = 0x200;
             obj->f56 = 0xA8C;
             obj->f00 |= 2;
-            t->f4 = 0xB4;
+            t->countdown = 0xB4;
             ((StgMove *)obj)->pos = pl->pos;
             ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
             t->pos = ((StgMove *)obj)->pos2;
@@ -511,8 +511,8 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         }
         break;
     case 3:
-        t->f4--;
-        if (t->f4 == 0) {
+        t->countdown--;
+        if (t->countdown == 0) {
             obj->f09++;
         }
         /* fallthrough */
@@ -1181,7 +1181,7 @@ typedef struct {
     u8 pad0F[5];
     StgPos pos;
     u8 pad1C[0x28];
-    s16 f44, f46, f48;
+    s16 vel_x, vel_y, vel_z;
     u8 pad4A[0xA];
     SVECTOR initial_rotation;
     u8 pad5C[8];
@@ -1211,9 +1211,9 @@ void Stg_init_yass_scaled_actor(StgRec *record, u32 unused_z, u32 unused_f28) {
 
     actor->initial_rotation.vx = 0;
     actor->initial_rotation.vz = 0;
-    actor->f48 = 0;
-    actor->f46 = 0;
-    actor->f44 = 0;
+    actor->vel_z = 0;
+    actor->vel_y = 0;
+    actor->vel_x = 0;
     actor->f64 = 0x40;
     actor->f78 = 0;
     actor->f00 |= 6;

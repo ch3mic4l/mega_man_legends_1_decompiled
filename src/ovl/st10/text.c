@@ -922,13 +922,13 @@ s32 Bearing_turn_quadrant(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 typedef struct {
     u16 flags;      /* 0x00 */
     u8 pad2[0x2];
-    s16 f4;         /* 0x04 */
+    s16 puff_frame;         /* 0x04 */
     u8 pad6[0x2];
     s16 f8;         /* 0x08 (StgRec f350) */
     u8 padA[0xA];
-    u32 f14;        /* 0x14 (StgRec f35C, a word over f35C and f35E) */
+    u32 hit_word;        /* 0x14 (StgRec f35C, a word over f35C and f35E) */
     u8 pad18[0x1C];
-    s16 f34;        /* 0x34 (StgRec f37C) */
+    s16 drops;        /* 0x34 (StgRec f37C) */
     u8 pad36[0x2];
 } St10Tail348b;
 PS1_LAYOUT(St10Tail348b, 0x38);
@@ -954,9 +954,9 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
 
     switch (obj->state) {
     case 4:
-        if (!(t->f14 & 0x20000000)) {
-            if (t->f4 == St10_hopper_puff_frames[obj->f0B]) {
-                if (t->f34 < 3) {
+        if (!(t->hit_word & 0x20000000)) {
+            if (t->puff_frame == St10_hopper_puff_frames[obj->f0B]) {
+                if (t->drops < 3) {
                     i = 0;
                     do {
                         fx = (StgFx *)Pool_take_small_effect();
@@ -974,7 +974,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
                     obj->f0B = (obj->f0B + 1) & 3;
                 }
             }
-            t->f4 = (t->f4 + 1) & 0x3F;
+            t->puff_frame = (t->puff_frame + 1) & 0x3F;
         } else {
             r = Bearing_turn_quadrant(&obj->pos, (u8 *)t + 0x1C /* PS1-layout */, obj->f56, 0);
             if (r & 0xFFFF0000) {
@@ -995,7 +995,7 @@ enter_fall:
         obj->f110 = 7;
         obj->state++;
         t->f8 = 0;
-        t->f4 = 0;
+        t->puff_frame = 0;
         t->flags = (t->flags | 0x20) & 0xFFB3;
         obj->vel_x = 0x100;
         obj->vel_y = -0x300;
@@ -1015,8 +1015,8 @@ enter_fall:
                 if (!(t->flags & 0x40)) {
                     t->flags = t->flags | 0x40;
                     if (t->flags & 0x80) {
-                        if (t->f34 < 3) {
-                            t->f34 = t->f34 + 1;
+                        if (t->drops < 3) {
+                            t->drops = t->drops + 1;
                             Stage_pickup_drop_row(obj, &obj->pos, 1);
                         }
                     }
