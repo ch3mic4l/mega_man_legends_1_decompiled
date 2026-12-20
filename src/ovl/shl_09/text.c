@@ -33,8 +33,8 @@ void Shl09_dispatch_attached_state(StgFx *header) {
 }
 
 void Shl09_copy_attachment_position(StgRec *rec);
-s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
+s32 Sound_queue_command_at(s32 id, StgPos *at);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
 void Shl09_update_attachment_matrix(StgRec *);
 void Shl09_register_flying_collision(StgRec *rec);
 void Shl09_calculate_forward_step(s16 *out, s32 length);
