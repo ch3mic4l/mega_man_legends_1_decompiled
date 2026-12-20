@@ -326,15 +326,9 @@ FRENB1FIX1_ROWS = (
 FRENB1FIX2_RESTORED = {"bl-fakematch-ovl.st13-Stg_actor_chaser_frame_update-1": "ae69fac01ab9886d6b95c5178505ddff448147ab"}
 # m7-frenb2 r1: batch 2's field renames changed these bodies (rename-only; the prover cannot follow a unit-local record rename or a
 # line it re-reports); each row is the exact key at the lane4 revision below, the last rename row, where every body is the final one.
-# The fakematch -2 rows are the same keys with the text a range from the batch base f862e5fa6e prints (its shared-header note differs).
+# m7-frenb2fix1: its six fakematch history pins were dropped (a pin needs an inherited finding or a proved rename, [P20]/[P7]).
 FRENB2_BASE = "8e7662e5d8d4f6dcf9f1229494afa8017f75dbc4"
 FRENB2_ROWS = (
-    "bl-fakematch-ovl.st06-St06_spawn_actor_from_source-1",
-    "bl-fakematch-ovl.st06-St06_spawn_actor_from_source-2",
-    "bl-fakematch-ovl.st06-St06_spawn_actor_pair_from_sources-1",
-    "bl-fakematch-ovl.st06-St06_spawn_actor_pair_from_sources-2",
-    "bl-fakematch-ovl.st17-St17_init_random_drift_motion-1",
-    "bl-fakematch-ovl.st17-St17_init_random_drift_motion-2",
     "bl-devicelint-ovl.st06-Stg_homing_shot_init-1",
     "bl-devicelint-promotion-ovl.st06-St06_spawn_actor_pair_from_sources-1",
     "bl-devicelint-split-alias-ovl.st06-St06_spawn_actor_from_source-1",
