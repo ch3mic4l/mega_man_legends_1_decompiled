@@ -76,7 +76,7 @@ void Stg_dispatch_and_queue_contact(u8 *rec) {
     Hit_queue_target(rec);
 }
 
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
 void Shl_update_effect_contact(ShlFxRec *rec, s32 flags);
 s32 Sound_queue_command_at(s32 id, StgPos *pos);
 extern u8 Shl0b_collision_bounds[0xC];
@@ -161,7 +161,7 @@ void Shl_initialize_timed_effect(u8 *effect_ptr) {
     effect->f08 = 1;
 }
 
-s32 Map_cell_tile(s16 *arg0);
+s32 Map_cell_tile(s16 *point);
 s32 Contact_move_actor(u8 *rec);
 
 void Shl_spawn_ending_effect(u8 *rec);
@@ -217,7 +217,7 @@ void Shl_update_airborne_effect(u8 *effect_ptr) {
 }
 
 u16 Stage_trigger_test(u8 *rec);
-s32 Record_height_probe(u8 *arg0);
+s32 Record_height_probe(u8 *rec);
 
 /* Per-frame step of a grounded SHL effect: when the probe Contact_probe_and_damage finds no floor (0x7FFF) it spawns the
  * end effect and frees the record; otherwise it saves the previous motion (fix2 = fix, pos2 = pos), runs the
