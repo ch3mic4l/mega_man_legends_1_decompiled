@@ -1257,17 +1257,17 @@ void Stg_actor_release(StgRec *rec) {
 typedef struct {
     u16 flags;      /* 0x00 */
     u8 pad02[0xE];
-    u16 f10;        /* 0x10 */
+    u16 attr0;        /* 0x10 */
     u8 pad12[2];
-    s16 f14;        /* 0x14 */
+    s16 attr1;        /* 0x14 */
     u8 pad16[2];
     u16 vx;         /* 0x18 */
     u16 vy;         /* 0x1A */
     u16 vz;         /* 0x1C */
     u16 vw;         /* 0x1E */
-    u32 f20;        /* 0x20 */
+    u32 fx0;        /* 0x20 */
     u8 pad24[0xC];
-    u32 f30;        /* 0x30 */
+    u32 fx1;        /* 0x30 */
     u32 f34;        /* 0x34: the effect request at f30 is two words (Nearobj_append_single writes the second) */
 } StgGrp348;
 PS1_LAYOUT(StgGrp348, 0x38);
@@ -1321,15 +1321,15 @@ void Stg_ground_obj_run(ObjHdr *hdr) {
     Shadow_queue_actor((u8 *)obj, 0x80, 0x200, 0);
     if (grp->flags & 1) {
         *(SVECTOR *)((u8 *)grp + 0x18) = obj->f180[0]; /* PS1-layout: the vector vx..vw */
-        Nearobj_append_single((u8 *)grp + 0x18 /* PS1-layout: the vector vx..vw */, 0x6E, 0, 0x8000, obj->f01, (u8 *)grp + 0x20 /* PS1-layout: f20 and the word after it */, grp->f10 | 0x04880000, 0x800000, 0);
+        Nearobj_append_single((u8 *)grp + 0x18 /* PS1-layout: the vector vx..vw */, 0x6E, 0, 0x8000, obj->f01, (u8 *)grp + 0x20 /* PS1-layout: f20 and the word after it */, grp->attr0 | 0x04880000, 0x800000, 0);
         if (grp->flags & 2) {
             grp->vx += (rsin(obj->f56 + 0x800) * 100) >> 12;
             grp->vz += (rcos(obj->f56 + 0x800) * 100) >> 12;
-            Nearobj_append_single((u8 *)grp + 0x18 /* PS1-layout: the vector vx..vw */, 0x50, 0, 0x8000, obj->f01, (u8 *)grp + 0x30 /* PS1-layout: f30 and the word after it */, grp->f14 | 0x04880000, 0x800000, 0);
+            Nearobj_append_single((u8 *)grp + 0x18 /* PS1-layout: the vector vx..vw */, 0x50, 0, 0x8000, obj->f01, (u8 *)grp + 0x30 /* PS1-layout: f30 and the word after it */, grp->attr1 | 0x04880000, 0x800000, 0);
         }
     }
-    grp->f20 = 0;
-    grp->f30 = 0;
+    grp->fx0 = 0;
+    grp->fx1 = 0;
 }
 
 /* Initialiser: clears f54, f58, f64, f66 and f74/f75, sets bit 1 of f00 and f56 from f0C, calls Table_lookup_entry_stage, sets f158, f15A and f15C to

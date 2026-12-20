@@ -1922,3 +1922,12 @@ views; the type and comment lines; and the FAKEMATCH body.
 | `StgBurst.fF` | `shot_kind` (was `fF`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F192); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_8010C530.c` |
 | `StgBurstSub.f6A` | `spread_seed` (was `f6A`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F193); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_8010C530.c` |
 | `StgRec386.f386` | `flinch_damage` (was `f386`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F195); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_8010C530.c` |
+
+### m7-frenb4 r1 (row G)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgGrp348.f10` | `attr0` (was `f10`) | field | `.team/m7-renameplan1fix1-r1-report.md` row G (st1a:120); sites: `src/ovl/st1a/text_8010C530.c` |
+| `StgGrp348.f14` | `attr1` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row G (st1a:121); sites: `src/ovl/st1a/text_8010C530.c` |
+| `StgGrp348.f20` | `fx0` (was `f20`) | field | `.team/m7-renameplan1fix1-r1-report.md` row G (st1a:122); sites: `src/ovl/st1a/text_8010C530.c` |
+| `StgGrp348.f30` | `fx1` (was `f30`) | field | `.team/m7-renameplan1fix1-r1-report.md` row G (st1a:123); sites: `src/ovl/st1a/text_8010C530.c` |

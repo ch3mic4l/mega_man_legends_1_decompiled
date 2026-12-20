@@ -2397,14 +2397,14 @@ PS1_LAYOUT(Stg09Obj, 8);
 typedef struct {
     u16 flags;      /* 0x00 */
     u8 pad2[0xE];
-    u16 f10;        /* 0x10 */
+    u16 attr0;        /* 0x10 */
     u8 pad12[0x2];
-    s16 f14;        /* 0x14 */
+    s16 attr1;        /* 0x14 */
     u8 pad16[0x2];
-    StgPos f18;     /* 0x18 */
-    Stg09Obj f20;   /* 0x20 */
+    StgPos at;     /* 0x18 */
+    Stg09Obj fx0;   /* 0x20 */
     u8 pad28[0x8];
-    Stg09Obj f30;   /* 0x30 */
+    Stg09Obj fx1;   /* 0x30 */
 } Stg09Eff;
 PS1_LAYOUT(Stg09Eff, 0x38);
 
@@ -2460,16 +2460,16 @@ drop_target:
     }
     Shadow_queue_actor((u8 *)rec, 0x80, 0x200, 0);
     if (fx->flags & 1) {
-        fx->f18 = *(StgPos *)&rec->f180[0];
-        Nearobj_append_single((u8 *)fx + 0x18 /* PS1-layout */, 0x6E, 0, 0x8000, rec->f01, (u8 *)fx + 0x20 /* PS1-layout */, fx->f10 | 0x04880000, 0x800000, 0);
+        fx->at = *(StgPos *)&rec->f180[0];
+        Nearobj_append_single((u8 *)fx + 0x18 /* PS1-layout */, 0x6E, 0, 0x8000, rec->f01, (u8 *)fx + 0x20 /* PS1-layout */, fx->attr0 | 0x04880000, 0x800000, 0);
         if (fx->flags & 2) {
-            fx->f18.x = fx->f18.x + ((rsin(rec->f56 + 0x800) * 0x64) >> 12);
-            fx->f18.z = (u16)fx->f18.z + ((rcos(rec->f56 + 0x800) * 0x64) >> 12);
-            Nearobj_append_single((u8 *)fx + 0x18 /* PS1-layout */, 0x50, 0, 0x8000, rec->f01, (u8 *)fx + 0x30 /* PS1-layout */, fx->f14 | 0x04880000, 0x800000, 0);
+            fx->at.x = fx->at.x + ((rsin(rec->f56 + 0x800) * 0x64) >> 12);
+            fx->at.z = (u16)fx->at.z + ((rcos(rec->f56 + 0x800) * 0x64) >> 12);
+            Nearobj_append_single((u8 *)fx + 0x18 /* PS1-layout */, 0x50, 0, 0x8000, rec->f01, (u8 *)fx + 0x30 /* PS1-layout */, fx->attr1 | 0x04880000, 0x800000, 0);
         }
     }
-    fx->f20.w0 = 0;
-    fx->f30.w0 = 0;
+    fx->fx0.w0 = 0;
+    fx->fx1.w0 = 0;
 }
 
 extern u8 St09_ground_obj_collision_bounds[];
