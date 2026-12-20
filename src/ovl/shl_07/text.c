@@ -37,7 +37,7 @@ extern u8 StgFx_spray_contact_bounds[];
 extern u8 Pool_class80_records[];
 extern s8 D_800B56E0;
 extern s16 Shl07_attraction_speeds[];
-s32 Contact_move_effect(StgPos *dst, StgPos *src, s32 arg2, void *arg3);
+s32 Contact_move_effect(StgPos *dst, StgPos *src, s32 mode, void *bounds);
 
 /* Per frame: f0B++. owner = the PL_WORK Nearobj_lookup_id(f0C) returns; owner_pos = its pos; radius =
  * Weapon_get_slot_range(Player_work, 7); speed = Shl07_attraction_speeds[D_800B56E0]. Loops over the 0x40 entries of
