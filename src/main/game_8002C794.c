@@ -28,12 +28,12 @@
 
 /* A 12-byte queue record at Shadow_queue (PS1-layout). */
 typedef struct {
-    u16 f0;   /* 0x00 */
-    s16 f2;   /* 0x02 */
-    u16 f4;   /* 0x04 */
-    s16 f6;   /* 0x06: bits 0-11 and 12-15 hold two packed values */
-    u16 f8;   /* 0x08: low 14 bits a value, top 2 bits the next f6 */
-    s16 fA;   /* 0x0A */
+    u16 x;   /* 0x00 */
+    s16 ground_y;   /* 0x02 */
+    u16 z;   /* 0x04 */
+    s16 angle_spread;   /* 0x06: bits 0-11 and 12-15 hold two packed values */
+    u16 radius_bits;   /* 0x08: low 14 bits a value, top 2 bits the next f6 */
+    s16 drop_height;   /* 0x0A */
 } QueueRec;
 extern QueueRec Shadow_queue[]; /* the queued records; the count is the word at Shadow_queue_count */
 extern s32 Shadow_queue_count;         /* the queue's length (a scalar: this file is compiled at -G0) */
@@ -52,24 +52,24 @@ void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
     if (slot < 0x40) {
         /* The effect source view has the unsigned position halfwords.
          * The height branch reads Y signed, before the later unsigned reread. */
-        Shadow_queue[slot].f0 = ((ShlSrc *)actor)->h14;
+        Shadow_queue[slot].x = ((ShlSrc *)actor)->h14;
         if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
             height = *(s16 *)(actor + 0x16); /* PS1-layout */
-            Shadow_queue[slot].f2 = height;
+            Shadow_queue[slot].ground_y = height;
         } else {
             height = Record_height_probe(actor);
-            Shadow_queue[slot].f2 = height;
+            Shadow_queue[slot].ground_y = height;
         }
-        Shadow_queue[slot].f4 = ((ShlSrc *)actor)->h18;
+        Shadow_queue[slot].z = ((ShlSrc *)actor)->h18;
         upper = *(u16 *)(actor + 0x56); /* PS1-layout */
         lower = *(u16 *)(actor + 0x116); /* PS1-layout */
-        Shadow_queue[slot].f8 = flags8 | ((u32)top2 << 14);
+        Shadow_queue[slot].radius_bits = flags8 | ((u32)top2 << 14);
         count = Shadow_queue_count;
-        Shadow_queue[slot].f6 = ((upper - lower) & 0xFFF) | ((u32)(div64 >> 6) << 12);
+        Shadow_queue[slot].angle_spread = ((upper - lower) & 0xFFF) | ((u32)(div64 >> 6) << 12);
         actor_y = ((ShlSrc *)actor)->h16;
         PS1_ORDER(); /* Read the overlapping actor halfword before updating the count. */
         Shadow_queue_count = count + 1;
-        Shadow_queue[slot].fA = height - actor_y;
+        Shadow_queue[slot].drop_height = height - actor_y;
     }
 }
 
@@ -140,12 +140,12 @@ void Shadow_draw_queue(void) {
         s32 spread;
         s32 angle;
 
-        packed = Shadow_queue[slot].f6;
+        packed = Shadow_queue[slot].angle_spread;
         spread = (packed & 0xF000) >> 6;
         angle = packed & 0xFFF;
-        packed = Shadow_queue[slot].f8;
-        Shadow_queue[slot].f6 = packed >> 14;
-        Shadow_draw_queued_quad(&Shadow_queue[slot], packed & 0x3FFF, spread, angle, Shadow_queue[slot].fA);
+        packed = Shadow_queue[slot].radius_bits;
+        Shadow_queue[slot].angle_spread = packed >> 14;
+        Shadow_draw_queued_quad(&Shadow_queue[slot], packed & 0x3FFF, spread, angle, Shadow_queue[slot].drop_height);
     }
     Shadow_queue_count = 0;
 }
@@ -207,9 +207,9 @@ void Shadow_draw_queued_quad(QueueRec *rec, s32 radius, s32 spread, s32 angle, s
 
         quad->rgbc = 0x2E000000 | ((u32)shade << 16) | ((u32)shade << 8) | shade;
     }
-    x = (u32)(s32)(s16)rec->f0 << *(u8 *)SPAD(0x74);
-    y = (u32)(s32)rec->f2 << *(u8 *)SPAD(0x74);
-    world_z = (u32)(s32)(s16)rec->f4 << *(u8 *)SPAD(0x74);
+    x = (u32)(s32)(s16)rec->x << *(u8 *)SPAD(0x74);
+    y = (u32)(s32)rec->ground_y << *(u8 *)SPAD(0x74);
+    world_z = (u32)(s32)(s16)rec->z << *(u8 *)SPAD(0x74);
     corners[0].vx = ((rsin(angle - spread) * radius) >> (12 - *(u8 *)SPAD(0x74))) + x;
     corners[0].vy = y;
     corners[0].vz = ((rcos(angle - spread) * radius) >> (12 - *(u8 *)SPAD(0x74))) + world_z;
@@ -233,7 +233,7 @@ void Shadow_draw_queued_quad(QueueRec *rec, s32 radius, s32 spread, s32 angle, s
     gte_rtpt();
     quad->clut = 0x3EF4;
     quad->tpage = 0x45;
-    if (rec->f6 != 0) {
+    if (rec->angle_spread != 0) {
         quad->u0 = 0xC0;
         quad->v0 = 0xE0;
         quad->u1 = 0xDF;

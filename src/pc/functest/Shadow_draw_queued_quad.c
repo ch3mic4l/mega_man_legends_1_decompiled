@@ -31,12 +31,12 @@
 #include <math.h>
 
 typedef struct {
-    u16 f0;
-    s16 f2;
-    u16 f4;
-    s16 f6;
-    u16 f8;
-    s16 fA;
+    u16 x;
+    s16 ground_y;
+    u16 z;
+    s16 angle_spread;
+    u16 radius_bits;
+    s16 drop_height;
 } QueueRec;
 PS1_LAYOUT(QueueRec, 12);
 void Shadow_draw_queued_quad(QueueRec *rec, s32 a, s32 b, s32 c, s32 d);
