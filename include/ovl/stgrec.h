@@ -1020,9 +1020,7 @@ PS1_LAYOUT(St06FlightTab, sizeof(StgTabRec));
 /* st09 Stg_turn_to_box_midpoint's sub-record at +0x4E0 (flags, countdown and reset fields). */
 typedef struct { s16 f00, f02, f04, f06, f08, f0A; s32 f0C, f10; } St09TurnTab;
 PS1_LAYOUT(St09TurnTab, sizeof(StgTabRec));
-/* st13 Stg_actor_chaser_frame_update's sub-record at +0x4E0 (f10 the hit word at +0x4F0). */
-typedef struct { s16 f00, f02, f04, f06, f08, f0A; s32 f0C, f10; } St13ChaseTab;
-PS1_LAYOUT(St13ChaseTab, sizeof(StgTabRec));
+/* (st13 Stg_actor_chaser_frame_update keeps StgTabRec: its FAKEMATCH body is the promoted one; m7-frenb1fix2.) */
 /* st17 St17_step_point_5_spawn_pair's sub-record at +0x4E0: f04 the countdown, f06 the point of the four-position cycle. */
 typedef struct { s16 f00, f02, f04, f06, f08, f0A; s32 f0C, f10; } St17SpawnCycle;
 PS1_LAYOUT(St17SpawnCycle, sizeof(StgTabRec));
