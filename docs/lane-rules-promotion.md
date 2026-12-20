@@ -36,6 +36,12 @@ docs/lane-rules-history.md`**: a ruling may already have decided it (stays FUNCT
   since that revision that changed the function's body tokens is proved rename-only by `fakematch.body_change` (fakematch history: its
   causal commits are the baseline's plus only those) and `make check` is byte-identical. A finding your edit introduces (a new function,
   a changed body, an unproven rename, an edit later restored) still fails. A later sweep clears the baseline class by class.
+- [P20b] Rename-only edits (RENAMEFM-Q1 (a), user 2026-12-19: "Changing variable and function names shouldn't change anything"):
+  a commit that only renames identifiers (functions, globals, locals, parameters, fields, types; no type, width, include or expression
+  change), with `make check` byte-identical and `make pc-check` green at its revision, may re-key the FAKEMATCH and lint baseline rows
+  of the bodies it touches (new baseline revision and body hash) without the per-body rename proof of [P7]/[P20]. The report lists
+  those bodies and names the rename commits; the reviewer checks the per-body diff is identifiers only. A retype, an include swap, a
+  width change or any expression change keeps the full [P7]/[P20] check (old-type view or edited-body promotion).
 
 ## Refused forms checklist [P13]
 
