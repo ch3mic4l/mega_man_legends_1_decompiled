@@ -739,7 +739,7 @@ void Stg_actor4e0_frame_update(ObjHdr *h) {
     } else {
         Actor_anim_step_pose(obj);
     }
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13C)) = near->f38;
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13C)) = near->look_angle;
     Actor_pose_build_yaw((u8 *)obj);
     if (obj->f00 & 2) {
         Shadow_queue_actor((u8 *)obj, 0x80, 0x200, 0);
@@ -748,7 +748,7 @@ void Stg_actor4e0_frame_update(ObjHdr *h) {
         near->pos = obj->f180[0];
         Nearobj_append_single((u8 *)&near->pos, 0x50, 0, 0x8000, obj->f01, (u8 *)near + 0x14 /* PS1-layout */, near->attr | 0x05880000, 0x800000, 0);
     }
-    near->f14 = 0;
+    near->hit_word = 0;
 }
 
 void Table_lookup_entry_stage(u8 *, u8 *);
@@ -761,21 +761,21 @@ s32 Map_probe_record_ceiling(u8 *);
 typedef struct {
     u16 flags;      /* 0x00 */
     u8 pad02[0x2];
-    s16 f04;        /* 0x04, a countdown */
-    s16 f06;        /* 0x06, its reload */
-    s16 f08;        /* 0x08 */
-    s16 f0A;        /* 0x0A, a countdown */
+    s16 timer;        /* 0x04, a countdown */
+    s16 timer_reload;        /* 0x06, its reload */
+    s16 attr;        /* 0x08 */
+    s16 flinch_damage;        /* 0x0A, a countdown */
     u8 pad0C[0x8];
-    u32 f14;        /* 0x14, the hit word */
-    u32 f18;        /* 0x18 */
+    u32 hit_word;        /* 0x14, the hit word */
+    u32 near_slot;        /* 0x18 */
     u8 pad1C[0x8];
-    u8 f24[0x10];   /* 0x24, set up by Chase_init */
-    s16 f34;        /* 0x34, a countdown */
-    s16 f36;        /* 0x36, a countdown */
-    s16 f38;        /* 0x38 */
-    s16 f3A;        /* 0x3A, the step of f38 */
-    u16 f3C;        /* 0x3C, the flag id (set from the record's pos.w) */
-    s16 f3E;        /* 0x3E, the height */
+    u8 chase[0x10];   /* 0x24, set up by Chase_init */
+    s16 shot_cooldown;        /* 0x34, a countdown */
+    s16 drop_cooldown;        /* 0x36, a countdown */
+    s16 look_angle;        /* 0x38 */
+    s16 look_step;        /* 0x3A, the step of f38 */
+    u16 scene_flag;        /* 0x3C, the flag id (set from the record's pos.w) */
+    s16 ground;        /* 0x3E, the height */
 } StgSlot4E0;
 PS1_LAYOUT(StgSlot4E0, 0x40);
 /* Mode 0 (init) of the +0x4E0 actor: scale, colour, the group at +0x4E0 (flags 0x2E), life from the
@@ -795,15 +795,15 @@ void Stg_actor4e0_init(StgRec *obj) {
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is set again at the end */
     grp = (StgSlot4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout: the group runs past f4E0 to +0x51F */
     grp->flags = 0x2E;
-    STG_SET_HALF_PAIR(grp->f04, grp->f06, 0, 0);
-    STG_SET_HALF_PAIR(grp->f08, grp->f0A, 0, 0);
-    grp->f14 = 0;
-    grp->f18 = 0;
+    STG_SET_HALF_PAIR(grp->timer, grp->timer_reload, 0, 0);
+    STG_SET_HALF_PAIR(grp->attr, grp->flinch_damage, 0, 0);
+    grp->hit_word = 0;
+    grp->near_slot = 0;
     /* codegen: obj->f02 and obj->f0D are read at each use (f02 cached in a local: 67 differing lines; f0D: 69, 388 -> 392 B) */
-    Chase_init(grp->f24, PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f0D * 16 + 0xF], -0x60);
-    STG_SET_HALF_PAIR(grp->f34, grp->f36, 0, 0);
-    STG_SET_HALF_PAIR(grp->f38, grp->f3A, 0, 0);
-    grp->f3C = obj->pos.w;
+    Chase_init(grp->chase, PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f0D * 16 + 0xF], -0x60);
+    STG_SET_HALF_PAIR(grp->shot_cooldown, grp->drop_cooldown, 0, 0);
+    STG_SET_HALF_PAIR(grp->look_angle, grp->look_step, 0, 0);
+    grp->scene_flag = obj->pos.w;
     life = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f0D * 16 + 8] << 4;
     obj->f78 = PS1_A(St13_actor4e0_ground_probe_vector);
     obj->f10 = 0;
@@ -812,7 +812,7 @@ void Stg_actor4e0_init(StgRec *obj) {
     obj->fB2 = life;
     if ((obj->f03 & 0x7F) == 0) {
         height = Map_probe_record_ceiling((u8 *)obj);
-        grp->f3E = height;
+        grp->ground = height;
         obj->pos.y = height;
         obj->f20 = (u32)(s32)height << 16;
         obj->f08 = 1;
@@ -820,7 +820,7 @@ void Stg_actor4e0_init(StgRec *obj) {
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         Actor_anim_select_yaw_pose((u8 *)obj, 1, 0);
     } else {
-        height = grp->f3E = Record_height_probe((u8 *)obj);
+        height = grp->ground = Record_height_probe((u8 *)obj);
         obj->f20 = (u32)(s32)height << 16;
         obj->pos.y = height;
         obj->f08 = 1;
