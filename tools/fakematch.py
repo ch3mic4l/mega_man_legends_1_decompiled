@@ -4401,15 +4401,40 @@ def marker_body_events(base, head):
             if names and (git_lines("log", "-1", "--format=%s", commit) or [""])[0].startswith("[sym]"):
                 # m7-lintrename1: a [sym] commit that renames a name in the body and in the marker's note alike is no edit of the
                 # marker; the body check judges the rename itself (its proof, or a finding)
-                names = {n for n in names if not all(marker_note_renamed(n, b, after) for b in befores)}
+                # (m7-lintrename1fix1: only under the rename the body path itself proves at each parent, never under any
+                # substitution-shaped edit)
+                names = {n for n in names if not all(
+                    marker_note_renamed(n, b, after, functools.partial(proved_renames, path, q, commit))
+                    for q, b in zip(parents, befores))}
             for name in sorted(names):
                 yield path, name, commit
 
 
-def marker_note_renamed(name, before, after):
-    """True when `name`'s definition in `after` is its predecessor's in `before` under a one-to-one identifier rename M
-    (rename_map with every pair admitted: whether the rename is proved is the body check's question) and its markers are the
-    predecessor's, classes the same and each note the old note with M applied (whitespace collapsed). Anything else: False."""
+def proved_renames(path, parent, commit, old, name, before, after, old_def, new_def):
+    """{old id: new id} of the rename the body path proves for one function between `parent` and `commit` (m7-lintrename1fix1,
+    review P2 of m7-lintrename1): the shared-header or per-record proof (shared_header_renames: the record declaration renamed
+    with its accesses), else the [sym] proof (body_change: config/symbols rows, the default-name and local rules, no refused
+    own, callee or global pair). None when neither proves it: an edit that is merely substitution-shaped, as f04 -> f05 in an
+    access and a note with no declaration change, keeps its marker/body event."""
+    if old_def is None or new_def is None:
+        return None
+    shared, _ = shared_header_renames(old_def, new_def, path, path, parent, commit, old, name, [])
+    if shared:
+        return {a: b for a, b, _ in shared}
+    subject = (git_lines("log", "-1", "--format=%s", commit) or [""])[0]     # a failed git log: no [sym] commit, no proof
+    renames, rewrite, _, refused, _, _ = body_change(subject, old_def, new_def, before, after, path, path, parent, commit, old,
+                                                     name, None)
+    if refused or rewrite is not None or not renames:
+        return None
+    return dict(renames)
+
+
+def marker_note_renamed(name, before, after, proved):
+    """True when `name`'s definition in `after` is its predecessor's in `before` under a one-to-one identifier rename M that the
+    rename proof accepts, and its markers are the predecessor's, classes the same and each note the old note with M applied
+    (whitespace collapsed). `proved(old, name, before, after, old_def, new_def)` returns the proved map {old: new} or None
+    (proved_renames in a walk; a fixed table in a unit test); every pair of M must be in it (m7-lintrename1fix1). Anything
+    else: False (the marker/body event is kept)."""
     import devicelint
     import lint_accepted
     pred = predecessor(name, after, before)
@@ -4421,6 +4446,10 @@ def marker_note_renamed(name, before, after):
         return False
     m = rename_map(prior[0], current[0], lambda a, b: True)
     if not m:
+        return False
+    raw = pick_definition(definitions(after), name)
+    proof = proved(pred[0], name, before, after, pred[1], raw[0] if raw else None)
+    if not proof or any(proof.get(a) != b for a, b in m.items()):
         return False
     marks = lambda t, f: [(list(args), " ".join(note.split())) for _, n, args, note in _markers(t, history=True) if n == f]
     old, new = marks(before, pred[0]), marks(after, name)

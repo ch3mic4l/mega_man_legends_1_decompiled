@@ -312,13 +312,74 @@ def test_marker_note_renamed_unit(monkeypatch):
     """Oracle: fixed before/after texts; the expected verdicts are written here, not derived from the texts."""
     import fakematch
     before = MARK.replace("a pointer", "arg0") + "void f(int arg0) {\n    g(arg0);\n}\n"
-    assert fakematch.marker_note_renamed("f", before, before.replace("arg0", "rec"))
-    assert not fakematch.marker_note_renamed("f", before, before.replace("g(arg0)", "g(rec)").replace("int arg0", "int rec"))
-    assert not fakematch.marker_note_renamed("f", before, before.replace("arg0", "rec").replace("g(", "h(").replace("held", "kept"))
-    assert not fakematch.marker_note_renamed("f", before, before.replace("arg0", "rec").replace("g(rec);", "g(rec); g(rec);"))
-    assert not fakematch.marker_note_renamed("f", before, "void f(int rec) {\n    g(rec);\n}\n")         # marker dropped
-    assert not fakematch.marker_note_renamed("f", "void f(int arg0) {\n}\n", "void f(int rec) {\n}\n")  # no marker before
-    assert not fakematch.marker_note_renamed("f", before, MARK + "void q(int arg0) {\n}\n")               # no such function
+    ok = lambda *a: {"arg0": "rec"}             # a fixed proof table (m7-lintrename1fix1): the map the rename proof accepted
+    rn = lambda b, a, proved=ok: fakematch.marker_note_renamed("f", b, a, proved)
+    assert rn(before, before.replace("arg0", "rec"))
+    assert not rn(before, before.replace("arg0", "rec"), lambda *a: None)                     # the proof refuses the step
+    assert not rn(before, before.replace("arg0", "rec"), lambda *a: {})                       # the proof proves no pair
+    assert not rn(before, before.replace("arg0", "rec"), lambda *a: {"arg0": "other"})        # it proves another map
+    assert not rn(before, before.replace("arg0", "rec").replace("g(", "h("), lambda *a: {"arg0": "rec"})   # a pair it lacks
+    assert not rn(before, before.replace("g(arg0)", "g(rec)").replace("int arg0", "int rec"))
+    assert not rn(before, before.replace("arg0", "rec").replace("g(", "h(").replace("held", "kept"))
+    assert not rn(before, before.replace("arg0", "rec").replace("g(rec);", "g(rec); g(rec);"))
+    assert not rn(before, "void f(int rec) {\n    g(rec);\n}\n")         # marker dropped
+    assert not rn("void f(int arg0) {\n}\n", "void f(int rec) {\n}\n")  # no marker before
+    assert not rn(before, MARK + "void q(int arg0) {\n}\n")               # no such function
+    seen = []
+    rn(before, before.replace("arg0", "rec"), lambda *a: seen.append(a[:2]) or {"arg0": "rec"})
+    assert seen == [("f", "f")]                 # the proof is asked about the function's own (old, new) names
+
+
+def _proof_repo(tmp_path, header):
+    """A promotion (history finding at P) of a function that reads StgRec's f04 through a header, its marker note naming f04."""
+    run(tmp_path, "git", "init", "-q")
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/units.us.yaml").write_text("overlays: {compiler: overlays}\n")
+    (tmp_path / "config/compilers.yaml").write_text(
+        "default: {g: 0, cpp: {flags: [-undef, -nostdinc, -Iinclude]}}\n"
+        "units: {overlays: {cpp: {flags: [-undef, -nostdinc, -Iinclude, -DVERSION_US]}}}\n")
+    inc = '#include "rec.h"\n'
+    fun = inc + ("#ifdef NON_MATCHING\nvoid func_80101000(StgRec *arg0) {\n    arg0->f04 = 1;\n}\n#else\n"
+                 "INCLUDE_ASM(\"x\", func_80101000);\n#endif\n")
+    commit(tmp_path, {UNIT: fun, "src/pc/functest/main.c": '} tests[] = {\n    {"st05_func_80101000", t},\n',
+                      "config/symbols.us.ovl.st05.txt": SYMS, "include/rec.h": header, "include/common.h": "\n"}, "base")
+    promoted = inc + MARK.replace("a pointer", "f04") + "void func_80101000(StgRec *arg0) {\n    arg0->f04 = 2;\n}\n"
+    return commit(tmp_path, {UNIT: promoted}, "promote"), promoted
+
+
+REC_H = "typedef struct StgRec { int f04; int f08; } StgRec;\n"
+
+
+def test_fakematch_marker_body_event_kept_for_an_unproved_access_rename_then_restore(tmp_path):
+    """m7-lintrename1 review P2 counter-example: f04 -> f05 in the access and the note with no declaration change, then restored,
+    both [sym] commits. Neither step has a rename proof, so both marker/body events report (before fix1 both were dropped and the
+    restored body hid them from the body check)."""
+    p, promoted = _proof_repo(tmp_path, REC_H)
+    commit(tmp_path, {UNIT: promoted.replace("f04", "f05")}, "[sym] st05: name the field")
+    commit(tmp_path, {UNIT: promoted}, "[sym] st05: give the name back")
+    r = py(tmp_path, "fakematch.py", "--check", "--range", p, "src")
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert r.stdout.count("marker and body edited together") == 2, r.stdout + r.stderr
+
+
+def test_fakematch_marker_body_event_dropped_under_a_proved_shared_header_rename(tmp_path):
+    """Positive case: the record declaration renames f04 -> count in the same [sym] commit as the access and the note: the
+    shared-header proof accepts the pair, so the marker/body event is dropped and the base finding stays inherited."""
+    p, promoted = _proof_repo(tmp_path, REC_H)
+    commit(tmp_path, {UNIT: promoted.replace("f04", "count"), "include/rec.h": REC_H.replace("f04", "count")},
+           "[sym] st05: name the field")
+    r = py(tmp_path, "fakematch.py", "--check", "--range", p, "src")
+    assert "marker and body edited together" not in r.stdout + r.stderr, r.stdout + r.stderr
+    assert r.returncode == 0 and tag(p) + ": src/ovl/st05/text.c: func_80101000: " in r.stdout, r.stdout + r.stderr
+
+
+def test_fakematch_marker_body_event_kept_when_the_header_renames_another_member(tmp_path):
+    """Negative: the header renames f08, the access and the note rename f04: the proof does not hold f04 -> count."""
+    p, promoted = _proof_repo(tmp_path, REC_H)
+    commit(tmp_path, {UNIT: promoted.replace("f04", "count"), "include/rec.h": REC_H.replace("f08", "count")},
+           "[sym] st05: name the field")
+    r = py(tmp_path, "fakematch.py", "--check", "--range", p, "src")
+    assert r.returncode == 1 and "marker and body edited together" in r.stdout, r.stdout + r.stderr
 
 
 def test_marker_body_event_kept_when_git_log_fails(tmp_path, monkeypatch):
