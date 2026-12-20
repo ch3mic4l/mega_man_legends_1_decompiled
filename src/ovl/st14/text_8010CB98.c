@@ -109,22 +109,22 @@ void Stg_idle_chase_actor_7(StgRec *arg0);
 void Stg_actor_release(StgRec *arg0);
 typedef struct {
     u8 pad0[4];
-    u16 f4;
-    u16 f6;
-    u16 f8;
-    s16 fA;
+    u16 flags;
+    u16 random;
+    u16 countdown;
+    s16 turn_duration;
     u8 padC[0x2C];
-    s16 f38;
-    s16 f3A;
-    s16 f3C;
-    u16 f3E;
+    s16 start_yaw;
+    s16 target_yaw;
+    s16 turn_step;
+    u16 counter;
 } StgGrp14;
 PS1_LAYOUT(StgGrp14, 0x40);
-STATIC_ASSERT(STG_OFF(StgGrp14, fA) == 0xA, stggrp14_off_fA);
-STATIC_ASSERT(STG_OFF(StgGrp14, f38) == 0x38, stggrp14_off_f38);
-STATIC_ASSERT(STG_OFF(StgGrp14, f3A) == 0x3A, stggrp14_off_f3A);
-STATIC_ASSERT(STG_OFF(StgGrp14, f3C) == 0x3C, stggrp14_off_f3C);
-STATIC_ASSERT(STG_OFF(StgGrp14, f3E) == 0x3E, stggrp14_off_f3E);
+STATIC_ASSERT(STG_OFF(StgGrp14, turn_duration) == 0xA, stggrp14_off_fA);
+STATIC_ASSERT(STG_OFF(StgGrp14, start_yaw) == 0x38, stggrp14_off_f38);
+STATIC_ASSERT(STG_OFF(StgGrp14, target_yaw) == 0x3A, stggrp14_off_f3A);
+STATIC_ASSERT(STG_OFF(StgGrp14, turn_step) == 0x3C, stggrp14_off_f3C);
+STATIC_ASSERT(STG_OFF(StgGrp14, counter) == 0x3E, stggrp14_off_f3E);
 
 s32 St14_group_path_is_blocked(StgRec *arg0);
 
@@ -140,27 +140,27 @@ void St14_step_wander(StgRec *rec) {
     case 0:
         rec->f0B = 1;
         /* f6 is read again below (not cached): a local holding it changes the load order and the frame (536 -> 532 B) */
-        g->f8 = g->f6 % 60 + 0x1E;
+        g->countdown = g->random % 60 + 0x1E;
         break;
     case 1:
-        g->f8--;
+        g->countdown--;
         /* (s16): the asm tests the decremented halfword sign-extended (sll 16), not masked (andi 0xFFFF) */
-        if ((s16)g->f8 == 0) {
+        if ((s16)g->countdown == 0) {
             s32 turn_sel;
 
-            turn_sel = g->f6 & 0xF;
+            turn_sel = g->random & 0xF;
             rec->vel_x = 0x180;
             if (turn_sel < 7) {
-                g->f3C = 0;
+                g->turn_step = 0;
                 rec->f0B = 0;
             } else if (turn_sel < 0xB) {
-                g->f3C = 0x20;
+                g->turn_step = 0x20;
                 rec->f0B = 0;
             } else if (turn_sel < 0xF) {
-                g->f3C = -0x20;
+                g->turn_step = -0x20;
                 rec->f0B = 0;
             } else {
-                g->f3C = 0;
+                g->turn_step = 0;
                 rec->vel_x = 0;
                 rec->f0B = 2;
             }
@@ -180,24 +180,24 @@ void St14_step_wander(StgRec *rec) {
         rec->f0B = 1;
         rec->vel_x = 0x180;
         rec->anim_id = 1;
-        g->f8 = 2;
+        g->countdown = 2;
         break;
     }
-    rec->f56 = (rec->f56 + g->f3C) & 0xFFF;
+    rec->f56 = (rec->f56 + g->turn_step) & 0xFFF;
     Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
     /* (s16): the asm tests the callee's result as a halfword (sll 16) */
     if ((s16)St14_group_path_is_blocked(rec)) {
         m = (StgMove *)rec; /* PS1-layout */
         m->pos = m->pos2;
         m->fix = m->fix2;
-        g->f3C = 0;
+        g->turn_step = 0;
         rec->vel_x = 0;
         rec->f0B = 2;
     }
     rec->pos.y = -0x200;
     rec->f20 = 0xFE000000;
-    if (g->f4 & 0x20) {
-        g->f4 |= 1;
+    if (g->flags & 0x20) {
+        g->flags |= 1;
     }
 }
 
@@ -227,21 +227,21 @@ void St14_step_walk_and_turn(StgRec *rec) {
             direction = 0xC00;
             rec->f0B = 1;
         }
-        group->f3A = direction;
-        group->f38 = rec->f56;
-        group->fA = 0x1E;
-        group->f8 = 0x1E;
-        if (group->f3A - group->f38 >= 0x800) {
-            group->f38 = group->f38 + 0x1000;
-        } else if (group->f38 - group->f3A >= 0x800) {
-            group->f3A = group->f3A + 0x1000;
+        group->target_yaw = direction;
+        group->start_yaw = rec->f56;
+        group->turn_duration = 0x1E;
+        group->countdown = 0x1E;
+        if (group->target_yaw - group->start_yaw >= 0x800) {
+            group->start_yaw = group->start_yaw + 0x1000;
+        } else if (group->start_yaw - group->target_yaw >= 0x800) {
+            group->target_yaw = group->target_yaw + 0x1000;
         }
         break;
     case 1:
-        group->f8--;
-        rec->f56 = ((s16)group->f8 * group->f38 + (group->fA - (s16)group->f8) * group->f3A) / group->fA;
-        if ((s16)group->f8 == 0) {
-            rec->f56 = (u16)group->f3A & 0xFFF;
+        group->countdown--;
+        rec->f56 = ((s16)group->countdown * group->start_yaw + (group->turn_duration - (s16)group->countdown) * group->target_yaw) / group->turn_duration;
+        if ((s16)group->countdown == 0) {
+            rec->f56 = (u16)group->target_yaw & 0xFFF;
             rec->vel_x = 0x200;
             rec->f0B = 2;
         }
@@ -269,10 +269,10 @@ void St14_step_walk_and_turn(StgRec *rec) {
         rec->f56 = (rec->f56 + 0x800) & 0xFFF;
         break;
     case 5:
-        group->f8--;
-        rec->f56 = ((s16)group->f8 * group->f38 + (group->fA - (s16)group->f8) * group->f3A) / group->fA;
-        if ((s16)group->f8 == 0) {
-            rec->f56 = (u16)group->f3A & 0xFFF;
+        group->countdown--;
+        rec->f56 = ((s16)group->countdown * group->start_yaw + (group->turn_duration - (s16)group->countdown) * group->target_yaw) / group->turn_duration;
+        if ((s16)group->countdown == 0) {
+            rec->f56 = (u16)group->target_yaw & 0xFFF;
             rec->vel_x = 0x200;
             rec->f0B = 6;
         }
@@ -323,7 +323,7 @@ void St14_step_walk_and_turn(StgRec *rec) {
         Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
         if (rec->vel_x == 0) {
             rec->anim_id = 0;
-            group->f4 |= 1;
+            group->flags |= 1;
         }
         break;
     }
@@ -353,21 +353,21 @@ void St14_step_walk_and_turn(StgRec *rec) {
             direction = 0xC00;
             rec->f0B = 1;
         }
-        group->f3A = direction;
-        group->f38 = rec->f56;
-        group->fA = 0x1E;
-        group->f8 = 0x1E;
-        if (group->f3A - group->f38 >= 0x800) {
-            group->f38 = group->f38 + 0x1000;
-        } else if (group->f38 - group->f3A >= 0x800) {
-            group->f3A = group->f3A + 0x1000;
+        group->target_yaw = direction;
+        group->start_yaw = rec->f56;
+        group->turn_duration = 0x1E;
+        group->countdown = 0x1E;
+        if (group->target_yaw - group->start_yaw >= 0x800) {
+            group->start_yaw = group->start_yaw + 0x1000;
+        } else if (group->start_yaw - group->target_yaw >= 0x800) {
+            group->target_yaw = group->target_yaw + 0x1000;
         }
         break;
     case 1:
-        group->f8--;
-        rec->f56 = ((s16)group->f8 * group->f38 + (group->fA - (s16)group->f8) * group->f3A) / group->fA;
-        if ((s16)group->f8 == 0) {
-            rec->f56 = (u16)group->f3A & 0xFFF;
+        group->countdown--;
+        rec->f56 = ((s16)group->countdown * group->start_yaw + (group->turn_duration - (s16)group->countdown) * group->target_yaw) / group->turn_duration;
+        if ((s16)group->countdown == 0) {
+            rec->f56 = (u16)group->target_yaw & 0xFFF;
             rec->vel_x = 0x200;
             rec->f0B = 2;
         }
@@ -395,10 +395,10 @@ void St14_step_walk_and_turn(StgRec *rec) {
         rec->f56 = (rec->f56 + 0x800) & 0xFFF;
         break;
     case 5:
-        group->f8--;
-        rec->f56 = ((s16)group->f8 * group->f38 + (group->fA - (s16)group->f8) * group->f3A) / group->fA;
-        if ((s16)group->f8 == 0) {
-            rec->f56 = (u16)group->f3A & 0xFFF;
+        group->countdown--;
+        rec->f56 = ((s16)group->countdown * group->start_yaw + (group->turn_duration - (s16)group->countdown) * group->target_yaw) / group->turn_duration;
+        if ((s16)group->countdown == 0) {
+            rec->f56 = (u16)group->target_yaw & 0xFFF;
             rec->vel_x = 0x200;
             rec->f0B = 6;
         }
@@ -449,7 +449,7 @@ void St14_step_walk_and_turn(StgRec *rec) {
         move_result((u8 *)rec, rec->vel_x, 0, 0);
         if (rec->vel_x == 0) {
             rec->anim_id = 0;
-            group->f4 |= 1;
+            group->flags |= 1;
         }
         break;
     }
@@ -472,7 +472,7 @@ void St14_step_forward_leap(StgRec *actor) {
         if (actor->fA7 == -1) {
             actor->vel_x = 0x200;
             actor->vel_y = -0x400;
-            group->f8 = 0x10;
+            group->countdown = 0x10;
             actor->anim_id = 0xD;
             actor->f0B = 2;
             Sound_queue_command_at(0x194, &actor->pos);
@@ -481,11 +481,11 @@ void St14_step_forward_leap(StgRec *actor) {
     default:
         return;
     case 2:
-        group->f8 = group->f8 - 1;
+        group->countdown = group->countdown - 1;
         Actor_move_by_heading((u8 *)actor, actor->vel_x, actor->vel_y, 0);
         actor->vel_y = actor->vel_y + 0x40;
         /* NEEDED: the signed test gives lh; omitting the cast changes one instruction to lhu. */
-        if ((s16)group->f8 == 0) {
+        if ((s16)group->countdown == 0) {
             actor->anim_id = 0xE;
             actor->f0B = 3;
             return;
@@ -507,7 +507,7 @@ void St14_step_forward_leap(StgRec *actor) {
         if (actor->fA7 == -1) {
             Chase_reset((u8 *)group + 0x28); /* PS1-layout: chase state begins at actor +0x350 */
             actor->anim_id = 1;
-            group->f4 = group->f4 | 1;
+            group->flags = group->flags | 1;
         }
         break;
     }
@@ -551,24 +551,24 @@ void St14_step_interpolated_leap_and_turn(StgRec *rec) {
         } else {
             s32 v = 0xC00;
 
-            if (((StgGrp14 *)g)->f6 & 1) {
+            if (((StgGrp14 *)g)->random & 1) {
                 v = 0x400;
             }
-            ((StgGrp14 *)g)->f3A = v;
+            ((StgGrp14 *)g)->target_yaw = v;
             *(s16 *)(g + 0x48) = -0x200; /* PS1-layout */
         }
         {
             /* a and b stay s16: as s32 they are 16 and 15 lines off */
-            s16 a = ((StgGrp14 *)g)->f3A;
-            s16 b = ((StgGrp14 *)g)->f38;
+            s16 a = ((StgGrp14 *)g)->target_yaw;
+            s16 b = ((StgGrp14 *)g)->start_yaw;
 
             if (a - b >= 0x800) {
-                ((StgGrp14 *)g)->f38 = b + 0x1000;
+                ((StgGrp14 *)g)->start_yaw = b + 0x1000;
             } else if (b - a >= 0x800) {
-                ((StgGrp14 *)g)->f3A = a + 0x1000;
+                ((StgGrp14 *)g)->target_yaw = a + 0x1000;
             }
         }
-        ((StgGrp14 *)g)->fA = 0x1E;
+        ((StgGrp14 *)g)->turn_duration = 0x1E;
         *(s16 *)(g + 8) = 0x1E; /* PS1-layout */
         rec->anim_id = 0x10;
         rec->f0B = 1;
@@ -795,14 +795,14 @@ void St14_select_group_motion_state(StgRec *rec) {
     }
     switch (rec->f09) {
     case 0:
-        temp = g->f4;
+        temp = g->flags;
         flags = temp & 0xFFFB;
-        g->f4 = flags;
-        if ((temp & 0x100) && (s16)g->f3E < 3) {
-            g->f4 = flags | 4;
+        g->flags = flags;
+        if ((temp & 0x100) && (s16)g->counter < 3) {
+            g->flags = flags | 4;
             if ((u32)rec->f80 > 0x40000) { /* f80 is read here and again in case 4 on purpose: caching it in one local changes 13 lines (formlint) */
                 rec->f09 = 5;
-            } else if ((g->f6 & 0xF) < 0xD) {
+            } else if ((g->random & 0xF) < 0xD) {
                 rec->f09 = 6;
             } else {
                 rec->f09 = 5;
@@ -810,26 +810,26 @@ void St14_select_group_motion_state(StgRec *rec) {
         } else {
             rec->f09 = 4;
         }
-        g->f4 = g->f4 & 0xFEFF;
+        g->flags = g->flags & 0xFEFF;
         return;
     case 1:
         rec->f09 = 2;
         return;
     case 2:
-        g->f4 = g->f4 | 0x80;
+        g->flags = g->flags | 0x80;
         rec->f09 = 4;
         return;
     case 3:
         rec->f09 = 1;
         return;
     case 4:
-        flags = g->f4;
+        flags = g->flags;
         if (flags & 0x80) {
-            if ((s16)g->f3E < 3) {
-                g->f4 = flags | 4;
+            if ((s16)g->counter < 3) {
+                g->flags = flags | 4;
                 if ((u32)rec->f80 > 0x40000) {
                     rec->f09 = 5;
-                } else if ((g->f6 & 0xF) < 0xD) {
+                } else if ((g->random & 0xF) < 0xD) {
                     rec->f09 = 6;
                 } else {
                     rec->f09 = 5;
@@ -839,14 +839,14 @@ void St14_select_group_motion_state(StgRec *rec) {
             }
         } else {
 clear_counter:
-            g->f3E = 0;
+            g->counter = 0;
             rec->f09 = 3;
         }
-        g->f4 = g->f4 & 0xFF7F;
+        g->flags = g->flags & 0xFF7F;
         return;
     case 5:
     case 6:
-        g->f3E = g->f3E + 1;
+        g->counter = g->counter + 1;
         /* fallthrough */
     case 7:
         rec->f09 = 0;
@@ -939,12 +939,12 @@ s32 St14_lake_group_apply_hit_damage(StgRec *rec) {
             }
             rec->f6E = 1;
         }
-        if (((StgGrp14 *)grp)->f4 & 4) {
+        if (((StgGrp14 *)grp)->flags & 4) {
             n = *(u16 *)(grp + 0xE) + step; /* PS1-layout */
             *(u16 *)(grp + 0xE) = n; /* PS1-layout */
             if ((s16)n >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9] * 4) { /* PS1-layout: model record byte */
                 *(u16 *)(grp + 0xE) = 0; /* PS1-layout */
-                ((StgGrp14 *)grp)->f4 |= 0x201;
+                ((StgGrp14 *)grp)->flags |= 0x201;
             }
         }
     }

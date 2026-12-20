@@ -2233,9 +2233,9 @@ void Stg_sprite_fx_init(StgRec *h) {
  * with lhu. StgFx's signed f24 describes other effect states. */
 typedef struct {
     u8 pad00[0x18];
-    s32 f18;
+    s32 colour;
     u8 pad1C[8];
-    u16 f24;
+    u16 size;
     u8 pad26[2];
 } St14SpriteFadeRec;
 PS1_LAYOUT(St14SpriteFadeRec, 0x28);
@@ -2248,8 +2248,8 @@ void Stg_sprite_fx_fade_grow(StgRec *rec) {
         Pool_release_small_effect((u8 *)rec);
         return;
     }
-    ((St14SpriteFadeRec *)rec)->f18 += 0xFFDFDFE0;
-    ((St14SpriteFadeRec *)rec)->f24 += 8;
+    ((St14SpriteFadeRec *)rec)->colour += 0xFFDFDFE0;
+    ((St14SpriteFadeRec *)rec)->size += 8;
 }
 
 /* State f09. 0: f09 = 1 and by the signed byte f0C, 0: f18 = 0x2E000080, f26 = 8; 1: f18 = 0x2E008000, f26 = 0x800; 2: f18 = 0x2E008080, f26 = 0x808 (then falls into the step). 1: if f24 >= 0x20, f09 = 2 and f24 = 0; else f24 += 6 and f18 += f26. 2 and above: nothing.
@@ -2311,8 +2311,8 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
         Pool_release_small_effect((u8 *)rec);
         return;
     }
-    ((St14SpriteFadeRec *)rec)->f18 += 0xFFF5F5F6;
-    ((St14SpriteFadeRec *)rec)->f24 += rec->f0C;
+    ((St14SpriteFadeRec *)rec)->colour += 0xFFF5F5F6;
+    ((St14SpriteFadeRec *)rec)->size += rec->f0C;
     rec->f09--;
 }
 
