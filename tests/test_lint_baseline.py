@@ -384,6 +384,8 @@ FRENB3_ROWS = (
     "bl-devicelint-split-alias-ovl.st0b-Stg_init_lake_multipart_actor-5",
     "bl-fakematch-ovl.st0b-split-Stg_init_lake_multipart_actor-1",
     "bl-fakematch-ovl.st0b-split-Stg_init_lake_multipart_actor-2",
+    "bl-devicelint-split-ovl.st0b-Stg_init_lake_multipart_actor-1",
+    "bl-devicelint-split-ovl.st0b-Stg_init_lake_multipart_actor-2",
 )
 # Rows whose body was renamed after their census, each pinned by exact entry ID.
 PINNED_RENAME_BASES = {
