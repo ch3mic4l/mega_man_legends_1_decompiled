@@ -58,7 +58,7 @@ extern u32 St00_anim_scripts_b[], D_8011CF2C; /* the animation script addresses 
 extern u8 St00_texture_frame_u[], St00_texture_frame_v[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 St00_anim_scripts[]; /* the second animation script table (Stg_anim_start) */
-void Pool_defer_classC0_free(u8 *arg0);
+void Pool_defer_classC0_free(u8 *rec);
 s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 St00_anim_palette_bases[], St00_anim_palette_counts[], St00_anim_palette_fades[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
@@ -92,11 +92,11 @@ void St00_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
-void Pool_release_small_effect(u8 *arg0);
-void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class40_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
+void Pool_defer_classE0_free(u8 *rec);
+void Pool_defer_class60_free(u8 *rec);
+void Pool_defer_class40_free(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 Pool_player_in_use;
 extern u32 St00_entry_backdrop_lists[], St00_entry_spawn_lists[], St00_entry_scratchpad50_words[], St00_entry_environment_records[], St00_entry_environment_indices[], St00_environment_blocks[], St00_entry_map_rows[];

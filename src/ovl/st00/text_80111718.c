@@ -60,7 +60,7 @@ extern u32 St00_anim_scripts_b[], D_8011CF2C; /* the animation script addresses 
 extern u8 St00_texture_frame_u[], St00_texture_frame_v[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 St00_anim_scripts[]; /* the second animation script table (Stg_anim_start) */
-void Pool_defer_classC0_free(u8 *arg0);
+void Pool_defer_classC0_free(u8 *rec);
 s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 St00_anim_palette_bases[], St00_anim_palette_counts[], St00_anim_palette_fades[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
@@ -92,11 +92,11 @@ void St00_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
-void Pool_release_small_effect(u8 *arg0);
-void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class40_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
+void Pool_defer_classE0_free(u8 *rec);
+void Pool_defer_class60_free(u8 *rec);
+void Pool_defer_class40_free(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 Pool_player_in_use;
 extern u32 St00_entry_backdrop_lists[], St00_entry_spawn_lists[], St00_entry_scratchpad50_words[], St00_entry_environment_records[], St00_entry_environment_indices[], St00_environment_blocks[], St00_entry_map_rows[];
@@ -428,7 +428,7 @@ void Stg_watch_init(StgRec *obj) {
 extern u8 St00_watch_spawn_pairs[], St00_watch_first_spawn_id[];
 extern u32 Pool_class20_in_use, Pool_class40_in_use, Pool_class60_in_use, Pool_classE0_in_use;
 extern u32 D_801224E0, D_801224DC, D_801224E4, D_801224E8;
-s32 Pool_class_of_id(u32 arg0);
+s32 Pool_class_of_id(u32 id);
 void Sce_flag_set(u32);
 
 /* Walks the record's watch list (StgWatchArea `list`, the word +0x14; entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes St00_watch_spawn_pairs
@@ -2761,7 +2761,7 @@ void St00_wait_flag_607_swap_idx_node(StgRec *obj) {
     }
 }
 
-void Camera_set_shake_offset(s32 arg0);
+void Camera_set_shake_offset(s32 power);
 
 /* A step of an st00 actor with a countdown in the byte +0x0B (St00_wait_flag_607_swap_idx_node sets it to 8 as it advances to this step; the step runs once per frame): decrements it, and when it reaches 0 advances the step
  * byte +0x08, calls Camera_set_shake_offset(0x1E) and starts the sound or effect 0x118 at the position +0x38 (Sound_queue_command_at). Every frame the halfword +0x20 is set to (8 - the count) << 9, so it

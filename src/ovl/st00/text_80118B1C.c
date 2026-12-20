@@ -55,7 +55,7 @@ extern u32 St00_anim_scripts_b[], D_8011CF2C; /* the animation script addresses 
 extern u8 St00_texture_frame_u[], St00_texture_frame_v[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 St00_anim_scripts[]; /* the second animation script table (Stg_anim_start) */
-void Pool_defer_classC0_free(u8 *arg0);
+void Pool_defer_classC0_free(u8 *rec);
 s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 St00_anim_palette_bases[], St00_anim_palette_counts[], St00_anim_palette_fades[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
@@ -87,11 +87,11 @@ void St00_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
-void Pool_release_small_effect(u8 *arg0);
-void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class40_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
+void Pool_defer_classE0_free(u8 *rec);
+void Pool_defer_class60_free(u8 *rec);
+void Pool_defer_class40_free(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 Pool_player_in_use;
 extern u32 St00_entry_backdrop_lists[], St00_entry_spawn_lists[], St00_entry_scratchpad50_words[], St00_entry_environment_records[], St00_entry_environment_indices[], St00_environment_blocks[], St00_entry_map_rows[];
@@ -622,7 +622,7 @@ void St00_defer_record_48_free_7720(StgFx *h);
 void St00_defer_record_48_free_7B68(u8 *rec);
 void StgFx_child_step_radial(StgRec *rec);
 void Stg_advance_record_state_d(u8 *record_bytes);
-void StgFx_idle_source_or_child_update(StgFx *arg0);
+void StgFx_idle_source_or_child_update(StgFx *fx);
 void St00_step_piece_emitter_or_piece(ObjHdr *h);
 /* Sets up a stage 9 effect record by the kind in its byte +3 (`h` is the record, an StgFx; the caller is not traced; it calls nothing). Every kind first sets bit 1 of the flag
  * byte; kinds above 4 do no more. It stores the three words of the picture (+0x14, +0x18 and the halfwords +0x24 / +0x26), the size bytes +0x22 / +0x23 and the state bytes
@@ -875,9 +875,9 @@ typedef struct {
 PS1_LAYOUT(StgImgList, 0x10);
 
 extern StgImgList St00_palette_anim_image_lists[4];
-s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+s32 *Stage_node_pair_read(s32 *out, s32 node, s32 sub, s32 pair);
 u8 *Table_copy_row8(u8 *dst, u32 table, s32 i);
-void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+void Table_set_row8(s32 (*table)[2], s32 row, s32 *src);
 
 /* Palette-animation step (a St00_palette_anim_handlers entry, run by St00_dispatch_palette_animation after St00_init_palette_anim): advances the slot's phase and
  * count, rewrites image 0 of the three loaded image sets as the St00_palette_anim_baseline words plus the phase's palette index in both
@@ -1138,7 +1138,7 @@ s32 Stg_anim_advance(StgAnim *a) {
     return 0;
 }
 
-u8 *Pool_take_classE0_object_at(s32 arg0);
+u8 *Pool_take_classE0_object_at(s32 slot_index);
 
 /* Looks for a free slot from 0x1F down to 0 with Pool_take_classE0_object_at (the first non-null result wins), marks it (byte 0 = 1, byte 2 = 0), then Pool_defer_classC0_free on the argument. */
 void Stg_take_top_classE0_slot_and_free(ObjHdr *h) {
