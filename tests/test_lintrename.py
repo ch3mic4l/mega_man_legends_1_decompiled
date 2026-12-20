@@ -331,7 +331,8 @@ def test_marker_note_renamed_unit(monkeypatch):
 
 
 def _proof_repo(tmp_path, header):
-    """A promotion (history finding at P) of a function that reads StgRec's f04 through a header, its marker note naming f04."""
+    """A promotion (history finding at P) of a function that writes StgRec's f08 and f04 through a header, its marker note naming
+    f08. The history quote (`-> f04 = 1 ; }` -> `-> f04 = 2 ; }`) holds f04 only, so a rename of f08 leaves the quote as it is."""
     run(tmp_path, "git", "init", "-q")
     (tmp_path / "config").mkdir()
     (tmp_path / "config/units.us.yaml").write_text("overlays: {compiler: overlays}\n")
@@ -339,11 +340,11 @@ def _proof_repo(tmp_path, header):
         "default: {g: 0, cpp: {flags: [-undef, -nostdinc, -Iinclude]}}\n"
         "units: {overlays: {cpp: {flags: [-undef, -nostdinc, -Iinclude, -DVERSION_US]}}}\n")
     inc = '#include "rec.h"\n'
-    fun = inc + ("#ifdef NON_MATCHING\nvoid func_80101000(StgRec *arg0) {\n    arg0->f04 = 1;\n}\n#else\n"
+    fun = inc + ("#ifdef NON_MATCHING\nvoid func_80101000(StgRec *arg0) {\n    arg0->f08 = 0;\n    arg0->f04 = 1;\n}\n#else\n"
                  "INCLUDE_ASM(\"x\", func_80101000);\n#endif\n")
     commit(tmp_path, {UNIT: fun, "src/pc/functest/main.c": '} tests[] = {\n    {"st05_func_80101000", t},\n',
                       "config/symbols.us.ovl.st05.txt": SYMS, "include/rec.h": header, "include/common.h": "\n"}, "base")
-    promoted = inc + MARK.replace("a pointer", "f04") + "void func_80101000(StgRec *arg0) {\n    arg0->f04 = 2;\n}\n"
+    promoted = inc + MARK.replace("a pointer", "f08") + "void func_80101000(StgRec *arg0) {\n    arg0->f08 = 0;\n    arg0->f04 = 2;\n}\n"
     return commit(tmp_path, {UNIT: promoted}, "promote"), promoted
 
 
@@ -351,11 +352,11 @@ REC_H = "typedef struct StgRec { int f04; int f08; } StgRec;\n"
 
 
 def test_fakematch_marker_body_event_kept_for_an_unproved_access_rename_then_restore(tmp_path):
-    """m7-lintrename1 review P2 counter-example: f04 -> f05 in the access and the note with no declaration change, then restored,
+    """m7-lintrename1 review P2 counter-example (here on f08: f08 -> f09) in the access and the note with no declaration change, then restored,
     both [sym] commits. Neither step has a rename proof, so both marker/body events report (before fix1 both were dropped and the
     restored body hid them from the body check)."""
     p, promoted = _proof_repo(tmp_path, REC_H)
-    commit(tmp_path, {UNIT: promoted.replace("f04", "f05")}, "[sym] st05: name the field")
+    commit(tmp_path, {UNIT: promoted.replace("f08", "f09")}, "[sym] st05: name the field")
     commit(tmp_path, {UNIT: promoted}, "[sym] st05: give the name back")
     r = py(tmp_path, "fakematch.py", "--check", "--range", p, "src")
     assert r.returncode == 1, r.stdout + r.stderr
@@ -363,10 +364,10 @@ def test_fakematch_marker_body_event_kept_for_an_unproved_access_rename_then_res
 
 
 def test_fakematch_marker_body_event_dropped_under_a_proved_shared_header_rename(tmp_path):
-    """Positive case: the record declaration renames f04 -> count in the same [sym] commit as the access and the note: the
+    """Positive case: the record declaration renames f08 -> count in the same [sym] commit as the access and the note: the
     shared-header proof accepts the pair, so the marker/body event is dropped and the base finding stays inherited."""
     p, promoted = _proof_repo(tmp_path, REC_H)
-    commit(tmp_path, {UNIT: promoted.replace("f04", "count"), "include/rec.h": REC_H.replace("f04", "count")},
+    commit(tmp_path, {UNIT: promoted.replace("f08", "count"), "include/rec.h": REC_H.replace("f08", "count")},
            "[sym] st05: name the field")
     r = py(tmp_path, "fakematch.py", "--check", "--range", p, "src")
     assert "marker and body edited together" not in r.stdout + r.stderr, r.stdout + r.stderr
@@ -374,9 +375,9 @@ def test_fakematch_marker_body_event_dropped_under_a_proved_shared_header_rename
 
 
 def test_fakematch_marker_body_event_kept_when_the_header_renames_another_member(tmp_path):
-    """Negative: the header renames f08, the access and the note rename f04: the proof does not hold f04 -> count."""
+    """Negative: the header renames f04, the access and the note rename f08: the proof does not hold f08 -> count."""
     p, promoted = _proof_repo(tmp_path, REC_H)
-    commit(tmp_path, {UNIT: promoted.replace("f04", "count"), "include/rec.h": REC_H.replace("f08", "count")},
+    commit(tmp_path, {UNIT: promoted.replace("f08", "count"), "include/rec.h": REC_H.replace("f04", "count")},
            "[sym] st05: name the field")
     r = py(tmp_path, "fakematch.py", "--check", "--range", p, "src")
     assert r.returncode == 1 and "marker and body edited together" in r.stdout, r.stdout + r.stderr
@@ -490,7 +491,7 @@ def test_rangebase_resolves_each_git_revision_form_to_the_full_sha(repo):
 
 
 @pytest.mark.parametrize("form", ["base", "base12", "basebranch", "refs/heads/basebranch", "v1.0-tag", "HEAD~1", "HEAD~",
-                                  "HEAD^", "HEAD^1", "HEAD~1^0", "HEAD^^~0"])
+                                  "HEAD^", "HEAD^1", "HEAD~1^0", "HEAD^~0"])
 def test_rangebase_each_accepted_form_passes_the_syntax_check(repo, form):
     """m7-lintrename1fix1 contract row (e), one case per accepted family: full and abbreviated <sha1>, a branch name, a full
     refs/ path, a tag name (with `.` and `-`), <rev>~<n>, <rev>~, <rev>^, <rev>^<n>, and chained suffixes; each resolves to the
