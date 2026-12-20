@@ -1181,3 +1181,15 @@ survey does not establish that broader cross-file typing work is exhausted.
 | `Stg114Debris.f1E` | `y` (was `f1E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F173); sites: `src/ovl/st0b/text_8010A110.c` |
 | `Stg114Debris.f20` | `z` (was `f20`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F173); sites: `src/ovl/st0b/text_8010A110.c` |
 | `Stg114Debris.f24` | `size` (was `f24`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F174); sites: `src/ovl/st0b/text_8010A110.c` |
+
+### m7-frenb4 r1 (row R2)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgChoiceTail.f16` | `turn_phase` (was `f16`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F+§1); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSub348.fA` | `home_heading` (was `fA`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F128–129); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSub348.f20` | `near_range` (was `f20`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F128–129); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSubBox.f8` | `countdown` (was `f8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSubBox.f14` | `box_extent_x` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSubBox.f16` | `box_extent_z` (was `f16`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSubBox.f1E` | `state_after_turn` (was `f1E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st0b/text_80101270.c` |

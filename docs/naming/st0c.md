@@ -648,3 +648,14 @@ at route +0x10 and +0x14. Neither reads them. Only the event reads the
 | `StgSubHit.f4` | `puff_frame` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F186); sites: `include/ovl/st0c_decls.h`, `src/ovl/st0c/text.c` |
 | `StgSubHit.f14` | `hit_word` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F188); sites: `include/ovl/st0c_decls.h`, `src/ovl/st0c/text.c` |
 | `StgSubHit.f34` | `drops` (was `f34`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F189); sites: `include/ovl/st0c_decls.h`, `src/ovl/st0c/text.c` |
+
+### m7-frenb4 r1 (row R2)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgSub348.fA` | `home_heading` (was `fA`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F128–129); sites: `include/ovl/st0c_decls.h`, `src/ovl/st0c/text.c` |
+| `StgSub348.f20` | `near_range` (was `f20`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F128–129); sites: `include/ovl/st0c_decls.h`, `src/ovl/st0c/text.c` |
+| `StgSubBox.f8` | `countdown` (was `f8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st0c/text.c` |
+| `StgSubBox.f14` | `box_extent_x` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st0c/text.c` |
+| `StgSubBox.f16` | `box_extent_z` (was `f16`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st0c/text.c` |
+| `StgSubBox.f1E` | `state_after_turn` (was `f1E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st0c/text.c` |

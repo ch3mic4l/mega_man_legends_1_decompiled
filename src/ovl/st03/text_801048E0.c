@@ -1855,10 +1855,10 @@ typedef struct {
     u16 flags;      /* 0x00 */
     u8 pad2[0x6];
     s16 f8;         /* 0x08 (StgRec f350) */
-    u16 fA;         /* 0x0A (StgRec f352) */
+    u16 home_heading;         /* 0x0A (StgRec f352) */
     StgPos pos;     /* 0x0C (StgRec f354) */
     u8 pad14[0xC];
-    u16 f20;        /* 0x20 (StgRec f368) */
+    u16 near_range;        /* 0x20 (StgRec f368) */
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
 
@@ -1901,12 +1901,12 @@ void Stg_near_actor_init(StgRec *actor) {
     sub->f8 = 0;
     /* f0D read twice: caching it in a local gives 16 differing lines (448 -> 444 B) (formlint) */
     if (actor->f0D & 0x10) {
-        sub->f20 = 0x2710;
+        sub->near_range = 0x2710;
     } else {
-        sub->f20 = 0x1388;
+        sub->near_range = 0x1388;
     }
     sub->pos = actor->pos;
-    sub->fA = actor->f56;
+    sub->home_heading = actor->f56;
     actor->f10 = PS1_A(St03_near_actor_reach_box);
     actor->rot_x = 0;
     actor->rot_z = 0;
@@ -2300,7 +2300,7 @@ typedef struct {
     u8 pad0[8];
     s16 countdown; /* +0x08: countdown, record +0x350 */
     u8 padA[12];
-    s16 f16;     /* +0x16: record +0x35E */
+    s16 turn_phase;     /* +0x16: record +0x35E */
     u8 pad18[4];
     s16 heading;  /* +0x1C: heading, record +0x364 */
 } StgChoiceTail;
@@ -2320,7 +2320,7 @@ void Stg_near_mode2_pick(StgRec *rec) {
     tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout: f16, heading and countdown are distinct fields (D7 ruling). */
     switch (action) {
     case 0:
-        if (tail->f16 == 0) {
+        if (tail->turn_phase == 0) {
             rec->state++;
         } else {
             rec->state += 2;
@@ -2503,13 +2503,13 @@ extern u8 St03_wander_action_choices[], St03_wander_kind_2A_action_choices[], St
  * box width / depth at +0x14 / +0x16 (f35C / f35E; inside means |pos - home| < size / 2), the countdown at +8 (f350) and the flag at +0x1E (f366). */
 typedef struct {
     u8 pad0[0x8];
-    s16 f8;         /* 0x08 (StgRec f350) */
+    s16 countdown;         /* 0x08 (StgRec f350) */
     u8 padA[0x2];
     StgPos pos;     /* 0x0C (StgRec f354) */
-    u16 f14;        /* 0x14 (StgRec f35C) */
-    u16 f16;        /* 0x16 (StgRec f35E) */
+    u16 box_extent_x;        /* 0x14 (StgRec f35C) */
+    u16 box_extent_z;        /* 0x16 (StgRec f35E) */
     u8 pad18[0x6];
-    u16 f1E;        /* 0x1E (StgRec f366) */
+    u16 state_after_turn;        /* 0x1E (StgRec f366) */
 } StgSubBox;
 PS1_LAYOUT(StgSubBox, 0x20);
 
@@ -2552,8 +2552,8 @@ void Stg_wander_pick(StgRec *enemy) {
         enemy->anim_id = Stg_near_stand_anim(enemy->f02);
         break;
     case 2:
-        box_w = box->f14;
-        box_d = box->f16;
+        box_w = box->box_extent_x;
+        box_d = box->box_extent_z;
         dx = enemy->pos.x - box->pos.x + ((s16)box_w >> 1);
         dz = enemy->pos.z - box->pos.z + ((s16)box_d >> 1);
         if (dx < (s16)box_w && dz < (s16)box_d) {
@@ -2566,10 +2566,10 @@ void Stg_wander_pick(StgRec *enemy) {
     default:
         enemy->f64 = rand() & 0xFFF;
         enemy->anim_id = Stg_near_walk_anim(enemy->f02);
-        box->f1E = 1;
+        box->state_after_turn = 1;
         break;
     }
-    box->f8 = pause_row[rand() & 0xF];
+    box->countdown = pause_row[rand() & 0xF];
     if (action != 0xFF) {
         s32 next = enemy->state + 1;
 

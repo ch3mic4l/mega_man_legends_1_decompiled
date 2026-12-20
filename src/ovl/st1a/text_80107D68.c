@@ -798,12 +798,12 @@ void Stg_near_actor_init(StgRec *actor) {
     sub->f8 = 0;
     /* f0D read twice: caching it in a local gives 16 differing lines (448 -> 444 B) (formlint) */
     if (actor->f0D & 0x10) {
-        sub->f20 = 0x2710;
+        sub->near_range = 0x2710;
     } else {
-        sub->f20 = 0x1388;
+        sub->near_range = 0x1388;
     }
     sub->pos = actor->pos;
-    sub->fA = actor->f56;
+    sub->home_heading = actor->f56;
     actor->f10 = PS1_A(D_80131B84);
     actor->rot_x = 0;
     actor->rot_z = 0;
@@ -1166,7 +1166,7 @@ typedef struct {
     u8 pad0[8];
     s16 countdown; /* +0x08: countdown, record +0x350 */
     u8 padA[12];
-    s16 f16;     /* +0x16: record +0x35E */
+    s16 turn_phase;     /* +0x16: record +0x35E */
     u8 pad18[4];
     s16 heading;  /* +0x1C: heading, record +0x364 */
 } StgChoiceTail;
@@ -1187,7 +1187,7 @@ void Stg_near_mode2_pick(StgRec *rec) {
     tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout: f16, heading and countdown are distinct fields (D7 ruling). */
     switch (action) {
     case 0:
-        if (tail->f16 == 0) {
+        if (tail->turn_phase == 0) {
             rec->state++;
         } else {
             rec->state += 2;
@@ -1364,13 +1364,13 @@ void Stg_wander_init(StgRec *record) {
  * box half-sizes at +0x14 / +0x16 (f35C / f35E) read unsigned around it, the countdown at +8 (f350) and the flag at +0x1E (f366). */
 typedef struct {
     u8 pad0[0x8];
-    s16 f8;         /* 0x08 (StgRec f350) */
+    s16 countdown;         /* 0x08 (StgRec f350) */
     u8 padA[0x2];
     StgPos pos;     /* 0x0C (StgRec f354) */
-    u16 f14;        /* 0x14 (StgRec f35C) */
-    u16 f16;        /* 0x16 (StgRec f35E) */
+    u16 box_extent_x;        /* 0x14 (StgRec f35C) */
+    u16 box_extent_z;        /* 0x16 (StgRec f35E) */
     u8 pad18[0x6];
-    u16 f1E;        /* 0x1E (StgRec f366) */
+    u16 state_after_turn;        /* 0x1E (StgRec f366) */
 } StgSubBox;
 PS1_LAYOUT(StgSubBox, 0x20);
 /* State 1 of the wander mode (Stg_wander_run): draws an action from a random row (one row for kind 0x2A, one for the others): 0 walk
@@ -1412,8 +1412,8 @@ void Stg_wander_pick(StgRec *record) {
         record->anim_id = Stg_near_stand_anim(record->f02);
         break;
     case 2:
-        hx = t->f14;
-        hz = t->f16;
+        hx = t->box_extent_x;
+        hz = t->box_extent_z;
         dx = record->pos.x - t->pos.x + ((s16)hx >> 1);
         dz = record->pos.z - t->pos.z + ((s16)hz >> 1);
         if (dx < (s16)hx && dz < (s16)hz) {
@@ -1426,10 +1426,10 @@ void Stg_wander_pick(StgRec *record) {
     default:
         record->f64 = rand() & 0xFFF;
         record->anim_id = Stg_near_walk_anim(record->f02);
-        t->f1E = 1;
+        t->state_after_turn = 1;
         break;
     }
-    t->f8 = wait[rand() & 0xF];
+    t->countdown = wait[rand() & 0xF];
     if (s != 0xFF) {
         s32 st = record->state + 1;
 

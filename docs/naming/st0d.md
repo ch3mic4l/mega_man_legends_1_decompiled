@@ -572,3 +572,15 @@ The six FAKEMATCH bodies, codegen-warned lines and callee owner extents are kept
 | `St05Orb.f3E` | `spawn_flag` (was `f3E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (st04:71); sites: `src/ovl/st0d/text_80104C9C.c` |
 | `St05Orb.f40` | `colour` (was `f40`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (st04:72); sites: `src/ovl/st0d/text_80104C9C.c` |
 | `St05Orb.f4C` | `near_slots` (was `f4C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row C (st04:75); sites: `src/ovl/st0d/text_80104C9C.c` |
+
+### m7-frenb4 r1 (row R2)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgChoiceTail.f16` | `turn_phase` (was `f16`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F+§1); sites: `src/ovl/st0d/text_80104C9C.c` |
+| `StgSub348.fA` | `home_heading` (was `fA`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F128–129); sites: `src/ovl/st0d/text_80104C9C.c` |
+| `StgSub348.f20` | `near_range` (was `f20`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F128–129); sites: `src/ovl/st0d/text_80104C9C.c` |
+| `StgSubBox.f8` | `countdown` (was `f8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st0d/text_80104C9C.c` |
+| `StgSubBox.f14` | `box_extent_x` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st0d/text_80104C9C.c` |
+| `StgSubBox.f16` | `box_extent_z` (was `f16`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st0d/text_80104C9C.c` |
+| `StgSubBox.f1E` | `state_after_turn` (was `f1E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st0d/text_80104C9C.c` |

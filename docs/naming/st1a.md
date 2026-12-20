@@ -1931,3 +1931,15 @@ views; the type and comment lines; and the FAKEMATCH body.
 | `StgGrp348.f14` | `attr1` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row G (st1a:121); sites: `src/ovl/st1a/text_8010C530.c` |
 | `StgGrp348.f20` | `fx0` (was `f20`) | field | `.team/m7-renameplan1fix1-r1-report.md` row G (st1a:122); sites: `src/ovl/st1a/text_8010C530.c` |
 | `StgGrp348.f30` | `fx1` (was `f30`) | field | `.team/m7-renameplan1fix1-r1-report.md` row G (st1a:123); sites: `src/ovl/st1a/text_8010C530.c` |
+
+### m7-frenb4 r1 (row R2)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgChoiceTail.f16` | `turn_phase` (was `f16`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F+§1); sites: `src/ovl/st1a/text_80107D68.c` |
+| `StgSub348.fA` | `home_heading` (was `fA`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F128–129); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80107D68.c` |
+| `StgSub348.f20` | `near_range` (was `f20`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F128–129); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80107D68.c` |
+| `StgSubBox.f8` | `countdown` (was `f8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st1a/text_80107D68.c` |
+| `StgSubBox.f14` | `box_extent_x` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st1a/text_80107D68.c` |
+| `StgSubBox.f16` | `box_extent_z` (was `f16`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st1a/text_80107D68.c` |
+| `StgSubBox.f1E` | `state_after_turn` (was `f1E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st1a/text_80107D68.c` |

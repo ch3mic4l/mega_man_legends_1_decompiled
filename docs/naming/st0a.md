@@ -856,3 +856,15 @@ the sites go through shared views whose width and sign match each access.
 | `StgFxView.f94` | `sample_z` (was `f94`) | field | `.team/m7-renameplan1fix1-r1-report.md` row T (st0a:243); sites: `src/ovl/st0a/text_8010F1F0.c` |
 | `StgFxView.f98` | `base_radius` (was `f98`) | field | `.team/m7-renameplan1fix1-r1-report.md` row T (st0a:246); sites: `src/ovl/st0a/text_8010F1F0.c` |
 | `StgFxView.f9A` | `frame_phase` (was `f9A`) | field | `.team/m7-renameplan1fix1-r1-report.md` row T (st0a:247); sites: `src/ovl/st0a/text_8010F1F0.c` |
+
+### m7-frenb4 r1 (row R2)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgChoiceTail.f16` | `turn_phase` (was `f16`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F+§1); sites: `src/ovl/st0a/text_80103168.c` |
+| `StgSub348.fA` | `home_heading` (was `fA`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F128–129); sites: `src/ovl/st0a/text_80103168.c` |
+| `StgSub348.f20` | `near_range` (was `f20`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (F128–129); sites: `src/ovl/st0a/text_80103168.c` |
+| `StgSubBox.f8` | `countdown` (was `f8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st0a/text_80103168.c` |
+| `StgSubBox.f14` | `box_extent_x` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st0a/text_80103168.c` |
+| `StgSubBox.f16` | `box_extent_z` (was `f16`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st0a/text_80103168.c` |
+| `StgSubBox.f1E` | `state_after_turn` (was `f1E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R2 (st03+§1); sites: `src/ovl/st0a/text_80103168.c` |
