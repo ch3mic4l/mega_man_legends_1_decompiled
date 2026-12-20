@@ -7,7 +7,7 @@
 
 extern u16 D_800B52CC;
 extern u16 Player_work_btn_special_attack;
-s32 Actor_has_weapon_action(s8 *arg0);
+s32 Actor_has_weapon_action(s8 *actor);
 
 extern u32 Shl0c_state_handlers[];
 
@@ -17,7 +17,7 @@ void Stg_dispatch_state(StgRec *obj) {
 }
 
 void Table_lookup_entry_stage(u8 *, u8 *);
-s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32 id, StgPos *at);
 void Shl_update_player_effect_contact(StgRec *);
 extern s32 Shl0c_variant_scales[]; /* per variant f0F (the player's byte +0x558): the uniform ScaleMatrix factor of the effect's matrix +0x8C */
 extern u8 Shl0c_collision_bounds[];
