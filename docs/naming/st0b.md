@@ -1098,3 +1098,34 @@ survey does not establish that broader cross-file typing work is exhausted.
 | `StgSub308.f14` | `flags` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:49); sites: `src/ovl/st0b/text_8010A110.c` |
 | `StgSub308.f18` | `timer` (was `f18`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:51); sites: `src/ovl/st0b/text_8010A110.c` |
 | `StgSub308.f1A` | `aim_yaw` (was `f1A`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B1 (st0b:52); sites: `src/ovl/st0b/text_8010A110.c` |
+
+### m7-frenb3 r1 (row B2)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgMultipartActor.fAC` | `anim_id` (was `fAC`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:186); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgMultipartActor.fAD` | `prev_anim_id` (was `fAD`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:187); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgPart.f08` | `hit` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:209); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgPart.f10` | `hp` (was `f10`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:210); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSpawnSeq.f00` | `handler` (was `f00`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:140); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSub380.f00` | `flags` (was `f00`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:147); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSub380.f0F` | `anim_toggle` (was `f0F`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:152); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSub380.f18` | `part_a_hit` (was `f18`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:153); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSub380.f20` | `part_a_hp` (was `f20`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:155); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSub380.f60` | `linked` (was `f60`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:157); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSub380.f64` | `ticks` (was `f64`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:158); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSub380.f70` | `part_b_hit` (was `f70`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:159); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSub380.f78` | `part_b_hp` (was `f78`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:161); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSub380.f98` | `part_c_hit` (was `f98`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:163); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSub380.fA0` | `part_c_hp` (was `fA0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:165); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSub380.fCC` | `phase` (was `fCC`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:170); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSub380.fD0` | `companion` (was `fD0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:171); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSub380.fD8` | `messages` (was `fD8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:172); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSub380.fDA` | `base_y` (was `fDA`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:173); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSub380.fDE` | `child_hits` (was `fDE`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:174); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgSub380.fE0` | `sequence` (was `fE0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:175); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgWalkerActor.fAC` | `anim_id` (was `fAC`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:204); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgWalkerActorTail.f380` | `flags` (was `f380`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:193); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgWalkerActorTail.f384` | `count` (was `f384`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:194); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgWalkerActorTail.f386` | `timer` (was `f386`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:195); sites: `src/ovl/st0b/text_80101270.c` |
+| `StgWalkerActorTail.f3E4` | `ticks` (was `f3E4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row B2 (st0b:196); sites: `src/ovl/st0b/text_80101270.c` |

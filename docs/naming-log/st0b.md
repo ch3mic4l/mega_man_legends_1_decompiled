@@ -735,3 +735,7 @@ Retype row P2 of `.team/m7-renameplan2-r1-report.md` (the StgTabRec split): `Stg
 ## m7-frenb2 r1 (row B1)
 
 Field rename batch 2, row B1 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 37 member(s) of `StgAimSrc`, `StgAimRec`, `StgDash`, `StgChase`, `StgSparkHead`, `StgSparkRowA`, `StgSparkRowB`, `StgSub308` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at f862e5fa6e; name rows in `docs/naming/st0b.md`). No PS1 byte changes.
+
+## m7-frenb3 r1 (row B2)
+
+Field rename batch 3, row B2 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 26 member(s) of `StgMultipartActor`, `StgPart`, `StgSpawnSeq`, `StgSub380`, `StgWalkerActor`, `StgWalkerActorTail` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st0b.md`). No PS1 byte changes.
