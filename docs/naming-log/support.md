@@ -59,3 +59,11 @@ The view interpolator and weapon cursor share a signed frame count. The weapon m
 ## m7-namepass46 r1
 
 Nineteen leftover SUPPORT data names, identifier-only: the weapon panel's y offset, the list's y scale, the selected weapon model's scale and rotation vectors (state block +0x78, +0x88), the weapon-id table by list position and its biased alias (index 13..25), the (u, v) pairs of the selected weapon's label quad, and the two model command records' step words and position halfwords (SUPPORT_CMD_A/B +8, +0x14..0x18). [Address rows](../naming/support.md#m7-namepass46-r1). Kept: `D_801EE000`, `D_801EE004`, `D_801EE800`, `D_801EE804` (packed header bytes `Model_draw_jointed` reads as several flags, no single role); `D_801DC220`, `D_801DC23C` (comment mentions only, no symbol). Historical docs (`docs/hard/`, `docs/pc-card-t9.md`) keep the old spellings.
+
+## m7-frenb1 r1 (row hMISC)
+
+Field rename batch 1, row hMISC of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 2 member(s) of `SupCmd` renamed with the NAMEABLE map only (sites from a scoped `tools/rename.py field --dry-run` per type copy at 56f6c227be). No PS1 byte changes.
+
+## m7-frenb3 r1 (row S)
+
+Field rename batch 3, row S of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 3 member(s) of `SupScreen` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/support.md`). No PS1 byte changes.

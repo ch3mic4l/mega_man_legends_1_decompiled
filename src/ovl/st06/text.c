@@ -407,8 +407,8 @@ s32 St06_flag_1FF_set_with_flags_7E1_7E5(TitleCtl *h) {
 /* On-disc source record St06_scene_2_spawn_source (0x1C bytes). */
 typedef struct {
     u8 pad0;
-    u8 f01;
-    u8 f02;
+    u8 kind;
+    u8 sub;
     u8 pad3;
     u8 f04;
     u8 pad5[3];
@@ -439,7 +439,7 @@ s32 Stg_flag_1FF_set(TitleCtl *ctl) {
 }
 
 typedef struct {
-    u8 pad00, f01, f02, pad03[5];
+    u8 pad00, kind, sub, pad03[5];
     u32 f08;
     StgPos pos;
 } St06SpawnPairSource;
@@ -463,8 +463,8 @@ void St06_spawn_actor_pair_from_sources(u8 *base) {
             p = &src->pos;
             St06_actor_pair[i] = PS1_A(d);
             d->f00 = 1;
-            d->f02 = src->f01;
-            d->f04 = src->f02;
+            d->f02 = src->kind;
+            d->f04 = src->sub;
             d->f03 = 1;
             STG_SET_HALF_PAIR_WORD(d->pos.x, d->pos.y, PS1_GET_HALF_PAIR_WORD(p->x, p->y));
             PS1_SET_BYTE_QUAD_WORD(d->f0C, d->f0D, d->f0E, d->f0F, src->f08);
@@ -491,8 +491,8 @@ void St06_spawn_actor_from_source(St06SpawnSource *src_ptr) {
         m = (StgMove *)d;
         p = &src_ptr->pos;
         d->f00 = 1;
-        d->f02 = src_ptr->f01;
-        d->f04 = src_ptr->f02;
+        d->f02 = src_ptr->kind;
+        d->f04 = src_ptr->sub;
         d->f03 = src_ptr->f04;
         STG_SET_HALF_PAIR_WORD(d->pos.x, d->pos.y, PS1_GET_HALF_PAIR_WORD(p->x, p->y));
         packed = src_ptr->f08;
@@ -588,17 +588,17 @@ extern u32 St06_sprite_dialogue_camera_list_3;
 void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
     switch (h->sub) {
     case 0:
-        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->cb)->handler)(h);
-        if ((D_800C1B11 == 2) && (PS1_P(StgRec, h->obj)->f08 != 0) && (PS1_P(StgRec, h->f28)->f08 != 0)) {
+        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->fA4)->handler)(h);
+        if ((D_800C1B11 == 2) && (PS1_P(StgRec, h->slots[0])->f08 != 0) && (PS1_P(StgRec, h->slots[1])->f08 != 0)) {
             Scene_reset_script_counters();
             D_800BC7F0 = St06_sprite_dialogue_camera_list_0;
-            h->cb = PS1_A(St06_sprite_dialogue_scene_cues);
+            h->fA4 = PS1_A(St06_sprite_dialogue_scene_cues);
             h->sub += 1;
         }
         break;
     case 1:
-        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->cb)->handler)(h);
-        if (PS1_P(StgCueEnt, h->cb)->flag == 0xFF) {
+        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->fA4)->handler)(h);
+        if (PS1_P(StgCueEnt, h->fA4)->flag == 0xFF) {
             h->sub += 1;
         }
         break;
@@ -611,14 +611,14 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         if (!(D_80098A58 & 0x08000000)) {
             Scene_reset_script_counters();
             D_800BC7F0 = St06_sprite_dialogue_camera_list_1;
-            h->cb = PS1_A(St06_sprite_dialogue_scene_cues);
+            h->fA4 = PS1_A(St06_sprite_dialogue_scene_cues);
             h->sub += 1;
         }
         break;
     case 4:
         ((PL_WORK *)Player_work)->f00 &= 0xFD;
-        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->cb)->handler)(h);
-        if (PS1_P(StgCueEnt, h->cb)->flag == 0xFF) {
+        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->fA4)->handler)(h);
+        if (PS1_P(StgCueEnt, h->fA4)->flag == 0xFF) {
             h->sub += 1;
         }
         break;
@@ -631,14 +631,14 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         if (!(D_80098A58 & 0x08000000)) {
             Scene_reset_script_counters();
             D_800BC7F0 = St06_sprite_dialogue_camera_list_2;
-            h->cb = PS1_A(St06_sprite_dialogue_scene_cues);
+            h->fA4 = PS1_A(St06_sprite_dialogue_scene_cues);
             h->sub += 1;
         }
         break;
     case 7:
         ((PL_WORK *)Player_work)->f00 |= 2;
-        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->cb)->handler)(h);
-        if (PS1_P(StgCueEnt, h->cb)->flag == 0xFF) {
+        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->fA4)->handler)(h);
+        if (PS1_P(StgCueEnt, h->fA4)->flag == 0xFF) {
             h->sub += 1;
         }
         break;
@@ -671,13 +671,13 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         if (!(D_80098A58 & 0x08000000)) {
             Scene_reset_script_counters();
             D_800BC7F0 = St06_sprite_dialogue_camera_list_3;
-            h->cb = PS1_A(St06_sprite_dialogue_scene_cues);
+            h->fA4 = PS1_A(St06_sprite_dialogue_scene_cues);
             h->sub += 1;
         }
         break;
     case 14:
-        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->cb)->handler)(h);
-        if (PS1_P(StgCueEnt, h->cb)->flag == 0xFF) {
+        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->fA4)->handler)(h);
+        if (PS1_P(StgCueEnt, h->fA4)->flag == 0xFF) {
             h->sub += 1;
         }
         break;
@@ -691,13 +691,13 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
             ((PL_WORK *)Player_work)->f448 = 0;
             Scene_reset_script_counters();
             D_800BC7F0 = St06_sprite_dialogue_camera_list_0;
-            h->cb = PS1_A(St06_sprite_dialogue_scene_cues);
+            h->fA4 = PS1_A(St06_sprite_dialogue_scene_cues);
             h->sub += 1;
         }
         break;
     case 17:
-        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->cb)->handler)(h);
-        if (PS1_P(StgCueEnt, h->cb)->flag == 0xFF) {
+        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->fA4)->handler)(h);
+        if (PS1_P(StgCueEnt, h->fA4)->flag == 0xFF) {
             h->sub += 1;
         }
         break;
@@ -728,8 +728,8 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         Fog_first_setup();
         D_800A395C = 1;
         Camera_reset_to_player();
-        Pool_defer_class20_free(PS1_P(u8, h->obj));
-        Pool_defer_class20_free(PS1_P(u8, h->f28));
+        Pool_defer_class20_free(PS1_P(u8, h->slots[0]));
+        Pool_defer_class20_free(PS1_P(u8, h->slots[1]));
         St06_spawn_actor_pair_from_sources(St06_actor_pair_spawn_records);
         h->f00 = 0;
         break;
@@ -738,11 +738,11 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         u32 speaker = h->f0A;
 
         if (speaker == 1) {
-            PS1_P(StgRec, h->obj)->anim_id = 8;
-            PS1_P(StgRec, h->obj)->prev_anim_id = 0xFF;
+            PS1_P(StgRec, h->slots[0])->anim_id = 8;
+            PS1_P(StgRec, h->slots[0])->prev_anim_id = 0xFF;
         } else if (speaker == 2) {
-            PS1_P(StgRec, h->f28)->anim_id = 8;
-            PS1_P(StgRec, h->f28)->prev_anim_id = 0xFF;
+            PS1_P(StgRec, h->slots[1])->anim_id = 8;
+            PS1_P(StgRec, h->slots[1])->prev_anim_id = 0xFF;
         }
     }
     if ((Scene_check_skip_request() != 0) && !(h->f0B & 0x80)) {

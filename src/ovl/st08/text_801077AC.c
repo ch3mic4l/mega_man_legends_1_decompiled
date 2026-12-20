@@ -88,9 +88,9 @@ s32 St08_flag_1FF_set_with_flag_233_spawns(StgRec *arg0);
 s32 Stg_flag_1FF_set(StgRec *arg0);
 void St08_set_uptown_entry_request(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
 typedef struct {
-    u8 f0;   /* 0x00 */
+    u8 flag; /* 0x00 */
     u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */
-    u8 f2;   /* 0x02 */
+    u8 kind; /* 0x02 */
     u8 f3;   /* 0x03 */
 } St08Obj;
 u8 *Pool_take_class20_actor(void);
@@ -1677,7 +1677,7 @@ typedef struct {
     u8 f0C;        /* 0x0C (+0xD8) */
     u8 f0D;        /* 0x0D (+0xD9) */
     u8 f0E;        /* 0x0E (+0xDA) */
-    u8 f0F;        /* 0x0F (+0xDB) */
+    u8 flags;      /* 0x0F (+0xDB) */
     s16 f10;       /* 0x10 (+0xDC) */
     s16 f12;       /* 0x12 (+0xDE) */
     s16 f14;       /* 0x14 (+0xE0) */
@@ -1735,7 +1735,7 @@ void Stg_route_update_speed(u8 *record_bytes) {
                 braking_distance = base + 0x580;
             }
             if (braking_distance >= distance_sum) {
-                route->f0F |= 0x10;
+                route->flags |= 0x10;
                 obj->accel_x = 0;
             }
         } else {

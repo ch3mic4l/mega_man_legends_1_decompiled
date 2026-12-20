@@ -760,12 +760,12 @@ void St08_set_uptown_entry_request(s16 x, s16 y, s16 z, s16 heading) {
 }
 
 typedef struct {
-    u8 f0;   /* 0x00 */
+    u8 flag; /* 0x00 */
     u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */
-    u8 f2;   /* 0x02 */
+    u8 kind; /* 0x02 */
     u8 f3;   /* 0x03 */
     u8 pad4[0x4];
-    u8 f8;   /* 0x08 */
+    u8 mode; /* 0x08 */
 } St08Obj;
 
 extern s32 D_800C4C54[];
@@ -789,9 +789,9 @@ void Stg_step_score_round(StgRec *controller) {
     if (frames == (frames / 300) * 300) {
         slot = (St08Obj *)Pool_take_class20_actor();
         if (slot != NULL) {
-            slot->f0 = 1;
-            slot->f2 = 8;
-            slot->f8 = 2;
+            slot->flag = 1;
+            slot->kind = 8;
+            slot->mode = 2;
         }
     }
     /* the four player masks are reread per use, as the asm loads them: a cached local is 384 B, not 404 */
@@ -821,20 +821,20 @@ void Stg_spawn_score_scene_objects(void) {
     for (index = 0; index < 2; index++) {
         round_object = (St08Obj *)Pool_take_class20_actor();
         if (round_object != NULL) {
-            round_object->f0 = 1;
-            round_object->f2 = 8;
+            round_object->flag = 1;
+            round_object->kind = 8;
             round_object->f3 = index;
         }
     }
     scene_object = (St08Obj *)Pool_take_class60_actor();
     if (scene_object != NULL) {
-        scene_object->f0 = 1;
-        scene_object->f2 = 0x21;
+        scene_object->flag = 1;
+        scene_object->kind = 0x21;
     }
     aux_object = (St08Obj *)Pool_take_classE0_object();
     if (aux_object != NULL) {
-        aux_object->f0 = 1;
-        aux_object->f2 = 0x1F;
+        aux_object->flag = 1;
+        aux_object->kind = 0x1F;
         aux_object->f3 = 1;
     }
     St08_place_player_at_saved_pose(0, -1, -0xE0, 0x800);
@@ -1106,7 +1106,7 @@ void Stg_scene_run_until_fade_done(StgRec *h) {
         PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)h)->fA4)[1])(h);
     }
     if (Fade_timer == 0) {
-        ((StgHdlRec *)h)->pad0[4] = ((StgHdlRec *)h)->pad0[4] + 1;
+        ((StgHdlRec *)h)->state = ((StgHdlRec *)h)->state + 1;
     }
     Camera_step_scene_script();
     Scene_step_script_record();

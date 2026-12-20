@@ -21,14 +21,14 @@
  * at +0x10, the direction byte at +0x42 and the current and previous stop indices at +0x43 and +0x44. */
 typedef struct {
     u32 f00;
-    u16 f04;
-    u8 f06;
+    u16 flags;
+    u8 rand_sample;
     u8 pad07[0x35];
-    u32 f3C;
+    u32 path;
     u8 pad40[2];
-    u8 f42;
-    u8 f43;
-    u8 f44;
+    u8 direction;
+    u8 stop;
+    u8 prev_stop;
     u8 pad45[3];
 } St06Lift328;
 PS1_LAYOUT(St06Lift328, 0x48);
@@ -68,14 +68,14 @@ void Stg_path_mover_step(StgRec *r) {
                 r->anim_id = 0xC;
             }
             r->f0B = 6;
-            g->f43 = g->f06 & 7;
+            g->stop = g->rand_sample & 7;
         } else {
             r->anim_id = 0;
             r->f0B = 1;
-            g->f43 = (g->f42 == 0) ? 7 : 0;
-            g->f04 |= 0x200;
+            g->stop = (g->direction == 0) ? 7 : 0;
+            g->flags |= 0x200;
         }
-        g->f04 |= 0x400;
+        g->flags |= 0x400;
         Sound_queue_command_at(0xE6, &r->pos);
         break;
     case 1:
@@ -86,9 +86,9 @@ void Stg_path_mover_step(StgRec *r) {
         } else {
             s16 before; /* stays s16: an s32 local changes 3 lines (the compare is made in s16 straight into it) */
 
-            stop = PS1_P(StgPos, g->f3C)[g->f43 + 2]; /* PS1-layout: the stops start at +0x10 of the table */
+            stop = PS1_P(StgPos, g->path)[g->stop + 2]; /* PS1-layout: the stops start at +0x10 of the table */
             /* stop.x read in each arm: one cached local changes 8 lines */
-            if (g->f42 == 0) {
+            if (g->direction == 0) {
                 before = r->pos.x < stop.x;
             } else {
                 before = r->pos.x > stop.x;
@@ -112,14 +112,14 @@ void Stg_path_mover_step(StgRec *r) {
         }
         break;
     case 3:
-        g->f04 &= 0xFBFF;
+        g->flags &= 0xFBFF;
         r->anim_id = 2;
         if (r->fA7 == -1) {
-            g->f43 = g->f06 & 7;
-            if (g->f43 == g->f44) {
-                g->f43 = 7 - g->f43;
+            g->stop = g->rand_sample & 7;
+            if (g->stop == g->prev_stop) {
+                g->stop = 7 - g->stop;
             }
-            g->f44 = g->f43;
+            g->prev_stop = g->stop;
             r->anim_id = 3;
             r->f0B++;
         }
@@ -127,7 +127,7 @@ void Stg_path_mover_step(StgRec *r) {
     case 4:
         r->anim_id = 3;
         if (r->fA7 == -1) {
-            g->f04 = (g->f04 & 0xFDFF) | 1;
+            g->flags = (g->flags & 0xFDFF) | 1;
             r->f0B += 2;
         }
         break;
@@ -140,9 +140,9 @@ void Stg_path_mover_step(StgRec *r) {
         }
         break;
     case 6:
-        g->f04 |= 0x400;
+        g->flags |= 0x400;
         r->vel_x = 0x300;
-        if (g->f42 == 0) {
+        if (g->direction == 0) {
             if (r->pos.x >= to.x) {
                 r->pos.x = to.x;
                 r->vel_x = 0;
@@ -155,12 +155,12 @@ void Stg_path_mover_step(StgRec *r) {
         }
         break;
     case 7:
-        g->f04 |= 0x200;
+        g->flags |= 0x200;
         r->vel_y = 0x100;
         top = to.y;
         if (r->pos.y >= top) {
             r->pos.y = top;
-            g->f42 ^= 1;
+            g->direction ^= 1;
             if (g->f00 == 0) {
                 r->anim_id = 0;
                 r->f0C |= 2;

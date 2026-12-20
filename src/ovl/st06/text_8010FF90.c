@@ -146,7 +146,7 @@ void St06_step_timed_turn_then_flag_linked(StgRec *r) {
         done = 1;
     }
     if (done & 0xFF) { /* matching: the mask on the flag; testing done directly changes two lines and shrinks the function by 4 bytes */
-        sub->f04 |= 0x801;
+        sub->flags |= 0x801;
     }
 }
 
@@ -292,8 +292,8 @@ void Stg_select_actor_mode(void *actor) {
     stg->f330 = 0;
     switch (stg->f09) {
     case 3:
-        if (sub->f04 & 0x400) {
-            sub->f04 &= 0xFBFF;
+        if (sub->flags & 0x400) {
+            sub->flags &= 0xFBFF;
             stg->f09 = 4;
             ((StgStateHw *)stg)->state_f0B = 0; /* PS1-layout: state and f0B cleared together; kept as one halfword store for the match, two named byte stores change 16 listing lines and grow the function from 692 to 704 bytes */
             return;
@@ -305,76 +305,76 @@ void Stg_select_actor_mode(void *actor) {
     case 5:
     case 6:
     flag_tests:
-        if (sub->f04 & 0x200) {
-            sub->f04 &= 0xFDFF;
+        if (sub->flags & 0x200) {
+            sub->flags &= 0xFDFF;
             stg->f09 = 3;
             ((StgStateHw *)stg)->state_f0B = 0; /* PS1-layout: state and f0B cleared together; kept as one halfword store for the match, two named byte stores change 16 listing lines and grow the function from 692 to 704 bytes */
             return;
         }
-        if (sub->f04 & 0x1000) {
-            sub->f04 = (sub->f04 & 0xEFFF) | 0x100;
-            sub->f3D = -1;
+        if (sub->flags & 0x1000) {
+            sub->flags = (sub->flags & 0xEFFF) | 0x100;
+            sub->turn_dir = -1;
             stg->f09 = 5;
             stg->f03 = 0;
-            sub->f08 = (u32)sub->f06 % 0x70 + 0x10; /* f06 reread: a cached local differs in 28 lines, 692 -> 712 B */
+            sub->timer = (u32)sub->rand_sample % 0x70 + 0x10; /* f06 reread: a cached local differs in 28 lines, 692 -> 712 B */
             return;
         }
         if (stg->f03 == 0) {
-            if (sub->f04 & 0x800) {
-                sub->f04 &= 0xF6FF;
+            if (sub->flags & 0x800) {
+                sub->flags &= 0xF6FF;
                 stg->f09 = 1;
-                sub->f08 = 0x78;
-                sub->f3D = 0;
+                sub->timer = 0x78;
+                sub->turn_dir = 0;
                 return;
             }
-            stg->state = *(u8 *)&sub->f06 & 7;
-            if (stg->state < 6U && (sub->f04 & 0x40)) {
-                sub->f04 &= 0xFEFF;
+            stg->state = *(u8 *)&sub->rand_sample & 7;
+            if (stg->state < 6U && (sub->flags & 0x40)) {
+                sub->flags &= 0xFEFF;
                 stg->f09 = 1;
-                sub->f08 = 0x78;
+                sub->timer = 0x78;
                 if (stg->state & 2) {
-                    sub->f3D = 1;
+                    sub->turn_dir = 1;
                 } else if (stg->state & 4) {
-                    sub->f3D = -1;
+                    sub->turn_dir = -1;
                 } else {
-                    sub->f3D = 0;
+                    sub->turn_dir = 0;
                 }
                 return;
             }
-            sub->f04 |= 0x100;
+            sub->flags |= 0x100;
             stg->f09 = 2;
-            sub->f08 = (u32)sub->f06 % 0x3F + 0x10;
+            sub->timer = (u32)sub->rand_sample % 0x3F + 0x10;
             if (stg->state & 1) {
-                sub->f3D = 1;
+                sub->turn_dir = 1;
             } else {
-                sub->f3D = -1;
+                sub->turn_dir = -1;
             }
             return;
         }
         if (stg->f09 == 0) {
             stg->f09 = 6;
             ((StgStateHw *)stg)->state_f0B = 0; /* PS1-layout: state and f0B cleared together; a halfword store for the match, see the first one above */
-            sub->f3D = 1;
-            sub->f04 |= 0x100;
+            sub->turn_dir = 1;
+            sub->flags |= 0x100;
             return;
         }
         stg->f09 = 1;
         ((StgStateHw *)stg)->state_f0B = 0; /* PS1-layout: state and f0B cleared together; a halfword store for the match, see the first one above */
-        sub->f08 = 0x4000;
-        sub->f3D = 0;
-        sub->f04 &= 0xFEFF;
+        sub->timer = 0x4000;
+        sub->turn_dir = 0;
+        sub->flags &= 0xFEFF;
         return;
     case 2:
-        stg->state = *(u8 *)&sub->f06 % 6;
-        sub->f04 &= 0xFEFF;
+        stg->state = *(u8 *)&sub->rand_sample % 6;
+        sub->flags &= 0xFEFF;
         stg->f09 = 1;
-        sub->f08 = 0x78;
+        sub->timer = 0x78;
         if (stg->state & 2) {
-            sub->f3D = 1;
+            sub->turn_dir = 1;
         } else if (stg->state & 4) {
-            sub->f3D = -1;
+            sub->turn_dir = -1;
         } else {
-            sub->f3D = 0;
+            sub->turn_dir = 0;
         }
         return;
     }

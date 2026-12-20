@@ -32,15 +32,15 @@
 typedef struct {
     u16 flags;      /* 0x00 */
     u8 pad02[0x6];
-    u16 f08;        /* 0x08 */
+    u16 attack;     /* 0x08 */
     u8 pad0A[0x2];
     StgPos pos;     /* 0x0C */
-    u32 f14;        /* 0x14 */
+    u32 hit_word;   /* 0x14 */
     u8 pad18[0x24];
-    u16 f3C;        /* 0x3C */
+    u16 turn;       /* 0x3C */
     u8 pad3E[0x6];
-    u32 f44[2];     /* 0x44, addresses of child records (PS1_P) */
-    s32 f4C;        /* 0x4C */
+    u32 children[2]; /* 0x44, addresses of child records (PS1_P) */
+    s32 child_index; /* 0x4C */
 } St1dRec328;
 PS1_LAYOUT(St1dRec328, 0x50);
 /* The group at 0x328 of the record as Stg_obj_links_step_head_track and Stg_actor_mode_update (was func_80105914) see it (PS1-layout, offsets from 0x328): the flags at the start, the halfword at +6
@@ -49,21 +49,21 @@ PS1_LAYOUT(St1dRec328, 0x50);
 typedef struct {
     u16 flags;      /* 0x00 */
     u8 pad02[0x4];
-    s16 f06;        /* 0x06 */
+    s16 drop_row;   /* 0x06 */
     u8 pad08[0x2];
-    s16 f0A;        /* 0x0A */
+    s16 timer;      /* 0x0A */
     u8 pad0C[0x28];
     s16 f34;        /* 0x34 */
     s16 f36;        /* 0x36 */
-    u16 f38;        /* 0x38 */
+    u16 defeat_timer; /* 0x38 */
     u8 pad3A[0x2];
-    u16 f3C;        /* 0x3C */
+    u16 turn;       /* 0x3C */
     u8 pad3E[0x2];
     u32 f40;        /* 0x40, address of an object (PS1_P) */
-    u32 f44;        /* 0x44, address of an object (PS1_P) */
-    u32 f48;        /* 0x48, address of an object (PS1_P) */
+    u32 link_b;     /* 0x44, address of an object (PS1_P) */
+    u32 link_c;     /* 0x48, address of an object (PS1_P) */
     u8 pad4C[0x4];
-    u32 f50;        /* 0x50, address of the made effect record (PS1_P) */
+    u32 burst;      /* 0x50, address of the made effect record (PS1_P) */
 } Stg1dGrp328D;
 PS1_LAYOUT(Stg1dGrp328D, 0x54);
 /* The group at 0x328 of the record as Stg_dash_and_slide_attack sees it (PS1-layout, offsets from 0x328): the flags at the start, a countdown halfword at +4 and a
@@ -71,17 +71,17 @@ PS1_LAYOUT(Stg1dGrp328D, 0x54);
 typedef struct {
     u16 flags;      /* 0x00 */
     u8 pad02[0x2];
-    s16 f04;        /* 0x04 */
+    s16 timer;      /* 0x04 */
     u8 pad06[0x2];
-    s16 f08;        /* 0x08 */
+    s16 attack;     /* 0x08 */
     u8 pad0A[0x32];
-    u16 f3C;        /* 0x3C */
+    u16 turn;       /* 0x3C */
     u8 pad3E[0x2];
-    u32 f40;        /* 0x40, address of an object (PS1_P) */
-    u32 f44;        /* 0x44, address of an object (PS1_P) */
-    u32 f48;        /* 0x48, address of an object (PS1_P) */
+    u32 link_a;     /* 0x40, address of an object (PS1_P) */
+    u32 link_b;     /* 0x44, address of an object (PS1_P) */
+    u32 link_c;     /* 0x48, address of an object (PS1_P) */
     u8 pad4C[0x8];
-    u32 f54;        /* 0x54, address of the made record (PS1_P) */
+    u32 shot;       /* 0x54, address of the made record (PS1_P) */
     u32 player;     /* 0x58, address of the player record (PS1_P): Stg_approach_player and Stg_dash_and_slide_attack read it as PL_WORK */
 } Stg1dGrp328C;
 PS1_LAYOUT(Stg1dGrp328C, 0x5C);

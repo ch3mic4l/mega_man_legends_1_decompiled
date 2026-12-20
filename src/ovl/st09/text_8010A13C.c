@@ -3198,15 +3198,15 @@ extern u32 St09_two_child_actor_handlers[];
 /* The sub-record at 0x4E0 and the two words after it, as Stg_two_child_actor_update keeps its address in a register (PS1-layout: the StgTabRec members, then the flags/link word
  * at 0x14 (0x4F4) and the word Nearobj_append_single reads and writes after it). */
 typedef struct {
-    s16 f00;        /* 0x00 */
-    s16 f02;        /* 0x02 */
-    s16 f04;        /* 0x04 */
+    s16 flags;        /* 0x00 */
+    s16 rand_value;        /* 0x02 */
+    s16 timer;        /* 0x04 */
     s16 f06;        /* 0x06 */
-    s16 f08;        /* 0x08 */
-    s16 f0A;        /* 0x0A */
+    s16 attr;        /* 0x08 */
+    s16 flinch_damage;        /* 0x0A */
     u8 posblk[8];   /* 0x0C, the position pair (StgTabRec f0C and f10) */
-    u32 f14;        /* 0x14 */
-    u32 f18;        /* 0x18 */
+    u32 hit_word;        /* 0x14 */
+    u32 near_slot;        /* 0x18 */
 } StgTabLink;
 PS1_LAYOUT(StgTabLink, 0x1C);
 
@@ -3226,9 +3226,9 @@ void Stg_two_child_actor_update(ObjHdr *h) {
     *(Bytes8 *)&move->rot2 = *(Bytes8 *)&move->rot;
     rec->f15E = 0x4210;
     tail = (StgTabLink *)((u8 *)rec + 0x4E0); /* PS1-layout: the sub-record and the words after it (0x4EC position, 0x4F4 flags/link) */
-    tail->f02 = rand();
+    tail->rand_value = rand();
     PS1_FN(StgFn, St09_two_child_actor_handlers[rec->f08])(rec);
-    if (tail->f00 & 0x10) {
+    if (tail->flags & 0x10) {
         anim = rec->anim_id;
         if (rec->prev_anim_id != anim) {
             Actor_anim_select_yaw_pose((u8 *)rec, anim, 0);
@@ -3242,11 +3242,11 @@ void Stg_two_child_actor_update(ObjHdr *h) {
     if (rec->f00 & 2) {
         Shadow_queue_actor((u8 *)rec, 0x100, 0x200, 0);
     }
-    if ((rec->f00 & 1) && (tail->f00 & 8)) {
+    if ((rec->f00 & 1) && (tail->flags & 8)) {
         *(Bytes8 *)tail->posblk = *(Bytes8 *)&rec->f180[0]; /* the 8 bytes at 0x180 to 0x4EC */
-        Nearobj_append_single((u8 *)tail + 0xC /* PS1-layout */, 0xD0, 0, 0x8000, rec->f01, (u8 *)tail + 0x14 /* PS1-layout */, (u16)tail->f08 | 0x04880008, 0x800000, 0);
+        Nearobj_append_single((u8 *)tail + 0xC /* PS1-layout */, 0xD0, 0, 0x8000, rec->f01, (u8 *)tail + 0x14 /* PS1-layout */, (u16)tail->attr | 0x04880008, 0x800000, 0);
     }
-    tail->f14 = 0; /* the word at 0x4F4 */
+    tail->hit_word = 0; /* the word at 0x4F4 */
 }
 
 typedef struct {
@@ -3255,10 +3255,10 @@ typedef struct {
     s32 f4;         /* 0x04 */
     s32 f8;         /* 0x08 */
     u8 padC[8];
-    s32 f14;        /* 0x14 */
-    s32 f18;        /* 0x18 */
+    s32 hit_word;        /* 0x14 */
+    s32 near_slot;        /* 0x18 */
     u8 pad1C[0x8];
-    u8 f24[0x10];   /* 0x24, passed to Chase_init */
+    u8 chase[0x10];   /* 0x24, passed to Chase_init */
     u32 link34;     /* 0x34, address of a child object (a StgRec) */
     u32 link38;     /* 0x38, address of a child object (a StgRec) */
 } Stg4E0Grp;
@@ -3318,10 +3318,10 @@ void Stg_two_child_actor_init(StgRec *obj) {
     grp->flags = 0x1E;
     grp->f4 = 0;
     grp->f8 = 0;
-    grp->f14 = 0;
-    grp->f18 = 0;
+    grp->hit_word = 0;
+    grp->near_slot = 0;
     /* NEEDED: the table row is read again through obj->f02 / obj->f03 for the descriptor bytes +0xF and +8; caching obj->f02 in a local is 75 lines off (656 -> 648 B). */
-    Chase_init(grp->f24, PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f03 * 0x10 + 0xF], -0x60); /* PS1-layout */
+    Chase_init(grp->chase, PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f03 * 0x10 + 0xF], -0x60); /* PS1-layout */
     life = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f03 * 0x10 + 8] << 5;
     obj->f78 = PS1_A(St09_two_child_actor_collision_bounds);
     obj->f10 = 0;
@@ -3356,13 +3356,13 @@ extern u32 St09_two_child_actor_mode_handlers[];
 /* The sub-record at 0x4E0 as Stg_two_child_actor_step steps it (PS1-layout, 0x40 bytes): a flag halfword, two countdowns (0x0A and 0x3C), the position pair at 0x0C and
  * the block at 0x14 whose first word Nearobj_append_single reads and clears. */
 typedef struct {
-    u16 f00;        /* 0x00 */
+    u16 flags;        /* 0x00 */
     u8 pad02[0x6];
-    u16 f08;        /* 0x08 */
-    s16 f0A;        /* 0x0A */
+    u16 attr;        /* 0x08 */
+    s16 flinch_damage;        /* 0x0A */
     u8 posblk[8];   /* 0x0C */
     u8 blk14[0x28]; /* 0x14, the word Nearobj_append_single reads and clears and the 4 bytes after it (it touches 8) */
-    s16 f3C;        /* 0x3C */
+    s16 countdown_3C;        /* 0x3C */
     u8 pad3E[0x2];
 } StgFlagTab;
 PS1_LAYOUT(StgFlagTab, 0x40);
@@ -3375,21 +3375,21 @@ void Stg_two_child_actor_step_hud(StgRec *r) {
     s32 flags;
 
     if (Chase_step_toward_player((u8 *)r + 0x504, (u8 *)r) != 0) { /* PS1-layout */
-        flags_tab->f00 |= 0x20;
+        flags_tab->flags |= 0x20;
     } else {
-        flags_tab->f00 &= 0xFFDF;
+        flags_tab->flags &= 0xFFDF;
     }
-    if (flags_tab->f00 & 2) {
+    if (flags_tab->flags & 2) {
         Stg_take_hit_mark_children(r);
     }
     PS1_FN(StgFn, St09_two_child_actor_mode_handlers[r->f09])(r);
-    if (flags_tab->f00 & 1) {
+    if (flags_tab->flags & 1) {
         if (r->f6E <= 0) {
             r->f09 = 0;
             if (Game_stage[0] == STAGE_OPENING_RUIN) {
-                flags = flags_tab->f00;
+                flags = flags_tab->flags;
                 if (!(flags & 0x40)) {
-                    flags_tab->f00 = flags | 0x40;
+                    flags_tab->flags = flags | 0x40;
                     Sce_flag_set(0x606);
                     Hud_row_remove_object((u8 *)r);
                 }
@@ -3409,7 +3409,7 @@ void Stg_two_child_actor_step_hud(StgRec *r) {
                 r->f0D = 1;
                 break;
             default:
-                if (flags_tab->f00 & 0x20) {
+                if (flags_tab->flags & 0x20) {
                     r->f09 = 1;
                 } else {
                     r->f09 = 0;
@@ -3418,10 +3418,10 @@ void Stg_two_child_actor_step_hud(StgRec *r) {
             }
         }
         STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
-        flags_tab->f00 &= 0xFFFE;
+        flags_tab->flags &= 0xFFFE;
     }
-    if (flags_tab->f0A != 0) {
-        flags_tab->f0A = flags_tab->f0A - 1;
+    if (flags_tab->flinch_damage != 0) {
+        flags_tab->flinch_damage = flags_tab->flinch_damage - 1;
     }
 }
 
@@ -3432,15 +3432,15 @@ void Stg_two_child_actor_step(StgRec *r) {
     StgFlagTab *t = (StgFlagTab *)((u8 *)r + 0x4E0); /* PS1-layout: sub-record behind the record */
 
     if (Chase_step_toward_player((u8 *)r + 0x504, (u8 *)r) != 0) { /* PS1-layout */
-        t->f00 |= 0x20;
+        t->flags |= 0x20;
     } else {
-        t->f00 &= 0xFFDF;
+        t->flags &= 0xFFDF;
     }
-    if (t->f00 & 2) {
+    if (t->flags & 2) {
         Stg_take_hit_mark_children(r);
     }
     PS1_FN(StgFn, St09_two_child_actor_mode_handlers[r->f09])(r); /* f09 is reread here, not cached in a local: a local changes 36 lines */
-    if (t->f00 & 1) {
+    if (t->flags & 1) {
         switch (r->f09) {
         case 3:
         case 10:
@@ -3458,20 +3458,20 @@ void Stg_two_child_actor_step(StgRec *r) {
             break;
         }
         STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
-        t->f00 &= 0xFFFE;
+        t->flags &= 0xFFFE;
     }
-    if (t->f0A != 0) {
-        t->f0A = t->f0A - 1;
+    if (t->flinch_damage != 0) {
+        t->flinch_damage = t->flinch_damage - 1;
     }
-    if (t->f3C != 0) {
-        t->f3C = t->f3C - 1;
+    if (t->countdown_3C != 0) {
+        t->countdown_3C = t->countdown_3C - 1;
     }
     if (r->f00 & 2) {
         Shadow_queue_actor((u8 *)r, 0x100, 0x200, 0);
     }
-    if ((r->f00 & 1) && (t->f00 & 8)) {
+    if ((r->f00 & 1) && (t->flags & 8)) {
         *(Bytes8 *)t->posblk = *(Bytes8 *)&r->f180[0]; /* the 8 bytes at 0x180 to 0x4EC */
-        Nearobj_append_single(t->posblk, 0xD0, 0, 0x8000, r->f01, t->blk14, t->f08 | 0x04880000, 0x800000, 0);
+        Nearobj_append_single(t->posblk, 0xD0, 0, 0x8000, r->f01, t->blk14, t->attr | 0x04880000, 0x800000, 0);
     }
     *(u32 *)t->blk14 = 0;
 }
@@ -3496,11 +3496,11 @@ void Stg_idle_until_contact_or_hit(StgRec *r) {
     case 0:
         r->state = 1;
         r->anim_id = 0;
-        t->f08 = 0;
+        t->attr = 0;
         /* fall through */
     case 1:
-        if ((t->f00 & 0x20) || (t->f14 & PSX_TAG_ADDR_MASK) != 0) {
-            t->f00 = t->f00 | 1;
+        if ((t->flags & 0x20) || (t->hit_word & PSX_TAG_ADDR_MASK) != 0) {
+            t->flags = t->flags | 1;
         }
         break;
     }
@@ -3509,16 +3509,16 @@ void Stg_idle_until_contact_or_hit(StgRec *r) {
 typedef struct {
     u8 pad0[4];
     s16 cnt;
-    s16 f6;
-    s16 f8;
+    s16 timer_reload;
+    s16 attr;
     u8 padA[0xA];
-    u32 f14;
+    u32 hit_word;
     u8 pad18[0x24];
-    s16 f3C;
+    s16 countdown_3C;
 } Stg4E0;
 PS1_LAYOUT(Stg4E0, 0x40);
 #ifndef VERSION_PC /* checked on the PS1 build, as in ovl/stgrec.h */
-STATIC_ASSERT(STG_OFF(Stg4E0, f3C) == 0x3C, stg4e0_off_f3c);
+STATIC_ASSERT(STG_OFF(Stg4E0, countdown_3C) == 0x3C, stg4e0_off_f3c);
 #endif
 /* Entry 1 of the two-child actor's f09 table: for up to 0x50 frames turns toward the player and walks to it on the ground
  * (footstep 0xC8); close, it picks f09 6 when the player is in its bearing window (else the turn, f09 3); on time-out f09 2
@@ -3535,7 +3535,7 @@ void Stg_approach_player_step(StgRec *obj) {
         obj->state = 1;
         obj->anim_id = 1;
         t->cnt = 0x50;
-        t->f8 = 0;
+        t->attr = 0;
         /* fall through */
     case 1:
         if ((u32)obj->f80 <= 0xC7FFF) {
@@ -3558,7 +3558,7 @@ void Stg_approach_player_step(StgRec *obj) {
                 obj->f0D = 2;
             }
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
-            t->f6 = 0x3C;
+            t->timer_reload = 0x3C;
         }
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x20)) & 0xFFF;
         Actor_move_by_heading((u8 *)obj, 0x100, 0, 0);
@@ -3606,7 +3606,7 @@ void Stg_walk_in_arena(StgRec *obj) {
     case 0:
         obj->state = 1;
         obj->anim_id = 1;
-        tail->f8 = 0;
+        tail->attr = 0;
         /* fall through */
     case 1:
         dist_x = player->pos.x - St09_arena_player_trigger_box[0];
@@ -3637,7 +3637,7 @@ void Stg_walk_in_arena(StgRec *obj) {
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             return;
         }
-        if (tail->f3C == 0 && (u32)obj->f80 > 0x200000) {
+        if (tail->countdown_3C == 0 && (u32)obj->f80 > 0x200000) {
             if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)obj)->fix, obj->f56, 0x400, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) != 0) {
                 obj->f09 = 0xC;
             } else {
@@ -3686,12 +3686,12 @@ void Stg_charge_forward(StgRec *obj) {
     case 0:
         obj->state = 1;
         obj->anim_id = 2;
-        t->f8 = 0;
-        t->cnt = t->f6;
+        t->attr = 0;
+        t->cnt = t->timer_reload;
         /* fall through */
     case 1:
         t->cnt--;
-        if (t->cnt < 0 || (t->f14 & 0x02000000) || (u32)obj->f80 <= 0x47FFF) {
+        if (t->cnt < 0 || (t->hit_word & 0x02000000) || (u32)obj->f80 <= 0x47FFF) {
             *(u16 *)t |= 1;
             return;
         }
@@ -3708,7 +3708,7 @@ void Stg_charge_forward(StgRec *obj) {
             obj->anim_id = obj->prev_anim_id;
             ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
             ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
-            t->f6 = t->cnt;
+            t->timer_reload = t->cnt;
             return;
         }
         if (hit & 0xF00) {
@@ -3716,7 +3716,7 @@ void Stg_charge_forward(StgRec *obj) {
             obj->f0D = 2;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             obj->anim_id = obj->prev_anim_id;
-            t->f6 = t->cnt;
+            t->timer_reload = t->cnt;
             return;
         }
         if (Bearing_in_windows_vec((VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800, (VECTOR *)&((StgMove *)obj)->fix, obj->f56, 0x400) != 0) {
@@ -3724,7 +3724,7 @@ void Stg_charge_forward(StgRec *obj) {
             obj->f0D = 1;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             obj->anim_id = obj->prev_anim_id;
-            t->f6 = t->cnt;
+            t->timer_reload = t->cnt;
             return;
         }
         if (obj->fA6 == 1) {
@@ -3755,25 +3755,25 @@ extern s16 St09_four_point_route_effect_offsets[3];
 /* The sub-record at 0x4E0 as Stg_follow_four_point_route steps it (PS1-layout, 0x44 bytes): a flag halfword, a frame countdown, a spare halfword, the index of the
  * current table entry and the address of the entry table (StgSeqEnt). */
 typedef struct {
-    u16 f00;        /* 0x00 */
+    u16 flags;        /* 0x00 */
     u8 pad02[0x2];
-    u16 f04;        /* 0x04 */
+    u16 timer;        /* 0x04 */
     u8 pad06[0x2];
-    s16 f08;        /* 0x08 */
+    s16 attr;        /* 0x08 */
     u8 pad0A[0x34];
-    s16 f3E;        /* 0x3E */
-    u32 f40;        /* 0x40, address of a StgSeqEnt table (PS1_P) */
+    s16 route_index;        /* 0x3E */
+    u32 route;        /* 0x40, address of a StgSeqEnt table (PS1_P) */
 } StgSeqTab;
 PS1_LAYOUT(StgSeqTab, 0x44);
 
 /* One 12-byte entry of that table: a heading step and the box (origin and extent) the record must stay in. */
 typedef struct {
-    u16 f00;        /* 0x00 */
+    u16 heading_step;        /* 0x00 */
     u8 pad02[0x2];
-    s16 f04;        /* 0x04 */
-    s16 f06;        /* 0x06 */
-    s16 f08;        /* 0x08 */
-    s16 f0A;        /* 0x0A */
+    s16 origin_x;        /* 0x04 */
+    s16 origin_z;        /* 0x06 */
+    s16 extent_x;        /* 0x08 */
+    s16 extent_z;        /* 0x0A */
 } StgSeqEnt;
 PS1_LAYOUT(StgSeqEnt, 0xC);
 
@@ -3794,34 +3794,34 @@ void Stg_follow_four_point_route(StgRec *r) {
     case 0:
         r->state = 1;
         r->anim_id = 2;
-        t->f04 = 0x20;
-        t->f08 = 0;
-        t->f3E = 0;
-        t->f00 &= 0xFFFB;
+        t->timer = 0x20;
+        t->attr = 0;
+        t->route_index = 0;
+        t->flags &= 0xFFFB;
         if (r->f56 >= 0x801) {
-            t->f40 = PS1_A(St09_four_point_route_a);
+            t->route = PS1_A(St09_four_point_route_a);
         } else {
-            t->f40 = PS1_A(St09_four_point_route_b);
+            t->route = PS1_A(St09_four_point_route_b);
         }
         /* fall through */
     case 1:
-        e = PS1_P(StgSeqEnt, t->f3E * 0xC + t->f40); /* index scaled first, then the base, as the original adds them */
-        dx = ((StgMove *)r)->pos.x - e->f04;
-        dz = ((StgMove *)r)->pos.z - e->f06;
-        if (dx < (u32)e->f08 && dz < (u32)e->f0A) {
-            t->f04 = t->f04 - 1;
-            if ((s16)t->f04 < 0) {
-                t->f04 = 0x20;
-                t->f3E = t->f3E + 1;
-                if (t->f3E >= 4) {
+        e = PS1_P(StgSeqEnt, t->route_index * 0xC + t->route); /* index scaled first, then the base, as the original adds them */
+        dx = ((StgMove *)r)->pos.x - e->origin_x;
+        dz = ((StgMove *)r)->pos.z - e->origin_z;
+        if (dx < (u32)e->extent_x && dz < (u32)e->extent_z) {
+            t->timer = t->timer - 1;
+            if ((s16)t->timer < 0) {
+                t->timer = 0x20;
+                t->route_index = t->route_index + 1;
+                if (t->route_index >= 4) {
                     r->state = 2;
                     r->anim_id = 2;
-                    t->f04 = 0x20;
+                    t->timer = 0x20;
                     goto step_fall;
                 }
             } else {
                 r->anim_id = 3;
-                r->f56 = (r->f56 + PS1_P(StgSeqEnt, t->f3E * 0xC + t->f40)->f00) & 0xFFF;
+                r->f56 = (r->f56 + PS1_P(StgSeqEnt, t->route_index * 0xC + t->route)->heading_step) & 0xFFF;
                 return;
             }
         } else {
@@ -3875,9 +3875,9 @@ step_fall:
             Camera_set_shake_from_distance(0x1E, 0x7D0, 0x1388, (s16 *)&((StgMove *)r)->pos);
             Sound_queue_command_at(0xC2, &((StgMove *)r)->pos);
         }
-        t->f04 = t->f04 - 1;
-        if ((s16)t->f04 < 0) {
-            t->f00 |= 5;
+        t->timer = t->timer - 1;
+        if ((s16)t->timer < 0) {
+            t->flags |= 5;
         }
         break;
     }
@@ -3923,7 +3923,7 @@ extern u16 St09_turn_to_midpoint_alternate_box[4];
 /* State 0: state = 1, fAC = 3. A goal point (y 0, x = [0] + [2] / 2, z = [1] + [3] / 2 of a halfword box) is taken from St09_turn_to_midpoint_alternate_box when (f56 > 0x800 and Bearing_in_opposed_windows_vec (+0x1C, f56, 0x400, player fix, player rot.y, 0x800) is 0) or (f56 <= 0x800 and it is nonzero), else from St09_turn_to_midpoint_near_box. f66 = Bearing_step_yaw (pos, goal, f56, 0x800) / 12; the halfwords at +0x4E4 = 0xC and +0x4E8 = 0; then state 1. State 1: f56 = (f56 + f66) & 0xFFF; with mask 1 in fA4: Sound_queue_command_at (0xC8, pos); the halfword at +0x4E4 counts down and, at 0 or below, f56 = 0xC00 (when f56 > 0x800) or 0x400, and mask 1 is set in the flags at +0x4E0.
  */
 void Stg_turn_to_box_midpoint(StgRec *rec) {
-    StgTabRec *turn_state = (StgTabRec *)((u8 *)rec + 0x4E0); /* PS1-layout: distinct flags, countdown and reset fields within f4E0[0x14]. */
+    St09TurnTab *turn_state = (St09TurnTab *)((u8 *)rec + 0x4E0); /* PS1-layout: distinct flags, countdown and reset fields within f4E0[0x14]. */
     PL_WORK *player = (PL_WORK *)Player_work; /* held in a register across the switch, as the original does */
     SVECTOR goal;
 
@@ -3980,8 +3980,8 @@ void Stg_timed_spin(StgRec *r) {
     case 0:
         r->state = 1;
         r->anim_id = 3;
-        t->f04 = 0x10;
-        t->f08 = 0;
+        t->timer = 0x10;
+        t->attr = 0;
         /* fall through */
     case 1:
         r->f56 = (r->f56 + 0x80) & 0xFFF;
@@ -3989,9 +3989,9 @@ void Stg_timed_spin(StgRec *r) {
             Sound_queue_command_at(0xC8, &r->pos);
         }
         /* t->f04 is reread for the test: cached in a local it gives 4 differing lines, 184 -> 180 B (formlint) */
-        t->f04 = t->f04 - 1;
-        if (t->f04 <= 0) {
-            t->f00 = t->f00 | 1;
+        t->timer = t->timer - 1;
+        if (t->timer <= 0) {
+            t->flags = t->flags | 1;
         }
         break;
     }

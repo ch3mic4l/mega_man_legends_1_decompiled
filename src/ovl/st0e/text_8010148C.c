@@ -49,10 +49,10 @@ STATIC_ASSERT(STG_OFF(St0eRecC4, fCA) == 6, st0e_rec_c4_fca);
 /* StgRec 0x1D8..0x1DF: Stg_actor_variant_step clears f1D8 and f1DC and sets f1DD to 0x1E; other handlers of this file read and
  * count f1D8 as rec->f1D8. */
 typedef struct {
-    s16 f1D8; /* 0x0 (StgRec 0x1D8) */
-    s16 f1DA; /* 0x2 (0x1DA) */
-    u8 f1DC;  /* 0x4 (0x1DC) */
-    u8 f1DD;  /* 0x5 (0x1DD) */
+    s16 stagger_damage; /* 0x0 (StgRec 0x1D8) */
+    s16 rand_sample; /* 0x2 (0x1DA) */
+    u8 hit_count;  /* 0x4 (0x1DC) */
+    u8 hit_window;  /* 0x5 (0x1DD) */
     u8 f1DE;  /* 0x6 (0x1DE) */
     u8 f1DF;  /* 0x7 (0x1DF) */
 } St0eRec1D8;
@@ -849,9 +849,9 @@ void Stg_actor_variant_step(StgRec *rec) {
                 if (rec->f09 != 5) {
                     Sound_queue_command_at(0xA2, &rec->pos);
                     flags->fCA = (flags->fCA | 0x10) & 0xDF;
-                    cnt->f1D8 = 0;
-                    cnt->f1DC = 0;
-                    cnt->f1DD = 0x1E;
+                    cnt->stagger_damage = 0;
+                    cnt->hit_count = 0;
+                    cnt->hit_window = 0x1E;
                     rec->f09 = 6;
                     ang = Bearing_turn_quadrant(&rec->pos, tail + 0x10 /* PS1-layout */, rec->f56, 0);
                     rec->vel_x = 0xC0;
@@ -3696,7 +3696,7 @@ typedef struct {
     s16 f2A;        /* 0x2A (+0xF6) */
     s16 f2C;        /* 0x2C (+0xF8) */
     u8 swing_dir;   /* 0x2E (+0xFA) */
-    u8 f2F;         /* 0x2F (+0xFB) */
+    u8 enabled;         /* 0x2F (+0xFB) */
 } St0eSwingCC;
 PS1_LAYOUT(St0eSwingCC, 0x30);
 

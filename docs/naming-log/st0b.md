@@ -727,3 +727,19 @@ in the st0b definition and documented the random draws on skipped allocations.
 - Named 30 remaining code-referenced overlay `D_801...` globals across 9 of the 13 scoped overlays (`st03` 4, `st06` 5, `st09` 3, `st0a` 1, `st0b` 6, `st0c` 2, `st11` 2, `st12` 3, `support` 4) in three `[sym]` batches using `tools/rename.py data` and updating cross-overlay functest consumers (`st03_Stg_near_mode2_pick.c`, `st14_Stg_actor_hops_forward.c`) and `docs/pc-playthrough.md`.
 - Family stems matched sibling overlays: `_near_mode2_action_choices`, `_near_mode2_delays`, `_near_actor_reach_box`, `_route_and_facing_reach_box`, `_interactive_object_reach_box`, `_slow_forward_hop_steps`, `_homing_shot_near_radii`, `_aimed_shot_collision_bounds`.
 - Left unnamed: `st02` `D_8010A5D8` (only written `0x500000` on frame 0 of `Stg_scene_phase_step`, never read in `st02` C), `st03` `D_801170A8` (unused extern for interior `+4` field of `St03_forest_script_walk_target`), and comment-only / stale mentions in `st02`, `st03`, `st06`, `st09`, `st0a`, `st0b`, `st0c`, `st10`, `st11`, `st12`, `st13`, `st18`, `support`.
+
+## m7-frenb1 r1 (row P2)
+
+Retype row P2 of `.team/m7-renameplan2-r1-report.md` (the StgTabRec split): `StgOscTab` for src/ovl/st0b/text_8010A110.c (St0b_init_oscillating_actor, Stg_step_oscillating_actor and their caller). StgTabRec stays the script-pair cursor view. Members keep their offset names; the St19Ent names for the script-pair view (+8) are not in this commit. No PS1 byte changes.
+
+## m7-frenb2 r1 (row B1)
+
+Field rename batch 2, row B1 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 37 member(s) of `StgAimSrc`, `StgAimRec`, `StgDash`, `StgChase`, `StgSparkHead`, `StgSparkRowA`, `StgSparkRowB`, `StgSub308` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at f862e5fa6e; name rows in `docs/naming/st0b.md`). No PS1 byte changes.
+
+## m7-frenb3 r1 (row B2)
+
+Field rename batch 3, row B2 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 26 member(s) of `StgMultipartActor`, `StgPart`, `StgSpawnSeq`, `StgSub380`, `StgWalkerActor`, `StgWalkerActorTail` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st0b.md`). No PS1 byte changes.
+
+## m7-frenb3 r1 (row 0b)
+
+Field rename batch 3, row 0b of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 2 member(s) of `StgMultipartComponent` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st0b.md`). No PS1 byte changes.

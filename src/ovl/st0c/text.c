@@ -45,21 +45,21 @@ extern u8 St0c_subgate_scene_case7_cues[];
 
 /* One entry (0x14 bytes) of the tables that set up the four objects Stg_step_subgate_entry_scene makes at each of its two spawn loops. */
 typedef struct {
-    u8 f00;
+    u8 actor_byte_00;
     u8 pad01;
-    u8 f02;
-    u8 f03;
-    u8 f04;
-    u8 f05;
+    u8 actor_byte_02;
+    u8 actor_byte_03;
+    u8 actor_byte_04;
+    u8 actor_byte_05;
     u8 pad06;
-    u8 f07;
-    u8 f08;
-    u8 f09;
-    u8 f0A;
-    u8 f0B;
-    u16 f0C;
-    u16 f0E;
-    u16 f10;
+    u8 yaw_div16;
+    u8 actor_param_0;
+    u8 actor_param_1;
+    u8 actor_param_2;
+    u8 actor_param_3;
+    u16 x;
+    u16 y;
+    u16 z;
     u8 pad12[2];
 } StgSpawnInit;
 PS1_LAYOUT(StgSpawnInit, 0x14);
@@ -113,19 +113,19 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
             do {
                 spawned_actor = (StgRec *)Pool_take_class20_actor();
                 if (spawned_actor != 0) {
-                    spawned_actor->f00 = St0c_subgate_scene_lead_child_rows[spawn_index].f00;
-                    spawned_actor->f02 = St0c_subgate_scene_lead_child_rows[spawn_index].f02;
-                    spawned_actor->f03 = St0c_subgate_scene_lead_child_rows[spawn_index].f03;
-                    spawned_actor->f04 = St0c_subgate_scene_lead_child_rows[spawn_index].f04;
-                    spawned_actor->f05 = St0c_subgate_scene_lead_child_rows[spawn_index].f05;
-                    spawned_actor->f56 = St0c_subgate_scene_lead_child_rows[spawn_index].f07 * 0x10;
-                    spawned_actor->f0C = St0c_subgate_scene_lead_child_rows[spawn_index].f08;
-                    spawned_actor->f0D = St0c_subgate_scene_lead_child_rows[spawn_index].f09;
-                    spawned_actor->f0E = St0c_subgate_scene_lead_child_rows[spawn_index].f0A;
-                    spawned_actor->f0F = St0c_subgate_scene_lead_child_rows[spawn_index].f0B;
-                    spawned_actor->pos.x = St0c_subgate_scene_lead_child_rows[spawn_index].f0C;
-                    spawned_actor->pos.y = St0c_subgate_scene_lead_child_rows[spawn_index].f0E;
-                    spawned_actor->pos.z = St0c_subgate_scene_lead_child_rows[spawn_index].f10;
+                    spawned_actor->f00 = St0c_subgate_scene_lead_child_rows[spawn_index].actor_byte_00;
+                    spawned_actor->f02 = St0c_subgate_scene_lead_child_rows[spawn_index].actor_byte_02;
+                    spawned_actor->f03 = St0c_subgate_scene_lead_child_rows[spawn_index].actor_byte_03;
+                    spawned_actor->f04 = St0c_subgate_scene_lead_child_rows[spawn_index].actor_byte_04;
+                    spawned_actor->f05 = St0c_subgate_scene_lead_child_rows[spawn_index].actor_byte_05;
+                    spawned_actor->f56 = St0c_subgate_scene_lead_child_rows[spawn_index].yaw_div16 * 0x10;
+                    spawned_actor->f0C = St0c_subgate_scene_lead_child_rows[spawn_index].actor_param_0;
+                    spawned_actor->f0D = St0c_subgate_scene_lead_child_rows[spawn_index].actor_param_1;
+                    spawned_actor->f0E = St0c_subgate_scene_lead_child_rows[spawn_index].actor_param_2;
+                    spawned_actor->f0F = St0c_subgate_scene_lead_child_rows[spawn_index].actor_param_3;
+                    spawned_actor->pos.x = St0c_subgate_scene_lead_child_rows[spawn_index].x;
+                    spawned_actor->pos.y = St0c_subgate_scene_lead_child_rows[spawn_index].y;
+                    spawned_actor->pos.z = St0c_subgate_scene_lead_child_rows[spawn_index].z;
                     spawned_actor->f1C = (u32)(s32)spawned_actor->pos.x << 16;
                     spawned_actor->f20 = (u32)(s32)spawned_actor->pos.y << 16;
                     spawned_actor->f24 = (u32)(s32)spawned_actor->pos.z << 16;
@@ -138,19 +138,19 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
             do {
                 spawned_actor = (StgRec *)Pool_take_class20_actor();
                 if (spawned_actor != 0) {
-                    spawned_actor->f00 = St0c_subgate_scene_actor_rows[spawn_index].f00;
-                    spawned_actor->f02 = St0c_subgate_scene_actor_rows[spawn_index].f02;
-                    spawned_actor->f03 = St0c_subgate_scene_actor_rows[spawn_index].f03;
-                    spawned_actor->f04 = St0c_subgate_scene_actor_rows[spawn_index].f04;
-                    spawned_actor->f05 = St0c_subgate_scene_actor_rows[spawn_index].f05;
-                    spawned_actor->f56 = St0c_subgate_scene_actor_rows[spawn_index].f07 * 0x10;
-                    spawned_actor->f0C = St0c_subgate_scene_actor_rows[spawn_index].f08;
-                    spawned_actor->f0D = St0c_subgate_scene_actor_rows[spawn_index].f09;
-                    spawned_actor->f0E = St0c_subgate_scene_actor_rows[spawn_index].f0A;
-                    spawned_actor->f0F = St0c_subgate_scene_actor_rows[spawn_index].f0B;
-                    spawned_actor->pos.x = St0c_subgate_scene_actor_rows[spawn_index].f0C;
-                    spawned_actor->pos.y = St0c_subgate_scene_actor_rows[spawn_index].f0E;
-                    spawned_actor->pos.z = St0c_subgate_scene_actor_rows[spawn_index].f10;
+                    spawned_actor->f00 = St0c_subgate_scene_actor_rows[spawn_index].actor_byte_00;
+                    spawned_actor->f02 = St0c_subgate_scene_actor_rows[spawn_index].actor_byte_02;
+                    spawned_actor->f03 = St0c_subgate_scene_actor_rows[spawn_index].actor_byte_03;
+                    spawned_actor->f04 = St0c_subgate_scene_actor_rows[spawn_index].actor_byte_04;
+                    spawned_actor->f05 = St0c_subgate_scene_actor_rows[spawn_index].actor_byte_05;
+                    spawned_actor->f56 = St0c_subgate_scene_actor_rows[spawn_index].yaw_div16 * 0x10;
+                    spawned_actor->f0C = St0c_subgate_scene_actor_rows[spawn_index].actor_param_0;
+                    spawned_actor->f0D = St0c_subgate_scene_actor_rows[spawn_index].actor_param_1;
+                    spawned_actor->f0E = St0c_subgate_scene_actor_rows[spawn_index].actor_param_2;
+                    spawned_actor->f0F = St0c_subgate_scene_actor_rows[spawn_index].actor_param_3;
+                    spawned_actor->pos.x = St0c_subgate_scene_actor_rows[spawn_index].x;
+                    spawned_actor->pos.y = St0c_subgate_scene_actor_rows[spawn_index].y;
+                    spawned_actor->pos.z = St0c_subgate_scene_actor_rows[spawn_index].z;
                     spawned_actor->f1C = (u32)(s32)spawned_actor->pos.x << 16;
                     spawned_actor->f20 = (u32)(s32)spawned_actor->pos.y << 16;
                     spawned_actor->f24 = (u32)(s32)spawned_actor->pos.z << 16;
@@ -864,13 +864,13 @@ void Stg_stage_start_step(StgHdlRec *hdl) {
         return;
     case 1:
         if (Cd_is_reading() != 0) {
-            hdl->countdown = 0x17;
+            hdl->f0C = 0x17;
             ((StgRec *)hdl)->f04 += 1;
         }
         return;
     case 2:
-        hdl->countdown -= 1;
-        if (hdl->countdown == 0) {
+        hdl->f0C -= 1;
+        if (hdl->f0C == 0) {
             ((StgRec *)hdl)->f04 += 1;
         }
         return;

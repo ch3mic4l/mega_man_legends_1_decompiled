@@ -1418,3 +1418,23 @@ Named 37 st1a globals used by the texture frame, spark, owner sprite, indexed ef
 The ground probe uses the st13 stem. The two texture variants retain separate names for each field of their six-byte frames.
 In st00, named 11 globals for the ruin model pulse and shootable object effects. The saved model bytes keep their separate
 halfword-spaced addresses. See the four batches in [st00](../naming/st00.md) and [st1a](../naming/st1a.md) for each use.
+
+## m7-frenb1 r1 (row P1)
+
+Field rename batch 1, row P1 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 5 member(s) of `TitleCtl` renamed with the NAMEABLE map only (sites from a scoped `tools/rename.py field --dry-run` per type copy at 56f6c227be). Retype (plan 2 row P1, decided YES): TitleCtl, StgHdlRec, StgStepHdl and StgOwnerRec become typedefs of SceneRec, now in include/scenerec.h; SceneRec's f24/f28[15] become u32 slots[16] (Scene_slot_actors); TitleCtl obj/f28/f2C/obj2/f34..f50/f60 and StgHdlRec link30 are slots[N], TitleCtl cb is fA4, StgHdlRec countdown is f0C, StgStepHdl f04 is state, StgOwnerRec f7/f8/f9 are f07/f08/f09; st17's byte write to SceneRec's old word f04 (byte 3) is f07. Member renames forced by the merge, not counted as renames. No PS1 byte changes.
+
+## m7-frenb1 r1 (row 1a)
+
+Field rename batch 1, row 1a of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 89 member(s) of `MainGateOpeningCtl`, `MainGateTitleActor`, `St1aCarriedShot`, `Stg1aActorTail`, `StgAnimCursorBlock`, `StgBobSub`, `StgChaseShot`, `StgChaseSub`, `StgFoeFlags`, `StgFoeInit`, `StgFxA118`, `StgHalSub`, `StgHitTail`, `StgHopSub`, `StgMsgIn`, `StgRecFade`, `StgRecSlots`, `StgSub440C`, `StgTail440B`, `StgTail440C`, `StgTmr` renamed with the NAMEABLE map only (sites from a scoped `tools/rename.py field --dry-run` per type copy at 56f6c227be). No PS1 byte changes.
+
+## m7-frenb3 r1 (row 13)
+
+Field rename batch 3, row 13 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 32 member(s) of `StgFxSpark`, `StgFxSparkInit`, `StgFxSparkTail` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st1a.md`). No PS1 byte changes.
+
+## m7-frenb3 r1 (row R4)
+
+Field rename batch 3, row R4 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 10 member(s) of `StgScriptCur` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st1a.md`). No PS1 byte changes.
+
+## m7-frenb3 r1 (row R4F+)
+
+Field rename batch 3, row R4F+ of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 19 member(s) of `SeqPair`, `StgInit` (StgInitA/B are its typedef aliases) renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st1a.md`). No PS1 byte changes.

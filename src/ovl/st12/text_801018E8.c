@@ -106,12 +106,12 @@ PS1_LAYOUT(St12Matrix, 0x20);
 
 typedef struct {
     u8 pad00[3];
-    u8 f03;         /* 0x03 */
+    u8 model_kind;  /* 0x03 */
     u8 pad04[4];
-    u8 f08;         /* 0x08 */
-    u8 f09;         /* 0x09 */
+    u8 state;       /* 0x08 */
+    u8 axes_handler_index; /* 0x09 */
     u8 pad0A[2];
-    u16 f0C;        /* 0x0C */
+    u16 pitch;      /* 0x0C */
     u8 pad0E[0x18 - 0x0E];
     St12Matrix m;   /* 0x18: the matrix and its full-word initialization */
     u8 pad38[0x40 - 0x38];
@@ -129,14 +129,14 @@ void St12_step_actor_model_matrix(ObjHdr *header) {
     St12Matrix rotation_matrix;
     u8 kind;
     u32 angle_y;
-    s32 state = model->f08;
+    s32 state = model->state;
 
     switch (state) {
     case 0:
-        kind = model->f03;
+        kind = model->model_kind;
         Table_lookup_entry_stage((u8 *)model, &kind);
         model->f40 = 0x808080;
-        model->f08 = model->f08 + 1;
+        model->state = model->state + 1;
         return;
     case 1:
         break;
@@ -153,8 +153,8 @@ void St12_step_actor_model_matrix(ObjHdr *header) {
     model->m.words[5] = 0;
     model->m.words[6] = 0;
     model->m.words[7] = 0;
-    rotation.vx = model->f0C;
-    angle_y = St12_model_yaw_by_kind[model->f03];
+    rotation.vx = model->pitch;
+    angle_y = St12_model_yaw_by_kind[model->model_kind];
     rotation_matrix.words[0] = 0x1000;
     rotation.vz = 0;
     rotation_matrix.words[1] = 0;
@@ -167,7 +167,7 @@ void St12_step_actor_model_matrix(ObjHdr *header) {
     rotation.vy = angle_y;
     RotMatrixYXZ(&rotation, &rotation_matrix.matrix);
     MulMatrix(&model->m.matrix, &rotation_matrix.matrix);
-    PS1_FN(StgFn, St12_model_axes_handlers[model->f09])((StgRec *)header);
+    PS1_FN(StgFn, St12_model_axes_handlers[model->axes_handler_index])((StgRec *)header);
 }
 
 extern u32 St12_near_actor_handlers[];

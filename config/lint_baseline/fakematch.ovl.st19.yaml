@@ -1,0 +1,53 @@
+# The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): fakematch rows for the
+# functions of ovl st19. This file holds only [P20b] re-key rows (m7-frenb3 r1); a range or whole-tree check skips such a finding only
+# on the body hashed here or a proven rename of it; a changed body or text counts again.
+
+# m7-frenb3 r1, [P20b] (RENAMEFM-Q1 (a), user 2026-12-19): re-keyed for rename-only commits (identifiers only, make check
+# byte-identical and make pc-check green at each revision): batch 3's member renames made these FAKEMATCH bodies differ from their
+# promoted bodies. Exact history keys at lane4 95ed0b601ce7cbda208281ddfcd9abffe63df928; one row per distinct text: a whole-tree check
+# or a range from mml1-1.0 prints one, a range from the batch base 431b468619 may print another (its shared-header notes differ).
+# Pinned in tests/test_lint_baseline.py (FRENB3_ROWS). A later body change counts again.
+- id: "bl-fakematch-ovl.st19-St19_init_eight_point_actor-1"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/ovl/st19/text.c"
+  function: "St19_init_eight_point_actor"
+  text: "St19_init_eight_point_actor: FAKEMATCH body differs from the body promoted in ddc73605581f (src/ovl/st19/text.c at ddc73605581f^): `; sub -> f7F = 0 ;` -> `; sub -> waypoint_index = 0 ;`; after the promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change; no shared-header rename proof at c2bfc1e010f2: `\"ps1ops.h\"` -> `\"scenerec.h\"` in include/ovl/stgrec.h (not an identifier replacement); split the rename into its own commit; no shared-header rename proof at 9f31da21804a: `func_8002EA50` -> `Stage_spawn_entry_list` in include/actorhelpers.h: an ordinary name, not a struct or union member declarator (the rename-only proof takes struct or union member renames only); split the rename into its own commit; no shared-header rename proof at a6539ef0e058: no identifier is renamed in a header the unit includes; split the rename into its own commit"
+  body_sha256: "2021a4dd1c75c3385eb5052fbd2aca91835c79140df4e42776cb5e7313b69f68"
+  commits: "ddc73605581fc4b230d1dddc9073a8d52367b69c c2bfc1e010f2777d1e52adbf4f8d98549c8cc19b 9f31da21804a0b5f9657d18566b5035f05241641 58f331cf4d5aefbd563a96a62f9b718bebab5400 1cdf902600a9667746e141fb757f813cdc707c1a a6539ef0e058af192424ad43d645c47375f8efa1"
+  base: "95ed0b601ce7cbda208281ddfcd9abffe63df928"
+  ruling: "user 2026-11-26 Baseline them"
+- id: "bl-fakematch-ovl.st19-St19_init_eight_point_actor-2"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/ovl/st19/text.c"
+  function: "St19_init_eight_point_actor"
+  text: "St19_init_eight_point_actor: FAKEMATCH body differs from the body promoted in ddc73605581f (src/ovl/st19/text.c at ddc73605581f^): `; sub -> f7F = 0 ;` -> `; sub -> waypoint_index = 0 ;`; after the promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change; no shared-header rename proof at c2bfc1e010f2: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 9f31da21804a: `func_8002EA50` -> `Stage_spawn_entry_list` in include/actorhelpers.h: an ordinary name, not a struct or union member declarator (the rename-only proof takes struct or union member renames only); split the rename into its own commit; no shared-header rename proof at a6539ef0e058: no identifier is renamed in a header the unit includes; split the rename into its own commit"
+  body_sha256: "2021a4dd1c75c3385eb5052fbd2aca91835c79140df4e42776cb5e7313b69f68"
+  commits: "ddc73605581fc4b230d1dddc9073a8d52367b69c c2bfc1e010f2777d1e52adbf4f8d98549c8cc19b 9f31da21804a0b5f9657d18566b5035f05241641 58f331cf4d5aefbd563a96a62f9b718bebab5400 1cdf902600a9667746e141fb757f813cdc707c1a a6539ef0e058af192424ad43d645c47375f8efa1"
+  base: "95ed0b601ce7cbda208281ddfcd9abffe63df928"
+  ruling: "user 2026-11-26 Baseline them"
+- id: "bl-fakematch-ovl.st19-St19_sparks_step_draw-1"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/ovl/st19/text_8010F628.c"
+  function: "St19_sparks_step_draw"
+  text: "St19_sparks_step_draw: FAKEMATCH body differs from the body promoted in 3a70403655e8 (src/ovl/st19/text_8010F628.c at 3a70403655e8^): `) dial -> f0E ; radius =` -> `) dial -> wave_tick ; radius =`; after the promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change; no shared-header rename proof at c2bfc1e010f2: `\"ps1ops.h\"` -> `\"scenerec.h\"` in include/ovl/stgrec.h (not an identifier replacement); split the rename into its own commit"
+  body_sha256: "b9f15a8d2632fbf09d38a5fb45ed6a6b8dc2b4702ac336dcccdf43b2b192a71d"
+  commits: "3a70403655e8bcaec0235ebe2048ffd96321bd0b c2bfc1e010f2777d1e52adbf4f8d98549c8cc19b 0b4a2f7b750deac1e203983f217e4203da98a483"
+  base: "95ed0b601ce7cbda208281ddfcd9abffe63df928"
+  ruling: "user 2026-11-26 Baseline them"
+- id: "bl-fakematch-ovl.st19-St19_sparks_step_draw-2"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/ovl/st19/text_8010F628.c"
+  function: "St19_sparks_step_draw"
+  text: "St19_sparks_step_draw: FAKEMATCH body differs from the body promoted in 3a70403655e8 (src/ovl/st19/text_8010F628.c at 3a70403655e8^): `) dial -> f0E ; radius =` -> `) dial -> wave_tick ; radius =`; after the promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change; no shared-header rename proof at c2bfc1e010f2: no identifier is renamed in a header the unit includes; split the rename into its own commit"
+  body_sha256: "b9f15a8d2632fbf09d38a5fb45ed6a6b8dc2b4702ac336dcccdf43b2b192a71d"
+  commits: "3a70403655e8bcaec0235ebe2048ffd96321bd0b c2bfc1e010f2777d1e52adbf4f8d98549c8cc19b 0b4a2f7b750deac1e203983f217e4203da98a483"
+  base: "95ed0b601ce7cbda208281ddfcd9abffe63df928"
+  ruling: "user 2026-11-26 Baseline them"

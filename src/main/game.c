@@ -859,7 +859,7 @@ void Title_run_task(void);
  * so Title_run_task starts in state 0 at substep 0.
  * Thread_request_reopen restarts the calling slot at Title_run_task. */
 void Boot_start_title_task(TaskStateRec *unused) {
-    PS1_SET_BYTE_QUAD(Title_task_rec.b.state, Title_task_rec.b.sub, Title_task_rec.b.f02, Title_task_rec.b.f03, 0, 0, 0, 0);
+    PS1_SET_BYTE_QUAD(Title_task_rec.b.state, Title_task_rec.b.sub, Title_task_rec.b.f02, Title_task_rec.b.stage_toggle, 0, 0, 0, 0);
     Title_task_rec.b.f04 = 0;
     Title_task_rec.b.f08 = 0;
     Thread_request_reopen(Title_run_task);

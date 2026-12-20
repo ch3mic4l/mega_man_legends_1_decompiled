@@ -835,7 +835,7 @@ extern u8 St0a_cd_09_scene_replacement_spawn_records[];
 /* The byte at +6 of the record (PS1-layout; StgRec has no field there). */
 typedef struct {
     u8 pad0[0x6];
-    u8 f06;         /* 0x06 */
+    u8 cue_step;         /* 0x06 */
 } StgRecF06;
 STATIC_ASSERT(sizeof(StgRecF06) == 0x7, stgrecf06_size);
 
@@ -866,7 +866,7 @@ void St0a_cue_free_scene_actors_spawn_three(StgRec *r) {
         Scene_spawn_record(St0a_cd_09_scene_replacement_spawn_records);
         Scene_spawn_record(St0a_cd_09_scene_replacement_spawn_records + 0x28);
         Scene_spawn_record(St0a_cd_09_scene_replacement_spawn_records + 0x3C);
-        ((StgRecF06 *)r)->f06 = 0;
+        ((StgRecF06 *)r)->cue_step = 0;
     }
     PS1_P(StgRecF3A, ((StgRecF38 *)r)->f38)->f3A = PS1_P(StgRecF3A, ((StgRecF38 *)r)->f38)->f3A - 5;
     PS1_P(StgRecF3A, ((StgRecF38 *)r)->f3C)->f3A = PS1_P(StgRecF3A, ((StgRecF38 *)r)->f3C)->f3A - 5;
@@ -886,7 +886,7 @@ void St0a_cue_set_player_mode_80_and_fade(StgRec *r) {
 
         Pool_defer_classE0_free(PS1_P(u8, ((StgRecF38 *)r)->f38));
         Pool_defer_classE0_free(PS1_P(u8, ((StgRecF38 *)r)->f3C));
-        ((StgRecF06 *)r)->f06 = 0;
+        ((StgRecF06 *)r)->cue_step = 0;
         ((PL_WORK *)Player_work)->f448 = 0x80;
         D_800B5318 = 0;
         D_800B5319 = 6;
@@ -894,7 +894,7 @@ void St0a_cue_set_player_mode_80_and_fade(StgRec *r) {
         pl->f00 |= 2;
     }
     /* The early returns, not a switch (case 0 falling into case 1): a switch tests state == 0 first and is 6 lines off. */
-    state = ((StgRecF06 *)r)->f06;
+    state = ((StgRecF06 *)r)->cue_step;
     if (state != 1) {
         if (state >= 2) {
             return;
@@ -903,10 +903,10 @@ void St0a_cue_set_player_mode_80_and_fade(StgRec *r) {
             return;
         }
         St0a_woods_scene_fade_frame = 0;
-        ((StgRecF06 *)r)->f06++;
+        ((StgRecF06 *)r)->cue_step++;
     }
     if (Stg_draw_woods_scene_fade(2) != 0) {
-        ((StgRecF06 *)r)->f06++;
+        ((StgRecF06 *)r)->cue_step++;
     }
 }
 
@@ -1639,7 +1639,7 @@ void St0a_set_woods_actor_anim_19_wait_scene_5(StgRec *r, u8 *owner_bytes, s16 *
         }
     } else {
         r->prev_anim_id = 0xFF;
-        if (((StgOwnerRec *)owner_bytes)->f9 == 5) {
+        if (((StgOwnerRec *)owner_bytes)->f09 == 5) {
             r->f08++;
         }
     }
@@ -1662,7 +1662,7 @@ void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *r, u8 *owner_bytes, s16
         r->f08++;
         break;
     case 1:
-        if (((StgOwnerRec *)owner_bytes)->f9 == 5) {
+        if (((StgOwnerRec *)owner_bytes)->f09 == 5) {
             Actor_move_by_heading((u8 *)r, 0x80, 0, 0);
         }
         break;

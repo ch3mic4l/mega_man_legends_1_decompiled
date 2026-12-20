@@ -121,20 +121,20 @@ static void alias_checks(void) {
     /* bytes -> record */
     for (i = 0; i < sizeof(SceneRec); i++) D_800C4C48[i] = (u8)(i * 29 + 7);
     FT_CHECK(Scene_work.f00 == D_800C4C48[0] && Scene_work.f01 == D_800C4C48[1]);
-    FT_CHECK((u32)Scene_work.f04 == agetword(D_800C4C48, 0x04));
+    FT_CHECK(Scene_work.state == D_800C4C48[4] && Scene_work.sub == D_800C4C48[5] && Scene_work.f06 == D_800C4C48[6] && Scene_work.f07 == D_800C4C48[7]);
     FT_CHECK(Scene_work.f08 == D_800C4C48[8] && Scene_work.f09 == D_800C4C48[9]);
     FT_CHECK(Scene_work.f0A == D_800C4C48[10] && Scene_work.f0B == D_800C4C48[11]);
     FT_CHECK((u32)Scene_work.f0C == agetword(D_800C4C48, 0x0C) && (u32)Scene_work.f10 == agetword(D_800C4C48, 0x10));
     FT_CHECK((u32)Scene_work.f14 == agetword(D_800C4C48, 0x14) && (u32)Scene_work.f18 == agetword(D_800C4C48, 0x18));
-    FT_CHECK((u32)Scene_work.f1C == agetword(D_800C4C48, 0x1C) && Scene_work.f24 == agetword(D_800C4C48, 0x24));
-    for (i = 0; i < 15; i++) FT_CHECK(Scene_work.f28[i] == agetword(D_800C4C48, 0x28 + 4 * i));
+    FT_CHECK((u32)Scene_work.f1C == agetword(D_800C4C48, 0x1C) && Scene_work.slots[0] == agetword(D_800C4C48, 0x24));
+    for (i = 0; i < 16; i++) FT_CHECK(Scene_work.slots[i] == agetword(D_800C4C48, 0x24 + 4 * i));
     FT_CHECK(Scene_work.f64 == agetword(D_800C4C48, 0x64));
     FT_CHECK(Scene_work.fA0 == agetword(D_800C4C48, 0xA0) && Scene_work.fA4 == agetword(D_800C4C48, 0xA4));
 
     /* record -> bytes */
     Scene_work.f00 = 0x5A;
     Scene_work.f10 = 0x00000087;
-    Scene_work.f28[13] = 0x13572468u;
+    Scene_work.slots[14] = 0x13572468u;
     Scene_work.fA4 = 0x8BADF00Du;
     FT_CHECK(D_800C4C48[0] == 0x5A && D_800C4C58 == 0x87 && agetword(D_800C4C48, 0x10) == 0x87u);
     FT_CHECK(agetword(D_800C4C48, 0x28 + 4 * 13) == 0x13572468u && agetword(D_800C4C48, 0xA4) == 0x8BADF00Du);

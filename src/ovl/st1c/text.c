@@ -1637,7 +1637,7 @@ PS1_LAYOUT(St1cMotion, 0x50);
 typedef struct {
     STG_REC_HEAD_PREFIX
     u8 f0F;
-    s32 f10;
+    s32 reach_box;
     St1cMotion motion;
 } St1cMotionRec;
 PS1_LAYOUT(St1cMotionRec, 0x64);

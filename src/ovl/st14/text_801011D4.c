@@ -1760,21 +1760,21 @@ void Stg_row_spawn_walk(StgRec *rec, s32 table) {
 }
 
 typedef struct {
-    s8 f00;
-    u8 f01;
-    u8 f02;
+    s8 spawn_flags;
+    u8 pool_class;
+    u8 object_kind;
     u8 f03;
     u8 f04;
     u8 f05;
     u8 f06;
-    u8 f07;
+    u8 heading_byte;
     u8 f08;
     u8 f09;
     u8 f0A;
     u8 f0B;
-    u16 f0C;
-    u16 f0E;
-    u16 f10;
+    u16 pos_x;
+    u16 pos_y;
+    u16 pos_z;
     u8 pad12[2];
 } StgSpawnRow20;
 PS1_LAYOUT(StgSpawnRow20, 0x14);
@@ -1788,33 +1788,33 @@ void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
     StgRec *slot; /* a second local for the 0xE0 arm: with one shared local cc1 numbers the register differently (v1 vs a0) */
 
     row = PS1_P(StgSpawnRow20, table);
-    if (row->f00 != -1) {
+    if (row->spawn_flags != -1) {
         do {
-            if (row->f01 == 0x20) {
+            if (row->pool_class == 0x20) {
                 actor = (StgRec *)Pool_take_class20_actor();
                 if (actor != NULL) {
-                    actor->f00 = row->f00;
-                    actor->f02 = row->f02;
+                    actor->f00 = row->spawn_flags;
+                    actor->f02 = row->object_kind;
                     actor->f03 = row->f03;
                     actor->f04 = row->f04;
                     actor->f05 = row->f05;
-                    actor->f56 = (u32)row->f07 << 4;
+                    actor->f56 = (u32)row->heading_byte << 4;
                     actor->f0C = row->f08;
                     actor->f0D = row->f09;
                     actor->f0E = row->f0A;
                     actor->f0F = row->f0B;
-                    actor->pos.x = row->f0C;
-                    actor->pos.y = row->f0E;
-                    actor->pos.z = row->f10;
+                    actor->pos.x = row->pos_x;
+                    actor->pos.y = row->pos_y;
+                    actor->pos.z = row->pos_z;
                     actor->f1C = (u32)actor->pos.x << 16;
                     actor->f20 = (u32)actor->pos.y << 16;
                     actor->f24 = (u32)actor->pos.z << 16;
                 }
-            } else if (row->f01 == 0xE0) {
+            } else if (row->pool_class == 0xE0) {
                 slot = (StgRec *)Pool_take_classE0_object();
                 if (slot != NULL) {
-                    slot->f00 = row->f00;
-                    slot->f02 = row->f02;
+                    slot->f00 = row->spawn_flags;
+                    slot->f02 = row->object_kind;
                     slot->f03 = row->f03;
                     slot->f04 = row->f04;
                     slot->f05 = row->f05;
@@ -1822,13 +1822,13 @@ void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
                     slot->f0D = row->f09;
                     slot->f0E = row->f0A;
                     slot->f0F = row->f0B;
-                    slot->f38.x = row->f0C;
-                    slot->f38.y = row->f0E;
-                    slot->f38.z = row->f10;
+                    slot->f38.x = row->pos_x;
+                    slot->f38.y = row->pos_y;
+                    slot->f38.z = row->pos_z;
                 }
             }
             row++;
-        } while (row->f00 != -1);
+        } while (row->spawn_flags != -1);
     }
 }
 
@@ -2233,9 +2233,9 @@ void Stg_sprite_fx_init(StgRec *h) {
  * with lhu. StgFx's signed f24 describes other effect states. */
 typedef struct {
     u8 pad00[0x18];
-    s32 f18;
+    s32 colour;
     u8 pad1C[8];
-    u16 f24;
+    u16 size;
     u8 pad26[2];
 } St14SpriteFadeRec;
 PS1_LAYOUT(St14SpriteFadeRec, 0x28);
@@ -2248,8 +2248,8 @@ void Stg_sprite_fx_fade_grow(StgRec *rec) {
         Pool_release_small_effect((u8 *)rec);
         return;
     }
-    ((St14SpriteFadeRec *)rec)->f18 += 0xFFDFDFE0;
-    ((St14SpriteFadeRec *)rec)->f24 += 8;
+    ((St14SpriteFadeRec *)rec)->colour += 0xFFDFDFE0;
+    ((St14SpriteFadeRec *)rec)->size += 8;
 }
 
 /* State f09. 0: f09 = 1 and by the signed byte f0C, 0: f18 = 0x2E000080, f26 = 8; 1: f18 = 0x2E008000, f26 = 0x800; 2: f18 = 0x2E008080, f26 = 0x808 (then falls into the step). 1: if f24 >= 0x20, f09 = 2 and f24 = 0; else f24 += 6 and f18 += f26. 2 and above: nothing.
@@ -2311,8 +2311,8 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
         Pool_release_small_effect((u8 *)rec);
         return;
     }
-    ((St14SpriteFadeRec *)rec)->f18 += 0xFFF5F5F6;
-    ((St14SpriteFadeRec *)rec)->f24 += rec->f0C;
+    ((St14SpriteFadeRec *)rec)->colour += 0xFFF5F5F6;
+    ((St14SpriteFadeRec *)rec)->size += rec->f0C;
     rec->f09--;
 }
 

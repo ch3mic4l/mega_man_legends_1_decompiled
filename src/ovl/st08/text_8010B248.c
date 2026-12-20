@@ -87,9 +87,9 @@ s32 St08_flag_1FF_set_with_flag_233_spawns(StgRec *arg0);
 s32 Stg_flag_1FF_set(StgRec *arg0);
 void St08_set_uptown_entry_request(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
 typedef struct {
-    u8 f0;   /* 0x00 */
+    u8 flag; /* 0x00 */
     u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */
-    u8 f2;   /* 0x02 */
+    u8 kind; /* 0x02 */
     u8 f3;   /* 0x03 */
 } St08Obj;
 u8 *Pool_take_class20_actor(void);
@@ -1155,10 +1155,10 @@ void Stg_tile_cube_wait_event_set(StgRec *r) {
 /* The record Stg_tile_cube_flatten and Stg_tile_cube_restore fade (PS1-layout): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of four 12-byte entries. */
 typedef struct {
     u8 pad00[8];
-    u8 f08;
+    u8 mode;
     u8 pad09[2];
-    u8 f0B;
-    s8 f0C;
+    u8 height_step;
+    s8 quarter;
     u8 pad0D[0x18 - 0xD];
     u32 m0;
     u32 m1;
@@ -1166,7 +1166,7 @@ typedef struct {
     u32 m3;
     u32 m4;
     u8 pad2C[0x44 - 0x2C];
-    u32 f44;
+    u32 model_entry;
 } St05Fade;
 PS1_LAYOUT(St05Fade, 0x48);
 /* One 16-byte table of four rows (stride 4); the original object names each column as its own symbol (the matching form: one base plus an offset compiles to other code). */
@@ -1189,23 +1189,23 @@ void Stg_tile_cube_flatten(StgRec *rec) {
     s32 k;
     u8 *e;
 
-    if (FADE->f0B != 0) {
-        FADE->f0B--;
+    if (FADE->height_step != 0) {
+        FADE->height_step--;
         /* matching form: the matrix words are stored as words (halfword stores of the same values change the code) */
         FADE->m1 = 0;
         FADE->m3 = 0;
         FADE->m0 = 0x1000;
         FADE->m2 = 0x1000;
         FADE->m4 = 0x1000;
-        *(s16 *)&FADE->m2 = (s32)((u32)FADE->f0B << 12) / 24;
-        RotMatrixY((s32)((u32)(s32)FADE->f0C << 10), (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
+        *(s16 *)&FADE->m2 = (s32)((u32)FADE->height_step << 12) / 24;
+        RotMatrixY((s32)((u32)(s32)FADE->quarter << 10), (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
         i = 0;
         k = 0;
         j = 0;
         /* three counters (entry count, byte offset 12 * i, column offset 4 * i) kept apart: a for loop strength-reduces the table reads into one pointer */
         do {
             /* PS1-layout: e[1], e[3], e[5], e[7] are the four colour bytes of the 12-byte entry */
-            e = PS1_P(u8, FADE->f44) + j;
+            e = PS1_P(u8, FADE->model_entry) + j;
             e[1] = e[1] + St08_tile_vertex_0_v_offsets[k];
             i++;
             e[3] = e[3] + St08_tile_vertex_1_v_offsets[k];
@@ -1216,7 +1216,7 @@ void Stg_tile_cube_flatten(StgRec *rec) {
         } while (i < 4);
         return;
     }
-    FADE->f08++;
+    FADE->mode++;
 }
 
 /* When Map_cell_tile of the record's f38 position equals Map_cell_tile(Player_work_pos) and Sce_flag_test(0x7B1) is zero: f0B = 0 and f08++.
@@ -1241,23 +1241,23 @@ void Stg_tile_cube_restore(StgRec *rec) {
     s32 k;
     u8 *e;
 
-    if (FADE->f0B < 0x18U) {
-        FADE->f0B++;
+    if (FADE->height_step < 0x18U) {
+        FADE->height_step++;
         /* matching form: the matrix words are stored as words (halfword stores of the same values change the code) */
         FADE->m1 = 0;
         FADE->m3 = 0;
         FADE->m0 = 0x1000;
         FADE->m2 = 0x1000;
         FADE->m4 = 0x1000;
-        *(s16 *)&FADE->m2 = (s32)((u32)FADE->f0B << 12) / 24;
-        RotMatrixY((s32)((u32)(s32)FADE->f0C << 10), (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
+        *(s16 *)&FADE->m2 = (s32)((u32)FADE->height_step << 12) / 24;
+        RotMatrixY((s32)((u32)(s32)FADE->quarter << 10), (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
         i = 0;
         k = 0;
         j = 0;
         /* three counters (entry count, byte offset 12 * i, column offset 4 * i) kept apart: a for loop strength-reduces the table reads into one pointer */
         do {
             /* PS1-layout: e[1], e[3], e[5], e[7] are the four colour bytes of the 12-byte entry */
-            e = PS1_P(u8, FADE->f44) + j;
+            e = PS1_P(u8, FADE->model_entry) + j;
             e[1] = e[1] - St08_tile_vertex_0_v_offsets[k];
             i++;
             e[3] = e[3] - St08_tile_vertex_1_v_offsets[k];
@@ -1268,7 +1268,7 @@ void Stg_tile_cube_restore(StgRec *rec) {
         } while (i < 4);
         return;
     }
-    FADE->f08 = 1;
+    FADE->mode = 1;
 }
 
 /* Slot 5 of the tile cube table St08_tile_cube_handlers returns without updating the record. */
@@ -2782,7 +2782,7 @@ void Stg_route_member_check_stop(StgRec *r) {
 
 /* The parent record the effect at +0x44 follows (PS1-layout): the live byte at +0, a byte at +3, its position at +0x14, its rotation at +0x54. */
 typedef struct {
-    s8 f00;
+    s8 flag;
     u8 pad01[2];
     u8 f03;
     u8 pad04[0x10];
@@ -2799,7 +2799,7 @@ void Stg_step_parent_ground_effect(StgFx *fx) {
     SVECTOR rot;
     St08Parent *parent;
 
-    if (PS1_P(St08Parent, ((St05Orb *)rec)->f44)->f00 == 0) {
+    if (PS1_P(St08Parent, ((St05Orb *)rec)->f44)->flag == 0) {
         Pool_defer_classE0_free((u8 *)rec);
         return;
     }
@@ -2894,10 +2894,10 @@ void St08_place_player_at_saved_pose_b(s32 x, s32 y, s32 z, s32 heading) {
 
 /* One spawn list of St08_trial_round_spawn_sets (PS1-layout): the PS1 address of its entries and their count; an entry is 6 bytes. */
 typedef struct {
-    u16 f0;
-    u16 f2;
-    u8 f4;
-    u8 f5;
+    u16 x;
+    u16 z;
+    u8 variant;
+    u8 size;
 } St08SpawnEnt;
 PS1_LAYOUT(St08SpawnEnt, 6);
 typedef struct {
@@ -2925,12 +2925,12 @@ void Stg_spawn_trial_round_objects(void *trial_arg) {
         if (spawn != NULL) {
             spawn->f00 = 1;
             spawn->f02 = 0x26;
-            spawn->f0C = entry->f4;
-            spawn->f0D = entry->f5; /* f0D, then f0E */
+            spawn->f0C = entry->variant;
+            spawn->f0D = entry->size; /* f0D, then f0E */
             spawn->f0E = 0;
             spawn->f0F = trial->f01;
-            spawn->pos.x = entry->f0;
-            spawn->pos.z = entry->f2;
+            spawn->pos.x = entry->x;
+            spawn->pos.z = entry->z;
             if (spawn->f0C != 0) {
                 spawn->pos.y = -(((rand() & 0xF) + 1) * 7 + 0x78);
                 speed = (rand() & 3) * 10 + 100;

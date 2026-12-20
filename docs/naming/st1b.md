@@ -712,3 +712,26 @@ and row 9 selects 0x8010D174 (area 1).
 | `st1b 0x8010E8F0` | `St1b_flutter_talk_actor_reach_box` (was `D_8010E8F0`) | data | behaviour: `src/ovl/st1b/text_801079C0.c:686` `Flutter_init_talk_actor` stores its address in `actor->f10`. |
 | `st1b 0x8010EB0C` | `St1b_route_and_facing_collision_bounds` (was `D_8010EB0C`) | data | behaviour: `src/ovl/st1b/text_80109988.c:152` `Stg_route_actor_init` and `src/ovl/st1b/text_8010A528.c:275` `Stg_facing_actor_init` store its address in `obj->f78`; matches sibling stem `St05_route_and_facing_collision_bounds` / `St19_route_and_facing_collision_bounds`. |
 | `st1b 0x8010EB18` | `St1b_route_and_facing_reach_box` (was `D_8010EB18`) | data | behaviour: `src/ovl/st1b/text_80109988.c:153` `Stg_route_actor_init` and `src/ovl/st1b/text_8010A528.c:276` `Stg_facing_actor_init` store its address in `obj->f10`; matches sibling stem `St05_route_and_facing_reach_box` / `St19_route_and_facing_reach_box`. |
+
+### m7-frenb1 r1 (row P1)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `TitleCtl.f38` | `slots[5]` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/titlectl.h`, `src/ovl/st1b/text.c` |
+
+### m7-frenb1 r1 (row P2)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b` view of a 0x14-byte sub-record | `St1bFlutterTab` (was `StgTabRec`) | type | `.team/m7-renameplan2-r1-report.md` row P2 and its decision bullet (the StgTabRec split; hdr2:184-187): src/ovl/st1b/text_801079C0.c:685, :697 (the flutter talk actor) is a non-script user of StgTabRec, now its own view type in include/ovl/stgrec.h with the same placeholder members |
+
+### m7-frenb2 r1 (row hFADE)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `St1bFade.f08` | `mode` (was `f08`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr3:207–217); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
+| `St1bFade.f0B` | `flatten_step` (was `f0B`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr3:207–217); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
+| `St1bFade.f0C` | `yaw_quarters` (was `f0C`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr3:207–217); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |
+| `St1bRoute.f1A` | `turn_angle` (was `f1A`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr5:34); sites: `include/ovl/st1b_route.h`, `src/ovl/st1b/text_80109988.c` |
+| `St1bRoute.f1C` | `half_turn_angle` (was `f1C`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr5:34); sites: `include/ovl/st1b_route.h`, `src/ovl/st1b/text_80109988.c` |
+| `St1bFade.f44` | `uv_rows` (was `f44`) | field | `.team/m7-renameplan2-r1-report.md` row hFADE (hdr3:207–217); sites: `include/ovl/st1b_decls.h`, `src/ovl/st1b/text_8010A528.c` |

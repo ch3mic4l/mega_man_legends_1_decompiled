@@ -156,7 +156,7 @@ extern u32 St05_player_work_addr;
  * Set the player action byte and open message 7 at frame 0xF. */
 void Title_step_message_07_player_placement(TitleCtl *controller) {
     if (controller->f10 == 0) {
-        Pool_defer_class20_free(PS1_P(u8, controller->f28));
+        Pool_defer_class20_free(PS1_P(u8, controller->slots[1]));
         controller->f0A = controller->f0A | 0x20;
         PS1_P(PL_WORK, St05_player_work_addr)->savedFix.x = 0x072C0000;
         PS1_P(PL_WORK, St05_player_work_addr)->savedFix.y = 0xFFFF0000;
@@ -187,13 +187,13 @@ void Title_step_player_turn_and_model_cues(TitleCtl *ctl) {
         PS1_P(PL_WORK, St05_player_work_addr)->savedRot.y = 0x800;
         PS1_P(PL_WORK, St05_player_work_addr)->f00 ^= 2;
         PS1_P(PL_WORK, St05_player_work_addr)->f448 = 0x30;
-        PS1_P(StgRec, ctl->obj)->f08 = 2;
-        PS1_P(StgRec, ctl->obj)->f0D = 9;
-        PS1_P(StgRec, ctl->obj)->f0E = 0xF;
+        PS1_P(StgRec, ctl->slots[0])->f08 = 2;
+        PS1_P(StgRec, ctl->slots[0])->f0D = 9;
+        PS1_P(StgRec, ctl->slots[0])->f0E = 0xF;
     }
     if (ctl->f10 == 0xAC) {
-        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x10000F, Math_pack_divmod_scaled((u32)(s32)St05_title_glyph_pair_1_row_0F, 0x33, 0x37, 5));
-        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)St05_title_glyph_pair_1_row_11, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->slots[0])->f88, 0x10000F, Math_pack_divmod_scaled((u32)(s32)St05_title_glyph_pair_1_row_0F, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->slots[0])->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)St05_title_glyph_pair_1_row_11, 0x33, 0x37, 5));
     }
 }
 
@@ -245,12 +245,12 @@ void Title_step_glyph_cues(TitleCtl *ctl) {
         /* PS1-layout: St05_title_glyph_pair_first is the first byte of a table of six (s8, s8) glyph pairs (St05_title_glyph_pair_second the second byte of pair 0; St05_title_glyph_pair_5_row_0F/St05_title_glyph_pair_5_row_11 are
          * pair 5), indexed by the pair f10 - 1; the other units declare the pair bytes as scalars, so each byte is read from its own base. The stride is
          * written as a shift: the `* 2` form folds the -1 into the table address (`%lo(St05_title_glyph_pair_first - 2)`), the original keeps the `addiu -1`. */
-        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x10000F, Math_pack_divmod_scaled((u32)(s32)PS1_P(s8, PS1_A(&St05_title_glyph_pair_first))[(u32)(ctl->f10 - 1) << 1], 0x33, 0x37, 5));
-        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)PS1_P(s8, PS1_A(&St05_title_glyph_pair_second))[(u32)(ctl->f10 - 1) << 1], 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->slots[0])->f88, 0x10000F, Math_pack_divmod_scaled((u32)(s32)PS1_P(s8, PS1_A(&St05_title_glyph_pair_first))[(u32)(ctl->f10 - 1) << 1], 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->slots[0])->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)PS1_P(s8, PS1_A(&St05_title_glyph_pair_second))[(u32)(ctl->f10 - 1) << 1], 0x33, 0x37, 5));
     }
     if (ctl->f10 == 0xF) {
-        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x10000F, Math_pack_divmod_scaled((u32)(s32)St05_title_glyph_pair_5_row_0F, 0x33, 0x37, 5));
-        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)St05_title_glyph_pair_5_row_11, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->slots[0])->f88, 0x10000F, Math_pack_divmod_scaled((u32)(s32)St05_title_glyph_pair_5_row_0F, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->slots[0])->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)St05_title_glyph_pair_5_row_11, 0x33, 0x37, 5));
     }
     if (ctl->f10 == 0x1E) {
         Moji_start_stage_message(0, 9);
@@ -263,11 +263,11 @@ void Title_step_glyph_cues(TitleCtl *ctl) {
         } else if (glyph == 0) {
             ctl->f0A = idx - *(u8 *)&St05_title_model_row_sequence[idx + 1]; /* the low byte of the next entry is the count to jump back by (the original reads one byte) */
         }
-        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)St05_title_model_row_sequence[ctl->f0A], 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->slots[0])->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)St05_title_model_row_sequence[ctl->f0A], 0x33, 0x37, 5));
         ctl->f0A++;
     }
     if (ctl->f10 == 0x89) {
-        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)St05_title_glyph_pair_5_row_11, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->slots[0])->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)St05_title_glyph_pair_5_row_11, 0x33, 0x37, 5));
     }
 }
 
@@ -280,21 +280,21 @@ void Title_step_display_actor_turn(TitleCtl *ctl) {
     if (ctl->f10 == 0) {
         PS1_P(PL_WORK, St05_player_work_addr)->f00 |= 2;
         PS1_P(PL_WORK, St05_player_work_addr)->f448 = 0x30;
-        ((StgMove *)PS1_P(StgRec, ctl->obj))->pos.x -= 0x80; /* PS1-layout */
-        ((StgMove *)PS1_P(StgRec, ctl->obj))->fix.x = (s32)((u32)((StgMove *)PS1_P(StgRec, ctl->obj))->pos.x << 0x10);
-        ((StgMove *)PS1_P(StgRec, ctl->obj))->fix.y = (s32)((u32)((StgMove *)PS1_P(StgRec, ctl->obj))->pos.y << 0x10);
-        ((StgMove *)PS1_P(StgRec, ctl->obj))->fix.z = (s32)((u32)((StgMove *)PS1_P(StgRec, ctl->obj))->pos.z << 0x10);
+        ((StgMove *)PS1_P(StgRec, ctl->slots[0]))->pos.x -= 0x80; /* PS1-layout */
+        ((StgMove *)PS1_P(StgRec, ctl->slots[0]))->fix.x = (s32)((u32)((StgMove *)PS1_P(StgRec, ctl->slots[0]))->pos.x << 0x10);
+        ((StgMove *)PS1_P(StgRec, ctl->slots[0]))->fix.y = (s32)((u32)((StgMove *)PS1_P(StgRec, ctl->slots[0]))->pos.y << 0x10);
+        ((StgMove *)PS1_P(StgRec, ctl->slots[0]))->fix.z = (s32)((u32)((StgMove *)PS1_P(StgRec, ctl->slots[0]))->pos.z << 0x10);
     }
     if (ctl->f10 < 0xA) {
-        PS1_P(StgRec, ctl->obj)->f56 += 0xB4;
+        PS1_P(StgRec, ctl->slots[0])->f56 += 0xB4;
     }
     if (ctl->f10 == 0xA) {
-        PS1_P(StgRec, ctl->obj)->f56 = 0x708;
-        PS1_P(StgRec, ctl->obj)->f08 = 3;
-        PS1_P(StgRec, ctl->obj)->f0D = 0;
-        PS1_P(StgRec, ctl->obj)->f0F = 0;
+        PS1_P(StgRec, ctl->slots[0])->f56 = 0x708;
+        PS1_P(StgRec, ctl->slots[0])->f08 = 3;
+        PS1_P(StgRec, ctl->slots[0])->f0D = 0;
+        PS1_P(StgRec, ctl->slots[0])->f0F = 0;
     }
-    PS1_P(PL_WORK, St05_player_work_addr)->savedRot.y = Bearing_between_svec((SVECTOR *)&PS1_P(PL_WORK, St05_player_work_addr)->pos, (SVECTOR *)&((StgMove *)PS1_P(StgRec, ctl->obj))->pos);
+    PS1_P(PL_WORK, St05_player_work_addr)->savedRot.y = Bearing_between_svec((SVECTOR *)&PS1_P(PL_WORK, St05_player_work_addr)->pos, (SVECTOR *)&((StgMove *)PS1_P(StgRec, ctl->slots[0]))->pos);
 }
 
 
@@ -882,8 +882,8 @@ void Title_cue_request_entry_3_actor_mode_0(TitleCtl *hdr) {
    Title_cue_three_actors_reset_then_start). */
 void Title_cue_three_actors_state_2(TitleCtl *hdr) {
     u32 s1 = ((StgRec *)hdr)->f34;
-    u32 s2 = hdr->f38;
-    u32 s0 = hdr->f3C;
+    u32 s2 = hdr->slots[5];
+    u32 s0 = hdr->slots[6];
 
     if (((StgRec *)hdr)->f10 == 0) {
         St05_set_stage_5_entry_request(1);
@@ -911,8 +911,8 @@ void Title_cue_request_entry_3_actors_f08_2(TitleCtl *hdr) {
     StgRec *record_2C;
 
     record_34 = PS1_P(StgRec, ctl->f34);
-    record_38 = PS1_P(StgRec, hdr->f38);
-    record_3C = PS1_P(StgRec, hdr->f3C);
+    record_38 = PS1_P(StgRec, hdr->slots[5]);
+    record_3C = PS1_P(StgRec, hdr->slots[6]);
     record_2C = PS1_P(StgRec, ctl->f2C);
     if (ctl->f10 == 0) {
         St05_set_stage_5_entry_request(3);
@@ -978,7 +978,7 @@ void Title_cue_request_entry_1_clear_actor_flag_02(TitleCtl *hdr) {
 
 /* Set the linked title sprite sub-mode f09 to 4 at frame 0x19 (f08 is the outer mode). */
 void Title_cue_sprite_f09_4(TitleCtl *controller) {
-    StgRec *sprite = PS1_P(StgRec, controller->obj);
+    StgRec *sprite = PS1_P(StgRec, controller->slots[0]);
 
     if (controller->f10 == 0x19) {
         sprite->f09 = 4;
@@ -1146,8 +1146,8 @@ void Title_finish_scene_player_arc(TitleCtl *controller) {
 /* Place the linked scene actor on the first frame and reset its local motion state.
  * Set f0F on both actor records and set the player flag for the segment. */
 void Title_place_linked_scene_actor(TitleCtl *controller) {
-    StgRec *placed_actor = PS1_P(StgRec, controller->f2C);
-    StgRec *linked_actor = PS1_P(StgRec, controller->obj2);
+    StgRec *placed_actor = PS1_P(StgRec, controller->slots[2]);
+    StgRec *linked_actor = PS1_P(StgRec, controller->slots[3]);
     PL_WORK *player = (PL_WORK *)Player_work;
 
     if (controller->f10 == 0) {
@@ -1367,7 +1367,7 @@ void St05_step_scene_entry_player_setup(StgRec *ctl) {
         if (Actor_end_check((u8 *)player) != 0) {
             Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(St05_entry_camera_commands);
-            ((TitleCtl *)ctl)->cb = PS1_A(St05_entry_scene_cues);
+            ((TitleCtl *)ctl)->fA4 = PS1_A(St05_entry_scene_cues);
             STG_SET_BYTE_QUAD(ctl->f0C, ctl->f0D, ctl->f0E, ctl->f0F, 0, 0, 0, 0); /* f0C..f0F cleared as one word */
             player->kind = 3;
             player->f09 = 1;
@@ -1435,7 +1435,7 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
         if (Cd_is_reading() != 0) {
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(St05_intro_camera_commands);
-            ((TitleCtl *)scene)->cb = PS1_A(St05_intro_scene_cues);
+            ((TitleCtl *)scene)->fA4 = PS1_A(St05_intro_scene_cues);
             player->kind = 3;
             player->f09 = 1;
             player->savedPos.x = -0x200;
@@ -1467,7 +1467,7 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
         break;
     case 4:
         if (scene->f08 != 0xFF) {
-            PS1_FN(StgFn, PS1_P(StgCueEnt, ((TitleCtl *)scene)->cb)->handler)(scene);
+            PS1_FN(StgFn, PS1_P(StgCueEnt, ((TitleCtl *)scene)->fA4)->handler)(scene);
             if (scene->f06 == 1) {
                 scene->f06 = 2;
                 scene->f05 = 0;
@@ -1968,7 +1968,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
             Scene_reset_script_counters();
             Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(St05_title_continue_camera_script);
-            controller->cb = PS1_A(St05_title_continue_callback);
+            controller->fA4 = PS1_A(St05_title_continue_callback);
             Stg_spawn_list_by_index(3);
             Stg_scene_slots_reset();
             Stg_scene_slot_start(0, 4);
@@ -2000,7 +2000,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
         }
         break;
     case 3:
-        if (PS1_P(u8, controller->cb)[1] == 9) {
+        if (PS1_P(u8, controller->fA4)[1] == 9) {
             Sce_flag_set(0x607);
             controller->f06++;
         }
@@ -2043,8 +2043,8 @@ void Stg_step_title_continue(TitleCtl *controller) {
         break;
     }
     if (controller->f06 != 0 && controller->f06 < 5) {
-        if (PS1_P(u8, controller->cb)[0] != 0xFF) {
-            PS1_FN(TitleFn, PS1_P(u32, controller->cb)[1])(controller);
+        if (PS1_P(u8, controller->fA4)[0] != 0xFF) {
+            PS1_FN(TitleFn, PS1_P(u32, controller->fA4)[1])(controller);
         }
     }
     if ((u8)(controller->f06 - 2) < 3) {
@@ -2885,7 +2885,7 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
         Scene_reset_script_counters();
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St05_title_controller_camera_commands);
-        controller->cb = PS1_A(St05_title_controller_scene_cues);
+        controller->fA4 = PS1_A(St05_title_controller_scene_cues);
         controller->f06++;
         D_800AD146 = 0x64;
         /* fall through */
@@ -2992,7 +2992,7 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
         break;
     }
     if (controller->f06 != 0 && controller->f06 < 10) {
-        StgCueEnt *callback_record = PS1_P(StgCueEnt, controller->cb);
+        StgCueEnt *callback_record = PS1_P(StgCueEnt, controller->fA4);
 
         if (callback_record->flag != 0xFF) {
             PS1_FN(TitleFn, callback_record->handler)(controller);

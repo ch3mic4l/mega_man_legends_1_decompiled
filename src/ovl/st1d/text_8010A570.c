@@ -21,9 +21,9 @@
  * through one pointer (PS1-layout; m7-subrec3): StgBytes64 is the signed (lb) view. Readers: Stg_actor_knockback_step and
  * Stg_actor_update_fade_alt (f0, f1, f2). */
 typedef struct {
-    u8 f0;          /* 0x00 (StgRec 0x64) */
-    u8 f1;          /* 0x01 (StgRec 0x65) */
-    u8 f2;          /* 0x02 (StgRec 0x66) */
+    u8 red;         /* 0x00 (StgRec 0x64) */
+    u8 green;       /* 0x01 (StgRec 0x65) */
+    u8 blue;        /* 0x02 (StgRec 0x66) */
 } St1dChan64;
 PS1_LAYOUT(St1dChan64, 3);
 /* Per frame. When f03 == 2, builds f15E from the 5-bit fields of the bytes at +0x64..+0x66; the
@@ -44,19 +44,19 @@ void Stg_actor_knockback_step(StgRec *rec) {
     s1 = (StgHitC4 *)((u8 *)rec + 0xC4); /* PS1-layout */
     if (rec->f03 == 2) {
         c = (St1dChan64 *)((u8 *)rec + 0x64); /* PS1-layout: three colour channel bytes */
-        r = c->f0 & 0x1F; /* c->f0 is read again below: caching it changes 46 lines (724 -> 732 B) */
-        g = c->f1 & 0x1F;
-        b = c->f2 & 0x1F;
+        r = c->red & 0x1F; /* c->f0 is read again below: caching it changes 46 lines (724 -> 732 B) */
+        g = c->green & 0x1F;
+        b = c->blue & 0x1F;
         rec->f15E = r | ((u32)g << 5) | ((u32)b << 10);
-        c->f2++;
+        c->blue++;
         col = rec->f15E | ~0x7FFF;
         rec->f15E = col;
-        if ((s8)c->f2 >= 0x10) {
+        if ((s8)c->blue >= 0x10) {
             rec->f15E = col & 0x7FFF;
-            c->f2 = 0x10;
-            if ((s8)c->f0 != 0x10) {
-                c->f0 += 4;
-                c->f1 += 4;
+            c->blue = 0x10;
+            if ((s8)c->red != 0x10) {
+                c->red += 4;
+                c->green += 4;
             }
         }
     }
@@ -352,7 +352,7 @@ typedef struct {
     u8 eff28[8];    /* 0x28 (0x330) */
     u8 eff30[8];    /* 0x30 (0x338) */
     u8 pad38[0xA];
-    u16 f42;        /* 0x42 (0x34A) */
+    u16 flinch_damage; /* 0x42 (0x34A) */
     u8 pad44[0x4];
     s8 f48;         /* 0x48 (0x350) */
     u8 pad49[0x3];
@@ -386,8 +386,8 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
     owner = (StgRec *)Nearobj_lookup_id(part->f0C);
     joint_source = Nearobj_lookup_id(part->f0D);
     if (part->f09 != 2) {
-        if (effect_work->f42 != 0) {
-            effect_work->f42--;
+        if (effect_work->flinch_damage != 0) {
+            effect_work->flinch_damage--;
         }
         if (!(part->f0E & 2)) {
             hit_word = *(s32 *)((u8 *)part + 0x328); /* PS1-layout: a word over f328 and f32A */
@@ -415,11 +415,11 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
                         *(s8 *)&((StgRec *)joint_source)->f0E = -1;
                     }
                 } else {
-                    effect_work->f42 += hit_damage;
+                    effect_work->flinch_damage += hit_damage;
                     /* the sound id and the position pointer are set in each arm (a shared pointer or a preset id compiles differently) */
-                    if ((u32)effect_work->f42 >= PS1_P(u8, PS1_P(u32, D_80098844)[part->f02])[9]) {
+                    if ((u32)effect_work->flinch_damage >= PS1_P(u8, PS1_P(u32, D_80098844)[part->f02])[9]) {
                         sound_id = 0xA2;
-                        effect_work->f42 = 0;
+                        effect_work->flinch_damage = 0;
                         impact_pos = &part->pos;
                         owner->f0C |= 0x40;
                     } else {
@@ -658,11 +658,11 @@ void Stg_gunner_run(ObjHdr *h) {
 extern u8 St1d_actor_record_ground_probe_vector[];
 
 typedef struct StgTmr {
-    s16 f0; /* the state timer (record +0x1D8) */
-    s16 f2; /* countdown of the current step */
-    s8 f4;  /* frames until the next effect */
-    u8 f5;
-    u8 f6;  /* effect counter, wraps at 0x10 */
+    s16 state_timer; /* the state timer (record +0x1D8) */
+    s16 step_count; /* countdown of the current step */
+    s8 fx_wait; /* frames until the next effect */
+    u8 burst_count;
+    u8 volley_index; /* effect counter, wraps at 0x10 */
     u8 f7;
 } StgTmr;
 PS1_LAYOUT(StgTmr, 8);
@@ -713,7 +713,7 @@ void Stg_init_actor_record(StgRec *actor) {
         actor->f3B4 = 8;
     }
     group->countdown = 0; /* PS1-layout */
-    tmr->f0 = 0;
+    tmr->state_timer = 0;
     actor->f73 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
     Chase_init(group->chase, 7, -0x60); /* PS1-layout */
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 5;
@@ -771,8 +771,8 @@ void Stg_gunner_update(StgRec *rec) {
             rec->f09 = 5;
             rec->prev_anim_id = 9;
             Actor_anim_select_yaw_pose((u8 *)rec, (u8)rec->anim_id, 0);
-            e->f0 = 0;
-            e->f5 = 0;
+            e->state_timer = 0;
+            e->burst_count = 0;
         } else {
             st = s->f6C;
             cnt = s->damage_total + step;
@@ -976,19 +976,19 @@ void Stg_gunner_attack_step(StgRec *rec) {
                         rec->prev_anim_id = 4;
                         Actor_anim_select_yaw_pose((u8 *)rec, (u8)rec->anim_id, 0);
                         rec->f0E = 1;
-                        e->f2 = 0x18;
+                        e->step_count = 0x18;
                     }
                 } else if (k2 == 1) {
-                    if (e->f2 != 0) {
-                        nx = e->f4;
+                    if (e->step_count != 0) {
+                        nx = e->fx_wait;
                         if (nx == 0) {
                             Stg_gunner_fire_shot(rec, 1);
-                            e->f4 = 3;
+                            e->fx_wait = 3;
                         } else {
-                            e->f4 = nx - 1;
+                            e->fx_wait = nx - 1;
                         }
                         /* the countdown follows the if/else: written in each arm it keeps its load ahead of the store */
-                        e->f2--;
+                        e->step_count--;
                     } else {
                         rec->anim_id = 5;
                         rec->prev_anim_id = 5;
@@ -999,7 +999,7 @@ void Stg_gunner_attack_step(StgRec *rec) {
                     rec->anim_id = 1;
                     rec->prev_anim_id = 1;
                     Actor_anim_select_yaw_pose((u8 *)rec, (u8)rec->anim_id, 0);
-                    e->f0 = 0x2D;
+                    e->state_timer = 0x2D;
                     rec->f0B = 0;
                 }
             }
@@ -1017,39 +1017,39 @@ void Stg_gunner_attack_step(StgRec *rec) {
                         rec->prev_anim_id = 7;
                         Actor_anim_select_yaw_pose((u8 *)rec, (u8)rec->anim_id, 0);
                         rec->f0E = 1;
-                        e->f2 = ((rec->f03 & 0xF) + 4) * 4 + 1;
-                        e->f6 = 0;
+                        e->step_count = ((rec->f03 & 0xF) + 4) * 4 + 1;
+                        e->volley_index = 0;
                     }
                 } else if (k3 == 1) {
-                    t3 = e->f2;
+                    t3 = e->step_count;
                     if (t3 != 0) {
                         if (t3 != 1) {
-                            if (e->f4 == 0) {
+                            if (e->fx_wait == 0) {
                                 Sound_queue_command_at(0x1C2, &rec->pos);
                                 Stg_gunner_fire_shot(rec, 2);
-                                e->f2--;
-                                e->f6 = e->f6 + 1;
+                                e->step_count--;
+                                e->volley_index = e->volley_index + 1;
                                 Stg_gunner_fire_shot(rec, 2);
-                                e->f2--;
-                                e->f6 = e->f6 + 1;
+                                e->step_count--;
+                                e->volley_index = e->volley_index + 1;
                                 Stg_gunner_fire_shot(rec, 2);
-                                e->f2--;
-                                e->f6 = e->f6 + 1;
+                                e->step_count--;
+                                e->volley_index = e->volley_index + 1;
                                 Stg_gunner_fire_shot(rec, 2);
-                                e->f4 = 0x1E;
-                                e->f6 = e->f6 + 1;
-                                e->f2--;
-                                if (e->f6 >= 0x10U) {
-                                    e->f6 = 0;
+                                e->fx_wait = 0x1E;
+                                e->volley_index = e->volley_index + 1;
+                                e->step_count--;
+                                if (e->volley_index >= 0x10U) {
+                                    e->volley_index = 0;
                                 }
                             } else {
-                                e->f4 = e->f4 - 1;
+                                e->fx_wait = e->fx_wait - 1;
                             }
                         } else {
-                            if (e->f4 == 0) {
-                                e->f2 = t3 - 1;
+                            if (e->fx_wait == 0) {
+                                e->step_count = t3 - 1;
                             } else {
-                                e->f4 = e->f4 - 1;
+                                e->fx_wait = e->fx_wait - 1;
                             }
                         }
                     } else {
@@ -1062,7 +1062,7 @@ void Stg_gunner_attack_step(StgRec *rec) {
                     rec->anim_id = 1;
                     rec->prev_anim_id = 1;
                     Actor_anim_select_yaw_pose((u8 *)rec, (u8)rec->anim_id, 0);
-                    e->f0 = 0x2D;
+                    e->state_timer = 0x2D;
                     rec->f0B = 0;
                 }
             }
@@ -2208,22 +2208,22 @@ void Stg_actor_update_fade_alt(StgRec *obj) {
     }
     if (obj->f03 == 2) {
         /* the three channels are read into u8 locals first (the original loads all three bytes before the masks); with s32 locals the loads are scheduled differently */
-        u8 b0 = chan->f0 & 0x1F;
-        u8 b1 = chan->f1 & 0x1F;
-        u8 b2 = chan->f2 & 0x1F;
+        u8 b0 = chan->red & 0x1F;
+        u8 b1 = chan->green & 0x1F;
+        u8 b2 = chan->blue & 0x1F;
         u8 n; /* a u8 local: as an s32, 17 differing lines (formlint) */
 
         obj->f15E = (b0 | (b1 << 5)) | ((u32)b2 << 10);
-        n = chan->f2 + 1;
-        chan->f2 = n;
+        n = chan->blue + 1;
+        chan->blue = n;
         color = obj->f15E | (-0x8000);
         obj->f15E = color;
-        if ((s8)chan->f2 >= 0x10) {
+        if ((s8)chan->blue >= 0x10) {
             obj->f15E = color & 0x7FFF;
-            chan->f2 = 0x10;
-            if ((s8)chan->f0 != 0x10) {
-                chan->f0 = chan->f0 + 4;
-                chan->f1 = chan->f1 + 4;
+            chan->blue = 0x10;
+            if ((s8)chan->red != 0x10) {
+                chan->red = chan->red + 4;
+                chan->green = chan->green + 4;
             }
         }
     }
@@ -2395,16 +2395,16 @@ void Stg_actor_face_player_fadeout_alt(StgRec *r) {
     }
     if (r->f03 == 2) {
         St1dChan64 *c0 = (St1dChan64 *)((u8 *)r + 0x64); /* PS1-layout: three colour channel bytes */
-        c1 = &c0->f1;
-        c2 = &c0->f2;
-        a = c0->f0 & 0x1F;
+        c1 = &c0->green;
+        c2 = &c0->blue;
+        a = c0->red & 0x1F;
         b = *c1 & 0x1F;
         c = *c2 & 0x1F;
         r->f15E = a | ((u32)b << 5) | ((u32)c << 10);
-        c0->f0 -= 4;
+        c0->red -= 4;
         *c1 -= 4;
         if (*(s8 *)((u8 *)r + 0x64) < 0) { /* PS1-layout: signed reload differs from the unsigned channel view */
-            c0->f0 = 0;
+            c0->red = 0;
             *c1 = 0;
             r->f15E |= 0x8000;
         }
@@ -2436,20 +2436,20 @@ void Stg_actor_hop_step_alt(StgRec *obj) {
     PS1_FN(StgFn, Subcity_alt_hop_states[obj->state])(obj);
     if (obj->f03 == 2) {
         St1dChan64 *red = (St1dChan64 *)((u8 *)obj + 0x64); /* PS1-layout: three colour channel bytes */
-        green = &red->f1;
+        green = &red->green;
         blue = (u8 *)&obj->f66;
         blue_level = *blue;
         if (blue_level == 0) {
             *(s16 *)&obj->f15E = -0x8000;
             *blue = 0;
             *green = 0;
-            red->f0 = 0;
+            red->red = 0;
         } else {
-            obj->f15E = (red->f0 & 0x1F) | ((*green & 0x1F) << 5) | ((blue_level & 0x1F) << 10);
-            red->f0 -= 4;
+            obj->f15E = (red->red & 0x1F) | ((*green & 0x1F) << 5) | ((blue_level & 0x1F) << 10);
+            red->red -= 4;
             *green -= 4;
             if (*(s8 *)((u8 *)obj + 0x64) < 0) { /* PS1-layout: signed reload differs from the unsigned channel view */
-                red->f0 = 0;
+                red->red = 0;
                 *green = 0;
                 obj->f15E |= 0x8000;
             }

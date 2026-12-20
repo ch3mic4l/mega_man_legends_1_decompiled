@@ -432,7 +432,7 @@ void Stg_hopper_hop_short(StgRec *obj) {
 typedef struct {
     u16 flags;      /* 0x00 */
     u8 pad2[2];
-    s16 f4;         /* 0x04 */
+    s16 phase_timer;         /* 0x04 */
     s16 f6;         /* 0x06 */
     s16 f8;         /* 0x08 (StgRec f350) */
 } StgSubF8;
@@ -462,28 +462,28 @@ void Stg_hopper_hop_back(StgRec *obj) {
         obj->vel_y = -0x18;
         obj->f110 = 7;
         obj->state++;
-        sub->f4 = 4;
+        sub->phase_timer = 4;
         sub->f8 = 0;
         sub->flags &= 0xFFF7;
         /* fallthrough */
     case 1:
-        sub->f4 = sub->f4 - 1;
-        if (sub->f4 < 0) {
-            sub->f4 = 0xB;
+        sub->phase_timer = sub->phase_timer - 1;
+        if (sub->phase_timer < 0) {
+            sub->phase_timer = 0xB;
             obj->anim_id = 0x26;
             obj->state++;
             goto step;
         }
-        if (sub->f4 < 2) {
+        if (sub->phase_timer < 2) {
             Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
             Contact_move_actor((u8 *)obj);
         }
         break;
     case 2:
     step:
-        n = (u16)sub->f4 - 1;
+        n = (u16)sub->phase_timer - 1;
         rise = 8 - n;
-        sub->f4 = n;
+        sub->phase_timer = n;
         obj->vel_y = rise * 8;
         Actor_move_by_heading((u8 *)obj, (u32)(s32)obj->vel_x << 4, (s32)((u32)rise << 19) >> 12, 0);
         hit = Contact_move_actor((u8 *)obj);
@@ -491,17 +491,17 @@ void Stg_hopper_hop_back(StgRec *obj) {
             if (hit & 0xF00) {
                 obj->vel_x = 0;
             }
-            if ((hit & 0x1000) && sub->f4 <= 0) {
-                sub->f4 = 0x26;
+            if ((hit & 0x1000) && sub->phase_timer <= 0) {
+                sub->phase_timer = 0x26;
                 obj->anim_id = 0x27;
                 obj->state++;
             }
         }
         break;
     case 3:
-        sub->f4 = sub->f4 - 1;
-        if (sub->f4 < 0) {
-            sub->f4 = 0x11;
+        sub->phase_timer = sub->phase_timer - 1;
+        if (sub->phase_timer < 0) {
+            sub->phase_timer = 0x11;
             obj->anim_id = 0x28;
             obj->state++;
             goto last;
@@ -509,8 +509,8 @@ void Stg_hopper_hop_back(StgRec *obj) {
         break;
     case 4:
     last:
-        sub->f4 = sub->f4 - 1;
-        if (sub->f4 < 0) {
+        sub->phase_timer = sub->phase_timer - 1;
+        if (sub->phase_timer < 0) {
             sub->flags |= 0x109;
             obj->f110 = 6;
         }

@@ -290,7 +290,7 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
 typedef struct {
     u8 pad0[0x8C];
     MATRIX mtx;     /* 0x8C */
-    StgPos fAC;     /* 0xAC */
+    StgPos model_pos;     /* 0xAC */
 } St0dModelRec;
 PS1_LAYOUT(St0dModelRec, 0xB4);
 
@@ -312,7 +312,7 @@ void Stg_bob_frame_update_no_hit(StgRec *rec, s32 *sub) {
     mtx = &((St0dModelRec *)rec)->mtx;
     RotMatrixYXZ((SVECTOR *)&m->rot, mtx);
     ScaleMatrix(mtx, &scale);
-    *(Bytes8 *)&((St0dModelRec *)rec)->fAC = *(Bytes8 *)&rec->pos;
+    *(Bytes8 *)&((St0dModelRec *)rec)->model_pos = *(Bytes8 *)&rec->pos;
 }
 
 extern s16 D_800BBCF8[];
@@ -377,7 +377,7 @@ void Stg_circle_around_start_point(ObjHdr *h) {
         }
         m->pos.x = o->cx + ((o->radius * rsin(0x800)) >> 12);
         m->pos.z = o->cz + ((o->radius * rcos(0x800)) >> 12);
-        ((St0dModelRec *)(StgRec *)m)->fAC = m->pos;
+        ((St0dModelRec *)(StgRec *)m)->model_pos = m->pos;
         if (((StgRec *)m)->f0C == 0) {
             Table_lookup_entry_stage((u8 *)(StgRec *)m, 0);
         } else {
@@ -403,7 +403,7 @@ void Stg_circle_around_start_point(ObjHdr *h) {
     m->fix.z = (u32)m->pos.z << 0x10;
     RotMatrixYXZ((SVECTOR *)&m->rot, mat);
     ScaleMatrix(mat, &scale);
-    ((St0dModelRec *)(StgRec *)m)->fAC = m->pos;
+    ((St0dModelRec *)(StgRec *)m)->model_pos = m->pos;
 }
 
 /* Entry 0x25 of St0d_pool_60_handlers, the kind table Stg_install_kind_handlers puts at scratchpad 0x60; Actor_step_pool_60
@@ -2678,7 +2678,7 @@ void Stg_spark_write_aged_sprite_packet_early(StgPos *rec, s32 color) {
 }
 
 void St0d_init_bobbing_mover_params(StgRec *arg0, s16 *arg1);
-void Stg_step_oscillating_actor(StgRec *r, StgTabRec *h);
+void Stg_step_oscillating_actor(StgRec *r, StgOscTab *h);
 /* Copies pos, fix and rot to pos2, fix2 and rot2. When f08 == 0: St0d_init_bobbing_mover_params(rec, rec +
  * 0x348), Actor_anim_select_yaw_pose(rec, 0, 0), f08++ and return. Otherwise Stg_step_oscillating_actor(rec, rec +
  * 0x348) and Actor_anim_tick_b(rec). */
@@ -2692,7 +2692,7 @@ void Stg_oscillating_actor_frame_update(ObjHdr *hdr) {
         ((StgRec *)hdr)->f08 += 1;
         return;
     }
-    Stg_step_oscillating_actor((StgRec *)hdr, (StgTabRec *)((u8 *)hdr + 0x348)); /* PS1-layout */
+    Stg_step_oscillating_actor((StgRec *)hdr, (StgOscTab *)((u8 *)hdr + 0x348)); /* PS1-layout */
     Actor_anim_tick_b(hdr);
 }
 
@@ -2720,7 +2720,7 @@ extern s16 D_800BBCF8[];
 /* Actor_move_by_heading(r, h->f00, 0, 0); f56 = (f56 + h->f06) & 0xFFF. When h->f04 > 0: v = h->f0A +
  * ((h->f02 * D_800BBCF8[(h->f08 * 64) / h->f04]) >> 12), pos.y = v, f20 = v << 16, h->f08 =
  * (h->f08 + 1) % h->f04. */
-void Stg_step_oscillating_actor(StgRec *r, StgTabRec *h) {
+void Stg_step_oscillating_actor(StgRec *r, StgOscTab *h) {
     s16 v;
     s16 next; /* NEEDED: s32 gives 8 differing lines (formlint) */
 

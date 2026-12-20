@@ -66,14 +66,14 @@ typedef struct {
 PS1_LAYOUT(St05Cube, 0x48);
 typedef struct {
     u8 pad00[8];
-    u8 f08;
+    u8 mode;
     u8 pad09[2];
-    u8 f0B;
-    s8 f0C;
+    u8 flatten_step;
+    s8 yaw_quarters;
     u8 pad0D[0xB];
     u32 f18, f1C, f20, f24, f28;
     u8 pad2C[0x44 - 0x2C];
-    u32 f44;
+    u32 uv_rows;
 } St1bFade;
 PS1_LAYOUT(St1bFade, 0x48);
 extern s8 D_800987B0[];

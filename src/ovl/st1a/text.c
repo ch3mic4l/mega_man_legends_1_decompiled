@@ -544,7 +544,7 @@ void MainGate_cue_06_spawn_indexed_effects(StgRec *owner) {
  * the word slots starting at D_800C4C48 + 0x24. */
 typedef struct {
     u8 pad00[0x10];
-    s32 f10;
+    s32 record_frames;
     u8 pad14[0x10];
     u32 links[18];
 } MainGateOpeningCtl;
@@ -557,7 +557,7 @@ void MainGate_opening_cue_07_clear_linked_actor_flags(StgRec *scene) {
     s8 actor_index; /* asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
     s32 mask;
 
-    if (controller->f10 == 0) {
+    if (controller->record_frames == 0) {
         actor_index = 4;
         mask = ~2;
         do {
@@ -600,7 +600,7 @@ void MainGate_step_scene_raising_objects(StgRec *record) {
 
     /* NEEDED: reloading frame f10 keeps 488/488 B, 0 lines; caching it is 476 B, 18 lines. */
     if (ctl->f10 == 0) {
-        object = PS1_P(StgMove, ctl->f50);
+        object = PS1_P(StgMove, ctl->slots[11]);
         object->pos.y = -1;
         object->pos.z = -0xC0;
         object->fix.y = 0xFFFF0000;
@@ -621,15 +621,15 @@ void MainGate_step_scene_raising_objects(StgRec *record) {
         PS1_P(IdxRecord, STAGE_IDX)[(s32)St1a_area_1_intro_tile].b += 4; /* PS1-layout */
         /* NEEDED: keep each linked-record address reload (488/488 B, 0 lines).
          * Caching f28/f2c/f4c gives 480 B and 14/23/14 lines respectively. */
-        PS1_P(StgRec, ctl->f28)->f38.y += 4;
-        PS1_P(StgRec, ctl->f2C)->f38.y += 4;
-        PS1_P(StgRec, ctl->f4C)->f38.y += 4; /* NEEDED: cached f4c is 14 lines off, 488 -> 480 B. */
+        PS1_P(StgRec, ctl->slots[1])->f38.y += 4;
+        PS1_P(StgRec, ctl->slots[2])->f38.y += 4;
+        PS1_P(StgRec, ctl->slots[10])->f38.y += 4; /* NEEDED: cached f4c is 14 lines off, 488 -> 480 B. */
         if (ctl->f10 == 0x116) ctl->f06++;
         break;
     case 2:
-        PS1_P(StgRec, ctl->f28)->f00 &= ~phase;
-        PS1_P(StgRec, ctl->f2C)->f00 &= ~phase;
-        PS1_P(StgRec, ctl->f4C)->f00 &= ~phase;
+        PS1_P(StgRec, ctl->slots[1])->f00 &= ~phase;
+        PS1_P(StgRec, ctl->slots[2])->f00 &= ~phase;
+        PS1_P(StgRec, ctl->slots[10])->f00 &= ~phase;
         PS1_P(IdxRecord, STAGE_IDX)[(s32)St1a_area_1_intro_tile].b = St1a_area_1_intro_saved_tile_b; /* PS1-layout */
         Stage_idx_swap_node(St1a_area_1_intro_tile, 0x31500);
         ctl->f06++;
@@ -843,7 +843,7 @@ void MainGate_opening_cue_21_step_linked_actor_z(StgRec *scene) {
     u16 next_z;
     StgMove *linked_motion;
 
-    linked_motion = PS1_P(StgMove, controller->f50);
+    linked_motion = PS1_P(StgMove, controller->slots[11]);
     next_z = linked_motion->pos.z + 3;
     linked_motion->pos.z = next_z;
     linked_motion->fix.z = (s32)((u32)next_z << 0x10);
@@ -1052,7 +1052,7 @@ void MainGate_opening_cue_29_position_linked_actors(StgRec *scene) {
     StgRec *actor;
     s32 mask;
 
-    if (controller->f10 == 0) {
+    if (controller->record_frames == 0) {
         slot = 3;
         mask = ~2; /* Matching form: the clear mask is kept in a register across the loop (*flags &= ~2 directly changes four listing lines). */
         actor = PS1_P(StgRec, controller->links[1]);
@@ -1219,10 +1219,10 @@ void Stg_sequence_pair_select_second_9700(s32 sequence_index) {
 
 /* The two byte-script cursors at 0x80122B88 (PS1-layout view over D_80122B88..D_80122B94): current bytes, the two index bytes (2 and 5) and the script addresses (8 and 0xC). */
 typedef struct {
-    u8 f0;
+    u8 first_value;
     u8 f1;
     s8 idx0;
-    u8 f3;
+    u8 second_value;
     u8 f4;
     s8 idx1;
     u8 pad[2];
@@ -1249,8 +1249,8 @@ void Stg_sequence_pair_step_player(void) {
             St1a_sequence_pair_first_position_9700 = St1a_sequence_pair_first_position_9700 + 1;
         }
     }
-    cursors->f0 = PS1_P(u8, cursors->script0)[cursors->idx0];
-    cursors->f1 = cursors->f0;
+    cursors->first_value = PS1_P(u8, cursors->script0)[cursors->idx0];
+    cursors->f1 = cursors->first_value;
     /* `cursors->script1` is read 2 times: cached in a local it gives 9 differing lines (232 -> 228 B) (formlint) */
     next_byte = PS1_P(s8, cursors->script1)[cursors->idx1 + 1];
     if (next_byte != 0x7E) {
@@ -1261,10 +1261,10 @@ void Stg_sequence_pair_step_player(void) {
         }
     }
     current_byte = PS1_P(u8, cursors->script1)[cursors->idx1];
-    cursors->f3 = current_byte;
-    player->f168 = cursors->f0;
+    cursors->second_value = current_byte;
+    player->f168 = cursors->first_value;
     cursors->f4 = current_byte;
-    player->f169 = cursors->f3; /* matching form: f3 is read back from memory after the stores (the plain `current_byte` changes the register use) */
+    player->f169 = cursors->second_value; /* matching form: f3 is read back from memory after the stores (the plain `current_byte` changes the register use) */
 }
 
 /* Requests a Main Gate entry with the supplied event index and zeroes the request
@@ -1749,7 +1749,7 @@ void MainGate_setup_arena_intro(StgRec *record) {
         MainGate_set_stage1A_entry_request(2);
         Scene_reset_script_counters();
         D_800BC7F0 = PS1_A(St1a_arena_intro_camera_commands);
-        controller->cb = PS1_A(St1a_arena_intro_scene_cues);
+        controller->fA4 = PS1_A(St1a_arena_intro_scene_cues);
         controller->f0C = 0;
         Scene_spawn_record(St1a_arena_intro_spawn_record);
         controller->sub++;
@@ -1939,8 +1939,8 @@ void Stg_sequence_pair_step_player_b(void) {
             St1a_sequence_pair_first_position_9714 = first_cursor + 1;
         }
     }
-    cursors->f0 = PS1_P(u8, cursors->script0)[(s8)*(u8 *)((u8 *)cursors + 2)]; /* PS1-layout: idx0 read as u8 */
-    cursors->f1 = cursors->f0; /* NEEDED (formlint): reread cursors->f0 x2 cached in a new local of the field's own type: 26 differing lines. */
+    cursors->first_value = PS1_P(u8, cursors->script0)[(s8)*(u8 *)((u8 *)cursors + 2)]; /* PS1-layout: idx0 read as u8 */
+    cursors->f1 = cursors->first_value; /* NEEDED (formlint): reread cursors->f0 x2 cached in a new local of the field's own type: 26 differing lines. */
     second_cursor = *(u8 *)((u8 *)cursors + 5); /* PS1-layout: idx1 read as u8 */
     /* NEEDED (formlint): reread cursors->script1 x3 cached in a new local of the field's own type: 9 differing lines, size 232 -> 228 B. */
     if (PS1_P(s8, cursors->script1)[second_cursor + 1] != 0x7E) {
@@ -1951,10 +1951,10 @@ void Stg_sequence_pair_step_player_b(void) {
         }
     }
     current_byte = PS1_P(u8, cursors->script1)[(s8)*(u8 *)((u8 *)cursors + 5)]; /* PS1-layout: idx1 read as u8 */
-    cursors->f3 = current_byte;
-    player->f168 = cursors->f0;
+    cursors->second_value = current_byte;
+    player->f168 = cursors->first_value;
     cursors->f4 = current_byte;
-    player->f169 = cursors->f3;
+    player->f169 = cursors->second_value;
 }
 
 /* Sets D_800C356C = -1, Stage_request_stage = 0x1A, Stage_request_entry = event_index, D_800C3560 = field_3560, D_800C3562 =

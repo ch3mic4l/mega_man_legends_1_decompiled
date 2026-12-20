@@ -133,24 +133,24 @@ void Stg_run_row_handler_c(StgHdlRec *h) {
  * until the rows end (to step 11) or Scene_check_skip_request reports input (step 10: stops message 0, queues Cd_enqueue_2, sets flag
  * 0x52B). Step 11 restores the player and camera and calls Game_advance_pending_chapter (chapter 1 -> 2). */
 void St06_step_license_scene(StgHdlRec *scene) {
-    switch (scene->pad0[4]) {
+    switch (scene->state) {
     case 0:
         if (Actor_end_check(Player_work) != 0) {
             St06_setup_scene_spawn_two_actors(scene);
             Camera_step_scene_script();
-            scene->pad0[4] += 1;
+            scene->state += 1;
         }
         break;
     case 1:
     case 2:
-        scene->pad0[4] += 1;
+        scene->state += 1;
         break;
     case 3:
         if (*PS1_P(u8, scene->fA4) == 0xFF) {
-            scene->pad0[4] += 1;
+            scene->state += 1;
         }
         if (Scene_check_skip_request() != 0) {
-            scene->pad0[4] = 0xA;
+            scene->state = 0xA;
         }
         /* fallthrough */
     case 4:
@@ -158,8 +158,8 @@ void St06_step_license_scene(StgHdlRec *scene) {
         Stg_cue_player_run(Player_work);
         Camera_step_scene_script();
         Scene_step_script_record();
-        if (scene->pad0[4] == 4) {
-            scene->pad0[4] = 0xB;
+        if (scene->state == 4) {
+            scene->state = 0xB;
         }
         break;
     case 10:
@@ -168,14 +168,14 @@ void St06_step_license_scene(StgHdlRec *scene) {
         D_800A395C = 1;
         Camera_reset_to_player();
         Sce_flag_set(0x52BU);
-        scene->pad0[4] += 1;
+        scene->state += 1;
         break;
     case 11:
         Actor_work_clear(Player_work);
         D_800A395C = 1;
         Camera_reset_behind_player();
         D_800989FD = 1;
-        scene->pad0[0] = 0;
+        scene->f00 = 0;
         Scene_add_fade_step(0x16);
         Game_advance_pending_chapter();
         break;

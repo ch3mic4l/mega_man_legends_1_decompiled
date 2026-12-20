@@ -836,8 +836,8 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
  * f15E = 0x4210. What the slots stand for is not decoded.
  * The same function as st09's Stg_init_actor_with_children (identical asm: tools/families.py). */
 typedef struct St1dChildSpawnRow {
-u8 kind, f01, f02, f03, f04, f05, f06, turn;
-u32 f08; StgPos pos;
+u8 kind, f01, child_byte_02, child_byte_03, child_byte_04, child_byte_05, f06, turn;
+u32 child_params; StgPos pos;
 } St1dChildSpawnRow;
 PS1_LAYOUT(St1dChildSpawnRow, 0x14);
 typedef struct StgChildrenGroup {
@@ -888,11 +888,11 @@ void Stg_init_actor_with_children(StgRec *rec) {
         if (n != NULL) {
             row = PS1_P(St1dChildSpawnRow, PS1_A(St1d_child_spawn_rows) + (u32)(s32)rec->f0C * sizeof(*row));
             *n = row->kind;
-            PS1_P(u8, g->slots[0])[2] = row->f02; /* PS1-layout */
-            PS1_P(u8, g->slots[0])[3] = row->f03; /* PS1-layout */
-            PS1_P(u8, g->slots[0])[4] = row->f04; /* PS1-layout */
-            PS1_P(u8, g->slots[0])[5] = row->f05; /* PS1-layout */
-            PS1_SET_BYTE_QUAD_WORD(PS1_P(StgRec, g->slots[0])->f0C, PS1_P(StgRec, g->slots[0])->f0D, PS1_P(StgRec, g->slots[0])->f0E, PS1_P(StgRec, g->slots[0])->f0F, row->f08); /* PS1-layout */
+            PS1_P(u8, g->slots[0])[2] = row->child_byte_02; /* PS1-layout */
+            PS1_P(u8, g->slots[0])[3] = row->child_byte_03; /* PS1-layout */
+            PS1_P(u8, g->slots[0])[4] = row->child_byte_04; /* PS1-layout */
+            PS1_P(u8, g->slots[0])[5] = row->child_byte_05; /* PS1-layout */
+            PS1_SET_BYTE_QUAD_WORD(PS1_P(StgRec, g->slots[0])->f0C, PS1_P(StgRec, g->slots[0])->f0D, PS1_P(StgRec, g->slots[0])->f0E, PS1_P(StgRec, g->slots[0])->f0F, row->child_params); /* PS1-layout */
             m = PS1_P(StgMove, g->slots[0]); /* PS1-layout */
             m->pos2 = row->pos; /* PS1-layout */
             m->pos = m->pos2; /* PS1-layout */

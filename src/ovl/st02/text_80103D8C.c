@@ -1271,7 +1271,7 @@ void Shadow_queue_at_ground(void *, s32, s32, s32);
 typedef struct {
     u8 kind;       /* 0x00: mask 6 set at the start */
     u8 pad01[7];
-    u8 f08;        /* 0x08: the step counter */
+    u8 init_state;        /* 0x08: the step counter */
     u8 pad09[5];
     s16 yaw;       /* 0x0E */
     s16 roll;      /* 0x10 */
@@ -1299,14 +1299,14 @@ void St02_step_tumbling_arc_fx(ObjHdr *fx) {
     u8 aux_byte;
     s32 angle_fixed; /* the new 16.16 angle, loaded and stored once as the original does */
 
-    if (((St02TumbleFx *)fx)->f08 == 0) {
+    if (((St02TumbleFx *)fx)->init_state == 0) {
         ((St02TumbleFx *)fx)->kind |= 6;
         aux_byte = 0;
         Table_lookup_entry_stage((u8 *)fx, &aux_byte);
         ((St02TumbleFx *)fx)->yaw = 0x800;
         ((St02TumbleFx *)fx)->roll = 0;
         ((St02TumbleFx *)fx)->fall = -0x100000;
-        ((St02TumbleFx *)fx)->f08 = ((St02TumbleFx *)fx)->f08 + 1;
+        ((St02TumbleFx *)fx)->init_state = ((St02TumbleFx *)fx)->init_state + 1;
     }
     PS1_SET_MATRIX_ROT_WORDS(matrix, 0x1000, 0, 0x1000, 0, 0x1000);
     matrix.t[0] = 0;

@@ -125,7 +125,7 @@ void Pool_defer_classE0_free(u8 *rec);
 extern u8 St0a_cd_09_scene_replacement_spawn_records[];
 typedef struct {
     u8 pad0[0x6];
-    u8 f06;         /* 0x06 */
+    u8 cue_step;         /* 0x06 */
 } StgRecF06;
 STATIC_ASSERT(sizeof(StgRecF06) == 0x7, stgrecf06_size);
 typedef struct {

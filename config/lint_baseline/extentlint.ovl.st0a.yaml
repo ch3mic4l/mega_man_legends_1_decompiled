@@ -75,3 +75,16 @@
   body_sha256: "b988c3b616ad3909d0486c7fb8a2e0cb11cd88a371925e680ef01857baa78708"
   base: "ef574e87513fa0f65b543e841f1ed7cee21dd324"
   ruling: "user 2026-11-26 Baseline them"
+
+# m7-frenb2 r1 (user 2026-11-26 "Baseline them"): a finding on a body batch 2's field renames touched, keyed at lane4 8e7662e5d8d4f6dcf9f1229494afa8017f75dbc4
+# (the renamed body; pinned in tests/test_lint_baseline.py, FRENB2_ROWS). A later body change counts again.
+- id: "bl-extentlint-ovl.st0a-Stg_step_woods_homing_object-1"
+  kind: "baseline"
+  tool: "extentlint"
+  rule: "LINT"
+  file: "src/ovl/st0a/text_8010F1F0.c"
+  function: "Stg_step_woods_homing_object"
+  text: "Stg_step_woods_homing_object: `(PL_WORK *)Player_work + 0x3A8` reaches Player_work + 0x3A8, the field `f3A8` of PL_WORK: use `PL_WORK *pl = (PL_WORK *)Player_work;` and `pl->f3A8` (plwork.h: never spell a named field as `Player_work + n`)"
+  body_sha256: "87c5e67979c0a1625ed68f92a76a58fd08bc593e93080b9a472868c2d0a461bb"
+  base: "8e7662e5d8d4f6dcf9f1229494afa8017f75dbc4"
+  ruling: "user 2026-11-26 Baseline them"

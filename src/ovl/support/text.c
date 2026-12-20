@@ -222,8 +222,8 @@ void Support_model_a_init(void *ptr) {
     rec->fixed_pos_y = rec->secondary_fixed_pos_y = (u32)(s32)rec->pos_y << 16;
     rec->fixed_pos_z = rec->secondary_fixed_pos_z = (u32)(s32)rec->pos_z << 16;
     Table_lookup_entry_stage((u8 *)rec, 0);
-    rec->f158 = 0x02000200;
-    rec->f15C = 0x42100200;
+    rec->scale_xy = 0x02000200;
+    rec->scale_z_colour = 0x42100200;
     Actor_anim_select_yaw_pose((u8 *)rec, 1, 0);
     rec->step += 1;
 }
@@ -278,8 +278,8 @@ void Support_model_b_init(void *record) {
     cmd->secondary_fixed_pos_z = fix_z;
     cmd->fixed_pos_z = fix_z;
     Table_lookup_entry_stage(record, 0);
-    cmd->f158 = 0x02000200;
-    cmd->f15C = 0x42100200;
+    cmd->scale_xy = 0x02000200;
+    cmd->scale_z_colour = 0x42100200;
     Actor_anim_select_yaw_pose(record, 0, 0);
     cmd->step = cmd->step + 1;
     Support_model_b_anim_request = 0;
@@ -953,10 +953,10 @@ extern u8 Support_weapon_list_tex_u[], Support_weapon_list_tex_v[];
  * after each store into a primitive (read as separate scalars it keeps the first load). The other routines of this file declare the words one by one (Support_sub_step, Support_view_or_scroll_frames, ...; same addresses). */
 typedef struct {
     u8 pad00[2];
-    u8 f02;             /* 0x02: Support_sub_step */
-    u8 f03;             /* 0x03: Support_sub_step_2 */
+    u8 sub_step;             /* 0x02: Support_sub_step */
+    u8 sub_step_2;             /* 0x03: Support_sub_step_2 */
     u8 pad04[6];
-    s16 f0A;            /* 0x0A: Support_view_or_scroll_frames[0] */
+    s16 view_or_scroll_frames;            /* 0x0A: Support_view_or_scroll_frames[0] */
     u8 pad0C[0x60 - 0xC];
     u32 sel;            /* 0x60: Support_menu_selection */
     s16 x, y;           /* 0x64: Support_weapon_panel_x, Support_weapon_panel_y */
@@ -1060,17 +1060,17 @@ void Support_draw_weapon_list(void) {
     u32 tag_word, display_buffer;
     s32 record_index, value;
 
-    if (SUPSCR->f0A != 0) {
-        if (SUPSCR->f0A > 0) {
-            SUPSCR->f0A = SUPSCR->f0A - 1;
+    if (SUPSCR->view_or_scroll_frames != 0) {
+        if (SUPSCR->view_or_scroll_frames > 0) {
+            SUPSCR->view_or_scroll_frames = SUPSCR->view_or_scroll_frames - 1;
         } else {
-            SUPSCR->f0A = SUPSCR->f0A + 1;
+            SUPSCR->view_or_scroll_frames = SUPSCR->view_or_scroll_frames + 1;
         }
-        if (SUPSCR->f0A == 0) {
+        if (SUPSCR->view_or_scroll_frames == 0) {
             Sound_queue_command(0x87, 0, 0);
         }
     }
-    if (SUPSCR->f02 == 3 && (u8)(SUPSCR->f03 - 5) < 5) {
+    if (SUPSCR->sub_step == 3 && (u8)(SUPSCR->sub_step_2 - 5) < 5) {
         u32 intensity, gauge_row, frame;
         s16 x, y;
 
@@ -1116,7 +1116,7 @@ void Support_draw_weapon_list(void) {
             Support_draw_weapon_gauge(*SUP_AT(D_8008D7E8, (u32)selected * 20 + 4 * gauge_index + (u32)(s32)(s8)*SUP_AT(D_800B56A4, (u32)*entry * 8 + gauge_index)), 12 * gauge_index, 0);
         }
         primitive = sup_prim_new();
-        value = sup_ld16s(&SUPSCR->f0A);
+        value = sup_ld16s(&SUPSCR->view_or_scroll_frames);
         if (value < 0) {
             value = value + 0x10;
         } else {
@@ -1158,7 +1158,7 @@ void Support_draw_weapon_list(void) {
         SH(primitive, tpage, 0xC);
         sup_link(primitive, tag_word, SUP_OT(display_buffer));
     }
-    if (SUPSCR->f02 == 3 && (u8)(SUPSCR->f03 - 5) < 3) {
+    if (SUPSCR->sub_step == 3 && (u8)(SUPSCR->sub_step_2 - 5) < 3) {
         s32 gauge_row = SUPSCR->col;
 
         value = *SUP_AT(D_8008D7E9, (((u32)gauge_row + (u32)selected * 5) << 2) + *SUP_AT(D_800B56A4, (u32)Support_weapon_list_weapon_ids[selected] * 8 + (u32)gauge_row));
@@ -1257,8 +1257,8 @@ void Support_draw_weapon_list(void) {
     for (record_index = 0; record_index < 13; record_index++, record++) {
         if (record_index == selected && SUPSCR->x >= 0) {
             if (Sce_flag_test(Support_weapon_list_weapon_ids[SUPSCR->sel] + 0x4C0) != 0) {
-                if (SUPSCR->f0A != 0) {
-                    value = SUPSCR->f0A;
+                if (SUPSCR->view_or_scroll_frames != 0) {
+                    value = SUPSCR->view_or_scroll_frames;
                     if (value < 0) {
                         value = -value;
                     }
@@ -1290,16 +1290,16 @@ void Support_draw_weapon_list(void) {
         record->w20 = 0x200;
         record->w24 = 0;
         record->w28 = 0x200;
-        *(s16 *)((u8 *)&record[13] + 0x3A) = *(s16 *)((u8 *)record + 0x3A) = SUPSCR->f0A * 2 - 0x97 - (s32)((u32)(selected - value) << 5); /* PS1-layout */
-        RotMatrixY(SUPSCR->f0A * 256, (MATRIX *)((u8 *)record + 0x18)); /* PS1-layout: the matrix of the record */
+        *(s16 *)((u8 *)&record[13] + 0x3A) = *(s16 *)((u8 *)record + 0x3A) = SUPSCR->view_or_scroll_frames * 2 - 0x97 - (s32)((u32)(selected - value) << 5); /* PS1-layout */
+        RotMatrixY(SUPSCR->view_or_scroll_frames * 256, (MATRIX *)((u8 *)record + 0x18)); /* PS1-layout: the matrix of the record */
         record[13].w18 = 0x200;
         record[13].w1C = 0;
         record[13].w20 = 0x200;
         record[13].w24 = 0;
         record[13].w28 = 0x200;
-        RotMatrixY(SUPSCR->f0A * 256, (MATRIX *)((u8 *)&record[13] + 0x18)); /* PS1-layout */
+        RotMatrixY(SUPSCR->view_or_scroll_frames * 256, (MATRIX *)((u8 *)&record[13] + 0x18)); /* PS1-layout */
         if (record_index == selected) {
-            if (SUPSCR->f0A == 0) {
+            if (SUPSCR->view_or_scroll_frames == 0) {
                 record[13].w40 = 0x808080;
             } else {
                 record[13].w40 = 0x4040;
@@ -1375,7 +1375,7 @@ void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
     u32 next;
 
     if (length == 0xFF) {
-        if (SUPSCR->f0A == 0 && highlighted == 0) {
+        if (SUPSCR->view_or_scroll_frames == 0 && highlighted == 0) {
             u32 top = (u32)row_offset + 0x60;
 
             {
@@ -1413,7 +1413,7 @@ void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
         }
         length = 0x58;
     }
-    length = (s32)((u32)length * (u32)(SUPSCR->f0A < 0 ? SUPSCR->f0A + 0x10 : 0x10 - SUPSCR->f0A)) / 16;
+    length = (s32)((u32)length * (u32)(SUPSCR->view_or_scroll_frames < 0 ? SUPSCR->view_or_scroll_frames + 0x10 : 0x10 - SUPSCR->view_or_scroll_frames)) / 16;
     if (length >= 4) {
         SupPanel *panel = (SupPanel *)&SUPSCR->x;
         u32 right = (u32)length + 0x36;

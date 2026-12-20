@@ -134,15 +134,15 @@ s32 Bearing_in_windows_vec(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s
 
 /* The block at 0xBC of the record (PS1-layout: offsets from 0xBC in the comments): flag halfword, state timer, effect counter, hit word, parent. */
 typedef struct {
-    u16 f00;        /* 0x00 (StgRec fBC) */
+    u16 flags;        /* 0x00 (StgRec fBC) */
     u8 pad02[0x2];
-    s16 f04;        /* 0x04 (fC0), the state timer */
-    u16 f06;        /* 0x06 (fC2), the effect counter */
-    u8 f08;         /* 0x08 (fC4) */
+    s16 timer;        /* 0x04 (fC0), the state timer */
+    u16 effect_counter;        /* 0x06 (fC2), the effect counter */
+    u8 attr;         /* 0x08 (fC4) */
     u8 pad09[0xB];
-    u32 f14;        /* 0x14 (fD0), hit word */
+    u32 hit_word;        /* 0x14 (fD0), hit word */
     u8 pad18[0x1C];
-    u32 f34;        /* 0x34 (fF0), address of the parent StgRec */
+    u32 parent;        /* 0x34 (fF0), address of the parent StgRec */
 } StgBlkBC;
 PS1_LAYOUT(StgBlkBC, 0x38);
 
@@ -162,27 +162,27 @@ void Stg_child_dash_and_return(StgRec *r) {
     StgFx *fx;
 
     if (r->fD0 & 0x02000000) {
-        blk->f08 = 0;
+        blk->attr = 0;
     }
     switch (r->state) {
     case 0:
         r->state = 1;
         r->rot_x = 0;
-        r->f56 = PS1_P(StgRec, blk->f34)->f56;
+        r->f56 = PS1_P(StgRec, blk->parent)->f56;
         r->rot_z = 0xC00;
         r->f0E |= 0x10;
-        blk->f04 = 0xA;
-        blk->f06 = 0;
-        blk->f00 = (blk->f00 & 0xFFEF) | 0x48;
+        blk->timer = 0xA;
+        blk->effect_counter = 0;
+        blk->flags = (blk->flags & 0xFFEF) | 0x48;
         Sound_queue_command_at(0xC5, &r->pos);
     case 1:
-        t = blk->f04 - 1;
-        blk->f04 = t;
+        t = blk->timer - 1;
+        blk->timer = t;
         if ((s16)t < 0) {
             r->state = 2;
             r->vel_x = 0x100;
-            blk->f08 = 0x20;
-            blk->f04 = 0x14;
+            blk->attr = 0x20;
+            blk->timer = 0x14;
         } else {
             /* matching: one call per arm (a ternary operand merges the tests of this case and case 8) */
             if (t & 1) {
@@ -193,8 +193,8 @@ void Stg_child_dash_and_return(StgRec *r) {
             break;
         }
     case 2:
-        t = blk->f04 - 1;
-        blk->f04 = t;
+        t = blk->timer - 1;
+        blk->timer = t;
         if ((s16)t >= 0) {
             /* matching: the halfword is read unsigned (lhu), then halved with its sign */
             s32 h = (s32)((u32)(u16)r->vel_x << 16) >> 17;
@@ -207,15 +207,15 @@ void Stg_child_dash_and_return(StgRec *r) {
         r->accel_y = 4;
         r->vel_x = 0x30;
         r->accel_x = 0x10;
-        blk->f04 = 8;
+        blk->timer = 8;
     case 3:
-        if (blk->f04 != 0) {
+        if (blk->timer != 0) {
             r->vel_x = r->vel_x + r->accel_x;
-            blk->f04 = blk->f04 - 1;
+            blk->timer = blk->timer - 1;
         }
         Actor_move_by_heading((u8 *)r, r->vel_x * 0x10, 0, 0);
-        if ((Contact_move_actor((u8 *)r) & 0x3F00) || (blk->f14 & 0x02000000)) {
-            if (blk->f04 == 0) {
+        if ((Contact_move_actor((u8 *)r) & 0x3F00) || (blk->hit_word & 0x02000000)) {
+            if (blk->timer == 0) {
                 r->state = 5;
                 r->f0E |= 4;
                 Camera_set_shake_offset(0xA);
@@ -245,7 +245,7 @@ void Stg_child_dash_and_return(StgRec *r) {
         if (!(r->f0E & 8)) {
             break;
         }
-        turn = Bearing_step_yaw(&PS1_P(StgRec, blk->f34)->f180[r->f0D], (SVECTOR *)&r->pos, r->f56, 0x20);
+        turn = Bearing_step_yaw(&PS1_P(StgRec, blk->parent)->f180[r->f0D], (SVECTOR *)&r->pos, r->f56, 0x20);
         r->f56 = (r->f56 + turn) & 0xFFF;
         if ((s16)turn != 0) {
             break;
@@ -254,8 +254,8 @@ void Stg_child_dash_and_return(StgRec *r) {
         savePos = r->pos;
         saveFix = ((StgMove *)r)->fix;
         saveRot = ((StgMove *)r)->rot;
-        ((StgMove *)r)->rot = ((StgMove *)PS1_P(StgRec, blk->f34))->rot;
-        r->pos = *(StgPos *)&PS1_P(StgRec, blk->f34)->f180[r->f0D];
+        ((StgMove *)r)->rot = ((StgMove *)PS1_P(StgRec, blk->parent))->rot;
+        r->pos = *(StgPos *)&PS1_P(StgRec, blk->parent)->f180[r->f0D];
         ((StgMove *)r)->fix.x = (s32)((u32)r->pos.x << 16);
         ((StgMove *)r)->fix.y = (s32)((u32)r->pos.y << 16);
         ((StgMove *)r)->fix.z = (s32)((u32)r->pos.z << 16);
@@ -266,21 +266,21 @@ void Stg_child_dash_and_return(StgRec *r) {
         r->pos = savePos;
         ((StgMove *)r)->fix = saveFix;
         ((StgMove *)r)->rot = saveRot;
-        blk->f04 = 0x20;
+        blk->timer = 0x20;
     case 6:
-        t = blk->f04 - 1;
-        blk->f04 = t;
+        t = blk->timer - 1;
+        blk->timer = t;
         if ((s16)t >= 0) {
             goto move_step; /* the same step as case 7's: one shared block in the original */
         }
         r->state = 7;
-        r->vel_x = (PS1_P(StgRec, blk->f34)->f180[r->f0D].vx - r->pos.x) / 16;
-        r->vel_y = (PS1_P(StgRec, blk->f34)->f180[r->f0D].vy - r->pos.y) / 16;
-        r->vel_z = (PS1_P(StgRec, blk->f34)->f180[r->f0D].vz - r->pos.z) / 16;
-        blk->f04 = 0x10;
+        r->vel_x = (PS1_P(StgRec, blk->parent)->f180[r->f0D].vx - r->pos.x) / 16;
+        r->vel_y = (PS1_P(StgRec, blk->parent)->f180[r->f0D].vy - r->pos.y) / 16;
+        r->vel_z = (PS1_P(StgRec, blk->parent)->f180[r->f0D].vz - r->pos.z) / 16;
+        blk->timer = 0x10;
     case 7:
-        t = blk->f04 - 1;
-        blk->f04 = t;
+        t = blk->timer - 1;
+        blk->timer = t;
         if ((s16)t >= 0) {
 move_step:
             r->pos.x = r->pos.x + r->vel_x;
@@ -292,13 +292,13 @@ move_step:
             break;
         }
         r->state = 8;
-        blk->f04 = 4;
+        blk->timer = 4;
         Sound_queue_command_at(0xC7, &r->pos);
     case 8:
-        t = blk->f04 - 1;
-        blk->f04 = t;
+        t = blk->timer - 1;
+        blk->timer = t;
         if ((s16)t < 0) {
-            blk->f00 = (blk->f00 | 0x11) & 0xFFB7;
+            blk->flags = (blk->flags | 0x11) & 0xFFB7;
             r->f0E = (r->f0E | 2) & 0xE7;
         } else {
             /* matching: one call per arm (a ternary operand merges the tests of this case and case 8) */
@@ -311,7 +311,7 @@ move_step:
         break;
     }
     if (r->state < 5) {
-        if (!(blk->f06++ & 1)) {
+        if (!(blk->effect_counter++ & 1)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
                 savePos = r->pos;
@@ -464,10 +464,10 @@ void St09_defer_record_10C_free_5BD0(StgRec *rec) {
 
 typedef struct {
     u8 pad0[6];
-    s16 f06;
-    s16 f08;
-    s16 f0A;
-    s16 f0C;
+    s16 run_timer;
+    s16 pause_timer;
+    s16 speed;
+    s16 yaw;
 } StgSub6;
 
 /* Steps the pacing object's alternating runs and pauses. Reverses its signed speed at each
@@ -486,29 +486,29 @@ void Stg_step_pacing_object(StgRec *obj) {
         /* fallthrough */
     case 1:
         if (((St09Tail8C *)obj)->near[0] & 0x04000000) {
-            motion->f0A = -motion->f0A;
-            motion->f06 = (obj->f0D - motion->f06 < 0) ? (motion->f06 - obj->f0D) : (obj->f0D - motion->f06);
+            motion->speed = -motion->speed;
+            motion->run_timer = (obj->f0D - motion->run_timer < 0) ? (motion->run_timer - obj->f0D) : (obj->f0D - motion->run_timer);
         }
-        motion->f06 -= 1;
-        if (motion->f06 >= 0) {
-            Actor_move_by_heading((u8 *)obj, (u32)(s32)motion->f0A << 4, 0, 0);
+        motion->run_timer -= 1;
+        if (motion->run_timer >= 0) {
+            Actor_move_by_heading((u8 *)obj, (u32)(s32)motion->speed << 4, 0, 0);
             break;
         }
         obj->state = 2;
         /* fallthrough */
     case 2:
-        motion->f08 -= 1;
-        if (motion->f08 >= 0) {
+        motion->pause_timer -= 1;
+        if (motion->pause_timer >= 0) {
             break;
         }
         obj->state = 1;
-        motion->f06 = obj->f0D;
-        motion->f08 = (s8)obj->f0E; /* cast stays: without it 5 differing lines (392 -> 384 B) */
-        motion->f0A = -motion->f0A;
+        motion->run_timer = obj->f0D;
+        motion->pause_timer = (s8)obj->f0E; /* cast stays: without it 5 differing lines (392 -> 384 B) */
+        motion->speed = -motion->speed;
         break;
     }
-    obj->f56 = motion->f0C;
-    motion->f0C = (motion->f0C + ((obj->f03 & 0x7F) * 0x10)) & 0xFFF;
+    obj->f56 = motion->yaw;
+    motion->yaw = (motion->yaw + ((obj->f03 & 0x7F) * 0x10)) & 0xFFF;
 }
 
 extern u32 St09_leaper_handlers[];

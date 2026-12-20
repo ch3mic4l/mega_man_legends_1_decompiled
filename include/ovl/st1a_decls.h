@@ -527,14 +527,14 @@ extern u32 St1a_sequence_pair_first_script_9714;
 extern u32 St1a_sequence_pair_second_script_9714;
 /* PS1-layout: two sequence cursors in one block: the data address (data0 / data1), then bytes 8..D of state (f08, f09, signed index f0A; f0B, f0C, signed index f0D) */
 typedef struct {
-    u32 data0;  /* 0x00 St1a_sequence_pair_cursors */
-    u32 data1;  /* 0x04 D_80139728 */
-    u8 f08;     /* D_8013972C */
-    u8 f09;
-    s8 f0A;
-    u8 f0B;
-    u8 f0C;
-    s8 f0D;
+    u32 first_script;  /* 0x00 St1a_sequence_pair_cursors */
+    u32 second_script;  /* 0x04 D_80139728 */
+    u8 first_value;     /* D_8013972C */
+    u8 first_previous;
+    s8 first_index;
+    u8 second_value;
+    u8 second_previous;
+    s8 second_index;
 } SeqPair;
 extern SeqPair St1a_sequence_pair_cursors;
 extern s8 St1a_screen_fade_frames;

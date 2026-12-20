@@ -811,3 +811,27 @@ low half of +0xD0), owner and callee extents, `D_80098844` descriptor bytes, and
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st0e 0x801021D4` | `St0e_step_cardon_scene_actor` (was `func_801021D4`) | func | Behaviour (`src/ovl/st0e/text_8010148C.c:606`): slot 1 of `St0e_cardon_scene_actor_handlers` (also called directly by slot 0 `St0e_init_scene_actor` at `:592`); steps the Cardon scene actor's gravity, triggers, ground probes, and player carry state machine. `RULED_EMPTY_PAREN` in `tools/extentlint.py` and `tests/test_extentlint.py` updated to match. |
+
+### m7-frenb3 r1 (row 0e)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `St0eFlaggedModelEffect.f38` | `point` (was `f38`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0e (grp1:89); sites: `src/ovl/st0e/text_80109094.c` |
+| `St0eRec1D8.f1D8` | `stagger_damage` (was `f1D8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0e (grp1:51); sites: `src/ovl/st0e/text_8010148C.c` |
+| `St0eRec1D8.f1DA` | `rand_sample` (was `f1DA`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0e (grp1:52); sites: `src/ovl/st0e/text_8010148C.c` |
+| `St0eRec1D8.f1DC` | `hit_count` (was `f1DC`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0e (grp1:53); sites: `src/ovl/st0e/text_8010148C.c` |
+| `St0eRec1D8.f1DD` | `hit_window` (was `f1DD`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0e (grp1:54); sites: `src/ovl/st0e/text_8010148C.c` |
+| `St0eSwingCC.f2F` | `enabled` (was `f2F`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0e (grp1:77); sites: `src/ovl/st0e/text_8010148C.c` |
+
+### m7-frenb3 r1 (row R4a)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgSelPair.f0` | `first_value` (was `f0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
+| `StgSelPair.f10` | `second_script` (was `f10`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
+| `StgSelPair.f2` | `first_previous` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
+| `StgSelPair.f4` | `first_index` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
+| `StgSelPair.f6` | `second_value` (was `f6`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
+| `StgSelPair.f8` | `second_previous` (was `f8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
+| `StgSelPair.fA` | `second_index` (was `fA`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
+| `StgSelPair.fC` | `first_script` (was `fC`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |

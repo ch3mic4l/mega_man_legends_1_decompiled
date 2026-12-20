@@ -264,7 +264,7 @@ u8 *Stg_row_table_alloc(StgRec *arg0, s8 arg1, u8 *arg2);
  * halfword, three row positions from 0xC, three more from 0x24 and three word pairs from 0x3C, one entry per row. */
 typedef struct {
     u8 pad0[4];
-    u16 f04;                        /* 0x04 */
+    u16 damage_flags;                        /* 0x04 */
     u8 pad6[6];
     StgPos pos[3];                  /* 0x0C */
     StgPos ofs[3];                  /* 0x24 */
@@ -284,7 +284,7 @@ void St17_init_row_table(StgRec *obj, u8 *blk_arg) {
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f78 = 0;
-    blk->f04 = 1;
+    blk->damage_flags = 1;
     i = 0;
     do {
         blk->pos[i].x = obj->pos.x;
@@ -337,7 +337,7 @@ void St17_apply_row_hit_to_stage_health(StgRec *obj, u8 *record_bytes) {
         i++;
     } while (i < 3);
     if ((s16)found != 0) {
-        if (((St17RowBlk *)record_bytes)->f04 & 1) {
+        if (((St17RowBlk *)record_bytes)->damage_flags & 1) {
             if (*(u16 *)D_800C1C84 == 0) { /* PS1-layout */
                 Camera_set_shake_from_distance(0x1E, 0x400, 0x2800, (s16 *)&((StgMove *)obj)->pos);
                 cur = D_800C1B6C;

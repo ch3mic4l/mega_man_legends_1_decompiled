@@ -4,17 +4,6 @@
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
 # `.venv/bin/python tools/lint_accepted.py --baseline 3e08e76a8db481b5bc449fd0a7f343d9a1195369 --tool fakematch --split-casts --write` rewrites it, `--check` compares it.
 
-- id: "bl-fakematch-ovl.st17-split-St17_group_06_step_scene_scripts-1"
-  kind: "baseline"
-  tool: "fakematch"
-  rule: "ps1-split"
-  file: "src/ovl/st17/text_80106B70.c"
-  function: "St17_group_06_step_scene_scripts"
-  text: "FAKEMATCH(ps1-split) pointer cast over a byte offset (C7 / P-Q2); use the typed member: `( StgTabRec * ) ( ( u8 * ) obj + 0x4E0 )`"
-  body_sha256: "cb4a24f390a7b6c8245ff488db19949e0263bea98af32edbac9df09e29750c39"
-  base: "928e8f4b88c5697ccd365c140c084a030f33ee7d"
-  ruling: "user 2026-11-26 Baseline them"
-  commits: "-"
 - id: "bl-fakematch-ovl.st17-split-St17_transform_18_model_points-1"
   kind: "baseline"
   tool: "fakematch"

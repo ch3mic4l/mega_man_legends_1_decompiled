@@ -98,7 +98,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
         obj->anim_id = 1;
         obj->f78 = 0;
         obj->prev_anim_id = 0xFF;
-        t->f02 = 0;
+        t->anim_entry = 0;
         Stg_start_first_script_cursor_f(obj, t, 5);
         Stg_start_second_script_cursor_f(obj, t, 5);
         obj->f08 += 1;
@@ -107,7 +107,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
         if (obj->fA4 == 0x1D) {
             Stg_start_first_script_cursor_f(obj, t, 6);
             obj->prev_anim_id = 0xFF;
-            t->f02 = 0x1D;
+            t->anim_entry = 0x1D;
             obj->f08 += 1;
         }
         break;
@@ -131,7 +131,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
         case 2:
             if (scene->f10 == 1) {
                 obj->anim_id = 2;
-                t->f02 = 0;
+                t->anim_entry = 0;
                 Stg_start_second_script_cursor_f(obj, t, 0);
                 obj->f08 += 1;
             }
@@ -152,7 +152,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
             Stg_start_first_script_cursor_f(obj, t, 2);
             Stg_start_second_script_cursor_f(obj, t, 2);
             obj->anim_id = 3;
-            t->f02 = 0;
+            t->anim_entry = 0;
             obj->f08 += 1;
             break;
         }
@@ -170,7 +170,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
         } else if (scene->f09 == 3) {
             if (scene->f10 == 1) {
                 obj->anim_id = 4;
-                t->f02 = 0;
+                t->anim_entry = 0;
                 obj->f08 += 1;
             }
         }
@@ -191,7 +191,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
      */
     a = (u8)obj->anim_id;
     if (a != obj->prev_anim_id) {
-        Actor_anim_select_yaw_pose((u8 *)obj, a, t->f02);
+        Actor_anim_select_yaw_pose((u8 *)obj, a, t->anim_entry);
         return;
     }
     Actor_anim_tick_b(obj);
@@ -202,10 +202,10 @@ extern u32 St17_first_script_cursor_scripts_f[];
  * The owner argument is unused; the script contents are not identified. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_f(void *unused_0, StgInitA *cursor, s32 script_index) {
-    cursor->fE = 0;
-    cursor->fC = 0;
-    cursor->fD = -1;
-    cursor->f04 = St17_first_script_cursor_scripts_f[script_index];
+    cursor->first_index = 0;
+    cursor->first_value = 0;
+    cursor->first_previous = -1;
+    cursor->first_script = St17_first_script_cursor_scripts_f[script_index];
 }
 
 extern u32 St17_second_script_cursor_scripts_f[];
@@ -213,23 +213,23 @@ extern u32 St17_second_script_cursor_scripts_f[];
  * The owner argument is unused; the script contents are not identified. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor_f(void *unused_0, StgInitB *cursor, s32 script_index) {
-    cursor->f11 = 0;
-    cursor->fF = 0;
-    cursor->f10 = -1;
-    cursor->f08 = St17_second_script_cursor_scripts_f[script_index];
+    cursor->second_index = 0;
+    cursor->second_value = 0;
+    cursor->second_previous = -1;
+    cursor->second_script = St17_second_script_cursor_scripts_f[script_index];
 }
 
 /* Two message-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */
 typedef struct {
     u8 pad0[0x4];
-    u32 f04;        /* 0x04 */
-    u32 f08;        /* 0x08 */
-    u8 fC;          /* 0x0C */
-    s8 fD;          /* 0x0D */
-    s8 fE;          /* 0x0E */
-    u8 fF;          /* 0x0F */
-    s8 f10;         /* 0x10 */
-    s8 f11;         /* 0x11 */
+    u32 first_script;        /* 0x04 */
+    u32 second_script;        /* 0x08 */
+    u8 first_value;          /* 0x0C */
+    s8 first_previous;          /* 0x0D */
+    s8 first_index;          /* 0x0E */
+    u8 second_value;          /* 0x0F */
+    s8 second_previous;         /* 0x10 */
+    s8 second_index;         /* 0x11 */
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x14);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
@@ -242,45 +242,45 @@ void Stg_step_model_row_script_pair_2A_40_b(u8 *h, void *cur) {
     s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
     s8 idx2; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
 
-    idx = cursor->fE;
+    idx = cursor->first_index;
     /* `cursor->f04` is read 3 times: cached in a local it gives 8 differing lines (328 -> 324 B) (formlint) */
-    if (PS1_P(s8, cursor->f04)[idx + 1] != 0x7E) {
-        if (PS1_P(s8, cursor->f04)[idx + 1] == 0x7F) {
-            cursor->fE = 0;
+    if (PS1_P(s8, cursor->first_script)[idx + 1] != 0x7E) {
+        if (PS1_P(s8, cursor->first_script)[idx + 1] == 0x7F) {
+            cursor->first_index = 0;
         } else {
-            cursor->fE = idx + 1;
+            cursor->first_index = idx + 1;
         }
     }
-    cursor->fC = PS1_P(u8, cursor->f04)[cursor->fE];
-    if ((s8)cursor->fC != cursor->fD) {
-        Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled((s8)cursor->fC, 0x2A, 0x40, 6));
+    cursor->first_value = PS1_P(u8, cursor->first_script)[cursor->first_index];
+    if ((s8)cursor->first_value != cursor->first_previous) {
+        Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled((s8)cursor->first_value, 0x2A, 0x40, 6));
     }
-    cursor->fD = cursor->fC;
-    idx2 = cursor->f11;
+    cursor->first_previous = cursor->first_value;
+    idx2 = cursor->second_index;
     /* `cursor->f08` is read 3 times: cached in a local it gives 7 differing lines (328 -> 324 B) (formlint) */
-    if (PS1_P(s8, cursor->f08)[idx2 + 1] != 0x7E) {
-        if (PS1_P(s8, cursor->f08)[idx2 + 1] == 0x7F) {
-            cursor->f11 = 0;
+    if (PS1_P(s8, cursor->second_script)[idx2 + 1] != 0x7E) {
+        if (PS1_P(s8, cursor->second_script)[idx2 + 1] == 0x7F) {
+            cursor->second_index = 0;
         } else {
-            cursor->f11 = idx2 + 1;
+            cursor->second_index = idx2 + 1;
         }
     }
-    cursor->fF = PS1_P(u8, cursor->f08)[cursor->f11];
-    if ((s8)cursor->fF != cursor->f10) {
-        Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled((s8)cursor->fF, 0x2A, 0x40, 6));
+    cursor->second_value = PS1_P(u8, cursor->second_script)[cursor->second_index];
+    if ((s8)cursor->second_value != cursor->second_previous) {
+        Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled((s8)cursor->second_value, 0x2A, 0x40, 6));
     }
-    cursor->f10 = cursor->fF;
+    cursor->second_previous = cursor->second_value;
 }
 
 /* A two-line text cursor (PS1-layout): per line a byte index into the string at f08 / f0C, and a delay; 0x7E ends a line's text, 0x7F wraps it. */
 typedef struct {
     u8 pad00[4];
-    s8 f04;     /* 0x04, index into the text at f08 */
-    s8 f05;     /* 0x05, delay, counts down */
-    s8 f06;     /* 0x06, index into the text at f0C */
-    s8 f07;     /* 0x07, delay */
-    u32 f08;    /* 0x08, address of the first text */
-    u32 f0C;    /* 0x0C, address of the second text */
+    s8 first_index;     /* 0x04, index into the text at f08 */
+    s8 first_delay;     /* 0x05, delay, counts down */
+    s8 second_index;     /* 0x06, index into the text at f0C */
+    s8 second_delay;     /* 0x07, delay */
+    u32 first_script;    /* 0x08, address of the first text */
+    u32 second_script;    /* 0x0C, address of the second text */
 } St17TextCur;
 PS1_LAYOUT(St17TextCur, 0x10);
 
@@ -292,9 +292,9 @@ extern s32 St17_text_pair_first_scripts_c[];
 void St17_text_pair_select_first_c(u8 *record_bytes, s32 script_index) {
     St17TextCur *cur = (St17TextCur *)record_bytes;
 
-    cur->f04 = 0;
-    cur->f08 = St17_text_pair_first_scripts_c[script_index];
-    cur->f05 = 0;
+    cur->first_index = 0;
+    cur->first_script = St17_text_pair_first_scripts_c[script_index];
+    cur->first_delay = 0;
 }
 
 extern s32 St17_text_pair_second_scripts_c[];
@@ -305,9 +305,9 @@ extern s32 St17_text_pair_second_scripts_c[];
 void St17_text_pair_select_second_c(u8 *record_bytes, s32 script_index) {
     St17TextCur *cur = (St17TextCur *)record_bytes;
 
-    cur->f06 = 0;
-    cur->f0C = St17_text_pair_second_scripts_c[script_index];
-    cur->f07 = 0;
+    cur->second_index = 0;
+    cur->second_script = St17_text_pair_second_scripts_c[script_index];
+    cur->second_delay = 0;
 }
 
 /* Step group 0B's two timed text cursors. Decrement a pending delay,
@@ -316,31 +316,31 @@ void St17_group_0B_step_text_cursors(void *obj_bytes, void *cursor) {
     St17TextCur *text_cursor = (St17TextCur *)cursor;
     s32 command;
 
-    if (text_cursor->f05 == 0) {
-        command = *(s8 *)(PS1_P(u8, text_cursor->f08) + text_cursor->f04);
+    if (text_cursor->first_delay == 0) {
+        command = *(s8 *)(PS1_P(u8, text_cursor->first_script) + text_cursor->first_index);
         if (command != 0x7E) {
             if (command == 0x7F) {
-                text_cursor->f04 = 0;
+                text_cursor->first_index = 0;
             }
-            Model_rows_copy_with_delta(((StgRec *)obj_bytes)->f88, 0x110010, Math_pack_divmod_scaled(*(s8 *)(PS1_P(u8, text_cursor->f08) + text_cursor->f04), 0x2A, 0x40, 6));
-            text_cursor->f05 = PS1_P(u8, text_cursor->f08)[text_cursor->f04 + 1];
-            text_cursor->f04 = (u8) text_cursor->f04 + 2;
+            Model_rows_copy_with_delta(((StgRec *)obj_bytes)->f88, 0x110010, Math_pack_divmod_scaled(*(s8 *)(PS1_P(u8, text_cursor->first_script) + text_cursor->first_index), 0x2A, 0x40, 6));
+            text_cursor->first_delay = PS1_P(u8, text_cursor->first_script)[text_cursor->first_index + 1];
+            text_cursor->first_index = (u8) text_cursor->first_index + 2;
         }
     } else {
-        text_cursor->f05 = text_cursor->f05 - 1;
+        text_cursor->first_delay = text_cursor->first_delay - 1;
     }
-    if (text_cursor->f07 == 0) {
-        command = *(s8 *)(PS1_P(u8, text_cursor->f0C) + text_cursor->f06);
+    if (text_cursor->second_delay == 0) {
+        command = *(s8 *)(PS1_P(u8, text_cursor->second_script) + text_cursor->second_index);
         if (command != 0x7E) {
             if (command == 0x7F) {
-                text_cursor->f06 = 0;
+                text_cursor->second_index = 0;
             }
-            Model_rows_copy_with_delta(((StgRec *)obj_bytes)->f88, 0x130012, Math_pack_divmod_scaled(*(s8 *)(PS1_P(u8, text_cursor->f0C) + text_cursor->f06), 0x2A, 0x40, 6));
-            text_cursor->f07 = PS1_P(u8, text_cursor->f0C)[text_cursor->f06 + 1];
-            text_cursor->f06 = (u8) text_cursor->f06 + 2;
+            Model_rows_copy_with_delta(((StgRec *)obj_bytes)->f88, 0x130012, Math_pack_divmod_scaled(*(s8 *)(PS1_P(u8, text_cursor->second_script) + text_cursor->second_index), 0x2A, 0x40, 6));
+            text_cursor->second_delay = PS1_P(u8, text_cursor->second_script)[text_cursor->second_index + 1];
+            text_cursor->second_index = (u8) text_cursor->second_index + 2;
         }
     } else {
-        text_cursor->f07 = text_cursor->f07 - 1;
+        text_cursor->second_delay = text_cursor->second_delay - 1;
     }
 }
 
@@ -423,14 +423,14 @@ void St17_group_0B_actor_update(ObjHdr *h) {
 }
 
 typedef struct {
-    s16 f00;
-    s16 f02;
-    s16 f04;
-    s16 f06;
-    s16 f08;
-    s16 f0A;
-    s32 f0C;
-    s32 f10;
+    s16 first_value;
+    s16 first_previous;
+    s16 first_index;
+    s16 second_value;
+    s16 second_previous;
+    s16 second_index;
+    s32 first_script;
+    s32 second_script;
 } St19Ent;
 PS1_LAYOUT(St19Ent, 0x14);
 void Stg_select_halfword_script_pair(u8 *arg0, St19Ent *arg1, s32 arg2);
@@ -624,14 +624,14 @@ extern s32 St17_halfword_script_pair_scripts[];
  * f0C and f10 = St17_halfword_script_pair_scripts[script_index]; the owner argument is unused and the script contents are not identified. Called by the
  * group 0x0B cue steps; st19's copy is the same function (relocation-masked match). */
 void Stg_select_halfword_script_pair(u8 *unused_0, St19Ent *cursor, s32 script_index) {
-    cursor->f08 = -1;
-    cursor->f02 = -1;
-    cursor->f04 = 0;
-    cursor->f00 = 0;
-    cursor->f0A = 0;
-    cursor->f06 = 0;
-    cursor->f0C = St17_halfword_script_pair_scripts[script_index];
-    cursor->f10 = St17_halfword_script_pair_scripts[script_index];
+    cursor->second_previous = -1;
+    cursor->first_previous = -1;
+    cursor->first_index = 0;
+    cursor->first_value = 0;
+    cursor->second_index = 0;
+    cursor->second_value = 0;
+    cursor->first_script = St17_halfword_script_pair_scripts[script_index];
+    cursor->second_script = St17_halfword_script_pair_scripts[script_index];
 }
 
 /* Advance two halfword-script cursors, using 0x3FFF to stop and 0x7FFF to wrap.
@@ -706,10 +706,10 @@ PS1_LAYOUT(St17OrbitNearState, 4);
 
 /* The sub-record at 0x4E0 as St17_init_group_orbit_actor fills it (PS1-layout: offsets in the comments): three halfwords, then a position pair and its copy. */
 typedef struct {
-    s16 f00;        /* 0x00 */
-    s16 f02;        /* 0x02 */
-    s16 f04;        /* 0x04 */
-    s16 f06;        /* 0x06 */
+    s16 orbit_angle;        /* 0x00 */
+    s16 move_delay;        /* 0x02 */
+    s16 shot_delay;        /* 0x04 */
+    s16 burst_index;        /* 0x06 */
     StgPos pos;     /* 0x08 */
     StgPos pos2;    /* 0x10 */
 } StgSpawnCur;
@@ -750,7 +750,7 @@ void St17_init_group_orbit_actor(StgRec *obj) {
     obj->fB0 = h;
     obj->f6E = h;
     c->pos2 = c->pos;
-    c->f00 = (u16)obj->f56 + 0x400;
+    c->orbit_angle = (u16)obj->f56 + 0x400;
     obj->pos.x = c->pos.x;
     obj->pos.z = (u16)c->pos.z - 0xE00;
     obj->pos.y = (u16)c->pos.y - 0x800;
@@ -761,9 +761,9 @@ void St17_init_group_orbit_actor(StgRec *obj) {
         ((St17OrbitHit *)(&PS1_RAM_REF(u8, St17_orbit_near_hit_entries[0]) + i))->hit = 0;
         ((St17OrbitNearState *)(St17_orbit_near_state_entries + i))->near_state = 0;
     }
-    c->f02 = 0x80;
-    c->f04 = 0x3C;
-    c->f06 = 0;
+    c->move_delay = 0x80;
+    c->shot_delay = 0x3C;
+    c->burst_index = 0;
     Actor_anim_select_yaw_pose((u8 *)obj, 0, 0);
     obj->f08 = 1;
     obj->f09 = 0;
@@ -868,27 +868,27 @@ void St17_step_actor_orbit_with_effects(StgRec *actor) {
     heading = (actor->f56 - 0xC) & 0xFFF;
     orbit_angle = (heading - 0x400) & 0xFFF;
     actor->f56 = heading;
-    cursor->f00 = orbit_angle;
+    cursor->orbit_angle = orbit_angle;
     actor->pos.x = ((u32) (rsin((s32) orbit_angle) * 7) >> 3);
     actor->pos.y = cursor->pos.y - 0x800;
-    actor->pos.z = ((u32) (rcos((s32) cursor->f00) * 7) >> 3);
+    actor->pos.z = ((u32) (rcos((s32) cursor->orbit_angle) * 7) >> 3);
     actor->f1C = (u32)(s32)actor->pos.x << 0x10;
     actor->f20 = (u32)(s32)actor->pos.y << 0x10;
     actor->f24 = (u32)(s32)actor->pos.z << 0x10;
-    if (cursor->f04 == 0) {
-        if (cursor->f06 == 2) {
-            cursor->f04 = 0xC8;
-            cursor->f06 = 0;
+    if (cursor->shot_delay == 0) {
+        if (cursor->burst_index == 2) {
+            cursor->shot_delay = 0xC8;
+            cursor->burst_index = 0;
         } else {
-            cursor->f04 = 0xF;
-            cursor->f06 = (u16) cursor->f06 + 1;
+            cursor->shot_delay = 0xF;
+            cursor->burst_index = (u16) cursor->burst_index + 1;
         }
         St17_spawn_orbit_homing_shot(actor);
         Sound_queue_command(0x1A3, 0, 0);
     } else {
-        cursor->f04 = cursor->f04 - 1;
+        cursor->shot_delay = cursor->shot_delay - 1;
     }
-    if (cursor->f02 == 0) {
+    if (cursor->move_delay == 0) {
         if (!(rand() & 0x3F)) {
             if (rand() & 1) {
                 St17_begin_orbit_opposite_path(actor);
@@ -897,7 +897,7 @@ void St17_step_actor_orbit_with_effects(StgRec *actor) {
             St17_begin_orbit_approach(actor);
         }
     } else {
-        cursor->f02 = cursor->f02 - 1;
+        cursor->move_delay = cursor->move_delay - 1;
     }
 }
 
@@ -912,27 +912,27 @@ void Stg_dispatch_state(StgRec *obj) {
 /* The sub-record at 0x4E0 as St17_step_orbit_approach_and_set_center walks it (PS1-layout: offsets in the comments): a countdown at 0x02, a word-sized field at 0x04, a position pair at 0x1A and the yaw at 0x22. */
 typedef struct {
     u8 pad0[0x2];
-    s16 f02;        /* 0x02 */
-    s16 f04;        /* 0x04 */
+    s16 phase_timer;        /* 0x02 */
+    s16 spawn_delay;        /* 0x04 */
     u8 pad6[0x14];
     StgPos pos;     /* 0x1A */
-    s16 f22;        /* 0x22 */
+    s16 orbit_angle;        /* 0x22 */
 } StgCursor;
 PS1_LAYOUT(StgCursor, 0x24);
 
 /* Cursor work at 0x4E0, shared by the orbit and cursor effect handlers. */
 typedef struct {
     s16 angle;
-    s16 f02;
-    s16 f04;
+    s16 phase_timer;
+    s16 spawn_delay;
     u16 f06;
     u8 pad8[2];
-    s16 f0A;
+    s16 center_y;
     u8 padC[4];
     StgPos home;
     s16 home_heading;
     StgPosArr pos;
-    s16 f22;
+    s16 orbit_angle;
     u32 fx[4];
 } StgCursorFx;
 PS1_LAYOUT(StgCursorFx, 0x34);
@@ -971,22 +971,22 @@ void St17_step_orbit_approach_and_set_center(StgRec *actor) {
     StgPos32 fixed_pos;
 
     Actor_move_by_heading((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
-    if (cursor->f02 == 0) {
+    if (cursor->phase_timer == 0) {
         actor->anim_id = 1;
         cursor->pos = actor->pos;
-        cursor->f22 = (actor->f56 - 0x400) & 0xFFF;
+        cursor->orbit_angle = (actor->f56 - 0x400) & 0xFFF;
         fixed_pos.x = (u32)(s32)cursor->pos.x << 0x10;
         fixed_pos.y = (u32)(s32)cursor->pos.y << 0x10;
         fixed_pos.z = (u32)(s32)cursor->pos.z << 0x10;
         PS1_RESIDUE(fixed_pos.w);
-        Position_add_rotated_offset((s16 *)&cursor->pos, (s32 *)&fixed_pos, cursor->f22, 0x7000, 0, 0);
-        cursor->f02 = 0x40;
-        cursor->f04 = 0;
-        cursor->f22 = (cursor->f22 + 0x800) & 0xFFF;
+        Position_add_rotated_offset((s16 *)&cursor->pos, (s32 *)&fixed_pos, cursor->orbit_angle, 0x7000, 0, 0);
+        cursor->phase_timer = 0x40;
+        cursor->spawn_delay = 0;
+        cursor->orbit_angle = (cursor->orbit_angle + 0x800) & 0xFFF;
         actor->state++; /* state = state + 1 loads the byte after the halfword and differs by 8 lines */
         return;
     }
-    cursor->f02 = cursor->f02 - 1;
+    cursor->phase_timer = cursor->phase_timer - 1;
 }
 
 /* Steps the orbit and changes animation while the timer runs. At zero, plays sound 0x1A4 and advances state. */
@@ -1001,17 +1001,17 @@ void St17_step_orbit_to_sound_cue(StgRec *obj) {
     if ((u8)obj->anim_id == 1 && obj->fA7 != 0) {
         obj->anim_id = 3;
     }
-    if (c->f02 == 0x14) {
+    if (c->phase_timer == 0x14) {
         obj->anim_id = 2;
     }
     if ((u8)obj->anim_id == 2 && obj->fA7 != 0) {
         obj->anim_id = 0;
     }
-    if (c->f02 == 0) {
+    if (c->phase_timer == 0) {
         obj->anim_id = 0;
         Sound_queue_command(0x1A4, 0, 0);
-        c->f02 = 0x58;
-        c->f04 = 0;
+        c->phase_timer = 0x58;
+        c->spawn_delay = 0;
         obj->state = obj->state + 1;
         return;
     }
@@ -1020,12 +1020,12 @@ void St17_step_orbit_to_sound_cue(StgRec *obj) {
     fixed_pos.y = (u32)(s32)record.y << 0x10;
     fixed_pos.z = (u32)(s32)record.z << 0x10;
     PS1_RESIDUE(fixed_pos.w);
-    Position_add_rotated_offset((s16 *)&record, (s32 *)&fixed_pos, c->f22, 0x7000, 0, 0);
-    c->f22 = (c->f22 - 0x20) & 0xFFF;
+    Position_add_rotated_offset((s16 *)&record, (s32 *)&fixed_pos, c->orbit_angle, 0x7000, 0, 0);
+    c->orbit_angle = (c->orbit_angle - 0x20) & 0xFFF;
     ((StgMove *)obj)->pos = record;
     ((StgMove *)obj)->fix = fixed_pos;
     obj->f56 = (obj->f56 - 0x20) & 0xFFF;
-    c->f02 = c->f02 - 1;
+    c->phase_timer = c->phase_timer - 1;
 }
 
 void St17_step_kind_01_spread_spawns(StgRec *arg0);
@@ -1038,21 +1038,21 @@ void St17_step_orbit_spread_and_set_center(StgRec *actor) {
     s32 fixed_pos[3];
 
     Actor_move_by_heading((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
-    if (cursor->f02 == 0) {
+    if (cursor->phase_timer == 0) {
         actor->anim_id = 1;
         cursor->pos.point = actor->pos;
-        cursor->f22 = (actor->f56 - 0x400) & 0xFFF;
+        cursor->orbit_angle = (actor->f56 - 0x400) & 0xFFF;
         fixed_pos[0] = (u32)(s32)cursor->pos.point.x << 0x10;
         fixed_pos[1] = (u32)(s32)cursor->pos.point.y << 0x10;
         fixed_pos[2] = (u32)(s32)cursor->pos.point.z << 0x10;
-        Position_add_rotated_offset(cursor->pos.values, fixed_pos, cursor->f22, 0x7000, 0, 0);
-        cursor->f02 = 0x40;
-        cursor->f22 = (cursor->f22 + 0x800) & 0xFFF;
+        Position_add_rotated_offset(cursor->pos.values, fixed_pos, cursor->orbit_angle, 0x7000, 0, 0);
+        cursor->phase_timer = 0x40;
+        cursor->orbit_angle = (cursor->orbit_angle + 0x800) & 0xFFF;
         actor->state++; /* NEEDED: state = state + 1 changes 8 lines (252 B). */
         return;
     }
     St17_step_kind_01_spread_spawns(actor);
-    cursor->f02 = cursor->f02 - 1;
+    cursor->phase_timer = cursor->phase_timer - 1;
 }
 
 /* Moves and changes animation on the last orbit arc. The countdown
@@ -1068,15 +1068,15 @@ void St17_step_orbit_to_exit_pause(StgRec *actor) {
     if ((u8)actor->anim_id == 1 && actor->fA7 != 0) {
         actor->anim_id = 3;
     }
-    if (cursor->f02 == 0x14) {
+    if (cursor->phase_timer == 0x14) {
         actor->anim_id = 2;
     }
     if ((u8)actor->anim_id == 2 && actor->fA7 != 0) {
         actor->anim_id = 0;
     }
-    if (cursor->f02 == 0) {
+    if (cursor->phase_timer == 0) {
         actor->anim_id = 0;
-        cursor->f02 = 0x18;
+        cursor->phase_timer = 0x18;
         actor->state = actor->state + 1;
         return;
     }
@@ -1085,12 +1085,12 @@ void St17_step_orbit_to_exit_pause(StgRec *actor) {
     fixed_pos.y = (u32)(s32)position.y << 0x10;
     fixed_pos.z = (u32)(s32)position.z << 0x10;
     PS1_RESIDUE(fixed_pos.w);
-    Position_add_rotated_offset((s16 *)&position, (s32 *)&fixed_pos, cursor->f22, 0x7000, 0, 0);
-    cursor->f22 = (cursor->f22 - 0x20) & 0xFFF;
+    Position_add_rotated_offset((s16 *)&position, (s32 *)&fixed_pos, cursor->orbit_angle, 0x7000, 0, 0);
+    cursor->orbit_angle = (cursor->orbit_angle - 0x20) & 0xFFF;
     ((StgMove *)actor)->pos = position;
     ((StgMove *)actor)->fix = fixed_pos;
     actor->f56 = (actor->f56 - 0x20) & 0xFFF;
-    cursor->f02 = cursor->f02 - 1;
+    cursor->phase_timer = cursor->phase_timer - 1;
 }
 
 void St17_restore_orbit_start_pose(StgRec *arg0);
@@ -1102,12 +1102,12 @@ void St17_step_orbit_exit_pause(StgRec *actor) {
     s16 timer;
 
     Actor_move_by_heading((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
-    timer = ((StgCursor *)((u8 *)actor + 0x4E0))->f02; /* PS1-layout */
+    timer = ((StgCursor *)((u8 *)actor + 0x4E0))->phase_timer; /* PS1-layout */
     if (timer == 0) {
         St17_restore_orbit_start_pose(actor);
         return;
     }
-    ((StgCursor *)((u8 *)actor + 0x4E0))->f02 = timer - 1; /* PS1-layout */
+    ((StgCursor *)((u8 *)actor + 0x4E0))->phase_timer = timer - 1; /* PS1-layout */
 }
 
 extern u32 St17_orbit_vertical_states[];
@@ -1124,7 +1124,7 @@ void St17_step_orbit_rise_until_cue(StgRec *actor) {
     Actor_move_by_heading((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
     if (actor->fA7 != 0) {
         actor->anim_id = 4;
-        ((St17CursorRec *)actor)->cursor.f02 = 0x22;
+        ((St17CursorRec *)actor)->cursor.phase_timer = 0x22;
         actor->state += 1;
     }
 }
@@ -1132,16 +1132,16 @@ void St17_step_orbit_rise_until_cue(StgRec *actor) {
 /* Move and count down, turning while at least three ticks remain.
  * At expiry, select animation 7 and advance the alternate path. */
 void St17_step_orbit_turn_countdown(StgRec *actor) {
-    if (((St17CursorRec *)actor)->cursor.f02 == 0) {
+    if (((St17CursorRec *)actor)->cursor.phase_timer == 0) {
         actor->anim_id = 7;
         actor->state = actor->state + 1;
         return;
     }
     Actor_move_by_heading((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
-    if (((St17CursorRec *)actor)->cursor.f02 >= 3) {
+    if (((St17CursorRec *)actor)->cursor.phase_timer >= 3) {
         actor->f56 = (actor->f56 - 0x20) & 0xFFF;
     }
-    ((St17CursorRec *)actor)->cursor.f02--;
+    ((St17CursorRec *)actor)->cursor.phase_timer--;
 }
 
 /* When fA7 signals a cue, set forward and downward velocity, play sound 0x1A7
@@ -1151,7 +1151,7 @@ void St17_start_orbit_descent_on_cue(StgRec *actor) {
         actor->vel_x = 0x400;
         actor->vel_y = 0x900;
         actor->vel_z = 0;
-        ((St17CursorRec *)actor)->cursor.f02 = 0x20;
+        ((St17CursorRec *)actor)->cursor.phase_timer = 0x20;
         Sound_queue_command(0x1A7, 0, 0);
         actor->state += 1;
     }
@@ -1160,14 +1160,14 @@ void St17_start_orbit_descent_on_cue(StgRec *actor) {
 /* Descend until the timer expires. Set a 0x5A-tick timer
  * and reset the spawn-pair counter for the next state. */
 void St17_step_orbit_descent_countdown(StgRec *actor) {
-    if (((St17CursorRec *)actor)->cursor.f02 == 0) {
-        ((St17CursorRec *)actor)->cursor.f02 = 0x5A;
-        ((St17CursorRec *)actor)->cursor.f04 = 0;
+    if (((St17CursorRec *)actor)->cursor.phase_timer == 0) {
+        ((St17CursorRec *)actor)->cursor.phase_timer = 0x5A;
+        ((St17CursorRec *)actor)->cursor.spawn_delay = 0;
         actor->state += 1;
         return;
     }
     Actor_move_by_heading((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
-    ((St17CursorRec *)actor)->cursor.f02 -= 1;
+    ((St17CursorRec *)actor)->cursor.phase_timer -= 1;
 }
 
 extern s8 St17_orbit_height_offsets[];
@@ -1184,11 +1184,11 @@ void St17_step_orbit_height_and_spawn_pair(StgRec *actor) {
      */
     u16 height;
 
-    timer = cursor->f02;
+    timer = cursor->phase_timer;
     if (timer == 0) {
         actor->vel_x = 0x500;
         actor->vel_y = 0x180;
-        cursor->f02 = 0x40;
+        cursor->phase_timer = 0x40;
         Sound_queue_command(0x1A8, 0, 0);
         actor->state += 1;
         return;
@@ -1197,19 +1197,19 @@ void St17_step_orbit_height_and_spawn_pair(StgRec *actor) {
     actor->pos.y = height;
     actor->f20 = (u32) height << 0x10;
     St17_step_point_5_spawn_pair(actor);
-    cursor->f02 -= 1;
+    cursor->phase_timer -= 1;
 }
 
 /* Move and count down after the height and spawn-pair step.
  * At expiry, select animation 8 and advance to the final turn. */
 void St17_step_orbit_return_move_countdown(StgRec *actor) {
-    if (((St17CursorRec *)actor)->cursor.f02 == 0) {
+    if (((St17CursorRec *)actor)->cursor.phase_timer == 0) {
         actor->anim_id = 8;
         actor->state += 1;
         return;
     }
     Actor_move_by_heading((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
-    ((St17CursorRec *)actor)->cursor.f02 -= 1;
+    ((St17CursorRec *)actor)->cursor.phase_timer -= 1;
 }
 
 /* Turn the actor and restore its saved start pose when fA7 signals a cue. */
@@ -1257,8 +1257,8 @@ void St17_step_orbit_actor_defeated(StgRec *obj) {
 void St17_restore_orbit_start_pose(StgRec *actor) {
     StgCursorFx *cursor = &((St17CursorRec *)actor)->cursor;
     actor->pos = cursor->home;
-    cursor->f02 = 0x80;
-    cursor->f04 = 0x1E;
+    cursor->phase_timer = 0x80;
+    cursor->spawn_delay = 0x1E;
     cursor->f06 = 0;
     actor->f09 = 0;
     actor->state = 0;
@@ -1273,7 +1273,7 @@ void St17_restore_orbit_start_pose(StgRec *actor) {
 void St17_begin_orbit_approach(StgRec *actor) {
     StgCursorFx *cursor = &((St17CursorRec *)actor)->cursor;
     cursor->home = actor->pos;
-    cursor->f02 = 0x40;
+    cursor->phase_timer = 0x40;
     actor->vel_x = 0x600;
     actor->vel_y = 0;
     actor->vel_z = 0;
@@ -1296,7 +1296,7 @@ void St17_begin_orbit_opposite_path(StgRec *actor) {
     cursor->home_heading = heading;
     cursor->angle = orbit_angle;
     cursor->home.x = (u32) (rsin(orbit_angle) * 7) >> 3;
-    cursor->home.y = cursor->f0A - 0x800;
+    cursor->home.y = cursor->center_y - 0x800;
     cursor->home.z = (u32) (rcos((s32) cursor->angle) * 7) >> 3;
     actor->anim_id = 5;
     Sound_queue_command(0x1A6, 0, 0);
@@ -1336,9 +1336,9 @@ void St17_cursor_effect_start(StgRec *obj) {
     StgCursorFx *cursor = &((St17CursorRec *)obj)->cursor;
 
     Actor_anim_select_yaw_pose((u8 *)obj, 9, 0);
-    cursor->f02 = 0x96;
+    cursor->phase_timer = 0x96;
     obj->vel_x = 0x280;
-    cursor->f04 = 0;
+    cursor->spawn_delay = 0;
     obj->vel_y = 1;
     Sound_key_off_voice(0x11);
     Sound_key_off_voice(0x13);
@@ -1359,9 +1359,9 @@ void St17_cursor_effect_start(StgRec *obj) {
     StgCursorFx *cursor = &((St17CursorRec *)obj)->cursor;
 
     Actor_anim_select_yaw_pose((u8 *)obj, 9, 0);
-    cursor->f02 = 0x96;
+    cursor->phase_timer = 0x96;
     obj->vel_x = 0x280;
-    cursor->f04 = 0;
+    cursor->spawn_delay = 0;
     obj->vel_y = 1;
     Sound_key_off_voice(0x11);
     Sound_key_off_voice(0x13);
@@ -1390,9 +1390,9 @@ void St17_step_cursor_effect_group(u8 *record_bytes) {
     u32 i;
 
     Actor_move_by_heading((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
-    if (cursor->f04 == 0) {
+    if (cursor->spawn_delay == 0) {
         /* the table byte is sign-extended into the halfword: without the (s8) it is zero-extended, which shrinks the function from 452 to 444 bytes */
-        cursor->f04 = (s8)St17_cursor_effect_delays[rand() & 7];
+        cursor->spawn_delay = (s8)St17_cursor_effect_delays[rand() & 7];
         for (i = 0; i < 3; i++) {
             u32 point = St17_cursor_effect_point_indices[rand() & 0xF];
             StgFx *fx = (StgFx *)Pool_take_small_effect();
@@ -1405,7 +1405,7 @@ void St17_step_cursor_effect_group(u8 *record_bytes) {
             }
         }
     } else {
-        cursor->f04 = cursor->f04 - 1;
+        cursor->spawn_delay = cursor->spawn_delay - 1;
     }
     for (i = 0; i < 4; i++) {
         pos = ((St17CursorRec *)rec)->points[St17_cursor_effect_picks[i].point];
@@ -1429,9 +1429,9 @@ void St17_step_kind_01_spread_spawns(StgRec *actor) {
     s16 timer;
 
     if ((u32)actor->f80 <= 0xF42400U) {
-        timer = ((StgCursor *)((u8 *)actor + 0x4E0))->f04; /* PS1-layout */
+        timer = ((StgCursor *)((u8 *)actor + 0x4E0))->spawn_delay; /* PS1-layout */
         if (timer == 0) {
-            ((StgCursor *)((u8 *)actor + 0x4E0))->f04 = 2; /* PS1-layout */
+            ((StgCursor *)((u8 *)actor + 0x4E0))->spawn_delay = 2; /* PS1-layout */
             /* store first, then a fresh unsigned read of the word: kept for the match (no fold with the compare above) */
             life = (u32)actor->f80;
             spread = life <= 0x53EC60U;
@@ -1446,7 +1446,7 @@ void St17_step_kind_01_spread_spawns(StgRec *actor) {
             Sound_queue_command(0x1A5, 0, 0);
             return;
         }
-        ((StgCursor *)((u8 *)actor + 0x4E0))->f04 = timer - 1; /* PS1-layout */
+        ((StgCursor *)((u8 *)actor + 0x4E0))->spawn_delay = timer - 1; /* PS1-layout */
     }
 }
 
@@ -1498,7 +1498,7 @@ void St17_spawn_at_actor_point_5(StgRec *actor, s32 placement);
 /* When the spawn timer reaches zero, emits a pair at actor point 5
  * and advances the four-position cycle. Plays sound 0x1A9 for each pair. */
 void St17_step_point_5_spawn_pair(StgRec *actor) {
-    StgTabRec *cursor = (StgTabRec *)actor->f4E0; /* PS1-layout */
+    St17SpawnCycle *cursor = (St17SpawnCycle *)actor->f4E0; /* PS1-layout */
 
     if (cursor->f04 == 0) {
         cursor->f04 = 2;

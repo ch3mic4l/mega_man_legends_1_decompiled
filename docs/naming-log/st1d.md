@@ -554,3 +554,15 @@ Identifier-only data names; types, access forms and codegen comments retained. E
 ## m7-namepass46 r1
 
 The four words `Stg_watch_update` keeps as last frame's copies of the pool-class bit words (classes 0x20, 0x40, 0x60, 0xE0) for its `STG_EDGE` change test: `St1d_watch_previous_pool_{20,40,60,E0}_mask`, identifier-only. [Address rows](../naming/st1d.md#m7-namepass46-r1). The other st1d leftovers are in `text_80105FB0.c` (held by lane8carry3) or are main globals.
+
+## m7-frenb1 r1 (row D)
+
+Field rename batch 1, row D of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 31 member(s) of `St1dChan64`, `St1dChildSpawnRow`, `St1dFx308`, `St1dFxGrp`, `St1dRec328`, `Stg1dGrp328C`, `Stg1dGrp328D` renamed with the NAMEABLE map only (sites from a scoped `tools/rename.py field --dry-run` per type copy at 56f6c227be). D+ (plan 2, Stg1dGrp328D f0A=timer) joins D as plan 2 says. No PS1 byte changes.
+
+## m7-frenb1 r1 (row 1a)
+
+Field rename batch 1, row 1a of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 5 member(s) of `StgTmr` renamed with the NAMEABLE map only (sites from a scoped `tools/rename.py field --dry-run` per type copy at 56f6c227be). No PS1 byte changes.
+
+## m7-frenb3 r1 (row 09)
+
+Field rename batch 3, row 09 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 16 member(s) of `Stg02Timer`, `Stg09Grp328D`, `Stg1dGrp328E` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st1d.md`). No PS1 byte changes.

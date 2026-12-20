@@ -279,22 +279,122 @@ def test_baseline_base_on_incoming_staged_merge(repo, monkeypatch):
 
 ST06_PICK_BASELINE_ID = "bl-fakematch-ovl.st06-Stg_near_mode2_pick-1"
 ST00_DIE_BASELINE_ID = "bl-devicelint-ovl.st00-Stg_shootable_object_die-1"
-# The namefin2/3 renames were already present at the nameglob2 merge.
+# The namefin2/3 renames were already present at the nameglob2 merge. (m7-frenb1fix1 dropped the st17 St17_group_06_step_scene_scripts
+# split row: the body is MATCHING since, with no split cast finding left.)
 NAMEGLOB2_BASE = "928e8f4b88c5697ccd365c140c084a030f33ee7d"
 NAMEGLOB2_ROWS = (
     "bl-devicelint-ovl.st03-func_8011006C-1",
     "bl-fakematch-ovl.st05-split-Stg_init_actor_companion-1",
-    "bl-fakematch-ovl.st0b-split-Stg_init_lake_multipart_actor-1",
-    "bl-fakematch-ovl.st0b-split-Stg_init_lake_multipart_actor-2",
-    "bl-fakematch-ovl.st17-split-St17_group_06_step_scene_scripts-1",
     "bl-fakematch-ovl.st1a-split-Stg_enemy_hit_step-1",
     "bl-fakematch-ovl.st09-split-Stg_ground_check_flags-1",
     "bl-fakematch-ovl.st14-split-Stg_ground_check_flags-1",
     "bl-fakematch-ovl.st1a-split-Stg_ground_check_flags-1",
 )
+# m7-frenb1fix1: m7-frenb1 r1's member renames changed these bodies in ways the rename prover cannot follow; each row is the exact
+# key at the lane4 revision below, where every body is the final one. (m7-frenb1fix2: st13 Stg_actor_chaser_frame_update's retype
+# was withdrawn, its body and census row are back to the pre-frenb1 ones; Title_step_cue_00_timed_actor_modes's slots[] edit is no rename:
+# its finding is a hand entry of config/lint_accepted.yaml, fm-st00-title-cue00-scenerec, not a pin.)
+FRENB1FIX1_BASE = "0b8dda2ccff30758fc4c10b6d61f3a8b345bb5a9"
+FRENB1FIX1_ROWS = (
+    "bl-fakematch-ovl.st00-St00_setup_ruin_exit_scene-1",
+    "bl-fakematch-main.game_80043F34-StgFx_spray-1",
+    "bl-fakematch-ovl.st1a-Stg_init_actor_record-1",
+    "bl-fakematch-ovl.st1a-Stg_actor_chaser_frame_update-1",
+    "bl-fakematch-ovl.st1a-St1a_init_carrier_attachment-1",
+    "bl-fakematch-ovl.st1a-Stg_init_scaled_motion-1",
+    "bl-fakematch-ovl.st1d-Stg_init_actor_record-1",
+    "bl-fakematch-ovl.st1d-Stg_init_actor_with_children-1",
+    "bl-fakematch-ovl.st12-St12_step_actor_model_matrix-1",
+    "bl-devicelint-split-alias-ovl.st1d-Stg_init_actor_with_children-1",
+    "bl-devicelint-split-alias-ovl.st1d-Stg_init_actor_with_children-2",
+    "bl-devicelint-split-alias-ovl.st1d-Stg_init_actor_with_children-3",
+    "bl-devicelint-split-alias-ovl.st1d-Stg_init_actor_with_children-4",
+    # The same four st1a bodies keyed with the text a range check prints when its base precedes c32680e413a0 (m7-frenb1 r1's
+    # st1a row): fakematch then diffs the shared header from that base, so the first refused header change differs.
+    "bl-fakematch-ovl.st1a-Stg_init_actor_record-2",
+    "bl-fakematch-ovl.st1a-Stg_actor_chaser_frame_update-2",
+    "bl-fakematch-ovl.st1a-St1a_init_carrier_attachment-2",
+    "bl-fakematch-ovl.st1a-Stg_init_scaled_motion-2",
+    # The st08 D5 frame-slot row (text unchanged) re-keyed to the body m7-frenb1 r1's field renames left.
+    "bl-devicelint-ovl.st08-St08_init_y_turned_model_object-1",
+)
+# m7-frenb1fix2: st13 Stg_actor_chaser_frame_update's census finding (the d9cd66a0d9af promotion; text unchanged) re-keyed at the
+# restore commit ae69fac01a: m7-frenb1 r1's retype 103256d862 and its withdrawal ae69fac01a are a round trip, the body at the restore
+# is token-identical to acabe5acc4's (no rename claimed: an empty diff); the other added causal commits are the proved [sym] renames.
+FRENB1FIX2_RESTORED = {"bl-fakematch-ovl.st13-Stg_actor_chaser_frame_update-1": "ae69fac01ab9886d6b95c5178505ddff448147ab"}
+# m7-frenb2 r1: batch 2's field renames changed these bodies (rename-only; the prover cannot follow a unit-local record rename or a
+# line it re-reports); each row is the exact key at the lane4 revision below, the last rename row, where every body is the final one.
+# The fakematch -2 rows are the same keys with the text a range from the batch base f862e5fa6e prints (its shared-header note differs).
+# m7-frenb2fix1: the six fakematch history rows are [P20b] re-keys (RENAMEFM-Q1 (a)): rename commits f187ec82a9 (st06) and
+# 3cb7a48bdc (st17) change identifiers only, make check byte-identical and make pc-check green at each.
+FRENB2_BASE = "8e7662e5d8d4f6dcf9f1229494afa8017f75dbc4"
+FRENB2_ROWS = (
+    "bl-fakematch-ovl.st06-St06_spawn_actor_from_source-1",
+    "bl-fakematch-ovl.st06-St06_spawn_actor_from_source-2",
+    "bl-fakematch-ovl.st06-St06_spawn_actor_pair_from_sources-1",
+    "bl-fakematch-ovl.st06-St06_spawn_actor_pair_from_sources-2",
+    "bl-fakematch-ovl.st17-St17_init_random_drift_motion-1",
+    "bl-fakematch-ovl.st17-St17_init_random_drift_motion-2",
+    "bl-devicelint-ovl.st06-Stg_homing_shot_init-1",
+    "bl-devicelint-promotion-ovl.st06-St06_spawn_actor_pair_from_sources-1",
+    "bl-devicelint-split-alias-ovl.st06-St06_spawn_actor_from_source-1",
+    "bl-devicelint-split-alias-ovl.st06-St06_spawn_actor_pair_from_sources-1",
+    "bl-devicelint-ovl.st17-St17_step_point_timers-1",
+    "bl-extentlint-ovl.st0a-Stg_step_woods_homing_object-1",
+)
+# m7-frenb3 r1: batch 3's member renames changed these bodies; each is a [P20b] re-key (RENAMEFM-Q1 (a)): the 14 row commits
+# change identifiers only (identifier-only token scan), make check byte-identical and make pc-check green at each. Keys at the last
+# rename row 95ed0b601c, where every body is the final one; the fakematch -2/-3 rows hold the text a range from the batch base
+# 431b468619 prints. The devicelint split-alias and st0b split rows (st0b split moved here from NAMEGLOB2_ROWS) were re-keyed in place.
+FRENB3_BASE = "95ed0b601ce7cbda208281ddfcd9abffe63df928"
+FRENB3_ROWS = (
+    "bl-fakematch-ovl.st02-St02_step_tumbling_arc_fx-1",
+    "bl-fakematch-ovl.st02-St02_step_tumbling_arc_fx-2",
+    "bl-fakematch-ovl.st06-St06_init_city_hall_linked_slots-1",
+    "bl-fakematch-ovl.st0b-Stg_init_lake_multipart_actor-1",
+    "bl-fakematch-ovl.st0b-Stg_init_lake_multipart_actor-2",
+    "bl-fakematch-ovl.st0b-Stg_update_multi_part_actor-1",
+    "bl-fakematch-ovl.st0b-Stg_update_multi_part_actor-2",
+    "bl-fakematch-ovl.st0b-Stg_waypoint_component_step-1",
+    "bl-fakematch-ovl.st0b-Stg_waypoint_component_step-2",
+    "bl-fakematch-ovl.st0d-Stg_step_scene_model_scripts_and_animation-1",
+    "bl-fakematch-ovl.st0e-Stg_init_flagged_model_effect-1",
+    "bl-fakematch-ovl.st0e-Stg_init_flagged_model_effect-2",
+    "bl-fakematch-ovl.st17-St17_group_09_step_scene_scripts-1",
+    "bl-fakematch-ovl.st17-St17_group_09_step_scene_scripts-2",
+    "bl-fakematch-ovl.st17-St17_group_09_step_scene_scripts-3",
+    "bl-fakematch-ovl.st17-St17_group_0B_step_scene_scripts-1",
+    "bl-fakematch-ovl.st18-St18_play_four_frame_uv_anim_once-1",
+    "bl-fakematch-ovl.st18-St18_play_four_frame_uv_anim_once-2",
+    "bl-fakematch-ovl.st19-St19_init_eight_point_actor-1",
+    "bl-fakematch-ovl.st19-St19_init_eight_point_actor-2",
+    "bl-fakematch-ovl.st19-St19_sparks_step_draw-1",
+    "bl-fakematch-ovl.st19-St19_sparks_step_draw-2",
+    "bl-fakematch-ovl.support-Support_draw_weapon_gauge-1",
+    "bl-fakematch-ovl.support-Support_draw_weapon_gauge-2",
+    "bl-devicelint-split-alias-ovl.st06-St06_init_city_hall_linked_slots-1",
+    "bl-devicelint-split-alias-ovl.st06-St06_init_city_hall_linked_slots-2",
+    "bl-devicelint-split-alias-ovl.st06-St06_init_city_hall_linked_slots-3",
+    "bl-devicelint-split-alias-ovl.st06-St06_init_city_hall_linked_slots-4",
+    "bl-devicelint-split-alias-ovl.st06-St06_init_city_hall_linked_slots-5",
+    "bl-devicelint-split-alias-ovl.st0b-Stg_init_lake_multipart_actor-1",
+    "bl-devicelint-split-alias-ovl.st0b-Stg_init_lake_multipart_actor-2",
+    "bl-devicelint-split-alias-ovl.st0b-Stg_init_lake_multipart_actor-3",
+    "bl-devicelint-split-alias-ovl.st0b-Stg_init_lake_multipart_actor-4",
+    "bl-devicelint-split-alias-ovl.st0b-Stg_init_lake_multipart_actor-5",
+    "bl-fakematch-ovl.st0b-split-Stg_init_lake_multipart_actor-1",
+    "bl-fakematch-ovl.st0b-split-Stg_init_lake_multipart_actor-2",
+    "bl-devicelint-split-ovl.st0b-Stg_init_lake_multipart_actor-1",
+    "bl-devicelint-split-ovl.st0b-Stg_init_lake_multipart_actor-2",
+    "bl-devicelint-ovl.st06-Stg_update_flyer-1",
+)
 # Rows whose body was renamed after their census, each pinned by exact entry ID.
 PINNED_RENAME_BASES = {
+    **FRENB1FIX2_RESTORED,
     **dict.fromkeys(NAMEGLOB2_ROWS, NAMEGLOB2_BASE),
+    **dict.fromkeys(FRENB1FIX1_ROWS, FRENB1FIX1_BASE),
+    **dict.fromkeys(FRENB2_ROWS, FRENB2_BASE),
+    **dict.fromkeys(FRENB3_ROWS, FRENB3_BASE),
     # m7-lane8carry2: 8f891d02b825 renamed this body's callee to Stg_near_stand_anim.
     ST06_PICK_BASELINE_ID: "8f891d02b8251e087b4de3fe3013a5fda3f382aa",
     # m7-gname11 (merged d4cfa7da24) renamed D_8011CB08 on the cast line; m7-gname11fix1 keyed the row to the promotion/split-cast
@@ -338,6 +438,23 @@ def test_nameglob2_pins_only_the_renamed_bodies():
     for key in NAMEGLOB2_ROWS:
         row = rows[key]
         source = run(ROOT, "git", "show", f"{NAMEGLOB2_BASE}:{row['file']}").stdout
+        assert lint_accepted.definition_sha(source, row["function"]) == row["body_sha256"], key
+
+
+def test_frenb1fix1_pins_only_the_renamed_bodies():
+    rows = {e["id"]: e for e in lint_accepted.Baseline(root=str(ROOT)).entries()}
+    for key in FRENB1FIX1_ROWS:
+        row = rows[key]
+        source = run(ROOT, "git", "show", f"{FRENB1FIX1_BASE}:{row['file']}").stdout
+        assert lint_accepted.definition_sha(source, row["function"]) == row["body_sha256"], key
+
+
+def test_frenb2_pins_only_the_renamed_bodies():
+    rows = {e["id"]: e for e in lint_accepted.Baseline(root=str(ROOT)).entries()}
+    for key in FRENB2_ROWS:
+        row = rows[key]
+        assert row["base"] == FRENB2_BASE, key
+        source = run(ROOT, "git", "show", f"{FRENB2_BASE}:{row['file']}").stdout
         assert lint_accepted.definition_sha(source, row["function"]) == row["body_sha256"], key
 
 

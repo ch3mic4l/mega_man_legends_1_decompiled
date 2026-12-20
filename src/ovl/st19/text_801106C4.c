@@ -170,15 +170,15 @@ void St19_defer_record_3C0_free_4104(u8 *arg0);
 void St19_unwind_two_angles_then_mode_2(u8 *arg0);
 typedef struct {
     u8 pad0[0x16];
-    s16 f16;
+    s16 pos_y;
     u8 pad18[0x32C];
-    u16 f344;
+    u16 volley_timer;
     u8 pad346[0x5];
-    u8 f34B;
+    u8 volley_step;
     u8 pad34C[0x1];
-    u8 f34D;
+    u8 flags;
     u8 pad34E[0x1];
-    u8 f34F;
+    u8 volleys;
 } St19Rec344;
 PS1_LAYOUT(St19Rec344, 0x350);
 void St19_countdown_then_wait_player_not_below(St19Rec344 *arg0);
@@ -1123,15 +1123,15 @@ void Stg_select_script_pair(s32 idx) {
 
 /* The two-channel script cursor whose first byte is St19_script_pair_first_value (PS1-layout): f2/f8 and f5/fC are index and data address of each channel. */
 typedef struct {
-    u8 f0;          /* 0x00 */
+    u8 first_value;          /* 0x00 */
     u8 f1;          /* 0x01 */
-    s8 f2;          /* 0x02 */
-    u8 f3;          /* 0x03 */
+    s8 first_index;          /* 0x02 */
+    u8 second_value;          /* 0x03 */
     u8 f4;          /* 0x04 */
-    s8 f5;          /* 0x05 */
+    s8 second_index;          /* 0x05 */
     u8 pad6[0x2];
-    u32 f8;         /* 0x08 */
-    u32 fC;         /* 0x0C */
+    u32 first_script;         /* 0x08 */
+    u32 second_script;         /* 0x0C */
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x10);
 
@@ -1154,19 +1154,19 @@ void Stg_script_pair_advance_player(u8 *pl) {
             St19_script_pair_first_position = St19_script_pair_first_position + 1;
         }
     }
-    cur->f1 = cur->f0 = PS1_P_LOW(u8, cur->f8)[cur->f2];
+    cur->f1 = cur->first_value = PS1_P_LOW(u8, cur->first_script)[cur->first_index];
     /* cur->fC is read twice (not cached in a local): caching it changes 7 lines; code is s8 because the asm does lb (a s32 local changes 23 lines) */
-    code = PS1_P_LOW(s8, cur->fC)[cur->f5 + 1];
+    code = PS1_P_LOW(s8, cur->second_script)[cur->second_index + 1];
     if (code != 0x7E) {
         if (code == 0x7F) {
-            cur->f5 = 0;
+            cur->second_index = 0;
         } else {
-            cur->f5 = cur->f5 + 1;
+            cur->second_index = cur->second_index + 1;
         }
     }
-    cur->f4 = cur->f3 = PS1_P_LOW(u8, cur->fC)[cur->f5];
-    ((PL_WORK *)pl)->f168 = cur->f0;
-    ((PL_WORK *)pl)->f169 = cur->f3;
+    cur->f4 = cur->second_value = PS1_P_LOW(u8, cur->second_script)[cur->second_index];
+    ((PL_WORK *)pl)->f168 = cur->first_value;
+    ((PL_WORK *)pl)->f169 = cur->second_value;
 }
 
 u8 *Pool_take_class20_actor(void);
@@ -1260,12 +1260,12 @@ void Stg_script_cursor2_select(s32 tbl_idx) {
 /* A script cursor pair of the stage (PS1-layout): the byte strings at f4 and f8 (PS1 addresses), a position byte in each (fE, f11), the byte last read from each (fC/fD, fF/f10). */
 typedef struct StgByteCur {
     u32 f0;
-    u32 f4;
-    u32 f8;
-    u8 fC;
+    u32 first_script;
+    u32 second_script;
+    u8 first_value;
     u8 fD;
-    s8 fE;
-    u8 fF;
+    s8 first_index;
+    u8 second_value;
     u8 f10;
     s8 f11;
 } StgByteCur;
@@ -1290,8 +1290,8 @@ void Stg_script_cursors_advance(void) {
             PS1_RAM_REF(u8, St19_script_cursor1_position) = *(s8 *)&PS1_RAM_REF(u8, St19_script_cursor1_position) + 1;
         }
     }
-    cur->fD = cur->fC = PS1_P(u8, cur->f4)[cur->fE];
-    c = PS1_P(s8, cur->f8)[cur->f11 + 1]; /* NEEDED: `cur->f8` is read again at each of its 2 uses, as the original does: a local for it changes 9 differing lines, size 232 -> 228 B */
+    cur->fD = cur->first_value = PS1_P(u8, cur->first_script)[cur->first_index];
+    c = PS1_P(s8, cur->second_script)[cur->f11 + 1]; /* NEEDED: `cur->f8` is read again at each of its 2 uses, as the original does: a local for it changes 9 differing lines, size 232 -> 228 B */
     if (c != 0x7E) {
         if (c == 0x7F) {
             cur->f11 = 0;
@@ -1299,11 +1299,11 @@ void Stg_script_cursors_advance(void) {
             cur->f11 = cur->f11 + 1;
         }
     }
-    b = PS1_P(u8, cur->f8)[cur->f11];
-    cur->fF = b;
-    pl->f168 = cur->fC;
+    b = PS1_P(u8, cur->second_script)[cur->f11];
+    cur->second_value = b;
+    pl->f168 = cur->first_value;
     cur->f10 = b;
-    pl->f169 = cur->fF;
+    pl->f169 = cur->second_value;
 }
 
 /* Requests stage 7 at entry `value`. Fills the stage request block (`include/stgreq_ids.h`): D_800C356C = -1,

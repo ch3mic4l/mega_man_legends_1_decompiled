@@ -638,8 +638,8 @@ void Stg_actor_ground_follow(StgRec *arg0);
  * Same layout as st13's St13GrpC4 (and st09's St09GrpC4 on the m7-subrec1 branch). */
 typedef struct {
     u8 pad0[0x4];
-    u16 f4;         /* 0xC8 (StgRec fC8, the descriptor flags; Stg_actor_approach_chase and Stg_actor_close_face_player set it by name) */
-    u8 f6;          /* 0xCA (StgRec fCA) */
+    u16 descriptor_flags;         /* 0xC8 (StgRec fC8, the descriptor flags; Stg_actor_approach_chase and Stg_actor_close_face_player set it by name) */
+    u8 action_flags;          /* 0xCA (StgRec fCA) */
     u8 f7;          /* 0xCB (StgRec fCB) */
 } St14GrpC4;
 PS1_LAYOUT(St14GrpC4, 8);
@@ -702,7 +702,7 @@ void Stg_actor_variant_step(u8 *record_bytes) {
             if ((!(((StgRec *)record_bytes)->fCA & 0x10) && *(u16 *)&((StgRec *)record_bytes)->f1D8 >= PS1_P(u8, PS1_P(u32, D_80098844)[((StgRec *)record_bytes)->f02])[9]) || (((StgVariantRec *)record_bytes)->hit.damage & 0x20000000)) {
                 if (((StgRec *)record_bytes)->f09 != 5) {
                     Sound_queue_command_at(0xA2, &((StgRec *)record_bytes)->pos);
-                    c4->f6 = (c4->f6 | 0x10) & 0xDF;
+                    c4->action_flags = (c4->action_flags | 0x10) & 0xDF;
                     *(s16 *)p1D8 = 0;
                     p1D8[4] = 0; /* PS1-layout */
                     p1D8[5] = 0x1E; /* PS1-layout: f1DD */
@@ -710,7 +710,7 @@ void Stg_actor_variant_step(u8 *record_bytes) {
                     v = Bearing_turn_quadrant(&((StgRec *)record_bytes)->pos, sub + 0x10, ((StgRec *)record_bytes)->f56, 0); /* PS1-layout */
                     ((StgRec *)record_bytes)->vel_x = 0xC0;
                     ((StgRec *)record_bytes)->vel_y = -0xC0;
-                    c4->f6 &= 0xFD;
+                    c4->action_flags &= 0xFD;
                     ((StgRec *)record_bytes)->f56 = (v + 0x800) & 0xFFF;
                     if (!(v & 0xFFFF0000)) {
                         ((StgRec *)record_bytes)->state = 0;
@@ -772,15 +772,15 @@ void Stg_actor_variant_step(u8 *record_bytes) {
                         } else {
                             ((StgRec *)record_bytes)->f09 = 0;
                             ((StgRec *)record_bytes)->state = 6;
-                            if (!(c4->f6 & 0x80)) {
+                            if (!(c4->action_flags & 0x80)) {
                                 c4->f7 = 0;
-                                c4->f6 |= 0x80;
+                                c4->action_flags |= 0x80;
                             }
                             *(s16 *)(sub + 0x3A) = 0x10; /* PS1-layout */
-                            if (((StgRec *)record_bytes)->f03 != 2 && !(c4->f6 & 1)) {
+                            if (((StgRec *)record_bytes)->f03 != 2 && !(c4->action_flags & 1)) {
                                 ((StgRec *)record_bytes)->f09 = 4;
                                 ((StgRec *)record_bytes)->anim_id = 5;
-                                c4->f6 = (c4->f6 | 3) & 0x7F;
+                                c4->action_flags = (c4->action_flags | 3) & 0x7F;
                                 Actor_anim_select_yaw_pose(record_bytes, *(u8 *)&((StgRec *)record_bytes)->anim_id, 0);
                             }
                         }
@@ -803,7 +803,7 @@ void Stg_actor_variant_step(u8 *record_bytes) {
                                 p64->f1 = 0;
                                 p64->f0 = 0;
                             }
-                            c4->f6 &= 0x7F;
+                            c4->action_flags &= 0x7F;
                             *(s16 *)(sub + 0x3A) = 0x80; /* PS1-layout */
                         }
                     }
@@ -850,7 +850,7 @@ void Stg_actor_variant_step(u8 *record_bytes) {
         *(SVECTOR *)sub = ((StgRec *)record_bytes)->f180[0];
         Nearobj_append_single(sub, 0x50, 0, 0x8000, ((StgRec *)record_bytes)->f01, sub + 8 /* PS1-layout */, (s8)((StgRec *)record_bytes)->f73 | 0x4080000, 0x800000, 0);
     }
-    if (c4->f6 & 2) {
+    if (c4->action_flags & 2) {
         in.vx = 0;
         in.vy = 0x4D0;
         in.vz = -0x20;
@@ -858,12 +858,12 @@ void Stg_actor_variant_step(u8 *record_bytes) {
         ((StgVariantHit *)sub)->position.x = *(u16 *)&((StgRec *)record_bytes)->f180[2].vx + out.vx;
         ((StgVariantHit *)sub)->position.y = *(u16 *)&((StgRec *)record_bytes)->f180[2].vy + out.vy;
         ((StgVariantHit *)sub)->position.z = *(u16 *)&((StgRec *)record_bytes)->f180[2].vz + out.vz;
-        Nearobj_append_single(sub, 0x28, 0, 0x8000, ((StgRec *)record_bytes)->f01, sub + 0x18 /* PS1-layout */, c4->f4 | 0x5080000, 0, 0x80);
+        Nearobj_append_single(sub, 0x28, 0, 0x8000, ((StgRec *)record_bytes)->f01, sub + 0x18 /* PS1-layout */, c4->descriptor_flags | 0x5080000, 0, 0x80);
         ApplyMatrix((MATRIX *)(record_bytes + 0x268) /* PS1-layout */, &in, &out);
         ((StgVariantHit *)sub)->position.x = *(u16 *)&((StgRec *)record_bytes)->f180[4].vx + out.vx;
         ((StgVariantHit *)sub)->position.y = *(u16 *)&((StgRec *)record_bytes)->f180[4].vy + out.vy;
         ((StgVariantHit *)sub)->position.z = *(u16 *)&((StgRec *)record_bytes)->f180[4].vz + out.vz;
-        Nearobj_append_single(sub, 0x28, 0, 0x8000, ((StgRec *)record_bytes)->f01, sub + 0x18 /* PS1-layout */, c4->f4 | 0x5080000, 0, 0x80);
+        Nearobj_append_single(sub, 0x28, 0, 0x8000, ((StgRec *)record_bytes)->f01, sub + 0x18 /* PS1-layout */, c4->descriptor_flags | 0x5080000, 0, 0x80);
     }
     if (((StgRec *)record_bytes)->f03 != 2 && (((StgRec *)record_bytes)->f00 & 2)) {
         Shadow_queue_actor(record_bytes, 0xA0, 0x200, 0);
@@ -1326,12 +1326,12 @@ void Stg_actor_update_fade(StgRec *rec) {
     }
     if (rec->fA7 == -1) {
         if (rec->f03 != 2) {
-            flags->f6 &= 0xFD;
+            flags->action_flags &= 0xFD;
             rec->vel_x = 0x50;
             rec->f09 = 0;
             *(s16 *)(group + 0x3A) = 0x10; /* PS1-layout */
             group[0x3E] = 0x3C; /* PS1-layout */
-            flags->f6 |= 0x80;
+            flags->action_flags |= 0x80;
             flags->f7 = 0;
         } else {
             rec->f09 = 8;
@@ -1414,9 +1414,9 @@ void Stg_actor_close_end(StgRec *rec) {
             rec->f09 = 8;
             rec->state = 0;
         }
-        if (flags->f6 & 0x80) {
+        if (flags->action_flags & 0x80) {
             flags->f7 = 0;
-            flags->f6 = flags->f6 | 0x80;
+            flags->action_flags = flags->action_flags | 0x80;
         }
         grp->u38.h.f382 = 0x10;
         rec->anim_id = 1;

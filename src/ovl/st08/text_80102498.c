@@ -82,9 +82,9 @@ s32 St08_flag_1FF_set_with_flag_233_spawns(StgRec *arg0);
 s32 Stg_flag_1FF_set(StgRec *arg0);
 void St08_set_uptown_entry_request(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
 typedef struct {
-    u8 f0;   /* 0x00 */
+    u8 flag; /* 0x00 */
     u8 pad1;
-    u8 f2;   /* 0x02 */
+    u8 kind; /* 0x02 */
     u8 f3;   /* 0x03 */
 } St08Obj;
 u8 *Pool_take_class20_actor(void);
@@ -1793,9 +1793,9 @@ PS1_LAYOUT(St08Words70, 8);
 
 /* A helper record from Pool_take_classE0_object (kind 0x1F) that points back at the actor that spawned it (PS1-layout). */
 typedef struct {
-    u8 f00;         /* 0x00 */
+    u8 flag;        /* 0x00 */
     u8 pad01;
-    u8 f02;         /* 0x02, the kind */
+    u8 kind;        /* 0x02, the kind */
     u8 f03;         /* 0x03 */
     u8 pad04[0x40];
     u32 parent;     /* 0x44, address of the spawning actor (PS1_P) */
@@ -1846,8 +1846,8 @@ void Stg_init_paired_mover(StgRec *object) {
     Actor_anim_select_yaw_pose((u8 *)object, 0, 0);
     helper = (St08Helper *)Pool_take_classE0_object();
     if (helper != NULL) {
-        helper->f00 = 1;
-        helper->f02 = 0x1F;
+        helper->flag = 1;
+        helper->kind = 0x1F;
         helper->parent = PS1_A(object);
     }
     STG_SET_HALF_PAIR(motion_state->f8, motion_state->fA, 0, 0);
@@ -2154,13 +2154,13 @@ void Stg_react_or_slide_run(StgRec *obj) {
 
 /* The +0x348 block as Stg_init_inward_slide resets it (PS1-layout). */
 typedef struct {
-    u16 f0;
-    u8 f2;         /* 0x02: low byte of facing */
+    u16 rot_x;
+    u8 yaw_lo;     /* 0x02: low byte of facing */
     u8 cnt;        /* 0x03: high byte of facing */
-    u16 f4;
+    u16 rot_z;
     u8 pad6[2];
-    s16 f8;        /* 0x08: StgRec f350 */
-    u16 fA;        /* 0x0A: StgRec f352 */
+    s16 hit_flags_lo; /* 0x08: StgRec f350 */
+    u16 hit_flags_hi; /* 0x0A: StgRec f352 */
 } StgInward348;
 PS1_LAYOUT(StgInward348, 0xC);
 
@@ -2206,9 +2206,9 @@ void Stg_init_inward_slide(StgRec *object) {
     initial_fixed_y = (u32)(s32)object->pos.y << 0x10;
     ((StgMove *)object)->fix2.y = initial_fixed_y;
     ((StgMove *)object)->fix.y = initial_fixed_y;
-    slide_state->f0 = 0;
-    STG_SET_BYTE_PAIR_HALF(slide_state->f2, slide_state->cnt, object->f56);
-    slide_state->f4 = 0;
+    slide_state->rot_x = 0;
+    STG_SET_BYTE_PAIR_HALF(slide_state->yaw_lo, slide_state->cnt, object->f56);
+    slide_state->rot_z = 0;
     STG_SET_SCALEZ_COLOUR(object, 0x500, 0);
     object->scale_xy = 0x05000500; /* the two stores before pos.y: the other order loads pos.x earlier */
     object->pos.y = -0x64;
@@ -2228,12 +2228,12 @@ void Stg_init_inward_slide(StgRec *object) {
     Actor_anim_select_yaw_pose((u8 *)object, 0, 0);
     helper = (St08Helper *)Pool_take_classE0_object();
     if (helper != NULL) {
-        helper->f00 = 1;
-        helper->f02 = 0x1F;
+        helper->flag = 1;
+        helper->kind = 0x1F;
         helper->parent = PS1_A(object);
         helper->f03 = 0;
     }
-    STG_SET_HALF_PAIR(slide_state->f8, slide_state->fA, 0, 0);
+    STG_SET_HALF_PAIR(slide_state->hit_flags_lo, slide_state->hit_flags_hi, 0, 0);
     object->f09 += 1;
 }
 

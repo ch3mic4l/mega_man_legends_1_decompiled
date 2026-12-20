@@ -296,13 +296,13 @@ extern s16 St16_first_flight_cd_load_pick;
 void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
     u8 *scene = D_800C4C48;
 
-    switch (h->f04) {
+    switch (h->state) {
     case 0:
         if (Actor_end_check((u8 *)&Player_work) == 0) {
             return;
         }
         Camera_init_scene_motion(0, 0, 0);
-        h->f04 += 1;
+        h->state += 1;
         return;
     case 1:
         Sound_stop_used_slots();
@@ -323,33 +323,33 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
             Cd_enqueue_4_id(0x20010011);
             break;
         }
-        h->f04 += 1;
+        h->state += 1;
         return;
     case 2:
         if (Cd_is_reading() == 0) {
             return;
         }
         h->f0C = 2;
-        h->f04 += 1;
+        h->state += 1;
         return;
     case 3:
         *(u32 *)&h->f0C -= 1u; /* addiu wraps the counter's low word */
         if (h->f0C != 0) {
             return;
         }
-        h->f04 += 1;
+        h->state += 1;
         return;
     case 4:
         Fade_start_task(2);
-        h->f04 += 1;
+        h->state += 1;
     case 5:
         St16_start_camera_script_and_spawn_3_records(h);
-        h->f04 += 1;
+        h->state += 1;
     case 6:
         if (Fade_timer[0] == 0) {
             if (*PS1_P(u8, h->fA4) == 0xFF || Scene_check_skip_request() != 0) {
                 Fade_start_task(0xA);
-                h->f04 = 0xA;
+                h->state = 0xA;
                 Sce_flag_set(0x25);
             }
         }
@@ -357,7 +357,7 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
         Stg_run_row_handler(h);
         Camera_step_scene_script();
         Scene_step_script_record();
-        if (h->f04 == 0xA && Fade_timer[0] == 0) {
+        if (h->state == 0xA && Fade_timer[0] == 0) {
             D_800C356C = 2;
             Stage_request_stage = 0x13;
             Stage_request_entry = 0xB;

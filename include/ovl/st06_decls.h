@@ -54,20 +54,20 @@ typedef void StgFnArg(StgRec *, s32);
 /* The part of the group at 0x328 this handler reads (PS1-layout): the flag halfword at +4 (StgRec f32C) and the halfword at +0xA (a flag bit 0 and a kind). */
 typedef struct {
     u8 pad00[4];
-    u16 f04;
+    u16 flags;
     u8 pad06[4];
-    u16 f0A;
+    u16 step_count;
 } St06Hit328;
 PS1_LAYOUT(St06Hit328, 0xC);
 /* st06 view of the group at 0x328 of the stage record (PS1-layout): the flag halfword at +4 (StgRec f32C), the halfword at +6 (f32E, also read as a byte),
  * the timer at +8 (f330) and the direction byte at +0x3D (the high byte of f364). */
 typedef struct {
     u8 pad00[4];
-    u16 f04;
-    u16 f06;
-    s16 f08;
+    u16 flags;
+    u16 rand_sample;
+    s16 timer;
     u8 pad0A[0x33];
-    s8 f3D;
+    s8 turn_dir;
 } StgSub328;
 PS1_LAYOUT(StgSub328, 0x3E);
 typedef struct {
@@ -76,18 +76,18 @@ typedef struct {
 typedef void StgFnScene(StgRec *, u8 *, u8 *);
 /* The tail of the record from 0x440 (PS1-layout: offsets from 0x440 in the comments): the flag word, a counter, a halfword and a word. */
 typedef struct {
-    u16 f00;        /* 0x00 (0x440) */
-    u16 f02;        /* 0x02 */
-    s16 f04;        /* 0x04 (0x444) */
+    u16 flags;        /* 0x00 (0x440) */
+    u16 rand_sample;        /* 0x02 */
+    s16 phase;        /* 0x04 (0x444) */
     u8 pad06[6];
-    u16 f0C;        /* 0x0C */
-    u16 f0E;        /* 0x0E (0x44E) */
+    u16 cooldown;        /* 0x0C */
+    u16 outside_timer;        /* 0x0E (0x44E) */
     u8 pad10[0x40];
-    StgPos f50;     /* 0x50 (0x490) */
+    StgPos target;     /* 0x50 (0x490) */
     u8 pad58[0x20];
-    u32 f78;        /* 0x78 */
-    s32 f7C;        /* 0x7C (0x4BC) */
-    u16 f80;        /* 0x80 */
+    u32 hit_mask;        /* 0x78 */
+    s32 hit_word;        /* 0x7C (0x4BC) */
+    u16 blocked_frames;        /* 0x80 */
     u8 pad82[6];
     u16 f88;        /* 0x88 */
     u8 pad8A[0x16];
@@ -113,9 +113,9 @@ typedef struct {
 PS1_LAYOUT(St05Cube, 0x48);
 /* One entry of the table St06_city_hall_linked_slot_inits (0x10 bytes, 7 of them): the bytes copied into a new object, its flag word, its position and a halfword. */
 typedef struct {
-    u8 f0, f1, f2, f3;
+    u8 flag, kind, sub, variant;
     u32 f4;
-    u16 f8, fA, fC, fE;
+    u16 x, y, z, heading;
 } StgSpawn7;
 PS1_LAYOUT(StgSpawn7, 0x10);
 typedef void StgFnPA(StgRec *, u32);

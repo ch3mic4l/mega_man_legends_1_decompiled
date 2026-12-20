@@ -735,7 +735,7 @@ void Flutter_cue_01_step_scene_48_actor_2(StgRec *scene) {
         actor->f09 = 5;
         actor->state = 0;
         /* PS1_P_LOW: in scene 0x48 (chapter 11, area 1) no actor fills slot 5 (f38 is 0), so the PS1 clears bit 1 of the byte at address 0 (low RAM) */
-        slot_flags = PS1_P_LOW(u8, ((TitleCtl *)scene)->f38);
+        slot_flags = PS1_P_LOW(u8, ((TitleCtl *)scene)->slots[5]);
         *slot_flags &= 0xFD;
     }
     if (scene->f10 == 0xC8) {
@@ -1189,7 +1189,7 @@ void Flutter_cue_02_step_scene_49_actor_group(StgRec *scene) {
         actor->f0D = 0;
     }
     if (scene->f10 == 0x6E) {
-        actor = PS1_P(StgRec, ((TitleCtl *)scene)->f38);
+        actor = PS1_P(StgRec, ((TitleCtl *)scene)->slots[5]);
         actor->f09 = 1;
         actor->state = 0;
     }
@@ -1210,7 +1210,7 @@ void Flutter_cue_03_switch_scene_49_actor_group(StgRec *scene) {
         Pool_defer_class40_free(PS1_P(u8, scene->f28));
         Pool_defer_class40_free(PS1_P(u8, scene->f2C));
         Pool_defer_class20_free(PS1_P(u8, scene->f34));
-        Pool_defer_class20_free(PS1_P(u8, ((TitleCtl *)scene)->f38));
+        Pool_defer_class20_free(PS1_P(u8, ((TitleCtl *)scene)->slots[5]));
         actor_3 = PS1_P(StgRec, scene->f30);
         actor_3->f56 = 0x65E;
         actor_3->f09 = 7;

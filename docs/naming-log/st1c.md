@@ -40,3 +40,7 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 Identifier-only data names; types, access forms and codegen comments retained. Evidence: [name rows](../naming/st1c.md#m7-namepass21-r1).
 
 - `D_80103940` -> `St1c_entry_scratchpad50_words`: Entry-indexed word copied to scratchpad 0x50; no stronger interpretation claimed. Existing pointer forms are retained.
+
+## m7-frenb3 r1 (row S)
+
+Field rename batch 3, row S of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 1 member(s) of `St1cMotionRec` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st1c.md`). No PS1 byte changes.

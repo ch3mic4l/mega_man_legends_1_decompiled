@@ -178,14 +178,14 @@ void Title_step_intro_sprite_cues(TitleCtl *ctl) {
 void St01_start_scene_script(TitleCtl *c) {
     Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(St01_title_camera_commands);
-    c->cb = PS1_A(St01_title_scene_cues);
+    c->fA4 = PS1_A(St01_title_scene_cues);
     Scene_spawn_record((u8 *)St01_title_spawn_record);
 }
 
 /* Call the callback record's per-frame code (entry 1) unless the controller's f08 says there is none. */
 void Stg_run_row_handler(TitleCtl *c) {
     if (c->f08 != 0xFF) {
-        PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
+        PS1_FN(TitleFn, PS1_P(u32, c->fA4)[1])(c);
     }
 }
 
@@ -228,7 +228,7 @@ void St01_step_scene_47(TitleCtl *ctl) {
         /* fall through */
     case 5:
         if (Fade_timer == 0) {
-            if (PS1_P(u8, ctl->cb)[0] == 0xFF || Scene_check_skip_request() != 0) {
+            if (PS1_P(u8, ctl->fA4)[0] == 0xFF || Scene_check_skip_request() != 0) {
                 Fade_start_task(10);
                 ctl->state = 10;
             }

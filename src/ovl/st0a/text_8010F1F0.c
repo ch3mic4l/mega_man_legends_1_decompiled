@@ -130,7 +130,7 @@ void Pool_defer_classE0_free(u8 *rec);
 extern u8 St0a_cd_09_scene_replacement_spawn_records[];
 typedef struct {
     u8 pad0[0x6];
-    u8 f06;         /* 0x06 */
+    u8 cue_step;         /* 0x06 */
 } StgRecF06;
 STATIC_ASSERT(sizeof(StgRecF06) == 0x7, stgrecf06_size);
 typedef struct {
@@ -283,10 +283,10 @@ extern s8 Player_work_carry;
 extern s32 Player_work_carry_addr;
 typedef struct {
     u8 pad0[0x440];
-    u16 f440;       /* 0x440 */
+    u16 flags;       /* 0x440 */
     u8 pad442[0x40];
-    u16 f482;       /* 0x482 */
-    u16 f484;       /* 0x484 */
+    u16 turn;       /* 0x482 */
+    u16 facing;       /* 0x484 */
 } StgRecF440;
 STATIC_ASSERT(sizeof(StgRecF440) == 0x486, stgrecf440_size);
 s32 St0a_woods_boss_update_turn_from_player(StgRecF440 *arg0);
@@ -321,7 +321,7 @@ void Stg_step_timed_scene_actor(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         break;
     case 1:
         actor->prev_anim_id = 0xFF;
-        if (owner->f9 == 2) {
+        if (owner->f09 == 2) {
             switch (owner->f10) {
             case 10:
                 St0a_reset_timer_from_table(actor, timer, 1);
@@ -339,7 +339,7 @@ void Stg_step_timed_scene_actor(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         if (actor->fA7 != -1 && actor->fA4 >= 0x25) {
             Actor_move_by_heading((u8 *)actor, 0x48, 0, 0);
         }
-        if (owner->f9 == 3 && owner->f10 == 1) {
+        if (owner->f09 == 3 && owner->f10 == 1) {
             St0a_reset_timer_from_table(actor, timer, 4);
             actor->f08++;
         }
@@ -359,7 +359,7 @@ void Stg_step_timed_scene_actor(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         actor->f08++;
         break;
     case 6:
-        if (owner->f9 == 4) {
+        if (owner->f09 == 4) {
             switch (owner->f10) {
             case 0x3C:
                 St0a_reset_timer_from_table(actor, timer, 3);
@@ -379,11 +379,11 @@ void Stg_step_timed_scene_actor(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         actor->f08++;
         break;
     case 8:
-        if (owner->f9 == 4 && owner->f10 == 0x96) {
+        if (owner->f09 == 4 && owner->f10 == 0x96) {
             St0a_reset_timer_from_table(actor, timer, 6);
             break;
         }
-        if (owner->f9 == 5 && owner->f10 == 1) {
+        if (owner->f09 == 5 && owner->f10 == 1) {
             St0a_reset_timer_from_table(actor, timer, 8);
             actor->f08++;
         }
@@ -391,7 +391,7 @@ void Stg_step_timed_scene_actor(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
     case 9:
         actor->anim_id = 4;
         actor->prev_anim_id = 0xFF;
-        if (owner->f9 == 5 && owner->f10 == 0x6E) {
+        if (owner->f09 == 5 && owner->f10 == 0x6E) {
             actor->f08++;
         }
         break;
@@ -410,7 +410,7 @@ void Stg_step_timed_scene_actor(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         actor->f08++;
         break;
     case 12:
-        if (owner->f9 == 6 && owner->f10 == 1) {
+        if (owner->f09 == 6 && owner->f10 == 1) {
             actor->anim_id = 5;
             St0a_reset_timer_from_table(actor, timer, 0xA);
             actor->f08++;
@@ -438,11 +438,11 @@ void Stg_step_timed_scene_actor(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         }
         break;
     case 14:
-        if (owner->f9 == 6 && owner->f10 == 0x168) {
+        if (owner->f09 == 6 && owner->f10 == 0x168) {
             St0a_reset_timer_from_table(actor, timer, 0xA);
             break;
         }
-        if (owner->f9 == 7 && owner->f10 == 0xA) {
+        if (owner->f09 == 7 && owner->f10 == 0xA) {
             actor->f08++;
         }
         break;
@@ -482,7 +482,7 @@ void Stg_step_scene_actor_reply(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         actor->f08++;
         break;
     case 1:
-        if (owner->f9 == 0) {
+        if (owner->f09 == 0) {
             switch (owner->f10) {
             case 0x2D:
             case 0x5F:
@@ -493,9 +493,9 @@ void Stg_step_scene_actor_reply(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
                 St0a_reset_timer_from_table(actor, timer, 1);
                 break;
             }
-        } else if (owner->f9 == 1 && owner->f7 == 1) {
+        } else if (owner->f09 == 1 && owner->f07 == 1) {
             St0a_reset_timer_from_table(actor, timer, 0);
-            timer->f0 = 0;
+            timer->frame = 0;
             actor->f08++;
         }
         break;
@@ -503,20 +503,20 @@ void Stg_step_scene_actor_reply(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         actor->anim_id = 0x11;
         actor->f08++;
     case 3: /* case 2 falls through */
-        if (owner->f7 == 2) {
+        if (owner->f07 == 2) {
             actor->f08++;
         }
         break;
     case 4:
-        timer->f0 = 0;
+        timer->frame = 0;
         actor->anim_id = 0x12;
         actor->f08++;
         break;
     case 5:
-        if (timer->f0 >= 0x1F) {
-            owner->f7 = 3;
+        if (timer->frame >= 0x1F) {
+            owner->f07 = 3;
         }
-        timer->f0 = timer->f0 + 1;
+        timer->frame = timer->frame + 1;
         if (actor->fA7 == -1) {
             actor->f08++;
         }
@@ -530,7 +530,7 @@ void Stg_step_scene_actor_reply(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         actor->f08++;
         break;
     case 7:
-        Pool_defer_class20_free(PS1_P(u8, timer->f14));
+        Pool_defer_class20_free(PS1_P(u8, timer->row_table));
         actor->f08++;
         break;
     case 8:
@@ -548,32 +548,32 @@ extern u32 St0a_variant_second_model_row_sequences[3];
 
 /* Resets the timer record timer (fE, fC, f11, fF = 0; f10 = fD = -1) and loads f4 and f8 from the row index of St0a_first_model_row_sequences and St0a_second_model_row_sequences when f03 is 0, else of St0a_variant_first_model_row_sequences and St0a_variant_second_model_row_sequences. */
 void St0a_reset_timer_from_table(StgRec *r, StgTimerRec *timer, s32 index) {
-    timer->fE = 0; /* matching: the byte stores in the order fE, fC, f11, fF, f10, fD (field order changes four listing lines) */
-    timer->fC = 0;
-    timer->f11 = 0;
-    timer->fF = 0;
-    timer->f10 = -1;
-    timer->fD = -1;
+    timer->first_index = 0; /* matching: the byte stores in the order fE, fC, f11, fF, f10, fD (field order changes four listing lines) */
+    timer->first_value = 0;
+    timer->second_index = 0;
+    timer->second_value = 0;
+    timer->second_previous = -1;
+    timer->first_previous = -1;
     if (r->f03 == 0) {
-        timer->f4 = St0a_first_model_row_sequences[index];
-        timer->f8 = St0a_second_model_row_sequences[index];
+        timer->first_script = St0a_first_model_row_sequences[index];
+        timer->second_script = St0a_second_model_row_sequences[index];
     } else {
-        timer->f4 = St0a_variant_first_model_row_sequences[index];
-        timer->f8 = St0a_variant_second_model_row_sequences[index];
+        timer->first_script = St0a_variant_first_model_row_sequences[index];
+        timer->second_script = St0a_variant_second_model_row_sequences[index];
     }
 }
 
 /* Two message-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */
 typedef struct {
     u8 pad0[0x4];
-    u32 f04;        /* 0x04 */
-    u32 f08;        /* 0x08 */
-    u8 fC;          /* 0x0C */
-    s8 fD;          /* 0x0D */
-    s8 fE;          /* 0x0E */
-    u8 fF;          /* 0x0F */
-    s8 f10;         /* 0x10 */
-    s8 f11;         /* 0x11 */
+    u32 first_script;        /* 0x04 */
+    u32 second_script;        /* 0x08 */
+    u8 first_value;          /* 0x0C */
+    s8 first_previous;          /* 0x0D */
+    s8 first_index;          /* 0x0E */
+    u8 second_value;          /* 0x0F */
+    s8 second_previous;         /* 0x10 */
+    s8 second_index;         /* 0x11 */
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x14);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
@@ -584,34 +584,34 @@ void Stg_step_model_row_script_pair_2A_40(StgRec *rec, void *cur) {
     s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
     s8 idx2; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
 
-    idx = cursor->fE;
+    idx = cursor->first_index;
     /* `cursor->f04` is read 3 times: cached in a local it gives 8 differing lines (328 -> 324 B) (formlint) */
-    if (PS1_P(s8, cursor->f04)[idx + 1] != 0x7E) {
-        if (PS1_P(s8, cursor->f04)[idx + 1] == 0x7F) {
-            cursor->fE = 0;
+    if (PS1_P(s8, cursor->first_script)[idx + 1] != 0x7E) {
+        if (PS1_P(s8, cursor->first_script)[idx + 1] == 0x7F) {
+            cursor->first_index = 0;
         } else {
-            cursor->fE = idx + 1;
+            cursor->first_index = idx + 1;
         }
     }
-    cursor->fC = PS1_P(u8, cursor->f04)[cursor->fE];
-    if ((s8)cursor->fC != cursor->fD) {
-        Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled((s8)cursor->fC, 0x2A, 0x40, 6));
+    cursor->first_value = PS1_P(u8, cursor->first_script)[cursor->first_index];
+    if ((s8)cursor->first_value != cursor->first_previous) {
+        Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled((s8)cursor->first_value, 0x2A, 0x40, 6));
     }
-    cursor->fD = cursor->fC;
-    idx2 = cursor->f11;
+    cursor->first_previous = cursor->first_value;
+    idx2 = cursor->second_index;
     /* `cursor->f08` is read 3 times: cached in a local it gives 7 differing lines (328 -> 324 B) (formlint) */
-    if (PS1_P(s8, cursor->f08)[idx2 + 1] != 0x7E) {
-        if (PS1_P(s8, cursor->f08)[idx2 + 1] == 0x7F) {
-            cursor->f11 = 0;
+    if (PS1_P(s8, cursor->second_script)[idx2 + 1] != 0x7E) {
+        if (PS1_P(s8, cursor->second_script)[idx2 + 1] == 0x7F) {
+            cursor->second_index = 0;
         } else {
-            cursor->f11 = idx2 + 1;
+            cursor->second_index = idx2 + 1;
         }
     }
-    cursor->fF = PS1_P(u8, cursor->f08)[cursor->f11];
-    if ((s8)cursor->fF != cursor->f10) {
-        Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled((s8)cursor->fF, 0x2A, 0x40, 6));
+    cursor->second_value = PS1_P(u8, cursor->second_script)[cursor->second_index];
+    if ((s8)cursor->second_value != cursor->second_previous) {
+        Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled((s8)cursor->second_value, 0x2A, 0x40, 6));
     }
-    cursor->f10 = cursor->fF;
+    cursor->second_previous = cursor->second_value;
 }
 
 extern StgPos St0a_scripted_actor_row_offsets[]; /* eight-byte offsets, one per position */
@@ -623,8 +623,8 @@ u8 *Stg_row_table_alloc(StgRec *, s8, s32);
 void St0a_init_scripted_actor_timer_rows(StgRec *actor, StgTimerRec *timer) {
     s8 index = 0; /* signed byte counter (D9): the asm sign-extends it (`sll v0,v0,24; sra v0,v0,24` before `slti v0,v0,6`, `sll`/`sra 21` for the entry offset) */
 
-    timer->f14 = PS1_A(Stg_row_table_alloc(actor, 3, PS1_A(timer->positions)));
-    PS1_P(u8, timer->f14)[0xC] = 0x3F;
+    timer->row_table = PS1_A(Stg_row_table_alloc(actor, 3, PS1_A(timer->positions)));
+    PS1_P(u8, timer->row_table)[0xC] = 0x3F;
     for (; index < 6; index++) {
         timer->positions[index] = actor->pos;
         timer->positions[index].x = timer->positions[index].x + St0a_scripted_actor_row_offsets[index].x;
@@ -656,15 +656,15 @@ PS1_LAYOUT(StgFxView, 0x10);
  * its six packets, by address arithmetic it needs for codegen). */
 typedef struct {
     u8 pad0[0x1E];
-    u16 f1E;        /* 0x1E, the high half of StgRec f1C */
+    u16 fix_x_hi;        /* 0x1E, the high half of StgRec f1C */
     u8 pad20[0x2];
-    u16 f22;        /* 0x22, the high half of StgRec f20 */
+    u16 fix_y_hi;        /* 0x22, the high half of StgRec f20 */
     u8 pad24[0x2];
-    u16 f26;        /* 0x26, the high half of StgRec f24 */
+    u16 fix_z_hi;        /* 0x26, the high half of StgRec f24 */
     u8 pad28[0x64];
     StgFxView fx;   /* 0x8C */
     u8 pad9C[0x8];  /* 0x9C, StgRec f9C/fA0 */
-    StgPos fA4;     /* 0xA4 */
+    StgPos steer_dir;     /* 0xA4 */
     u8 padAC[0x28];
     StgPos trail[6]; /* 0xD4 */
 } St0aRecView;
@@ -886,9 +886,9 @@ void Stg_homing_orb_init(StgRec *r) {
     r->f00 |= 2;
     r->f88 = 0x3D48002E;
     r->f8C = 0x2E40E040;
-    x = ((St0aRecView *)r)->f1E;
-    y = ((St0aRecView *)r)->f22;
-    z = ((St0aRecView *)r)->f26;
+    x = ((St0aRecView *)r)->fix_x_hi;
+    y = ((St0aRecView *)r)->fix_y_hi;
+    z = ((St0aRecView *)r)->fix_z_hi;
     r->f09 = 0;
     r->state = 0;
     r->f0C = 0;
@@ -927,7 +927,7 @@ void Stg_homing_orb_grow(StgRec *r) {
         r->f0C = 1;
         r->f08 = r->f08 + 1;
         Stg_unit_dir_to_player(&out, r);
-        ((St0aRecView *)r)->fA4 = out;
+        ((St0aRecView *)r)->steer_dir = out;
         Sound_queue_command_at(0xF1, &r->pos);
         return;
     }
@@ -975,8 +975,8 @@ void Stg_homing_orb_fly(StgRec *r) {
         Pool_defer_class60_free((u8 *)r);
     } else {
         Stg_unit_dir_to_player(&vec, r);
-        Math_steer_direction(&out, (SVECTOR *)&vec, (SVECTOR *)&((St0aRecView *)r)->fA4, 0x32, 0x0FFFB10B);
-        ((St0aRecView *)r)->fA4 = *(StgPos *)&out;
+        Math_steer_direction(&out, (SVECTOR *)&vec, (SVECTOR *)&((St0aRecView *)r)->steer_dir, 0x32, 0x0FFFB10B);
+        ((St0aRecView *)r)->steer_dir = *(StgPos *)&out;
         r->vel_x = (out.vx * 0x19) >> 2;
         r->vel_y = (out.vy * 0x19) >> 2;
         r->vel_z = (out.vz * 0x19) >> 2; /* stored before the position update */
@@ -1273,9 +1273,9 @@ void Stg_step_woods_homing_object_launch(StgRec *obj) {
     obj->f24 += (u32)(s32)obj->vel_z << 8;
     ticks_left = obj->f0B - 1;
     obj->f0B = ticks_left;
-    pos_x = ((St0aRecView *)obj)->f1E;
-    pos_y = ((St0aRecView *)obj)->f22;
-    pos_z = ((St0aRecView *)obj)->f26;
+    pos_x = ((St0aRecView *)obj)->fix_x_hi;
+    pos_y = ((St0aRecView *)obj)->fix_y_hi;
+    pos_z = ((St0aRecView *)obj)->fix_z_hi;
     obj->pos.x = pos_x;
     ((St0aModelRec *)obj)->fAC.x = pos_x;
     obj->pos.y = pos_y;
@@ -1330,11 +1330,11 @@ void Stg_step_woods_homing_object(StgRec *obj) {
     obj->f1C += (u32)(s32)obj->vel_x << 8;
     obj->f20 += (u32)(s32)obj->vel_y << 8;
     obj->f24 += (u32)(s32)obj->vel_z << 8;
-    obj->pos.x = ((St0aRecView *)obj)->f1E;
+    obj->pos.x = ((St0aRecView *)obj)->fix_x_hi;
     ((St0aModelRec *)obj)->fAC.x = obj->pos.x;
-    obj->pos.y = ((St0aRecView *)obj)->f22;
+    obj->pos.y = ((St0aRecView *)obj)->fix_y_hi;
     obj->fAE = obj->pos.y;
-    obj->pos.z = ((St0aRecView *)obj)->f26;
+    obj->pos.z = ((St0aRecView *)obj)->fix_z_hi;
     obj->fB0 = obj->pos.z;
     obj->f0B--;
     radius = obj->f0C * 4;
@@ -1628,9 +1628,9 @@ void Stg_throwable_break(StgRec *r) {
     /* unused frame slot shared with the sibling functions Stg_step_woods_partner_descent, Stg_throwable_launch, Stg_throwable_draw_still (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
 
-    tx = ((St0aRecView *)r)->f1E;
-    ty = ((St0aRecView *)r)->f22;
-    tz = ((St0aRecView *)r)->f26;
+    tx = ((St0aRecView *)r)->fix_x_hi;
+    ty = ((St0aRecView *)r)->fix_y_hi;
+    tz = ((St0aRecView *)r)->fix_z_hi;
     r->f88 = 0x3D48000E;
     FX(r)->f8C = 0x2C808080;
     r->pos.x = tx;
@@ -1918,9 +1918,9 @@ void Stg_enemy_shot_init(StgRec *r) {
     r->f78 = 0;
     r->f00 |= 0x22;
     /* the upper halves of the fix words 0x1C/0x20/0x24, read after the flag store (matching order) */
-    x = ((St0aRecView *)r)->f1E;
-    y = ((St0aRecView *)r)->f22;
-    z = ((St0aRecView *)r)->f26;
+    x = ((St0aRecView *)r)->fix_x_hi;
+    y = ((St0aRecView *)r)->fix_y_hi;
+    z = ((St0aRecView *)r)->fix_z_hi;
     r->pos.x = x;
     ((St0aRecView *)r)->fx.f90 = x;
     r->pos.y = y;
@@ -2252,9 +2252,9 @@ void Stg_shot_init(StgRec *r) {
         r->f20 = (u32)r->f20 + r->vel_y * 0x1C0;
         r->f24 = (u32)r->f24 + r->vel_z * 0x1C0;
     }
-    x = ((St0aRecView *)r)->f1E; /* the high halfwords of the fixed-point words */
-    y = ((St0aRecView *)r)->f22;
-    z = ((St0aRecView *)r)->f26;
+    x = ((St0aRecView *)r)->fix_x_hi; /* the high halfwords of the fixed-point words */
+    y = ((St0aRecView *)r)->fix_y_hi;
+    z = ((St0aRecView *)r)->fix_z_hi;
     r->pos.x = x;
     ((St0aModelRec *)r)->fAC.x = x;
     r->pos.y = y;
@@ -2304,9 +2304,9 @@ void Stg_update_aimed_shot(StgRec *r) {
         r->f1C += (u32)(s32)r->vel_x << 8;
         r->f20 += (u32)(s32)r->vel_y << 8;
         r->f24 += (u32)(s32)r->vel_z << 8;
-        x = ((St0aRecView *)r)->f1E; /* the high halfwords of the fixed-point words */
-        y = ((St0aRecView *)r)->f22;
-        z = ((St0aRecView *)r)->f26;
+        x = ((St0aRecView *)r)->fix_x_hi; /* the high halfwords of the fixed-point words */
+        y = ((St0aRecView *)r)->fix_y_hi;
+        z = ((St0aRecView *)r)->fix_z_hi;
         r->pos.x = x;
         ((St0aModelRec *)r)->fAC.x = x;
         r->pos.y = y;

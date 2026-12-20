@@ -172,15 +172,15 @@ void St19_defer_record_3C0_free_4104(u8 *arg0);
 void St19_unwind_two_angles_then_mode_2(u8 *arg0);
 typedef struct {
     u8 pad0[0x16];
-    s16 f16;
+    s16 pos_y;
     u8 pad18[0x32C];
-    u16 f344;
+    u16 volley_timer;
     u8 pad346[0x5];
-    u8 f34B;
+    u8 volley_step;
     u8 pad34C[0x1];
-    u8 f34D;
+    u8 flags;
     u8 pad34E[0x1];
-    u8 f34F;
+    u8 volleys;
 } St19Rec344;
 PS1_LAYOUT(St19Rec344, 0x350);
 void St19_countdown_then_wait_player_not_below(St19Rec344 *arg0);
@@ -479,7 +479,7 @@ void St19_step_cd_cued_scene(StgHdlRec *handler) {
         scene->state++;
         /* fallthrough */
     case 7:
-        if (Fade_timer == 0 && (*PS1_P(u8, scene->cb) == 0xFF || Scene_check_skip_request() != 0)) {
+        if (Fade_timer == 0 && (*PS1_P(u8, scene->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xB);
             scene->state = 0xA;
         }
@@ -841,14 +841,14 @@ extern s32 St19_second_model_row_sequences[];
 
 /* Init of the record sub: f04, f00, f0A, f06 = 0; f08, f02 = -1; f0C = St19_first_model_row_sequences[idx]; f10 = St19_second_model_row_sequences[idx]. */
 void Stg_init_script_pair_cursor(void *owner, St19Rec14 *sub, s32 idx) {
-    sub->f04 = 0;
-    sub->f00 = 0;
-    sub->f0A = 0;
-    sub->f06 = 0;
-    sub->f08 = -1;
-    sub->f02 = -1;
-    sub->f0C = St19_first_model_row_sequences[idx];
-    sub->f10 = St19_second_model_row_sequences[idx];
+    sub->first_index = 0;
+    sub->first_value = 0;
+    sub->second_index = 0;
+    sub->second_value = 0;
+    sub->second_previous = -1;
+    sub->first_previous = -1;
+    sub->first_script = St19_first_model_row_sequences[idx];
+    sub->second_script = St19_second_model_row_sequences[idx];
 }
 
 void Model_rows_copy_with_delta(u32, u32, s32);

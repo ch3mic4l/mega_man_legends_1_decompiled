@@ -84,9 +84,9 @@ s32 St08_flag_1FF_set_with_flag_233_spawns(StgRec *arg0);
 s32 Stg_flag_1FF_set(StgRec *arg0);
 void St08_set_uptown_entry_request(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
 typedef struct {
-    u8 f0;   /* 0x00 */
+    u8 flag; /* 0x00 */
     u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */
-    u8 f2;   /* 0x02 */
+    u8 kind; /* 0x02 */
     u8 f3;   /* 0x03 */
 } St08Obj;
 u8 *Pool_take_class20_actor(void);
@@ -549,14 +549,14 @@ extern u8 D_801143A8[];
 /* The record St08_init_y_turned_model_object sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words (identity scale and a
  * Y rotation), +0x30/+0x34 the translation words, +0x10 the address of a table. */
 typedef struct {
-    u8 f00;
+    u8 flag;
     u8 pad01[2];
     u8 f03;
     u8 pad04[4];
-    u8 f08;
+    u8 mode;
     u8 pad09[6];
-    s8 f0F;
-    u32 f10;
+    s8 quarter;
+    u32 reach_box;
     u8 pad14[4];
     u32 m[6];
     u32 f30;
@@ -572,10 +572,10 @@ PS1_LAYOUT(St08Rec, 0x50);
 /* Init: ORs mask 6 into f00, calls Table_lookup_entry_stage with the record and &f03, sets the six words m[0..5] to 0x1000,0,0x1000,0,0x1000,0, clears f30/f34, builds a Y rotation matrix at +0x18 from f0F << 10, sets f40 = 0x808080, f10 = address of D_801143A8, clears f48/f4C and advances f08. */
 void St08_init_y_turned_model_object(StgRec *r) {
     St08Rec *o = (St08Rec *)r;
-    /* unused frame slot shared with the sibling functions Stg_award_a_init, Stg_award_b_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_award_a_init, Stg_award_b_init (defined in st08/text_8010B248.c, not in this file): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused frame-size local: the original's frame is 0x10 bytes larger */
 
-    o->f00 |= 6;
+    o->flag |= 6;
     Table_lookup_entry_stage((u8 *)o, &o->f03);
     o->m[0] = 0x1000;
     o->m[1] = 0;
@@ -585,12 +585,12 @@ void St08_init_y_turned_model_object(StgRec *r) {
     o->m[5] = 0;
     o->f30 = 0;
     o->f34 = 0;
-    RotMatrixY((s32)((u32)(s32)o->f0F << 10), (MATRIX *)((u8 *)o + 0x18)); /* PS1-layout: a MATRIX (0x20 bytes) at +0x18 of the record, over m[] and f30/f34 */
+    RotMatrixY((s32)((u32)(s32)o->quarter << 10), (MATRIX *)((u8 *)o + 0x18)); /* PS1-layout: a MATRIX (0x20 bytes) at +0x18 of the record, over m[] and f30/f34 */
     o->f40 = 0x808080;
-    o->f10 = PS1_A(D_801143A8);
+    o->reach_box = PS1_A(D_801143A8);
     o->f48 = 0;
     o->f4C = 0;
-    o->f08 = o->f08 + 1;
+    o->mode = o->mode + 1;
 }
 
 void Hit_queue_test(u8 *, s32, s32, u32);

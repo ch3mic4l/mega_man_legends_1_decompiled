@@ -171,15 +171,15 @@ void St19_defer_record_3C0_free_4104(u8 *arg0);
 void St19_unwind_two_angles_then_mode_2(u8 *arg0);
 typedef struct {
     u8 pad0[0x16];
-    s16 f16;
+    s16 pos_y;
     u8 pad18[0x32C];
-    u16 f344;
+    u16 volley_timer;
     u8 pad346[0x5];
-    u8 f34B;
+    u8 volley_step;
     u8 pad34C[0x1];
-    u8 f34D;
+    u8 flags;
     u8 pad34E[0x1];
-    u8 f34F;
+    u8 volleys;
 } St19Rec344;
 PS1_LAYOUT(St19Rec344, 0x350);
 void St19_countdown_then_wait_player_not_below(St19Rec344 *arg0);
@@ -472,18 +472,18 @@ extern u16 St19_spark_initial_positions[][3];
 /* The object fields St19_init_spark_phase_table sets up (PS1-layout: offsets in the comments; overlaps StgRec, so it is its own type). */
 typedef struct {
     u8 pad0[0x8];
-    u8 f08;         /* 0x08 */
+    u8 state;         /* 0x08 */
     u8 f09;         /* 0x09 */
     u8 f0A;         /* 0x0A */
     u8 f0B;         /* 0x0B */
-    s8 f0C;         /* 0x0C */
+    s8 variant;         /* 0x0C */
     u8 f0D;         /* 0x0D */
-    s8 f0E;         /* 0x0E */
+    s8 wave_tick;         /* 0x0E */
     u8 f0F;         /* 0x0F */
     u8 pad10[0xC];
-    u16 f1C;        /* 0x1C */
-    u16 f1E;        /* 0x1E */
-    u16 f20;        /* 0x20 */
+    u16 x;        /* 0x1C */
+    u16 y;        /* 0x1E */
+    u16 z;        /* 0x20 */
     u8 pad22[0x2];
     u16 f24;        /* 0x24 */
     u8 pad26[0x2];
@@ -499,17 +499,17 @@ void St19_init_spark_phase_table(StgRec *effect) {
     u32 index;
     s8 *phaseByte;
 
-    dial->f08 = 1;
+    dial->state = 1;
     dial->f0D = 1;
     dial->f09 = 0;
     dial->f0A = 0;
     dial->f0B = 0;
     dial->f0F = 0;
     /* f0C is reread from memory at each use: caching it in a local changes 19 lines and shrinks the function from 184 to 148 bytes */
-    dial->f0E = dial->f0C * 4;
-    dial->f1C = St19_spark_initial_positions[dial->f0C][0];
-    dial->f1E = St19_spark_initial_positions[dial->f0C][1];
-    dial->f20 = St19_spark_initial_positions[dial->f0C][2]; /* f20 before f24: the original's schedule */
+    dial->wave_tick = dial->variant * 4;
+    dial->x = St19_spark_initial_positions[dial->variant][0];
+    dial->y = St19_spark_initial_positions[dial->variant][1];
+    dial->z = St19_spark_initial_positions[dial->variant][2]; /* f20 before f24: the original's schedule */
     dial->f24 = 8;
     index = 0;
     phaseByte = (s8 *)((u8 *)dial + 0x28); /* PS1-layout */
@@ -577,14 +577,14 @@ void St19_sparks_step_draw(StgRec *rec) {
         }
         shade = 64;
         shade -= (counters[2u * spark_index] >> 3) * 4;
-        wave_tick = (u8)dial->f0E; /* 0x8010FD58 uses lbu. The signed load differs at one line (436/436 B). */
+        wave_tick = (u8)dial->wave_tick; /* 0x8010FD58 uses lbu. The signed load differs at one line (436/436 B). */
         radius = ((rsin((wave_tick & 0x7Fu) << 5) * 0x3C) >> 12) + 0x50;
         counter_value = counters[2u * spark_index];
         angle = counter_value << 3;
         size = (counter_value >> 1) + 20;
-        vertex.vx = dial->f1C + ((rsin(angle) * radius) >> 12);
-        vertex.vz = dial->f20;
-        vertex.vy = dial->f1E - (counters[2u * spark_index] << 2);
+        vertex.vx = dial->x + ((rsin(angle) * radius) >> 12);
+        vertex.vz = dial->z;
+        vertex.vy = dial->y - (counters[2u * spark_index] << 2);
 
         pkt = Effect_take_sprite_primitive();
         {

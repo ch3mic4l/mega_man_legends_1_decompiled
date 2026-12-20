@@ -7,8 +7,8 @@
 typedef struct {
     u8 pad0[0x18];
     s16 heading; /* 0x18 (StgRec +0xE4) */
-    s16 f1A;     /* 0x1A */
-    s16 f1C;     /* 0x1C */
+    s16 turn_angle; /* 0x1A */
+    s16 half_turn_angle; /* 0x1C */
     u8 pad1E[0x2];
     u8 point;    /* 0x20, index into St12_route_points (8 B each) */
     u8 pad21;

@@ -149,3 +149,15 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `D_8010D7D0` -> `St0c_aimed_shot_handlers` (role `aimed_shot_handlers`; identifier-only).
 - `St0c_shadow_handlers` -> `St0c_shadow_actor_mode_handlers` (role `shadow_actor_mode_handlers`; identifier-only).
 - `D_8010D7E0` -> `St0c_colour_pulse_source_handlers` (role `colour_pulse_source_handlers`; identifier-only).
+
+## m7-frenb1 r1 (row P1)
+
+Field rename batch 1, row P1 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 1 member(s) of `StgHdlRec` renamed with the NAMEABLE map only (sites from a scoped `tools/rename.py field --dry-run` per type copy at 56f6c227be). Retype (plan 2 row P1, decided YES): TitleCtl, StgHdlRec, StgStepHdl and StgOwnerRec become typedefs of SceneRec, now in include/scenerec.h; SceneRec's f24/f28[15] become u32 slots[16] (Scene_slot_actors); TitleCtl obj/f28/f2C/obj2/f34..f50/f60 and StgHdlRec link30 are slots[N], TitleCtl cb is fA4, StgHdlRec countdown is f0C, StgStepHdl f04 is state, StgOwnerRec f7/f8/f9 are f07/f08/f09; st17's byte write to SceneRec's old word f04 (byte 3) is f07. Member renames forced by the merge, not counted as renames. No PS1 byte changes.
+
+## m7-frenb1 r1 (row R3)
+
+Field rename batch 1, row R3 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 29 member(s) of `StgBurstTail`, `StgSub2E8`, `StgTalkSub` renamed with the NAMEABLE map only (sites from a scoped `tools/rename.py field --dry-run` per type copy at 56f6c227be). Ordered as the plan's R3 decision says: StgSub2E8's existing +4E `flags` became `attack_flags` and StgTalkSub's existing +51 `throw_delay` became `throw_interval` before +4A took `flags` and +50 `throw_delay` (positions at BASE, so no collision). st19's StgSub2E8 is a different layout outside the row's file set: unchanged. No PS1 byte changes.
+
+## m7-frenb2 r1 (row 0c)
+
+Field rename batch 2, row 0c of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 18 member(s) of `StgSpawnInit`, `St0cDropRec`, `St0cRoute` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at f862e5fa6e; name rows in `docs/naming/st0c.md`). No PS1 byte changes.

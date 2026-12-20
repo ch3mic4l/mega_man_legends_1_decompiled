@@ -1917,21 +1917,21 @@ void Stg_row_spawn_walk(StgRec *rec, u32 table) {
 }
 
 typedef struct {
-    s8 f00;
-    u8 f01;
-    u8 f02;
+    s8 spawn_flags;
+    u8 pool_class;
+    u8 object_kind;
     u8 f03;
     u8 f04;
     u8 f05;
     u8 f06;
-    u8 f07;
+    u8 heading_byte;
     u8 f08;
     u8 f09;
     u8 f0A;
     u8 f0B;
-    u16 f0C;
-    u16 f0E;
-    u16 f10;
+    u16 pos_x;
+    u16 pos_y;
+    u16 pos_z;
     u8 pad12[2];
 } StgSpawnRow20;
 PS1_LAYOUT(StgSpawnRow20, 0x14);
@@ -1946,33 +1946,33 @@ void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
     StgRec *slot; /* a second local for the 0xE0 arm: with one shared local cc1 numbers the register differently (v1 vs a0) */
 
     row = PS1_P(StgSpawnRow20, table);
-    if (row->f00 != -1) {
+    if (row->spawn_flags != -1) {
         do {
-            if (row->f01 == 0x20) {
+            if (row->pool_class == 0x20) {
                 actor = (StgRec *)Pool_take_class20_actor();
                 if (actor != NULL) {
-                    actor->f00 = row->f00;
-                    actor->f02 = row->f02;
+                    actor->f00 = row->spawn_flags;
+                    actor->f02 = row->object_kind;
                     actor->f03 = row->f03;
                     actor->f04 = row->f04;
                     actor->f05 = row->f05;
-                    actor->f56 = (u32)row->f07 << 4;
+                    actor->f56 = (u32)row->heading_byte << 4;
                     actor->f0C = row->f08;
                     actor->f0D = row->f09;
                     actor->f0E = row->f0A;
                     actor->f0F = row->f0B;
-                    actor->pos.x = row->f0C;
-                    actor->pos.y = row->f0E;
-                    actor->pos.z = row->f10;
+                    actor->pos.x = row->pos_x;
+                    actor->pos.y = row->pos_y;
+                    actor->pos.z = row->pos_z;
                     actor->f1C = (u32)actor->pos.x << 16;
                     actor->f20 = (u32)actor->pos.y << 16;
                     actor->f24 = (u32)actor->pos.z << 16;
                 }
-            } else if (row->f01 == 0xE0) {
+            } else if (row->pool_class == 0xE0) {
                 slot = (StgRec *)Pool_take_classE0_object();
                 if (slot != NULL) {
-                    slot->f00 = row->f00;
-                    slot->f02 = row->f02;
+                    slot->f00 = row->spawn_flags;
+                    slot->f02 = row->object_kind;
                     slot->f03 = row->f03;
                     slot->f04 = row->f04;
                     slot->f05 = row->f05;
@@ -1980,13 +1980,13 @@ void Stg_row_spawn_walk_all(StgRec *rec, u32 table) {
                     slot->f0D = row->f09;
                     slot->f0E = row->f0A;
                     slot->f0F = row->f0B;
-                    slot->f38.x = row->f0C;
-                    slot->f38.y = row->f0E;
-                    slot->f38.z = row->f10;
+                    slot->f38.x = row->pos_x;
+                    slot->f38.y = row->pos_y;
+                    slot->f38.z = row->pos_z;
                 }
             }
             row++;
-        } while (row->f00 != -1);
+        } while (row->spawn_flags != -1);
     }
 }
 
@@ -3746,14 +3746,14 @@ typedef struct {
     STG_REC_0CC
     STG_REC_180_GENERIC
     STG_REC_2C8
-    u16 f308;       /* 0x308, the group flags */
+    u16 group_flags;       /* 0x308, the group flags */
     u16 f30A;       /* 0x30A */
-    s16 f30C;       /* 0x30C */
-    s16 f30E;       /* 0x30E */
+    s16 near_value_lo;       /* 0x30C */
+    s16 near_value_hi;       /* 0x30E */
     StgPos near_pos; /* 0x310 */
 } St13InteractRec;
 PS1_LAYOUT(St13InteractRec, 0x318);
-STATIC_ASSERT(STG_OFF(St13InteractRec, f308) == 0x308, st13_interact_off_308);
+STATIC_ASSERT(STG_OFF(St13InteractRec, group_flags) == 0x308, st13_interact_off_308);
 STATIC_ASSERT(STG_OFF(St13InteractRec, near_pos) == 0x310, st13_interact_off_310);
 
 /* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from Record_height_probe, the animation rows, group flags 0 and word
@@ -4359,18 +4359,18 @@ s32 Bearing_turn_quadrant(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 
 /* The small groups the handler keeps registers on (PS1-layout, offsets from the record start in the comments). */
 typedef struct {
-    s32 f0;         /* 0xC4 */
-    u16 f4;         /* 0xC8 */
-    u8 f6;          /* 0xCA (StgRec fCA) */
-    u8 f7;          /* 0xCB */
+    s32 collision_result;         /* 0xC4 */
+    u16 near_attributes;         /* 0xC8 */
+    u8 action_flags;          /* 0xCA (StgRec fCA) */
+    u8 chase_timer;          /* 0xCB */
 } St13GrpC4;
 PS1_LAYOUT(St13GrpC4, 8);
 
 typedef struct {
-    s16 f0;         /* 0x1D8 (StgRec f1D8) */
-    s16 f2;         /* 0x1DA */
-    u8 f4;          /* 0x1DC */
-    u8 f5;          /* 0x1DD */
+    s16 damage_accum;         /* 0x1D8 (StgRec f1D8) */
+    s16 frame_random;         /* 0x1DA */
+    u8 hit_count;          /* 0x1DC */
+    u8 hit_window;          /* 0x1DD */
     u8 pad6[0x2];
 } St13Grp1D8;
 PS1_LAYOUT(St13Grp1D8, 8);
@@ -4430,7 +4430,7 @@ void Stg_actor_variant_step(StgRec *actor) {
             if ((!(actor->fCA & 0x10) && (u16)actor->f1D8 >= PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[9] /* PS1-layout: descriptor byte +9 */) || (PS1_GET_HALF_PAIR_WORD(actor->f350, actor->f352) & 0x20000000)) {
                 if (actor->f09 != 5) {
                     Sound_queue_command_at(0xA2, &actor->pos);
-                    flags->f6 = (flags->f6 | 0x10) & 0xDF;
+                    flags->action_flags = (flags->action_flags | 0x10) & 0xDF;
                     *(u16 *)cnt = 0;
                     cnt[4] = 0; /* PS1-layout */
                     cnt[5] = 0x1E; /* PS1-layout */
@@ -4438,7 +4438,7 @@ void Stg_actor_variant_step(StgRec *actor) {
                     r = Bearing_turn_quadrant(&actor->pos, tail + 0x10, actor->f56, 0); /* PS1-layout */
                     actor->vel_x = 0xC0;
                     actor->vel_y = -0xC0;
-                    flags->f6 &= 0xFD;
+                    flags->action_flags &= 0xFD;
                     actor->f56 = (r + 0x800) & 0xFFF;
                     if (!(r & 0xFFFF0000)) {
                         actor->state = 0;
@@ -4503,15 +4503,15 @@ void Stg_actor_variant_step(StgRec *actor) {
                             } else {
                                 actor->f09 = 0;
                                 actor->state = 6;
-                                if (!(flags->f6 & 0x80)) {
-                                    flags->f7 = 0;
-                                    flags->f6 |= 0x80;
+                                if (!(flags->action_flags & 0x80)) {
+                                    flags->chase_timer = 0;
+                                    flags->action_flags |= 0x80;
                                 }
                                 ((StgTail348 *)tail)->u38.h.f382 = 0x10;
-                                if (actor->f03 != 2 && !(flags->f6 & 1)) {
+                                if (actor->f03 != 2 && !(flags->action_flags & 1)) {
                                     actor->f09 = 4;
                                     actor->anim_id = 5;
-                                    flags->f6 = (flags->f6 | 3) & 0x7F;
+                                    flags->action_flags = (flags->action_flags | 3) & 0x7F;
                                     Actor_anim_select_yaw_pose((u8 *)actor, (u8)actor->anim_id, 0); /* fAC read back after its store, as the original does: caching it in a local changes 21 lines and shrinks the function from 2324 to 2320 bytes (formlint) */
                                 }
                             }
@@ -4536,7 +4536,7 @@ void Stg_actor_variant_step(StgRec *actor) {
                                     bytes64->f1 = 0;
                                     bytes64->f0 = 0;
                                 }
-                                flags->f6 &= 0x7F;
+                                flags->action_flags &= 0x7F;
                                 ((StgTail348 *)tail)->u38.h.f382 = 0x80;
                             }
                         }
@@ -4583,7 +4583,7 @@ void Stg_actor_variant_step(StgRec *actor) {
         *(StgPos *)tail = *(StgPos *)&actor->f180[0]; /* PS1-layout */
         Nearobj_append_single(tail, 0x50, 0, 0x8000, actor->f01, tail + 8 /* PS1-layout */, (s8)actor->f73 | 0x04080000, 0x800000, 0); /* PS1-layout */
     }
-    if (flags->f6 & 2) {
+    if (flags->action_flags & 2) {
         local_off[0] = 0;
         local_off[1] = 0x4D0;
         local_off[2] = -0x20;
@@ -4591,12 +4591,12 @@ void Stg_actor_variant_step(StgRec *actor) {
         ((StgPos *)tail)->x = actor->f180[2].vx + world_off.vx;
         ((StgPos *)tail)->y = actor->f180[2].vy + world_off.vy;
         ((StgPos *)tail)->z = actor->f180[2].vz + world_off.vz;
-        Nearobj_append_single(tail, 0x28, 0, 0x8000, actor->f01, tail + 0x18 /* PS1-layout */, flags->f4 | 0x05080000, 0, 0x80); /* PS1-layout */
+        Nearobj_append_single(tail, 0x28, 0, 0x8000, actor->f01, tail + 0x18 /* PS1-layout */, flags->near_attributes | 0x05080000, 0, 0x80); /* PS1-layout */
         ApplyMatrix((MATRIX *)((u8 *)actor + 0x268) /* PS1-layout */, (SVECTOR *)local_off, &world_off);
         ((StgPos *)tail)->x = actor->f180[4].vx + world_off.vx;
         ((StgPos *)tail)->y = actor->f180[4].vy + world_off.vy;
         ((StgPos *)tail)->z = actor->f180[4].vz + world_off.vz;
-        Nearobj_append_single(tail, 0x28, 0, 0x8000, actor->f01, tail + 0x18 /* PS1-layout */, flags->f4 | 0x05080000, 0, 0x80); /* PS1-layout */
+        Nearobj_append_single(tail, 0x28, 0, 0x8000, actor->f01, tail + 0x18 /* PS1-layout */, flags->near_attributes | 0x05080000, 0, 0x80); /* PS1-layout */
     }
     if (actor->f03 != 2 && (actor->f00 & 2)) {
         Shadow_queue_actor((u8 *)actor, 0xA0, 0x200, 0);
@@ -5058,13 +5058,13 @@ void Stg_actor_update_fade(StgRec *rec) {
     }
     if (rec->fA7 == -1) {
         if (rec->f03 != 2) {
-            flags->f6 &= 0xFD;
+            flags->action_flags &= 0xFD;
             rec->vel_x = 0x50;
             rec->f09 = 0;
             *(s16 *)(group + 0x3A) = 0x10; /* PS1-layout */
             group[0x3E] = 0x3C; /* PS1-layout */
-            flags->f6 |= 0x80;
-            flags->f7 = 0;
+            flags->action_flags |= 0x80;
+            flags->chase_timer = 0;
         } else {
             rec->f09 = 8;
             rec->state = 0;
@@ -5146,9 +5146,9 @@ void Stg_actor_close_end(StgRec *rec) {
             rec->f09 = 8;
             rec->state = 0;
         }
-        if (flags->f6 & 0x80) {
-            flags->f7 = 0;
-            flags->f6 = flags->f6 | 0x80;
+        if (flags->action_flags & 0x80) {
+            flags->chase_timer = 0;
+            flags->action_flags = flags->action_flags | 0x80;
         }
         grp->u38.h.f382 = 0x10;
         rec->anim_id = 1;
@@ -5293,9 +5293,9 @@ void Stg_actor_hop_step(StgRec *rec) {
         }
     }
     Actor_anim_tick_b(rec);
-    c4->f0 = Contact_move_actor((u8 *)rec);
+    c4->collision_result = Contact_move_actor((u8 *)rec);
     y = Record_height_probe((u8 *)rec);
-    if (!(c4->f6 & 0x40)) {
+    if (!(c4->action_flags & 0x40)) {
         if (y - ((StgMove *)rec)->pos2.y >= 0x10) {
             if (rec->f09 != 5) {
                 rec->f09 = 5;
@@ -5638,9 +5638,9 @@ extern u32 St13_ground_obj_mode_handlers[8];
 /* The ground object's effect tail holds the flags, attributes, spawn vector
  * and the two effect slots passed to Nearobj_append_single. */
 typedef struct {
-    u16 f368;
-    u8 f36A;
-    u8 f36B;
+    u16 damage_lo;
+    u8 damage_hi;
+    u8 hit_flags;
     STG_REC_36C_GENERIC
     u32 f370;
     u16 f374;
@@ -5648,10 +5648,10 @@ typedef struct {
 } StgGroundNearFx;
 PS1_LAYOUT(StgGroundNearFx, 0x10);
 typedef struct {
-    u16 f378;
-    u16 f37A;
-    s16 f37C;
-    s16 f37E;
+    u16 push_lo;
+    u16 push_hi_flags;
+    s16 owner_slots_lo;
+    s16 owner_slots_hi;
     s16 f380;
     s16 f382;
     u8 f384;
@@ -5662,14 +5662,14 @@ typedef struct {
 PS1_LAYOUT(StgGroundAheadFx, 0x10);
 typedef struct {
     StgSub sub;     /* 0x00 (StgRec sub) */
-    s16 f350;
+    s16 shot_cooldown;
     u16 f352;
-    s16 f354;
-    s16 f356;
+    s16 reaction_heading;
+    s16 reaction_heading_hi;
     u16 attr0;      /* 0x10 (StgRec f354.z) */
-    s16 f35A;
+    s16 damage_accum;
     s16 attr1;      /* 0x14 (StgRec f35C) */
-    s16 f35E;
+    s16 push_accum;
     SVECTOR at;      /* 0x18 (StgRec f360..f366) */
     StgGroundNearFx fx0;  /* 0x20 (StgRec f368..) */
     StgGroundAheadFx fx1;  /* 0x30 (StgRec f378..) */
@@ -5762,8 +5762,8 @@ void Stg_ground_obj_run(ObjHdr *header) {
             Nearobj_append_single((u8 *)&effect_tail->at, 0x50, 0, 0x8000, record->f01, (u8 *)&effect_tail->fx1, effect_tail->attr1 | 0x04880000, 0x800000, 0);
         }
     }
-    STG_SET_HALF_BYTE_BYTE(effect_tail->fx0.f368, effect_tail->fx0.f36A, effect_tail->fx0.f36B, 0, 0, 0);
-    STG_SET_HALF_PAIR(effect_tail->fx1.f378, effect_tail->fx1.f37A, 0, 0);
+    STG_SET_HALF_BYTE_BYTE(effect_tail->fx0.damage_lo, effect_tail->fx0.damage_hi, effect_tail->fx0.hit_flags, 0, 0, 0);
+    STG_SET_HALF_PAIR(effect_tail->fx1.push_lo, effect_tail->fx1.push_hi_flags, 0, 0);
 }
 
 extern u8 St13_ground_object_ground_probe_vector[];

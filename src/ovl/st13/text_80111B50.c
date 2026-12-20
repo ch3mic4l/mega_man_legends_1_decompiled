@@ -228,17 +228,17 @@ extern s8 Game_stage[];
 /* The sub-record at 0x4E0 as this handler uses it (PS1-layout: flags at 0, countdowns at 0x0A, 0x34 and 0x36, a flag id at 0x3C). */
 typedef struct {
     u16 flags;      /* 0x00 */
-    u16 f02;        /* 0x02, a yaw (Stg_actor4e0_chase_player hands it to the actor it starts) */
-    u16 f04;        /* 0x04, a countdown (tested as s16) */
+    u16 rand_value;        /* 0x02, a yaw (Stg_actor4e0_chase_player hands it to the actor it starts) */
+    u16 timer;        /* 0x04, a countdown (tested as s16) */
     u8 pad06[2];
-    u16 f08;        /* 0x08 */
-    s16 f0A;        /* 0x0A */
+    u16 attr;        /* 0x08 */
+    s16 flinch_damage;        /* 0x0A */
     u8 pad0C[0x28];
-    s16 f34;        /* 0x34 */
-    s16 f36;        /* 0x36 */
+    s16 shot_cooldown;        /* 0x34 */
+    s16 drop_cooldown;        /* 0x36 */
     u8 pad38[4];
-    u16 f3C;        /* 0x3C */
-    s16 f3E;        /* 0x3E, the ground height */
+    u16 scene_flag;        /* 0x3C */
+    s16 ground;        /* 0x3E, the ground height */
 } StgSub4E0;
 PS1_LAYOUT(StgSub4E0, 0x40);
 
@@ -254,7 +254,7 @@ void Stg_actor4e0_step(StgRec *rec) {
     } else {
         sub->flags &= 0xFFEF;
     }
-    if ((sub->flags & 2) && ((rec->f03 & 0x80) || (Sce_flag_test(sub->f3C) != 0))) {
+    if ((sub->flags & 2) && ((rec->f03 & 0x80) || (Sce_flag_test(sub->scene_flag) != 0))) {
         Stg_take_hit_stagger_or_defeat(rec);
     }
     if (Game_stage[0] == STAGE_OPENING_RUIN) {
@@ -324,14 +324,14 @@ void Stg_actor4e0_step(StgRec *rec) {
         }
         sub->flags &= 0xFFFE;
     }
-    if (sub->f0A != 0) {
-        sub->f0A--;
+    if (sub->flinch_damage != 0) {
+        sub->flinch_damage--;
     }
-    if (sub->f34 != 0) {
-        sub->f34--;
+    if (sub->shot_cooldown != 0) {
+        sub->shot_cooldown--;
     }
-    if (sub->f36 != 0) {
-        sub->f36--;
+    if (sub->drop_cooldown != 0) {
+        sub->drop_cooldown--;
     }
 }
 
@@ -343,16 +343,16 @@ void St13_defer_class40_free_1E70(StgRec *rec) {
 /* The sub-record at 0x4E0 as these handlers use it (PS1-layout: flags at 0, a frame countdown at 4, a word at 8, the ground height at 0x3E). */
 typedef struct {
     u16 flags;      /* 0x00 */
-    u16 f02;        /* 0x02 */
+    u16 rand_value;        /* 0x02 */
     s16 timer;      /* 0x04 */
-    u16 f06;        /* 0x06 */
-    s16 f08;        /* 0x08 */
+    u16 timer_reload;        /* 0x06 */
+    s16 attr;        /* 0x08 */
     u8 pad0A[0xA];
-    u32 f14;        /* 0x14 */
+    u32 hit_word;        /* 0x14 */
     u8 pad18[0x20];
-    u16 f38;        /* 0x38 */
-    u16 f3A;        /* 0x3A */
-    u16 f3C;        /* 0x3C */
+    u16 look_angle;        /* 0x38 */
+    u16 look_step;        /* 0x3A */
+    u16 scene_flag;        /* 0x3C */
     s16 ground;     /* 0x3E */
 } StgLiftSub;
 PS1_LAYOUT(StgLiftSub, 0x40);
@@ -367,11 +367,11 @@ void Stg_actor4e0_wait_for_flag(StgRec *obj) {
     case 0:
         obj->state = 1;
         obj->anim_id = 0;
-        sub->f08 = 0;
+        sub->attr = 0;
         sub->timer = 0xF;
     case 1:
-        if ((obj->f03 & 0x80) || Sce_flag_test(sub->f3C) != 0) {
-            if (sub->f14 & 0xFFFFFF) {
+        if ((obj->f03 & 0x80) || Sce_flag_test(sub->scene_flag) != 0) {
+            if (sub->hit_word & 0xFFFFFF) {
                 goto leave;
             }
             countdown = sub->timer;
@@ -414,7 +414,7 @@ void Stg_actor4e0_look_around(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0x4E6) = reload; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x4E4) = reload; /* PS1-layout */
         *(s16 *)((u8 *)rec + 0x51A) = ((*(u16 *)((u8 *)rec + 0x4E2) & 2) ? 0x200U : (u32)-0x200) << shift; /* PS1-layout */
-        sub->f08 = 0;
+        sub->attr = 0;
         /* fall through */
     case 1:
         sub->timer--;
@@ -423,20 +423,20 @@ void Stg_actor4e0_look_around(StgRec *rec) {
             rec->f0B++;
             sub->timer = 8;
         }
-        sub->f38 = (sub->f38 + sub->f3A) & 0xFFF;
+        sub->look_angle = (sub->look_angle + sub->look_step) & 0xFFF;
         break;
     case 2:
         (*(s16 *)((u8 *)rec + 0x4E4))--; /* PS1-layout */
         if (*(s16 *)((u8 *)rec + 0x4E4) < 0) { /* PS1-layout */
-            if (rec->f0B >= 4 && ((rec->f03 & 0x80) || Sce_flag_test(sub->f3C) != 0)) {
+            if (rec->f0B >= 4 && ((rec->f03 & 0x80) || Sce_flag_test(sub->scene_flag) != 0)) {
                 sub->flags |= 1;
             }
             rec->state = 1;
-            sub->timer = sub->f06;
+            sub->timer = sub->timer_reload;
         }
         break;
     }
-    if (((rec->f03 & 0x80) || Sce_flag_test(sub->f3C) != 0) && ((u32)rec->f80 <= 0x1FFFF || (sub->f14 & PSX_TAG_ADDR_MASK) /* the low 24 bits of the word at 0x4F4 */)) {
+    if (((rec->f03 & 0x80) || Sce_flag_test(sub->scene_flag) != 0) && ((u32)rec->f80 <= 0x1FFFF || (sub->hit_word & PSX_TAG_ADDR_MASK) /* the low 24 bits of the word at 0x4F4 */)) {
         rec->f09 = 4;
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         rec->anim_id = rec->prev_anim_id;
@@ -458,10 +458,10 @@ void Stg_actor4e0_wander(StgRec *rec) {
         rec->state = 1;
         rec->anim_id = 3;
         sub->timer = 0x5A;
-        sub->f08 = 0;
+        sub->attr = 0;
         /* fall through */
     case 1:
-        if ((u32)rec->f80 <= 0x1FFFF || (sub->f14 & PSX_TAG_ADDR_MASK)) { /* the low 24 bits of the word at 0x4F4 */
+        if ((u32)rec->f80 <= 0x1FFFF || (sub->hit_word & PSX_TAG_ADDR_MASK)) { /* the low 24 bits of the word at 0x4F4 */
             rec->f09 = 4;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             rec->anim_id = rec->prev_anim_id;
@@ -506,14 +506,14 @@ void Stg_actor4e0_chase_player(StgRec *obj) {
         obj->state = 1;
         obj->f0B = 0;
         obj->anim_id = 4;
-        grp->f08 = 0;
+        grp->attr = 0;
     case 1:
         if (!(grp->flags & 0x10)) {
             obj->anim_id = obj->prev_anim_id;
             grp->flags |= 1;
             break;
         }
-        if (grp->f34 == 0 && (u32)obj->f80 <= 0x1FFFFF) {
+        if (grp->shot_cooldown == 0 && (u32)obj->f80 <= 0x1FFFFF) {
             spawned = (StgRec *)Pool_take_class60_actor();
             if (spawned != 0) {
                 spawned->f00 = 1;
@@ -523,19 +523,19 @@ void Stg_actor4e0_chase_player(StgRec *obj) {
                 spawned->f1C = (u32)spawned->pos.x << 16;
                 spawned->f24 = (u32)spawned->pos.z << 16;
                 spawned->f20 = (u32)spawned->pos.y << 16;
-                spawned->f64 = grp->f02 & 0xFFF;
+                spawned->f64 = grp->rand_value & 0xFFF;
                 spawned->f9C = 0;
                 spawned->fA0 = 0;
                 Sound_queue_command_at(0xB2, &obj->pos);
             }
             if (obj->f0B < PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f0D * 16 + 0xB]) {
                 obj->f0B = obj->f0B + 1;
-                grp->f34 = 0x1E;
+                grp->shot_cooldown = 0x1E;
             } else {
                 obj->f0B = 0;
-                grp->f34 = 0x78;
+                grp->shot_cooldown = 0x78;
             }
-        } else if (grp->f36 == 0 && (u32)obj->f80 <= 0x1FFFF) {
+        } else if (grp->drop_cooldown == 0 && (u32)obj->f80 <= 0x1FFFF) {
             obj->f09 = 4;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             obj->anim_id = obj->prev_anim_id;
@@ -580,12 +580,12 @@ void Stg_actor4e0_drop_and_land(StgRec *obj) {
         obj->anim_id = 6;
         obj->vel_y = 0x100;
         obj->accel_y = 0x100;
-        grp->f04 = 0x14;
-        grp->f08 = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f0D * 16 + 0xA];
-        grp->f3E = Record_height_probe((u8 *)obj);
+        grp->timer = 0x14;
+        grp->attr = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f0D * 16 + 0xA];
+        grp->ground = Record_height_probe((u8 *)obj);
     case 1:
-        count = grp->f04 - 1;
-        grp->f04 = count;
+        count = grp->timer - 1;
+        grp->timer = count;
         if ((s16)count < 0) {
             obj->state = 2;
             obj->anim_id = 7;
@@ -603,13 +603,13 @@ void Stg_actor4e0_drop_and_land(StgRec *obj) {
         hit = Contact_move_actor((u8 *)obj) & 0x1000;
         obj->vel_y += obj->accel_y;
         /* grp->f3E is read twice, as s16 here and as the u16 top below (one cached local: 10 differing lines) */
-        if (hit || y >= grp->f3E) {
-            top = grp->f3E;
+        if (hit || y >= grp->ground) {
+            top = grp->ground;
             obj->state = 3;
             obj->anim_id = 8;
             obj->pos.y = top;
             obj->f20 = (u32)top << 16;
-            grp->f04 = 3;
+            grp->timer = 3;
             Sound_queue_command_at(0xD3, &obj->pos);
         } else {
             obj->pos.y = y;
@@ -617,16 +617,16 @@ void Stg_actor4e0_drop_and_land(StgRec *obj) {
             break;
         }
     case 3:
-        count = grp->f04 - 1;
-        grp->f04 = count;
+        count = grp->timer - 1;
+        grp->timer = count;
         if ((s16)count < 0) {
             obj->state = 4;
-            grp->f04 = 0x19;
+            grp->timer = 0x19;
     case 4:
-            count = grp->f04 - 1;
-            grp->f04 = count;
+            count = grp->timer - 1;
+            grp->timer = count;
             if ((s16)count < 0) {
-                grp->f36 = 0x78;
+                grp->drop_cooldown = 0x78;
                 grp->flags |= 1;
             }
         }
@@ -650,7 +650,7 @@ void Stg_actor4e0_jump_up_and_land(StgRec *rec) {
         rec->vel_y = -0x100;
         rec->accel_y = -0x100;
         tab->timer = 0xA;
-        tab->f08 = 0;
+        tab->attr = 0;
         tab->ground = Map_probe_record_ceiling((u8 *)rec);
         /* fallthrough */
     case 1:
@@ -708,7 +708,7 @@ void Stg_actor4e0_hit_stagger(StgRec *rec) {
         rec->state = 1;
         rec->anim_id = 0xE;
         sub->timer = 3;
-        sub->f08 = 0;
+        sub->attr = 0;
         sub->flags &= 0xFFFB;
         /* fall through */
     case 1:
@@ -756,7 +756,7 @@ void Stg_actor4e0_hit_knock_up(StgRec *rec) {
         rec->vel_y = 0x100;
         rec->accel_y = 0x100;
         sub->timer = 3;
-        sub->f08 = 0;
+        sub->attr = 0;
         sub->flags = sub->flags & 0xFFFB;
         sub->ground = Record_height_probe((u8 *)rec);
         /* fallthrough */
@@ -829,7 +829,7 @@ void Stg_actor4e0_hit_bounce(StgRec *rec) {
         rec->state = 1;
         rec->anim_id = 0x12;
         sub->timer = 9;
-        sub->f08 = 0;
+        sub->attr = 0;
         sub->flags = sub->flags & 0xFFFB;
         sub->ground = Record_height_probe((u8 *)rec);
         /* fallthrough */
@@ -903,7 +903,7 @@ void Stg_actor4e0_turn_to_player(StgRec *rec) {
         rec->anim_id = 4;
         rec->f66 = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) >> 4;
         sub->timer = 0x10;
-        sub->f08 = 0;
+        sub->attr = 0;
         /* fall through */
     case 1:
         sub->timer--;
@@ -938,7 +938,7 @@ void Stg_actor4e0_hop_to_player(StgRec *rec) {
         rec->vel_y = -0x200;
         rec->accel_y = 0x40;
         sub->timer = 0x10;
-        sub->f08 = 0;
+        sub->attr = 0;
         Sound_queue_command_at(0xD1, &rec->pos);
         *(s16 *)((u8 *)rec + 0x51E) = Record_height_probe((u8 *)rec); /* PS1-layout */
         /* fall through */
@@ -1030,7 +1030,7 @@ s32 Stg_actor4e0_pick_wander(StgRec *rec) {
 
     p = St13_actor4e0_wander_weights;
     sum = 0;
-    lim = ((StgLiftSub *)((u8 *)rec + 0x4E0))->f02 & 0xF; /* PS1-layout */
+    lim = ((StgLiftSub *)((u8 *)rec + 0x4E0))->rand_value & 0xF; /* PS1-layout */
     for (i = 0; i < 4; i++, p++) {
         sum = sum + *p;
         if (lim < sum) {
@@ -1080,8 +1080,8 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
             }
             /* sub->flags is read again here: caching it from the update above changes 32 lines and shrinks the function to 616 B */
             if (sub->flags & 4) {
-                sub->f0A += dmg;
-                if (sub->f0A >= PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[rec->f0D * 16 + 9] * 16) { /* PS1-layout */
+                sub->flinch_damage += dmg;
+                if (sub->flinch_damage >= PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[rec->f0D * 16 + 9] * 16) { /* PS1-layout */
                     Sound_queue_command_at(0xA2, &rec->pos);
                     switch (rec->f09) {
                     case 0:
@@ -1116,13 +1116,13 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
                         break;
                     }
                     ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: one halfword over state and f0B */
-                    sub->f0A = 0;
+                    sub->flinch_damage = 0;
                 } else {
                     Sound_queue_command_at(0xA0, &rec->pos);
                 }
             } else {
                 id = 0xA0;
-                if (sub->f0A >= PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[rec->f0D * 16 + 9] * 16) { /* PS1-layout */
+                if (sub->flinch_damage >= PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[rec->f0D * 16 + 9] * 16) { /* PS1-layout */
                     id = 0xA2;
                 }
                 Sound_queue_command_at(id, &rec->pos);
@@ -1171,12 +1171,12 @@ void Stg_script_cursor2_select(s32 idx) {
 /* A script cursor pair of the stage (PS1-layout): the byte strings at f4 and f8 (PS1 addresses), a position byte in each (fE, f11), the byte last read from each (fC/fD, fF/f10). */
 typedef struct StgByteCur {
     u32 f0;
-    u32 f4;
-    u32 f8;
-    u8 fC;
+    u32 first_script;
+    u32 second_script;
+    u8 first_value;
     u8 fD;
-    s8 fE;
-    u8 fF;
+    s8 first_index;
+    u8 second_value;
     u8 f10;
     s8 f11;
 } StgByteCur;
@@ -1202,8 +1202,8 @@ void Stg_script_cursors_advance(void) {
             PS1_RAM_REF(u8, St13_script_cursor1_position) = *(s8 *)&PS1_RAM_REF(u8, St13_script_cursor1_position) + 1;
         }
     }
-    cur->fD = cur->fC = PS1_P_LOW(u8, cur->f4)[cur->fE];
-    c = PS1_P_LOW(s8, cur->f8)[cur->f11 + 1]; /* NEEDED: `cur->f8` is read again at each of its 2 uses, as the original does: a local for it changes 9 differing lines, size 232 -> 228 B */
+    cur->fD = cur->first_value = PS1_P_LOW(u8, cur->first_script)[cur->first_index];
+    c = PS1_P_LOW(s8, cur->second_script)[cur->f11 + 1]; /* NEEDED: `cur->f8` is read again at each of its 2 uses, as the original does: a local for it changes 9 differing lines, size 232 -> 228 B */
     if (c != 0x7E) {
         if (c == 0x7F) {
             cur->f11 = 0;
@@ -1211,11 +1211,11 @@ void Stg_script_cursors_advance(void) {
             cur->f11 = cur->f11 + 1;
         }
     }
-    b = PS1_P_LOW(u8, cur->f8)[cur->f11];
-    cur->fF = b;
-    pl->f168 = cur->fC;
+    b = PS1_P_LOW(u8, cur->second_script)[cur->f11];
+    cur->second_value = b;
+    pl->f168 = cur->first_value;
     cur->f10 = b;
-    pl->f169 = cur->fF;
+    pl->f169 = cur->second_value;
 }
 
 /* Does nothing (empty body). */
@@ -1301,7 +1301,7 @@ typedef struct {
     u8 pad05[0x7];
     s32 wait;       /* 0x0C */
     u8 pad10[0x94];
-    u32 fA4;        /* 0xA4, address of a table (PS1_P) */
+    u32 exit_marker_addr;        /* 0xA4, address of a table (PS1_P) */
 } StgGateRec;
 PS1_LAYOUT(StgGateRec, 0xA8);
 
@@ -1349,7 +1349,7 @@ void St13_step_scene_38_exit(StgGateRec *gate) {
         gate->step++;
         /* fallthrough */
     case 5:
-        if (Fade_timer == 0 && (*PS1_P(u8, gate->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
+        if (Fade_timer == 0 && (*PS1_P(u8, gate->exit_marker_addr) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xA);
             Sce_flag_set(0x21);
             gate->step = 0xA;

@@ -345,3 +345,19 @@ Named the spark group's handler table, the aged spark's texture U table and the 
 ## m7-gname9 r1
 
 Renamed all 49 code-referenced overlay-own `D_801` globals in `src/ovl/st0d/` (`text.c` and `text_80104C9C.c`) across 5 `[sym]` commits (10, 10, 10, 8, 11 globals) via `tools/rename.py data`, reusing sibling overlay stems (`st0b`, `st04`, `st12`, `st1a`) for all shared-family data tables and reach boxes. Four comment-only `D_801` mentions (`D_8010BC90`, `D_8010BC94`, and `st05`-copied `D_80137674`/`D_801376B4`) were left untouched.
+
+## m7-frenb1 r1 (row P2)
+
+Retype row P2 of `.team/m7-renameplan2-r1-report.md` (the StgTabRec split): `StgOscTab` for src/ovl/st0d/text_80104C9C.c (Stg_step_oscillating_actor and its caller). StgTabRec stays the script-pair cursor view. Members keep their offset names; the St19Ent names for the script-pair view (+8) are not in this commit. No PS1 byte changes.
+
+## m7-frenb3 r1 (row S)
+
+Field rename batch 3, row S of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 1 member(s) of `St0dModelRec` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st0d.md`). No PS1 byte changes.
+
+## m7-frenb3 r1 (row R4)
+
+Field rename batch 3, row R4 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 8 member(s) of `StgScriptCur` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st0d.md`). No PS1 byte changes.
+
+## m7-frenb3 r1 (row R4F+)
+
+Field rename batch 3, row R4F+ of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 10 member(s) of `StgInit` (StgInitA/B are its typedef aliases) renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st0d.md`). No PS1 byte changes.

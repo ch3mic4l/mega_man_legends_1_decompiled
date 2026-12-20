@@ -123,7 +123,7 @@ void Pool_defer_classE0_free(u8 *rec);
 extern u8 St0a_cd_09_scene_replacement_spawn_records[];
 typedef struct {
     u8 pad0[0x6];
-    u8 f06;         /* 0x06 */
+    u8 cue_step;         /* 0x06 */
 } StgRecF06;
 STATIC_ASSERT(sizeof(StgRecF06) == 0x7, stgrecf06_size);
 typedef struct {
@@ -276,10 +276,10 @@ extern s8 Player_work_carry;
 extern s32 Player_work_carry_addr;
 typedef struct {
     u8 pad0[0x440];
-    u16 f440;       /* 0x440 */
+    u16 flags;       /* 0x440 */
     u8 pad442[0x40];
-    u16 f482;       /* 0x482 */
-    u16 f484;       /* 0x484 */
+    u16 turn;       /* 0x482 */
+    u16 facing;       /* 0x484 */
 } StgRecF440;
 STATIC_ASSERT(sizeof(StgRecF440) == 0x486, stgrecf440_size);
 s32 St0a_woods_boss_update_turn_from_player(StgRecF440 *arg0);

@@ -174,15 +174,15 @@ void St19_defer_record_3C0_free_4104(u8 *arg0);
 void St19_unwind_two_angles_then_mode_2(u8 *arg0);
 typedef struct {
     u8 pad0[0x16];
-    s16 f16;
+    s16 pos_y;
     u8 pad18[0x32C];
-    u16 f344;
+    u16 volley_timer;
     u8 pad346[0x5];
-    u8 f34B;
+    u8 volley_step;
     u8 pad34C[0x1];
-    u8 f34D;
+    u8 flags;
     u8 pad34E[0x1];
-    u8 f34F;
+    u8 volleys;
 } St19Rec344;
 PS1_LAYOUT(St19Rec344, 0x350);
 void St19_countdown_then_wait_player_not_below(St19Rec344 *arg0);
@@ -228,9 +228,9 @@ extern u32 St19_actor_sound_script[];
 /* The script state at the record's tail from +0x348 (PS1-layout, the bytes after StgSub): the table pointer at +0xC, the script cursor (a PS1 address) at +0x10,
  * a flag byte at +0x14, the timer at +0x16, the target halfwords at +0x1C..+0x20, a table entry address at +0x2C and its enable halfword at +0x30, a word at +0x34. */
 typedef struct {
-    u16 f00;
+    u16 home_x;
     u8 pad02[2];
-    u16 f04;
+    u16 home_z;
     u8 pad06[6];
     u32 table;      /* 0x0C, address of a table of script addresses */
     u32 cur;        /* 0x10, script cursor (PS1 address) */
@@ -348,8 +348,8 @@ void St19_read_actor_script_commands(StgRec *actor) {
             }
             actor->anim_id = SCR_NEXT(script);
             actor->vel_x = (s32)((u32)SCR_NEXT(script) << 0x18) >> 0x14;
-            script->tx = script->f00 + ((s32)((u32)SCR_NEXT(script) << 0x18) >> 0x14);
-            script->ty = script->f04 + ((s32)((u32)SCR_NEXT(script) << 0x18) >> 0x14);
+            script->tx = script->home_x + ((s32)((u32)SCR_NEXT(script) << 0x18) >> 0x14);
+            script->ty = script->home_z + ((s32)((u32)SCR_NEXT(script) << 0x18) >> 0x14);
             actor->f09 = 3;
             break;
         case 9:
@@ -1187,13 +1187,13 @@ void Stg_homing_shot_draw_quads(u8 *rec) {
  * frame tables, Stg_homing_orb_init 0x60/0x20); the size f98 (Stg_sprite_drop_init sets it and hands it to Nearobj_append_single, Stg_homing_orb_init
  * sets it to 8); the frame cycle f9A (Stg_sprite_drop_init clears it, Stg_sprite_drop_step steps it by 8). */
 typedef struct {
-    u16 f90;        /* 0x90 */
-    u16 f92;        /* 0x92 */
-    u16 f94;        /* 0x94 */
+    u16 sample_x;        /* 0x90 */
+    u16 sample_y;        /* 0x92 */
+    u16 sample_z;        /* 0x94 */
     u8 f96;         /* 0x96 */
     u8 f97;         /* 0x97 */
-    u16 f98;        /* 0x98 */
-    u16 f9A;        /* 0x9A */
+    u16 base_radius;        /* 0x98 */
+    u16 frame_phase;        /* 0x9A */
 } St19Spr90;
 PS1_LAYOUT(St19Spr90, 0xC);
 
@@ -1242,7 +1242,7 @@ void Stg_sprite_drop_init(StgRec *r) {
     u32 flags;
 
     r->f00 |= 0x22;
-    ((St19DropRec *)r)->spr.f9A = 0;
+    ((St19DropRec *)r)->spr.frame_phase = 0;
     /* `r->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
     flags = r->f0F;
     if (!(flags & 1)) {
@@ -1265,18 +1265,18 @@ void Stg_sprite_drop_init(StgRec *r) {
         r->f8C = 0x2C808080;
         r->f88 = 0x3D48000E;
     }
-    ((St19DropRec *)r)->spr.f90 = r->pos.x;
-    ((St19DropRec *)r)->spr.f92 = r->pos.y;
-    ((St19DropRec *)r)->spr.f94 = r->pos.z;
+    ((St19DropRec *)r)->spr.sample_x = r->pos.x;
+    ((St19DropRec *)r)->spr.sample_y = r->pos.y;
+    ((St19DropRec *)r)->spr.sample_z = r->pos.z;
     if (!(r->f0F & 2)) {
-        ((St19DropRec *)r)->spr.f98 = 0x20;
+        ((St19DropRec *)r)->spr.base_radius = 0x20;
         if (!(r->f0F & 0x10)) {
             r->f0E = 4;
         } else {
             r->f0E = 0x20;
         }
     } else {
-        ((St19DropRec *)r)->spr.f98 = 0x10;
+        ((St19DropRec *)r)->spr.base_radius = 0x10;
         r->f0E = 8;
     }
     if (!(r->f0F & 0x20)) {
@@ -1287,7 +1287,7 @@ void Stg_sprite_drop_init(StgRec *r) {
     r->f10 = 0;
     r->f78 = 0;
     STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
-    Nearobj_append_single((u8 *)&r->pos, ((St19DropRec *)r)->spr.f98, 0, 0xA000, r->f01, (u8 *)r + 0xBC /* PS1-layout */,
+    Nearobj_append_single((u8 *)&r->pos, ((St19DropRec *)r)->spr.base_radius, 0, 0xA000, r->f01, (u8 *)r + 0xBC /* PS1-layout */,
                   *(s8 *)&r->f0E | 0x08000000, 0, 0x80);
     if (Contact_probe_actor((u8 *)r) != 0) {
         r->f08 = 2;
@@ -1318,7 +1318,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
     count = rec->f0B - 1;
     rec->f0B = count;
     if (!(bits & 1)) {
-        ((St19DropRec *)rec)->spr.f9A = (((St19DropRec *)rec)->spr.f9A + 8) & 0x3F;
+        ((St19DropRec *)rec)->spr.frame_phase = (((St19DropRec *)rec)->spr.frame_phase + 8) & 0x3F;
     } else {
         idx = (0xF0 - count) % 6;
         if (!(bits & 8)) {
@@ -1342,9 +1342,9 @@ void Stg_sprite_drop_step(StgRec *rec) {
         ((StgMove *)rec)->fix.y += (u32)(s32)rec->vel_y << 8;
         ((StgMove *)rec)->fix.z += (u32)(s32)rec->vel_z << 8;
         Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        ((St19DropRec *)rec)->spr.f90 = rec->pos.x;
-        ((St19DropRec *)rec)->spr.f92 = rec->pos.y;
-        ((St19DropRec *)rec)->spr.f94 = rec->pos.z;
+        ((St19DropRec *)rec)->spr.sample_x = rec->pos.x;
+        ((St19DropRec *)rec)->spr.sample_y = rec->pos.y;
+        ((St19DropRec *)rec)->spr.sample_z = rec->pos.z;
     } else {
         rec->f00 = 0;
         Pool_defer_class60_free((u8 *)rec);
@@ -1433,7 +1433,7 @@ void Stg_homing_orb_init(StgRec *r) {
     r->f0B = 0x18;
     ((St19OrbRec *)r)->spr.f96 = 0x60;
     ((St19OrbRec *)r)->spr.f97 = 0x20;
-    ((St19OrbRec *)r)->spr.f98 = 8;
+    ((St19OrbRec *)r)->spr.base_radius = 8;
     r->f00 |= 2;
     r->f88 = 0x3D48002E;
     r->f8C = 0x2E40E040;
@@ -1447,11 +1447,11 @@ void Stg_homing_orb_init(StgRec *r) {
     r->f0F = 0;
     r->fCC = 0;
     r->pos.x = x;
-    ((St19OrbRec *)r)->spr.f90 = x;
+    ((St19OrbRec *)r)->spr.sample_x = x;
     r->pos.y = y;
-    ((St19OrbRec *)r)->spr.f92 = y;
+    ((St19OrbRec *)r)->spr.sample_y = y;
     r->pos.z = z;
-    ((St19OrbRec *)r)->spr.f94 = z;
+    ((St19OrbRec *)r)->spr.sample_z = z;
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     r->f9C = 0;
@@ -1514,9 +1514,9 @@ void Stg_homing_orb_fly(StgRec *rec) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     if (rec->f0C >= 0) {
-        ((St19OrbRec *)rec)->spr.f90 = rec->pos.x;
-        ((St19OrbRec *)rec)->spr.f92 = rec->pos.y;
-        ((St19OrbRec *)rec)->spr.f94 = rec->pos.z;
+        ((St19OrbRec *)rec)->spr.sample_x = rec->pos.x;
+        ((St19OrbRec *)rec)->spr.sample_y = rec->pos.y;
+        ((St19OrbRec *)rec)->spr.sample_z = rec->pos.z;
         ((St19OrbRec *)rec)->trail[0] = rec->pos;
         ((St19OrbRec *)rec)->trail[1] = ((St19OrbRec *)rec)->trail[0];
         ((St19OrbRec *)rec)->trail[2] = ((St19OrbRec *)rec)->trail[1];
@@ -1546,9 +1546,9 @@ void Stg_homing_orb_fly(StgRec *rec) {
         ((St19OrbRec *)rec)->trail[2] = ((St19OrbRec *)rec)->trail[1];
         ((St19OrbRec *)rec)->trail[1] = ((St19OrbRec *)rec)->trail[0];
         ((St19OrbRec *)rec)->trail[0] = rec->pos;
-        ((St19OrbRec *)rec)->spr.f90 = rec->pos.x;
-        ((St19OrbRec *)rec)->spr.f92 = rec->pos.y;
-        ((St19OrbRec *)rec)->spr.f94 = rec->pos.z;
+        ((St19OrbRec *)rec)->spr.sample_x = rec->pos.x;
+        ((St19OrbRec *)rec)->spr.sample_y = rec->pos.y;
+        ((St19OrbRec *)rec)->spr.sample_z = rec->pos.z;
     }
     if (rec->f00 & 1) {
         Nearobj_append_single((u8 *)&rec->pos, 0xC0, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, St19_homing_orb_near_entry_bits[rec->f0D] | 0x49000000, 0, 0x80);
@@ -1772,14 +1772,14 @@ typedef struct {
     s32 dist;       /* 0x10 (StgRec +0xDC) */
     s32 prev_dist;  /* 0x14 (+0xE0) */
     s16 heading;    /* 0x18 (StgRec +0xE4) */
-    s16 f1A;        /* 0x1A */
-    s16 f1C;        /* 0x1C */
+    s16 turn_angle;        /* 0x1A */
+    s16 half_turn_angle;        /* 0x1C */
     s16 speed_max;  /* 0x1E (+0xEA) */
     u8 point;       /* 0x20, index into St19_route_points (8 B each) */
     u8 pad21[0x3];  /* 0x21 (+0xED; +0xEE and +0xEF, only Stg_route_actor_init writes them) */
     u8 f24;         /* 0x24 (+0xF0) */
-    u8 f25;         /* 0x25 (+0xF1) */
-    u8 f26;         /* 0x26 (+0xF2) */
+    u8 message_latched;         /* 0x25 (+0xF1) */
+    u8 message_index;         /* 0x26 (+0xF2) */
 } St19Route;
 PS1_LAYOUT(St19Route, 0x28);
 
@@ -1868,8 +1868,8 @@ void Stg_route_actor_init(u8 *h) {
     *(u8 *)((u8 *)r + 0xEE) = 0xF; /* PS1-layout */
     *(u8 *)((u8 *)r + 0xEF) = 0; /* PS1-layout */
     ((St19RouteRec *)r)->route.f24 = 0;
-    ((St19RouteRec *)r)->route.f25 = 0;
-    ((St19RouteRec *)r)->route.f26 = 0;
+    ((St19RouteRec *)r)->route.message_latched = 0;
+    ((St19RouteRec *)r)->route.message_index = 0;
     Stg_route_actor_step((u8 *)r);
 }
 
@@ -1901,19 +1901,19 @@ void Stg_route_actor_step(u8 *h) {
             *(u8 *)&r->fF0 = 1;
         }
         /* matching form: pl->f71 read in both tests below (one cached local: 11 differing lines, 456 -> 444 B) */
-        if (sub->f25 != 0) {
+        if (sub->message_latched != 0) {
             if (pl->f71 >= 0) {
-                sub->f25 = 0;
+                sub->message_latched = 0;
             }
         }
         if (pl->f71 < 0) {
-            if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
+            if (sub->message_latched == 0 && !(D_80098A58 & 0x08000000)) {
                 /* matching form: sub->f26 read again after the call (one cached local: 57 differing lines, 456 -> 472 B) */
-                Moji_start_stage_message(0, St19_route_actor_message_ids[sub->f26]);
-                cnt = sub->f26;
-                sub->f25 = 1;
+                Moji_start_stage_message(0, St19_route_actor_message_ids[sub->message_index]);
+                cnt = sub->message_index;
+                sub->message_latched = 1;
                 if (cnt != 2) {
-                    sub->f26 = cnt + 1;
+                    sub->message_index = cnt + 1;
                 }
             }
         }
@@ -2041,11 +2041,11 @@ void Stg_route_walk_to_point(StgRec *r) {
         ((St19RouteRec *)r)->route.heading = ang;
         diff = r->f56 - ang;
         adiff = (diff < 0 ? -diff : diff) & 0xFFF;
-        ((St19RouteRec *)r)->route.f1A = adiff;
+        ((St19RouteRec *)r)->route.turn_angle = adiff;
         if (adiff >= 0x800) {
-            ((St19RouteRec *)r)->route.f1A = 0x1000 - adiff;
+            ((St19RouteRec *)r)->route.turn_angle = 0x1000 - adiff;
         }
-        ((St19RouteRec *)r)->route.f1C = (s16) (u16) ((St19RouteRec *)r)->route.f1A / 2;
+        ((St19RouteRec *)r)->route.half_turn_angle = (s16) (u16) ((St19RouteRec *)r)->route.turn_angle / 2;
     }
 }
 
@@ -2091,7 +2091,7 @@ void Stg_route_turn_advance(StgRec *rec) {
         }
     }
     /* NEEDED (formlint): caching the f4C speed step across the two branches changes 7 lines, 424 to 420 bytes. */
-    if (route->f1A > route->f1C) {
+    if (route->turn_angle > route->half_turn_angle) {
         rec->vel_x = rec->vel_x - rec->accel_x;
     } else {
         rec->vel_x = rec->vel_x + rec->accel_x;

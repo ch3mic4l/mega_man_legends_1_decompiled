@@ -6,6 +6,7 @@
  * the duplicate handler families of every stage overlay; fields keep their offset as name until their use is
  * understood. Byte-offset access to this record belongs here, not in the handlers (CLAUDE.md C7). */
 #include "ps1ptr.h"
+#include "scenerec.h"
 #include "ps1ops.h"
 #include "psyq/libgte.h"
 #include "stgpos.h"
@@ -1007,6 +1008,26 @@ typedef struct {
 } StgTabRec;
 STATIC_ASSERT(sizeof(StgTabRec) == 0x14, stgtabrec_size);
 
+/* The non-script views of StgTabRec's bytes (m7-frenb1, plan 2 row P2: the StgTabRec split; PS1-layout). StgTabRec itself stays the
+ * script-pair cursor view (Stg_init_script_pair_cursor and its steppers). Same layout and placeholder members as StgTabRec. */
+/* The oscillation state at +0x348 of the record (st0b St0b_init_oscillating_actor writes it, st0b and st0d Stg_step_oscillating_actor
+ * read it: f00 the speed, f02 the amplitude, f04 the period, f06 the yaw step, f08 the phase, f0A the base height). */
+typedef struct { s16 f00, f02, f04, f06, f08, f0A; s32 f0C, f10; } StgOscTab;
+PS1_LAYOUT(StgOscTab, sizeof(StgTabRec));
+/* st06 St06_init_scene_actor_flight's sub-record (its third argument): f00 cleared, f02 the probed height. */
+typedef struct { s16 f00, f02, f04, f06, f08, f0A; s32 f0C, f10; } St06FlightTab;
+PS1_LAYOUT(St06FlightTab, sizeof(StgTabRec));
+/* st09 Stg_turn_to_box_midpoint's sub-record at +0x4E0 (flags, countdown and reset fields). */
+typedef struct { s16 f00, f02, f04, f06, f08, f0A; s32 f0C, f10; } St09TurnTab;
+PS1_LAYOUT(St09TurnTab, sizeof(StgTabRec));
+/* (st13 Stg_actor_chaser_frame_update keeps StgTabRec: its FAKEMATCH body is the promoted one; m7-frenb1fix2.) */
+/* st17 St17_step_point_5_spawn_pair's sub-record at +0x4E0: f04 the countdown, f06 the point of the four-position cycle. */
+typedef struct { s16 f00, f02, f04, f06, f08, f0A; s32 f0C, f10; } St17SpawnCycle;
+PS1_LAYOUT(St17SpawnCycle, sizeof(StgTabRec));
+/* st1b's flutter talk actor sub-record at +0x4E0 (f00 set to 2, f0A the heading). */
+typedef struct { s16 f00, f02, f04, f06, f08, f0A; s32 f0C, f10; } St1bFlutterTab;
+PS1_LAYOUT(St1bFlutterTab, sizeof(StgTabRec));
+
 /* The three bytes at +0x64 of the record (the same bytes as StgRec's f64 and the low half of f66; PS1-layout), set or tested one at a time by the
  * handlers that keep a pointer to them in a saved register. */
 typedef struct {
@@ -1205,35 +1226,12 @@ STATIC_ASSERT(STG_OFF(StgSubCC, f14) == 0x14, stgsubcc_off_f14);
 STATIC_ASSERT(STG_OFF(StgSubCC, f16) == 0x16, stgsubcc_off_f16);
 #endif
 
-/* A stage object record seen by the handlers that call through the table whose address is stored at 0xA4 (PS1-layout: offsets in the
- * comments; overlaps StgRec's fA4/fA6/fA7 bytes, so it is its own type). The table is an array of u32 handler addresses (PS1_FN). */
-typedef struct {
-    u8 pad0[0x8];
-    u8 f08;         /* 0x08 */
-    u8 pad9[3];
-    s32 countdown;  /* StgRec f0C..f0F as one word: st0b and st0c Stg_stage_start_step set it to 23 and count it down to 0 (lw/sw), st02
-                     * Stg_scene_step_start likewise (m7-subrechdr2) */
-    u8 pad10[32];
-    u32 link30;     /* 0x30, address (PS1_P) of a linked actor record: st02's scene handlers and st12 Stg_step_request_2_linked_group read it (lw; m7-subrechdr2) */
-    u8 pad34[112];
-    u32 fA4;        /* 0xA4, address of a table of handler addresses (PS1_P) */
-} StgHdlRec;
-STATIC_ASSERT(sizeof(StgHdlRec) == 0xA8, stghdlrec_size);
+/* The scene record as the handlers that call through its script record (fA4, a table of handler addresses, PS1_FN) see it: SceneRec
+ * (include/scenerec.h), one type since m7-frenb1 (plan 2 row P1); its `countdown` is f0C, its link30 slots[3]. */
+typedef SceneRec StgHdlRec;
 
-/* The same record seen by the st16 step handlers (also PS1-layout): the state byte at 0x04, the frame counter at 0x0C and the byte 0 they clear when the
- * scene ends; its own type, as StgHdlRec's leading bytes are one array for the other overlays. */
-typedef struct {
-    u8 f00;         /* 0x00 */
-    u8 pad1[3];
-    u8 f04;         /* 0x04, step of the handler's state machine */
-    u8 pad5[3];
-    u8 f08;         /* 0x08 */
-    u8 pad9[3];
-    s32 f0C;        /* 0x0C, frame counter */
-    u8 pad10[0x94];
-    u32 fA4;        /* 0xA4, address of a table of handler addresses (PS1_P) */
-} StgStepHdl;
-STATIC_ASSERT(sizeof(StgStepHdl) == 0xA8, stgstephdl_size);
+/* The same record seen by the st16 step handlers: SceneRec (m7-frenb1 P1); their step byte (f04) is `state`, the frame counter f0C. */
+typedef SceneRec StgStepHdl;
 typedef void StgStepFn(StgStepHdl *);
 
 /* A handler called through StgHdlRec's table, with the record it was found in. */
@@ -1258,26 +1256,26 @@ STATIC_ASSERT(sizeof(StgRec89) == 0x8A, stgrec89_size);
  * the three bytes from 0x0C, the other the word to +8 and the bytes from 0x0F (the two halves of one 0x14-byte record).
  * StgInitA and StgInitB are the names the two initialisers' prototypes use (m7-d16main1: once two views, now one type). */
 typedef struct {
-    s16 f00;        /* 0x00 */
-    s16 f02;        /* 0x02 */
-    u32 f04;        /* 0x04 */
-    u32 f08;        /* 0x08 */
-    u8 fC;          /* 0x0C */
-    s8 fD;          /* 0x0D */
-    u8 fE;          /* 0x0E */
-    u8 fF;          /* 0x0F */
-    s8 f10;         /* 0x10 */
-    u8 f11;         /* 0x11 */
-    u8 f12;         /* 0x12, script-state byte: st1a 8011323C / 8011341C */
+    s16 frame;        /* 0x00 */
+    s16 anim_entry;        /* 0x02 */
+    u32 first_script;        /* 0x04 */
+    u32 second_script;        /* 0x08 */
+    u8 first_value;          /* 0x0C */
+    s8 first_previous;          /* 0x0D */
+    u8 first_index;          /* 0x0E */
+    u8 second_value;          /* 0x0F */
+    s8 second_previous;         /* 0x10 */
+    u8 second_index;         /* 0x11 */
+    u8 shadow_on;         /* 0x12, script-state byte: st1a 8011323C / 8011341C */
     u8 pad13;
 } StgInit;
 STATIC_ASSERT(sizeof(StgInit) == 0x14, stginit_size);
 #ifndef VERSION_PC /* as for StgRec above */
-STATIC_ASSERT(STG_OFF(StgInit, f08) == 0x08, stginit_off_f08);
-STATIC_ASSERT(STG_OFF(StgInit, fC) == 0x0C, stginit_off_fC);
-STATIC_ASSERT(STG_OFF(StgInit, fF) == 0x0F, stginit_off_fF);
-STATIC_ASSERT(STG_OFF(StgInit, f11) == 0x11, stginit_off_f11);
-STATIC_ASSERT(STG_OFF(StgInit, f12) == 0x12, stginit_off_f12);
+STATIC_ASSERT(STG_OFF(StgInit, second_script) == 0x08, stginit_off_f08);
+STATIC_ASSERT(STG_OFF(StgInit, first_value) == 0x0C, stginit_off_fC);
+STATIC_ASSERT(STG_OFF(StgInit, second_value) == 0x0F, stginit_off_fF);
+STATIC_ASSERT(STG_OFF(StgInit, second_index) == 0x11, stginit_off_f11);
+STATIC_ASSERT(STG_OFF(StgInit, shadow_on) == 0x12, stginit_off_f12);
 #endif
 typedef StgInit StgInitA;
 typedef StgInit StgInitB;

@@ -464,7 +464,7 @@ extern u8 St18_vertex5_schedule_12_entries[];
  * StgRec f180 types the first 11; the pad halfword of each is a brightness. */
 typedef struct {
     u8 pad000[0x180];
-    SVECTOR f180[24]; /* 0x180 */
+    SVECTOR vertices[24]; /* 0x180 */
 } StgVertexRec;
 PS1_LAYOUT(StgVertexRec, 0x240);
 
@@ -483,7 +483,7 @@ void Stg_init_vertex_schedule_and_brightness(StgRec *r) {
          * (11-01 named-constant ruling, as st15 func_80101DF8). Not const: const folds it into the loop and breaks the match. */
         u32 bright = 0x4210;
         for (i = 0x17; i >= 0; i--) {
-            ((StgVertexRec *)r)->f180[i].pad = bright; /* PS1-layout */
+            ((StgVertexRec *)r)->vertices[i].pad = bright; /* PS1-layout */
         }
     }
     STG_SET_BYTE_PAIR(r->f0E, r->f0F, 0, 0);
@@ -1111,9 +1111,9 @@ void Pool_defer_classC0_free(u8 *arg0);
 extern s32 St18_four_frame_uv_rows[4][2]; /* four 8-byte rows, next label D_80102814 */
 
 /* Class C0 kind 0x0B owns a complete 0x24-byte pool record. */
-typedef struct { STG_REC_HEAD_PREFIX u8 f0F; s32 f10; StgPos pos; s32 f1C; u32 f20; } St18UvOwned24;
+typedef struct { STG_REC_HEAD_PREFIX u8 f0F; s32 f10; StgPos pos; s32 node_key; u32 f20; } St18UvOwned24;
 PS1_LAYOUT(St18UvOwned24, 0x24);
-STATIC_ASSERT(STG_OFF(St18UvOwned24, f1C) == 0x1C, uv_node_key_offset);
+STATIC_ASSERT(STG_OFF(St18UvOwned24, node_key) == 0x1C, uv_node_key_offset);
 
 /* Steps a stage record's 4x4 counter: tick counts 0..3, then step advances; at step 4 the record is
  * released (Pool_defer_classC0_free). Otherwise it looks up step's table entry and passes it, with the word-2
@@ -1134,14 +1134,14 @@ void St18_play_four_frame_uv_anim_once(ObjHdr *h) {
             return;
         }
     }
-    Stage_node_pair_read(pair.words, rec->f1C, 0, 5);
+    Stage_node_pair_read(pair.words, rec->node_key, 0, 5);
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)pair.words[2]), 0, St18_four_frame_uv_rows[(s8)rec->f0D]);
 }
 
 u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 s32 Stage_hed_find_node(s32 arg0);
 
-typedef struct { u8 kind; u8 pad1; u8 f2; u8 pad3[0x9]; s8 f0C; s8 f0D; u8 pad0E[0xE]; s32 f1C; } StgPoolSlotB; /* PS1-layout, partial: the pool slot's first 0x20 bytes */
+typedef struct { u8 kind; u8 pad1; u8 object_type; u8 pad3[0x9]; s8 frame_tick; s8 frame_index; u8 pad0E[0xE]; s32 node_key; } StgPoolSlotB; /* PS1-layout, partial: the pool slot's first 0x20 bytes */
 PS1_LAYOUT(StgPoolSlotB, 0x20);
 
 /* Take a small-pool slot and initialize it as type 0x0B, kind 1.
@@ -1154,9 +1154,9 @@ void Stg_spawn_type_0B(void) {
     slot = (StgPoolSlotB *)Pool_take_classC0_object();
     if (slot != NULL) {
         slot->kind = 1;
-        slot->f2 = 0xB;
-        slot->f0D = 0;
-        slot->f0C = 0;
-        slot->f1C = Stage_hed_find_node(0xC0000);
+        slot->object_type = 0xB;
+        slot->frame_index = 0;
+        slot->frame_tick = 0;
+        slot->node_key = Stage_hed_find_node(0xC0000);
     }
 }

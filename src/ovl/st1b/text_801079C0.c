@@ -682,7 +682,7 @@ void Flutter_update_talk_actor(ObjHdr *header) {
 /* Initializes the talk flags, actor motion and model state,
  * then starts animation 0 and advances the actor mode. */
 void Flutter_init_talk_actor(StgRec *actor) {
-    ((StgTabRec *)actor->f4E0)->f00 = 2;
+    ((St1bFlutterTab *)actor->f4E0)->f00 = 2;
     actor->f10 = PS1_A(St1b_flutter_talk_actor_reach_box);
     actor->rot_x = 0;
     actor->rot_z = 0;
@@ -694,7 +694,7 @@ void Flutter_init_talk_actor(StgRec *actor) {
     actor->f78 = 0;
     actor->f09 = 0;
     actor->f00 |= 2;
-    ((StgTabRec *)actor->f4E0)->f0A = actor->f56;
+    ((St1bFlutterTab *)actor->f4E0)->f0A = actor->f56;
     Table_lookup_entry_stage((u8 *)actor, 0);
     actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);

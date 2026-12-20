@@ -1844,13 +1844,13 @@ typedef struct {
     u8 pad48[4];
     StgPos32 fix;       /* 0x4C (0x314..0x323); readers: St19_update_linked_part, St19_track_target_and_turn, St19_step_linked_actor_turn, St19_step_paired_actor_parts */
     StgPos target_pos;  /* 0x5C (0x324..0x32B); readers: St19_update_linked_part, St19_track_target_and_turn, St19_step_linked_actor_turn, St19_emit_point_fx_until_flag_52 */
-    u16 f64, f66;
-    s16 f68, f6A;
-    u16 f6C, f6E, f70, f72;
+    u16 part_hp0, part_hp1;
+    s16 point2_pitch, point4_pitch;
+    u16 timer, f6E, f70, f72;
     u8 pad74[8];
-    u16 f7C;
+    u16 volley_timer;
     u8 pad7E[3];
-    u8 f81, f82, f83, f84, f85;
+    u8 aim_phase, f82, volley_step, f84, flags;
     u8 pad86[2];
 } St19PartWork;
 PS1_LAYOUT(St19PartWork, 0x88);
@@ -1893,7 +1893,7 @@ void St19_init_part_record(u8 *record_bytes) {
     part = &((St19PartRec *)record)->part;
     record->f32C = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xC] << 4; /* PS1-layout */
     record->f32E = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xC] << 4; /* PS1-layout */
-    ((St19PartRec *)record)->part.f83 = 0;
+    ((St19PartRec *)record)->part.volley_step = 0;
     ((St19PartRec *)record)->part.f84 = 0; /* Byte +0x34C, separate from +0x34D. */
     STG_SET_HALF_PAIR(record->f2C8.pos.x, record->f2C8.pos.y, 0, 0);
     STG_SET_HALF_PAIR(record->f2C8.pos.z, record->f2C8.pos.w, 0, 0);
@@ -1904,14 +1904,14 @@ void St19_init_part_record(u8 *record_bytes) {
     }
     record->anim_id = 0;
     Actor_anim_select_yaw_pose((u8 *)record, 0, 0);
-    part->f6C = 0x960;
-    part->f7C = 0xB4;
-    part->f81 = 0;
+    part->timer = 0x960;
+    part->volley_timer = 0xB4;
+    part->aim_phase = 0;
     part->f82 = 0;
     part->f6E = 0;
     part->f70 = 0;
     part->f72 = 0;
-    part->f85 = 0;
+    part->flags = 0;
     for (entry = 0; entry < 3; entry++) {
         part->e[entry].f0 = 0;
     }
@@ -1927,21 +1927,21 @@ extern u32 St19_linked_part_turn_phases[];
 /* The record's bytes 0x16 and 0x344..0x34F the handler reads and writes (PS1-layout; the fields are not understood yet). */
 typedef struct {
     u8 pad0[0x16];
-    s16 f16;
+    s16 pos_y;
     u8 pad18[0x32C];
-    u16 f344;
+    u16 volley_timer;
     u8 pad346[3];
-    u8 f349;
+    u8 aim_phase;
     u8 pad34A[1];
-    u8 f34B;
+    u8 volley_step;
     u8 pad34C[0x1];
-    u8 f34D;
+    u8 flags;
     u8 pad34E[0x1];
-    u8 f34F;
+    u8 volleys;
 } St19Rec344;
 PS1_LAYOUT(St19Rec344, 0x350);
-STATIC_ASSERT(STG_OFF(St19Rec344, f349) == 0x349, st19rec344_off_f349);
-STATIC_ASSERT(STG_OFF(St19Rec344, f34D) == 0x34D, st19rec344_off_f34D);
+STATIC_ASSERT(STG_OFF(St19Rec344, aim_phase) == 0x349, st19rec344_off_f349);
+STATIC_ASSERT(STG_OFF(St19Rec344, flags) == 0x34D, st19rec344_off_f34D);
 typedef void St19Rec344Fn(St19Rec344 *);
 
 /* st19's sub-record at 0x2C8 (PS1-layout: offsets from 0x2C8 in the comments): three 8-byte entries from 0x2E8 whose first word is cleared */
@@ -2172,24 +2172,24 @@ void St19_unwind_two_angles_then_mode_2(u8 *p) {
     s16 h332; /* kept as written (formlint: local `h332`: s16 -> s32 gives 6 differing lines, size 148 -> 144 B) */
     St19PartWork *base;
 
-    h330 = ((St19PartRec *)p)->part.f68;
+    h330 = ((St19PartRec *)p)->part.point2_pitch;
     base = &((St19PartRec *)p)->part;
     if (h330 >= 0x801) {
-        ((St19PartRec *)p)->part.f68 = (h330 + 0x20) & 0xFFF;
+        ((St19PartRec *)p)->part.point2_pitch = (h330 + 0x20) & 0xFFF;
     } else {
-        ((St19PartRec *)p)->part.f68 = 0;
+        ((St19PartRec *)p)->part.point2_pitch = 0;
         ((St19PartRec *)p)->part.f82 = ((St19PartRec *)p)->part.f82 | 1;
     }
-    h332 = base->f6A;
+    h332 = base->point4_pitch;
     if (h332 >= 0x801) {
-        base->f6A = (h332 + 0x20) & 0xFFF;
+        base->point4_pitch = (h332 + 0x20) & 0xFFF;
     } else {
-        base->f6A = 0;
+        base->point4_pitch = 0;
         base->f82 = base->f82 | 2;
     }
     if (base->f82 == 3) {
         base->f82 = 0;
-        base->f81 = 2;
+        base->aim_phase = 2;
     }
 }
 
@@ -2210,10 +2210,10 @@ void St19_track_target_and_turn(u8 *owner_bytes) {
     Position_add_rotated_offset((s16 *)saved_position, (s32 *)&((St19PartRec *)owner)->part.fix, target->f56, 0xC00, 0, 0);
     turn = Bearing_step_yaw((SVECTOR *)&owner->pos, (SVECTOR *)saved_position, owner->f56, 0x20);
     if (turn == 0 && target->f09 != 5) {
-        ((St19Rec344 *)owner)->f349 = 0;
+        ((St19Rec344 *)owner)->aim_phase = 0;
         owner->f0D = 0;
         owner->state = 0;
-        ((St19Rec344 *)owner)->f34D &= 0xF7;
+        ((St19Rec344 *)owner)->flags &= 0xF7;
         return;
     }
     owner->f56 = (owner->f56 + turn) & 0xFFF;
@@ -2226,16 +2226,16 @@ void St19_track_target_and_turn(u8 *owner_bytes) {
 void St19_countdown_then_wait_player_not_below(St19Rec344 *r) {
     u32 count;
 
-    count = r->f344;
+    count = r->volley_timer;
     if (count != 0) {
-        r->f344 = count - 1;
+        r->volley_timer = count - 1;
         return;
     }
-    if (D_800B51C6[0] <= r->f16) {
-        r->f344 = 0;
-        r->f34B = 1;
-        r->f34F = 0;
-        r->f34D = r->f34D | 2;
+    if (D_800B51C6[0] <= r->pos_y) {
+        r->volley_timer = 0;
+        r->volley_step = 1;
+        r->volleys = 0;
+        r->flags = r->flags | 2;
     }
 }
 
@@ -2253,7 +2253,7 @@ typedef struct {
     u8 pad68[0x14];
     u16 timer;      /* 0x7C: frames to the next volley */
     u8 pad7E[5];
-    u8 f83;         /* 0x83 */
+    u8 volley_step;         /* 0x83 */
     u8 pad84[3];
     u8 volleys;     /* 0x87 */
 } StgSt19Sub;
@@ -2279,7 +2279,7 @@ void St19_step_paired_shot_volley(St19Rec344 *obj) {
     VECTOR offset; /* Offset_rotate_y writes all four words */
     StgSt19Sub *work = (StgSt19Sub *)((u8 *)rec + 0x2C8); /* PS1-layout */
     StgRec *shot;
-    u32 slot = obj->f34F;
+    u32 slot = obj->volleys;
     s8 row; /* narrow like the original: the table index is scaled by (row << 24) >> 21 */
     s8 side; /* narrow like the original's byte counter (sll/sra 24 on every use) */
     s32 point;
@@ -2339,7 +2339,7 @@ void St19_step_paired_shot_volley(St19Rec344 *obj) {
     work->timer = work->timer - 1;
     if (work->volleys == 0xC) {
         work->timer = 0xB4;
-        work->f83 = 0;
+        work->volley_step = 0;
     }
 }
 
@@ -2745,13 +2745,13 @@ typedef struct {
     s16 muzzle_angles[2];
     u16 f6C[2];
     s16 shot_counts[2];
-    u16 f74;
+    u16 respawn_ticks;
     u8 f76[5];
     u8 flags;
     s8 fire_delay;
     u8 fire_step;
     s8 side;
-    u8 f7F;
+    u8 waypoint_index;
     u8 direction;
     u8 direction_timer;
     u8 direction_mode;
@@ -2851,7 +2851,7 @@ void St19_init_eight_point_actor(u8 *h) {
     sub->side = 0; /* PS1-layout */
     sub->direction_mode = 0; /* PS1-layout */
     *(volatile u16 *)&sub->f6C[1] = 0; /* PS1-layout */
-    sub->f7F = 0; /* PS1-layout */
+    sub->waypoint_index = 0; /* PS1-layout */
     sub->grp[0].f0 = 0; /* PS1-layout */
     sub->grp[1].f0 = 0; /* PS1-layout */
     sub->grp[2].f0 = 0; /* PS1-layout */
@@ -2860,7 +2860,7 @@ void St19_init_eight_point_actor(u8 *h) {
     sub->state_words[2] = 0; /* PS1-layout */
     sub->state_words[0] = 0;
     sub->state_words[1] = 0; /* PS1-layout */
-    sub->f74 = 0; /* PS1-layout */
+    sub->respawn_ticks = 0; /* PS1-layout */
     sub->f6C[1] = 0x68; /* PS1-layout */
     Hud_row_take((u8 *)r, 0, 0, 0x60, 0x2C786060);
 }
@@ -2881,13 +2881,13 @@ typedef struct {
     u8 pad24[8];
     struct { s32 f0; s32 f4; } grp[4]; /* 0x2C, 0x34, 0x3C, 0x44: 8-byte groups handed to Nearobj_append_single */
     u8 pad4C[0x1C];
-    s16 f68;        /* 0x68 (0x350) */
-    s16 f6A;        /* 0x6A (0x352) */
+    s16 muzzle_angles0;        /* 0x68 (0x350) */
+    s16 muzzle_angles1;        /* 0x6A (0x352) */
     u8 pad6C[4];
-    s16 f70;        /* 0x70 (0x358) */
-    s16 f72;        /* 0x72 (0x35A) */
+    s16 muzzle_hp0;        /* 0x70 (0x358) */
+    s16 muzzle_hp1;        /* 0x72 (0x35A) */
     u8 pad74[7];
-    u8 f7B;         /* 0x7B (0x363), flags */
+    u8 flags;         /* 0x7B (0x363), flags */
 } St19Sub2E8;
 
 s32 Sound_queue_command_at(s32, StgPos *);
@@ -2918,8 +2918,8 @@ void St19_update_eight_point_actor(u8 *record) {
             PS1_FN(StgFn, St19_eight_point_muzzle_handlers[((St19MuzzleRec *)actor)->muzzle.fire_step])(actor);
         }
         Actor_anim_step_pose(actor);
-        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x14A)) = contact->f68;
-        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x162)) = *(u16 *)&contact->f6A; /* read as a u16: a plain s16 read lets the scheduler hoist this load above the first store */
+        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x14A)) = contact->muzzle_angles0;
+        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x162)) = *(u16 *)&contact->muzzle_angles1; /* read as a u16: a plain s16 read lets the scheduler hoist this load above the first store */
         Actor_pose_build_yaw((u8 *)actor);
         contact->pos = *(StgPos *)&actor->f180[0];
         contact->pos.y += 0x40;
@@ -2947,19 +2947,19 @@ void St19_update_eight_point_actor(u8 *record) {
         contact->fix[1] = (u32)(s32)contact->pos.y << 16;
         Position_add_rotated_offset((s16 *)&contact->pos, contact->fix, (u16)actor->f56 & 0xFFF, 0x2C0, 0, 0);
         Nearobj_append_single((u8 *)&contact->pos, 0xA3, 0, 0x8000, actor->f01, (u8 *)&contact->grp[3], (s8)actor->f73 | 0x05080000, 0, 0x80);
-        if (contact->f70 > 0) {
+        if (contact->muzzle_hp0 > 0) {
             contact->pos = *(StgPos *)&actor->f180[4];
             contact->pos.y -= 0x20;
             Nearobj_append_single((u8 *)&contact->pos, 0x24, 0, 0x8000, actor->f01, (u8 *)&contact->grp[1], (s8)actor->f73 | 0x04080000, 0, 0);
         }
-        if (contact->f72 > 0) {
+        if (contact->muzzle_hp1 > 0) {
             contact->pos = *(StgPos *)&actor->f180[7];
             contact->pos.y -= 0x20;
             Nearobj_append_single((u8 *)&contact->pos, 0x24, 0, 0x8000, actor->f01, (u8 *)&contact->grp[2], (s8)actor->f73 | 0x04080000, 0, 0);
         }
-        if ((u8)actor->fA6 & 1 || (contact->f7B & 1)) {
-            flags = contact->f7B;
-            contact->f7B = flags & 0xFD;
+        if ((u8)actor->fA6 & 1 || (contact->flags & 1)) {
+            flags = contact->flags;
+            contact->flags = flags & 0xFD;
             if (flags & 1) {
                 if (D_800A395F == 0) {
                     Camera_set_shake_from_distance(0xF, 0x7D0, 0x1388, (s16 *)&actor->pos);
@@ -2968,10 +2968,10 @@ void St19_update_eight_point_actor(u8 *record) {
                 Sound_queue_command_at(0x1B0, &actor->pos);
                 Camera_set_shake_from_distance(0xF, 0x7D0, 0x1388, (s16 *)&actor->pos);
             }
-            contact->f7B |= 1;
+            contact->flags |= 1;
         }
         if ((u8)actor->fA6 & 4) {
-            contact->f7B = (contact->f7B & 0xFE) | 2;
+            contact->flags = (contact->flags & 0xFE) | 2;
         }
     } else {
         Actor_anim_step_pose(actor);
@@ -3306,8 +3306,8 @@ void St19_walk_and_snap_to_waypoint(StgRec *r) {
 
     if (((St19MuzzleRec *)r)->muzzle.flags & 2) {
         Actor_move_by_heading((u8 *)r, r->vel_x, 0, 0);
-        r->f30C = *(u16 *)(St19_waypoint_x + (((St19MuzzleRec *)r)->muzzle.f7F << 2));
-        tz = *(u16 *)(St19_waypoint_z + (((St19MuzzleRec *)r)->muzzle.f7F << 2));
+        r->f30C = *(u16 *)(St19_waypoint_x + (((St19MuzzleRec *)r)->muzzle.waypoint_index << 2));
+        tz = *(u16 *)(St19_waypoint_z + (((St19MuzzleRec *)r)->muzzle.waypoint_index << 2));
         r->f30E = ((StgMove *)r)->pos.y;
         r->f310 = tz;
         if (((St19MuzzleRec *)r)->muzzle.flags & 8) {
@@ -3318,10 +3318,10 @@ void St19_walk_and_snap_to_waypoint(StgRec *r) {
         val = Math_distance_3s16_rec((u8 *)&r->pos, (u8 *)&((St19MuzzleRec *)r)->muzzle.bounds);
         r->f344 = val;
         if ((*(s32 *)((u8 *)r + 0x348) - val) < 0) { /* PS1-layout: word +0x348 */
-            tx = *(u16 *)(St19_waypoint_x + (((St19MuzzleRec *)r)->muzzle.f7F << 2));
+            tx = *(u16 *)(St19_waypoint_x + (((St19MuzzleRec *)r)->muzzle.waypoint_index << 2));
             ((StgMove *)r)->pos.x = tx;
             n = r->f09;
-            tw = *(u16 *)(St19_waypoint_z + (((St19MuzzleRec *)r)->muzzle.f7F << 2));
+            tw = *(u16 *)(St19_waypoint_z + (((St19MuzzleRec *)r)->muzzle.waypoint_index << 2));
             r->f09 = n + 1;
             ((StgMove *)r)->pos.z = tw;
         }
@@ -3361,8 +3361,8 @@ void St19_step_turn_to_waypoint(StgRec *r) {
     u32 tz; /* the 0x310 value is read before the 0x30E store (needed for the match) */
 
     if (((St19MuzzleRec *)r)->muzzle.flags & 4) {
-        r->f30C = *(u16 *)(St19_waypoint_x + ((u32)((St19MuzzleRec *)r)->muzzle.f7F << 2));
-        tz = *(u16 *)(St19_waypoint_z + ((u32)((St19MuzzleRec *)r)->muzzle.f7F << 2));
+        r->f30C = *(u16 *)(St19_waypoint_x + ((u32)((St19MuzzleRec *)r)->muzzle.waypoint_index << 2));
+        tz = *(u16 *)(St19_waypoint_z + ((u32)((St19MuzzleRec *)r)->muzzle.waypoint_index << 2));
         r->f30E = ((StgMove *)r)->pos.y;
         r->f310 = tz;
         turn = Bearing_step_yaw((SVECTOR *)&r->pos, &((St19MuzzleRec *)r)->muzzle.bounds, r->f56, ((St19MuzzleRec *)r)->muzzle.direction);
@@ -3485,7 +3485,7 @@ void St19_respawn_breakaway_pieces(StgRec *r) {
                     fx->f20 = e->pos.z;
                 }
             }
-            sub->f74 = 0xB4;
+            sub->respawn_ticks = 0xB4;
             return;
         }
         r->f35C = r->f35C - 1;
@@ -3889,11 +3889,11 @@ typedef struct {
     StgPos spawnPos; /* 0x00, the record's pos at init */
     s16 f8;         /* 0x08 (StgRec f350) */
     u16 fA;         /* 0x0A */
-    u32 fC;         /* 0x0C (StgRec f354), address of an entry of St19_proximity_script_rows */
-    u32 f10;        /* 0x10 (StgRec 0x358), address of D_80117BF6 */
-    u8 f14;         /* 0x14 (StgRec f35C) */
-    u8 f15;         /* 0x15 */
-    s16 f16;        /* 0x16 (StgRec f35E) */
+    u32 script_table;         /* 0x0C (StgRec f354), address of an entry of St19_proximity_script_rows */
+    u32 script_cur;        /* 0x10 (StgRec 0x358), address of D_80117BF6 */
+    u8 flags;         /* 0x14 (StgRec f35C) */
+    u8 hasFx;         /* 0x15 */
+    s16 timer;        /* 0x16 (StgRec f35E) */
     s16 f18;        /* 0x18 (StgRec f360) */
     s16 f1A;        /* 0x1A (StgRec f362) */
     u8 pad1C[0x18];
@@ -3915,15 +3915,15 @@ void St19_init_proximity_actor(StgRec *rec) {
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
-    sub->f14 = 0;
-    sub->f16 = 0;
+    sub->flags = 0;
+    sub->timer = 0;
     STG_SET_HALF_PAIR(sub->f18, sub->f1A, 0, 0);
-    sub->f15 = 1;
+    sub->hasFx = 1;
     STG_SET_HALF_PAIR(sub->f34, sub->f36, 0, 0x480);
     sub->f40 = 0;
     sub->f44 = 0;
-    sub->f10 = PS1_A(D_80117BF6);
-    sub->fC = PS1_A(St19_proximity_script_rows + rec->f03 * 0x38);
+    sub->script_cur = PS1_A(D_80117BF6);
+    sub->script_table = PS1_A(St19_proximity_script_rows + rec->f03 * 0x38);
     if (D_800C1B88.active != 0 && (D_800C1B88.word & 0xFFFF00) == 0x31900) {
         D_8011F494 = 1;
     }

@@ -128,3 +128,21 @@ that the trigger scan reads.
 ## m7-gname12 r1
 
 Renamed all 9 code-referenced overlay-own `D_801` globals in `src/ovl/st1b/` (`include/ovl/st1b_decls.h`, `text_801022D4.c`, `text_80106F04.c`, `text_801079C0.c`, `text_80109988.c`, `text_8010A528.c`, and `src/pc/functest/st1b_Stg_near_actor_init.c`) via `tools/rename.py data`, reusing sibling overlay stems (`st03`, `st05`, `st0b`, `st0c`, `st0d`, `st10`, `st12`, `st13`, `st19`) for shared-family reach boxes, collision bounds and circle scale. Six comment-only `D_801` mentions (`D_8010C560`, `D_8010D12C`, `D_8010D150`, `D_8010D174`, `D_8010D198`, `D_8010D1BC`) were left untouched.
+
+## m7-frenb1 r1 (row P1)
+
+Field rename batch 1, row P1 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 1 member(s) of `TitleCtl` renamed with the NAMEABLE map only (sites from a scoped `tools/rename.py field --dry-run` per type copy at 56f6c227be). Retype (plan 2 row P1, decided YES): TitleCtl, StgHdlRec, StgStepHdl and StgOwnerRec become typedefs of SceneRec, now in include/scenerec.h; SceneRec's f24/f28[15] become u32 slots[16] (Scene_slot_actors); TitleCtl obj/f28/f2C/obj2/f34..f50/f60 and StgHdlRec link30 are slots[N], TitleCtl cb is fA4, StgHdlRec countdown is f0C, StgStepHdl f04 is state, StgOwnerRec f7/f8/f9 are f07/f08/f09; st17's byte write to SceneRec's old word f04 (byte 3) is f07. Member renames forced by the merge, not counted as renames. No PS1 byte changes.
+
+## m7-frenb1 r1 (row P2)
+
+Retype row P2 of `.team/m7-renameplan2-r1-report.md` (the StgTabRec split): `St1bFlutterTab` for src/ovl/st1b/text_801079C0.c:685, :697 (the flutter talk actor). StgTabRec stays the script-pair cursor view. Members keep their offset names; the St19Ent names for the script-pair view (+8) are not in this commit. No PS1 byte changes.
+
+## m7-frenb2 r1 (row hFADE)
+
+Field rename batch 2, row hFADE of the approved plans (`.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 6 member(s) of `St1bFade`, `St1bRoute` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at f862e5fa6e; name rows in `docs/naming/st1b.md`). No PS1 byte changes.
+
+## m7-frenb2 r1 (carried, row hFADE)
+
+renameplan2 review P3 #2 (from hdr3:215): the comments of `Stg_tile_cube_flatten` and `Stg_tile_cube_restore` called the bytes at
+1, 3, 5 and 7 of each 0xC-byte row "colour bytes"; they are the v bytes of the UV rows (`St1bFade.uv_rows`) that the `*_v_offsets` tables
+shift. Comments corrected; no code change.

@@ -150,8 +150,8 @@ void St06_step_timed_motion_actor(ObjHdr *h) {
         }
         if (((StgRec *)h)->f08 != 4) {
             if ((grp->f04 & 0x100) != 0) {
-                grp->f38 = (grp->f38 + ((StgSub328 *)grp)->f3D * 0x28) & 0xFFF;
-                grp->f3A = (grp->f3A - ((StgSub328 *)grp)->f3D * 0x28) & 0xFFF;
+                grp->f38 = (grp->f38 + ((StgSub328 *)grp)->turn_dir * 0x28) & 0xFFF;
+                grp->f3A = (grp->f3A - ((StgSub328 *)grp)->turn_dir * 0x28) & 0xFFF;
             } else {
                 /* matching: f44 is reread for each sum; caching it in a local changes 26 lines and grows the function from 520 to 524 bytes */
                 grp->f38 = (grp->f38 + ((s16)*(u16 *)&((StgRec *)h)->vel_x >> 1)) & 0xFFF;
@@ -386,9 +386,9 @@ void Stg_step_bounded_turning_move(StgRec *actor) {
     } else {
         actor->f332 = actor->f332 - 1;
     }
-    if (move_state->f08 != 0) {
-        move_state->f08 = move_state->f08 - 1;
-        actor->f56 = (actor->f56 + move_state->f3D * 4) & 0xFFF;
+    if (move_state->timer != 0) {
+        move_state->timer = move_state->timer - 1;
+        actor->f56 = (actor->f56 + move_state->turn_dir * 4) & 0xFFF;
         if (actor->f03 == 0) {
             actor->vel_x = 0x100;
         } else {
@@ -398,20 +398,20 @@ void Stg_step_bounded_turning_move(StgRec *actor) {
         hit_word = Contact_probe_actor((u8 *)actor);
         if (hit_word != 0 && (tile_row = Stage_idx_hit_mask_hp(hit_word)) > 0) {
             finished = 1;
-            move_state->f04 |= 0x200;
+            move_state->flags |= 0x200;
         } else if (hit_word != 0 && tile_row == -1) {
             finished = 1;
-            move_state->f04 |= 0x1000;
+            move_state->flags |= 0x1000;
         } else if ((u16)(actor->pos.x + 0x275F) >= 0x52C0) {
             finished = 1;
-            move_state->f04 |= 0x1000;
+            move_state->flags |= 0x1000;
         } else if ((u16)(actor->pos.x + 0x1BFF) < 0x1000 && actor->pos.z >= 0xF61) {
             finished = 1;
-            move_state->f04 |= 0x1000;
+            move_state->flags |= 0x1000;
         } else if ((u16)(actor->pos.x + 0x275F) < 0xB60 && actor->pos.z >= 0x401 && actor->pos.z - actor->pos.x >= 0x2B61) {
             finished = 1;
-            move_state->f04 |= 0x1000;
-        } else if (move_state->f04 & 0x80) {
+            move_state->flags |= 0x1000;
+        } else if (move_state->flags & 0x80) {
             probe = actor->pos;
             if ((u16)(actor->f56 - 0x400) >= 0x800) {
                 probe.z = probe.z - 0x6C;
@@ -422,7 +422,7 @@ void Stg_step_bounded_turning_move(StgRec *actor) {
             /* matching form: the absolute value of the height difference is spelled out as a ?: so the two sign branches stay */
             if ((floor_z - ((StgMove *)actor)->pos2.y < 0 ? -(floor_z - ((StgMove *)actor)->pos2.y) : floor_z - ((StgMove *)actor)->pos2.y) > 0) {
                 finished = 1;
-                move_state->f04 |= 0x1000;
+                move_state->flags |= 0x1000;
             } else {
                 probe = actor->pos;
                 if ((u16)actor->f56 < 0x800) {
@@ -434,7 +434,7 @@ void Stg_step_bounded_turning_move(StgRec *actor) {
                 /* matching form: absolute value spelled out as a ?: (see above) */
                 if ((floor_x - ((StgMove *)actor)->pos2.y < 0 ? -(floor_x - ((StgMove *)actor)->pos2.y) : floor_x - ((StgMove *)actor)->pos2.y) > 0) {
                     finished = 1;
-                    move_state->f04 |= 0x1000;
+                    move_state->flags |= 0x1000;
                 } else if (finished == 0) { /* matching form: always true here, the original tests the flag again */
                     floor_y = floor_z;
                     if (floor_y > floor_x) {
@@ -447,15 +447,15 @@ void Stg_step_bounded_turning_move(StgRec *actor) {
         }
     } else {
         actor->vel_x = 0;
-        move_state->f04 |= 1;
+        move_state->flags |= 1;
     }
     if (finished != 0) {
-        ((St06Hit328 *)move_state)->f0A = 0;
+        ((St06Hit328 *)move_state)->step_count = 0;
         ((StgMove *)actor)->pos = ((StgMove *)actor)->pos2;
         ((StgMove *)actor)->fix = ((StgMove *)actor)->fix2;
         actor->vel_x = 0;
         actor->anim_id = 0;
-        move_state->f04 = (move_state->f04 & 0xFFBF) | 1;
+        move_state->flags = (move_state->flags & 0xFFBF) | 1;
     }
 }
 
@@ -467,7 +467,7 @@ void St06_step_timed_turn(StgRec *r) {
     if (r->f330 != 0) {
         r->f330 = r->f330 - 1;
         r->vel_x = 0;
-        r->f56 = (r->f56 + (((StgSub328 *)&((StgDamageRec *)r)->group)->f3D * 0x10)) & 0xFFF;
+        r->f56 = (r->f56 + (((StgSub328 *)&((StgDamageRec *)r)->group)->turn_dir * 0x10)) & 0xFFF;
         return;
     }
     r->f32C |= 0x41;
@@ -525,13 +525,13 @@ void Stg_step_city_hall_terrain_probe(StgRec *obj) {
                             Stage_idx_damage_hit_mask(hit_word, 5);
                             if (tile_row != 0) {
                                 spark_pos = (StgPos *)&obj->f180[2];
-                                if (!(hit_state->f0A & 1)) {
+                                if (!(hit_state->step_count & 1)) {
                                     spark_pos = (StgPos *)&obj->f180[4];
                                 }
                                 Stg_fx_spawn_kind5_at_point(spark_pos);
                                 if (tile_row >= 6) {
-                                    if ((s16)hit_state->f0A == 9) {
-                                        hit_state->f04 |= 0x400;
+                                    if ((s16)hit_state->step_count == 9) {
+                                        hit_state->flags |= 0x400;
                                     }
                                 } else {
                                     finished = 1;
