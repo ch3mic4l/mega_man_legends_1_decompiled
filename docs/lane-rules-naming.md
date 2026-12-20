@@ -1,5 +1,9 @@
 # Lane rules: naming (renames, the naming pass, name rows, claims for renames)
 
+**Strict renaming only (user 2026-12-19, [P20c] in `docs/lane-rules-promotion.md`):** naming work changes identifiers and comments
+only: no retype, struct split/merge, width/layout change, include swap or expression change, even if a plan row asks. List such items
+as "Deferred (not naming)" for the user. Pure renames re-key FAKEMATCH/lint baselines without the per-body proof ([P20b]).
+
 Read by a task that renames, names or writes name rows (index: `docs/lane-rules-functions.md`). `CLAUDE.md` and "Coder rules" in
 `docs/lane-rules.md` still apply; a task that also edits game C reads `docs/lane-rules-promotion.md` too. Each rule is tagged `[ID]`; its
 reason, date and full old wording are under `### ID` in `docs/lane-rules-history.md` (not read by tasks; where a line here is unclear,
