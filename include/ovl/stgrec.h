@@ -1256,26 +1256,26 @@ STATIC_ASSERT(sizeof(StgRec89) == 0x8A, stgrec89_size);
  * the three bytes from 0x0C, the other the word to +8 and the bytes from 0x0F (the two halves of one 0x14-byte record).
  * StgInitA and StgInitB are the names the two initialisers' prototypes use (m7-d16main1: once two views, now one type). */
 typedef struct {
-    s16 f00;        /* 0x00 */
-    s16 f02;        /* 0x02 */
-    u32 f04;        /* 0x04 */
-    u32 f08;        /* 0x08 */
-    u8 fC;          /* 0x0C */
-    s8 fD;          /* 0x0D */
-    u8 fE;          /* 0x0E */
-    u8 fF;          /* 0x0F */
-    s8 f10;         /* 0x10 */
-    u8 f11;         /* 0x11 */
-    u8 f12;         /* 0x12, script-state byte: st1a 8011323C / 8011341C */
+    s16 frame;        /* 0x00 */
+    s16 anim_entry;        /* 0x02 */
+    u32 first_script;        /* 0x04 */
+    u32 second_script;        /* 0x08 */
+    u8 first_value;          /* 0x0C */
+    s8 first_previous;          /* 0x0D */
+    u8 first_index;          /* 0x0E */
+    u8 second_value;          /* 0x0F */
+    s8 second_previous;         /* 0x10 */
+    u8 second_index;         /* 0x11 */
+    u8 shadow_on;         /* 0x12, script-state byte: st1a 8011323C / 8011341C */
     u8 pad13;
 } StgInit;
 STATIC_ASSERT(sizeof(StgInit) == 0x14, stginit_size);
 #ifndef VERSION_PC /* as for StgRec above */
-STATIC_ASSERT(STG_OFF(StgInit, f08) == 0x08, stginit_off_f08);
-STATIC_ASSERT(STG_OFF(StgInit, fC) == 0x0C, stginit_off_fC);
-STATIC_ASSERT(STG_OFF(StgInit, fF) == 0x0F, stginit_off_fF);
-STATIC_ASSERT(STG_OFF(StgInit, f11) == 0x11, stginit_off_f11);
-STATIC_ASSERT(STG_OFF(StgInit, f12) == 0x12, stginit_off_f12);
+STATIC_ASSERT(STG_OFF(StgInit, second_script) == 0x08, stginit_off_f08);
+STATIC_ASSERT(STG_OFF(StgInit, first_value) == 0x0C, stginit_off_fC);
+STATIC_ASSERT(STG_OFF(StgInit, second_value) == 0x0F, stginit_off_fF);
+STATIC_ASSERT(STG_OFF(StgInit, second_index) == 0x11, stginit_off_f11);
+STATIC_ASSERT(STG_OFF(StgInit, shadow_on) == 0x12, stginit_off_f12);
 #endif
 typedef StgInit StgInitA;
 typedef StgInit StgInitB;

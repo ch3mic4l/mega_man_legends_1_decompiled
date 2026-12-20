@@ -2782,11 +2782,11 @@ void MainGate_step_two_cursor_scene_actor(ObjHdr *header) {
     PS1_FN(StgFnArgs, St1a_two_cursor_scene_actor_states[actor->f08])(actor, D_800C4C48, cursors);
     St1a_step_model_row_script_pair_rows_04_06(actor, (u8 *)cursors);
     if ((u8)actor->anim_id != actor->prev_anim_id) {
-        Actor_anim_select_yaw_pose((u8 *)actor, (u8)actor->anim_id, ((StgInit *)&actor->sub)->f02);
+        Actor_anim_select_yaw_pose((u8 *)actor, (u8)actor->anim_id, ((StgInit *)&actor->sub)->anim_entry);
     } else {
         Actor_anim_tick_b(actor);
     }
-    if ((cursors->f12 != 0) && (actor->f00 & 2)) {
+    if ((cursors->shadow_on != 0) && (actor->f00 & 2)) {
         Shadow_queue_actor((u8 *)actor, 0x26, 0x200, 0);
     }
 }
@@ -2803,9 +2803,9 @@ void MainGate_init_two_cursor_scene_actor(StgRec *actor, void *unused_scene, voi
     actor->anim_id = 0;
     actor->prev_anim_id = 0xFF;
     /* Matching form: offset 2 is cleared before offset 0 (the reverse order changes two listing lines). */
-    work->f02 = 0;
-    work->f00 = 0;
-    work->f12 = 1;
+    work->anim_entry = 0;
+    work->frame = 0;
+    work->shadow_on = 1;
     Stg_start_first_script_cursor(actor, cursors, 1);
     Stg_start_second_script_cursor(actor, (StgInitB *)cursors, 1);
     actor->f0C = 0;
@@ -2826,7 +2826,7 @@ void MainGate_cue_two_cursor_scene_actor(StgRec *obj, void *scene, void *cursors
     case 0:
         if ((((StgRec *)scene)->f09 == 2) && (((StgRec *)scene)->f10 == 0x14)) {
             obj->anim_id = 1;
-            ((StgInit *)cursors)->f02 = 0;
+            ((StgInit *)cursors)->anim_entry = 0;
             obj->f09 += 1;
         }
         break;
@@ -2835,7 +2835,7 @@ void MainGate_cue_two_cursor_scene_actor(StgRec *obj, void *scene, void *cursors
             switch (((StgRec *)scene)->f10) {
             case 0x10E:
                 obj->anim_id = 2;
-                ((StgInit *)cursors)->f02 = 0;
+                ((StgInit *)cursors)->anim_entry = 0;
                 break;
             case 0xF0:
             case 0x140:
@@ -2875,7 +2875,7 @@ void MainGate_cue_two_cursor_scene_actor(StgRec *obj, void *scene, void *cursors
         } else if (((StgRec *)scene)->f09 == 9) {
             if (((StgRec *)scene)->f10 == 1) {
                 obj->anim_id = 3;
-                ((StgInit *)cursors)->f02 = 0;
+                ((StgInit *)cursors)->anim_entry = 0;
                 Stg_start_second_script_cursor(obj, cursors, 2);
                 obj->f09 += 1;
             }
@@ -2965,7 +2965,7 @@ void MainGate_cue_two_cursor_scene_actor(StgRec *obj, void *scene, void *cursors
                 break;
             case 40:
                 obj->f00 &= 0xFD;
-                ((StgInit *)cursors)->f12 = 0;
+                ((StgInit *)cursors)->shadow_on = 0;
                 MainGate_spawn_kind_5_effect_at_offset(obj);
                 obj->f0C += 1;
                 break;
@@ -2983,19 +2983,19 @@ void MainGate_cue_two_cursor_scene_actor(StgRec *obj, void *scene, void *cursors
 /* Clears cursor fE and fC, sets fD = -1 and f04 = St1a_first_script_cursor_scripts[index]. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor(void *unused, StgInitA *cursor, s32 index) {
-    cursor->fE = 0;
-    cursor->fC = 0;
-    cursor->fD = -1;
-    cursor->f04 = St1a_first_script_cursor_scripts[index];
+    cursor->first_index = 0;
+    cursor->first_value = 0;
+    cursor->first_previous = -1;
+    cursor->first_script = St1a_first_script_cursor_scripts[index];
 }
 
 /* Clears cursor f11 and fF, sets f10 = -1 and f08 = St1a_second_script_cursor_scripts[index]. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor(void *unused, StgInitB *cursor, s32 index) {
-    cursor->f11 = 0;
-    cursor->fF = 0;
-    cursor->f10 = -1;
-    cursor->f08 = St1a_second_script_cursor_scripts[index];
+    cursor->second_index = 0;
+    cursor->second_value = 0;
+    cursor->second_previous = -1;
+    cursor->second_script = St1a_second_script_cursor_scripts[index];
 }
 
 /* Two scrolling-text cursors in one block (PS1-layout): the address of a byte string at +4 and +8, the byte last read at +0xC and +0xF,
@@ -3642,7 +3642,7 @@ void MainGate_step_actor_intro_cues(StgRec *actor, void *scene_record, void *cur
 
     switch (actor->f09) {
     case 0:
-        ((StgInit *)cursors)->f12 = 0;
+        ((StgInit *)cursors)->shadow_on = 0;
         Stg_start_first_script_cursor_b(actor, cursors, 0);
         Stg_start_second_script_cursor_b(actor, cursors, 0);
         MainGate_step_player_script_cursors((u8 *)actor, cursors);
@@ -3687,17 +3687,17 @@ void MainGate_step_actor_intro_cues(StgRec *actor, void *scene_record, void *cur
             actor->anim_id = 0x10;
             actor->f78 = 0;
             actor->prev_anim_id = 0xFF;
-            ((StgInit *)cursors)->f02 = 0;
+            ((StgInit *)cursors)->anim_entry = 0;
             Stg_start_first_script_cursor_b(actor, cursors, 1);
             Stg_start_second_script_cursor_b(actor, cursors, 0);
             Stg_step_model_row_script_pair_7E((u8 *)actor, cursors);
-            ((StgInit *)cursors)->f12 = 1;
+            ((StgInit *)cursors)->shadow_on = 1;
             actor->f09 = 0;
             actor->state = 0;
             actor->f0B = 0;
             actor->f08 += 1;
             /* lbu at 80113420: removing the u8 value cast changes 1 line. */
-            Actor_anim_select_yaw_pose((u8 *)actor, (u8)actor->anim_id, ((StgInit *)cursors)->f02);
+            Actor_anim_select_yaw_pose((u8 *)actor, (u8)actor->anim_id, ((StgInit *)cursors)->anim_entry);
         }
         return;
     }

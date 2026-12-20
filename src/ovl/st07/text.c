@@ -2135,14 +2135,14 @@ extern u8 D_800C4C51;
  * scripts (u32, followed with PS1_P) and, per script, the index into it, the value at that index and the value kept from the last step
  * (Stg_step_byte_scripts); the kept values start at -1. */
 typedef struct {
-    u32 f0;  /* 0x00 */
-    u32 f4;  /* 0x04 */
-    u8 f8;   /* 0x08 */
-    s8 f9;   /* 0x09 */
-    s8 fA;   /* 0x0A */
-    u8 fB;   /* 0x0B */
-    s8 fC;   /* 0x0C */
-    s8 fD;   /* 0x0D */
+    u32 first_script;  /* 0x00 */
+    u32 second_script;  /* 0x04 */
+    u8 first_value;   /* 0x08 */
+    s8 first_previous;   /* 0x09 */
+    s8 first_index;   /* 0x0A */
+    u8 second_value;   /* 0x0B */
+    s8 second_previous;   /* 0x0C */
+    s8 second_index;   /* 0x0D */
 } StgSeq;
 void Stg_reset_byte_scripts(StgRec *, StgSeq *, s32);
 void Stg_step_byte_scripts(StgRec *, StgSeq *);
@@ -2208,14 +2208,14 @@ extern u32 St07_actor_byte_scripts_10_11[], St07_actor_byte_scripts_12_13[]; /* 
 /* Resets both StgSeq script indices and previous values, selecting the two script addresses by n; actor
  * argument is unused. */
 void Stg_reset_byte_scripts(StgRec *a, StgSeq *q, s32 n) {
-    q->fA = 0;
-    q->f8 = 0;
-    q->fD = 0;
-    q->fB = 0;
-    q->fC = -1;
-    q->f9 = -1;
-    q->f0 = St07_actor_byte_scripts_10_11[n];
-    q->f4 = St07_actor_byte_scripts_12_13[n];
+    q->first_index = 0;
+    q->first_value = 0;
+    q->second_index = 0;
+    q->second_value = 0;
+    q->second_previous = -1;
+    q->first_previous = -1;
+    q->first_script = St07_actor_byte_scripts_10_11[n];
+    q->second_script = St07_actor_byte_scripts_12_13[n];
 }
 
 /* Steps the two scripts of the sub-record q (see Stg_reset_byte_scripts) once for the actor a: for each script the index (+0xA / +0xD) advances by
@@ -2227,32 +2227,32 @@ void Stg_reset_byte_scripts(StgRec *a, StgSeq *q, s32 n) {
 void Stg_step_byte_scripts(StgRec *a, StgSeq *q) {
     s8 t; /* NEEDED: s32 gives 19 differing lines, 328 -> 320 B. */
 
-    t = ((s8 *)PS1_P(u8, q->f0))[q->fA + 1]; /* NEEDED: caching q->f0 gives 8 differing lines, 328 -> 324 B. */
+    t = ((s8 *)PS1_P(u8, q->first_script))[q->first_index + 1]; /* NEEDED: caching q->f0 gives 8 differing lines, 328 -> 324 B. */
     if (t != 0x7E) {
         if (t == 0x7F) {
-            q->fA = 0;
+            q->first_index = 0;
         } else {
-            q->fA = q->fA + 1;
+            q->first_index = q->first_index + 1;
         }
     }
-    q->f8 = PS1_P(u8, q->f0)[q->fA];
-    if ((s8)q->f8 != q->f9) { /* NEEDED: removing s8 gives 12 differing lines, 328 -> 332 B. */
-        Model_rows_copy_with_delta(a->f88, 0x110010, Math_pack_divmod_scaled((s8)q->f8, 0x2A, 0x40, 6)); /* NEEDED: removing s8 gives 6 differing lines. */
+    q->first_value = PS1_P(u8, q->first_script)[q->first_index];
+    if ((s8)q->first_value != q->first_previous) { /* NEEDED: removing s8 gives 12 differing lines, 328 -> 332 B. */
+        Model_rows_copy_with_delta(a->f88, 0x110010, Math_pack_divmod_scaled((s8)q->first_value, 0x2A, 0x40, 6)); /* NEEDED: removing s8 gives 6 differing lines. */
     }
-    q->f9 = q->f8;
-    t = ((s8 *)PS1_P(u8, q->f4))[q->fD + 1]; /* NEEDED: caching q->f4 gives 7 differing lines, 328 -> 324 B. */
+    q->first_previous = q->first_value;
+    t = ((s8 *)PS1_P(u8, q->second_script))[q->second_index + 1]; /* NEEDED: caching q->f4 gives 7 differing lines, 328 -> 324 B. */
     if (t != 0x7E) {
         if (t == 0x7F) {
-            q->fD = 0;
+            q->second_index = 0;
         } else {
-            q->fD = q->fD + 1;
+            q->second_index = q->second_index + 1;
         }
     }
-    q->fB = PS1_P(u8, q->f4)[q->fD];
-    if ((s8)q->fB != q->fC) { /* NEEDED: removing s8 gives 11 differing lines, 328 -> 332 B. */
-        Model_rows_copy_with_delta(a->f88, 0x130012, Math_pack_divmod_scaled((s8)q->fB, 0x2A, 0x40, 6)); /* NEEDED: removing s8 gives 6 differing lines. */
+    q->second_value = PS1_P(u8, q->second_script)[q->second_index];
+    if ((s8)q->second_value != q->second_previous) { /* NEEDED: removing s8 gives 11 differing lines, 328 -> 332 B. */
+        Model_rows_copy_with_delta(a->f88, 0x130012, Math_pack_divmod_scaled((s8)q->second_value, 0x2A, 0x40, 6)); /* NEEDED: removing s8 gives 6 differing lines. */
     }
-    q->fC = q->fB;
+    q->second_previous = q->second_value;
 }
 
 void Stg_restart_track_10_11(StgRec *);

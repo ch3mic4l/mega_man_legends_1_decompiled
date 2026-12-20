@@ -746,8 +746,8 @@ void St06_step_message_3A_actor_cue(StgHdlRec *handler) {
  * Advance the scene after the message hold clears. */
 void St06_step_message_3B_actor_cue(StgHdlRec *handler) {
     if (((StgRec *)handler)->f10 == 0x10) {
-        PS1_P(StgInitA, ((StgRec *)handler)->f2C)->fE = 8;
-        PS1_P(StgInitA, ((StgRec *)handler)->f2C)->fD = 1;
+        PS1_P(StgInitA, ((StgRec *)handler)->f2C)->first_index = 8;
+        PS1_P(StgInitA, ((StgRec *)handler)->f2C)->first_previous = 1;
         Moji_start_stage_message(0, 0x3BU);
     }
     if ((((StgRec *)handler)->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
@@ -945,8 +945,8 @@ void St06_cue_walk_actor_then_place_actor_and_player_b(StgHdlRec *h) {
  * from 0x33 on, once mask 0x08000000 of D_80098A58 is clear, calls Scene_advance_script_record(). */
 void St06_step_cue_message_then_advance_script(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x1F) {
-        PS1_P(StgInitA, ((StgRec *)h)->f24)->fE = 8;
-        PS1_P(StgInitA, ((StgRec *)h)->f24)->fD = 1;
+        PS1_P(StgInitA, ((StgRec *)h)->f24)->first_index = 8;
+        PS1_P(StgInitA, ((StgRec *)h)->f24)->first_previous = 1;
         Moji_start_stage_message(0, 8U);
     }
     if ((((StgRec *)h)->f10 >= 0x33) && !(D_80098A58 & 0x08000000)) {
@@ -1152,8 +1152,8 @@ void St06_step_message_41_cue(StgRec *r) {
  * 0x42); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls Scene_advance_script_record(). */
 void St06_cue_actor_text_wait_window(StgRec *r) {
     if (r->f10 == 0x10) {
-        PS1_P(StgInitA, r->f28)->fE = 8; /* formlint: reread `r->f28` x2 cached in a new local of the field's own type would give 7 differing lines, 136 -> 132 B */
-        PS1_P(StgInitA, r->f28)->fD = 1;
+        PS1_P(StgInitA, r->f28)->first_index = 8; /* formlint: reread `r->f28` x2 cached in a new local of the field's own type would give 7 differing lines, 136 -> 132 B */
+        PS1_P(StgInitA, r->f28)->first_previous = 1;
         Moji_start_stage_message(0, 0x42U);
     }
     if ((r->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {
@@ -1165,8 +1165,8 @@ void St06_cue_actor_text_wait_window(StgRec *r) {
  * 0x43); from 0x20 on, once mask 0x08000000 of D_80098A58 is clear, calls Scene_advance_script_record(). */
 void St06_cue_message_43_then_advance_script(StgRec *r) {
     if (r->f10 == 0x10) {
-        PS1_P(StgInitA, r->f2C)->fE = 8; /* formlint: reread `r->f2C` x2 cached in a new local of the field's own type would give 7 differing lines, 136 -> 132 B */
-        PS1_P(StgInitA, r->f2C)->fD = 1;
+        PS1_P(StgInitA, r->f2C)->first_index = 8; /* formlint: reread `r->f2C` x2 cached in a new local of the field's own type would give 7 differing lines, 136 -> 132 B */
+        PS1_P(StgInitA, r->f2C)->first_previous = 1;
         Moji_start_stage_message(0, 0x43U);
     }
     if ((r->f10 >= 0x20) && !(D_80098A58 & 0x08000000)) {

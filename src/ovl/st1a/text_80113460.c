@@ -71,7 +71,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
             Stg_start_first_script_cursor_b(record, cursor, 0xE);
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 0x12);
             record->anim_id = 0x11;
-            cursor->f02 = 0;
+            cursor->anim_entry = 0;
             record->f09++;
         }
         break;
@@ -80,7 +80,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
             Stg_start_first_script_cursor_b(record, cursor, 3);
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 1);
             record->anim_id = 0x12;
-            cursor->f02 = 0;
+            cursor->anim_entry = 0;
             record->f09++;
         }
         break;
@@ -113,7 +113,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
                 Stg_start_first_script_cursor_b(record, cursor, 4);
                 Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 4);
                 record->anim_id = 0x14;
-                cursor->f02 = 0;
+                cursor->anim_entry = 0;
             }
         } else if (((StgMsgIn *)scene)->selector2 == 0x12 && ((StgMsgIn *)scene)->record_frames == 1) {
             record->f56 = 0x700;
@@ -127,7 +127,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
             Stg_start_first_script_cursor_b(record, cursor, 5);
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 4);
             record->anim_id = 0x15;
-            cursor->f02 = 0;
+            cursor->anim_entry = 0;
             record->f09++;
         }
         break;
@@ -157,7 +157,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
             Stg_start_first_script_cursor_b(record, cursor, 2);
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 2);
             record->anim_id = 0x16;
-            cursor->f02 = 0;
+            cursor->anim_entry = 0;
             record->f09++;
         }
         break;
@@ -169,7 +169,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
         if (record->fA4 == 0xE) {
             record->anim_id = 0x16;
             record->prev_anim_id = 0xFF;
-            cursor->f02 = 0xE;
+            cursor->anim_entry = 0xE;
             record->f09++;
         }
         break;
@@ -184,7 +184,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
             case 0x46:
                 Stg_start_first_script_cursor_b(record, cursor, 0x11);
                 Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 0x16);
-                cursor->f02 = 0xE;
+                cursor->anim_entry = 0xE;
                 record->f09++;
                 break;
             }
@@ -196,7 +196,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 5);
         } else if (((StgMsgIn *)scene)->selector2 == 0x16 && ((StgMsgIn *)scene)->record_frames == 1) {
             record->anim_id = 0x17;
-            cursor->f02 = 0;
+            cursor->anim_entry = 0;
             Stg_start_first_script_cursor_b(record, cursor, 2);
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 6);
             record->f09++;
@@ -213,7 +213,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
         if (record->fA4 == 8) {
             record->anim_id = 0x17;
             record->prev_anim_id = 0xFF;
-            cursor->f02 = 8;
+            cursor->anim_entry = 8;
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 6);
             record->f09++;
         }
@@ -245,7 +245,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 7);
         } else if (((StgMsgIn *)scene)->selector2 == 0x18 && ((StgMsgIn *)scene)->record_frames == 1) {
             record->anim_id = 0x18;
-            cursor->f02 = 0;
+            cursor->anim_entry = 0;
             record->f108 = 0x14;
             record->f114 = 0x15;
             Stg_start_first_script_cursor_b(record, cursor, 9);
@@ -262,7 +262,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
     case 15:
         if (((StgMsgIn *)scene)->selector2 == 0x1D && ((StgMsgIn *)scene)->record_frames == 5) {
             record->anim_id = 0x19;
-            cursor->f02 = 0;
+            cursor->anim_entry = 0;
             Stg_start_first_script_cursor_b(record, cursor, 0xA);
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 0xA);
             record->f09++;
@@ -273,7 +273,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
             switch (((StgMsgIn *)scene)->record_frames) {
             case 0x1E:
                 record->anim_id = 0x1A;
-                cursor->f02 = 0;
+                cursor->anim_entry = 0;
                 Stg_start_first_script_cursor_b(record, cursor, 0x12);
                 Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 0x18);
                 break;
@@ -291,11 +291,11 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
     Stg_step_model_row_script_pair_7E((u8 *)record, cursor);
     anim = record->anim_id;
     if (anim != record->prev_anim_id) {
-        Actor_anim_select_yaw_pose((u8 *)record, (s32)anim, (s32)cursor->f02);
+        Actor_anim_select_yaw_pose((u8 *)record, (s32)anim, (s32)cursor->anim_entry);
     } else {
         Actor_anim_tick_b(record);
     }
-    if (cursor->f12 != 0) {
+    if (cursor->shadow_on != 0) {
         Shadow_queue_actor((u8 *)record, 0x32, 0x200, 0);
     }
 }
@@ -523,33 +523,33 @@ void MainGate_step_actor_variant_1_scene_cues(StgRec *record, void *scene, void 
  * unused is unused. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_b(void *unused, StgInitA *cursor, s32 script_index) {
-    cursor->fE = 0;
-    cursor->fC = 0;
-    cursor->fD = -1;
-    cursor->f04 = St1a_first_script_cursor_scripts_b[script_index];
+    cursor->first_index = 0;
+    cursor->first_value = 0;
+    cursor->first_previous = -1;
+    cursor->first_script = St1a_first_script_cursor_scripts_b[script_index];
 }
 
 /* Restarts the second script cursor of cursor: f11 = 0, fF = 0, f10 = -1 and f08 = St1a_second_script_cursor_scripts_b[script_index].
  * unused is unused. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor_b(void *unused, StgInitB *cursor, s32 script_index) {
-    cursor->f11 = 0;
-    cursor->fF = 0;
-    cursor->f10 = -1;
-    cursor->f08 = St1a_second_script_cursor_scripts_b[script_index];
+    cursor->second_index = 0;
+    cursor->second_value = 0;
+    cursor->second_previous = -1;
+    cursor->second_script = St1a_second_script_cursor_scripts_b[script_index];
 }
 
 /* Two message-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */
 typedef struct {
     u8 pad0[0x4];
-    u32 f04;        /* 0x04 */
-    u32 f08;        /* 0x08 */
-    u8 fC;          /* 0x0C */
-    s8 fD;          /* 0x0D */
-    s8 fE;          /* 0x0E */
-    u8 fF;          /* 0x0F */
-    s8 f10;         /* 0x10 */
-    s8 f11;         /* 0x11 */
+    u32 first_script;        /* 0x04 */
+    u32 second_script;        /* 0x08 */
+    u8 first_value;          /* 0x0C */
+    s8 first_previous;          /* 0x0D */
+    s8 first_index;          /* 0x0E */
+    u8 second_value;          /* 0x0F */
+    s8 second_previous;         /* 0x10 */
+    s8 second_index;         /* 0x11 */
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x14);
 
@@ -565,32 +565,32 @@ void Stg_step_model_row_script_pair_7E(u8 *rec, void *cur) {
     s8 idx; /* NEEDED: s32 gives 16 differing lines (formlint) */
     s8 idx2; /* NEEDED: s32 gives 18 differing lines, 328 -> 320 B (formlint) */
 
-    idx = sc->fE;
-    if (PS1_P(s8, sc->f04)[idx + 1] != 0x7E) { /* NEEDED: the sc->f04 rereads (one cached local: 8 differing lines, 328 -> 324 B) */
-        if (PS1_P(s8, sc->f04)[idx + 1] == 0x7F) {
-            sc->fE = 0;
+    idx = sc->first_index;
+    if (PS1_P(s8, sc->first_script)[idx + 1] != 0x7E) { /* NEEDED: the sc->f04 rereads (one cached local: 8 differing lines, 328 -> 324 B) */
+        if (PS1_P(s8, sc->first_script)[idx + 1] == 0x7F) {
+            sc->first_index = 0;
         } else {
-            sc->fE = idx + 1;
+            sc->first_index = idx + 1;
         }
     }
-    sc->fC = PS1_P(u8, sc->f04)[sc->fE];
-    if ((s8)sc->fC != sc->fD) {
-        Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled((s8)sc->fC, 0x2A, 0x33, 6));
+    sc->first_value = PS1_P(u8, sc->first_script)[sc->first_index];
+    if ((s8)sc->first_value != sc->first_previous) {
+        Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled((s8)sc->first_value, 0x2A, 0x33, 6));
     }
-    sc->fD = sc->fC;
-    idx2 = sc->f11;
-    if (PS1_P(s8, sc->f08)[idx2 + 1] != 0x7E) { /* NEEDED: the sc->f08 rereads (one cached local: 7 differing lines, 328 -> 324 B) */
-        if (PS1_P(s8, sc->f08)[idx2 + 1] == 0x7F) {
-            sc->f11 = 0;
+    sc->first_previous = sc->first_value;
+    idx2 = sc->second_index;
+    if (PS1_P(s8, sc->second_script)[idx2 + 1] != 0x7E) { /* NEEDED: the sc->f08 rereads (one cached local: 7 differing lines, 328 -> 324 B) */
+        if (PS1_P(s8, sc->second_script)[idx2 + 1] == 0x7F) {
+            sc->second_index = 0;
         } else {
-            sc->f11 = idx2 + 1;
+            sc->second_index = idx2 + 1;
         }
     }
-    sc->fF = PS1_P(u8, sc->f08)[sc->f11];
-    if ((s8)sc->fF != sc->f10) {
-        Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled((s8)sc->fF, 0x2A, 0x33, 6));
+    sc->second_value = PS1_P(u8, sc->second_script)[sc->second_index];
+    if ((s8)sc->second_value != sc->second_previous) {
+        Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled((s8)sc->second_value, 0x2A, 0x33, 6));
     }
-    sc->f10 = sc->fF;
+    sc->second_previous = sc->second_value;
 }
 
 /* Steps the same two script cursors as Stg_step_model_row_script_pair_7E (stop at 0x7E, wrap to index 0 at 0x7F), but
@@ -605,30 +605,30 @@ void MainGate_step_player_script_cursors(u8 *unused, void *cursor_data) {
     u32 second_byte; /* a second local for the second cursor: reusing first_byte swaps v0/v1 in its index load (4 lines) */
 
     /* cursors->f04 and cursors->f08 are re-read at each use: caching either in a local changes 9-10 lines and shrinks the function from 200 to 196 bytes */
-    first_index = cursors->fE;
-    if (PS1_P(s8, cursors->f04)[first_index + 1] != 0x7E) {
-        if (PS1_P(s8, cursors->f04)[first_index + 1] == 0x7F) {
-            cursors->fE = 0;
+    first_index = cursors->first_index;
+    if (PS1_P(s8, cursors->first_script)[first_index + 1] != 0x7E) {
+        if (PS1_P(s8, cursors->first_script)[first_index + 1] == 0x7F) {
+            cursors->first_index = 0;
         } else {
-            cursors->fE = first_index + 1;
+            cursors->first_index = first_index + 1;
         }
     }
-    first_byte = PS1_P(u8, cursors->f04)[cursors->fE];
-    cursors->fC = first_byte;
-    cursors->fD = first_byte;
+    first_byte = PS1_P(u8, cursors->first_script)[cursors->first_index];
+    cursors->first_value = first_byte;
+    cursors->first_previous = first_byte;
     player->f168 = first_byte;
     /* cursors->f08 is re-read at each use too: caching it in a local changes 9 lines and shrinks the function from 200 to 196 bytes */
-    second_index = cursors->f11;
-    if (PS1_P(s8, cursors->f08)[second_index + 1] != 0x7E) {
-        if (PS1_P(s8, cursors->f08)[second_index + 1] == 0x7F) {
-            cursors->f11 = 0;
+    second_index = cursors->second_index;
+    if (PS1_P(s8, cursors->second_script)[second_index + 1] != 0x7E) {
+        if (PS1_P(s8, cursors->second_script)[second_index + 1] == 0x7F) {
+            cursors->second_index = 0;
         } else {
-            cursors->f11 = second_index + 1;
+            cursors->second_index = second_index + 1;
         }
     }
-    second_byte = PS1_P(u8, cursors->f08)[cursors->f11];
-    cursors->fF = second_byte;
-    cursors->f10 = second_byte;
+    second_byte = PS1_P(u8, cursors->second_script)[cursors->second_index];
+    cursors->second_value = second_byte;
+    cursors->second_previous = second_byte;
     player->f169 = second_byte;
 }
 
@@ -689,14 +689,14 @@ void MainGate_step_scene_timed_actor(ObjHdr *header) {
     case 3:
         if (scene->f10 == 0x19) {
             actor->anim_id = 2;
-            script->f02 = 0;
+            script->anim_entry = 0;
             Stg_start_second_script_cursor_c(actor, (StgInitB *)script, 3);
             actor->f08++;
         }
         break;
     case 4:
         if (actor->fA4 == 0xF) {
-            script->f02 = 0xF;
+            script->anim_entry = 0xF;
             actor->f08++;
         }
         break;
@@ -738,7 +738,7 @@ void MainGate_step_scene_timed_actor(ObjHdr *header) {
     Stg_step_model_row_script_pair_3F(actor, script);
     animation = actor->anim_id;
     if (animation != actor->prev_anim_id) {
-        Actor_anim_select_yaw_pose((u8 *)actor, (s32)animation, (s32)script->f02);
+        Actor_anim_select_yaw_pose((u8 *)actor, (s32)animation, (s32)script->anim_entry);
     } else {
         Actor_anim_tick_b(actor);
     }
@@ -754,7 +754,7 @@ void MainGate_init_timed_actor(StgRec *actor, void *cursor_data) {
     actor->anim_id = 1;
     actor->f78 = 0;
     actor->prev_anim_id = 0xFF;
-    ((StgInitA *)cursor_data)->f02 = 0;
+    ((StgInitA *)cursor_data)->anim_entry = 0;
     Stg_start_first_script_cursor_c(actor, (StgInitA *)cursor_data, 0);
     Stg_start_second_script_cursor_c(actor, (StgInitB *)cursor_data, 0);
     actor->f09 = 0;
@@ -765,20 +765,20 @@ void MainGate_init_timed_actor(StgRec *actor, void *cursor_data) {
  * unused is unused. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_c(void *unused, StgInitA *cursor, s32 script_index) {
-    cursor->fE = 0;
-    cursor->fC = 0;
-    cursor->fD = -1;
-    cursor->f04 = St1a_first_script_cursor_scripts_c[script_index];
+    cursor->first_index = 0;
+    cursor->first_value = 0;
+    cursor->first_previous = -1;
+    cursor->first_script = St1a_first_script_cursor_scripts_c[script_index];
 }
 
 /* Restarts the second script cursor of cursor: f11 = 0, fF = 0, f10 = -1 and f08 = St1a_second_script_cursor_scripts_c[script_index].
  * unused is unused. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor_c(void *unused, StgInitB *cursor, s32 script_index) {
-    cursor->f11 = 0;
-    cursor->fF = 0;
-    cursor->f10 = -1;
-    cursor->f08 = St1a_second_script_cursor_scripts_c[script_index];
+    cursor->second_index = 0;
+    cursor->second_value = 0;
+    cursor->second_previous = -1;
+    cursor->second_script = St1a_second_script_cursor_scripts_c[script_index];
 }
 
 /* Steps the two script cursors of cur like Stg_step_model_row_script_pair_7E, but the stop byte is 0x3F instead of
@@ -792,36 +792,36 @@ void Stg_step_model_row_script_pair_3F(StgRec *rec, void *cur) {
     s32 next2;
     u32 b2;
 
-    idx = ((StgInitA *)cur)->fE;
-    next = (s8)PS1_P(u8, ((StgInitA *)cur)->f04)[idx + 1]; /* matching form: the `(s8)` cast (without it: 1 differing line) */
+    idx = ((StgInitA *)cur)->first_index;
+    next = (s8)PS1_P(u8, ((StgInitA *)cur)->first_script)[idx + 1]; /* matching form: the `(s8)` cast (without it: 1 differing line) */
     if (next != 0x3F) {
         if (next == 0x7F) {
-            ((StgInitA *)cur)->fE = 0;
+            ((StgInitA *)cur)->first_index = 0;
         } else {
-            ((StgInitA *)cur)->fE = idx + 1;
+            ((StgInitA *)cur)->first_index = idx + 1;
         }
     }
-    b = PS1_P(u8, ((StgInitA *)cur)->f04)[(s8)((StgInitA *)cur)->fE];
-    ((StgInitA *)cur)->fC = b;
-    if ((s8)b != ((StgInitA *)cur)->fD) {
+    b = PS1_P(u8, ((StgInitA *)cur)->first_script)[(s8)((StgInitA *)cur)->first_index];
+    ((StgInitA *)cur)->first_value = b;
+    if ((s8)b != ((StgInitA *)cur)->first_previous) {
         Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled((s8)b, 0x33, 0x37, 5));
     }
-    ((StgInitA *)cur)->fD = ((StgInitA *)cur)->fC;
-    idx2 = ((StgInitB *)cur)->f11;
-    next2 = (s8)PS1_P(u8, ((StgInitB *)cur)->f08)[idx2 + 1]; /* matching form: the `(s8)` cast (without it: 1 differing line) */
+    ((StgInitA *)cur)->first_previous = ((StgInitA *)cur)->first_value;
+    idx2 = ((StgInitB *)cur)->second_index;
+    next2 = (s8)PS1_P(u8, ((StgInitB *)cur)->second_script)[idx2 + 1]; /* matching form: the `(s8)` cast (without it: 1 differing line) */
     if (next2 != 0x3F) {
         if (next2 == 0x7F) {
-            ((StgInitB *)cur)->f11 = 0;
+            ((StgInitB *)cur)->second_index = 0;
         } else {
-            ((StgInitB *)cur)->f11 = idx2 + 1;
+            ((StgInitB *)cur)->second_index = idx2 + 1;
         }
     }
-    b2 = PS1_P(u8, ((StgInitB *)cur)->f08)[(s8)((StgInitB *)cur)->f11];
-    ((StgInitB *)cur)->fF = b2;
-    if ((s8)b2 != ((StgInitB *)cur)->f10) {
+    b2 = PS1_P(u8, ((StgInitB *)cur)->second_script)[(s8)((StgInitB *)cur)->second_index];
+    ((StgInitB *)cur)->second_value = b2;
+    if ((s8)b2 != ((StgInitB *)cur)->second_previous) {
         Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled((s8)b2, 0x33, 0x37, 5));
     }
-    ((StgInitB *)cur)->f10 = ((StgInitB *)cur)->fF;
+    ((StgInitB *)cur)->second_previous = ((StgInitB *)cur)->second_value;
 }
 
 extern u32 St1a_kind_09_actor_states[];
@@ -1173,20 +1173,20 @@ void MainGate_step_kind_09_actor_scene_cues(StgRec *record, void *scene_data, vo
  * unused is unused. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_d(void *unused, StgInitA *cursor, s32 script_index) {
-    cursor->fE = 0;
-    cursor->fC = 0;
-    cursor->fD = -1;
-    cursor->f04 = St1a_first_script_cursor_scripts_d[script_index];
+    cursor->first_index = 0;
+    cursor->first_value = 0;
+    cursor->first_previous = -1;
+    cursor->first_script = St1a_first_script_cursor_scripts_d[script_index];
 }
 
 /* Restarts the second script cursor of cursor: f11 = 0, fF = 0, f10 = -1 and f08 = St1a_second_script_cursor_scripts_d[script_index].
  * unused is unused. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor_d(void *unused, StgInitB *cursor, s32 script_index) {
-    cursor->f11 = 0;
-    cursor->fF = 0;
-    cursor->f10 = -1;
-    cursor->f08 = St1a_second_script_cursor_scripts_d[script_index];
+    cursor->second_index = 0;
+    cursor->second_value = 0;
+    cursor->second_previous = -1;
+    cursor->second_script = St1a_second_script_cursor_scripts_d[script_index];
 }
 
 /* Steps the two script cursors of cur as Stg_step_model_row_script_pair_7E does (stop byte 0x7E, 0x7F wraps to index
@@ -1198,34 +1198,34 @@ void Stg_step_model_row_script_pair_rows_10_12(u8 *rec, void *cur) {
     s8 idx; /* matching: an s32 idx changes sixteen listing lines (formlint) */
     s8 idx2; /* matching: an s32 idx2 changes eighteen listing lines and shrinks the function from 328 to 320 bytes (formlint) */
 
-    idx = sc->fE;
+    idx = sc->first_index;
     /* `sc->f04` is read 3 times: cached in a local it gives 8 differing lines (328 -> 324 B) (formlint) */
-    if (PS1_P(s8, sc->f04)[idx + 1] != 0x7E) {
-        if (PS1_P(s8, sc->f04)[idx + 1] == 0x7F) {
-            sc->fE = 0;
+    if (PS1_P(s8, sc->first_script)[idx + 1] != 0x7E) {
+        if (PS1_P(s8, sc->first_script)[idx + 1] == 0x7F) {
+            sc->first_index = 0;
         } else {
-            sc->fE = idx + 1;
+            sc->first_index = idx + 1;
         }
     }
-    sc->fC = PS1_P(u8, sc->f04)[sc->fE];
-    if ((s8)sc->fC != sc->fD) {
-        Model_rows_copy_with_delta(obj->f88, 0x10000F, Math_pack_divmod_scaled((s8)sc->fC, 0x33, 0x37, 5));
+    sc->first_value = PS1_P(u8, sc->first_script)[sc->first_index];
+    if ((s8)sc->first_value != sc->first_previous) {
+        Model_rows_copy_with_delta(obj->f88, 0x10000F, Math_pack_divmod_scaled((s8)sc->first_value, 0x33, 0x37, 5));
     }
-    sc->fD = sc->fC;
-    idx2 = sc->f11;
+    sc->first_previous = sc->first_value;
+    idx2 = sc->second_index;
     /* `sc->f08` is read 3 times: cached in a local it gives 7 differing lines (328 -> 324 B) (formlint) */
-    if (PS1_P(s8, sc->f08)[idx2 + 1] != 0x7E) {
-        if (PS1_P(s8, sc->f08)[idx2 + 1] == 0x7F) {
-            sc->f11 = 0;
+    if (PS1_P(s8, sc->second_script)[idx2 + 1] != 0x7E) {
+        if (PS1_P(s8, sc->second_script)[idx2 + 1] == 0x7F) {
+            sc->second_index = 0;
         } else {
-            sc->f11 = idx2 + 1;
+            sc->second_index = idx2 + 1;
         }
     }
-    sc->fF = PS1_P(u8, sc->f08)[sc->f11];
-    if ((s8)sc->fF != sc->f10) {
-        Model_rows_copy_with_delta(obj->f88, 0x120011, Math_pack_divmod_scaled((s8)sc->fF, 0x33, 0x37, 5));
+    sc->second_value = PS1_P(u8, sc->second_script)[sc->second_index];
+    if ((s8)sc->second_value != sc->second_previous) {
+        Model_rows_copy_with_delta(obj->f88, 0x120011, Math_pack_divmod_scaled((s8)sc->second_value, 0x33, 0x37, 5));
     }
-    sc->f10 = sc->fF;
+    sc->second_previous = sc->second_value;
 }
 
 /* Per-tick handler: copies pos, fix and rot to pos2, fix2 and rot2 and fAC to fAD, then calls the
@@ -1602,20 +1602,20 @@ void MainGate_step_kind_0B_actor_scene_cues(StgRec *record, void *scene_data, vo
  * unused is unused. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_e(void *unused, StgInitA *cursor, s32 script_index) {
-    cursor->fE = 0;
-    cursor->fC = 0;
-    cursor->fD = -1;
-    cursor->f04 = St1a_first_script_cursor_scripts_e[script_index];
+    cursor->first_index = 0;
+    cursor->first_value = 0;
+    cursor->first_previous = -1;
+    cursor->first_script = St1a_first_script_cursor_scripts_e[script_index];
 }
 
 /* Restarts the second script cursor of cursor: f11 = 0, fF = 0, f10 = -1 and f08 = St1a_second_script_cursor_scripts_e[script_index].
  * unused is unused. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor_e(void *unused, StgInitB *cursor, s32 script_index) {
-    cursor->f11 = 0;
-    cursor->fF = 0;
-    cursor->f10 = -1;
-    cursor->f08 = St1a_second_script_cursor_scripts_e[script_index];
+    cursor->second_index = 0;
+    cursor->second_value = 0;
+    cursor->second_previous = -1;
+    cursor->second_script = St1a_second_script_cursor_scripts_e[script_index];
 }
 
 /* Steps the two script cursors of cur as Stg_step_model_row_script_pair_7E does (stop byte 0x7E, 0x7F wraps to index
@@ -1626,34 +1626,34 @@ void Stg_step_model_row_script_pair_2A_40(StgRec *rec, void *cur) {
     s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines; formlint) */
     s8 idx2; /* matching: an s32 idx2 changes eighteen listing lines and shrinks the function from 328 to 320 bytes (formlint) */
 
-    idx = sc->fE;
+    idx = sc->first_index;
     /* `sc->f04` is read 3 times: cached in a local it gives 8 differing lines (328 -> 324 B) (formlint) */
-    if (PS1_P(s8, sc->f04)[idx + 1] != 0x7E) {
-        if (PS1_P(s8, sc->f04)[idx + 1] == 0x7F) {
-            sc->fE = 0;
+    if (PS1_P(s8, sc->first_script)[idx + 1] != 0x7E) {
+        if (PS1_P(s8, sc->first_script)[idx + 1] == 0x7F) {
+            sc->first_index = 0;
         } else {
-            sc->fE = idx + 1;
+            sc->first_index = idx + 1;
         }
     }
-    sc->fC = PS1_P(u8, sc->f04)[sc->fE];
-    if ((s8)sc->fC != sc->fD) {
-        Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled((s8)sc->fC, 0x2A, 0x40, 6));
+    sc->first_value = PS1_P(u8, sc->first_script)[sc->first_index];
+    if ((s8)sc->first_value != sc->first_previous) {
+        Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled((s8)sc->first_value, 0x2A, 0x40, 6));
     }
-    sc->fD = sc->fC;
-    idx2 = sc->f11;
+    sc->first_previous = sc->first_value;
+    idx2 = sc->second_index;
     /* `sc->f08` is read 3 times: cached in a local it gives 7 differing lines (328 -> 324 B) (formlint) */
-    if (PS1_P(s8, sc->f08)[idx2 + 1] != 0x7E) {
-        if (PS1_P(s8, sc->f08)[idx2 + 1] == 0x7F) {
-            sc->f11 = 0;
+    if (PS1_P(s8, sc->second_script)[idx2 + 1] != 0x7E) {
+        if (PS1_P(s8, sc->second_script)[idx2 + 1] == 0x7F) {
+            sc->second_index = 0;
         } else {
-            sc->f11 = idx2 + 1;
+            sc->second_index = idx2 + 1;
         }
     }
-    sc->fF = PS1_P(u8, sc->f08)[sc->f11];
-    if ((s8)sc->fF != sc->f10) {
-        Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled((s8)sc->fF, 0x2A, 0x40, 6));
+    sc->second_value = PS1_P(u8, sc->second_script)[sc->second_index];
+    if ((s8)sc->second_value != sc->second_previous) {
+        Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled((s8)sc->second_value, 0x2A, 0x40, 6));
     }
-    sc->f10 = sc->fF;
+    sc->second_previous = sc->second_value;
 }
 
 /* Runs the state handler of a stage record: calls the function that the table St1a_actor_chaser_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */

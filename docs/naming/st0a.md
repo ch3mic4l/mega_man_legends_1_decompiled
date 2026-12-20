@@ -788,3 +788,31 @@ the sites go through shared views whose width and sign match each access.
 | `StgWoodsBossBlk.fF4` | `point_hp_max` (was `fF4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:212); sites: `src/ovl/st0a/text_80108794.c` |
 | `StgWoodsBossBlk.fF6` | `blink` (was `fF6`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:213); sites: `src/ovl/st0a/text_80108794.c` |
 | `StgWoodsBossBlk.fF8` | `hp_shown` (was `fF8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:214); sites: `src/ovl/st0a/text_80108794.c` |
+
+### m7-frenb3 r1 (row R4)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgScriptCur.f04` | `first_script` (was `f04`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4 (F163); sites: `src/ovl/st0a/text_8010F1F0.c`, `src/ovl/st0d/text.c`, `src/ovl/st16/text_80100F68.c`, `src/ovl/st17/text_80106B70.c`, `src/ovl/st17/text_8010702C.c`, `src/ovl/st17/text_80108BD4.c`, `src/ovl/st17/text_80109334.c`, `src/ovl/st1a/text_80113460.c` |
+| `StgScriptCur.f08` | `second_script` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4 (F163); sites: `src/ovl/st0a/text_8010F1F0.c`, `src/ovl/st0d/text.c`, `src/ovl/st16/text_80100F68.c`, `src/ovl/st17/text_80106B70.c`, `src/ovl/st17/text_8010702C.c`, `src/ovl/st17/text_80108BD4.c`, `src/ovl/st17/text_80109334.c`, `src/ovl/st1a/text_80113460.c` |
+| `StgScriptCur.f10` | `second_previous` (was `f10`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4 (F163); sites: `src/ovl/st0a/text_8010F1F0.c`, `src/ovl/st0d/text.c`, `src/ovl/st16/text_80100F68.c`, `src/ovl/st17/text_80106B70.c`, `src/ovl/st17/text_8010702C.c`, `src/ovl/st17/text_80108BD4.c`, `src/ovl/st17/text_80109334.c`, `src/ovl/st1a/text_80113460.c` |
+| `StgScriptCur.f11` | `second_index` (was `f11`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4 (F163); sites: `src/ovl/st0a/text_8010F1F0.c`, `src/ovl/st0d/text.c`, `src/ovl/st16/text_80100F68.c`, `src/ovl/st17/text_80106B70.c`, `src/ovl/st17/text_8010702C.c`, `src/ovl/st17/text_80108BD4.c`, `src/ovl/st17/text_80109334.c`, `src/ovl/st1a/text_80113460.c` |
+| `StgScriptCur.fC` | `first_value` (was `fC`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4 (F163); sites: `src/ovl/st0a/text_8010F1F0.c`, `src/ovl/st0d/text.c`, `src/ovl/st16/text_80100F68.c`, `src/ovl/st17/text_80106B70.c`, `src/ovl/st17/text_8010702C.c`, `src/ovl/st17/text_80108BD4.c`, `src/ovl/st17/text_80109334.c`, `src/ovl/st1a/text_80113460.c` |
+| `StgScriptCur.fD` | `first_previous` (was `fD`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4 (F163); sites: `src/ovl/st0a/text_8010F1F0.c`, `src/ovl/st0d/text.c`, `src/ovl/st16/text_80100F68.c`, `src/ovl/st17/text_80106B70.c`, `src/ovl/st17/text_8010702C.c`, `src/ovl/st17/text_80108BD4.c`, `src/ovl/st17/text_80109334.c`, `src/ovl/st1a/text_80113460.c` |
+| `StgScriptCur.fE` | `first_index` (was `fE`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4 (F163); sites: `src/ovl/st0a/text_8010F1F0.c`, `src/ovl/st0d/text.c`, `src/ovl/st16/text_80100F68.c`, `src/ovl/st17/text_80106B70.c`, `src/ovl/st17/text_8010702C.c`, `src/ovl/st17/text_80108BD4.c`, `src/ovl/st17/text_80109334.c`, `src/ovl/st1a/text_80113460.c` |
+| `StgScriptCur.fF` | `second_value` (was `fF`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4 (F163); sites: `src/ovl/st0a/text_8010F1F0.c`, `src/ovl/st0d/text.c`, `src/ovl/st16/text_80100F68.c`, `src/ovl/st17/text_80106B70.c`, `src/ovl/st17/text_8010702C.c`, `src/ovl/st17/text_80108BD4.c`, `src/ovl/st17/text_80109334.c`, `src/ovl/st1a/text_80113460.c` |
+
+### m7-frenb3 r1 (row R4F+)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgTimerRec.f0` | `frame` (was `f0`) | field | `.team/m7-renameplan2-r1-report.md` row R4F+ (hdr3:119–128); sites: `include/ovl/st0a_decls.h`, `src/ovl/st0a/text_8010F1F0.c` |
+| `StgTimerRec.f10` | `second_previous` (was `f10`) | field | `.team/m7-renameplan2-r1-report.md` row R4F+ (hdr3:119–128); sites: `include/ovl/st0a_decls.h`, `src/ovl/st0a/text_8010F1F0.c` |
+| `StgTimerRec.f11` | `second_index` (was `f11`) | field | `.team/m7-renameplan2-r1-report.md` row R4F+ (hdr3:119–128); sites: `include/ovl/st0a_decls.h`, `src/ovl/st0a/text_8010F1F0.c` |
+| `StgTimerRec.f14` | `row_table` (was `f14`) | field | `.team/m7-renameplan2-r1-report.md` row R4F+ (hdr3:119–128); sites: `include/ovl/st0a_decls.h`, `src/ovl/st0a/text_8010F1F0.c` |
+| `StgTimerRec.f4` | `first_script` (was `f4`) | field | `.team/m7-renameplan2-r1-report.md` row R4F+ (hdr3:119–128); sites: `include/ovl/st0a_decls.h`, `src/ovl/st0a/text_8010F1F0.c` |
+| `StgTimerRec.f8` | `second_script` (was `f8`) | field | `.team/m7-renameplan2-r1-report.md` row R4F+ (hdr3:119–128); sites: `include/ovl/st0a_decls.h`, `src/ovl/st0a/text_8010F1F0.c` |
+| `StgTimerRec.fC` | `first_value` (was `fC`) | field | `.team/m7-renameplan2-r1-report.md` row R4F+ (hdr3:119–128); sites: `include/ovl/st0a_decls.h`, `src/ovl/st0a/text_8010F1F0.c` |
+| `StgTimerRec.fD` | `first_previous` (was `fD`) | field | `.team/m7-renameplan2-r1-report.md` row R4F+ (hdr3:119–128); sites: `include/ovl/st0a_decls.h`, `src/ovl/st0a/text_8010F1F0.c` |
+| `StgTimerRec.fE` | `first_index` (was `fE`) | field | `.team/m7-renameplan2-r1-report.md` row R4F+ (hdr3:119–128); sites: `include/ovl/st0a_decls.h`, `src/ovl/st0a/text_8010F1F0.c` |
+| `StgTimerRec.fF` | `second_value` (was `fF`) | field | `.team/m7-renameplan2-r1-report.md` row R4F+ (hdr3:119–128); sites: `include/ovl/st0a_decls.h`, `src/ovl/st0a/text_8010F1F0.c` |

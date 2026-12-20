@@ -98,7 +98,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
         obj->anim_id = 1;
         obj->f78 = 0;
         obj->prev_anim_id = 0xFF;
-        t->f02 = 0;
+        t->anim_entry = 0;
         Stg_start_first_script_cursor_f(obj, t, 5);
         Stg_start_second_script_cursor_f(obj, t, 5);
         obj->f08 += 1;
@@ -107,7 +107,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
         if (obj->fA4 == 0x1D) {
             Stg_start_first_script_cursor_f(obj, t, 6);
             obj->prev_anim_id = 0xFF;
-            t->f02 = 0x1D;
+            t->anim_entry = 0x1D;
             obj->f08 += 1;
         }
         break;
@@ -131,7 +131,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
         case 2:
             if (scene->f10 == 1) {
                 obj->anim_id = 2;
-                t->f02 = 0;
+                t->anim_entry = 0;
                 Stg_start_second_script_cursor_f(obj, t, 0);
                 obj->f08 += 1;
             }
@@ -152,7 +152,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
             Stg_start_first_script_cursor_f(obj, t, 2);
             Stg_start_second_script_cursor_f(obj, t, 2);
             obj->anim_id = 3;
-            t->f02 = 0;
+            t->anim_entry = 0;
             obj->f08 += 1;
             break;
         }
@@ -170,7 +170,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
         } else if (scene->f09 == 3) {
             if (scene->f10 == 1) {
                 obj->anim_id = 4;
-                t->f02 = 0;
+                t->anim_entry = 0;
                 obj->f08 += 1;
             }
         }
@@ -191,7 +191,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
      */
     a = (u8)obj->anim_id;
     if (a != obj->prev_anim_id) {
-        Actor_anim_select_yaw_pose((u8 *)obj, a, t->f02);
+        Actor_anim_select_yaw_pose((u8 *)obj, a, t->anim_entry);
         return;
     }
     Actor_anim_tick_b(obj);
@@ -202,10 +202,10 @@ extern u32 St17_first_script_cursor_scripts_f[];
  * The owner argument is unused; the script contents are not identified. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_f(void *unused_0, StgInitA *cursor, s32 script_index) {
-    cursor->fE = 0;
-    cursor->fC = 0;
-    cursor->fD = -1;
-    cursor->f04 = St17_first_script_cursor_scripts_f[script_index];
+    cursor->first_index = 0;
+    cursor->first_value = 0;
+    cursor->first_previous = -1;
+    cursor->first_script = St17_first_script_cursor_scripts_f[script_index];
 }
 
 extern u32 St17_second_script_cursor_scripts_f[];
@@ -213,23 +213,23 @@ extern u32 St17_second_script_cursor_scripts_f[];
  * The owner argument is unused; the script contents are not identified. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor_f(void *unused_0, StgInitB *cursor, s32 script_index) {
-    cursor->f11 = 0;
-    cursor->fF = 0;
-    cursor->f10 = -1;
-    cursor->f08 = St17_second_script_cursor_scripts_f[script_index];
+    cursor->second_index = 0;
+    cursor->second_value = 0;
+    cursor->second_previous = -1;
+    cursor->second_script = St17_second_script_cursor_scripts_f[script_index];
 }
 
 /* Two message-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */
 typedef struct {
     u8 pad0[0x4];
-    u32 f04;        /* 0x04 */
-    u32 f08;        /* 0x08 */
-    u8 fC;          /* 0x0C */
-    s8 fD;          /* 0x0D */
-    s8 fE;          /* 0x0E */
-    u8 fF;          /* 0x0F */
-    s8 f10;         /* 0x10 */
-    s8 f11;         /* 0x11 */
+    u32 first_script;        /* 0x04 */
+    u32 second_script;        /* 0x08 */
+    u8 first_value;          /* 0x0C */
+    s8 first_previous;          /* 0x0D */
+    s8 first_index;          /* 0x0E */
+    u8 second_value;          /* 0x0F */
+    s8 second_previous;         /* 0x10 */
+    s8 second_index;         /* 0x11 */
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x14);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
@@ -242,34 +242,34 @@ void Stg_step_model_row_script_pair_2A_40_b(u8 *h, void *cur) {
     s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
     s8 idx2; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
 
-    idx = cursor->fE;
+    idx = cursor->first_index;
     /* `cursor->f04` is read 3 times: cached in a local it gives 8 differing lines (328 -> 324 B) (formlint) */
-    if (PS1_P(s8, cursor->f04)[idx + 1] != 0x7E) {
-        if (PS1_P(s8, cursor->f04)[idx + 1] == 0x7F) {
-            cursor->fE = 0;
+    if (PS1_P(s8, cursor->first_script)[idx + 1] != 0x7E) {
+        if (PS1_P(s8, cursor->first_script)[idx + 1] == 0x7F) {
+            cursor->first_index = 0;
         } else {
-            cursor->fE = idx + 1;
+            cursor->first_index = idx + 1;
         }
     }
-    cursor->fC = PS1_P(u8, cursor->f04)[cursor->fE];
-    if ((s8)cursor->fC != cursor->fD) {
-        Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled((s8)cursor->fC, 0x2A, 0x40, 6));
+    cursor->first_value = PS1_P(u8, cursor->first_script)[cursor->first_index];
+    if ((s8)cursor->first_value != cursor->first_previous) {
+        Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled((s8)cursor->first_value, 0x2A, 0x40, 6));
     }
-    cursor->fD = cursor->fC;
-    idx2 = cursor->f11;
+    cursor->first_previous = cursor->first_value;
+    idx2 = cursor->second_index;
     /* `cursor->f08` is read 3 times: cached in a local it gives 7 differing lines (328 -> 324 B) (formlint) */
-    if (PS1_P(s8, cursor->f08)[idx2 + 1] != 0x7E) {
-        if (PS1_P(s8, cursor->f08)[idx2 + 1] == 0x7F) {
-            cursor->f11 = 0;
+    if (PS1_P(s8, cursor->second_script)[idx2 + 1] != 0x7E) {
+        if (PS1_P(s8, cursor->second_script)[idx2 + 1] == 0x7F) {
+            cursor->second_index = 0;
         } else {
-            cursor->f11 = idx2 + 1;
+            cursor->second_index = idx2 + 1;
         }
     }
-    cursor->fF = PS1_P(u8, cursor->f08)[cursor->f11];
-    if ((s8)cursor->fF != cursor->f10) {
-        Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled((s8)cursor->fF, 0x2A, 0x40, 6));
+    cursor->second_value = PS1_P(u8, cursor->second_script)[cursor->second_index];
+    if ((s8)cursor->second_value != cursor->second_previous) {
+        Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled((s8)cursor->second_value, 0x2A, 0x40, 6));
     }
-    cursor->f10 = cursor->fF;
+    cursor->second_previous = cursor->second_value;
 }
 
 /* A two-line text cursor (PS1-layout): per line a byte index into the string at f08 / f0C, and a delay; 0x7E ends a line's text, 0x7F wraps it. */

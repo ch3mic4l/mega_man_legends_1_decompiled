@@ -1430,3 +1430,11 @@ Field rename batch 1, row 1a of the approved plans (`.team/m7-renameplan1fix1-r1
 ## m7-frenb3 r1 (row 13)
 
 Field rename batch 3, row 13 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 32 member(s) of `StgFxSpark`, `StgFxSparkInit`, `StgFxSparkTail` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st1a.md`). No PS1 byte changes.
+
+## m7-frenb3 r1 (row R4)
+
+Field rename batch 3, row R4 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 10 member(s) of `StgScriptCur` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st1a.md`). No PS1 byte changes.
+
+## m7-frenb3 r1 (row R4F+)
+
+Field rename batch 3, row R4F+ of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 19 member(s) of `SeqPair`, `StgInitB` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st1a.md`). No PS1 byte changes.

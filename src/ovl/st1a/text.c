@@ -1219,10 +1219,10 @@ void Stg_sequence_pair_select_second_9700(s32 sequence_index) {
 
 /* The two byte-script cursors at 0x80122B88 (PS1-layout view over D_80122B88..D_80122B94): current bytes, the two index bytes (2 and 5) and the script addresses (8 and 0xC). */
 typedef struct {
-    u8 f0;
+    u8 first_value;
     u8 f1;
     s8 idx0;
-    u8 f3;
+    u8 second_value;
     u8 f4;
     s8 idx1;
     u8 pad[2];
@@ -1249,8 +1249,8 @@ void Stg_sequence_pair_step_player(void) {
             St1a_sequence_pair_first_position_9700 = St1a_sequence_pair_first_position_9700 + 1;
         }
     }
-    cursors->f0 = PS1_P(u8, cursors->script0)[cursors->idx0];
-    cursors->f1 = cursors->f0;
+    cursors->first_value = PS1_P(u8, cursors->script0)[cursors->idx0];
+    cursors->f1 = cursors->first_value;
     /* `cursors->script1` is read 2 times: cached in a local it gives 9 differing lines (232 -> 228 B) (formlint) */
     next_byte = PS1_P(s8, cursors->script1)[cursors->idx1 + 1];
     if (next_byte != 0x7E) {
@@ -1261,10 +1261,10 @@ void Stg_sequence_pair_step_player(void) {
         }
     }
     current_byte = PS1_P(u8, cursors->script1)[cursors->idx1];
-    cursors->f3 = current_byte;
-    player->f168 = cursors->f0;
+    cursors->second_value = current_byte;
+    player->f168 = cursors->first_value;
     cursors->f4 = current_byte;
-    player->f169 = cursors->f3; /* matching form: f3 is read back from memory after the stores (the plain `current_byte` changes the register use) */
+    player->f169 = cursors->second_value; /* matching form: f3 is read back from memory after the stores (the plain `current_byte` changes the register use) */
 }
 
 /* Requests a Main Gate entry with the supplied event index and zeroes the request
@@ -1939,8 +1939,8 @@ void Stg_sequence_pair_step_player_b(void) {
             St1a_sequence_pair_first_position_9714 = first_cursor + 1;
         }
     }
-    cursors->f0 = PS1_P(u8, cursors->script0)[(s8)*(u8 *)((u8 *)cursors + 2)]; /* PS1-layout: idx0 read as u8 */
-    cursors->f1 = cursors->f0; /* NEEDED (formlint): reread cursors->f0 x2 cached in a new local of the field's own type: 26 differing lines. */
+    cursors->first_value = PS1_P(u8, cursors->script0)[(s8)*(u8 *)((u8 *)cursors + 2)]; /* PS1-layout: idx0 read as u8 */
+    cursors->f1 = cursors->first_value; /* NEEDED (formlint): reread cursors->f0 x2 cached in a new local of the field's own type: 26 differing lines. */
     second_cursor = *(u8 *)((u8 *)cursors + 5); /* PS1-layout: idx1 read as u8 */
     /* NEEDED (formlint): reread cursors->script1 x3 cached in a new local of the field's own type: 9 differing lines, size 232 -> 228 B. */
     if (PS1_P(s8, cursors->script1)[second_cursor + 1] != 0x7E) {
@@ -1951,10 +1951,10 @@ void Stg_sequence_pair_step_player_b(void) {
         }
     }
     current_byte = PS1_P(u8, cursors->script1)[(s8)*(u8 *)((u8 *)cursors + 5)]; /* PS1-layout: idx1 read as u8 */
-    cursors->f3 = current_byte;
-    player->f168 = cursors->f0;
+    cursors->second_value = current_byte;
+    player->f168 = cursors->first_value;
     cursors->f4 = current_byte;
-    player->f169 = cursors->f3;
+    player->f169 = cursors->second_value;
 }
 
 /* Sets D_800C356C = -1, Stage_request_stage = 0x1A, Stage_request_entry = event_index, D_800C3560 = field_3560, D_800C3562 =

@@ -455,7 +455,7 @@ void St19_step_group_09_actor_cues(ObjHdr *h) {
         ((StgRec *)h)->anim_id = 0;
         ((StgRec *)h)->prev_anim_id = 0xFF;
         sub->f02 = 0;
-        sub->f00 = 0;
+        sub->frame = 0;
         Stg_start_first_script_cursor(h, sub, 0);
         Stg_start_second_script_cursor(h, sub, 0);
         ((StgRec *)h)->f08 += 1;
@@ -547,27 +547,27 @@ void St19_step_group_09_actor_cues(ObjHdr *h) {
         break;
     }
     Stg_step_model_row_script_pair_rows_10_12((StgRec *)h, sub);
-    sub->f00 += 1;
+    sub->frame += 1;
 }
 
 extern u32 St19_first_script_cursor_scripts[];
 /* Sets fE = 0, fC = 0, fD = -1 and loads the word f04 from St19_first_script_cursor_scripts[idx]. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor(void *rec, St19ScriptCur *ini, s32 idx) {
-    ini->fE = 0;
-    ini->fC = 0;
-    ini->fD = -1;
-    ini->f04 = St19_first_script_cursor_scripts[idx];
+    ini->first_index = 0;
+    ini->first_value = 0;
+    ini->first_previous = -1;
+    ini->first_script = St19_first_script_cursor_scripts[idx];
 }
 
 extern u32 St19_second_script_cursor_scripts[];
 /* Sets f11 = 0, fF = 0, f10 = -1 and loads the word f08 from St19_second_script_cursor_scripts[idx]. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor(void *rec, St19ScriptCur *ini, s32 idx) {
-    ini->f11 = 0;
-    ini->fF = 0;
-    ini->f10 = -1;
-    ini->f08 = St19_second_script_cursor_scripts[idx];
+    ini->second_index = 0;
+    ini->second_value = 0;
+    ini->second_previous = -1;
+    ini->second_script = St19_second_script_cursor_scripts[idx];
 }
 
 void Model_rows_copy_with_delta(u32, u32, s32);
@@ -582,34 +582,34 @@ void Stg_step_model_row_script_pair_rows_10_12(StgRec *r, St19ScriptCur *sc) {
     s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
     s8 idx2; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
 
-    idx = sc->fE;
+    idx = sc->first_index;
     /* `sc->f04` is read 3 times: cached in a local it gives 8 differing lines (328 -> 324 B) (formlint) */
-    if (PS1_P(s8, sc->f04)[idx + 1] != 0x7E) {
-        if (PS1_P(s8, sc->f04)[idx + 1] == 0x7F) {
-            sc->fE = 0;
+    if (PS1_P(s8, sc->first_script)[idx + 1] != 0x7E) {
+        if (PS1_P(s8, sc->first_script)[idx + 1] == 0x7F) {
+            sc->first_index = 0;
         } else {
-            sc->fE = idx + 1;
+            sc->first_index = idx + 1;
         }
     }
-    sc->fC = PS1_P(u8, sc->f04)[sc->fE];
-    if ((s8)sc->fC != sc->fD) {
-        Model_rows_copy_with_delta(r->f88, 0x10000F, Math_pack_divmod_scaled((s8)sc->fC, 0x33, 0x37, 5));
+    sc->first_value = PS1_P(u8, sc->first_script)[sc->first_index];
+    if ((s8)sc->first_value != sc->first_previous) {
+        Model_rows_copy_with_delta(r->f88, 0x10000F, Math_pack_divmod_scaled((s8)sc->first_value, 0x33, 0x37, 5));
     }
-    sc->fD = sc->fC;
-    idx2 = sc->f11;
+    sc->first_previous = sc->first_value;
+    idx2 = sc->second_index;
     /* `sc->f08` is read 3 times: cached in a local it gives 7 differing lines (328 -> 324 B) (formlint) */
-    if (PS1_P(s8, sc->f08)[idx2 + 1] != 0x7E) {
-        if (PS1_P(s8, sc->f08)[idx2 + 1] == 0x7F) {
-            sc->f11 = 0;
+    if (PS1_P(s8, sc->second_script)[idx2 + 1] != 0x7E) {
+        if (PS1_P(s8, sc->second_script)[idx2 + 1] == 0x7F) {
+            sc->second_index = 0;
         } else {
-            sc->f11 = idx2 + 1;
+            sc->second_index = idx2 + 1;
         }
     }
-    sc->fF = PS1_P(u8, sc->f08)[sc->f11];
-    if ((s8)sc->fF != sc->f10) {
-        Model_rows_copy_with_delta(r->f88, 0x120011, Math_pack_divmod_scaled((s8)sc->fF, 0x33, 0x37, 5));
+    sc->second_value = PS1_P(u8, sc->second_script)[sc->second_index];
+    if ((s8)sc->second_value != sc->second_previous) {
+        Model_rows_copy_with_delta(r->f88, 0x120011, Math_pack_divmod_scaled((s8)sc->second_value, 0x33, 0x37, 5));
     }
-    sc->f10 = sc->fF;
+    sc->second_previous = sc->second_value;
 }
 
 /* Slot 0 of the step table St19_actor_clip_phases, the copy of St19_turn_start_animation_1_then_unpack_pose (St19_group_09_phases). On
@@ -1188,7 +1188,7 @@ void St19_step_group_0B_actor_cues(ObjHdr *h) {
         ((StgRec *)h)->anim_id = 0;
         ((StgRec *)h)->prev_anim_id = 0xFF;
         sub->f02 = 0;
-        sub->f00 = 0;
+        sub->frame = 0;
         Stg_start_first_script_cursor_b(h, sub, 0);
         Stg_start_second_script_cursor_b(h, sub, 0x1B);
         ((StgRec *)h)->f08 += 1;
@@ -1362,27 +1362,27 @@ void St19_step_group_0B_actor_cues(ObjHdr *h) {
         break;
     }
     Stg_step_model_row_script_pair_2A_40((StgRec *)h, sub);
-    sub->f00 += 1;
+    sub->frame += 1;
 }
 
 extern u32 St19_second_script_cursor_scripts_b[];
 /* Sets f11 = 0, fF = 0, f10 = -1 and loads the word f08 from St19_second_script_cursor_scripts_b[idx]. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor_b(void *rec, St19ScriptCur *ini, s32 idx) {
-    ini->f11 = 0;
-    ini->fF = 0;
-    ini->f10 = -1;
-    ini->f08 = St19_second_script_cursor_scripts_b[idx];
+    ini->second_index = 0;
+    ini->second_value = 0;
+    ini->second_previous = -1;
+    ini->second_script = St19_second_script_cursor_scripts_b[idx];
 }
 
 extern u32 St19_first_script_cursor_scripts_b[];
 /* Sets fE = 0, fC = 0, fD = -1 and loads the word f04 from St19_first_script_cursor_scripts_b[idx]. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_b(void *rec, St19ScriptCur *ini, s32 idx) {
-    ini->fE = 0;
-    ini->fC = 0;
-    ini->fD = -1;
-    ini->f04 = St19_first_script_cursor_scripts_b[idx];
+    ini->first_index = 0;
+    ini->first_value = 0;
+    ini->first_previous = -1;
+    ini->first_script = St19_first_script_cursor_scripts_b[idx];
 }
 
 /* The same function as st17's Stg_step_model_row_script_pair_2A_40_a (identical asm: tools/families.py).
@@ -1391,32 +1391,32 @@ void Stg_step_model_row_script_pair_2A_40(StgRec *r, St19ScriptCur *sc) {
     s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
     s8 idx2; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
 
-    idx = sc->fE;
+    idx = sc->first_index;
     /* `sc->f04` is read 3 times: cached in a local it gives 8 differing lines (328 -> 324 B) (formlint) */
-    if (PS1_P(s8, sc->f04)[idx + 1] != 0x7E) {
-        if (PS1_P(s8, sc->f04)[idx + 1] == 0x7F) {
-            sc->fE = 0;
+    if (PS1_P(s8, sc->first_script)[idx + 1] != 0x7E) {
+        if (PS1_P(s8, sc->first_script)[idx + 1] == 0x7F) {
+            sc->first_index = 0;
         } else {
-            sc->fE = idx + 1;
+            sc->first_index = idx + 1;
         }
     }
-    sc->fC = PS1_P(u8, sc->f04)[sc->fE];
-    if ((s8)sc->fC != sc->fD) {
-        Model_rows_copy_with_delta(r->f88, 0x110010, Math_pack_divmod_scaled((s8)sc->fC, 0x2A, 0x40, 6));
+    sc->first_value = PS1_P(u8, sc->first_script)[sc->first_index];
+    if ((s8)sc->first_value != sc->first_previous) {
+        Model_rows_copy_with_delta(r->f88, 0x110010, Math_pack_divmod_scaled((s8)sc->first_value, 0x2A, 0x40, 6));
     }
-    sc->fD = sc->fC;
-    idx2 = sc->f11;
+    sc->first_previous = sc->first_value;
+    idx2 = sc->second_index;
     /* `sc->f08` is read 3 times: cached in a local it gives 7 differing lines (328 -> 324 B) (formlint) */
-    if (PS1_P(s8, sc->f08)[idx2 + 1] != 0x7E) {
-        if (PS1_P(s8, sc->f08)[idx2 + 1] == 0x7F) {
-            sc->f11 = 0;
+    if (PS1_P(s8, sc->second_script)[idx2 + 1] != 0x7E) {
+        if (PS1_P(s8, sc->second_script)[idx2 + 1] == 0x7F) {
+            sc->second_index = 0;
         } else {
-            sc->f11 = idx2 + 1;
+            sc->second_index = idx2 + 1;
         }
     }
-    sc->fF = PS1_P(u8, sc->f08)[sc->f11];
-    if ((s8)sc->fF != sc->f10) {
-        Model_rows_copy_with_delta(r->f88, 0x130012, Math_pack_divmod_scaled((s8)sc->fF, 0x2A, 0x40, 6));
+    sc->second_value = PS1_P(u8, sc->second_script)[sc->second_index];
+    if ((s8)sc->second_value != sc->second_previous) {
+        Model_rows_copy_with_delta(r->f88, 0x130012, Math_pack_divmod_scaled((s8)sc->second_value, 0x2A, 0x40, 6));
     }
-    sc->f10 = sc->fF;
+    sc->second_previous = sc->second_value;
 }

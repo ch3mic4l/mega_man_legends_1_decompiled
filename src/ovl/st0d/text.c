@@ -1212,7 +1212,7 @@ void Stg_step_scene_model_scripts_and_animation(ObjHdr *obj) {
     Stg_step_model_row_script_pair_7E((u8 *)obj, init);
     animation = (u8)((StgRec *)obj)->anim_id; /* NEEDED: unsigned animation byte; without the cast, 1 differing line (lb instead of lbu). */
     if (animation != ((StgRec *)obj)->prev_anim_id) {
-        Actor_anim_select_yaw_pose((u8 *)obj, (s32)animation, (s32)init->f02);
+        Actor_anim_select_yaw_pose((u8 *)obj, (s32)animation, (s32)init->anim_entry);
         return;
     }
     Actor_anim_tick_b(obj);
@@ -1235,7 +1235,7 @@ void St0d_init_boat_shop_actor_scripts(StgRec *rec, s32 scene, StgInitA *init) {
     rec->anim_id = 0x10;
     rec->f78 = 0;
     rec->prev_anim_id = 0xFF;
-    init->f02 = 0;
+    init->anim_entry = 0;
     Stg_start_first_script_cursor(rec, init, 0);
     Stg_start_second_script_cursor(rec, (StgInitB *)init, 0);
     rec->f09 = 0;
@@ -1258,7 +1258,7 @@ void St0d_step_boat_shop_actor_motion_cues(StgRec *rec, s32 scene, StgInitA *ini
         Actor_move_by_heading((u8 *)rec, 0, -0x24, 0);
         if (PS1_P(SceneRec, scene)->f09 == 1 && PS1_P(SceneRec, scene)->f10 == 1) {
             rec->anim_id = 0x11;
-            init->f02 = 0;
+            init->anim_entry = 0;
             rec->f09++;
         }
         return;
@@ -1276,7 +1276,7 @@ void St0d_step_boat_shop_actor_motion_cues(StgRec *rec, s32 scene, StgInitA *ini
                 Stg_start_first_script_cursor(rec, init, 9);
                 Stg_start_second_script_cursor(rec, (StgInitB *)init, 1);
                 rec->anim_id = 0x12;
-                init->f02 = 0;
+                init->anim_entry = 0;
                 rec->f09++;
                 return;
             }
@@ -1287,7 +1287,7 @@ void St0d_step_boat_shop_actor_motion_cues(StgRec *rec, s32 scene, StgInitA *ini
             Stg_start_first_script_cursor(rec, init, 2);
             Stg_start_second_script_cursor(rec, (StgInitB *)init, 2);
             rec->anim_id = 0x13;
-            init->f02 = 0;
+            init->anim_entry = 0;
             rec->f09++;
         }
         break;
@@ -1305,7 +1305,7 @@ void St0d_step_boat_shop_actor_motion_cues(StgRec *rec, s32 scene, StgInitA *ini
             Stg_start_first_script_cursor(rec, init, 0xB);
             Stg_start_second_script_cursor(rec, (StgInitB *)init, 9);
             rec->anim_id = 0x14;
-            init->f02 = 0;
+            init->anim_entry = 0;
             rec->f09++;
         }
         break;
@@ -1313,13 +1313,13 @@ void St0d_step_boat_shop_actor_motion_cues(StgRec *rec, s32 scene, StgInitA *ini
         if (rec->fA4 == 0x19) {
             rec->anim_id = 0x14;
             rec->prev_anim_id = 0xFF;
-            init->f02 = 0x19;
+            init->anim_entry = 0x19;
             rec->f09++;
         }
         break;
     case 6:
         rec->prev_anim_id = 0xFF;
-        init->f02 = 0x19;
+        init->anim_entry = 0x19;
         if (PS1_P(SceneRec, scene)->f09 == 4 && PS1_P(SceneRec, scene)->f10 == 0x28) {
             Stg_start_first_script_cursor(rec, init, 3);
             Stg_start_second_script_cursor(rec, (StgInitB *)init, 8);
@@ -1335,7 +1335,7 @@ void St0d_step_boat_shop_actor_motion_cues(StgRec *rec, s32 scene, StgInitA *ini
             Stg_start_first_script_cursor(rec, init, 1);
             Stg_start_second_script_cursor(rec, (StgInitB *)init, 4);
             rec->anim_id = 0x15;
-            init->f02 = 0;
+            init->anim_entry = 0;
             rec->f09++;
         }
         break;
@@ -1346,14 +1346,14 @@ void St0d_step_boat_shop_actor_motion_cues(StgRec *rec, s32 scene, StgInitA *ini
         }
         if (PS1_P(SceneRec, scene)->f09 == 6 && PS1_P(SceneRec, scene)->f10 == 2) {
             rec->anim_id = 0;
-            init->f02 = 0;
+            init->anim_entry = 0;
             rec->f09++;
         }
         break;
     case 9:
         if (PS1_P(SceneRec, scene)->f09 == 6 && PS1_P(SceneRec, scene)->f10 == 0xA) {
             rec->anim_id = 2;
-            init->f02 = 0;
+            init->anim_entry = 0;
             rec->f09++;
         }
         break;
@@ -1399,13 +1399,13 @@ void St0d_step_boat_shop_actor_scene_cues(StgRec *rec, s32 scene, StgInitA *init
         if (rec->fA4 == 0xB) {
             rec->anim_id = 0x18;
             rec->prev_anim_id = 0xFF;
-            init->f02 = 0xB;
+            init->anim_entry = 0xB;
             rec->f09 = rec->f09 + 1;
         }
         break;
     case 4:
         rec->prev_anim_id = 0xFF;
-        init->f02 = 0xB;
+        init->anim_entry = 0xB;
         if (scene_state->f09 == 3) {
             if (scene_state->f10 == 0x50) {
                 Stg_start_second_script_cursor(rec, (StgInitB *)init, 5);
@@ -1418,7 +1418,7 @@ void St0d_step_boat_shop_actor_scene_cues(StgRec *rec, s32 scene, StgInitA *init
     case 5:
         if ((scene_state->f09 == 3) && (scene_state->f10 == 0xA0)) {
             rec->anim_id = 0x1A;
-            init->f02 = 0;
+            init->anim_entry = 0;
             Stg_start_first_script_cursor(rec, init, 0xD);
             rec->f09 = rec->f09 + 1;
         }
@@ -1441,10 +1441,10 @@ extern u32 St0d_first_script_cursor_scripts[];
  * to St0d_first_script_cursor_scripts[index]. The first parameter is unused. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor(void *unused, StgInitA *init, s32 index) {
-    init->fE = 0;
-    init->fC = 0;
-    init->fD = -1;
-    init->f04 = St0d_first_script_cursor_scripts[index];
+    init->first_index = 0;
+    init->first_value = 0;
+    init->first_previous = -1;
+    init->first_script = St0d_first_script_cursor_scripts[index];
 }
 
 extern u32 St0d_second_script_cursor_scripts[];
@@ -1452,23 +1452,23 @@ extern u32 St0d_second_script_cursor_scripts[];
  * f08 to St0d_second_script_cursor_scripts[index]. The first parameter is unused. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor(void *unused, StgInitB *init, s32 index) {
-    init->f11 = 0;
-    init->fF = 0;
-    init->f10 = -1;
-    init->f08 = St0d_second_script_cursor_scripts[index];
+    init->second_index = 0;
+    init->second_value = 0;
+    init->second_previous = -1;
+    init->second_script = St0d_second_script_cursor_scripts[index];
 }
 
 /* Two message-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */
 typedef struct {
     u8 pad0[0x4];
-    u32 f04;        /* 0x04 */
-    u32 f08;        /* 0x08 */
-    u8 fC;          /* 0x0C */
-    s8 fD;          /* 0x0D */
-    s8 fE;          /* 0x0E */
-    u8 fF;          /* 0x0F */
-    s8 f10;         /* 0x10 */
-    s8 f11;         /* 0x11 */
+    u32 first_script;        /* 0x04 */
+    u32 second_script;        /* 0x08 */
+    u8 first_value;          /* 0x0C */
+    s8 first_previous;          /* 0x0D */
+    s8 first_index;          /* 0x0E */
+    u8 second_value;          /* 0x0F */
+    s8 second_previous;         /* 0x10 */
+    s8 second_index;         /* 0x11 */
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x14);
 
@@ -1488,32 +1488,32 @@ void Stg_step_model_row_script_pair_7E(u8 *rec, void *cur) {
     s8 idx; /* NEEDED: s32 gives 16 differing lines (formlint) */
     s8 idx2; /* NEEDED: s32 gives 18 differing lines, 328 -> 320 B (formlint) */
 
-    idx = scripts->fE;
-    if (PS1_P(s8, scripts->f04)[idx + 1] != 0x7E) { /* NEEDED: the scripts->f04 rereads (one cached local: 8 differing lines, 328 -> 324 B) */
-        if (PS1_P(s8, scripts->f04)[idx + 1] == 0x7F) {
-            scripts->fE = 0;
+    idx = scripts->first_index;
+    if (PS1_P(s8, scripts->first_script)[idx + 1] != 0x7E) { /* NEEDED: the scripts->f04 rereads (one cached local: 8 differing lines, 328 -> 324 B) */
+        if (PS1_P(s8, scripts->first_script)[idx + 1] == 0x7F) {
+            scripts->first_index = 0;
         } else {
-            scripts->fE = idx + 1;
+            scripts->first_index = idx + 1;
         }
     }
-    scripts->fC = PS1_P(u8, scripts->f04)[scripts->fE];
-    if ((s8)scripts->fC != scripts->fD) {
-        Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled((s8)scripts->fC, 0x2A, 0x33, 6));
+    scripts->first_value = PS1_P(u8, scripts->first_script)[scripts->first_index];
+    if ((s8)scripts->first_value != scripts->first_previous) {
+        Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled((s8)scripts->first_value, 0x2A, 0x33, 6));
     }
-    scripts->fD = scripts->fC;
-    idx2 = scripts->f11;
-    if (PS1_P(s8, scripts->f08)[idx2 + 1] != 0x7E) { /* NEEDED: the scripts->f08 rereads (one cached local: 7 differing lines, 328 -> 324 B) */
-        if (PS1_P(s8, scripts->f08)[idx2 + 1] == 0x7F) {
-            scripts->f11 = 0;
+    scripts->first_previous = scripts->first_value;
+    idx2 = scripts->second_index;
+    if (PS1_P(s8, scripts->second_script)[idx2 + 1] != 0x7E) { /* NEEDED: the scripts->f08 rereads (one cached local: 7 differing lines, 328 -> 324 B) */
+        if (PS1_P(s8, scripts->second_script)[idx2 + 1] == 0x7F) {
+            scripts->second_index = 0;
         } else {
-            scripts->f11 = idx2 + 1;
+            scripts->second_index = idx2 + 1;
         }
     }
-    scripts->fF = PS1_P(u8, scripts->f08)[scripts->f11];
-    if ((s8)scripts->fF != scripts->f10) {
-        Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled((s8)scripts->fF, 0x2A, 0x33, 6));
+    scripts->second_value = PS1_P(u8, scripts->second_script)[scripts->second_index];
+    if ((s8)scripts->second_value != scripts->second_previous) {
+        Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled((s8)scripts->second_value, 0x2A, 0x33, 6));
     }
-    scripts->f10 = scripts->fF;
+    scripts->second_previous = scripts->second_value;
 }
 
 void Stg_step_model_row_script_pair_3F(StgRec *, StgInitA *);
@@ -1538,7 +1538,7 @@ void St0d_run_boat_shop_script_actor(ObjHdr *h) {
     Stg_step_model_row_script_pair_3F((StgRec *)h, init);
     animation = (u8)((StgRec *)h)->anim_id; /* matching form: the `(u8)` cast (without it: 1 differing line) */
     if (animation != ((StgRec *)h)->prev_anim_id) {
-        Actor_anim_select_yaw_pose((u8 *)h, (s32)animation, init->f02);
+        Actor_anim_select_yaw_pose((u8 *)h, (s32)animation, init->anim_entry);
         return;
     }
     Actor_anim_tick_b(h);
@@ -1594,8 +1594,8 @@ void St0d_init_boat_shop_script_actor(StgRec *rec, s32 *scene, StgInitA *init) {
     rec->anim_id = 1;
     rec->f78 = 0;
     rec->prev_anim_id = 0xFF;
-    init->f02 = 0;
-    init->f00 = 0;
+    init->anim_entry = 0;
+    init->frame = 0;
     Stg_start_first_script_cursor_b(rec, init, 0);
     Stg_start_second_script_cursor_b(rec, init, 0);
     rec->f09 = 0;
@@ -1646,7 +1646,7 @@ void St0d_step_boat_shop_timed_actor_cues(StgRec *rec, s32 *scene, StgInitA *ini
                 break;
             case 0x96:
                 rec->anim_id = 2;
-                init->f02 = 0;
+                init->anim_entry = 0;
                 rec->f09++;
                 break;
             }
@@ -1657,7 +1657,7 @@ void St0d_step_boat_shop_timed_actor_cues(StgRec *rec, s32 *scene, StgInitA *ini
             rec->vel_x = 0;
             rec->vel_z = 0;
             rec->anim_id = 3;
-            init->f02 = 0;
+            init->anim_entry = 0;
             rec->f09++;
         }
         break;
@@ -1667,13 +1667,13 @@ void St0d_step_boat_shop_timed_actor_cues(StgRec *rec, s32 *scene, StgInitA *ini
             Stg_start_second_script_cursor_b(rec, init, 7);
             rec->anim_id = 3;
             rec->prev_anim_id = 0xFF;
-            init->f02 = 4;
+            init->anim_entry = 4;
             rec->f09++;
         }
         break;
     case 5:
         rec->prev_anim_id = 0xFF;
-        init->f02 = 4;
+        init->anim_entry = 4;
         if (scene_cue->f09 == 1) {
             if (scene_cue->f10 == 0xAF) {
                 Stg_start_second_script_cursor_b(rec, init, 0);
@@ -1709,7 +1709,7 @@ void St0d_step_boat_shop_timed_actor_cues(StgRec *rec, s32 *scene, StgInitA *ini
         if (*(u16 *)((u8 *)scene_cue + 8) == 1) { /* PS1-layout */
             rec->anim_id = 5;
             rec->f00 |= 2;
-            init->f02 = 0;
+            init->anim_entry = 0;
             Stg_start_first_script_cursor_b(rec, init, 2);
             Stg_start_second_script_cursor_b(rec, init, 3);
             rec->f09 = 0;
@@ -1751,35 +1751,35 @@ void St0d_step_boat_shop_actor_walk_cues(StgRec *rec, s32 *scene, StgInitA *init
                 Stg_start_first_script_cursor_b(rec, init, 3);
                 Stg_start_second_script_cursor_b(rec, init, 4);
                 rec->anim_id = 6;
-                init->f02 = 9;
-                init->f00 = 0;
+                init->anim_entry = 9;
+                init->frame = 0;
                 rec->f09++;
                 break;
             }
         }
         break;
     case 2:
-        if (init->f00 < 0x26) {
+        if (init->frame < 0x26) {
             Actor_move_by_heading((u8 *)rec, 0x21, 0, 0);
-            init->f00++;
+            init->frame++;
             return;
         }
         rec->anim_id = 7;
-        init->f02 = 0;
-        init->f00 = 0;
+        init->anim_entry = 0;
+        init->frame = 0;
         rec->f09++;
         break;
     case 3:
         if ((((StgRec *)scene)->f09 == 1) && (((StgRec *)scene)->f10 == 0xD7)) {
             rec->anim_id = 8;
-            init->f02 = 0;
+            init->anim_entry = 0;
             rec->f09++;
         }
         break;
     case 4:
         if ((((StgRec *)scene)->f09 == 1) && (((StgRec *)scene)->f10 == 0x19A)) {
             rec->anim_id = 9;
-            init->f02 = 0;
+            init->anim_entry = 0;
             rec->f09++;
         }
         break;
@@ -1788,13 +1788,13 @@ void St0d_step_boat_shop_actor_walk_cues(StgRec *rec, s32 *scene, StgInitA *init
             Stg_start_first_script_cursor_b(rec, init, 7);
             rec->anim_id = 9;
             rec->prev_anim_id = 0xFF;
-            init->f02 = 0xA;
+            init->anim_entry = 0xA;
             rec->f09++;
         }
         break;
     case 6:
         rec->prev_anim_id = 0xFF;
-        init->f02 = 0xA;
+        init->anim_entry = 0xA;
         if ((((StgRec *)scene)->f09 == 1) && (((StgRec *)scene)->f10 == 0x1C7)) {
             Stg_start_first_script_cursor_b(rec, init, 7);
             rec->f09++;
@@ -1810,7 +1810,7 @@ void St0d_step_boat_shop_actor_walk_cues(StgRec *rec, s32 *scene, StgInitA *init
             Stg_start_first_script_cursor_b(rec, init, 2);
             Stg_start_second_script_cursor_b(rec, init, 3);
             rec->anim_id = 0xA;
-            init->f02 = 0;
+            init->anim_entry = 0;
             rec->f09++;
         }
         break;
@@ -1828,13 +1828,13 @@ void St0d_step_boat_shop_actor_walk_cues(StgRec *rec, s32 *scene, StgInitA *init
         if (rec->fA4 == 0x23) {
             rec->anim_id = 0xA;
             rec->prev_anim_id = 0xFF;
-            init->f02 = 0x23;
+            init->anim_entry = 0x23;
             rec->f09++;
         }
         break;
     case 10:
         rec->prev_anim_id = 0xFF;
-        init->f02 = 0x23;
+        init->anim_entry = 0x23;
         if (((StgRec *)scene)->f09 == 3) {
             switch (((StgRec *)scene)->f10) {
             case 0xA5:
@@ -1886,7 +1886,7 @@ void St0d_step_boat_shop_timed_actor(StgRec *rec, s32 *scene, StgInitA *init) {
         rec->f15E = 0x4210;
         rec->anim_id = 1;
         rec->f78 = 0;
-        init->f02 = 0;
+        init->anim_entry = 0;
         rec->prev_anim_id = 0xFF;
         Stg_start_first_script_cursor_b(rec, init, 9);
         Stg_start_second_script_cursor_b(rec, init, 0xB);
@@ -1899,7 +1899,7 @@ void St0d_step_boat_shop_timed_actor(StgRec *rec, s32 *scene, StgInitA *init) {
         break;
     case 2:
         rec->anim_id = 2;
-        init->f02 = 0;
+        init->anim_entry = 0;
         rec->f08 = rec->f08 + 1;
         break;
     }
@@ -1934,10 +1934,10 @@ extern u32 St0d_first_script_cursor_scripts_b[];
  * to St0d_first_script_cursor_scripts_b[index]. The first parameter is unused. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_b(void *unused, StgInitA *init, s32 index) {
-    init->fE = 0;
-    init->fC = 0;
-    init->fD = -1;
-    init->f04 = St0d_first_script_cursor_scripts_b[index];
+    init->first_index = 0;
+    init->first_value = 0;
+    init->first_previous = -1;
+    init->first_script = St0d_first_script_cursor_scripts_b[index];
 }
 
 extern u32 St0d_second_script_cursor_scripts_b[];
@@ -1945,10 +1945,10 @@ extern u32 St0d_second_script_cursor_scripts_b[];
  * f08 to St0d_second_script_cursor_scripts_b[index]. The first parameter is unused. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor_b(void *unused, StgInitA *init, s32 index) {
-    init->f11 = 0;
-    init->fF = 0;
-    init->f10 = -1;
-    init->f08 = St0d_second_script_cursor_scripts_b[index];
+    init->second_index = 0;
+    init->second_value = 0;
+    init->second_previous = -1;
+    init->second_script = St0d_second_script_cursor_scripts_b[index];
 }
 
 
@@ -1967,36 +1967,36 @@ void Stg_step_model_row_script_pair_3F(StgRec *rec, StgInitA *cur) {
     s32 next2;
     u32 b2;
 
-    idx = cur->fE;
-    next = (s8)PS1_P(u8, cur->f04)[idx + 1]; /* matching form: the `(s8)` cast (without it: 1 differing line) */
+    idx = cur->first_index;
+    next = (s8)PS1_P(u8, cur->first_script)[idx + 1]; /* matching form: the `(s8)` cast (without it: 1 differing line) */
     if (next != 0x3F) {
         if (next == 0x7F) {
-            cur->fE = 0;
+            cur->first_index = 0;
         } else {
-            cur->fE = idx + 1;
+            cur->first_index = idx + 1;
         }
     }
-    b = PS1_P(u8, cur->f04)[(s8)cur->fE];
-    cur->fC = b;
-    if ((s8)b != cur->fD) {
+    b = PS1_P(u8, cur->first_script)[(s8)cur->first_index];
+    cur->first_value = b;
+    if ((s8)b != cur->first_previous) {
         Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled((s8)b, 0x33, 0x37, 5));
     }
-    cur->fD = cur->fC;
-    idx2 = cur->f11;
-    next2 = (s8)PS1_P(u8, cur->f08)[idx2 + 1]; /* matching form: the `(s8)` cast (without it: 1 differing line) */
+    cur->first_previous = cur->first_value;
+    idx2 = cur->second_index;
+    next2 = (s8)PS1_P(u8, cur->second_script)[idx2 + 1]; /* matching form: the `(s8)` cast (without it: 1 differing line) */
     if (next2 != 0x3F) {
         if (next2 == 0x7F) {
-            cur->f11 = 0;
+            cur->second_index = 0;
         } else {
-            cur->f11 = idx2 + 1;
+            cur->second_index = idx2 + 1;
         }
     }
-    b2 = PS1_P(u8, cur->f08)[(s8)cur->f11];
-    cur->fF = b2;
-    if ((s8)b2 != cur->f10) {
+    b2 = PS1_P(u8, cur->second_script)[(s8)cur->second_index];
+    cur->second_value = b2;
+    if ((s8)b2 != cur->second_previous) {
         Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled((s8)b2, 0x33, 0x37, 5));
     }
-    cur->f10 = cur->fF;
+    cur->second_previous = cur->second_value;
 }
 
 void Stg_step_scene_animation(StgRec *, s32, StgInitA *);
@@ -2107,7 +2107,7 @@ void Stg_step_scene_animation(StgRec *rec, s32 scene, StgInitA *init) {
     case 5:
         if ((PS1_P(SceneRec, scene)->f09 == 2) && (PS1_P(SceneRec, scene)->f10 == 1)) {
             rec->anim_id = 6;
-            init->f02 = 0;
+            init->anim_entry = 0;
             rec->f08 = rec->f08 + 1;
         }
         break;
@@ -2127,7 +2127,7 @@ void Stg_step_scene_animation(StgRec *rec, s32 scene, StgInitA *init) {
     case 7:
         if ((PS1_P(SceneRec, scene)->f09 == 2) && (PS1_P(SceneRec, scene)->f10 == 0xE6)) {
             rec->anim_id = 4;
-            init->f02 = 0;
+            init->anim_entry = 0;
             Stg_start_first_script_cursor_c(rec, init, 5);
             rec->f08 = rec->f08 + 1;
         }
@@ -2151,10 +2151,10 @@ extern u32 St0d_first_script_cursor_scripts_c[];
  * St0d_first_script_cursor_scripts_c[index]. The first parameter is unused. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_c(void *unused, StgInitA *init, s32 index) {
-    init->fE = 0;
-    init->fC = 0;
-    init->fD = -1;
-    init->f04 = St0d_first_script_cursor_scripts_c[index];
+    init->first_index = 0;
+    init->first_value = 0;
+    init->first_previous = -1;
+    init->first_script = St0d_first_script_cursor_scripts_c[index];
 }
 
 
@@ -2168,22 +2168,22 @@ void St0d_step_model_row_script_7E(StgRec *rec, StgInitA *sub) {
     s32 next;
     u32 b;
 
-    idx = sub->fE;
+    idx = sub->first_index;
     /* matching form: `sub->f04` read twice (cached in a local: 7 differing lines, 188 -> 184 B) */
-    next = (s8)PS1_P(u8, sub->f04)[idx + 1];
+    next = (s8)PS1_P(u8, sub->first_script)[idx + 1];
     if (next != 0x7E) {
         if (next == 0x7F) {
-            sub->fE = 0;
+            sub->first_index = 0;
         } else {
-            sub->fE = idx + 1;
+            sub->first_index = idx + 1;
         }
     }
-    b = PS1_P(u8, sub->f04)[(s8)sub->fE];
-    sub->fC = b;
-    if ((s8)b != sub->fD) {
+    b = PS1_P(u8, sub->first_script)[(s8)sub->first_index];
+    sub->first_value = b;
+    if ((s8)b != sub->first_previous) {
         Model_rows_copy_with_delta(rec->f88, 0xC000B, Math_pack_divmod_scaled((s8)b, 0x1F, 0x21, 8));
     }
-    sub->fD = sub->fC;
+    sub->first_previous = sub->first_value;
 }
 
 extern u32 St0d_bob_variant_frame_updates[];

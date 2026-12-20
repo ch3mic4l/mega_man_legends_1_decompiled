@@ -495,7 +495,7 @@ void Stg_step_scene_actor_reply(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
             }
         } else if (owner->f09 == 1 && owner->f07 == 1) {
             St0a_reset_timer_from_table(actor, timer, 0);
-            timer->f0 = 0;
+            timer->frame = 0;
             actor->f08++;
         }
         break;
@@ -508,15 +508,15 @@ void Stg_step_scene_actor_reply(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         }
         break;
     case 4:
-        timer->f0 = 0;
+        timer->frame = 0;
         actor->anim_id = 0x12;
         actor->f08++;
         break;
     case 5:
-        if (timer->f0 >= 0x1F) {
+        if (timer->frame >= 0x1F) {
             owner->f07 = 3;
         }
-        timer->f0 = timer->f0 + 1;
+        timer->frame = timer->frame + 1;
         if (actor->fA7 == -1) {
             actor->f08++;
         }
@@ -530,7 +530,7 @@ void Stg_step_scene_actor_reply(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         actor->f08++;
         break;
     case 7:
-        Pool_defer_class20_free(PS1_P(u8, timer->f14));
+        Pool_defer_class20_free(PS1_P(u8, timer->row_table));
         actor->f08++;
         break;
     case 8:
@@ -548,32 +548,32 @@ extern u32 St0a_variant_second_model_row_sequences[3];
 
 /* Resets the timer record timer (fE, fC, f11, fF = 0; f10 = fD = -1) and loads f4 and f8 from the row index of St0a_first_model_row_sequences and St0a_second_model_row_sequences when f03 is 0, else of St0a_variant_first_model_row_sequences and St0a_variant_second_model_row_sequences. */
 void St0a_reset_timer_from_table(StgRec *r, StgTimerRec *timer, s32 index) {
-    timer->fE = 0; /* matching: the byte stores in the order fE, fC, f11, fF, f10, fD (field order changes four listing lines) */
-    timer->fC = 0;
-    timer->f11 = 0;
-    timer->fF = 0;
-    timer->f10 = -1;
-    timer->fD = -1;
+    timer->first_index = 0; /* matching: the byte stores in the order fE, fC, f11, fF, f10, fD (field order changes four listing lines) */
+    timer->first_value = 0;
+    timer->second_index = 0;
+    timer->second_value = 0;
+    timer->second_previous = -1;
+    timer->first_previous = -1;
     if (r->f03 == 0) {
-        timer->f4 = St0a_first_model_row_sequences[index];
-        timer->f8 = St0a_second_model_row_sequences[index];
+        timer->first_script = St0a_first_model_row_sequences[index];
+        timer->second_script = St0a_second_model_row_sequences[index];
     } else {
-        timer->f4 = St0a_variant_first_model_row_sequences[index];
-        timer->f8 = St0a_variant_second_model_row_sequences[index];
+        timer->first_script = St0a_variant_first_model_row_sequences[index];
+        timer->second_script = St0a_variant_second_model_row_sequences[index];
     }
 }
 
 /* Two message-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */
 typedef struct {
     u8 pad0[0x4];
-    u32 f04;        /* 0x04 */
-    u32 f08;        /* 0x08 */
-    u8 fC;          /* 0x0C */
-    s8 fD;          /* 0x0D */
-    s8 fE;          /* 0x0E */
-    u8 fF;          /* 0x0F */
-    s8 f10;         /* 0x10 */
-    s8 f11;         /* 0x11 */
+    u32 first_script;        /* 0x04 */
+    u32 second_script;        /* 0x08 */
+    u8 first_value;          /* 0x0C */
+    s8 first_previous;          /* 0x0D */
+    s8 first_index;          /* 0x0E */
+    u8 second_value;          /* 0x0F */
+    s8 second_previous;         /* 0x10 */
+    s8 second_index;         /* 0x11 */
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x14);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
@@ -584,34 +584,34 @@ void Stg_step_model_row_script_pair_2A_40(StgRec *rec, void *cur) {
     s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
     s8 idx2; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
 
-    idx = cursor->fE;
+    idx = cursor->first_index;
     /* `cursor->f04` is read 3 times: cached in a local it gives 8 differing lines (328 -> 324 B) (formlint) */
-    if (PS1_P(s8, cursor->f04)[idx + 1] != 0x7E) {
-        if (PS1_P(s8, cursor->f04)[idx + 1] == 0x7F) {
-            cursor->fE = 0;
+    if (PS1_P(s8, cursor->first_script)[idx + 1] != 0x7E) {
+        if (PS1_P(s8, cursor->first_script)[idx + 1] == 0x7F) {
+            cursor->first_index = 0;
         } else {
-            cursor->fE = idx + 1;
+            cursor->first_index = idx + 1;
         }
     }
-    cursor->fC = PS1_P(u8, cursor->f04)[cursor->fE];
-    if ((s8)cursor->fC != cursor->fD) {
-        Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled((s8)cursor->fC, 0x2A, 0x40, 6));
+    cursor->first_value = PS1_P(u8, cursor->first_script)[cursor->first_index];
+    if ((s8)cursor->first_value != cursor->first_previous) {
+        Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled((s8)cursor->first_value, 0x2A, 0x40, 6));
     }
-    cursor->fD = cursor->fC;
-    idx2 = cursor->f11;
+    cursor->first_previous = cursor->first_value;
+    idx2 = cursor->second_index;
     /* `cursor->f08` is read 3 times: cached in a local it gives 7 differing lines (328 -> 324 B) (formlint) */
-    if (PS1_P(s8, cursor->f08)[idx2 + 1] != 0x7E) {
-        if (PS1_P(s8, cursor->f08)[idx2 + 1] == 0x7F) {
-            cursor->f11 = 0;
+    if (PS1_P(s8, cursor->second_script)[idx2 + 1] != 0x7E) {
+        if (PS1_P(s8, cursor->second_script)[idx2 + 1] == 0x7F) {
+            cursor->second_index = 0;
         } else {
-            cursor->f11 = idx2 + 1;
+            cursor->second_index = idx2 + 1;
         }
     }
-    cursor->fF = PS1_P(u8, cursor->f08)[cursor->f11];
-    if ((s8)cursor->fF != cursor->f10) {
-        Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled((s8)cursor->fF, 0x2A, 0x40, 6));
+    cursor->second_value = PS1_P(u8, cursor->second_script)[cursor->second_index];
+    if ((s8)cursor->second_value != cursor->second_previous) {
+        Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled((s8)cursor->second_value, 0x2A, 0x40, 6));
     }
-    cursor->f10 = cursor->fF;
+    cursor->second_previous = cursor->second_value;
 }
 
 extern StgPos St0a_scripted_actor_row_offsets[]; /* eight-byte offsets, one per position */
@@ -623,8 +623,8 @@ u8 *Stg_row_table_alloc(StgRec *, s8, s32);
 void St0a_init_scripted_actor_timer_rows(StgRec *actor, StgTimerRec *timer) {
     s8 index = 0; /* signed byte counter (D9): the asm sign-extends it (`sll v0,v0,24; sra v0,v0,24` before `slti v0,v0,6`, `sll`/`sra 21` for the entry offset) */
 
-    timer->f14 = PS1_A(Stg_row_table_alloc(actor, 3, PS1_A(timer->positions)));
-    PS1_P(u8, timer->f14)[0xC] = 0x3F;
+    timer->row_table = PS1_A(Stg_row_table_alloc(actor, 3, PS1_A(timer->positions)));
+    PS1_P(u8, timer->row_table)[0xC] = 0x3F;
     for (; index < 6; index++) {
         timer->positions[index] = actor->pos;
         timer->positions[index].x = timer->positions[index].x + St0a_scripted_actor_row_offsets[index].x;

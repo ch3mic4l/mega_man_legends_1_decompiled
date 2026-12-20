@@ -360,10 +360,10 @@ void Stg_sequence_pair_select_second_2B88(s32 script_index) {
 
 /* The two byte-script cursors at 0x80122B88 (PS1-layout view over St17_sequence_pair_cursor_2B88..St17_sequence_pair_second_script_2B88): current bytes, the two index bytes (2 and 5) and the script addresses (8 and 0xC). */
 typedef struct {
-    u8 f0;
+    u8 first_value;
     u8 f1;
     s8 idx0;
-    u8 f3;
+    u8 second_value;
     u8 f4;
     s8 idx1;
     u8 pad[2];
@@ -389,8 +389,8 @@ void Stg_sequence_pair_step_player(void) {
             PS1_RAM_REF(u8, St17_sequence_pair_first_position_2B88) = (s8)PS1_RAM_REF(u8, St17_sequence_pair_first_position_2B88) + 1;
         }
     }
-    c->f0 = PS1_P(u8, c->script0)[c->idx0];
-    c->f1 = c->f0;
+    c->first_value = PS1_P(u8, c->script0)[c->idx0];
+    c->f1 = c->first_value;
     /* `c->script1` is read 2 times: cached in a local it gives 9 differing lines (232 -> 228 B) (formlint) */
     t = PS1_P(s8, c->script1)[c->idx1 + 1];
     if (t != 0x7E) {
@@ -401,10 +401,10 @@ void Stg_sequence_pair_step_player(void) {
         }
     }
     n = PS1_P(u8, c->script1)[c->idx1];
-    c->f3 = n;
-    pl->f168 = c->f0;
+    c->second_value = n;
+    pl->f168 = c->first_value;
     c->f4 = n;
-    pl->f169 = c->f3; /* matching form: f3 is read back from memory after the stores (the plain `n` changes the register use) */
+    pl->f169 = c->second_value; /* matching form: f3 is read back from memory after the stores (the plain `n` changes the register use) */
 }
 
 

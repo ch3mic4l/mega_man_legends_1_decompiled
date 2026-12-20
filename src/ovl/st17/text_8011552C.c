@@ -1499,15 +1499,15 @@ void Stg_select_script_pair(s32 table_index) {
 
 /* The two-channel script cursor at D_80122B68 (PS1-layout): f2/f8 and f5/fC are index and data address of each channel. */
 typedef struct {
-    u8 f0;          /* 0x00 */
+    u8 first_value;          /* 0x00 */
     u8 f1;          /* 0x01 */
-    s8 f2;          /* 0x02 */
-    u8 f3;          /* 0x03 */
+    s8 first_index;          /* 0x02 */
+    u8 second_value;          /* 0x03 */
     u8 f4;          /* 0x04 */
-    s8 f5;          /* 0x05 */
+    s8 second_index;          /* 0x05 */
     u8 pad6[0x2];
-    u32 f8;         /* 0x08 */
-    u32 fC;         /* 0x0C */
+    u32 first_script;         /* 0x08 */
+    u32 second_script;         /* 0x0C */
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x10);
 
@@ -1526,19 +1526,19 @@ void Stg_script_pair_advance_player(u8 *player_bytes) {
             St17_script_pair_first_position = St17_script_pair_first_position + 1;
         }
     }
-    cur->f1 = cur->f0 = PS1_P_LOW(u8, cur->f8)[cur->f2];
+    cur->f1 = cur->first_value = PS1_P_LOW(u8, cur->first_script)[cur->first_index];
     /* cur->fC is read twice (not cached in a local): caching it changes 7 lines; code is s8 because the asm does lb (a s32 local changes 23 lines) */
-    code = PS1_P_LOW(s8, cur->fC)[cur->f5 + 1];
+    code = PS1_P_LOW(s8, cur->second_script)[cur->second_index + 1];
     if (code != 0x7E) {
         if (code == 0x7F) {
-            cur->f5 = 0;
+            cur->second_index = 0;
         } else {
-            cur->f5 = cur->f5 + 1;
+            cur->second_index = cur->second_index + 1;
         }
     }
-    cur->f4 = cur->f3 = PS1_P_LOW(u8, cur->fC)[cur->f5];
-    ((PL_WORK *)player_bytes)->f168 = cur->f0;
-    ((PL_WORK *)player_bytes)->f169 = cur->f3;
+    cur->f4 = cur->second_value = PS1_P_LOW(u8, cur->second_script)[cur->second_index];
+    ((PL_WORK *)player_bytes)->f168 = cur->first_value;
+    ((PL_WORK *)player_bytes)->f169 = cur->second_value;
 }
 
 typedef struct {

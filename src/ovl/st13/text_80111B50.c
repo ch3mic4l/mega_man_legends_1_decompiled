@@ -1171,12 +1171,12 @@ void Stg_script_cursor2_select(s32 idx) {
 /* A script cursor pair of the stage (PS1-layout): the byte strings at f4 and f8 (PS1 addresses), a position byte in each (fE, f11), the byte last read from each (fC/fD, fF/f10). */
 typedef struct StgByteCur {
     u32 f0;
-    u32 f4;
-    u32 f8;
-    u8 fC;
+    u32 first_script;
+    u32 second_script;
+    u8 first_value;
     u8 fD;
-    s8 fE;
-    u8 fF;
+    s8 first_index;
+    u8 second_value;
     u8 f10;
     s8 f11;
 } StgByteCur;
@@ -1202,8 +1202,8 @@ void Stg_script_cursors_advance(void) {
             PS1_RAM_REF(u8, St13_script_cursor1_position) = *(s8 *)&PS1_RAM_REF(u8, St13_script_cursor1_position) + 1;
         }
     }
-    cur->fD = cur->fC = PS1_P_LOW(u8, cur->f4)[cur->fE];
-    c = PS1_P_LOW(s8, cur->f8)[cur->f11 + 1]; /* NEEDED: `cur->f8` is read again at each of its 2 uses, as the original does: a local for it changes 9 differing lines, size 232 -> 228 B */
+    cur->fD = cur->first_value = PS1_P_LOW(u8, cur->first_script)[cur->first_index];
+    c = PS1_P_LOW(s8, cur->second_script)[cur->f11 + 1]; /* NEEDED: `cur->f8` is read again at each of its 2 uses, as the original does: a local for it changes 9 differing lines, size 232 -> 228 B */
     if (c != 0x7E) {
         if (c == 0x7F) {
             cur->f11 = 0;
@@ -1211,11 +1211,11 @@ void Stg_script_cursors_advance(void) {
             cur->f11 = cur->f11 + 1;
         }
     }
-    b = PS1_P_LOW(u8, cur->f8)[cur->f11];
-    cur->fF = b;
-    pl->f168 = cur->fC;
+    b = PS1_P_LOW(u8, cur->second_script)[cur->f11];
+    cur->second_value = b;
+    pl->f168 = cur->first_value;
     cur->f10 = b;
-    pl->f169 = cur->fF;
+    pl->f169 = cur->second_value;
 }
 
 /* Does nothing (empty body). */

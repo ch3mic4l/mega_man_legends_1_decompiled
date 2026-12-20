@@ -1012,10 +1012,10 @@ void MainGate_set_stage17_entry_request(s8 event_index) {
 void Stg_sequence_pair_select_first(s32 sequence_index) {
     u32 *entry = &St1a_sequence_pair_first_scripts[sequence_index];
 
-    St1a_sequence_pair_cursors.f0A = 0;
-    St1a_sequence_pair_cursors.f09 = 0;
-    St1a_sequence_pair_cursors.f08 = 0;
-    St1a_sequence_pair_cursors.data0 = *entry;
+    St1a_sequence_pair_cursors.first_index = 0;
+    St1a_sequence_pair_cursors.first_previous = 0;
+    St1a_sequence_pair_cursors.first_value = 0;
+    St1a_sequence_pair_cursors.first_script = *entry;
 }
 
 /* Selects the second SeqPair byte sequence by table index and clears
@@ -1023,10 +1023,10 @@ void Stg_sequence_pair_select_first(s32 sequence_index) {
 void Stg_sequence_pair_select_second(s32 sequence_index) {
     u32 *entry = &St1a_sequence_pair_second_scripts[sequence_index];
 
-    St1a_sequence_pair_cursors.f0D = 0;
-    St1a_sequence_pair_cursors.f0C = 0;
-    St1a_sequence_pair_cursors.f0B = 0;
-    St1a_sequence_pair_cursors.data1 = *entry;
+    St1a_sequence_pair_cursors.second_index = 0;
+    St1a_sequence_pair_cursors.second_previous = 0;
+    St1a_sequence_pair_cursors.second_value = 0;
+    St1a_sequence_pair_cursors.second_script = *entry;
 }
 
 extern s8 D_800B5318;
@@ -1041,29 +1041,29 @@ void Stg_sequence_pair_step(void) {
     s32 current_byte;
 
     /* pair->data0 is read twice, as the original does: caching it in a local changes 8 lines and shrinks the function from 228 to 224 bytes */
-    next_byte = *PS1_P(s8, pair->f0A + pair->data0 + 1);
+    next_byte = *PS1_P(s8, pair->first_index + pair->first_script + 1);
     if (next_byte != 0x7E) {
         if (next_byte == 0x7F) {
-            pair->f0A = 0;
+            pair->first_index = 0;
         } else {
-            pair->f0A = pair->f0A + 1;
+            pair->first_index = pair->first_index + 1;
         }
     }
-    pair->f09 = pair->f08 = *PS1_P(u8, pair->data0 + pair->f0A);
+    pair->first_previous = pair->first_value = *PS1_P(u8, pair->first_script + pair->first_index);
     /* pair->data1 read twice, as the original does: caching it changes 7 lines and shrinks the function from 228 to 224 bytes */
-    next_byte = *PS1_P(s8, pair->f0D + pair->data1 + 1);
+    next_byte = *PS1_P(s8, pair->second_index + pair->second_script + 1);
     if (next_byte != 0x7E) {
         if (next_byte == 0x7F) {
-            pair->f0D = 0;
+            pair->second_index = 0;
         } else {
-            pair->f0D = pair->f0D + 1;
+            pair->second_index = pair->second_index + 1;
         }
     }
-    current_byte = *PS1_P(u8, pair->data1 + pair->f0D);
-    pair->f0B = current_byte;
-    D_800B5318 = pair->f08;
-    pair->f0C = current_byte;
-    D_800B5319 = pair->f0B;
+    current_byte = *PS1_P(u8, pair->second_script + pair->second_index);
+    pair->second_value = current_byte;
+    D_800B5318 = pair->first_value;
+    pair->second_previous = current_byte;
+    D_800B5319 = pair->second_value;
 }
 
 /* Queues a full-screen translucent tile and its draw mode.
