@@ -968,7 +968,7 @@ void Stg_foe_step_combat_actor(StgRec *foe) {
     Hud_life_gauge_blink_once();
     foe->f0E &= 0xF8;
     foe->f0F &= 0x11;
-    if (combat->f00 & 4) {
+    if (combat->flags & 4) {
         St1a_foe_apply_hit_damage(foe);
     }
     PS1_FN(StgFn, St1a_foe_combat_phases[foe->f09])(foe);
@@ -979,7 +979,7 @@ void Stg_foe_step_combat_actor(StgRec *foe) {
     } else {
         combat->fC = 0;
     }
-    if (combat->f00 & 1) {
+    if (combat->flags & 1) {
         switch (foe->f09) {
         case 5:
             /* rec->f6E read again in each test: cached in a local, 40 differing lines (996 -> 1004 B) */
@@ -1006,17 +1006,17 @@ void Stg_foe_step_combat_actor(StgRec *foe) {
             break;
         }
         ((StgStateHw *)foe)->state_f0B = 0; /* PS1-layout: state and f0B */
-        combat->f00 &= 0xFFFE;
+        combat->flags &= 0xFFFE;
     }
-    if (combat->fA != 0) {
-        combat->fA = combat->fA - 1;
+    if (combat->flinch_damage != 0) {
+        combat->flinch_damage = combat->flinch_damage - 1;
     }
-    if (combat->f78 != 0) {
-        combat->f78 = combat->f78 - 1;
+    if (combat->cue_hold != 0) {
+        combat->cue_hold = combat->cue_hold - 1;
     } else {
-        combat->f7A = -1;
+        combat->cue_priority = -1;
     }
-    if (combat->f00 & 0x20) {
+    if (combat->flags & 0x20) {
         anim = foe->anim_id;
         if (foe->prev_anim_id != anim) {
             Actor_anim_select_yaw_pose((u8 *)foe, anim, 0);
@@ -1033,18 +1033,18 @@ void Stg_foe_step_combat_actor(StgRec *foe) {
     if ((foe->f00 & 2) && foe->f180[0].pad == 0x4210) {
         Shadow_queue_actor((u8 *)foe, 0x80, 0x200, 0);
     }
-    if ((foe->f00 & 1) && (combat->f00 & 2)) {
-        combat->f38.vx = 0;
-        if (combat->f00 & 0x400) {
-            combat->f38.vy = -0x200;
+    if ((foe->f00 & 1) && (combat->flags & 2)) {
+        combat->emit_offset.vx = 0;
+        if (combat->flags & 0x400) {
+            combat->emit_offset.vy = -0x200;
         } else {
-            combat->f38.vy = 0x200;
+            combat->emit_offset.vy = 0x200;
         }
-        combat->f38.vz = 0;
-        ApplyMatrix((MATRIX *)((u8 *)foe + 0x240), &combat->f38, &combat->f40); /* PS1-layout */
-        combat->f10 = foe->f180[0].vx + combat->f40.vx;
-        combat->f12 = foe->f180[0].vy + combat->f40.vy;
-        combat->f14 = foe->f180[0].vz + combat->f40.vz;
+        combat->emit_offset.vz = 0;
+        ApplyMatrix((MATRIX *)((u8 *)foe + 0x240), &combat->emit_offset, &combat->emit_offset_rot); /* PS1-layout */
+        combat->emit_x = foe->f180[0].vx + combat->emit_offset_rot.vx;
+        combat->emit_y = foe->f180[0].vy + combat->emit_offset_rot.vy;
+        combat->emit_z = foe->f180[0].vz + combat->emit_offset_rot.vz;
         Nearobj_append_single((u8 *)combat + 0x10 /* PS1-layout: the 8-byte source */, 0x68, 0, 0x8000, foe->f01,
                       (u8 *)combat + 0x18 /* PS1-layout: the object's record */, D_80132DF0[combat->f52] | combat->f08, 0, 0);
     }
@@ -2464,13 +2464,13 @@ void MainGate_kind_16_mode_0_init(StgRec *record) {
     record->f78 = 0;
     record->f10 = 0;
     record->f09 = 0;
-    sub->f98 = 1;
-    sub->f9A = 0;
-    sub->f9B = 0;
-    if (sub->f98 > 0) {
-        sub->f98 = 0;
-        Actor_anim_select_yaw_pose((u8 *)record, (s8)sub->f9A, (s8)sub->f9B); /* NEEDED: lb of the u8 fields; without either cast 1 line differs */
-    } else if (sub->f98 == 0) {
+    sub->anim_request = 1;
+    sub->anim_id = 0;
+    sub->anim_entry = 0;
+    if (sub->anim_request > 0) {
+        sub->anim_request = 0;
+        Actor_anim_select_yaw_pose((u8 *)record, (s8)sub->anim_id, (s8)sub->anim_entry); /* NEEDED: lb of the u8 fields; without either cast 1 line differs */
+    } else if (sub->anim_request == 0) {
         Actor_anim_tick_b(record);
     }
 }
@@ -2491,11 +2491,11 @@ void MainGate_kind_16_mode_1_step(StgRec *rec) {
     Stg_boss_apply_hit_damage(rec);
     PS1_FN(StgFn, St1a_boss_combat_phases[rec->f09])(rec);
     sub = (StgSub440 *)((u8 *)rec + 0x440); /* PS1-layout */
-    if (sub->f98 > 0) {
-        sub->f98 = 0;
-        Actor_anim_select_yaw_pose((u8 *)rec, *(s8 *)&sub->f9A, *(s8 *)&sub->f9B);
-    } else if (sub->f98 == 0) {
+    if (sub->anim_request > 0) {
+        sub->anim_request = 0;
+        Actor_anim_select_yaw_pose((u8 *)rec, *(s8 *)&sub->anim_id, *(s8 *)&sub->anim_entry);
+    } else if (sub->anim_request == 0) {
         Actor_anim_tick_b(rec);
     }
-    MainGate_queue_kind_16_joint_near_objects(rec, sub->f9C);
+    MainGate_queue_kind_16_joint_near_objects(rec, sub->color_index);
 }

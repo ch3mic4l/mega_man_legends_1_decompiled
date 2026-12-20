@@ -1852,3 +1852,30 @@ views; the type and comment lines; and the FAKEMATCH body.
 |---|---|---|---|
 | `StgActTail.f64` | `heading` (was `f64`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr5:32); sites: `include/ovl/stgacttail.h`, `src/ovl/st1a/text_8010C530.c` |
 | `StgActTail.f6C` | `flags` (was `f6C`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr5:32); sites: `include/ovl/stgacttail.h`, `src/ovl/st1a/text_8010C530.c` |
+
+### m7-frenb4 r1 (row hMG)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgEffObj.f00` | `flag` (was `f00`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr4:111–124); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_8011C870.c` |
+| `StgEffObj.f02` | `kind` (was `f02`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr4:111–124); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_8011C870.c` |
+| `StgEffObj.fC` | `release` (was `fC`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr4:111–124); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_8011C870.c` |
+| `StgEffObj.fB8` | `target` (was `fB8`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr4:111–124); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_8011C870.c` |
+| `StgEffObj.fD4` | `carrier` (was `fD4`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr4:111–124); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_8011C870.c` |
+| `StgFoeSub.f00` | `flags` (was `f00`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr2:162–175); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80117BCC.c` |
+| `StgFoeSub.fA` | `flinch_damage` (was `fA`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr2:162–175); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80117BCC.c` |
+| `StgFoeSub.f10` | `emit_x` (was `f10`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr2:162–175); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80117BCC.c` |
+| `StgFoeSub.f12` | `emit_y` (was `f12`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr2:162–175); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80117BCC.c` |
+| `StgFoeSub.f14` | `emit_z` (was `f14`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr2:162–175); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80117BCC.c` |
+| `StgFoeSub.f38` | `emit_offset` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr2:162–175); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80117BCC.c` |
+| `StgFoeSub.f40` | `emit_offset_rot` (was `f40`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr2:162–175); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80117BCC.c` |
+| `StgFoeSub.f78` | `cue_hold` (was `f78`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr2:162–175); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80117BCC.c` |
+| `StgFoeSub.f7A` | `cue_priority` (was `f7A`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr4:278–280); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80117BCC.c` |
+| `StgSub440.f98` | `anim_request` (was `f98`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr4:141–152, f98 per hdr4:281); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80117BCC.c`, `src/ovl/st1a/text_8011C870.c` |
+| `StgSub440.f9A` | `anim_id` (was `f9A`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr4:141–152, f98 per hdr4:281); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80117BCC.c`, `src/ovl/st1a/text_8011C870.c` |
+| `StgSub440.f9B` | `anim_entry` (was `f9B`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr4:141–152, f98 per hdr4:281); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80117BCC.c`, `src/ovl/st1a/text_8011C870.c` |
+| `StgSub440.f9C` | `color_index` (was `f9C`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr4:141–152, f98 per hdr4:281); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80117BCC.c` |
+| `StgSub440.fD8` | `carried_shot` (was `fD8`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr4:141–152, f98 per hdr4:281); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_8011C870.c` |
+| `StgSubBC.f0` | `flags` (was `f0`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr5:16); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_80123C00.c` |
+| `StgSubBC.f4` | `countdown` (was `f4`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr5:16); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_8011C870.c`, `src/ovl/st1a/text_80123C00.c` |
+| `StgSubBC.f34` | `parent` (was `f34`) | field | `.team/m7-renameplan2-r1-report.md` row hMG (hdr5:16); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_8011C870.c`, `src/ovl/st1a/text_80123C00.c` |

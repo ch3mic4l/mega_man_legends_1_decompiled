@@ -314,8 +314,8 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         yaw_step = Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)attack, record->f56 & 0xFFF, 0x80);
         if (yaw_step == 0) {
             *(u16 *)(attack + 0x98) = 1; /* PS1-layout */
-            ((StgSub440 *)attack)->f9A = 1;
-            ((StgSub440 *)attack)->f9B = 0;
+            ((StgSub440 *)attack)->anim_id = 1;
+            ((StgSub440 *)attack)->anim_entry = 0;
             if (!(rand() & 3)) {
                 Sound_queue_command_at(0x1FC, &record->pos);
             }
@@ -331,8 +331,8 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         record->f20 = (u32)record->pos.y << 16;
         if (record->fA7 < 0) {
             *(u16 *)(attack + 0x98) = 1; /* PS1-layout */
-            ((StgSub440 *)attack)->f9A = 2;
-            ((StgSub440 *)attack)->f9B = 0;
+            ((StgSub440 *)attack)->anim_id = 2;
+            ((StgSub440 *)attack)->anim_entry = 0;
             record->state = record->state + 1;
             return;
         }
@@ -341,8 +341,8 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         if (record->fA7 < 0) {
             Sound_queue_command_at(0x1EC, &record->pos);
             *(u16 *)(attack + 0x98) = 1; /* PS1-layout */
-            ((StgSub440 *)attack)->f9A = 3;
-            ((StgSub440 *)attack)->f9B = 0;
+            ((StgSub440 *)attack)->anim_id = 3;
+            ((StgSub440 *)attack)->anim_entry = 0;
             *(u16 *)(attack + 0x9C) = 1; /* PS1-layout */
             *(u16 *)(attack + 0xC8) = 0; /* PS1-layout */
             record->state = record->state + 1;
@@ -377,8 +377,8 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         break;
     case 5:
         *(u16 *)(attack + 0x98) = 1; /* PS1-layout */
-        ((StgSub440 *)attack)->f9A = 4;
-        ((StgSub440 *)attack)->f9B = 0;
+        ((StgSub440 *)attack)->anim_id = 4;
+        ((StgSub440 *)attack)->anim_entry = 0;
         *(u16 *)(attack + 0x9C) = 0; /* PS1-layout */
         record->state = record->state + 1;
         return;
@@ -394,8 +394,8 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         yaw_step = Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)target_pos, record->f56 & 0xFFF, 0x80);
         if ((record->fA7 < 0) && (yaw_step == 0) && (record->pos.y == -0x33)) {
             *(u16 *)(attack + 0x98) = 1; /* PS1-layout */
-            ((StgSub440 *)attack)->f9A = 0;
-            ((StgSub440 *)attack)->f9B = 0;
+            ((StgSub440 *)attack)->anim_id = 0;
+            ((StgSub440 *)attack)->anim_entry = 0;
             record->state = record->state + 1;
             return;
         }
@@ -682,9 +682,9 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
             return;
         }
         Sound_queue_command_at(0x1F1, &rec->pos);
-        sub->f98 = 1;
-        sub->f9A = 5;
-        sub->f9B = 0;
+        sub->anim_request = 1;
+        sub->anim_id = 5;
+        sub->anim_entry = 0;
         rec->state = rec->state + 1;
         return;
     case 2:
@@ -695,9 +695,9 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
         if (rec->fA7 < 0) {
             Sound_queue_command_at(0x1FF, &rec->pos);
             Sound_queue_command_at(0x1F2, &rec->pos);
-            sub->f98 = 1;
-            sub->f9A = 6;
-            sub->f9B = 0;
+            sub->anim_request = 1;
+            sub->anim_id = 6;
+            sub->anim_entry = 0;
             rec->state = rec->state + 1;
         }
         return;
@@ -710,8 +710,8 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
             obj = (StgEffObj *)Pool_take_class60_actor();
             if (obj != NULL) {
                 target = &((St1aCarrier *)rec)->point_a;
-                obj->f00 = 1;
-                obj->f02 = 0x32;
+                obj->flag = 1;
+                obj->kind = 0x32;
                 obj->f03 = 3;
                 dir.vx = target->x - rec->pos.x;
                 dir.vy = 0;
@@ -722,17 +722,17 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
             }
         }
         if (rec->fA7 < 0) {
-            sub->f98 = 1;
-            sub->f9A = 7;
-            sub->f9B = 0;
+            sub->anim_request = 1;
+            sub->anim_id = 7;
+            sub->anim_entry = 0;
             rec->state = rec->state + 1;
         }
         break;
     case 4:
         if (rec->fA7 < 0) {
-            sub->f98 = 1;
-            sub->f9A = 0;
-            sub->f9B = 0;
+            sub->anim_request = 1;
+            sub->anim_id = 0;
+            sub->anim_entry = 0;
             rec->state = rec->state + 1;
         }
         break;
@@ -779,39 +779,39 @@ void Stg_boss_step_release_linked_object(StgRec *record) {
             record->f56 = record->f56 + step;
             return;
         }
-        sub->f98 = 1;
-        sub->f9A = 0xF;
-        sub->f9B = 0;
+        sub->anim_request = 1;
+        sub->anim_id = 0xF;
+        sub->anim_entry = 0;
         record->state = record->state + 1;
         obj = (StgEffObj *)Pool_take_class60_actor();
         if (obj != NULL) {
-            sub->fD8 = PS1_A(obj);
-            obj->f00 = 1;
-            obj->f02 = 0x33; /* store order kept for the match (it fixes which registers hold 1 and 0x33) */
+            sub->carried_shot = PS1_A(obj);
+            obj->flag = 1;
+            obj->kind = 0x33; /* store order kept for the match (it fixes which registers hold 1 and 0x33) */
             obj->f03 = 1;
-            obj->fB8 = PS1_A(D_800B5558);
-            obj->fD4 = PS1_A(record);
+            obj->target = PS1_A(D_800B5558);
+            obj->carrier = PS1_A(record);
             return;
         }
         return;
     case 2:
         record->f56 = record->f56 + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)Player_work_pos, record->f56 & 0xFFF, 0x80);
         if (record->fA7 < 0) {
-            sub->f98 = 1;
-            sub->f9A = 0x10;
-            sub->f9B = 0;
+            sub->anim_request = 1;
+            sub->anim_id = 0x10;
+            sub->anim_entry = 0;
             record->state = record->state + 1;
         }
         break;
     case 3:
         if (record->fA4 == 9) {
             Sound_queue_command_at(0x1FD, &record->pos);
-            PS1_P(StgEffObj, sub->fD8)->fC = 1;
+            PS1_P(StgEffObj, sub->carried_shot)->release = 1;
         }
         if (record->fA7 < 0) {
-            sub->f98 = 1;
-            sub->f9A = 0;
-            sub->f9B = 0;
+            sub->anim_request = 1;
+            sub->anim_id = 0;
+            sub->anim_entry = 0;
             record->state = record->state + 1;
         }
         break;
@@ -1253,7 +1253,7 @@ void Stg_boss_apply_hit_damage(StgRec *record) {
         if (((PL_WORK *)Player_work)->life >= 0) {
             ((PL_WORK *)Player_work)->f449 = 1;
             record->f6E = 0;
-            ((StgSub440 *)hit_work)->f98 = -1;
+            ((StgSub440 *)hit_work)->anim_request = -1;
             record->f09 = 7;
             record->state = 0;
             record->f0B = 0;
@@ -3703,15 +3703,15 @@ void MainGate_step_foe_part_drop_and_return(StgRec *part) {
         *(s16 *)&part->fC0 = 8;
         /* fallthrough */
     case 1:
-        if ((s16)s1->f4 != 0) {
+        if ((s16)s1->countdown != 0) {
             part->pos.y -= part->accel_y;
             part->f20 = (u32)(s32)part->pos.y << 16;
-            s1->f4 = s1->f4 - 1;
+            s1->countdown = s1->countdown - 1;
             return;
         }
-        if (*(s8 *)&PS1_P(StgRec, s1->f34)->f0F & 0x80) {
+        if (*(s8 *)&PS1_P(StgRec, s1->parent)->f0F & 0x80) {
             part->state++;
-            s1->f4 = 8;
+            s1->countdown = 8;
             return;
         }
         return;
