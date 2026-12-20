@@ -114,13 +114,13 @@ PS1_LAYOUT(StgBurst, 0x54);
 /* The head of the record through its 0x90 trail, for the halfword/byte fields the compiler keeps apart from the char stores (PS1-layout). */
 typedef struct {
     u8 pad0[0x90];
-    u16 f90;        /* 0x90 */
-    u16 f92;        /* 0x92 */
-    u16 f94;        /* 0x94 */
-    u8 f96;         /* 0x96 */
-    u8 f97;         /* 0x97 */
-    u16 f98;        /* 0x98 */
-    u16 f9A;        /* 0x9A */
+    u16 sample_x;        /* 0x90 */
+    u16 sample_y;        /* 0x92 */
+    u16 sample_z;        /* 0x94 */
+    u8 shape_u;         /* 0x96 */
+    u8 shape_v;         /* 0x97 */
+    u16 base_radius;        /* 0x98 */
+    u16 frame_phase;        /* 0x9A */
     u32 f9C;        /* 0x9C */
 } StgTail90;
 PS1_LAYOUT(StgTail90, 0xA0);

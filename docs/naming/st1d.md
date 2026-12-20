@@ -987,3 +987,15 @@ listed. FAKEMATCH bodies and protected lines unchanged.
 |---|---|---|---|
 | `StgBurst.fF` | `shot_kind` (was `fF`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F192); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_8010A570.c` |
 | `StgBurstSub.f6A` | `spread_seed` (was `f6A`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F193); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_8010A570.c` |
+
+### m7-frenb4 r1 (row T+)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgTail90.f90` | `sample_x` (was `f90`) | field | `.team/m7-renameplan2-r1-report.md` row T+ (hdr3:165–176); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_8010F180.c` |
+| `StgTail90.f92` | `sample_y` (was `f92`) | field | `.team/m7-renameplan2-r1-report.md` row T+ (hdr3:165–176); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_8010F180.c` |
+| `StgTail90.f94` | `sample_z` (was `f94`) | field | `.team/m7-renameplan2-r1-report.md` row T+ (hdr3:165–176); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_8010F180.c` |
+| `StgTail90.f96` | `shape_u` (was `f96`) | field | `.team/m7-renameplan2-r1-report.md` row T+ (hdr3:165–176); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_8010F180.c` |
+| `StgTail90.f97` | `shape_v` (was `f97`) | field | `.team/m7-renameplan2-r1-report.md` row T+ (hdr3:165–176); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_8010F180.c` |
+| `StgTail90.f98` | `base_radius` (was `f98`) | field | `.team/m7-renameplan2-r1-report.md` row T+ (hdr3:165–176); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_8010F180.c` |
+| `StgTail90.f9A` | `frame_phase` (was `f9A`) | field | `.team/m7-renameplan2-r1-report.md` row T+ (hdr3:165–176); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_8010F180.c` |
