@@ -218,8 +218,8 @@ void Stg_step_model_row_script_pair_33_37_b(u8 *rec, void *cur) {
 /* The script cursors (two text streams) at 0x4 of the sub-record handed to St17_group_06_step_text_cursors and St17_group_09_step_text_cursors (PS1-layout). */
 typedef struct {
     u8 pad0[4];
-    s8 f4, f5, f6, f7;
-    u32 f8, fC;
+    s8 first_index, first_delay, second_index, second_delay;
+    u32 first_script, second_script;
 } StgTxtCur;
 PS1_LAYOUT(StgTxtCur, 0x10);
 
@@ -229,9 +229,9 @@ extern u32 St17_text_pair_first_scripts[];
  * to 0, script address f8 from St17_text_pair_first_scripts[script_index]. Group 06's copy (St17_group_06_step_text_cursors
  * steps the pair); _b (group 09, St17_text_pair_first_scripts_b) and _c (group 0B, St17_text_pair_first_scripts_c) are the same code. */
 void St17_text_pair_select_first(StgTxtCur *cursor, s32 script_index) {
-    cursor->f4 = 0;
-    cursor->f8 = St17_text_pair_first_scripts[script_index];
-    cursor->f5 = 0;
+    cursor->first_index = 0;
+    cursor->first_script = St17_text_pair_first_scripts[script_index];
+    cursor->first_delay = 0;
 }
 
 extern u32 St17_text_pair_second_scripts[];
@@ -240,38 +240,38 @@ extern u32 St17_text_pair_second_scripts[];
  * to 0, script address fC from St17_text_pair_second_scripts[script_index]. Group 06's copy; _b (group 09, St17_text_pair_second_scripts_b)
  * and _c (group 0B, St17_text_pair_second_scripts_c) are the same code. */
 void St17_text_pair_select_second(StgTxtCur *cursor, s32 script_index) {
-    cursor->f6 = 0;
-    cursor->fC = St17_text_pair_second_scripts[script_index];
-    cursor->f7 = 0;
+    cursor->second_index = 0;
+    cursor->second_script = St17_text_pair_second_scripts[script_index];
+    cursor->second_delay = 0;
 }
 
 /* Step group 06's two timed text cursors. Decrement a pending delay,
  * hold at 0x7E or restart at 0x7F, then submit a glyph and its delay. */
 void St17_group_06_step_text_cursors(u8 *obj_bytes, StgTxtCur *cursor) {
     /* The text pointer is re-read at every use (a local copy changes the register use and the load order). */
-    if (cursor->f5 == 0) {
-        if (PS1_P(s8, cursor->f8)[cursor->f4] != 0x7E) {
-            if (PS1_P(s8, cursor->f8)[cursor->f4] == 0x7F) {
-                cursor->f4 = 0;
+    if (cursor->first_delay == 0) {
+        if (PS1_P(s8, cursor->first_script)[cursor->first_index] != 0x7E) {
+            if (PS1_P(s8, cursor->first_script)[cursor->first_index] == 0x7F) {
+                cursor->first_index = 0;
             }
-            Model_rows_copy_with_delta(((StgRec *)obj_bytes)->f88, 0x110010, Math_pack_divmod_scaled(PS1_P(s8, cursor->f8)[cursor->f4], 0x33, 0x37, 5));
-            cursor->f5 = PS1_P(s8, cursor->f8)[cursor->f4 + 1];
-            cursor->f4 = cursor->f4 + 2;
+            Model_rows_copy_with_delta(((StgRec *)obj_bytes)->f88, 0x110010, Math_pack_divmod_scaled(PS1_P(s8, cursor->first_script)[cursor->first_index], 0x33, 0x37, 5));
+            cursor->first_delay = PS1_P(s8, cursor->first_script)[cursor->first_index + 1];
+            cursor->first_index = cursor->first_index + 2;
         }
     } else {
-        cursor->f5 = cursor->f5 - 1;
+        cursor->first_delay = cursor->first_delay - 1;
     }
-    if (cursor->f7 == 0) {
-        if (PS1_P(s8, cursor->fC)[cursor->f6] != 0x7E) {
-            if (PS1_P(s8, cursor->fC)[cursor->f6] == 0x7F) {
-                cursor->f6 = 0;
+    if (cursor->second_delay == 0) {
+        if (PS1_P(s8, cursor->second_script)[cursor->second_index] != 0x7E) {
+            if (PS1_P(s8, cursor->second_script)[cursor->second_index] == 0x7F) {
+                cursor->second_index = 0;
             }
-            Model_rows_copy_with_delta(((StgRec *)obj_bytes)->f88, 0x130012, Math_pack_divmod_scaled(PS1_P(s8, cursor->fC)[cursor->f6], 0x33, 0x37, 5));
-            cursor->f7 = PS1_P(s8, cursor->fC)[cursor->f6 + 1];
-            cursor->f6 = cursor->f6 + 2;
+            Model_rows_copy_with_delta(((StgRec *)obj_bytes)->f88, 0x130012, Math_pack_divmod_scaled(PS1_P(s8, cursor->second_script)[cursor->second_index], 0x33, 0x37, 5));
+            cursor->second_delay = PS1_P(s8, cursor->second_script)[cursor->second_index + 1];
+            cursor->second_index = cursor->second_index + 2;
         }
     } else {
-        cursor->f7 = cursor->f7 - 1;
+        cursor->second_delay = cursor->second_delay - 1;
     }
 }
 
@@ -766,9 +766,9 @@ extern u32 St17_text_pair_first_scripts_b[];
 void St17_text_pair_select_first_b(u8 *cursor_bytes, s32 script_index) {
     StgTxtCur *cursor = (StgTxtCur *)cursor_bytes;
 
-    cursor->f4 = 0;
-    cursor->f8 = St17_text_pair_first_scripts_b[script_index];
-    cursor->f5 = 0;
+    cursor->first_index = 0;
+    cursor->first_script = St17_text_pair_first_scripts_b[script_index];
+    cursor->first_delay = 0;
 }
 
 extern u32 St17_text_pair_second_scripts_b[];
@@ -779,9 +779,9 @@ extern u32 St17_text_pair_second_scripts_b[];
 void St17_text_pair_select_second_b(u8 *cursor_bytes, s32 script_index) {
     StgTxtCur *cursor = (StgTxtCur *)cursor_bytes;
 
-    cursor->f6 = 0;
-    cursor->fC = St17_text_pair_second_scripts_b[script_index];
-    cursor->f7 = 0;
+    cursor->second_index = 0;
+    cursor->second_script = St17_text_pair_second_scripts_b[script_index];
+    cursor->second_delay = 0;
 }
 
 /* Step group 09's two timed text cursors. Decrement a pending delay,
@@ -790,29 +790,29 @@ void St17_group_09_step_text_cursors(u8 *obj_bytes, u8 *record_bytes) {
     StgTxtCur *cursor = (StgTxtCur *)record_bytes;
 
     /* The text pointer is re-read at every use (a local copy changes the register use and the load order). */
-    if (cursor->f5 == 0) {
-        if (PS1_P(s8, cursor->f8)[cursor->f4] != 0x7E) {
-            if (PS1_P(s8, cursor->f8)[cursor->f4] == 0x7F) {
-                cursor->f4 = 0;
+    if (cursor->first_delay == 0) {
+        if (PS1_P(s8, cursor->first_script)[cursor->first_index] != 0x7E) {
+            if (PS1_P(s8, cursor->first_script)[cursor->first_index] == 0x7F) {
+                cursor->first_index = 0;
             }
-            Model_rows_copy_with_delta(((StgRec *)obj_bytes)->f88, 0x10000F, Math_pack_divmod_scaled(PS1_P(s8, cursor->f8)[cursor->f4], 0x33, 0x37, 5));
-            cursor->f5 = PS1_P(s8, cursor->f8)[cursor->f4 + 1];
-            cursor->f4 = cursor->f4 + 2;
+            Model_rows_copy_with_delta(((StgRec *)obj_bytes)->f88, 0x10000F, Math_pack_divmod_scaled(PS1_P(s8, cursor->first_script)[cursor->first_index], 0x33, 0x37, 5));
+            cursor->first_delay = PS1_P(s8, cursor->first_script)[cursor->first_index + 1];
+            cursor->first_index = cursor->first_index + 2;
         }
     } else {
-        cursor->f5 = cursor->f5 - 1;
+        cursor->first_delay = cursor->first_delay - 1;
     }
-    if (cursor->f7 == 0) {
-        if (PS1_P(s8, cursor->fC)[cursor->f6] != 0x7E) {
-            if (PS1_P(s8, cursor->fC)[cursor->f6] == 0x7F) {
-                cursor->f6 = 0;
+    if (cursor->second_delay == 0) {
+        if (PS1_P(s8, cursor->second_script)[cursor->second_index] != 0x7E) {
+            if (PS1_P(s8, cursor->second_script)[cursor->second_index] == 0x7F) {
+                cursor->second_index = 0;
             }
-            Model_rows_copy_with_delta(((StgRec *)obj_bytes)->f88, 0x120011, Math_pack_divmod_scaled(PS1_P(s8, cursor->fC)[cursor->f6], 0x33, 0x37, 5));
-            cursor->f7 = PS1_P(s8, cursor->fC)[cursor->f6 + 1];
-            cursor->f6 = cursor->f6 + 2;
+            Model_rows_copy_with_delta(((StgRec *)obj_bytes)->f88, 0x120011, Math_pack_divmod_scaled(PS1_P(s8, cursor->second_script)[cursor->second_index], 0x33, 0x37, 5));
+            cursor->second_delay = PS1_P(s8, cursor->second_script)[cursor->second_index + 1];
+            cursor->second_index = cursor->second_index + 2;
         }
     } else {
-        cursor->f7 = cursor->f7 - 1;
+        cursor->second_delay = cursor->second_delay - 1;
     }
 }
 

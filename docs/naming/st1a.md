@@ -1763,3 +1763,9 @@ views; the type and comment lines; and the FAKEMATCH body.
 | `StgTmr.f4` | `fx_wait` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 1a (st1a:132); sites: `src/ovl/st1a/text_8010C530.c` |
 | `StgTmr.f5` | `burst_count` (was `f5`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 1a (st1a:133); sites: `src/ovl/st1a/text_8010C530.c` |
 | `StgTmr.f6` | `volley_index` (was `f6`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 1a (st1a:134); sites: `src/ovl/st1a/text_8010C530.c` |
+
+### m7-frenb2 r1 (row 17)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgMsgCur.f12` | `shadow_enabled` (was `f12`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 17 (st17+:306); sites: `src/ovl/st1a/text_80113460.c` |

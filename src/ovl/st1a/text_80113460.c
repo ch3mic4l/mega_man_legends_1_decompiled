@@ -303,9 +303,9 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
 /* The message cursor record of this handler (PS1-layout): a halfword at +0, the animation id to start at +2 and a flag byte at +0x12. */
 typedef struct {
     s16 f00;        /* 0x00 */
-    s16 f02;        /* 0x02 */
+    s16 anim_change_arg;        /* 0x02 */
     u8 pad4[0xE];
-    u8 f12;         /* 0x12 */
+    u8 shadow_enabled;         /* 0x12 */
     u8 pad13;
 } StgMsgCur;
 PS1_LAYOUT(StgMsgCur, 0x14);
@@ -324,8 +324,8 @@ void MainGate_begin_actor_anim_1A_tracks(StgRec *record, void *unused, void *cur
     record->anim_id = 0x1A;
     record->prev_anim_id = 0xFF;
     record->f78 = 0;
-    cursor->f12 = 1;
-    cursor->f02 = 0;
+    cursor->shadow_enabled = 1;
+    cursor->anim_change_arg = 0;
     record->f108 = 0x14;
     record->f114 = 0x15;
     Stg_start_first_script_cursor_b(record, (StgInitA *)cursor, 0xB);
@@ -335,7 +335,7 @@ void MainGate_begin_actor_anim_1A_tracks(StgRec *record, void *unused, void *cur
     record->state = 0;
     record->f0B = 0;
     record->f08++;
-    Actor_anim_select_yaw_pose((u8 *)record, (u8)record->anim_id /* NEEDED: lbu of the s8 fAC; without the cast 1 line differs */, cursor->f02);
+    Actor_anim_select_yaw_pose((u8 *)record, (u8)record->anim_id /* NEEDED: lbu of the s8 fAC; without the cast 1 line differs */, cursor->anim_change_arg);
 }
 
 /* Step 1 of script variant 1 (St1a_script_actor_variant_1_cues, after MainGate_begin_actor_anim_1A_tracks): the same transform
@@ -353,14 +353,14 @@ void MainGate_step_actor_variant_1_scene_cues(StgRec *record, void *scene, void 
     case 0:
         if (((StgMsgIn *)scene)->selector2 == 5 && ((StgMsgIn *)scene)->record_frames == 1) {
             record->anim_id = 0x1B;
-            cursor->f02 = 0;
+            cursor->anim_change_arg = 0;
             record->f09++;
         }
         break;
     case 1:
         if (((StgMsgIn *)scene)->selector2 == 6 && ((StgMsgIn *)scene)->record_frames == 1) {
             record->anim_id = 0x1C;
-            cursor->f02 = 0;
+            cursor->anim_change_arg = 0;
             record->f09++;
         }
         break;
@@ -368,7 +368,7 @@ void MainGate_step_actor_variant_1_scene_cues(StgRec *record, void *scene, void 
         if (((StgMsgIn *)scene)->selector2 == 6 && ((StgMsgIn *)scene)->record_frames == 0xA0) {
             record->anim_id = 0x1D;
             Stg_start_first_script_cursor_b(record, (StgInitA *)cursor, 0x13);
-            cursor->f02 = 0;
+            cursor->anim_change_arg = 0;
             record->f09++;
         }
         break;
@@ -380,7 +380,7 @@ void MainGate_step_actor_variant_1_scene_cues(StgRec *record, void *scene, void 
         break;
     case 4:
         record->anim_id = 0x1E;
-        cursor->f02 = 0;
+        cursor->anim_change_arg = 0;
         record->f09++;
         break;
     case 5:
@@ -404,7 +404,7 @@ void MainGate_step_actor_variant_1_scene_cues(StgRec *record, void *scene, void 
             }
         } else if (((StgMsgIn *)scene)->selector2 == 7 && ((StgMsgIn *)scene)->record_frames == 1) {
             record->anim_id = 0x1F;
-            cursor->f02 = 0;
+            cursor->anim_change_arg = 0;
             record->f108 = 4;
             record->f114 = 7;
             Stg_start_first_script_cursor_b(record, (StgInitA *)cursor, 2);
@@ -428,13 +428,13 @@ void MainGate_step_actor_variant_1_scene_cues(StgRec *record, void *scene, void 
         break;
     case 8:
         record->anim_id = 0x20;
-        cursor->f02 = 0;
+        cursor->anim_change_arg = 0;
         record->f09++;
         break;
     case 9:
         if (((StgMsgIn *)scene)->selector2 == 0xA && ((StgMsgIn *)scene)->record_frames == 1) {
             record->anim_id = 0x21;
-            cursor->f02 = 0;
+            cursor->anim_change_arg = 0;
             Stg_start_first_script_cursor_b(record, (StgInitA *)cursor, 0xD);
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 0xE);
             record->f09++;
@@ -458,7 +458,7 @@ void MainGate_step_actor_variant_1_scene_cues(StgRec *record, void *scene, void 
         if (record->fA4 == 0xD) {
             record->anim_id = 0x21;
             record->f114 = 0x16;
-            cursor->f02 = 0xD;
+            cursor->anim_change_arg = 0xD;
             record->f09++;
         }
         break;
@@ -492,7 +492,7 @@ void MainGate_step_actor_variant_1_scene_cues(StgRec *record, void *scene, void 
     case 15:
         Actor_move_by_heading((u8 *)record, 0x200, 0, 0);
         record->anim_id = 1;
-        cursor->f02 = 0;
+        cursor->anim_change_arg = 0;
         record->f09++;
         break;
     case 16:
@@ -510,11 +510,11 @@ void MainGate_step_actor_variant_1_scene_cues(StgRec *record, void *scene, void 
     Stg_step_model_row_script_pair_7E((u8 *)record, cursor);
     anim = record->anim_id;
     if (anim != record->prev_anim_id) {
-        Actor_anim_select_yaw_pose((u8 *)record, (s32)anim, (s32)cursor->f02);
+        Actor_anim_select_yaw_pose((u8 *)record, (s32)anim, (s32)cursor->anim_change_arg);
     } else {
         Actor_anim_tick_b(record);
     }
-    if (cursor->f12 != 0) {
+    if (cursor->shadow_enabled != 0) {
         Shadow_queue_actor((u8 *)record, 0x32, 0x200, 0);
     }
 }
@@ -848,11 +848,11 @@ void MainGate_step_kind_09_actor(ObjHdr *header) {
     Stg_step_model_row_script_pair_rows_10_12((u8 *)rec, cursor);
     anim = rec->anim_id;
     if (anim != rec->prev_anim_id) {
-        Actor_anim_select_yaw_pose((u8 *)rec, (s32)anim, (s32)cursor->f02);
+        Actor_anim_select_yaw_pose((u8 *)rec, (s32)anim, (s32)cursor->anim_change_arg);
     } else {
         Actor_anim_tick_b(rec);
     }
-    if (cursor->f12 != 0) {
+    if (cursor->shadow_enabled != 0) {
         Shadow_queue_actor((u8 *)rec, 0x30, 0x200, 0);
     }
 }
@@ -873,8 +873,8 @@ void MainGate_init_kind_09_actor(StgRec *record, void *unused, void *cursor_data
     record->f78 = 0;
     record->prev_anim_id = 0xFF;
     cursor->f00 = 0;
-    cursor->f02 = 0;
-    cursor->f12 = 0;
+    cursor->anim_change_arg = 0;
+    cursor->shadow_enabled = 0;
     Stg_start_first_script_cursor_d(record, cursor_data, 0);
     Stg_start_second_script_cursor_d(record, (StgInitB *)cursor_data, 0);
     record->f09 = 0;
@@ -903,7 +903,7 @@ void MainGate_step_kind_09_actor_scene_cues(StgRec *record, void *scene_data, vo
             case 0x14:
                 Stg_start_second_script_cursor_d(record, (StgInitB *)cursor, 0xB);
                 record->anim_id = 2;
-                cursor->f02 = 0;
+                cursor->anim_change_arg = 0;
                 break;
             case 0x2D:
                 Stg_start_second_script_cursor_d(record, (StgInitB *)cursor, 0xB);
@@ -914,7 +914,7 @@ void MainGate_step_kind_09_actor_scene_cues(StgRec *record, void *scene_data, vo
                 break;
             case 0x122:
                 record->anim_id = 3;
-                cursor->f02 = 0;
+                cursor->anim_change_arg = 0;
                 record->f09++;
                 break;
             }
@@ -923,10 +923,10 @@ void MainGate_step_kind_09_actor_scene_cues(StgRec *record, void *scene_data, vo
     case 2:
         if (scene->selector2 == 2 && scene->record_frames == 1) {
             record->anim_id = 4;
-            cursor->f02 = 0;
+            cursor->anim_change_arg = 0;
             Stg_start_first_script_cursor_d(record, (StgInitA *)cursor, 6);
             Stg_start_second_script_cursor_d(record, (StgInitB *)cursor, 1);
-            cursor->f12 = 1;
+            cursor->shadow_enabled = 1;
             record->f09++;
         }
         break;
@@ -949,7 +949,7 @@ void MainGate_step_kind_09_actor_scene_cues(StgRec *record, void *scene_data, vo
                 break;
             case 0x15E:
                 record->anim_id = 5;
-                cursor->f02 = 0;
+                cursor->anim_change_arg = 0;
                 Stg_start_first_script_cursor_d(record, (StgInitA *)cursor, 6);
                 Stg_start_second_script_cursor_d(record, (StgInitB *)cursor, 0xC);
                 record->f09++;
@@ -960,7 +960,7 @@ void MainGate_step_kind_09_actor_scene_cues(StgRec *record, void *scene_data, vo
     case 4:
         if (record->fA4 == 0xE) {
             record->anim_id = 5;
-            cursor->f02 = 0xE;
+            cursor->anim_change_arg = 0xE;
             record->f09++;
         }
         break;
@@ -974,7 +974,7 @@ void MainGate_step_kind_09_actor_scene_cues(StgRec *record, void *scene_data, vo
             Stg_start_first_script_cursor_d(record, (StgInitA *)cursor, 1);
             Stg_start_second_script_cursor_d(record, (StgInitB *)cursor, 0xC);
             record->anim_id = 5;
-            cursor->f02 = 0xE;
+            cursor->anim_change_arg = 0xE;
             record->f09++;
             break;
         }
@@ -988,7 +988,7 @@ void MainGate_step_kind_09_actor_scene_cues(StgRec *record, void *scene_data, vo
             Stg_start_first_script_cursor_d(record, (StgInitA *)cursor, 1);
             Stg_start_second_script_cursor_d(record, (StgInitB *)cursor, 2);
             record->anim_id = 6;
-            cursor->f02 = 0;
+            cursor->anim_change_arg = 0;
             record->f09++;
         }
         break;
@@ -1003,7 +1003,7 @@ void MainGate_step_kind_09_actor_scene_cues(StgRec *record, void *scene_data, vo
         break;
     case 8:
         record->anim_id = 7;
-        cursor->f02 = 0;
+        cursor->anim_change_arg = 0;
         record->f56 = 0xC00;
         record->pos.x += 0xA;
         record->f1C = (s32)((u32)record->pos.x << 16);
@@ -1019,7 +1019,7 @@ void MainGate_step_kind_09_actor_scene_cues(StgRec *record, void *scene_data, vo
     case 10:
         if (scene->selector2 == 3 && scene->record_frames == 1) {
             record->anim_id = 8;
-            cursor->f02 = 0;
+            cursor->anim_change_arg = 0;
             Stg_start_first_script_cursor_d(record, (StgInitA *)cursor, 2);
             Stg_start_second_script_cursor_d(record, (StgInitB *)cursor, 3);
             record->f09++;
@@ -1044,7 +1044,7 @@ void MainGate_step_kind_09_actor_scene_cues(StgRec *record, void *scene_data, vo
         }
         if (scene->selector2 == 5 && scene->record_frames == 1) {
             record->anim_id = 7;
-            cursor->f02 = 0;
+            cursor->anim_change_arg = 0;
             Stg_start_first_script_cursor_d(record, (StgInitA *)cursor, 3);
             Stg_start_second_script_cursor_d(record, (StgInitB *)cursor, 6);
             record->f09++;
@@ -1053,7 +1053,7 @@ void MainGate_step_kind_09_actor_scene_cues(StgRec *record, void *scene_data, vo
     case 13:
         if (scene->selector2 == 6 && scene->record_frames == 1) {
             record->anim_id = 9;
-            cursor->f02 = 0;
+            cursor->anim_change_arg = 0;
             Stg_start_first_script_cursor_d(record, (StgInitA *)cursor, 3);
             Stg_start_second_script_cursor_d(record, (StgInitB *)cursor, 6);
             record->f09++;
@@ -1079,7 +1079,7 @@ void MainGate_step_kind_09_actor_scene_cues(StgRec *record, void *scene_data, vo
             }
         } else if (scene->selector2 == 7 && scene->record_frames == 1) {
             record->anim_id = 0xA;
-            cursor->f02 = 0;
+            cursor->anim_change_arg = 0;
             Stg_start_first_script_cursor_d(record, (StgInitA *)cursor, 4);
             Stg_start_second_script_cursor_d(record, (StgInitB *)cursor, 7);
             record->f09++;
@@ -1101,7 +1101,7 @@ void MainGate_step_kind_09_actor_scene_cues(StgRec *record, void *scene_data, vo
         }
         if (scene->selector2 == 9 && scene->record_frames == 1) {
             record->anim_id = 0xB;
-            cursor->f02 = 0;
+            cursor->anim_change_arg = 0;
             Stg_start_first_script_cursor_d(record, (StgInitA *)cursor, 6);
             Stg_start_second_script_cursor_d(record, (StgInitB *)cursor, 9);
             record->f09++;
@@ -1142,7 +1142,7 @@ void MainGate_step_kind_09_actor_scene_cues(StgRec *record, void *scene_data, vo
             }
         } else if (scene->selector2 == 0xC && scene->record_frames == 1) {
             record->anim_id = 0xC;
-            cursor->f02 = 0;
+            cursor->anim_change_arg = 0;
             Stg_start_first_script_cursor_d(record, (StgInitA *)cursor, 7);
             Stg_start_second_script_cursor_d(record, (StgInitB *)cursor, 0xA);
             record->f09++;
@@ -1249,11 +1249,11 @@ void MainGate_step_kind_0B_actor(ObjHdr *header) {
     Stg_step_model_row_script_pair_2A_40(rec, cursor);
     anim = rec->anim_id;
     if (anim != rec->prev_anim_id) {
-        Actor_anim_select_yaw_pose((u8 *)rec, (s32)anim, (s32)cursor->f02);
+        Actor_anim_select_yaw_pose((u8 *)rec, (s32)anim, (s32)cursor->anim_change_arg);
     } else {
         Actor_anim_tick_b(rec);
     }
-    if (cursor->f12 != 0) {
+    if (cursor->shadow_enabled != 0) {
         Shadow_queue_actor((u8 *)rec, 0x40, 0x200, 0);
     }
 }
@@ -1272,8 +1272,8 @@ void MainGate_init_kind_0B_actor(StgRec *record, void *unused, void *cursor_data
     record->f78 = 0;
     record->prev_anim_id = 0xFF;
     cursor->f00 = 0;
-    cursor->f02 = 0;
-    cursor->f12 = 0;
+    cursor->anim_change_arg = 0;
+    cursor->shadow_enabled = 0;
     Stg_start_first_script_cursor_e(record, cursor_data, 0);
     Stg_start_second_script_cursor_e(record, (StgInitB *)cursor_data, 0);
     record->f09 = 0;
@@ -1308,7 +1308,7 @@ void MainGate_step_kind_0B_actor_scene_cues(StgRec *record, void *scene_data, vo
                 Stg_start_first_script_cursor_e(record, (StgInitA *)cursor, 0xB);
                 Stg_start_second_script_cursor_e(record, (StgInitB *)cursor, 9);
                 record->anim_id = 2;
-                cursor->f02 = 0;
+                cursor->anim_change_arg = 0;
                 break;
             case 0xA:
                 Stg_start_first_script_cursor_e(record, (StgInitA *)cursor, 9);
@@ -1335,7 +1335,7 @@ void MainGate_step_kind_0B_actor_scene_cues(StgRec *record, void *scene_data, vo
                 break;
             case 0x125:
                 record->anim_id = 3;
-                cursor->f02 = 0;
+                cursor->anim_change_arg = 0;
                 record->f09++;
                 break;
             }
@@ -1344,15 +1344,15 @@ void MainGate_step_kind_0B_actor_scene_cues(StgRec *record, void *scene_data, vo
     case 2:
         if (scene->selector2 == 2 && scene->record_frames == 1) {
             record->anim_id = 4;
-            cursor->f02 = 0;
-            cursor->f12 = 1;
+            cursor->anim_change_arg = 0;
+            cursor->shadow_enabled = 1;
             record->f09++;
         }
         break;
     case 3:
         if (record->fA4 == 0x15) {
             record->anim_id = 4;
-            cursor->f02 = 0x15;
+            cursor->anim_change_arg = 0x15;
             record->f09++;
         }
         break;
@@ -1367,7 +1367,7 @@ void MainGate_step_kind_0B_actor_scene_cues(StgRec *record, void *scene_data, vo
     case 5:
         if (record->fA4 == 0x2A) {
             record->anim_id = 4;
-            cursor->f02 = 0x2A;
+            cursor->anim_change_arg = 0x2A;
             record->f09++;
         }
         break;
@@ -1414,7 +1414,7 @@ void MainGate_step_kind_0B_actor_scene_cues(StgRec *record, void *scene_data, vo
             Stg_start_first_script_cursor_e(record, (StgInitA *)cursor, 8);
             Stg_start_second_script_cursor_e(record, (StgInitB *)cursor, 0xB);
             record->anim_id = 5;
-            cursor->f02 = 0;
+            cursor->anim_change_arg = 0;
             record->f09++;
             break;
         }
@@ -1422,7 +1422,7 @@ void MainGate_step_kind_0B_actor_scene_cues(StgRec *record, void *scene_data, vo
     case 8:
         if (record->fA4 == 0x1F) {
             record->anim_id = 5;
-            cursor->f02 = 0x1F;
+            cursor->anim_change_arg = 0x1F;
             Stg_start_first_script_cursor_e(record, (StgInitA *)cursor, 3);
             Stg_start_second_script_cursor_e(record, (StgInitB *)cursor, 3);
             record->f09++;
@@ -1451,7 +1451,7 @@ void MainGate_step_kind_0B_actor_scene_cues(StgRec *record, void *scene_data, vo
         break;
     case 11:
         record->anim_id = 6;
-        cursor->f02 = 0;
+        cursor->anim_change_arg = 0;
         record->f56 = 0xC00;
         record->pos.x += 0xA;
         record->f1C = (s32)((u32)record->pos.x << 16);
@@ -1467,7 +1467,7 @@ void MainGate_step_kind_0B_actor_scene_cues(StgRec *record, void *scene_data, vo
     case 13:
         if (scene->selector2 == 3 && scene->record_frames == 1) {
             record->anim_id = 0xB;
-            cursor->f02 = 0x14;
+            cursor->anim_change_arg = 0x14;
             Actor_move_by_heading((u8 *)record, 0x2E, 0, 0);
             record->f09++;
         }
@@ -1476,7 +1476,7 @@ void MainGate_step_kind_0B_actor_scene_cues(StgRec *record, void *scene_data, vo
         Actor_move_by_heading((u8 *)record, 0x2E, 0, 0);
         if (record->fA4 == 0x27) {
             record->anim_id = 7;
-            cursor->f02 = 0;
+            cursor->anim_change_arg = 0;
             Stg_start_first_script_cursor_e(record, (StgInitA *)cursor, 0xC);
             Stg_start_second_script_cursor_e(record, (StgInitB *)cursor, 0xA);
             record->f09++;
@@ -1495,7 +1495,7 @@ void MainGate_step_kind_0B_actor_scene_cues(StgRec *record, void *scene_data, vo
     case 16:
         if (scene->selector2 == 3 && scene->record_frames == 0x73) {
             record->anim_id = 8;
-            cursor->f02 = 0;
+            cursor->anim_change_arg = 0;
             record->f09++;
         }
         break;
@@ -1522,7 +1522,7 @@ void MainGate_step_kind_0B_actor_scene_cues(StgRec *record, void *scene_data, vo
         } else if (scene->selector2 == 5) {
             if (scene->record_frames == 1) {
                 record->anim_id = 6;
-                cursor->f02 = 0;
+                cursor->anim_change_arg = 0;
                 Stg_start_first_script_cursor_e(record, (StgInitA *)cursor, 2);
                 Stg_start_second_script_cursor_e(record, (StgInitB *)cursor, 3);
                 record->f09++;
@@ -1532,7 +1532,7 @@ void MainGate_step_kind_0B_actor_scene_cues(StgRec *record, void *scene_data, vo
     case 18:
         if (scene->selector2 == 6 && scene->record_frames == 1) {
             record->anim_id = 9;
-            cursor->f02 = 0;
+            cursor->anim_change_arg = 0;
             Stg_start_first_script_cursor_e(record, (StgInitA *)cursor, 6);
             Stg_start_second_script_cursor_e(record, (StgInitB *)cursor, 6);
             record->f09++;
@@ -1567,7 +1567,7 @@ void MainGate_step_kind_0B_actor_scene_cues(StgRec *record, void *scene_data, vo
         } else if (scene->selector2 == 12) {
             if (scene->record_frames == 1) {
                 record->anim_id = 0xA;
-                cursor->f02 = 0;
+                cursor->anim_change_arg = 0;
                 Stg_start_first_script_cursor_e(record, (StgInitA *)cursor, 7);
                 Stg_start_second_script_cursor_e(record, (StgInitB *)cursor, 7);
                 record->f09++;

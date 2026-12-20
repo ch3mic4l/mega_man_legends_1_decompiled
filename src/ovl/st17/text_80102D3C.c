@@ -163,12 +163,12 @@ extern u16 St17_model_actor_roll_angles[36];
  * all 16 bytes at offsets 0x30 through 0x3F. */
 typedef struct {
     u8 pad00[0x4];
-    u16 f04;
-    u16 f06;
-    u16 f08;
-    s16 f0A;
-    s16 f0C;
-    s16 f0E;
+    u16 flags;
+    u16 random_bits;
+    u16 near_value;
+    s16 effect_ticks;
+    s16 motion_index;
+    s16 flight_ticks;
     s16 f10;
     s16 f12;
     s16 f14;
@@ -211,7 +211,7 @@ void St17_step_model_actor_and_register_near(ObjHdr *header) {
         s32 lateral_step = actor->vel_x;
 
         if (lateral_step == 0) {
-            motion_index = work->f0C;
+            motion_index = work->motion_index;
             if (motion_index == -1) {
                 tilt = actor->rot_z;
                 if (tilt != 0) {
@@ -224,14 +224,14 @@ void St17_step_model_actor_and_register_near(ObjHdr *header) {
                 /* NEEDED (formlint): keep the flags read in each arm. Caching
                  * work->f06 changes 16 lines and shrinks the function by 16 B. */
                 if (!(actor->f0D & 1)) {
-                    mode = (work->f06 >> 4) & 3;
+                    mode = (work->random_bits >> 4) & 3;
                 } else {
-                    mode = ((work->f06 >> 6) & 3) + 0x12;
+                    mode = ((work->random_bits >> 6) & 3) + 0x12;
                 }
-                work->f0C = mode;
+                work->motion_index = mode;
             } else {
                 actor->rot_z = St17_model_actor_roll_angles[motion_index % 36];
-                work->f0C = (work->f0C + 1) & 0x7FFF;
+                work->motion_index = (work->motion_index + 1) & 0x7FFF;
             }
         } else {
             /* f58 is read from memory each time, no local: a local copy costs an extra move in each arm */
@@ -244,7 +244,7 @@ void St17_step_model_actor_and_register_near(ObjHdr *header) {
                     actor->rot_z = actor->rot_z + 8;
                 }
             }
-            work->f0C = -1;
+            work->motion_index = -1;
         }
 anim_done:
         if (actor->prev_anim_id != (u8)actor->anim_id) {
@@ -259,9 +259,9 @@ anim_done:
         Actor_anim_tick_b(actor);
     }
     /* flags loaded into a local first: inline, the load of the flags halfword comes after the other arguments */
-    flags = work->f04;
+    flags = work->flags;
     Nearobj_append_single((u8 *)&actor->f180[0], 0xDC, 0, 0x8000, actor->f01, (u8 *)work->near_owner,
-                  work->f08 | 0x05880000, 0x800000, (flags * 8) & 0x80);
+                  work->near_value | 0x05880000, 0x800000, (flags * 8) & 0x80);
     work->near_owner[0] = 0;
 }
 
@@ -276,12 +276,12 @@ void St17_init_model_actor_work(StgRec *actor, s32 *state_words) {
     Stg17Sub308 *work = (Stg17Sub308 *)state_words;
     s32 scaled_value;
 
-    work->f04 = 0;
-    work->f0E = 0;
+    work->flags = 0;
+    work->flight_ticks = 0;
     work->f10 = 0;
-    work->f0A = 0;
-    work->f0C = -1;
-    work->f08 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA];
+    work->effect_ticks = 0;
+    work->motion_index = -1;
+    work->near_value = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA];
     work->f18 = 0;
     work->f16 = 0;
     work->f14 = 0;
@@ -326,12 +326,12 @@ void St17_step_model_actor_flags_and_phase(StgRec *actor, s32 *work_words) {
     u32 flags;
     u32 idle_flags; /* a separate local for case 0: one shared local takes v1 instead of a0 in case 1 */
 
-    if (work->f04 & 2) {
+    if (work->flags & 2) {
         St17_apply_hit_damage_and_flash(actor, (u8 *)work);
     }
     switch ((u8)actor->anim_id) {
     case 0:
-        idle_flags = work->f04;
+        idle_flags = work->flags;
         if (idle_flags & 0x20) {
             actor->anim_id = 2;
         } else if (idle_flags & 4) {
@@ -339,9 +339,9 @@ void St17_step_model_actor_flags_and_phase(StgRec *actor, s32 *work_words) {
         }
         break;
     case 1:
-        flags = work->f04;
+        flags = work->flags;
         if (flags & 0x10) {
-            work->f04 = flags & 0xFFFB;
+            work->flags = flags & 0xFFFB;
             actor->anim_id = 0;
         } else if (flags & 0x20) {
             actor->anim_id = 2;
@@ -361,7 +361,7 @@ void St17_step_model_actor_flags_and_phase(StgRec *actor, s32 *work_words) {
         break;
     }
     PS1_FN(StgFn2, St17_model_actor_phases[actor->f09])(actor, (s32 *)work);
-    if (work->f04 & 1) {
+    if (work->flags & 1) {
         /* f09 is read again by the switch: a cached local changes 31 lines (formlint) */
         switch (actor->f09) {
         case 0:
@@ -377,7 +377,7 @@ void St17_step_model_actor_flags_and_phase(StgRec *actor, s32 *work_words) {
             STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
             break;
         }
-        work->f04 = work->f04 & 0xFFFE;
+        work->flags = work->flags & 0xFFFE;
     }
 }
 
@@ -404,16 +404,16 @@ void St17_step_air_battle_part(StgRec *part, s32 *work_words) {
     Chase_step_toward_player(((Stg17Sub308 *)work_words)->chase, (u8 *)part);
     PS1_FN(StgFn2, St17_air_battle_part_states[part->state])(part, work_words);
     if ((u8)part->anim_id == 1) {
-        ((Stg17Sub308 *)work_words)->f04 &= 0xFFF7;
+        ((Stg17Sub308 *)work_words)->flags &= 0xFFF7;
     }
-    if (((Stg17Sub308 *)work_words)->f04 & 8) {
-        if (!(((Stg17Sub308 *)work_words)->f0A & 3)) {
+    if (((Stg17Sub308 *)work_words)->flags & 8) {
+        if (!(((Stg17Sub308 *)work_words)->effect_ticks & 3)) {
             St17_spawn_air_battle_part_effect_pair(part, work_words);
         }
-        ((Stg17Sub308 *)work_words)->f0A++;
+        ((Stg17Sub308 *)work_words)->effect_ticks++;
         return;
     }
-    ((Stg17Sub308 *)work_words)->f0A = 0;
+    ((Stg17Sub308 *)work_words)->effect_ticks = 0;
 }
 
 void Actor_move_by_heading(u8 *, s32, s32, s32);
@@ -435,7 +435,7 @@ void St17_step_model_actor_flight(StgRec *actor, s32 *work_words) {
             effect->f3 = 0x41;
             effect->f38 = actor->pos;
         }
-        work->f0E = 0;
+        work->flight_ticks = 0;
         if (actor->pos.z < 0x400) {
             actor->vel_y = 0;
             /* the store is written in each arm: a shared local keeps the value in another register and delays the store */
@@ -449,7 +449,7 @@ void St17_step_model_actor_flight(StgRec *actor, s32 *work_words) {
             actor->state = 1;
             return;
         }
-        work->f04 |= 0x20;
+        work->flags |= 0x20;
         actor->vel_y = 0x80;
         actor->vel_z = -0x200;
         actor->vel_x = 0;
@@ -470,7 +470,7 @@ void St17_step_model_actor_flight(StgRec *actor, s32 *work_words) {
                 effect->f38 = actor->pos;
             }
             /* the same tail as the end of case 0, written again (the asm shares it by a jump; cc1 merges them) */
-            work->f04 |= 0x20;
+            work->flags |= 0x20;
             actor->vel_y = 0x80;
             actor->vel_z = -0x200;
             actor->vel_x = 0;
@@ -479,13 +479,13 @@ void St17_step_model_actor_flight(StgRec *actor, s32 *work_words) {
         return;
     case 2:
         actor->vel_y += 4;
-        if (work->f0E == 0x3C) {
+        if (work->flight_ticks == 0x3C) {
             actor->vel_z = -0x400;
         }
-        work->f0E++;
+        work->flight_ticks++;
         Actor_move_by_heading((u8 *)actor, actor->vel_z, actor->vel_y, 0);
         if (actor->pos.y >= -0x7F) {
-            work->f04 |= 1;
+            work->flags |= 1;
         }
         break;
     }

@@ -253,29 +253,29 @@ extern u32 St17_point_actor_states[];
 /* Work shared by the point-motion states and their attachments. */
 typedef struct {
     u8 pad0[4];
-    s32 f04;
-    s32 f08;
+    s32 first_effect_addr;
+    s32 second_effect_addr;
     s32 effect_handle;
     u32 row_handle;
-    u16 f14;
+    u16 phase_flags;
     u8 pad16[2];
-    s16 f18;
-    s16 f1A;
+    s16 step_ticks;
+    s16 bob_phase;
     u8 pad1C[2];
-    u8 f1E;
-    u8 f1F;
+    u8 near_value_base;
+    u8 brightness_phase;
     StgPos pts[16];
     u16 point_life[12];
     u16 initial_point_life[12];
     StgEnt8 links[12];
-    u8 f130[12];
-    u8 f13C;
-    u8 f13D;
-    u8 f13E;
-    u8 f13F;
-    u8 f140;
-    u8 f141;
-    u16 f142;
+    u8 point_state[12];
+    u8 mode_7_count;
+    u8 mode_8_count;
+    u8 mode_9_count;
+    u8 message_index;
+    u8 pending_messages;
+    u8 handled_messages;
+    u16 frame_count;
 } StgPoints;
 PS1_LAYOUT(StgPoints, 0x144);
 STATIC_ASSERT(STG_OFF(StgPoints, pts) == 0x20, st17_point_positions_offset);
@@ -287,7 +287,7 @@ STATIC_ASSERT(STG_OFF(StgPoints, links) == 0xD0, st17_point_links_offset);
 typedef struct {
     u8 pad00[0x14];
     u16 flags;      /* 0x14 */
-    s16 f16;        /* 0x16 */
+    s16 random_bits;        /* 0x16 */
     s16 step;       /* 0x18 */
 } StgSubWords;
 PS1_LAYOUT(StgSubWords, 0x1A);
@@ -301,7 +301,7 @@ void St17_step_point_actor_state_and_clip(StgRec *obj, s32 *sub_words) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->prev_anim_id = *(u8 *)&obj->anim_id;
-    ((StgSubWords *)sub_words)->f16 = rand();
+    ((StgSubWords *)sub_words)->random_bits = rand();
     St17_set_point_brightness(obj, (u8 *)sub_words, 0xC, 0x4210);
     PS1_FN(StgFn2, St17_point_actor_states[obj->f08])(obj, (s32 *)sub_words);
     if (*(u8 *)&obj->anim_id != obj->prev_anim_id) {
@@ -309,13 +309,13 @@ void St17_step_point_actor_state_and_clip(StgRec *obj, s32 *sub_words) {
     } else {
         Actor_anim_tick_b(obj);
     }
-    ((StgPoints *)sub_words)->f142 = ((StgPoints *)sub_words)->f142 + 1;
+    ((StgPoints *)sub_words)->frame_count = ((StgPoints *)sub_words)->frame_count + 1;
 }
 
 /* StgPoints and what follows it in the same object (PS1-layout): a word at 0x144 and a 0x10-byte sub-buffer at 0x148. */
 typedef struct {
     StgPoints pts;
-    u32 f144;
+    u32 spawn_count;
     u8 sub[0x10];
 } StgPointsExt;
 PS1_LAYOUT(StgPointsExt, 0x158);
@@ -335,7 +335,7 @@ extern StgOfs St17_actor_point_offsets[];
 typedef struct {
     u8 prefix[8];
     u8 life_9;
-    u8 f09;
+    u8 near_value_base;
     u8 life_0_10;
     u8 life_1_11;
     u8 life_2;
@@ -381,7 +381,7 @@ void St17_init_point_life_and_attachments(StgRec *actor, s32 *point_storage) {
         work->pts.initial_point_life[slot] = work->pts.point_life[slot];
         work->pts.links[slot].f4 = 0;
         work->pts.links[slot].f0 = 0;
-        work->pts.f130[slot] = 0xFF;
+        work->pts.point_state[slot] = 0xFF;
         slot++;
     } while (slot < 0xC);
     life = work->pts.initial_point_life[2] + (work->pts.initial_point_life[1] + (work->pts.initial_point_life[9] + work->pts.initial_point_life[0]));
@@ -396,23 +396,23 @@ void St17_init_point_life_and_attachments(StgRec *actor, s32 *point_storage) {
         point->y = St17_actor_point_offsets[slot].y + actor->pos.y;
         point->z = St17_actor_point_offsets[slot].z + actor->pos.z;
     }
-    work->pts.f1E = model_entry->f09;
+    work->pts.near_value_base = model_entry->near_value_base;
     work->pts.effect_handle = St17_alloc_kind_effect(actor, 0, &work->pts.pts[0]);
     work->pts.row_handle = PS1_A(Stg_row_table_alloc(actor, 1, (u8 *)&work->pts.pts[3]));
-    work->pts.f14 = 2;
-    work->pts.f18 = 0;
-    work->pts.f1A = 0;
-    work->pts.f04 = 0;
-    work->pts.f08 = 0;
-    work->pts.f1F = 0;
-    work->pts.f13C = 0;
-    work->pts.f13D = 0;
-    work->pts.f13E = 0;
-    work->pts.f13F = 0;
-    work->pts.f141 = 0;
-    work->pts.f140 = 0;
-    work->pts.f142 = 0;
-    work->f144 = 0;
+    work->pts.phase_flags = 2;
+    work->pts.step_ticks = 0;
+    work->pts.bob_phase = 0;
+    work->pts.first_effect_addr = 0;
+    work->pts.second_effect_addr = 0;
+    work->pts.brightness_phase = 0;
+    work->pts.mode_7_count = 0;
+    work->pts.mode_8_count = 0;
+    work->pts.mode_9_count = 0;
+    work->pts.message_index = 0;
+    work->pts.handled_messages = 0;
+    work->pts.pending_messages = 0;
+    work->pts.frame_count = 0;
+    work->spawn_count = 0;
     Chase_init(work->sub, 0, 0);
     actor->prev_anim_id = 0xFF;
     actor->f0C = 0;
@@ -445,12 +445,12 @@ void St17_step_point_motion_phases(StgRec *actor, s32 *point_storage) {
     StgPoints *points = (StgPoints *)point_storage;
     u32 next_phase; /* the shared store of the default or the 0x40 variant: if/else arms per case move the cases around */
 
-    if (points->f14 & 2) {
+    if (points->phase_flags & 2) {
         St17_step_point_timers((ObjHdr *)actor, point_storage);
     }
     Stg_update_attachment_spawns(actor, points);
     PS1_FN(StgFnTail, St17_point_motion_phases[actor->f09])(actor, (StgSubTail *)point_storage);
-    if (points->f14 & 1) {
+    if (points->phase_flags & 1) {
         /* actor->f09 is read again here (after the call): caching it in a local changes 44 lines (564 -> 568 bytes) */
         switch (actor->f09) {
         case 0:
@@ -459,7 +459,7 @@ void St17_step_point_motion_phases(StgRec *actor, s32 *point_storage) {
         case 3:
         case 5:
             next_phase = 7;
-            if (points->f14 & 0x40) {
+            if (points->phase_flags & 0x40) {
                 next_phase = 2;
             }
             actor->f09 = next_phase;
@@ -467,7 +467,7 @@ void St17_step_point_motion_phases(StgRec *actor, s32 *point_storage) {
         case 1:
         case 6:
             next_phase = 8;
-            if (points->f14 & 0x40) {
+            if (points->phase_flags & 0x40) {
                 next_phase = 4;
             }
             actor->f09 = next_phase;
@@ -475,16 +475,16 @@ void St17_step_point_motion_phases(StgRec *actor, s32 *point_storage) {
         case 2:
         case 4:
             next_phase = 9;
-            if (points->f14 & 0x40) {
+            if (points->phase_flags & 0x40) {
                 next_phase = 10;
             }
             actor->f09 = next_phase;
             break;
         case 7:
-            if (!(points->f14 & 0x40)) {
-                if (points->f14 & 0x10) {
+            if (!(points->phase_flags & 0x40)) {
+                if (points->phase_flags & 0x10) {
                     actor->f09 = 1;
-                } else if (points->f14 & 0x20) {
+                } else if (points->phase_flags & 0x20) {
                     actor->f09 = 2;
                 }
             } else {
@@ -492,10 +492,10 @@ void St17_step_point_motion_phases(StgRec *actor, s32 *point_storage) {
             }
             break;
         case 8:
-            if (!(points->f14 & 0x40)) {
-                if (points->f14 & 8) {
+            if (!(points->phase_flags & 0x40)) {
+                if (points->phase_flags & 8) {
                     actor->f09 = 3;
-                } else if (points->f14 & 0x20) {
+                } else if (points->phase_flags & 0x20) {
                     actor->f09 = 4;
                 }
             } else {
@@ -503,11 +503,11 @@ void St17_step_point_motion_phases(StgRec *actor, s32 *point_storage) {
             }
             break;
         case 9:
-            if (points->f14 & 0x40) {
+            if (points->phase_flags & 0x40) {
                 actor->f09 = 10;
-            } else if (points->f14 & 8) {
+            } else if (points->phase_flags & 8) {
                 actor->f09 = 5;
-            } else if (points->f14 & 0x10) {
+            } else if (points->phase_flags & 0x10) {
                 actor->f09 = 6;
             }
             break;
@@ -517,13 +517,13 @@ void St17_step_point_motion_phases(StgRec *actor, s32 *point_storage) {
             break;
         }
         actor->state = 0;
-        points->f14 = points->f14 & 0xFFC6;
+        points->phase_flags = points->phase_flags & 0xFFC6;
     }
-    if (points->f14 & 2) {
+    if (points->phase_flags & 2) {
         St17_refresh_actor_point_positions_and_links(actor, points);
     }
     St17_step_pending_point_messages(actor, points);
-    points->f1F = (points->f1F + 2) & 0x1F;
+    points->brightness_phase = (points->brightness_phase + 2) & 0x1F;
 }
 
 /* Steps the timed motion for point mode 2. Updates velocity and
@@ -608,11 +608,11 @@ void St17_step_outer_path_acceleration(StgRec *arg0, StgSubTail *arg1);
 /* The +0x308 sub-record of the stage record as this handler sees it (PS1-layout: offsets from 0x308 in the comments; the 0x140 byte is StgRec's 0x448). */
 typedef struct {
     u8 pad0[0x14];
-    s16 f14;        /* 0x14 (StgRec f31C) */
+    s16 phase_flags;        /* 0x14 (StgRec f31C) */
     u8 pad16[0x2];
-    s16 f18;        /* 0x18 (StgRec f320) */
+    s16 step_ticks;        /* 0x18 (StgRec f320) */
     u8 pad1A[0x126];
-    u8 f140;        /* 0x140 (StgRec 0x448) */
+    u8 pending_messages;        /* 0x140 (StgRec 0x448) */
     u8 pad141[0x3];
 } StgSub308;
 PS1_LAYOUT(StgSub308, 0x144);
@@ -626,14 +626,14 @@ void St17_step_timed_depth_and_height_path(StgRec *actor, StgSubTail *sub) {
 
     switch (actor->state) {
     case 0:
-        motion->f18 = 0;
+        motion->step_ticks = 0;
         actor->accel_x = 0;
         actor->accel_y = 0;
         actor->f50 = 0;
         actor->state += 1;
         break;
     case 1:
-        tick = motion->f18;
+        tick = motion->step_ticks;
         if (tick < 0xD0) {
             switch (tick) {
             case 0x0:
@@ -646,17 +646,17 @@ void St17_step_timed_depth_and_height_path(StgRec *actor, StgSubTail *sub) {
                 actor->f50 = 1;
                 break;
             }
-            motion->f18 = motion->f18 + 1;
+            motion->step_ticks = motion->step_ticks + 1;
         } else {
-            motion->f18 = 0;
-            motion->f14 = motion->f14 | 4;
+            motion->step_ticks = 0;
+            motion->phase_flags = motion->phase_flags | 4;
             actor->accel_x = 0;
             actor->accel_y = 0;
             actor->f50 = 0;
         }
         break;
     case 2:
-        tick = motion->f18;
+        tick = motion->step_ticks;
         if (tick < 0x1F0) {
             switch (tick) {
             case 0x0:
@@ -676,14 +676,14 @@ void St17_step_timed_depth_and_height_path(StgRec *actor, StgSubTail *sub) {
                 actor->f50 = -1;
                 break;
             }
-            motion->f18 = motion->f18 + 1;
+            motion->step_ticks = motion->step_ticks + 1;
         } else {
-            motion->f18 = 0;
-            motion->f14 = motion->f14 | 5;
+            motion->step_ticks = 0;
+            motion->phase_flags = motion->phase_flags | 5;
             actor->accel_x = 0;
             actor->accel_y = 0;
             actor->f50 = 0;
-            motion->f140 |= 1;
+            motion->pending_messages |= 1;
         }
         break;
     }
@@ -702,7 +702,7 @@ void St17_step_timed_depth_and_height_path(StgRec *actor, StgSubTail *sub) {
     actor->pos.x = actor->pos.x + actor->vel_x;
     actor->pos.y = actor->pos.y + actor->vel_y;
     actor->pos.z = actor->pos.z + actor->vel_z;
-    if (motion->f14 & 4) {
+    if (motion->phase_flags & 4) {
         if (actor->state == 1) {
             actor->pos.y = -0x1A00;
             actor->pos.x = 0;
@@ -713,7 +713,7 @@ void St17_step_timed_depth_and_height_path(StgRec *actor, StgSubTail *sub) {
             actor->pos.x = 0;
             actor->pos.z = 0x1800;
         }
-        motion->f14 = motion->f14 & 0xFFFB;
+        motion->phase_flags = motion->phase_flags & 0xFFFB;
     }
     actor->f1C = (u32)actor->pos.x << 0x10;
     actor->f20 = (u32)actor->pos.y << 0x10;
@@ -885,19 +885,19 @@ void St17_step_paired_motion_path(StgRec *actor, StgSubTail *motion) {
  * halfword at 0x18, a base halfword at 0x1C, three byte counters at 0x13C..0x13E, a flag byte at 0x140 and a word at 0x144. */
 typedef struct {
     u8 pad0[0x14];
-    u16 f14;        /* 0x14 */
-    u16 f16;        /* 0x16 */
-    s16 f18;        /* 0x18 */
+    u16 phase_flags;        /* 0x14 */
+    u16 random_bits;        /* 0x16 */
+    s16 step_ticks;        /* 0x18 */
     u16 pad1A;
-    u16 f1C;        /* 0x1C */
+    u16 base_y;        /* 0x1C */
     u8 pad1E[0x11E];
-    u8 f13C;        /* 0x13C */
-    u8 f13D;        /* 0x13D */
-    u8 f13E;        /* 0x13E */
+    u8 mode_7_count;        /* 0x13C */
+    u8 mode_8_count;        /* 0x13D */
+    u8 mode_9_count;        /* 0x13E */
     u8 pad13F;
-    u8 f140;        /* 0x140 */
+    u8 pending_messages;        /* 0x140 */
     u8 pad141[3];
-    s32 f144;       /* 0x144 */
+    s32 spawn_count;       /* 0x144 */
 } StgCounters;
 PS1_LAYOUT(StgCounters, 0x148);
 void St17_choose_effect_cycle_flags(StgRec *arg0, StgCounters *arg1);
@@ -915,23 +915,23 @@ void St17_step_timed_effect_bob(StgRec *actor, StgSubTail *sub) {
     s32 flags;
 
     if (actor->state == 0) {
-        ramp->f144 = 0;
+        ramp->spawn_count = 0;
         if (actor->f09 == 7) {
-            ramp->f13C += 1;
+            ramp->mode_7_count += 1;
         } else {
-            ramp->f13D += 1;
+            ramp->mode_8_count += 1;
         }
-        ramp->f1C = actor->pos.y;
-        ramp->f18 = 0;
-        flags = ramp->f14;
+        ramp->base_y = actor->pos.y;
+        ramp->step_ticks = 0;
+        flags = ramp->phase_flags;
         if (flags & 0x40) {
-            ramp->f14 = flags | 1;
+            ramp->phase_flags = flags | 1;
             return;
         }
         actor->state += 1;
     }
-    if (ramp->f18 < 0xC0) {
-        switch (ramp->f18) {
+    if (ramp->step_ticks < 0xC0) {
+        switch (ramp->step_ticks) {
         case 0x74:
         case 0x14:
             effect_index = 0;
@@ -945,24 +945,24 @@ void St17_step_timed_effect_bob(StgRec *actor, StgSubTail *sub) {
             effect_index = 2;
             break;
         }
-        ramp->f18 = ramp->f18 + 1;
+        ramp->step_ticks = ramp->step_ticks + 1;
     } else {
-        ramp->f18 = 0;
+        ramp->step_ticks = 0;
         St17_choose_effect_cycle_flags(actor, ramp);
     }
     if (effect_index != -1) {
         St17_spawn_kind_07_at_selected_point(actor, (StgRec *)ramp, effect_index);
     }
-    if (ramp->f18 == 0xC0) {
-        if (!(ramp->f140 & 4) && (ramp->f144 != 0)) {
-            ramp->f140 |= 4;
+    if (ramp->step_ticks == 0xC0) {
+        if (!(ramp->pending_messages & 4) && (ramp->spawn_count != 0)) {
+            ramp->pending_messages |= 4;
         }
     }
-    if ((ramp->f14 & 0x40) && !(ramp->f18 & 0x3F)) {
-        ramp->f18 = 0;
-        ramp->f14 |= 1;
+    if ((ramp->phase_flags & 0x40) && !(ramp->step_ticks & 0x3F)) {
+        ramp->step_ticks = 0;
+        ramp->phase_flags |= 1;
     }
-    height = ramp->f1C + (D_800BBCF8[ramp->f18 & 0x3F] * 0x400 >> 16); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
+    height = ramp->base_y + (D_800BBCF8[ramp->step_ticks & 0x3F] * 0x400 >> 16); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
     actor->pos.y = height;
     actor->f20 = (u32)height << 0x10;
 }
@@ -983,33 +983,33 @@ void St17_step_effect_bob_in_24_tick_intervals(StgRec *actor, StgSubTail *sub) {
         /* Carry Q2 (2026-11-11): obj and ctr may alias; read obj->pos.y before
          * ctr->f13E changes. No temp-free store order matches (ctstudy1 S2). */
         base_y = actor->pos.y;
-        counters->f13E += 1;
-        flags = counters->f14;
-        counters->f18 = 0;
-        counters->f1C = base_y;
+        counters->mode_9_count += 1;
+        flags = counters->phase_flags;
+        counters->step_ticks = 0;
+        counters->base_y = base_y;
         if (flags & 0x40) {
-            counters->f14 = flags | 1;
+            counters->phase_flags = flags | 1;
             return;
         }
         actor->state += 1;
     }
-    if (counters->f18 < 0x100) {
-        if (counters->f18 < 0xC0 && counters->f18 % 24 == 0) {
-            selection = counters->f18 / 24;
+    if (counters->step_ticks < 0x100) {
+        if (counters->step_ticks < 0xC0 && counters->step_ticks % 24 == 0) {
+            selection = counters->step_ticks / 24;
         }
-        counters->f18 = counters->f18 + 1;
+        counters->step_ticks = counters->step_ticks + 1;
     } else {
-        counters->f18 = 0;
+        counters->step_ticks = 0;
         St17_choose_effect_cycle_flags(actor, counters);
     }
     if (selection != -1) {
         St17_spawn_kind_07_effect_in_row_slot(actor, (StgRec *)counters, selection);
     }
-    if ((counters->f14 & 0x40) && !(counters->f18 & 0x3F)) {
-        counters->f18 = 0;
-        counters->f14 |= 1;
+    if ((counters->phase_flags & 0x40) && !(counters->step_ticks & 0x3F)) {
+        counters->step_ticks = 0;
+        counters->phase_flags |= 1;
     }
-    height = counters->f1C + (D_800BBCF8[counters->f18 & 0x3F] * 0x400 >> 16); /* matching form: as in St17_step_timed_effect_bob (lh, sra 6) */
+    height = counters->base_y + (D_800BBCF8[counters->step_ticks & 0x3F] * 0x400 >> 16); /* matching form: as in St17_step_timed_effect_bob (lh, sra 6) */
     actor->pos.y = height;
     actor->f20 = (u32)height << 0x10;
 }
@@ -1017,16 +1017,16 @@ void St17_step_effect_bob_in_24_tick_intervals(StgRec *actor, StgSubTail *sub) {
 /* The effect-owner record: the two effect records it spawned (by address, at +4 and +8) and the sway counters (PS1-layout, 0x144 bytes viewed). */
 typedef struct {
     u8 pad0[0x4];
-    u32 f04;        /* 0x04, address of a StgRec */
-    u32 f08;        /* 0x08, address of a StgRec */
+    u32 first_effect_addr;        /* 0x04, address of a StgRec */
+    u32 second_effect_addr;        /* 0x08, address of a StgRec */
     u8 padC[0x8];
-    u16 f14;        /* 0x14 */
+    u16 phase_flags;        /* 0x14 */
     u8 pad16[0x2];
-    s16 f18;        /* 0x18 */
-    u16 f1A;        /* 0x1A */
-    s16 f1C;        /* 0x1C */
+    s16 step_ticks;        /* 0x18 */
+    u16 bob_phase;        /* 0x1A */
+    s16 base_y;        /* 0x1C */
     u8 pad1E[0x122];
-    u8 f140;        /* 0x140 */
+    u8 pending_messages;        /* 0x140 */
     u8 pad141[0x3];
 } StgFxHold;
 void St17_step_linked_effect_approach(StgRec *actor, StgFxHold *owner);
@@ -1036,8 +1036,8 @@ extern u16 St17_mirrored_effect_offsets[3]; /* the three offsets 0x8011BEC8/CA/C
 /* The two effect records a caller keeps by address at +4 and +8 (PS1-layout, 0xC bytes viewed). */
 typedef struct {
     u8 pad0[0x4];
-    u32 f04;
-    u32 f08;
+    u32 first_effect_addr;
+    u32 second_effect_addr;
 } StgFxPair;
 void St17_spawn_mirrored_linked_effects(StgRec *actor, StgFxPair *pair);
 
@@ -1056,8 +1056,8 @@ void St17_step_bobbing_linked_effects(StgRec *actor, StgSubTail *sub) {
 
     switch (actor->state) {
     case 0:
-        owner->f18 = 0;
-        owner->f1A = 0;
+        owner->step_ticks = 0;
+        owner->bob_phase = 0;
         actor->accel_y = 0;
         actor->f50 = 0;
         actor->state += 1;
@@ -1066,32 +1066,32 @@ void St17_step_bobbing_linked_effects(StgRec *actor, StgSubTail *sub) {
         St17_step_linked_effect_approach(actor, owner);
         break;
     case 2:
-        owner->f140 |= 0x40;
+        owner->pending_messages |= 0x40;
         St17_spawn_mirrored_linked_effects(actor, (StgFxPair *)owner);
         actor->state = actor->state + 1;
         break;
     case 3:
-        first_active = PS1_P(StgRec, owner->f04);
-        if ((first_active != NULL && first_active->f0C != 0) || ((second_active = PS1_P(StgRec, owner->f08)) != NULL && second_active->f0C != 0)) {
-            owner->f18 = 0;
+        first_active = PS1_P(StgRec, owner->first_effect_addr);
+        if ((first_active != NULL && first_active->f0C != 0) || ((second_active = PS1_P(StgRec, owner->second_effect_addr)) != NULL && second_active->f0C != 0)) {
+            owner->step_ticks = 0;
             actor->state = actor->state + 1;
         }
         break;
     case 4:
-        if (owner->f18 < 0x5A) {
-            if (owner->f18 == 0) {
-                first_effect = PS1_P(StgRec, owner->f04);
+        if (owner->step_ticks < 0x5A) {
+            if (owner->step_ticks == 0) {
+                first_effect = PS1_P(StgRec, owner->first_effect_addr);
                 if (first_effect != NULL) {
                     first_effect->f0C = first_effect->f0C | 0x80;
-                    owner->f04 = 0;
+                    owner->first_effect_addr = 0;
                 }
-                second_effect = PS1_P(StgRec, owner->f08);
+                second_effect = PS1_P(StgRec, owner->second_effect_addr);
                 if (second_effect != NULL) {
                     second_effect->f0C = second_effect->f0C | 0x80;
-                    owner->f08 = 0;
+                    owner->second_effect_addr = 0;
                 }
             }
-            owner->f18 = owner->f18 + 1;
+            owner->step_ticks = owner->step_ticks + 1;
         } else {
             actor->state = 2;
         }
@@ -1099,28 +1099,28 @@ void St17_step_bobbing_linked_effects(StgRec *actor, StgSubTail *sub) {
     }
     if (actor->state >= 2) {
         /* This callback reads the stored height as unsigned (lhu). */
-        height = (u16)owner->f1C + (D_800BBCF8[owner->f1A & 0x3F] * 0x400 >> 16); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
+        height = (u16)owner->base_y + (D_800BBCF8[owner->bob_phase & 0x3F] * 0x400 >> 16); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
         actor->pos.y = height;
         actor->f20 = (u32)height << 16;
-        effect = PS1_P(StgRec, owner->f04);
+        effect = PS1_P(StgRec, owner->first_effect_addr);
         if (effect != NULL) {
             effect->pos.y = actor->pos.y + St17_mirrored_effect_offsets[1]; /* pos.y is reread, not cached in a local: caching it changes 11 lines and shrinks the function from 636 to 628 bytes */
         }
-        effect = PS1_P(StgRec, owner->f08);
+        effect = PS1_P(StgRec, owner->second_effect_addr);
         if (effect != NULL) {
             effect->pos.y = actor->pos.y + St17_mirrored_effect_offsets[1]; /* pos.y is reread, as above */
         }
-        owner->f1A = owner->f1A + 1;
-        if ((owner->f14 & 0x100) && (owner->f1A & 0x3F) == 0) {
-            effect = PS1_P(StgRec, owner->f04);
+        owner->bob_phase = owner->bob_phase + 1;
+        if ((owner->phase_flags & 0x100) && (owner->bob_phase & 0x3F) == 0) {
+            effect = PS1_P(StgRec, owner->first_effect_addr);
             if (effect != NULL) {
                 Pool_defer_class60_free((u8 *)effect);
             }
-            effect = PS1_P(StgRec, owner->f08);
+            effect = PS1_P(StgRec, owner->second_effect_addr);
             if (effect != NULL) {
                 Pool_defer_class60_free((u8 *)effect);
             }
-            owner->f14 = owner->f14 | 1;
+            owner->phase_flags = owner->phase_flags | 1;
         }
     }
 }
@@ -1156,7 +1156,7 @@ void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
         amount = link & 0x00FFFFFF; /* the 24-bit amount, not an OT address: written 0x00FFFFFF for the pc-check otmask lint */
         if (amount != 0) {
             point = &points->pts[slot];
-            if (points->f130[slot] == 0xFF && (link & 0x18000000)) {
+            if (points->point_state[slot] == 0xFF && (link & 0x18000000)) {
                 switch (slot) {
                 case 9:
                     amount_for_9 = amount;
@@ -1173,7 +1173,7 @@ void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
                     points->point_life[slot] -= amount;
                     if ((s16)points->point_life[slot] <= 0) {
                         points->point_life[slot] = 0;
-                        points->f130[slot] = 0;
+                        points->point_state[slot] = 0;
                         switch (slot) {
                         case 2:
                             linked_record = PS1_P(StgFx, (u32)points->effect_handle);
@@ -1221,8 +1221,8 @@ void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
         if ((s16)points->point_life[0] <= 0) {
             linked_record = PS1_P(StgFx, (u32)points->effect_handle);
             points->point_life[0] = 0;
-            points->f130[10] = 0;
-            points->f130[0] = 0;
+            points->point_state[10] = 0;
+            points->point_state[0] = 0;
             linked_record->f0C |= 2;
         }
         points->point_life[10] = points->point_life[0];
@@ -1234,8 +1234,8 @@ void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
         if ((s16)points->point_life[1] <= 0) {
             linked_record = PS1_P(StgFx, (u32)points->effect_handle);
             points->point_life[1] = 0;
-            points->f130[11] = 0;
-            points->f130[1] = 0;
+            points->point_state[11] = 0;
+            points->point_state[1] = 0;
             linked_record->f0C |= 4;
         }
         points->point_life[11] = points->point_life[1];
@@ -1243,13 +1243,13 @@ void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
         St17_set_point_brightness(actor, (u8 *)points, 1, 0x7FFF);
     }
     if (amount_for_9 != 0) {
-        if (points->f14 & 0x80) {
+        if (points->phase_flags & 0x80) {
             points->point_life[9] -= amount_for_9;
             if ((s16)points->point_life[9] <= 0) {
                 points->point_life[9] = 0;
-                points->f130[9] = 0;
-                points->f141 |= 0x70;
-                points->f14 |= 0x100;
+                points->point_state[9] = 0;
+                points->handled_messages |= 0x70;
+                points->phase_flags |= 0x100;
             }
             St17_set_point_brightness(actor, (u8 *)points, 9, 0x7FFF);
             Sound_queue_command_at(0xA0, &points->pts[9]);
@@ -1259,14 +1259,14 @@ void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
     }
     actor->fB2 = actor->f6E;
     actor->f6E = points->point_life[2] + (points->point_life[1] + (points->point_life[9] + points->point_life[0]));
-    flags = points->f141;
+    flags = points->handled_messages;
     if ((flags & 1) && !(flags & 2) && actor->fB2 != actor->f6E) {
-        points->f140 |= 2;
-        points->f141 |= 4;
+        points->pending_messages |= 2;
+        points->handled_messages |= 4;
     }
-    if (!(points->f14 & 0x40) && (*(u32 *)((u8 *)points + 0x130) & 0x00FFFFFF) == 0x10101) { /* PS1-layout: the flags 0x130..0x132 as one word; 0x00FFFFFF for the otmask lint */
-        points->f141 |= 0xF;
-        points->f14 |= 0x40;
+    if (!(points->phase_flags & 0x40) && (*(u32 *)((u8 *)points + 0x130) & 0x00FFFFFF) == 0x10101) { /* PS1-layout: the flags 0x130..0x132 as one word; 0x00FFFFFF for the otmask lint */
+        points->handled_messages |= 0xF;
+        points->phase_flags |= 0x40;
     }
 }
 
@@ -1299,7 +1299,7 @@ void Stg_update_attachment_spawns(StgRec *actor, StgPoints *points) {
 
     active_count = 0;
     for (point_index = 0; point_index < 10; point_index++) {
-        if (points->f130[point_index] == 0) {
+        if (points->point_state[point_index] == 0) {
             spawn = (StgFx *)Pool_take_small_effect();
             if (spawn != NULL) {
                 spawn->kind = 1;
@@ -1341,26 +1341,26 @@ void Stg_update_attachment_spawns(StgRec *actor, StgPoints *points) {
                     break;
                 }
             }
-            points->f130[point_index] = 1;
-        } else if (points->f130[point_index] == 1) {
+            points->point_state[point_index] = 1;
+        } else if (points->point_state[point_index] == 1) {
             if (point_index == 2 || point_index == 0 || point_index == 1) {
                 active_count++;
             }
         }
     }
     /* f141 is read in each test: one cached read changes 20 lines (944 -> 928 bytes) */
-    if (active_count == 3 && !(points->f141 & 0x10)) {
-        points->f140 |= 0x10;
-    } else if (active_count == 1 && !(points->f141 & 8)) {
-        points->f140 |= 8;
+    if (active_count == 3 && !(points->handled_messages & 0x10)) {
+        points->pending_messages |= 0x10;
+    } else if (active_count == 1 && !(points->handled_messages & 8)) {
+        points->pending_messages |= 8;
     }
-    if (points->f142 & 1) {
+    if (points->frame_count & 1) {
         /* a while loop with the increment at the end of the body (the form the original has) */
         point_index = 3;
         while (point_index < 9) {
-            if (points->f130[point_index] != 0xFF) {
-                points->f130[point_index]++;
-                if (points->f130[point_index] == 0xFF) {
+            if (points->point_state[point_index] != 0xFF) {
+                points->point_state[point_index]++;
+                if (points->point_state[point_index] == 0xFF) {
                     ((StgRecF8 *)actor)->slot[point_index + 1][3] = 0;
                     points->point_life[point_index] = points->initial_point_life[point_index];
                     /* the flag bytes are s8: through u8 the masks narrow to andi 0xFE/0xFD/0xFB instead of the hoisted -2/-3/-5 */
@@ -1427,12 +1427,12 @@ extern s8 St17_point_message_ids[];
 void St17_step_pending_point_messages(StgRec *controller, StgPoints *points) {
     switch (controller->f0B) {
     case 0:
-        if (points->f141 == 0x7F) {
+        if (points->handled_messages == 0x7F) {
             controller->f0B = 3;
             return;
         }
-        for (points->f13F = 0; points->f13F < 7; points->f13F++) {
-            if (((points->f140 >> points->f13F) & 1) && !((points->f141 >> points->f13F) & 1)) {
+        for (points->message_index = 0; points->message_index < 7; points->message_index++) {
+            if (((points->pending_messages >> points->message_index) & 1) && !((points->handled_messages >> points->message_index) & 1)) {
                 controller->f0B = 1;
                 return;
             }
@@ -1440,10 +1440,10 @@ void St17_step_pending_point_messages(StgRec *controller, StgPoints *points) {
         break;
     case 1:
         if (!(D_80098A58 & 0x800000)) {
-            Moji_start_stage_message(4, St17_point_message_ids[points->f13F]);
-            points->f141 |= 1U << points->f13F;
+            Moji_start_stage_message(4, St17_point_message_ids[points->message_index]);
+            points->handled_messages |= 1U << points->message_index;
             controller->f0B = 2;
-        } else if ((points->f141 >> points->f13F) & 1) {
+        } else if ((points->handled_messages >> points->message_index) & 1) {
             Moji_stop_slot(4);
             Cd_enqueue_2(0, 1, 0);
             controller->f0B = 0;
@@ -1562,12 +1562,12 @@ void St17_step_outer_path_acceleration(StgRec *actor, StgSubTail *motion) {
 /* Steps the actor's Y and Z accelerations at fixed ticks. At tick 0xB0
  * snaps to the bobbing position, clears the accelerations and advances. */
 void St17_step_linked_effect_approach(StgRec *actor, StgFxHold *owner) {
-    s32 tick = owner->f18;
+    s32 tick = owner->step_ticks;
 
     if (tick < 0xB0) {
         switch (tick) {
         case 0x0:
-            owner->f140 |= 0x20;
+            owner->pending_messages |= 0x20;
             actor->accel_y = 1;
             actor->f50 = 1;
             break;
@@ -1585,10 +1585,10 @@ void St17_step_linked_effect_approach(StgRec *actor, StgFxHold *owner) {
             actor->accel_y = -1;
             break;
         }
-        owner->f18 = owner->f18 + 1;
+        owner->step_ticks = owner->step_ticks + 1;
     } else {
-        owner->f18 = 0;
-        owner->f14 |= 0x84;
+        owner->step_ticks = 0;
+        owner->phase_flags |= 0x84;
         actor->accel_y = 0;
         actor->f50 = 0;
         actor->state = actor->state + 1;
@@ -1603,12 +1603,12 @@ void St17_step_linked_effect_approach(StgRec *actor, StgFxHold *owner) {
     actor->vel_z = actor->vel_z + actor->f50;
     actor->pos.y = actor->pos.y + actor->vel_y;
     actor->pos.z = actor->pos.z + actor->vel_z;
-    if (owner->f14 & 4) {
+    if (owner->phase_flags & 4) {
         actor->pos.x = 0;
-        owner->f1C = -0x200;
+        owner->base_y = -0x200;
         actor->pos.y = -0x200;
         actor->pos.z = 0x1A00;
-        owner->f14 &= ~4;
+        owner->phase_flags &= ~4;
     }
     actor->f20 = (u32)actor->pos.y << 0x10;
     actor->f24 = (u32)actor->pos.z << 0x10;
@@ -1630,7 +1630,7 @@ void St17_set_point_brightness(StgRec *obj, u8 *sub_bytes, s32 kind_value, s32 b
                 if (i > 0) {
                     /* the original forms this address as (sub_bytes + 0x9E) - (-(i * 2)): the plain sum puts the operands of the addu the other way round */
                     if (*(s16 *)((sub_bytes + 0x9E) - (-(i * 2))) <= 0) { /* PS1-layout */
-                        b = ((StgPoints *)sub_bytes)->f1F;
+                        b = ((StgPoints *)sub_bytes)->brightness_phase;
                         if (b < 0x10U) {
                             ((StgBrightness12 *)obj)->vectors[i].pad = b + 0x4210;
                         } else {
@@ -1659,7 +1659,7 @@ void St17_set_point_brightness(StgRec *obj, u8 *sub_bytes, s32 kind_value, s32 b
 void St17_choose_effect_cycle_flags(StgRec *actor, StgCounters *counters) {
     /* the counter comparisons are written as "a <= b" (the not-less arm first): that is the load and branch order of the original */
     s32 mode = actor->f09;
-    s32 selection_bits = (counters->f16 >> 5) & 7;
+    s32 selection_bits = (counters->random_bits >> 5) & 7;
 
     switch (mode) {
     case 7:
@@ -1667,17 +1667,17 @@ void St17_choose_effect_cycle_flags(StgRec *actor, StgCounters *counters) {
          * field's own type: 14 differing lines, size 312 -> 308 B. reread counters->f13E x2 cached
          * in a new local of the field's own type: 12 differing lines, size 312 -> 308 B.
          */
-        if (counters->f13D <= counters->f13E) {
+        if (counters->mode_8_count <= counters->mode_9_count) {
             if (selection_bits == 0) {
-                counters->f14 |= 0x21;
+                counters->phase_flags |= 0x21;
             } else {
-                counters->f14 |= 0x11;
+                counters->phase_flags |= 0x11;
             }
         } else {
             if (selection_bits != 0) {
-                counters->f14 |= 0x21;
+                counters->phase_flags |= 0x21;
             } else {
-                counters->f14 |= 0x11;
+                counters->phase_flags |= 0x11;
             }
         }
         break;
@@ -1685,32 +1685,32 @@ void St17_choose_effect_cycle_flags(StgRec *actor, StgCounters *counters) {
         /* NEEDED (formlint plain variants): reread counters->f13C x2 cached in a new local of the
          * field's own type: 17 differing lines, size 312 -> 308 B.
          */
-        if (counters->f13C <= counters->f13E) {
+        if (counters->mode_7_count <= counters->mode_9_count) {
             if (selection_bits == 0) {
-                counters->f14 |= 0x21;
+                counters->phase_flags |= 0x21;
             } else {
-                counters->f14 |= 9;
+                counters->phase_flags |= 9;
             }
         } else {
             if (selection_bits == 0) {
-                counters->f14 |= 9;
+                counters->phase_flags |= 9;
             } else {
-                counters->f14 |= 0x21;
+                counters->phase_flags |= 0x21;
             }
         }
         break;
     case 9:
-        if (counters->f13C <= counters->f13D) {
+        if (counters->mode_7_count <= counters->mode_8_count) {
             if (selection_bits != 0) {
-                counters->f14 |= 9;
+                counters->phase_flags |= 9;
             } else {
-                counters->f14 |= 0x11;
+                counters->phase_flags |= 0x11;
             }
         } else {
             if (selection_bits == 0) {
-                counters->f14 |= 9;
+                counters->phase_flags |= 9;
             } else {
-                counters->f14 |= 0x11;
+                counters->phase_flags |= 0x11;
             }
         }
         break;
@@ -1735,7 +1735,7 @@ void St17_spawn_kind_07_at_selected_point(StgRec *obj, StgRec *source, s32 index
     } else {
         idx = index + 6;
     }
-    if (((StgPoints *)source)->f130[idx] == 0xFF) {
+    if (((StgPoints *)source)->point_state[idx] == 0xFF) {
         o = (StgRec *)Pool_take_class60_actor();
         if (o != NULL) {
             o->f00 = 1;
@@ -1753,7 +1753,7 @@ void St17_spawn_kind_07_at_selected_point(StgRec *obj, StgRec *source, s32 index
             t = (s16)source->pos.y >> 4;
             o->f0E = 1;
             o->f0D = t % 3;
-            o->f0F = ((StgPoints *)source)->f1E;
+            o->f0F = ((StgPoints *)source)->near_value_base;
             o->pos = ((StgPoints *)source)->pts[idx];
             o->f1C = (u32)o->pos.x << 0x10;
             o->f20 = (u32)o->pos.y << 0x10;
@@ -1769,7 +1769,7 @@ void St17_spawn_kind_07_at_selected_point(StgRec *obj, StgRec *source, s32 index
                 fx->f20 = o->pos.z;
             }
             Sound_queue_command_at(0x1A2, &o->pos);
-            ((StgPointsExt *)source)->f144 += 1;
+            ((StgPointsExt *)source)->spawn_count += 1;
         }
     }
 }
@@ -1793,7 +1793,7 @@ void St17_spawn_kind_07_effect_in_row_slot(StgRec *obj, StgRec *source, s32 inde
         o->f0C = index;
         o->f0D = ((u16)source->pos.y >> 2) & 1;
         o->f0E = 1;
-        o->f0F = ((StgPoints *)source)->f1E;
+        o->f0F = ((StgPoints *)source)->near_value_base;
         o->fCC = (s32)PS1_A(D_800B5558);
         o->pos.x = obj->pos.x + St17_kind_07_spawn_offset_x + ((s16)(index - ((index / 4) * 4)) * 0xC8);
         o->pos.y = obj->pos.y + St17_kind_07_spawn_offset_y;
@@ -1809,11 +1809,11 @@ PS1_LAYOUT(StgFxPair, 0xC);
 void St17_spawn_mirrored_linked_effects(StgRec *actor, StgFxPair *pair) {
     StgRec *effect;
 
-    pair->f04 = 0;
-    pair->f08 = 0;
+    pair->first_effect_addr = 0;
+    pair->second_effect_addr = 0;
     effect = (StgRec *)Pool_take_class60_actor();
     if (effect != NULL) {
-        pair->f04 = PS1_A(effect);
+        pair->first_effect_addr = PS1_A(effect);
         effect->f00 = 1;
         effect->f02 = 2;
         effect->f04 = 0;
@@ -1828,7 +1828,7 @@ void St17_spawn_mirrored_linked_effects(StgRec *actor, StgFxPair *pair) {
     }
     effect = (StgRec *)Pool_take_class60_actor();
     if (effect != NULL) {
-        pair->f08 = PS1_A(effect);
+        pair->second_effect_addr = PS1_A(effect);
         effect->f00 = 1;
         effect->f02 = 2;
         effect->f04 = 0;
@@ -3008,21 +3008,21 @@ extern u8 St17_drift_alternate_frame_v[];
 
 /* The effect slot St17_init_random_drift_motion clears and fills (PS1-layout): bytes 0 and 1, halfwords at 4 and 6, a halfword at 0xA, one at 0xC and a byte at 0xE. */
 typedef struct {
-    u8 f0;
-    u8 f1;
+    u8 flags;
+    u8 frame_count;
     u8 pad2[2];
-    s16 f4;
+    s16 step_ticks;
     s16 f6;
     u8 pad8[2];
-    s16 fA;
-    s16 fC;
-    s8 fE;
+    s16 x_bound;
+    s16 near_value;
+    s8 speed_selector;
 } StgSlotAB;
 PS1_LAYOUT(StgSlotAB, 0x10);
 #ifndef VERSION_PC /* checked on the PS1 build, as in ovl/stgrec.h: the PC build cannot take this form of offsetof as a constant */
-STATIC_ASSERT(STG_OFF(StgSlotAB, fA) == 0xA, offset_StgSlotAB_fA);
-STATIC_ASSERT(STG_OFF(StgSlotAB, fC) == 0xC, offset_StgSlotAB_fC);
-STATIC_ASSERT(STG_OFF(StgSlotAB, fE) == 0xE, offset_StgSlotAB_fE);
+STATIC_ASSERT(STG_OFF(StgSlotAB, x_bound) == 0xA, offset_StgSlotAB_fA);
+STATIC_ASSERT(STG_OFF(StgSlotAB, near_value) == 0xC, offset_StgSlotAB_fC);
+STATIC_ASSERT(STG_OFF(StgSlotAB, speed_selector) == 0xE, offset_StgSlotAB_fE);
 #endif
 
 /* Starts one drift effect: marks the record (f00 mask 0x02), copies its position block to the previous one, clears the slot and seeds both
@@ -3038,9 +3038,9 @@ void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
     rec->f00 |= 2;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
-    slot->f0 = 0;
-    slot->f1 = 0;
-    slot->f4 = 0;
+    slot->flags = 0;
+    slot->frame_count = 0;
+    slot->step_ticks = 0;
     slot->f6 = 0;
     draw = rand();
     sample = draw;
@@ -3049,10 +3049,10 @@ void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
     case 1:
         /* f0C and pos.x are read again at each use, as the original reloads them: a cached local of either makes the function 4 to 12 B shorter. */
         if (rec->f0C == 0) {
-            slot->fA = rec->pos.x - ((draw & 0xF) + 0x1900);
+            slot->x_bound = rec->pos.x - ((draw & 0xF) + 0x1900);
             rec->vel_x = -0x50 - (s32)((draw >> 2) & 3);
         } else {
-            slot->fA = rec->pos.x + ((draw & 0xF) + 0x1900);
+            slot->x_bound = rec->pos.x + ((draw & 0xF) + 0x1900);
             rec->vel_x = ((draw >> 2) & 3) + 0x50;
         }
         rec->vel_y = 0;
@@ -3088,14 +3088,14 @@ void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
             rec->accel_y = ((sample >> 3) & 0xF) + 0x20;
             rec->f50 = -0x10;
         }
-        slot->fE = (sample >> 6) & 0xF;
+        slot->speed_selector = (sample >> 6) & 0xF;
         rec->f88 = 0x3C48000E;
         rec->f8C = 0x2C808080;
         ((StgEffectMotionRec *)rec)->shape_u = St17_drift_alternate_frame_u[0];
         ((StgEffectMotionRec *)rec)->shape_v = St17_drift_alternate_frame_v[0];
         break;
     }
-    slot->fC = (s8)rec->f0F + rec->f0D * 2;
+    slot->near_value = (s8)rec->f0F + rec->f0D * 2;
     PS1_SET_WORD_HALF(rec->f98, 0, 0x40);
     PS1_SET_HALF_BYTE_BYTE(rec->fC8, rec->fCA, rec->fCB, 0, 0, 0);
     rec->fC4 = 0;
@@ -3115,15 +3115,15 @@ void St17_check_kind_07_drift_contact(StgRec *, u8 *);
 
 /* The drift record St17_step_target_drift gets as its second argument (PS1-layout: the 0x16-byte head of a pool record, through dz). */
 typedef struct {
-    u8 f0;          /* 0x00, bit 0: finished */
-    u8 f1;          /* 0x01, a frame counter */
-    u16 f2;         /* 0x02 */
-    s16 f4;         /* 0x04, the step counter */
+    u8 flags;          /* 0x00, bit 0: finished */
+    u8 frame_count;          /* 0x01, a frame counter */
+    u16 random_bits;         /* 0x02 */
+    s16 step_ticks;         /* 0x04, the step counter */
     u8 pad6[2];
     s16 x_threshold; /* 0x08, for the kind 7 variant 1 X gate */
-    s16 fA;         /* 0x0A, X bound (readers: St17_init_random_drift_motion, St17_check_kind_07_drift_contact) */
-    s16 fC;         /* 0x0C, near-entry mask (readers: St17_init_random_drift_motion, St17_check_kind_07_drift_contact) */
-    u8 fE;          /* 0x0E */
+    s16 x_bound;         /* 0x0A, X bound (readers: St17_init_random_drift_motion, St17_check_kind_07_drift_contact) */
+    s16 near_value;         /* 0x0C, near-entry mask (readers: St17_init_random_drift_motion, St17_check_kind_07_drift_contact) */
+    u8 speed_selector;          /* 0x0E */
     u8 padF;
     u16 dx;         /* 0x10, the offset to the target (from the record fCC) */
     u16 dy;         /* 0x12 */
@@ -3142,7 +3142,7 @@ void St17_step_kind_07_drift_motion(StgRec *actor, s32 *sub_words) {
     ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
-    ((StgDrift *)sub_words)->f2 = rand();
+    ((StgDrift *)sub_words)->random_bits = rand();
     PS1_FN(StgFnFx, St17_drift_motion_handlers[actor->f03])(actor, (StgDrift *)sub_words);
     actor->f1C = (u32)(s32)actor->pos.x << 0x10; /* pos.x is re-read for the halfword copy below; a local changes 20 lines, 300 -> 296 B */
     actor->f20 = (u32)(s32)actor->pos.y << 0x10; /* pos.y is re-read for the halfword copy below; a local changes 20 lines, 300 -> 296 B */
@@ -3151,9 +3151,9 @@ void St17_step_kind_07_drift_motion(StgRec *actor, s32 *sub_words) {
     ((StgEffectMotionRec *)actor)->effect_y = actor->pos.y;
     ((StgEffectMotionRec *)actor)->effect_z = actor->pos.z;
     St17_check_kind_07_drift_contact(actor, (u8 *)sub_words);
-    flags = ((StgDrift *)sub_words)->f0;
+    flags = ((StgDrift *)sub_words)->flags;
     if (flags & 1) {
-        ((StgDrift *)sub_words)->f0 = flags & 0xFE;
+        ((StgDrift *)sub_words)->flags = flags & 0xFE;
         actor->f08 = 2;
         actor->f09 = 0;
     }
@@ -3194,11 +3194,11 @@ void St17_step_actor_linear_drift(StgRec *actor, StgDrift *drift_slot) {
     position[0] = (position[0] + actor->vel_x);
     position[1] = (position[1] + actor->vel_y);
     position[2] = (position[2] + actor->vel_z);
-    pair_tick = (u8)drift_slot->f1 >> 1;
+    pair_tick = (u8)drift_slot->frame_count >> 1;
     frame_offset = ((pair_tick - (pair_tick / 6) * 6) & 0xFF) * 2;
     ((StgEffectMotionRec *)actor)->shape_u = St17_drift_frame_u[frame_offset];
     ((StgEffectMotionRec *)actor)->shape_v = St17_drift_frame_v[frame_offset];
-    drift_slot->f1 = (drift_slot->f1 + 1);
+    drift_slot->frame_count = (drift_slot->frame_count + 1);
 }
 
 /* Pick a signed X threshold, wait until the actor crosses it, then accelerate for 16 steps.
@@ -3230,7 +3230,7 @@ void St17_step_actor_random_drift(StgRec *obj, StgDrift *drift_slot) {
         }
         break;
     case 2:
-        if (drift_slot->f4 < 0x10) {
+        if (drift_slot->step_ticks < 0x10) {
             if (obj->f0C == 0) {
                 obj->vel_x = obj->vel_x + 1;
             } else {
@@ -3238,7 +3238,7 @@ void St17_step_actor_random_drift(StgRec *obj, StgDrift *drift_slot) {
             }
             /* NEEDED: caching `obj->vel_y` in a local gives 22 differing lines (formlint). */
             obj->vel_y = obj->vel_y + 1;
-            drift_slot->f4 = drift_slot->f4 + 1;
+            drift_slot->step_ticks = drift_slot->step_ticks + 1;
         } else {
             obj->f09 = state + 1;
         }
@@ -3247,12 +3247,12 @@ void St17_step_actor_random_drift(StgRec *obj, StgDrift *drift_slot) {
     ((StgMove *)obj)->pos.x = ((StgMove *)obj)->pos.x + obj->vel_x;
     ((StgMove *)obj)->pos.y = ((StgMove *)obj)->pos.y + obj->vel_y;
     ((StgMove *)obj)->pos.z = ((StgMove *)obj)->pos.z + obj->vel_z;
-    t = (u8)drift_slot->f1 >> 1;
+    t = (u8)drift_slot->frame_count >> 1;
     /* the remainder is written out and byte-masked: (t % 6) * 2 changes one line and the function size */
     frame_offset = ((t - (t / 6) * 6) & 0xFF) * 2;
     ((StgEffectMotionRec *)obj)->shape_u = St17_drift_frame_u[frame_offset];
     ((StgEffectMotionRec *)obj)->shape_v = St17_drift_frame_v[frame_offset];
-    drift_slot->f1 = (drift_slot->f1 + 1);
+    drift_slot->frame_count = (drift_slot->frame_count + 1);
 }
 
 
@@ -3275,13 +3275,13 @@ void St17_step_target_drift(StgRec *actor, StgDrift *drift) {
     drift->dz = (u16)PS1_P(StgPos, actor->fCC)->z - ((StgMove *)actor)->pos.z;
     switch (actor->f09) {
     case 0:
-        if (drift->f4 < 0x10) {
-            actor->vel_x = (actor->accel_x / 16) * (0x10 - drift->f4);
-            actor->vel_y = (actor->accel_y / 16) * (0x10 - drift->f4);
-            actor->vel_z = (actor->f50 / 16) * (0x10 - drift->f4);
-            drift->f4 = drift->f4 + 1;
+        if (drift->step_ticks < 0x10) {
+            actor->vel_x = (actor->accel_x / 16) * (0x10 - drift->step_ticks);
+            actor->vel_y = (actor->accel_y / 16) * (0x10 - drift->step_ticks);
+            actor->vel_z = (actor->f50 / 16) * (0x10 - drift->step_ticks);
+            drift->step_ticks = drift->step_ticks + 1;
         } else {
-            drift->f4 = 0;
+            drift->step_ticks = 0;
             actor->vel_x = 0;
             actor->vel_y = 0;
             actor->vel_z = 0;
@@ -3292,8 +3292,8 @@ void St17_step_target_drift(StgRec *actor, StgDrift *drift) {
         }
         break;
     case 1:
-        if (drift->f4 < 0x40) {
-            switch (drift->f4 >> 2) {
+        if (drift->step_ticks < 0x40) {
+            switch (drift->step_ticks >> 2) {
             case 6:
                 actor->accel_y = -1;
                 break;
@@ -3306,10 +3306,10 @@ void St17_step_target_drift(StgRec *actor, StgDrift *drift) {
                 actor->accel_y = 1;
                 break;
             }
-            drift->f4 = drift->f4 + 1;
+            drift->step_ticks = drift->step_ticks + 1;
             actor->vel_y = actor->vel_y + actor->accel_y;
         } else {
-            drift->f4 = 0;
+            drift->step_ticks = 0;
             actor->vel_x = 0;
             actor->vel_y = 0;
             actor->vel_z = 0;
@@ -3330,12 +3330,12 @@ void St17_step_target_drift(StgRec *actor, StgDrift *drift) {
         scaled_offset = axis_offset >> 6;
         actor->vel_z = (axis_offset > 0) ? scaled_offset + 4 : scaled_offset - 4;
         if (ABS((s16)drift->dx) < 0x400 || ABS((s16)drift->dy) < 0x400 || ABS((s16)drift->dz) < 0x400) {
-            drift->f4 = 0;
+            drift->step_ticks = 0;
             actor->f09 = actor->f09 + 1;
         }
         break;
     case 3:
-        if (drift->fE == 0) {
+        if (drift->speed_selector == 0) {
             axis_offset = (s16)drift->dx; /* as above: without the cast 20-24 lines */
             scaled_offset = axis_offset >> 4;
             actor->vel_x = (axis_offset > 0) ? scaled_offset + 0xC : scaled_offset - 0xC;
@@ -3356,31 +3356,31 @@ void St17_step_target_drift(StgRec *actor, StgDrift *drift) {
             scaled_offset = axis_offset >> 5;
             actor->vel_z = (axis_offset > 0) ? scaled_offset + 8 : scaled_offset - 8;
         }
-        if (drift->f4 < 0x100) {
-            drift->f4 = drift->f4 + 1;
+        if (drift->step_ticks < 0x100) {
+            drift->step_ticks = drift->step_ticks + 1;
         } else {
-            drift->f4 = 0;
-            drift->f0 = drift->f0 | 1;
+            drift->step_ticks = 0;
+            drift->flags = drift->flags | 1;
         }
         if (ABS((s16)drift->dx) < 0x28 && ABS((s16)drift->dy) < 0x28 && ABS((s16)drift->dz) < 0x28) {
-            drift->f4 = 0;
-            drift->f0 = drift->f0 | 1;
+            drift->step_ticks = 0;
+            drift->flags = drift->flags | 1;
         }
         break;
     }
     /* x, y, z in this order: the order x, z, y keeps a1 busy in the tail and moves drift to a3 (77 lines) */
-    ((StgMove *)actor)->pos.x += (actor->vel_x + ((drift->f2 >> 2) & 3));
-    ((StgMove *)actor)->pos.y += (actor->vel_y + ((drift->f2 >> 4) & 3));
+    ((StgMove *)actor)->pos.x += (actor->vel_x + ((drift->random_bits >> 2) & 3));
+    ((StgMove *)actor)->pos.y += (actor->vel_y + ((drift->random_bits >> 4) & 3));
     ((StgMove *)actor)->pos.z += actor->vel_z;
     if (actor->f09 == 0) {
         ((St17SpriteRec *)actor)->u = St17_drift_alternate_frame_u[0];
         ((St17SpriteRec *)actor)->v = St17_drift_alternate_frame_v[0];
         return;
     }
-    colour_index = drift->f1 & 0x1E;
+    colour_index = drift->frame_count & 0x1E;
     ((St17SpriteRec *)actor)->u = St17_drift_alternate_frame_u[colour_index];
     ((St17SpriteRec *)actor)->v = St17_drift_alternate_frame_v[colour_index];
-    drift->f1 = drift->f1 + 1;
+    drift->frame_count = drift->frame_count + 1;
 }
 
 /* When the word at +0xBC has any of the mask 0x0A000000 set, sets the mask 0x01 of byte 0 of sub_bytes. Otherwise: when f03 is 0 or 1
@@ -3394,7 +3394,7 @@ void St17_check_kind_07_drift_contact(StgRec *obj, u8 *sub_bytes) {
     s32 kind;
 
     if (((St17SpriteRec *)obj)->hit_flags & 0x0A000000) {
-        ((StgDrift *)sub_bytes)->f0 = ((StgDrift *)sub_bytes)->f0 | 1;
+        ((StgDrift *)sub_bytes)->flags = ((StgDrift *)sub_bytes)->flags | 1;
     } else {
         shape_flag = (u32)(*(s8 *)&obj->f0E != 0) << 7;
         kind = obj->f03;
@@ -3404,18 +3404,18 @@ void St17_check_kind_07_drift_contact(StgRec *obj, u8 *sub_bytes) {
                 /* NEEDED (formlint plain variants): reread obj->pos.x x2 cached in a new local of
                  * the field's own type: 15 differing lines.
                  */
-                if ((side == 0 && obj->pos.x < ((StgDrift *)sub_bytes)->fA)
-                    || (side == 1 && obj->pos.x > ((StgDrift *)sub_bytes)->fA)) {
-                    ((StgDrift *)sub_bytes)->f0 = ((StgDrift *)sub_bytes)->f0 | 1;
+                if ((side == 0 && obj->pos.x < ((StgDrift *)sub_bytes)->x_bound)
+                    || (side == 1 && obj->pos.x > ((StgDrift *)sub_bytes)->x_bound)) {
+                    ((StgDrift *)sub_bytes)->flags = ((StgDrift *)sub_bytes)->flags | 1;
                 }
             }
         }
         effect_word_bytes = (u8 *)obj + 0xBC; /* PS1-layout */
-        Nearobj_append_single((u8 *)&obj->pos, 0x40, 0, 0x8000, obj->f01, effect_word_bytes, ((StgDrift *)sub_bytes)->fC | 0x04000000, 0, shape_flag);
+        Nearobj_append_single((u8 *)&obj->pos, 0x40, 0, 0x8000, obj->f01, effect_word_bytes, ((StgDrift *)sub_bytes)->near_value | 0x04000000, 0, shape_flag);
     }
     ((St17SpriteRec *)obj)->hit_flags = 0;
     if (Contact_probe_actor((u8 *)obj) != 0) {
-        ((StgDrift *)sub_bytes)->f0 = ((StgDrift *)sub_bytes)->f0 | 1;
+        ((StgDrift *)sub_bytes)->flags = ((StgDrift *)sub_bytes)->flags | 1;
     }
 }
 

@@ -851,14 +851,14 @@ extern s32 St19_halfword_script_pair_scripts[];
  * f00, f0A, f06 = 0, and both scripts f0C and f10 = St19_halfword_script_pair_scripts[idx]; the owner argument is unused. Called by
  * St19_setup_stage_entry and St19_init_group_actor_script_cursors; st17's copy is the same function (relocation-masked match). */
 void Stg_select_halfword_script_pair(u8 *rec, St19Ent *ini, s32 idx) {
-    ini->f08 = -1;
-    ini->f02 = -1;
-    ini->f04 = 0;
-    ini->f00 = 0;
-    ini->f0A = 0;
-    ini->f06 = 0;
-    ini->f0C = St19_halfword_script_pair_scripts[idx];
-    ini->f10 = St19_halfword_script_pair_scripts[idx];
+    ini->second_previous = -1;
+    ini->first_previous = -1;
+    ini->first_index = 0;
+    ini->first_value = 0;
+    ini->second_index = 0;
+    ini->second_value = 0;
+    ini->first_script = St19_halfword_script_pair_scripts[idx];
+    ini->second_script = St19_halfword_script_pair_scripts[idx];
 }
 
 /* Advances two halfword-string cursors in a StgTabRec. For the string at f0C with index f04: when

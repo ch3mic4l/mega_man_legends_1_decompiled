@@ -41,7 +41,7 @@ void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
 /* The object a swaying part watches (PS1-layout: the byte at 0x09 is its phase, the signed byte at 0x0E a request; only the fields seen). */
 typedef struct {
     u8 pad0[0x9];
-    u8 f9;          /* 0x09 */
+    u8 source_phase;          /* 0x09 */
     u8 padA[0x4];
     s8 fE;          /* 0x0E */
     u8 padF;
@@ -51,11 +51,11 @@ PS1_LAYOUT(StgSwaySrc, 0x10);
 /* The record handed to St17_step_part_entry as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
 typedef struct {
     u32 src;        /* 0x00, address of a StgSwaySrc (PS1_P) */
-    u16 f4;         /* 0x04, flag bits */
-    u16 f6;         /* 0x06 */
+    u16 flags;         /* 0x04, flag bits */
+    u16 random_bits;         /* 0x06 */
     u8 pad8[0x6];
-    s16 fE;         /* 0x0E, step counter */
-    s16 f10;        /* 0x10 */
+    s16 step_ticks;         /* 0x0E, step counter */
+    s16 delay;        /* 0x10 */
     s16 f12;        /* 0x12 */
     s16 f14;        /* 0x14 */
     s16 f16;        /* 0x16 */
@@ -94,19 +94,19 @@ void St17_step_part_entry(StgRec *part, s32 *motion_words) {
     switch (part->f0B) {
     case 0:
         part->vel_x = 0;
-        motion->fE = 0;
-        motion->f10 = 0;
+        motion->step_ticks = 0;
+        motion->delay = 0;
         part->f0B++;
         /* fallthrough */
     case 1:
-        if (PS1_P(StgSwaySrc, motion->src)->f9 == 2) {
+        if (PS1_P(StgSwaySrc, motion->src)->source_phase == 2) {
             part->f0B++;
         }
         break;
     case 2:
         part->pos.z -= 0x80;
-        motion->fE++;
-        if (motion->fE == 0x60) {
+        motion->step_ticks++;
+        if (motion->step_ticks == 0x60) {
             part->pos.y = 0;
             switch (part->f0C) { /* case 1 and case 2 keep identical bodies apart: the jump table has a separate arm for each */
             case 1:
@@ -124,21 +124,21 @@ void St17_step_part_entry(StgRec *part, s32 *motion_words) {
                 break;
             }
             if (part->f0C == 0) {
-                motion->fE = 0;
-                motion->f10 = 0x10;
+                motion->step_ticks = 0;
+                motion->delay = 0x10;
             } else if (part->f0C >= 1 && part->f0C < 3) {
-                motion->fE = 8;
-                motion->f10 = 8;
+                motion->step_ticks = 8;
+                motion->delay = 8;
             } else {
-                motion->fE = 0x10;
-                motion->f10 = 0;
+                motion->step_ticks = 0x10;
+                motion->delay = 0;
             }
             part->f0B++;
         }
         break;
     case 3:
-        if (motion->fE != 0) {
-            motion->fE--;
+        if (motion->step_ticks != 0) {
+            motion->step_ticks--;
         } else {
             part->f0B++;
         }
@@ -153,10 +153,10 @@ void St17_step_part_entry(StgRec *part, s32 *motion_words) {
         }
         break;
     case 5:
-        if (motion->f10 == 0) {
+        if (motion->delay == 0) {
             part->f0B = 8;
         } else {
-            motion->f10--;
+            motion->delay--;
         }
         break;
     case 6:
@@ -185,8 +185,8 @@ void St17_step_part_entry(StgRec *part, s32 *motion_words) {
         part->f0B++;
         break;
     case 8:
-        if (PS1_P(StgSwaySrc, motion->src)->f9 == 3) {
-            motion->fE = 0x80;
+        if (PS1_P(StgSwaySrc, motion->src)->source_phase == 3) {
+            motion->step_ticks = 0x80;
             part->vel_y = 4;
             switch (part->f0C) {
             case 0:
@@ -214,7 +214,7 @@ void St17_step_part_entry(StgRec *part, s32 *motion_words) {
         }
         break;
     case 9:
-        if (motion->fE == 0) {
+        if (motion->step_ticks == 0) {
             part->vel_x = 0;
             part->vel_z = 0;
             part->vel_y = 0;
@@ -223,31 +223,31 @@ void St17_step_part_entry(StgRec *part, s32 *motion_words) {
             part->pos.x += part->vel_x;
             part->pos.y += part->vel_y;
             part->pos.z += part->vel_z;
-            motion->fE--;
+            motion->step_ticks--;
         }
         break;
     case 10:
-        motion->f4 |= 2;
+        motion->flags |= 2;
         part->vel_z = 0;
         part->vel_y = 0;
         part->vel_x = 0;
         motion->f16 = 0;
         motion->f14 = 0;
         motion->f12 = 0;
-        motion->fE = 0;
-        motion->f10 = part->f0C * 64; /* a multiply: << 6 re-extends the signed byte (sll 24, sra 18) */
+        motion->step_ticks = 0;
+        motion->delay = part->f0C * 64; /* a multiply: << 6 re-extends the signed byte (sll 24, sra 18) */
         part->f0B++;
         break;
     case 11:
-        if (motion->f10 == 0) {
+        if (motion->delay == 0) {
             Sound_queue_command_at(0x1A0, &part->pos);
             part->vel_z = 0;
-            motion->f1C = motion->f6 & 0xF00;
+            motion->f1C = motion->random_bits & 0xF00;
             part->f0B = 0;
             part->state++;
         } else {
             part->vel_z = -8;
-            motion->f10--;
+            motion->delay--;
         }
         part->pos.z += part->vel_z;
         break;
@@ -260,17 +260,17 @@ void St17_step_part_entry(StgRec *part, s32 *motion_words) {
 /* The record handed to St17_step_part_spiral as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
 typedef struct {
     u8 pad0[0x4];
-    u16 f4;         /* 0x04, flag bits */
-    u16 f6;         /* 0x06 */
+    u16 flags;         /* 0x04, flag bits */
+    u16 random_bits;         /* 0x06 */
     u8 pad8[0x6];
-    s16 fE;         /* 0x0E, step counter */
+    s16 step_ticks;         /* 0x0E, step counter */
     s16 f10;        /* 0x10 */
     u8 pad12[0x4];
-    s16 f16;        /* 0x16 */
-    s16 f18;        /* 0x18 */
-    s16 f1A;        /* 0x1A, radius */
-    s16 f1C;        /* 0x1C, angle */
-    s16 f1E;        /* 0x1E, angle step */
+    s16 accel_z;        /* 0x16 */
+    s16 radius_step;        /* 0x18 */
+    s16 radius;        /* 0x1A, radius */
+    s16 angle;        /* 0x1C, angle */
+    s16 angle_step;        /* 0x1E, angle step */
 } StgSwingRec;
 PS1_LAYOUT(StgSwingRec, 0x20);
 
@@ -283,55 +283,55 @@ void St17_step_part_spiral(StgRec *obj, s32 *sub_words) {
 
     switch (obj->f0B) {
     case 0:
-        part_state->fE = 0;
+        part_state->step_ticks = 0;
         part_state->f10 = 0;
-        part_state->f1A = 0;
-        part_state->f16 = 0;
-        part_state->f18 = 0;
-        if (part_state->f6 & 1) {
-            part_state->f1E = (part_state->f6 >> 2) & 7;
+        part_state->radius = 0;
+        part_state->accel_z = 0;
+        part_state->radius_step = 0;
+        if (part_state->random_bits & 1) {
+            part_state->angle_step = (part_state->random_bits >> 2) & 7;
         } else {
-            part_state->f1E = -((part_state->f6 >> 4) & 7);
+            part_state->angle_step = -((part_state->random_bits >> 4) & 7);
         }
         obj->f0B++;
         /* fallthrough */
     case 1:
-        if (part_state->fE < 0x140) {
-            switch (part_state->fE) {
+        if (part_state->step_ticks < 0x140) {
+            switch (part_state->step_ticks) {
             case 0x0:
-                part_state->f16 = -1;
-                part_state->f18 = 0x14; /* same store as case 0x100, kept apart so the case bodies keep their layout */
+                part_state->accel_z = -1;
+                part_state->radius_step = 0x14; /* same store as case 0x100, kept apart so the case bodies keep their layout */
                 break;
             case 0x60:
-                part_state->f18 = -0x14;
+                part_state->radius_step = -0x14;
                 break;
             case 0x80:
-                part_state->f16 = 1;
+                part_state->accel_z = 1;
                 break;
             case 0xA0:
-                part_state->f4 |= 0x40;
+                part_state->flags |= 0x40;
                 break;
             case 0xC0:
             case 0x20:
-                part_state->f16 = 0;
+                part_state->accel_z = 0;
                 break;
             case 0xE0:
             case 0x40:
-                part_state->f18 = 0;
+                part_state->radius_step = 0;
                 break;
             case 0x100:
-                part_state->f18 = 0x14;
+                part_state->radius_step = 0x14;
                 break;
             case 0x120:
-                part_state->f16 = -1;
+                part_state->accel_z = -1;
                 break;
             }
-            part_state->f1C += part_state->f1E;
-            part_state->fE++;
+            part_state->angle += part_state->angle_step;
+            part_state->step_ticks++;
         } else {
-            part_state->f16 = 0;
-            part_state->f18 = 0;
-            part_state->f4 |= 0x40;
+            part_state->accel_z = 0;
+            part_state->radius_step = 0;
+            part_state->flags |= 0x40;
             if ((s8)obj->f0E < 3 && (s8)obj->f0F != 0) {
                 obj->state++;
             }
@@ -339,14 +339,14 @@ void St17_step_part_spiral(StgRec *obj, s32 *sub_words) {
         }
         break;
     }
-    obj->vel_z += part_state->f16;
+    obj->vel_z += part_state->accel_z;
     obj->pos.z += obj->vel_z;
-    part_state->f1A += part_state->f18;
-    obj->pos.x = (part_state->f1A * rsin(part_state->f1C)) >> 0xC;
-    obj->pos.y = ((part_state->f1A * rcos(part_state->f1C)) >> 0xC) - 0x600;
+    part_state->radius += part_state->radius_step;
+    obj->pos.x = (part_state->radius * rsin(part_state->angle)) >> 0xC;
+    obj->pos.y = ((part_state->radius * rcos(part_state->angle)) >> 0xC) - 0x600;
     obj->vel_x = ((StgMove *)obj)->pos2.x < obj->pos.x ? 1 : -1;
-    if (part_state->f4 & 0x40) {
-        if (part_state->fE == 0xA1) {
+    if (part_state->flags & 0x40) {
+        if (part_state->step_ticks == 0xA1) {
             obj->pos.y = -0x600;
             z = -0x800;
         } else {
@@ -355,7 +355,7 @@ void St17_step_part_spiral(StgRec *obj, s32 *sub_words) {
         }
         obj->pos.x = 0;
         obj->pos.z = z; /* z chosen in the arms and stored after x: the original's store order */
-        part_state->f4 &= 0xFFBF;
+        part_state->flags &= 0xFFBF;
     }
     obj->f1C = (u32)(s32)obj->pos.x << 0x10;
     /* NEEDED (formlint plain variants): reread obj->pos.y x2 cached in a new local of the field's
@@ -367,18 +367,18 @@ void St17_step_part_spiral(StgRec *obj, s32 *sub_words) {
      */
     obj->f24 = (u32)(s32)obj->pos.z << 0x10;
     if (obj->pos.z < 0x300) {
-        part_state->f4 &= 0xFFF7;
-    } else if ((part_state->f6 & 1) && obj->pos.y < -0x600) {
-        part_state->f4 |= 8;
+        part_state->flags &= 0xFFF7;
+    } else if ((part_state->random_bits & 1) && obj->pos.y < -0x600) {
+        part_state->flags |= 8;
     }
     if ((u32)obj->f80 <= 0x8FFFFU) {
-        if (!(part_state->f4 & 0x80)) {
-            part_state->f4 |= 0x80;
+        if (!(part_state->flags & 0x80)) {
+            part_state->flags |= 0x80;
             Sound_queue_command_at(0x150, &obj->pos);
         }
     }
     if ((u32)obj->f80 > 0x240000U) {
-        part_state->f4 &= 0xFF7F;
+        part_state->flags &= 0xFF7F;
     }
 }
 
@@ -386,11 +386,11 @@ typedef struct {
     u32 link;       /* 0x00, address of the linked object (a StgRec) */
     u16 flags;      /* 0x04 */
     u8 pad6[0x8];
-    s16 fE;         /* 0x0E, step counter */
+    s16 step_ticks;         /* 0x0E, step counter */
     s16 f10;        /* 0x10 */
-    s16 f12;        /* 0x12, velocity x */
-    s16 f14;        /* 0x14, velocity y */
-    s16 f16;        /* 0x16, velocity z */
+    s16 accel_x;        /* 0x12, velocity x */
+    s16 accel_y;        /* 0x14, velocity y */
+    s16 accel_z;        /* 0x16, velocity z */
 } StgMotion;
 PS1_LAYOUT(StgMotion, 0x18);
 
@@ -415,7 +415,7 @@ void St17_step_part_sync(StgRec *part, s32 *motion_words) {
     switch (part->f0B) {
     case 0:
         motion->f10 = 0;
-        motion->fE = 0;
+        motion->step_ticks = 0;
         motion->flags &= 0xFFF7;
         part->vel_z = 0;
         part->vel_y = 0;
@@ -423,8 +423,8 @@ void St17_step_part_sync(StgRec *part, s32 *motion_words) {
         part->f0B++;
         /* fallthrough */
     case 1:
-        if (motion->fE < 0x40) {
-            switch (motion->fE) {
+        if (motion->step_ticks < 0x40) {
+            switch (motion->step_ticks) {
             case 0:
                 /* f0D is read in each arm: caching it in a local changes 82 lines and shrinks the function from 636 to 604 bytes */
                 if (part->f0D == 0) {
@@ -432,20 +432,20 @@ void St17_step_part_sync(StgRec *part, s32 *motion_words) {
                 } else {
                     direction = 1;
                 }
-                motion->f14 = -1;
-                motion->f12 = direction;
-                motion->f16 = 2;
+                motion->accel_y = -1;
+                motion->accel_x = direction;
+                motion->accel_z = 2;
                 break;
             case 0xC:
-                motion->f16 = 0;
+                motion->accel_z = 0;
                 break;
             case 0x10:
-                motion->f12 = 0;
+                motion->accel_x = 0;
 clear_vy: /* shared with the case 8 of the step-3 switch below */
-                motion->f14 = 0;
+                motion->accel_y = 0;
                 break;
             case 0x20:
-                motion->f14 = 1;
+                motion->accel_y = 1;
                 break;
             case 0x30:
                 if (part->f0D == 0) {
@@ -453,37 +453,37 @@ clear_vy: /* shared with the case 8 of the step-3 switch below */
                 } else {
                     direction = -1;
                 }
-                motion->f12 = direction;
+                motion->accel_x = direction;
                 goto clear_vy; /* shared tail: the original jumps into the step-1 switch, one copy of the code */
             case 0x34:
-                motion->f16 = -2;
+                motion->accel_z = -2;
                 break;
             }
-            motion->fE++;
+            motion->step_ticks++;
         } else {
-            motion->f12 = 0;
-            motion->f14 = 0;
-            motion->f16 = 0;
+            motion->accel_x = 0;
+            motion->accel_y = 0;
+            motion->accel_z = 0;
             PS1_P(StgRec, motion->link)->f0F--;
             part->f0B++;
         }
         break;
     case 2:
         if ((s8)PS1_P(StgRec, motion->link)->f0F <= 0) {
-            motion->fE = 0;
+            motion->step_ticks = 0;
             part->f0B++;
         }
         break;
     case 3:
-        if (motion->fE < 0x28) {
-            switch (motion->fE) {
+        if (motion->step_ticks < 0x28) {
+            switch (motion->step_ticks) {
             case 0:
                 if (part->f0D == 0) {
                     direction = 1;
                 } else {
                     direction = -1;
                 }
-                motion->f14 = direction;
+                motion->accel_y = direction;
                 break;
             case 8:
                 goto clear_vy; /* shared tail with the 0x30 and 0x10 arms of the step-1 switch */
@@ -493,12 +493,12 @@ clear_vy: /* shared with the case 8 of the step-3 switch below */
                 } else {
                     direction = 1;
                 }
-                motion->f14 = direction;
+                motion->accel_y = direction;
                 break;
             }
-            motion->fE++;
+            motion->step_ticks++;
         } else {
-            motion->f14 = 0;
+            motion->accel_y = 0;
             part->f0B++;
         }
         break;
@@ -507,9 +507,9 @@ clear_vy: /* shared with the case 8 of the step-3 switch below */
         part->state++;
         break;
     }
-    part->vel_x += motion->f12;
-    part->vel_y += motion->f14;
-    part->vel_z += motion->f16;
+    part->vel_x += motion->accel_x;
+    part->vel_y += motion->accel_y;
+    part->vel_z += motion->accel_z;
     part->pos.x += part->vel_x;
     part->pos.y += part->vel_y;
     part->pos.z += part->vel_z;
@@ -521,20 +521,20 @@ clear_vy: /* shared with the case 8 of the step-3 switch below */
 /* The record handed to St17_step_part_velocity_moves, St17_run_part_velocity_script_0 and St17_run_part_velocity_script_1 as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
 typedef struct {
     u8 pad0[0x4];
-    u16 f4;         /* 0x04, flag bits */
-    u16 f6;         /* 0x06 */
+    u16 flags;         /* 0x04, flag bits */
+    u16 random_bits;         /* 0x06 */
     u8 pad8[0x6];
-    s16 fE;         /* 0x0E, step counter */
+    s16 step_ticks;         /* 0x0E, step counter */
     u8 pad10[0x2];
-    s16 f12;        /* 0x12 */
-    s16 f14;        /* 0x14 */
-    s16 f16;        /* 0x16 */
+    s16 accel_x;        /* 0x12 */
+    s16 accel_y;        /* 0x14 */
+    s16 accel_z;        /* 0x16 */
     u8 pad18[0x2];
-    s16 f1A;        /* 0x1A */
+    s16 script_index;        /* 0x1A */
     u8 pad1C[0x4];
-    s16 f20;        /* 0x20 */
-    s16 f22;        /* 0x22 */
-    s16 f24;        /* 0x24 */
+    s16 restore_x;        /* 0x20 */
+    s16 restore_y;        /* 0x22 */
+    s16 restore_z;        /* 0x24 */
 } StgStepRec;
 PS1_LAYOUT(StgStepRec, 0x26);
 
@@ -575,111 +575,111 @@ void St17_step_part_velocity_moves(StgRec *obj, s32 *sub_words) {
 
     switch (obj->f0B) {
     case 0:
-        st->fE = 0;
-        st->f12 = 0;
-        st->f14 = 0;
-        st->f16 = 0;
+        st->step_ticks = 0;
+        st->accel_x = 0;
+        st->accel_y = 0;
+        st->accel_z = 0;
         if (obj->pos.x < 0) {
-            st->f20 = 0x300;
-            st->f22 = obj->pos.y - 0x200;
+            st->restore_x = 0x300;
+            st->restore_y = obj->pos.y - 0x200;
         } else {
-            st->f20 = -0x300;
-            st->f22 = obj->pos.y + 0x200;
+            st->restore_x = -0x300;
+            st->restore_y = obj->pos.y + 0x200;
         }
-        st->f24 = obj->pos.z;
-        st->f1A = st->f6 & 1;
+        st->restore_z = obj->pos.z;
+        st->script_index = st->random_bits & 1;
         obj->f0B++;
         /* fallthrough */
     case 1:
         /* The record goes through st, not sub_words: with sub_words cc1 reuses the incoming a1 and drops the move into a1. */
-        if (st->f1A == 0) {
+        if (st->script_index == 0) {
             St17_run_part_velocity_script_0(obj, (s32 *)st);
         } else {
             St17_run_part_velocity_script_1(obj, (s32 *)st);
         }
         break;
     case 2:
-        step = st->fE;
+        step = st->step_ticks;
         if (step < 0x50) {
             switch (step) {
             case 0x0:
                 if (obj->pos.x < 0) {
-                    st->f12 = 1;
-                    st->f14 = 0;
-                    st->f20 = 0x300;
-                    st->f22 = obj->pos.y - 0x200;
+                    st->accel_x = 1;
+                    st->accel_y = 0;
+                    st->restore_x = 0x300;
+                    st->restore_y = obj->pos.y - 0x200;
                 } else {
-                    st->f12 = -1;
-                    st->f14 = 0;
-                    st->f20 = -0x300;
-                    st->f22 = obj->pos.y + 0x200;
+                    st->accel_x = -1;
+                    st->accel_y = 0;
+                    st->restore_x = -0x300;
+                    st->restore_y = obj->pos.y + 0x200;
                 }
-                st->f24 = obj->pos.z;
+                st->restore_z = obj->pos.z;
                 break;
             case 0x8:
-                st->f4 |= 8;
+                st->flags |= 8;
                 break;
             case 0x20:
-                st->f12 = 0;
+                st->accel_x = 0;
                 if (obj->pos.x < 0) {
-                    st->f14 = -1;
+                    st->accel_y = -1;
                 } else {
-                    st->f14 = 1;
+                    st->accel_y = 1;
                 }
                 break;
             case 0x30:
                 if (obj->pos.x >= 0) {
-                    st->f12 = -1;
+                    st->accel_x = -1;
                 } else {
-                    st->f12 = 1;
+                    st->accel_x = 1;
                 }
-                st->f14 = 0;
+                st->accel_y = 0;
                 break;
             case 0x40:
                 if (obj->pos.x < 0) {
-                    st->f14 = -1;
+                    st->accel_y = -1;
                 } else {
-                    st->f14 = 1;
+                    st->accel_y = 1;
                 }
                 break;
             case 0x48:
-                st->f4 &= 0xFFF7;
+                st->flags &= 0xFFF7;
                 break;
             }
-            st->fE++;
+            st->step_ticks++;
         } else {
-            st->f12 = 0;
-            st->f14 = 0;
-            st->f16 = 0;
-            st->fE = 0;
-            st->f4 |= 0x40;
+            st->accel_x = 0;
+            st->accel_y = 0;
+            st->accel_z = 0;
+            st->step_ticks = 0;
+            st->flags |= 0x40;
             obj->f0B = 0;
         }
         break;
     }
-    obj->vel_x += st->f12;
-    obj->vel_y += st->f14;
-    obj->vel_z += st->f16;
+    obj->vel_x += st->accel_x;
+    obj->vel_y += st->accel_y;
+    obj->vel_z += st->accel_z;
     obj->pos.x += obj->vel_x;
     obj->pos.y += obj->vel_y;
     obj->pos.z += obj->vel_z;
-    if (st->f4 & 0x40) {
-        obj->pos.x = st->f20;
-        obj->pos.y = st->f22;
-        obj->pos.z = st->f24;
-        st->f4 &= 0xFFBF;
+    if (st->flags & 0x40) {
+        obj->pos.x = st->restore_x;
+        obj->pos.y = st->restore_y;
+        obj->pos.z = st->restore_z;
+        st->flags &= 0xFFBF;
     }
     obj->f1C = (u32)(s32)obj->pos.x << 0x10;
     obj->f20 = (u32)(s32)obj->pos.y << 0x10;
     obj->f24 = (u32)(s32)obj->pos.z << 0x10;
     if ((u32)obj->f80 <= 0x8FFFFU) {
-        if (!(st->f4 & 0x80)) {
-            st->f4 |= 0x80;
+        if (!(st->flags & 0x80)) {
+            st->flags |= 0x80;
             Sound_queue_command_at(0x150, &obj->pos);
         }
     }
     if ((u32)obj->f80 > 0x240000U) {
-        st->f4 &= 0xFF7F;
+        st->flags &= 0xFF7F;
     }
 }
 
@@ -814,56 +814,56 @@ void St17_queue_textured_quad_at_point(s16 *pos) {
  * (0x7A); then st fE++ and returns. Once st fE is 0x8A or more: zeroes f12, f14, f16 and fE, sets
  * the mask 0x0040 in st f4 and increments obj's f0B. */
 void St17_run_part_velocity_script_0(StgRec *obj, s32 *sub_words) {
-    if (((StgStepRec *)sub_words)->fE < 0x8A) {
-        switch (((StgStepRec *)sub_words)->fE) {
+    if (((StgStepRec *)sub_words)->step_ticks < 0x8A) {
+        switch (((StgStepRec *)sub_words)->step_ticks) {
         case 0x0:
-            ((StgStepRec *)sub_words)->f12 = 0;
-            ((StgStepRec *)sub_words)->f14 = 0;
-            ((StgStepRec *)sub_words)->f16 = -4;
+            ((StgStepRec *)sub_words)->accel_x = 0;
+            ((StgStepRec *)sub_words)->accel_y = 0;
+            ((StgStepRec *)sub_words)->accel_z = -4;
             break;
         case 0x15:
-            ((StgStepRec *)sub_words)->f16 = 0;
+            ((StgStepRec *)sub_words)->accel_z = 0;
             break;
         case 0x30:
-            ((StgStepRec *)sub_words)->f16 = 4;
-            ((StgStepRec *)sub_words)->f4 |= 8;
+            ((StgStepRec *)sub_words)->accel_z = 4;
+            ((StgStepRec *)sub_words)->flags |= 8;
             break;
         case 0x5A:
-            ((StgStepRec *)sub_words)->f16 = 0;
-            ((StgStepRec *)sub_words)->f4 &= 0xFFF7;
+            ((StgStepRec *)sub_words)->accel_z = 0;
+            ((StgStepRec *)sub_words)->flags &= 0xFFF7;
             /* NEEDED (formlint plain variants): reread obj->pos.x x4 cached in a new local of the
              * field's own type: 25 differing lines.
              */
-            ((StgStepRec *)sub_words)->f14 = obj->pos.x < 0 ? 1 : -1;
+            ((StgStepRec *)sub_words)->accel_y = obj->pos.x < 0 ? 1 : -1;
             break;
         case 0x75:
-            ((StgStepRec *)sub_words)->f16 = -4;
+            ((StgStepRec *)sub_words)->accel_z = -4;
             break;
         case 0x31:
-            ((StgStepRec *)sub_words)->f12 = obj->pos.x < 0 ? 4 : -4;
+            ((StgStepRec *)sub_words)->accel_x = obj->pos.x < 0 ? 4 : -4;
             break;
         case 0x49:
-            ((StgStepRec *)sub_words)->f12 = obj->pos.x > 0 ? -4 : 4;
+            ((StgStepRec *)sub_words)->accel_x = obj->pos.x > 0 ? -4 : 4;
             break;
         case 0x41:
         case 0x59:
-            ((StgStepRec *)sub_words)->f12 = 0;
+            ((StgStepRec *)sub_words)->accel_x = 0;
             break;
         case 0x6A:
-            ((StgStepRec *)sub_words)->f14 = 0;
+            ((StgStepRec *)sub_words)->accel_y = 0;
             break;
         case 0x7A:
-            ((StgStepRec *)sub_words)->f14 = obj->pos.x < 0 ? -1 : 1;
+            ((StgStepRec *)sub_words)->accel_y = obj->pos.x < 0 ? -1 : 1;
             break;
         }
-        ((StgStepRec *)sub_words)->fE++;
+        ((StgStepRec *)sub_words)->step_ticks++;
         return;
     }
-    ((StgStepRec *)sub_words)->f12 = 0;
-    ((StgStepRec *)sub_words)->f14 = 0;
-    ((StgStepRec *)sub_words)->f16 = 0;
-    ((StgStepRec *)sub_words)->fE = 0;
-    ((StgStepRec *)sub_words)->f4 |= 0x40;
+    ((StgStepRec *)sub_words)->accel_x = 0;
+    ((StgStepRec *)sub_words)->accel_y = 0;
+    ((StgStepRec *)sub_words)->accel_z = 0;
+    ((StgStepRec *)sub_words)->step_ticks = 0;
+    ((StgStepRec *)sub_words)->flags |= 0x40;
     obj->f0B++;
 }
 
@@ -876,56 +876,56 @@ void St17_run_part_velocity_script_0(StgRec *obj, s32 *sub_words) {
  * 0x8A or more: zeroes f12, f14, f16 and fE, sets the mask 0x0040 in st f4 and increments obj's
  * f0B. */
 void St17_run_part_velocity_script_1(StgRec *obj, s32 *sub_words) {
-    if (((StgStepRec *)sub_words)->fE < 0x8A) {
-        switch (((StgStepRec *)sub_words)->fE) {
+    if (((StgStepRec *)sub_words)->step_ticks < 0x8A) {
+        switch (((StgStepRec *)sub_words)->step_ticks) {
         case 0x0:
-            ((StgStepRec *)sub_words)->f12 = 0;
-            ((StgStepRec *)sub_words)->f14 = 0;
-            ((StgStepRec *)sub_words)->f16 = -3;
+            ((StgStepRec *)sub_words)->accel_x = 0;
+            ((StgStepRec *)sub_words)->accel_y = 0;
+            ((StgStepRec *)sub_words)->accel_z = -3;
             break;
         case 0x20:
-            ((StgStepRec *)sub_words)->f16 = 0;
+            ((StgStepRec *)sub_words)->accel_z = 0;
             break;
         case 0x25:
-            ((StgStepRec *)sub_words)->f16 = 3;
-            ((StgStepRec *)sub_words)->f4 |= 8;
+            ((StgStepRec *)sub_words)->accel_z = 3;
+            ((StgStepRec *)sub_words)->flags |= 8;
             break;
         case 0x65:
-            ((StgStepRec *)sub_words)->f16 = 0;
-            ((StgStepRec *)sub_words)->f4 &= 0xFFF7;
+            ((StgStepRec *)sub_words)->accel_z = 0;
+            ((StgStepRec *)sub_words)->flags &= 0xFFF7;
             break;
         case 0x6A:
-            ((StgStepRec *)sub_words)->f14 = 0;
-            ((StgStepRec *)sub_words)->f16 = -3;
+            ((StgStepRec *)sub_words)->accel_y = 0;
+            ((StgStepRec *)sub_words)->accel_z = -3;
             break;
         case 0x31:
             /* NEEDED (formlint plain variants): reread obj->pos.x x4 cached in a new local of the
              * field's own type: 37 differing lines, size 448 -> 440 B.
              */
-            ((StgStepRec *)sub_words)->f12 = obj->pos.x < 0 ? 4 : -4;
+            ((StgStepRec *)sub_words)->accel_x = obj->pos.x < 0 ? 4 : -4;
             break;
         case 0x49:
-            ((StgStepRec *)sub_words)->f12 = obj->pos.x > 0 ? -4 : 4;
+            ((StgStepRec *)sub_words)->accel_x = obj->pos.x > 0 ? -4 : 4;
             break;
         case 0x59:
         case 0x41:
-            ((StgStepRec *)sub_words)->f12 = 0;
+            ((StgStepRec *)sub_words)->accel_x = 0;
             break;
         case 0x5A:
-            ((StgStepRec *)sub_words)->f14 = obj->pos.x < 0 ? 1 : -1;
+            ((StgStepRec *)sub_words)->accel_y = obj->pos.x < 0 ? 1 : -1;
             break;
         case 0x7A:
-            ((StgStepRec *)sub_words)->f14 = obj->pos.x < 0 ? -1 : 1;
+            ((StgStepRec *)sub_words)->accel_y = obj->pos.x < 0 ? -1 : 1;
             break;
         }
-        ((StgStepRec *)sub_words)->fE++;
+        ((StgStepRec *)sub_words)->step_ticks++;
         return;
     }
-    ((StgStepRec *)sub_words)->f12 = 0;
-    ((StgStepRec *)sub_words)->f14 = 0;
-    ((StgStepRec *)sub_words)->f16 = 0;
-    ((StgStepRec *)sub_words)->fE = 0;
-    ((StgStepRec *)sub_words)->f4 |= 0x40;
+    ((StgStepRec *)sub_words)->accel_x = 0;
+    ((StgStepRec *)sub_words)->accel_y = 0;
+    ((StgStepRec *)sub_words)->accel_z = 0;
+    ((StgStepRec *)sub_words)->step_ticks = 0;
+    ((StgStepRec *)sub_words)->flags |= 0x40;
     obj->f0B++;
 }
 
@@ -1156,7 +1156,7 @@ typedef struct {
     s16 depd;       /* 0x0E */
     u16 fade0;      /* 0x10 */
     s16 faded;      /* 0x12 */
-    u8 f14;         /* 0x14 */
+    u8 texture_index;         /* 0x14 */
     u8 pad15[3];    /* 0x15 */
 } StgSpark18;
 PS1_LAYOUT(StgSpark18, 0x18);
@@ -1199,7 +1199,7 @@ void St17_draw_interpolated_sparks(ObjHdr *header) {
                 packet[1] = 0x2E808080 - fade * 0x10101;
                 packet[2] = (u16)coordinates[0] | ((u32)coordinates[1] << 0x10);
                 packet[4] = coordinates[2];
-                texture_start = (((u32)key->f14 << 5) + 0x20) & 0xFF;
+                texture_start = (((u32)key->texture_index << 5) + 0x20) & 0xFF;
                 packet[8] = 0; /* stored after the colour byte is formed: the order of the original */
                 texture_end = texture_start + 0x1F;
                 packet[3] = texture_start | 0x3D480000;
@@ -1223,7 +1223,7 @@ typedef struct {
     u16 pad16;      /* 0x16 */
     s16 rotd[3];    /* 0x18 */
     u16 pad1E;      /* 0x1E */
-    u8 f20;         /* 0x20 */
+    u8 entry_id;         /* 0x20 */
     u8 pad21[3];    /* 0x21 */
 } StgKey24;
 PS1_LAYOUT(StgKey24, 0x24);
@@ -1232,16 +1232,16 @@ extern StgKey24 St17_keyed_transforms[];
 
 /* Transform record used by the keyed slot at 0x8011AB30. */
 typedef struct {
-    u8 f00;
+    u8 flags;
     u8 pad01[2];
-    u8 f03;
+    u8 entry_id;
     u8 pad04[4];
-    u8 f08;
+    u8 state;
     u8 pad09[3];
-    s8 f0C;
+    s8 key_index;
     u8 f0D;
-    u8 f0E;
-    u8 f0F;
+    u8 tick_lo;
+    u8 tick_hi;
     u8 pad10[8];
     MATRIX matrix;
     StgPos f38;
@@ -1261,20 +1261,20 @@ void St17_step_keyed_transform(ObjHdr *header) {
     u16 tick;
     s16 uniform_scale; /* signed halfword scale: widening it to s32 changes seven lines */
 
-    key = &St17_keyed_transforms[actor->f0C];
-    switch (actor->f08) {
+    key = &St17_keyed_transforms[actor->key_index];
+    switch (actor->state) {
     case 0:
-        actor->f00 |= 6;
-        actor->f03 = key->f20;
-        Table_lookup_entry_stage((u8 *)actor, &actor->f03);
+        actor->flags |= 6;
+        actor->entry_id = key->entry_id;
+        Table_lookup_entry_stage((u8 *)actor, &actor->entry_id);
         actor->f40 = 0x808080;
-        STG_SET_BYTE_PAIR(actor->f0E, actor->f0F, 0, 0);
+        STG_SET_BYTE_PAIR(actor->tick_lo, actor->tick_hi, 0, 0);
         actor->f0D = 0;
-        actor->f08++;
+        actor->state++;
         /* fallthrough */
     case 1:
-        tick = STG_GET_BYTE_PAIR_HALF(actor->f0E, actor->f0F) + 1;
-        STG_SET_BYTE_PAIR_HALF(actor->f0E, actor->f0F, tick);
+        tick = STG_GET_BYTE_PAIR_HALF(actor->tick_lo, actor->tick_hi) + 1;
+        STG_SET_BYTE_PAIR_HALF(actor->tick_lo, actor->tick_hi, tick);
         actor->f38.x = (key->pos0[0] + key->posd[0] * tick) >> 4;
         actor->f38.y = ((key->pos0[1] + key->posd[1] * tick) >> 4) - 0x1B1C;
         actor->f38.z = (key->pos0[2] + key->posd[2] * tick) >> 4;
