@@ -605,14 +605,14 @@ void Stg_init_script_pair_cursor(s32 owner, StgTabRec *tab, s32 idx) {
 }
 
 typedef struct {
-    s16 f0;
-    s16 f2;
-    s16 f4;
-    s16 f6;
-    s16 f8;
-    s16 fA;
-    u32 fC;
-    u32 f10;
+    s16 first_value;
+    s16 first_previous;
+    s16 first_index;
+    s16 second_value;
+    s16 second_previous;
+    s16 second_index;
+    u32 first_script;
+    u32 second_script;
 } StgSelPair;
 PS1_LAYOUT(StgSelPair, 0x14);
 void Model_rows_copy_with_delta(u32, u32, s32);
@@ -624,31 +624,31 @@ void Stg_step_model_row_sequence_pair(void *obj, void *blk) {
     StgSelPair *r = blk;
 
     /* r->fC is read again for each use, as the asm loads it: one cached local of its own type changes 5 lines (formlint NEEDED) */
-    if (PS1_P(s16, r->fC)[r->f4 + 1] != 0x3FFF) {
-        if (PS1_P(s16, r->fC)[r->f4 + 1] == 0x7FFF) {
-            r->f4 = 0;
+    if (PS1_P(s16, r->first_script)[r->first_index + 1] != 0x3FFF) {
+        if (PS1_P(s16, r->first_script)[r->first_index + 1] == 0x7FFF) {
+            r->first_index = 0;
         } else {
-            r->f4 = r->f4 + 1;
+            r->first_index = r->first_index + 1;
         }
     }
-    r->f0 = PS1_P(s16, r->fC)[r->f4];
-    if (r->f0 != r->f2) {
-        Model_rows_copy_with_delta(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x110010, Math_pack_divmod_scaled(r->f0, 0x2A, 0x33, 6));
+    r->first_value = PS1_P(s16, r->first_script)[r->first_index];
+    if (r->first_value != r->first_previous) {
+        Model_rows_copy_with_delta(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x110010, Math_pack_divmod_scaled(r->first_value, 0x2A, 0x33, 6));
     }
-    r->f2 = r->f0;
+    r->first_previous = r->first_value;
     /* r->f10 likewise: one cached local changes 10 lines (formlint NEEDED) */
-    if (PS1_P(s16, r->f10)[r->fA + 1] != 0x3FFF) {
-        if (PS1_P(s16, r->f10)[r->fA + 1] == 0x7FFF) {
-            r->fA = 0;
+    if (PS1_P(s16, r->second_script)[r->second_index + 1] != 0x3FFF) {
+        if (PS1_P(s16, r->second_script)[r->second_index + 1] == 0x7FFF) {
+            r->second_index = 0;
         } else {
-            r->fA = r->fA + 1;
+            r->second_index = r->second_index + 1;
         }
     }
-    r->f6 = PS1_P(s16, r->f10)[r->fA];
-    if (r->f6 != r->f8) {
-        Model_rows_copy_with_delta(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x130012, Math_pack_divmod_scaled(r->f6, 0x2A, 0x33, 6));
+    r->second_value = PS1_P(s16, r->second_script)[r->second_index];
+    if (r->second_value != r->second_previous) {
+        Model_rows_copy_with_delta(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x130012, Math_pack_divmod_scaled(r->second_value, 0x2A, 0x33, 6));
     }
-    r->f8 = r->f6;
+    r->second_previous = r->second_value;
 }
 
 /* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; calls St0e_actor_slot_handlers[f03](rec, f28); when the byte at 0 has mask 2: Shadow_queue_actor(rec, 0xC, 0x200, 0).

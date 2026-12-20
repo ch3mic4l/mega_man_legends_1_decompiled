@@ -423,3 +423,7 @@ on allocation failure and the two row sizes.
 ## m7-frenb3 r1 (row 0e)
 
 Field rename batch 3, row 0e of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 6 member(s) of `St0eFlaggedModelEffect`, `St0eRec1D8`, `St0eSwingCC` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st0e.md`). No PS1 byte changes.
+
+## m7-frenb3 r1 (row R4a)
+
+Field rename batch 3, row R4a of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 8 member(s) of `StgSelPair` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st0e.md`). No PS1 byte changes.

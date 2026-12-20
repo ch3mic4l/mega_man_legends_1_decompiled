@@ -822,3 +822,16 @@ low half of +0xD0), owner and callee extents, `D_80098844` descriptor bytes, and
 | `St0eRec1D8.f1DC` | `hit_count` (was `f1DC`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0e (grp1:53); sites: `src/ovl/st0e/text_8010148C.c` |
 | `St0eRec1D8.f1DD` | `hit_window` (was `f1DD`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0e (grp1:54); sites: `src/ovl/st0e/text_8010148C.c` |
 | `St0eSwingCC.f2F` | `enabled` (was `f2F`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0e (grp1:77); sites: `src/ovl/st0e/text_8010148C.c` |
+
+### m7-frenb3 r1 (row R4a)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgSelPair.f0` | `first_value` (was `f0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
+| `StgSelPair.f10` | `second_script` (was `f10`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
+| `StgSelPair.f2` | `first_previous` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
+| `StgSelPair.f4` | `first_index` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
+| `StgSelPair.f6` | `second_value` (was `f6`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
+| `StgSelPair.f8` | `second_previous` (was `f8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
+| `StgSelPair.fA` | `second_index` (was `fA`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
+| `StgSelPair.fC` | `first_script` (was `fC`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R4a (F166); sites: `src/ovl/st0e/text.c`, `src/ovl/st14/text_8010CB98.c` |
