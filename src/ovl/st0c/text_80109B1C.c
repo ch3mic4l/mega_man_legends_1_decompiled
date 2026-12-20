@@ -1027,11 +1027,11 @@ void Stg_run_state_clear_f48(ObjHdr *h) {
 /* A row of the table at St0c_hold_marker_stage_rows (8 bytes, ended by a negative stage byte; PS1-layout). */
 typedef struct {
     s8 stage;   /* 0x00 */
-    u8 f1;      /* 0x01 */
-    u8 f2;      /* 0x02 */
-    u8 f3;      /* 0x03 */
-    s16 f4;     /* 0x04 */
-    s16 f6;     /* 0x06 */
+    u8 tpage_mode;      /* 0x01 */
+    u8 tpage_abr;      /* 0x02 */
+    u8 tpage_base;      /* 0x03 */
+    s16 clut_x;     /* 0x04 */
+    s16 clut_y;     /* 0x06 */
 } StgFxRow;
 PS1_LAYOUT(StgFxRow, 8);
 extern StgFxRow St0c_hold_marker_stage_rows[];
@@ -1087,11 +1087,11 @@ void Stg_hold_marker_init(StgRec *rec) {
         ((StgFx *)rec)->f20 = rec->f38.z;
         if (rec->f03 != 3) {
             ((StgFx *)rec)->f14 =
-                ((((u32)(s32)St0c_hold_marker_stage_rows[idx].f6 << 6) | (u32)(St0c_hold_marker_stage_rows[idx].f4 / 16)) << 0x10) |
-                (((u32)St0c_hold_marker_stage_rows[idx].f1 << 7) | ((u32)St0c_hold_marker_stage_rows[idx].f2 << 5) | St0c_hold_marker_stage_rows[idx].f3);
+                ((((u32)(s32)St0c_hold_marker_stage_rows[idx].clut_y << 6) | (u32)(St0c_hold_marker_stage_rows[idx].clut_x / 16)) << 0x10) |
+                (((u32)St0c_hold_marker_stage_rows[idx].tpage_mode << 7) | ((u32)St0c_hold_marker_stage_rows[idx].tpage_abr << 5) | St0c_hold_marker_stage_rows[idx].tpage_base);
         } else {
             ((StgFx *)rec)->f14 =
-                ((u32)St0c_hold_marker_stage_rows[idx].f1 << 7) | ((u32)St0c_hold_marker_stage_rows[idx].f2 << 5) | St0c_hold_marker_stage_rows[idx].f3 | 0x3EC00000;
+                ((u32)St0c_hold_marker_stage_rows[idx].tpage_mode << 7) | ((u32)St0c_hold_marker_stage_rows[idx].tpage_abr << 5) | St0c_hold_marker_stage_rows[idx].tpage_base | 0x3EC00000;
             *(u16 *)((u8 *)rec + 0x1E) = *(u16 *)((u8 *)rec + 0x1E) - *(u16 *)((u8 *)rec + 0x24); /* PS1-layout */
         }
     }

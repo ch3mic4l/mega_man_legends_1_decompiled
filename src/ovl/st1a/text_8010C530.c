@@ -823,8 +823,8 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
             r->state = 0;
             return;
         }
-        t = ((StgRec386 *)r)->f386 + dmg; /* PS1-layout */
-        ((StgRec386 *)r)->f386 = t;
+        t = ((StgRec386 *)r)->flinch_damage + dmg; /* PS1-layout */
+        ((StgRec386 *)r)->flinch_damage = t;
         if ((*(u32 *)((u8 *)r + 0x368) & 0x20000000) /* PS1-layout */ || (t >= lim * 16)) {
             r->anim_id = 5;
             Stg_actor_hit_hop_start(r);
@@ -838,7 +838,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
         if ((*(u32 *)((u8 *)r + 0x368) & 0x20000000) /* PS1-layout */ || (t >= lim * 16)) {
             r->anim_id = 3;
             r->fB2 = 0;
-            ((StgRec386 *)r)->f386 = 0;
+            ((StgRec386 *)r)->flinch_damage = 0;
             STG_SET_HALF_PAIR_WORD(r->f378, r->f37A, PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB] | 0x01000000); /* the word over f378 and f37A */
             Stg_actor_hit_hop_start(r);
             r->f09 = 6;
@@ -2711,18 +2711,18 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
         } else {
             v = 9;
         }
-        o->fF = v;
+        o->shot_kind = v;
         /* the cosine is stored back into value (its register is free after flags = value): a separate local takes another register */
         if ((flags & 0xFF) == 0) {
             switch (obj->f03 & 0xF) {
             case 0:
-                sinv = (sub->f6A & 0x3F) - 0x20;
+                sinv = (sub->spread_seed & 0x3F) - 0x20;
                 break;
             case 1:
-                sinv = (sub->f6A & 0x7F) - 0x40;
+                sinv = (sub->spread_seed & 0x7F) - 0x40;
                 break;
             case 2:
-                sinv = (sub->f6A & 0x3FF) - 0x200;
+                sinv = (sub->spread_seed & 0x3FF) - 0x200;
                 break;
             }
             ang = (s16)sinv + 0x800;
@@ -2735,7 +2735,7 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
             value = rcos(obj->f56 + St1a_burst_heading_offsets[e->volley_index]); /* f1DE, the volley counter */
             sinv = rsin(obj->f56 + St1a_burst_heading_offsets[e->volley_index]);
         }
-        if (o->fF == 0x10) {
+        if (o->shot_kind == 0x10) {
             o->pos.x = obj->f180[0].vx;
             o->pos.y = obj->f180[0].vy;
             o->pos.z = obj->f180[0].vz;
@@ -2745,7 +2745,7 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
             Position_add_rotated_offset((s16 *)&o->pos, (s32 *)&o->fix, (u16)obj->f56 & 0xFFF, 0x550, 0, 0);
             pl->fC4.x = (u16)o->pos.x + ((sinv * len) >> 12);
             if ((flags & 0xFF) == 0) {
-                pl->fC4.y = pl->f3AA + ((sub->f6A & 0x3F) + 0xFFE0);
+                pl->fC4.y = pl->f3AA + ((sub->spread_seed & 0x3F) + 0xFFE0);
             } else {
                 pl->fC4.y = (u16)pl->f3EA + 0x30;
             }
@@ -2760,9 +2760,9 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
         o->fix.y = (u32)o->pos.y << 16;
         o->fix.z = (u32)o->pos.z << 16;
         Position_add_rotated_offset((s16 *)&o->pos, (s32 *)&o->fix, (u16)obj->f56 & 0xFFF, 0x550, 0, 0);
-        pl->fC4.x = (u16)o->pos.x + ((sinv * ((sub->f6A & 0x3FF) + 0x80)) >> 12);
+        pl->fC4.x = (u16)o->pos.x + ((sinv * ((sub->spread_seed & 0x3FF) + 0x80)) >> 12);
         pl->fC4.y = o->pos.y;
-        pl->fC4.z = (u16)o->pos.z + ((value * ((sub->f6A & 0x3FF) + 0x80)) >> 12);
+        pl->fC4.z = (u16)o->pos.z + ((value * ((sub->spread_seed & 0x3FF) + 0x80)) >> 12);
         Math_aim_at_target_with_lead((u8 *)o, pl, 0x14, 0, 0xFF);
     }
 }

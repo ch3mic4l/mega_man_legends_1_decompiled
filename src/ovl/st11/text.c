@@ -527,13 +527,13 @@ extern u8 St11_hopper_drop_point_indices[][4];
 typedef struct {
     u16 flags;      /* 0x00 */
     u8 pad2[2];
-    s16 f4;         /* 0x04 */
+    s16 puff_frame;         /* 0x04 */
     u8 pad6[2];
     s16 f8;         /* 0x08 */
     u8 padA[0xA];
-    u32 f14;        /* 0x14 */
+    u32 hit_word;        /* 0x14 */
     u8 pad18[0x1C];
-    s16 f34;        /* 0x34 */
+    s16 drops;        /* 0x34 */
 } StgSubHit;
 PS1_LAYOUT(StgSubHit, 0x38);
 
@@ -551,9 +551,9 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
 
     switch (obj->state) {
     case 4:
-        if (!(s->f14 & 0x20000000)) {
-            if (s->f4 == St11_hopper_drop_triggers[obj->f0B]) {
-                if (s->f34 < 3) {
+        if (!(s->hit_word & 0x20000000)) {
+            if (s->puff_frame == St11_hopper_drop_triggers[obj->f0B]) {
+                if (s->drops < 3) {
                     i = 0;
                     do {
                         fx = (StgFx *)Pool_take_small_effect();
@@ -571,7 +571,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
                     obj->f0B = (obj->f0B + 1) & 3;
                 }
             }
-            s->f4 = ((u16)s->f4 + 1) & 0x3F;
+            s->puff_frame = ((u16)s->puff_frame + 1) & 0x3F;
             break;
         }
         r = Bearing_turn_quadrant(&obj->pos, (u8 *)s + 0x1C /* PS1-layout */, obj->f56, 0);
@@ -592,7 +592,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
         obj->f110 = 7;
         obj->state++;
         s->f8 = 0;
-        s->f4 = 0;
+        s->puff_frame = 0;
         s->flags = (s->flags | 0x20) & 0xFFB3;
         obj->vel_x = 0x100;
         obj->vel_y = -0x300;
@@ -612,8 +612,8 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
                 if (!(s->flags & 0x40)) {
                     s->flags |= 0x40;
                     if (s->flags & 0x80) {
-                        if (s->f34 < 3) {
-                            s->f34++;
+                        if (s->drops < 3) {
+                            s->drops++;
                             Stage_pickup_drop_row((u8 *)obj, &obj->pos, 1);
                         }
                     }

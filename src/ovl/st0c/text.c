@@ -1241,9 +1241,9 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
 
     switch (obj->state) {
     case 4:
-        if (!(sub->f14 & 0x20000000)) {
-            if (sub->f4 == St0c_hopper_puff_frames[obj->f0B]) {
-                if (sub->f34 < 3) {
+        if (!(sub->hit_word & 0x20000000)) {
+            if (sub->puff_frame == St0c_hopper_puff_frames[obj->f0B]) {
+                if (sub->drops < 3) {
                     i = 0;
                     do {
                         fx = (StgFx *)Pool_take_small_effect();
@@ -1261,7 +1261,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
                     obj->f0B = (obj->f0B + 1) & 3;
                 }
             }
-            sub->f4 = ((u16)sub->f4 + 1) & 0x3F;
+            sub->puff_frame = ((u16)sub->puff_frame + 1) & 0x3F;
             break;
         }
         r = Bearing_turn_quadrant(&obj->pos, (u8 *)sub + 0x1C /* PS1-layout */, obj->f56, 0);
@@ -1283,7 +1283,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
         obj->f110 = 7;
         obj->state++;
         sub->f8 = 0;
-        sub->f4 = 0;
+        sub->puff_frame = 0;
         sub->flags = (sub->flags | 0x20) & 0xFFB3;
         obj->vel_x = 0x100;
         obj->vel_y = -0x300;
@@ -1303,8 +1303,8 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
                 if (!(sub->flags & 0x40)) {
                     sub->flags |= 0x40;
                     if (sub->flags & 0x80) {
-                        if (sub->f34 < 3) {
-                            sub->f34++;
+                        if (sub->drops < 3) {
+                            sub->drops++;
                             Stage_pickup_drop_row((u8 *)obj, &obj->pos, 1);
                         }
                     }

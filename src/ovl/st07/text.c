@@ -1967,9 +1967,9 @@ extern u32 St07_vertex_track_0F_10_scripts[], St07_vertex_track_11_12_scripts[];
 
 /* One entry of the two schedules (St07_vertex_track_0F_10_trigger_cursor, St07_vertex_track_11_12_trigger_cursor): f0 is 0xFF in its low byte at the end, f2 and f4 are the keys. */
 typedef struct {
-    u16 f0;
-    u16 f2;
-    u16 f4;
+    u16 scene_key;
+    u16 scene_word_key;
+    u16 script_index;
 } SceneEnt;
 
 /* Walks two lists of 6-byte entries (St07_vertex_track_0F_10_trigger_cursor, St07_vertex_track_11_12_trigger_cursor) of {u16 f0, u16 f2, u16 f4}. An entry (low byte of f0 != 0xFF) whose f0 equals the halfword at +8 of the scene record D_800C4C48 and whose f2 equals the word at +0x1C of it selects St07_vertex_track_0F_10_scripts[f4] (into St07_vertex_track_0F_10_script_cursor, then Stg_restart_track_0F_10) / St07_vertex_track_11_12_scripts[f4] (into St07_vertex_track_11_12_script_cursor, then Stg_restart_track_11_12), and the list pointer advances by 6. Ends with St07_step_vertex_scripts_0F_12(r). */
@@ -1981,14 +1981,14 @@ void St07_trigger_vertex_scripts_0F_12(StgRec *r) {
 
     scene = D_800C4C48;
     e = PS1_P(SceneEnt, St07_vertex_track_0F_10_trigger_cursor);
-    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)e->f2 == Scene_script_second_selector_frames)) { /* PS1-layout */
-        St07_vertex_track_0F_10_script_cursor = St07_vertex_track_0F_10_scripts[e->f4];
+    if ((*(u8 *)&e->scene_key != 0xFF) && (e->scene_key == *(u16 *)(D_800C4C48 + 8)) && ((s32)e->scene_word_key == Scene_script_second_selector_frames)) { /* PS1-layout */
+        St07_vertex_track_0F_10_script_cursor = St07_vertex_track_0F_10_scripts[e->script_index];
         Stg_restart_track_0F_10(r);
         St07_vertex_track_0F_10_trigger_cursor += 6;
     }
     e = PS1_P(SceneEnt, St07_vertex_track_11_12_trigger_cursor);
-    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)&scene[8]) && ((s32)e->f2 == *(s32 *)&scene[0x1C])) { /* PS1-layout */
-        St07_vertex_track_11_12_script_cursor = St07_vertex_track_11_12_scripts[e->f4];
+    if ((*(u8 *)&e->scene_key != 0xFF) && (e->scene_key == *(u16 *)&scene[8]) && ((s32)e->scene_word_key == *(s32 *)&scene[0x1C])) { /* PS1-layout */
+        St07_vertex_track_11_12_script_cursor = St07_vertex_track_11_12_scripts[e->script_index];
         Stg_restart_track_11_12(r);
         St07_vertex_track_11_12_trigger_cursor += 6;
     }
@@ -2335,14 +2335,14 @@ void St07_trigger_vertex_scripts_10_13(StgRec *r) {
 
     scene = D_800C4C48;
     e = PS1_P(SceneEnt, St07_vertex_track_10_11_trigger_cursor);
-    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)e->f2 == Scene_script_second_selector_frames)) { /* PS1-layout */
-        St07_vertex_track_10_11_script_cursor = St07_vertex_track_10_11_scripts[e->f4];
+    if ((*(u8 *)&e->scene_key != 0xFF) && (e->scene_key == *(u16 *)(D_800C4C48 + 8)) && ((s32)e->scene_word_key == Scene_script_second_selector_frames)) { /* PS1-layout */
+        St07_vertex_track_10_11_script_cursor = St07_vertex_track_10_11_scripts[e->script_index];
         Stg_restart_track_10_11(r);
         St07_vertex_track_10_11_trigger_cursor += 6;
     }
     e = PS1_P(SceneEnt, St07_vertex_track_12_13_trigger_cursor);
-    if ((*(u8 *)&e->f0 != 0xFF) && (e->f0 == *(u16 *)&scene[8]) && ((s32)e->f2 == *(s32 *)&scene[0x1C])) { /* PS1-layout */
-        St07_vertex_track_12_13_script_cursor = St07_vertex_track_12_13_scripts[e->f4];
+    if ((*(u8 *)&e->scene_key != 0xFF) && (e->scene_key == *(u16 *)&scene[8]) && ((s32)e->scene_word_key == *(s32 *)&scene[0x1C])) { /* PS1-layout */
+        St07_vertex_track_12_13_script_cursor = St07_vertex_track_12_13_scripts[e->script_index];
         Stg_restart_track_12_13(r);
         St07_vertex_track_12_13_trigger_cursor += 6;
     }

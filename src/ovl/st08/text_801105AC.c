@@ -790,12 +790,12 @@ typedef struct {
     u8 pad00[0x0E];
     s8 life;    /* 0x0E */
     u8 pad0F[0x09];
-    s32 f18;    /* 0x18 */
-    u16 f1C;    /* 0x1C */
-    u16 f1E;    /* 0x1E */
-    u16 f20;    /* 0x20 */
+    s32 colour;    /* 0x18 */
+    u16 x;    /* 0x1C */
+    u16 y;    /* 0x1E */
+    u16 z;    /* 0x20 */
     u8 pad22[2];
-    u16 f24;    /* 0x24 */
+    u16 size;    /* 0x24 */
 } Stg114Debris;
 PS1_LAYOUT(Stg114Debris, 0x28);
 /* While `life` is positive: f1C and f20 each drop by rand() & 7, f1E drops by 0xA plus rand() & 7, life is decremented, f24 += 2, f18 += 0xFFFEFEFF. When life is 0 or less the record is released with Pool_release_small_effect. */
@@ -803,12 +803,12 @@ void Stg_puff_particle_fast(StgRec *h) {
     Stg114Debris *debris = (Stg114Debris *)h; /* PS1-layout */
 
     if (debris->life > 0) {
-        debris->f1C = debris->f1C - (rand() & 7);
-        debris->f20 = debris->f20 - (rand() & 7);
-        debris->f1E = (u16)(debris->f1E - 0xA) - (rand() & 7); /* the narrow cast of the first step keeps cc1 from folding 0xA into the random term */
+        debris->x = debris->x - (rand() & 7);
+        debris->z = debris->z - (rand() & 7);
+        debris->y = (u16)(debris->y - 0xA) - (rand() & 7); /* the narrow cast of the first step keeps cc1 from folding 0xA into the random term */
         debris->life--;
-        debris->f24 += 2;
-        debris->f18 += 0xFFFEFEFF;
+        debris->size += 2;
+        debris->colour += 0xFFFEFEFF;
         return;
     }
     Pool_release_small_effect((u8 *)h);

@@ -2003,7 +2003,7 @@ void Stg_actor_update(StgRec *rec) {
  * of the original; a plain u16 cast at +0x386 hoists the store. */
 typedef struct {
     u8 pad0[0x386];
-    u16 f386;       /* 0x386 */
+    u16 flinch_damage;       /* 0x386 */
 } StgRec386;
 PS1_LAYOUT(StgRec386, 0x388);
 void Stage_pickup_drop_first(void *, void *);
@@ -2054,8 +2054,8 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
             r->state = 0;
             return;
         }
-        t = ((StgRec386 *)r)->f386 + dmg; /* PS1-layout */
-        ((StgRec386 *)r)->f386 = t; /* PS1-layout */
+        t = ((StgRec386 *)r)->flinch_damage + dmg; /* PS1-layout */
+        ((StgRec386 *)r)->flinch_damage = t; /* PS1-layout */
         if ((*(u32 *)((u8 *)r + 0x368) & 0x20000000) /* PS1-layout */ || (t >= lim * 16)) {
             r->anim_id = 5;
             Stg_actor_hit_hop_start(r);
@@ -2069,7 +2069,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
         if ((*(u32 *)((u8 *)r + 0x368) & 0x20000000) /* PS1-layout */ || (t >= lim * 16)) {
             r->anim_id = 3;
             r->fB2 = 0;
-            ((StgRec386 *)r)->f386 = 0; /* PS1-layout */
+            ((StgRec386 *)r)->flinch_damage = 0; /* PS1-layout */
             STG_SET_HALF_PAIR_WORD(r->f378, r->f37A, PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB] | 0x01000000); /* the word over f378 and f37A */
             Stg_actor_hit_hop_start(r);
             r->f09 = 6;

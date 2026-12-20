@@ -94,7 +94,7 @@ typedef struct {
 /* The tail of the record at 0x348 as this spawner reads it: the halfword at +0x6A (PS1-layout, 0x6C bytes from the record offset 0x348). */
 typedef struct {
     u8 pad0[0x6A];
-    u16 f6A;
+    u16 spread_seed;
 } StgBurstSub;
 PS1_LAYOUT(StgBurstSub, 0x6C);
 typedef struct {
@@ -104,7 +104,7 @@ typedef struct {
     u8 pad3;
     u8 f4;          /* 0x04 */
     u8 pad5[0xA];
-    s8 fF;          /* 0x0F */
+    s8 shot_kind;          /* 0x0F */
     u8 pad10[0x4];
     StgPos pos;     /* 0x14 */
     StgPos32 fix;   /* 0x1C */

@@ -1914,3 +1914,11 @@ views; the type and comment lines; and the FAKEMATCH body.
 |---|---|---|---|
 | `StgSubTail.f8` | `countdown` (was `f8`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr3:150–164; st17 uses checked); sites: `include/ovl/stgrec.h`, `src/ovl/st1a/text_80107D68.c` |
 | `StgSubTail.fA` | `home_heading` (was `fA`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr3:150–164; st17 uses checked); sites: `include/ovl/stgrec.h`, `src/ovl/st1a/text_80107D68.c` |
+
+### m7-frenb4 r1 (row R5)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgBurst.fF` | `shot_kind` (was `fF`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F192); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_8010C530.c` |
+| `StgBurstSub.f6A` | `spread_seed` (was `f6A`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F193); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_8010C530.c` |
+| `StgRec386.f386` | `flinch_damage` (was `f386`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F195); sites: `include/ovl/st1a_decls.h`, `src/ovl/st1a/text_8010C530.c` |

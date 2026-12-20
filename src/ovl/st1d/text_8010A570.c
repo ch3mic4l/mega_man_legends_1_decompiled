@@ -1285,18 +1285,18 @@ void Stg_gunner_fire_shot(StgRec *rec, s32 mode) {
         } else {
             v = 9;
         }
-        o->fF = v;
+        o->shot_kind = v;
         /* the cosine is stored back into mode (its register is free after flags = mode): a separate local takes another register */
         if ((flags & 0xFF) == 0) {
             switch (rec->f03 & 0xF) {
             case 0:
-                sinv = (sub->f6A & 0x3F) - 0x20;
+                sinv = (sub->spread_seed & 0x3F) - 0x20;
                 break;
             case 1:
-                sinv = (sub->f6A & 0x7F) - 0x40;
+                sinv = (sub->spread_seed & 0x7F) - 0x40;
                 break;
             case 2:
-                sinv = (sub->f6A & 0x3FF) - 0x200;
+                sinv = (sub->spread_seed & 0x3FF) - 0x200;
                 break;
             }
             ang = (s16)sinv + 0x800;
@@ -1309,7 +1309,7 @@ void Stg_gunner_fire_shot(StgRec *rec, s32 mode) {
             mode = rcos(rec->f56 + St1d_burst_heading_offsets[e[6]] /* PS1-layout */);
             sinv = rsin(rec->f56 + St1d_burst_heading_offsets[e[6]] /* PS1-layout */);
         }
-        if (o->fF == 0x10) {
+        if (o->shot_kind == 0x10) {
             o->pos.x = rec->f180[0].vx;
             o->pos.y = rec->f180[0].vy;
             o->pos.z = rec->f180[0].vz;
@@ -1319,7 +1319,7 @@ void Stg_gunner_fire_shot(StgRec *rec, s32 mode) {
             Position_add_rotated_offset((s16 *)&o->pos, (s32 *)&o->fix, (u16)rec->f56 & 0xFFF, 0x550, 0, 0);
             pl->fC4.x = (u16)o->pos.x + ((sinv * len) >> 12);
             if ((flags & 0xFF) == 0) {
-                pl->fC4.y = pl->f3AA + ((sub->f6A & 0x3F) + 0xFFE0);
+                pl->fC4.y = pl->f3AA + ((sub->spread_seed & 0x3F) + 0xFFE0);
             } else {
                 pl->fC4.y = (u16)pl->f3EA + 0x30;
             }
@@ -1334,9 +1334,9 @@ void Stg_gunner_fire_shot(StgRec *rec, s32 mode) {
         o->fix.y = (u32)o->pos.y << 16;
         o->fix.z = (u32)o->pos.z << 16;
         Position_add_rotated_offset((s16 *)&o->pos, (s32 *)&o->fix, (u16)rec->f56 & 0xFFF, 0x550, 0, 0);
-        pl->fC4.x = (u16)o->pos.x + ((sinv * ((sub->f6A & 0x3FF) + 0x80)) >> 12);
+        pl->fC4.x = (u16)o->pos.x + ((sinv * ((sub->spread_seed & 0x3FF) + 0x80)) >> 12);
         pl->fC4.y = o->pos.y;
-        pl->fC4.z = (u16)o->pos.z + ((mode * ((sub->f6A & 0x3FF) + 0x80)) >> 12);
+        pl->fC4.z = (u16)o->pos.z + ((mode * ((sub->spread_seed & 0x3FF) + 0x80)) >> 12);
         Math_aim_at_target_with_lead((u8 *)o, pl, 0x14, 0, 0xFF);
     }
 }

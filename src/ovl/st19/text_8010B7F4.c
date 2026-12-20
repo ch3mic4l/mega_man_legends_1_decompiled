@@ -2388,12 +2388,12 @@ typedef struct {
     u8 pad00[0x0E];
     s8 life;    /* 0x0E */
     u8 pad0F[0x09];
-    s32 f18;    /* 0x18 */
-    u16 f1C;    /* 0x1C */
-    u16 f1E;    /* 0x1E */
-    u16 f20;    /* 0x20 */
+    s32 colour;    /* 0x18 */
+    u16 x;    /* 0x1C */
+    u16 y;    /* 0x1E */
+    u16 z;    /* 0x20 */
     u8 pad22[2];
-    u16 f24;    /* 0x24 */
+    u16 size;    /* 0x24 */
 } Stg114Debris;
 PS1_LAYOUT(Stg114Debris, 0x28);
 /* If signed f0E > 0: f1C -= rand() & 7, f20 -= rand() & 7, f1E = f1E - 0xA - (rand() & 7), f0E--, f24 += 2,
@@ -2402,12 +2402,12 @@ void Stg_puff_particle_fast(StgRec *h) {
     Stg114Debris *p = (Stg114Debris *)h; /* PS1-layout */
 
     if (p->life > 0) {
-        p->f1C = p->f1C - (rand() & 7);
-        p->f20 = p->f20 - (rand() & 7);
-        p->f1E = (u16)(p->f1E - 0xA) - (rand() & 7); /* the narrow cast of the first step keeps cc1 from folding 0xA into the random term */
+        p->x = p->x - (rand() & 7);
+        p->z = p->z - (rand() & 7);
+        p->y = (u16)(p->y - 0xA) - (rand() & 7); /* the narrow cast of the first step keeps cc1 from folding 0xA into the random term */
         p->life--;
-        p->f24 += 2;
-        p->f18 += 0xFFFEFEFF;
+        p->size += 2;
+        p->colour += 0xFFFEFEFF;
         return;
     }
     Pool_release_small_effect((u8 *)h);

@@ -52,7 +52,7 @@ STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
  * of the original; a plain u16 cast at +0x386 hoists the store. */
 typedef struct {
     u8 pad0[0x386];
-    u16 f386;       /* 0x386 */
+    u16 flinch_damage;       /* 0x386 */
 } StgRec386;
 PS1_LAYOUT(StgRec386, 0x388);
 /* The record's tail from the counters at 0x348 to the target position at 0x398/0x39C (PS1-layout: StgRec has only pad bytes there). */
@@ -68,7 +68,7 @@ typedef void StgFnU8(u8 *);
 /* The tail of the record at 0x348 as this spawner reads it: the halfword at +0x6A (PS1-layout, 0x6C bytes from the record offset 0x348). */
 typedef struct {
     u8 pad0[0x6A];
-    u16 f6A;
+    u16 spread_seed;
 } StgBurstSub;
 PS1_LAYOUT(StgBurstSub, 0x6C);
 /* The effect record Pool_take_class60_actor returns, as this spawner fills it (PS1-layout: the kind bytes, the byte at +0xF, the position at +0x14 and the
@@ -80,7 +80,7 @@ typedef struct {
     u8 pad3;
     u8 f4;          /* 0x04 */
     u8 pad5[0xA];
-    s8 fF;          /* 0x0F */
+    s8 shot_kind;          /* 0x0F */
     u8 pad10[0x4];
     StgPos pos;     /* 0x14 */
     StgPos32 fix;   /* 0x1C */

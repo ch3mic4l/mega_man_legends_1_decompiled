@@ -41,9 +41,9 @@ typedef struct {
 } StgWords4;
 PS1_LAYOUT(StgWords4, 0x10);
 typedef struct {
-    u16 f0;
-    u16 f2;
-    u16 f4;
+    u16 scene_key;
+    u16 scene_word_key;
+    u16 script_index;
 } SceneEnt;
 typedef void St1bStepFn(StgRec *);
 /* The record func_801272EC sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
