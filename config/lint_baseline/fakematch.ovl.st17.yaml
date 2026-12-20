@@ -15,3 +15,30 @@
   base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
   ruling: "user 2026-11-26 Baseline them"
   commits: "77c1c1b583165f4da534b21e88285be5f6821316 2f9d11ac8e45ccf47cde9aed1f8f94d1aa7a4533 05d2b5c45efc46dacf5cc73160559195f69b1461"
+
+# m7-frenb2fix1 r1, [P20b] (RENAMEFM-Q1 (a), user 2026-12-19): re-keyed for a rename-only commit (identifiers only, make check
+# byte-identical and make pc-check green at its revision): batch 2's member renames made this FAKEMATCH body differ from its promoted body. Exact history key at lane4 8e7662e5d8d4f6dcf9f1229494afa8017f75dbc4; -1 is the
+# text of a whole-tree check or a range from mml1-1.0, -2 the text of a range from the batch base f862e5fa6e (the shared-header
+# note differs). Pinned in tests/test_lint_baseline.py (FRENB2_ROWS). A later body change counts again.
+- id: "bl-fakematch-ovl.st17-St17_init_random_drift_motion-1"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/ovl/st17/text_8010C36C.c"
+  function: "St17_init_random_drift_motion"
+  text: "St17_init_random_drift_motion: FAKEMATCH body differs from the body promoted in 1a8abe25fd8b (src/ovl/st17/text_8010C36C.c at 1a8abe25fd8b^): `; slot -> f0 = 0 ;` -> `; slot -> flags = 0 ;`; after the promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change; no shared-header rename proof at 3cb7a48bdc4d: `\"ps1ops.h\"` -> `\"scenerec.h\"` in include/ovl/stgrec.h (not an identifier replacement); split the rename into its own commit; no shared-header rename proof at e87a42d3438d: no identifier is renamed in a header the unit includes; split the rename into its own commit"
+  body_sha256: "8497f48e6ddf0b44cb2c5df4669637d3b270da78a688525f1cbd61e1bd8d4ba7"
+  commits: "1a8abe25fd8b4e0334174fad63c8488b727c3bf6 3cb7a48bdc4da81f522fc97d5a83cba977c799b5 e87a42d3438d18af0dac98e99bd2013a338e3da2"
+  base: "8e7662e5d8d4f6dcf9f1229494afa8017f75dbc4"
+  ruling: "user 2026-11-26 Baseline them"
+- id: "bl-fakematch-ovl.st17-St17_init_random_drift_motion-2"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/ovl/st17/text_8010C36C.c"
+  function: "St17_init_random_drift_motion"
+  text: "St17_init_random_drift_motion: FAKEMATCH body differs from the body promoted in 1a8abe25fd8b (src/ovl/st17/text_8010C36C.c at 1a8abe25fd8b^): `; slot -> f0 = 0 ;` -> `; slot -> flags = 0 ;`; after the promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change; no shared-header rename proof at 3cb7a48bdc4d: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at e87a42d3438d: no identifier is renamed in a header the unit includes; split the rename into its own commit"
+  body_sha256: "8497f48e6ddf0b44cb2c5df4669637d3b270da78a688525f1cbd61e1bd8d4ba7"
+  commits: "1a8abe25fd8b4e0334174fad63c8488b727c3bf6 3cb7a48bdc4da81f522fc97d5a83cba977c799b5 e87a42d3438d18af0dac98e99bd2013a338e3da2"
+  base: "8e7662e5d8d4f6dcf9f1229494afa8017f75dbc4"
+  ruling: "user 2026-11-26 Baseline them"
