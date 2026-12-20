@@ -369,7 +369,7 @@
   file: "src/ovl/st13/text.c"
   function: "Stg_actor_queue_hit_test"
   text: "M39 byte-offset cast read on typed object: ( s32 * ) ( ( u8 * ) rec + 0x510 )"
-  body_sha256: "103f0d6ffcad6eed86bd8315296e8d8734024b79c5d2a69f0272df35f5c6c7d9"
+  body_sha256: "f880abbf2eaaf7c3df8c5d3d383dd6a9e0033be021ac52abbeb982f9cc74ce71"
   review: "/home/chris/MML1/.team/m7-subrec8fix1-r1-review.md"
   ruling: "orchestrator 2026-12-06 10:3x: SR8F-Q1 (a), subrec8fix1 restored accesses required by the brief"
 - id: "d22-st13-spark-spawn-188"

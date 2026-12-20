@@ -1,0 +1,31 @@
+# The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): fakematch rows for the
+# functions of ovl support. This file holds only [P20b] re-key rows (m7-frenb3 r1); a range or whole-tree check skips such a finding only
+# on the body hashed here or a proven rename of it; a changed body or text counts again.
+
+# m7-frenb3 r1, [P20b] (RENAMEFM-Q1 (a), user 2026-12-19): re-keyed for rename-only commits (identifiers only, make check
+# byte-identical and make pc-check green at each revision): batch 3's member renames made these FAKEMATCH bodies differ from their
+# promoted bodies. Exact history keys at lane4 95ed0b601ce7cbda208281ddfcd9abffe63df928; one row per distinct text: a whole-tree check
+# or a range from mml1-1.0 prints one, a range from the batch base 431b468619 may print another (its shared-header notes differ).
+# Pinned in tests/test_lint_baseline.py (FRENB3_ROWS). A later body change counts again.
+- id: "bl-fakematch-ovl.support-Support_draw_weapon_gauge-1"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/ovl/support/text.c"
+  function: "Support_draw_weapon_gauge"
+  text: "Support_draw_weapon_gauge: FAKEMATCH body differs from the body promoted in 072f37ed6570 (src/ovl/support/text.c at 072f37ed6570^): `( SUPSCR -> f0A == 0 &&` -> `( SUPSCR -> view_or_scroll_frames == 0 &&`; after the promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change; no shared-header rename proof at aa7f47525a8a: `s8` -> `s16` in include/ovl/stgrec.h (not an identifier replacement); the [sym] default-name exception does not cover the member, tag or typedef name(s) f0A; split the rename into its own commit"
+  body_sha256: "388822a33515884752ea79f861356c47051f34241f9bf056ef31280ecd94cd97"
+  commits: "072f37ed6570eec409453c2920829383f8fbfd45 aa7f47525a8aac223bd5522f4e7c5a9b682e522d"
+  base: "95ed0b601ce7cbda208281ddfcd9abffe63df928"
+  ruling: "user 2026-11-26 Baseline them"
+- id: "bl-fakematch-ovl.support-Support_draw_weapon_gauge-2"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/ovl/support/text.c"
+  function: "Support_draw_weapon_gauge"
+  text: "Support_draw_weapon_gauge: FAKEMATCH body differs from the body promoted in 072f37ed6570 (src/ovl/support/text.c at 072f37ed6570^): `( SUPSCR -> f0A == 0 &&` -> `( SUPSCR -> view_or_scroll_frames == 0 &&`; after the promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change; no shared-header rename proof at aa7f47525a8a: f02 -> sub_step: sub_step is already a name in the old unit (src/ovl/support/text.c:470); the [sym] default-name exception does not cover the member, tag or typedef name(s) f0A; split the rename into its own commit"
+  body_sha256: "388822a33515884752ea79f861356c47051f34241f9bf056ef31280ecd94cd97"
+  commits: "072f37ed6570eec409453c2920829383f8fbfd45 aa7f47525a8aac223bd5522f4e7c5a9b682e522d"
+  base: "95ed0b601ce7cbda208281ddfcd9abffe63df928"
+  ruling: "user 2026-11-26 Baseline them"

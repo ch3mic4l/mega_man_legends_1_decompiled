@@ -285,8 +285,6 @@ NAMEGLOB2_BASE = "928e8f4b88c5697ccd365c140c084a030f33ee7d"
 NAMEGLOB2_ROWS = (
     "bl-devicelint-ovl.st03-func_8011006C-1",
     "bl-fakematch-ovl.st05-split-Stg_init_actor_companion-1",
-    "bl-fakematch-ovl.st0b-split-Stg_init_lake_multipart_actor-1",
-    "bl-fakematch-ovl.st0b-split-Stg_init_lake_multipart_actor-2",
     "bl-fakematch-ovl.st1a-split-Stg_enemy_hit_step-1",
     "bl-fakematch-ovl.st09-split-Stg_ground_check_flags-1",
     "bl-fakematch-ovl.st14-split-Stg_ground_check_flags-1",
@@ -344,12 +342,56 @@ FRENB2_ROWS = (
     "bl-devicelint-ovl.st17-St17_step_point_timers-1",
     "bl-extentlint-ovl.st0a-Stg_step_woods_homing_object-1",
 )
+# m7-frenb3 r1: batch 3's member renames changed these bodies; each is a [P20b] re-key (RENAMEFM-Q1 (a)): the 14 row commits
+# change identifiers only (identifier-only token scan), make check byte-identical and make pc-check green at each. Keys at the last
+# rename row 95ed0b601c, where every body is the final one; the fakematch -2/-3 rows hold the text a range from the batch base
+# 431b468619 prints. The devicelint split-alias and st0b split rows (st0b split moved here from NAMEGLOB2_ROWS) were re-keyed in place.
+FRENB3_BASE = "95ed0b601ce7cbda208281ddfcd9abffe63df928"
+FRENB3_ROWS = (
+    "bl-fakematch-ovl.st02-St02_step_tumbling_arc_fx-1",
+    "bl-fakematch-ovl.st02-St02_step_tumbling_arc_fx-2",
+    "bl-fakematch-ovl.st06-St06_init_city_hall_linked_slots-1",
+    "bl-fakematch-ovl.st0b-Stg_init_lake_multipart_actor-1",
+    "bl-fakematch-ovl.st0b-Stg_init_lake_multipart_actor-2",
+    "bl-fakematch-ovl.st0b-Stg_update_multi_part_actor-1",
+    "bl-fakematch-ovl.st0b-Stg_update_multi_part_actor-2",
+    "bl-fakematch-ovl.st0b-Stg_waypoint_component_step-1",
+    "bl-fakematch-ovl.st0b-Stg_waypoint_component_step-2",
+    "bl-fakematch-ovl.st0d-Stg_step_scene_model_scripts_and_animation-1",
+    "bl-fakematch-ovl.st0e-Stg_init_flagged_model_effect-1",
+    "bl-fakematch-ovl.st0e-Stg_init_flagged_model_effect-2",
+    "bl-fakematch-ovl.st17-St17_group_09_step_scene_scripts-1",
+    "bl-fakematch-ovl.st17-St17_group_09_step_scene_scripts-2",
+    "bl-fakematch-ovl.st17-St17_group_09_step_scene_scripts-3",
+    "bl-fakematch-ovl.st17-St17_group_0B_step_scene_scripts-1",
+    "bl-fakematch-ovl.st18-St18_play_four_frame_uv_anim_once-1",
+    "bl-fakematch-ovl.st18-St18_play_four_frame_uv_anim_once-2",
+    "bl-fakematch-ovl.st19-St19_init_eight_point_actor-1",
+    "bl-fakematch-ovl.st19-St19_init_eight_point_actor-2",
+    "bl-fakematch-ovl.st19-St19_sparks_step_draw-1",
+    "bl-fakematch-ovl.st19-St19_sparks_step_draw-2",
+    "bl-fakematch-ovl.support-Support_draw_weapon_gauge-1",
+    "bl-fakematch-ovl.support-Support_draw_weapon_gauge-2",
+    "bl-devicelint-split-alias-ovl.st06-St06_init_city_hall_linked_slots-1",
+    "bl-devicelint-split-alias-ovl.st06-St06_init_city_hall_linked_slots-2",
+    "bl-devicelint-split-alias-ovl.st06-St06_init_city_hall_linked_slots-3",
+    "bl-devicelint-split-alias-ovl.st06-St06_init_city_hall_linked_slots-4",
+    "bl-devicelint-split-alias-ovl.st06-St06_init_city_hall_linked_slots-5",
+    "bl-devicelint-split-alias-ovl.st0b-Stg_init_lake_multipart_actor-1",
+    "bl-devicelint-split-alias-ovl.st0b-Stg_init_lake_multipart_actor-2",
+    "bl-devicelint-split-alias-ovl.st0b-Stg_init_lake_multipart_actor-3",
+    "bl-devicelint-split-alias-ovl.st0b-Stg_init_lake_multipart_actor-4",
+    "bl-devicelint-split-alias-ovl.st0b-Stg_init_lake_multipart_actor-5",
+    "bl-fakematch-ovl.st0b-split-Stg_init_lake_multipart_actor-1",
+    "bl-fakematch-ovl.st0b-split-Stg_init_lake_multipart_actor-2",
+)
 # Rows whose body was renamed after their census, each pinned by exact entry ID.
 PINNED_RENAME_BASES = {
     **FRENB1FIX2_RESTORED,
     **dict.fromkeys(NAMEGLOB2_ROWS, NAMEGLOB2_BASE),
     **dict.fromkeys(FRENB1FIX1_ROWS, FRENB1FIX1_BASE),
     **dict.fromkeys(FRENB2_ROWS, FRENB2_BASE),
+    **dict.fromkeys(FRENB3_ROWS, FRENB3_BASE),
     # m7-lane8carry2: 8f891d02b825 renamed this body's callee to Stg_near_stand_anim.
     ST06_PICK_BASELINE_ID: "8f891d02b8251e087b4de3fe3013a5fda3f382aa",
     # m7-gname11 (merged d4cfa7da24) renamed D_8011CB08 on the cast line; m7-gname11fix1 keyed the row to the promotion/split-cast
