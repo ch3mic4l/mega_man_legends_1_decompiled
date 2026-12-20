@@ -853,3 +853,11 @@ low half of +0xD0), owner and callee extents, `D_80098844` descriptor bytes, and
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `StgSubCC.f0A` | `heading_target` (was `f0A`) | field | `.team/m7-renameplan2-r1-report.md` row hCC (hdr3:69–90); sites: `include/ovl/stgrec.h`, `src/ovl/st0e/text_8010148C.c` |
+
+### m7-frenb4 r1 (row hFX)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st0e/text_8010148C.c`, `src/ovl/st0e/text_80109094.c` |
+| `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st0e/text_8010148C.c`, `src/ovl/st0e/text_80109094.c` |
+| `StgFx.f38` | `pos` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st0e/text_8010148C.c`, `src/ovl/st0e/text_80109094.c` |

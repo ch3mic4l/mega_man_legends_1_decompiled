@@ -12,3 +12,7 @@ Part of `docs/naming-log.md` (split by tools/namingsplit.py, m7-namesplit1): the
   (`src/main/game_800155A4.c`), where decomp's live m7-mainname32 r1 has two call-line hunks.
 - Kept (empty hooks, multi-copy): shl_04 `func_800D8ADC`, shl_06 `func_800D8CB8`, shl_07 `func_800D8C20`, support `func_801D86BC`,
   `func_801D881C`, `func_801D9524`.
+
+## m7-frenb4 r1 (row hFX)
+
+Field rename batch 4, row hFX of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 3 member(s) of `StgFx` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/shl_07.md`). No PS1 byte changes.

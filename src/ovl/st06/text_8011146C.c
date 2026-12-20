@@ -196,12 +196,12 @@ void St06_step_path_mover_fall(StgRec *stg) {
         stg->anim_id = 9;
         new_fx = (StgFx *)Pool_take_small_effect();
         if (new_fx != NULL) {
-            new_fx->kind = 5;
-            new_fx->f2 = 0x80;
+            new_fx->flag = 5;
+            new_fx->kind = 0x80;
             new_fx->f3 = 0x42;
-            new_fx->f38.x = stg->f180[0].vx;
-            new_fx->f38.y = stg->f180[0].vy;
-            new_fx->f38.z = stg->f180[0].vz;
+            new_fx->pos.x = stg->f180[0].vx;
+            new_fx->pos.y = stg->f180[0].vy;
+            new_fx->pos.z = stg->f180[0].vz;
         }
     } else {
         f46_new = stg->vel_y + 0x18;
@@ -277,12 +277,12 @@ void Stg_fx_spawn_kind5_at_point_b(StgPos *point) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x42;
-        fx->f38.x = point->x;
-        fx->f38.y = point->y;
-        fx->f38.z = point->z;
+        fx->pos.x = point->x;
+        fx->pos.y = point->y;
+        fx->pos.z = point->z;
     }
 }
 

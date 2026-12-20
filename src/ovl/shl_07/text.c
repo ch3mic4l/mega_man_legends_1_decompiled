@@ -76,8 +76,8 @@ void Shl07_attract_effects(StgRec *rec) {
     speed = Shl07_attraction_speeds[D_800B56E0];
     for (i = 0; i < 0x40; i++) {
         effect = (StgFx *)(Pool_class80_records + i * 0x48); /* PS1-layout */
-        if (*(s8 *)&effect->kind != 0 /* lb: kind is read signed here */ && effect->f2 == 0x87 && effect->f08 < 5) {
-            dir = effect->f38;
+        if (*(s8 *)&effect->flag != 0 /* lb: kind is read signed here */ && effect->kind == 0x87 && effect->f08 < 5) {
+            dir = effect->pos;
             dx = owner_pos.x - dir.x;
             to_owner.vx = dx;
             if ((u32)(radius * 2) < (u32)(dx + radius)) {
@@ -95,19 +95,19 @@ void Shl07_attract_effects(StgRec *rec) {
             }
             if ((u32)(dx * dx + dy * dy + dz * dz) < (u32)(radius * radius)) {
                 VectorNormalS(&to_owner, (SVECTOR *)&dir);
-                prev_pos = effect->f38;
+                prev_pos = effect->pos;
                 if (speed > 0) {
-                    effect->f38.x = effect->f38.x + ((dir.x * speed) >> 12);
-                    effect->f38.z = effect->f38.z + ((dir.z * speed) >> 12);
-                    moved_pos = effect->f38;
+                    effect->pos.x = effect->pos.x + ((dir.x * speed) >> 12);
+                    effect->pos.z = effect->pos.z + ((dir.z * speed) >> 12);
+                    moved_pos = effect->pos;
                     Contact_move_effect(&moved_pos, &prev_pos, 1, StgFx_spray_contact_bounds + effect->f0A * 0xC);
-                    effect->f38.x = moved_pos.x;
-                    effect->f38.y = moved_pos.y;
-                    effect->f38.z = moved_pos.z;
+                    effect->pos.x = moved_pos.x;
+                    effect->pos.y = moved_pos.y;
+                    effect->pos.z = moved_pos.z;
                 } else {
-                    effect->f38.x = owner_pos.x - ((dir.x * ((rand() & 0x1F) - 0x10)) >> 12);
-                    effect->f38.y = owner_pos.y - 0x8C;
-                    effect->f38.z = owner_pos.z - ((dir.z * ((rand() & 0x1F) - 0x10)) >> 12);
+                    effect->pos.x = owner_pos.x - ((dir.x * ((rand() & 0x1F) - 0x10)) >> 12);
+                    effect->pos.y = owner_pos.y - 0x8C;
+                    effect->pos.z = owner_pos.z - ((dir.z * ((rand() & 0x1F) - 0x10)) >> 12);
                     break;
                 }
             }

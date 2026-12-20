@@ -59,14 +59,14 @@ void Stg_transition_step(StgRec *record) {
                 slot = (frame >> 2) % 14;
                 effect = (StgFx *)Pool_take_small_effect();
                 if (effect != NULL) {
-                    effect->kind = 5;
-                    effect->f2 = 0x80;
+                    effect->flag = 5;
+                    effect->kind = 0x80;
                     effect->f3 = 2;
                     effect->f0D = 3;
                     effect->f0C = 0;
                     effect->f0E = 0;
                     /* PS1-layout: the owner's fourteen 8-byte points at +0x180 */
-                    effect->f38 = *PS1_P(StgPos, source_address + 0x180 + slot * 8);
+                    effect->pos = *PS1_P(StgPos, source_address + 0x180 + slot * 8);
                 }
             }
         }

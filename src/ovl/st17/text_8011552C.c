@@ -1885,8 +1885,8 @@ void St17_step_timeline_unlock_and_spawn_records(StgRec *stg) {
     } else if (stg->f10 == 1) {
         obj = (StgFxNode *)Pool_take_classC0_object();
         if (obj != NULL) {
-            obj->kind = 1;
-            obj->f2 = 6;
+            obj->flag = 1;
+            obj->kind = 6;
             obj->f0F = 0;
         }
     }
@@ -2383,8 +2383,8 @@ void St17_cue_timeline_06_spawn_records_and_set_mode_1(StgRec *record) {
     } else if (record->f10 == 1) {
         obj = (StgFxNode *)Pool_take_classC0_object();
         if (obj != NULL) {
-            obj->kind = 1;
-            obj->f2 = 6;
+            obj->flag = 1;
+            obj->kind = 6;
             obj->f0F = 0;
         }
     }

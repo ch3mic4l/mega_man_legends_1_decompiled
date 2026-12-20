@@ -350,8 +350,8 @@ void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c) {
     }
     if (c->f10 == 0x60) {
         fx = (StgFx *)Pool_take_small_effect();
-        fx->kind = 1;
-        fx->f2 = 2;
+        fx->flag = 1;
+        fx->kind = 2;
         fx->f0C = 2;
         fx->f1C = 0x10;
         fx->f1E = -0x194;
@@ -527,8 +527,8 @@ void St00_step_title_sprite_effects(TitleCtl *ctl) {
         o = PS1_P(StgRec, ctl->slots[0]);
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 1;
-            effect->f2 = 0x83;
+            effect->flag = 1;
+            effect->kind = 0x83;
             effect->f3 = 0;
             effect->f1C = (u16)o->pos.x + (rand() & 0x3F) - 0x1F;
             effect->f1E = (u16)o->pos.y + (rand() & 0x1F) - 0xF;
@@ -536,8 +536,8 @@ void St00_step_title_sprite_effects(TitleCtl *ctl) {
         }
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 1;
-            effect->f2 = 0x83;
+            effect->flag = 1;
+            effect->kind = 0x83;
             effect->f3 = 0;
             effect->f1C = (u16)o->pos.x + (rand() & 0x3F) - 0x1F;
             effect->f1E = (u16)o->pos.y + (rand() & 0x1F) - 0xF;
@@ -584,8 +584,8 @@ void St00_init_title_scene_records(TitleCtl *c) {
     PS1_P(StgRec, c->slots[15])->f40 = 0x2808080;
     PS1_P(StgRec, c->slots[3])->f40 = 0;
     fx = (StgFx *)Pool_take_small_effect();
-    fx->kind = 1;
-    fx->f2 = 2;
+    fx->flag = 1;
+    fx->kind = 2;
     fx->f0C = 2;
     fx->f1E = -0x194;
     fx->f3 = 0;

@@ -958,7 +958,7 @@ void MainGate_cue_group1_03_spawn_effects_and_place_actors(StgRec *scene) {
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 ((ObjHdr *)effect)->flag = 1;
-                effect->f2 = 0x1C;
+                effect->kind = 0x1C;
                 effect->f3 = 3;
                 effect->f0C = source_actor->pool_id;
                 effect->f0D = 0;
@@ -966,7 +966,7 @@ void MainGate_cue_group1_03_spawn_effects_and_place_actors(StgRec *scene) {
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 ((ObjHdr *)effect)->flag = 1;
-                effect->f2 = 0x1C;
+                effect->kind = 0x1C;
                 effect->f3 = 4;
                 effect->f0C = source_actor->pool_id;
                 effect->f0D = source_index;
@@ -975,7 +975,7 @@ void MainGate_cue_group1_03_spawn_effects_and_place_actors(StgRec *scene) {
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 ((ObjHdr *)effect)->flag = 1;
-                effect->f2 = 0x1C;
+                effect->kind = 0x1C;
                 effect->f3 = 4;
                 effect->f0C = source_actor->pool_id;
                 effect->f0D = source_index;

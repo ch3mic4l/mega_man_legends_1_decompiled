@@ -628,10 +628,10 @@ void St05_phase_wander_then_rise_and_spawn(u8 *rec, u16 *s) {
     case 0:
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
+            fx->flag = 5;
+            fx->kind = 0x80;
             fx->f3 = 0x41;
-            fx->f38 = SW->pos;
+            fx->pos = SW->pos;
         }
         Sound_queue_command_at(0xA1, &SW->pos);
         s[2] = 0x78;
@@ -731,15 +731,15 @@ void St05_phase_wander_then_rise_and_spawn(u8 *rec, u16 *s) {
         if (!(s[2] & 3)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0x42;
-                fx->f38.x = SW->pos.x + (rand() & 0x3F);
-                fx->f38.y = SW->pos.y + (rand() & 0x3F);
-                fx->f38.z = SW->pos.z + (rand() & 0x3F);
+                fx->pos.x = SW->pos.x + (rand() & 0x3F);
+                fx->pos.y = SW->pos.y + (rand() & 0x3F);
+                fx->pos.z = SW->pos.z + (rand() & 0x3F);
             }
             /* the original calls this unconditionally: with no effect allocated fx is 0 and the position read is low RAM at +0x38, which the PC maps explicitly */
-            Sound_queue_command_at(0xA1, &PS1_P_LOW(StgFx, PS1_A(fx))->f38);
+            Sound_queue_command_at(0xA1, &PS1_P_LOW(StgFx, PS1_A(fx))->pos);
         }
         if ((s16)s[2] == 9) {
             SW->state++;
@@ -754,8 +754,8 @@ void St05_phase_wander_then_rise_and_spawn(u8 *rec, u16 *s) {
     if (SW->state < 4) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0xB;
+            fx->flag = 1;
+            fx->kind = 0xB;
             fx->f3 = 3;
             fx->f0E = 0x14;
             fx->f0C = 0;
@@ -1969,13 +1969,13 @@ void Stg_step_downtown_spark_sequence(StgRec *obj) {
         if (!(obj->f0B & 3)) {
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
-                effect->kind = 7;
-                effect->f2 = 0x80;
+                effect->flag = 7;
+                effect->kind = 0x80;
                 effect->f3 = 2;
                 vertex_index = St05_downtown_spark_vertex_indices[obj->f0B >> 2];
                 vertex_offset = vertex_index * 4;
                 effect_pos = *(StgPos *)&obj->f180[vertex_index];
-                effect->f38 = effect_pos;
+                effect->pos = effect_pos;
                 *((s8 *)obj + vertex_offset + 0xF9) = -1; /* PS1-layout */
             }
         }
@@ -2000,10 +2000,10 @@ void Stg_step_downtown_spark_sequence(StgRec *obj) {
         effect_pos.y = -1;
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 7;
-            effect->f2 = 0x80;
+            effect->flag = 7;
+            effect->kind = 0x80;
             effect->f3 = 0x24;
-            effect->f38 = effect_pos;
+            effect->pos = effect_pos;
         }
         obj->f08 = 2;
         obj->f09 = 0;
@@ -2098,8 +2098,8 @@ void St05_step_ground_wave(StgRec *rec) {
     sample = 0;
     effect = (StgFx *)Pool_take_small_effect();
     if (effect != NULL) {
-        effect->kind = 7;
-        effect->f2 = 0x80;
+        effect->flag = 7;
+        effect->kind = 0x80;
         effect->f3 = 0xFE;
         sample = rcos(rec->f56 + 0x800);
         PS1_RESIDUE(position_storage.w);
@@ -2108,8 +2108,8 @@ void St05_step_ground_wave(StgRec *rec) {
         position_storage.y = -1;
         position_storage.z = rec->pos.z + ((sample * (rec->state + 4)) >> 6);
         /* The probe adds 0x24 to this base, including after a failed allocation. */
-        sample = (s32)(PS1_A(&effect->f38) - 0x24);
-        PS1_COPY_BYTES8(effect->f38, position_storage);
+        sample = (s32)(PS1_A(&effect->pos) - 0x24);
+        PS1_COPY_BYTES8(effect->pos, position_storage);
     }
     if ((u32)Math_distance_3s16_rec((u8 *)&rec->pos, PS1_P_LOW(u8, sample + 0x24)) > PS1_GET_BYTE_QUAD_WORD(rec->pad502[0x1E], rec->pad502[0x1F], rec->pad502[0x20], rec->pad502[0x21]) + 0x200 &&
         rec->state >= 0x3D) {
@@ -2182,8 +2182,8 @@ void St05_spawn_kind3_fx_at_four_points(StgRec *obj) {
         if (fx != NULL) {
             u8 *step = (u8 *)obj + (i + 1) * 0x18; /* PS1-layout: the (i + 1)-th 0x18-byte step from the record's start */
 
-            fx->kind = 3;
-            fx->f2 = 0x83;
+            fx->flag = 3;
+            fx->kind = 0x83;
             *((u8 *)fx + 4) = 0; /* PS1-layout: the unnamed byte at 0x04 */
             fx->f3 = 3;
             fx->f1C = *(u16 *)(step + 0x180); /* PS1-layout */
@@ -2206,14 +2206,14 @@ void St05_spawn_shot_effect(StgRec *obj, s32 variant) {
     }
     /* NEEDED (formlint): mask `& 0xFF` removed (expression): 2 differing lines. */
     if (!(variant & 0xFF)) {
-        fx->kind = 1;
-        fx->f2 = 0x84;
+        fx->flag = 1;
+        fx->kind = 0x84;
         fx->f3 = 1;
         *((u8 *)fx + 4) = 0; /* PS1-layout: the unnamed byte at 0x04 */
         fx->f0C = 0x20;
     } else {
-        fx->kind = 1;
-        fx->f2 = 0x83;
+        fx->flag = 1;
+        fx->kind = 0x83;
         *((u8 *)fx + 4) = 0; /* PS1-layout: the unnamed byte at 0x04 */
         fx->f3 = 3;
     }
@@ -2835,8 +2835,8 @@ void Stg_step_downtown_spark_trail(StgRec *obj) {
         Actor_move_by_heading((u8 *)obj, 0x166, 0, 0);
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0x83;
+            fx->flag = 1;
+            fx->kind = 0x83;
             fx->f3 = 0;
             fx->f1C = obj->pos.x + (rand() & 0x3F) - 0x1F;
             fx->f1E = obj->pos.y + (rand() & 0x1F) - 0xF;
@@ -2858,8 +2858,8 @@ void Stg_step_downtown_spark_trail(StgRec *obj) {
         Actor_move_by_heading((u8 *)obj, 0x166, 0, 0);
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0x83;
+            fx->flag = 1;
+            fx->kind = 0x83;
             fx->f3 = 0;
             fx->f1C = obj->pos.x + (rand() & 0x3F) - 0x1F;
             fx->f1E = obj->pos.y + (rand() & 0x1F) - 0xF;
@@ -2880,8 +2880,8 @@ void Stg_step_downtown_spark_trail(StgRec *obj) {
         Actor_move_by_heading((u8 *)obj, 0x166, 0, 0);
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0x83;
+            fx->flag = 1;
+            fx->kind = 0x83;
             fx->f3 = 0;
             fx->f1C = obj->pos.x + (rand() & 0x3F) - 0x1F;
             fx->f1E = obj->pos.y + (rand() & 0x1F) - 0xF;
@@ -2901,8 +2901,8 @@ void Stg_step_downtown_spark_trail(StgRec *obj) {
         Actor_move_by_heading((u8 *)obj, 0x166, 0, 0);
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0x83;
+            fx->flag = 1;
+            fx->kind = 0x83;
             fx->f3 = 0;
             fx->f1C = obj->pos.x + (rand() & 0x3F) - 0x1F;
             fx->f1E = obj->pos.y + (rand() & 0x1F) - 0xF;
@@ -4141,16 +4141,16 @@ void Stg_sprite_drop_end(StgRec *obj) {
 
 /* Fills the effect record fx (kind 7, f2 0x80, f3 0x42) and copies the position of obj into its f38. */
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *obj, StgFx *fx) {
-    fx->kind = 7;
-    fx->f2 = 0x80;
+    fx->flag = 7;
+    fx->kind = 0x80;
     fx->f3 = 0x42;
-    fx->f38 = obj->pos;
+    fx->pos = obj->pos;
 }
 
 /* Fills the effect record fx (kind 3, f2 0x83, f3 0) with the halfwords f1C = pos.x of obj, f1E = -1 and f20 = pos.z of obj. */
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *obj, StgFx *fx) {
-    fx->kind = 3;
-    fx->f2 = 0x83;
+    fx->flag = 3;
+    fx->kind = 0x83;
     fx->f3 = 0;
     fx->f1C = obj->pos.x;
     fx->f1E = -1;
@@ -5099,8 +5099,8 @@ s32 Stg_throwable_hit_bounce(StgRec *obj) {
                 Sound_queue_command_at(0xB3, &obj->pos);
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != 0) {
-                    fx->kind = 1;
-                    fx->f2 = 0x83;
+                    fx->flag = 1;
+                    fx->kind = 0x83;
                     fx->f3 = 0;
                     *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)obj + 0x88); /* PS1-layout */
                 }
@@ -5111,8 +5111,8 @@ s32 Stg_throwable_hit_bounce(StgRec *obj) {
             }
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 1;
-                fx->f2 = 0x83;
+                fx->flag = 1;
+                fx->kind = 0x83;
                 fx->f3 = 0;
                 *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)obj + 0x88); /* PS1-layout */
             }
@@ -5153,23 +5153,23 @@ void Stg_integrate_clamped_velocity(StgRec *rec) {
 
 /* Fills the effect record: kind 5, f2 0x80, f3 0x42 when the record's state is 0 else 2, and f38 = the record's position. */
 void Stg_throwable_set_break_fx(StgRec *obj, StgFx *fx) {
-    fx->kind = 5;
-    fx->f2 = 0x80;
+    fx->flag = 5;
+    fx->kind = 0x80;
     if (obj->state == 0) {
         fx->f3 = 0x42;
     } else {
         fx->f3 = 2;
     }
-    fx->f38 = obj->pos;
+    fx->pos = obj->pos;
 }
 
 /* Fills an effect record as kind 1, variant 0x19 at the record's position (shl_05's Stg_fill_position_effect_19).
  * Fills the effect record: kind 1, f2 0x19, f3 0 and f38 = the record's position. */
 void Stg_fill_position_effect_19(StgRec *obj, StgFx *fx) {
-    fx->kind = 1;
-    fx->f2 = 0x19;
+    fx->flag = 1;
+    fx->kind = 0x19;
     fx->f3 = 0;
-    fx->f38 = obj->pos;
+    fx->pos = obj->pos;
 }
 
 extern u32 St05_eighth_scale_actor_frame_handlers[];
@@ -6298,10 +6298,10 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
     if (timer > 0x2FFFFFF) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
+            fx->flag = 5;
+            fx->kind = 0x80;
             fx->f3 = 0x42;
-            fx->f38 = r->pos;
+            fx->pos = r->pos;
         }
         r->f08 = 2;
         Stage_pickup_drop_first(r, &r->pos);
@@ -7341,8 +7341,8 @@ void St05_spawn_timed_offset_effect(StgRec *obj, s32 variant) {
                     dz = -0x64;
                 }
             }
-            fx->kind = 3;
-            fx->f2 = 0x83;
+            fx->flag = 3;
+            fx->kind = 0x83;
             fx->f3 = 0;
             fx->f1C = obj->pos.x + dx;
             /* NEEDED (formlint): reread `obj->pos.y` x2 cached in a new local of the field's own type: 18
@@ -7352,8 +7352,8 @@ void St05_spawn_timed_offset_effect(StgRec *obj, s32 variant) {
             obj->f0D = 2;
             return;
         }
-        fx->kind = 1;
-        fx->f2 = 0xB;
+        fx->flag = 1;
+        fx->kind = 0xB;
         fx->f3 = 3;
         fx->f0C = 0;
         fx->f0D = 0;
@@ -7583,8 +7583,8 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0x85;
+        fx->flag = 1;
+        fx->kind = 0x85;
         fx->f1C = *(u16 *)&rec->pos.x;
         fx->f1E = *(u16 *)&rec->pos.y;
         fx->f20 = *(u16 *)&rec->pos.z;

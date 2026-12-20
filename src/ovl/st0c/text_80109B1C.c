@@ -588,8 +588,8 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0x85;
+        fx->flag = 1;
+        fx->kind = 0x85;
         fx->f1C = *(u16 *)&rec->pos.x;
         fx->f1E = *(u16 *)&rec->pos.y;
         fx->f20 = *(u16 *)&rec->pos.z;
@@ -638,9 +638,9 @@ void Stg_colour_pulse_emit_step(StgRec *rec) {
 
     if (!(a->f0B & 0xF)) {
         n = (StgFx *)Pool_take_small_effect();
-        n->kind = 3;
+        n->flag = 3;
         /* matching form: `a->f0C` read twice (cached in a local: 7 differing lines, 292 -> 284 B) */
-        n->f2 = a->f0C;
+        n->kind = a->f0C;
         n->f3 = a->f3;
         n->f0C = a->f0C;
         n->f0D = 1;
@@ -723,7 +723,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
     Tri3 lifetimes; /* lifetime for each f0C 0..2 */
     Tri3 next_f0C; /* f0C the set-up leaves for each f0C 0..2 */
 
-    fx->kind |= 2;
+    fx->flag |= 2;
     switch (fx->f3) { /* NEEDED: case 2 rereads fx->f3; cached in a local it is 14 differing lines (formlint) */
     case 0:
         fx->f14 = 0x3D48000E;
@@ -781,7 +781,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
         next_f0C = St0c_sprite_fx_case3_f0C_bytes;
         fx->f24 = (char)lifetimes.b[(s8)fx->f0C]; /* NEEDED: the (char) cast, without it 11 differing lines, 656 -> 664 B (formlint) */
         fx->f0C = next_f0C.b[(s8)fx->f0C];
-        fx->kind |= 0x20;
+        fx->flag |= 0x20;
         return;
     case 4:
         fx->f14 = 0x3D08000E;
@@ -793,7 +793,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
         STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f26 = 0;
         fx->f24 = 0x28;
-        fx->kind |= 0x20;
+        fx->flag |= 0x20;
         return;
     }
 }
@@ -1115,7 +1115,7 @@ void Stg_hold_marker_wait_interact(StgRec *h) {
     }
     /* NEEDED (formlint): reread fx->f3 x2 cached in a new local of the field's own type: 4 differing lines, size 236 -> 232 B. */
     if (fx->f3 == 0) {
-        sp = fx->f38;
+        sp = fx->pos;
     } else {
         sp.x = fx->f1C;
         sp.y = fx->f1E;

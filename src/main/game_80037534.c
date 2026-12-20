@@ -215,17 +215,17 @@ void Stage_idx_debris(s32 bits1, s32 bits2, s32 rec) {
         for (i = 0; i < count1; i++) {
             piece = (StgFx *)Pool_take_small_effect();
             if (piece != 0) {
-                piece->kind = 5;
-                piece->f2 = 0x80;
+                piece->flag = 5;
+                piece->kind = 0x80;
                 piece->f3 = 2;
                 rnd = rand();
                 theta = i * step_a - (rnd & 0x1F);
                 if (count1 == 1) {
                     radius = 0;
                 }
-                piece->f38.x = pos.x + ((u32)(rcos(theta) * radius) >> 12);
-                piece->f38.y = pos.y - ((u32)((((rnd & 0xFF) + ((rnd >> 7) & 0xFF)) - 0x100) * (scatter >> 1)) >> 8);
-                piece->f38.z = pos.z + ((u32)(rsin(theta) * radius) >> 12);
+                piece->pos.x = pos.x + ((u32)(rcos(theta) * radius) >> 12);
+                piece->pos.y = pos.y - ((u32)((((rnd & 0xFF) + ((rnd >> 7) & 0xFF)) - 0x100) * (scatter >> 1)) >> 8);
+                piece->pos.z = pos.z + ((u32)(rsin(theta) * radius) >> 12);
             }
         }
     }
@@ -233,8 +233,8 @@ void Stage_idx_debris(s32 bits1, s32 bits2, s32 rec) {
         for (i = 0; i < count2; i++) {
             piece = (StgFx *)Pool_take_small_effect();
             if (piece != 0) {
-                piece->f2 = 0x83;
-                piece->kind = 1;
+                piece->kind = 0x83;
+                piece->flag = 1;
                 piece->f3 = 2;
                 rnd = rand();
                 theta = i * step_b - (rnd & 0x1F);

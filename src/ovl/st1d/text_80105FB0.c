@@ -1065,10 +1065,10 @@ void Stg_actor_with_children_defeat(StgRec *rec) {
         rec->accel_y = 3;
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
+            fx->flag = 5;
+            fx->kind = 0x80;
             fx->f3 = 0x41;
-            fx->f38 = *(StgPos *)((u8 *)rec + 0x180); /* PS1-layout */
+            fx->pos = *(StgPos *)((u8 *)rec + 0x180); /* PS1-layout */
         }
         *(s8 *)((u8 *)rec + 0xFB) = -1; /* PS1-layout: the top byte of fF8 */
         rec->f330 = 0;
@@ -1083,10 +1083,10 @@ void Stg_actor_with_children_defeat(StgRec *rec) {
             rec->f0F |= 4;
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0x40;
-                fx->f38 = *(StgPos *)((u8 *)rec + 0x188); /* PS1-layout */
+                fx->pos = *(StgPos *)((u8 *)rec + 0x188); /* PS1-layout */
             }
             Stage_pickup_drop_first(rec, (u8 *)rec + 0x180); /* PS1-layout */
             if (!(rec->f0F & 0x42)) {

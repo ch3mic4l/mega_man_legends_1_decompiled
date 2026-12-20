@@ -405,10 +405,10 @@ void Stg_interactive_object_destroy(StgRec *rec) {
     StgFx *fx = (StgFx *)Pool_take_small_effect();
 
     if (fx != 0) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0;
-        fx->f38 = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
+        fx->pos = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
         Stage_pickup_drop_first(rec, &rec->pos);
         Pool_defer_class20_free((u8 *)rec);
     }
@@ -616,7 +616,7 @@ void St0e_step_cardon_scene_actor(StgRec *rec, s32 unused1, s32 unused2) {
             ((ObjHdr *)fx)->flag = 5;
             ((ObjHdr *)fx)->kind = 0x80;
             fx->f3 = 0x40;
-            *(Bytes8 *)&fx->f38 = *(Bytes8 *)&rec->f180[1];
+            *(Bytes8 *)&fx->pos = *(Bytes8 *)&rec->f180[1];
         }
         at = (u8 *)&rec->f180[1];
         Stg_fx_spawn_radial_burst(0, 1, 2, at);
@@ -1832,7 +1832,7 @@ void Stg_actor_defeat_release(StgRec *rec) {
         ((ObjHdr *)effect)->flag = 5;
         ((ObjHdr *)effect)->kind = 0x80;
         effect->f3 = 0x40;
-        *(Bytes8 *)&effect->f38 = *(Bytes8 *)&rec->f180[0];
+        *(Bytes8 *)&effect->pos = *(Bytes8 *)&rec->f180[0];
         Stage_pickup_drop_first(rec, &rec->f180[0]);
     }
     rec->f08 = 2;
@@ -2295,7 +2295,7 @@ void St0e_step_child_death_fall(StgRec *rec) {
             ((ObjHdr *)effect)->flag = 5;
             ((ObjHdr *)effect)->kind = 0x80;
             effect->f3 = 0;
-            *(Bytes8 *)&effect->f38 = *(Bytes8 *)&rec->pos;
+            *(Bytes8 *)&effect->pos = *(Bytes8 *)&rec->pos;
         }
         Stage_pickup_drop_first(rec, (u8 *)rec + 0x14); /* PS1-layout: the address of pos passed to Stage_pickup_drop_first as a byte pointer */
         rec->f08 = 2;
@@ -3091,10 +3091,10 @@ void Stg_leaper_hit_spin_and_explode(StgRec *r) {
     if (done) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != 0) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
+            fx->flag = 5;
+            fx->kind = 0x80;
             fx->f3 = 0;
-            fx->f38 = r->pos;
+            fx->pos = r->pos;
         }
         Stage_pickup_drop_first(r, &r->pos);
         r->f08 = 2;
@@ -3292,10 +3292,10 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
     if (timer > 0x2FFFFFF) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
+            fx->flag = 5;
+            fx->kind = 0x80;
             fx->f3 = 0x42;
-            fx->f38 = r->pos;
+            fx->pos = r->pos;
         }
         r->f08 = 2;
         Stage_pickup_drop_first(r, &r->pos);
@@ -3913,10 +3913,10 @@ void St0e_apply_burst_actor_damage(StgRec *rec) {
         if (rec->f6E >= PS1_P(StgRec, PS1_P(u32, Stage_class_60_kind_table)[rec->f02])->f08 * 0x10) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0;
-                fx->f38 = rec->pos;
+                fx->pos = rec->pos;
             }
             Stage_pickup_drop_first(rec, &rec->pos);
             if (St0e_child_spawn_count < 8) {

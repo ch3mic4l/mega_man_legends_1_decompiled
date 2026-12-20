@@ -301,10 +301,10 @@ void Stg_actor4e0_step(StgRec *rec) {
             }
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0x40;
-                fx->f38 = rec->pos;
+                fx->pos = rec->pos;
             }
             Pool_defer_class40_free((u8 *)rec);
             Stage_pickup_drop_row(rec, &rec->pos, rec->f0D);
@@ -1104,10 +1104,10 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
                         } else {
                             fx = (StgFx *)Pool_take_small_effect();
                             if (fx != NULL) {
-                                fx->kind = 5;
-                                fx->f2 = 0x80;
+                                fx->flag = 5;
+                                fx->kind = 0x80;
                                 fx->f3 = 0x40;
-                                fx->f38 = rec->pos;
+                                fx->pos = rec->pos;
                             }
                             Pool_defer_class40_free((u8 *)rec);
                             Stage_pickup_drop_row(rec, &rec->pos, rec->f0D);

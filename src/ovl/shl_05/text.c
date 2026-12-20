@@ -468,8 +468,8 @@ s32 Shl05_resolve_shot_contact(StgRec *rec) {
                 Sound_queue_command_at(0x129, &rec->pos);
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 1;
-                    fx->f2 = 0x83;
+                    fx->flag = 1;
+                    fx->kind = 0x83;
                     fx->f3 = 0;
                     *(StgCopy34 *)((u8 *)fx + 0x14) = *(StgCopy34 *)((u8 *)rec + 0x88); /* PS1-layout */
                 }
@@ -480,8 +480,8 @@ s32 Shl05_resolve_shot_contact(StgRec *rec) {
             }
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0x83;
+                fx->flag = 1;
+                fx->kind = 0x83;
                 fx->f3 = 0;
                 *(StgCopy34 *)((u8 *)fx + 0x14) = *(StgCopy34 *)((u8 *)rec + 0x88); /* PS1-layout */
             }
@@ -580,8 +580,8 @@ u32 Shl05_distance_3s16(StgPos *pos_a, StgPos *pos_b) {
  * Called for the shot's special stage-0x0B floor contact.
  * Family name; the stage copies keep their address names for now (lane6 files). */
 void Stg_fill_position_effect_19(StgRec *rec, StgFx *effect) {
-    effect->kind = 1;
-    effect->f2 = 0x19;
+    effect->flag = 1;
+    effect->kind = 0x19;
     effect->f3 = 0;
-    effect->f38 = rec->pos;
+    effect->pos = rec->pos;
 }

@@ -296,7 +296,7 @@ void Stg_sprite_fx_init(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     StgTri2 loc;
 
-    fx->kind |= 2;
+    fx->flag |= 2;
     /* NEEDED (formlint): f3 read by the switch and again for f09; cached, 12 differing lines. */
     switch (fx->f3) {
     case 0:
@@ -356,7 +356,7 @@ void Stg_sprite_fx_init(StgRec *h) {
         /* NEEDED (formlint): the (u8) cast; without it 11 differing lines, size 656 -> 664 B. */
         fx->f24 = (u8)((s8 *)&loc)[*(s8 *)&fx->f0C];
         fx->f0C = *((s8 *)&loc + *(s8 *)&fx->f0C + 8);
-        fx->kind |= 0x20;
+        fx->flag |= 0x20;
         return;
     case 4:
         fx->f14 = 0x3D08000E;
@@ -368,7 +368,7 @@ void Stg_sprite_fx_init(StgRec *h) {
         STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f26 = 0;
         fx->f24 = 0x28;
-        fx->kind |= 0x20;
+        fx->flag |= 0x20;
         return;
     }
 }
@@ -712,8 +712,8 @@ void St19_emit_kind_03_particles(StgRec *emitter) {
             if (particle != NULL) {
                 /* f0C and f03 are read again below, not cached: caching either changes 4-8 lines and shrinks the function from 340 to 336 bytes */
                 variant = emitter->f0C + emitter->f03 * 2;
-                particle->kind = 3;
-                particle->f2 = emitter->f02;
+                particle->flag = 3;
+                particle->kind = emitter->f02;
                 particle->f3 = emitter->f03;
                 particle->f0C = emitter->f0C;
                 particle->f0D = 1;

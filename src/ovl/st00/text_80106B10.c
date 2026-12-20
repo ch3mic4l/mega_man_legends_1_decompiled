@@ -567,10 +567,10 @@ void Stg_interactive_object_destroy(u8 *h) {
     StgFx *fx = (StgFx *)Pool_take_small_effect();
 
     if (fx != 0) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0;
-        fx->f38 = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
+        fx->pos = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
         Stage_pickup_drop_first(rec, &rec->pos);
         Pool_defer_class20_free((u8 *)rec);
     }
@@ -1238,12 +1238,12 @@ void Stg_charge_forward(StgRec *obj) {
             for (i = 0; i < 3; i++) {
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 5;
-                    fx->f2 = 0x80;
+                    fx->flag = 5;
+                    fx->kind = 0x80;
                     fx->f3 = 0x42;
                     Actor_move_by_heading((u8 *)obj, St00_charge_effect_forward_offsets[i], 0, 0);
-                    fx->f38 = ((StgMove *)obj)->pos;
-                    fx->f38.y = Record_height_probe((u8 *)obj);
+                    fx->pos = ((StgMove *)obj)->pos;
+                    fx->pos.y = Record_height_probe((u8 *)obj);
                     ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
                     ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
                 }
@@ -1340,13 +1340,13 @@ void Stg_follow_four_point_route(StgRec *rec) {
             for (i = 0; i < 3; i++) {
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 5;
-                    fx->f2 = 0x80;
+                    fx->flag = 5;
+                    fx->kind = 0x80;
                     fx->f3 = 0x42;
                     fx->f0D = 2;
                     Actor_move_by_heading((u8 *)rec, St00_four_point_route_effect_offsets[i], 0, 0);
-                    fx->f38 = ((StgMove *)rec)->pos;
-                    fx->f38.y = Record_height_probe((u8 *)rec);
+                    fx->pos = ((StgMove *)rec)->pos;
+                    fx->pos.y = Record_height_probe((u8 *)rec);
                     ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
                     ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
                 }
@@ -1366,12 +1366,12 @@ step_fall:
             for (i = 0; i < 3; i++) {
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 5;
-                    fx->f2 = 0x80;
+                    fx->flag = 5;
+                    fx->kind = 0x80;
                     fx->f3 = 0x42;
                     fx->f0D = 2;
                     Actor_move_by_heading((u8 *)rec, St00_four_point_route_effect_offsets[i], 0, 0);
-                    fx->f38 = ((StgMove *)rec)->pos;
+                    fx->pos = ((StgMove *)rec)->pos;
                     ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
                     ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
                 }
@@ -1599,15 +1599,15 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
         if ((frames & 3) == 0) {
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
-                effect->kind = 5;
-                effect->f2 = 0x80;
+                effect->flag = 5;
+                effect->kind = 0x80;
                 effect->f3 = 0x40;
                 saved_pos = actor->pos;
                 saved_fix = ((StgMove *)actor)->fix;
                 actor->f56 = (actor->f56 + St00_defeat_burst_yaw_offsets[actor->f0B]) & 0xFFF;
                 actor->pos = *(StgPos *)&actor->f180[actor->f0B];
                 Actor_move_by_heading((u8 *)actor, 0xB40, 0, 0);
-                effect->f38 = actor->pos;
+                effect->pos = actor->pos;
                 actor->pos = saved_pos;
                 ((StgMove *)actor)->fix = saved_fix;
                 actor->f56 = (actor->f56 - St00_defeat_burst_yaw_offsets[actor->f0B]) & 0xFFF;
@@ -1651,10 +1651,10 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
                 if (effect == NULL) {
                     break;
                 }
-                effect->kind = 5;
-                effect->f2 = 0x80;
+                effect->flag = 5;
+                effect->kind = 0x80;
                 effect->f3 = 0x40;
-                effect->f38 = *(StgPos *)&actor->f180[i];
+                effect->pos = *(StgPos *)&actor->f180[i];
                 *(s8 *)((u8 *)actor + ((u32)(s32)i << 2) + 0xFB) = -1; /* PS1-layout */
             }
             actor->state = 4;
@@ -1724,11 +1724,11 @@ void Stg_ground_slam_with_children(StgRec *rec) {
             for (i = 0; i < 3; i++) {
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 5;
-                    fx->f2 = 0x80;
+                    fx->flag = 5;
+                    fx->kind = 0x80;
                     fx->f3 = 0x42;
                     Actor_move_by_heading((u8 *)rec, St00_ground_slam_child_effect_offsets[i], 0, 0);
-                    fx->f38 = ((StgMove *)rec)->pos;
+                    fx->pos = ((StgMove *)rec)->pos;
                     ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
                     ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
                 }
@@ -1808,12 +1808,12 @@ void Stg_ground_slam_then_midpoint(StgRec *rec) {
             for (i = 0; i < 3; i++) {
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 5;
-                    fx->f2 = 0x80;
+                    fx->flag = 5;
+                    fx->kind = 0x80;
                     fx->f3 = 0x42;
                     fx->f0D = 2;
                     Actor_move_by_heading((u8 *)rec, St00_ground_slam_midpoint_effect_offsets[i], 0, 0);
-                    fx->f38 = ((StgMove *)rec)->pos;
+                    fx->pos = ((StgMove *)rec)->pos;
                     ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
                     ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
                 }

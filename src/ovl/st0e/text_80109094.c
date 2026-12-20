@@ -2509,8 +2509,8 @@ void Stg_fx_spawn_radial_burst(s32 kind, s32 row_index, s32 count, void *pos) {
     for (i = 0; i < count; i++) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0x11;
+            fx->flag = 1;
+            fx->kind = 0x11;
             fx->f3 = kind;
             fx->f0C = row_index;
             fx->f18 = 0x2E808080;
@@ -2521,8 +2521,8 @@ void Stg_fx_spawn_radial_burst(s32 kind, s32 row_index, s32 count, void *pos) {
                 row = (StgSparkHead *)&St0e_spark_burst_nonzero_kind_rows[row_index];
                 /* Each arm reads row->f8 once. Caching it in a u32 gives 15 differing lines, 520 -> 512 B. */
                 fx->f34 = row->f8;
-                STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, ((StgSparkRowB *)row)->fC);
-                STG_SET_HALF_PAIR_WORD(fx->f38.z, fx->f38.w, ((StgSparkRowB *)row)->f10);
+                STG_SET_HALF_PAIR_WORD(fx->pos.x, fx->pos.y, ((StgSparkRowB *)row)->fC);
+                STG_SET_HALF_PAIR_WORD(fx->pos.z, fx->pos.w, ((StgSparkRowB *)row)->f10);
             } else {
                 row = (StgSparkHead *)&St0e_spark_burst_kind_0_rows[row_index];
                 fx->f14 = row->f8;
@@ -2553,8 +2553,8 @@ void Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s
     for (i = 0; i < count; i++) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0x11;
+            fx->flag = 1;
+            fx->kind = 0x11;
             fx->f3 = kind;
             fx->f0C = idx;
             fx->f18 = 0x2E808080;
@@ -2564,8 +2564,8 @@ void Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s
             if (kind != 0) {
                 row = (StgSparkRow *)&St0e_spark_burst_nonzero_kind_rows[idx];
                 fx->f34 = row->b.f8;
-                STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, row->b.fC);
-                STG_SET_HALF_PAIR_WORD(fx->f38.z, fx->f38.w, row->b.f10);
+                STG_SET_HALF_PAIR_WORD(fx->pos.x, fx->pos.y, row->b.fC);
+                STG_SET_HALF_PAIR_WORD(fx->pos.z, fx->pos.w, row->b.f10);
             } else {
                 row = (StgSparkRow *)&St0e_spark_burst_kind_0_rows[idx];
                 fx->f14 = row->a.f8;

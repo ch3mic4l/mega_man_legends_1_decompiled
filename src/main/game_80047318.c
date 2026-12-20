@@ -421,7 +421,7 @@ void Effect_radial_init(u8 *effect) {
 
     /* NEEDED (u8): the asm masks the call's result with andi 0xFF before the test */
     if (!(u8)Effect_radial_check_gate(effect)) {
-        fx->f06 |= 0x20;
+        fx->mask |= 0x20;
         for (arm = 0; arm < 8; arm++) {
             arms->slot[arm] = arm;
             if (fx->f3 != 0) {
@@ -511,7 +511,7 @@ void Effect_draw_radial_lines(u8 *rec) {
  * Requests sound 0x8F and releases the record to the effect pool. */
 void Effect_radial_release(u8 *effect) {
     Sound_queue_command(0x8F, 0, 0);
-    ((StgFx *)effect)->kind = 0;
+    ((StgFx *)effect)->flag = 0;
     Pool_release_small_effect(effect);
 }
 
@@ -574,7 +574,7 @@ void Effect_8A_init_rows(u8 *effect) {
     fx->f14 = 0x3D48002C;
     *(u32 *)&effect[0x18] = 0x2EC06060;
     fx->f0D = 0;
-    fx->kind |= 0x22;
+    fx->flag |= 0x22;
     if (fx->f3 != 0) {
         fx->f0E = Effect_8A_row_ticks_1[0];
         fx->f22 = Effect_8A_row_u_1[(s8)effect[0xD] * 3]; /* PS1-layout */

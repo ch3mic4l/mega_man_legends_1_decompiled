@@ -919,12 +919,12 @@ void Stg_fx_spawn_kind5_at_pos(void *obj) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x42;
-        fx->f38.x = ((StgMove *)obj)->pos.x;
-        fx->f38.y = ((StgMove *)obj)->pos.y;
-        fx->f38.z = ((StgMove *)obj)->pos.z;
+        fx->pos.x = ((StgMove *)obj)->pos.x;
+        fx->pos.y = ((StgMove *)obj)->pos.y;
+        fx->pos.z = ((StgMove *)obj)->pos.z;
     }
 }
 
@@ -1133,16 +1133,16 @@ void Stg_sprite_drop_end(StgRec *obj) {
 
 /* fx->kind = 7, f2 = 0x80, f3 = 0x42, f38 = obj->pos. */
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *obj, StgFx *fx) {
-    fx->kind = 7;
-    fx->f2 = 0x80;
+    fx->flag = 7;
+    fx->kind = 0x80;
     fx->f3 = 0x42;
-    fx->f38 = obj->pos;
+    fx->pos = obj->pos;
 }
 
 /* fx->kind = 3, f2 = 0x83, f3 = 0, f1C = obj->pos.x, f1E = -1, f20 = obj->pos.z. */
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *obj, StgFx *fx) {
-    fx->kind = 3;
-    fx->f2 = 0x83;
+    fx->flag = 3;
+    fx->kind = 0x83;
     fx->f3 = 0;
     fx->f1C = obj->pos.x;
     fx->f1E = -1;
@@ -1275,8 +1275,8 @@ void Stg_emit_yass_timed_effect(StgRec *actor) {
     if (cooldown == 0) {
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 1;
-            effect->f2 = 0xB;
+            effect->flag = 1;
+            effect->kind = 0xB;
             effect->f3 = 3;
             effect->f0C = 0;
             effect->f0D = 0;
@@ -1496,8 +1496,8 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0x85;
+        fx->flag = 1;
+        fx->kind = 0x85;
         fx->f1C = *(u16 *)&rec->pos.x;
         fx->f1E = *(u16 *)&rec->pos.y;
         fx->f20 = *(u16 *)&rec->pos.z;

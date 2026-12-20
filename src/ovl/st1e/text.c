@@ -690,10 +690,10 @@ void Ending_step_script_close(StgRec *rec) {
         if (Cd_is_reading() != 0) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0x22;
+                fx->flag = 1;
+                fx->kind = 0x22;
                 fx->f3 = 0;
-                fx->f06 |= 0x20;
+                fx->mask |= 0x20;
             }
             Fade_start_task(2);
             rec->f05++;

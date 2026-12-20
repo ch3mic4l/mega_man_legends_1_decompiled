@@ -2199,10 +2199,10 @@ void Stg_fall_arc_then_check_life(StgRec *r) {
         if (r->f6E == 0) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0;
-                fx->f38 = r->pos;
+                fx->pos = r->pos;
             }
             Stage_pickup_drop_first(r, &r->pos);
             r->f08 = 2;

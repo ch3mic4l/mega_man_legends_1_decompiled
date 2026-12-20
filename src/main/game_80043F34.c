@@ -447,7 +447,7 @@ void StgFx_init_growing_model(u8 *effect) {
     u8 *owner;
     u32 block_addr, block_word;
 
-    fx->kind |= 2;
+    fx->flag |= 2;
     Table_lookup_entry_stage(effect, 0);
     fx->f40 = 0x02808080;
     owner = PS1_P(u8, fx->f14);
@@ -512,7 +512,7 @@ void StgFx_init_animated_sprite(u8 *rec) {
     /* PS1-layout: the unsigned color at +0x18 and radius at +0x24 overlap signed StgFx fields. */
     fx->f14 = 0x3D48002E;
     *(u32 *)(rec + 0x18) = 0x2E808080;
-    fx->kind |= 0x22;
+    fx->flag |= 0x22;
     fx->f22 = StgFx_animated_sprite_uvs[0][0];
     fx->f23 = StgFx_animated_sprite_uvs[0][1];
     *(u16 *)(rec + 0x24) = StgFx_animated_sprite_radii[0];
@@ -582,8 +582,8 @@ void StgFx_init_sprite(StgFx *fx) {
     fx->f18 = 0x2E404040;
     fx->f22 = 0x20;
     fx->f23 = 0;
-    fx->kind |= 2;
-    fx->f06 |= 0x20;
+    fx->flag |= 2;
+    fx->mask |= 0x20;
     switch (fx->f3) {
     case 0:
     default:
@@ -712,7 +712,7 @@ void StgFx_step_sprite_phase_3(StgFx *fx) {
 /* Counts the byte at +0xB down; at 0 the record is ended (kind byte cleared) and freed with Pool_release_small_effect. */
 void StgFx_countdown_free(StgFx *fx) {
     if (--fx->f0B == 0) {
-        fx->kind = 0;
+        fx->flag = 0;
         Pool_release_small_effect((u8 *)fx);
     }
 }
@@ -738,7 +738,7 @@ extern u8 StgFx_scaled_sprite_frame_holds[], StgFx_scaled_sprite_radii[]; /* the
 void StgFx_init_scaled_sprite(StgFx *fx) {
     fx->f14 = 0x3D48002E;
     fx->f18 = 0x2E208080;
-    fx->kind |= 0x22;
+    fx->flag |= 0x22;
     fx->f22 = StgFx_scaled_sprite_uvs[0][0];
     fx->f23 = StgFx_scaled_sprite_uvs[0][1];
     if (fx->f3 == 0) {
@@ -808,7 +808,7 @@ void StgFx_init_shot_effect(u8 *effect_bytes) {
 
     /* Caching f3 as a byte gives 26 differing lines and 192 B in place of 196 B. */
     row = fx->f3;
-    fx->kind |= 0x22;
+    fx->flag |= 0x22;
     if (row >= 0x10) {
         fx->f24 = 0x40;
         lowered = fx->f3 - 0x10;
@@ -984,7 +984,7 @@ void StgFx_spray_start(u8 *rec) {
     StgFx *fx = (StgFx *)rec;
 
     if (rand() & 1) {
-        fx->kind |= 2;
+        fx->flag |= 2;
     }
     Table_lookup_entry_stage(rec, rec + 3); /* PS1-layout */
     fx->f08++;

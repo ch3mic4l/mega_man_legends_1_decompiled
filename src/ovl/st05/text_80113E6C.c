@@ -1390,10 +1390,10 @@ void St05_step_timed_actor_fx_and_drop(StgRec *r) {
         }
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
+            fx->flag = 5;
+            fx->kind = 0x80;
             fx->f3 = 0x42;
-            fx->f38 = *(StgPos *)r->f180;
+            fx->pos = *(StgPos *)r->f180;
         }
         if (*(u16 *)sub & 0x200) {
             Pool_defer_class20_free((u8 *)r);

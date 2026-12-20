@@ -158,7 +158,7 @@ void Stg_sprite_fx_init(StgRec *h) {
     Bytes3 f24_values;
     Bytes3 f0c_values;
 
-    obj->kind |= 2;
+    obj->flag |= 2;
     switch (obj->f3) {
     case 0:
         obj->f14 = 0x3D48000E;
@@ -216,7 +216,7 @@ void Stg_sprite_fx_init(StgRec *h) {
         f0c_values = St11_sprite_fx_kind3_f0c_values;
         obj->f24 = *((u8 *)&f24_values + (s8)obj->f0C);
         obj->f0C = *((u8 *)&f0c_values + (s8)obj->f0C);
-        obj->kind |= 0x20;
+        obj->flag |= 0x20;
         break;
     case 4:
         obj->f14 = 0x3D08000E;
@@ -228,7 +228,7 @@ void Stg_sprite_fx_init(StgRec *h) {
         STG_SET_BYTE_PAIR(obj->f0A, obj->f0B, 0, 0);
         obj->f26 = 0;
         obj->f24 = 0x28;
-        obj->kind |= 0x20;
+        obj->flag |= 0x20;
         break;
     }
 }
@@ -617,7 +617,7 @@ void Stg_hold_marker_wait_interact(StgRec *h) {
      * type: 4 differing lines, size 236 -> 232 B.
      */
     if (obj->f3 == 0) {
-        sp = obj->f38;
+        sp = obj->pos;
     } else {
         sp.x = obj->f1C;
         sp.y = obj->f1E;

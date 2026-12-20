@@ -995,10 +995,10 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
     if (timer > 0x2FFFFFF) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
+            fx->flag = 5;
+            fx->kind = 0x80;
             fx->f3 = 0x42;
-            fx->f38 = r->pos;
+            fx->pos = r->pos;
         }
         r->f08 = 2;
         Stage_pickup_drop_first(r, &r->pos);

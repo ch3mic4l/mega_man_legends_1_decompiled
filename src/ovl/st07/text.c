@@ -399,8 +399,8 @@ void Title_spawn_four_effects(StgHdlRec *h) {
             fx = (StgFx *)Pool_take_small_effect();
             k = i;
             i++;
-            fx->kind = 1;
-            fx->f2 = 8;
+            fx->flag = 1;
+            fx->kind = 8;
             fx->f1C = -0x100;
             fx->f1E = -0x2A0 - k * 32;
             fx->f20 = k * 63 + 0x118;
@@ -408,7 +408,7 @@ void Title_spawn_four_effects(StgHdlRec *h) {
             fx->f0C = 0;
             fx->f0D = 0;
             fx->f09 = 6 - k * 2;
-            fx->f06 |= 0x20;
+            fx->mask |= 0x20;
         } while (i < 4);
     }
 }
@@ -474,8 +474,8 @@ void Title_load_record_group_2(StgHdlRec *h) {
     }
     if (c->f10 == 0x82) {
         fx = (StgFx *)Pool_take_small_effect();
-        fx->kind = 1;
-        fx->f2 = 8;
+        fx->flag = 1;
+        fx->kind = 8;
         fx->f3 = 1;
         fx->f1C = -0x12;
         fx->f0C = 0;
@@ -483,10 +483,10 @@ void Title_load_record_group_2(StgHdlRec *h) {
         fx->f1E = -0x4F;
         fx->f20 = 0xC8;
         fx->f09 = 8;
-        fx->f06 |= 0x20;
+        fx->mask |= 0x20;
         fx = (StgFx *)Pool_take_small_effect();
-        fx->kind = 1;
-        fx->f2 = 8;
+        fx->flag = 1;
+        fx->kind = 8;
         fx->f3 = 1;
         fx->f1C = 0x1C;
         fx->f0C = 0;
@@ -494,7 +494,7 @@ void Title_load_record_group_2(StgHdlRec *h) {
         fx->f1E = -0x4F;
         fx->f20 = 0xC8;
         fx->f09 = 4;
-        fx->f06 |= 0x20;
+        fx->mask |= 0x20;
     }
 }
 
@@ -744,10 +744,10 @@ void Title_step_scene_6_effects(StgHdlRec *h) {
         sp[2] = 0x8C;
         Stg_spawn_effect_0D(sp);
         fx = PS1_P(StgFx, *(u32 *)&((StgRec *)h)->vel_z);
-        fx->f38.x = 0xF0;
-        fx->f38.y = -0x46;
+        fx->pos.x = 0xF0;
+        fx->pos.y = -0x46;
         fx->f09 = 2;
-        fx->f38.z = 0x7C;
+        fx->pos.z = 0x7C;
     }
     if (((StgRec *)h)->f10 == 0x1E) {
         a = PS1_P(StgRec, ((StgRec *)h)->f28);
@@ -850,16 +850,16 @@ void Title_step_linked_actor_and_effect_cues(StgHdlRec *h) {
         o->f09 = 6;
         o->f0A = 0;
         fx = PS1_P(StgFx, *(u32 *)&((StgRec *)h)->vel_z);
-        fx->f38.x = 0x180;
-        fx->f38.y = -0xC8;
-        fx->f38.z = 0;
+        fx->pos.x = 0x180;
+        fx->pos.y = -0xC8;
+        fx->pos.z = 0;
         fx->f09 = 0;
     }
     if (((StgRec *)h)->f10 == 0x1E) {
         fx = PS1_P(StgFx, *(u32 *)&((StgRec *)h)->vel_z);
-        fx->f38.x = -0x80;
-        fx->f38.y = -0xC8;
-        fx->f38.z = 0;
+        fx->pos.x = -0x80;
+        fx->pos.y = -0xC8;
+        fx->pos.z = 0;
         fx->f09 = 1;
         fx->f0A = 0;
     }
@@ -2669,8 +2669,8 @@ void Stg_emit_expanding_effect(StgFx *a) {
     if ((a->f09 & 7) == 0) {
         e = (StgFx *)Pool_take_small_effect();
         if (e != NULL) {
-            e->kind = 3;
-            e->f2 = 8;
+            e->flag = 3;
+            e->kind = 8;
             e->f0D = 1;
             e->f3 = 0;
             e->f0C = 0;
@@ -2696,9 +2696,9 @@ void Stg_step_expanding_effect(StgFx *fx) {
     s8 ticks;
 
     if (D_800C4C50 == 1) {
-        fx->kind |= 2;
+        fx->flag |= 2;
     } else {
-        fx->kind &= 0xFD;
+        fx->flag &= 0xFD;
     }
     ticks = fx->f0E; /* the steps below reread f0E; using ticks for them gives 45 lines, 276 B */
     if (ticks > 0) {
@@ -2726,8 +2726,8 @@ void Stg_emit_fading_effect(StgFx *a) {
     if ((a->f09 & 7) == 0) {
         e = (StgFx *)Pool_take_small_effect();
         if (e != NULL) {
-            e->kind = 3;
-            e->f2 = 8;
+            e->flag = 3;
+            e->kind = 8;
             e->f3 = 1;
             e->f0C = 0;
             e->f0D = 1;
@@ -2752,9 +2752,9 @@ void Stg_emit_fading_effect(StgFx *a) {
  * the effect. */
 void Stg_step_fading_effect(StgFx *a) {
     if (D_800C4C50 == 3 && D_800C4C58 > 0) {
-        a->kind |= 2;
+        a->flag |= 2;
     } else {
-        a->kind &= 0xFD;
+        a->flag &= 0xFD;
     }
     if ((s8)a->f0E > 0) { /* NEEDED: removing s8 gives 2 differing lines; caching f0E gives 23, 192 -> 184 B. */
         a->f18 -= 0x20202;
@@ -2777,13 +2777,13 @@ void Stg_init_bobbing_effect(StgRec *h) {
     StgFx *fx = (StgFx *)h;
     fx->f0D = 0;
     fx->f14 = 0x3D48002E;
-    fx->kind = fx->kind | 0x22;
+    fx->flag = fx->flag | 0x22;
     fx->f22 = ((rand() & 3) << 5) + 0x20;
     fx->f23 = 0;
     fx->f26 = 0;
-    *(u32 *)&fx->f38 = 0x80000;
-    fx->f38.w = 0;
-    fx->f38.z = 0;
+    *(u32 *)&fx->pos = 0x80000;
+    fx->pos.w = 0;
+    fx->pos.z = 0;
     fx->f08 = fx->f08 + 1;
     Stg_step_bobbing_effect(h);
 }
@@ -2809,18 +2809,18 @@ void Stg_step_bobbing_effect(StgRec *r) {
         }
     }
     a->f30 = (s32)((double)(s32)a->f30 - 9830.4);
-    *(s32 *)&a->f38 = (s32)((double)*(s32 *)&a->f38 + 6553.6);
-    a->f38.z = (s32)((double)a->f38.z + 128.0);
-    a->f38.w += 0x89;
-    a->f1C = (s32)(a->f2C + (rsin(a->f38.w) * 0x10)) >> 0x10;
+    *(s32 *)&a->pos = (s32)((double)*(s32 *)&a->pos + 6553.6);
+    a->pos.z = (s32)((double)a->pos.z + 128.0);
+    a->pos.w += 0x89;
+    a->f1C = (s32)(a->f2C + (rsin(a->pos.w) * 0x10)) >> 0x10;
     vx = *(s16 *)((u8 *)a + 0x36); /* PS1-layout: the high half of the word at +0x34 */
-    vy = a->f38.y;
+    vy = a->pos.y;
     vz = *(s16 *)((u8 *)a + 0x32); /* PS1-layout: the high half of the word at +0x30 */
     a->f20 = vx;
     a->f1E = vz;
     a->f24 = vy;
     a->f18 = (s8)a->f0D * 0x10101 + 0x2E000000;
-    a->f26 = (s32)((u32)(u16)a->f38.z << 0x10) >> 0x18;
+    a->f26 = (s32)((u32)(u16)a->pos.z << 0x10) >> 0x18;
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of Pool_release_small_effect, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -2848,12 +2848,12 @@ void Stg_step_effect_emitter(StgRec *emitter) {
     if (((u32)frames_left << 24) == 0) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0xD;
+            fx->flag = 1;
+            fx->kind = 0xD;
             fx->f3 = 1;
             fx->f0C = 0xD;
             fx->f28 = (s32)PS1_A((StgFx *)emitter);
-            fx->f06 = fx->f06 | 0x20;
+            fx->mask = fx->mask | 0x20;
             fx->f2C = (s32)((u32)((StgFx *)emitter)->f1C << 16);
             fx->f30 = (s32)((u32)((StgFx *)emitter)->f1E << 16);
             fx->f34 = (s32)((u32)((StgFx *)emitter)->f20 << 16);
@@ -2889,15 +2889,15 @@ StgFx *Stg_spawn_effect_0D(s16 *position) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0xD;
+        fx->flag = 1;
+        fx->kind = 0xD;
         fx->f0C = 0xD;
         fx->f1C = position[0];
         fx->f1E = position[1];
         /* store order kept for the match: f20 before f3/f06 (the f3, f06, f20 order: 19 differing lines, 124 B against 120 B) */
         fx->f20 = position[2];
         fx->f3 = 0;
-        fx->f06 |= 0x20;
+        fx->mask |= 0x20;
         return fx;
     }
     return NULL;

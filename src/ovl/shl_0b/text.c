@@ -322,12 +322,12 @@ void Shl_spawn_ending_effect(u8 *rec) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 2;
         fx->f0C = 1;
         fx->f0D = Shl_ending_effect_variants[((ShlFxRec *)rec)->tail.alternate];
         fx->f0E = 1;
-        memcpy(&fx->f38, rec + 0x14, 8);
+        memcpy(&fx->pos, rec + 0x14, 8);
     }
 }

@@ -617,8 +617,8 @@ void Stg_hopper_bounce_drop(StgRec *rec) {
                         if (fx == NULL) {
                             break;
                         }
-                        fx->kind = 3;
-                        fx->f2 = 0x83;
+                        fx->flag = 3;
+                        fx->kind = 0x83;
                         fx->f3 = 0;
                         fx->f1C = rec->f180[*(rec->f0B * 4 + tab + i)].vx;
                         fx->f1E = rec->f180[*(rec->f0B * 4 + tab + i)].vy - off;
@@ -801,8 +801,8 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
                     if (fx == NULL) {
                         break;
                     }
-                    fx->kind = 1;
-                    fx->f2 = 0x83;
+                    fx->flag = 1;
+                    fx->kind = 0x83;
                     fx->f3 = 3;
                     fx->f1C = rec->f180[St06_hopper_burst_points[i]].vx;
                     fx->f1E = rec->f180[St06_hopper_burst_points[i]].vy - i * 0xC;

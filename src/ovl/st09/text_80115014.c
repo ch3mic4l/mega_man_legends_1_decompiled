@@ -317,8 +317,8 @@ move_step:
                 savePos = r->pos;
                 saveFix = ((StgMove *)r)->fix;
                 Actor_move_by_heading((u8 *)r, -0x300, 0, 0);
-                fx->kind = 9;
-                fx->f2 = 0xF;
+                fx->flag = 9;
+                fx->kind = 0xF;
                 fx->f3 = 0;
                 fx->f1C = r->pos.x;
                 fx->f1E = r->pos.y;
@@ -1016,10 +1016,10 @@ void Stg_leaper_hit_spin_and_explode(StgRec *r) {
     if (done) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != 0) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
+            fx->flag = 5;
+            fx->kind = 0x80;
             fx->f3 = 0;
-            fx->f38 = r->pos;
+            fx->pos = r->pos;
         }
         Stage_pickup_drop_first(r, &r->pos);
         r->f08 = 2;

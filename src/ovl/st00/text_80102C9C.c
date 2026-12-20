@@ -1241,10 +1241,10 @@ void Stg_kind_actor_update(StgRec *rec) {
         if (*(s16 *)((u8 *)tail + 0x36) < 0) { /* PS1-layout: the countdown halfword at tail + 0x36, actor + 0x37E, read signed */
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0x41;
-                fx->f38 = rec->pos;
+                fx->pos = rec->pos;
             }
             Pool_defer_class20_free((u8 *)rec);
             Stage_pickup_drop_first(rec, (u8 *)rec + 0x180); /* PS1-layout */

@@ -545,10 +545,10 @@ void Stg_interactive_object_destroy(StgRec *obj) {
     StgFx *fx = (StgFx *)Pool_take_small_effect();
 
     if (fx != 0) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0;
-        fx->f38 = ((St1aInteractRec *)obj)->near_pos;
+        fx->pos = ((St1aInteractRec *)obj)->near_pos;
         Stage_pickup_drop_first(obj, &obj->pos);
         Pool_defer_class20_free((u8 *)obj);
     }
@@ -812,10 +812,10 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
         if (r->f6E <= 0) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0;
-                fx->f38 = r->pos;
+                fx->pos = r->pos;
             }
             Stage_pickup_drop_first(r, &r->pos);
             r->f08 = 2;
@@ -1731,10 +1731,10 @@ void Stg_ground_obj_mode5_slide(StgRec *r) {
         if (r->f6E == 0) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0x41;
-                fx->f38 = r->pos;
+                fx->pos = r->pos;
             }
             r->f08 = 7;
             r->f09 = 0;
@@ -2648,13 +2648,13 @@ void Stg_gunner_defeat_bursts(StgRec *rec) {
         if (rec->f1DD == 8) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0x40;
                 fx->f0D = 3;
-                fx->f38.x = rec->f180[0].vx;
-                fx->f38.y = rec->f180[0].vy;
-                fx->f38.z = rec->f180[0].vz;
+                fx->pos.x = rec->f180[0].vx;
+                fx->pos.y = rec->f180[0].vy;
+                fx->pos.z = rec->f180[0].vz;
             }
             Stage_pickup_drop_first(rec, &rec->f180[0]);
             rec->f08 = 2;
@@ -2662,13 +2662,13 @@ void Stg_gunner_defeat_bursts(StgRec *rec) {
             idx = St1a_gunner_burst_point_indices[rec->f1DD * 2];
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0x40;
                 fx->f0D = St1a_gunner_burst_effect_parameters[rec->f1DD * 2];
-                fx->f38.x = rec->f180[idx].vx;
-                fx->f38.y = rec->f180[idx].vy;
-                fx->f38.z = rec->f180[idx].vz;
+                fx->pos.x = rec->f180[idx].vx;
+                fx->pos.y = rec->f180[idx].vy;
+                fx->pos.z = rec->f180[idx].vz;
             }
         }
         sub->state_timer = 4;
@@ -3062,13 +3062,13 @@ void MainGate_spawn_kind_5_effect_at_offset(StgRec *rec) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x41;
         fx->f0D = 3;
-        fx->f38.x = (u16)((StgMove *)rec)->pos.x + St1a_kind_5_effect_offset_x[rec->f0C * 4]; /* kept as written (formlint: reread `rec->f0C` x3 cached in a new local of the field's own type gives 27 differing lines, size 188 -> 172 B) */
-        fx->f38.y = (u16)((StgMove *)rec)->pos.y + St1a_kind_5_effect_offset_y[rec->f0C * 4];
-        fx->f38.z = (u16)((StgMove *)rec)->pos.z + St1a_kind_5_effect_offset_z[rec->f0C * 4];
+        fx->pos.x = (u16)((StgMove *)rec)->pos.x + St1a_kind_5_effect_offset_x[rec->f0C * 4]; /* kept as written (formlint: reread `rec->f0C` x3 cached in a new local of the field's own type gives 27 differing lines, size 188 -> 172 B) */
+        fx->pos.y = (u16)((StgMove *)rec)->pos.y + St1a_kind_5_effect_offset_y[rec->f0C * 4];
+        fx->pos.z = (u16)((StgMove *)rec)->pos.z + St1a_kind_5_effect_offset_z[rec->f0C * 4];
     }
 }
 

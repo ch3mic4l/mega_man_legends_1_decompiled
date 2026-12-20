@@ -73,3 +73,10 @@ of at the top of the function. Code bytes unchanged.
 |---|---|---|---|
 | `Shl0dBeam.f02` | `length_scale` (was `f02`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:36); sites: `src/ovl/shl_0d/text.c` |
 | `Shl0dBeam.f03` | `step_factor` (was `f03`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:36); sites: `src/ovl/shl_0d/text.c` |
+
+### m7-frenb4 r1 (row hFX)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0d/text.c` |
+| `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0d/text.c` |

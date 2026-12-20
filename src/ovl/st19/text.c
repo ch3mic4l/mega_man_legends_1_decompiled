@@ -2445,13 +2445,13 @@ void St19_step_part_damage(StgRec *rec) {
                 sub->slot[part_index - 1] = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)&sub->pos[part_index - 1], St19_part_emitter_f0E, St19_part_emitter_f0F, St19_part_emitter_warmup_steps, St19_part_emitter_word_28, 0));
                 pool_obj = (StgFx *)Pool_take_small_effect();
                 if (pool_obj != NULL) {
-                    pool_obj->kind = 5;
-                    pool_obj->f2 = 0x80;
+                    pool_obj->flag = 5;
+                    pool_obj->kind = 0x80;
                     pool_obj->f3 = 0x40;
                     pool_obj->f0D = 1;
-                    pool_obj->f38.x = sub->pos[part_index - 1].x;
-                    pool_obj->f38.y = sub->pos[part_index - 1].y;
-                    pool_obj->f38.z = sub->pos[part_index - 1].z;
+                    pool_obj->pos.x = sub->pos[part_index - 1].x;
+                    pool_obj->pos.y = sub->pos[part_index - 1].y;
+                    pool_obj->pos.z = sub->pos[part_index - 1].z;
                 }
             } else {
                 PS1_P(StgFx, sub->slot[part_index - 1])->f1C = sub->pos[part_index - 1].x;
@@ -2569,13 +2569,13 @@ void St19_emit_point_fx_until_flag_52(StgRec *r) {
             *(StgPos *)((u8 *)r + 0x324) = *(StgPos *)(D_80117A66 + (*(u8 *)((u8 *)r + 0x346) & 7) * 10); /* PS1-layout: the index is re-read, not taken from `i`: with `i` the compiler shares the multiply by 10 and the function is 12 bytes shorter */
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0x40;
                 fx->f0D = *(u8 *)((u8 *)r + 0x346) & 3; /* PS1-layout */
-                fx->f38.x = r->f180[slot].vx + r->f320.vz;
-                fx->f38.y = r->f180[slot].vy + r->f320.pad;
-                fx->f38.z = r->f180[slot].vz + r->f328;
+                fx->pos.x = r->f180[slot].vx + r->f320.vz;
+                fx->pos.y = r->f180[slot].vy + r->f320.pad;
+                fx->pos.z = r->f180[slot].vz + r->f328;
             }
             r->f334 = 4;
         } else {
@@ -3115,8 +3115,8 @@ void St19_fire_muzzle(StgRec *actor) {
     effect_origin = PS1_LOW_IF_NULL(St19MuzzlePiece, piece); /* the original reads the position through the piece address even when it is 0 */
     effect = (StgFx *)Pool_take_small_effect();
     if (effect != NULL) {
-        effect->kind = 3;
-        effect->f2 = 0xF;
+        effect->flag = 3;
+        effect->kind = 0xF;
         effect->f3 = 3;
         effect->f0C = 1;
         effect->f1C = effect_origin->pos.point.x;
@@ -3277,8 +3277,8 @@ void St19_spawn_breakaway_pieces(StgRec *obj) {
             }
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
-                effect->kind = 3;
-                effect->f2 = 0xF;
+                effect->flag = 3;
+                effect->kind = 0xF;
                 effect->f3 = 3;
                 effect->f0C = 1;
                 effect->f1C = piece->pos.x;
@@ -3476,8 +3476,8 @@ void St19_respawn_breakaway_pieces(StgRec *r) {
                 }
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 3;
-                    fx->f2 = 0xF;
+                    fx->flag = 3;
+                    fx->kind = 0xF;
                     fx->f3 = 3;
                     fx->f0C = 1;
                     fx->f1C = e->pos.x;
@@ -3589,13 +3589,13 @@ body:
                 *((s8 *)r - (-(slot * 4)) + 0xFB) = -1; /* PS1-layout: byte +0xF of the 12-byte entry j + 1 at 0xFC; the negated index gives the operand order of the addu (permuter) */
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 5;
-                    fx->f2 = 0x80;
+                    fx->flag = 5;
+                    fx->kind = 0x80;
                     fx->f3 = 0x40;
                     fx->f0D = 1;
-                    fx->f38.x = r->f180[slot].vx;
-                    fx->f38.y = r->f180[slot].vy - 0x20;
-                    fx->f38.z = r->f180[slot].vz;
+                    fx->pos.x = r->f180[slot].vx;
+                    fx->pos.y = r->f180[slot].vy - 0x20;
+                    fx->pos.z = r->f180[slot].vz;
                 }
             } else {
                 PS1_P(StgFx, sub->slot[row])->f1C = r->f180[row * 3 + 4].vx;
@@ -3733,14 +3733,14 @@ void St19_step_point_fx_then_flag(StgRec *r) {
                 work->offset = D_80117B84[position_row].offset;
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 5;
-                    fx->f2 = 0x80;
+                    fx->flag = 5;
+                    fx->kind = 0x80;
                     fx->f3 = 0x40;
                     fx->f0D = (u8)work->selector & 3;
                     point = PS1_P(SVECTOR, PS1_A(r) + slot * (sizeof(SVECTOR)) + 0x180u); /* PS1-layout: slot is a full unsigned byte, past f180[11] for slots 11..255 (as St1d_step_burst_then_fade) */
-                    fx->f38.x = point->vx + work->offset.x;
-                    fx->f38.y = point->vy + work->offset.y;
-                    fx->f38.z = point->vz + work->offset.z;
+                    fx->pos.x = point->vx + work->offset.x;
+                    fx->pos.y = point->vy + work->offset.y;
+                    fx->pos.z = point->vz + work->offset.z;
                 }
             }
             work->countdown--;

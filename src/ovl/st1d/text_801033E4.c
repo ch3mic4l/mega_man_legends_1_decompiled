@@ -96,10 +96,10 @@ void Stg_obj_links_step_head_track(StgRec *rec) {
             StgFx *fx = (StgFx *)Pool_take_small_effect();
             s->burst = PS1_A(fx);
             if (fx != NULL) {
-                PS1_P(StgFx, s->burst)->kind = 5; /* f50 read four times: one cached local gives 18 differing lines, 716 -> 704 B (formlint) */
-                PS1_P(StgFx, s->burst)->f2 = 0x80;
+                PS1_P(StgFx, s->burst)->flag = 5; /* f50 read four times: one cached local gives 18 differing lines, 716 -> 704 B (formlint) */
+                PS1_P(StgFx, s->burst)->kind = 0x80;
                 PS1_P(StgFx, s->burst)->f3 = 0x41;
-                PS1_P(StgFx, s->burst)->f38 = ((StgMove *)rec)->pos;
+                PS1_P(StgFx, s->burst)->pos = ((StgMove *)rec)->pos;
             }
             Pool_defer_class20_free((u8 *)rec);
             Pool_release_small_effect(PS1_P(u8, s->link_b));
@@ -147,10 +147,10 @@ void Stg_obj_links_step_spin(StgRec *rec) {
             StgFx *burst = (StgFx *)Pool_take_small_effect();
             grp->burst = PS1_A(burst); /* f50 is reloaded for each store below, as in the asm */
             if (burst != NULL) {
-                PS1_P(StgFx, grp->burst)->kind = 5;
-                PS1_P(StgFx, grp->burst)->f2 = 0x80;
+                PS1_P(StgFx, grp->burst)->flag = 5;
+                PS1_P(StgFx, grp->burst)->kind = 0x80;
                 PS1_P(StgFx, grp->burst)->f3 = 0x41;
-                PS1_P(StgFx, grp->burst)->f38 = ((StgMove *)rec)->pos;
+                PS1_P(StgFx, grp->burst)->pos = ((StgMove *)rec)->pos;
             }
             Pool_defer_class20_free((u8 *)rec);
             Pool_release_small_effect(PS1_P(u8, grp->link_b));
@@ -1296,10 +1296,10 @@ void Stg_actor_mode_update(StgRec *rec) {
             fx = (StgFx *)Pool_take_small_effect();
             grp->f40 = PS1_A(fx);
             if (fx != NULL) {
-                PS1_P(StgFx, grp->f40)->kind = 5; /* NEEDED: `grp->f40` is read again at each of its 4 uses, as the original does: a local for it changes 17 differing lines, size 612 -> 600 B */
-                PS1_P(StgFx, grp->f40)->f2 = 0x80;
+                PS1_P(StgFx, grp->f40)->flag = 5; /* NEEDED: `grp->f40` is read again at each of its 4 uses, as the original does: a local for it changes 17 differing lines, size 612 -> 600 B */
+                PS1_P(StgFx, grp->f40)->kind = 0x80;
                 PS1_P(StgFx, grp->f40)->f3 = 0x41;
-                PS1_P(StgFx, grp->f40)->f38 = ((StgMove *)rec)->pos;
+                PS1_P(StgFx, grp->f40)->pos = ((StgMove *)rec)->pos;
             }
             Pool_defer_class20_free((u8 *)rec);
             Stage_pickup_drop_row(rec, rec->f180, grp->drop_row);

@@ -1623,16 +1623,16 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
         if (!(work->f06 & 1)) {
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
-                effect->kind = 5;
-                effect->f2 = 0x1D;
+                effect->flag = 5;
+                effect->kind = 0x1D;
                 effect->f3 = 0x42;
                 effect->f0C = 1;
                 effect->f0D = 1;
                 effect->f0E = 0;
-                effect->f38 = record->pos;
-                effect->f38.x = (u16)(effect->f38.x - 0x80 + (rand() & 0xFF)); /* the u16 cast of the sum keeps -0x80 on the loaded halfword, not on the random byte */
-                effect->f38.y = Record_height_probe((u8 *)record);
-                effect->f38.z = (u16)(effect->f38.z - 0x80 + (rand() & 0xFF));
+                effect->pos = record->pos;
+                effect->pos.x = (u16)(effect->pos.x - 0x80 + (rand() & 0xFF)); /* the u16 cast of the sum keeps -0x80 on the loaded halfword, not on the random byte */
+                effect->pos.y = Record_height_probe((u8 *)record);
+                effect->pos.z = (u16)(effect->pos.z - 0x80 + (rand() & 0xFF));
             }
         }
         work->wave_index -= 1;
@@ -1662,20 +1662,20 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
             if (!(work->f06 & 3)) {
                 effect = (StgFx *)Pool_take_small_effect();
                 if (effect != NULL) {
-                    effect->kind = 5;
-                    effect->f2 = 0x1D;
+                    effect->flag = 5;
+                    effect->kind = 0x1D;
                     effect->f3 = 0x42;
                     effect->f0C = 1;
                     effect->f0D = 1;
                     effect->f0E = 0;
-                    effect->f38 = record->pos;
+                    effect->pos = record->pos;
                     /* Retain (u16): removing this cast gives 3 differing lines. (formlint). */
                     /* Retain & 0xFF: removing this mask gives 11 differing lines, size 1880 -> 1876 B. (formlint). */
-                    effect->f38.x = (u16)(effect->f38.x - 0x80 + (rand() & 0xFF));
-                    effect->f38.y = Record_height_probe((u8 *)record);
+                    effect->pos.x = (u16)(effect->pos.x - 0x80 + (rand() & 0xFF));
+                    effect->pos.y = Record_height_probe((u8 *)record);
                     /* Retain (u16): removing this cast gives 3 differing lines. (formlint). */
                     /* Retain & 0xFF: removing this mask gives 1 differing line. (formlint). */
-                    effect->f38.z = (u16)(effect->f38.z - 0x80 + (rand() & 0xFF));
+                    effect->pos.z = (u16)(effect->pos.z - 0x80 + (rand() & 0xFF));
                 }
             }
             record->f56 = (record->f56 + record->f66) & 0xFFF;
@@ -1790,12 +1790,12 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
             tail->near_entry_index = 0;
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
-                effect->f2 = 0x80;
+                effect->kind = 0x80;
                 effect->f3 = 6;
-                effect->kind = 5;
+                effect->flag = 5;
                 effect->f0F = 2;
-                effect->f38 = obj->pos;
-                effect->f38.y = Record_height_probe((u8 *)obj);
+                effect->pos = obj->pos;
+                effect->pos.y = Record_height_probe((u8 *)obj);
                 Sound_queue_command_at(0x1E0, &obj->pos);
                 Sound_queue_command_at(0x1D6, &obj->pos);
             }
@@ -1805,18 +1805,18 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
         if (!(tail->wave_index & 3)) {
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
-                effect->kind = 5;
-                effect->f2 = 0x1D;
+                effect->flag = 5;
+                effect->kind = 0x1D;
                 effect->f3 = 0x41;
                 effect->f0C = 1;
                 effect->f0D = 2;
                 effect->f0E = 0;
-                effect->f38 = obj->pos;
+                effect->pos = obj->pos;
                 /* Retain (u16): removing this cast gives 3 differing lines. (formlint). */
-                effect->f38.x = (u16)(effect->f38.x - 0x100 + (rand() & 0x1FF));
-                effect->f38.y = Record_height_probe((u8 *)obj);
+                effect->pos.x = (u16)(effect->pos.x - 0x100 + (rand() & 0x1FF));
+                effect->pos.y = Record_height_probe((u8 *)obj);
                 /* Retain (u16): removing this cast gives 3 differing lines. (formlint). */
-                effect->f38.z = (u16)(effect->f38.z - 0x100 + (rand() & 0x1FF));
+                effect->pos.z = (u16)(effect->pos.z - 0x100 + (rand() & 0x1FF));
                 Camera_set_shake_from_distance(0x1E, 0x800, 0xC00, (s16 *)((u8 *)effect + 0x38) /* PS1-layout: the position pair f38 */);
             }
         }

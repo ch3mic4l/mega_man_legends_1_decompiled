@@ -2154,7 +2154,7 @@ void Stg_sprite_fx_init(StgRec *h) {
     Bytes3 size_table;
     Bytes3 mode_table;
 
-    obj->kind |= 2;
+    obj->flag |= 2;
     switch (obj->f3) {
     case 0:
         obj->f14 = 0x3D48000E;
@@ -2212,7 +2212,7 @@ void Stg_sprite_fx_init(StgRec *h) {
         mode_table = St14_sprite_fx_kind_3_modes;
         obj->f24 = *((u8 *)&size_table + (s8)obj->f0C);
         obj->f0C = *((u8 *)&mode_table + (s8)obj->f0C);
-        obj->kind |= 0x20;
+        obj->flag |= 0x20;
         break;
     case 4:
         obj->f14 = 0x3D08000E;
@@ -2224,7 +2224,7 @@ void Stg_sprite_fx_init(StgRec *h) {
         STG_SET_BYTE_PAIR(obj->f0A, obj->f0B, 0, 0);
         obj->f26 = 0;
         obj->f24 = 0x28;
-        obj->kind |= 0x20;
+        obj->flag |= 0x20;
         break;
     }
 }
@@ -2406,11 +2406,11 @@ void St14_step_growing_fading_effect(StgRec *rec) {
                 }
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 5;
-                    fx->f2 = 0x17;
+                    fx->flag = 5;
+                    fx->kind = 0x17;
                     fx->f3 = 1;
                     fx->f0C = rec->f0C;
-                    fx->f38 = rec->f38;
+                    fx->pos = rec->f38;
                 }
             }
         }
@@ -2754,10 +2754,10 @@ void Stg_actor_mode_update(u8 *h) {
             fx = (StgFx *)Pool_take_small_effect();
             ((StgGrp328 *)grp)->f40 = PS1_A(fx);
             if (fx != 0) {
-                fx->kind = 5;
-                PS1_P(StgFx, ((StgGrp328 *)grp)->f40)->f2 = 0x80; /* NEEDED: the group's f40 is reread at each of the three uses (cached in a local: 8 differing lines, 612 -> 604 B) */
+                fx->flag = 5;
+                PS1_P(StgFx, ((StgGrp328 *)grp)->f40)->kind = 0x80; /* NEEDED: the group's f40 is reread at each of the three uses (cached in a local: 8 differing lines, 612 -> 604 B) */
                 PS1_P(StgFx, ((StgGrp328 *)grp)->f40)->f3 = 0x41;
-                PS1_P(StgFx, ((StgGrp328 *)grp)->f40)->f38 = rec->pos;
+                PS1_P(StgFx, ((StgGrp328 *)grp)->f40)->pos = rec->pos;
             }
             Pool_defer_class20_free((u8 *)rec);
             Stage_pickup_drop_row(rec, (u8 *)rec + 0x180 /* PS1-layout */, ((StgGrp328 *)grp)->f06);

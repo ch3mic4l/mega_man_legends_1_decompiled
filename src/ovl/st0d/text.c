@@ -2244,20 +2244,20 @@ void Stg_bob_init_spawn_fx_pair(StgRec *rec, s32 *sub) {
     rec->vel_z = 0;
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0x15;
+        fx->flag = 1;
+        fx->kind = 0x15;
         fx->f3 = 0;
         fx->f0C = rec->f01;
-        fx->f06 |= 0x20;
+        fx->mask |= 0x20;
         fx->f0D = 0;
     }
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0x15;
+        fx->flag = 1;
+        fx->kind = 0x15;
         fx->f3 = 1;
         fx->f0C = rec->f01;
-        fx->f06 |= 0x20;
+        fx->mask |= 0x20;
     }
     rec->f08++;
 }
@@ -2405,20 +2405,20 @@ void Stg_aim_state_start(StgRec *rec, s32 *sub) {
     *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0x15;
+        fx->flag = 1;
+        fx->kind = 0x15;
         fx->f3 = 0;
         fx->f0D = 0;
         fx->f0C = rec->f01;
-        fx->f06 |= 0x20;
+        fx->mask |= 0x20;
     }
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->f2 = 0x15;
-        fx->kind = 1;
+        fx->kind = 0x15;
+        fx->flag = 1;
         fx->f3 = 1;
         fx->f0C = rec->f01;
-        fx->f06 |= 0x20;
+        fx->mask |= 0x20;
     }
     aim->rowtab = PS1_A(Stg_rowtab_create(rec, 2, PS1_A(&rec->pos)));
     rec->f09 = 0;
@@ -2453,20 +2453,20 @@ void Stg_aim_state_start(StgRec *rec, s32 *sub) {
     STG_SET_HALF_BYTE_BYTE_WORD(rec->fC8, rec->fCA, rec->fCB, 0); /* PS1-layout */
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0x15;
+        fx->flag = 1;
+        fx->kind = 0x15;
         fx->f3 = 0;
         fx->f0C = rec->f01;
-        fx->f06 |= 0x20;
+        fx->mask |= 0x20;
         fx->f0D = 0;
     }
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0x15;
+        fx->flag = 1;
+        fx->kind = 0x15;
         fx->f3 = 1;
         fx->f0C = rec->f01;
-        fx->f06 |= 0x20;
+        fx->mask |= 0x20;
     }
     row_pos[1] = PS1_A(&rec->pos);
     row_pos[0] = row_pos[1];

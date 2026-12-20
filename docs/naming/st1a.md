@@ -1898,3 +1898,12 @@ views; the type and comment lines; and the FAKEMATCH body.
 | `StgBox318.f0` | `x` (was `f0`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:236–246); sites: `include/ovl/stgrec.h`, `src/ovl/st1a/text_8010C530.c` |
 | `StgBox318.f2` | `y` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:236–246); sites: `include/ovl/stgrec.h`, `src/ovl/st1a/text_8010C530.c` |
 | `StgMove.f00` | `flags` (was `f00`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:51); sites: `include/ovl/stgrec.h`, `src/ovl/st1a/text_80105278.c` |
+
+### m7-frenb4 r1 (row hFX)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st1a/text_80103CB8.c`, `src/ovl/st1a/text_80105278.c`, `src/ovl/st1a/text_8010C530.c`, `src/ovl/st1a/text_80113460.c`, `src/ovl/st1a/text_80117BCC.c`, `src/ovl/st1a/text_8011C870.c`, `src/ovl/st1a/text_80124060.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st1a/text.c`, `src/ovl/st1a/text_80103CB8.c`, `src/ovl/st1a/text_80105278.c`, `src/ovl/st1a/text_8010C530.c`, `src/ovl/st1a/text_80113460.c`, `src/ovl/st1a/text_80117BCC.c`, `src/ovl/st1a/text_8011C870.c`, `src/ovl/st1a/text_80124060.c`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFx.f06` | `mask` (was `f06`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st1a/text_80127AE4.c` |
+| `StgFx.f38` | `pos` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st1a/text_80103CB8.c`, `src/ovl/st1a/text_80105278.c`, `src/ovl/st1a/text_8010C530.c`, `src/ovl/st1a/text_80113460.c`, `src/ovl/st1a/text_80117BCC.c`, `src/ovl/st1a/text_8011C870.c`, `src/ovl/st1a/text_80124060.c` |

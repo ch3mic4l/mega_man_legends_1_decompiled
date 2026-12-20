@@ -257,8 +257,8 @@ void Stg_request_1_and_spawn_kind_1_effect(StgHdlRec *controller) {
     if (((StgRec *)controller)->f10 == 0xB) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 5;
+            fx->flag = 1;
+            fx->kind = 5;
             fx->f0C = 5;
             fx->f0E = 2;
             fx->f1E = -0x14D;
@@ -565,11 +565,11 @@ void Stg_colour_pulse_emit_step(u8 *obj_bytes) {
 
     if (!(a->f0B & 0xF)) {
         n = (StgFx *)Pool_take_small_effect();
-        n->kind = 3;
+        n->flag = 3;
         /* NEEDED (formlint plain variants): reread a->f0C x2 cached in a new local of the field's
          * own type: 7 differing lines, size 292 -> 284 B.
          */
-        n->f2 = a->f0C;
+        n->kind = a->f0C;
         n->f3 = a->f3;
         n->f0C = a->f0C;
         n->f0D = 1;

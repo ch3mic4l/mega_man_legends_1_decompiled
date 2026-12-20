@@ -48,18 +48,18 @@ static void model(StgRec *r, Hit *h, StgFx *fx, int *ev, int *n) {
         if (r->f0C % 5 == 0) {
             ev[(*n)++]=E_ALLOC;
             if (allow) {
-                ev[(*n)++]=E_RAND; fx->kind=5; fx->f2=0x80; fx->f3=0x41; fx->f0D=1;
+                ev[(*n)++]=E_RAND; fx->flag=5; fx->kind=0x80; fx->f3=0x41; fx->f0D=1;
                 ev[(*n)++]=E_ROT; ev[(*n)++]=E_ROUND;
                 x=10 + ((random_value & 1) ? -((random_value >> 2)&15) : ((random_value >> 2)&15));
                 z=-20 + ((random_value >> 6)&15);
-                fx->f38.x=r->pos.x+x; fx->f38.z=r->pos.z+z; fx->f38.y=r->pos.y+((random_value >> 8)&15);
+                fx->pos.x=r->pos.x+x; fx->pos.z=r->pos.z+z; fx->pos.y=r->pos.y+((random_value >> 8)&15);
             }
         }
         r->f0C=(s8)((u8)r->f0C+1); if (r->f0C==21) r->state++;
     } else if (r->state==2) {
         ev[(*n)++]=E_ALLOC;
         if (allow) {
-            fx->kind=1; fx->f2=11; fx->f3=3; fx->f0E=40; fx->f0C=0; fx->f0D=0; fx->f0F=12;
+            fx->flag=1; fx->kind=11; fx->f3=3; fx->f0E=40; fx->f0C=0; fx->f0D=0; fx->f0F=12;
             ev[(*n)++]=E_ROT; ev[(*n)++]=E_ROUND;
             fx->f1C=r->pos.x+10; fx->f1E=r->pos.y; fx->f20=r->pos.z-20;
             ev[(*n)++]=E_RAND; fx->f09=random_value & 15;

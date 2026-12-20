@@ -60,3 +60,11 @@ byte at 0x8C (one reader each), the `StgCopy34` block copies and the owner exten
 | `StgDisp.f90` | `display_x` (was `f90`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:24); sites: `src/ovl/shl_05/text.c` |
 | `StgDisp.f92` | `display_y` (was `f92`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:24); sites: `src/ovl/shl_05/text.c` |
 | `StgDisp.f94` | `display_z` (was `f94`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:24); sites: `src/ovl/shl_05/text.c` |
+
+### m7-frenb4 r1 (row hFX)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_05/text.c` |
+| `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_05/text.c` |
+| `StgFx.f38` | `pos` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_05/text.c` |

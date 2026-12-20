@@ -399,9 +399,9 @@ void Stg_particle_emitter_step(StgRec *emitter) {
     if (++emitter->f0B == 8) {
         child = Pool_take_small_effect();
         if (child != NULL) {
-            ((StgFx *)child)->kind = 1;
+            ((StgFx *)child)->flag = 1;
             ((StgFx *)child)->f3 = 1;
-            ((StgFx *)child)->f06 = emitter->f06;
+            ((StgFx *)child)->mask = emitter->f06;
             ((StgFx *)child)->f0C = 0;
             ((StgFx *)child)->f0D = (rand() & 7) * 2 + 0x40;
             *(u16 *)(child + 0x1C) = ((StgRecPosHalves *)emitter)->f1C_lo + (rand() & 0xF); /* PS1-layout: effect record field */
@@ -447,8 +447,8 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 initial_size, u8 size_step, s
     s32 tick;
 
     if (emitter != NULL) {
-        ((StgFx *)emitter)->kind = 1;
-        ((StgFx *)emitter)->f2 = 0;
+        ((StgFx *)emitter)->flag = 1;
+        ((StgFx *)emitter)->kind = 0;
         ((StgFx *)emitter)->f3 = 0;
         ((StgFx *)emitter)->f0C = 0;
         ((StgFx *)emitter)->f0E = initial_size;
@@ -458,9 +458,9 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 initial_size, u8 size_step, s
         ((StgFx *)emitter)->f20 = pos[2];
         ((StgFx *)emitter)->f26 = warmup_ticks;
         if (draw_flag != 0) {
-            ((StgFx *)emitter)->f06 |= 0x20;
+            ((StgFx *)emitter)->mask |= 0x20;
         } else {
-            ((StgFx *)emitter)->f06 &= 0xDF;
+            ((StgFx *)emitter)->mask &= 0xDF;
         }
         ((StgFx *)emitter)->f28 = vertical_step;
         for (tick = 0; tick < warmup_ticks; tick++) {
@@ -670,7 +670,7 @@ extern s8 Game_stage;
  * motion accumulators. Called by StgFx_particle_source_or_radial_child_update. */
 void StgFx_init_particle_emitter(StgFx *fx) {
     fx->f0E = 0;
-    fx->kind |= 2;
+    fx->flag |= 2;
     if (Game_stage == STAGE_FLUTTER_FLIGHT) {
         fx->f14 = 0x3CC80027;
     } else {
@@ -680,7 +680,7 @@ void StgFx_init_particle_emitter(StgFx *fx) {
     ((StgMove *)fx)->fix2.y = 0xA0000;
     fx->f26 = 0;
     fx->f34 = 0;
-    STG_SET_HALF_PAIR(fx->f38.z, fx->f38.w, 0, 0xffff);
+    STG_SET_HALF_PAIR(fx->pos.z, fx->pos.w, 0, 0xffff);
     fx->f08++;
 }
 
@@ -719,8 +719,8 @@ void StgFx_step_particle_emitter(StgFx *fx) {
     fx->f20 = ((s32)parent->f24 >> 16) + (u16)world_offset.vz;
     if ((s32)fx->f34 <= 0x8FFFFF) {
         fx->f34 = fx->f34 + 0x170A3;
-        STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, ((StgMove *)fx)->fix2.y + 0x8000);
-        STG_SET_HALF_PAIR_WORD(fx->f38.z, fx->f38.w, ((StgMove *)fx)->fix2.z - 0x147A);
+        STG_SET_HALF_PAIR_WORD(fx->pos.x, fx->pos.y, ((StgMove *)fx)->fix2.y + 0x8000);
+        STG_SET_HALF_PAIR_WORD(fx->pos.z, fx->pos.w, ((StgMove *)fx)->fix2.z - 0x147A);
     }
     fx->f26 = (fx->f26 + 1) & 3; /* f26 is reread below (not cached in a local): caching it changes 10 lines and shrinks the function from 532 to 524 bytes */ /* NEEDED: reread fx->f26 x3 cached in a new local of the field's own type; 12 differing lines, size 532 -> 524 B (formlint). */
     fx->f24 = (s32)fx->f34 >> 16;
@@ -730,8 +730,8 @@ void StgFx_step_particle_emitter(StgFx *fx) {
     if ((s8)fx->f0E == 4) { /* NEEDED: cast (s8) removed (expression); 18 differing lines (formlint). */
         StgFx *child = (StgFx *)Pool_take_small_effect();
         if (child != NULL) {
-            child->kind = 1;
-            child->f2 = 6;
+            child->flag = 1;
+            child->kind = 6;
             child->f3 = 0;
             child->f0C = 6;
             child->f0D = 1;
@@ -747,7 +747,7 @@ void StgFx_step_particle_emitter(StgFx *fx) {
             ((StgMove *)child)->pos2.y = child_radius;
             ((StgMove *)child)->pos2.z = yaw;
             ((StgMove *)child)->fix2.x = ((StgMove *)fx)->fix2.y;
-            STG_SET_HALF_PAIR_WORD(child->f38.x, child->f38.y, ((StgMove *)fx)->fix2.z);
+            STG_SET_HALF_PAIR_WORD(child->pos.x, child->pos.y, ((StgMove *)fx)->fix2.z);
         }
         fx->f0E = 0;
     }
@@ -770,7 +770,7 @@ void StgFx_particle_source_or_radial_child_update(StgRec *rec) {
 /* The stage copy of st16 StgFx_init_attached_sprite: sets up the attached sprite.
  * Initializes stage-selected texture, grey colour and frame zero for Stg_fx_parent_sprite_update. */
 void StgFx_init_attached_sprite(StgFx *fx) {
-    fx->kind |= 2;
+    fx->flag |= 2;
     if (Game_stage == STAGE_FLUTTER_FLIGHT) {
         fx->f14 = 0x3CC80027;
     } else {
@@ -909,8 +909,8 @@ void StgFx_spawn_sprite_pair(StgRec *rec) {
     ApplyMatrixSV((MATRIX *)yaw_matrix, &local_offset, &world_offset);
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 6;
+        fx->flag = 1;
+        fx->kind = 6;
         fx->f3 = 2;
         fx->f0C = 6;
         fx->f0D = 1;
@@ -931,8 +931,8 @@ void StgFx_spawn_sprite_pair(StgRec *rec) {
     }
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 6;
+        fx->flag = 1;
+        fx->kind = 6;
         fx->f3 = 2;
         fx->f0C = 6;
         fx->f0D = 1;
@@ -999,8 +999,8 @@ StgFx *StgFx_spawn_attached(s32 parent_address, s16 offset_x, s16 offset_y, s16 
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 6;
+        fx->flag = 1;
+        fx->kind = 6;
         fx->f3 = subtype;
         fx->f0D = 0;
         fx->f28 = parent_address;
@@ -1022,7 +1022,7 @@ void Stg_fx_fade_expand(StgFx *fx) {
         fx->f22 = 0x40;
         fx->f23 = 0;
         fx->f24 = 0x40;
-        fx->kind |= 2;
+        fx->flag |= 2;
         fx->f26 = (u32)((rand() & 0xF) + 0x30) << 8;
         fx->f1E = 0;
         fx->f08++;
@@ -1046,7 +1046,7 @@ void Stg_fx_fade_expand_fast(StgFx *fx) {
 
     if (fx->f08 == 0) {
         fx->f14 = 0x3D48004E;
-        fx->kind |= 2;
+        fx->flag |= 2;
         fx->f22 = ((rand() & 3) << 5) + 0x20;
         fx->f23 = 0;
         fx->f24 = 0x10;
@@ -1076,7 +1076,7 @@ void Stg_fx_follow_parent(StgFx *fx) {
         fx->f23 = 0xA0;
         fx->f22 = 0;
         fx->f18 = 0x2E808080;
-        fx->kind |= 2;
+        fx->flag |= 2;
         fx->f08++;
     }
     if (fx->f08 == 2) {
@@ -1156,8 +1156,8 @@ StgFx *Stg_fx7_spawn(u32 parent_address, s32 offset_x, s32 offset_y, s32 offset_
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 7;
+        fx->flag = 1;
+        fx->kind = 7;
         fx->f3 = subtype;
         fx->f0C = 7;
         fx->f0D = 0;
@@ -1198,10 +1198,10 @@ StgFx *Stg_fx_follow_spawn(s32 parent_address, s16 offset_x, s16 offset_y, s16 o
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 7;
+        fx->flag = 1;
+        fx->kind = 7;
         fx->f3 = 2;
-        fx->f06 |= 0x20;
+        fx->mask |= 0x20;
         fx->f0C = 7;
         fx->f28 = parent_address;
         fx->f2C = offset_x;
@@ -1253,8 +1253,8 @@ void Stg_burst_spawn(s16 x, s16 y, s16 aux_value) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 7;
+        fx->flag = 1;
+        fx->kind = 7;
         fx->f3 = 3;
         fx->f0C = 7;
         fx->f1C = x;
@@ -1341,8 +1341,8 @@ void St02_spawn_kind_0D_at_offset(StgRec *rec, s32 offset_x, s32 offset_y, s32 o
 
     fx = (StgFx *)Pool_take_classE0_object();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0xD;
+        fx->flag = 1;
+        fx->kind = 0xD;
         local_offset.x = offset_x;
         local_offset.y = offset_y;
         local_offset.z = offset_z;
@@ -1356,10 +1356,10 @@ void St02_spawn_kind_0D_at_offset(StgRec *rec, s32 offset_x, s32 offset_y, s32 o
         yaw = rec->f56; /* read into a local before the last matrix store: keeps the original order of the load and the store */
         yaw_matrix[0] = 0x1000;
         RotMatrixY(yaw, (MATRIX *)yaw_matrix);
-        ApplyMatrixSV((MATRIX *)yaw_matrix, (SVECTOR *)&local_offset, (SVECTOR *)&fx->f38);
-        fx->f38.x += ((StgMove *)rec)->fix.x >> 16;
-        fx->f38.y += ((StgMove *)rec)->fix.y >> 16;
-        fx->f38.z += ((StgMove *)rec)->fix.z >> 16;
+        ApplyMatrixSV((MATRIX *)yaw_matrix, (SVECTOR *)&local_offset, (SVECTOR *)&fx->pos);
+        fx->pos.x += ((StgMove *)rec)->fix.x >> 16;
+        fx->pos.y += ((StgMove *)rec)->fix.y >> 16;
+        fx->pos.z += ((StgMove *)rec)->fix.z >> 16;
         fx->f40 = 0x808080;
     }
 }
@@ -1496,16 +1496,16 @@ void Stg_texture_spawn_set(StgRec *rec) {
     for (i = 0; i < 5; i++) {
         fx = (StgFxNode *)Pool_take_classC0_object();
         if (fx != NULL) {
-            fx->f2 = 6;
-            fx->kind = 1;
+            fx->kind = 6;
+            fx->flag = 1;
             fx->f3 = i;
             fx->f0D = 0;
             fx->f0C = 0;
             fx->f0F = 1;
             resource_key = St02_texture_node_keys[i + stage_base];
-            fx->f1C = Stage_hed_find_node(resource_key);
+            fx->hed_node = Stage_hed_find_node(resource_key);
             if (rec->f06 & 0x20) {
-                fx->f06 |= 0x20;
+                fx->mask |= 0x20;
             }
         }
     }

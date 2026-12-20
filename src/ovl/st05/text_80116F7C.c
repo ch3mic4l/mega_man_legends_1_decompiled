@@ -1363,8 +1363,8 @@ void St05_step_tossed_bounce(StgRec *rec) {
             rec->vel_z = (rec->vel_z * 1024) >> 12;
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0x83;
+                fx->flag = 1;
+                fx->kind = 0x83;
                 fx->f3 = 0;
                 fx->f1C = rec->pos.x;
                 fx->f1E = rec->pos.y;
@@ -1406,8 +1406,8 @@ void St05_step_paprika_turning_trail(StgRec *rec) {
         Actor_move_by_heading((u8 *)rec, 0x500, 0, 0);
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 1;
-            effect->f2 = 0x83;
+            effect->flag = 1;
+            effect->kind = 0x83;
             effect->f3 = 0;
             effect->f1C = (*(u16 *)((u8 *)rec + 0x14) + (rand() & 0x1F)) - 0xF; /* PS1-layout: position halfwords at +0x14/+0x16/+0x18 */
             effect->f1E = *(u16 *)((u8 *)rec + 0x16) - (rand() & 0xF); /* PS1-layout: position halfwords at +0x14/+0x16/+0x18 */

@@ -1357,14 +1357,14 @@ void St1d_step_burst_then_fade(StgRec *rec) {
                 sub->effect_offset = Subcity_linked_actor_effect_point_offsets[row_index].pos;
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 5;
-                    fx->f2 = 0x80;
+                    fx->flag = 5;
+                    fx->kind = 0x80;
                     fx->f3 = 0x40;
                     fx->f0D = sub->effect_selector & 3;
                     point = PS1_P(SVECTOR, PS1_A(rec) + (u32)point_index * (sizeof(SVECTOR)) + 0x180u); /* PS1-layout: point_index is a full unsigned byte (lbu); the parentheses keep pycparser (permuter import) from reading a cast. */
-                    fx->f38.x = point->vx + sub->effect_offset.x;
-                    fx->f38.y = point->vy + sub->effect_offset.y;
-                    fx->f38.z = point->vz + sub->effect_offset.z;
+                    fx->pos.x = point->vx + sub->effect_offset.x;
+                    fx->pos.y = point->vy + sub->effect_offset.y;
+                    fx->pos.z = point->vz + sub->effect_offset.z;
                 }
             }
         } else {

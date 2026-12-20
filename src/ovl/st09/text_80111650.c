@@ -171,15 +171,15 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
         if ((frames & 3) == 0) {
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
-                effect->kind = 5;
-                effect->f2 = 0x80;
+                effect->flag = 5;
+                effect->kind = 0x80;
                 effect->f3 = 0x40;
                 saved_pos = actor->pos;
                 saved_fix = ((StgMove *)actor)->fix;
                 actor->f56 = (actor->f56 + St09_defeat_burst_yaw_offsets[actor->f0B]) & 0xFFF;
                 actor->pos = *(StgPos *)&actor->f180[actor->f0B];
                 Actor_move_by_heading((u8 *)actor, 0xB40, 0, 0);
-                effect->f38 = actor->pos;
+                effect->pos = actor->pos;
                 actor->pos = saved_pos;
                 ((StgMove *)actor)->fix = saved_fix;
                 actor->f56 = (actor->f56 - St09_defeat_burst_yaw_offsets[actor->f0B]) & 0xFFF;
@@ -223,10 +223,10 @@ void Stg_defeat_bursts_sink_release(StgRec *actor) {
                 if (effect == NULL) {
                     break;
                 }
-                effect->kind = 5;
-                effect->f2 = 0x80;
+                effect->flag = 5;
+                effect->kind = 0x80;
                 effect->f3 = 0x40;
-                effect->f38 = *(StgPos *)&actor->f180[i];
+                effect->pos = *(StgPos *)&actor->f180[i];
                 *(s8 *)((u8 *)actor + ((u32)(s32)i << 2) + 0xFB) = -1; /* PS1-layout */
             }
             actor->state = 4;
@@ -299,11 +299,11 @@ void Stg_ground_slam_with_children(StgRec *r) {
             for (i = 0; i < 3; i++) {
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 5;
-                    fx->f2 = 0x80;
+                    fx->flag = 5;
+                    fx->kind = 0x80;
                     fx->f3 = 0x42;
                     Actor_move_by_heading((u8 *)r, St09_ground_slam_child_effect_offsets[i], 0, 0);
-                    fx->f38 = ((StgMove *)r)->pos;
+                    fx->pos = ((StgMove *)r)->pos;
                     ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
                     ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
                 }
@@ -384,12 +384,12 @@ void Stg_ground_slam_then_midpoint(StgRec *r) {
             for (i = 0; i < 3; i++) {
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 5;
-                    fx->f2 = 0x80;
+                    fx->flag = 5;
+                    fx->kind = 0x80;
                     fx->f3 = 0x42;
                     fx->f0D = 2;
                     Actor_move_by_heading((u8 *)r, St09_ground_slam_midpoint_effect_offsets[i], 0, 0);
-                    fx->f38 = ((StgMove *)r)->pos;
+                    fx->pos = ((StgMove *)r)->pos;
                     ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
                     ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
                 }
@@ -1205,8 +1205,8 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
                 Sound_queue_command_at(0xB3, &rec->pos);
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != 0) {
-                    fx->kind = 1;
-                    fx->f2 = 0x83;
+                    fx->flag = 1;
+                    fx->kind = 0x83;
                     fx->f3 = 0;
                     *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
                 }
@@ -1217,8 +1217,8 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
             }
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 1;
-                fx->f2 = 0x83;
+                fx->flag = 1;
+                fx->kind = 0x83;
                 fx->f3 = 0;
                 *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
             }
@@ -1260,23 +1260,23 @@ void Stg_integrate_clamped_velocity(StgRec *rec) {
 /* Fills an effect record: kind = 5, f2 = 0x80, f3 = 0x42 when the stage record's state is 0 and
  * 2 otherwise, and f38 = the stage record's pos. */
 void Stg_throwable_set_break_fx(StgRec *r, StgFx *fx) {
-    fx->kind = 5;
-    fx->f2 = 0x80;
+    fx->flag = 5;
+    fx->kind = 0x80;
     if (r->state == 0) {
         fx->f3 = 0x42;
     } else {
         fx->f3 = 2;
     }
-    fx->f38 = r->pos;
+    fx->pos = r->pos;
 }
 
 /* Fills an effect record as kind 1, variant 0x19 at the record's position (shl_05's Stg_fill_position_effect_19).
  * Fills an effect record: kind = 1, f2 = 0x19, f3 = 0, f38 = the record's pos. */
 void Stg_fill_position_effect_19(StgRec *r, StgFx *fx) {
-    fx->kind = 1;
-    fx->f2 = 0x19;
+    fx->flag = 1;
+    fx->kind = 0x19;
     fx->f3 = 0;
-    fx->f38 = r->pos;
+    fx->pos = r->pos;
 }
 
 extern u32 St09_enemy_shot_handlers[];
@@ -1412,8 +1412,8 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
         if (*(s8 *)&rec->f0E == 0 || (--*(s8 *)&rec->f0E, *(s8 *)&rec->f0E == 0)) { /* NEEDED: `rec->f0E` is read again at each of its 3 uses, as the original does: a local for it changes 4 differing lines */
             trail = (StgFx *)Pool_take_small_effect();
             if (trail != 0) {
-                trail->kind = 1;
-                trail->f2 = 0xF;
+                trail->flag = 1;
+                trail->kind = 0xF;
                 trail->f3 = 4;
                 trail->f0C = 0;
                 trail->f1C = ((St09Tail90 *)rec)->f90;
@@ -1465,8 +1465,8 @@ void Stg_enemy_shot_fly_kind1(StgRec *r) {
         if (*(s8 *)&r->f0E == 0 || (r->f0E = *(s8 *)&r->f0E - 1, *(s8 *)&r->f0E == 0)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0xF;
+                fx->flag = 1;
+                fx->kind = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
                 fx->f1C = ((St09Tail90 *)r)->f90;
@@ -1518,8 +1518,8 @@ void Stg_enemy_shot_fly_kind2(StgRec *r) {
         if (*(s8 *)&r->f0E == 0 || (r->f0E = *(s8 *)&r->f0E - 1, *(s8 *)&r->f0E == 0)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0xF;
+                fx->flag = 1;
+                fx->kind = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
                 fx->f1C = ((St09Tail90 *)r)->f90;
@@ -1773,11 +1773,11 @@ void Stg_jump_toward_player_step(StgRec *rec) {
     case 2:
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 7;
-            fx->f2 = 0x80;
+            fx->flag = 7;
+            fx->kind = 0x80;
             fx->f3 = 0;
             Actor_move_by_heading((u8 *)rec, 0x1000, 0, 0);
-            fx->f38 = rec->pos;
+            fx->pos = rec->pos;
         }
         rec->f00 &= 0xFD;
         rec->f0E |= 1;
@@ -1820,10 +1820,10 @@ void Stg_child_rise_and_detach(StgRec *r) {
     case 2:
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 7;
-            fx->f2 = 0x80;
+            fx->flag = 7;
+            fx->kind = 0x80;
             fx->f3 = 0;
-            fx->f38 = r->pos;
+            fx->pos = r->pos;
         }
         r->f00 &= 0xFD;
         r->f0E |= 1;

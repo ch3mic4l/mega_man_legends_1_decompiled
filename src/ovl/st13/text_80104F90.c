@@ -4100,10 +4100,10 @@ void Stg_interactive_object_destroy(StgRec *rec) {
     StgFx *fx = (StgFx *)Pool_take_small_effect();
 
     if (fx != 0) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0;
-        fx->f38 = ((St13InteractRec *)rec)->near_pos;
+        fx->pos = ((St13InteractRec *)rec)->near_pos;
         Stage_pickup_drop_first(rec, &rec->pos);
         Pool_defer_class20_free((u8 *)rec);
     }
@@ -5472,7 +5472,7 @@ void Stg_actor_defeat_release(StgRec *rec) {
         ((ObjHdr *)effect)->flag = 5;
         ((ObjHdr *)effect)->kind = 0x80;
         effect->f3 = 0x40;
-        *(Bytes8 *)&effect->f38 = *(Bytes8 *)&rec->f180[0];
+        *(Bytes8 *)&effect->pos = *(Bytes8 *)&rec->f180[0];
         Stage_pickup_drop_first(rec, &rec->f180[0]);
     }
     rec->f08 = 2;
@@ -6180,10 +6180,10 @@ void Stg_ground_obj_mode5_slide(StgRec *r) {
         if (r->f6E == 0) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0x41;
-                fx->f38 = r->pos;
+                fx->pos = r->pos;
             }
             r->f08 = 7;
             r->f09 = 0;

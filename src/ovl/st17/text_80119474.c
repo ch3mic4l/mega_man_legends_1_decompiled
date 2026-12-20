@@ -634,14 +634,14 @@ void St17_step_phase_05_player_and_effect_setup(StgRec *scene) {
         Stg_sequence_pair_select_second_2B88(0);
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 1;
-            effect->f2 = 0x12;
+            effect->flag = 1;
+            effect->kind = 0x12;
         }
         for (effect_index = 0; effect_index < 9; effect_index++) {
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
-                effect->kind = 1;
-                effect->f2 = 0x16;
+                effect->flag = 1;
+                effect->kind = 0x16;
                 effect->f0C = effect_index;
             }
         }

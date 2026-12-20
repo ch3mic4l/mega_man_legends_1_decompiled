@@ -882,11 +882,11 @@ void St05_step_scene_670(StgRec *record) {
     case 4:
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
+            fx->flag = 5;
+            fx->kind = 0x80;
             fx->f3 = 0x41;
-            fx->f38 = record->f38;
-            fx->f38.y = record->f38.y - 0x32;
+            fx->pos = record->f38;
+            fx->pos.y = record->f38.y - 0x32;
             Sound_queue_command(0xA4, 0, 0);
             if (record->f03 == 0) {
                 Stage_idx_damage_hit_mask(Map_cell_tile((s16 *)&record->f38) | 0xF0000, 0x2710);
@@ -906,7 +906,7 @@ void St05_step_scene_670(StgRec *record) {
         break;
     case 5:
         fx = PS1_P(StgFx, ((StgRecWords *)record)->w44 /* PS1-layout */);
-        if (*(s8 *)&fx->kind == 0) {
+        if (*(s8 *)&fx->flag == 0) {
             Player_post_request((s32)PS1_A(&record->f38), 2, 0, record->f03 != 0 ? 0x41 : 0x3E);
             record->f09 = record->f09 + 1;
         }

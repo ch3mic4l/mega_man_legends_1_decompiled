@@ -522,8 +522,8 @@ void Shl09_spawn_flying_child(ShlSrc *src) {
 
     fx = (StgFx *)Pool_take_child_effect_slot();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = src->b2;
+        fx->flag = 1;
+        fx->kind = src->b2;
         fx->f3 = 1;
         fx->f0C = src->b1;
     }
@@ -565,8 +565,8 @@ void Shl09_spawn_forward_effect(ShlSrc *rec) {
     acc[2] = (s32)(((u32)PS1_GET_BYTES_S16(src.b + 4) << 0x10) + ((u32)out[2] << 8));
     fx = (Shl09ForwardFx *)Pool_take_child_effect_slot();
     if (fx != NULL) {
-        fx->header.kind = 1;
-        fx->header.f2 = rec->b2;
+        fx->header.flag = 1;
+        fx->header.kind = rec->b2;
         fx->header.f3 = 2;
         fx->header.f0C = rec->b1;
         hw = PS1_GET_WORD_HI_S16(acc[0]);

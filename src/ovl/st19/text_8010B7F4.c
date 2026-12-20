@@ -1307,8 +1307,8 @@ void Stg_chance_event_step(StgRec *r) {
     case 21:
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0xB;
+            fx->flag = 1;
+            fx->kind = 0xB;
             fx->f3 = 3;
             fx->f0E = 0x14;
             fx->f0C = 0;
@@ -1345,11 +1345,11 @@ void Stg_chance_event_step(StgRec *r) {
     case 30:
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
+            fx->flag = 5;
+            fx->kind = 0x80;
             fx->f3 = 0x41;
-            fx->f38 = r->f38;
-            fx->f38.y = r->f38.y - 0x64;
+            fx->pos = r->f38;
+            fx->pos.y = r->f38.y - 0x64;
             ((St05Orb *)r)->f44 = PS1_A(fx);
             r->f00 &= 0xFD;
             if (!(r->f0C & 8)) {
@@ -1363,7 +1363,7 @@ void Stg_chance_event_step(StgRec *r) {
         break;
     case 31:
         fx = PS1_P(StgFx, ((St05Orb *)r)->f44);
-        if (*(s8 *)&fx->kind == 0) {
+        if (*(s8 *)&fx->flag == 0) {
             r->state = 0x28;
         }
         break;
@@ -2141,9 +2141,9 @@ void Stg_colour_pulse_emit_step(StgRec *r) {
 
     if (!(a->f0B & 0xF)) {
         n = (StgFx *)Pool_take_small_effect();
-        n->kind = 3;
+        n->flag = 3;
         /* a->f0C re-read at each use: a local copy gives 7 differing lines (292 -> 284 B) (formlint) */
-        n->f2 = a->f0C;
+        n->kind = a->f0C;
         n->f3 = a->f3;
         n->f0C = a->f0C;
         n->f0D = 1;
@@ -2233,8 +2233,8 @@ void Stg_puff_emit_short(StgRec *rec) {
         if ((age & 3) == 0) {
             child = (StgFx *)Pool_take_small_effect();
             if (child != NULL) {
-                child->kind = 3;
-                child->f2 = FX(rec)->f2;
+                child->flag = 3;
+                child->kind = FX(rec)->kind;
                 child->f3 = FX(rec)->f3;
                 child->f0C = FX(rec)->f0C;
                 child->f0D = 1;
@@ -2297,8 +2297,8 @@ void Stg_puff_emit_long(StgRec *rec) {
         if ((age & 0xF) == 0) {
             child = (StgFx *)Pool_take_small_effect();
             if (child != NULL) {
-                child->kind = 3;
-                child->f2 = FX(rec)->f2;
+                child->flag = 3;
+                child->kind = FX(rec)->kind;
                 child->f3 = FX(rec)->f3;
                 child->f0C = FX(rec)->f0C;
                 child->f0D = 1;
@@ -2362,8 +2362,8 @@ void Stg_puff_emit_continuous(StgRec *r) {
         if (!(src->f09 & 7)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 3;
-                fx->f2 = src->f2;
+                fx->flag = 3;
+                fx->kind = src->kind;
                 fx->f3 = src->f3;
                 fx->f0C = src->f0C; /* f0C copied before the f0D store: store order kept for the match */
                 fx->f0D = 1;
@@ -2423,8 +2423,8 @@ void Stg_puff_emit_burst(StgRec *r) {
         if (!(((StgFx *)r)->f09 & 3)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 3;
-                fx->f2 = ((StgFx *)r)->f2;
+                fx->flag = 3;
+                fx->kind = ((StgFx *)r)->kind;
                 fx->f3 = ((StgFx *)r)->f3;
                 fx->f0C = ((StgFx *)r)->f0C; /* f0C copied before the f0D store: store order kept for the match */
                 fx->f0D = 1;

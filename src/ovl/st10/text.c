@@ -496,11 +496,11 @@ void Stg_step_yass_player_cue_sequence(StgRec *record) {
     case 7:
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 5;
-            effect->f2 = 0x80;
+            effect->flag = 5;
+            effect->kind = 0x80;
             effect->f3 = 0x41;
-            effect->f38 = scene_actor->pos;
-            effect->f38.y = scene_actor->pos.y - 0x64;
+            effect->pos = scene_actor->pos;
+            effect->pos.y = scene_actor->pos.y - 0x64;
             Pool_defer_class60_free((u8 *)scene_actor);
             player->f0D++;
         }
@@ -963,8 +963,8 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
                         if (fx == NULL) {
                             break;
                         }
-                        fx->kind = 3;
-                        fx->f2 = 0x83;
+                        fx->flag = 3;
+                        fx->kind = 0x83;
                         fx->f3 = 0;
                         fx->f1C = obj->f180[St10_hopper_puff_points[obj->f0B][i]].vx;
                         fx->f1E = obj->f180[St10_hopper_puff_points[obj->f0B][i]].vy - i * 0xC;
@@ -1119,8 +1119,8 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
                     if (fx == NULL) {
                         break;
                     }
-                    fx->kind = 1;
-                    fx->f2 = 0x83;
+                    fx->flag = 1;
+                    fx->kind = 0x83;
                     fx->f3 = 3;
                     fx->f1C = obj->f180[St10_hopper_burst_points[i]].vx;
                     fx->f1E = (u16)obj->f180[St10_hopper_burst_points[i]].vy - i * 0xC;

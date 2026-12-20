@@ -186,47 +186,47 @@ void Shl_spawn_shell_burst(StgRec *shell) {
     if (D_800B56F4 == 0) {
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 5;
-            effect->f2 = 0x80;
+            effect->flag = 5;
+            effect->kind = 0x80;
             effect->f3 = 2;
             effect->f0D = 1;
             effect->f0E = 1;
-            effect->f38 = shell->pos;
+            effect->pos = shell->pos;
         }
         for (i = 0; i < 4; i++) {
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
-                effect->kind = 5;
-                effect->f2 = 0x80;
+                effect->flag = 5;
+                effect->kind = 0x80;
                 effect->f3 = 2;
                 effect->f0D = 0;
                 effect->f0E = 1;
-                effect->f38.x = shell->pos.x + ((rcos((u32)i << 10) * 0x96) >> 12);
-                effect->f38.z = shell->pos.z + ((rsin((u32)i << 10) * 0x96) >> 12);
-                effect->f38.y = shell->pos.y;
+                effect->pos.x = shell->pos.x + ((rcos((u32)i << 10) * 0x96) >> 12);
+                effect->pos.z = shell->pos.z + ((rsin((u32)i << 10) * 0x96) >> 12);
+                effect->pos.y = shell->pos.y;
             }
         }
     } else {
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 5;
-            effect->f2 = 0x80;
+            effect->flag = 5;
+            effect->kind = 0x80;
             effect->f3 = 2;
             effect->f0D = 2;
             effect->f0E = 1;
-            effect->f38 = shell->pos;
+            effect->pos = shell->pos;
         }
         for (i = 0; i < 8; i++) {
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
-                effect->kind = 5;
-                effect->f2 = 0x80;
+                effect->flag = 5;
+                effect->kind = 0x80;
                 effect->f3 = 2;
                 effect->f0D = 1;
                 effect->f0E = 1;
-                effect->f38.x = shell->pos.x + ((rcos((u32)i << 9) * 0xFA) >> 12);
-                effect->f38.z = shell->pos.z + ((rsin((u32)i << 9) * 0xFA) >> 12);
-                effect->f38.y = shell->pos.y;
+                effect->pos.x = shell->pos.x + ((rcos((u32)i << 9) * 0xFA) >> 12);
+                effect->pos.z = shell->pos.z + ((rsin((u32)i << 9) * 0xFA) >> 12);
+                effect->pos.y = shell->pos.y;
             }
         }
     }

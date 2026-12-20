@@ -433,8 +433,8 @@ void Stg_emit_lake_scene_effect_pair(StgHdlRec *handler) {
     if (scene->f10 == 0x1E) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 5;
+            fx->flag = 1;
+            fx->kind = 5;
             fx->f0C = 5;
             fx->f0E = 2;
             fx->f1C = -0x1068;
@@ -444,8 +444,8 @@ void Stg_emit_lake_scene_effect_pair(StgHdlRec *handler) {
         }
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 5;
+            fx->flag = 1;
+            fx->kind = 5;
             fx->f0C = 5;
             fx->f0E = 2;
             fx->f1C = -0x1068;

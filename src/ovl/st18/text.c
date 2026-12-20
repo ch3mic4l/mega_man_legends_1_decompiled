@@ -161,14 +161,14 @@ void St18_init_type_0E_child_effect(StgRec *record) {
 
     effect->f0E = 0;
     effect->f0D = 0;
-    effect->kind |= 0x22;
+    effect->flag |= 0x22;
     variant = rand();
     effect->f14 = 0x3CC00028;
     effect->f0F = variant & 3;
     effect->f18 = 0x2C808080;
     effect->f24 = 0x20;
     effect->f26 = 0;
-    effect->f38.z = 0;
+    effect->pos.z = 0;
     effect->f08 += 1;
     St18_step_type_0E_frame_pairs(record);
 }
@@ -255,7 +255,7 @@ void St18_step_type_0E_frame_pairs(StgRec *h) {
     ((StgFx *)h)->f1C = x;
     ((StgFx *)h)->f1E = y;
     ((StgFx *)h)->f20 = w;
-    ((StgFx *)h)->f26 = (s32)((u32)(u16)((StgFx *)h)->f38.z << 0x10) >> 0x18;
+    ((StgFx *)h)->f26 = (s32)((u32)(u16)((StgFx *)h)->pos.z << 0x10) >> 0x18;
     ((StgFx *)h)->f0E = ((StgFx *)h)->f0E + 1;
     /* f0F is read again below, not cached in a local: caching it changes 14 lines and shrinks the function from 232 to 224 bytes */
     if ((s8)((StgFx *)h)->f0E >= St18_type_0E_frame_pair_counts[((StgFx *)h)->f0F]) {
@@ -342,14 +342,14 @@ StgFx *StgFx_spawn_type_0E(u16 *pos, s16 radius, s8 variant) {
     StgFx *fx = (StgFx *)Pool_take_small_effect();
 
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0xE;
+        fx->flag = 1;
+        fx->kind = 0xE;
         fx->f1C = pos[0];
         fx->f1E = pos[1];
         pos_z = pos[2]; /* read early: the target loads it after the f1E store */
         fx->f0C = 0;
         fx->f3 = variant;
-        fx->f06 |= 0x20;
+        fx->mask |= 0x20;
         *(s16 *)&fx->f28 = radius; /* PS1-layout: the low halfword */
         fx->f20 = pos_z;
         return fx;

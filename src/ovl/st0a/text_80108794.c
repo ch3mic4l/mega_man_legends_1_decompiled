@@ -1130,8 +1130,8 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
                 Effect_set_velocity_toward_point((u8 *)shot, &pl->fC4, 0x30);
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 3;
-                    fx->f2 = 0xF;
+                    fx->flag = 3;
+                    fx->kind = 0xF;
                     fx->f3 = 3;
                     fx->f0C = 1;
                     fx->f1C = shot->pos.x;
@@ -1270,10 +1270,10 @@ void Stg_launch_from_second_point(StgRec *r) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x40;
-        fx->f38 = *(StgPos *)&r->f180[1]; /* PS1-layout */
+        fx->pos = *(StgPos *)&r->f180[1]; /* PS1-layout */
         Stage_pickup_drop_first((u8 *)r, &r->f180);
     }
     Contact_clear_carry_links(PS1_A(r));
@@ -1607,8 +1607,8 @@ void Stg_shooter_fire(StgRec *r) {
         Stg_track_player_pitch(r);
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 3;
-            fx->f2 = 0x83;
+            fx->flag = 3;
+            fx->kind = 0x83;
             fx->f3 = 0;
             fx->f1C = r->f180[3].vx;
             fx->f1E = r->f180[3].vy;
@@ -1658,10 +1658,10 @@ void Stg_launch_from_third_point(StgRec *rec) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x40;
-        fx->f38 = *(StgPos *)&rec->f180[2]; /* PS1-layout */
+        fx->pos = *(StgPos *)&rec->f180[2]; /* PS1-layout */
         Stage_pickup_drop_first((u8 *)rec, &rec->f180);
     }
     if (rec->f03 == 0) {
@@ -2353,12 +2353,12 @@ void Stg_woods_boss_step(StgRec *record) {
                                 boss->flags &= 0x7FFF;
                                 effect = (StgFx *)Pool_take_small_effect();
                                 if (effect != NULL) {
-                                    effect->kind = 5;
-                                    effect->f2 = 0x80;
+                                    effect->flag = 5;
+                                    effect->kind = 0x80;
                                     effect->f3 = 0x42;
                                     effect->f0C = 1;
                                     effect->f0D = 0;
-                                    effect->f38 = boss->pos;
+                                    effect->pos = boss->pos;
                                 }
                             }
                             PS1_P(StgFx, boss->emitters[slot])->f1C = boss->pos.x;
@@ -3227,12 +3227,12 @@ void Stg_woods_boss_step_defeat(StgRec *record) {
             Position_add_rotated_offset((s16 *)&boss->pos68, (s32 *)&boss->fix70, (u32)(s32)boss->defeat_step << 9, St0a_woods_boss_defeat_effect_forward_offsets[effect_row * 4], St0a_woods_boss_defeat_effect_up_offsets[effect_row * 4], 0);
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
-                effect->kind = 5;
-                effect->f2 = 0x80;
+                effect->flag = 5;
+                effect->kind = 0x80;
                 effect->f3 = 0x41;
                 effect->f0C = 1;
                 effect->f0D = 0;
-                effect->f38 = boss->pos68;
+                effect->pos = boss->pos68;
             }
             boss->defeat_step++;
             if (boss->defeat_step >= 8) {

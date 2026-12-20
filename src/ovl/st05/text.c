@@ -2660,9 +2660,9 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
     TitleCtl *actor = PS1_P(TitleCtl, St05_spawned_slot_1_actor);
 
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-    switch ((s8)effect->f2) {
+    switch ((s8)effect->kind) {
     case 0:
-        effect->f2++;
+        effect->kind++;
         break;
     case 1:
         if (Sce_flag_test(0x60C) != 0) {
@@ -2670,7 +2670,7 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
             STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
             Sce_flag_clear(0x60C);
             Moji_start_stage_message(0, 7);
-            effect->f2++;
+            effect->kind++;
         }
         break;
     case 2:
@@ -2678,7 +2678,7 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
             actor->f09 = 0;
             STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
             Sce_flag_set(0x60B);
-            effect->f2++;
+            effect->kind++;
         }
         break;
     case 3:
@@ -2688,7 +2688,7 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
             *(u16 *)((u8 *)actor + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
             ((StgRec *)actor)->f0F &= 0xFD;
             Sce_flag_clear(0x60C);
-            effect->f2++;
+            effect->kind++;
         }
         break;
     case 4:
@@ -2699,7 +2699,7 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
             ((StgRec *)actor)->f0F |= 2;
             Sce_flag_clear(0x60C);
             Moji_start_stage_message(0, 0xC);
-            effect->f2++;
+            effect->kind++;
         }
         break;
     case 5:
@@ -2707,7 +2707,7 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
             actor->f09 = 0;
             STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
             Sce_flag_set(0x60A);
-            effect->f2++;
+            effect->kind++;
         }
         break;
     case 6:
@@ -2718,7 +2718,7 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
             ((StgRec *)actor)->f0F |= 2;
             Sce_flag_clear(0x60C);
             Moji_start_stage_message(0, 0xE);
-            effect->f2++;
+            effect->kind++;
         }
         break;
     case 7:
@@ -2728,7 +2728,7 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
             *(u16 *)((u8 *)actor + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
             ((StgRec *)actor)->f0F &= 0xFD;
             Sce_flag_set(0x61D);
-            effect->f2++;
+            effect->kind++;
         }
         break;
     case 8:
@@ -3062,14 +3062,14 @@ void St05_step_flag_607(StgHdlRec *h) {
     TitleCtl *cb = PS1_P(TitleCtl, St05_spawned_slot_1_actor);
 
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-    switch ((s8)effect->f2) {
+    switch ((s8)effect->kind) {
     /* Matching form: cases 0 and 1 keep separate identical bodies; sharing one body changes codegen (35 listing lines). */
     case 0:
         if (Sce_flag_test(0x607) != 0) {
             Sce_flag_clear(0x607);
             cb->f09 = 1;
             STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
-            effect->f2++;
+            effect->kind++;
         }
         break;
     case 1:
@@ -3077,7 +3077,7 @@ void St05_step_flag_607(StgHdlRec *h) {
             Sce_flag_clear(0x607);
             cb->f09 = 1;
             STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
-            effect->f2++;
+            effect->kind++;
         }
         break;
     case 2:
@@ -3085,7 +3085,7 @@ void St05_step_flag_607(StgHdlRec *h) {
             Sce_flag_clear(0x607);
             cb->f09 = 2;
             STG_SET_BYTE_PAIR(cb->f0A, cb->f0B, 0, 0);
-            effect->f2++;
+            effect->kind++;
         }
         break;
     case 3:

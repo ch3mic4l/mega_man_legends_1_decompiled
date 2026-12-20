@@ -1397,10 +1397,10 @@ void St17_step_cursor_effect_group(u8 *record_bytes) {
             u32 point = St17_cursor_effect_point_indices[rand() & 0xF];
             StgFx *fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 2;
-                fx->f38 = ((St17CursorRec *)rec)->points[point];
+                fx->pos = ((St17CursorRec *)rec)->points[point];
                 fx->f0D = 2;
             }
         }

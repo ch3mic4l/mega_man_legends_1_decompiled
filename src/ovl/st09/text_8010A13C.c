@@ -374,10 +374,10 @@ void Stg_interactive_object_destroy(u8 *h) {
     StgFx *fx = (StgFx *)Pool_take_small_effect();
 
     if (fx != 0) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0;
-        fx->f38 = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
+        fx->pos = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
         Stage_pickup_drop_first(rec, &rec->pos);
         Pool_defer_class20_free((u8 *)rec);
     }
@@ -1660,7 +1660,7 @@ void Stg_actor_defeat_release(StgRec *rec) {
         ((ObjHdr *)effect)->flag = 5;
         ((ObjHdr *)effect)->kind = 0x80;
         effect->f3 = 0x40;
-        *(Bytes8 *)&effect->f38 = *(Bytes8 *)&rec->f180[0];
+        *(Bytes8 *)&effect->pos = *(Bytes8 *)&rec->f180[0];
         Stage_pickup_drop_first(rec, &rec->f180[0]);
     }
     rec->f08 = 2;
@@ -1961,10 +1961,10 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
         if (r->f6E <= 0) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0;
-                fx->f38 = r->pos;
+                fx->pos = r->pos;
             }
             Stage_pickup_drop_first(r, &r->pos);
             r->f08 = 2;
@@ -2881,10 +2881,10 @@ void Stg_ground_obj_mode5_slide(StgRec *r) {
         if (r->f6E == 0) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0x41;
-                fx->f38 = r->pos;
+                fx->pos = r->pos;
             }
             r->f08 = 7;
             r->f09 = 0;
@@ -3731,12 +3731,12 @@ void Stg_charge_forward(StgRec *obj) {
             for (i = 0; i < 3; i++) {
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 5;
-                    fx->f2 = 0x80;
+                    fx->flag = 5;
+                    fx->kind = 0x80;
                     fx->f3 = 0x42;
                     Actor_move_by_heading((u8 *)obj, St09_charge_effect_forward_offsets[i], 0, 0);
-                    fx->f38 = ((StgMove *)obj)->pos;
-                    fx->f38.y = Record_height_probe((u8 *)obj);
+                    fx->pos = ((StgMove *)obj)->pos;
+                    fx->pos.y = Record_height_probe((u8 *)obj);
                     ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
                     ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
                 }
@@ -3836,13 +3836,13 @@ void Stg_follow_four_point_route(StgRec *r) {
             for (i = 0; i < 3; i++) {
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 5;
-                    fx->f2 = 0x80;
+                    fx->flag = 5;
+                    fx->kind = 0x80;
                     fx->f3 = 0x42;
                     fx->f0D = 2;
                     Actor_move_by_heading((u8 *)r, St09_four_point_route_effect_offsets[i], 0, 0);
-                    fx->f38 = ((StgMove *)r)->pos;
-                    fx->f38.y = Record_height_probe((u8 *)r);
+                    fx->pos = ((StgMove *)r)->pos;
+                    fx->pos.y = Record_height_probe((u8 *)r);
                     ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
                     ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
                 }
@@ -3862,12 +3862,12 @@ step_fall:
             for (i = 0; i < 3; i++) {
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 5;
-                    fx->f2 = 0x80;
+                    fx->flag = 5;
+                    fx->kind = 0x80;
                     fx->f3 = 0x42;
                     fx->f0D = 2;
                     Actor_move_by_heading((u8 *)r, St09_four_point_route_effect_offsets[i], 0, 0);
-                    fx->f38 = ((StgMove *)r)->pos;
+                    fx->pos = ((StgMove *)r)->pos;
                     ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
                     ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
                 }

@@ -156,8 +156,8 @@ void Shl06_spawn_impact(StgRec *rec) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 2;
         variant = D_800B56D4;
         if (variant >= 3) {
@@ -165,7 +165,7 @@ void Shl06_spawn_impact(StgRec *rec) {
         }
         fx->f0D = variant;
         fx->f0E = 1;
-        fx->f38 = rec->pos;
+        fx->pos = rec->pos;
     }
 }
 
@@ -180,8 +180,8 @@ void Shl_spawn_trail_effect(ShlSrc *src) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0x83;
+        fx->flag = 1;
+        fx->kind = 0x83;
         fx->f3 = 1;
         fx->f1C = src->h14;
         fx->f1E = src->h16;

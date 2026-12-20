@@ -313,8 +313,8 @@ s32 Shl_probe_beam_path(StgRec *rec) {
             if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3)) {
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 1;
-                    fx->f2 = 0x8A;
+                    fx->flag = 1;
+                    fx->kind = 0x8A;
                     fx->f3 = 1;
                     fx->f1C = start_pos.x;
                     fx->f1E = start_pos.y;

@@ -1774,8 +1774,8 @@ void St00_spawn_land_fx(StgRec *rec) {
     StgFx *fx;
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 4;
+        fx->flag = 1;
+        fx->kind = 4;
         fx->f3 = 0;
         fx->f0C = 4;
         fx->f0D = 0;
@@ -1797,8 +1797,8 @@ void St00_spawn_fx_at_random_side(StgRec *rec) {
     e = (StgFx *)Pool_take_small_effect();
     if (e != NULL) {
         rand();
-        e->kind = 1;
-        e->f2 = 3;
+        e->flag = 1;
+        e->kind = 3;
         e->f3 = 0;
         e->f0C = 3;
         e->f0D = 0;
@@ -1829,8 +1829,8 @@ void St00_spawn_effect_beside_source(StgRec *rec) {
     e = (StgFx *)Pool_take_small_effect();
     if (e != NULL) {
         rand();
-        e->kind = 1;
-        e->f2 = 3;
+        e->flag = 1;
+        e->kind = 3;
         e->f3 = 0;
         e->f0C = 3;
         e->f0D = 0;
@@ -1853,8 +1853,8 @@ void St00_spawn_effect_random_x(StgRec *rec) {
     StgFx *e;
     e = (StgFx *)Pool_take_small_effect();
     if (e != NULL) {
-        e->kind = 1;
-        e->f2 = 3;
+        e->flag = 1;
+        e->kind = 3;
         e->f3 = 0;
         e->f0C = 3;
         e->f0D = 0;
@@ -1986,11 +1986,11 @@ void Stg_shootable_object_die(StgRec *obj) {
         Contact_clear_carry_links(PS1_A(obj));
         e = (StgFx *)Pool_take_small_effect();
         if (e != NULL) {
-            e->kind = 5;
-            e->f2 = 0x80;
+            e->flag = 5;
+            e->kind = 0x80;
             e->f3 = 0x42;
-            e->f38 = obj->f38;
-            e->f38.y = (u16)e->f38.y - 0x80;
+            e->pos = obj->f38;
+            e->pos.y = (u16)e->pos.y - 0x80;
         }
     case 1:
         cnt = ((u8 *)obj)[0xC] - 1; /* PS1-layout */
@@ -3082,8 +3082,8 @@ void Stg_breakable_tip_over(StgRec *obj) {
         for (i = 0; i < 3; i++) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0x83;
+                fx->flag = 1;
+                fx->kind = 0x83;
                 fx->f3 = 2;
                 fx->f1C = obj->f38.x - ((((s32)((u32)rsin(obj->f30) << 6)) * i) >> 12);
                 fx->f1E = obj->f38.y - 0x10;
@@ -3110,12 +3110,12 @@ void St00_spawn_kind5_fx_behind_heading(StgRec *obj) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x82;
-        fx->f38.x = obj->f38.x - ((rsin(obj->f30) * 100) >> 12);
-        fx->f38.y = obj->f38.y;
-        fx->f38.z = obj->f38.z - ((rcos(obj->f30) * 100) >> 12);
+        fx->pos.x = obj->f38.x - ((rsin(obj->f30) * 100) >> 12);
+        fx->pos.y = obj->f38.y;
+        fx->pos.z = obj->f38.z - ((rcos(obj->f30) * 100) >> 12);
     }
     obj->f08 = 9;
 }
@@ -3295,9 +3295,9 @@ void Stg_particle_emitter_step(StgRec *rec) {
     if (++rec->f0B == 8) {
         p = Pool_take_small_effect();
         if (p != NULL) {
-            ((StgFx *)p)->kind = 1;
+            ((StgFx *)p)->flag = 1;
             ((StgFx *)p)->f3 = 1;
-            ((StgFx *)p)->f06 = rec->f06;
+            ((StgFx *)p)->mask = rec->f06;
             ((StgFx *)p)->f0C = 0;
             ((StgFx *)p)->f0D = (rand() & 7) * 2 + 0x40;
             *(u16 *)(p + 0x1C) = ((StgRecPosHalves *)rec)->f1C_lo + (rand() & 0xF); /* PS1-layout */
@@ -3342,8 +3342,8 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
     s32 i;
 
     if (p != NULL) {
-        p->kind = 1;
-        p->f2 = 0;
+        p->flag = 1;
+        p->kind = 0;
         p->f3 = 0;
         p->f0C = 0;
         p->f0E = a;
@@ -3353,9 +3353,9 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
         p->f20 = pos[2];
         p->f26 = n;
         if (flag != 0) {
-            p->f06 |= 0x20;
+            p->mask |= 0x20;
         } else {
-            p->f06 &= 0xDF;
+            p->mask &= 0xDF;
         }
         p->f28 = w;
         for (i = 0; i < n; i++) {
@@ -3385,8 +3385,8 @@ void St00_emit_jittered_fx_every_fourth_call(StgFx *src) {
     StgFx *fx;
     if ((src->f0B & 3) == 0) {
         fx = (StgFx *)Pool_take_small_effect();
-        fx->kind = 3;
-        fx->f2 = 2;
+        fx->flag = 3;
+        fx->kind = 2;
         fx->f0C = 2;
         fx->f3 = 0;
         fx->f0D = 1;
@@ -3419,8 +3419,8 @@ void St00_emit_fx_every_eighth_call_then_free(StgFx *emitter) {
     s32 table_step;
     if ((emitter->f0B & 7) == 0) {
         fx = (StgFx *)Pool_take_small_effect();
-        fx->kind = 3;
-        fx->f2 = 2;
+        fx->flag = 3;
+        fx->kind = 2;
         fx->f3 = 1;
         fx->f0C = 2;
         fx->f0D = 1;
@@ -3508,8 +3508,8 @@ void Stg_emit_jittered_sprites(StgFx *emitter) {
         if (sprite == NULL) {
             return;
         }
+        sprite->flag = 3;
         sprite->kind = 3;
-        sprite->f2 = 3;
         sprite->f0C = 3;
         sprite->f3 = 0;
         sprite->f0D = 1;
@@ -3630,8 +3630,8 @@ void Stg_spawn_effect_rows(StgFx *source) {
         if (effect == NULL) {
             continue;
         }
-        effect->kind = 3;
-        effect->f2 = 4;
+        effect->flag = 3;
+        effect->kind = 4;
         effect->f0C = 4;
         effect->f0D = 1;
         effect->f3 = 0;
@@ -3684,9 +3684,9 @@ void Stg_colour_pulse_emit_step(StgFx *a) {
 
     if (!(a->f0B & 0xF)) {
         n = (StgFx *)Pool_take_small_effect();
-        n->kind = 3;
+        n->flag = 3;
         /* a->f0C re-read at each use: a local copy gives 7 differing lines (292 -> 284 B) (formlint) */
-        n->f2 = a->f0C;
+        n->kind = a->f0C;
         n->f3 = a->f3;
         n->f0C = a->f0C;
         n->f0D = 1;
@@ -3810,17 +3810,17 @@ void StgFx_child_step_radial(StgRec *rec) {
  * and advances f08. */
 void StgFx_init_particle_emitter(StgFx *fx) {
     fx->f0E = 0;
-    fx->kind |= 2;
+    fx->flag |= 2;
     if (Game_stage[0] == STAGE_FLUTTER_FLIGHT) {
         fx->f14 = 0x3CC80027;
     } else {
         fx->f14 = 0x3C880026;
     }
     fx->f18 = 0x2E808080;
-    *(u32 *)&fx->f38 = 0xA0000; /* PS1-layout: the word at 0x38 of the StgPos */
+    *(u32 *)&fx->pos = 0xA0000; /* PS1-layout: the word at 0x38 of the StgPos */
     fx->f26 = 0;
     fx->f34 = 0;
-    STG_SET_HALF_PAIR(fx->f38.z, fx->f38.w, 0, 0xFFFF);
+    STG_SET_HALF_PAIR(fx->pos.z, fx->pos.w, 0, 0xFFFF);
     fx->f08++;
 }
 
@@ -3863,8 +3863,8 @@ void StgFx_step_particle_emitter(StgFx *fx) {
     fx->f20 = ((s32)parent->f24 >> 16) + (u16)out.vz;
     if ((s32)fx->f34 <= 0x8FFFFF) {
         fx->f34 = fx->f34 + 0x170A3;
-        STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, ((StgMove *)fx)->fix2.y + 0x8000);
-        STG_SET_HALF_PAIR_WORD(fx->f38.z, fx->f38.w, ((StgMove *)fx)->fix2.z - 0x147A);
+        STG_SET_HALF_PAIR_WORD(fx->pos.x, fx->pos.y, ((StgMove *)fx)->fix2.y + 0x8000);
+        STG_SET_HALF_PAIR_WORD(fx->pos.z, fx->pos.w, ((StgMove *)fx)->fix2.z - 0x147A);
     }
     fx->f26 = (fx->f26 + 1) & 3; /* f26 is reread below (not cached in a local): caching it changes 10 lines and shrinks the function from 532 to 524 bytes */
     fx->f24 = (s32)fx->f34 >> 16;
@@ -3874,8 +3874,8 @@ void StgFx_step_particle_emitter(StgFx *fx) {
     if ((s8)fx->f0E == 4) {
         StgFx *child = (StgFx *)Pool_take_small_effect();
         if (child != NULL) {
-            child->kind = 1;
-            child->f2 = 6;
+            child->flag = 1;
+            child->kind = 6;
             child->f3 = 0;
             child->f0C = 6;
             child->f0D = 1;
@@ -3891,7 +3891,7 @@ void StgFx_step_particle_emitter(StgFx *fx) {
             *(u16 *)((u8 *)child + 0x2E) = off_y; /* PS1-layout */
             *(u16 *)((u8 *)child + 0x30) = yaw; /* PS1-layout */
             ((StgMove *)child)->fix2.x = ((StgMove *)fx)->fix2.y;
-            STG_SET_HALF_PAIR_WORD(child->f38.x, child->f38.y, ((StgMove *)fx)->fix2.z);
+            STG_SET_HALF_PAIR_WORD(child->pos.x, child->pos.y, ((StgMove *)fx)->fix2.z);
         }
         fx->f0E = 0;
     }
@@ -3916,7 +3916,7 @@ void StgFx_particle_source_or_radial_child_update(StgFx *fx) { /* a St00_fx6_han
 /* The stage copy of st16 StgFx_init_attached_sprite: sets up the attached sprite.
  * Initializes the effect's sprite from Game_stage and advances f08. */
 void StgFx_init_attached_sprite(StgFx *fx) {
-    fx->kind |= 2;
+    fx->flag |= 2;
     if (Game_stage[0] == STAGE_FLUTTER_FLIGHT) {
         fx->f14 = 0x3CC80027;
     } else {
@@ -4048,8 +4048,8 @@ void StgFx_spawn_sprite_pair(StgRec *rec) {
     ApplyMatrixSV((MATRIX *)mtx, &in, &out);
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 6;
+        fx->flag = 1;
+        fx->kind = 6;
         fx->f3 = 2;
         fx->f0C = 6;
         fx->f0D = 1;
@@ -4070,8 +4070,8 @@ void StgFx_spawn_sprite_pair(StgRec *rec) {
     }
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 6;
+        fx->flag = 1;
+        fx->kind = 6;
         fx->f3 = 2;
         fx->f0C = 6;
         fx->f0D = 1;
@@ -4137,8 +4137,8 @@ StgFx *StgFx_spawn_attached(u32 parent_address, s16 offset_x, s16 offset_y, s16 
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 6;
+        fx->flag = 1;
+        fx->kind = 6;
         fx->f3 = subtype;
         fx->f0D = 0;
         fx->f28 = parent_address;
@@ -4159,8 +4159,8 @@ void St00_spawn_emitter_piece_fx(s16 *position, s16 pos38_x, s16 pos38_y, s32 wo
 
     e = (StgFx *)Pool_take_small_effect();
     if (e != NULL) {
-        e->kind = 1;
-        e->f2 = 9;
+        e->flag = 1;
+        e->kind = 9;
         e->f3 = subtype;
         e->f0C = 9;
         e->f0D = 1;
@@ -4176,9 +4176,9 @@ void St00_spawn_emitter_piece_fx(s16 *position, s16 pos38_x, s16 pos38_y, s32 wo
         e->f28 = (u32)(s32)position[0] << 0x10;
         e->f2C = (u32)(s32)position[1] << 0x10;
         e->f30 = (u32)(s32)position[2] << 0x10; /* stored before the f38 fields: the original's store order */
-        e->f38.x = pos38_x;
-        e->f38.y = pos38_y;
-        STG_SET_HALF_PAIR_WORD(e->f38.z, e->f38.w, word3C);
+        e->pos.x = pos38_x;
+        e->pos.y = pos38_y;
+        STG_SET_HALF_PAIR_WORD(e->pos.z, e->pos.w, word3C);
     }
 }
 
@@ -4190,16 +4190,16 @@ void St00_spawn_drifting_effect_at_angles(StgPos *src, s16 ang_x, s16 ang_y) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 9;
+        fx->flag = 1;
+        fx->kind = 9;
         fx->f0C = 9;
         fx->f0D = 0;
         fx->f0E = 0;
         fx->f28 = (u32)(s32)src->x << 16;
         fx->f2C = (u32)(s32)src->y << 16;
         fx->f30 = (u32)(s32)src->z << 16;
-        fx->f38.x = ang_x;
-        fx->f38.y = ang_y;
+        fx->pos.x = ang_x;
+        fx->pos.y = ang_y;
     }
 }
 
@@ -4301,11 +4301,11 @@ void St00_step_effect_piece_emitter(StgRec *rec) {
         if ((s8)emitter->f0E == 0xF) {
             emitter->f09++;
         }
-        St00_spawn_emitter_piece_fx(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), 0);
+        St00_spawn_emitter_piece_fx(pos, emitter->pos.x, emitter->pos.y, (s32)PS1_A(emitter), 0);
         break;
     case 1:
-        St00_spawn_emitter_piece_fx(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), mode);
-        St00_spawn_emitter_piece_fx(pos, emitter->f38.x, emitter->f38.y, (s32)PS1_A(emitter), mode);
+        St00_spawn_emitter_piece_fx(pos, emitter->pos.x, emitter->pos.y, (s32)PS1_A(emitter), mode);
+        St00_spawn_emitter_piece_fx(pos, emitter->pos.x, emitter->pos.y, (s32)PS1_A(emitter), mode);
         emitter->f0E++;
         emitter->f34 += 0x10000;
         if ((s8)emitter->f0E == 0x1E) {

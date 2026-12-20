@@ -1297,7 +1297,7 @@ void Stg_hold_marker_wait_interact(StgRec *h) {
      * type: 4 differing lines, size 236 -> 232 B.
      */
     if (obj->f3 == 0) {
-        sp = obj->f38;
+        sp = obj->pos;
     } else {
         sp.x = obj->f1C;
         sp.y = obj->f1E;

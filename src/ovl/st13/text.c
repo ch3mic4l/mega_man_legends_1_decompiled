@@ -915,10 +915,10 @@ void Stg_fall_arc_then_check_life(StgRec *r) {
         if (r->f6E == 0) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0;
-                fx->f38 = r->pos;
+                fx->pos = r->pos;
             }
             Stage_pickup_drop_first(r, &r->pos);
             r->f08 = 2;
@@ -1109,8 +1109,8 @@ void Stg_spark_emitter_spawn_step(StgRec *rec) {
     anchor = (StgRec *)Nearobj_lookup_id((s8)rec->f0F);
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != 0) {
-        fx->kind = 1;
-        fx->f2 = 0x13;
+        fx->flag = 1;
+        fx->kind = 0x13;
         fx->f3 = 0;
         fx->f0C = rec->f01;
         fx->f0D = rec->f0D;
@@ -1527,8 +1527,8 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
                 Sound_queue_command_at(0xB3, &rec->pos);
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != 0) {
-                    fx->kind = 1;
-                    fx->f2 = 0x83;
+                    fx->flag = 1;
+                    fx->kind = 0x83;
                     fx->f3 = 0;
                     *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
                 }
@@ -1539,8 +1539,8 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
             }
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 1;
-                fx->f2 = 0x83;
+                fx->flag = 1;
+                fx->kind = 0x83;
                 fx->f3 = 0;
                 *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
             }
@@ -1581,23 +1581,23 @@ void Stg_integrate_clamped_velocity(StgRec *rec) {
 
 /* Sets fx kind = 5, f2 = 0x80, f3 = 0x42 when rec state is 0 else 2, and copies rec pos into fx f38. */
 void Stg_throwable_set_break_fx(StgRec *rec, StgFx *fx) {
-    fx->kind = 5;
-    fx->f2 = 0x80;
+    fx->flag = 5;
+    fx->kind = 0x80;
     if (rec->state == 0) {
         fx->f3 = 0x42;
     } else {
         fx->f3 = 2;
     }
-    fx->f38 = rec->pos;
+    fx->pos = rec->pos;
 }
 
 /* Fills an effect record as kind 1, variant 0x19 at the record's position (shl_05's Stg_fill_position_effect_19).
  * Sets fx kind = 1, f2 = 0x19, f3 = 0 and copies rec pos into fx f38. */
 void Stg_fill_position_effect_19(StgRec *rec, StgFx *fx) {
-    fx->kind = 1;
-    fx->f2 = 0x19;
+    fx->flag = 1;
+    fx->kind = 0x19;
     fx->f3 = 0;
-    fx->f38 = rec->pos;
+    fx->pos = rec->pos;
 }
 
 extern u32 St13_enemy_shot_handlers[];
@@ -1747,8 +1747,8 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E -= 1, *(s8 *)&rec->f0E == 0)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0xF;
+                fx->flag = 1;
+                fx->kind = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
                 fx->f1C = ((St13Tail90 *)rec)->f90;
@@ -1804,8 +1804,8 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E -= 1, *(s8 *)&rec->f0E == 0)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0xF;
+                fx->flag = 1;
+                fx->kind = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
                 fx->f1C = ((St13Tail90 *)rec)->f90;
@@ -1861,8 +1861,8 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E -= 1, *(s8 *)&rec->f0E == 0)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0xF;
+                fx->flag = 1;
+                fx->kind = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
                 fx->f1C = ((St13Tail90 *)rec)->f90;
@@ -2436,10 +2436,10 @@ void Stg_leaper_hit_spin_and_explode(StgRec *r) {
     if (done) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != 0) {
-            fx->kind = 5;
-            fx->f2 = 0x80;
+            fx->flag = 5;
+            fx->kind = 0x80;
             fx->f3 = 0;
-            fx->f38 = r->pos;
+            fx->pos = r->pos;
         }
         Stage_pickup_drop_first(r, &r->pos);
         r->f08 = 2;
@@ -2483,7 +2483,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
     StgFx *h = (StgFx *)rec;
     s32 c;
 
-    h->kind |= 2;
+    h->flag |= 2;
     /* matching form: `h->f3` read twice (cached in a local: 12 differing lines, same size) */
     switch (h->f3) {
     case 0:
@@ -2549,7 +2549,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
 
             h->f24 = a.v[*(s8 *)&h->f0C];
             h->f0C = b.v[*(s8 *)&h->f0C];
-            h->kind |= 0x20;
+            h->flag |= 0x20;
         }
         return;
     case 4:
@@ -2562,7 +2562,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
         STG_SET_BYTE_PAIR(h->f0A, h->f0B, 0, 0);
         h->f26 = 0;
         h->f24 = 0x28;
-        h->kind |= 0x20;
+        h->flag |= 0x20;
         return;
     }
 }

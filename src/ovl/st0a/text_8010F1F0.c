@@ -847,16 +847,16 @@ void Stg_sprite_drop_end(StgRec *r) {
 
 /* Fills the effect record: kind = 7, f2 = 0x80, f3 = 0x42, f38 = pos of the record. */
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *r, StgFx *effect) {
-    effect->kind = 7;
-    effect->f2 = 0x80;
+    effect->flag = 7;
+    effect->kind = 0x80;
     effect->f3 = 0x42;
-    effect->f38 = r->pos;
+    effect->pos = r->pos;
 }
 
 /* Fills the effect record: kind = 3, f2 = 0x83, f3 = 0, f1C = pos.x, f1E = -1, f20 = pos.z of the record. */
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *r, StgFx *effect) {
-    effect->kind = 3;
-    effect->f2 = 0x83;
+    effect->flag = 3;
+    effect->kind = 0x83;
     effect->f3 = 0;
     effect->f1C = r->pos.x;
     effect->f1E = -1;
@@ -1436,10 +1436,10 @@ void St0a_spawn_kind_5_fx_at_actor(StgRec *r) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x42;
-        *(Bytes8 *)&fx->f38 = *(Bytes8 *)&r->pos;
+        *(Bytes8 *)&fx->pos = *(Bytes8 *)&r->pos;
     }
 }
 
@@ -1823,8 +1823,8 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
                 Sound_queue_command_at(0xB3, &rec->pos);
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != 0) {
-                    fx->kind = 1;
-                    fx->f2 = 0x83;
+                    fx->flag = 1;
+                    fx->kind = 0x83;
                     fx->f3 = 0;
                     *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
                 }
@@ -1835,8 +1835,8 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
             }
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 1;
-                fx->f2 = 0x83;
+                fx->flag = 1;
+                fx->kind = 0x83;
                 fx->f3 = 0;
                 *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
             }
@@ -1878,23 +1878,23 @@ void Stg_integrate_clamped_velocity(StgRec *rec) {
 /* Fills the effect record effect: kind = 5, f2 = 0x80, f3 = 0x42 if r state == 0 else 2, f38 =
  * the position of r. */
 void Stg_throwable_set_break_fx(StgRec *r, StgFx *effect) {
-    effect->kind = 5;
-    effect->f2 = 0x80;
+    effect->flag = 5;
+    effect->kind = 0x80;
     if (r->state == 0) {
         effect->f3 = 0x42;
     } else {
         effect->f3 = 2;
     }
-    effect->f38 = r->pos;
+    effect->pos = r->pos;
 }
 
 /* Fills an effect record as kind 1, variant 0x19 at the record's position (shl_05's Stg_fill_position_effect_19).
  * Fills the effect record effect: kind = 1, f2 = 0x19, f3 = 0, f38 = pos of the record r. */
 void Stg_fill_position_effect_19(StgRec *r, StgFx *effect) {
-    effect->kind = 1;
-    effect->f2 = 0x19;
+    effect->flag = 1;
+    effect->kind = 0x19;
     effect->f3 = 0;
-    effect->f38 = r->pos;
+    effect->pos = r->pos;
 }
 
 extern u32 St0a_enemy_shot_handlers[];
@@ -2029,8 +2029,8 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
         if (*(s8 *)&rec->f0E == 0 || (--*(s8 *)&rec->f0E, *(s8 *)&rec->f0E == 0)) { /* NEEDED: `rec->f0E` is read again at each of its 3 uses, as the original does: a local for it changes 4 differing lines */
             trail = (StgFx *)Pool_take_small_effect();
             if (trail != 0) {
-                trail->kind = 1;
-                trail->f2 = 0xF;
+                trail->flag = 1;
+                trail->kind = 0xF;
                 trail->f3 = 4;
                 trail->f0C = 0;
                 trail->f1C = ((St0aRecView *)rec)->fx.f90;
@@ -2085,8 +2085,8 @@ void Stg_enemy_shot_fly_kind1(StgRec *r) {
         if (cnt == 0 || (dec = cnt - 1, *(s8 *)&r->f0E = dec, dec == 0)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0xF;
+                fx->flag = 1;
+                fx->kind = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
                 fx->f1C = ((St0aRecView *)r)->fx.f90;
@@ -2140,8 +2140,8 @@ void Stg_enemy_shot_fly_kind2(StgRec *r) {
         if (cnt == 0 || (dec = cnt - 1, *(s8 *)&r->f0E = dec, dec == 0)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0xF;
+                fx->flag = 1;
+                fx->kind = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
                 fx->f1C = ((St0aRecView *)r)->fx.f90;
@@ -2361,8 +2361,8 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 1;
-        fx->f2 = 0x85;
+        fx->flag = 1;
+        fx->kind = 0x85;
         fx->f1C = *(u16 *)&rec->pos.x;
         fx->f1E = *(u16 *)&rec->pos.y;
         fx->f20 = *(u16 *)&rec->pos.z;
@@ -2435,9 +2435,9 @@ void Stg_particle_emitter_step(StgRec *rec) {
     if (++rec->f0B == 8) {
         p = (StgFx *)Pool_take_small_effect();
         if (p != NULL) {
-            p->kind = 1;
+            p->flag = 1;
             p->f3 = 1;
-            p->f06 = rec->f06;
+            p->mask = rec->f06;
             p->f0C = 0;
             p->f0D = (rand() & 7) * 2 + 0x40;
             p->f1C = ((StgFx *)rec)->f1C + (rand() & 0xF);
@@ -2479,8 +2479,8 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
     s32 i;
 
     if (p != NULL) {
-        p->kind = 1;
-        p->f2 = 0;
+        p->flag = 1;
+        p->kind = 0;
         p->f3 = 0;
         p->f0C = 0;
         p->f0E = a;
@@ -2490,9 +2490,9 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
         p->f20 = pos[2];
         p->f26 = n;
         if (flag != 0) {
-            p->f06 |= 0x20;
+            p->mask |= 0x20;
         } else {
-            p->f06 &= 0xDF;
+            p->mask &= 0xDF;
         }
         p->f28 = w;
         for (i = 0; i < n; i++) {

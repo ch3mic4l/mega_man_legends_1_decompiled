@@ -341,8 +341,8 @@ void Title_step_cue_05_spawn_effect(TitleCtl *scene) {
     if (scene->f10 == 0) {
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != 0) {
-            effect->kind = 1;
-            effect->f2 = 5;
+            effect->flag = 1;
+            effect->kind = 5;
             effect->f0C = 5;
             effect->f0E = 2;
             effect->f1C = 0x1F4;
@@ -765,8 +765,8 @@ void Stg_ruin_scene_replace_effects(TitleCtl *ctl) {
     if (ctl->f10 == 0x3C) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != 0) {
-            fx->kind = 1;
-            fx->f2 = 5;
+            fx->flag = 1;
+            fx->kind = 5;
             fx->f0C = 5;
             fx->f0E = 2;
             fx->f1C = -0x100;
@@ -1092,10 +1092,10 @@ void Stg_actor_mode_update(StgRec *rec) {
             fx = (StgFx *)Pool_take_small_effect();
             ((StgGrp328 *)s)->f40 = PS1_A(fx);
             if (fx != 0) {
-                fx->kind = 5;
-                PS1_P(StgFx, ((StgGrp328 *)s)->f40)->f2 = 0x80;
+                fx->flag = 5;
+                PS1_P(StgFx, ((StgGrp328 *)s)->f40)->kind = 0x80;
                 PS1_P(StgFx, ((StgGrp328 *)s)->f40)->f3 = 0x41;
-                PS1_P(StgFx, ((StgGrp328 *)s)->f40)->f38 = rec->pos;
+                PS1_P(StgFx, ((StgGrp328 *)s)->f40)->pos = rec->pos;
             }
             Pool_defer_class20_free((u8 *)rec);
             /* PS1-layout: rec + 0x180, s16 at s + 0x6 */

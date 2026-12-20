@@ -119,7 +119,7 @@ void Stg_actor_defeat_release_alt(StgRec *rec) {
         ((ObjHdr *)effect)->flag = 5;
         ((ObjHdr *)effect)->kind = 0x80;
         effect->f3 = 0x40;
-        *(Bytes8 *)&effect->f38 = *(Bytes8 *)&rec->f180[0];
+        *(Bytes8 *)&effect->pos = *(Bytes8 *)&rec->f180[0];
         Stage_pickup_drop_first(rec, &rec->f180[0]);
     }
     rec->f08 = 2;
@@ -445,16 +445,16 @@ void Stg_sprite_drop_end(StgRec *rec) {
 
 /* fx kind = 7, f2 = 0x80, f3 = 0x42, f38 = the rec pos. */
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *rec, StgFx *fx) {
-    fx->kind = 7;
-    fx->f2 = 0x80;
+    fx->flag = 7;
+    fx->kind = 0x80;
     fx->f3 = 0x42;
-    fx->f38 = rec->pos;
+    fx->pos = rec->pos;
 }
 
 /* fx kind = 3, f2 = 0x83, f3 = 0, f1C = pos.x, f1E = -1, f20 = pos.z. */
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *rec, StgFx *fx) {
-    fx->kind = 3;
-    fx->f2 = 0x83;
+    fx->flag = 3;
+    fx->kind = 0x83;
     fx->f3 = 0;
     fx->f1C = rec->pos.x;
     fx->f1E = -1;
@@ -585,8 +585,8 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
         if ((s8)rec->f0E == 0 || (rec->f0E = rec->f0E - 1, ((u32)(s32)(s8)rec->f0E << 24) == 0)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0xF;
+                fx->flag = 1;
+                fx->kind = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
                 fx->f1C = ((StgTail90 *)rec)->f90;
@@ -634,8 +634,8 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
         if ((s8)rec->f0E == 0 || (rec->f0E = (s8)rec->f0E - 1, (s8)rec->f0E == 0)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0xF;
+                fx->flag = 1;
+                fx->kind = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
                 fx->f1C = ((StgTail90 *)rec)->f90;
@@ -683,8 +683,8 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
         if ((s8)rec->f0E == 0 || (rec->f0E = (s8)rec->f0E - 1, (s8)rec->f0E == 0)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 1;
-                fx->f2 = 0xF;
+                fx->flag = 1;
+                fx->kind = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
                 fx->f1C = ((StgTail90 *)rec)->f90;

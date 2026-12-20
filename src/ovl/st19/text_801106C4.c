@@ -828,8 +828,8 @@ void St19_phase_00_cue_13_spawn_opposed_effects(StgHdlRec *header) {
     case 0xA:
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 1;
-            effect->f2 = 5;
+            effect->flag = 1;
+            effect->kind = 5;
             effect->f0C = 5;
             effect->f0E = 2;
             effect->f1C = 0x1C2;
@@ -839,8 +839,8 @@ void St19_phase_00_cue_13_spawn_opposed_effects(StgHdlRec *header) {
         }
         effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 1;
-            effect->f2 = 5;
+            effect->flag = 1;
+            effect->kind = 5;
             effect->f0C = 5;
             effect->f0E = 2;
             effect->f1C = 0x1C2;

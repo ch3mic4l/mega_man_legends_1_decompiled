@@ -323,8 +323,8 @@ void Stg_puff_emit_short(StgRec *rec) {
         if ((age & 3) == 0) {
             child = (StgFx *)Pool_take_small_effect();
             if (child != NULL) {
-                child->kind = 3;
-                child->f2 = FX(rec)->f2;
+                child->flag = 3;
+                child->kind = FX(rec)->kind;
                 child->f3 = FX(rec)->f3;
                 child->f0C = FX(rec)->f0C;
                 child->f0D = 1;
@@ -388,8 +388,8 @@ void Stg_puff_emit_long(StgRec *rec) {
         if ((age & 0xF) == 0) {
             child = (StgFx *)Pool_take_small_effect();
             if (child != NULL) {
-                child->kind = 3;
-                child->f2 = FX(rec)->f2;
+                child->flag = 3;
+                child->kind = FX(rec)->kind;
                 child->f3 = FX(rec)->f3;
                 child->f0C = FX(rec)->f0C;
                 child->f0D = 1;
@@ -450,8 +450,8 @@ void Stg_puff_emit_continuous(StgRec *r) {
         if (!(obj->f09 & 7)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 3;
-                fx->f2 = obj->f2;
+                fx->flag = 3;
+                fx->kind = obj->kind;
                 fx->f3 = obj->f3;
                 fx->f0C = obj->f0C; /* f0C copied before the f0D store: store order kept for the match */
                 fx->f0D = 1;
@@ -510,8 +510,8 @@ void Stg_puff_emit_burst(StgRec *obj) {
         if (!(((StgFx *)obj)->f09 & 3)) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 3;
-                fx->f2 = ((StgFx *)obj)->f2;
+                fx->flag = 3;
+                fx->kind = ((StgFx *)obj)->kind;
                 fx->f3 = ((StgFx *)obj)->f3;
                 fx->f0C = ((StgFx *)obj)->f0C; /* f0C copied before the f0D store: store order kept for the match */
                 fx->f0D = 1;

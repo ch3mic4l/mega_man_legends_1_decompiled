@@ -1301,10 +1301,10 @@ void Stg_actor_mode_update(StgRec *rec) {
             fx = (StgFx *)Pool_take_small_effect();
             group->f40 = PS1_A(fx);
             if (fx != 0) {
-                fx->kind = 5;
-                PS1_P(StgFx, group->f40)->f2 = 0x80; /* NEEDED (formlint): reread group->f40 x3 cached in a new local of the field's own type: 8 differing lines, size 612 -> 604 B. */
+                fx->flag = 5;
+                PS1_P(StgFx, group->f40)->kind = 0x80; /* NEEDED (formlint): reread group->f40 x3 cached in a new local of the field's own type: 8 differing lines, size 612 -> 604 B. */
                 PS1_P(StgFx, group->f40)->f3 = 0x41;
-                PS1_P(StgFx, group->f40)->f38 = rec->pos;
+                PS1_P(StgFx, group->f40)->pos = rec->pos;
             }
             Pool_defer_class20_free((u8 *)rec);
             Stage_pickup_drop_row(rec, (u8 *)&rec->f180[0], group->f06);

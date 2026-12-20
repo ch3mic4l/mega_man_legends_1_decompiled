@@ -904,8 +904,8 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
                 Effect_set_velocity_toward_point((u8 *)shot, &pl->fC4, 0x30);
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
-                    fx->kind = 3;
-                    fx->f2 = 0xF;
+                    fx->flag = 3;
+                    fx->kind = 0xF;
                     fx->f3 = 3;
                     fx->f0C = 1;
                     fx->f1C = shot->pos.x;
@@ -1042,10 +1042,10 @@ void Stg_launch_from_second_point(StgRec *rec) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x40;
-        fx->f38 = *(StgPos *)&rec->f180[1]; /* PS1-layout */
+        fx->pos = *(StgPos *)&rec->f180[1]; /* PS1-layout */
         Stage_pickup_drop_first((u8 *)rec, &rec->f180);
     }
     Contact_clear_carry_links(PS1_A(rec));
@@ -1389,8 +1389,8 @@ void Stg_shooter_fire(StgRec *actor) {
         Stg_track_player_pitch(actor);
         shot_fx = (StgFx *)Pool_take_small_effect();
         if (shot_fx != NULL) {
-            shot_fx->kind = 3;
-            shot_fx->f2 = 0x83;
+            shot_fx->flag = 3;
+            shot_fx->kind = 0x83;
             shot_fx->f3 = 0;
             shot_fx->f1C = actor->f180[3].vx;
             shot_fx->f1E = actor->f180[3].vy;
@@ -1438,10 +1438,10 @@ void Stg_launch_from_third_point(StgRec *rec) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x40;
-        fx->f38 = *(StgPos *)&rec->f180[2]; /* PS1-layout */
+        fx->pos = *(StgPos *)&rec->f180[2]; /* PS1-layout */
         Stage_pickup_drop_first((u8 *)rec, &rec->f180);
     }
     if (rec->f03 == 0) {
@@ -1923,16 +1923,16 @@ void Stg_sprite_drop_end(StgRec *rec) {
 
 /* fx->kind = 7, f2 = 0x80, f3 = 0x42, f38 = rec->pos. */
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *rec, StgFx *fx) {
-    fx->kind = 7;
-    fx->f2 = 0x80;
+    fx->flag = 7;
+    fx->kind = 0x80;
     fx->f3 = 0x42;
-    fx->f38 = rec->pos;
+    fx->pos = rec->pos;
 }
 
 /* fx->kind = 3, f2 = 0x83, f3 = 0, f1C = rec->pos.x, f1E = -1, f20 = rec->pos.z. */
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *rec, StgFx *fx) {
-    fx->kind = 3;
-    fx->f2 = 0x83;
+    fx->flag = 3;
+    fx->kind = 0x83;
     fx->f3 = 0;
     fx->f1C = rec->pos.x;
     fx->f1E = -1;

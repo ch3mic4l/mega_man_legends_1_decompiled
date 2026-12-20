@@ -456,12 +456,12 @@ void St06_step_flyer_impact(StgRec *rec) {
             tail->flags |= 1;
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0x42;
                 fx->f0C = 1;
                 fx->f0D = 2;
-                fx->f38 = ((StgMove *)rec)->pos;
+                fx->pos = ((StgMove *)rec)->pos;
                 return;
             }
         } else {
@@ -700,10 +700,10 @@ s32 St06_spawn_fx_at_point_5_or_10(StgRec *r) {
         fx_rec->f0C = 1;
         fx_rec->f0D = 1;
         if (r->fA6 == 1) {
-            fx_rec->f38 = *(StgPos *)&r->f180[5];
+            fx_rec->pos = *(StgPos *)&r->f180[5];
             return 0;
         }
-        fx_rec->f38 = *(StgPos *)&r->f180[10];
+        fx_rec->pos = *(StgPos *)&r->f180[10];
     }
     return 0;
 }
@@ -1999,8 +1999,8 @@ void St06_init_city_hall_map_slots(StgRec *r) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
                 St06_raid_progress_fx[i] = PS1_A(fx);
-                fx->kind = 1; /* kind before f2: the store order keeps the constant 1 in a register */
-                fx->f2 = 0xC;
+                fx->flag = 1; /* kind before f2: the store order keeps the constant 1 in a register */
+                fx->kind = 0xC;
                 fx->f3 = 0;
                 fx->f0C = 0;
                 fx->f0D = 0;
@@ -2375,12 +2375,12 @@ void Stg_fx_spawn_kind5_at_pos(void *src) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x42;
-        fx->f38.x = ((StgMove *)src)->pos.x;
-        fx->f38.y = ((StgMove *)src)->pos.y;
-        fx->f38.z = ((StgMove *)src)->pos.z;
+        fx->pos.x = ((StgMove *)src)->pos.x;
+        fx->pos.y = ((StgMove *)src)->pos.y;
+        fx->pos.z = ((StgMove *)src)->pos.z;
     }
 }
 
@@ -3284,8 +3284,8 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
                 Sound_queue_command_at(0xB3, &rec->pos);
                 fx = (StgFx *)Pool_take_small_effect();
                 if (fx != 0) {
-                    fx->kind = 1;
-                    fx->f2 = 0x83;
+                    fx->flag = 1;
+                    fx->kind = 0x83;
                     fx->f3 = 0;
                     *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
                 }
@@ -3296,8 +3296,8 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
             }
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
-                fx->kind = 1;
-                fx->f2 = 0x83;
+                fx->flag = 1;
+                fx->kind = 0x83;
                 fx->f3 = 0;
                 *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
             }
@@ -3338,23 +3338,23 @@ void Stg_integrate_clamped_velocity(StgRec *rec) {
 
 /* fx gets kind = 5, f2 = 0x80, f3 = 0x42 when state is 0 (else 2), f38 = the pos of rec. */
 void Stg_throwable_set_break_fx(StgRec *rec, StgFx *fx) {
-    fx->kind = 5;
-    fx->f2 = 0x80;
+    fx->flag = 5;
+    fx->kind = 0x80;
     if (rec->state == 0) {
         fx->f3 = 0x42;
     } else {
         fx->f3 = 2;
     }
-    fx->f38 = rec->pos;
+    fx->pos = rec->pos;
 }
 
 /* Fills an effect record as kind 1, variant 0x19 at the record's position (shl_05's Stg_fill_position_effect_19).
  * fx_rec gets kind = 1, f2 = 0x19, f3 = 0, f38 = the pos of r. */
 void Stg_fill_position_effect_19(StgRec *r, StgFx *fx_rec) {
-    fx_rec->kind = 1;
-    fx_rec->f2 = 0x19;
+    fx_rec->flag = 1;
+    fx_rec->kind = 0x19;
     fx_rec->f3 = 0;
-    fx_rec->f38 = r->pos;
+    fx_rec->pos = r->pos;
 }
 
 /* pos2 = pos, fix2 = fix, rot2 = rot; fBE = rand(); the handler St06_waypoint_actor_handlers[f08](r). RotMatrixYXZ of the vector at +0x54 into the matrix at +0x8C, ScaleMatrix(matrix, (0x200, 0x200, 0x200)), Hit_queue_test(r, 1, -1, 0x01000008). */
@@ -3570,8 +3570,8 @@ void Stg_follow_waypoint_route(StgRec *r) {
             if (p == NULL) {
                 break;
             }
-            p->kind = 1;
-            p->f2 = 0x83;
+            p->flag = 1;
+            p->kind = 0x83;
             p->f3 = 1;
             St06_route_effect_pos[0] = r->pos;
             St06_route_effect_fix[0] = ((StgMove *)r)->fix;
@@ -3792,8 +3792,8 @@ void St06_step_damage_and_death_fx(StgRec *rec, void *opaque) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
                 rnd = rand();
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0x41;
                 fx->f0D = 1;
                 Offset_rotate_y(vec, rec->f56, -0x2000, 0, 0);
@@ -3805,14 +3805,14 @@ void St06_step_damage_and_death_fx(StgRec *rec, void *opaque) {
                 }
                 if (rnd != 0 || rec->pos.x != 0) {
                     off[2] = off[2] + ((rnd >> 6) & 0xF);
-                    fx->f38.x = rec->pos.x + off[0];
-                    fx->f38.z = rec->pos.z + off[2];
-                    fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
+                    fx->pos.x = rec->pos.x + off[0];
+                    fx->pos.z = rec->pos.z + off[2];
+                    fx->pos.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
                 } else { /* D12: the same four statements; the test only shapes codegen */
                     off[2] = off[2] + ((rnd >> 6) & 0xF);
-                    fx->f38.x = rec->pos.x + off[0];
-                    fx->f38.z = rec->pos.z + off[2];
-                    fx->f38.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
+                    fx->pos.x = rec->pos.x + off[0];
+                    fx->pos.z = rec->pos.z + off[2];
+                    fx->pos.y = rec->pos.y + (((u16)rnd >> 8) & 0xF);
                 }
             }
         }
@@ -3824,8 +3824,8 @@ void St06_step_damage_and_death_fx(StgRec *rec, void *opaque) {
     case 2:
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 0xB;
+            fx->flag = 1;
+            fx->kind = 0xB;
             fx->f3 = 3;
             fx->f0E = 0x28;
             fx->f0C = 0;

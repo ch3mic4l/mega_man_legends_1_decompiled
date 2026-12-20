@@ -1377,12 +1377,12 @@ STATIC_ASSERT(sizeof(StgStateHw) == 0x0C, stgstatehw_size);
 /* The short-lived effect/spawn record the handlers fill in or age (PS1-layout: offsets in the comments; the slot of the 64-record pool
  * Pool_class80_records that Pool_take_small_effect returns, 0x48 bytes; only the fields seen are named). */
 typedef struct {
-    u8 kind;       /* 0x00 */
+    u8 flag;       /* 0x00 */
     u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */
-    u8 f2;         /* 0x02 */
+    u8 kind;         /* 0x02 */
     u8 f3;         /* 0x03 */
     u8 pad4[0x2];
-    u8 f06;        /* 0x06 */
+    u8 mask;        /* 0x06 */
     u8 pad7;
     u8 f08;        /* 0x08 */
     u8 f09;        /* 0x09 */
@@ -1406,7 +1406,7 @@ typedef struct {
     u32 f2C;       /* 0x2C */
     u32 f30;       /* 0x30 */
     u32 f34;       /* 0x34 */
-    StgPos f38;    /* 0x38 */
+    StgPos pos;    /* 0x38 */
     u32 f40;       /* 0x40 */
     u32 anchor;    /* 0x44, address (PS1_P) of the StgPos an attached effect follows: st17 St17_emit_sparks_below and
                     * St17_emit_sparks_negative_z read it (lw), Stg_update_attachment_spawns stores it (m7-subrechdr2) */
@@ -1416,12 +1416,12 @@ STATIC_ASSERT(sizeof(StgFx) == 0x48, stgfx_end); /* the slot size of the pool Po
 /* The 0x24-byte pool record that Pool_take_classC0_object hands out (16 slots; not the 0x48-byte StgFx pool), as the spawners that fill it see the word at 0x1C: the
  * address of a HED node (Stage_hed_find_node's result) (PS1-layout, 0x24 bytes). */
 typedef struct {
-    u8 kind;       /* 0x00 */
+    u8 flag;       /* 0x00 */
     u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */
-    u8 f2;         /* 0x02 */
+    u8 kind;         /* 0x02 */
     u8 f3;         /* 0x03 */
     u8 pad4[0x2];
-    u8 f06;        /* 0x06 */
+    u8 mask;        /* 0x06 */
     u8 pad7;
     u8 pad08[0x4];
     u8 f0C;        /* 0x0C */
@@ -1429,12 +1429,12 @@ typedef struct {
     u8 pad0E;
     u8 f0F;        /* 0x0F */
     u8 pad10[0xC];
-    u32 f1C;       /* 0x1C, address of a HED node */
+    u32 hed_node;       /* 0x1C, address of a HED node */
     u8 pad20[0x4];
 } StgFxNode;
 PS1_LAYOUT(StgFxNode, 0x24);
 #ifndef VERSION_PC /* as the StgRec offsets above */
-STATIC_ASSERT(STG_OFF(StgFxNode, f1C) == 0x1C, stgfxnode_f1c);
+STATIC_ASSERT(STG_OFF(StgFxNode, hed_node) == 0x1C, stgfxnode_f1c);
 #endif
 
 /* A stage-object handler: the per-state/per-kind tables of an overlay's object dispatchers (selected by a record byte) call it on the record. */

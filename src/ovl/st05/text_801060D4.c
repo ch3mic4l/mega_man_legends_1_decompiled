@@ -1463,8 +1463,8 @@ void Stg_roamer_defeat(StgRec *obj) {
             if (fx == NULL) {
                 break;
             }
-            fx->kind = 3;
-            fx->f2 = 0x83;
+            fx->flag = 3;
+            fx->kind = 0x83;
             fx->f1C = obj->f180[i].vx;
             fx->f1E = obj->f180[i].vy;
             fx->f20 = obj->f180[i].vz;

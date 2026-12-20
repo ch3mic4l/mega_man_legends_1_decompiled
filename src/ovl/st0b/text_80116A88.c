@@ -1589,8 +1589,8 @@ void Stg_cue_request_entry_and_spawn_fx(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 5) {
         fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            fx->kind = 1;
-            fx->f2 = 5;
+            fx->flag = 1;
+            fx->kind = 5;
             fx->f0C = 5;
             fx->f0E = 2;
             fx->f1C = 0x85;

@@ -125,10 +125,10 @@ void Stg_actor_defeat_release(StgRec *rec) {
 
     effect = (StgFx *)Pool_take_small_effect();
     if (effect != NULL) {
-        effect->kind = 5;
-        effect->f2 = 0x80;
+        effect->flag = 5;
+        effect->kind = 0x80;
         effect->f3 = 0x40;
-        effect->f38 = *(StgPos *)((u8 *)rec + 0x180); /* PS1-layout */
+        effect->pos = *(StgPos *)((u8 *)rec + 0x180); /* PS1-layout */
         Stage_pickup_drop_first(rec, (u8 *)rec + 0x180); /* PS1-layout */
     }
     rec->f08 = 2;
@@ -627,9 +627,9 @@ void St1d_step_countdown_point_fx(StgRec *rec) {
                 fx[3] = 0x40; /* PS1-layout */
                 fx[0xD] = work->selector & 3; /* PS1-layout */
                 point_index = slot;
-                ((StgFx *)fx)->f38.x = rec->f180[point_index].vx + (u16)work->offset.x; /* PS1-layout */
-                ((StgFx *)fx)->f38.y = rec->f180[point_index].vy + (u16)work->offset.y; /* PS1-layout */
-                ((StgFx *)fx)->f38.z = rec->f180[point_index].vz + (u16)work->offset.z; /* PS1-layout */
+                ((StgFx *)fx)->pos.x = rec->f180[point_index].vx + (u16)work->offset.x; /* PS1-layout */
+                ((StgFx *)fx)->pos.y = rec->f180[point_index].vy + (u16)work->offset.y; /* PS1-layout */
+                ((StgFx *)fx)->pos.z = rec->f180[point_index].vz + (u16)work->offset.z; /* PS1-layout */
             }
         }
     } else {
@@ -1222,13 +1222,13 @@ void Stg_gunner_defeat_bursts(StgRec *r) {
         if (animation_marker == 8) {
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0x40;
                 fx->f0D = 3;
-                fx->f38.x = r->f180[0].vx;
-                fx->f38.y = r->f180[0].vy;
-                fx->f38.z = r->f180[0].vz;
+                fx->pos.x = r->f180[0].vx;
+                fx->pos.y = r->f180[0].vy;
+                fx->pos.z = r->f180[0].vz;
             }
             Stage_pickup_drop_first(r, r->f180);
             r->f08 = 2;
@@ -1236,13 +1236,13 @@ void Stg_gunner_defeat_bursts(StgRec *r) {
             point_index = St1d_gunner_burst_point_indices[animation_marker * 2];
             fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
-                fx->kind = 5;
-                fx->f2 = 0x80;
+                fx->flag = 5;
+                fx->kind = 0x80;
                 fx->f3 = 0x40;
                 fx->f0D = Subcity_gunner_burst_effect_parameters[r->f1DD * 2];
-                fx->f38.x = r->f180[point_index].vx;
-                fx->f38.y = r->f180[point_index].vy;
-                fx->f38.z = r->f180[point_index].vz;
+                fx->pos.x = r->f180[point_index].vx;
+                fx->pos.y = r->f180[point_index].vy;
+                fx->pos.z = r->f180[point_index].vz;
             }
         }
         *(s16 *)animation_bytes = 4;

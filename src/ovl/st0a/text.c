@@ -144,8 +144,8 @@ void St0a_step_woods_entry_flags(StgRec *ctl) {
             Scene_spawn_list(St0a_area_1_entry_0_spawn_list);
             entry = (StgFxNode *)Pool_take_classC0_object();
             if (entry != NULL) {
-                entry->kind = 1;
-                entry->f2 = 0xD;
+                entry->flag = 1;
+                entry->kind = 0xD;
                 ((u8 *)entry)[4] = 0; /* PS1-layout: pool record byte 4 (StgFxNode has no field there) */
                 entry->f3 = 0;
             }
@@ -171,8 +171,8 @@ void St0a_step_woods_entry_flags(StgRec *ctl) {
     case 3:
         entry = (StgFxNode *)Pool_take_classC0_object();
         if (entry != NULL) {
-            entry->kind = 1;
-            entry->f2 = 0xD;
+            entry->flag = 1;
+            entry->kind = 0xD;
             ((u8 *)entry)[4] = 0; /* PS1-layout: pool record byte 4 (StgFxNode has no field there) */
             entry->f3 = 1;
         }
@@ -1407,8 +1407,8 @@ void Stg_hopper_bounce_drop(StgRec *r) {
                         if (fx == NULL) {
                             break;
                         }
-                        fx->kind = 3;
-                        fx->f2 = 0x83;
+                        fx->flag = 3;
+                        fx->kind = 0x83;
                         fx->f3 = 0;
                         /* PS1-layout: u16 stores to StgFx's s16 f1C, f1E, f20 (sign differs: kept raw) */
                         *(u16 *)((u8 *)fx + 0x1C) = r->f180[St0a_hopper_puff_points[r->f0B][i]].vx;
@@ -1558,8 +1558,8 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
                     if (fx == NULL) {
                         break;
                     }
-                    fx->kind = 1;
-                    fx->f2 = 0x83;
+                    fx->flag = 1;
+                    fx->kind = 0x83;
                     fx->f3 = 3;
                     fx->f1C = rec->f180[St0a_hopper_burst_points[i]].vx;
                     fx->f1E = rec->f180[St0a_hopper_burst_points[i]].vy - i * 12;

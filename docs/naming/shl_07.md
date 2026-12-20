@@ -11,3 +11,11 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `shl_07 func_800D888C` | `Shl07_attract_effects` | func | Behaviour (m7-solsw92 r1 proposal, applied by m7-shlname1 r1): This function moves nearby variant-0x87 effects toward the owner using the selected radius and speed. |
 | `shl_07 D_800D8C28` | `Shl07_state_handlers` | data | Behaviour (m7-solsw92 r1): The dispatcher uses f08 to index this state-handler table. |
 | `shl_07 D_800D8C30` | `Shl07_attraction_speeds` | data | Behaviour (m7-solsw92 r1 proposal, applied by m7-shlname1 r1): D_800B56E0 selects a speed from this table; positive values scale normalized effect motion, and nonpositive values select relocation. |
+
+### m7-frenb4 r1 (row hFX)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_07/text.c` |
+| `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_07/text.c` |
+| `StgFx.f38` | `pos` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_07/text.c` |

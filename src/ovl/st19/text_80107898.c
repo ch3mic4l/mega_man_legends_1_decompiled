@@ -1141,12 +1141,12 @@ void Stg_fx_spawn_kind5_at_pos(void *self) {
 
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
-        fx->kind = 5;
-        fx->f2 = 0x80;
+        fx->flag = 5;
+        fx->kind = 0x80;
         fx->f3 = 0x42;
-        fx->f38.x = ((StgMove *)self)->pos.x;
-        fx->f38.y = ((StgMove *)self)->pos.y;
-        fx->f38.z = ((StgMove *)self)->pos.z;
+        fx->pos.x = ((StgMove *)self)->pos.x;
+        fx->pos.y = ((StgMove *)self)->pos.y;
+        fx->pos.z = ((StgMove *)self)->pos.z;
     }
 }
 
@@ -1394,17 +1394,17 @@ void Stg_sprite_drop_end(StgRec *r) {
 /* Fills the effect record fx with kind 7, f2 = 0x80, f3 = 0x42 and the position of this record
  * in its f38. */
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *r, StgFx *fx) {
-    fx->kind = 7;
-    fx->f2 = 0x80;
+    fx->flag = 7;
+    fx->kind = 0x80;
     fx->f3 = 0x42;
-    fx->f38 = r->pos;
+    fx->pos = r->pos;
 }
 
 /* Fills the effect record fx with kind 3, f2 = 0x83, f3 = 0, f1C = pos.x, f1E = -1 and
  * f20 = pos.z. */
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *r, StgFx *fx) {
-    fx->kind = 3;
-    fx->f2 = 0x83;
+    fx->flag = 3;
+    fx->kind = 0x83;
     fx->f3 = 0;
     fx->f1C = r->pos.x;
     fx->f1E = -1;

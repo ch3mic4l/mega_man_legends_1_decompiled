@@ -404,8 +404,8 @@ void St05_step_two_bounce_leap(StgRec *obj) {
                         if (fx == NULL) {
                             break;
                         }
-                        fx->kind = 3;
-                        fx->f2 = 0x83;
+                        fx->flag = 3;
+                        fx->kind = 0x83;
                         fx->f3 = 0;
                         fx->f1C = obj->f180[St05_leap_puff_points[obj->f0B][i]].vx;
                         fx->f1E = (u16)obj->f180[St05_leap_puff_points[obj->f0B][i]].vy - i * 0xC;
@@ -635,8 +635,8 @@ s32 Stg_actor_shadow_take_hit_b(StgRec *obj) {
                     if (fx == NULL) {
                         break;
                     }
-                    fx->kind = 1;
-                    fx->f2 = 0x83;
+                    fx->flag = 1;
+                    fx->kind = 0x83;
                     fx->f3 = 3;
                     fx->f1C = obj->f180[St05_hopper_b_burst_points[i]].vx;
                     fx->f1E = obj->f180[St05_hopper_b_burst_points[i]].vy - i * 0xC;

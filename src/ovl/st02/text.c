@@ -1154,8 +1154,8 @@ void Stg_scene_init_script(StgHdlRec *scene) {
     fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         St02_start_scene_effect = PS1_A(fx);
+        fx->flag = 1;
         fx->kind = 1;
-        fx->f2 = 1;
         fx->f0C = 1;
         fx->f0D = 1;
         fx->f1C = 0x50;
@@ -1163,18 +1163,18 @@ void Stg_scene_init_script(StgHdlRec *scene) {
     }
     node = (StgFxNode *)Pool_take_classC0_object();
     if (node != NULL) {
-        node->kind = 1;
-        node->f2 = 6;
+        node->flag = 1;
+        node->kind = 6;
         node->f0F = 0;
-        node->f06 |= 0x20;
+        node->mask |= 0x20;
     }
     for (effect_index = 0; effect_index < 4; effect_index++) {
         node = (StgFxNode *)Pool_take_classC0_object();
         if (node != NULL) {
-            node->kind = 1;
-            node->f2 = 4;
+            node->flag = 1;
+            node->kind = 4;
             node->f3 = effect_index + 0xA;
-            node->f06 |= 0x20;
+            node->mask |= 0x20;
         }
     }
     St02_start_scene_camera_offset_mode = 0;
