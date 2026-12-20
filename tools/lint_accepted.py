@@ -262,6 +262,74 @@ def norm_text(text, start):
     return LINE_RE.sub(lambda m: m.group(1) + " " + re.sub(r"\d+", lambda d: f"+{int(d.group()) - start}", m.group(2)), text)
 
 
+HINT_RE = re.compile(r"; (no shared-header rename proof at ([0-9a-f]{12}): .*?; split the rename into its own commit)"
+                     r"(?=; no shared-header rename proof at [0-9a-f]{12}: |\Z)", re.S)
+
+
+def split_hints(text):
+    """(head, [(commit12, hint)]) of a fakematch history finding: the text before its first `; no shared-header rename proof at C: ...;
+    split the rename into its own commit` clause (fakematch.promotion_finding's `hints`) and each such clause in order; None when the
+    rest after the head is not wholly such clauses (another shape: no split, fail closed)."""
+    k = text.find("; no shared-header rename proof at ")
+    if k < 0:
+        return text, []
+    out, pos = [], k
+    while pos < len(text):
+        m = HINT_RE.match(text, pos)
+        if m is None:
+            return None
+        out.append((m.group(2), m.group(1)))
+        pos = m.end()
+    return text[:k], out
+
+
+def hints_carried(base_text, maps, head_text, proved):
+    """m7-lintrename1 (class (a)): a fakematch history finding's text names, after its body difference, a `no shared-header rename
+    proof at C` hint for every step since the promotion that had a rename-shaped edit, even a step the rename proof then accepted (a
+    [sym] callee rename by its scoped symbol rows). So a step after the entry's base that `_proof` proved adds a hint and the text
+    no longer equals the entry's. True when the texts differ only that way: the head part (the body difference) is the entry's
+    renamed by the proved `maps`, and the hints are hints of `proved` commits (the steps after the base) only, newest first as
+    fakematch lists them, followed by the entry's own, verbatim (they name commits before its base, whose historical edits the later
+    maps do not rewrite). Anything else (a
+    hint of a commit that is no proved step, a hint of the entry's gone or changed, another body difference) is False."""
+    old, new = split_hints(base_text), split_hints(head_text)
+    if old is None or new is None:
+        return False
+    want = old[0]
+    for m in maps:
+        want = renamed_text(want, m)
+    extra = len(new[1]) - len(old[1])       # fakematch lists the hints newest first: the steps after the base lead
+    if want != new[0] or extra < 0 or new[1][extra:] != old[1]:
+        return False
+    short = {c[:12] for c in proved}
+    return all(c in short for c, _ in new[1][:extra])
+
+
+# m7-lintrename1 (class (a)): the widths at which a lint cuts a quoted source line in its finding text (extentlint's rule 8 /
+# 8b `{line[:90]}`, devicelint D15's `{rhs[:60]}`). A rename that lengthens a name before the cut moves the cut, so the renamed
+# base text runs on past where the head's quote stops. A fixed table (the tools' own format strings), not read from the texts.
+QUOTE_WIDTH = {"extentlint": 90, "devicelint": 60}
+
+
+def clipped_equal(want, have, width):
+    """True when the finding text `have` is `want` (a base finding's text, renamed) save for quotes the lint cut at `width`: split
+    on backquotes, both have the same number of parts, and each part is equal, or is a quote (an odd part) of exactly `width`
+    characters in `have` that starts `want`'s part (`want`'s runs on: the rename lengthened the line). Anything else is False: a
+    shorter head quote that differs (an uncut line must be equal), a base quote shorter than the head's cut one (its tail past the
+    base's own cut is unknown), another part changed, no width for the tool (None)."""
+    if not width:
+        return False
+    a, b = want.split("`"), have.split("`")
+    if len(a) != len(b):
+        return False
+    for i, (x, y) in enumerate(zip(a, b)):
+        if x == y:
+            continue
+        if not (i % 2 and len(y) == width and len(x) > width and x.startswith(y)):
+            return False
+    return True
+
+
 def renamed_text(text, mapping):
     """`text` with every identifier word of `mapping` replaced at once (a key `x[0]`, ruling 8's pad collapse: the use `x[0]`)."""
     if not mapping:
@@ -417,6 +485,7 @@ class Baseline:
         self.root, self.dir, self._entries, self.skipped = root, directory, None, 0
         self._show, self._rev, self._walks, self._steps = {}, {}, {}, {}
         self.taken, self._swaps = set(), set()
+        self.range_base, self.inherited = None, 0     # a RangeBase (`--range`): the findings at the range's comparison base
 
     def entries(self):
         if self._entries is None:
@@ -604,6 +673,16 @@ class Baseline:
         be the entry's exactly, plus only commits of steps `proof` proved rename-only (the exact history key; m7-lintbase1fix #2)."""
         path = os.path.normpath(path)
         cands = [e for e in self.entries() if e["tool"] == tool and e["rule"] == rule and os.path.normpath(e["file"]) == path]
+        got = self._take(cands, tool, rule, path, func, text, head_text, head_rev, commits)
+        if got is None and self.range_base is not None and head_rev:
+            got = self._take(self.range_base.entries(self, tool, rule, path, func, head_rev), tool, rule, path, func, text,
+                             head_text, head_rev, commits)
+            if got is not None:
+                self.inherited += 1
+        return got
+
+    def _take(self, cands, tool, rule, path, func, text, head_text, head_rev, commits):
+        """`match` over the entries `cands`: the id of the first one the shared proof carries to this finding, or None."""
         for e in cands:
             got = self.proof(e, path, func, head_text, head_rev)
             if got is None:
@@ -612,9 +691,14 @@ class Baseline:
             want = e["text"]
             for m in maps:
                 want = renamed_text(want, m)
-            if want != norm_text(text, start):
+            history = tool == "fakematch" and rule == "fakematch history"
+            if "marker" in e and (head_text is None or _renamed_marker(e["marker"], maps) != _base_marker(head_text, func)):
+                continue        # m7-lintrename1: a range-base finding of fakematch carries only onto the same marker (renamed)
+            have = norm_text(text, start)
+            if want != have and not (history and hints_carried(e["text"], maps, have, proved)) \
+                    and not (maps and clipped_equal(want, have, QUOTE_WIDTH.get(tool))):
                 continue
-            if tool == "fakematch" and rule == "fakematch history":
+            if history:
                 walk, was = set(commits or ()), set(e["commits"].split())
                 if not was <= walk or not walk - was <= proved:
                     continue
@@ -668,9 +752,236 @@ class Baseline:
         return out
 
 
+# The git revision forms a range base may be given as (m7-lintrename1fix1, review P2 of m7-lintrename1; gitrevisions(7)), checked
+# BEFORE git sees the text: a <sha1> (full or abbreviated, 4-40 hex digits), a <refname> (HEAD, a branch or tag name, refs/...
+# paths), then any run of the ancestry suffixes <rev>~[<n>] and parent suffixes <rev>^[<n>]. Every other form is refused with a
+# named LoadError, never handed to git: a reflog selector (<refname>@{<n>}, @{-<n>}, @{upstream}, any `@{`), an explicit
+# peel (<rev>^{<type>}, <rev>^{}, <rev>^{/<text>}), a path (<rev>:<path>), a message search (:/<text>), a range (`..`, `...`, a
+# `^<rev>` exclusion), an empty text and anything else. A refname here is the conservative subset of git-check-ref-format(1):
+# components of [A-Za-z0-9_.-] (no leading `.` or `-`, no `..`, no `.lock` end) joined by single `/`; a name with other
+# characters (an `@` included) is refused although git might accept it (fail closed).
+_REV_SHA = r"[0-9a-f]{4,40}"
+_REV_COMPONENT = r"(?!\.)(?!-)[A-Za-z0-9_.-]+(?<!\.lock)"
+_REV_REFNAME = rf"{_REV_COMPONENT}(?:/{_REV_COMPONENT})*"
+_REV_SUFFIX = r"(?:~[0-9]*|\^[0-9]*)"
+REVISION_RE = re.compile(rf"(?:{_REV_SHA}|{_REV_REFNAME}){_REV_SUFFIX}*")
+
+
+def revision_syntax(rev):
+    """Raise LoadError naming the refused family unless `rev` is one of REVISION_RE's accepted forms (see above)."""
+    if not isinstance(rev, str) or not rev:
+        raise LoadError(f"range base {rev!r}: empty revision (unsupported revision syntax)")
+    if "@{" in rev:
+        raise LoadError(f"range base {rev}: reflog selector `@{{...}}` refused (unsupported revision syntax)")
+    if "^{" in rev:
+        raise LoadError(f"range base {rev}: explicit peeling `^{{...}}` refused (unsupported revision syntax)")
+    if ":" in rev:
+        raise LoadError(f"range base {rev}: a path or message search (`:`) refused (unsupported revision syntax)")
+    if ".." in rev or rev.startswith("^"):
+        raise LoadError(f"range base {rev}: a revision range or exclusion refused (unsupported revision syntax)")
+    if not REVISION_RE.fullmatch(rev):
+        raise LoadError(f"range base {rev}: unsupported revision syntax (a sha, a refname, then ~N/^N suffixes only)")
+
+
+class RangeBase:
+    """The findings a range lint's comparison base already had (m7-lintrename1): `Baseline.match`'s second source, after the
+    baseline files. A finding at HEAD on a function whose history walk reaches the range base `sha` is inherited when the same tool
+    gave that function there the same rule and text (its lines counted from the definition) and the shared proof (`_proof`: each
+    step after the base proved rename-only by fakematch's own `body_change`) carries the base body to HEAD's, the text renamed by the
+    proved maps; for fakematch history, the base finding's causal commits plus only proved steps (as for a baseline entry). So a
+    pure rename (a [sym] commit, a shared-header member rename, a proved macro swap) or a comment-only edit in the range never
+    re-reports a finding the base had, and nothing else is carried: an edit the proof refuses, another text, another rule or a
+    function the walk does not follow to the base still counts (fail closed).
+
+    The base findings are each tool's own, at the base revision with the base's own `include/` (`git archive BASE include`):
+    devicelint `lint_source(None, text)` (every function), extentlint `lint("", text)` keyed by `hit_function`, fakematch history
+    `body_findings(..., BASE, base=BASE)` and ps1-split `split_sites`' byte-offset casts. Every failure to read the base (a git
+    command that fails, an archive that does not extract, a lint that raises) is a LoadError: the range lint stops with exit 2, it
+    never reads it as "no finding at the base"."""
+
+    def __init__(self, root, rev):
+        self.root = root
+        revision_syntax(rev)
+        sha = (_git(root, "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}") or "").strip()
+        if not re.fullmatch(r"[0-9a-f]{40}", sha):
+            raise LoadError(f"range base {rev}: not a commit")
+        self.sha, self._tmp, self._found = sha, None, {}
+
+    def close(self):
+        import shutil
+        if self._tmp:
+            shutil.rmtree(self._tmp, ignore_errors=True)
+            self._tmp = None
+
+    def include(self):
+        """The directory holding the base's `include/` (extracted once); a failed extraction is a LoadError."""
+        import subprocess
+        import tempfile
+        if self._tmp is None:
+            tmp = tempfile.mkdtemp(prefix="rangebase-")
+            # a base whose tree has no `include` entry at all (git ls-tree exits 0 and lists nothing) lints with an empty include/,
+            # as the head side does when its own archive has none; a failed ls-tree is a LoadError, never "no headers"
+            listed = subprocess.run(["git", "ls-tree", "--name-only", self.sha, "--", "include"], cwd=self.root,
+                                    capture_output=True)
+            try:
+                if listed.returncode:
+                    raise LoadError(f"git ls-tree {self.sha[:12]} include: "
+                                    f"{listed.stderr.decode(errors='replace').strip()}")
+                if listed.stdout.strip():
+                    _include(self.root, self.sha, tmp)
+                else:
+                    os.mkdir(os.path.join(tmp, "include"))
+            except (LoadError, OSError, subprocess.CalledProcessError) as e:
+                import shutil
+                shutil.rmtree(tmp, ignore_errors=True)
+                raise LoadError(f"range base {self.sha[:12]}: {e}")
+            if not os.path.isdir(os.path.join(tmp, "include")):
+                import shutil
+                shutil.rmtree(tmp, ignore_errors=True)
+                raise LoadError(f"range base {self.sha[:12]}: git archive gave no include/")
+            self._tmp = tmp
+            import atexit
+            atexit.register(self.close)     # every exit path of the range lint, the early `return 2`s included
+        return self._tmp
+
+    def text(self, path, codec="utf-8"):
+        out = _git(self.root, "show", f"{self.sha}:{path}", codec=codec)
+        if out is None:
+            raise LoadError(f"range base {self.sha[:12]}: git show {path} failed")
+        return out
+
+    def findings(self, tool, path, func, renames=None):
+        """[(rule, text as the tool prints it, causal commits or None)] `tool` gives `func` of `path` at the base. With `renames`
+        ({old address name: new name}; devicelint and extentlint only) the base text is linted with those names replaced first
+        (`renamed_text`, the whole file): `func` is then the function's renamed name."""
+        if tool not in ("devicelint", "extentlint", "fakematch"):
+            raise LoadError(f"range base {self.sha[:12]}: no base findings for {tool}")
+        if renames and tool == "fakematch":
+            raise LoadError(f"range base {self.sha[:12]}: no renamed base findings for {tool}")
+        key = (tool, path, func) if tool == "fakematch" else (tool, path)
+        if renames:
+            key += (tuple(sorted(renames.items())),)   # m7-lintrename1: the renamed base is its own verdict (identity: the map)
+        if key not in self._found:
+            try:
+                self._found[key] = getattr(self, "_" + tool)(path, func, renames) if renames else \
+                    getattr(self, "_" + tool)(path, func)
+            except LoadError:
+                raise
+            except Exception as e:          # a lint that raises on the base text: no verdict, never "no finding"
+                raise LoadError(f"range base {self.sha[:12]}: {tool} on {path}: {type(e).__name__}: {e}")
+        got = self._found[key]
+        return got if tool == "fakematch" else got.get(func, [])
+
+    def _devicelint(self, path, func, renames=None):
+        import devicelint
+        text, out = self.text(path, "latin-1"), {}
+        text = renamed_text(text, renames) if renames else text
+        for _line, f, rid, msg in devicelint.lint_source(None, text, os.path.join(self.include(), "include"), path=path):
+            out.setdefault(f, []).append((f"{rid} {devicelint.RULE[rid][1]}", msg, None))
+        return out
+
+    def _extentlint(self, path, func, renames=None):
+        import extentlint
+        text, out = self.text(path), {}
+        text = renamed_text(text, renames) if renames else text
+        overlay = not (path.startswith("src/") and not path.startswith("src/ovl/"))
+        with extentlint.at_root(self.include()):
+            hits = extentlint.lint("", text, overlay=overlay, path=path)
+        for h in hits:
+            f = extentlint.hit_function(text, h)
+            if f:
+                out.setdefault(f, []).append(("LINT", h, None))
+        return out
+
+    def _fakematch(self, path, func):
+        import devicelint
+        import fakematch
+        text, out = self.text(path), []
+        funcs = fakematch.marked(text)
+        if func not in funcs:
+            return out
+        with _InRoot(self.root):
+            if fakematch.SPLIT in funcs[func]:
+                sites = devicelint.split_sites(text, {func}, os.path.join(self.include(), "include")).get(func, [])
+                out += [("ps1-split", f"FAKEMATCH({fakematch.SPLIT}) {msg}: `{site}`", None)
+                        for _line, site, msg in sites if msg.startswith("pointer cast over a byte offset")]
+            trace = {}
+            for msg in fakematch.body_findings(path, func, text, self.sha, notices=[], base=self.sha, trace=trace):
+                out.append(("fakematch history", msg, trace.get("commits")))
+        return out
+
+    def entries(self, baseline, tool, rule, path, func, head_rev):
+        """Baseline-shaped entries (id `range-base@<sha12>`) of the base findings of the function `func` at `head_rev` comes from:
+        its name where `baseline.walk` reaches the base. [] when the walk does not reach it (created, moved in, or INCLUDE_ASM in
+        the range: such a function's findings are new)."""
+        head = baseline.resolve(head_rev)
+        walk = head and baseline.walk(path, func, head, self.sha)
+        if not walk:
+            return []
+        name, codec, out = walk[0], CODEC.get(tool, "utf-8"), []
+        base_text = self.text(path, codec)
+        found = list(self.findings(tool, path, name))
+        renames = None if tool == "fakematch" else address_renames(baseline, path, self.sha, walk[2])
+        if renames:
+            # m7-lintrename1 (class (a)): a lint that keys on a global's name (extentlint 4b on `Player_work`) judges a [sym]-renamed
+            # global by its new name only, so the base text, still spelling `D_800B51B0`, gives it no finding there. The base is
+            # also linted with the walk's proved address-name renames applied (the base file's own text and headers otherwise):
+            # its findings are the base's under the head's names. `_take` still carries one only through the shared proof.
+            seen = {t for _, t, _ in found}
+            found += [f for f in self.findings(tool, path, renames.get(name, name), renames) if f[1] not in seen]
+        for r, t, commits in found:
+            if r != rule:
+                continue
+            e = _entry(tool, r, path, name, t, self.sha, base_text, commits)
+            if e is not None:
+                e["id"] = f"range-base@{self.sha[:12]}"
+                if tool == "fakematch":
+                    # the marker is part of what fakematch judges (body_changed): a range that edits it (an `edited body`
+                    # modifier added, another class, another note) re-judges the function, so the base finding is not carried
+                    e["marker"] = _base_marker(base_text, name)
+                out.append(e)
+        return out
+
+
+def address_renames(baseline, path, base, steps):
+    """{address name at the base: its name at HEAD} of the global renames (`func_XXXXXXXX`, `D_XXXXXXXX`: fakematch.ADDRESS_NAME_RE)
+    in the maps of `steps` (a `Baseline.walk`'s, newest first), composed oldest first; {} when a step is not proved rename-only
+    (`step_map` None: `_proof` refuses the walk anyway) or no address name is renamed. Local, member and pad-collapse keys are left
+    out: only a file-scope global's rename is applied to the whole base file."""
+    import fakematch
+    out = {}
+    for step in reversed(steps):
+        m = baseline.step_map(path, base, step)
+        if m is None:
+            return {}
+        out = {a: m.get(b, b) for a, b in out.items()}
+        for a, b in m.items():
+            if fakematch.ADDRESS_NAME_RE.match(a) and a not in out and a not in out.values():
+                out[a] = b
+    return {a: b for a, b in out.items() if a != b}
+
+
+def _base_marker(text, func):
+    """[(classes, note)] of the FAKEMATCH markers above `func` in a file's text (fakematch._markers, the `edited body` modifier
+    included): what RangeBase keeps of the base so `_take` can compare it with the head's."""
+    import fakematch
+    return [(list(m[2]), m[3]) for m in fakematch._markers(text) if m[1] == func]
+
+
+def _renamed_marker(marker, maps):
+    """A `_base_marker` list with each note renamed by the proved `maps` in order (renamed_text; the classes stay as they are)."""
+    out = []
+    for classes, note in marker:
+        for m in maps:
+            note = renamed_text(note, m)
+        out.append((classes, note))
+    return out
+
+
 SKIPPED_NOTE_FORMAT = ", {count} baseline finding(s) skipped"
 # Non-capturing count: summary readers keep the actual finding count in group 1.
-SKIPPED_NOTE_RE = re.escape(SKIPPED_NOTE_FORMAT).replace(re.escape("{count}"), r"\d+")
+SKIPPED_NOTE_RE = (re.escape(SKIPPED_NOTE_FORMAT).replace(re.escape("{count}"), r"\d+")
+                   + r"(?: \(\d+ of them inherited from the range base\))?")        # inherited_note (m7-lintrename1)
 
 
 def undoes(later, earlier):
@@ -682,6 +993,12 @@ def undoes(later, earlier):
 
 def skipped_note(n):
     return SKIPPED_NOTE_FORMAT.format(count=n)
+
+
+def inherited_note(baseline):
+    """The summary's note of how many of the skipped findings the range base carried (RangeBase), or "" for none."""
+    n = getattr(baseline, "inherited", 0) if baseline is not None else 0
+    return f" ({n} of them inherited from the range base)" if n else ""
 
 
 def stale_line(e):

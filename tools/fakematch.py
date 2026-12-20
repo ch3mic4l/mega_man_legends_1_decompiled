@@ -3986,38 +3986,53 @@ def sym_shared_names(renames, old_def, new_def, old_path, path, before, commit, 
     elsewhere in the unit is another namespace. A unit whose definition is not found once refuses it (fail closed). It is admitted
     only when, under both preprocessors, the old and new preprocessed definitions obey the whole map at every token, references a
     macro expansion brings in included (preprocessed_map_kept; m7-fmloc1fix1, review P2); a unit that does not preprocess, or whose
-    definition cannot be attributed, refuses it: the raw bodies alone never admit a local rename."""
+    definition cannot be attributed, refuses it: the raw bodies alone never admit a local rename. A default-named local or parameter
+    that the whole-unit roles refuse gets this proof as a second chance (m7-lintrename1)."""
     if not renames:
         return []
     local = local_renamable(old_def, new_def)
-    own_scope = {a for a, b in renames.items() if not DEFAULT_NAME_RE.match(a) and local(a, b)} if funcs else set()
 
     def accessed(body):
         return {body[k + 1][1] for k in range(len(body) - 1) if body[k][1] in (".", "->") and body[k + 1][0] == "id"}
 
-    found = {a for a in renames if a in accessed(old_def)} | {a for a, b in renames.items() if b in accessed(new_def)}
-    for mode in PP_MODES:
-        bodies = []
-        for rev, upath, names, fname in ((before, old_path, {a: a for a in renames}, funcs and funcs[0]),
-                                         (commit, path, renames, funcs and funcs[1])):
-            try:
-                _, toks, _ = preprocessed_unit(rev, upath, mode)
-            except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
-                found |= own_scope      # m7-fmloc1fix1 (review P2): no preprocessed definition, no local-rename admission
-                bodies.append(None)
-                continue
-            roles = name_roles(toks)
-            found |= {a for a, x in names.items() if a not in own_scope and set(roles.get(x, {})) - {"ordinary"}}
-            if own_scope:
-                body = unit_function(toks, fname)
-                bodies.append(body)
-                if body is None:
-                    found |= own_scope
-                else:
-                    roles = name_roles(body)
-                    found |= {a for a, x in names.items() if a in own_scope and set(roles.get(x, {})) - {"ordinary"}}
-        if own_scope and not preprocessed_map_kept(renames, *bodies):
-            found |= own_scope
+    in_body = {a for a in renames if a in accessed(old_def)} | {a for a, b in renames.items() if b in accessed(new_def)}
+
+    def judge(own_scope):
+        found = set(in_body)
+        for mode in PP_MODES:
+            bodies = []
+            for rev, upath, names, fname in ((before, old_path, {a: a for a in renames}, funcs and funcs[0]),
+                                             (commit, path, renames, funcs and funcs[1])):
+                try:
+                    _, toks, _ = preprocessed_unit(rev, upath, mode)
+                except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+                    found |= own_scope      # m7-fmloc1fix1 (review P2): no preprocessed definition, no local-rename admission
+                    bodies.append(None)
+                    continue
+                roles = name_roles(toks)
+                found |= {a for a, x in names.items() if a not in own_scope and set(roles.get(x, {})) - {"ordinary"}}
+                if own_scope:
+                    body = unit_function(toks, fname)
+                    bodies.append(body)
+                    if body is None:
+                        found |= own_scope
+                    else:
+                        roles = name_roles(body)
+                        found |= {a for a, x in names.items() if a in own_scope and set(roles.get(x, {})) - {"ordinary"}}
+            if own_scope and not preprocessed_map_kept(renames, *bodies):
+                found |= own_scope
+        return found
+
+    own = {a for a, b in renames.items() if not DEFAULT_NAME_RE.match(a) and local(a, b)} if funcs else set()
+    found = judge(own)
+    # m7-lintrename1 (class (b), st0b Stg_turn_z_variant_update `arg0` -> `h` at 58539e3f9028): a default-named parameter or local
+    # (`arg0`, `sp10`) renamed to a local name that is a member elsewhere in the unit (libgpu's RECT `h`) gets the non-default
+    # local's proof as a second chance: its own preprocessed definition's roles and the token-for-token map under both
+    # preprocessors (judge). Only the names the whole-unit roles alone refused; a member access in the body still refuses.
+    retry = {a for a in found - in_body if funcs and DEFAULT_NAME_RE.match(a) and local(a, renames[a])}
+    if retry:
+        # the other names keep their first verdict; a retried name is admitted only when the scoped judging admits it
+        found = (found - retry) | (judge(own | retry) & retry)
     return sorted(a for a in renames if a in found)
 
 
@@ -4374,14 +4389,71 @@ def marker_body_events(base, head):
             if "FAKEMATCH" not in after:
                 continue
             names = None
+            befores = []
             for parent in parents:
                 before = git_show(parent, path) or ""
+                befores.append(before)
                 edits = set(marker_body_edits(before, after)) if "FAKEMATCH" in before else set()
                 names = edits if names is None else names & edits
                 if not names:
                     break
+            # a failed git log reads as no [sym] commit (the event is kept)
+            if names and (git_lines("log", "-1", "--format=%s", commit) or [""])[0].startswith("[sym]"):
+                # m7-lintrename1: a [sym] commit that renames a name in the body and in the marker's note alike is no edit of the
+                # marker; the body check judges the rename itself (its proof, or a finding)
+                # (m7-lintrename1fix1: only under the rename the body path itself proves at each parent, never under any
+                # substitution-shaped edit)
+                names = {n for n in names if not all(
+                    marker_note_renamed(n, b, after, functools.partial(proved_renames, path, q, commit))
+                    for q, b in zip(parents, befores))}
             for name in sorted(names):
                 yield path, name, commit
+
+
+def proved_renames(path, parent, commit, old, name, before, after, old_def, new_def):
+    """{old id: new id} of the rename the body path proves for one function between `parent` and `commit` (m7-lintrename1fix1,
+    review P2 of m7-lintrename1): the shared-header or per-record proof (shared_header_renames: the record declaration renamed
+    with its accesses), else the [sym] proof (body_change: config/symbols rows, the default-name and local rules, no refused
+    own, callee or global pair). None when neither proves it: an edit that is merely substitution-shaped, as f04 -> f05 in an
+    access and a note with no declaration change, keeps its marker/body event."""
+    if old_def is None or new_def is None:
+        return None
+    shared, _ = shared_header_renames(old_def, new_def, path, path, parent, commit, old, name, [])
+    if shared:
+        return {a: b for a, b, _ in shared}
+    subject = (git_lines("log", "-1", "--format=%s", commit) or [""])[0]     # a failed git log: no [sym] commit, no proof
+    renames, rewrite, _, refused, _, _ = body_change(subject, old_def, new_def, before, after, path, path, parent, commit, old,
+                                                     name, None)
+    if refused or rewrite is not None or not renames:
+        return None
+    return dict(renames)
+
+
+def marker_note_renamed(name, before, after, proved):
+    """True when `name`'s definition in `after` is its predecessor's in `before` under a one-to-one identifier rename M that the
+    rename proof accepts, and its markers are the predecessor's, classes the same and each note the old note with M applied
+    (whitespace collapsed). `proved(old, name, before, after, old_def, new_def)` returns the proved map {old: new} or None
+    (proved_renames in a walk; a fixed table in a unit test); every pair of M must be in it (m7-lintrename1fix1). Anything
+    else: False (the marker/body event is kept)."""
+    import devicelint
+    import lint_accepted
+    pred = predecessor(name, after, before)
+    if pred is None:
+        return False
+    prior = pick_definition(definitions(devicelint.matching_text(before)), pred[0])
+    current = pick_definition(definitions(devicelint.matching_text(after)), name)
+    if prior is None or current is None:
+        return False
+    m = rename_map(prior[0], current[0], lambda a, b: True)
+    if not m:
+        return False
+    raw = pick_definition(definitions(after), name)
+    proof = proved(pred[0], name, before, after, pred[1], raw[0] if raw else None)
+    if not proof or any(proof.get(a) != b for a, b in m.items()):
+        return False
+    marks = lambda t, f: [(list(args), " ".join(note.split())) for _, n, args, note in _markers(t, history=True) if n == f]
+    old, new = marks(before, pred[0]), marks(after, name)
+    return bool(old) and new == [(args, lint_accepted.renamed_text(note, m)) for args, note in old]
 
 
 def marker_body_text(name, commit):
@@ -4421,7 +4493,7 @@ def main(argv=None):
         return 0
     total = 0
     reg = "src/pc/functest/main.c"
-    head = None
+    head = base = None
     if args.range:
         # Every FAKEMATCH function of the HEAD tree (not only the files the range changed) must have a registry row at HEAD: a
         # later commit that drops only the row, and a promotion of a function that never had one, are both findings.
@@ -4458,6 +4530,16 @@ def main(argv=None):
     tmp = None
     if args.range:
         print(f"range acceptance config (working tree): {os.path.abspath(accepted.path)}", file=sys.stderr)
+        try:
+            # m7-lintrename1: a finding the comparison base already had on the same body, or on one the range only renamed (the
+            # shared rename proof), is inherited: lint_accepted.RangeBase (its base tree is removed at exit). Not with
+            # --all-bodies, which re-judges every body under the current rules on purpose.
+            # The comparison base may be a tree (integration replayed onto BASE): the RangeBase is the range's own base commit.
+            if not args.all_bodies:
+                baseline.range_base = lint_accepted.RangeBase(".", base)
+        except lint_accepted.LoadError as e:
+            print(f"fakematch: {e}", file=sys.stderr)
+            return 2
         # The layouts of the reviewed revision, not of the working tree: a later header edit must not change an old commit's verdict.
         tmp = tempfile.TemporaryDirectory(prefix="fakematch-")
         tar = subprocess.run(["git", "archive", head, "include"], capture_output=True)
@@ -4473,7 +4555,7 @@ def main(argv=None):
     for msg in scoped_split_problems(head, include_dir=inc):
         print(msg)
         total += 1
-    in_scope = judged = 0
+    counts = [0, 0]
     if args.range:
         # m7-fmrange1: the body check judges only the marked functions the range adds or changes (body_changed); a range that
         # changes a rule file says so in one line (not a finding: --all-bodies re-judges every body under the new rules).
@@ -4491,6 +4573,30 @@ def main(argv=None):
             print(f"ACCEPTED ({hit}): {path}: {msg}" if hit else f"{path}: {msg}")
             if not hit:
                 total += 1
+    try:
+        total = _check_files(args, files, read, diff_base if args.range else None, inc, head, base, old, new, accepted, baseline,
+                             devicelint, lint_accepted, total, counts)
+    except lint_accepted.LoadError as e:
+        # m7-lintrename1: the baseline or the range base could not be read (a failed git command, a lint that raised on the base
+        # text): no verdict, never a clean one
+        print(f"fakematch: {e}", file=sys.stderr)
+        return 2
+    in_scope, judged = counts
+    if tmp is not None:
+        tmp.cleanup()
+    if args.range:
+        how = "every marked function (--all-bodies)" if args.all_bodies else "the ones the range adds or changes"
+        print(f"body check: {judged} of {in_scope} FAKEMATCH function(s) judged ({how})", file=sys.stderr)
+    print(f"fakematch --check: {total} finding(s){lint_accepted.skipped_note(baseline.skipped)}"
+          f"{lint_accepted.inherited_note(baseline)}", file=sys.stderr)
+    return 1 if total else 0
+
+
+def _check_files(args, files, read, diff_base, inc, head, base, old, new, accepted, baseline, devicelint, lint_accepted, total,
+                 counts):
+    """The per-file part of `--check` (split out by m7-lintrename1 so one handler turns a LoadError into exit 2); returns the new
+    total and leaves [in_scope, judged] in `counts`."""
+    in_scope = judged = 0
     for p in files:
         p = os.path.normpath(p)
         text = read(p)
@@ -4561,21 +4667,13 @@ def main(argv=None):
             notices, trace = [], {}
             for msg in body_findings(p, func, text, head, notices=notices, base=base, trace=trace):
                 # The accepted-findings list (config/lint_accepted.yaml, m7-linttool1fix2): only an exact listed history finding.
-                try:
-                    hit = accepted.history(p, func, msg, trace)
-                except lint_accepted.LoadError as e:
-                    print(f"fakematch: {e}", file=sys.stderr)
-                    return 2
+                hit = accepted.history(p, func, msg, trace)        # a LoadError: exit 2 (main's handler)
                 if hit:
                     print(f"ACCEPTED ({hit}): {p}: {msg}")
                     continue
                 # the baseline (config/lint_baseline/, user 2026-11-26 "Baseline them"): master's finding on a body that is unchanged
                 # or a proven rename, its causal commits kept (tools/lint_accepted.py)
-                try:
-                    bid = baseline.match("fakematch", "fakematch history", p, func, msg, text, head, commits=trace.get("commits"))
-                except lint_accepted.LoadError as e:
-                    print(f"fakematch: {e}", file=sys.stderr)
-                    return 2
+                bid = baseline.match("fakematch", "fakematch history", p, func, msg, text, head, commits=trace.get("commits"))
                 if bid:
                     print(f"BASELINE ({bid}): {p}: {msg}")
                     continue
@@ -4591,13 +4689,8 @@ def main(argv=None):
             else:
                 print(f"{p}: {func}: FAKEMATCH function has no functest registry row (it must keep its functest)")
             total += 1
-    if tmp is not None:
-        tmp.cleanup()
-    if args.range:
-        how = "every marked function (--all-bodies)" if args.all_bodies else "the ones the range adds or changes"
-        print(f"body check: {judged} of {in_scope} FAKEMATCH function(s) judged ({how})", file=sys.stderr)
-    print(f"fakematch --check: {total} finding(s){lint_accepted.skipped_note(baseline.skipped)}", file=sys.stderr)
-    return 1 if total else 0
+    counts[:] = [in_scope, judged]
+    return total
 
 
 if __name__ == "__main__":

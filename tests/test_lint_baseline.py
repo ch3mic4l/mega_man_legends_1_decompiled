@@ -135,19 +135,40 @@ def test_a_new_finding_counts(repo):
     assert "devicelint --range: 1 finding(s), 0 baseline finding(s) skipped" in r.stderr
 
 
+def late_start(repo, base):
+    """A range start before the function existed (m7-lintrename1): the range base (lint_accepted.RangeBase) has no finding to carry,
+    so only the baseline entry can take one; the baseline cases that corrupt an entry test the entry alone."""
+    run(repo, "git", "checkout", "-q", "--detach", base)
+    run(repo, "git", "checkout", "-q", "-b", "late")
+    start = run(repo, "git", "rev-parse", f"{base}").stdout.strip()
+    run(repo, "git", "checkout", "-q", "--orphan", "early")
+    run(repo, "git", "rm", "-rq", "--cached", ".")
+    for p in repo.iterdir():
+        if p.name != ".git":
+            subprocess.run(["rm", "-rf", str(p)], check=True)
+    early = commit(repo, {UNIT: "/* st05 */\n", SYMS: "func_8002F9C4 = 0x8002F9C4;\n", "include/common.h": "/* empty */\n"}, "early")
+    run(repo, "git", "checkout", "-q", "-f", "late")
+    run(repo, "git", "-c", "user.name=t", "-c", "user.email=t@t", "merge", "-q", "--allow-unrelated-histories", "-s", "ours",
+        "-m", "join", early)
+    assert start != early
+    return early
+
+
 def test_a_changed_finding_text_counts(repo):
     repo, base = repo
+    start = late_start(repo, base)
     write_baseline(repo, base, "devicelint")
     f = repo / "config/lint_baseline/devicelint.ovl.st05.yaml"
     f.write_text(f.read_text().replace("early address", "early addresses"))
     head = commit(repo, {UNIT: SRC.replace("void func_80101000", "void Stg_test_hold"),
                          SYMS: "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}, "[sym] st05: name it")
-    r = devicelint(repo, base, head)
+    r = devicelint(repo, start, head)
     assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
 
 
 def test_an_unchanged_body_hash_is_required(repo):
     repo, base = repo
+    start = late_start(repo, base)
     write_baseline(repo, base, "devicelint")
     f = repo / "config/lint_baseline/devicelint.ovl.st05.yaml"
     text = f.read_text()
@@ -155,7 +176,7 @@ def test_an_unchanged_body_hash_is_required(repo):
     f.write_text(text.replace(old, "0" * 64))
     head = commit(repo, {UNIT: SRC.replace("void func_80101000", "void Stg_test_hold"),
                          SYMS: "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}, "[sym] st05: name it")
-    r = devicelint(repo, base, head)
+    r = devicelint(repo, start, head)
     assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
 
 
