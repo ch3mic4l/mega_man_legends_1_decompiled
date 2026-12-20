@@ -130,7 +130,7 @@ void Pool_defer_classE0_free(u8 *rec);
 extern u8 St0a_cd_09_scene_replacement_spawn_records[];
 typedef struct {
     u8 pad0[0x6];
-    u8 f06;         /* 0x06 */
+    u8 cue_step;         /* 0x06 */
 } StgRecF06;
 STATIC_ASSERT(sizeof(StgRecF06) == 0x7, stgrecf06_size);
 typedef struct {
@@ -283,10 +283,10 @@ extern s8 Player_work_carry;
 extern s32 Player_work_carry_addr;
 typedef struct {
     u8 pad0[0x440];
-    u16 f440;       /* 0x440 */
+    u16 flags;       /* 0x440 */
     u8 pad442[0x40];
-    u16 f482;       /* 0x482 */
-    u16 f484;       /* 0x484 */
+    u16 turn;       /* 0x482 */
+    u16 facing;       /* 0x484 */
 } StgRecF440;
 STATIC_ASSERT(sizeof(StgRecF440) == 0x486, stgrecf440_size);
 s32 St0a_woods_boss_update_turn_from_player(StgRecF440 *arg0);
@@ -656,15 +656,15 @@ PS1_LAYOUT(StgFxView, 0x10);
  * its six packets, by address arithmetic it needs for codegen). */
 typedef struct {
     u8 pad0[0x1E];
-    u16 f1E;        /* 0x1E, the high half of StgRec f1C */
+    u16 fix_x_hi;        /* 0x1E, the high half of StgRec f1C */
     u8 pad20[0x2];
-    u16 f22;        /* 0x22, the high half of StgRec f20 */
+    u16 fix_y_hi;        /* 0x22, the high half of StgRec f20 */
     u8 pad24[0x2];
-    u16 f26;        /* 0x26, the high half of StgRec f24 */
+    u16 fix_z_hi;        /* 0x26, the high half of StgRec f24 */
     u8 pad28[0x64];
     StgFxView fx;   /* 0x8C */
     u8 pad9C[0x8];  /* 0x9C, StgRec f9C/fA0 */
-    StgPos fA4;     /* 0xA4 */
+    StgPos steer_dir;     /* 0xA4 */
     u8 padAC[0x28];
     StgPos trail[6]; /* 0xD4 */
 } St0aRecView;
@@ -886,9 +886,9 @@ void Stg_homing_orb_init(StgRec *r) {
     r->f00 |= 2;
     r->f88 = 0x3D48002E;
     r->f8C = 0x2E40E040;
-    x = ((St0aRecView *)r)->f1E;
-    y = ((St0aRecView *)r)->f22;
-    z = ((St0aRecView *)r)->f26;
+    x = ((St0aRecView *)r)->fix_x_hi;
+    y = ((St0aRecView *)r)->fix_y_hi;
+    z = ((St0aRecView *)r)->fix_z_hi;
     r->f09 = 0;
     r->state = 0;
     r->f0C = 0;
@@ -927,7 +927,7 @@ void Stg_homing_orb_grow(StgRec *r) {
         r->f0C = 1;
         r->f08 = r->f08 + 1;
         Stg_unit_dir_to_player(&out, r);
-        ((St0aRecView *)r)->fA4 = out;
+        ((St0aRecView *)r)->steer_dir = out;
         Sound_queue_command_at(0xF1, &r->pos);
         return;
     }
@@ -975,8 +975,8 @@ void Stg_homing_orb_fly(StgRec *r) {
         Pool_defer_class60_free((u8 *)r);
     } else {
         Stg_unit_dir_to_player(&vec, r);
-        Math_steer_direction(&out, (SVECTOR *)&vec, (SVECTOR *)&((St0aRecView *)r)->fA4, 0x32, 0x0FFFB10B);
-        ((St0aRecView *)r)->fA4 = *(StgPos *)&out;
+        Math_steer_direction(&out, (SVECTOR *)&vec, (SVECTOR *)&((St0aRecView *)r)->steer_dir, 0x32, 0x0FFFB10B);
+        ((St0aRecView *)r)->steer_dir = *(StgPos *)&out;
         r->vel_x = (out.vx * 0x19) >> 2;
         r->vel_y = (out.vy * 0x19) >> 2;
         r->vel_z = (out.vz * 0x19) >> 2; /* stored before the position update */
@@ -1273,9 +1273,9 @@ void Stg_step_woods_homing_object_launch(StgRec *obj) {
     obj->f24 += (u32)(s32)obj->vel_z << 8;
     ticks_left = obj->f0B - 1;
     obj->f0B = ticks_left;
-    pos_x = ((St0aRecView *)obj)->f1E;
-    pos_y = ((St0aRecView *)obj)->f22;
-    pos_z = ((St0aRecView *)obj)->f26;
+    pos_x = ((St0aRecView *)obj)->fix_x_hi;
+    pos_y = ((St0aRecView *)obj)->fix_y_hi;
+    pos_z = ((St0aRecView *)obj)->fix_z_hi;
     obj->pos.x = pos_x;
     ((St0aModelRec *)obj)->fAC.x = pos_x;
     obj->pos.y = pos_y;
@@ -1330,11 +1330,11 @@ void Stg_step_woods_homing_object(StgRec *obj) {
     obj->f1C += (u32)(s32)obj->vel_x << 8;
     obj->f20 += (u32)(s32)obj->vel_y << 8;
     obj->f24 += (u32)(s32)obj->vel_z << 8;
-    obj->pos.x = ((St0aRecView *)obj)->f1E;
+    obj->pos.x = ((St0aRecView *)obj)->fix_x_hi;
     ((St0aModelRec *)obj)->fAC.x = obj->pos.x;
-    obj->pos.y = ((St0aRecView *)obj)->f22;
+    obj->pos.y = ((St0aRecView *)obj)->fix_y_hi;
     obj->fAE = obj->pos.y;
-    obj->pos.z = ((St0aRecView *)obj)->f26;
+    obj->pos.z = ((St0aRecView *)obj)->fix_z_hi;
     obj->fB0 = obj->pos.z;
     obj->f0B--;
     radius = obj->f0C * 4;
@@ -1628,9 +1628,9 @@ void Stg_throwable_break(StgRec *r) {
     /* unused frame slot shared with the sibling functions Stg_step_woods_partner_descent, Stg_throwable_launch, Stg_throwable_draw_still (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
 
-    tx = ((St0aRecView *)r)->f1E;
-    ty = ((St0aRecView *)r)->f22;
-    tz = ((St0aRecView *)r)->f26;
+    tx = ((St0aRecView *)r)->fix_x_hi;
+    ty = ((St0aRecView *)r)->fix_y_hi;
+    tz = ((St0aRecView *)r)->fix_z_hi;
     r->f88 = 0x3D48000E;
     FX(r)->f8C = 0x2C808080;
     r->pos.x = tx;
@@ -1918,9 +1918,9 @@ void Stg_enemy_shot_init(StgRec *r) {
     r->f78 = 0;
     r->f00 |= 0x22;
     /* the upper halves of the fix words 0x1C/0x20/0x24, read after the flag store (matching order) */
-    x = ((St0aRecView *)r)->f1E;
-    y = ((St0aRecView *)r)->f22;
-    z = ((St0aRecView *)r)->f26;
+    x = ((St0aRecView *)r)->fix_x_hi;
+    y = ((St0aRecView *)r)->fix_y_hi;
+    z = ((St0aRecView *)r)->fix_z_hi;
     r->pos.x = x;
     ((St0aRecView *)r)->fx.f90 = x;
     r->pos.y = y;
@@ -2252,9 +2252,9 @@ void Stg_shot_init(StgRec *r) {
         r->f20 = (u32)r->f20 + r->vel_y * 0x1C0;
         r->f24 = (u32)r->f24 + r->vel_z * 0x1C0;
     }
-    x = ((St0aRecView *)r)->f1E; /* the high halfwords of the fixed-point words */
-    y = ((St0aRecView *)r)->f22;
-    z = ((St0aRecView *)r)->f26;
+    x = ((St0aRecView *)r)->fix_x_hi; /* the high halfwords of the fixed-point words */
+    y = ((St0aRecView *)r)->fix_y_hi;
+    z = ((St0aRecView *)r)->fix_z_hi;
     r->pos.x = x;
     ((St0aModelRec *)r)->fAC.x = x;
     r->pos.y = y;
@@ -2304,9 +2304,9 @@ void Stg_update_aimed_shot(StgRec *r) {
         r->f1C += (u32)(s32)r->vel_x << 8;
         r->f20 += (u32)(s32)r->vel_y << 8;
         r->f24 += (u32)(s32)r->vel_z << 8;
-        x = ((St0aRecView *)r)->f1E; /* the high halfwords of the fixed-point words */
-        y = ((St0aRecView *)r)->f22;
-        z = ((St0aRecView *)r)->f26;
+        x = ((St0aRecView *)r)->fix_x_hi; /* the high halfwords of the fixed-point words */
+        y = ((St0aRecView *)r)->fix_y_hi;
+        z = ((St0aRecView *)r)->fix_z_hi;
         r->pos.x = x;
         ((St0aModelRec *)r)->fAC.x = x;
         r->pos.y = y;

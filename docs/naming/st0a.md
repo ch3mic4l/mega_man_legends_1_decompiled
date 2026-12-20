@@ -752,3 +752,39 @@ the sites go through shared views whose width and sign match each access.
 | `StgTalkSub.f28` | `probe_x_scale` (was `f28`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (grp2:130); sites: `src/ovl/st0a/text_80108794.c` |
 | `StgTalkSub.f2A` | `probe_y_scale` (was `f2A`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (grp2:130); sites: `src/ovl/st0a/text_80108794.c` |
 | `StgTalkSub.f2C` | `probe_z_scale` (was `f2C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R3 (grp2:130); sites: `src/ovl/st0a/text_80108794.c` |
+
+### m7-frenb2 r1 (row 0a)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgWoodsBossBlk.f0` | `flags` (was `f0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:196); sites: `src/ovl/st0a/text_80108794.c` |
+| `StgRecF06.f06` | `cue_step` (was `f06`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:49); sites: `src/ovl/st0a/text.c`, `src/ovl/st0a/text_80103168.c`, `src/ovl/st0a/text_801077D4.c`, `src/ovl/st0a/text_80108794.c`, `src/ovl/st0a/text_8010F1F0.c`, `src/ovl/st0a/text_80113D90.c`, `src/ovl/st0a/text_80114268.c` |
+| `StgWoodsBossBlk.f14` | `hit_word` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:201); sites: `src/ovl/st0a/text_80108794.c` |
+| `St0aRecView.f1E` | `fix_x_hi` (was `f1E`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:255); sites: `src/ovl/st0a/text_8010F1F0.c` |
+| `StgTimerHead.f2` | `shadow_on` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:93); sites: `src/ovl/st0a/text_80103168.c` |
+| `StgWoodsBossBlk.f2` | `rand_bits` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:197); sites: `src/ovl/st0a/text_80108794.c` |
+| `St0aRecView.f22` | `fix_y_hi` (was `f22`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:256); sites: `src/ovl/st0a/text_8010F1F0.c` |
+| `St0aRecView.f26` | `fix_z_hi` (was `f26`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:257); sites: `src/ovl/st0a/text_8010F1F0.c` |
+| `StgWoodsBossBlk.f4` | `mode_timer` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:198); sites: `src/ovl/st0a/text_80108794.c` |
+| `StgWoodsBossBlk.f40` | `attack_cooldown` (was `f40`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:202); sites: `src/ovl/st0a/text_80108794.c` |
+| `StgWoodsBossBlk.f42` | `turn` (was `f42`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:203); sites: `src/ovl/st0a/text_80108794.c` |
+| `StgWoodsBossBlk.f44` | `facing` (was `f44`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:204); sites: `src/ovl/st0a/text_80108794.c` |
+| `StgRecF440.f440` | `flags` (was `f440`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:78); sites: `src/ovl/st0a/text_8010F1F0.c`, `src/ovl/st0a/text_80113D90.c`, `src/ovl/st0a/text_80114268.c` |
+| `StgWoodsBossBlk.f46` | `point_hp` (was `f46`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:205); sites: `src/ovl/st0a/text_80108794.c` |
+| `StgRecF440.f482` | `turn` (was `f482`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:79); sites: `src/ovl/st0a/text_8010F1F0.c`, `src/ovl/st0a/text_80113D90.c`, `src/ovl/st0a/text_80114268.c` |
+| `StgRecF440.f484` | `facing` (was `f484`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:80); sites: `src/ovl/st0a/text_8010F1F0.c`, `src/ovl/st0a/text_80113D90.c`, `src/ovl/st0a/text_80114268.c` |
+| `StgWoodsBossBlk.f6` | `defeat_step` (was `f6`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:199); sites: `src/ovl/st0a/text_80108794.c` |
+| `St0aTail35C.f8` | `bomb_lo` (was `f8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:99); sites: `src/ovl/st0a/text_80103168.c` |
+| `StgWoodsBossBlk.f80` | `part_a` (was `f80`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:206); sites: `src/ovl/st0a/text_80108794.c` |
+| `StgWoodsBossBlk.f84` | `part_b` (was `f84`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:207); sites: `src/ovl/st0a/text_80108794.c` |
+| `StgWoodsBossBlk.f90` | `point_hits` (was `f90`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:208); sites: `src/ovl/st0a/text_80108794.c` |
+| `St0aTail35C.fA` | `bomb_hi` (was `fA`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:100); sites: `src/ovl/st0a/text_80103168.c` |
+| `StgWoodsBossBlk.fA` | `flinch_damage` (was `fA`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:200); sites: `src/ovl/st0a/text_80108794.c` |
+| `St0aRecView.fA4` | `steer_dir` (was `fA4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:258); sites: `src/ovl/st0a/text_8010F1F0.c` |
+| `StgSparkTab.fC` | `tick` (was `fC`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:138); sites: `src/ovl/st0a/text_80108794.c` |
+| `StgWoodsBossBlk.fE8` | `emitters` (was `fE8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:209); sites: `src/ovl/st0a/text_80108794.c` |
+| `StgWoodsBossBlk.fF0` | `hum_frames` (was `fF0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:210); sites: `src/ovl/st0a/text_80108794.c` |
+| `StgWoodsBossBlk.fF2` | `hp_message_flags` (was `fF2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:211); sites: `src/ovl/st0a/text_80108794.c` |
+| `StgWoodsBossBlk.fF4` | `point_hp_max` (was `fF4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:212); sites: `src/ovl/st0a/text_80108794.c` |
+| `StgWoodsBossBlk.fF6` | `blink` (was `fF6`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:213); sites: `src/ovl/st0a/text_80108794.c` |
+| `StgWoodsBossBlk.fF8` | `hp_shown` (was `fF8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 0a (st0a:214); sites: `src/ovl/st0a/text_80108794.c` |

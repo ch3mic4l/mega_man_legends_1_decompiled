@@ -128,7 +128,7 @@ void Pool_defer_classE0_free(u8 *rec);
 extern u8 St0a_cd_09_scene_replacement_spawn_records[];
 typedef struct {
     u8 pad0[0x6];
-    u8 f06;         /* 0x06 */
+    u8 cue_step;         /* 0x06 */
 } StgRecF06;
 STATIC_ASSERT(sizeof(StgRecF06) == 0x7, stgrecf06_size);
 typedef struct {
@@ -279,7 +279,7 @@ typedef struct {
     u8 pad0[0x4];
     u8 level[6];        /* 0x04: group i's level (its entry count is level >> 3; it rises to 0x40, drops to 7 when off) */
     u8 padA[0x2];
-    s32 fC;             /* 0x0C: a call counter */
+    s32 tick;             /* 0x0C: a call counter */
     u8 pad10[0x4];
     StgSpark grp[6][8]; /* 0x14 */
 } StgSparkTab;
@@ -411,7 +411,7 @@ void Stg_spark_groups_step_six_always(StgRec *r, s32 *tbl) { /* the table's type
             ((StgSparkTab *)tbl)->level[i]++;
         }
     }
-    ((StgSparkTab *)tbl)->fC++;
+    ((StgSparkTab *)tbl)->tick++;
 }
 
 extern u32 St0a_spark_motion_handlers[];
@@ -576,7 +576,7 @@ void Stg_spark_step_slow_rise(StgRec *rec, StgSpark *spark) {
         spark->life = spark->life - 1; /* written out: `life--` keeps the value in a register instead of reloading it for the test */
         spark->fC = spark->fC - 1;
         if (spark->life == 0) {
-            if (((StgSparkTab *)rec)->fC >= 0x12D) { /* rec is the group table (St0a_spark_motion_handlers are called with it) */
+            if (((StgSparkTab *)rec)->tick >= 0x12D) { /* rec is the group table (St0a_spark_motion_handlers are called with it) */
                 spark->phase = 2;
             } else {
                 spark->phase = 0;
@@ -2018,35 +2018,35 @@ void Stg_step_woods_turning_actor(ObjHdr *header) {
  * handlers). Each 8-byte slot after a position (f14, g50, g60, the rows of f90) is the hit word area Nearobj_append_single fills;
  * St0a_woods_boss_obj_call clears its first word each frame. */
 typedef struct {
-    u16 f0;         /* 0x440, flag word */
-    u16 f2;         /* 0x442, a random value (St0a_woods_boss_pick_next_attack reads its low 4 bits) */
-    u16 f4;         /* 0x444, the mode handlers' counter */
-    s16 f6;         /* 0x446, a second counter (Stg_woods_boss_step_defeat) */
+    u16 flags;         /* 0x440, flag word */
+    u16 rand_bits;         /* 0x442, a random value (St0a_woods_boss_pick_next_attack reads its low 4 bits) */
+    u16 mode_timer;         /* 0x444, the mode handlers' counter */
+    s16 defeat_step;         /* 0x446, a second counter (Stg_woods_boss_step_defeat) */
     u8 pad8[0x2];
-    s16 fA;         /* 0x44A */
+    s16 flinch_damage;         /* 0x44A */
     StgPos pos;     /* 0x44C, the saved copy of the position */
-    u32 f14;        /* 0x454, its hit word (Nearobj_append_single) */
+    u32 hit_word;        /* 0x454, its hit word (Nearobj_append_single) */
     u8 pad18[0x28];
-    s16 f40;        /* 0x480, a countdown (lh in every reader) */
-    u16 f42;        /* 0x482, an angle */
-    u16 f44;        /* 0x484, an angle */
-    s16 f46;        /* 0x486 */
+    s16 attack_cooldown;        /* 0x480, a countdown (lh in every reader) */
+    u16 turn;        /* 0x482, an angle */
+    u16 facing;        /* 0x484, an angle */
+    s16 point_hp;        /* 0x486 */
     StgPos g48;     /* 0x488, a point given to Nearobj_append_single */
     u32 g50[2];     /* 0x490, its hit word area (Nearobj_append_single's sixth argument) */
     StgPos g58;     /* 0x498, a point given to Nearobj_append_single */
     u32 g60[2];     /* 0x4A0, its hit word area (Nearobj_append_single's sixth argument) */
     StgPos pos68;   /* 0x4A8, a working copy of the position (its w halfword also holds a turn rate) */
     StgPos32 fix70; /* 0x4B0, its fixed-point form */
-    u32 f80;        /* 0x4C0, the address of a bound object (a record of the Pool_defer_class60_free pool) */
-    u32 f84;        /* 0x4C4, the address of a second bound object */
+    u32 part_a;        /* 0x4C0, the address of a bound object (a record of the Pool_defer_class60_free pool) */
+    u32 part_b;        /* 0x4C4, the address of a second bound object */
     u8 pad88[0x8];
-    u8 f90[0x58];   /* 0x4D0, six 16-byte rows given to Nearobj_append_single (the last one ends at fE8) */
-    u32 fE8[2];     /* 0x528, two child records (told to end with byte +0xA = 2) */
-    s16 fF0;        /* 0x530 */
-    u16 fF2;        /* 0x532, the HP-gauge flags */
-    s16 fF4;        /* 0x534 */
-    s16 fF6;        /* 0x536, the blink counter */
-    s16 fF8;        /* 0x538 */
+    u8 point_hits[0x58];   /* 0x4D0, six 16-byte rows given to Nearobj_append_single (the last one ends at fE8) */
+    u32 emitters[2];     /* 0x528, two child records (told to end with byte +0xA = 2) */
+    s16 hum_frames;        /* 0x530 */
+    u16 hp_message_flags;        /* 0x532, the HP-gauge flags */
+    s16 point_hp_max;        /* 0x534 */
+    s16 blink;        /* 0x536, the blink counter */
+    s16 hp_shown;        /* 0x538 */
     u8 padFA[0x2];
 } StgWoodsBossBlk;
 PS1_LAYOUT(StgWoodsBossBlk, 0xFC);
@@ -2064,7 +2064,7 @@ void St0a_woods_boss_obj_call(ObjHdr *h) {
     PS1_FN(StgFn, St0a_woods_boss_handlers[rec->f08])(rec);
     i = 5;
     p = (u8 *)rec + 0x490; /* PS1-layout: g50, then stepped down over the rows of f90 */
-    blk->f14 = 0;
+    blk->hit_word = 0;
     *(u32 *)p = 0; /* PS1-layout */
     blk->g60[0] = 0;
     do {
@@ -2106,22 +2106,22 @@ void St0a_woods_boss_init(StgRec *rec) {
     rec->rot_z = 0;
     STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
     STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
-    blk->f0 = 0x180C; /* through blk like the rest of the block (rec->f440 changes the base register) */
-    blk->fF2 = 0;
-    STG_SET_HALF_PAIR(blk->f4, blk->f6, 0, 0); /* one sw clears both */
+    blk->flags = 0x180C; /* through blk like the rest of the block (rec->f440 changes the base register) */
+    blk->hp_message_flags = 0;
+    STG_SET_HALF_PAIR(blk->mode_timer, blk->defeat_step, 0, 0); /* one sw clears both */
     *(u32 *)((u8 *)blk + 0x8) = 0; /* PS1-layout: pad8 and fA (pad8 has no reader) */
-    blk->f14 = 0;
+    blk->hit_word = 0;
     *(u32 *)((u8 *)blk + 0x18) = 0; /* PS1-layout: pad18 (no reader) */
     blk->g50[0] = 0; /* the hit word areas (Nearobj_append_single fills them) */
     blk->g50[1] = 0;
     blk->g60[0] = 0;
     blk->g60[1] = 0;
-    blk->f80 = 0;
-    blk->f84 = 0;
-    blk->f40 = 0;
-    blk->fF6 = 0;
+    blk->part_a = 0;
+    blk->part_b = 0;
+    blk->attack_cooldown = 0;
+    blk->blink = 0;
     for (i = 1; i >= 0; i--) {
-        blk->fE8[i] = 0;
+        blk->emitters[i] = 0;
     }
     for (i = 0; i < 6; i++) {
         slot = (u8 *)blk + i * 0x10; /* PS1-layout: the rows of f90 */
@@ -2129,20 +2129,20 @@ void St0a_woods_boss_init(StgRec *rec) {
         *(u32 *)(slot + 0x94) = 0; /* PS1-layout */
     }
     Chase_init((u8 *)blk + 0x24, 0, -0x320); /* PS1-layout: an owner extent (pad18) */
-    blk->f42 = 0xC00;
-    blk->f44 = (rec->f56 + 0xC00) & 0xFFF;
+    blk->turn = 0xC00;
+    blk->facing = (rec->f56 + 0xC00) & 0xFFF;
     /* matching form: the descriptor Stage_class_40_kind_table[f02] is read again for each byte (a cached f02: 12 differing lines, 468 -> 452 B) */
     shade = (u32)PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[0xE] << 5; /* PS1-layout: entry of the table, byte +0xE */
-    blk->fF0 = 0;
-    blk->fF4 = shade;
-    blk->f46 = shade;
+    blk->hum_frames = 0;
+    blk->point_hp_max = shade;
+    blk->point_hp = shade;
     base_shade = (u32)PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[8] << 5; /* PS1-layout: entry of the table, byte +8 */
     rec->f6E = base_shade;
     rec->f78 = 0;
     rec->f10 = 0;
     rec->fB0 = base_shade;
     rec->fB2 = base_shade;
-    blk->fF8 = rec->f6E;
+    blk->hp_shown = rec->f6E;
     rec->f08 = 1;
     rec->f09 = 0;
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0); /* one sh clears both */
@@ -2207,32 +2207,32 @@ void Stg_woods_boss_step(StgRec *record) {
         slot -= 1;
         slot_addr -= 8;
     } while (slot >= 0);
-    boss->f2 = rand();
+    boss->rand_bits = rand();
     Hud_life_gauge_blink_once();
-    if (boss->f0 & 0x400) {
+    if (boss->flags & 0x400) {
         return_damage = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + record->f02 * 4))[0xB]; /* PS1-layout: entry of the table, byte +0xB */
         if (record->f6E - return_damage > 0) { /* the field is read again for the store: a local copy of it takes other registers */
             record->f6E -= return_damage;
-            boss->f0 &= 0xFBFF;
+            boss->flags &= 0xFBFF;
         } else {
-            hit_word = boss->f14 | 0x10000000; /* matching form: the OR in two steps keeps the original's load order */
-            boss->f14 = hit_word | return_damage;
+            hit_word = boss->hit_word | 0x10000000; /* matching form: the OR in two steps keeps the original's load order */
+            boss->hit_word = hit_word | return_damage;
         }
     }
-    if (boss->f0 & 0x4000) {
+    if (boss->flags & 0x4000) {
         other_damage = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + record->f02 * 4))[0xF]; /* PS1-layout: entry of the table, byte +0xF */
         if (record->f6E - other_damage > 0) {
             record->f6E -= other_damage;
-            boss->f0 &= 0xBFFF;
+            boss->flags &= 0xBFFF;
         } else {
-            hit_word = boss->f14 | 0x10000000; /* matching form, as above */
-            boss->f14 = hit_word | other_damage;
+            hit_word = boss->hit_word | 0x10000000; /* matching form, as above */
+            boss->hit_word = hit_word | other_damage;
         }
     }
-    if (boss->f0 & 0x1000) {
+    if (boss->flags & 0x1000) {
         St0a_apply_woods_boss_damage(record);
     }
-    if (boss->f0 & 4) {
+    if (boss->flags & 4) {
         St0a_woods_boss_damage_take(record);
     }
     /* NEEDED (formlint): f09 read here and by the switch below; cached, 50 differing lines, size 2684 -> 2672 B. */
@@ -2243,7 +2243,7 @@ void Stg_woods_boss_step(StgRec *record) {
     }
     record->pos.y = ground_y;
     record->f20 = (u32)(s32)ground_y << 0x10;
-    if (boss->f0 & 1) {
+    if (boss->flags & 1) {
         switch (record->f09) {
         case 0:
         case 6:
@@ -2253,7 +2253,7 @@ void Stg_woods_boss_step(StgRec *record) {
             if (record->f0F & 4) {
                 record->f0F &= 0xFB;
                 record->f09 = 5;
-                boss->f0 |= 0x100;
+                boss->flags |= 0x100;
                 break;
             }
             /* fall through */
@@ -2261,12 +2261,12 @@ void Stg_woods_boss_step(StgRec *record) {
         case 5:
         case 10:
             /* the call and the store of 6 are written in each failing arm, as in the original (one shared tail changes the code) */
-            if (!(boss->f0 & 0x100)) {
+            if (!(boss->flags & 0x100)) {
                 St0a_woods_boss_update_turn_from_player((StgRecF440 *)record);
                 record->f09 = 6;
                 break;
             }
-            boss->f0 &= 0xFEFF;
+            boss->flags &= 0xFEFF;
             if (player->carry == 0) {
                 St0a_woods_boss_update_turn_from_player((StgRecF440 *)record);
                 record->f09 = 6;
@@ -2285,52 +2285,52 @@ void Stg_woods_boss_step(StgRec *record) {
             break;
         }
         STG_SET_BYTE_PAIR(record->state, record->f0B, 0, 0);
-        boss->f0 &= 0xFFFE;
+        boss->flags &= 0xFFFE;
     }
-    if (boss->f40 != 0) {
-        boss->f40 -= 1;
+    if (boss->attack_cooldown != 0) {
+        boss->attack_cooldown -= 1;
     }
-    if (boss->fA != 0) {
-        boss->fA -= 1;
+    if (boss->flinch_damage != 0) {
+        boss->flinch_damage -= 1;
     }
     if (record->prev_anim_id != (u8)record->anim_id) {
         Actor_anim_select_no_yaw_pose((u8 *)record, (u8)record->anim_id, 0);
     } else {
         Actor_anim_step_pose(record);
     }
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x182)) = boss->f42;
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x182)) = boss->turn;
     Actor_pose_build_yaw((u8 *)record);
-    if (boss->f80 != 0) {
+    if (boss->part_a != 0) {
         St0a_woods_boss_place_child_by_matrix(record, 3);
     }
-    if (boss->f84 != 0) {
+    if (boss->part_b != 0) {
         St0a_woods_boss_place_child_by_matrix(record, 8);
     }
-    if (boss->fF2 & 1) {
-        if (boss->fF0 == 0) {
+    if (boss->hp_message_flags & 1) {
+        if (boss->hum_frames == 0) {
             Sound_queue_command_at(0xF3, &record->pos);
         }
-        boss->fF0 += 1;
-        if (boss->fF0 >= 0x1F) {
-            boss->fF0 = 1;
+        boss->hum_frames += 1;
+        if (boss->hum_frames >= 0x1F) {
+            boss->hum_frames = 1;
             Sound_queue_command_at(0xF4, &record->pos);
         }
     } else {
-        boss->fF0 = 0;
+        boss->hum_frames = 0;
     }
-    boss->fF2 &= 0xFFFE;
+    boss->hp_message_flags &= 0xFFFE;
     /* the (u16) casts keep the unsigned halfword loads of the original */
     record->vel_x = ((u32)(u16)record->pos.x - (u16)((StgMove *)record)->pos2.x) << 4;
     record->vel_y = ((u32)(u16)record->pos.y - (u16)((StgMove *)record)->pos2.y) << 4;
     record->vel_z = ((u32)(u16)record->pos.z - (u16)((StgMove *)record)->pos2.z) << 4;
-    if (!(boss->f0 & 0x200)) {
+    if (!(boss->flags & 0x200)) {
         if (record->f00 & 2) {
             Shadow_queue_actor((u8 *)record, 0x200, 0x200, 1);
             Hit_queue_test((u8 *)record, 1, 0, PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + record->f02 * 4))[0xC] | 0x01000000); /* PS1-layout: entry of the table, byte +0xC */
         }
-        if (!(boss->f0 & 0x200)) {
+        if (!(boss->flags & 0x200)) {
             if (record->f00 & 1) {
-                if (boss->f0 & 2) {
+                if (boss->flags & 2) {
                     boss->pos = record->pos;
                     boss->fix70.x = (u32)boss->pos.x << 0x10;
                     boss->fix70.y = (u32)boss->pos.y << 0x10;
@@ -2338,19 +2338,19 @@ void Stg_woods_boss_step(StgRec *record) {
                     Position_add_rotated_offset((s16 *)&boss->pos, (s32 *)&boss->fix70, record->f56, 0xD00, -0x3200, 0);
                     Nearobj_append_single((u8 *)&boss->pos, 0x20, 0, 0x8000, record->f01, (u8 *)boss + 0x14 /* PS1-layout */, 0x04080000, 0, 0x80);
                 }
-                if (boss->f0 & 0x800) {
+                if (boss->flags & 0x800) {
                     for (slot = 0; slot < 6; slot++) {
                         boss->pos = record->pos;
                         boss->fix70.x = (u32)boss->pos.x << 0x10;
                         boss->fix70.y = (u32)boss->pos.y << 0x10;
                         boss->fix70.z = (u32)boss->pos.z << 0x10;
-                        Position_add_rotated_offset((s16 *)&boss->pos, (s32 *)&boss->fix70, (record->f56 + boss->f42) & 0xFFF, St0a_woods_boss_near_point_offsets[slot].vx * 0x10, St0a_woods_boss_near_point_offsets[slot].vy * 0x10, St0a_woods_boss_near_point_offsets[slot].vz * 0x10);
+                        Position_add_rotated_offset((s16 *)&boss->pos, (s32 *)&boss->fix70, (record->f56 + boss->turn) & 0xFFF, St0a_woods_boss_near_point_offsets[slot].vx * 0x10, St0a_woods_boss_near_point_offsets[slot].vy * 0x10, St0a_woods_boss_near_point_offsets[slot].vz * 0x10);
                         Nearobj_append_single((u8 *)&boss->pos, 0x40, 0, 0x8000, record->f01, PS1_P(u8, slot * 0x10 + PS1_A(boss) + 0x90) /* PS1-layout: the slot i of 16 bytes from 0x4D0 */, PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + record->f02 * 4))[0xD] /* PS1-layout: descriptor byte +0xD */ | 0x04080000, 0, 0x80);
-                        if (!(boss->f0 & 0x1000) && slot < 2) {
-                            if (boss->f0 & 0x8000) {
+                        if (!(boss->flags & 0x1000) && slot < 2) {
+                            if (boss->flags & 0x8000) {
                                 StgFx *effect;
 
-                                boss->f0 &= 0x7FFF;
+                                boss->flags &= 0x7FFF;
                                 effect = (StgFx *)Pool_take_small_effect();
                                 if (effect != NULL) {
                                     effect->kind = 5;
@@ -2361,55 +2361,55 @@ void Stg_woods_boss_step(StgRec *record) {
                                     effect->f38 = boss->pos;
                                 }
                             }
-                            PS1_P(StgFx, boss->fE8[slot])->f1C = boss->pos.x;
-                            PS1_P(StgFx, boss->fE8[slot])->f1E = boss->pos.y;
-                            PS1_P(StgFx, boss->fE8[slot])->f20 = boss->pos.z;
+                            PS1_P(StgFx, boss->emitters[slot])->f1C = boss->pos.x;
+                            PS1_P(StgFx, boss->emitters[slot])->f1E = boss->pos.y;
+                            PS1_P(StgFx, boss->emitters[slot])->f20 = boss->pos.z;
                         }
                     }
                 }
-                if (boss->f0 & 0x20) {
+                if (boss->flags & 0x20) {
                     boss->g58 = *(StgPos *)&record->f180[8]; /* PS1-layout: 0x1C0 */
                     Nearobj_append_single((u8 *)&boss->g58, 0x100, 0, 0x8000, record->f01, (u8 *)&boss->g60, PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + record->f02 * 4))[0xA] /* PS1-layout: descriptor byte +0xA */ | 0x04000000, 0, 0x80);
                 }
-                if (boss->f0 & 0x40) {
+                if (boss->flags & 0x40) {
                     boss->g48 = *(StgPos *)&record->f180[3]; /* PS1-layout: 0x198 */
                     Nearobj_append_single((u8 *)&boss->g48, 0x100, 0, 0x8000, record->f01, (u8 *)&boss->g50, PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + record->f02 * 4))[0xA] /* PS1-layout: descriptor byte +0xA */ | 0x04000000, 0, 0x80);
                 }
             }
-            if (!(boss->f0 & 0x200) && (s32)D_80098A58 >= 0) {
-                if (!(boss->fF2 & 0x40)) {
+            if (!(boss->flags & 0x200) && (s32)D_80098A58 >= 0) {
+                if (!(boss->hp_message_flags & 0x40)) {
                     s16 q = record->fB0; /* matching form: a halfword copy; an s32 local changes 14 listing lines and shrinks the function by four bytes */
-                    if (boss->fF8 < q / 4) {
-                        boss->fF2 |= 0x70;
+                    if (boss->hp_shown < q / 4) {
+                        boss->hp_message_flags |= 0x70;
                         Moji_start_stage_message(4, 6);
                     }
                 }
-                if (!(boss->fF2 & 0x20)) {
-                    if (boss->fF8 < record->fB0 / 2) {
-                        boss->fF2 |= 0x30;
+                if (!(boss->hp_message_flags & 0x20)) {
+                    if (boss->hp_shown < record->fB0 / 2) {
+                        boss->hp_message_flags |= 0x30;
                         Moji_start_stage_message(4, 5);
                     }
                 }
-                if (!(boss->fF2 & 0x10)) {
-                    if (record->fB0 != boss->fF8) {
-                        boss->fF2 |= 0x10;
+                if (!(boss->hp_message_flags & 0x10)) {
+                    if (record->fB0 != boss->hp_shown) {
+                        boss->hp_message_flags |= 0x10;
                         Moji_start_stage_message(4, 4);
                     }
                 }
-                if (!(boss->fF2 & 8)) {
-                    if (boss->f46 < boss->fF4 / 4) {
-                        boss->fF2 |= 0xE;
+                if (!(boss->hp_message_flags & 8)) {
+                    if (boss->point_hp < boss->point_hp_max / 4) {
+                        boss->hp_message_flags |= 0xE;
                         Moji_start_stage_message(4, 3);
                     }
                 }
-                if (!(boss->fF2 & 4)) {
-                    if (boss->f46 < boss->fF4 / 2) {
-                        boss->fF2 |= 6;
+                if (!(boss->hp_message_flags & 4)) {
+                    if (boss->point_hp < boss->point_hp_max / 2) {
+                        boss->hp_message_flags |= 6;
                         Moji_start_stage_message(4, 2);
                     }
                 }
-                if (!(boss->fF2 & 2) && boss->fF4 != boss->f46) {
-                    boss->fF2 |= 2;
+                if (!(boss->hp_message_flags & 2) && boss->point_hp_max != boss->point_hp) {
+                    boss->hp_message_flags |= 2;
                     Moji_start_stage_message(4, 1);
                 }
             }
@@ -2425,15 +2425,15 @@ void St0a_woods_boss_release(StgRec *rec) {
     s32 i;
 
     for (i = 0; i < 2; i++) {
-        if (links->fE8[i] != 0) {
-            *PS1_P(u8, links->fE8[i] + 0xA) = 2;
+        if (links->emitters[i] != 0) {
+            *PS1_P(u8, links->emitters[i] + 0xA) = 2;
         }
     }
-    if (links->f80 != 0) {
-        Pool_defer_class60_free(PS1_P(u8, links->f80));
+    if (links->part_a != 0) {
+        Pool_defer_class60_free(PS1_P(u8, links->part_a));
     }
-    if (links->f84 != 0) {
-        Pool_defer_class60_free(PS1_P(u8, links->f84));
+    if (links->part_b != 0) {
+        Pool_defer_class60_free(PS1_P(u8, links->part_b));
     }
     Pool_defer_class40_free((u8 *)rec);
 }
@@ -2460,23 +2460,23 @@ void Stg_woods_boss_choose_attack(StgRec *rec) {
     case 0:
         rec->state++;
         rec->anim_id = 0;
-        r->f4 = 0x3C;
+        r->mode_timer = 0x3C;
         /* fall through */
     case 1:
         if ((pl->carry != 0) && (pl->carry_addr == (s32)PS1_A(rec))) {
-            cnt = r->f4 - 1;
-            r->f4 = cnt;
+            cnt = r->mode_timer - 1;
+            r->mode_timer = cnt;
             if ((s16)cnt >= 0) {
                 return;
             }
             rec->f0D = St0a_woods_boss_pick_next_attack(rec, (u8 *)pl);
         } else {
-            cnt = r->f4 - 1;
-            r->f4 = cnt;
+            cnt = r->mode_timer - 1;
+            r->mode_timer = cnt;
             if ((s16)cnt < 0) {
                 rec->f0D = St0a_woods_boss_pick_next_attack(rec, (u8 *)pl);
             } else {
-                if ((s16)r->f40 != 0) {
+                if ((s16)r->attack_cooldown != 0) {
                     return;
                 }
                 height = &((PL_WORK *)Player_work)->pos.y;
@@ -2499,8 +2499,8 @@ void Stg_woods_boss_choose_attack(StgRec *rec) {
                 }
             }
         }
-        r->f44 = (rec->f56 + r->f42) & 0xFFF;
-        r->f0 |= 1;
+        r->facing = (rec->f56 + r->turn) & 0xFFF;
+        r->flags |= 1;
         break;
     }
 }
@@ -2526,7 +2526,7 @@ void Stg_woods_boss_step_spawn_attack(StgRec *rec) {
     case 1: {
         s32 turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x10); /* block-scope local: it lands in v0 as the original has it */
         rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
-        r->f42 = (r->f42 - turn) & 0xFFF;
+        r->turn = (r->turn - turn) & 0xFFF;
         if (rec->fA7 < 0) {
             rec->anim_id = 3;
             rec->state++;
@@ -2537,36 +2537,36 @@ void Stg_woods_boss_step_spawn_attack(StgRec *rec) {
     case 2: {
         s32 turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x10); /* block-scope local: it lands in v0 as the original has it */
         rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
-        r->f42 = (r->f42 - turn) & 0xFFF;
-        if (r->f80 == 0) {
+        r->turn = (r->turn - turn) & 0xFFF;
+        if (r->part_a == 0) {
             rec->anim_id = 4;
             rec->state += 2;
             return;
         }
-        obj = PS1_P(u8, r->f80);
+        obj = PS1_P(u8, r->part_a);
         if (((StgRec *)obj)->f0C != 0) {
             rec->anim_id = 4;
             rec->state++;
-            r->f4 = 0xE;
+            r->mode_timer = 0xE;
         }
         return;
     }
     case 3:
-        cnt = r->f4 - 1;
-        r->f4 = cnt;
+        cnt = r->mode_timer - 1;
+        r->mode_timer = cnt;
         if (((u32)cnt << 0x10) == 0) { /* matching form: the shift-compare of the halfword, not an andi 0xFFFF */
             rec->state++;
-            obj = PS1_P(u8, r->f80);
+            obj = PS1_P(u8, r->part_a);
             flags = obj[0xC]; /* PS1-layout; matching form: an int local keeps the subtract as addiu -0x80 (a byte op compiles to +0x80) */
             flags -= 0x80;
             obj[0xC] = flags; /* PS1-layout */
-            r->f80 = 0;
+            r->part_a = 0;
         }
         return;
     case 4:
         if (rec->fA7 < 0) {
-            r->f40 = 0x78;
-            r->f0 |= 1;
+            r->attack_cooldown = 0x78;
+            r->flags |= 1;
         }
         return;
     }
@@ -2597,61 +2597,61 @@ void Stg_woods_boss_step_orbit(StgRec *rec) {
     ((StgMove *)rec)->fix = r->fix70; /* a struct copy: the four-local form (w0..w3) lets the later halfword loads move up between the stores */
     ang += (u16)rec->f66; /* the casts give lhu; without them the loads become lh (1 line each) */
     ang -= (u16)rec->f56;
-    r->f42 = ang & 0xFFF;
-    r->fF2 |= 1;
+    r->turn = ang & 0xFFF;
+    r->hp_message_flags |= 1;
     switch (rec->state) {
     case 0:
         rec->anim_id = 5;
         rec->state++;
-        r->f4 = 7;
-        r->f0 = (r->f0 | 0x20) & 0xFFBF;
+        r->mode_timer = 7;
+        r->flags = (r->flags | 0x20) & 0xFFBF;
         Sound_queue_command_at(0xFC, &rec->pos);
         break;
     case 1:
-        cnt = r->f4 - 1;
-        r->f4 = cnt;
+        cnt = r->mode_timer - 1;
+        r->mode_timer = cnt;
         if ((s16)cnt == 0) {
             rec->state++;
-            r->f4 = 0xE;
+            r->mode_timer = 0xE;
         }
         break;
     case 2:
-        cnt = r->f4 - 1;
-        r->f4 = cnt;
+        cnt = r->mode_timer - 1;
+        r->mode_timer = cnt;
         if ((s16)cnt == 0) {
             rec->state++;
-            r->f4 = 0x10;
-            r->f0 = (r->f0 | 0x40) & 0xFFDF;
+            r->mode_timer = 0x10;
+            r->flags = (r->flags | 0x40) & 0xFFDF;
             Sound_queue_command_at(0xFC, &rec->pos);
         }
         rec->f56 = (rec->f56 + 0x1E) & 0xFFF;
-        r->f42 = (r->f42 - 0x1E) & 0xFFF;
+        r->turn = (r->turn - 0x1E) & 0xFFF;
         break;
     case 3:
-        cnt = r->f4 - 1;
-        r->f4 = cnt;
+        cnt = r->mode_timer - 1;
+        r->mode_timer = cnt;
         if ((s16)cnt == 0) {
             rec->f56 -= 2;
-            r->f42 += 2;
+            r->turn += 2;
             rec->state++;
-            r->f4 = 0xA;
+            r->mode_timer = 0xA;
         }
         rec->f56 = (rec->f56 - 0x35) & 0xFFF;
-        r->f42 = (r->f42 + 0x35) & 0xFFF;
+        r->turn = (r->turn + 0x35) & 0xFFF;
         break;
     case 4:
-        cnt = r->f4 - 1;
-        r->f4 = cnt;
+        cnt = r->mode_timer - 1;
+        r->mode_timer = cnt;
         if ((s16)cnt == 0) {
             rec->state++;
         }
         rec->f56 = (rec->f56 + 0x2B) & 0xFFF;
-        r->f42 = (r->f42 - 0x2B) & 0xFFF;
+        r->turn = (r->turn - 0x2B) & 0xFFF;
         break;
     case 5:
         if (rec->fA7 < 0) {
-            r->f40 = 0x5A;
-            r->f0 = (r->f0 & 0xFF9F) | 1;
+            r->attack_cooldown = 0x5A;
+            r->flags = (r->flags & 0xFF9F) | 1;
         }
         break;
     }
@@ -2678,41 +2678,41 @@ void Stg_woods_boss_step_single_attack(StgRec *rec) {
     case 0:
         rec->anim_id = 0;
         rec->state++;
-        r->f4 = 0xF;
+        r->mode_timer = 0xF;
         r->pos68.w = (u32)ABS(Bearing_step_yaw((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, 0x200)) >> 4; /* the halfword at 0x4AE; ABS calls Bearing_step_yaw twice, as the original does */
-        r->f0 |= 0x2000;
+        r->flags |= 0x2000;
         break;
     case 1:
-        cnt = r->f4 - 1;
-        r->f4 = cnt;
+        cnt = r->mode_timer - 1;
+        r->mode_timer = cnt;
         if ((s16)cnt < 0) {
             rec->state++;
-            r->f4 = 0xB;
-            r->f0 |= 2;
+            r->mode_timer = 0xB;
+            r->flags |= 2;
         }
         if ((pl->carry == 0) || (pl->carry_addr != (s32)PS1_A(rec))) {
             turn = Bearing_step_yaw((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, r->pos68.w);
             rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
-            r->f42 = (r->f42 - turn) & 0xFFF;
+            r->turn = (r->turn - turn) & 0xFFF;
             return;
         }
         rec->state++;
-        r->f4 = 0xB;
-        r->f0 |= 2;
+        r->mode_timer = 0xB;
+        r->flags |= 2;
         Sound_queue_command_at(0xF7, &rec->pos);
         return;
     case 2:
-        cnt = r->f4 - 1;
-        r->f4 = cnt;
+        cnt = r->mode_timer - 1;
+        r->mode_timer = cnt;
         if ((s16)cnt < 0) {
             rec->state++;
-            r->f4 = 0xA;
+            r->mode_timer = 0xA;
         }
         St0a_shift_woods_model_parts(rec, 0);
         return;
     case 3:
-        cnt = r->f4 - 1;
-        r->f4 = cnt;
+        cnt = r->mode_timer - 1;
+        r->mode_timer = cnt;
         if ((s16)cnt < 0) {
             obj = (StgRec *)Pool_take_class20_actor();
             if (obj != NULL) {
@@ -2731,40 +2731,40 @@ void Stg_woods_boss_step_single_attack(StgRec *rec) {
             }
             rec->state++;
             if (pl->carry == 0) {
-                r->f4 = 0x69;
+                r->mode_timer = 0x69;
                 return;
             }
-            r->f4 = 0x2D;
+            r->mode_timer = 0x2D;
         }
         break;
     case 4:
         if (rec->f0F & 2) {
-            cnt = r->f4 - 1;
-            r->f4 = cnt;
+            cnt = r->mode_timer - 1;
+            r->mode_timer = cnt;
             if ((s16)cnt < 0) {
                 rec->state++;
-                r->f4 = 0xB;
+                r->mode_timer = 0xB;
                 Sound_queue_command_at(0xF8, &rec->pos);
                 return;
             }
         }
         break;
     case 5:
-        cnt = r->f4 - 1;
-        r->f4 = cnt;
+        cnt = r->mode_timer - 1;
+        r->mode_timer = cnt;
         if ((s16)cnt < 0) {
             rec->state++;
             rec->f0F &= 0xFD;
-            r->f4 = 0xF;
-            r->f0 &= 0xFFFD;
+            r->mode_timer = 0xF;
+            r->flags &= 0xFFFD;
         }
         St0a_shift_woods_model_parts(rec, 1);
         return;
     case 6:
-        cnt = r->f4 - 1;
-        r->f4 = cnt;
+        cnt = r->mode_timer - 1;
+        r->mode_timer = cnt;
         if ((s16)cnt < 0) {
-            r->f0 = (r->f0 | 1) & 0xDFFF;
+            r->flags = (r->flags | 1) & 0xDFFF;
         }
         break;
     }
@@ -2785,41 +2785,41 @@ void Stg_woods_boss_step_spread_attack(StgRec *record) {
     case 0:
         record->anim_id = 0;
         record->state++;
-        boss->f4 = 0xF;
+        boss->mode_timer = 0xF;
         boss->pos68.w = (u32)ABS(Bearing_step_yaw((SVECTOR *)&player->pos, (SVECTOR *)&record->pos, record->f56, 0x200)) >> 4;
-        boss->f0 |= 0x2000;
+        boss->flags |= 0x2000;
         break;
     case 1:
-        frames_left = boss->f4 - 1;
-        boss->f4 = frames_left;
+        frames_left = boss->mode_timer - 1;
+        boss->mode_timer = frames_left;
         if ((s16)frames_left < 0) {
             record->state++;
-            boss->f4 = 0xB;
-            boss->f0 |= 2;
+            boss->mode_timer = 0xB;
+            boss->flags |= 2;
         }
         if ((player->carry == 0) || (player->carry_addr != (s32)PS1_A(record))) {
             yaw_step = Bearing_step_yaw((SVECTOR *)&player->pos, (SVECTOR *)&record->pos, record->f56, boss->pos68.w);
             record->f56 = ((u16)record->f56 + yaw_step) & 0xFFF;
-            boss->f42 = (boss->f42 - yaw_step) & 0xFFF;
+            boss->turn = (boss->turn - yaw_step) & 0xFFF;
             return;
         }
         record->state++;
-        boss->f4 = 0xB;
-        boss->f0 |= 2;
+        boss->mode_timer = 0xB;
+        boss->flags |= 2;
         Sound_queue_command_at(0xF7, &record->pos);
         return;
     case 2:
-        frames_left = boss->f4 - 1;
-        boss->f4 = frames_left;
+        frames_left = boss->mode_timer - 1;
+        boss->mode_timer = frames_left;
         if ((s16)frames_left < 0) {
             record->state++;
-            boss->f4 = 0xA;
+            boss->mode_timer = 0xA;
         }
         St0a_shift_woods_model_parts(record, 0);
         return;
     case 3:
-        frames_left = boss->f4 - 1;
-        boss->f4 = frames_left;
+        frames_left = boss->mode_timer - 1;
+        boss->mode_timer = frames_left;
         shot_index = 0;
         if ((s16)frames_left < 0) {
             do {
@@ -2841,38 +2841,38 @@ void Stg_woods_boss_step_spread_attack(StgRec *record) {
             } while (shot_index < 4);
             record->state++;
             if (player->carry == 0) {
-                boss->f4 = 0x69;
+                boss->mode_timer = 0x69;
                 return;
             }
-            boss->f4 = 0x2D;
+            boss->mode_timer = 0x2D;
             return;
         }
         break;
     case 4:
-        frames_left = boss->f4 - 1;
-        boss->f4 = frames_left;
+        frames_left = boss->mode_timer - 1;
+        boss->mode_timer = frames_left;
         if ((s16)frames_left < 0) {
             record->state++;
-            boss->f4 = 0xB;
+            boss->mode_timer = 0xB;
             Sound_queue_command_at(0xF8, &record->pos);
             return;
         }
         break;
     case 5:
-        frames_left = boss->f4 - 1;
-        boss->f4 = frames_left;
+        frames_left = boss->mode_timer - 1;
+        boss->mode_timer = frames_left;
         if ((s16)frames_left < 0) {
             record->state++;
-            boss->f4 = 0xF;
-            boss->f0 &= 0xFFFD;
+            boss->mode_timer = 0xF;
+            boss->flags &= 0xFFFD;
         }
         St0a_shift_woods_model_parts(record, 1);
         return;
     case 6:
-        frames_left = boss->f4 - 1;
-        boss->f4 = frames_left;
+        frames_left = boss->mode_timer - 1;
+        boss->mode_timer = frames_left;
         if ((s16)frames_left < 0) {
-            boss->f0 = (boss->f0 | 1) & 0xDFFF;
+            boss->flags = (boss->flags | 1) & 0xDFFF;
         }
         break;
     }
@@ -2992,27 +2992,27 @@ void Stg_woods_boss_step_circle(StgRec *rec) {
     case 0:
         rec->state++;
         rec->anim_id = 1;
-        if (r->f0 & 0x80) {
+        if (r->flags & 0x80) {
             rec->f64 = -(u16)rec->f64;
             rec->f66 = -(u16)rec->f66;
         }
-        r->f4 = 0x78;
+        r->mode_timer = 0x78;
         /* fall through */
     case 1:
         r->pos68 = rec->pos;
         r->fix70 = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
-        Position_add_rotated_offset((s16 *)&r->pos68, (s32 *)&r->fix70, (rec->f56 + r->f42) & 0xFFF, 0x800, 0, 0);
+        Position_add_rotated_offset((s16 *)&r->pos68, (s32 *)&r->fix70, (rec->f56 + r->turn) & 0xFFF, 0x800, 0, 0);
         turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&r->pos68, rec->f56, 0x20);
         rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
-        r->f42 = (u16)((r->f42 - turn) & 0xFFF);
+        r->turn = (u16)((r->turn - turn) & 0xFFF);
         r->pos68 = St0a_woods_boss_orbit_center[0];
         r->fix70 = St0a_woods_boss_orbit_center_fix[0];
         ang = (u16)rec->f64 + Bearing_between_svec((SVECTOR *)St0a_woods_boss_orbit_center, (SVECTOR *)&rec->pos);
         Position_add_rotated_offset((s16 *)&r->pos68, (s32 *)&r->fix70, ang & 0xFFF, 0x5000, 0, 0);
-        r->fF2 |= 1;
+        r->hp_message_flags |= 1;
         ang += (u16)rec->f66; /* matching form: the sum is built in place in ang, as the original does */
         ang -= (u16)rec->f56;
-        r->f42 = ang & 0xFFF;
+        r->turn = ang & 0xFFF;
         rec->pos = r->pos68;
         w0 = r->fix70.x;
         /* device: carry temp across a store, refused 2026-11-02 */
@@ -3025,19 +3025,19 @@ void Stg_woods_boss_step_circle(StgRec *rec) {
         rec->f24 = w2;
         rec->f28 = w3;
         if ((pl->carry != 0) && (pl->carry_addr == (s32)PS1_A(rec))) {
-            cnt = r->f4 - 1;
-            r->f4 = cnt;
+            cnt = r->mode_timer - 1;
+            r->mode_timer = cnt;
             if ((s16)cnt >= 0) {
                 break;
             }
             rec->f0D = St0a_woods_boss_pick_next_attack(rec, NULL); /* the original passes w3 (a coordinate word) as the unused 2nd argument: never translated */
         } else {
-            cnt = r->f4 - 1;
-            r->f4 = cnt;
+            cnt = r->mode_timer - 1;
+            r->mode_timer = cnt;
             if ((s16)cnt < 0) {
                 rec->f0D = St0a_woods_boss_pick_next_attack(rec, NULL);
             } else {
-                if ((s16)r->f40 != 0) {
+                if ((s16)r->attack_cooldown != 0) {
                     break;
                 }
                 height = &((PL_WORK *)Player_work)->pos.y;
@@ -3060,8 +3060,8 @@ void Stg_woods_boss_step_circle(StgRec *rec) {
                 }
             }
         }
-        r->f44 = (rec->f56 + r->f42) & 0xFFF;
-        r->f0 |= 1;
+        r->facing = (rec->f56 + r->turn) & 0xFFF;
+        r->flags |= 1;
         break;
     }
     if (rec->fA6 != 0) {
@@ -3087,27 +3087,27 @@ void Stg_woods_boss_step_circle(StgRec *rec) {
     case 0:
         rec->state++;
         rec->anim_id = 1;
-        if (r->f0 & 0x80) {
+        if (r->flags & 0x80) {
             rec->f64 = -(u16)rec->f64;
             rec->f66 = -(u16)rec->f66;
         }
-        r->f4 = 0x78;
+        r->mode_timer = 0x78;
         /* fall through */
     case 1:
         r->pos68 = rec->pos;
         r->fix70 = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
-        Position_add_rotated_offset((s16 *)&r->pos68, (s32 *)&r->fix70, (rec->f56 + r->f42) & 0xFFF, 0x800, 0, 0);
+        Position_add_rotated_offset((s16 *)&r->pos68, (s32 *)&r->fix70, (rec->f56 + r->turn) & 0xFFF, 0x800, 0, 0);
         turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)&r->pos68, rec->f56, 0x20);
         rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
-        r->f42 = (u16)((r->f42 - turn) & 0xFFF);
+        r->turn = (u16)((r->turn - turn) & 0xFFF);
         r->pos68 = St0a_woods_boss_orbit_center[0];
         r->fix70 = St0a_woods_boss_orbit_center_fix[0];
         ang = (u16)rec->f64 + Bearing_between_svec((SVECTOR *)St0a_woods_boss_orbit_center, (SVECTOR *)&rec->pos);
         Position_add_rotated_offset((s16 *)&r->pos68, (s32 *)&r->fix70, ang & 0xFFF, 0x5000, 0, 0);
-        r->fF2 |= 1;
+        r->hp_message_flags |= 1;
         ang += (u16)rec->f66; /* matching form: the sum is built in place in ang, as the original does */
         ang -= (u16)rec->f56;
-        r->f42 = ang & 0xFFF;
+        r->turn = ang & 0xFFF;
         rec->pos = r->pos68;
         w0 = r->fix70.x;
         /* device: carry temp across a store, refused 2026-11-02 */
@@ -3120,19 +3120,19 @@ void Stg_woods_boss_step_circle(StgRec *rec) {
         rec->f24 = w2;
         rec->f28 = w3;
         if ((pl->carry != 0) && (pl->carry_addr == (s32)PS1_A(rec))) {
-            cnt = r->f4 - 1;
-            r->f4 = cnt;
+            cnt = r->mode_timer - 1;
+            r->mode_timer = cnt;
             if ((s16)cnt >= 0) {
                 break;
             }
             rec->f0D = St0a_woods_boss_pick_next_attack(rec, (u8 *)w3);
         } else {
-            cnt = r->f4 - 1;
-            r->f4 = cnt;
+            cnt = r->mode_timer - 1;
+            r->mode_timer = cnt;
             if ((s16)cnt < 0) {
                 rec->f0D = St0a_woods_boss_pick_next_attack(rec, (u8 *)w3);
             } else {
-                if ((s16)r->f40 != 0) {
+                if ((s16)r->attack_cooldown != 0) {
                     break;
                 }
                 height = &((PL_WORK *)Player_work)->pos.y;
@@ -3155,8 +3155,8 @@ void Stg_woods_boss_step_circle(StgRec *rec) {
                 }
             }
         }
-        r->f44 = (rec->f56 + r->f42) & 0xFFF;
-        r->f0 |= 1;
+        r->facing = (rec->f56 + r->turn) & 0xFFF;
+        r->flags |= 1;
         break;
     }
     if (rec->fA6 != 0) {
@@ -3211,20 +3211,20 @@ void Stg_woods_boss_step_defeat(StgRec *record) {
     case 0:
         record->state++;
         record->anim_id = 0xC;
-        boss->f4 = 5;
-        boss->f6 = 0;
+        boss->mode_timer = 5;
+        boss->defeat_step = 0;
         record->f0B = 0;
         Moji_start_stage_message(0, 8);
-        boss->fF2 |= 0x7E;
+        boss->hp_message_flags |= 0x7E;
         break;
     case 1:
-        boss->f4--;
-        if ((s16)boss->f4 < 0) {
+        boss->mode_timer--;
+        if ((s16)boss->mode_timer < 0) {
             boss->pos68 = record->pos;
             boss->fix70 = ((StgMove *)record)->fix;
-            Position_add_rotated_offset((s16 *)&boss->pos68, (s32 *)&boss->fix70, record->f56, 0xD00, -((u32)(s32)boss->f6 << 9), 0);
+            Position_add_rotated_offset((s16 *)&boss->pos68, (s32 *)&boss->fix70, record->f56, 0xD00, -((u32)(s32)boss->defeat_step << 9), 0);
             effect_row = record->f0B;
-            Position_add_rotated_offset((s16 *)&boss->pos68, (s32 *)&boss->fix70, (u32)(s32)boss->f6 << 9, St0a_woods_boss_defeat_effect_forward_offsets[effect_row * 4], St0a_woods_boss_defeat_effect_up_offsets[effect_row * 4], 0);
+            Position_add_rotated_offset((s16 *)&boss->pos68, (s32 *)&boss->fix70, (u32)(s32)boss->defeat_step << 9, St0a_woods_boss_defeat_effect_forward_offsets[effect_row * 4], St0a_woods_boss_defeat_effect_up_offsets[effect_row * 4], 0);
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 effect->kind = 5;
@@ -3234,17 +3234,17 @@ void Stg_woods_boss_step_defeat(StgRec *record) {
                 effect->f0D = 0;
                 effect->f38 = boss->pos68;
             }
-            boss->f6++;
-            if (boss->f6 >= 8) {
+            boss->defeat_step++;
+            if (boss->defeat_step >= 8) {
                 record->f0B++;
                 if (record->f0B >= 4) {
                     record->anim_id = 8;
                     record->state++;
-                    boss->f0 &= 0xF7FD;
+                    boss->flags &= 0xF7FD;
                 }
-                boss->f6 = 0;
+                boss->defeat_step = 0;
             }
-            boss->f4 = 2;
+            boss->mode_timer = 2;
         }
         break;
     case 2:
@@ -3262,7 +3262,7 @@ void Stg_woods_boss_step_defeat(StgRec *record) {
             record->f09 = 9;
             Sce_flag_set(0x604);
             Contact_clear_carry_links(PS1_A(record));
-            boss->f0 = 0x200;
+            boss->flags = 0x200;
             Hud_row_remove_object(record);
         } else if (record->fA7 < 0) {
             record->anim_id = 8;
@@ -3270,12 +3270,12 @@ void Stg_woods_boss_step_defeat(StgRec *record) {
         }
         break;
     }
-    if (boss->fF6 >= 8) {
+    if (boss->blink >= 8) {
         record->f15E = 0x7FFF;
     } else {
         record->f15E = 0x4210;
     }
-    boss->fF6 = (boss->fF6 + 1) & 0xF;
+    boss->blink = (boss->blink + 1) & 0xF;
 }
 
 /* St0a_woods_boss_set_anim_A, entry 9 of the woods boss table St0a_woods_boss_mode_handlers (the row before
@@ -3303,18 +3303,18 @@ void Stg_woods_boss_step_wait_for_parts(StgRec *record) {
     case 1: {
         s32 yaw_step = Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&player->pos, record->f56, 0x10); /* block-scope local: it lands in v0 as the original has it */
         record->f56 = ((u16)record->f56 + yaw_step) & 0xFFF;
-        boss->f42 = ((boss->f42 - yaw_step) & 0xFFF);
+        boss->turn = ((boss->turn - yaw_step) & 0xFFF);
         if (record->fA7 < 0) {
             record->state++;
             St0a_woods_boss_spawn_child_at_point(record, 3);
             St0a_woods_boss_spawn_child_at_point(record, 8);
-            if (boss->f80 != 0) {
-                if (boss->f84 != 0) {
+            if (boss->part_a != 0) {
+                if (boss->part_b != 0) {
                     record->state += 1;
                 } else {
                     record->state += 2;
                 }
-            } else if (boss->f84 != 0) {
+            } else if (boss->part_b != 0) {
                 record->state += 3;
             } else {
                 record->anim_id = 0xF;
@@ -3326,8 +3326,8 @@ void Stg_woods_boss_step_wait_for_parts(StgRec *record) {
     case 2: {
         s32 yaw_step = Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&player->pos, record->f56, 0x10); /* block-scope local: it lands in v0 as the original has it */
         record->f56 = ((u16)record->f56 + yaw_step) & 0xFFF;
-        boss->f42 = ((boss->f42 - yaw_step) & 0xFFF);
-        if (PS1_P(StgRec, boss->f80)->f0C != 0 && PS1_P(StgRec, boss->f84)->f0C != 0) {
+        boss->turn = ((boss->turn - yaw_step) & 0xFFF);
+        if (PS1_P(StgRec, boss->part_a)->f0C != 0 && PS1_P(StgRec, boss->part_b)->f0C != 0) {
             record->anim_id = 0xE;
             record->state += 3;
         }
@@ -3336,8 +3336,8 @@ void Stg_woods_boss_step_wait_for_parts(StgRec *record) {
     case 3: {
         s32 yaw_step = Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&player->pos, record->f56, 0x10); /* block-scope local: it lands in v0 as the original has it */
         record->f56 = ((u16)record->f56 + yaw_step) & 0xFFF;
-        boss->f42 = ((boss->f42 - yaw_step) & 0xFFF);
-        if (PS1_P(StgRec, boss->f80)->f0C != 0) {
+        boss->turn = ((boss->turn - yaw_step) & 0xFFF);
+        if (PS1_P(StgRec, boss->part_a)->f0C != 0) {
             record->anim_id = 0xE;
             record->state += 2;
         }
@@ -3346,8 +3346,8 @@ void Stg_woods_boss_step_wait_for_parts(StgRec *record) {
     case 4: {
         s32 yaw_step = Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&player->pos, record->f56, 0x10); /* block-scope local: it lands in v0 as the original has it */
         record->f56 = ((u16)record->f56 + yaw_step) & 0xFFF;
-        boss->f42 = ((boss->f42 - yaw_step) & 0xFFF);
-        if (PS1_P(StgRec, boss->f84)->f0C != 0) {
+        boss->turn = ((boss->turn - yaw_step) & 0xFFF);
+        if (PS1_P(StgRec, boss->part_b)->f0C != 0) {
             record->anim_id = 0xE;
             record->state += 1;
         }
@@ -3357,26 +3357,26 @@ void Stg_woods_boss_step_wait_for_parts(StgRec *record) {
         if (record->fA7 < 0) {
             record->anim_id = 0xF;
             record->state++;
-            part = PS1_P(u8, boss->f80); /* taken before the test: the original loads the field once into the register it then tests (0 maps to NULL) */
-            if (boss->f80 != 0) {
+            part = PS1_P(u8, boss->part_a); /* taken before the test: the original loads the field once into the register it then tests (0 maps to NULL) */
+            if (boss->part_a != 0) {
                 flags = part[0xC]; /* PS1-layout; an int local keeps the subtract as addiu -0x80 */
                 flags -= 0x80;
                 part[0xC] = flags; /* PS1-layout */
-                boss->f80 = 0;
+                boss->part_a = 0;
             }
-            part = PS1_P(u8, boss->f84);
-            if (boss->f84 != 0) {
+            part = PS1_P(u8, boss->part_b);
+            if (boss->part_b != 0) {
                 flags = part[0xC]; /* PS1-layout; an int local keeps the subtract as addiu -0x80 */
                 flags -= 0x80;
                 part[0xC] = flags; /* PS1-layout */
-                boss->f84 = 0;
+                boss->part_b = 0;
             }
         }
         return;
     case 6:
         if (record->fA7 < 0) {
-            boss->f40 = 0x78;
-            boss->f0 |= 1;
+            boss->attack_cooldown = 0x78;
+            boss->flags |= 1;
         }
         return;
     }
@@ -3411,12 +3411,12 @@ s8 St0a_woods_boss_pick_next_attack(StgRec *r, u8 *unused) {
 
     if ((pl->carry != 0) && (pl->carry_addr == (s32)PS1_A(r))) {
         /* pl->carry_addr read again, as the original does: one local of the field's own type gives 10 differing lines, 108 -> 100 B (formlint) */
-        if ((PS1_P(StgWoodsBossBlk, pl->carry_addr + 0x440)->f2 & 0xF) < 6U) { /* PS1-layout: the held record's woods boss block */
+        if ((PS1_P(StgWoodsBossBlk, pl->carry_addr + 0x440)->rand_bits & 0xF) < 6U) { /* PS1-layout: the held record's woods boss block */
             return 4;
         }
         return 3;
     }
-    if ((blk->f2 & 0xF) < 9U) {
+    if ((blk->rand_bits & 0xF) < 9U) {
         return 4;
     }
     return 3;
@@ -3509,7 +3509,7 @@ s32 Player_disable_hits_if_alive(void);
  * halfwords at 0x186 + 8 * k are set to 0x7FFF and the halfword at 0x538 = f6E. Without the mask 0x18000000, sound 0xA3. Returns 1. */
 s32 St0a_woods_boss_damage_take(StgRec *r) {
     StgWoodsBossBlk *blk = (StgWoodsBossBlk *)((u8 *)r + 0x440); /* PS1-layout: the woods boss block */
-    u32 flags = blk->f14;
+    u32 flags = blk->hit_word;
     u32 dmg = flags & ((1u << 24) - 1);
     s32 i;
     u32 brightp; /* the loop's cursor is a PS1 address: it ends 8 bytes before the record */
@@ -3532,12 +3532,12 @@ s32 St0a_woods_boss_damage_take(StgRec *r) {
                         r->f6E = 1;
                     }
                 }
-                if (blk->f0 & 8) {
-                    u32 t = (u16)blk->fA + dmg; /* read unsigned (lhu) here; Stg_woods_boss_step reads fA signed (lh) */
-                    blk->fA = t;
-                    if ((blk->f14 & 0x20000000) || ((s16)t >= PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + r->f02 * 4))[9])) { /* PS1-layout */
+                if (blk->flags & 8) {
+                    u32 t = (u16)blk->flinch_damage + dmg; /* read unsigned (lhu) here; Stg_woods_boss_step reads fA signed (lh) */
+                    blk->flinch_damage = t;
+                    if ((blk->hit_word & 0x20000000) || ((s16)t >= PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + r->f02 * 4))[9])) { /* PS1-layout */
                         Sound_queue_command_at(0xA2, &r->pos);
-                        blk->fA = 0;
+                        blk->flinch_damage = 0;
                     }
                 } else {
                     Sound_queue_command_at(0xA0, &r->pos);
@@ -3551,7 +3551,7 @@ s32 St0a_woods_boss_damage_take(StgRec *r) {
                         *PS1_P(s16, brightp + 0x186) = bright; /* PS1-layout */
                     }
                 }
-                blk->fF8 = r->f6E;
+                blk->hp_shown = r->f6E;
             } else {
                 Sound_queue_command_at(0xA3, &r->pos);
             }
@@ -3635,7 +3635,7 @@ s32 St0a_apply_woods_boss_damage(StgRec *rec) {
         if (hit_flags & 0x38000000) {
             *(s16 *)(blk + 0x46) = *(s16 *)(blk + 0x46) - damage; /* PS1-layout */
             if (*(s16 *)(blk + 0x46) <= 0) { /* PS1-layout */
-                if (((StgWoodsBossBlk *)blk)->f0 & 0x2000) {
+                if (((StgWoodsBossBlk *)blk)->flags & 0x2000) {
                     *(s16 *)(blk + 0x46) = 1; /* PS1-layout */
                 } else {
 
@@ -3643,7 +3643,7 @@ s32 St0a_apply_woods_boss_damage(StgRec *rec) {
 
                     i = 0;
                     *(s16 *)(blk + 0x46) = 0; /* PS1-layout */
-                    ((StgWoodsBossBlk *)blk)->f0 = (((StgWoodsBossBlk *)blk)->f0 | 0x8000) & 0xEFFF;
+                    ((StgWoodsBossBlk *)blk)->flags = (((StgWoodsBossBlk *)blk)->flags | 0x8000) & 0xEFFF;
                     rec->f64 = rec->f64 >> 1;
                     do {
                         *(u32 *)(blk + 0xE8 + i * 4) = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)((u8 *)rec + 0x1D8) /* PS1-layout */, tab[i].a, tab[i].b, tab[i].n, tab[i].w, 0));
@@ -3652,8 +3652,8 @@ s32 St0a_apply_woods_boss_damage(StgRec *rec) {
                     rec->f09 = 0xA;
                     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                     Moji_start_stage_message(4, 7);
-                    ((StgWoodsBossBlk *)blk)->fF2 |= 0xE;
-                    ((StgWoodsBossBlk *)blk)->f0 |= 0x4000;
+                    ((StgWoodsBossBlk *)blk)->hp_message_flags |= 0xE;
+                    ((StgWoodsBossBlk *)blk)->flags |= 0x4000;
                 }
             }
             Sound_queue_command_at(0xA2, &rec->pos);

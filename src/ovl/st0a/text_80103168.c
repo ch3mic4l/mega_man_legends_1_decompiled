@@ -122,7 +122,7 @@ void Pool_defer_classE0_free(u8 *rec);
 extern u8 St0a_cd_09_scene_replacement_spawn_records[];
 typedef struct {
     u8 pad0[0x6];
-    u8 f06;         /* 0x06 */
+    u8 cue_step;         /* 0x06 */
 } StgRecF06;
 STATIC_ASSERT(sizeof(StgRecF06) == 0x7, stgrecf06_size);
 typedef struct {
@@ -441,7 +441,7 @@ PS1_LAYOUT(StgInputRec, 0x7);
 
 typedef struct {
     s16 f0;         /* 0x00 */
-    s16 f2;         /* 0x02 */
+    s16 shadow_on;         /* 0x02 */
 } StgTimerHead;
 PS1_LAYOUT(StgTimerHead, 0x4);
 
@@ -462,7 +462,7 @@ void Stg_step_woods_actor_turn_entry(StgRec *r, u8 *owner_bytes, s16 *counters) 
         r->prev_anim_id = 0xFF;
         r->f78 = 0;
         r->f110 = 7;
-        ((StgTimerHead *)counters)->f2 = 0;
+        ((StgTimerHead *)counters)->shadow_on = 0;
         r->f09++;
         break;
     case 1:
@@ -729,8 +729,8 @@ extern u8 St0a_servbot_collision_bounds[];
  * a position copied whole, two halfwords and the address of a record found by Nearobj_lookup_id. */
 typedef struct {
     StgPos pos;     /* 0x00 (StgRec 0x35C) */
-    s16 f8;         /* 0x08 (StgRec f364) */
-    s16 fA;         /* 0x0A (StgRec f366) */
+    s16 bomb_lo;         /* 0x08 (StgRec f364) */
+    s16 bomb_hi;         /* 0x0A (StgRec f366) */
     u32 link;       /* 0x0C (StgRec 0x368) */
 } St0aTail35C;
 PS1_LAYOUT(St0aTail35C, 0x10);
@@ -760,7 +760,7 @@ void St0a_servbot_init(u8 *hdr) {
     rec->f340 = 0;
     Chase_init((u8 *)&rec->sub.f4, 0, -0x60U);
     tail->pos = rec->pos;
-    STG_SET_HALF_PAIR(tail->f8, tail->fA, 0, 0);
+    STG_SET_HALF_PAIR(tail->bomb_lo, tail->bomb_hi, 0, 0);
     tail->link = PS1_A(Nearobj_lookup_id(rec->f0C));
     entry28 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0x28]; /* PS1-layout */
     rec->f78 = PS1_A(St0a_servbot_collision_bounds);

@@ -261,3 +261,7 @@ Field rename batch 1, row P1 of the approved plans (`.team/m7-renameplan1fix1-r1
 ## m7-frenb1 r1 (row R3)
 
 Field rename batch 1, row R3 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 28 member(s) of `StgBurstTail`, `StgSub2E8`, `StgTalkSub` renamed with the NAMEABLE map only (sites from a scoped `tools/rename.py field --dry-run` per type copy at 56f6c227be). Ordered as the plan's R3 decision says: StgSub2E8's existing +4E `flags` became `attack_flags` and StgTalkSub's existing +51 `throw_delay` became `throw_interval` before +4A took `flags` and +50 `throw_delay` (positions at BASE, so no collision). st19's StgSub2E8 is a different layout outside the row's file set: unchanged. No PS1 byte changes.
+
+## m7-frenb2 r1 (row 0a)
+
+Field rename batch 2, row 0a of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 31 member(s) of `StgWoodsBossBlk`, `StgRecF06`, `St0aRecView`, `StgTimerHead`, `StgRecF440`, `St0aTail35C`, `StgSparkTab` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at f862e5fa6e; name rows in `docs/naming/st0a.md`). No PS1 byte changes.
