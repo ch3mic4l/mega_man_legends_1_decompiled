@@ -1907,3 +1907,10 @@ views; the type and comment lines; and the FAKEMATCH body.
 | `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st1a/text.c`, `src/ovl/st1a/text_80103CB8.c`, `src/ovl/st1a/text_80105278.c`, `src/ovl/st1a/text_8010C530.c`, `src/ovl/st1a/text_80113460.c`, `src/ovl/st1a/text_80117BCC.c`, `src/ovl/st1a/text_8011C870.c`, `src/ovl/st1a/text_80124060.c`, `src/ovl/st1a/text_80127AE4.c` |
 | `StgFx.f06` | `mask` (was `f06`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st1a/text_80127AE4.c` |
 | `StgFx.f38` | `pos` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st1a/text_80103CB8.c`, `src/ovl/st1a/text_80105278.c`, `src/ovl/st1a/text_8010C530.c`, `src/ovl/st1a/text_80113460.c`, `src/ovl/st1a/text_80117BCC.c`, `src/ovl/st1a/text_8011C870.c`, `src/ovl/st1a/text_80124060.c` |
+
+### m7-frenb4 r1 (row hTAIL)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgSubTail.f8` | `countdown` (was `f8`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr3:150–164; st17 uses checked); sites: `include/ovl/stgrec.h`, `src/ovl/st1a/text_80107D68.c` |
+| `StgSubTail.fA` | `home_heading` (was `fA`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr3:150–164; st17 uses checked); sites: `include/ovl/stgrec.h`, `src/ovl/st1a/text_80107D68.c` |

@@ -973,3 +973,10 @@ listed. FAKEMATCH bodies and protected lines unchanged.
 | `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text.c`, `src/ovl/st1d/text_801033E4.c`, `src/ovl/st1d/text_80105FB0.c`, `src/ovl/st1d/text_8010A570.c`, `src/ovl/st1d/text_8010F180.c`, `src/ovl/st1d/text_801108AC.c`, `src/ovl/st1d/text_80113238.c` |
 | `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text.c`, `src/ovl/st1d/text_801033E4.c`, `src/ovl/st1d/text_80105FB0.c`, `src/ovl/st1d/text_8010A570.c`, `src/ovl/st1d/text_8010F180.c`, `src/ovl/st1d/text_80113238.c` |
 | `StgFx.f38` | `pos` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text.c`, `src/ovl/st1d/text_801033E4.c`, `src/ovl/st1d/text_80105FB0.c`, `src/ovl/st1d/text_8010A570.c`, `src/ovl/st1d/text_8010F180.c`, `src/ovl/st1d/text_80113238.c` |
+
+### m7-frenb4 r1 (row hTAIL)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgTail348B.f3C` | `patrol_count` (was `f3C`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr5:26); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text_8010A570.c`, `src/ovl/st1d/text_8010F180.c` |
+| `StgTail348B.f3D` | `countdown` (was `f3D`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr5:26); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text_8010A570.c`, `src/ovl/st1d/text_8010F180.c` |

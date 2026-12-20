@@ -838,3 +838,11 @@ the sites go through shared views whose width and sign match each access.
 | `StgFx.f38` | `pos` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st0a/text_80108794.c`, `src/ovl/st0a/text_8010F1F0.c` |
 | `StgFxNode.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr4:34–49); sites: `include/ovl/stgrec.h`, `src/ovl/st0a/text.c` |
 | `StgFxNode.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr4:34–49); sites: `include/ovl/stgrec.h`, `src/ovl/st0a/text.c` |
+
+### m7-frenb4 r1 (row hTAIL)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgSubTail.f8` | `countdown` (was `f8`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr3:150–164; st17 uses checked); sites: `include/ovl/stgrec.h`, `src/ovl/st0a/text_80103168.c` |
+| `StgSubTail.fA` | `home_heading` (was `fA`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr3:150–164; st17 uses checked); sites: `include/ovl/stgrec.h`, `src/ovl/st0a/text_80103168.c` |
+| `StgTail348.f4` | `timer` (was `f4`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr3:136–149); sites: `include/ovl/stgrec.h`, `src/ovl/st0a/text.c` |

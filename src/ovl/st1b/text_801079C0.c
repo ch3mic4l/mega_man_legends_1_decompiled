@@ -343,7 +343,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
             obj->vel_x = 0x200;
             obj->f56 = 0xA8C;
             obj->f00 |= 2;
-            sub->f4 = 0xB4; /* PS1-layout */
+            sub->timer = 0xB4; /* PS1-layout */
             obj->pos = pl->pos;
             ((StgMove *)obj)->pos2 = obj->pos;
             *(StgPos *)((u8 *)sub + 0x24) = ((StgMove *)obj)->pos2; /* PS1-layout */
@@ -360,8 +360,8 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         /* NEEDED (formlint plain variants): reread sub->f4 x2 cached in a new local of the field's
          * own type: 12 differing lines, size 580 -> 572 B.
          */
-        sub->f4 = sub->f4 - 1;
-        if (sub->f4 == 0) {
+        sub->timer = sub->timer - 1;
+        if (sub->timer == 0) {
             obj->f09 = obj->f09 + 1;
         }
         /* fallthrough */

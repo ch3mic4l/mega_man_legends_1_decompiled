@@ -90,8 +90,8 @@ void Stg_actor_knockback_step(StgRec *rec) {
             }
             rec->vel_x = 0x50;
             rec->f0F = 0;
-            s2->f3D = 0x78;
-            s2->f3C = 0;
+            s2->countdown = 0x78;
+            s2->patrol_count = 0;
             s1->hit_mask.b.flags = 0;
             rec->f395 = 0x20;
         }

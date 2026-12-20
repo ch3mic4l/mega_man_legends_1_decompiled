@@ -1041,8 +1041,8 @@ PS1_LAYOUT(StgBytes64, 3);
  * StgRec's f350, f352, f35C, f35E, f360, f362 and f366, which the compiler reaches through the sub pointer already in a register). */
 typedef struct {
     u8 pad0[0x8];
-    s16 f8;         /* 0x08 (StgRec f350) */
-    u16 fA;         /* 0x0A (StgRec f352) */
+    s16 countdown;         /* 0x08 (StgRec f350) */
+    u16 home_heading;         /* 0x0A (StgRec f352) */
     u32 fC;         /* 0x0C (StgRec f354, the word over its x and y) */
     s16 centre_z;   /* 0x10 (StgRec f354.z): the z of the wander centre, f16 its half extent (Stg_wander_walk in 18 overlays, lh; m7-subrechdr1) */
     u8 pad12[2];
@@ -1137,7 +1137,7 @@ PS1_LAYOUT(StgHalves308, 8);
 typedef struct {
     u8 pad0[0x8];
     s16 f8;         /* 0x08 */
-    u16 fA;         /* 0x0A */
+    u16 flinch_damage;         /* 0x0A */
     u8 padC[0x8];
     s16 f14;        /* 0x14 */
     s16 f16;        /* 0x16 */
@@ -1154,7 +1154,7 @@ typedef struct {
     u16 flags;      /* 0x00 */
     u8 f2;          /* 0x02 */
     u8 cnt;         /* 0x03 */
-    s16 f4;         /* 0x04 */
+    s16 timer;         /* 0x04 */
     s16 f6;         /* 0x06 */
     s16 f8;         /* 0x08 (StgRec f350) */
     s16 fA;         /* 0x0A (StgRec f352), a countdown (lh) */
@@ -1178,8 +1178,8 @@ PS1_LAYOUT(StgTail348, 0x3C);
  * its animation calls (PS1-layout: cast the record with (StgTail348B *)((u8 *)r + 0x348), tagged PS1-layout). */
 typedef struct {
     u8 pad0[0x3C];
-    u8 f3C;         /* 0x3C (StgRec 0x384) */
-    u8 f3D;         /* 0x3D (StgRec f385) */
+    u8 patrol_count;         /* 0x3C (StgRec 0x384) */
+    u8 countdown;         /* 0x3D (StgRec f385) */
 } StgTail348B;
 PS1_LAYOUT(StgTail348B, 0x3E);
 

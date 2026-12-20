@@ -681,7 +681,7 @@ void St03_init_fixed_point_walk_actor(StgRec *rec) {
     STG_SET_SCALEZ_COLOUR(rec, 0x1D7, 0);
     rec->f15E = 0x4210;
     sub->flags = 0;
-    STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
+    STG_SET_HALF_PAIR(sub->timer, sub->f6, 0, 0);
     St03_fixed_point_walk_start_fix[0] = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
     *(Bytes8 *)((u8 *)sub + 0xC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
     Position_add_rotated_offset((s16 *)((u8 *)sub + 0xC), &St03_fixed_point_walk_start_fix[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */

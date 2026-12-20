@@ -857,11 +857,11 @@ void Stg_near_mode1_pick(StgRec *r) {
         }
         r->anim_id = Stg_near_walk_anim(r->f02);
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 19 differing lines, size 356 -> 340 B. */
-        r->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        r->f64 = (t->f14 != 0) ? t->home_heading : (t->home_heading + 0x800) & 0xFFF;
         row = St0f_near_mode1_turn_delays;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    t->countdown = row[rand() & 0xF];
     if (s != 0xFF) {
         s32 st = r->state + 1;
 
@@ -954,7 +954,7 @@ void Stg_near_mode1_action_wait(StgRec *r) {
     if (r->fA7 < 0 && r->f02 != 0x49) {
         r->anim_id = Stg_near_stand_anim(r->f02);
     }
-    if (--t->f8 == 0) {
+    if (--t->countdown == 0) {
         if (r->f02 == 0x49) {
             r->anim_id = 9;
             r->state = 10;
@@ -963,7 +963,7 @@ void Stg_near_mode1_action_wait(StgRec *r) {
             r->state++;
         }
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 12 differing lines, size 232 -> 216 B. */
-        r->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        r->f64 = (t->f14 != 0) ? t->home_heading : (t->home_heading + 0x800) & 0xFFF;
         t->f16 = t->f1E;
     }
 }
@@ -1092,7 +1092,7 @@ void Stg_near_mode2_pick(StgRec *rec) {
         rec->state += 4;
         break;
     }
-    tail->f8 = delay_row[rand() & 0xF];
+    tail->countdown = delay_row[rand() & 0xF];
 }
 
 /* State 2 of near-actor mode 2 (the table of Stg_near_mode2_run): walks one frame of the to-and-fro leg.
@@ -1121,7 +1121,7 @@ void Stg_near_mode2_walk(StgRec *r) {
     }
     if (tail->f14 == 0) {
         if (tail->f18 == 1) {
-            r->f56 = (tail->fA + 0x800) & 0xFFF;
+            r->f56 = (tail->home_heading + 0x800) & 0xFFF;
             r->pos = *(StgPos *)((u8 *)tail + 0xC); /* PS1-layout */
 snap:
             r->f1C = (s32)((u32)(s32)r->pos.x << 16);
@@ -1137,12 +1137,12 @@ step:
         tail->f16 = 1 - tail->f16;
         r->state = 1;
     } else {
-        tail->f8--;
-        if (tail->f8 == 0) {
+        tail->countdown--;
+        if (tail->countdown == 0) {
             r->state = 1;
         } else if (Stg_player_in_front_box(r, 0x40, 0x64)) {
             r->anim_id = Stg_near_stand_anim(r->f02);
-            tail->f8 = 0x3C;
+            tail->countdown = 0x3C;
             r->state = 6;
         }
     }
@@ -1168,11 +1168,11 @@ void Stg_turn_step(StgRec *obj) {
         tail->f18 = tail->f1E;
         tail->f16 = 1 - tail->f16;
         obj->state = 1;
-    } else if (--tail->f8 == 0) {
+    } else if (--tail->countdown == 0) {
         obj->state = 1;
     } else if (Stg_player_in_front_box(obj, 0x40, 0x64)) {
         obj->anim_id = Stg_near_stand_anim(obj->f02);
-        tail->f8 = 0x3C;
+        tail->countdown = 0x3C;
         obj->state = 6;
         return;
     }
@@ -1385,18 +1385,18 @@ void Stg_wander_walk(StgRec *r) {
         r->state = 5;
         r->f64 = (0x800 - r->f56) & 0xFFF;
         t->f1E = 2;
-        t->f8 = t->f8 + 0xA;
+        t->countdown = t->countdown + 0xA;
     } else if (cur2 < (lo2 - half2)) {
         r->pos.z = lo2 - half2;
         r->state = 5;
         r->f64 = (0x800 - r->f56) & 0xFFF;
         t->f1E = 2;
-        t->f8 = t->f8 + 0xA;
+        t->countdown = t->countdown + 0xA;
     }
     r->f1C = (s32)((u32)(s32)r->pos.x << 16);
     r->f20 = (u32)(s32)r->pos.y << 16;
     r->f24 = (u32)(s32)r->pos.z << 16;
-    if (--t->f8 == 0) {
+    if (--t->countdown == 0) {
         r->state = 1;
     }
 }

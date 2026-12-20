@@ -1896,14 +1896,14 @@ void Stg_kind_actor_fall(StgRec *rec) {
             rec->accel_y = 0x40;
             rec->f56 &= 0xFFF;
         }
-        s->f4 = 0x10;
+        s->timer = 0x10;
         s->f6 = 0;
         s->f8 = 0;
         s->flags &= 0xFFD7;
         /* fall through */
     case 2:
-        s->f4 -= 1;
-        if (s->f4 < 0) {
+        s->timer -= 1;
+        if (s->timer < 0) {
             rec->state = 1;
             rec->vel_x = 0x88;
             rec->vel_y = -0xF0;
@@ -1929,7 +1929,7 @@ void Stg_kind_actor_fall(StgRec *rec) {
             rec->vel_x = 0xF0;
             rec->vel_y = 0;
             rec->accel_y = 0;
-            s->f4 = 2;
+            s->timer = 2;
         } else {
             s->flags |= 9;
         }

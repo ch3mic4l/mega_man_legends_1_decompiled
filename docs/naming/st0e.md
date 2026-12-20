@@ -861,3 +861,10 @@ low half of +0xD0), owner and callee extents, `D_80098844` descriptor bytes, and
 | `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st0e/text_8010148C.c`, `src/ovl/st0e/text_80109094.c` |
 | `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st0e/text_8010148C.c`, `src/ovl/st0e/text_80109094.c` |
 | `StgFx.f38` | `pos` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st0e/text_8010148C.c`, `src/ovl/st0e/text_80109094.c` |
+
+### m7-frenb4 r1 (row hTAIL)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgTail348B.f3C` | `patrol_count` (was `f3C`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr5:26); sites: `include/ovl/stgrec.h`, `src/ovl/st0e/text_8010148C.c` |
+| `StgTail348B.f3D` | `countdown` (was `f3D`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr5:26); sites: `include/ovl/stgrec.h`, `src/ovl/st0e/text_8010148C.c` |

@@ -1112,7 +1112,7 @@ void Stg_hopper_init(u8 *h) {
     STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     sub->flags = 0x10E;
-    STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
+    STG_SET_HALF_PAIR(sub->timer, sub->f6, 0, 0);
     STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
     STG_SET_HALF_PAIR(obj->f360, obj->f362, 0, 0);
@@ -1251,12 +1251,12 @@ void Stg_hopper_hop_short(StgRec *obj) {
         obj->vel_x = 0xD;
         obj->vel_y = -0x18;
         obj->f110 = 7;
-        sub->f4 = 4;
+        sub->timer = 4;
         sub->f8 = 0;
         sub->flags = sub->flags & 0xFFF7;
     case 1:
-        countdown = sub->f4 - 1;
-        sub->f4 = countdown;
+        countdown = sub->timer - 1;
+        sub->timer = countdown;
         if ((s16)countdown >= 0) {
             if ((s16)countdown < 2) {
                 Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
@@ -1264,13 +1264,13 @@ void Stg_hopper_hop_short(StgRec *obj) {
             }
             return;
         }
-        sub->f4 = 7;
+        sub->timer = 7;
         obj->anim_id = 0x22;
         obj->state = obj->state + 1;
     case 2:
-        next_countdown = *(u16 *)&sub->f4 - 1;
+        next_countdown = *(u16 *)&sub->timer - 1;
         rise = 4 - next_countdown;
-        sub->f4 = next_countdown;
+        sub->timer = next_countdown;
         obj->vel_y = rise * 8;
         Actor_move_by_heading((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)rise << 19) >> 12, 0);
         hit = Contact_move_actor((u8 *)obj);
@@ -1278,16 +1278,16 @@ void Stg_hopper_hop_short(StgRec *obj) {
             if (hit & 0xF00) {
                 obj->vel_x = 0;
             }
-            if ((hit & 0x1000) && sub->f4 <= 0) {
-                sub->f4 = 0x12;
+            if ((hit & 0x1000) && sub->timer <= 0) {
+                sub->timer = 0x12;
                 obj->anim_id = 0x23;
                 obj->state = obj->state + 1;
             }
         }
         break;
     case 3:
-        countdown = sub->f4 - 1;
-        sub->f4 = countdown;
+        countdown = sub->timer - 1;
+        sub->timer = countdown;
         if ((s16)countdown < 0) {
             obj->f110 = 6;
             sub->flags = sub->flags | 0x109;
@@ -1321,13 +1321,13 @@ void Stg_hopper_hop_back(StgRec *obj) {
         obj->vel_y = -0x18;
         obj->f110 = 7;
         obj->state++;
-        sub->f4 = 4;
+        sub->timer = 4;
         sub->f8 = 0;
         sub->flags &= 0xFFF7;
         /* fall through */
     case 1:
-        countdown = sub->f4 - 1;
-        sub->f4 = countdown;
+        countdown = sub->timer - 1;
+        sub->timer = countdown;
         if ((s16)countdown >= 0) {
             if ((s16)countdown < 2) {
                 Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
@@ -1335,14 +1335,14 @@ void Stg_hopper_hop_back(StgRec *obj) {
             }
             return;
         }
-        sub->f4 = 0xB;
+        sub->timer = 0xB;
         obj->anim_id = 0x26;
         obj->state++;
         /* fall through */
     case 2:
-        next_countdown = (u16)sub->f4 - 1; /* unsigned load into an int: the plain u16 local masks the subtract */
+        next_countdown = (u16)sub->timer - 1; /* unsigned load into an int: the plain u16 local masks the subtract */
         rise = 8 - next_countdown;
-        sub->f4 = next_countdown;
+        sub->timer = next_countdown;
         obj->vel_y = rise * 8;
         Actor_move_by_heading((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)rise << 0x13) >> 0xC, 0);
         hit = Contact_move_actor((u8 *)obj);
@@ -1350,26 +1350,26 @@ void Stg_hopper_hop_back(StgRec *obj) {
             if (hit & 0xF00) {
                 obj->vel_x = 0;
             }
-            if ((hit & 0x1000) && sub->f4 <= 0) {
-                sub->f4 = 0x26;
+            if ((hit & 0x1000) && sub->timer <= 0) {
+                sub->timer = 0x26;
                 obj->anim_id = 0x27;
                 obj->state++;
             }
         }
         return;
     case 3:
-        countdown = sub->f4 - 1;
-        sub->f4 = countdown;
+        countdown = sub->timer - 1;
+        sub->timer = countdown;
         if ((s16)countdown >= 0) {
             return;
         }
-        sub->f4 = 0x11;
+        sub->timer = 0x11;
         obj->anim_id = 0x28;
         obj->state++;
         /* fall through */
     case 4:
-        countdown = sub->f4 - 1;
-        sub->f4 = countdown;
+        countdown = sub->timer - 1;
+        sub->timer = countdown;
         if ((s16)countdown < 0) {
             sub->flags |= 0x109;
             obj->f110 = 6;
@@ -1400,7 +1400,7 @@ void Stg_hopper_bounce_drop(StgRec *r) {
     switch (r->state) {
     case 4:
         if (!(sub->hit_flags & 0x20000000)) {
-            if (sub->f4 == St0a_hopper_puff_frames[r->f0B]) {
+            if (sub->timer == St0a_hopper_puff_frames[r->f0B]) {
                 if (*(s16 *)((u8 *)sub + 0x34) < 3) { /* PS1-layout */
                     for (i = 0; i < 4; i++) {
                         fx = (StgFx *)Pool_take_small_effect();
@@ -1418,7 +1418,7 @@ void Stg_hopper_bounce_drop(StgRec *r) {
                     r->f0B = (r->f0B + 1) & 3;
                 }
             }
-            sub->f4 = (sub->f4 + 1) & 0x3F;
+            sub->timer = (sub->timer + 1) & 0x3F;
             break;
         }
         ret = Bearing_turn_quadrant(&r->pos, (u8 *)sub + 0x1C, r->f56, 0); /* PS1-layout */
@@ -1438,7 +1438,7 @@ void Stg_hopper_bounce_drop(StgRec *r) {
         r->f110 = 7;
         r->state = r->state + 1;
         sub->f8 = 0;
-        sub->f4 = 0;
+        sub->timer = 0;
         sub->flags = (sub->flags | 0x20) & 0xFFB3;
         r->vel_x = 0x100;
         r->vel_y = -0x300;

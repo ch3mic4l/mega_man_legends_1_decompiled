@@ -974,11 +974,11 @@ void Stg_step_face_tour_waypoint(StgRec *obj) {
             remaining_turn = Bearing_step_yaw(pos, target, obj->f56, 0x800);
         }
         obj->f64 = (u32)remaining_turn >> 3;
-        tail->f4 = 8;
+        tail->timer = 8;
         tail->f8 = 0;
     case 1:
-        tail->f4--;
-        if (tail->f4 <= 0) {
+        tail->timer--;
+        if (tail->timer <= 0) {
             tail->flags |= 1;
         }
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)tail + 0x34), obj->f56, obj->f64)) & 0xFFF; /* PS1-layout */

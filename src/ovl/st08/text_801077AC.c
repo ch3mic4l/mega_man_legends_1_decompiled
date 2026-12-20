@@ -1206,7 +1206,7 @@ void Stg_walker_appear_at_player(StgRec *rec) {
             rec->vel_x = 0x200;
             rec->f56 = 0xA8C;
             rec->f00 |= 2;
-            sub->f4 = 0xB4;
+            sub->timer = 0xB4;
             ((StgMove *)rec)->pos = pl->pos;
             ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
             *(StgPos *)((u8 *)sub + 0x24) = ((StgMove *)rec)->pos2; /* PS1-layout */
@@ -1218,8 +1218,8 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         }
         break;
     case 3:
-        timer = (u16)sub->f4 - 1;
-        sub->f4 = timer;
+        timer = (u16)sub->timer - 1;
+        sub->timer = timer;
         if (((u32)timer << 16) == 0) { /* the halfword test the original does (sll 16), not a plain compare */
             rec->f09 = rec->f09 + 1;
         }

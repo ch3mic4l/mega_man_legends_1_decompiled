@@ -315,13 +315,13 @@ void St05_step_one_shot_hop(StgRec *h) {
         h->vel_y = -0x18;
         h->f110 = 7;
         h->state = h->state + 1;
-        sub->f4 = 4;
-        ((StgSubTail *)sub)->f8 = 0;
+        sub->timer = 4;
+        ((StgSubTail *)sub)->countdown = 0;
         sub->flags = sub->flags & 0xFFF7;
         /* fallthrough */
     case 1:
-        initial_countdown = sub->f4 - 1;
-        sub->f4 = initial_countdown;
+        initial_countdown = sub->timer - 1;
+        sub->timer = initial_countdown;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 13 differing lines, size 504 -> 472 B. */
         if ((s16)initial_countdown >= 0) {
             /* NEEDED (formlint): cast `(s16)` removed (expression): 10 differing lines, size 504 -> 508 B. */
@@ -331,14 +331,14 @@ void St05_step_one_shot_hop(StgRec *h) {
                 return;
             }
         } else {
-            sub->f4 = 0xB;
+            sub->timer = 0xB;
             h->anim_id = 0x26;
             h->state = h->state + 1;
         case 2:
             /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line. */
-            move_countdown = (u16)sub->f4 - 1;
+            move_countdown = (u16)sub->timer - 1;
             vertical_step = 8 - move_countdown;
-            sub->f4 = move_countdown;
+            sub->timer = move_countdown;
             h->vel_y = vertical_step * 8;
             Actor_move_by_heading((u8 *)h, h->vel_x * 0x10, (s32)((u32)vertical_step << 0x13) >> 0xC, 0);
             hit_flags = Contact_move_actor((u8 *)h);
@@ -346,8 +346,8 @@ void St05_step_one_shot_hop(StgRec *h) {
                 if (hit_flags & 0xF00) {
                     h->vel_x = 0;
                 }
-                if ((hit_flags & 0x1000) && ((s16)sub->f4 <= 0)) {
-                    sub->f4 = 0x26;
+                if ((hit_flags & 0x1000) && ((s16)sub->timer <= 0)) {
+                    sub->timer = 0x26;
                     h->anim_id = 0x27;
                     h->state = h->state + 1;
                     return;
@@ -359,16 +359,16 @@ void St05_step_one_shot_hop(StgRec *h) {
         }
         break;
     case 3:
-        landing_countdown = sub->f4 - 1;
-        sub->f4 = landing_countdown;
+        landing_countdown = sub->timer - 1;
+        sub->timer = landing_countdown;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 12 differing lines, size 504 -> 472 B. */
         if ((s16)landing_countdown < 0) {
-            sub->f4 = 0x11;
+            sub->timer = 0x11;
             h->anim_id = 0x28;
             h->state = h->state + 1;
         case 4:
-            final_countdown = sub->f4 - 1;
-            sub->f4 = final_countdown;
+            final_countdown = sub->timer - 1;
+            sub->timer = final_countdown;
             /* NEEDED (formlint): cast `(s16)` removed (expression): 11 differing lines, size 504 -> 468 B. */
             if ((s16)final_countdown < 0) {
                 sub->flags = sub->flags | 9;
@@ -396,7 +396,7 @@ void St05_step_two_bounce_leap(StgRec *obj) {
     switch (obj->state) {
     case 4:
         if (!(tail->hit_flags & 0x20000000)) {
-            if (tail->f4 == St05_leap_puff_frames[obj->f0B]) {
+            if (tail->timer == St05_leap_puff_frames[obj->f0B]) {
                 if (*(s16 *)((u8 *)tail + 0x34) /* PS1-layout */ < 3) {
                     i = 0;
                     do {
@@ -415,7 +415,7 @@ void St05_step_two_bounce_leap(StgRec *obj) {
                     obj->f0B = (obj->f0B + 1) & 3;
                 }
             }
-            tail->f4 = (tail->f4 + 1) & 0x3F;
+            tail->timer = (tail->timer + 1) & 0x3F;
             break;
         }
         result = Bearing_turn_quadrant(&((StgMove *)obj)->pos, (u8 *)tail + 0x1C /* PS1-layout */, obj->f56, 0);
@@ -435,7 +435,7 @@ void St05_step_two_bounce_leap(StgRec *obj) {
         obj->f110 = 7;
         obj->state = obj->state + 1;
         tail->f8 = 0;
-        tail->f4 = 0;
+        tail->timer = 0;
         tail->flags = (tail->flags | 0x20) & 0xFFB3;
         obj->vel_x = 0x100;
         obj->vel_y = -0x300;
@@ -928,11 +928,11 @@ void Stg_near_mode1_pick(StgRec *rec) {
         }
         rec->anim_id = Stg_near_walk_anim(rec->f02);
         /* NEEDED: Caching the tail heading changes 19 lines (356 -> 340 B). */
-        rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        rec->f64 = (t->f14 != 0) ? t->home_heading : (t->home_heading + 0x800) & 0xFFF;
         row = St05_near_mode1_turn_delays;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    t->countdown = row[rand() & 0xF];
     if (s != 0xFF) {
         s32 st = rec->state + 1;
 
@@ -1025,7 +1025,7 @@ void Stg_near_mode1_action_wait(StgRec *rec) {
     if (rec->fA7 < 0 && rec->f02 != 0x49) {
         rec->anim_id = Stg_near_stand_anim(rec->f02);
     }
-    if (--t->f8 == 0) {
+    if (--t->countdown == 0) {
         if (rec->f02 == 0x49) {
             rec->anim_id = 9;
             rec->state = 10;
@@ -1034,7 +1034,7 @@ void Stg_near_mode1_action_wait(StgRec *rec) {
             rec->state++;
         }
         /* NEEDED: Caching the tail heading changes 12 lines (232 -> 216 B). */
-        rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        rec->f64 = (t->f14 != 0) ? t->home_heading : (t->home_heading + 0x800) & 0xFFF;
         t->f16 = t->f1E;
     }
 }
@@ -1159,7 +1159,7 @@ void Stg_near_mode2_pick(StgRec *rec) {
         rec->state += 4;
         break;
     }
-    tail->f8 = delay_row[rand() & 0xF];
+    tail->countdown = delay_row[rand() & 0xF];
 }
 
 /* State 2 of near-actor mode 2 (the table of Stg_near_mode2_run): walks one frame of the to-and-fro leg.
@@ -1175,7 +1175,7 @@ void Stg_near_mode2_walk(StgRec *rec) {
         rec->f56 = rec->f352;
         rec->pos = rec->f354;
     } else if (tail->f1A != 0 && tail->f14 == 0 && tail->f18 == 1) {
-        rec->f56 = (tail->fA + 0x800) & 0xFFF;
+        rec->f56 = (tail->home_heading + 0x800) & 0xFFF;
         rec->pos = *(StgPos *)((u8 *)tail + 0xC); /* PS1-layout */
     } else {
         goto step;
@@ -1191,12 +1191,12 @@ step:
         tail->f16 = 1 - tail->f16;
         rec->state = 1;
     } else {
-        tail->f8--;
-        if (tail->f8 == 0) {
+        tail->countdown--;
+        if (tail->countdown == 0) {
             rec->state = 1;
         } else if (Stg_player_in_front_box(rec, 0x40, 0x64)) {
             rec->anim_id = Stg_near_stand_anim(rec->f02);
-            tail->f8 = 0x3C;
+            tail->countdown = 0x3C;
             rec->state = 6;
         }
     }
@@ -1222,11 +1222,11 @@ void Stg_turn_step(StgRec *obj) {
         tail->f18 = tail->f1E;
         tail->f16 = 1 - tail->f16;
         obj->state = 1;
-    } else if (--tail->f8 == 0) {
+    } else if (--tail->countdown == 0) {
         obj->state = 1;
     } else if (Stg_player_in_front_box(obj, 0x40, 0x64) & 0xFF) {
         obj->anim_id = Stg_near_stand_anim(obj->f02);
-        tail->f8 = 0x3C;
+        tail->countdown = 0x3C;
         obj->state = 6;
         return;
     }
@@ -1435,18 +1435,18 @@ void Stg_wander_walk(StgRec *obj) {
         obj->state = 5;
         obj->f64 = (0x800 - obj->f56) & 0xFFF;
         t->f1E = 2;
-        t->f8 = t->f8 + 0xA;
+        t->countdown = t->countdown + 0xA;
     } else if (cur2 < (lo2 - half2)) {
         obj->pos.z = lo2 - half2;
         obj->state = 5;
         obj->f64 = (0x800 - obj->f56) & 0xFFF;
         t->f1E = 2;
-        t->f8 = t->f8 + 0xA;
+        t->countdown = t->countdown + 0xA;
     }
     obj->f1C = (s32)((u32)(s32)obj->pos.x << 16);
     obj->f20 = (u32)(s32)obj->pos.y << 16;
     obj->f24 = (u32)(s32)obj->pos.z << 16;
-    if (--t->f8 == 0) {
+    if (--t->countdown == 0) {
         obj->state = 1;
     }
 }

@@ -626,3 +626,12 @@ at route +0x10 and +0x14. Neither reads them. Only the event reads the
 | `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st0c/text.c`, `src/ovl/st0c/text_80105868.c`, `src/ovl/st0c/text_80109B1C.c` |
 | `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st0c/text.c`, `src/ovl/st0c/text_80105868.c`, `src/ovl/st0c/text_80109B1C.c` |
 | `StgFx.f38` | `pos` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st0c/text_80105868.c`, `src/ovl/st0c/text_80109B1C.c` |
+
+### m7-frenb4 r1 (row hTAIL)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgDamageTail.fA` | `flinch_damage` (was `fA`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (researched here); sites: `include/ovl/stgrec.h`, `src/ovl/st0c/text.c` |
+| `StgSubTail.f8` | `countdown` (was `f8`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr3:150–164; st17 uses checked); sites: `include/ovl/stgrec.h`, `src/ovl/st0c/text.c` |
+| `StgSubTail.fA` | `home_heading` (was `fA`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr3:150–164; st17 uses checked); sites: `include/ovl/stgrec.h`, `src/ovl/st0c/text.c` |
+| `StgTail348.f4` | `timer` (was `f4`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr3:136–149); sites: `include/ovl/stgrec.h`, `src/ovl/st0c/text.c` |

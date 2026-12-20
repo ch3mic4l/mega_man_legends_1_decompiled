@@ -442,7 +442,7 @@ void Stg_roamer_frame(StgRec *rec) {
         *tp = rec->pos;
         tp->y -= 0x28;
         Nearobj_append_single((u8 *)tp, 0x28, 0, 0x8000, rec->f01, (u8 *)sub + 0x14 /* PS1-layout */,
-                      (u16)((StgSubTail *)sub)->f8 | 0x04000000, 0x800000, 0x80);
+                      (u16)((StgSubTail *)sub)->countdown | 0x04000000, 0x800000, 0x80);
     }
     *(u32 *)((u8 *)sub + 0x14) = 0; /* PS1-layout: the word f14/f16 of the tail */
 }
@@ -470,7 +470,7 @@ void Stg_roamer_init(StgRec *obj) {
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     sub->flags = 0xE;
-    STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
+    STG_SET_HALF_PAIR(sub->timer, sub->f6, 0, 0);
     STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
     STG_SET_HALF_PAIR(obj->f360, obj->f362, 0, 0);
@@ -1058,13 +1058,13 @@ void Stg_roamer_launch_child(StgRec *rec) {
 
     switch (rec->state) {
     case 0:
-        sub->f4 = 0xF;
+        sub->timer = 0xF;
         rec->anim_id = 0x30;
         rec->state = 1;
         rec->f350 = 0;
     case 1:
-        sub->f4 = sub->f4 - 1;
-        if ((s16) sub->f4 >= 0) {
+        sub->timer = sub->timer - 1;
+        if ((s16) sub->timer >= 0) {
             break;
         }
         /* NEEDED (formlint): the link is reread from sub->u38.link at each of its 4 uses; a local copy of it: 32 differing lines, size 240 -> 224 B. */
@@ -1075,11 +1075,11 @@ void Stg_roamer_launch_child(StgRec *rec) {
         obj = PS1_P(StgRec, sub->u38.link);
         obj->fA0 = 0x10;
         rec->f0C = 0;
-        sub->f4 = 8;
+        sub->timer = 8;
         rec->state = 2;
     case 2:
-        sub->f4 = sub->f4 - 1;
-        if ((s16) sub->f4 < 0) {
+        sub->timer = sub->timer - 1;
+        if ((s16) sub->timer < 0) {
             sub->flags |= 1;
         }
         break;
@@ -1105,28 +1105,28 @@ void Stg_roamer_leap_attack(StgRec *rec) {
     }
     switch (rec->state) {
     case 0:
-        sub->f4 = 0xF;
+        sub->timer = 0xF;
         rec->anim_id = 0x15;
         rec->state = 1;
         /* fall through */
     case 1:
-        timer = sub->f4 - 1;
-        sub->f4 = timer;
+        timer = sub->timer - 1;
+        sub->timer = timer;
         if ((s32)((u32)timer << 16) >= 0) {
             return;
         }
         rec->state = 2;
         rec->anim_id = 0x18;
         rec->vel_x = 0xF;
-        sub->f4 = 0xF;
+        sub->timer = 0xF;
         sub->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA]; /* PS1-layout: byte +0xA of the per-kind descriptor that D_80098844[f02] addresses */
         /* fall through */
     case 2:
-        sub->f4 = sub->f4 - 1;
+        sub->timer = sub->timer - 1;
         if (sub->hit_flags & 0x02000000) {
             rec->vel_x = 0;
         }
-        rise = 8 - *(u16 *)&sub->f4;
+        rise = 8 - *(u16 *)&sub->timer;
         rec->vel_y = rise * 4;
         /* the offset is the halfword that f46 receives, narrowed again for the call (the plain d * 0x40 differs) */
         Actor_move_by_heading((u8 *)rec, rec->vel_x * 0x10, (s16)(rise * 4) * 0x10, 0);
@@ -1140,17 +1140,17 @@ void Stg_roamer_leap_attack(StgRec *rec) {
         if (!(hit & 0x1000)) {
             return;
         }
-        sub->f4 = 0xF;
+        sub->timer = 0xF;
         sub->f8 = 0;
         rec->anim_id = 0x17;
         rec->state = 3;
         return;
     case 3:
-        timer = sub->f4 - 1;
-        sub->f4 = timer;
+        timer = sub->timer - 1;
+        sub->timer = timer;
         if ((s32)((u32)timer << 16) < 0) {
             rec->state = 4;
-            sub->f4 = 0x12;
+            sub->timer = 0x12;
             rec->anim_id = 0x23;
         } else if (rec->vel_x != 0) {
             rec->vel_x = rec->vel_x - 1;
@@ -1166,8 +1166,8 @@ void Stg_roamer_leap_attack(StgRec *rec) {
         }
         return;
     case 4:
-        timer = sub->f4 - 1;
-        sub->f4 = timer;
+        timer = sub->timer - 1;
+        sub->timer = timer;
         if ((s32)((u32)timer << 16) < 0) {
             sub->flags |= 1;
         }
@@ -1225,7 +1225,7 @@ void Stg_roamer_hop_forward(StgRec *obj) {
 
     switch (obj->state) {
     case 0:
-        sub->f4 = 4;
+        sub->timer = 4;
         obj->state = 1;
         obj->anim_id = 0x21;
         obj->vel_x = 0xD;
@@ -1244,20 +1244,20 @@ void Stg_roamer_hop_forward(StgRec *obj) {
         }
         /* fallthrough */
     case 1:
-        sub->f4--;
-        if (sub->f4 >= 0) {
-            if (sub->f4 < 2) {
+        sub->timer--;
+        if (sub->timer >= 0) {
+            if (sub->timer < 2) {
                 Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
                 Contact_move_actor((u8 *)obj);
             }
         } else {
-            sub->f4 = 7;
+            sub->timer = 7;
             obj->state = 2;
             obj->anim_id = 0x22;
     case 2:
-            timer = (u16)sub->f4 - 1;
+            timer = (u16)sub->timer - 1;
             rise = 4 - timer;
-            sub->f4 = timer;
+            sub->timer = timer;
             obj->vel_y = rise * 8;
             Actor_move_by_heading((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)rise << 0x13) >> 0xC, 0);
             hit = Contact_move_actor((u8 *)obj);
@@ -1265,8 +1265,8 @@ void Stg_roamer_hop_forward(StgRec *obj) {
                 if (hit & 0xF00) {
                     obj->vel_x = 0;
                 }
-                if ((hit & 0x1000) && sub->f4 <= 0) {
-                    sub->f4 = 0x12;
+                if ((hit & 0x1000) && sub->timer <= 0) {
+                    sub->timer = 0x12;
                     obj->state = 3;
                     obj->anim_id = 0x23;
                 }
@@ -1302,7 +1302,7 @@ void Stg_roamer_hop_back(StgRec *rec) {
 
     switch (rec->state) {
     case 0:
-        sub->f4 = 4;
+        sub->timer = 4;
         sub->f6 = 0;
         sub->f8 = 0;
         sub->flags &= 0xFFF7;
@@ -1322,20 +1322,20 @@ void Stg_roamer_hop_back(StgRec *rec) {
         }
         /* fallthrough */
     case 1:
-        sub->f4 = sub->f4 - 1;
-        if (sub->f4 >= 0) {
-            if (sub->f4 < 2) {
+        sub->timer = sub->timer - 1;
+        if (sub->timer >= 0) {
+            if (sub->timer < 2) {
                 Actor_move_by_heading((u8 *)rec, rec->vel_x, rec->vel_y, 0);
                 Contact_move_actor((u8 *)rec);
             }
         } else {
-            sub->f4 = 0xB;
+            sub->timer = 0xB;
             rec->state = 2;
             rec->anim_id = 0x26;
         case 2:
-            timer = (u16)sub->f4 - 1; /* codegen: the unsigned halfword load, no mask before the subtract (a u16 local masks it) */
+            timer = (u16)sub->timer - 1; /* codegen: the unsigned halfword load, no mask before the subtract (a u16 local masks it) */
             rise = 8 - timer;
-            sub->f4 = timer;
+            sub->timer = timer;
             rec->vel_y = rise * 8;
             Actor_move_by_heading((u8 *)rec, rec->vel_x * 0x10, (s32)((u32)rise << 19) >> 12, 0);
             hit = Contact_move_actor((u8 *)rec);
@@ -1343,8 +1343,8 @@ void Stg_roamer_hop_back(StgRec *rec) {
                 if (hit & 0xF00) {
                     rec->vel_x = 0;
                 }
-                if ((hit & 0x1000) && sub->f4 <= 0) {
-                    sub->f4 = 0x26;
+                if ((hit & 0x1000) && sub->timer <= 0) {
+                    sub->timer = 0x26;
                     rec->state = 3;
                     rec->anim_id = 0x27;
                 }
@@ -1352,14 +1352,14 @@ void Stg_roamer_hop_back(StgRec *rec) {
         }
         break;
     case 3:
-        sub->f4 = sub->f4 - 1;
-        if (sub->f4 < 0) {
-            sub->f4 = 0x11;
+        sub->timer = sub->timer - 1;
+        if (sub->timer < 0) {
+            sub->timer = 0x11;
             rec->state = 4;
             rec->anim_id = 0x28;
         case 4:
-            sub->f4 = sub->f4 - 1;
-            if (sub->f4 < 0) {
+            sub->timer = sub->timer - 1;
+            if (sub->timer < 0) {
                 sub->flags |= 1;
                 rec->f110 = 6;
                 sub->flags |= 8;
@@ -1389,7 +1389,7 @@ void Stg_roamer_jump_off_ledge(StgRec *obj) {
     tail = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout: the tail of the record */
     switch (obj->state) {
     case 0:
-        tail->f4 = 5;
+        tail->timer = 5;
         tail->f8 = 0;
         obj->state = 1;
         obj->anim_id = 0x10;
@@ -1397,18 +1397,18 @@ void Stg_roamer_jump_off_ledge(StgRec *obj) {
         obj->vel_y = -0xE;
         /* fallthrough */
     case 1:
-        timer = tail->f4 - 1;
-        tail->f4 = timer;
+        timer = tail->timer - 1;
+        tail->timer = timer;
         if ((s16)timer >= 0) {
             return;
         }
-        tail->f4 = 0xE;
+        tail->timer = 0xE;
         obj->state = 2;
         obj->anim_id = 0x11;
         /* fallthrough */
     case 2:
-        left = (u16)tail->f4 - 1;
-        tail->f4 = left;
+        left = (u16)tail->timer - 1;
+        tail->timer = left;
         if ((s16)left < 0) {
             obj->state = 3;
             obj->vel_x = 0;
@@ -1418,9 +1418,9 @@ void Stg_roamer_jump_off_ledge(StgRec *obj) {
         /* fallthrough */
     case 3:
         if (obj->state == 3) {
-            left = (u16)tail->f4;
+            left = (u16)tail->timer;
             left--; /* matching form: load, then decrement, then both stores */
-            tail->f4 = left;
+            tail->timer = left;
             obj->vel_y = (7 - left) * 2;
         }
         Actor_move_by_heading((u8 *)obj, (u32)(s32)obj->vel_x << 4, (u32)(s32)obj->vel_y << 4, 0);
@@ -1431,7 +1431,7 @@ void Stg_roamer_jump_off_ledge(StgRec *obj) {
             }
             if (hit_mask & 0x1000) {
                 if ((*(u16 *)((u8 *)tail + 2) & 0xF) == 0) { /* PS1-layout: the halfword at tail offset 2 (f2 and the byte after it) */
-                    tail->f4 = 0xE;
+                    tail->timer = 0xE;
                     obj->state = 4;
                     obj->anim_id = obj->anim_id + 3;
                     if (obj->f0C != 0) {
@@ -1444,7 +1444,7 @@ void Stg_roamer_jump_off_ledge(StgRec *obj) {
                     }
                     obj->f110 = 7;
                 } else {
-                    tail->f4 = 7;
+                    tail->timer = 7;
                     obj->state = 5;
                     obj->anim_id = obj->anim_id + 2;
                 }
@@ -1452,19 +1452,19 @@ void Stg_roamer_jump_off_ledge(StgRec *obj) {
         }
         break;
     case 4:
-        timer = tail->f4 - 1;
-        tail->f4 = timer;
+        timer = tail->timer - 1;
+        tail->timer = timer;
         if ((s16)timer >= 0) {
             break;
         }
         obj->f110 = 6;
-        tail->f4 = 0x26;
+        tail->timer = 0x26;
         obj->state = 5;
         obj->anim_id = 0x28;
         /* fallthrough */
     case 5:
-        timer = tail->f4 - 1;
-        tail->f4 = timer;
+        timer = tail->timer - 1;
+        tail->timer = timer;
         if ((s16)timer < 0) {
             tail->flags |= 1;
         }
@@ -1480,23 +1480,23 @@ void Stg_roamer_rest(StgRec *rec) {
 
     switch (rec->state) {
     case 0:
-        sub->f4 = 0xE;
+        sub->timer = 0xE;
         rec->state = 1;
         rec->f350 = 0;
         rec->anim_id = 0xC;
         /* fallthrough */
     case 1:
-        if (--sub->f4 < 0) {
-            sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x1F) + 8; /* PS1-layout: halfword over sub.f2 and sub.cnt */
+        if (--sub->timer < 0) {
+            sub->timer = (*(u16 *)((u8 *)sub + 2) & 0x1F) + 8; /* PS1-layout: halfword over sub.f2 and sub.cnt */
             rec->state = 2;
             rec->anim_id = 0xD;
         case 2:
-            if (--sub->f4 < 0) {
-                sub->f4 = 7;
+            if (--sub->timer < 0) {
+                sub->timer = 7;
                 rec->state = 3;
                 rec->anim_id = 0xE;
             case 3:
-                if (--sub->f4 < 0) {
+                if (--sub->timer < 0) {
                     sub->flags |= 1;
                 }
             }
@@ -1527,13 +1527,13 @@ void Stg_roamer_rise_and_drop(StgRec *rec) {
         rec->state = 2;
         rec->anim_id = 0x11;
         rec->f00 |= 2;
-        sub->f4 = 8;
+        sub->timer = 8;
         sub->f8 = 0;
         rec->f10B = -1;
         rec->f10F = -1;
         /* fallthrough */
     case 2:
-        if (--sub->f4 < 0) {
+        if (--sub->timer < 0) {
             rec->state = 3;
             rec->anim_id = 0xA;
         } else {
@@ -1545,10 +1545,10 @@ void Stg_roamer_rise_and_drop(StgRec *rec) {
     case 4:
         rec->state = 5;
         rec->anim_id = 0x11;
-        sub->f4 = 8;
+        sub->timer = 8;
         /* fallthrough */
     case 5:
-        if (--sub->f4 < 0) {
+        if (--sub->timer < 0) {
             rec->state = 6;
             rec->f00 &= 0xFD;
         } else {
@@ -1580,7 +1580,7 @@ void Stg_roamer_throw_child(StgRec *obj) {
         PS1_P(StgRec, sub->u38.link)->f02 = 6;
         PS1_P(StgRec, sub->u38.link)->f03 = 0x80;
         obj->anim_id = 0x30;
-        sub->f4 = 0xF;
+        sub->timer = 0xF;
         obj->state = 1;
         obj->f350 = 0;
         obj->f10B = -1;
@@ -1588,8 +1588,8 @@ void Stg_roamer_throw_child(StgRec *obj) {
         obj->f00 |= 2;
         /* fall through */
     case 1:
-        timer = (u16)sub->f4 - 1;
-        sub->f4 = timer;
+        timer = (u16)sub->timer - 1;
+        sub->timer = timer;
         if ((s16)timer >= 0) {
             obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)Player_work_pos, obj->f56, 0x40)) & 0xFFF;
             obj->pos.y -= 4;
@@ -1607,20 +1607,20 @@ void Stg_roamer_throw_child(StgRec *obj) {
         PS1_P(StgRec, sub->u38.link)->f9C = 0x18;
         PS1_P(StgRec, sub->u38.link)->fA0 = 8;
         obj->f0C = 0;
-        sub->f4 = 8;
+        sub->timer = 8;
         obj->state = 2;
         /* fall through */
     case 2:
-        timer = (u16)sub->f4 - 1;
-        sub->f4 = timer;
+        timer = (u16)sub->timer - 1;
+        sub->timer = timer;
         if ((s16)timer < 0) {
             obj->state = 3;
             obj->anim_id = 0x11;
-            sub->f4 = 8;
+            sub->timer = 8;
             /* fall through */
     case 3:
-            timer = (u16)sub->f4 - 1;
-            sub->f4 = timer;
+            timer = (u16)sub->timer - 1;
+            sub->timer = timer;
             if ((s16)timer < 0) {
                 obj->f09 = 0xF;
                 STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
@@ -1825,7 +1825,7 @@ s32 Stg_roamer_check_hit(StgRec *rec) {
                             rec->f56 = (bearing + 0x800) & 0xFFF;
                         }
                     }
-                    ((StgSubTail *)tail)->fA = 0; /* PS1-layout */
+                    ((StgSubTail *)tail)->home_heading = 0; /* PS1-layout */
                 } else {
                     rec->f09 = 9;
                 }
@@ -2105,11 +2105,11 @@ void Stg_near_mode1_pick(StgRec *rec) {
         }
         rec->anim_id = Stg_near_walk_anim(rec->f02);
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 19 differing lines, size 356 -> 340 B. */
-        rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        rec->f64 = (t->f14 != 0) ? t->home_heading : (t->home_heading + 0x800) & 0xFFF;
         row = St03_near_mode1_turn_delays;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    t->countdown = row[rand() & 0xF];
     if (s != 0xFF) {
         s32 st = rec->state + 1;
 
@@ -2200,7 +2200,7 @@ void Stg_near_mode1_action_wait(StgRec *rec) {
     if (rec->fA7 < 0 && rec->f02 != 0x49) {
         rec->anim_id = Stg_near_stand_anim(rec->f02);
     }
-    if (--t->f8 == 0) {
+    if (--t->countdown == 0) {
         if (rec->f02 == 0x49) {
             rec->anim_id = 9;
             rec->state = 10;
@@ -2209,7 +2209,7 @@ void Stg_near_mode1_action_wait(StgRec *rec) {
             rec->state++;
         }
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 12 differing lines, size 232 -> 216 B. */
-        rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        rec->f64 = (t->f14 != 0) ? t->home_heading : (t->home_heading + 0x800) & 0xFFF;
         t->f16 = t->f1E;
     }
 }
@@ -2375,7 +2375,7 @@ void Stg_near_mode2_walk(StgRec *rec) {
     }
     if (tail->f14 == 0) {
         if (tail->f18 == 1) {
-            rec->f56 = (tail->fA + 0x800) & 0xFFF;
+            rec->f56 = (tail->home_heading + 0x800) & 0xFFF;
             rec->pos = *(StgPos *)((u8 *)tail + 0xC); /* PS1-layout */
 snap:
             rec->f1C = (s32)((u32)(s32)rec->pos.x << 16);
@@ -2391,12 +2391,12 @@ step:
         tail->f16 = 1 - tail->f16;
         rec->state = 1;
     } else {
-        tail->f8--;
-        if (tail->f8 == 0) {
+        tail->countdown--;
+        if (tail->countdown == 0) {
             rec->state = 1;
         } else if (Stg_player_in_front_box(rec, 0x40, 0x64)) {
             rec->anim_id = Stg_near_stand_anim(rec->f02);
-            tail->f8 = 0x3C;
+            tail->countdown = 0x3C;
             rec->state = 6;
         }
     }
@@ -2422,11 +2422,11 @@ void Stg_turn_step(StgRec *obj) {
         tail->f18 = tail->f1E;
         tail->f16 = 1 - tail->f16;
         obj->state = 1;
-    } else if (--tail->f8 == 0) {
+    } else if (--tail->countdown == 0) {
         obj->state = 1;
     } else if (Stg_player_in_front_box(obj, 0x40, 0x64)) {
         obj->anim_id = Stg_near_stand_anim(obj->f02);
-        tail->f8 = 0x3C;
+        tail->countdown = 0x3C;
         obj->state = 6;
         return;
     }
@@ -2635,18 +2635,18 @@ void Stg_wander_walk(StgRec *rec) {
         rec->state = 5;
         rec->f64 = (0x800 - rec->f56) & 0xFFF;
         t->f1E = 2;
-        t->f8 = t->f8 + 0xA;
+        t->countdown = t->countdown + 0xA;
     } else if (cur2 < (lo2 - half2)) {
         rec->pos.z = lo2 - half2;
         rec->state = 5;
         rec->f64 = (0x800 - rec->f56) & 0xFFF;
         t->f1E = 2;
-        t->f8 = t->f8 + 0xA;
+        t->countdown = t->countdown + 0xA;
     }
     rec->f1C = (s32)((u32)(s32)rec->pos.x << 16);
     rec->f20 = (u32)(s32)rec->pos.y << 16;
     rec->f24 = (u32)(s32)rec->pos.z << 16;
-    if (--t->f8 == 0) {
+    if (--t->countdown == 0) {
         rec->state = 1;
     }
 }

@@ -1795,8 +1795,8 @@ void Stg_actor_knockback_step(StgRec *rec) {
             }
             rec->vel_x = 0x50;
             rec->f0F = 0;
-            blk->f3D = 0x78;
-            blk->f3C = 0;
+            blk->countdown = 0x78;
+            blk->patrol_count = 0;
             hit->hit_mask.b.flags = 0;
             rec->f395 = 0x20;
         }

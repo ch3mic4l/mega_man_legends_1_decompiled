@@ -75,8 +75,8 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
             }
             rec->vel_x = 0x80;
             rec->f0F = 0;
-            ext->f3D = 0x78;
-            ext->f3C = 0;
+            ext->countdown = 0x78;
+            ext->patrol_count = 0;
             ctl->hit_mask.b.flags = 0;
             rec->f395 = 0x20;
         }

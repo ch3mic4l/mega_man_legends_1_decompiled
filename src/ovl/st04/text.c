@@ -1373,11 +1373,11 @@ void Stg_near_mode1_pick(StgRec *obj) {
         }
         obj->anim_id = Stg_near_walk_anim(obj->f02);
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 19 differing lines, size 356 -> 340 B. */
-        obj->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        obj->f64 = (t->f14 != 0) ? t->home_heading : (t->home_heading + 0x800) & 0xFFF;
         row = St04_near_mode1_turn_delays;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    t->countdown = row[rand() & 0xF];
     if (s != 0xFF) {
         s32 st = obj->state + 1;
 
@@ -1470,7 +1470,7 @@ void Stg_near_mode1_action_wait(StgRec *obj) {
     if (obj->fA7 < 0 && obj->f02 != 0x49) {
         obj->anim_id = Stg_near_stand_anim(obj->f02);
     }
-    if (--t->f8 == 0) {
+    if (--t->countdown == 0) {
         if (obj->f02 == 0x49) {
             obj->anim_id = 9;
             obj->state = 10;
@@ -1479,7 +1479,7 @@ void Stg_near_mode1_action_wait(StgRec *obj) {
             obj->state++;
         }
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 12 differing lines, size 232 -> 216 B. */
-        obj->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
+        obj->f64 = (t->f14 != 0) ? t->home_heading : (t->home_heading + 0x800) & 0xFFF;
         t->f16 = t->f1E;
     }
 }
@@ -1640,7 +1640,7 @@ void Stg_near_mode2_walk(StgRec *obj) {
     } else {
 test_b:
         if (sub->f14 == 0 && sub->f18 == 1) {
-            obj->f56 = (sub->fA + 0x800) & 0xFFF;
+            obj->f56 = (sub->home_heading + 0x800) & 0xFFF;
             obj->pos = *(StgPos *)((u8 *)sub + 0xC); /* PS1-layout */
 set_fix:
             obj->f1C = (u32)obj->pos.x << 16;
@@ -1653,11 +1653,11 @@ set_fix:
         obj->f64 = (obj->f56 + 0x800) & 0xFFF;
         sub->f16 = 1 - sub->f16;
         obj->state = 1;
-    } else if (--sub->f8 == 0) {
+    } else if (--sub->countdown == 0) {
         obj->state = 1;
     } else if (Stg_player_in_front_box(obj, 0x40, 0x64)) {
         obj->anim_id = Stg_near_stand_anim(obj->f02);
-        sub->f8 = 0x3C;
+        sub->countdown = 0x3C;
         obj->state = 6;
     }
 }
@@ -1682,11 +1682,11 @@ void Stg_turn_step(StgRec *obj) {
         tail->f18 = tail->f1E;
         tail->f16 = 1 - tail->f16;
         obj->state = 1;
-    } else if (--tail->f8 == 0) {
+    } else if (--tail->countdown == 0) {
         obj->state = 1;
     } else if (Stg_player_in_front_box(obj, 0x40, 0x64)) {
         obj->anim_id = Stg_near_stand_anim(obj->f02);
-        tail->f8 = 0x3C;
+        tail->countdown = 0x3C;
         obj->state = 6;
         return;
     }
@@ -1900,18 +1900,18 @@ void Stg_wander_walk(StgRec *obj) {
         obj->state = 5;
         obj->f64 = (0x800 - obj->f56) & 0xFFF;
         t->f1E = 2;
-        t->f8 = t->f8 + 0xA;
+        t->countdown = t->countdown + 0xA;
     } else if (cur2 < (lo2 - half2)) {
         obj->pos.z = lo2 - half2;
         obj->state = 5;
         obj->f64 = (0x800 - obj->f56) & 0xFFF;
         t->f1E = 2;
-        t->f8 = t->f8 + 0xA;
+        t->countdown = t->countdown + 0xA;
     }
     obj->f1C = (s32)((u32)(s32)obj->pos.x << 16);
     obj->f20 = (u32)(s32)obj->pos.y << 16;
     obj->f24 = (u32)(s32)obj->pos.z << 16;
-    if (--t->f8 == 0) {
+    if (--t->countdown == 0) {
         obj->state = 1;
     }
 }
