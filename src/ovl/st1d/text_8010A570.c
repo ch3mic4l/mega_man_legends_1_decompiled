@@ -752,9 +752,9 @@ void Stg_gunner_update(StgRec *rec) {
     s = (StgActTail *)((u8 *)rec + 0x348); /* PS1-layout */
     e = (StgTmr *)((u8 *)rec + 0x1D8); /* PS1-layout; set before the call: the original keeps this address in s2 from the start */
     if (Chase_step_toward_player((u8 *)rec + 0x360 /* PS1-layout */, (u8 *)rec) == 0) {
-        s->f6C &= 0xEF;
+        s->flags &= 0xEF;
     } else {
-        s->f6C |= 0x10;
+        s->flags |= 0x10;
     }
     t = s->damage_total;
     if (t != 0) {
@@ -766,7 +766,7 @@ void Stg_gunner_update(StgRec *rec) {
         rec->f6E -= step;
         t2 = rec->f6E; /* narrow copy: testing rec->f6E again reloads it with lh */
         if ((s16)t2 <= 0) {
-            s->f6C &= 0xF7;
+            s->flags &= 0xF7;
             rec->anim_id = 9;
             rec->f09 = 5;
             rec->prev_anim_id = 9;
@@ -774,12 +774,12 @@ void Stg_gunner_update(StgRec *rec) {
             e->state_timer = 0;
             e->burst_count = 0;
         } else {
-            st = s->f6C;
+            st = s->flags;
             cnt = s->damage_total + step;
             s->damage_total = cnt;
             if (!(st & 4)
                 && cnt >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9] * 0x10 /* PS1-layout: byte +9 of the per-kind record */) {
-                s->f6C = st | 4;
+                s->flags = st | 4;
                 s->damage_total = 0;
                 rec->anim_id = 9;
                 rec->f09 = 4;
@@ -802,7 +802,7 @@ void Stg_gunner_update(StgRec *rec) {
             rec->f15E = 0x7FFF;
         }
     }
-    if (s->f6C & 8) {
+    if (s->flags & 8) {
         st = rec->f09;
         if (st != 2 && ((s->contact & 0xF00) || st == 1)) {
             rec->f09 = 1;
@@ -817,8 +817,8 @@ void Stg_gunner_update(StgRec *rec) {
     y = Record_height_probe((u8 *)rec);
     rec->pos.y = y;
     rec->f20 = (u32)y << 16;
-    if ((s->f6C & 8) && rec->f09 != 1 && (s->contact & 0xF00)) {
-        s->f64 = (rec->f56 + 0x800) & 0xFFF;
+    if ((s->flags & 8) && rec->f09 != 1 && (s->contact & 0xF00)) {
+        s->heading = (rec->f56 + 0x800) & 0xFFF;
         if (rec->f56 - rec->prev_rot_y > 0) {
             rec->f0C = 0;
         } else {
@@ -828,7 +828,7 @@ void Stg_gunner_update(StgRec *rec) {
     if (rec->f00 & 2) {
         Shadow_queue_actor((u8 *)rec, 0xA0, 0x200, 0);
     }
-    if (s->f6C & 8) {
+    if (s->flags & 8) {
         s->near_x = rec->f180[0].vx;
         s->near_y = rec->f180[0].vy - 0x2E;
         s->near_z = rec->f180[0].vz;
@@ -1472,15 +1472,15 @@ void Stg_actor_variant_run_alt(ObjHdr *h) {
     PS1_FN(StgFnU8, Subcity_alt_variant_handlers[rec->f08])((u8 *)rec);
     if (rec->f03 == 2) {
         if (rec->f08 != 0) {
-            if (channels->f3 != 0 && channels->f0 == 0) {
+            if (channels->sound_latch != 0 && channels->red == 0) {
                 Sound_queue_command_at(0x190, &((StgMove *)rec)->pos);
-                channels->f3 = 0;
+                channels->sound_latch = 0;
             }
-            if (channels->f3 == 0 && channels->f0 > 0) {
+            if (channels->sound_latch == 0 && channels->red > 0) {
                 Sound_queue_command_at(0x191, &((StgMove *)rec)->pos);
-                channels->f3 = 1;
+                channels->sound_latch = 1;
             }
-            if ((*(s16 *)&rec->f15E & 0x8000) && (channels->f2 == 0)) { /* the signed halfword read (lh) */
+            if ((*(s16 *)&rec->f15E & 0x8000) && (channels->blue == 0)) { /* the signed halfword read (lh) */
                 rec->f00 &= 0xFD;
             }
         }
@@ -1604,7 +1604,7 @@ void Stg_actor_variant_step_alt(u8 *h) {
             if ((!(rec->fCA & 0x10) && (u16)rec->f1D8 >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) || (*(u32 *)((u8 *)rec + 0x350) /* PS1-layout: a word over f350 and f352 */ & 0x20000000)) {
                 if (rec->f09 != 5) {
                     Sound_queue_command_at(0xA2, &rec->pos);
-                    c4->f6 = (c4->f6 | 0x10) & 0xDF;
+                    c4->hit_flags = (c4->hit_flags | 0x10) & 0xDF;
                     *(s16 *)cnt = 0; /* PS1-layout */
                     cnt[4] = 0; /* PS1-layout */
                     cnt[5] = 0x1E; /* PS1-layout */
@@ -1612,7 +1612,7 @@ void Stg_actor_variant_step_alt(u8 *h) {
                     r = Bearing_turn_quadrant(&rec->pos, sub + 0x10 /* PS1-layout */, rec->f56, 0);
                     rec->vel_x = 0x120;
                     rec->vel_y = -0x120;
-                    c4->f6 &= 0xFD;
+                    c4->hit_flags &= 0xFD;
                     rec->f56 = (r + 0x800) & 0xFFF;
                     if ((r & 0xFFFF0000) == 0) {
                         rec->state = 0;
@@ -1673,15 +1673,15 @@ void Stg_actor_variant_step_alt(u8 *h) {
                         } else {
                             rec->f09 = 0;
                             rec->state = 6;
-                            if (!(c4->f6 & 0x80)) {
+                            if (!(c4->hit_flags & 0x80)) {
                                 c4->f7 = 0;
-                                c4->f6 |= 0x80;
+                                c4->hit_flags |= 0x80;
                             }
                             *(s16 *)(sub + 0x3A) = 0x10; /* PS1-layout */
-                            if (rec->f03 != 2 && !(c4->f6 & 1)) {
+                            if (rec->f03 != 2 && !(c4->hit_flags & 1)) {
                                 rec->f09 = 4;
                                 rec->anim_id = 5;
-                                c4->f6 = (c4->f6 | 3) & 0x7F;
+                                c4->hit_flags = (c4->hit_flags | 3) & 0x7F;
                                 Actor_anim_select_yaw_pose((u8 *)rec, (u8)rec->anim_id, 0); /* fAC reread, not cached: a local gives 20 differing lines (2324 -> 2320 B) */
                             }
                         }
@@ -1704,7 +1704,7 @@ void Stg_actor_variant_step_alt(u8 *h) {
                                 p64->f1 = 0;
                                 p64->f0 = 0;
                             }
-                            c4->f6 &= 0x7F;
+                            c4->hit_flags &= 0x7F;
                             *(s16 *)(sub + 0x3A) = 0x80; /* PS1-layout */
                         }
                     }
@@ -1752,7 +1752,7 @@ void Stg_actor_variant_step_alt(u8 *h) {
         *(SVECTOR *)sub = rec->f180[0]; /* PS1-layout */
         Nearobj_append_single(sub, 0x78, 0, 0x8000, rec->f01, sub + 8 /* PS1-layout */, (s8)rec->f73 | 0x04080000, 0x800000, 0);
     }
-    if (c4->f6 & 2) {
+    if (c4->hit_flags & 2) {
         sv.vy = 0x738;
         sv.vx = 0;
         sv.vz = -0x30;
@@ -1760,12 +1760,12 @@ void Stg_actor_variant_step_alt(u8 *h) {
         ((StgPos *)sub)->x = rec->f180[2].vx + out.vx;
         ((StgPos *)sub)->y = rec->f180[2].vy + out.vy;
         ((StgPos *)sub)->z = rec->f180[2].vz + out.vz;
-        Nearobj_append_single(sub, 0x3C, 0, 0x8000, rec->f01, sub + 0x18 /* PS1-layout */, c4->f4 | 0x05080000, 0, 0x80);
+        Nearobj_append_single(sub, 0x3C, 0, 0x8000, rec->f01, sub + 0x18 /* PS1-layout */, c4->near_attr | 0x05080000, 0, 0x80);
         ApplyMatrix((MATRIX *)((u8 *)rec + 0x268) /* PS1-layout */, &sv, &out);
         ((StgPos *)sub)->x = rec->f180[4].vx + out.vx;
         ((StgPos *)sub)->y = rec->f180[4].vy + out.vy;
         ((StgPos *)sub)->z = rec->f180[4].vz + out.vz;
-        Nearobj_append_single(sub, 0x3C, 0, 0x8000, rec->f01, sub + 0x18 /* PS1-layout */, c4->f4 | 0x05080000, 0, 0x80);
+        Nearobj_append_single(sub, 0x3C, 0, 0x8000, rec->f01, sub + 0x18 /* PS1-layout */, c4->near_attr | 0x05080000, 0, 0x80);
     }
     if (rec->f03 != 2 && (rec->f00 & 2)) {
         Shadow_queue_actor((u8 *)rec, 0xA0, 0x200, 0);
@@ -2229,13 +2229,13 @@ void Stg_actor_update_fade_alt(StgRec *obj) {
     }
     if (obj->fA7 == -1) {
         if (obj->f03 != 2) {
-            flags->f6 &= 0xFD;
+            flags->hit_flags &= 0xFD;
             obj->vel_x = 0x80;
             obj->f09 = 0;
-            tail->f3A = 0x10;
-            tail->f3E = 0x3C;
+            tail->turn_step = 0x10;
+            tail->cooldown = 0x3C;
             flags->f7 = 0;
-            flags->f6 |= 0x80;
+            flags->hit_flags |= 0x80;
             return;
         }
         obj->f09 = 8;
@@ -2316,9 +2316,9 @@ void Stg_actor_close_end_alt(StgRec *rec) {
             rec->f09 = 8;
             rec->state = 0;
         }
-        if (flags->f6 & 0x80) {
+        if (flags->hit_flags & 0x80) {
             flags->f7 = 0;
-            flags->f6 = flags->f6 | 0x80;
+            flags->hit_flags = flags->hit_flags | 0x80;
         }
         grp->u38.h.f382 = 0x10;
         rec->anim_id = 1;

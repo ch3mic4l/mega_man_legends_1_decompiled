@@ -2204,7 +2204,7 @@ void Stg_gunner_update(u8 *h) {
         rec->fB2 = rec->f6E;
         rec->f6E = (u16)rec->f6E - dmg;
         if (rec->f6E <= 0) {
-            s1->f6C = s1->f6C & 0xF7;
+            s1->flags = s1->flags & 0xF7;
             rec->anim_id = 9;
             rec->f09 = 5;
             rec->prev_anim_id = 9;
@@ -2212,11 +2212,11 @@ void Stg_gunner_update(u8 *h) {
             s2->state_timer = 0;
             s2->burst_count = 0;
         } else {
-            fl = s1->f6C;
+            fl = s1->flags;
             tm = s1->damage_total + dmg;
             s1->damage_total = tm;
             if (!(fl & 4) && tm >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9] * 0x10) { /* PS1-layout: byte +9 of the translated per-kind record */
-                s1->f6C = fl | 4;
+                s1->flags = fl | 4;
                 s1->damage_total = 0;
                 rec->anim_id = 9;
                 rec->f09 = 4;
@@ -2239,7 +2239,7 @@ void Stg_gunner_update(u8 *h) {
             rec->f15E = 0x7FFF;
         }
     }
-    if (s1->f6C & 8) {
+    if (s1->flags & 8) {
         st = rec->f09;
         if (st != 2 && ((s1->contact & 0xF00) || st == 1)) {
             rec->f09 = 1;
@@ -2254,9 +2254,9 @@ void Stg_gunner_update(u8 *h) {
     ht = Record_height_probe((u8 *)rec);
     rec->pos.y = ht;
     rec->f20 = (s32)((u32)(s32)ht << 0x10);
-    if ((s1->f6C & 8) && rec->f09 != 1 && (s1->contact & 0xF00)) {
+    if ((s1->flags & 8) && rec->f09 != 1 && (s1->contact & 0xF00)) {
         /* NEEDED: f56 is read here and again below, as the asm does: cached in a local of its own type it changes 7 differing lines */
-        s1->f64 = (rec->f56 + 0x800) & 0xFFF;
+        s1->heading = (rec->f56 + 0x800) & 0xFFF;
         if (rec->f56 - rec->prev_rot_y > 0) {
             rec->f0C = 0;
         } else {
@@ -2266,7 +2266,7 @@ void Stg_gunner_update(u8 *h) {
     if (rec->f00 & 2) {
         Shadow_queue_actor((u8 *)rec, 0xA0, 0x200, 0);
     }
-    if (s1->f6C & 8) {
+    if (s1->flags & 8) {
         s1->near_x = *(u16 *)&rec->f180[0].vx;
         s1->near_y = *(u16 *)&rec->f180[0].vy - 0x2E;
         s1->near_z = *(u16 *)&rec->f180[0].vz;
@@ -2324,9 +2324,9 @@ void Stg_gunner_wander(StgRec *rec) {
             Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
         }
     }
-    flags = s2->f6C; /* f3B4 (+0x3B4) through s2, the record + 0x348 the asm keeps in its own register */
+    flags = s2->flags; /* f3B4 (+0x3B4) through s2, the record + 0x348 the asm keeps in its own register */
     if (flags & 0x10) {
-        s2->f6C = flags | 0x20;
+        s2->flags = flags | 0x20;
         rec->f09 = 2;
         rec->f0B = 0;
         *tmr = 0;

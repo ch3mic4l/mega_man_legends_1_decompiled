@@ -1171,15 +1171,15 @@ void Stg_actor_variant_run(ObjHdr *h) {
     PS1_FN(StgFn, Subcity_variant_actor_states[obj->f08])(obj);
     if (obj->f03 == 2) {
         if (obj->f08 != 0) {
-            if (snd->f3 != 0 && snd->f0 == 0) {
+            if (snd->sound_latch != 0 && snd->red == 0) {
                 Sound_queue_command_at(0x190, &((StgMove *)obj)->pos);
-                snd->f3 = 0;
+                snd->sound_latch = 0;
             }
-            if (snd->f3 == 0 && snd->f0 > 0) {
+            if (snd->sound_latch == 0 && snd->red > 0) {
                 Sound_queue_command_at(0x191, &((StgMove *)obj)->pos);
-                snd->f3 = 1;
+                snd->sound_latch = 1;
             }
-            if ((*(s16 *)&obj->f15E & 0x8000) && (snd->f2 == 0)) { /* the signed halfword read (lh) */
+            if ((*(s16 *)&obj->f15E & 0x8000) && (snd->blue == 0)) { /* the signed halfword read (lh) */
                 obj->f00 &= 0xFD;
             }
         }
@@ -1294,7 +1294,7 @@ void Stg_actor_variant_step(StgRec *rec) {
             if ((!(rec->fCA & 0x10) && (u16)rec->f1D8 >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) || (((StgVariantRec *)rec)->hit.damage & 0x20000000)) {
                 if (rec->f09 != 5) {
                     Sound_queue_command_at(0xA2, &rec->pos);
-                    c4->f6 = (c4->f6 | 0x10) & 0xDF;
+                    c4->hit_flags = (c4->hit_flags | 0x10) & 0xDF;
                     *(s16 *)cnt = 0; /* PS1-layout */
                     cnt[4] = 0; /* PS1-layout */
                     cnt[5] = 0x1E; /* PS1-layout */
@@ -1302,7 +1302,7 @@ void Stg_actor_variant_step(StgRec *rec) {
                     r = Bearing_turn_quadrant(&rec->pos, sub + 0x10 /* PS1-layout */, rec->f56, 0);
                     rec->vel_x = 0xC0;
                     rec->vel_y = -0xC0;
-                    c4->f6 &= 0xFD;
+                    c4->hit_flags &= 0xFD;
                     rec->f56 = (r + 0x800) & 0xFFF;
                     if ((r & 0xFFFF0000) == 0) {
                         rec->state = 0;
@@ -1359,19 +1359,19 @@ void Stg_actor_variant_step(StgRec *rec) {
                                 p64->f1 = 0;
                                 p64->f0 = 0;
                             }
-                            ((St1dTail348 *)sub)->f3A = 0x80;
+                            ((St1dTail348 *)sub)->turn_step = 0x80;
                         } else {
                             rec->f09 = 0;
                             rec->state = 6;
-                            if (!(c4->f6 & 0x80)) {
+                            if (!(c4->hit_flags & 0x80)) {
                                 c4->f7 = 0;
-                                c4->f6 |= 0x80;
+                                c4->hit_flags |= 0x80;
                             }
-                            ((St1dTail348 *)sub)->f3A = 0x10;
-                            if (rec->f03 != 2 && !(c4->f6 & 1)) {
+                            ((St1dTail348 *)sub)->turn_step = 0x10;
+                            if (rec->f03 != 2 && !(c4->hit_flags & 1)) {
                                 rec->f09 = 4;
                                 rec->anim_id = 5;
-                                c4->f6 = (c4->f6 | 3) & 0x7F;
+                                c4->hit_flags = (c4->hit_flags | 3) & 0x7F;
                                 Actor_anim_select_yaw_pose((u8 *)rec, (u8)rec->anim_id, 0); /* fAC reread, not cached: a local gives 20 differing lines (2324 -> 2320 B) */
                             }
                         }
@@ -1394,8 +1394,8 @@ void Stg_actor_variant_step(StgRec *rec) {
                                 p64->f1 = 0;
                                 p64->f0 = 0;
                             }
-                            c4->f6 &= 0x7F;
-                            ((St1dTail348 *)sub)->f3A = 0x80;
+                            c4->hit_flags &= 0x7F;
+                            ((St1dTail348 *)sub)->turn_step = 0x80;
                         }
                     }
                 }
@@ -1442,7 +1442,7 @@ void Stg_actor_variant_step(StgRec *rec) {
         *(SVECTOR *)sub = rec->f180[0]; /* PS1-layout */
         Nearobj_append_single(sub, 0x50, 0, 0x8000, rec->f01, sub + 8 /* PS1-layout */, (s8)rec->f73 | 0x04080000, 0x800000, 0);
     }
-    if (c4->f6 & 2) {
+    if (c4->hit_flags & 2) {
         sv.vy = 0x4D0;
         sv.vx = 0;
         sv.vz = -0x20;
@@ -1450,12 +1450,12 @@ void Stg_actor_variant_step(StgRec *rec) {
         ((StgPos *)sub)->x = rec->f180[2].vx + out.vx;
         ((StgPos *)sub)->y = rec->f180[2].vy + out.vy;
         ((StgPos *)sub)->z = rec->f180[2].vz + out.vz;
-        Nearobj_append_single(sub, 0x28, 0, 0x8000, rec->f01, sub + 0x18 /* PS1-layout */, c4->f4 | 0x05080000, 0, 0x80);
+        Nearobj_append_single(sub, 0x28, 0, 0x8000, rec->f01, sub + 0x18 /* PS1-layout */, c4->near_attr | 0x05080000, 0, 0x80);
         ApplyMatrix((MATRIX *)((u8 *)rec + 0x268) /* PS1-layout */, &sv, &out);
         ((StgPos *)sub)->x = rec->f180[4].vx + out.vx;
         ((StgPos *)sub)->y = rec->f180[4].vy + out.vy;
         ((StgPos *)sub)->z = rec->f180[4].vz + out.vz;
-        Nearobj_append_single(sub, 0x28, 0, 0x8000, rec->f01, sub + 0x18 /* PS1-layout */, c4->f4 | 0x05080000, 0, 0x80);
+        Nearobj_append_single(sub, 0x28, 0, 0x8000, rec->f01, sub + 0x18 /* PS1-layout */, c4->near_attr | 0x05080000, 0, 0x80);
     }
     if (rec->f03 != 2 && (rec->f00 & 2)) {
         Shadow_queue_actor((u8 *)rec, 0xA0, 0x200, 0);
@@ -1881,12 +1881,12 @@ void Stg_actor_update_fade(StgRec *rec) {
     }
     if (rec->fA7 == -1) {
         if (rec->f03 != 2) {
-            flags->f6 &= 0xFD;
+            flags->hit_flags &= 0xFD;
             rec->vel_x = 0x50;
             rec->f09 = 0;
-            group->f3A = 0x10;
-            group->f3E = 0x3C;
-            flags->f6 |= 0x80;
+            group->turn_step = 0x10;
+            group->cooldown = 0x3C;
+            flags->hit_flags |= 0x80;
             flags->f7 = 0;
         } else {
             rec->f09 = 8;
@@ -1963,9 +1963,9 @@ void Stg_actor_close_end(StgRec *rec) {
             rec->f09 = 8;
             rec->state = 0;
         }
-        if (flags->f6 & 0x80) {
+        if (flags->hit_flags & 0x80) {
             flags->f7 = 0;
-            flags->f6 = flags->f6 | 0x80;
+            flags->hit_flags = flags->hit_flags | 0x80;
         }
         grp->u38.h.f382 = 0x10;
         rec->anim_id = 1;

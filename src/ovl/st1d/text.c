@@ -165,7 +165,7 @@ void St1d_actor_and_child_run(ObjHdr *h) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     rec->f15E = 0x4210;
-    rec->st1dFx.f432 = rand();
+    rec->st1dFx.random = rand();
     PS1_FN(StgFn, St1d_actor_and_child_handlers[rec->f08])(rec);
 }
 
@@ -201,20 +201,20 @@ void St1d_init_actor_and_child(StgRec *actor) {
     actor->f0C |= 2;
     actor->f0D = -1;
     actor->f0E = actor->f0D; /* f0E takes f0D's value: 0xFF */
-    actor->st1dFx.f42E = 0x3C;
-    actor->st1dFx.f5A = 0xFF;
-    actor->st1dFx.f5C = 7;
+    actor->st1dFx.spawn_timer = 0x3C;
+    actor->st1dFx.link_id = 0xFF;
+    actor->st1dFx.max_children = 7;
     actor->vel_x = 0xC;
-    actor->st1dFx.f42C = 0;
-    actor->st1dFx.f5B = 0;
+    actor->st1dFx.timer = 0;
+    actor->st1dFx.damage_phase = 0;
     actor->st1dFx.f422 = 0;
-    actor->st1dFx.f58 = 0;
-    actor->st1dFx.f42A = 0xA00;
-    actor->st1dFx.f58 = 0;
+    actor->st1dFx.path_row = 0;
+    actor->st1dFx.radius = 0xA00;
+    actor->st1dFx.path_row = 0;
     actor->f64 = 0;
     child = (StgRec *)Pool_take_class20_actor();
     if (child != NULL) {
-        actor->st1dFx.f59 = child->f01;
+        actor->st1dFx.child_id = child->f01;
         child->f00 = 1;
         child->f02 = 0x59;
         child->f03 = 0;
@@ -257,16 +257,16 @@ void St1d_step_damage_dispatch(StgRec *rec) {
             health = (u32)rec->f6E - (u32)damage;
             rec->f6E = health;
             if ((s16)health < 0) {
-                fx->f5B = 2;
+                fx->damage_phase = 2;
                 rec->state = 0;
-                fx->f42C = 0x3C;
+                fx->timer = 0x3C;
             } else {
-                accumulated = (u32)fx->f434 + (u32)damage;
-                fx->f434 = accumulated;
+                accumulated = (u32)fx->stagger_damage + (u32)damage;
+                fx->stagger_damage = accumulated;
                 if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
                     sound_id = 0xA2;
                     sound_pos = &rec->pos;
-                    fx->f434 = 0;
+                    fx->stagger_damage = 0;
                     rec->f0C |= 0x40;
                 } else {
                     sound_id = 0xA0;
@@ -303,12 +303,12 @@ void St1d_step_damage_dispatch(StgRec *rec) {
             Sound_queue_command_at(0xA3, &rec->pos);
         }
     }
-    if ((fx->f5B != 2) && (rec->f0C & 0x40)) {
-        fx->f5B = 1;
+    if ((fx->damage_phase != 2) && (rec->f0C & 0x40)) {
+        fx->damage_phase = 1;
     }
-    PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
-    if (fx->f5B != 2) {
-        linked = (StgRec *)Nearobj_lookup_id(fx->f59);
+    PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->damage_phase])(rec);
+    if (fx->damage_phase != 2) {
+        linked = (StgRec *)Nearobj_lookup_id(fx->child_id);
         PS1_COPY_BYTES8_HALVES(linked->rot_x, linked->f56, linked->rot_z, linked->f5A, rec->rot_x, rec->f56, rec->rot_z, rec->f5A);
         linked->pos = rec->pos;
         fx->pos[0] = rec->f180[0].vx;
@@ -389,19 +389,19 @@ void Stg_path_step_population_gate(StgRec *record) {
         }
         slot++;
     } while (slot < 16);
-    if (path->f42E == 0x3C) {
+    if (path->spawn_timer == 0x3C) {
         record->f0C |= 1;
         PS1_FN(StgFn, St1d_path_population_state_handlers[record->state])(record);
         return;
     }
     PS1_FN(StgFn, Subcity_path_motion_handlers[record->f09])(record);
     if (record->f0D < 0) {
-        path->f5C = 9;
+        path->max_children = 9;
     } else if ((s8)record->f0E < 0) {
-        path->f5C = 8;
+        path->max_children = 8;
     }
-    if (type37_count + type3_count < path->f5C) {
-        path->f42E = path->f42E + 1;
+    if (type37_count + type3_count < path->max_children) {
+        path->spawn_timer = path->spawn_timer + 1;
     }
 }
 
@@ -429,243 +429,243 @@ void Stg_path_step_by_position(StgRec *record) {
     if (record->f0C & 1) {
         return;
     }
-    animated_actor = (StgRec *)Nearobj_lookup_id(path->f59);
+    animated_actor = (StgRec *)Nearobj_lookup_id(path->child_id);
     Actor_move_by_heading((u8 *)record, (u32)(s32)record->vel_x << 4, 0, 0);
-    anim_frame = path->f42C;
+    anim_frame = path->timer;
     if (anim_frame == 0x140) {
-        path->f42C = 0;
+        path->timer = 0;
         animated_actor->anim_id = 0;
         Actor_anim_select_yaw_pose((u8 *)animated_actor, 0, 0);
     } else if ((u16)(anim_frame - 0x100) < 0x40) {
-        path->f42C = anim_frame + 1;
+        path->timer = anim_frame + 1;
     }
     if (record->f64 == 0) {
-        row_kind = Subcity_path_row_kinds[path->f58 * 10];
+        row_kind = Subcity_path_row_kinds[path->path_row * 10];
         if (row_kind == 2) {
-            if (record->pos.z < *(s16 *)&Subcity_path_row_z[path->f58 * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
+            if (record->pos.z < *(s16 *)&Subcity_path_row_z[path->path_row * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
                 return;
             }
-            if (path->f432 & 1) {
-                path->f58 = 0x8;
+            if (path->random & 1) {
+                path->path_row = 0x8;
                 Stg_path_load_row_and_target((u8 *)record);
-                path->f58 = path->f58 + 1;
+                path->path_row = path->path_row + 1;
                 record->f64 = 1;
                 record->f09 = record->f09 + 1;
-                path->f428 = 0x400;
+                path->angle = 0x400;
                 animated_actor->anim_id = 4;
                 Actor_anim_select_yaw_pose((u8 *)animated_actor, 4, 0);
             } else {
                 Stg_path_load_row_and_target((u8 *)record);
-                path->f58 = path->f58 + 1;
+                path->path_row = path->path_row + 1;
                 record->f09 = record->f09 + 1;
-                path->f428 = 0xC00;
+                path->angle = 0xC00;
                 animated_actor->anim_id = 1;
                 Actor_anim_select_yaw_pose((u8 *)animated_actor, 1, 0);
             }
         } else if (row_kind == 0) {
-            if (record->pos.x < *(s16 *)&Subcity_path_row_x[path->f58 * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
+            if (record->pos.x < *(s16 *)&Subcity_path_row_x[path->path_row * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
                 return;
             }
             Stg_path_load_row_and_target((u8 *)record);
-            path->f58 = path->f58 + 1;
+            path->path_row = path->path_row + 1;
             record->f09 = record->f09 + 1;
-            path->f428 = 0;
+            path->angle = 0;
             animated_actor->anim_id = 1;
             Actor_anim_select_yaw_pose((u8 *)animated_actor, 1, 0);
         } else if (row_kind == 3) {
-            if (record->pos.z > *(s16 *)&Subcity_path_row_z[path->f58 * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
+            if (record->pos.z > *(s16 *)&Subcity_path_row_z[path->path_row * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
                 return;
             }
             Stg_path_load_row_and_target((u8 *)record);
-            path->f58 = path->f58 + 1;
+            path->path_row = path->path_row + 1;
             record->f09 = record->f09 + 1;
-            path->f428 = 0x400;
+            path->angle = 0x400;
             animated_actor->anim_id = 1;
             Actor_anim_select_yaw_pose((u8 *)animated_actor, 1, 0);
-        } else if (row_kind == 1 && record->pos.x <= *(s16 *)&Subcity_path_row_x[path->f58 * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
-            if (path->f432 & 1) {
-                path->f58 = 0xD;
+        } else if (row_kind == 1 && record->pos.x <= *(s16 *)&Subcity_path_row_x[path->path_row * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
+            if (path->random & 1) {
+                path->path_row = 0xD;
                 return;
             }
             Stg_path_load_row_and_target((u8 *)record);
-            path->f58 = path->f58 + 1;
+            path->path_row = path->path_row + 1;
             record->f09 = record->f09 + 1;
-            path->f428 = 0x800;
+            path->angle = 0x800;
             animated_actor->anim_id = 1;
             Actor_anim_select_yaw_pose((u8 *)animated_actor, 1, 0);
         } else {
             /* the table byte is read again: the tests above join here from several paths */
-            row_kind = Subcity_path_row_kinds[path->f58 * 10];
+            row_kind = Subcity_path_row_kinds[path->path_row * 10];
             if (row_kind == 7) {
-                if (record->pos.x > *(s16 *)&Subcity_path_row_x[path->f58 * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
+                if (record->pos.x > *(s16 *)&Subcity_path_row_x[path->path_row * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
                     return;
                 }
                 Stg_path_load_row_and_target((u8 *)record);
-                path->f58 = path->f58 - 1;
+                path->path_row = path->path_row - 1;
                 record->f09 = record->f09 + 1;
-                path->f428 = 0x800;
+                path->angle = 0x800;
                 animated_actor->anim_id = 1;
                 Actor_anim_select_yaw_pose((u8 *)animated_actor, 1, 0);
             } else if (row_kind == 4) {
-                if (record->pos.z < *(s16 *)&Subcity_path_row_z[path->f58 * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
+                if (record->pos.z < *(s16 *)&Subcity_path_row_z[path->path_row * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
                     return;
                 }
                 Stg_path_load_row_and_target((u8 *)record);
-                path->f58 = path->f58 - 1;
+                path->path_row = path->path_row - 1;
                 record->f09 = record->f09 + 1;
-                path->f428 = 0xC00;
+                path->angle = 0xC00;
                 animated_actor->anim_id = 1;
                 Actor_anim_select_yaw_pose((u8 *)animated_actor, 1, 0);
             } else if (row_kind == 6) {
-                if (record->pos.x < *(s16 *)&Subcity_path_row_x[path->f58 * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
+                if (record->pos.x < *(s16 *)&Subcity_path_row_x[path->path_row * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
                     return;
                 }
-                if (path->f432 & 1) {
+                if (path->random & 1) {
                     Stg_path_load_row_and_target((u8 *)record);
-                    path->f58 = path->f58 - 1;
+                    path->path_row = path->path_row - 1;
                     record->f09 = record->f09 + 1;
-                    path->f428 = 0;
+                    path->angle = 0;
                     animated_actor->anim_id = 1;
                     Actor_anim_select_yaw_pose((u8 *)animated_actor, 1, 0);
                 } else {
-                    path->f58 = 0x2;
+                    path->path_row = 0x2;
                     return;
                 }
             } else if (row_kind == 5) {
-                if (record->pos.z > *(s16 *)&Subcity_path_row_z[path->f58 * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
+                if (record->pos.z > *(s16 *)&Subcity_path_row_z[path->path_row * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
                     return;
                 }
-                if (path->f432 & 1) {
-                    path->f58 = 0x7;
+                if (path->random & 1) {
+                    path->path_row = 0x7;
                     Stg_path_load_row_and_target((u8 *)record);
-                    path->f58 = path->f58 - 1;
+                    path->path_row = path->path_row - 1;
                     record->f64 = 1;
                     record->f09 = record->f09 + 1;
-                    path->f428 = 0xC00;
+                    path->angle = 0xC00;
                     animated_actor->anim_id = 4;
                     Actor_anim_select_yaw_pose((u8 *)animated_actor, 4, 0);
                 } else {
                     Stg_path_load_row_and_target((u8 *)record);
-                    path->f58 = path->f58 - 1;
+                    path->path_row = path->path_row - 1;
                     record->f09 = record->f09 + 1;
-                    path->f428 = 0x400;
+                    path->angle = 0x400;
                     animated_actor->anim_id = 1;
                     Actor_anim_select_yaw_pose((u8 *)animated_actor, 1, 0);
                 }
             }
         }
     } else {
-        path->f426 = -0xF;
-        row_kind = Subcity_path_row_kinds[path->f58 * 10];
+        path->turn_rate = -0xF;
+        row_kind = Subcity_path_row_kinds[path->path_row * 10];
         if (row_kind == 1) {
-            if (record->pos.z > *(s16 *)&Subcity_path_row_z[path->f58 * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
+            if (record->pos.z > *(s16 *)&Subcity_path_row_z[path->path_row * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
                 return;
             }
-            if (path->f432 & 1) {
-                path->f58 = 0xF;
+            if (path->random & 1) {
+                path->path_row = 0xF;
                 Stg_path_load_row_and_target((u8 *)record);
-                path->f58 = path->f58 - 1;
+                path->path_row = path->path_row - 1;
                 record->f64 = 0;
                 record->f09 = record->f09 + 1;
-                path->f428 = 0x400;
+                path->angle = 0x400;
                 animated_actor->anim_id = 1;
                 Actor_anim_select_yaw_pose((u8 *)animated_actor, 1, 0);
             } else {
                 Stg_path_load_row_and_target((u8 *)record);
-                path->f58 = path->f58 - 1;
+                path->path_row = path->path_row - 1;
                 record->f09 = record->f09 + 1;
-                path->f428 = 0xC00;
+                path->angle = 0xC00;
                 animated_actor->anim_id = 4;
                 Actor_anim_select_yaw_pose((u8 *)animated_actor, 4, 0);
             }
         } else if (row_kind == 3) {
-            if (record->pos.x < *(s16 *)&Subcity_path_row_x[path->f58 * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
+            if (record->pos.x < *(s16 *)&Subcity_path_row_x[path->path_row * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
                 return;
             }
             Stg_path_load_row_and_target((u8 *)record);
-            path->f58 = path->f58 - 1;
+            path->path_row = path->path_row - 1;
             record->f09 = record->f09 + 1;
-            path->f428 = 0x800;
+            path->angle = 0x800;
             animated_actor->anim_id = 4;
             Actor_anim_select_yaw_pose((u8 *)animated_actor, 4, 0);
         } else if (row_kind == 0) {
-            if (record->pos.z < *(s16 *)&Subcity_path_row_z[path->f58 * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
+            if (record->pos.z < *(s16 *)&Subcity_path_row_z[path->path_row * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
                 return;
             }
             Stg_path_load_row_and_target((u8 *)record);
-            path->f58 = path->f58 - 1;
+            path->path_row = path->path_row - 1;
             record->f09 = record->f09 + 1;
-            path->f428 = 0x400;
+            path->angle = 0x400;
             animated_actor->anim_id = 4;
             Actor_anim_select_yaw_pose((u8 *)animated_actor, 4, 0);
         } else if (row_kind == 2) {
-            if (record->pos.x > *(s16 *)&Subcity_path_row_x[path->f58 * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
+            if (record->pos.x > *(s16 *)&Subcity_path_row_x[path->path_row * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
                 return;
             }
-            if (path->f432 & 1) {
+            if (path->random & 1) {
                 Stg_path_load_row_and_target((u8 *)record);
-                path->f58 = path->f58 - 1;
+                path->path_row = path->path_row - 1;
                 record->f09 = record->f09 + 1;
-                path->f428 = 0;
+                path->angle = 0;
                 animated_actor->anim_id = 4;
                 Actor_anim_select_yaw_pose((u8 *)animated_actor, 4, 0);
             } else {
-                path->f58 = 0xA;
+                path->path_row = 0xA;
                 return;
             }
         } else if (row_kind == 4) {
-            if (record->pos.x > *(s16 *)&Subcity_path_row_x[path->f58 * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
+            if (record->pos.x > *(s16 *)&Subcity_path_row_x[path->path_row * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
                 return;
             }
             Stg_path_load_row_and_target((u8 *)record);
-            path->f58 = path->f58 + 1;
+            path->path_row = path->path_row + 1;
             record->f09 = record->f09 + 1;
-            path->f428 = 0;
+            path->angle = 0;
             animated_actor->anim_id = 4;
             Actor_anim_select_yaw_pose((u8 *)animated_actor, 4, 0);
         } else if (row_kind == 7) {
-            if (record->pos.z > *(s16 *)&Subcity_path_row_z[path->f58 * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
+            if (record->pos.z > *(s16 *)&Subcity_path_row_z[path->path_row * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
                 return;
             }
             Stg_path_load_row_and_target((u8 *)record);
-            path->f58 = path->f58 + 1;
+            path->path_row = path->path_row + 1;
             record->f09 = record->f09 + 1;
-            path->f428 = 0xC00;
+            path->angle = 0xC00;
             animated_actor->anim_id = 4;
             Actor_anim_select_yaw_pose((u8 *)animated_actor, 4, 0);
         } else if (row_kind == 5) {
-            if (record->pos.x < *(s16 *)&Subcity_path_row_x[path->f58 * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
+            if (record->pos.x < *(s16 *)&Subcity_path_row_x[path->path_row * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
                 return;
             }
-            if (path->f432 & 1) {
+            if (path->random & 1) {
                 Stg_path_load_row_and_target((u8 *)record);
-                path->f58 = path->f58 + 1;
+                path->path_row = path->path_row + 1;
                 record->f09 = record->f09 + 1;
-                path->f428 = 0x800;
+                path->angle = 0x800;
                 animated_actor->anim_id = 4;
                 Actor_anim_select_yaw_pose((u8 *)animated_actor, 4, 0);
             } else {
-                path->f58 = 0x5;
+                path->path_row = 0x5;
                 return;
             }
         } else if (row_kind == 6) {
-            if (record->pos.z < *(s16 *)&Subcity_path_row_z[path->f58 * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
+            if (record->pos.z < *(s16 *)&Subcity_path_row_z[path->path_row * 10]) { /* PS1-layout: a halfword of a 10-byte row of the byte table */
                 return;
             }
-            if (path->f432 & 1) {
-                path->f58 = 0x0;
+            if (path->random & 1) {
+                path->path_row = 0x0;
                 Stg_path_load_row_and_target((u8 *)record);
-                path->f58 = path->f58 + 1;
+                path->path_row = path->path_row + 1;
                 record->f64 = 0;
                 record->f09 = record->f09 + 1;
-                path->f428 = 0xC00;
+                path->angle = 0xC00;
                 animated_actor->anim_id = 1;
                 Actor_anim_select_yaw_pose((u8 *)animated_actor, 1, 0);
             } else {
                 Stg_path_load_row_and_target((u8 *)record);
-                path->f58 = path->f58 + 1;
+                path->path_row = path->path_row + 1;
                 record->f09 = record->f09 + 1;
-                path->f428 = 0x400;
+                path->angle = 0x400;
                 animated_actor->anim_id = 4;
                 Actor_anim_select_yaw_pose((u8 *)animated_actor, 4, 0);
             }
@@ -687,23 +687,23 @@ void Stg_path_step_by_angle(StgRec *record) {
     if (record->f0C & 1) {
         return;
     }
-    animated_actor = (StgRec *)Nearobj_lookup_id(path->f59);
+    animated_actor = (StgRec *)Nearobj_lookup_id(path->child_id);
     /* the store is written in each arm: a shared store of one selected value compiles to a skipped load of the constant */
     if (record->f64 == 0) {
-        record->st1dFx.f426 = 4;
+        record->st1dFx.turn_rate = 4;
     } else {
-        record->st1dFx.f426 = -4;
+        record->st1dFx.turn_rate = -4;
     }
-    path->f428 = (path->f428 + path->f426) & 0xFFF;
-    path->f42C = path->f42C + 1;
-    if (path->f42C == 0x40) {
+    path->angle = (path->angle + path->turn_rate) & 0xFFF;
+    path->timer = path->timer + 1;
+    if (path->timer == 0x40) {
         if (record->f64 == 0) {
             animated_actor->anim_id = 2;
         } else {
             animated_actor->anim_id = 5;
         }
         Actor_anim_select_yaw_pose((u8 *)animated_actor, (u8)animated_actor->anim_id, 0); /* (u8): the unsigned reload (lbu) of the s8 field, as the original */
-    } else if (path->f42C == 0x100) {
+    } else if (path->timer == 0x100) {
         if (record->f64 == 0) {
             animated_actor->anim_id = 3;
         } else {
@@ -712,152 +712,152 @@ void Stg_path_step_by_angle(StgRec *record) {
         Actor_anim_select_yaw_pose((u8 *)animated_actor, (u8)animated_actor->anim_id, 0); /* (u8): as above */
     }
     if (record->f64 == 0) {
-        row_kind = Subcity_path_row_kinds[path->f58 * 10];
+        row_kind = Subcity_path_row_kinds[path->path_row * 10];
         if (row_kind == 2) {
-            if (path->f428 >= 0xC00) {
+            if (path->angle >= 0xC00) {
                 St1d_path_step_arc((u8 *)record);
                 return;
             }
             Stg_path_load_row_position((u8 *)record);
-            path->f58 = path->f58 + 1;
+            path->path_row = path->path_row + 1;
             record->f56 = 0xC00;
             record->f09 = record->f09 - 1;
         } else if (row_kind == 0) {
-            if (path->f428 < 0x400) {
+            if (path->angle < 0x400) {
                 St1d_path_step_arc((u8 *)record);
                 return;
             }
             Stg_path_load_row_position((u8 *)record);
-            path->f58 = path->f58 + 1;
+            path->path_row = path->path_row + 1;
             record->f56 = 0;
             record->f09 = record->f09 - 1;
         } else if (row_kind == 3) {
-            if (path->f428 < 0x800) {
+            if (path->angle < 0x800) {
                 St1d_path_step_arc((u8 *)record);
                 return;
             }
             Stg_path_load_row_position((u8 *)record);
-            path->f58 = path->f58 + 1;
+            path->path_row = path->path_row + 1;
             record->f56 = 0x400;
             record->f09 = record->f09 - 1;
         } else if (row_kind == 1) {
-            if (path->f428 <= 0xC00) {
+            if (path->angle <= 0xC00) {
                 St1d_path_step_arc((u8 *)record);
                 return;
             }
             Stg_path_load_row_position((u8 *)record);
-            path->f58 = 0;
+            path->path_row = 0;
             record->f56 = 0x800;
             record->f09 = record->f09 - 1;
         } else if (row_kind == 7) {
-            if (path->f428 <= 0xC00) {
+            if (path->angle <= 0xC00) {
                 St1d_path_step_arc((u8 *)record);
                 return;
             }
             Stg_path_load_row_position((u8 *)record);
-            path->f58 = path->f58 - 1;
+            path->path_row = path->path_row - 1;
             record->f56 = 0x800;
             record->f09 = record->f09 - 1;
         } else if (row_kind == 4) {
-            if (path->f428 >= 0xC00) {
+            if (path->angle >= 0xC00) {
                 St1d_path_step_arc((u8 *)record);
                 return;
             }
             Stg_path_load_row_position((u8 *)record);
-            path->f58 = path->f58 - 1;
+            path->path_row = path->path_row - 1;
             record->f56 = 0xC00;
             record->f09 = record->f09 - 1;
         } else if (row_kind == 6) {
-            if (path->f428 <= 0x400) {
+            if (path->angle <= 0x400) {
                 St1d_path_step_arc((u8 *)record);
                 return;
             }
             Stg_path_load_row_position((u8 *)record);
-            path->f58 = 0xF;
+            path->path_row = 0xF;
             record->f56 = 0;
             record->f09 = record->f09 - 1;
         } else if (row_kind == 5) {
-            if (path->f428 <= 0x800) {
+            if (path->angle <= 0x800) {
                 St1d_path_step_arc((u8 *)record);
                 return;
             }
             Stg_path_load_row_position((u8 *)record);
-            path->f58 = path->f58 - 1;
+            path->path_row = path->path_row - 1;
             record->f56 = 0x400;
             record->f09 = record->f09 - 1;
         }
     } else {
-        row_kind = Subcity_path_row_kinds[path->f58 * 10];
+        row_kind = Subcity_path_row_kinds[path->path_row * 10];
         if (row_kind == 1) {
-            if (path->f428 >= 0x800) {
+            if (path->angle >= 0x800) {
                 St1d_path_step_arc((u8 *)record);
                 return;
             }
             Stg_path_load_row_position((u8 *)record);
-            path->f58 = path->f58 - 1;
+            path->path_row = path->path_row - 1;
             record->f56 = 0xC00;
             record->f09 = record->f09 - 1;
         } else if (row_kind == 3) {
-            if (path->f428 >= 0x400) {
+            if (path->angle >= 0x400) {
                 St1d_path_step_arc((u8 *)record);
                 return;
             }
             Stg_path_load_row_position((u8 *)record);
-            path->f58 = path->f58 - 1;
+            path->path_row = path->path_row - 1;
             record->f56 = 0x800;
             record->f09 = record->f09 - 1;
         } else if (row_kind == 0) {
-            if (path->f428 <= 0x400) {
+            if (path->angle <= 0x400) {
                 St1d_path_step_arc((u8 *)record);
                 return;
             }
             Stg_path_load_row_position((u8 *)record);
-            path->f58 = path->f58 - 1;
+            path->path_row = path->path_row - 1;
             record->f56 = 0x400;
             record->f09 = record->f09 - 1;
         } else if (row_kind == 2) {
-            if (path->f428 >= 0xC00) {
+            if (path->angle >= 0xC00) {
                 St1d_path_step_arc((u8 *)record);
                 return;
             }
             Stg_path_load_row_position((u8 *)record);
-            path->f58 = 7;
+            path->path_row = 7;
             record->f56 = 0;
             record->f09 = record->f09 - 1;
         } else if (row_kind == 4) {
-            if (path->f428 >= 0xC00) {
+            if (path->angle >= 0xC00) {
                 St1d_path_step_arc((u8 *)record);
                 return;
             }
             Stg_path_load_row_position((u8 *)record);
-            path->f58 = path->f58 + 1;
+            path->path_row = path->path_row + 1;
             record->f56 = 0;
             record->f09 = record->f09 - 1;
         } else if (row_kind == 7) {
-            if (path->f428 >= 0x800) {
+            if (path->angle >= 0x800) {
                 St1d_path_step_arc((u8 *)record);
                 return;
             }
             Stg_path_load_row_position((u8 *)record);
-            path->f58 = path->f58 + 1;
+            path->path_row = path->path_row + 1;
             record->f56 = 0xC00;
             record->f09 = record->f09 - 1;
         } else if (row_kind == 5) {
-            if (path->f428 >= 0x400) {
+            if (path->angle >= 0x400) {
                 St1d_path_step_arc((u8 *)record);
                 return;
             }
             Stg_path_load_row_position((u8 *)record);
-            path->f58 = 8;
+            path->path_row = 8;
             record->f56 = 0x800;
             record->f09 = record->f09 - 1;
         } else if (row_kind == 6) {
-            if (path->f428 <= 0x400) {
+            if (path->angle <= 0x400) {
                 St1d_path_step_arc((u8 *)record);
                 return;
             }
             Stg_path_load_row_position((u8 *)record);
-            path->f58 = path->f58 + 1;
+            path->path_row = path->path_row + 1;
             record->f56 = 0x400;
             record->f09 = record->f09 - 1;
         }
@@ -874,19 +874,19 @@ void St1d_path_start_link_wait(StgRec *rec) {
 
     if ((rec->f0D < 0) && ((s8)rec->f0E < 0)) {
         rec->anim_id = 5;
-        fx->f5A = 0xFF;
+        fx->link_id = 0xFF;
         Actor_anim_select_yaw_pose((u8 *)rec, (u8)rec->anim_id, 0);
     } else {
         rec->anim_id = 0;
         Actor_anim_select_yaw_pose((u8 *)rec, 0, 0);
         if ((s8)rec->f0E > 0) {
-            fx->f5A = rec->f0E;
+            fx->link_id = rec->f0E;
             other = (StgRec *)Nearobj_lookup_id((s8)rec->f0E);
             other->f0E |= 8;
             other = (StgRec *)Nearobj_lookup_id(rec->f0D);
             other->f0E |= 4;
         } else {
-            fx->f5A = rec->f0D;
+            fx->link_id = rec->f0D;
             other = (StgRec *)Nearobj_lookup_id(rec->f0D);
             other->f0E |= 8;
         }
@@ -903,7 +903,7 @@ void St1d_path_wait_link_fa7_then_advance(StgRec *rec) {
     StgRec *target;
     u32 id;
 
-    id = rec->st1dFx.f5A;
+    id = rec->st1dFx.link_id;
     if (id == 0xFF) {
         if (rec->fA6 & 4) {
             Sound_queue_command_at(0x1C4, &rec->pos);
@@ -956,7 +956,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
     s8 slot;
     s32 link_status; /* the id's A7 byte */
     St1dFx3E0 *path = &record->st1dFx;
-    s32 link_id = record->st1dFx.f5A;
+    s32 link_id = record->st1dFx.link_id;
     StgRec *spawned_actor;
     StgRec *anchor;
 
@@ -971,7 +971,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
             record->state++;
         }
     } else {
-        record->st1dFx.f430 = 0x3C;
+        record->st1dFx.wait_timer = 0x3C;
         record->state++;
         return;
     }
@@ -991,14 +991,14 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
             }
             slot++;
         } while (slot < 16); /* narrow s8 index: the loop test is on the sign-extended byte */
-        if (type3_count + type37_count < path->f5C) {
-            link_id = path->f5A;
+        if (type3_count + type37_count < path->max_children) {
+            link_id = path->link_id;
             if (link_id != 0xFF) {
                 Nearobj_lookup_id(link_id);
             }
             /* The four spawn arms are kept apart on purpose: a shared body (or a condition merging the equal-count and fewer-0x37 cases) compiles to a different layout. */
             if (type3_count == type37_count) {
-                if (path->f432 & 1) {
+                if (path->random & 1) {
                     spawned_actor = (StgRec *)Pool_take_class20_actor();
                     if (spawned_actor == 0) {
                         goto spawn_done;
@@ -1012,7 +1012,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                     spawned_actor->f0D = 0;
                     spawned_actor->f0E = 0;
                     spawned_actor->f0F = 0;
-                    link_id = path->f5A;
+                    link_id = path->link_id;
                     if (link_id != 0xFF) {
                         anchor = (StgRec *)Nearobj_lookup_id(link_id);
                         spawned_actor->f56 = ((u16)anchor->f56 + 0x800) & 0xFFF;
@@ -1039,7 +1039,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                     spawned_actor->f0D = 0;
                     spawned_actor->f0E = 0;
                     spawned_actor->f0F = 0;
-                    link_id = path->f5A;
+                    link_id = path->link_id;
                     if (link_id != 0xFF) {
                         anchor = (StgRec *)Nearobj_lookup_id(link_id);
                         spawned_actor->f56 = ((u16)anchor->f56 + 0x800) & 0xFFF;
@@ -1067,7 +1067,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                 spawned_actor->f0D = 0;
                 spawned_actor->f0E = 0;
                 spawned_actor->f0F = 0;
-                link_id = path->f5A;
+                link_id = path->link_id;
                 if (link_id != 0xFF) {
                     anchor = (StgRec *)Nearobj_lookup_id(link_id);
                     spawned_actor->f56 = ((u16)anchor->f56 + 0x800) & 0xFFF;
@@ -1094,7 +1094,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                 spawned_actor->f0D = 0;
                 spawned_actor->f0E = 0;
                 spawned_actor->f0F = 0;
-                link_id = path->f5A;
+                link_id = path->link_id;
                 if (link_id != 0xFF) {
                     anchor = (StgRec *)Nearobj_lookup_id(link_id);
                     spawned_actor->f56 = ((u16)anchor->f56 + 0x800) & 0xFFF;
@@ -1114,7 +1114,7 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
         }
     }
 spawn_done:
-    path->f430 = 0;
+    path->wait_timer = 0;
 }
 /* Waits for the halfword at +0x430 to count up to 0x3C. Then, if the byte at +0x43A is 0xFF, sets fAC to 7, calls Actor_anim_select_yaw_pose(rec, 7, 0)
  * and sets bit 1 of f0C; otherwise, if that byte equals f0E or f0D, looks that record up (Nearobj_lookup_id) and clears bit 4 and sets bits 1
@@ -1127,9 +1127,9 @@ void Stg_link_wait_step(StgRec *rec) {
     s32 target;
     St1dFx3E0 *sub_rec = &rec->st1dFx;
 
-    timer = rec->st1dFx.f430;
+    timer = rec->st1dFx.wait_timer;
     if (timer >= 0x3C) {
-        target = rec->st1dFx.f5A;
+        target = rec->st1dFx.link_id;
         if (target == 0xFF) {
             rec->anim_id = 7;
             Actor_anim_select_yaw_pose(rec_b, 7, 0);
@@ -1138,11 +1138,11 @@ void Stg_link_wait_step(StgRec *rec) {
             target_obj = Nearobj_lookup_id(target);
             target_obj[0xE] = (target_obj[0xE] & 0xEF) | 0x22; /* PS1-layout: +0xE of the u8 * that Nearobj_lookup_id returns: no record type */
         }
-        sub_rec->f430 = 0;
+        sub_rec->wait_timer = 0;
         rec->state++;
         return;
     }
-    rec->st1dFx.f430 = timer + 1;
+    rec->st1dFx.wait_timer = timer + 1;
 }
 
 /* Step handler of a stage object that is linked to one other object by a byte at record +0x43A (0xFF: no link). Without a
@@ -1158,30 +1158,30 @@ void Stg_link_wait_step(StgRec *rec) {
 void Stg_path_step_clear_link(StgRec *record) {
     StgRec *linked_actor; /* the object the link byte names */
 
-    if (record->st1dFx.f5A == 0xFF) {
+    if (record->st1dFx.link_id == 0xFF) {
         if (record->fA6 & 8) {
             Sound_queue_command_at(0x1C5, &record->pos);
         }
         if (record->fA7 == -1) {
             record->state = 0;
-            record->st1dFx.f42E = 0;
+            record->st1dFx.spawn_timer = 0;
             record->anim_id = 1;
             record->f0C = record->f0C & 0xFE;
             Actor_anim_select_yaw_pose((u8 *)record, 1, 0);
         }
-    } else if (((s8)record->f0E == record->st1dFx.f5A) || (record->f0D == record->st1dFx.f5A)) {
-        linked_actor = (StgRec *)Nearobj_lookup_id(record->st1dFx.f5A);
+    } else if (((s8)record->f0E == record->st1dFx.link_id) || (record->f0D == record->st1dFx.link_id)) {
+        linked_actor = (StgRec *)Nearobj_lookup_id(record->st1dFx.link_id);
         if (linked_actor->fA6 & 8) {
             Sound_queue_command_at(0x1C5, &linked_actor->pos);
         }
         if (linked_actor->fA7 == -1) {
             linked_actor->f0E = linked_actor->f0E & 0xDF;
             record->state = 0;
-            record->st1dFx.f42E = 0;
+            record->st1dFx.spawn_timer = 0;
             record->anim_id = 1;
             record->f0C = record->f0C & 0xFE;
             Actor_anim_select_yaw_pose((u8 *)record, 1, 0);
-            if ((s8)record->f0E == record->st1dFx.f5A) {
+            if ((s8)record->f0E == record->st1dFx.link_id) {
                 linked_actor = (StgRec *)Nearobj_lookup_id(record->f0D);
                 linked_actor->f0E = linked_actor->f0E & 0xFB;
             }
@@ -1192,7 +1192,7 @@ void Stg_path_step_clear_link(StgRec *record) {
             linked_actor->f0E = linked_actor->f0E & 0xFB;
         }
         record->state = 0;
-        record->st1dFx.f42E = 0;
+        record->st1dFx.spawn_timer = 0;
         record->f0C = ((u8)record->f0C & 0xFE) | 0x40;
     }
 }
@@ -1204,7 +1204,7 @@ void St1d_path_start_anim_by_link_byte(StgRec *h) {
     u8 *raw = (u8 *)h;
     u8 temp; /* kept u8: u32 or s32 gives 2 differing lines */
 
-    if (h->st1dFx.f5A == 0xFF) {
+    if (h->st1dFx.link_id == 0xFF) {
         h->anim_id = 7;
         h->f0C |= 2;
         Actor_anim_select_yaw_pose(raw, 7, 0);
@@ -1212,7 +1212,7 @@ void St1d_path_start_anim_by_link_byte(StgRec *h) {
     } else {
         h->anim_id = 2;
         Actor_anim_select_yaw_pose(raw, 2, 0);
-        temp = h->st1dFx.f5A;
+        temp = h->st1dFx.link_id;
         if (((s8)h->f0E == temp) || ((s8)(u8)h->f0D == temp)) {
             Nearobj_lookup_id(temp)[0x0E] = 0x42;
         }
@@ -1233,23 +1233,23 @@ void St1d_path_wait_link_fa7_then_anim_3(StgRec *rec) {
     completion_marker = rec->fA7;
     if (completion_marker == -1) {
         rec->f0C = rec->f0C & 0xFE;
-        if ((s8)rec->f0E == rec->st1dFx.f5A || rec->f0D == rec->st1dFx.f5A) {
-            linked_record = (StgRec *)Nearobj_lookup_id(rec->st1dFx.f5A);
+        if ((s8)rec->f0E == rec->st1dFx.link_id || rec->f0D == rec->st1dFx.link_id) {
+            linked_record = (StgRec *)Nearobj_lookup_id(rec->st1dFx.link_id);
             if (linked_record->fA6 & 8) {
                 Sound_queue_command_at(0x1C5, &linked_record->pos);
             }
             if (linked_record->fA7 == completion_marker) {
                 rec->anim_id = 3;
                 Actor_anim_select_yaw_pose((u8 *)rec, 3, 0);
-                rec->st1dFx.f430 = 0;
+                rec->st1dFx.wait_timer = 0;
                 /* The unsigned halfword loads (lhu) match. Removing either cast gives
                  * one differing instruction in the 400-byte function. */
                 rec->vel_x = (u16)rec->vel_x * 2;
-                rec->st1dFx.f426 = (u16)rec->st1dFx.f426 * 2;
+                rec->st1dFx.turn_rate = (u16)rec->st1dFx.turn_rate * 2;
                 linked_record->f0E = linked_record->f0E & 0xBF;
                 rec->f0B++;
                 rec->f0C |= 0x80;
-                if ((s8)rec->f0E == rec->st1dFx.f5A) {
+                if ((s8)rec->f0E == rec->st1dFx.link_id) {
                     linked_record = (StgRec *)Nearobj_lookup_id(rec->f0D);
                     linked_record->f0E = linked_record->f0E & 0xFB;
                 }
@@ -1257,11 +1257,11 @@ void St1d_path_wait_link_fa7_then_anim_3(StgRec *rec) {
         } else {
             rec->anim_id = 3;
             Actor_anim_select_yaw_pose((u8 *)rec, 3, 0);
-            rec->st1dFx.f430 = 0;
+            rec->st1dFx.wait_timer = 0;
             /* The unsigned halfword loads (lhu) match. Removing either cast gives
              * one differing instruction in the 400-byte function. */
             rec->vel_x = (u16)rec->vel_x * 2;
-            rec->st1dFx.f426 = (u16)rec->st1dFx.f426 * 2;
+            rec->st1dFx.turn_rate = (u16)rec->st1dFx.turn_rate * 2;
             rec->f0B++;
             rec->f0C |= 0x80;
         }
@@ -1271,14 +1271,14 @@ void St1d_path_wait_link_fa7_then_anim_3(StgRec *rec) {
 /* The halfword st1dFx.f430 (+0x430) counts frames up to 0x5A, then the byte at +0xAC is set to 4; before that the handler at
  * Subcity_path_motion_handlers[byte +9] runs on the record. */
 void St1d_path_step_90_frames_then_anim_4(StgRec *h) {
-    if (h->st1dFx.f430 >= 0x5A) {
+    if (h->st1dFx.wait_timer >= 0x5A) {
         h->anim_id = 4;
         Actor_anim_select_yaw_pose((u8 *)h, 4, 0);
         h->f0B = h->f0B + 1;
         return;
     }
     PS1_FN(StgFn, Subcity_path_motion_handlers[h->f09])((StgRec *)(u8 *)h);
-    h->st1dFx.f430 = h->st1dFx.f430 + 1;
+    h->st1dFx.wait_timer = h->st1dFx.wait_timer + 1;
 }
 
 /* Only when the signed byte at +0xA7 == -1: fAC = 1, Actor_anim_select_yaw_pose(h, 1, 0), f44 = 0xC, state
@@ -1293,14 +1293,14 @@ void St1d_path_wait_fa7_then_reset(StgRec *h) {
         h->anim_id = 1;
         Actor_anim_select_yaw_pose(record_bytes, 1, 0);
         h->vel_x = 0xC;
-        stored_value = (u16)h->st1dFx.f426; /* The unsigned halfword load matches; a signed load differs by 1 instruction. */
+        stored_value = (u16)h->st1dFx.turn_rate; /* The unsigned halfword load matches; a signed load differs by 1 instruction. */
         h->state = 0;
         h->f0B = 0;
-        h->st1dFx.f5B = 0;
-        h->st1dFx.f42E = 0;
+        h->st1dFx.damage_phase = 0;
+        h->st1dFx.spawn_timer = 0;
         shifted_halfword = (u32)stored_value << 0x10;
         h->f0C &= 0x3F;
-        h->st1dFx.f426 = (((s32)shifted_halfword >> 0x10) + (s32)(shifted_halfword >> 0x1F)) >> 1;
+        h->st1dFx.turn_rate = (((s32)shifted_halfword >> 0x10) + (s32)(shifted_halfword >> 0x1F)) >> 1;
     }
 }
 
@@ -1400,12 +1400,12 @@ void St1d_step_burst_then_fade(StgRec *rec) {
 void Stg_path_load_row_and_target(u8 *rec) {
     StgRec *r = (StgRec *)rec;
     /* st1dFx.f58 is read again for each table: caching it in a local changes 39 lines (180 -> 140 B) */
-    r->pos.x = *(u16 *)&Subcity_path_row_x[r->st1dFx.f58 * 10]; /* PS1-layout: a halfword of a 10-byte row of the byte table */
-    r->pos.z = *(u16 *)&Subcity_path_row_z[r->st1dFx.f58 * 10]; /* PS1-layout: a halfword of a 10-byte row of the byte table */
+    r->pos.x = *(u16 *)&Subcity_path_row_x[r->st1dFx.path_row * 10]; /* PS1-layout: a halfword of a 10-byte row of the byte table */
+    r->pos.z = *(u16 *)&Subcity_path_row_z[r->st1dFx.path_row * 10]; /* PS1-layout: a halfword of a 10-byte row of the byte table */
     r->f20 = (u32)r->pos.y << 0x10;
     r->f1C = (u32)r->pos.x << 0x10; /* pos.x is read again below: caching it changes 23 lines (180 -> 184 B) */
-    *(s16 *)&rec[0x420] = (u16)r->pos.x + *(u16 *)&St1d_path_target_x_offsets[r->st1dFx.f58 * 10]; /* PS1-layout: +0x420 has no field in St1dFx3E0 (pad38) */
-    *(s16 *)&rec[0x424] = (u16)r->pos.z + *(u16 *)&St1d_path_target_z_offsets[r->st1dFx.f58 * 10]; /* PS1-layout: +0x424 has no field in St1dFx3E0 (pad44) */
+    *(s16 *)&rec[0x420] = (u16)r->pos.x + *(u16 *)&St1d_path_target_x_offsets[r->st1dFx.path_row * 10]; /* PS1-layout: +0x420 has no field in St1dFx3E0 (pad38) */
+    *(s16 *)&rec[0x424] = (u16)r->pos.z + *(u16 *)&St1d_path_target_z_offsets[r->st1dFx.path_row * 10]; /* PS1-layout: +0x424 has no field in St1dFx3E0 (pad44) */
 }
 
 /* The heading f56 advances by st1dFx.f426 (masked to 12 bits); pos.x and pos.z are the halfwords at +0x420 and +0x424
@@ -1416,10 +1416,10 @@ void St1d_path_step_arc(u8 *record_bytes) {
     s32 x_product;
     s32 z_product;
 
-    rec->f56 = ((u16)rec->f56 + rec->st1dFx.f426) & 0xFFF;
-    x_product = rec->st1dFx.f42A * rsin(rec->st1dFx.f428);
+    rec->f56 = ((u16)rec->f56 + rec->st1dFx.turn_rate) & 0xFFF;
+    x_product = rec->st1dFx.radius * rsin(rec->st1dFx.angle);
     rec->pos.x = *(u16 *)&record_bytes[0x420] + (x_product >> 0xC); /* PS1-layout: +0x420 has no field in St1dFx3E0 (pad38) */
-    z_product = rec->st1dFx.f42A * rcos(rec->st1dFx.f428);
+    z_product = rec->st1dFx.radius * rcos(rec->st1dFx.angle);
     rec->f1C = (u32)rec->pos.x << 0x10;
     rec->pos.z = *(u16 *)&record_bytes[0x424] + (z_product >> 0xC); /* PS1-layout: +0x424 has no field in St1dFx3E0 (pad44) */
     rec->f20 = (u32)rec->pos.y << 0x10;
@@ -1432,8 +1432,8 @@ void St1d_path_step_arc(u8 *record_bytes) {
 void Stg_path_load_row_position(u8 *rec) {
     StgRec *r = (StgRec *)rec;
     /* st1dFx.f58 is read again for the second table: caching it in a local changes 8 lines (100 -> 88 B) */
-    r->pos.x = *(u16 *)&Subcity_path_row_x[r->st1dFx.f58 * 10]; /* PS1-layout: a halfword of a 10-byte row of the byte table */
-    r->pos.z = *(u16 *)&Subcity_path_row_z[r->st1dFx.f58 * 10]; /* PS1-layout: a halfword of a 10-byte row of the byte table */
+    r->pos.x = *(u16 *)&Subcity_path_row_x[r->st1dFx.path_row * 10]; /* PS1-layout: a halfword of a 10-byte row of the byte table */
+    r->pos.z = *(u16 *)&Subcity_path_row_z[r->st1dFx.path_row * 10]; /* PS1-layout: a halfword of a 10-byte row of the byte table */
     r->f1C = (u32)r->pos.x << 0x10;
     r->f24 = (u32)r->pos.z << 0x10;
 }

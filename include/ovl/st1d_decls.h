@@ -398,8 +398,8 @@ extern u32 St1d_approach_states[];
  * no fCB byte. */
 typedef struct {
     u8 pad0[0x4];
-    u16 f4;         /* 0xC8 (StgRec fC8) */
-    u8 f6;          /* 0xCA (StgRec fCA) */
+    u16 near_attr;         /* 0xC8 (StgRec fC8) */
+    u8 hit_flags;          /* 0xCA (StgRec fCA) */
     u8 f7;          /* 0xCB (StgRec fCB) */
 } St1dGrpC4;
 PS1_LAYOUT(St1dGrpC4, 8);
@@ -410,9 +410,9 @@ PS1_LAYOUT(St1dGrpC4, 8);
  * Stg_actor_update_fade_alt (f3A, f3E). StgTail348 stops at 0x3C, before f3E. */
 typedef struct {
     u8 pad0[0x3A];
-    s16 f3A;        /* 0x3A (StgRec f382) */
+    s16 turn_step;        /* 0x3A (StgRec f382) */
     u8 pad3C[0x2];
-    s8 f3E;         /* 0x3E (StgRec f386) */
+    s8 cooldown;         /* 0x3E (StgRec f386) */
 } St1dTail348;
 PS1_LAYOUT(St1dTail348, 0x40);
 
@@ -421,10 +421,10 @@ PS1_LAYOUT(St1dTail348, 0x40);
  * offsets from 0x64; m7-subrec3): f0 and f2 are the first and third colour bytes (as StgBytes64), f3 a latch that remembers which of the two
  * sounds 0x190 / 0x191 played last. Readers: Stg_actor_variant_run and Stg_actor_variant_run_alt (f0, f2, f3). */
 typedef struct {
-    s8 f0;          /* 0x00 (StgRec 0x64) */
+    s8 red;          /* 0x00 (StgRec 0x64) */
     u8 pad1;        /* 0x01 (StgRec 0x65) */
-    s8 f2;          /* 0x02 (StgRec 0x66) */
-    s8 f3;          /* 0x03 (StgRec 0x67) */
+    s8 blue;          /* 0x02 (StgRec 0x66) */
+    s8 sound_latch;          /* 0x03 (StgRec 0x67) */
 } St1dSnd64;
 PS1_LAYOUT(St1dSnd64, 4);
 

@@ -1845,3 +1845,10 @@ views; the type and comment lines; and the FAKEMATCH body.
 | `StgInit.fD` | `first_previous` (was `fD`) | field (StgInitA and StgInitB are typedef aliases of StgInit) | `.team/m7-renameplan2-r1-report.md` row R4F+ (hdr3:91–109); sites: `include/ovl/stgrec.h`, `src/ovl/st06/text_80103438.c`, `src/ovl/st0d/text.c`, `src/ovl/st16/text_80100F68.c`, `src/ovl/st17/text_80106B70.c`, `src/ovl/st17/text_8010702C.c`, `src/ovl/st17/text_80108BD4.c`, `src/ovl/st17/text_80109334.c`, `src/ovl/st1a/text_8010C530.c`, `src/ovl/st1a/text_80113460.c`, `src/ovl/st1a/text_80117BCC.c` |
 | `StgInit.fE` | `first_index` (was `fE`) | field (StgInitA and StgInitB are typedef aliases of StgInit) | `.team/m7-renameplan2-r1-report.md` row R4F+ (hdr3:91–109); sites: `include/ovl/stgrec.h`, `src/ovl/st06/text_80103438.c`, `src/ovl/st0d/text.c`, `src/ovl/st16/text_80100F68.c`, `src/ovl/st17/text_80106B70.c`, `src/ovl/st17/text_8010702C.c`, `src/ovl/st17/text_80108BD4.c`, `src/ovl/st17/text_80109334.c`, `src/ovl/st1a/text_8010C530.c`, `src/ovl/st1a/text_80113460.c`, `src/ovl/st1a/text_80117BCC.c` |
 | `StgInit.fF` | `second_value` (was `fF`) | field (StgInitA and StgInitB are typedef aliases of StgInit) | `.team/m7-renameplan2-r1-report.md` row R4F+ (hdr3:91–109); sites: `include/ovl/stgrec.h`, `src/ovl/st0d/text.c`, `src/ovl/st16/text_80100F68.c`, `src/ovl/st17/text_80106B70.c`, `src/ovl/st17/text_8010702C.c`, `src/ovl/st17/text_80108BD4.c`, `src/ovl/st17/text_80109334.c`, `src/ovl/st1a/text_8010C530.c`, `src/ovl/st1a/text_80113460.c`, `src/ovl/st1a/text_80117BCC.c` |
+
+### m7-frenb4 r1 (row h1D)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgActTail.f64` | `heading` (was `f64`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr5:32); sites: `include/ovl/stgacttail.h`, `src/ovl/st1a/text_8010C530.c` |
+| `StgActTail.f6C` | `flags` (was `f6C`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr5:32); sites: `include/ovl/stgacttail.h`, `src/ovl/st1a/text_8010C530.c` |

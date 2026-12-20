@@ -1438,3 +1438,7 @@ Field rename batch 3, row R4 of the approved plans (`.team/m7-renameplan1fix1-r1
 ## m7-frenb3 r1 (row R4F+)
 
 Field rename batch 3, row R4F+ of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 19 member(s) of `SeqPair`, `StgInit` (StgInitA/B are its typedef aliases) renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st1a.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row h1D)
+
+Field rename batch 4, row h1D of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 2 member(s) of `StgActTail` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st1a.md`). No PS1 byte changes.

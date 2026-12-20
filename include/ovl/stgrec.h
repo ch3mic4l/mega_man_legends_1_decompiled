@@ -105,20 +105,20 @@ typedef struct {
     u8 pad38[0xA];
     s16 f422;       /* Cleared by St1d_init_actor_and_child (halfword store; stored-lane ruling 2026-11-19). */
     u8 pad44[2];
-    s16 f426;       /* Turn rate used by func_80101904 and func_80102E10. */
-    s16 f428;       /* Angle used by func_80101904 and func_80102E10. */
-    s16 f42A;       /* Set to 0xA00 by St1d_init_actor_and_child (halfword store; stored-lane ruling). */
-    s16 f42C;
-    s16 f42E;       /* Set to 0x3C by St1d_init_actor_and_child (halfword store; stored-lane ruling). */
-    s16 f430;       /* Frame timer tested by func_8010253C and Stg_start_sequence_a (st02). */
-    u16 f432;
-    u16 f434;
+    s16 turn_rate;       /* Turn rate used by func_80101904 and func_80102E10. */
+    s16 angle;       /* Angle used by func_80101904 and func_80102E10. */
+    s16 radius;       /* Set to 0xA00 by St1d_init_actor_and_child (halfword store; stored-lane ruling). */
+    s16 timer;
+    s16 spawn_timer;       /* Set to 0x3C by St1d_init_actor_and_child (halfword store; stored-lane ruling). */
+    s16 wait_timer;       /* Frame timer tested by func_8010253C and Stg_start_sequence_a (st02). */
+    u16 random;
+    u16 stagger_damage;
     u8 pad56[2];
-    u8 f58;
-    u8 f59;
-    u8 f5A;
-    u8 f5B;
-    u8 f5C;
+    u8 path_row;
+    u8 child_id;
+    u8 link_id;
+    u8 damage_phase;
+    u8 max_children;
     u8 pad5D[3];
 } St1dFx3E0;
 PS1_LAYOUT(St1dFx3E0, 0x60);
@@ -506,19 +506,19 @@ STATIC_ASSERT(sizeof(StgRec) == 0x574, stgrec_partial_end);
 #ifndef VERSION_PC /* checked on the PS1 build: the fields are the same types on the PC build, which cannot take this form of offsetof as a constant */
 /* The offsets of the fields named for the swarm leftovers (m7-headers1, m7-headers2) and the ones after them; sizeof above checks the total. */
 STATIC_ASSERT(STG_OFF(StgRec, st1dFx) == 0x3E0, stgrec_off_st1dfx);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f426) == 0x46, st1dfx_off_426);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f428) == 0x48, st1dfx_off_428);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, turn_rate) == 0x46, st1dfx_off_426);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, angle) == 0x48, st1dfx_off_428);
 STATIC_ASSERT(STG_OFF(St1dFx3E0, f422) == 0x42, st1dfx_off_422);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f42A) == 0x4A, st1dfx_off_42A);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f42E) == 0x4E, st1dfx_off_42E);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f430) == 0x50, st1dfx_off_430);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f432) == 0x52, st1dfx_off_432);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f58) == 0x58, st1dfx_off_438);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f5C) == 0x5C, st1dfx_off_43c);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f42C) == 0x4C, st1dfx_off_42c);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f434) == 0x54, st1dfx_off_434);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f59) == 0x59, st1dfx_off_439);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f5B) == 0x5B, st1dfx_off_43b);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, radius) == 0x4A, st1dfx_off_42A);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, spawn_timer) == 0x4E, st1dfx_off_42E);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, wait_timer) == 0x50, st1dfx_off_430);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, random) == 0x52, st1dfx_off_432);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, path_row) == 0x58, st1dfx_off_438);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, max_children) == 0x5C, st1dfx_off_43c);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, timer) == 0x4C, st1dfx_off_42c);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, stagger_damage) == 0x54, st1dfx_off_434);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, child_id) == 0x59, st1dfx_off_439);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, damage_phase) == 0x5B, st1dfx_off_43b);
 STATIC_ASSERT(STG_OFF(StgRec, f01) == 0x01, stgrec_off_f01);
 STATIC_ASSERT(STG_OFF(StgRec, f02) == 0x02, stgrec_off_f02);
 STATIC_ASSERT(STG_OFF(StgRec, f03) == 0x03, stgrec_off_f03);
