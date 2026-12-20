@@ -15,3 +15,20 @@
   base: "0b8dda2ccff30758fc4c10b6d61f3a8b345bb5a9"
   ruling: "user 2026-11-26 Baseline them"
   commits: "8ba7b8bae7d6e32128bde61bd6d8a2a4760f782f 7749827d0b32e34068d51db28c895bc6e7ca10bb 9f31da21804a0b5f9657d18566b5035f05241641 70df8f3d620b3705ceb40f7f0691c11eaf50bbd6 85666b71fdc3ccff2ecd8e6aada48364c8bfb470 07019893f978f4d445e3554d8d72f9fddfd2e46f"
+
+# m7-frenb4 r1, [P20b] (RENAMEFM-Q1 (a), user 2026-12-19): re-keyed for rename-only commits (identifiers only, make check
+# byte-identical and make pc-check green at each revision): batch 4's member renames made these FAKEMATCH bodies differ from their
+# promoted bodies. Exact history keys at lane4 51d0b203cb51d8d21cffd4b34083af7a3f89585f; one row per distinct text: a whole-tree check prints
+# the -1 text, a range from the batch base 292b2109b9 may print another (-2). Pinned in tests/test_lint_baseline.py (FRENB4_ROWS).
+# A later body change counts again.
+- id: "bl-fakematch-ovl.st12-Stg_near_mode2_pick-1"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/ovl/st12/text_801018E8.c"
+  function: "Stg_near_mode2_pick"
+  text: "Stg_near_mode2_pick: FAKEMATCH body differs from the body promoted in e3349e032f49 (src/ovl/st12/text_801018E8.c at e3349e032f49^, then named func_801027E0): `( tail -> f16 == 0 )` -> `( tail -> turn_phase == 0 )`; after the promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change; no shared-header rename proof at a06532756349: no identifier is renamed in a header the unit includes; the [sym] default-name exception does not cover the member, tag or typedef name(s) f16; split the rename into its own commit; no shared-header rename proof at ba21887476ff: `}` -> `u8` in include/ovl/stgrec.h (not an identifier replacement); split the rename into its own commit; no shared-header rename proof at 8f5db0e3fdc3: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 139e147f184b: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 765ecb409163: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 2961f55ceb15: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 9c2ec768c24c: `func_80041E90` -> `Actor_move_local` in include/actorhelpers.h: an ordinary name, not a struct or union member declarator (the rename-only proof takes struct or union member renames only); split the rename into its own commit"
+  body_sha256: "6318e1d7f30070725ae8518e75b12df1b6615e2825605f4728f2c201db7ac257"
+  commits: "e3349e032f49a6508134d0fd3f5e6b84622dd074 a06532756349d014fc3ccc4e27ed2b385e9684d5 ba21887476ff40917da105ece5d8fbd091e94c1d 58f331cf4d5aefbd563a96a62f9b718bebab5400 1cdf902600a9667746e141fb757f813cdc707c1a 8f5db0e3fdc3432159fe207f60b104c18359450a 139e147f184be4785620853f640d88e5ae3164b7 765ecb40916367150937dfc7a97f85a83360cf17 2961f55ceb15d6e0e3e04903e49043404100f873 9c2ec768c24cd64eab52c604acfec663fa9b679e"
+  base: "51d0b203cb51d8d21cffd4b34083af7a3f89585f"
+  ruling: "user 2026-11-26 Baseline them"

@@ -51,3 +51,20 @@
   commits: "3a70403655e8bcaec0235ebe2048ffd96321bd0b c2bfc1e010f2777d1e52adbf4f8d98549c8cc19b 0b4a2f7b750deac1e203983f217e4203da98a483"
   base: "95ed0b601ce7cbda208281ddfcd9abffe63df928"
   ruling: "user 2026-11-26 Baseline them"
+
+# m7-frenb4 r1, [P20b] (RENAMEFM-Q1 (a), user 2026-12-19): re-keyed for rename-only commits (identifiers only, make check
+# byte-identical and make pc-check green at each revision): batch 4's member renames made these FAKEMATCH bodies differ from their
+# promoted bodies. Exact history keys at lane4 51d0b203cb51d8d21cffd4b34083af7a3f89585f; one row per distinct text: a whole-tree check prints
+# the -1 text, a range from the batch base 292b2109b9 may print another (-2). Pinned in tests/test_lint_baseline.py (FRENB4_ROWS).
+# A later body change counts again.
+- id: "bl-fakematch-ovl.st19-Stg_near_mode2_pick-1"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/ovl/st19/text.c"
+  function: "Stg_near_mode2_pick"
+  text: "Stg_near_mode2_pick: FAKEMATCH body differs from the body promoted in e43515519ef3 (src/ovl/st19/text.c at e43515519ef3^, then named func_80101B4C): `( tail -> f16 == 0 )` -> `( tail -> turn_phase == 0 )`; after the promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change; no shared-header rename proof at a06532756349: no identifier is renamed in a header the unit includes; the [sym] default-name exception does not cover the member, tag or typedef name(s) f16; split the rename into its own commit; no shared-header rename proof at 3a34c18fe747: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 966392881f1a: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 9c2ec768c24c: no identifier is renamed in a header the unit includes; split the rename into its own commit"
+  body_sha256: "1cc0e5bc07b19a8eed34c09a45a4354dd0792b868d123376b7c76c9228ddbe5d"
+  commits: "e43515519ef352e1e9f53234e3ce45bb4b204914 a06532756349d014fc3ccc4e27ed2b385e9684d5 58f331cf4d5aefbd563a96a62f9b718bebab5400 1cdf902600a9667746e141fb757f813cdc707c1a 3a34c18fe747867ecb0036cf6dc6e8cc3951f513 966392881f1a5a5fee9eee4e936adb27d0815046 9c2ec768c24cd64eab52c604acfec663fa9b679e"
+  base: "51d0b203cb51d8d21cffd4b34083af7a3f89585f"
+  ruling: "user 2026-11-26 Baseline them"
