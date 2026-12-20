@@ -24,7 +24,7 @@ void Stg_dispatch_and_queue_contact(StgRec *rec) {
     Hit_queue_target((u8 *)rec);
 }
 
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
 void Shl08_register_collision(StgRec *rec);
 extern u8 Shl08_collision_bounds[0x1C];
 
