@@ -3,17 +3,6 @@
 # key at base 0b8dda2ccff30758fc4c10b6d61f3a8b345bb5a9 (body, causal commits, text); tests/test_lint_baseline.py
 # pins it (FRENB1FIX1_ROWS). A later body change counts again.
 
-- id: "bl-fakematch-ovl.st00-Title_step_cue_00_timed_actor_modes-1"
-  kind: "baseline"
-  tool: "fakematch"
-  rule: "fakematch history"
-  file: "src/ovl/st00/text_801010C4.c"
-  function: "Title_step_cue_00_timed_actor_modes"
-  text: "Title_step_cue_00_timed_actor_modes: FAKEMATCH body differs from the body promoted in 68594d15eaed (src/ovl/st00/text_801010C4.c at 68594d15eaed^): `, c -> obj ) ; s32` -> `, c -> slots [ 0 ]`; after the promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change"
-  body_sha256: "80cedd451720077f8fc300aa0161136c1f8cdac8991d1acfa4c39e0a24e56a8a"
-  base: "0b8dda2ccff30758fc4c10b6d61f3a8b345bb5a9"
-  ruling: "user 2026-11-26 Baseline them"
-  commits: "68594d15eaed79b62214e8fbcb652e439b0fe862 4c672e10ce339ab4b2b9c844b926d36097008bf4"
 - id: "bl-fakematch-ovl.st00-St00_setup_ruin_exit_scene-1"
   kind: "baseline"
   tool: "fakematch"

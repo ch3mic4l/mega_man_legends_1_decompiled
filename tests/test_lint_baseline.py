@@ -273,10 +273,10 @@ NAMEGLOB2_ROWS = (
 )
 # m7-frenb1fix1: m7-frenb1 r1's member renames changed these bodies in ways the rename prover cannot follow; each row is the exact
 # key at the lane4 revision below, where every body is the final one. (m7-frenb1fix2: st13 Stg_actor_chaser_frame_update's retype
-# was withdrawn, its body and census row are back to the pre-frenb1 ones.)
+# was withdrawn, its body and census row are back to the pre-frenb1 ones; Title_step_cue_00_timed_actor_modes's slots[] edit is no rename:
+# its finding is a hand entry of config/lint_accepted.yaml, fm-st00-title-cue00-scenerec, not a pin.)
 FRENB1FIX1_BASE = "0b8dda2ccff30758fc4c10b6d61f3a8b345bb5a9"
 FRENB1FIX1_ROWS = (
-    "bl-fakematch-ovl.st00-Title_step_cue_00_timed_actor_modes-1",
     "bl-fakematch-ovl.st00-St00_setup_ruin_exit_scene-1",
     "bl-fakematch-main.game_80043F34-StgFx_spray-1",
     "bl-fakematch-ovl.st1a-Stg_init_actor_record-1",
