@@ -893,7 +893,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-retrotool35fix1 r1: `tools/flowreport.py`, `tests/test_flowreport.py`, `docs/claims.md` (own row); local test: lane tip (orchestrator); reopened for the tip gate fix (`tests/test_flowreport.py`) | released |
 | decomp | m7-retrotool35fix2 r1: `tools/flowreport.py`, `tests/test_flowreport.py`, `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
 | decomp | m7-retrotool35fix3 r1: `tools/flowreport.py`, `tests/test_flowreport.py`, `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
-| lane6 | m7-lintrename1fix1 r1: `docs/claims.md` (own row), `tools/fakematch.py`, `tools/lint_accepted.py`, `tests/test_lintrename.py`, `tests/test_fakematch*.py`, `tests/test_lint_accepted.py`; BASE `d6cce4ba34`; local test: lane tip (orchestrator) | live |
+| lane6 | m7-lintrename1fix1 r1: `docs/claims.md` (own row), `tools/fakematch.py`, `tools/lint_accepted.py`, `tests/test_lintrename.py`, `tests/test_fakematch*.py`, `tests/test_lint_accepted.py`; BASE `d6cce4ba34`; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
