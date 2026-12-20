@@ -4324,10 +4324,10 @@ typedef struct {
     u8 idx;         /* 0x0E (0xDA) */
     u8 flags;       /* 0x0F (0xDB) */
     u8 pad10[0x2];
-    s16 f12;        /* 0x12 (0xDE) */
+    s16 corner_angle;        /* 0x12 (0xDE) */
     u8 pad14[0x2];
-    s16 f16;        /* 0x16 (0xE2) */
-    s16 f18;        /* 0x18 (0xE4) */
+    s16 pivot_x;        /* 0x16 (0xE2) */
+    s16 pivot_z;        /* 0x18 (0xE4) */
 } StgSubCCCell;
 PS1_LAYOUT(StgSubCCCell, 0x1C);
 
@@ -4351,28 +4351,28 @@ void Stg_track_actor_turn_corner(StgRec *rec) {
             side = 1;
             rec->f56 = ((rec->fD8 << 10) + 0x400) & 0xFFF;
         }
-        rec->pos.x = cell->f16;
-        rec->pos.z = cell->f18;
+        rec->pos.x = cell->pivot_x;
+        rec->pos.z = cell->pivot_z;
         cell_dir = cell->dir;
         /* f12 read in each arm: cached in a local it is 46 differing lines, 476 B against 508 */
         if (cell_dir == 0) {
-            rec->pos.x -= side * cell->f12;
+            rec->pos.x -= side * cell->corner_angle;
             rec->pos.z -= 0x200;
         } else if (cell_dir == 1) {
             rec->pos.x -= 0x200;
-            rec->pos.z += side * cell->f12;
+            rec->pos.z += side * cell->corner_angle;
         } else if (cell_dir == 2) {
-            rec->pos.x += side * cell->f12;
+            rec->pos.x += side * cell->corner_angle;
             rec->pos.z += 0x200;
         } else {
             rec->pos.x += 0x200;
-            rec->pos.z -= side * cell->f12;
+            rec->pos.z -= side * cell->corner_angle;
         }
         rec->f1C = (u32)(s32)rec->pos.x << 16;
         rec->f24 = (u32)(s32)rec->pos.z << 16;
         Stg_cell_select_next(rec);
         cell->flags &= 0xFE;
-        cell->f12 = 0;
+        cell->corner_angle = 0;
         rec->f09 = 1;
     } else {
         Stg_track_place_record(rec);
@@ -4415,23 +4415,23 @@ s32 Stg_route_check_entry(u8 *record_bytes) {
     if (cell_x == PS1_P(u8, cell_table)[entry_index * 8] && cell_z == PS1_P(u8, cell_table)[entry_index * 8 + 1]) {
         turn_bit = (PS1_P(u8, cell_table)[entry_index * 8 + 2] & 0x10) >> 4;
         cell_offset_sum = (obj->pos.x & 0x1FF) + (obj->pos.z & 0x1FF);
-        sub->f12 = cell_offset_sum;
+        sub->corner_angle = cell_offset_sum;
         /* Caching the stored direction changes 25 lines, 456 -> 444 B. */
         if (sub->dir < 2) {
-            sub->f12 = 0x200 - cell_offset_sum;
+            sub->corner_angle = 0x200 - cell_offset_sum;
         }
-        sub->f16 = cell_x - 0x40;
-        sub->f18 = cell_z - 0x40;
+        sub->pivot_x = cell_x - 0x40;
+        sub->pivot_z = cell_z - 0x40;
         if (sub->dir & 1) {
             s32 direction_axis = (sub->dir >> 1) & 1;
             cell_z -= 0x41;
-            sub->f18 = cell_z + (((turn_bit + direction_axis + 1) & 1) * 2);
+            sub->pivot_z = cell_z + (((turn_bit + direction_axis + 1) & 1) * 2);
         } else {
             s32 turn_axis = turn_bit + ((sub->dir >> 1) & 1);
-            sub->f16 += ((turn_axis & 1) * 2) - 1;
+            sub->pivot_x += ((turn_axis & 1) * 2) - 1;
         }
-        sub->f16 = (u32)(s32)sub->f16 << 9;
-        sub->f18 = (u32)(s32)sub->f18 << 9;
+        sub->pivot_x = (u32)(s32)sub->pivot_x << 9;
+        sub->pivot_z = (u32)(s32)sub->pivot_z << 9;
         if (turn_bit) {
             sub->turn = (sub->dir + 3) & 3;
         } else {
@@ -4455,10 +4455,10 @@ void Stg_track_place_record(StgRec *rec) {
     if (*PS1_P(u8, sub->tbl + sub->idx * 8 + 2) & 0x10) {
         sign = -1;
     }
-    cosv = (u32)rcos(sub->f12) * 8192;
-    sinv = rsin(sub->f12);
-    rec->f1C = sub->f16 * 65536; /* PS1-layout */
-    rec->f24 = sub->f18 * 65536; /* PS1-layout */
+    cosv = (u32)rcos(sub->corner_angle) * 8192;
+    sinv = rsin(sub->corner_angle);
+    rec->f1C = sub->pivot_x * 65536; /* PS1-layout */
+    rec->f24 = sub->pivot_z * 65536; /* PS1-layout */
     sinv *= 8192;
     direction = rec->fD8;
     if (direction == 0) {
@@ -4475,7 +4475,7 @@ void Stg_track_place_record(StgRec *rec) {
         rec->f24 = coords->f24 + sign * cosv;
     }
     Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    rec->f56 = (sub->dir << 10) + sign * sub->f12;
+    rec->f56 = (sub->dir << 10) + sign * sub->corner_angle;
 }
 
 /* Route-walker state block at +0xCC (per-kind record cast, form 2; fields match StgRec +0xCC..+0xEC). */
@@ -9318,9 +9318,9 @@ void Stg_route_group_unpack_slots(u8 *record_bytes) {
 /* The flag byte and the timer halfword of the sub-record at 0xCC (PS1-layout: StgRec 0xDB and 0xE8). */
 typedef struct {
     u8 pad00[0xF];
-    u8 f0F;         /* 0x0F (StgRec fDB) */
+    u8 flags;         /* 0x0F (StgRec fDB) */
     u8 pad10[0xC];
-    s16 f1C;        /* 0x1C (StgRec fE8) */
+    s16 timer;        /* 0x1C (StgRec fE8) */
 } StgSubCCTimer;
 PS1_LAYOUT(StgSubCCTimer, 0x1E);
 void Stg_route_check_separation(StgRec *, StgRec *);
@@ -9349,14 +9349,14 @@ void Stg_route_group_keep_distance(StgRec *obj) {
                 Stg_route_check_separation(actor, (StgRec *)(Pool_class60_records + St05_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
             }
         }
-        if (sub->f0F & 0x20) {
-            if ((sub->f0F & 0x50) == 0x50) {
-                if (sub->f1C > 0) {
-                    sub->f1C--;
+        if (sub->flags & 0x20) {
+            if ((sub->flags & 0x50) == 0x50) {
+                if (sub->timer > 0) {
+                    sub->timer--;
                     continue;
                 }
-                sub->f0F &= 0xEF;
-                sub->f1C = 0xF;
+                sub->flags &= 0xEF;
+                sub->timer = 0xF;
             }
             for (j = 0; j < St05_route_group_counts[obj->f03].count; j++) {
                 if (i != j) {
@@ -9367,16 +9367,16 @@ void Stg_route_group_keep_distance(StgRec *obj) {
                 }
             }
             if (hit != 0) {
-                sub->f1C = (u16)sub->f1C + 1;
-                if (sub->f1C >= 0x10) {
-                    sub->f1C = 0;
-                    if (!(sub->f0F & 0x40)) {
-                        sub->f0F |= 1;
+                sub->timer = (u16)sub->timer + 1;
+                if (sub->timer >= 0x10) {
+                    sub->timer = 0;
+                    if (!(sub->flags & 0x40)) {
+                        sub->flags |= 1;
                     }
-                    sub->f0F &= 0xCF;
+                    sub->flags &= 0xCF;
                 }
             } else {
-                sub->f1C = 0;
+                sub->timer = 0;
             }
         }
     }

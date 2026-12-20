@@ -2488,9 +2488,9 @@ void Stg_route_group_unpack_slots(StgRec *rec) {
 /* The flag byte and the timer halfword of the sub-record at 0xCC (PS1-layout: StgRec 0xDB and 0xE8). */
 typedef struct {
     u8 pad00[0xF];
-    u8 f0F;         /* 0x0F (StgRec fDB) */
+    u8 flags;         /* 0x0F (StgRec fDB) */
     u8 pad10[0xC];
-    s16 f1C;        /* 0x1C (StgRec fE8) */
+    s16 timer;        /* 0x1C (StgRec fE8) */
 } StgSubCCTimer;
 PS1_LAYOUT(StgSubCCTimer, 0x1E);
 void Stg_route_check_separation(StgRec *, StgRec *);
@@ -2516,14 +2516,14 @@ void Stg_route_group_keep_distance(StgRec *rec) {
                 Stg_route_check_separation(actor, (StgRec *)(Pool_class60_records + St08_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
             }
         }
-        if (sub->f0F & 0x20) {
-            if ((sub->f0F & 0x50) == 0x50) {
-                if (sub->f1C > 0) {
-                    sub->f1C--;
+        if (sub->flags & 0x20) {
+            if ((sub->flags & 0x50) == 0x50) {
+                if (sub->timer > 0) {
+                    sub->timer--;
                     continue;
                 }
-                sub->f0F &= 0xEF;
-                sub->f1C = 0xF;
+                sub->flags &= 0xEF;
+                sub->timer = 0xF;
             }
             for (j = 0; j < St08_route_group_counts[rec->f03].count; j++) {
                 if (i != j) {
@@ -2534,16 +2534,16 @@ void Stg_route_group_keep_distance(StgRec *rec) {
                 }
             }
             if (hit != 0) {
-                sub->f1C = (u16)sub->f1C + 1;
-                if (sub->f1C >= 0x10) {
-                    sub->f1C = 0;
-                    if (!(sub->f0F & 0x40)) {
-                        sub->f0F |= 1;
+                sub->timer = (u16)sub->timer + 1;
+                if (sub->timer >= 0x10) {
+                    sub->timer = 0;
+                    if (!(sub->flags & 0x40)) {
+                        sub->flags |= 1;
                     }
-                    sub->f0F &= 0xCF;
+                    sub->flags &= 0xCF;
                 }
             } else {
-                sub->f1C = 0;
+                sub->timer = 0;
             }
         }
     }
