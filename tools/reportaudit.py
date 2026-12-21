@@ -580,11 +580,13 @@ def rename_only_headers(tree, base, tip, path, name):
         return None
     headers = set()
     with lint_accepted._InRoot(str(tree)):
-        for c, q, subject, old, new, old_def, new_def, old_text, new_text in walk[2]:
+        for step in walk[2]:
+            c, q, subject, old, new, old_def, new_def, old_text, new_text = step
+            spath = bl.step_path(path, step)    # the file's earlier name for a step before a file rename (m7-filenames1)
             edits = fakematch.body_rename_edits(old_def, new_def)
             if old != new or not edits or not all(member for *_, member, _ in edits):
                 return None     # not a member-access substitution: no rename proof is asked
-            _, rewrite, _, refused, _, _ = fakematch.body_change(subject, old_def, new_def, old_text, new_text, path, path, q, c,
+            _, rewrite, _, refused, _, _ = fakematch.body_change(subject, old_def, new_def, old_text, new_text, spath, spath, q, c,
                                                                  old, new, base_sha)
             if (refused or rewrite is None or not rewrite[2].startswith(f"shared-header rename at {c[:12]}:")
                     or list(rewrite[0]) != list(old_def) or list(rewrite[1]) != list(new_def)):
