@@ -1385,6 +1385,8 @@ def two_step_history(repo):
                          ids=["git-log", "git-merge-base", "git-show", "git-ls-tree"])
 def test_a_failing_checked_git_child_of_the_walk_raises(repo, monkeypatch, children):
     repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    commit(repo, {}, "record the baseline")
     head = file_rename(repo)
     failing_children(monkeypatch, children)
     monkeypatch.chdir(repo)
