@@ -14,6 +14,8 @@ import tempfile
 import time
 import uuid
 
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+import filenames
 import portable
 from submit_lock import submit_lock
 import verdicts
@@ -828,7 +830,13 @@ def winning_base(staged, digest, rec, content):
 
 
 def timed_submit(args, is_detached, *, cwd=None):
-    """Return exit code, stdout and whether we recovered an ID after the client timed out."""
+    """Return exit code, stdout and whether we recovered an ID after the client timed out. An input MJS could not copy
+    (filenames.check_inputs) is refused here, before anything is submitted."""
+    try:
+        filenames.check_inputs(args)
+    except (OSError, ValueError) as error:
+        print(f'mjs-submit: {error}; nothing submitted', file=sys.stderr)
+        return 2, '', False
     try:
         result = subprocess.run(args, cwd=cwd or ROOT, text=True, capture_output=True, timeout=300)
     except subprocess.TimeoutExpired as error:

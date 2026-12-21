@@ -39,6 +39,7 @@ tests/test_families.py	farm	passes in a game-free git-archive copy, no skips	0.3
 tests/test_family_apply.py	farm	passes in a game-free git-archive copy, no skips	0.2
 tests/test_farm_node_setup.py	farm	passes in a game-free git-archive copy, no skips	0.7
 tests/test_fetch.py	farm	passes in a game-free git-archive copy, no skips	0.2
+tests/test_filenames.py	farm	passes in a game-free git-archive copy, no skips	1.0
 tests/test_forge_census.py	farm	passes in a game-free git-archive copy, no skips	-
 tests/test_formlint.py	local	skips 39 of 103 tests without game data or build/ (here 0): needs cc1 (make tools), the maspsx and asm-differ submodules, the venv, ninja and the mips	11.4
 tests/test_frametrace.py	local	host-dependent skips (libluajit); local to keep one result	3.7
