@@ -34,7 +34,7 @@ void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 void Table_lookup_entry_stage(u8 *, u8 *);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 u8 *Pool_take_classE0_object(void);
 void Pool_apply_flags(s32 a, s32 b);
 
@@ -1129,7 +1129,7 @@ void Stg_init_and_run_object(ObjHdr *header) {
     Stg_actor_run_step_and_animate((StgRec *)header);
 }
 
-void Ending_refresh_model_and_step_actor(StgRec *arg0);
+void Ending_refresh_model_and_step_actor(StgRec *actor);
 
 /* Sets the actor's scale and colour, advances its update state, and
  * runs the entry-mode driver for its first tick. */
@@ -1291,8 +1291,8 @@ typedef struct {
 } SceneEnt;
 PS1_LAYOUT(SceneEnt, 6);
 
-void Stg_step_slot5_vertex_scripts(StgRec *arg0);
-void Stg_step_slot6_vertex_scripts(StgRec *arg0);
+void Stg_step_slot5_vertex_scripts(StgRec *record);
+void Stg_step_slot6_vertex_scripts(StgRec *record);
 
 /* Fires the entry the first cursor (Ending_slot5_pair_10_cue_cursor) points at when its key equals the scene key (the halfword at the scene record's +8, then Scene_script_second_selector_frames) and the entry of the second (Ending_slot5_pair_12_cue_cursor) when its key equals the
  * scene record's +8 and +0x1C, each with its own table and handler, and moves that cursor on by one entry (6 bytes); then runs Stg_step_slot5_vertex_scripts. */

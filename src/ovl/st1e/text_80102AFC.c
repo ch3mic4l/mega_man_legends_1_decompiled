@@ -26,7 +26,7 @@ extern s16 Ending_slot6_pair_10_elapsed_ticks;
 void Stg_actor_run_step_and_animate(StgRec *);
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 void Table_lookup_entry_stage(u8 *, u8 *);
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 extern s8 D_800B5320;
 extern u32 Ending_pool_20_handler_rows[], Ending_pool_40_handler_rows[], Ending_pool_60_handlers[], Ending_stage_effect_kind_handlers[], Ending_pool_C0_handlers[], Ending_pool_E0_handlers[];
 void Stg_install_object_tables(void);
@@ -37,22 +37,22 @@ extern s8 D_800C1B61[];
 extern u32 St1e_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void Ending_start_scene(StgRec *arg0);
-void Ending_cue_09_set_actor_modes(StgRec *arg0);
-void Ending_cue_0A_set_actor_modes(StgRec *arg0);
-void Ending_cue_0B_advance_actor(StgRec *arg0);
-void Ending_cue_0C_set_modes_and_advance_actor(StgRec *arg0);
-void Ending_cue_0D_advance_actor(StgRec *arg0);
-void Ending_cue_0E_set_modes_and_advance_actor(StgRec *arg0);
-void Ending_cue_0F_place_actor(StgRec *arg0);
-void Ending_cue_11_set_actor_modes(StgRec *arg0);
-void Ending_cue_13_set_actor_flags(StgRec *arg0);
-void Ending_cue_15_reposition_actors(StgRec *arg0);
-void Ending_cue_17_set_actor_modes(StgRec *arg0);
-void Ending_cue_18_place_actor(StgRec *arg0);
-void Ending_cue_19_toggle_actor_motion(StgRec *arg0);
+void Ending_start_scene(StgRec *ctl);
+void Ending_cue_09_set_actor_modes(StgRec *ctl);
+void Ending_cue_0A_set_actor_modes(StgRec *ctl);
+void Ending_cue_0B_advance_actor(StgRec *ctl);
+void Ending_cue_0C_set_modes_and_advance_actor(StgRec *controller);
+void Ending_cue_0D_advance_actor(StgRec *ctl);
+void Ending_cue_0E_set_modes_and_advance_actor(StgRec *controller);
+void Ending_cue_0F_place_actor(StgRec *ctl);
+void Ending_cue_11_set_actor_modes(StgRec *ctl);
+void Ending_cue_13_set_actor_flags(StgRec *ctl);
+void Ending_cue_15_reposition_actors(StgRec *ctl);
+void Ending_cue_17_set_actor_modes(StgRec *ctl);
+void Ending_cue_18_place_actor(StgRec *ctl);
+void Ending_cue_19_toggle_actor_motion(StgRec *ctl);
 void Stg_request_entry(s32);
-void Ending_cue_1B_set_actor_pose(StgRec *arg0);
+void Ending_cue_1B_set_actor_pose(StgRec *ctl);
 void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *);
 void Scene_start_script(u8 *, u8 *);
@@ -61,35 +61,35 @@ extern u8 Ending_scene_script_stop_word[];
 extern u8 Ending_scene_spawn_records[];
 extern u8 Ending_scene_script[];
 void Stg_start_scene_script(TitleCtl *);
-void Stg_run_row_handler(StgHdlRec *arg0);
-void Ending_init_forward_actor(StgRec *arg0);
-void Ending_step_actor_movement_mode_00_idle(StgRec *arg0);
+void Stg_run_row_handler(StgHdlRec *rec);
+void Ending_init_forward_actor(StgRec *actor);
+void Ending_step_actor_movement_mode_00_idle(StgRec *unused);
 void Ending_move_actor_forward_slow(StgRec *h);
-void Ending_turn_and_move_actor(StgRec *arg0);
+void Ending_turn_and_move_actor(StgRec *actor);
 void Math_round_fixed_to_s16(s32 *, s16 *);
 void Actor_anim_tick_b(void *);
 extern u32 St1e_actor_movement_handlers[];
 void Stg_init_and_run_object(ObjHdr *h);
-void Ending_refresh_model_and_step_actor(StgRec *arg0);
-void Ending_init_entry_mode_actor(StgRec *arg0);
-void Ending_start_actor_anim_02_at_3B(StgRec *arg0);
-void Stg_start_animation_1_a(StgRec *arg0);
-void Stg_start_animation_2(StgRec *arg0);
-void Stg_start_animation_3(StgRec *arg0);
+void Ending_refresh_model_and_step_actor(StgRec *actor);
+void Ending_init_entry_mode_actor(StgRec *actor);
+void Ending_start_actor_anim_02_at_3B(StgRec *actor);
+void Stg_start_animation_1_a(StgRec *r);
+void Stg_start_animation_2(StgRec *r);
+void Stg_start_animation_3(StgRec *r);
 void Ending_step_actor_z_rotation(StgRec *actor);
 extern u32 Ending_model_actor_mode_handlers[];
 void St1e_defer_record_3C0_free_1EA4(StgRec *h);
 void Actor_pose_build_yxz(u8 *);
 extern u32 Ending_actor_pose_handlers[];
 void Ending_step_actor_pose(ObjHdr *h);
-void Stg_apply_slot5_vertex_pair_10(StgRec *arg0);
-void Stg_apply_slot5_vertex_pair_12(StgRec *arg0);
-void Stg_scene_start_animation_16(StgRec *arg0);
+void Stg_apply_slot5_vertex_pair_10(StgRec *r);
+void Stg_apply_slot5_vertex_pair_12(StgRec *r);
+void Stg_scene_start_animation_16(StgRec *r);
 void Stg_trigger_slot5_vertex_scripts(StgRec *);
 extern u32 Ending_scheduled_animation_handlers[];
-void Stg_step_scheduled_animation(StgRec *arg0);
-void Stg_apply_slot6_vertex_pair_10(StgRec *arg0);
-void Stg_apply_slot6_vertex_pair_12(StgRec *arg0);
+void Stg_step_scheduled_animation(StgRec *rec);
+void Stg_apply_slot6_vertex_pair_10(StgRec *r);
+void Stg_apply_slot6_vertex_pair_12(StgRec *r);
 /* Starts animation 1, then switches to 2 at frame byte 0 and to 3 at byte
  * 0x22, entering it at 0x23. Ending_chain_animation_handlers selects this sequence at index 0. */
 void Ending_chain_actor_anim_01(StgRec *rec) {
@@ -185,7 +185,7 @@ void Stg_step_scheduled_animation_b(StgRec *rec) {
     Stg_trigger_slot6_vertex_scripts(rec);
 }
 
-void Stg_init_vertex_schedules_b(StgRec *arg0);
+void Stg_init_vertex_schedules_b(StgRec *rec);
 /* Frame update of the track actor, the only entry of its f03 table (Ending_pool_40_kind_06_subhandlers[0]): the first frame (f08 0) runs the init
  * Stg_init_vertex_schedules_b, then every frame the step Stg_step_scheduled_animation_b (f09 phase, fix to pos, Stg_trigger_slot6_vertex_scripts); in any phase but 0 and 5 it
  * queues the shadow Shadow_queue_actor(rec, 0x32, 0x2AB, 0). Same family as st1b Stg_track_actor_frame_update. */
@@ -386,7 +386,7 @@ void Stg_scroll_sprite_list(StgRec *obj) {
 }
 #endif
 
-void Pool_release_small_effect(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
 extern u8 D_800C4C4D;
 
 /* State 2 of St1e_sprite_scroll_handlers completes the sprite scroll: increments the scene byte
@@ -627,9 +627,9 @@ void Stg_texture_spawn_set(StgRec *r) {
     Pool_defer_classC0_free((u8 *)r);
 }
 
-s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
-void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+s32 *Stage_node_pair_read(s32 *out, s32 node, s32 sub, s32 pair);
+u8 *Table_copy_row8(u8 *dst, u32 table, s32 i);
+void Table_set_row8(s32 (*table)[2], s32 row, s32 *src);
 /* The Stg_texture_cycle_pair4 family (pair 4, the U bytes cycled over four cells by mask 0x18 of f0C; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st17.
  * St1e_texture_handlers slot 0 updates four even bytes
  * in table row 0 of node sublist 0, pair 4; mask 0x18 of f0C selects their base.
@@ -791,7 +791,7 @@ void Stg_texture_sequence_pair7(StgRec *r) {
 /* Empty: the body does nothing. */
 void func_80103D34(void) {}
 
-void Stg_texture_spawn_set(StgRec *arg0);
+void Stg_texture_spawn_set(StgRec *r);
 extern u32 St1e_texture_handlers[];
 
 /* Per-frame step of the stage's texture animator (kind 6). With f0F == 0 (the parent) it runs Stg_texture_spawn_set, which spawns up to
