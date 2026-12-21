@@ -48,7 +48,7 @@ segments:
     start: 0x4
     vram: 0x800d8804
     subsegments:
-      - [0x4, c, text]
+      - [0x4, c, homing_shot]
   - name: shl_08_data
     type: code
     align: 4                # the default 16 would pad the file order (ld __romPos)
