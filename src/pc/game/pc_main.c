@@ -80,8 +80,8 @@
  * human's recording of a window run (tools/pc/jev_play.py record --backend pc --window); --jev-synth is its synthetic feed for the tests.
  *
  * The memory cards (src/pc/card/card_host.h; docs/pc-card.md, "Memory card", "T4: host side"): one raw 131,072-byte image file per card.
- * Card 1 is the file of --card1 PATH, by default ${XDG_DATA_HOME:-$HOME/.local/share}/mml-port/cards/card1.mcd, none with --no-card1; card 2
- * is empty unless --card2 PATH. A missing file is created as a formatted blank card; a call that changes the card is written back to its file
+ * --card1 PATH names the import source (developer default mml-port/cards/card1.mcd), none with --no-card1. Card 2
+ * is empty unless enabled. Persistent cards use a -2.0 sibling seeded once from that source or blank. Changes go to the sibling
  * (temporary file, fsync, rename), also at exit and on SIGINT/SIGTERM/SIGHUP; a second instance on the same card, an unwritable file or
  * directory, a wrong size and the .gme/.vmp/.psv formats are setup errors. --cardN-scratch plays the card from memory (a copy of its file if it
  * exists, else a blank card), writes nothing, creates nothing and says at exit that the changes were discarded. Automated runs
@@ -683,7 +683,7 @@ typedef struct {
 } CardOpt;
 
 /* the slot's card, looked at only (nothing is created or locked): 0, or -1 with a message */
-static int plan_card(uint32_t slot, const CardOpt *o, int is_default, char *err, size_t err_size) {
+static int plan_card(uint32_t slot, const CardOpt *o, int is_default, int player, char *err, size_t err_size) {
     char dflt[PATH_MAX];
     const char *path = o->path;
 
@@ -700,7 +700,10 @@ static int plan_card(uint32_t slot, const CardOpt *o, int is_default, char *err,
             path = dflt;
         }
     }
-    return pc_cardhost_plan(slot, path, o->scratch, err, err_size);
+    /* Explicit developer scratch inputs are raw replay fixtures. */
+    if (!path || (!player && o->scratch && o->path))
+        return pc_cardhost_plan(slot, path, o->scratch, err, err_size);
+    return pc_cardhost_plan_player(slot, path, o->scratch, err, err_size);
 }
 
 /* The cards' file names (as the cards' directories are now) joined to the run's own results in `avoid` (the RAM writer's, then the WAV's, its
@@ -1434,10 +1437,10 @@ int main(int argc, char **argv) {
         if (save_card_from != NULL && pc_cardhost_seed_new(0, save_card_from, err, sizeof(err)) != 0) {
             return setup_error("--save-card-from", err);
         }
-    } else if (plan_card(0, &card[0], 1, err, sizeof(err)) != 0) {
+    } else if (plan_card(0, &card[0], 1, player, err, sizeof(err)) != 0) {
         return setup_error("--card1", err);
     }
-    if (plan_card(1, &card[1], 0, err, sizeof(err)) != 0) {
+    if (plan_card(1, &card[1], 0, player, err, sizeof(err)) != 0) {
         return setup_error("--card2", err);
     }
     memcpy(avoid, ram_names, (size_t)nram_names * sizeof(avoid[0]));

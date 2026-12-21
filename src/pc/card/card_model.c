@@ -1,6 +1,7 @@
 /* The memory card's operation model: docs/pc-card.md, "Memory card", "T3: operation model and HLE". Marks: [M] measured in PCSX-Redux (the
  * retained captures, "Measured record", "Measured record, T1"), [P] psx-spx, [A] chosen where both are silent (each one is in the doc's list). */
 #include "card_model.h"
+#include "card20.h"
 
 #include <string.h>
 
@@ -95,11 +96,20 @@ void cm_attach(CardModel *m, uint32_t slot, uint8_t *img) {
     m->slot[slot].img = img;
     m->slot[slot].changed = img != NULL;
     m->slot[slot].generation = 0;
+    m->slot[slot].player_card = 0;
     m->slot[slot].frame0_written = 0;
     m->iter_active = 0;
     if (img == NULL) {
         close_slot_fds(m, slot);
     }
+}
+
+McdResult cm_import_save(CardModel *m, uint32_t port, const uint8_t *source, unsigned from, unsigned to, int overwrite) {
+    if (port >= CARD_SLOTS || !m->slot[port].player_card) return MCD_E_ARG;
+    CardSlot *c = &m->slot[port];
+    McdResult rc = card20_copy(source, from, c->img, to, overwrite);
+    if (rc == MCD_OK) c->generation++;
+    return rc;
 }
 
 /* The new card flag `_new_card` sets is "consumed by the next card call of any kind" [M: _card_info, _card_load, _card_write]. [A] the file calls
@@ -305,6 +315,9 @@ int cm_open(CardModel *m, const char *name, uint32_t flags) {
 
             /* create: `blocks` in the high half; a full descriptor table is checked first so nothing is created that cannot be opened [A] */
             if (fd >= 0 && mcd_create(c->img, rest, flags >> 16, &first) == MCD_OK) {
+                /* Reallocation must not inherit a deleted slot's metadata. */
+                if (c->player_card && card20_save_block(c->img, first))
+                    memset(c->img + first * MCD_BLOCK + CARD20_IMAGE, 0, MCD_BLOCK - CARD20_IMAGE);
                 c->generation++;
                 m->fd[fd] = (CardFd){1, slot, first, 0, (flags & 3u) != 0 ? (flags & 3u) : 2u};
                 ret = fd;
@@ -372,10 +385,17 @@ int cm_write(CardModel *m, int fd, const uint8_t *src, int n) {
         return -1;
     }
     c = &m->slot[f->slot];
+    Card20Extra extra;
+    uint8_t *save = NULL;
+    if (c->player_card && c->img && !f->pos && n == CARD20_IMAGE && card20_save_block(c->img, f->first_block)) {
+        save = c->img + f->first_block * MCD_BLOCK;
+        card20_read(save, &extra);
+    }
     if (n < 0 || src == NULL || c->img == NULL || mcd_file_write(c->img, f->first_block, f->pos, src, (uint32_t)n) != MCD_OK) {
         apply(m, sw_only);
         return -1;
     }
+    if (save) card20_seal(save, extra);
     c->generation++;
     f->pos += (uint32_t)n;
     take_pending(m);

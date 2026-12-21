@@ -78,9 +78,9 @@ def test_an_automated_run_creates_no_file(home):
 def test_the_default_card_is_created_in_the_data_directory(home):
     p = run(home, "--frames", "1")
     assert p.returncode == 0, p.stderr
-    card = home / "xdg" / "mml-port" / "cards" / "card1.mcd"
+    card = home / "xdg" / "mml-port" / "cards" / "card1-2.0.mcd"
     assert card.stat().st_size == 131072 and files(home) == [
-        "xdg", "xdg/mml-port", "xdg/mml-port/cards", "xdg/mml-port/cards/card1.mcd", "xdg/mml-port/cards/card1.mcd.lock"]
+        "xdg", "xdg/mml-port", "xdg/mml-port/cards", "xdg/mml-port/cards/card1-2.0.mcd", "xdg/mml-port/cards/card1-2.0.mcd.lock"]
 
 
 @needs_game
