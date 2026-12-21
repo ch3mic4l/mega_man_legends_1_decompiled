@@ -2902,7 +2902,7 @@ typedef struct {
     s16 w4;
     u16 w6;
 } CopyRec;
-void Fog_get_far_color_and_near(CopyRec *arg0);
+void Fog_get_far_color_and_near(CopyRec *out);
 
 /* The carried shot owns its fog endpoint and a saved copy of its direction. */
 typedef struct {
@@ -2925,7 +2925,7 @@ STATIC_ASSERT(STG_OFF(St1aCarriedShot, direction) == 0x44, st1a_carried_shot_dir
 STATIC_ASSERT(STG_OFF(St1aCarriedShot, saved_direction) == 0xCC, st1a_carried_shot_saved_direction);
 
 extern u8 D_8013311C[];
-void MainGate_set_matrix_from_velocity(StgRec *arg0);
+void MainGate_set_matrix_from_velocity(StgRec *record);
 
 /* Kind 0xFC saves the far color and near distance before selecting state 0xA.
  * The normal path saves the carried shot's direction, copies the carrier's
@@ -3054,7 +3054,7 @@ void Stg_advance_record_state_c(StgRec *h) {
     h->f08++;
 }
 extern s16 St1a_homing_speed_limit;
-void MainGate_queue_homing_trail_near_object(StgRec *arg0);
+void MainGate_queue_homing_trail_near_object(StgRec *record);
 
 /* The homing shot's view of its stage record (form 2): the motion block (the 16.16 position at 0x1C, saved each tick with the
  * position to 0x2C/0x34), the position mirrored to 0xAC (the trail record it spawns gets the shot's position there too, as its

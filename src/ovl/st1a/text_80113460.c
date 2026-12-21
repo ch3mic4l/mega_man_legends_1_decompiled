@@ -1757,8 +1757,8 @@ void Stg_actor_chaser_init(StgRec *rec) {
     rec->f0B = 0;
 }
 
-void Stg_take_hit_knock_back(StgRec *arg0);
-void Stg_actor_queue_hit_test(StgRec *arg0);
+void Stg_take_hit_knock_back(StgRec *rec);
+void Stg_actor_queue_hit_test(StgRec *rec);
 void Stg_actor_chaser_check_wall_and_ground(StgRec *r);
 
 /* The chaser's frame update: f08 slot 1 of St1a_actor_chaser_states (slot 0 Stg_actor_chaser_init). Saves pos/fix/rot to the *2 copies,
@@ -2067,8 +2067,8 @@ void Stg_actor_walk_toward_player(StgRec *rec) {
  * St1a_actor_chaser_phases word 3. */
 void Stg_step_actor_chaser_mode_03_idle(StgRec *unused) {}
 
-void Stg_actor_spark_attack_backstep(StgRec *arg0);
-void Stg_actor_anim_then_return_to_chase_b(StgRec *arg0);
+void Stg_actor_spark_attack_backstep(StgRec *rec);
+void Stg_actor_anim_then_return_to_chase_b(StgRec *record);
 /* Switch on state. Case 0 calls Stg_actor_spark_attack_backstep. Case 1 takes Pool_take_class60_actor()'s record; when it is
  * not NULL, sets its bytes 0 = 1, 2 = 5, 3 = 0, 0xF = f01 and its pos from the StgPos at +0x188
  * with fix = pos << 16 per axis. Regardless of that, Sound_queue_command_at(0x1BA, pos) and state++. Case 2
