@@ -129,7 +129,7 @@ reviewer4/5) the tab is made for coder4 alone. Every lane-5 failure (the worktre
 up without lane 5. Work reaches these panes through the shared queue like every other pane (by coder type; reviews by any reviewer of the
 other provider); "Lane 5" under "Older overview" has the mechanism.
 **Lane 6 (user 2026-10-23) lives in a third tab**, `MML Lane 6`, built by `team.sh` after lane 5's in the same way:
-**mml-coder6** (Claude Opus 5.5, `-n "MML Coder 6"`; the git worktree `~/MML1-lane6` on branch `lane6`;
+**mml-coder6** (Claude Opus 5.6, `-n "MML Coder 6"`; the git worktree `~/MML1-lane6` on branch `lane6`;
 `MML_CODER6=0` / `MML_CODER6_DIR` / `MML_CODER6_MODEL`) on the left and **mml-reviewer6** (Codex, `/rename MML Reviewer 6`, `MML_REVIEWER6=0`) on
 the right, one split of `0.5`; a missing member leaves its partner alone in the tab; every lane-6 failure is a WARN that drops lane 6 alone (lane 5 and the
 main team come up regardless). Work for it goes through the work queue below.
