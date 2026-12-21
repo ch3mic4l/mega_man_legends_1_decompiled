@@ -5,11 +5,11 @@ exceptions:
   - globals: [Pool_classE0_in_use, Pool_child_effect_in_use, Pool_class20_in_use, Pool_class40_in_use, Pool_class60_in_use, Pool_classC0_in_use, Pool_class80_in_use_high]
     files:
       - src/main/actor_math.c
-      - src/main/game_800485E4.c
+      - src/main/collide_moji_hud.c
       - src/main/pool_bearing.c
       - src/main/pool_alloc.c
     reason: >-
-      the pools' in-use words: the -G0 unit (game_800485E4.c) matches only with the unsized-array form (absolute lui/lw addressing), the -G32
+      the pools' in-use words: the -G0 unit (collide_moji_hud.c) matches only with the unsized-array form (absolute lui/lw addressing), the -G32
       units with scalar u32 ($gp-relative); docs/hard.md ("pool-free pair", func_8002FBF4) and docs/hard-ptrorder.md
   - globals: [Pool_child_effect_pending, Pool_class20_pending, Pool_class40_pending, Pool_class60_pending, Pool_class80_pending_high, Pool_classC0_pending, Pool_classE0_pending]
     files:
@@ -33,22 +33,22 @@ exceptions:
       - src/main/game.c
       - src/main/debug_text_append.c
       - src/main/world_draw.c
-      - src/main/game_800485E4.c
-      - src/main/game_80064060.c
+      - src/main/collide_moji_hud.c
+      - src/main/memcard_save.c
     reason: >-
       one word, declared `s32 Frame_skip_scene_draw[]` in main (absolute lui addressing at -G32; at -G0 the [] form builds its address once); the -G0 loader
       file cd_loader.c needs the scalar, which reloads the address per access as its functions do (its comment at the declaration)
   - globals: [Debug_text_page]
     files:
-      - src/main/game_800485E4.c
+      - src/main/collide_moji_hud.c
       - src/main/debug_text_append.c
       - src/main/debug_text_clear.c
-      - src/main/game_80063058.c
-      - src/main/game_8006259C.c
+      - src/main/debug_menu_items.c
+      - src/main/island_map_debug.c
       - src/main/game.c
     reason: >-
-      a byte of the gp window: the -G32 units game_800485E4.c and game_8006259C.c (Dbg_menu_step_special_weapon: the scalar gives 13 differing lines, 868 vs 872 B) need the unsized-array form to reach it absolutely (a scalar is $gp-relative there);
-      the -G0 blocks debug_text_clear.c, debug_text_append.c and game_80063058.c reach it absolutely as the plain s8 scalar (D1 amendments 2026-10-19, 2026-10-25 and 2026-10-28);
+      a byte of the gp window: the -G32 units collide_moji_hud.c and island_map_debug.c (Dbg_menu_step_special_weapon: the scalar gives 13 differing lines, 868 vs 872 B) need the unsized-array form to reach it absolutely (a scalar is $gp-relative there);
+      the -G0 blocks debug_text_clear.c, debug_text_append.c and debug_menu_items.c reach it absolutely as the plain s8 scalar (D1 amendments 2026-10-19, 2026-10-25 and 2026-10-28);
       the -G32 unit game.c declares it in the same unsized form for the memory viewer (m7-structural1)
   - globals: [Pad_state_port1_edge]
     files:
@@ -88,16 +88,16 @@ exceptions:
       - src/main/game_states.c
       - src/main/cd_loader.c
       - src/main/world_draw.c
-      - src/main/game_80064060.c
+      - src/main/memcard_save.c
       - src/main/game_envelope.c
-      - src/main/game_800485E4.c
-      - src/main/game_8005ECE0.c
-      - src/main/game_8006259C.c
+      - src/main/collide_moji_hud.c
+      - src/main/start_menu.c
+      - src/main/island_map_debug.c
     reason: >-
       the display-buffer pointer, still declared `u32 D_80098934[]` in several main units; game.c uses scalar u32 plus
-      absolute_externs (D1 amendment Q-F1, user 2026-11-11 11:25), and so does game_800485E4.c (the twenty-eighth, user 2026-11-27
-      mainq1 Q1: Moji_sub_0A_frame_flash loads it once for both reads of its last addPrim, which only a scalar gives; game_8005ECE0.c and
-      game_8006259C.c keep the [] form). The -G0 files title_backdrop.c
+      absolute_externs (D1 amendment Q-F1, user 2026-11-11 11:25), and so does collide_moji_hud.c (the twenty-eighth, user 2026-11-27
+      mainq1 Q1: Moji_sub_0A_frame_flash loads it once for both reads of its last addPrim, which only a scalar gives; start_menu.c and
+      island_map_debug.c keep the [] form). The -G0 files title_backdrop.c
       (Title_draw_backdrop, D1 amendment 2026-10-27) and title_menu_draw.c (Title_draw_lower_quads, sixteenth, 2026-10-28) need the scalar, whose every read is its own lui/lw (at -G0 the [] form keeps the address
       in a saved register: 36 lines differ)
   - globals: [D_80098934]
@@ -110,28 +110,28 @@ exceptions:
       scalar, as in the -G0 main files above (every read its own lui/lw; the [] form keeps the address in a saved register: 120 lines differ, the scalar 87)
   - globals: [Player_headgear_setting, Player_start_setting_flags, D_800B5321]
     files:
-      - src/main/game_80063058.c
+      - src/main/debug_menu_items.c
       - src/main/stage_sounds.c
-      - src/main/game_8005ECE0.c
-      - src/main/game_80064060.c
-      - src/main/game_800485E4.c
+      - src/main/start_menu.c
+      - src/main/memcard_save.c
+      - src/main/collide_moji_hud.c
     reason: >-
-      bytes of the gp window, declared as unsized arrays in the -G32 units (absolute lui addressing); the -G0 block game_80063058.c (the debug-menu
+      bytes of the gp window, declared as unsized arrays in the -G32 units (absolute lui addressing); the -G0 block debug_menu_items.c (the debug-menu
       cursor steps, D1 amendment 2026-10-28) needs the plain scalar, whose every access is its own lui/lb|sb: at -G0 the [] form keeps one address
       register across the compare and the store (Dbg_menu_step_normal_weapon 18 lines differ, Dbg_menu_step_headgear 45, Dbg_menu_step_pad_layout 29, Dbg_menu_step_size_choice 35)
   - globals: [Game_work]
     files:
-      - src/main/game_80063BA8.c
+      - src/main/request_screen_fx.c
       - src/main/game.c
       - src/main/game_states.c
       - src/main/stage_sounds.c
       - src/main/actor_actions.c
-      - src/main/game_80064060.c
+      - src/main/memcard_save.c
       - src/main/stage_choice_setup.c
     reason: >-
       Game_work's base, viewed per unit as the struct (GameRec, StepWork; GameWork from scene.h in stage_choice_setup.c, whose asm reaches the stage byte,
-      the counters at +0x28..+0x3C and the unit counts at +0x66 / +0x67 from one base register) or a byte array (s8 for the signed state byte in game_80063BA8.c, u8 elsewhere);
-      the lines in game_80063BA8.c moved unchanged from game_8006259C.c when the -G0 cut split it (D1 amendment 2026-10-28), their type is the one that
+      the counters at +0x28..+0x3C and the unit counts at +0x66 / +0x67 from one base register) or a byte array (s8 for the signed state byte in request_screen_fx.c, u8 elsewhere);
+      the lines in request_screen_fx.c moved unchanged from island_map_debug.c when the -G0 cut split it (D1 amendment 2026-10-28), their type is the one that
       matched there; one shared view across the old units is a separate struct task
   - globals: [D_800C4C48]
     files:
@@ -154,22 +154,22 @@ exceptions:
   - globals: [Stage_downtown_setup_request, Stage_city_hall_setup_request]
     files:
       - src/main/stage_choice_setup.c
-      - src/main/game_80064060.c
+      - src/main/memcard_save.c
       - src/main/camera.c
     reason: >-
       the stage 5 / stage 6 timer set-up request bytes (Game_work +0x64 / +0x65), two u8 objects (user ruling 2026-11-10, question 34; scene.h):
       the -G0 unit stage_choice_setup.c (Stage_choice_setup, D1 amendment 2026-10-18, eighth) matches only with the u8 scalars, whose every access is its own
-      lui (the [] form keeps the address in v1: 13 lines differ); the -G32 units game_80064060.c (Game_restore_saved_work) and camera.c need the
+      lui (the [] form keeps the address in v1: 13 lines differ); the -G32 units memcard_save.c (Game_restore_saved_work) and camera.c need the
       unsized form for absolute addressing (the scalar is $gp-relative: 12 lines differ, 860 vs 864 B, and the link fails on R_MIPS_GPREL16)
   - globals: [Game_play_frames]
     files:
-      - src/main/game_8005ECE0.c
-      - src/main/game_80064060.c
+      - src/main/start_menu.c
+      - src/main/memcard_save.c
       - src/main/game_states.c
     reason: >-
-      the frame counter (Game_work +0xC, 30 per second): the -G0 unit game_8005ECE0.c (Start_status_strip_draw) matches only with the u32 scalar, whose
+      the frame counter (Game_work +0xC, 30 per second): the -G0 unit start_menu.c (Start_status_strip_draw) matches only with the u32 scalar, whose
       two reads after calls are each their own lui (the [] form keeps the address in s0 across the calls: 32 lines differ, 548 vs 540 B); the -G32
-      unit game_80064060.c needs the unsized form for absolute addressing (the scalar is $gp-relative and the link fails on R_MIPS_GPREL16), and
+      unit memcard_save.c needs the unsized form for absolute addressing (the scalar is $gp-relative and the link fails on R_MIPS_GPREL16), and
       the -G0 unit game_states.c keeps its [] form (its MATCHING frame step was matched with it)
   - globals: [Frame_skip_draw_otag]
     files:
@@ -213,7 +213,7 @@ exceptions:
     files:
       - src/main/actor_math.c
       - src/main/actor_actions.c
-      - src/main/game_800485E4.c
+      - src/main/collide_moji_hud.c
     reason: >-
       the player membership word: actor_math.c needs the scalar (its load and its store are each their own lui/lw, lui/sw), with
       absolute_externs; the other files keep the [] form

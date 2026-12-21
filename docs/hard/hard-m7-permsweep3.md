@@ -28,8 +28,8 @@ The score is the permuter’s best score. The seed column identifies the source 
 | F235 | `st1a/text_8012B97C:Stg_player_in_box` | 104 | committed FUNCTIONAL | 261202-035306-93004a | 150 | remains FUNCTIONAL |
 | F115 | `main/pool_bearing:func_80031D5C` | 112 | committed FUNCTIONAL | 261202-035300-1ddb13 | 30 | remains FUNCTIONAL |
 | F022 | `main/cd_loader:Cd_read_buffer_start` | 228 | committed FUNCTIONAL | 261202-035338-527dcf | 420 | remains FUNCTIONAL |
-| F098 | `main/game_8005ECE0:Start_pair_digits_draw` | 236 | committed FUNCTIONAL | 261202-035410-e0e7e5 | 1567 | remains FUNCTIONAL |
-| F097 | `main/game_8005ECE0:Start_strip_digits_draw` | 240 | committed FUNCTIONAL | 261202-045447-da96e4 | unavailable | timed out (exit 124), lowest logged score 1462, no result package |
+| F098 | `main/start_menu:Start_pair_digits_draw` | 236 | committed FUNCTIONAL | 261202-035410-e0e7e5 | 1567 | remains FUNCTIONAL |
+| F097 | `main/start_menu:Start_strip_digits_draw` | 240 | committed FUNCTIONAL | 261202-045447-da96e4 | unavailable | timed out (exit 124), lowest logged score 1462, no result package |
 | F176 | `st0a/text_80108794:Stg_launch_from_third_point` | 260 | committed FUNCTIONAL | 261202-045456-568700 | 30 | remains FUNCTIONAL, no improvement |
 | F188 | `st0c/text_80105868:Stg_launch_from_third_point` | 260 | committed FUNCTIONAL | 261202-045546-a47efa | 35 | remains FUNCTIONAL, no improvement |
 | F196 | `st10/text_8010558C:Stg_launch_from_third_point` | 260 | committed FUNCTIONAL | 261202-045608-64e0b8 | 35 | remains FUNCTIONAL, no improvement |

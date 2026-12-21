@@ -9,14 +9,14 @@ Scores come from `tools/diff.py --nonmatching` (0 = byte-identical).
 
 | Function | Form | Note |
 | --- | --- | --- |
-| `func_8005EBE4` (`game_800485E4.c`, Pool B) | plain copy, carry temps dropped | no functest existed |
-| `func_8005DC10` (`game_800485E4.c`, Pool B) | typed reads through a 12-byte row struct (`Map_stage_rows[row].word`), stores in the asm's order (`3`, `arg0`, `row`, word), `D_80098004` a scalar, carry temp dropped (r2; replaces r1's byte-offset cast read and moved word store) | functest removed (the MATCHING rule); it passed against this C first, 31392 checks |
+| `func_8005EBE4` (`collide_moji_hud.c`, Pool B) | plain copy, carry temps dropped | no functest existed |
+| `func_8005DC10` (`collide_moji_hud.c`, Pool B) | typed reads through a 12-byte row struct (`Map_stage_rows[row].word`), stores in the asm's order (`3`, `arg0`, `row`, word), `D_80098004` a scalar, carry temp dropped (r2; replaces r1's byte-offset cast read and moved word store) | functest removed (the MATCHING rule); it passed against this C first, 31392 checks |
 
 ## Retried, still FUNCTIONAL
 
 | Function | Size | Best honest form | Score | Why it misses |
 | --- | ---: | --- | ---: | --- |
-| `func_80062CF0` (`game_8006259C.c`, Pool B) | 872 B | committed form, no carry temp | 5 lines / 265 | The target keeps the loaded value in its own register across the store it then feeds. Only the carry temp across that store reproduces this, and 11-02 refuses it. |
+| `func_80062CF0` (`island_map_debug.c`, Pool B) | 872 B | committed form, no carry temp | 5 lines / 265 | The target keeps the loaded value in its own register across the store it then feeds. Only the carry temp across that store reproduces this, and 11-02 refuses it. |
 | `func_8003D6DC` (`actor_actions.c`) | 248 B | committed form | 2 lines / 10 | Matches only with `if (held & w) { Actor_anim_request(rec, 0xD, 0, 0); } else { Actor_anim_request(rec, 0xD, 0, 0); }`. That is D12 identical arms on a condition with no side effect, refused by `docs/compiler.md` (D12). |
 | `func_80015DB4` (`game_states.c`, -G0) | 300 B | committed tail (byte offset start, 2-D `[byte][0xFFF]` end) | 18 / 300 | The target forms the start as `offset + base` (`addu t1,a1,a0`) and the end as `offset + base + 0x3FFC`. Ours swaps the operands and adds 0x3FFC to the base first. New variants this round: pure 2-D at both ends 18/300; `(byte << 14) + (u8 *)D` start with a byte `+0x3FFC` end 18/300; offset-first start with the 2-D end 18/300; offset-first start inline 37/1190 (316 B). Earlier: swfix18 (12 variants), solsw67/96, mainninth1, mainretry3, mainrule1, a 172k-iteration permuter run. |
 | `func_800176A4` (`cd_loader.c`) | 56 B | committed form | 18 / 930 (80 vs 56 B) | The target walks `a0`/`a1` directly with no strength-reduced copies. Farm permuter (job 8g19ujas, 30 min, 388,649 iterations): best 165, not 0, and that output adds a dead `if (w2)` guard and `d = s`, which changes the copy. Explicit, aggregate, struct, post-increment and loop forms were already exhausted (mainretry2/3, farmperm4, solsw8/23/39/55/95), and the whole-block load-before-store order must stay for overlaps. |

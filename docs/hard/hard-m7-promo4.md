@@ -55,7 +55,7 @@ Freed at BASE: four rows. Since then the two st05 files are branch-changed again
 ## Excluded
 
 Item 1, `branch-changed` at BASE (12 rows): main `func_8004AC8C`, `func_8004B414`, `Map_edge_move_nearer`, `Moji_cmd_call_selected`,
-`Moji_draw_window_background`, `Moji_frame_step` (`src/main/game_800485E4.c`: decomp, swfix); st09 `Stg_tile_trigger_wait` (lane3); st0a
+`Moji_draw_window_background`, `Moji_frame_step` (`src/main/collide_moji_hud.c`: decomp, swfix); st09 `Stg_tile_trigger_wait` (lane3); st0a
 `Stg_track_player_pitch` (decomp, lane6); st0b `Stg_waypoint_component_step`, `St0b_step_turret_sweep_fire` (decomp, lane3); st17
 `Stg_spawn_linked_records` (lane3); st1a `Stg_actor_init` (decomp, lane3).
 

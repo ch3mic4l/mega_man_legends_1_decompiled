@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `Map_ground_height` (src/main/game_800485E4.c): the ground height under a point (the callee of StgFx_init_effect, the play path's
+/* Equivalence test of the FUNCTIONAL `Map_ground_height` (src/main/collide_moji_hud.c): the ground height under a point (the callee of StgFx_init_effect, the play path's
  * stop after m7-userpath21). The callee chain is the production one, nothing is replaced: Map_cell_tile, the box tests through the table Map_box_tests as the game
  * has it (the indices 0 and 1 Map_clip_box, 2 Map_clip_wall_right_top, 3 Map_clip_wall_left_top, 4 Map_clip_wall_right_bottom, 5 Map_clip_wall_left_bottom, 6 Map_clip_diamond, 7 Map_clip_octagon, all C; the scenes use
  * the types 0x00..0x7F, the first part's type nibble picks the entry, and the entries 8..15 of the 16-entry window are not in the scene, so no type of 0x80 or more is

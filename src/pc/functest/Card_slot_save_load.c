@@ -1,5 +1,5 @@
 /* DATA-OK: test fixture, not game data (formula bytes, synthetic card images, offsets only). */
-/* Equivalence test of `Card_slot_save_load` (MATCHING since m7-lane6big6, FUNCTIONAL before) (src/main/game_80064060.c): sub-state 5 of the card screens, the five save slots shown and one picked, then
+/* Equivalence test of `Card_slot_save_load` (MATCHING since m7-lane6big6, FUNCTIONAL before) (src/main/memcard_save.c): sub-state 5 of the card screens, the five save slots shown and one picked, then
  * the save (state 1: load, 2: save; Group C of the card design). A step function on the work block at Card_screen_work (state s8 +4, sub s8 +5, step s8 +6, flag byte +7,
  * timer s32 +0xC, wait s32 +0x10). Its callees run for real: the text helpers Moji_work_stop_all / Moji_start_slot_message, the sound call Sound_queue_command (a queue write), the
  * save-data packer Save_image_build, the checksums Save_image_seal / Save_image_check (their own tests: Save_image_seal.c, Save_image_check.c) and the card layer's

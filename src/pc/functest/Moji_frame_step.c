@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag bits and expected values derived by hand from the asm. */
-/* Equivalence test of `Moji_frame_step` (src/main/game_800485E4.c, 304 bytes, the message window's frame command step, m7-userpath32; MATCHING since m7-fablepass2, plain C): one MojiSlot
+/* Equivalence test of `Moji_frame_step` (src/main/collide_moji_hud.c, 304 bytes, the message window's frame command step, m7-userpath32; MATCHING since m7-fablepass2, plain C): one MojiSlot
  * (include/mojislot.h) in, the state byte b7D selects. The asm is Moji_frame_step.s of the matching build's split (b = the slot; "gp" = the word D_80098A58):
  *
  *   - b7D == 0: b7D += 2; flags |= 0x06000000; t = the byte at (w6C + 2) read from the RAM after those two stores; w6C += 3; hB6 = t; hB4 = t; gp |= 0x200000; then the corners from the
@@ -32,7 +32,7 @@
 #include "memmap.h"
 #include "wraps.h"
 
-/* the function is a handler of the draw table D_8008AAC8/D_8008AAD0 (src/main/game_800485E4.c): the one handler type MojiDrawFn */
+/* the function is a handler of the draw table D_8008AAC8/D_8008AAD0 (src/main/collide_moji_hud.c): the one handler type MojiDrawFn */
 _Static_assert(FT_SAME_TYPE(Moji_frame_step, MojiDrawFn), "Moji_frame_step vs MojiDrawFn");
 
 #define OFF_GPFLAGS 0x00098A58u /* D_80098A58 */

@@ -11,7 +11,7 @@ not MATCHING C. A `do { } while (0)` inside a `#define` (statement macro) is fin
 | `include/gte.h` | 6 | statement macros: fine |
 | `src/pc/**` (host code, test harnesses, functests) | 63 | statement macros / host code that no PS1 codegen sees: out of scope |
 | `src/main/stage_sounds.c:691`, `world_draw.c:2962`, `model_tables.c:709` | 3 | closing lines of statement macros (`DBG_PUT`, `MESH_RTPT3`, `POOL_STEP`): fine |
-| comments only: `game.c:735`, `cd_loader.c:1610`, `:1976` (the FUNCTIONAL functions whose device was taken out), `st05/text_80110214.c:535,569`, `st00/text_80111718.c:1085`, `game_800485E4.c:5863`, `st07/text.c:172` (the opening line of the `st07` device) | 8 | no code of their own |
+| comments only: `game.c:735`, `cd_loader.c:1610`, `:1976` (the FUNCTIONAL functions whose device was taken out), `st05/text_80110214.c:535,569`, `st00/text_80111718.c:1085`, `collide_moji_hud.c:5863`, `st07/text.c:172` (the opening line of the `st07` device) | 8 | no code of their own |
 | **code sites in the overlays and main** | **69** | audited below |
 
 Method: `tools/diff.py` cannot be told to drop a block, so each code site was measured with a scratch driver on `tools/formlint.py`'s compile-and-compare
@@ -93,13 +93,13 @@ Lane column: the files a running lane's worktree changes against its merge base 
 | `main/actor_actions.c:1567` | `Actor_action_step_ledge` | MATCHING | an `if` setting record bytes +0x74..0x76 | yes | 0 → 9 | coder5,coder6 | left for coder5,coder6 |
 | `main/stage_fx.c:1249` | `func_80046438` | MATCHING | an `if` with the speed update | yes | 0 → 12 (400→396 B) | coder5,coder6 | left for coder5,coder6 |
 | `main/stage_fx.c:1282` | `func_800465C8` | MATCHING | an `if` with the speed update | yes | 0 → 12 (388→384 B) | coder5,coder6 | left for coder5,coder6 |
-| `main/game_800485E4.c:5867` | `Moji_draw_AE_var_shade` | MATCHING | the compare and the shade store | no | 0 → 0 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
-| `main/game_800485E4.c:6019` | `func_800564C8` | FUNCTIONAL C | the statement `entry = 0xFF;` | yes | 11 → 14 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
-| `main/game_800485E4.c:6048` | `Moji_draw_DE_list_text_request` | MATCHING | the statement `entry = 0xFF;` | yes | 0 → 7 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
-| `main/game_800485E4.c:6079` | `Moji_draw_E3_scenario_text_request` | MATCHING | the statement `entry = 0xFF;` | yes | 0 → 7 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
-| `main/game_800485E4.c:6109` | `func_800566CC` | FUNCTIONAL C | the statement `entry = 0xFF;` | yes | 14 → 17 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
-| `main/game_800485E4.c:8759` | `func_8005D8C4` | MATCHING | a state test with two early returns | yes | 0 → 8 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
-| `main/game_8005ECE0.c:884` | `func_80060618` | FUNCTIONAL C | the body of case 1 (17 lines) | yes | 16 → 46 (1256→1260 B) | - | device dropped; stays FUNCTIONAL (C only needs equivalence; functest `func_80060618`) |
+| `main/collide_moji_hud.c:5867` | `Moji_draw_AE_var_shade` | MATCHING | the compare and the shade store | no | 0 → 0 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
+| `main/collide_moji_hud.c:6019` | `func_800564C8` | FUNCTIONAL C | the statement `entry = 0xFF;` | yes | 11 → 14 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
+| `main/collide_moji_hud.c:6048` | `Moji_draw_DE_list_text_request` | MATCHING | the statement `entry = 0xFF;` | yes | 0 → 7 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
+| `main/collide_moji_hud.c:6079` | `Moji_draw_E3_scenario_text_request` | MATCHING | the statement `entry = 0xFF;` | yes | 0 → 7 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
+| `main/collide_moji_hud.c:6109` | `func_800566CC` | FUNCTIONAL C | the statement `entry = 0xFF;` | yes | 14 → 17 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
+| `main/collide_moji_hud.c:8759` | `func_8005D8C4` | MATCHING | a state test with two early returns | yes | 0 → 8 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
+| `main/start_menu.c:884` | `func_80060618` | FUNCTIONAL C | the body of case 1 (17 lines) | yes | 16 → 46 (1256→1260 B) | - | device dropped; stays FUNCTIONAL (C only needs equivalence; functest `func_80060618`) |
 
 ## Review m7-farmhits5 (addendum 1)
 
@@ -137,7 +137,7 @@ A site stays only if its *function* is in a lane's diff or claim; a file in a la
 
 ### The finding: the family devices were an alias-class difference
 
-`D_800987B0` is the 12-byte request record (main: `game_8006259C.c`; `extern s32 D_800987B0[]`), the overlays declared it as a scalar `s8`. cc1 2.7.2's scheduler treats a scalar of constant address and a
+`D_800987B0` is the 12-byte request record (main: `island_map_debug.c`; `extern s32 D_800987B0[]`), the overlays declared it as a scalar `s8`. cc1 2.7.2's scheduler treats a scalar of constant address and a
 struct/array member (the `arg0->f56` store, `MEM_IN_STRUCT_P`) as independent and hoists the flag load above the store; with the incomplete array type (`extern s8 D_800987B0[]`, tested as `[0]`, the
 extern ruling's form for a base of unknown extent) it keeps the target's order. 34 members (17 x 184 B, 17 x 128 B) and the two st03 copies (`func_80109F1C`, `func_8010A224`, asm again after r1) match with no `do { } while (0)`.
 The 72 overlay files and 4 stage headers that declared the scalar changed in one byte-identical commit (all 242 objects unchanged); the device-free bodies came after, each family in one commit.
@@ -150,12 +150,12 @@ The 72 overlay files and 4 stage headers that declared the scalar changed in one
 | `main/actor_actions.c` | `Actor_action_step_ledge` | back to `INCLUDE_ASM` (figures in the table above) (file also in swfix's diff, other functions: merge conflict mine) |
 | `main/stage_fx.c` | `func_80046438` | back to `INCLUDE_ASM` (figures in the table above) |
 | `main/stage_fx.c` | `func_800465C8` | back to `INCLUDE_ASM` (figures in the table above) |
-| `main/game_800485E4.c` | `func_800564C8` | left: swfix (its dirty tree converts it) |
-| `main/game_800485E4.c` | `func_800566CC` | left: swfix / lane6 (a FUNCTIONAL main function; same file as the three above) |
-| `main/game_800485E4.c` | `func_8005D8C4` | FUNCTIONAL (device dropped; 5 differing lines; functest `func_8005D8C4`, hand mutants fail). It first went to `INCLUDE_ASM` and the farm run then failed `Player_hit_react` (SIGABRT in `pc_missing_func`): a callee that a tested function reaches stays C |
-| `main/game_800485E4.c` | `Moji_draw_AE_var_shade` | left: decomp (claimed: START-L1 stop); not a device (0 -> 0) |
-| `main/game_800485E4.c` | `Moji_draw_DE_list_text_request` | left: swfix (dirty tree) |
-| `main/game_800485E4.c` | `Moji_draw_E3_scenario_text_request` | MATCHING, device dropped: the call in each arm (form measured by coder5 for the twins, m7-swfix22; orchestrator note), `[main]` commit, `make check` byte-identical |
+| `main/collide_moji_hud.c` | `func_800564C8` | left: swfix (its dirty tree converts it) |
+| `main/collide_moji_hud.c` | `func_800566CC` | left: swfix / lane6 (a FUNCTIONAL main function; same file as the three above) |
+| `main/collide_moji_hud.c` | `func_8005D8C4` | FUNCTIONAL (device dropped; 5 differing lines; functest `func_8005D8C4`, hand mutants fail). It first went to `INCLUDE_ASM` and the farm run then failed `Player_hit_react` (SIGABRT in `pc_missing_func`): a callee that a tested function reaches stays C |
+| `main/collide_moji_hud.c` | `Moji_draw_AE_var_shade` | left: decomp (claimed: START-L1 stop); not a device (0 -> 0) |
+| `main/collide_moji_hud.c` | `Moji_draw_DE_list_text_request` | left: swfix (dirty tree) |
+| `main/collide_moji_hud.c` | `Moji_draw_E3_scenario_text_request` | MATCHING, device dropped: the call in each arm (form measured by coder5 for the twins, m7-swfix22; orchestrator note), `[main]` commit, `make check` byte-identical |
 | `ovl/st00/text_80102C9C.c` | `func_80103FAC` | back to `INCLUDE_ASM` (figures in the table above) |
 | `ovl/st00/text_80111718.c` | `func_801129D4` | back to `INCLUDE_ASM` (figures in the table above) |
 | `ovl/st04/text.c` | `func_801044F4` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |

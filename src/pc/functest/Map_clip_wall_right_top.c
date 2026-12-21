@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Map_clip_wall_right_top` (src/main/game_800485E4.c): the box clip for a slanted wall, the left-leaning kind, of a
+/* Equivalence test of the FUNCTIONAL `Map_clip_wall_right_top` (src/main/collide_moji_hud.c): the box clip for a slanted wall, the left-leaning kind, of a
  * collision box against two points in scratchpad coordinates (the sibling of `Map_clip_box`). Stage rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (Map_clip_wall_right_top.s of the matching build's split):
  *

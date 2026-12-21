@@ -56,7 +56,7 @@ a separate loop variable is 25; the second loop as `while`, as `for (; ...)` aft
 ## Resumed (2026-11-25 05:04)
 
 The task resumed with time left in its box and worked the 18 rows the first pass had not reached, smallest first. The brief's
-branch-change test, run again before each file: `src/main/game_800485E4.c` is now changed by decomp (`Map_trigger_lookup`,
+branch-change test, run again before each file: `src/main/collide_moji_hud.c` is now changed by decomp (`Map_trigger_lookup`,
 `Moji_cmd_CE_name_entry`, `Moji_build_window_prims`, `Map_edge_move`, `Map_ground_height`: `branch-changed`) and
 `src/ovl/st06/text_80103438.c` by lane3 (`St06_step_intro`: `branch-changed`). Promoted: st1d `Stg_interactive_object_state` (FAKEMATCH; back to FUNCTIONAL in the fix round m7-stgfamsw4fix r1, `fcd54784e2`)
 and st1a `Stg_intro_effect_step` (MATCHING); kept with figures above: `Mesh_draw_gouraud_quads`, `Start_pair_digits_draw`, and four

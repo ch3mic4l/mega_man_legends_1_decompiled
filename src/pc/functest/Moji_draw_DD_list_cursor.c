@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM addresses, flag bits and expected values derived by hand from the asm. */
-/* Equivalence test of `Moji_draw_DD_list_cursor` (MATCHING since m7-retry44m) (src/main/game_800485E4.c, 996 bytes, the draw handler of opcode 0xDD: the answer-list cursor with list scrolling, START-CROSS, m7-userpath41). The
+/* Equivalence test of `Moji_draw_DD_list_cursor` (MATCHING since m7-retry44m) (src/main/collide_moji_hud.c, 996 bytes, the draw handler of opcode 0xDD: the answer-list cursor with list scrolling, START-CROSS, m7-userpath41). The
  * asm is Moji_draw_DD_list_cursor.s of the matching build's split. With s = the slot (an address in the Moji_work array Moji_work, 0xC4 bytes per slot), d = the word s+0x14 (the draw position, an address of
  * the five-byte record [code, up, down, left, right]; the byte d+5 is the colour), sh = the byte s+0x78, c = the byte s+0x71 (SIGNED when compared), n = the byte s+0x73 (signed in the first compare), G =
  * Moji_list_scroll (unsigned byte, the scroll offset), M = Moji_answer_marked_index, i = (s - Moji_work) / 0xC4 (the asm: the multiplication by 0x1A1F58D1 and an arithmetic shift of 2), bit = 0x20000 << (i & 31):

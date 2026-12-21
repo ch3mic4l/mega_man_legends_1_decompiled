@@ -257,7 +257,7 @@ read-only images, junction refusal, hardlinks, locked second openers, scratch,
 write failure/retry, interruption boundaries and deferred/ignored CRT signals.
 
 A build blocker inherited after the spike is handled only in the Windows
-configuration: `game_80064060.c`'s offset assertion casts the constant offset to
+configuration: `memcard_save.c`'s offset assertion casts the constant offset to
 `long` (32 bits on Windows). Its pointer-cast warning remains visible but is
 nonfatal for that one source; the assertion still compiles. PS1 and Linux flags,
 sources and generated Linux ninja file are unchanged.

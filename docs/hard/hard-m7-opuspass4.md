@@ -13,9 +13,9 @@ Expected sizes come from the brief. Source-only diffs: [variants](hard-m7-opuspa
 | F125 | src/ovl/st00/text_8010A9C8.c:`Stg_step_sequences_ab` | 40 -> 12 | 360 | 17.52 | stopped; no exact match; final farm queue limit; stopped | variants section F125; baseline `.team/m7-opuspass4-r1-baseline-F125-base.txt` |
 | F136 | src/ovl/st02/text.c:`Stg_step_sequences_ab` | 46 -> 12 | 360 | 16.72 | stopped; no exact match; final farm queue limit; stopped | variants section F136; baseline `.team/m7-opuspass4-r1-baseline-F136-base.txt` |
 | F137 | src/ovl/st02/text.c:`Stg_step_sequences_cd` | 46 -> 12 | 360 | 6.03 | stopped; no exact match; final farm queue limit; stopped | variants section F137; baseline `.team/m7-opuspass4-r1-baseline-F137-base.txt` |
-| F088 | src/main/game_800485E4.c:`Moji_cmd_CE_name_entry` | 49 -> 28 | 1316 | 19.44 | stopped; no exact match; final farm queue limit; stopped | variants section F088; baseline `.team/m7-opuspass4-r1-baseline-F088-base.txt` |
+| F088 | src/main/collide_moji_hud.c:`Moji_cmd_CE_name_entry` | 49 -> 28 | 1316 | 19.44 | stopped; no exact match; final farm queue limit; stopped | variants section F088; baseline `.team/m7-opuspass4-r1-baseline-F088-base.txt` |
 | F139 | src/ovl/st03/text.c:`St03_step_area_2_scene_select` | 37 -> 36 | 724 | 6.12 | stopped; no exact match; final farm queue limit; stopped | variants section F139; baseline `.team/m7-opuspass4-r1-baseline-F139-base.txt` |
-| F082 | src/main/game_800485E4.c:`Map_trigger_lookup` | 45 -> 34 | 1140 | 19.56 | stopped; no exact match; final farm queue limit; stopped | variants section F082; baseline `.team/m7-opuspass4-r1-baseline-F082-base.txt` |
+| F082 | src/main/collide_moji_hud.c:`Map_trigger_lookup` | 45 -> 34 | 1140 | 19.56 | stopped; no exact match; final farm queue limit; stopped | variants section F082; baseline `.team/m7-opuspass4-r1-baseline-F082-base.txt` |
 
 Other-pass claims in the shared main file name different bodies (astrapass6, astrapass7, astrapass8, astrapass9fix1); the brief explicitly permits this overlap. No competing body was edited. No exact-function conflict or assigned-row hit was found in the initial live-claim and two sweep-ledger checks.
 

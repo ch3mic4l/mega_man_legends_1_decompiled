@@ -197,7 +197,7 @@ saved register. None of the 22 forms reaches 724 B. The pointer trials only
 measure allocation. They do not establish a round trip for every raw slot word.
 Keep the original word save and restore, FUNCTIONAL.
 
-## F094 · main/game_800485E4 · Hud_draw_weapon_gauge
+## F094 · main/collide_moji_hud · Hud_draw_weapon_gauge
 
 [Earlier lookup experiments](hard-m7-fbmain2.md#L106). The target needs 520 B.
 Keep the sibling frame pad and the signed selector. Use the real height branch to see
@@ -301,7 +301,7 @@ import m2ctx
 rows = [
     ("st17/text_8011552C", "Stg_spawn_linked_records", 0),
     ("st03/text", "St03_step_area_2_scene_select", 37),
-    ("main/game_800485E4", "Hud_draw_weapon_gauge", 38),
+    ("main/collide_moji_hud", "Hud_draw_weapon_gauge", 38),
     ("main/cd_loader", "Sound_init", 40),
 ]
 for name, fn, lines in rows:

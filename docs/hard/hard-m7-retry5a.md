@@ -40,23 +40,23 @@ Figures below are the unmodified base's `--nonmatching --context 0` display afte
 | `st00/text` | `func_8010038C` | MATCH | Unchanged FUNCTIONAL. Early table-word read carried over scratchpad +0x4C store remains; field-read reorder alone does not permit it. |
 | `st01/text` | `Stg_entry_setup` | 9 differing lines (score 480) | Unchanged FUNCTIONAL. Early address/table-read device; 340 B st01/st02 family, not the protected 360 B F354 family. |
 | `st0f/text` | `func_80103A74` | 40 differing lines, size 452 vs 436 bytes (score 1623) | Unchanged FUNCTIONAL. One-use typed pointer remains D7; inline form already logged as worse. |
-| `main/game_8005ECE0` | `func_80060618` | 29 differing lines (score 358) | Unchanged FUNCTIONAL. Register swap / do-while device; no newly opened form. |
-| `main/game_8005ECE0` | `func_80061A2C` | 111 differing lines, size 528 vs 548 bytes (score 7778) | Unchanged FUNCTIONAL. Packet-address folding / register allocation; no newly opened form. |
-| `main/game_8005ECE0` | `func_80061C50` | 96 differing lines, size 412 vs 444 bytes (score 5235) | Unchanged FUNCTIONAL. Register allocation / address folding; no newly opened form. |
-| `main/game_8005ECE0` | `func_80061E0C` | 90 differing lines, size 552 vs 540 bytes (score 3661) | Unchanged FUNCTIONAL. Tag/store registers and entry-pointer register; no newly opened form. |
-| `main/game_8005ECE0` | `func_80062028` | 60 differing lines, size 252 vs 240 bytes (score 3495) | Unchanged FUNCTIONAL. Goto-retry form already tried; invariant hoisting still differs. |
-| `main/game_8005ECE0` | `func_80062118` | 59 differing lines, size 340 vs 356 bytes (score 1295) | Unchanged FUNCTIONAL. Scheduling differences remain; no newly opened form. |
-| `main/game_8005ECE0` | `func_8006227C` | 53 differing lines, size 248 vs 236 bytes (score 4005) | Unchanged FUNCTIONAL. Goto-retry already tried; divide constant still differs. |
+| `main/start_menu` | `func_80060618` | 29 differing lines (score 358) | Unchanged FUNCTIONAL. Register swap / do-while device; no newly opened form. |
+| `main/start_menu` | `func_80061A2C` | 111 differing lines, size 528 vs 548 bytes (score 7778) | Unchanged FUNCTIONAL. Packet-address folding / register allocation; no newly opened form. |
+| `main/start_menu` | `func_80061C50` | 96 differing lines, size 412 vs 444 bytes (score 5235) | Unchanged FUNCTIONAL. Register allocation / address folding; no newly opened form. |
+| `main/start_menu` | `func_80061E0C` | 90 differing lines, size 552 vs 540 bytes (score 3661) | Unchanged FUNCTIONAL. Tag/store registers and entry-pointer register; no newly opened form. |
+| `main/start_menu` | `func_80062028` | 60 differing lines, size 252 vs 240 bytes (score 3495) | Unchanged FUNCTIONAL. Goto-retry form already tried; invariant hoisting still differs. |
+| `main/start_menu` | `func_80062118` | 59 differing lines, size 340 vs 356 bytes (score 1295) | Unchanged FUNCTIONAL. Scheduling differences remain; no newly opened form. |
+| `main/start_menu` | `func_8006227C` | 53 differing lines, size 248 vs 236 bytes (score 4005) | Unchanged FUNCTIONAL. Goto-retry already tried; divide constant still differs. |
 | `main/pool_bearing` | `func_800316BC` | 26 differing lines, size 124 vs 120 bytes (score 1440) | Unchanged FUNCTIONAL. Scheduling devices / D1 small-data boundary; no per-function exception for this function. |
 | `main/pool_bearing` | `func_80031734` | 27 differing lines, size 124 vs 120 bytes (score 1445) | Unchanged FUNCTIONAL. Scheduling / D1 small-data boundary; no per-function exception for this function. |
 | `main/pool_bearing` | `func_80031AA4` | 53 differing lines (score 1565) | Unchanged FUNCTIONAL. Scalar extern indexed as an array is explicitly refused UB. |
 | `main/pool_bearing` | `func_80031D5C` | 9 differing lines (score 110) | Unchanged FUNCTIONAL. Result register allocation; previously searched forms retained. |
 | `main/pool_bearing` | `func_80031F84` | 13 differing lines (score 96) | Unchanged FUNCTIONAL. Prologue save order / zero result scheduling; refused empty-arm or unset-local forms not repeated. |
-| `main/game_80047318` | `func_80047354` | 153 differing lines, size 768 vs 848 bytes (score 9548) | Unchanged FUNCTIONAL. Second-switch tail merging; no newly opened form. |
-| `main/game_80047318` | `func_800477A0` | 88 differing lines (score 3270) | Unchanged FUNCTIONAL. Typed forms already tried; register/branch differences remain. |
-| `main/game_80047318` | `Effect_draw_radial_lines` | 79 differing lines, size 924 vs 928 bytes (score 3785) | Unchanged FUNCTIONAL. Address / trigonometric register allocation remains. |
-| `main/game_80063BA8` | `func_80063BC8` | 5 differing lines, size 100 vs 104 bytes (score 125) | Unchanged FUNCTIONAL. Matching negative subscript precedes the array object: refused UB. |
-| `main/game_80063BA8` | `func_80063C30` | 31 differing lines (score 823) | Unchanged FUNCTIONAL. No frame gap in the current body; early global read and pointers across calls remain. |
+| `main/effect_scale_radial` | `func_80047354` | 153 differing lines, size 768 vs 848 bytes (score 9548) | Unchanged FUNCTIONAL. Second-switch tail merging; no newly opened form. |
+| `main/effect_scale_radial` | `func_800477A0` | 88 differing lines (score 3270) | Unchanged FUNCTIONAL. Typed forms already tried; register/branch differences remain. |
+| `main/effect_scale_radial` | `Effect_draw_radial_lines` | 79 differing lines, size 924 vs 928 bytes (score 3785) | Unchanged FUNCTIONAL. Address / trigonometric register allocation remains. |
+| `main/request_screen_fx` | `func_80063BC8` | 5 differing lines, size 100 vs 104 bytes (score 125) | Unchanged FUNCTIONAL. Matching negative subscript precedes the array object: refused UB. |
+| `main/request_screen_fx` | `func_80063C30` | 31 differing lines (score 823) | Unchanged FUNCTIONAL. No frame gap in the current body; early global read and pointers across calls remain. |
 
 ## st14 typed-tail probe and question
 

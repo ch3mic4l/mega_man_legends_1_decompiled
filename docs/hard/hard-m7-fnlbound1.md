@@ -24,11 +24,11 @@ included rather than silently excluded on the assumption that their indices are 
 | `Player_reset_weapon_slots`, `camera.c:35-47`, called by `Actor_stage_reset` on defaults | sixteen slots: byte 0 and byte 2 each assigned 0 (other leading bytes also zeroed) | 0 for both. The halfword charge initialization at slot+6 does not overlap. |
 | `Actor_stage_reset`, `actor_actions.c:158`, restore branch | `func_800176DC(save_image+0x22C, actor+0x4F4, 8)`; eight 32-byte blocks, through +0x5F3 | source save bytes +0x256 and +0x274 respectively, copied unchanged with no validation. Under the brief's game-written-save assumption, inherits all game writers' ranges, not an independent arbitrary-input counterexample. |
 | `Support_roll_enhance_weapon`, `support/text.c:1668`, step 8 | byte at `D_800B56A4 + (D_801DC0C8[selection]<<3) + column` incremented | unsigned byte increment modulo 256, no local clamp. Targets are selection 4/column 2 and selection 8/column 0. **Open guard**, detailed below. |
-| `Moji_cmd_E4_answer_swap`, `game_800485E4.c:7714-7717` (INCLUDE_ASM twin comparison still required; see closure work) | exchange `Moji_scenario_list[(s8)slot->b71 + Moji_list_scroll]` with `Moji_scenario_short_list[answer byte 1]` | copied byte, locally 0..255 (signed consumers -128..127). Intended lists are 32 and 3 bytes. No local extent check; script/cursor bounds remain open. First target offsets from list4 are 0xCA/0xE8, from list0 0xCE/0xEC. These offsets are representable by the operands, not shown reachable. |
-| `Moji_cmd_EC_swap_answers`, `game_800485E4.c:8032-8038` | exchange `Moji_scenario_list[(s8)slot->b71 + Moji_list_scroll]` with `Moji_scenario_list[Moji_answer_marked_index]` | copied byte, locally 0..255. Marked index is a byte, with 0xFF sentinel. Offsets 0xCA/0xE8 are representable non-sentinels. **Open script/cursor bound**, not an actual bad-route demonstration. |
+| `Moji_cmd_E4_answer_swap`, `collide_moji_hud.c:7714-7717` (INCLUDE_ASM twin comparison still required; see closure work) | exchange `Moji_scenario_list[(s8)slot->b71 + Moji_list_scroll]` with `Moji_scenario_short_list[answer byte 1]` | copied byte, locally 0..255 (signed consumers -128..127). Intended lists are 32 and 3 bytes. No local extent check; script/cursor bounds remain open. First target offsets from list4 are 0xCA/0xE8, from list0 0xCE/0xEC. These offsets are representable by the operands, not shown reachable. |
+| `Moji_cmd_EC_swap_answers`, `collide_moji_hud.c:8032-8038` | exchange `Moji_scenario_list[(s8)slot->b71 + Moji_list_scroll]` with `Moji_scenario_list[Moji_answer_marked_index]` | copied byte, locally 0..255. Marked index is a byte, with 0xFF sentinel. Offsets 0xCA/0xE8 are representable non-sentinels. **Open script/cursor bound**, not an actual bad-route demonstration. |
 | `Cd_state_read_chunks`, `cd_loader.c:2748,2804,2823,2846` | 0x40 blocks (0x800 bytes) to request/stream-record destinations `w[2]`, `r[-1]`, `w[4]`, `w[5]` | arbitrary copied file bytes if a destination interval covers a target. No target destination found in direct player references; a whole-program destination/length proof was not established. Shared destination-aliasing caveat for both bytes; not a target-specific verdict-moving writer proof. |
 
-`Save_image_build` (`game_80064060.c:699`) copies player +0x4F4..+0x5F3
+`Save_image_build` (`memcard_save.c:699`) copies player +0x4F4..+0x5F3
 to image +0x22C..+0x32B. It writes the image, not Player_work. Both save offsets
 above follow from 0x22C + (target_offset - 0x4F4); the restore therefore does
 not strengthen an induction whose increment or script writers are still open.
@@ -46,7 +46,7 @@ are:
 | +0x51E, bank 4 / column 2 | 14, 50, 0, 0 | 0x8008D99C | 24, 32, 40, 0 at 0x8008D840 |
 | +0x53C, bank 8 / column 0 | 40, 80, 0, 0 | 0x8008DA2C | 40, 56, 72, 0 at 0x8008D888 |
 
-`Moji_cmd_D4_call_by_weapon_row` (`game_800485E4.c:7136-7167`) clears
+`Moji_cmd_D4_call_by_weapon_row` (`collide_moji_hud.c:7136-7167`) clears
 `D_80098A58 & 0x20000` when the current price halfword is zero, otherwise sets it.
 Its bank-nonzero pick base is `D_800B56AC + bank*8 + entry`, agreeing with slot
 5/9 at banks 4/8. Starting at zero, **if each accepted enhancement uses this
@@ -56,7 +56,7 @@ level 2 cannot. This would prove 0..2, hence 0..7.
 That conditional is not a proof of the actual state machine. Choice step 5 reads a
 shared bit and changes text asynchronously; answer 3 advances to step 7, then
 step 8 increments after text completion. `Moji_cmd_D9_choice_answer`
-(`game_800485E4.c:7291-7295`) also sets/clears that same bit from bit 27, without
+(`collide_moji_hud.c:7291-7295`) also sets/clears that same bit from bit 27, without
 checking a weapon price. Closure needs the actual SUPPORT_TEXT entry/call paths
 (including 0x99/0x9C, 0x86 and 0x84), per-frame parser/support ordering, bit lifetime
 across column changes and all windows, and stable bank/column through step 8.
@@ -73,7 +73,7 @@ sizes for that argument.
 
 ## Other candidate stores and exclusions
 
-`Buster_levels_rebuild` (`game_8005ECE0.c:1273`) caps +0x4FC..+0x4FF at 7;
+`Buster_levels_rebuild` (`start_menu.c:1273`) caps +0x4FC..+0x4FF at 7;
 it never writes these slot-5/9 bytes. Its cap cannot be borrowed for them.
 `Player_refill_selected_weapon`, `Player_start_hit_effect` and charge refills
 store halfwords at slot+6/+7; for integral eight-byte slot indices those lanes
@@ -126,12 +126,12 @@ index remains within those 31 records; it does not certify an arbitrary injected
 | +0x53C | `Shl09_register_forward_span`, `shl_09/text.c:417` | signed index into `Shl09_forward_radii`; also calls hit-value helper with slot 9 |
 | +0x53C | `Shl09_register_flying_collision`, `shl_09/text.c:441-443` | unsigned load explicitly reinterpreted as s8 for `Shl09_flying_contact_values` |
 | +0x53C | `Weapon_get_slot_hit_value`, `camera.c:66` | slot 9: signed level selects halfword 0 of eight-byte rows in `Weapon_slot_stat_tables[9]` |
-| both | `Start_load_bar_targets`, `game_8005ECE0.c:1420-1444` | selected slot's byte 2/0 indexes four-entry gauge columns |
+| both | `Start_load_bar_targets`, `start_menu.c:1420-1444` | selected slot's byte 2/0 indexes four-entry gauge columns |
 | both | `Support_draw_weapon_list`, `support/text.c:1115,1163` | current and next-level gauge columns, signed current read / unsigned preview read |
 | both | `Support_roll_enhance_choice`, `support/text.c:900-901` | unsigned current byte selects price halfword |
 | +0x53C | `Support_roll_enhance_weapon_cursor`, `support/text.c:844` | slot 9/menu position 8: unsigned byte 0 selects initial price |
-| both | `Moji_cmd_D1_patch_weapon_text`, `game_800485E4.c:7105-7131` | signed current byte selects price halfword and level glyph |
-| both | `Moji_cmd_D4_call_by_weapon_row`, `game_800485E4.c:7136-7167` | signed current byte selects price halfword and script branch |
+| both | `Moji_cmd_D1_patch_weapon_text`, `collide_moji_hud.c:7105-7131` | signed current byte selects price halfword and level glyph |
+| both | `Moji_cmd_D4_call_by_weapon_row`, `collide_moji_hud.c:7136-7167` | signed current byte selects price halfword and script branch |
 
 The E4/EC exchanges also read the targets if their indices escape the intended
 lists; they are open alias cases in the writer table, not established gameplay
@@ -163,7 +163,7 @@ Supplement with these searches (and follow callees / typed views):
 rg -n 'D_800B56|f53C|f51E|w4F4|PlayerSlot' src/main src/ovl
 rg -n 'D_800B51B0|Player_work|PL_WORK' src/main src/ovl
 rg -n 'memcpy|memmove|memset|bzero|Memory_|func_800176DC|Stage_copy_halfwords' src/main src/ovl
-rg -n 'Moji_variable_addresses|D_800B560[04]|20000|FFFDFFFF' src/main/game_800485E4.c
+rg -n 'Moji_variable_addresses|D_800B560[04]|20000|FFFDFFFF' src/main/collide_moji_hud.c
 ```
 
 Extract figures with pyelftools from `build/us/main.elf` and

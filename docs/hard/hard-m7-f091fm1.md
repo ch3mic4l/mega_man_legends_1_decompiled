@@ -12,7 +12,7 @@ The landed body is fbmain2's F2G6P0L with the gradient columns 1 and 2 read thro
 `D_80097F7A` needs a `config/symbols.us.main.txt` line: splat's auto symbols name them (the asm relocates against them) and the PC
 build resolves them through `build/pc/syms.ld`'s address fallback.
 
-| Form | Linked `tools/diff.py --unit main/game_800485E4` | devicelint (`--tree src/main`) | Job |
+| Form | Linked `tools/diff.py --unit main/collide_moji_hud` | devicelint (`--tree src/main`) | Job |
 | --- | --- | --- | --- |
 | F2G8P0L (landed: typed records for columns 0/3) | MATCH | no finding | 261208-092118-5c70dc |
 | F2G7P0L (`Moji_window_gradients` itself declared `u8 [][4]`, `[i][0]` / `[i][3]`) | MATCH | no finding | 261208-092118-5c70dc |

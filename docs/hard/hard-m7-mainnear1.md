@@ -26,13 +26,13 @@ block). `func_80037890` was skipped: lane 6 already made it MATCHING (`bc2d6b136
 
 | Function | Unit | Base score | Permuter best (45 min) | Iterations | Result |
 |---|---|---|---|---|---|
-| `func_8005382C` | game_800485E4 | 85 | 30 | 357,125 | unchanged, no hit |
+| `func_8005382C` | collide_moji_hud | 85 | 30 | 357,125 | unchanged, no hit |
 | `Stage_effect_pickup_test` | stage_fx | 470 | 90 | 149,742 | unchanged, no hit |
 | `func_80031D5C` | pool_bearing | 235 | 25 | 566,738 | unchanged: the result stays in a3 instead of v1 |
 | `func_80031DCC` | pool_bearing | 260 | 145 | 192,003 | unchanged, no hit (the twin of `func_80031E60`) |
 | `func_80031EF0` | pool_bearing | 260 | 145 | 477,697 | unchanged, no hit |
-| `func_8005B5D8` | game_800485E4 | 305 | 35 | 141,217 | unchanged, no hit |
-| `Moji_cmd_EC_swap_answers` | game_800485E4 | 20 | 0 (after 95k iterations, 761 s) | 94,979 | not taken: the score-0 output needs `int new_var = old + Moji_list_scroll; do { Moji_answer_marked_index = new_var; } while (0);` |
+| `func_8005B5D8` | collide_moji_hud | 305 | 35 | 141,217 | unchanged, no hit |
+| `Moji_cmd_EC_swap_answers` | collide_moji_hud | 20 | 0 (after 95k iterations, 761 s) | 94,979 | not taken: the score-0 output needs `int new_var = old + Moji_list_scroll; do { Moji_answer_marked_index = new_var; } while (0);` |
 
 `Moji_cmd_EC_swap_answers`: the `do { } while (0)` is a scheduling device (the permuter's wrapper), so the hit does not count. Tried in place: the
 same temp without the wrapper (`sum = old + Moji_list_scroll; Moji_answer_marked_index = sum;`, `sum` declared last) is 4 differing lines (score 30), the

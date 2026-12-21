@@ -300,13 +300,13 @@ enum {
     FTG_31618, FTG_398F8, FTG_RCOS, FTG_RSIN,
     /* st05_Stg_step_intro_player_walk.c (an intro step): the CD chunk request (main, C, called across objects from the overlay) */
     FTG_ENQ4ID,
-    /* Moji_cmd_E4_answer_swap.c (a message window's two-way answer with a list swap): the argument-less asm routine it calls after the swap (main, asm in game_8005ECE0.c, --wrap); its other callees have kinds above */
+    /* Moji_cmd_E4_answer_swap.c (a message window's two-way answer with a list swap): the argument-less asm routine it calls after the swap (main, asm in start_menu.c, --wrap); its other callees have kinds above */
     FTG_61320,
     /* Hud_step.c (the HUD's per-frame step): the seven update and draw routines of its records, C in its own unit (FTG_D) */
     FTG_5C868, FTG_5C720, FTG_5C9BC, FTG_5CCF4, FTG_5C978, FTG_5CEFC, FTG_5D0FC,
     /* Stage_idx_apply_choices.c (the stage's choice walk): the stage 5 and 6 timers' set-up it calls first (main, C in stage_choice_setup.c, --wrap) */
     FTG_B5B4,
-    /* st1d_St1d_step_burst_then_fade.c (an effect-timer step): the HUD-row removal its state 1 calls (main, FAKEMATCH C in game_800485E4.c, --wrap) */
+    /* st1d_St1d_step_burst_then_fade.c (an effect-timer step): the HUD-row removal its state 1 calls (main, FAKEMATCH C in collide_moji_hud.c, --wrap) */
     FTG_5D6E8,
     /* Camera_scene_step.c (the scene camera's step): the two steps it hands over to, Camera_build_eye (main, C in scene_script.c) and Camera_step_behind_player (C in its own unit: FTG_D, a FUNCTEST_DOUBLES double) */
     FTG_1E550, FTG_392CC,
@@ -621,7 +621,7 @@ extern FtSt19SubStep *ft_hook_st19_Stg_init_script_pair_cursor;
 typedef void FtSt0eAngleTarget(StgRec *rec);
 extern FtSt0eAngleTarget *ft_hook_st0e_Stg_leaper_pick_action;
 
-/* Contact_test_object (src/main/game_800485E4.c, include/actorhit.h): its callees that pc_functest replaces by recording doubles (src/pc/functest/Contact_test_object.c; each hook is NULL in every
+/* Contact_test_object (src/main/collide_moji_hud.c, include/actorhit.h): its callees that pc_functest replaces by recording doubles (src/pc/functest/Contact_test_object.c; each hook is NULL in every
  * other test, so the wrapper calls the production function): the three asm helpers, Math_rotate_point_about_pivot (actor_math.c) and the library's RotMatrixYXZ. Math_round_fixed_to_s16 goes through the
  * generic hook (FTG_30150); Contact_read_part_positions (C now), Map_set_probe_vector and Pool_class_of_id run for real (the test reads the scratchpad words the first one writes). */
 typedef s32 FtHitProbe(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);            /* Contact_probe_floor */
@@ -698,7 +698,7 @@ typedef long long FtTimerHook(int fn, long long a, long long b, long long c, lon
 extern FtTimerHook *ft_hook_Stage_choice_setup;
 enum { FTT_B360 = 1, FTT_B540, FTT_B8B0, FTT_BA58 };
 
-/* Start_strip_digits_draw (the number drawer, asm in src/main/game_8005ECE0.c; include/gamehelpers.h) as Start_status_strip_draw's test replaces it (src/pc/functest/Start_status_strip_draw.c): a recording stand-in that takes
+/* Start_strip_digits_draw (the number drawer, asm in src/main/start_menu.c; include/gamehelpers.h) as Start_status_strip_draw's test replaces it (src/pc/functest/Start_status_strip_draw.c): a recording stand-in that takes
  * the primitive address and returns the one after the digits it "drew"; NULL (every other test) calls the production function. */
 typedef u32 FtNumDraw(u32 prim, u32 xy, s32 value, s32 flags);
 extern FtNumDraw *ft_hook_Start_strip_digits_draw;

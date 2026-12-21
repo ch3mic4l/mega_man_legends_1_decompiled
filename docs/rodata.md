@@ -81,9 +81,9 @@ file's tables return to 0 mod 8.
 | `actor_actions.c` | ..`0x800426f8` | ..`0x80010cd0` | 4 | 100 | 11 | low-medium |
 | `weapon_attacks.c` | ..`0x80043f34` | ..`0x80010d14` | 0 | 23 | 3 | medium |
 | `stage_fx.c` | ..`0x80047318` | ..`0x80010d30` | 4 | 64 | 1 | medium |
-| `game_80047318.c` | ..`0x800485e4` | ..`0x80010d6c` | 0 | 20 | 2 | medium |
+| `effect_scale_radial.c` | ..`0x800485e4` | ..`0x80010d6c` | 0 | 20 | 2 | medium |
 | `game_800485E4.c` (now `game_800485E4.c`, `game_8005ECE0.c` and `game_8006259C.c`) | ..`0x80064060` | ..`0x800113d8` | 4 | 342 | 14 | medium | <!-- rename:keep -->
-| `game_80064060.c` | ..`0x80067ff8` | ..`0x800114a0` | 0 | 43 | 6 | medium |
+| `memcard_save.c` | ..`0x80067ff8` | ..`0x800114a0` | 0 | 43 | 6 | medium |
 
 The "text cut" column is the confidence in where that file's `.text` starts (see "Provisional" below). `game_envelope.c` follows (`0x800114a0`..`0x800114b8`, one table), then `psyq_rodata`.
 
@@ -118,7 +118,7 @@ What it does to the rules that used to block functions:
 
 1. **Jump tables at 4 mod 8 now match** in their own file: the 33 functions that were blocked (36 tables) are in
    `motion_script.c`, `cd_loader.c`, `game_800320B8.c` (now `actor_anim.c` and `nearobj_collide.c`), `actor_actions.c`, `stage_fx.c` and
-   `game_800485E4.c`, and all 58 functions with a jump table can become C. `next.py` reads the parity from each
+   `collide_moji_hud.c`, and all 58 functions with a jump table can become C. `next.py` reads the parity from each
    function's own `.s` relative to the file's `.rodata`, so it needed no change. A table in a wrong place shows up in
    `make check` as one 4 bytes off (measured before the split: `func_80040E9C` moved its table from 0x80010C54 to
    0x80010C58).

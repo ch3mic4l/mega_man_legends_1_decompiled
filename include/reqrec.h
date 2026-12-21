@@ -4,7 +4,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 
-/* The request record D_800987B0 (PS1-layout, 12 bytes) that Player_post_request posts and Player_step_request steps (src/main/game_80063BA8.c):
+/* The request record D_800987B0 (PS1-layout, 12 bytes) that Player_post_request posts and Player_step_request steps (src/main/request_screen_fx.c):
  * the active byte (+0), the request flags (+1; Moji_cmd_A5_aim_camera stores them too), the phase byte (+2; Player_step_request reads and
  * steps it), +3 (written only with +2, as one halfword, by the post), the two arguments of Moji_start_stage_message (+4, +5), a halfword cleared
  * with the post (+6) and the posted value (+8). */

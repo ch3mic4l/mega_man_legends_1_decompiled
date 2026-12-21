@@ -41,7 +41,7 @@ Distances are initial `tools/diff.py FUNC --unit UNIT --nonmatching` results, no
 | `src/ovl/st06/text_80107B94.c` | `func_80108F6C` | 3 | unchanged; untried | `a945233aa` | 0 | D7: one distinct sub-record field |
 | `src/ovl/st09/text_80111650.c` | `func_80114A18` | 3 | unchanged; untried | `a945233aa` | 0 | Real position views already tried; no oversized-view promotion |
 | `src/main/actor_actions.c` | `Actor_stage_reset` | 5 | unchanged; untried | `a945233aa` | 0 | D5: historical zero needs dead copy |
-| `src/main/game_8006259C.c` | `func_80062CF0` | 5 | unchanged; untried | `a945233aa` | 0 | Carry-load across unrelated store remains refused |
+| `src/main/island_map_debug.c` | `func_80062CF0` | 5 | unchanged; untried | `a945233aa` | 0 | Carry-load across unrelated store remains refused |
 | `src/main/actor_actions.c` | `func_8003EEC0` | 6 | unchanged; miss | `a945233aa` | 1 | 11-02 named const local: aim_mode probe did not match |
 | `src/ovl/st0b/text_80101270.c` | `func_801048FC` | 6 | unchanged; miss | `a945233aa` | 1 | 11-01 named brightness constant: probe did not match |
 | `src/ovl/st05/text_801060D4.c` | `func_8010A9EC` | 6 | unchanged; untried | `a945233aa` | 0 | Real typed shadow already tried; no new form |
@@ -71,11 +71,11 @@ Distances are initial `tools/diff.py FUNC --unit UNIT --nonmatching` results, no
 | `src/ovl/st1a/text_8011C870.c` | `func_80121C14` | 56 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st1e/text_80102AFC.c` | `func_80102FD8` | 62 | unchanged; untried | `a945233aa` | 0 | Inner-array negative index remains undefined |
 | `src/ovl/st1a/text_8011C870.c` | `func_80120950` | 75 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
-| `src/main/game_80047318.c` | `Effect_draw_radial_lines` | 79 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
-| `src/main/game_80047318.c` | `func_800477A0` | 88 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
+| `src/main/effect_scale_radial.c` | `Effect_draw_radial_lines` | 79 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
+| `src/main/effect_scale_radial.c` | `func_800477A0` | 88 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st1a/text_8011C870.c` | `func_801226E4` | 91 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/main/actor_actions.c` | `func_80040818` | 125 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
-| `src/main/game_80047318.c` | `func_80047354` | 153 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
+| `src/main/effect_scale_radial.c` | `func_80047354` | 153 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 
 ## Family copies outside the pool
 

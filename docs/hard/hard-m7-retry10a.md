@@ -3,7 +3,7 @@
 (`docs/hard-*.md` continue `docs/hard.md` to stay under the 512 KB cap of `tools/check_hygiene.py`.)
 
 m7-retry10a r1 (decomp lane) retried the FUNCTIONALs of the free pool files: main `camera.c` (18), `stage_choice_setup.c` (1),
-`game_8006259C.c` (1). None of them has a family copy (`tools/families.py`: the pool names appear only as call targets).
+`island_map_debug.c` (1). None of them has a family copy (`tools/families.py`: the pool names appear only as call targets).
 Figures are `tools/diff.py FUNC --nonmatching`.
 
 ## Stage_choice_setup (`stage_choice_setup.c`, -G0, FUNCTIONAL, closer: 43 → 13 lines)
@@ -32,7 +32,7 @@ Figures are `tools/diff.py FUNC --nonmatching`.
 - `func_80039B80` (`camera.c`): 7 new plain forms (`v = 0; if (flag) v = word`, a `u8 flag` local, the
   `?:` form, an early `return 0`, `return v` with `v = 0`, if/else into `v`, an early `return word`). All stay 3 lines
   off (the flag lands in `v0`; the target uses `v1`). Only the refused parked constant matches.
-- `func_80062CF0` (`game_8006259C.c`): the print loop as `for` and as `do`/`while`, the `Debug_text_page[0] = 0` store folded
+- `func_80062CF0` (`island_map_debug.c`): the print loop as `for` and as `do`/`while`, the `Debug_text_page[0] = 0` store folded
   into the call by a comma expression, the row read as `*D_8008DBF4[i]` and as `D_8008DBF4[i][0]`. All stay at the
   5-line baseline.
 - `Stage_choice_increment`, `Stage_choice_set`: the remaining lines are cc1's operand order in `addu a2,v1,v0` (row first; the target

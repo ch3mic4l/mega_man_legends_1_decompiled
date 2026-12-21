@@ -35,7 +35,7 @@ The ones that stay `INCLUDE_ASM`:
   size 148 against 144 B); not worked further, as the two siblings took a 30-minute permuter run each.
 - **`func_8001997C`** (`cd_loader.c`, 40 B), a new idea from this task: the flag test in a variable first, as for `func_80019AA4` (`val = (s8)D_800C1B63[0] == 1`: 5 lines, size 44 against 40 B), and the compare constant
   as the result variable (`s32 val = 1; if ((s8)D_800C1B63[0] == val) val = 0x29; else val = 0x108;`: 7 lines, score 45): both worse than the swfix8 form (3 lines, score 15, the value in `a0` where the original has `v0`).
-- Not attempted (other lanes' files or earlier notes): the functions of `model_tables.c`, `camera.c`, `game_800485E4.c`, `world_draw.c` (card lane), `func_8003354C` (overlay prototypes), `func_80017668` (loads `$sp`), `func_80064BB4`
+- Not attempted (other lanes' files or earlier notes): the functions of `model_tables.c`, `camera.c`, `collide_moji_hud.c`, `world_draw.c` (card lane), `func_8003354C` (overlay prototypes), `func_80017668` (loads `$sp`), `func_80064BB4`
   and `func_80064FF0` (dead, user decision), `func_80045FE4`/`func_80046008` and `func_8001DD88` (scored in swfix9).
 
 ## Lessons

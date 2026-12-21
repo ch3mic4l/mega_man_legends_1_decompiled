@@ -28,7 +28,7 @@ same bodies).
 | tip | 261216-185512-ce889b / 261216-192214-93a14d | tip gate at d218de0af5 (red: extentlint on the scalar `D_80098934`; functest-san abort in Screen_curtain_draw) |
 | commit | 261216-205955-d20322 | commit gate of 612c3b3612 (Screen_curtain_draw back to BASE's body) |
 
-## Score_records_init (src/main/game_80064060.c): 72 -> 22 lines, exact size (landed)
+## Score_records_init (src/main/memcard_save.c): 72 -> 22 lines, exact size (landed)
 
 | Form | Project | Da/32u | Size |
 |---|---|---|---|
@@ -134,7 +134,7 @@ void Screen_curtain_draw(void) {
 ```
 
 
-## Start_pair_digits_draw (src/main/game_8005ECE0.c): 53 -> 38 lines, not at the exact size (not landed)
+## Start_pair_digits_draw (src/main/start_menu.c): 53 -> 38 lines, not at the exact size (not landed)
 
 | Form | Project | Ca/0u | Size |
 |---|---|---|---|

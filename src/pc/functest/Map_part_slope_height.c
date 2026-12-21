@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Map_part_slope_height` (src/main/game_800485E4.c). Two parts:
+/* Equivalence test of the FUNCTIONAL `Map_part_slope_height` (src/main/collide_moji_hud.c). Two parts:
  *
  * 1. The epilogue (a type byte no shape handles, so the marker t7 is 0): the box's two heights lose the cell's offsets and the marker byte goes to
  *    scratchpad 0xFE. The expectation comes from the original asm (Map_part_slope_height.s of the matching build's split):

@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic fixtures and assembly-derived offsets, no game data.
- * Test of `Hud_draw_sprite_coloured` (src/main/game_800485E4.c).
+ * Test of `Hud_draw_sprite_coloured` (src/main/collide_moji_hud.c).
  * Contract: builds one textured sprite primitive at the scratchpad cursor (word 0x70, advanced by 0x28) from a sprite record, its size
  * from the argument or the record, and links it into D_80098934's ordering-table entry +0x78.
  * Provenance: the model follows the asm (Hud_draw_sprite_coloured.s), loads and stores in order.

@@ -55,41 +55,41 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/main/cd_loader.c:454 | `func_80017C30` | `*(s32 *)&Fade_ctl.b4` |
 | src/main/cd_loader.c:462 | `func_80017C30` | `*(s32 *)&Fade_ctl.b4` |
 | src/main/cd_loader.c:470 | `func_80017C30` | `*(s32 *)&Fade_ctl.b4` |
-| src/main/game_800485E4.c:9287 | `func_8005D298` | `*(u32 *)&p->r0` |
-| src/main/game_800485E4.c:9288 | `func_8005D298` | `*(u32 *)&p->u0` |
-| src/main/game_800485E4.c:10181 | `Map_draw_marker_frame` | `*(u32 *)&poly->r0` |
-| src/main/game_800485E4.c:10215 | `Map_backdrop_draw` | `*(u32 *)&quad->r0` |
-| src/main/game_800485E4.c:10216 | `Map_backdrop_draw` | `*(u32 *)&quad->r0` |
-| src/main/game_800485E4.c:10217 | `Map_backdrop_draw` | `*(u32 *)&quad->r1` |
-| src/main/game_800485E4.c:10218 | `Map_backdrop_draw` | `*(u32 *)&quad->r2` |
-| src/main/game_800485E4.c:10225 | `Map_backdrop_draw` | `*(u32 *)&quad->r3` |
-| src/main/game_8006259C.c:32 | `Island_map_reset` | `*(s32 *)&Island_map_work.step` |
-| src/main/game_8006259C.c:33 | `Island_map_reset` | `*(s32 *)&Island_map_work.mode` |
-| src/main/game_80064060.c:1029 | `func_80066664` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1035 | `func_80066664` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1096 | `Card_choose_card` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1169 | `Card_load_slots` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1175 | `Card_load_slots` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1199 | `Card_load_slots` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1205 | `Card_load_slots` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1216 | `Card_load_slots` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1222 | `Card_load_slots` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1248 | `Card_show_unavailable_step` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1275 | `Card_show_no_space_step` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1318 | `Card_format_step` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1326 | `Card_format_step` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1353 | `Card_format_step` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1402 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1434 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1443 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1462 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1486 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1490 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1494 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1507 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1524 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1534 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
-| src/main/game_80064060.c:1567 | `Card_show_no_saves_step` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/collide_moji_hud.c:9287 | `func_8005D298` | `*(u32 *)&p->r0` |
+| src/main/collide_moji_hud.c:9288 | `func_8005D298` | `*(u32 *)&p->u0` |
+| src/main/collide_moji_hud.c:10181 | `Map_draw_marker_frame` | `*(u32 *)&poly->r0` |
+| src/main/collide_moji_hud.c:10215 | `Map_backdrop_draw` | `*(u32 *)&quad->r0` |
+| src/main/collide_moji_hud.c:10216 | `Map_backdrop_draw` | `*(u32 *)&quad->r0` |
+| src/main/collide_moji_hud.c:10217 | `Map_backdrop_draw` | `*(u32 *)&quad->r1` |
+| src/main/collide_moji_hud.c:10218 | `Map_backdrop_draw` | `*(u32 *)&quad->r2` |
+| src/main/collide_moji_hud.c:10225 | `Map_backdrop_draw` | `*(u32 *)&quad->r3` |
+| src/main/island_map_debug.c:32 | `Island_map_reset` | `*(s32 *)&Island_map_work.step` |
+| src/main/island_map_debug.c:33 | `Island_map_reset` | `*(s32 *)&Island_map_work.mode` |
+| src/main/memcard_save.c:1029 | `func_80066664` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1035 | `func_80066664` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1096 | `Card_choose_card` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1169 | `Card_load_slots` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1175 | `Card_load_slots` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1199 | `Card_load_slots` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1205 | `Card_load_slots` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1216 | `Card_load_slots` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1222 | `Card_load_slots` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1248 | `Card_show_unavailable_step` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1275 | `Card_show_no_space_step` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1318 | `Card_format_step` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1326 | `Card_format_step` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1353 | `Card_format_step` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1402 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1434 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1443 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1462 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1486 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1490 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1494 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1507 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1524 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1534 | `Card_slot_save_load` | `*(s16 *)((u8 *)w + 6)` |
+| src/main/memcard_save.c:1567 | `Card_show_no_saves_step` | `*(s16 *)((u8 *)w + 6)` |
 
 ## shl_02
 

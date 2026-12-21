@@ -111,7 +111,7 @@ static long long h_gen(int kind, long long a, long long b, long long c) {
     return ret_cb;
 }
 
-/* Map_reflect_collision_heading (src/main/game_800485E4.c), as the asm does it, on the image */
+/* Map_reflect_collision_heading (src/main/collide_moji_hud.c), as the asm does it, on the image */
 static void reflect(u8 *ram, u32 off, s32 flags) {
     s32 a = (s32)(rd16(ram + off) & 0xFFF);
 

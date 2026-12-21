@@ -1,7 +1,7 @@
 # m7-mainsmall1 (lane 4, r1, 2026-10-27): main FUNCTIONAL functions under 600 B to a device-free MATCHING form
 
 Range base: the master merge `9e89d94bc`. Candidates: the `src/main` functions under `#ifdef NON_MATCHING` smaller than 600 B, smallest first, minus the files changed on other branches
-(`cd_loader.c`, `world_draw.c`, `model_tables.c`, `camera.c`, `actor_actions.c`, `game_800485E4.c`, `game.c`). Every function's earlier rows (`docs/hard*.md`) were read first
+(`cd_loader.c`, `world_draw.c`, `model_tables.c`, `camera.c`, `actor_actions.c`, `collide_moji_hud.c`, `game.c`). Every function's earlier rows (`docs/hard*.md`) were read first
 and no logged attempt was repeated. Result: **no function matched device-free**; each has one figure line below.
 
 - `func_8001E4C4` (`scene_script.c`, 6 lines, score 38): ten new loop shapes, none better than the 6 lines of the committed form (`for` with comma increments, the byte read before the test, `while`,

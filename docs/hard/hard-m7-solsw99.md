@@ -11,7 +11,7 @@ No permuter, farm test or local PC test ran.
 The complete pool census requested `tools/diff.py FUNC --nonmatching` after
 `make expected`. Successful measurements use the current linked main ELF and
 configured per-file compiler settings. `actor_anim.c`, `load_stream.c`,
-`game_8006259C.c` and `game_80063BA8.c` use -G32; the remaining assigned files
+`island_map_debug.c` and `request_screen_fx.c` use -G32; the remaining assigned files
 have existing -G0 overrides. All use their configured -O2 pipeline.
 
 Inside the sandbox the legacy compiler emitted no assembly and MASPSX reported
@@ -617,7 +617,7 @@ The fixture deliberately includes every signed byte index, including -128 and
 view would therefore assert an unsupported bound and is not used. The signed
 byte-table lookup probes perform the offset in PS1 address space instead of
 indexing before Weapon_hit_effect_types. This has the same functional reason as the signed
-displacement reads in game_800485E4.c, but is kept question-only here: it must
+displacement reads in collide_moji_hud.c, but is kept question-only here: it must
 be reviewed as genuine address translation, not the refused operand-order
 round trip. No variant matches, so no ruling is relied upon for promotion.
 

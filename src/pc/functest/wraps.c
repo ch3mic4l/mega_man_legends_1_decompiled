@@ -770,7 +770,7 @@ FTG_V(FTG_ENQ6, Cd_enqueue_6, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_ENQ4ID, Cd_enqueue_4_id, (u32 a), (a), a, 0, 0)
 FTG_V(FTG_IDLE, Cd_wait_idle, (void), (), 0, 0, 0)
 FTG_V(FTG_17C30, Fade_start_task, (u32 a), (a), a, 0, 0)
-/* Dbg_menu_step (src/pc/functest/Dbg_menu_step.c): the callees of the debug menu's four steps (src/main/game_80063058.c), the generic hook again */
+/* Dbg_menu_step (src/pc/functest/Dbg_menu_step.c): the callees of the debug menu's four steps (src/main/debug_menu_items.c), the generic hook again */
 FTG_V(FTG_1F5E4, Stage_sync_player_sounds, (void), (), 0, 0, 0)
 FTG_V(FTG_425FC, Actor_pad_masks_load, (CornerRec * rec, s32 row), (rec, row), rec, row, 0)
 FTG_V(FTG_47148, Stage_pickup_drop_first, (void *rec, void *pos), (rec, pos), rec, pos, 0)
@@ -965,7 +965,7 @@ FTG_V(FTG_63F28, Screen_fx_stop, (s32 idx), (idx), idx, 0, 0)
 FTG_V(FTG_ENQ7, Cd_enqueue_7_file, (s32 a), (a), a, 0, 0)
 FTG_V(FTG_SCRFX, Screen_fx_start, (s32 slot, s32 preset_mode), (slot, preset_mode), slot, preset_mode, 0)
 FTG_V(FTG_61320, Buster_levels_rebuild, (void), (), 0, 0, 0) /* func_800598C8.c: the routine after the list swap */
-FTG_V(FTG_5D6E8, Hud_row_remove_object, (u8 * h), (h), h, 0, 0) /* st1d_St1d_step_burst_then_fade.c: the HUD-row removal of state 1 (FAKEMATCH C in game_800485E4.c) */
+FTG_V(FTG_5D6E8, Hud_row_remove_object, (u8 * h), (h), h, 0, 0) /* st1d_St1d_step_burst_then_fade.c: the HUD-row removal of state 1 (FAKEMATCH C in collide_moji_hud.c) */
 /* Start_weapon_charge_draw's callees (its test, src/pc/functest/Start_weapon_charge_draw.c): the digit drawer (asm, u32 result; value and flags share the third argument) and the sprite-table value */
 u32 __real_Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags);
 u32 Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
@@ -1149,7 +1149,7 @@ u8 *st0b__Stg_rowtab_create(u8 *owner, s8 count, s32 first) {
     return ft_gen_hook != NULL ? (u8 *)(intptr_t)ft_gen_hook(FTG_ST0B_ROWTAB, FTG_ARG(owner), FTG_ARG(count), FTG_ARG(first)) : __real_st0b__Stg_rowtab_create(owner, count, first);
 }
 
-/* Contact_probe_actor (the hit probe of an actor record, game_800485E4.c: cross-object) as st1a's Stg_enemy_shot_fly_aimed test replaces it (st1a_Stg_enemy_shot_fly_aimed.c); NULL (every other test) calls the production function */
+/* Contact_probe_actor (the hit probe of an actor record, collide_moji_hud.c: cross-object) as st1a's Stg_enemy_shot_fly_aimed test replaces it (st1a_Stg_enemy_shot_fly_aimed.c); NULL (every other test) calls the production function */
 s32 __wrap_Contact_probe_actor(u8 *rec) {
     return ft_hook_Contact_probe_actor != NULL ? ft_hook_Contact_probe_actor(rec) : __real_Contact_probe_actor(rec);
 }

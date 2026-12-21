@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `Map_probe_trigger_part` (src/main/game_800485E4.c): the collision probe of a point (stage rung of `build/pc/fncov/default.json`,
+/* Equivalence test of the FUNCTIONAL `Map_probe_trigger_part` (src/main/collide_moji_hud.c): the collision probe of a point (stage rung of `build/pc/fncov/default.json`,
  * the callee of Actor_action_step). The callee chain is the production one, nothing is replaced: Map_cells_around_point, Map_tile_by_index, Map_cell_index, the box tests
  * through the table Map_box_tests as the game has it (the indices 0 and 1 Map_clip_box, 2 Map_clip_wall_right_top, 3 Map_clip_wall_left_top, all C; 4..7 the asm functions, not
  * registered: the scenes use only the types 0x00..0x3F, so a call to one would abort) and Map_part_slope_height (C). The asm is read from Map_probe_trigger_part.s of the matching

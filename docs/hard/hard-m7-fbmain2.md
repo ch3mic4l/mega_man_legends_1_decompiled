@@ -123,7 +123,7 @@ Landed (`332f563db7`): FUNCTIONAL B0u, 41 lines, score 905, 516 B in its batch (
 
 ## Permuter
 
-From the landed bodies at `f4b59413dd`, `tools/permute.sh FUNC --unit main/game_800485E4 --time 30m --cores 8` (MJS, portable search):
+From the landed bodies at `f4b59413dd`, `tools/permute.sh FUNC --unit main/collide_moji_hud --time 30m --cores 8` (MJS, portable search):
 - F094: preparation 261208-061645-a98035, search 261208-063326-f6376b; permuter base 782, best 387 with `extern volatile` on
   `Weapon_slot_stat_tables` plus a one-use local `u32 *new_var = Weapon_slot_stat_tables` set before the `rec[0xD]` test (refused: `volatile` for the scheduler
   and an address held across a call, [P13]); 713 with the same local alone (refused, the same reason; frameslot1's function-top

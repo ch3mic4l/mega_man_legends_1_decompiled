@@ -19,7 +19,7 @@ void Map_overlay_select_stage_row(s32 tile_address);
 s32 Contact_move_actor(u8 *rec);
 s32 Contact_probe_and_damage(u8 *rec, s32 damage); /* the hit test of an actor record (camera.c) */
 s32 Record_height_probe(u8 *rec);
-s32 Map_probe_floor(u8 *pos, s32 *vec, s32 dy, u32 cls); /* the height probe (game_800485E4.c) */
+s32 Map_probe_floor(u8 *pos, s32 *vec, s32 dy, u32 cls); /* the height probe (collide_moji_hud.c) */
 u8 *Pool_take_class60_actor(void);
 s32 Stage_hed_find_node(s32 key);
 /* The idle-timeout step of the menu cursor records (asm): reads and writes only globals (D_800BBD81, Hud_life_gauge_state, Hud_life_gauge_close_inhibit) and no argument register, so it takes none. */
@@ -69,7 +69,7 @@ void Screen_curtain_draw(void);
 void Game_over_draw(void);
 
 /* Main's helpers that the actor-record code of main and of the SHL arm-weapon overlays calls from other units: one declaration here, included by the definitions and by
- * every caller. Definers: Camera_get_shot_pitch camera.c; Hud_row1_reset_refill_counter, Player_get_camouflage_timer, Hud_life_gauge_blink_once game_800485E4.c; Nearobj_mask_clear nearobj_slots.c;
+ * every caller. Definers: Camera_get_shot_pitch camera.c; Hud_row1_reset_refill_counter, Player_get_camouflage_timer, Hud_life_gauge_blink_once collide_moji_hud.c; Nearobj_mask_clear nearobj_slots.c;
  * Pool_defer_child_effect_free pool_bearing.c; Math_test_horizontal_view actor_math.c; Sound_queue_command, Memory_copy_blocks32 (asm) cd_loader.c. */
 s32 Camera_get_shot_pitch(void);
 void Hud_row1_reset_refill_counter(void);

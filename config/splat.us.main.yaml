@@ -56,12 +56,12 @@ segments:
       - [0x136c, .rodata, actor_actions]
       - [0x14d0, .rodata, weapon_attacks]
       - [0x1514, .rodata, stage_fx]
-      - [0x1530, .rodata, game_80047318]
-      - [0x156c, .rodata, game_800485E4]
-      - [0x1a4c, .rodata, game_8005ECE0]   # jtbl_8001124C..jtbl_8001134C (0x8001124C..0x80011368): the block's tables
+      - [0x1530, .rodata, effect_scale_radial]
+      - [0x156c, .rodata, collide_moji_hud]
+      - [0x1a4c, .rodata, start_menu]   # jtbl_8001124C..jtbl_8001134C (0x8001124C..0x80011368): the block's tables
       - [0x1b68, rodata, start_down_rodata_pad] # Four trailing bytes after the seven START-DOWN case destinations
-      - [0x1b6c, .rodata, game_8006259C]   # the tables of the rest (jtbl_8001136C) up to 0x800113D8
-      - [0x1bd8, .rodata, game_80064060]
+      - [0x1b6c, .rodata, island_map_debug]   # the tables of the rest (jtbl_8001136C) up to 0x800113D8
+      - [0x1bd8, .rodata, memcard_save]
       - [0x1ca0, .rodata, game_envelope]   # one 0x18-byte jump table
       - [0x1cb8, rodata, psyq_rodata]      # library strings and jump tables, up to the end of .rodata
       - [0x2490, c, game]                # game .text up to Title_draw_backdrop, -G32: the first of 13 units
@@ -93,19 +93,19 @@ segments:
       - [0x2c640, c, actor_actions]
       - [0x32ef8, c, weapon_attacks]
       - [0x34734, c, stage_fx]
-      - [0x37b18, c, game_80047318]
-      - [0x38de4, c, game_800485E4]
-      - [0x4f4e0, c, game_8005ECE0]       # Start_select_main_step..Player_resume_sounds (0x8005ECE0..0x8006259C): -G0 (D1 amendment 2026-10-14, seventh)
-      - [0x52d9c, c, game_8006259C]       # the rest of the original game_800485E4 unit up to 0x80064060, -G32
-      - [0x53858, c, game_80063058]       # the four cursor-menu steps of the debug menu (Dbg_menu_step_normal_weapon..Dbg_menu_step_size_choice): -G0 (D1 amendment 2026-10-28, fifteenth)
-      - [0x543a8, c, game_80063BA8]       # the rest up to 0x80064060, -G32
-      - [0x54860, c, game_80064060]
+      - [0x37b18, c, effect_scale_radial]
+      - [0x38de4, c, collide_moji_hud]
+      - [0x4f4e0, c, start_menu]       # Start_select_main_step..Player_resume_sounds (0x8005ECE0..0x8006259C): -G0 (D1 amendment 2026-10-14, seventh)
+      - [0x52d9c, c, island_map_debug]       # the rest of the original game_800485E4 unit up to 0x80064060, -G32
+      - [0x53858, c, debug_menu_items]       # the four cursor-menu steps of the debug menu (Dbg_menu_step_normal_weapon..Dbg_menu_step_size_choice): -G0 (D1 amendment 2026-10-28, fifteenth)
+      - [0x543a8, c, request_screen_fx]       # the rest up to 0x80064060, -G32
+      - [0x54860, c, memcard_save]
       - [0x587f8, asm, psyq_crt0]
       - [0x588bc, c, game_envelope]      # game code the linker put between two library objects
       - [0x59838, asm, psyq_text]
       - [0x70ec8, data, data]
       - [0x88064, sdata, sdata]
-      - [0x8888c, .sdata, game_80064060] # Card_free_blocks's patterns "bu00:*" / "bu10:*" (0x8009808C..0x8009809C), string literals of that file
+      - [0x8888c, .sdata, memcard_save] # Card_free_blocks's patterns "bu00:*" / "bu10:*" (0x8009808C..0x8009809C), string literals of that file
       - [0x8889c, sdata, sdata_8009809C]
       - { start: 0x88958, type: bss, vram: 0x80098158, name: bss_80098158 }
       # actor_anim.c's file statics: main's .sbss 0x8009857C-0x8009865C, linked inside the bss markers (SBSS-Q1 (a), docs/hard/hard-m7-sbss857c.md)

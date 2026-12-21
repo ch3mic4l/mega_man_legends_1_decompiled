@@ -2,7 +2,7 @@
 
 Base: `a945233aad0779534440ffa7ab14b4fd7b55d6a1`; branch `solsw4`, no merge.
 51 baselines measured at the configured compiler settings: overlays -G0; main -G32,
-except game_80063058.c, title_menu_draw.c and game_8005ECE0.c at their configured -G0.
+except debug_menu_items.c, title_menu_draw.c and start_menu.c at their configured -G0.
 No compiler setting changed. No promotions: two matches reverted after review (below),
 two new-form misses, 47 without new source forms. Every source is unchanged from the base.
 Untried below means no new form, not an omitted measurement. No permuter or farm run.
@@ -65,8 +65,8 @@ history review and overlapping builds (st09 about 4 minutes; st06 about 8 minute
 | `st1a/text_80113460` | `func_80116C10` | 1 / 5; 248/248 B | untried | Only one distinct field of the held +0x4E0 pointer (D7). `hard-m7-stagerule1.md` |
 | `st1a/text_80113460` | `func_80117B0C` | 2 / 10; 76/76 B | untried | Post-initializer reload base differs; must preserve opaque-call clobbers. `hard-m7-stagesingle4.md` |
 | `st08/text` | `func_80101604` | 3 / 65; 404/404 B | untried | Final flag reload ordering; old zero form uses empty do/while. `hard-m7-retry2a.md` |
-| `main/game_80063058` | `Dbg_menu_step_headgear` | 4 / 275; 720/720 B | untried | Named hold-mode constant variants already tried in retry11a; still differ. `hard-m7-retry11b.md` |
-| `main/game_80063BA8` | `func_80063BC8` | 5 / 125; 100/104 B | untried | Independent absolute active-byte store; old exact negative array subscript is UB. `hard-m7-retry11b.md` |
+| `main/debug_menu_items` | `Dbg_menu_step_headgear` | 4 / 275; 720/720 B | untried | Named hold-mode constant variants already tried in retry11a; still differ. `hard-m7-retry11b.md` |
+| `main/request_screen_fx` | `func_80063BC8` | 5 / 125; 100/104 B | untried | Independent absolute active-byte store; old exact negative array subscript is UB. `hard-m7-retry11b.md` |
 | `st0b/text_80116A88` | `func_80117B14` | 7 / 255; 316/316 B | miss | New explicit-coordinate-load form regressed; baseline kept. `hard-m7-retry7b.md` |
 | `main/model_tables` | `func_8002D464` | 8 / 245; 84/84 B | untried | Never-false branch device; array/scalar declaration change would violate the shared object contract. `hard-m7-retry11b.md` |
 | `st00/text_8010A9C8` | `func_8011085C` | 13 / 260; 836/836 B | untried | Two position-pointer calculations and register order; old declaration/store/call variants exhausted. `hard-m7-retry7b.md` |
@@ -77,26 +77,26 @@ history review and overlapping builds (st09 about 4 minutes; st06 about 8 minute
 | `st1a/text_80113460` | `func_80116874` | 21 / 1234; 304/316 B | untried | One sub-record pass plus word store; callee type disagrees with a new typed pass; foreign callee stays unchanged. `hard-m7-stagerule1.md` |
 | `main/title_menu_draw` | `Title_menu_tabs_draw` | 25 / 1115; 1360/1364 B | untried | Independent packet stores already tried; CLUT branch/default layout remains. `hard-m7-retry4a.md` |
 | `st11/text_801041A4` | `func_80106558` | 27 / 2745; 352/316 B | untried | Flag-word initialization and call scheduling; broad/named clears already logged. `hard-m7-retry7b.md` |
-| `main/game_8005ECE0` | `func_80060618` | 29 / 358; 1256/1256 B | untried | Register swap and old do/while device; no new permitted form identified. `hard-m7-retry11b.md` |
-| `main/game_80063BA8` | `func_80063C30` | 31 / 823; 704/704 B | untried | Active-byte absolute load/base sharing; old negative subscript remains UB. `hard-m7-retry11b.md` |
+| `main/start_menu` | `func_80060618` | 29 / 358; 1256/1256 B | untried | Register swap and old do/while device; no new permitted form identified. `hard-m7-retry11b.md` |
+| `main/request_screen_fx` | `func_80063C30` | 31 / 823; 704/704 B | untried | Active-byte absolute load/base sharing; old negative subscript remains UB. `hard-m7-retry11b.md` |
 | `st00/text_8010A9C8` | `func_8010D9A8` | 35 / 2764; 316/312 B | miss | New immutable counter pointers tie; baseline kept. `hard-m7-retry7b.md` |
 | `st00/text_8010A9C8` | `func_8010E6E0` | 35 / 2489; 316/312 B | untried | Twin of the new immutable-counter miss; no matching form to port. `hard-m7-retry7b.md` |
 | `st03/text` | `func_80100BF8` | 37 / 1132; 728/724 B | untried | Register/base reload and delay slots; extra argument to no-argument callee expressly refused 11-02. `hard-m7-stagesingle1.md` |
 | `st05/text_8010C8A0` | `func_8010E73C` | 38 / 704; 540/552 B | untried | One-use wait-table address survives opaque rand calls; explicitly refused 11-03. `hard-m7-retry4a.md` |
 | `st00/text_8010A9C8` | `func_8010C6B8` | 40 / 3943; 356/360 B | untried | Old closest form also uses volatile cursor; no no-call-pointer-only match is established. `hard-m7-retry7b.md` |
 | `main/model_tables` | `func_8002D320` | 44 / 2025; 232/228 B | untried | Record address order/inlined-helper frame; prior register probes exhausted. `hard-m7-retry11b.md` |
-| `main/game_8005ECE0` | `func_8006227C` | 53 / 4005; 248/236 B | untried | Loop/divide constant scheduling; goto retry already tried. `hard-m7-retry11b.md` |
-| `main/game_8005ECE0` | `func_80062118` | 59 / 1295; 340/356 B | untried | Packet schedule/register assignment; no new ruling angle. `hard-m7-retry11b.md` |
-| `main/game_8005ECE0` | `func_80062028` | 60 / 3495; 252/240 B | untried | Digit loop constant/frame schedule; goto/hoisting variants already tried. `hard-m7-retry11b.md` |
+| `main/start_menu` | `func_8006227C` | 53 / 4005; 248/236 B | untried | Loop/divide constant scheduling; goto retry already tried. `hard-m7-retry11b.md` |
+| `main/start_menu` | `func_80062118` | 59 / 1295; 340/356 B | untried | Packet schedule/register assignment; no new ruling angle. `hard-m7-retry11b.md` |
+| `main/start_menu` | `func_80062028` | 60 / 3495; 252/240 B | untried | Digit loop constant/frame schedule; goto/hoisting variants already tried. `hard-m7-retry11b.md` |
 | `main/model_tables` | `func_8002EA50` | 67 / 2240; 1096/1088 B | untried | GTE register/stack schedule; prior forms exhausted. `hard-m7-retry11b.md` |
 | `st19/text_8010F628` | `func_8010FCD4` | 72 / 4021; 384/436 B | untried | Parked constant plus uninitialized output in old closer form; no new defined match. `hard-m7-retry2a.md` |
 | `main/model_tables` | `func_8002D50C` | 78 / 1884; 1176/1172 B | untried | Vector work-slot halves and setup; preserve defined output domain. `hard-m7-retry11b.md` |
-| `main/game_8005ECE0` | `func_80061E0C` | 90 / 3661; 552/540 B | untried | Tag/store registers and entry pointer allocation; prior variants exhausted. `hard-m7-retry11b.md` |
-| `main/game_8005ECE0` | `func_80061C50` | 96 / 5235; 412/444 B | untried | Register assignment/address folding; no new ruling angle. `hard-m7-retry11b.md` |
+| `main/start_menu` | `func_80061E0C` | 90 / 3661; 552/540 B | untried | Tag/store registers and entry pointer allocation; prior variants exhausted. `hard-m7-retry11b.md` |
+| `main/start_menu` | `func_80061C50` | 96 / 5235; 412/444 B | untried | Register assignment/address folding; no new ruling angle. `hard-m7-retry11b.md` |
 | `main/model_tables` | `func_8002F420` | 99 / 973; 1124/1124 B | untried | Array extern address generation and CSE; scalar indexing is not defined storage. `hard-m7-retry11b.md` |
 | `st0b/text_80116A88` | `func_80117F30` | 100 / 3053; 1204/1228 B | untried | Graphics packet/OT scheduling; old search only yielded copy-local/device variants. `hard-m7-retry7b.md` |
 | `st11/text_801041A4` | `func_80106E04` | 101 / 4669; 492/456 B | untried | Pitch packing and call setup; typed read/write sub-record already tried. `hard-m7-retry7b.md` |
-| `main/game_8005ECE0` | `func_80061A2C` | 111 / 7778; 528/548 B | untried | Packet bases/frame; previous plain forms already tried. `hard-m7-retry11b.md` |
+| `main/start_menu` | `func_80061A2C` | 111 / 7778; 528/548 B | untried | Packet bases/frame; previous plain forms already tried. `hard-m7-retry11b.md` |
 | `main/model_tables` | `func_8002E7A8` | 117 / 6820; 548/680 B | untried | Needs shared record-array representation work in eight files, outside the pool. `hard-m7-retry11b.md` |
 | `main/model_tables` | `func_8002D9A0` | 125 / 7712; 824/740 B | untried | GTE register/scheduling differences; sixteen earlier forms logged. `hard-m7-retry11b.md` |
 | `st08/text` | `func_801018CC` | 140 / 6696; 1720/1720 B | untried | Control-flow/register schedule remains far from original; prior attempts logged. `hard-m7-retry2a.md` |

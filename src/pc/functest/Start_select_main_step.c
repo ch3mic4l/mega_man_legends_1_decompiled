@@ -1,4 +1,4 @@
-/* Equivalence test of `Start_select_main_step` (FUNCTIONAL until the unit cut of m7-userpath34 r2, MATCHING since) (src/main/game_8005ECE0.c, 188 bytes, m7-userpath33): the START screen's second step. The expectation comes from the original asm
+/* Equivalence test of `Start_select_main_step` (FUNCTIONAL until the unit cut of m7-userpath34 r2, MATCHING since) (src/main/start_menu.c, 188 bytes, m7-userpath33): the START screen's second step. The expectation comes from the original asm
  * (Start_select_main_step.s of the matching build's split), in the order of its accesses:
  *
  *   - it calls Start_status_strip_draw (no argument; the asm Start_strip_digits_draw it calls is replaced by a recording stand-in here, three calls per draw) first, then reads the word D_80098A58 once, AFTER the draw;

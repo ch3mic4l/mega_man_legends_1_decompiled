@@ -2195,7 +2195,7 @@ s32 Map_part_collide(s16 *box, u32 type, s32 res) {
 #undef SPAD8
 #undef SPADP
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_part_collide);
+INCLUDE_ASM("asm/us/main/nonmatchings/collide_moji_hud", Map_part_collide);
 #endif
 
 /* Wall callbacks 0 and 1 offset the box in place, then test the scratchpad point
@@ -7010,7 +7010,7 @@ void Moji_draw_D4_call_by_weapon_row(MojiSlot *slot) {
     slot->draw = label_table + *PS1_P(u16, label_table + slot->sC2 * 2);
 }
 
-extern u32 Moji_choice_word; /* the pad word (declared the same in game_8005ECE0.c); bit 17 + the window number is cleared by the message commands Moji_cmd_D7_choice and Moji_cmd_DD_list_choice */
+extern u32 Moji_choice_word; /* the pad word (declared the same in start_menu.c); bit 17 + the window number is cleared by the message commands Moji_cmd_D7_choice and Moji_cmd_DD_list_choice */
 
 /* Parser opcode 0xD7 registers a five-byte choice record and resets the
  * repeat counter and this window's cursor-change bit. Its draw partner
@@ -8944,7 +8944,7 @@ void Hud_draw_weapon_gauge(u8 *rec) {
     Hud_draw_sprite(Hud_weapon_gauge_top_sprite, x, (s16)((y + h) - v), 0);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Hud_draw_weapon_gauge);
+INCLUDE_ASM("asm/us/main/nonmatchings/collide_moji_hud", Hud_draw_weapon_gauge);
 #endif
 
 extern u8 Hud_object_bar_sprite_sets[], D_8008D6BA[], D_8008D6CE[], D_8008D6E2[]; /* sprite records (PS1-layout, 0x14 bytes each; 5 per block, 100 bytes a block) and the 16-bit words after them */

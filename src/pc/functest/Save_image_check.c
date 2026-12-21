@@ -1,5 +1,5 @@
 /* DATA-OK: test fixture, not game data (formula and seeded bytes, offsets only). */
-/* Equivalence test of `Save_image_check` (MATCHING since m7-lane6big6, FUNCTIONAL before) (src/main/game_80064060.c): the check of the save image's checksums (Save_image_seal makes them; the
+/* Equivalence test of `Save_image_check` (MATCHING since m7-lane6big6, FUNCTIONAL before) (src/main/memcard_save.c): the check of the save image's checksums (Save_image_seal makes them; the
  * model of both is savesum.h, written from the asm, see Save_image_seal.c for the layout: six blocks of the ring's words with a seed word and three result words
  * each, and the combined words 0x1EF0..0x1EFC). The function reads Cd_sector_ring only and returns 0 when every check holds, 3 at the first that does not
  * (the checks run in the asm's order and stop at the first mismatch: no store, so only the result tells). Parts:

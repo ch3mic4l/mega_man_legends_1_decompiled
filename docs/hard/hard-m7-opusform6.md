@@ -51,7 +51,7 @@ links: scratch commit `897293f031` (the promotion with `{g: 0}` in place of `abs
 `tools/diff.py` MATCH. So the bytes do not tell the two settings apart. The user approved the per-symbol one (OF6-Q1), which changes nothing else in the file.
 
 Two more facts on the declaration: eight st00 files already declare the scalar `extern u32 D_8009888C;` (for example `src/ovl/st00/text.c:117`), and
-`src/main/game_800485E4.c:4088` keeps the `[]` form to stay out of the gp window.
+`src/main/collide_moji_hud.c:4088` keeps the `[]` form to stay out of the gp window.
 
 ## The promotion, when the setting is approved
 
@@ -75,7 +75,7 @@ index 33f27b9cb3..790123e482 100644
 +    files:
 +      - src/main/actor_math.c
 +      - src/main/actor_actions.c
-+      - src/main/game_800485E4.c
++      - src/main/collide_moji_hud.c
 +    reason: >-
 +      the player membership word: actor_math.c needs the scalar (its load and its store are each their own lui/lw, lui/sw), with
 +      absolute_externs; the other files keep the [] form

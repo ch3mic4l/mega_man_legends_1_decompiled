@@ -180,7 +180,7 @@ void pc_hook_st18_pool_slot_make(void) {
     PS1_FN(St18_pool_slot_make_fn, ST18_POOL_SLOT_MAKE_FN)();
 }
 
-/* Hit_queue_test of main (game_800485E4.c), weak like Sound_queue_command above: libpcrt.a is linked by programs without the game. Same signature as the definition. */
+/* Hit_queue_test of main (collide_moji_hud.c), weak like Sound_queue_command above: libpcrt.a is linked by programs without the game. Same signature as the definition. */
 extern void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val) __attribute__((weak));
 
 /* Hit_queue_test(rec, kind, arg, 0) for the class handler that passes three arguments. The PS1 caller (st03 St03_eighth_scale_actor_run) leaves a3 as the object's first handler (D_80117414[f08]) and

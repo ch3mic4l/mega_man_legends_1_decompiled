@@ -12,8 +12,8 @@ line before they can be promoted (question MC-Q1, `hard-m7-mapcoll1.md`). The la
 Measured: 3 differing lines.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -404,10 +404,8 @@
      u16 org[3];  /* the cell record's position */
      s32 best = 0x7FFF;
@@ -35,8 +35,8 @@ Measured: 3 differing lines.
 Measured: 4 differing lines.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -593,10 +593,8 @@
      u16 org[3]; /* the cell record's position */
      s32 best = -0x7FFF;
@@ -58,8 +58,8 @@ Measured: 4 differing lines.
 Measured: 12 differing lines.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -708,10 +708,8 @@
      u16 org[3];  /* the cell record's position */
      s32 best = (dir & 2) ? 0x7FFF : -0x7FFF;
@@ -81,8 +81,8 @@ Measured: 12 differing lines.
 Measured: 7 differing lines.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3621,7 +3621,7 @@
              } else {
                  *(SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = pos;

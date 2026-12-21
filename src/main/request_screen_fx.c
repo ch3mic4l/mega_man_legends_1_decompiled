@@ -60,7 +60,7 @@ extern s32 D_80098A58[];
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL (m7-ubfree2fix r1): this body builds byte-identical with the D1 amendment (tools/diff.py MATCH, 704 B), but the original
- * indexes Player_request_hold_bits (a 16-byte symbol, four words; Screen_fx_handlers after it is the effect dispatch table of game_80064060.c) with the
+ * indexes Player_request_hold_bits (a 16-byte symbol, four words; Screen_fx_handlers after it is the effect dispatch table of memcard_save.c) with the
  * request's unchecked u8 arg_a, and no caller invariant bounding arg_a is proven (Player_post_request has 292 C call sites). So that indexed
  * form builds for the PS1 only (the PS1-exact arm below, [P21]), and this PC body reads the hold-off word the original reads, at the
  * table's address + 4 * arg_a in the RAM image

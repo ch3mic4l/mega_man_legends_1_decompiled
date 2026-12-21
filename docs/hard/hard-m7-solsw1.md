@@ -1,6 +1,6 @@
 # m7-solsw1 r1: bounded main retries (2026-11-03)
 
-Pool: 50 FUNCTIONAL functions in `src/main/game_800485E4.c`, base
+Pool: 50 FUNCTIONAL functions in `src/main/collide_moji_hud.c`, base
 `a945233aad0779534440ffa7ab14b4fd7b55d6a1`. Result: **1 promoted (464 B),
 2 retry misses, 47 measured/history-reviewed without a new retry**. Compiler
 settings remain the configured `-G32`; no permuter, farm or local PC test ran.

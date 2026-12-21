@@ -2,7 +2,7 @@
 
 (`docs/hard-*.md` continue `docs/hard.md` to stay under the 512 KB cap of `tools/check_hygiene.py`.)
 
-m7-retry10c r1 (decomp lane) retried the FUNCTIONALs of main `game_80064060.c`, `fog_chase.c` and `nearobj_collide.c`, and
+m7-retry10c r1 (decomp lane) retried the FUNCTIONALs of main `memcard_save.c`, `fog_chase.c` and `nearobj_collide.c`, and
 st15 `func_801003A0` with an honest f38 read. Figures are `tools/diff.py FUNC --nonmatching`. Two functions matched,
 `func_80067B7C` and its twin `Game_format_play_time` (the h:mm:ss clocks). Each reuses one digit local, as plain C. In 800679B8 each digit's
 glyph store comes before its digit store (11-01 store-order ruling: independent stores, no read or call between them). The rest
@@ -30,5 +30,5 @@ stay as they were.
 
 ## Follow-up outside the pool
 
-`func_8005BFC0` (`Timer_write_glyphs`, `game_800485E4.c`) writes digit glyphs the same way. The reused-digit-local form
+`func_8005BFC0` (`Timer_write_glyphs`, `collide_moji_hud.c`) writes digit glyphs the same way. The reused-digit-local form
 that matched the two clocks may apply there too.

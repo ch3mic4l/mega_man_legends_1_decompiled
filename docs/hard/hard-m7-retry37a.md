@@ -32,7 +32,7 @@ when a search produces no candidate.
 | st1d | `func_80102B54` | `src/ovl/st1d/text.c` | 520 | carry-temp next state across case 2 flag store | `mglm5xs8` | 535 → 535 (no output) |
 | shl_06 | `func_800D8854` | `src/ovl/shl_06/text.c` | 536 | existing same-file sibling frame locals | `mgr4cpmf` | 370 → 310 |
 | main | `func_80033F04` | `src/main/actor_anim.c` | 696 | frame-pad two words before matrix calculation | `mgwk267t` | 4560 → 4205 |
-| main | `func_80063C30` | `src/main/game_80063BA8.c` | 704 | frame-pad two words before request reads | `mh22n3tr` | 890 → 700 |
+| main | `func_80063C30` | `src/main/request_screen_fx.c` | 704 | frame-pad two words before request reads | `mh22n3tr` | 890 → 700 |
 
 ## Near-misses
 

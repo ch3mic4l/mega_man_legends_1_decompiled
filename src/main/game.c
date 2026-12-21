@@ -528,7 +528,7 @@ void Debug_move_memory_cursor(u32 *cursor) {
     *cursor = saved_address;
 }
 
-extern s8 Debug_text_page[]; /* unsized, as in game_800485E4.c and game_8006259C.c */
+extern s8 Debug_text_page[]; /* unsized, as in collide_moji_hud.c and island_map_debug.c */
 extern u8 Debug_memory_word_row_format[]; /* unsized: its address is an argument (the word-row format) */
 extern u8 Debug_memory_halfword_row_format[]; /* the halfword-row format */
 

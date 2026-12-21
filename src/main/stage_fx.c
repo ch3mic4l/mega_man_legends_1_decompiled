@@ -1428,7 +1428,7 @@ void Stage_pickup_move(u8 *rec) {
     Stage_effect_pickup_test(rec);
 }
 
-s32 Map_probe_floor(u8 *pos, s32 *vec, s32 dy, u32 cls); /* game_800485E4.c, asm */
+s32 Map_probe_floor(u8 *pos, s32 *vec, s32 dy, u32 cls); /* collide_moji_hud.c, asm */
 extern u8 Stage_pickup_floor_clearances[]; /* the halfword at +0xA of the table entry: not $gp in the asm */
 
 /* A stage effect record's step with a falling height (400 bytes; st00-SQUARE): the countdown byte +0xB counts down and, at 0, the state byte +8 goes up and the countdown restarts at 0x1E + (rand() & 7); Map_probe_floor probes the
@@ -1833,9 +1833,9 @@ void StgFx_refill_spray_entries(void) {
     }
 }
 
-/* one word holding the per-kind table's address (game_80064060.c sets it); addressed absolutely in this file (absolute_externs, D1 amendment 2026-11-10, twenty-second) */
+/* one word holding the per-kind table's address (memcard_save.c sets it); addressed absolutely in this file (absolute_externs, D1 amendment 2026-11-10, twenty-second) */
 extern u32 D_80098844;
-/* each holds the stored address of one of three more tables of rows (game_80064060.c sets them, declared there as one-word arrays); unsized here so that they are not $gp-relative */
+/* each holds the stored address of one of three more tables of rows (memcard_save.c sets them, declared there as one-word arrays); unsized here so that they are not $gp-relative */
 extern u32 Stage_class_40_kind_table[];
 extern u32 Stage_class_60_kind_table[];
 extern u32 Stage_class_E0_kind_table[];

@@ -1,4 +1,4 @@
-/* Equivalence test of `Contact_clear_carry_links` (src/main/game_800485E4.c, MATCHING since m7-swfix18): for every slot in use of the four actor pools it calls Contact_clear_carry_link(arg0, slot).
+/* Equivalence test of `Contact_clear_carry_links` (src/main/collide_moji_hud.c, MATCHING since m7-swfix18): for every slot in use of the four actor pools it calls Contact_clear_carry_link(arg0, slot).
  * Title rung of `build/pc/fncov/default.json`. The callee is C (matching) and is run for real: the slot's flag byte at +0x76, when nonzero, and its word at
  * +0xC0, when equal to arg0, are both cleared; nothing else.
  * The expectation comes from the original asm, read instruction by instruction (Contact_clear_carry_links.s of the matching build's split):

@@ -161,8 +161,8 @@ below since the segroute7 review, 10 after its fixes).
 | main `camera.c:1155` (`(D_80097D6C + n) & 7`) | Masked to 0..7 | Safe | |
 | st19 `text.c:3037` (`work->direction * 4 + 2 + ...`) | `direction` is a `u8` | Safe | |
 | main `shadow.c:55/92/129`, `nearobj_table.c:14/61` (`u32 n` = a count) | Counts set to 0 and increased; the three `shadow.c` functions test the count `< 0x40` unsigned before the index | Safe | `Shadow_queue_count`, `Nearobj_count` writers |
-| main `Map_cell_tile`, `Map_tile_in_stage_rect` (`u32 cell_z`, `dz` from a signed difference) | Yes, but an unsigned bounds test (`< width/height`) rejects it before the index | Safe | `game_800485E4.c:308`, `:337` |
-| main `game_800485E4.c:9781/9782` | The index is `(s32)(w * y + x) >> 3` | Safe | |
+| main `Map_cell_tile`, `Map_tile_in_stage_rect` (`u32 cell_z`, `dz` from a signed difference) | Yes, but an unsigned bounds test (`< width/height`) rejects it before the index | Safe | `collide_moji_hud.c:308`, `:337` |
+| main `collide_moji_hud.c:9781/9782` | The index is `(s32)(w * y + x) >> 3` | Safe | |
 | sup `text.c:745` (`D_801DC268 += ...`) | Wrapped to 0..12 by two `(s32)` tests before the index | Safe | |
 | main `Weapon_get_slot_hit_value`/`Weapon_get_slot_max_charge`/`func_80037634`/`func_80037664` (`(u32)slot_no << 3`, pointer arithmetic inside the outer `[]`) | Not proven: an asm scan of every `jal` finds a constant 1..0xD at all other call sites, but `Weapon_charge_selected_special` and `Start_choice_list_step` pass the signed byte `D_800B5322`/`f172`, `Start_weapon_charge_draw` its caller's byte, and `func_80042770`/`func_80042F78` a loop row | Fixed (segroute7 review): `(s32)((u32)slot_no << 3)`, a defined shift that stays a signed offset (4 MATCH) | the same bytes as the PS1 for any slot |
 | main `Stage_node_pair_read` (`[(u32)pair * 2 + 1]`) | Not traced: constants 2..6 at most C callers, a table byte in st1b, asm callers not scanned | Fixed (segroute7 review): `[pair * 2 + 1]` (MATCH) | as above |
@@ -258,7 +258,7 @@ slot, through `func_8001EAE8` / `Scene_spawn_list` / `Scene_spawn_list_entry` / 
 | st05 `St05Rec328.f50` (9 sites, `Stg_step_tracking_fire`) | No | Safe (tool limit) | tested through a copy (`shot != 0`) |
 | st0a `func_8010CB1C` (`links->child[i] + 0xA`) | No | Safe | tested on the line above; the tool now sees a tested base plus an offset |
 | `StgRec` fF0 (18: st00, st09, st1a), f44 (7), f48 (4), f38.x (4), f378 (1), pos.z word (2: `Stg_anim_palette_step`), f1C/f20 (5: `Stg_anim_start`), fD0/fD4 (10: cell tables) | Not shown: the tests that make them report are in other kinds (StgRec's f-fields mean different things per kind); each is a link, script or table set by its own kind's init | Not traced (sized below) | one test per site in its kind's init |
-| main `MojiSlot.w44` (5: `Moji_cmd_9C_sce_flag_branch`, `Moji_cmd_A6_stage_jump`, ...) | No: the text commands run only while a text is read, from its base `w44` | Safe | `game_800485E4.c:5253` tests it before a text starts |
+| main `MojiSlot.w44` (5: `Moji_cmd_9C_sce_flag_branch`, `Moji_cmd_A6_stage_jump`, ...) | No: the text commands run only while a text is read, from its base `w44` | Safe | `collide_moji_hud.c:5253` tests it before a text starts |
 | main `Stage_idx_damage` (`camera.c:127`, an index record's node) | Not traced | Not traced | `Stage_idx_hed_init` tests it at `:1576` |
 | main `func_8003A918` (`PS1_KUSEG_P(Prim, w & 0xFFFFFF)`) | Already the low-RAM form | Safe | |
 | main `func_800323FC` (`ActAnimStep.entry`, `actor_anim.c`) | Lane3's file (m7-segroute3) | Not edited here | |
@@ -2161,7 +2161,7 @@ mean; no leg won.
 answers "It's already full!"; its price on an empty canteen is not measured). The +1 capacity item 0x525 (Extra Pack, 400z) is
 listed only once the canteen is owned (m7-segroute76: after the canteen it is the list's second row, then 4 of 4). The chain spends the canteen in phase 1 (P-S68), so phase 2 starts at 0 of 3.
 
-**Special Items 0x540..0x543** (1,000 / 3,000 / 5,000 / 10,000). From the code (`game_8005ECE0.c` case 4), each is used once from
+**Special Items 0x540..0x543** (1,000 / 3,000 / 5,000 / 10,000). From the code (`start_menu.c` case 4), each is used once from
 the START screen: 0x543 makes `D_800BBD94` 900, and while it is above 0 `Player_hit_react` takes no life (900 passes without
 damage); 0x541 re-reads the special weapon's slot (`func_80037594`); 0x542 sets `D_800BBD96` (1,800), read only by an enemy
 tracking check that st1a does not call; 0x540 clears `Hud_life_gauge_close_inhibit`. Not measured in phase 2: a card owning one shortens the shop's

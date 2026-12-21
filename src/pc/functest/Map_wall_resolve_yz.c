@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
-/* Equivalence test of Map_wall_resolve_yz (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/Map_wall_resolve_yz.s): moves the position
+/* Equivalence test of Map_wall_resolve_yz (FUNCTIONAL C in src/main/collide_moji_hud.c; asm src: asm/us/main/nonmatchings/collide_moji_hud/Map_wall_resolve_yz.s): moves the position
  * arg0 (and, when no wall is touched, arg1) along z or y against the contact edges of the scratchpad. The harness is wmtest.h (literal images, the model, the
  * collateral-store control, sweeps, the model-only control); the callees run for real (Map_wall_probe_side_z, Map_wall_probe_side_y, Map_record_move_x/BB4/BF4 are C): the function does not
  * reach the asm functions Map_edge_move or Map_edge_move_nearer, so no path is uncovered for that reason. Paths the random cases must reach (model path id): 0 z wall without the y

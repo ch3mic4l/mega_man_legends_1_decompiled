@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. Synthetic scenes (random cell grids, cell records, box lists and parts the generator draws) and the arithmetic of the function's own asm; nothing is read from the disc. */
-/* Equivalence test of the FAKEMATCH(ps1-split) `Map_probe_floor` (MC-Q1, user 2026-12-04: the point copy through PS1_COPY_OVERLAP; the scratchpad-0xBC rows exercise the overlap) (src/main/game_800485E4.c), the height probe. The expectation is an independent model written from the original asm
+/* Equivalence test of the FAKEMATCH(ps1-split) `Map_probe_floor` (MC-Q1, user 2026-12-04: the point copy through PS1_COPY_OVERLAP; the scratchpad-0xBC rows exercise the overlap) (src/main/collide_moji_hud.c), the height probe. The expectation is an independent model written from the original asm
  * (Map_probe_floor.s of the matching build's split), structured differently from the C: it walks the same scene with the same real callees (Map_cells_around_point the cell list,
  * Map_set_probe_vector, Pool_class_of_id, Map_tile_by_index, Map_cell_index, the box tests through Map_box_tests, Map_part_slope_height) and compares the result and the whole RAM + scratchpad image.
  * What the asm does, as the model has it: the 8 bytes at `pos` are loaded (both words) and stored to scratchpad 0xC0; the cells listed at 0x118 are visited from the last to the

@@ -219,7 +219,7 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
 
 2026-12-05, user 20:4x, F066-Q1 (a) (asked in m7-fablepass13's report; allow-list entry added in m7-swfixhyg1, 2026-12-06):
 `PS1_COPY_OVERLAP` (FP8-Q1, MC-Q1) is admitted also for the two child-position copies of main `Effect_scale_start`
-(`src/main/game_80047318.c`). `tools/fakematch.py` (`SCOPED_SPLIT`) had not yet named it, so the swfix tip cabf520d54 failed
+(`src/main/effect_scale_radial.c`). `tools/fakematch.py` (`SCOPED_SPLIT`) had not yet named it, so the swfix tip cabf520d54 failed
 `make hygiene` (`fakematch --check: 1 finding`). [P5]'s `overlap` stays refused by hand and everywhere else.
 
 2026-12-05, user 20:4x, F066-Q1 (a), second part (m7-f066fm1, 2026-12-06): the eight-word matrix reset of main
@@ -919,7 +919,7 @@ still apply.
 
   - User 2026-11-07 (frame-sibling question; the orchestrator's recommendation, user-approved):
     - A frame gap may cite a sibling only when the sibling is in the same source file (11-01/11-02 rulings narrowed). Kept MATCHING:
-      `Contact_move_target` (sibling `func_8004BDC8`, same file game_800485E4.c). Demoted to FUNCTIONAL: `func_800433FC`
+      `Contact_move_target` (sibling `func_8004BDC8`, same file collide_moji_hud.c). Demoted to FUNCTIONAL: `func_800433FC`
       (weapon_attacks.c) and `func_80030D30` (model_tables.c), whose sibling `Actor_action_aim_target` is in actor_actions.c.
 
 ### User 2026-11-27 Q1: demrestore1 held functions (no rule relaxation)
@@ -1033,7 +1033,7 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
       - `Stage_downtown_setup_request` and `Stage_city_hall_setup_request` are two `u8` objects (splat's separate bss labels), not a word array.
       - D1 (measure first, kept only on a MATCH with every neighbour): per-symbol `absolute_externs` for `world_draw.c`
         [`Debug_text_page_shown`, `Debug_text_queue_end`], `model_tables.c` [the symbols of 8002E7A8/8002EE90/8002D50C], `load_stream.c`
-        [`Load_stream_cursor`] and `game_800485E4.c` [`D_80098934`].
+        [`Load_stream_cursor`] and `collide_moji_hud.c` [`D_80098934`].
 
 ### M37: User 2026-11-11 (D7 R1/R2, carry Q1/Q2, frame R1-R3, small Q1-Q5)
 
@@ -1118,7 +1118,7 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
 
 (added lines only; no old wording replaced; m7-mainq1fix r1)
 
-  - User 2026-11-27 ~14:00, mainq1 Q2 "Keep FAKEMATCH": main `Hud_draw_sprite_coloured` (`src/main/game_800485E4.c`) stays
+  - User 2026-11-27 ~14:00, mainq1 Q2 "Keep FAKEMATCH": main `Hud_draw_sprite_coloured` (`src/main/collide_moji_hud.c`) stays
     FAKEMATCH(ps1-split, edited body), like its sibling `Hud_draw_sprite`. Its colour word and u/v/clut word stores go through the
     registered split macros ([P4]); there is no plain-MATCHING ruling on those word stores, so a brief that asks for this function
     "MATCHING in plain C" is met by this FAKEMATCH. The m7-mainq1 r1 review's [P2] class=rule (C22: the promotion landed without a
@@ -1130,7 +1130,7 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
 
   - Q1: forward `goto`s to shared tails are an admitted MATCHING form when the structured condition makes cc1 merge branches the
     original keeps apart (post-reload cross-jump); the tests keep the original's order and sense and a comment says why. [M9] named only
-    backward retry loops; forward `goto`s were already in MATCHING code (e.g. `src/main/game_800485E4.c` `goto done` / `goto inside` /
+    backward retry loops; forward `goto`s were already in MATCHING code (e.g. `src/main/collide_moji_hud.c` `goto done` / `goto inside` /
     `goto found`). First case: main `Map_edge_move_nearer` (m7-fablepass1, `8eef2eeffa`).
   - Q2: no build-defined mid-function symbol for one function. st13 `Stg_chase_player_timed` (F204) stays FUNCTIONAL; its tail
     `func_8010D9F8` stays under [M39]. Same class as the open dual-entry rows (nearpass2 F140/F141, fnlstage3 P020); one later survey task

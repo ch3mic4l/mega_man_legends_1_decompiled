@@ -39,7 +39,7 @@ Apply each zero-context C patch with `git apply --unidiff-zero` on BASE in task 
 cpp-12 -undef -nostdinc -Iinclude -DVERSION_US -DMASPSX_INCLUDE_ASM_HACK CANDIDATE.c | bin/gcc-2.7.2-psx/cc1 -O2 -G32 -funsigned-char -quiet -mcpu=3000 -fpeephole -ffunction-cse -fpcc-struct-return -fcommon -fverbose-asm -fgnu-linker -mgas -msoft-float -gcoff | .venv/bin/python tools/extern_absolute.py --symbol Debug_text_page_shown --symbol Debug_text_queue_end -- .venv/bin/python tools/maspsx/maspsx.py --aspsx-version=2.56 --expand-div -G32 | mipsel-linux-gnu-as -march=r3000 -mtune=r3000 -no-pad-sections -O1 -G0 -Iinclude -o CANDIDATE.o
 ```
 
-`main/game_800485E4`:
+`main/collide_moji_hud`:
 
 ```sh
 cpp-12 -undef -nostdinc -Iinclude -DVERSION_US -DMASPSX_INCLUDE_ASM_HACK CANDIDATE.c | bin/gcc-2.7.2-psx/cc1 -O2 -G32 -funsigned-char -quiet -mcpu=3000 -fpeephole -ffunction-cse -fpcc-struct-return -fcommon -fverbose-asm -fgnu-linker -mgas -msoft-float -gcoff | .venv/bin/python tools/extern_absolute.py --symbol D_80098934 -- .venv/bin/python tools/maspsx/maspsx.py --aspsx-version=2.56 --expand-div -G32 | mipsel-linux-gnu-as -march=r3000 -mtune=r3000 -no-pad-sections -O1 -G0 -Iinclude -o CANDIDATE.o
@@ -58,10 +58,10 @@ Call `tools.diff.diff_function(ROOT, function, candidate_object, expected_unit_o
 Final committed source, including the plain-form simplifications identified before promotion. The one-line marker correction changes comments only. Normal linked comparison is MATCH, 440 bytes, with whole-image `make check` green.
 
 ```diff
-diff --git a/src/main/game_800485E4.c b/src/main/game_800485E4.c
+diff --git a/src/main/collide_moji_hud.c b/src/main/collide_moji_hud.c
 index 1f4fa97ba8..ec9ca43115 100644
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1403,8 +1403,8 @@ void Map_set_probe_vector(Vec3i *vec) {
  s32 Map_collide_move(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
 
@@ -189,7 +189,7 @@ index 1f4fa97ba8..ec9ca43115 100644
  #undef SPAD16S
  #undef SPAD8
 -#else
--INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B414);
+-INCLUDE_ASM("asm/us/main/nonmatchings/collide_moji_hud", func_8004B414);
 -#endif
 
  /* Load the effect's collision bounds and test its move against the stage.
@@ -205,8 +205,8 @@ New constrained narrow local before the depth update; selector/flag is register-
 Individual link: 4 / 170 / 116:112. Physical linked words different: 11.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6765,0 +6766 @@
 +    u16 flag = Moji_call_index | 0x500;
 @@ -6769 +6770 @@
@@ -221,8 +221,8 @@ New constrained narrow local before the depth update; selector/flag is register-
 Individual link: 4 / 170 / 116:112. Physical linked words different: 11.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6765,0 +6766 @@
 +    u8 selector = Moji_call_index;
 @@ -6769 +6770 @@
@@ -237,8 +237,8 @@ New combination: the post-call fetched word is live across a single-statement F1
 Individual link: 4 / 170 / 116:112. Physical linked words different: 11.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6765,0 +6766 @@
 +    u32 flag = Moji_call_index | 0x500;
 @@ -6769,3 +6770,7 @@
@@ -261,8 +261,8 @@ New tail ownership: place post-call copy and literal in one return expression. T
 Individual link: 4 / 170 / 116:112. Physical linked words different: 11.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6765,0 +6766 @@
 +    u16 flag = Moji_call_index | 0x500;
 @@ -6769,3 +6770,2 @@
@@ -280,8 +280,8 @@ New one-return F1 variant of the comma-expression tail, isolating the actual sto
 Individual link: 4 / 170 / 116:112. Physical linked words different: 11.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6765,0 +6766 @@
 +    u16 flag = Moji_call_index | 0x500;
 @@ -6769,3 +6770,2 @@
@@ -558,8 +558,8 @@ New widened signed cross product followed by explicit low-word extraction, on fn
 Not measured: source/context/link failed. compiling <scratch>/Map_wall_resolve_diagonal--wide-cross-low-word/candidate.c at -G32 failed: <scratch>/Map_wall_resolve_diagonal--wide-cross-low-word/candidate.c: In function `Map_wall_resolve_diagonal': <scratch>/Map_wall_resolve_diagonal--wide-cross-low-word/candidate.c:2982: `s64' undeclared (first use this function) <scratch>/Map_wall_resolve_diagonal--wide-cross-low-word/candidate.c:2982: (Each undeclared identifier is reported only once <scratch>/Map_wall_resolve_diagonal--wide-cross-low-word/candidate.c:2982: for each function it appears in.) <scratch>/Map_wall_resolve_diagonal--wide-cross-low-word/candidate.c:2982: parse error befor
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2981,5 +2981,9 @@
 -    t = (u32)dx * (u32)dz;
 -    den = (u32)dx * (u32)dx;
@@ -586,8 +586,8 @@ Historical control only: fnlmain6 delayed-Z control. Excluded from new hand-form
 Individual link: 1 / 10 / 724:724. Physical linked words different: 1.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2981,5 +2981,8 @@
 -    t = (u32)dx * (u32)dz;
 -    den = (u32)dx * (u32)dx;
@@ -611,8 +611,8 @@ Correct the scratch-only s64 spelling to long long. Widen the initial cross prod
 Individual link: 1 / 10 / 724:724. Physical linked words different: 1.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2981,5 +2981,9 @@
 -    t = (u32)dx * (u32)dz;
 -    den = (u32)dx * (u32)dx;
@@ -637,8 +637,8 @@ New actual numerator array, indexed only at 0 and 1. Test whether independent ou
 Individual link: 42 / 431 / 732:724. Physical linked words different: 108.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2981,5 +2981,9 @@
 -    t = (u32)dx * (u32)dz;
 -    den = (u32)dx * (u32)dx;
@@ -663,8 +663,8 @@ New volatility only on real position fields, on the measured wide-cross form. Te
 Individual link: 38 / 2710 / 768:724. Physical linked words different: 169.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2948 +2948 @@
 -    Point *point = (Point *)pos;
 +    volatile Point *point = (volatile Point *)pos;
@@ -692,8 +692,8 @@ New reuse of the fully consumed point-Z coordinate local as the signed numerator
 Individual link: 8 / 50 / 724:724. Physical linked words different: 8.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2981,5 +2981,9 @@
 -    t = (u32)dx * (u32)dz;
 -    den = (u32)dx * (u32)dx;
@@ -718,8 +718,8 @@ New unsigned full-precision final product followed by low-word extraction. fnlma
 Individual link: 1 / 10 / 724:724. Physical linked words different: 1.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2981,5 +2981,9 @@
 -    t = (u32)dx * (u32)dz;
 -    den = (u32)dx * (u32)dx;
@@ -744,8 +744,8 @@ New register-only 0/1 branch latch after quotient narrowing. Tests whether the c
 Individual link: 48 / 2728 / 744:724. Physical linked words different: 51.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2981,5 +2981,9 @@
 -    t = (u32)dx * (u32)dz;
 -    den = (u32)dx * (u32)dx;
@@ -929,8 +929,8 @@ New admitted narrow-latch lever: keep the exact short-circuit predicate and its 
 Individual link: 35 / 1806 / 1036:1032. Physical linked words different: 83.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3120,2 +3120,4 @@
 -    if (!(ABS(edge_delta[0]) > ABS(edge_delta[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 3)) ||
 -        ((ABS(edge_delta[0]) < ABS(edge_delta[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0xC)) && ABS(edge_delta[0]) < ABS(edge_delta[2]))) {
@@ -949,8 +949,8 @@ Wide control for the new boolean-axis latch. Distinguishes a source CFG change f
 Individual link: 30 / 1156 / 1032:1032. Physical linked words different: 63.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3120,2 +3120,4 @@
 -    if (!(ABS(edge_delta[0]) > ABS(edge_delta[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 3)) ||
 -        ((ABS(edge_delta[0]) < ABS(edge_delta[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 0xC)) && ABS(edge_delta[0]) < ABS(edge_delta[2]))) {
@@ -1089,8 +1089,8 @@ New single honest six-byte scratch point view used for all three corrected axes,
 Individual link: 9 / 655 / 440:440. Physical linked words different: 10.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1432,0 +1433,2 @@
 +        typedef struct { s16 x, y, z; } ProbePoint;
 +        ProbePoint *probe = MEMMAP_PTR(SCRATCHPAD(0xC0));
@@ -1118,8 +1118,8 @@ New single honest six-byte scratch point view used for all three corrected axes,
 Individual link: 12 / 1255 / 440:440. Physical linked words different: 13.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1432,0 +1433,2 @@
 +        typedef struct { s16 x, y, z; } ProbePoint;
 +        volatile ProbePoint *probe = MEMMAP_PTR(SCRATCHPAD(0xC0));
@@ -1147,8 +1147,8 @@ Follow the new typed-probe result: target 0x2F40 loads h2C/h30 before the two wo
 Individual link: 4 / 265 / 440:440. Physical linked words different: 5.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1432,0 +1433,2 @@
 +        typedef struct { s16 x, y, z; } ProbePoint;
 +        ProbePoint *probe = MEMMAP_PTR(SCRATCHPAD(0xC0));
@@ -1182,8 +1182,8 @@ New declaration/assignment separation at the positive branch, combined with rest
 Individual link: 4 / 265 / 440:440. Physical linked words different: 5.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1432,0 +1433,3 @@
 +        typedef struct { s16 x, y, z; } ProbePoint;
 +        ProbePoint *probe;
@@ -1218,8 +1218,8 @@ New shared r return around the existing positive/negative cases, on the four-lin
 Individual link: 2 / 60 / 440:440. Physical linked words different: 3.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1429,3 +1429 @@
 -    if (r == 0) {
 -        return r;
@@ -1260,8 +1260,8 @@ New branch-local scratch bases on the typed view. Aim to sink the X-base LUI int
 Individual link: 2 / 205 / 440:440. Physical linked words different: 2.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1432,0 +1433 @@
 +        typedef struct { s16 x, y, z; } ProbePoint;
 @@ -1434,2 +1435,3 @@
@@ -1297,8 +1297,8 @@ Combine the two residual causes: shared return for the zero result and branch-lo
 Individual link: 0 / 0 / 440:440. Physical linked words different: 0. Whole main binary equal: yes.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1429,3 +1429 @@
 -    if (r == 0) {
 -        return r;
@@ -1341,8 +1341,8 @@ Manual completion of the formlint cache control that its prologue insertion coul
 Individual link: 10 / 435 / 432:440. Physical linked words different: 87.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1421 +1421 @@
 -    u32 vec = *(u32 *)(rec + 0x78);
 +    u32 vec = *(u32 *)(rec + 0x78); /* PS1-layout */
@@ -1452,8 +1452,8 @@ Manual completion of the formlint cache control that its prologue insertion coul
 Individual link: 6 / 315 / 428:440. Physical linked words different: 72.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1421 +1421 @@
 -    u32 vec = *(u32 *)(rec + 0x78);
 +    u32 vec = *(u32 *)(rec + 0x78); /* PS1-layout */
@@ -1563,8 +1563,8 @@ Manual completion of the formlint cache control that its prologue insertion coul
 Individual link: 6 / 315 / 428:440. Physical linked words different: 61.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1421 +1421 @@
 -    u32 vec = *(u32 *)(rec + 0x78);
 +    u32 vec = *(u32 *)(rec + 0x78); /* PS1-layout */
@@ -1676,8 +1676,8 @@ New explicit volatile access to phase byte for both switch and update; target 0x
 Individual link: 28 / 1920 / 300:304. Physical linked words different: 73.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8370 +8370 @@
 -    switch (slot->b7D) {
 +    switch (((volatile MojiSlot *)slot)->b7D) {
@@ -1693,8 +1693,8 @@ New volatile qualification of the actual slot accesses throughout the frame upda
 Individual link: 32 / 1335 / 316:304. Physical linked words different: 77.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8370 +8370,2 @@
 -    switch (slot->b7D) {
 +    volatile MojiSlot *state = slot;
@@ -1783,8 +1783,8 @@ Combine full slot access sequencing with a constrained u16 copy of command byte 
 Individual link: 32 / 1335 / 316:304. Physical linked words different: 77.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8370 +8370,2 @@
 -    switch (slot->b7D) {
 +    volatile MojiSlot *state = slot;
@@ -1908,8 +1908,8 @@ New volatile qualification of the actual text field load at the answered join, t
 Individual link: 22 / 502 / 628:636. Physical linked words different: 157.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7716 +7716 @@
 -            text = slot->w44;
 +            text = ((volatile MojiSlot *)slot)->w44;
@@ -1922,8 +1922,8 @@ Combine the new early text snapshot with constrained u16 reply copies (both lbu 
 Individual link: 22 / 502 / 628:636. Physical linked words different: 157.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7685,2 +7685,2 @@
 -    u8 a;
 -    u8 b;
@@ -1941,8 +1941,8 @@ New pair of actual volatile events in the answered tail. Prior text-only volatil
 Individual link: 34 / 209 / 636:636. Physical linked words different: 34.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7716 +7716 @@
 -            text = slot->w44;
 +            text = ((volatile MojiSlot *)slot)->w44;
@@ -1958,8 +1958,8 @@ Control of the new answered-tail flags RMW qualification alone, separating its a
 Individual link: 22 / 502 / 628:636. Physical linked words different: 157.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7718 +7718 @@
 -            slot->flags &= 0xFEFFFFFF;
 +            ((volatile MojiSlot *)slot)->flags &= 0xFEFFFFFF;
@@ -1972,8 +1972,8 @@ Alternative two-event boundary: volatile text read and the real answer-byte publ
 Individual link: 34 / 209 / 636:636. Physical linked words different: 34.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7716,2 +7716,2 @@
 -            text = slot->w44;
 -            slot->b79 = slot->b71;
@@ -1988,8 +1988,8 @@ New explicit actual-record owner on the ordered-event form. That form has the co
 Individual link: 29 / 313 / 640:636. Physical linked words different: 150.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7683,0 +7684 @@
 +    MojiSlot *record = slot;
 @@ -7692,6 +7693,6 @@
@@ -2045,8 +2045,8 @@ Combine the new two-event lifetime with P-Q1 halfword copies of the two byte-loa
 Individual link: 34 / 209 / 636:636. Physical linked words different: 34.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7685,2 +7685,2 @@
 -    u8 a;
 -    u8 b;
@@ -2067,8 +2067,8 @@ Full-width reply-owner control on the new exact-sequence form. Keeps real byte l
 Individual link: 34 / 209 / 636:636. Physical linked words different: 34.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7685,2 +7685,2 @@
 -    u8 a;
 -    u8 b;
@@ -2089,8 +2089,8 @@ New top-level const on the unchanged input pointer value (not on the record): fu
 Individual link: 34 / 209 / 636:636. Physical linked words different: 34.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7683 +7683 @@
 -s32 Moji_cmd_E4_answer_swap(MojiSlot *slot) {
 +s32 Moji_cmd_E4_answer_swap(MojiSlot *const slot) {
@@ -2109,8 +2109,8 @@ New actual answered-tail scope for text, declared const at its single capture in
 Individual link: 34 / 209 / 636:636. Physical linked words different: 34.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7684 +7683,0 @@
 -    u32 text;
 @@ -7715,2 +7714,2 @@
@@ -2132,8 +2132,8 @@ New genuine first-member flags pointer, at record offset zero, reused for the ex
 Individual link: 63 / 2312 / 644:636. Physical linked words different: 158.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7683,0 +7684 @@
 +    volatile u32 *flag_word = &slot->flags;
 @@ -7692,2 +7693,2 @@
@@ -2159,8 +2159,8 @@ New answered-tail declaration scope and real initializers for the two byte repli
 Not measured: source/context/link failed. compiling <scratch>/Moji_cmd_E4_answer_swap--ordered-events-tail-local-replies/candidate.c at -G32 failed: <scratch>/Moji_cmd_E4_answer_swap--ordered-events-tail-local-replies/candidate.c: In function `Moji_cmd_E4_answer_swap': <scratch>/Moji_cmd_E4_answer_swap--ordered-events-tail-local-replies/candidate.c:7721: parse error before `b' <scratch>/Moji_cmd_E4_answer_swap--ordered-events-tail-local-replies/candidate.c:7723: `b' undeclared (first use this function) <scratch>/Moji_cmd_E4_answer_swap--ordered-events-tail-local-replies/candidate.c:7723: (Each undeclared identifier is reported only once <scratch>/Moji_cmd_E4_answer_swap--ordered-even
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7685,2 +7684,0 @@
 -    u8 a;
 -    u8 b;
@@ -2188,8 +2188,8 @@ Combine the new fourth saved-register lifetime with one real pair of adjacent sc
 Individual link: 55 / 1670 / 644:636. Physical linked words different: 157.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7685,2 +7685 @@
 -    u8 a;
 -    u8 b;
@@ -2219,8 +2219,8 @@ Combine prior arm-local text capture with the new later volatile flags RMW. Each
 Individual link: 34 / 581 / 636:636. Physical linked words different: 37.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7705,0 +7706 @@
 +            text = ((volatile MojiSlot *)slot)->w44;
 @@ -7714,0 +7716 @@
@@ -2239,8 +2239,8 @@ C89 context correction: begin a nested block exactly at the reply loads, with bo
 Individual link: 34 / 209 / 636:636. Physical linked words different: 34.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7685,2 +7684,0 @@
 -    u8 a;
 -    u8 b;
@@ -2267,8 +2267,8 @@ New actual RAM-address walk for every list-table byte access and swap entry. Exi
 Individual link: 22 / 502 / 628:636. Physical linked words different: 157.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7698 +7698 @@
 -    pad_low = D_800B5600[D_800BB7ED[0]];
 +    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(D_800BB7ED[0])));
@@ -2292,8 +2292,8 @@ Combine the complete defined RAM-address list walk with the newly recovered pair
 Individual link: 34 / 209 / 636:636. Physical linked words different: 34.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7698 +7698 @@
 -    pad_low = D_800B5600[D_800BB7ED[0]];
 +    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(D_800BB7ED[0])));
@@ -2323,8 +2323,8 @@ New two-event ownership using the actual global flag word instead of a second qu
 Individual link: 35 / 419 / 636:636. Physical linked words different: 34.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7698 +7698 @@
 -    pad_low = D_800B5600[D_800BB7ED[0]];
 +    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(D_800BB7ED[0])));
@@ -2354,8 +2354,8 @@ New paired event at the actual sC2 halfword publication, after the two reply-byt
 Individual link: 49 / 1169 / 640:636. Physical linked words different: 102.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7698 +7698 @@
 -    pad_low = D_800B5600[D_800BB7ED[0]];
 +    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(D_800BB7ED[0])));
@@ -2387,8 +2387,8 @@ New registered half-pair and matrix-pad macros in the exact target word order 1,
 Individual link: 40 / 880 / 1144:1140. Physical linked words different: 102.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3661 +3660,0 @@
 -    u32 *mw = (u32 *)&m; /* PS1-layout: the identity is set a word at a time, as the asm does (the pad halfword after m[2][2] cleared with it) */
 @@ -3667,8 +3666,8 @@
@@ -2417,8 +2417,8 @@ Combine exact-order registered matrix stores with a real pair of live source/mov
 Individual link: 40 / 880 / 1144:1140. Physical linked words different: 102.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3654,2 +3654 @@
 -    SVECTOR pos; /* the record's position as it is */
 -    SVECTOR mov; /* the same moved along the heading */
@@ -2470,8 +2470,8 @@ New admitted 0/1 completion latch (RB1): ret is cleared at entry and set only wh
 Individual link: 36 / 793 / 1308:1316. Physical linked words different: 288.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6989 +6989 @@
 -    s32 ret;
 +    u8 ret;
@@ -2484,8 +2484,8 @@ Constrained u16 completion copy control on the same 0/1 state transitions, keepi
 Individual link: 35 / 788 / 1308:1316. Physical linked words different: 288.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6989 +6989 @@
 -    s32 ret;
 +    u16 ret;
@@ -2529,8 +2529,8 @@ New running allocation end cursor through both flat packets, preserving the orig
 Individual link: 60 / 3195 / 560:556. Physical linked words different: 91.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8543,4 +8543,4 @@
 -    *MOJI_PRIM_PTR = p + 0x18;
 -    slot->prim[0] = p;
@@ -2549,8 +2549,8 @@ New single-statement F1 boundary on the second flat allocation update only. Targ
 Individual link: 52 / 2890 / 552:556. Physical linked words different: 102.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8545 +8545 @@
 -    *MOJI_PRIM_PTR = p + 0x30;
 +    do { *MOJI_PRIM_PTR = p + 0x30; } while (0);
@@ -2565,8 +2565,8 @@ New private split-macro proposal: PS1 direct eight-byte assignment, PC complete 
 Individual link: 12 / 75 / 696:696. Physical linked words different: 12.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1252,0 +1253 @@
 +#include "/home/chris/.cache/mml-tmp/fnlmain9/snapshot_proposal.h"
 @@ -1265,4 +1266 @@
@@ -2584,8 +2584,8 @@ The same new defined-PC snapshot macro plus the prior private one-iteration relo
 Individual link: 0 / 0 / 696:696. Physical linked words different: 0. Whole main binary equal: yes.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1252,0 +1253 @@
 +#include "/home/chris/.cache/mml-tmp/fnlmain9/snapshot_proposal.h"
 @@ -1265,4 +1266 @@
@@ -2607,8 +2607,8 @@ Narrow the prior reload wrapper to exactly one while statement, keeping both zer
 Individual link: 0 / 0 / 696:696. Physical linked words different: 0. Whole main binary equal: yes.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1252,0 +1253 @@
 +#include "/home/chris/.cache/mml-tmp/fnlmain9/snapshot_proposal.h"
 @@ -1265,4 +1266 @@
@@ -2630,8 +2630,8 @@ New single-statement F1 at the first post-0x124 zero store, rather than a multi-
 Individual link: 12 / 75 / 696:696. Physical linked words different: 12.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1252,0 +1253 @@
 +#include "/home/chris/.cache/mml-tmp/fnlmain9/snapshot_proposal.h"
 @@ -1265,4 +1266 @@
@@ -2654,8 +2654,8 @@ New honest six-byte primary position view, used for X/Y/Z corrections across the
 Individual link: 67 / 1259 / 1148:1136. Physical linked words different: 274.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2718,0 +2719,3 @@
 +    typedef struct { s16 x, y, z; } ContactPoint;
 +    PS1_LAYOUT(ContactPoint, 6);
@@ -2689,8 +2689,8 @@ New private overlap-safe PC snapshot shape applied to this row’s frame-spillin
 Individual link: 28 / 1003 / 560:572. Physical linked words different: 93.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -517,0 +518 @@
 +#include "/home/chris/.cache/mml-tmp/fnlmain9/snapshot_proposal.h"
 @@ -534 +534,0 @@
@@ -2711,8 +2711,8 @@ New lexical lifetime and const declaration for the actual narrow X copy, after o
 Individual link: 26 / 838 / 516:520. Physical linked words different: 103.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -9114 +9114 @@
 -    s32 x, y, h, v, x2;
 +    s32 x, y, h, v;
@@ -2737,8 +2737,8 @@ Combine the new scoped inner X with a bottom coordinate calculated after the fir
 Individual link: 49 / 1583 / 492:520. Physical linked words different: 129.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -9114 +9114 @@
 -    s32 x, y, h, v, x2;
 +    s32 x, y, h, v;
@@ -2783,8 +2783,8 @@ New admitted frame-pad study: target frame is 0xF8 versus 0xF0 with otherwise id
 Individual link: 26 / 682 / 1568:1568. Physical linked words different: 21.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4082,0 +4083 @@
 +    volatile u32 frame_pad[2]; /* private frame-pad device: target has eight extra frame bytes */
 ```
@@ -2796,8 +2796,8 @@ New carry-temp load lifetime: sample the release height before the independent x
 Individual link: 66 / 1439 / 1576:1568. Physical linked words different: 276.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4081,0 +4082 @@
 +    u16 saved_height;
 @@ -4122,0 +4124 @@
@@ -2817,8 +2817,8 @@ Combine NEW eight-byte frame allocation with prior fnlmain6 saved-contact contro
 Individual link: 18 / 587 / 1568:1568. Physical linked words different: 14.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4082,0 +4083 @@
 +    volatile u32 frame_pad[2]; /* private frame-pad device: eight missing bytes */
 @@ -4088 +4089 @@
@@ -2846,8 +2846,8 @@ After missing frame and saved contact combine, split each height calculation int
 Individual link: 13 / 177 / 1568:1568. Physical linked words different: 12.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4082,0 +4083 @@
 +    volatile u32 frame_pad[2]; /* private frame-pad device: eight missing bytes */
 @@ -4088 +4089 @@
@@ -2883,8 +2883,8 @@ New exact one-store F1 at the release height publication, combined with missing 
 Individual link: 17 / 572 / 1568:1568. Physical linked words different: 14.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4082,0 +4083 @@
 +    volatile u32 frame_pad[2]; /* private frame-pad device: eight missing bytes */
 @@ -4088 +4089 @@
@@ -2915,8 +2915,8 @@ Targeted one-call F1 at the first opaque call: target saves incoming obj,target,
 Individual link: 42 / 1128 / 1568:1568. Physical linked words different: 38.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4082,0 +4083 @@
 +    volatile u32 frame_pad[2]; /* private frame-pad device: eight missing bytes */
 @@ -4088 +4089 @@
@@ -2952,8 +2952,8 @@ Targeted one-return F1 at the release return: target holds the height sum in v0 
 Individual link: 148 / 2868 / 1588:1568. Physical linked words different: 382.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4082,0 +4083 @@
 +    volatile u32 frame_pad[2]; /* private frame-pad device: eight missing bytes */
 @@ -4088 +4089 @@
@@ -2992,8 +2992,8 @@ Narrow the release-height temporary to the exact stored halfword after the missi
 Individual link: 11 / 152 / 1568:1568. Physical linked words different: 10.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4082 +4082,2 @@
 -    s32 new_height; /* the new height halfword of the release */
 +    u16 new_height; /* the new height halfword of the release */
@@ -3031,8 +3031,8 @@ Combine the two statement boundaries only if they address the independent entry 
 Individual link: 149 / 3716 / 1588:1568. Physical linked words different: 382.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4082,0 +4083 @@
 +    volatile u32 frame_pad[2]; /* private frame-pad device: eight missing bytes */
 @@ -4088 +4089 @@
@@ -3073,8 +3073,8 @@ REJECTED diagnostic: owner was accidentally initialized from itself (P5 unset lo
 Individual link: 36 / 551 / 1564:1568. Physical linked words different: 387.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4076,0 +4077 @@
 +    u32 owner = owner;
 @@ -4082 +4083,2 @@
@@ -3120,8 +3120,8 @@ New single-if F1 boundary around the complete release-height choice, directly ta
 Individual link: 35 / 1442 / 1580:1568. Physical linked words different: 309.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4082 +4082,2 @@
 -    s32 new_height; /* the new height halfword of the release */
 +    u16 new_height; /* the new height halfword of the release */
@@ -3164,8 +3164,8 @@ Corrected explicit owner copy: the prior diagnostic accidentally initialized own
 Individual link: 11 / 181 / 1568:1568. Physical linked words different: 9.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4076,0 +4077 @@
 +    u32 owner = obj2;
 @@ -4082 +4083,2 @@
@@ -3211,8 +3211,8 @@ New signed halfword height owner on corrected explicit-owner form. The only use 
 Individual link: 11 / 181 / 1568:1568. Physical linked words different: 9.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4076,0 +4077 @@
 +    u32 owner = obj2;
 @@ -4082 +4083,2 @@
@@ -3258,8 +3258,8 @@ New combination of corrected owner, missing frame and branch-local height stores
 Individual link: 29 / 956 / 1580:1568. Physical linked words different: 273.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4076,0 +4077 @@
 +    u32 owner = obj2;
 @@ -4082 +4083,2 @@
@@ -3306,8 +3306,8 @@ New one-assignment F1 on the explicit incoming owner copy, before first call set
 Individual link: 28 / 1151 / 1568:1568. Physical linked words different: 27.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4076,0 +4077 @@
 +    u32 owner;
 @@ -4082 +4083,2 @@
@@ -3354,8 +3354,8 @@ New F1 on the real final arithmetic assignment in each release-height arm. Curre
 Individual link: 31 / 686 / 1576:1568. Physical linked words different: 261.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4076,0 +4077 @@
 +    u32 owner = obj2;
 @@ -4082 +4083,2 @@
@@ -3401,8 +3401,8 @@ Combine the two independently targeted definition boundaries (owner input and re
 Individual link: 48 / 1656 / 1576:1568. Physical linked words different: 274.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4076,0 +4077 @@
 +    u32 owner;
 @@ -4082 +4083,2 @@
@@ -3449,8 +3449,8 @@ New real array-address lifetimes before first call: name the current/previous fo
 Individual link: 12 / 381 / 1568:1568. Physical linked words different: 10.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4076,0 +4077 @@
 +    u32 owner = obj2;
 @@ -4082 +4083,3 @@
@@ -3509,8 +3509,8 @@ New branch-local address owner for the real release halfword, used for input hei
 Individual link: 36 / 966 / 1580:1568. Physical linked words different: 280.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4076,0 +4077 @@
 +    u32 owner = obj2;
 @@ -4082 +4083,2 @@
@@ -3564,8 +3564,8 @@ Combine the two distinct actual-object address lifetimes (local working vectors 
 Individual link: 37 / 1166 / 1580:1568. Physical linked words different: 280.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4076,0 +4077 @@
 +    u32 owner = obj2;
 @@ -4082 +4083,3 @@
@@ -3634,8 +3634,8 @@ New private overlap-safe PC snapshot shape applied to this row’s frame-spillin
 Individual link: 20 / 122 / 872:872. Physical linked words different: 20.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -412,0 +413 @@
 +#include "/home/chris/.cache/mml-tmp/fnlmain9/snapshot_proposal.h"
 @@ -424,5 +425,2 @@
@@ -3655,8 +3655,8 @@ Follow the 20-line private snapshot result with the full real box fields and sep
 Individual link: 37 / 240 / 872:872. Physical linked words different: 37.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -412,0 +413 @@
 +#include "/home/chris/.cache/mml-tmp/fnlmain9/snapshot_proposal.h"
 @@ -416 +417,3 @@
@@ -3701,8 +3701,8 @@ Explicit private frame-pad lever after typed records: the real loop count and pr
 Individual link: 45 / 553 / 868:872. Physical linked words different: 187.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -412,0 +413 @@
 +#include "/home/chris/.cache/mml-tmp/fnlmain9/snapshot_proposal.h"
 @@ -416 +417,3 @@
@@ -3762,8 +3762,8 @@ New use of the already-admitted signed PS1 layer-word calculation from the promo
 Individual link: 46 / 2365 / 1976:1980. Physical linked words different: 307.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4862 +4862 @@
 -            if ((D_80098A58 & 0x40000) == 0 && (D_80098A58 & (0x10000 >> r->idx)) == 0) {
 +            if ((D_80098A58 & 0x40000) == 0 && (D_80098A58 & (0x10000u >> PS1_SHIFT_COUNT(r->idx))) == 0) {
@@ -3794,8 +3794,8 @@ Combine the new valid signed-layer links with fnlmain6’s best flag publication
 Individual link: 47 / 2565 / 1976:1980. Physical linked words different: 307.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4860,3 +4860,2 @@
 -            D_80098A58 |= 1u << 31;
 -            D_80098A58 |= 0x8000000 >> (r - Moji_work);
@@ -3831,8 +3831,8 @@ New full C1 address typing for text_base and text_pos as well as pos. fnlmain6 w
 Individual link: 69 / 2518 / 928:928. Physical linked words different: 215.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6365,2 +6365,2 @@
 -    s32 text_base, text_pos;
 -    s32 pos;
@@ -3847,8 +3847,8 @@ On the new unsigned address form, spell the script offset as the left operand of
 Individual link: 70 / 2528 / 928:928. Physical linked words different: 215.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6365,2 +6365,2 @@
 -    s32 text_base, text_pos;
 -    s32 pos;
@@ -3871,8 +3871,8 @@ New outer sixteen-byte box record, unlike prior pass part-only record: named par
 Individual link: 100 / 2446 / 1616:1620. Physical linked words different: 316.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4392,0 +4393,2 @@
 +    typedef struct { u16 x0, x1, z0, z1; u32 parts; s32 count; } ContactBox;
 +    PS1_LAYOUT(ContactBox, 16);
@@ -3914,8 +3914,8 @@ New independent scratch correction loads before their three disjoint position pu
 Individual link: 69 / 1116 / 1620:1620. Physical linked words different: 83.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4472,3 +4472,6 @@
 -        SPAD16(0xC0) += SPAD16(0x106);
 -        SPAD16(0xC4) += SPAD16(0x10A);
@@ -3937,8 +3937,8 @@ New private split snapshots for both source points, sequenced so the second read
 Individual link: 15 / 90 / 1036:1036. Physical linked words different: 15.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -850,0 +851 @@
 +#include "/home/chris/.cache/mml-tmp/fnlmain9/snapshot_proposal.h"
 @@ -855 +855,0 @@
@@ -3959,8 +3959,8 @@ Follow the 15-line private snapshot result with honest 12/16/8-byte chain, box a
 Individual link: 20 / 125 / 1036:1036. Physical linked words different: 20.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -850,0 +851 @@
 +#include "/home/chris/.cache/mml-tmp/fnlmain9/snapshot_proposal.h"
 @@ -851,0 +853,6 @@
@@ -4036,8 +4036,8 @@ New initial cross-product representation: signed 64-bit multiply followed by exp
 Individual link: 87 / 4895 / 428:448. Physical linked words different: 111.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2567 +2567 @@
 -    cx = (s32)((u32)d * (u32)(x1 - x0)) / dy;
 +    cx = (s32)((long long)d * (long long)(x1 - x0)) / dy;
@@ -4053,8 +4053,8 @@ Same new multiplication lifetime with reverse subtraction instead of unary negat
 Individual link: 91 / 4660 / 428:448. Physical linked words different: 111.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2565,3 +2565,3 @@
 -        d = -d;
 -    }
@@ -4080,8 +4080,8 @@ New explicit signed countdown value for each load/test/store, instead of prior f
 Individual link: 159 / 2475 / 1132:1128. Physical linked words different: 234.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8787,0 +8788 @@
 +    s16 invulnerability, camouflage;
 @@ -8792,5 +8793,7 @@
@@ -4108,8 +4108,8 @@ New private overlap-safe PC snapshot shape applied to this row’s frame-spillin
 Individual link: 72 / 2628 / 736:764. Physical linked words different: 167.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -606,0 +607 @@
 +#include "/home/chris/.cache/mml-tmp/fnlmain9/snapshot_proposal.h"
 @@ -620,4 +621,2 @@
@@ -4209,8 +4209,8 @@ New private overlap-safe PC snapshot shape applied to this row’s frame-spillin
 Individual link: 87 / 1097 / 1120:1112. Physical linked words different: 233.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -727,0 +728 @@
 +#include "/home/chris/.cache/mml-tmp/fnlmain9/snapshot_proposal.h"
 @@ -733,4 +734,2 @@
@@ -4231,8 +4231,8 @@ New exact spill-order lever: put the cell-count pseudos before pass/moved declar
 Individual link: 119 / 2600 / 1820:1820. Physical linked words different: 345.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1546,0 +1547 @@
 +    s32 n, k;
 @@ -1549 +1549,0 @@
@@ -4246,8 +4246,8 @@ New countdown entry k=n; if(k--!=0), combined with declared spill order. Targets
 Individual link: 116 / 2385 / 1808:1820. Physical linked words different: 307.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1546,0 +1547 @@
 +    s32 n, k;
 @@ -1549 +1549,0 @@
@@ -4268,8 +4268,8 @@ Countdown-entry control without declaration reordering, separating the count rel
 Individual link: 121 / 2425 / 1808:1820. Physical linked words different: 310.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1573 +1573,2 @@
 -    if (n != 0) {
 +    k = n;
@@ -4286,8 +4286,8 @@ The new countdown/spill form with the private overlap-safe snapshot shape on bot
 Individual link: 116 / 2385 / 1808:1820. Physical linked words different: 307.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1535,0 +1536 @@
 +#include "/home/chris/.cache/mml-tmp/fnlmain9/snapshot_proposal.h"
 @@ -1546,0 +1548 @@
@@ -4569,8 +4569,8 @@ New separate signed-wide low-word products before the divide, keeping the later 
 Individual link: 138 / 5965 / 700:764. Physical linked words different: 189.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2646 +2646 @@
 -            cx = (((d * (x1 - x0)) / dy) * 0x16A1) >> 12;
 +            cx = ((((s32)((long long)d * (long long)(x1 - x0))) / dy) * 0x16A1) >> 12;
@@ -4945,8 +4945,8 @@ New narrow completion latch inferred from target halfword completion test and ex
 Individual link: 151 / 5163 / 1824:1828. Physical linked words different: 448.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7844 +7844 @@
 -    s32 ret;
 +    u16 ret;
@@ -4959,8 +4959,8 @@ New full-width loop-index lifetime: every index is bounded by ten or signed b72<
 Individual link: 215 / 10783 / 1760:1828. Physical linked words different: 421.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7843 +7843 @@
 -    u16 i;
 +    u32 i;
@@ -5096,8 +5096,8 @@ REJECTED diagnostic: producer receives an unqualified pointer to a volatile-defi
 Individual link: 270 / 8720 / 2340:2256. Physical linked words different: 550.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3392 +3392 @@
 -    Stg_hit h;
 +    volatile Stg_hit h;
@@ -5113,8 +5113,8 @@ Corrected volatile reload control: h itself retains its normal declared type for
 Individual link: 328 / 9561 / 2352:2256. Physical linked words different: 575.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3392,0 +3393 @@
 +    volatile Stg_hit *observed = &h;
 @@ -3409,2 +3410,2 @@
@@ -5486,8 +5486,8 @@ New exact low-byte type owner for both dispatch and ramp store index. Target 0x1
 Individual link: 320 / 6165 / 3132:3116. Physical linked words different: 750.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -984 +984 @@
 -    s32 type = part_type & 0xFF;
 +    u8 type = part_type;
@@ -5505,8 +5505,8 @@ Historical control only: historical 343/2170 source-comment control. Excluded fr
 Individual link: 343 / 2170 / 3112:3116. Physical linked words different: 765.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1001 +1001 @@
 -        goto store_ramp;
 +        break;
@@ -5537,8 +5537,8 @@ Historical control only: historical u8 owner control described in the source com
 Individual link: 354 / 3495 / 3116:3116. Physical linked words different: 758.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -984 +984 @@
 -    s32 type = part_type & 0xFF;
 +    u8 type = part_type;
@@ -5570,8 +5570,8 @@ NEW width on the restored historical common-tail control: u16 owner of an explic
 Individual link: 354 / 3550 / 3116:3116. Physical linked words different: 758.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -984 +984 @@
 -    s32 type = part_type & 0xFF;
 +    u16 type = part_type & 0xFF;
@@ -5603,8 +5603,8 @@ New distinct owners for the actual target roles: retain masked s32 type for the 
 Individual link: 343 / 2170 / 3112:3116. Physical linked words different: 765.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -997 +997,2 @@
 -    switch (type) {
 +    part_type = type;
@@ -5637,8 +5637,8 @@ New block-local u16 dispatch copy, retaining the full-width masked type for comm
 Individual link: 343 / 2170 / 3112:3116. Physical linked words different: 765.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -997 +997,2 @@
 -    switch (type) {
 +    { u16 dispatch_type = type;
@@ -6097,8 +6097,8 @@ New low-byte then halfword type lifetime matching entry 0x37F8-0x3800, where tar
 Individual link: 1718 / 97068 / 9084:9532. Physical linked words different: 2301.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2070 +2070 @@
 -    u32 t = type & 0xFF;
 +    u16 t = (u8)type;
@@ -6111,8 +6111,8 @@ New explicit expansion of the 27 outer slope/diagonal tail calls within this FUN
 Individual link: 2492 / 172461 / 12836:9532. Physical linked words different: 3123.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2170 +2170,30 @@
 -        return Bdc8_dwall(t, SPAD16S(0x126) + (d8 < 0 ? -d8 : d8), (dc < 0 ? -dc : dc) - SPAD16S(0x128), x0, x1, z0, z1, 1, 0, 8, 0);
 +        {
@@ -7309,8 +7309,8 @@ Expand all 170 helper sites recursively into the actual switch body, including t
 Individual link: 3810 / 281358 / 18480:9532. Physical linked words different: 4556.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2093 +2093,8 @@
 -            Bdc8_clear();
 +            {
@@ -10467,8 +10467,8 @@ New target-shaped shared terminals after fully exposing the switch: the target d
 Individual link: 2789 / 189683 / 14740:9532. Physical linked words different: 3598.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2066,0 +2067,10 @@
 +    s32 fnl_shared_step_lo;
 +    s32 fnl_shared_step_hi;
@@ -12336,8 +12336,8 @@ Individual link: 2852 / 196610 / 14876:9532. Physical linked words different: 36
 Patch base: earlier `explicit-all-helper-control-flow` form of this function (apply its patch first). Figures still compare with the original expected code.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2281,4 +2280,0 @@
 -        s32 fnl13_m1 = (1);
 -        s32 fnl13_w1 = (0);
@@ -13163,8 +13163,8 @@ Individual link: 1940 / 110714 / 11296:9532. Physical linked words different: 27
 Patch base: earlier `explicit-control-shared-terminal-labels` form of this function (apply its patch first). Figures still compare with the original expected code.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2291,4 +2290,0 @@
 -        s32 fnl13_m1 = (1);
 -        s32 fnl13_w1 = (0);

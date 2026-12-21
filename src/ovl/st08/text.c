@@ -197,7 +197,7 @@ extern s8 D_800C356C;
 extern s8 D_800C3570;
 extern s8 D_800C3571;
 
-/* Writes a mode-2 stage request into the Stg_req record at Stage_request (game_800485E4.c layout): the given stage and entry, the
+/* Writes a mode-2 stage request into the Stg_req record at Stage_request (collide_moji_hud.c layout): the given stage and entry, the
  * destination (x, y, z), angle 0, b19 = 0xA and b18 = 2. Stg_step_area_entry_requests calls it for Uptown entries 3 and 4 and for
  * stage 5 entry 0. */
 void St08_set_stage_entry_request(s8 stage, s8 entry, s16 x, s16 y, u16 z) {

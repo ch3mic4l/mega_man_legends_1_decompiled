@@ -115,8 +115,8 @@ def test_build_expected_emits_a_split_edge_and_one_assemble_edge_per_c_object():
     names = [u["name"] for u in units]  # the T8 split (game.c first, game_envelope after the 12 original game_*.c) plus the files cut out later
     assert names == ["main/game"] + [f"main/{a}" for a in (
         "motion_script", "game_states", "cd_loader", "stage_sounds", "debug_text_append", "world_draw", "actor_anim", "camera", "actor_actions",
-        "weapon_attacks", "stage_fx", "game_80047318", "game_800485E4", "game_8005ECE0", "game_8006259C", "game_80064060", "game_envelope",
-        "title_backdrop", "title_menu_draw", "load_stream", "scene_script", "debug_text_clear", "shadow", "model_tables", "model_jointed_unflagged", "actor_math", "pool_alloc", "pool_bearing", "nearobj_table", "nearobj_collide", "nearobj_slots", "fog_chase", "stage_choice_setup", "stage_record_level", "game_80063058", "game_80063BA8")]
+        "weapon_attacks", "stage_fx", "effect_scale_radial", "collide_moji_hud", "start_menu", "island_map_debug", "memcard_save", "game_envelope",
+        "title_backdrop", "title_menu_draw", "load_stream", "scene_script", "debug_text_clear", "shadow", "model_tables", "model_jointed_unflagged", "actor_math", "pool_alloc", "pool_bearing", "nearobj_table", "nearobj_collide", "nearobj_slots", "fog_chase", "stage_choice_setup", "stage_record_level", "debug_menu_items", "request_screen_fx")]
     assert units[0]["target"] == "expected/us/main/src/main/game.c.o"
     split = next(l for l in text.splitlines() if l.startswith("build expected/split/main/.splat-stamp"))
     assert "expected/split/main/asm/game.s" in split and "expected/split/main/asm/game_envelope.s" in split
@@ -142,7 +142,7 @@ def test_generated_objdiff_json_covers_every_c_object_of_the_build():
     ninja = (ROOT / "build.ninja").read_text().replace("$\n", "")
     if "build/us/ovl/st00.bin" not in ninja:
         return  # configured for a subset
-    # logo x3 (main, plus main_80011940 and main_80011A64 cut out for func_80011940's own opt), main x37 (the 13 of T8 plus the files cut out later: title_backdrop, title_menu_draw, pool_alloc, pool_bearing, nearobj_table, nearobj_collide, nearobj_slots, fog_chase, game_8005ECE0, game_8006259C, game_80063058, game_80063BA8, stage_choice_setup, stage_record_level, shadow, model_tables, model_jointed_unflagged, actor_math, debug_text_clear, world_draw, debug_text_append), and one per C file of the 44 overlays (text.c, plus text_<vram>.c per
+    # logo x3 (main, plus main_80011940 and main_80011A64 cut out for func_80011940's own opt), main x37 (the 13 of T8 plus the files cut out later: title_backdrop, title_menu_draw, pool_alloc, pool_bearing, nearobj_table, nearobj_collide, nearobj_slots, fog_chase, start_menu, island_map_debug, debug_menu_items, request_screen_fx, stage_choice_setup, stage_record_level, shadow, model_tables, model_jointed_unflagged, actor_math, debug_text_clear, world_draw, debug_text_append), and one per C file of the 44 overlays (text.c, plus text_<vram>.c per
     # jump-table translation unit: tools/gen_ovl_yaml.py, docs/rodata.md "Overlays")
     ovl_files = {}
     for u in gen.load_units():

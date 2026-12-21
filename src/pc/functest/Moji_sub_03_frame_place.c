@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `Moji_sub_03_frame_place` (src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/Moji_sub_03_frame_place.s of the matching build's
+/* Equivalence test of the FUNCTIONAL `Moji_sub_03_frame_place` (src/main/collide_moji_hud.c; asm: asm/us/main/nonmatchings/collide_moji_hud/Moji_sub_03_frame_place.s of the matching build's
  * split): the MojiDrawFn that draws a window's frame, in three states of the byte +0x7D of the text slot (Continue screen path, m7-card-t8f).
  * The expectation comes from the asm, read instruction by instruction:
  *   - the byte is loaded once at the top: 0 goes on, 2 goes to the clearing branch, anything else returns (nothing is written);

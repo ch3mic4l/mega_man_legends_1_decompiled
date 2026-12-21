@@ -46,7 +46,7 @@ Locals and parameters (the naming pass, MATCH kept, `make check` identical): `Mo
 This pass kept six address names. The later m7-mainname3 pass verified parser opcodes 0xDD and 0xD7 for two of these commands and renamed them.
 
 
-Parameters and locals (MATCH kept, `make check` identical): `func_80061A2C` / `func_80061C50` `value` -> `width` (the quad's width; the sprite tests it against 0x58 / 0x28 / 0x46). Types of the two draws: `Ft4H` / `SprtW` (a POLY_FT4 with the texture coordinates as halfwords, a SPRT with the texture word and size as words), local to `src/main/game_8005ECE0.c`.
+Parameters and locals (MATCH kept, `make check` identical): `func_80061A2C` / `func_80061C50` `value` -> `width` (the quad's width; the sprite tests it against 0x58 / 0x28 / 0x46). Types of the two draws: `Ft4H` / `SprtW` (a POLY_FT4 with the texture coordinates as halfwords, a SPRT with the texture word and size as words), local to `src/main/start_menu.c`.
 
 ### The save screen's real caller path (m7-card-t9p, 2026-10-12)
 The SUPPORT screen (main state 5) and the loading task's steps it needs on the PC. MATCHING functions are renamed; FUNCTIONAL ones carry a proposed name in their comment and
@@ -138,7 +138,7 @@ The stop behind the SUPPORT screen's "Leave" (docs/pc-card-t9.md T9v). FUNCTIONA
 `main:func_80053AA4` (MATCHING, m7-card-t9za; 156 B) keeps its name: it stops one message window (the number in the low byte of `slot`), the single-window twin of `func_80053A30` (which stops all five): if the window has the flag 0x40000 the CD side is stopped with `Cd_enqueue_2(0, 1, 0)`, then the window's halfword +0xC2 is set to 0xFF, its flags cleared, and its bit `0x08000000 >> slot` and the bits of the mask 0xBFC1FFFF cleared in `D_80098A58`. Called by the SUPPORT overlay (`Support:func_801DAB58`, steps 5 and 10 of the weapon list: `func_80053AA4(1)`, `(3)`); declared in `include/gamehelpers.h`. The meaning of the `D_80098A58` bits is not known beyond "a request is pending", so the name stays.
 
 ### The message-window (Moji) command handlers and map probes (m7-names2, 2026-10-13)
-The script engine of the message windows (`src/main/game_800485E4.c`, from `func_80053B40`) reads one opcode byte at a time: below 0x84 it is a glyph, from 0x84 on the *draw* handler (`MojiDrawFn`, run while the stretch of text is drawn) comes from the table at `0x8008AAC4 + 4 * opcode` (the table proper starts at `0x8008ACD4`) and the *command* handler (`MojiCmdFn`, run while the window parses its script) from `D_8008A91C + 4 * opcode` (the table proper starts at `0x8008AB2C`); each has 0x6A entries, opcodes 0x84..0xED (decoded from `asm/us/main/data/data.data.s`). A handler is named `Moji_cmd_XX_what` / `Moji_draw_XX_what` after the first opcode XX that uses it, or `Moji_cmd_skipN` / `Moji_draw_skipN` when it only steps the parse or draw position by N and many opcodes share it (the shared ones list their opcodes). The FUNCTIONAL and asm handlers of the tables keep their `func_` names until they are converted, then take this scheme. The names are local to what the tables and the handlers' own code show; the player-visible meaning of an opcode is left out where the code does not say.
+The script engine of the message windows (`src/main/collide_moji_hud.c`, from `func_80053B40`) reads one opcode byte at a time: below 0x84 it is a glyph, from 0x84 on the *draw* handler (`MojiDrawFn`, run while the stretch of text is drawn) comes from the table at `0x8008AAC4 + 4 * opcode` (the table proper starts at `0x8008ACD4`) and the *command* handler (`MojiCmdFn`, run while the window parses its script) from `D_8008A91C + 4 * opcode` (the table proper starts at `0x8008AB2C`); each has 0x6A entries, opcodes 0x84..0xED (decoded from `asm/us/main/data/data.data.s`). A handler is named `Moji_cmd_XX_what` / `Moji_draw_XX_what` after the first opcode XX that uses it, or `Moji_cmd_skipN` / `Moji_draw_skipN` when it only steps the parse or draw position by N and many opcodes share it (the shared ones list their opcodes). The FUNCTIONAL and asm handlers of the tables keep their `func_` names until they are converted, then take this scheme. The names are local to what the tables and the handlers' own code show; the player-visible meaning of an opcode is left out where the code does not say.
 
 
 ### The main program's pad and display start-up (m7-names2, 2026-10-13)
@@ -148,7 +148,7 @@ The script engine of the message windows (`src/main/game_800485E4.c`, from `func
 
 ### The memory-card layer and the save image (m7-names2, 2026-10-13)
 
-`src/main/game_80064060.c`. The card events are the eight handles `Card_init` opens (software class IOE, ERROR, TIMEOUT, NEW; hardware class the same); the file layer works on slot 0 or 1.
+`src/main/memcard_save.c`. The card events are the eight handles `Card_init` opens (software class IOE, ERROR, TIMEOUT, NEW; hardware class the same); the file layer works on slot 0 or 1.
 
 
 ### The LOGO executable (m7-names2, 2026-10-13)
@@ -225,7 +225,7 @@ Six functions converted to C by m7-headers7 got their comments and readable loca
 
 `st05:func_80112284` (MATCHING, m7-card-t9zc; 448 B, `text_80111F80.c`) keeps its name: what `func_80112264` (entry 0 of `D_80131398`) calls, the approach of the stage object to the object linked at +0x35C (heading turn by +0x66, a 0x20-frame countdown). Parameter `obj`. `D_80137F30` / `D_80137F38` are scratch copies of the target's 16-bit and fixed-point position; the new type `St05P16` (four words copied as one unit) is in `include/ovl/st05obj.h`.
 
-`main:func_80058740` (MATCHING, m7-card-t9zc; 72 B, `game_800485E4.c`) keeps its name: entry 195 of the message command table `D_8008AB08` (the table that holds `func_8005861C` at entry 89 and `Moji_draw_C1_call` at 176): pushes the draw position + 5 on the slot's stack (index `hBE`) and jumps by the label that `func_8005861C` stored in `sC2`. Parameter `slot`. It is Enhance Weapon's stop that the walk after the three-way call reaches; the command's game name was not read.
+`main:func_80058740` (MATCHING, m7-card-t9zc; 72 B, `collide_moji_hud.c`) keeps its name: entry 195 of the message command table `D_8008AB08` (the table that holds `func_8005861C` at entry 89 and `Moji_draw_C1_call` at 176): pushes the draw position + 5 on the slot's stack (index `hBE`) and jumps by the label that `func_8005861C` stored in `sC2`. Parameter `slot`. It is Enhance Weapon's stop that the walk after the three-way call reaches; the command's game name was not read.
 
 `st05:func_80112230` (`text_80111F80.c`; C since T9za) now reaches the companion's pool slot through `PS1_P_LOW`: a zero link (the allocation failed, the pool was full) crashed the PC build at the end of the Leave object.
 
@@ -238,7 +238,7 @@ All four are MATCHING and keep their names: no honest name says more than the ta
 
 
 ### The next START-screen and play-path stops (m7-userpath40 r1, 2026-10-15)
-Five functions of `game_800485E4.c` converted to C by m7-userpath40 got their comments, readable locals and honest names ("The naming pass" above); the opcode of each is derived from the handler tables: `D_8008A91C[cmd]` (commands, from 0x84) and `D_8008AAC4[cmd]` (draw) overlap in the data, so the opcode of a handler is the index of the table slot that holds its address (not the handler's code address): (slot − 0x8008A91C) / 4 for a command, (slot − 0x8008AAC4) / 4 for a draw handler (e.g. (0x8008AC84 − 0x8008A91C) / 4 = 0xDA). The symbol and C renames are separate commits from the conversions (the `DA` rename came right after its conversion, `bb4ca4a7`). `func_80046F38` (FUNCTIONAL, `stage_fx.c`) keeps its name: the types of the four entries of `D_8009A6C0` are not read.
+Five functions of `collide_moji_hud.c` converted to C by m7-userpath40 got their comments, readable locals and honest names ("The naming pass" above); the opcode of each is derived from the handler tables: `D_8008A91C[cmd]` (commands, from 0x84) and `D_8008AAC4[cmd]` (draw) overlap in the data, so the opcode of a handler is the index of the table slot that holds its address (not the handler's code address): (slot − 0x8008A91C) / 4 for a command, (slot − 0x8008AAC4) / 4 for a draw handler (e.g. (0x8008AC84 − 0x8008A91C) / 4 = 0xDA). The symbol and C renames are separate commits from the conversions (the `DA` rename came right after its conversion, `bb4ca4a7`). `func_80046F38` (FUNCTIONAL, `stage_fx.c`) keeps its name: the types of the four entries of `D_8009A6C0` are not read.
 
 
 ### The START-screen and play-path stops of m7-userpath41 (m7-userpath41 r1, 2026-10-15)
@@ -834,7 +834,7 @@ Six overlay functions became MATCHING and got their comment, role names for loca
 `func_80025874` (m7-mainuntried2) got its comment and readable parameter (`block`, the model block) and local comments ("The naming pass" above). **Not renamed**: it is the tile-map sibling of `func_80023E1C` (a ModelFn that walks a block's 8-byte entries through `func_80025900`), but what the entries draw on screen was not seen. `i` is the head word first and then the counter, as in the sibling (the reuse is what gives the asm's register order).
 
 ### m7-statefam1 (2026-10-28)
-Four cursor-menu steps (FUNCTIONAL in r1; three MATCHING since the -G0 cut and r2, `Dbg_menu_step_headgear` FUNCTIONAL again since r3: its only matching forms use a constant-in-a-local device) in `game_80063058.c`; their purpose was unconfirmed at the time of the conversion. Types in `include/dbgmenu.h` (`DbgMenuRec`, `DbgMenuSub`) and `include/cornerrec.h` (`CornerRec`, shared with `func_800425FC`).
+Four cursor-menu steps (FUNCTIONAL in r1; three MATCHING since the -G0 cut and r2, `Dbg_menu_step_headgear` FUNCTIONAL again since r3: its only matching forms use a constant-in-a-local device) in `debug_menu_items.c`; their purpose was unconfirmed at the time of the conversion. Types in `include/dbgmenu.h` (`DbgMenuRec`, `DbgMenuSub`) and `include/cornerrec.h` (`CornerRec`, shared with `func_800425FC`).
 
 
 ### m7-mainretry2 (2026-10-28)

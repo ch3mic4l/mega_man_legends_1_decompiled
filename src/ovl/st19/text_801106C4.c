@@ -1074,7 +1074,7 @@ extern u8 Stage_request_entry;
 
 /* Copies entry `idx` (four halfwords) of the table at St19_stage_request_rows to D_800C3560/3562/3564/356A and sets
  * D_800C356C = -1, Stage_request_stage = 0x19, Stage_request_entry = the entry index `entry`; clears D_800C356D, sets D_800C3570/3571 to 0xFF.
- * Called by the f10 state handlers (St19_step_phase_02_stage_request and siblings). The stage request layout is in game_800485E4.c. */
+ * Called by the f10 state handlers (St19_step_phase_02_stage_request and siblings). The stage request layout is in collide_moji_hud.c. */
 void St19_load_stage_request(s32 idx, s32 entry) {
     Stg3560Tab tab = St19_stage_request_rows;
     s16 *row = tab.e[idx].v;

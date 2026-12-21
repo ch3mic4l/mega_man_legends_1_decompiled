@@ -89,16 +89,16 @@ A positive gain flags a strict improvement. For tied alternatives prefer fewer c
 | main | `src/main/stage_fx.c` | `Stage_effect_pickup_test` | 296 | Pa/32u | 0 | Pa/8u | 0 | +0 | 296 / 296 |
 | main | `src/main/stage_fx.c` | `Stage_fade_step` | 1296 | Pa/32u | 324 | Pa/8u | 324 | +0 | 1296 / 1296 |
 | main | `src/main/stage_fx.c` | `StgFx_step_effect` | 592 | Pa/32u | 126 | Ea/32u | 112 | +14 | 576 / 568 |
-| main | `src/main/game_80047318.c` | `Effect_scale_start` | 848 | Pa/32u | 212 | Pa/8u | 212 | +0 | 848 / 848 |
-| main | `src/main/game_800485E4.c` | `Hud_draw_weapon_gauge` | 520 | Pa/32u | 96 | Pa/8u | 96 | +0 | 516 / 516 |
-| main | `src/main/game_800485E4.c` | `Map_part_collide` | 9532 | Pa/32u | 2348 | Pa/8u | 2348 | +0 | 9064 / 9064 |
-| main | `src/main/game_800485E4.c` | `Moji_cmd_B8_answer_list_build` | 928 | Pa/32u | 118 | Pa/8u | 118 | +0 | 920 / 920 |
-| main | `src/main/game_800485E4.c` | `Moji_cmd_CE_name_entry` | 1316 | Pa/32u | 0 | Pa/8u | 0 | +0 | 1316 / 1316 |
-| main | `src/main/game_800485E4.c` | `Moji_cmd_call_selected` | 112 | Pa/32u | 23 | Pa/8u | 23 | +0 | 120 / 120 |
-| main | `src/main/game_8005ECE0.c` | `Start_pair_digits_draw` | 236 | Pa/0u | 61 | Ca/0u | 60 | +1 | 248 / 248 |
-| main | `src/main/game_8005ECE0.c` | `Start_strip_digits_draw` | 240 | Pa/0u | 62 | Pa/8u | 62 | +0 | 252 / 252 |
-| main | `src/main/game_80063BA8.c` | `Player_step_request` | 704 | Pa/32u | 0 | Pa/16u | 0 | +0 | 704 / 704 |
-| main | `src/main/game_80064060.c` | `Score_records_init` | 396 | Pa/32u | 97 | Da/32u | 96 | +1 | 372 / 376 |
+| main | `src/main/effect_scale_radial.c` | `Effect_scale_start` | 848 | Pa/32u | 212 | Pa/8u | 212 | +0 | 848 / 848 |
+| main | `src/main/collide_moji_hud.c` | `Hud_draw_weapon_gauge` | 520 | Pa/32u | 96 | Pa/8u | 96 | +0 | 516 / 516 |
+| main | `src/main/collide_moji_hud.c` | `Map_part_collide` | 9532 | Pa/32u | 2348 | Pa/8u | 2348 | +0 | 9064 / 9064 |
+| main | `src/main/collide_moji_hud.c` | `Moji_cmd_B8_answer_list_build` | 928 | Pa/32u | 118 | Pa/8u | 118 | +0 | 920 / 920 |
+| main | `src/main/collide_moji_hud.c` | `Moji_cmd_CE_name_entry` | 1316 | Pa/32u | 0 | Pa/8u | 0 | +0 | 1316 / 1316 |
+| main | `src/main/collide_moji_hud.c` | `Moji_cmd_call_selected` | 112 | Pa/32u | 23 | Pa/8u | 23 | +0 | 120 / 120 |
+| main | `src/main/start_menu.c` | `Start_pair_digits_draw` | 236 | Pa/0u | 61 | Ca/0u | 60 | +1 | 248 / 248 |
+| main | `src/main/start_menu.c` | `Start_strip_digits_draw` | 240 | Pa/0u | 62 | Pa/8u | 62 | +0 | 252 / 252 |
+| main | `src/main/request_screen_fx.c` | `Player_step_request` | 704 | Pa/32u | 0 | Pa/16u | 0 | +0 | 704 / 704 |
+| main | `src/main/memcard_save.c` | `Score_records_init` | 396 | Pa/32u | 97 | Da/32u | 96 | +1 | 372 / 376 |
 | shl_05 | `src/ovl/shl_05/text.c` | `Shl05_initialize_shot` | 616 | Pa/0u | 0 | Pa/0s | 0 | +0 | 616 / 616 |
 | shl_09 | `src/ovl/shl_09/text.c` | `Shl09_update_attachment_matrix` | 732 | Pa/0u | 0 | Pa/0s | 0 | +0 | 732 / 732 |
 | st00 | `src/ovl/st00/text.c` | `Stg_entry_setup` | 524 | Pa/0u | 130 | Pa/0s | 130 | +0 | 524 / 524 |
@@ -194,16 +194,16 @@ Each row follows grid order. NxK means K successive scores of N. E marks a compi
 | main/stage_fx | `Stage_effect_pickup_test` | 0x14 1x14 0x28 54x14 55x14 54x28 0x14 1x14 0x28 56x14 57x14 56x28 |
 | main/stage_fx | `Stage_fade_step` | 324x56 326x56 324x56 326x56 |
 | main/stage_fx | `StgFx_step_effect` | 126x56 129x56 128x56 112x14 114x14 112x28 |
-| main/game_80047318 | `Effect_scale_start` | 212x56 213x56 212x112 |
-| main/game_800485E4 | `Hud_draw_weapon_gauge` | 96x4 119x2 96x8 98x4 120x2 98x8 96x4 119x2 96x12 119x2 96x8 109x4 132x2 109x8 110x4 132x2 110x8 109x4 132x2 109x12 132x2 109x8 96x4 119x2 96x8 98x4 120x2 98x8 96x4 119x2 96x12 119x2 96x8 107x4 131x2 107x8 108x4 131x2 108x8 107x4 131x2 107x12 131x2 107x8 |
-| main/game_800485E4 | `Map_part_collide` | 2348x56 2358x56 2349x56 2358x56 |
-| main/game_800485E4 | `Moji_cmd_B8_answer_list_build` | 118x4 239x2 118x8 126x4 239x2 126x8 118x4 239x2 118x12 239x2 118x8 233x4 239x2 233x12 239x2 233x12 239x2 233x12 239x2 233x8 184x4 238x2 184x8 185x4 238x2 185x8 184x4 238x2 184x12 238x2 184x8 234x4 241x2 234x12 241x2 234x12 241x2 234x12 241x2 234x8 |
-| main/game_800485E4 | `Moji_cmd_CE_name_entry` | 0x4 314x2 0x8 24x4 315x2 24x8 0x4 314x2 0x12 314x2 0x8 272x4 325x2 272x8 275x4 325x2 275x8 272x4 325x2 272x12 325x2 272x8 135x4 316x2 135x8 149x4 318x2 149x8 135x4 316x2 135x12 316x2 135x8 271x4 324x2 271x8 274x4 324x2 274x8 271x4 324x2 271x12 324x2 271x8 |
-| main/game_800485E4 | `Moji_cmd_call_selected` | 23x4 25x2 23x12 25x2 23x12 25x2 23x12 25x2 23x12 27x2 23x12 27x2 23x12 27x2 23x12 27x2 23x12 25x2 23x12 25x2 23x12 25x2 23x12 25x2 23x8 26x4 30x2 26x12 30x2 26x12 30x2 26x12 30x2 26x8 |
-| main/game_8005ECE0 | `Start_pair_digits_draw` | 61x56 60x56 61x56 60x56 |
-| main/game_8005ECE0 | `Start_strip_digits_draw` | 62x224 |
-| main/game_80063BA8 | `Player_step_request` | 11x6 0x8 16x6 6x8 11x6 0x8 11x6 0x8 170x6 168x8 170x6 168x8 170x6 168x8 170x6 168x8 11x6 0x8 16x6 6x8 11x6 0x8 11x6 0x8 170x6 168x8 170x6 168x8 170x6 168x8 170x6 168x8 |
-| main/game_80064060 | `Score_records_init` | 97x112 96x56 99x56 |
+| main/effect_scale_radial | `Effect_scale_start` | 212x56 213x56 212x112 |
+| main/collide_moji_hud | `Hud_draw_weapon_gauge` | 96x4 119x2 96x8 98x4 120x2 98x8 96x4 119x2 96x12 119x2 96x8 109x4 132x2 109x8 110x4 132x2 110x8 109x4 132x2 109x12 132x2 109x8 96x4 119x2 96x8 98x4 120x2 98x8 96x4 119x2 96x12 119x2 96x8 107x4 131x2 107x8 108x4 131x2 108x8 107x4 131x2 107x12 131x2 107x8 |
+| main/collide_moji_hud | `Map_part_collide` | 2348x56 2358x56 2349x56 2358x56 |
+| main/collide_moji_hud | `Moji_cmd_B8_answer_list_build` | 118x4 239x2 118x8 126x4 239x2 126x8 118x4 239x2 118x12 239x2 118x8 233x4 239x2 233x12 239x2 233x12 239x2 233x12 239x2 233x8 184x4 238x2 184x8 185x4 238x2 185x8 184x4 238x2 184x12 238x2 184x8 234x4 241x2 234x12 241x2 234x12 241x2 234x12 241x2 234x8 |
+| main/collide_moji_hud | `Moji_cmd_CE_name_entry` | 0x4 314x2 0x8 24x4 315x2 24x8 0x4 314x2 0x12 314x2 0x8 272x4 325x2 272x8 275x4 325x2 275x8 272x4 325x2 272x12 325x2 272x8 135x4 316x2 135x8 149x4 318x2 149x8 135x4 316x2 135x12 316x2 135x8 271x4 324x2 271x8 274x4 324x2 274x8 271x4 324x2 271x12 324x2 271x8 |
+| main/collide_moji_hud | `Moji_cmd_call_selected` | 23x4 25x2 23x12 25x2 23x12 25x2 23x12 25x2 23x12 27x2 23x12 27x2 23x12 27x2 23x12 27x2 23x12 25x2 23x12 25x2 23x12 25x2 23x12 25x2 23x8 26x4 30x2 26x12 30x2 26x12 30x2 26x12 30x2 26x8 |
+| main/start_menu | `Start_pair_digits_draw` | 61x56 60x56 61x56 60x56 |
+| main/start_menu | `Start_strip_digits_draw` | 62x224 |
+| main/request_screen_fx | `Player_step_request` | 11x6 0x8 16x6 6x8 11x6 0x8 11x6 0x8 170x6 168x8 170x6 168x8 170x6 168x8 170x6 168x8 11x6 0x8 16x6 6x8 11x6 0x8 11x6 0x8 170x6 168x8 170x6 168x8 170x6 168x8 170x6 168x8 |
+| main/memcard_save | `Score_records_init` | 97x112 96x56 99x56 |
 | shl_05/text | `Shl05_initialize_shot` | 0x2 5x2 0x4 134x8 11x2 16x2 11x4 144x8 |
 | shl_09/text | `Shl09_update_attachment_matrix` | 0x2 6x2 0x4 179x8 40x2 46x2 40x4 179x8 |
 | st00/text | `Stg_entry_setup` | 130x2 134x2 130x14 134x2 130x12 |
@@ -261,9 +261,9 @@ For each file try the cell shared by the most improved functions at their minima
 
 1. `src/main/game.c` — `Boot_start_title_task`: **needs a D1 / `absolute_externs` ruling (user), not a promotion try.** Pa/0u leaves 0 (down 12, 64/64 B), but the -G0 zero is the absolute addressing of `D_80098AA8/AAC/AB0` (52 B with three gp stores at the pinned -G32, 64 B at -G0): [mainfresh1](hard-m7-mainfresh1.md#L72) measured that diagnostic -G0 build and found the zero needs absolute externs at AA8/AAC/AB0, an unapproved D1 change; [fnlmain8](hard-m7-fnlmain8.md#L32) and [fnlmain10](hard-m7-fnlmain10.md#L25) keep it at "D — await ruling".
 2. `src/main/cd_loader.c` — try **Pd/8u** on `Cd_read_buffer_start` (55 left, down 1, 200/228 B). Also best for `Cd_state_read_chunks`.
-3. `src/main/game_8005ECE0.c` — try **Ca/0u** on `Start_pair_digits_draw` (60 left, down 1, 248/236 B).
+3. `src/main/start_menu.c` — try **Ca/0u** on `Start_pair_digits_draw` (60 left, down 1, 248/236 B).
 4. `src/main/game_states.c` — try **Ca/0u** on `Screen_curtain_draw` (79 left, down 3, 320/324 B).
-5. `src/main/game_80064060.c` — try **Da/32u** on `Score_records_init` (96 left, down 1, 376/396 B).
+5. `src/main/memcard_save.c` — try **Da/32u** on `Score_records_init` (96 left, down 1, 376/396 B).
 6. `src/main/stage_fx.c` — try **Ea/32u** on `StgFx_step_effect` (112 left, down 14, 568/592 B).
 7. `src/ovl/st0b/text_8010A110.c` — try **Ea/0u** on `Stg_fx_spawn_radial_burst` (116 left, down 8, 528/520 B).
 8. `src/ovl/st1e/text_80102AFC.c` — try **Ca/0u** on `Stg_scroll_sprite_list` (125 left, down 5, 512/512 B).

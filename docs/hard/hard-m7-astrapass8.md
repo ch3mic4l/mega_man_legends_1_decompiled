@@ -114,15 +114,15 @@ Trial `reverse-stage-byte`: 66 differing lines, 1096/1088 B, score 1795.
 
 ### F086 Moji_cmd_B8_answer_list_build
 
-Baseline: `diff: Moji_cmd_B8_answer_list_build (main/game_800485E4) (nonmatching): 72 differing lines (score 2533)`.
+Baseline: `diff: Moji_cmd_B8_answer_list_build (main/collide_moji_hud) (nonmatching): 72 differing lines (score 2533)`.
 
 Trial `addr1-base-base`: 72 differing lines, 928/928 B, score 2533.
 
-`.venv/bin/python tools/diff.py Moji_cmd_B8_answer_list_build --unit main/game_800485E4 --nonmatching`
+`.venv/bin/python tools/diff.py Moji_cmd_B8_answer_list_build --unit main/collide_moji_hud --nonmatching`
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6364,2 +6364,2 @@
 -    s32 text_base, text_pos;
 -    s32 pos;
@@ -132,15 +132,15 @@ Trial `addr1-base-base`: 72 differing lines, 928/928 B, score 2533.
 
 ### F084 Contact_push_out
 
-Baseline: `diff: Contact_push_out (main/game_800485E4) (nonmatching): 79 differing lines (score 1126)`.
+Baseline: `diff: Contact_push_out (main/collide_moji_hud) (nonmatching): 79 differing lines (score 1126)`.
 
 Trial `origin-record-copy-each`: 78 differing lines, 1620/1620 B, score 1126.
 
-`.venv/bin/python tools/diff.py Contact_push_out --unit main/game_800485E4 --nonmatching`
+`.venv/bin/python tools/diff.py Contact_push_out --unit main/collide_moji_hud --nonmatching`
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4412 +4412 @@
 -    *(Bytes8 *)org = *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
 +    __builtin_memcpy(org, MEMMAP_PTR(SCRATCHPAD(0xC0)), sizeof(org));
@@ -188,15 +188,15 @@ Trial `coord-fields-wrapped-assign`: 58 differing lines, 740/744 B, score 2090.
 
 ### F066 Effect_scale_start
 
-Baseline: `diff: Effect_scale_start (main/game_80047318) (nonmatching): 71 differing lines, size 868 vs 848 bytes (score 3948)`.
+Baseline: `diff: Effect_scale_start (main/effect_scale_radial) (nonmatching): 71 differing lines, size 868 vs 848 bytes (score 3948)`.
 
 Trial `snapshot-word-pair-entry-local`: 54 differing lines, 880/848 B, score 3193.
 
-`.venv/bin/python tools/diff.py Effect_scale_start --unit main/game_80047318 --nonmatching`
+`.venv/bin/python tools/diff.py Effect_scale_start --unit main/effect_scale_radial --nonmatching`
 
 ```diff
---- a/src/main/game_80047318.c
-+++ b/src/main/game_80047318.c
+--- a/src/main/effect_scale_radial.c
++++ b/src/main/effect_scale_radial.c
 @@ -60 +60 @@
 -    mode = rec[3] & 15;
 +    mode = rec[3];

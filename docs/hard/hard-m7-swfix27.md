@@ -8,7 +8,7 @@ Figures are in-place measurements unless marked otherwise. In place means the `#
 - **`Stage_request_stage` / `Stage_request_entry` are `u8` scalars** (were `s8 []`; the orchestrator's go-ahead, swfix26 question b). Every read of
   them is an `lbu`, so the type is `u8`; the stores are `sb` either way. `include/stgreq_ids.h` and st05's own declarations became
   scalars, the `[0]` uses lost the subscript and the `(u8)` / `(u8 *)` views at the reads went. **Not every declaration can be a
-  scalar:** the three `-G32` main units that use the bytes (`stage_sounds.c`, `game_80064060.c`, `game_envelope.c`) turn a scalar
+  scalar:** the three `-G32` main units that use the bytes (`stage_sounds.c`, `memcard_save.c`, `game_envelope.c`) turn a scalar
   extern `$gp`-relative, and the bytes lie outside the gp window: the link fails (`R_MIPS_GPREL16` truncated against `Stage_request_stage`).
   Those units no longer include the header and declare the bytes `u8 []` themselves, with the reason in a comment. `make check`
   byte-identical.
@@ -46,7 +46,7 @@ Figures are in-place measurements unless marked otherwise. In place means the `#
   for the fill from the spawn block, both; the locals declared in the other order; `act = 0` as a statement before the switch;
   `default: return 0`; the slot table stored from `p` (before or after `act = p`). The class 0xE0 copy folded into the shared fill is
   57 lines. The only score-0 form stays the m7-swfix26 permuter's nested `do { } while (0)`.
-- `func_800598C8` (`game_800485E4.c`, 636 B), 32 lines. Two causes, both measured in its diff: (1) the original reads
+- `func_800598C8` (`collide_moji_hud.c`, 636 B), 32 lines. Two causes, both measured in its diff: (1) the original reads
   `D_80098B2D` (a byte of the answer word, inside the gp window) with `lui`/`lbu` per access, while the unsized `[]` (needed at `-G32`)
   keeps its address in a register (`addiu a1, %lo(D_80098B2D)`); (2) the data word +0x44 lives in s3 in the original, the slot in s0
   here. (1) is the `-G` question again (a scalar is `$gp`-relative at `-G32`), a decision gate, not this lane's. Tried this task: the

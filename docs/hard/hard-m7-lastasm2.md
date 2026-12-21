@@ -2,7 +2,7 @@
 
 (`docs/hard-*.md` continue `docs/hard.md` to stay under the 512 KB cap of `tools/check_hygiene.py`.)
 
-m7-lastasm2 r1 worked only on files no other lane changed: main `camera.c`, `game_8005ECE0.c`, st03 `text_8010A5D0.c`,
+m7-lastasm2 r1 worked only on files no other lane changed: main `camera.c`, `start_menu.c`, st03 `text_8010A5D0.c`,
 `text_8010CD68.c` (the other pool files had changes on farmhits, lane3, lane4, lane6 or swfix). Every `INCLUDE_ASM` left in
 those files was already FUNCTIONAL, so the lane retried the FUNCTIONAL ones. Results below; "plain" scores are the
 `NON_MATCHING` body built as plain C (`tools/diff.py` without `--nonmatching`).
@@ -29,7 +29,7 @@ those files was already FUNCTIONAL, so the lane retried the FUNCTIONAL ones. Res
 - `Stage_choice_increment` (`camera.c`): only the negated-index form (a refused device) matches (report
   question: could it be allowed?).
 - `func_8003AD14`, `Light_fixed_models`, `func_80039E50`, `func_8003A264`, `func_80039630`, `func_80062118`, `func_80038894`
-  (`camera.c`) and `func_80060618` plus the bigger ones in `game_8005ECE0.c`: no closer allowed form in the time box.
+  (`camera.c`) and `func_80060618` plus the bigger ones in `start_menu.c`: no closer allowed form in the time box.
 - st03 `func_8010D3E4` and `func_8010D400` (`text_8010CD68.c`): the target shares one `nop` between the two functions;
   splitting it is a splat decision (report question), not a C form.
 - st03 `func_8010AFC0`, `func_8010AB8C`, `func_8010AA28` (`text_8010A5D0.c`): no closer allowed form in the time box.

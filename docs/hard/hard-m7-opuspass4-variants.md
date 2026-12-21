@@ -316,7 +316,7 @@ Measured normal-unit linked 12 differing lines; scratch seed `F137-register/dire
 Measured normal-unit linked 28 differing lines; scratch seed `F088-schedule/all-loads.c`.
 
 ```diff
---- src/main/game_800485E4.c (BASE body)
+--- src/main/collide_moji_hud.c (BASE body)
 +++ F088 near-match body
 @@ -1,7 +1,7 @@
  s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
@@ -385,7 +385,7 @@ Measured normal-unit linked 36 differing lines; scratch seed `F139-schedule/stor
 Measured normal-unit linked 34 differing lines; scratch seed `F082-f1-combinations/best-8.c`.
 
 ```diff
---- src/main/game_800485E4.c (BASE body)
+--- src/main/collide_moji_hud.c (BASE body)
 +++ F082 near-match body
 @@ -6,20 +6,19 @@
      SVECTOR fwd;

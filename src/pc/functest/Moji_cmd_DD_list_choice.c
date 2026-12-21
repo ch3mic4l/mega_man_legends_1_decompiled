@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM addresses, flag bits and expected values derived by hand from the asm. */
-/* Equivalence test of `Moji_cmd_DD_list_choice` (MATCHING since m7-swfix21; src/main/game_800485E4.c, 120 bytes, a message command (a MojiCmdFn) of the START-CROSS path, m7-userpath39). The asm is Moji_cmd_DD_list_choice.s of the
+/* Equivalence test of `Moji_cmd_DD_list_choice` (MATCHING since m7-swfix21; src/main/collide_moji_hud.c, 120 bytes, a message command (a MojiCmdFn) of the START-CROSS path, m7-userpath39). The asm is Moji_cmd_DD_list_choice.s of the
  * matching build's split. With slot = the argument, an address in the Moji_work array Moji_work (0xC4 bytes per slot):
  *
  *   - i = (slot - Moji_work) / 0xC4 (the asm: the exact division by the multiplicative inverse 0x1A1F58D1 and an arithmetic shift of 2); b72 = the byte slot +0x72, flags = the word slot +0, w6C = the word slot +0x6C;

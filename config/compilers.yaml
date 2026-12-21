@@ -93,7 +93,7 @@ units:
       # Nearobj_mask_clear reaches the near-object mask Nearobj_slot_mask by lui/lw per access, and the functions around it (Nearobj_slot_take..func_800358E8) have no $gp reference; Nearobj_pick_screen_centre and Nearobj_pick_nearest, its neighbours, do: D1 amendment 2026-10-12 (sixth), docs/compiler.md.
       src/main/nearobj_slots.c: {g: 0}
       # Start_select_main_step..Player_resume_sounds reach D_80098A58 (and the globals around it) by lui/lw per access, while Map_view_draw_cells before and Island_map_reset after use $gp: D1 amendment 2026-10-14 (seventh), docs/compiler.md.
-      src/main/game_8005ECE0.c: {g: 0}
+      src/main/start_menu.c: {g: 0}
       # Stage_choice_setup reads Stage_downtown_setup_request/5, Stage_downtown_level_tag.. and D_8015C008 by lui/lw per access, while the functions around it (Stage_choice_set before, func_8003B8B0 after) are neutral and Light_fixed_models and earlier use $gp: D1 amendment 2026-10-18 (eighth), docs/compiler.md.
       src/main/stage_choice_setup.c: {g: 0}
       # Debug_text_append (the debug-text formatter) reaches the cursor Debug_text_queue_end and the switches Debug_text_page/Debug_text_page_shown (scalars of the gp window at -G32) by lui/%lo per access, while Stage_set_cardon_forest_flutter_sound_ids before it uses $gp: D1 amendment 2026-10-25 (twelfth, user), docs/compiler.md.
@@ -107,7 +107,7 @@ units:
       # Title_draw_backdrop (the title backdrop) reads the display-buffer pointer D_80098934 by an absolute lui/lw before each of its five AddPrims, which at -G32 cc1 keeps in a saved register ([] extern) or reaches through $gp (scalar): D1 amendment 2026-10-27 (fourteenth, user), docs/compiler.md.
       src/main/title_backdrop.c: {g: 0}
       # The four cursor-menu steps of the debug menu (Dbg_menu_step_normal_weapon, Dbg_menu_step_headgear, Dbg_menu_step_pad_layout, Dbg_menu_step_size_choice) reach their scalar externs by lui per access: D1 amendment 2026-10-28 (fifteenth, user), docs/compiler.md.
-      src/main/game_80063058.c: {g: 0}
+      src/main/debug_menu_items.c: {g: 0}
       # Title_draw_lower_quads (the two-quad overlay) reads the display-buffer pointer D_80098934 by an absolute lui/lw before each of its two AddPrims, which at -G32 cc1 only reaches through $gp (scalar) or a saved register ([] extern); Title_menu_tabs_draw next to it is closer at -G0 too: D1 amendment 2026-10-28 (sixteenth, user), docs/compiler.md.
       src/main/title_menu_draw.c: {g: 0}
       # Boot_run_task (the task thread's state loop) clears its two-byte record Boot_task_state by lui/sb, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of game.c unchanged): D1 amendment 2026-11-04 (twenty-first, user approval 2026-11-03), docs/compiler.md.
@@ -130,9 +130,9 @@ units:
       # Tile_draw_by_depth (the tile queue appender) loads and stores the scalar queue count Map_tile_queue_count by its own lui/%lo per access, which a sized extern only reaches through $gp and the [] form shares one address register for: added to the same list (D1 amendment 2026-12-02, twenty-ninth, user 2026-12-02 FP8-Q2 (b)); Map_draw_tiles, Map_window_draw and Map_draw_queued_tiles use the scalar too, every neighbour byte-identical (make check), docs/compiler.md.
       src/main/world_draw.c: {absolute_externs: [Debug_text_page_shown, Debug_text_queue_end, Map_tile_queue_count]}
       # Player_post_request (the request post) stores the active byte of the request record D_800987B0 (a sized ReqRec) by its own lui/%lo, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of the file unchanged): D1 amendment 2026-11-19 (twenty-seventh, user 2026-11-19), docs/compiler.md.
-      src/main/game_80063BA8.c: {absolute_externs: [D_800987B0]}
+      src/main/request_screen_fx.c: {absolute_externs: [D_800987B0]}
       # Moji_sub_0A_frame_flash (the window-frame flash) loads the display-buffer address D_80098934 once for both reads of its last addPrim, which only the scalar extern gives (cc1 keeps a fixed scalar across the store into the primitive; the [] form reloads it or holds its address in a saved register); the scalar needs lui/%lo addressing, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of the file unchanged): D1 amendment 2026-11-27 (twenty-eighth, user 2026-11-27 mainq1 Q1 (a): the file's other readers spell it as the scalar, a per-case spelling change of four FAKEMATCH bodies accepted in config/lint_accepted.yaml; m7-mainq1, m7-mainq2), docs/compiler.md.
-      src/main/game_800485E4.c: {absolute_externs: [D_80098934]}
+      src/main/collide_moji_hud.c: {absolute_externs: [D_80098934]}
 
   # Stage (st00..st1e), arm-weapon (shl_*) and SUPPORT overlay payloads. No gp-relative data.
   overlays:

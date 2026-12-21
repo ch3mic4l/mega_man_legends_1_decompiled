@@ -29,7 +29,7 @@ Task m7-incview1 r1 (lane decomp, BASE `1d05185fa`, the merge of master). The po
 ## Census question 5 (record types and unions, with the user)
 
 1. **`D_800C1B94` as a whole-table union** (main `func_80067E6C`, 396 B). Would a `Rec16Table` union of `Rec16 rec[15]` and
-   `u32 word[60]` be allowed? It is measured byte-identical. Its users are main `game_800485E4.c`, `game_80064060.c` and st05
+   `u32 word[60]` be allowed? It is measured byte-identical. Its users are main `collide_moji_hud.c`, `memcard_save.c` and st05
    `text_8012B314.c`.
 2. **The signed `f0F` row domain** (st05 `func_8012B948`, `func_8012C344`). The honest `Rec16` reads match. They are UB only for
    `f0F` bytes outside 0..4, which the game is not shown to produce and which the functests drive. The MATCHING `func_8012BA14`

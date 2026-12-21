@@ -20,16 +20,16 @@ Historical exact forms remain useful ruling evidence even where a newer compatib
 | F057 | `main/camera:Camera_build_orbit_matrix` | 880 | R1 aliases | fnlmain8 R1; M6/P5 | Assembly-symbol alias views of three-halfword globals as complete vectors. | [hard-m7-fnlmain8.md:50](hard-m7-fnlmain8.md#L50) |
 | F059 | `main/camera:Camera_scene_step` | 2616 | R2 residue | fnlmain8 R2; P5/P10 | PS1_RESIDUE on the fourth probe-input word plus a half-pair read; the real callee reads that word. | [hard-m7-fnlmain8.md:33](hard-m7-fnlmain8.md#L33) |
 | F065 | `main/stage_fx:Stage_effect_pickup_test` | 296 | P5 | P5 | Read across Pickup_reach and the next separately declared table object. | [hard-m7-fnlmain8.md:28](hard-m7-fnlmain8.md#L28) |
-| F073 | `main/game_800485E4:Map_probe_trigger_part` | 696 | RB3 snapshot | RB3/P5; fnlmain9 proposal | Overlap-safe PC snapshot macro plus unadmitted one-iteration multi-statement reload boundary. | [hard-m7-fnlmain9.md:28](hard-m7-fnlmain9.md#L28) |
-| F077 | `main/game_800485E4:Map_wall_resolve_diagonal` | 724 | M1 | M1/P13 | Cancelled dx increment/decrement changes scheduling. | [hard-m7-fnlmain6.md:11](hard-m7-fnlmain6.md#L11) |
-| F087 | `main/game_800485E4:Moji_cmd_call_selected` | 112 | P5 call | P5/M11 incompatible callee | Scratch whole-build match changes all 53 declarations and the real void definition to s32; caller never consumes a defined return. | [hard-m7-retry22e.md:15](hard-m7-retry22e.md#L15); [hard-m7-calleetype1.md:7](hard-m7-calleetype1.md#L7) |
-| F100 | `main/game_80064060:Score_records_init` | 396 | M34 | M34; cast-word ruling | Typed a/zero fields mixed with flat u32 indices over b/c across Rec16 objects; whole-build byte identity does not admit that view. | [hard-m7-cgen1b.md:19](hard-m7-cgen1b.md#L19); [hard-m7-cgen1b.md:53](hard-m7-cgen1b.md#L53) |
+| F073 | `main/collide_moji_hud:Map_probe_trigger_part` | 696 | RB3 snapshot | RB3/P5; fnlmain9 proposal | Overlap-safe PC snapshot macro plus unadmitted one-iteration multi-statement reload boundary. | [hard-m7-fnlmain9.md:28](hard-m7-fnlmain9.md#L28) |
+| F077 | `main/collide_moji_hud:Map_wall_resolve_diagonal` | 724 | M1 | M1/P13 | Cancelled dx increment/decrement changes scheduling. | [hard-m7-fnlmain6.md:11](hard-m7-fnlmain6.md#L11) |
+| F087 | `main/collide_moji_hud:Moji_cmd_call_selected` | 112 | P5 call | P5/M11 incompatible callee | Scratch whole-build match changes all 53 declarations and the real void definition to s32; caller never consumes a defined return. | [hard-m7-retry22e.md:15](hard-m7-retry22e.md#L15); [hard-m7-calleetype1.md:7](hard-m7-calleetype1.md#L7) |
+| F100 | `main/memcard_save:Score_records_init` | 396 | M34 | M34; cast-word ruling | Typed a/zero fields mixed with flat u32 indices over b/c across Rec16 objects; whole-build byte identity does not admit that view. | [hard-m7-cgen1b.md:19](hard-m7-cgen1b.md#L19); [hard-m7-cgen1b.md:53](hard-m7-cgen1b.md#L53) |
 | F103 | `main/shadow:func_8002C8CC` | 324 | P5 | P5/M6 (object bounds/alias) | Scalar count extern permits GCC 12/13 to reorder a store across the overlapping actor halfword read. | [hard-m7-mainpromo3.md:12](hard-m7-mainpromo3.md#L12) |
 | F106 | `main/model_tables:Table_copy_row8` | 76 | D10 frame | D10; M14/M39/P3 | Refused frame-sibling form of the eight-byte row copy. | [hard-m7-fnlmain8.md:16](hard-m7-fnlmain8.md#L16) |
 | F113 | `main/model_tables:Table_lookup_entry` | 444 | M27 | M27; fnlmain8 R3 | Absolute ENTRY_NOT_FOUND_TRAP word store; addr-across-call itself is already admitted. | [hard-m7-fnlmain8.md:27](hard-m7-fnlmain8.md#L27) |
 | F114 | `main/pool_bearing:Pool_flush_pending_frees` | 328 | R1 aliases | fnlmain8 R1; M6/P5 | Scalar assembly-symbol aliases replace an owning array view. | [hard-m7-fnlmain8.md:51](hard-m7-fnlmain8.md#L51) |
 | F121 | `main/fog_chase:Actor_test_pool_room` | 244 | R1 aliases | fnlmain8 R1; P5/M6 | Typed pool alias plus four word aliases over byte counters. | [hard-m7-fnlmain8.md:53](hard-m7-fnlmain8.md#L53) |
-| F122 | `main/game_80063BA8:Player_step_request` | 704 | P5 | P5 (bound-overrun) | Unchecked request byte indexes a 16-byte hold-off table. | [hard-m7-fnlmain8.md:17](hard-m7-fnlmain8.md#L17) |
+| F122 | `main/request_screen_fx:Player_step_request` | 704 | P5 | P5 (bound-overrun) | Unchecked request byte indexes a 16-byte hold-off table. | [hard-m7-fnlmain8.md:17](hard-m7-fnlmain8.md#L17) |
 | F123 | `st00/text:Stg_entry_setup` | 524 | M27 | M27/P5 | Absolute rectangle access and hand word read bypass the real extern. | [hard-m7-fnlstage6.md:9](hard-m7-fnlstage6.md#L9) |
 | F124 | `st00/text_80106B10:Stg_interactive_object_state` | 1080 | M1 | M1/D10/M34; interactive-family devices | Historical st00 donor was MATCHING; cast word store over PL_WORK bytes and carried state temp were refused. Family cancellation is an additional blocker, not sole proof of identity. | [hard-m7-stagerule1.md:113](hard-m7-stagerule1.md#L113); [hard-m7-fakematch3.md:21](hard-m7-fakematch3.md#L21) |
 | F131 | `st00/text_80111718:Stg_scaling_object_init` | 224 | M26 | M26/M33; named retention ruling | Plain field read moved above independent stores without an intervening call. | [hard-m7-neonmatch1.md:7](hard-m7-neonmatch1.md#L7) |
@@ -144,8 +144,8 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 | F142 | `st04/text:St04_step_player_message_scene` | 0 | 548 | [hard-m7-fnlstage6.md:11](hard-m7-fnlstage6.md#L11) | Ruling hold: P5/M11/M34; ftcover3 running (fixture scope) |
 | F244 | `shl_05/text:Shl05_initialize_shot` | 0 | 616 | [hard-m7-fnlstage11.md:12](hard-m7-fnlstage11.md#L12) | Ruling hold: D3/D4/P5; No overlapping live claim found |
 | F214 | `st17/text_8010C36C:St17_init_random_drift_motion` | 0 | 668 | [hard-m7-fnlstage11.md:36](hard-m7-fnlstage11.md#L36) | Validation hold: new ordinary form needs alignment/fixtures or signed extremes; historical refused form is separate; No overlapping live claim found |
-| F073 | `main/game_800485E4:Map_probe_trigger_part` | 0 | 696 | [hard-m7-fnlmain9.md:28](hard-m7-fnlmain9.md#L28) | Ruling hold: RB3/P5; fnlmain9 proposal; No overlapping live claim found |
-| F122 | `main/game_80063BA8:Player_step_request` | 0 | 704 | [hard-m7-fnlmain8.md:17](hard-m7-fnlmain8.md#L17) | Ruling hold: P5 (bound-overrun); fnlmain10 ready (pool reservation) |
+| F073 | `main/collide_moji_hud:Map_probe_trigger_part` | 0 | 696 | [hard-m7-fnlmain9.md:28](hard-m7-fnlmain9.md#L28) | Ruling hold: RB3/P5; fnlmain9 proposal; No overlapping live claim found |
+| F122 | `main/request_screen_fx:Player_step_request` | 0 | 704 | [hard-m7-fnlmain8.md:17](hard-m7-fnlmain8.md#L17) | Ruling hold: P5 (bound-overrun); fnlmain10 ready (pool reservation) |
 | F245 | `shl_09/text:Shl09_update_attachment_matrix` | 0 | 732 | [hard-m7-fnlstage11.md:13](hard-m7-fnlstage11.md#L13) | Ruling hold: D3/D4/P5; No overlapping live claim found |
 | F057 | `main/camera:Camera_build_orbit_matrix` | 0 | 880 | [hard-m7-fnlmain8.md:50](hard-m7-fnlmain8.md#L50) | Ruling hold: fnlmain8 R1; M6/P5; fnlmain10 ready (pool reservation); cdcharge1 running (PC_HOOK sites only) |
 | F166 | `st09/text_801059D4:Stg_init_actor_with_children` | 0 | 968 | [hard-m7-fnlstage7.md:9](hard-m7-fnlstage7.md#L9) | Ruling hold: RB3/P5; packed-copy ruling; No overlapping live claim found |
@@ -161,7 +161,7 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 | F026 | `main/world_draw:Map_draw_queued_tiles` | 1 | 380 | [hard-m7-fnlmain9.md:11](hard-m7-fnlmain9.md#L11) | Fresh compatible source and semantic validation required; No overlapping live claim found |
 | F238 | `st1d/text:St1d_step_burst_then_fade` | 1 | 520 | [hard-m7-fnlstage11.md:48](hard-m7-fnlstage11.md#L48) | Ruling hold: P5/RB3; No overlapping live claim found |
 | F167 | `st09/text_801059D4:Stg_slot_hit_reaction` | 1 | 576 | [hard-m7-fnlstage7.md:17](hard-m7-fnlstage7.md#L17) | Ruling hold: RB3/P5/M11; No overlapping live claim found |
-| F077 | `main/game_800485E4:Map_wall_resolve_diagonal` | 1 | 724 | [hard-m7-fnlmain9.md:12](hard-m7-fnlmain9.md#L12) | Ruling hold: M1/P13; No overlapping live claim found |
+| F077 | `main/collide_moji_hud:Map_wall_resolve_diagonal` | 1 | 724 | [hard-m7-fnlmain9.md:12](hard-m7-fnlmain9.md#L12) | Ruling hold: M1/P13; No overlapping live claim found |
 | F171 | `st09/text_80111650:Stg_jump_toward_player_step` | 1 | 836 | [hard-m7-fnlstage7.md:18](hard-m7-fnlstage7.md#L18) | Fresh compatible source and semantic validation required; No overlapping live claim found |
 | F168 | `st09/text_8010A13C:Stg_interactive_object_state` | 1 | 1080 | [hard-m7-fnlstage7.md:47](hard-m7-fnlstage7.md#L47) | Ruling hold: M1/D10 interactive-family devices; fresh compatible source and semantic validation required; No overlapping live claim found |
 | F012 | `main/cd_loader:Memory_range_zero` | 2 | 20 | [hard-m7-fnlmain8.md:19](hard-m7-fnlmain8.md#L19) | Fresh compatible source and semantic validation required; fnlmain10 ready (pool reservation); cdcharge1 running (PC_HOOK sites only) |
@@ -174,7 +174,7 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 | F005 | `main/game_states:Stack_restore_scratchpad` | 4 | 24 | [hard-m7-fnlmain8.md:22](hard-m7-fnlmain8.md#L22) | Fresh compatible source and semantic validation required; fnlmain10 ready (pool reservation) |
 | F013 | `main/cd_loader:Memory_range_clear` | 4 | 24 | [hard-m7-fnlmain8.md:21](hard-m7-fnlmain8.md#L21) | Fresh compatible source and semantic validation required; fnlmain10 ready (pool reservation); cdcharge1 running (PC_HOOK sites only) |
 | F009 | `main/cd_loader:Stack_restore_high` | 4 | 24 | [hard-m7-fnlmain8.md:23](hard-m7-fnlmain8.md#L23) | Fresh compatible source and semantic validation required; fnlmain10 ready (pool reservation); cdcharge1 running (PC_HOOK sites only) |
-| F087 | `main/game_800485E4:Moji_cmd_call_selected` | 4 | 112 | [hard-m7-fnlmain9.md:10](hard-m7-fnlmain9.md#L10) | Ruling hold: P5/M11 incompatible callee; fresh compatible source and semantic validation required; No overlapping live claim found |
+| F087 | `main/collide_moji_hud:Moji_cmd_call_selected` | 4 | 112 | [hard-m7-fnlmain9.md:10](hard-m7-fnlmain9.md#L10) | Ruling hold: P5/M11 incompatible callee; fresh compatible source and semantic validation required; No overlapping live claim found |
 | F205 | `st13/text_80104F90:Stg_enemy_hit_step` | 4 | 384 | [hard-m7-fnlstage11.md:18](hard-m7-fnlstage11.md#L18) | Ruling hold: P5/RB3/M11; No overlapping live claim found |
 | F160 | `st06/text_80117290:St06_step_damage_and_death_fx` | 4 | 760 | [hard-m7-fnlstage6.md:24](hard-m7-fnlstage6.md#L24) | Fresh compatible source and semantic validation required; No overlapping live claim found |
 | F246 | `shl_0d/text:Shl_append_beam_segments` | 4 | 776 | [hard-m7-fnlstage11.md:20](hard-m7-fnlstage11.md#L20) | Fresh compatible source and semantic validation required; No overlapping live claim found |
@@ -277,41 +277,41 @@ The alias audit added F124/F168/F221 via their historical func_ addresses (stage
 | F063 | `main/stage_fx:Stage_fade_step` | 1296 | S | 115 | [hard-m7-fnlmain8.md:71](hard-m7-fnlmain8.md#L71) |
 | F064 | `main/stage_fx:StgFx_spray` | 764 | S | 24 | [hard-m7-fnlmain8.md:40](hard-m7-fnlmain8.md#L40) |
 | F065 | `main/stage_fx:Stage_effect_pickup_test` | 296 | R; N | 0 | [hard-m7-fnlmain8.md:28](hard-m7-fnlmain8.md#L28) |
-| F066 | `main/game_80047318:Effect_scale_start` | 848 | S | 71 | [hard-m7-fnlmain8.md:65](hard-m7-fnlmain8.md#L65) |
-| F067 | `main/game_800485E4:func_80048EA4` | 872 | S | 20 | [hard-m7-fnlmain9.md:33](hard-m7-fnlmain9.md#L33) |
-| F068 | `main/game_800485E4:Map_part_slope_height` | 3116 | S | 292 | [hard-m7-fnlmain9.md:63](hard-m7-fnlmain9.md#L63) |
-| F069 | `main/game_800485E4:Map_ground_height` | 572 | S | 28 | [hard-m7-fnlmain9.md:30](hard-m7-fnlmain9.md#L30) |
-| F070 | `main/game_800485E4:Map_probe_ceiling` | 764 | S | 72 | [hard-m7-fnlmain9.md:41](hard-m7-fnlmain9.md#L41) |
-| F071 | `main/game_800485E4:Map_wall_probe` | 1112 | S | 87 | [hard-m7-fnlmain9.md:45](hard-m7-fnlmain9.md#L45) |
-| F072 | `main/game_800485E4:func_80049C54` | 1036 | S | 15 | [hard-m7-fnlmain9.md:38](hard-m7-fnlmain9.md#L38) |
-| F073 | `main/game_800485E4:Map_probe_trigger_part` | 696 | R; N | 0 | [hard-m7-fnlmain9.md:28](hard-m7-fnlmain9.md#L28) |
-| F074 | `main/game_800485E4:Map_collide_move` | 1820 | S | 116 | [hard-m7-fnlmain9.md:46](hard-m7-fnlmain9.md#L46) |
-| F075 | `main/game_800485E4:Map_part_collide` | 9532 | S | 1707 | [hard-m7-fnlmain9.md:67](hard-m7-fnlmain9.md#L67) |
-| F076 | `main/game_800485E4:Map_edge_move` | 1136 | S | 57 | [hard-m7-fnlmain9.md:29](hard-m7-fnlmain9.md#L29) |
-| F077 | `main/game_800485E4:Map_wall_resolve_diagonal` | 724 | R; N | 1 | [hard-m7-fnlmain9.md:12](hard-m7-fnlmain9.md#L12) |
-| F078 | `main/game_800485E4:Map_clip_diamond` | 448 | S | 87 | [hard-m7-fnlmain9.md:39](hard-m7-fnlmain9.md#L39) |
-| F079 | `main/game_800485E4:Map_clip_octagon` | 764 | S | 138 | [hard-m7-fnlmain9.md:49](hard-m7-fnlmain9.md#L49) |
-| F080 | `main/game_800485E4:Map_edge_move_nearer` | 1032 | S | 22 | [hard-m7-fnlmain9.md:15](hard-m7-fnlmain9.md#L15) |
-| F081 | `main/game_800485E4:Stage_trigger_test` | 2256 | S | 204 | [hard-m7-fnlmain9.md:59](hard-m7-fnlmain9.md#L59) |
-| F082 | `main/game_800485E4:Map_trigger_lookup` | 1140 | S | 40 | [hard-m7-fnlmain9.md:24](hard-m7-fnlmain9.md#L24) |
-| F083 | `main/game_800485E4:Contact_test_object` | 1568 | S | 11 | [hard-m7-fnlmain9.md:32](hard-m7-fnlmain9.md#L32) |
-| F084 | `main/game_800485E4:Contact_push_out` | 1620 | S | 69 | [hard-m7-fnlmain9.md:36](hard-m7-fnlmain9.md#L36) |
-| F085 | `main/game_800485E4:Moji_run_windows` | 1980 | S | 46 | [hard-m7-fnlmain9.md:34](hard-m7-fnlmain9.md#L34) |
-| F086 | `main/game_800485E4:Moji_cmd_B8_answer_list_build` | 928 | S | 69 | [hard-m7-fnlmain9.md:35](hard-m7-fnlmain9.md#L35) |
-| F087 | `main/game_800485E4:Moji_cmd_call_selected` | 112 | R; N | 4 | [hard-m7-fnlmain9.md:10](hard-m7-fnlmain9.md#L10) |
-| F088 | `main/game_800485E4:Moji_cmd_CE_name_entry` | 1316 | S | 35 | [hard-m7-fnlmain9.md:25](hard-m7-fnlmain9.md#L25) |
-| F089 | `main/game_800485E4:Moji_cmd_E4_answer_swap` | 636 | S | 22 | [hard-m7-fnlmain9.md:23](hard-m7-fnlmain9.md#L23) |
-| F090 | `main/game_800485E4:Moji_cmd_E9_number_entry` | 1828 | S | 151 | [hard-m7-fnlmain9.md:54](hard-m7-fnlmain9.md#L54) |
-| F091 | `main/game_800485E4:Moji_build_window_prims` | 556 | S | 51 | [hard-m7-fnlmain9.md:27](hard-m7-fnlmain9.md#L27) |
-| F092 | `main/game_800485E4:Moji_frame_step` | 304 | S | 24 | [hard-m7-fnlmain9.md:20](hard-m7-fnlmain9.md#L20) |
-| F093 | `main/game_800485E4:Hud_step` | 1128 | S | 104 | [hard-m7-fnlmain9.md:40](hard-m7-fnlmain9.md#L40) |
-| F094 | `main/game_800485E4:Hud_draw_weapon_gauge` | 520 | S | 26 | [hard-m7-fnlmain9.md:31](hard-m7-fnlmain9.md#L31) |
-| F095 | `main/game_8005ECE0:Start_bar_draw` | 548 | S | 20 | [hard-m7-fnlmain8.md:38](hard-m7-fnlmain8.md#L38) |
-| F096 | `main/game_8005ECE0:Start_down_menu_step` | 1256 | S | 21 | [hard-m7-fnlmain8.md:43](hard-m7-fnlmain8.md#L43) |
-| F097 | `main/game_8005ECE0:Start_strip_digits_draw` | 240 | S | 60 | [hard-m7-fnlmain8.md:59](hard-m7-fnlmain8.md#L59) |
-| F098 | `main/game_8005ECE0:Start_pair_digits_draw` | 236 | S | 53 | [hard-m7-fnlmain8.md:57](hard-m7-fnlmain8.md#L57) |
-| F099 | `main/game_80064060:Fx_grid_draw` | 1040 | S | 120 | [hard-m7-fnlmain8.md:73](hard-m7-fnlmain8.md#L73) |
-| F100 | `main/game_80064060:Score_records_init` | 396 | R | 34 | [hard-m7-fnlmain8.md:69](hard-m7-fnlmain8.md#L69) |
+| F066 | `main/effect_scale_radial:Effect_scale_start` | 848 | S | 71 | [hard-m7-fnlmain8.md:65](hard-m7-fnlmain8.md#L65) |
+| F067 | `main/collide_moji_hud:func_80048EA4` | 872 | S | 20 | [hard-m7-fnlmain9.md:33](hard-m7-fnlmain9.md#L33) |
+| F068 | `main/collide_moji_hud:Map_part_slope_height` | 3116 | S | 292 | [hard-m7-fnlmain9.md:63](hard-m7-fnlmain9.md#L63) |
+| F069 | `main/collide_moji_hud:Map_ground_height` | 572 | S | 28 | [hard-m7-fnlmain9.md:30](hard-m7-fnlmain9.md#L30) |
+| F070 | `main/collide_moji_hud:Map_probe_ceiling` | 764 | S | 72 | [hard-m7-fnlmain9.md:41](hard-m7-fnlmain9.md#L41) |
+| F071 | `main/collide_moji_hud:Map_wall_probe` | 1112 | S | 87 | [hard-m7-fnlmain9.md:45](hard-m7-fnlmain9.md#L45) |
+| F072 | `main/collide_moji_hud:func_80049C54` | 1036 | S | 15 | [hard-m7-fnlmain9.md:38](hard-m7-fnlmain9.md#L38) |
+| F073 | `main/collide_moji_hud:Map_probe_trigger_part` | 696 | R; N | 0 | [hard-m7-fnlmain9.md:28](hard-m7-fnlmain9.md#L28) |
+| F074 | `main/collide_moji_hud:Map_collide_move` | 1820 | S | 116 | [hard-m7-fnlmain9.md:46](hard-m7-fnlmain9.md#L46) |
+| F075 | `main/collide_moji_hud:Map_part_collide` | 9532 | S | 1707 | [hard-m7-fnlmain9.md:67](hard-m7-fnlmain9.md#L67) |
+| F076 | `main/collide_moji_hud:Map_edge_move` | 1136 | S | 57 | [hard-m7-fnlmain9.md:29](hard-m7-fnlmain9.md#L29) |
+| F077 | `main/collide_moji_hud:Map_wall_resolve_diagonal` | 724 | R; N | 1 | [hard-m7-fnlmain9.md:12](hard-m7-fnlmain9.md#L12) |
+| F078 | `main/collide_moji_hud:Map_clip_diamond` | 448 | S | 87 | [hard-m7-fnlmain9.md:39](hard-m7-fnlmain9.md#L39) |
+| F079 | `main/collide_moji_hud:Map_clip_octagon` | 764 | S | 138 | [hard-m7-fnlmain9.md:49](hard-m7-fnlmain9.md#L49) |
+| F080 | `main/collide_moji_hud:Map_edge_move_nearer` | 1032 | S | 22 | [hard-m7-fnlmain9.md:15](hard-m7-fnlmain9.md#L15) |
+| F081 | `main/collide_moji_hud:Stage_trigger_test` | 2256 | S | 204 | [hard-m7-fnlmain9.md:59](hard-m7-fnlmain9.md#L59) |
+| F082 | `main/collide_moji_hud:Map_trigger_lookup` | 1140 | S | 40 | [hard-m7-fnlmain9.md:24](hard-m7-fnlmain9.md#L24) |
+| F083 | `main/collide_moji_hud:Contact_test_object` | 1568 | S | 11 | [hard-m7-fnlmain9.md:32](hard-m7-fnlmain9.md#L32) |
+| F084 | `main/collide_moji_hud:Contact_push_out` | 1620 | S | 69 | [hard-m7-fnlmain9.md:36](hard-m7-fnlmain9.md#L36) |
+| F085 | `main/collide_moji_hud:Moji_run_windows` | 1980 | S | 46 | [hard-m7-fnlmain9.md:34](hard-m7-fnlmain9.md#L34) |
+| F086 | `main/collide_moji_hud:Moji_cmd_B8_answer_list_build` | 928 | S | 69 | [hard-m7-fnlmain9.md:35](hard-m7-fnlmain9.md#L35) |
+| F087 | `main/collide_moji_hud:Moji_cmd_call_selected` | 112 | R; N | 4 | [hard-m7-fnlmain9.md:10](hard-m7-fnlmain9.md#L10) |
+| F088 | `main/collide_moji_hud:Moji_cmd_CE_name_entry` | 1316 | S | 35 | [hard-m7-fnlmain9.md:25](hard-m7-fnlmain9.md#L25) |
+| F089 | `main/collide_moji_hud:Moji_cmd_E4_answer_swap` | 636 | S | 22 | [hard-m7-fnlmain9.md:23](hard-m7-fnlmain9.md#L23) |
+| F090 | `main/collide_moji_hud:Moji_cmd_E9_number_entry` | 1828 | S | 151 | [hard-m7-fnlmain9.md:54](hard-m7-fnlmain9.md#L54) |
+| F091 | `main/collide_moji_hud:Moji_build_window_prims` | 556 | S | 51 | [hard-m7-fnlmain9.md:27](hard-m7-fnlmain9.md#L27) |
+| F092 | `main/collide_moji_hud:Moji_frame_step` | 304 | S | 24 | [hard-m7-fnlmain9.md:20](hard-m7-fnlmain9.md#L20) |
+| F093 | `main/collide_moji_hud:Hud_step` | 1128 | S | 104 | [hard-m7-fnlmain9.md:40](hard-m7-fnlmain9.md#L40) |
+| F094 | `main/collide_moji_hud:Hud_draw_weapon_gauge` | 520 | S | 26 | [hard-m7-fnlmain9.md:31](hard-m7-fnlmain9.md#L31) |
+| F095 | `main/start_menu:Start_bar_draw` | 548 | S | 20 | [hard-m7-fnlmain8.md:38](hard-m7-fnlmain8.md#L38) |
+| F096 | `main/start_menu:Start_down_menu_step` | 1256 | S | 21 | [hard-m7-fnlmain8.md:43](hard-m7-fnlmain8.md#L43) |
+| F097 | `main/start_menu:Start_strip_digits_draw` | 240 | S | 60 | [hard-m7-fnlmain8.md:59](hard-m7-fnlmain8.md#L59) |
+| F098 | `main/start_menu:Start_pair_digits_draw` | 236 | S | 53 | [hard-m7-fnlmain8.md:57](hard-m7-fnlmain8.md#L57) |
+| F099 | `main/memcard_save:Fx_grid_draw` | 1040 | S | 120 | [hard-m7-fnlmain8.md:73](hard-m7-fnlmain8.md#L73) |
+| F100 | `main/memcard_save:Score_records_init` | 396 | R | 34 | [hard-m7-fnlmain8.md:69](hard-m7-fnlmain8.md#L69) |
 | F101 | `main/scene_script:Camera_build_eye` | 368 | S | 63 | [hard-m7-fnlmain8.md:62](hard-m7-fnlmain8.md#L62) |
 | F102 | `main/shadow:Shadow_queue_actor_unclamped` | 312 | S | 51 | [hard-m7-fnlmain8.md:63](hard-m7-fnlmain8.md#L63) |
 | F103 | `main/shadow:func_8002C8CC` | 324 | R | 42 | [hard-m7-fnlmain8.md:60](hard-m7-fnlmain8.md#L60) |
@@ -333,7 +333,7 @@ The alias audit added F124/F168/F221 via their historical func_ addresses (stage
 | F119 | `main/nearobj_slots:Player_start_hit_effect` | 452 | S | 17 | [hard-m7-fnlmain8.md:35](hard-m7-fnlmain8.md#L35) |
 | F120 | `main/fog_chase:Actor_pools_update_distances` | 552 | S | 58 | [hard-m7-fnlmain8.md:58](hard-m7-fnlmain8.md#L58) |
 | F121 | `main/fog_chase:Actor_test_pool_room` | 244 | R; N | 0 | [hard-m7-fnlmain8.md:53](hard-m7-fnlmain8.md#L53) |
-| F122 | `main/game_80063BA8:Player_step_request` | 704 | R; N | 0 | [hard-m7-fnlmain8.md:17](hard-m7-fnlmain8.md#L17) |
+| F122 | `main/request_screen_fx:Player_step_request` | 704 | R; N | 0 | [hard-m7-fnlmain8.md:17](hard-m7-fnlmain8.md#L17) |
 | F123 | `st00/text:Stg_entry_setup` | 524 | R; N | 0 | [hard-m7-fnlstage6.md:9](hard-m7-fnlstage6.md#L9) |
 | F124 | `st00/text_80106B10:Stg_interactive_object_state` | 1080 | R | 41 | [hard-m7-fnlstage6.md:42](hard-m7-fnlstage6.md#L42) |
 | F125 | `st00/text_8010A9C8:Stg_step_sequences_ab` | 360 | S | 40 | [hard-m7-fnlstage6.md:41](hard-m7-fnlstage6.md#L41) |

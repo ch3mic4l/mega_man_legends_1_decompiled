@@ -29,7 +29,7 @@ store, the `0x24` / `0xC` copy, or both, as indexes of the `u32` array (`Camera_
 together (block-scope externs); `CAMW(0x3C) = Camera_follow_distance = 0x200`; and even a `volatile` load of `0xC`. The load always moves above
 both stores.
 
-### `func_8005B5D8` (`game_800485E4.c`): 3 differing lines (score 305), unchanged
+### `func_8005B5D8` (`collide_moji_hud.c`): 3 differing lines (score 305), unchanged
 
 The original reads `D_80098934` once for the last link. Every form with a `db` variable (a: 729; b, c: 689; d: 1544) puts the array
 address in `s5`. The form that would fit is a `D_80098934[zero]`-style index (as in `game.c`'s `Title_draw_lower_quads`), a device that is not
@@ -52,7 +52,7 @@ and `entry` sit in `s0` / `s1` swapped (13 lines, score 575). With `arg0` reused
 140 bytes. A 15-min farm permuter run (`tools/permute_farm.py`, job `makxygrf`) from the shared-variable form reached permuter score 185,
 with a source the same as the input apart from the order of three statements: no match.
 
-### `Moji_cmd_EC_swap_answers` (`game_800485E4.c`): 10 -> 4 differing lines, not applied
+### `Moji_cmd_EC_swap_answers` (`collide_moji_hud.c`): 10 -> 4 differing lines, not applied
 
 The sum `+0x71 + Moji_list_scroll` written straight into the store (`Moji_answer_marked_index = slot->b71 + Moji_list_scroll;`, no shared `old` local): 4
 lines (score 30); what is left is its registers (`v1` / `a0` where the original has `v0` / `v1`). Not changed by a casted or swapped sum,
@@ -64,12 +64,12 @@ score 0 only with the swap block inside a `do { } while (0)`: a device.
 Written as a `for` loop with `arg1++; arg0++;` at the end of the body it is 6 lines (score 38), the counter and the second pointer in
 `s2` / `s1` swapped; with `i` unsigned or `int`, `+= 1` steps, or a `while` loop the same or worse (8 to 13).
 
-### `Moji_draw_D6_text_request` (`game_800485E4.c`): 9 differing lines, unchanged
+### `Moji_draw_D6_text_request` (`collide_moji_hud.c`): 9 differing lines, unchanged
 
 Its sibling `Moji_draw_DE_list_text_request` matches only with `do { entry = 0xFF; } while (0)`. That form without the device, with the
 pointer shared as in the sibling and the `0xFF` store in each of four positions, is 17 lines.
 
-### `func_8004AC8C` (`game_800485E4.c`): 31 differing lines, unchanged
+### `func_8004AC8C` (`collide_moji_hud.c`): 31 differing lines, unchanged
 
 Its 14 absolute values written as conditional expressions: 31 lines (the same); folded into one store per field: 39; `x = x < 0 ? -x : x`:
 63.

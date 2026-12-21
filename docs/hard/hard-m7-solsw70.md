@@ -10,7 +10,7 @@ No production source, declarations, compiler settings, fixtures or names changed
 ## Measurement method
 
 The survey used `tools/diff.py FUNC --nonmatching --unit UNIT`, with the
-configured flags: main -G32 except game_80063058 at its existing -G0 cut;
+configured flags: main -G32 except debug_menu_items at its existing -G0 cut;
 all overlays -G0. `make expected` supplied missing expected objects.
 Initial sandbox compiler executions produced no assembly; successful compiler
 measurements ran outside that restriction with the same configured pipeline.

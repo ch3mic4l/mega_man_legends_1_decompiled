@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and sound ids derived by hand from the asm. */
-/* Test of the MATCHING `Player_resume_sounds` (src/main/game_8005ECE0.c), the return-to-play sound requests of states 4, 7 and 8. The expectation is read from the
+/* Test of the MATCHING `Player_resume_sounds` (src/main/start_menu.c), the return-to-play sound requests of states 4, 7 and 8. The expectation is read from the
  * original's asm (one `lw` of the word +8, masked with 0xFFFF00 and compared with 0x40300), not taken from the C:
  *
  *   - cue 0x8C: Sound_queue_command(0x8C, 0, 0) is queued exactly when the byte +9 is 3 and the byte +0xA is 4; the bytes +8 and +0xB (outside the mask) never matter.

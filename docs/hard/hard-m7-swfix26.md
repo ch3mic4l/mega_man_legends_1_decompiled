@@ -43,7 +43,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING where one 
   the four list words (`PS1_P(s32, oaw)[i] = PS1_P(s32, iaw)[i] + arg2`, `i += 3`), not committed (still FUNCTIONAL). What is left: the
   order of the record address computations (the asm computes the target record and loads its count word before it shifts `arg1` for the
   source record). Computing `src` after the counts makes it worse (40 lines, 236 B).
-- `func_8005B5D8` (`game_800485E4.c`): farm permuter job `na0dokn7` (30 min, 8 cores) was still queued on the busy farm when this was
+- `func_8005B5D8` (`collide_moji_hud.c`): farm permuter job `na0dokn7` (30 min, 8 cores) was still queued on the busy farm when this was
   written; no result.
 - Not tried: `func_800177CC` (next to hand-written asm), `Map_window_draw` (hand-written in the original), `Sound_calc_volume` (71 lines),
   `func_8002D50C` (238 lines, a big function for lane 6's size class).

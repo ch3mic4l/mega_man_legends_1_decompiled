@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Moji_start_slot_message` (src/main/game_800485E4.c): starts a message in one of the five text slots (the 0xC4-byte records at
+/* Equivalence test of the FUNCTIONAL `Moji_start_slot_message` (src/main/collide_moji_hud.c): starts a message in one of the five text slots (the 0xC4-byte records at
  * Moji_work). Group C of the card design (the card screens start their texts with it), first entered on the title's Continue. Its callee Cd_enqueue_2 is C
  * and MATCHING, so it runs for real (it appends a kind-2 record {2, file, arg8, argC} at the tail word D_800989A4 and moves the tail on by 0x10; with arg8 = 1
  * it first removes the queued kind-2/arg8-1 records past the first: the queue of a case holds none, so the scan finds only the record of an earlier call of

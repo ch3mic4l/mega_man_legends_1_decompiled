@@ -1321,7 +1321,7 @@ def test_the_counts_catch_an_input_moved_between_pairs_even_if_the_key_were_not_
 
 @needs_real_yaml
 def test_an_sdata_input_moved_to_the_data_pair_leaves_no_sdata_markers_and_ld_refuses(tmp_path):
-    # every `.sdata` row (the asm ones and, since m7-swfix25, game_80064060.c's own) moved, so no SDATA input is left
+    # every `.sdata` row (the asm ones and, since m7-swfix25, memcard_save.c's own) moved, so no SDATA input is left
     text = REAL_YAML.read_text()
     row = "      - [0x88064, sdata, sdata]"
     assert row in text

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, scratchpad offsets and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `Map_collide_move` (src/main/game_800485E4.c): the collision move of an actor. Stage rung of `build/pc/fncov/default.json`
+/* Equivalence test of the FUNCTIONAL `Map_collide_move` (src/main/collide_moji_hud.c): the collision move of an actor. Stage rung of `build/pc/fncov/default.json`
  * (the stop at pass 7339 after Contact_move_actor's callers). Its callees Map_cells_around_point, Map_tile_by_index, Map_cell_index and Map_part_collide (with its own callees) run for real;
  * the box tests of the table Map_box_tests are the real Map_clip_box behind recording wrappers (indices 0 and 1). The expectation comes from the original asm, read instruction by
  * instruction (Map_collide_move.s of the matching build's split); S is the scratchpad:

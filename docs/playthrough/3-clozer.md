@@ -412,7 +412,7 @@ position as pcplay37's cards; no flag, item or loadout is added. Only the press 
 - `seg_ch8_heal_card`, end 43466: on from `seg_clozer_air_battle_win` (27600, HP 0). **The support car's Energy Charge: HP 0 → 80**,
   then the city walk to stage 25 / area 3 with HP 80. The chain's own card, no forge: the card for lane decomp.
 
-**0x49: the generator.** Stage trigger type 0x52 (`Stage_trigger_test` → `Map_trigger_lookup`, game_800485E4.c) tests its parameter's
+**0x49: the generator.** Stage trigger type 0x52 (`Stage_trigger_test` → `Map_trigger_lookup`, collide_moji_hud.c) tests its parameter's
 low byte: zero posts ST13 MSG entry 0xC while 0x44 is clear (the console branch), nonzero posts entry 0x11 while 0x49 is clear (the
 generator branch). A grid probe over all reachable areas found two type-0x52 zones: area 2's console (parameter 0x8000, low byte 0:
 entry 0xC; x 192..320, z 320..384, y -97) and **area 8's generator** (0x8001, low byte 1: entry 0x11; x 0..128, z 768..896, y -1). Entry 0x11 sets
@@ -613,7 +613,7 @@ lines from 5280 to 5380 (step 2; peak -991, the ceiling).
 (-6144,-1,8192), yaw 3072. Its chain now visits the Junk Shop on the way and buys the Life Gauge, so the card holds HP 96 of 96
 (was 80 of 80). The shop:
 - Stock (Buy, Item): Life Gauge 500z, Energy Canteen 650z, Shield Repair 1000z, Hyper Cartridge 3000z, Chameleon Net 5000z.
-- Message windows show Zenny times ten: the number writer at game_800485E4.c:8604 adds a 0 glyph, so the card's 60 Zenny show as
+- Message windows show Zenny times ten: the number writer at collide_moji_hud.c:8604 adds a 0 glyph, so the card's 60 Zenny show as
   600z, and the price table `D_8008FD3C` holds 50 for the Life Gauge (item 0x23, `Moji_cmd_BD_apply_shop_price`: maximum +16 and a full charge)
   and 65 for the canteen (0x24). The canteen is out of reach with 60, so the Life Gauge is the buy (10 Zenny are left).
 - The way in: from stage 4's arrival (61439), a doorroute walk into area 0 door 2 and to the counter (61877). CIRCLE facing 0 opens
@@ -1219,7 +1219,7 @@ complete the exit. Stage numbers below are decimal: st0a = 10, st13 = 19.
 **Outdoor code and collision.** `src/ovl/st0a/text.c:66` selects its rectangle, spawn list and door list
 by area; the built tables contain just area 0. Its two doors are at `(3104,-1536,6400)` (stage 17)
 and `(-6704,-1536,6280)` (stage 19 / area 0). There is no second st0a area in these tables.
-`Stage_trigger_test` (`src/main/game_800485E4.c:3439`) tests collision triggers;
+`Stage_trigger_test` (`src/main/collide_moji_hud.c:3439`) tests collision triggers;
 `Map_trigger_lookup` at line 3695 probes 64 units ahead for a door, and `func_80051970` gates on the record button mask (+0x136 & +0x11E) and state;
 `func_800519E4` checks the door lock flag. `func_801004E4` (`src/ovl/st0a/text.c:110`) rebuilds door locks
 from the chapter table at `D_80114EF0`: door 1 is locked for chapters 0..7 and unlocked for 8..11.

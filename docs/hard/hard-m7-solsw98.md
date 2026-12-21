@@ -12,7 +12,7 @@ Untried means no fresh source form after scoring and history screening.
 
 `make expected` supplied the expected objects. The complete survey used
 `tools/diff.py FUNC --nonmatching`, at the source's configured settings:
-main -G32/-O2, except `game_8005ECE0.c` at its existing -G0/-O2 cut.
+main -G32/-O2, except `start_menu.c` at its existing -G0/-O2 cut.
 `game.c` retains its configured absolute extern for Boot_task_state. No setting
 was measured or changed outside that configuration.
 

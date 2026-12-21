@@ -394,8 +394,8 @@ Linked figure: 8/105, 112/112 B (unchanged).
 Linked figure: 60/2605, 1064/1064 B.
 
 ```diff
---- BASE/src/main/game_80047318.c
-+++ esf-all-ifelse/src/main/game_80047318.c
+--- BASE/src/main/effect_scale_radial.c
++++ esf-all-ifelse/src/main/effect_scale_radial.c
 @@ -12,3 +12,2 @@
      case 3:
 -        grey = 0x80;
@@ -434,8 +434,8 @@ Linked figure: 60/2605, 1064/1064 B.
 Linked figure: 60/2885, 1064/1064 B.
 
 ```diff
---- BASE/src/main/game_80047318.c
-+++ esf-all-keepinit-else/src/main/game_80047318.c
+--- BASE/src/main/effect_scale_radial.c
++++ esf-all-keepinit-else/src/main/effect_scale_radial.c
 @@ -24,2 +24,4 @@
                  grey = fx->scale - 100;
 +            else
@@ -458,8 +458,8 @@ Linked figure: 60/2885, 1064/1064 B.
 Linked figure: 72/3080, 1064/1064 B.
 
 ```diff
---- BASE/src/main/game_80047318.c
-+++ esf-c0-ifelse/src/main/game_80047318.c
+--- BASE/src/main/effect_scale_radial.c
++++ esf-c0-ifelse/src/main/effect_scale_radial.c
 @@ -12,3 +12,2 @@
      case 3:
 -        grey = 0x80;
@@ -478,8 +478,8 @@ Linked figure: 72/3080, 1064/1064 B.
 Linked figure: 72/3220, 1064/1064 B.
 
 ```diff
---- BASE/src/main/game_80047318.c
-+++ esf-c0-keepinit-else/src/main/game_80047318.c
+--- BASE/src/main/effect_scale_radial.c
++++ esf-c0-keepinit-else/src/main/effect_scale_radial.c
 @@ -24,2 +24,4 @@
                  grey = fx->scale - 100;
 +            else
@@ -492,8 +492,8 @@ Linked figure: 72/3220, 1064/1064 B.
 Linked figure: 72/3220, 1064/1064 B.
 
 ```diff
---- BASE/src/main/game_80047318.c
-+++ esf-c0-tern-keepinit/src/main/game_80047318.c
+--- BASE/src/main/effect_scale_radial.c
++++ esf-c0-tern-keepinit/src/main/effect_scale_radial.c
 @@ -22,4 +22,3 @@
              motion->speed = -10;
 -            if (fx->scale < 0x100)
@@ -507,8 +507,8 @@ Linked figure: 72/3220, 1064/1064 B.
 Linked figure: 40/1590, 1080/1064 B.
 
 ```diff
---- BASE/src/main/game_80047318.c
-+++ esf-ifelse+c26/src/main/game_80047318.c
+--- BASE/src/main/effect_scale_radial.c
++++ esf-ifelse+c26/src/main/effect_scale_radial.c
 @@ -12,3 +12,2 @@
      case 3:
 -        grey = 0x80;
@@ -565,8 +565,8 @@ Linked figure: 40/1590, 1080/1064 B.
 Linked figure: 37/1530, 1080/1064 B.
 
 ```diff
---- BASE/src/main/game_80047318.c
-+++ esf-inv+c26/src/main/game_80047318.c
+--- BASE/src/main/effect_scale_radial.c
++++ esf-inv+c26/src/main/effect_scale_radial.c
 @@ -12,3 +12,2 @@
      case 3:
 -        grey = 0x80;
@@ -631,8 +631,8 @@ Linked figure: 37/1530, 1080/1064 B.
 Linked figure: 34/1070, 1080/1064 B.
 
 ```diff
---- BASE/src/main/game_80047318.c
-+++ esf-inv-c1A+c26/src/main/game_80047318.c
+--- BASE/src/main/effect_scale_radial.c
++++ esf-inv-c1A+c26/src/main/effect_scale_radial.c
 @@ -12,3 +12,2 @@
      case 3:
 -        grey = 0x80;
@@ -695,8 +695,8 @@ Linked figure: 34/1070, 1080/1064 B.
 Linked figure: 57/2405, 1064/1064 B.
 
 ```diff
---- BASE/src/main/game_80047318.c
-+++ esf-inv/src/main/game_80047318.c
+--- BASE/src/main/effect_scale_radial.c
++++ esf-inv/src/main/effect_scale_radial.c
 @@ -12,3 +12,2 @@
      case 3:
 -        grey = 0x80;
@@ -745,8 +745,8 @@ Linked figure: 14/70 nonmatching view (i lines only), 1064/1064 B; real link MAT
 Prerequisite: `esf-pre-include` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_80047318.c
-+++ esf-tail-chain/src/main/game_80047318.c
+--- BASE/src/main/effect_scale_radial.c
++++ esf-tail-chain/src/main/effect_scale_radial.c
 @@ -6,3 +6,2 @@
      u32 colour;
 -    u32 *matrix;
@@ -834,8 +834,8 @@ Linked figure: 14/70, 1064/1064 B (with ps1ops.h).
 Prerequisite: `esf-pre-include` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_80047318.c
-+++ esf-tail-rot/src/main/game_80047318.c
+--- BASE/src/main/effect_scale_radial.c
++++ esf-tail-rot/src/main/effect_scale_radial.c
 @@ -6,3 +6,2 @@
      u32 colour;
 -    u32 *matrix;
@@ -920,8 +920,8 @@ Linked figure: 111/1155, 1072/1064 B (with ps1ops.h).
 Prerequisite: `esf-pre-include` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_80047318.c
-+++ esf-tail-seq/src/main/game_80047318.c
+--- BASE/src/main/effect_scale_radial.c
++++ esf-tail-seq/src/main/effect_scale_radial.c
 @@ -6,3 +6,2 @@
      u32 colour;
 -    u32 *matrix;
@@ -1007,8 +1007,8 @@ Linked figure: 111/1160, 1072/1064 B (with ps1ops.h).
 Prerequisite: `esf-pre-include` ([prerequisite edits](#prerequisite-edits-for-part-1)), applied before the hunks below.
 
 ```diff
---- BASE/src/main/game_80047318.c
-+++ esf-tail-seqrev/src/main/game_80047318.c
+--- BASE/src/main/effect_scale_radial.c
++++ esf-tail-seqrev/src/main/effect_scale_radial.c
 @@ -6,3 +6,2 @@
      u32 colour;
 -    u32 *matrix;
@@ -1661,8 +1661,8 @@ Linked figure: 122/4824, 592/680 B.
 Linked figure: 64/2760, 252/236 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ spd-cpl+giv/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ spd-cpl+giv/src/main/start_menu.c
 @@ -3,3 +3,2 @@
      s32 i;
 -    u32 position = xy + (u32)rightmost * 7;
@@ -1687,8 +1687,8 @@ Linked figure: 64/2760, 252/236 B.
 Linked figure: 64/2760, 252/236 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ spd-cpl+giv2/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ spd-cpl+giv2/src/main/start_menu.c
 @@ -3,3 +3,2 @@
      s32 i;
 -    u32 position = xy + (u32)rightmost * 7;
@@ -1713,8 +1713,8 @@ Linked figure: 64/2760, 252/236 B.
 Linked figure: 66/3645, 252/236 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ spd-cpl/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ spd-cpl/src/main/start_menu.c
 @@ -8,4 +8,3 @@
              u32 *packet = PS1_P(u32, prim);
 -            catPrim(packet, packet + 5);
@@ -1728,8 +1728,8 @@ Linked figure: 66/3645, 252/236 B.
 Linked figure: 67/4400, 248/236 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ spd-flags-locals/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ spd-flags-locals/src/main/start_menu.c
 @@ -3,11 +3,11 @@
      s32 i;
 -    u32 position = xy + (u32)rightmost * 7;
@@ -1758,8 +1758,8 @@ Linked figure: 67/4400, 248/236 B.
 Linked figure: 55/3470, 248/236 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ spd-giv/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ spd-giv/src/main/start_menu.c
 @@ -3,3 +3,2 @@
      s32 i;
 -    u32 position = xy + (u32)rightmost * 7;
@@ -1780,8 +1780,8 @@ Linked figure: 55/3470, 248/236 B.
 Linked figure: 64/2760, 252/236 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ spd-guard-do/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ spd-guard-do/src/main/start_menu.c
 @@ -3,17 +3,18 @@
      s32 i;
 -    u32 position = xy + (u32)rightmost * 7;
@@ -1823,8 +1823,8 @@ Linked figure: 64/2760, 252/236 B.
 Linked figure: 64/2760, 252/236 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ spd-pkt-outer/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ spd-pkt-outer/src/main/start_menu.c
 @@ -3,3 +3,3 @@
      s32 i;
 -    u32 position = xy + (u32)rightmost * 7;
@@ -1852,8 +1852,8 @@ Linked figure: 64/2760, 252/236 B.
 Linked figure: 65/3355, 252/236 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ spd-prim-copy/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ spd-prim-copy/src/main/start_menu.c
 @@ -1,5 +1,5 @@
 -u32 Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
 +u32 Start_pair_digits_draw(u32 prim_in, u32 xy, s32 value, s32 flags) {
@@ -1882,8 +1882,8 @@ Linked figure: 65/3355, 252/236 B.
 Linked figure: 65/3355, 252/236 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ spd-vcopy-u/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ spd-vcopy-u/src/main/start_menu.c
 @@ -3,11 +3,11 @@
      s32 i;
 -    u32 position = xy + (u32)rightmost * 7;
@@ -1915,8 +1915,8 @@ Linked figure: 65/3355, 252/236 B.
 Linked figure: 65/3355, 252/236 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ spd-vcopy/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ spd-vcopy/src/main/start_menu.c
 @@ -3,11 +3,10 @@
      s32 i;
 -    u32 position = xy + (u32)rightmost * 7;
@@ -1947,8 +1947,8 @@ Linked figure: 65/3355, 252/236 B.
 Linked figure: 64/2760, 252/236 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ spd-while/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ spd-while/src/main/start_menu.c
 @@ -3,4 +3,4 @@
      s32 i;
 -    u32 position = xy + (u32)rightmost * 7;
@@ -2803,8 +2803,8 @@ Linked figure: 74/2566, 1012/1028 B.
 Linked figure: 36/805, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-a12first/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-a12first/src/main/memcard_save.c
 @@ -1,7 +1,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -2856,8 +2856,8 @@ Linked figure: 36/805, 396/396 B.
 Linked figure: 34/605, 396/396 B (best; only the [12+i].b store's address form differs).
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-asg-after-a/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-asg-after-a/src/main/memcard_save.c
 @@ -1,7 +1,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -2909,8 +2909,8 @@ Linked figure: 34/605, 396/396 B (best; only the [12+i].b store's address form d
 Linked figure: 35/800, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-ipost/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-ipost/src/main/memcard_save.c
 @@ -1,7 +1,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -2966,8 +2966,8 @@ Linked figure: 35/800, 396/396 B.
 Linked figure: 91/3580, 388/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-nat/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-nat/src/main/memcard_save.c
 @@ -1,7 +1,3 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -3012,8 +3012,8 @@ Linked figure: 91/3580, 388/396 B.
 Linked figure: 41/875, 388/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-pb12/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-pb12/src/main/memcard_save.c
 @@ -1,7 +1,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -3065,8 +3065,8 @@ Linked figure: 41/875, 388/396 B.
 Linked figure: 70/2120, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-plain12/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-plain12/src/main/memcard_save.c
 @@ -1,7 +1,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -3117,8 +3117,8 @@ Linked figure: 70/2120, 396/396 B.
 Linked figure: 35/800, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-plain4/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-plain4/src/main/memcard_save.c
 @@ -1,7 +1,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -3170,8 +3170,8 @@ Linked figure: 35/800, 396/396 B.
 Linked figure: 41/1625, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-plain8/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-plain8/src/main/memcard_save.c
 @@ -1,7 +1,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -3223,8 +3223,8 @@ Linked figure: 41/1625, 396/396 B.
 Linked figure: 51/1335, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-qc-first/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-qc-first/src/main/memcard_save.c
 @@ -1,7 +1,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -3276,8 +3276,8 @@ Linked figure: 51/1335, 396/396 B.
 Linked figure: 51/1165, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-rec-qb/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-rec-qb/src/main/memcard_save.c
 @@ -1,7 +1,5 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -3331,8 +3331,8 @@ Linked figure: 51/1165, 396/396 B.
 Linked figure: 51/965, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-recb-qb/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-recb-qb/src/main/memcard_save.c
 @@ -1,7 +1,5 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -3386,8 +3386,8 @@ Linked figure: 51/965, 396/396 B.
 Linked figure: 75/2940, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-natsep/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-natsep/src/main/memcard_save.c
 @@ -1,7 +1,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -3439,8 +3439,8 @@ Linked figure: 75/2940, 396/396 B.
 Linked figure: 49/1665, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep/src/main/memcard_save.c
 @@ -1,7 +1,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -3493,8 +3493,8 @@ Linked figure: 49/1665, 396/396 B.
 Linked figure: 77/2395, 392/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-tgt/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-tgt/src/main/memcard_save.c
 @@ -1,7 +1,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -3543,8 +3543,8 @@ Linked figure: 77/2395, 392/396 B.
 Linked figure: 92/3385, 388/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-tgt-i3/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-tgt-i3/src/main/memcard_save.c
 @@ -1,7 +1,3 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -3590,8 +3590,8 @@ Linked figure: 92/3385, 388/396 B.
 Linked figure: 92/3385, 388/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-tgt/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-tgt/src/main/memcard_save.c
 @@ -1,7 +1,3 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -3637,8 +3637,8 @@ Linked figure: 92/3385, 388/396 B.
 Linked figure: 86/2685, 384/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-w-tgt/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-w-tgt/src/main/memcard_save.c
 @@ -1,7 +1,3 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -3685,8 +3685,8 @@ Linked figure: 86/2685, 384/396 B.
 Linked figure: 35/800, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-z12first/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-z12first/src/main/memcard_save.c
 @@ -1,7 +1,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -3742,8 +3742,8 @@ Linked figure: 35/800, 396/396 B.
 Linked figure: 64/2760, 256/240 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ ssd-cpl/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ ssd-cpl/src/main/start_menu.c
 @@ -9,4 +9,3 @@
          if (!((i != n || (flags & 0x200)) && value == 0 && (flags & 0x100))) {
 -            catPrim(prim_ptr, prim_ptr + 5);
@@ -3917,11 +3917,11 @@ is the one commit 95387a62ac committed.
  /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_test_pool_room.c (pc_functest). Not matched: the nearest build (14 differing lines of 61, 240 against 244
 ```
 
-**`esf-pre-include`** (src/main/game_80047318.c; used by esf-tail-chain, esf-tail-rot, esf-tail-seq, esf-tail-seqrev):
+**`esf-pre-include`** (src/main/effect_scale_radial.c; used by esf-tail-chain, esf-tail-rot, esf-tail-seq, esf-tail-seqrev):
 
 ```diff
---- BASE/src/main/game_80047318.c
-+++ esf-pre-include/src/main/game_80047318.c
+--- BASE/src/main/effect_scale_radial.c
++++ esf-pre-include/src/main/effect_scale_radial.c
 @@ -2,5 +2,6 @@
  #include "nearobj.h"
  #include "psyq/libgte.h"
@@ -5463,8 +5463,8 @@ Parked constants (admitted parked-const) for the tpage 0xC and the CLUT 0x3E83: 
 Linked figure: 20/900, 548/548 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sbd-s32-tc-top/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sbd-s32-tc-top/src/main/start_menu.c
 @@ -1505,2 +1505,4 @@
      Ft4H *prim = PS1_P(Ft4H, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
 +    s32 tpage = 0xC;
@@ -5491,8 +5491,8 @@ Linked figure: 20/900, 548/548 B.
 Linked figure: 20/900, 548/548 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sbd-s32-ct-top/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sbd-s32-ct-top/src/main/start_menu.c
 @@ -1505,2 +1505,4 @@
      Ft4H *prim = PS1_P(Ft4H, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
 +    s32 clut = 0x3E83;
@@ -5519,8 +5519,8 @@ Linked figure: 20/900, 548/548 B.
 Linked figure: 20/900, 548/548 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sbd-u16-tc-top/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sbd-u16-tc-top/src/main/start_menu.c
 @@ -1505,2 +1505,4 @@
      Ft4H *prim = PS1_P(Ft4H, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
 +    u16 tpage = 0xC;
@@ -5547,8 +5547,8 @@ Linked figure: 20/900, 548/548 B.
 Linked figure: 20/900, 548/548 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sbd-u16-ct-top/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sbd-u16-ct-top/src/main/start_menu.c
 @@ -1505,2 +1505,4 @@
      Ft4H *prim = PS1_P(Ft4H, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
 +    u16 clut = 0x3E83;
@@ -5575,8 +5575,8 @@ Linked figure: 20/900, 548/548 B.
 Linked figure: 20/900, 548/548 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sbd-s16-tc-top/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sbd-s16-tc-top/src/main/start_menu.c
 @@ -1505,2 +1505,4 @@
      Ft4H *prim = PS1_P(Ft4H, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
 +    s16 tpage = 0xC;
@@ -5603,8 +5603,8 @@ Linked figure: 20/900, 548/548 B.
 Linked figure: 20/900, 548/548 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sbd-s16-ct-top/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sbd-s16-ct-top/src/main/start_menu.c
 @@ -1505,2 +1505,4 @@
      Ft4H *prim = PS1_P(Ft4H, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
 +    s16 clut = 0x3E83;
@@ -5631,8 +5631,8 @@ Linked figure: 20/900, 548/548 B.
 Linked figure: 20/900, 548/548 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sbd-u32-tc-top/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sbd-u32-tc-top/src/main/start_menu.c
 @@ -1505,2 +1505,4 @@
      Ft4H *prim = PS1_P(Ft4H, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
 +    u32 tpage = 0xC;
@@ -5659,8 +5659,8 @@ Linked figure: 20/900, 548/548 B.
 Linked figure: 20/900, 548/548 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sbd-u32-ct-top/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sbd-u32-ct-top/src/main/start_menu.c
 @@ -1505,2 +1505,4 @@
      Ft4H *prim = PS1_P(Ft4H, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
 +    u32 clut = 0x3E83;
@@ -5687,8 +5687,8 @@ Linked figure: 20/900, 548/548 B.
 Linked figure: 20/900, 548/548 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sbd-s32-tc-after-ot/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sbd-s32-tc-after-ot/src/main/start_menu.c
 @@ -1510,2 +1510,4 @@
      DispBuf *ot;
 +    s32 tpage = 0xC;
@@ -5715,8 +5715,8 @@ Linked figure: 20/900, 548/548 B.
 Linked figure: 20/900, 548/548 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sbd-s32-ct-after-ot/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sbd-s32-ct-after-ot/src/main/start_menu.c
 @@ -1510,2 +1510,4 @@
      DispBuf *ot;
 +    s32 clut = 0x3E83;
@@ -6306,8 +6306,8 @@ Linked figure: 23/1037, 188/192 B.
 Linked figure: 28/240, 1252/1256 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sdm-copy-u8/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sdm-copy-u8/src/main/start_menu.c
 @@ -929,6 +929,7 @@
              u8 choice = D_80098B2D;
 +            u8 pos = choice;
@@ -6325,8 +6325,8 @@ Linked figure: 28/240, 1252/1256 B.
 Linked figure: 28/240, 1252/1256 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sdm-copy-u8-assigned/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sdm-copy-u8-assigned/src/main/start_menu.c
 @@ -929,6 +929,8 @@
              u8 choice = D_80098B2D;
 -
@@ -6346,8 +6346,8 @@ Linked figure: 28/240, 1252/1256 B.
 Linked figure: 22/318, 1256/1256 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sdm-u8-choice-u16-pos/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sdm-u8-choice-u16-pos/src/main/start_menu.c
 @@ -929,6 +929,7 @@
              u8 choice = D_80098B2D;
 +            u16 pos = choice;
@@ -6365,8 +6365,8 @@ Linked figure: 22/318, 1256/1256 B.
 Linked figure: 22/318, 1256/1256 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sdm-u8-choice-u32-pos/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sdm-u8-choice-u32-pos/src/main/start_menu.c
 @@ -929,6 +929,7 @@
              u8 choice = D_80098B2D;
 +            u32 pos = choice;
@@ -6384,8 +6384,8 @@ Linked figure: 22/318, 1256/1256 B.
 Linked figure: 22/318, 1256/1256 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sdm-u8-choice-s32-pos/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sdm-u8-choice-s32-pos/src/main/start_menu.c
 @@ -929,6 +929,7 @@
              u8 choice = D_80098B2D;
 +            s32 pos = choice;
@@ -6403,8 +6403,8 @@ Linked figure: 22/318, 1256/1256 B.
 Linked figure: 21/118, 1256/1256 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sdm-s32-choice-u16-pos/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sdm-s32-choice-u16-pos/src/main/start_menu.c
 @@ -928,7 +928,8 @@
          {
 -            u8 choice = D_80098B2D;
@@ -6424,8 +6424,8 @@ Linked figure: 21/118, 1256/1256 B.
 Linked figure: 21/118, 1256/1256 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sdm-u32-choice-u16-pos/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sdm-u32-choice-u16-pos/src/main/start_menu.c
 @@ -928,7 +928,8 @@
          {
 -            u8 choice = D_80098B2D;
@@ -6445,8 +6445,8 @@ Linked figure: 21/118, 1256/1256 B.
 Linked figure: 21/118, 1256/1256 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sdm-s32u16+list_pos-s32/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sdm-s32u16+list_pos-s32/src/main/start_menu.c
 @@ -848,3 +848,3 @@
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
@@ -6471,8 +6471,8 @@ Linked figure: 21/118, 1256/1256 B.
 Linked figure: 67/746, 1264/1256 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sdm-s32u16+list_pos-u16/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sdm-s32u16+list_pos-u16/src/main/start_menu.c
 @@ -848,3 +848,3 @@
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
@@ -6497,8 +6497,8 @@ Linked figure: 67/746, 1264/1256 B.
 Linked figure: 67/746, 1264/1256 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sdm-s32u16+list_pos-u8/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sdm-s32u16+list_pos-u8/src/main/start_menu.c
 @@ -848,3 +848,3 @@
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
@@ -6523,8 +6523,8 @@ Linked figure: 67/746, 1264/1256 B.
 Linked figure: 67/746, 1264/1256 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sdm-s32u16+list_pos-s16/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sdm-s32u16+list_pos-s16/src/main/start_menu.c
 @@ -848,3 +848,3 @@
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
@@ -6549,8 +6549,8 @@ Linked figure: 67/746, 1264/1256 B.
 Linked figure: 21/118, 1256/1256 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sdm-s32u16+order-pl-first/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sdm-s32u16+order-pl-first/src/main/start_menu.c
 @@ -848,4 +848,4 @@
  s32 Start_down_menu_step(u32 *state_word) {
 +    PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -6576,8 +6576,8 @@ Linked figure: 21/118, 1256/1256 B.
 Linked figure: 21/118, 1256/1256 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sdm-s32u16+order-pad-first/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sdm-s32u16+order-pad-first/src/main/start_menu.c
 @@ -848,5 +848,5 @@
  s32 Start_down_menu_step(u32 *state_word) {
 +    u16 pad = D_800C0C2A[0];
@@ -6604,8 +6604,8 @@ Linked figure: 21/118, 1256/1256 B.
 Linked figure: 21/118, 1256/1256 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sdm-s32u16+order-flags-first/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sdm-s32u16+order-flags-first/src/main/start_menu.c
 @@ -848,2 +848,3 @@
  s32 Start_down_menu_step(u32 *state_word) {
 +    s32 flags;
@@ -6633,8 +6633,8 @@ Linked figure: 21/118, 1256/1256 B.
 Linked figure: 21/118, 1256/1256 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sdm-s32u16+order-list_pos-after-pad/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sdm-s32u16+order-list_pos-after-pad/src/main/start_menu.c
 @@ -848,5 +848,5 @@
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
@@ -6661,8 +6661,8 @@ Linked figure: 21/118, 1256/1256 B.
 Linked figure: 21/118, 1256/1256 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sdm-s32u16+order-list_pos-last/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sdm-s32u16+order-list_pos-last/src/main/start_menu.c
 @@ -848,3 +848,2 @@
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
@@ -6690,8 +6690,8 @@ Linked figure: 21/118, 1256/1256 B.
 Linked figure: 21/118, 1256/1256 B.
 
 ```diff
---- BASE/src/main/game_8005ECE0.c
-+++ sdm-s32u16+order-reversed/src/main/game_8005ECE0.c
+--- BASE/src/main/start_menu.c
++++ sdm-s32u16+order-reversed/src/main/start_menu.c
 @@ -848,6 +848,6 @@
  s32 Start_down_menu_step(u32 *state_word) {
 +    s32 flags;
@@ -10410,8 +10410,8 @@ The tool finding: the promoted FAKEMATCH body (plain build) with `#include "ps1o
 Linked figure: 145/4437, 1176/1064 B.
 
 ```diff
---- BASE/src/main/game_80047318.c
-+++ esf-promoted-without-ps1ops-include/src/main/game_80047318.c
+--- BASE/src/main/effect_scale_radial.c
++++ esf-promoted-without-ps1ops-include/src/main/effect_scale_radial.c
 @@ -4,3 +4,2 @@
  #include "ps1ptr.h"
 -#include "ps1ops.h"
@@ -10617,8 +10617,8 @@ The 24 orders of the four loop-2 pointer stores on the typed field-pointer form 
 Linked figure: 49/1665, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -10667,8 +10667,8 @@ Linked figure: 49/1665, 396/396 B.
 Linked figure: 50/1675, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-bcCB/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-bcCB/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -10717,8 +10717,8 @@ Linked figure: 50/1675, 396/396 B.
 Linked figure: 50/1665, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-bBcC/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-bBcC/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -10767,8 +10767,8 @@ Linked figure: 50/1665, 396/396 B.
 Linked figure: 51/1680, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-bBCc/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-bBCc/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -10817,8 +10817,8 @@ Linked figure: 51/1680, 396/396 B.
 Linked figure: 51/1675, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-bCcB/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-bCcB/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -10867,8 +10867,8 @@ Linked figure: 51/1675, 396/396 B.
 Linked figure: 51/1680, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-bCBc/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-bCBc/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -10917,8 +10917,8 @@ Linked figure: 51/1680, 396/396 B.
 Linked figure: 50/1685, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-cbBC/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-cbBC/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -10967,8 +10967,8 @@ Linked figure: 50/1685, 396/396 B.
 Linked figure: 50/1690, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-cbCB/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-cbCB/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -11017,8 +11017,8 @@ Linked figure: 50/1690, 396/396 B.
 Linked figure: 49/1845, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-cBbC/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-cBbC/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -11067,8 +11067,8 @@ Linked figure: 49/1845, 396/396 B.
 Linked figure: 52/2085, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-cBCb/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-cBCb/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -11117,8 +11117,8 @@ Linked figure: 52/2085, 396/396 B.
 Linked figure: 49/1850, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-cCbB/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-cCbB/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -11167,8 +11167,8 @@ Linked figure: 49/1850, 396/396 B.
 Linked figure: 52/2085, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-cCBb/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-cCBb/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -11217,8 +11217,8 @@ Linked figure: 52/2085, 396/396 B.
 Linked figure: 50/1680, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-BbcC/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-BbcC/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -11267,8 +11267,8 @@ Linked figure: 50/1680, 396/396 B.
 Linked figure: 50/1690, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-BbCc/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-BbCc/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -11317,8 +11317,8 @@ Linked figure: 50/1690, 396/396 B.
 Linked figure: 49/1840, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-BcbC/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-BcbC/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -11367,8 +11367,8 @@ Linked figure: 49/1840, 396/396 B.
 Linked figure: 52/2085, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-BcCb/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-BcCb/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -11417,8 +11417,8 @@ Linked figure: 52/2085, 396/396 B.
 Linked figure: 48/1845, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-BCbc/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-BCbc/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -11467,8 +11467,8 @@ Linked figure: 48/1845, 396/396 B.
 Linked figure: 51/2075, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-BCcb/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-BCcb/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -11517,8 +11517,8 @@ Linked figure: 51/2075, 396/396 B.
 Linked figure: 50/1685, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-CbcB/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-CbcB/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -11567,8 +11567,8 @@ Linked figure: 50/1685, 396/396 B.
 Linked figure: 50/1690, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-CbBc/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-CbBc/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -11617,8 +11617,8 @@ Linked figure: 50/1690, 396/396 B.
 Linked figure: 49/1845, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-CcbB/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-CcbB/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -11667,8 +11667,8 @@ Linked figure: 49/1845, 396/396 B.
 Linked figure: 52/2085, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-CcBb/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-CcBb/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -11717,8 +11717,8 @@ Linked figure: 52/2085, 396/396 B.
 Linked figure: 49/1850, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-CBbc/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-CBbc/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
@@ -11767,8 +11767,8 @@ Linked figure: 49/1850, 396/396 B.
 Linked figure: 52/2080, 396/396 B.
 
 ```diff
---- BASE/src/main/game_80064060.c
-+++ sri-sep-sep-order-CBcb/src/main/game_80064060.c
+--- BASE/src/main/memcard_save.c
++++ sri-sep-sep-order-CBcb/src/main/memcard_save.c
 @@ -1713,7 +1713,4 @@
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;

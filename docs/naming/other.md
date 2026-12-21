@@ -130,7 +130,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
-| `Func62C6C_Rec` -> `ChannelBlock` | renamed | type | `game_8006259C.c`: five 8-byte channels from +0x10 (the name of the type only; it is a local typedef) |
+| `Func62C6C_Rec` -> `ChannelBlock` | renamed | type | `island_map_debug.c`: five 8-byte channels from +0x10 (the name of the type only; it is a local typedef) |
 
 ### The m7-swfix15 conversions (naming pass in m7-swfix16, 2026-10-23): six proposed names taken
 

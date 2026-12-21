@@ -2,7 +2,7 @@
 
 (`docs/hard-*.md` continue `docs/hard.md` to stay under the 512 KB cap of `tools/check_hygiene.py`.)
 
-## m7-statefam1 (r1): four cursor-menu state machines in game_8006259C.c
+## m7-statefam1 (r1): four cursor-menu state machines in island_map_debug.c
 
 `Dbg_menu_step_normal_weapon`, `Dbg_menu_step_headgear`, `Dbg_menu_step_pad_layout`, `func_800638D8` (720-732 B each) are one pattern: a record with a state byte, a cursor, a
 selected-row copy and two format-string rows. All four were FUNCTIONAL in r1 (three MATCHING since r2; `Dbg_menu_step_headgear` FUNCTIONAL again since r3, see below) with one shared functest (`src/pc/functest/Dbg_menu_step.c`).
@@ -17,17 +17,17 @@ become `$gp`-relative, which does not link and does not match. Declaring them `[
 | `Dbg_menu_step_pad_layout` | not measured | 8 lines, score 40 (shifts only) | FUNCTIONAL |
 | `func_800638D8` | not measured | 8 lines, score 40 (shifts only) | FUNCTIONAL |
 
-Question for the user (D1 gate): approve a `-G0` cut for this block of `game_8006259C.c` (precedents: `pool_bearing.c` 2026-10-26,
+Question for the user (D1 gate): approve a `-G0` cut for this block of `island_map_debug.c` (precedents: `pool_bearing.c` 2026-10-26,
 `func_80013FB8` 2026-10-27, `stage_sounds.c` blocks). Three of four are then expected to be MATCHING from the same C (`Dbg_menu_step_headgear` stays FUNCTIONAL, see r3 below).
 
 Cross-file declaration conflicts that predate this task (xdeclcheck, each global declared two ways in other units, so no choice here satisfies
-all): `Debug_text_page` (scalar in `debug_text_append.c` / `debug_text_clear.c`, `s8[]` in `game_800485E4.c`), `D_800C1B64` (`u8[]` in `game.c` /
-`game_80064060.c`, `s8[]` in `actor_actions.c` / `game_8005ECE0.c`). This task follows the majority and casts the signed reads.
+all): `Debug_text_page` (scalar in `debug_text_append.c` / `debug_text_clear.c`, `s8[]` in `collide_moji_hud.c`), `D_800C1B64` (`u8[]` in `game.c` /
+`memcard_save.c`, `s8[]` in `actor_actions.c` / `start_menu.c`). This task follows the majority and casts the signed reads.
 
 ## m7-statefam1 (r2): the -G0 cut (D1 amendment 2026-10-28, fifteenth)
 
-`game_8006259C.c` is cut in three: `game_8006259C.c` (-G32, up to `func_80062CF0`), `game_80063058.c` (the four state machines, -G0) and
-`game_80063BA8.c` (the rest, -G32). Only the four FUNCTIONALs move to -G0, so no MATCHING function changes unit settings. `make check` byte-identical.
+`island_map_debug.c` is cut in three: `island_map_debug.c` (-G32, up to `func_80062CF0`), `debug_menu_items.c` (the four state machines, -G0) and
+`request_screen_fx.c` (the rest, -G32). Only the four FUNCTIONALs move to -G0, so no MATCHING function changes unit settings. `make check` byte-identical.
 
 Figures (`tools/diff.py FUNC --nonmatching`, differing lines), same C in all columns (`[]` externs as in r1):
 

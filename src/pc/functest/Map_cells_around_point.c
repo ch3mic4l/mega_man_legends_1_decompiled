@@ -1,4 +1,4 @@
-/* Equivalence test of `Map_cells_around_point` (MATCHING since m7-mainrule1) (src/main/game_800485E4.c): lists the collision-grid cells that the square around a point
+/* Equivalence test of `Map_cells_around_point` (MATCHING since m7-mainrule1) (src/main/collide_moji_hud.c): lists the collision-grid cells that the square around a point
  * touches. Stage rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (func_8004B1E0.s of the matching build's split):
  *

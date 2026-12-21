@@ -12,8 +12,8 @@ Full unit 8 / 455 / 116 of 112 B.
 Individual link 8 / 455 / 116 of 112 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6768,9 +6768,10 @@
   * Moji_call_index after setting its scene flag. Test: src/pc/functest/Moji_cmd_call_selected.c. */
  s32 Moji_cmd_call_selected(MojiSlot *slot) {
@@ -37,8 +37,8 @@ Full unit 4 / 170 / 116 of 112 B.
 Individual link 4 / 170 / 116 of 112 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6768,8 +6768,9 @@
   * Moji_call_index after setting its scene flag. Test: src/pc/functest/Moji_cmd_call_selected.c. */
  s32 Moji_cmd_call_selected(MojiSlot *slot) {
@@ -61,8 +61,8 @@ Full unit 4 / 170 / 116 of 112 B.
 Individual link 4 / 170 / 116 of 112 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6768,9 +6768,10 @@
   * Moji_call_index after setting its scene flag. Test: src/pc/functest/Moji_cmd_call_selected.c. */
  s32 Moji_cmd_call_selected(MojiSlot *slot) {
@@ -86,8 +86,8 @@ Full unit 4 / 170 / 116 of 112 B.
 Individual link 4 / 170 / 116 of 112 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6763,9 +6763,10 @@
   * Moji_call_index after setting its scene flag. Test: src/pc/functest/Moji_cmd_call_selected.c. */
  s32 Moji_cmd_call_selected(MojiSlot *slot) {
@@ -112,8 +112,8 @@ Full unit 8 / 350 / 116 of 112 B.
 Individual link 8 / 350 / 116 of 112 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6763,8 +6763,9 @@
   * Moji_call_index after setting its scene flag. Test: src/pc/functest/Moji_cmd_call_selected.c. */
  s32 Moji_cmd_call_selected(MojiSlot *slot) {
@@ -136,8 +136,8 @@ Full unit 4 / 170 / 116 of 112 B.
 Individual link 4 / 170 / 116 of 112 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6763,9 +6763,10 @@
   * Moji_call_index after setting its scene flag. Test: src/pc/functest/Moji_cmd_call_selected.c. */
  s32 Moji_cmd_call_selected(MojiSlot *slot) {
@@ -162,8 +162,8 @@ Full unit 11 / 322 / 120 of 112 B.
 Individual link 11 / 322 / 120 of 112 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6763,9 +6763,13 @@
   * Moji_call_index after setting its scene flag. Test: src/pc/functest/Moji_cmd_call_selected.c. */
  s32 Moji_cmd_call_selected(MojiSlot *slot) {
@@ -191,8 +191,8 @@ Full unit 4 / 170 / 116 of 112 B.
 Individual link 4 / 170 / 116 of 112 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6763,9 +6763,10 @@
   * Moji_call_index after setting its scene flag. Test: src/pc/functest/Moji_cmd_call_selected.c. */
  s32 Moji_cmd_call_selected(MojiSlot *slot) {
@@ -217,8 +217,8 @@ Full unit 4 / 170 / 116 of 112 B.
 Individual link 4 / 170 / 116 of 112 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6763,9 +6763,14 @@
   * Moji_call_index after setting its scene flag. Test: src/pc/functest/Moji_cmd_call_selected.c. */
  s32 Moji_cmd_call_selected(MojiSlot *slot) {
@@ -247,8 +247,8 @@ Full unit 4 / 170 / 116 of 112 B.
 Individual link 4 / 170 / 116 of 112 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6763,9 +6763,10 @@
   * Moji_call_index after setting its scene flag. Test: src/pc/functest/Moji_cmd_call_selected.c. */
  s32 Moji_cmd_call_selected(MojiSlot *slot) {
@@ -273,8 +273,8 @@ Full unit 4 / 170 / 116 of 112 B.
 Individual link 4 / 170 / 116 of 112 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6763,9 +6763,10 @@
   * Moji_call_index after setting its scene flag. Test: src/pc/functest/Moji_cmd_call_selected.c. */
  s32 Moji_cmd_call_selected(MojiSlot *slot) {
@@ -457,8 +457,8 @@ Full unit 17 / 100 / 724 of 724 B.
 Individual link 7 / 50 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,7 +2978,6 @@
          return 0;
      }
@@ -479,8 +479,8 @@ Full unit 17 / 95 / 724 of 724 B.
 Individual link 7 / 45 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2979,6 +2979,5 @@
      }
      t = (u32)dx * (u32)dz;
@@ -499,8 +499,8 @@ Full unit 15 / 80 / 724 of 724 B.
 Individual link 5 / 30 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,7 +2978,7 @@
          return 0;
      }
@@ -521,8 +521,8 @@ Full unit 49 / 1141 / 744 of 724 B.
 Individual link 49 / 1141 / 744 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2956,4 +2956,5 @@
          pz = point->z + 4;
          dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - pz;
@@ -562,8 +562,8 @@ Full unit 37 / 1065 / 752 of 724 B.
 Individual link 37 / 1065 / 752 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2956,4 +2956,5 @@
          pz = point->z + 4;
          dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - pz;
@@ -604,8 +604,8 @@ Full unit 28 / 165 / 724 of 724 B.
 Individual link 18 / 115 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2979,5 +2979,5 @@
      }
      t = (u32)dx * (u32)dz;
@@ -623,8 +623,8 @@ Full unit 42 / 436 / 724 of 724 B.
 Individual link 32 / 386 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,5 +2978,5 @@
          return 0;
      }
@@ -642,8 +642,8 @@ Full unit 16 / 190 / 724 of 724 B.
 Individual link 6 / 140 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2980,5 +2980,5 @@
      t = (u32)dx * (u32)dz;
      den = (u32)dx * (u32)dx;
@@ -661,8 +661,8 @@ Full unit 24 / 430 / 720 of 724 B.
 Individual link 24 / 430 / 720 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2979,8 +2979,9 @@
      }
      t = (u32)dx * (u32)dz;
@@ -686,8 +686,8 @@ Full unit 30 / 365 / 720 of 724 B.
 Individual link 30 / 365 / 720 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2979,8 +2979,9 @@
      }
      t = (u32)dx * (u32)dz;
@@ -712,8 +712,8 @@ Full unit 49 / 1141 / 744 of 724 B.
 Individual link 49 / 1141 / 744 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2956,4 +2956,5 @@
          pz = point->z + 4;
          dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - pz;
@@ -753,8 +753,8 @@ Full unit 50 / 1241 / 748 of 724 B.
 Individual link 50 / 1241 / 748 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2956,4 +2956,6 @@
          pz = point->z + 4;
          dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - pz;
@@ -800,8 +800,8 @@ Full unit 41 / 1006 / 748 of 724 B.
 Individual link 41 / 1006 / 748 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2956,4 +2956,6 @@
          pz = point->z + 4;
          dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - pz;
@@ -846,8 +846,8 @@ Full unit 49 / 1141 / 744 of 724 B.
 Individual link 49 / 1141 / 744 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2956,4 +2956,5 @@
          pz = point->z + 4;
          dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - pz;
@@ -887,8 +887,8 @@ Full unit 41 / 1006 / 748 of 724 B.
 Individual link 41 / 1006 / 748 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2956,4 +2956,6 @@
          pz = point->z + 4;
          dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - pz;
@@ -933,8 +933,8 @@ Full unit 20 / 115 / 724 of 724 B.
 Individual link 10 / 65 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,11 @@
          return 0;
      }
@@ -962,8 +962,8 @@ Full unit 29 / 505 / 724 of 724 B.
 Individual link 19 / 455 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,11 @@
          return 0;
      }
@@ -991,8 +991,8 @@ Full unit 16 / 85 / 724 of 724 B.
 Individual link 6 / 35 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,12 @@
          return 0;
      }
@@ -1021,8 +1021,8 @@ Full unit 24 / 510 / 708 of 724 B.
 Individual link 21 / 495 / 708 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,11 @@
          return 0;
      }
@@ -1050,8 +1050,8 @@ Full unit 16 / 85 / 724 of 724 B.
 Individual link 6 / 35 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,12 @@
          return 0;
      }
@@ -1080,8 +1080,8 @@ Full unit 15 / 85 / 724 of 724 B.
 Individual link 5 / 35 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,14 @@
          return 0;
      }
@@ -1112,8 +1112,8 @@ Full unit 45 / 446 / 732 of 724 B.
 Individual link 42 / 431 / 732 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,13 @@
          return 0;
      }
@@ -1143,8 +1143,8 @@ Full unit 11 / 60 / 724 of 724 B.
 Individual link 1 / 10 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,12 @@
          return 0;
      }
@@ -1173,8 +1173,8 @@ Full unit 16 / 85 / 724 of 724 B.
 Individual link 6 / 35 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,13 @@
          return 0;
      }
@@ -1204,8 +1204,8 @@ Full unit 12 / 70 / 724 of 724 B.
 Individual link 2 / 20 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,12 @@
          return 0;
      }
@@ -1234,8 +1234,8 @@ Full unit 12 / 70 / 724 of 724 B.
 Individual link 2 / 20 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,12 @@
          return 0;
      }
@@ -1264,8 +1264,8 @@ Full unit 11 / 60 / 724 of 724 B.
 Individual link 1 / 10 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,12 @@
          return 0;
      }
@@ -1294,8 +1294,8 @@ Full unit 12 / 70 / 724 of 724 B.
 Individual link 2 / 20 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,12 @@
          return 0;
      }
@@ -1324,8 +1324,8 @@ Full unit 50 / 760 / 724 of 724 B.
 Individual link 40 / 710 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,12 @@
          return 0;
      }
@@ -1354,8 +1354,8 @@ Full unit 16 / 85 / 724 of 724 B.
 Individual link 6 / 35 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,14 @@
          return 0;
      }
@@ -1386,8 +1386,8 @@ Full unit 16 / 85 / 724 of 724 B.
 Individual link 6 / 35 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,12 @@
          return 0;
      }
@@ -1416,8 +1416,8 @@ Full unit 50 / 760 / 724 of 724 B.
 Individual link 40 / 710 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,12 @@
          return 0;
      }
@@ -1446,8 +1446,8 @@ Full unit 16 / 90 / 724 of 724 B.
 Individual link 6 / 40 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,13 @@
          return 0;
      }
@@ -1477,8 +1477,8 @@ Full unit 16 / 85 / 724 of 724 B.
 Individual link 6 / 35 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,12 @@
          return 0;
      }
@@ -1507,8 +1507,8 @@ Full unit 17 / 100 / 724 of 724 B.
 Individual link 7 / 50 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,13 @@
          return 0;
      }
@@ -1538,8 +1538,8 @@ Full unit 11 / 60 / 724 of 724 B.
 Individual link 1 / 10 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,12 @@
          return 0;
      }
@@ -1568,8 +1568,8 @@ Full unit 11 / 60 / 724 of 724 B.
 Individual link 1 / 10 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,12 @@
          return 0;
      }
@@ -1598,8 +1598,8 @@ Full unit 11 / 60 / 724 of 724 B.
 Individual link 1 / 10 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,12 @@
          return 0;
      }
@@ -1628,8 +1628,8 @@ Full unit 50 / 760 / 724 of 724 B.
 Individual link 40 / 710 / 724 of 724 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2978,9 +2978,12 @@
          return 0;
      }
@@ -2256,8 +2256,8 @@ Full unit 22 / 1215 / 1952 of 1964 B.
 Individual link 18 / 1055 / 1952 of 1964 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8264,6 +8264,10 @@
      mode = PS1_P(DR_MODE, pp);
      SetDrawMode(mode, 0, 0, GetTPage(0, 2, 0x3C0, 0x100), NULL);
@@ -2281,8 +2281,8 @@ Full unit 25 / 1185 / 1956 of 1964 B.
 Individual link 21 / 1025 / 1956 of 1964 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8248,6 +8248,10 @@
      *prim_ptr = at + 0xC;
      SetDrawMode(opaque, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
@@ -2306,8 +2306,8 @@ Full unit 17 / 870 / 1964 of 1964 B.
 Individual link 11 / 835 / 1964 of 1964 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8248,6 +8248,10 @@
      *prim_ptr = at + 0xC;
      SetDrawMode(opaque, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
@@ -2344,8 +2344,8 @@ Full unit 15 / 330 / 1964 of 1964 B.
 Individual link 9 / 295 / 1964 of 1964 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8248,6 +8248,10 @@
      *prim_ptr = at + 0xC;
      SetDrawMode(opaque, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
@@ -2382,8 +2382,8 @@ Full unit 16 / 510 / 1964 of 1964 B.
 Individual link 11 / 485 / 1964 of 1964 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8248,6 +8248,10 @@
      *prim_ptr = at + 0xC;
      SetDrawMode(opaque, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
@@ -2420,8 +2420,8 @@ Full unit 17 / 680 / 1972 of 1964 B.
 Individual link 11 / 640 / 1972 of 1964 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8248,6 +8248,11 @@
      *prim_ptr = at + 0xC;
      SetDrawMode(opaque, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
@@ -2460,8 +2460,8 @@ Full unit 15 / 330 / 1964 of 1964 B.
 Individual link 9 / 295 / 1964 of 1964 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8248,6 +8248,10 @@
      *prim_ptr = at + 0xC;
      SetDrawMode(opaque, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
@@ -2498,8 +2498,8 @@ Full unit 17 / 680 / 1972 of 1964 B.
 Individual link 11 / 640 / 1972 of 1964 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8248,6 +8248,11 @@
      *prim_ptr = at + 0xC;
      SetDrawMode(opaque, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
@@ -2538,8 +2538,8 @@ Full unit 15 / 655 / 1972 of 1964 B.
 Individual link 7 / 615 / 1972 of 1964 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8248,6 +8248,12 @@
      *prim_ptr = at + 0xC;
      SetDrawMode(opaque, 0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL);
@@ -2580,8 +2580,8 @@ Full unit 9 / 45 / 1964 of 1964 B.
 Individual link 0 / 0 / 1964 of 1964 B. Function and image both identical.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8228,10 +8228,11 @@
      PS1_P(POLY_G4, r->prim[5])->x3 = r->x + r->quad[6] + 1;
      yv = r->y + r->quad[7] + 1;
@@ -2641,8 +2641,8 @@ Full unit 46 / 1465 / 1972 of 1964 B.
 Individual link 40 / 1155 / 1972 of 1964 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8228,10 +8228,11 @@
      PS1_P(POLY_G4, r->prim[5])->x3 = r->x + r->quad[6] + 1;
      yv = r->y + r->quad[7] + 1;
@@ -2704,8 +2704,8 @@ Full unit 9 / 45 / 1964 of 1964 B.
 Individual link 0 / 0 / 1964 of 1964 B. Function and image both identical.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8228,10 +8228,11 @@
      PS1_P(POLY_G4, r->prim[5])->x3 = r->x + r->quad[6] + 1;
      yv = r->y + r->quad[7] + 1;
@@ -2752,8 +2752,8 @@ Full unit 15 / 495 / 1964 of 1964 B.
 Individual link 10 / 470 / 1964 of 1964 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8188,4 +8188,5 @@
  void Moji_draw_window_background(MojiSlot *r) {
      DR_MODE *mode;
@@ -2793,8 +2793,8 @@ Full unit 9 / 45 / 1964 of 1964 B.
 Individual link 0 / 0 / 1964 of 1964 B. Function and image both identical.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8188,4 +8188,5 @@
  void Moji_draw_window_background(MojiSlot *r) {
      DR_MODE *mode;
@@ -2842,8 +2842,8 @@ Full unit 11 / 265 / 1964 of 1964 B.
 Individual link 4 / 230 / 1964 of 1964 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8188,4 +8188,5 @@
  void Moji_draw_window_background(MojiSlot *r) {
      DR_MODE *mode;
@@ -2869,8 +2869,8 @@ Full unit 9 / 45 / 1964 of 1964 B.
 Individual link 0 / 0 / 1964 of 1964 B. Function and image both identical.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8188,4 +8188,6 @@
  void Moji_draw_window_background(MojiSlot *r) {
      DR_MODE *mode;
@@ -2920,8 +2920,8 @@ Full unit 11 / 265 / 1964 of 1964 B.
 Individual link 4 / 230 / 1964 of 1964 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8264,6 +8264,5 @@
      mode = PS1_P(DR_MODE, pp);
      SetDrawMode(mode, 0, 0, GetTPage(0, 2, 0x3C0, 0x100), NULL);
@@ -3545,8 +3545,8 @@ Full unit 18 / 98 / 476 of 476 B.
 Individual link 11 / 63 / 476 of 476 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4715,4 +4715,5 @@
      MojiSlot *record;
      s32 entry_byte;
@@ -3583,8 +3583,8 @@ Full unit 41 / 810 / 476 of 476 B.
 Individual link 40 / 810 / 476 of 476 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4715,4 +4715,5 @@
      MojiSlot *record;
      s32 entry_byte;
@@ -3615,8 +3615,8 @@ Full unit 27 / 1063 / 468 of 476 B.
 Individual link 28 / 1068 / 468 of 476 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4715,14 +4715,17 @@
      MojiSlot *record;
      s32 entry_byte;
@@ -3660,8 +3660,8 @@ Full unit 7 / 35 / 476 of 476 B.
 Individual link 0 / 0 / 476 of 476 B. Function and image both identical.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4715,4 +4715,5 @@
      MojiSlot *record;
      s32 entry_byte;
@@ -3708,8 +3708,8 @@ Full unit 7 / 35 / 476 of 476 B.
 Individual link 0 / 0 / 476 of 476 B. Function and image both identical.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4715,4 +4715,5 @@
      MojiSlot *record;
      s32 entry_byte;
@@ -3757,8 +3757,8 @@ Full unit 18 / 98 / 476 of 476 B.
 Individual link 11 / 63 / 476 of 476 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4715,4 +4715,5 @@
      MojiSlot *record;
      s32 entry_byte;
@@ -3802,8 +3802,8 @@ Full unit 32 / 1568 / 516 of 476 B.
 Individual link 33 / 1573 / 516 of 476 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4715,4 +4715,5 @@
      MojiSlot *record;
      s32 entry_byte;
@@ -3847,8 +3847,8 @@ Full unit 18 / 98 / 476 of 476 B.
 Individual link 11 / 63 / 476 of 476 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4715,4 +4715,5 @@
      MojiSlot *record;
      s32 entry_byte;
@@ -3889,8 +3889,8 @@ Full unit 18 / 98 / 476 of 476 B.
 Individual link 11 / 63 / 476 of 476 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4715,4 +4715,5 @@
      MojiSlot *record;
      s32 entry_byte;
@@ -3931,8 +3931,8 @@ Full unit 18 / 98 / 476 of 476 B.
 Individual link 11 / 63 / 476 of 476 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4715,4 +4715,5 @@
      MojiSlot *record;
      s32 entry_byte;
@@ -3977,8 +3977,8 @@ Full unit 7 / 35 / 476 of 476 B.
 Individual link 0 / 0 / 476 of 476 B. Function and image both identical.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4715,4 +4715,5 @@
      MojiSlot *record;
      s32 entry_byte;
@@ -4024,8 +4024,8 @@ Full unit 7 / 35 / 476 of 476 B.
 Individual link 0 / 0 / 476 of 476 B. Function and image both identical.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4726,7 +4726,10 @@
          if (Moji_work[4].flags & 0x40000) {
              Cd_enqueue_2(0, 1, 0);
@@ -4057,8 +4057,8 @@ Full unit 7 / 35 / 476 of 476 B.
 Individual link 0 / 0 / 476 of 476 B. Function and image both identical.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4726,7 +4726,10 @@
          if (Moji_work[4].flags & 0x40000) {
              Cd_enqueue_2(0, 1, 0);
@@ -4085,8 +4085,8 @@ Full unit 42 / 1897 / 980 of 1032 B.
 Individual link 35 / 1862 / 980 of 1032 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3110,5 +3110,5 @@
      }
      if (flags & 1) {
@@ -4104,8 +4104,8 @@ Full unit 22 / 685 / 1016 of 1032 B.
 Individual link 11 / 630 / 1016 of 1032 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3117,10 +3117,13 @@
          }
      }
@@ -4132,8 +4132,8 @@ Full unit 28 / 1519 / 1032 of 1032 B.
 Individual link 12 / 1439 / 1032 of 1032 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3118,5 +3118,5 @@
      }
      if (!(ABS(edge_delta[0]) > ABS(edge_delta[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 3)) ||
@@ -4151,8 +4151,8 @@ Full unit 34 / 1543 / 1056 of 1032 B.
 Individual link 24 / 1493 / 1056 of 1032 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3118,5 +3118,5 @@
      }
      if (!(ABS(edge_delta[0]) > ABS(edge_delta[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 3)) ||
@@ -4170,8 +4170,8 @@ Full unit 29 / 1769 / 1032 of 1032 B.
 Individual link 13 / 1689 / 1032 of 1032 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3118,5 +3118,5 @@
      }
      if (!(ABS(edge_delta[0]) > ABS(edge_delta[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 3)) ||
@@ -4189,8 +4189,8 @@ Full unit 26 / 1280 / 1000 of 1032 B.
 Individual link 16 / 1230 / 1000 of 1032 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3117,6 +3117,9 @@
          }
      }
@@ -4219,8 +4219,8 @@ Full unit 22 / 685 / 1016 of 1032 B.
 Individual link 11 / 630 / 1016 of 1032 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3118,5 +3118,5 @@
      }
      if (!(ABS(edge_delta[0]) > ABS(edge_delta[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 3)) ||
@@ -4238,8 +4238,8 @@ Full unit 39 / 1463 / 1048 of 1032 B.
 Individual link 29 / 1413 / 1048 of 1032 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3117,6 +3117,11 @@
          }
      }
@@ -4270,8 +4270,8 @@ Full unit 33 / 2084 / 1016 of 1032 B.
 Individual link 23 / 2034 / 1016 of 1032 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3117,6 +3117,13 @@
          }
      }
@@ -4304,8 +4304,8 @@ Full unit 39 / 1558 / 1044 of 1032 B.
 Individual link 29 / 1508 / 1044 of 1032 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3117,6 +3117,16 @@
          }
      }
@@ -4341,8 +4341,8 @@ Full unit 45 / 2458 / 1064 of 1032 B.
 Individual link 35 / 2408 / 1064 of 1032 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3117,6 +3117,12 @@
          }
      }
@@ -4374,8 +4374,8 @@ Full unit 39 / 1553 / 1044 of 1032 B.
 Individual link 29 / 1503 / 1044 of 1032 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3117,6 +3117,16 @@
          }
      }
@@ -4411,8 +4411,8 @@ Full unit 38 / 1748 / 1044 of 1032 B.
 Individual link 28 / 1698 / 1044 of 1032 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3117,6 +3117,16 @@
          }
      }
@@ -4448,8 +4448,8 @@ Full unit 39 / 1748 / 1044 of 1032 B.
 Individual link 29 / 1698 / 1044 of 1032 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3117,6 +3117,16 @@
          }
      }
@@ -4485,8 +4485,8 @@ Full unit 42 / 2639 / 1056 of 1032 B.
 Individual link 31 / 2584 / 1056 of 1032 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3117,6 +3117,16 @@
          }
      }
@@ -4522,8 +4522,8 @@ Full unit 50 / 2843 / 1124 of 1032 B.
 Individual link 40 / 2793 / 1124 of 1032 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3118,5 +3118,5 @@
      }
      if (!(ABS(edge_delta[0]) > ABS(edge_delta[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 3)) ||
@@ -4541,8 +4541,8 @@ Full unit 41 / 2043 / 1084 of 1032 B.
 Individual link 31 / 1993 / 1084 of 1032 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3118,5 +3118,5 @@
      }
      if (!(ABS(edge_delta[0]) > ABS(edge_delta[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 3)) ||
@@ -4560,8 +4560,8 @@ Full unit 28 / 1015 / 1036 of 1032 B.
 Individual link 17 / 960 / 1036 of 1032 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3118,5 +3118,5 @@
      }
      if (!(ABS(edge_delta[0]) > ABS(edge_delta[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 3)) ||
@@ -4579,8 +4579,8 @@ Full unit 41 / 2043 / 1084 of 1032 B.
 Individual link 31 / 1993 / 1084 of 1032 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3118,5 +3118,5 @@
      }
      if (!(ABS(edge_delta[0]) > ABS(edge_delta[2]) || (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) & 3)) ||
@@ -6186,8 +6186,8 @@ Full unit 24 / 1635 / 408 of 440 B.
 Individual link 23 / 1630 / 408 of 440 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1432,13 +1432,13 @@
          if (r & 0x300) {
              *(u16 *)(rec + 0x14) = SPAD16(0xC0);
@@ -6215,8 +6215,8 @@ Full unit 24 / 1635 / 408 of 440 B.
 Individual link 23 / 1630 / 408 of 440 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1432,13 +1432,13 @@
          if (r & 0x300) {
              *(u16 *)(rec + 0x14) = SPAD16(0xC0);
@@ -6244,8 +6244,8 @@ Full unit 24 / 1635 / 408 of 440 B.
 Individual link 23 / 1630 / 408 of 440 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1432,13 +1432,13 @@
          if (r & 0x300) {
              *(u16 *)(rec + 0x14) = SPAD16(0xC0);
@@ -6273,8 +6273,8 @@ Full unit 36 / 3675 / 444 of 440 B.
 Individual link 35 / 3670 / 444 of 440 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1426,23 +1426,23 @@
      /* PS1-layout: the actor record's position +0x14, target +0x2C and mode byte +0x74 */
      r = Map_collide_move((SVECTOR *)(rec + 0x14), (SVECTOR *)(rec + 0x2C), *(s8 *)(rec + 0x74), flag);
@@ -6318,8 +6318,8 @@ Full unit 86 / 6580 / 408 of 440 B.
 Individual link 85 / 6575 / 408 of 440 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1426,19 +1426,41 @@
      /* PS1-layout: the actor record's position +0x14, target +0x2C and mode byte +0x74 */
      r = Map_collide_move((SVECTOR *)(rec + 0x14), (SVECTOR *)(rec + 0x2C), *(s8 *)(rec + 0x74), flag);
@@ -6408,8 +6408,8 @@ Full unit 33 / 3470 / 444 of 440 B.
 Individual link 32 / 3465 / 444 of 440 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1431,14 +1431,14 @@
      if (r > 0) {
          if (r & 0x300) {
@@ -6441,8 +6441,8 @@ Full unit 27 / 1840 / 408 of 440 B.
 Individual link 26 / 1835 / 408 of 440 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1426,23 +1426,23 @@
      /* PS1-layout: the actor record's position +0x14, target +0x2C and mode byte +0x74 */
      r = Map_collide_move((SVECTOR *)(rec + 0x14), (SVECTOR *)(rec + 0x2C), *(s8 *)(rec + 0x74), flag);
@@ -6483,8 +6483,8 @@ Full unit 59 / 4686 / 504 of 440 B.
 Individual link 58 / 4681 / 504 of 440 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1431,14 +1431,23 @@
      if (r > 0) {
          if (r & 0x300) {
@@ -6525,8 +6525,8 @@ Full unit 25 / 2065 / 424 of 440 B.
 Individual link 24 / 2060 / 424 of 440 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1431,14 +1431,14 @@
      if (r > 0) {
          if (r & 0x300) {
@@ -6560,8 +6560,8 @@ Full unit 28 / 1920 / 300 of 304 B.
 Individual link 28 / 1920 / 300 of 304 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8370,5 +8370,5 @@
  #ifdef NON_MATCHING
  void Moji_frame_step(MojiSlot *slot) {
@@ -6579,8 +6579,8 @@ Full unit 26 / 1815 / 296 of 304 B.
 Individual link 26 / 1815 / 296 of 304 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8375,5 +8375,5 @@
          s32 hw0, hh0, hw1, hh1, hw2, hh2, hw3, hh3, wc0, hc0, wc1, hc1;
 
@@ -6598,8 +6598,8 @@ Full unit 17 / 1445 / 300 of 304 B.
 Individual link 17 / 1445 / 300 of 304 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8371,27 +8371,20 @@
          s32 hw0, hh0, hw1, hh1, hw2, hh2, hw3, hh3, wc0, hc0, wc1, hc1;
 
@@ -6648,8 +6648,8 @@ Full unit 14 / 1240 / 292 of 304 B.
 Individual link 14 / 1240 / 292 of 304 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8371,27 +8371,22 @@
          s32 hw0, hh0, hw1, hh1, hw2, hh2, hw3, hh3, wc0, hc0, wc1, hc1;
 
@@ -6701,8 +6701,8 @@ Full unit 44 / 1585 / 304 of 304 B.
 Individual link 42 / 1575 / 304 of 304 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8371,52 +8371,32 @@
          s32 hw0, hh0, hw1, hh1, hw2, hh2, hw3, hh3, wc0, hc0, wc1, hc1;
 
@@ -6775,8 +6775,8 @@ Full unit 52 / 2675 / 300 of 304 B.
 Individual link 52 / 2675 / 300 of 304 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8371,27 +8371,20 @@
          s32 hw0, hh0, hw1, hh1, hw2, hh2, hw3, hh3, wc0, hc0, wc1, hc1;
 
@@ -6825,8 +6825,8 @@ Full unit 44 / 1585 / 304 of 304 B.
 Individual link 42 / 1575 / 304 of 304 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8371,27 +8371,18 @@
          s32 hw0, hh0, hw1, hh1, hw2, hh2, hw3, hh3, wc0, hc0, wc1, hc1;
 
@@ -7093,8 +7093,8 @@ Full unit 69 / 2265 / 632 of 636 B.
 Individual link 60 / 2210 / 632 of 636 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7687,6 +7687,6 @@
  s32 Moji_cmd_E4_answer_swap(MojiSlot *slot) {
      u32 text;
@@ -7127,8 +7127,8 @@ Full unit 33 / 557 / 628 of 636 B.
 Individual link 22 / 502 / 628 of 636 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7685,4 +7685,5 @@
      u8 b;
      u8 *entry;
@@ -7155,8 +7155,8 @@ Full unit 33 / 557 / 628 of 636 B.
 Individual link 22 / 502 / 628 of 636 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7712,4 +7712,8 @@
              D_800B5600[((u8 *)&D_80098B2C)[1]] = old;
              Buster_levels_rebuild();
@@ -7182,8 +7182,8 @@ Full unit 52 / 681 / 636 of 636 B.
 Individual link 34 / 581 / 636 of 636 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7703,4 +7703,5 @@
          if (slot->pad.w & 0x10080000) {
              Sound_queue_command(0x83, 1, 0);
@@ -7208,8 +7208,8 @@ Full unit 52 / 681 / 636 of 636 B.
 Individual link 34 / 581 / 636 of 636 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7685,4 +7685,5 @@
      u8 b;
      u8 *entry;
@@ -7248,8 +7248,8 @@ Full unit 52 / 681 / 636 of 636 B.
 Individual link 34 / 581 / 636 of 636 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7682,6 +7682,6 @@
  s32 Moji_cmd_E4_answer_swap(MojiSlot *slot) {
      u32 text;
@@ -7285,8 +7285,8 @@ Full unit 52 / 1098 / 1144 of 1140 B.
 Individual link 47 / 1073 / 1144 of 1140 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3658,5 +3658,4 @@
      SVECTOR rot;
      MATRIX m;
@@ -7318,8 +7318,8 @@ Full unit 52 / 1167 / 1144 of 1140 B.
 Individual link 47 / 1142 / 1144 of 1140 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3658,5 +3658,4 @@
      SVECTOR rot;
      MATRIX m;
@@ -7351,8 +7351,8 @@ Full unit 60 / 2295 / 1100 of 1140 B.
 Individual link 55 / 2270 / 1100 of 1140 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3723,9 +3723,6 @@
              part = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout */
              if (*(u16 *)(part + 4) >= 0x100) { /* PS1-layout */
@@ -7375,8 +7375,8 @@ Full unit 60 / 1280 / 1128 of 1140 B.
 Individual link 55 / 1255 / 1128 of 1140 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3723,8 +3723,9 @@
              part = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout */
              if (*(u16 *)(part + 4) >= 0x100) { /* PS1-layout */
@@ -7399,8 +7399,8 @@ Full unit 82 / 1626 / 1156 of 1140 B.
 Individual link 78 / 1606 / 1156 of 1140 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3693,5 +3693,5 @@
      while (n-- != 0) {
          s32 tile;
@@ -7449,8 +7449,8 @@ Full unit 97 / 3016 / 1112 of 1140 B.
 Individual link 93 / 2996 / 1112 of 1140 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3693,5 +3693,5 @@
      while (n-- != 0) {
          s32 tile;
@@ -7505,8 +7505,8 @@ Full unit 136 / 5744 / 1256 of 1316 B.
 Individual link 132 / 5719 / 1256 of 1316 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6985,5 +6985,5 @@
  s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
      u32 buttons;
@@ -7524,8 +7524,8 @@ Full unit 48 / 868 / 1308 of 1316 B.
 Individual link 41 / 833 / 1308 of 1316 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6985,4 +6985,5 @@
  s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
      u32 buttons;
@@ -7553,8 +7553,8 @@ Full unit 48 / 1355 / 1316 of 1316 B.
 Individual link 33 / 1280 / 1316 of 1316 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6990,6 +6990,6 @@
 
  #define NAME_CELL(k) PS1_P(u8, slot->w6C - ((s8)slot->b72 - (k)) * 3)
@@ -7584,8 +7584,8 @@ Full unit 48 / 868 / 1308 of 1316 B.
 Individual link 41 / 833 / 1308 of 1316 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7027,5 +7027,5 @@
          Sound_queue_command(0x82, 1, 0);
      } else if (buttons & 0x10800000) {
@@ -7603,8 +7603,8 @@ Full unit 48 / 868 / 1308 of 1316 B.
 Individual link 41 / 833 / 1308 of 1316 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6990,6 +6990,7 @@
 
  #define NAME_CELL(k) PS1_P(u8, slot->w6C - ((s8)slot->b72 - (k)) * 3)
@@ -7638,8 +7638,8 @@ Full unit 48 / 1355 / 1316 of 1316 B.
 Individual link 33 / 1280 / 1316 of 1316 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6990,5 +6990,4 @@
 
  #define NAME_CELL(k) PS1_P(u8, slot->w6C - ((s8)slot->b72 - (k)) * 3)
@@ -7662,8 +7662,8 @@ Full unit 48 / 868 / 1308 of 1316 B.
 Individual link 41 / 833 / 1308 of 1316 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6990,6 +6990,7 @@
 
  #define NAME_CELL(k) PS1_P(u8, slot->w6C - ((s8)slot->b72 - (k)) * 3)
@@ -7690,8 +7690,8 @@ Full unit 61 / 1781 / 1296 of 1316 B.
 Individual link 54 / 1746 / 1296 of 1316 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7003,6 +7003,11 @@
          D_800986E0 = 0x60;
          D_800986E4 = 2;
@@ -7716,8 +7716,8 @@ Full unit 48 / 1355 / 1316 of 1316 B.
 Individual link 33 / 1280 / 1316 of 1316 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6990,5 +6990,4 @@
 
  #define NAME_CELL(k) PS1_P(u8, slot->w6C - ((s8)slot->b72 - (k)) * 3)
@@ -7740,8 +7740,8 @@ Full unit 61 / 1328 / 1300 of 1316 B.
 Individual link 55 / 1293 / 1300 of 1316 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6993,4 +6993,5 @@
      if (!(slot->flags & 0x1000000)) {
          u8 len;
@@ -7986,8 +7986,8 @@ Full unit 55 / 2875 / 556 of 556 B.
 Individual link 53 / 2865 / 556 of 556 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8545,6 +8545,7 @@
      *MOJI_PRIM_PTR = p + 0x18;
      slot->prim[0] = p;
@@ -8008,8 +8008,8 @@ Full unit 88 / 3935 / 540 of 556 B.
 Individual link 87 / 3930 / 540 of 556 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8559,5 +8559,5 @@
      MOJI_PB(slot->prim[1], 5) = D_80097F6C[colour * 6 + 4];
      MOJI_PB(slot->prim[1], 6) = D_80097F6C[colour * 6 + 5];
@@ -8056,8 +8056,8 @@ Full unit 85 / 3585 / 540 of 556 B.
 Individual link 84 / 3580 / 540 of 556 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8532,8 +8532,8 @@
  void Moji_build_window_prims(MojiSlot *slot, s32 colour) {
      u32 p;
@@ -8110,8 +8110,8 @@ Full unit 98 / 4470 / 544 of 556 B.
 Individual link 97 / 4465 / 544 of 556 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8532,8 +8532,9 @@
  void Moji_build_window_prims(MojiSlot *slot, s32 colour) {
      u32 p;
@@ -8174,8 +8174,8 @@ Full unit 98 / 5805 / 512 of 556 B.
 Individual link 98 / 5805 / 512 of 556 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8532,8 +8532,8 @@
  void Moji_build_window_prims(MojiSlot *slot, s32 colour) {
      u32 p;
@@ -8235,8 +8235,8 @@ Full unit 98 / 3450 / 544 of 556 B.
 Individual link 97 / 3445 / 544 of 556 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8532,8 +8532,9 @@
  void Moji_build_window_prims(MojiSlot *slot, s32 colour) {
      u32 p;
@@ -8301,8 +8301,8 @@ Full unit 54 / 1852 / 720 of 696 B.
 Individual link 49 / 1827 / 720 of 696 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1262,8 +1262,9 @@
      u16 org[3];
      s32 n;
@@ -8327,8 +8327,8 @@ Full unit 48 / 1077 / 712 of 696 B.
 Individual link 43 / 1052 / 712 of 696 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1262,8 +1262,8 @@
      u16 org[3];
      s32 n;
@@ -8352,8 +8352,8 @@ Full unit 54 / 1112 / 728 of 696 B.
 Individual link 49 / 1087 / 728 of 696 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1262,8 +1262,7 @@
      u16 org[3];
      s32 n;
@@ -8376,8 +8376,8 @@ Full unit 40 / 1869 / 676 of 696 B.
 Individual link failed with an unresolved reference to `__builtin_memmove`.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1262,8 +1262,5 @@
      u16 org[3];
      s32 n;
@@ -8398,8 +8398,8 @@ Full unit 59 / 2224 / 752 of 696 B.
 Individual link 55 / 2204 / 752 of 696 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1262,8 +1262,11 @@
      u16 org[3];
      s32 n;
@@ -8426,8 +8426,8 @@ Full unit 59 / 2112 / 752 of 696 B.
 Individual link 55 / 2092 / 752 of 696 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1262,8 +1262,10 @@
      u16 org[3];
      s32 n;
@@ -8453,8 +8453,8 @@ Full unit 64 / 5280 / 828 of 696 B.
 Individual link 60 / 5260 / 828 of 696 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1262,8 +1262,11 @@
      u16 org[3];
      s32 n;
@@ -8481,8 +8481,8 @@ Full unit 57 / 1922 / 744 of 696 B.
 Individual link 53 / 1902 / 744 of 696 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1262,8 +1262,8 @@
      u16 org[3];
      s32 n;
@@ -8508,8 +8508,8 @@ Full unit 57 / 888 / 1136 of 1136 B.
 Individual link 33 / 768 / 1136 of 1136 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2733,14 +2733,6 @@
          edge_delta[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
      }
@@ -8537,8 +8537,8 @@ Full unit 57 / 1178 / 1140 of 1136 B.
 Individual link 51 / 1148 / 1140 of 1136 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2748,8 +2748,8 @@
          probe_y = Map_wall_probe_step_y(edge_delta) & flags;
      }
@@ -8576,8 +8576,8 @@ Full unit 65 / 1368 / 1144 of 1136 B.
 Individual link 59 / 1338 / 1144 of 1136 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2751,4 +2751,7 @@
          return Map_edge_move_nearer(pos, pos2, flags);
      }
@@ -8604,8 +8604,8 @@ Full unit 57 / 933 / 1156 of 1136 B.
 Individual link 49 / 893 / 1156 of 1136 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2764,5 +2764,7 @@
          if (probe_y == 0 || ABS(edge_delta[1]) > ABS(edge_delta[0])) {
              pos[0] += edge_delta[0];
@@ -8631,8 +8631,8 @@ Full unit 58 / 998 / 1120 of 1136 B.
 Individual link 52 / 968 / 1120 of 1136 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2748,8 +2748,8 @@
          probe_y = Map_wall_probe_step_y(edge_delta) & flags;
      }
@@ -8657,8 +8657,8 @@ Full unit 59 / 2072 / 588 of 572 B.
 Individual link 57 / 2062 / 588 of 572 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -526,5 +526,5 @@
      s16 box[6]; /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callees read all six) */
      u16 org[3]; /* the cell record's position */
@@ -8682,8 +8682,8 @@ Full unit 60 / 2829 / 604 of 572 B.
 Individual link 58 / 2819 / 604 of 572 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -526,5 +526,5 @@
      s16 box[6]; /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callees read all six) */
      u16 org[3]; /* the cell record's position */
@@ -8701,8 +8701,8 @@ Full unit 65 / 2087 / 616 of 572 B.
 Individual link 63 / 2077 / 616 of 572 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -529,7 +529,6 @@
      s32 tile;
      Cell *rec;
@@ -8749,8 +8749,8 @@ Full unit 86 / 5267 / 660 of 572 B.
 Individual link 84 / 5257 / 660 of 572 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -531,5 +531,5 @@
      u8 *ent;
      Box *entry;
@@ -8784,8 +8784,8 @@ Full unit 83 / 5057 / 660 of 572 B.
 Individual link 81 / 5047 / 660 of 572 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -529,7 +529,6 @@
      s32 tile;
      Cell *rec;
@@ -8836,8 +8836,8 @@ Full unit 68 / 2157 / 616 of 572 B.
 Individual link 66 / 2147 / 616 of 572 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -531,5 +531,5 @@
      u8 *ent;
      Box *entry;
@@ -8867,8 +8867,8 @@ Full unit 78 / 3728 / 588 of 572 B.
 Individual link 76 / 3718 / 588 of 572 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -525,5 +525,5 @@
      PS1_LAYOUT(Part, 8);
      s16 box[6]; /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callees read all six) */
@@ -8918,8 +8918,8 @@ Full unit 76 / 3318 / 580 of 572 B.
 Individual link 74 / 3308 / 580 of 572 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -525,9 +525,8 @@
      PS1_LAYOUT(Part, 8);
      s16 box[6]; /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callees read all six) */
@@ -8986,8 +8986,8 @@ Full unit 63 / 2612 / 596 of 572 B.
 Individual link 61 / 2602 / 596 of 572 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -560,5 +560,5 @@
              Part *part = PS1_P(Part, entry->parts);
              u16 type = part->type;
@@ -9021,8 +9021,8 @@ Full unit 81 / 4208 / 592 of 572 B.
 Individual link 79 / 4198 / 592 of 572 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -525,5 +525,5 @@
      PS1_LAYOUT(Part, 8);
      s16 box[6]; /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callees read all six) */
@@ -9087,8 +9087,8 @@ Full unit 63 / 1733 / 504 of 520 B.
 Individual link 49 / 1663 / 504 of 520 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -9140,9 +9140,9 @@
      sh = D_80089A8C[i * 12];
      t = *(s16 *)(p + 0x4FA) - 1;
@@ -9111,8 +9111,8 @@ Full unit 40 / 908 / 516 of 520 B.
 Individual link 26 / 838 / 516 of 520 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -9110,5 +9110,6 @@
      s32 unused[2]; /* Original sibling: Start_weapon_charge_draw (same file, the same 0x38 frame) leaves exactly sp+0x10..0x17 unused,
                      * this function's slot; the twin Hud_draw_life_gauge leaves it unused too. */
@@ -9147,8 +9147,8 @@ Full unit 62 / 1338 / 504 of 520 B.
 Individual link 48 / 1268 / 504 of 520 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -9133,12 +9133,12 @@
      i = pl->f170;
      p = (u8 *)pl + i * 8; /* PS1-layout: per-player bytes 8 apart */
@@ -9175,8 +9175,8 @@ Full unit 62 / 1338 / 504 of 520 B.
 Individual link 48 / 1268 / 504 of 520 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -9136,9 +9136,9 @@
      sh = D_80089A8C[i * 12];
      t = *(s16 *)(p + 0x4FA) - 1;
@@ -9199,8 +9199,8 @@ Full unit 40 / 908 / 516 of 520 B.
 Individual link 26 / 838 / 516 of 520 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -9110,5 +9110,6 @@
      s32 unused[2]; /* Original sibling: Start_weapon_charge_draw (same file, the same 0x38 frame) leaves exactly sp+0x10..0x17 unused,
                      * this function's slot; the twin Hud_draw_life_gauge leaves it unused too. */
@@ -9233,8 +9233,8 @@ Full unit 66 / 939 / 1568 of 1568 B.
 Individual link 47 / 844 / 1568 of 1568 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4085,5 +4085,5 @@
      s32 result;
 
@@ -9261,8 +9261,8 @@ Full unit 84 / 1338 / 1568 of 1568 B.
 Individual link 65 / 1243 / 1568 of 1568 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4076,5 +4076,6 @@
      MATRIX rot_matrix;
      VECTOR cur, sav; /* copies of the target's two position vectors (+0x1C, +0x34), as blocks */
@@ -9305,8 +9305,8 @@ Full unit 62 / 1209 / 1580 of 1568 B.
 Individual link 58 / 1189 / 1580 of 1568 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4085,5 +4085,5 @@
      s32 result;
 
@@ -9346,8 +9346,8 @@ Full unit 54 / 1109 / 1580 of 1568 B.
 Individual link 50 / 1089 / 1580 of 1568 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4085,5 +4085,5 @@
      s32 result;
 
@@ -9399,8 +9399,8 @@ Full unit 67 / 1914 / 1548 of 1568 B.
 Individual link 63 / 1894 / 1548 of 1568 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4085,5 +4085,5 @@
      s32 result;
 
@@ -9443,8 +9443,8 @@ Full unit 58 / 844 / 1568 of 1568 B.
 Individual link 39 / 749 / 1568 of 1568 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4085,5 +4085,5 @@
      s32 result;
 
@@ -9485,8 +9485,8 @@ Full unit 66 / 1207 / 904 of 872 B.
 Individual link 64 / 1197 / 904 of 872 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -423,7 +423,7 @@
      Bytes8 point;
 
@@ -9507,8 +9507,8 @@ Full unit 66 / 1207 / 904 of 872 B.
 Individual link 64 / 1197 / 904 of 872 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -421,9 +421,9 @@
      s32 best = 0x7FFF;
      s32 prev, n, k, flip;
@@ -9534,8 +9534,8 @@ Full unit 66 / 1207 / 904 of 872 B.
 Individual link 64 / 1197 / 904 of 872 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -421,9 +421,10 @@
      s32 best = 0x7FFF;
      s32 prev, n, k, flip;
@@ -9561,8 +9561,8 @@ Full unit 72 / 2212 / 928 of 872 B.
 Individual link 70 / 2202 / 928 of 872 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -421,9 +421,11 @@
      s32 best = 0x7FFF;
      s32 prev, n, k, flip;
@@ -9590,8 +9590,8 @@ Full unit 72 / 2212 / 928 of 872 B.
 Individual link 70 / 2202 / 928 of 872 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -421,9 +421,12 @@
      s32 best = 0x7FFF;
      s32 prev, n, k, flip;
@@ -9621,8 +9621,8 @@ Full unit 73 / 2305 / 1976 of 1980 B.
 Individual link 45 / 2165 / 1976 of 1980 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4857,6 +4857,5 @@
      for (r = Moji_work; r < Moji_work + 5; r++) {
          if ((s32)r->flags < 0) {
@@ -9641,8 +9641,8 @@ Full unit 143 / 5632 / 1912 of 1980 B.
 Individual link 123 / 5392 / 1912 of 1980 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4849,4 +4849,5 @@
      u32 *next; /* the scratchpad word of the next free primitive */
      u8 cmd;
@@ -9679,8 +9679,8 @@ Full unit 79 / 3370 / 912 of 928 B.
 Individual link 73 / 3060 / 912 of 928 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6367,6 +6367,6 @@
      Moji_list_count = 0;
      D_8009899C = D_800988F4;
@@ -9714,8 +9714,8 @@ Full unit 96 / 3803 / 860 of 928 B.
 Individual link 90 / 3763 / 860 of 928 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6414,47 +6414,29 @@
      }
      cnt = Moji_list_count;
@@ -9798,8 +9798,8 @@ Full unit 74 / 2538 / 928 of 928 B.
 Individual link 69 / 2518 / 928 of 928 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6419,5 +6419,6 @@
              entry = PS1_P(u8, pos - cnt)[7];
              if (entry == 0xFF) {
@@ -9818,8 +9818,8 @@ Full unit 74 / 2538 / 928 of 928 B.
 Individual link 69 / 2518 / 928 of 928 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -6363,5 +6363,5 @@
      u8 entry;
      s32 text_base, text_pos;
@@ -9862,8 +9862,8 @@ Full unit 109 / 2263 / 1624 of 1620 B.
 Individual link 106 / 2248 / 1624 of 1620 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4396,4 +4396,5 @@
      s32 hit = 0;
      s32 pass = 0;
@@ -9887,8 +9887,8 @@ Full unit 77 / 1401 / 1624 of 1620 B.
 Individual link 74 / 1386 / 1624 of 1620 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -4447,18 +4447,19 @@
                      hit = 0;
                  } else {
@@ -10159,8 +10159,8 @@ Full unit 80 / 2541 / 1100 of 1036 B.
 Individual link 78 / 2531 / 1100 of 1036 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -856,8 +856,8 @@
      /* Each point through a snapshot, read just before its own store as the asm does: the test passes scratchpad 0xBC (overlapping 0xC0) for pos and
       * 0xC0 or 0xC4 for pos2 (pos2 then reads the first copy; 0xC4 also overlaps 0xC8). */
@@ -10186,8 +10186,8 @@ Full unit 81 / 5585 / 460 of 448 B.
 Individual link 81 / 5585 / 460 of 448 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2549,8 +2549,9 @@
      s32 dx, dy, m, d, cx, cy, xl, xr, yt, yb;
 
@@ -10212,8 +10212,8 @@ Full unit 87 / 4895 / 428 of 448 B.
 Individual link 87 / 4895 / 428 of 448 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2549,9 +2549,11 @@
      s32 dx, dy, m, d, cx, cy, xl, xr, yt, yb;
 
@@ -10237,8 +10237,8 @@ Full unit 83 / 4855 / 428 of 448 B.
 Individual link 83 / 4855 / 428 of 448 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2549,12 +2549,14 @@
      s32 dx, dy, m, d, cx, cy, xl, xr, yt, yb;
 
@@ -10268,8 +10268,8 @@ Full unit 83 / 4855 / 428 of 448 B.
 Individual link 83 / 4855 / 428 of 448 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2553,8 +2553,8 @@
      y0 = bounds->y0;
      y1 = bounds->y1;
@@ -10295,8 +10295,8 @@ Full unit 106 / 2390 / 1132 of 1128 B.
 Individual link 160 / 2675 / 1132 of 1128 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -8790,11 +8790,12 @@
      s32 offset;
      u32 i;
@@ -10327,8 +10327,8 @@ Full unit 106 / 3627 / 768 of 764 B.
 Individual link 104 / 3617 / 768 of 764 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -619,6 +619,6 @@
      Bytes8 point;
 
@@ -10442,8 +10442,8 @@ Full unit 120 / 2096 / 1152 of 1112 B.
 Individual link 120 / 2096 / 1152 of 1112 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -732,6 +732,6 @@
      Bytes8 point;
 
@@ -10465,8 +10465,8 @@ Full unit 149 / 3800 / 1820 of 1820 B.
 Individual link 145 / 3780 / 1820 of 1820 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1577,5 +1577,5 @@
          {
              {
@@ -10582,8 +10582,8 @@ Full unit 149 / 6980 / 740 of 764 B.
 Individual link 149 / 6980 / 740 of 764 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2617,8 +2617,9 @@
      s32 dx, dy, m, d, cx, cy, xl, xr, yt, yb, ix, iy;
 
@@ -10608,8 +10608,8 @@ Full unit 138 / 5965 / 700 of 764 B.
 Individual link 138 / 5965 / 700 of 764 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2617,9 +2617,11 @@
      s32 dx, dy, m, d, cx, cy, xl, xr, yt, yb, ix, iy;
 
@@ -10633,8 +10633,8 @@ Full unit 129 / 4880 / 704 of 764 B.
 Individual link 129 / 4880 / 704 of 764 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2621,16 +2621,8 @@
      y0 = bounds->y0;
      y1 = bounds->y1;
@@ -10666,8 +10666,8 @@ Full unit 129 / 4880 / 704 of 764 B.
 Individual link 129 / 4880 / 704 of 764 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2617,20 +2617,14 @@
      s32 dx, dy, m, d, cx, cy, xl, xr, yt, yb, ix, iy;
 
@@ -10871,8 +10871,8 @@ Full unit 162 / 5238 / 1824 of 1828 B.
 Individual link 151 / 5163 / 1824 of 1828 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -7846,7 +7846,8 @@
 
  #define DIGIT_CELL(k) PS1_P(u8, slot->w6C - ((s8)slot->b72 - (k)) * 3)
@@ -11055,8 +11055,8 @@ Full unit 207 / 1540 / 2248 of 2256 B.
 Individual link 190 / 1455 / 2248 of 2256 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -3401,8 +3401,8 @@
      gate = NULL;
      if ((rec[1] & 0xF0) == 0) {
@@ -11426,8 +11426,8 @@ Full unit 321 / 6355 / 3140 of 3116 B.
 Individual link 321 / 6355 / 3140 of 3116 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -1011,5 +1011,6 @@
          RAMP(x_lo, x_hi, SPH(0x126) - SPH(0x124), x_hi - SPH(0xC0), 4);
      store_ramp:
@@ -12305,8 +12305,8 @@ Full unit 1709 / 97064 / 9064 of 9532 B.
 Individual link 1709 / 97064 / 9064 of 9532 B.
 
 ```diff
---- a/src/main/game_800485E4.c
-+++ b/src/main/game_800485E4.c
+--- a/src/main/collide_moji_hud.c
++++ b/src/main/collide_moji_hud.c
 @@ -2064,13 +2064,14 @@
 
  s32 Map_part_collide(s16 *box, u32 type, s32 res) {

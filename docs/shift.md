@@ -296,7 +296,7 @@ section's own, a dot in a subsegment name) are an error naming the input. The ma
   boundary whatever the seed, so a seed-independent list). They are the first suspects of a boot failure: the reading is wrong
   for an *end* pointer ("one past the end of A", a loop bound right after a table). In the US build the census holds two such
   sites, both words of `data.data.s.o` (a function table) pointing at the first function of `stage_fx.c.o` and of
-  `game_80047318.c.o`, so starts, not ends; no list symbol lies on an input boundary;
+  `effect_scale_radial.c.o`, so starts, not ends; no list symbol lies on an input boundary;
 * the first byte of a section that is also the end of the one before, where the last input of the one and the first of the
   other move differently: an error, as before;
 * the zero tail moves with the last bss input (the blob), as before.
@@ -314,7 +314,7 @@ neither occurs: 8,562 census `abs-sym` sites (overlay units included), 1 with an
 so a failure stops everything downstream) compares the shifted tree's own `main.map` and `main.elf` with the prediction
 (original range + the input's delta): every non-empty input at its address with its size (the bss blob: the trimmed copy, cut
 before the zero tail; an input may be up to 3 bytes shorter than a span that ends on a multiple of 4, the rest of the span being
-the pad ld puts before the next input: `fills_span`, first needed for `game_80064060.c`'s `.sdata`, whose last string literal is
+the pad ld puts before the next input: `fills_span`, first needed for `memcard_save.c`'s `.sdata`, whose last string literal is
 7 bytes, m7-swfix25; `ld --nonmatching` takes the matching object's size for such an input), every empty one empty, the ten
 markers, `_gp` and the tail symbol. A mismatch is a line naming the input,
 for example `input text #6 camera.c.o(.text) was linked at 0x80038534, predicted 0x80038544 (original 0x80037534 + delta

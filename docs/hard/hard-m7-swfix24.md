@@ -6,7 +6,7 @@ Figures are in-place measurements unless marked otherwise. In place means the `#
 ## Done this task (each in its commit, the figure at its definition)
 
 MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
-- `Hud_row_take` (`game_800485E4.c`, 200 B), 30 lines before (docs/hard.md, m7-card-t9zn). The HUD block `Hud_work` gets a row view: `Hud`
+- `Hud_row_take` (`collide_moji_hud.c`, 200 B), 30 lines before (docs/hard.md, m7-card-t9zn). The HUD block `Hud_work` gets a row view: `Hud`
   is now a union of its six `HudRec`s and six `HudRow`s (the field layout `Hud_row_take` and `func_8005D844` write: mode +0, bytes +0xC /
   +0xD, the word +0x10, halfwords +0x18 / +0x1A, the object address +0x20). Each store is `Hud_work[0].row[i + 2].field`, so cc1
   strength-reduces `(i + 2) * 0x24` into one running offset from 0x48, as the asm does, and keeps the symbol's `%hi` / `%lo` addressing.
@@ -63,13 +63,13 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 - `func_80035724` (`nearobj_slots.c`, 452 B): 17 lines in place (score 1,000), 432 against 452 B. cc1 cross-jumps the two `side` arms'
   common tail, which the asm keeps whole. `slot` computed through an `s16 *`, or set before the third position copy: 17; `slot += 0x4FA`
   with the halfword through `slot`: 17, 436 B.
-- `func_80062028` (`game_8005ECE0.c`, 240 B), 60 -> 64 lines (score 3,495 -> 2,760): the digit sprite's tag stored as one word,
+- `func_80062028` (`start_menu.c`, 240 B), 60 -> 64 lines (score 3,495 -> 2,760): the digit sprite's tag stored as one word,
   `PSX_TAG_WORD(p) = (4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(p + 5)` (the asm stores it without reading the old tag, which `catPrim` +
   `setlen` do). Left: cc1 hoists the four primitive constants out of the loop and needs s0 for them; the asm loads them in the loop body.
 - `func_8003EEC0` (`actor_actions.c`): 1 line in place (score 200). The asm sets up `func_8003F224`'s arguments a1 = 2 before a0 = s0.
   Tried, all 1 line: no `!= 0`, an assignment in the condition, `1 + 1`, a function-pointer cast, a copy of `arg0`; a local `s16`
   prototype does not build.
-- `func_8005382C` (`game_800485E4.c`): 11 lines (score 63), the s2 / s3 swap of `slot` and the hoisted 0x40000 left by m7-swfix23.
+- `func_8005382C` (`collide_moji_hud.c`): 11 lines (score 63), the s2 / s3 swap of `slot` and the hoisted 0x40000 left by m7-swfix23.
   `D_80098A58 = D_80098A58 | ...`: 22 lines; `Moji_work + slot`: 11; the declarations swapped: 11.
 - `func_80042094` (`actor_actions.c`): 27 lines in place (score 752), 184 against 192 B, frame 0x20 against 0x28. The asm keeps the held
   buttons (+0x11C) in s1 across the calls. Two `if`s: 40 lines; a `turn` local: 27.

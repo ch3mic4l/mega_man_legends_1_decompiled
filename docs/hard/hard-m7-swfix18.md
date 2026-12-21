@@ -14,7 +14,7 @@ tried and stay FUNCTIONAL, each with its functest where it had one. Every figure
 means a temporary edit of the source (the `#ifdef NON_MATCHING` dropped and the body swapped), `ninja`, then `tools/diff.py FUNC` (without
 `--nonmatching`), then the source restored. None of the figures below comes from a committed form.
 
-### `func_8005DE28` (`game_800485E4.c`, 276 B): 6 differing lines (score 130), in place
+### `func_8005DE28` (`collide_moji_hud.c`, 276 B): 6 differing lines (score 130), in place
 
 The stage marker on the map overlay. The committed FUNCTIONAL C, in place: 40 differing lines, same size (score 2095). With the four rectangles
 `func_8005E144` takes as four `RectU16` locals (position, size, offset, frame), the row read as `Map_stage_origin_x[idx]` / `Map_stage_origin_y[idx]` with
@@ -67,18 +67,18 @@ Measured in place, the `#ifdef` dropped and the C unchanged (`tools/diff.py FUNC
 
 | Function | File | Result |
 |---|---|---|
-| `func_80067E18` | `game_80064060.c` | **MATCH** (not converted: the 12-function cap and coder3's card file this round; the next round's first) |
-| `func_8005DC10` | `game_800485E4.c` | 2 lines (score 60); **MATCHING since this task** (one temporary for the zero test and the row offset, from a 20-minute permuter run; four hand forms first, 2 lines each, and three loop shapes 2 or 3 lines) |
+| `func_80067E18` | `memcard_save.c` | **MATCH** (not converted: the 12-function cap and coder3's card file this round; the next round's first) |
+| `func_8005DC10` | `collide_moji_hud.c` | 2 lines (score 60); **MATCHING since this task** (one temporary for the zero test and the row offset, from a 20-minute permuter run; four hand forms first, 2 lines each, and three loop shapes 2 or 3 lines) |
 | `Stage_choice_set` | `camera.c` | 5 lines (35) |
 | `func_8001FB24` | `stage_sounds.c` | 6 lines (30) |
 | `func_8001E4C4` | `scene_script.c` | 6 lines (38) |
 | `func_800323FC` | `actor_anim.c` | 7 lines (45) |
-| `Moji_draw_D6_text_request` | `game_800485E4.c` | 7 lines (55) |
+| `Moji_draw_D6_text_request` | `collide_moji_hud.c` | 7 lines (55) |
 | `Actor_turn_by_buttons` | `actor_actions.c` | 7 lines, 184 vs 188 B |
 | `func_8001782C` | `cd_loader.c` | 8 lines (75) |
 | `func_80031D5C` | `pool_bearing.c` | 8 lines (105) |
 | `func_80039E50` | `camera.c` | 8 lines (140) |
-| `Moji_cmd_A4_wait_frames` | `game_800485E4.c` | 7 lines (380) |
+| `Moji_cmd_A4_wait_frames` | `collide_moji_hud.c` | 7 lines (380) |
 
 Not measured by the bulk script (it needs a fresh `ninja` between them, or the body did not parse): `Frame_vsync_cb`, `Load_screen_task`,
 `func_8002C8CC`, `func_8005B5D8`, `Save_image_check`, `func_80012E10`, `func_800318D8`, `func_800319F4`.

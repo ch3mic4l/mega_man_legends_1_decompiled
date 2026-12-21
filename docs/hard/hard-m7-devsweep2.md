@@ -467,8 +467,8 @@ since m7-copies1 (03deb3d60), the 208 B copy with order `1,2,4,3,5,7,9,6,8`. Sti
 
 ## D9 evidence comments (function, file, counter)
 
-- Card_load_slots (`src/main/game_80064060.c`): `s16 j`
-- Save_image_build (`src/main/game_80064060.c`): `s8 i`
+- Card_load_slots (`src/main/memcard_save.c`): `s16 j`
+- Save_image_build (`src/main/memcard_save.c`): `s8 i`
 - Stg_tile_anim_step (`src/ovl/st08/text_801105AC.c`): `s16 i`
 - func_8001DF10 (`src/main/scene_script.c`): `s16 i`
 - func_800207F8 (`src/main/world_draw.c`): `s16 n`

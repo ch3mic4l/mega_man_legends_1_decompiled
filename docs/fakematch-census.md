@@ -44,9 +44,9 @@ as marked-only classes. The 2026-11-29 RB1 ruling added `narrow-latch` for regis
 | 2 | `Player_draw_mesh_parts` | main/world_draw.c | frame-pad | 884 | changed | `s32 pad[4]` added | c150dee7c | m7-retry33b |
 | 3 | `func_80035C90` | main/fog_chase.c | frame-pad | 988 | changed | `s32 pad[10]` and `SVECTOR pad2` added; the winner's position read through a new `won_pos` pointer, `best` formed again from the index (both arms) | 4015dabc8 | m7-retry33b |
 | 4 | `func_800433FC` | main/weapon_attacks.c | frame-pad | 244 | changed | `s32 frame_gap[6]` added | 99fcba484 | m7-retry33a |
-| 5 | `func_8004E750` | main/game_800485E4.c | D7 | 704 | changed | one-use pointer `point_x` to scratchpad 0xC0 added before the left-edge clamp; `xl`/`yt` renamed `edge_x`/`edge_y` and reused for the second test | 6cae71d50 | m7-retry33b |
-| 6 | `func_8004ECD0` | main/game_800485E4.c | D7 | 704 | changed | as `func_8004E750` (`point_x` added; `xl`/`yb` → `edge_x`/`edge_y`, reused) | 4ed8f95d8 | m7-retry33b |
-| 7 | `Dbg_menu_step_special_weapon` | main/game_8006259C.c | carry-temp | 872 | changed | carry temp `u32 flags` added (the row's flag word read before the `Debug_text_page` store); functest registry key renamed | 1bb1a4744 | m7-retry33a |
+| 5 | `func_8004E750` | main/collide_moji_hud.c | D7 | 704 | changed | one-use pointer `point_x` to scratchpad 0xC0 added before the left-edge clamp; `xl`/`yt` renamed `edge_x`/`edge_y` and reused for the second test | 6cae71d50 | m7-retry33b |
+| 6 | `func_8004ECD0` | main/collide_moji_hud.c | D7 | 704 | changed | as `func_8004E750` (`point_x` added; `xl`/`yb` → `edge_x`/`edge_y`, reused) | 4ed8f95d8 | m7-retry33b |
+| 7 | `Dbg_menu_step_special_weapon` | main/island_map_debug.c | carry-temp | 872 | changed | carry temp `u32 flags` added (the row's flag word read before the `Debug_text_page` store); functest registry key renamed | 1bb1a4744 | m7-retry33a |
 | 8 | `func_800D8AE4` | ovl/shl_04/text.c | frame-pad | 352 | changed | `u8 pad[24]` added | 318daacc1 | m7-retry33a |
 | 9 | `func_800D8988` | ovl/shl_0d/text.c | D7 | 228 | changed | pointer `u8 *pair = (u8 *)rec + 0xBC` added; the three +0xBD byte accesses go through `pair[1]` (later: PS1-layout tags, 575e2cc61) | 268a788b0 | m7-retry33b |
 | 10 | `func_8010469C` | ovl/st02/text_80103D8C.c | carry-temp | 468 | changed | the `ot` read moved before the `clut` store (statement order changed) | 6944dd5a3 | m7-retry33a |
@@ -64,7 +64,7 @@ as marked-only classes. The 2026-11-29 RB1 ruling added `narrow-latch` for regis
 | 22 | `func_80101DFC` | ovl/st1d/text.c | D7 | 268 | changed | typed pointer `St1dFx3E0 *fx = &rec->st1dFx` added; three raw `((u8 *)rec)[0x43A]` stores as `fx->f5A` | b537cec18 | m7-retry33a |
 | 23 | `Game_run_frame_loop` | main/game.c | volatile | 628 | unchanged | wrapper removed only | 1798ccb63 | m7-retry33a |
 | 24 | `Camera_aim_at_target` | main/camera.c | frame-pad | 308 | unchanged | wrapper removed only | 314b2541b | m7-retry33a |
-| 25 | `func_80067D10` | main/game_80064060.c | frame-pad | 264 | unchanged | wrapper removed only | 072b180cb | m7-retry33a |
+| 25 | `func_80067D10` | main/memcard_save.c | frame-pad | 264 | unchanged | wrapper removed only | 072b180cb | m7-retry33a |
 | 26 | `func_8010885C` | ovl/st03/text_801048E0.c | countdown-row | 364 | unchanged | wrapper removed only | e43515519 | m7-fakematch1 |
 | 27 | `func_8010AA28` | ovl/st03/text_8010A5D0.c | D7 | 356 | unchanged | wrapper removed only | 8dbde9120 | m7-fakematch4 |
 | 28 | `func_8010AB8C` | ovl/st03/text_8010A5D0.c | D7 | 368 | unchanged | wrapper removed only | 8dbde9120 | m7-fakematch4 |

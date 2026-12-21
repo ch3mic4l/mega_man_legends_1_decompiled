@@ -17,15 +17,15 @@ rebuilt from the farm's job records.
 | `func_80046008` | `stage_fx` | 2 / 260 | 2 / 260 | FUNCTIONAL (twin of `func_80045FE4`, not run) | |
 | `func_800441CC` | `stage_fx` | 65 / 2925, 572 / 592 B | 43 / 1335, 576 / 592 B | FUNCTIONAL, new form | `azjqbpt6`: 1295 → 1130, refused (a second copy of `fx`, `dy` reused as a carry temp) |
 | `StgFx_spray` | `stage_fx` | 25 / 151 | 24 / 146 landed, code unchanged (below) | FUNCTIONAL | `ayzilenq`: nothing below the start |
-| `func_8005BFC0` | `game_800485E4` | 48 / 1530, 296 / 292 B | r1: 35 / 215 (single 28 / 175), 292 = 292 B; r2: **MATCH** | r1 FUNCTIONAL, new form; r2 **MATCHING** (`Timer_write_glyphs`) | `ayzjj6a7`: 1490 → 175; its index temp taken (below) |
-| `func_8005BCE4` | `game_800485E4` | 51 / 2970, 552 / 556 B | same | FUNCTIONAL | `azo41y2e`: 2820 → 2150, refused (alias pointers to `slot->prim` and S+0x70, a constant parked in a local) |
-| `func_8005B5D8` | `game_800485E4` | 7 / 325, 648 / 644 B | same | FUNCTIONAL | `ayzju69a`: 305 → 300, refused (an `inline` accessor for `D_80098934`, alias pointers to `r->prim`) |
-| `func_8004AF28` | `game_800485E4` | 69 / 1701, 720 / 696 B | r1: 20 / 115 (single 12 / 75), 696 = 696 B; r2: 54 / 1112, 728 / 696 B (the snapshot back) | FUNCTIONAL, new form | `b5np8ce7`: 75 → **0** (MATCH), refused: the body after the first scratchpad store wrapped in `do { } while (0)` (11-03 ruling) |
-| `func_8004E750` | `game_800485E4` | 71 / 2195 | same | FUNCTIONAL | `az9wj627`: 2175 → 415, refused (early 0xC0 pointer, a carry temp across the stores, and a changed condition) |
-| `func_8004EA10` | `game_800485E4` | 134 / 6250, 660 / 704 B | 62 / 2125, 704 = 704 B (r2 `PS1_DIV`: unchanged) | FUNCTIONAL, new form | `b00cxlry` cancelled while queued (farm quota note); not run |
-| `func_8004ECD0` | `game_800485E4` | 77 / 2360 | same | FUNCTIONAL | `az9whlpy`: 2340 → 270, refused (early 0xC0 pointer, a carry temp across the stores) |
-| `func_8004FF14` | `game_800485E4` | 114 / 5161, 744 / 724 B | 14 / 70 (single 4 / 20), 724 = 724 B (r2 `PS1_DIV`: unchanged) | FUNCTIONAL, new form | `azzhbj9j`: 35 → **0**, refused (a dead read of the unset `e[2]` and an `if (1)` block; the `dx` copy alone stays 35); its 20 lead taken (below) |
-| `func_80061A2C` | `game_8005ECE0` | 111 / 7778, 528 / 548 B | same | FUNCTIONAL (ptrorder) | `b01fvjk9` cancelled while queued (farm quota note); not run |
+| `func_8005BFC0` | `collide_moji_hud` | 48 / 1530, 296 / 292 B | r1: 35 / 215 (single 28 / 175), 292 = 292 B; r2: **MATCH** | r1 FUNCTIONAL, new form; r2 **MATCHING** (`Timer_write_glyphs`) | `ayzjj6a7`: 1490 → 175; its index temp taken (below) |
+| `func_8005BCE4` | `collide_moji_hud` | 51 / 2970, 552 / 556 B | same | FUNCTIONAL | `azo41y2e`: 2820 → 2150, refused (alias pointers to `slot->prim` and S+0x70, a constant parked in a local) |
+| `func_8005B5D8` | `collide_moji_hud` | 7 / 325, 648 / 644 B | same | FUNCTIONAL | `ayzju69a`: 305 → 300, refused (an `inline` accessor for `D_80098934`, alias pointers to `r->prim`) |
+| `func_8004AF28` | `collide_moji_hud` | 69 / 1701, 720 / 696 B | r1: 20 / 115 (single 12 / 75), 696 = 696 B; r2: 54 / 1112, 728 / 696 B (the snapshot back) | FUNCTIONAL, new form | `b5np8ce7`: 75 → **0** (MATCH), refused: the body after the first scratchpad store wrapped in `do { } while (0)` (11-03 ruling) |
+| `func_8004E750` | `collide_moji_hud` | 71 / 2195 | same | FUNCTIONAL | `az9wj627`: 2175 → 415, refused (early 0xC0 pointer, a carry temp across the stores, and a changed condition) |
+| `func_8004EA10` | `collide_moji_hud` | 134 / 6250, 660 / 704 B | 62 / 2125, 704 = 704 B (r2 `PS1_DIV`: unchanged) | FUNCTIONAL, new form | `b00cxlry` cancelled while queued (farm quota note); not run |
+| `func_8004ECD0` | `collide_moji_hud` | 77 / 2360 | same | FUNCTIONAL | `az9whlpy`: 2340 → 270, refused (early 0xC0 pointer, a carry temp across the stores) |
+| `func_8004FF14` | `collide_moji_hud` | 114 / 5161, 744 / 724 B | 14 / 70 (single 4 / 20), 724 = 724 B (r2 `PS1_DIV`: unchanged) | FUNCTIONAL, new form | `azzhbj9j`: 35 → **0**, refused (a dead read of the unset `e[2]` and an `if (1)` block; the `dx` copy alone stays 35); its 20 lead taken (below) |
+| `func_80061A2C` | `start_menu` | 111 / 7778, 528 / 548 B | same | FUNCTIONAL (ptrorder) | `b01fvjk9` cancelled while queued (farm quota note); not run |
 
 ## The forms that moved
 
@@ -132,7 +132,7 @@ search time of the other runs is what `--time` asked for; none was configured fo
   shape (moved coordinate in a local per arm, the normal path first, inline abs) should carry over.
 - `StgFx` in `include/ovl/stgrec.h` (lane6's): a field at 0x44 and halfword views of `StgFx_spray`'s cast-store offsets, before that
   function can be a candidate (D14/D16).
-- The `MojiDB` typedef in `game_800485E4.c` sits inside a `NON_MATCHING` block; moving it out is the first step for any promotion that
+- The `MojiDB` typedef in `collide_moji_hud.c` sits inside a `NON_MATCHING` block; moving it out is the first step for any promotion that
   needs it (`func_8005B5D8`).
 - No four-field or computed-pair macro (m7-d16macros1) was needed by any of the thirteen.
 - r2: the other box tests `func_8004E750`, `func_8004ECD0` (4 divisions each), `func_8004EF90`, `func_8004F150` (2 each) still divide

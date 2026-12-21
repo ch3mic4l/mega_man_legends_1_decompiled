@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are table addresses, record offsets, sentinel values and expected sprite-call arguments derived by hand from the asm and an independent script. */
-/* Equivalence test of the FUNCTIONAL `Hud_draw_weapon_gauge` (src/main/game_800485E4.c): the second gauge of an object, drawn with up to five calls of Hud_draw_sprite.
+/* Equivalence test of the FUNCTIONAL `Hud_draw_weapon_gauge` (src/main/collide_moji_hud.c): the second gauge of an object, drawn with up to five calls of Hud_draw_sprite.
  * The asm is Hud_draw_weapon_gauge.s of the matching build's split. In words:
  *
  *   - Hud_drawn_gauges |= 2. x, y: (0x118, 0xBE), or the halfwords at +0x14 and +0x16 of the object `arg0` when its byte +0xE is nonzero; h = the halfword at +0x1A when the

@@ -100,9 +100,9 @@ function fails its test.
   `func_801010E4` and `func_801011D8` (a source record's word), st0e `text_80109094.c` `func_8010BFB4` (a table entry), st00
   `text_80111718.c` `func_801132EC`. The computed rulings cover a pair and three fields, not four bytes. Only the ps1-split
   `PS1_SET_BYTE_QUAD_WORD` remains (sceneuse1 r5's st06 form), and it is a tier change (FAKEMATCH).
-- C-prim (8): main `game_800485E4.c` `func_8005D298` (2) and `Map_backdrop_draw` (5), st01 `text.c` `func_80100A70` (1): computed
+- C-prim (8): main `collide_moji_hud.c` `func_8005D298` (2) and `Map_backdrop_draw` (5), st01 `text.c` `func_80100A70` (1): computed
   primitive words.
-- main `game_8006259C.c` `Island_map_reset` (2 C-wide): array members in the span (a typing pass).
+- main `island_map_debug.c` `Island_map_reset` (2 C-wide): array members in the span (a typing pass).
 
 After the pass: 26 sites in 16 functions, 12 files (E 0).
 
@@ -134,7 +134,7 @@ At BASE (`710eaf16d8`) `devicelint --classify --summary` counts 34 sites (20 fun
 `func_80104520`, st0b `func_80118580`, st0c `func_8010B684`, st16 `func_80101804`) are the BASE bodies restored by m7-d16sweep8fix;
 they stay by hand until the user rules on the form (question open since 2026-11-24 07:55; orchestrator 08:34).
 
-- main `src/main/game_8006259C.c` `Island_map_reset` (2 C-wide): the classifier refused both ("fields of 1+3 bytes", "a field is an
+- main `src/main/island_map_debug.c` `Island_map_reset` (2 C-wide): the classifier refused both ("fields of 1+3 bytes", "a field is an
   array") because `IslandMap` declared the lanes the word stores prove as `u8 spare1[3]` and `u8 spare6[2]`. Under the stored-pad-lane
   ruling (user 2026-11-19) they are now named byte fields (`spare1`..`spare3`, `spare6`, `spare7`; struct commit, `make check`
   byte-identical). The first word (step, spare1..spare3) goes through `PS1_SET_BYTE_QUAD` (`tools/diff.py` MATCH). The second word

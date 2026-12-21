@@ -1,6 +1,6 @@
 # F086 — Moji_cmd_B8_answer_list_build
 
-m7-mojib8a2 r1, lane7. Joining at the first byte clear gave an exact 928 B match in the normal linked build. F086 stays FUNCTIONAL under lane rule [C4]. The conflict was with decomp's gname1 in `src/main/game_800485E4.c`. Keep the existing functest.
+m7-mojib8a2 r1, lane7. Joining at the first byte clear gave an exact 928 B match in the normal linked build. F086 stays FUNCTIONAL under lane rule [C4]. The conflict was with decomp's gname1 in `src/main/collide_moji_hud.c`. Keep the existing functest.
 
 ## What matched
 

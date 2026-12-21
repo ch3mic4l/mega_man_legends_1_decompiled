@@ -15,7 +15,7 @@ C forms. Scores use that tool's scale; a farm permuter score is a separate scale
 | `func_80026B04` | `world_draw.c` | FUNCTIONAL | 2,000 / 1,988 | 199 | 7,087 | 28,707 |
 | `func_8002626C` | `world_draw.c` | FUNCTIONAL | 1,352 / 1,344 | 21 | 565 | 12,105 |
 | `func_800289A0` | `world_draw.c` | FUNCTIONAL | 1,076 / 1,088 | 133 | 6,233 | 9,254 |
-| `func_800477A0` | `game_80047318.c` | FUNCTIONAL | 680 / 1,064 | 245 | 18,160 | 22,759 |
+| `func_800477A0` | `effect_scale_radial.c` | FUNCTIONAL | 680 / 1,064 | 245 | 18,160 | 22,759 |
 
 ### func_80026B04 (`src/main/world_draw.c`, 1,988 bytes)
 
@@ -111,7 +111,7 @@ those partial writes. Six boundary rows cover triangle and quad slots
 hand controls, including an off-by-one bound mutant, are required to fail.
 The 133-line allocation/scheduling gap remains FUNCTIONAL; no permuter run.
 
-### func_800477A0 (`src/main/game_80047318.c`, 1,064 bytes)
+### func_800477A0 (`src/main/effect_scale_radial.c`, 1,064 bytes)
 
 Proposed name: `Effect_step_scale_fade`. The exact `void (u8 *)` handler is
 dispatched by `Effect_scale_draw_step` through `D_8008A718`; its effect kind is unknown.

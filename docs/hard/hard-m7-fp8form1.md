@@ -9,7 +9,7 @@ scratch driver, as in fablepass8); the figures of the committed bodies were meas
 
 | Row | Function | Lines before -> after | What changed | Tier |
 |---|---|---|---|---|
-| F072 | `func_80049C54` (`game_800485E4.c`) | 80 -> 26 (score 2,541 -> 145; 1,100 -> 1,036 B, the original's size) | the two 8-byte point copies go straight from the arguments through the new registered macro `PS1_COPY_OVERLAP` (FP8-Q1) | FUNCTIONAL |
+| F072 | `func_80049C54` (`collide_moji_hud.c`) | 80 -> 26 (score 2,541 -> 145; 1,100 -> 1,036 B, the original's size) | the two 8-byte point copies go straight from the arguments through the new registered macro `PS1_COPY_OVERLAP` (FP8-Q1) | FUNCTIONAL |
 | F028 | `Tile_draw_by_depth` (`world_draw.c`) | 14 -> 0: byte-identical under `NON_MATCHING` (score 525 -> 0; 424 B) | (a) the pad halfword unwritten, (b) the queue count a scalar addressed absolutely, (c) the node table as 8-byte records of the HD2 chunk, read at the chunk's fixed address; the sign test spelled as the original's shift; no (d) | FUNCTIONAL (a promotion needs FP8F-Q1 and FP8F-Q2) |
 | (F028's sibling) | `Map_draw_queued_tiles` (`world_draw.c`) | 12 -> 9 (score 260 -> 240; 380 B) | the same (b) and (c), which it shares; its vector load as one `gte_ldv0` | FUNCTIONAL |
 

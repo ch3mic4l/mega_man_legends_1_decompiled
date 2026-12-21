@@ -1,4 +1,4 @@
-/* Equivalence test of `Map_backdrop_draw` (FAKEMATCH(ps1-split) since m7-mainpromo5; src/main/game_800485E4.c): draws the map's backdrop as two
+/* Equivalence test of `Map_backdrop_draw` (FAKEMATCH(ps1-split) since m7-mainpromo5; src/main/collide_moji_hud.c): draws the map's backdrop as two
  * Gouraud quads (POLY_G4) over the 320 x 240 screen and links them into the ordering table of D_80098934's display buffer. The expectation comes
  * from the original asm, read instruction by instruction (Map_backdrop_draw.s of the matching build's split), for each band i = 0, 1:
  *

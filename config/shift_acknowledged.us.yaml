@@ -31,27 +31,27 @@ units:
     src/main/actor_anim.c.o: {abs-sym.bss: 14}
     src/main/camera.c.o: {abs-sym.bss: 223}
     src/main/cd_loader.c.o: {abs-sym.bss: 382, abs-sym.data: 12, abs-sym.sdata: 4, lui.bss: 4}
+    src/main/collide_moji_hud.c.o: {abs-sym.bss: 255, abs-sym.data: 42, abs-sym.sdata: 28}
+    src/main/debug_menu_items.c.o: {abs-sym.bss: 14}
+    src/main/effect_scale_radial.c.o: {abs-sym.bss: 14, abs-sym.data: 20}
     src/main/fog_chase.c.o: {abs-sym.bss: 42, abs-sym.data: 6, abs-sym.sdata: 2}
     src/main/game.c.o: {abs-sym.bss: 92, abs-sym.data: 4}
-    src/main/game_80047318.c.o: {abs-sym.bss: 14, abs-sym.data: 20}
-    src/main/game_800485E4.c.o: {abs-sym.bss: 255, abs-sym.data: 42, abs-sym.sdata: 28}
-    src/main/game_8005ECE0.c.o: {abs-sym.bss: 52, abs-sym.data: 30}
-    src/main/game_8006259C.c.o: {abs-sym.bss: 14, abs-sym.data: 2}
-    src/main/game_80063058.c.o: {abs-sym.bss: 14}
-    src/main/game_80063BA8.c.o: {abs-sym.bss: 34, abs-sym.data: 2}
-    src/main/game_80064060.c.o: {abs-sym.bss: 144, abs-sym.data: 10, abs-sym.sdata: 18}
     src/main/game_envelope.c.o: {abs-sym.bss: 28}
     src/main/game_states.c.o: {abs-sym.bss: 50, lui.bss: 2}
+    src/main/island_map_debug.c.o: {abs-sym.bss: 14, abs-sym.data: 2}
     src/main/load_stream.c.o: {abs-sym.bss: 2}
+    src/main/memcard_save.c.o: {abs-sym.bss: 144, abs-sym.data: 10, abs-sym.sdata: 18}
     src/main/model_jointed_unflagged.c.o: {lui.bss: 3}
     src/main/motion_script.c.o: {abs-sym.bss: 4}
     src/main/nearobj_collide.c.o: {abs-sym.bss: 18, abs-sym.data: 4, abs-sym.sdata: 2}
     src/main/nearobj_slots.c.o: {abs-sym.bss: 6, abs-sym.data: 4}
+    src/main/request_screen_fx.c.o: {abs-sym.bss: 34, abs-sym.data: 2}
     src/main/scene_script.c.o: {abs-sym.bss: 30}
     src/main/shadow.c.o: {abs-sym.bss: 20}
     src/main/stage_choice_setup.c.o: {abs-sym.bss: 4}
     src/main/stage_fx.c.o: {abs-sym.bss: 10, abs-sym.data: 18, abs-sym.sdata: 22}
     src/main/stage_sounds.c.o: {abs-sym.bss: 79}
+    src/main/start_menu.c.o: {abs-sym.bss: 52, abs-sym.data: 30}
     src/main/title_menu_draw.c.o: {abs-sym.bss: 4}
     src/main/weapon_attacks.c.o: {abs-sym.bss: 14, abs-sym.data: 26}
     src/main/world_draw.c.o: {abs-sym.bss: 40}

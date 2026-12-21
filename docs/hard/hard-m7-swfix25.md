@@ -11,20 +11,20 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
   a2. Committed under the user's ruling of 2026-10-24 (a dead variable reused as a loop counter is MATCHING), with a NEEDED comment; no
   other device: `hdr` is not read after `n2` is taken, the masks are the values' own (formlint: two mask NEEDED entries, both commented).
   A separate counter `j`: 3 lines (the header word in v0).
-- `Card_free_blocks` (was `func_80064C08`, `game_80064060.c`, 176 B), 10 lines before (m7-swfix23). The patterns `"bu00:*"`
+- `Card_free_blocks` (was `func_80064C08`, `memcard_save.c`, 176 B), 10 lines before (m7-swfix23). The patterns `"bu00:*"`
   / `"bu10:*"` are string literals: at `-G32` cc1 puts them in the file's `.sdata` and copies each with the asm's lw / lh / lb block move,
-  reached `$gp`-relative. That needs the 16 bytes at 0x8009808C in `game_80064060.c`'s own `.sdata`, so the split gives the file a
-  `.sdata` subsegment between main's asm `sdata` rows (`config/splat.us.main.yaml`: `[0x8888c, .sdata, game_80064060]`, the rest after it
+  reached `$gp`-relative. That needs the 16 bytes at 0x8009808C in `memcard_save.c`'s own `.sdata`, so the split gives the file a
+  `.sdata` subsegment between main's asm `sdata` rows (`config/splat.us.main.yaml`: `[0x8888c, .sdata, memcard_save]`, the rest after it
   as `sdata_8009809C`). Measured as the user asked (2026-10-24, the terms of the `-G` block approvals): diff.py 10 lines -> MATCH;
   `make check` all 251 files byte-identical, disc verify matched, the `-G` tripwire unchanged (699 functions), the shift census
-  4,855 -> 4,853 sites (the file's two sdata references are now its own; `config/shift_acknowledged.us.yaml` game_80064060
+  4,855 -> 4,853 sites (the file's two sdata references are now its own; `config/shift_acknowledged.us.yaml` memcard_save
   `abs-sym.sdata` 20 -> 18). The cut gains, so it is committed.
   - The file's `.sdata` links as 0xF bytes (the last literal is 7 bytes; ld pads to the next input's alignment). `tools/shift.py` now lets
     an input end up to 3 bytes short of a span that ends on the 4-byte input alignment (`fills_span`; the placement check and
     `ld --nonmatching`'s measure), its own `[tools]` commit with tests.
   - The functest and the card model (`src/pc/functest/cardfix.c`) read the patterns as the literals: the rows that swapped or patched the
     pattern symbols in RAM went with the symbols, and so did the two flawed models only they rejected.
-- `Card_choose_card` (was `func_80066764`, `game_80064060.c`, 312 B), 14 lines before (the if-chain on the choice). Two steps, each
+- `Card_choose_card` (was `func_80066764`, `memcard_save.c`, 312 B), 14 lines before (the if-chain on the choice). Two steps, each
   committed: the choice byte as a `switch` (cases 0 / 1, and 2) gives the asm's bounds test (`bltz`, `slti 2`), its arm order (the `== 2`
   arm last) and its jumps: 7 lines (score 225), 304 against 312 B; then the farm permuter (below) found the rest: the choice as an `s16`
   local of the low byte, which keeps the asm's two copies of the byte (`move v1,v0` for the switch's compares, `move a0,v0` for the store
@@ -51,7 +51,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 - `func_8003EEC0` (`actor_actions.c`): 1 line. cc1's own output (before the assembler) has `li a1,2` in the `beq`'s delay slot and a
   second `li a1,2` in the `jal`'s; the asm has `move a0,s0` in the `jal`'s slot, so the arguments were set up a0-last before reorg in
   the original. No source order tried changes it.
-- `func_8005382C` (`game_800485E4.c`): 11 lines, the s2 / s3 swap of `slot` and the hoisted 0x40000 (m7-swfix23 / -24); the permuter's best
+- `func_8005382C` (`collide_moji_hud.c`): 11 lines, the s2 / s3 swap of `slot` and the hoisted 0x40000 (m7-swfix23 / -24); the permuter's best
   (below) is a device.
 - `func_80037440` (`fog_chase.c`, 244 B): 38 lines in place. The asm zeroes the 16 counters at `Actor_effect_counts_by_class` with four `$gp`-relative
   word stores (`%gp_rel(Actor_effect_counts_by_class)`, `+4`, `+8`, `+0xC`) and counts through the bytes. A union view (`extern union { u32 w[4]; u8 b[16]; }`

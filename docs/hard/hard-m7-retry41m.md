@@ -10,7 +10,7 @@ recorded as "FAKEMATCH candidate, tool pending".
 
 Open-branch check (orchestrator test, 2026-11-19: `git diff master <b> -- FILE` non-empty and `git log --no-merges master..<b> -- FILE`
 lists a commit): none of the pool's files (`game.c`, `cd_loader.c`, `world_draw.c`, `model_tables.c`, `pool_bearing.c`,
-`nearobj_slots.c`, `camera.c`, `actor_actions.c`, `stage_fx.c`, `game_800485E4.c`) is changed by farmhits, lane3, lane4,
+`nearobj_slots.c`, `camera.c`, `actor_actions.c`, `stage_fx.c`, `collide_moji_hud.c`) is changed by farmhits, lane3, lane4,
 lane6 or swfix. (A triple-dot `--name-only` listing had shown lane3 on three of them; that was the merge-base artifact.)
 
 | Row | B | In place on the baseline | Forms measured (this task) | Permuter | Result |

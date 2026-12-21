@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements and expected values derived by hand from the asm. */
-/* Equivalence test of the matching C (formerly FUNCTIONAL) `Moji_cmd_B8_answer_list_build` (src/main/game_800485E4.c, 928 bytes, a message window's list command: it collects into Moji_list_items the entries of list
+/* Equivalence test of the matching C (formerly FUNCTIONAL) `Moji_cmd_B8_answer_list_build` (src/main/collide_moji_hud.c, 928 bytes, a message window's list command: it collects into Moji_list_items the entries of list
  * Moji_list_index whose scene flags say so, then picks the window's next text by the count, a MojiCmdFn; m7-mainbig2). The asm is Moji_cmd_B8_answer_list_build.s of the matching build's split, in the
  * order of its accesses (b = the slot, MojiSlot of include/mojislot.h; L = the byte Moji_list_index, re-read at each use):
  *

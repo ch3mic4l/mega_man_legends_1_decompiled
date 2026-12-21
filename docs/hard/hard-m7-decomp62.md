@@ -3,7 +3,7 @@
 ## m7-decomp62 (decomp lane, r1): the `cd_loader.c` setters and two route stops
 
 Converted (MATCHING, 5 functions): `func_800198C0`, `func_800199A4`, `Music_set_stage1D_sequence` (`cd_loader.c`, entries 4, 12 and 0x1D of the stage-hook table `D_800823A0`),
-`Moji_cmd_CB_answer_via_list` (was `func_80057DB8`, `game_800485E4.c`, opcode 0xCB of the text engine) and `func_8003F3E8` (`actor_actions.c`, entry 0x10 of the action table `D_80089FA4`).
+`Moji_cmd_CB_answer_via_list` (was `func_80057DB8`, `collide_moji_hud.c`, opcode 0xCB of the text engine) and `func_8003F3E8` (`actor_actions.c`, entry 0x10 of the action table `D_80089FA4`).
 Nothing stayed asm. `func_8001997C` was not in the scope (swfix10: hard, score 15).
 
 What made the matches:

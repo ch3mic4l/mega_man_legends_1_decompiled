@@ -2,7 +2,7 @@
 
 Base: `dd2602acd7127e8f5c5a43c43ede1c70d640f485`. All 17 pool functions were scored with
 `tools/diff.py FUNC --unit UNIT --nonmatching`, after `make expected`. Compiler settings were unchanged:
-main `game_states.c` is -G0, main `game_80063BA8.c` is -G32, overlays are -G0.
+main `game_states.c` is -G0, main `request_screen_fx.c` is -G32, overlays are -G0.
 The sandbox kills the original 32-bit cc1 with SIGSYS; authorized compiler measurements ran outside it.
 
 Outcome: **0 promoted / 2 fresh attempts left unchanged / 15 untried new forms**. The first attempt was
@@ -93,8 +93,8 @@ All unchanged functions remain at base `dd2602acd7127e8f5c5a43c43ede1c70d640f485
 | st11/text `func_8010011C` | 6 / 460; 360:360 | Untried: F354 early table-address form is explicitly refused 11-03. `hard-m7-stagerule1.md`, solsw2/22. | <1 |
 | st11/text `func_801007CC` | 7 / 285; 640:644 | Untried: typed shadow pointers, signed/unsigned y temporaries, compound/cast subtraction and memcpy forms already missed. Shadow subtraction cannot precede the overlapping copy. `hard-m7-stagerule1.md`, solsw2/22. | 1 |
 | st11/text `func_80101218` | 3 / 15; 388:388 | Untried: same one-random-halfword D7 blocker as st05. No port of an unresolved form. `hard-m7-stagefam3.md`, solsw2/22. | <1 |
-| main/game_80063BA8 `func_80063BC8` | 5 / 125; 100:104 | Untried: only earlier exact store indexed before D_800987B1; UB remains refused. Defined request views/orders already tried. `hard-m7-mainseventh1.md`, solsw4/21. | <1 |
-| main/game_80063BA8 `func_80063C30` | 31 / 823; 704:704 | Untried: same negative-subscript active-byte load; defined record views/base-sharing already tried. `hard-m7-mainseventh1.md`, solsw4/21. | <1 |
+| main/request_screen_fx `func_80063BC8` | 5 / 125; 100:104 | Untried: only earlier exact store indexed before D_800987B1; UB remains refused. Defined request views/orders already tried. `hard-m7-mainseventh1.md`, solsw4/21. | <1 |
+| main/request_screen_fx `func_80063C30` | 31 / 823; 704:704 | Untried: same negative-subscript active-byte load; defined record views/base-sharing already tried. `hard-m7-mainseventh1.md`, solsw4/21. | <1 |
 | st13/text_80110A10 `func_80110E1C` | 50 / 1073; 440:472 | Untried: always-zero turn arithmetic and case-20 carry temp remain refused; named-constant ruling does not cover cancelling zero arithmetic. `hard-m7-stagefam5.md`, `hard-m7-retry10b.md`, solsw17. | <1 |
 | st1b/text_80109988 `func_8010A380` | 44 / 1952; 436:424 | Untried: typed route, narrow heading, shared-tail and store/register forms already tried. `hard-m7-stagefam5.md`, `hard-m7-retry10b.md`, solsw2/22. | <1 |
 

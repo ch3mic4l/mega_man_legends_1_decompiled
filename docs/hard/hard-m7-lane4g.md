@@ -9,8 +9,8 @@ The earlier near misses were retried with the tools that had moved on (the farm 
 | `func_8006888C` | `game_envelope.c` | MATCHING (m7-farmhits10, `PC_HOOK st18_pool_slot_make`) | the call into the overlay (`func_80101D94`) needed a `PC_HOOK` |
 | `func_8002DE5C` | `model_tables.c` | not retried | the sweeps end at 0x800C4B00 and 0x800A4708, which are not the pool ends `Pool_reset` uses (D_800C3580 has 4 records of 0x5A4 there, the sweep strides 0x560): the records are not identified, and the end addresses need names in `include/memmap.h` |
 | `func_80030D30` | `model_tables.c` | not tried | 0x1B8 bytes of fixed-point steps (two divisions, `SquareRoot0`, `ratan2`), over the box |
-| `func_8001AA8C`, `func_8005331C` | `cd_loader.c`, `game_800485E4.c` | not tried | need record layouts first (sound sequence tables; the `MATRIX` frame of the sibling of `func_80051F08`) |
-| `Dbg_menu_step_headgear`, `func_800638D8`, `Dbg_menu_step_pad_layout`, `Dbg_menu_step_normal_weapon` | `game_8006259C.c` | not tried | four state machines on one pattern with switches and tables, the family of a lane of its own |
+| `func_8001AA8C`, `func_8005331C` | `cd_loader.c`, `collide_moji_hud.c` | not tried | need record layouts first (sound sequence tables; the `MATRIX` frame of the sibling of `func_80051F08`) |
+| `Dbg_menu_step_headgear`, `func_800638D8`, `Dbg_menu_step_pad_layout`, `Dbg_menu_step_normal_weapon` | `island_map_debug.c` | not tried | four state machines on one pattern with switches and tables, the family of a lane of its own |
 
 ## What worked (for the next round)
 - `Stage_choice_increment`: the twin `Stage_choice_set`'s negated index, `word = (u32 *)row - -(rec >> 4)`, puts the word offset first in the address `addu`; the group index in its own local `grp` and `choice++` before the store fixed the register and the `addiu` order.

@@ -3,7 +3,7 @@
 Base: `dd2602acd7127e8f5c5a43c43ede1c70d640f485`. Outcome: **0 promoted / 3 fresh misses / 14 untried source forms**.
 All 17 pool functions were measured and screened against their earlier hard logs and swarm reports. Untried means no new source form,
 not unmeasured. All production sources and existing fixtures remain byte-for-byte unchanged from the base.
-All measurements use the configured compiler pipeline, without setting changes: `game_8005ECE0.c` has an approved -G0 cut and overlays
+All measurements use the configured compiler pipeline, without setting changes: `start_menu.c` has an approved -G0 cut and overlays
 use -G0. No permuter, farm test, local pc-test, claims change, merge, push or queue operation was used.
 
 ## Fresh attempts
@@ -64,18 +64,18 @@ Every unchanged body is the one at the base SHA above; no FUNCTIONAL fixture was
 | st1a/text_80113460 | `func_80117B0C` | 2 / 10 | unchanged; untried | 0 | Load-base register mismatch; stageasm24, stagesingle4, swfixst1a. Extra-argument/cast workaround remains refused. |
 | st08/text_80102498 | `func_80105F1C` | 4 / 310 / 416:420 | unchanged; miss | ~1 | Typed hit block plus complete bounce arms above; original baseline restored. |
 | st1a/text_80113460 | `func_80116874` | 21 / 1234 / 304:316 | unchanged; untried | 0 | Early +0x4E0 address; stagefam2, stagerule1, solsw4/17. Typed-pass exception would need an out-of-pool callee change. |
-| main/game_8005ECE0 | `func_80060618` | 29 / 358 | unchanged; miss | ~1 | Dead-value reuse and choice-arm trials above; no empty-loop scheduling boundary. |
+| main/start_menu | `func_80060618` | 29 / 358 | unchanged; miss | ~1 | Dead-value reuse and choice-arm trials above; no empty-loop scheduling boundary. |
 | shl_04/text | `func_800D8AE4` | 37 / 793 | unchanged; untried | 0 | Original 0x90 versus C 0x78 frame; full +0x20..+0x37 gap lacks one covering sibling. devsweep2, leftover1, stageasm54, solsw14/17. |
 | st03/text | `func_80100BF8` | 37 / 1132 / 728:724 | unchanged; untried | 0 | Register/reload scheduling; stagesingle1, solsw22. No extra argument to the void callee or scalar-array alias workaround. |
 | st08/text_80102498 | `func_80103ED0` | 38 / 704 / 540:552 | unchanged; untried | 0 | One-use wait-table address across calls, D7/F354; stagesingle1, solsw20/22. Arm duplication does not authorize that address lifetime. |
 | st12/text_80105994 | `func_80106F28` | 44 / 1952 / 436:424 | unchanged; untried | 0 | Route-heading registers, shared tail and frame; stagefam5, stagerule1, solsw17/22. No fresh covered form selected. |
 | st12/text_80105994 | `func_80105DA0` | 50 / 1073 / 440:472 | unchanged; untried | 0 | Parked arithmetic zero remains a device; stagefam5, retry10b, solsw5/17. Named-mask ruling does not cover it. |
-| main/game_8005ECE0 | `func_8006227C` | 53 / 4005 / 248:236 | unchanged; untried | 0 | Quotient and packet scheduling; mainrule1, solsw4/21. Goto retry already logged. |
-| main/game_8005ECE0 | `func_80062118` | 59 / 1295 / 340:356 | unchanged; untried | 0 | Sprite cursor folding; mainretry3, solsw4/21. Typed sprite, split number calls and cursor forms already logged. |
-| main/game_8005ECE0 | `func_80062028` | 60 / 3495 / 252:240 | unchanged; untried | 0 | Digit-loop constants and frame; mainold1, solsw4/21. Structured/goto and hoisting forms already logged. |
-| main/game_8005ECE0 | `func_80061E0C` | 90 / 3661 / 552:540 | unchanged; untried | 0 | Packet/tag scheduling and entry-pointer register; mainrule1, solsw4/21. Prior typed forms exhausted. |
-| main/game_8005ECE0 | `func_80061C50` | 96 / 5235 / 412:444 | unchanged; untried | 0 | Packet address folding/allocation; mainsecond2, solsw4/21. No new covered form selected. |
-| main/game_8005ECE0 | `func_80061A2C` | 111 / 7778 / 528:548 | unchanged; untried | 0 | Folded packet bases and frame; mainretry4, solsw4/21. Typed vertex/advance forms already logged. |
+| main/start_menu | `func_8006227C` | 53 / 4005 / 248:236 | unchanged; untried | 0 | Quotient and packet scheduling; mainrule1, solsw4/21. Goto retry already logged. |
+| main/start_menu | `func_80062118` | 59 / 1295 / 340:356 | unchanged; untried | 0 | Sprite cursor folding; mainretry3, solsw4/21. Typed sprite, split number calls and cursor forms already logged. |
+| main/start_menu | `func_80062028` | 60 / 3495 / 252:240 | unchanged; untried | 0 | Digit-loop constants and frame; mainold1, solsw4/21. Structured/goto and hoisting forms already logged. |
+| main/start_menu | `func_80061E0C` | 90 / 3661 / 552:540 | unchanged; untried | 0 | Packet/tag scheduling and entry-pointer register; mainrule1, solsw4/21. Prior typed forms exhausted. |
+| main/start_menu | `func_80061C50` | 96 / 5235 / 412:444 | unchanged; untried | 0 | Packet address folding/allocation; mainsecond2, solsw4/21. No new covered form selected. |
+| main/start_menu | `func_80061A2C` | 111 / 7778 / 528:548 | unchanged; untried | 0 | Folded packet bases and frame; mainretry4, solsw4/21. Typed vertex/advance forms already logged. |
 
 ## Exact families (all copies untouched)
 

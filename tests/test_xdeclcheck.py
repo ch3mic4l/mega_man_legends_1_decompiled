@@ -491,7 +491,7 @@ def test_real_exception_file_parses_and_lists_the_pool_words():
     exc = xdeclcheck.load_exceptions((ROOT / "config/xdecl_exceptions.yaml").read_text())
     names, files, reason = exc[0]
     assert {"Pool_classE0_in_use", "Pool_child_effect_in_use", "Pool_class20_in_use", "Pool_class40_in_use", "Pool_class60_in_use", "Pool_classC0_in_use", "Pool_class80_in_use_high"} == names and reason
-    assert "src/main/pool_alloc.c" in files and "src/main/game_800485E4.c" in files
+    assert "src/main/pool_alloc.c" in files and "src/main/collide_moji_hud.c" in files
 
 
 def _single_file_pair(tmp_path, ovl):

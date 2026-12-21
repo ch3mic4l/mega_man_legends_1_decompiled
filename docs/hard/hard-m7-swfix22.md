@@ -38,7 +38,7 @@ The match parks a constant in a local, which `docs/hard/hard-m7-lane6.md` (`func
 `docs/hard/hard-m7-lane4b.md` count as devices. So the function stays FUNCTIONAL until that is ruled. m7-swfix21's `func_8001DCD0` matched
 with the same shape (`s32 i = 0x80;`, the mask's constant in the loop counter), so the ruling decides both.
 
-### `func_8005382C` (`game_800485E4.c`, 476 B): the swfix20 form, unchanged
+### `func_8005382C` (`collide_moji_hud.c`, 476 B): the swfix20 form, unchanged
 
 swfix20's 11-line form needed `Frame_skip_scene_draw` declared `[]` in this file, which master now has. Applied in scratch: 19 lines (score 103).
 What is left is only `slot` against the hoisted `0x40000`, which sit in `s2` and `s3` swapped against the original. Each tried in
@@ -57,7 +57,7 @@ A farm permuter job (`mmhuhc6c`) was cancelled after 2,700 s in the queue and ne
 The original puts `move a0,s0` in the delay slot of the call to `func_8003F224`, after setting `a1 = 2` in the slot of the branch before;
 cc1 here does it the other way round. A farm permuter job (`mmk3i2yz`) was cancelled after 2,700 s in the queue and never ran.
 
-### `Moji_cmd_EC_swap_answers` (`game_800485E4.c`): the `goto`s are needed
+### `Moji_cmd_EC_swap_answers` (`collide_moji_hud.c`): the `goto`s are needed
 
 The function reaches two shared tails with `goto picked` and `goto start`. Written without them, each arm with its own tail for cc1 to
 cross-jump, it gets worse (scratch, against 11 lines / score 65 with the 4-line store form):
@@ -73,7 +73,7 @@ The original keeps the `-1` in `v0`, `a & b` in a register of its own (`a3`) and
 - With a third local `c` for `a & b`, every order of the three declarations and three statement orders (18 forms): 8 lines, scores 75 to
   280. None beats the committed form's 75.
 
-### `Moji_cmd_87_wait_color` (`game_800485E4.c`): 20 lines (scratch, score 130), register numbering only
+### `Moji_cmd_87_wait_color` (`collide_moji_hud.c`): 20 lines (scratch, score 130), register numbering only
 
 The flags word `| 0x10000000` lives in `a1` here and in `v1` in the original. Scratch scores:
 - `cnt >= 1`, `&= ~0x1000000`, or `cnt = cnt - 1`: the same (130).

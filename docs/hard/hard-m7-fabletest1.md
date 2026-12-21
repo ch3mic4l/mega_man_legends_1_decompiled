@@ -38,7 +38,7 @@ scripts' control flow. That did not fit the time box.
 Checked on this tip (C lines; FUNCTIONAL bodies are relied on as written, and the one whose order matters, `Moji_run_windows`, was
 compared with the original):
 
-1. Every assignment to the text flags word `D_80098A58` is in `src/main/game_800485E4.c` or `src/main/game_8005ECE0.c` (`:111`,
+1. Every assignment to the text flags word `D_80098A58` is in `src/main/collide_moji_hud.c` or `src/main/start_menu.c` (`:111`,
    `:209`, bit 14 only). No overlay assigns it, no label names a byte or a half of it, and every function whose asm names it has a C body.
 2. Bit 17, the bit the enhancement step tests, is set by three statements only: `Moji_cmd_D4_call_by_weapon_row` (`:7046`),
    `Moji_cmd_D9_choice_answer` (`:7176`) and `Moji_cmd_E2_answer_branch` (`:7549`). D9 sets it from bit 27 (window 0 is running)
@@ -50,7 +50,7 @@ compared with the original):
 4. **A text start refused under the load flag cannot leave bit 17 set.** `func_8005382C` refuses a start when the word has bit 22
    or the load flag `Frame_skip_scene_draw` is nonzero (`:4599`). The flag is set at two places only (`src/main/cd_loader.c:616`, `:652`;
    cleared at `:677`, `:694`, `:722`, `:740` and `src/main/game.c:238`, `:414`; no overlay and no asm-only function names it). Both
-   call `Moji_work_stop_all()` just before (`:614`, `:650`), which zeroes the word (`game_800485E4.c:4679`). `Moji_run_windows`
+   call `Moji_work_stop_all()` just before (`:614`, `:650`), which zeroes the word (`collide_moji_hud.c:4679`). `Moji_run_windows`
    returns before its loop while the flag is set (`:4740-4742`; the original tests the flag before its first store), so by item 3 no
    handler can set bit 17 again until the flag is cleared. This settles the load-flag case of fnlbound2's obligation A ("which
    earlier or background text can still run when a start is refused"): none can while the flag is up. What runs after the flag

@@ -13,14 +13,14 @@ ang += 0x800; }`, then the three shifts of the parameters) the function **matche
 an `s16` too the score is 270: the angle is re-narrowed after `+= 0x800`). It needs one line outside this task's bounds:
 `src/ovl/st04/text.c:1866` repeats the prototype and would conflict. Left FUNCTIONAL; the patch is `build/swfix20-notes/30058-match.patch` (local), for the orchestrator.
 
-### `func_8005382C` (`game_800485E4.c`, 476 B): 34 -> 11 differing lines in place, one register swap left
+### `func_8005382C` (`collide_moji_hud.c`, 476 B): 34 -> 11 differing lines in place, one register swap left
 
 `D_800BB9C8` and `D_800BBA8A` are slot 4's flags word and its halfword `+0xC2` (`0x800BB6B8 + 4 * 0xC4`): written as
 `Moji_work[4].flags` / `Moji_work[4].sC2` the C reloads the flags word with `lui`/`lw` at each use, as the original does (the old note's
 obstacle), and the frame is the original's 0x28. With the entry byte written `(u8)entry` at each use (no `entry_byte` local: the original
 masks it twice), `text + PS1_P(u16, text)[(u8)entry]` in that operand order, and `Frame_skip_scene_draw` declared `extern s32 Frame_skip_scene_draw[]` (the
 original reads it absolutely; the file's other reader, the FUNCTIONAL `func_80053B40`, reads it absolutely too, and `game.c` /
-`game_80064060.c` already declare it `[]`) it is **11 differing lines** (size equal): only `slot` and the constant 0x40000 have their
+`memcard_save.c` already declare it `[]`) it is **11 differing lines** (size equal): only `slot` and the constant 0x40000 have their
 saved registers swapped (`s3` / `s2` in the original). Not fixed by the record taken before the early return (37), the first test through
 the array (68), `4 != slot`, the slot-4 resets through a `win` pointer, or the slot test split in two (11 each). A 15-min farm permuter
 run from the 11-line form reached permuter score 30 by writing the two slot-4 stores twice, in both arms of a dead `if (record)`: not a

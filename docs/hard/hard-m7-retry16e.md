@@ -37,5 +37,5 @@ Result: 4 MATCHING (st05 `func_8011F660`; main `func_8001F070`, `func_8001F158`,
 ## D15 copies in busy files
 
 The carry-temp-dropped form that matched `func_8001F070`, `func_8001F158` and `func_8002CA10` (11-01 independent
-stores) may apply to the D15 functions in `src/main/model_tables.c` and `src/main/game_800485E4.c`; both files are
+stores) may apply to the D15 functions in `src/main/model_tables.c` and `src/main/collide_moji_hud.c`; both files are
 changed by another lane's branch, so they were not touched.

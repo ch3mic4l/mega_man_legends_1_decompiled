@@ -12,10 +12,10 @@ Improved and kept FUNCTIONAL: `func_8004F44C` (92 -> 57 lines), `func_80027F78` 
 | `Title_draw_lower_quads` | title_menu_draw.c | 472 | MATCHING at `-G0` with a scalar extern (D1 amendment 2026-10-28, sixteenth); device-free at `-G32`: 27 lines | 0 | 0 |
 | `func_80037FB4` | camera.c | 880 | scalar `Blk16` extern (does not link); linkable `CamBlk` form: 40 | 8 | 190 |
 | `func_80027F78` | world_draw.c | 932 | `gte_ctc2_rt` / `_tr`, `gte_ldv0`, `gte_mfc2_sz3q(&z)` (committed FUNCTIONAL) | 118 | 5205 |
-| `func_80050400` | game_800485E4.c | 1032 | variant C | 21 | 495 |
-| `func_8004F44C` | game_800485E4.c | 1136 | committed FUNCTIONAL (b1 head) | 57 | 933 |
-| `func_80052B04` | game_800485E4.c | 1620 | committed FUNCTIONAL | 79 | 1126 |
-| `Save_image_seal` | game_80064060.c | 1828 | `i = 0;` before `hi <<= 16` (a dead-assignment device, not applied) | 19 | 145 |
+| `func_80050400` | collide_moji_hud.c | 1032 | variant C | 21 | 495 |
+| `func_8004F44C` | collide_moji_hud.c | 1136 | committed FUNCTIONAL (b1 head) | 57 | 933 |
+| `func_80052B04` | collide_moji_hud.c | 1620 | committed FUNCTIONAL | 79 | 1126 |
+| `Save_image_seal` | memcard_save.c | 1828 | `i = 0;` before `hi <<= 16` (a dead-assignment device, not applied) | 19 | 145 |
 
 ## `Title_draw_lower_quads` (`title_menu_draw.c`, 472 B): MATCHING at `-G0` (D1 amendment 2026-10-28, sixteenth)
 
@@ -39,11 +39,11 @@ in the loop; it stores `Draw_ot_bias` before the first `bltz`; it recomputes the
 with `lui a3,0xff` / `ori 0xffff` constants; the colour word's registers are swapped. A `s32` return type for `func_8005EBC4` gives `move s0,v0`
 like the target (116 lines) but contradicts the definition (`s16`) and fails the functest; not applied. Writing `t2` before `z -= 0x100`: 120.
 
-## `func_80050400` (`game_800485E4.c`, 1032 B): baseline 22 lines, not applied
+## `func_80050400` (`collide_moji_hud.c`, 1032 B): baseline 22 lines, not applied
 
 Variants: A 44, B 50, C 21 (score 495), D 35. C is within noise of the committed form and has no structural gain.
 
-## `func_8004F44C` (`game_800485E4.c`, 1136 B): 92 -> 57 lines, kept FUNCTIONAL
+## `func_8004F44C` (`collide_moji_hud.c`, 1136 B): 92 -> 57 lines, kept FUNCTIONAL
 
 The b1 head computes e[0] (the 0xD0 branch: 0xF0 / 0xF8 minus 0xC0), then e[2] (0xD4), then e[1] (0xD2 >= 0 or `arg2 & 2`), then the probes and the
 s2 / s0 decision tree, with the declaration order `s32 s2, s0, w;`: 57 lines, 1156 B against 1136, score 933. Other heads: b2 67, b3 73. A shared `m`
@@ -51,11 +51,11 @@ local and other declaration orders: no change. Left: `arg0` and the first probe 
 and the first x and z moves keep their own tails where the target jumps into the shared ones (the stores to 0x10C and 0x110,
 `func_80050B74` / `func_80050BB4`, 0).
 
-## `func_80052B04` (`game_800485E4.c`, 1620 B): baseline 79 lines, not applied
+## `func_80052B04` (`collide_moji_hud.c`, 1620 B): baseline 79 lines, not applied
 
 `volatile` on the record reads to force the reloads (see `hard-ptrorder.md`): v1 112 lines (score 2641), v2 128 (4743), v3 163 (9763). All worse.
 
-## `Save_image_seal` (`game_80064060.c`, 1828 B): 21 lines, not applied
+## `Save_image_seal` (`memcard_save.c`, 1828 B): 21 lines, not applied
 
 The committed form is 21 lines (score 205). Variants: E2 (`i = 0;` before `hi <<= 16`) 19 lines (145), a dead assignment and so a device;
 E3 23, E4 21, E5 21. The only real difference left is the placement of the last seed's `sll` / `or`.

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Moji_cmd_E4_answer_swap` (src/main/game_800485E4.c, 636 bytes, a message window's two-way answer command with a swap of two list entries, a MojiCmdFn, m7-userpath58). The asm is
+/* Equivalence test of the FUNCTIONAL `Moji_cmd_E4_answer_swap` (src/main/collide_moji_hud.c, 636 bytes, a message window's two-way answer command with a swap of two list entries, a MojiCmdFn, m7-userpath58). The asm is
  * Moji_cmd_E4_answer_swap.s of the matching build's split, in the order of its accesses (b = the slot, MojiSlot of include/mojislot.h):
  *
  *   - if the flag 0x1000000 of the word +0 is clear: the word +0 = (it | 0x1000000) & 0xFFFF7FFF, the halfword +4 = 5, the byte +0x71 = the byte +0x79;

@@ -9,9 +9,9 @@ The order weighs the size of the experiment, the evidence for a particular compi
 | Rank | Row and function | File | Fit | Eligibility | Lever to test |
 |---|---|---|---|---|---|
 | 1 | F215 · B7 · `St17_draw_sphere_quads` | `src/ovl/st17/text_8010C36C.c` | Astra medium | Free | Give the command and middle colour byte their own short lifetime after allocation. |
-| 2 | F086 · B5 · `Moji_cmd_B8_answer_list_build` | `src/main/game_800485E4.c` | Astra max | Free, body only | Join at the first byte clear, leaving the two word assignments in each success path. |
+| 2 | F086 · B5 · `Moji_cmd_B8_answer_list_build` | `src/main/collide_moji_hud.c` | Astra max | Free, body only | Join at the first byte clear, leaving the two word assignments in each success path. |
 | 3 | F241 · `Stg_spawn_pass_nodes` | `src/ovl/st1d/text_801108AC.c` | Opus | Free, body only | Move the enclosing column advance to the point just after the cell read. |
-| 4 | F075 · `Map_part_collide` | `src/main/game_800485E4.c` | Opus | Free, serialize with F086 | Narrow just the longer-lived diagonal edge input in one case pair and inspect spills. |
+| 4 | F075 · `Map_part_collide` | `src/main/collide_moji_hud.c` | Opus | Free, serialize with F086 | Narrow just the longer-lived diagonal edge input in one case pair and inspect spills. |
 | H1 | F226 · B4 · `Stg_init_scaled_motion` | `src/ovl/st1a/text_8011C870.c` | Astra max | Held by lane4 `m7-scaledmo1 r1` | Reserve the alternate-arm Z coefficient lifetime test for the owner. No concurrent retry. |
 
 1. **F215.** Start from `sphquads1:10–25,31–42`, order iczr0. Use byte counter, colour and initialized zero, then signed radius. Keep the zero on words 3 and 5, the residue annotation and both pair reads. Directly after `Effect_take_sprite_primitive`, bind `u32 mid = 0x2E000000u | ((u32)c << 8)` and compose word 1 from the high shift, mid and c. Compare a single loop-invariant mid defined after radius against this short-lived version. Check where the compiler actually puts the shift across the allocator. Splitting the high byte already lost, and the best search recycled the signed vertical offset. Keep it separate. Stop if both normalize to the same old allocation. P3 parked-const, P4 split access and first-iteration initialization still matter.

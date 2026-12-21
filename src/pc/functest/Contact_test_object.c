@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag masks, halfword values and expected stores derived by hand from the asm. */
-/* Equivalence test of `Contact_test_object` (src/main/game_800485E4.c, include/actorhit.h): the contact test of the target actor record against an object. The
+/* Equivalence test of `Contact_test_object` (src/main/collide_moji_hud.c, include/actorhit.h): the contact test of the target actor record against an object. The
  * expectation comes from the original asm, read instruction by instruction (Contact_test_object.s of the matching build's split):
  *
  *   - fp = (s8)t[0x74] is kept for the end; Contact_read_part_positions(obj, object_pos, object_prev, arg) (the production C, run for real) sets the two vectors from the object record; Map_set_probe_vector (+0x78 word of the target, a vector address or 0) writes the three

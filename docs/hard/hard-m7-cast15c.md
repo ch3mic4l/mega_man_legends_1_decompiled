@@ -354,7 +354,7 @@ the bounded operand moves sites the old regex pinned on the wrong offset and add
 | 0x4C | 47 | 36 | 11 | 27 | ovl/st02/text.c:1319 func_80102080 (store); ovl/st02/text.c:1416 func_80102394 (store); ovl/st02/text.c:1445 func_801023F4 (store) |
 | 0x2C | 44 | 42 | 2 | 37 | ovl/st03/text_80111524.c:1253 func_801132F8 (store); ovl/st04/text_801094D8.c:273 func_801094D8 (store); ovl/st04/text_801094D8.c:335 func_8010967C (store) |
 | 0x74 | 44 | 44 | 0 | 44 | ovl/st00/text_8010A9C8.c:2955 func_80110244 (store); ovl/st03/text_8010B444.c:338 func_8010B6D0 (store); ovl/st03/text_8010EC54.c:1123 func_801105B8 (store) |
-| 0x8 | 42 | 35 | 7 | 38 | main/stage_sounds.c:152 func_8001F3C8 (store); main/game_800485E4.c:225 func_80048A40 (store); ovl/st00/text.c:192 Stg_entry_setup (store) |
+| 0x8 | 42 | 35 | 7 | 38 | main/stage_sounds.c:152 func_8001F3C8 (store); main/collide_moji_hud.c:225 func_80048A40 (store); ovl/st00/text.c:192 Stg_entry_setup (store) |
 | 0x14 | 42 | 18 | 24 | 39 | ovl/st00/text_80102C9C.c:1099 func_80104864 (store); ovl/st00/text_801053B8.c:492 func_80105974 (read); ovl/st00/text_801053B8.c:727 func_801062EC (store) |
 | 0x4 | 41 | 39 | 2 | 41 | ovl/st00/text_801010C4.c:553 func_8010190C (read); ovl/st00/text_801010C4.c:818 func_80102018 (read); ovl/st00/text_80106B10.c:653 func_801074F0 (store) |
 | 0x368 | 33 | 11 | 22 | 22 | ovl/st09/text.c:535 Stg_obj_init_links (store); ovl/st09/text.c:537 Stg_obj_init_links (read); ovl/st09/text.c:940 func_80101EA8 (read) |
@@ -389,7 +389,7 @@ the bounded operand moves sites the old regex pinned on the wrong offset and add
 | 0x56 | 6 | 3 | 3 | 1 | ovl/support/text.c:812 func_801D9794 (store); ovl/support/text.c:813 func_801D9794 (read); ovl/support/text.c:814 func_801D9794 (store) |
 | 0xEC | 6 | 2 | 4 | 6 | ovl/st09/text_80115014.c:524 func_80115DB4 (store); ovl/st09/text_80115014.c:930 func_80116968 (read); ovl/st09/text_80115014.c:953 func_80116A30 (read) |
 | 0x520 | 6 | 3 | 3 | 5 | ovl/st05/text_8011A194.c:1042 func_8011AFA0 (read); ovl/st05/text_8011A194.c:2376 func_8011D6F8 (read); ovl/st05/text_8011A194.c:2619 func_8011DE74 (store) |
-| 0xB8 | 5 | 0 | 5 | 5 | main/game_800485E4.c:5350 Moji_draw_96_choice_cursor (read); main/game_800485E4.c:5890 Moji_draw_AD_choice_toggle_cursor (read); main/game_800485E4.c:6263 Moji_draw_B7_scroll_choice_cursor (read) |
+| 0xB8 | 5 | 0 | 5 | 5 | main/collide_moji_hud.c:5350 Moji_draw_96_choice_cursor (read); main/collide_moji_hud.c:5890 Moji_draw_AD_choice_toggle_cursor (read); main/collide_moji_hud.c:6263 Moji_draw_B7_scroll_choice_cursor (read) |
 | 0x158 | 5 | 5 | 0 | 5 | ovl/st00/text_80106B10.c:2304 func_8010A844 (store); ovl/st08/text_80102498.c:1929 func_80105C2C (store); ovl/st13/text_80110A10.c:787 func_801119CC (store) |
 | 0x5C | 4 | 0 | 4 | 4 | ovl/st0a/text_80108794.c:1411 func_8010AAD8 (read); ovl/st0c/text_80105868.c:1181 func_80107A58 (read); ovl/st10/text_8010558C.c:1332 func_8010777C (read) |
 | 0x88 | 4 | 0 | 4 | 2 | ovl/st0e/text.c:597 func_801010D8 (read); ovl/st0e/text.c:609 func_801010D8 (read); ovl/st14/text_8010CB98.c:1025 func_8010E5DC (read) |

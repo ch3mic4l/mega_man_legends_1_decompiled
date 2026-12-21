@@ -6,7 +6,7 @@
 One row per FUNCTIONAL function at REV (default HEAD), read from git objects only (no checkout, no build):
 - A row is an `INCLUDE_ASM("dir", Name)` in the PS1 arm of a `#ifdef NON_MATCHING` block (`#else`; the `#if` arm of
   `#ifndef NON_MATCHING`) in a game C file (`src/**.c` outside `src/pc/`). Its key is `unit/file-stem:Name`
-  (`main/game_800485E4:Hud_step`, `st09/text_801178B4:Stg_watch_update`), as in the census table.
+  (`main/collide_moji_hud:Hud_step`, `st09/text_801178B4:Stg_watch_update`), as in the census table.
 - A *helper* is a C definition in a NON_MATCHING C arm with no INCLUDE_ASM of its own (`static inline Pose_slot`, `static
   Bdc8_clear`, `static __inline__ Stg_copy_position`): a piece of a FUNCTIONAL body, never a row; skipped with a count (and
   listed with `--md`). Rows come from INCLUDE_ASM, never from the first definition in a block, so a helper standing before its

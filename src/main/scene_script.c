@@ -358,7 +358,7 @@ void Camera_build_eye(void) {
     Camera_aim_scene_at_point(eye, target);
 }
 
-extern u8 D_800A395C[]; /* [] as in game_800485E4.c (one declaration per global) */
+extern u8 D_800A395C[]; /* [] as in collide_moji_hud.c (one declaration per global) */
 extern u8 Camera_aim_mode;
 extern s32 Camera_follow_position, Camera_follow_position_y, Camera_follow_position_z, D_800A396C, Camera_yaw[], D_800A3964;
 extern s32 Camera_view_offset_x, D_800BC7D4, Camera_view_offset_z, Camera_motion_pos_z, D_800BC750, D_800BC754, D_800BC758, Camera_motion_angle_x, Camera_motion_angle_y, Camera_motion_angle_z;

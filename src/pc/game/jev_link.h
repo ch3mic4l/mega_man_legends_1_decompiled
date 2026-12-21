@@ -24,7 +24,7 @@
  * runner reads the stop line from the program's output.
  *
  * --jev-foe adds ` foe=<life> fx=<x> fy=<y> fz=<z> fm=<mode>` to the state line: the object of the first taken enemy row (rows 2..4) of the HUD block Hud_work
- * (Hud_row_take, src/main/game_800485E4.c; a boss's life bar, e.g. the first ruin's area-3 boss in the big-actor pool Pool_class40_records), its life halfword
+ * (Hud_row_take, src/main/collide_moji_hud.c; a boss's life bar, e.g. the first ruin's area-3 boss in the big-actor pool Pool_class40_records), its life halfword
  * +0x6E, point +0x14/+0x16/+0x18 (the PL_WORK offsets) and `fm` = byte +8 << 8 | byte +9 (StgRec f08, f09: its handler row and mode), or ` foe=-1` when no row is taken. jev_run's comparisons ignore the extra keys.
  * --jev-foe-sel LIST (implies --jev-foe; LIST: selectors 0..255, comma-separated, decimal or 0x hex; m7-pcplay11, P18) takes the foe from the pool
  * D_8009F108 instead of the HUD: the nearest (x/z) record in use and run whose selector (byte +2) is in LIST and whose life is above 0 (jev_foe.h),

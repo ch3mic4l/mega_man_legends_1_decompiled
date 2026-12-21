@@ -1,8 +1,8 @@
 # m7-retry23e r1: main FUNCTIONAL retries, smallest first (decomp)
 
 Range base `af8096166` (no master merge: the branch holds parked work). No function became MATCHING. Pool: the
-`#ifdef NON_MATCHING` functions of `src/main/` (133 after the skips: `game_80064060.c`, every file another open branch
-or this branch changes since master (`game_800485E4.c`), the functions m7-retry22e tried and the never-touch list),
+`#ifdef NON_MATCHING` functions of `src/main/` (133 after the skips: `memcard_save.c`, every file another open branch
+or this branch changes since master (`collide_moji_hud.c`), the functions m7-retry22e tried and the never-touch list),
 sized from the asm. Every function up to 420 B was measured with `tools/diff.py --nonmatching --by-name`; five got new
 forms (first table), the rest of the small end was triaged against its hard rows and the rulings (second table).
 Figures are differing lines / score.

@@ -1042,8 +1042,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 20/900, 548/548 B. Declare both repeated texture fields before the column arithmetic, testing whether cc1 schedules their constants into t5 and t4 ahead of the shifts.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -1506,4 +1506,6 @@
      u32 *start;
      s32 row = y + which * 2;
@@ -1076,8 +1076,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 20/900, 548/548 B. Declare both repeated texture fields before the column arithmetic, testing whether cc1 schedules their constants into t5 and t4 ahead of the shifts.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -1506,4 +1506,6 @@
      u32 *start;
      s32 row = y + which * 2;
@@ -1110,8 +1110,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 68/1205, 548/548 B. Give the second packet address a live local across the field stores to target the early t3 address allocation.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -1504,4 +1504,5 @@
  void Start_bar_draw(s32 x, s32 y, s32 width, s32 which) {
      Ft4H *prim = PS1_P(Ft4H, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
@@ -2330,8 +2330,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 21/118, 1256/1256 B. At 1944–1958 the player and saved list position exchange s1/s2. Change the lexical owner of the position, give f170 a separate typed use, or shorten the player lifetime independently of opaque calls.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -927,13 +927,14 @@
      case 3:
          {
@@ -2359,8 +2359,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 21/118, 1256/1256 B. At 1944–1958 the saved player pointer and position exchange s1/s2. Reduce the farm result to one change at a time, or express the actual slot comparison with a local or switched state.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -847,5 +847,4 @@
 
  s32 Start_down_menu_step(u32 *state_word) {
@@ -2407,8 +2407,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 11/415, 1256/1256 B. Reuse the cached equipped slot as the bar target only when equality proves it has the original list position. No second read follows the effect call.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -847,5 +847,4 @@
 
  s32 Start_down_menu_step(u32 *state_word) {
@@ -2467,8 +2467,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 21/123, 1256/1256 B. At 1944–1958 the player and saved list position exchange s1/s2. Change the lexical owner of the position, give f170 a separate typed use, or shorten the player lifetime independently of opaque calls.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -927,16 +927,17 @@
      case 3:
          {
@@ -2499,8 +2499,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 1/5, 1256/1256 B. At 1944–1958 the saved player pointer and position exchange s1/s2. Reduce the farm result to one change at a time, or express the actual slot comparison with a local or switched state.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -847,5 +847,4 @@
 
  s32 Start_down_menu_step(u32 *state_word) {
@@ -2549,8 +2549,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 1/5, 1256/1256 B. At 1944–1958 the saved player pointer and position exchange s1/s2. Reduce the farm result to one change at a time, or express the actual slot comparison with a local or switched state.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -847,7 +847,7 @@
 
  s32 Start_down_menu_step(u32 *state_word) {
@@ -2611,8 +2611,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 21/118, 1256/1256 B. At 1944–1958 the saved player pointer and position exchange s1/s2. Reduce the farm result to one change at a time, or express the actual slot comparison with a local or switched state.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -847,7 +847,7 @@
 
  s32 Start_down_menu_step(u32 *state_word) {
@@ -2662,8 +2662,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 21/123, 1256/1256 B. At 1944–1958 the saved player pointer and position exchange s1/s2. Reduce the farm result to one change at a time, or express the actual slot comparison with a local or switched state.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -847,5 +847,4 @@
 
  s32 Start_down_menu_step(u32 *state_word) {
@@ -2708,8 +2708,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 27/503, 1256/1256 B. At 1944–1958 the saved player pointer and position exchange s1/s2. Reduce the farm result to one change at a time, or express the actual slot comparison with a local or switched state.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -847,5 +847,4 @@
 
  s32 Start_down_menu_step(u32 *state_word) {
@@ -2759,8 +2759,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 54/1222, 1268/1256 B. Use the fnlmain8 narrowed position control, then vary the lifetime of the player pointer or of the flag index used across both opaque calls in case 3. Diagnostic only. Moving the 0x4c0 addition across a narrowed list-position assignment needs an independent range proof.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -927,21 +927,22 @@
      case 3:
          {
@@ -2805,8 +2805,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 1/5, 1256/1256 B. At 1944–1958 the saved player pointer and position exchange s1/s2. Reduce the farm result to one change at a time, or express the actual slot comparison with a local or switched state.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -927,9 +927,10 @@
      case 3:
          {
@@ -2839,8 +2839,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 1/5, 1256/1256 B. Measured after split 040e97ef59 assigned the four alignment bytes after the seven switch entries to their own input. Determine whether the bounded position copy is necessary independently of the duplicate arms.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -927,9 +927,10 @@
      case 3:
          {
@@ -2873,8 +2873,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 0/0, 1256/1256 B. Measured after split 040e97ef59 assigned the four alignment bytes after the seven switch entries to their own input. Determine whether the bounded position copy is necessary independently of the duplicate arms.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -927,9 +927,10 @@
      case 3:
          {
@@ -2907,8 +2907,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 27/235, 1252/1256 B. Measured after split 040e97ef59 assigned the four alignment bytes after the seven switch entries to their own input. Determine whether the bounded position copy is necessary independently of the duplicate arms.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -927,9 +927,10 @@
      case 3:
          {
@@ -2941,8 +2941,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 27/235, 1252/1256 B. Measured after split 040e97ef59 assigned the four alignment bytes after the seven switch entries to their own input. Determine whether the bounded position copy is necessary independently of the duplicate arms.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -939,5 +939,9 @@
              Screen_fx_start(1, ST(4) + 9 | 0x20000);
              if ((s8)pl->f172 == list_pos) {
@@ -2961,8 +2961,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 27/235, 1252/1256 B. Measured after split 040e97ef59 assigned the four alignment bytes after the seven switch entries to their own input. Determine whether the bounded position copy is necessary independently of the duplicate arms.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -927,5 +927,5 @@
      case 3:
          {
@@ -2988,8 +2988,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 78/2284, 1292/1256 B. At 1944–1958 the player and saved list position exchange s1/s2. Change the lexical owner of the position, give f170 a separate typed use, or shorten the player lifetime independently of opaque calls.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -848,5 +848,5 @@
  s32 Start_down_menu_step(u32 *state_word) {
      u32 list_pos;
@@ -3037,8 +3037,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 78/2284, 1292/1256 B. Use the fnlmain8 narrowed position control, then vary the lifetime of the player pointer or of the flag index used across both opaque calls in case 3.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -848,5 +848,5 @@
  s32 Start_down_menu_step(u32 *state_word) {
      u32 list_pos;
@@ -3083,8 +3083,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 21/123, 1256/1256 B. At 1944–1958 the saved player pointer and position exchange s1/s2. Reduce the farm result to one change at a time, or express the actual slot comparison with a local or switched state.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -847,5 +847,4 @@
 
  s32 Start_down_menu_step(u32 *state_word) {
@@ -3129,8 +3129,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 59/419, 1260/1256 B. At 1944–1958 the player and saved list position exchange s1/s2. Change the lexical owner of the position, give f170 a separate typed use, or shorten the player lifetime independently of opaque calls.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -849,4 +849,5 @@
      u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -3177,8 +3177,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 21/118, 1256/1256 B. At 1944–1958 the player and saved list position exchange s1/s2. Change the lexical owner of the position, give f170 a separate typed use, or shorten the player lifetime independently of opaque calls.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -847,5 +847,4 @@
 
  s32 Start_down_menu_step(u32 *state_word) {
@@ -3216,8 +3216,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 21/118, 1256/1256 B. Use the fnlmain8 narrowed position control, then vary the lifetime of the player pointer or of the flag index used across both opaque calls in case 3.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -927,14 +927,15 @@
      case 3:
          {
@@ -3252,8 +3252,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 20/113, 1256/1256 B. Reuse the cached equipped slot as the bar target only when equality proves it has the original list position. No second read follows the effect call.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -847,5 +847,4 @@
 
  s32 Start_down_menu_step(u32 *state_word) {
@@ -3312,8 +3312,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 21/118, 1256/1256 B. At 1944–1958 the saved player pointer and position exchange s1/s2. Reduce the farm result to one change at a time, or express the actual slot comparison with a local or switched state.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -847,5 +847,4 @@
 
  s32 Start_down_menu_step(u32 *state_word) {
@@ -3365,8 +3365,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 21/123, 1256/1256 B. At 1944–1958 the saved player pointer and position exchange s1/s2. Reduce the farm result to one change at a time, or express the actual slot comparison with a local or switched state.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -847,5 +847,4 @@
 
  s32 Start_down_menu_step(u32 *state_word) {
@@ -3411,8 +3411,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 44/333, 1260/1256 B. Reuse the cached equipped slot as the bar target only when equality proves it has the original list position. No second read follows the effect call.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -847,5 +847,4 @@
 
  s32 Start_down_menu_step(u32 *state_word) {
@@ -4330,8 +4330,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 61/5260, 252/236 B. Calculate the remainder only for emitted digits, inside the visibility arm, to shorten its live range across the guard.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -1743,6 +1743,7 @@
      u32 position = xy + (u32)rightmost * 7;
      for (i = rightmost; i >= 0; i--) {
@@ -4348,8 +4348,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 53/4005, 248/236 B. Retain the incoming value and drive the decimal loop with a distinct signed working copy at the initial count check.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -1740,9 +1740,10 @@
  u32 Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
      s32 rightmost = (flags & 0xFF) - 1;
@@ -4377,8 +4377,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 66/3645, 252/236 B. Use the project combined packet tag/length macro at the conditional write to shorten the tag dependency chain.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -1746,6 +1746,5 @@
          if (!((i != rightmost || (flags & 0x200)) && value == 0 && (flags & 0x100))) {
              u32 *packet = PS1_P(u32, prim);
@@ -4394,8 +4394,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 55/3750, 248/236 B. Move the sprite extent store immediately after the digit texture, testing the observed texture packet schedule.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -1750,6 +1750,6 @@
              packet[1] = 0x64808080;
              packet[2] = position;
@@ -4579,8 +4579,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 63/4455, 256/240 B. Calculate the remainder only for emitted digits, inside the visibility arm, to shorten its live range across the guard.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -1676,7 +1676,8 @@
 
      for (i = n; i >= 0; i--) {
@@ -4598,8 +4598,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 61/3685, 252/240 B. Retain the incoming value and drive the decimal loop with a distinct signed working copy at the initial count check.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -1673,10 +1673,11 @@
      u32 *prim_ptr = PS1_P(u32, prim);
      s32 n = (flags & 0xFF) - 1;
@@ -4629,8 +4629,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 64/2760, 256/240 B. Use the project combined packet tag/length macro at the conditional write to shorten the tag dependency chain.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -1679,6 +1679,5 @@
 
          if (!((i != n || (flags & 0x200)) && value == 0 && (flags & 0x100))) {
@@ -4646,8 +4646,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 61/3115, 252/240 B. Move the sprite extent store immediately after the digit texture, testing the observed texture packet schedule.
 
 ```diff
---- a/src/main/game_8005ECE0.c
-+++ b/src/main/game_8005ECE0.c
+--- a/src/main/start_menu.c
++++ b/src/main/start_menu.c
 @@ -1683,6 +1683,6 @@
              prim_ptr[1] = 0x64808080;
              prim_ptr[2] = xy + i * 7;
@@ -5121,8 +5121,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 88/4441, 900/848 B. Stage both source words in separate exactly four-byte memcpy locals before either child store. This preserves possibly overlapping record contents and tests the extra stack temporary at 0x18.
 
 ```diff
---- a/src/main/game_80047318.c
-+++ b/src/main/game_80047318.c
+--- a/src/main/effect_scale_radial.c
++++ b/src/main/effect_scale_radial.c
 @@ -116,18 +116,22 @@
          {
              u8 *child = func_80031618();
@@ -5159,8 +5159,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 84/4381, 900/848 B. Stage both source words in separate exactly four-byte memcpy locals before either child store. This preserves possibly overlapping record contents and tests the extra stack temporary at 0x18.
 
 ```diff
---- a/src/main/game_80047318.c
-+++ b/src/main/game_80047318.c
+--- a/src/main/effect_scale_radial.c
++++ b/src/main/effect_scale_radial.c
 @@ -116,18 +116,22 @@
          {
              u8 *child = func_80031618();
@@ -5197,8 +5197,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 84/4401, 900/848 B. Stage both source words in separate exactly four-byte memcpy locals before either child store. This preserves possibly overlapping record contents and tests the extra stack temporary at 0x18.
 
 ```diff
---- a/src/main/game_80047318.c
-+++ b/src/main/game_80047318.c
+--- a/src/main/effect_scale_radial.c
++++ b/src/main/effect_scale_radial.c
 @@ -116,18 +116,22 @@
          {
              u8 *child = func_80031618();
@@ -5357,8 +5357,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 69/1360, 392/396 B. Starting from fnlmain8 sri-asg-after-a, recover the target +0x30 relationship using two Rec16 elements from the same array. Avoid indexing through a pointer to a member of another element.
 
 ```diff
---- a/src/main/game_80064060.c
-+++ b/src/main/game_80064060.c
+--- a/src/main/memcard_save.c
++++ b/src/main/memcard_save.c
 @@ -1712,28 +1712,29 @@
   * name Moji_cmd_CE_name_entry commits (Moji_cmd_CC_copy_name_glyphs copies it). */
  void Score_records_init(s32 restore) {
@@ -5410,8 +5410,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 84/2215, 400/396 B. Starting from fnlmain8 sri-asg-after-a, recover the target +0x30 relationship using two Rec16 elements from the same array. Avoid indexing through a pointer to a member of another element.
 
 ```diff
---- a/src/main/game_80064060.c
-+++ b/src/main/game_80064060.c
+--- a/src/main/memcard_save.c
++++ b/src/main/memcard_save.c
 @@ -1712,29 +1712,29 @@
   * name Moji_cmd_CE_name_entry commits (Moji_cmd_CC_copy_name_glyphs copies it). */
  void Score_records_init(s32 restore) {
@@ -5466,8 +5466,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 70/2630, 340/396 B. Starting from fnlmain8 sri-asg-after-a, recover the target +0x30 relationship using two Rec16 elements from the same array. Avoid indexing through a pointer to a member of another element.
 
 ```diff
---- a/src/main/game_80064060.c
-+++ b/src/main/game_80064060.c
+--- a/src/main/memcard_save.c
++++ b/src/main/memcard_save.c
 @@ -1712,29 +1712,29 @@
   * name Moji_cmd_CE_name_entry commits (Moji_cmd_CC_copy_name_glyphs copies it). */
  void Score_records_init(s32 restore) {
@@ -5523,8 +5523,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 85/2615, 396/396 B. Starting from fnlmain8 sri-asg-after-a, recover the target +0x30 relationship using two Rec16 elements from the same array. Avoid indexing through a pointer to a member of another element.
 
 ```diff
---- a/src/main/game_80064060.c
-+++ b/src/main/game_80064060.c
+--- a/src/main/memcard_save.c
++++ b/src/main/memcard_save.c
 @@ -1712,28 +1712,28 @@
   * name Moji_cmd_CE_name_entry commits (Moji_cmd_CC_copy_name_glyphs copies it). */
  void Score_records_init(s32 restore) {
@@ -5575,8 +5575,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 56/1375, 396/396 B. Starting from fnlmain8 sri-asg-after-a, recover the target +0x30 relationship using two Rec16 elements from the same array. Avoid indexing through a pointer to a member of another element.
 
 ```diff
---- a/src/main/game_80064060.c
-+++ b/src/main/game_80064060.c
+--- a/src/main/memcard_save.c
++++ b/src/main/memcard_save.c
 @@ -1712,28 +1712,28 @@
   * name Moji_cmd_CE_name_entry commits (Moji_cmd_CC_copy_name_glyphs copies it). */
  void Score_records_init(s32 restore) {
@@ -5627,8 +5627,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 50/1065, 392/396 B. Starting from fnlmain8 sri-asg-after-a, recover the target +0x30 relationship using two Rec16 elements from the same array. Avoid indexing through a pointer to a member of another element.
 
 ```diff
---- a/src/main/game_80064060.c
-+++ b/src/main/game_80064060.c
+--- a/src/main/memcard_save.c
++++ b/src/main/memcard_save.c
 @@ -1712,28 +1712,28 @@
   * name Moji_cmd_CE_name_entry commits (Moji_cmd_CC_copy_name_glyphs copies it). */
  void Score_records_init(s32 restore) {
@@ -5904,8 +5904,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 119/3054, 1056/1040 B. At 2ac–2c8 the target builds the initial packet header without spilling rec. Change the lifetime of start, the tag store order, and the first entry load across header setup.
 
 ```diff
---- a/src/main/game_80064060.c
-+++ b/src/main/game_80064060.c
+--- a/src/main/memcard_save.c
++++ b/src/main/memcard_save.c
 @@ -133,5 +133,5 @@
   * test the one before; none does). */
  void Fx_grid_draw(EffectRec *rec) {
@@ -5926,8 +5926,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 120/3188, 1056/1040 B. At 2ac–2c8 the target builds the initial packet header without spilling rec. Change the lifetime of start, the tag store order, and the first entry load across header setup.
 
 ```diff
---- a/src/main/game_80064060.c
-+++ b/src/main/game_80064060.c
+--- a/src/main/memcard_save.c
++++ b/src/main/memcard_save.c
 @@ -139,10 +139,10 @@
      u32 n = 0; /* the count or byte a mode tests (kept from the entry before for a mode 9..12 that has none) */
 
@@ -5948,8 +5948,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 101/1933, 1036/1040 B. At 2ac–2c8 the target builds the initial packet header without spilling rec. Change the lifetime of start, the tag store order, and the first entry load across header setup.
 
 ```diff
---- a/src/main/game_80064060.c
-+++ b/src/main/game_80064060.c
+--- a/src/main/memcard_save.c
++++ b/src/main/memcard_save.c
 @@ -141,6 +141,6 @@
      prim = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
      prim[1] = 0xE100000C;

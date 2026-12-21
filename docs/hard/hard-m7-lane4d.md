@@ -5,11 +5,11 @@ Plain `INCLUDE_ASM` functions of main tried in `tools/next.py --segment main` or
 
 | Function | Unit | Result | What was tried |
 |---|---|---|---|
-| `func_80067B7C` | `game_80064060.c` | 55 lines off | natural forms; not close enough to be worth the permuter |
+| `func_80067B7C` | `memcard_save.c` | 55 lines off | natural forms; not close enough to be worth the permuter |
 | `func_80068388` | `game_envelope.c` | 5 lines off | the permuter's only hits were scheduling devices, which the rulings forbid |
-| `func_8005BFC0` | `game_800485E4.c` | 40 lines off | natural forms; the register assignment differs |
-| `func_8005D6E8` | `game_800485E4.c` | 34 lines off | natural forms; the register assignment differs |
-| `Effect_radial_init` | `game_80047318.c` | 6-7 lines off | permuter without a clean hit |
+| `func_8005BFC0` | `collide_moji_hud.c` | 40 lines off | natural forms; the register assignment differs |
+| `func_8005D6E8` | `collide_moji_hud.c` | 34 lines off | natural forms; the register assignment differs |
+| `Effect_radial_init` | `effect_scale_radial.c` | 6-7 lines off | permuter without a clean hit |
 | `func_8003A264` | `camera.c` | 5 lines off | permuter best score 160 (not a match) |
 | `Actor_action_clear_obstruction` | `actor_actions.c` | not matched | the call to `func_80031618` has no `a0` load (the register is left from the caller's code): no C form |
 | `func_80031F84` | `pool_bearing.c` | 6 lines off (308 B, built 308 B) | with `d = (s16)dir` used for the whole else branch (one local, no `turn`) the body matches; only the prologue is scheduled differently (the target moves `s0 = 0` (result) before the copy of `a2`/`a3`, ours puts it into the delay slot of the first branch). Permuter (two runs of 10 min on 8 cores): 0 only with a dead `if (dir) { dir = f(); } else { dir = f(); }` read of an unset local, which the rulings forbid |
@@ -18,7 +18,7 @@ Plain `INCLUDE_ASM` functions of main tried in `tools/next.py --segment main` or
 | `Thread_load_slot_program` | `game.c` | 1 line off (`addu at,s0,at` against `addu at,at,s0`) | body is the twin of `Thread_reload_current_program` for slot `idx` (the first image read through `D_801F811C`, every other slot access through the absolute address `THREAD_SLOTS + 0x14` / `+ 0x1C`); array index, byte-offset, operand-swapped and `u8 *` forms of the symbol all give the same operand order; permuter (8 min) best score 30 |
 | `func_8006888C` | `game_envelope.c` | MATCHING (m7-farmhits10, `PC_HOOK st18_pool_slot_make`) | calls into an overlay: needed a `PC_HOOK` |
 | `func_80017618` | `cd_loader.c` | not tried | the stack-switch asm |
-| `func_80057A24` | `game_800485E4.c` | back to asm (lane4c review P2) | see `docs/hard/hard-m7-lane4c.md` |
+| `func_80057A24` | `collide_moji_hud.c` | back to asm (lane4c review P2) | see `docs/hard/hard-m7-lane4c.md` |
 
 Forms that mattered for the matched ones (in the code comments): a three-way `if / else if / else` with one `func_800341BC` call per branch where one call with a computed argument is 52 bytes shorter
 (`Effect_scale_draw_step`); modifying the parameter in place (`arg0 += off`) after the stores that read it, with the offset in a local read first, so that the argument and the walking pointer share one register

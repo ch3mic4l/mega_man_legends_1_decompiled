@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, request fields, flag numbers and expected byte values of the truth
  * table (written from the asm's description, no bytes read from the disc or the EXE). */
-/* Equivalence test of the FAKEMATCH(F1) `Stage_trigger_test` (src/main/game_800485E4.c): the actor record's trigger test. Its callees run for real: Map_trigger_lookup
+/* Equivalence test of the FAKEMATCH(F1) `Stage_trigger_test` (src/main/collide_moji_hud.c): the actor record's trigger test. Its callees run for real: Map_trigger_lookup
  * (the trigger lookup, tested by Map_trigger_lookup.c), Stage_trigger_actor_can_use (the gate), Stage_trigger_check_locked, Stage_trigger_request_scene, Player_post_request, Sce_flag_test/DA8C (the scene flags),
  * Scene_start_transition, Stage_queue_sound_file with Cd_enqueue_7_file/Cd_enqueue_7, Pool_apply_flags (on live pools, with Pool_apply_hold_flags) and the libgte HLE. The expectation comes from the
  * original asm of Stage_trigger_test and its small callees (their .s files in the matching build's split), read instruction by instruction, record R:
@@ -56,7 +56,7 @@
  * 0x2/0x4/0x10/0x40 selected, 0x1/0x8/0x20/0x80/0x100 not, flags 5 = toggle bits 0 and 1 of byte +6); every region and occupancy word is compared after the call.
  * Not observed: the quadrant `q` division by 1024 for the angles the generator draws only, and whether the stage path reaches the rarely taken types (0x10, 0x50,
  * 0x52, 0x53, 0x54, 0x56, 0x60, 0x61..0x64) is not measured here.
- * Hand mutations of the C under test that this test fails (a scratch copy of game_800485E4.c each, never the expectation): the angle window `< 0x401` as
+ * Hand mutations of the C under test that this test fails (a scratch copy of collide_moji_hud.c each, never the expectation): the angle window `< 0x401` as
  * `<= 0x401`; type 3's `& 0x400` as `& 0x200`; each of the four `q` skips `<` as `<=`; the quadrant `/ 1024` as `>> 10`; the request bytes +0x19 (0xA), +0x14 (2),
  * +0x10 (the entry's angle), +0x12 (record angle at +0x58), type 1's dst z (entry y for z); flag 0x7B1 as 0x7B2; 0x10's `+= 8` as `+= 9` and `+= 0x80000` as
  * `+= 0x8000`; the call group's `par & 0xF` as `& 0x7`, a1 0x10 as 0x11, the 0x2C table index, 0x60's table value + 1; 0x50's `par & 0xFF` as `par & 0xF`,

@@ -1,4 +1,4 @@
-/* Equivalence test of `Card_choose_card` (MATCHING since m7-swfix25; src/main/game_80064060.c): the card screens' sub-state 0, the card choice (the title's Continue shows it
+/* Equivalence test of `Card_choose_card` (MATCHING since m7-swfix25; src/main/memcard_save.c): the card screens' sub-state 0, the card choice (the title's Continue shows it
  * first). Group C of the card design. It is a step function on the work block at Card_screen_work (active u16 +0, mode u16 +2, state s8 +4, sub s8 +5, step s8 +6,
  * flag byte +7, pad edge u16 +8, pad u16 +0xA, timer s32 +0xC, wait s32 +0x10). Its callees run for real: Moji_work_stop_all and Moji_start_slot_message (the text slots;
  * 5382C's own test is Moji_start_slot_message.c) and, through them, Cd_enqueue_2; the models of those (screenfix.h) only predict what they leave behind.

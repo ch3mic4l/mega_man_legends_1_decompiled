@@ -515,14 +515,14 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
         assert e["ruling"].startswith("orchestrator 2026-11-24 21:30 (") and "m7-stgfamsw1 r1 option (a)" in e["ruling"], e["id"]
         same = [f for f in fam if f["function"] == e["function"]]
         assert len({f["body_sha256"] for f in same}) == 1 and len({f["commits"] for f in same}) == 1, e["id"]
-    # the scalar D_80098934 of game_800485E4.c: four FAKEMATCH bodies read it directly, PS1 bytes unchanged (user 2026-11-27 mainq1 Q1 (a), m7-mainq2 r1)
+    # the scalar D_80098934 of collide_moji_hud.c: four FAKEMATCH bodies read it directly, PS1 bytes unchanged (user 2026-11-27 mainq1 Q1 (a), m7-mainq2 r1)
     scalar = {"Hud_draw_sprite": "3eb48bc1a9dc", "Hud_draw_sprite_coloured": "b5b7fa64139e", "Map_backdrop_draw": "b684a2920694",
               "Map_view_draw_cells": "5bbca009129b"}
     disp = [e for e in entries if e["tool"] == "fakematch" and e["function"] in scalar]
     assert sorted(e["function"] for e in disp) == sorted(scalar)
     for e in disp:
         commits = e["commits"].split()
-        assert e["file"] == "src/main/game_800485E4.c" and e["id"].endswith("-d80098934"), e["id"]
+        assert e["file"] == "src/main/collide_moji_hud.c" and e["id"].endswith("-d80098934"), e["id"]
         assert commits[0].startswith(scalar[e["function"]]) and any(c.startswith("10906fbcde") for c in commits), e["id"]
         assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
         assert e["ruling"] == ("user 2026-11-27 (mainq1 Q1 (a)): spelling-only change for the scalar D_80098934 D1 amendment;"
@@ -532,7 +532,7 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     assert [e["id"] for e in esf] == ["fm-main-esf-braces"]
     for e in esf:
         commits = e["commits"].split()
-        assert e["rule"] == "fakematch history" and e["file"] == "src/main/game_80047318.c", e["id"]
+        assert e["rule"] == "fakematch history" and e["file"] == "src/main/effect_scale_radial.c", e["id"]
         assert commits[0].startswith("7ad838c10a4c") and "690f4fa5b91df125d690da29e3a58ce3a5dae222" in commits, e["id"]
         assert all(len(c) == 40 for c in commits), e["id"]
         assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
@@ -582,7 +582,7 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     probe = [e for e in entries if e["tool"] == "fakematch" and e["function"] == "Map_probe_trigger_part"]
     assert [e["id"] for e in probe] == ["fm-main-map-probe-trigger-part-marker-body"]
     for e in probe:
-        assert e["rule"] == "fakematch marker-body" and e["file"] == "src/main/game_800485E4.c", e["id"]
+        assert e["rule"] == "fakematch marker-body" and e["file"] == "src/main/collide_moji_hud.c", e["id"]
         assert e["commit"] == "a90e114409c3c2476056f3eb8067edcbabd82deb" and e["text"].endswith("after promotion in a90e114409c3"), e["id"]
         assert e["review"] == "/home/chris/MML1/.team/m7-promo1hits1-r1-review.md", e["id"]
         assert e["ruling"].startswith("orchestrator 2026-12-13 17:0x (P6; "), e["id"]

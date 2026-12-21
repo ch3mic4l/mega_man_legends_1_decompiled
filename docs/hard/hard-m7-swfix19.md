@@ -51,10 +51,10 @@ With only the `config/compilers.yaml` line (no C change), `make check` stays gre
 the C as it is and brings three more to 1 line. It is a decision gate (`-G` changes are the user's), so nothing was changed. The same
 measure on the other `-G32` main units whose expected object has no `$gp` relocation: `model_tables.c` (`func_8002FBF4` 19 -> 9 lines, but it is lane 6's
 (m7-lane6big2 matched it at `-G32` on its branch); `func_8002EE90` 141 -> 129, `func_8002F420` 83 -> 71; nothing else moves by more than one line), `actor_actions.c` (nothing
-changes by more than one line), `motion_script.c` (its one block, `func_80014BCC`, no change); `game_80047318.c`, `weapon_attacks.c`, `stage_record_level.c`,
+changes by more than one line), `motion_script.c` (its one block, `func_80014BCC`, no change); `effect_scale_radial.c`, `weapon_attacks.c`, `stage_record_level.c`,
 `game_envelope.c` have no `NON_MATCHING` block.
 
-### `Moji_cmd_EC_swap_answers` (`game_800485E4.c`, 548 B): 3 differing lines (score 20), in place
+### `Moji_cmd_EC_swap_answers` (`collide_moji_hud.c`, 548 B): 3 differing lines (score 20), in place
 
 The answer-list MojiCmdFn with the swap. The committed C is 3 lines off: the unmarked path's sum `+0x71 + Moji_list_scroll` stored in
 `Moji_answer_marked_index` is formed in `a0`/`v1` (the original: `v0`). The original loads the byte into `v0` there; ours keeps `v0` free of it. Tried, in
@@ -74,7 +74,7 @@ place (each with the rest of the C unchanged):
 The farm permuter's earlier run (m7-farmperm3) stopped at the same score (NOCHANGE 20). Not tried: restructuring the swap path that
 shares `a0` with this one.
 
-### `Contact_probe_floor` (`game_800485E4.c`, 764 B): 28 differing lines (score 775) in place; a permuter lead at 15
+### `Contact_probe_floor` (`collide_moji_hud.c`, 764 B): 28 differing lines (score 775) in place; a permuter lead at 15
 
 A 15-min farm permuter run (83,499 iterations, permuter score 3190 -> 535) found one change that halves the gap: the entry step at the end of
 the outer `do` loop written twice, `if (best) { ent += 0x10; } else { ent += 0x10; }`, which gives **15 differing lines** (score 545, 760 vs
@@ -105,4 +105,4 @@ test of `x`, that the source really had).
 In-place gaps (bulk, every block of a file dropped at once) of the pool's next functions: `Contact_probe_floor` 30 lines (score 785),
 `func_8004AC8C` 31 (1645), `func_8002CB18` 33, `Player_hit_react` 33, `func_8005382C` 34,
 `func_800598C8` 34, `Weapon_refill_normal_row_one` 35, `func_8001A968` 36, `Light_fixed_models` 36, `Actor_try_weapon_request` 36 (score 336). `world_draw.c` and
-`game_80064060.c` did not build with every block dropped at once, so their blocks were not measured this way.
+`memcard_save.c` did not build with every block dropped at once, so their blocks were not measured this way.

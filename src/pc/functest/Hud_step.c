@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, record offsets, state numbers and the expected positions derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Hud_step` (src/main/game_800485E4.c): the HUD's per-frame step over the six 0x24-byte records of Hud_work (include/hud.h). The expectation
+/* Equivalence test of the FUNCTIONAL `Hud_step` (src/main/collide_moji_hud.c): the HUD's per-frame step over the six 0x24-byte records of Hud_work (include/hud.h). The expectation
  * comes from the original asm (Hud_step.s of the matching build's split), read instruction by instruction:
  *
  *   - Hud_weapon_charge_dispatch(record 1) first. Then the halfwords +0x1C and +0x1E of record 0 (lh, signed), each lowered by 1 when above 0 (read after the call).

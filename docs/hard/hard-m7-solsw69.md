@@ -11,7 +11,7 @@ No permuter, farm test, local PC test, compiler-setting change or foreign-source
 Every pool function was measured with
 `.venv/bin/python tools/diff.py FUNC --unit UNIT --nonmatching`.
 `config/compilers.yaml` resolves the queue unit, `title_menu_draw.c` and all overlays
-to -G0/-O2; `game_8006259C.c` remains -G32/-O2. No setting was changed.
+to -G0/-O2; `island_map_debug.c` remains -G32/-O2. No setting was changed.
 The brief's measure-first approvals for `func_80018534` and `func_8001246C` do not
 apply to any pool member and were not exercised.
 
@@ -117,7 +117,7 @@ probe. Shared setup and history-screening time is excluded from active minutes.
 | st1d/text_8010A570 `func_8010D27C` | 9 / 45 / 424:424 | Untried; saved tail still has only the final +8 word store; the previous multi-field rerouting was rejected. | `hard-m7-solsw16`, review fixes; `hard-m7-singlerule1` |
 | st09/text_801059D4 `func_801088B0` | 6 / 130 / 476:476 | Untried; scalar-for-array D_80098844 and the table load carried across clears remain refused. | `hard-m7-stagerule1`; `hard-m7-solsw20/21` |
 | st19/text `St19_fire_muzzle` | 25 / 148 / 540:540 | Fresh miss; consumed count/index reuse above. | `hard-m7-singlerule1`; prior `hard-m7-solsw15` |
-| main/game_8006259C `func_80062CF0` | 5 / 265 / 872:872 | Untried; exact form carries a row word across an unrelated clear; the early-load-before-call ruling does not cover it. | `hard-m7-lastasm1`; prior `hard-m7-solsw32` |
+| main/island_map_debug `func_80062CF0` | 5 / 265 / 872:872 | Untried; exact form carries a row word across an unrelated clear; the early-load-before-call ruling does not cover it. | `hard-m7-lastasm1`; prior `hard-m7-solsw32` |
 | st08/text_80102498 `func_80105F1C` | 4 / 310 / 416:420 | Fresh miss; honest subobject lifetimes above. | `hard-m7-stagesingle1`; prior `hard-m7-solsw31/51` |
 | main/shadow `Shadow_draw_queued_quad` | 7 / 433 / 984:968 | Untried; four initialized SVECTOR pads are required for defined GTE word reads. | `hard-m7-retry4a`; `hard-m7-mainninth2` |
 | st19/text `func_80106238` | 12 / 450 / 616:616 | Fresh miss; selector reuse and byte-expression forms above. | `hard-m7-stagesingle3`; `hard-m7-solsw38` |

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, row offsets and field values derived by hand from the asm. */
-/* Equivalence test of `Hud_row_take` (MATCHING since m7-swfix24) (src/main/game_800485E4.c; m7-card-t9zn): takes a free row of the table of three 0x24-byte rows at Hud_work + 0x48 (the rows
+/* Equivalence test of `Hud_row_take` (MATCHING since m7-swfix24) (src/main/collide_moji_hud.c; m7-card-t9zn): takes a free row of the table of three 0x24-byte rows at Hud_work + 0x48 (the rows
  * 2..4 of the HUD records). The expectation comes from the original asm (Hud_row_take.s of the matching build's split), read instruction by instruction:
  *
  *   - if Hud_rows_taken (a word) is not below 3 as an unsigned number (so also a negative one), nothing happens;

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The door-table route maker (m7-pcplay2; docs/pc-playthrough.md, P1; docs/emulator.md, "Where an exit is").
 
-A stage's door lists are `Stg_ent` entries (0x18 bytes, src/main/game_800485E4.c): s16 flags, s16 kind, s16 h4, u8 b6, u8 b7,
+A stage's door lists are `Stg_ent` entries (0x18 bytes, src/main/collide_moji_hud.c): s16 flags, s16 kind, s16 h4, u8 b6, u8 b7,
 s16 pos[4] (x, y, z, angle of the trigger), s16 dst[4] (where a transfer leads); a first halfword of -1 ends a list. A table of
 u32 pointers (stage 0: `D_8011AC40`, indexed by the area byte `D_800C1B61[0]`) gives each area's list. Flags 0x8000 makes a door a
 transfer (to the area in b7), else it is a local door. The game opens a door with CIRCLE when the player stands in its cell facing

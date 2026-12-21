@@ -39,8 +39,8 @@ ever given a stack slot, which the lever needs; **(c)** more than 8 untouched by
 | `src/main/camera.c:313` | Stage_idx_break_cell_step | 0x20 | 8 | aaaa..R. | a-edge | 8 B between the argument area and the saved registers; 1 saved regs, no spill slots: low pressure |
 | `src/main/camera.c:441` | Camera_aim_at_target | 0x88 | 96 | aaaa........................RRRRR. | c | 96 B untouched in 0x10+96[aR] |
 | `src/main/weapon_attacks.c:438` | Weapon_kick_init | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
-| `src/main/game_8005ECE0.c:1700` | Start_weapon_charge_draw | 0x38 | 8 | aaaa..SSRRRRR. | a-edge | 8 B between the argument area and the first spill slot; 5 saved regs, 2 spill words |
-| `src/main/game_80064060.c:1680` | Save_encode_title_glyphs | 0x30 | 48 | ............ | c | leaf, 0x30 B untouched (over 8) |
+| `src/main/start_menu.c:1700` | Start_weapon_charge_draw | 0x38 | 8 | aaaa..SSRRRRR. | a-edge | 8 B between the argument area and the first spill slot; 5 saved regs, 2 spill words |
+| `src/main/memcard_save.c:1680` | Save_encode_title_glyphs | 0x30 | 48 | ............ | c | leaf, 0x30 B untouched (over 8) |
 | `src/main/model_jointed_unflagged.c:50` | Model_draw_jointed_unflagged | 0x58 | 28 | aaaa&ll...&.&...RRRRR. | c | 28 B untouched in 0x1C+12[l&] 0x2C+4[&&] 0x34+12[&R] |
 | `src/ovl/shl_03/text.c:121` | Shl03_update_shot | 0x40 | 32 | aaaa........RRR. | c | 32 B untouched in 0x10+32[aR] |
 | `src/ovl/shl_04/text.c:60` | Shl04_update_follow | 0x68 | 64 | aaaa........&s........RRR. | c | 64 B untouched in 0x10+32[a&] 0x38+32[sR] |
@@ -110,13 +110,13 @@ allocation leaves `cm` (live across a call) without a hard register and reload g
 its store dropped, and the slot stays, untouched. In a frame where callee-saved registers are still free, a value live across a
 call gets the next s register (one more saved word, a different frame map), and a value not live across a call gets a temporary;
 neither gives an untouched slot. Five of the seven (a-edge) rows save one to three registers and have no spill slot at all. The
-one (a-edge) row with pressure and spill slots is `Start_weapon_charge_draw` (main `game_8005ECE0.c`, saves 5, spills at
+one (a-edge) row with pressure and spill slots is `Start_weapon_charge_draw` (main `start_menu.c`, saves 5, spills at
 sp+0x18/0x1C, gap sp+0x10..0x17): the best candidate, out of scope here (loopthresh1).
 
 ## Free-file check (step 3, at 21:1x)
 
 Candidates (a-edge; there is no (a) row). Out of scope by the brief: `actor_anim.c` (swfix), `camera.c` (opusswarm2 row
-LIVE), `game_8005ECE0.c` (loopthresh1), st02 `text.c` (swfix; `git log --no-merges master..swfix` has 9 commits on it). Not
+LIVE), `start_menu.c` (loopthresh1), st02 `text.c` (swfix; `git log --no-merges master..swfix` has 9 commits on it). Not
 free: st00 `text_801010C4.c` (`master..lane8` has `9480adde01`; the queued brief m7-typesweep1 names the file). Free (no LIVE
 row in `docs/claims.md`, no queued or running brief among the 30 active servbot tasks names it, no `master..BRANCH` commit on
 farmhits, lane3, lane4, swfix, lane6, lane7, lane8, decomp, opusswarm2, fableswarm1): st05 `text.c` and st05 `text_80116F7C.c`.
@@ -146,7 +146,7 @@ create the slot; the original's extra 8 bytes are a local area our C has no hone
 
 ## Carried
 
-- `Start_weapon_charge_draw` (main `game_8005ECE0.c`): the one (a-edge) row with full spill pressure; try the lever after loopthresh1.
+- `Start_weapon_charge_draw` (main `start_menu.c`): the one (a-edge) row with full spill pressure; try the lever after loopthresh1.
 - (c) rows with an inner 8-byte run between spill slots, beside larger gaps: `Actor_select_forward_target` (sp+0x48, plus 40 B at
   sp+0x10), `Model_draw_entry_mode0/2/3` (4-byte inner words plus 8 B at sp+0x10); the lever could cover an inner run only.
 - The (c) rows with `&` maps need the aggregate's real size from the callee before their gap is final.

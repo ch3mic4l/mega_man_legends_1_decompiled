@@ -11,8 +11,8 @@ The four leaders with a hard note from earlier rounds (`func_8001DD88`, `func_80
 | `func_800303CC`, `func_8002F928`, `func_80030604` | `model_tables.c` | plain typed C (a squared distance in a stack `VECTOR` as `func_80030374` has it; two halfword pairs picked by a flag bit; a call that adds the halfword at +0x56 as the fifth argument) |
 | `func_8002DDA0` | `model_tables.c` | `func_8002DD1C`'s form for three words: the middle word read first, a partial struct store, then the third word (a plain three-scalar order gave 7 differing lines) |
 | `func_8003B2D4` | `camera.c` | `func_8003B360`'s switch without the object test |
-| `func_8005A598`, `func_80056778` | `game_800485E4.c` | `MojiSlot` command handlers; compound assignments (`|=`, `++`, `+=`) in `func_80056778` to get the original's load/store order |
-| `func_80048D08` | `game_800485E4.c` | the `STAGE_RECT_*` macros (`include/ovl/stgrect.h`: a constant table address gives `addu at,index,at`), and `if (dz < h) return map; else return 0;` for the shared-zero-return layout |
+| `func_8005A598`, `func_80056778` | `collide_moji_hud.c` | `MojiSlot` command handlers; compound assignments (`|=`, `++`, `+=`) in `func_80056778` to get the original's load/store order |
+| `func_80048D08` | `collide_moji_hud.c` | the `STAGE_RECT_*` macros (`include/ovl/stgrect.h`: a constant table address gives `addu at,index,at`), and `if (dz < h) return map; else return 0;` for the shared-zero-return layout |
 
 ## Not matched (left `INCLUDE_ASM`)
 
