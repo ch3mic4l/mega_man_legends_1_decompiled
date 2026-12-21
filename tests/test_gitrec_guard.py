@@ -12,7 +12,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SPLITS = ("split", "rsplit", "partition", "rpartition")
 TAB = ("\t", b"\t")
-MAYBE = re.compile(r"\b(?:split|partition)\b")
+MAYBE = re.compile(r"\br?(?:split|partition)\b")
 TABBED = re.compile(r"\\t|\\x09|\\u0009|\\011|\t")
 
 # (file, function): (tab splits in it, the text they split)

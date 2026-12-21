@@ -295,6 +295,7 @@ def repo(tmp_path):
     (r / "tools/orch").mkdir(parents=True)
     install(r)
     shutil.copyfile(ROOT / "tools/branches.py", r / "tools/branches.py")
+    shutil.copyfile(ROOT / "tools/gitrec.py", r / "tools/gitrec.py")       # mergetests.py --base-compare imports it
     (r / "config").mkdir(exist_ok=True)
     (r / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")
     for f in ("mergetip.sh", "mergetests.py"):
