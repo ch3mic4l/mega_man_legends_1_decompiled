@@ -48,5 +48,5 @@ The line counts are the `tools/diff.py` differing lines after the macro and the 
 - **Asm families.** No family crosses overlays. Within a unit, st07 `func_80102C18` and `func_80102FCC` share asm, and so do the
   six st1e functions (one family commit).
 - **Commit slip.** The subject of `ee23e1daa` names `func_80101FD8, func_80103F08`, but the commit holds only st02 `text.c`
-  (`func_80101FD8`). `func_80103F08` (`text_80103D8C.c`) is in the follow-up `b6b0180b9`, whose message says so. The task forbids
+  (`func_80101FD8`). `func_80103F08` (`flight_motion.c`) is in the follow-up `b6b0180b9`, whose message says so. The task forbids
   amending.

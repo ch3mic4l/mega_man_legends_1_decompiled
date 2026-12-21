@@ -130,7 +130,7 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st00/scene_actors.c` | 2 | lane3 |
 | `st00/ruin_objects.c` | 13 | lane3 |
 | `st02/text.c` | 2 | swfix |
-| `st02/text_80103D8C.c` | 4 | swfix |
+| `st02/flight_motion.c` | 4 | swfix |
 | `st03/text_801048E0.c` | 1 | swfix |
 | `st03/text_8010E198.c` | 1 | swfix |
 | `st03/text_8010EC54.c` | 6 | swfix |

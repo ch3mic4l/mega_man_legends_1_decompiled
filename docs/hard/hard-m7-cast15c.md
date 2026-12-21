@@ -27,7 +27,7 @@ No r1 hit was a false positive: every one of the 248 sites and every one of the 
 | st02 | func_801028C8 | st02/text.c:1585 | 1 | no | 574b6115c |
 | st02 | func_80102D54 | st02/text.c:1727 | 1 | no | 574b6115c |
 | st02 | func_80103704 | st02/text.c:2018 | 1 | no | 574b6115c |
-| st02 | func_80103F08 | st02/text_80103D8C.c:266 | 1 | no | 574b6115c |
+| st02 | func_80103F08 | st02/flight_motion.c:266 | 1 | no | 574b6115c |
 | st07 | func_8010212C | st07/text.c:1287 | 2 | no | 2188cf812 |
 | st07 | func_80102D84 | st07/text.c:1645 | 1 | no | 2188cf812 |
 | st07 | func_80102EA8 | st07/text.c:1675 | 1 | no | 2188cf812 |

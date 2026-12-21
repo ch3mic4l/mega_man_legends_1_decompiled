@@ -24,7 +24,7 @@ Classification yields no permitted replacement macro at the three eligible D16 s
 | `src/ovl/st00/sprite_palette_anim.c:998` `func_80119580` | D5 | skipped: live file claim | m7-mainname33 /home/chris/MML1-decomp/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st01/title_screen.c:386` `func_80100A70` | D16 | demoted to FUNCTIONAL | C-prim classifier: computed color OR code has no allowed macro. Four byte stores: 16 differing lines, 248 -> 268 B. |
 | `src/ovl/st02/text.c:1145` `Stg_scene_init_script` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
-| `src/ovl/st02/text_80103D8C.c:1419` `Stg_anim_palette_step` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st02/flight_motion.c:1419` `Stg_anim_palette_step` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st03/text_801048E0.c:1025` `Stg_turn_relative_to_player` | D7 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158 |
 | `src/ovl/st03/text_8010A5D0.c:572` `Stg_player_dialog_step` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st03/text_8010B444.c:230` `Stg_step_forest_dialog_partner` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |

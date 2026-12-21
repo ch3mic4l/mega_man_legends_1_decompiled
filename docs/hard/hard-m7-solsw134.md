@@ -62,7 +62,7 @@ minutes exclude shared setup, history screening, and inspection.
 
 | Unit and function | Expected B | Retained-cast baseline lines/score | P | R | S | Probe min |
 |---|---:|---:|---|---|---|---:|
-| st02/text_80103D8C `func_80103F08` | 84 | 0 / 0 | prior log | prior log | prior log | 0.00 |
+| st02/flight_motion `func_80103F08` | 84 | 0 / 0 | prior log | prior log | prior log | 0.00 |
 | st0d/text_80104C9C `func_80107EF8` | 328 | 0 / 0 | 1 / 200 / 328 | 4 / 215 / 328 | 16 / 1065 / 324 | 0.11 |
 | st0d/text_80104C9C `func_8010964C` | 200 | 0 / 0 | 1 / 200 / 200 | 4 / 215 / 200 | 5 / 760 / 196 | 0.11 |
 | st0d/text_80104C9C `func_80109944` | 244 | 0 / 0 | 1 / 200 / 244 | 4 / 215 / 244 | 6 / 700 / 240 | 0.16 |

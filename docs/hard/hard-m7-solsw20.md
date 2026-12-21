@@ -57,8 +57,8 @@ Baseline figures include relocation differences as reported by the tool. A basel
 | `src/ovl/st09/text_80115014.c` | `func_8011661C` | MATCH | D7 heading field read twice still counts once under 11-02. | `hard-m7-retry2a.md` |
 | `src/main/nearobj_slots.c` | `func_80035508` | MATCH | Unused frame word with no single sibling covering it; zero is device-bearing. | `hard-m7-retry3a.md` |
 | `src/main/nearobj_slots.c` | `func_80035724` | 17 differing lines, size 432 vs 452 bytes (score 1000) | Sibling frame already retried; arm-tail cross-jump persists. | `hard-m7-mainrule1.md` |
-| `src/ovl/st02/text_80103D8C.c` | `func_8010469C` | 7 differing lines (score 580) | Early OT/tag reads across stores remain D10; no opaque call, so 11-03 load ruling does not apply. | `hard-m7-retry10b.md` |
-| `src/ovl/st02/text_80103D8C.c` | `func_80105AB8` | MATCH | Private unused frame pad; no covering original sibling. | `hard-m7-retry10b.md` |
+| `src/ovl/st02/flight_motion.c` | `func_8010469C` | 7 differing lines (score 580) | Early OT/tag reads across stores remain D10; no opaque call, so 11-03 load ruling does not apply. | `hard-m7-retry10b.md` |
+| `src/ovl/st02/flight_motion.c` | `func_80105AB8` | MATCH | Private unused frame pad; no covering original sibling. | `hard-m7-retry10b.md` |
 | `src/ovl/st05/text_801060D4.c` | `func_801090AC` | MATCH | One-field pointer across calls remains D7. | `hard-m7-retry4a.md` |
 | `src/ovl/st05/text_801060D4.c` | `func_8010A9EC` | 6 differing lines, size 640 vs 644 bytes (score 280) | Shadow-copy/y-update dependent stores; typed/callee-correct forms already logged, no fresh covered form. | `hard-m7-stagefam3.md` |
 | `src/ovl/st08/text_80102498.c` | `func_80103ED0` | 38 differing lines, size 540 vs 552 bytes (score 704) | One-use table address across opaque calls remains D7/F354; arm duplication already ruled. | `hard-m7-retry7c.md` |

@@ -26,7 +26,7 @@ These sites are not retried by the sweep (orchestrator 2026-11-23 21:37).
 
 At m7-d16sweep7's BASE, `devicelint --classify --summary` counts 44 sites. Those with no allowed form (`--classify` macro column
 "by hand", 29 sites, and class B, 3 sites with no macro) are listed in `.venv/bin/python tools/devicelint.py --classify --tsv`.
-Per file (m7-d16sweep7 r1 review, P3): st00 `scene_cues.c` 3 A1, st02 `text_80103D8C.c` 3 E, st06 `text_80117290.c` 2 C-wide
+Per file (m7-d16sweep7 r1 review, P3): st00 `scene_cues.c` 3 A1, st02 `flight_motion.c` 3 E, st06 `text_80117290.c` 2 C-wide
 and 2 C-wide-computed, st14 `text_8010CB98.c` 1 A1, 1 A2 and 1 C-wide-computed, st10 `text.c` 1 A1 (the hopper clear), 1 C-wide (a `-= 1`
 compound store) and 1 C-wide-computed (`func_80100C10`), st0c `text.c` 1 A1 (the hopper clear), and the B sites of st00 `ruin_objects.c`,
 st11 `text.c` and st14 `text_80108290.c` (1 each): 20 sites in those rows, the other 24 in the remaining files (st00 `ruin_objects.c`'s second site among them). The 29 "by hand" sites include the two st06
@@ -37,7 +37,7 @@ functest (m7-d16sweep6 report): f0B is rewritten before any call or read.
 ## m7-sceneuse1 r3 (the d16sweep8 item)
 
 Five of the sites above went to the ruled macros once their claims were no longer live (ruling 23: stgapply33 and stgapply34
-done, no queued or running task's row names the files): st02 `text_80103D8C.c` `func_80104AB8`, 3 E (`STG_SET_HALF_PAIR_WORD`
+done, no queued or running task's row names the files): st02 `flight_motion.c` `func_80104AB8`, 3 E (`STG_SET_HALF_PAIR_WORD`
 over `f38.x/y` and `f38.z/w`, the word reads kept as they are, 11-10 rule), and st06 `text_80117290.c` `func_80119514` and
 `func_801196E8`, 2 C-wide (`STG_SET_BYTE_QUAD` over `f08`/`f09`/`state`/`f0B`). `make check` byte-identical; new functests
 `st02_StgFx_step_particle_emitter` (the same 133-instruction asm as st00 `func_80117D80`, whose test it mirrors) and `st06_func_80119514`

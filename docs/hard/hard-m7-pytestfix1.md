@@ -248,11 +248,11 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/ovl/st02/text.c:1503 | `func_80102514` | `*(u32 *)&rec->f44` |
 | src/ovl/st02/text.c:1504 | `func_80102514` | `*(u32 *)&rec->f48` |
 | src/ovl/st02/text.c:1505 | `func_80102514` | `*(u32 *)&rec->f4C` |
-| src/ovl/st02/text_80103D8C.c:362 | `func_80104184` | `*(s32 *)((u8 *)rec + 0x18)` |
-| src/ovl/st02/text_80103D8C.c:682 | `func_80104A4C` | `*(u32 *)((u8 *)fx + 0x3C)` |
-| src/ovl/st02/text_80103D8C.c:720 | `func_80104AB8` | `*(s32 *)((u8 *)fx + 0x38)` |
-| src/ovl/st02/text_80103D8C.c:721 | `func_80104AB8` | `*(s32 *)((u8 *)fx + 0x3C)` |
-| src/ovl/st02/text_80103D8C.c:748 | `func_80104AB8` | `*(s32 *)((u8 *)child + 0x38)` |
+| src/ovl/st02/flight_motion.c:362 | `func_80104184` | `*(s32 *)((u8 *)rec + 0x18)` |
+| src/ovl/st02/flight_motion.c:682 | `func_80104A4C` | `*(u32 *)((u8 *)fx + 0x3C)` |
+| src/ovl/st02/flight_motion.c:720 | `func_80104AB8` | `*(s32 *)((u8 *)fx + 0x38)` |
+| src/ovl/st02/flight_motion.c:721 | `func_80104AB8` | `*(s32 *)((u8 *)fx + 0x3C)` |
+| src/ovl/st02/flight_motion.c:748 | `func_80104AB8` | `*(s32 *)((u8 *)child + 0x38)` |
 
 ## st03
 

@@ -27,7 +27,7 @@ the device is what the swarm's version needed to match.
 | `func_801082F0` | st08/text_801077AC | plain `&= ~2` clears: 3 lines differ (andi 0xFD instead of li -3 / and) | D4 constant ~2 parked in a non-const local `keep` |
 | `func_80100A7C` | st16/text | plain `&= ~2` clears: 11 lines differ (andi 0xFD, a0/a1 allocation) | D4 constant ~2 parked in a non-const local `mask` |
 | `func_8010E8A0` | st0e/text_80109094 | dead `i = 0` removed: 17 lines differ, 368 vs 372 B | D1 dead write `i = 0` before the entry test |
-| `func_8010469C` | st02/text_80103D8C | ot read after the clut/tpage stores: 9 lines differ (score 870) | the ot address read before the clut/tpage stores to fix the schedule |
+| `func_8010469C` | st02/flight_motion | ot read after the clut/tpage stores: 9 lines differ (score 870) | the ot address read before the clut/tpage stores to fix the schedule |
 | `func_80106C5C` | st04/text_801061D8 | dz computed inside the dx test: 23 lines differ (score 1360) | dz formed before the first bounds test to schedule the z load |
 | `func_80104740` | st0a/text_80103168 | tgt->f56 read at the f56 store: 15 lines differ (score 895) | the target yaw read into a u16 local before the f110/f328/f32C stores |
 | `func_80114BC8` | st13/text_8011417C | table halfword read at the pos.x store: 14 lines differ, 300 vs 296 B | the halfword hoisted into a local above the pos.y = -1 store |

@@ -88,8 +88,8 @@ units:
     src/ovl/st01/title_screen.c.o: {abs-sym.bss: 14, abs-sym.text: 2}
   st02:
     asm/us/ovl/st02/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 2}
+    src/ovl/st02/flight_motion.c.o: {abs-sym.bss: 2}
     src/ovl/st02/text.c.o: {abs-sym.bss: 194}
-    src/ovl/st02/text_80103D8C.c.o: {abs-sym.bss: 2}
   st03:
     asm/us/ovl/st03/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 78}
     src/ovl/st03/text.c.o: {abs-sym.bss: 4}

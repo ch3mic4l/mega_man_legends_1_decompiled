@@ -54,7 +54,7 @@ ever given a stack slot, which the lever needs; **(c)** more than 8 untouched by
 | `src/ovl/st00/scene_actors.c:2625` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/st00/scene_actors.c:2737` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
 | `src/ovl/st02/text.c:1139` | Stg_scene_init_script | 0x30 | 8 | aaaa..RRRRR. | a-edge | 8 B between the argument area and the saved registers; 5 saved regs, no spill slots: low pressure |
-| `src/ovl/st02/text_80103D8C.c:1293` | St02_step_tumbling_arc_fx | 0xA0 | 80 | aaaa&ss...&SSSSSSS................&.RRR. | c | 80 B untouched in 0x1C+12[s&] 0x48+64[S&] 0x8C+4[&R] |
+| `src/ovl/st02/flight_motion.c:1293` | St02_step_tumbling_arc_fx | 0xA0 | 80 | aaaa&ss...&SSSSSSS................&.RRR. | c | 80 B untouched in 0x1C+12[s&] 0x48+64[S&] 0x8C+4[&R] |
 | `src/ovl/st03/text_8010CD68.c:247` | Stg_step_forest_dialog_lead | 0x28 | 16 | aaaa....RR | c | 16 B untouched in 0x10+16[aR] |
 | `src/ovl/st03/text_80111524.c:865` | Stg_hoverer_chase_player | 0x58 | 32 | aaaassSs........RRRRR. | c | 32 B untouched in 0x20+32[sR] |
 | `src/ovl/st05/text.c:363` | Title_init_object_tables | 0x20 | 8 | aaaa..RR | a-edge | 8 B between the argument area and the saved registers; 2 saved regs, no spill slots: low pressure |

@@ -159,7 +159,7 @@
   kind: "baseline"
   tool: "extentlint"
   rule: "LINT"
-  file: "src/ovl/st02/text_80103D8C.c"
+  file: "src/ovl/st02/flight_motion.c"
   function: "Stg_texture_update"
   text: "line +1: `if (*(s8 *)((u8 *)(StgRec *)h + 0xF) == 0) {` offsets a byte view of a record (`(u8 *)NAME + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "05c56871e9fc2ec5f07b1430ab8263c2060cad7116052dc988e0afc0f3f5eaec"
