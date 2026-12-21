@@ -954,19 +954,19 @@ void St0b_spawn_kind_12_actor(StgRec *parent) {
 
     child = Pool_take_class60_actor();
     if (child != NULL) {
-        child[0] = 1;
-        child[2] = 0x12;
+        child[0] = 1; /* PS1-layout */
+        child[2] = 0x12; /* PS1-layout */
         if (parent->f03 == 0) {
             ((StgMove *)child)->pos.x = 0x3200;
-            child[3] = 1;
+            child[3] = 1; /* PS1-layout */
             ((StgMove *)child)->pos.z = 0x400;
             ((StgMove *)child)->rot.y = 0x400;
         } else {
-            child[3] = 2;
+            child[3] = 2; /* PS1-layout */
             ((StgMove *)child)->pos.x = 0xA00;
             ((StgMove *)child)->pos.z = -0x2000;
             ((StgMove *)child)->rot.y = 0x600;
-            child[6] |= 0x20;
+            child[6] |= 0x20; /* PS1-layout */
         }
         ((StgMove *)child)->pos.y = -1;
         ((StgMove *)child)->rot.z = 0;

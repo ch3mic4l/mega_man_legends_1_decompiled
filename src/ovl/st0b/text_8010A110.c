@@ -1875,7 +1875,7 @@ void St0b_step_ground_probe_actor_dispatch(ObjHdr *h) {
     }
     *(s32 *)(group + 0x34) = (s32) (~probe_y != 0);
     f14_mask = *(u16 *)(group + 0x14) & 0x80;
-    Nearobj_append_single((u8 *)rec + 0x180, 0xC0, 0, 0x8000, rec->f01, group + 0x38, *(u16 *)(group + 0x1E) | 0x05880000, 0x800000, f14_mask); /* PS1-layout: vector array at +0x180 */
+    Nearobj_append_single((u8 *)rec + 0x180 /* PS1-layout */, 0xC0, 0, 0x8000, rec->f01, group + 0x38 /* PS1-layout */, *(u16 *)(group + 0x1E) | 0x05880000, 0x800000, f14_mask); /* PS1-layout: vector array at +0x180 */
     *(s32 *)(group + 0x38) = 0;
 }
 
@@ -2267,7 +2267,7 @@ void St0b_step_lake_advance_and_turn_flags(StgRec *rec, u8 *blk) {
         ((StgSub308 *)blk)->timer = (*(s16 *)(blk + 0x16) % 40) + 0x5A; /* PS1-layout */
         rec->state = rec->state + 1;
     }
-    r = Chase_step_toward_player(blk + 0x40, (u8 *)rec);
+    r = Chase_step_toward_player(blk + 0x40, (u8 *)rec); /* PS1-layout */
     Actor_move_by_heading((u8 *)rec, 0x300, 0, 0);
     v26 = *(s16 *)(blk + 0x26);
     if (v26 >= 0) {
@@ -2820,7 +2820,7 @@ extern u8 St0b_homing_shot_near_entry_bits[];
 /* Nearobj_append_single(rec + 0x14, St0b_homing_shot_near_radii[f03 * 0x2C], 0, 0x8000, f01, rec + 0xC4, St0b_homing_shot_near_entry_bits[f03 *
  * 0x2C] | 0x040A0000, 0, 0x80); then fC4 = 0. */
 void Stg_homing_shot_add_near_entry(StgRec *rec) {
-    Nearobj_append_single((u8 *)rec + 0x14, St0b_homing_shot_near_radii[rec->f03 * 0x2C], 0, 0x8000, rec->f01, (u8 *)rec + 0xC4,
+    Nearobj_append_single((u8 *)rec + 0x14 /* PS1-layout */, St0b_homing_shot_near_radii[rec->f03 * 0x2C], 0, 0x8000, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */,
                   St0b_homing_shot_near_entry_bits[rec->f03 * 0x2C] | 0x040A0000, 0, 0x80);
     rec->fC4 = 0;
 }
@@ -4406,8 +4406,8 @@ void Stg_actor_queue_near_pair(StgRec *rec, s32 *sub_words) {
         *(StgPos *)(sub + 0x38) = *(StgPos *)((u8 *)rec + 0x14); /* PS1-layout: pos at +0x14 */
         *(StgPos *)(sub + 0x30) = *(StgPos *)(sub + 0x38); /* PS1-layout */
         ((StgPos *)(sub + 0x38))->y -= 0x280;
-        Nearobj_append_single(sub + 0x30, 0x100, 0, 0, rec->f01, (u8 *)rec + 0xBC, 0x02000000, 0, 0); /* PS1-layout */
-        Nearobj_append_single(sub + 0x38, 0x60, 0, 0, rec->f01, (u8 *)rec + 0xC4, 0x02000000, 0, 0); /* PS1-layout */
+        Nearobj_append_single(sub + 0x30 /* PS1-layout */, 0x100, 0, 0, rec->f01, (u8 *)rec + 0xBC, 0x02000000, 0, 0); /* PS1-layout */
+        Nearobj_append_single(sub + 0x38 /* PS1-layout */, 0x60, 0, 0, rec->f01, (u8 *)rec + 0xC4, 0x02000000, 0, 0); /* PS1-layout */
     }
 }
 

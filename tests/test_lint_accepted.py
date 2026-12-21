@@ -819,3 +819,40 @@ def test_history_regeneration_preserves_split_census(tmp_path):
         assert target.read_text() == split
     assert "reported on master" not in split
     assert "A range or whole-tree check" in split
+
+
+# --- m7-lintsweep1 r1 (namerekey1 review P3 (2)): the generated baseline header names the revision, not a branch ---------------------
+def _baseline_entry(tool, rule, base, path="src/ovl/st05/text.c"):
+    return {"kind": "baseline", "tool": tool, "rule": rule, "file": path, "function": "f", "text": "synthetic",
+            "body_sha256": "0" * 64, "base": base, "ruling": lint_accepted.BASELINE_RULING,
+            **({"commits": base} if tool == "fakematch" else {})}
+
+
+@pytest.mark.parametrize("tool, rule, name", [
+    ("extentlint", "LINT", "extentlint.ovl.st05.yaml"),
+    ("devicelint", "D7 early-address", "devicelint.ovl.st05.yaml"),
+    ("fakematch", "fakematch history", "fakematch.ovl.st05.yaml"),
+    ("fakematch", "ps1-split", "fakematch.ovl.st05.split.yaml"),
+])
+def test_baseline_header_names_the_revision_not_master(tool, rule, name):
+    """Every header form (plain, split) says `reported at <full sha>` and regenerates with that sha; no branch name (a lane merge
+    commit is not on master)."""
+    sha = "a" * 40
+    header = lint_accepted.baseline_files([_baseline_entry(tool, rule, sha)])[name].split("\n- id:")[0]
+    assert f"reported at {sha} " in header
+    assert f"--baseline {sha} " in header
+    assert "master" not in header
+
+
+def test_baseline_header_follows_the_entry_base():
+    """Identity: the header's revision is the entries' own base; changing only that base changes the header (no fixed or cached rev)."""
+    one = lint_accepted.baseline_files([_baseline_entry("extentlint", "LINT", "a" * 40)])["extentlint.ovl.st05.yaml"]
+    two = lint_accepted.baseline_files([_baseline_entry("extentlint", "LINT", "b" * 40)])["extentlint.ovl.st05.yaml"]
+    assert "a" * 40 in one and "a" * 40 not in two and "b" * 40 in two
+
+
+def test_baseline_generate_refuses_a_revision_that_is_no_commit(tmp_path):
+    """Fail closed: `--baseline NAME` that resolves to no commit raises (no header, no files), never writes a header with the name."""
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    with pytest.raises(lint_accepted.LoadError, match="not a commit"):
+        lint_accepted.generate(str(tmp_path), "no-such-branch", ["fakematch"])
