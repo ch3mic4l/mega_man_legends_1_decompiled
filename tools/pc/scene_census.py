@@ -16,9 +16,11 @@ TABLE = re.compile(r'PS1_FN\(\w+,\s*(\w+)\s*\[')
 EFFECT = re.compile(
     r'\b(?:Sce_flag_(?:set|clear|select_in_group)|Game_advance_pending_chapter|'
     r'Moji_work_stop_all|Player_clear_request|Cd_enqueue_2|Sound_key_off_voices_15_to_23|'
-    r'Fade_start_task|Scene_release_spawned_actors|Stage_request\w*|Game_\w*[Zz]enny\w*)\([^;{}]*?\)'
+    r'Fade_start_task|Scene_release_spawned_actors|Sound_queue_command|Actor_work_clear|'
+    r'Stage_request\w*|Game_\w*[Zz]enny\w*)\([^;{}]*?\)'
     r'|(?:\b(?:D_800C35[567]\w|Stage_request\w*|Game_zenny|Game_pending_chapter|Player_work|'
-    r'\w+->(?:pos|savedFix|rot))[^;{}\n]*?|\w+->(?:f04|f05|f06|state|countdown))'
+    r'\w+->(?:pos|savedFix|savedRot|savedPos|rot))[^;{}\n=]*?|\w+->(?:f04|f05|f06|state|countdown|active)|'
+    r'(?:scene|rec)\[[0456]\])'
     r'\s*(?:\+\+|--|[|&+\-]?=(?!=)[^;{}\n]+)')
 
 
@@ -44,7 +46,7 @@ def effects(s, skip=False):
     found = []
     for match in EFFECT.finditer(s):
         token = ' '.join(match[0].split())
-        if not skip and re.match(r'\w+->(?:f0[456]|state|countdown)\b', token):
+        if not skip and re.match(r'\w+->(?:f0[456]|state|countdown)\b|(?:scene|rec)\[[456]\]', token):
             continue
         if token not in found:
             found.append(token)
@@ -91,6 +93,19 @@ class Unit:
             for k, addr, values in words(file.read_text()):
                 self.tables[addr] = values
                 self.symbols.setdefault(k, addr)
+        # These three starts use byte 2 in the first enabled four-byte row.
+        sources = {'st00': ('St00_event_transitions', 227),
+                   'st02': ('St02_scene_flag_transition_rows', 126),
+                   'st08': ('St08_entry_transition_rows', 270)}
+        if unit in sources:
+            table, line = sources[unit]
+            for word in self.tables.get(self.symbols[table], []):
+                if word & 0xffff == 0xffff:
+                    break
+                self.starts[(word >> 16) & 255].append(f'text.c:{line} flag {word & 65535:#x}')
+        if unit == 'st07':
+            for mode in (0x16, 0x24):
+                self.starts[mode].append('attract_demo.c:177')
 
     def lookup(self, addr):
         name = self.by_addr.get(addr, f'func_{addr:08X}')
@@ -138,7 +153,7 @@ class Unit:
 
 def candidates(units, mode, addr):
     if addr < 0x80100000:
-        return [units['main']]
+        return [u for u in units.values() if u.name != 'main' and mode in u.starts]
     matches = [u for u in units.values() if u.name != 'main' and u.lookup(addr)]
     known = [u for u in matches if mode in u.starts]
     if known:
@@ -195,10 +210,8 @@ A sample is the earliest loop-top visit among passing charged release entries fo
             continue
         owners = candidates(units, mode, addr)
         measured = [units['st' + k[:2]] for k in data.get('scenes', {}) if k.endswith(f'/{mode:02x}') and 'st' + k[:2] in units]
-        if measured and mode != 0:
+        if measured:
             owners = list(dict.fromkeys(owners + measured))
-        if mode == 0:
-            owners = [u for u in units.values() if mode in u.starts or u in measured]
         for u in owners or [None]:
             handler = main if addr < 0x80100000 else u
             name = handler.lookup(addr) if handler else None
@@ -206,7 +219,9 @@ A sample is the earliest loop-top visit among passing charged release entries fo
             stage = u.name if u else 'UNKNOWN'
             rec = data.get('scenes', {}).get(f'{stage[2:]}/{mode:02x}')
             start = u.starts.get(mode) if u else None
-            origin = start[0] if start else ('observed' if rec else f'inferred UNKNOWN [{mode}]')
+            origin = ', '.join(start) if start else ('observed' if rec else f'inferred UNKNOWN [{mode}]')
+            if mode in main.starts:
+                origin += ' · main/' + main.starts[mode][0]
             replay = 'UNKNOWN' if not data.get('complete') else 'none'
             choice = 'UNKNOWN'
             if rec:
