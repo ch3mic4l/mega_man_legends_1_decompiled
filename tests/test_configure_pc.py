@@ -149,7 +149,7 @@ TREE = ["src/main/game.c", "src/main/motion_script.c", "src/ovl/st05/text.c", "s
         "src/pc/cd/cd_image.c", "src/pc/cd/cd_drive.c", "src/pc/psyq/libcd.c", "src/pc/cdtest/cdtest.c",
         "src/pc/cdcheck/cdcheck.c", "src/pc/cd/xa.c", "src/pc/xatest/xatest.c", "src/pc/xacheck/xacheck.c",
         "src/pc/xaplay/xaplay.c", "src/pc/runtime/clock.c", "src/pc/runtime/pad.c", "src/pc/psyq/libetc.c",
-        "src/pc/psyq/libapi.c", "src/pc/sdl/pad_sdl.c", "src/pc/padtest/padtest.c", "src/pc/padinput/padinput.c",
+        "src/pc/psyq/libapi.c", "src/pc/sdl/pad_sdl.c", "src/pc/features/input/input.c", "src/pc/padtest/padtest.c", "src/pc/padinput/padinput.c",
         "src/pc/data/chunk.c", "src/pc/data/datawalk.c", "src/pc/datatest/datatest.c", "src/pc/datacheck/datacheck.c",
         "src/pc/santest/santest.c", "src/pc/runtime/coro.c", "src/pc/psyq/libkernel.c", "src/pc/threadtest/threadtest.c",
         "src/pc/runtime/r4.c", "src/pc/runtime/missing.c", "src/pc/game/pc_main.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libsys.c",
@@ -213,7 +213,7 @@ def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
     assert functest == ["src/pc/functest/Model_table_entry.c", "src/pc/functest/main.c"] and "src/pc/functest/main.c" not in runtime
     assert cardtest == ["src/pc/cardtest/cardtest.c"] and "src/pc/cardtest/cardtest.c" not in runtime
     assert videotest == ["src/pc/videotest/videotest.c"] and "src/pc/videotest/videotest.c" not in runtime
-    assert sdl == ["src/pc/sdl/pad_sdl.c", "src/pc/sdl/video.c"]      # the SDL3 input and window are not runtime: they need the SDL3 headers
+    assert sdl == ["src/pc/features/input/input.c", "src/pc/sdl/pad_sdl.c", "src/pc/sdl/video.c"]      # the SDL3 input and window are not runtime: they need the SDL3 headers
     assert padtest == ["src/pc/padtest/padtest.c"] and padinput == ["src/pc/padinput/padinput.c"]
     assert selftest == ["src/pc/selftest/selftest.c"]
     assert gputest == ["src/pc/gputest/gputest.c"]
@@ -534,7 +534,8 @@ def test_clock_and_pad_programs_and_the_sdl_input(tmp_path):
     rt = e["build/pc/libpcrt.a"][1]
     assert "obj/src/pc/runtime/clock.o" in rt and "obj/src/pc/runtime/pad.o" in rt and "obj/src/pc/psyq/libetc.o" in rt
     assert "pad_sdl" not in rt and "padtest" not in rt and "padinput" not in rt
-    assert e["build/pc/libpcsdl.a"][0] == "ar" and e["build/pc/libpcsdl.a"][1].split() == ["build/pc/obj/src/pc/sdl/pad_sdl.o", "build/pc/obj/src/pc/sdl/video.o"]
+    assert e["build/pc/libpcsdl.a"][0] == "ar" and e["build/pc/libpcsdl.a"][1].split() == [
+        "build/pc/obj/src/pc/features/input/input.o", "build/pc/obj/src/pc/sdl/pad_sdl.o", "build/pc/obj/src/pc/sdl/video.o"]
     sdl_obj = e["build/pc/obj/src/pc/sdl/pad_sdl.o"][2]["cflags"].split()
     assert "-Ibuild/pc/sdl3/install/include" in sdl_obj and "-Werror" in sdl_obj and "-Isrc/pc/runtime" in sdl_obj
     # the runtime's include path knows the SDL input's header (the test program includes it) without the SDL3 headers

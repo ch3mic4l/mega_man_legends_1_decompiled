@@ -1,0 +1,62 @@
+#ifndef PC_FEATURES_INPUT_H
+#define PC_FEATURES_INPUT_H
+
+#include "common.h"
+
+/* The 2.0 actions: look X, look Y and OK (docs/design-2.0/controls.md, "The 2.0 input layer"). Everything else stays a PS1 button of
+ * pad_sdl.c. No SDL type here: a feature includes this header alone; the SDL side is input_sdl.h.
+ *
+ * A feature says what it wants with pc_input_want, says what is on screen with pc_input_set_screen, and calls pc_input_pass once at the
+ * start of each pass of the game loop; the values below then hold for that pass. While nobody wants anything the layer collects nothing,
+ * the mouse stays free and the pad bytes are 1.0's. */
+
+/* the binding of OK, beside the 16 PC_PAD_ bits (pc_pad_sdl_bind, pc_input_bind_mouse) */
+#define PC_INPUT_OK_BIT 0x10000u
+
+/* actions, for pc_input_want */
+#define PC_INPUT_LOOK 1u
+#define PC_INPUT_OK 2u
+
+typedef enum {
+    PC_INPUT_AIM,
+    PC_INPUT_SKIP,
+    PC_INPUT_MASH,
+    PC_INPUT_USERS
+} PcInputUser;
+
+typedef enum {
+    PC_INPUT_PLAY,    /* the default */
+    PC_INPUT_TEXT,    /* a text box or a prompt waits for OK */
+    PC_INPUT_MENU     /* a menu is up: the mouse is released */
+} PcInputScreen;
+
+/* `user` wants these actions from now on (0: none). An action nobody wanted before starts empty: no old motion, no old press. */
+void pc_input_want(PcInputUser user, u32 actions);
+void pc_input_set_screen(PcInputScreen screen);
+void pc_input_pass(void);
+
+/* This pass's look, in the game's angle units (4096 a turn); positive is right and up. Mouse motion since the last pass (100 %: one unit a
+ * count) plus the right stick's rate (100 %: up to 0x48 a pass, the game's own fastest turn). Fractions are carried to the next pass. */
+s32 pc_input_look_x(void);
+s32 pc_input_look_y(void);
+
+/* OK: the key, pad button and mouse button bound to `ok`. By default those bound to Cross, and the left mouse button.
+ * A mouse button bound to OK (the left one by default) counts only when it goes down while a text box or a menu is up: in play it fires.
+ * pressed: went down since the last pass, however short; held: pressed or still down. */
+int pc_input_ok_held(void);
+int pc_input_ok_pressed(void);
+
+/* 1 while the mouse is in relative mode: LOOK is wanted, the window has the focus and no menu is up. */
+int pc_input_mouse_captured(void);
+
+typedef struct {
+    int mouse_sensitivity, stick_sensitivity;    /* percent */
+    int mouse_invert_y, stick_invert_y;
+} PcInputSettings;
+void pc_input_settings(const PcInputSettings *settings);
+
+/* Binds a mouse button to a PC_PAD_ bit or to PC_INPUT_OK_BIT: left, middle, right, x1, x2, button6 .. button32, wheel_up, wheel_down or none.
+ * No PS1 button has a mouse button by default. 0, or -1 for a bad name or bit. */
+int pc_input_bind_mouse(u32 bit, const char *name);
+
+#endif /* PC_FEATURES_INPUT_H */

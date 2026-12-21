@@ -28,4 +28,7 @@ void vaxis(VPad *p, SDL_GamepadAxis a, int value);
 /* base_pad.c: random host input; the pad bytes must be those of the 1.0 input code. `pad` is the one gamepad open. */
 void test_base_pad(VPad *pad);
 
+/* actions.c: the 2.0 actions, driven by scripted keys, buttons, wheel, motion, sticks and focus losses; it binds inputs of its own. */
+void test_actions(VPad *pad);
+
 #endif /* PC_PADINPUT_H */
