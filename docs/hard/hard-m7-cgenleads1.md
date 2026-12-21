@@ -13,7 +13,7 @@ Base `778b008706220ce5237a7bf43237431e4124bff8`. All eight rows remain FUNCTIONA
 | `st00:func_80112568` | 372 | `diff: func_80112568 (st00/text_80111718) (nonmatching): 26 differing lines, size 376 vs 372 bytes (score 1092)` | No row in the sweep. | Bounds checks, guest address fallback and vector representations cost more instructions. The 2026-10-22 and 2026-10-28 declaration rulings refuse the scalar view of the count array. The earlier close form also left stack residue unresolved. See [stagerule1](hard-m7-stagerule1.md#L232) and [codegen6](hard-m7-codegen6.md#L12). |
 | `st02:func_8010348C` | 360 | `diff: func_8010348C (st02/text) (nonmatching): 46 differing lines, size 356 vs 360 bytes (score 3693)` | Sweep jobs `p4erubpn` and `p4jtcjhi` running. | Computing the next entry via the guest cursor preserved the linked result. The target keeps an early counter address under D7. Treating the separate cursor and counter globals as one object was also refused. See [cgen1d](hard-m7-cgen1d.md#L17). |
 | `st06:func_80103438` | 728 | `diff: func_80103438 (st06/text_80103438) (nonmatching): 47 differing lines, size 708 vs 728 bytes (score 950)` | Both sweep seeds pending. | The target uses two absolute player field addresses alongside a record pointer. The typed player view in `plwork.h` and the 2026-11-04 fixed-address ruling rule out separate symbols or a memmap spelling for those fields. Named timer reset and a byte copy for the timer update left the player scheduling gap. See [codegen3](hard-m7-codegen3.md#L21). |
-| `st05:func_80125880` | 980 | `diff: func_80125880 (st05/text_8011A194) (nonmatching): 75 differing lines, size 960 vs 980 bytes (score 1281)` | Both sweep seeds pending. | The bounded dispatch and word-read forms stayed off target. Localizing the phase variable yielded 52 lines with a larger linked score than the current form. The 59-line codegen6 form used a named phase-byte address. The frame-only extra locals in prior work had no justified live slot. See [codegen6](hard-m7-codegen6.md#L14) and [remb7](hard-m7-remb7.md#L92). |
+| `st05:func_80125880` | 980 | `diff: func_80125880 (st05/stage_objects) (nonmatching): 75 differing lines, size 960 vs 980 bytes (score 1281)` | Both sweep seeds pending. | The bounded dispatch and word-read forms stayed off target. Localizing the phase variable yielded 52 lines with a larger linked score than the current form. The 59-line codegen6 form used a named phase-byte address. The frame-only extra locals in prior work had no justified live slot. See [codegen6](hard-m7-codegen6.md#L14) and [remb7](hard-m7-remb7.md#L92). |
 
 Sweep evidence comes from `/home/chris/MML1-swfix/.team/permsweep1-results.tsv`. No separate permuter jobs were submitted.
 
@@ -89,11 +89,11 @@ Sweep evidence comes from `/home/chris/MML1-swfix/.team/permsweep1-results.tsv`.
 
 | Change | Linked result |
 | --- | --- |
-| bounded dispatch and byte copy | `diff: func_80125880 (st05/text_8011A194) (nonmatching): 69 differing lines (score 1946)` |
-| rotation phase scope | `diff: func_80125880 (st05/text_8011A194) (nonmatching): 52 differing lines, size 976 vs 980 bytes (score 1886)` |
-| extent predicate inverted | `diff: func_80125880 (st05/text_8011A194) (nonmatching): 69 differing lines (score 1946)` |
-| bounded dispatch and half pair | `diff: func_80125880 (st05/text_8011A194) (nonmatching): 81 differing lines, size 960 vs 980 bytes (score 1706)` |
-| cooldown second read (discarded because no intervening operation can change the byte) | `diff: func_80125880 (st05/text_8011A194) (nonmatching): 81 differing lines, size 960 vs 980 bytes (score 1706)` |
+| bounded dispatch and byte copy | `diff: func_80125880 (st05/stage_objects) (nonmatching): 69 differing lines (score 1946)` |
+| rotation phase scope | `diff: func_80125880 (st05/stage_objects) (nonmatching): 52 differing lines, size 976 vs 980 bytes (score 1886)` |
+| extent predicate inverted | `diff: func_80125880 (st05/stage_objects) (nonmatching): 69 differing lines (score 1946)` |
+| bounded dispatch and half pair | `diff: func_80125880 (st05/stage_objects) (nonmatching): 81 differing lines, size 960 vs 980 bytes (score 1706)` |
+| cooldown second read (discarded because no intervening operation can change the byte) | `diff: func_80125880 (st05/stage_objects) (nonmatching): 81 differing lines, size 960 vs 980 bytes (score 1706)` |
 
 ## Resumed sweep and linked trials
 
@@ -116,7 +116,7 @@ Both completed st02 seeds scored 1940 in the sweep. Job `p4erubpn` wraps the fir
 | `st1a:func_80121968` | Join both motion copies after the kind-specific setup | `diff: func_80121968 (st1a/text_8011C870) (nonmatching): 119 differing lines, size 636 vs 684 bytes (score 12392)` |
 | `st00:func_80112568` | Read the tile with the named split halfword-pair read in the bounded queue form | `diff: func_80112568 (st00/text_80111718) (nonmatching): 48 differing lines, size 360 vs 372 bytes (score 3434)` |
 | `st00:func_80112568` | Same tile read, with the queue locals in the enqueue arm | `diff: func_80112568 (st00/text_80111718) (nonmatching): 48 differing lines, size 360 vs 372 bytes (score 3434)` |
-| `st05:func_80125880` | Scope a phase value to each kind arm in the bounded dispatch and named hit-word form | `diff: func_80125880 (st05/text_8011A194) (nonmatching): 65 differing lines, size 956 vs 980 bytes (score 1651)` |
+| `st05:func_80125880` | Scope a phase value to each kind arm in the bounded dispatch and named hit-word form | `diff: func_80125880 (st05/stage_objects) (nonmatching): 65 differing lines, size 956 vs 980 bytes (score 1651)` |
 
 The two bank guards define a fallback outside the valid rolls exercised by the fixture. The original behavior on those inputs has no ruling. The guarded trials stayed in scratch. The named st1a motion stores tied the earlier 39-line result, including the same four-byte size gap. None of the resumed trials matched.
 
@@ -149,8 +149,8 @@ Six sweep seeds failed before submitting to the farm. The two seeds each for `sh
 | `st06:func_80103438` | Read and write the timer through named byte lanes | `diff: func_80103438 (st06/text_80103438) (nonmatching): 56 differing lines, size 732 vs 728 bytes (score 1770)` |
 | `st06:func_80103438` | Also scope the typed player pointer to the cases using it | `diff: func_80103438 (st06/text_80103438) (nonmatching): 85 differing lines, size 772 vs 728 bytes (score 3702)` |
 | `st00:func_80112568` | Compute the queue word's guest address for every index | `diff: func_80112568 (st00/text_80111718) (nonmatching): 52 differing lines, size 356 vs 372 bytes (score 3002)` |
-| `st05:func_80125880` | Fetch the dispatch handler by guest address and use named hit-status lanes | `diff: func_80125880 (st05/text_8011A194) (nonmatching): 78 differing lines, size 960 vs 980 bytes (score 1301)` |
-| `st05:func_80125880` | Also keep the phase and sound local to each kind arm, with playback in each arm | `diff: func_80125880 (st05/text_8011A194) (nonmatching): 61 differing lines, size 972 vs 980 bytes (score 1586)` |
+| `st05:func_80125880` | Fetch the dispatch handler by guest address and use named hit-status lanes | `diff: func_80125880 (st05/stage_objects) (nonmatching): 78 differing lines, size 960 vs 980 bytes (score 1301)` |
+| `st05:func_80125880` | Also keep the phase and sound local to each kind arm, with playback in each arm | `diff: func_80125880 (st05/stage_objects) (nonmatching): 61 differing lines, size 972 vs 980 bytes (score 1586)` |
 | `st1a:func_8011C080` | Read the random halfword through its two named array lanes and reuse the selected weight | `diff: func_8011C080 (st1a/text_80117BCC) (nonmatching): 41 differing lines, size 488 vs 480 bytes (score 1735)` |
 
 The st02 cursor form lowered score from 3693 to 3315 while adding one differing line and widening the size gap from 4 to 40 bytes. The st05 split sound form improved on the companion guest-dispatch trial, but remained behind the earlier phase-scope trial by differing lines and behind the baseline by score. The weight-bank form kept the trial-only zero-sum fallback, whose original behavior is unresolved. No production changes resulted.

@@ -939,21 +939,21 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 1 differing 
 
 Baseline (ordinary linked body):
 
-Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/text_8011A194 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/stage_objects --context 1`
 
-Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 5 differing lines (score 75)`
+Result (exit 1): `diff: Stg_route_check_entry (st05/stage_objects): 5 differing lines (score 75)`
 
 ### typed-waypoint
 
 Lines off / expected bytes: 5 / 456.
 
-Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/text_8011A194 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/stage_objects --context 1`
 
-Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 5 differing lines (score 75)`
+Result (exit 1): `diff: Stg_route_check_entry (st05/stage_objects): 5 differing lines (score 75)`
 
 ```diff
---- a/src/ovl/st05/text_8011A194.c
-+++ b/src/ovl/st05/text_8011A194.c
+--- a/src/ovl/st05/stage_objects.c
++++ b/src/ovl/st05/stage_objects.c
 @@ -4298,6 +4298,8 @@
   * Mask 0xE0 equal to 0x40 selects the next entry and returns 0; a reached entry returns 1.
   * FUNCTIONAL: 10 differing lines (score 100): the asm reloads sub->dir into v1, this C into a0 (docs/hard/hard-m7-regperm2.md). */
@@ -980,13 +980,13 @@ Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 5 differing 
 
 Lines off / expected bytes: 3 / 456.
 
-Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/text_8011A194 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/stage_objects --context 1`
 
-Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 3 differing lines (score 15)`
+Result (exit 1): `diff: Stg_route_check_entry (st05/stage_objects): 3 differing lines (score 15)`
 
 ```diff
---- a/src/ovl/st05/text_8011A194.c
-+++ b/src/ovl/st05/text_8011A194.c
+--- a/src/ovl/st05/stage_objects.c
++++ b/src/ovl/st05/stage_objects.c
 @@ -4298,6 +4298,8 @@
   * Mask 0xE0 equal to 0x40 selects the next entry and returns 0; a reached entry returns 1.
   * FUNCTIONAL: 10 differing lines (score 100): the asm reloads sub->dir into v1, this C into a0 (docs/hard/hard-m7-regperm2.md). */
@@ -1025,13 +1025,13 @@ Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 3 differing 
 
 Lines off / expected bytes: 3 / 456.
 
-Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/text_8011A194 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/stage_objects --context 1`
 
-Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 3 differing lines (score 15)`
+Result (exit 1): `diff: Stg_route_check_entry (st05/stage_objects): 3 differing lines (score 15)`
 
 ```diff
---- a/src/ovl/st05/text_8011A194.c
-+++ b/src/ovl/st05/text_8011A194.c
+--- a/src/ovl/st05/stage_objects.c
++++ b/src/ovl/st05/stage_objects.c
 @@ -4298,6 +4298,8 @@
   * Mask 0xE0 equal to 0x40 selects the next entry and returns 0; a reached entry returns 1.
   * FUNCTIONAL: 10 differing lines (score 100): the asm reloads sub->dir into v1, this C into a0 (docs/hard/hard-m7-regperm2.md). */
@@ -1079,13 +1079,13 @@ Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 3 differing 
 
 Lines off / expected bytes: 35 / 456.
 
-Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/text_8011A194 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/stage_objects --context 1`
 
-Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 35 differing lines, size 452 vs 456 bytes (score 1255)`
+Result (exit 1): `diff: Stg_route_check_entry (st05/stage_objects): 35 differing lines, size 452 vs 456 bytes (score 1255)`
 
 ```diff
---- a/src/ovl/st05/text_8011A194.c
-+++ b/src/ovl/st05/text_8011A194.c
+--- a/src/ovl/st05/stage_objects.c
++++ b/src/ovl/st05/stage_objects.c
 @@ -4298,13 +4298,15 @@
   * Mask 0xE0 equal to 0x40 selects the next entry and returns 0; a reached entry returns 1.
   * FUNCTIONAL: 10 differing lines (score 100): the asm reloads sub->dir into v1, this C into a0 (docs/hard/hard-m7-regperm2.md). */
@@ -1133,13 +1133,13 @@ Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 35 differing
 
 Lines off / expected bytes: 25 / 456.
 
-Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/text_8011A194 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/stage_objects --context 1`
 
-Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 25 differing lines, size 452 vs 456 bytes (score 425)`
+Result (exit 1): `diff: Stg_route_check_entry (st05/stage_objects): 25 differing lines, size 452 vs 456 bytes (score 425)`
 
 ```diff
---- a/src/ovl/st05/text_8011A194.c
-+++ b/src/ovl/st05/text_8011A194.c
+--- a/src/ovl/st05/stage_objects.c
++++ b/src/ovl/st05/stage_objects.c
 @@ -4298,6 +4298,8 @@
   * Mask 0xE0 equal to 0x40 selects the next entry and returns 0; a reached entry returns 1.
   * FUNCTIONAL: 10 differing lines (score 100): the asm reloads sub->dir into v1, this C into a0 (docs/hard/hard-m7-regperm2.md). */
@@ -1183,13 +1183,13 @@ Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 25 differing
 
 Lines off / expected bytes: 3 / 456.
 
-Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/text_8011A194 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/stage_objects --context 1`
 
-Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 3 differing lines (score 15)`
+Result (exit 1): `diff: Stg_route_check_entry (st05/stage_objects): 3 differing lines (score 15)`
 
 ```diff
---- a/src/ovl/st05/text_8011A194.c
-+++ b/src/ovl/st05/text_8011A194.c
+--- a/src/ovl/st05/stage_objects.c
++++ b/src/ovl/st05/stage_objects.c
 @@ -4298,6 +4298,8 @@
   * Mask 0xE0 equal to 0x40 selects the next entry and returns 0; a reached entry returns 1.
   * FUNCTIONAL: 10 differing lines (score 100): the asm reloads sub->dir into v1, this C into a0 (docs/hard/hard-m7-regperm2.md). */
@@ -1228,13 +1228,13 @@ Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 3 differing 
 
 Lines off / expected bytes: 14 / 456.
 
-Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/text_8011A194 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/stage_objects --context 1`
 
-Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 14 differing lines, size 448 vs 456 bytes (score 260)`
+Result (exit 1): `diff: Stg_route_check_entry (st05/stage_objects): 14 differing lines, size 448 vs 456 bytes (score 260)`
 
 ```diff
---- a/src/ovl/st05/text_8011A194.c
-+++ b/src/ovl/st05/text_8011A194.c
+--- a/src/ovl/st05/stage_objects.c
++++ b/src/ovl/st05/stage_objects.c
 @@ -4298,6 +4298,8 @@
   * Mask 0xE0 equal to 0x40 selects the next entry and returns 0; a reached entry returns 1.
   * FUNCTIONAL: 10 differing lines (score 100): the asm reloads sub->dir into v1, this C into a0 (docs/hard/hard-m7-regperm2.md). */
@@ -1282,13 +1282,13 @@ Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 14 differing
 
 Lines off / expected bytes: 3 / 456.
 
-Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/text_8011A194 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_route_check_entry --unit st05/stage_objects --context 1`
 
-Result (exit 1): `diff: Stg_route_check_entry (st05/text_8011A194): 3 differing lines (score 15)`
+Result (exit 1): `diff: Stg_route_check_entry (st05/stage_objects): 3 differing lines (score 15)`
 
 ```diff
---- a/src/ovl/st05/text_8011A194.c
-+++ b/src/ovl/st05/text_8011A194.c
+--- a/src/ovl/st05/stage_objects.c
++++ b/src/ovl/st05/stage_objects.c
 @@ -4298,6 +4298,8 @@
   * Mask 0xE0 equal to 0x40 selects the next entry and returns 0; a reached entry returns 1.
   * FUNCTIONAL: 10 differing lines (score 100): the asm reloads sub->dir into v1, this C into a0 (docs/hard/hard-m7-regperm2.md). */
@@ -2687,21 +2687,21 @@ Result (exit 1): `diff: St06_step_damage_and_death_fx (st06/text_80117290): 65 d
 
 Baseline (ordinary linked body):
 
-Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/text_8011A194 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/stage_objects --context 1`
 
-Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 20 differing lines, size 788 vs 792 bytes (score 440)`
+Result (exit 1): `diff: Stg_landing_sequence_step (st05/stage_objects): 20 differing lines, size 788 vs 792 bytes (score 440)`
 
 ### owning-cycle-segments
 
 Lines off / expected bytes: 20 / 792.
 
-Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/text_8011A194 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/stage_objects --context 1`
 
-Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 20 differing lines, size 788 vs 792 bytes (score 440)`
+Result (exit 1): `diff: Stg_landing_sequence_step (st05/stage_objects): 20 differing lines, size 788 vs 792 bytes (score 440)`
 
 ```diff
---- a/src/ovl/st05/text_8011A194.c
-+++ b/src/ovl/st05/text_8011A194.c
+--- a/src/ovl/st05/stage_objects.c
++++ b/src/ovl/st05/stage_objects.c
 @@ -1096,33 +1096,33 @@
   * fourteen segments. FUNCTIONAL: position/fixed-coordinate scheduling differs
   * by 20 lines (score 440), 788 / 792 B; the state-5 temporary is a scheduling device. */
@@ -2818,13 +2818,13 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 20 diffe
 
 Lines off / expected bytes: 20 / 792.
 
-Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/text_8011A194 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/stage_objects --context 1`
 
-Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 20 differing lines, size 788 vs 792 bytes (score 440)`
+Result (exit 1): `diff: Stg_landing_sequence_step (st05/stage_objects): 20 differing lines, size 788 vs 792 bytes (score 440)`
 
 ```diff
---- a/src/ovl/st05/text_8011A194.c
-+++ b/src/ovl/st05/text_8011A194.c
+--- a/src/ovl/st05/stage_objects.c
++++ b/src/ovl/st05/stage_objects.c
 @@ -1096,33 +1096,33 @@
   * fourteen segments. FUNCTIONAL: position/fixed-coordinate scheduling differs
   * by 20 lines (score 440), 788 / 792 B; the state-5 temporary is a scheduling device. */
@@ -2943,13 +2943,13 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 20 diffe
 
 Lines off / expected bytes: 48 / 792.
 
-Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/text_8011A194 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/stage_objects --context 1`
 
-Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 48 differing lines, size 740 vs 792 bytes (score 3505)`
+Result (exit 1): `diff: Stg_landing_sequence_step (st05/stage_objects): 48 differing lines, size 740 vs 792 bytes (score 3505)`
 
 ```diff
---- a/src/ovl/st05/text_8011A194.c
-+++ b/src/ovl/st05/text_8011A194.c
+--- a/src/ovl/st05/stage_objects.c
++++ b/src/ovl/st05/stage_objects.c
 @@ -1096,33 +1096,33 @@
   * fourteen segments. FUNCTIONAL: position/fixed-coordinate scheduling differs
   * by 20 lines (score 440), 788 / 792 B; the state-5 temporary is a scheduling device. */
@@ -3067,13 +3067,13 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 48 diffe
 
 Lines off / expected bytes: 20 / 792.
 
-Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/text_8011A194 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/stage_objects --context 1`
 
-Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 20 differing lines, size 788 vs 792 bytes (score 440)`
+Result (exit 1): `diff: Stg_landing_sequence_step (st05/stage_objects): 20 differing lines, size 788 vs 792 bytes (score 440)`
 
 ```diff
---- a/src/ovl/st05/text_8011A194.c
-+++ b/src/ovl/st05/text_8011A194.c
+--- a/src/ovl/st05/stage_objects.c
++++ b/src/ovl/st05/stage_objects.c
 @@ -1096,33 +1096,33 @@
   * fourteen segments. FUNCTIONAL: position/fixed-coordinate scheduling differs
   * by 20 lines (score 440), 788 / 792 B; the state-5 temporary is a scheduling device. */
@@ -3190,13 +3190,13 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 20 diffe
 
 Lines off / expected bytes: 20 / 792.
 
-Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/text_8011A194 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/stage_objects --context 1`
 
-Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 20 differing lines, size 788 vs 792 bytes (score 440)`
+Result (exit 1): `diff: Stg_landing_sequence_step (st05/stage_objects): 20 differing lines, size 788 vs 792 bytes (score 440)`
 
 ```diff
---- a/src/ovl/st05/text_8011A194.c
-+++ b/src/ovl/st05/text_8011A194.c
+--- a/src/ovl/st05/stage_objects.c
++++ b/src/ovl/st05/stage_objects.c
 @@ -1096,33 +1096,33 @@
   * fourteen segments. FUNCTIONAL: position/fixed-coordinate scheduling differs
   * by 20 lines (score 440), 788 / 792 B; the state-5 temporary is a scheduling device. */
@@ -3313,13 +3313,13 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 20 diffe
 
 Lines off / expected bytes: 41 / 792.
 
-Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/text_8011A194 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/stage_objects --context 1`
 
-Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 41 differing lines, size 784 vs 792 bytes (score 1500)`
+Result (exit 1): `diff: Stg_landing_sequence_step (st05/stage_objects): 41 differing lines, size 784 vs 792 bytes (score 1500)`
 
 ```diff
---- a/src/ovl/st05/text_8011A194.c
-+++ b/src/ovl/st05/text_8011A194.c
+--- a/src/ovl/st05/stage_objects.c
++++ b/src/ovl/st05/stage_objects.c
 @@ -1096,33 +1096,33 @@
   * fourteen segments. FUNCTIONAL: position/fixed-coordinate scheduling differs
   * by 20 lines (score 440), 788 / 792 B; the state-5 temporary is a scheduling device. */
@@ -3436,13 +3436,13 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 41 diffe
 
 Lines off / expected bytes: 4 / 792.
 
-Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/text_8011A194 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/stage_objects --context 1`
 
-Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 4 differing lines (score 70)`
+Result (exit 1): `diff: Stg_landing_sequence_step (st05/stage_objects): 4 differing lines (score 70)`
 
 ```diff
---- a/src/ovl/st05/text_8011A194.c
-+++ b/src/ovl/st05/text_8011A194.c
+--- a/src/ovl/st05/stage_objects.c
++++ b/src/ovl/st05/stage_objects.c
 @@ -1095,34 +1095,44 @@
   * controls animation, turning and the landing callback; states 3 and 5 tint
   * fourteen segments. FUNCTIONAL: position/fixed-coordinate scheduling differs
@@ -3584,13 +3584,13 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 4 differ
 
 Lines off / expected bytes: 4 / 792.
 
-Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/text_8011A194 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/stage_objects --context 1`
 
-Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 4 differing lines (score 70)`
+Result (exit 1): `diff: Stg_landing_sequence_step (st05/stage_objects): 4 differing lines (score 70)`
 
 ```diff
---- a/src/ovl/st05/text_8011A194.c
-+++ b/src/ovl/st05/text_8011A194.c
+--- a/src/ovl/st05/stage_objects.c
++++ b/src/ovl/st05/stage_objects.c
 @@ -1095,34 +1095,44 @@
   * controls animation, turning and the landing callback; states 3 and 5 tint
   * fourteen segments. FUNCTIONAL: position/fixed-coordinate scheduling differs
@@ -3733,13 +3733,13 @@ Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 4 differ
 
 Lines off / expected bytes: 4 / 792.
 
-Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/text_8011A194 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_landing_sequence_step --unit st05/stage_objects --context 1`
 
-Result (exit 1): `diff: Stg_landing_sequence_step (st05/text_8011A194): 4 differing lines (score 70)`
+Result (exit 1): `diff: Stg_landing_sequence_step (st05/stage_objects): 4 differing lines (score 70)`
 
 ```diff
---- a/src/ovl/st05/text_8011A194.c
-+++ b/src/ovl/st05/text_8011A194.c
+--- a/src/ovl/st05/stage_objects.c
++++ b/src/ovl/st05/stage_objects.c
 @@ -1095,34 +1095,44 @@
   * controls animation, turning and the landing callback; states 3 and 5 tint
   * fourteen segments. FUNCTIONAL: position/fixed-coordinate scheduling differs

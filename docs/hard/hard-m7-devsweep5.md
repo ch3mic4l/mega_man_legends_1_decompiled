@@ -38,10 +38,10 @@ Classification yields no permitted replacement macro at the three eligible D16 s
 | `src/ovl/st04/text_801061D8.c:1867` `Stg_award_a_init` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st04/text_801094D8.c:491` `Stg_award_b_init` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st05/text.c:364` `func_80101330` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158 |
-| `src/ovl/st05/text_801060D4.c:1821` `Stg_turn_relative_to_player` | D7 | lint false positive: existing R2 | Real StgSub member, one use after one call on either branch; expected asm confirms saved address. No source change. |
-| `src/ovl/st05/text_80116F7C.c:796` `St05_step_downtown_contact_actor` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
-| `src/ovl/st05/text_8012AB24.c:1041` `St05_init_turned_model_object` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
-| `src/ovl/st05/text_8012BD2C.c:1620` `Stg_anim_palette_step` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st05/roamers_and_spawns.c:1821` `Stg_turn_relative_to_player` | D7 | lint false positive: existing R2 | Real StgSub member, one use after one call on either branch; expected asm confirms saved address. No source change. |
+| `src/ovl/st05/paprika_and_talkers.c:796` `St05_step_downtown_contact_actor` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st05/tossed_object.c:1041` `St05_init_turned_model_object` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st05/timed_trial.c:1620` `Stg_anim_palette_step` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st06/text.c:461` `func_801010E4` | D16 | demoted to FUNCTIONAL | C-wide-computed classifier: no allowed macro. Four byte stores: 11 differing lines, 244 -> 284 B. |
 | `src/ovl/st06/text.c:488` `func_801011D8` | D16 | demoted to FUNCTIONAL | C-wide-computed classifier: no allowed macro. Four byte stores: 11 differing lines, 188 -> 228 B. |
 | `src/ovl/st06/text_8010FF90.c:398` `func_80110AF0` | D7 | demoted to FUNCTIONAL | Cast view is not a real member for R2; direct f32C: 19 differing lines, 180 -> 164 B. |

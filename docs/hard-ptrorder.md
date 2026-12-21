@@ -880,18 +880,18 @@ The `.team/swarm/needs-header-w14..w17.md` lists name 59 entries; 34 were plain 
   - `src/ovl/st02/text.c`: 91 E scalar s8; 92 F scalar s8
   - `src/ovl/st02/text_80103D8C.c`: 45 E scalar s8; 46 F scalar s8
   - `src/ovl/st05/text.c`: 987 E scalar s8; 988 F scalar s8
-  - `src/ovl/st05/text_801060D4.c`: 131 E scalar s8; 132 F scalar s8
-  - `src/ovl/st05/text_8010AECC.c`: 130 E scalar s8; 131 F scalar s8
-  - `src/ovl/st05/text_8010C8A0.c`: 130 E scalar s8; 131 F scalar s8
-  - `src/ovl/st05/text_80110214.c`: 130 E scalar s8; 131 F scalar s8
-  - `src/ovl/st05/text_80110D38.c`: 131 E scalar s8; 132 F scalar s8
-  - `src/ovl/st05/text_80111F80.c`: 131 E scalar s8; 132 F scalar s8
-  - `src/ovl/st05/text_80113E6C.c`: 130 E scalar s8; 131 F scalar s8
-  - `src/ovl/st05/text_80116F7C.c`: 131 E scalar s8; 132 F scalar s8
-  - `src/ovl/st05/text_8011A194.c`: 134 E scalar s8; 135 F scalar s8
-  - `src/ovl/st05/text_8012AB24.c`: 131 E scalar s8; 132 F scalar s8
-  - `src/ovl/st05/text_8012B314.c`: 131 E scalar s8; 132 F scalar s8
-  - `src/ovl/st05/text_8012BD2C.c`: 131 E scalar s8; 132 F scalar s8
+  - `src/ovl/st05/roamers_and_spawns.c`: 131 E scalar s8; 132 F scalar s8
+  - `src/ovl/st05/hoppers_and_offset_actors.c`: 130 E scalar s8; 131 F scalar s8
+  - `src/ovl/st05/near_actors.c`: 130 E scalar s8; 131 F scalar s8
+  - `src/ovl/st05/vertical_scene_actors.c`: 130 E scalar s8; 131 F scalar s8
+  - `src/ovl/st05/talk_npcs.c`: 131 E scalar s8; 132 F scalar s8
+  - `src/ovl/st05/companion_attackers.c`: 131 E scalar s8; 132 F scalar s8
+  - `src/ovl/st05/leashed_route_actors.c`: 130 E scalar s8; 131 F scalar s8
+  - `src/ovl/st05/paprika_and_talkers.c`: 131 E scalar s8; 132 F scalar s8
+  - `src/ovl/st05/stage_objects.c`: 134 E scalar s8; 135 F scalar s8
+  - `src/ovl/st05/tossed_object.c`: 131 E scalar s8; 132 F scalar s8
+  - `src/ovl/st05/trial_opening.c`: 131 E scalar s8; 132 F scalar s8
+  - `src/ovl/st05/timed_trial.c`: 131 E scalar s8; 132 F scalar s8
   - `src/ovl/st06/text.c`: 341 E scalar s8; 342 F scalar s8
   - `src/ovl/st06/text_80103438.c`: 404 E scalar s8; 405 F scalar s8
   - `src/ovl/st06/text_80105D20.c`: 157 E scalar s8; 158 F scalar s8

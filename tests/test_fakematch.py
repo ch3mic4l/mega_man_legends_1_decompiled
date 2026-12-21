@@ -1553,7 +1553,7 @@ def test_column_view_is_scoped_to_moji_build_window_prims():
 
 
 def test_split_sign_extend_is_scoped_to_st05_gate():
-    path = "src/ovl/st05/text_8012B314.c"
+    path = "src/ovl/st05/trial_opening.c"
     code = ("/* FAKEMATCH(split-sign-extend): separate shifts and the signed X sample keep the original scheduling */\n"
             "u8 St05_test_gate_crossed(StgRec *trial) {\n    return 0;\n}\n")
     assert fakematch.marked(code) == {"St05_test_gate_crossed": ["split-sign-extend"]}

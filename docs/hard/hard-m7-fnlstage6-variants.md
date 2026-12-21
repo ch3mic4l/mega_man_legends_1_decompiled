@@ -223,7 +223,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P026 Stg_run_turn_countdown
 
-`src/ovl/st05/text_80110214.c`, 304 expected bytes.
+`src/ovl/st05/vertical_scene_actors.c`, 304 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -357,7 +357,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P032 St05_init_landing_actor
 
-`src/ovl/st05/text_8011A194.c`, 492 expected bytes.
+`src/ovl/st05/stage_objects.c`, 492 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -660,7 +660,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P042 St05_set_message_value_by_count
 
-`src/ovl/st05/text_8012B314.c`, 204 expected bytes.
+`src/ovl/st05/trial_opening.c`, 204 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -828,7 +828,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P043 St05_step_message_35
 
-`src/ovl/st05/text_8012BD2C.c`, 432 expected bytes.
+`src/ovl/st05/timed_trial.c`, 432 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -1518,7 +1518,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P036 Stg_spawn_player_orbit_shot
 
-`src/ovl/st05/text_8011A194.c`, 368 expected bytes.
+`src/ovl/st05/stage_objects.c`, 368 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -2667,7 +2667,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P038 Stg_route_check_entry
 
-`src/ovl/st05/text_8011A194.c`, 456 expected bytes.
+`src/ovl/st05/stage_objects.c`, 456 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -3348,7 +3348,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P030 St05_step_tossed_bounce
 
-`src/ovl/st05/text_80116F7C.c`, 784 expected bytes.
+`src/ovl/st05/paprika_and_talkers.c`, 784 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -3495,7 +3495,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 +#if 1
 @@ change 26 near line 1378 @@
 +#else
-+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", St05_step_tossed_bounce);
++INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/paprika_and_talkers", St05_step_tossed_bounce);
 +#endif
 @@ change 27 near line 1358 @@
 -            rec->f48 >>= 2;
@@ -3745,7 +3745,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P033 Stg_landing_sequence_step
 
-`src/ovl/st05/text_8011A194.c`, 792 expected bytes.
+`src/ovl/st05/stage_objects.c`, 792 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -4250,7 +4250,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P039 Stg_track_place_record
 
-`src/ovl/st05/text_8011A194.c`, 396 expected bytes.
+`src/ovl/st05/stage_objects.c`, 396 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -5283,7 +5283,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P034 St05_step_dash_to_point_face_player
 
-`src/ovl/st05/text_8011A194.c`, 956 expected bytes.
+`src/ovl/st05/stage_objects.c`, 956 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -5670,7 +5670,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P028 Stg_init_support_choice_actor
 
-`src/ovl/st05/text_80113E6C.c`, 324 expected bytes.
+`src/ovl/st05/leashed_route_actors.c`, 324 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -6990,7 +6990,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P041 St05_test_gate_crossed
 
-`src/ovl/st05/text_8012B314.c`, 372 expected bytes.
+`src/ovl/st05/trial_opening.c`, 372 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -8125,7 +8125,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P037 Stg_route_choose_move_state
 
-`src/ovl/st05/text_8011A194.c`, 928 expected bytes.
+`src/ovl/st05/stage_objects.c`, 928 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -8331,7 +8331,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P040 Stg_hit_spin_step
 
-`src/ovl/st05/text_8011A194.c`, 980 expected bytes.
+`src/ovl/st05/stage_objects.c`, 980 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -8517,7 +8517,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P027 Stg_update_paired_actor
 
-`src/ovl/st05/text_80113E6C.c`, 1388 expected bytes.
+`src/ovl/st05/leashed_route_actors.c`, 1388 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|

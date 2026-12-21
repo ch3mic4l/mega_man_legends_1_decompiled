@@ -81,7 +81,7 @@ both r1's narrow allowance and r2's corrections.
 The removed findings are lane3's st14 `Stg_obj_init_child`
 (`text_801011D4.c:1420`, use 1441), its st0e sibling
 (`text_80109094.c:1314`, use 1335), and swfix's st05 `func_801090AC`
-(`text_801060D4.c:1802`, use 1822): exact member types and one call per path.
+(`roamers_and_spawns.c:1802`, use 1822): exact member types and one call per path.
 
 ### Newly caught D7 sites: devicelint-sweep leads
 

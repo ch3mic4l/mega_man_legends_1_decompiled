@@ -43,18 +43,18 @@ NON_MATCHING scratch compile of the unchanged production source.
 
 | ID | Unit | Function | Differing lines | Bytes | Score | Outcome |
 | --- | --- | --- | ---: | ---: | ---: | --- |
-| 60 | st05/text_8011A194 | func_8011D1E0 | 73 | 920/928 | 2210 | skipped |
-| 68 | st05/text_8011A194 | func_801214A0 | 59 | 716/720 | 2175 | skipped |
-| 71 | st05/text_8011A194 | func_80123878 | 45 | 436/424 | 1957 | skipped |
-| 74 | st05/text_8011A194 | func_80125880 | 72 | 960/980 | 1266 | skipped |
-| 76 | st05/text_8011A194 | func_8012A16C | 25 | 572/572 | 355 | skipped |
+| 60 | st05/stage_objects | func_8011D1E0 | 73 | 920/928 | 2210 | skipped |
+| 68 | st05/stage_objects | func_801214A0 | 59 | 716/720 | 2175 | skipped |
+| 71 | st05/stage_objects | func_80123878 | 45 | 436/424 | 1957 | skipped |
+| 74 | st05/stage_objects | func_80125880 | 72 | 960/980 | 1266 | skipped |
+| 76 | st05/stage_objects | func_8012A16C | 25 | 572/572 | 355 | skipped |
 | 102 | st06/text_80117290 | func_8011A59C | 22 | 572/572 | 340 | skipped |
 | 104 | st06/text_80117290 | func_8011CBE4 | 59 | 716/720 | 2175 | skipped |
 | 28 | st03/text | func_80100BF8 | 37 | 728/724 | 1132 | skipped |
 | 42 | st04/text_801061D8 | func_80107264 | 71 | 740/744 | 2559 | skipped |
-| 53 | st05/text_80113E6C | func_80115430 | 38 | 944/948 | 900 | skipped |
-| 54 | st05/text_80113E6C | func_801157E4 | 38 | 944/948 | 900 | skipped |
-| 77 | st05/text_8012B314 | func_8012B788 | 49 | 372/372 | 1485 | skipped |
+| 53 | st05/leashed_route_actors | func_80115430 | 38 | 944/948 | 900 | skipped |
+| 54 | st05/leashed_route_actors | func_801157E4 | 38 | 944/948 | 900 | skipped |
+| 77 | st05/trial_opening | func_8012B788 | 49 | 372/372 | 1485 | skipped |
 
 ## Per-row conditions and exclusions
 

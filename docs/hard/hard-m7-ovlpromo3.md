@@ -17,7 +17,7 @@ Branch-changed `st00`-`st0f` files (the brief's test: a non-empty `git diff mast
 |---|---|---|
 | st00 | `text.c`, `text_801010C4.c`, `text_80102C9C.c`, `text_801053B8.c`, `text_80106B10.c`, `text_8010A9C8.c`, `text_80111718.c`, `text_80118B1C.c` | swfix |
 | st02 | `text.c`, `text_80103D8C.c` | farmhits, swfix |
-| st05 | `text_80111F80.c` / `text_8011A194.c` | farmhits / lane3, swfix |
+| st05 | `companion_attackers.c` / `stage_objects.c` | farmhits / lane3, swfix |
 | st06 | `text_80117290.c` | lane3 |
 | st08 | `text.c`, `text_80102498.c`, `text_801077AC.c` / `text_8010B248.c`, `text_801105AC.c` | farmhits / farmhits, lane3 |
 | st09 | `text_801059D4.c` / `text_8010A13C.c` | farmhits / lane3 |

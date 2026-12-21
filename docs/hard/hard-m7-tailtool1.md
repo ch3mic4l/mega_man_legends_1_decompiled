@@ -108,12 +108,12 @@ A positive gain flags a strict improvement. For tied alternatives prefer fewer c
 | st02 | `src/ovl/st02/text.c` | `Stg_scene_step_start` | 792 | Pa/0u | 197 | Pa/0s | 197 | +0 | 804 / 804 |
 | st03 | `src/ovl/st03/text.c` | `St03_step_area_2_scene_select` | 724 | Pa/0u | 102 | Pa/0s | 102 | +0 | 728 / 728 |
 | st04 | `src/ovl/st04/text.c` | `St04_step_player_message_scene` | 548 | Pa/0u | 0 | Pa/0s | 0 | +0 | 548 / 548 |
-| st05 | `src/ovl/st05/text_80110214.c` | `Stg_run_turn_countdown` | 304 | Pa/0u | 76 | Pa/0s | 76 | +0 | 304 / 304 |
-| st05 | `src/ovl/st05/text_80113E6C.c` | `Stg_init_support_choice_actor` | 324 | Pa/0u | 68 | Pa/0s | 68 | +0 | 356 / 356 |
-| st05 | `src/ovl/st05/text_8011A194.c` | `Stg_hit_spin_step` | 980 | Pa/0u | 28 | Pa/0s | 28 | +0 | 964 / 964 |
-| st05 | `src/ovl/st05/text_8011A194.c` | `Stg_spawn_player_orbit_shot` | 368 | Pa/0u | 0 | Pa/0s | 0 | +0 | 368 / 368 |
-| st05 | `src/ovl/st05/text_8012B314.c` | `St05_set_message_value_by_count` | 204 | Pa/0u | 0 | Pa/0s | 0 | +0 | 204 / 204 |
-| st05 | `src/ovl/st05/text_8012BD2C.c` | `St05_step_message_35` | 432 | Pa/0u | 0 | Pa/0s | 0 | +0 | 432 / 432 |
+| st05 | `src/ovl/st05/vertical_scene_actors.c` | `Stg_run_turn_countdown` | 304 | Pa/0u | 76 | Pa/0s | 76 | +0 | 304 / 304 |
+| st05 | `src/ovl/st05/leashed_route_actors.c` | `Stg_init_support_choice_actor` | 324 | Pa/0u | 68 | Pa/0s | 68 | +0 | 356 / 356 |
+| st05 | `src/ovl/st05/stage_objects.c` | `Stg_hit_spin_step` | 980 | Pa/0u | 28 | Pa/0s | 28 | +0 | 964 / 964 |
+| st05 | `src/ovl/st05/stage_objects.c` | `Stg_spawn_player_orbit_shot` | 368 | Pa/0u | 0 | Pa/0s | 0 | +0 | 368 / 368 |
+| st05 | `src/ovl/st05/trial_opening.c` | `St05_set_message_value_by_count` | 204 | Pa/0u | 0 | Pa/0s | 0 | +0 | 204 / 204 |
+| st05 | `src/ovl/st05/timed_trial.c` | `St05_step_message_35` | 432 | Pa/0u | 0 | Pa/0s | 0 | +0 | 432 / 432 |
 | st06 | `src/ovl/st06/text_8011146C.c` | `Stg_path_mover_step` | 1232 | Pa/0u | 304 | Pa/0s | 304 | +0 | 1232 / 1232 |
 | st06 | `src/ovl/st06/text_80117290.c` | `Stg_linked_slot_create` | 276 | Pa/0u | 0 | Pa/0s | 0 | +0 | 276 / 276 |
 | st07 | `src/ovl/st07/text.c` | `Stg_entry_setup` | 348 | Pa/0u | 10 | Pa/0s | 10 | +0 | 348 / 348 |
@@ -213,12 +213,12 @@ Each row follows grid order. NxK means K successive scores of N. E marks a compi
 | st02/text | `Stg_scene_step_start` | 197x32 |
 | st03/text | `St03_step_area_2_scene_select` | 102x2 127x2 102x4 173x8 102x2 127x2 102x4 173x8 |
 | st04/text | `St04_step_player_message_scene` | 0x2 10x2 0x4 123x8 1x2 11x2 1x4 124x8 |
-| st05/text_80110214 | `Stg_run_turn_countdown` | 76x8 77x8 76x16 |
-| st05/text_80113E6C | `Stg_init_support_choice_actor` | 68x2 70x2 68x4 70x2 72x2 70x4 68x2 70x2 68x4 70x8 |
-| st05/text_8011A194 | `Stg_hit_spin_step` | 28x2 36x2 28x4 204x2 205x2 204x4 32x2 40x2 32x4 205x2 206x2 205x4 |
-| st05/text_8011A194 | `Stg_spawn_player_orbit_shot` | 0x2 4x2 0x4 52x2 54x2 52x4 12x2 16x2 12x4 52x2 54x2 52x4 |
-| st05/text_8012B314 | `St05_set_message_value_by_count` | 0x2 1x2 0x4 49x8 19x2 20x2 19x4 44x8 |
-| st05/text_8012BD2C | `St05_step_message_35` | 0x2 7x2 0x4 87x2 90x2 87x4 0x2 7x2 0x4 88x2 91x2 88x4 |
+| st05/vertical_scene_actors | `Stg_run_turn_countdown` | 76x8 77x8 76x16 |
+| st05/leashed_route_actors | `Stg_init_support_choice_actor` | 68x2 70x2 68x4 70x2 72x2 70x4 68x2 70x2 68x4 70x8 |
+| st05/stage_objects | `Stg_hit_spin_step` | 28x2 36x2 28x4 204x2 205x2 204x4 32x2 40x2 32x4 205x2 206x2 205x4 |
+| st05/stage_objects | `Stg_spawn_player_orbit_shot` | 0x2 4x2 0x4 52x2 54x2 52x4 12x2 16x2 12x4 52x2 54x2 52x4 |
+| st05/trial_opening | `St05_set_message_value_by_count` | 0x2 1x2 0x4 49x8 19x2 20x2 19x4 44x8 |
+| st05/timed_trial | `St05_step_message_35` | 0x2 7x2 0x4 87x2 90x2 87x4 0x2 7x2 0x4 88x2 91x2 88x4 |
 | st06/text_8011146C | `Stg_path_mover_step` | 304x8 308x8 306x8 307x8 |
 | st06/text_80117290 | `Stg_linked_slot_create` | 0x2 4x2 0x4 58x8 0x2 4x2 0x4 57x8 |
 | st07/text | `Stg_entry_setup` | 10x2 69x2 10x4 79x8 10x2 69x2 10x4 81x8 |

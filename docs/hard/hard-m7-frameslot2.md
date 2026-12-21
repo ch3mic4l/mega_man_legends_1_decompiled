@@ -58,10 +58,10 @@ ever given a stack slot, which the lever needs; **(c)** more than 8 untouched by
 | `src/ovl/st03/text_8010CD68.c:247` | Stg_step_forest_dialog_lead | 0x28 | 16 | aaaa....RR | c | 16 B untouched in 0x10+16[aR] |
 | `src/ovl/st03/text_80111524.c:865` | Stg_hoverer_chase_player | 0x58 | 32 | aaaassSs........RRRRR. | c | 32 B untouched in 0x20+32[sR] |
 | `src/ovl/st05/text.c:363` | Title_init_object_tables | 0x20 | 8 | aaaa..RR | a-edge | 8 B between the argument area and the saved registers; 2 saved regs, no spill slots: low pressure |
-| `src/ovl/st05/text_80116F7C.c:794` | St05_step_downtown_contact_actor | 0x20 | 8 | aaaa..RR | a-edge | 8 B between the argument area and the saved registers; 2 saved regs, no spill slots: low pressure |
-| `src/ovl/st05/text_8011A194.c:4741` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
-| `src/ovl/st05/text_8011A194.c:4876` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
-| `src/ovl/st05/text_8011A194.c:6122` | Stg_hoverer_chase_player | 0x58 | 32 | aaaassSs........RRRRR. | c | 32 B untouched in 0x20+32[sR] |
+| `src/ovl/st05/paprika_and_talkers.c:794` | St05_step_downtown_contact_actor | 0x20 | 8 | aaaa..RR | a-edge | 8 B between the argument area and the saved registers; 2 saved regs, no spill slots: low pressure |
+| `src/ovl/st05/stage_objects.c:4741` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/st05/stage_objects.c:4876` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
+| `src/ovl/st05/stage_objects.c:6122` | Stg_hoverer_chase_player | 0x58 | 32 | aaaassSs........RRRRR. | c | 32 B untouched in 0x20+32[sR] |
 | `src/ovl/st06/text_80105D20.c:50` | St06_cutscene_stage_step | 0x40 | 16 | aaaa....RRRRRRR. | c | 16 B untouched in 0x10+16[aR] |
 | `src/ovl/st06/text_801142A8.c:242` | Stg_init_contact_approach | 0x48 | 28 | aaaa&s....&...RRRR | c | 28 B untouched in 0x18+16[s&] 0x2C+12[&R] |
 | `src/ovl/st06/text_80117290.c:2904` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
@@ -119,7 +119,7 @@ Candidates (a-edge; there is no (a) row). Out of scope by the brief: `actor_anim
 LIVE), `game_8005ECE0.c` (loopthresh1), st02 `text.c` (swfix; `git log --no-merges master..swfix` has 9 commits on it). Not
 free: st00 `text_801010C4.c` (`master..lane8` has `9480adde01`; the queued brief m7-typesweep1 names the file). Free (no LIVE
 row in `docs/claims.md`, no queued or running brief among the 30 active servbot tasks names it, no `master..BRANCH` commit on
-farmhits, lane3, lane4, swfix, lane6, lane7, lane8, decomp, opusswarm2, fableswarm1): st05 `text.c` and st05 `text_80116F7C.c`.
+farmhits, lane3, lane4, swfix, lane6, lane7, lane8, decomp, opusswarm2, fableswarm1): st05 `text.c` and st05 `paprika_and_talkers.c`.
 (Old experiment branches `stgapply6-try2` and `stgapply4fix-try`, last commits 2026-11-23, are not lanes.)
 
 ## Tries (MJS 261205-211430-676998 at `79a5ef3274`; variants built in the job's scratch tree, nothing committed)
@@ -133,7 +133,7 @@ farmhits, lane3, lane4, swfix, lane6, lane7, lane8, decomp, opusswarm2, fableswa
 | | T2 camera-command and cue table in locals, one store each | 32 | s0, s1, ra | 27 lines (one table value held in s1) |
 | | T3 both records loaded before the calls | 32 | s0, s1, s2, ra | mismatch (two more saved registers) |
 | | T4 `set = (s16)Sce_flag_test(...)`, tested `& 0xFF` | 24 | s0, ra | 8 lines, 180 vs 176 B |
-| St05_step_downtown_contact_actor (st05 `text_80116F7C.c`) | S0 pad removed | 24 | s0, ra | 6 lines (frame offsets only) |
+| St05_step_downtown_contact_actor (st05 `paprika_and_talkers.c`) | S0 pad removed | 24 | s0, ra | 6 lines (frame offsets only) |
 | | S1 `StgMove *mv` for the three copies | 24 | s0, ra | 6 lines (same as S0) |
 | | S2 `kind = actor->f08` read first | 24 | s0, ra | 33 lines, 228 vs 232 B |
 | | S3 `flags = actor->f00` read before the handler call | 32 | s0, s1, ra | 41 lines (flags held in s1) |

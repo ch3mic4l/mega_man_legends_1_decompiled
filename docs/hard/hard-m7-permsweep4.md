@@ -16,7 +16,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F136 | `st02/text:Stg_step_sequences_ab` | 360 | 261203-122626-ff8cca | 1950 | remains FUNCTIONAL |
 | F137 | `st02/text:Stg_step_sequences_cd` | 360 | unavailable | unavailable | remains FUNCTIONAL; prep failed, no search |
 | F101 | `main/game_8001DDE4:Camera_build_eye` | 368 | 261203-122911-0780fb | 1073 | remains FUNCTIONAL |
-| F153 | `st05/text_8012B314:St05_test_gate_crossed` | 372 | 261203-152912-bc60fa | 560 | remains FUNCTIONAL |
+| F153 | `st05/trial_opening:St05_test_gate_crossed` | 372 | 261203-152912-bc60fa | 560 | remains FUNCTIONAL |
 | F035 | `main/game_800203A8:Map_walk_models_mode01` | 416 | 261203-153337-e5f322 | 3046 | remains FUNCTIONAL |
 | F036 | `main/game_800203A8:Map_walk_models_mode23` | 416 | unavailable | unavailable | remains FUNCTIONAL; prep failed, no search |
 | F116 | `main/game_8003450C:Nearobj_collide_pairs` | 416 | 261203-153356-8168fa | 2148 | remains FUNCTIONAL |
@@ -60,8 +60,8 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F217 | `st19/text:St19_step_aim_release_child` | 912 | 261203-140749-2be802 | 3790 | remains FUNCTIONAL |
 | F086 | `main/game_800485E4:Moji_cmd_B8_answer_list_build` | 928 | 261203-141201-0d83f7 | 1093 | remains FUNCTIONAL |
 | F044 | `main/game_800203A8:Player_draw_prepare` | 932 | 261203-141439-2c770b | 6768 | remains FUNCTIONAL |
-| F149 | `st05/text_8011A194:St05_step_dash_to_point_face_player` | 956 | 261203-141452-8ccfb4 | 80 | remains FUNCTIONAL |
-| F152 | `st05/text_8011A194:Stg_hit_spin_step` | 980 | 261203-141820-1a7c68 | 460 | remains FUNCTIONAL |
+| F149 | `st05/stage_objects:St05_step_dash_to_point_face_player` | 956 | 261203-141452-8ccfb4 | 80 | remains FUNCTIONAL |
+| F152 | `st05/stage_objects:Stg_hit_spin_step` | 980 | 261203-141820-1a7c68 | 460 | remains FUNCTIONAL |
 | F109 | `main/game_8002D004:Model_block_draw` | 984 | 261203-142154-7663c9 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 | F052 | `main/game_800203A8:Mesh_draw_colour_attributes` | 996 | 261203-142418-592881 | 21080 | remains FUNCTIONAL |
 | F021 | `main/game_80017618:Sound_mixer_step` | 1024 | 261203-142428-203d44 | 110 | remains FUNCTIONAL |
@@ -170,7 +170,7 @@ Lowest non-zero priority rows from the brief:
 | F187 | `st0c/text_80105868:Stg_track_player_pitch` | 55 |
 | F195 | `st10/text_8010558C:Stg_track_player_pitch` | 60 |
 | F083 | `main/game_800485E4:Contact_test_object` | 77 |
-| F149 | `st05/text_8011A194:St05_step_dash_to_point_face_player` | 80 |
+| F149 | `st05/stage_objects:St05_step_dash_to_point_face_player` | 80 |
 | F021 | `main/game_80017618:Sound_mixer_step` | 110 |
 | F224 | `st1a/text_80117BCC:St1a_choose_next_state` | 120 |
 | F135 | `st02/text:Stg_scene_step_start` | 126 |

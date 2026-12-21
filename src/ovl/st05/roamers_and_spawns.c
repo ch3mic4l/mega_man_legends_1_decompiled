@@ -1336,7 +1336,7 @@ void Stg_roamer_init(StgRec *obj) {
     obj->f15E = 0x4210;
 }
 
-INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/text_801060D4", St05_window_node_tile_position);
+INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/roamers_and_spawns", St05_window_node_tile_position);
 
 extern u32 St05_roamer_mode_handlers[];
 s32 Stg_roamer_check_hit(StgRec *obj);
@@ -2862,4 +2862,4 @@ void Stg_hopper_hop_short(StgRec *obj) {
     }
 }
 
-INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/text_801060D4", St05_roamer_hit_bearing_origin);
+INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/roamers_and_spawns", St05_roamer_hit_bearing_origin);

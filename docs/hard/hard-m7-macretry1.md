@@ -30,7 +30,7 @@ macro; computed-pair macro, classes E and C-wide-computed; pair macros for class
 ## Skipped (another branch changes the file or its functest)
 
 - st13 `func_8010EFD4` (+0x34A, `text_80104F90.c`): farmhits changes its functest `src/pc/functest/st13_func_8010EFD4.c`.
-- st05 `func_8010A9EC` (+0x34A, `text_801060D4.c`, farmhits), st09 `func_8010F8E8` (`text_8010A13C.c`, farmhits), st08 `func_801055A4`
+- st05 `func_8010A9EC` (+0x34A, `roamers_and_spawns.c`, farmhits), st09 `func_8010F8E8` (`text_8010A13C.c`, farmhits), st08 `func_801055A4`
   (+0x34A/+0x34C, `text_80102498.c`, decomp).
 - The `func_8010A670` family (pointer word at +0x44 over f44/f46, now the computed-pair macro): st04 `func_8010967C` (swfix), st05
   `func_8012916C` (lane3), st10 `func_8010D2AC` (farmhits), st19 `func_8010DDB4` (decomp). They follow st0d's verdict (r2: FUNCTIONAL, question open).

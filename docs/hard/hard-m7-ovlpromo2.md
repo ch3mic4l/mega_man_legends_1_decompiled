@@ -17,10 +17,10 @@ Pool: the 25 `st00`-`st0f` rows over 60 lines in place. Every one is in a file t
 | Function | Lines in place | File | Branches |
 |---|---:|---|---|
 | st06 `Stg_track_place_record` | 66 | `src/ovl/st06/text_80117290.c` | decomp, lane3 |
-| st05 `Stg_hit_spin_step` | 67 | `src/ovl/st05/text_8011A194.c` | decomp, farmhits |
+| st05 `Stg_hit_spin_step` | 67 | `src/ovl/st05/stage_objects.c` | decomp, farmhits |
 | st04 `St04_step_face_player_message` | 71 | `src/ovl/st04/text_801061D8.c` | decomp, lane3 |
 | st0b `Stg_fx_spawn_radial_burst` | 72 | `src/ovl/st0b/text_8010A110.c` | decomp, lane3 |
-| st05 `Stg_route_choose_move_state` | 73 | `src/ovl/st05/text_8011A194.c` | decomp, farmhits |
+| st05 `Stg_route_choose_move_state` | 73 | `src/ovl/st05/stage_objects.c` | decomp, farmhits |
 | st0e `Stg_watch_update` | 82 | `src/ovl/st0e/text_80109094.c` | decomp |
 | st0d `Stg_draw_slot_pair_spread` | 90 | `src/ovl/st0d/text_80104C9C.c` | decomp, lane3 |
 | st0b `Stg_scroll_vram_strips` | 100 | `src/ovl/st0b/text_80116A88.c` | decomp |
@@ -29,7 +29,7 @@ Pool: the 25 `st00`-`st0f` rows over 60 lines in place. Every one is in a file t
 | st0e `Stg_fx_sparks_update` | 103 | `src/ovl/st0e/text_80109094.c` | decomp (item 0, below) |
 | st00 `Stg_watch_update` | 105 | `src/ovl/st00/text_80111718.c` | decomp, swfix |
 | st09 `Stg_watch_update` | 105 | `src/ovl/st09/text_801178B4.c` | decomp |
-| st05 `Stg_update_paired_actor` | 114 | `src/ovl/st05/text_80113E6C.c` | decomp, farmhits |
+| st05 `Stg_update_paired_actor` | 114 | `src/ovl/st05/leashed_route_actors.c` | decomp, farmhits |
 | st0b `Stg_draw_slot_pair_spread` | 118 | `src/ovl/st0b/text_8010A110.c` | decomp, lane3 |
 | st0d `Stg_draw_slot_pair_spiral` | 128 | `src/ovl/st0d/text_80104C9C.c` | decomp, lane3 |
 | st0e `Stg_fx_spawn_radial_burst` | 133 | `src/ovl/st0e/text_80109094.c` | decomp |
@@ -45,9 +45,9 @@ Pool: the 25 `st00`-`st0f` rows over 60 lines in place. Every one is in a file t
 The decomp commits on these files at BASE were `de2ab252f2`, `c8fa152d90` and `c92d25f23d` (main renames reaching their
 callers). Master took them at about 09:59; the branch-change test rerun at 10:10 (master `9c8f1e6740`) marks these files still
 changed: st06 `text_80117290.c`, st04 `text_801061D8.c`, st0b `text_8010A110.c`, st0d `text_80104C9C.c` (lane3), st00
-`text_80111718.c` (swfix), st08 `text.c` (farmhits). Free then: st05 `text_8011A194.c`, st05 `text_80113E6C.c`, st0e
+`text_80111718.c` (swfix), st08 `text.c` (farmhits). Free then: st05 `stage_objects.c`, st05 `leashed_route_actors.c`, st0e
 `text_80109094.c`, st0b `text_80116A88.c`, st0a `text_8010F1F0.c`, st09 `text_801178B4.c`. No live claim covers their pool rows
-(lane3's m7-stgunblock4 names other functions in st05 `text_8011A194.c`, st0b `text_80116A88.c` and st0e `text_80109094.c`).
+(lane3's m7-stgunblock4 names other functions in st05 `stage_objects.c`, st0b `text_80116A88.c` and st0e `text_80109094.c`).
 
 ## The freed rows
 

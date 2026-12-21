@@ -441,7 +441,7 @@ for the current release criteria.
    way to stage 5 (stage 9 area 2 door 0, or the north gate's other side, stage 5 door 0). Stage 5 area 0 door 3 leads to stage 6;
    st06 `func_80100928` (areas 1 and 4) sets flag 2 and starts scene 0xB in chapter 0 (City Hall: Amelia, the Digger's License,
    item 0x2C, `9A 2C 05`). (5) Only then does stage 5 set flag 1: st05 `func_80106CCC`'s state 0 enters state 1 only when flag 2
-   is set and flag 1 clear (`src/ovl/st05/text_801060D4.c`, the flag-2 arm), and state 1 waits for event 0x641 or 0x642, then
+   is set and flag 1 clear (`src/ovl/st05/roamers_and_spawns.c`, the flag-2 arm), and state 1 waits for event 0x641 or 0x642, then
    sets flag 1 (`func_8001DA8C(1)`); with flag 2 clear the controller takes the flag-5 / scene 0xC arms and never sets flag 1.
    (6) Flag 2 opens the north gate (st04 entry 13); flag 0x46 opens it too (entry 12).
    The Citizen's card itself (item 0x2A, `9A 2A 05`) is the officer's gift in stage 3 area 2: there the controller `func_80100BF8`
@@ -895,8 +895,8 @@ none of the eleven is set: byte 0x70 = 0xF8, 0x71 = 0xBC, 0xA5 = 0x20, 0xC0..0xC
 | 0x608 | st05 `func_80104000` text.c:2235 (step 5: mask 0x08000000 clear); `func_801044F4` :2415 | 8091 | same |
 | 0x609 | st05 `func_80104250` text.c:2330 (step 6: mask 0x08000000 clear); `func_801044F4` :2416 | 8279 | same |
 | 0x38E | main `Scene_step_transition` game_80017618.c:3498 (Scene_work's transition of mode 0x0E has ended: flag 0x380 + mode) | 8733 (again 31089) | scene 14's end, the robots file's presses to 8730 |
-| 0x605, 0x610 | st05 `func_80116380` text_80113E6C.c:1600, :1603 (an object's hit counter +0x35C used up, the companion's +0xE bit 7 clear; 0x610 only if not yet set), called from `func_801144D4` | 9528 | the robots file's CROSS at 9528 |
-| 0x611 | st05 `Stg_floater_collect` (was `func_80123094`) text_8011A194.c:5312 (the item's state 0, its touch) | 31018 | the walk onto the item at (48, 4096) |
+| 0x605, 0x610 | st05 `func_80116380` leashed_route_actors.c:1600, :1603 (an object's hit counter +0x35C used up, the companion's +0xE bit 7 clear; 0x610 only if not yet set), called from `func_801144D4` | 9528 | the robots file's CROSS at 9528 |
+| 0x611 | st05 `Stg_floater_collect` (was `func_80123094`) stage_objects.c:5312 (the item's state 0, its touch) | 31018 | the walk onto the item at (48, 4096) |
 | 0x52D | st05 `Stg_step_attack_item_scene` text.c:1933 (state 3, after `Actor_work_clear(Player_work)`; with 0x620), reached through `func_80103A58` | 31089 | the item scene's end |
 | 0x386 | main `Scene_step_transition` game_80017618.c:3498 (Scene_work's mode 6 transition has ended) | **35076** | scene 6 (the item's scene) ends during the boss fight |
 

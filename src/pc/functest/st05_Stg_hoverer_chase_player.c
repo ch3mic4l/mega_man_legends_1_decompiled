@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets read off the asm and ps1ram offsets of scratch buffers; every value is generated. */
-/* Equivalence test of the FUNCTIONAL `Stg_hoverer_chase_player` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_hoverer_chase_player). The expectation is a model
+/* Equivalence test of the FUNCTIONAL `Stg_hoverer_chase_player` of the st05 overlay (src/ovl/st05/stage_objects.c; the C symbol of the PC build is st05__Stg_hoverer_chase_player). The expectation is a model
  * written from the original asm, instruction by instruction, over a byte image of the stage record r (sub = r + 0xCC, the player record at 0x800B51B0). Every callee is a double:
  * Stg_hoverer_chase_step_zero (a double, FTG_ST05_44B8, that logs and returns what its body Chase_step_toward_player(r + 0xCC, r) == 0 gives), Bearing_step_yaw, Position_add_rotated_offset, Contact_move_actor and
  * Record_height_probe through their own hooks, Math_round_fixed_to_s16 through FTG_30150; rsin runs for real. The doubles log their arguments in order; the log must equal the model's.

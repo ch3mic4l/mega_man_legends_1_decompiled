@@ -17,8 +17,8 @@ there is no branch named `lane1`; `~/MML1-farmhits` is lane1's worktree). farmhi
 | main `func_800177F8`, `func_800177E0` | `src/main/game_80017618.c` | branch-changed: decomp |
 | main `func_8005382C`, `func_80049C54` | `src/main/game_800485E4.c` | branch-changed: decomp, lane6 |
 | st00 `func_8010F9F4` | `src/ovl/st00/text_8010A9C8.c` | branch-changed: swfix |
-| st05 `func_8010B438` | `src/ovl/st05/text_8010AECC.c` | branch-changed: swfix |
-| st05 `func_8011B534`, `func_8012A16C`, `func_8012114C` | `src/ovl/st05/text_8011A194.c` | branch-changed: swfix |
+| st05 `func_8010B438` | `src/ovl/st05/hoppers_and_offset_actors.c` | branch-changed: swfix |
+| st05 `func_8011B534`, `func_8012A16C`, `func_8012114C` | `src/ovl/st05/stage_objects.c` | branch-changed: swfix |
 | st06 `func_8011A59C`, `func_8011EEBC` | `src/ovl/st06/text_80117290.c` | branch-changed: swfix |
 | st0a `func_80111680` | `src/ovl/st0a/text_8010F1F0.c` | branch-changed: swfix |
 | st0b `func_8010B118`, `func_8011602C` | `src/ovl/st0b/text_8010A110.c` | branch-changed: swfix |

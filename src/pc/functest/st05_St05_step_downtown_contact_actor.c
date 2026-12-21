@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, record offsets and synthetic values. */
-/* Equivalence test of the FUNCTIONAL / FAKEMATCH `St05_step_downtown_contact_actor` of the st05 overlay (src/ovl/st05/text_80116F7C.c; the C symbol of the PC
+/* Equivalence test of the FUNCTIONAL / FAKEMATCH `St05_step_downtown_contact_actor` of the st05 overlay (src/ovl/st05/paprika_and_talkers.c; the C symbol of the PC
  * build is st05__St05_step_downtown_contact_actor; m7-demfunc1). The expectation comes from the original asm (St05_step_downtown_contact_actor.s of the
  * matching build's split, 0xE8 bytes), read instruction by instruction:
  *

@@ -1033,7 +1033,7 @@ Stage families of 2 or 3 copies, under ruling 23 (live claims only). Every renam
   - `Stg_slot_emitter_spiral_step`: devicelint D7 early-address in its st0d copy at BASE.
   - `Stg_step_model_row_sequence_pair`: formlint, 2 NEEDED without a comment at BASE.
   - `Stg_step_model_row_script_pair_3F`: formlint, 8 PLAIN MATCHES in st1a at BASE.
-  - The st05 `text_801060D4` spawn pairs: inherited extentlint.
+  - The st05 `roamers_and_spawns` spawn pairs: inherited extentlint.
   - The texture handler set (item 3): st02 is under live m7-stgapply12.
 - **Item 2:** `Stg_actor_hop_wall_stop` waits, because lane4's `wraps.c` edit (m7-stgapply14) is not on master.
 - **Item 4:** no D16 row could be applied. Every candidate site is in a file of m7-d16sweep4's claim, or has D15 in a caller.

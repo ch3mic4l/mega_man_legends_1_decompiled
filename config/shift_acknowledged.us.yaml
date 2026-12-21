@@ -102,12 +102,12 @@ units:
     src/ovl/st04/text_801061D8.c.o: {abs-sym.bss: 8}
   st05:
     asm/us/ovl/st05/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 39}
+    src/ovl/st05/hoppers_and_offset_actors.c.o: {abs-sym.bss: 2}
+    src/ovl/st05/paprika_and_talkers.c.o: {abs-sym.bss: 6}
+    src/ovl/st05/roamers_and_spawns.c.o: {abs-sym.bss: 22}
+    src/ovl/st05/stage_objects.c.o: {abs-sym.bss: 32, abs-sym.data: 16}
     src/ovl/st05/text.c.o: {abs-sym.bss: 68}
-    src/ovl/st05/text_801060D4.c.o: {abs-sym.bss: 22}
-    src/ovl/st05/text_8010AECC.c.o: {abs-sym.bss: 2}
-    src/ovl/st05/text_80116F7C.c.o: {abs-sym.bss: 6}
-    src/ovl/st05/text_8011A194.c.o: {abs-sym.bss: 32, abs-sym.data: 16}
-    src/ovl/st05/text_8012B314.c.o: {abs-sym.bss: 14}
+    src/ovl/st05/trial_opening.c.o: {abs-sym.bss: 14}
   st06:
     asm/us/ovl/st06/data/data.data.s.o: {word.text: 34}
     src/ovl/st06/text.c.o: {abs-sym.bss: 4}

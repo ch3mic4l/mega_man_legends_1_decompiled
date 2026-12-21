@@ -135,11 +135,11 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st03/text_8010E198.c` | 1 | swfix |
 | `st03/text_8010EC54.c` | 6 | swfix |
 | `st04/text_801094D8.c` | 4 | swfix |
-| `st05/text_801060D4.c` | 2 | farmhits |
-| `st05/text_8010C8A0.c` | 2 | swfix |
-| `st05/text_80110214.c` | 1 | decomp |
-| `st05/text_8011A194.c` | 15 | lane3 |
-| `st05/text_8012AB24.c` | 2 | farmhits |
+| `st05/roamers_and_spawns.c` | 2 | farmhits |
+| `st05/near_actors.c` | 2 | swfix |
+| `st05/vertical_scene_actors.c` | 1 | decomp |
+| `st05/stage_objects.c` | 15 | lane3 |
+| `st05/tossed_object.c` | 2 | farmhits |
 | `st06/text_80101DAC.c` | 3 | decomp |
 | `st06/text_8011146C.c` | 1 | decomp |
 | `st06/text_80117290.c` | 10 | lane3 |

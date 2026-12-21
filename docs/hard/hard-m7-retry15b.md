@@ -140,7 +140,7 @@ Review base: `d30e9655509ce6331b943bd1ca5f38b227a46dc6`. The r1 form loaded
 carry temp under the 11-02 rule. Remove the local and directly read each source
 halfword in its own assignment. All six orders below use the unchanged header
 stores and loop, the normal compiler settings, and `tools/diff.py func_8011CF8C
---unit st05/text_8011A194` after rebuilding the linked st05 ELF. Target: 184 B.
+--unit st05/stage_objects` after rebuilding the linked st05 ELF. Target: 184 B.
 
 | direct-read store order | built B | differing lines | score |
 |---|---:|---:|---:|

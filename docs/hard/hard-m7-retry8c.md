@@ -1,7 +1,7 @@
 # m7-retry8c: lane 3 second FUNCTIONAL retries in st14 and st05 under the 11-01..11-03 rulings
 
 Lane 3, task m7-retry8c r1, base `ea8f106aa`. The pool is the FUNCTIONALs in st14 `text_80108290.c` and the four in st05
-`text_80113E6C.c`, closest first. Each function was checked against its logged device to see whether a ruling from
+`leashed_route_actors.c`, closest first. Each function was checked against its logged device to see whether a ruling from
 2026-11-01..03 (or an older ruling not yet applied to it) now allows the form. Forms already refused in `docs/hard*.md` were not
 re-tried. Families come from `tools/families.py`; none of the pool's family copies were changed (see the table at the end).
 Scores are `tools/diff.py --nonmatching` scores.
@@ -17,7 +17,7 @@ Earlier logs called this function a device (`hard-m7-functd7.md`, `hard-m7-devsw
 for one field. The typed view uses it for four distinct fields, which the 10-26 ruling allows.
 
 `StgSupport348` has the same layout as master's `StgEffectStepTail` (not on this branch's base): at the merge, replace the local
-type with it. Master also renamed things in `text_80113E6C.c`, so a conflict in this file is expected there.
+type with it. Master also renamed things in `leashed_route_actors.c`, so a conflict in this file is expected there.
 
 ## Unchanged FUNCTIONAL
 

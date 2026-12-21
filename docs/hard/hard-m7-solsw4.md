@@ -57,8 +57,8 @@ history review and overlapping builds (st09 about 4 minutes; st06 about 8 minute
 | `st09/text_80115014` | `func_80116104` | 0 / 0; 220/220 B | reverted | Match via a one-field +0xCC view (+0x108 is off the base): D7, review r1. `hard-m7-retry2a.md` |
 | `st00/text_8010A9C8` | `func_80110070` | 0 / 0; 244/244 B | untried | Self-store/address device; independent-store ruling does not permit self-stores. `hard-m7-retry7b.md` |
 | `st09/text_80115014` | `func_801161E0` | 0 / 0; 268/268 B | untried | Only one distinct +0xCC-view field; repeated flag accesses do not satisfy D7. `hard-m7-retry2a.md` |
-| `st05/text_80110214` | `func_80110214` | 0 / 0; 304/304 B | untried | Cancelling pointer increments; direct countdown form already logged. `hard-m7-retry4a.md` |
-| `st05/text_8010C8A0` | `func_8010CE38` | 0 / 0; 396/396 B | untried | One-field tail pointer across calls; typed pass would need a foreign callee change. `hard-m7-retry4a.md` |
+| `st05/vertical_scene_actors` | `func_80110214` | 0 / 0; 304/304 B | untried | Cancelling pointer increments; direct countdown form already logged. `hard-m7-retry4a.md` |
+| `st05/near_actors` | `func_8010CE38` | 0 / 0; 396/396 B | untried | One-field tail pointer across calls; typed pass would need a foreign callee change. `hard-m7-retry4a.md` |
 | `st06/text_80105D20` | `func_80105D20` | 0 / 0; 2296/2296 B | reverted | Match via an unrelated frame donor (func_8011FC94) and an early global address held across func_80031824: review r1. `hard-m7-retry2a.md` |
 | `st03/text_8010CD68` | `func_8010D3E4` | 1 / 100; 32/28 B | untried | Overlapping entry owns the final delay-slot nop; split/ABI change is outside this task. `hard-m7-retry7c.md` |
 | `st19/text_8010F628` | `func_80110630` | 1 / 200; 148/148 B | untried | jalr argument delay slot; prior closer forms require UB/devices. `hard-m7-retry2a.md` |
@@ -82,7 +82,7 @@ history review and overlapping builds (st09 about 4 minutes; st06 about 8 minute
 | `st00/text_8010A9C8` | `func_8010D9A8` | 35 / 2764; 316/312 B | miss | New immutable counter pointers tie; baseline kept. `hard-m7-retry7b.md` |
 | `st00/text_8010A9C8` | `func_8010E6E0` | 35 / 2489; 316/312 B | untried | Twin of the new immutable-counter miss; no matching form to port. `hard-m7-retry7b.md` |
 | `st03/text` | `func_80100BF8` | 37 / 1132; 728/724 B | untried | Register/base reload and delay slots; extra argument to no-argument callee expressly refused 11-02. `hard-m7-stagesingle1.md` |
-| `st05/text_8010C8A0` | `func_8010E73C` | 38 / 704; 540/552 B | untried | One-use wait-table address survives opaque rand calls; explicitly refused 11-03. `hard-m7-retry4a.md` |
+| `st05/near_actors` | `func_8010E73C` | 38 / 704; 540/552 B | untried | One-use wait-table address survives opaque rand calls; explicitly refused 11-03. `hard-m7-retry4a.md` |
 | `st00/text_8010A9C8` | `func_8010C6B8` | 40 / 3943; 356/360 B | untried | Old closest form also uses volatile cursor; no no-call-pointer-only match is established. `hard-m7-retry7b.md` |
 | `main/game_8002D004` | `func_8002D320` | 44 / 2025; 232/228 B | untried | Record address order/inlined-helper frame; prior register probes exhausted. `hard-m7-retry11b.md` |
 | `main/game_8005ECE0` | `func_8006227C` | 53 / 4005; 248/236 B | untried | Loop/divide constant scheduling; goto retry already tried. `hard-m7-retry11b.md` |

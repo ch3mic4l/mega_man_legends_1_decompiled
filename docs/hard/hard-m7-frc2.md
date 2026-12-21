@@ -17,7 +17,7 @@ function alone (`ninja`, `tools/diff.py`: MATCH, then `make check`).
 | F129 st03 `func_8011137C`, st12 `func_80106F28`, st19 `func_8010B64C`, st1b `func_8010A380` | st03/st12/st19/st1b | `s16 facing`, `s16 heading` (lh/sh) gives the original 0x48 frame | 44 / 1952, 436 B (st12/st19/st1b) | 23 / 1203, 428/424 B (st03 25 / 1213) | `bntemwk9` (st1b) | FUNCTIONAL: best 575 from base 1175 only with `new_var` copy temps (refused) |
 | main `func_8001E4C4` | `main/game_8001DDE4.c` | already right (no change) | 6 / 38 | 6 / 38 | `botubxzz` | FUNCTIONAL: best 20 from base 30 with `do { i++; tab_a++; } while (0)` or `tab_b++` after the loop (refused / wrong) |
 | main `func_8003EEC0` | `main/game_8003BE40.c` | already right (no change) | 1 real line (call delay slot) | same | `bpqxtt5x` | FUNCTIONAL: best 175 from base 200 only by overwriting `tgt`, which is read later (wrong code) |
-| F670 st05 `func_80115430`, `func_801157E4` | `st05/text_80113E6C.c` | `s32 unused[2]`, same-file `func_801143D8` / `func_801144D4` (0x30, s0 at 0x20) | 46 / 958, 0x28 frame | 32 / 870, 0x30 frame, 944/948 B | `bqpn136w` (80115430) | FUNCTIONAL: best 380 from base 660 only with `new_var` copy temps (refused) |
+| F670 st05 `func_80115430`, `func_801157E4` | `st05/leashed_route_actors.c` | `s32 unused[2]`, same-file `func_801143D8` / `func_801144D4` (0x30, s0 at 0x20) | 46 / 958, 0x28 frame | 32 / 870, 0x30 frame, 944/948 B | `bqpn136w` (80115430) | FUNCTIONAL: best 380 from base 660 only with `new_var` copy temps (refused) |
 
 ## Farm permuter jobs
 

@@ -16,7 +16,7 @@ Scan: every `INCLUDE_ASM` in `src/ovl/*/*.c` (711 of them, sizes from the `nonma
 | `func_8010695C` | st0c `text_80105868` | 1,328 B | same family; `docs/hard/hard-m7-families14.md` (6 differing lines), claimed by `swfix` |
 | `func_80106680` | st10 `text_8010558C` | 1,328 B | same family; swarm near-miss in `docs/hard.md`, claimed by `swfix`; a C version is on `sw29` (not `sw29int`) |
 | `func_80105298` | st11 `text_801041A4` | 1,328 B | same family (copies in st0a, st0c, st10) |
-| `func_80113E6C` | st05 `text_80113E6C` | 1,388 B | hard-logged (`docs/hard/hard-m7-ovlbig1.md`: 17 gotos in m2c) |
+| `func_80113E6C` | st05 `leashed_route_actors` | 1,388 B | hard-logged (`docs/hard/hard-m7-ovlbig1.md`: 17 gotos in m2c) |
 | `func_8010E4C4` | st06 `text_8010E4C4` | 1,472 B | swarm near-miss in `docs/hard.md`, claimed by `swfix`; C version on `sw29` and `sw29int` |
 | `func_80111810` | st00 `text_80111718` | 1,216 B | FUNCTIONAL; boot-rung function (D-M7), lane4 re-promotes |
 | `func_801179AC` | st09 `text_801178B4` | 1,216 B | FUNCTIONAL; 1,216 B family (`docs/hard/hard-m7-families4.md`) |
@@ -27,6 +27,6 @@ Scan: every `INCLUDE_ASM` in `src/ovl/*/*.c` (711 of them, sizes from the `nonma
 | `func_801109A4` | st1d `text_801108AC` | 1,216 B | FUNCTIONAL; same family |
 | `func_80111D78` | st1d `text_801108AC` | 1,248 B | FUNCTIONAL; swfix near-miss (m7-swfix5) |
 | `func_8010CFF8` | st19 `text_8010B7F4` | 1,408 B | FUNCTIONAL |
-| `func_8011EFF8` | st05 `text_8011A194` | 1,448 B | FUNCTIONAL |
+| `func_8011EFF8` | st05 `stage_objects` | 1,448 B | FUNCTIONAL |
 
 The next band (1,500 B and up) belongs to lane6 (hard Opus functions) and to the main FUNCTIONALs lane3 has; it was not scanned.

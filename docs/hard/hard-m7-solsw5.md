@@ -31,8 +31,8 @@ Distances are initial `tools/diff.py FUNC --unit UNIT --nonmatching` results, no
 | `src/ovl/st0b/text_80101270.c` | `func_8010295C` | 0 | unchanged; untried | `a945233aa` | 0 | D7: one sub-record pass across calls |
 | `src/ovl/st0b/text_80101270.c` | `func_80103858` | 0 | unchanged; untried | `a945233aa` | 0 | D7: one sub-record pass across a call |
 | `src/ovl/st0b/text_80101270.c` | `func_80104364` | 0 | unchanged; untried | `a945233aa` | 0 | D7: one sub-record pass across calls |
-| `src/ovl/st05/text_801060D4.c` | `func_801090AC` | 0 | unchanged; untried | `a945233aa` | 0 | D7: one distinct sub-record field |
-| `src/ovl/st05/text_8010AECC.c` | `func_8010B438` | 0 | unchanged; untried | `a945233aa` | 0 | D7: one distinct sub-record field |
+| `src/ovl/st05/roamers_and_spawns.c` | `func_801090AC` | 0 | unchanged; untried | `a945233aa` | 0 | D7: one distinct sub-record field |
+| `src/ovl/st05/hoppers_and_offset_actors.c` | `func_8010B438` | 0 | unchanged; untried | `a945233aa` | 0 | D7: one distinct sub-record field |
 | `src/ovl/st09/text_80111650.c` | `func_80113878` | 0 | unchanged; untried | `a945233aa` | 0 | D2: position self-stores remain refused |
 | `src/ovl/st06/text_801142A8.c` | `func_80114988` | 0 | unchanged; miss | `a945233aa` | 2 | D5: whole-gap sibling coverage not proved |
 | `src/ovl/st19/text_80112D00.c` | `func_80113048` | 1 | unchanged; untried | `a945233aa` | 0 | D7: one sub-record pass across calls |
@@ -44,7 +44,7 @@ Distances are initial `tools/diff.py FUNC --unit UNIT --nonmatching` results, no
 | `src/main/game_8006259C.c` | `func_80062CF0` | 5 | unchanged; untried | `a945233aa` | 0 | Carry-load across unrelated store remains refused |
 | `src/main/game_8003BE40.c` | `func_8003EEC0` | 6 | unchanged; miss | `a945233aa` | 1 | 11-02 named const local: aim_mode probe did not match |
 | `src/ovl/st0b/text_80101270.c` | `func_801048FC` | 6 | unchanged; miss | `a945233aa` | 1 | 11-01 named brightness constant: probe did not match |
-| `src/ovl/st05/text_801060D4.c` | `func_8010A9EC` | 6 | unchanged; untried | `a945233aa` | 0 | Real typed shadow already tried; no new form |
+| `src/ovl/st05/roamers_and_spawns.c` | `func_8010A9EC` | 6 | unchanged; untried | `a945233aa` | 0 | Real typed shadow already tried; no new form |
 | `src/ovl/st06/text_80107B94.c` | `Stg_actor_shadow_step` | 7 | unchanged; untried | `a945233aa` | 0 | Real typed shadow already tried; no new form |
 | `src/ovl/st1a/text_8011C870.c` | `func_80122DEC` | 8 | unchanged; untried | `a945233aa` | 0 | Keep real callee ABI; prior zero uses devices |
 | `src/ovl/st1a/text_8011C870.c` | `func_80122FA0` | 8 | unchanged; untried | `a945233aa` | 0 | Keep real callee ABI; prior zero uses devices |

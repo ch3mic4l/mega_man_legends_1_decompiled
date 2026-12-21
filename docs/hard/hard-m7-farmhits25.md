@@ -14,7 +14,7 @@ comment edits), so five got one 45 min farm permuter run each (`tools/permute_fa
 | `func_8010B064` (st0c/text_80109B1C) | MATCHING | plain form was 11 differing lines; the permuter's hit is the `(char)` cast on the `f24` store with plain `Tri3` locals. r1 kept two store orders it explained only as "the original's" (case 1 `f14` last, case 2 `f18` mid-run); the r1fix review (P2) rejected that. r1fix (grid of orders, measured): case 1 matches with `f14` right after `f09`, before the size stores (the order of cases 0 and 3); case 2 matches with `f14` first (as cases 0 and 3) and the colour word `f18` followed by its `f26` (the pair of cases 1 and 3) after `f08`. Case 2 with `f14` and `f18` adjacent does not match (best 4 lines, score 80): `f18` has to follow `f08` or come later. No scheduling comment is left | `docs/hard/hard-m7-devsweep2.md` (old row) |
 | `func_80114E5C` (st0b/text_8010A110) | FUNCTIONAL | base 4 lines; the hit (score 0) has the swapped `packet[4]` / `packet[3]` store order of the existing FUNCTIONAL C plus two junk locals (`&r->f38`, `-0x3C`); a store order that nothing in the logic explains is a scheduling device, so it does not count | `docs/hard/hard-m7-devsweep2.md` |
 | `func_8011925C` (st1a/text_80117BCC) | FUNCTIONAL | base 12 lines, 188 vs 196 B, score 449; the hit (score 0) is the existing FUNCTIONAL C: `sub = (u8 *)h + 0x440` taken before the handler call and used after it only to land in a saved register (D7); the device-free form stays at 12 lines | `docs/hard/hard-m7-devsweep3.md` |
-| `func_80116A2C` (st05/text_80113E6C) | FUNCTIONAL | base 1 line (score 200); best of the 45 min run 115, no hit | `docs/hard/hard-m7-devsweep2.md` |
+| `func_80116A2C` (st05/leashed_route_actors) | FUNCTIONAL | base 1 line (score 200); best of the 45 min run 115, no hit | `docs/hard/hard-m7-devsweep2.md` |
 | `func_801D8490` (support/text) | FUNCTIONAL | base 8 lines (score 250); best of the 45 min run 115, no hit | `docs/hard/hard-m7-swfix15.md` |
 
 ### Not run: changed on the lane3 branch (re-queue after lane3 merges)
@@ -73,8 +73,8 @@ is not MATCHING.
 | `func_801029CC` (st0a/text) | romooq1a, dl360 | 107 s, 2779 | score 0 with `u8 *new_var` |
 | `func_8010787C` (st17/text_8010702C) | romtbdtc, dl360 | 6 s, 71 | score 0 with `u8 *new_var = (u8 *)h + 0x4E0` |
 | `func_80108F6C` (st06/text_80107B94) | ron5k2bd, dl360 | 343 s, 7815 | score 0 with `u8 *new_var` and `if (1) { return; }` |
-| `func_8010B438` (st05/text_8010AECC) | rq8z50q9, big-box | 74 s, 2830 | score 0 with `StgSub *new_var = &rec->sub` |
-| `func_8010CE38` (st05/text_8010C8A0) | rq93xszq, big-box | 2700 s, 204629 | best 70, no hit |
+| `func_8010B438` (st05/hoppers_and_offset_actors) | rq8z50q9, big-box | 74 s, 2830 | score 0 with `StgSub *new_var = &rec->sub` |
+| `func_8010CE38` (st05/near_actors) | rq93xszq, big-box | 2700 s, 204629 | best 70, no hit |
 | `func_8010E03C` (st14/text_8010CB98) | rq98oq9w, big-box | 1 s, 19 | score 0 with `u8 *new_var = h + 0x500` |
 | `func_80100694` (st02/text) | rq9dcyx0, big-box | 38 s, 1053 | score 0 with `unsigned int new_var = 3` |
 | `func_80113460` (st19/text_80112D00) | rq9ong4j, big-box | 1 s, 3 | score 0 with `St19Rec14 *new_var` |

@@ -2037,5 +2037,5 @@ void Stg_kind_dispatch_frame_update(ObjHdr *h) {
     }
 }
 
-INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/text_80113E6C", St05_eligible_exits_zero);
+INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/leashed_route_actors", St05_eligible_exits_zero);
 

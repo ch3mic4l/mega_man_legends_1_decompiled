@@ -50,7 +50,7 @@ All users agree on a halfword:
 
 The field (`u8 pad502[0x18]; u16 f51A; u8 pad51C[0x4C];` with a `STG_OFF` assert) was built and measured: `make check` green, st00
 `func_8010AE00` and st13 `func_80111F88` MATCH with `obj->f51A` / `rec->f51A`. It was reverted, because st05
-`src/ovl/st05/text_8011A194.c` indexes `pad502[0x26]`..`pad502[0x29]` by name (9 sites) and that file is changed by lane4. A
+`src/ovl/st05/stage_objects.c` indexes `pad502[0x26]`..`pad502[0x29]` by name (9 sites) and that file is changed by lane4. A
 shorter `pad502` would leave those indices past the array bound (UB, refused 2026-11-01), and moving them to `pad51C[0x0C]`..
 `[0x0F]` would edit lane4's file. Redo it once lane4 has merged (the st05 bytes +0x528..+0x52B may then get fields of their own).
 st13 `text.c` and st1a `text_80113460.c` (cast users) are changed by lane4/farmhits too.

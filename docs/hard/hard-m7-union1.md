@@ -113,7 +113,7 @@ m7-union1 asked to extend ruling (d) to "StgRec per-kind word reads" (st05 +0x48
   st0e fix (`m->pos2.y`) may make it a FAKEMATCH(D7) like `func_8010645C`; its +0x4F4 flag word (`= 0`, `|= 1`, `|= 4`) is a word field
   inside StgRec's unnamed tail, not a pair.
 - **st05 +0x48** in the kind of `func_8012BD2C` / `func_8012BF74` (the sequence object with table row f0E and entry index f0F) is a
-  **32-bit timer counter**: cleared as one word in state 3 (`src/ovl/st05/text_8012BD2C.c:918`), incremented while f0D is 0 and
+  **32-bit timer counter**: cleared as one word in state 3 (`src/ovl/st05/timed_trial.c:918`), incremented while f0D is 0 and
   decremented on the f0D multiple-of-7 path (`:978`), compared unsigned with `D_801379E4[idx].limit[D_800C1BA0[idx].count]` (`:1021`).
   Every access to +0x48 in this file is a word, in this kind and in the file's other kinds (`:918`, `:978`, `:1021`; the `W48` macro at `:807`, `:1288`), and the file's own effect
   records already declare `u32 f48` (`:767`, `:794`); no halfword consumer of +0x48 was found for this kind. Its honest form is a

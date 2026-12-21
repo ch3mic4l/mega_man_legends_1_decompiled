@@ -19,8 +19,8 @@ Scan: every `INCLUDE_ASM` in `src/ovl/*/*.c` (711 of them, sizes from the `nonma
 | `func_801128C4` | st17 `text_8010C36C` | 1,032 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`) |
 | `func_8010A13C` | st09 `text_8010A13C` | 1,080 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`) |
 | `func_8010CBD4` | st1a `text_8010C530` | 1,080 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`, `hard-m7-swfix7.md`) |
-| `func_8012AB24` | st05 `text_8012AB24` | 1,148 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`) |
-| `func_801139EC` | st05 `text_80111F80` | 1,152 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`) |
+| `func_8012AB24` | st05 `tossed_object` | 1,148 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`) |
+| `func_801139EC` | st05 `companion_attackers` | 1,152 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`) |
 
 Next band by size (plain `INCLUDE_ASM`, not checked against the filters): 1,228 B `st0b:func_80117F30`, 1,252 B `st0b:func_801058E4`, 1,304 B `st1d:func_80100920`,
 1,328 B `st0a:func_801099DC`, `st0c:func_8010695C`, `st10:func_80106680`, `st11:func_80105298`, 1,388 B `st05:func_80113E6C`.

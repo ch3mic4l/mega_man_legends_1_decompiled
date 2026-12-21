@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, derived by hand from the asm. */
-/* Equivalence test of `St05_test_gate_crossed` of the st05 overlay (src/ovl/st05/text_8012B314.c; the C symbol of the PC build is st05__St05_test_gate_crossed): the asm (372 bytes), step by step:
+/* Equivalence test of `St05_test_gate_crossed` of the st05 overlay (src/ovl/st05/trial_opening.c; the C symbol of the PC build is st05__St05_test_gate_crossed): the asm (372 bytes), step by step:
  *   - i = 0; e = the pointer in the word at 0x801379E4 + (s8)(byte 0xF of the record) * 0x34; the entries are 6 bytes {s16 x; s16 z; u8 sub; u8 flat}; an entry with x == 0 ends the list (the result is 0).
  *   - n = sub + 1. flat == 0: mid = (player.pos.z + player.pos2.z) >> 1 (arithmetic, the player at 0x800B51B0, pos at +0x14, pos2 at +0x2C, the halfwords x, y, z); the band is z - n * 64 <= mid <= z + n * 64;
  *     the two differences are a = x - (u16)pos2.x and b = x - (u16)rec.pos.x (the record's pos at +0x14). flat != 0: the same with the axes swapped (mid from x, band on x, a = z - (u16)pos2.z, b = z - (u16)rec.pos.z).

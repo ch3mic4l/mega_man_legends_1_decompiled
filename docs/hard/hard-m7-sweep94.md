@@ -21,7 +21,7 @@ Plain C: score 1660, 404 B against 432 B. cc1 drops the empty `case 1:` from the
 Plain C: score 330, 416 B against 420 B, 7 differing lines: the registers of `&arg0->sub` and `&pos` are swapped, and the target has a `nop` delay slot at the `jal func_8001A050`.
 No farm run.
 
-### func_80118090 (`src/ovl/st05/text_80116F7C.c`, 412 B)
+### func_80118090 (`src/ovl/st05/paprika_and_talkers.c`, 412 B)
 Best plain C: score 30, 3 differing lines (the placement of one `move s0,v0`). It needs a shaping alias (`tgt = &r->f180[0].vx`), which is a scheduling device, so it is not a conversion;
 the alias-free form scores 60. Farm permuter (16 cores, 10 min): submitted, no result (cancelled at the 2400 s deadline, farm saturated).
 

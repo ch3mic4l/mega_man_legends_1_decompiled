@@ -16,7 +16,7 @@ Frame (0x68), the `ShlBlk` view of `fBC..fC4`, the 8-byte-stride zero stores and
 Tried: `u8 i` (fixed a 0x70 frame from `u32 i` + `u8 idx`), `s32 i` with inline `(u8)i` (worse, 84 lines), a `u8 j = i` copy (CSE-merged, identical output), `s32 sc[3]` array in place of scalars (fixed
 the register pressure). The farm permuter (10 min, 8 cores, 43,769 iterations) best was 795, reached only with a `new_var = 3` shift-count device and a `u16 k`, which are not MATCHING; no 0. The function stays assembly.
 
-### func_801188C0 (`src/ovl/st05/text_80116F7C.c`, 784 B)
+### func_801188C0 (`src/ovl/st05/paprika_and_talkers.c`, 784 B)
 All calls, constants and the control flow match, and the size is 784 B, but 36 lines still differ (score 1885), all scheduling or width details. The switch on `(s8)f0F`, `(s8)f0E >= 3` and the `(s8)` indexing needed `lb`/`slti`
 casts (without them: 3085 and 2285). Remaining: in case 0 the original loads `D_801318B8[0]` into `a0` before `lbu f0F` and `li 0x80`, and puts `sh 0x48` before the `lui a0`/`jal rsin` where mine fills the
 `jal rsin` delay slot with it; in the `f0E < 2` path the original shifts `f48`/`f44` with `lh` + `sra 2`, while mine gets `lhu` + `sll 16` + `sra 18` (tried `>>=`, `x = x >> 2`, `(s32)` cast: same; `/ 4`: 792 B,

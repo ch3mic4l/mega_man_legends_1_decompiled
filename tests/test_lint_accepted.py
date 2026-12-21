@@ -468,7 +468,7 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     dev = sorted((e for e in entries if e["id"].startswith("d22-st05-response-transition-")), key=lambda e: e["id"])
     assert [e["id"] for e in dev] == ["d22-st05-response-transition-442", "d22-st05-response-transition-520"]
     for e, off in zip(dev, ("0x442", "0x520")):
-        assert e["rule"] == "D22 byte-offset-read" and e["file"] == "src/ovl/st05/text_8011A194.c"
+        assert e["rule"] == "D22 byte-offset-read" and e["file"] == "src/ovl/st05/stage_objects.c"
         assert e["text"].endswith("( ( u8 * ) obj + " + off + " )"), e["id"]
         assert e["body_sha256"] == lint_accepted.body_sha256((ROOT / e["file"]).read_text(), e["function"]), e["id"]
         assert e["review"] == "/home/chris/MML1/.team/m7-subrec7fix1-r1-review.md" and "DEV-Q1 (a)" in e["ruling"]

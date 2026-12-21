@@ -38,7 +38,7 @@ All baseline bodies have the target size (212, 396, or 208 bytes).
 | st11/text | `func_801040D0` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st12/text_801018E8 | `func_801045E4` | 2 / 10 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st06/text_80107B94 | `func_8010C5C4` | 2 / 10 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
-| st05/text_80110214 | `func_80110C64` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
+| st05/vertical_scene_actors | `func_80110C64` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st1b/text_801022D4 | `func_80105408` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st03/text_8010B444 | `func_8010BA38` | 0 / 0 | 212 / 212 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st06/text_80107B94 | `func_80108394` | 0 / 0 | 396 / 396 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
@@ -46,7 +46,7 @@ All baseline bodies have the target size (212, 396, or 208 bytes).
 | st0c/text | `func_80101D04` | 0 / 0 | 396 / 396 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st10/text | `func_80101384` | 0 / 0 | 396 / 396 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st11/text | `func_80100640` | 0 / 0 | 396 / 396 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
-| st05/text_801060D4 | `func_8010A860` | 0 / 0 | 396 / 396 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
+| st05/roamers_and_spawns | `func_8010A860` | 0 / 0 | 396 / 396 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 | st0a/text | `func_80103098` | 2 / 10 | 208 / 208 | Unchanged FUNCTIONAL; D14 cast word store remains refused. |
 
 Four 2-line baseline differences are not gains or regressions: st10

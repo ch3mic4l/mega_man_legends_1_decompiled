@@ -88,7 +88,7 @@ Each pool row's disposition cites this linked figure (`tools/diff.py FUNC --unit
 | `Stg_row_spawn_walk` (was `func_8010C968`) | st0e/text_80109094 | 700 | FUNCTIONAL | MATCH / 0 / 700 |
 | `Stg_row_spawn_walk` (was `func_80104058`) | st14/text_801011D4 | 700 | FUNCTIONAL | MATCH / 0 / 700 |
 | `func_8011137C` | st03/text_8010EC54 | 424 | FUNCTIONAL | 24 / 1208 / 428:424 |
-| `func_80123878` | st05/text_8011A194 | 424 | FUNCTIONAL | 45 / 1957 / 436:424 |
+| `func_80123878` | st05/stage_objects | 424 | FUNCTIONAL | 45 / 1957 / 436:424 |
 | `func_8011FC94` | st06/text_80117290 | 424 | FUNCTIONAL | 30 / 1493 / 420:424 |
 | `func_8010B0A0` | st08/text_801077AC | 424 | FUNCTIONAL | 41 / 1937 / 436:424 |
 | `func_80109974` | st0c/text_80105868 | 424 | FUNCTIONAL | 24 / 1208 / 428:424 |
@@ -96,7 +96,7 @@ Each pool row's disposition cites this linked figure (`tools/diff.py FUNC --unit
 | `func_8010B64C` | st19/text_80107898 | 424 | FUNCTIONAL | 25 / 1213 / 428:424 |
 | `func_8010A380` | st1b/text_80109988 | 424 | FUNCTIONAL | 24 / 1208 / 428:424 |
 | `func_8010A148` | st08/text_801077AC | 720 | FUNCTIONAL | 59 / 2175 / 716:720 |
-| `func_801214A0` | st05/text_8011A194 | 720 | FUNCTIONAL | 59 / 2175 / 716:720 |
+| `func_801214A0` | st05/stage_objects | 720 | FUNCTIONAL | 59 / 2175 / 716:720 |
 | `func_8011CBE4` | st06/text_80117290 | 720 | FUNCTIONAL | 59 / 2175 / 716:720 |
 
 Correction to the m7-cgenfam2 r1 report's summary ("nothing was carried to the siblings"; review P2): the 700 B form was carried from

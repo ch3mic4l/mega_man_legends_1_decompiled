@@ -508,11 +508,11 @@ since m7-copies1 (03deb3d60), the 208 B copy with order `1,2,4,3,5,7,9,6,8`. Sti
 - func_801076F0 (`src/ovl/st04/text_801061D8.c`): `s16 i`
 - func_80107870 (`src/ovl/st09/text_801059D4.c`): `s16 i`
 - func_80107AF0 (`src/ovl/st1d/text_80105FB0.c`): `s16 i`
-- func_80107CEC (`src/ovl/st05/text_801060D4.c`): `s8 i`
+- func_80107CEC (`src/ovl/st05/roamers_and_spawns.c`): `s8 i`
 - func_80107FF4 (`src/ovl/st04/text_801061D8.c`): `s16 i`
 - func_8010802C (`src/ovl/st1d/text_80105FB0.c`): `s16 i`
 - func_801080B8 (`src/ovl/st09/text_801059D4.c`): `s16 i`
-- func_801085CC (`src/ovl/st05/text_801060D4.c`): `s16 i`
+- func_801085CC (`src/ovl/st05/roamers_and_spawns.c`): `s16 i`
 - func_8010866C (`src/ovl/st0a/text_801077D4.c`): `u8 i`
 - func_8010866C (`src/ovl/st0a/text_801077D4.c`): `u8 j`
 - func_80108794 (`src/ovl/st0a/text_80108794.c`): `u8 i`
@@ -540,7 +540,7 @@ since m7-copies1 (03deb3d60), the 208 B copy with order `1,2,4,3,5,7,9,6,8`. Sti
 - func_8010A2D4 (`src/ovl/st0b/text_8010A110.c`): `u8 j`
 - func_8010A490 (`src/ovl/st0b/text_8010A110.c`): `u8 i`
 - func_8010A490 (`src/ovl/st0b/text_8010A110.c`): `u8 j`
-- func_8010B5BC (`src/ovl/st05/text_8010AECC.c`): `s16 i`
+- func_8010B5BC (`src/ovl/st05/hoppers_and_offset_actors.c`): `s16 i`
 - func_8010B838 (`src/ovl/st0c/text_80109B1C.c`): `u8 idx`
 - func_8010C30C (`src/ovl/st17/text_80109334.c`): `s8 i`
 - func_8010DC1C (`src/ovl/st10/text_8010C1E8.c`): `u8 idx`
@@ -551,25 +551,25 @@ since m7-copies1 (03deb3d60), the 208 B copy with order `1,2,4,3,5,7,9,6,8`. Sti
 - func_80112DCC (`src/ovl/st14/text_8010CB98.c`): `s8 i`
 - func_8011341C (`src/ovl/st13/text_80111B50.c`): `s16 i`
 - func_80114748 (`src/ovl/st13/text_8011417C.c`): `s16 n`
-- func_80115E98 (`src/ovl/st05/text_80113E6C.c`): `s16 i`
+- func_80115E98 (`src/ovl/st05/leashed_route_actors.c`): `s16 i`
 - func_8011606C (`src/ovl/st17/text_8011552C.c`): `s8 i`
-- func_801160F8 (`src/ovl/st05/text_80113E6C.c`): `s16 i`
+- func_801160F8 (`src/ovl/st05/leashed_route_actors.c`): `s16 i`
 - func_801166C8 (`src/ovl/st17/text_8011552C.c`): `s8 i`
 - func_80119EFC (`src/ovl/st06/text_80117290.c`): `s16 i`
 - func_8011A14C (`src/ovl/st06/text_80117290.c`): `s16 i`
 - func_8011A204 (`src/ovl/st06/text_80117290.c`): `s16 i`
 - func_8011A2B4 (`src/ovl/st06/text_80117290.c`): `s16 i`
 - func_8011A2B4 (`src/ovl/st06/text_80117290.c`): `s16 j`
-- func_8011A9EC (`src/ovl/st05/text_8011A194.c`): `s16 i`
+- func_8011A9EC (`src/ovl/st05/stage_objects.c`): `s16 i`
 - func_8011ABA8 (`src/ovl/st06/text_80117290.c`): `s16 i`
-- func_8011ADB4 (`src/ovl/st05/text_8011A194.c`): `s16 i`
-- func_8011DA0C (`src/ovl/st05/text_8011A194.c`): `s16 i`
-- func_8011DE74 (`src/ovl/st05/text_8011A194.c`): `s16 i`
+- func_8011ADB4 (`src/ovl/st05/stage_objects.c`): `s16 i`
+- func_8011DA0C (`src/ovl/st05/stage_objects.c`): `s16 i`
+- func_8011DE74 (`src/ovl/st05/stage_objects.c`): `s16 i`
 - func_801218D0 (`src/ovl/st1a/text_8011C870.c`): `u8 i`
 - func_80128E1C (`src/ovl/st1a/text_80127AE4.c`): `u8 i`
-- func_80129D1C (`src/ovl/st05/text_8011A194.c`): `s16 i`
-- func_80129DD4 (`src/ovl/st05/text_8011A194.c`): `s16 i`
-- func_8012A778 (`src/ovl/st05/text_8011A194.c`): `s16 i`
+- func_80129D1C (`src/ovl/st05/stage_objects.c`): `s16 i`
+- func_80129DD4 (`src/ovl/st05/stage_objects.c`): `s16 i`
+- func_8012A778 (`src/ovl/st05/stage_objects.c`): `s16 i`
 
 ## Not done / left for the orchestrator
 

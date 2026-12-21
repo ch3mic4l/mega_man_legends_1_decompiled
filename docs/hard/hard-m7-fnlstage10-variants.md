@@ -20,8 +20,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P042-961a0a95-common-load
 
 ```diff
---- src/ovl/st05/text_8012B314.c
-+++ src/ovl/st05/text_8012B314.c
+--- src/ovl/st05/trial_opening.c
++++ src/ovl/st05/trial_opening.c
 @@ -1063,2 +1063 @@
 -    /* device: mid-record extern view (D8), refused */
 -    u32 count = D_800C1BA0[index].count;
@@ -55,8 +55,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P026-961a0a95-direct-count
 
 ```diff
---- src/ovl/st05/text_80110214.c
-+++ src/ovl/st05/text_80110214.c
+--- src/ovl/st05/vertical_scene_actors.c
++++ src/ovl/st05/vertical_scene_actors.c
 @@ -389,0 +390,2 @@
 +typedef struct { u8 pad[4]; u16 frames; u8 gap[4]; s16 bearing; } TurnTimer;
 +PS1_LAYOUT(TurnTimer,12);
@@ -93,8 +93,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P043-961a0a95-volatile-count
 
 ```diff
---- src/ovl/st05/text_8012BD2C.c
-+++ src/ovl/st05/text_8012BD2C.c
+--- src/ovl/st05/timed_trial.c
++++ src/ovl/st05/timed_trial.c
 @@ -1076 +1076 @@
 -            count = D_800C1BA0[(s8)rec->f0F].count;
 +            count = *PS1_P(volatile u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
@@ -737,8 +737,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P038-961a0a95-edge-before-step
 
 ```diff
---- src/ovl/st05/text_8011A194.c
-+++ src/ovl/st05/text_8011A194.c
+--- src/ovl/st05/stage_objects.c
++++ src/ovl/st05/stage_objects.c
 @@ -4300,0 +4301,2 @@
 +typedef struct { u8 x, z, flags, reserved[5]; } RouteWaypoint;
 +PS1_LAYOUT(RouteWaypoint, 8);
@@ -1557,8 +1557,8 @@ Hoist or sink the selected price at the shared Moji call; form the complete sign
 Prerequisites: `P042-961a0a95-common-load`
 
 ```diff
---- src/ovl/st05/text_8012B314.c
-+++ src/ovl/st05/text_8012B314.c
+--- src/ovl/st05/trial_opening.c
++++ src/ovl/st05/trial_opening.c
 @@ -1067,2 +1066,0 @@
 -    u32 price_addr = row_offset + PS1_A(&D_801379E4[0].f18[0]) + count * sizeof(u32);
 -    price = *PS1_P(u32, price_addr);
@@ -1577,8 +1577,8 @@ Hoist or sink the selected price at the shared Moji call; form the complete sign
 Prerequisites: `P042-961a0a95-common-load`
 
 ```diff
---- src/ovl/st05/text_8012B314.c
-+++ src/ovl/st05/text_8012B314.c
+--- src/ovl/st05/trial_opening.c
++++ src/ovl/st05/trial_opening.c
 @@ -1068 +1068 @@
 -    price = *PS1_P(u32, price_addr);
 +    price = 0;
@@ -1600,8 +1600,8 @@ Hoist or sink the selected price at the shared Moji call; form the complete sign
 Prerequisites: `P042-961a0a95-common-load`
 
 ```diff
---- src/ovl/st05/text_8012B314.c
-+++ src/ovl/st05/text_8012B314.c
+--- src/ovl/st05/trial_opening.c
++++ src/ovl/st05/trial_opening.c
 @@ -1067,2 +1066,0 @@
 -    u32 price_addr = row_offset + PS1_A(&D_801379E4[0].f18[0]) + count * sizeof(u32);
 -    price = *PS1_P(u32, price_addr);
@@ -1911,8 +1911,8 @@ Use one declared countdown record with its signed wander angle and unsigned time
 Prerequisites: `P026-961a0a95-direct-count`
 
 ```diff
---- src/ovl/st05/text_80110214.c
-+++ src/ovl/st05/text_80110214.c
+--- src/ovl/st05/vertical_scene_actors.c
++++ src/ovl/st05/vertical_scene_actors.c
 @@ -418 +418,3 @@
 -        if (--countdown->frames == 0) {
 +        frames_left = countdown->frames - 1;
@@ -1933,8 +1933,8 @@ Use one declared countdown record with its signed wander angle and unsigned time
 Prerequisites: `P026-961a0a95-direct-count`
 
 ```diff
---- src/ovl/st05/text_80110214.c
-+++ src/ovl/st05/text_80110214.c
+--- src/ovl/st05/vertical_scene_actors.c
++++ src/ovl/st05/vertical_scene_actors.c
 @@ -407,0 +408 @@
 +        frames_left = countdown->frames - 1;
 @@ -413 +414 @@
@@ -1955,8 +1955,8 @@ Use one declared countdown record with its signed wander angle and unsigned time
 Prerequisites: `P026-961a0a95-direct-count`
 
 ```diff
---- src/ovl/st05/text_80110214.c
-+++ src/ovl/st05/text_80110214.c
+--- src/ovl/st05/vertical_scene_actors.c
++++ src/ovl/st05/vertical_scene_actors.c
 @@ -407,0 +408 @@
 +        frames_left = countdown->frames - 1;
 @@ -416,0 +418 @@
@@ -1974,8 +1974,8 @@ Prerequisites: `P026-961a0a95-direct-count`
 Translate the actual Rec16 count word. Separate its load or guarded update to recover the second address calculation at the store. Full 33/1547/460.
 
 ```diff
---- src/ovl/st05/text_8012BD2C.c
-+++ src/ovl/st05/text_8012BD2C.c
+--- src/ovl/st05/timed_trial.c
++++ src/ovl/st05/timed_trial.c
 @@ -1076 +1076 @@
 -            count = D_800C1BA0[(s8)rec->f0F].count;
 +            count = *PS1_P(u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
@@ -1991,8 +1991,8 @@ Translate the actual Rec16 count word. Separate its load or guarded update to re
 Prerequisites: `P043-961a0a95-volatile-count`
 
 ```diff
---- src/ovl/st05/text_8012BD2C.c
-+++ src/ovl/st05/text_8012BD2C.c
+--- src/ovl/st05/timed_trial.c
++++ src/ovl/st05/timed_trial.c
 @@ -1076,2 +1076,4 @@
 -            count = *PS1_P(volatile u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
 -            if (count < 3) {
@@ -2011,8 +2011,8 @@ Translate the actual Rec16 count word. Separate its load or guarded update to re
 Prerequisites: `P043-961a0a95-volatile-count`
 
 ```diff
---- src/ovl/st05/text_8012BD2C.c
-+++ src/ovl/st05/text_8012BD2C.c
+--- src/ovl/st05/timed_trial.c
++++ src/ovl/st05/timed_trial.c
 @@ -1076 +1076 @@
 -            count = *PS1_P(volatile u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
 +            do { count = *PS1_P(u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16)); } while (0);
@@ -2023,8 +2023,8 @@ Prerequisites: `P043-961a0a95-volatile-count`
 Translate the actual Rec16 count word. Separate its load or guarded update to recover the second address calculation at the store. Full 29/1055/420.
 
 ```diff
---- src/ovl/st05/text_8012BD2C.c
-+++ src/ovl/st05/text_8012BD2C.c
+--- src/ovl/st05/timed_trial.c
++++ src/ovl/st05/timed_trial.c
 @@ -1076 +1076 @@
 -            count = D_800C1BA0[(s8)rec->f0F].count;
 +            count = *PS1_P(u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
@@ -3901,8 +3901,8 @@ Use the typed eight-byte waypoint and construct the adjusted Z edge from its cel
 Prerequisites: `P038-961a0a95-edge-before-step`
 
 ```diff
---- src/ovl/st05/text_8011A194.c
-+++ src/ovl/st05/text_8011A194.c
+--- src/ovl/st05/stage_objects.c
++++ src/ovl/st05/stage_objects.c
 @@ -4333 +4333,2 @@
 -        if (sub->dir < 2) {
 +        direction = sub->dir;
@@ -3931,8 +3931,8 @@ Use the typed eight-byte waypoint and construct the adjusted Z edge from its cel
 Prerequisites: `P038-961a0a95-edge-before-step`
 
 ```diff
---- src/ovl/st05/text_8011A194.c
-+++ src/ovl/st05/text_8011A194.c
+--- src/ovl/st05/stage_objects.c
++++ src/ovl/st05/stage_objects.c
 @@ -4338 +4338,3 @@
 -        if (sub->dir & 1) {
 +        direction = sub->dir;
@@ -3958,8 +3958,8 @@ Use the typed eight-byte waypoint and construct the adjusted Z edge from its cel
 Prerequisites: `P038-961a0a95-edge-before-step`
 
 ```diff
---- src/ovl/st05/text_8011A194.c
-+++ src/ovl/st05/text_8011A194.c
+--- src/ovl/st05/stage_objects.c
++++ src/ovl/st05/stage_objects.c
 @@ -4339 +4338,0 @@
 -            cell_z = cell_z - 65;
 @@ -4340,0 +4340 @@
@@ -3973,8 +3973,8 @@ Use the typed eight-byte waypoint and construct the adjusted Z edge from its cel
 Prerequisites: `P038-961a0a95-edge-before-step`
 
 ```diff
---- src/ovl/st05/text_8011A194.c
-+++ src/ovl/st05/text_8011A194.c
+--- src/ovl/st05/stage_objects.c
++++ src/ovl/st05/stage_objects.c
 @@ -4307 +4307 @@
 -    u8 turn_bit;
 +    u32 turn_bit;

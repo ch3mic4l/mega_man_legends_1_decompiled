@@ -103,7 +103,7 @@ actual new source variant was measured. No old logged form was repeated as a new
 | `st19/text_801106C4:func_80111B1C` | 23 differing lines (score 1115) | untried: Table cursor/index/store orders already logged; closest zero uses empty wrappers/early address. | hard-m7-stageasm22.md; hard-m7-stagesingle3.md |
 | `main/game_8006259C:func_80062CF0` | 5 differing lines (score 265) | untried: 11-02 refused row-word carry temp across unrelated clear; no opaque call between them. | hard-m7-lastasm1.md |
 | `st00/text_801053B8:func_80105DEC` | MATCH | untried: D7: local origin address held across calls for one pass; no existing distinct pointer field use. | hard-m7-stagefam4.md; hard-m7-stagerule1.md |
-| `st05/text_8010AECC:func_8010B438` | MATCH | untried: D7: saved subrecord address has one halfword access; no second distinct field/pass. | hard-m7-stagerule1.md |
+| `st05/hoppers_and_offset_actors:func_8010B438` | MATCH | untried: D7: saved subrecord address has one halfword access; no second distinct field/pass. | hard-m7-stagerule1.md |
 | `st06/text_80106618:func_801067CC` | 5 differing lines, size 180 vs 176 bytes (score 230) | miss: 11-01 goto-loop/typed array cursor: indexed goto and conditional cursor advance both miss. | hard-m7-stagesingle1.md; hard-m7-stageasm41.md |
 | `st17/text_8010702C:func_8010787C` | MATCH | untried: D7: +0x4E0 address passed once after handler and animation calls. | hard-m7-stagerule1.md; hard-m7-functd7.md |
 

@@ -129,13 +129,13 @@ not evidence of an object available in the Woods arena.
 | `src/ovl/shl_0d/text.c` | `Shl_append_beam_segments` | `beam->color \| 0x08000000` |
 | `src/ovl/st00/text_8010A9C8.c` | `func_8010F354` | `0x08000000` |
 | `src/ovl/st00/text_8010A9C8.c` | `func_8011032C` | `tail->f08 \| 0x09880000` |
-| `src/ovl/st05/text_8011A194.c` | `func_80120560` | `*(s8 *)&obj->f0E \| 0x08000000` |
-| `src/ovl/st05/text_8011A194.c` | `func_80120724` | `*(s8 *)&rec->f0E \| 0x08000000` |
-| `src/ovl/st05/text_8011A194.c` | `func_80121A48` | `0x08000000` |
-| `src/ovl/st05/text_8011A194.c` | `func_80124F9C` | `0x08800000` |
-| `src/ovl/st05/text_8011A194.c` | `func_80125880` | `0x08880000` |
-| `src/ovl/st05/text_8011A194.c` | `func_80125C8C` | `0x08880000` |
-| `src/ovl/st05/text_8011A194.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
+| `src/ovl/st05/stage_objects.c` | `func_80120560` | `*(s8 *)&obj->f0E \| 0x08000000` |
+| `src/ovl/st05/stage_objects.c` | `func_80120724` | `*(s8 *)&rec->f0E \| 0x08000000` |
+| `src/ovl/st05/stage_objects.c` | `func_80121A48` | `0x08000000` |
+| `src/ovl/st05/stage_objects.c` | `func_80124F9C` | `0x08800000` |
+| `src/ovl/st05/stage_objects.c` | `func_80125880` | `0x08880000` |
+| `src/ovl/st05/stage_objects.c` | `func_80125C8C` | `0x08880000` |
+| `src/ovl/st05/stage_objects.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
 | `src/ovl/st06/text_801142A8.c` | `St06_queue_joint_4_near_entry` | `0x64000010` |
 | `src/ovl/st06/text_80117290.c` | `func_8011D18C` | `0x08000000` |
 | `src/ovl/st08/text_80102498.c` | `func_80105B9C` | `0x0C800000` |

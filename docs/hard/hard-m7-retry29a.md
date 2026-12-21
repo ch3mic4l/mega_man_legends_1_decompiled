@@ -21,7 +21,7 @@ Score distribution of the 128 rows (score from `diff.py`; 0 = MATCH as written):
 | function | unit | before | after | form tried | why it misses |
 |---|---|---|---|---|---|
 | `Hud_draw_life_gauge` | main/game_800485E4 | 28 (190) | MATCH | `blk = 0` in `case 0: default:` | MATCHING (commit 6f7587b66) |
-| `func_80121770` | st05/text_8011A194 | 3 (110), 312/308 B | MATCH in the build | `probe[3] = 0;` removed | question 1 below: not committed |
+| `func_80121770` | st05/stage_objects | 3 (110), 312/308 B | MATCH in the build | `probe[3] = 0;` removed | question 1 below: not committed |
 | `func_8010A418` | st08/text_801077AC | 3 (110), 312/308 B | 2 (10) by name, `j` targets only | the same | question 1 (st08 copy of the above) |
 | `func_80046008` | main/game_80043F34 | 2 (260) | 1 (200) | return type `u8` (the callee's results all fit: 0x10, 0xE0 masks, 0x80) | target has a dead `move v1,v0` where `u8` gives `andi v0,v0,0xff`; `u16`/`u32`/pointer/`long long` returns, a named result: no gain. Farm permuter k5rizklg (big-box, 8 cores, 600 s, 67k iterations) from the `u8` form: best permuter score 10 is a body returning 0 (not equivalent), discarded |
 | `func_80117B0C` | st1a/text_80113460 | 2 (10) | 2 (10) | block-scoped copy of `rec` for the increment and the call | the target reads `f08` through `a0` after `move a0,s0`; the copy is propagated (and would be a device) |

@@ -42,11 +42,11 @@ Commit: none for this B3 row.
 
 branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st0b/text_80101270.c`.
 
-### ID62: `func_8011B534` — `st05/text_8011A194`
+### ID62: `func_8011B534` — `st05/stage_objects`
 
 Ruling/condition: Preserve the f56 load/store order. No dummy do/while boundary, cancel-step or temporary for -1. The earlier hard log explicitly left the goto form untried.
 
-Fresh baseline: 27 differing lines, score 330; `diff: func_8011B534 (st05/text_8011A194) (nonmatching): 27 differing lines (score 330)`.
+Fresh baseline: 27 differing lines, score 330; `diff: func_8011B534 (st05/stage_objects) (nonmatching): 27 differing lines (score 330)`.
 
 One hypothesis: Use explicit branch reconvergence for contact, retaining the direction store before each heading load; no cancel step or -1 temp.
 
@@ -54,13 +54,13 @@ Result: **miss**, 27 differing lines, 956/956 B, score 330, address-resolved. Re
 
 Commit: none for this B3 row.
 
-branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st05/text_8011A194.c`.
+branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st05/stage_objects.c`.
 
-### ID65: `func_8011DE74` — `st05/text_8011A194`
+### ID65: `func_8011DE74` — `st05/stage_objects`
 
 Ruling/condition: An honest two-field +520/+524 view is allowed; no invented shared-header field or fake one-field alias. The signed narrow loop counter retains its existing asm rationale.
 
-Fresh baseline: 13 differing lines, score 65; `diff: func_8011DE74 (st05/text_8011A194) (nonmatching): 13 differing lines (score 65)`.
+Fresh baseline: 13 differing lines, score 65; `diff: func_8011DE74 (st05/stage_objects) (nonmatching): 13 differing lines (score 65)`.
 
 One hypothesis: Traverse the actual 16-slot pool with a typed advancing cursor, retaining the s16 counter; use the honest two-word tail only after the last call.
 
@@ -68,13 +68,13 @@ Result: **miss**, 28 differing lines, 312/352 B, score 1570, address-resolved. R
 
 Commit: none for this B3 row.
 
-branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st05/text_8011A194.c`.
+branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st05/stage_objects.c`.
 
-### ID69: `func_8012114C` — `st05/text_8011A194`
+### ID69: `func_8012114C` — `st05/stage_objects`
 
 Ruling/condition: Only a new legal source shape warrants retry of the exhausted CC-cell allocation search; do not re-run widths, declaration permutations or reused direction locals.
 
-Fresh baseline: 10 differing lines, score 100; `diff: func_8012114C (st05/text_8011A194) (nonmatching): 10 differing lines (score 100)`.
+Fresh baseline: 10 differing lines, score 100; `diff: func_8012114C (st05/stage_objects) (nonmatching): 10 differing lines (score 100)`.
 
 One hypothesis: Express low-bit turn parity with XOR, preserving the same byte reloads and bounded edge delta; no second family farm.
 
@@ -82,7 +82,7 @@ Result: **miss**, 31 differing lines, 452/456 B, score 1995, address-resolved. R
 
 Commit: none for this B3 row.
 
-branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st05/text_8011A194.c`.
+branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st05/stage_objects.c`.
 
 ### ID122: `func_80109DF4` — `st08/text_801077AC`
 
@@ -164,11 +164,11 @@ Commit: none for this B3 row.
 
 branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st03/text_8010EC54.c`.
 
-### ID56: `func_80116A2C` — `st05/text_80113E6C`
+### ID56: `func_80116A2C` — `st05/leashed_route_actors`
 
 Ruling/condition: All four source words must be read before any destination store; no partly overlapping aggregate assignment. Keep the later support-position read after the global stores.
 
-Fresh baseline: 25 differing lines, score 1351; `diff: func_80116A2C (st05/text_80113E6C) (nonmatching): 25 differing lines, size 356 vs 324 bytes (score 1351)`.
+Fresh baseline: 25 differing lines, score 1351; `diff: func_80116A2C (st05/leashed_route_actors) (nonmatching): 25 differing lines, size 356 vs 324 bytes (score 1351)`.
 
 One hypothesis: Retain the full aggregate source snapshot but store its four destination members explicitly, before the later support position read.
 
@@ -176,7 +176,7 @@ Result: **miss**, 34 differing lines, 368/324 B, score 1736, address-resolved. R
 
 Commit: none for this B3 row.
 
-branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st05/text_80113E6C.c`.
+branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st05/leashed_route_actors.c`.
 
 ## Disposition
 

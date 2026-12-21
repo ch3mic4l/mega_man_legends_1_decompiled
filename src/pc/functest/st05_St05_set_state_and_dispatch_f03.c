@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table offsets and fill values derived by hand from the asm. */
-/* Test of family 1131 (m7-stgunblock1 r1): st05 St05_set_state_and_dispatch_f03 and St05_set_state_and_dispatch_f03_b (src/ovl/st05/text_80113E6C.c; the C symbols of the PC build are
+/* Test of family 1131 (m7-stgunblock1 r1): st05 St05_set_state_and_dispatch_f03 and St05_set_state_and_dispatch_f03_b (src/ovl/st05/leashed_route_actors.c; the C symbols of the PC build are
  * st05__St05_set_state_and_dispatch_f03 and st05__St05_set_state_and_dispatch_f03_b), 64 B each, the same asm with its own code table. The asm (St05_set_state_and_dispatch_f03.s of the split):
  *   lbu v0, 3(a0); sb v0, 0xA(a0); then the word at TABLE + v0 * 4 (TABLE = St05_paired_mode1_steps, or St05_paired_mode2_steps in St05_set_state_and_dispatch_f03_b) is called with a0.
  * So: state (+0xA) = the byte +3, unsigned (lbu: an index of 0x80..0xFF reaches past the table, not before it), stored before the call; nothing

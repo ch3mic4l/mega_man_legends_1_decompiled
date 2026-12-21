@@ -162,7 +162,7 @@ SCOPED = {"ps1-varargs": {"Debug_text_append"},  # user ruling 2026-11-19 covers
           "self-assign": {"Stg_launch_from_third_point"}}  # user ruling 2026-12-13 RULES-Q1 (a): st0a, st0c, st10, st11
 # A class a ruling grants to named (source file, function) pairs only (m7-selfassign1fix1): the same function name in any other
 # file (another overlay, main), or a check that names no file, is a finding. Paths are repository-relative.
-SCOPED_SITES = {"split-sign-extend": {("src/ovl/st05/text_8012B314.c", "St05_test_gate_crossed")},
+SCOPED_SITES = {"split-sign-extend": {("src/ovl/st05/trial_opening.c", "St05_test_gate_crossed")},
                 "self-assign": {(f"src/ovl/{f}", "Stg_launch_from_third_point")  # user ruling 2026-12-13 RULES-Q1 (a)
                                 for f in ("st0a/text_80108794.c", "st0c/text_80105868.c", "st10/text_8010558C.c",
                                           "st11/text_801041A4.c")}}

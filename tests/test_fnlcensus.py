@@ -394,8 +394,8 @@ def test_synthetic_effort_and_exhausted(repo):
 
 
 ASTRA9 = ROOT / "docs/hard/hard-m7-astrapass9.md"
-ASTRA9_KEYS = {"main/game_800203A8:Model_draw_jointed_pools": "F048", "st05/text_8011A194:Stg_route_choose_move_state": "F147",
-               "st05/text_8011A194:Stg_hit_spin_step": "F152"}
+ASTRA9_KEYS = {"main/game_800203A8:Model_draw_jointed_pools": "F048", "st05/stage_objects:Stg_route_choose_move_state": "F147",
+               "st05/stage_objects:Stg_hit_spin_step": "F152"}
 
 
 @pytest.mark.skipif(not ASTRA9.exists(), reason="needs docs/hard/hard-m7-astrapass9.md")
