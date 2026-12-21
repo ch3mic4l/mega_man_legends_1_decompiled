@@ -27,7 +27,7 @@ void Actor_anim_unpack_pose(u8 *);
 s32 Stage_choice_get(s32);
 void Hud_row_remove_object(void *);
 s32 St06_check_outside_area(StgRec *);
-s32 St06_apply_hit_damage_mode_4(StgRec *arg0);
+s32 St06_apply_hit_damage_mode_4(StgRec *r);
 /* The flyer record with its tail StgTail440 at 0x440 (PS1-layout view: StgRec keeps only f440 and pad bytes there): Stg_update_flyer,
  * Stg_step_flyer_attack, St06_step_flyer_impact, St06_run_ray_hit_fx_sequence and Stg_step_flyer_pursuit take the tail's address;
  * St06_step_flyer_release_pieces and St06_step_flyer_impact reach its f04, f0C and f88 through it. */
@@ -1745,7 +1745,7 @@ typedef struct {
 } StgBox;
 PS1_LAYOUT(StgBox, 8);
 
-s16 Stg_route_cell_clear(StgBox *arg0, s16 arg1, s16 arg2, s16 arg3);
+s16 Stg_route_cell_clear(StgBox *box, s16 side, s16 delta, s16 width);
 
 /* Whether the way of the route actor `actor` is clear of `other`: takes the actor's grid cell (pos >> 9, one further along when
  * its heading fD9 is 2 or 3) and the other's, and runs Stg_route_cell_clear for each cell that `entry_flags`, the flag byte of the
@@ -1910,9 +1910,9 @@ void St06_init_texture_u_scroll(StgRec *rec) {
     rec->f08++;
 }
 
-s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
-void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+s32 *Stage_node_pair_read(s32 *out, s32 node, s32 sub, s32 pair);
+u8 *Table_copy_row8(u8 *dst, u32 table, s32 i);
+void Table_set_row8(s32 (*table)[2], s32 row, s32 *src);
 
 /* Adds 1 to St06_texture_u_scroll_ticks. With the descriptor Stage_node_pair_read(words, f1C, 0, 2) it reads 8 entries (Table_copy_row8), adds 1 to bytes 0, 2, 4
  * and 6 of each, or subtracts 0x1F once entry 0's byte 0 is 0xA0 or more (then for every later entry), and writes them back (Table_set_row8).
@@ -3596,7 +3596,7 @@ void St06_step_bobbing_path_actor_and_register_near(ObjHdr *h) {
 }
 
 extern u8 St06_bobbing_path_collision_bounds[];
-void St06_update_bobbing_actor_matrix(StgRec *arg0);
+void St06_update_bobbing_actor_matrix(StgRec *actor);
 
 /* Slot 0 of St06_bobbing_path_actor_handlers. Initializes the actor and the path buffer at
  * +0xCC, then steps the height table while D_800C4C48 is nonzero. */

@@ -62,7 +62,7 @@ void Stg_entry_setup(void) {
 }
 
 void Scene_clear_spawned_actor_tracking(void);
-void Scene_apply_area_lock_rows(u8 *arg0, u8 *arg1);
+void Scene_apply_area_lock_rows(u8 *tab_a, u8 *tab_b);
 extern u8 St06_area_lock_ids[];
 extern u8 St06_area_lock_flag_rows[];
 
@@ -154,7 +154,7 @@ void St06_spawn_pair_or_start_scene_B_once(TitleCtl *h) {
     }
 }
 
-void Scene_update_paired_slot_flags(s32 arg0, s32 arg1, s32 arg2);
+void Scene_update_paired_slot_flags(s32 slot, s32 enable_primary, s32 enable_secondary);
 u8 *Pool_take_classC0_object(void);
 
 /* Switch on f04. Case 0: when Sce_flag_test(0x641) is set, f04 = 2; else Scene_update_paired_slot_flags(5, 1, 0), Scene_update_paired_slot_flags(0, 1, 0), Sce_flag_set(0x620), Scene_start_transition(0xF), o = Pool_take_classC0_object(), when o is not NULL then o->f00 = 1, o->f02 = 8; f04 = 1. Case 1: Sce_flag_test(0x621) set: Scene_start_transition(0x10); else when Sce_flag_test(0x640) is set: if Sce_flag_test(0x630) is clear, Sce_flag_set(0x641) and Scene_start_transition(0x11); f04 = 2. Case 2: Scene_start_transition(0x13), f04 = 0xFF. */
