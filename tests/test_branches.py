@@ -186,6 +186,35 @@ def test_code_branch_lint_controls(path, text, found):
     assert bool(code_branch_literals(path, text)) is found
 
 
+# m7-switch20a: every form of the `integration:` line the reader accepts, and every file state it refuses (exit 2, nothing printed on stdout).
+def run_helper(tmp_path, text):
+    import os
+    (tmp_path / "config").mkdir()
+    (tmp_path / "tools").mkdir()
+    (tmp_path / "tools/branches.py").write_text((ROOT / "tools/branches.py").read_text())
+    if text is not None:
+        (tmp_path / "config/branches.yaml").write_text(text)
+    env = {k: v for k, v in os.environ.items() if k != "MML_INTEGRATION_BRANCH"}
+    return subprocess.run([sys.executable, str(tmp_path / "tools/branches.py"), "integration"], env=env, capture_output=True, text=True)
+
+
+@pytest.mark.parametrize("text", [
+    "integration: some-int\n", "integration: some-int   # a comment\n", "integration:\tsome-int\n", "integration: some-int",
+    "# integration: other\nintegration: some-int\nrelease_1_0_tag: v1\nrelease_1_0_1_tags: v2 v3\n"])
+def test_setting_accepted_forms(tmp_path, text):
+    r = run_helper(tmp_path, text)
+    assert (r.returncode, r.stdout) == (0, "some-int\n")
+
+
+@pytest.mark.parametrize("text", [
+    None, "", "release_1_0_tag: v1\n", "integration:\n", "integration: a\nintegration: b\n", 'integration: "some-int"\n',
+    "integration: 'some-int'\n", "integration: [some-int]\n", "integration: &x some-int\n", "integration: |\n  some-int\n",
+    "  integration: some-int\n", "integration : some-int\n"])
+def test_setting_refused_states(tmp_path, text):
+    r = run_helper(tmp_path, text)
+    assert r.returncode == 2 and r.stdout == "" and r.stderr.startswith("branches: ")
+
+
 def test_literal_lint_negative_controls():
     assert literal_findings("tools/new.py", 'git("merge-base", "HEAD", "master")\n')
     assert literal_findings("tools/new.py", 'base = "origin/master..master"\n')
