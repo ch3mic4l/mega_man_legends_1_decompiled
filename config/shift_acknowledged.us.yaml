@@ -146,9 +146,9 @@ units:
     src/ovl/st0b/text.c.o: {abs-sym.bss: 4}
   st0c:
     asm/us/ovl/st0c/data/data.data.s.o: {word.text: 31}
+    src/ovl/st0c/route_and_facing_actors.c.o: {abs-sym.bss: 4}
     src/ovl/st0c/text.c.o: {abs-sym.bss: 20}
-    src/ovl/st0c/text_80105868.c.o: {abs-sym.bss: 22}
-    src/ovl/st0c/text_80109B1C.c.o: {abs-sym.bss: 4}
+    src/ovl/st0c/turning_and_leashed_actors.c.o: {abs-sym.bss: 22}
   st0d:
     asm/us/ovl/st0d/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 42}
     src/ovl/st0d/text.c.o: {abs-sym.bss: 26}

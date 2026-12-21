@@ -66,7 +66,7 @@ Each `lh` or `lb` sign-extends, so the value fits s16 whatever the field's write
 | `St06_end_city_hall_contribution_dialogue` | 1 | st06/contribution_dialogue.c:295 | `f64` (s16) | s16 | yes | `lh +0x64` |
 | `St06_select_city_hall_contribution_dialogue` | 1 | st06/contribution_talkers.c:597 | `f64` (s16) | s16 | yes | `lh +0x64` |
 | `St06_turn_to_player_then_post_request` | 1 | st06/talk_npc_13.c:283 | `f64` (s16) | s16 | yes | `lh +0x64` |
-| `Stg_roaming_npc_step` | 10 | st03/text_8010BB0C.c:363, st05/talk_npcs.c:549, st06/roaming_npcs.c:156, st08/near_actors.c:2526, st0a/roaming_npcs.c:398, st0c/text_80105868.c:162, st10/text_8010558C.c:292, st11/text_801041A4.c:270, st12/text_801046B8.c:273, st1b/text_801054DC.c:174 | `f64` (s16) | s16 | yes | `lh +0x64` |
+| `Stg_roaming_npc_step` | 10 | st03/text_8010BB0C.c:363, st05/talk_npcs.c:549, st06/roaming_npcs.c:156, st08/near_actors.c:2526, st0a/roaming_npcs.c:398, st0c/turning_and_leashed_actors.c:162, st10/text_8010558C.c:292, st11/text_801041A4.c:270, st12/text_801046B8.c:273, st1b/text_801054DC.c:174 | `f64` (s16) | s16 | yes | `lh +0x64` |
 | `Stg_step_forest_dialog_lead` | 1 | st03/text_8010CD68.c:317 | `f64` (s16) | s16 | yes | `lh +0x64` |
 | `Stg_step_player_turn_sequence` | 1 | st0f/text.c:2098 | `f64` (s16) | s16 | yes | `lh +0x64` |
 | `Stg_talker_turn_back_release_513C` | 1 | st06/near_actors.c:2378 | `f64` (s16) | s16 | yes | `lh +0x64` |

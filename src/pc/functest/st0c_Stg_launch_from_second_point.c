@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the MATCHING `Stg_launch_from_second_point(rec)` of the st0c overlay (src/ovl/st0c/text_80105868.c; the C symbol of the PC build is st0c__Stg_launch_from_second_point): a record's
+/* Equivalence test of the MATCHING `Stg_launch_from_second_point(rec)` of the st0c overlay (src/ovl/st0c/turning_and_leashed_actors.c; the C symbol of the PC build is st0c__Stg_launch_from_second_point): a record's
  * launch from its second point. It drives the two word clears at +0x8 and +0xC that the C writes through STG_SET_BYTE_QUAD (m7-stgapply13 r1, D16) and checks all eight bytes.
  * The asm, in its order, on the record r (r+N = the byte offset N), p := r+0x188 (the second SVECTOR of r+0x180), q := r+0x190 (the third):
  *   - fx := Pool_take_small_effect() (an effect slot, or NULL); fx != NULL: fx+0 := 5, fx+2 := 0x80, fx+3 := 0x40, the 8 bytes fx+0x38 := the 8 bytes at p, Stage_pickup_drop_first(r, r+0x180);

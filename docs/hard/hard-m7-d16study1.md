@@ -139,7 +139,7 @@ Diffs ran against a stale linked ELF, the tool's "by name" mode, where some func
 | A2 | st03/text_80111524 | `func_801132F8` | 180 | 3 | MATCH |
 | A2 | st19/text_8010B7F4 | `func_8010D804` | 208 | 1 | MATCH |
 | A2 | st12/text | `func_801017AC` | 292 | 1 | MATCH |
-| A2 | st0c/text_80105868 | `func_80108CDC` | 452 | 1 | MATCH |
+| A2 | st0c/turning_and_leashed_actors | `func_80108CDC` | 452 | 1 | MATCH |
 | A, main | main/game_80064060 | `Card_choose_card` | 312 | 1 | MATCH (with `#include "ovl/stgrec.h"` added) |
 | A, main | main/game_80064060 | `Card_format_step` | 564 | 3 | MATCH (same) |
 

@@ -153,8 +153,8 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st0a/text.c` | 2 | swfix |
 | `st0a/shots_and_particles.c` | 9 | lane3, swfix |
 | `st0b/effects_and_shots.c` | 12 | lane3, swfix |
-| `st0c/text_80105868.c` | 5 | decomp |
-| `st0c/text_80109B1C.c` | 6 | decomp |
+| `st0c/turning_and_leashed_actors.c` | 5 | decomp |
+| `st0c/route_and_facing_actors.c` | 6 | decomp |
 | `st0d/text.c` | 2 | lane4 |
 | `st0d/text_80104C9C.c` | 4 | lane4 |
 | `st0e/text_8010148C.c` | 1 | lane4 |

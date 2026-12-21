@@ -160,7 +160,7 @@ unwritten arg-slot reads (UB, `docs/hard/hard-m7-stagerule1.md` F428), so no hon
 | `func_80123878` | st05/stage_objects | 424 | 45 lines / score 1957 / 436:424 | FUNCTIONAL (424 section) |
 | `func_8011FC94` | st06/flyers_and_routes | 424 | 30 lines / score 1493 / 420:424 | FUNCTIONAL (424 section) |
 | `func_8010B0A0` | st08/walkers_and_painter | 424 | 41 lines / score 1937 / 436:424 | FUNCTIONAL (424 section) |
-| `func_80109974` | st0c/text_80105868 | 424 | 24 lines / score 1208 / 428:424 | FUNCTIONAL (424 section) |
+| `func_80109974` | st0c/turning_and_leashed_actors | 424 | 24 lines / score 1208 / 428:424 | FUNCTIONAL (424 section) |
 | `func_80106F28` | st12/text_80105994 | 424 | 24 lines / score 1208 / 428:424 | FUNCTIONAL (424 section) |
 | `func_8010B64C` | st19/text_80107898 | 424 | 25 lines / score 1213 / 428:424 | FUNCTIONAL (424 section) |
 | `func_8010A380` | st1b/text_80109988 | 424 | 24 lines / score 1208 / 428:424 | FUNCTIONAL (424 section) |

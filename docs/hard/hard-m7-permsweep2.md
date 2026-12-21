@@ -98,7 +98,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F004 | main/game_800155A4:Stack_switch_scratchpad | 32 | M29; scratchpad stack switch requires assembly (nearretry4) |  |  |  | Excluded |
 | F131 | st00/text_80111718:Stg_scaling_object_init | 224 | M26/M33; named retention ruling |  |  |  | Excluded |
 | F176 | st0a/woods_boss:Stg_launch_from_third_point | 260 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
-| F188 | st0c/text_80105868:Stg_launch_from_third_point | 260 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F188 | st0c/turning_and_leashed_actors:Stg_launch_from_third_point | 260 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F198 | st11/text_801041A4:Stg_launch_from_third_point | 260 | hard-m7-fnlstage11-variants.md ### coordinate-halfword-sequence (6 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F108 | main/game_8002D004:Model_draw_jointed_unflagged | 1252 | hard-m7-fnlmain8-variants.md ### mdju1-literal-address (6 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F015 | main/game_80017618:Memory_clear_mask_bits | 52 | FM8-R R4 |  |  |  | Excluded |
@@ -123,7 +123,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F146 | st05/leashed_route_actors:Stg_init_support_choice_actor | 324 | P5 (partial-overlap UB) |  |  |  | Excluded |
 | F119 | main/game_8003545C:Player_start_hit_effect | 452 | hard-m7-fnlmain10-variants.md ### retain-count (17 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F175 | st0a/woods_boss:Stg_track_player_pitch | 456 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
-| F187 | st0c/text_80105868:Stg_track_player_pitch | 456 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F187 | st0c/turning_and_leashed_actors:Stg_track_player_pitch | 456 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F195 | st10/text_8010558C:Stg_track_player_pitch | 456 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F041 | main/game_800203A8:Model_split_quad_copy | 1344 | hard-m7-fnlmain11-variants.md ### live-first-row-u (17 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F010 | main/game_80017618:Memory_copy_blocks16 | 56 | FM8-R R4 |  |  |  | Excluded |

@@ -420,7 +420,7 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st0b/effects_and_shots.c` | 3 | 10 | 0 | 1 | 10 | 1 | 0 | 0 | 0 |
 | `src/ovl/st0b/lake_encounter.c` | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 |
 | `src/ovl/st0c/text.c` | 5 | 0 | 0 | 1 | 5 | 0 | 0 | 0 | 2 |
-| `src/ovl/st0c/text_80105868.c` | 0 | 3 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
+| `src/ovl/st0c/turning_and_leashed_actors.c` | 0 | 3 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | `src/ovl/st0d/text.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 |
 | `src/ovl/st0d/text_80104C9C.c` | 8 | 7 | 0 | 6 | 3 | 0 | 0 | 0 | 0 |
 | `src/ovl/st0e/text_8010148C.c` | 2 | 1 | 0 | 3 | 6 | 0 | 0 | 0 | 0 |
@@ -670,7 +670,7 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st0b/effects_and_shots.c`: 715:10 st, 725:32 r-s, 954:14 r-u, 956:21 r-u, 960:18 r-u, 1880:43 r-s, 2467:54 r-s, 2475:50 r-s, 2935:18 st, 2937:18 st, 2941:14 st, 2952:32 r-s, 3022:63 r-s, 3107:10 st, 3463:10 st, 3499:10 m-u, 4360:10 st, 4425:22 st, 4438:18 st, 4458:26 c-s, 4483:14 st, 4788:43 r-s, 4917:60 r-s, 4920:56 r-s, 4925:56 r-s
 - `src/ovl/st0b/lake_encounter.c`: 854:40 st, 1485:14 st, 1489:14 st, 1489:31 r-u, 1491:23 c-s
 - `src/ovl/st0c/text.c`: 91:73 A-st:STG_SET_BYTE_QUAD, 107:25 st, 123:36 st, 148:36 st, 219:77 A-st:STG_SET_BYTE_QUAD, 617:14 st, 622:14 st, 622:25 r-u, 624:23 c-s, 1575:31 r-u, 1632:34 r-u, 1837:18 r-u, 2037:22 r-u
-- `src/ovl/st0c/text_80105868.c`: 780:47 r-s, 793:31 c-s, 1052:48 A-st:STG_SET_BYTE_QUAD, 1450:52 A-st:PS1_SET_BYTE_QUAD, 1787:18 st, 1789:18 st, 1793:14 st, 1804:32 r-s, 1865:116 r-s
+- `src/ovl/st0c/turning_and_leashed_actors.c`: 780:47 r-s, 793:31 c-s, 1052:48 A-st:STG_SET_BYTE_QUAD, 1450:52 A-st:PS1_SET_BYTE_QUAD, 1787:18 st, 1789:18 st, 1793:14 st, 1804:32 r-s, 1865:116 r-s
 - `src/ovl/st0d/text.c`: 495:52 A-st:STG_SET_BYTE_QUAD, 910:52 A-st:STG_SET_BYTE_QUAD, 2625:10 st
 - `src/ovl/st0d/text_80104C9C.c`: 236:26 st, 246:26 st, 268:22 c-s, 292:18 st, 372:41 r-s, 375:42 r-s, 565:31 r-u, 627:34 r-u, 842:18 r-u, 1055:22 r-u, 1994:26 r-s, 2692:23 r-s, 3127:64 r-s, 3130:55 r-u, 3134:37 c-s, 3135:46 r-u, 3207:30 c-s, 3208:73 r-s, 3367:30 c-s, 3484:69 r-s, 3487:55 r-u, 3491:37 c-s, 3492:46 r-u, 3538:26 c-s
 - `src/ovl/st0e/text_8010148C.c`: 116:64 r-s, 120:58 r-u, 125:33 c-s, 133:46 r-u, 350:58 c-s, 1042:18 st, 1059:19 c-s, 1104:14 st, 1107:14 st, 1802:16 st, 1807:16 st, 3630:10 st

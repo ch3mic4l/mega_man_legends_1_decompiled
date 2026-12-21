@@ -20,7 +20,7 @@ commit, for `b` in decomp, lane1, lane4, lane6, swfix.
 | st05 `func_8011B534` | `src/ovl/st05/stage_objects.c` | swfix |
 | st05 `func_8012A16C` | `src/ovl/st05/stage_objects.c` | swfix |
 | st05 `func_8012114C` | `src/ovl/st05/stage_objects.c` | swfix |
-| st0c `func_801083C4` | `src/ovl/st0c/text_80105868.c` | lane6 |
+| st0c `func_801083C4` | `src/ovl/st0c/turning_and_leashed_actors.c` | lane6 |
 | st10 `func_801080E8` | `src/ovl/st10/text_8010558C.c` | lane6 |
 | main `func_8001E4C4` | `src/main/game_8001DDE4.c` | decomp |
 

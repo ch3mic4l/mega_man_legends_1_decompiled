@@ -197,8 +197,8 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 | st0c | func_80101D04 | src/ovl/st0c/text.c:948 | 1 | no |
 | st0c | Stg_near_actor_init | src/ovl/st0c/text.c:1492 | 1 | no |
 | st0c | func_80105794 | src/ovl/st0c/text.c:2759 | 1 | no |
-| st0c | func_80106478 | src/ovl/st0c/text_80105868.c:475 | 1 | no |
-| st0c | func_801088B8 | src/ovl/st0c/text_80105868.c:1599 | 1 | no |
+| st0c | func_80106478 | src/ovl/st0c/turning_and_leashed_actors.c:475 | 1 | no |
+| st0c | func_801088B8 | src/ovl/st0c/turning_and_leashed_actors.c:1599 | 1 | no |
 | st0d | func_80102168 | src/ovl/st0d/text.c:1243 | 1 | no |
 | st0d | func_80102B14 | src/ovl/st0d/text.c:1586 | 1 | no |
 | st0d | func_80103474 | src/ovl/st0d/text.c:1933 | 1 | no |

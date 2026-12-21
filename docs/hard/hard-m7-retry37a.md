@@ -27,7 +27,7 @@ when a search produces no candidate.
 | st1b | `func_8010A380` | `src/ovl/st1b/text_80109988.c` | 424 | frame-pad two words while retaining narrow heading locals | `mfti2ocf` | 1175 → 580 |
 | st19 | `func_8010720C` | `src/ovl/st19/text.c` | 440 | D7 early countdown field address for post-call decrement | `mfz594mr` | 375 → 45 |
 | st0a | `func_8010B548` | `src/ovl/st0a/woods_boss.c` | 456 | frame-pad two words with the starting D7 pointer | `mg4p3deh` | 235 → 130 |
-| st0c | `func_801084C8` | `src/ovl/st0c/text_80105868.c` | 456 | frame-pad two words with the starting D7 pointer | `mgaezip1` | 235 → 130 |
+| st0c | `func_801084C8` | `src/ovl/st0c/turning_and_leashed_actors.c` | 456 | frame-pad two words with the starting D7 pointer | `mgaezip1` | 235 → 130 |
 | st10 | `func_801081EC` | `src/ovl/st10/text_8010558C.c` | 456 | frame-pad two words with the starting D7 pointer | `mgfzyllv` | 235 → 140 |
 | st1d | `func_80102B54` | `src/ovl/st1d/text.c` | 520 | carry-temp next state across case 2 flag store | `mglm5xs8` | 535 → 535 (no output) |
 | shl_06 | `func_800D8854` | `src/ovl/shl_06/text.c` | 536 | existing same-file sibling frame locals | `mgr4cpmf` | 370 → 310 |

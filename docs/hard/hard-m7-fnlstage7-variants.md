@@ -217,13 +217,13 @@ Parent: BASE. Stg_enemy_hit_step 0/0, 384/384 B.
      return ret;
 ~~~
 
-## st0c/text_80105868 / Stg_route_turn_advance / owning-sibling
+## st0c/turning_and_leashed_actors / Stg_route_turn_advance / owning-sibling
 
 Parent: BASE. Stg_route_turn_advance 0/0, 424/424 B.
 
 ~~~diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -2145,35 +2145,39 @@
  void Stg_route_turn_advance(StgRec *rec) {
      St0cRoute *route = (St0cRoute *)((u8 *)rec + 0xCC); /* PS1-layout */
@@ -1176,13 +1176,13 @@ Parent: early-live-return. Stg_launch_from_third_point 12/605, 256/260 B.
  }
 ~~~
 
-## st0c/text_80105868 / Stg_launch_from_third_point / destination-position
+## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / destination-position
 
 Parent: BASE. Stg_launch_from_third_point 7/50, 260/260 B.
 
 ~~~diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1451,7 +1451,7 @@
          PS1_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
          Stg_copy_position(&rec->pos, &rec->f180[2]);
@@ -1196,13 +1196,13 @@ Parent: BASE. Stg_launch_from_third_point 7/50, 260/260 B.
      } else {
 ~~~
 
-## st0c/text_80105868 / Stg_launch_from_third_point / early-live-return
+## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / early-live-return
 
 Parent: destination-position. Stg_launch_from_third_point 13/595, 256/260 B.
 
 ~~~diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1443,19 +1443,19 @@
          Stg_effect_bind_pos(rec, &rec->f180);
      }
@@ -1238,13 +1238,13 @@ Parent: destination-position. Stg_launch_from_third_point 13/595, 256/260 B.
  }
 ~~~
 
-## st0c/text_80105868 / Stg_launch_from_third_point / destination-early-return
+## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / destination-early-return
 
 Parent: early-live-return. Stg_launch_from_third_point 13/610, 256/260 B.
 
 ~~~diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1454,7 +1454,7 @@
      PS1_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
      Stg_copy_position(&rec->pos, &rec->f180[2]);
@@ -1583,13 +1583,13 @@ Parent: arm-local-angles. Stg_track_player_pitch 28/635, 456/456 B.
                  if (second >= 0x800 && second < 0xfff) {
 ~~~
 
-## st0c/text_80105868 / Stg_track_player_pitch / mask-current-before-target
+## st0c/turning_and_leashed_actors / Stg_track_player_pitch / mask-current-before-target
 
 Parent: BASE. Stg_track_player_pitch 27/195, 456/456 B.
 
 ~~~diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1481,6 +1481,6 @@
      if (*(s32 *)((u8 *)r + 0x348) == r->f80) { /* PS1-layout */
          if ((s16)r->f368 != (s16)r->f328) {
@@ -1600,13 +1600,13 @@ Parent: BASE. Stg_track_player_pitch 27/195, 456/456 B.
                  if (second >= 0x800 && second < 0xfff) {
 ~~~
 
-## st0c/text_80105868 / Stg_track_player_pitch / arm-local-angles
+## st0c/turning_and_leashed_actors / Stg_track_player_pitch / arm-local-angles
 
 Parent: BASE. Stg_track_player_pitch 28/595, 456/456 B.
 
 ~~~diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1476,8 +1476,9 @@
      /* first and second are the first and second angle arguments of the step calls: target then current in the
       * first arm, current then the new target in the second (each arm sets both before use) */
@@ -1626,13 +1626,13 @@ Parent: BASE. Stg_track_player_pitch 28/595, 456/456 B.
          pl->fC4 = pl->pos;
 ~~~
 
-## st0c/text_80105868 / Stg_track_player_pitch / arm-local-current-first
+## st0c/turning_and_leashed_actors / Stg_track_player_pitch / arm-local-current-first
 
 Parent: arm-local-angles. Stg_track_player_pitch 28/635, 456/456 B.
 
 ~~~diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1482,6 +1482,6 @@
          u16 first, second;
          if ((s16)r->f368 != (s16)r->f328) {
@@ -5506,13 +5506,13 @@ Parent: components-before-copy. Stg_launch_from_third_point 6/420, 260/260 B.
          rec->f20 = (u32)(s32)y << 0x10;
 ~~~
 
-## st0c/text_80105868 / Stg_launch_from_third_point / point-value-before-copy
+## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / point-value-before-copy
 
 Parent: BASE. Stg_launch_from_third_point 30/1652, 292/260 B.
 
 ~~~diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1444,4 +1444,5 @@
      }
      if (rec->f03 == 0) {
@@ -5534,13 +5534,13 @@ Parent: BASE. Stg_launch_from_third_point 30/1652, 292/260 B.
      } else {
 ~~~
 
-## st0c/text_80105868 / Stg_launch_from_third_point / components-before-copy
+## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / components-before-copy
 
 Parent: BASE. Stg_launch_from_third_point 25/900, 260/260 B.
 
 ~~~diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1444,4 +1444,8 @@
      }
      if (rec->f03 == 0) {
@@ -5563,13 +5563,13 @@ Parent: BASE. Stg_launch_from_third_point 25/900, 260/260 B.
      } else {
 ~~~
 
-## st0c/text_80105868 / Stg_launch_from_third_point / components-after-copy
+## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / components-after-copy
 
 Parent: components-before-copy. Stg_launch_from_third_point 7/425, 260/260 B.
 
 ~~~diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1445,7 +1445,4 @@
      if (rec->f03 == 0) {
          s16 x, y, z;
@@ -6514,13 +6514,13 @@ Parent: wide-angle-roles. Stg_track_player_pitch 65/3487, 484/456 B.
                  if (current >= 0x800 && current < 0xfff) {
 ~~~
 
-## st0c/text_80105868 / Stg_track_player_pitch / persistent-angle-roles
+## st0c/turning_and_leashed_actors / Stg_track_player_pitch / persistent-angle-roles
 
 Parent: BASE. Stg_track_player_pitch 20/120, 456/456 B.
 
 ~~~diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1474,45 +1474,45 @@
  void Stg_track_player_pitch(StgRec *r) {
      u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
@@ -6595,13 +6595,13 @@ Parent: BASE. Stg_track_player_pitch 20/120, 456/456 B.
          }
 ~~~
 
-## st0c/text_80105868 / Stg_track_player_pitch / wide-angle-roles
+## st0c/turning_and_leashed_actors / Stg_track_player_pitch / wide-angle-roles
 
 Parent: persistent-angle-roles. Stg_track_player_pitch 59/2211, 444/456 B.
 
 ~~~diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1476,5 +1476,5 @@
      /* goal and current are the goal and current angle arguments of the step calls: target then current in the
       * goal arm, current then the new target in the current (each arm sets both before use) */
@@ -6610,13 +6610,13 @@ Parent: persistent-angle-roles. Stg_track_player_pitch 59/2211, 444/456 B.
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
 ~~~
 
-## st0c/text_80105868 / Stg_track_player_pitch / sample-raw-pair
+## st0c/turning_and_leashed_actors / Stg_track_player_pitch / sample-raw-pair
 
 Parent: wide-angle-roles. Stg_track_player_pitch 65/3487, 484/456 B.
 
 ~~~diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1476,11 +1476,13 @@
      /* goal and current are the goal and current angle arguments of the step calls: target then current in the
       * goal arm, current then the new target in the current (each arm sets both before use) */
@@ -9893,13 +9893,13 @@ Parent: launch-actor-argument. Stg_launch_from_third_point 16/370, 272/260 B.
      } else {
 ~~~
 
-## st0c/text_80105868 / Stg_launch_from_third_point / launch-motion-record
+## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / launch-motion-record
 
 Parent: destination-position. Stg_launch_from_third_point 7/35, 260/260 B.
 
 ~~~diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1430,7 +1430,5 @@
  void Stg_effect_bind_pos(void *, void *);
  /* Copy all four vector halfwords, including pad, into a stage position. */
@@ -9935,13 +9935,13 @@ Parent: destination-position. Stg_launch_from_third_point 7/35, 260/260 B.
      } else {
 ~~~
 
-## st0c/text_80105868 / Stg_launch_from_third_point / launch-actor-argument
+## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / launch-actor-argument
 
 Parent: launch-motion-record. Stg_launch_from_third_point 17/375, 272/260 B.
 
 ~~~diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1431,5 +1431,6 @@
  /* Copy all four vector halfwords, including pad, into a stage position. */
 
@@ -9973,13 +9973,13 @@ Parent: launch-motion-record. Stg_launch_from_third_point 17/375, 272/260 B.
          rec->f08 = 2;
 ~~~
 
-## st0c/text_80105868 / Stg_launch_from_third_point / launch-motion-and-actor
+## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / launch-motion-and-actor
 
 Parent: launch-motion-record. Stg_launch_from_third_point 17/375, 272/260 B.
 
 ~~~diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1431,5 +1431,6 @@
  /* Copy all four vector halfwords, including pad, into a stage position. */
 
@@ -10291,13 +10291,13 @@ Parent: launch-points-head-address. Stg_launch_from_third_point 16/370, 272/260 
 
 ~~~
 
-## st0c/text_80105868 / Stg_launch_from_third_point / launch-points-owner
+## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / launch-points-owner
 
 Parent: launch-motion-record. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1431,5 +1431,16 @@
  /* Copy all four vector halfwords, including pad, into a stage position. */
 
@@ -10344,13 +10344,13 @@ Parent: launch-motion-record. Stg_launch_from_third_point 6/30, 260/260 B.
      } else {
 ~~~
 
-## st0c/text_80105868 / Stg_launch_from_third_point / launch-points-head-address
+## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / launch-points-head-address
 
 Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1464,5 +1464,5 @@
          rec->fix.y = (u32)(s32)rec->points[2].vy << 16;
          rec->fix.z = (u32)(s32)rec->points[2].vz << 16;
@@ -10360,13 +10360,13 @@ Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
          rec->f08 = 2;
 ~~~
 
-## st0c/text_80105868 / Stg_launch_from_third_point / launch-points-local-owner
+## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / launch-points-local-owner
 
 Parent: launch-points-head-address. Stg_launch_from_third_point 16/370, 272/260 B.
 
 ~~~diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1442,5 +1442,6 @@
  } LaunchPointActor;
  PS1_LAYOUT(LaunchPointActor, 0x1D8);
@@ -12216,13 +12216,13 @@ Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
      } else {
 ~~~
 
-## st0c/text_80105868 / Stg_launch_from_third_point / launch-copy-fix-helper
+## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / launch-copy-fix-helper
 
 Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1442,4 +1442,9 @@
  } LaunchPointActor;
  PS1_LAYOUT(LaunchPointActor, 0x1D8);
@@ -12244,13 +12244,13 @@ Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
      } else {
 ~~~
 
-## st0c/text_80105868 / Stg_launch_from_third_point / launch-velocity-helper
+## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / launch-velocity-helper
 
 Parent: launch-copy-fix-helper. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1442,8 +1442,9 @@
  } LaunchPointActor;
  PS1_LAYOUT(LaunchPointActor, 0x1D8);
@@ -12272,13 +12272,13 @@ Parent: launch-copy-fix-helper. Stg_launch_from_third_point 6/30, 260/260 B.
          rec->f08 = 2;
 ~~~
 
-## st0c/text_80105868 / Stg_launch_from_third_point / launch-coordinate-source
+## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / launch-coordinate-source
 
 Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1442,4 +1442,9 @@
  } LaunchPointActor;
  PS1_LAYOUT(LaunchPointActor, 0x1D8);

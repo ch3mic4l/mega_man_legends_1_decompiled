@@ -808,8 +808,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P084-961a0a95-reversed-samples
 
 ```diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1476 +1476 @@
 -    u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
 +    s32 *cached = PS1_P(s32, PS1_A(r) + 0x348); /* PS1-layout */
@@ -3402,8 +3402,8 @@ Prerequisites: `P055-961a0a95-edge-before-step`
 Keep typed position copies and registered state clears. Bound the copy, fixed coordinate or call separately, or retain the actual point across allocation to test tail address allocation. Full 12/575/260.
 
 ```diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1453 +1453 @@
 -        Stg_copy_position(&rec->pos, &rec->f180[2]);
 +        do { Stg_copy_position(&rec->pos, &rec->f180[2]); } while (0);
@@ -3414,8 +3414,8 @@ Keep typed position copies and registered state clears. Bound the copy, fixed co
 Keep typed position copies and registered state clears. Bound the copy, fixed coordinate or call separately, or retain the actual point across allocation to test tail address allocation. Full 14/710/264.
 
 ```diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1453,2 +1453,2 @@
 -        Stg_copy_position(&rec->pos, &rec->f180[2]);
 -        rec->f1C = (u32)(s32)rec->f180[2].vx << 16;
@@ -3428,8 +3428,8 @@ Keep typed position copies and registered state clears. Bound the copy, fixed co
 Keep typed position copies and registered state clears. Bound the copy, fixed coordinate or call separately, or retain the actual point across allocation to test tail address allocation. Full 14/710/264.
 
 ```diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1454 +1454 @@
 -        rec->f1C = (u32)(s32)rec->f180[2].vx << 16;
 +        do { rec->f1C = (u32)(s32)rec->f180[2].vx << 16; } while (0);
@@ -3440,8 +3440,8 @@ Keep typed position copies and registered state clears. Bound the copy, fixed co
 Keep typed position copies and registered state clears. Bound the copy, fixed coordinate or call separately, or retain the actual point across allocation to test tail address allocation. Full 15/1075/268.
 
 ```diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1455 +1455 @@
 -        rec->f20 = (u32)(s32)rec->f180[2].vy << 16;
 +        do { rec->f20 = (u32)(s32)rec->f180[2].vy << 16; } while (0);
@@ -3452,8 +3452,8 @@ Keep typed position copies and registered state clears. Bound the copy, fixed co
 Keep typed position copies and registered state clears. Bound the copy, fixed coordinate or call separately, or retain the actual point across allocation to test tail address allocation. Full 17/775/264.
 
 ```diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1456 +1456 @@
 -        rec->f24 = (u32)(s32)rec->f180[2].vz << 16;
 +        do { rec->f24 = (u32)(s32)rec->f180[2].vz << 16; } while (0);
@@ -3464,8 +3464,8 @@ Keep typed position copies and registered state clears. Bound the copy, fixed co
 Keep typed position copies and registered state clears. Bound the copy, fixed coordinate or call separately, or retain the actual point across allocation to test tail address allocation. Full 17/620/272.
 
 ```diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1436,0 +1437 @@
 +    SVECTOR *points = rec->f180;
 @@ -1443 +1444 @@
@@ -3487,8 +3487,8 @@ Keep typed position copies and registered state clears. Bound the copy, fixed co
 Keep typed position copies and registered state clears. Bound the copy, fixed coordinate or call separately, or retain the actual point across allocation to test tail address allocation. Full 10/305/260.
 
 ```diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1457 +1457 @@
 -        func_8002FEA4((u8 *)rec, -0x300, -0x400, 0);
 +        do { func_8002FEA4((u8 *)rec, -0x300, -0x400, 0); } while (0);
@@ -3499,8 +3499,8 @@ Keep typed position copies and registered state clears. Bound the copy, fixed co
 Keep typed position copies and registered state clears. Bound the copy, fixed coordinate or call separately, or retain the actual point across allocation to test tail address allocation. Full 12/850/260.
 
 ```diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1446,0 +1447 @@
 +        const volatile SVECTOR *point = &rec->f180[2];
 @@ -1454,3 +1455,3 @@
@@ -4192,8 +4192,8 @@ Read the signed full-angle samples for equality, use their masked values at both
 Prerequisites: `P084-961a0a95-reversed-samples`
 
 ```diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1482,0 +1483 @@
 +    current = r->f328;
 @@ -1484 +1484,0 @@
@@ -4217,8 +4217,8 @@ Read the signed full-angle samples for equality, use their masked values at both
 Prerequisites: `P084-961a0a95-reversed-samples`
 
 ```diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1483,0 +1484 @@
 +        target = r->f368;
 @@ -1485 +1485,0 @@
@@ -4242,8 +4242,8 @@ Read the signed full-angle samples for equality, use their masked values at both
 Prerequisites: `P084-961a0a95-reversed-samples`
 
 ```diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1483,0 +1484 @@
 +        target = r->f368;
 @@ -1485 +1485,0 @@
@@ -4264,8 +4264,8 @@ Read the signed full-angle samples for equality, use their masked values at both
 Prerequisites: `P084-961a0a95-reversed-samples`
 
 ```diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1482,0 +1483 @@
 +    current = r->f328;
 @@ -1484 +1484,0 @@
@@ -4282,8 +4282,8 @@ Read the signed full-angle samples for equality, use their masked values at both
 Prerequisites: `P084-961a0a95-reversed-samples`
 
 ```diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1483,0 +1484 @@
 +        target = r->f368;
 @@ -1485 +1485,0 @@
@@ -4309,8 +4309,8 @@ Read the signed full-angle samples for equality, use their masked values at both
 Prerequisites: `P084-961a0a95-reversed-samples`
 
 ```diff
---- src/ovl/st0c/text_80105868.c
-+++ src/ovl/st0c/text_80105868.c
+--- src/ovl/st0c/turning_and_leashed_actors.c
++++ src/ovl/st0c/turning_and_leashed_actors.c
 @@ -1483,0 +1484 @@
 +        target = r->f368;
 @@ -1485 +1485,0 @@

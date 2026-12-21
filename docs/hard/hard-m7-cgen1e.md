@@ -16,7 +16,7 @@ form was measured in a scratch copy).
 | main `func_80061C50` (444 B) | `src/main/game_8005ECE0.c` | 96 / 5235 | unchanged | FUNCTIONAL. The ptrorder shape of `docs/hard-ptrorder.md` (one packet register advanced by 0x28, constants held in registers, `s0` saved in a leaf); no new ruling applies (the uv/clut halves are separate halfword stores, not a pair). Not a near miss: no permuter. |
 
 Skipped, because lane6 has open commits on the file (`git diff --name-only master...lane6`): st19 `func_80110630`
-(`text_8010F628.c`), st0c `func_801083C4` (`text_80105868.c`), st10 `func_801080E8` (`text_8010558C.c`), st11 `func_80106D00`
+(`text_8010F628.c`), st0c `func_801083C4` (`turning_and_leashed_actors.c`), st10 `func_801080E8` (`text_8010558C.c`), st11 `func_80106D00`
 (`text_801041A4.c`), st09 `Stg_obj_init_links` (`text.c`).
 
 ## Farm permuter
