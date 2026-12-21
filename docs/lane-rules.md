@@ -7,14 +7,15 @@ too big. Each rule below is one line tagged `[ID]`; its reason, date and full ol
 
 ## Integration branch
 
-`config/branches.yaml` holds `integration` (currently `master`); Python tools use `from branches import integration_branch` with
+`config/branches.yaml` holds `integration` (`mml1-2.0` since 1.0.1, 2026-12-21); Python tools use `from branches import integration_branch` with
 `tools/` on the import path, and shell callers use `python3 tools/branches.py integration`. `MML_INTEGRATION_BRANCH` overrides it for
-tests. After the 1.0 tag, the user performs the cutover to `mml1-1.0`; this setting does not rename or move a branch.
+tests; this setting does not rename or move a branch.
+**Branches (user 2026-12-20, FOUND-Q2, FOUND-Q3).** `mml1-2.0` is pushed after each green gate, never forced. `mml1-1.0` is frozen since
+1.0.1 (2026-12-21): only outside pull requests go in, and they are then merged into 2.0 on demand. Merges go 1.0 -> 2.0 only.
 Where these rules and the docs say `master` for the branch lanes merge ("a master merge", "master's rows"), read the configured
-integration branch. The cutover (`docs/cutover.md`, `tools/orch/cutover.py`) commits the flip on `mml1-1.0`; a lane's first merge after it
-is `git merge --no-ff mml1-1.0` by name (its own `branches.yaml` still says `master` until then), and Servbot's `git.base` follows via
-`tools/branches.py servbot-sync`.
-`release_1_0_tag` is reserved and unused. Servbot and any live-owned follow-ups must be converted before cutover (m7-intbranch1 r1 report).
+integration branch. A lane's first merge after a switch is `git merge --no-ff mml1-2.0` by name (its own `branches.yaml` still says
+`mml1-1.0` until then), and Servbot's `git.base` follows via `tools/branches.py servbot-sync`. `release_1_0_tag` and `release_1_0_1_tags`
+are metadata no tool reads. The 2026-12-06 cutover: `docs/cutover.md`.
 
 ## Coder rules
 

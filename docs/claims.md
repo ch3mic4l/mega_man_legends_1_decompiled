@@ -919,6 +919,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-ovlnames1fix1 r1: `docs/claims.md` (own row), tools/gen_ovl_yaml.py, tools/rename.py, tests/test_ovl_segment_names.py, tests/test_rename.py; local test: lane tip (orchestrator) | released |
 | lane4 | m7-ovlnames1fix2 r1: `docs/claims.md` (own row), tools/gen_ovl_yaml.py, tests/test_ovl_segment_names.py, tests/test_rename.py; local test: lane tip (orchestrator) | released |
 | lane9 | m7-glyphpre1 r1: docs/design-2.0/glyphs.md tools/glyph_census.py tests/test_glyph_census.py | released |
+| farmhits | m7-switch20a r1: docs/claims.md (own row), config/branches.yaml, config/servbot.yaml, config/team-profiles.yaml, tools/orch/mkbrief.py, tools/orch/fixround.sh, tools/orch/fixround-sol.sh, tools/orch/tippick.py, tools/mjs/gate.py (entry_refusal message only), tools/mjs/runprune.py, tools/reportlint.py (G1 text only), tests/test_branches.py, tests/test_branches_servbot.py, tests/test_orch_helpers.py, tests/test_orch_tippick.py, tests/test_gatecode.py, tests/test_tipsplit.py, tests/test_runprune.py, tests/test_mkbrief.py, tests/test_servbot_config.py, tests/test_reportlint_howto.py, CLAUDE.md, docs/team.md, docs/lane-rules.md, docs/mjs.md, docs/orch-recipes.md, docs/commands.md, docs/commands/orch.md, docs/PLAN.md (2.0 rows and branch table), docs/design-2.0/README.md, docs/design-2.0/foundation.md; BASE `9997f8d6fb`; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
