@@ -1,10 +1,7 @@
 # 2.0 design study 5: button pictures in text boxes
 
-Study only: a census, options and a recommendation, no code. It fills the three gaps the controls study left
-([controls.md](controls.md), "Text-box glyphs" and "Button pictures in text boxes"). Read at `mml1-2.0` `3b9515cf69`; the
-cited files are identical there and on the lane tree they were read from, so the line numbers are that tree's. Feature
-definitions and the user's fixed answers: [README](README.md). No image, game byte or game text is in this note: it
-holds codes, counts and places only.
+The original US study used `3b9515cf69`. The prerequisite audit uses `9997f8d6fb` and the names in docs/naming.
+This is a study only. The feature is optional and off by default. See [controls.md](controls.md) for bindings.
 
 ## Summary
 
@@ -12,51 +9,45 @@ holds codes, counts and places only.
    `0x59` L2, `0x5A` R1, `0x5B` R2. Each is one full 12x12 cell with a pen advance of 12. There is no picture for Start,
    Select, the d-pad or a stick: the texts spell those in words.
 2. **They are rare in the texts inspected:** 39 uses in 25 texts (32 in the 7,398 texts of the 55 text banks on disc, 7
-   in the 237 texts of the executable's text tables; US version). L2 is never used there; L1 and R1 only on the options
-   screen. Every one of those uses is a "press this button" prompt. Texts stored inside overlay code units and pictures
-   painted into other textures were not searched.
-3. **In what was inspected, no text picks a button picture at run time**, and the game's own button-layout option changes
-   no glyph: this holds for the text banks, the executable's tables and the command handlers read in full (the other
-   handlers were taken by name and length only). Among the 1,982 upload rectangles of the 205 archives only the two font
-   files touch the font page, and the game code never reads the page back, moves it or clears it. Still open: requests
-   for the second font file through tables, and drawing into the page. So changing the cells looks safe, subject to the
-   checks under "Prerequisites before implementation".
+   in the 238 texts of the executable's text tables; US version). L2 is never used there; L1 and R1 only on the options
+   screen. Each use is a button prompt. These counts are for distinct stored texts, independent of call frequency.
+3. **Only two font files overlap the page** in 1,982 uploads from 205 archives. Restrict swaps to the known
+   KAIFONT page. The prerequisite audit below separates what we can prove from the remaining coverage gaps.
 4. **Recommended:** swap the eight cells in the font page from the PC layer (controls option G1, here option A): no line of
-   game C changes, the text layout stays the game's, and the PlayStation pictures need no art of ours. Keyboard keys show
+   game C changes, the text layout stays the game's, and the △○×□ pictures need no art of ours. Keyboard keys show
    as short key caps. Full-width key names (option B) are a later, optional step. About 5 to 7 coder-days plus the art.
-5. **Art:** about 28 cells of 12x12 plus a tiny key-cap font, all drawn for this project. `docs/legal.md` is silent on
-   platform marks, so that is an open question (recommended: letters and plain shapes only, no vendor logo).
+5. **Art** uses original plain shapes and letters without vendor logos or colour schemes.
 
 ## How it works today
 
 "C" = read in the decompiled C; "data" = decoded from the built executable or the local disc extract by a throwaway script
 (the facts are kept, the bytes are not); "seen" = looked at on a local rendering that was deleted afterwards; "doc" =
-taken from a project document. Each row says **proven** or **hypothesis**.
+taken from a project document. The audit below qualifies the earlier evidence.
 
 ### The font page and its upload
 
 | Claim | Where | Read as |
 |---|---|---|
-| A text byte below `0x84` is drawn as one 12x12 sprite from the font page: cell column = byte % 21, row = byte / 21, colour set through `D_80097F30[colour]`, then the pen moves by `D_8008AE7C[byte]`. All glyphs of a window share one draw mode: texture page (0x3C0, 0x100), 4 bits per texel. | `src/main/game_800485E4.c:4923` to `:4940`, `:4970` | C; proven |
-| The font page comes from the disc file `KAIFONT.BIN` (file 30 of the file table): one record of type 3, uploaded to VRAM x 960, y 256 as 2 x 8 blocks of 32x32 words (64 x 256 words = 256 x 256 texels), one `LoadImage` per block. | `docs/boot-flow.md:262`; the archive's manifest (`tools/mmlarc.py`); `src/main/game_80017618.c:2655`, `:2784` to `:2796` | doc + data + C; proven |
-| The request is made by `Moji_work_reset` (`Cd_enqueue_6(0x1E)`), which the game reset calls: the page is uploaded again at every reset, not only at boot. | `src/main/game_800485E4.c:4684` to `:4688`; `src/main/game.c:815` | C; proven |
+| A text byte below `0x84` is drawn as one 12x12 sprite from the font page: cell column = byte % 21, row = byte / 21, colour set through `Moji_colour_cluts[colour]`, then the pen moves by `Moji_glyph_advances[byte]`. All glyphs of a window share one draw mode: texture page (0x3C0, 0x100), 4 bits per texel. | `src/main/collide_moji_hud.c:4734` to `:4754`, `:4780` | C; proven |
+| The font page comes from the disc file `KAIFONT.BIN` (file 30 of the file table): one record of type 3, uploaded to VRAM x 960, y 256 as 2 x 8 blocks of 32x32 words (64 x 256 words = 256 x 256 texels), one `LoadImage` per block. | `docs/boot-flow.md:262`; the archive's manifest (`tools/mmlarc.py`); `src/main/cd_loader.c:2634`, `:2802` to `:2813` | doc + data + C; proven |
+| The request is made by `Moji_work_reset` (`Cd_enqueue_6(0x1E)`), which the game reset calls: the page is uploaded again at every reset, not only at boot. | `src/main/collide_moji_hud.c:4502` to `:4506`; `src/main/game.c:836` | C; proven |
 | The page holds 126 non-empty glyph cells in rows 0 to 6 (codes 0 to 0x83). **Rows 7 to 19 (texel y 84 to 239, x below 240) are empty**: 260 free cells. | local decode of the file | data + seen; proven for the US file |
-| Texel columns 240 to 255 hold a second, 8x8 font in two columns; the debug text drawer uses it (`u0 = 240 or 248`, draw mode `0x1F`, its own copy of the same CLUT ids, `Debug_text_cluts`). Column 20 of each glyph row overlaps it; those six codes (`0x14`, `0x29`, `0x3E`, `0x53`, `0x68`, `0x7D`) have width 1 and no text uses them. | `src/main/game_800203A8.c:53`, `:165` to `:180`; width table and census | C + data; proven |
-| The 16 colour sets are CLUTs inside the page itself: VRAM x 960 to 1023, y 508 to 511 (the last four texel rows of the upload). Glyph cells use only texel values 0 to 3. | `D_80097F30` decoded; value histogram of the glyph area | data; proven |
-| A second file, `FONT.BIN` (file 24), targets the same rectangle with a different font (416 non-empty cells). No request for file 24 was found in the C with a constant argument; requests through tables were not traced. | manifests; `grep` for the enqueue calls | data; "unused on US" is a **hypothesis** |
+| Texel columns 240 to 255 hold a second, 8x8 font in two columns; the debug text drawer uses it (`u0 = 240 or 248`, draw mode `0x1F`, its own copy of the same CLUT ids, `Debug_text_cluts`). Column 20 of each glyph row overlaps it; those six codes (`0x14`, `0x29`, `0x3E`, `0x53`, `0x68`, `0x7D`) have width 1 and no text uses them. | `src/main/world_draw.c:57`, `:165` to `:180`; width table and census | C + data; proven |
+| The 16 colour sets are CLUTs inside the page itself: VRAM x 960 to 1023, y 508 to 511 (the last four texel rows of the upload). Glyph cells use only texel values 0 to 3. | `Moji_colour_cluts` decoded; value histogram of the glyph area | data; proven |
+| A second file, `FONT.BIN` (file 24), targets the same rectangle with a different font (416 non-empty cells). | See prerequisite 1. | data |
 
 ### Which codes are button pictures
 
 | Claim | Where | Read as |
 |---|---|---|
-| Row 4 of the page starts with the eight button pictures: codes `0x54` Circle, `0x55` Triangle, `0x56` Cross, `0x57` Square, `0x58` L1, `0x59` L2, `0x5A` R1, `0x5B` R2. Their width-table entries are all 12 (21 of the 132 codes have width 12). | local rendering; `D_8008AE7C` decoded | seen + data; proven |
+| Row 4 of the page starts with the eight button pictures: codes `0x54` Circle, `0x55` Triangle, `0x56` Cross, `0x57` Square, `0x58` L1, `0x59` L2, `0x5A` R1, `0x5B` R2. Their width-table entries are all 12 (21 of the 132 codes have width 12). | local rendering; `Moji_glyph_advances` decoded | seen + data; proven |
 | No cell shows Start, Select, a d-pad direction or a stick. Code `0x60` is the menu cursor (a pointer), code `0x61` a plus sign used in ordinary text (81 uses). | local rendering; census | seen + data; proven |
-| The text engine has no multi-byte or escape form that draws a picture: every byte from `0x84` to `0xED` is a command, and the only sprites a text draws are the single-byte glyphs. (Commands that draw other things, such as window frames, draw untextured shapes.) | the two command tables `D_8008A91C` / `D_8008AAC4` decoded by handler name; `src/main/game_800485E4.c:8194` | data + C; proven for the handlers read (listed under Evidence); the others were taken by their names and lengths only (hypothesis for those) |
+| The ordinary sprite path consumes one byte. Values 0x84 through 0xED dispatch commands. | `Moji_run_windows` and prerequisite 2 | C |
 
 ### Where they appear
 
-A throwaway walker followed every text in draw order, using the length of each command from its draw handler. It ended
-exactly on the next text's start for all 7,398 texts of the 55 distinct banks and all 237 texts of the executable's
+`tools/glyph_census.py` walks each bounded text in draw order, using the length of each command from its draw handler. It ends
+exactly on the next text's start for all 7,398 texts of the 55 distinct banks and all 238 texts of the executable's
 tables, so the counts below are counts of real glyphs, not of bytes that happen to equal a button code (a plain byte
 count gives 200 in the banks, mostly command parameters).
 
@@ -72,7 +63,7 @@ count gives 200 in the banks, mostly command parameters).
 | `ST0B_02.MSG`, `ST0D_00.MSG`, `ST11_00.MSG` | 3 each | 1 each | R2 1 each |
 | `STFF_FD.MSG` (the SUPPORT screens) | 2 | 3 | Circle 2, Triangle 2, R2 1 |
 | **Banks, total** | 13 of 55 banks | **21** | **32**: Circle 5, Triangle 10, Cross 8, Square 2, R2 7 |
-| Executable: the options screen (`D_8008CACC` entry 0x26) and its two help texts | | 3 | L1 3, R1 3 |
+| Executable: the options screen (`Moji_script_table` entry 0x26) and its two help texts | | 3 | L1 3, R1 3 |
 | Executable: the lock-on notice | | 1 | R2 1 |
 | **All** | | **25** | **39**; L2 0 |
 
@@ -80,10 +71,9 @@ count gives 200 in the banks, mostly command parameters).
 |---|---|---|
 | Every one of the 39 uses is a button prompt (tutorial "Instructions" boxes, the name-entry and amount-entry help, the mini-game rules, the options screen's Turn line and the lock-on notice). None uses Circle or Cross as a right/wrong mark. | the 25 texts read locally | seen; proven |
 | The texts also name controls **in words**: "Directional button" 18 times, and Start and Select by name. A glyph swap cannot change those. | word count over the decoded banks | data; proven (the count is of letter sequences, so it includes other uses of "start" and "select") |
-| **No button glyph is chosen at run time.** The text commands that write into a text at run time write only the cursor `0x60`, the blank advance `0xED`, the filler `0xC6`, digits and name characters; the name-entry character set and the weapon-text templates hold no button code. | `src/main/game_800485E4.c:5375`, `:5927`, `:6328`, `:7262`, `:7423`, `:6940`; `D_8008D0AC` and the `0xD1` templates decoded | C + data; proven for the handlers read; the ones not read in full (Evidence) are a hypothesis |
-| **The game's button-layout option changes no glyph.** The option is Game_work +0x54 (text variable 2 of `D_8008D0D4`). The options screen shows both choices of the Turn line at all times and only shades the inactive one by that variable (`0xAE` commands); the two help texts are picked by the cursor, not built. So the L1 and R1 pictures there are fixed labels of the two choices. No bank text tests variable 2. | options text decoded (commands only); `src/main/game_800485E4.c:5944`, `:5850`; `src/main/game_8005ECE0.c:1008` to `:1019` | data + C; proven |
-| The START menu's pad-layout screen draws its buttons through that same text. The one texture it loads with it (`SUB_KEY.BIN`: item icons) has no button picture. | `src/main/game_8005ECE0.c:1013` to `:1019`; local rendering | C + seen; proven |
-| Button pictures painted into other textures (title art, HUD, shop or map graphics) and texts stored inside overlay code units were **not searched** (1,851 texture records). | | gap; an implementation task checks it by playing with the swap on |
+| No binding-dependent button writer was found. Score names are copied without validating glyph values. | See prerequisite 2. | C |
+| **The game's button-layout option changes no glyph.** The option is Game_work +0x54 (text variable 2 of `Moji_variable_addresses`). The options screen shows both choices of the Turn line at all times and only shades the inactive one by that variable (`0xAE` commands); the two help texts are picked by the cursor, not built. So the L1 and R1 pictures there are fixed labels of the two choices. No bank text tests variable 2. | options text decoded (commands only); `src/main/collide_moji_hud.c:5761`, `:5680`; `src/main/start_menu.c:1008` to `:1019` | data + C; proven |
+| The START menu's pad-layout screen draws its buttons through that same text. The one texture it loads with it (`SUB_KEY.BIN`: item icons) has no button picture. | `src/main/start_menu.c:1013` to `:1019`; local rendering | C + seen; proven |
 
 ### Read-back and rewrites
 
@@ -91,33 +81,32 @@ count gives 200 in the banks, mostly command parameters).
 |---|---|---|
 | Of 1,982 upload rectangles in all 205 archives (every image and CLUT record type), only the two font files touch the font page's rectangle. | manifest census | data; proven |
 | The game code calls only `LoadImage`, and only from the archive reader and the LOGO program. It never calls `StoreImage`, `MoveImage`, `ClearImage`, `LoadClut` or `LoadTPage` (C and the remaining assembly). So the font page is never read back, moved or cleared. | `grep` over `src/` and the local disassembly | C + asm; proven |
-| Coloured glyphs do not swap palettes: the colour picks one of the 16 fixed CLUTs inside the page. Nothing writes those CLUT rows after the upload. | `src/main/game_800485E4.c:4936`; rows above | C + data; proven |
-| Drawing into the page with a draw area set over it was not searched for; the game's draw areas seen are the screen and window rectangles. | `src/main/game_800485E4.c:4906` to `:4955` | hypothesis |
+| Coloured glyphs do not swap palettes: the colour picks one of the 16 fixed CLUTs inside the page. Nothing writes those CLUT rows after the upload. | `src/main/collide_moji_hud.c:4746`; rows above | C + data; proven |
 | On PC, `LoadImage` sends the rectangle and the words to the software GPU's port (`gpu_soft_gp0`), which keeps the one 1024x512 VRAM; sprites sample that VRAM when drawn. `gpu_soft_vram_hash()` hashes it for comparisons. | `src/pc/psyq/libgpu.c:211` to `:240`; `src/pc/gpu/gpu_soft.h:62` to `:68` | C; proven |
 
 ## Options
 
 In all of them the picture shown for a glyph is decided by the binding layer of [controls.md](controls.md): the glyph
 names a PS1 button (Cross, R2, ...); the layer says which host input that PS1 button is bound to on the device in use;
-the picture is that input's picture in the chosen scheme. With default bindings the PlayStation scheme therefore shows
-exactly today's pictures, the Xbox scheme shows A where the text has Cross (the same position on the pad), and Switch
+the picture is that input's picture in the chosen scheme. With default bindings the △○×□ scheme therefore shows
+exactly today's pictures, the YBAX scheme shows A where the text has Cross (the same position on the pad), and XABY
 shows B. If the player rebinds, the picture follows the binding.
 
 ### A. Swap the eight cells in the font page (the controls study's G1)
 
 - **What the player sees:** the same text boxes with the eight button cells redrawn for the scheme: letters in circles
-  for Xbox and Switch face buttons, two-letter caps (LB, RT, ZL, ...) for shoulders in the style of today's L1/R2 cells,
+  for YBAX and XABY face buttons, two-letter caps (LB, RT, ZL, ...) for shoulders in the style of today's L1/R2 cells,
   and for the keyboard a 12x12 key cap with one or two characters (Z, 7, Sp, En, an arrow, M1 for a mouse button).
   Pictures take the text's colour and shade, as letters do.
 - **Width:** unchanged. Every button cell already advances the pen by 12, so no line moves, no box grows, and the
   authored line breaks stay right. A key name longer than two characters is abbreviated; that is this option's limit.
-- **What it touches:** `src/pc/` only. The PC layer notices an upload that covers the font page (by rectangle, so
-  `FONT.BIN` is covered too), keeps a copy of the eight original cells, and writes the cells for the current scheme into
+- **What it touches** is confined to the PC layer. Save originals after a complete KAIFONT upload. Invalidate
+  on any overlapping write, including FONT. Only reapply on a recognized page. Write the replacement cells into
   VRAM. It writes again when the scheme, a binding or the device in use changes. **No line of game C and no `PC_HOOK`.**
-  For the PlayStation scheme it only moves the game's own cells (already in VRAM from the player's disc) to the bound
+  For the △○×□ scheme it only moves the game's own cells (already in VRAM from the player's disc) to the bound
   positions, so that scheme ships no face or shoulder art.
 - **PS1-side effect:** none; nothing outside `src/pc/` changes (`make check`).
-- **1.0-mode guarantee:** with the option off the layer writes nothing; VRAM is byte-equal to today's
+- **When disabled:** with the option off the layer writes nothing; VRAM is byte-equal to today's
   (`gpu_soft_vram_hash`). With the option on, game memory is still untouched: only 8 x 12 x 12 texels of VRAM differ.
 - **Size:** 4 to 5 coder-days (the upload watch, the cell writer, the scheme and binding lookup, tests: VRAM equal when
   off, only the eight cells differ when on, a picture test of one tutorial box per scheme) plus the art.
@@ -130,7 +119,7 @@ shows B. If the player rebinds, the picture follows the binding.
 - **What the player sees:** as A, but a keyboard key can show its full name (Space, Enter, LShift) in a wider cap.
 - **How:** the PC layer composes the wide pictures into the empty rows 7 to 19 of the font page (260 free cells; a name
   can be built from the game's own letter cells, so it matches the font). A `PC_HOOK` in the glyph branch
-  (`src/main/game_800485E4.c:4923`) changes the game's own sprite for a button code: its `u0`, `v0` and `w`, and the pen
+  (`src/main/collide_moji_hud.c:4734`) changes the game's own sprite for a button code: its `u0`, `v0` and `w`, and the pen
   advance. It stays one sprite in the same place of the same ordering table with the game's colour and shade, so fades,
   layers and window order behave as for any glyph. The picture must stay in this page because all glyphs of a window
   share one draw mode.
@@ -139,9 +128,8 @@ shows B. If the player rebinds, the picture follows the binding.
   tool measures the free width of each of the 39 places once; the layer falls back to the short cap of option A where the
   name does not fit. The box size never changes.
 - **What it touches:** `src/pc/` and one `PC_HOOK` line in `Moji_run_windows` (on `mml1-2.0` only, plan part 5a).
-- **PS1-side effect:** none: `PC_HOOK` is PC-only, and that function's C body is not in the PS1 build at all today (it
-  is behind `NON_MATCHING`; the PS1 build uses the assembly). `make check` proves it.
-- **1.0-mode guarantee:** option off: the hook returns at once and nothing is written to VRAM. Option on: the window
+- **PS1-side effect** is expected to be zero. Use only a PC-only hook and verify with `make check`.
+- **When disabled:** option off: the hook returns at once and nothing is written to VRAM. Option on: the window
   record's pen position can differ within a line (game memory), so state comparisons run with the option off.
 - **Size:** A plus 4 to 5 coder-days (hook, composer, fit tool and its table, tests).
 - **Risks:** medium: layout drift where a name is wide; a later text using a button glyph inside a counted field.
@@ -152,7 +140,7 @@ shows B. If the player rebinds, the picture follows the binding.
   overlay layer").
 - **How:** a hook at the glyph draw records position, colour and window; the overlay draws the picture after the frame.
 - **Width:** as B (the pen advance must change for wide names), with the same fit problem.
-- **PS1-side effect:** none. **1.0-mode guarantee:** overlay off, hook returns at once.
+- **PS1-side effect:** none. **When disabled:** overlay off, hook returns at once.
 - **Size:** 6 to 8 coder-days. **Risks:** high for text boxes: the overlay is drawn last, so a picture stays visible over
   a fade, a closing window or anything the game draws above the text, and it does not scroll or clip with the box.
 - **Where C is right:** the hold-to-skip prompt ([cutscene-skip.md](cutscene-skip.md), decided: bottom right, above the
@@ -162,8 +150,8 @@ shows B. If the player rebinds, the picture follows the binding.
 ## Art
 
 - **Font-page cells (A and B), 12x12, three shades, ours:** shared by all schemes: four d-pad directions and two stick
-  clicks (6). PlayStation: Start and Select (2); its face and shoulder pictures are the game's own cells, moved, never
-  shipped. Xbox: A, B, X, Y, LB, LT, RB, RT, Menu, View (10). Switch: A, B, X, Y, L, ZL, R, ZR, Plus, Minus (10).
+  clicks (6). △○×□: Start and Select (2); its face and shoulder pictures are the game's own cells, moved, never
+  shipped. YBAX: A, B, X, Y, LB, LT, RB, RT, Menu, View (10). XABY: A, B, X, Y, L, ZL, R, ZR, Plus, Minus (10).
   **About 28 cells.** Inputs outside the set show a neutral cap with a number.
 - **Keyboard and mouse:** not one picture per key. One key-cap frame and a tiny font of our own (about 45 characters of
   4x6: letters, digits, a few signs and arrows) composed at run time, with a table of abbreviations for named keys.
@@ -172,83 +160,23 @@ shows B. If the player rebinds, the picture follows the binding.
   one or two characters from the overlay's text module): no bitmap set.
 - **Ownership:** every shipped pixel is drawn for this project (README: "new glyph art must be our own"). Nothing is
   copied from the game's font page, from a console maker's button art or from a third-party icon pack; the art lives as
-  small arrays in `src/pc/`. The game's own cells are only moved inside the player's VRAM.
-- **Platform marks:** `docs/legal.md` says nothing about trademarks or platform marks (its lists cover game data, SDK
-  files, BIOS images and third-party code). Letters such as A/B/X/Y and LB/RT are plain descriptions of buttons; the
-  PlayStation shapes on screen are the game's own. Console logos, the Xbox sphere, the PlayStation and Nintendo
-  home-button marks and vendor colour schemes are assumed **not** allowed and are not in the set. See question 3.
+  small arrays in `src/pc/features/`. The game's own cells are only moved inside the player's VRAM.
+- Use letters and plain shapes only. Exclude vendor marks and colour schemes.
 
 ## Recommendation
 
 **Option A first, as its own task after the binding layer of the controls study; the skip prompt's OK picture in the
 overlay (C) as part of the prompt task; option B only if the user wants full key names.**
 
-Why A: within what it inspected, the census answers the risks the controls study listed; it does not remove them until
-the prerequisites below are checked. In the inspected text banks and executable tables the pictures are only these eight
-single cells, all already 12 wide, used 39 times; nothing in the command handlers read in full picks them at run time;
-among the archive uploads the page has two sources (the two font files), is uploaded at known moments, and the game code
-never reads it back. A needs no game-code line at all, cannot move text and is trivially off in 1.0 mode. Its one
-weakness, short key labels, affects only keyboard players in the 25 texts found, and B can be added later on the same
-lookup and art.
+All eight cells already advance 12 pixels. Option A preserves line breaks and can be disabled without changing
+game C. Build the binding layer first, then the shape and letter layouts and key caps. Allow 5 to 7 coder-days
+including the art, and 4 to 5 more for optional wide names.
 
-Order: (1) binding layer and the OK binding (controls study); (2) option A with the PlayStation moves and the Xbox and
-Switch cells; (3) key caps; (4) optionally B. About 5 to 7 coder-days for 2 and 3 with the art, 4 to 5 more for B.
-
-What would change it: a button picture found painted in another texture (the unsearched gap, prerequisite 4) would need
+What would change it: a button picture found painted in another texture (prerequisite 4) would need
 its own cell or texture patch; a wish for coloured buttons cannot be met in the font page (its colours are the text's)
 and would need C.
 
-## Prerequisites before implementation
-
-The census has limits, each stated in "How it works today". The implementation task for option A checks these first;
-until then each is an open risk, not a settled one.
-
-1. **Is `FONT.BIN` ever requested?** Check: every request to the disc queue whose file number is not a constant (file
-   numbers read from tables, in the main program and the overlays) for file 24, and what the second font holds at codes
-   `0x54` to `0x5B`. Where: the callers of the `Cd_enqueue_*` functions in `src/` and the remaining assembly, and the
-   file-number tables they read. Why: "unused on US" is a hypothesis. The cell swap watches the rectangle, so it would
-   see that upload too, but the second font differs in 126 of the 132 glyph cells: the eight codes may be other glyphs
-   there, and the swap would then overwrite real letters and the PlayStation scheme would move the wrong cells.
-2. **The text command handlers not read in full.** Check: each handler of the two command tables (`D_8008A91C`,
-   `D_8008AAC4`) that the Evidence section does not name as read: that it draws no textured sprite of its own and writes
-   no byte `0x54` to `0x5B` into a text at run time. Where: `src/main/game_800485E4.c`; six `Moji` functions there are
-   FUNCTIONAL, so those are read against the assembly as well. Why: a button code chosen at run time may already follow
-   a game setting, which the binding lookup would then map a second time, and a picture drawn outside the eight cells
-   would not be swapped at all.
-3. **Texts stored inside overlay code units.** Check: run the census walker over the text data of each overlay (stage
-   overlays, LOGO, SUPPORT), not only the `.MSG` banks and the executable's tables. Where: the overlays' data sections
-   in the local build. Why: the swap changes the eight cells for every text that draws them. A use that is not a button
-   prompt (a mark, a decoration) would change wrongly, and the counts of 39 uses in 25 texts, which size the tests and
-   option B's fit table, would be too low.
-4. **Button pictures painted into other textures.** Check: the texture records of the title, HUD, menu, shop and map
-   graphics (1,851 records, not searched), by viewing them locally or by playing with the swap on. Where: the local
-   extract. Why: the cell swap cannot reach a picture outside the font page; each one found needs its own texture patch,
-   or stays a PlayStation picture beside swapped text.
-5. **Drawing into the font page.** Check: every draw-environment and draw-area set-up for a rectangle that meets VRAM
-   x 960 to 1023, y 256 to 511. Where: `src/` outside `src/pc/` (the callers of `PutDrawEnv` and `SetDefDrawEnv`, any
-   draw-area primitive) and the remaining assembly. Why: only uploads were counted; a primitive drawn into the page
-   would change cells with no upload for the PC layer to notice, so swapped cells could be overwritten or the saved
-   originals be stale.
-
-## Open questions for the user
-
-1. **Keyboard labels:** short key caps in a fixed 12x12 cell (recommended, option A), or full key names that may shift
-   the rest of the line (option B, about a week more)?
-2. **Which device's pictures show:** recommended: the scheme option has PlayStation, Xbox, Switch and Auto (Auto follows
-   the connected pad's type), and the text switches to key caps when the last input came from the keyboard or mouse.
-   Alternative: a fixed choice that never switches by itself.
-3. **Platform marks:** recommended: letters and plain shapes only, no vendor logo or colour scheme, and one sentence in
-   `docs/legal.md` saying so (button letters describe the player's controller; no console maker's artwork or logo is
-   shipped). Is that the wanted rule?
-4. **Controls named in words** ("Directional button", Start, Select): recommended: leave the sentences as they are in
-   2.0's first version; a later text-patch table could reword them for keyboard players.
-5. **The 2.0 control scheme changes what some buttons do** (mouse turning, run-and-shoot), but the tutorial sentences
-   still describe the 1.0 actions. Recommended: accept for now, list the affected texts when the scheme is
-   built, and decide then.
-6. **The game's PlayStation pictures after a rebind:** recommended: show the picture of the button actually bound (so a
-   swapped Cross and Circle show swapped); alternative: the PlayStation scheme never changes a picture.
-
-## Evidence
+## Original evidence with corrected executable counts
 
 Run read-only in the lane tree `swfix` at `dcf1500097`; `git diff --stat mml1-2.0 HEAD -- <the cited files>` printed
 nothing. Scratch scripts and renderings lived under `~/.cache/mml-tmp/design2glyph1` and were deleted; nothing from the
@@ -259,12 +187,12 @@ disc is committed.
   y 256, 2 x 8 blocks, 32,768 bytes. A script rebuilt the page from the 32x32 blocks and rendered it for viewing; the
   button row, the empty rows 7 to 19, the 8x8 strip and the CLUT rows were read off that rendering.
 - A script decoded from `build/us/ROCK_NEO.EXE`: the width table (the eight button codes: 12 each), the two command
-  tables by handler name (106 codes, `0x84` to `0xED`), the 16 CLUT ids of `D_80097F30` (and their second copy,
-  `Debug_text_cluts`), the text variable table `D_8008D0D4` (entry 2 = Game_work +0x54), the text pointer tables
-  `0x8008CAC8` to `0x8008CE90` (241 pointers, 237 distinct texts), the name-entry character set.
+  tables by handler name (106 codes, `0x84` to `0xED`), the 16 CLUT ids of `Moji_colour_cluts` (and their second copy,
+  `Debug_text_cluts`), the text variable table `Moji_variable_addresses` (entry 2 = Game_work +0x54), the text pointer tables
+  `0x8008CAC8` to `0x8008CE90` (242 pointers, 238 distinct texts, corrected below), the name-entry character set.
 - The walker: per-command lengths from the draw handlers read in C (`Moji_draw_skip*` and 38 named handlers). Result:
   129 bank chunks, 55 distinct banks, 7,398 texts, 0 walks ending off a text boundary, 32 button glyphs in 21 texts;
-  executable: 237 texts, 0 off-boundary, 7 button glyphs in 4 texts; raw byte count of the eight codes in the banks 200.
+  executable: 238 texts, 0 off-boundary, 7 button glyphs in 4 texts; raw byte count of the eight codes in the banks 200.
 - The 25 texts were decoded and read locally to classify each use; word counts over all banks: "directional" 18,
   "button" 51, "start" 45, "select" 13.
 - Upload census over all 205 manifests: 1,982 rectangles (record types 1, 3, 4, 9, 10, images and CLUTs); two overlap
@@ -276,6 +204,134 @@ disc is committed.
   `Cd_state_read_chunks`, `Debug_draw_text`'s glyph branch, `Start_pad_layout_step`, the choice-cursor and number draw
   handlers, `Moji_draw_AE_var_shade`, `Moji_cmd_BF_jump`, `Moji_cmd_93_sub`, the PC `LoadImage` / `StoreImage` /
   `MoveImage`, the VRAM part of `src/pc/gpu/gpu_soft.h`. `docs/legal.md` was read whole for marks: none mentioned.
-- Not done: no build, test or MJS job (nothing here is measured at run time); no search of the other textures for
-  painted button pictures; of the 106 text commands only the handlers named above were read in full (the rest by name and length; six of the
-  file's `Moji` functions are FUNCTIONAL, so their C is not yet byte-matching).
+
+## Decisions for the first release of this option
+
+The layout entries are **YBAX**, **XABY**, **△○×□** and **Auto**. Read each four-symbol label clockwise
+from the top button. Auto follows the connected pad type. After a rebind show the actual bound input.
+Keyboard or mouse input switches the pictures to short key caps, still 12×12. Keep Start, Select and
+directional wording unchanged. List tutorials whose instructions need review when implementing the new
+controls. Leave substitutions off by default.
+
+## Prerequisites before implementation
+
+### 1. Is FONT.BIN requested? Open
+
+No literal request for file 24 turned up. In `src/main/game_states.c` the local file selection is CE/CF
+(hex) and the conditional load is 21/23. The four direct `Stage_queue_sound_entry` calls in st06, st19
+and st1a pass 60, B6, BC and BD. The retained st1a transition assembly passes BF. In contrast, the 8F
+message operand and chunk requests (e.g. st04, st06 and st0d) pass **chunk ids**. In `cd_loader.c`,
+`Cd_enqueue_4_id` uses bits 28–29 to select a `Cd_chunk_file_tables` row and bits 16–27 as its index.
+A low halfword of 24 would select a record within that file. Kind 7 positions the drive.
+The three selectors 0, 1 and 2 point to 0x80088F04, 0x80088F94 and 0x80088F94.
+Selector 3 would read into `Scene_idle_stage_hooks`. Do not infer a fourth list from the mask.
+
+The other variable file sources are `Stage_sound_banks` (first halfword and entry + 1, updated by
+`Stage_refresh_entry_tables`), the three player sound arrays in `stage_sounds.c`, the two- and three-page
+lists in `island_map_debug.c`, and `St00_disc_cue_cd_requests` indexed by the signed track byte in
+`st00/ruin_objects.c`. The 18 halfwords starting at 0x80089200 exclude 24, as do the five
+at 0x8008DB28 (33–37 decimal) and the nine cue words at st00 offset 0x1CCC0 (0–12).
+All 38 words from the start of the chunk lists to the selector table exclude 24. So do the
+31 source ranges of `Stage_halfword_copies` (including stage 26's copy to 0x80099B58), the
+initialized lists and the setup overrides in `stage_sounds.c`. This excludes a normal in-range
+request through the identified paths. It does not prove all dynamic indices stay in range.
+
+At codes 54 through 5B hex, FONT has 102, 94, 87, 100, 96, 98, 94 and 91 nonzero texels
+respectively. None equals **any** KAIFONT button. Their character identities are still open.
+Any FONT upload must invalidate the saved cells. Never patch it on rectangle alone.
+
+### 2. Can a command draw or select another button? No separate drawer found, writes partly open
+
+The labels in `docs/naming/main-80080000.md` are biased bases. `Moji_run_windows` indexes by the
+whole byte, so the 106 parse slots start at 0x8008AB2C and the 106 draw slots at 0x8008ACD4.
+The executable resolves to 81 distinct parse and 46 distinct draw functions. Both tables
+have null slots 85/88/92/9E/AA/AB, with A3/B1/CF also null on the parse side.
+The nine low 93 draw subcommands skip three bytes each.
+In `src/main/collide_moji_hud.c` the texture sprite is in the below-0x84 branch (4740–4760).
+The frame callbacks used by 84, 93 and A8 change draw mode but build flat or shaded quads
+(`Moji_sub_0A_frame_flash`, `Moji_build_window_prims`, codes 28/38 hex). No separate button sprite
+was found. Requests, calls, branches and returns select scripts or restore positions. Colour, motion,
+wait, audio, payment, flag and camera operations do not emit glyphs.
+
+The writes that matter are the choice markers (96/AD/B7/D7/DD, cursor or blank), number, timer and
+price fields (including BA/C0/C5/CD/E7/E9 and the shared price drawer), CE name entry, CC copying three
+score initials, and D1 copying an eight-byte weapon template after patching its value glyph. AC and AD
+also write through the variable table. None implements a second binding lookup. CC truncates stored
+halfwords without a glyph-range guard. A low byte of 0x54 there would draw Circle. Also,
+`Moji_write_two_digits` relies on values below 100 and D1 indexes by a signed selection.
+To rule out all runtime insertions, validate those producers and the score records on load.
+There are zero button bytes among the ten digits at 0x8008D028, the 37 name characters
+at 0x8008D0AC, the three eight-byte weapon templates at 0x80097FDC or the first eight
+bytes at 0x8008AF3C containing the blank digits. E1 writes 0 or 3 before its command.
+9F's wait indicator goes to `Debug_text_append` and the separate 8×8 font strip.
+
+The old six-FUNCTIONAL warning predates the PS1-exact work. The message range has no remaining
+INCLUDE_ASM. Compare the two bodies of `Moji_cmd_call_selected` to the original at 0x80057A24:
+advance stack depth, save the next byte position, set the scene flag, reload the selection and
+replace the parse pointer. CE now has one PS1-exact body. Its name and blink stores and B8's list
+builder are distinct from sprite submission. A matching PS1 body alone says nothing about unchecked
+input on PC.
+
+### 3. Do overlays add texts? None confirmed, incomplete coverage
+
+`Moji_start_stage_message` selects an entry at STAGE_MSG_DATA (0x80153000). SUPPORT uses
+SUPPORT_TEXT (0x801E4000), outside its 0x801D8000–0x801DC7FF payload. Both refer to separately
+loaded banks. `Moji_start_row_message` selects through the main script table. The direct slot calls
+in st00, st03, st05, st08, st09, st0e, st10, st13, st14, st15, st19, st1a, st1b and st1d pass
+main pointers or table entries.
+A call in overlay code therefore need not add a text.
+
+`tools/glyph_census.py` searches the complete overlay payloads including data, plus LOGO, for
+adjacent u16 bank offsets and adjacent local absolute pointers bounding a window command. It walks
+each candidate by command lengths, counting only glyph positions. Standalone scripts, windowless
+subroutines and final entries without a following bound require separate call-site evidence. Treat
+unparsed spans as unresolved. The signature requires x high byte 0 or 1, y high byte 0,
+width 1–27 and height 1–20. This is a search filter and cannot establish a clip bound.
+
+Across 31 stages, 12 SHL units, SUPPORT and LOGO, all 12 signatures lie in compiled
+code at offset 3 modulo 4 (the high byte of an instruction). None lies in data.
+Compare the file offsets below with the C and data starts in `config/splat.us.ovl.*.yaml`.
+The 432 overlapping table hypotheses are **not** 432 texts. Of them, 430 fail the
+walk. The two that parse (st1a offsets 15D40 and 16114) yield zero windows and zero buttons.
+
+| Unit | Code interval, end excluded (hex) | Signature offsets (hex) | Bounded spans |
+|---|---|---|---:|
+| st06 | 4B4–21AD0 | D4B7, E5E3 | 134 |
+| st07 | 48–52DC | 12B3, 1337, 1CF3, 1D3F | 20 |
+| st19 | 55C–161D0 | 3A4F, 1284F | 116 |
+| st1a | 6F8–2C358 | 117B3, 1535F, 15D53, 16127 | 162 |
+
+The control walks 129 MSG chunks deduplicated to 55 payloads. In the executable, include
+the word **at** 0x8008CE90. The 243 words from 0x8008CAC8 contain one scalar, 242 pointers
+and 238 distinct starts (previously 237). Bound the last text at the table itself.
+All 7,636 spans walk to their ends. The additional text adds no button. Retain the
+39 uses in 25 texts as a tested minimum.
+
+### 4. Are button cells painted elsewhere? No exact copies
+
+The same tool reconstructs sector tiles in the order used by `Cd_state_read_chunks` cases 2 and 4.
+It searches every pixel alignment at 4 and 8 bits per pixel, including across sector boundaries.
+Exact matches require all twelve rows. Across 205 archives and 1,851 type-1 records there
+were zero matches for the eight KAIFONT cells. Redrawn, scaled or palette-reindexed art
+can escape this test. Check those visually before promising full coverage.
+
+### 5. Can a primitive overwrite the page? No for the verified rectangles
+
+The fixed environments cannot. `src/main/game.c` installs and submits two 320×240 buffers at
+x = 0 and y = 0 or 256. `src/logo/main.c` uses the same origins with widths 320 or 640.
+The four `SetDrawArea` sites in `collide_moji_hud.c` are the two restore rectangles
+(`Moji_clip_rects`, `Map_view_draw_areas`), the message window and the map frame.
+Both rectangle pairs at 0x80097F50 and 0x80098050 decode as 320×240 at (0,0) and (0,256).
+The full map
+has width 320. The sliding map starts at marker x + 6 with width 54, marker x at most 8.
+Negative slide coordinates clamp to zero in `src/pc/psyq/libgpu.c` (area_tl/area_br).
+The message rectangle comes from opcode 8C, with exclusive right edge x + 12 × width in cells.
+It must be checked independently of the framebuffer because the GPU draw area replaces the prior
+clip. The 3,467 bank windows end at or before x = 302 and the 79 executable windows at
+or before x = 374, both below 960. No other draw-area setup turned up in the game C or
+remaining assembly. This bound covers stored windows in the two controls. It leaves
+unrecognized scripts and runtime changes to window operands open.
+
+Reproduce after US extraction with `.venv/bin/python tools/glyph_census.py` in an MJS
+game-data job. `tests/test_glyph_census.py` uses invented pointer and offset tables,
+operand bytes that resemble buttons, short commands and a match straddling four tiles.
