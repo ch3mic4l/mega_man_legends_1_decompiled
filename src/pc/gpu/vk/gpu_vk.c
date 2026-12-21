@@ -1,0 +1,1466 @@
+/* The Vulkan GPU, first stage (gpu_vk.h). The command decoder follows gpu_soft.c rule for rule (the lengths, the vertex
+ * fields, the size limit, R14's offset wrap, the texture-page attribute); what is drawn is drawn by one pipeline whose
+ * fragment shader works in the PS1's integers (shaders/prim.frag). Written from psx-spx, gpu_soft.c and the Vulkan
+ * specification.
+ *
+ * VRAM is three images, all RGBA8 (a 5-bit channel c is stored as c / 31, the mask bit as alpha 0 or 1), all kept in the
+ * GENERAL layout (simple, valid for every use; a later task may move to the optimal layouts):
+ *   rt     1024 N x 512 N: what primitives, fills and uploads draw into (the colour attachment);
+ *   tex    the same size: the copy textures and CLUTs are sampled from. A primitive cannot sample the image it draws
+ *          into, so the pixels drawn since the last copy (`dirty`, one rectangle) are copied from rt before a textured
+ *          primitive whose page or CLUT they touch;
+ *   stage  1024 x 512: uploads arrive here at PS1 resolution and are blitted (nearest) up into rt; a readback blits
+ *          down into it. So the host buffers never grow with N.
+ * Commands are recorded into one command buffer in the order the GPU words arrive and submitted when a readback needs
+ * the result or a buffer is full. Vertices wait in a host-visible buffer; a run of them is one draw. */
+#ifdef MML_VK
+
+#include "gpu_vk.h"
+
+#include "vk_device.h"
+
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "prim_frag.spv.h"
+#include "prim_vert.spv.h"
+
+#define VRAM_W 1024
+#define VRAM_H 512
+#define VRAM_FORMAT VK_FORMAT_R8G8B8A8_UNORM
+
+#define MAX_VERTICES 49152u                         /* a multiple of 3 */
+#define STAGE_BYTES (2u * VRAM_W * VRAM_H * 4u)     /* two whole VRAMs of RGBA8 */
+
+#define FLAG_TEXTURED 1u
+#define FLAG_RAW 2u
+#define FLAG_SET_MASK 4u
+#define FLAG_DEPTH_SHIFT 4u
+
+/* the bits of a polygon's texture-page attribute that act on GP0(E1h) (gpu_soft.c) */
+#define TPAGE_ATTR_MASK 0x9FFu
+
+typedef struct {
+    s16 x, y;
+    s16 u, v;
+    u8 r, g, b, flags;
+    u16 page_x, page_y, clut_x, clut_y;
+} Vertex;
+
+/* x1 and y1 exclusive; empty when x0 >= x1 or y0 >= y1 */
+typedef struct {
+    s32 x0, y0, x1, y1;
+} Rect;
+
+typedef struct {
+    float scale;
+    float uv_round;
+} Push;
+
+static struct {
+    int ready;
+    int failed;
+    char error[256];
+    VkDev dev;
+    u32 scale;
+    VkImage rt, tex, stage;
+    VkDeviceMemory rt_mem, tex_mem, stage_mem;
+    VkImageView rt_view, tex_view;
+    VkBuffer vbuf, sbuf;
+    VkDeviceMemory vbuf_mem, sbuf_mem;
+    Vertex *vmap;
+    u8 *smap;
+    VkSampler sampler;
+    VkRenderPass pass;
+    VkFramebuffer fb;
+    VkShaderModule vs, fs;
+    VkDescriptorSetLayout dsl;
+    VkPipelineLayout layout;
+    VkPipeline pipeline;
+    VkDescriptorPool dpool;
+    VkDescriptorSet dset;
+    VkCommandPool cpool;
+    VkCommandBuffer cmd;
+    VkFence fence;
+    int recording, in_pass;
+    u32 vtx_count, batch_start;
+    u32 stage_used;
+    Rect dirty;
+    /* the drawing environment, as gpu_soft keeps it */
+    u32 draw_mode, tex_window;
+    s32 area_x1, area_y1, area_x2, area_y2;
+    s32 off_x, off_y;
+    u32 mask_set, mask_check;
+    /* a GP0(A0h) upload waiting for data */
+    int wr_active;
+    u32 wr_x, wr_y, wr_w, wr_h, wr_idx;
+    u16 *wr_buf;
+    GpuVkStats stats;
+} g;
+
+/* ---- helpers ------------------------------------------------------------------------------------------------ */
+
+static s32 sext11(u32 v) {
+    return (s32)((v & 0x7FFu) ^ 0x400u) - 0x400;
+}
+
+static s32 iabs(s32 v) {
+    return v < 0 ? -v : v;
+}
+
+static s32 imin(s32 a, s32 b) {
+    return a < b ? a : b;
+}
+
+static s32 imax(s32 a, s32 b) {
+    return a > b ? a : b;
+}
+
+static int fail(const char *what, VkResult r) {
+    if (!g.failed) {
+        g.failed = 1;
+        snprintf(g.error, sizeof(g.error), "%s failed (%d)", what, (int)r);
+    }
+    return 0;
+}
+
+/* 1 when the call succeeded; the first failure is kept and stops the renderer */
+static int ok(VkResult r, const char *what) {
+    return r == VK_SUCCESS ? 1 : fail(what, r);
+}
+
+static int rect_empty(Rect r) {
+    return r.x0 >= r.x1 || r.y0 >= r.y1;
+}
+
+static Rect rect_clip_vram(Rect r) {
+    r.x0 = imax(r.x0, 0);
+    r.y0 = imax(r.y0, 0);
+    r.x1 = imin(r.x1, VRAM_W);
+    r.y1 = imin(r.y1, VRAM_H);
+    return r;
+}
+
+static int rects_touch(Rect a, Rect b) {
+    return !rect_empty(a) && !rect_empty(b) && a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+}
+
+/* the draw area cut to VRAM, as an exclusive rectangle (gpu_soft: the area's right and bottom are inclusive) */
+static Rect draw_area(void) {
+    Rect r;
+
+    r.x0 = g.area_x1;
+    r.y0 = g.area_y1;
+    r.x1 = g.area_x2 + 1;
+    r.y1 = g.area_y2 + 1;
+    return rect_clip_vram(r);
+}
+
+static void dirty_add(Rect r) {
+    r = rect_clip_vram(r);
+    if (rect_empty(r)) {
+        return;
+    }
+    if (rect_empty(g.dirty)) {
+        g.dirty = r;
+    } else {
+        g.dirty.x0 = imin(g.dirty.x0, r.x0);
+        g.dirty.y0 = imin(g.dirty.y0, r.y0);
+        g.dirty.x1 = imax(g.dirty.x1, r.x1);
+        g.dirty.y1 = imax(g.dirty.y1, r.y1);
+    }
+}
+
+/* ---- recording ---------------------------------------------------------------------------------------------- */
+
+static void cmd_begin(void) {
+    VkCommandBufferBeginInfo bi;
+
+    if (g.recording || g.failed) {
+        return;
+    }
+    memset(&bi, 0, sizeof(bi));
+    bi.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+    bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+    if (ok(vkBeginCommandBuffer(g.cmd, &bi), "vkBeginCommandBuffer")) {
+        g.recording = 1;
+    }
+}
+
+/* everything recorded before is finished and visible to everything recorded after (all three images stay GENERAL) */
+static void memory_barrier(void) {
+    VkMemoryBarrier mb;
+
+    memset(&mb, 0, sizeof(mb));
+    mb.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+    mb.srcAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
+    mb.dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
+    vkCmdPipelineBarrier(g.cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 1, &mb, 0, NULL, 0,
+                         NULL);
+}
+
+static void pass_begin(void) {
+    VkRenderPassBeginInfo rb;
+    VkViewport vp;
+    VkDeviceSize zero = 0;
+    Push push;
+
+    cmd_begin();
+    if (g.in_pass || !g.recording) {
+        return;
+    }
+    memset(&rb, 0, sizeof(rb));
+    rb.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+    rb.renderPass = g.pass;
+    rb.framebuffer = g.fb;
+    rb.renderArea.extent.width = VRAM_W * g.scale;
+    rb.renderArea.extent.height = VRAM_H * g.scale;
+    vkCmdBeginRenderPass(g.cmd, &rb, VK_SUBPASS_CONTENTS_INLINE);
+    vkCmdBindPipeline(g.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, g.pipeline);
+    vkCmdBindDescriptorSets(g.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, g.layout, 0, 1, &g.dset, 0, NULL);
+    vkCmdBindVertexBuffers(g.cmd, 0, 1, &g.vbuf, &zero);
+    memset(&vp, 0, sizeof(vp));
+    vp.width = (float)(VRAM_W * g.scale);
+    vp.height = (float)(VRAM_H * g.scale);
+    vp.maxDepth = 1.0f;
+    vkCmdSetViewport(g.cmd, 0, 1, &vp);
+    push.scale = (float)g.scale;
+    push.uv_round = g.scale == 1 ? 0.5f : 0.0f;
+    vkCmdPushConstants(g.cmd, g.layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
+    g.in_pass = 1;
+}
+
+static void pass_end(void) {
+    if (!g.in_pass) {
+        return;
+    }
+    vkCmdEndRenderPass(g.cmd);
+    g.in_pass = 0;
+    memory_barrier();
+}
+
+/* records the waiting vertices as one draw, under the draw area as it stands (every change of the area emits first) */
+static void batch_emit(void) {
+    Rect a = draw_area();
+    VkRect2D sc;
+
+    if (g.vtx_count == g.batch_start || g.failed) {
+        g.batch_start = g.vtx_count;
+        return;
+    }
+    pass_begin();
+    if (g.in_pass && !rect_empty(a)) {
+        sc.offset.x = a.x0 * (s32)g.scale;
+        sc.offset.y = a.y0 * (s32)g.scale;
+        sc.extent.width = (u32)(a.x1 - a.x0) * g.scale;
+        sc.extent.height = (u32)(a.y1 - a.y0) * g.scale;
+        vkCmdSetScissor(g.cmd, 0, 1, &sc);
+        vkCmdDraw(g.cmd, g.vtx_count - g.batch_start, 1, g.batch_start, 0);
+    }
+    g.batch_start = g.vtx_count;
+}
+
+/* sends what was recorded and waits for it; the vertex and staging buffers are free again afterwards */
+static void submit_wait(void) {
+    VkSubmitInfo si;
+
+    batch_emit();
+    if (g.failed || !g.recording) {
+        return;
+    }
+    pass_end();
+    g.recording = 0;
+    g.vtx_count = g.batch_start = 0;
+    g.stage_used = 0;
+    if (!ok(vkEndCommandBuffer(g.cmd), "vkEndCommandBuffer")) {
+        return;
+    }
+    memset(&si, 0, sizeof(si));
+    si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+    si.commandBufferCount = 1;
+    si.pCommandBuffers = &g.cmd;
+    if (!ok(vkQueueSubmit(g.dev.queue, 1, &si, g.fence), "vkQueueSubmit")
+        || !ok(vkWaitForFences(g.dev.device, 1, &g.fence, VK_TRUE, UINT64_MAX), "vkWaitForFences")
+        || !ok(vkResetFences(g.dev.device, 1, &g.fence), "vkResetFences")
+        || !ok(vkResetCommandBuffer(g.cmd, 0), "vkResetCommandBuffer")) {
+        return;
+    }
+    g.stats.submits++;
+}
+
+/* outside a render pass, recording, with the waiting vertices drawn: where a transfer command may be recorded */
+static int transfer_begin(void) {
+    batch_emit();
+    pass_end();
+    cmd_begin();
+    return g.recording && !g.failed;
+}
+
+static void set_layers(VkImageSubresourceLayers *l) {
+    memset(l, 0, sizeof(*l));
+    l->aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+    l->layerCount = 1;
+}
+
+/* copies the dirty rectangle of rt into the texture copy */
+static void tex_sync(void) {
+    VkImageCopy c;
+
+    if (rect_empty(g.dirty) || !transfer_begin()) {
+        return;
+    }
+    memset(&c, 0, sizeof(c));
+    set_layers(&c.srcSubresource);
+    set_layers(&c.dstSubresource);
+    c.srcOffset.x = c.dstOffset.x = g.dirty.x0 * (s32)g.scale;
+    c.srcOffset.y = c.dstOffset.y = g.dirty.y0 * (s32)g.scale;
+    c.extent.width = (u32)(g.dirty.x1 - g.dirty.x0) * g.scale;
+    c.extent.height = (u32)(g.dirty.y1 - g.dirty.y0) * g.scale;
+    c.extent.depth = 1;
+    vkCmdCopyImage(g.cmd, g.rt, VK_IMAGE_LAYOUT_GENERAL, g.tex, VK_IMAGE_LAYOUT_GENERAL, 1, &c);
+    memory_barrier();
+    memset(&g.dirty, 0, sizeof(g.dirty));
+    g.stats.tex_syncs++;
+}
+
+/* a blit between the PS1-resolution staging image and the same rectangle of rt, scaled */
+static void blit_stage(Rect r, int to_rt) {
+    VkImageBlit b;
+    s32 n = (s32)g.scale;
+
+    memset(&b, 0, sizeof(b));
+    set_layers(&b.srcSubresource);
+    set_layers(&b.dstSubresource);
+    b.srcOffsets[0].x = r.x0 * (to_rt ? 1 : n);
+    b.srcOffsets[0].y = r.y0 * (to_rt ? 1 : n);
+    b.srcOffsets[1].x = r.x1 * (to_rt ? 1 : n);
+    b.srcOffsets[1].y = r.y1 * (to_rt ? 1 : n);
+    b.srcOffsets[1].z = 1;
+    b.dstOffsets[0].x = r.x0 * (to_rt ? n : 1);
+    b.dstOffsets[0].y = r.y0 * (to_rt ? n : 1);
+    b.dstOffsets[1].x = r.x1 * (to_rt ? n : 1);
+    b.dstOffsets[1].y = r.y1 * (to_rt ? n : 1);
+    b.dstOffsets[1].z = 1;
+    vkCmdBlitImage(g.cmd, to_rt ? g.stage : g.rt, VK_IMAGE_LAYOUT_GENERAL, to_rt ? g.rt : g.stage, VK_IMAGE_LAYOUT_GENERAL, 1, &b,
+                   VK_FILTER_NEAREST);
+    memory_barrier();
+}
+
+static void stage_region(VkBufferImageCopy *c, Rect r, u32 offset) {
+    memset(c, 0, sizeof(*c));
+    c->bufferOffset = offset;
+    set_layers(&c->imageSubresource);
+    c->imageOffset.x = r.x0;
+    c->imageOffset.y = r.y0;
+    c->imageExtent.width = (u32)(r.x1 - r.x0);
+    c->imageExtent.height = (u32)(r.y1 - r.y0);
+    c->imageExtent.depth = 1;
+}
+
+/* a 5-bit channel as the byte a UNORM8 target stores for c / 31 (round to nearest; never a tie: 31 is odd) */
+static u8 c5_to_8(u32 c5) {
+    return (u8)((c5 * 510u + 31u) / 62u);
+}
+
+static u32 c8_to_5(u32 c8) {
+    return (c8 * 62u + 255u) / 510u;
+}
+
+/* w x h words at `src` (rows `stride` words apart) into VRAM at (x, y), no wrap: staged at PS1 resolution, blitted up */
+static void write_region(u32 x, u32 y, u32 w, u32 h, const u16 *src, u32 stride) {
+    VkBufferImageCopy c;
+    Rect r;
+    u32 bytes = w * h * 4u, xx, yy;
+    u8 *dst;
+
+    if (g.failed || w == 0 || h == 0) {
+        return;
+    }
+    if (g.stage_used + bytes > STAGE_BYTES) {
+        submit_wait();
+    }
+    if (!transfer_begin()) {
+        return;
+    }
+    dst = g.smap + g.stage_used;
+    for (yy = 0; yy < h; yy++) {
+        for (xx = 0; xx < w; xx++) {
+            u32 px = src[yy * stride + xx];
+
+            *dst++ = c5_to_8(px & 31u);
+            *dst++ = c5_to_8((px >> 5) & 31u);
+            *dst++ = c5_to_8((px >> 10) & 31u);
+            *dst++ = (px & 0x8000u) != 0 ? 255 : 0;
+        }
+    }
+    r.x0 = (s32)x;
+    r.y0 = (s32)y;
+    r.x1 = (s32)(x + w);
+    r.y1 = (s32)(y + h);
+    stage_region(&c, r, g.stage_used);
+    vkCmdCopyBufferToImage(g.cmd, g.sbuf, g.stage, VK_IMAGE_LAYOUT_GENERAL, 1, &c);
+    memory_barrier();
+    blit_stage(r, 1);
+    g.stage_used += bytes;
+    dirty_add(r);
+}
+
+/* ---- primitives --------------------------------------------------------------------------------------------- */
+
+typedef struct {
+    s32 x, y;
+    u32 r, g, b;
+    u32 u, v;
+} Vtx;
+
+typedef struct {
+    u32 flags;
+    u32 page_x, page_y, clut_x, clut_y;
+} Tex;
+
+/* the texture state of a textured primitive (gpu_soft.c: tex_setup), and the copy of rt its sources need */
+static void tex_setup(Tex *t, u32 clut, int raw) {
+    u32 depth = (g.draw_mode >> 7) & 3u;
+    u32 page_w, clut_w;
+    Rect page, cl;
+
+    if (depth == 3) {
+        depth = 2;
+    }
+    t->flags = FLAG_TEXTURED | (raw ? FLAG_RAW : 0u) | (depth << FLAG_DEPTH_SHIFT);
+    t->page_x = (g.draw_mode & 0xFu) * 64u;
+    t->page_y = ((g.draw_mode >> 4) & 1u) * 256u;
+    t->clut_x = (clut & 0x3Fu) * 16u;
+    t->clut_y = (clut >> 6) & 0x1FFu;
+    if (rect_empty(g.dirty)) {
+        return;
+    }
+    page_w = depth == 0 ? 64u : depth == 1 ? 128u : 256u;
+    clut_w = depth == 0 ? 16u : 256u;
+    page.x0 = (s32)t->page_x;
+    page.y0 = (s32)t->page_y;
+    page.x1 = (s32)(t->page_x + page_w);
+    page.y1 = (s32)(t->page_y + 256u);
+    cl.x0 = (s32)t->clut_x;
+    cl.y0 = (s32)t->clut_y;
+    cl.x1 = (s32)(t->clut_x + clut_w);
+    cl.y1 = (s32)(t->clut_y + 1u);
+    /* a source that wraps past the VRAM edge is rare: copy rather than work the wrapped pieces out */
+    if (page.x1 > VRAM_W || page.y1 > VRAM_H || rects_touch(page, g.dirty)
+        || (depth < 2 && (cl.x1 > VRAM_W || rects_touch(cl, g.dirty)))) {
+        tex_sync();
+    }
+}
+
+static void put_vertex(const Vtx *v, const Tex *t) {
+    Vertex *o = &g.vmap[g.vtx_count++];
+
+    o->x = (s16)v->x;
+    o->y = (s16)v->y;
+    o->u = (s16)v->u;
+    o->v = (s16)v->v;
+    o->r = (u8)v->r;
+    o->g = (u8)v->g;
+    o->b = (u8)v->b;
+    o->flags = (u8)(t->flags | (g.mask_set ? FLAG_SET_MASK : 0u));
+    o->page_x = (u16)t->page_x;
+    o->page_y = (u16)t->page_y;
+    o->clut_x = (u16)t->clut_x;
+    o->clut_y = (u16)t->clut_y;
+}
+
+/* `n` vertices (3, or 4 as the triangles 0,1,2 and 1,2,3: gpu_soft's order) */
+static void put_primitive(const Vtx *v, u32 n, const Tex *t) {
+    Rect box, a = draw_area();
+    u32 i;
+
+    if (g.failed || rect_empty(a)) {
+        return;
+    }
+    box.x0 = box.x1 = v[0].x;
+    box.y0 = box.y1 = v[0].y;
+    for (i = 1; i < n; i++) {
+        box.x0 = imin(box.x0, v[i].x);
+        box.y0 = imin(box.y0, v[i].y);
+        box.x1 = imax(box.x1, v[i].x);
+        box.y1 = imax(box.y1, v[i].y);
+    }
+    box.x0 = imax(box.x0, a.x0);
+    box.y0 = imax(box.y0, a.y0);
+    box.x1 = imin(box.x1, a.x1);
+    box.y1 = imin(box.y1, a.y1);
+    if (rect_empty(box)) {
+        return;     /* outside the draw area, or no pixel between its vertices */
+    }
+    if (g.vtx_count + 6u > MAX_VERTICES) {
+        submit_wait();
+        if (g.failed) {
+            return;
+        }
+    }
+    for (i = 0; i < 3; i++) {
+        put_vertex(&v[i], t);
+    }
+    if (n == 4) {
+        for (i = 1; i < 4; i++) {
+            put_vertex(&v[i], t);
+        }
+    }
+    dirty_add(box);
+    g.stats.drawn++;
+}
+
+static void parse_xy(u32 w, Vtx *v) {
+    v->x = sext11(w);
+    v->y = sext11(w >> 16);
+}
+
+static void parse_rgb(u32 w, Vtx *v) {
+    v->r = w & 0xFFu;
+    v->g = (w >> 8) & 0xFFu;
+    v->b = (w >> 16) & 0xFFu;
+}
+
+static int edge_too_big(const Vtx *a, const Vtx *b) {
+    return iabs(a->x - b->x) > 1023 || iabs(a->y - b->y) > 511;
+}
+
+static int tri_too_big(const Vtx *a, const Vtx *b, const Vtx *c) {
+    return edge_too_big(a, b) || edge_too_big(b, c) || edge_too_big(c, a);
+}
+
+/* 20h..3Fh, as gpu_soft.c's exec_polygon reads it */
+static void exec_polygon(const u32 *w) {
+    u32 c = w[0] >> 24;
+    int gouraud = (int)((c >> 4) & 1u);
+    int quad = (int)((c >> 3) & 1u);
+    int tex = (int)((c >> 2) & 1u);
+    u32 nv = quad ? 4u : 3u;
+    u32 idx = 1, i, clut = 0, tpage = 0;
+    int big;
+    Vtx v[4];
+    Tex t;
+
+    memset(v, 0, sizeof(v));
+    memset(&t, 0, sizeof(t));
+    parse_rgb(w[0], &v[0]);
+    for (i = 0; i < nv; i++) {
+        if (i > 0) {
+            if (gouraud) {
+                parse_rgb(w[idx++], &v[i]);
+            } else {
+                v[i].r = v[0].r;
+                v[i].g = v[0].g;
+                v[i].b = v[0].b;
+            }
+        }
+        parse_xy(w[idx++], &v[i]);
+        if (tex) {
+            u32 uv = w[idx++];
+
+            v[i].u = uv & 0xFFu;
+            v[i].v = (uv >> 8) & 0xFFu;
+            if (i == 0) {
+                clut = uv >> 16;
+            } else if (i == 1) {
+                tpage = uv >> 16;
+            }
+        }
+    }
+    big = tri_too_big(&v[0], &v[1], &v[2]) || (quad && tri_too_big(&v[1], &v[2], &v[3]));
+    for (i = 0; i < nv; i++) {      /* R14: the sum with the drawing offset wraps to 11 signed bits */
+        v[i].x = sext11((u32)(v[i].x + g.off_x));
+        v[i].y = sext11((u32)(v[i].y + g.off_y));
+    }
+    if (tex) {
+        g.draw_mode = (g.draw_mode & ~TPAGE_ATTR_MASK) | (tpage & TPAGE_ATTR_MASK);
+        tex_setup(&t, clut, (int)(c & 1u));
+    }
+    if (big) {
+        g.stats.dropped_size++;
+        return;
+    }
+    put_primitive(v, nv, &t);
+}
+
+/* 60h..7Fh, as gpu_soft.c's exec_rect reads it: two triangles over the pixel block, the texture coordinates running
+ * with the screen position (or against it with the flip bits) */
+static void exec_rect(const u32 *w) {
+    u32 c = w[0] >> 24;
+    u32 size = (c >> 3) & 3u;
+    int tex = (int)((c >> 2) & 1u);
+    u32 wh = size == 0 ? w[2 + (u32)tex] : 0;
+    u32 uv = tex ? w[2] : 0;
+    s32 x = sext11(w[1]) + g.off_x, y = sext11(w[1] >> 16) + g.off_y, rw, rh;
+    s32 du, dv;
+    Vtx v[4];
+    Tex t;
+    u32 i;
+
+    switch (size) {
+    case 1:
+        rw = rh = 1;
+        break;
+    case 2:
+        rw = rh = 8;
+        break;
+    case 3:
+        rw = rh = 16;
+        break;
+    default:
+        rw = (s32)(wh & 0x3FFu);
+        rh = (s32)((wh >> 16) & 0x1FFu);
+        break;
+    }
+    if (rw == 0 || rh == 0) {
+        return;
+    }
+    memset(v, 0, sizeof(v));
+    memset(&t, 0, sizeof(t));
+    if (tex) {
+        tex_setup(&t, uv >> 16, (int)(c & 1u));
+    }
+    du = tex && ((g.draw_mode >> 12) & 1u) != 0 ? -rw : rw;
+    dv = tex && ((g.draw_mode >> 13) & 1u) != 0 ? -rh : rh;
+    for (i = 0; i < 4; i++) {
+        parse_rgb(w[0], &v[i]);
+        v[i].x = x + ((i & 1u) != 0 ? rw : 0);
+        v[i].y = y + ((i & 2u) != 0 ? rh : 0);
+        /* stored as s16 and read back as an integer: a coordinate below 0 or above 255 wraps per pixel in the shader */
+        v[i].u = (u32)((s32)(uv & 0xFFu) + ((i & 1u) != 0 ? du : 0));
+        v[i].v = (u32)((s32)((uv >> 8) & 0xFFu) + ((i & 2u) != 0 ? dv : 0));
+    }
+    put_primitive(v, 4, &t);
+}
+
+/* the pieces of [start, start + len) on an axis of `size` that wraps (len <= size): at most two, each as an offset
+ * into the run and a position on the axis. Returns the count. */
+static u32 wrap_pieces(u32 start, u32 len, u32 size, u32 off[2], u32 pos[2], u32 n[2]) {
+    u32 first = len < size - start ? len : size - start;
+
+    off[0] = 0;
+    pos[0] = start;
+    n[0] = first;
+    if (first == len) {
+        return 1;
+    }
+    off[1] = first;
+    pos[1] = 0;
+    n[1] = len - first;
+    return 2;
+}
+
+/* GP0(02h), as gpu_soft.c's exec_fill: ignores the draw area, the offset and the mask settings; wraps at the edges */
+static void exec_fill(const u32 *w) {
+    u32 fx = w[1] & 0x3F0u;
+    u32 fy = (w[1] >> 16) & 0x1FFu;
+    u32 fw = ((w[2] & 0x3FFu) + 0xFu) & ~0xFu;
+    u32 fh = (w[2] >> 16) & 0x1FFu;
+    u32 xo[2], xp[2], xn[2], yo[2], yp[2], yn[2], nx, ny, i, j, count = 0;
+    VkClearAttachment att;
+    VkClearRect rects[4];
+
+    if (g.failed || fw == 0 || fh == 0) {
+        return;
+    }
+    if (fw > VRAM_W) {
+        fw = VRAM_W;
+    }
+    batch_emit();
+    pass_begin();
+    if (!g.in_pass) {
+        return;
+    }
+    memset(&att, 0, sizeof(att));
+    att.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+    att.clearValue.color.float32[0] = (float)((w[0] & 0xFFu) >> 3) / 31.0f;
+    att.clearValue.color.float32[1] = (float)(((w[0] >> 8) & 0xFFu) >> 3) / 31.0f;
+    att.clearValue.color.float32[2] = (float)(((w[0] >> 16) & 0xFFu) >> 3) / 31.0f;
+    nx = wrap_pieces(fx, fw, VRAM_W, xo, xp, xn);
+    ny = wrap_pieces(fy, fh, VRAM_H, yo, yp, yn);
+    memset(rects, 0, sizeof(rects));
+    for (j = 0; j < ny; j++) {
+        for (i = 0; i < nx; i++) {
+            Rect r;
+
+            r.x0 = (s32)xp[i];
+            r.y0 = (s32)yp[j];
+            r.x1 = (s32)(xp[i] + xn[i]);
+            r.y1 = (s32)(yp[j] + yn[j]);
+            rects[count].rect.offset.x = r.x0 * (s32)g.scale;
+            rects[count].rect.offset.y = r.y0 * (s32)g.scale;
+            rects[count].rect.extent.width = xn[i] * g.scale;
+            rects[count].rect.extent.height = yn[j] * g.scale;
+            rects[count].layerCount = 1;
+            count++;
+            dirty_add(r);
+        }
+    }
+    vkCmdClearAttachments(g.cmd, 1, &att, count, rects);
+}
+
+/* the words at `src` (a w x h block, row-major) into VRAM at (x, y), wrapping at the edges as GP0(A0h) does */
+static void write_wrapped(u32 x, u32 y, u32 w, u32 h, const u16 *src) {
+    u32 xo[2], xp[2], xn[2], yo[2], yp[2], yn[2], nx, ny, i, j;
+
+    nx = wrap_pieces(x, w, VRAM_W, xo, xp, xn);
+    ny = wrap_pieces(y, h, VRAM_H, yo, yp, yn);
+    for (j = 0; j < ny; j++) {
+        for (i = 0; i < nx; i++) {
+            write_region(xp[i], yp[j], xn[i], yn[j], src + yo[j] * w + xo[i], w);
+        }
+    }
+}
+
+/* GP0(A0h) data (gpu_soft.c: wr_feed): two pixels a word; the block is written when its last pixel has arrived.
+ * "Set mask" acts on every word; "check mask" is not applied yet (gpu_vk.h). */
+static u32 wr_feed(const u32 *w, u32 avail) {
+    u32 total = g.wr_w * g.wr_h;
+    u32 used = 0;
+
+    while (used < avail && g.wr_idx < total) {
+        u32 word = w[used++];
+        u32 half;
+
+        for (half = 0; half < 2 && g.wr_idx < total; half++) {
+            g.wr_buf[g.wr_idx++] = (u16)((word >> (16 * half)) | (g.mask_set ? 0x8000u : 0u));
+        }
+    }
+    if (g.wr_idx >= total) {
+        g.wr_active = 0;
+        write_wrapped(g.wr_x, g.wr_y, g.wr_w, g.wr_h, g.wr_buf);
+    }
+    return used;
+}
+
+static u32 copy_w(u32 size_word) {
+    return (((size_word & 0xFFFFu) - 1u) & 0x3FFu) + 1u;
+}
+
+static u32 copy_h(u32 size_word) {
+    return (((size_word >> 16) - 1u) & 0x1FFu) + 1u;
+}
+
+static u32 polyline_words(const u32 *w, u32 avail) {
+    u32 step = ((w[0] >> 28) & 1u) ? 2u : 1u;
+    u32 idx = step == 2 ? 4u : 3u;
+
+    for (;;) {
+        if (idx >= avail) {
+            return 0;
+        }
+        if ((w[idx] & 0xF000F000u) == 0x50005000u) {
+            return idx + 1;
+        }
+        idx += step;
+        if (idx > avail) {
+            return 0;
+        }
+    }
+}
+
+static void exec_env(u32 w) {
+    switch (w >> 24) {
+    case 0xE1:
+        g.draw_mode = w & 0x3FFFu;
+        break;
+    case 0xE2:
+        g.tex_window = w & 0xFFFFFu;
+        break;
+    case 0xE3:
+        batch_emit();   /* the waiting vertices belong to the old area */
+        g.area_x1 = (s32)(w & 0x3FFu);
+        g.area_y1 = (s32)((w >> 10) & 0x3FFu);
+        break;
+    case 0xE4:
+        batch_emit();
+        g.area_x2 = (s32)(w & 0x3FFu);
+        g.area_y2 = (s32)((w >> 10) & 0x3FFu);
+        break;
+    case 0xE5:
+        g.off_x = sext11(w);
+        g.off_y = sext11(w >> 11);
+        break;
+    default: /* E6 */
+        g.mask_set = w & 1u;
+        g.mask_check = (w >> 1) & 1u;
+        break;
+    }
+}
+
+u32 gpu_vk_gp0(const u32 *words, u32 count) {
+    u32 i = 0;
+    u32 executed = 0;
+
+    if (!g.ready || g.failed) {
+        return 0;
+    }
+    while (i < count) {
+        u32 cmd, avail, need;
+
+        if (g.wr_active) {
+            i += wr_feed(words + i, count - i);
+            continue;
+        }
+        cmd = words[i] >> 24;
+        avail = count - i;
+        switch (cmd >> 5) {     /* the command lengths: gpu_soft_gp0 */
+        case 0:
+            need = cmd == 0x02 ? 3u : 1u;
+            break;
+        case 1: {
+            u32 nv = (cmd & 0x08u) ? 4u : 3u;
+            u32 tex = (cmd >> 2) & 1u;
+            u32 shaded = (cmd >> 4) & 1u;
+
+            need = 1 + nv * (1 + tex) + (nv - 1) * shaded;
+            break;
+        }
+        case 2:
+            if (cmd & 0x08u) {
+                need = polyline_words(words + i, avail);
+                if (need == 0) {
+                    need = avail + 1;
+                }
+            } else {
+                need = (cmd & 0x10u) ? 4u : 3u;
+            }
+            break;
+        case 3:
+            need = 2 + ((cmd >> 2) & 1u) + (((cmd >> 3) & 3u) == 0 ? 1u : 0u);
+            break;
+        case 4:
+            need = 4;
+            break;
+        case 5:
+        case 6:
+            need = 3;
+            break;
+        default:
+            need = 1;
+            break;
+        }
+        if (need > avail) {
+            break;      /* an overrun: the rest of the call is skipped, as gpu_soft does */
+        }
+        g.stats.commands++;
+        executed++;
+        switch (cmd >> 5) {
+        case 0:
+            if (cmd == 0x02) {
+                exec_fill(words + i);
+            }
+            break;
+        case 1:
+            exec_polygon(words + i);
+            break;
+        case 3:
+            exec_rect(words + i);
+            break;
+        case 2:     /* lines: a later task */
+        case 4:     /* VRAM to VRAM: a later task (the game sends none) */
+            g.stats.skipped++;
+            break;
+        case 5:
+            g.wr_x = words[i + 1] & 0x3FFu;
+            g.wr_y = (words[i + 1] >> 16) & 0x1FFu;
+            g.wr_w = copy_w(words[i + 2]);
+            g.wr_h = copy_h(words[i + 2]);
+            g.wr_idx = 0;
+            g.wr_active = 1;
+            break;
+        case 6:     /* the port read: gpu_vk_read_vram is the readback */
+            break;
+        default:
+            if (cmd >= 0xE1 && cmd <= 0xE6) {
+                exec_env(words[i]);
+            }
+            break;
+        }
+        i += need;
+    }
+    return executed;
+}
+
+static void env_reset(void) {
+    batch_emit();
+    g.draw_mode = g.tex_window = 0;
+    g.area_x1 = g.area_y1 = g.area_x2 = g.area_y2 = 0;
+    g.off_x = g.off_y = 0;
+    g.mask_set = g.mask_check = 0;
+    g.wr_active = 0;
+}
+
+void gpu_vk_gp1(u32 word) {
+    if (!g.ready) {
+        return;
+    }
+    switch (word >> 24) {
+    case 0x00:
+        env_reset();
+        break;
+    case 0x01:
+        g.wr_active = 0;
+        break;
+    default:
+        break;
+    }
+}
+
+void gpu_vk_sink(const u32 *words, u32 count, void *user) {
+    (void)user;
+    (void)gpu_vk_gp0(words, count);
+}
+
+void gpu_vk_reset(void) {
+    static const u32 clear[3] = {0x02000000u, 0, (((u32)VRAM_H - 1u) << 16) | (VRAM_W - 1u)};
+    static const u32 last_row[3] = {0x02000000u, ((u32)VRAM_H - 1u) << 16, (1u << 16) | (VRAM_W - 1u)};
+
+    if (!g.ready) {
+        return;
+    }
+    env_reset();
+    exec_fill(clear);       /* a fill's height field holds at most 511 lines: the last row apart */
+    exec_fill(last_row);
+    tex_sync();
+    memset(&g.stats, 0, sizeof(g.stats));
+}
+
+int gpu_vk_read_vram(u32 x, u32 y, u32 w, u32 h, u16 *out) {
+    VkBufferImageCopy c;
+    Rect r;
+    u32 bytes = w * h * 4u, offset, i;
+    const u8 *src;
+
+    if (!g.ready || g.failed || w == 0 || h == 0 || x + w > VRAM_W || y + h > VRAM_H) {
+        return 0;
+    }
+    if (g.stage_used + bytes > STAGE_BYTES) {
+        submit_wait();
+    }
+    if (!transfer_begin()) {
+        return 0;
+    }
+    r.x0 = (s32)x;
+    r.y0 = (s32)y;
+    r.x1 = (s32)(x + w);
+    r.y1 = (s32)(y + h);
+    offset = g.stage_used;
+    blit_stage(r, 0);
+    stage_region(&c, r, offset);
+    vkCmdCopyImageToBuffer(g.cmd, g.stage, VK_IMAGE_LAYOUT_GENERAL, g.sbuf, 1, &c);
+    submit_wait();
+    if (g.failed) {
+        return 0;
+    }
+    src = g.smap + offset;
+    for (i = 0; i < w * h; i++, src += 4) {
+        out[i] = (u16)(c8_to_5(src[0]) | (c8_to_5(src[1]) << 5) | (c8_to_5(src[2]) << 10) | (src[3] >= 128 ? 0x8000u : 0u));
+    }
+    return 1;
+}
+
+int gpu_vk_write_vram(u32 x, u32 y, u32 w, u32 h, const u16 *in) {
+    if (!g.ready || g.failed || w == 0 || h == 0 || x + w > VRAM_W || y + h > VRAM_H) {
+        return 0;
+    }
+    write_region(x, y, w, h, in, w);
+    return !g.failed;
+}
+
+const char *gpu_vk_error(void) {
+    return g.failed ? g.error : NULL;
+}
+
+void gpu_vk_stats(GpuVkStats *out) {
+    *out = g.stats;
+}
+
+const char *gpu_vk_device_name(void) {
+    return g.ready ? g.dev.props.deviceName : "";
+}
+
+int gpu_vk_device_is_cpu(void) {
+    return g.ready && g.dev.props.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU;
+}
+
+u32 gpu_vk_scale(void) {
+    return g.scale;
+}
+
+/* ---- set-up ------------------------------------------------------------------------------------------------- */
+
+static int make_image(u32 w, u32 h, VkImageUsageFlags usage, VkImage *image, VkDeviceMemory *mem) {
+    VkImageCreateInfo ci;
+    VkMemoryRequirements req;
+    VkMemoryAllocateInfo ai;
+    int type;
+
+    memset(&ci, 0, sizeof(ci));
+    ci.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
+    ci.imageType = VK_IMAGE_TYPE_2D;
+    ci.format = VRAM_FORMAT;
+    ci.extent.width = w;
+    ci.extent.height = h;
+    ci.extent.depth = 1;
+    ci.mipLevels = 1;
+    ci.arrayLayers = 1;
+    ci.samples = VK_SAMPLE_COUNT_1_BIT;
+    ci.tiling = VK_IMAGE_TILING_OPTIMAL;
+    ci.usage = usage;
+    ci.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+    ci.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    if (!ok(vkCreateImage(g.dev.device, &ci, NULL, image), "vkCreateImage")) {
+        *image = VK_NULL_HANDLE;
+        return 0;
+    }
+    vkGetImageMemoryRequirements(g.dev.device, *image, &req);
+    type = vkdev_memory_type(&g.dev, req.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+    if (type < 0) {
+        type = vkdev_memory_type(&g.dev, req.memoryTypeBits, 0);
+    }
+    if (type < 0) {
+        return fail("finding image memory", VK_ERROR_OUT_OF_DEVICE_MEMORY);
+    }
+    memset(&ai, 0, sizeof(ai));
+    ai.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+    ai.allocationSize = req.size;
+    ai.memoryTypeIndex = (u32)type;
+    if (!ok(vkAllocateMemory(g.dev.device, &ai, NULL, mem), "vkAllocateMemory (image)")) {
+        *mem = VK_NULL_HANDLE;
+        return 0;
+    }
+    return ok(vkBindImageMemory(g.dev.device, *image, *mem, 0), "vkBindImageMemory");
+}
+
+static int make_view(VkImage image, VkImageView *view) {
+    VkImageViewCreateInfo ci;
+
+    memset(&ci, 0, sizeof(ci));
+    ci.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+    ci.image = image;
+    ci.viewType = VK_IMAGE_VIEW_TYPE_2D;
+    ci.format = VRAM_FORMAT;
+    ci.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+    ci.subresourceRange.levelCount = 1;
+    ci.subresourceRange.layerCount = 1;
+    if (!ok(vkCreateImageView(g.dev.device, &ci, NULL, view), "vkCreateImageView")) {
+        *view = VK_NULL_HANDLE;
+        return 0;
+    }
+    return 1;
+}
+
+/* a host-visible, coherent buffer, mapped for the renderer's life */
+static int make_buffer(VkDeviceSize size, VkBufferUsageFlags usage, VkBuffer *buf, VkDeviceMemory *mem, void **map) {
+    VkBufferCreateInfo ci;
+    VkMemoryRequirements req;
+    VkMemoryAllocateInfo ai;
+    int type;
+
+    memset(&ci, 0, sizeof(ci));
+    ci.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+    ci.size = size;
+    ci.usage = usage;
+    ci.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+    if (!ok(vkCreateBuffer(g.dev.device, &ci, NULL, buf), "vkCreateBuffer")) {
+        *buf = VK_NULL_HANDLE;
+        return 0;
+    }
+    vkGetBufferMemoryRequirements(g.dev.device, *buf, &req);
+    type = vkdev_memory_type(&g.dev, req.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+    if (type < 0) {
+        return fail("finding host-visible memory", VK_ERROR_OUT_OF_HOST_MEMORY);
+    }
+    memset(&ai, 0, sizeof(ai));
+    ai.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+    ai.allocationSize = req.size;
+    ai.memoryTypeIndex = (u32)type;
+    if (!ok(vkAllocateMemory(g.dev.device, &ai, NULL, mem), "vkAllocateMemory (buffer)")) {
+        *mem = VK_NULL_HANDLE;
+        return 0;
+    }
+    return ok(vkBindBufferMemory(g.dev.device, *buf, *mem, 0), "vkBindBufferMemory")
+           && ok(vkMapMemory(g.dev.device, *mem, 0, VK_WHOLE_SIZE, 0, map), "vkMapMemory");
+}
+
+static int make_shader(const uint32_t *code, size_t bytes, VkShaderModule *out) {
+    VkShaderModuleCreateInfo ci;
+
+    memset(&ci, 0, sizeof(ci));
+    ci.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+    ci.codeSize = bytes;
+    ci.pCode = code;
+    if (!ok(vkCreateShaderModule(g.dev.device, &ci, NULL, out), "vkCreateShaderModule")) {
+        *out = VK_NULL_HANDLE;
+        return 0;
+    }
+    return 1;
+}
+
+static int make_pass(void) {
+    VkAttachmentDescription att;
+    VkAttachmentReference ref;
+    VkSubpassDescription sub;
+    VkRenderPassCreateInfo ci;
+    VkFramebufferCreateInfo fi;
+
+    memset(&att, 0, sizeof(att));
+    att.format = VRAM_FORMAT;
+    att.samples = VK_SAMPLE_COUNT_1_BIT;
+    att.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+    att.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    att.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+    att.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+    att.initialLayout = VK_IMAGE_LAYOUT_GENERAL;
+    att.finalLayout = VK_IMAGE_LAYOUT_GENERAL;
+    ref.attachment = 0;
+    ref.layout = VK_IMAGE_LAYOUT_GENERAL;
+    memset(&sub, 0, sizeof(sub));
+    sub.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
+    sub.colorAttachmentCount = 1;
+    sub.pColorAttachments = &ref;
+    memset(&ci, 0, sizeof(ci));
+    ci.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
+    ci.attachmentCount = 1;
+    ci.pAttachments = &att;
+    ci.subpassCount = 1;
+    ci.pSubpasses = &sub;
+    if (!ok(vkCreateRenderPass(g.dev.device, &ci, NULL, &g.pass), "vkCreateRenderPass")) {
+        g.pass = VK_NULL_HANDLE;
+        return 0;
+    }
+    memset(&fi, 0, sizeof(fi));
+    fi.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
+    fi.renderPass = g.pass;
+    fi.attachmentCount = 1;
+    fi.pAttachments = &g.rt_view;
+    fi.width = VRAM_W * g.scale;
+    fi.height = VRAM_H * g.scale;
+    fi.layers = 1;
+    if (!ok(vkCreateFramebuffer(g.dev.device, &fi, NULL, &g.fb), "vkCreateFramebuffer")) {
+        g.fb = VK_NULL_HANDLE;
+        return 0;
+    }
+    return 1;
+}
+
+/* the pipeline: triangle lists of `Vertex`, no culling, no blending, no depth; viewport and scissor set while recording */
+static int make_pipeline(void) {
+    VkDescriptorSetLayoutBinding bind;
+    VkDescriptorSetLayoutCreateInfo dl;
+    VkPushConstantRange range;
+    VkPipelineLayoutCreateInfo pl;
+    VkPipelineShaderStageCreateInfo stages[2];
+    VkVertexInputBindingDescription vb;
+    VkVertexInputAttributeDescription va[4];
+    VkPipelineVertexInputStateCreateInfo vi;
+    VkPipelineInputAssemblyStateCreateInfo ia;
+    VkPipelineViewportStateCreateInfo vp;
+    VkPipelineRasterizationStateCreateInfo rs;
+    VkPipelineMultisampleStateCreateInfo ms;
+    VkPipelineColorBlendAttachmentState ba;
+    VkPipelineColorBlendStateCreateInfo cb;
+    VkDynamicState dyn[2] = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR};
+    VkPipelineDynamicStateCreateInfo ds;
+    VkGraphicsPipelineCreateInfo ci;
+    VkDescriptorPoolSize psize;
+    VkDescriptorPoolCreateInfo dp;
+    VkDescriptorSetAllocateInfo da;
+    VkDescriptorImageInfo ii;
+    VkWriteDescriptorSet wr;
+
+    memset(&bind, 0, sizeof(bind));
+    bind.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+    bind.descriptorCount = 1;
+    bind.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+    memset(&dl, 0, sizeof(dl));
+    dl.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+    dl.bindingCount = 1;
+    dl.pBindings = &bind;
+    if (!ok(vkCreateDescriptorSetLayout(g.dev.device, &dl, NULL, &g.dsl), "vkCreateDescriptorSetLayout")) {
+        g.dsl = VK_NULL_HANDLE;
+        return 0;
+    }
+    range.stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
+    range.offset = 0;
+    range.size = sizeof(Push);
+    memset(&pl, 0, sizeof(pl));
+    pl.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+    pl.setLayoutCount = 1;
+    pl.pSetLayouts = &g.dsl;
+    pl.pushConstantRangeCount = 1;
+    pl.pPushConstantRanges = &range;
+    if (!ok(vkCreatePipelineLayout(g.dev.device, &pl, NULL, &g.layout), "vkCreatePipelineLayout")) {
+        g.layout = VK_NULL_HANDLE;
+        return 0;
+    }
+    memset(stages, 0, sizeof(stages));
+    stages[0].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    stages[0].stage = VK_SHADER_STAGE_VERTEX_BIT;
+    stages[0].module = g.vs;
+    stages[0].pName = "main";
+    stages[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    stages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
+    stages[1].module = g.fs;
+    stages[1].pName = "main";
+    vb.binding = 0;
+    vb.stride = sizeof(Vertex);
+    vb.inputRate = VK_VERTEX_INPUT_RATE_VERTEX;
+    memset(va, 0, sizeof(va));
+    va[0].location = 0;
+    va[0].format = VK_FORMAT_R16G16_SINT;
+    va[0].offset = offsetof(Vertex, x);
+    va[1].location = 1;
+    va[1].format = VK_FORMAT_R16G16_SINT;
+    va[1].offset = offsetof(Vertex, u);
+    va[2].location = 2;
+    va[2].format = VK_FORMAT_R8G8B8A8_UINT;
+    va[2].offset = offsetof(Vertex, r);
+    va[3].location = 3;
+    va[3].format = VK_FORMAT_R16G16B16A16_UINT;
+    va[3].offset = offsetof(Vertex, page_x);
+    memset(&vi, 0, sizeof(vi));
+    vi.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
+    vi.vertexBindingDescriptionCount = 1;
+    vi.pVertexBindingDescriptions = &vb;
+    vi.vertexAttributeDescriptionCount = 4;
+    vi.pVertexAttributeDescriptions = va;
+    memset(&ia, 0, sizeof(ia));
+    ia.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
+    ia.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+    memset(&vp, 0, sizeof(vp));
+    vp.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
+    vp.viewportCount = 1;
+    vp.scissorCount = 1;
+    memset(&rs, 0, sizeof(rs));
+    rs.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
+    rs.polygonMode = VK_POLYGON_MODE_FILL;
+    rs.cullMode = VK_CULL_MODE_NONE;
+    rs.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
+    rs.lineWidth = 1.0f;
+    memset(&ms, 0, sizeof(ms));
+    ms.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
+    ms.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
+    memset(&ba, 0, sizeof(ba));
+    ba.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+    memset(&cb, 0, sizeof(cb));
+    cb.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
+    cb.attachmentCount = 1;
+    cb.pAttachments = &ba;
+    memset(&ds, 0, sizeof(ds));
+    ds.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
+    ds.dynamicStateCount = 2;
+    ds.pDynamicStates = dyn;
+    memset(&ci, 0, sizeof(ci));
+    ci.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
+    ci.stageCount = 2;
+    ci.pStages = stages;
+    ci.pVertexInputState = &vi;
+    ci.pInputAssemblyState = &ia;
+    ci.pViewportState = &vp;
+    ci.pRasterizationState = &rs;
+    ci.pMultisampleState = &ms;
+    ci.pColorBlendState = &cb;
+    ci.pDynamicState = &ds;
+    ci.layout = g.layout;
+    ci.renderPass = g.pass;
+    if (!ok(vkCreateGraphicsPipelines(g.dev.device, VK_NULL_HANDLE, 1, &ci, NULL, &g.pipeline), "vkCreateGraphicsPipelines")) {
+        g.pipeline = VK_NULL_HANDLE;
+        return 0;
+    }
+    psize.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+    psize.descriptorCount = 1;
+    memset(&dp, 0, sizeof(dp));
+    dp.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+    dp.maxSets = 1;
+    dp.poolSizeCount = 1;
+    dp.pPoolSizes = &psize;
+    if (!ok(vkCreateDescriptorPool(g.dev.device, &dp, NULL, &g.dpool), "vkCreateDescriptorPool")) {
+        g.dpool = VK_NULL_HANDLE;
+        return 0;
+    }
+    memset(&da, 0, sizeof(da));
+    da.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+    da.descriptorPool = g.dpool;
+    da.descriptorSetCount = 1;
+    da.pSetLayouts = &g.dsl;
+    if (!ok(vkAllocateDescriptorSets(g.dev.device, &da, &g.dset), "vkAllocateDescriptorSets")) {
+        return 0;
+    }
+    ii.sampler = g.sampler;
+    ii.imageView = g.tex_view;
+    ii.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
+    memset(&wr, 0, sizeof(wr));
+    wr.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+    wr.dstSet = g.dset;
+    wr.descriptorCount = 1;
+    wr.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+    wr.pImageInfo = &ii;
+    vkUpdateDescriptorSets(g.dev.device, 1, &wr, 0, NULL);
+    return 1;
+}
+
+static int make_commands(void) {
+    VkCommandPoolCreateInfo pi;
+    VkCommandBufferAllocateInfo ai;
+    VkFenceCreateInfo fi;
+
+    memset(&pi, 0, sizeof(pi));
+    pi.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
+    pi.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
+    pi.queueFamilyIndex = g.dev.queue_family;
+    if (!ok(vkCreateCommandPool(g.dev.device, &pi, NULL, &g.cpool), "vkCreateCommandPool")) {
+        g.cpool = VK_NULL_HANDLE;
+        return 0;
+    }
+    memset(&ai, 0, sizeof(ai));
+    ai.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+    ai.commandPool = g.cpool;
+    ai.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+    ai.commandBufferCount = 1;
+    if (!ok(vkAllocateCommandBuffers(g.dev.device, &ai, &g.cmd), "vkAllocateCommandBuffers")) {
+        return 0;
+    }
+    memset(&fi, 0, sizeof(fi));
+    fi.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+    if (!ok(vkCreateFence(g.dev.device, &fi, NULL, &g.fence), "vkCreateFence")) {
+        g.fence = VK_NULL_HANDLE;
+        return 0;
+    }
+    return 1;
+}
+
+/* the three images from UNDEFINED to GENERAL, where they stay */
+static void first_layouts(void) {
+    VkImage images[3];
+    VkImageMemoryBarrier b[3];
+    u32 i;
+
+    images[0] = g.rt;
+    images[1] = g.tex;
+    images[2] = g.stage;
+    cmd_begin();
+    if (!g.recording) {
+        return;
+    }
+    memset(b, 0, sizeof(b));
+    for (i = 0; i < 3; i++) {
+        b[i].sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+        b[i].dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
+        b[i].oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+        b[i].newLayout = VK_IMAGE_LAYOUT_GENERAL;
+        b[i].srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        b[i].dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        b[i].image = images[i];
+        b[i].subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+        b[i].subresourceRange.levelCount = 1;
+        b[i].subresourceRange.layerCount = 1;
+    }
+    vkCmdPipelineBarrier(g.cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 0, NULL, 0, NULL, 3, b);
+}
+
+static void destroy_all(void) {
+    VkDevice d = g.dev.device;
+
+    if (d != VK_NULL_HANDLE) {
+        vkDeviceWaitIdle(d);
+        vkDestroyFence(d, g.fence, NULL);
+        vkDestroyCommandPool(d, g.cpool, NULL);
+        vkDestroyDescriptorPool(d, g.dpool, NULL);
+        vkDestroyPipeline(d, g.pipeline, NULL);
+        vkDestroyPipelineLayout(d, g.layout, NULL);
+        vkDestroyDescriptorSetLayout(d, g.dsl, NULL);
+        vkDestroyShaderModule(d, g.vs, NULL);
+        vkDestroyShaderModule(d, g.fs, NULL);
+        vkDestroyFramebuffer(d, g.fb, NULL);
+        vkDestroyRenderPass(d, g.pass, NULL);
+        vkDestroySampler(d, g.sampler, NULL);
+        vkDestroyBuffer(d, g.vbuf, NULL);
+        vkDestroyBuffer(d, g.sbuf, NULL);
+        vkFreeMemory(d, g.vbuf_mem, NULL);
+        vkFreeMemory(d, g.sbuf_mem, NULL);
+        vkDestroyImageView(d, g.rt_view, NULL);
+        vkDestroyImageView(d, g.tex_view, NULL);
+        vkDestroyImage(d, g.rt, NULL);
+        vkDestroyImage(d, g.tex, NULL);
+        vkDestroyImage(d, g.stage, NULL);
+        vkFreeMemory(d, g.rt_mem, NULL);
+        vkFreeMemory(d, g.tex_mem, NULL);
+        vkFreeMemory(d, g.stage_mem, NULL);
+    }
+    vkdev_close(&g.dev);
+    free(g.wr_buf);
+    memset(&g, 0, sizeof(g));
+}
+
+int gpu_vk_init(u32 scale, const char *device, char *err, size_t err_size) {
+    VkSamplerCreateInfo sc;
+    void *vmap = NULL, *smap = NULL;
+    const VkImageUsageFlags transfer = VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+
+    if (g.ready) {
+        snprintf(err, err_size, "the Vulkan renderer is already running");
+        return -1;
+    }
+    if (scale < 1 || scale > GPU_VK_MAX_SCALE) {
+        snprintf(err, err_size, "the VRAM scale must be 1..%u, not %u", (unsigned)GPU_VK_MAX_SCALE, (unsigned)scale);
+        return -1;
+    }
+    memset(&g, 0, sizeof(g));
+    if (vkdev_open(&g.dev, VRAM_FORMAT, device, err, err_size) != 0) {
+        memset(&g, 0, sizeof(g));
+        return -1;
+    }
+    g.scale = scale;
+    if (g.dev.props.limits.maxImageDimension2D < VRAM_W * scale) {
+        snprintf(err, err_size, "%s cannot hold a %u x %u image (its limit is %u): choose a smaller scale", g.dev.props.deviceName,
+                 (unsigned)(VRAM_W * scale), (unsigned)(VRAM_H * scale), (unsigned)g.dev.props.limits.maxImageDimension2D);
+        destroy_all();
+        return -1;
+    }
+    g.wr_buf = malloc((size_t)VRAM_W * VRAM_H * sizeof(u16));
+    memset(&sc, 0, sizeof(sc));
+    sc.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
+    sc.magFilter = sc.minFilter = VK_FILTER_NEAREST;
+    sc.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+    sc.addressModeU = sc.addressModeV = sc.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+    if (g.wr_buf == NULL) {
+        (void)fail("allocating the upload buffer", VK_ERROR_OUT_OF_HOST_MEMORY);
+    }
+    if (!g.failed
+        && make_image(VRAM_W * scale, VRAM_H * scale, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | transfer, &g.rt, &g.rt_mem)
+        && make_image(VRAM_W * scale, VRAM_H * scale, VK_IMAGE_USAGE_SAMPLED_BIT | transfer, &g.tex, &g.tex_mem)
+        && make_image(VRAM_W, VRAM_H, transfer, &g.stage, &g.stage_mem) && make_view(g.rt, &g.rt_view) && make_view(g.tex, &g.tex_view)
+        && make_buffer((VkDeviceSize)MAX_VERTICES * sizeof(Vertex), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, &g.vbuf, &g.vbuf_mem, &vmap)
+        && make_buffer(STAGE_BYTES, VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, &g.sbuf, &g.sbuf_mem, &smap)
+        && ok(vkCreateSampler(g.dev.device, &sc, NULL, &g.sampler), "vkCreateSampler") && make_pass()
+        && make_shader(prim_vert_spv, sizeof(prim_vert_spv), &g.vs) && make_shader(prim_frag_spv, sizeof(prim_frag_spv), &g.fs)
+        && make_pipeline() && make_commands()) {
+        g.vmap = vmap;
+        g.smap = smap;
+        g.ready = 1;
+        first_layouts();
+        gpu_vk_reset();
+        submit_wait();
+    }
+    if (g.failed || !g.ready) {
+        snprintf(err, err_size, "%s on %s", g.failed ? g.error : "set-up failed", g.dev.props.deviceName);
+        destroy_all();
+        return -1;
+    }
+    return 0;
+}
+
+void gpu_vk_shutdown(void) {
+    if (g.ready) {
+        submit_wait();
+        destroy_all();
+    }
+}
+
+#else /* !MML_VK */
+typedef int gpu_vk_not_built;    /* ISO C wants a declaration in every translation unit */
+#endif
