@@ -54,7 +54,7 @@ FINAL = [
     ("F139", "st03_St03_step_area_2_scene_select", "src/ovl/st03/text.c", "St03_step_area_2_scene_select"),
     ("F194", "st14_Stg_fx_sparks_update", "src/ovl/st0e/text_80109094.c", "Stg_fx_sparks_update"),
     ("F208", "st14_Stg_fx_sparks_update", "src/ovl/st14/stage_objects.c", "Stg_fx_sparks_update"),
-    ("F215", "st17_St17_draw_sphere_quads", "src/ovl/st17/text_8010C36C.c", "St17_draw_sphere_quads"),
+    ("F215", "st17_St17_draw_sphere_quads", "src/ovl/st17/point_actors_shots.c", "St17_draw_sphere_quads"),
     ("F217", "st19_St19_step_aim_release_child", "src/ovl/st19/text.c", "St19_step_aim_release_child"),
     ("F232", "st14_Stg_fx_sparks_update", "src/ovl/st1a/text_80127AE4.c", "Stg_fx_sparks_update"),
     ("F241", "st1d_Stg_spawn_pass_nodes", "src/ovl/st1d/text_801108AC.c", "Stg_spawn_pass_nodes"),

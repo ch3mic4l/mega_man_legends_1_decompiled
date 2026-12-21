@@ -61,7 +61,7 @@ store of zero over a field and what follows it; see "Sites that look dishonest".
 | A1 | st03 | `func_8010BA38` | `text_8010B444.c` | 212 | 4 | MATCH | nothing |
 | A1 | st03 | `func_80105360` | `text_801048E0.c` | 820 | 7 | MATCH | nothing (sub-record pointer, address at +0x36C passed) |
 | A1 | st08 | `func_8010683C` | `text_80102498.c` | 212 | 4 | 2 reloc | nothing |
-| A1 | st17 | `func_801033E4` | `text_80102D3C.c` | 316 | 1 | MATCH | nothing |
+| A1 | st17 | `func_801033E4` | `air_battle_parts.c` | 316 | 1 | MATCH | nothing |
 | A1 | st1a | `func_801074DC` | `text_80105278.c` | 496 | 3 | 5 reloc | nothing (typed `StgGrp328` pointer, address passed) |
 | A1 | st1d | `func_80105724` | `text_801033E4.c` | 496 | 5 | MATCH | nothing (typed `StgGrp328` pointer); file changed on swfix |
 | A2 | st03 | `func_8010D130` | `text_8010CD68.c` | 312 | 4 | MATCH | `Bytes8` / `Quad4` copies only |

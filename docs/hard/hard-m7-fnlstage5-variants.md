@@ -929,7 +929,7 @@ Retain the source position subobject across allocation for the coordinate loads 
 
 ## P135 · St17_cursor_effect_start
 
-Source `src/ovl/st17/text_80109334.c`.
+Source `src/ovl/st17/orbit_actor.c`.
 
 ### P135-cursor-array
 
@@ -938,8 +938,8 @@ Walk the four real output slots through one cursor to target s2 formation and in
 21 lines / 946 score / 264/280 bytes. Private single-function link 21 lines / 946 score / 264/280 bytes.
 
 ```diff
---- src/ovl/st17/text_80109334.c
-+++ src/ovl/st17/text_80109334.c
+--- src/ovl/st17/orbit_actor.c
++++ src/ovl/st17/orbit_actor.c
 @@ -1334 +1334 @@
 -    StgCursorFx *cursor;
 +    u32 *effect_slot;
@@ -953,7 +953,7 @@ Walk the four real output slots through one cursor to target s2 formation and in
 
 ## P137 · Stg_ring_rows_emit_expand
 
-Source `src/ovl/st17/text_8010C36C.c`.
+Source `src/ovl/st17/point_actors_shots.c`.
 
 ### P137-row-cursor
 
@@ -962,8 +962,8 @@ Walk one typed table row per iteration alongside the counter, replacing repeated
 119 lines / 6442 score / 652/668 bytes. Private single-function link 119 lines / 6442 score / 652/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2852 +2852,2 @@
 -    for (i = 0; i < 24; i++) {
 +    StgRingRow *row;
@@ -993,8 +993,8 @@ Use the st0a masked-code family’s halfword phase, local vector and packet-stor
 27 lines / 304 score / 672/668 bytes. Private single-function link 27 lines / 304 score / 672/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2841 +2840,0 @@
 -    u32 *packet;
 @@ -2843,9 +2842,3 @@
@@ -1077,8 +1077,8 @@ Use modulo-word arithmetic for the timer products and subtraction after allocati
 27 lines / 304 score / 672/668 bytes. Private single-function link 27 lines / 304 score / 672/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2841 +2840,0 @@
 -    u32 *packet;
 @@ -2843,9 +2842,3 @@
@@ -1161,8 +1161,8 @@ Use the shared, layout-checked ring kind at the expand width update. Preserve si
 0 lines / 0 score / 668/668 bytes. Private single-function link 0 lines / 0 score / 668/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -6,0 +7 @@
 +#include "ovl/stgring.h"
 @@ -2841,11 +2842,4 @@
@@ -1249,7 +1249,7 @@ Use the shared, layout-checked ring kind at the expand width update. Preserve si
 
 ## P138 · Stg_ring_rows_emit_fade
 
-Source `src/ovl/st17/text_8010C36C.c`.
+Source `src/ovl/st17/point_actors_shots.c`.
 
 ### P138-row-cursor
 
@@ -1258,8 +1258,8 @@ Walk one typed table row per iteration alongside the counter, replacing repeated
 134 lines / 6798 score / 716/764 bytes. Private single-function link 134 lines / 6798 score / 716/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2904,2 +2904,3 @@
 -    for (i = 0; i < 24; i++) {
 -        if ((u32)r->fCC < (u32)(D_8011C138[i].start + 16)) {
@@ -1299,8 +1299,8 @@ Use the st0a masked-code family’s halfword phase, local vector and packet-stor
 10 lines / 50 score / 764/764 bytes. Private single-function link 0 lines / 0 score / 764/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2903,0 +2904 @@
 +
 @@ -2907,2 +2907,0 @@
@@ -1377,8 +1377,8 @@ Use modulo-word arithmetic for the timer products and subtraction after allocati
 10 lines / 50 score / 764/764 bytes. Private single-function link 0 lines / 0 score / 764/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2903,0 +2904 @@
 +
 @@ -2907,2 +2907,0 @@
@@ -1455,8 +1455,8 @@ Use the shared, layout-checked ring kind at the expand width update. Preserve si
 10 lines / 50 score / 764/764 bytes. Private single-function link 0 lines / 0 score / 764/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2903 +2903,2 @@
 -    u8 i;
 +    u8 i; /* The row subscript and loop bound both use the low byte. */
@@ -1531,7 +1531,7 @@ Use the shared, layout-checked ring kind at the expand width update. Preserve si
 
 ## P139 · St17_init_random_drift_motion
 
-Source `src/ovl/st17/text_8010C36C.c`.
+Source `src/ovl/st17/point_actors_shots.c`.
 
 ### P139-unsigned-mode
 
@@ -1540,8 +1540,8 @@ Express the outer zero/one and two mode ranges directly so the single random val
 34 lines / 1275 score / 648/668 bytes. Private single-function link 36 lines / 1285 score / 648/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -3008,3 +3008 @@
 -    switch (rec->f03) {
 -    case 0:
@@ -1563,8 +1563,8 @@ Decode the signed speed increment and distance once in the straight-drift arm. T
 23 lines / 1675 score / 660/668 bytes. Private single-function link 45 lines / 1785 score / 660/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -3010 +3010,3 @@
 -    case 1:
 +    case 1: {
@@ -1591,8 +1591,8 @@ Keep the signed rand result for straight motion and decode its unsigned bit fiel
 36 lines / 975 score / 676/668 bytes. Private single-function link 37 lines / 980 score / 676/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2998 +2998 @@
 -    u32 r; /* Convert bounded masks to s32 when subtracting a signed velocity. */
 +    s32 random_value; u32 r; /* Convert bounded masks to s32 when subtracting a signed velocity. */
@@ -1622,8 +1622,8 @@ Issue the clears and position stores with registered operations on the declared 
 Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and private normal link).
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -3022,2 +3022,2 @@
 -        *((u8 *)rec + 0x96) /* PS1-layout */ = D_8011C210[0];
 -        *((u8 *)rec + 0x97) /* PS1-layout */ = D_8011C211[0];
@@ -1653,7 +1653,7 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 
 ## P140 · St17_draw_sphere_quads
 
-Source `src/ovl/st17/text_8010C36C.c`.
+Source `src/ovl/st17/point_actors_shots.c`.
 
 ### P140-advance-angles
 
@@ -1662,8 +1662,8 @@ Walk the twelve packed angle pairs so the pair base can advance independently of
 72 lines / 3993 score / 464/496 bytes. Private single-function link 72 lines / 3993 score / 464/496 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4174 +4174 @@
 -        a = ang[(i & 0xFF) * 2 + 1] << 7;
 +        a = ang[1] << 7;
@@ -1685,8 +1685,8 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 Original full-unit source: `8c9d5d50d6` (the two ring functions use their promoted definitions).
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4187,2 +4187,2 @@
 -        packet[2] = *(u32 *)&pos.x;     /* PS1-layout: x, y */
 -        packet[4] = *(u32 *)&pos.z;     /* PS1-layout: z, w */
@@ -1705,8 +1705,8 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 Original full-unit source: `8c9d5d50d6` (the two ring functions use their promoted definitions).
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4157 +4157 @@
 -    u8 *ang;
 +    u8 (*ang)[2];
@@ -1728,7 +1728,7 @@ Original full-unit source: `8c9d5d50d6` (the two ring functions use their promot
 
 ## P142 · Stg_spawn_linked_records
 
-Source `src/ovl/st17/text_8011552C.c`.
+Source `src/ovl/st17/air_battle_timeline.c`.
 
 ### P142-owner-byte
 
@@ -1737,8 +1737,8 @@ Capture the owner mode on allocation before writing the child header, avoiding o
 31 lines / 1285 score / 1092/1096 bytes. Private single-function link 31 lines / 1285 score / 1092/1096 bytes.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -386,0 +387 @@
 +        u8 mode = owner->f03;
 @@ -390 +391 @@
@@ -1753,8 +1753,8 @@ Use each new actor’s motion subrecord for both fixed-position initialization a
 50 lines / 1975 score / 1096/1096 bytes. Private single-function link 50 lines / 1975 score / 1096/1096 bytes.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -380,0 +381 @@
 +    StgMove *move;
 @@ -400,6 +401,7 @@
@@ -7155,8 +7155,8 @@ Each hunk below applies independently to the committed promotion, including its 
 64 lines / 2785 score / 652/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2841 +2841 @@
 -    u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 64 lines, size 668 to 652 B, u8 to s32: 64 lines, size 668 to 652 B. */
 +    u32 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 64 lines, size 668 to 652 B, u8 to s32: 64 lines, size 668 to 652 B. */
@@ -7167,8 +7167,8 @@ Each hunk below applies independently to the committed promotion, including its 
 64 lines / 2785 score / 652/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2841 +2841 @@
 -    u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 64 lines, size 668 to 652 B, u8 to s32: 64 lines, size 668 to 652 B. */
 +    s32 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 64 lines, size 668 to 652 B, u8 to s32: 64 lines, size 668 to 652 B. */
@@ -7179,8 +7179,8 @@ Each hunk below applies independently to the committed promotion, including its 
 79 lines / 2411 score / 648/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2846 +2846 @@
 -        s16 phase = r->fCC; /* The saved phase is a signed halfword before and after allocation. */ /* NEEDED (formlint): s16 to s32: 79 lines, size 668 to 648 B. */
 +        s32 phase = r->fCC; /* The saved phase is a signed halfword before and after allocation. */ /* NEEDED (formlint): s16 to s32: 79 lines, size 668 to 648 B. */
@@ -7191,8 +7191,8 @@ Each hunk below applies independently to the committed promotion, including its 
 46 lines / 975 score / 668/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2851 +2851 @@
 -            s16 height; /* NEEDED (formlint): s16 to s32: 46 lines. */
 +            s32 height; /* NEEDED (formlint): s16 to s32: 46 lines. */
@@ -7203,8 +7203,8 @@ Each hunk below applies independently to the committed promotion, including its 
 72 lines / 1455 score / 664/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2852 +2852 @@
 -            s16 radial; /* NEEDED (formlint): s16 to s32: 72 lines, size 668 to 664 B. */
 +            s32 radial; /* NEEDED (formlint): s16 to s32: 72 lines, size 668 to 664 B. */
@@ -7215,8 +7215,8 @@ Each hunk below applies independently to the committed promotion, including its 
 57 lines / 348 score / 668/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2853 +2853 @@
 -            s16 angle; /* NEEDED (formlint): s16 to s32: 57 lines. */
 +            s32 angle; /* NEEDED (formlint): s16 to s32: 57 lines. */
@@ -7227,8 +7227,8 @@ Each hunk below applies independently to the committed promotion, including its 
 4 lines / 115 score / 664/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2872 +2872 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue  ) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
@@ -7239,8 +7239,8 @@ Each hunk below applies independently to the committed promotion, including its 
 13 lines / 760 score / 664/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2872 +2872 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green  ) << 8) | (red & 0xff);
@@ -7251,8 +7251,8 @@ Each hunk below applies independently to the committed promotion, including its 
 11 lines / 745 score / 664/668 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2872 +2872 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red  );
@@ -7263,8 +7263,8 @@ Each hunk below applies independently to the committed promotion, including its 
 85 lines / 3132 score / 748/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2893 +2893 @@
 -    u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
 +    u32 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
@@ -7275,8 +7275,8 @@ Each hunk below applies independently to the committed promotion, including its 
 85 lines / 3132 score / 748/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2893 +2893 @@
 -    u8 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
 +    s32 i; /* The asm masks the row subscript and loop counter with andi 0xff. */ /* NEEDED (formlint): u8 to u32: 85 lines, size 764 to 748 B, u8 to s32: 85 lines, size 764 to 748 B. */
@@ -7287,8 +7287,8 @@ Each hunk below applies independently to the committed promotion, including its 
 45 lines / 533 score / 768/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2899 +2899 @@
 -            s16 height; /* NEEDED (formlint): s16 to s32: 45 lines, size 764 to 768 B. */
 +            s32 height; /* NEEDED (formlint): s16 to s32: 45 lines, size 764 to 768 B. */
@@ -7299,8 +7299,8 @@ Each hunk below applies independently to the committed promotion, including its 
 49 lines / 745 score / 760/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2900 +2900 @@
 -            s16 radial; /* NEEDED (formlint): s16 to s32: 49 lines, size 764 to 760 B. */
 +            s32 radial; /* NEEDED (formlint): s16 to s32: 49 lines, size 764 to 760 B. */
@@ -7311,8 +7311,8 @@ Each hunk below applies independently to the committed promotion, including its 
 34 lines / 565 score / 756/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2901 +2901 @@
 -            s16 angle; /* NEEDED (formlint): s16 to s32: 34 lines, size 764 to 756 B. */
 +            s32 angle; /* NEEDED (formlint): s16 to s32: 34 lines, size 764 to 756 B. */
@@ -7323,8 +7323,8 @@ Each hunk below applies independently to the committed promotion, including its 
 30 lines / 635 score / 760/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2913 +2913 @@
 -                s16 phase = (u32)r->fCC - D_8011C138[i].start; /* NEEDED (formlint): s16 to s32: 30 lines, size 764 to 760 B. */
 +                s32 phase = (u32)r->fCC - D_8011C138[i].start; /* NEEDED (formlint): s16 to s32: 30 lines, size 764 to 760 B. */
@@ -7335,8 +7335,8 @@ Each hunk below applies independently to the committed promotion, including its 
 4 lines / 115 score / 760/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2927 +2927 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue  ) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
@@ -7347,8 +7347,8 @@ Each hunk below applies independently to the committed promotion, including its 
 13 lines / 760 score / 760/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2927 +2927 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green  ) << 8) | (red & 0xff);
@@ -7359,8 +7359,8 @@ Each hunk below applies independently to the committed promotion, including its 
 11 lines / 745 score / 760/764 bytes.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2927 +2927 @@
 -            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red & 0xff);
 +            packet[1] = ((blue & 0xff) << 16) | 0x2e000000 | ((green & 0xff) << 8) | (red  );
@@ -8897,7 +8897,7 @@ Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes defini
 
 ## P139 · St17_init_random_drift_motion
 
-Source `src/ovl/st17/text_8010C36C.c`.
+Source `src/ovl/st17/point_actors_shots.c`.
 
 ### P139-linear-initializer
 
@@ -8912,8 +8912,8 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 Original full-unit source: `8c9d5d50d6` (the two ring functions use their promoted definitions).
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2995,0 +2996,16 @@
 +static inline void set_linear_drift(StgRec *rec, StgSlotAB *slot, u32 r) {
 +    if (rec->f0C == 0) {
@@ -8981,8 +8981,8 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 Original full-unit source: `8c9d5d50d6` (the two ring functions use their promoted definitions).
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2995,0 +2996,33 @@
 +static inline void set_angular_drift(StgRec *rec, StgSlotAB *slot, u32 r) {
 +    switch (rec->f0C) {
@@ -9084,8 +9084,8 @@ Codegen comparison: no codegen change vs BASE (full unit with BASE neighbors and
 Original full-unit source: `8c9d5d50d6` (the two ring functions use their promoted definitions).
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2995,0 +2996,49 @@
 +static inline void set_linear_drift(StgRec *rec, StgSlotAB *slot, u32 r) {
 +    if (rec->f0C == 0) {
@@ -9202,7 +9202,7 @@ Original full-unit source: `8c9d5d50d6` (the two ring functions use their promot
 
 ## P140 · St17_draw_sphere_quads
 
-Source `src/ovl/st17/text_8010C36C.c`.
+Source `src/ovl/st17/point_actors_shots.c`.
 
 ### P140-primitive-colour
 
@@ -9215,8 +9215,8 @@ Full unit with BASE neighbors: 68 lines / 3911 score / 464/496 bytes. With the t
 Original full-unit source: `8c9d5d50d6` (the two ring functions use their promoted definitions).
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4161 +4161 @@
 -    u32 c;
 +    u32 colour_command;
@@ -10325,8 +10325,8 @@ Original full-unit source: `dc8f94a4aa` (P184 uses its promoted ram-bytes defini
 For those six st17 entries, apply this common hunk to a separate copy of the BASE file. Copy the added include and the two updated ring function definitions into the candidate unit. The private single-function comparisons use the ordinary linked neighbors.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -6,0 +7 @@
 +#include "ovl/stgring.h"
 @@ -2841,11 +2842,4 @@

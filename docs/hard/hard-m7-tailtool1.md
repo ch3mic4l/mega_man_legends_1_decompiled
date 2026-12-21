@@ -131,9 +131,9 @@ A positive gain flags a strict improvement. For tied alternatives prefer fewer c
 | st14 | `src/ovl/st14/stage_objects.c` | `Stg_fx_sparks_update` | 864 | Pa/0u | 168 | Pa/0s | 168 | +0 | 904 / 904 |
 | st14 | `src/ovl/st14/stage_objects.c` | `Stg_init_entry_object` | 1084 | Pa/0u | 0 | Pa/0s | 0 | +0 | 1084 / 1084 |
 | st14 | `src/ovl/st14/boss_and_lake_group.c` | `St14_step_walk_and_turn` | 1076 | Pa/0u | 266 | Pa/0s | 266 | +0 | 1076 / 1076 |
-| st17 | `src/ovl/st17/text_80109334.c` | `St17_cursor_effect_start` | 280 | Pa/0u | 19 | Pa/0s | 19 | +0 | 284 / 284 |
-| st17 | `src/ovl/st17/text_8010C36C.c` | `St17_draw_sphere_quads` | 496 | Pa/0u | 122 | Pa/0s | 122 | +0 | 472 / 472 |
-| st17 | `src/ovl/st17/text_8011552C.c` | `Stg_spawn_linked_records` | 1096 | Pa/0u | 197 | Pa/0s | 197 | +0 | 1092 / 1092 |
+| st17 | `src/ovl/st17/orbit_actor.c` | `St17_cursor_effect_start` | 280 | Pa/0u | 19 | Pa/0s | 19 | +0 | 284 / 284 |
+| st17 | `src/ovl/st17/point_actors_shots.c` | `St17_draw_sphere_quads` | 496 | Pa/0u | 122 | Pa/0s | 122 | +0 | 472 / 472 |
+| st17 | `src/ovl/st17/air_battle_timeline.c` | `Stg_spawn_linked_records` | 1096 | Pa/0u | 197 | Pa/0s | 197 | +0 | 1092 / 1092 |
 | st19 | `src/ovl/st19/text.c` | `St19_step_aim_release_child` | 912 | Pa/0u | 222 | Da/0u | 219 | +3 | 888 / 896 |
 | st19 | `src/ovl/st19/text.c` | `St19_step_point_fx_then_flag` | 440 | Pa/0u | 107 | Pa/0s | 107 | +0 | 412 / 412 |
 | st1a | `src/ovl/st1a/text_80103CB8.c` | `Stg_transition_step` | 532 | Pa/0u | 132 | Pa/0s | 132 | +0 | 532 / 532 |
@@ -236,9 +236,9 @@ Each row follows grid order. NxK means K successive scores of N. E marks a compi
 | st14/stage_objects | `Stg_fx_sparks_update` | 168x8 171x8 183x8 170x8 |
 | st14/stage_objects | `Stg_init_entry_object` | 0x2 28x2 0x4 260x2 264x2 260x4 0x2 28x2 0x4 260x2 264x2 260x4 |
 | st14/boss_and_lake_group | `St14_step_walk_and_turn` | 266x8 267x8 270x8 266x8 |
-| st17/text_80109334 | `St17_cursor_effect_start` | 19x2 28x2 19x4 58x2 64x2 58x4 19x2 28x2 19x4 58x2 64x2 58x4 |
-| st17/text_8010C36C | `St17_draw_sphere_quads` | 122x8 124x8 122x8 124x8 |
-| st17/text_8011552C | `Stg_spawn_linked_records` | 197x2 199x2 197x4 273x8 197x2 199x2 197x4 274x8 |
+| st17/orbit_actor | `St17_cursor_effect_start` | 19x2 28x2 19x4 58x2 64x2 58x4 19x2 28x2 19x4 58x2 64x2 58x4 |
+| st17/point_actors_shots | `St17_draw_sphere_quads` | 122x8 124x8 122x8 124x8 |
+| st17/air_battle_timeline | `Stg_spawn_linked_records` | 197x2 199x2 197x4 273x8 197x2 199x2 197x4 274x8 |
 | st19/text | `St19_step_aim_release_child` | 222x16 219x2 220x2 219x4 222x8 |
 | st19/text | `St19_step_point_fx_then_flag` | 107x8 109x8 107x16 |
 | st1a/text_80103CB8 | `Stg_transition_step` | 132x8 133x8 132x8 133x8 |

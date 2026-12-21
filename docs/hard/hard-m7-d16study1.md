@@ -131,7 +131,7 @@ Diffs ran against a stale linked ELF, the tool's "by name" mode, where some func
 | Class | Unit | Function | Size | Sites | Result |
 |---|---|---|---|---|---|
 | A1 | st06/text_8010FF90 | `func_80110AF0` | 180 | 1 | MATCH |
-| A1 | st17/text_80102D3C | `func_80103520` | 404 | 3 | MATCH |
+| A1 | st17/air_battle_parts | `func_80103520` | 404 | 3 | MATCH |
 | A1 | st0e/text_8010148C | `func_80105B60` | 524 | 1 | MATCH |
 | A1 | st1a/text_80127AE4 | `func_801284E0` | 656 | 4 | MATCH |
 | A1 | st0c/text | `func_80102568` | 884 | 1 | MATCH |
@@ -253,7 +253,7 @@ From `tools/devicelint.py --classify --class A1` at `4d11b4619` on branch `decom
 
 **Header work first (one separate commit, `make check` and `make pc-check` green).** The pair macros live in `include/ovl/stgrec.h`, an overlay-record header, and the 25 A1 sites of `src/main/game_80064060.c` (group 1) need them in main. Move `STG_SET_HALF_PAIR` and `STG_SET_BYTE_PAIR` to `include/ps1ops.h`, which main files already include and which holds the other named PS1 operations, and have `include/ovl/stgrec.h` include it. They name no record, so they can move as they are. `STG_SET_SCALEZ_COLOUR` stays in `stgrec.h`, because it names `f15C` and `f15E`. Neither move changes a byte; the header commit proves it.
 
-**By hand.** Two A1 sites have no macro call, because the word's high half is the pad after `m[2][2]`, not an element: `src/ovl/shl_09/text.c` line 333 (`func_800D8F50`) and `src/ovl/st17/text_8010C36C.c` line 2025 (`func_8010F600`). The study rewrote them by hand (`func_8010F600` MATCH, `func_800D8F50` same as baseline). The classifier prints `by hand: ...` for these and writes the macro call for the other 419.
+**By hand.** Two A1 sites have no macro call, because the word's high half is the pad after `m[2][2]`, not an element: `src/ovl/shl_09/text.c` line 333 (`func_800D8F50`) and `src/ovl/st17/point_actors_shots.c` line 2025 (`func_8010F600`). The study rewrote them by hand (`func_8010F600` MATCH, `func_800D8F50` same as baseline). The classifier prints `by hand: ...` for these and writes the macro call for the other 419.
 
 **Groups.** Each file is in exactly one group. Groups 1 to 3 hold only files that no listed branch changes today, so they can start now. Groups 4 and 5 hold all 21 files some branch changes: start them after those branches merge, or re-check the column first. Groups are filled largest file first into the smallest group.
 

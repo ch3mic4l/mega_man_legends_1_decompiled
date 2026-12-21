@@ -8,7 +8,7 @@ normal translation unit (its `#ifdef NON_MATCHING` switched on), linked the over
 MJS jobs: `261214-215232-6a60f8` (trials1: no `expected/` objects in the code snapshot, every row a harness error, rerun as
 trials2), `261214-222021-a56f11` (trials2, 66 forms), `261214-224706-c67da5` (trials3, 11 forms).
 
-## st17 `Stg_spawn_linked_records` (`src/ovl/st17/text_8011552C.c`, 1096 B)
+## st17 `Stg_spawn_linked_records` (`src/ovl/st17/air_battle_timeline.c`, 1096 B)
 
 Earlier logs: `hard-m7-fablepass2.md` (control-flow shapes for the clamp, switch, goto: 23 lines at best), `hard-m7-fablepass11.md`
 (23 -> 17, experiment only), `hard-m7-astramax1.md` (F1 around the y store + the observed kind for `anim_id`: 6 lines, score 420;

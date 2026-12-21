@@ -312,7 +312,7 @@ extern u16 D_800B55F2;
 
 /* Requests stage 0x17 at entry `entry`, placed at the player's saved pose (PL_WORK savedPos x, y, z
  * and savedRot y into D_800C3560, D_800C3562, D_800C3564, D_800C356A): the same code as
- * St17_set_stage17_entry_request_saved_pose_a in text_8011552C.c. The first argument is unused. */
+ * St17_set_stage17_entry_request_saved_pose_a in air_battle_timeline.c. The first argument is unused. */
 void St17_set_stage17_entry_request_saved_pose_b(u8 *unused_0, s32 entry) {
     Stage_request_entry = entry;
     D_800C356C[0] = -1;

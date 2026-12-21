@@ -66,7 +66,7 @@ Historical exact forms remain useful ruling evidence even where a newer compatib
 | F207 | `st14/stage_objects:Stg_init_entry_object` | 1084 | D1 rotation | P5/D1/P13/M31 | Narrow copy, frame/layout dependency and overlapping rotation-only MATRIX output. | [hard-m7-fnlstage11.md:16](hard-m7-fnlstage11.md#L16) |
 | F208 | `st14/stage_objects:Stg_fx_sparks_update` | 864 | D17 | P2/D17 | By-value SVECTOR pads are unwritten; PS1_RESIDUE member writes do not provide a whole dominating set (hand scratchpad cast also refused). | [hard-m7-ovlpromo2.md:88](hard-m7-ovlpromo2.md#L88) |
 | F209 | `st14/interactive_and_patrol_actors:Stg_actor_init` | 300 | M34 | M34 (computed word with literal zero) | Earlier computed-word macro combines real computed fields with a literal zero; newer ordinary aligned aggregates await validation. | [hard-m7-fnlstage8.md:30](hard-m7-fnlstage8.md#L30) |
-| F214 | `st17/text_8010C36C:St17_init_random_drift_motion` | 668 | P13 | P13/P5; P-Q1 signed-copy coverage | Earlier exact signed copy uses hand width-changing stores; newer named-field exact form still needs source-extreme and negative tests. | [hard-m7-fnlstage11.md:77](hard-m7-fnlstage11.md#L77) |
+| F214 | `st17/point_actors_shots:St17_init_random_drift_motion` | 668 | P13 | P13/P5; P-Q1 signed-copy coverage | Earlier exact signed copy uses hand width-changing stores; newer named-field exact form still needs source-extreme and negative tests. | [hard-m7-fnlstage11.md:77](hard-m7-fnlstage11.md#L77) |
 | F218 | `st19/text:St19_step_point_fx_then_flag` | 440 | M34 | M33/M34/M35 | Kind-owned byte selector view hides the high byte of an actual halfword rand store at +0x360. | [hard-m7-fnlstage11.md:81](hard-m7-fnlstage11.md#L81) |
 | F220 | `st1a/text_80103CB8:Stg_transition_step` | 532 | P5 | P5/RB3 | Slot-zero free assumes an authored non-null invariant not established by synthetic samples. | [hard-m7-fnlstage11.md:11](hard-m7-fnlstage11.md#L11) |
 | F221 | `st1a/text_8010C530:Stg_interactive_object_state` | 1080 | M1 | M1/D10; interactive-family devices | Historical MATCHING st00 donor copy, demoted for early read/address and scheduling stores; carried next-state byte also has an explicit refusal. | [hard-m7-devsweep2.md:436](hard-m7-devsweep2.md#L436); [hard-m7-retry1a.md:21](hard-m7-retry1a.md#L21) |
@@ -143,7 +143,7 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 | F220 | `st1a/text_80103CB8:Stg_transition_step` | 0 | 532 | [hard-m7-fnlstage11.md:11](hard-m7-fnlstage11.md#L11) | Ruling hold: P5/RB3; No overlapping live claim found |
 | F142 | `st04/text:St04_step_player_message_scene` | 0 | 548 | [hard-m7-fnlstage6.md:11](hard-m7-fnlstage6.md#L11) | Ruling hold: P5/M11/M34; ftcover3 running (fixture scope) |
 | F244 | `shl_05/text:Shl05_initialize_shot` | 0 | 616 | [hard-m7-fnlstage11.md:12](hard-m7-fnlstage11.md#L12) | Ruling hold: D3/D4/P5; No overlapping live claim found |
-| F214 | `st17/text_8010C36C:St17_init_random_drift_motion` | 0 | 668 | [hard-m7-fnlstage11.md:36](hard-m7-fnlstage11.md#L36) | Validation hold: new ordinary form needs alignment/fixtures or signed extremes; historical refused form is separate; No overlapping live claim found |
+| F214 | `st17/point_actors_shots:St17_init_random_drift_motion` | 0 | 668 | [hard-m7-fnlstage11.md:36](hard-m7-fnlstage11.md#L36) | Validation hold: new ordinary form needs alignment/fixtures or signed extremes; historical refused form is separate; No overlapping live claim found |
 | F073 | `main/game_800485E4:Map_probe_trigger_part` | 0 | 696 | [hard-m7-fnlmain9.md:28](hard-m7-fnlmain9.md#L28) | Ruling hold: RB3/P5; fnlmain9 proposal; No overlapping live claim found |
 | F122 | `main/game_80063BA8:Player_step_request` | 0 | 704 | [hard-m7-fnlmain8.md:17](hard-m7-fnlmain8.md#L17) | Ruling hold: P5 (bound-overrun); fnlmain10 ready (pool reservation) |
 | F245 | `shl_09/text:Shl09_update_attachment_matrix` | 0 | 732 | [hard-m7-fnlstage11.md:13](hard-m7-fnlstage11.md#L13) | Ruling hold: D3/D4/P5; No overlapping live claim found |
@@ -424,10 +424,10 @@ The alias audit added F124/F168/F221 via their historical func_ addresses (stage
 | F210 | `st14/boss_and_lake_group:St14_step_walk_and_turn` | 1076 | S; N | 4 | [hard-m7-fnlstage11.md:19](hard-m7-fnlstage11.md#L19) |
 | F211 | `st14/boss_and_lake_group:St14_spawn_crossing_fx` | 112 | S | 27 | [hard-m7-fnlstage11.md:40](hard-m7-fnlstage11.md#L40) |
 | F212 | `st14/boss_and_lake_group:St14_stop_at_crossing_fx_tail` | 56 | S | 12 | [hard-m7-fnlstage11.md:28](hard-m7-fnlstage11.md#L28) |
-| F213 | `st17/text_80109334:St17_cursor_effect_start` | 280 | S | 9 | [hard-m7-fnlstage11.md:26](hard-m7-fnlstage11.md#L26) |
-| F214 | `st17/text_8010C36C:St17_init_random_drift_motion` | 668 | R; N | 0 | [hard-m7-fnlstage11.md:36](hard-m7-fnlstage11.md#L36) |
-| F215 | `st17/text_8010C36C:St17_draw_sphere_quads` | 496 | S | 41 | [hard-m7-fnlstage11.md:52](hard-m7-fnlstage11.md#L52) |
-| F216 | `st17/text_8011552C:Stg_spawn_linked_records` | 1096 | S | 25 | [hard-m7-fnlstage11.md:38](hard-m7-fnlstage11.md#L38) |
+| F213 | `st17/orbit_actor:St17_cursor_effect_start` | 280 | S | 9 | [hard-m7-fnlstage11.md:26](hard-m7-fnlstage11.md#L26) |
+| F214 | `st17/point_actors_shots:St17_init_random_drift_motion` | 668 | R; N | 0 | [hard-m7-fnlstage11.md:36](hard-m7-fnlstage11.md#L36) |
+| F215 | `st17/point_actors_shots:St17_draw_sphere_quads` | 496 | S | 41 | [hard-m7-fnlstage11.md:52](hard-m7-fnlstage11.md#L52) |
+| F216 | `st17/air_battle_timeline:Stg_spawn_linked_records` | 1096 | S | 25 | [hard-m7-fnlstage11.md:38](hard-m7-fnlstage11.md#L38) |
 | F217 | `st19/text:St19_step_aim_release_child` | 912 | S | 140 | [hard-m7-fnlstage11.md:66](hard-m7-fnlstage11.md#L66) |
 | F218 | `st19/text:St19_step_point_fx_then_flag` | 440 | R; N | 0 | [hard-m7-fnlstage11.md:41](hard-m7-fnlstage11.md#L41) |
 | F219 | `st19/text_8010F628:St19_sparks_step_draw` | 436 | S | 72 | [hard-m7-fnlstage11.md:53](hard-m7-fnlstage11.md#L53) |

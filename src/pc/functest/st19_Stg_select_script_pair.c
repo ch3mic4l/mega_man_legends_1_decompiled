@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets and values read by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `f(i)` pair st19 Stg_select_script_pair (src/ovl/st19/text_801106C4.c) and st17 Stg_select_script_pair (src/ovl/st17/text_8011552C.c; identical asm
+/* Equivalence test of the FUNCTIONAL `f(i)` pair st19 Stg_select_script_pair (src/ovl/st19/text_801106C4.c) and st17 Stg_select_script_pair (src/ovl/st17/air_battle_timeline.c; identical asm
  * but for the addresses: the run_cases below). The asm, with a cursor block G (St19_script_pair_first_value / D_80122B68) and tables T1 (St19_script_pair_first_scripts / St17_script_pair_first_scripts) and T2 (St19_script_pair_second_scripts / St17_script_pair_second_scripts):
  *   bytes G+2, G+1, G+0 = 0; v = the word T1[i] (i shifted left by 2, so signed); bytes G+5, G+4, G+3 = 0; word G+8 = v; word G+0xC = the word T2[i].
  * Expectations: `model()` replays the asm on a copy of ps1ram; the whole image must equal the C's. Model-only controls (each must differ from the asm on at least three

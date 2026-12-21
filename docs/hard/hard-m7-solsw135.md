@@ -16,7 +16,7 @@ matches retain refused forms and are not promotion evidence.
 | Unit | Function | Baseline lines / score | Built / target bytes | Disposition |
 |---|---|---|---|---|
 | st06/text_8010EE38 | `func_8010EF94` | 0 / 0 | 144 / 144 | Fresh miss |
-| st17/text_80101E74 | `func_80102B28` | 0 / 0 | 532 / 532 | Fresh miss |
+| st17/spark_groups | `func_80102B28` | 0 / 0 | 532 / 532 | Fresh miss |
 | st19/text_801141F4 | `func_801141F4` | 0 / 0 | 1140 / 1140 | Untried: existing direct-field miss |
 | st19/text_801141F4 | `func_80114CC0` | 0 / 0 | 236 / 236 | Untried: D7, prior forms exhausted |
 | st19/text_801141F4 | `func_80114DAC` | 0 / 0 | 180 / 180 | Fresh miss; D7 also remains |

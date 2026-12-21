@@ -57,7 +57,7 @@ st13 `text.c` and st1a `text_80113460.c` (cast users) are changed by lane4/farmh
 
 ## Step 3: the st17 retries
 
-Free now: `text_80106B70.c`, `text_8010702C.c`, `text_80109334.c` (st17 `text_8010C36C.c` is still changed by an open branch).
+Free now: `group_06_scripts.c`, `scene_text_groups.c`, `orbit_actor.c` (st17 `point_actors_shots.c` is still changed by an open branch).
 All six FUNCTIONAL bodies already matched; what kept them FUNCTIONAL:
 
 | Function | Result | Why |

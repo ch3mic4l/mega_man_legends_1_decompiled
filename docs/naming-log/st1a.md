@@ -658,15 +658,15 @@ None given: no function, global or field in these files had a role certain enoug
 | --- | --- | --- | --- |
 | `src/ovl/st1a/text_80113460.c` | `func_80117910`, `func_80117930` (new), `func_80117AB4`, `func_80114DD8`, `func_80115A90` (shortened); `func_80113E04`, `func_80114A7C` (unchanged) (all now MATCHING) | `func_80117910` (`rec` to `owner`, `index` to `script`), `func_80117930` (`record` to `owner`, `index` to `script`) | none: the owner's object kind is not known, and the callers sit in another lane's file (`text_80117BCC.c`) |
 | `src/ovl/st1a/text_80107D68.c` | `func_8010C3CC` (shortened); `func_8010C1C8`, `Stg_near_actor_init` (unchanged) (all now MATCHING) | none (`rec`, `record`, `sub`, `actor`) | none: the object kinds are not known |
-| `src/ovl/st17/text_80101E74.c` | `func_80102B28` (shortened; now MATCHING) | `func_80102B28` (`sc` to `scene`, `a` to `anim`) | none: the object kind is not known |
+| `src/ovl/st17/spark_groups.c` | `func_80102B28` (shortened; now MATCHING) | `func_80102B28` (`sc` to `scene`, `a` to `anim`) | none: the object kind is not known |
 
 ## m7-retry26d r1
 
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
-| `func_8010C36C` | `st17/text_8010C36C.c` | shortened | `m` to `rot_matrix`, `v` to `rotated`, `obj` to `linked` | none (object kind unknown); view `St17SceneLink` (file-local) |
-| `func_8010C6DC` | `st17/text_8010C36C.c` | kept | `k` to `level` | none (object kind unknown) |
-| `func_8010C994` | `st17/text_8010C36C.c` | shortened | `h` to `block` | none (object kind unknown) |
+| `func_8010C36C` | `st17/point_actors_shots.c` | shortened | `m` to `rot_matrix`, `v` to `rotated`, `obj` to `linked` | none (object kind unknown); view `St17SceneLink` (file-local) |
+| `func_8010C6DC` | `st17/point_actors_shots.c` | kept | `k` to `level` | none (object kind unknown) |
+| `func_8010C994` | `st17/point_actors_shots.c` | shortened | `h` to `block` | none (object kind unknown) |
 | `func_801115A0` | `st1a/text_8010C530.c` | shortened | none | none (object kind unknown) |
 | `func_80112DF0` | `st1a/text_8010C530.c` | shortened | none | none (object kind unknown) |
 | `func_80111F40` | `st1a/text_8010C530.c` | rewritten (sibling `func_80117910`'s) | `rec` to `owner`, `arg1` to `script` | none (siblings unnamed) |
@@ -786,7 +786,7 @@ two Main Gate press headers now record inherited card provenance.
 ## m7-stgapply3 r1
 
 Ruling 23 (live claims only): the reviewed m7-stgpair* proposals for stage families of 2 or 3 copies. **No rename stands: every `docs/naming.md` row stays `(proposed)`.**
-The pool after the family guard (relocation-masked hash of each full ELF extent against every function above 16 B; 3 families with more members than the proposal names were left out) was 182 families. 123 of them sit in files of lane1's running m7-stgapply1 r1 claim (21:30). Of the other 59: 1 reaches that claim through a caller edit, 3 conflict in branchclash (st03 `text_8010E198.c` with farmhits, st17 `text_80109334.c` with lane4), 4 bring an inherited devicelint or extentlint finding, 15 an inherited formlint finding, and 4 a formlint finding in a caller. The remaining 32 families (82 functions, 12,428 B) were renamed with make check byte-identical per commit, then reverted in this task: the claim rows of lane6's m7-stgapply4 r1 (22:27) and lane4's m7-stgapply2 r1 (22:34), both running, name their files, and both were committed before the first rename (22:53); under the file-level reading of claims then in use, that blocked them. Orchestrator answer 2026-11-23 01:58: a claim row that lists functions by file claims only those functions (section level), with `tools/branchclash.py` as the guard. So a follow-up task may rename any of these 32 families again, every copy in one commit, when no live claim row lists its functions, branchclash is clean against every open lane branch and the range is lint-clean (no need to wait for stgapply2 or stgapply4 to land):
+The pool after the family guard (relocation-masked hash of each full ELF extent against every function above 16 B; 3 families with more members than the proposal names were left out) was 182 families. 123 of them sit in files of lane1's running m7-stgapply1 r1 claim (21:30). Of the other 59: 1 reaches that claim through a caller edit, 3 conflict in branchclash (st03 `text_8010E198.c` with farmhits, st17 `orbit_actor.c` with lane4), 4 bring an inherited devicelint or extentlint finding, 15 an inherited formlint finding, and 4 a formlint finding in a caller. The remaining 32 families (82 functions, 12,428 B) were renamed with make check byte-identical per commit, then reverted in this task: the claim rows of lane6's m7-stgapply4 r1 (22:27) and lane4's m7-stgapply2 r1 (22:34), both running, name their files, and both were committed before the first rename (22:53); under the file-level reading of claims then in use, that blocked them. Orchestrator answer 2026-11-23 01:58: a claim row that lists functions by file claims only those functions (section level), with `tools/branchclash.py` as the guard. So a follow-up task may rename any of these 32 families again, every copy in one commit, when no live claim row lists its functions, branchclash is clean against every open lane branch and the range is lint-clean (no need to wait for stgapply2 or stgapply4 to land):
 - `Stg_hold_marker_init` (688 B x 3; m7-stgpair6 r1): st0c `func_8010B838`, st10 `func_8010DC1C`, st11 `func_80108A08`
 - `Stg_actor_dash_until_blocked` (312 B x 3; m7-stgpair9 r1): st09 `func_8010DFF4`, st14 `func_8010C148`, st1a `func_8010E21C`
 - `Stg_ground_obj_mode2_fire_shot` (260 B x 3; m7-stgpair9 r1): st09 `func_8010EC64`, st13 `func_8010F7B8`, st1a `func_8010EE8C`

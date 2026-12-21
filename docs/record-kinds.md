@@ -176,7 +176,7 @@ is only honest when every handler of that kind uses the bytes that way: read the
   `D_8012D5FC[0]`, the dispatcher `func_80116744`, which reaches the ground-contact step `func_80116C10` through `func_80116874`;
   scratchpad +0x5C selects the pool with 0x5A4-byte slots, which covers the 0x51C-byte layout. `func_80116C10` is FAKEMATCH(D7):
   the tail address is held across two calls.
-- `St17CursorRec` (st17, `src/ovl/st17/text_80109334.c`): `StgPos points[15]` at 0x180 (indices 0..14 from `D_8011BCC8` and
+- `St17CursorRec` (st17, `src/ovl/st17/orbit_actor.c`): `StgPos points[15]` at 0x180 (indices 0..14 from `D_8011BCC8` and
   `D_8011BD50`; the generic layout's `SVECTOR f180[11]` stops at 0x1D8), opaque 0x1F8..0x2C7, the generic 0x2C8..0x4DF, and
   `StgCursorFx cursor` at 0x4E0 (the four effect-record words at 0x504..0x513, which the original itself stores, so the slot holds
   at least 0x514 bytes). `func_8010B7A4` (MATCHING) uses form 2 at each kind access; `func_8010B68C` (FUNCTIONAL) keeps its

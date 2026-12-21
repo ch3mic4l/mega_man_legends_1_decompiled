@@ -119,7 +119,7 @@ Files other branches change (`git diff --name-only master...<branch>`, src only)
 - `st13/objects_and_actors.c`: farmhits, 11 sites
 - `st14/stage_objects.c`: lane4, 9 sites
 - `st14/boss_and_lake_group.c`: lane6, 4 sites
-- `st17/text_8010C36C.c`: farmhits, 5 sites
+- `st17/point_actors_shots.c`: farmhits, 5 sites
 - `st19/text.c`: lane4, 1 sites
 - `st19/text_80107898.c`: swfix, 6 sites
 - `st1a/text_8011C870.c`: swfix, 4 sites

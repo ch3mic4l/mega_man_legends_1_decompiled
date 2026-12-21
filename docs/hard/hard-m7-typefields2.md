@@ -49,8 +49,8 @@ FUNCTIONAL with their fixtures in m7-typefields2fix2.
 | Function | Unit | Bytes | Record and offsets | Hard row | Disposition |
 |---|---|---:|---|---|---|
 | `func_801048FC`, `func_801058E4`, `func_801045F8`, `func_80105DF4` | st0b/text_80101270 | 2076, 1252, 772, 748 | Stage/part record | `remb6:17,31`, `remb4f:31`, `retry23c:21` | Lane3 changed this unit. |
-| `func_80106B70` | st17/text_80106B70 | 804 | Scene control +0x07 | [cgen1g](hard-m7-cgen1g.md) | Inside the live s32 scene state at +0x04. Main's scene-control file is also in lane3/lane6. |
-| `func_8010702C` | st17/text_8010702C | 692 | Stage initializer +0x00 | [retry28b](hard-m7-retry28b.md) | Existing `StgInit.f00`. Lane3 changed this unit. |
+| `func_80106B70` | st17/group_06_scripts | 804 | Scene control +0x07 | [cgen1g](hard-m7-cgen1g.md) | Inside the live s32 scene state at +0x04. Main's scene-control file is also in lane3/lane6. |
+| `func_8010702C` | st17/scene_text_groups | 692 | Stage initializer +0x00 | [retry28b](hard-m7-retry28b.md) | Existing `StgInit.f00`. Lane3 changed this unit. |
 | `Shl05_initialize_shot` | shl_05/text | 616 | Shot record +0xC8..+0xCB | [rul28b](hard-m7-rul28b.md) | Reserved for the lane6 +0xC8 layout work, as recorded in the hard row. |
 | `func_80011DA8` | logo/main_80011A64 | 480 | Scene/fade byte globals, 0x80059C50..0x80059C57 | [retry26f](hard-m7-retry26f.md), [retry33a](hard-m7-retry33a.md) | Two overlapping word stores reach separate globals and unread bytes. A private view would invent a record. |
 | `func_80027BE0` | main/game_800203A8 | 436 | Bias globals 0x80098550/0x80098554 | [retry26a](hard-m7-retry26a.md) | Lane3 changed this unit. The current C has no cast store. |

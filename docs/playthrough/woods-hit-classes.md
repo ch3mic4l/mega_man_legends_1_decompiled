@@ -179,10 +179,10 @@ not evidence of an object available in the Woods arena.
 | `src/ovl/st14/boss_and_lake_group.c` | `func_80110E98` | `rec->f0D \| 0x08000000` |
 | `src/ovl/st14/boss_and_lake_group.c` | `func_801110B0` | `rec->f0D \| 0x08000000` |
 | `src/ovl/st14/boss_and_lake_group.c` | `func_801123AC` | `0x08000020` |
-| `src/ovl/st17/text_8010C36C.c` | `func_80110774` | `*(s8 *)&obj->f0E \| 0x08000000` |
-| `src/ovl/st17/text_8010C36C.c` | `func_80110938` | `*(s8 *)&r->f0E \| 0x08000000` |
-| `src/ovl/st17/text_8010C36C.c` | `func_80110E58` | `D_8011C110[r->f0D] \| 0x49000000` |
-| `src/ovl/st17/text_8010C36C.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
+| `src/ovl/st17/point_actors_shots.c` | `func_80110774` | `*(s8 *)&obj->f0E \| 0x08000000` |
+| `src/ovl/st17/point_actors_shots.c` | `func_80110938` | `*(s8 *)&r->f0E \| 0x08000000` |
+| `src/ovl/st17/point_actors_shots.c` | `func_80110E58` | `D_8011C110[r->f0D] \| 0x49000000` |
+| `src/ovl/st17/point_actors_shots.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
 | `src/ovl/st19/text_80107898.c` | `func_80109BB4` | `*(s8 *)&r->f0E \| 0x08000000` |
 | `src/ovl/st19/text_80107898.c` | `func_80109D78` | `*(s8 *)&rec->f0E \| 0x08000000` |
 | `src/ovl/st19/text_80107898.c` | `func_8010A298` | `D_8011807C[rec->f0D] \| 0x49000000` |

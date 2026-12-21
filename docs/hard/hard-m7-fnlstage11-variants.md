@@ -1223,7 +1223,7 @@ Normal 28/1808, 292/300 B.
  INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", St1a_step_spinning_fade);
 ```
 
-## St17_init_random_drift_motion (st17/text_8010C36C)
+## St17_init_random_drift_motion (st17/point_actors_shots)
 
 ### bounded-ten-bit
 
@@ -1232,8 +1232,8 @@ Measure the separate mode-two random sample with s16 storage and the explicit so
 Normal 6/320, 664/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -1296,8 +1296,8 @@ The common translation modes need only four random bits. Give them a byte local 
 Normal 41/1580, 672/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -1336,8 +1336,8 @@ Name the four-bit displacement inside each mode so the entire random sample stay
 Normal 33/675, 664/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -3000,11 +3000,13 @@
      switch (rec->f03) {
      case 0:
@@ -1371,8 +1371,8 @@ Use the narrowed sample for the common translation modes only. Keep mode two on 
 Normal 4/25, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -1411,8 +1411,8 @@ Retain the untruncated result for mode 0/1. Give mode two its own halfword sampl
 Normal 3/15, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -1475,8 +1475,8 @@ Keep the actual signed return type at the boundary; use its unsigned low bits in
 Normal 0/0, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,8 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -1568,7 +1568,7 @@ Normal 0/0, 668/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### mode-two-shifted-sample
@@ -1578,8 +1578,8 @@ Use a distinct high-bit stream for the vertical velocity and remaining slot disp
 Normal 21/490, 660/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -3014,7 +3014,8 @@
          *((u8 *)rec + 0x96) /* PS1-layout */ = D_8011C210[0];
          *((u8 *)rec + 0x97) /* PS1-layout */ = D_8011C211[0];
@@ -1622,8 +1622,8 @@ Form a positive speed magnitude from the base speed and random jitter before neg
 Normal 17/1445, 660/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -1712,7 +1712,7 @@ Normal 17/1445, 660/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### owned-full-sample
@@ -1722,8 +1722,8 @@ Give the size and motion words declared members adjacent to the existing sprite 
 Normal 86/2107, 684/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2983,10 +2983,22 @@
  #endif
 
@@ -1829,7 +1829,7 @@ Normal 86/2107, 684/668 B.
 +    drift->effect.effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### owned-half-ten-bit
@@ -1839,8 +1839,8 @@ Give the size and motion words declared members adjacent to the existing sprite 
 Normal 83/1897, 684/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2983,10 +2983,22 @@
  #endif
 
@@ -1946,7 +1946,7 @@ Normal 83/1897, 684/668 B.
 +    drift->effect.effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### owned-signed-half
@@ -1956,8 +1956,8 @@ Give the size and motion words declared members adjacent to the existing sprite 
 Normal 83/1607, 688/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2983,10 +2983,22 @@
  #endif
 
@@ -2063,7 +2063,7 @@ Normal 83/1607, 688/668 B.
 +    drift->effect.effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### owned-ten-bit
@@ -2073,8 +2073,8 @@ Give the size and motion words declared members adjacent to the existing sprite 
 Normal 83/1897, 684/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2983,10 +2983,22 @@
  #endif
 
@@ -2180,7 +2180,7 @@ Normal 83/1897, 684/668 B.
 +    drift->effect.effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### signed-half-speed-magnitude
@@ -2190,8 +2190,8 @@ Use a separate s16 speed magnitude at each negative assignment. Test whether the
 Normal 17/1445, 660/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -2286,7 +2286,7 @@ Normal 17/1445, 660/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### signed-half-unsigned-shifts
@@ -2296,8 +2296,8 @@ Keep the actual signed return type at the boundary; use its unsigned low bits in
 Normal 0/0, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -2386,7 +2386,7 @@ Normal 0/0, 668/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### signed-halfword-for-mode-two
@@ -2396,8 +2396,8 @@ The original uses separate full and narrow samples in the two branches. Sign-ext
 Normal 0/0, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -2460,8 +2460,8 @@ Use a signed displacement sample in the common modes and keep the unsigned bits 
 Normal 35/1315, 672/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -2500,8 +2500,8 @@ Read the mode sample as a signed speed in the masked expressions. The PRNG outpu
 Normal 0/0, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -2590,7 +2590,7 @@ Normal 0/0, 668/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### signed-rand-and-mode-bits
@@ -2600,8 +2600,8 @@ Keep the actual signed return type at the boundary; use its unsigned low bits in
 Normal 35/765, 676/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,7 +2987,8 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -2701,7 +2701,7 @@ Normal 35/765, 676/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### signed-rand-and-two-samples
@@ -2711,8 +2711,8 @@ Keep the actual signed return type at the boundary; use its unsigned low bits in
 Normal 27/325, 676/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,8 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -2805,7 +2805,7 @@ Normal 27/325, 676/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### signed-return-unsigned-copy
@@ -2815,8 +2815,8 @@ Separate the signed return or velocity arithmetic from the unsigned bit shifts i
 Normal 38/780, 676/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,7 +2987,8 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -2916,7 +2916,7 @@ Normal 38/780, 676/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### signed-word-magnitude
@@ -2926,8 +2926,8 @@ Use a separate s32 speed magnitude at each negative assignment. Test whether the
 Normal 17/1445, 660/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3022,7 +3022,7 @@ Normal 17/1445, 660/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### split-stores-masked-word
@@ -3032,8 +3032,8 @@ Use named partial-word and constant lane stores at +0x98, +0xBC, +0xC8 and the e
 Normal 3/600, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3122,7 +3122,7 @@ Normal 3/600, 668/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### split-stores-signed-sample
@@ -3132,8 +3132,8 @@ Use named partial-word and constant lane stores at +0x98, +0xBC, +0xC8 and the e
 Normal 0/0, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3222,7 +3222,7 @@ Normal 0/0, 668/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### split-stores-unsigned-sample
@@ -3232,8 +3232,8 @@ Use named partial-word and constant lane stores at +0x98, +0xBC, +0xC8 and the e
 Normal 3/15, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3322,7 +3322,7 @@ Normal 3/15, 668/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### split-stores-word-sample
@@ -3332,8 +3332,8 @@ Use named partial-word and constant lane stores at +0x98, +0xBC, +0xC8 and the e
 Normal 25/610, 664/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3422,7 +3422,7 @@ Normal 25/610, 664/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### subtract-first-jitter
@@ -3432,8 +3432,8 @@ Subtract the signed bounded jitter from zero, then subtract the mode base speed.
 Normal 17/1445, 660/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3522,7 +3522,7 @@ Normal 17/1445, 660/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### unpack-displacement-on-mode
@@ -3532,8 +3532,8 @@ Keep the packed random bits in their actual 16-bit unsigned domain for the commo
 Normal 6/30, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,7 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3552,8 +3552,8 @@ Measure the separate mode-two random sample with u16 storage and the explicit so
 Normal 4/215, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3616,8 +3616,8 @@ Compute negative velocities in unsigned word arithmetic, then assign the result 
 Normal 3/15, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3706,7 +3706,7 @@ Normal 3/15, 668/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### unsigned-word-magnitude
@@ -3716,8 +3716,8 @@ Use a separate u32 speed magnitude at each negative assignment. Test whether the
 Normal 17/1445, 660/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3812,7 +3812,7 @@ Normal 17/1445, 660/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### wide-positive-sample
@@ -3822,8 +3822,8 @@ Measure the separate mode-two random sample with s32 storage and the explicit so
 Normal 3/600, 668/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3886,8 +3886,8 @@ Measure the separate mode-two random sample with s32 storage and the explicit so
 Normal 25/610, 664/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -3950,8 +3950,8 @@ Measure the separate mode-two random sample with u32 storage and the explicit so
 Normal 6/320, 664/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -4014,8 +4014,8 @@ Measure the separate mode-two random sample with u32 storage and the explicit so
 Normal 23/210, 664/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -4078,8 +4078,8 @@ Separate the signed return or velocity arithmetic from the unsigned bit shifts i
 Normal 26/415, 664/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -4168,7 +4168,7 @@ Normal 26/415, 664/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ### word-mode-two-unsigned-shifts
@@ -4178,8 +4178,8 @@ Separate the signed return or velocity arithmetic from the unsigned bit shifts i
 Normal 23/210, 664/668 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2987,6 +2987,7 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
  void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -4268,7 +4268,7 @@ Normal 23/210, 664/668 B.
 +    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
+ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/point_actors_shots", St17_init_random_drift_motion);
 ```
 
 ## Stg_actor_init (st14/interactive_and_patrol_actors)
@@ -5561,7 +5561,7 @@ Normal 17/1810, 320/300 B.
      actor->f09 = 0;
 ```
 
-## Stg_spawn_linked_records (st17/text_8011552C)
+## Stg_spawn_linked_records (st17/air_battle_timeline)
 
 ### declare-both-pool-links
 
@@ -5570,8 +5570,8 @@ Declare separate parent fields for the two pool sizes and measure how the child-
 Normal 25/625, 1092/1096 B.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -375,6 +375,15 @@
   * D_800C1B6C stock raised or reset), then a camera record (owner f03 0) or a pod record with a HUD row (Hud_row_take), each
   * kept in D_80122B4C / D_80122B50. */
@@ -5615,8 +5615,8 @@ Sample the owner variant separately from its child store, near pool_rec->pos.x =
 Normal 25/625, 1092/1096 B.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -375,9 +375,19 @@
   * D_800C1B6C stock raised or reset), then a camera record (owner f03 0) or a pod record with a HUD row (Hud_row_take), each
   * kept in D_80122B4C / D_80122B50. */
@@ -5675,8 +5675,8 @@ Sample the owner variant separately from its child store, near pool_rec->f44 = 0
 Normal 30/1980, 1092/1096 B.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -375,9 +375,19 @@
   * D_800C1B6C stock raised or reset), then a camera record (owner f03 0) or a pod record with a HUD row (Hud_row_take), each
   * kept in D_80122B4C / D_80122B50. */
@@ -5741,8 +5741,8 @@ Sample the owner variant separately from its child store, near pool_rec->f00 = 1
 Normal 31/1285, 1092/1096 B.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -375,19 +375,30 @@
   * D_800C1B6C stock raised or reset), then a camera record (owner f03 0) or a pod record with a HUD row (Hud_row_take), each
   * kept in D_80122B4C / D_80122B50. */
@@ -5802,8 +5802,8 @@ Test the two header enables sharing a read, or capture the owner byte after init
 Normal 32/1630, 1092/1096 B.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -375,6 +375,15 @@
   * D_800C1B6C stock raised or reset), then a camera record (owner f03 0) or a pod record with a HUD row (Hud_row_take), each
   * kept in D_80122B4C / D_80122B50. */
@@ -5859,8 +5859,8 @@ Test the two header enables sharing a read, or capture the owner byte after init
 Normal 27/930, 1096/1096 B.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -375,6 +375,15 @@
   * D_800C1B6C stock raised or reset), then a camera record (owner f03 0) or a pod record with a HUD row (Hud_row_take), each
   * kept in D_80122B4C / D_80122B50. */
@@ -9827,7 +9827,7 @@ Normal 58/3753, 532/536 B.
  }
 ```
 
-## St17_draw_sphere_quads (st17/text_8010C36C)
+## St17_draw_sphere_quads (st17/point_actors_shots)
 
 ### angle-pair-cursor-and-red
 
@@ -9836,8 +9836,8 @@ Use the current pair as an induction pointer. The elevation is consumed before t
 Normal 71/4392, 456/496 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4151,6 +4151,7 @@
      StgPos pos;
      u32 i;
@@ -9894,8 +9894,8 @@ Separate signed size and scene-dependent primitive depth. Retain the call-visibl
 Normal 41/2315, 480/496 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4151,7 +4151,8 @@
      StgPos pos;
      u32 i;
@@ -9949,8 +9949,8 @@ Keep the high shade lane across trig calls. Read the assembled coordinate pairs 
 Normal 65/4189, 464/496 B.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4151,6 +4151,7 @@
      StgPos pos;
      u32 i;

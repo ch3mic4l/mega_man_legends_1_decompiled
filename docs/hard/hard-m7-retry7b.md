@@ -24,7 +24,7 @@ The st11 assembly-derived fixture is retained, with a third matrix-output vector
 | st0c | func_8010A5E0 | Existing MATCHING, foreign lane6 text_80109B1C.c, untouched |
 | st10 | func_8010AF9C | Existing MATCHING; same defined arithmetic ported and named Stg_shot_init, bytes retained |
 | st11 | func_801076F8 | Free: promoted and named Stg_shot_init |
-| st17 | func_801128C4 | Became foreign lane3 text_8010C36C.c at the first pre-commit ownership refresh; scratch port restored, no retained edits |
+| st17 | func_801128C4 | Became foreign lane3 point_actors_shots.c at the first pre-commit ownership refresh; scratch port restored, no retained edits |
 
 Ownership is re-read from `master...decomp`, `master...lane3`, `master...lane6`, `master...farmhits`, and `master...swfix` before every commit. The initial st17 port passed byte identity but is not part of this range. The four remaining free copies (two promotions and two existing matches) are the complete retained port.
 

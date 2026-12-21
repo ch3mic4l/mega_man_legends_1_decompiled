@@ -30,7 +30,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F195 | `st10/npcs_and_shooters:Stg_track_player_pitch` | 456 | 261203-154600-46ac5c | 60 | remains FUNCTIONAL |
 | F224 | `st1a/text_80117BCC:St1a_choose_next_state` | 480 | 261203-154755-d00580 | 120 | remains FUNCTIONAL |
 | F046 | `main/game_800203A8:Mesh_draw_gouraud_quads` | 484 | 261203-154805-c59c35 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
-| F215 | `st17/text_8010C36C:St17_draw_sphere_quads` | 496 | 261203-155002-8a93c5 | 1832 | remains FUNCTIONAL |
+| F215 | `st17/point_actors_shots:St17_draw_sphere_quads` | 496 | 261203-155002-8a93c5 | 1832 | remains FUNCTIONAL |
 | F094 | `main/game_800485E4:Hud_draw_weapon_gauge` | 520 | 261203-155151-81a2a9 | 800 | remains FUNCTIONAL |
 | F234 | `st1a/text_80127AE4:Stg_place_owner_orbit_sprite` | 536 | 261203-132052-e79861 | 2636 | remains FUNCTIONAL |
 | F133 | `st00/text_80118B1C:St00_palette_anim_step` | 540 | 261203-132103-72aa26 | 296 | remains FUNCTIONAL |
@@ -72,7 +72,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F210 | `st14/boss_and_lake_group:St14_step_walk_and_turn` | 1076 | 261203-151957-49cdc9 | 0 | remains FUNCTIONAL; refused private prototype [M11]/[P5] |
 | F047 | `main/game_800203A8:Model_draw_block_bounded` | 1088 | 261203-152018-a93c57 | unavailable | remains FUNCTIONAL; unavailable score (lost or empty search) |
 | F111 | `main/game_8002D004:func_8002EA50` | 1088 | 261203-160315-335dec | 1203 | remains FUNCTIONAL |
-| F216 | `st17/text_8011552C:Stg_spawn_linked_records` | 1096 | 261203-161644-9898a6 | 226 | remains FUNCTIONAL |
+| F216 | `st17/air_battle_timeline:Stg_spawn_linked_records` | 1096 | 261203-161644-9898a6 | 226 | remains FUNCTIONAL |
 | F071 | `main/game_800485E4:Map_wall_probe` | 1112 | 261203-161837-15a81f | 1170 | remains FUNCTIONAL |
 | F076 | `main/game_800485E4:Map_edge_move` | 1136 | 261203-161848-20ce06 | 491 | remains FUNCTIONAL |
 | F082 | `main/game_800485E4:Map_trigger_lookup` | 1140 | 261203-162737-ab2c3f | 620 | remains FUNCTIONAL |

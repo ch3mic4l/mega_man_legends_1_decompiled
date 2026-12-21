@@ -122,7 +122,7 @@ per row for measurement/history screening, separate from the fresh work above.
 | func_80105DA0 / st12/walker_route_actor | 50 / 1073 | 440 / 472 | Untried: zero-turn arithmetic stays a device, outside the reused-mask exception; stagefam5/retry10b, prior solsw53/54. |
 | func_80106F28 / st12/walker_route_actor | 44 / 1952 | 436 / 424 | Untried: typed route/narrow heading and reload forms already tried; stagefam5/retry7b. Latest family retry solsw54 did not close register/frame/store differences. |
 | func_80103498 / st04/text | 38 / 704 | 540 / 552 | Untried: wait-table address across opaque calls still D7/F354; 11-03 permits loads only. Prior solsw54, stagerule1 and retry7c. |
-| func_8010787C / st17/text_8010702C | 0 / 0 | 116 / 116 | Untried: +0x4E0 pointer across calls for one final pass; D7 unchanged, prior solsw49/54 and functd7. |
+| func_8010787C / st17/scene_text_groups | 0 / 0 | 116 / 116 | Untried: +0x4E0 pointer across calls for one final pass; D7 unchanged, prior solsw49/54 and functd7. |
 
 ## Families outside this pool
 

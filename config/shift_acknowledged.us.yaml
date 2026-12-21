@@ -196,11 +196,11 @@ units:
     src/ovl/st16/text.c.o: {abs-sym.bss: 2}
   st17:
     asm/us/ovl/st17/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 6}
+    src/ovl/st17/air_battle_timeline.c.o: {abs-sym.bss: 120}
+    src/ovl/st17/flyby_actors.c.o: {abs-sym.bss: 2}
+    src/ovl/st17/point_actors_shots.c.o: {abs-sym.bss: 34}
     src/ovl/st17/text.c.o: {abs-sym.bss: 2}
-    src/ovl/st17/text_80101130.c.o: {abs-sym.bss: 2}
-    src/ovl/st17/text_8010C36C.c.o: {abs-sym.bss: 34}
-    src/ovl/st17/text_8011552C.c.o: {abs-sym.bss: 120}
-    src/ovl/st17/text_80119474.c.o: {abs-sym.bss: 26}
+    src/ovl/st17/timeline_and_tint_scenes.c.o: {abs-sym.bss: 26}
   st18:
     asm/us/ovl/st18/data/data.data.s.o: {word.text: 3}
     src/ovl/st18/text.c.o: {abs-sym.bss: 4}

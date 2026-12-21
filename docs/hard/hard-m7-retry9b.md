@@ -30,7 +30,7 @@ decomp, lane3, lane4, lane6, farmhits) before each commit.
 | st1e | `func_80100D84` | write-only frame-pad local `StgPos pos` (D5); without it 204 / 220 B (sw29, stageasm53) |
 | st15 | `func_801003A0` | file busy (`st15/epilogue.c`) |
 | st1a | `func_8011BC80` | file busy (`text_80117BCC.c`) |
-| st17 | `func_80118578`, `func_80113234`, `func_801136C4` | files busy (`text_8011552C.c`, `text_8010C36C.c` changed by another lane); `func_80113234` / `func_801136C4` are already MATCHING (stagesingle3) |
+| st17 | `func_80118578`, `func_80113234`, `func_801136C4` | files busy (`air_battle_timeline.c`, `point_actors_shots.c` changed by another lane); `func_80113234` / `func_801136C4` are already MATCHING (stagesingle3) |
 
 The retry9a leftovers that `docs/hard/hard-m7-retry9a.md` logs with a recorded device (D7 pointer locals, frame-shaping arrays,
 the empty `do {} while` of st1a `func_801066A0`, the overlapping-store st06 functions) were not retried: no 11-01..03 ruling

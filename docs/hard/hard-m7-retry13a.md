@@ -17,7 +17,7 @@ No by-name verdict is used.
 
 | Unit | Function | Lines / score | Bytes | Result and why no new form was tried |
 |---|---|---|---|---|
-| st17/text_8010702C | `func_8010787C` | 0 / 0 | 116 / 116 | Unchanged FUNCTIONAL. The target forms +0x4E0 in the dispatcher call's delay slot and passes it once after the calls. This is address arithmetic, not the November 3 early-load exception; D7 remains refused. Final-use address was already tried (108 B). |
+| st17/scene_text_groups | `func_8010787C` | 0 / 0 | 116 / 116 | Unchanged FUNCTIONAL. The target forms +0x4E0 in the dispatcher call's delay slot and passes it once after the calls. This is address arithmetic, not the November 3 early-load exception; D7 remains refused. Final-use address was already tried (108 B). |
 | st1d/text_8010F180 | `Stg_actor_reaction_begin_alt` | 0 / 0 | 180 / 180 | Unchanged FUNCTIONAL. The +0x348 pointer survives animation for one +0x3F store. The three tint bytes do not supply a second reaction-tail use. Arm duplication is already present; solsw16's rerouted heading/hold accesses were rejected, so no replay. |
 | st19/text_80112D00 | `func_80113048` | 1 / 5 | 236 / 236 | Unchanged FUNCTIONAL. The one scratch difference is the section-relative helper call after other NON_MATCHING definitions change the unit layout. Even an exact linked result would retain the one-use +0x4E0 address across calls. The multi-use motion view and late argument were already measured. |
 | st19/text_80112D00 | `func_80113460` | 12 / 539 | 120 / 132 | Unchanged FUNCTIONAL. The current final-use typed address already removes D7. Restoring the target's early saved +0x4E0 pointer gives only one argument pass and is still refused. Switch/condition forms were already tried. |

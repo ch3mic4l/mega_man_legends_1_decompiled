@@ -8,7 +8,7 @@ The order weighs the size of the experiment, the evidence for a particular compi
 
 | Rank | Row and function | File | Fit | Eligibility | Lever to test |
 |---|---|---|---|---|---|
-| 1 | F215 · B7 · `St17_draw_sphere_quads` | `src/ovl/st17/text_8010C36C.c` | Astra medium | Free | Give the command and middle colour byte their own short lifetime after allocation. |
+| 1 | F215 · B7 · `St17_draw_sphere_quads` | `src/ovl/st17/point_actors_shots.c` | Astra medium | Free | Give the command and middle colour byte their own short lifetime after allocation. |
 | 2 | F086 · B5 · `Moji_cmd_B8_answer_list_build` | `src/main/game_800485E4.c` | Astra max | Free, body only | Join at the first byte clear, leaving the two word assignments in each success path. |
 | 3 | F241 · `Stg_spawn_pass_nodes` | `src/ovl/st1d/text_801108AC.c` | Opus | Free, body only | Move the enclosing column advance to the point just after the cell read. |
 | 4 | F075 · `Map_part_collide` | `src/main/game_800485E4.c` | Opus | Free, serialize with F086 | Narrow just the longer-lived diagonal edge input in one case pair and inspect spills. |

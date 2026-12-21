@@ -31,19 +31,19 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `func_80102C7C` | st13/text | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore2: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_801107AC` | st14/boss_and_lake_group | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_80110214` | st05/text_80110214 | D2 | c | `sub++; sub--;` (the permuter's own no-op pair); the plain form scores 835, the farm permuter's best is 10 (not a match) |
-| `func_8010B7A4` | st17/text_80109334 | D2 | c | `slot++; slot--;`; the plain form scores 225, the farm permuter's best is 80 (not a match) |
+| `func_8010B7A4` | st17/orbit_actor | D2 | c | `slot++; slot--;`; the plain form scores 225, the farm permuter's best is 80 (not a match) |
 | `func_8011CF8C` | st05/text_8011A194 | D4 | a | the constant inline, matches |
 | `func_80107C14` | st0a/text_801077D4 | D4 | a | the constant inline, matches |
 | `func_80108FE0` | st0a/text_80108794 | D4 | a | the constant inline, matches |
 | `func_8010A95C` | st0b/text_8010A110 | D4 | a | the constant inline, matches |
 | `func_80109114` | st0d/text_80104C9C | D4 | a | the constant inline, matches |
-| `func_801026C0` | st17/text_80101E74 | D4 | a | the constant inline, matches |
+| `func_801026C0` | st17/spark_groups | D4 | a | the constant inline, matches |
 | `func_8011119C` | st19/text_801106C4 | D4 | a | the constant inline, matches |
 | `func_80100B84` | st1b/text | D4 | a | the constant inline, matches |
 | `func_80108C88` | st0a/text_80108794 | D4 | a | `fC - (8 + (r & 7))` with no constant local (plain `fC - 8 - (r & 7)` was 16 lines off, the grouped sum matches) |
 | `func_8010A604` | st0b/text_8010A110 | D4 | a | `fC - (8 + (r & 7))` with no constant local (plain `fC - 8 - (r & 7)` was 16 lines off, the grouped sum matches) |
 | `func_80108DBC` | st0d/text_80104C9C | D4 | a | `fC - (8 + (r & 7))` with no constant local (plain `fC - 8 - (r & 7)` was 16 lines off, the grouped sum matches) |
-| `func_80102368` | st17/text_80101E74 | D4 | a | `fC - (8 + (r & 7))` with no constant local (plain `fC - 8 - (r & 7)` was 16 lines off, the grouped sum matches) |
+| `func_80102368` | st17/spark_groups | D4 | a | `fC - (8 + (r & 7))` with no constant local (plain `fC - 8 - (r & 7)` was 16 lines off, the grouped sum matches) |
 | `func_8011277C` | st1a/text_8010C530 | D4 | b | plain was 4 lines off; the permuter's hit is the two stores in ascending offset order (f158 then the word at +0x15C), no local |
 | `Logo_movie_upload` | logo/main | D4 | c | plain form 2 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
 | `func_800131FC` | main/game | D4 | c | plain form 21 lines off; the farm permuter's score-0 form is the same device (a `new_var` holding the constant) |
@@ -78,7 +78,7 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `func_80104E94` | st19/text | D8 | c | bytes of StgSub's halfwords (flags, f4, f6 high bytes): splitting the halfwords into byte fields is struct work for another commit |
 | `Moji_work_reset` | main/game_800485E4 | D8 (file) | a | MojiSlot idx / w48 instead of the SlotHalf and SlotWord extern views; matches |
 | `func_80105898` | st14/stage_objects | D8 (file) | a | one `Stg5A64Row` for D_80115A64 (val, h2, h4) instead of the Stg5A64Col views; matches |
-| `func_8010C994, func_8010E514` | st17/text_8010C36C | D8 (file) | a | D_8011BE40[i].y/.z/.w of StgOfs instead of the D_8011BE42/44/46 views; matches |
+| `func_8010C994, func_8010E514` | st17/point_actors_shots | D8 (file) | a | D_8011BE40[i].y/.z/.w of StgOfs instead of the D_8011BE42/44/46 views; matches |
 | `func_801DB43C` | support/text | D8 (file) | a | SupFlagRec.other of D_801DBE90 instead of D_801DBE94; matches |
 
 ## Findings of the permuter runs

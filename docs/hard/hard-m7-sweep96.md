@@ -4,7 +4,7 @@ Range base: `df931f45b` (the commit at the start). Candidates: overlay `INCLUDE_
 no copy in another overlay. Only seven functions fell in the range: four became MATCHING (func_80102FD8, func_80104180, func_801043B8, func_80107DD4; func_80102FD8 went back to assembly in r3, see its row below), three are logged here. Scores are
 `tools/diff.py` figures (lower is closer); permuter scores are the permuter's own scale.
 
-### func_80114060 (`src/ovl/st17/text_8010C36C.c`, 496 B)
+### func_80114060 (`src/ovl/st17/point_actors_shots.c`, 496 B)
 Plain C builds to 480 B against 496 B, 55 differing lines; the 0x48 frame matches. The original keeps a live zero register (`s7 = 0`) that it ORs into packet words 3 and 5, spills the angle pointer at
 0x18($sp) and stores the packet words in another order; only a local parked with the constant 0 would give that register, a scheduling device, and `pos.w` is read uninitialised (UB), so no
 MATCHING form. The farm permuter (10 min, 8 cores) ended at best score 2125 with no match. The function stays assembly.

@@ -169,9 +169,9 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st14/stage_objects.c` | 1 | farmhits |
 | `st14/boss_and_lake_group.c` | 4 | lane3, lane4 |
 | `st16/flight_actors_fx.c` | 3 | farmhits |
-| `st17/text_801039E0.c` | 2 | decomp |
-| `st17/text_80105A0C.c` | 1 | decomp |
-| `st17/text_8010C36C.c` | 8 | swfix |
+| `st17/part_motion_particles.c` | 2 | decomp |
+| `st17/glow_sparks.c` | 1 | decomp |
+| `st17/point_actors_shots.c` | 8 | swfix |
 | `st19/text.c` | 4 | decomp |
 | `st19/text_80107898.c` | 9 | decomp |
 | `st19/text_8010B7F4.c` | 5 | decomp |

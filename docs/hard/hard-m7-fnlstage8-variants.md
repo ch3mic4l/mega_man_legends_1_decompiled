@@ -5046,7 +5046,7 @@ Patch from keypair.
              rec->f56 = (s32)((u32)terms.start + terms.end) / group->fA;
 ```
 
-## st17/text_8010C36C / St17_draw_sphere_quads
+## st17/point_actors_shots / St17_draw_sphere_quads
 
 ### capture-coordinates
 
@@ -5055,8 +5055,8 @@ The target keeps the red shift in s8 and texture V in s7 from 0x7d34. Compare se
 Patch from working source.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4161,2 +4161,4 @@
      u32 c;
 +    u32 red;
@@ -5097,8 +5097,8 @@ The target keeps the red shift in s8 and texture V in s7 from 0x7d34. Compare se
 Patch from capture-coordinates.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4167,3 +4167,3 @@
      u32 a;
 -    u32 b, xy, zw;
@@ -5125,8 +5125,8 @@ The target keeps the red shift in s8 and texture V in s7 from 0x7d34. Compare se
 Patch from captured-red-product.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4185,4 +4185,4 @@
          packet[1] = red | ((c << 8) | 0x2E000000u) | c;
 -        packet[3] = texture_v | 0x3D480040;
@@ -5143,8 +5143,8 @@ The target keeps the red shift in s8 and texture V in s7 from 0x7d34. Compare se
 Patch from grouped-uv-components.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4156,3 +4156,4 @@
  void St17_draw_sphere_quads(StgFx *fx, s32 a1, s32 a2) {
 -    u8 *ang;
@@ -5181,8 +5181,8 @@ The target keeps the red shift in s8 and texture V in s7 from 0x7d34. Compare se
 Patch from paired-angle-record.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4156,4 +4156,3 @@
  void St17_draw_sphere_quads(StgFx *fx, s32 a1, s32 a2) {
 -    typedef struct { u8 azimuth, elevation; } AnglePair;
@@ -5214,7 +5214,7 @@ Patch from paired-angle-record.
          pos.x = fx->f1C + (rcos(b) * h >> 12);
 ```
 
-## st17/text_8010C36C / St17_init_random_drift_motion
+## st17/point_actors_shots / St17_init_random_drift_motion
 
 ### sample-r-rec-slot
 
@@ -5223,8 +5223,8 @@ Pass the random sample into a single inline dispatcher together with the record 
 Patch from working source.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2995,14 +2995,3 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
 -void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -5268,8 +5268,8 @@ Pass the random sample into a single inline dispatcher together with the record 
 Patch from sample-r-rec-slot.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2995,3 +2995,3 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
 -static inline void St17_initialize_sampled_mode(u32 r, StgRec * rec, StgSlotAB * slot) {
@@ -5289,8 +5289,8 @@ Pass the random sample into a single inline dispatcher together with the record 
 Patch from sample-rec-r-slot.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2995,3 +2995,3 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
 -static inline void St17_initialize_sampled_mode(StgRec * rec, u32 r, StgSlotAB * slot) {
@@ -5303,7 +5303,7 @@ Patch from sample-rec-r-slot.
      slot->fC = (s8)rec->f0F + rec->f0D * 2;
 ```
 
-## st17/text_8011552C / Stg_spawn_linked_records
+## st17/air_battle_timeline / Stg_spawn_linked_records
 
 ### sample-child-position
 
@@ -5312,8 +5312,8 @@ Separate the common +ad marker from mode-specific child header stores at +880, a
 Patch from working source.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -379,2 +379,3 @@
      StgRec *pool_rec;
 +    s32 x, z, y;
@@ -5339,8 +5339,8 @@ Separate the common +ad marker from mode-specific child header stores at +880, a
 Patch from sample-child-position.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -379,2 +379,4 @@
      StgRec *pool_rec;
 +    u8 mode;
@@ -5376,8 +5376,8 @@ Separate the common +ad marker from mode-specific child header stores at +880, a
 Patch from sample-child-shared-header.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -381,3 +381,2 @@
      u8 script;
 -    s32 x, z, y;
@@ -5403,8 +5403,8 @@ Separate the common +ad marker from mode-specific child header stores at +880, a
 Patch from working source.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -409,3 +409,2 @@
              pool_rec->fAC = 0;
 -            pool_rec->fAD = 0xFF;

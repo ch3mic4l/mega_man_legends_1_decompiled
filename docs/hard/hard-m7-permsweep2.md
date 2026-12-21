@@ -59,7 +59,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F220 | st1a/text_80103CB8:Stg_transition_step | 532 | P5/RB3 |  |  |  | Excluded |
 | F142 | st04/text:St04_step_player_message_scene | 548 | P5/M11/M34 |  |  |  | Excluded |
 | F244 | shl_05/text:Shl05_initialize_shot | 616 | D3/D4/P5 |  |  |  | Excluded |
-| F214 | st17/text_8010C36C:St17_init_random_drift_motion | 668 | P13/P5; P-Q1 signed-copy coverage |  |  |  | Excluded |
+| F214 | st17/point_actors_shots:St17_init_random_drift_motion | 668 | P13/P5; P-Q1 signed-copy coverage |  |  |  | Excluded |
 | F073 | main/game_800485E4:Map_probe_trigger_part | 696 | RB3/P5; fnlmain9 proposal |  |  |  | Excluded |
 | F122 | main/game_80063BA8:Player_step_request | 704 | P5 (bound-overrun) |  |  |  | Excluded |
 | F245 | shl_09/text:Shl09_update_attachment_matrix | 732 | D3/D4/P5 |  |  |  | Excluded |
@@ -108,7 +108,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F230 | st1a/text_8011C870:Stg_colour_fade_step_alt | 436 | permhits1 decision |  |  |  | Excluded |
 | F058 | main/game_80037534:Camera_scene_reset | 588 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F003 | main/game:Boot_start_title_task | 64 | D1 (compiler gate) |  |  |  | Excluded |
-| F213 | st17/text_80109334:St17_cursor_effect_start | 280 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F213 | st17/orbit_actor:St17_cursor_effect_start | 280 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F161 | st07/text:Stg_entry_setup | 348 | P5 (bound-overrun) |  |  |  | Excluded |
 | F134 | st02/text:Stg_scene_phase_step | 360 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F001 | logo/main_80011A64:Logo_fade_setup | 480 | M34/M27/P5 |  |  |  | Excluded |
@@ -143,7 +143,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F203 | st13/objects_and_actors:Stg_actor_variant_step | 2324 | dualentry2 file reservation |  |  |  | Excluded |
 | F224 | st1a/text_80117BCC:St1a_choose_next_state | 480 | hard-m7-fnlstage11-variants.md ### hold-filtered-weight (24 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F064 | main/game_80043F34:StgFx_spray | 764 | hard-m7-fnlmain7-variants.md ### count-row-odds (4 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F216 | st17/text_8011552C:Stg_spawn_linked_records | 1096 | hard-m7-fnlstage8-variants.md ### sample-child-position (25 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
+| F216 | st17/air_battle_timeline:Stg_spawn_linked_records | 1096 | hard-m7-fnlstage8-variants.md ### sample-child-position (25 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F094 | main/game_800485E4:Hud_draw_weapon_gauge | 520 | hard-m7-fnlmain11-variants.md ### pass9-scoped-inner-x-copy (26 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F133 | st00/text_80118B1C:St00_palette_anim_step | 540 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F211 | st14/boss_and_lake_group:St14_spawn_crossing_fx | 112 | dualentry2 file reservation |  |  |  | Excluded |
@@ -160,7 +160,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F020 | main/game_80017618:Sound_init | 436 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F125 | st00/text_8010A9C8:Stg_step_sequences_ab | 360 | hard-m7-opuspass4-variants.md ### F125 retained best (12 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F082 | main/game_800485E4:Map_trigger_lookup | 1140 | hard-m7-opuspass4-variants.md ### F082 retained best (34 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F215 | st17/text_8010C36C:St17_draw_sphere_quads | 496 | hard-m7-fnlstage11-variants.md ### signed-radius-and-mode-depth (41 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
+| F215 | st17/point_actors_shots:St17_draw_sphere_quads | 496 | hard-m7-fnlstage11-variants.md ### signed-radius-and-mode-depth (41 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F124 | st00/text_80106B10:Stg_interactive_object_state | 1080 | fp5fam1 under review |  |  |  | Excluded |
 | F221 | st1a/text_8010C530:Stg_interactive_object_state | 1080 | fp5fam1 under review |  |  |  | Excluded |
 | F242 | st1d/text_80113238:Stg_interactive_object_state | 1080 | fp5fam1 under review |  |  |  | Excluded |

@@ -498,9 +498,9 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
                                           ["c6ad8c3266a6", "9fe781ec02fc", "d738d6f69014", "2f9d11ac8e45"]),
         "St0b_variant_script_actor_update": ("fm-st0b-variant", "src/ovl/st0b/text_80101270.c", "77c1c1b58316",
                                              ["c6ad8c3266a6", "9fe781ec02fc", "d738d6f69014", "2f9d11ac8e45"]),
-        "St17_timed_paired_script_actor_update": ("fm-st17-timedpair", "src/ovl/st17/text_8010702C.c", "77c1c1b58316",
+        "St17_timed_paired_script_actor_update": ("fm-st17-timedpair", "src/ovl/st17/scene_text_groups.c", "77c1c1b58316",
                                                   ["fa44f5d8f076", "2f9d11ac8e45", "47b7c783a64b", "b9df3235002f"]),
-        "St17_group_0B_actor_update": ("fm-st17-group0b", "src/ovl/st17/text_80109334.c", "77c1c1b58316",
+        "St17_group_0B_actor_update": ("fm-st17-group0b", "src/ovl/st17/orbit_actor.c", "77c1c1b58316",
                                        ["2f9d11ac8e45", "05d2b5c45efc"]),
     }
     fam = [e for e in entries if e["tool"] == "fakematch" and e["function"] in fam253]

@@ -22,9 +22,9 @@ The split is no longer a blocker for any of them: once the other devices have a 
 
 ## Skipped (not this lane's files)
 
-- st17 (all of `src/ovl/st17/` is another lane's): `func_80106B70` (`text_80106B70.c`); `func_8010702C`,
-  `func_80107C38`, `func_80108040`, `func_80108B28` (`text_8010702C.c`, also changed by an open branch);
-  `func_80109334` (`text_80109334.c`, also changed by an open branch).
+- st17 (all of `src/ovl/st17/` is another lane's): `func_80106B70` (`group_06_scripts.c`); `func_8010702C`,
+  `func_80107C38`, `func_80108040`, `func_80108B28` (`scene_text_groups.c`, also changed by an open branch);
+  `func_80109334` (`orbit_actor.c`, also changed by an open branch).
 - st1a `text_80113460.c` (changed by an open branch): `func_80113E04`, `func_80114A7C`, `func_80114DD8`,
   `func_80115A90` (also the D14 misses of `docs/hard/hard-m7-solsw125.md`).
 - st1a `text_8010C530.c` (changed by an open branch): `func_801115A0`.
