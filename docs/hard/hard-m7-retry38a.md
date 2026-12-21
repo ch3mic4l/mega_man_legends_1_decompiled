@@ -107,8 +107,8 @@ serially on eight cores, with automatic placement. Every collector returned 0 an
 |---|---|
 | `src/ovl/st17/point_actors_shots.c` | decomp |
 | `src/ovl/st19/proximity_actor_shots.c` | decomp |
-| `src/ovl/st0b/text_8010A110.c` | decomp |
-| `src/ovl/st0a/text_8010F1F0.c` | decomp, lane3 |
+| `src/ovl/st0b/effects_and_shots.c` | decomp |
+| `src/ovl/st0a/shots_and_particles.c` | decomp, lane3 |
 | `src/main/game_8005ECE0.c` | decomp |
 | `src/main/game_800485E4.c` | decomp, lane3 |
 | `src/main/game_8003BE40.c` | decomp |

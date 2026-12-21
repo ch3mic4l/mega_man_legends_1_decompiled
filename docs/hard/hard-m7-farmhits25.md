@@ -11,10 +11,10 @@ comment edits), so five got one 45 min farm permuter run each (`tools/permute_fa
 
 | Function (unit) | State | Figure | Hard-log row |
 |---|---|---|---|
-| `func_8010B064` (st0c/text_80109B1C) | MATCHING | plain form was 11 differing lines; the permuter's hit is the `(char)` cast on the `f24` store with plain `Tri3` locals. r1 kept two store orders it explained only as "the original's" (case 1 `f14` last, case 2 `f18` mid-run); the r1fix review (P2) rejected that. r1fix (grid of orders, measured): case 1 matches with `f14` right after `f09`, before the size stores (the order of cases 0 and 3); case 2 matches with `f14` first (as cases 0 and 3) and the colour word `f18` followed by its `f26` (the pair of cases 1 and 3) after `f08`. Case 2 with `f14` and `f18` adjacent does not match (best 4 lines, score 80): `f18` has to follow `f08` or come later. No scheduling comment is left | `docs/hard/hard-m7-devsweep2.md` (old row) |
-| `func_80114E5C` (st0b/text_8010A110) | FUNCTIONAL | base 4 lines; the hit (score 0) has the swapped `packet[4]` / `packet[3]` store order of the existing FUNCTIONAL C plus two junk locals (`&r->f38`, `-0x3C`); a store order that nothing in the logic explains is a scheduling device, so it does not count | `docs/hard/hard-m7-devsweep2.md` |
+| `func_8010B064` (st0c/route_and_facing_actors) | MATCHING | plain form was 11 differing lines; the permuter's hit is the `(char)` cast on the `f24` store with plain `Tri3` locals. r1 kept two store orders it explained only as "the original's" (case 1 `f14` last, case 2 `f18` mid-run); the r1fix review (P2) rejected that. r1fix (grid of orders, measured): case 1 matches with `f14` right after `f09`, before the size stores (the order of cases 0 and 3); case 2 matches with `f14` first (as cases 0 and 3) and the colour word `f18` followed by its `f26` (the pair of cases 1 and 3) after `f08`. Case 2 with `f14` and `f18` adjacent does not match (best 4 lines, score 80): `f18` has to follow `f08` or come later. No scheduling comment is left | `docs/hard/hard-m7-devsweep2.md` (old row) |
+| `func_80114E5C` (st0b/effects_and_shots) | FUNCTIONAL | base 4 lines; the hit (score 0) has the swapped `packet[4]` / `packet[3]` store order of the existing FUNCTIONAL C plus two junk locals (`&r->f38`, `-0x3C`); a store order that nothing in the logic explains is a scheduling device, so it does not count | `docs/hard/hard-m7-devsweep2.md` |
 | `func_8011925C` (st1a/foe_combat) | FUNCTIONAL | base 12 lines, 188 vs 196 B, score 449; the hit (score 0) is the existing FUNCTIONAL C: `sub = (u8 *)h + 0x440` taken before the handler call and used after it only to land in a saved register (D7); the device-free form stays at 12 lines | `docs/hard/hard-m7-devsweep3.md` |
-| `func_80116A2C` (st05/text_80113E6C) | FUNCTIONAL | base 1 line (score 200); best of the 45 min run 115, no hit | `docs/hard/hard-m7-devsweep2.md` |
+| `func_80116A2C` (st05/leashed_route_actors) | FUNCTIONAL | base 1 line (score 200); best of the 45 min run 115, no hit | `docs/hard/hard-m7-devsweep2.md` |
 | `func_801D8490` (support/text) | FUNCTIONAL | base 8 lines (score 250); best of the 45 min run 115, no hit | `docs/hard/hard-m7-swfix15.md` |
 
 ### Not run: changed on the lane3 branch (re-queue after lane3 merges)
@@ -41,10 +41,10 @@ is not MATCHING.
 |---|---|---|---|
 | `func_801003D8` (st16/text) | rjhhnnhs | 0 | `mask = -3` parked in a local |
 | `func_8010693C` (st1a/finale_scene) | rjhprfkl | 0 | `mask = -3` parked in a local |
-| `func_80104364` (st0b/text_80101270) | rmragiud | 0 | `p = (u8 *)rec + 0x4E0` pointer |
+| `func_80104364` (st0b/scene_and_near_actors) | rmragiud | 0 | `p = (u8 *)rec + 0x4E0` pointer |
 | `func_8011BC80` (st1a/foe_combat) | (r2) | 0 | local `one` |
-| `func_80106E4C` (st0b/text_80101270) | (r2) | 15 | `sub` pointer |
-| `func_80103858` (st0b/text_80101270) | (r2) | 0 | `p` pointer |
+| `func_80106E4C` (st0b/scene_and_near_actors) | (r2) | 15 | `sub` pointer |
+| `func_80103858` (st0b/scene_and_near_actors) | (r2) | 0 | `p` pointer |
 
 ### r2: no hit (plain base score -> best)
 
@@ -65,16 +65,16 @@ is not MATCHING.
 
 | Function (unit) | Job, node | Run | Result |
 |---|---|---|---|
-| `func_80104344` (st06/text_80103438) | rojxyt71, white-box | 2700 s, 185397 iterations | best 50, no hit |
+| `func_80104344` (st06/intro_cue_steps) | rojxyt71, white-box | 2700 s, 185397 iterations | best 50, no hit |
 | `func_80100B6C` (st02/text) | rolleo3s, white-box | 111 s, 2154 | score 0 with a junk `short new_var` |
 | `func_80101218` (st11/text) | rolyk8xr, big-box | 151 s, 7754 | score 0 with `StgSub *new_var` |
 | `func_80101F5C` (st10/text) | rom2vgc0, big-box | 53 s, 2662 | score 0 with `u8 *new_var` |
 | `func_801028DC` (st0c/text) | rombkjh5, dl360 | 22 s, 495 | score 0 with `StgSub *new_var` |
 | `func_801029CC` (st0a/text) | romooq1a, dl360 | 107 s, 2779 | score 0 with `u8 *new_var` |
 | `func_8010787C` (st17/scene_text_groups) | romtbdtc, dl360 | 6 s, 71 | score 0 with `u8 *new_var = (u8 *)h + 0x4E0` |
-| `func_80108F6C` (st06/text_80107B94) | ron5k2bd, dl360 | 343 s, 7815 | score 0 with `u8 *new_var` and `if (1) { return; }` |
-| `func_8010B438` (st05/text_8010AECC) | rq8z50q9, big-box | 74 s, 2830 | score 0 with `StgSub *new_var = &rec->sub` |
-| `func_8010CE38` (st05/text_8010C8A0) | rq93xszq, big-box | 2700 s, 204629 | best 70, no hit |
+| `func_80108F6C` (st06/near_actors) | ron5k2bd, dl360 | 343 s, 7815 | score 0 with `u8 *new_var` and `if (1) { return; }` |
+| `func_8010B438` (st05/hoppers_and_offset_actors) | rq8z50q9, big-box | 74 s, 2830 | score 0 with `StgSub *new_var = &rec->sub` |
+| `func_8010CE38` (st05/near_actors) | rq93xszq, big-box | 2700 s, 204629 | best 70, no hit |
 | `func_8010E03C` (st14/boss_and_lake_group) | rq98oq9w, big-box | 1 s, 19 | score 0 with `u8 *new_var = h + 0x500` |
 | `func_80100694` (st02/text) | rq9dcyx0, big-box | 38 s, 1053 | score 0 with `unsigned int new_var = 3` |
 | `func_80113460` (st19/script_actors) | rq9ong4j, big-box | 1 s, 3 | score 0 with `St19Rec14 *new_var` |

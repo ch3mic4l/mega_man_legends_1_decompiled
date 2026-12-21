@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of `Stg_turn_shoot_substate` of the st05 overlay (src/ovl/st05/text_80111F80.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__Stg_turn_shoot_substate): the turn-and-shoot sub-state
+/* Equivalence test of `Stg_turn_shoot_substate` of the st05 overlay (src/ovl/st05/companion_attackers.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__Stg_turn_shoot_substate): the turn-and-shoot sub-state
  * (entry 3 of the sub-state table St05_chase_substate_handlers) of a stage object, on the record O (the sub-record S = O + 0x328). The expectation comes from the original asm, read instruction by instruction
  * (Stg_turn_shoot_substate.s of the matching build's split and the jump table jtbl_8010045C):
  *

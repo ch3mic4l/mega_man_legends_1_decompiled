@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record images and scripted callee effects, derived by hand from the asm; no game data. */
-/* Equivalence test of st05's St05_init_offset_actor (text_8010AECC.c): the record set-up. Modelled from the asm, in its order:
+/* Equivalence test of st05's St05_init_offset_actor (hoppers_and_offset_actors.c): the record set-up. Modelled from the asm, in its order:
  * lbu/ori 2/sb +0; jal Table_lookup_entry_stage(rec, 0); sw 0x02000200 at +0x158, sw 0x200 at +0x15C, sh 0x4210 at +0x15E, sh 0 at +0x368,
  * sw 0 at +0x36C; the words +0x1C..+0x28 (read after the call) to a stack buffer; 8 bytes +0x14..+0x1B copied to +0x374;
  * jal Position_add_rotated_offset(rec + 0x374, buffer, lh +0x56, 0x100, 0, 0); sh 0x80 at +0x6E/+0xB0/+0xB2, sw &St05_offset_actor_collision_bounds at +0x78, sw 0 at

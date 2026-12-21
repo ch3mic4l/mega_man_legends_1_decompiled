@@ -47,8 +47,8 @@ those four overlays for `0x348(` / `0x368(` (only the three `Stg_track_player_pi
 
 | Field | Offset | Width | Reader outside this function (shooter kind) | Writers |
 |---|---|---|---|---|
-| `f328` | +0x328 | halfword | `Stg_shooter_init` reads it for `f368 = f328` (st0a `src/ovl/st0a/text_80108794.c:1461`, st0c `text_80105868.c:1249`, st10 `npcs_and_shooters.c:1405`) | init pair clear, the four step helpers |
-| `f366` | +0x366 | halfword | `Stg_shooter_fire` (`sh->f366`, `src/ovl/st0a/text_80108794.c:1592`) | `Stg_shooter_init` (0x28) |
+| `f328` | +0x328 | halfword | `Stg_shooter_init` reads it for `f368 = f328` (st0a `src/ovl/st0a/woods_boss.c:1461`, st0c `turning_and_leashed_actors.c:1249`, st10 `npcs_and_shooters.c:1405`) | init pair clear, the four step helpers |
+| `f366` | +0x366 | halfword | `Stg_shooter_fire` (`sh->f366`, `src/ovl/st0a/woods_boss.c:1592`) | `Stg_shooter_init` (0x28) |
 | `prev_f80` | +0x348 | word | **none** | `Stg_shooter_init` (`sw 0x348`), this function |
 | `f368` | +0x368 | halfword | **none** | `Stg_shooter_init` (= f328), this function |
 

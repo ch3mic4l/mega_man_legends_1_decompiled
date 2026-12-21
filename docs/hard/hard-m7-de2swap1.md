@@ -10,8 +10,8 @@ Two `func_80031BEC` call arguments in each of the five copies (the same two line
 
 | unit | file | function |
 |---|---|---|
-| st09 | `src/ovl/st09/text_8010A13C.c` | `Stg_chase_player_timed` |
-| st0e | `src/ovl/st0e/text_8010148C.c` | `Stg_chase_player_timed` |
+| st09 | `src/ovl/st09/ground_objects.c` | `Stg_chase_player_timed` |
+| st0e | `src/ovl/st0e/ruins_actors.c` | `Stg_chase_player_timed` |
 | st14 | `src/ovl/st14/interactive_and_patrol_actors.c` | `Stg_chase_player_timed` |
 | st1d | `src/ovl/st1d/patrol_actors.c` | `Stg_chase_player_timed_b` |
 | st1d | `src/ovl/st1d/gunner_and_patrol.c` | `Stg_chase_player_timed` |

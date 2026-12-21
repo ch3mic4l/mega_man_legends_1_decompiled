@@ -28,7 +28,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING where one 
 
 - `func_80019C20` (`game_80017618.c`): FUNCTIONAL because of a `| PS1_KSEG0_BASE` that `PS1_P_LOW` can replace (36 lines with it;
   34 with a `||` chain setting `need = 1`). The stage request bytes `Stage_request_stage` / `Stage_request_entry` are declared as arrays
-  (`s8 Stage_request_stage[]` in `include/stgreq_ids.h` and st05 `text_801060D4.c`, read in about 45 overlay files), and cc1 keeps the address of
+  (`s8 Stage_request_stage[]` in `include/stgreq_ids.h` and st05 `roamers_and_spawns.c`, read in about 45 overlay files), and cc1 keeps the address of
   an array in a saved register across the call (`s0`); a struct-field view does the same. With scalar probe declarations
   (`extern u8 Req_area_probe, Req_entry_probe`) and the table word reused (`PS1_P_LOW(u16, table = Music_area_sequence_tables[Game_stage])[D_800C1B61[0]]
   != id`) it is 12 lines (score 60): the probe symbols' names plus an a1/a2 swap of `id` and `need` that no declaration order or type

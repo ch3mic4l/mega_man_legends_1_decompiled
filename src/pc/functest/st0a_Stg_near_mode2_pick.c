@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_near_mode2_pick(rec)` of the st0a overlay (src/ovl/st0a/text_80103168.c; the C symbol of the PC build is st0a__Stg_near_mode2_pick): a stage record's random
+/* Equivalence test of the FUNCTIONAL `Stg_near_mode2_pick(rec)` of the st0a overlay (src/ovl/st0a/near_actors.c; the C symbol of the PC build is st0a__Stg_near_mode2_pick): a stage record's random
  * behaviour picker. The asm, in its order, on the record r (r+N = the byte offset N), S = the 16 bytes St0a_near_mode2_action_choices, R = the rows St0a_near_mode2_delays (3 rows of 16 bytes):
  *   - sel := S[rand() & 0xF] (one lbu); the three callees below are C in the same overlay file and run for real in the test (they have no side effects):
  *   - sel == 0: r[0xA] += (halfword r+0x35E == 0) ? 1 : 2; if (r[0xD] & 8) { halfword r+0x44 := Stg_near_move_speed(r, 2), r[0xAC] := 2 }

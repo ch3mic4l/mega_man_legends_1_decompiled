@@ -2500,7 +2500,7 @@ PS1_LAYOUT(StgDmgSub, 0xF0);
 /* MATCHING (m7-swfix16; was FUNCTIONAL, "matching not tried"): the two groups are loops of their own with an s16 counter, the hit words are a typed
  * row array of the damage block (held in a pointer), each row store indexes the vectors with its own `i * 3 + n` (an ARRAY_REF: cc1 keeps the
  * `+ n` before the multiply as the original does), and the hit word is read twice where the test needs it. Measured in place with
- * tools/diff.py Stg_actor_apply_hit_damage --unit st05/text_8011A194 (the FUNCTIONAL form with --nonmatching): the FUNCTIONAL form, 171 differing lines,
+ * tools/diff.py Stg_actor_apply_hit_damage --unit st05/stage_objects (the FUNCTIONAL form with --nonmatching): the FUNCTIONAL form, 171 differing lines,
  * 744 vs 1004 B; the two loops and the block pointer with byte-offset stores, 74 lines, 948 B; the row index in a variable of its own, 82 (same
  * size); the stores as vector elements indexed by a shared `k = i * 3`, 52; the typed hit rows, 49; the hit word read twice, 34, 1000 B; mode
  * 3 the same way, 31, 996 B; each store with its own `i * 3 + n`, MATCH. The row view held in a local pointer instead of the cast: 57, 1008 B. */
@@ -5288,7 +5288,7 @@ void Stg_floater_rise_and_bob(StgRec *rec) {
     s32 dx;
     s32 dz;
     s32 dy;
-    s16 next_state; /* s16: as an s32, 4 differing lines (tools/diff.py Stg_floater_rise_and_bob --unit st05/text_8011A194) */
+    s16 next_state; /* s16: as an s32, 4 differing lines (tools/diff.py Stg_floater_rise_and_bob --unit st05/stage_objects) */
 
     switch (rec->state) {
     case 0:

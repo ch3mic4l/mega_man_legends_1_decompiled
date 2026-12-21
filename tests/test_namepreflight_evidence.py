@@ -14,7 +14,7 @@ from test_namepreflight import FILE, claims, make_repo, rename, run, write  # no
 
 NEW = datetime.datetime(2026, 11, 20).timestamp()  # after the queue log start (2026-10-23)
 OLD = datetime.datetime(2026, 10, 10).timestamp()  # before it
-ROW = ("lane1", "m7-families5 r1: st05/text_80110D38.c 80111898 actor", "in review")
+ROW = ("lane1", "m7-families5 r1: st05/talk_npcs.c 80111898 actor", "in review")
 
 
 def task(tid, state="done", created=NEW, of=None, note=None, lane=None):
@@ -188,7 +188,7 @@ def test_task_names_with_and_without_m7_and_rN(tmp_path, capsys, servbot):
 
 
 def test_pre_log_unknown_task_row_done(tmp_path, capsys, servbot):
-    repo, _ = make_repo(tmp_path, ("3", "m7-card-t9m: st05/text_80110D38.c path", "done 2026-10-11 (merged)"))
+    repo, _ = make_repo(tmp_path, ("3", "m7-card-t9m: st05/talk_npcs.c path", "done 2026-10-11 (merged)"))
     sha = master_commit(repo, "Merge lane3 at abc: m7-card-t9m (the slot-2 path)", merge=True)
     base = step0(repo)
     rename(repo)
@@ -200,7 +200,7 @@ def test_pre_log_unknown_task_row_done(tmp_path, capsys, servbot):
 
 
 def test_pre_log_known_old_task_row_merged(tmp_path, capsys, servbot):
-    repo, _ = make_repo(tmp_path, ("lane1", "m7-families5: st05/text_80110D38.c", "merged at 1234"))
+    repo, _ = make_repo(tmp_path, ("lane1", "m7-families5: st05/talk_npcs.c", "merged at 1234"))
     servbot.append(task("mml-m7-families5", created=OLD))
     master_commit(repo, "Merge lane1: m7-families5", merge=True)
     base = step0(repo)
@@ -210,7 +210,7 @@ def test_pre_log_known_old_task_row_merged(tmp_path, capsys, servbot):
 
 
 def test_pre_log_row_not_done_is_live(tmp_path, capsys, servbot):
-    repo, _ = make_repo(tmp_path, ("3", "m7-card-t9m: st05/text_80110D38.c path", "in progress"))
+    repo, _ = make_repo(tmp_path, ("3", "m7-card-t9m: st05/talk_npcs.c path", "in progress"))
     master_commit(repo, "Merge lane3 at abc: m7-card-t9m (the slot-2 path)", merge=True)
     base = step0(repo)
     rename(repo)
@@ -220,14 +220,14 @@ def test_pre_log_row_not_done_is_live(tmp_path, capsys, servbot):
 
 
 def test_pre_log_without_master_subject_is_live(tmp_path, capsys, servbot):
-    repo, base = make_repo(tmp_path, ("3", "m7-card-t9m: st05/text_80110D38.c path", "done"))
+    repo, base = make_repo(tmp_path, ("3", "m7-card-t9m: st05/talk_npcs.c path", "done"))
     rename(repo)
     code, _out, table = check(repo, base, capsys)
     assert code == 1 and verdicts(table) == ["**LIVE**"]
 
 
 def test_own_lane(tmp_path, capsys, servbot):
-    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "done 2026-11-21"))
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/talk_npcs.c", "done 2026-11-21"))
     servbot.append(task("mml-m7-namesw1-r1", lane="swfix"))   # harden2: clause (i) needs the record's lane to be the row's
     rename(repo)
     code, _out, table = check(repo, base, capsys)
@@ -237,7 +237,7 @@ def test_own_lane(tmp_path, capsys, servbot):
 
 def test_own_lane_current_task_is_not_counted(tmp_path, capsys, servbot):
     # this task's own claim row, named by --task (P2 #6: an explicit task identity), is its licence to rename there
-    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw2 r1: st05/text_80110D38.c", "in progress"))
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw2 r1: st05/talk_npcs.c", "in progress"))
     servbot.append(task("mml-m7-namesw2-r1", "running", lane="swfix"))
     rename(repo)
     code, _out, table = check(repo, base, capsys, "--task", "mml-m7-namesw2-r1")
@@ -359,7 +359,7 @@ def test_p2_1_claim_announcement_before_landing_is_live(tmp_path, capsys, servbo
     repo, _ = make_repo(tmp_path, ROW)
     servbot.append(task("mml-m7-families5-r1"))
     lane_commit(repo, "lane1", "[sym] m7-families5 r1: three names")
-    master_commit(repo, "[docs] Claim st05/text_80110D38.c for m7-families5")
+    master_commit(repo, "[docs] Claim st05/talk_npcs.c for m7-families5")
     base = step0(repo)
     rename(repo)
     code, _out, table = check(repo, base, capsys)
@@ -367,7 +367,7 @@ def test_p2_1_claim_announcement_before_landing_is_live(tmp_path, capsys, servbo
     assert "is not on master" in table[0]
     # the announcement alone (no lane commit anywhere) is no landing either
     repo2, _ = make_repo(subdir(tmp_path), ROW)
-    master_commit(repo2, "[docs] Claim st05/text_80110D38.c for m7-families5")
+    master_commit(repo2, "[docs] Claim st05/talk_npcs.c for m7-families5")
     master_commit(repo2, "[docs] claims: m7-families5 r1 (lane1)")
     base2 = step0(repo2)
     rename(repo2)
@@ -387,7 +387,7 @@ def test_p2_2_open_master_row_is_not_replaced_by_a_closed_one(tmp_path, capsys, 
     # the rename's parent: the open row is the one judged and printed
     repo, base = make_repo(tmp_path)
     rename(repo)
-    scope = "m7-oldtask: st05/text_80110D38.c"
+    scope = "m7-oldtask: st05/talk_npcs.c"
     run(repo, "checkout", "-q", "master")
     claims(repo, ("lane1", scope, "done 2026-10-01"), ("lane1", scope, "in review"))
     run(repo, "commit", "-q", "-am", "lane1 rows")
@@ -471,7 +471,7 @@ def test_p2_5_unfinished_fix_round_blocks(tmp_path, capsys, servbot, fix, state)
     ([task("mml-m7-namesw1-r1", lane="swfix")], True),                           # done, no fix round: clause (i)
 ])
 def test_p2_6_own_lane_needs_done_and_no_open_fix(tmp_path, capsys, servbot, tasks, ok):
-    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "done 2026-11-21"))
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/talk_npcs.c", "done 2026-11-21"))
     servbot += tasks
     rename(repo)
     code, _out, table = check(repo, base, capsys)
@@ -481,12 +481,12 @@ def test_p2_6_own_lane_needs_done_and_no_open_fix(tmp_path, capsys, servbot, tas
 def test_fix3_p2_3_open_own_fix_round_as_task_blocks_parent(tmp_path, capsys, servbot):
     # fix3 P2 #3 (updated from fix2): the fix round running now (--task) is an open fix round of its parent, so the
     # parent's own-lane row stays LIVE; the fix round's own claim row keeps the exact current-task exemption
-    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "done 2026-11-21"))
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/talk_npcs.c", "done 2026-11-21"))
     servbot += [task("mml-m7-namesw1-r1"), task("mml-m7-namesw1fix-r1", "running", lane="swfix")]
     rename(repo)
     code, _out, table = check(repo, base, capsys, "--task", "mml-m7-namesw1fix-r1")
     assert code == 1 and verdicts(table) == ["**LIVE**"] and "`mml-m7-namesw1fix-r1` (running)" in table[0]
-    repo2, base2 = make_repo(subdir(tmp_path), ("swfix", "m7-namesw1fix r1: st05/text_80110D38.c", "in progress"))
+    repo2, base2 = make_repo(subdir(tmp_path), ("swfix", "m7-namesw1fix r1: st05/talk_npcs.c", "in progress"))
     rename(repo2)
     code, _out, table = check(repo2, base2, capsys, "--task", "mml-m7-namesw1fix-r1")
     assert code == 0 and verdicts(table) == ["**own-lane**"]
@@ -496,7 +496,7 @@ def test_fix3_p2_3_open_own_fix_round_as_task_blocks_parent(tmp_path, capsys, se
 @pytest.mark.parametrize("state", ["not merged; awaiting review", "not done", "unreleased", "done? no",
                                    "merged, awaiting review", "never merged", "released partly", "un-done"])
 def test_p2_7_negative_row_status_fails_pre_log(tmp_path, capsys, servbot, state):
-    repo, _ = make_repo(tmp_path, ("3", "m7-card-t9m: st05/text_80110D38.c path", state))
+    repo, _ = make_repo(tmp_path, ("3", "m7-card-t9m: st05/talk_npcs.c path", state))
     master_commit(repo, "Merge lane3 at abc: m7-card-t9m", merge=True)
     base = step0(repo)
     rename(repo)
@@ -542,10 +542,10 @@ def test_s3_lane_merged_straight_into_the_branch(tmp_path, capsys, servbot):
 
 def test_s4_row_edited_closed_later(tmp_path, capsys, servbot):
     # an old (pre-log) row open at the rename's parent, edited to done on master afterwards: the parent's state counts
-    repo, base = make_repo(tmp_path, ("3", "m7-card-t9m: st05/text_80110D38.c path", "in review"))
+    repo, base = make_repo(tmp_path, ("3", "m7-card-t9m: st05/talk_npcs.c path", "in review"))
     rename(repo)
     run(repo, "checkout", "-q", "master")
-    claims(repo, ("3", "m7-card-t9m: st05/text_80110D38.c path", "done 2026-11-22"))
+    claims(repo, ("3", "m7-card-t9m: st05/talk_npcs.c path", "done 2026-11-22"))
     run(repo, "commit", "-q", "-am", "row edited")
     run(repo, "checkout", "-q", "swfix")
     master_commit(repo, "Merge lane3 at abc: m7-card-t9m", merge=True)
@@ -648,7 +648,7 @@ def test_fix2_p2_3_another_lanes_fix_round_as_task_still_blocks(tmp_path, capsys
 
 def test_fix2_p2_3_open_fix_blocks_pre_log(tmp_path, capsys, servbot):
     # no base task record, an affirmatively closed old row, a running fix round of it: never pre-log
-    repo, _ = make_repo(tmp_path, ("3", "m7-card-t9m: st05/text_80110D38.c path", "done 2026-10-11 (merged)"))
+    repo, _ = make_repo(tmp_path, ("3", "m7-card-t9m: st05/talk_npcs.c path", "done 2026-10-11 (merged)"))
     servbot.append(task("mml-m7-card-t9mfix-r1", "running", lane="lane3"))
     master_commit(repo, "Merge lane3 at abc: m7-card-t9m (the slot-2 path)", merge=True)
     base = step0(repo)
@@ -661,7 +661,7 @@ def test_fix2_p2_3_open_fix_blocks_pre_log(tmp_path, capsys, servbot):
 
 @pytest.mark.parametrize("r1,ok", [("running", False), ("queued", False), ("done", True)])
 def test_fix2_p2_4_later_attempt_gets_no_exemption_for_r1(tmp_path, capsys, servbot, r1, ok):
-    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "in progress"))
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/talk_npcs.c", "in progress"))
     servbot += [task("mml-m7-namesw1-r1", r1, lane="swfix"), task("mml-m7-namesw1-r2", "running", lane="swfix")]
     rename(repo)
     code, _out, table = check(repo, base, capsys, "--task", "mml-m7-namesw1-r2")
@@ -673,7 +673,7 @@ def test_fix2_p2_4_later_attempt_gets_no_exemption_for_r1(tmp_path, capsys, serv
 
 @pytest.mark.parametrize("state", ["done 2026-11-20", "merged 2026-10-30", "released 2026-10-23"])
 def test_fix2_p2_5_row_dated_after_the_log_is_not_pre_log(tmp_path, capsys, servbot, state):
-    repo, _ = make_repo(tmp_path, ("3", "m7-card-t9m: st05/text_80110D38.c path", state))
+    repo, _ = make_repo(tmp_path, ("3", "m7-card-t9m: st05/talk_npcs.c path", state))
     master_commit(repo, "Merge lane3 at abc: m7-card-t9m", merge=True)
     base = step0(repo)
     rename(repo)
@@ -685,7 +685,7 @@ def test_fix2_p2_5_row_dated_after_the_log_is_not_pre_log(tmp_path, capsys, serv
 @pytest.mark.parametrize("state", ["done (in review)", "done 2026-10-11 (in review)", "merged (open fix)",
                                    "done; running", "released (queued fix round)"])
 def test_fix2_p2_5_qualified_done_is_not_pre_log(tmp_path, capsys, servbot, state):
-    repo, _ = make_repo(tmp_path, ("3", "m7-card-t9m: st05/text_80110D38.c path", state))
+    repo, _ = make_repo(tmp_path, ("3", "m7-card-t9m: st05/talk_npcs.c path", state))
     master_commit(repo, "Merge lane3 at abc: m7-card-t9m", merge=True)
     base = step0(repo)
     rename(repo)
@@ -695,13 +695,13 @@ def test_fix2_p2_5_qualified_done_is_not_pre_log(tmp_path, capsys, servbot, stat
 
 def test_fix2_p2_5_missing_queue_record_is_no_proof(tmp_path, capsys, servbot, monkeypatch):
     # an undated closed row and an unknown task: a recent master subject proves nothing, an old one does
-    repo, _ = make_repo(tmp_path, ("3", "m7-card-t9m: st05/text_80110D38.c path", "merged"))
+    repo, _ = make_repo(tmp_path, ("3", "m7-card-t9m: st05/talk_npcs.c path", "merged"))
     master_commit(repo, "Merge lane3 at abc: m7-card-t9m", merge=True)
     base = step0(repo)
     rename(repo)
     code, _out, table = check(repo, base, capsys)
     assert code == 1 and verdicts(table) == ["**LIVE**"] and "no proof the task predates 2026-10-23" in table[0]
-    repo2, _ = make_repo(subdir(tmp_path), ("3", "m7-card-t9m: st05/text_80110D38.c path", "merged"))
+    repo2, _ = make_repo(subdir(tmp_path), ("3", "m7-card-t9m: st05/talk_npcs.c path", "merged"))
     dated(monkeypatch, "2026-10-10")
     old = master_commit(repo2, "Merge lane3 at abc: m7-card-t9m", merge=True)
     dated(monkeypatch, None)
@@ -735,7 +735,7 @@ def test_fix2_sa1_merge_order_step0_before_start_or_without_landing(tmp_path, ca
                                          ("running", "mml-m7-namesw1-r1", "**own-lane**")])
 def test_fix2_sa2_attempts_unnumbered_row_is_r1(tmp_path, capsys, servbot, r1, cur, want):
     # self-attack (attempts): a row without an attempt is r1's; r2 running now gets no exemption for it
-    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1: st05/text_80110D38.c", "in progress"))
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1: st05/talk_npcs.c", "in progress"))
     servbot += [task("mml-m7-namesw1-r1", r1, lane="swfix"), task("mml-m7-namesw1-r2", "running", lane="swfix")]
     rename(repo)
     _code, _out, table = check(repo, base, capsys, "--task", cur)
@@ -754,7 +754,7 @@ def test_fix2_sa3_fix_round_spellings_and_lane(tmp_path, capsys, servbot):
     rename(repo)
     code, _out, table = check(repo, base, capsys, "--task", fix)
     assert code == 1 and verdicts(table) == ["**LIVE**"] and f"`{fix}` (running)" in table[0]
-    repo2, base2 = make_repo(subdir(tmp_path), ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "done 2026-11-21"))
+    repo2, base2 = make_repo(subdir(tmp_path), ("swfix", "m7-namesw1 r1: st05/talk_npcs.c", "done 2026-11-21"))
     servbot[:] = [task("mml-m7-namesw1-r1"), task("mml-m7-namesw1fix-r1", "running", lane="lane3")]
     rename(repo2)
     code, _out, table = check(repo2, base2, capsys, "--task", "mml-m7-namesw1fix-r1")
@@ -762,9 +762,9 @@ def test_fix2_sa3_fix_round_spellings_and_lane(tmp_path, capsys, servbot):
 
 
 @pytest.mark.parametrize("scope,state,want", [
-    ("m7-card-t9m: st05/text_80110D38.c path", "done 2026-10-22 (merged)", "**pre-log**"),
-    ("m7-card-t9m: st05/text_80110D38.c path", "done 2026-10-23 (merged)", "**LIVE**"),
-    ("m7-card-t9m 2026-10-30: st05/text_80110D38.c path", "done 2026-10-11", "**LIVE**"),
+    ("m7-card-t9m: st05/talk_npcs.c path", "done 2026-10-22 (merged)", "**pre-log**"),
+    ("m7-card-t9m: st05/talk_npcs.c path", "done 2026-10-23 (merged)", "**LIVE**"),
+    ("m7-card-t9m 2026-10-30: st05/talk_npcs.c path", "done 2026-10-11", "**LIVE**"),
 ])
 def test_fix2_sa4_dates_at_the_boundary(tmp_path, capsys, servbot, scope, state, want):
     # self-attack (dates at the boundary): the day before the queue log is pre-log, the day itself and any later date
@@ -824,7 +824,7 @@ def test_fix3_p2_1_step0_is_exactly_base(tmp_path, capsys, servbot):
 
 def test_fix3_p2_2_task_attempt_unknown_to_servbot_never_matches(tmp_path, capsys, servbot):
     # the reviewer's first probe: a running r1 claim, `--task ...-r2` when only r1 exists
-    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "in progress"))
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/talk_npcs.c", "in progress"))
     servbot.append(task("mml-m7-namesw1-r1", "running", lane="swfix"))
     rename(repo)
     code, _out, table = check(repo, base, capsys, "--task", "mml-m7-namesw1-r2")
@@ -833,7 +833,7 @@ def test_fix3_p2_2_task_attempt_unknown_to_servbot_never_matches(tmp_path, capsy
 
 def test_fix3_p2_2_row_attempt_judged_not_the_latest(tmp_path, capsys, servbot):
     # the reviewer's second probe: r1 running, r2 done, an unrelated current task: the r1 row is r1's, still running
-    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "in progress"))
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/talk_npcs.c", "in progress"))
     servbot += [task("mml-m7-namesw1-r1", "running", lane="swfix"), task("mml-m7-namesw1-r2", lane="swfix"),
                 task("mml-m7-other-r1", "running", lane="swfix")]
     rename(repo)
@@ -846,7 +846,7 @@ def test_fix3_p2_2_row_attempt_judged_not_the_latest(tmp_path, capsys, servbot):
 @pytest.mark.parametrize("created", ["missing", None, 0, ""])
 def test_fix3_p2_4_unknown_creation_time_is_no_pre_log(tmp_path, capsys, servbot, created):
     # the reviewer's probe: a running cross-lane task without `created`, an undated done row, a recent master landing
-    repo, _ = make_repo(tmp_path, ("lane1", "m7-families5 r1: st05/text_80110D38.c", "done"))
+    repo, _ = make_repo(tmp_path, ("lane1", "m7-families5 r1: st05/talk_npcs.c", "done"))
     rec = bare_task_record("mml-m7-families5-r1", "running", "lane1")
     if created != "missing":
         rec["created"] = created
@@ -861,7 +861,7 @@ def test_fix3_p2_4_unknown_creation_time_is_no_pre_log(tmp_path, capsys, servbot
 # missing data on each verdict path: always LIVE
 
 def test_fix3_missing_own_lane_exemption_lane_absent(tmp_path, capsys, servbot):
-    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw2 r1: st05/text_80110D38.c", "in progress"))
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw2 r1: st05/talk_npcs.c", "in progress"))
     servbot.append(bare_task_record("mml-m7-namesw2-r1", "running", None, created=NEW))
     rename(repo)
     code, _out, table = check(repo, base, capsys, "--task", "mml-m7-namesw2-r1")
@@ -870,7 +870,7 @@ def test_fix3_missing_own_lane_exemption_lane_absent(tmp_path, capsys, servbot):
 
 @pytest.mark.parametrize("tasks", [[], [bare_task_record("mml-m7-namesw1-r1", None, "swfix", created=NEW)]])
 def test_fix3_missing_clause_i_record_or_state(tmp_path, capsys, servbot, tasks):
-    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "done 2026-11-21"))
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/talk_npcs.c", "done 2026-11-21"))
     servbot += tasks
     rename(repo)
     code, _out, table = check(repo, base, capsys)
@@ -889,7 +889,7 @@ def test_fix3_missing_released_state(tmp_path, capsys, servbot):
 
 def test_fix3_missing_pre_log_age(tmp_path, capsys, servbot):
     # no Servbot record, an undated closed row, no master subject at all: no proof of age
-    repo, _ = make_repo(tmp_path, ("3", "m7-card-t9m: st05/text_80110D38.c path", "merged"))
+    repo, _ = make_repo(tmp_path, ("3", "m7-card-t9m: st05/talk_npcs.c path", "merged"))
     base = step0(repo)
     rename(repo)
     code, _out, table = check(repo, base, capsys)
@@ -916,7 +916,7 @@ def test_fix3_sa1_base_off_the_lane_line(tmp_path, capsys, servbot):
 
 @pytest.mark.parametrize("spelling", ["mml-m7-namesw2", "m7-namesw2 r1", "m7-namesw2-r1", "namesw2"])
 def test_fix3_sa2_task_spellings_are_not_the_id(tmp_path, capsys, servbot, spelling):
-    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw2 r1: st05/text_80110D38.c", "in progress"))
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw2 r1: st05/talk_npcs.c", "in progress"))
     servbot.append(task("mml-m7-namesw2-r1", "running", lane="swfix"))
     rename(repo)
     code, _out, table = check(repo, base, capsys, "--task", spelling)
@@ -925,7 +925,7 @@ def test_fix3_sa2_task_spellings_are_not_the_id(tmp_path, capsys, servbot, spell
 
 @pytest.mark.parametrize("second", ["running", "done"])
 def test_fix3_sa3_two_records_of_the_rows_attempt(tmp_path, capsys, servbot, second):
-    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "done 2026-11-21"))
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/talk_npcs.c", "done 2026-11-21"))
     servbot += [task("mml-m7-namesw1-r1", lane="swfix"), task("m7-namesw1", second, lane="swfix")]
     rename(repo)
     code, _out, table = check(repo, base, capsys)
@@ -935,7 +935,7 @@ def test_fix3_sa3_two_records_of_the_rows_attempt(tmp_path, capsys, servbot, sec
 @pytest.mark.parametrize("created", ["2026-10-10", True, -5, float("nan"), float("-inf")])
 def test_fix3_sa4_malformed_creation_time(tmp_path, capsys, servbot, created):
     # a done task whose landing reached the lane only after the rename; a malformed `created` proves no age
-    repo, _ = make_repo(tmp_path, ("lane1", "m7-families5 r1: st05/text_80110D38.c", "done 2026-10-11"))
+    repo, _ = make_repo(tmp_path, ("lane1", "m7-families5 r1: st05/talk_npcs.c", "done 2026-10-11"))
     rec = bare_task_record("mml-m7-families5-r1", "done", "lane1", created=created)
     servbot.append(rec)
     base = step0(repo)
@@ -959,7 +959,7 @@ def test_fix3_sa5_a_review_record_is_no_task(tmp_path, capsys, servbot):
 def test_harden2_row6_1_exact_task_with_a_second_record_of_its_attempt(tmp_path, capsys, servbot):
     """Row 6 #1 (review P2 #1): `mml-m7-example-r1` running and the alias `m7-example` done: the exact running id as --task
     gave own-lane. Two records of the row's attempt are ambiguous before the exemption."""
-    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "in progress"))
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/talk_npcs.c", "in progress"))
     servbot += [task("mml-m7-namesw1-r1", "running", lane="swfix"), task("m7-namesw1", "done", created=NEW + 99, lane="swfix")]
     rename(repo)
     code, _out, table = check(repo, base, capsys, "--task", "mml-m7-namesw1-r1")
@@ -995,7 +995,7 @@ def test_harden2_row6_2_a_queued_fix_round_without_a_start(tmp_path, capsys, ser
 def test_harden2_row6_3_clause_i_record_of_another_lane(tmp_path, capsys, servbot, lane):
     """Row 6 #3 (review P2 #3): a swfix r1 row and a unique done r1 record of lane1 gave own-lane. A record of another lane,
     or of no lane, is no proof of this lane's row: LIVE."""
-    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "done 2026-11-21"))
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/talk_npcs.c", "done 2026-11-21"))
     servbot.append(task("mml-m7-namesw1-r1", lane=lane))
     rename(repo)
     code, _out, table = check(repo, base, capsys)
@@ -1007,7 +1007,7 @@ def test_harden2_row6_4_malformed_creation_times_give_live(tmp_path, capsys, ser
     """Row 6 #4 (review P2 #4): r1 records with a numeric and a string `created` raised TypeError in the sort; a finite
     `created=1e20` raised OverflowError formatting the citation. Neither aborts: LIVE."""
     name, value = created
-    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "done 2026-11-21"))
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/talk_npcs.c", "done 2026-11-21"))
     recs = [task("mml-m7-namesw1-r1", lane="swfix")]
     recs[0]["created"] = value
     if name == "mixed":
@@ -1028,7 +1028,7 @@ def test_harden2_row6_5_help_and_advisory_header(tmp_path, capsys, servbot):
     helptext = " ".join(capsys.readouterr().out.split())
     assert "it is no open fix round of its parent" not in helptext
     assert "an open fix round still blocks its parent's row, also when it is --task" in helptext
-    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "done 2026-11-21"))
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/talk_npcs.c", "done 2026-11-21"))
     rename(repo)
     _code, out, _table = check(repo, base, capsys)
     head = next(x for x in out.splitlines() if x.startswith("## namepreflight "))
@@ -1043,7 +1043,7 @@ def test_harden2_row6_5_help_and_advisory_header(tmp_path, capsys, servbot):
 def test_harden3_row1_2_exact_task_with_a_malformed_creation_time(tmp_path, capsys, servbot, created):
     """Carried row 1 #2: a unique same-lane running record for the exact `--task` with `created="bad"` gave own-lane: the
     exemption ran before the creation-time check. The record is validated before the exemption: LIVE."""
-    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw2 r1: st05/text_80110D38.c", "in progress"))
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw2 r1: st05/talk_npcs.c", "in progress"))
     rec = task("mml-m7-namesw2-r1", "running", lane="swfix")
     if created == "missing":
         del rec["created"]
@@ -1060,7 +1060,7 @@ def test_harden3_row1_2_an_oversized_integer_time_is_unknown(tmp_path, capsys, s
     bounds come first; a queue record with such a time is a record with an unknown time, never an abort."""
     assert namepreflight.valid_ts(10 ** 400) is False and namepreflight.valid_ts(-(10 ** 400)) is False
     assert namepreflight.ts_key(10 ** 400) == 0.0 and namepreflight.when(10 ** 400) == "?"
-    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "done 2026-11-21"))
+    repo, base = make_repo(tmp_path, ("swfix", "m7-namesw1 r1: st05/talk_npcs.c", "done 2026-11-21"))
     rec = task("mml-m7-namesw1-r1", lane="swfix")
     rec["created"] = 10 ** 400
     servbot.append(rec)
@@ -1169,7 +1169,7 @@ def test_harden3_row3_the_exact_attempt_decides(tmp_path, capsys, servbot):
     code, _out, table = check(repo, base, capsys, rule="23")
     assert code == 0 and verdicts(table) == ["**historical**"], table
     servbot.clear()
-    row2 = ("lane1", "m7-families5 r2: st05/text_80110D38.c 80111898 actor", "in progress")
+    row2 = ("lane1", "m7-families5 r2: st05/talk_npcs.c 80111898 actor", "in progress")
     repo, base = r23(subdir(tmp_path), servbot, [task("mml-m7-families5-r1", lane="lane1"),
                                                  task("mml-m7-families5-r2", "running", lane="lane1")], row=row2)
     code, _out, table = check(repo, base, capsys, rule="23")
@@ -1191,7 +1191,7 @@ def test_harden3_row3_own_lane_rows_and_the_default_rule(tmp_path, capsys, servb
     """Row 3: this lane's own row never blocks (ruling 23 counts other lanes' claims); ruling 23 is the default; --late is a
     base-rule clause (usage error under ruling 23)."""
     repo, base = r23(tmp_path, servbot, [task("mml-m7-namesw1-r1", "running", lane="swfix")],
-                     row=("swfix", "m7-namesw1 r1: st05/text_80110D38.c", "in progress"))
+                     row=("swfix", "m7-namesw1 r1: st05/talk_npcs.c", "in progress"))
     code = namepreflight.main([f"{base}..HEAD", "--repo", str(repo), "--lane", "swfix", "--evidence"])
     out = capsys.readouterr().out
     table = [ln for ln in out.splitlines() if ln.startswith("| `")]
@@ -1412,7 +1412,7 @@ def test_harden4fix_a_family_subject_counts_only_after_the_review(tmp_path, caps
 
 # m7-harden5 r1 row 2 (harden4fix review P2 #1 and #2): a landing is evidence for the reviewed attempt itself
 
-ROW_R2 = ("lane1", "m7-families5 r2: st05/text_80110D38.c 80111898 actor", "in review")
+ROW_R2 = ("lane1", "m7-families5 r2: st05/talk_npcs.c 80111898 actor", "in review")
 
 
 @pytest.mark.parametrize("subject", ["Merge m7-families5-r1", "Merge lane1: m7-families5 r1"])
@@ -1474,7 +1474,7 @@ def test_harden5_a_comparison_range_is_not_the_reviewed_revision(tmp_path, capsy
 
 
 # --- m7-harden6 r1 (harden5 review, 2 P2): unnumbered subjects and reviewed-range headers ------------------------------------
-ROW_DEMO = ("lane1", "m7-families5 r2: st05/text_80110D38.c 80111898 actor", "in review")
+ROW_DEMO = ("lane1", "m7-families5 r2: st05/talk_npcs.c 80111898 actor", "in review")
 
 
 def test_harden6_an_unnumbered_subject_does_not_land_a_later_attempt(tmp_path, capsys, servbot, monkeypatch):
@@ -1681,7 +1681,7 @@ def test_harden8fix_git_ref_targets(target, ok):
 def test_harden8fix_a_bare_task_merge_title_after_the_review_is_a_landing(tmp_path, capsys, servbot, title, live):
     """P2 #5: with no reviewed range and no merged-tip record, a master merge title naming the reviewed task's bare name,
     committed after its CHANGES review finished, is landing evidence under ruling 23 (21:35: merge titles count)."""
-    row = ("lane3", "m7-demoprobe r1: st05/text_80110D38.c 80111898 actor", "in review")
+    row = ("lane3", "m7-demoprobe r1: st05/talk_npcs.c 80111898 actor", "in review")
     recs = [task("mml-m7-demoprobe-r1", lane="lane3"),
             task("mml-m7-demoprobe-r1-review", of="mml-m7-demoprobe-r1", note=CHG)]
     repo, base = r23(tmp_path, servbot, recs, row=row, on_master=title)

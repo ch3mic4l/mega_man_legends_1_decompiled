@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and packet words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St0b_draw_homing_trail_quads` of the st0b overlay (src/ovl/st0b/text_8010A110.c; the C symbol of the PC build is st0b__St0b_draw_homing_trail_quads): five textured-quad packets
+/* Equivalence test of the FUNCTIONAL `St0b_draw_homing_trail_quads` of the st0b overlay (src/ovl/st0b/effects_and_shots.c; the C symbol of the PC build is st0b__St0b_draw_homing_trail_quads): five textured-quad packets
  * taken from the primitive allocator Effect_take_sprite_primitive and filled from a record and a table of (u, v) byte pairs (St0b_homing_trail_uvs / D_8011BC4D, read from entry 1 on). The expectation comes from the
  * original asm, read instruction by instruction (St0b_draw_homing_trail_quads.s of the matching build's split, 236 bytes). For i = 0..4 (u = byte at St0b_homing_trail_uvs + 2 * (i + 1), v = byte at D_8011BC4D + 2 * (i + 1)):
  *   - packet = Effect_take_sprite_primitive() (no argument; the result is used without a NULL test);

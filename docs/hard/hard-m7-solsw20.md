@@ -52,23 +52,23 @@ Baseline figures include relocation differences as reported by the tool. A basel
 | `src/main/game_8002C794.c` | `func_8002C794` | 64 differing lines, size 304 vs 312 bytes (score 2170) | Typed queue and packed-value forms already tried; register/alias scheduling remains. | `hard-m7-mainretry3.md` |
 | `src/main/game_8002C794.c` | `func_8002C8CC` | 47 differing lines, size 320 vs 324 bytes (score 1858) | Typed queue/cursor forms already tried; index and byte offset allocation remains. | `hard-m7-mainretry3.md` |
 | `src/main/game_8002C794.c` | `Shadow_draw_queued_quad` | 7 differing lines, size 984 vs 968 bytes (score 433) | Defined SVECTOR padding initialization is required; removing it reads uninitialized data. | `hard-m7-retry4a.md` |
-| `src/ovl/st09/text_80115014.c` | `func_80116104` | MATCH | D7 one-field +0xCC pointer across call; typed view has no second existing use. | `hard-m7-stagefam2.md` |
-| `src/ovl/st09/text_80115014.c` | `func_801161E0` | MATCH | D7 flags field only; repeated accesses to that field count once. | `hard-m7-stagefam2.md` |
-| `src/ovl/st09/text_80115014.c` | `func_8011661C` | MATCH | D7 heading field read twice still counts once under 11-02. | `hard-m7-retry2a.md` |
+| `src/ovl/st09/leapers.c` | `func_80116104` | MATCH | D7 one-field +0xCC pointer across call; typed view has no second existing use. | `hard-m7-stagefam2.md` |
+| `src/ovl/st09/leapers.c` | `func_801161E0` | MATCH | D7 flags field only; repeated accesses to that field count once. | `hard-m7-stagefam2.md` |
+| `src/ovl/st09/leapers.c` | `func_8011661C` | MATCH | D7 heading field read twice still counts once under 11-02. | `hard-m7-retry2a.md` |
 | `src/main/game_8003545C.c` | `func_80035508` | MATCH | Unused frame word with no single sibling covering it; zero is device-bearing. | `hard-m7-retry3a.md` |
 | `src/main/game_8003545C.c` | `func_80035724` | 17 differing lines, size 432 vs 452 bytes (score 1000) | Sibling frame already retried; arm-tail cross-jump persists. | `hard-m7-mainrule1.md` |
 | `src/ovl/st02/text_80103D8C.c` | `func_8010469C` | 7 differing lines (score 580) | Early OT/tag reads across stores remain D10; no opaque call, so 11-03 load ruling does not apply. | `hard-m7-retry10b.md` |
 | `src/ovl/st02/text_80103D8C.c` | `func_80105AB8` | MATCH | Private unused frame pad; no covering original sibling. | `hard-m7-retry10b.md` |
-| `src/ovl/st05/text_801060D4.c` | `func_801090AC` | MATCH | One-field pointer across calls remains D7. | `hard-m7-retry4a.md` |
-| `src/ovl/st05/text_801060D4.c` | `func_8010A9EC` | 6 differing lines, size 640 vs 644 bytes (score 280) | Shadow-copy/y-update dependent stores; typed/callee-correct forms already logged, no fresh covered form. | `hard-m7-stagefam3.md` |
-| `src/ovl/st08/text_80102498.c` | `func_80103ED0` | 38 differing lines, size 540 vs 552 bytes (score 704) | One-use table address across opaque calls remains D7/F354; arm duplication already ruled. | `hard-m7-retry7c.md` |
-| `src/ovl/st08/text_80102498.c` | `func_80105F1C` | 4 differing lines, size 416 vs 420 bytes (score 310) | MISS: typed hit block plus three independent store orders; all worse, original retained. | `hard-m7-stagesingle1.md` |
+| `src/ovl/st05/roamers_and_spawns.c` | `func_801090AC` | MATCH | One-field pointer across calls remains D7. | `hard-m7-retry4a.md` |
+| `src/ovl/st05/roamers_and_spawns.c` | `func_8010A9EC` | 6 differing lines, size 640 vs 644 bytes (score 280) | Shadow-copy/y-update dependent stores; typed/callee-correct forms already logged, no fresh covered form. | `hard-m7-stagefam3.md` |
+| `src/ovl/st08/near_actors.c` | `func_80103ED0` | 38 differing lines, size 540 vs 552 bytes (score 704) | One-use table address across opaque calls remains D7/F354; arm duplication already ruled. | `hard-m7-retry7c.md` |
+| `src/ovl/st08/near_actors.c` | `func_80105F1C` | 4 differing lines, size 416 vs 420 bytes (score 310) | MISS: typed hit block plus three independent store orders; all worse, original retained. | `hard-m7-stagesingle1.md` |
 | `src/ovl/st10/text.c` | `Stg_actor_shadow_step` | 7 differing lines, size 640 vs 644 bytes (score 285) | Typed tail and real effect-word array already tried; shadow-y/call setup and missing nop persist. | `hard-m7-stagerule1.md` |
 | `src/ovl/st10/text.c` | `func_80101F5C` | 55 differing lines, size 408 vs 388 bytes (score 4819) | One-field sub-record D7; typed/byte-copy variants already tried. | `hard-m7-stagefam3.md` |
 | `src/ovl/st1a/quad_actors_shutters.c` | `func_80124158` | 105 differing lines (score 3746) | Stage-watch control flow/register allocation; prior field-order/local forms exhausted. | `hard-m7-stagefam1.md` |
 | `src/ovl/st1a/quad_actors_shutters.c` | `func_80125E80` | 145 differing lines, size 892 vs 932 bytes (score 6532) | Spawn-pass loops/allocation remain far off; no new ruling covers the residual. | `hard-m7-stagefam2.md` |
 | `src/ovl/st00/text_80106B10.c` | `func_80107060` | 21 differing lines, size 344 vs 352 bytes (score 693) | Early +0x308 pointer has one +0x30C store only; D7 remains. | `hard-m7-retry11b.md` |
-| `src/ovl/st05/text_80110214.c` | `func_80110214` | MATCH | Cancelling pointer steps remain D2; typed two-field tail and plain countdown already tried. | `hard-m7-stageasm49.md` |
+| `src/ovl/st05/vertical_scene_actors.c` | `func_80110214` | MATCH | Cancelling pointer steps remain D2; typed two-field tail and plain countdown already tried. | `hard-m7-stageasm49.md` |
 | `src/ovl/st0d/text.c` | `func_801042D0` | 22 differing lines, size 364 vs 372 bytes (score 548) | Outgoing extra words cannot justify conflicting three-argument allocator ABI. | `hard-m7-stagefam3.md` |
 | `src/ovl/st1a/terminal_messages.c` | `func_8012C1C0` | 17 differing lines (score 405) | Cell/byte allocation; consumed-local reuse and operand/compare forms already tried. | `hard-m7-singlerule1.md` |
 

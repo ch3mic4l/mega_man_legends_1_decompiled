@@ -2673,7 +2673,7 @@ void Stg_fx_sparks_update(StgRec *effect) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_fx_sparks_update);
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/switches_and_objects", Stg_fx_sparks_update);
 #endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of Pool_release_small_effect, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */

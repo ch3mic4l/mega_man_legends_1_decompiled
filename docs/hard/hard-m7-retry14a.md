@@ -18,10 +18,10 @@ and does not authorize its promotion with a refused device.
 | main/game_800485E4 | `Moji_cmd_A5_aim_camera` | 24 / 120 | 528 / 528 | Unchanged FUNCTIONAL. The fourth camera word is PS1 stack residue; the redundant yaw assignment and early single-use request-byte pointer remain devices. No ruling permits unset stack reads or those scheduling forms. Dead-assignment removal was already measured in mainsecond1 (58 lines, 536 B). |
 | main/game_8002D004 | `func_8002DD1C` | 0 / 0 | 76 / 76 | Unchanged FUNCTIONAL. The two-local pair feeding a stack struct is explicitly refused (11-02 mainrule1). The honest Row8 assignment is already 2 lines / 60, 76 B; long-long, direct-store, initializer forms and the 270,268-iteration search were logged. |
 | main/game_80017618 | `Cd_enqueue_4_id` | 11 / 55 | 188 / 188 | Unchanged FUNCTIONAL. The request-node/current-request raw-word view is refused. Typed request and range forms were tried, including solsw15's 16 / 730, 188 B. There is no opaque call supporting early-load ordering, and no loop supporting a parked constant. Protected stack helpers were untouched. |
-| st0e/text_80109094 | `func_8010B9D0` | 0 / 0 | 628 / 628 | Unchanged FUNCTIONAL. The early f2C pointer survives calls for repeated accesses to one distinct field; that still counts as one use (11-02). Allowed duplicated reset arms do not legalize it. Direct-field and merged-tail forms were already measured. |
-| st0e/text_80109094 | `func_8010B6D0` | 0 / 0 | 208 / 208 | Unchanged FUNCTIONAL. The early f2C pointer is used for one store after calls (D7). Independent-store ordering supplies no second field use; direct-field forms and the prior farm search were logged. |
-| st0e/text_80109094 | `func_8010A2A4` | 0 / 0 | 820 / 820 | Unchanged FUNCTIONAL. The early +0x2C pointer has one eventual halfword read at +6. The 11-02 stagebig1 ruling specifically refuses this function's invented subrecord; consumed-local reuse does not remove D7. Its other held plain read cannot use the opaque-call exception without an intervening call. |
-| st0e/text_80109094 | `Stg_obj_init_child` | 0 / 0 | 308 / 308 | Unchanged FUNCTIONAL. The early f2C pointer survives calls for one final store. A direct initial f2C store does not create a second distinct field or an honest subrecord. The direct-field form was already 12 lines, 296 / 308 B. |
+| st0e/switches_and_objects | `func_8010B9D0` | 0 / 0 | 628 / 628 | Unchanged FUNCTIONAL. The early f2C pointer survives calls for repeated accesses to one distinct field; that still counts as one use (11-02). Allowed duplicated reset arms do not legalize it. Direct-field and merged-tail forms were already measured. |
+| st0e/switches_and_objects | `func_8010B6D0` | 0 / 0 | 208 / 208 | Unchanged FUNCTIONAL. The early f2C pointer is used for one store after calls (D7). Independent-store ordering supplies no second field use; direct-field forms and the prior farm search were logged. |
+| st0e/switches_and_objects | `func_8010A2A4` | 0 / 0 | 820 / 820 | Unchanged FUNCTIONAL. The early +0x2C pointer has one eventual halfword read at +6. The 11-02 stagebig1 ruling specifically refuses this function's invented subrecord; consumed-local reuse does not remove D7. Its other held plain read cannot use the opaque-call exception without an intervening call. |
+| st0e/switches_and_objects | `Stg_obj_init_child` | 0 / 0 | 308 / 308 | Unchanged FUNCTIONAL. The early f2C pointer survives calls for one final store. A direct initial f2C store does not create a second distinct field or an honest subrecord. The direct-field form was already 12 lines, 296 / 308 B. |
 | main/game_8002D004 | `Spawn_head` (in `func_8002EA50`) | 67 / 2240 | 1096 / 1088 | Unchanged FUNCTIONAL. Spawn_head is a static inline helper with six call sites, not a separately linked function; the measurement is its enclosing spawn dispatcher. Typed target/player and loop forms were already retried in mainbig5 (ten forms). No new permitted form was found. |
 
 The four current st0e scratch bodies resolve to MATCH, unlike some older
@@ -51,7 +51,7 @@ Fresh `tools/families.py --json` census: 1,095 families. All four pool files
 are free under other-lane branch diffs and explicit running-task reservations.
 No source changed and no form was available to port.
 
-| Family size | Free pool member in st0e/text_80109094.c | Busy copies skipped |
+| Family size | Free pool member in st0e/switches_and_objects.c | Busy copies skipped |
 |---|---|---|
 | 628 B | `func_8010B9D0` | st13/objects_and_actors.c `func_80107640`; st14/stage_objects.c `func_80103B10` |
 | 208 B | `func_8010B6D0` | st13/objects_and_actors.c `func_80107340`; st14/stage_objects.c `func_80103810` |

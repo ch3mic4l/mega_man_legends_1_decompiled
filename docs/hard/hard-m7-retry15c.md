@@ -25,9 +25,9 @@ used. Every pool file was checked free before each commit.
   No new form exists to try: any typed view of the word at +0x15C overlaps `f15E`.
 - Family 162 copies in busy files, not edited: st00 `func_80106974` (`text_801053B8.c`) and st1a `func_8010CA38`.
 - Family 185, other copies:
-  - Still FUNCTIONAL, not in this pool: st00 `func_801073A4` (`text_80106B10.c`) and st0e `func_80101D20` (`text_8010148C.c`).
+  - Still FUNCTIONAL, not in this pool: st00 `func_801073A4` (`text_80106B10.c`) and st0e `func_80101D20` (`ruins_actors.c`).
     They should take the same early-return form.
-  - MATCHING, but using the identical-arms device (D12): st09 `func_8010A9D0` (`text_8010A13C.c`), st14 `func_80108B24`
+  - MATCHING, but using the identical-arms device (D12): st09 `func_8010A9D0` (`ground_objects.c`), st14 `func_80108B24`
     (`interactive_and_patrol_actors.c`) and st1a `func_8010D468` (`ground_actors.c`). Those files were busy; they could switch to the early-return form.
-- Family 491, other copies: the MATCHING st09 `func_8010F780` (`text_8010A13C.c`) and st1a `func_8010F9A8` (`ground_actors.c`) use the same
+- Family 491, other copies: the MATCHING st09 `func_8010F780` (`ground_objects.c`) and st1a `func_8010F9A8` (`ground_actors.c`) use the same
   identical-arms device as the st13 NON_MATCHING. This is for the device sweep.

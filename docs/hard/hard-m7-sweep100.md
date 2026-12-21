@@ -7,7 +7,7 @@ Nothing on the list is in `.team/m7-farmhits24-list.txt` or changed on the farmh
 
 - `func_80110AF0` (st06): MATCHING (`87fa5666d`). The old row `docs/hard/hard-m7-sweep86.md:28` ("FUNCTIONAL only") is disproved: it takes the record, both callers pass it, same code.
 - `func_80118708` (st06): MATCHING (`63af6aaf8`). The old "unset registers" claim was a decompiler artifact; the declaration is unprototyped because two callers pass an ignored second argument.
-  r2 review finding P2-1 (the unprototyped `()` is called with 2 args at `src/ovl/st06/text_80117290.c:419,431`, UB on PC): giving it the second parameter changes the code. `(StgRec *rec, u8 *unused)` with `0` added at the
+  r2 review finding P2-1 (the unprototyped `()` is called with 2 args at `src/ovl/st06/flyers_and_routes.c:419,431`, UB on PC): giving it the second parameter changes the code. `(StgRec *rec, u8 *unused)` with `0` added at the
   one-argument callers matches the callee but grows `func_801177D0` 1056 -> 1060 B and leaves `func_8011837C` 20 lines off (the ST06 payload outgrows its chunk, 0x2c004 B, and the pack fails); `(StgRec *rec, ...)` changes the
   prologue (220 vs 204 B, 4 lines, score 400). No device added; left unprototyped, for the orchestrator.
 
@@ -22,7 +22,7 @@ the first branch (`f03 != 0`): the original keeps `a = f0B & 0xff` in `v1` and f
 m7-nearmiss2 r1: a full reconstruction (`a` as `u8`, `StgPos` copy for the spawn) is 700 B, 21 lines, score 540. One farm permuter run (45 min, 8 cores, job r0c6flaq, 133k iterations) reached 410 at best, and only by a device:
 an extra `r->f40 = 0x02000000;` store that the OR chain then reads back. No plain-C form scored lower. Stays assembly.
 
-### Stg_actor_shadow_step (`src/ovl/st06/text_80107B94.c`, 644 B)
+### Stg_actor_shadow_step (`src/ovl/st06/near_actors.c`, 644 B)
 Best plain C: 7 lines, 640 vs 644 B (score 285). The original leaves a `nop` in the load-delay slot after `lhu v0,0xe(s1)` and sets `a0=s1+0xC`, `a1=0x28`, `a3=0x8000` after the `sh v0,0xe(s1)`; mine hoists them.
 A typed `pos` view of the 8-byte position lost the frame size (636 B, 19 lines, score 653). Sibling `func_8010A9EC` (st05, `docs/hard/hard-m7-swfix15.md:31-37`) tried a P8 copy, an `s16` halfword, a `volatile u16 *`, `+= -0x28` and a
 permuter run; the permuter reached 240 only through a store reorder (a device). Twin `func_801007CC` (st11 `text.c`).
@@ -63,10 +63,10 @@ m7-nearmiss2 r1: one farm permuter run (45 min, job r06gxled) from the 7-line fo
 
 Each was drafted from the m2c output (`tools/decompile.py`), 30 min or less, built with `tools/diff.py`, then restored (`git checkout`); none reached MATCH, so the functions stay `INCLUDE_ASM`. Scores are `tools/diff.py` figures.
 
-- **772 B family** (`func_8010714C` in `src/ovl/st0e/text_8010148C.c`; copies st05 `func_8012478C`, st14 `func_801115E0`, st1a `func_80120950`): plain C is 75 lines off, 716 vs 772 B, score 4176. A dead `SVECTOR v` local, which the target
+- **772 B family** (`func_8010714C` in `src/ovl/st0e/ruins_actors.c`; copies st05 `func_8012478C`, st14 `func_801115E0`, st1a `func_80120950`): plain C is 75 lines off, 716 vs 772 B, score 4176. A dead `SVECTOR v` local, which the target
   stores to, brings it to 59 lines, 740 vs 772 B, score 3582, and is a device, so it does not count. The frame and the order of the two vector copies differ.
-- **948 B pair** (`func_80115430`, `func_801157E4`, `src/ovl/st05/text_80113E6C.c`): 184 lines, 944 vs 948 B, score 9993. The frame is 0x30 against the original's 0x28, the `-1` is hoisted before the `switch`, and case 0 is ordered differently.
+- **948 B pair** (`func_80115430`, `func_801157E4`, `src/ovl/st05/leashed_route_actors.c`): 184 lines, 944 vs 948 B, score 9993. The frame is 0x30 against the original's 0x28, the `-1` is hoisted before the `switch`, and case 0 is ordered differently.
 - **`func_80117D80`** (532 B, `src/ovl/st00/text_80111718.c`): 45 lines, 528 vs 532 B, score 2225.
 - **`func_80105298`** (1,328 B, `src/ovl/st11/npcs_and_shooters.c`; x4 with st0a `func_801099DC`): 150 lines, 1,260 vs 1,328 B, score 6571.
-- **`func_80113E6C`** (1,388 B, `src/ovl/st05/text_80113E6C.c`): 142 lines, 1,356 vs 1,388 B, score 7495; the `switch` jump table `jtbl_801004B8` (9 entries) is built at LM91 where the original has it at LM95.
+- **`func_80113E6C`** (1,388 B, `src/ovl/st05/leashed_route_actors.c`): 142 lines, 1,356 vs 1,388 B, score 7495; the `switch` jump table `jtbl_801004B8` (9 entries) is built at LM91 where the original has it at LM95.
 - **`Stg_actor_shadow_step`** (644 B, `src/ovl/st0a/text.c`): 7 lines, 640 vs 644 B, score 285. One farm permuter run (job r2l5wqla, 10 min, 8 cores) reached 240 only by moving the `p->y -= 0x28` store after the next statement (a device; st06 `Stg_actor_shadow_step` shows the same reorder), 280 otherwise; none at 0.

@@ -29,9 +29,9 @@ the jobs finished (inferred). Rule used here: start the client with `nohup` and 
 | Function (unit) | Target B | Best hand attempt | Farm | Notes |
 |---|---|---|---|---|
 | `func_80107264` (st04/text_801061D8) | 744 | 740 B, score 1964 | best 1075, not 0 | 4 B short: case 3 of the state switch has `lhu 0x348; nop; ori` (the `lhu` after the `sb` of `pl->f00`); mine fills the slot. Prologue saves s4 before s3; the `a1` base of `D_800A395A` (mine `a0`/`a2`); case 0 store/load order of `Camera_follow_blend_position..D_800A39D8` differs. 60 statement orders tried |
-| `func_80103438` (st06/text_80103438) | 728 | 744 B, score 895 | job pp6qpcs7 (dl360, 30 min, 79,219 iterations): best 615, not 0 | 16 B over |
-| `func_80104624` (st0e/text_8010148C) | 724 | 720 B, score 980 | 30 min, best 755, not 0 | same shape in six overlays (st09 `func_8010CDEC`, st0e `func_80104624`, st13 `func_8010E83C`, st14 `func_8010AF40`, st1d `func_8010A570`, st1d `func_8010F180` with `f44 = 0x80`): one result for all six |
-| `func_8011D82C` (st06) / `func_801220E8` (st05/text_8011A194) | 660 | score 1145 | 30 min, not 0 | same code twice. The shared `and` mask, the `lb 0xd` placement, the flash constant order and its register |
+| `func_80103438` (st06/intro_cue_steps) | 728 | 744 B, score 895 | job pp6qpcs7 (dl360, 30 min, 79,219 iterations): best 615, not 0 | 16 B over |
+| `func_80104624` (st0e/ruins_actors) | 724 | 720 B, score 980 | 30 min, best 755, not 0 | same shape in six overlays (st09 `func_8010CDEC`, st0e `func_80104624`, st13 `func_8010E83C`, st14 `func_8010AF40`, st1d `func_8010A570`, st1d `func_8010F180` with `f44 = 0x80`): one result for all six |
+| `func_8011D82C` (st06) / `func_801220E8` (st05/stage_objects) | 660 | score 1145 | 30 min, not 0 | same code twice. The shared `and` mask, the `lb 0xd` placement, the flash constant order and its register |
 | `func_80121ED4` (st1a) | 300 | 292 B, score 1528 | not run | 8 B short |
 | `func_8011BDD8` (st1a) | 680 | score 3705 | not run | structure differs |
 | `func_80111AB8` (st17) | 668 | score 325 | 30 min, not 0 | register allocation |

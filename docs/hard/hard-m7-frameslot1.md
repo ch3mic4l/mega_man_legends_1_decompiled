@@ -67,7 +67,7 @@ also leave dead pseudos. **Blocker:** six unwanted 8-byte slots, the reverse of 
 cc1 no foldable address pseudo for the colour and gradient reads. The colour bytes would need their address formed once
 and used more than once.
 
-## F152 Stg_hit_spin_step (st05 `text_8011A194.c`, 980 B)
+## F152 Stg_hit_spin_step (st05 `stage_objects.c`, 980 B)
 
 Target frame 0x60: 0x10-0x23 the five stack arguments of `func_800341BC`; 0x28-0x2F `effectPos`; 0x30-0x3F `scale`; **0x40-0x47
 never touched**; 0x48-0x5B s0-s3 and ra. **The committed body already has this frame** (cc1 `.frame $sp,96`, `vars= 32`, saves at

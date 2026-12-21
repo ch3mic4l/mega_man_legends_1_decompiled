@@ -108,10 +108,10 @@ The review of this sweep (P2) asked for evidence before treating these seven fin
 | unit | table (effect table / descriptor symbol) | consumer (the dispatcher) | step (entry 14) | wrapper (entry 13) | outcome |
 |---|---|---|---|---|---|
 | st03 | D_8011734C / D_80117380 | text_8010EC54.c `func_80110BEC` | func_80111EBC | func_80111F78 | retyped `StgRec *` |
-| st05 | D_801321B4 / D_801321E8 | text_8011A194.c `D_801321B4[arg0->f3]` | func_801243B8 | func_80124474 | retyped `StgRec *` |
-| st06 | D_8012B848 / D_8012B87C | text_80117290.c `func_8011F504` | func_801207D4 | func_80120890 | retyped `StgRec *` |
-| st08 | D_80113FF8 / D_8011402C | text_801077AC.c | func_8010BBE0 | func_8010BC9C | retyped `StgRec *` |
-| st0c | D_8010D6FC / D_8010D730 | text_80105868.c | func_8010A4B4 | func_8010A570 | retyped `StgRec *` |
+| st05 | D_801321B4 / D_801321E8 | stage_objects.c `D_801321B4[arg0->f3]` | func_801243B8 | func_80124474 | retyped `StgRec *` |
+| st06 | D_8012B848 / D_8012B87C | flyers_and_routes.c `func_8011F504` | func_801207D4 | func_80120890 | retyped `StgRec *` |
+| st08 | D_80113FF8 / D_8011402C | walkers_and_painter.c | func_8010BBE0 | func_8010BC9C | retyped `StgRec *` |
+| st0c | D_8010D6FC / D_8010D730 | turning_and_leashed_actors.c | func_8010A4B4 | func_8010A570 | retyped `StgRec *` |
 | st19 | D_80118164 / D_80118198 | proximity_actor_shots.c | func_8010C18C | func_8010C248 | retyped `StgRec *` |
 | st1b | D_8010EA5C / D_8010EA90 | route_actor.c | func_8010AEC0 | func_8010AF7C | retyped `StgRec *` |
 

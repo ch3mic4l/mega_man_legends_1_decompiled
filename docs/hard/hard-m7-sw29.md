@@ -8,7 +8,7 @@ the device is what the swarm's version needed to match.
 | `Stg_intro_step` | st1b/walker_talk_actor | sibling of st12 func_80105DA0: constant inlined 50 lines differ, 440 vs 472 B; plus D10 scheduler comment | D4 zero halfword local |
 | `func_80100E5C` | st17/text | constant inlined (author's measure): 12 lines differ, 172 vs 180 B | D4 constant 0x02000000 in a local, D9 s8 loop index (s32: 32 lines, 176 B) |
 | `func_8010B68C` | st17/orbit_actor | constant -8 inline: 2 lines differ (same size) | D4 constant -8 in a local; also a cursor view and an in-test increment |
-| `func_8012B948` | st05/text_8012B314 | pad removed: 4 lines differ (frame 8 B smaller) | D5 unused frame-pad local s32 pad[2] |
+| `func_8012B948` | st05/trial_opening | pad removed: 4 lines differ (frame 8 B smaller) | D5 unused frame-pad local s32 pad[2] |
 | `func_80122268` | st1a/boss_and_shots | pad removed: 6 lines differ (frame 0x18 vs 0x40) | D5 unused frame-pad local s32 pad[10] |
 | `func_80122A24` | st1a/boss_and_shots | pad removed: 16 lines differ (frame 0x10 smaller) | D5 unused frame-pad local s32 pad[4] |
 | `func_80107060` | st00/text_80106B10 | address inlined at its use: 21 lines differ, 344 vs 352 B | D7 early-address pointer grp = obj + 0x308 formed before a call |
@@ -18,18 +18,18 @@ the device is what the swarm's version needed to match.
 | `func_8010B77C` | st1d/gunner_and_patrol | address inlined at its use: 15 lines differ, 332 vs 340 B | D7 early-address pointer cntp = arg0 + 0x308 |
 | `func_80113788` | st1d/interactive_object | address inlined at its use: 20 lines differ, 344 vs 352 B | D7 early-address pointer grp = arg0 + 0x308 |
 | `func_80100F88` | st02/text | 8 lines (score 190), plain f1C/f20/f24 field stores | raw word stores via an offset view to order stores |
-| `func_801091F0` | st0a/text_80108794 | 20 lines, 168 vs 164 B with p->fE read in place | a halfword read hoisted into a local to schedule ahead of the stores |
-| `func_80108040` | st0d/text_80104C9C | 32 lines with a plain entry pointer a[4] | the entry address re-read through a word view before each field, to keep the loads behind the stores |
+| `func_801091F0` | st0a/woods_boss | 20 lines, 168 vs 164 B with p->fE read in place | a halfword read hoisted into a local to schedule ahead of the stores |
+| `func_80108040` | st0d/near_actors_and_awards | 32 lines with a plain entry pointer a[4] | the entry address re-read through a word view before each field, to keep the loads behind the stores |
 | `func_801006A8` | st16/text | 20 lines (score 1075) with the stores in plain address order | the constant 2 stored first, out of order, to hold it in a register |
 | `func_80107724` | st19/text | 28 lines, 360 vs 372 B with the sub348 pointer taken at its first use | the pointer taken before the first call, to land in a saved register |
 | `func_80111458` | st19/cutscene_cues | 11 lines, 12 B short with a plain rec->f10 read | the f10 read through a word view at +0x10 to keep it behind the D_800BC7D4 store |
 | `func_801254E8` | st1a/quad_actors_shutters | 20 lines (score 895) with the packet words stored in index order | the packet words stored in a fixed non-index order (2,4,7,9,3,5,6,8) to match the schedule |
-| `func_801082F0` | st08/text_801077AC | plain `&= ~2` clears: 3 lines differ (andi 0xFD instead of li -3 / and) | D4 constant ~2 parked in a non-const local `keep` |
+| `func_801082F0` | st08/walkers_and_painter | plain `&= ~2` clears: 3 lines differ (andi 0xFD instead of li -3 / and) | D4 constant ~2 parked in a non-const local `keep` |
 | `func_80100A7C` | st16/text | plain `&= ~2` clears: 11 lines differ (andi 0xFD, a0/a1 allocation) | D4 constant ~2 parked in a non-const local `mask` |
-| `func_8010E8A0` | st0e/text_80109094 | dead `i = 0` removed: 17 lines differ, 368 vs 372 B | D1 dead write `i = 0` before the entry test |
+| `func_8010E8A0` | st0e/switches_and_objects | dead `i = 0` removed: 17 lines differ, 368 vs 372 B | D1 dead write `i = 0` before the entry test |
 | `func_8010469C` | st02/text_80103D8C | ot read after the clut/tpage stores: 9 lines differ (score 870) | the ot address read before the clut/tpage stores to fix the schedule |
 | `func_80106C5C` | st04/text_801061D8 | dz computed inside the dx test: 23 lines differ (score 1360) | dz formed before the first bounds test to schedule the z load |
-| `func_80104740` | st0a/text_80103168 | tgt->f56 read at the f56 store: 15 lines differ (score 895) | the target yaw read into a u16 local before the f110/f328/f32C stores |
+| `func_80104740` | st0a/near_actors | tgt->f56 read at the f56 store: 15 lines differ (score 895) | the target yaw read into a u16 local before the f110/f328/f32C stores |
 | `func_80114BC8` | st13/tile_scripts_boss_trio | table halfword read at the pos.x store: 14 lines differ, 300 vs 296 B | the halfword hoisted into a local above the pos.y = -1 store |
 | `func_8010CB98` | st14/boss_and_lake_group | g->f6 & 0xF taken after the f44 store: 15 lines differ, 540 vs 536 B (inline per test: 18 lines) | the f6 & 0xF read held in a local before the f44 store |
 | `func_801022DC` | st1a/text | flat `D_8012F710[arg1 * 7 + (rand() & 7)]` (either operand order): 6-7 lines differ, 344 vs 348 B (base address formed before the index add) | the out-of-bounds 2-D index `[arg1][rand() & 7]` (column 7 reads the next row) |

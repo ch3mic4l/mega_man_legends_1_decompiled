@@ -11,7 +11,7 @@ Converted: see `git log 56734938b..HEAD`. Two forms worth knowing: a counter in 
 | Function | Unit | Best plain form | What differs |
 |---|---|---|---|
 | func_801006DC | st14/text | 104 B vs 108 B, score 645 | the `D_800B51C4`/`D_800B51C8` window test; the one farm permuter hit (score 270) needs `long new_var` (a parked intermediate): a device |
-| func_80100ED0, func_80101810 | st07/text | not matched | the only permuter hit uses `new_var` (a parked intermediate): a device |
+| func_80100ED0, func_80101810 | st07/attract_demo | not matched | the only permuter hit uses `new_var` (a parked intermediate): a device |
 | func_80102B14 | st0d/text | score 10 | the exact match needs an out-of-bounds `f180[i].pad` index (`StgRec.f180` is 11 entries, the loop writes past it): widening `StgRec.f180` first would make it plain; follow-up |
 | func_801004C8 | st18/takeoff | score 610 | `lh` against `lhu` on a halfword the original reads unsigned and compares signed; a farm permuter run was submitted but had not returned when this was written |
 | func_801D8CC8 | support/text | score 2410 | a long straight-line function; a farm permuter run was submitted but had not returned when this was written |

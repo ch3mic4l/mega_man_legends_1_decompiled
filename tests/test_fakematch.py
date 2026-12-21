@@ -1553,7 +1553,7 @@ def test_column_view_is_scoped_to_moji_build_window_prims():
 
 
 def test_split_sign_extend_is_scoped_to_st05_gate():
-    path = "src/ovl/st05/text_8012B314.c"
+    path = "src/ovl/st05/trial_opening.c"
     code = ("/* FAKEMATCH(split-sign-extend): separate shifts and the signed X sample keep the original scheduling */\n"
             "u8 St05_test_gate_crossed(StgRec *trial) {\n    return 0;\n}\n")
     assert fakematch.marked(code) == {"St05_test_gate_crossed": ["split-sign-extend"]}
@@ -1566,7 +1566,7 @@ def test_split_sign_extend_is_scoped_to_st05_gate():
     assert len(probs) == 1 and "covers only St05_test_gate_crossed, not Other" in probs[0][1], probs
 
 
-SELF_ASSIGN_FILES = ("src/ovl/st0a/text_80108794.c", "src/ovl/st0c/text_80105868.c", "src/ovl/st10/npcs_and_shooters.c",
+SELF_ASSIGN_FILES = ("src/ovl/st0a/woods_boss.c", "src/ovl/st0c/turning_and_leashed_actors.c", "src/ovl/st10/npcs_and_shooters.c",
                      "src/ovl/st11/npcs_and_shooters.c")
 # The same function name in a file the ruling does not name: another overlay, main, a sibling file of an authorized overlay.
 SELF_ASSIGN_ELSEWHERE = ("src/ovl/st02/text_80108794.c", "src/ovl/st0b/text_80105868.c", "src/main/game_80020000.c",
@@ -1586,7 +1586,7 @@ def test_self_assign_is_scoped_to_stg_launch_from_third_point():
     assert fakematch.marked(mark + body) == {"Stg_launch_from_third_point": ["self-assign"]}
     for path in SELF_ASSIGN_ELSEWHERE + (None,):
         probs = fakematch.marker_problems(mark + body, path)
-        assert len(probs) == 1 and "covers Stg_launch_from_third_point only in src/ovl/st0a/text_80108794.c" in probs[0][1], probs
+        assert len(probs) == 1 and "covers Stg_launch_from_third_point only in src/ovl/st0a/woods_boss.c" in probs[0][1], probs
         assert (path or "a file the check does not name") in probs[0][1], probs
     for other in ("Stg_launch_from_second_point", "func_80108794"):
         probs = fakematch.marker_problems(mark + body.replace("Stg_launch_from_third_point", other), SELF_ASSIGN_FILES[0])

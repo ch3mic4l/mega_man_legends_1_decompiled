@@ -16,7 +16,7 @@ Task m7-retry23d r1 (mml-coder5, branch `swfix`, BASE 5e99cb6a32ec2ec932156b4b29
 - st1d `func_8011309C` (412 B, `street_messages.c`): its +0x15C word is already the macro, but it also needs StgRec +0x310 as a point
   (x, y, z halfwords; `stgrec.h` has `s16 f310, f312; s32 f314`) and +0x318 as two halfwords (`s32 f318`). Its +0x30C word
   (0x08880000 over f30C/f30E) fits `STG_SET_HALF_PAIR`. `include/ovl/stgrec.h` is lane6's while m7-d16macros1 is open.
-- Twins of the promoted functions, outside this task's files: st06 `func_8010C3CC` (`text_80107B94.c`, copy of the st1a one);
+- Twins of the promoted functions, outside this task's files: st06 `func_8010C3CC` (`near_actors.c`, copy of the st1a one);
   st1a `func_80111F40` / `func_80111F60` (`ground_actors.c`, changed on another branch) and the st17 `func_80107478`,
   `func_80107498`, `func_801084C4`, `func_801084E4`, `func_801098B4`, `func_801098D4` (`scene_text_groups.c`, `orbit_actor.c`, changed on
   another branch): the same table setters as st1a `func_80117910` / `func_80117930`, whose MATCHING form (a typed track-pair view plus

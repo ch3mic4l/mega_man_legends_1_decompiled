@@ -93,7 +93,7 @@ File-disjoint groups for (a′), by overlay:
 - Group 2: 136 sites: st08 (4 files, 37 sites), st19 (3 files, 27 sites), st06 (4 files, 19 sites), st0d (2 files, 14 sites), st0c (2 files, 12 sites), st11 (3 files, 10 sites), st1d (3 files, 7 sites), st17 (2 files, 6 sites), shl_09 (1 files, 2 sites), st18 (1 files, 2 sites)
 - Group 3: 136 sites: st0e (2 files, 28 sites), st1a (5 files, 28 sites), st03 (4 files, 25 sites), st04 (2 files, 16 sites), st12 (5 files, 11 sites), st02 (2 files, 10 sites), st1b (3 files, 8 sites), st07 (1 files, 5 sites), st0a (2 files, 4 sites), shl_0b (1 files, 1 sites)
 
-Files for (a): `st05/text_8011A194.c`, `st08/text_8010B248.c`, `st14/boss_and_lake_group.c`. Files for (b): `include/ovl/stgrec.h` (lane6's branch also changes it), plus the cast sites of `f370`: `st09/text.c` (1), `st0e/text_8010148C.c` (4, one of them with the `u8 *` base), `st1d/text.c` (1), `st1d/linked_obj.c` (1).
+Files for (a): `st05/stage_objects.c`, `st08/awards_and_trials.c`, `st14/boss_and_lake_group.c`. Files for (b): `include/ovl/stgrec.h` (lane6's branch also changes it), plus the cast sites of `f370`: `st09/text.c` (1), `st0e/ruins_actors.c` (4, one of them with the `u8 *` base), `st1d/text.c` (1), `st1d/linked_obj.c` (1).
 
 Files other branches change (`git diff --name-only master...<branch>`, src only): farmhits 13, swfix 19, lane3 0, lane4 9, lane6 6. Of the A2 files, 28 (180 sites) are on one of them: swfix 13 files / 85 sites, lane4 6 / 57, farmhits 7 / 30, lane6 2 / 8. Sweep those files after those branches merge, or expect routine conflicts:
 
@@ -101,18 +101,18 @@ Files other branches change (`git diff --name-only master...<branch>`, src only)
 - `st03/text_8010EC54.c`: farmhits, 9 sites
 - `st03/text_80111524.c`: swfix, 13 sites
 - `st04/text_801061D8.c`: swfix, 4 sites
-- `st05/text_8011A194.c`: lane4, 35 sites
-- `st06/text_80107B94.c`: farmhits, 1 sites
-- `st06/text_80117290.c`: swfix, 11 sites
-- `st06/text_8011FE3C.c`: swfix, 4 sites
-- `st08/text_80102498.c`: lane4, 2 sites
-- `st08/text_801077AC.c`: lane4, 7 sites
-- `st08/text_8010B248.c`: swfix, 26 sites
-- `st09/text_8010A13C.c`: lane6, 4 sites
-- `st09/text_80111650.c`: swfix, 1 sites
-- `st09/text_80115014.c`: farmhits, 2 sites
-- `st0a/text_8010F1F0.c`: lane4, 3 sites
-- `st0b/text_8010A110.c`: swfix, 8 sites
+- `st05/stage_objects.c`: lane4, 35 sites
+- `st06/near_actors.c`: farmhits, 1 sites
+- `st06/flyers_and_routes.c`: swfix, 11 sites
+- `st06/route_and_puff_fx.c`: swfix, 4 sites
+- `st08/near_actors.c`: lane4, 2 sites
+- `st08/walkers_and_painter.c`: lane4, 7 sites
+- `st08/awards_and_trials.c`: swfix, 26 sites
+- `st09/ground_objects.c`: lane6, 4 sites
+- `st09/slam_and_throwables.c`: swfix, 1 sites
+- `st09/leapers.c`: farmhits, 2 sites
+- `st0a/shots_and_particles.c`: lane4, 3 sites
+- `st0b/effects_and_shots.c`: swfix, 8 sites
 - `st10/text.c`: farmhits, 1 sites
 - `st11/text.c`: swfix, 1 sites
 - `st12/walker_route_actor.c`: swfix, 2 sites

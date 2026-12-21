@@ -1777,7 +1777,7 @@ void Stg_kind_actor_chase(StgRec *rec) {
     }
 }
 
-INCLUDE_RODATA("asm/us/ovl/st09/nonmatchings/text_801059D4", St09_ground_offset_actor_hit_origin);
+INCLUDE_RODATA("asm/us/ovl/st09/nonmatchings/kind_actors", St09_ground_offset_actor_hit_origin);
 
 
 /* State 0: state 1, fAC = 7, sub f4 = 0xC, f8 = 0, Chase_reset on sub +0x24; falls through. State 1: sub f4 counts down; when negative: state 2, fAC = (halfword at sub +2 & 1) + 0xC, f4 = 6, sub flags |= 0x20 and falls through; otherwise, while f4 >= 3, Actor_move_by_heading (-0x50, 0, 0), Contact_move_actor, pos.y = Record_height_probe, f20 rebuilt, pos and fix restored from pos2 and fix2 when pos.y moved more than 0x20, and return. State 2: sub f4 counts down; when negative: state 3, fAC += 2, f4 = (halfword at sub +2 & 7) + 8, f6 = (that & 3) + 1 when Bearing_in_opposed_windows_vec (+0x1C, f56, 0x400, the player's fix, the player's rot.y, 0x800) is nonzero, else (that & 7) + 3. State 3: sub f4 counts down; when negative, f6 counts down; when that is negative too: state 4, fAC += 2, f4 = 0xD and falls through; otherwise fAC ^= 1, f4 = (halfword at sub +2 & 7) + 7, return. While f4 is not negative: f6 = 0 when sub flags mask 0x10 is set, then return. State 4: Actor_move_by_heading (0x33, 0, 0), Contact_move_actor, the pos.y reset and restore as in state 1; sub f4 counts down; when negative, sub flags |= 1. */

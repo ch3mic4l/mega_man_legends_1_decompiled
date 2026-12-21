@@ -2472,7 +2472,7 @@ void Stg_floater_rise_and_bob(StgRec *rec) {
     s32 dx;
     s32 dz;
     s32 dy;
-    s16 next_state; /* s16: as an s32, 4 differing lines (tools/diff.py Stg_floater_rise_and_bob --unit st0e/text_8010148C, measured on this copy) */
+    s16 next_state; /* s16: as an s32, 4 differing lines (tools/diff.py Stg_floater_rise_and_bob --unit st0e/ruins_actors, measured on this copy) */
 
     switch (rec->state) {
     case 0:

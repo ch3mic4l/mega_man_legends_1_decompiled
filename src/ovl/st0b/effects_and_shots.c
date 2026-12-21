@@ -4466,9 +4466,9 @@ void Stg_hover_bob_init(StgRec *rec, s16 *state_data) {
     rec->f08++;
 }
 
-INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", St0b_lake_sway_base_heights);
+INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/effects_and_shots", St0b_lake_sway_base_heights);
 
-INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", St0b_shared_actor_scale);
+INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/effects_and_shots", St0b_shared_actor_scale);
 
 void Contact_clear_carry_links(s32 object_addr);
 void Sce_flag_set(u32);
@@ -5326,9 +5326,9 @@ void St0b_dispatch_sprite_fx(ObjHdr *hdr) {
     PS1_FN(StgFn, St0b_sprite_fx_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", St0b_sprite_fx_case3_f24_bytes);
+INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/effects_and_shots", St0b_sprite_fx_case3_f24_bytes);
 
-INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", St0b_sprite_fx_case3_f0C_bytes);
+INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/effects_and_shots", St0b_sprite_fx_case3_f0C_bytes);
 
 extern u8 St0b_sprite_fx_case3_f24_bytes[4];
 extern u8 St0b_sprite_fx_case3_f0C_bytes[4];

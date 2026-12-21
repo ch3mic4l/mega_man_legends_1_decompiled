@@ -24,20 +24,20 @@ All other rows are the starting FUNCTIONAL bodies. A zero does not remove a devi
 |---|---|---|---|
 | `func_8001246C` | main/game | ASM: 30 / 150; 1228 B original | Miss; fresh typed-record draft below. Earlier d1lane1/maineleventh1 attempts contain scalar/adjacent-field issues, which this draft does not repeat. |
 | `func_80012A5C` | main/game | ASM: 9 / 45; 360 B original | Miss; fresh row-union draft below. `hard-m7-mainfourteenth1.md` also records the unresolved rodata-order prerequisite on `func_8001246C`. |
-| `func_80108040` | st0d/text_80104C9C | 200 / 12790; 1000/1064 | Untried after screen. famport2/3/4 and retry6a: argument/vector bridges remain far off. The camera receives four words while original case 0 writes only three; `PS1_RESIDUE` is not a defined-C MATCHING escape. No new unset-local form. The unrelated st08 function at this same address is not a family copy. |
-| `func_8010B29C` | st0d/text_80104C9C | 128 / 11020; 560/620 | Untried. famport1/3/4, retry6a and solsw11: far-off packet/vector path, including the recorded pad/residue issue. No newly opened form identified. |
-| `func_8010B6E8` | st0d/text_80104C9C | 82 / 5052; 644/660 | Untried. families11/retry6a/solsw11: original whole-vector transfer reads an unset stack halfword. The UB prohibition remains decisive. |
+| `func_80108040` | st0d/near_actors_and_awards | 200 / 12790; 1000/1064 | Untried after screen. famport2/3/4 and retry6a: argument/vector bridges remain far off. The camera receives four words while original case 0 writes only three; `PS1_RESIDUE` is not a defined-C MATCHING escape. No new unset-local form. The unrelated st08 function at this same address is not a family copy. |
+| `func_8010B29C` | st0d/near_actors_and_awards | 128 / 11020; 560/620 | Untried. famport1/3/4, retry6a and solsw11: far-off packet/vector path, including the recorded pad/residue issue. No newly opened form identified. |
+| `func_8010B6E8` | st0d/near_actors_and_awards | 82 / 5052; 644/660 | Untried. families11/retry6a/solsw11: original whole-vector transfer reads an unset stack halfword. The UB prohibition remains decisive. |
 | `func_80011C90` | main/game | 59 / 1934; 620/628 | Untried. mainfix1/mainretry3/solsw9/solsw20: volatile frame-count addressing and the unadopted D1 boundary; no compiler change authorized here. |
 | `Frame_vsync_cb` | main/game | 7 / 340; 36/40 | Untried. Same D1 counter-addressing blocker; no false scalar/array declaration or scheduler volatility added. |
 | `func_80012BC4` | main/game | 29 / 1445; 192/188 | Untried. mainretry3 and solsw9: slot/TCB allocation and reload; cursors, table-base forms and named status-word local already tried. |
 | `func_800131FC` | main/game | 7 / 35; 112/112 | Untried. retry3a/solsw9: parked zero-index local is refused; original asm does not hold zero in a register. Complete task-pointer and goto forms already tried. |
 | `func_800133D8` | main/game | 9 / 345; 52/64 | Untried. mainfix1/mainretry3/solsw20: D1 absolute-store/file-boundary blocker. |
 | `func_800137D4` | main/game | 13 / 275; 188/188 | Untried. mainretry3/solsw9: OT base/index register choice; integer-head, true row-array and whole-table views already measured. No integer pointer round trip for operand order. |
-| `func_8010CE38` | st05/text_8010C8A0 | 0 / 0; 396/396 | Untried. retry4a/solsw4: the saved tail pointer serves one masked halfword. A casted helper pass or split-byte tests do not establish two honest fields. |
-| `func_8010E73C` | st05/text_8010C8A0 | 38 / 704; 540/552 | Untried. retry4a/solsw4 and the explicit retry7c ruling: early wait-table address across rand calls remains D7, even if assigned in both arms. |
+| `func_8010CE38` | st05/near_actors | 0 / 0; 396/396 | Untried. retry4a/solsw4: the saved tail pointer serves one masked halfword. A casted helper pass or split-byte tests do not establish two honest fields. |
+| `func_8010E73C` | st05/near_actors | 38 / 704; 540/552 | Untried. retry4a/solsw4 and the explicit retry7c ruling: early wait-table address across rand calls remains D7, even if assigned in both arms. |
 | `func_80113048` | st19/script_actors | 1 / 5; 236/236 | Untried. devsweep2/solsw5/solsw18: +0x4E0 address survives calls for one argument pass. Early-load ruling covers loads, not this arithmetic. |
 | `func_80113460` | st19/script_actors | 12 / 539; 120/132 | Untried. devsweep2/solsw5/solsw18: direct final-use address already removes D7; the matching early pointer would still have one pass. |
-| `func_801188C0` | st05/text_80116F7C | 24 / 1500; 788/784 | Miss; fresh typed-speed/count probes below. Earlier stageasm30/53, sweep97 and stagesingle1 forms read first. |
+| `func_801188C0` | st05/paprika_and_talkers | 24 / 1500; 788/784 | Miss; fresh typed-speed/count probes below. Earlier stageasm30/53, sweep97 and stagesingle1 forms read first. |
 | `func_80113238` | st1d/interactive_object | 3 / 15; 1080/1080 | Untried. retry1a/solsw13: carry-temp device plus cancelling `n * 10 / 10`. The earlier two-field-group exact form still retains cancellation. No repeated candidate or renewed ruling request. |
 
 ## Fresh priority ASM probes

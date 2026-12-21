@@ -586,7 +586,7 @@ print('chest records:', count)
 PYTHON
 ```
 
-`func_80101D20` (`src/ovl/st0e/text_8010148C.c`) creates the unopened chest
+`func_80101D20` (`src/ovl/st0e/ruins_actors.c`) creates the unopened chest
 without a chapter test. Its chest state 7 (`func_8010148C`) calls
 `func_8005C150(2,0,item,0)` and sets chest flag+0x400. The item message's
 `func_80057A24` sets item|0x500: item 0x6c becomes inventory **0x56c**;

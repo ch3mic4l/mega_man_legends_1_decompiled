@@ -20,7 +20,7 @@ The function stays 204 B; the four real frame differences disappear (the
 historical plain-form score is 26; this checkout's initial raw display was
 12 lines / 66 because of relocation and surrounding FUNCTIONAL-body drift).
 A fresh normal link gives `tools/diff.py func_8012B948 --unit
-st05/text_8012B314`: **MATCH**, and `make check` is byte-identical.
+st05/trial_opening`: **MATCH**, and `make check` is byte-identical.
 No record, prototype, global declaration, argument, or data layout changes.
 The existing assembly-derived `st05_func_8012B948` fixture remains enabled.
 

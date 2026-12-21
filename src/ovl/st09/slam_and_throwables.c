@@ -1717,7 +1717,7 @@ s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
  * each arm of the throw's if/else (M15; docs/hard/hard-m7-opusform3.md). */
 extern StgPos St09_jump_step_saved_player_position;
 extern StgPos32 St09_jump_step_saved_player_fixed_position;
-extern u8 Player_work_fix[]; /* Player_work + 0x1C, see text_8010A13C.c */
+extern u8 Player_work_fix[]; /* Player_work + 0x1C, see ground_objects.c */
 extern s16 D_800B5206[];
 
 void Stg_jump_toward_player_step(StgRec *rec) {

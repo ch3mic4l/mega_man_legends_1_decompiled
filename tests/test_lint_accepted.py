@@ -455,8 +455,8 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
         assert e["body_sha256"] == lint_accepted.body_sha256((ROOT / e["file"]).read_bytes().decode("latin-1"), e["function"]), e["id"]
         assert e["review"] == "/home/chris/MML1/.team/m7-subrec8fix1-r1-review.md" and "SR8F-Q1 (a)" in e["ruling"], e["id"]
     # two restored D22 accesses the fix-round briefs required or allowed (orchestrator 2026-12-06 07:3x and 08:5x, m7-subrec2fix2)
-    d22 = {"d22-st0d-near-mode2-walk": ("src/ovl/st0d/text_80104C9C.c", "m7-subrec5fix1", "07:3x"),
-           "d22-st08-route-actor-check-links": ("src/ovl/st08/text_8010B248.c", "m7-subrec6fix1", "08:5x")}
+    d22 = {"d22-st0d-near-mode2-walk": ("src/ovl/st0d/near_actors_and_awards.c", "m7-subrec5fix1", "07:3x"),
+           "d22-st08-route-actor-check-links": ("src/ovl/st08/awards_and_trials.c", "m7-subrec6fix1", "08:5x")}
     for e in (e for e in entries if e["id"] in d22):
         path, task, when = d22.pop(e["id"])
         assert e["tool"] == "devicelint" and e["rule"] == "D22 byte-offset-read" and e["file"] == path, e["id"]
@@ -468,7 +468,7 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     dev = sorted((e for e in entries if e["id"].startswith("d22-st05-response-transition-")), key=lambda e: e["id"])
     assert [e["id"] for e in dev] == ["d22-st05-response-transition-442", "d22-st05-response-transition-520"]
     for e, off in zip(dev, ("0x442", "0x520")):
-        assert e["rule"] == "D22 byte-offset-read" and e["file"] == "src/ovl/st05/text_8011A194.c"
+        assert e["rule"] == "D22 byte-offset-read" and e["file"] == "src/ovl/st05/stage_objects.c"
         assert e["text"].endswith("( ( u8 * ) obj + " + off + " )"), e["id"]
         assert e["body_sha256"] == lint_accepted.body_sha256((ROOT / e["file"]).read_text(), e["function"]), e["id"]
         assert e["review"] == "/home/chris/MML1/.team/m7-subrec7fix1-r1-review.md" and "DEV-Q1 (a)" in e["ruling"]
@@ -490,13 +490,13 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     # family 253: six own rename/body pairs at 2f9d11ac8e45, PS1 bytes unchanged (orchestrator 2026-11-24 21:30, m7-stgfamsw1 r1 option (a));
     # the three st0b keys also hold m7-namepass40's identifier-only [sym] commits (orchestrator ruling NP40-FM, 2026-12-04)
     fam253 = {   # function: (id stem, file, promotion commit, the later commits of its key)
-        "St06_table_cue_actor_update": ("fm-st06-tablecue", "src/ovl/st06/text_801142A8.c", "5c965805caa5",
+        "St06_table_cue_actor_update": ("fm-st06-tablecue", "src/ovl/st06/leashed_scene_actors.c", "5c965805caa5",
                                         ["2f9d11ac8e45", "05d2b5c45efc"]),
-        "St0b_lake_cued_actor_update": ("fm-st0b-lakecued", "src/ovl/st0b/text_80101270.c", "77c1c1b58316",
+        "St0b_lake_cued_actor_update": ("fm-st0b-lakecued", "src/ovl/st0b/scene_and_near_actors.c", "77c1c1b58316",
                                         ["c6ad8c3266a6", "9fe781ec02fc", "2f9d11ac8e45", "05d2b5c45efc"]),
-        "St0b_script_actor_A570_update": ("fm-st0b-a570", "src/ovl/st0b/text_80101270.c", "77c1c1b58316",
+        "St0b_script_actor_A570_update": ("fm-st0b-a570", "src/ovl/st0b/scene_and_near_actors.c", "77c1c1b58316",
                                           ["c6ad8c3266a6", "9fe781ec02fc", "d738d6f69014", "2f9d11ac8e45"]),
-        "St0b_variant_script_actor_update": ("fm-st0b-variant", "src/ovl/st0b/text_80101270.c", "77c1c1b58316",
+        "St0b_variant_script_actor_update": ("fm-st0b-variant", "src/ovl/st0b/scene_and_near_actors.c", "77c1c1b58316",
                                              ["c6ad8c3266a6", "9fe781ec02fc", "d738d6f69014", "2f9d11ac8e45"]),
         "St17_timed_paired_script_actor_update": ("fm-st17-timedpair", "src/ovl/st17/scene_text_groups.c", "77c1c1b58316",
                                                   ["fa44f5d8f076", "2f9d11ac8e45", "47b7c783a64b", "b9df3235002f"]),
@@ -554,7 +554,7 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     assert [e["id"] for e in multipart] == ["fm-st0b-multipart-ywiden"]
     for e in multipart:
         commits = e["commits"].split()
-        assert e["rule"] == "fakematch history" and e["file"] == "src/ovl/st0b/text_80101270.c", e["id"]
+        assert e["rule"] == "fakematch history" and e["file"] == "src/ovl/st0b/scene_and_near_actors.c", e["id"]
         assert commits[0].startswith("ccb96961e0a7") and len(commits) == 4 and all(len(c) == 40 for c in commits), e["id"]
         assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
         assert e["review"] == "/home/chris/MML1/.team/m7-opusform1-r1-review.md", e["id"]
@@ -630,6 +630,19 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
 
 LANE3_TIP = "9815873fc5"      # lane3's tip the m7-stgpair4fix2 review cleared; on master since its merge
 ST09 = "src/ovl/st09/text_8010A13C.c"
+# Files renamed since LANE3_TIP (m7-filenames2): the list keys its entries on today's path, the pinned probes read the old one.
+PINNED_PATHS = {"src/ovl/st09/ground_objects.c": ST09}
+
+
+def pinned_list(tmp_path):
+    """The accepted list with today's paths back to their names at LANE3_TIP (a path-only re-key, [P20b])."""
+    text = LIST.read_text()
+    for new, old in PINNED_PATHS.items():
+        assert new in text, new
+        text = text.replace(new, old)
+    out = tmp_path / "lint_accepted.pinned.yaml"
+    out.write_text(text)
+    return out
 
 
 def probe_commit(clone, old, new):
@@ -646,7 +659,7 @@ def probe_commit(clone, old, new):
     return run("commit-tree", run("write-tree"), "-p", LANE3_TIP, "-m", "probe")
 
 
-def real_history(clone, rev):
+def real_history(clone, rev, listed):
     """{finding text: accepted id or None} of st09 func_8010E94C at `rev`, keyed with the real list."""
     sys.path.insert(0, str(ROOT / "tools"))
     import fakematch
@@ -655,7 +668,7 @@ def real_history(clone, rev):
     try:
         trace = {}
         msgs = fakematch.body_findings(ST09, "func_8010E94C", fakematch.git_show(rev, ST09), rev, notices=[], trace=trace)
-        acc = lint_accepted.Accepted(path=str(LIST), root=str(ROOT))
+        acc = lint_accepted.Accepted(path=str(listed), root=str(ROOT))
         return {m: acc.history(ST09, "func_8010E94C", m, trace) for m in msgs}
     finally:
         os.chdir(old)
@@ -668,10 +681,11 @@ def test_the_reviewers_probe_counts_on_the_real_history(tmp_path):
     findings are accepted at the tip; after the edit the body finding's text is the same, and it counts (as does the rename one)."""
     clone = tmp_path / "clone"
     subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(ROOT), str(clone)], check=True, capture_output=True)
-    at_tip = real_history(clone, LANE3_TIP)
+    listed = pinned_list(tmp_path)
+    at_tip = real_history(clone, LANE3_TIP, listed)
     assert sorted(at_tip.values()) == ["fm-st09-watch-revert-body", "fm-st09-watch-revert-rename"], at_tip
     probe = probe_commit(clone, ">= 0xB", ">= 0xC")
-    after = real_history(clone, probe)
+    after = real_history(clone, probe, listed)
     assert set(after) == set(at_tip), after              # the same printed texts ...
     assert set(after.values()) == {None}, after          # ... and none is accepted
 
@@ -681,7 +695,7 @@ HISTORY = {"src/ovl/st09/text_8010A13C.c": ("func_8010E94C", "st09"), "src/ovl/s
            "src/ovl/st1a/text_8010C530.c": ("func_8010EB74", "st1a")}
 
 
-def history_at(clone, path, func, rev):
+def history_at(clone, path, func, rev, listed):
     """{finding text: accepted id or None} of FUNC in PATH at REV, keyed with the real list."""
     sys.path.insert(0, str(ROOT / "tools"))
     import fakematch
@@ -719,8 +733,9 @@ def test_harden2_row5_every_history_entry_accepts_its_untouched_finding(tmp_path
     under no ruling and stay counted)."""
     clone = tmp_path / "clone"
     subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(ROOT), str(clone)], check=True, capture_output=True)
+    listed = pinned_list(tmp_path)
     for path, (func, unit) in HISTORY.items():
-        got = history_at(clone, path, func, LANE3_TIP)
+        got = history_at(clone, path, func, LANE3_TIP, listed)
         ids = [v for v in got.values() if v]
         assert sorted(ids) == [f"fm-{unit}-watch-revert-body", f"fm-{unit}-watch-revert-rename"], (unit, got)
 

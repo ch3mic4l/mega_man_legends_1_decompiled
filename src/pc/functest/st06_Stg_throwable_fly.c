@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic PS1-layout records, lookup rows and callee replies.
- * Model: st06/text_80117290/Stg_throwable_fly.s. Contact priority, state masks,
+ * Model: st06/flyers_and_routes/Stg_throwable_fly.s. Contact priority, state masks,
  * flags, lifetime, allocation, both size tables, signed low-halfword result,
  * byte timer threshold, copied motion and every ordered call/store. */
 #include "functest.h"

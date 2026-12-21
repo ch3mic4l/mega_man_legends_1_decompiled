@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values read by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL step handlers `Title_disable_scene_actors(h)` and `Title_disable_scene_actors_b(h)` of the st07 overlay (src/ovl/st07/text.c; the C symbols of the PC build are
+/* Equivalence test of the FUNCTIONAL step handlers `Title_disable_scene_actors(h)` and `Title_disable_scene_actors_b(h)` of the st07 overlay (src/ovl/st07/attract_demo.c; the C symbols of the PC build are
  * st07__Title_disable_scene_actors and st07__Title_disable_scene_actors_b): two 188-byte twins that differ only in their callee (Stg_request_stage_7_entry_b and Stg_request_stage_7_entry_c, two copies of one body).
  * The asm, in order:
  *   - if the word at +0x10 is not 0: return;

@@ -4,12 +4,12 @@
 #include "objhdr.h"
 #include "ovl/stgrec.h"
 
-/* The st05 overlay's stage-object init and per-frame step (src/ovl/st05/text_8010C8A0.c): handlers of the state tables D_80131320 (St05_dispatch_mode_object) and D_8013132C (St05_update_mode_object), so StgFn.
+/* The st05 overlay's stage-object init and per-frame step (src/ovl/st05/near_actors.c): handlers of the state tables D_80131320 (St05_dispatch_mode_object) and D_8013132C (St05_update_mode_object), so StgFn.
  * One declaration for the production file and the tests (the PC build's overlay symbols carry the `st05__` prefix; src/pc/functest/wraps.c asserts the double of the step against these;
  * the init's own test, then st05_func_8010FE4C.c, was removed by eaa2f76679 when the init became MATCHING). */
 void St05_init_mode_object(StgRec *obj);
 void St05_update_mode_object(StgRec *obj);
-/* The init of the stage object that the Item Development / Leave choices of the SUPPORT screen start (src/ovl/st05/text_80113E6C.c) and the step it ends with. */
+/* The init of the stage object that the Item Development / Leave choices of the SUPPORT screen start (src/ovl/st05/leashed_route_actors.c) and the step it ends with. */
 void Stg_update_paired_actor(StgRec *obj);
 void St05_swap_route_descriptors(StgRec *obj);
 void St05_step_route_walk_and_retreat_0(StgRec *obj);
@@ -20,50 +20,50 @@ s32 St05_select_actor_exit_direction(StgRec *obj);
 s16 St05_select_adjacent_route_exit(StgRec *obj);
 void Stg_init_support_choice_actor(StgRec *obj);
 void St05_update_support_choice_actor(StgRec *obj);
-/* The paired actors' hit reaction (src/ovl/st05/text_80113E6C.c, called by Stg_update_paired_actor and Stg_step_paired_actor_state_a): it returns 1 and the callers ignore it. */
+/* The paired actors' hit reaction (src/ovl/st05/leashed_route_actors.c, called by Stg_update_paired_actor and Stg_step_paired_actor_state_a): it returns 1 and the callers ignore it. */
 s32 St05_paired_actor_take_hit(StgRec *obj);
-/* The paired actors' hit reaction with a damage counter at +0x35C (src/ovl/st05/text_80113E6C.c, called by Stg_step_paired_actor_state_b): it returns 1 and the caller ignores it. */
+/* The paired actors' hit reaction with a damage counter at +0x35C (src/ovl/st05/leashed_route_actors.c, called by Stg_step_paired_actor_state_b): it returns 1 and the caller ignores it. */
 s32 St05_paired_actor_take_counted_hit(StgRec *obj);
 /* The st05 object run loop (src/ovl/st05/text.c): runs the pending objects named by the bit mask St05_pending_slot_mask once (class 0x20 / 0x60 by the tables in the scratchpad words 0x58 / 0x60). */
-/* Entry 2 of the sub-handler table D_80132184 (src/ovl/st05/text_8011A194.c, called by Stg_eighth_scale_actor_frame_update): returns the object to its pool; StgFn, as the table's dispatch calls it. */
+/* Entry 2 of the sub-handler table D_80132184 (src/ovl/st05/stage_objects.c, called by Stg_eighth_scale_actor_frame_update): returns the object to its pool; StgFn, as the table's dispatch calls it. */
 void St05_defer_record_10C_free_2C34(StgRec *obj);
-/* Entry 3 of the sub-state table St05_chase_substate_handlers (src/ovl/st05/text_80111F80.c, selected by the byte f09 = 3): the turn-and-shoot sub-state; StgFn, as the table's dispatch calls it. */
+/* Entry 3 of the sub-state table St05_chase_substate_handlers (src/ovl/st05/companion_attackers.c, selected by the byte f09 = 3): the turn-and-shoot sub-state; StgFn, as the table's dispatch calls it. */
 void Stg_turn_shoot_substate(StgRec *obj);
-/* Entry 2 of the sub-state table St05_chase_substate_handlers (src/ovl/st05/text_80111F80.c, selected by the byte f09 = 2): the throw; StgFn, as the table's dispatch calls it. */
+/* Entry 2 of the sub-state table St05_chase_substate_handlers (src/ovl/st05/companion_attackers.c, selected by the byte f09 = 2): the throw; StgFn, as the table's dispatch calls it. */
 void Stg_step_companion_throw(StgRec *obj);
-/* Entry 6 of the sub-state table St05_chase_substate_handlers (src/ovl/st05/text_80111F80.c, selected by the byte f09 = 6): the second turn-and-shoot part; StgFn, as the table's dispatch calls it. */
+/* Entry 6 of the sub-state table St05_chase_substate_handlers (src/ovl/st05/companion_attackers.c, selected by the byte f09 = 6): the second turn-and-shoot part; StgFn, as the table's dispatch calls it. */
 void Stg_step_tracking_fire(StgRec *obj);
-/* Entry 0 of the shot table D_80132400 (src/ovl/st05/text_8011A194.c, run by Stg_dispatch_and_queue_contact by the byte f08): the set-up of a shot of the kind that the sub-states of the +0x328 objects spawn; StgFn. */
+/* Entry 0 of the shot table D_80132400 (src/ovl/st05/stage_objects.c, run by Stg_dispatch_and_queue_contact by the byte f08): the set-up of a shot of the kind that the sub-states of the +0x328 objects spawn; StgFn. */
 void Stg_shot_init(StgRec *obj);
-/* Entry 3 of the mode table D_80131988 (src/ovl/st05/text_8011A194.c, run by St05_step_attack_actor_shadow by the byte f08): the state machine of the object that St05_init_landing_actor sets up (the byte f09 picks the state); StgFn. */
+/* Entry 3 of the mode table D_80131988 (src/ovl/st05/stage_objects.c, run by St05_step_attack_actor_shadow by the byte f08): the state machine of the object that St05_init_landing_actor sets up (the byte f09 picks the state); StgFn. */
 void Stg_landing_sequence_step(StgRec *obj);
-s32 Stg_actor_apply_hit_damage(StgRec *obj); /* the damage step of the object St05_step_landing_actor_states steps (text_8011A194.c); always returns 1 */
-void Stg_route_choose_move_state(StgRec *obj); /* the object's next move by its state f09 (text_8011A194.c) */
-/* The state routine that Stg_landing_sequence_step calls from its states 2 and 6 (src/ovl/st05/text_8011A194.c, asm): it takes the object. */
+s32 Stg_actor_apply_hit_damage(StgRec *obj); /* the damage step of the object St05_step_landing_actor_states steps (stage_objects.c); always returns 1 */
+void Stg_route_choose_move_state(StgRec *obj); /* the object's next move by its state f09 (stage_objects.c) */
+/* The state routine that Stg_landing_sequence_step calls from its states 2 and 6 (src/ovl/st05/stage_objects.c, asm): it takes the object. */
 void St05_spawn_kind3_fx_at_four_points(StgRec *obj);
-/* Entry 1 of the mode table D_80131380 (src/ovl/st05/text_80111F80.c): checks the block test, runs the sub-state St05_chase_substate_handlers[f09] and hands the sub-state over; StgFn, as the table's dispatch calls it. */
+/* Entry 1 of the mode table D_80131380 (src/ovl/st05/companion_attackers.c): checks the block test, runs the sub-state St05_chase_substate_handlers[f09] and hands the sub-state over; StgFn, as the table's dispatch calls it. */
 void St05_step_chase_mode(StgRec *obj);
-/* Entry 5 of the same mode table (text_80111F80.c): the same step, which always goes back to sub-state 1; StgFn. */
+/* Entry 5 of the same mode table (companion_attackers.c): the same step, which always goes back to sub-state 1; StgFn. */
 void St05_step_attack_mode_reset(StgRec *obj);
-/* The per-frame step of the stage objects with the sub-record at +0x348 (src/ovl/st05/text_8010AECC.c): an entry of the state table St05_hopper_b_handlers (Stg_run_state_clear_f35C_b dispatches by f08),
+/* The per-frame step of the stage objects with the sub-record at +0x348 (src/ovl/st05/hoppers_and_offset_actors.c): an entry of the state table St05_hopper_b_handlers (Stg_run_state_clear_f35C_b dispatches by f08),
  * so StgFn, and the call that ends the init func_8010C1F4. */
 void St05_hopper_b_shadow_step(StgRec *obj);
-/* Entry 1 of the mode table D_80130AAC (src/ovl/st05/text_801060D4.c): the per-frame step of the object that func_8010A860 sets up (the throw's object), run by Stg_run_state_clear_f35C; StgFn. */
+/* Entry 1 of the mode table D_80130AAC (src/ovl/st05/roamers_and_spawns.c): the per-frame step of the object that func_8010A860 sets up (the throw's object), run by Stg_run_state_clear_f35C; StgFn. */
 void St05_actor_shadow_step(StgRec *obj);
-/* The sub-record routine St05_actor_shadow_step runs when the flags +0x348 have bits 2 and 8 set (src/ovl/st05/text_8010AECC.c, C); it takes the object, and always returns 1. */
+/* The sub-record routine St05_actor_shadow_step runs when the flags +0x348 have bits 2 and 8 set (src/ovl/st05/hoppers_and_offset_actors.c, C); it takes the object, and always returns 1. */
 s32 Stg_actor_shadow_take_hit(StgRec *obj);
 void Stg_run_queued_obj_handlers(void);
 /* One slot of the same loop (src/ovl/st05/text.c): runs the pending call of slot n (a signed byte, 0..31) if its bit is set in St05_pending_slot_mask; the stage-start code calls it for slots 3, 4 and 5. */
 void Stg_run_queued_obj_slot_b(s8 slot);
-/* Its byte-identical twin just before it (src/ovl/st05/text.c), called by the stage scripts of text_801060D4.c and by text.c. */
+/* Its byte-identical twin just before it (src/ovl/st05/text.c), called by the stage scripts of roamers_and_spawns.c and by text.c. */
 void Stg_run_queued_obj_slot_a(s8 slot);
-/* The per-frame wrapper of the stage objects with the sub-record at +0x348 (src/ovl/st05/text_801060D4.c): an entry of the dispatch table St05_pool_20_kind_00_subhandlers, so ObjCall (it views the slot as an StgRec inside;
+/* The per-frame wrapper of the stage objects with the sub-record at +0x348 (src/ovl/st05/roamers_and_spawns.c): an entry of the dispatch table St05_pool_20_kind_00_subhandlers, so ObjCall (it views the slot as an StgRec inside;
  * src/pc/functest/wraps.c asserts this declaration against ObjCall). */
 void Stg_roamer_frame(ObjHdr *h);
-/* The per-frame wrapper of the stage objects with the sub-record at +0x308 (src/ovl/st05/text_80111F80.c): an entry of the dispatch table St05_pool_20_kind_1C_subhandlers, so ObjCall (same assert). */
+/* The per-frame wrapper of the stage objects with the sub-record at +0x308 (src/ovl/st05/companion_attackers.c): an entry of the dispatch table St05_pool_20_kind_1C_subhandlers, so ObjCall (same assert). */
 void St05_step_paired_actor_frame(ObjHdr *h);
 
-/* The sub-record at +0x328 of the stage objects that Stg_update_actor_and_companion steps (src/ovl/st05/text_80110D38.c, text_80111F80.c; PS1-layout, 0x60 bytes seen). */
+/* The sub-record at +0x328 of the stage objects that Stg_update_actor_and_companion steps (src/ovl/st05/talk_npcs.c, companion_attackers.c; PS1-layout, 0x60 bytes seen). */
 typedef struct { s16 a, b, c, d; } St05P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(St05P8, 8);
 typedef struct { s32 a, b, c, d; } St05P16; /* four words copied as one unit */
@@ -92,13 +92,13 @@ typedef struct {
     u32 f5C;        /* 0x5C */
 } St05Rec328;
 PS1_LAYOUT(St05Rec328, 0x60);
-/* Sub-state 0 of the sub-record at +0x328 (src/ovl/st05/text_80111F80.c, entry 0 of St05_chase_substate_handlers, so StgFn): it calls St05_turn_to_point_ahead_of_linked_object. */
+/* Sub-state 0 of the sub-record at +0x328 (src/ovl/st05/companion_attackers.c, entry 0 of St05_chase_substate_handlers, so StgFn): it calls St05_turn_to_point_ahead_of_linked_object. */
 void St05_turn_to_point_ahead_of_linked_object_2264(StgRec *obj);
-/* What it calls (src/ovl/st05/text_80111F80.c): the approach of the object to the object linked at +0x35C. */
+/* What it calls (src/ovl/st05/companion_attackers.c): the approach of the object to the object linked at +0x35C. */
 void St05_turn_to_point_ahead_of_linked_object(StgRec *obj);
-/* The per-frame wrapper of the stage objects with the sub-record at +0x328 (src/ovl/st05/text_80110D38.c): the entry of the dispatch table St05_pool_20_kind_1A_subhandlers, so ObjCall (same assert). */
+/* The per-frame wrapper of the stage objects with the sub-record at +0x328 (src/ovl/st05/talk_npcs.c): the entry of the dispatch table St05_pool_20_kind_1A_subhandlers, so ObjCall (same assert). */
 void Stg_update_actor_and_companion(ObjHdr *h);
-/* The per-frame step of the class-0x60 objects with the motion block copied and the matrix rebuilt (src/ovl/st05/text_8011A194.c): an entry of the dispatch table St05_pool_60_handlers, so ObjCall (same assert). */
+/* The per-frame step of the class-0x60 objects with the motion block copied and the matrix rebuilt (src/ovl/st05/stage_objects.c): an entry of the dispatch table St05_pool_60_handlers, so ObjCall (same assert). */
 void Stg_eighth_scale_actor_frame_update(ObjHdr *h);
 
 /* One row of the st05 stage-entry table St05_timed_trial_courses (three rows, 0x34 bytes each, ending at St05_message_state_handlers; the index is the object's signed byte f0F).

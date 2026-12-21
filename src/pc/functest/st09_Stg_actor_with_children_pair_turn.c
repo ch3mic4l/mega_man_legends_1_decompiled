@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence tests (MATCHING) of two st09 handlers of the actor with children (src/ovl/st09/text_801059D4.c; the C symbols of the PC
+/* Equivalence tests (MATCHING) of two st09 handlers of the actor with children (src/ovl/st09/kind_actors.c; the C symbols of the PC
  * build are st09__Stg_actor_with_children_turn_in_place and st09__Stg_actor_with_children_launch_pair), written for the [M36] compound
  * store `STG_SET_BYTE_PAIR_HALF(f36E, f36F, (STG_GET_BYTE_PAIR_HALF(f36E, f36F) + 0x40) & 0xFFF)` (m7-subrec10fix1).
  * The asm, on the record r (r+N = the byte offset N):

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and masks derived by hand from the asm. */
-/* Equivalence test of `Stg_fx_spawn_arc_burst` (MATCHING since m7-stagefam7; the test is kept) of the st0e overlay (src/ovl/st0e/text_80109094.c; the C symbol of the PC build is st0e__Stg_fx_spawn_arc_burst): the ring of sparks with a caller-given angle range.
+/* Equivalence test of `Stg_fx_spawn_arc_burst` (MATCHING since m7-stagefam7; the test is kept) of the st0e overlay (src/ovl/st0e/switches_and_objects.c; the C symbol of the PC build is st0e__Stg_fx_spawn_arc_burst): the ring of sparks with a caller-given angle range.
  * The expectation comes from the original asm, read instruction by instruction (Stg_fx_spawn_arc_burst.s of the matching build's split, 520 bytes). Arguments: a0 kind (s7), a1 idx (s4), a2 count (s6),
  * a3 pos (s5, three halfwords), then the stack arguments start (s2, lw 0x58(sp)) and end (lw 0x5C(sp)).
  *   - s2 = start (the angle, no rand() draw before the loop); t0 = (end - start) / count (signed division, the asm traps when count is 0 or for the overflow case), kept in the frame; s3 = 0; when count <= 0 the loop does not run;

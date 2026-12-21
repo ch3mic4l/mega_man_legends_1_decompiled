@@ -67,31 +67,31 @@ a word store inside an 8-byte sub-record.
 | st03 | `func_8010BA38` | `st03/text_8010B444.c:460` | FUNCTIONAL: other device stores (f350/f352); honest two-field form misses by 4 lines (216 vs 212 B) |
 | st03 | `func_80105360` | `st03/text_801048E0.c:488` | FUNCTIONAL: other device stores (f64/f66, f350/f352, f35C/f35E, f360/f362, f37C/f37E, state/f0B); honest two-field form misses by 24 lines (844 vs 820 B) |
 | st03 | `Stg_near_actor_init` | `st03/text_801048E0.c:1969` | FUNCTIONAL: direct-field form misses by 37 lines (428 vs 448 B); the StgSub348 view is a fake overlapping view |
-| st08 | `func_80107AE4` | `st08/text_801077AC.c:377` | MATCHING |
-| st08 | `func_80107C70` | `st08/text_801077AC.c:444` | FUNCTIONAL: other device stores (inside sub(8)); honest two-field form misses by 18 lines |
-| st08 | `Stg_init_animated_object` | `st08/text_801077AC.c:611` | FUNCTIONAL: other device stores (f64/f66, f58/f5A, f60/f62, f44/f46, f48/f4A, f74/pad75, inside f354(8)); honest two-field form misses by 18 lines (344 vs 320 B) |
-| st08 | `Stg_near_actor_init` | `st08/text_80102498.c:423` | FUNCTIONAL: direct-field form misses by 37 lines (428 vs 448 B); the StgSub348 view is a fake overlapping view |
-| st08 | `func_801055A4` | `st08/text_80102498.c:1759` | FUNCTIONAL: other device stores (f64/f66, f54/f56, f58/f5A, f44/f46, f48/f4A, f74/pad75, inside sub(8)); honest two-field form misses by 18 lines (404 vs 372 B) |
-| st08 | `func_801055A4` | `st08/text_80102498.c:1764` | FUNCTIONAL: other device stores (f64/f66, f54/f56, f58/f5A, f44/f46, f48/f4A, f74/pad75, inside sub(8)); honest two-field form misses by 18 lines (404 vs 372 B) |
-| st08 | `func_80105C2C` | `st08/text_80102498.c:1946` | FUNCTIONAL: other device stores (f54/f56, f64/f66, f58/f5A, f44/f46, f48/f4A, f74/pad75, f350/f352); honest two-field form misses by 14 lines (320 vs 296 B) |
-| st08 | `Stg_init_inward_slide` | `st08/text_80102498.c:2144` | FUNCTIONAL: other device stores (f64/f66, f54/f56, f58/f5A, f44/f46, f48/f4A, f74/pad75); honest two-field form misses by 13 lines (492 vs 468 B) |
-| st08 | `func_8010683C` | `st08/text_80102498.c:2301` | FUNCTIONAL: other device stores (f350/f352); honest two-field form misses by 4 lines (216 vs 212 B) |
-| st08 | `func_80107620` | `st08/text_80102498.c:2789` | MATCHING |
+| st08 | `func_80107AE4` | `st08/walkers_and_painter.c:377` | MATCHING |
+| st08 | `func_80107C70` | `st08/walkers_and_painter.c:444` | FUNCTIONAL: other device stores (inside sub(8)); honest two-field form misses by 18 lines |
+| st08 | `Stg_init_animated_object` | `st08/walkers_and_painter.c:611` | FUNCTIONAL: other device stores (f64/f66, f58/f5A, f60/f62, f44/f46, f48/f4A, f74/pad75, inside f354(8)); honest two-field form misses by 18 lines (344 vs 320 B) |
+| st08 | `Stg_near_actor_init` | `st08/near_actors.c:423` | FUNCTIONAL: direct-field form misses by 37 lines (428 vs 448 B); the StgSub348 view is a fake overlapping view |
+| st08 | `func_801055A4` | `st08/near_actors.c:1759` | FUNCTIONAL: other device stores (f64/f66, f54/f56, f58/f5A, f44/f46, f48/f4A, f74/pad75, inside sub(8)); honest two-field form misses by 18 lines (404 vs 372 B) |
+| st08 | `func_801055A4` | `st08/near_actors.c:1764` | FUNCTIONAL: other device stores (f64/f66, f54/f56, f58/f5A, f44/f46, f48/f4A, f74/pad75, inside sub(8)); honest two-field form misses by 18 lines (404 vs 372 B) |
+| st08 | `func_80105C2C` | `st08/near_actors.c:1946` | FUNCTIONAL: other device stores (f54/f56, f64/f66, f58/f5A, f44/f46, f48/f4A, f74/pad75, f350/f352); honest two-field form misses by 14 lines (320 vs 296 B) |
+| st08 | `Stg_init_inward_slide` | `st08/near_actors.c:2144` | FUNCTIONAL: other device stores (f64/f66, f54/f56, f58/f5A, f44/f46, f48/f4A, f74/pad75); honest two-field form misses by 13 lines (492 vs 468 B) |
+| st08 | `func_8010683C` | `st08/near_actors.c:2301` | FUNCTIONAL: other device stores (f350/f352); honest two-field form misses by 4 lines (216 vs 212 B) |
+| st08 | `func_80107620` | `st08/near_actors.c:2789` | MATCHING |
 | st0d | `func_80102168` | `st0d/text.c:1255` | MATCHING |
 | st0d | `func_80102B14` | `st0d/text.c:1610` | FUNCTIONAL: StgEnt18 view indexes past f180, plus cast stores on the untyped `init` |
 | st0d | `func_80103474` | `st0d/text.c:1962` | MATCHING |
 | st0d | `func_8010390C` | `st0d/text.c:2119` | FUNCTIONAL: halfword split into two byte-field tests (refused 2026-11-03) |
-| st0d | `Stg_near_actor_init` | `st0d/text_80104C9C.c:480` | skipped: farmhits changes `text_80104C9C.c` |
-| st0d | `func_80107EF8` | `st0d/text_80104C9C.c:1871` | skipped: farmhits changes `text_80104C9C.c` |
-| st0d | `func_8010964C` | `st0d/text_80104C9C.c:2670` | skipped: farmhits changes `text_80104C9C.c` |
-| st0d | `func_80109834` | `st0d/text_80104C9C.c:2723` | skipped: farmhits changes `text_80104C9C.c` |
-| st0d | `func_80109944` | `st0d/text_80104C9C.c:2765` | skipped: farmhits changes `text_80104C9C.c` |
-| st09 | `func_80107334` | `st09/text_801059D4.c:875` | FUNCTIONAL: other device stores (f44/f46, f48/f4A, f64/f66, state/f0B); honest two-field form misses by 78 lines (984 vs 968 B) |
-| st09 | `func_80107D28` | `st09/text_801059D4.c:1129` | FUNCTIONAL: other device stores (state/f0B); honest two-field form misses by 7 lines (304 vs 300 B) |
-| st09 | `func_801088B0` | `st09/text_801059D4.c:1449` | FUNCTIONAL: honest form of the other split stores still 6 lines off |
-| st09 | `func_80105870` | `st09/text_80103E80.c:993` | skipped: decomp changes `text_80103E80.c` |
-| st09 | `Stg_actor_variant_init` | `st09/text_8010A13C.c:576` | skipped: decomp changes `text_8010A13C.c` |
-| st09 | `func_8010FD88` | `st09/text_8010A13C.c:3299` | skipped: decomp changes `text_8010A13C.c` |
+| st0d | `Stg_near_actor_init` | `st0d/near_actors_and_awards.c:480` | skipped: farmhits changes `near_actors_and_awards.c` |
+| st0d | `func_80107EF8` | `st0d/near_actors_and_awards.c:1871` | skipped: farmhits changes `near_actors_and_awards.c` |
+| st0d | `func_8010964C` | `st0d/near_actors_and_awards.c:2670` | skipped: farmhits changes `near_actors_and_awards.c` |
+| st0d | `func_80109834` | `st0d/near_actors_and_awards.c:2723` | skipped: farmhits changes `near_actors_and_awards.c` |
+| st0d | `func_80109944` | `st0d/near_actors_and_awards.c:2765` | skipped: farmhits changes `near_actors_and_awards.c` |
+| st09 | `func_80107334` | `st09/kind_actors.c:875` | FUNCTIONAL: other device stores (f44/f46, f48/f4A, f64/f66, state/f0B); honest two-field form misses by 78 lines (984 vs 968 B) |
+| st09 | `func_80107D28` | `st09/kind_actors.c:1129` | FUNCTIONAL: other device stores (state/f0B); honest two-field form misses by 7 lines (304 vs 300 B) |
+| st09 | `func_801088B0` | `st09/kind_actors.c:1449` | FUNCTIONAL: honest form of the other split stores still 6 lines off |
+| st09 | `func_80105870` | `st09/ground_attacker.c:993` | skipped: decomp changes `ground_attacker.c` |
+| st09 | `Stg_actor_variant_init` | `st09/ground_objects.c:576` | skipped: decomp changes `ground_objects.c` |
+| st09 | `func_8010FD88` | `st09/ground_objects.c:3299` | skipped: decomp changes `ground_objects.c` |
 | st09 | `Stg_obj_init_links` | `st09/text.c:525` | FUNCTIONAL: other device stores (f64/f66, f44/f46, f48/f4A, f32C/f32E, f330/f332, f368/f36A, f36C/pad36E, f370/f372, state/f0B); honest two-field form misses by 18 lines (352 vs 328 B) |
 | st09 | `func_801035F4` | `st09/text.c:1776` | FUNCTIONAL: other device stores (f64/f66, f44/f46, f48/f4A, inside pos(8), state/f0B); honest two-field form misses by 26 lines (516 vs 496 B) |
 | st00 | `func_80102410` | `st00/text_801010C4.c:959` | FUNCTIONAL: other device stores (f64/f66, f44/f46, f48/f4A, inside pos(8), state/f0B); honest two-field form misses by 26 lines (516 vs 496 B) |

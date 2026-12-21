@@ -3,7 +3,7 @@
 Lane 3, task m7-retry13b r1, base `1264a2088`. The pool was st11 `text.c` (`func_8010011C`, `func_801007CC`, `func_80101218`),
 st11 `npcs_and_shooters.c` (`func_80106558`, `func_80106964`, `func_80106D00`, `func_80106E04`) and st10 `text.c` (`Stg_actor_shadow_step`,
 `func_80101F5C`). Each function was checked against its logged device, and only forms that a 2026-11-01..04 ruling allows were
-used. Family copies in free files were ported too (st0a, st0c, st06 `text_80107B94.c`; swfix's st06 `text_80106618.c` is busy
+used. Family copies in free files were ported too (st0a, st0c, st06 `near_actors.c`; swfix's st06 `license_scene.c` is busy
 and has no copy here). Scores are `tools/diff.py --nonmatching` scores.
 
 ## Demoted in review (r1fix)

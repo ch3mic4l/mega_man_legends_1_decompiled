@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets read off the asm and ps1ram offsets of scratch buffers; every value is generated. */
-/* Equivalence test of the FUNCTIONAL `Stg_route_update_speed` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_route_update_speed) and of its same-asm copies st06 Stg_route_update_speed and st08 Stg_route_update_speed (each run on the same cases). The expectation is a model written
+/* Equivalence test of the FUNCTIONAL `Stg_route_update_speed` of the st05 overlay (src/ovl/st05/stage_objects.c; the C symbol of the PC build is st05__Stg_route_update_speed) and of its same-asm copies st06 Stg_route_update_speed and st08 Stg_route_update_speed (each run on the same cases). The expectation is a model written
  * from the original asm. r = the stage record (a byte image), the word at r+0xCC is the address of a table of 8-byte rows, row = table + (byte r+0xDA) * 8:
  *
  *   - dx = ((row[0] - 0x40) * 512) - (s16 r+0x14), dz = ((row[1] - 0x40) * 512) - (s16 r+0x18), sum = |dx| + |dz|; r+0xE0 = sum + 0x1FF (low half);

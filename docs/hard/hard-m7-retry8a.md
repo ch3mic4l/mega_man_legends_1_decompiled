@@ -1,7 +1,7 @@
 # m7-retry8a: lane 3 stage FUNCTIONAL retries under the 11-01..11-03 rulings
 
-Lane 3, task m7-retry8a r1, base `446b4e03f`. Pool: the FUNCTIONALs in st09 `text_8010A13C.c`, st14 `stage_objects.c`,
-st00 `text_80111718.c`, st1a `ground_actors.c`/`quad_actors_shutters.c`/`effects.c`, st09 `text_801178B4.c` and st1d
+Lane 3, task m7-retry8a r1, base `446b4e03f`. Pool: the FUNCTIONALs in st09 `ground_objects.c`, st14 `stage_objects.c`,
+st00 `text_80111718.c`, st1a `ground_actors.c`/`quad_actors_shutters.c`/`effects.c`, st09 `tile_triggers_and_shootables.c` and st1d
 `key_door.c`/`interactive_object.c` (no other lane changes these files). Each function was checked against its logged device to see
 whether a ruling from 2026-11-01..03 now allows the form. Forms already logged elsewhere are named, not measured again.
 

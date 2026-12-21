@@ -57,10 +57,10 @@ has exactly the same result; the compiler removes that transient clear.
 Neither changes the existing shared type or introduces an overlapping view.
 The 11-04 cast-word/union refusal still applies; no promotion.
 
-Busy copies left untouched: st06 `text_801142A8.c` / `func_80115BAC`,
-st0a `text_80108794.c` / `func_8010B938`, st0c `text_80105868.c` /
+Busy copies left untouched: st06 `leashed_scene_actors.c` / `func_80115BAC`,
+st0a `woods_boss.c` / `func_8010B938`, st0c `turning_and_leashed_actors.c` /
 `func_801088B8`, st10 `npcs_and_shooters.c` / `func_801085DC`.
-The excluded st08 `text_801077AC.c` / `func_80107C70` remains a refused
+The excluded st08 `walkers_and_painter.c` / `func_80107C70` remains a refused
 +0x15C demotion. No matching honest donor exists in this family.
 
 ## Family 303: remove identical arms, then reject a farm device
@@ -140,7 +140,7 @@ Review base: `d30e9655509ce6331b943bd1ca5f38b227a46dc6`. The r1 form loaded
 carry temp under the 11-02 rule. Remove the local and directly read each source
 halfword in its own assignment. All six orders below use the unchanged header
 stores and loop, the normal compiler settings, and `tools/diff.py func_8011CF8C
---unit st05/text_8011A194` after rebuilding the linked st05 ELF. Target: 184 B.
+--unit st05/stage_objects` after rebuilding the linked st05 ELF. Target: 184 B.
 
 | direct-read store order | built B | differing lines | score |
 |---|---:|---:|---:|

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, shifts and field values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_track_place_record` of the st06 overlay (src/ovl/st06/text_80117290.c; the C symbol of the PC build is st06__Stg_track_place_record): it places the stage record `r` on a
+/* Equivalence test of the FUNCTIONAL `Stg_track_place_record` of the st06 overlay (src/ovl/st06/flyers_and_routes.c; the C symbol of the PC build is st06__Stg_track_place_record): it places the stage record `r` on a
  * point at a distance from the base point (fE2, fE4) turned by the angle fDE, and sets the facing f56. The expectation comes from the original asm, read instruction by instruction
  * (Stg_track_place_record.s of the matching build's split, 396 bytes). With t = the byte at (word at r + 0xCC) + (u8)r[0xDA] * 8 + 2, dir = (u8)r[0xD8], ang = (s16)the halfword at r + 0xDE:
  *   - sign = (t & 0x10) ? -1 : 1 (a signed byte); c = rcos(ang) << 13, s = rsin(ang) << 13;

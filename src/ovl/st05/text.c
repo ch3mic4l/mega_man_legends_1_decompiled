@@ -3279,7 +3279,7 @@ void Stg_run_queued_obj_handlers(void) {
     }
 }
 
-/* The same routine as Stg_run_queued_obj_slot_b below, byte for byte (the stage scripts of text_801060D4.c call this copy for slots 0 and 3..8, this file for 1
+/* The same routine as Stg_run_queued_obj_slot_b below, byte for byte (the stage scripts of roamers_and_spawns.c call this copy for slots 0 and 3..8, this file for 1
  * and 3): runs the queued call of one slot (0..31) if its bit is set in St05_pending_slot_mask. */
 void Stg_run_queued_obj_slot_a(s8 slot) {
     StgRec *obj;

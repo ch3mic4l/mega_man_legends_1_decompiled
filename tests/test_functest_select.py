@@ -177,7 +177,7 @@ def test_a_prototype_in_another_linked_unit_is_not_a_definition(tmp_path):
     over several lines and a comment before the body still define."""
     srcs = {
         "src/ovl/st05/text.c": "void Stg_entry_setup(StgRec *rec,\n                     s32 mode) /* entry */\n{\n}\n",
-        "src/ovl/st05/text_801060D4.c": "void Stg_entry_setup(StgRec *rec, s32 mode);\nvoid St05_shadow_step(StgRec *rec);\n"
+        "src/ovl/st05/roamers_and_spawns.c": "void Stg_entry_setup(StgRec *rec, s32 mode);\nvoid St05_shadow_step(StgRec *rec);\n"
                                         "s32 (*hook)(void) = 0;\nvoid caller(void) {\n    Stg_entry_setup(0, 1);\n}\n",
         "src/ovl/st05/text_8010A000.c": "void St05_shadow_step(StgRec *rec)\n{\n}\n",
     }
@@ -189,7 +189,7 @@ def test_a_prototype_in_another_linked_unit_is_not_a_definition(tmp_path):
     assert got == {
         "st05_Stg_entry_setup": {"src/ovl/st05/text.c"},                 # not the unit that only declares it
         "st05_func_8010A9EC": {"src/ovl/st05/text_8010A000.c"},          # the renamed target's definition, not its prototype
-        "st05_caller": {"src/ovl/st05/text_801060D4.c"},
+        "st05_caller": {"src/ovl/st05/roamers_and_spawns.c"},
         "st05_hook": set(),                                              # a function-pointer object is no definition
     }
     assert fs.defined_names("int f(void);\nint g(int (*cb)(int)) {\n}\nint h(void) // c\n{\n}\n") == {"g", "h"}

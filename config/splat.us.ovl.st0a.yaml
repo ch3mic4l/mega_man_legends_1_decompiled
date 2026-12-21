@@ -50,19 +50,19 @@ segments:
     vram: 0x80100004
     subsegments:
       - [0x4, .rodata, text]
-      - [0x48, .rodata, text_80103168]
-      - [0x124, .rodata, text_801077D4]
-      - [0x160, .rodata, text_80108794]
-      - [0x24c, .rodata, text_8010F1F0]
-      - [0x2c0, .rodata, text_80113D90]
-      - [0x2d4, .rodata, text_80114268]
+      - [0x48, .rodata, near_actors]
+      - [0x124, .rodata, roaming_npcs]
+      - [0x160, .rodata, woods_boss]
+      - [0x24c, .rodata, shots_and_particles]
+      - [0x2c0, .rodata, sprite_fx]
+      - [0x2d4, .rodata, boss_exit]
       - [0x314, c, text]
-      - [0x3168, c, text_80103168]
-      - [0x77d4, c, text_801077D4]
-      - [0x8794, c, text_80108794]
-      - [0xf1f0, c, text_8010F1F0]
-      - [0x13d90, c, text_80113D90]
-      - [0x14268, c, text_80114268]
+      - [0x3168, c, near_actors]
+      - [0x77d4, c, roaming_npcs]
+      - [0x8794, c, woods_boss]
+      - [0xf1f0, c, shots_and_particles]
+      - [0x13d90, c, sprite_fx]
+      - [0x14268, c, boss_exit]
   - name: st0a_data
     type: code
     align: 4                # the default 16 would pad the file order (ld __romPos)

@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic bytes only. PS1-layout parent and allocated child in one window.
- * Assembly model of st08 Stg_award_a_part_spawn (MATCHING, src/ovl/st08/text_8010B248.c). Calls in order: Pool_take_classE0_object (allocator), on NULL return; else child: f00 read, f03 = 2, f00, f02,
+ * Assembly model of st08 Stg_award_a_part_spawn (MATCHING, src/ovl/st08/awards_and_trials.c). Calls in order: Pool_take_classE0_object (allocator), on NULL return; else child: f00 read, f03 = 2, f00, f02,
  * the 8 bytes at +0x38 (both words read before either store), then +0x3A reread from the parent minus 0x50, f09 = f0B = 0,
  * +0x44 = parent's PS1 address; Table_lookup_entry_stage(child, child+3); parent f03 = 1; Table_lookup_entry_stage(parent, parent+3); parent
  * matrix at +0x18 = identity, RotMatrixY((s8)f0F << 6, parent+0x18) with f0F read after the second call; parent f09 = 0.

@@ -15,7 +15,7 @@ matches retain refused forms and are not promotion evidence.
 
 | Unit | Function | Baseline lines / score | Built / target bytes | Disposition |
 |---|---|---|---|---|
-| st06/text_8010EE38 | `func_8010EF94` | 0 / 0 | 144 / 144 | Fresh miss |
+| st06/timed_motion_actors | `func_8010EF94` | 0 / 0 | 144 / 144 | Fresh miss |
 | st17/spark_groups | `func_80102B28` | 0 / 0 | 532 / 532 | Fresh miss |
 | st19/group_actors | `func_801141F4` | 0 / 0 | 1140 / 1140 | Untried: existing direct-field miss |
 | st19/group_actors | `func_80114CC0` | 0 / 0 | 236 / 236 | Untried: D7, prior forms exhausted |
@@ -99,7 +99,7 @@ belongs to this task; the other member was left untouched.
 
 | Assigned member | Bytes | Out-of-pool copy |
 |---|---|---|
-| st06 `func_8010EF94` | 144 | st06 `func_801134B8`, text_8011335C |
+| st06 `func_8010EF94` | 144 | st06 `func_801134B8`, talk_npc_13 |
 | st19 `func_80114CC0` | 236 | st19 `func_80113048`, script_actors |
 | st1b `func_8010603C` | 112 | st1b `func_80105108`, near_actor_modes |
 | st1b `func_80106228` | 92 | st1b `func_80106A54`, facing_dialogue |

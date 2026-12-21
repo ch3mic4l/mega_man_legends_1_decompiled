@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic records only. m7-d16sweep6 r1: the state/f0B halfword clears (STG_SET_BYTE_PAIR) of three st09
- * kind-actor steps in text_801059D4.c, each on the path that clears and returns:
+ * kind-actor steps in kind_actors.c, each on the path that clears and returns:
  * - St09_step_chase_player_hop_at_drop, state 1: Hud_life_gauge_blink_once; f56 += Bearing_step_yaw(&pos, &player pos, f56, 0x20) (mod 0x1000);
  *   Actor_move_by_heading(rec, 0x80, 0, 0); mask = Contact_move_actor(rec); pos.y = Record_height_probe(rec), the word +0x20 = pos.y << 16;
  *   the halfword +0x38C = 0; when pos.y - pos2.y >= 0x21: f09 = 6, state = f0B = 0, pos = pos2, fix = fix2, return.

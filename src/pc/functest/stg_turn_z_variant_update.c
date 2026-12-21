@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, record offsets and synthetic values. */
-/* Equivalence test of `Stg_turn_z_variant_update` in its two copies with identical asm (tools/families.py; src/ovl/st0b/text_80116A88.c and
- * src/ovl/st0c/text_80109B1C.c; the C symbols of the PC build are st0b__ and st0c__Stg_turn_z_variant_update; m7-demfunc1). The copies differ only in the
+/* Equivalence test of `Stg_turn_z_variant_update` in its two copies with identical asm (tools/families.py; src/ovl/st0b/lake_encounter.c and
+ * src/ovl/st0c/route_and_facing_actors.c; the C symbols of the PC build are st0b__ and st0c__Stg_turn_z_variant_update; m7-demfunc1). The copies differ only in the
  * handler table (st0b St0b_turn_z_variant_handlers, st0c St0c_turn_z_variant_handlers). The expectation comes from the original asm (Stg_turn_z_variant_update.s of the matching build's split,
  * 0x114 bytes), read instruction by instruction:
  *

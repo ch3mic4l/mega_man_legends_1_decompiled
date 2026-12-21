@@ -101,7 +101,7 @@ best for both bars). Two more things are needed, and both are about declarations
   loads). cc1 does that when the read is a structure member (the packet stores may alias it); a scalar `extern u16
   Screen_curtain_gap` is loaded once per bar. A `volatile` scalar is not the same code either (48 lines).
 - **`D_80098934` is a scalar.** The file declares `extern u32 D_80098934[];` and reads `[0]`; as an array its address is kept in
-  a saved register (frame 0x30 against 0x28). Declared `extern u32 D_80098934;` (as `st0b/text_80116A88.c` already does) the
+  a saved register (frame 0x30 against 0x28). Declared `extern u32 D_80098934;` (as `st0b/lake_encounter.c` already does) the
   load is the original's `lui`/`lw` before each `AddPrim`. The file's other two users (`Game_step_frame`, `Game_over_draw`) keep
   their instructions with the scalar declaration.
 

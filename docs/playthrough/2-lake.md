@@ -72,11 +72,11 @@ prerequisite; chapter alone does not supply it. With only 0x1e added to the chap
 instead enters the repair scene. Inputs set 0x11, 0x31 and 0x32 and advance chapter 4 to 5. This
 identifies the scene gate without proving natural Cardon completion or Class A acquisition.
 
-`st0b/text_8010A110.c:func_80116728` selects the boat encounter: chapter must be 5 and 0x1d clear;
+`st0b/effects_and_shots.c:func_80116728` selects the boat encounter: chapter must be 5 and 0x1d clear;
 0x1b clear selects the first waves, 0x1b set/0x1c clear selects the transition, and both set select
 the later encounter. Thus boarding after repair without 0x1b/0x1c is the first fight. The PC wave
 route sets 0x1b at pass 25859 and starts scene 0x21 at 25860; neither 0x1d nor the later completion
-0x1f was earned. `st0b/text_80118D40.c:Stg_stage_start_step`'s stage handler targets stage 20 / entry 0,
+0x1f was earned. `st0b/stage_start_step.c:Stg_stage_start_step`'s stage handler targets stage 20 / entry 0,
 (256,-1,-29440), yaw 0 after the boat finish. Corridor probes from that later spawn died or stalled;
 no corridor traversal is registered as a milestone.
 
@@ -617,10 +617,10 @@ No new route file or milestone is promoted.
 
 The own-game spawn table `D_801107D4` identifies the area-0 key at
 (-6905,-1169,2867), selector 1, and area-1 key at (-5108,-401,-319), selector 2.
-`st0e/text_8010148C.c`, `Stg_step_cardon_interaction_prompt`, grants `52F`, `52E` or `530` for
+`st0e/ruins_actors.c`, `Stg_step_cardon_interaction_prompt`, grants `52F`, `52E` or `530` for
 selectors 1, 2 or 3 after interaction. `func_8010C6B4` in
-`text_80109094.c` counts these three owned keys into `609`/`60A`/`60B`.
-`Stg_step_cardon_interaction_prompt` in `text_8010148C.c` also sets the first clear one of
+`switches_and_objects.c` counts these three owned keys into `609`/`60A`/`60B`.
+`Stg_step_cardon_interaction_prompt` in `ruins_actors.c` also sets the first clear one of
 `609`/`60A`/`60B` directly in state 0; the counter is not their only producer.
 The refractor handler `func_8010B9D0` places its child at (1278,-598,2816),
 waits for `60B` and the accepted message choice, then shrinks it and sets `1E`.

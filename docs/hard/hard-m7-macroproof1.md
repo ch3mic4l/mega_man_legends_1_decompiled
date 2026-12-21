@@ -81,7 +81,7 @@ Two MJS jobs at `ea4495e87e` (this branch's tip then), each in its own clone: `g
   printed at all), so their entries take nothing; `make check` green (rc 0, byte-identical). That log's `tail -30` cut the first
   fakematch lines, so:
 - MJS `261207-220644-91d62d` (merge `152adc436e`, trial commit `37d7f6a3ce`; fakematch only, full output grepped): rc 0, `macro
-  expansion swap` printed 5 times, once per function: `src/ovl/st09/text_8010A13C.c: Stg_chase_player_timed: macro expansion swap at
+  expansion swap` printed 5 times, once per function: `src/ovl/st09/ground_objects.c: Stg_chase_player_timed: macro expansion swap at
   37d7f6a3ceb1: PLAYER_POS_SVECTOR() x2 (identical PS1 and PC preprocessed tokens)` and the same for st0e `Stg_chase_player_timed`,
   st14 `Stg_chase_player_timed`, st1d `Stg_chase_player_timed_b` (`patrol_actors.c`) and st1d `Stg_chase_player_timed`
   (`gunner_and_patrol.c`); `0 finding(s), 46 baseline finding(s) skipped`.

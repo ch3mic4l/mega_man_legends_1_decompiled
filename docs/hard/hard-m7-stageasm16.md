@@ -9,11 +9,11 @@ the expected symbol size. The ones that did not match are FUNCTIONAL (`#ifdef NO
 
 | Function (unit) | State | Figure | What differs |
 |---|---|---|---|
-| `func_80104740` (st0a/text_80103168) | MATCHING | 460 B, 0 lines | farm permuter score 0 on the device-free form |
-| `func_80108478` (st0a/text_801077D4) | MATCHING (was FUNCTIONAL, device form) | 428 B, 0 lines | `u8` counters and the row-byte store written `*(table + row_idx + 4)`. r2 (review): the permuter-found `(long)` index cast is a device and is gone; the plain pointer-sum form matches without it (`table[row_idx + 4]` swaps the two `addu` operands, 1 line off; `u32` counters were 27 and 9 lines off). devicelint is clean on it |
-| `func_8010BECC` (st0a/text_80108794) | FUNCTIONAL + functest | 468 B, 2 lines | the brightness-fill loop family (`docs/hard/hard-m7-devsweep1.md`, same shape as `func_80105118`): the constant is loaded after the counter; **MATCH in m7-stagesingle2 r4** (named constant local, user ruling 2026-11-01) |
+| `func_80104740` (st0a/near_actors) | MATCHING | 460 B, 0 lines | farm permuter score 0 on the device-free form |
+| `func_80108478` (st0a/roaming_npcs) | MATCHING (was FUNCTIONAL, device form) | 428 B, 0 lines | `u8` counters and the row-byte store written `*(table + row_idx + 4)`. r2 (review): the permuter-found `(long)` index cast is a device and is gone; the plain pointer-sum form matches without it (`table[row_idx + 4]` swaps the two `addu` operands, 1 line off; `u32` counters were 27 and 9 lines off). devicelint is clean on it |
+| `func_8010BECC` (st0a/woods_boss) | FUNCTIONAL + functest | 468 B, 2 lines | the brightness-fill loop family (`docs/hard/hard-m7-devsweep1.md`, same shape as `func_80105118`): the constant is loaded after the counter; **MATCH in m7-stagesingle2 r4** (named constant local, user ruling 2026-11-01) |
 | `func_8010037C` (st0a/text) | MATCHING (m7-stagerule1 F354, the st11 func_8010011C body), functest kept | 360 B, 0 lines (was: device-free forms 6 / 19 lines off) | the device form is byte-identical (360 B); every device-free form leaves 6 or more lines (earlier forms 18-42) |
-| `func_801056F0` (st0a/text_801077D4) | FUNCTIONAL + functest | 352 B vs 364 B, 18 lines | the plain form; the pointer-local form matches but is a D7 single-use device |
+| `func_801056F0` (st0a/roaming_npcs) | FUNCTIONAL + functest | 352 B vs 364 B, 18 lines | the plain form; the pointer-local form matches but is a D7 single-use device |
 | `func_801029CC` (st0a/text) | FUNCTIONAL + functest | 376 B vs 388 B, 10 lines | the inlined form misses the `s2` saved register (same as its twin `func_801028DC` in st0c, `docs/hard/hard-m7-devsweep2.md`) |
 
 Skipped by the overlap guard (an identical copy is still `INCLUDE_ASM` in an overlay another lane is converting; not converted here):

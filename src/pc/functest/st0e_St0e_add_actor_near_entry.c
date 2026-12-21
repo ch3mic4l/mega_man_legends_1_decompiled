@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the MATCHING `St0e_add_actor_near_entry` of the st0e overlay (src/ovl/st0e/text_8010148C.c; the C symbol of the PC build is
+/* Equivalence test of the MATCHING `St0e_add_actor_near_entry` of the st0e overlay (src/ovl/st0e/ruins_actors.c; the C symbol of the PC build is
  * st0e__St0e_add_actor_near_entry), run for real through the whole chain: the FTG_D double of wraps.c forwards to __real_st0e__St0e_add_actor_near_entry
  * while ft_gen_hook is NULL, and the helper's call of Nearobj_append_single goes through its ld --wrap double to the production function while
  * ft_hook_Nearobj_append_single is NULL (m7-subrec2fix2: the repaired owner argument, record + 0x368 marked PS1-layout, is executed). The asm, rec the record:

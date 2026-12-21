@@ -1,7 +1,7 @@
 # m7-retry13c: FUNCTIONAL retries, st06 free files (r1)
 
-Base `3d1c475ee`. Pool: st06 `text_80105D20.c` (`func_80105D20`), `text_80106618.c` (`func_801067CC`), `text_8010D2E8.c`
-(`func_8010DD70`, `func_8010E234`), `text_8011146C.c` (`func_80112C9C`, `func_80112F34`), `text_801142A8.c` (`func_80114988`,
+Base `3d1c475ee`. Pool: st06 `cutscene_stage_step.c` (`func_80105D20`), `license_scene.c` (`func_801067CC`), `contribution_talkers.c`
+(`func_8010DD70`, `func_8010E234`), `path_movers_and_talkers.c` (`func_80112C9C`, `func_80112F34`), `leashed_scene_actors.c` (`func_80114988`,
 `func_80115F34`). Only the 2026-11-01..04 rulings were tried; logged forms were not repeated. No st06 file was busy on decomp,
 farmhits, lane3, lane4 or lane6.
 
