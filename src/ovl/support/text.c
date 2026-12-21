@@ -16,7 +16,7 @@
 #include "psyq/libgpu.h"
 #include "stage_id.h"
 
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 void Support_draw_frame(void);
 
 typedef void SupFn(void);
