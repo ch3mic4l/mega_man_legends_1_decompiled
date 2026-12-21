@@ -26,7 +26,7 @@ from pathlib import Path
 import yaml
 
 CORPUS = Path(__file__).resolve().parent / "data" / "foreign_syntax.yaml"
-FAMILIES = ("number", "duration", "revision")
+FAMILIES = ("number", "duration", "revision", "git-name-status", "git-log", "git-exit", "git-tree", "git-stage", "git-remote")
 
 
 class Refused(Exception):

@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import flowreport as fr  # noqa: E402
 import foreign_syntax as fsx  # noqa: E402
+import gitrec  # noqa: E402
 import lint_accepted  # noqa: E402
 import mcd_ref  # noqa: E402
 import permute  # noqa: E402
@@ -38,6 +39,11 @@ def _raising(fn, *errors):
     return adapter
 
 
+def _rows(fn):
+    """A gitrec decoder's records as the corpus writes them: lists."""
+    return _raising(lambda text: [list(row) for row in fn(text)], gitrec.GitRecordError)
+
+
 def _load_config_realert(tmp):
     def adapter(text):
         path = tmp / "flowreport.yaml"
@@ -55,6 +61,12 @@ ADAPTERS = {
     "flowreport.load_config.realert_hours": _load_config_realert,
     "permute.parse_time": lambda tmp: _raising(permute.parse_time, permute.PermuteError),
     "mcd_ref.parse_number": lambda tmp: _raising(mcd_ref.parse_number, ValueError),
+    "gitrec.name_status": lambda tmp: _rows(gitrec.name_status),
+    "gitrec.log_records": lambda tmp: _rows(lambda text: gitrec.log_records(text, 3)),
+    "gitrec.ancestor": lambda tmp: _raising(lambda text: gitrec.ancestor(int(text)), gitrec.GitRecordError),
+    "gitrec.tree_entries": lambda tmp: _rows(gitrec.tree_entries),
+    "gitrec.stage_entries": lambda tmp: _rows(gitrec.stage_entries),
+    "gitrec.remote_refs": lambda tmp: _rows(gitrec.remote_refs),
     "lint_accepted.revision_syntax": lambda tmp: _raising(lint_accepted.revision_syntax, lint_accepted.LoadError),
 }
 
