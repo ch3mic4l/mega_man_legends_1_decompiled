@@ -74,7 +74,7 @@ units:
   shl_0a:
     src/ovl/shl_0a/ballistic_shell.c.o: {abs-sym.bss: 6}
   shl_0c:
-    src/ovl/shl_0c/text.c.o: {abs-sym.bss: 2}
+    src/ovl/shl_0c/player_bound_effect.c.o: {abs-sym.bss: 2}
   shl_0d:
     src/ovl/shl_0d/text.c.o: {abs-sym.bss: 6}
   st00:

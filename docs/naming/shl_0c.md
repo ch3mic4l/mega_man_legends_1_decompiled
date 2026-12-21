@@ -68,13 +68,13 @@ Kept raw and tagged (26 `PS1-layout` lines, 26 at BASE):
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `StgSubWords.fBC` | `first_hit_word` (was `fBC`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:34); sites: `src/ovl/shl_0c/text.c` |
-| `StgSubWords.fC0` | `first_near_slots` (was `fC0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:34); sites: `src/ovl/shl_0c/text.c` |
-| `StgSubWords.fC4` | `second_hit_word` (was `fC4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:34); sites: `src/ovl/shl_0c/text.c` |
-| `StgSubWords.fC8` | `second_near_slots` (was `fC8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:34); sites: `src/ovl/shl_0c/text.c` |
+| `StgSubWords.fBC` | `first_hit_word` (was `fBC`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:34); sites: `src/ovl/shl_0c/player_bound_effect.c` |
+| `StgSubWords.fC0` | `first_near_slots` (was `fC0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:34); sites: `src/ovl/shl_0c/player_bound_effect.c` |
+| `StgSubWords.fC4` | `second_hit_word` (was `fC4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:34); sites: `src/ovl/shl_0c/player_bound_effect.c` |
+| `StgSubWords.fC8` | `second_near_slots` (was `fC8`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:34); sites: `src/ovl/shl_0c/player_bound_effect.c` |
 
 ### m7-frenb4 r1 (row hSTG)
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `StgHitC4.f4` | `hit_mask` (was `f4`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:29); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0c/text.c` |
+| `StgHitC4.f4` | `hit_mask` (was `f4`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:29); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0c/player_bound_effect.c` |

@@ -130,8 +130,8 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/shl_0c/text.c:40 | `Shl_initialize_player_bound_effect` | `*(u32 *)((u8 *)rec + 0xBC)` |
-| src/ovl/shl_0c/text.c:70 | `Shl_initialize_player_bound_effect` | `*(u16 *)((u8 *)rec + 0xAC)` |
+| src/ovl/shl_0c/player_bound_effect.c:40 | `Shl_initialize_player_bound_effect` | `*(u32 *)((u8 *)rec + 0xBC)` |
+| src/ovl/shl_0c/player_bound_effect.c:70 | `Shl_initialize_player_bound_effect` | `*(u16 *)((u8 *)rec + 0xAC)` |
 
 ## shl_0d
 
