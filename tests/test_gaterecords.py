@@ -271,6 +271,7 @@ def test_a_record_git_cannot_order_is_kept_with_a_gap(tree, monkeypatch):
         if rev == tip:
             def cannot_tell(*_a, **_k):
                 raise checksummary.gitrec.GitRecordError("git merge-base exited 128")
+            monkeypatch.setattr(checksummary, "is_ancestor", lambda *_a: True)       # the job's own HEAD test still answers
             monkeypatch.setattr(checksummary.gitrec, "is_ancestor", cannot_tell)
     assert any("GAP: kept" in str(why) and "exited 128" in str(why) for _c, _o, why in out), out
     assert [o["rev"] for o in records(tree).values()] == [tip]

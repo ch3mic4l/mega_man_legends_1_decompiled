@@ -191,7 +191,7 @@ def test_merged_lane_excluded_before_publication(repo, monkeypatch):
     published = []
     monkeypatch.setattr(job.shared, "publish", lambda s: published.append(s["heads"].copy()) or "image")
     monkeypatch.setattr(job.subprocess, "check_output", lambda *a, **k:
-                        sha + " " + spec["ref"] + "/heads/master\n")
+                        sha + "\t" + spec["ref"] + "/heads/master\n")
     assert job.publish(spec) == "image"
     assert published == [{"master": sha}]
 
