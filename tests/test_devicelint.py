@@ -58,7 +58,7 @@ def test_self_assign_marker_accepts_d2_in_its_family_only():
 
     assert rules(family) == ["D2"]
     for path in ("src/ovl/st0a/text_80108794.c", "src/ovl/st0c/text_80105868.c", "src/ovl/st10/npcs_and_shooters.c",
-                 "src/ovl/st11/text_801041A4.c"):
+                 "src/ovl/st11/npcs_and_shooters.c"):
         assert at(path, mark + family) == [], path
         assert at(path, mark + other) == ["D17", "D2"], path
     for path in ("src/ovl/st02/text_80108794.c", "src/main/game_80020000.c", "src/ovl/st0a/text.c", None):

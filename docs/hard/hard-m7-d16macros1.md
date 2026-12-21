@@ -159,8 +159,8 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st0d/text_80104C9C.c` | 4 | lane4 |
 | `st0e/text_8010148C.c` | 1 | lane4 |
 | `st0e/text_80109094.c` | 3 | swfix |
-| `st11/text_801041A4.c` | 6 | decomp |
-| `st11/text_80107EF8.c` | 2 | decomp |
+| `st11/npcs_and_shooters.c` | 6 | decomp |
+| `st11/sprite_fx_tile_cube.c` | 2 | decomp |
 | `st12/text_801018E8.c` | 1 | swfix |
 | `st12/text_801046B8.c` | 1 | swfix |
 | `st12/text_80105994.c` | 5 | swfix |

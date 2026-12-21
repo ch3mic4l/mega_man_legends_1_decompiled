@@ -99,7 +99,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F131 | st00/text_80111718:Stg_scaling_object_init | 224 | M26/M33; named retention ruling |  |  |  | Excluded |
 | F176 | st0a/text_80108794:Stg_launch_from_third_point | 260 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F188 | st0c/text_80105868:Stg_launch_from_third_point | 260 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
-| F198 | st11/text_801041A4:Stg_launch_from_third_point | 260 | hard-m7-fnlstage11-variants.md ### coordinate-halfword-sequence (6 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
+| F198 | st11/npcs_and_shooters:Stg_launch_from_third_point | 260 | hard-m7-fnlstage11-variants.md ### coordinate-halfword-sequence (6 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F108 | main/game_8002D004:Model_draw_jointed_unflagged | 1252 | hard-m7-fnlmain8-variants.md ### mdju1-literal-address (6 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F015 | main/game_80017618:Memory_clear_mask_bits | 52 | FM8-R R4 |  |  |  | Excluded |
 | F196 | st10/npcs_and_shooters:Stg_launch_from_third_point | 260 | hard-m7-fnlstage11-variants.md ### coordinate-halfword-sequence (7 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |

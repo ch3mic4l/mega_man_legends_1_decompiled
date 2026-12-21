@@ -523,7 +523,7 @@ since m7-copies1 (03deb3d60), the 208 B copy with order `1,2,4,3,5,7,9,6,8`. Sti
 - func_801088C8 (`src/ovl/st0d/text_80104C9C.c`): `u8 j`
 - func_80108958 (`src/ovl/st0a/text_80108794.c`): `u8 i`
 - func_80108958 (`src/ovl/st0a/text_80108794.c`): `u8 j`
-- func_80108A08 (`src/ovl/st11/text_80107EF8.c`): `u8 idx`
+- func_80108A08 (`src/ovl/st11/sprite_fx_tile_cube.c`): `u8 idx`
 - func_80108A8C (`src/ovl/st0d/text_80104C9C.c`): `u8 i`
 - func_80108A8C (`src/ovl/st0d/text_80104C9C.c`): `u8 j`
 - func_80108B14 (`src/ovl/st0a/text_80108794.c`): `u8 i`

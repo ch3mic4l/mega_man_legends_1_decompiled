@@ -33,7 +33,7 @@ The score is the permuter’s best score. The seed column identifies the source 
 | F176 | `st0a/text_80108794:Stg_launch_from_third_point` | 260 | committed FUNCTIONAL | 261202-045456-568700 | 30 | remains FUNCTIONAL, no improvement |
 | F188 | `st0c/text_80105868:Stg_launch_from_third_point` | 260 | committed FUNCTIONAL | 261202-045546-a47efa | 35 | remains FUNCTIONAL, no improvement |
 | F196 | `st10/npcs_and_shooters:Stg_launch_from_third_point` | 260 | committed FUNCTIONAL | 261202-045608-64e0b8 | 35 | remains FUNCTIONAL, no improvement |
-| F198 | `st11/text_801041A4:Stg_launch_from_third_point` | 260 | committed FUNCTIONAL | 261202-053606-8b7a66 | 30 | no improvement |
+| F198 | `st11/npcs_and_shooters:Stg_launch_from_third_point` | 260 | committed FUNCTIONAL | 261202-053606-8b7a66 | 30 | no improvement |
 | F016 | `main/game_80017618:Fade_draw_overlay` | 268 | committed FUNCTIONAL | 261202-053708-5b098c | 30 | remains FUNCTIONAL |
 | F213 | `st17/text_80109334:St17_cursor_effect_start` | 280 | committed FUNCTIONAL | 261202-053559-5841d9 | unavailable | worker killed during shutdown, exit 2, lowest logged score 119 |
 | F228 | `st1a/text_8011C870:St1a_step_spinning_fade` | 300 | committed FUNCTIONAL | 261202-053638-8f92a4 | 1257 | remains FUNCTIONAL |

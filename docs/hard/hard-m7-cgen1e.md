@@ -17,7 +17,7 @@ form was measured in a scratch copy).
 
 Skipped, because lane6 has open commits on the file (`git diff --name-only master...lane6`): st19 `func_80110630`
 (`text_8010F628.c`), st0c `func_801083C4` (`text_80105868.c`), st10 `func_801080E8` (`npcs_and_shooters.c`), st11 `func_80106D00`
-(`text_801041A4.c`), st09 `Stg_obj_init_links` (`text.c`).
+(`npcs_and_shooters.c`), st09 `Stg_obj_init_links` (`text.c`).
 
 ## Farm permuter
 

@@ -15,7 +15,7 @@ Scan: every `INCLUDE_ASM` in `src/ovl/*/*.c` (711 of them, sizes from the `nonma
 | `func_801099DC` | st0a `text_80108794` | 1,328 B | the 1,328 B family (4 copies: st0a, st0c, st10, st11); `docs/hard/hard-m7-families4.md`, `-families5.md`, `-families7.md`; a C copy is on `sw29` |
 | `func_8010695C` | st0c `text_80105868` | 1,328 B | same family; `docs/hard/hard-m7-families14.md` (6 differing lines), claimed by `swfix` |
 | `func_80106680` | st10 `npcs_and_shooters` | 1,328 B | same family; swarm near-miss in `docs/hard.md`, claimed by `swfix`; a C version is on `sw29` (not `sw29int`) |
-| `func_80105298` | st11 `text_801041A4` | 1,328 B | same family (copies in st0a, st0c, st10) |
+| `func_80105298` | st11 `npcs_and_shooters` | 1,328 B | same family (copies in st0a, st0c, st10) |
 | `func_80113E6C` | st05 `text_80113E6C` | 1,388 B | hard-logged (`docs/hard/hard-m7-ovlbig1.md`: 17 gotos in m2c) |
 | `func_8010E4C4` | st06 `text_8010E4C4` | 1,472 B | swarm near-miss in `docs/hard.md`, claimed by `swfix`; C version on `sw29` and `sw29int` |
 | `func_80111810` | st00 `text_80111718` | 1,216 B | FUNCTIONAL; boot-rung function (D-M7), lane4 re-promotes |

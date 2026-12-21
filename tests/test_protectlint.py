@@ -167,7 +167,7 @@ def test_parse_diff_edge_lines():
 
 
 # m7-retrotool23fix1: a multiline warning whose closing delimiter stands on its own line (and an empty interior line) still
-# protects the statement or function after it (the NEEDED block of st11 text_801041A4.c:537-539 is written this way).
+# protects the statement or function after it (the NEEDED block of st11 npcs_and_shooters.c:537-539 is written this way).
 SPLIT_C = """\
 void Thing_rise(Rec *r) {
     u32 limit;

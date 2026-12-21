@@ -1091,30 +1091,30 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/ovl/st11/text.c:592 | `func_80100EA4` | `*(u16 *)((u8 *)obj + 0xA)` |
 | src/ovl/st11/text.c:760 | `func_8010139C` | `*(u16 *)((u8 *)obj + 0xA)` |
 | src/ovl/st11/text.c:779 | `func_8010139C` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st11/text_801041A4.c:1167 | `func_80105E6C` | `*(u32 *)((u8 *)obj + 0x8)` |
-| src/ovl/st11/text_801041A4.c:1168 | `func_80105E6C` | `*(u32 *)((u8 *)obj + 0xC)` |
-| src/ovl/st11/text_801041A4.c:1763 | `func_801071A0` | `*(u32 *)((u8 *)obj + 0xBC)` |
-| src/ovl/st11/text_801041A4.c:1826 | `func_80107364` | `*(u32 *)((u8 *)obj + 0xBC)` |
-| src/ovl/st11/text_801041A4.c:1831 | `func_80107364` | `*(u32 *)((u8 *)obj + 0xBC)` |
-| src/ovl/st11/text_801041A4.c:1978 | `Stg_shot_init` | `*(u16 *)((u8 *)rec + 0xAC)` |
-| src/ovl/st11/text_801041A4.c:2017 | `func_80107B00` | `*(u32 *)((u8 *)r + 0x38)` |
-| src/ovl/st11/text_801041A4.c:2018 | `func_80107B00` | `*(u32 *)((u8 *)r + 0x3C)` |
-| src/ovl/st11/text_801041A4.c:2029 | `func_80107B00` | `*(u16 *)((u8 *)r + 0xAC)` |
-| src/ovl/st11/text_80107EF8.c:182 | `func_80107EF8` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st11/text_80107EF8.c:205 | `func_80107EF8` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st11/text_80107EF8.c:215 | `func_80107EF8` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st11/text_80107EF8.c:231 | `func_80107EF8` | `*(u16 *)((u8 *)obj + 0xA)` |
-| src/ovl/st11/text_80107EF8.c:246 | `func_80108188` | `*(s32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st11/text_80107EF8.c:306 | `func_80108324` | `*(s32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st11/text_80107EF8.c:428 | `func_801086F4` | `*(u32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st11/text_80107EF8.c:478 | `func_80108888` | `*(u32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st11/text_80107EF8.c:514 | `func_801089BC` | `*(u32 *)&r->f48` |
-| src/ovl/st11/text_80107EF8.c:548 | `func_80108A08` | `*(u32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st11/text_80107EF8.c:576 | `func_80108A08` | `*(u32 *)((u8 *)obj + 0x18)` |
-| src/ovl/st11/text_80107EF8.c:581 | `func_80108A08` | `*(u32 *)((u8 *)obj + 0x14)` |
-| src/ovl/st11/text_80107EF8.c:585 | `func_80108A08` | `*(u32 *)((u8 *)obj + 0x14)` |
-| src/ovl/st11/text_80107EF8.c:591 | `func_80108A08` | `*(s32 *)((u8 *)obj + 0x48)` |
-| src/ovl/st11/text_80107EF8.c:592 | `func_80108A08` | `*(s32 *)((u8 *)obj + 0x4C)` |
+| src/ovl/st11/npcs_and_shooters.c:1167 | `func_80105E6C` | `*(u32 *)((u8 *)obj + 0x8)` |
+| src/ovl/st11/npcs_and_shooters.c:1168 | `func_80105E6C` | `*(u32 *)((u8 *)obj + 0xC)` |
+| src/ovl/st11/npcs_and_shooters.c:1763 | `func_801071A0` | `*(u32 *)((u8 *)obj + 0xBC)` |
+| src/ovl/st11/npcs_and_shooters.c:1826 | `func_80107364` | `*(u32 *)((u8 *)obj + 0xBC)` |
+| src/ovl/st11/npcs_and_shooters.c:1831 | `func_80107364` | `*(u32 *)((u8 *)obj + 0xBC)` |
+| src/ovl/st11/npcs_and_shooters.c:1978 | `Stg_shot_init` | `*(u16 *)((u8 *)rec + 0xAC)` |
+| src/ovl/st11/npcs_and_shooters.c:2017 | `func_80107B00` | `*(u32 *)((u8 *)r + 0x38)` |
+| src/ovl/st11/npcs_and_shooters.c:2018 | `func_80107B00` | `*(u32 *)((u8 *)r + 0x3C)` |
+| src/ovl/st11/npcs_and_shooters.c:2029 | `func_80107B00` | `*(u16 *)((u8 *)r + 0xAC)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:182 | `func_80107EF8` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:205 | `func_80107EF8` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:215 | `func_80107EF8` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:231 | `func_80107EF8` | `*(u16 *)((u8 *)obj + 0xA)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:246 | `func_80108188` | `*(s32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:306 | `func_80108324` | `*(s32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:428 | `func_801086F4` | `*(u32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:478 | `func_80108888` | `*(u32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:514 | `func_801089BC` | `*(u32 *)&r->f48` |
+| src/ovl/st11/sprite_fx_tile_cube.c:548 | `func_80108A08` | `*(u32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:576 | `func_80108A08` | `*(u32 *)((u8 *)obj + 0x18)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:581 | `func_80108A08` | `*(u32 *)((u8 *)obj + 0x14)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:585 | `func_80108A08` | `*(u32 *)((u8 *)obj + 0x14)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:591 | `func_80108A08` | `*(s32 *)((u8 *)obj + 0x48)` |
+| src/ovl/st11/sprite_fx_tile_cube.c:592 | `func_80108A08` | `*(s32 *)((u8 *)obj + 0x4C)` |
 
 ## st12
 

@@ -1567,7 +1567,7 @@ def test_split_sign_extend_is_scoped_to_st05_gate():
 
 
 SELF_ASSIGN_FILES = ("src/ovl/st0a/text_80108794.c", "src/ovl/st0c/text_80105868.c", "src/ovl/st10/npcs_and_shooters.c",
-                     "src/ovl/st11/text_801041A4.c")
+                     "src/ovl/st11/npcs_and_shooters.c")
 # The same function name in a file the ruling does not name: another overlay, main, a sibling file of an authorized overlay.
 SELF_ASSIGN_ELSEWHERE = ("src/ovl/st02/text_80108794.c", "src/ovl/st0b/text_80105868.c", "src/main/game_80020000.c",
                          "src/ovl/st0a/text.c")

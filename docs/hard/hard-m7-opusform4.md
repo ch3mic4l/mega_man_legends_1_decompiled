@@ -66,7 +66,7 @@ Each `lh` or `lb` sign-extends, so the value fits s16 whatever the field's write
 | `St06_end_city_hall_contribution_dialogue` | 1 | st06/text_8010E4C4.c:295 | `f64` (s16) | s16 | yes | `lh +0x64` |
 | `St06_select_city_hall_contribution_dialogue` | 1 | st06/text_8010D2E8.c:597 | `f64` (s16) | s16 | yes | `lh +0x64` |
 | `St06_turn_to_player_then_post_request` | 1 | st06/text_8011335C.c:283 | `f64` (s16) | s16 | yes | `lh +0x64` |
-| `Stg_roaming_npc_step` | 10 | st03/text_8010BB0C.c:363, st05/text_80110D38.c:549, st06/text_8010C698.c:156, st08/text_80102498.c:2526, st0a/text_801077D4.c:398, st0c/text_80105868.c:162, st10/npcs_and_shooters.c:292, st11/text_801041A4.c:270, st12/text_801046B8.c:273, st1b/text_801054DC.c:174 | `f64` (s16) | s16 | yes | `lh +0x64` |
+| `Stg_roaming_npc_step` | 10 | st03/text_8010BB0C.c:363, st05/text_80110D38.c:549, st06/text_8010C698.c:156, st08/text_80102498.c:2526, st0a/text_801077D4.c:398, st0c/text_80105868.c:162, st10/npcs_and_shooters.c:292, st11/npcs_and_shooters.c:270, st12/text_801046B8.c:273, st1b/text_801054DC.c:174 | `f64` (s16) | s16 | yes | `lh +0x64` |
 | `Stg_step_forest_dialog_lead` | 1 | st03/text_8010CD68.c:317 | `f64` (s16) | s16 | yes | `lh +0x64` |
 | `Stg_step_player_turn_sequence` | 1 | st0f/text.c:2098 | `f64` (s16) | s16 | yes | `lh +0x64` |
 | `Stg_talker_turn_back_release_513C` | 1 | st06/text_80107B94.c:2378 | `f64` (s16) | s16 | yes | `lh +0x64` |

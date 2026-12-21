@@ -400,7 +400,7 @@ Normal 35/1473, 1256/1248 B.
              }
 ```
 
-## Stg_launch_from_third_point (st11/text_801041A4)
+## Stg_launch_from_third_point (st11/npcs_and_shooters)
 
 ### coordinate-halfword-sequence
 
@@ -409,8 +409,8 @@ Bind the real third vector after the copy. Emit the three coordinate loads and f
 Normal 6/50, 260/260 B.
 
 ```diff
---- src/ovl/st11/text_801041A4.c
-+++ src/ovl/st11/text_801041A4.c
+--- src/ovl/st11/npcs_and_shooters.c
++++ src/ovl/st11/npcs_and_shooters.c
 @@ -1551,6 +1551,8 @@
  void Stg_launch_from_third_point(StgRec *rec) {
      StgFx *fx = (StgFx *)func_80031618();
@@ -443,8 +443,8 @@ Pass the address of the actual leading flag byte to the byte-pointer velocity he
 Normal 6/30, 260/260 B.
 
 ```diff
---- src/ovl/st11/text_801041A4.c
-+++ src/ovl/st11/text_801041A4.c
+--- src/ovl/st11/npcs_and_shooters.c
++++ src/ovl/st11/npcs_and_shooters.c
 @@ -1569,7 +1569,7 @@
          rec->f1C = (u32)(s32)rec->f180[2].vx << 16;
          rec->f20 = (u32)(s32)rec->f180[2].vy << 16;
@@ -463,8 +463,8 @@ X/Z/Y coordinate stores from the distinct vector local, with the launch call rec
 Normal 6/50, 260/260 B.
 
 ```diff
---- src/ovl/st11/text_801041A4.c
-+++ src/ovl/st11/text_801041A4.c
+--- src/ovl/st11/npcs_and_shooters.c
++++ src/ovl/st11/npcs_and_shooters.c
 @@ -1551,6 +1551,8 @@
  void Stg_launch_from_third_point(StgRec *rec) {
      StgFx *fx = (StgFx *)func_80031618();
@@ -499,8 +499,8 @@ Retain the genuine source vector across both possible uses, including the option
 Normal 6/50, 260/260 B.
 
 ```diff
---- src/ovl/st11/text_801041A4.c
-+++ src/ovl/st11/text_801041A4.c
+--- src/ovl/st11/npcs_and_shooters.c
++++ src/ovl/st11/npcs_and_shooters.c
 @@ -1551,11 +1551,13 @@
  void Stg_launch_from_third_point(StgRec *rec) {
      StgFx *fx = (StgFx *)func_80031618();
@@ -8833,7 +8833,7 @@ Normal 0/0, 440/440 B.
  }
 ```
 
-## Stg_track_player_pitch (st11/text_801041A4)
+## Stg_track_player_pitch (st11/npcs_and_shooters)
 
 ### exclusive-angle-halves
 
@@ -8842,8 +8842,8 @@ Express the mutually exclusive angle halves as a single decision before the call
 Normal 60/2806, 396/456 B.
 
 ```diff
---- src/ovl/st11/text_801041A4.c
-+++ src/ovl/st11/text_801041A4.c
+--- src/ovl/st11/npcs_and_shooters.c
++++ src/ovl/st11/npcs_and_shooters.c
 @@ -1602,8 +1602,7 @@
                  } else {
                      Stg_step_angle_toward(r, target, current);
@@ -8873,8 +8873,8 @@ Test the half-turn bit separately from the 0xfff sentinel on all already-masked 
 Normal 66/4810, 504/456 B.
 
 ```diff
---- src/ovl/st11/text_801041A4.c
-+++ src/ovl/st11/text_801041A4.c
+--- src/ovl/st11/npcs_and_shooters.c
++++ src/ovl/st11/npcs_and_shooters.c
 @@ -1597,13 +1597,13 @@
              target = r->f368 & 0xfff;
              current = r->f328 & 0xfff;
@@ -8916,8 +8916,8 @@ Select the high angular interval by its unsigned distance from 0x800. The sentin
 Normal 36/295, 452/456 B.
 
 ```diff
---- src/ovl/st11/text_801041A4.c
-+++ src/ovl/st11/text_801041A4.c
+--- src/ovl/st11/npcs_and_shooters.c
++++ src/ovl/st11/npcs_and_shooters.c
 @@ -1597,13 +1597,13 @@
              target = r->f368 & 0xfff;
              current = r->f328 & 0xfff;

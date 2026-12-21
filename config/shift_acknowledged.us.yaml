@@ -169,8 +169,8 @@ units:
     src/ovl/st10/walker_and_shots.c.o: {abs-sym.bss: 6}
   st11:
     asm/us/ovl/st11/data/data.data.s.o: {word.text: 1}
+    src/ovl/st11/npcs_and_shooters.c.o: {abs-sym.bss: 26}
     src/ovl/st11/text.c.o: {abs-sym.bss: 2}
-    src/ovl/st11/text_801041A4.c.o: {abs-sym.bss: 26}
   st12:
     asm/us/ovl/st12/data/data.data.s.o: {word.text: 1}
     src/ovl/st12/text.c.o: {abs-sym.bss: 2}
