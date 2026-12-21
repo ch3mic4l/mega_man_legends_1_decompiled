@@ -25,7 +25,7 @@ See the report (`m7-sweep66-r2-report.md`).
 | 11 | `st0b:Stg_entry_setup` (396 B) | `st0b:Stg_anim_start` (156 B, `text_8010A110.c`: mml-coder's file, recorded) |
 | 12 | `st0c:Stg_entry_setup` (464 B) | not re-run (not converted) |
 | 14 | `st0e:Stg_entry_setup` (408 B) | `st0e:Stg_interactive_object_state` (1,080 B, `text_8010148C.c`; over 1,000 B, FUNCTIONAL-first) |
-| 19 | `st13:Stg_entry_setup` (392 B) | `st13:func_80105F14` (820 B, `text_80104F90.c`: mml-coder's file, recorded) |
+| 19 | `st13:Stg_entry_setup` (392 B) | `st13:func_80105F14` (820 B, `objects_and_actors.c`: mml-coder's file, recorded) |
 | 25 | `st19:Stg_entry_setup` (436 B) | none in 20,000 frames |
 | 29 | `st1d:Stg_anim_start` (156 B) | `st1d:func_80111300` (164 B, `text_801108AC.c`) |
 

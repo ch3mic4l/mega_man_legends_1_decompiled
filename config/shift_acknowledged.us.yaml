@@ -178,10 +178,10 @@ units:
     src/ovl/st12/walker_route_actor.c.o: {abs-sym.bss: 2}
   st13:
     asm/us/ovl/st13/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 19}
+    src/ovl/st13/objects_and_actors.c.o: {abs-sym.bss: 42, abs-sym.data: 2}
     src/ovl/st13/text.c.o: {abs-sym.bss: 12}
-    src/ovl/st13/text_80104F90.c.o: {abs-sym.bss: 42, abs-sym.data: 2}
-    src/ovl/st13/text_80110A10.c.o: {abs-sym.bss: 2}
-    src/ovl/st13/text_8011417C.c.o: {abs-sym.bss: 16, abs-sym.data: 4}
+    src/ovl/st13/tile_scripts_boss_trio.c.o: {abs-sym.bss: 16, abs-sym.data: 4}
+    src/ovl/st13/walker.c.o: {abs-sym.bss: 2}
   st14:
     asm/us/ovl/st14/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 12}
     src/ovl/st14/text.c.o: {abs-sym.bss: 6}

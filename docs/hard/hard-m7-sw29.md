@@ -4,7 +4,7 @@ honest form tried (no device) and did not match, so each went back to `INCLUDE_A
 the device is what the swarm's version needed to match.
 | Function | Unit | Best honest figure | Device it needed |
 |---|---|---|---|
-| `func_80110E1C` | st13/text_80110A10 | sibling of st12 func_80105DA0: constant inlined 50 lines differ, 440 vs 472 B | D4 zero halfword local |
+| `func_80110E1C` | st13/walker | sibling of st12 func_80105DA0: constant inlined 50 lines differ, 440 vs 472 B | D4 zero halfword local |
 | `Stg_intro_step` | st1b/text_801079C0 | sibling of st12 func_80105DA0: constant inlined 50 lines differ, 440 vs 472 B; plus D10 scheduler comment | D4 zero halfword local |
 | `func_80100E5C` | st17/text | constant inlined (author's measure): 12 lines differ, 172 vs 180 B | D4 constant 0x02000000 in a local, D9 s8 loop index (s32: 32 lines, 176 B) |
 | `func_8010B68C` | st17/text_80109334 | constant -8 inline: 2 lines differ (same size) | D4 constant -8 in a local; also a cursor view and an in-test increment |
@@ -30,7 +30,7 @@ the device is what the swarm's version needed to match.
 | `func_8010469C` | st02/text_80103D8C | ot read after the clut/tpage stores: 9 lines differ (score 870) | the ot address read before the clut/tpage stores to fix the schedule |
 | `func_80106C5C` | st04/text_801061D8 | dz computed inside the dx test: 23 lines differ (score 1360) | dz formed before the first bounds test to schedule the z load |
 | `func_80104740` | st0a/text_80103168 | tgt->f56 read at the f56 store: 15 lines differ (score 895) | the target yaw read into a u16 local before the f110/f328/f32C stores |
-| `func_80114BC8` | st13/text_8011417C | table halfword read at the pos.x store: 14 lines differ, 300 vs 296 B | the halfword hoisted into a local above the pos.y = -1 store |
+| `func_80114BC8` | st13/tile_scripts_boss_trio | table halfword read at the pos.x store: 14 lines differ, 300 vs 296 B | the halfword hoisted into a local above the pos.y = -1 store |
 | `func_8010CB98` | st14/text_8010CB98 | g->f6 & 0xF taken after the f44 store: 15 lines differ, 540 vs 536 B (inline per test: 18 lines) | the f6 & 0xF read held in a local before the f44 store |
 | `func_801022DC` | st1a/text | flat `D_8012F710[arg1 * 7 + (rand() & 7)]` (either operand order): 6-7 lines differ, 344 vs 348 B (base address formed before the index add) | the out-of-bounds 2-D index `[arg1][rand() & 7]` (column 7 reads the next row) |
 | `func_80100D84` | st1e/text | unused `StgPos pos` and its three stores removed: 10 lines differ, 204 vs 220 B | D5 write-only frame-pad local `StgPos pos` |

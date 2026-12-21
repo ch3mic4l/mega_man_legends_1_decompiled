@@ -10633,7 +10633,7 @@ Normal 103/5771, 904/864 B.
              {
 ```
 
-## Stg_watch_update (st13/text_80104F90)
+## Stg_watch_update (st13/objects_and_actors)
 
 ### falling-bit-mask
 
@@ -10642,8 +10642,8 @@ Test previous-and-not-current directly in each handler. This removes a live XOR 
 Normal 110/4581, 1212/1216 B.
 
 ```diff
---- src/ovl/st13/text_80104F90.c
-+++ src/ovl/st13/text_80104F90.c
+--- src/ovl/st13/objects_and_actors.c
++++ src/ovl/st13/objects_and_actors.c
 @@ -194,7 +194,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
@@ -10698,8 +10698,8 @@ Shift the changed-and-previous word toward its high bit. This places the class m
 Normal 101/5516, 1212/1216 B.
 
 ```diff
---- src/ovl/st13/text_80104F90.c
-+++ src/ovl/st13/text_80104F90.c
+--- src/ovl/st13/objects_and_actors.c
++++ src/ovl/st13/objects_and_actors.c
 @@ -194,7 +194,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
@@ -10754,8 +10754,8 @@ Split only the equal-key notification path into a prior-bit gate followed by the
 Normal 102/3331, 1216/1216 B.
 
 ```diff
---- src/ovl/st13/text_80104F90.c
-+++ src/ovl/st13/text_80104F90.c
+--- src/ovl/st13/objects_and_actors.c
++++ src/ovl/st13/objects_and_actors.c
 @@ -267,7 +267,7 @@
                          code += 2;
                          goto next;

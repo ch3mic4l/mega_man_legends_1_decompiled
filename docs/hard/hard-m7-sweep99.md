@@ -21,7 +21,7 @@ Scan: every `INCLUDE_ASM` in `src/ovl/*/*.c` (711 of them, sizes from the `nonma
 | `func_80111810` | st00 `text_80111718` | 1,216 B | FUNCTIONAL; boot-rung function (D-M7), lane4 re-promotes |
 | `func_801179AC` | st09 `text_801178B4` | 1,216 B | FUNCTIONAL; 1,216 B family (`docs/hard/hard-m7-families4.md`) |
 | `func_8010918C` | st0e `text_80109094` | 1,216 B | FUNCTIONAL; same family |
-| `func_80105088` | st13 `text_80104F90` | 1,216 B | FUNCTIONAL; same family |
+| `func_80105088` | st13 `objects_and_actors` | 1,216 B | FUNCTIONAL; same family |
 | `func_801012CC` | st14 `text_801011D4` | 1,216 B | FUNCTIONAL; same family |
 | `func_80124158` | st1a `text_80124060` | 1,216 B | FUNCTIONAL; same family |
 | `func_801109A4` | st1d `text_801108AC` | 1,216 B | FUNCTIONAL; same family |

@@ -43,7 +43,7 @@ All users agree on a halfword:
 | Function | Access |
 |---|---|
 | st00 `func_8010AE00` | `sh` (via `LIFT_SUB(obj)->f3A`), read as `StgLiftSub.f3A` (`u16`) |
-| st13 `func_80111F88` (`text_80111B50.c`) | cast `sh`, read as `StgLiftSub.f3A` |
+| st13 `func_80111F88` (`actor4e0.c`) | cast `sh`, read as `StgLiftSub.f3A` |
 | st13 `func_8010185C` / `func_801018E4` (`text.c`) | cast `sh` / `lhu` |
 | st1a `func_80117430` / `func_801174B8` (`text_80113460.c`) | cast `sh` / `lhu` |
 | shl_04 `Shl04_update_follow` | `lh` / `sh` through its own type `Shl04Near` (`s16 timer`), not StgRec |

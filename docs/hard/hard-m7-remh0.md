@@ -13,7 +13,7 @@ The real byte fields +70..77 and their named field macros were implemented in
 `make pc-check` passed, and all 160 individual fixtures of touched units passed.
 Formlint (37 functions), devicelint, extentlint, xdeclcheck and tablecheck passed.
 No neighbour byte change was observed. The post-commit branch check then found
-`branchclash: CONFLICT src/ovl/st13/text_80104F90.c with lane4` (func_8010EFD4).
+`branchclash: CONFLICT src/ovl/st13/objects_and_actors.c with lane4` (func_8010EFD4).
 The entire H0 commit was reverted in `aa8f69434`; the follow-up branch check
 passed. Shared-header and migration edits therefore have no net effect here.
 The four dependent rows remain unchanged, rather than relying on scratch matches

@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic descriptors and patterned guarded actor records.
- * Model: st13/text_80104F90/Stg_actor_variant_init.s. Both variant arms,
+ * Model: st13/objects_and_actors/Stg_actor_variant_init.s. Both variant arms,
  * unsigned descriptor bytes, all stores and all five ordered call snapshots. */
 #include "functest.h"
 #include "wraps.h"

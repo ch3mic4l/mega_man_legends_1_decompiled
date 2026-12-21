@@ -1,4 +1,4 @@
-/* src/ovl/st13/text_80104F90.c func_80109BEC at 55fa37b63 (the FUNCTIONAL version) */
+/* src/ovl/st13/objects_and_actors.c func_80109BEC at 55fa37b63 (the FUNCTIONAL version) */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80109BEC(StgRec *rec) {
@@ -38,5 +38,5 @@ void func_80109BEC(StgRec *rec) {
     t->f8 = row[rand() & 0xF];
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_80109BEC);
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/objects_and_actors", func_80109BEC);
 #endif

@@ -37,7 +37,7 @@ m7-remb3 r1 report records the restoration commits and focused fixture results.
 | Row / function / unit | Historical measurement | Blocking ruling after review |
 | --- | --- | --- |
 | R178 `func_8010CDE4`, st1d/text_8010A570 | Refused byte-offset form matched, 404 B; typed array-element memcpy differs 1 line / score 10 | Raw `(u8 *)parent + 0x188 + 8*i` exists to flip addition operand order. Use of a byte offset instead of the real `f180[i + 1]` field is refused; cross-type memcpy is not a ruled promotion form. Keep FUNCTIONAL. |
-| R038 `func_8010EFD4`, st13/text_80104F90 | Refused view form matched, 828 B | Gate G fails: +368/+378 head clears overlay real fields instead of approved macros; the +360 whole-StgPos copy overlays four real halfwords and puns an SVECTOR. Keep FUNCTIONAL. The short comment is merged; computed random half-pair rationale remains. |
+| R038 `func_8010EFD4`, st13/objects_and_actors | Refused view form matched, 828 B | Gate G fails: +368/+378 head clears overlay real fields instead of approved macros; the +360 whole-StgPos copy overlays four real halfwords and puns an SVECTOR. Keep FUNCTIONAL. The short comment is merged; computed random half-pair rationale remains. |
 
 ## Unchanged misses
 

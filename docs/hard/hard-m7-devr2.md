@@ -111,8 +111,8 @@ or completed semantic reviews. Counts: lane4 20, lane3 20, swfix 21, lane6 23;
 | lane4, lane3, swfix | `src/ovl/st0e/text_8010148C.c:1840` | `func_80104BDC` |
 | lane3 | `src/ovl/st0e/text_80109094.c:2473` | `func_8010DE44` |
 | lane4, swfix, lane6 | `src/ovl/st0e/text_80109094.c:2496` | `func_8010DE44` |
-| lane4, lane3, swfix, lane6 | `src/ovl/st13/text_80104F90.c:4318` | `func_8010CAD4` |
-| lane4, lane3, swfix, lane6 | `src/ovl/st13/text_80104F90.c:5479` | `func_8010EDF4` |
+| lane4, lane3, swfix, lane6 | `src/ovl/st13/objects_and_actors.c:4318` | `func_8010CAD4` |
+| lane4, lane3, swfix, lane6 | `src/ovl/st13/objects_and_actors.c:5479` | `func_8010EDF4` |
 | lane3 | `src/ovl/st14/text_801011D4.c:2369` | `func_80105898` |
 | lane4, swfix, lane6 | `src/ovl/st14/text_801011D4.c:2391` | `func_80105898` |
 | lane6 | `src/ovl/st14/text_80108290.c:1079` | `func_8010A02C` |

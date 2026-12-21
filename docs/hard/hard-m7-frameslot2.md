@@ -79,8 +79,8 @@ ever given a stack slot, which the lever needs; **(c)** more than 8 untouched by
 | `src/ovl/st12/near_actor_modes.c:124` | St12_step_actor_model_matrix | 0x60 | 20 | aaaa....&s&sssssss&.RRR. | c | 20 B untouched in 0x10+16[a&] 0x4C+4[&R] |
 | `src/ovl/st13/text.c:1206` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/st13/text.c:1331` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
-| `src/ovl/st13/text_80104F90.c:2082` | Stg_door_open_on_flag_7B1_at_tile | 0x50 | 56 | aaaa..............RR | c | 56 B untouched in 0x10+56[aR] |
-| `src/ovl/st13/text_80111B50.c:1437` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/st13/objects_and_actors.c:2082` | Stg_door_open_on_flag_7B1_at_tile | 0x50 | 56 | aaaa..............RR | c | 56 B untouched in 0x10+56[aR] |
+| `src/ovl/st13/actor4e0.c:1437` | Stg_anim_palette_step | 0x30 | 24 | aaaa......R. | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/st14/text_801011D4.c:1924` | Stg_door_open_on_flag_7B1_at_tile | 0x50 | 56 | aaaa..............RR | c | 56 B untouched in 0x10+56[aR] |
 | `src/ovl/st14/text_8010CB98.c:1918` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/st14/text_8010CB98.c:2051` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |

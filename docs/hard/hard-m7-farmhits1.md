@@ -7,7 +7,7 @@
 The farm (permuter on the compute farm) reported three HITs (score 0) whose sources are the permuter's raw output. A hit is a *form that compiles to the target*, not yet honest C: each of the
 three needed something the house rules forbid. One became MATCHING (`st17 func_80102598`); two stay `INCLUDE_ASM`.
 
-### st13 `func_80107D40` (`text_80104F90.c`): no honest form
+### st13 `func_80107D40` (`objects_and_actors.c`): no honest form
 
 The hit matches only through a dead `if (off)` on an **uninitialised** local whose two arms store the same values in a different order. That is a scheduler trick, not a reading of the code: the
 arms are indistinguishable at run time (the local is never set), so the C does not say what the original did. The plain forms tried (the same stores without the dead branch) stay at **6 differing lines (score 230), 100 B vs 96 B**. Left as `INCLUDE_ASM`.

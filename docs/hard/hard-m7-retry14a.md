@@ -53,10 +53,10 @@ No source changed and no form was available to port.
 
 | Family size | Free pool member in st0e/text_80109094.c | Busy copies skipped |
 |---|---|---|
-| 628 B | `func_8010B9D0` | st13/text_80104F90.c `func_80107640`; st14/text_801011D4.c `func_80103B10` |
-| 208 B | `func_8010B6D0` | st13/text_80104F90.c `func_80107340`; st14/text_801011D4.c `func_80103810` |
-| 820 B | `func_8010A2A4` | st13/text_80104F90.c `func_80105F14`; st14/text_801011D4.c `func_801023E4` |
-| 308 B | `Stg_obj_init_child` | st13/text_80104F90.c and st14/text_801011D4.c `Stg_obj_init_child` |
+| 628 B | `func_8010B9D0` | st13/objects_and_actors.c `func_80107640`; st14/text_801011D4.c `func_80103B10` |
+| 208 B | `func_8010B6D0` | st13/objects_and_actors.c `func_80107340`; st14/text_801011D4.c `func_80103810` |
+| 820 B | `func_8010A2A4` | st13/objects_and_actors.c `func_80105F14`; st14/text_801011D4.c `func_801023E4` |
+| 308 B | `Stg_obj_init_child` | st13/objects_and_actors.c and st14/text_801011D4.c `Stg_obj_init_child` |
 
 st14's file is in lane3's branch diff. st13's file has +0x15C casts and is
 reserved by cast15c1 even though absent from that diff union. All these

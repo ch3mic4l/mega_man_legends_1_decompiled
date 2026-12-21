@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic animation rows and assembly-derived call snapshots. */
-/* Test of st13 Stg_five_tile_anim_init (was func_8011465C), MATCHING in src/ovl/st13/text_8011417C.c. */
+/* Test of st13 Stg_five_tile_anim_init (was func_8011465C), MATCHING in src/ovl/st13/tile_scripts_boss_trio.c. */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"

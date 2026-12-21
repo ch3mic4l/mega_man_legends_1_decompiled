@@ -24,7 +24,7 @@ Task m7-incview1 r1 (lane decomp, BASE `1d05185fa`, the merge of master). The po
 | st05 | `func_8011ADB4` | 492 | excluded: branch-changed | `src/ovl/st05/text_8011A194.c` changed by swfix (d90e3f5fa, ee9c7102a) |
 | st05 | `func_8011CE1C` | 368 | excluded: branch-changed | the same file and branch |
 | st05 | `func_8011DE74` | 352 | excluded: branch-changed | the same file and branch |
-| st13 | `func_8010EFD4` | 828 | excluded: branch-changed | `src/ovl/st13/text_80104F90.c`: lane6 has c351641d9 and its revert fda3b528d, and `git diff master lane6` is non-empty |
+| st13 | `func_8010EFD4` | 828 | excluded: branch-changed | `src/ovl/st13/objects_and_actors.c`: lane6 has c351641d9 and its revert fda3b528d, and `git diff master lane6` is non-empty |
 
 ## Census question 5 (record types and unions, with the user)
 

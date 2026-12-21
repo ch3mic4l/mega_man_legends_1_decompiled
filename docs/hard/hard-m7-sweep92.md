@@ -30,7 +30,7 @@ Only score-0 hits are listed; a hit that needs a scheduling device (a local hold
 Not a function of its own (the st13 copy below is the same kind of tail): it begins by using `s0` / `s2` / `$v0` that nothing in them sets ("Read from unset register"), so they are the tails of a larger
 function that the splat split cut at a label. It needs the preceding function to be understood (and probably merged) first.
 
-### func_8010D9F8 (`src/ovl/st13/text_80104F90.c`, 60 B)
+### func_8010D9F8 (`src/ovl/st13/objects_and_actors.c`, 60 B)
 The same kind of tail (`saved_reg_s0` and `$v0` read before they are set): the front half belongs to the function before it.
 
 ### func_80117B0C (`src/ovl/st1a/text_80113460.c`, 76 B)

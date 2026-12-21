@@ -38,6 +38,6 @@ symbol-plus-register expansion) where the constant base gives the target's `addu
 | `Stg_draw_radial_bands` | st1a | 680 | 114 | measured by m7-swpromo1 r1 (114 -> 14): not under 10: stays |
 | `St1d_step_damage_dispatch` | st1d | 1,304 | 117 | over 1,000 B: FUNCTIONAL-first |
 | `St19_step_aim_release_child` | st19 | 912 | 140 | branch-changed: decomp `6ce13a40c3` changes `src/ovl/st19/text.c` (a `[sym]` rename at its call sites); not attempted |
-| `Stg_spawn_pass` | st13 | 932 | 145 | branch-changed: lane3 `6946f18521`, `67f74ffa65` change `src/ovl/st13/text_80104F90.c`; the st14 form should apply once lane3 has merged |
+| `Stg_spawn_pass` | st13 | 932 | 145 | branch-changed: lane3 `6946f18521`, `67f74ffa65` change `src/ovl/st13/objects_and_actors.c`; the st14 form should apply once lane3 has merged |
 
 No permuter job ran: no row ended as a 1-4-line near-miss.

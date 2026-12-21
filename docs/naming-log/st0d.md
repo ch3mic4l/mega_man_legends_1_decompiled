@@ -199,7 +199,7 @@ BASE formlint finding); the `sp10` frame-slot arrays in st09 `text_80111650.c` (
 | `func_801029D4` | `st0d/text.c` | kept (+0x4E2 as StgInitA f02) | none | none |
 | `func_8010E800` | `st14/text_8010CB98.c` | kept | `r` to `rec` | none |
 | `func_80102104` | `st0e/text_8010148C.c` | kept | none | none |
-| `Stg_near_actor_init` | `st13/text_80104F90.c` | family's form (st10 copy) | none | none |
+| `Stg_near_actor_init` | `st13/objects_and_actors.c` | family's form (st10 copy) | none | none |
 
 ## m7-remb1f r1 st0d naming (2026-11-11)
 

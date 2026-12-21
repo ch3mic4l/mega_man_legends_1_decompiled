@@ -145,7 +145,7 @@ def test_row_fields_take_the_fixed_item_form_only(tmp_path):
     ids = {"support/text:Support_draw_weapon_gauge": "F248", "main/game:Debug_draw_crash_screen": "F002",
            "main/game_800203A8:Tile_split_quad": "F031", "main/game_800203A8:Model_draw_entry_mode2": "F040",
            "main/game:Other": "F037", "main/game:Camera_build_eye": "F101", "st19/text:St19_step_aim_release_child": "F217",
-           "st13/text_80104F90:Stg_spawn_pass": "F202", "main/actor_anim:Actor_anim_decode_frames": "F055",
+           "st13/objects_and_actors:Stg_spawn_pass": "F202", "main/actor_anim:Actor_anim_decode_frames": "F055",
            "main/game:Untouched": "F060"}
     m = fnlcensus.Matcher(ids, ids)
     assert {ids[k] for k in fnlcensus.row_fields(ROWS, m)} == {"F248", "F002", "F031"}

@@ -147,13 +147,13 @@ unwritten arg-slot reads (UB, `docs/hard/hard-m7-stagerule1.md` F428), so no hon
 | `func_80111810` | st00/text_80111718 | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
 | `func_801179AC` | st09/text_801178B4 | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
 | `func_8010918C` | st0e/text_80109094 | 1216 | 82 lines / score 3090 | FUNCTIONAL (1216 section) |
-| `func_80105088` | st13/text_80104F90 | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
+| `func_80105088` | st13/objects_and_actors | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
 | `func_801012CC` | st14/text_801011D4 | 1216 | 82 lines / score 3090 | FUNCTIONAL (1216 section) |
 | `func_80124158` | st1a/text_80124060 | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
 | `func_801109A4` | st1d/text_801108AC | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
 | `func_8011A09C` | st09/text_801178B4 | 932 | 151 lines / score 6557 / 892:932 | FUNCTIONAL (932 section) |
 | `func_8010D448` | st0e/text_80109094 | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section) |
-| `func_80108B70` | st13/text_80104F90 | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section; R2 trial 142 / 4749) |
+| `func_80108B70` | st13/objects_and_actors | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section; R2 trial 142 / 4749) |
 | `func_80104B38` | st14/text_801011D4 | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section) |
 | `func_80125E80` | st1a/text_80124060 | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section) |
 | `func_8011137C` | st03/text_8010EC54 | 424 | 24 lines / score 1208 / 428:424 | FUNCTIONAL (424 section; best 18 / 1365) |

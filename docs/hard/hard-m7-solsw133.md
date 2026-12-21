@@ -55,7 +55,7 @@ the 2026-10-26 D7 typed-sub-record ruling, with distinct field uses on both
 sides of the opaque scene-flag query. The existing `StgStateHw` view supplies
 the state/f0B halfword reset. No overlapping type or shared header was added.
 The NON_MATCHING/INCLUDE_ASM split was removed. Normal linked, address-resolved
-`tools/diff.py func_80111E90 --unit st13/text_80111B50` reports MATCH, 248 B.
+`tools/diff.py func_80111E90 --unit st13/actor4e0` reports MATCH, 248 B.
 
 Conversion commit: `5b2c1a1902cb892aead170464815754a7c2364c6`.
 Naming commit: `bd7fd44ee3b9a68d9a400057927b6af0b66f7818`.

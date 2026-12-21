@@ -126,8 +126,8 @@ A positive gain flags a strict improvement. For tied alternatives prefer fewer c
 | st0e | `src/ovl/st0e/text_80109094.c` | `Stg_fx_sparks_update` | 864 | Pa/0u | 168 | Pa/0s | 168 | +0 | 904 / 904 |
 | st0e | `src/ovl/st0e/text_80109094.c` | `Stg_fx_spawn_radial_burst` | 520 | Pa/0u | 154 | Da/0u | 149 | +5 | 656 / 696 |
 | st0e | `src/ovl/st0e/text_80109094.c` | `Stg_init_entry_object` | 1084 | Pa/0u | 0 | Pa/0s | 0 | +0 | 1084 / 1084 |
-| st13 | `src/ovl/st13/text_80104F90.c` | `Stg_actor_variant_step` | 2324 | Pa/0u | 0 | Pa/0s | 0 | +0 | 2324 / 2324 |
-| st13 | `src/ovl/st13/text_80104F90.c` | `Stg_init_entry_object` | 1084 | Pa/0u | 0 | Pa/0s | 0 | +0 | 1084 / 1084 |
+| st13 | `src/ovl/st13/objects_and_actors.c` | `Stg_actor_variant_step` | 2324 | Pa/0u | 0 | Pa/0s | 0 | +0 | 2324 / 2324 |
+| st13 | `src/ovl/st13/objects_and_actors.c` | `Stg_init_entry_object` | 1084 | Pa/0u | 0 | Pa/0s | 0 | +0 | 1084 / 1084 |
 | st14 | `src/ovl/st14/text_801011D4.c` | `Stg_fx_sparks_update` | 864 | Pa/0u | 168 | Pa/0s | 168 | +0 | 904 / 904 |
 | st14 | `src/ovl/st14/text_801011D4.c` | `Stg_init_entry_object` | 1084 | Pa/0u | 0 | Pa/0s | 0 | +0 | 1084 / 1084 |
 | st14 | `src/ovl/st14/text_8010CB98.c` | `St14_step_walk_and_turn` | 1076 | Pa/0u | 266 | Pa/0s | 266 | +0 | 1076 / 1076 |
@@ -231,8 +231,8 @@ Each row follows grid order. NxK means K successive scores of N. E marks a compi
 | st0e/text_80109094 | `Stg_fx_sparks_update` | 168x8 171x8 183x8 170x8 |
 | st0e/text_80109094 | `Stg_fx_spawn_radial_burst` | 154x2 155x2 154x4 158x2 159x2 158x4 149x2 150x2 149x4 157x2 158x2 157x4 |
 | st0e/text_80109094 | `Stg_init_entry_object` | 0x2 28x2 0x4 260x2 264x2 260x4 0x2 28x2 0x4 260x2 264x2 260x4 |
-| st13/text_80104F90 | `Stg_actor_variant_step` | 0x2 68x2 0x4 528x2 532x2 528x4 544x2 545x2 544x4 528x2 532x2 528x4 |
-| st13/text_80104F90 | `Stg_init_entry_object` | 0x2 28x2 0x4 260x2 264x2 260x4 0x2 28x2 0x4 260x2 264x2 260x4 |
+| st13/objects_and_actors | `Stg_actor_variant_step` | 0x2 68x2 0x4 528x2 532x2 528x4 544x2 545x2 544x4 528x2 532x2 528x4 |
+| st13/objects_and_actors | `Stg_init_entry_object` | 0x2 28x2 0x4 260x2 264x2 260x4 0x2 28x2 0x4 260x2 264x2 260x4 |
 | st14/text_801011D4 | `Stg_fx_sparks_update` | 168x8 171x8 183x8 170x8 |
 | st14/text_801011D4 | `Stg_init_entry_object` | 0x2 28x2 0x4 260x2 264x2 260x4 0x2 28x2 0x4 260x2 264x2 260x4 |
 | st14/text_8010CB98 | `St14_step_walk_and_turn` | 266x8 267x8 270x8 266x8 |

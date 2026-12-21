@@ -436,9 +436,9 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st12/npcs_and_leash_obj.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | `src/ovl/st12/route_facing_actor.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st13/text.c` | 1 | 0 | 0 | 6 | 9 | 4 | 0 | 0 | 0 |
-| `src/ovl/st13/text_80104F90.c` | 7 | 10 | 0 | 3 | 19 | 0 | 0 | 0 | 0 |
-| `src/ovl/st13/text_80111B50.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
-| `src/ovl/st13/text_8011417C.c` | 1 | 0 | 0 | 1 | 4 | 0 | 0 | 0 | 0 |
+| `src/ovl/st13/objects_and_actors.c` | 7 | 10 | 0 | 3 | 19 | 0 | 0 | 0 | 0 |
+| `src/ovl/st13/actor4e0.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st13/tile_scripts_boss_trio.c` | 1 | 0 | 0 | 1 | 4 | 0 | 0 | 0 | 0 |
 | `src/ovl/st14/text.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | `src/ovl/st14/text_80100D00.c` | 0 | 0 | 0 | 0 | 2 | 1 | 0 | 0 | 1 |
 | `src/ovl/st14/text_801011D4.c` | 2 | 8 | 0 | 0 | 18 | 0 | 0 | 0 | 0 |
@@ -492,7 +492,7 @@ assignment:
 
 | Group | Lines | Sites (file:line, access) | In the verdict? |
 | --- | ---: | --- | --- |
-| StgRec itself through a byte or kind view | 6 | st13 `text_8011417C.c`:423 store 0, :427 read-u as index `[* 2]`; st03 `text_80111524.c`:1609 store 0, :1613 read-u as index (`record_bytes = (u8 *)rec`); st17 `text_80105A0C.c`:343 read-s as table index (`StgRec *groups`); st07 `text.c`:2595 an `s16` halfword read over `f0E`/`f0F` (a 2-byte field of this kind, not the byte) | yes (the first five agree with the table: index reads unsigned, st17's signed); st07's halfword is another field shape, ruled out |
+| StgRec itself through a byte or kind view | 6 | st13 `tile_scripts_boss_trio.c`:423 store 0, :427 read-u as index `[* 2]`; st03 `text_80111524.c`:1609 store 0, :1613 read-u as index (`record_bytes = (u8 *)rec`); st17 `text_80105A0C.c`:343 read-s as table index (`StgRec *groups`); st07 `text.c`:2595 an `s16` halfword read over `f0E`/`f0F` (a 2-byte field of this kind, not the byte) | yes (the first five agree with the table: index reads unsigned, st17's signed); st07's halfword is another field shape, ruled out |
 | Another record reached through a link, id lookup or pool allocator (kind not tied to StgRec in the headers) | 36 | id lookup `func_80036294`: st19 `text.c`:3528 store, st1d `text.c`:1168, 1209, 1217, 1223, 1280, 1285 rmw-u; links: st09 `text.c`:549 and st1d `text.c`:1565 read-s (`links->link_a`), st00 `text_80106B10.c`:2252, 2253 and st09 `text_80111650.c`:790, 791 rmw-u (`t->f34`/`f38`), st1a `text_80117BCC.c`:1511, 1514, 1933, 1981, 2080, 2083 store (`f68`/`f6C`), st05 `text_80113E6C.c`:729, 780, 977, 1042, 1097, 1165, 1268, 1338, 1359 rmw-u, 1562, 1606 read-s test `& 0x80`, 1567 store; st05 `text_80111F80.c`:878, 929 read-u mask test (`D_801380A0[]`); pool allocators: st0b `text_80116A88.c`:1107, 1116 and st19 `text_801106C4.c`:1196 store (`func_80031418`) | no: ruled out as of unknown kind (they agree with the table where they test or mask) |
 | Pool records written by byte helpers | 11 | `p[0xE] = a` after `func_80031618` (st0b `text_8010A110.c`:4827, st19 `text_8010B7F4.c`:2101, st00 `text_80111718.c`:3280, st03 `text_8010EC54.c`:841, st17 `text_801039E0.c`:1160, st0a `text_8010F1F0.c`:2443); st02 `text_80103D8C.c`:453 (`emitter`); `Pool_take_classE0_object` st0e `text_80109094.c`:396, st14 `text_801011D4.c`:454; `func_80031498` st14 `text_80100D00.c`:234; and st17 `text_801039E0.c`:1148 (a comment) | no: effect or small-object pools, other records |
 | Sub-records and halfword views (another record at +0xE) | 10 | st14 `text_8010CB98.c`:824, 825, 827 (`u16` at StgRec +0x336), st0a `text_80103168.c`:838 (+0x336), st05 `text_801060D4.c`:1223 (+0x356), st06 `text_80117290.c`:774 (+0x44E), st02 `text_80103D8C.c`:1279, 1294, 1306 (`ObjHdr` fx `s16`), st0b `text_80101270.c`:2614 (waypoint `s16`) | no: not StgRec +0x0E |
@@ -686,9 +686,9 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st12/npcs_and_leash_obj.c`: 756:36 r-s, 773:10 st
 - `src/ovl/st12/route_facing_actor.c`: 554:41 r-s, 557:42 r-s
 - `src/ovl/st13/text.c`: 1039:10 st, 1073:21 r-u, 1074:14 st, 1141:10 st, 1177:10 m-u, 1615:14 st, 1628:14 st, 1644:14 st, 1699:26 c-s, 1699:44 m-u, 1699:67 c-s, 1709:22 st, 1756:26 c-s, 1756:44 m-u, 1756:67 c-s, 1766:22 st, 1813:26 c-s, 1813:44 m-u, 1813:67 c-s, 1823:22 st
-- `src/ovl/st13/text_80104F90.c`: 544:18 st, 585:22 st, 600:22 st, 708:40 r-s, 709:26 st, 735:38 st, 741:34 st, 749:30 st, 753:38 st, 781:52 r-s, 789:17 r-u, 838:32 r-s, 839:111 r-s, 850:48 r-s, 851:51 r-s, 868:52 r-s, 869:55 r-s, 954:14 st, 1146:10 st, 1410:16 st, 1933:28 st, 1952:27 st, 2434:31 r-u, 2496:34 r-u, 2711:18 r-u, 2913:22 r-u, 3846:64 r-s, 3850:55 r-u, 3855:33 c-s, 3863:46 r-u, 4091:58 c-s, 4671:18 st, 4692:17 c-s, 4738:14 st, 4741:14 st, 5483:16 st, 5488:16 st, 6477:31 r-s, 6495:10 st
-- `src/ovl/st13/text_80111B50.c`: 1532:10 st
-- `src/ovl/st13/text_8011417C.c`: 267:18 st, 284:14 st, 310:14 st, 310:25 r-u, 311:22 c-s, 320:18 st
+- `src/ovl/st13/objects_and_actors.c`: 544:18 st, 585:22 st, 600:22 st, 708:40 r-s, 709:26 st, 735:38 st, 741:34 st, 749:30 st, 753:38 st, 781:52 r-s, 789:17 r-u, 838:32 r-s, 839:111 r-s, 850:48 r-s, 851:51 r-s, 868:52 r-s, 869:55 r-s, 954:14 st, 1146:10 st, 1410:16 st, 1933:28 st, 1952:27 st, 2434:31 r-u, 2496:34 r-u, 2711:18 r-u, 2913:22 r-u, 3846:64 r-s, 3850:55 r-u, 3855:33 c-s, 3863:46 r-u, 4091:58 c-s, 4671:18 st, 4692:17 c-s, 4738:14 st, 4741:14 st, 5483:16 st, 5488:16 st, 6477:31 r-s, 6495:10 st
+- `src/ovl/st13/actor4e0.c`: 1532:10 st
+- `src/ovl/st13/tile_scripts_boss_trio.c`: 267:18 st, 284:14 st, 310:14 st, 310:25 r-u, 311:22 c-s, 320:18 st
 - `src/ovl/st14/text.c`: 274:56 A-st:STG_SET_BYTE_QUAD
 - `src/ovl/st14/text_80100D00.c`: 77:77 A-st:STG_SET_BYTE_QUAD, 174:16 st, 178:16 m-u, 201:14 st
 - `src/ovl/st14/text_801011D4.c`: 589:18 st, 630:22 st, 645:22 st, 748:40 r-s, 749:26 st, 775:38 st, 781:34 st, 789:30 st, 793:38 st, 820:52 r-s, 828:17 r-u, 876:32 r-s, 877:111 r-s, 888:48 r-s, 889:51 r-s, 906:52 r-s, 907:55 r-s, 991:14 st, 1178:10 st, 1437:16 st, 1779:28 st, 1798:27 st, 2472:10 st, 2718:29 r-u, 2882:22 st, 2884:22 st, 2890:22 st, 2892:22 st

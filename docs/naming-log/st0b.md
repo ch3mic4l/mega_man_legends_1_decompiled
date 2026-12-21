@@ -449,9 +449,9 @@ No new names: each function's one-line behaviour is an init step or a store sequ
 | `func_80103DE0` | `st0b/text_80101270.c` | the +0x15C word as scale z and colour | none | none |
 | `func_80103FC4` | `st0b/text_80101270.c` | the +0x15C word as scale z and colour | none | none |
 | `func_80107130` | `st0b/text_80101270.c` | the +0x15C word as scale z and colour | none | none |
-| `func_801119CC` | `st13/text_80110A10.c` | shortened (fields, not offsets) | none (`grp`, `life`, `height` kept) | file-local view `StgSlot4E0` |
-| `func_80112348` | `st13/text_80111B50.c` | shortened | `o` to `spawned` | `StgSub4E0` gains `f02`, `f08` |
-| `func_80112638` | `st13/text_80111B50.c` | shortened | none | `StgSub4E0` gains `f04`, `f3E` |
+| `func_801119CC` | `st13/walker.c` | shortened (fields, not offsets) | none (`grp`, `life`, `height` kept) | file-local view `StgSlot4E0` |
+| `func_80112348` | `st13/actor4e0.c` | shortened | `o` to `spawned` | `StgSub4E0` gains `f02`, `f08` |
+| `func_80112638` | `st13/actor4e0.c` | shortened | none | `StgSub4E0` gains `f04`, `f3E` |
 
 ## m7-retry25d r1
 

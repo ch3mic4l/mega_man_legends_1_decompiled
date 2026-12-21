@@ -226,9 +226,9 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 | st12 | Stg_near_actor_init | src/ovl/st12/near_actor_modes.c:236 | 1 | no |
 | st12 | func_801045E4 | src/ovl/st12/near_actor_modes.c:1606 | 1 | no |
 | st12 | func_80105308 | src/ovl/st12/npcs_and_leash_obj.c:568 | 1 | no |
-| st13 | Stg_near_actor_init | src/ovl/st13/text_80104F90.c:2325 | 1 | no |
-| st13 | func_8010B9F0 | src/ovl/st13/text_80104F90.c:3685 | 1 | no |
-| st13 | func_801119CC | src/ovl/st13/text_80110A10.c:788 | 1 | no |
+| st13 | Stg_near_actor_init | src/ovl/st13/objects_and_actors.c:2325 | 1 | no |
+| st13 | func_8010B9F0 | src/ovl/st13/objects_and_actors.c:3685 | 1 | no |
+| st13 | func_801119CC | src/ovl/st13/walker.c:788 | 1 | no |
 | st14 | func_80105FC4 | src/ovl/st14/text_801011D4.c:2565 | 1 | no |
 | st14 | func_801080F4 | src/ovl/st14/text_80106850.c:835 | 1 | no |
 | st14 | func_8010C70C | src/ovl/st14/text_80108290.c:2537 | 1 | no |

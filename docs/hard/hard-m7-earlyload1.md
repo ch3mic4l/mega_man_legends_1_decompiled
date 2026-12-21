@@ -33,7 +33,7 @@ device.
 | main | `Moji_cmd_DD_list_choice` | | already MATCHING (swfix21) | |
 
 Busy files, not tried: st08 `Stg_react_with_periodic_effect` (`text_8010B248.c`), st0b `func_8010B6D8` / `func_8010D118`
-(`text_8010A110.c`), st10 `func_80108AC8` (`npcs_and_shooters.c`), st13 `Stg_ground_obj_init` (`text_80104F90.c`), st1a
+(`text_8010A110.c`), st10 `func_80108AC8` (`npcs_and_shooters.c`), st13 `Stg_ground_obj_init` (`objects_and_actors.c`), st1a
 `func_8011BA74`, st0a `func_801091F0`. The farmhits23 D7 pointer rows stay devices (address arithmetic).
 
 ## Question

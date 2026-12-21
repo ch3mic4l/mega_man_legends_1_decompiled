@@ -165,7 +165,7 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st12/npcs_and_leash_obj.c` | 1 | swfix |
 | `st12/walker_route_actor.c` | 5 | swfix |
 | `st13/text.c` | 2 | lane3 |
-| `st13/text_80104F90.c` | 1 | lane4 |
+| `st13/objects_and_actors.c` | 1 | lane4 |
 | `st14/text_801011D4.c` | 1 | farmhits |
 | `st14/text_8010CB98.c` | 4 | lane3, lane4 |
 | `st16/text_80100F68.c` | 3 | farmhits |

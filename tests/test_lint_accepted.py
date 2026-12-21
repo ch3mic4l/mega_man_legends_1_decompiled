@@ -591,7 +591,7 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     hit = [e for e in entries if e["tool"] == "fakematch" and e["function"] == "Stg_enemy_hit_step"]
     assert [e["id"] for e in hit] == ["fm-st13-enemy-hit-step-marker-body"]
     for e in hit:
-        assert e["rule"] == "fakematch marker-body" and e["file"] == "src/ovl/st13/text_80104F90.c", e["id"]
+        assert e["rule"] == "fakematch marker-body" and e["file"] == "src/ovl/st13/objects_and_actors.c", e["id"]
         assert e["commit"] == "6f92a4128df37e643efcbca832df04c75abfb53a" and e["text"].endswith("after promotion in 6f92a4128df3"), e["id"]
         assert e["review"] == "/home/chris/MML1/.team/m7-st13retry1-r1-review.md", e["id"]
         assert e["ruling"].startswith("orchestrator 2026-12-13 18:0x P6 (st13retry1 review P2 #1"), e["id"]
@@ -677,7 +677,7 @@ def test_the_reviewers_probe_counts_on_the_real_history(tmp_path):
 
 
 # --- m7-harden2: carried row 5 (m7-linttool1fix3 review P2 #1) -------------------------------------------------------------------------
-HISTORY = {"src/ovl/st09/text_8010A13C.c": ("func_8010E94C", "st09"), "src/ovl/st13/text_80104F90.c": ("func_8010F4A0", "st13"),
+HISTORY = {"src/ovl/st09/text_8010A13C.c": ("func_8010E94C", "st09"), "src/ovl/st13/objects_and_actors.c": ("func_8010F4A0", "st13"),
            "src/ovl/st1a/text_8010C530.c": ("func_8010EB74", "st1a")}
 
 

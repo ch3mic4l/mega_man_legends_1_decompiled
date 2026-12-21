@@ -14,7 +14,7 @@ tail, as their st1a copies).
 | st1e/text | `func_8010227C`, `func_80102A88` | 6-7 lines (230), 112 / 116 B | macro + plain `f158`: all 24 orders of the four stores (`func_80102A88`) | MATCH only with `f158` written through a cast byte offset as well (refused, D14 family): the plain field store moves the constant build; no plain order reaches 116 B. Family st15 `func_80100FF0`, st18 `func_80101644` |
 | st02/text | `func_80102D54` | best 11 lines (270) | macro + plain `f158`: all 120 orders of the five independent stores | as above: the current form keeps `f158` through a byte offset (cast word store, refused) |
 | st02/text | `func_80100F88` | 8 lines (190), best order 6 (180) | all 720 orders of the first six independent stores | three `sw zero` cannot be scheduled before `sb zero,0xA` from any order tried; the mask/`-3` register question is open from earlier rows |
-| st10/text | `Stg_near_actor_init` st13 copy | not touched | n/a | `src/ovl/st13/text_80104F90.c` is changed by branch `decomp`, so the copy was left; the macro form should port there |
+| st10/text | `Stg_near_actor_init` st13 copy | not touched | n/a | `src/ovl/st13/objects_and_actors.c` is changed by branch `decomp`, so the copy was left; the macro form should port there |
 
 ## Measured, known blockers, no new form
 
@@ -28,12 +28,12 @@ tail, as their st1a copies).
 | st02/text | `func_80100694` | 15 (625); 8 (140) with parked constant | constant parked in a register (D4) |
 | st10/text | `func_801054B8`, `func_80104D84`, `func_80101384` | 2 (10), 4 (20), MATCH (device) | the +0x15C store takes the macro, but the other word stores (sub-record, +0x350, +0x64, +0x44, +0x48, +0xA halfword) stay cast stores over typed fields (refused 2026-11-03 and 11-04) |
 | st10/text | `func_80103010` | 17 (85), shift only | early row pointer before `rand()` (D7). The MATCHING copies st06 `func_8010A020`, st0c `func_80103990`, st1a `func_8010A218`, st1b `func_801031BC` hold the same form: see the report's question |
-| st13/text_80111B50 | `func_80112638` | MATCH (device) | D7 early address; st00 copy `func_8010B4B0` is MATCHING with the same form, off limits here |
-| st13/text_80110A10 | `func_801119CC` | 6 (30) | cast stores through an offset view (20 sites) |
+| st13/actor4e0 | `func_80112638` | MATCH (device) | D7 early address; st00 copy `func_8010B4B0` is MATCHING with the same form, off limits here |
+| st13/walker | `func_801119CC` | 6 (30) | cast stores through an offset view (20 sites) |
 
 ## Not retried in this pass
 
 Earlier lanes' rows already cover these and no new lever applied: st1e `func_80100D84`; st02 `Stg_entry_setup`, `func_80100524`,
 `func_80102ADC`, `func_8010348C`; st13 `func_80103B44`, `func_80100CA0`; st10 `func_80101F5C`; st10/npcs_and_shooters `func_801080E8`,
-`func_80107940`, `func_801081EC`; st13/text_80110A10 `func_80110E1C`; st10/walker_and_shots `Stg_intro_step`. No function needed
+`func_80107940`, `func_801081EC`; st13/walker `func_80110E1C`; st10/walker_and_shots `Stg_intro_step`. No function needed
 either open form (one-shot passed pointer, `STG_SET_HALF_PAIR`).

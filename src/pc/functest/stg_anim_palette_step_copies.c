@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, record offsets and colour words derived by hand from the asm. */
 /* Equivalence test of `Stg_anim_palette_step` in its eight FUNCTIONAL / FAKEMATCH copies of the overlays st13, st14, st15, st16, st17, st1a, st1d and st1e
- * (src/ovl/st13/text_80111B50.c, st14/text_8010CB98.c, st15/text.c, st16/text_80100F68.c, st17/text_8010C36C.c, st1a/text_80127AE4.c, st1d/text_801108AC.c,
+ * (src/ovl/st13/actor4e0.c, st14/text_8010CB98.c, st15/text.c, st16/text_80100F68.c, st17/text_8010C36C.c, st1a/text_80127AE4.c, st1d/text_801108AC.c,
  * st1e/text_80102AFC.c; the C symbols of the PC build are <unit>__Stg_anim_palette_step; m7-demfunc1). Their asm is the 500-byte asm of st05's (tested by
  * st05_Stg_anim_palette_step.c, from which this file is derived) with only the table address changed (tools/families.py: one family of 16 copies, relocations
  * masked; a line diff of the split asm of each copy against st13's shows only the three table symbols). Each copy runs every case below against its own table:

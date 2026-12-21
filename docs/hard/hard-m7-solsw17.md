@@ -109,7 +109,7 @@ FUNCTIONAL source is preserved even for the four baseline zeroes.
 | shl_04/text | `func_800D8AE4` | func_800D8AE4 (shl_04/text) (nonmatching): 37 differing lines (score 793) | Frame gap sp+0x20..0x37 has no single covering sibling; stageasm54/leftover1. |
 | st06/text_80103438 | `func_80103438` | func_80103438 (st06/text_80103438) (nonmatching): 47 differing lines, size 708 vs 728 bytes (score 950) | Mixed player views needed by closer form; stagesingle1/retry2a. |
 | st12/walker_route_actor | `func_80105DA0` | func_80105DA0 (st12/walker_route_actor) (nonmatching): 50 differing lines, size 440 vs 472 bytes (score 1073) | Always-zero turn local; stagefam5/retry7b/retry10b. |
-| st13/text_80110A10 | `func_80110E1C` | func_80110E1C (st13/text_80110A10) (nonmatching): 50 differing lines, size 440 vs 472 bytes (score 1073) | Same always-zero turn-local family; stagefam5/retry10b. |
+| st13/walker | `func_80110E1C` | func_80110E1C (st13/walker) (nonmatching): 50 differing lines, size 440 vs 472 bytes (score 1073) | Same always-zero turn-local family; stagefam5/retry10b. |
 | st1a/text_80113460 | `func_80116874` | func_80116874 (st1a/text_80113460) (nonmatching): 21 differing lines, size 304 vs 316 bytes (score 1234) | Early +0x4E0 pointer; typed pass would need a callee change outside the source pool; stagefam2/walkstops1. |
 | st05/text_8011A194 | `func_80125880` | func_80125880 (st05/text_8011A194) (nonmatching): 72 differing lines, size 960 vs 980 bytes (score 1266) | Prior large-handler/register search; stagesingle1/retry7b; no new ruling form identified. |
 | main/game_8001DD88 | `func_8001DD88` | func_8001DD88 (main/game_8001DD88) (nonmatching): 15 differing lines (score 1275) | D1 absolute stream-word accesses versus -G32; mainrule1/retry4a. |
