@@ -4,7 +4,7 @@ Base: `bb1219976` (retry4a tip, intentionally no master merge).
 
 ## Ownership and family gate
 
-The five `master...branch` source-file sets for decomp, lane3, lane4, lane6 and swfix were excluded before measurement and rechecked before every commit. st14 `text_80108290.c` is free; its other FUNCTIONAL-bearing files are busy. st03 `text_8010A5D0.c` and `text_8010CD68.c` are free. st00 `text.c`, `text_80106B10.c`, `text_80118B1C.c`, st01 `text.c`, st0f `text.c`, and the four assigned main files are free. st1c has no remaining FUNCTIONAL body in this pool. Protected families/functions and every retry4a-log function were excluded. The final source diff excludes every busy file; transient own fixture-registration rename edits were reversed after the ownership recheck.
+The five `master...branch` source-file sets for decomp, lane3, lane4, lane6 and swfix were excluded before measurement and rechecked before every commit. st14 `text_80108290.c` is free; its other FUNCTIONAL-bearing files are busy. st03 `text_8010A5D0.c` and `text_8010CD68.c` are free. st00 `text.c`, `interactive_objects.c`, `sprite_palette_anim.c`, st01 `text.c`, st0f `text.c`, and the four assigned main files are free. st1c has no remaining FUNCTIONAL body in this pool. Protected families/functions and every retry4a-log function were excluded. The final source diff excludes every busy file; transient own fixture-registration rename edits were reversed after the ownership recheck.
 
 `tools/families.py --json` reports no identical-assembly copies for either promoted function. The frame siblings below are original-frame evidence, not identical-body-family claims. No new form was ported to an out-of-pool copy. The other measured families retain their existing code.
 
@@ -34,9 +34,9 @@ Figures below are the unmodified base's `--nonmatching --context 0` display afte
 | `st03/text_8010A5D0` | `func_8010AA28` | 32 differing lines, size 352 vs 356 bytes (score 1098) | Unchanged FUNCTIONAL. Explicitly refused one-use pointer across calls in the 2026-11-02 ruling. |
 | `st03/text_8010A5D0` | `func_8010AB8C` | 18 differing lines, size 364 vs 368 bytes (score 839) | Unchanged FUNCTIONAL. Explicitly refused one-use pointer across calls in the 2026-11-02 ruling. |
 | `st03/text_8010A5D0` | `func_8010AFC0` | 56 differing lines (score 368) | MATCHING via one original sibling covering all sp+0x10..0x1F; Stg_player_dialog_step remains proposed. |
-| `st00/text_80118B1C` | `func_8011917C` | 27 differing lines, size 528 vs 540 bytes (score 1240) | Unchanged FUNCTIONAL. Earlier defined union word/byte buffer retained; address/add scheduling and register allocation remain. |
-| `st00/text_80118B1C` | `func_80119580` | 5 differing lines (score 25) | MATCHING via one original sibling covering all sp+0x10..0x17. |
-| `st00/text_80106B10` | `func_80107060` | 21 differing lines, size 344 vs 352 bytes (score 693) | Unchanged FUNCTIONAL. D7: early single-use +0x308 pointer; no new distinct-field use. |
+| `st00/sprite_palette_anim` | `func_8011917C` | 27 differing lines, size 528 vs 540 bytes (score 1240) | Unchanged FUNCTIONAL. Earlier defined union word/byte buffer retained; address/add scheduling and register allocation remain. |
+| `st00/sprite_palette_anim` | `func_80119580` | 5 differing lines (score 25) | MATCHING via one original sibling covering all sp+0x10..0x17. |
+| `st00/interactive_objects` | `func_80107060` | 21 differing lines, size 344 vs 352 bytes (score 693) | Unchanged FUNCTIONAL. D7: early single-use +0x308 pointer; no new distinct-field use. |
 | `st00/text` | `func_8010038C` | MATCH | Unchanged FUNCTIONAL. Early table-word read carried over scratchpad +0x4C store remains; field-read reorder alone does not permit it. |
 | `st01/title_screen` | `Stg_entry_setup` | 9 differing lines (score 480) | Unchanged FUNCTIONAL. Early address/table-read device; 340 B st01/st02 family, not the protected 360 B F354 family. |
 | `st0f/text` | `func_80103A74` | 40 differing lines, size 452 vs 436 bytes (score 1623) | Unchanged FUNCTIONAL. One-use typed pointer remains D7; inline form already logged as worse. |

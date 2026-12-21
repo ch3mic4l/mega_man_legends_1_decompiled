@@ -1386,7 +1386,7 @@ void Memory_copy_blocks32(void *, void *, s32);
  * per 5-bit channel, with bit 15 set; without blending, copy 32-byte blocks
  * from +0x14 only at tick zero. */
 void Stg_anim_palette_step(StgAnim *a) {
-    /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
+    /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 sprite_palette_anim.c and the others): the same 48 B frame,
      * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
     s32 pad[4];
     s32 base = St03_anim_palette_bases[a->script_id * 3];

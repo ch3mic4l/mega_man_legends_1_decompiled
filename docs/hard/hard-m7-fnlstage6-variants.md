@@ -94,7 +94,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P012 Stg_breakable_tip_over
 
-`src/ovl/st00/text_80111718.c`, 432 expected bytes.
+`src/ovl/st00/ruin_objects.c`, 432 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -1264,7 +1264,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P002 Stg_slot_hit_reaction
 
-`src/ovl/st00/text_801053B8.c`, 576 expected bytes.
+`src/ovl/st00/leaping_actors.c`, 576 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -1622,7 +1622,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P010 Stg_scaling_object_init
 
-`src/ovl/st00/text_80111718.c`, 224 expected bytes.
+`src/ovl/st00/ruin_objects.c`, 224 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -3613,7 +3613,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P007 Stg_jump_toward_player_step
 
-`src/ovl/st00/text_8010A9C8.c`, 836 expected bytes.
+`src/ovl/st00/scene_actors.c`, 836 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -5101,7 +5101,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P013 St00_palette_anim_step
 
-`src/ovl/st00/text_80118B1C.c`, 540 expected bytes.
+`src/ovl/st00/sprite_palette_anim.c`, 540 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -5173,7 +5173,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P009 Stg_tile_trigger_wait
 
-`src/ovl/st00/text_80111718.c`, 372 expected bytes.
+`src/ovl/st00/ruin_objects.c`, 372 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -5846,7 +5846,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P006 Stg_step_sprite_sequences_alt
 
-`src/ovl/st00/text_8010A9C8.c`, 312 expected bytes.
+`src/ovl/st00/scene_actors.c`, 312 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -6017,7 +6017,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P005 Stg_step_sprite_sequences
 
-`src/ovl/st00/text_8010A9C8.c`, 312 expected bytes.
+`src/ovl/st00/scene_actors.c`, 312 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -6264,7 +6264,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P004 Stg_step_sequences_ab
 
-`src/ovl/st00/text_8010A9C8.c`, 360 expected bytes.
+`src/ovl/st00/scene_actors.c`, 360 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -6436,7 +6436,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P003 Stg_interactive_object_state
 
-`src/ovl/st00/text_80106B10.c`, 1080 expected bytes.
+`src/ovl/st00/interactive_objects.c`, 1080 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -8411,7 +8411,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P008 Stg_watch_update
 
-`src/ovl/st00/text_80111718.c`, 1216 expected bytes.
+`src/ovl/st00/ruin_objects.c`, 1216 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|

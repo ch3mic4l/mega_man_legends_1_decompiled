@@ -22,7 +22,7 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 |---|---|---|---|---|
 | `func_800D8928` | shl_05/landing_shot | D2 | c | plain form 8 B short (the flags byte is loaded and stored back after the call); farm permuter best score 180, no hit |
 | `func_800D935C` | shl_05/landing_shot | D2 | c | plain form 24 B short, 38 differing lines (score 1605: the original loads the position halfwords early and stores them back between the shifts of f1C..f24); farm permuter best 605; the other eight of the family have identical asm; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
-| `func_80110070` | st00/text_8010A9C8 | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
+| `func_80110070` | st00/scene_actors | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_80122764` | st05/text_8011A194 | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore2: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_8011DEA8` | st06/text_80117290 | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_80113878` | st09/text_80111650 | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
@@ -64,7 +64,7 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `func_80100554` | st1d/text | D6 | a | the dead `u8 *arg0 = (u8 *)h;` removed, matches |
 | `func_801005E4` | st1d/text | D6 | a | the dead `u8 *arg0 = (u8 *)h;` removed, matches |
 | `func_8010FE4C` | st05/text_8010C8A0 | D6 | d | the dead copy of the 16-byte position is the original's (removing it is 29 lines and 32 B off): an allowed unused read; its comment now says so |
-| `func_80113FEC` | st00/text_80111718 | D8 | a | the halfword at +2 of a word field as a typed index `((s16 *)&r->f1C)[1]` (the byte pointer + a cast), matches |
+| `func_80113FEC` | st00/ruin_objects | D8 | a | the halfword at +2 of a word field as a typed index `((s16 *)&r->f1C)[1]` (the byte pointer + a cast), matches |
 | `func_80120268` | st05/text_8011A194 | D8 | a | the halfword at +2 of a word field as a typed index `((s16 *)&r->f1C)[1]` (the byte pointer + a cast), matches |
 | `func_80120348` | st05/text_8011A194 | D8 | a | the halfword at +2 of a word field as a typed index `((s16 *)&r->f1C)[1]` (the byte pointer + a cast), matches |
 | `func_80120434` | st05/text_8011A194 | D8 | a | the halfword at +2 of a word field as a typed index `((s16 *)&r->f1C)[1]` (the byte pointer + a cast), matches |

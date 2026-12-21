@@ -31,9 +31,9 @@ Historical exact forms remain useful ruling evidence even where a newer compatib
 | F121 | `main/fog_chase:Actor_test_pool_room` | 244 | R1 aliases | fnlmain8 R1; P5/M6 | Typed pool alias plus four word aliases over byte counters. | [hard-m7-fnlmain8.md:53](hard-m7-fnlmain8.md#L53) |
 | F122 | `main/request_screen_fx:Player_step_request` | 704 | P5 | P5 (bound-overrun) | Unchecked request byte indexes a 16-byte hold-off table. | [hard-m7-fnlmain8.md:17](hard-m7-fnlmain8.md#L17) |
 | F123 | `st00/text:Stg_entry_setup` | 524 | M27 | M27/P5 | Absolute rectangle access and hand word read bypass the real extern. | [hard-m7-fnlstage6.md:9](hard-m7-fnlstage6.md#L9) |
-| F124 | `st00/text_80106B10:Stg_interactive_object_state` | 1080 | M1 | M1/D10/M34; interactive-family devices | Historical st00 donor was MATCHING; cast word store over PL_WORK bytes and carried state temp were refused. Family cancellation is an additional blocker, not sole proof of identity. | [hard-m7-stagerule1.md:113](hard-m7-stagerule1.md#L113); [hard-m7-fakematch3.md:21](hard-m7-fakematch3.md#L21) |
-| F131 | `st00/text_80111718:Stg_scaling_object_init` | 224 | M26 | M26/M33; named retention ruling | Plain field read moved above independent stores without an intervening call. | [hard-m7-neonmatch1.md:7](hard-m7-neonmatch1.md#L7) |
-| F132 | `st00/text_80111718:Stg_breakable_tip_over` | 432 | D1 rotation | D1 (rotation-only MATRIX); P5 | Rotation-only MATRIX view extends into live translation storage. | [hard-m7-fnlstage6.md:10](hard-m7-fnlstage6.md#L10) |
+| F124 | `st00/interactive_objects:Stg_interactive_object_state` | 1080 | M1 | M1/D10/M34; interactive-family devices | Historical st00 donor was MATCHING; cast word store over PL_WORK bytes and carried state temp were refused. Family cancellation is an additional blocker, not sole proof of identity. | [hard-m7-stagerule1.md:113](hard-m7-stagerule1.md#L113); [hard-m7-fakematch3.md:21](hard-m7-fakematch3.md#L21) |
+| F131 | `st00/ruin_objects:Stg_scaling_object_init` | 224 | M26 | M26/M33; named retention ruling | Plain field read moved above independent stores without an intervening call. | [hard-m7-neonmatch1.md:7](hard-m7-neonmatch1.md#L7) |
+| F132 | `st00/ruin_objects:Stg_breakable_tip_over` | 432 | D1 rotation | D1 (rotation-only MATRIX); P5 | Rotation-only MATRIX view extends into live translation storage. | [hard-m7-fnlstage6.md:10](hard-m7-fnlstage6.md#L10) |
 | F138 | `st02/text:Stg_init_sequence_actor_cd` | 132 | P5 call | P5/M11/M16 | Extra callback argument through an incompatible declaration of the real two-argument callee. | [hard-m7-fnlstage3.md:26](hard-m7-fnlstage3.md#L26) |
 | F142 | `st04/text:St04_step_player_message_scene` | 548 | P5 call | P5/M11/M34 | Incompatible UI callback type and hand cue-word read. | [hard-m7-fnlstage6.md:11](hard-m7-fnlstage6.md#L11) |
 | F144 | `st05/text_80110214:Stg_run_turn_countdown` | 304 | M1 | M1; D2 (countdown ruling) | Cancelled countdown-pointer motion, including an intermediate pointer outside the object. | [hard-m7-fnlstage6.md:12](hard-m7-fnlstage6.md#L12) |
@@ -135,7 +135,7 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 | F182 | `st0b/text_8010A110:Stg_aim_state_start` | 0 | 372 | [hard-m7-fnlstage7.md:36](hard-m7-fnlstage7.md#L36) | Ruling hold: M37 R2; 2026-11-29 retention ruling; No overlapping live claim found |
 | F170 | `st09/text_8010A13C:Stg_enemy_hit_step` | 0 | 384 | [hard-m7-fnlstage7.md:20](hard-m7-fnlstage7.md#L20) | Ruling hold: RB3/P5/M11; No overlapping live claim found |
 | F239 | `st1d/text_8010A570:Stg_init_object_with_children` | 0 | 404 | [hard-m7-fnlstage11.md:10](hard-m7-fnlstage11.md#L10) | Ruling hold: RB3/D7; No overlapping live claim found |
-| F132 | `st00/text_80111718:Stg_breakable_tip_over` | 0 | 432 | [hard-m7-fnlstage6.md:10](hard-m7-fnlstage6.md#L10) | Ruling hold: D1 (rotation-only MATRIX); P5; No overlapping live claim found |
+| F132 | `st00/ruin_objects:Stg_breakable_tip_over` | 0 | 432 | [hard-m7-fnlstage6.md:10](hard-m7-fnlstage6.md#L10) | Ruling hold: D1 (rotation-only MATRIX); P5; No overlapping live claim found |
 | F155 | `st05/text_8012BD2C:St05_step_message_35` | 0 | 432 | [hard-m7-fnlstage6.md:15](hard-m7-fnlstage6.md#L15) | Ruling hold: P5/M6; No overlapping live claim found |
 | F218 | `st19/text:St19_step_point_fx_then_flag` | 0 | 440 | [hard-m7-fnlstage11.md:41](hard-m7-fnlstage11.md#L41) | Ruling hold: M33/M34/M35; fnlstage11fix1 parked (P146 repair) |
 | F113 | `main/model_tables:Table_lookup_entry` | 0 | 444 | [hard-m7-fnlmain8.md:27](hard-m7-fnlmain8.md#L27) (whole-link MATCH; local BASE 7/35) | Ruling hold: M27; fnlmain8 R3; fnlmain10 ready (pool reservation) |
@@ -335,16 +335,16 @@ The alias audit added F124/F168/F221 via their historical func_ addresses (stage
 | F121 | `main/fog_chase:Actor_test_pool_room` | 244 | R; N | 0 | [hard-m7-fnlmain8.md:53](hard-m7-fnlmain8.md#L53) |
 | F122 | `main/request_screen_fx:Player_step_request` | 704 | R; N | 0 | [hard-m7-fnlmain8.md:17](hard-m7-fnlmain8.md#L17) |
 | F123 | `st00/text:Stg_entry_setup` | 524 | R; N | 0 | [hard-m7-fnlstage6.md:9](hard-m7-fnlstage6.md#L9) |
-| F124 | `st00/text_80106B10:Stg_interactive_object_state` | 1080 | R | 41 | [hard-m7-fnlstage6.md:42](hard-m7-fnlstage6.md#L42) |
-| F125 | `st00/text_8010A9C8:Stg_step_sequences_ab` | 360 | S | 40 | [hard-m7-fnlstage6.md:41](hard-m7-fnlstage6.md#L41) |
-| F126 | `st00/text_8010A9C8:Stg_step_sprite_sequences` | 312 | S | 35 | [hard-m7-fnlstage6.md:39](hard-m7-fnlstage6.md#L39) |
-| F127 | `st00/text_8010A9C8:Stg_step_sprite_sequences_alt` | 312 | S | 35 | [hard-m7-fnlstage6.md:38](hard-m7-fnlstage6.md#L38) |
-| F128 | `st00/text_8010A9C8:Stg_jump_toward_player_step` | 836 | S | 13 | [hard-m7-fnlstage6.md:29](hard-m7-fnlstage6.md#L29) |
-| F129 | `st00/text_80111718:Stg_watch_update` | 1216 | S | 105 | [hard-m7-fnlstage6.md:52](hard-m7-fnlstage6.md#L52) |
-| F130 | `st00/text_80111718:Stg_tile_trigger_wait` | 372 | S | 22 | [hard-m7-fnlstage6.md:35](hard-m7-fnlstage6.md#L35) |
-| F131 | `st00/text_80111718:Stg_scaling_object_init` | 224 | R | 6 | [hard-m7-fnlstage6.md:22](hard-m7-fnlstage6.md#L22) |
-| F132 | `st00/text_80111718:Stg_breakable_tip_over` | 432 | R; N | 0 | [hard-m7-fnlstage6.md:10](hard-m7-fnlstage6.md#L10) |
-| F133 | `st00/text_80118B1C:St00_palette_anim_step` | 540 | S | 26 | [hard-m7-fnlstage6.md:34](hard-m7-fnlstage6.md#L34) |
+| F124 | `st00/interactive_objects:Stg_interactive_object_state` | 1080 | R | 41 | [hard-m7-fnlstage6.md:42](hard-m7-fnlstage6.md#L42) |
+| F125 | `st00/scene_actors:Stg_step_sequences_ab` | 360 | S | 40 | [hard-m7-fnlstage6.md:41](hard-m7-fnlstage6.md#L41) |
+| F126 | `st00/scene_actors:Stg_step_sprite_sequences` | 312 | S | 35 | [hard-m7-fnlstage6.md:39](hard-m7-fnlstage6.md#L39) |
+| F127 | `st00/scene_actors:Stg_step_sprite_sequences_alt` | 312 | S | 35 | [hard-m7-fnlstage6.md:38](hard-m7-fnlstage6.md#L38) |
+| F128 | `st00/scene_actors:Stg_jump_toward_player_step` | 836 | S | 13 | [hard-m7-fnlstage6.md:29](hard-m7-fnlstage6.md#L29) |
+| F129 | `st00/ruin_objects:Stg_watch_update` | 1216 | S | 105 | [hard-m7-fnlstage6.md:52](hard-m7-fnlstage6.md#L52) |
+| F130 | `st00/ruin_objects:Stg_tile_trigger_wait` | 372 | S | 22 | [hard-m7-fnlstage6.md:35](hard-m7-fnlstage6.md#L35) |
+| F131 | `st00/ruin_objects:Stg_scaling_object_init` | 224 | R | 6 | [hard-m7-fnlstage6.md:22](hard-m7-fnlstage6.md#L22) |
+| F132 | `st00/ruin_objects:Stg_breakable_tip_over` | 432 | R; N | 0 | [hard-m7-fnlstage6.md:10](hard-m7-fnlstage6.md#L10) |
+| F133 | `st00/sprite_palette_anim:St00_palette_anim_step` | 540 | S | 26 | [hard-m7-fnlstage6.md:34](hard-m7-fnlstage6.md#L34) |
 | F134 | `st02/text:Stg_scene_phase_step` | 360 | S | 10 | [hard-m7-fnlstage6.md:27](hard-m7-fnlstage6.md#L27) |
 | F135 | `st02/text:Stg_scene_step_start` | 792 | S | 13 | [hard-m7-fnlstage6.md:43](hard-m7-fnlstage6.md#L43) |
 | F136 | `st02/text:Stg_step_sequences_ab` | 360 | S | 46 | [hard-m7-fnlstage6.md:44](hard-m7-fnlstage6.md#L44) |

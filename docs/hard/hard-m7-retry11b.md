@@ -85,7 +85,7 @@ Every unpromoted row is unchanged FUNCTIONAL; its previous forms are not retried
 | `main/collide_moji_hud` | `func_80049C54` | 17 lines, score 330, 1028/1036 B | Unchanged FUNCTIONAL: s4/v1 allocation differs; excluded: regalloc dead end. |
 | `st03/text_8010A5D0` | `func_8010AB8C` | 18 lines, score 839, 364/368 B | Unchanged FUNCTIONAL. Explicitly refused one-use pointer across calls in the 2026-11-02 ruling. |
 | `main/collide_moji_hud` | `Moji_cmd_87_wait_color` | 20 lines, score 130, 204/204 B | Unchanged FUNCTIONAL: register numbering only; excluded: regalloc dead end. |
-| `st00/text_80106B10` | `func_80107060` | 21 lines, score 693, 344/352 B | Unchanged FUNCTIONAL. D7: early single-use +0x308 pointer; no new distinct-field use. |
+| `st00/interactive_objects` | `func_80107060` | 21 lines, score 693, 344/352 B | Unchanged FUNCTIONAL. D7: early single-use +0x308 pointer; no new distinct-field use. |
 | `main/collide_moji_hud` | `func_8005382C` | 22 lines, score 118, 476/476 B | Unchanged FUNCTIONAL: new named-constant probes above do not match; earlier device forms remain refused. |
 | `main/collide_moji_hud` | `func_80050400` | 22 lines, score 685, 1016/1032 B | Unchanged FUNCTIONAL: baseline best, no form helps; excluded: regalloc dead end. |
 | `main/collide_moji_hud` | `func_8005B85C` | 24 lines, score 2130, 296/304 B | Unchanged FUNCTIONAL: slot kept in a1; b7D/w6C read twice; excluded: same field twice, D7 still applies. |
@@ -94,7 +94,7 @@ Every unpromoted row is unchanged FUNCTIONAL; its previous forms are not retried
 | `main/collide_moji_hud` | `func_80058F18` | 25 lines, score 630, 988/996 B | Unchanged FUNCTIONAL: sll/sra operand placed in delay slot; excluded: scheduling, no ruling. |
 | `main/pool_bearing` | `func_800316BC` | 26 lines, score 1440, 124/120 B | Unchanged FUNCTIONAL: sw zero placement; extra pointer temp and dummy label; excluded: scheduling devices, D1 -G boundary. |
 | `main/pool_bearing` | `func_80031734` | 27 lines, score 1445, 124/120 B | Unchanged FUNCTIONAL: D1 -G boundary: in-use word absolute vs gp_rel; excluded: D1 boundary. |
-| `st00/text_80118B1C` | `func_8011917C` | 27 lines, score 1240, 528/540 B | Unchanged FUNCTIONAL. Earlier defined union word/byte buffer retained; address/add scheduling and register allocation remain. |
+| `st00/sprite_palette_anim` | `func_8011917C` | 27 lines, score 1240, 528/540 B | Unchanged FUNCTIONAL. Earlier defined union word/byte buffer retained; address/add scheduling and register allocation remain. |
 | `main/actor_actions` | `func_80042094` | 29 lines, score 762, 184/192 B | Unchanged FUNCTIONAL: held-value store placement; permuter 1-line form with else-branch store never committed; in: no MATCH, 27 lines (184 vs 192 B). |
 | `main/start_menu` | `func_80060618` | 29 lines, score 358, 1256/1256 B | Unchanged FUNCTIONAL: regalloc swap plus do-while device; excluded: regalloc + device. |
 | `main/collide_moji_hud` | `func_800598C8` | 30 lines, score 542, 628/636 B | Unchanged FUNCTIONAL: s3/s0 slot and frame 0x38 vs 0x30; excluded: regalloc dead end (r2: 22 lines in place, pad[4] 26). |

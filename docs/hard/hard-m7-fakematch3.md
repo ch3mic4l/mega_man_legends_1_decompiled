@@ -38,6 +38,6 @@ covers, and st06 `func_8011D4AC` keeps its D12 refusal (rows above). st14 `func_
   `func_80110EDC`, `func_80110B5C`; st13 `func_80102600`; st14 `func_80110130`, `func_8010FDB0`. Each needs its sibling checked
   (11-07: same file). They hold the same position views and halfword stores as st00's two (and the 660 B ones the +0x44 word read),
   so a copy whose pad is refused goes FUNCTIONAL with a copied functest, never FAKEMATCH(frame-pad) (fakematch3fix r1).
-- st00 `func_80102600` (text_801010C4.c, MATCHING): devicelint `--tree` reports `[D16 cast-wide-store]` `*(u16 *)&rec->state`.
+- st00 `func_80102600` (scene_cues.c, MATCHING): devicelint `--tree` reports `[D16 cast-wide-store]` `*(u16 *)&rec->state`.
 </content>
 </invoke>

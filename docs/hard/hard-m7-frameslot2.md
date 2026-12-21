@@ -49,10 +49,10 @@ ever given a stack slot, which the lever needs; **(c)** more than 8 untouched by
 | `src/ovl/shl_06/spread_shot.c:100` | Shl06_update_shot | 0x38 | 32 | aaaa........RR | c | 32 B untouched in 0x10+32[aR] |
 | `src/ovl/shl_07/attract_effect.c:24` | Shl07_initialize_attraction | 0x30 | 24 | aaaa......RR | c | 24 B untouched in 0x10+24[aR] |
 | `src/ovl/shl_0a/ballistic_shell.c:118` | Shl_update_ballistic_shell | 0x38 | 32 | aaaa........RR | c | 32 B untouched in 0x10+32[aR] |
-| `src/ovl/st00/text_801010C4.c:245` | Title_step_cue_00_timed_actor_modes | 0x8 | 8 | .. | b | 8 B leaf frame, nothing stored: no call, so every pseudo gets a temporary register and none gets a slot |
-| `src/ovl/st00/text_801010C4.c:819` | St00_setup_ruin_exit_scene | 0x28 | 8 | aaaa..RRR. | a-edge | 8 B between the argument area and the saved registers; 3 saved regs, no spill slots: low pressure |
-| `src/ovl/st00/text_8010A9C8.c:2625` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
-| `src/ovl/st00/text_8010A9C8.c:2737` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
+| `src/ovl/st00/scene_cues.c:245` | Title_step_cue_00_timed_actor_modes | 0x8 | 8 | .. | b | 8 B leaf frame, nothing stored: no call, so every pseudo gets a temporary register and none gets a slot |
+| `src/ovl/st00/scene_cues.c:819` | St00_setup_ruin_exit_scene | 0x28 | 8 | aaaa..RRR. | a-edge | 8 B between the argument area and the saved registers; 3 saved regs, no spill slots: low pressure |
+| `src/ovl/st00/scene_actors.c:2625` | Stg_throwable_fly | 0x38 | 24 | aaaa......RRR. | c | 24 B untouched in 0x10+24[aR] |
+| `src/ovl/st00/scene_actors.c:2737` | Stg_step_launched_object_blink_out | 0x30 | 16 | aaaa....RRR. | c | 16 B untouched in 0x10+16[aR] |
 | `src/ovl/st02/text.c:1139` | Stg_scene_init_script | 0x30 | 8 | aaaa..RRRRR. | a-edge | 8 B between the argument area and the saved registers; 5 saved regs, no spill slots: low pressure |
 | `src/ovl/st02/text_80103D8C.c:1293` | St02_step_tumbling_arc_fx | 0xA0 | 80 | aaaa&ss...&SSSSSSS................&.RRR. | c | 80 B untouched in 0x1C+12[s&] 0x48+64[S&] 0x8C+4[&R] |
 | `src/ovl/st03/text_8010CD68.c:247` | Stg_step_forest_dialog_lead | 0x28 | 16 | aaaa....RR | c | 16 B untouched in 0x10+16[aR] |
@@ -117,7 +117,7 @@ sp+0x18/0x1C, gap sp+0x10..0x17): the best candidate, out of scope here (loopthr
 
 Candidates (a-edge; there is no (a) row). Out of scope by the brief: `actor_anim.c` (swfix), `camera.c` (opusswarm2 row
 LIVE), `start_menu.c` (loopthresh1), st02 `text.c` (swfix; `git log --no-merges master..swfix` has 9 commits on it). Not
-free: st00 `text_801010C4.c` (`master..lane8` has `9480adde01`; the queued brief m7-typesweep1 names the file). Free (no LIVE
+free: st00 `scene_cues.c` (`master..lane8` has `9480adde01`; the queued brief m7-typesweep1 names the file). Free (no LIVE
 row in `docs/claims.md`, no queued or running brief among the 30 active servbot tasks names it, no `master..BRANCH` commit on
 farmhits, lane3, lane4, swfix, lane6, lane7, lane8, decomp, opusswarm2, fableswarm1): st05 `text.c` and st05 `text_80116F7C.c`.
 (Old experiment branches `stgapply6-try2` and `stgapply4fix-try`, last commits 2026-11-23, are not lanes.)

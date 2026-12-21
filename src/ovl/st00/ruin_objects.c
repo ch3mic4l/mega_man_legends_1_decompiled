@@ -4330,6 +4330,6 @@ void St00_dispatch_sprite_fx(ObjHdr *h) {
     PS1_FN(StgFn, St00_sprite_fx_handlers[((StgRec *)h)->f08])((StgRec *)h);
 }
 
-INCLUDE_RODATA("asm/us/ovl/st00/nonmatchings/text_80111718", St00_sprite_fx_kind_3_sizes);
+INCLUDE_RODATA("asm/us/ovl/st00/nonmatchings/ruin_objects", St00_sprite_fx_kind_3_sizes);
 
-INCLUDE_RODATA("asm/us/ovl/st00/nonmatchings/text_80111718", St00_sprite_fx_kind_3_modes);
+INCLUDE_RODATA("asm/us/ovl/st00/nonmatchings/ruin_objects", St00_sprite_fx_kind_3_modes);

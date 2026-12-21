@@ -1,7 +1,7 @@
 # m7-retry9c: FUNCTIONAL retries, st19 / st12 / st01 / st00 small files (r1)
 
 Base `cc426213e`. Pool: st19 `text_80112D00.c` (3 FUNCTIONAL), st12 `text_801018E8.c` (3), st01 `text.c` (1), st00
-`text_80106B10.c`, `text_801053B8.c`, `text_80102C9C.c` (1 each). Excluded by the brief: the `docs/hard/hard-m7-retry2a.md` list,
+`interactive_objects.c`, `leaping_actors.c`, `charging_actors.c` (1 each). Excluded by the brief: the `docs/hard/hard-m7-retry2a.md` list,
 st16 `func_80100A7C`, `Stg_entry_setup` of st17/st1d, the 456 B family, `func_80121314`, `func_8011CA58`, `func_80109FBC` and
 the never-touch list. Only the 2026-11-01..03 forms were tried; forms logged in `docs/hard/hard-m7-stagerule1.md`,
 `docs/hard/hard-m7-stagesingle2.md` and `docs/hard/hard-m7-devsweep2.md` were not repeated. Every file was checked free before each

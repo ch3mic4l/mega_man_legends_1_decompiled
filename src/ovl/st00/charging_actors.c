@@ -328,7 +328,7 @@ s32 Contact_move_actor(u8 *);
  * into +0x16 and +0x20 = height << 16; a height more than 0x20 from +0x2E restores the motion block from its second copy) follows each move.
  * MATCHING (m7-swfix16; was FUNCTIONAL): the jump table, the blocker the FUNCTIONAL comment recorded, is this object's .rodata since m7-ovljtbl. Each moving
  * phase has the move and height block written out (MOVE_GROUND: cc1 joins the copies of phases 1 and 3 and shares only the compare's tail with phase 4's),
- * with the counter's negative test first and the move in the else. Measured in place with tools/diff.py Stg_actor_back_off_and_fire --unit st00/text_80102C9C: the
+ * with the counter's negative test first and the move in the else. Measured in place with tools/diff.py Stg_actor_back_off_and_fire --unit st00/charging_actors: the
  * FUNCTIONAL form (one block after the switch reached by goto), 100 differing lines, 564 vs 652 B; the block in each phase, 80 lines, 648 B; with the
  * negative test first, the counter's reset as an if/else and the height in a local of its own, MATCH. Equivalence test (kept): src/pc/functest/st00_Stg_actor_back_off_and_fire.c. */
 void Stg_actor_back_off_and_fire(StgRec *obj) {

@@ -3375,20 +3375,20 @@ def test_retrotool9_o7_o8_demotion_authority_and_stated_tiers(tree, monkeypatch)
 def test_retrotool9_o9_fakematch_marker_citations(tree, monkeypatch):
     monkeypatch.setattr(rp, "tier_pairs", lambda *a: [])
     base = _commit(tree, "src/ovl/st05/text.c", "void Title_step_glyph_cues(void) {\n}\n", "[st05] sibling")
-    _commit(tree, "src/ovl/st00/text_80111718.c", "void Stg_step_jittered_sprite(void) {\n}\n", "[st00] sibling")
+    _commit(tree, "src/ovl/st00/ruin_objects.c", "void Stg_step_jittered_sprite(void) {\n}\n", "[st00] sibling")
     base = git(tree, "rev-parse", "HEAD")
     bad = ("/* FAKEMATCH(frame-pad): unused 8-byte slot; sibling Title_step_glyph_cues is in another st00 file. */\n"
            "void Title_step_cue(void) {\n}\n")
-    tip = _commit(tree, "src/ovl/st00/text_801010C4.c", bad, "[st00] marker")
+    tip = _commit(tree, "src/ovl/st00/scene_cues.c", bad, "[st00] marker")
     found, _ = o_found(tree, o_report(tree, [], base=base, tip=tip), None)
     assert [r for r, _ in found] == ["O9"] and "it is defined in src/ovl/st05/text.c" in found[0][1]
     git(tree, "reset", "-q", "--hard", base)
-    good = ("/* FAKEMATCH(frame-pad): unused 8-byte slot; sibling Stg_step_jittered_sprite is in st00/text_80111718.c. */\n"
+    good = ("/* FAKEMATCH(frame-pad): unused 8-byte slot; sibling Stg_step_jittered_sprite is in st00/ruin_objects.c. */\n"
             "void Title_step_cue(void) {\n}\n")
-    tip = _commit(tree, "src/ovl/st00/text_801010C4.c", good, "[st00] marker")
+    tip = _commit(tree, "src/ovl/st00/scene_cues.c", good, "[st00] marker")
     assert o_found(tree, o_report(tree, [], base=base, tip=tip), None) == ([], [])
     git(tree, "reset", "-q", "--hard", base)
-    tip = _commit(tree, "src/ovl/st00/text_801010C4.c", good.replace("Stg_step_jittered_sprite", "Stg_no_such_fn"), "[st00] marker")
+    tip = _commit(tree, "src/ovl/st00/scene_cues.c", good.replace("Stg_step_jittered_sprite", "Stg_no_such_fn"), "[st00] marker")
     found, _ = o_found(tree, o_report(tree, [], base=base, tip=tip), None)
     assert [r for r, _ in found] == ["O9"] and "defined nowhere" in found[0][1]
 

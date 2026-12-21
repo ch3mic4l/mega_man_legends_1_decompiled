@@ -12,7 +12,7 @@ No assembly listings or game bytes are included.
 Measured normal-unit linked 8 differing lines; scratch seed `F126-final/f1-cursor.c`.
 
 ```diff
---- src/ovl/st00/text_8010A9C8.c (BASE body)
+--- src/ovl/st00/scene_actors.c (BASE body)
 +++ F126 near-match body
 @@ -1,35 +1,40 @@
  void Stg_step_sprite_sequences(StgRec *obj) {
@@ -75,7 +75,7 @@ Measured normal-unit linked 8 differing lines; scratch seed `F126-final/f1-curso
 Measured normal-unit linked 8 differing lines; scratch seed `F127-final/f1-cursor.c`.
 
 ```diff
---- src/ovl/st00/text_8010A9C8.c (BASE body)
+--- src/ovl/st00/scene_actors.c (BASE body)
 +++ F127 near-match body
 @@ -1,35 +1,40 @@
  void Stg_step_sprite_sequences_alt(StgRec *obj) {
@@ -138,7 +138,7 @@ Measured normal-unit linked 8 differing lines; scratch seed `F127-final/f1-curso
 Measured normal-unit linked 12 differing lines; scratch seed `F125-register/direct-volatile.c`.
 
 ```diff
---- src/ovl/st00/text_8010A9C8.c (BASE body)
+--- src/ovl/st00/scene_actors.c (BASE body)
 +++ F125 near-match body
 @@ -1,34 +1,38 @@
  void Stg_step_sequences_ab(StgRec *a) {
@@ -437,7 +437,7 @@ These are source-only scratch diffs, retained to explain rejected lower counts. 
 Rejected: first counter clear moved into duration branch; raw pointer casts and early ID reads. 5 differing lines, 316 vs 312 B; not semantically equivalent.
 
 ```diff
---- src/ovl/st00/text_8010A9C8.c
+--- src/ovl/st00/scene_actors.c
 +++ F126 scratch candidate
 @@ -1752,40 +1752,61 @@
   * D_80122478 / D_80122480 stays on an entry for `ticks` calls (counter D_8012247C / D_80122484), then moves to the next entry
@@ -534,7 +534,7 @@ Rejected: first counter clear moved into duration branch; raw pointer casts and 
 +  }
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_step_sprite_sequences);
+ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/scene_actors", Stg_step_sprite_sequences);
 ```
 
 ### F127 fix-round diagnostic
@@ -542,7 +542,7 @@ Rejected: first counter clear moved into duration branch; raw pointer casts and 
 Rejected: first counter clear moved into duration branch; raw pointer casts and early ID reads. 5 differing lines, 316 vs 312 B; not semantically equivalent.
 
 ```diff
---- src/ovl/st00/text_8010A9C8.c
+--- src/ovl/st00/scene_actors.c
 +++ F127 scratch candidate
 @@ -2157,40 +2157,59 @@
   * D_80122490 / D_80122498 stays on an entry for `ticks` calls (counter D_80122494 / D_8012249C), then moves to the next entry
@@ -637,7 +637,7 @@ Rejected: first counter clear moved into duration branch; raw pointer casts and 
 +  }
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_step_sprite_sequences_alt);
+ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/scene_actors", Stg_step_sprite_sequences_alt);
 ```
 
 ### F137 fix-round diagnostic

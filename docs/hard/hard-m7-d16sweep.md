@@ -26,10 +26,10 @@ These sites are not retried by the sweep (orchestrator 2026-11-23 21:37).
 
 At m7-d16sweep7's BASE, `devicelint --classify --summary` counts 44 sites. Those with no allowed form (`--classify` macro column
 "by hand", 29 sites, and class B, 3 sites with no macro) are listed in `.venv/bin/python tools/devicelint.py --classify --tsv`.
-Per file (m7-d16sweep7 r1 review, P3): st00 `text_801010C4.c` 3 A1, st02 `text_80103D8C.c` 3 E, st06 `text_80117290.c` 2 C-wide
+Per file (m7-d16sweep7 r1 review, P3): st00 `scene_cues.c` 3 A1, st02 `text_80103D8C.c` 3 E, st06 `text_80117290.c` 2 C-wide
 and 2 C-wide-computed, st14 `text_8010CB98.c` 1 A1, 1 A2 and 1 C-wide-computed, st10 `text.c` 1 A1 (the hopper clear), 1 C-wide (a `-= 1`
-compound store) and 1 C-wide-computed (`func_80100C10`), st0c `text.c` 1 A1 (the hopper clear), and the B sites of st00 `text_80111718.c`,
-st11 `text.c` and st14 `text_80108290.c` (1 each): 20 sites in those rows, the other 24 in the remaining files (st00 `text_80111718.c`'s second site among them). The 29 "by hand" sites include the two st06
+compound store) and 1 C-wide-computed (`func_80100C10`), st0c `text.c` 1 A1 (the hopper clear), and the B sites of st00 `ruin_objects.c`,
+st11 `text.c` and st14 `text_80108290.c` (1 each): 20 sites in those rows, the other 24 in the remaining files (st00 `ruin_objects.c`'s second site among them). The 29 "by hand" sites include the two st06
 computed stores, st10's two and st14's computed store.
 The two hopper clears (st10 `Stg_hopper_bounce_drop`, st0c `func_80102568`) have a macro but no observation point for a
 functest (m7-d16sweep6 report): f0B is rewritten before any call or read.
@@ -43,14 +43,14 @@ over `f38.x/y` and `f38.z/w`, the word reads kept as they are, 11-10 rule), and 
 `st02_StgFx_step_particle_emitter` (the same 133-instruction asm as st00 `func_80117D80`, whose test it mirrors) and `st06_func_80119514`
 (both functions); a hand mutant storing only part of the field failed at each of the five sites. `devicelint --classify
 --summary`: 44 sites to 39 (24 functions, 18 files). Left: st06's two computed words at +0xC (C-wide-computed over four fields,
-no allowed form) and st00 `text_801010C4.c`'s three A1 sites, which lane6's m7-stgapply37 r1 brief takes (its item 1, the
+no allowed form) and st00 `scene_cues.c`'s three A1 sites, which lane6's m7-stgapply37 r1 brief takes (its item 1, the
 stgapply16 D16 patch).
 
 ## m7-sceneuse1 r4 (the D16 sweep from 39)
 
 `devicelint --classify --summary` at r4's BASE (`0725468703`): 39 sites in 24 functions, 18 files (as r3 left it). No site was
 converted, because none is both ruled and free:
-- st00 `text_801010C4.c` (3 A1, `func_80102884`, `func_80102AE0`): left to lane6's running m7-stgapply37 r1, whose brief item 1
+- st00 `scene_cues.c` (3 A1, `func_80102884`, `func_80102AE0`): left to lane6's running m7-stgapply37 r1, whose brief item 1
   applies stgapply16's saved D16 patch to exactly these sites before the five-copy renames.
 - st10 `text.c` `Stg_hopper_bounce_drop` and st0c `text.c` `func_80102568` (1 A1 each): the hopper clears, no observation point
   for a functest (m7-d16sweep6, above).
@@ -71,7 +71,7 @@ byte and halfword +0xC and the halfword +0x328 (299 + 157 checks), and four hand
 ## m7-d16sweep8 r1 (the D16 sweep from 34)
 
 `devicelint --classify --summary` at the pass's BASE (`6f6bd99bf5`): 34 sites in 20 functions, 16 files (the lanes' stgapply rounds
-took the st00 `text_801010C4.c`, st02 and st06 `text_80117290.c` sites). The classifier names a macro only for the two hopper clears and
+took the st00 `scene_cues.c`, st02 and st06 `text_80117290.c` sites). The classifier names a macro only for the two hopper clears and
 the carried st14 pair (above), so the pass looked again at its "by hand" rows.
 
 **Converted in r1, reverted by m7-d16sweep8fix r1 (below): the 8 E sites, compound halfword stores over two byte fields.** `--classify` says "by hand: a compound store reads the word
@@ -93,12 +93,12 @@ function fails its test.
 **Left (26 sites), each with no plain ruled form:**
 - st10 `text.c` `Stg_hopper_bounce_drop`, st0c `text.c` `func_80102568` (A1 each): the hopper clears, no observation point (above).
 - st14 `text_8010CB98.c` `func_8010E594` (A1, A2, C-wide-computed): carried (above).
-- B (3): st00 `text_80111718.c` `func_801161D4`, st11 `text.c` `func_801005F4`, st14 `text_80108290.c` `func_8010BC50`.
+- B (3): st00 `ruin_objects.c` `func_801161D4`, st11 `text.c` `func_801005F4`, st14 `text_80108290.c` `func_8010BC50`.
 - C-wide compound `-= 1` over f0C..f0F (2): st04 `text.c` `func_80101C1C`, st10 `text.c` `func_80100C10`. No plain word-read macro
   over four bytes exists. `PS1_GET_BYTE_QUAD_WORD` is a ps1-split macro, so it would make these MATCHING functions FAKEMATCH.
 - C-wide-computed over f0C..f0F (6 more): st04 `func_80101C1C`, st10 `func_80100C10` (`(rand() & 0x1F) + 0x10`), st06 `text.c`
   `func_801010E4` and `func_801011D8` (a source record's word), st0e `text_80109094.c` `func_8010BFB4` (a table entry), st00
-  `text_80111718.c` `func_801132EC`. The computed rulings cover a pair and three fields, not four bytes. Only the ps1-split
+  `ruin_objects.c` `func_801132EC`. The computed rulings cover a pair and three fields, not four bytes. Only the ps1-split
   `PS1_SET_BYTE_QUAD_WORD` remains (sceneuse1 r5's st06 form), and it is a tier change (FAKEMATCH).
 - C-prim (8): main `collide_moji_hud.c` `func_8005D298` (2) and `Map_backdrop_draw` (5), st01 `text.c` `func_80100A70` (1): computed
   primitive words.

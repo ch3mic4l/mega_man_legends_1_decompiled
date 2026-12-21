@@ -11,7 +11,7 @@ the device is what the swarm's version needed to match.
 | `func_8012B948` | st05/text_8012B314 | pad removed: 4 lines differ (frame 8 B smaller) | D5 unused frame-pad local s32 pad[2] |
 | `func_80122268` | st1a/text_8011C870 | pad removed: 6 lines differ (frame 0x18 vs 0x40) | D5 unused frame-pad local s32 pad[10] |
 | `func_80122A24` | st1a/text_8011C870 | pad removed: 16 lines differ (frame 0x10 smaller) | D5 unused frame-pad local s32 pad[4] |
-| `func_80107060` | st00/text_80106B10 | address inlined at its use: 21 lines differ, 344 vs 352 B | D7 early-address pointer grp = obj + 0x308 formed before a call |
+| `func_80107060` | st00/interactive_objects | address inlined at its use: 21 lines differ, 344 vs 352 B | D7 early-address pointer grp = obj + 0x308 formed before a call |
 | `func_80100ACC` | st17/text | address inlined at the call: 5 lines differ (store of f32E moves after the table load) | D7 early-address pointer sub = arg0 + 0x328 |
 | `func_8010720C` | st19/text | address inlined at its use: 20 lines differ, 424 vs 440 B | D7 early-address pointer sub = arg0 + 0x2E8 |
 | `func_8011C790` | st1a/text_80117BCC | address inlined at its use: 2 lines differ (lh 0x4dc(s1) instead of 0x9c(s1) through the saved pointer) | D7 early-address pointer tail = r + 0x440 |

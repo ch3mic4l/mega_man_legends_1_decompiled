@@ -127,8 +127,8 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 
 | File | Sites | Branch that changes it |
 |---|---|---|
-| `st00/text_8010A9C8.c` | 2 | lane3 |
-| `st00/text_80111718.c` | 13 | lane3 |
+| `st00/scene_actors.c` | 2 | lane3 |
+| `st00/ruin_objects.c` | 13 | lane3 |
 | `st02/text.c` | 2 | swfix |
 | `st02/text_80103D8C.c` | 4 | swfix |
 | `st03/text_801048E0.c` | 1 | swfix |

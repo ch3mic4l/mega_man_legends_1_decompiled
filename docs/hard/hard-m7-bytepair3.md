@@ -1,6 +1,6 @@
 # m7-bytepair3 (lane 4, r1, 2026-11-17): the 20 devicelint hits of retrolint3 in MATCHING C
 
-The 14 D16 word stores through a record-word pointer in st00 `text_80111718.c` and the 6 bare global cast reads (`*(T *)ARRAY`) found by m7-retrolint3
+The 14 D16 word stores through a record-word pointer in st00 `ruin_objects.c` and the 6 bare global cast reads (`*(T *)ARRAY`) found by m7-retrolint3
 items 4 and 7 went to the pair macros (`include/ps1ops.h`), byte-identical and MATCHING, except the one row below.
 
 | Function | Unit | Size | Site | Why no macro form | Tier | Lever |

@@ -428,7 +428,7 @@ No new names: each function's one-line behaviour is an init step or a store sequ
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
 | `func_80101350` | `st0c/text.c` | kept | none | none |
-| `func_80113C30` | `st00/text_80111718.c` | kept | `e` to `fx` | none |
+| `func_80113C30` | `st00/ruin_objects.c` | kept | `e` to `fx` | none |
 | `func_80107130` | `st0b/text_80101270.c` | kept | none | none |
 | `func_80103FC4` | `st0b/text_80101270.c` | kept | none | none |
 | `func_80102F98` | `st0b/text_80101270.c` | kept | none | none |

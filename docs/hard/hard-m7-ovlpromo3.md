@@ -15,7 +15,7 @@ Branch-changed `st00`-`st0f` files (the brief's test: a non-empty `git diff mast
 
 | Overlay | Files | Branches |
 |---|---|---|
-| st00 | `text.c`, `text_801010C4.c`, `text_80102C9C.c`, `text_801053B8.c`, `text_80106B10.c`, `text_8010A9C8.c`, `text_80111718.c`, `text_80118B1C.c` | swfix |
+| st00 | `text.c`, `scene_cues.c`, `charging_actors.c`, `leaping_actors.c`, `interactive_objects.c`, `scene_actors.c`, `ruin_objects.c`, `sprite_palette_anim.c` | swfix |
 | st02 | `text.c`, `text_80103D8C.c` | farmhits, swfix |
 | st05 | `text_80111F80.c` / `text_8011A194.c` | farmhits / lane3, swfix |
 | st06 | `text_80117290.c` | lane3 |

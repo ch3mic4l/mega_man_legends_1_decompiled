@@ -1,4 +1,4 @@
-/* Equivalence test of `St00_wait_flag_607_swap_idx_node` of the st00 overlay (src/ovl/st00/text_80111718.c, MATCHING since m7-swfix14; the C symbol of the PC build is
+/* Equivalence test of `St00_wait_flag_607_swap_idx_node` of the st00 overlay (src/ovl/st00/ruin_objects.c, MATCHING since m7-swfix14; the C symbol of the PC build is
  * st00__St00_wait_flag_607_swap_idx_node): a stage-object state handler (an entry of the handler table at D_8011CCE8). The expectation comes from the original asm, read instruction by instruction
  * (St00_wait_flag_607_swap_idx_node.s of the matching build's split):
  *

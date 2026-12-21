@@ -127,8 +127,8 @@ not evidence of an object available in the Woods arena.
 | `src/ovl/shl_0b/timed_effect.c` | `Shl_update_effect_contact` | `rec->tail.ending \| 0x08000000` |
 | `src/ovl/shl_0c/player_bound_effect.c` | `func_800D8D74` | `0x28000001` |
 | `src/ovl/shl_0d/segmented_beam.c` | `Shl_append_beam_segments` | `beam->color \| 0x08000000` |
-| `src/ovl/st00/text_8010A9C8.c` | `func_8010F354` | `0x08000000` |
-| `src/ovl/st00/text_8010A9C8.c` | `func_8011032C` | `tail->f08 \| 0x09880000` |
+| `src/ovl/st00/scene_actors.c` | `func_8010F354` | `0x08000000` |
+| `src/ovl/st00/scene_actors.c` | `func_8011032C` | `tail->f08 \| 0x09880000` |
 | `src/ovl/st05/text_8011A194.c` | `func_80120560` | `*(s8 *)&obj->f0E \| 0x08000000` |
 | `src/ovl/st05/text_8011A194.c` | `func_80120724` | `*(s8 *)&rec->f0E \| 0x08000000` |
 | `src/ovl/st05/text_8011A194.c` | `func_80121A48` | `0x08000000` |

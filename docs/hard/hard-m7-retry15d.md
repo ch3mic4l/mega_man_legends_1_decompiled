@@ -10,7 +10,7 @@ demoted them for devicelint D14. Their NON_MATCHING body still matches (or nearl
 | `func_80105FC4` (family 282) | st14/text_801011D4 | 6 (device) | asm read | Same `sw` at +0x15C. |
 | `func_801074DC` (family 282) | st1a/text_80105278 | 5 (device) | asm read | Same `sw` at +0x15C. |
 | `func_80105724` (family 282) | st1d/text_801033E4 | MATCH (device) | asm read | Same `sw` at +0x15C. |
-| `func_80102410` (family 282) | st00/text_801010C4 | not measured | none: st00 is a recon-lane3-r2 file | Listed only. Same family asm, so the same `sw` at +0x15C. |
+| `func_80102410` (family 282) | st00/scene_cues | not measured | none: st00 is a recon-lane3-r2 file | Listed only. Same family asm, so the same `sw` at +0x15C. |
 | `func_80107C24` | st04/text_801061D8 | MATCH (device) | asm read | `sw` at +0x15C, refused cast word store. |
 | `func_80106048` | st04/text | 2 (device) | asm read | `sw` at +0x15C, refused cast word store. |
 | `func_8010211C` | st16/text_80100F68 | MATCH (device) | asm read | `sw` at +0x15C, refused cast word store (demoted in cast15c r1, a03f7028f). |

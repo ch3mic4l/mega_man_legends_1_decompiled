@@ -473,7 +473,7 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
         assert e["body_sha256"] == lint_accepted.body_sha256((ROOT / e["file"]).read_text(), e["function"]), e["id"]
         assert e["review"] == "/home/chris/MML1/.team/m7-subrec7fix1-r1-review.md" and "DEV-Q1 (a)" in e["ruling"]
     palette = next(e for e in entries if e["id"] == "d5-st00-palette16-frame-r1")
-    assert palette["file"] == "src/ovl/st00/text_80118B1C.c" and palette["rule"] == "D5 unused-local"
+    assert palette["file"] == "src/ovl/st00/sprite_palette_anim.c" and palette["rule"] == "D5 unused-local"
     assert palette["body_sha256"] == lint_accepted.body_sha256((ROOT / palette["file"]).read_text(), palette["function"])
     assert palette["review"] == "/home/chris/MML1/.team/m7-stgsingle34fix-r1-review.md"
     assert "Frame R1" in palette["ruling"] and "Stg_sprite_fx_fade_shrink" in palette["ruling"]
@@ -601,7 +601,7 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     assert [e["id"] for e in title] == ["fm-st00-title-cue00-scenerec"]
     for e in title:
         commits = e["commits"].split()
-        assert e["rule"] == "fakematch history" and e["file"] == "src/ovl/st00/text_801010C4.c", e["id"]
+        assert e["rule"] == "fakematch history" and e["file"] == "src/ovl/st00/scene_cues.c", e["id"]
         assert [c[:12] for c in commits] == ["68594d15eaed", "4c672e10ce33"] and all(len(c) == 40 for c in commits), e["id"]
         assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
         assert e["review"] == "/home/chris/MML1/.team/m7-frenb1fix1-r1-review.md", e["id"]

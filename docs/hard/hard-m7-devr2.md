@@ -204,7 +204,7 @@ Retain `typedef struct StgArea308 { ... } StgArea308;` and exactly one
 
 | File under `src/ovl/` | Function |
 | --- | --- |
-| `st00/text_80106B10.c` | `func_80107060` |
+| `st00/interactive_objects.c` | `func_80107060` |
 | `st0e/text_8010148C.c` | `func_801019DC` |
 | `st14/text_80108290.c` | `func_801087E0` |
 | `st1a/text_8010C530.c` | `func_8010D124` |

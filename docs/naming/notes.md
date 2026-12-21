@@ -314,7 +314,7 @@ Six functions converted to C by m7-userpath48 got their comments and readable lo
 
 
 ### The userpath49 conversions (m7-userpath49 r1, 2026-10-17): names kept
-Seven functions of `src/ovl/st00/text_80111718.c` converted to C, each with its comment and readable locals (`record_words`, `next_state`; "The naming pass" above). **None is renamed** (the objects are not identified beyond their behaviour: a door and a model that scales about Y).
+Seven functions of `src/ovl/st00/ruin_objects.c` converted to C, each with its comment and readable locals (`record_words`, `next_state`; "The naming pass" above). **None is renamed** (the objects are not identified beyond their behaviour: a door and a model that scales about Y).
 
 
 ### func_8006259C (m7-userpath49 r2/r3, 2026-10-17): back to asm, name kept

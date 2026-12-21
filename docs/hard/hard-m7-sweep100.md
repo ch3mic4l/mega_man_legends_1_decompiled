@@ -66,7 +66,7 @@ Each was drafted from the m2c output (`tools/decompile.py`), 30 min or less, bui
 - **772 B family** (`func_8010714C` in `src/ovl/st0e/text_8010148C.c`; copies st05 `func_8012478C`, st14 `func_801115E0`, st1a `func_80120950`): plain C is 75 lines off, 716 vs 772 B, score 4176. A dead `SVECTOR v` local, which the target
   stores to, brings it to 59 lines, 740 vs 772 B, score 3582, and is a device, so it does not count. The frame and the order of the two vector copies differ.
 - **948 B pair** (`func_80115430`, `func_801157E4`, `src/ovl/st05/text_80113E6C.c`): 184 lines, 944 vs 948 B, score 9993. The frame is 0x30 against the original's 0x28, the `-1` is hoisted before the `switch`, and case 0 is ordered differently.
-- **`func_80117D80`** (532 B, `src/ovl/st00/text_80111718.c`): 45 lines, 528 vs 532 B, score 2225.
+- **`func_80117D80`** (532 B, `src/ovl/st00/ruin_objects.c`): 45 lines, 528 vs 532 B, score 2225.
 - **`func_80105298`** (1,328 B, `src/ovl/st11/text_801041A4.c`; x4 with st0a `func_801099DC`): 150 lines, 1,260 vs 1,328 B, score 6571.
 - **`func_80113E6C`** (1,388 B, `src/ovl/st05/text_80113E6C.c`): 142 lines, 1,356 vs 1,388 B, score 7495; the `switch` jump table `jtbl_801004B8` (9 entries) is built at LM91 where the original has it at LM95.
 - **`Stg_actor_shadow_step`** (644 B, `src/ovl/st0a/text.c`): 7 lines, 640 vs 644 B, score 285. One farm permuter run (job r2l5wqla, 10 min, 8 cores) reached 240 only by moving the `p->y -= 0x28` store after the next statement (a device; st06 `Stg_actor_shadow_step` shows the same reorder), 280 otherwise; none at 0.

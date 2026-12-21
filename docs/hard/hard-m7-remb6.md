@@ -136,11 +136,11 @@ Commit: none for this B3 row.
 
 branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st09/text_80111650.c`.
 
-### ID8: `func_8011085C` — `st00/text_8010A9C8`
+### ID8: `func_8011085C` — `st00/scene_actors`
 
 Ruling/condition: Six statement orders and 120 declarations already exhausted in 105 minutes. Use the same direct-member hypothesis as ID139, with no declaration-order search or farm.
 
-Fresh baseline: 13 differing lines, score 260; `diff: func_8011085C (st00/text_8010A9C8) (nonmatching): 13 differing lines (score 260)`.
+Fresh baseline: 13 differing lines, score 260; `diff: func_8011085C (st00/scene_actors) (nonmatching): 13 differing lines (score 260)`.
 
 One hypothesis: Use declared player/actor position members directly at both calls and declared pl->fix; reserve the effect pointer for the actual allocated effect, with no cached field address.
 
@@ -148,7 +148,7 @@ Result: **miss**, 59 differing lines, 812/836 B, score 1304, address-resolved. R
 
 Commit: none for this B3 row.
 
-branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st00/text_8010A9C8.c`.
+branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st00/scene_actors.c`.
 
 ### ID37: `func_8011137C` — `st03/text_8010EC54`
 

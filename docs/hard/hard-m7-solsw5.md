@@ -57,7 +57,7 @@ Distances are initial `tools/diff.py FUNC --unit UNIT --nonmatching` results, no
 | `src/ovl/st1a/text_8011C870.c` | `func_80121ED4` | 22 | unchanged; miss | `a945233aa` | 1 | 11-01/02 independent counter order plus unsigned decrement: no match |
 | `src/ovl/st0b/text_80101270.c` | `func_80105DF4` | 23 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st0b/text_80101270.c` | `func_801058E4` | 27 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
-| `src/ovl/st00/text_80118B1C.c` | `func_8011917C` | 27 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
+| `src/ovl/st00/sprite_palette_anim.c` | `func_8011917C` | 27 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/main/actor_actions.c` | `func_80042094` | 29 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st1a/text_8011C870.c` | `func_80122A24` | 31 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st03/text_8010A5D0.c` | `func_8010AA28` | 32 | unchanged; untried | `a945233aa` | 0 | D7: early single-use address still refused |

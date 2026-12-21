@@ -4269,7 +4269,7 @@ def _unit_of(path):
 
 def o_markers(tree, rbase, rtip, line):
     """[O9]: a FAKEMATCH marker the range's own commits add that cites a function as being in a unit or file (`sibling X is in
-    another st00 file`, `X ... in st00/text_80111718.c`) where it is not defined, or that is defined nowhere under src/."""
+    another st00 file`, `X ... in st00/ruin_objects.c`) where it is not defined, or that is defined nowhere under src/."""
     raw = git(tree, "log", "--first-parent", "--no-merges", "-p", "-U0", "--format=", f"{rbase}..{rtip}", "--", "src/",
               ":(exclude)src/pc/")
     if not raw:

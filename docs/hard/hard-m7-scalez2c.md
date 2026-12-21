@@ -94,11 +94,11 @@ a word store inside an 8-byte sub-record.
 | st09 | `func_8010FD88` | `st09/text_8010A13C.c:3299` | skipped: decomp changes `text_8010A13C.c` |
 | st09 | `Stg_obj_init_links` | `st09/text.c:525` | FUNCTIONAL: other device stores (f64/f66, f44/f46, f48/f4A, f32C/f32E, f330/f332, f368/f36A, f36C/pad36E, f370/f372, state/f0B); honest two-field form misses by 18 lines (352 vs 328 B) |
 | st09 | `func_801035F4` | `st09/text.c:1776` | FUNCTIONAL: other device stores (f64/f66, f44/f46, f48/f4A, inside pos(8), state/f0B); honest two-field form misses by 26 lines (516 vs 496 B) |
-| st00 | `func_80102410` | `st00/text_801010C4.c:959` | FUNCTIONAL: other device stores (f64/f66, f44/f46, f48/f4A, inside pos(8), state/f0B); honest two-field form misses by 26 lines (516 vs 496 B) |
-| st00 | `func_8010648C` | `st00/text_801053B8.c:751` | FUNCTIONAL: other device stores (state/f0B); honest two-field form misses by 2 lines (252 vs 248 B) |
-| st00 | `func_80106974` | `st00/text_801053B8.c:935` | FUNCTIONAL: other device stores (f30C/f30E); honest two-field form misses by 7 lines (416 vs 412 B) |
-| st00 | `func_8010E928` | `st00/text_8010A9C8.c:2222` | MATCHING |
-| st00 | `func_8010F0B4` | `st00/text_8010A9C8.c:2437` | MATCHING (P2 note: s8 -1 byte stores on u8 pad bytes pad109[2]/pad101[6] kept (the `= 0xFF` form misses by 1 line)) |
-| st00 | `func_80104A08` | `st00/text_80102C9C.c:1140` | FUNCTIONAL: needs a carry temp across a store (refused 2026-11-02) |
-| st00 | `func_801078B8` | `st00/text_80106B10.c:828` | FUNCTIONAL: other device stores (f64/f66, inside pad101(7), state/f0B); honest two-field form misses by 10 lines (668 vs 656 B) |
-| st00 | `func_8010A844` | `st00/text_80106B10.c:2314` | FUNCTIONAL: other device stores (f64/f66, inside pos(8), state/f0B); honest two-field form misses by 18 lines (396 vs 388 B) |
+| st00 | `func_80102410` | `st00/scene_cues.c:959` | FUNCTIONAL: other device stores (f64/f66, f44/f46, f48/f4A, inside pos(8), state/f0B); honest two-field form misses by 26 lines (516 vs 496 B) |
+| st00 | `func_8010648C` | `st00/leaping_actors.c:751` | FUNCTIONAL: other device stores (state/f0B); honest two-field form misses by 2 lines (252 vs 248 B) |
+| st00 | `func_80106974` | `st00/leaping_actors.c:935` | FUNCTIONAL: other device stores (f30C/f30E); honest two-field form misses by 7 lines (416 vs 412 B) |
+| st00 | `func_8010E928` | `st00/scene_actors.c:2222` | MATCHING |
+| st00 | `func_8010F0B4` | `st00/scene_actors.c:2437` | MATCHING (P2 note: s8 -1 byte stores on u8 pad bytes pad109[2]/pad101[6] kept (the `= 0xFF` form misses by 1 line)) |
+| st00 | `func_80104A08` | `st00/charging_actors.c:1140` | FUNCTIONAL: needs a carry temp across a store (refused 2026-11-02) |
+| st00 | `func_801078B8` | `st00/interactive_objects.c:828` | FUNCTIONAL: other device stores (f64/f66, inside pad101(7), state/f0B); honest two-field form misses by 10 lines (668 vs 656 B) |
+| st00 | `func_8010A844` | `st00/interactive_objects.c:2314` | FUNCTIONAL: other device stores (f64/f66, inside pos(8), state/f0B); honest two-field form misses by 18 lines (396 vs 388 B) |

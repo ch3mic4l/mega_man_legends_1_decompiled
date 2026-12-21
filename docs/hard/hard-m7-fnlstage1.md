@@ -25,5 +25,5 @@ For P143, the original frame is `0x30` bytes and `Stage_node_pair_read` fills on
 
 ## Measurements without source trials
 
-- P008 `Stg_watch_update` (`st00/text_80111718`, 1,216 B): 105 lines, score 3746. The seven-member family has no concrete admitted rewrite proposed here. Retain FUNCTIONAL.
+- P008 `Stg_watch_update` (`st00/ruin_objects`, 1,216 B): 105 lines, score 3746. The seven-member family has no concrete admitted rewrite proposed here. Retain FUNCTIONAL.
 - P035 belongs to live task `mml-m7-p035fake1-r1`. P010 is a named user exclusion, P012 and P072 are D1 and D2 refusals, and the explicit interactive-object refusal covers P153 and P187. No source trials were run on these rows.

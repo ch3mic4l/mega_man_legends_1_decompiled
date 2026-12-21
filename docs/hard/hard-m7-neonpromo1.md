@@ -29,9 +29,9 @@ Census: `tools/functriage.py --measure -j 8` at BASE (331 FUNCTIONAL functions; 
 
 Tested at BASE (`git diff master <b> -- <file>` non-empty and `git log --no-merges master..<b> -- <file>` non-empty across `decomp, farmhits, lane3, lane4, lane6, swfix`):
 - `st0e:St0e_step_hit_swing_decay` (300 B, `src/ovl/st0e/text_8010148C.c`: `swfix`)
-- `st00:Stg_step_sprite_sequences` (312 B, `src/ovl/st00/text_8010A9C8.c`: `lane3`)
-- `st00:Stg_step_sprite_sequences_alt` (312 B, `src/ovl/st00/text_8010A9C8.c`: `lane3`)
-- `st00:Stg_step_sequences_ab` (360 B, `src/ovl/st00/text_8010A9C8.c`: `lane3`)
+- `st00:Stg_step_sprite_sequences` (312 B, `src/ovl/st00/scene_actors.c`: `lane3`)
+- `st00:Stg_step_sprite_sequences_alt` (312 B, `src/ovl/st00/scene_actors.c`: `lane3`)
+- `st00:Stg_step_sequences_ab` (360 B, `src/ovl/st00/scene_actors.c`: `lane3`)
 - `st09:Stg_interactive_object_state` (1,080 B, `src/ovl/st09/text_8010A13C.c`: `lane3, swfix`)
 - `st1a:Stg_interactive_object_state` (1,080 B, `src/ovl/st1a/text_8010C530.c`: `lane3`)
 - `st05:Stg_route_turn_advance` (424 B, `src/ovl/st05/text_8011A194.c`: `decomp, farmhits, lane3`)

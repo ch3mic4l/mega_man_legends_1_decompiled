@@ -11,7 +11,7 @@ finding); 186 overlay rows; in place over the 159 overlay rows not MATCH as writ
 Pool: the overlay rows over 60 differing lines in place, 49 rows in 26 files, smallest figure first.
 
 Skipped as `branch-changed` (the brief's test: a non-empty `git diff master <b>` **and** a `git log --no-merges master..<b>`
-commit, for decomp, farmhits, lane3, lane4, swfix): every pool row in st00 `text_80111718.c`, st04 `text_801061D8.c`, st05
+commit, for decomp, farmhits, lane3, lane4, swfix): every pool row in st00 `ruin_objects.c`, st04 `text_801061D8.c`, st05
 `text_80113E6C.c` and `text_8011A194.c`, st06 `text_80117290.c`, st08 `text.c`, st09 `text_801178B4.c`, st0a `text_8010F1F0.c`,
 st0b `text_8010A110.c` and `text_80116A88.c`, st0d `text_80104C9C.c`, st13 `text_80104F90.c`, st19 `text_8010F628.c`, st1a
 `text_80124060.c`, st1d `text_801108AC.c` (decomp; also farmhits for st05, lane3 for st13). st00 `Stg_scaling_object_init` is out

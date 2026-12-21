@@ -45,7 +45,7 @@ With those types, removing just one F1 gave the following linked differences.
 
 ## st00 Stg_step_sequences_ab
 
-The definition is in `src/ovl/st00/text_8010A9C8.c`. MJS `261214-202454-9640c2` compared
+The definition is in `src/ovl/st00/scene_actors.c`. MJS `261214-202454-9640c2` compared
 `objdump -drz` on the two expected objects over the 360-byte symbol. All 90 instruction
 words and 28 relocation triples (relative offset, kind, target) agreed after changing only
 the overlay prefix of the two cursor and two counter symbols. Both call targets agree

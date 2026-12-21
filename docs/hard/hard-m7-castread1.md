@@ -42,7 +42,7 @@ reverted: master's own m7-retry41mfix demoted the same typed form for bound-over
 | st05 `Stg_init_actor_companion` | 1,152 | functional (question 5) | the +0xC word copy spans four live byte fields of two records, and cast word stores (D14/D16) remain. Not measured |
 | st1b `func_80108EDC` | 332 | functional (layout not established) | a halfword read from the byte region at f4E0; the kind is not established. Not measured |
 | st00 `func_8010F9F4` | 660 | excluded `branch-changed` | swfix (`d90e3f5fa`) |
-| st00 `func_80114170` | 512 | excluded `branch-changed` | lane3 changes `src/ovl/st00/text_80111718.c` |
+| st00 `func_80114170` | 512 | excluded `branch-changed` | lane3 changes `src/ovl/st00/ruin_objects.c` |
 | st05 `func_8010B438` | 388 | excluded `branch-changed` | swfix |
 | st0a `func_80111680` | 264 | excluded `branch-changed` | swfix |
 | st0b `func_8010B118`, `func_8011602C` | 368, 264 | excluded `branch-changed` | swfix |

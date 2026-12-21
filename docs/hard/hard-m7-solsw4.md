@@ -55,7 +55,7 @@ history review and overlapping builds (st09 about 4 minutes; st06 about 8 minute
 | `main/model_tables` | `func_8002DD1C` | 0 / 0; 76/76 B | untried | Refused two-local copy device (11-02); no new form. `hard-m7-retry11b.md` |
 | `st09/text_80115014` | `func_8011661C` | 0 / 0; 168/168 B | untried | Only one distinct heading field; two reads are still one field (11-02). `hard-m7-retry2a.md` |
 | `st09/text_80115014` | `func_80116104` | 0 / 0; 220/220 B | reverted | Match via a one-field +0xCC view (+0x108 is off the base): D7, review r1. `hard-m7-retry2a.md` |
-| `st00/text_8010A9C8` | `func_80110070` | 0 / 0; 244/244 B | untried | Self-store/address device; independent-store ruling does not permit self-stores. `hard-m7-retry7b.md` |
+| `st00/scene_actors` | `func_80110070` | 0 / 0; 244/244 B | untried | Self-store/address device; independent-store ruling does not permit self-stores. `hard-m7-retry7b.md` |
 | `st09/text_80115014` | `func_801161E0` | 0 / 0; 268/268 B | untried | Only one distinct +0xCC-view field; repeated flag accesses do not satisfy D7. `hard-m7-retry2a.md` |
 | `st05/text_80110214` | `func_80110214` | 0 / 0; 304/304 B | untried | Cancelling pointer increments; direct countdown form already logged. `hard-m7-retry4a.md` |
 | `st05/text_8010C8A0` | `func_8010CE38` | 0 / 0; 396/396 B | untried | One-field tail pointer across calls; typed pass would need a foreign callee change. `hard-m7-retry4a.md` |
@@ -69,7 +69,7 @@ history review and overlapping builds (st09 about 4 minutes; st06 about 8 minute
 | `main/request_screen_fx` | `func_80063BC8` | 5 / 125; 100/104 B | untried | Independent absolute active-byte store; old exact negative array subscript is UB. `hard-m7-retry11b.md` |
 | `st0b/text_80116A88` | `func_80117B14` | 7 / 255; 316/316 B | miss | New explicit-coordinate-load form regressed; baseline kept. `hard-m7-retry7b.md` |
 | `main/model_tables` | `func_8002D464` | 8 / 245; 84/84 B | untried | Never-false branch device; array/scalar declaration change would violate the shared object contract. `hard-m7-retry11b.md` |
-| `st00/text_8010A9C8` | `func_8011085C` | 13 / 260; 836/836 B | untried | Two position-pointer calculations and register order; old declaration/store/call variants exhausted. `hard-m7-retry7b.md` |
+| `st00/scene_actors` | `func_8011085C` | 13 / 260; 836/836 B | untried | Two position-pointer calculations and register order; old declaration/store/call variants exhausted. `hard-m7-retry7b.md` |
 | `st03/text_8010CD68` | `func_8010D400` | 16 / 494; 176/192 B | untried | Same overlapping-entry contract, including entry at +4; no split attempted. `hard-m7-retry7c.md` |
 | `st11/text_801041A4` | `func_80106D00` | 16 / 1045; 276/260 B | untried | Reset loop and copy/call setup; named-byte, memset and zero-image probes already logged. `hard-m7-retry7b.md` |
 | `main/model_tables` | `func_8002FA38` | 16 / 435; 440/444 B | untried | Save order/dead alias local; no original-slot argument for a register alias. `hard-m7-retry11b.md` |
@@ -79,11 +79,11 @@ history review and overlapping builds (st09 about 4 minutes; st06 about 8 minute
 | `st11/text_801041A4` | `func_80106558` | 27 / 2745; 352/316 B | untried | Flag-word initialization and call scheduling; broad/named clears already logged. `hard-m7-retry7b.md` |
 | `main/start_menu` | `func_80060618` | 29 / 358; 1256/1256 B | untried | Register swap and old do/while device; no new permitted form identified. `hard-m7-retry11b.md` |
 | `main/request_screen_fx` | `func_80063C30` | 31 / 823; 704/704 B | untried | Active-byte absolute load/base sharing; old negative subscript remains UB. `hard-m7-retry11b.md` |
-| `st00/text_8010A9C8` | `func_8010D9A8` | 35 / 2764; 316/312 B | miss | New immutable counter pointers tie; baseline kept. `hard-m7-retry7b.md` |
-| `st00/text_8010A9C8` | `func_8010E6E0` | 35 / 2489; 316/312 B | untried | Twin of the new immutable-counter miss; no matching form to port. `hard-m7-retry7b.md` |
+| `st00/scene_actors` | `func_8010D9A8` | 35 / 2764; 316/312 B | miss | New immutable counter pointers tie; baseline kept. `hard-m7-retry7b.md` |
+| `st00/scene_actors` | `func_8010E6E0` | 35 / 2489; 316/312 B | untried | Twin of the new immutable-counter miss; no matching form to port. `hard-m7-retry7b.md` |
 | `st03/text` | `func_80100BF8` | 37 / 1132; 728/724 B | untried | Register/base reload and delay slots; extra argument to no-argument callee expressly refused 11-02. `hard-m7-stagesingle1.md` |
 | `st05/text_8010C8A0` | `func_8010E73C` | 38 / 704; 540/552 B | untried | One-use wait-table address survives opaque rand calls; explicitly refused 11-03. `hard-m7-retry4a.md` |
-| `st00/text_8010A9C8` | `func_8010C6B8` | 40 / 3943; 356/360 B | untried | Old closest form also uses volatile cursor; no no-call-pointer-only match is established. `hard-m7-retry7b.md` |
+| `st00/scene_actors` | `func_8010C6B8` | 40 / 3943; 356/360 B | untried | Old closest form also uses volatile cursor; no no-call-pointer-only match is established. `hard-m7-retry7b.md` |
 | `main/model_tables` | `func_8002D320` | 44 / 2025; 232/228 B | untried | Record address order/inlined-helper frame; prior register probes exhausted. `hard-m7-retry11b.md` |
 | `main/start_menu` | `func_8006227C` | 53 / 4005; 248/236 B | untried | Loop/divide constant scheduling; goto retry already tried. `hard-m7-retry11b.md` |
 | `main/start_menu` | `func_80062118` | 59 / 1295; 340/356 B | untried | Packet schedule/register assignment; no new ruling angle. `hard-m7-retry11b.md` |

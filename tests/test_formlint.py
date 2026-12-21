@@ -740,18 +740,18 @@ def needs_real(unit):
 
 
 @needs_pipeline
-@needs_real("text_80102C9C")
+@needs_real("charging_actors")
 def test_real_func_80104E64_s16_h_widens(tmp_path, capsys):
-    rc, out, _ = run(real_root(tmp_path, "text_80102C9C"), capsys, "func_80104E64")
+    rc, out, _ = run(real_root(tmp_path, "charging_actors"), capsys, "func_80104E64")
     if "baseline" in out:
         pytest.skip("the expected object has moved on from the d48e5653 source: " + out.strip().splitlines()[0])
     assert rc == 1 and "PLAIN MATCHES" in out and "local `h`: s16 -> s32" in out        # r1a item 2
 
 
 @needs_pipeline
-@needs_real("text_801053B8")
+@needs_real("leaping_actors")
 def test_real_func_80106218_nx_widening_breaks(tmp_path, capsys):
-    rc, out, _ = run(real_root(tmp_path, "text_801053B8"), capsys, "func_80106218")
+    rc, out, _ = run(real_root(tmp_path, "leaping_actors"), capsys, "func_80106218")
     if "baseline" in out:
         pytest.skip("the expected object has moved on from the d48e5653 source: " + out.strip().splitlines()[0])
     assert rc == 1 and "NEEDED" in out and "local `nx`: s16 -> s32" in out and "8 differing lines" in out

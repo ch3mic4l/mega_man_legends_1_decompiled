@@ -8,9 +8,9 @@ Expected sizes come from the brief. Source-only diffs: [variants](hard-m7-opuspa
 
 | Row | Unit / function | Linked lines before -> best | Expected bytes | Concurrent client + local wall minutes (includes queue) | Result | Source evidence |
 |---|---|---|---|---|---|---|
-| F126 | src/ovl/st00/text_8010A9C8.c:`Stg_step_sprite_sequences` | 35 -> 8 | 312 | 19.65 | stopped; no exact match; final farm queue limit; stopped | variants section F126; baseline `.team/m7-opuspass4-r1-baseline-F126-base.txt` |
-| F127 | src/ovl/st00/text_8010A9C8.c:`Stg_step_sprite_sequences_alt` | 35 -> 8 | 312 | 17.86 | stopped; no exact match; final farm queue limit; stopped | variants section F127; baseline `.team/m7-opuspass4-r1-baseline-F127-base.txt` |
-| F125 | src/ovl/st00/text_8010A9C8.c:`Stg_step_sequences_ab` | 40 -> 12 | 360 | 17.52 | stopped; no exact match; final farm queue limit; stopped | variants section F125; baseline `.team/m7-opuspass4-r1-baseline-F125-base.txt` |
+| F126 | src/ovl/st00/scene_actors.c:`Stg_step_sprite_sequences` | 35 -> 8 | 312 | 19.65 | stopped; no exact match; final farm queue limit; stopped | variants section F126; baseline `.team/m7-opuspass4-r1-baseline-F126-base.txt` |
+| F127 | src/ovl/st00/scene_actors.c:`Stg_step_sprite_sequences_alt` | 35 -> 8 | 312 | 17.86 | stopped; no exact match; final farm queue limit; stopped | variants section F127; baseline `.team/m7-opuspass4-r1-baseline-F127-base.txt` |
+| F125 | src/ovl/st00/scene_actors.c:`Stg_step_sequences_ab` | 40 -> 12 | 360 | 17.52 | stopped; no exact match; final farm queue limit; stopped | variants section F125; baseline `.team/m7-opuspass4-r1-baseline-F125-base.txt` |
 | F136 | src/ovl/st02/text.c:`Stg_step_sequences_ab` | 46 -> 12 | 360 | 16.72 | stopped; no exact match; final farm queue limit; stopped | variants section F136; baseline `.team/m7-opuspass4-r1-baseline-F136-base.txt` |
 | F137 | src/ovl/st02/text.c:`Stg_step_sequences_cd` | 46 -> 12 | 360 | 6.03 | stopped; no exact match; final farm queue limit; stopped | variants section F137; baseline `.team/m7-opuspass4-r1-baseline-F137-base.txt` |
 | F088 | src/main/collide_moji_hud.c:`Moji_cmd_CE_name_entry` | 49 -> 28 | 1316 | 19.44 | stopped; no exact match; final farm queue limit; stopped | variants section F088; baseline `.team/m7-opuspass4-r1-baseline-F088-base.txt` |

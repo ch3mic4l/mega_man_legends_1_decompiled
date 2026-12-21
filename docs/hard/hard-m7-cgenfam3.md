@@ -144,7 +144,7 @@ unwritten arg-slot reads (UB, `docs/hard/hard-m7-stagerule1.md` F428), so no hon
 
 | Function | Unit | Bytes | Linked stock | Disposition |
 |---|---|---|---|---|
-| `func_80111810` | st00/text_80111718 | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
+| `func_80111810` | st00/ruin_objects | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
 | `func_801179AC` | st09/text_801178B4 | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
 | `func_8010918C` | st0e/text_80109094 | 1216 | 82 lines / score 3090 | FUNCTIONAL (1216 section) |
 | `func_80105088` | st13/text_80104F90 | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |

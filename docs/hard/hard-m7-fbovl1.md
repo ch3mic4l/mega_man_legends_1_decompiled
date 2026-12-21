@@ -13,7 +13,7 @@ arithmetic, no index past an inner bound. Lever L1 (flat `u32 [48]` with `k * 16
 | Commit | What | Evidence |
 |---|---|---|
 | `2534f850cc` | the retype, `St00_init_palette_anim` re-indexed (`T[k][0]`, `T[k][1]`) | `make check` byte-identical, `St00_init_palette_anim` linked MATCH: MJS 261208-045156-e7d557 (also 261208-043916-db4883) |
-| `5b2336138a` | the promotion | `make check` byte-identical, linked `tools/diff.py St00_palette_anim_step --unit st00/text_80118B1C` MATCH: MJS 261208-045218-d238c6 |
+| `5b2336138a` | the promotion | `make check` byte-identical, linked `tools/diff.py St00_palette_anim_step --unit st00/sprite_palette_anim` MATCH: MJS 261208-045218-d238c6 |
 | `bb440aa88d` | naming pass (comment, locals) | `make check` byte-identical, linked MATCH: MJS 261208-052050-b0ad9d |
 
 The one local `i` holds the palette index first and then counts both inner loops; the original keeps all three in one register.

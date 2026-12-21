@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag masks and thresholds derived by hand from the asm. */
-/* Equivalence test of the MATCHING `Stg_actor_wait_or_wake(rec)` of the st00 overlay (src/ovl/st00/text_801010C4.c) and of its masked-hash copy `Stg_actor_wait_or_wake(rec)` of st09 (src/ovl/st09/text.c)
+/* Equivalence test of the MATCHING `Stg_actor_wait_or_wake(rec)` of the st00 overlay (src/ovl/st00/scene_cues.c) and of its masked-hash copy `Stg_actor_wait_or_wake(rec)` of st09 (src/ovl/st09/text.c)
  * (the C symbols of the PC build are st00__Stg_actor_wait_or_wake and st09__Stg_actor_wait_or_wake): entry 0 of the +0x328 actor's f09 table, the wait that wakes on a trigger. It drives the
  * halfword clear of +0xA (the state byte and f0B), which both tested bodies still write as one cast halfword store to +0xA (a u16 cast over the two byte fields: a D16 site
  * tagged PS1-layout), and checks both bytes; the same checks cover the proposed STG_SET_BYTE_PAIR conversion (m7-stgapply16 r1's saved trial patch).

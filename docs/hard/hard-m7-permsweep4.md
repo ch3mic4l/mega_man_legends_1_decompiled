@@ -8,10 +8,10 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 
 | ID | Unit and function | Bytes | MJS job | Best score | Result |
 |---|---|---:|---|---:|---|
-| F126 | `st00/text_8010A9C8:Stg_step_sprite_sequences` | 312 | 261203-111705-cfc25a | 1602 | remains FUNCTIONAL |
-| F127 | `st00/text_8010A9C8:Stg_step_sprite_sequences_alt` | 312 | 261203-111930-d2e55d | 1597 | remains FUNCTIONAL |
+| F126 | `st00/scene_actors:Stg_step_sprite_sequences` | 312 | 261203-111705-cfc25a | 1602 | remains FUNCTIONAL |
+| F127 | `st00/scene_actors:Stg_step_sprite_sequences_alt` | 312 | 261203-111930-d2e55d | 1597 | remains FUNCTIONAL |
 | F006 | `main/game_states:Screen_curtain_draw` | 324 | 261203-122205-1f42f8 | 2425 | remains FUNCTIONAL |
-| F125 | `st00/text_8010A9C8:Stg_step_sequences_ab` | 360 | 261203-122213-aad121 | 1950 | remains FUNCTIONAL |
+| F125 | `st00/scene_actors:Stg_step_sequences_ab` | 360 | 261203-122213-aad121 | 1950 | remains FUNCTIONAL |
 | F134 | `st02/text:Stg_scene_phase_step` | 360 | 261203-122423-65503f | 300 | remains FUNCTIONAL |
 | F136 | `st02/text:Stg_step_sequences_ab` | 360 | 261203-122626-ff8cca | 1950 | remains FUNCTIONAL |
 | F137 | `st02/text:Stg_step_sequences_cd` | 360 | unavailable | unavailable | remains FUNCTIONAL; prep failed, no search |
@@ -33,7 +33,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F215 | `st17/text_8010C36C:St17_draw_sphere_quads` | 496 | 261203-155002-8a93c5 | 1832 | remains FUNCTIONAL |
 | F094 | `main/collide_moji_hud:Hud_draw_weapon_gauge` | 520 | 261203-155151-81a2a9 | 800 | remains FUNCTIONAL |
 | F234 | `st1a/text_80127AE4:Stg_place_owner_orbit_sprite` | 536 | 261203-132052-e79861 | 2636 | remains FUNCTIONAL |
-| F133 | `st00/text_80118B1C:St00_palette_anim_step` | 540 | 261203-132103-72aa26 | 296 | remains FUNCTIONAL |
+| F133 | `st00/sprite_palette_anim:St00_palette_anim_step` | 540 | 261203-132103-72aa26 | 296 | remains FUNCTIONAL |
 | F095 | `main/start_menu:Start_bar_draw` | 548 | 261203-155206-a11e9c | 210 | remains FUNCTIONAL |
 | F120 | `main/fog_chase:Actor_pools_update_distances` | 552 | 261203-155418-dcab18 | 2520 | remains FUNCTIONAL |
 | F091 | `main/collide_moji_hud:Moji_build_window_prims` | 556 | 261203-160038-b70513 | 2471 | remains FUNCTIONAL |
@@ -78,7 +78,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F082 | `main/collide_moji_hud:Map_trigger_lookup` | 1140 | 261203-162737-ab2c3f | 620 | remains FUNCTIONAL |
 | F051 | `main/world_draw:Mesh_draw_textured` | 1152 | 261203-162750-103fc2 | 23987 | remains FUNCTIONAL |
 | F104 | `main/model_tables:Effect_draw_queued_sprites` | 1172 | 261203-163010-aaef80 | 27433 | remains FUNCTIONAL |
-| F129 | `st00/text_80111718:Stg_watch_update` | 1216 | 261203-163244-9dff99 | 2609 | remains FUNCTIONAL |
+| F129 | `st00/ruin_objects:Stg_watch_update` | 1216 | 261203-163244-9dff99 | 2609 | remains FUNCTIONAL |
 | F172 | `st09/text_801178B4:Stg_watch_update` | 1216 | 261203-163439-4ca60b | 2234 | remains FUNCTIONAL |
 | F191 | `st0e/text_80109094:Stg_watch_update` | 1216 | 261203-163450-c987a5 | 1895 | remains FUNCTIONAL |
 | F206 | `st14/text_801011D4:Stg_watch_update` | 1216 | 261203-163647-25db01 | 2234 | remains FUNCTIONAL |

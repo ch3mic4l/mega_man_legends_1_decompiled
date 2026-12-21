@@ -18,7 +18,7 @@ Task m7-incview1 r1 (lane decomp, BASE `1d05185fa`, the merge of master). The po
 | st02 | `func_80105AB8` | 368 | FUNCTIONAL | Matrix padding. Four `PS1_SET_HALF_PAIR` stores over the named members (m[0][0]..m[2][1]) plus `matrix.m[2][2] = 0x1000;` leave the pad unwritten: 6 lines, 372 vs 368 B. The original's fifth word store covers m[2][2] and the pad. The unused frame locals (D5) also remain. |
 | st17 | `func_8010F600` | 292 | FUNCTIONAL | It has the same five-word identity-matrix store over the pad as st02 (`text_8010C36C.c`), and the same named-member form leaves the pad unwritten. Not measured separately (time box). |
 | shl_09 | `func_800D8F50` | 732 | FUNCTIONAL, **not attempted** (time box) | The matrix store at +0x8C covers its padding (census, `docs/hard/hard-m7-macretry1.md:47`). The named-member form that leaves the padding unwritten was not tried in m7-incview1 (time box) or in its fix round (the fix brief records it as not attempted). No figure. |
-| st00 | `func_80112F70` | 160 | excluded: branch-changed | `src/ovl/st00/text_80111718.c` changed by lane3 (81d4e18dc) |
+| st00 | `func_80112F70` | 160 | excluded: branch-changed | `src/ovl/st00/ruin_objects.c` changed by lane3 (81d4e18dc) |
 | st00 | `func_801164A8` | 432 | excluded: branch-changed | the same file and branch |
 | st05 | `func_8010BBFC` | 272 | excluded: branch-changed | `src/ovl/st05/text_8010AECC.c` changed by swfix (43b1c422c) |
 | st05 | `func_8011ADB4` | 492 | excluded: branch-changed | `src/ovl/st05/text_8011A194.c` changed by swfix (d90e3f5fa, ee9c7102a) |

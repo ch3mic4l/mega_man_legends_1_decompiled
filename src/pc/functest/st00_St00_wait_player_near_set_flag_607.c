@@ -1,4 +1,4 @@
-/* Equivalence test of `St00_wait_player_near_set_flag_607` of the st00 overlay (src/ovl/st00/text_80111718.c, MATCHING since m7-swfix13; the C symbol of the PC build is
+/* Equivalence test of `St00_wait_player_near_set_flag_607` of the st00 overlay (src/ovl/st00/ruin_objects.c, MATCHING since m7-swfix13; the C symbol of the PC build is
  * st00__St00_wait_player_near_set_flag_607): a stage-object state handler that fires when the player stands in a box around the record's point. The expectation comes from the original asm, read
  * instruction by instruction (St00_wait_player_near_set_flag_607.s of the matching build's split):
  *

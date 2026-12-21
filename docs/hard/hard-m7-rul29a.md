@@ -59,4 +59,4 @@ bytes; formlint treats its three fields as lvalues. Tests: `tests/test_ps1_macro
 
 Pre-existing, not from this range: `tests/test_formlint.py::test_real_func_80104E64_s16_h_widens` and
 `::test_real_func_80106218_nx_widening_breaks` fail at the base too. Their d48e5653 source names
-`asm/us/ovl/st00/nonmatchings/text_80102C9C/func_801050E8.s`, which today's split does not write.
+`asm/us/ovl/st00/nonmatchings/charging_actors/func_801050E8.s`, which today's split does not write.
