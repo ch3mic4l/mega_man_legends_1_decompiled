@@ -1301,9 +1301,9 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/st18/text.c:167 | `func_80100298` | `*(u32 *)&r->pos.x` |
-| src/ovl/st18/text.c:169 | `func_80100298` | `*(u32 *)&r->pos.z` |
-| src/ovl/st18/text.c:1133 | `func_80101C08` | `*(u16 *)&((StgRec *)obj)->f0C` |
+| src/ovl/st18/takeoff.c:167 | `func_80100298` | `*(u32 *)&r->pos.x` |
+| src/ovl/st18/takeoff.c:169 | `func_80100298` | `*(u32 *)&r->pos.z` |
+| src/ovl/st18/takeoff.c:1133 | `func_80101C08` | `*(u16 *)&((StgRec *)obj)->f0C` |
 
 ## st19
 

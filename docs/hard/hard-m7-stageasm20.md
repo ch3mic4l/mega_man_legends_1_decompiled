@@ -9,9 +9,9 @@ the expected symbol size. The ones that did not match are FUNCTIONAL (`#ifdef NO
 
 | Function (unit) | State | Figure | What differs |
 |---|---|---|---|
-| `func_80100AE8` (st18/text) | FUNCTIONAL + functest | 140 B, 2 lines (score 20) | the init handler's two stores swap places |
+| `func_80100AE8` (st18/takeoff) | FUNCTIONAL + functest | 140 B, 2 lines (score 20) | the init handler's two stores swap places |
 | `func_80100A7C` (st16/text) | FUNCTIONAL + functest | 168 B, 17 lines (score 125) | the record-pair close handler: the pointers loaded from f24/f28/f2C take `a0`/`v1` where the asm uses `a1`/`v0`/`v1`, and the `-3` mask register differs |
-| `func_80101CE8` (st18/text) | MATCHING | 172 B, 0 lines | the unused `sp20` slot is the frame slot of the st1e/st17/st02 siblings |
+| `func_80101CE8` (st18/takeoff) | MATCHING | 172 B, 0 lines | the unused `sp20` slot is the frame slot of the st1e/st17/st02 siblings |
 | `func_80100ED0` (st07/text) | FUNCTIONAL + functest | 180 B vs 188 B, 24 lines (score 2200) | the title-record mask run: the asm addresses the five records with `lui` + `lbu`/`sb` offsets; the C hoists the record addresses into `a1`/`a2` (8 B longer in the asm) |
 | `func_80101810` (st07/text) | FUNCTIONAL + functest | 180 B vs 188 B, 25 lines (score 2210) | the twin of `func_80100ED0` (callee `func_80101678`), same difference |
 | `func_801003D8` (st16/text) | MATCHING | 76 B, 0 lines | the masked byte in a local (`cleared`); the value is reused for the second store, as in the asm |

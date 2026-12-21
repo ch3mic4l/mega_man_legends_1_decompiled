@@ -41,8 +41,8 @@ No r1 hit was a false positive: every one of the 248 sites and every one of the 
 | st16 | func_801012A0 | st16/flight_actors_fx.c:188 | 1 | no | a03f7028f |
 | st16 | func_80101B88 | st16/flight_actors_fx.c:478 | 1 | no | a03f7028f |
 | st16 | func_80101D24 | st16/flight_actors_fx.c:549 | 1 | no | a03f7028f |
-| st18 | func_80100AE8 | st18/text.c:430 | 1 | yes | 6e2a9fc2e |
-| st18 | func_801019CC | st18/text.c:902 | 1 | no | 6e2a9fc2e |
+| st18 | func_80100AE8 | st18/takeoff.c:430 | 1 | yes | 6e2a9fc2e |
+| st18 | func_801019CC | st18/takeoff.c:902 | 1 | no | 6e2a9fc2e |
 | st1e | func_80101AF0 | st1e/text.c:1073 | 1 | no | 548089235 |
 | st1e | func_80101CB8 | st1e/text.c:1133 | 1 | no | 548089235 |
 | st1e | func_80101350 | st1e/text.c:833 | 1 | no | 548089235 |
@@ -52,7 +52,7 @@ No r1 hit was a false positive: every one of the 248 sites and every one of the 
 | st1e | func_801016EC | st1e/text.c:942 | 1 | no | 548089235 |
 | st1e | func_80101798 | st1e/text.c:961 | 1 | no | 548089235 |
 | st15 | func_80100FF0 | st15/epilogue.c:637 | 1 | no | b059201b2 |
-| st18 | func_80101644 | st18/text.c:808 | 1 | no | b059201b2 |
+| st18 | func_80101644 | st18/takeoff.c:808 | 1 | no | b059201b2 |
 | st1e | func_8010227C | st1e/text.c:1318 | 1 | no | b059201b2 |
 | st1e | func_80102A88 | st1e/text.c:1578 | 1 | no | b059201b2 |
 | st07 | func_801026F8 | st07/text.c:1456 | 1 | no | 2188cf812 |

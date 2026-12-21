@@ -34,10 +34,10 @@ the device is what the swarm's version needed to match.
 | `func_8010CB98` | st14/boss_and_lake_group | g->f6 & 0xF taken after the f44 store: 15 lines differ, 540 vs 536 B (inline per test: 18 lines) | the f6 & 0xF read held in a local before the f44 store |
 | `func_801022DC` | st1a/text | flat `D_8012F710[arg1 * 7 + (rand() & 7)]` (either operand order): 6-7 lines differ, 344 vs 348 B (base address formed before the index add) | the out-of-bounds 2-D index `[arg1][rand() & 7]` (column 7 reads the next row) |
 | `func_80100D84` | st1e/text | unused `StgPos pos` and its three stores removed: 10 lines differ, 204 vs 220 B | D5 write-only frame-pad local `StgPos pos` |
-| `func_80101CE8` | st18/text | `s32 sp10[4]` (the callee's real Word4): 6 lines differ, frame 0x28 vs 0x30 | D5 two padding words `sp10[6]` to size the frame |
+| `func_80101CE8` | st18/takeoff | `s32 sp10[4]` (the callee's real Word4): 6 lines differ, frame 0x28 vs 0x30 | D5 two padding words `sp10[6]` to size the frame |
 | `func_8010160C` | st1a/text | `&= ~2` literals: 5 lines differ (andi 0xFD instead of -3 in a register) | D4 constant `mask = ~2` parked in a local |
 | `func_8010441C` | st1a/text_80103CB8 | `&= ~2` literals: 7 lines differ (andi 0xFD instead of -3 in a register) | D4 constant `mask = ~2` parked in a local |
-| `func_80100AE8` | st18/text | `0x4210` literal in the loop store: 4 lines differ | D4 constant `bright = 0x4210` in a local |
+| `func_80100AE8` | st18/takeoff | `0x4210` literal in the loop store: 4 lines differ | D4 constant `bright = 0x4210` in a local |
 | `func_80125628` | st1a/text_80124060 | `else if (sub == 1 || sub == 2)` one body: 9 lines differ, 532 vs 536 B | identical arms for sub 1 and 2 kept apart to stop range folding |
 | `func_801226E4` | st1a/text_8011C870 | one `if (t < 0x3C)` with an inner `if (t < 0xA)` and a common position tail: 15 lines differ, 824 vs 832 B | the position-update tail written in both arms to keep `t` out of a saved register |
 | `func_8012A118` | st1a/text_80127AE4 | `if (t >= 7 || t < 4)` one body, no goto: 7 lines differ, 340 vs 344 B; with the table/f03 reads also moved to their uses: 28 lines, 336 vs 344 B | D8 goto into the second range test to stop folding; early reads of e46 and f03 held across the matrix init |

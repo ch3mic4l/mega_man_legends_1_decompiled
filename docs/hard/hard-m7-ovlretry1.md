@@ -453,7 +453,7 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st17/point_actors_shots.c` | 1 | 2 | 0 | 1 | 7 | 0 | 0 | 0 | 0 |
 | `src/ovl/st17/air_battle_timeline.c` | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 3 |
 | `src/ovl/st17/timeline_and_tint_scenes.c` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
-| `src/ovl/st18/text.c` | 4 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 1 |
+| `src/ovl/st18/takeoff.c` | 4 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 1 |
 | `src/ovl/st19/text.c` | 4 | 0 | 0 | 1 | 2 | 0 | 0 | 0 | 0 |
 | `src/ovl/st19/text_80107898.c` | 0 | 2 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
 | `src/ovl/st19/text_8010B7F4.c` | 4 | 12 | 0 | 10 | 11 | 0 | 0 | 0 | 0 |
@@ -703,7 +703,7 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st17/point_actors_shots.c`: 1759:16 st, 1800:12 st, 2453:18 st, 2455:18 st, 2459:14 st, 2470:32 r-s, 2534:97 r-s, 2621:10 st, 3368:41 c-s, 3994:18 r-u, 3995:10 st
 - `src/ovl/st17/air_battle_timeline.c`: 154:21 st, 521:21 st, 593:16 st, 643:20 st, 772:50 st, 789:50 st, 806:46 st, 949:52 A-st:STG_SET_BYTE_QUAD, 1593:58 A-st:STG_SET_BYTE_QUAD, 2172:58 A-st:STG_SET_BYTE_QUAD
 - `src/ovl/st17/timeline_and_tint_scenes.c`: 734:52 A-st:STG_SET_BYTE_QUAD
-- `src/ovl/st18/text.c`: 492:26 A-st:STG_SET_BYTE_PAIR, 760:31 r-u, 761:18 st, 766:27 r-u, 767:18 st, 772:44 r-u, 1095:45 r-u
+- `src/ovl/st18/takeoff.c`: 492:26 A-st:STG_SET_BYTE_PAIR, 760:31 r-u, 761:18 st, 766:27 r-u, 767:18 st, 772:44 r-u, 1095:45 r-u
 - `src/ovl/st19/text.c`: 528:29 r-u, 591:28 r-u, 806:16 r-u, 1019:18 r-u, 1821:20 c-s, 1831:8 st, 2770:16 st
 - `src/ovl/st19/text_80107898.c`: 1192:16 st, 1194:16 st, 1198:12 st, 1209:30 r-s, 1276:32 r-s, 1364:8 st
 - `src/ovl/st19/text_8010B7F4.c`: 1083:16 st, 1094:16 st, 1100:24 c-s, 1102:16 st, 1105:16 st, 1105:33 r-s, 1109:24 c-s, 1110:16 st, 1110:33 r-s, 1219:16 st, 1224:24 c-s, 1226:16 st, 1229:16 st, 1229:33 r-s, 1233:24 c-s, 1234:16 st, 1234:33 r-s, 1318:16 st, 1323:24 c-s, 1324:16 st, 1324:33 r-s, 1604:60 r-s, 1607:53 r-u, 1611:35 c-s, 1612:44 r-u, 1676:39 c-s, 1677:65 r-s, 1823:28 c-s, 1938:65 r-s, 1941:53 r-u, 1945:35 c-s, 1946:44 r-u, 1992:24 c-s, 2063:43 r-s, 2186:43 r-s, 2189:39 r-s, 2194:39 r-s

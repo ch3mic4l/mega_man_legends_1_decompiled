@@ -58,7 +58,7 @@ Spawns an effect from three halfwords and returns it or 0 (now declared `StgFx *
 (`if (fx != 0) { ...; return fx; } return 0;`): 124 B against 120 B, 19 differing lines (score 775): the target does the stores `f3`, `f06`, `f20` through `$v0` after a
 `move v0,a1`, cc1 keeps `a0`. Farm: the score-0 form hoists the third halfword read into a local (a scheduling device).
 
-### func_80100AE8 (`src/ovl/st18/text.c`, 140 B)
+### func_80100AE8 (`src/ovl/st18/takeoff.c`, 140 B)
 State step: reset the animation, point `D_801078C4` / `D_801078C8` at two tables, 24 halfwords (stride 8 from +0x186) set to 0x4210, `f0E` (a halfword) cleared,
 `f08++`. The `for (i = 0x17; i >= 0; i--) *(u16 *)((u8 *)arg0 + 0x186 + i * 8) = 0x4210;` form is 2 differing lines (score 20): the target loads `0x4210` before
 `0x17`, cc1 the other way round. Farm: the score-0 form parks the constant in a local. (The unprototyped `void func_80100AE8();` declaration and its caller
