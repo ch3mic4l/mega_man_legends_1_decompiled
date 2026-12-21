@@ -1,0 +1,179 @@
+"""config/ovl_segment_names.yaml and how tools/gen_ovl_yaml.py applies it (no disc needed).
+
+The generator names an overlay's translation units `text` / `text_<vram>`; the table gives the descriptive names the committed
+splat yamls carry. The disc-bound proof that the generator reproduces the committed files is tests/test_gen_ovl_yaml.py; here the
+table is checked against the committed yamls (an independent source: the files the renames wrote), and its parser and the
+rendering are checked on synthetic input.
+"""
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import gen_ovl_yaml as gen  # noqa: E402
+
+UNITS = gen.load_units()
+IDS = [u["id"] for u in UNITS]
+
+
+def committed_names():
+    """{unit: {generated name: committed name}} read from the marked splat yamls: the first `c` row of the text segment is the
+    generator's `text`, each later one `text_<vram of its offset>` (plan_rodata), and each `.rodata` row carries its `c` row's name."""
+    found = {}
+    for uid in IDS:
+        text = gen.splat_yaml_path("us", uid).read_text()
+        if not text.startswith(gen.MARKER):
+            continue
+        for seg in yaml.safe_load(text)["segments"]:
+            if not isinstance(seg, dict) or seg["name"] != f"{uid}_text":
+                continue
+            base = seg["vram"] - seg["start"]
+            cs = [s for s in seg["subsegments"] if s[1] == "c"]
+            ro = [s for s in seg["subsegments"] if s[1] == ".rodata"]
+            assert not ro or [s[2] for s in ro] == [s[2] for s in cs], uid
+            for i, (off, _, name) in enumerate(cs):
+                generated = "text" if i == 0 else f"text_{base + off:08X}"
+                if name != generated:
+                    found.setdefault(uid, {})[generated] = name
+    return found
+
+
+def test_the_committed_table_is_the_names_of_the_committed_marked_yamls():
+    table = gen.load_segment_names(IDS)
+    assert table == committed_names()
+    assert sum(len(r) for r in table.values()) == 165
+
+
+def test_the_committed_table_is_in_canonical_form():
+    text = gen.SEGMENT_NAMES.read_text()
+    assert gen.dump_segment_names(gen.parse_segment_names(text, IDS), IDS) == text
+
+
+def test_the_oracle_refuses_a_corrupted_table():
+    # a name changed in the table (not in the yamls) disagrees with the committed yamls
+    table = gen.load_segment_names(IDS)
+    table["st00"]["text_801010C4"] = "something_else"
+    assert table != committed_names()
+    del table["st00"]["text_801010C4"]
+    assert table != committed_names()
+
+
+# ---- render
+
+def unit(uid="st01"):
+    return {"id": uid, "kind": "stage", "vram": "0x80100000", "size": 0x100, "sha1": "0" * 40}
+
+
+PLAN = {"rodata": 0x10, "files": [("text", 0x10, 0x40), ("text_80100080", 0x18, 0x80)]}
+
+
+def rows(text):
+    return [line.strip() for line in text.splitlines() if line.strip().startswith("- [")]
+
+
+def test_render_applies_a_name_to_the_rodata_and_the_c_row_and_keeps_the_default_without_one():
+    out = rows(gen.render(unit(), "us", 0x40, 0xC0, PLAN, {"text_80100080": "late_part"}))
+    assert "- [0x10, .rodata, text]" in out and "- [0x40, c, text]" in out
+    assert "- [0x18, .rodata, late_part]" in out and "- [0x80, c, late_part]" in out
+    assert not any("text_80100080" in r for r in out)
+    # no names: the generator's defaults, byte for byte what it wrote before the table
+    assert gen.render(unit(), "us", 0x40, 0xC0, PLAN, {}) == gen.render(unit(), "us", 0x40, 0xC0, PLAN)
+
+
+def test_render_applies_the_text_name_in_the_three_part_layout():
+    out = rows(gen.render(unit(), "us", 0x40, 0xC0, None, {"text": "title_screen"}))
+    assert "- [0x40, c, title_screen]" in out
+    assert "- [0x0, data, head]" in out and "- [0xc0, data, data]" in out
+
+
+def test_generated_names_of_a_plan_and_of_the_three_part_layout():
+    assert gen.generated_names(PLAN) == ["text", "text_80100080"]
+    assert gen.generated_names(None) == ["text"]
+
+
+def test_a_stale_row_is_refused_and_a_name_without_a_row_keeps_its_default():
+    table = {"st01": {"text_80100080": "late_part"}}
+    assert gen.segment_names(table, "st01", ["text", "text_80100080"]) == {"text_80100080": "late_part"}
+    assert gen.segment_names(table, "st02", ["text"]) == {}
+    with pytest.raises(gen.SegmentNamesError, match="stale row.*text_80100080"):
+        gen.segment_names(table, "st01", ["text", "text_80100090"])
+    with pytest.raises(gen.SegmentNamesError, match="stale"):
+        gen.segment_names({"st01": {"text": "title_screen"}}, "st01", ["text_80100080"])
+
+
+# ---- the parser: accepted YAML forms (YAML 1.1 as PyYAML reads it)
+
+@pytest.mark.parametrize("text", [
+    "st01:\n  text_80100080: late_part\n",                     # block mappings, plain scalars
+    "st01: {text_80100080: late_part}\n",                      # flow mapping in a block mapping
+    "{st01: {text_80100080: late_part}}\n",                    # flow mappings only
+    "'st01':\n  \"text_80100080\": 'late_part'\n",              # single- and double-quoted scalars
+    "# a comment\nst01:   # trailing\n  text_80100080: late_part  # trailing\n",   # comments
+    "---\nst01:\n  text_80100080: late_part\n...\n",          # explicit document start and end markers
+])
+def test_accepted_forms(text):
+    assert gen.parse_segment_names(text, ["st01"]) == {"st01": {"text_80100080": "late_part"}}
+
+
+def test_an_empty_flow_mapping_is_the_empty_table_and_dumps_back():
+    assert gen.parse_segment_names("{}\n", IDS) == {}
+    assert gen.dump_segment_names({}, IDS).endswith("\n{}\n")
+    assert gen.parse_segment_names(gen.dump_segment_names({}, IDS), IDS) == {}
+
+
+# ---- refused forms and states
+
+@pytest.mark.parametrize("text, msg", [
+    ("", "0 YAML documents"),                                                         # empty (half-written) file
+    ("# only a comment\n", "0 YAML documents"),
+    ("- st01\n", "document is a list"),                                               # block sequence at the top
+    ("st01: late_part\n", "non-empty mapping"),                                       # a unit that is not a mapping
+    ("st01: {}\n", "non-empty mapping"),                                              # an empty unit
+    ("st01:\n  text: a\nst01:\n  text_80100080: b\n", "duplicate key `st01`"),        # duplicate unit key
+    ("st01:\n  text: a\n  text: b\n", "duplicate key `text`"),                        # duplicate generated key
+    ("st01: &u\n  text: a\nst02: *u\n", "anchor"),                                    # anchor and alias
+    ("st01:\n  text: !!str late_part\n", "explicit tag"),                             # explicit tag
+    ("st01:\n  text: a\n---\nst02:\n  text: b\n", "2 YAML documents"),                # several documents
+    ("st01:\n  text: [a\n", "not valid YAML"),                                        # broken syntax
+    ("st01:\n  text: 0x10\n", "not a descriptive"),                                   # int scalar
+    ("st01:\n  text: yes\n", "not a descriptive"),                                    # bool scalar (YAML 1.1)
+    ("st01:\n  text: null\n", "not a descriptive"),                                   # null scalar
+    ("st01:\n  text: Late_Part\n", "not a descriptive"),                              # not lower case
+    ("st01:\n  text: text_80100080\n", "not a descriptive"),                          # a generated name as the name
+    ("st01:\n  text_8010008: a\n", "not a generated segment name"),                   # short vram
+    ("st01:\n  text_8010008a: a\n", "not a generated segment name"),                  # lower-case hex
+    ("st01:\n  game_80100080: a\n", "not a generated segment name"),
+    ("st01:\n  1: a\n", "not a generated segment name"),                              # int key
+    ("st99:\n  text: a\n", "not a unit of the overlay inventory"),                    # unknown unit
+    ("st01:\n  text: a\n  text_80100080: a\n", "names both"),                         # one name for two segments
+])
+def test_refused_forms(text, msg):
+    with pytest.raises(gen.SegmentNamesError, match=msg):
+        gen.parse_segment_names(text, ["st01", "st02"])
+
+
+def test_a_missing_or_unreadable_table_is_refused(tmp_path):
+    with pytest.raises(gen.SegmentNamesError, match="cannot be read"):
+        gen.load_segment_names(IDS, tmp_path / "nope.yaml")
+    bad = tmp_path / "bad.yaml"
+    bad.write_bytes(b"st01:\n  text: \xff\n")
+    with pytest.raises(gen.SegmentNamesError, match="cannot be read"):
+        gen.load_segment_names(IDS, bad)
+
+
+def test_dump_refuses_an_unknown_unit():
+    with pytest.raises(gen.SegmentNamesError, match="unknown unit"):
+        gen.dump_segment_names({"st99": {"text": "a"}}, IDS)
+
+
+def test_main_exits_2_on_a_refused_table_before_reading_the_disc(tmp_path, monkeypatch, capsys):
+    bad = tmp_path / "t.yaml"
+    bad.write_text("st00:\n  text: a\n  text: b\n")
+    monkeypatch.setattr(gen, "SEGMENT_NAMES", bad)
+    monkeypatch.setattr(gen, "ROOT", tmp_path)      # no extract/ here: the table must be refused first
+    monkeypatch.setattr(gen, "load_units", lambda version="us": UNITS)
+    assert gen.main(["--check"]) == 2
+    assert "duplicate key `text`" in capsys.readouterr().err

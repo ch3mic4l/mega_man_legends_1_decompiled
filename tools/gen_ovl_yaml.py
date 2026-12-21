@@ -39,10 +39,21 @@ The generated files start with a marker line. Once a unit is split further by ha
 named data), delete the marker; the generator and tests then leave that file alone, and the file is
 the source of truth for that unit.
 
+Descriptive segment names (docs/naming.md, "File names"). The generator names each translation unit `text` (the first) or
+`text_<vram>`; a unit whose C file was given a descriptive name keeps it through config/ovl_segment_names.yaml, a versioned
+table {unit id: {generated name: descriptive name}} that `render` applies to the `.rodata` and the `c` row of that unit (the
+layout, offsets and order stay the generator's). tools/rename.py writes the row when it renames a generated unit's file. A
+generated name with no row keeps its default. The table fails closed (`SegmentNamesError`, exit 2): an entry whose generated name
+the unit no longer has (stale), an unknown unit id, a name that is not a lower-case stem or that is itself a generated name, two
+entries giving one name, and any YAML form outside block/flow mappings of plain or quoted string scalars (duplicate keys, anchors,
+aliases, explicit tags, non-string scalars, several documents, an empty or missing file) are refused.
+
 Usage: gen_ovl_yaml.py [--version us] [--unit ID ...] [--check]
   --check   exit 1 if a generated (marked) file differs from what the generator would write
+Exit 0 done / equal, 1 stale (--check), 2 the segment-name table is refused.
 """
 import argparse
+import re
 import struct
 import sys
 from pathlib import Path
@@ -77,6 +88,122 @@ def symbols_path(version, uid):
 
 def load_units(version="us"):
     return yaml.safe_load((ROOT / "config" / f"overlays.{version}.yaml").read_text())["units"]
+
+
+SEGMENT_NAMES = ROOT / "config" / "ovl_segment_names.yaml"
+DEFAULT_NAME = re.compile(r"text(_[0-9A-F]{8})?")      # the names plan_rodata and render give a translation unit
+STEM = re.compile(r"[a-z][a-z0-9_]*")                 # a descriptive file stem (docs/naming.md, "File names")
+SEGMENT_NAMES_HEADER = """# Descriptive names of the translation units of the generated overlay splat configs (tools/gen_ovl_yaml.py docstring).
+# unit id -> {generated segment name (`text`, `text_<vram>`) -> descriptive name}; render() applies each to the unit's `.rodata`
+# and `c` rows. tools/rename.py writes a row when it renames a generated unit's file; keep the canonical form it writes.
+"""
+
+
+class SegmentNamesError(ValueError):
+    """The segment-name table cannot be used (gen_ovl_yaml.py exit 2)."""
+
+
+def _check_yaml_events(text, where):
+    """Refuse the YAML forms the table does not use: several documents, anchors, aliases, explicit tags."""
+    docs = 0
+    try:
+        for ev in yaml.parse(text, Loader=yaml.SafeLoader):
+            if isinstance(ev, yaml.DocumentStartEvent):
+                docs += 1
+            elif isinstance(ev, yaml.AliasEvent):
+                raise SegmentNamesError(f"{where}: an alias (*{ev.anchor}) is not allowed")
+            if getattr(ev, "anchor", None) is not None and not isinstance(ev, yaml.AliasEvent):
+                raise SegmentNamesError(f"{where}: an anchor (&{ev.anchor}) is not allowed")
+            if getattr(ev, "tag", None) is not None:
+                raise SegmentNamesError(f"{where}: an explicit tag ({ev.tag}) is not allowed")
+    except yaml.YAMLError as e:
+        raise SegmentNamesError(f"{where}: not valid YAML: {e}") from None
+    if docs != 1:
+        raise SegmentNamesError(f"{where}: {docs} YAML documents, expected exactly 1")
+
+
+class _UniqueKeyLoader(yaml.SafeLoader):
+    def construct_mapping(self, node, deep=False):
+        seen = set()
+        for k, _ in node.value:
+            key = self.construct_object(k, deep=deep)
+            if key in seen:
+                raise SegmentNamesError(f"duplicate key `{key}` (line {k.start_mark.line + 1})")
+            seen.add(key)
+        return super().construct_mapping(node, deep=deep)
+
+
+def parse_segment_names(text, unit_ids, where="config/ovl_segment_names.yaml"):
+    """{unit id: {generated name: descriptive name}} from the table's text, every rule of the docstring checked."""
+    _check_yaml_events(text, where)
+    try:
+        data = yaml.load(text, Loader=_UniqueKeyLoader)
+    except SegmentNamesError as e:
+        raise SegmentNamesError(f"{where}: {e}") from None
+    if not isinstance(data, dict):        # no rows is `{}`; an empty or comment-only file is refused above (0 documents)
+        raise SegmentNamesError(f"{where}: the document is a {type(data).__name__}, expected a mapping of unit ids")
+    table = {}
+    for uid, rows in data.items():
+        if not isinstance(uid, str) or uid not in unit_ids:
+            raise SegmentNamesError(f"{where}: `{uid}` is not a unit of the overlay inventory")
+        if not isinstance(rows, dict) or not rows:
+            raise SegmentNamesError(f"{where}: {uid}: expected a non-empty mapping of generated name -> descriptive name")
+        given = {}
+        for gen_name, name in rows.items():
+            if not isinstance(gen_name, str) or not DEFAULT_NAME.fullmatch(gen_name):
+                raise SegmentNamesError(f"{where}: {uid}: `{gen_name}` is not a generated segment name (text, text_<VRAM>)")
+            if not isinstance(name, str) or not STEM.fullmatch(name) or DEFAULT_NAME.fullmatch(name):
+                raise SegmentNamesError(f"{where}: {uid}: `{name}` (for {gen_name}) is not a descriptive lower-case file stem")
+            if name in given:
+                raise SegmentNamesError(f"{where}: {uid}: `{name}` names both {given[name]} and {gen_name}")
+            given[name] = gen_name
+        table[uid] = dict(rows)
+    return table
+
+
+def load_segment_names(unit_ids, path=None):
+    path = SEGMENT_NAMES if path is None else Path(path)
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        raise SegmentNamesError(f"{path}: cannot be read: {e}") from None
+    return parse_segment_names(text, unit_ids, where=str(path.relative_to(ROOT) if path.is_relative_to(ROOT) else path))
+
+
+def _gen_order(name):
+    return (0, "") if name == "text" else (1, name)
+
+
+def dump_segment_names(table, unit_ids):
+    """The canonical text of the table: units in inventory order, rows in segment order (`text`, then by vram)."""
+    out = [SEGMENT_NAMES_HEADER.rstrip("\n")]
+    for uid in unit_ids:
+        rows = table.get(uid)
+        if not rows:
+            continue
+        out.append(f"{uid}:")
+        out += [f"  {g}: {rows[g]}" for g in sorted(rows, key=_gen_order)]
+    if len(out) == 1:
+        out.append("{}")
+    unknown = sorted(set(table) - set(unit_ids))
+    if unknown:
+        raise SegmentNamesError(f"unknown unit id(s): {', '.join(unknown)}")
+    return "\n".join(out) + "\n"
+
+
+def segment_names(table, uid, generated):
+    """The unit's {generated name: descriptive name}; an entry for a name the generator no longer gives is refused (stale)."""
+    rows = table.get(uid, {})
+    stale = sorted(set(rows) - set(generated), key=_gen_order)
+    if stale:
+        raise SegmentNamesError(f"{uid}: stale row(s) in config/ovl_segment_names.yaml: the generator gives no segment "
+                                f"{', '.join(stale)} (it gives {', '.join(generated)})")
+    return dict(rows)
+
+
+def generated_names(plan):
+    """The default translation-unit names of a unit: plan_rodata's files, or the three-part layout's single `text`."""
+    return ["text"] if plan is None else [n for n, _, _ in plan["files"]]
 
 
 def stage_entries(main_exe, units):
@@ -360,9 +487,11 @@ def plan_rodata(unit, payload, start, end):
     return {"rodata": tables[0], "files": files}, "ok"
 
 
-def render(unit, version, start, end, plan=None):
-    """The splat yaml text for one unit. Written from a template (not yaml.dump) to keep hex. `plan` is plan_rodata's."""
+def render(unit, version, start, end, plan=None, names=None):
+    """The splat yaml text for one unit. Written from a template (not yaml.dump) to keep hex. `plan` is plan_rodata's, `names` the
+    unit's descriptive segment names (`segment_names`), applied to the `.rodata` and `c` rows."""
     uid, vram, size = unit["id"], int(unit["vram"], 16), unit["size"]
+    names = names or {}
     seg = """  - name: {name}
     type: code
     align: 4                # the default 16 would pad the file order (ld __romPos)
@@ -375,7 +504,7 @@ def render(unit, version, start, end, plan=None):
         layout = (f"Three top-level segments, one linker\n# section each, because the file order is data (id word + tables), code, then data:\n"
                   f"#   head  {vram:#010x}..{vram + start:#010x}   text  ..{vram + end:#010x}   data  ..{vram + size:#010x}")
         head = seg.format(name=f"{uid}_head", start=0, vram=vram, subs="      - [0x0, data, head]")
-        text = seg.format(name=f"{uid}_text", start=start, vram=vram + start, subs=f"      - [{start:#x}, c, text]")
+        text = seg.format(name=f"{uid}_text", start=start, vram=vram + start, subs=f"      - [{start:#x}, c, {names.get('text', 'text')}]")
         migrate = "False"
     else:
         ro, files = plan["rodata"], plan["files"]
@@ -383,7 +512,8 @@ def render(unit, version, start, end, plan=None):
                   f"# C files, then their code; {len(files)} translation unit{'s' if len(files) > 1 else ''}, docs/rodata.md \"Overlays\"), data:\n"
                   f"#   head  {vram:#010x}..{vram + ro:#010x}   text  ..{vram + end:#010x}   data  ..{vram + size:#010x}")
         head = seg.format(name=f"{uid}_head", start=0, vram=vram, subs="      - [0x0, data, head]") if ro else ""
-        subs = [f"      - [{r:#x}, .rodata, {n}]" for n, r, _ in files] + [f"      - [{c:#x}, c, {n}]" for n, _, c in files]
+        subs = ([f"      - [{r:#x}, .rodata, {names.get(n, n)}]" for n, r, _ in files]
+                + [f"      - [{c:#x}, c, {names.get(n, n)}]" for n, _, c in files])
         text = seg.format(name=f"{uid}_text", start=ro, vram=vram + ro, subs="\n".join(subs))
         migrate = "True"
     return f"""{MARKER}
@@ -436,18 +566,29 @@ def main(argv=None):
     args = ap.parse_args(argv)
     version = args.version
     units = load_units(version)
+    try:
+        table = load_segment_names([u["id"] for u in units])
+    except SegmentNamesError as e:
+        print(f"gen_ovl_yaml: error: {e}", file=sys.stderr)
+        return 2
     if args.unit:
         units = [u for u in units if u["id"] in args.unit]
     main_exe = (ROOT / "extract" / version / "disc" / "ROCK_NEO.EXE").read_bytes()
     entries = stage_entries(main_exe, units)
-    stale = []
+    stale, rendered = [], []
     for u in units:
         payload = (ROOT / "extract" / version / "ovl" / f"{u['id']}.bin").read_bytes()
         start, end = analyze(u, payload, entries.get(u["id"]))
         plan, why = plan_rodata(u, payload, start, end)
         if plan is None:
             print(f"{u['id']}: three-part layout ({why})", file=sys.stderr)
-        text = render(u, version, start, end, plan)
+        try:
+            names = segment_names(table, u["id"], generated_names(plan))
+        except SegmentNamesError as e:
+            print(f"gen_ovl_yaml: error: {e}", file=sys.stderr)
+            return 2                            # before any file is written
+        rendered.append((u, render(u, version, start, end, plan, names)))
+    for u, text in rendered:
         path = splat_yaml_path(version, u["id"])
         if path.exists() and not is_generated(path):
             continue
