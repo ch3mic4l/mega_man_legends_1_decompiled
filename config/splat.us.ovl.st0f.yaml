@@ -50,9 +50,9 @@ segments:
     vram: 0x80100004
     subsegments:
       - [0x4, .rodata, text]
-      - [0x18, .rodata, text_80103F60]
+      - [0x18, .rodata, talk_npcs]
       - [0x5c, c, text]
-      - [0x3f60, c, text_80103F60]
+      - [0x3f60, c, talk_npcs]
   - name: st0f_data
     type: code
     align: 4                # the default 16 would pad the file order (ld __romPos)

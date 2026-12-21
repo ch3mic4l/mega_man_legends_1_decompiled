@@ -212,7 +212,7 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 | st0e | func_80102104 | src/ovl/st0e/ruins_actors.c:498 | 1 | yes |
 | st0f | Stg_near_actor_init | src/ovl/st0f/text.c:644 | 1 | no |
 | st0f | func_80103C28 | src/ovl/st0f/text.c:2065 | 1 | no |
-| st0f | func_801043CC | src/ovl/st0f/text_80103F60.c:335 | 1 | no |
+| st0f | func_801043CC | src/ovl/st0f/talk_npcs.c:335 | 1 | no |
 | st10 | func_80101384 | src/ovl/st10/text.c:625 | 1 | no |
 | st10 | Stg_near_actor_init | src/ovl/st10/text.c:1212 | 1 | no |
 | st10 | func_80104D84 | src/ovl/st10/text.c:2588 | 1 | no |
