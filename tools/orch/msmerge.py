@@ -229,8 +229,11 @@ def press_changes(root, base, rev):
 
 def default_order(root, ours, theirs):
     def in_master(r):
-        return gitrec.known_ancestor(root, r, integration_branch(), "msmerge")
-    return "theirs" if in_master(theirs) and not in_master(ours) else "ours"
+        return gitrec.is_ancestor(root, r, integration_branch())
+    try:
+        return "theirs" if in_master(theirs) and not in_master(ours) else "ours"
+    except gitrec.GitRecordError as e:
+        raise MergeError(f"cannot choose the entry order ({e}): give --order") from e
 
 
 def main(argv=None, root=None):

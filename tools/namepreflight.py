@@ -1062,7 +1062,7 @@ class Evidence:
                           + (first[:10] if first else "none"))
         if not self.ancestor(rename_commit, parents[0]):
             return None, f"{s[:10]} does not come after the rename"
-        if not self.ancestor(land, parents[1]) or self.ancestor(land, parents[0]):
+        if not self.ancestor(land, parents[1]) or gitrec.is_ancestor(self.repo, land, parents[0]):     # raises: "no" accepts here
             return None, f"{s[:10]} does not bring the landing {land[:10]} in"
         p = branchclash.git(self.repo, "merge-tree", "--write-tree", "--name-only", "--no-messages", *parents,
                             check=False)
@@ -3090,7 +3090,7 @@ def main(argv=None, skipped_text=None):
         return 2
     try:
         return run(a)
-    except Error as e:
+    except (Error, gitrec.GitRecordError) as e:
         print(f"namepreflight: error: {e}")
         return 2
 

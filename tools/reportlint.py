@@ -2598,8 +2598,11 @@ def chronology(lines, tree, in_fence):
         if a == b:
             return None, None
         for x, y, r in ((a, b, "<"), (b, a, ">")):
-            if gitrec.known_ancestor(tree, x, y, "reportlint"):
-                return r, "ancestry"
+            try:
+                if gitrec.is_ancestor(tree, x, y):
+                    return r, "ancestry"
+            except gitrec.GitRecordError as e:          # no answer: never settled by the dates
+                return None, f"their order cannot be read ({e})"
         ta, tb = (git(tree, "log", "-1", "--format=%ct", c) for c in (a, b))
         if ta and tb and ta.isdigit() and tb.isdigit() and ta != tb:
             return ("<" if int(ta) < int(tb) else ">"), "commit date"
@@ -2648,8 +2651,8 @@ def chronology(lines, tree, in_fence):
                     found.append(("U2", i, f"`{clause.strip()[:100]}` puts {early[1]} before {late[1]}, but git's history has "
                                   f"{late[1]} first ({why}): correct the order"))
                 elif rel is None and early[2] != late[2]:
-                    notes.append(("U2", i, f"`{clause.strip()[:100]}`: {early[1]} and {late[1]} are on two lines of history with "
-                                  "the same commit date: unchecked; drop the order claim, or name a commit that is an ancestor of the other"))
+                    notes.append(("U2", i, f"`{clause.strip()[:100]}`: {early[1]} and {late[1]}: "
+                                  f"{how or 'on two lines of history with the same commit date'}: unchecked; drop the order claim, or name a commit that is an ancestor of the other"))
     return found, notes
 
 

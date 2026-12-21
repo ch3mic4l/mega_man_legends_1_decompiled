@@ -8,8 +8,12 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools" / "mjs"), str(ROOT / "tools" / "orch")]
+import fnlcensus_job  # noqa: E402
 import gitrec  # noqa: E402
+import msmerge  # noqa: E402
+import namepreflight  # noqa: E402
+import reportlint  # noqa: E402
 
 BODY = "".join(f"line {i}\n" for i in range(20))
 
@@ -112,3 +116,39 @@ def test_a_child_that_does_not_run_raises(monkeypatch, error):
         gitrec.is_ancestor(".", "a", "b")
     with pytest.raises(gitrec.GitRecordError, match=type(error).__name__):
         gitrec.git(".", "log")
+
+
+# --- callers whose "no" would accept something: a git that cannot tell stops them ----------------------------------------------
+
+@pytest.fixture
+def cannot_tell(monkeypatch):
+    def fail(*_a, **_k):
+        raise gitrec.GitRecordError("git merge-base exited 128")
+    monkeypatch.setattr(gitrec, "is_ancestor", fail)
+
+
+def test_msmerge_chooses_no_order(repo, cannot_tell):
+    with pytest.raises(msmerge.MergeError, match="exited 128.*--order"):
+        msmerge.default_order(repo, "HEAD", "HEAD~1")
+
+
+def test_chronology_is_unchecked_and_never_settled_by_dates(repo, cannot_tell):
+    old, new = git(repo, "rev-parse", "HEAD~1"), git(repo, "rev-parse", "HEAD")
+    found, notes = reportlint.chronology([f"{new} precedes {old}."], repo, [False])
+    assert found == []
+    assert [rule for rule, _line, _text in notes] == ["U2"] and "exited 128" in notes[0][2] and "unchecked" in notes[0][2]
+
+
+def test_namepreflight_ends_with_its_error(monkeypatch, capsys):
+    def fail(_a):
+        raise gitrec.GitRecordError("git merge-base exited 128")
+    monkeypatch.setattr(namepreflight, "run", fail)
+    assert namepreflight.main(["A..B"]) == 2
+    assert "namepreflight: error: git merge-base exited 128" in capsys.readouterr().out
+
+
+def test_the_census_job_refuses_an_unreadable_branch_list(monkeypatch):
+    monkeypatch.setattr(fnlcensus_job.shared, "publish", lambda _job: "image")
+    monkeypatch.setattr(fnlcensus_job.subprocess, "check_output", lambda *_a, **_k: "ref: refs/heads/x\tHEAD\n")
+    with pytest.raises(fnlcensus_job.shared.Refused, match="cannot read the published branches"):
+        fnlcensus_job.publish({"ref": "refs/mjs/x", "heads": {}})

@@ -621,7 +621,7 @@ def submit_image(sha, options, command, *, mode='run', home_only=False, snap_env
     if tip_submit:
         submit_dir = Path('/')
     if mode != 'run':
-        return subprocess.run(args, cwd=submit_dir).returncode
+        return 2 if input_refused(args) else subprocess.run(args, cwd=submit_dir).returncode
     is_detached = detached(options)
     if not is_detached:
         print('mjs-submit: not detached (-d): no submission record written (tools/commitorder.py)', file=sys.stderr)
@@ -828,13 +828,20 @@ def winning_base(staged, digest, rec, content):
     return moved, moved_digest, [won if f == own else f for f in content]
 
 
-def timed_submit(args, is_detached, *, cwd=None):
-    """Return exit code, stdout and whether we recovered an ID after the client timed out. An input MJS could not copy
-    (filenames.check_inputs) is refused here, before anything is submitted."""
+def input_refused(args):
+    """True, with the reason printed, when an --input of ARGS holds a name MJS cannot copy."""
     try:
         filenames.check_inputs(args)
     except (OSError, ValueError) as error:
         print(f'mjs-submit: {error}; nothing submitted', file=sys.stderr)
+        return True
+    return False
+
+
+def timed_submit(args, is_detached, *, cwd=None):
+    """Return exit code, stdout and whether we recovered an ID after the client timed out. An input MJS could not copy
+    (filenames.check_inputs) is refused here, before anything is submitted."""
+    if input_refused(args):
         return 2, '', False
     try:
         result = subprocess.run(args, cwd=cwd or ROOT, text=True, capture_output=True, timeout=300)

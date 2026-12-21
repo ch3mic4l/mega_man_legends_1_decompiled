@@ -144,7 +144,10 @@ def publish(job):
     # shared.publish tolerates a refused side branch for reportlint. A census
     # needs all of them and their exact planned tips: fail rather than undercount.
     lines = subprocess.check_output(["git", "ls-remote", MIRROR, job["ref"] + "/heads/*"], text=True)
-    got = {ref: sha for sha, ref in (line.split() for line in lines.splitlines())}
+    try:
+        got = {ref: sha for sha, ref in gitrec.remote_refs(lines)}
+    except gitrec.GitRecordError as e:
+        raise shared.Refused(f"cannot read the published branches: {e}; nothing submitted") from e
     for name, sha in job["heads"].items():
         if got.get(job["ref"] + "/heads/" + name) != sha:
             raise shared.Refused(f"lane {name} was refused or moved during publication; nothing submitted")

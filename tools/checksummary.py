@@ -820,7 +820,12 @@ def record_gate(tree, task, job, log, rev, checks, label=None, header=None):
             old = parse_output(path, path.read_text(errors="replace"), tree, None)
             orev = resolve(tree, old["rev"]) if old.get("rev") else None
             ojob = str(old.get("mjs_job") or "")
-            if orev and orev != rev and is_ancestor(tree, rev, orev):
+            try:
+                newer = bool(orev and orev != rev and gitrec.is_ancestor(tree, rev, orev))
+            except gitrec.GitRecordError as e:              # never overwrite a record that may be the later one
+                out.append((c, None, f"GAP: kept `{rel(tree, path)}`: {e}"))
+                continue
+            if newer:
                 out.append((c, None, f"kept `{rel(tree, path)}`: it records {orev[:10]}, later than {rev[:10]}"))
                 continue
             if orev == rev and ojob and ojob != str(jid) and JOB_ID_RE.match(ojob) and JOB_ID_RE.match(str(jid)) \
