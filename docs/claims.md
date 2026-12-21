@@ -920,7 +920,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-ovlnames1fix2 r1: `docs/claims.md` (own row), tools/gen_ovl_yaml.py, tests/test_ovl_segment_names.py, tests/test_rename.py; local test: lane tip (orchestrator) | released |
 | swfix | m7-design2menu1 r1: docs/design-2.0/options-menu.md (new), docs/design-2.0/README.md (study list row); local test: lane tip (orchestrator) | released |
 | swfix | m7-vkbase1 r1: 2.0 Vulkan renderer first stage: `tools/tools.lock`, `tools/pc/vk_sdk.py`, `tools/pc/configure_pc.py`, `tools/pc/win/configure_win.py` (shared M11), `tools/pc/notices.py`, `Makefile`, `src/pc/gpu/vk/`, `src/pc/gpuvk/`, `tests/test_vk_sdk.py`, `docs/design-2.0/renderer-plan.md`, `docs/design-2.0/README.md`, `docs/legal.md`, `docs/commands/build.md`, `docs/command-card.md`, `docs/pc-port.md`; local test: lane tip (orchestrator); `docs/commands.md`, `docs/commands/pc.md` | live |
-| swfix | m7-design2interp1 r1: docs/design-2.0/interpolation.md (new), docs/design-2.0/README.md (study list row); local test: lane tip (orchestrator) | live |
+| swfix | m7-design2interp1 r1: docs/design-2.0/interpolation.md (new), docs/design-2.0/README.md (study list row); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
