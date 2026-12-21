@@ -15,8 +15,8 @@ Lines off and size compare the device-free C candidate with the PS1 assembly via
 | `func_8010B6D0` | st03/text_8010B444 | 23, 292 / 268 | FUNCTIONAL with test; field stores and call order. |
 | `func_801019EC` | st12/text_801018E8 | 53, 312 / 284 | FUNCTIONAL with test; typed matrices, real table extents. |
 | `func_800D8D14` | shl_0b/text | 12, 328 / 336 | FUNCTIONAL with test; removed scheduling device and defined timer wrap. |
-| `func_800D8AE4` | shl_04/text | 37, 352 / 352 | FUNCTIONAL with test; typed layouts and wrapping translations. |
-| `func_800D8894` | shl_04/text | 12, 356 / 356 | FUNCTIONAL with test; typed object and removed frame padding. |
+| `func_800D8AE4` | shl_04/follow_effect | 37, 352 / 352 | FUNCTIONAL with test; typed layouts and wrapping translations. |
+| `func_800D8894` | shl_04/follow_effect | 12, 356 / 356 | FUNCTIONAL with test; typed object and removed frame padding. |
 | `func_8010AA28` | st03/text_8010A5D0 | 32, 352 / 356 | FUNCTIONAL with test; defined position copy and angle wrapping. |
 | `func_8010885C` | st03/text_801048E0 | 18, 352 / 364 | FUNCTIONAL with test; direct tail access. |
 | `func_80101C4C` | st0f/text | 18, 352 / 364 | FUNCTIONAL with test; same tail family. |

@@ -116,7 +116,7 @@ not evidence of an object available in the Woods arena.
 | `src/main/effect_scale_radial.c` | `Effect_scale_draw_step` | `0x10000008`; `0x30000000` |
 | `src/ovl/shl_02/aimed_shot.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
 | `src/ovl/shl_03/trail_shot.c` | `Shl03_register_collision` | `contact_value \| 0x88000000` |
-| `src/ovl/shl_04/text.c` | `Shl04_register_follow_collision` | `contact_value \| 0x88000000` |
+| `src/ovl/shl_04/follow_effect.c` | `Shl04_register_follow_collision` | `contact_value \| 0x88000000` |
 | `src/ovl/shl_05/text.c` | `Shl05_dispatch_and_register_shot` | `D_80089C6C[D_800B56CC].f0 \| 0x08000000` |
 | `src/ovl/shl_06/text.c` | `Shl06_register_collision` | `contact_value \| 0x88000000` |
 | `src/ovl/shl_08/text.c` | `func_800D8E38` | `contact_value \| 0x88000000` |

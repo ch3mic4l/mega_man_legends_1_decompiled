@@ -43,8 +43,8 @@ ever given a stack slot, which the lever needs; **(c)** more than 8 untouched by
 | `src/main/memcard_save.c:1680` | Save_encode_title_glyphs | 0x30 | 48 | ............ | c | leaf, 0x30 B untouched (over 8) |
 | `src/main/model_jointed_unflagged.c:50` | Model_draw_jointed_unflagged | 0x58 | 28 | aaaa&ll...&.&...RRRRR. | c | 28 B untouched in 0x1C+12[l&] 0x2C+4[&&] 0x34+12[&R] |
 | `src/ovl/shl_03/trail_shot.c:121` | Shl03_update_shot | 0x40 | 32 | aaaa........RRR. | c | 32 B untouched in 0x10+32[aR] |
-| `src/ovl/shl_04/text.c:60` | Shl04_update_follow | 0x68 | 64 | aaaa........&s........RRR. | c | 64 B untouched in 0x10+32[a&] 0x38+32[sR] |
-| `src/ovl/shl_04/text.c:163` | Shl04_update_follow_matrix | 0x90 | 56 | aaaa&ll.......&s&.......&SSSSSSSRRRR | c | 56 B untouched in 0x1C+28[l&] 0x44+28[&&] |
+| `src/ovl/shl_04/follow_effect.c:60` | Shl04_update_follow | 0x68 | 64 | aaaa........&s........RRR. | c | 64 B untouched in 0x10+32[a&] 0x38+32[sR] |
+| `src/ovl/shl_04/follow_effect.c:163` | Shl04_update_follow_matrix | 0x90 | 56 | aaaa&ll.......&s&.......&SSSSSSSRRRR | c | 56 B untouched in 0x1C+28[l&] 0x44+28[&&] |
 | `src/ovl/shl_06/text.c:57` | Shl06_initialize_spread_shots | 0x60 | 60 | aaaa..S.............RRRR | c | 60 B untouched in 0x10+8[aS] 0x1C+52[SR] |
 | `src/ovl/shl_06/text.c:100` | Shl06_update_shot | 0x38 | 32 | aaaa........RR | c | 32 B untouched in 0x10+32[aR] |
 | `src/ovl/shl_07/text.c:24` | Shl07_initialize_attraction | 0x30 | 24 | aaaa......RR | c | 24 B untouched in 0x10+24[aR] |

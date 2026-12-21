@@ -106,7 +106,7 @@ FUNCTIONAL source is preserved even for the four baseline zeroes.
 | st03/text_8010CD68 | `func_8010D400` | func_8010D400 (st03/text_8010CD68) (nonmatching): 16 differing lines, size 176 vs 192 bytes (score 494) | Overlapping entry and +4 handler contract; ptrorder/retry7c. |
 | st1e/text | `func_80100D84` | func_80100D84 (st1e/text) (nonmatching): 23 differing lines, size 204 vs 220 bytes (score 512) | Write-only vector/frame stores; stageasm21/stagesingle3/retry10b. |
 | st04/text | `func_80103498` | func_80103498 (st04/text) (nonmatching): 38 differing lines, size 540 vs 552 bytes (score 704) | One-use pause-table address across calls remains refused; stagerule1/retry7c ruling. |
-| shl_04/text | `func_800D8AE4` | func_800D8AE4 (shl_04/text) (nonmatching): 37 differing lines (score 793) | Frame gap sp+0x20..0x37 has no single covering sibling; stageasm54/leftover1. |
+| shl_04/follow_effect | `func_800D8AE4` | func_800D8AE4 (shl_04/follow_effect) (nonmatching): 37 differing lines (score 793) | Frame gap sp+0x20..0x37 has no single covering sibling; stageasm54/leftover1. |
 | st06/text_80103438 | `func_80103438` | func_80103438 (st06/text_80103438) (nonmatching): 47 differing lines, size 708 vs 728 bytes (score 950) | Mixed player views needed by closer form; stagesingle1/retry2a. |
 | st12/text_80105994 | `func_80105DA0` | func_80105DA0 (st12/text_80105994) (nonmatching): 50 differing lines, size 440 vs 472 bytes (score 1073) | Always-zero turn local; stagefam5/retry7b/retry10b. |
 | st13/text_80110A10 | `func_80110E1C` | func_80110E1C (st13/text_80110A10) (nonmatching): 50 differing lines, size 440 vs 472 bytes (score 1073) | Same always-zero turn-local family; stagefam5/retry10b. |
