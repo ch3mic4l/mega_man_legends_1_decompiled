@@ -1190,28 +1190,165 @@ def test_a_second_file_rename_is_followed_too(repo):
 PARENT, CHILD = "1" * 40, "2" * 40
 
 
-@pytest.mark.parametrize("parents, diff, want", [
-    ([f"{CHILD} {PARENT}"], [f"R100\t{UNIT}\t{NEW_UNIT}"], (PARENT, UNIT)),                    # one rename: followed
-    ([f"{CHILD} {PARENT}"], [f"R087\t{UNIT}\t{NEW_UNIT}"], (PARENT, UNIT)),                    # a partial-score rename too
-    ([f"{CHILD} {PARENT} {'3' * 40}"], [f"R100\t{UNIT}\t{NEW_UNIT}"], None),                # a merge commit
-    ([CHILD], [f"R100\t{UNIT}\t{NEW_UNIT}"], None),                                         # a root commit
-    ([], [f"R100\t{UNIT}\t{NEW_UNIT}"], None),                                              # rev-list failed
-    ([f"{CHILD} {PARENT}"], [], None),                                                       # no rename (an add) or git diff failed
-    ([f"{CHILD} {PARENT}"], [f"R100\t{UNIT}\t{NEW_UNIT}", f"R090\tsrc/ovl/st05/b.c\t{NEW_UNIT}"], None),  # two sources
-    ([f"{CHILD} {PARENT}"], [f"R100\tsrc/ovl/st06/x.c\t{NEW_UNIT}"], None),                # another overlay (scope)
-    ([f"{CHILD} {PARENT}"], [f"R100\tsrc/ovl/st05/x.h\t{NEW_UNIT}"], None),                # not a C file
-    ([f"{CHILD} {PARENT}"], [f"C100\t{UNIT}\t{NEW_UNIT}"], None),                          # a copy, not a rename
-    ([f"{CHILD} {PARENT}"], [f"R100\t{UNIT}"], None),                                       # a malformed line
-    ([f"{CHILD} {PARENT}"], [f"R100\t{UNIT}\tsrc/ovl/st05/other.c"], None),                # another file's rename
-], ids=["rename", "partial-score", "merge", "root", "revlist-failed", "no-rename", "two-sources", "other-scope", "header",
-        "copy", "malformed", "other-file"])
-def test_renamed_from_accepts_one_same_scope_c_rename_only(monkeypatch, parents, diff, want):
-    import fakematch
+def fake_git(monkeypatch, parents, diff):
+    """lint_accepted.git_out answering rev-list with `parents` and diff with `diff`; the calls in order."""
     calls = []
 
     def fake(*args):
         calls.append(args[0])
         return parents if args[0] == "rev-list" else diff
-    monkeypatch.setattr(fakematch, "git_lines", fake)
+    monkeypatch.setattr(lint_accepted, "git_out", fake)
+    return calls
+
+
+# Contract (e)/(f): the git record forms renamed_from accepts (git-diff(1) "Raw output format": status letter + "%03d" similarity
+# score, TAB old, TAB new; rev-list --parents: one line "commit parent...") and what each means.
+@pytest.mark.parametrize("parents, diff, want", [
+    ([f"{CHILD} {PARENT}"], [f"R100\t{UNIT}\t{NEW_UNIT}"], (PARENT, UNIT)),                    # one rename: followed
+    ([f"{CHILD} {PARENT}"], [f"R087\t{UNIT}\t{NEW_UNIT}"], (PARENT, UNIT)),                    # a partial-score rename too
+    ([f"{CHILD} {PARENT}"], [f"R000\t{UNIT}\t{NEW_UNIT}"], (PARENT, UNIT)),                    # the score's lower bound
+    ([f"{CHILD} {PARENT} {'3' * 40}"], [f"R100\t{UNIT}\t{NEW_UNIT}"], None),                # a merge commit
+    ([CHILD], [f"R100\t{UNIT}\t{NEW_UNIT}"], None),                                         # a root commit
+    ([f"{CHILD} {PARENT}"], [], None),                                                       # no rename (an add)
+    ([f"{CHILD} {PARENT}"], [f"R100\t{UNIT}\t{NEW_UNIT}", f"R090\tsrc/ovl/st05/b.c\t{NEW_UNIT}"], None),  # two sources
+    ([f"{CHILD} {PARENT}"], [f"R100\tsrc/ovl/st06/x.c\t{NEW_UNIT}"], None),                # another overlay (scope)
+    ([f"{CHILD} {PARENT}"], [f"R100\tsrc/ovl/st05/x.h\t{NEW_UNIT}"], None),                # not a C file
+    ([f"{CHILD} {PARENT}"], [f"C100\t{UNIT}\t{NEW_UNIT}"], None),                          # a copy, not a rename
+    ([f"{CHILD} {PARENT}"], [f"R100\t{UNIT}\tsrc/ovl/st05/other.c"], None),                # another file's rename
+], ids=["rename", "partial-score", "score-000", "merge", "root", "no-rename", "two-sources", "other-scope", "header", "copy",
+        "other-file"])
+def test_renamed_from_accepts_one_same_scope_c_rename_only(monkeypatch, parents, diff, want):
+    calls = fake_git(monkeypatch, parents, diff)
     assert lint_accepted.Baseline().renamed_from(CHILD, NEW_UNIT) == want
     assert calls[0] == "rev-list"
+
+
+# Contract (b)/(e)/(f), review finding 3: any other record is a ProvenanceError, never the old path and never "no rename".
+@pytest.mark.parametrize("parents, diff", [
+    ([f"{CHILD} {PARENT}"], [f"Rbogus\t{UNIT}\t{NEW_UNIT}"]),                 # a score that is not digits
+    ([f"{CHILD} {PARENT}"], [f"R101\t{UNIT}\t{NEW_UNIT}"]),                   # a score over 100
+    ([f"{CHILD} {PARENT}"], [f"R87\t{UNIT}\t{NEW_UNIT}"]),                    # not git's three digits
+    ([f"{CHILD} {PARENT}"], [f"R1000\t{UNIT}\t{NEW_UNIT}"]),                  # four digits
+    ([f"{CHILD} {PARENT}"], [f"R\t{UNIT}\t{NEW_UNIT}"]),                      # no score
+    ([f"{CHILD} {PARENT}"], [f"r100\t{UNIT}\t{NEW_UNIT}"]),                   # lower-case letter
+    ([f"{CHILD} {PARENT}"], [f"M\t{NEW_UNIT}"]),                               # an unknown status letter (modify)
+    ([f"{CHILD} {PARENT}"], [f"X100\t{UNIT}\t{NEW_UNIT}"]),                   # an unknown status letter
+    ([f"{CHILD} {PARENT}"], [f"R100\t{UNIT}"]),                                # a missing field
+    ([f"{CHILD} {PARENT}"], [f"R100\t{UNIT}\t{NEW_UNIT}\textra"]),             # an extra field
+    ([f"{CHILD} {PARENT}"], [f"R100\t\t{NEW_UNIT}"]),                          # an empty path
+    ([f"{CHILD} {PARENT}"], [f'R100\t"src/ovl/st05/a\\tb.c"\t{NEW_UNIT}']),   # a quoted (core.quotePath) path
+    ([f"{CHILD} {PARENT}"], [""]),                                             # an empty record
+    ([], [f"R100\t{UNIT}\t{NEW_UNIT}"]),                                      # rev-list printed nothing
+    ([f"{CHILD} {PARENT}", f"{CHILD} {PARENT}"], [f"R100\t{UNIT}\t{NEW_UNIT}"]),  # rev-list printed two lines
+    ([f"{PARENT} {CHILD}"], [f"R100\t{UNIT}\t{NEW_UNIT}"]),                   # rev-list's record of another commit (order)
+    ([f"{CHILD} abc"], [f"R100\t{UNIT}\t{NEW_UNIT}"]),                        # a parent that is not a full sha
+], ids=["Rbogus", "R101", "R87", "R1000", "R-no-score", "lower-r", "M", "X100", "missing-field", "extra-field", "empty-path",
+        "quoted-path", "empty-record", "revlist-empty", "revlist-two-lines", "revlist-other-commit", "revlist-short-parent"])
+def test_renamed_from_refuses_any_other_record(monkeypatch, parents, diff):
+    fake_git(monkeypatch, parents, diff)
+    with pytest.raises(lint_accepted.ProvenanceError):
+        lint_accepted.Baseline().renamed_from(CHILD, NEW_UNIT)
+
+
+@pytest.mark.parametrize("line, want", [
+    (f"R100\t{UNIT}\t{NEW_UNIT}", ("R", 100, UNIT, NEW_UNIT)),
+    (f"R000\t{UNIT}\t{NEW_UNIT}", ("R", 0, UNIT, NEW_UNIT)),
+    (f"C075\t{UNIT}\t{NEW_UNIT}", ("C", 75, UNIT, NEW_UNIT)),
+], ids=["R100", "R000", "C075"])
+def test_parse_name_status_accepted_forms(line, want):
+    assert lint_accepted.parse_name_status(line) == want
+
+
+def test_renamed_from_refuses_a_commit_that_is_not_a_full_sha(monkeypatch):
+    fake_git(monkeypatch, [f"{CHILD} {PARENT}"], [f"R100\t{UNIT}\t{NEW_UNIT}"])
+    with pytest.raises(lint_accepted.ProvenanceError):
+        lint_accepted.Baseline().renamed_from("HEAD", NEW_UNIT)
+
+
+# Contract (c): each git child's exit status. A real git exiting non-zero raises ProvenanceError (no empty answer, no old path).
+def test_git_text_raises_on_a_non_zero_git(tmp_path, monkeypatch):
+    run(tmp_path, "git", "init", "-q")
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(lint_accepted.ProvenanceError, match="exited"):
+        lint_accepted.git_text("show", "f" * 40 + ":x.c")
+
+
+@pytest.mark.parametrize("child", ["rev-list", "diff", "show"])
+def test_a_failing_git_child_of_the_rename_walk_raises(repo, monkeypatch, child):
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    commit(repo, {}, "record the baseline")
+    head = file_rename(repo)
+    real = lint_accepted.git_text
+
+    def failing(*args):     # only `child` runs against a revision that does not exist, so git itself exits non-zero
+        if args[0] == child:
+            args = (args[0], *("0" * 40 if lint_accepted.SHA_RE.fullmatch(a.split(":")[0]) else a for a in args[1:]))
+        return real(*args)
+    monkeypatch.setattr(lint_accepted, "git_text", failing)
+    monkeypatch.chdir(repo)
+    with pytest.raises(lint_accepted.ProvenanceError, match="exited"):
+        lint_accepted.Baseline(root=str(repo)).walk(NEW_UNIT, "func_80101000", head, base)
+
+
+def test_no_history_of_the_old_name_after_a_rename_raises(repo, monkeypatch):
+    """Contract (f): the rename record names the old file at the parent, so an empty `git log` of it there is an error."""
+    import fakematch
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    commit(repo, {}, "record the baseline")
+    head = file_rename(repo)
+    real = fakematch.file_graph
+    monkeypatch.setattr(fakematch, "file_graph", lambda rev, path: real(rev, path) if path == NEW_UNIT else {})
+    monkeypatch.chdir(repo)
+    with pytest.raises(lint_accepted.ProvenanceError, match="no history"):
+        lint_accepted.Baseline(root=str(repo)).walk(NEW_UNIT, "func_80101000", head, base)
+
+
+def rename_chain(repo, n):
+    """n successive same-scope renames of UNIT (st05/r1.c, st05/r2.c, ...), the baseline row following each; the last path."""
+    cur = UNIT
+    bl = repo / "config/lint_baseline/devicelint.ovl.st05.yaml"
+    for i in range(1, n + 1):
+        dest = f"src/ovl/st05/r{i}.c"
+        run(repo, "git", "mv", cur, dest)
+        bl.write_text(bl.read_text().replace(f'file: "{cur}"', f'file: "{dest}"'))
+        run(repo, "git", "add", "-A")
+        run(repo, "git", *GIT_ID, "commit", "-q", "-m", f"[sym] st05: file name {i}")
+        cur = dest
+    return cur, run(repo, "git", "rev-parse", "HEAD").stdout.strip()
+
+
+@pytest.mark.parametrize("hops, kept", [(lint_accepted.RENAME_HOPS, True), (lint_accepted.RENAME_HOPS + 1, False)],
+                         ids=["at-limit", "over-limit"])
+def test_the_rename_hop_limit_at_its_boundary(repo, monkeypatch, hops, kept):
+    """RENAME_HOPS renames are followed (the finding stays baselined); one more ends the walk, so the finding counts."""
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    commit(repo, {}, "record the baseline")
+    path, head = rename_chain(repo, hops)
+    r = devicelint(repo, base, head)
+    if kept:
+        assert r.returncode == 0 and "1 baseline finding(s) skipped" in r.stderr, r.stdout + r.stderr
+    else:
+        assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+    monkeypatch.chdir(repo)
+    b = lint_accepted.Baseline(root=str(repo))
+    assert (b.walk(path, "func_80101000", head, base) is not None) == kept
+
+
+@pytest.mark.parametrize("change", ["path", "func", "head", "base"])
+def test_the_walk_caches_key_every_input(repo, monkeypatch, change):
+    """Contract (a): base_path's cache is keyed by (path, func, head, base): changing any one input reuses nothing."""
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    commit(repo, {}, "record the baseline")
+    before = run(repo, "git", "rev-parse", "HEAD").stdout.strip()
+    head = file_rename(repo)
+    monkeypatch.chdir(repo)
+    b = lint_accepted.Baseline(root=str(repo))
+    assert b.walk(NEW_UNIT, "func_80101000", head, base) is not None
+    key = {"path": NEW_UNIT, "func": "func_80101000", "head": head, "base": base}
+    key[change] = {"path": "src/ovl/st05/again.c", "func": "func_80101100", "head": before, "base": before}[change]
+    assert b.base_path(key["path"], key["func"], key["head"], key["base"]) == key["path"]
+    assert b.base_path(NEW_UNIT, "func_80101000", head, base) == UNIT

@@ -41,6 +41,7 @@ import functools
 import json
 import os
 import re
+import subprocess
 
 PATH = os.path.join("config", "lint_accepted.yaml")
 DEVICE_HINT = " -- to clear: "     # devicelint prints this after a finding's text (m7-reportfill1); an entry copied with it still matches
@@ -253,6 +254,56 @@ BASELINE_DIR = os.path.join("config", "lint_baseline")
 BASELINE_RULING = "user 2026-11-26 Baseline them"
 BASELINE_TOOLS = ("devicelint", "extentlint", "fakematch", "formlint")
 RENAME_HOPS = 8         # file renames a baseline walk follows (m7-filenames1); one more ends it (fail closed)
+# The git record forms the rename walk reads (m7-filenames1fix1, review finding 3: fail closed). `git diff --name-status -M` prints a
+# rename or copy as `<R|C><score>` TAB old TAB new, the score git's similarity index formatted "%03d" (000-100; git diff.c
+# diff_flush_raw, documented in git-diff(1) "Raw output format"); `git rev-list --parents -n 1 C` prints one line "C [parent ...]".
+# Any other record is a ProvenanceError: never a silent fallback to another path, never read as "no rename".
+NAME_STATUS_RE = re.compile(r"([RC])([0-9]{3})")
+SHA_RE = re.compile(r"[0-9a-f]{40}")
+
+
+class ProvenanceError(LoadError):
+    """A git command of the rename walk failed, or printed a record outside the forms it accepts (fail closed: the lint stops)."""
+
+
+def git_text(*args):
+    """git's stdout; ProvenanceError when git exits non-zero (its status is never read as an empty answer)."""
+    r = subprocess.run(["git", *args], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise ProvenanceError(f"git {' '.join(args[:3])} ... exited {r.returncode}: {r.stderr.strip()[:200]}")
+    return r.stdout
+
+
+def git_out(*args):
+    """git's stdout lines (`git_text`)."""
+    return git_text(*args).splitlines()
+
+
+def parse_name_status(line):
+    """(status letter, score, old path, new path) of one `git diff --name-status -M` rename/copy record; ProvenanceError on any
+    other form: a status other than R/C, a score that is not three digits 000-100, a field missing or extra, an empty or quoted
+    (core.quotePath) path."""
+    f = line.split("\t")
+    m = NAME_STATUS_RE.fullmatch(f[0])
+    if m is None or int(m.group(2)) > 100:
+        raise ProvenanceError(f"git name-status record with an unknown status {f[0]!r}: {line!r}")
+    if len(f) != 3:
+        raise ProvenanceError(f"git name-status record with {len(f)} fields, want 3: {line!r}")
+    if any(not x or x.startswith('"') for x in f[1:]):
+        raise ProvenanceError(f"git name-status record with an empty or quoted path: {line!r}")
+    return m.group(1), int(m.group(2)), f[1], f[2]
+
+
+def parents_of(commit):
+    """[parent, ...] of `commit` (a full sha) from `git rev-list --parents -n 1`: exactly one line, its first field `commit`, every
+    field a full sha; ProvenanceError otherwise."""
+    lines = git_out("rev-list", "--parents", "-n", "1", commit)
+    if len(lines) != 1:
+        raise ProvenanceError(f"git rev-list --parents -n 1 {commit}: {len(lines)} lines, want 1")
+    f = lines[0].split()
+    if not f or f[0] != commit or not all(SHA_RE.fullmatch(x) for x in f):
+        raise ProvenanceError(f"git rev-list --parents -n 1 {commit}: unexpected record {lines[0]!r}")
+    return f[1:]
 BASELINE_FIELDS = ("id", "kind", "tool", "rule", "file", "function", "text", "body_sha256", "base", "ruling")
 LINE_RE = re.compile(r"\b(lines?) (\d+(?:(?:, | and |-)\d+)*)")
 WORD_RE = re.compile(r"\b[A-Za-z_]\w*\b")
@@ -587,12 +638,16 @@ class Baseline:
                 if moved is None:
                     break               # created in this file after `base`, or moved in other than by one file rename
                 q, old_path = moved
-                pred = fakematch.predecessor(name, text_c, fakematch.git_show(q, old_path))
+                # the rename record names old_path at q: a git failure reading it, or no history of it, is an error (fail closed)
+                old_text = git_text("show", f"{q}:{old_path}")
+                pred = fakematch.predecessor(name, text_c, old_text)
                 if pred is None or pred[0] != name or pred[1] != d[0]:
                     break               # the rename also changed the function (or it is not there): no proof crosses it
                 hops, cur = hops + 1, old_path
                 graph = fakematch.file_graph(q, cur)
-                c = next(iter(graph), None)
+                if not graph:
+                    raise ProvenanceError(f"rename walk: no history of {old_path} at {q[:12]} (git log failed or printed nothing)")
+                c = next(iter(graph))
                 continue
             if chosen[1][1] is None:
                 break                   # INCLUDE_ASM before
@@ -606,19 +661,20 @@ class Baseline:
 
     def renamed_from(self, commit, path):
         """(parent, old path) when `commit` (one parent only) brought `path` in by git's rename detection from exactly one other C
-        file of the same link scope (`fakematch.scope_of`), else None: a merge, a root commit, an add, a copy, several sources, a
-        failed git command (fakematch.git_lines gives no lines) all end the walk, so the finding counts (fail closed)."""
+        file of the same link scope (`fakematch.scope_of`), else None: a merge, a root commit, an add, a copy, several sources
+        end the walk, so the finding counts. A failed git command or a record outside the accepted forms (`parents_of`,
+        `parse_name_status`) raises ProvenanceError (m7-filenames1fix1: fail closed, never a fallback to the old path)."""
         import fakematch
-        parents = fakematch.git_lines("rev-list", "--parents", "-n", "1", commit)
-        parents = parents[0].split()[1:] if len(parents) == 1 else []
+        if not SHA_RE.fullmatch(commit or ""):
+            raise ProvenanceError(f"rename walk: {commit!r} is not a full commit sha")
+        parents = parents_of(commit)
         if len(parents) != 1:
             return None
         olds = []
-        for ln in fakematch.git_lines("diff", "--name-status", "-M", "--diff-filter=R", parents[0], commit, "--",
-                                      *fakematch.SOURCE_DIRS):
-            f = ln.split("\t")
-            if len(f) == 3 and f[0][:1] == "R" and f[2] == path:
-                olds.append(f[1])
+        for ln in git_out("diff", "--name-status", "-M", "--diff-filter=R", parents[0], commit, "--", *fakematch.SOURCE_DIRS):
+            status, _score, old, new = parse_name_status(ln)
+            if status == "R" and new == path:
+                olds.append(old)
         if len(olds) != 1 or not olds[0].endswith(".c") or fakematch.scope_of(olds[0]) != fakematch.scope_of(path):
             return None
         return parents[0], olds[0]

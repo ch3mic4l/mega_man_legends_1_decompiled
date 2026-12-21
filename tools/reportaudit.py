@@ -672,13 +672,20 @@ def item_rows(tree, base, tip, brief, rows):
     # its own when a row names the renamed header (its path, file name or stem); every other edited body keeps its row.
     changed_headers = [h for h in git(tree, "diff", "--name-only", diff_base, tip, "--", "include/").splitlines() if h.endswith(".h")]
     named = [row.raw for row in rows if any(_names_header(row.raw, h) for h in changed_headers)]
+    import lint_accepted
+    provenance = []
     for item, path in sorted(edited.items()):
         if item in pool or not named:
             continue
-        headers = rename_only_headers(tree, base, tip, path, item.split(":")[-1])
+        try:
+            headers = rename_only_headers(tree, base, tip, path, item.split(":")[-1])
+        except lint_accepted.ProvenanceError as error:
+            # m7-filenames1fix1 (fail closed): a rename walk that cannot read git's record is a finding; the body keeps its row
+            provenance.append(("O12", 1, f"`{item}`: rename provenance unreadable ({error}); its body keeps its own row"))
+            continue
         if headers and any(_names_header(text, h) for text in named for h in headers):
             expected.discard(item)
-    out = []
+    out = list(provenance)
     identities = {}
     for row in rows:
         matches = set()
