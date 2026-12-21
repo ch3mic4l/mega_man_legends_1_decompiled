@@ -5,6 +5,7 @@ commits are range-checked against A. A rename-only commit skips the baseline fin
 rename count."""
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -1293,13 +1294,12 @@ def test_a_failing_git_child_of_the_rename_walk_raises(repo, monkeypatch, child)
 
 def test_no_history_of_the_old_name_after_a_rename_raises(repo, monkeypatch):
     """Contract (f): the rename record names the old file at the parent, so an empty `git log` of it there is an error."""
-    import fakematch
     repo, base = repo
     write_baseline(repo, base, "devicelint")
     commit(repo, {}, "record the baseline")
     head = file_rename(repo)
-    real = fakematch.file_graph
-    monkeypatch.setattr(fakematch, "file_graph", lambda rev, path: real(rev, path) if path == NEW_UNIT else {})
+    real = lint_accepted.history_graph
+    monkeypatch.setattr(lint_accepted, "history_graph", lambda rev, path: real(rev, path) if path == NEW_UNIT else {})
     monkeypatch.chdir(repo)
     with pytest.raises(lint_accepted.ProvenanceError, match="no history"):
         lint_accepted.Baseline(root=str(repo)).walk(NEW_UNIT, "func_80101000", head, base)
@@ -1352,3 +1352,169 @@ def test_the_walk_caches_key_every_input(repo, monkeypatch, change):
     key[change] = {"path": "src/ovl/st05/again.c", "func": "func_80101100", "head": before, "base": before}[change]
     assert b.base_path(key["path"], key["func"], key["head"], key["base"]) == key["path"]
     assert b.base_path(NEW_UNIT, "func_80101000", head, base) == UNIT
+
+
+# --- m7-filenames1fix2 (review finding 1 of filenames1fix1): the walk's own git reads are checked ---------------------------------
+# history_graph (git log), show_file (git show + ls-tree) and is_ancestor (git merge-base --is-ancestor) replace fakematch's
+# helpers inside the walk: a failed child, a malformed record or a partial history is a ProvenanceError, never "no proof".
+
+def failing_children(monkeypatch, children, rewrite=None):
+    """lint_accepted._run_git where each subcommand in `children` runs against the all-zero revision (so the real git exits
+    non-zero), or, for `rewrite`, runs for real and has its stdout replaced by rewrite(stdout)."""
+    real = lint_accepted._run_git
+    monkeypatch.setattr(lint_accepted, "_ANCESTOR", {})
+
+    def fake(*args):
+        if args[0] in children:
+            args = (args[0], *(re.sub(r"\b[0-9a-f]{40}\b", "0" * 40, a) for a in args[1:]))
+        r = real(*args)
+        if rewrite and args[0] == "log":
+            r = subprocess.CompletedProcess(r.args, r.returncode, rewrite(r.stdout), r.stderr)
+        return r
+    monkeypatch.setattr(lint_accepted, "_run_git", fake)
+
+
+def two_step_history(repo):
+    """UNIT changed after `base` by two commits (callee rename, a comment): its git log at head has four records."""
+    callee_rename(repo)
+    return a_comment(repo)
+
+
+# Contract (c): one test per child of the walk; each makes only that child exit non-zero.
+@pytest.mark.parametrize("children", [{"log"}, {"merge-base"}, {"show"}, {"show", "ls-tree"}],
+                         ids=["git-log", "git-merge-base", "git-show", "git-ls-tree"])
+def test_a_failing_checked_git_child_of_the_walk_raises(repo, monkeypatch, children):
+    repo, base = repo
+    head = file_rename(repo)
+    failing_children(monkeypatch, children)
+    monkeypatch.chdir(repo)
+    with pytest.raises(lint_accepted.ProvenanceError, match="exited"):
+        lint_accepted.Baseline(root=str(repo)).walk(NEW_UNIT, "func_80101000", head, base)
+
+
+def test_the_unbroken_walk_proves_the_same_history(repo, monkeypatch):
+    """The control of the tests around it: the same history with every child working proves the walk."""
+    repo, base = repo
+    head = two_step_history(repo)
+    failing_children(monkeypatch, set())
+    monkeypatch.chdir(repo)
+    assert lint_accepted.Baseline(root=str(repo)).walk(UNIT, "func_80101000", head, base) is not None
+
+
+def _insert_garbage(out):
+    lines = out.split("\n")
+    return "\n".join(lines[:2] + ["not a record"] + lines[2:])
+
+
+# Contract (b)/(f): a malformed record among valid ones, a missing parent record (partial history), a record out of order, output
+# cut off mid-record: the walk raises, it never reads the rest as an ordinary history.
+@pytest.mark.parametrize("rewrite, match", [
+    (_insert_garbage, "fields"),
+    (lambda out: "\n".join(out.split("\n")[:-2]) + "\n", "partial history"),          # the oldest record dropped
+    (lambda out: "\n".join(out.split("\n")[:-1][::-1]) + "\n", "order"),               # parents before children
+    (lambda out: out[:-1], "cut off"),                                                   # no final newline
+    (lambda out: out[:-30], "cut off"),                                                  # a record cut in its middle
+], ids=["malformed-record", "partial-history", "out-of-order", "no-final-newline", "cut-mid-record"])
+def test_a_bad_git_log_output_of_the_walk_raises(repo, monkeypatch, rewrite, match):
+    repo, base = repo
+    head = two_step_history(repo)
+    failing_children(monkeypatch, set(), rewrite)
+    monkeypatch.chdir(repo)
+    with pytest.raises(lint_accepted.ProvenanceError, match=match):
+        lint_accepted.Baseline(root=str(repo)).walk(UNIT, "func_80101000", head, base)
+
+
+A, B, C = "a" * 40, "b" * 40, "c" * 40
+
+
+def fake_log(monkeypatch, stdout, code=0):
+    monkeypatch.setattr(lint_accepted, "_run_git", lambda *args: subprocess.CompletedProcess(args, code, stdout, "boom"))
+
+
+# Contract (e): the record forms history_graph accepts (git-log(1) PRETTY FORMATS %H %P %s joined by %x00, one per line).
+@pytest.mark.parametrize("stdout, want", [
+    ("", {}),                                                                            # no history (a successful empty log)
+    (f"{A}\x00\x00first\n", {A: ([], "first")}),                                        # the file's first commit: no parent
+    (f"{A}\x00{B}\x00s1\n{B}\x00\x00s0\n", {A: ([B], "s1"), B: ([], "s0")}),               # one parent
+    (f"{A}\x00{B} {C}\x00m\n{B}\x00{C}\x00b\n{C}\x00\x00c\n",
+     {A: ([B, C], "m"), B: ([C], "b"), C: ([], "c")}),                                    # a merge: two parents
+    (f"{A}\x00\x00\n", {A: ([], "")}),                                                    # an empty subject
+], ids=["empty", "root", "one-parent", "merge", "empty-subject"])
+def test_history_graph_accepted_forms(monkeypatch, stdout, want):
+    fake_log(monkeypatch, stdout)
+    assert lint_accepted.history_graph("HEAD", UNIT) == want
+
+
+@pytest.mark.parametrize("stdout", [
+    f"{A}\x00{B}\n",                                       # two fields
+    f"{A}\x00\x00s\x00x\n",                                 # four fields
+    f"{A[:39]}\x00\x00s\n",                                 # a short sha
+    f"{A.upper()}\x00\x00s\n",                              # upper-case hex
+    f"{A}\x00{B}  {C}\x00s\n{B}\x00\x00s\n{C}\x00\x00s\n",     # two spaces between parents
+    f"{A}\x00 {B}\x00s\n{B}\x00\x00s\n",                     # a leading space
+    f"{A}\x00\x00s\n{A}\x00\x00s\n",                         # a commit printed twice
+    f"{A}\x00{B}\x00s\n",                                    # a parent missing (partial history)
+    f"{B}\x00\x00s\n{A}\x00{B}\x00s\n",                      # a parent before its child
+    f"{A}\x00\x00s",                                        # no final newline
+    "\n",                                                   # an empty record
+], ids=["two-fields", "four-fields", "short-sha", "upper-hex", "double-space", "leading-space", "twice", "missing-parent",
+        "parent-first", "no-newline", "empty-record"])
+def test_history_graph_refuses_any_other_output(monkeypatch, stdout):
+    fake_log(monkeypatch, stdout)
+    with pytest.raises(lint_accepted.ProvenanceError):
+        lint_accepted.history_graph("HEAD", UNIT)
+
+
+def test_history_graph_refuses_a_failed_git_log(monkeypatch):
+    fake_log(monkeypatch, f"{A}\x00\x00s\n", code=128)          # even with a well-formed stdout
+    with pytest.raises(lint_accepted.ProvenanceError, match="exited 128"):
+        lint_accepted.history_graph("HEAD", UNIT)
+
+
+# Contract (f): the merge-base exit states is_ancestor accepts: 0 = ancestor, 1 = not; any other is an error.
+@pytest.mark.parametrize("code, want", [(0, True), (1, False), (128, None), (129, None), (-9, None)],
+                         ids=["exit-0", "exit-1", "exit-128", "exit-129", "killed"])
+def test_is_ancestor_exit_states(monkeypatch, code, want):
+    monkeypatch.setattr(lint_accepted, "_ANCESTOR", {})
+    monkeypatch.setattr(lint_accepted, "_run_git", lambda *args: subprocess.CompletedProcess(args, code, "", "boom"))
+    if want is None:
+        with pytest.raises(lint_accepted.ProvenanceError, match=f"exited {code}"):
+            lint_accepted.is_ancestor(A, B)
+    else:
+        assert lint_accepted.is_ancestor(A, B) is want
+
+
+def test_show_file_keeps_a_legitimate_absence_apart_from_a_failure(repo, monkeypatch):
+    """Missing-file handling stays: a path the tree does not hold is None (no proof), a failed show of a held file raises."""
+    repo, base = repo
+    monkeypatch.chdir(repo)
+    assert lint_accepted.show_file(base, UNIT) == (repo / UNIT).read_text()
+    assert lint_accepted.show_file(base, "src/ovl/st05/absent.c") is None
+    failing_children(monkeypatch, {"show"})
+    with pytest.raises(lint_accepted.ProvenanceError, match="tree holds it"):
+        lint_accepted.show_file(base, UNIT)
+
+
+def test_fakematch_helpers_keep_their_legacy_answers_for_other_callers(repo, monkeypatch):
+    """The checked reads are the walk's own: fakematch's helpers still read a failed child as empty / not an ancestor."""
+    import fakematch
+    repo, base = repo
+    monkeypatch.chdir(repo)
+    assert fakematch.git_lines("log", "0" * 40) == []
+    assert fakematch.is_ancestor("0" * 40, base) is False
+    assert fakematch.git_show("0" * 40, UNIT) is None
+
+
+@pytest.mark.parametrize("change", ["cwd", "before", "after"])
+def test_is_ancestor_cache_keys_every_input(tmp_path, monkeypatch, change):
+    """Contract (a): the ancestry cache is keyed by (repository, before, after); changing any one input reuses nothing."""
+    monkeypatch.setattr(lint_accepted, "_ANCESTOR", {})
+    codes = iter([0, 1])
+    monkeypatch.setattr(lint_accepted, "_run_git", lambda *args: subprocess.CompletedProcess(args, next(codes), "", ""))
+    monkeypatch.chdir(tmp_path)
+    assert lint_accepted.is_ancestor(A, B) is True
+    assert lint_accepted.is_ancestor(A, B) is True              # same inputs: cached, no second child
+    key = {"cwd": tmp_path, "before": A, "after": B}
+    key[change] = {"cwd": tmp_path.parent, "before": C, "after": C}[change]
+    monkeypatch.chdir(key["cwd"])
+    assert lint_accepted.is_ancestor(key["before"], key["after"]) is False

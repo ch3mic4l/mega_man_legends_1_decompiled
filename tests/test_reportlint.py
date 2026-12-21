@@ -369,6 +369,42 @@ def test_audit_item_rows_reports_an_unreadable_rename_provenance(tree, monkeypat
     assert any("missing individual obligation row for `st05:func_A`" in msg for _, _, msg in found), found
 
 
+def _broken_walk_child(monkeypatch, how):
+    """lint_accepted._run_git with one real child of the rename walk broken: `log`/`merge-base` run against the all-zero revision
+    (git exits non-zero), `garbage` adds a malformed record to git log's output, `partial` drops its oldest record."""
+    import re
+    import lint_accepted
+    real = lint_accepted._run_git
+    monkeypatch.setattr(lint_accepted, "_ANCESTOR", {})
+
+    def fake(*args):
+        if args[0] == how:
+            args = (args[0], *(re.sub(r"\b[0-9a-f]{40}\b", "0" * 40, a) for a in args[1:]))
+        r = real(*args)
+        if args[0] == "log" and how in ("garbage", "partial"):
+            lines = r.stdout.split("\n")
+            out = lines[:1] + ["garbage"] + lines[1:] if how == "garbage" else lines[:-2] + [""]
+            r = subprocess.CompletedProcess(r.args, r.returncode, "\n".join(out), r.stderr)
+        return r
+    monkeypatch.setattr(lint_accepted, "_run_git", fake)
+
+
+# m7-filenames1fix2 (review finding 1 of filenames1fix1): the walk's real git children, broken one at a time, end in the O12
+# provenance finding through reportaudit (not in the ordinary "not rename-only" result), and the body keeps its own row.
+@pytest.mark.parametrize("how, why", [("log", "exited"), ("merge-base", "exited"), ("garbage", "fields"),
+                                      ("partial", "partial history")],
+                         ids=["git-log-fails", "merge-base-fails", "malformed-record", "partial-history"])
+def test_audit_item_rows_reports_a_broken_rename_walk_child(tree, monkeypatch, how, why):
+    base, tip = _rename_fixture(tree)
+    rows = audit_rows("| rec: Rec f10 -> count (include/rec.h) | make check | PASS |")
+    brief = "one obligation table row per edited function"
+    assert not ra.item_rows(tree, base, tip, brief, rows)          # control: the unbroken walk proves the rename
+    _broken_walk_child(monkeypatch, how)
+    found = ra.item_rows(tree, base, tip, brief, rows)
+    assert any(rule == "O12" and "rename provenance unreadable" in msg and why in msg for rule, _, msg in found), found
+    assert any("missing individual obligation row for `st05:func_A`" in msg for _, _, msg in found), found
+
+
 def variant_fixture(tree, *, prerequisite=False, count=1, figure=True, whitespace=False):
     source = "typedef unsigned char u8;\nextern u8 Pool[];\nint Actor_test(void) {\n    return Pool[0];\n}\n"
     base = audit_commit(tree, "src/main/a.c", source, "[tools] synthetic base")

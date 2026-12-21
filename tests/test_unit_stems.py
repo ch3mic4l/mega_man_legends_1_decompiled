@@ -1,6 +1,8 @@
-"""The overlay-unit validators of the farm and swarm tools accept a descriptive lower_snake stem (m7-filenames1fix1, review finding
-2 of m7-filenames1 r1): `shl_02/aimed_shot` as well as the address stems `st05/text`, `st0b/text_80101270`, and still refuse a path
-separator, `..`, a dot, an empty stem and upper-case or other characters. One pattern in seven places: each is read from its file
+"""The overlay-unit validators of the farm and swarm tools accept a descriptive stem, lower_snake, at most 64 characters
+(m7-filenames1fix1, review finding 2 of m7-filenames1 r1; the 64-character cap is a path-safety bound the orchestrator accepted on
+review finding 2 of m7-filenames1fix1, 2026-12-21): `shl_02/aimed_shot` as well as the address stems `st05/text`,
+`st0b/text_80101270`, and still refuse a path separator, `..`, a dot, an empty stem, a stem over 64 characters and upper-case or
+other characters. One pattern in seven places: each is read from its file
 and checked against the same table (the shell ones by bash's own `[[ =~ ]]`)."""
 import re
 import subprocess
@@ -18,7 +20,7 @@ import pkgcheck  # noqa: E402
 SHELL = ["tools/swarm/famverify.sh", "tools/swarm/permfarm.sh", "tools/swarm/privelf.sh", "tools/swarm/payloadcheck.sh",
          "tools/swarm/swarm.sh"]
 GOOD = ["shl_02/aimed_shot", "shl_04/follow_effect", "support/support_screen", "st00/scene_cues", "st01/title_screen",
-        "st05/text", "st0b/text_80101270", "st00/text_8010A9C8", "st03/a", "st04/gate_tour_actors", "st05/x2_y"]
+        "st05/text", "st0b/text_80101270", "st00/text_8010A9C8", "st03/a", "st04/gate_tour_actors", "st05/x2_y", "st05/" + "a" * 64]
 BAD = ["", "st05/", "st05", "st05/../text", "st05/..", "st05/a/b", "st05/a.c", "st05/.hidden", "st05/Aimed_shot", "st05/aimedShot",
        "st05/9lives", "st05/_x", "st05/aimed-shot", "st05/aimed shot", "st05/text\n", "st05/text_8010A9C8x", "main/camera",
        "logo/text", "st5/text", "ST05/text", "/st05/text", "st05//text", "st05/" + "a" * 65]
@@ -40,12 +42,12 @@ def test_one_pattern_everywhere():
 
 
 @pytest.mark.parametrize("item", GOOD)
-def test_python_validators_accept(item):
+def test_python_validators_accept_lower_snake_at_most_64_characters(item):
     assert pkgcheck.ITEM.fullmatch(item) and autodecomp_farm.ITEM_RE.fullmatch(item)
 
 
 @pytest.mark.parametrize("item", BAD)
-def test_python_validators_refuse(item):
+def test_python_validators_refuse_all_else_and_over_64_characters(item):
     assert not pkgcheck.ITEM.fullmatch(item) and not autodecomp_farm.ITEM_RE.fullmatch(item)
 
 
