@@ -28,9 +28,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
 extern s8 Game_work;
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_release_small_effect(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *rec);
+void Pool_release_small_effect(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
 extern u8 St03_pool_20_handler_rows[];
 extern u8 St03_pool_40_handler_rows[];
 extern u8 St03_pool_60_handlers[];
@@ -52,12 +52,12 @@ void St03_spawn_actor_list_12_4F58_1(TitleCtl *h);
 u8 *Pool_take_class20_actor(void);
 void St03_spawn_kind_09_actor_4F7C_0(TitleCtl *h);
 void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h);
-void St03_idle_area_entry_4FA0_0(TitleCtl *arg0);
+void St03_idle_area_entry_4FA0_0(TitleCtl *ctl);
 void St03_spawn_actor_list_15_4FA0_2(TitleCtl *h);
 void St03_spawn_actor_list_17_4FC4_0(TitleCtl *h);
 void Stg_area_spawn_list_18_once(TitleCtl *h);
 void St03_spawn_actor_list_19_4FC4_2(TitleCtl *h);
-void St03_idle_area_entry_4FE8_0(TitleCtl *arg0);
+void St03_idle_area_entry_4FE8_0(TitleCtl *ctl);
 void St03_spawn_actor_list_13_4FE8_1(TitleCtl *h);
 void St03_spawn_actor_list_15_4FE8_2(TitleCtl *h);
 void St03_spawn_actor_list_1A_500C_0(TitleCtl *h);
@@ -84,7 +84,7 @@ extern u32 St03_dispatch_f04_b_handlers[];
 void Stg_dispatch_f04_b(StgRec *obj);
 extern u32 St03_dispatch_f04_c_handlers[];
 void Stg_dispatch_f04_c(StgRec *obj);
-void St03_idle_flag_45_scene_cue(StgHdlRec *arg0);
+void St03_idle_flag_45_scene_cue(StgHdlRec *scene);
 extern u8 D_800C4C48[];
 extern SVECTOR St03_forest_approach_turn_target;
 
@@ -150,7 +150,7 @@ void Stg_cue_player_run(StgRec *rec) {
     Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
 }
 
-void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
+void Camera_init_scene_motion(s32 offset_x, s32 offset_y, s32 offset_z);
 extern s8 Player_work_kind;
 extern u8 D_800B51B9;
 extern s32 D_800B51BC;
@@ -310,7 +310,7 @@ void Stg_cue_player_run_b(StgRec *rec) {
     Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
 }
 
-u8 *Scene_spawn_record(u8 *arg0);
+u8 *Scene_spawn_record(u8 *spawn_record);
 extern u8 St03_skip_52A_camera_commands[];
 extern u8 St03_skip_52A_spawn_records[];
 extern u8 St03_skip_52A_scene_cues[];

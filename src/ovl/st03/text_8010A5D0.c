@@ -24,9 +24,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
 extern s8 Game_work;
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_release_small_effect(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *rec);
+void Pool_release_small_effect(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
 extern u8 St03_pool_20_handler_rows[];
 extern u8 St03_pool_40_handler_rows[];
 extern u8 St03_pool_60_handlers[];
@@ -48,12 +48,12 @@ void St03_spawn_actor_list_12_4F58_1(TitleCtl *h);
 u8 *Pool_take_class20_actor(void);
 void St03_spawn_kind_09_actor_4F7C_0(TitleCtl *h);
 void St03_spawn_actor_list_15_4F7C_2(TitleCtl *h);
-void St03_idle_area_entry_4FA0_0(TitleCtl *arg0);
+void St03_idle_area_entry_4FA0_0(TitleCtl *ctl);
 void St03_spawn_actor_list_15_4FA0_2(TitleCtl *h);
 void St03_spawn_actor_list_17_4FC4_0(TitleCtl *h);
 void Stg_area_spawn_list_18_once(TitleCtl *h);
 void St03_spawn_actor_list_19_4FC4_2(TitleCtl *h);
-void St03_idle_area_entry_4FE8_0(TitleCtl *arg0);
+void St03_idle_area_entry_4FE8_0(TitleCtl *ctl);
 void St03_spawn_actor_list_13_4FE8_1(TitleCtl *h);
 void St03_spawn_actor_list_15_4FE8_2(TitleCtl *h);
 void St03_spawn_actor_list_1A_500C_0(TitleCtl *h);
@@ -80,10 +80,10 @@ extern u32 St03_dispatch_f04_b_handlers[];
 void Stg_dispatch_f04_b(StgRec *obj);
 extern u32 St03_dispatch_f04_c_handlers[];
 void Stg_dispatch_f04_c(StgRec *obj);
-void St03_idle_flag_45_scene_cue(StgHdlRec *arg0);
+void St03_idle_flag_45_scene_cue(StgHdlRec *scene);
 extern u32 St03_cue_player_handlers[];
 void Stg_cue_player_run(StgRec *rec);
-void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
+void Camera_init_scene_motion(s32 offset_x, s32 offset_y, s32 offset_z);
 extern s8 Player_work_kind;
 extern u8 D_800B51B9;
 extern s32 D_800B51BC;
@@ -92,10 +92,10 @@ extern u8 St03_flag_45_camera_commands[];
 extern u8 St03_flag_45_scene_cues[];
 void St03_init_scene_camera_and_player_mode(StgHdlRec *scene);
 void Stg_run_row_handler(StgHdlRec *scene);
-void St03_idle_flag_52A_scene_cue(StgHdlRec *arg0);
+void St03_idle_flag_52A_scene_cue(StgHdlRec *scene);
 extern u32 St03_scene_player_handlers[];
 void Stg_cue_player_run_b(StgRec *rec);
-u8 *Scene_spawn_record(u8 *arg0);
+u8 *Scene_spawn_record(u8 *spawn_record);
 extern u8 St03_skip_52A_camera_commands[];
 extern u8 St03_skip_52A_spawn_records[];
 extern u8 St03_skip_52A_scene_cues[];
@@ -332,7 +332,7 @@ void Stg_anim_8_on_window_flag_a(StgRec *r) {
     }
 }
 
-void Sce_flag_clear(u32 arg0);
+void Sce_flag_clear(u32 id);
 
 /* Clear the animation request on entry. Once the script posts
  * flag 0x609, consume it, queue animation 0x10 and advance. */
@@ -412,7 +412,7 @@ void Stg_forest_script_turn_on_cue(StgRec *rec) {
     }
 }
 
-void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 id, s32 word_a, s32 word_b);
 s32 Contact_move_actor(u8 *rec);
 extern SVECTOR St03_forest_script_walk_target;
 extern s16 D_801170A8;
@@ -674,8 +674,8 @@ void Stg_player_dialog_step(StgRec *actor) {
 
 extern s32 St03_dialog_actor_reach_box;
 
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 s32 Record_height_probe(u8 *rec);
 
 /* Set-up: f64 = 0x80, f00 |= 2, Table_lookup_entry_stage(rec, rec + 3), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0. pos.y = Record_height_probe(rec)
