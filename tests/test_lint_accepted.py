@@ -630,6 +630,19 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
 
 LANE3_TIP = "9815873fc5"      # lane3's tip the m7-stgpair4fix2 review cleared; on master since its merge
 ST09 = "src/ovl/st09/text_8010A13C.c"
+# Files renamed since LANE3_TIP (m7-filenames2): the list keys its entries on today's path, the pinned probes read the old one.
+PINNED_PATHS = {"src/ovl/st09/ground_objects.c": ST09}
+
+
+def pinned_list(tmp_path):
+    """The accepted list with today's paths back to their names at LANE3_TIP (a path-only re-key, [P20b])."""
+    text = LIST.read_text()
+    for new, old in PINNED_PATHS.items():
+        assert new in text, new
+        text = text.replace(new, old)
+    out = tmp_path / "lint_accepted.pinned.yaml"
+    out.write_text(text)
+    return out
 
 
 def probe_commit(clone, old, new):
@@ -646,7 +659,7 @@ def probe_commit(clone, old, new):
     return run("commit-tree", run("write-tree"), "-p", LANE3_TIP, "-m", "probe")
 
 
-def real_history(clone, rev):
+def real_history(clone, rev, listed):
     """{finding text: accepted id or None} of st09 func_8010E94C at `rev`, keyed with the real list."""
     sys.path.insert(0, str(ROOT / "tools"))
     import fakematch
@@ -655,7 +668,7 @@ def real_history(clone, rev):
     try:
         trace = {}
         msgs = fakematch.body_findings(ST09, "func_8010E94C", fakematch.git_show(rev, ST09), rev, notices=[], trace=trace)
-        acc = lint_accepted.Accepted(path=str(LIST), root=str(ROOT))
+        acc = lint_accepted.Accepted(path=str(listed), root=str(ROOT))
         return {m: acc.history(ST09, "func_8010E94C", m, trace) for m in msgs}
     finally:
         os.chdir(old)
@@ -668,10 +681,11 @@ def test_the_reviewers_probe_counts_on_the_real_history(tmp_path):
     findings are accepted at the tip; after the edit the body finding's text is the same, and it counts (as does the rename one)."""
     clone = tmp_path / "clone"
     subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(ROOT), str(clone)], check=True, capture_output=True)
-    at_tip = real_history(clone, LANE3_TIP)
+    listed = pinned_list(tmp_path)
+    at_tip = real_history(clone, LANE3_TIP, listed)
     assert sorted(at_tip.values()) == ["fm-st09-watch-revert-body", "fm-st09-watch-revert-rename"], at_tip
     probe = probe_commit(clone, ">= 0xB", ">= 0xC")
-    after = real_history(clone, probe)
+    after = real_history(clone, probe, listed)
     assert set(after) == set(at_tip), after              # the same printed texts ...
     assert set(after.values()) == {None}, after          # ... and none is accepted
 
@@ -681,7 +695,7 @@ HISTORY = {"src/ovl/st09/text_8010A13C.c": ("func_8010E94C", "st09"), "src/ovl/s
            "src/ovl/st1a/text_8010C530.c": ("func_8010EB74", "st1a")}
 
 
-def history_at(clone, path, func, rev):
+def history_at(clone, path, func, rev, listed):
     """{finding text: accepted id or None} of FUNC in PATH at REV, keyed with the real list."""
     sys.path.insert(0, str(ROOT / "tools"))
     import fakematch
@@ -690,7 +704,7 @@ def history_at(clone, path, func, rev):
     try:
         trace = {}
         msgs = fakematch.body_findings(path, func, fakematch.git_show(rev, path), rev, notices=[], trace=trace)
-        acc = lint_accepted.Accepted(path=str(LIST), root=str(ROOT))
+        acc = lint_accepted.Accepted(path=str(listed), root=str(ROOT))
         return {m: acc.history(path, func, m, trace) for m in msgs}
     finally:
         os.chdir(old)
@@ -705,8 +719,9 @@ def test_harden2_row5_every_history_entry_accepts_its_untouched_finding(tmp_path
     under no ruling and stay counted)."""
     clone = tmp_path / "clone"
     subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(ROOT), str(clone)], check=True, capture_output=True)
+    listed = pinned_list(tmp_path)
     for path, (func, unit) in HISTORY.items():
-        got = history_at(clone, path, func, LANE3_TIP)
+        got = history_at(clone, path, func, LANE3_TIP, listed)
         ids = [v for v in got.values() if v]
         assert sorted(ids) == [f"fm-{unit}-watch-revert-body", f"fm-{unit}-watch-revert-rename"], (unit, got)
 
