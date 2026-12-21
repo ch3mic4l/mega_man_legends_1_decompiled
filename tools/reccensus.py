@@ -56,9 +56,11 @@ def classify(line, code, param, form):
     if 'SCRATCHPAD(' in code:
         return 'UNKNOWN' if OFFSET.search(code) or '->' in code else 'scratch'
     offsets = OFFSET.findall(code)
+    if 'PS1-layout: word over f44/f46' in line and ('->w44' in code or '+ 0x44)' in code):
+        return 'pair'
     if len(offsets) == 1:
         var, off = offsets[0]
-        if param == ('StgRec', var) and 0x348 <= int(off, 16) < 0x574:
+        if param == ('StgRec', var) and 0x350 <= int(off, 16) < 0x574:
             return 'kind'
         if param in [('PL_WORK', var), ('SceneRec', var), ('TitleCtl', var)]:
             return 'other'
@@ -67,7 +69,8 @@ def classify(line, code, param, form):
         return 'pair'
     if re.search(r'PS1_P\(u8, \*PS1_P\(u32, (?:D_80098844|Stage_class_40_kind_table) \+ \w+->f02 \* 4\)\)\[', code):
         return 'other'
-    if re.search(r'\(\((?:SceneRec|StgHdlRec|TitleCtl|PL_WORK) \*\)\w+\)->', code):
+    if not offsets and code.count('->') == 1 and re.search(
+            r'\(\((?:SceneRec|TitleCtl|PL_WORK) \*\)\w+\)->', code):
         return 'other'
     return 'UNKNOWN'
 
@@ -97,6 +100,10 @@ def scan(path, text, layouts, tables):
                     r'PS1_FN\(\w+,\s*(\w+)\[[^;\n]+?\]\)\((?:\(\w+ \*\))?(\w+)\s*[,)]', block):
                 if arg in bases:
                     tables[path.parent.name, name].add(table)
+            for table, arg in re.findall(
+                    r'PS1_FN\(\w+, PS1_P\(u32, (\w+)\[\w+->f03\]\)\[\w+->f08\]\)\((\w+)[,)]', block):
+                if arg in bases:
+                    tables[path.parent.name, name].add(table)
         for i in range(first, last+1):
             owners[i] = name, param
     sites = []
@@ -115,11 +122,14 @@ def check_counts(text, sites):
     # Plain text oracle, independent of masking, function boundaries and CALL.
     expected = Counter()
     for i, line in enumerate(text.splitlines(), 1):
-        expected[i, 'tag'] = int('PS1-layout' in line)
-        for token in re.findall(r'PS1_[A-Z0-9_]+(?=\s*\()', line):
+        if 'PS1-layout' in line:
+            expected[i, 'tag'] = 1
+        # In the pinned sources invocations have an adjacent '('. Prose
+        # such as "PS1_GET_S8_SCALAR (docs/...)" does not.
+        for token in re.findall(r'PS1_[A-Z0-9_]+(?=\()', line):
             if token.startswith(('PS1_SET_', 'PS1_GET_', 'PS1_COPY_')):
                 expected[i, token] += 1
-    if Counter((s.line, s.form) for s in sites) != +expected or any(s.group not in CLASSES for s in sites):
+    if Counter((s.line, s.form) for s in sites) != expected or any(s.group not in CLASSES for s in sites):
         raise ValueError('plain text/site mismatch')
 
 
@@ -157,15 +167,20 @@ def render(rows, sites, views, mode):
     if mode == 'inventory':
         for key, functions in sorted(rows.items()):
             unit, pool, kind = key
+            if not functions:
+                print('EMPTY', unit, pool, f'{kind:02X}')
             for source, fn in functions:
                 types = ','.join(sorted(views[source, fn])) or '?'
                 print('HANDLER', unit, pool, f'{kind:02X}', source, fn, types)
         for site in sorted(sites):
             print('SITE' if site in selected else 'OUTSIDE', site.path, site.line,
                   site.column, site.owner, site.form, site.group, site.text, sep='\t')
-    print('ALL', totals(sites))
-    print('HANDLERS', totals(selected))
-    print('OUTSIDE', totals(set(sites) - selected))
+    for label, group in [('ALL', sites), ('HANDLERS', selected), ('OUTSIDE', set(sites) - selected)]:
+        print(label, totals(group))
+        tags = [s for s in group if s.form == 'tag']
+        exact = sum('/* PS1-layout */' in s.text for s in tags)
+        print(label, f'tags={len(tags)} literal={exact}', *(f'{op}=' + str(sum(
+            s.form.startswith('PS1_' + op + '_') for s in group)) for op in ('SET', 'GET', 'COPY')))
     print('BEGIN F04')
     print('| Overlay | Pool/kinds | Unique sites | UNKNOWN | UNKNOWN % |')
     print('|---|---:|---:|---:|---:|')
@@ -209,6 +224,15 @@ def roots(text):
     return [name for _, name in pairs]
 
 
+def verify_rows(rows, definitions, expected):
+    missing = set().union(*rows.values()) - definitions
+    if missing:
+        raise ValueError(f'unparsed handler(s) {sorted(missing)}')
+    digest = hashlib.sha256(repr(sorted(rows.items())).encode()).hexdigest()
+    if digest != expected:
+        raise ValueError(f'dispatch membership changed since 1.0.1 ({digest})')
+
+
 def census():
     sources = read_sources('src/ovl', '*.c', OVL)
     sources.update(read_sources('src/main', '*.c', MAIN))
@@ -232,13 +256,13 @@ def census():
     if not main:
         raise ValueError('missing main functions')
     rows = {}
-    named = tc.symfile.data_names(Path('.'))
+    symbols = read_sources('config', 'symbols.*.txt', SYMBOLS)
+    named = {name for p, text in symbols.items() if 'psyq' not in p.name
+             for name, (_, func) in tc.symfile.parse(text).items() if not func}
     for unit in STAGES:
         f = tc.Facts(tc.Elf(f'build/us/ovl/{unit}.elf'), named, main)
         rows.update(dispatch(unit, f, roots('\n'.join(units[unit])), tables))
-    missing = set().union(*rows.values()) - definitions
-    if missing:
-        raise ValueError(f'unparsed handler(s) {sorted(missing)}')
+    verify_rows(rows, definitions, MEMBERSHIP)
     return rows, sites, views
 
 
@@ -258,6 +282,10 @@ def main():
 OVL = '153e3b0870c71b3af8bc99ab5b3fcdd0c08066bd6bc8279bf631f2d7f5b3f196'
 MAIN = '3f65aaf3aeaf20bda99829c6c4f7c15d1be29a6c76bba744526b1897e8b5eb7b'
 HEADERS = 'ba0c3e66b8532d5a3602b78ce4adb4ca711aa1c83f5a62a58baf0f09da721c8f'
+# Config recorded in MJS 261221-143641-6fc210.
+SYMBOLS = 'f732c981a521deab67ab545f3e85f81efe922f207e7981910009987b14acb0ee'
+# Independent traversal of linked targets, MJS 261221-144301-b147fa.
+MEMBERSHIP = 'e316f1dc33eb17dd47559fecee715cb511df01ec604c956bd64a937e085503ce'
 WIDTHS = [
     (56,9,12,16,34,9), (16,1,1,1,33,1), (40,8,1,9,7,14), (101,1,32,9,21,57),
     (96,1,45,1,23,48), (80,10,48,12,5,51), (79,14,48,13,9,32), (44,12,1,14,5,21),
@@ -279,6 +307,42 @@ def words(f, addr, width=None):
     return [f.words[i] for i in range(addr, c[2], 4)]
 
 
+# Probe 261221-142948-b873f7. These symbol spans include unrelated data.
+# Require the exact span and split, never truncate at a bad target.
+SPLITS = {
+    'St01_title_sprite_handlers': (66, 2),
+    'St05_shadow_and_hit_actor_states': (5, 2),
+    'St05_sprite_drop_states': (4, 3),
+    'St06_homing_shot_states': (4, 3),
+    'St09_squash_object_states': (7, 6),
+}
+EMPTY = ({(s, '20', 0x1D) for s in ('st0e', 'st0f', 'st14', 'st16')}
+         | {(s, '20', 0x1C) for s in ('st10', 'st11')}
+         | {(s, '40', 6) for s in ('st0e', 'st0f', 'st10', 'st11', 'st12', 'st13', 'st14')})
+
+
+def state_words(f, target, table):
+    if (target, table) == (('st1a', 'MainGate_dispatch_actor_track_cue'), 'cue_table'):
+        table = 'St1a_actor_track_cue_handlers'
+    if (target, table) == (('st1b', 'Stg_variant_state_dispatch'), 'handlers'):
+        table = 'St1b_tile_variant_state_rows'
+    if table in {'St03_tile_variant_state_rows', 'St13_tile_variant_state_rows', 'St1b_tile_variant_state_rows'}:
+        base = f.sym_value[table]
+        variants = words(f, base, 11)
+        if variants[:3] != [base-20, base-12, base-20] or any(v in f.words for v in variants[3:]):
+            raise ValueError(f'changed variant rows {table}')
+        return words(f, base-20, 2) + words(f, base-12, 3)
+    if table == 'St1a_script_actor_variant_cue_tables':
+        return [v for addr in words(f, f.sym_value[table], 2) for v in words(f, addr, 2)]
+    if table in SPLITS:
+        span, count = SPLITS[table]
+        values = words(f, f.sym_value[table], span)
+        if not all(values[:count]) or any(f.func_name(v) for v in values[count:]):
+            raise ValueError(f'changed state span {table}')
+        return values[:count]
+    return words(f, f.sym_value[table])
+
+
 def dispatch(unit, f, names, tables):
     def resolve(values):
         out = set()
@@ -295,15 +359,16 @@ def dispatch(unit, f, names, tables):
         for k, value in enumerate(words(f, f.sym_value[name], width)):
             if not value:
                 continue
-            direct = resolve(words(f, value) if pool in ('20', '40') else [value])
-            if not direct:
-                raise ValueError(f'{unit} {pool} {k:X} empty subtable')
+            values = words(f, value) if pool in ('20', '40') else [value]
+            direct = resolve(values)
+            if not direct and not ((unit, pool, k) in EMPTY and values == [0]):
+                raise ValueError(f'{unit} {pool} {k:X} unexpected empty subtable')
             pending = list(direct)
             while pending:
                 target = pending.pop()
                 if target[0] == unit:
                     for table in sorted(tables.get(target, ())):
-                        new = resolve(words(f, f.sym_value[table])) - direct
+                        new = resolve(state_words(f, target, table)) - direct
                         direct.update(new)
                         pending.extend(new)
             rows[unit, pool, k] = sorted(direct)
