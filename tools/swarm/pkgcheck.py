@@ -31,7 +31,9 @@ What is allowed (anything else is refused, nothing is "filtered"):
 import io, os, re, shlex, stat, subprocess, sys, tarfile, tempfile
 
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,63}")
-ITEM = re.compile(r"(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)/(text(_[0-9A-F]{8})?)")
+# an overlay unit: the old address stems (text, text_XXXXXXXX) or a descriptive lower_snake stem (m7-filenames1fix1); no path
+# separator, dot or upper case in the stem. The same pattern as permfarm.sh valid_item and the other swarm scripts (tests/test_unit_stems.py).
+ITEM = re.compile(r"(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)/(text_[0-9A-F]{8}|[a-z][a-z0-9_]{0,63})")
 MAXBYTES = 4 * 1024 * 1024
 HEADER = '#!/usr/bin/env bash\nset -euo pipefail\nINPUT="$(realpath "$1")"\nOUTPUT="$(realpath "$3")"\n'
 CANON_CD = 'cd "$HOME/MML1"\n'

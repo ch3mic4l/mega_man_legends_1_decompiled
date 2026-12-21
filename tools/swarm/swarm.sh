@@ -26,7 +26,7 @@ export SWARM_W=$W SWARM_SW=$SW SWARM_WORKDIR=$WD SWARM_S=$S OTHERS_REV=${OTHERS_
 vd() { if [ -n "${SWARM_VD:-}" ]; then $SWARM_VD "$1" "$item"; else $PY "$HERE/jtdiff.py" "$W" "$1" "$item"; fi; }   # SWARM_VD: tests only
 cmd=${1:-}; item=${2:-}
 [[ "$cmd" == fam-* ]] && exec bash "$S/fam.sh" "$@"       # family mode (wave 6): fam.sh
-[[ "$item" =~ ^(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)/(text(_[0-9A-F]{8})?)$ ]] || { echo "ERROR: bad item '$item' (an overlay file like st0b/text_80101270, st05/text, shl_02/aimed_shot)"; exit 2; }
+[[ "$item" =~ ^(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)/(text_[0-9A-F]{8}|[a-z][a-z0-9_]{0,63})$ ]] || { echo "ERROR: bad item '$item' (an overlay file like st0b/text_80101270, st05/text, shl_02/aimed_shot)"; exit 2; }
 unit=${BASH_REMATCH[1]}; file=${BASH_REMATCH[2]}; key=$unit-$file; tree=$(basename "$W"); wk=$key@$tree   # wk: this worker tree's own state
 [ -n "${FAMBF:-}" ] && wk=$key      # family mode (fam.sh calls begin/check with FAMBF set and keeps the file's state in KEY.orig itself): the old per-file names
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)    # splice.py, permfarm.sh (new files) live next to this script
