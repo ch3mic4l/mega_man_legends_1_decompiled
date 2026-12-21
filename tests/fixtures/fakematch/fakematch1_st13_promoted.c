@@ -1,4 +1,4 @@
-/* src/ovl/st13/objects_and_actors.c func_80109BEC at 1cc0d5ab0 (the promotion its review sent back) */
+/* src/ovl/st13/text_80104F90.c func_80109BEC at 1cc0d5ab0 (the promotion its review sent back) */
 /* FAKEMATCH(countdown-row): the countdowns row pointer is formed before rand() and read once after it (refused 2026-11-07) */
 void func_80109BEC(StgRec *rec) {
     StgSubTail *t;

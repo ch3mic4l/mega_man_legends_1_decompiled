@@ -315,8 +315,8 @@ def test_pinned_counts_at_ca63dca0a1():
                      ("st0b/text_8010A110:Stg_draw_slot_pair_spiral", "F184"),
                      ("st0d/text_80104C9C:Stg_draw_slot_pair_spiral", "F190"),
                      ("st0c/text_80105868:Stg_launch_from_third_point", "F188"),
-                     ("st10/npcs_and_shooters:Stg_launch_from_third_point", "F196"),
-                     ("st11/npcs_and_shooters:Stg_launch_from_third_point", "F198"),
+                     ("st10/text_8010558C:Stg_launch_from_third_point", "F196"),
+                     ("st11/text_801041A4:Stg_launch_from_third_point", "F198"),
                      ("support/text:Support_draw_weapon_gauge", "F248")]:
         assert keys.get(key) == fid, key
     assert not {h[1].split(":")[1] for h in helpers} & {r["key"].split(":")[1] for r in rows}
