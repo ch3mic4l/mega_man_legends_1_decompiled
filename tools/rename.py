@@ -890,7 +890,8 @@ def segment_table_edit(tree, unit, old, new, report):
     """The row of config/ovl_segment_names.yaml for a file rename in an overlay whose splat yaml gen_ovl_yaml generates; nothing for
     any other unit. Refused (RenameError): the table or the inventory missing or refused by gen_ovl_yaml's parser, an OLD stem that is
     neither a generated name nor a name of the table, a table row for OLD as a generated name (the file should carry its name),
-    a NEW stem that is a generated name other than OLD's own, or that is not a lower-case stem, or that another row gives."""
+    a NEW stem that is a generated name other than OLD's own, or that is not a lower-case stem, or that YAML 1.1 reads as null or a
+    boolean (gen_ovl_yaml.descriptive_stem), or that another row gives."""
     splat = tree.read(unit.splat)
     if unit.kind != "ovl" or splat is None or not splat.startswith(gen_ovl_yaml.MARKER):
         return
@@ -917,8 +918,9 @@ def segment_table_edit(tree, unit, old, new, report):
         raise RenameError(f"{unit.splat} is generated and `{old}` is neither a generated segment name nor a name in {SEGMENT_NAMES}")
     if new == key:
         rows.pop(key, None)
-    elif gen_ovl_yaml.DEFAULT_NAME.fullmatch(new) or not gen_ovl_yaml.STEM.fullmatch(new):
-        raise RenameError(f"`{new}` cannot name a generated segment ({key}): a lower-case stem other than a generated name")
+    elif not gen_ovl_yaml.descriptive_stem(new):
+        raise RenameError(f"`{new}` cannot name a generated segment ({key}): a lower-case stem other than a generated name"
+                          f" and other than a word YAML 1.1 reads as null or a boolean")
     elif new in by_name and by_name[new] != key:
         raise RenameError(f"{SEGMENT_NAMES}: {unit.id}: `{new}` already names {by_name[new]}")
     else:

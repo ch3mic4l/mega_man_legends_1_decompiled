@@ -118,6 +118,29 @@ def test_accepted_forms(text):
     assert gen.parse_segment_names(text, ["st01"]) == {"st01": {"text_80100080": "late_part"}}
 
 
+@pytest.mark.parametrize("value", ["late_part", "'late_part'", '"late_part"'])     # the three accepted scalar styles, one each
+def test_each_accepted_scalar_style(value):
+    assert gen.parse_segment_names(f"st01:\n  text_80100080: {value}\n", ["st01"]) == {"st01": {"text_80100080": "late_part"}}
+
+
+def test_the_committed_table_round_trips_load_dump_load():
+    table = gen.load_segment_names(IDS)
+    assert gen.parse_segment_names(gen.dump_segment_names(table, IDS), IDS) == table
+    assert all(gen.descriptive_stem(n) for rows in table.values() for n in rows.values())
+
+
+@pytest.mark.parametrize("word", sorted(gen.YAML11_NON_STRING))
+def test_every_yaml11_null_or_bool_spelling_is_not_a_descriptive_stem(word):
+    assert not gen.descriptive_stem(word)
+
+
+def test_descriptive_stem_asks_the_resolver_too(monkeypatch):
+    # a spelling left out of YAML11_NON_STRING that PyYAML resolves as a non-string is still refused (fail closed)
+    monkeypatch.setattr(gen, "YAML11_NON_STRING", frozenset())
+    assert not gen.descriptive_stem("yes") and not gen.descriptive_stem("null") and not gen.descriptive_stem("off")
+    assert gen.descriptive_stem("late_part")
+
+
 def test_an_empty_flow_mapping_is_the_empty_table_and_dumps_back():
     assert gen.parse_segment_names("{}\n", IDS) == {}
     assert gen.dump_segment_names({}, IDS).endswith("\n{}\n")
@@ -141,6 +164,17 @@ def test_an_empty_flow_mapping_is_the_empty_table_and_dumps_back():
     ("st01:\n  text: 0x10\n", "not a descriptive"),                                   # int scalar
     ("st01:\n  text: yes\n", "not a descriptive"),                                    # bool scalar (YAML 1.1)
     ("st01:\n  text: null\n", "not a descriptive"),                                   # null scalar
+    ("st01:\n  text: 'null'\n", "YAML 1.1 reads it plain as a non-string"),           # quoted null: plain on dump (review P2 #1)
+    ("st01:\n  text: 'yes'\n", "YAML 1.1 reads it plain as a non-string"),            # quoted bool
+    ("st01:\n  text: \"off\"\n", "YAML 1.1 reads it plain as a non-string"),           # double-quoted bool
+    ("st01:\n  text: 'y'\n", "YAML 1.1 reads it plain as a non-string"),              # YAML 1.1 bool y (PyYAML: a string)
+    ("st01:\n  text: 'n'\n", "YAML 1.1 reads it plain as a non-string"),              # YAML 1.1 bool n
+    ("st01:\n  text: 'NULL'\n", "not a descriptive"),                                 # upper case: also not a stem
+    ("st01:\n  text: |-\n    late_part\n", "literal block scalar"),                 # literal, strip chomping (review P2 #2)
+    ("st01:\n  text: >-\n    late_part\n", "folded block scalar"),                  # folded, strip chomping
+    ("st01:\n  text: |\n    late_part\n", "literal block scalar"),                  # literal, clip chomping
+    ("st01:\n  text: >\n    late_part\n", "folded block scalar"),                   # folded, clip chomping
+    ("st01: [late_part]\n", "non-empty mapping"),                                    # flow sequence as a unit
     ("st01:\n  text: Late_Part\n", "not a descriptive"),                              # not lower case
     ("st01:\n  text: text_80100080\n", "not a descriptive"),                          # a generated name as the name
     ("st01:\n  text_8010008: a\n", "not a generated segment name"),                   # short vram

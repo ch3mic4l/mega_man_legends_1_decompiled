@@ -1310,3 +1310,14 @@ def test_a_stem_that_is_neither_generated_nor_in_the_table_refuses(gtree):
     (gtree / "config/splat.us.ovl.st06.yaml").write_text(GEN_ST06 + "      - [0x980, c, odd]\n")
     rc, out = go(gtree, "file", "odd", "odd_part", "--unit", "st06")
     assert rc == 2 and "neither a generated segment name" in out
+
+
+@pytest.mark.parametrize("new", sorted(w for w in rename.gen_ovl_yaml.YAML11_NON_STRING if w.islower()))
+def test_a_new_stem_yaml_reads_as_null_or_bool_refuses_before_any_change(gtree, new):
+    # m7-ovlnames1fix1 (review P2 #1): written plain the row would read back as None/True/False and the next load would refuse it
+    paths = ("config/splat.us.ovl.st06.yaml", rename.SEGMENT_NAMES)
+    before = {p: read(gtree, p) for p in paths}
+    rc, out = go(gtree, "file", "text_80100900", new, "--unit", "st06")
+    assert rc == 2 and "reads as null or a boolean" in out, out
+    assert {p: read(gtree, p) for p in paths} == before
+    assert (gtree / "src/ovl/st06/text_80100900.c").exists() and not (gtree / f"src/ovl/st06/{new}.c").exists()

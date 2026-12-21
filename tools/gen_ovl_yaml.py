@@ -45,8 +45,11 @@ table {unit id: {generated name: descriptive name}} that `render` applies to the
 layout, offsets and order stay the generator's). tools/rename.py writes the row when it renames a generated unit's file. A
 generated name with no row keeps its default. The table fails closed (`SegmentNamesError`, exit 2): an entry whose generated name
 the unit no longer has (stale), an unknown unit id, a name that is not a lower-case stem or that is itself a generated name, two
-entries giving one name, and any YAML form outside block/flow mappings of plain or quoted string scalars (duplicate keys, anchors,
-aliases, explicit tags, non-string scalars, several documents, an empty or missing file) are refused.
+entries giving one name, a name YAML 1.1 would read as a non-string if written plain (`YAML11_NON_STRING`: null and the booleans in
+every spelling, y/n included; `rename.py` and the writers emit names plain, so such a name could not survive a dump), and any YAML
+form outside the accepted ones are refused. Accepted (YAML 1.1 names): block and flow mappings whose scalars are plain, single-quoted
+or double-quoted (flow scalar styles); comments; explicit document start/end markers. Refused: literal (`|`) and folded (`>`) block
+scalars, duplicate keys, anchors, aliases, explicit tags, non-string scalars, sequences, several documents, an empty or missing file.
 
 Usage: gen_ovl_yaml.py [--version us] [--unit ID ...] [--check]
   --check   exit 1 if a generated (marked) file differs from what the generator would write
@@ -93,6 +96,19 @@ def load_units(version="us"):
 SEGMENT_NAMES = ROOT / "config" / "ovl_segment_names.yaml"
 DEFAULT_NAME = re.compile(r"text(_[0-9A-F]{8})?")      # the names plan_rodata and render give a translation unit
 STEM = re.compile(r"[a-z][a-z0-9_]*")                 # a descriptive file stem (docs/naming.md, "File names")
+# Scalars YAML 1.1 resolves as null or bool when plain (spec types null and bool; y/n too, which PyYAML reads as strings). A stem
+# starts with a letter, so no int/float form fits STEM; `descriptive_stem` also asks PyYAML's resolver, so a form left out here fails closed.
+YAML11_NON_STRING = frozenset(
+    "~ null Null NULL y Y yes Yes YES n N no No NO true True TRUE false False FALSE on On ON off Off OFF".split())
+# The scalar styles the table accepts (PyYAML ScalarEvent.style): plain, single-quoted, double-quoted; `|` and `>` are refused.
+SCALAR_STYLES = {None: "plain", "'": "single-quoted", '"': "double-quoted"}
+
+
+def descriptive_stem(name):
+    """True for a name the table can hold: a lower-case stem, not a generated name, read back as the same string when written plain."""
+    return (isinstance(name, str) and bool(STEM.fullmatch(name)) and not DEFAULT_NAME.fullmatch(name)
+            and name not in YAML11_NON_STRING
+            and yaml.SafeLoader.resolve(yaml.SafeLoader, yaml.ScalarNode, name, (True, False)) == "tag:yaml.org,2002:str")
 SEGMENT_NAMES_HEADER = """# Descriptive names of the translation units of the generated overlay splat configs (tools/gen_ovl_yaml.py docstring).
 # unit id -> {generated segment name (`text`, `text_<vram>`) -> descriptive name}; render() applies each to the unit's `.rodata`
 # and `c` rows. tools/rename.py writes a row when it renames a generated unit's file; keep the canonical form it writes.
@@ -104,7 +120,7 @@ class SegmentNamesError(ValueError):
 
 
 def _check_yaml_events(text, where):
-    """Refuse the YAML forms the table does not use: several documents, anchors, aliases, explicit tags."""
+    """Refuse the YAML forms the table does not use: several documents, anchors, aliases, explicit tags, block scalars."""
     docs = 0
     try:
         for ev in yaml.parse(text, Loader=yaml.SafeLoader):
@@ -116,6 +132,10 @@ def _check_yaml_events(text, where):
                 raise SegmentNamesError(f"{where}: an anchor (&{ev.anchor}) is not allowed")
             if getattr(ev, "tag", None) is not None:
                 raise SegmentNamesError(f"{where}: an explicit tag ({ev.tag}) is not allowed")
+            if isinstance(ev, yaml.ScalarEvent) and ev.style not in SCALAR_STYLES:
+                kind = {"|": "literal", ">": "folded"}.get(ev.style, f"`{ev.style}`")
+                raise SegmentNamesError(f"{where}: line {ev.start_mark.line + 1}: a {kind} block scalar is not allowed "
+                                        f"(plain, single- or double-quoted only)")
     except yaml.YAMLError as e:
         raise SegmentNamesError(f"{where}: not valid YAML: {e}") from None
     if docs != 1:
@@ -152,8 +172,9 @@ def parse_segment_names(text, unit_ids, where="config/ovl_segment_names.yaml"):
         for gen_name, name in rows.items():
             if not isinstance(gen_name, str) or not DEFAULT_NAME.fullmatch(gen_name):
                 raise SegmentNamesError(f"{where}: {uid}: `{gen_name}` is not a generated segment name (text, text_<VRAM>)")
-            if not isinstance(name, str) or not STEM.fullmatch(name) or DEFAULT_NAME.fullmatch(name):
-                raise SegmentNamesError(f"{where}: {uid}: `{name}` (for {gen_name}) is not a descriptive lower-case file stem")
+            if not descriptive_stem(name):
+                raise SegmentNamesError(f"{where}: {uid}: `{name}` (for {gen_name}) is not a descriptive lower-case file stem"
+                                        + (" (YAML 1.1 reads it plain as a non-string)" if name in YAML11_NON_STRING else ""))
             if name in given:
                 raise SegmentNamesError(f"{where}: {uid}: `{name}` names both {given[name]} and {gen_name}")
             given[name] = gen_name
