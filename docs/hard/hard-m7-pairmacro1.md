@@ -9,8 +9,8 @@ Codegen matches with the study's macro, but the word store names one field of a 
 
 | Function | File | Store | Why it stays |
 |---|---|---|---|
-| st03 `func_8010B6D0` | `st03/text_8010B444.c` | word at +0x74 | `f74` is a u8 followed by `pad75[3]`: one side is a pad |
-| st03 `func_8010BA38` | `st03/text_8010B444.c` | word at +0x348 | `sub.flags` (u16) + `sub.f2` + `sub.cnt` (u8 each): not a pair of two fields |
+| st03 `func_8010B6D0` | `st03/forest_dialog_partner.c` | word at +0x74 | `f74` is a u8 followed by `pad75[3]`: one side is a pad |
+| st03 `func_8010BA38` | `st03/forest_dialog_partner.c` | word at +0x348 | `sub.flags` (u16) + `sub.f2` + `sub.cnt` (u8 each): not a pair of two fields |
 | st08 `func_8010683C` | `st08/text_80102498.c` | word at +0x348 | the same `sub.flags` word |
 | st19 `func_801039B8` | `st19/text.c` | word at +0x74 | the `f74` word; a byte cast at `sub.f4` and raw words at +0x2C8/+0x2CC also remain |
 

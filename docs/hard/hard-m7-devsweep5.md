@@ -25,12 +25,12 @@ Classification yields no permitted replacement macro at the three eligible D16 s
 | `src/ovl/st01/title_screen.c:386` `func_80100A70` | D16 | demoted to FUNCTIONAL | C-prim classifier: computed color OR code has no allowed macro. Four byte stores: 16 differing lines, 248 -> 268 B. |
 | `src/ovl/st02/text.c:1145` `Stg_scene_init_script` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st02/flight_motion.c:1419` `Stg_anim_palette_step` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
-| `src/ovl/st03/text_801048E0.c:1025` `Stg_turn_relative_to_player` | D7 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158 |
-| `src/ovl/st03/text_8010A5D0.c:572` `Stg_player_dialog_step` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
-| `src/ovl/st03/text_8010B444.c:230` `Stg_step_forest_dialog_partner` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
-| `src/ovl/st03/text_8010CD68.c:250` `Stg_step_forest_dialog_lead` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
-| `src/ovl/st03/text_8010EC54.c:944` `func_8011006C` | D7 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
-| `src/ovl/st03/text_80111524.c:1340` `Stg_anim_palette_step` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st03/near_actors.c:1025` `Stg_turn_relative_to_player` | D7 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158 |
+| `src/ovl/st03/forest_script_dialog.c:572` `Stg_player_dialog_step` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st03/forest_dialog_partner.c:230` `Stg_step_forest_dialog_partner` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st03/forest_dialog_lead.c:250` `Stg_step_forest_dialog_lead` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st03/walkers.c:944` `func_8011006C` | D7 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
+| `src/ovl/st03/hoverers_tile_cubes.c:1340` `Stg_anim_palette_step` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st04/text.c:984` `func_80101C1C` | D16 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st04/text.c:998` `func_80101C1C` | D16 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2158; m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |
 | `src/ovl/st04/text_801061D8.c:1452` `func_801083E4` | D5 | skipped: live file claim | m7-stgapply74fix /home/chris/MML1-farmhits/docs/claims.md:2159 |

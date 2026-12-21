@@ -369,12 +369,12 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st00/ruin_objects.c` | 2 | 13 | 0 | 1 | 2 | 0 | 1 | 0 | 1 |
 | `src/ovl/st02/flight_motion.c` | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st03/text.c` | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 |
-| `src/ovl/st03/text_801048E0.c` | 4 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st03/text_8010B444.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
-| `src/ovl/st03/text_8010BB0C.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st03/text_8010E198.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
-| `src/ovl/st03/text_8010EC54.c` | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `src/ovl/st03/text_80111524.c` | 1 | 0 | 0 | 1 | 5 | 0 | 0 | 0 | 0 |
+| `src/ovl/st03/near_actors.c` | 4 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st03/forest_dialog_partner.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st03/talk_npcs.c` | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st03/leash_objects.c` | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/st03/walkers.c` | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `src/ovl/st03/hoverers_tile_cubes.c` | 1 | 0 | 0 | 1 | 5 | 0 | 0 | 0 | 0 |
 | `src/ovl/st04/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | `src/ovl/st04/text_801061D8.c` | 2 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | `src/ovl/st04/text_801094D8.c` | 2 | 2 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
@@ -492,9 +492,9 @@ assignment:
 
 | Group | Lines | Sites (file:line, access) | In the verdict? |
 | --- | ---: | --- | --- |
-| StgRec itself through a byte or kind view | 6 | st13 `text_8011417C.c`:423 store 0, :427 read-u as index `[* 2]`; st03 `text_80111524.c`:1609 store 0, :1613 read-u as index (`record_bytes = (u8 *)rec`); st17 `text_80105A0C.c`:343 read-s as table index (`StgRec *groups`); st07 `text.c`:2595 an `s16` halfword read over `f0E`/`f0F` (a 2-byte field of this kind, not the byte) | yes (the first five agree with the table: index reads unsigned, st17's signed); st07's halfword is another field shape, ruled out |
+| StgRec itself through a byte or kind view | 6 | st13 `text_8011417C.c`:423 store 0, :427 read-u as index `[* 2]`; st03 `hoverers_tile_cubes.c`:1609 store 0, :1613 read-u as index (`record_bytes = (u8 *)rec`); st17 `text_80105A0C.c`:343 read-s as table index (`StgRec *groups`); st07 `text.c`:2595 an `s16` halfword read over `f0E`/`f0F` (a 2-byte field of this kind, not the byte) | yes (the first five agree with the table: index reads unsigned, st17's signed); st07's halfword is another field shape, ruled out |
 | Another record reached through a link, id lookup or pool allocator (kind not tied to StgRec in the headers) | 36 | id lookup `func_80036294`: st19 `text.c`:3528 store, st1d `text.c`:1168, 1209, 1217, 1223, 1280, 1285 rmw-u; links: st09 `text.c`:549 and st1d `text.c`:1565 read-s (`links->link_a`), st00 `interactive_objects.c`:2252, 2253 and st09 `text_80111650.c`:790, 791 rmw-u (`t->f34`/`f38`), st1a `text_80117BCC.c`:1511, 1514, 1933, 1981, 2080, 2083 store (`f68`/`f6C`), st05 `text_80113E6C.c`:729, 780, 977, 1042, 1097, 1165, 1268, 1338, 1359 rmw-u, 1562, 1606 read-s test `& 0x80`, 1567 store; st05 `text_80111F80.c`:878, 929 read-u mask test (`D_801380A0[]`); pool allocators: st0b `text_80116A88.c`:1107, 1116 and st19 `text_801106C4.c`:1196 store (`func_80031418`) | no: ruled out as of unknown kind (they agree with the table where they test or mask) |
-| Pool records written by byte helpers | 11 | `p[0xE] = a` after `func_80031618` (st0b `text_8010A110.c`:4827, st19 `text_8010B7F4.c`:2101, st00 `ruin_objects.c`:3280, st03 `text_8010EC54.c`:841, st17 `text_801039E0.c`:1160, st0a `text_8010F1F0.c`:2443); st02 `flight_motion.c`:453 (`emitter`); `Pool_take_classE0_object` st0e `text_80109094.c`:396, st14 `text_801011D4.c`:454; `func_80031498` st14 `text_80100D00.c`:234; and st17 `text_801039E0.c`:1148 (a comment) | no: effect or small-object pools, other records |
+| Pool records written by byte helpers | 11 | `p[0xE] = a` after `func_80031618` (st0b `text_8010A110.c`:4827, st19 `text_8010B7F4.c`:2101, st00 `ruin_objects.c`:3280, st03 `walkers.c`:841, st17 `text_801039E0.c`:1160, st0a `text_8010F1F0.c`:2443); st02 `flight_motion.c`:453 (`emitter`); `Pool_take_classE0_object` st0e `text_80109094.c`:396, st14 `text_801011D4.c`:454; `func_80031498` st14 `text_80100D00.c`:234; and st17 `text_801039E0.c`:1148 (a comment) | no: effect or small-object pools, other records |
 | Sub-records and halfword views (another record at +0xE) | 10 | st14 `text_8010CB98.c`:824, 825, 827 (`u16` at StgRec +0x336), st0a `text_80103168.c`:838 (+0x336), st05 `text_801060D4.c`:1223 (+0x356), st06 `text_80117290.c`:774 (+0x44E), st02 `flight_motion.c`:1279, 1294, 1306 (`ObjHdr` fx `s16`), st0b `text_80101270.c`:2614 (waypoint `s16`) | no: not StgRec +0x0E |
 | Descriptor-table bytes | 3 | `D_8009884C[f02]` row byte 0xE: st1a `text_80117BCC.c`:1567, st0b `text_80101270.c`:2421, st0a `text_80108794.c`:2085 | no: the per-kind descriptor, not the record |
 | Declarations | 10 | pad and array bounds `[0xE]`: st09 `text_80103E80.c`:69, st1a `text_8010C530.c`:1240, st1a `text_80117BCC.c`:287, st0b `text_80101270.c`:2698, st09 `text_8010A13C.c`:2378, st1a `text_80113460.c`:297, st18 `text.c`:1125, 1154, st14 `text_80108290.c`:2520, st15 `text.c`:1117 | no: not accesses |
@@ -619,12 +619,12 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st00/ruin_objects.c`: 1389:15 r-u, 1412:48 A-st:STG_SET_BYTE_QUAD, 1623:10 st, 1636:50 r-s, 1637:50 r-s, 1638:42 r-s, 1639:42 r-s, 1640:42 r-s, 1641:42 r-s, 1643:50 r-s, 1644:50 r-s, 1645:42 r-s, 1646:42 r-s, 1647:42 r-s, 1648:42 r-s, 1649:23 m-s, 1650:27 c-s, 3242:43 r-s, 4146:17 r-u, 4147:10 st
 - `src/ovl/st02/flight_motion.c`: 414:51 r-s
 - `src/ovl/st03/text.c`: 2001:20 st, 2040:38 st, 2066:42 st, 2086:34 st, 2232:34 st, 2257:38 st
-- `src/ovl/st03/text_801048E0.c`: 1668:118 r-s, 1686:49 r-s, 1688:58 r-s, 1689:79 r-s, 1690:72 r-s, 2001:31 r-u, 2064:34 r-u, 2282:18 r-u, 2496:22 r-u
-- `src/ovl/st03/text_8010B444.c`: 288:14 st, 389:47 r-s
-- `src/ovl/st03/text_8010BB0C.c`: 832:60 r-s, 846:64 r-s
-- `src/ovl/st03/text_8010E198.c`: 568:31 r-s, 586:10 st
-- `src/ovl/st03/text_8010EC54.c`: 803:43 r-s
-- `src/ovl/st03/text_80111524.c`: 1422:10 st, 1464:18 st, 1481:14 st, 1505:14 st, 1505:25 r-u, 1506:22 c-s, 1515:18 st
+- `src/ovl/st03/near_actors.c`: 1668:118 r-s, 1686:49 r-s, 1688:58 r-s, 1689:79 r-s, 1690:72 r-s, 2001:31 r-u, 2064:34 r-u, 2282:18 r-u, 2496:22 r-u
+- `src/ovl/st03/forest_dialog_partner.c`: 288:14 st, 389:47 r-s
+- `src/ovl/st03/talk_npcs.c`: 832:60 r-s, 846:64 r-s
+- `src/ovl/st03/leash_objects.c`: 568:31 r-s, 586:10 st
+- `src/ovl/st03/walkers.c`: 803:43 r-s
+- `src/ovl/st03/hoverers_tile_cubes.c`: 1422:10 st, 1464:18 st, 1481:14 st, 1505:14 st, 1505:25 r-u, 1506:22 c-s, 1515:18 st
 - `src/ovl/st04/text.c`: 936:56 A-st:STG_SET_BYTE_QUAD, 1232:31 r-u, 1294:34 r-u, 1512:18 r-u, 1716:22 r-u
 - `src/ovl/st04/text_801061D8.c`: 1997:64 r-s, 2000:55 r-u, 2005:37 c-s, 2006:46 r-u
 - `src/ovl/st04/text_801094D8.c`: 283:39 c-s, 284:65 r-s, 432:30 c-s, 562:69 r-s, 565:55 r-u, 570:37 c-s, 571:46 r-u, 616:26 c-s

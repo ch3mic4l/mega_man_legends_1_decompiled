@@ -247,7 +247,7 @@ extern u8 D_800C4C51;
  * walk out before releasing the actor. */
 /* FAKEMATCH(frame-pad, D12): unused 16-byte frame pad cites an other-file sibling (refused 2026-11-07); separate identical cases 3 and 5 are allowed only as FAKEMATCH (2026-11-18). */
 void Stg_step_forest_dialog_lead(u8 *rec) {
-    /* unused frame slot shared with the sibling functions Stg_step_forest_dialog_partner (text_8010B444.c): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
+    /* unused frame slot shared with the sibling functions Stg_step_forest_dialog_partner (forest_dialog_partner.c): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger (matching form) */
     s16 turn_step;
 

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, record offsets and masks derived by hand from the asm. */
-/* Equivalence test of `Stg_player_in_front_box` of the st03 overlay (src/ovl/st03/text_801048E0.c; MATCHING since m7-swfix13; the C symbol of the PC build is st03__Stg_player_in_front_box; m7-card-t9k).
+/* Equivalence test of `Stg_player_in_front_box` of the st03 overlay (src/ovl/st03/near_actors.c; MATCHING since m7-swfix13; the C symbol of the PC build is st03__Stg_player_in_front_box; m7-card-t9k).
  * arg0 is a stage record (halfwords x at +0x14 and z at +0x18, the angle at +0x56), arg1 and arg2 are values. It asks whether the record lies within arg2 of the player on both
  * ground axes. The asm (Stg_player_in_front_box.s of the matching build's split), step by step, with R the record, P the player's two halfwords (Player_work_pos and D_800B51C8, loaded unsigned):
  *   - calls Offset_rotate_y(v, lh R+0x56, (s16)(arg1 << 4) [sll 20, sra 16], 0, 0) with v a four-word vector on its stack (the fifth argument, 0, is on the stack too);

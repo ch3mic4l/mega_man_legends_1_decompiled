@@ -67,7 +67,7 @@ Approximately 2 minutes including shared screening and inspection, below 45 min.
 
 `tools/families.py --json /tmp/m7-solsw131/families.json` identifies family
 303 (256 B). Only st0e is in the pool. Other members, untouched:
-st03 `func_80112348` (`text_80111524`), st05 `func_801244DC`
+st03 `func_80112348` (`hoverers_tile_cubes`), st05 `func_801244DC`
 (`text_8011A194`), st14 `func_80111330` (`text_8010CB98`),
 st1a `func_801206A0` (`text_8011C870`), all FUNCTIONAL.
 The other eight pool functions have no family entry when matched by BOTH

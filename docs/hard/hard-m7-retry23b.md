@@ -17,7 +17,7 @@ under the rulings up to "User 2026-11-10". Figures: `tools/diff.py FUNC --nonmat
 
 | Function | Unit | Size | Now (nonmatching) | Why it stays |
 |---|---|---|---|---|
-| st03 `func_8010D3E4`, `func_8010D400` | text_8010CD68 | 28, 192 | 1 line; 16 lines | They share a delay-slot `nop` at the entry boundary (`docs/hard-ptrorder.md`): a splat change, not a C form. |
+| st03 `func_8010D3E4`, `func_8010D400` | forest_dialog_lead | 28, 192 | 1 line; 16 lines | They share a delay-slot `nop` at the entry boundary (`docs/hard-ptrorder.md`): a splat change, not a C form. |
 | st06 `func_801160B4`, `func_8011692C`, `func_80116048`, `func_80116294` | text_801142A8 | 104..112 | 1 line each | One C call takes the +0x4E0 `StgTabRec` after `func_800322A8` (master's C). The 11-08 rule needs two or more C calls (11-10: merged `jal`s count, but these really have one call). D7. |
 | st06 `func_80116760` | text_801142A8 | 172 | 3 lines | Same as above (one `func_80116A8C` call). |
 | st06 `func_80115F34` | text_801142A8 | 116 | 11 lines | The +0x4E0 address is held in s1 across two calls for one pass (`func_80116AD4`). D7. |

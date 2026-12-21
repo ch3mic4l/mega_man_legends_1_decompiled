@@ -81,20 +81,20 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 | st00 | func_8010E928 | src/ovl/st00/scene_actors.c:2219 | 1 | no |
 | st00 | func_8010F0B4 | src/ovl/st00/scene_actors.c:2428 | 1 | no |
 | st01 | func_8010080C * | src/ovl/st01/title_screen.c:309 | 1 | no |
-| st03 | func_80105360 | src/ovl/st03/text_801048E0.c:485 | 1 | no |
-| st03 | Stg_near_actor_init | src/ovl/st03/text_801048E0.c:1961 | 1 | no |
-| st03 | func_8010A5D0 | src/ovl/st03/text_8010A5D0.c:221 | 1 | no |
-| st03 | func_8010B2CC | src/ovl/st03/text_8010A5D0.c:709 | 1 | no |
-| st03 | func_8010B63C | src/ovl/st03/text_8010B444.c:309 | 1 | no |
-| st03 | func_8010B6D0 | src/ovl/st03/text_8010B444.c:329 | 1 | yes |
-| st03 | func_8010BA38 | src/ovl/st03/text_8010B444.c:448 | 1 | no |
-| st03 | func_8010C6A8 | src/ovl/st03/text_8010BB0C.c:661 | 1 | no |
-| st03 | func_8010CB4C * | src/ovl/st03/text_8010BB0C.c:816 | 1 | no |
-| st03 | func_8010D020 | src/ovl/st03/text_8010CD68.c:361 | 1 | no |
-| st03 | func_8010D130 | src/ovl/st03/text_8010CD68.c:406 | 1 | no |
-| st03 | func_8010D9A4 | src/ovl/st03/text_8010CD68.c:701 | 1 | no |
-| st03 | func_8010E300 | src/ovl/st03/text_8010E198.c:318 | 1 | no |
-| st03 | func_8010E5C8 | src/ovl/st03/text_8010E198.c:400 | 1 | no |
+| st03 | func_80105360 | src/ovl/st03/near_actors.c:485 | 1 | no |
+| st03 | Stg_near_actor_init | src/ovl/st03/near_actors.c:1961 | 1 | no |
+| st03 | func_8010A5D0 | src/ovl/st03/forest_script_dialog.c:221 | 1 | no |
+| st03 | func_8010B2CC | src/ovl/st03/forest_script_dialog.c:709 | 1 | no |
+| st03 | func_8010B63C | src/ovl/st03/forest_dialog_partner.c:309 | 1 | no |
+| st03 | func_8010B6D0 | src/ovl/st03/forest_dialog_partner.c:329 | 1 | yes |
+| st03 | func_8010BA38 | src/ovl/st03/forest_dialog_partner.c:448 | 1 | no |
+| st03 | func_8010C6A8 | src/ovl/st03/talk_npcs.c:661 | 1 | no |
+| st03 | func_8010CB4C * | src/ovl/st03/talk_npcs.c:816 | 1 | no |
+| st03 | func_8010D020 | src/ovl/st03/forest_dialog_lead.c:361 | 1 | no |
+| st03 | func_8010D130 | src/ovl/st03/forest_dialog_lead.c:406 | 1 | no |
+| st03 | func_8010D9A4 | src/ovl/st03/forest_dialog_lead.c:701 | 1 | no |
+| st03 | func_8010E300 | src/ovl/st03/leash_objects.c:318 | 1 | no |
+| st03 | func_8010E5C8 | src/ovl/st03/leash_objects.c:400 | 1 | no |
 | st04 | Stg_near_actor_init | src/ovl/st04/text.c:1101 | 1 | no |
 | st04 | func_80104BA8 | src/ovl/st04/text.c:2458 | 1 | no |
 | st04 | func_801051EC | src/ovl/st04/text.c:2646 | 1 | no |

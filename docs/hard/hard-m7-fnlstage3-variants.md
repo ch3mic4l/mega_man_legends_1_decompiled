@@ -405,15 +405,15 @@ The private link used the BASE C body.
 
 ## P020 `St03_step_idle`
 
-`src/ovl/st03/text_8010CD68.c`
+`src/ovl/st03/forest_dialog_lead.c`
 
 ### direct state one
 
 2 / 300 / 32 → 28 B
 
 ```diff
---- a/src/ovl/st03/text_8010CD68.c
-+++ b/src/ovl/st03/text_8010CD68.c
+--- a/src/ovl/st03/forest_dialog_lead.c
++++ b/src/ovl/st03/forest_dialog_lead.c
 @@ -474 +474 @@
 -        rec->state++;
 +        rec->state = 1;
@@ -424,8 +424,8 @@ The private link used the BASE C body.
 1 / 100 / 32 → 28 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st03/text_8010CD68.c
-+++ b/src/ovl/st03/text_8010CD68.c
+--- a/src/ovl/st03/forest_dialog_lead.c
++++ b/src/ovl/st03/forest_dialog_lead.c
 @@ -473 +473,4 @@
 -    if (rec->state == 0) {
 +    if (rec->state != 0) {
@@ -439,8 +439,8 @@ The private link used the BASE C body.
 1 / 100 / 32 → 28 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st03/text_8010CD68.c
-+++ b/src/ovl/st03/text_8010CD68.c
+--- a/src/ovl/st03/forest_dialog_lead.c
++++ b/src/ovl/st03/forest_dialog_lead.c
 @@ -473,2 +473,2 @@
 -    if (rec->state == 0) {
 -        rec->state++;
@@ -450,15 +450,15 @@ The private link used the BASE C body.
 
 ## P021 `Stg_face_near_obj_step`
 
-`src/ovl/st03/text_8010CD68.c`
+`src/ovl/st03/forest_dialog_lead.c`
 
 ### early return state
 
 22 / 1094 / 168 → 192 B
 
 ```diff
---- a/src/ovl/st03/text_8010CD68.c
-+++ b/src/ovl/st03/text_8010CD68.c
+--- a/src/ovl/st03/forest_dialog_lead.c
++++ b/src/ovl/st03/forest_dialog_lead.c
 @@ -496,2 +496,4 @@
 -    switch (state) {
 -    case 0:
@@ -476,15 +476,15 @@ The private link used the BASE C body.
 
 ## P022 `Stg_route_turn_advance`
 
-`src/ovl/st03/text_8010EC54.c`
+`src/ovl/st03/walkers.c`
 
 ### two signed gap limits
 
 28 / 1668 / 420 → 424 B
 
 ```diff
---- a/src/ovl/st03/text_8010EC54.c
-+++ b/src/ovl/st03/text_8010EC54.c
+--- a/src/ovl/st03/walkers.c
++++ b/src/ovl/st03/walkers.c
 @@ -1583,2 +1583 @@
 -    gap = abs(gap);
 -    if (gap >= 0x800) {

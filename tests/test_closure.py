@@ -367,7 +367,7 @@ def test_the_st03_table_word_comes_from_the_dual_entry_allowlist():
     """The real tree, when built: st03's D404 word (docs/dualentry-survey.md DE1) is an entry of Stg_face_near_obj_step while the
     site is pending, read from config/dualentry.us.yaml and the ELF, not from a table in closure.py."""
     elf = ROOT / "build/us/ovl/st03.elf"
-    if not elf.is_file() or "PS1_ENTRY_ALIAS" in (ROOT / "src/ovl/st03/text_8010CD68.c").read_text():
+    if not elf.is_file() or "PS1_ENTRY_ALIAS" in (ROOT / "src/ovl/st03/forest_dialog_lead.c").read_text():
         pytest.skip("no build, or DE1 is live")
     assert closure.dualentry.r4_entries(ROOT, "us", "st03", elf) == {0x8010D404: "Stg_face_near_obj_step"}
 

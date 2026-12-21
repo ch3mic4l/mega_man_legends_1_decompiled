@@ -131,9 +131,9 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st00/ruin_objects.c` | 13 | lane3 |
 | `st02/text.c` | 2 | swfix |
 | `st02/flight_motion.c` | 4 | swfix |
-| `st03/text_801048E0.c` | 1 | swfix |
-| `st03/text_8010E198.c` | 1 | swfix |
-| `st03/text_8010EC54.c` | 6 | swfix |
+| `st03/near_actors.c` | 1 | swfix |
+| `st03/leash_objects.c` | 1 | swfix |
+| `st03/walkers.c` | 6 | swfix |
 | `st04/text_801094D8.c` | 4 | swfix |
 | `st05/text_801060D4.c` | 2 | farmhits |
 | `st05/text_8010C8A0.c` | 2 | swfix |

@@ -3283,4 +3283,4 @@ void St03_dispatch_forest_script_actor(ObjHdr *hdr) {
     PS1_FN(StgFn, St03_forest_script_actor_handlers[obj->f08])(obj);
 }
 
-INCLUDE_RODATA("asm/us/ovl/st03/nonmatchings/text_801048E0", St03_roamer_hit_bearing_origin);
+INCLUDE_RODATA("asm/us/ovl/st03/nonmatchings/near_actors", St03_roamer_hit_bearing_origin);

@@ -117,8 +117,8 @@ per row for measurement/history screening, separate from the fresh work above.
 | func_800137D4 / main/game | 13 / 275 | 188 / 188 | Fresh miss above; original restored. |
 | func_80035508 / main/nearobj_slots | 0 / 0 | 232 / 232 | Untried: unused sxy[1] frame word without one covering original sibling; mainrule1/retry3a, prior solsw20/53. Byte identity does not remove the device. |
 | func_80035724 / main/nearobj_slots | 17 / 1000 | 432 / 452 | Untried: unused frame pad plus branch-tail cross-jumping; mainrule1/mainretry3, prior solsw20/53. |
-| func_8010AA28 / st03/text_8010A5D0 | 32 / 1098 | 352 / 356 | Untried: matching early sub pointer has one store across calls; explicitly refused 11-02. Prior solsw52, stagesingle1/retry11b. |
-| func_8010AB8C / st03/text_8010A5D0 | 18 / 839 | 364 / 368 | Untried: same one-use sub-pointer D7; prior solsw52 and the same ruling. |
+| func_8010AA28 / st03/forest_script_dialog | 32 / 1098 | 352 / 356 | Untried: matching early sub pointer has one store across calls; explicitly refused 11-02. Prior solsw52, stagesingle1/retry11b. |
+| func_8010AB8C / st03/forest_script_dialog | 18 / 839 | 364 / 368 | Untried: same one-use sub-pointer D7; prior solsw52 and the same ruling. |
 | func_80105DA0 / st12/text_80105994 | 50 / 1073 | 440 / 472 | Untried: zero-turn arithmetic stays a device, outside the reused-mask exception; stagefam5/retry10b, prior solsw53/54. |
 | func_80106F28 / st12/text_80105994 | 44 / 1952 | 436 / 424 | Untried: typed route/narrow heading and reload forms already tried; stagefam5/retry7b. Latest family retry solsw54 did not close register/frame/store differences. |
 | func_80103498 / st04/text | 38 / 704 | 540 / 552 | Untried: wait-table address across opaque calls still D7/F354; 11-03 permits loads only. Prior solsw54, stagerule1 and retry7c. |

@@ -1671,8 +1671,8 @@ Result: 1/100, 188/192 B; DIFFERENT, compiler/link exit 0.
 Both bodies enabled together: idle is 32 B and face is 188 B. Combined range is 220 B and byte-identical; one external call word differs in the full overlay. See the joint analysis in the hard log.
 
 ```diff
---- src/ovl/st03/text_8010CD68.c
-+++ src/ovl/st03/text_8010CD68.c
+--- src/ovl/st03/forest_dialog_lead.c
++++ src/ovl/st03/forest_dialog_lead.c
 @@ -488,6 +488,9 @@
   * delay slot of St03_step_idle's `jr`, and the table entry D_80117110[2] is the address after it (the PC build's table has that address as a second entry of this function: tools/pc/closure.py,
   * R4_ENTRY_ALIASES), so the PS1 build keeps the asm (docs/hard-ptrorder.md, St03_step_idle). Equivalence: src/pc/functest/st03_Stg_face_near_obj_step.c. */
@@ -1817,7 +1817,7 @@ for label,t in variants.items():trial(u,f,label,lambda s,t=t:t(seed))
 `joint.py`:
 
 ```python
-u='st03/text_8010CD68'; f='Stg_face_near_obj_step'; idle='St03_step_idle'
+u='st03/forest_dialog_lead'; f='Stg_face_near_obj_step'; idle='St03_step_idle'
 trial(u,idle,'baseline',lambda s:s)
 trial(u,f,'baseline',lambda s:s)
 def tail(s):

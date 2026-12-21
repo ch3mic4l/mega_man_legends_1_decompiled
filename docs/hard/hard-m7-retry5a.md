@@ -4,7 +4,7 @@ Base: `bb1219976` (retry4a tip, intentionally no master merge).
 
 ## Ownership and family gate
 
-The five `master...branch` source-file sets for decomp, lane3, lane4, lane6 and swfix were excluded before measurement and rechecked before every commit. st14 `text_80108290.c` is free; its other FUNCTIONAL-bearing files are busy. st03 `text_8010A5D0.c` and `text_8010CD68.c` are free. st00 `text.c`, `interactive_objects.c`, `sprite_palette_anim.c`, st01 `text.c`, st0f `text.c`, and the four assigned main files are free. st1c has no remaining FUNCTIONAL body in this pool. Protected families/functions and every retry4a-log function were excluded. The final source diff excludes every busy file; transient own fixture-registration rename edits were reversed after the ownership recheck.
+The five `master...branch` source-file sets for decomp, lane3, lane4, lane6 and swfix were excluded before measurement and rechecked before every commit. st14 `text_80108290.c` is free; its other FUNCTIONAL-bearing files are busy. st03 `forest_script_dialog.c` and `forest_dialog_lead.c` are free. st00 `text.c`, `interactive_objects.c`, `sprite_palette_anim.c`, st01 `text.c`, st0f `text.c`, and the four assigned main files are free. st1c has no remaining FUNCTIONAL body in this pool. Protected families/functions and every retry4a-log function were excluded. The final source diff excludes every busy file; transient own fixture-registration rename edits were reversed after the ownership recheck.
 
 `tools/families.py --json` reports no identical-assembly copies for either promoted function. The frame siblings below are original-frame evidence, not identical-body-family claims. No new form was ported to an out-of-pool copy. The other measured families retain their existing code.
 
@@ -29,11 +29,11 @@ Figures below are the unmodified base's `--nonmatching --context 0` display afte
 | `st14/text_80108290` | `func_8010B840` | 5 differing lines (score 25) | Unchanged FUNCTIONAL. D7: raw tail pointer; typed-pass exception requires matching callee parameter type. See question below. |
 | `st14/text_80108290` | `func_8010BCD8` | 1 differing line (score 5) | Unchanged FUNCTIONAL. D7: repeated access to the same +0x35C field counts as one use. |
 | `st14/text_80108290` | `func_8010C39C` | 8 differing lines, size 124 vs 128 bytes (score 185) | Unchanged FUNCTIONAL. An empty do/while block solely to force a reload remains refused. |
-| `st03/text_8010CD68` | `func_8010D3E4` | 1 differing line, size 32 vs 28 bytes (score 100) | Unchanged FUNCTIONAL. Original shares a delay-slot nop with the next function: function-boundary issue. |
-| `st03/text_8010CD68` | `func_8010D400` | 16 differing lines, size 176 vs 192 bytes (score 494) | Unchanged FUNCTIONAL. Shared delay-slot entry boundary plus a held tail address; no new ruling. |
-| `st03/text_8010A5D0` | `func_8010AA28` | 32 differing lines, size 352 vs 356 bytes (score 1098) | Unchanged FUNCTIONAL. Explicitly refused one-use pointer across calls in the 2026-11-02 ruling. |
-| `st03/text_8010A5D0` | `func_8010AB8C` | 18 differing lines, size 364 vs 368 bytes (score 839) | Unchanged FUNCTIONAL. Explicitly refused one-use pointer across calls in the 2026-11-02 ruling. |
-| `st03/text_8010A5D0` | `func_8010AFC0` | 56 differing lines (score 368) | MATCHING via one original sibling covering all sp+0x10..0x1F; Stg_player_dialog_step remains proposed. |
+| `st03/forest_dialog_lead` | `func_8010D3E4` | 1 differing line, size 32 vs 28 bytes (score 100) | Unchanged FUNCTIONAL. Original shares a delay-slot nop with the next function: function-boundary issue. |
+| `st03/forest_dialog_lead` | `func_8010D400` | 16 differing lines, size 176 vs 192 bytes (score 494) | Unchanged FUNCTIONAL. Shared delay-slot entry boundary plus a held tail address; no new ruling. |
+| `st03/forest_script_dialog` | `func_8010AA28` | 32 differing lines, size 352 vs 356 bytes (score 1098) | Unchanged FUNCTIONAL. Explicitly refused one-use pointer across calls in the 2026-11-02 ruling. |
+| `st03/forest_script_dialog` | `func_8010AB8C` | 18 differing lines, size 364 vs 368 bytes (score 839) | Unchanged FUNCTIONAL. Explicitly refused one-use pointer across calls in the 2026-11-02 ruling. |
+| `st03/forest_script_dialog` | `func_8010AFC0` | 56 differing lines (score 368) | MATCHING via one original sibling covering all sp+0x10..0x1F; Stg_player_dialog_step remains proposed. |
 | `st00/sprite_palette_anim` | `func_8011917C` | 27 differing lines, size 528 vs 540 bytes (score 1240) | Unchanged FUNCTIONAL. Earlier defined union word/byte buffer retained; address/add scheduling and register allocation remain. |
 | `st00/sprite_palette_anim` | `func_80119580` | 5 differing lines (score 25) | MATCHING via one original sibling covering all sp+0x10..0x17. |
 | `st00/interactive_objects` | `func_80107060` | 21 differing lines, size 344 vs 352 bytes (score 693) | Unchanged FUNCTIONAL. D7: early single-use +0x308 pointer; no new distinct-field use. |

@@ -150,11 +150,11 @@ Commit: none for this B3 row.
 
 branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st00/scene_actors.c`.
 
-### ID37: `func_8011137C` — `st03/text_8010EC54`
+### ID37: `func_8011137C` — `st03/walkers`
 
 Ruling/condition: Frame R1 retains the actual signed narrow values tested/stored narrow, with no pad and no reused-live local. Only the final bounded signed delta is changed; related B4 family trials had already missed.
 
-Fresh baseline: 25 differing lines, score 1213; `diff: func_8011137C (st03/text_8010EC54) (nonmatching): 25 differing lines, size 428 vs 424 bytes (score 1213)`.
+Fresh baseline: 25 differing lines, score 1213; `diff: func_8011137C (st03/walkers) (nonmatching): 25 differing lines, size 428 vs 424 bytes (score 1213)`.
 
 One hypothesis: Express the final bounded signed speed change as one conditional delta; retain both live signed heading locals and their reloads.
 
@@ -162,7 +162,7 @@ Result: **miss**, 39 differing lines, 428/424 B, score 2508, address-resolved. R
 
 Commit: none for this B3 row.
 
-branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st03/text_8010EC54.c`.
+branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st03/walkers.c`.
 
 ### ID56: `func_80116A2C` — `st05/text_80113E6C`
 

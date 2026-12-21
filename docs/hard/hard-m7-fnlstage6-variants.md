@@ -1242,7 +1242,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P020 St03_step_idle
 
-`src/ovl/st03/text_8010CD68.c`, 28 expected bytes.
+`src/ovl/st03/forest_dialog_lead.c`, 28 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -3701,7 +3701,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P021 Stg_face_near_obj_step
 
-`src/ovl/st03/text_8010CD68.c`, 192 expected bytes.
+`src/ovl/st03/forest_dialog_lead.c`, 192 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|
@@ -4841,7 +4841,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 
 ## P022 Stg_route_turn_advance
 
-`src/ovl/st03/text_8010EC54.c`, 424 expected bytes.
+`src/ovl/st03/walkers.c`, 424 expected bytes.
 
 | Variant | Unit | Lines / score / bytes | C changes |
 |---|---|---:|---|

@@ -2,7 +2,7 @@
 
 **1 promoted / 5 fresh misses / 11 without a fresh form (17 measured).**
 All other production bodies and tiers retain their base text. Work stayed in the assigned worktree;
-only the pool file `src/ovl/st03/text_80111524.c` has a retained source change.
+only the pool file `src/ovl/st03/hoverers_tile_cubes.c` has a retained source change.
 No compiler setting, shared header, fixture, claims row or queue changed.
 No permuter, farm test or local pc-test ran. Conversion work ended before the 03:30 local cutoff.
 
@@ -77,8 +77,8 @@ Dedicated minutes are approximate and exclude shared setup, history reads and fi
 | `st05/text_8011A194:func_80123878` | 45 differing lines, size 436 vs 424 bytes (score 1957) | untried | 0 | Typed-route, narrow-heading, post-store reload and shared-tail forms already tried; original frame remains 0x48 versus current 0x28. No new single-sibling evidence. Earlier: hard-m7-stagefam5.md; prior hard-m7-solsw17.md. |
 | `st05/text_8011A194:func_8012478C` | 76 differing lines, size 728 vs 772 bytes (score 4181) | untried | 0 | F272 missing frame region (original 0x58, current 0x30); no one original relevant sibling documented covering it. Earlier: hard-m7-stagebig1.md; prior hard-m7-solsw16.md. |
 | `st05/text_8011A194:func_8012A16C` | 25 differing lines (score 355) | miss | 2 | Fresh disjoint-lifetime speed/separation and axis-cell/separation reuse; no match. Sub-pointer and arithmetic result allocation remain. Earlier: hard-m7-stageasmfam1.md; hard-m7-stagefam2.md. |
-| `st03/text_80111524:func_801125F8` | 75 differing lines, size 728 vs 772 bytes (score 4176) | untried | 0 | Same F272 missing frame region as st05 func_8012478C; no manufactured frame local or union of siblings. Earlier: hard-m7-stagebig1.md; prior hard-m7-solsw19.md. |
-| `st03/text_80111524:func_80113DB8` | 19 differing lines, size 240 vs 236 bytes (score 550) | MATCHING | 4 | Direct countdown assignment before independent step increment (11-01 independent stores; 11-02 independent field-read order). Port of the successful st13 sibling, without the refused carried load. Earlier: hard-m7-stagerule1.md F499; prior hard-m7-solsw18.md. |
+| `st03/hoverers_tile_cubes:func_801125F8` | 75 differing lines, size 728 vs 772 bytes (score 4176) | untried | 0 | Same F272 missing frame region as st05 func_8012478C; no manufactured frame local or union of siblings. Earlier: hard-m7-stagebig1.md; prior hard-m7-solsw19.md. |
+| `st03/hoverers_tile_cubes:func_80113DB8` | 19 differing lines, size 240 vs 236 bytes (score 550) | MATCHING | 4 | Direct countdown assignment before independent step increment (11-01 independent stores; 11-02 independent field-read order). Port of the successful st13 sibling, without the refused carried load. Earlier: hard-m7-stagerule1.md F499; prior hard-m7-solsw18.md. |
 | `st19/text_801106C4:func_80111458` | 10 differing lines, size 256 vs 268 bytes (score 725) | untried | 0 | Field reload is hoisted over the global store; raw-offset second view and redundant range-test forms remain refused. Complete switch-arm tail duplication already missed. Earlier: hard-m7-stageasm41.md; prior hard-m7-solsw13.md; hard-m7-solsw24.md. |
 | `st19/text_801106C4:func_80111B1C` | 23 differing lines (score 1115) | miss | 2 | Fresh index/flag reuse for each table value gives a small score gain but no match; serial load/store scheduling still differs. Earlier: hard-m7-stageasm4.md; prior hard-m7-solsw13.md; hard-m7-solsw24.md. |
 | `st05/text_80110214:func_80110214` | MATCH | miss | 2 | Fresh angle/countdown and call-result reuse after removing cancelling pointer steps; no match. D2 pair remains only in unchanged FUNCTIONAL source. Earlier: hard-m7-stageasm49.md; hard-m7-stagesingle1.md. |
@@ -93,7 +93,7 @@ provenance and leaves that body unchanged rather than claiming the old form as f
 `make expected` supplied initially absent expected objects. The sandbox kills the 32-bit cc1
 with SIGSYS, which manifests downstream as MASPSX receiving no input. Successful compiler probes
 and rebuilds used the authorized outside-sandbox execution path; no compiler or host setting changed.
-The duplicate `func_801125F8` name was measured with explicit unit `st03/text_80111524`.
+The duplicate `func_801125F8` name was measured with explicit unit `st03/hoverers_tile_cubes`.
 Baseline comparisons used fresh linked ELFs. Edited-source probes used the explicit by-name mode
 because their ELFs are stale. Final promotion proof uses normal linked comparison and full-disc identity.
 

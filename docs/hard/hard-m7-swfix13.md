@@ -32,7 +32,7 @@ What made the matches (the declaration change in its own commit before each func
   `ObjCall`): the state tables they call as `StgFn` (`D_80117178`, `D_80117198`, `D_801317DC`) held `void (StgRec *, s32)` handlers with an
   unused `s32` (`func_8010E5C8`, `func_8010E720`, `func_80116668`, `func_801167C0`) and `void (u8 *)` ones (`func_8010E800`, `func_8010EC34`,
   `func_801168A0`): the `s32` dropped, the `u8 *` ones take `StgRec *`, their declaration lines in the other files of the overlay follow
-  (st03: two lines each in `text_8010EC54.c` and `text_80111524.c`, declaration lines only). The wrappers take `ObjHdr *h` and view the record
+  (st03: two lines each in `walkers.c` and `hoverers_tile_cubes.c`, declaration lines only). The wrappers take `ObjHdr *h` and view the record
   through a cast at each use: a `StgRec *` local copy of `h` takes a second saved register (12 differing lines, 240 -> 252 B).
 - **st02 `func_8010554C`**: the compute farm's permuter found the store order (`f14` stored second, right after `f24`), which gives the
   original order of the two constants' `lui`; stored after `f18` (the swarm's best) it is 3 lines off. Plain C, commented.
@@ -54,12 +54,12 @@ Not converted:
 
 - **st03 `func_801071F4`**: already matched by wave 27 in another item; it is on the unmerged swarm branch (`b39390bf`), not this lane's.
 - **st03 `func_8010D400`**: can it be split? Not without a splat change. Its first word (0x8010D400) is the `nop` that `func_8010D3E4`'s
-  `jr` uses as its delay slot; the table `D_80117110[2]` points at 0x8010D404, but the C call in `text_801048E0.c` (`func_8010D400()`) is a
+  `jr` uses as its delay slot; the table `D_80117110[2]` points at 0x8010D404, but the C call in `near_actors.c` (`func_8010D400()`) is a
   `jal 0x8010D400`. A resplit at 0x8010D404 would let both be C (`func_8010D3E4` then 32 B, the shared `nop` being the one its C emits for
   the `jr`; `func_8010D400` starting at 0x8010D404, the table's entry), but the `jal` target 0x8010D400 would then be the last word of `func_8010D3E4`: the caller would
   need an alias symbol at `func_8010D3E4 + 0x1C` (a linker-script definition), which C alone cannot express. That is a splat/linker
   decision for the user, not a form; both stay as they are (`func_8010D3E4` FUNCTIONAL). Also open: the asm of `func_8010D400` reads
-  `a0` while every st03 file declares it `void (void)` (the caller in `text_801048E0.c` passes nothing).
+  `a0` while every st03 file declares it `void (void)` (the caller in `near_actors.c` passes nothing).
 - **st03 `func_8010A4EC`** (168 B, FUNCTIONAL since m7-card-t9k, 21 lines then): the same shape (`addu v0,zero,zero` in the first
   branch's delay slot), the same cure: the FUNCTIONAL C with its final `return a && b;` written as nested ifs returning 1, then 0, matches
   as it is. Dropping the `ox`/`oz` locals gives 14 lines, the `(u16)` casts in place of the masks 6.

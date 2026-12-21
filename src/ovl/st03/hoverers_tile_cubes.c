@@ -281,7 +281,7 @@ s32 Math_distance_3s16_rec(u8 *, u8 *);
  * access). Only the two bytes two functions of st03 read are named ([M33]); the rest stays padding with its sites raw and tagged:
  * the link words +0xCC..+0xD8 (read only by Stg_route_actor_check_links), the distance words +0xDC/+0xE0 (read only by Stg_route_walk_to_point),
  * the turn halfwords +0xE4..+0xE8, the speed limit +0xEA (lh only in Stg_route_walk_to_point), the countdown +0xED (lb only in
- * Stg_route_point_event) and the cue byte +0xEF (lbu only in Stg_route_point_event). text_8010EC54.c's St03Route views the same block
+ * Stg_route_point_event) and the cue byte +0xEF (lbu only in Stg_route_point_event). walkers.c's St03Route views the same block
  * from +0xCC for the turn. */
 typedef struct {
     u8 pad00[0x20];

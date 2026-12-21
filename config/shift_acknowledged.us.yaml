@@ -92,10 +92,10 @@ units:
     src/ovl/st02/text.c.o: {abs-sym.bss: 194}
   st03:
     asm/us/ovl/st03/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 78}
+    src/ovl/st03/hoverers_tile_cubes.c.o: {abs-sym.bss: 6, abs-sym.data: 4}
+    src/ovl/st03/near_actors.c.o: {abs-sym.bss: 8}
     src/ovl/st03/text.c.o: {abs-sym.bss: 4}
-    src/ovl/st03/text_801048E0.c.o: {abs-sym.bss: 8}
-    src/ovl/st03/text_8010EC54.c.o: {abs-sym.bss: 2}
-    src/ovl/st03/text_80111524.c.o: {abs-sym.bss: 6, abs-sym.data: 4}
+    src/ovl/st03/walkers.c.o: {abs-sym.bss: 2}
   st04:
     asm/us/ovl/st04/data/data.data.s.o: {word.bss: 1, word.text: 10}
     src/ovl/st04/text.c.o: {abs-sym.bss: 16}

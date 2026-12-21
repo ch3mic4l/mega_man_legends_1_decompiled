@@ -70,9 +70,9 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F207 | st14/text_801011D4:Stg_init_entry_object | 1084 | P5/D1/P13/M31 |  |  |  | Excluded |
 | F177 | st0a/text_80108794:Stg_woods_boss_step_circle | 1092 | RB2/P5 |  |  |  | Excluded |
 | F157 | st06/text_8011146C:Stg_path_mover_step | 1232 | D6/P5 |  |  |  | Excluded |
-| F140 | st03/text_8010CD68:St03_step_idle | 28 | dualentry2 file reservation |  |  |  | Excluded |
+| F140 | st03/forest_dialog_lead:St03_step_idle | 28 | dualentry2 file reservation |  |  |  | Excluded |
 | F223 | st1a/text_80113460:St1a_actor_init_with_owner | 76 | nearretry2 byte phase reload | 1 | j2921 | 5 | 25 min; no zero |
-| F141 | st03/text_8010CD68:Stg_face_near_obj_step | 192 | dualentry2 file reservation |  |  |  | Excluded |
+| F141 | st03/forest_dialog_lead:Stg_face_near_obj_step | 192 | dualentry2 file reservation |  |  |  | Excluded |
 | F026 | main/world_draw:Map_draw_queued_tiles | 380 | fnlmain9 narrow then widen tile | 1 | j2921 | 6335 | 25 min; no zero |
 | F238 | st1d/text:St1d_step_burst_then_fade | 520 | P5/RB3 |  |  |  | Excluded |
 | F167 | st09/text_801059D4:Stg_slot_hit_reaction | 576 | RB3/P5/M11 |  |  |  | Excluded |

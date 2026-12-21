@@ -28,7 +28,7 @@ For the private runs the same recipe used `game_run.py --frames 8100`,
 **PC evidence.** `build/pc/segroute27/pc-chapter/probe.log` samples every pass.
 The loaded player appears at 5083, area 1 at 5922 and area 0 at 7157. At 8388,
 current/pending changes from `2/2` to `2/3`, at `(-2836,-1,-21161)`, HP 80.
-The north threshold in `src/ovl/st03/text_8010B444.c`, `func_8010B7DC`, is
+The north threshold in `src/ovl/st03/forest_dialog_partner.c`, `func_8010B7DC`, is
 z < -20819; scene `1F` finishes through `src/ovl/st03/text.c`, `func_80104778`.
 The finish increments pending; current remains 2 until the next stage install.
 At the replay bound 18014 the player is stage 3 / area 0 / window `16`,

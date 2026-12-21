@@ -60,7 +60,7 @@ history review and overlapping builds (st09 about 4 minutes; st06 about 8 minute
 | `st05/text_80110214` | `func_80110214` | 0 / 0; 304/304 B | untried | Cancelling pointer increments; direct countdown form already logged. `hard-m7-retry4a.md` |
 | `st05/text_8010C8A0` | `func_8010CE38` | 0 / 0; 396/396 B | untried | One-field tail pointer across calls; typed pass would need a foreign callee change. `hard-m7-retry4a.md` |
 | `st06/text_80105D20` | `func_80105D20` | 0 / 0; 2296/2296 B | reverted | Match via an unrelated frame donor (func_8011FC94) and an early global address held across func_80031824: review r1. `hard-m7-retry2a.md` |
-| `st03/text_8010CD68` | `func_8010D3E4` | 1 / 100; 32/28 B | untried | Overlapping entry owns the final delay-slot nop; split/ABI change is outside this task. `hard-m7-retry7c.md` |
+| `st03/forest_dialog_lead` | `func_8010D3E4` | 1 / 100; 32/28 B | untried | Overlapping entry owns the final delay-slot nop; split/ABI change is outside this task. `hard-m7-retry7c.md` |
 | `st19/text_8010F628` | `func_80110630` | 1 / 200; 148/148 B | untried | jalr argument delay slot; prior closer forms require UB/devices. `hard-m7-retry2a.md` |
 | `st1a/text_80113460` | `func_80116C10` | 1 / 5; 248/248 B | untried | Only one distinct field of the held +0x4E0 pointer (D7). `hard-m7-stagerule1.md` |
 | `st1a/text_80113460` | `func_80117B0C` | 2 / 10; 76/76 B | untried | Post-initializer reload base differs; must preserve opaque-call clobbers. `hard-m7-stagesingle4.md` |
@@ -70,7 +70,7 @@ history review and overlapping builds (st09 about 4 minutes; st06 about 8 minute
 | `st0b/text_80116A88` | `func_80117B14` | 7 / 255; 316/316 B | miss | New explicit-coordinate-load form regressed; baseline kept. `hard-m7-retry7b.md` |
 | `main/model_tables` | `func_8002D464` | 8 / 245; 84/84 B | untried | Never-false branch device; array/scalar declaration change would violate the shared object contract. `hard-m7-retry11b.md` |
 | `st00/scene_actors` | `func_8011085C` | 13 / 260; 836/836 B | untried | Two position-pointer calculations and register order; old declaration/store/call variants exhausted. `hard-m7-retry7b.md` |
-| `st03/text_8010CD68` | `func_8010D400` | 16 / 494; 176/192 B | untried | Same overlapping-entry contract, including entry at +4; no split attempted. `hard-m7-retry7c.md` |
+| `st03/forest_dialog_lead` | `func_8010D400` | 16 / 494; 176/192 B | untried | Same overlapping-entry contract, including entry at +4; no split attempted. `hard-m7-retry7c.md` |
 | `st11/text_801041A4` | `func_80106D00` | 16 / 1045; 276/260 B | untried | Reset loop and copy/call setup; named-byte, memset and zero-image probes already logged. `hard-m7-retry7b.md` |
 | `main/model_tables` | `func_8002FA38` | 16 / 435; 440/444 B | untried | Save order/dead alias local; no original-slot argument for a register alias. `hard-m7-retry11b.md` |
 | `st1a/text_8012B97C` | `func_8012C1C0` | 17 / 405; 104/104 B | untried | Cell/corner widths, locals and neutral reuse already tried; load/register order remains. `hard-m7-retry2a.md` |

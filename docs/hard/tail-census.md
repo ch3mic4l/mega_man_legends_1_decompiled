@@ -316,7 +316,7 @@ MJS `261216-182829-7d63a9` on the same revision indexed the logs with `functriag
 | F022 | [Cd_ring_read_start](../../src/main/cd_loader.c#L3148), MATCHING | 49 / 17 | 41 / 16 | Position pointer for conversion, symbol for later request. |
 | F023 | [Cd_state_read_buffer](../../src/main/cd_loader.c#L2313), MATCHING | 28 / 19 | 21 / 17 | Address uses beside repeated calls. |
 | F024 | Same buffer control | 13 / 40 | 11 / 22 | Local state path only. |
-| F146 | [St03_init_slow_walk_actor](../../src/ovl/st03/text_8010BB0C.c#L656), MATCHING | 97 / 59 | 93 / 56 | **Reject direct transplant.** The near-identical prefix says nothing about overlapping arguments. |
+| F146 | [St03_init_slow_walk_actor](../../src/ovl/st03/talk_npcs.c#L656), MATCHING | 97 / 59 | 93 / 56 | **Reject direct transplant.** The near-identical prefix says nothing about overlapping arguments. |
 
 Two attractive false leads deserve stopping rules. For F146 the st03 donor assigns 16 bytes directly. The [st05 site](../../src/ovl/st05/text_80113E6C.c#L1852) needs a complete source snapshot before any stores, then the later position read in order. [By-value helpers, returned aggregates and snapshot variants](hard-m7-fnlstage6-variants.md#L5671) already lost. For F210 and F229/F230, restricting MATCHING controls to a product immediately added with the required destination register leaves seven t1 sites and one t2 site. Extending each pair both ways by opcode gives **three words** at best for F210 (`Stg_ring_rows_emit_fade`) and **two** for either colour step (`St1a_register_motion_segments`). That is evidence the register is attainable, with almost no evidence for a shared source form. The [callee evidence](hard-m7-calleetype1.md#L7) still rules out changing the return type.
 

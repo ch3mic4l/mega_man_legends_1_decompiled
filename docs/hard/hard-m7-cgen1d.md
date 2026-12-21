@@ -23,7 +23,7 @@ Checked with `git diff --name-only master...<branch>` for `swfix decomp lane3 la
 
 | Unit | Function | Branch changing the file | Note |
 | --- | --- | --- | --- |
-| st03/text_8010CD68 | `func_8010D3E4`, `func_8010D400` | lane6 (m7-macretry1: `func_8010D130`, `func_8010D268`, `func_8010D9A4`, `func_8010DAE8`) | |
+| st03/forest_dialog_lead | `func_8010D3E4`, `func_8010D400` | lane6 (m7-macretry1: `func_8010D130`, `func_8010D268`, `func_8010D9A4`, `func_8010DAE8`) | |
 | st09/text | `Stg_obj_init_links` | lane6 (m7-d16macros1 macro sweep) | its census note is StgRec +0x36E (11-10: two byte fields plus the computed-pair macro, lane6's `stgrec.h` work) |
 | st08/text_80102498 | `func_8010683C`, `Stg_init_inward_slide`, `func_80105C2C` | decomp (m7-retry25b, m7-decmerge3) | `func_80105C2C` is already MATCHING on decomp (`aa9cea180`): the census row is stale |
 | st08/text_801077AC | `func_80107C70`, `func_8010A418` | decomp (D16 A2 pair macros, formlint sweep) | |

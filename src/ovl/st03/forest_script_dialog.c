@@ -548,7 +548,7 @@ void St03_player_dialog_frame_update(ObjHdr *obj) {
     }
 }
 
-INCLUDE_RODATA("asm/us/ovl/st03/nonmatchings/text_8010A5D0", St03_player_dialog_turn_target);
+INCLUDE_RODATA("asm/us/ovl/st03/nonmatchings/forest_script_dialog", St03_player_dialog_turn_target);
 
 extern SVECTOR St03_player_dialog_turn_target;
 void St03_init_dialog_actor_on_floor(StgRec *);

@@ -57,17 +57,17 @@ store of zero over a field and what follows it; see "Sites that look dishonest".
 
 | Group | Overlay | Function | File | Size | Sites | Result | Still blocks MATCHING |
 |---|---|---|---|---|---|---|---|
-| A1 | st03 | `func_8010B6D0` | `text_8010B444.c` | 268 | 5 | MATCH | nothing |
-| A1 | st03 | `func_8010BA38` | `text_8010B444.c` | 212 | 4 | MATCH | nothing |
-| A1 | st03 | `func_80105360` | `text_801048E0.c` | 820 | 7 | MATCH | nothing (sub-record pointer, address at +0x36C passed) |
+| A1 | st03 | `func_8010B6D0` | `forest_dialog_partner.c` | 268 | 5 | MATCH | nothing |
+| A1 | st03 | `func_8010BA38` | `forest_dialog_partner.c` | 212 | 4 | MATCH | nothing |
+| A1 | st03 | `func_80105360` | `near_actors.c` | 820 | 7 | MATCH | nothing (sub-record pointer, address at +0x36C passed) |
 | A1 | st08 | `func_8010683C` | `text_80102498.c` | 212 | 4 | 2 reloc | nothing |
 | A1 | st17 | `func_801033E4` | `text_80102D3C.c` | 316 | 1 | MATCH | nothing |
 | A1 | st1a | `func_801074DC` | `text_80105278.c` | 496 | 3 | 5 reloc | nothing (typed `StgGrp328` pointer, address passed) |
 | A1 | st1d | `func_80105724` | `text_801033E4.c` | 496 | 5 | MATCH | nothing (typed `StgGrp328` pointer); file changed on swfix |
-| A2 | st03 | `func_8010D130` | `text_8010CD68.c` | 312 | 4 | MATCH | `Bytes8` / `Quad4` copies only |
-| A2 | st03 | `func_8010D9A4` | `text_8010CD68.c` | 324 | 4 | 6 reloc | `Bytes8` / `Quad4` copies, typed `StgTail348` pointer |
-| A2 | st03 | `func_8010C6A8` | `text_8010BB0C.c` | 320 | 4 | MATCH | `Bytes8` / `Quad4` copies, typed `StgTail348` pointer |
-| A2 | st03 | `func_8010A5D0` | `text_8010A5D0.c` | 440 | 8 | MATCH | `Bytes8` / `Quad4` copies only |
+| A2 | st03 | `func_8010D130` | `forest_dialog_lead.c` | 312 | 4 | MATCH | `Bytes8` / `Quad4` copies only |
+| A2 | st03 | `func_8010D9A4` | `forest_dialog_lead.c` | 324 | 4 | 6 reloc | `Bytes8` / `Quad4` copies, typed `StgTail348` pointer |
+| A2 | st03 | `func_8010C6A8` | `talk_npcs.c` | 320 | 4 | MATCH | `Bytes8` / `Quad4` copies, typed `StgTail348` pointer |
+| A2 | st03 | `func_8010A5D0` | `forest_script_dialog.c` | 440 | 8 | MATCH | `Bytes8` / `Quad4` copies only |
 | A2 | st00 | `func_80106974` | `leaping_actors.c` | 412 | 1 | MATCH | `StgPos` copies, two halfword-array pointers into the record |
 | B | st08 | `Stg_init_animated_object` | `text_801077AC.c` | 320 | 8 | MATCH | u8 casts at +0x358/+0x359/+0x35A |
 | B | st08 | `func_801055A4` | `text_80102498.c` | 372 | 8 | 1 reloc | u16 casts at +0x34A/+0x34C, word store to child +0x44 |
@@ -85,7 +85,7 @@ store of zero over a field and what follows it; see "Sites that look dishonest".
 | D | st09 | `Stg_obj_init_links` | `text.c` | 328 | 6 | MATCH | pointer words over the u16 pairs at +0x368/+0x36C/+0x370 |
 | D | st1d | `Stg_obj_init_links` | `text.c` | 328 | 5 | 5 reloc | same pointer words; file changed on swfix |
 | E | st09 | `func_801088B0` | `text_801059D4.c` | 476 | 5 | misses by 6 lines (nonreloc 2) | scheduling of the `sw zero` stores at +0x35C/+0x360 |
-| E | st03 | `func_8010E5C8` | `text_8010E198.c` | 256 | 0 | no pair site | single s16 store at 0x34C inside sub(8); the honest form misses by 18 lines |
+| E | st03 | `func_8010E5C8` | `leash_objects.c` | 256 | 0 | no pair site | single s16 store at 0x34C inside sub(8); the honest form misses by 18 lines |
 | E | st08 | `func_80107C70` | `text_801077AC.c` | 256 | 0 | no pair site | single s16 store at 0x34C inside sub(8); the honest form misses by 18 lines |
 
 ## Sites that look dishonest

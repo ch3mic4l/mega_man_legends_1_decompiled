@@ -100,13 +100,13 @@ A zero in this entry table can still be a refused device; it is not a promotion.
 | `st11/text` | `func_8010011C` | func_8010011C (st11/text) (nonmatching): 6 differing lines (score 460) |
 | `main/camera` | `func_80039E50` | func_80039E50 (main/camera) (nonmatching): 25 differing lines (score 505) |
 | `st1e/text` | `func_80100D84` | func_80100D84 (st1e/text) (nonmatching): 23 differing lines, size 204 vs 220 bytes (score 512) |
-| `st03/text_80111524` | `func_80113DB8` | func_80113DB8 (st03/text_80111524) (nonmatching): 19 differing lines, size 240 vs 236 bytes (score 550) |
+| `st03/hoverers_tile_cubes` | `func_80113DB8` | func_80113DB8 (st03/hoverers_tile_cubes) (nonmatching): 19 differing lines, size 240 vs 236 bytes (score 550) |
 | `main/camera` | `func_8003A264` | func_8003A264 (main/camera) (nonmatching): 28 differing lines (score 590) |
 | `main/camera` | `func_80039630` | func_80039630 (main/camera) (nonmatching): 38 differing lines (score 650) |
 | `st00/interactive_objects` | `func_80107060` | func_80107060 (st00/interactive_objects) (nonmatching): 21 differing lines, size 344 vs 352 bytes (score 693) |
 | `st12/text_801018E8` | `func_80102E44` | func_80102E44 (st12/text_801018E8) (nonmatching): 38 differing lines, size 540 vs 552 bytes (score 704) |
 | `main/stage_choice_setup` | `Stage_choice_setup` | Stage_choice_setup (main/stage_choice_setup) (nonmatching): 13 differing lines (score 710) |
-| `st03/text_801048E0` | `func_80108EC0` | func_80108EC0 (st03/text_801048E0) (nonmatching): 42 differing lines, size 540 vs 552 bytes (score 739) |
+| `st03/near_actors` | `func_80108EC0` | func_80108EC0 (st03/near_actors) (nonmatching): 42 differing lines, size 540 vs 552 bytes (score 739) |
 | `main/pool_bearing` | `func_800316BC` | func_800316BC (main/pool_bearing) (nonmatching): 26 differing lines, size 124 vs 120 bytes (score 1440) |
 | `main/pool_bearing` | `func_80031734` | func_80031734 (main/pool_bearing) (nonmatching): 27 differing lines, size 124 vs 120 bytes (score 1445) |
 | `main/pool_bearing` | `func_80031AA4` | func_80031AA4 (main/pool_bearing) (nonmatching): 53 differing lines (score 1565) |
@@ -116,10 +116,10 @@ A zero in this entry table can still be a refused device; it is not a promotion.
 | `st1b/text_80109988` | `func_8010A380` | func_8010A380 (st1b/text_80109988) (nonmatching): 44 differing lines, size 436 vs 424 bytes (score 1952) |
 | `main/shadow` | `func_8002C794` | func_8002C794 (main/shadow) (nonmatching): 64 differing lines, size 304 vs 312 bytes (score 2170) |
 | `main/camera` | `func_80038894` | func_80038894 (main/camera) (nonmatching): 209 differing lines, size 2628 vs 2616 bytes (score 2185) |
-| `st03/text_801048E0` | `func_8010641C` | func_8010641C (st03/text_801048E0) (nonmatching): 39 differing lines, size 276 vs 236 bytes (score 2545) |
+| `st03/near_actors` | `func_8010641C` | func_8010641C (st03/near_actors) (nonmatching): 39 differing lines, size 276 vs 236 bytes (score 2545) |
 | `st1d/text_8010A570` | `func_8010B77C` | func_8010B77C (st1d/text_8010A570) (nonmatching): 44 differing lines, size 288 vs 340 bytes (score 3026) |
 | `main/camera` | `func_80038648` | func_80038648 (main/camera) (nonmatching): 86 differing lines, size 628 vs 588 bytes (score 3778) |
-| `st03/text_80111524` | `func_801125F8` | func_801125F8 (st03/text_80111524) (nonmatching): 75 differing lines, size 728 vs 772 bytes (score 4176) |
+| `st03/hoverers_tile_cubes` | `func_801125F8` | func_801125F8 (st03/hoverers_tile_cubes) (nonmatching): 75 differing lines, size 728 vs 772 bytes (score 4176) |
 | `main/camera` | `func_80039A60` | func_80039A60 (main/camera) (nonmatching): 68 differing lines, size 256 vs 288 bytes (score 5615) |
 | `main/camera` | `func_800394AC` | func_800394AC (main/camera) (nonmatching): 67 differing lines (score 5665) |
 | `main/camera` | `func_80037FB4` | func_80037FB4 (main/camera) (nonmatching): 106 differing lines, size 908 vs 880 bytes (score 6176) |

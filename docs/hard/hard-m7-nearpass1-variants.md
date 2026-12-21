@@ -10,21 +10,21 @@ Blank context lines in the unified C diffs are shown empty to keep range whitesp
 
 Baseline (ordinary linked body):
 
-Command: `.venv/bin/python tools/diff.py St03_step_idle --unit st03/text_8010CD68 --context 1`
+Command: `.venv/bin/python tools/diff.py St03_step_idle --unit st03/forest_dialog_lead --context 1`
 
-Result (exit 1): `diff: St03_step_idle (st03/text_8010CD68): 1 differing line, size 32 vs 28 bytes (score 100)`
+Result (exit 1): `diff: St03_step_idle (st03/forest_dialog_lead): 1 differing line, size 32 vs 28 bytes (score 100)`
 
 ### literal-one
 
 Lines off / expected bytes: 2 / 28.
 
-Command: `.venv/bin/python tools/diff.py St03_step_idle --unit st03/text_8010CD68 --context 1`
+Command: `.venv/bin/python tools/diff.py St03_step_idle --unit st03/forest_dialog_lead --context 1`
 
-Result (exit 1): `diff: St03_step_idle (st03/text_8010CD68): 2 differing lines, size 32 vs 28 bytes (score 300)`
+Result (exit 1): `diff: St03_step_idle (st03/forest_dialog_lead): 2 differing lines, size 32 vs 28 bytes (score 300)`
 
 ```diff
---- a/src/ovl/st03/text_8010CD68.c
-+++ b/src/ovl/st03/text_8010CD68.c
+--- a/src/ovl/st03/forest_dialog_lead.c
++++ b/src/ovl/st03/forest_dialog_lead.c
 @@ -471,7 +471,7 @@
   * A handler's first-call set-up (the state byte at +0x0A is 0): the byte becomes 1 (the incremented value) and the byte at +0xAC is cleared. */
  void St03_step_idle(StgRec *rec) {
@@ -40,13 +40,13 @@ Result (exit 1): `diff: St03_step_idle (st03/text_8010CD68): 2 differing lines, 
 
 Lines off / expected bytes: 6 / 28.
 
-Command: `.venv/bin/python tools/diff.py St03_step_idle --unit st03/text_8010CD68 --context 1`
+Command: `.venv/bin/python tools/diff.py St03_step_idle --unit st03/forest_dialog_lead --context 1`
 
-Result (exit 1): `diff: St03_step_idle (st03/text_8010CD68): 6 differing lines, size 40 vs 28 bytes (score 380)`
+Result (exit 1): `diff: St03_step_idle (st03/forest_dialog_lead): 6 differing lines, size 40 vs 28 bytes (score 380)`
 
 ```diff
---- a/src/ovl/st03/text_8010CD68.c
-+++ b/src/ovl/st03/text_8010CD68.c
+--- a/src/ovl/st03/forest_dialog_lead.c
++++ b/src/ovl/st03/forest_dialog_lead.c
 @@ -471,8 +471,8 @@
   * A handler's first-call set-up (the state byte at +0x0A is 0): the byte becomes 1 (the incremented value) and the byte at +0xAC is cleared. */
  void St03_step_idle(StgRec *rec) {
@@ -63,13 +63,13 @@ Result (exit 1): `diff: St03_step_idle (st03/text_8010CD68): 6 differing lines, 
 
 Lines off / expected bytes: 1 / 28.
 
-Command: `.venv/bin/python tools/diff.py St03_step_idle --unit st03/text_8010CD68 --context 1`
+Command: `.venv/bin/python tools/diff.py St03_step_idle --unit st03/forest_dialog_lead --context 1`
 
-Result (exit 1): `diff: St03_step_idle (st03/text_8010CD68): 1 differing line, size 32 vs 28 bytes (score 100)`
+Result (exit 1): `diff: St03_step_idle (st03/forest_dialog_lead): 1 differing line, size 32 vs 28 bytes (score 100)`
 
 ```diff
---- a/src/ovl/st03/text_8010CD68.c
-+++ b/src/ovl/st03/text_8010CD68.c
+--- a/src/ovl/st03/forest_dialog_lead.c
++++ b/src/ovl/st03/forest_dialog_lead.c
 @@ -470,9 +470,11 @@
   * slot; the compiler's own function is 32 bytes and the file would grow by 4 (docs/hard-ptrorder.md). Equivalence: src/pc/functest/st03_St03_step_idle.c.
   * A handler's first-call set-up (the state byte at +0x0A is 0): the byte becomes 1 (the incremented value) and the byte at +0xAC is cleared. */
@@ -89,13 +89,13 @@ Result (exit 1): `diff: St03_step_idle (st03/text_8010CD68): 1 differing line, s
 
 Lines off / expected bytes: 2 / 28.
 
-Command: `.venv/bin/python tools/diff.py St03_step_idle --unit st03/text_8010CD68 --context 1`
+Command: `.venv/bin/python tools/diff.py St03_step_idle --unit st03/forest_dialog_lead --context 1`
 
-Result (exit 1): `diff: St03_step_idle (st03/text_8010CD68): 2 differing lines, size 32 vs 28 bytes (score 300)`
+Result (exit 1): `diff: St03_step_idle (st03/forest_dialog_lead): 2 differing lines, size 32 vs 28 bytes (score 300)`
 
 ```diff
---- a/src/ovl/st03/text_8010CD68.c
-+++ b/src/ovl/st03/text_8010CD68.c
+--- a/src/ovl/st03/forest_dialog_lead.c
++++ b/src/ovl/st03/forest_dialog_lead.c
 @@ -470,8 +470,9 @@
   * slot; the compiler's own function is 32 bytes and the file would grow by 4 (docs/hard-ptrorder.md). Equivalence: src/pc/functest/st03_St03_step_idle.c.
   * A handler's first-call set-up (the state byte at +0x0A is 0): the byte becomes 1 (the incremented value) and the byte at +0xAC is cleared. */
@@ -114,13 +114,13 @@ Result (exit 1): `diff: St03_step_idle (st03/text_8010CD68): 2 differing lines, 
 
 Lines off / expected bytes: 1 / 28.
 
-Command: `.venv/bin/python tools/diff.py St03_step_idle --unit st03/text_8010CD68 --context 1`
+Command: `.venv/bin/python tools/diff.py St03_step_idle --unit st03/forest_dialog_lead --context 1`
 
-Result (exit 1): `diff: St03_step_idle (st03/text_8010CD68): 1 differing line, size 32 vs 28 bytes (score 100)`
+Result (exit 1): `diff: St03_step_idle (st03/forest_dialog_lead): 1 differing line, size 32 vs 28 bytes (score 100)`
 
 ```diff
---- a/src/ovl/st03/text_8010CD68.c
-+++ b/src/ovl/st03/text_8010CD68.c
+--- a/src/ovl/st03/forest_dialog_lead.c
++++ b/src/ovl/st03/forest_dialog_lead.c
 @@ -473,6 +473,9 @@
      if (rec->state == 0) {
          rec->state++;
@@ -137,21 +137,21 @@ Result (exit 1): `diff: St03_step_idle (st03/text_8010CD68): 1 differing line, s
 
 Baseline (ordinary linked body):
 
-Command: `.venv/bin/python tools/diff.py Stg_face_near_obj_step --unit st03/text_8010CD68 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_face_near_obj_step --unit st03/forest_dialog_lead --context 1`
 
-Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 16 differing lines, size 176 vs 192 bytes (score 494)`
+Result (exit 1): `diff: Stg_face_near_obj_step (st03/forest_dialog_lead): 16 differing lines, size 176 vs 192 bytes (score 494)`
 
 ### tail-reproduction
 
 Lines off / expected bytes: 2 / 192.
 
-Command: `.venv/bin/python tools/diff.py Stg_face_near_obj_step --unit st03/text_8010CD68 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_face_near_obj_step --unit st03/forest_dialog_lead --context 1`
 
-Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 2 differing lines, size 188 vs 192 bytes (score 105)`
+Result (exit 1): `diff: Stg_face_near_obj_step (st03/forest_dialog_lead): 2 differing lines, size 188 vs 192 bytes (score 105)`
 
 ```diff
---- a/src/ovl/st03/text_8010CD68.c
-+++ b/src/ovl/st03/text_8010CD68.c
+--- a/src/ovl/st03/forest_dialog_lead.c
++++ b/src/ovl/st03/forest_dialog_lead.c
 @@ -487,7 +487,10 @@
   * tail +0x348 in `s1` across the calls, which no form of a pointer local reproduced (the compiler folds it into `s0 + 0x354`). The asm's first word (0x8010D400) is the `nop` that is the
   * delay slot of St03_step_idle's `jr`, and the table entry D_80117110[2] is the address after it (the PC build's table has that address as a second entry of this function: tools/pc/closure.py,
@@ -180,13 +180,13 @@ Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 2 differing
 
 Lines off / expected bytes: 2 / 192.
 
-Command: `.venv/bin/python tools/diff.py Stg_face_near_obj_step --unit st03/text_8010CD68 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_face_near_obj_step --unit st03/forest_dialog_lead --context 1`
 
-Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 2 differing lines, size 188 vs 192 bytes (score 105)`
+Result (exit 1): `diff: Stg_face_near_obj_step (st03/forest_dialog_lead): 2 differing lines, size 188 vs 192 bytes (score 105)`
 
 ```diff
---- a/src/ovl/st03/text_8010CD68.c
-+++ b/src/ovl/st03/text_8010CD68.c
+--- a/src/ovl/st03/forest_dialog_lead.c
++++ b/src/ovl/st03/forest_dialog_lead.c
 @@ -487,10 +487,13 @@
   * tail +0x348 in `s1` across the calls, which no form of a pointer local reproduced (the compiler folds it into `s0 + 0x354`). The asm's first word (0x8010D400) is the `nop` that is the
   * delay slot of St03_step_idle's `jr`, and the table entry D_80117110[2] is the address after it (the PC build's table has that address as a second entry of this function: tools/pc/closure.py,
@@ -219,13 +219,13 @@ Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 2 differing
 
 Lines off / expected bytes: 14 / 192.
 
-Command: `.venv/bin/python tools/diff.py Stg_face_near_obj_step --unit st03/text_8010CD68 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_face_near_obj_step --unit st03/forest_dialog_lead --context 1`
 
-Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 14 differing lines, size 184 vs 192 bytes (score 915)`
+Result (exit 1): `diff: Stg_face_near_obj_step (st03/forest_dialog_lead): 14 differing lines, size 184 vs 192 bytes (score 915)`
 
 ```diff
---- a/src/ovl/st03/text_8010CD68.c
-+++ b/src/ovl/st03/text_8010CD68.c
+--- a/src/ovl/st03/forest_dialog_lead.c
++++ b/src/ovl/st03/forest_dialog_lead.c
 @@ -487,26 +487,25 @@
   * tail +0x348 in `s1` across the calls, which no form of a pointer local reproduced (the compiler folds it into `s0 + 0x354`). The asm's first word (0x8010D400) is the `nop` that is the
   * delay slot of St03_step_idle's `jr`, and the table entry D_80117110[2] is the address after it (the PC build's table has that address as a second entry of this function: tools/pc/closure.py,
@@ -266,13 +266,13 @@ Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 14 differin
 
 Lines off / expected bytes: 10 / 192.
 
-Command: `.venv/bin/python tools/diff.py Stg_face_near_obj_step --unit st03/text_8010CD68 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_face_near_obj_step --unit st03/forest_dialog_lead --context 1`
 
-Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 10 differing lines, size 188 vs 192 bytes (score 440)`
+Result (exit 1): `diff: Stg_face_near_obj_step (st03/forest_dialog_lead): 10 differing lines, size 188 vs 192 bytes (score 440)`
 
 ```diff
---- a/src/ovl/st03/text_8010CD68.c
-+++ b/src/ovl/st03/text_8010CD68.c
+--- a/src/ovl/st03/forest_dialog_lead.c
++++ b/src/ovl/st03/forest_dialog_lead.c
 @@ -487,7 +487,10 @@
   * tail +0x348 in `s1` across the calls, which no form of a pointer local reproduced (the compiler folds it into `s0 + 0x354`). The asm's first word (0x8010D400) is the `nop` that is the
   * delay slot of St03_step_idle's `jr`, and the table entry D_80117110[2] is the address after it (the PC build's table has that address as a second entry of this function: tools/pc/closure.py,
@@ -312,13 +312,13 @@ Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 10 differin
 
 Lines off / expected bytes: 2 / 192.
 
-Command: `.venv/bin/python tools/diff.py Stg_face_near_obj_step --unit st03/text_8010CD68 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_face_near_obj_step --unit st03/forest_dialog_lead --context 1`
 
-Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 2 differing lines, size 188 vs 192 bytes (score 105)`
+Result (exit 1): `diff: Stg_face_near_obj_step (st03/forest_dialog_lead): 2 differing lines, size 188 vs 192 bytes (score 105)`
 
 ```diff
---- a/src/ovl/st03/text_8010CD68.c
-+++ b/src/ovl/st03/text_8010CD68.c
+--- a/src/ovl/st03/forest_dialog_lead.c
++++ b/src/ovl/st03/forest_dialog_lead.c
 @@ -487,7 +487,10 @@
   * tail +0x348 in `s1` across the calls, which no form of a pointer local reproduced (the compiler folds it into `s0 + 0x354`). The asm's first word (0x8010D400) is the `nop` that is the
   * delay slot of St03_step_idle's `jr`, and the table entry D_80117110[2] is the address after it (the PC build's table has that address as a second entry of this function: tools/pc/closure.py,
@@ -343,7 +343,7 @@ Result (exit 1): `diff: Stg_face_near_obj_step (st03/text_8010CD68): 2 differing
 +    return;
  }
  #else
- INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", Stg_face_near_obj_step);
+ INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/forest_dialog_lead", Stg_face_near_obj_step);
 ```
 
 ## Map_draw_queued_tiles (F026)

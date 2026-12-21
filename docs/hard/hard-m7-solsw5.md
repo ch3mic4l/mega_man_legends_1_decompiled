@@ -52,7 +52,7 @@ Distances are initial `tools/diff.py FUNC --unit UNIT --nonmatching` results, no
 | `src/ovl/st06/text_801142A8.c` | `func_80115F34` | 11 | unchanged; untried | `a945233aa` | 0 | D7: early single pass still refused |
 | `src/ovl/st19/text_80112D00.c` | `func_80113460` | 12 | unchanged; untried | `a945233aa` | 0 | D7: early single pass still refused |
 | `src/ovl/st1a/text_8011C870.c` | `func_80122268` | 13 | unchanged; untried | `a945233aa` | 0 | D5: union of sibling slots expressly refused |
-| `src/ovl/st03/text_8010A5D0.c` | `func_8010AB8C` | 18 | unchanged; untried | `a945233aa` | 0 | D7: early single-use address still refused |
+| `src/ovl/st03/forest_script_dialog.c` | `func_8010AB8C` | 18 | unchanged; untried | `a945233aa` | 0 | D7: early single-use address still refused |
 | `src/ovl/st15/text.c` | `func_801003A0` | 20 | unchanged; miss (refused) | `a945233aa` | 3 | Matching `StgCompoundLinks` cast is the refused f38 union form (11-03); stays FUNCTIONAL |
 | `src/ovl/st1a/text_8011C870.c` | `func_80121ED4` | 22 | unchanged; miss | `a945233aa` | 1 | 11-01/02 independent counter order plus unsigned decrement: no match |
 | `src/ovl/st0b/text_80101270.c` | `func_80105DF4` | 23 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
@@ -60,7 +60,7 @@ Distances are initial `tools/diff.py FUNC --unit UNIT --nonmatching` results, no
 | `src/ovl/st00/sprite_palette_anim.c` | `func_8011917C` | 27 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/main/actor_actions.c` | `func_80042094` | 29 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st1a/text_8011C870.c` | `func_80122A24` | 31 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
-| `src/ovl/st03/text_8010A5D0.c` | `func_8010AA28` | 32 | unchanged; untried | `a945233aa` | 0 | D7: early single-use address still refused |
+| `src/ovl/st03/forest_script_dialog.c` | `func_8010AA28` | 32 | unchanged; untried | `a945233aa` | 0 | D7: early single-use address still refused |
 | `src/ovl/st06/text_80107B94.c` | `func_8010A684` | 38 | unchanged; untried | `a945233aa` | 0 | D7: held wait-table address still refused |
 | `src/main/actor_actions.c` | `func_800414F0` | 39 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |
 | `src/ovl/st12/text_80105994.c` | `func_80106F28` | 44 | unchanged; untried | `a945233aa` | 0 | No new source form selected; existing FUNCTIONAL retained |

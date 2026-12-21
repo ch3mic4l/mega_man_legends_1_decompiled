@@ -34,8 +34,8 @@ A zero is a measurement, not a promotion: st0e's existing C uses a refused devic
 | `StgFx_refill_spray_entries` | main/stage_fx | 131 / 12525 / 208:528 | Untried: earlier explicit stores, sample array and typed replication cursors are logged in hard-m7-mainseventh1, hard-ptrorder and prior solsw9. No new frame-gap evidence or allowed load/store ordering form. |
 | `func_800346AC` | main/nearobj_collide | 368 / 23259 / 2368:2060 | Untried: removing the retained endpoint values/third-argument model would restore undefined stale-stack reads. Prior solsw10/18 and hard-m7-mainold1. |
 | `StgFx_spray` | main/stage_fx | 25 / 151 / 764:764 | Fresh miss: consumed selection/threshold reused as type; see below. |
-| `func_8010641C` | st03/text_801048E0 | 39 / 2545 / 276:236 | Fresh miss: existing tail type with two distinct fields; see below. |
-| `func_80108EC0` | st03/text_801048E0 | 42 / 739 / 540:552 | Untried: the 11-03 retry7c ruling explicitly refuses holding the one-use wait-table address across calls. hard-m7-retry7c and prior solsw21. |
+| `func_8010641C` | st03/near_actors | 39 / 2545 / 276:236 | Fresh miss: existing tail type with two distinct fields; see below. |
+| `func_80108EC0` | st03/near_actors | 42 / 739 / 540:552 | Untried: the 11-03 retry7c ruling explicitly refuses holding the one-use wait-table address across calls. hard-m7-retry7c and prior solsw21. |
 | `func_80100BAC` | st0e/text | 0 / 0 / 252:252 | Untried: known D7 form holds rec+0x500 across two opaque calls for one typed pass. hard-m7-stagefam7/stagerule1 and prior solsw11/21. |
 
 ## Fresh handwritten probes

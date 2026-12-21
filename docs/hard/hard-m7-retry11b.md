@@ -83,7 +83,7 @@ Every unpromoted row is unchanged FUNCTIONAL; its previous forms are not retried
 | `main/collide_moji_hud` | `Moji_cmd_EC_swap_answers` | 14 lines, score 75, 548/548 B | Unchanged FUNCTIONAL: needs do{}while(0)/new_var wrapper; excluded: device: do-while(0) wrapper. |
 | `main/model_tables` | `func_8002FA38` | 16 lines, score 435, 440/444 B | Unchanged FUNCTIONAL: prologue save order, dead alias pad local; excluded: scheduling device (alias pad). |
 | `main/collide_moji_hud` | `func_80049C54` | 17 lines, score 330, 1028/1036 B | Unchanged FUNCTIONAL: s4/v1 allocation differs; excluded: regalloc dead end. |
-| `st03/text_8010A5D0` | `func_8010AB8C` | 18 lines, score 839, 364/368 B | Unchanged FUNCTIONAL. Explicitly refused one-use pointer across calls in the 2026-11-02 ruling. |
+| `st03/forest_script_dialog` | `func_8010AB8C` | 18 lines, score 839, 364/368 B | Unchanged FUNCTIONAL. Explicitly refused one-use pointer across calls in the 2026-11-02 ruling. |
 | `main/collide_moji_hud` | `Moji_cmd_87_wait_color` | 20 lines, score 130, 204/204 B | Unchanged FUNCTIONAL: register numbering only; excluded: regalloc dead end. |
 | `st00/interactive_objects` | `func_80107060` | 21 lines, score 693, 344/352 B | Unchanged FUNCTIONAL. D7: early single-use +0x308 pointer; no new distinct-field use. |
 | `main/collide_moji_hud` | `func_8005382C` | 22 lines, score 118, 476/476 B | Unchanged FUNCTIONAL: new named-constant probes above do not match; earlier device forms remain refused. |
@@ -100,7 +100,7 @@ Every unpromoted row is unchanged FUNCTIONAL; its previous forms are not retried
 | `main/collide_moji_hud` | `func_800598C8` | 30 lines, score 542, 628/636 B | Unchanged FUNCTIONAL: s3/s0 slot and frame 0x38 vs 0x30; excluded: regalloc dead end (r2: 22 lines in place, pad[4] 26). |
 | `main/collide_moji_hud` | `func_8004AC8C` | 31 lines, score 1645, 500/508 B | Unchanged FUNCTIONAL: tail and branch shape; excluded: tail/branch shape, no ruling. |
 | `main/request_screen_fx` | `func_80063C30` | 31 lines, score 823, 704/704 B | Unchanged FUNCTIONAL: frame 0x28 vs 0x20; excluded: r2 12 lines (score 728), frame already 0x28; lui+lb of D_800987B0[0] before the prologue; pointers survive calls (no Q2). |
-| `st03/text_8010A5D0` | `func_8010AA28` | 32 lines, score 1098, 352/356 B | Unchanged FUNCTIONAL. Explicitly refused one-use pointer across calls in the 2026-11-02 ruling. |
+| `st03/forest_script_dialog` | `func_8010AA28` | 32 lines, score 1098, 352/356 B | Unchanged FUNCTIONAL. Explicitly refused one-use pointer across calls in the 2026-11-02 ruling. |
 | `main/collide_moji_hud` | `Hud_draw_life_gauge` | 34 lines, score 220, 824/824 B | Unchanged FUNCTIONAL: move s5,zero solely for a delay slot; excluded: device: unset local / early reset. |
 | `main/actor_actions` | `func_800414F0` | 39 lines, score 1742, 596/604 B | Unchanged FUNCTIONAL: loop regs a3/t0 and early loads; X,Z,Y read order tried; excluded: ruling form tried hard-m7-mainuntried2.md:63. |
 | `main/model_tables` | `func_8002D320` | 44 lines, score 2025, 232/228 B | Unchanged FUNCTIONAL: order of record address computations plus 0x10 frame from inlined helper; excluded: read order plus frame size, permuter no near hit. |

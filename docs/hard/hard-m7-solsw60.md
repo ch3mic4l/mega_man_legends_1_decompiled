@@ -120,8 +120,8 @@ focused trial estimates above.
 | `StgFx_refill_spray_entries` | main/stage_fx | 131 / 12525; 208 / 528 | Untried: unrolled stores, real sample-index array and typed replication cursors already tried; mainseventh1/hard-ptrorder, prior solsw9/27. No qualifying new frame evidence. |
 | `func_80063BC8` | main/request_screen_fx | 5 / 125; 100 / 104 | Untried: independent absolute active-byte store remains different; exact negative subscript is UB, mainseventh1/retry11b, prior solsw4/21/48. |
 | `func_80063C30` | main/request_screen_fx | 31 / 823; 704 / 704 | Untried: active-byte load/base sharing remains; the same negative-array-subscript workaround is refused, same prior records. |
-| `func_8010D3E4` | st03/text_8010CD68 | 1 / 100; 32 / 28 | Untried: return-delay instruction overlaps the following entry, retry7c, prior solsw4/53. No boundary or ABI change. |
-| `func_8010D400` | st03/text_8010CD68 | 16 / 494; 176 / 192 | Untried: same overlapping-entry contract, including the +4 alias, same prior records. |
+| `func_8010D3E4` | st03/forest_dialog_lead | 1 / 100; 32 / 28 | Untried: return-delay instruction overlaps the following entry, retry7c, prior solsw4/53. No boundary or ABI change. |
+| `func_8010D400` | st03/forest_dialog_lead | 16 / 494; 176 / 192 | Untried: same overlapping-entry contract, including the +4 alias, same prior records. |
 | `func_8010FCD4` | st19/text_8010F628 | 72 / 4021; 384 / 436 | Untried: older closer form has parked constants and an unwritten output halfword, retry2a, prior solsw4/36/54. No new defined matching form. |
 | `func_80110630` | st19/text_8010F628 | 1 / 200; 148 / 148 | Untried: callback argument delay slot; typed callbacks/record, split flow and goto already tried, stagesingle3/stageasm22/41/retry2a, prior solsw36/54. |
 | `func_8012C1C0` | st1a/text_8012B97C | 17 / 405; 104 / 104 | Untried: width, corner/cell/result, bounds and consumed-local forms exhausted, stageasm42/52/singlerule1/retry2a, prior solsw20/24/39. |

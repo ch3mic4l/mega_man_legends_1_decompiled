@@ -155,9 +155,9 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 | F177 | `st0a/text_80108794:Stg_woods_boss_step_circle` | 0 | 1092 | [hard-m7-fnlstage7.md:22](hard-m7-fnlstage7.md#L22) | Ruling hold: RB2/P5; No overlapping live claim found |
 | F157 | `st06/text_8011146C:Stg_path_mover_step` | 0 | 1232 | [hard-m7-fnlstage6.md:16](hard-m7-fnlstage6.md#L16) | Ruling hold: D6/P5; No overlapping live claim found |
 | F059 | `main/camera:Camera_scene_step` | 0 | 2616 | [hard-m7-fnlmain8.md:33](hard-m7-fnlmain8.md#L33) | Ruling hold: fnlmain8 R2; P5/P10; fnlmain10 ready (pool reservation); cdcharge1 running (PC_HOOK sites only) |
-| F140 | `st03/text_8010CD68:St03_step_idle` | 1 | 28 | [hard-m7-fnlstage6.md:18](hard-m7-fnlstage6.md#L18) | Fresh compatible source and semantic validation required; No overlapping live claim found |
+| F140 | `st03/forest_dialog_lead:St03_step_idle` | 1 | 28 | [hard-m7-fnlstage6.md:18](hard-m7-fnlstage6.md#L18) | Fresh compatible source and semantic validation required; No overlapping live claim found |
 | F223 | `st1a/text_80113460:St1a_actor_init_with_owner` | 1 | 76 | [hard-m7-fnlstage11.md:17](hard-m7-fnlstage11.md#L17) | Fresh compatible source and semantic validation required; No overlapping live claim found |
-| F141 | `st03/text_8010CD68:Stg_face_near_obj_step` | 1 | 192 | [hard-m7-fnlstage6.md:30](hard-m7-fnlstage6.md#L30) | Fresh compatible source and semantic validation required; No overlapping live claim found |
+| F141 | `st03/forest_dialog_lead:Stg_face_near_obj_step` | 1 | 192 | [hard-m7-fnlstage6.md:30](hard-m7-fnlstage6.md#L30) | Fresh compatible source and semantic validation required; No overlapping live claim found |
 | F026 | `main/world_draw:Map_draw_queued_tiles` | 1 | 380 | [hard-m7-fnlmain9.md:11](hard-m7-fnlmain9.md#L11) | Fresh compatible source and semantic validation required; No overlapping live claim found |
 | F238 | `st1d/text:St1d_step_burst_then_fade` | 1 | 520 | [hard-m7-fnlstage11.md:48](hard-m7-fnlstage11.md#L48) | Ruling hold: P5/RB3; No overlapping live claim found |
 | F167 | `st09/text_801059D4:Stg_slot_hit_reaction` | 1 | 576 | [hard-m7-fnlstage7.md:17](hard-m7-fnlstage7.md#L17) | Ruling hold: RB3/P5/M11; No overlapping live claim found |
@@ -351,8 +351,8 @@ The alias audit added F124/F168/F221 via their historical func_ addresses (stage
 | F137 | `st02/text:Stg_step_sequences_cd` | 360 | S | 46 | [hard-m7-fnlstage6.md:45](hard-m7-fnlstage6.md#L45) |
 | F138 | `st02/text:Stg_init_sequence_actor_cd` | 132 | R; N | 2 | [hard-m7-fnlstage6.md:20](hard-m7-fnlstage6.md#L20) |
 | F139 | `st03/text:St03_step_area_2_scene_select` | 724 | S | 37 | [hard-m7-fnlstage6.md:40](hard-m7-fnlstage6.md#L40) |
-| F140 | `st03/text_8010CD68:St03_step_idle` | 28 | S; N | 1 | [hard-m7-fnlstage6.md:18](hard-m7-fnlstage6.md#L18) |
-| F141 | `st03/text_8010CD68:Stg_face_near_obj_step` | 192 | S; N | 1 | [hard-m7-fnlstage6.md:30](hard-m7-fnlstage6.md#L30) |
+| F140 | `st03/forest_dialog_lead:St03_step_idle` | 28 | S; N | 1 | [hard-m7-fnlstage6.md:18](hard-m7-fnlstage6.md#L18) |
+| F141 | `st03/forest_dialog_lead:Stg_face_near_obj_step` | 192 | S; N | 1 | [hard-m7-fnlstage6.md:30](hard-m7-fnlstage6.md#L30) |
 | F142 | `st04/text:St04_step_player_message_scene` | 548 | R; N | 0 | [hard-m7-fnlstage6.md:11](hard-m7-fnlstage6.md#L11) |
 | F143 | `st04/text_801061D8:St04_step_face_player_message` | 744 | S | 71 | [hard-m7-fnlstage6.md:49](hard-m7-fnlstage6.md#L49) |
 | F144 | `st05/text_80110214:Stg_run_turn_countdown` | 304 | R; N | 0 | [hard-m7-fnlstage6.md:12](hard-m7-fnlstage6.md#L12) |

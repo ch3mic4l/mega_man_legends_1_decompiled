@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets, pool addresses and strides derived by hand from the asm and from Nearobj_lookup_id. */
-/* Equivalence test of st03's `Stg_face_near_obj_step` (src/ovl/st03/text_8010CD68.c; m7-card-t9zz). Since m7-dualland1 the code is the C function St03_step_face_near_object (PC symbol
+/* Equivalence test of st03's `Stg_face_near_obj_step` (src/ovl/st03/forest_dialog_lead.c; m7-card-t9zz). Since m7-dualland1 the code is the C function St03_step_face_near_object (PC symbol
  * st03__St03_step_face_near_object), which this test drives, and Stg_face_near_obj_step is its [M42] dual entry (PS1_ENTRY_ALIAS ... FORWARD(St03_step_face_near_object): on PC the same function, checked
  * below). St03_step_face_near_object is entry 2 of the state-handler table St03_fast_walk_substate_handlers (the table holds 0x8010D404, the word after the `nop` that starts the asm) and
  * Stg_face_near_obj_step is called by Stg_roamer_frame when the stage is 5. The asm from 0x8010D404 (Stg_face_near_obj_step.s of the matching build's split), with R the record in a0:

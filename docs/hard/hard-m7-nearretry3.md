@@ -16,7 +16,7 @@ Starting revision `97d22f7802`. Distances count differing disassembly lines. A z
 | func_8010D9F8 | st13/text_80104F90 | 13 | 13 | The stub emits 8/60 bytes. The scored seed adds a dead double and empty test. The separate entry uses a stale jump into the prior body, excluded under M39/M41. No new body trial. |
 | St1d_step_damage_dispatch | st1d/text | 117 | 2 | The byte threshold control and three alternate expressions reached 1304/1304 bytes, score 120. The mask and delay-slot NOP still trade places at +0x734 and +0x73c. |
 | Stg_init_sequence_actor_cd | st02/text | 2 | 0, refused | The three-argument cast linked identically. A direct call through the declared two-argument prototype gave 4 lines and 128/132 bytes. P5 excludes the incompatible call. |
-| St03_step_idle | st03/text_8010CD68 | 1 | 1 | The starting body gave 32/28 bytes. Reversing the stores gave 6 lines and 40 bytes. The target borrows the following symbol's instruction as its return delay slot (M41). |
+| St03_step_idle | st03/forest_dialog_lead | 1 | 1 | The starting body gave 32/28 bytes. Reversing the stores gave 6 lines and 40 bytes. The target borrows the following symbol's instruction as its return delay slot (M41). |
 | Model_draw_jointed_unflagged | main/model_tables | 6 | 6 | The fog-index form gave 6 lines and 1248/1252 bytes. A fog-table pointer gave 7 at target size, a real joint bound 23, and shared rotation 27. The sweep made the draw loop unreachable. |
 
 ## Carried from review

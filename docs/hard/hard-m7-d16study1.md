@@ -136,7 +136,7 @@ Diffs ran against a stale linked ELF, the tool's "by name" mode, where some func
 | A1 | st1a/text_80127AE4 | `func_801284E0` | 656 | 4 | MATCH |
 | A1 | st0c/text | `func_80102568` | 884 | 1 | MATCH |
 | A2 | st0e/text_80109094 | `func_80109C8C` | 116 | 3 | MATCH |
-| A2 | st03/text_80111524 | `func_801132F8` | 180 | 3 | MATCH |
+| A2 | st03/hoverers_tile_cubes | `func_801132F8` | 180 | 3 | MATCH |
 | A2 | st19/text_8010B7F4 | `func_8010D804` | 208 | 1 | MATCH |
 | A2 | st12/text | `func_801017AC` | 292 | 1 | MATCH |
 | A2 | st0c/text_80105868 | `func_80108CDC` | 452 | 1 | MATCH |

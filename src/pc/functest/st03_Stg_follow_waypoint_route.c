@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, derived by hand from the asm. */
-/* Equivalence test of the MATCHING `Stg_follow_waypoint_route` of the st03 overlay (st03 0x801107FC, 1008 B; src/ovl/st03/text_8010EC54.c;
+/* Equivalence test of the MATCHING `Stg_follow_waypoint_route` of the st03 overlay (st03 0x801107FC, 1008 B; src/ovl/st03/walkers.c;
  * the C symbol of the PC build is st03__Stg_follow_waypoint_route), written from the asm (m7-mainname29fix r1: the cached t->w / t->h
  * locals of 8c2a0104c7). s1 = the record, s3 = s1 + 0xBC; the route tables St03_route_mask40_waypoints (f0F mask 0x40) and St03_route_waypoints, entries of 8 bytes
  * (x, z, w, h halfwords), indexed by lh +0xC4.

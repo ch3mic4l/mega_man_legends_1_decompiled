@@ -22,7 +22,7 @@ Figures: `tools/diff.py FUNC --nonmatching --unit stXX/UNIT`.
 |---|---|---|---|
 | st05 `func_80117380` | text_80116F7C | 272 | pos is copied to +0x374 with `swl/swr` (a `StgPos` at 0x374, StgRec has u16 f374..f37A) and +0x36C is a word over f36C and `pad36E`: both need `include/ovl/stgrec.h` fields (off limits) |
 | st05 `func_80110C64` | text_80110214 | 212 | the word clear at +0x348 covers `sub.flags` (u16) and the bytes `f2`/`cnt`: the refused `STG_CLEAR_WORD` case. Same store in its copies st03 `func_8010BA38`, st08 `func_8010683C`, st0a `func_80107700`, st06 `func_8010C5C4` (not tried for that reason) |
-| st03 `func_8010B6D0` | text_8010B444 | 268 | the word at +0x74 covers `f74` (u8) and `pad75`: `STG_CLEAR_WORD` again (pairstudy1 counted it A1 with that macro) |
+| st03 `func_8010B6D0` | forest_dialog_partner | 268 | the word at +0x74 covers `f74` (u8) and `pad75`: `STG_CLEAR_WORD` again (pairstudy1 counted it A1 with that macro) |
 | st05 `func_80111CEC` | text_80110D38 | 368 | word stores over four-byte groups of the companion (child +0x8 over f08/f09/state/f0B, +0xC), a `St05P8` copy at +0x54 and the +0x328 view; no macro covers them |
 | st06 `func_80117160` | text_80116DD4 | 304 | word and halfword casts at +0x444..+0x4CC, where StgRec has no fields (struct work in stgrec.h) |
 | st0a `func_80104030` | text_80103168 | 292 | the pointer word at +0x368 over the u16 pair f368/f36A (no macro; unions refused) and pos copied to +0x35C as two aligned `lw`/`sw` (a 4-aligned position type) |
