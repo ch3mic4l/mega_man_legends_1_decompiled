@@ -2597,6 +2597,28 @@ nothing draws by default. No game hook: it reads and writes neither the game's m
 - **Test card:** `pc_game --window --overlay-test-card`. `tests/test_pc_overlay.py` checks its pixels at two window sizes in each fit
   mode, the work done by an empty layer, and equal RAM, VRAM and pictures over the first 700 vblanks of the boot with the card on and off.
 
+### Flicker capture
+
+A developer option, off by default (m7-flickcap1; `docs/design-2.0/renderer.md`, "F. Flicker"; results: `docs/design-2.0/flicker.md`):
+`pc_game --flicker-log FILE [--flicker-passes FIRST:LAST]`, FILE under `build/`. It says which patches of the picture changed and came back
+within 8 passes, and why. `tools/pc/flicker_report.py FILE` sums a log up. Not together with `--dump-gpu-at` (both use the GPU's one tap).
+
+- **What it watches** (`src/pc/features/flickcap/`): the GPU's input (tap and ordering-table sink), the last four painters of every pixel
+  (`gpu_soft_set_history`), and the drawing code's reports: `PC_HOOK(draw_tile)`, `draw_source` and `draw_reject` in `world_draw.c`, `shadow.c`
+  and `model_tables.c`, which name the object being drawn, its depth, and each face or object left out. It writes no game memory:
+  `tests/test_pc_flickcap.py` compares the RAM hash at 14 loads of a new game with the capture on and off.
+- **`P` line, one per pass:** moment, vblank, the buffer shown and the one drawn into, the table walked and the pass that built it, counts of
+  packets, primitives, `dropped_size`, clamped vertices, near rejects (objects, model faces), faces culled with a corner too near to project, tile
+  lists cut short, model faces rejected as off screen though their box is on it, order changes, detail-level switches (and those that
+  went back), pixels nothing painted, and flicker pixels by cause.
+- **`timing` column:** `D` the shown buffer is the one drawn into, `W` it is not the one of the last picture, `S` no change of buffer, `T` the
+  table walked is not the one the last pass built; `-` in step.
+- **`F` line, one per patch of 24 pixels or more** that came back: the passes, pixels, cause, box, what was there and what stood there instead
+  (`kind:id:command:texture box`; a tile's id is its cell, any other the record's PS1 address). The causes are listed in `flickcap.h`.
+- **Limits:** `moved` is motion, not flicker, and the report leaves it out. A cause is that of the change in the drawing, not a judgement
+  that it is a fault: blinking lights and an actor's invulnerability blink show up too (`shade`, `srcgone`). At most four layers a pixel are
+  known, so `cover` can hide an order swap deeper down.
+
 ## Boot-rung RAM comparison
 
 The equivalence test of the boot rung (D4', D-M7 in `docs/PLAN.md`; M7 study section H): the PC's 2 MiB of `ps1ram` at fixed moments

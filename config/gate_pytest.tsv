@@ -87,6 +87,7 @@ tests/test_pc_card_host.py	local	skips 44 of 64 tests without game data or build
 tests/test_pc_check.py	farm	passes in a game-free git-archive copy, no skips	5.2
 tests/test_pc_farm_build.py	farm	passes in a game-free git-archive copy, no skips	4.9
 tests/test_pc_frame.py	local	skips 49 of 339 tests without game data or build/ (here 0): build/pc/pc_game is not built (make pc-game)	8.1
+tests/test_pc_flickcap.py	local	skips 21 of 22 tests without game data or build/ (here 0): make pc first	60.0
 tests/test_pc_gpu.py	farm	passes in a game-free git-archive copy, no skips	2.4
 tests/test_pc_gpusoft.py	farm	passes in a game-free git-archive copy, no skips	21.6
 tests/test_pc_overlay.py	local	skips 9 of 9 tests without game data or build/ (here 0): built SDL3 required (make pc)	25.0

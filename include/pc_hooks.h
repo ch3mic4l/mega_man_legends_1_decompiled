@@ -101,4 +101,23 @@ void pc_hook_stale_tail_entry(const char *file, const char *name) __attribute__(
  * Returns the host address of the window's first byte (the matrix, PS1 0x8009857C); the function places the objects at their PS1 offsets from it. */
 void *pc_hook_steer_scratch(void);
 
+/* What the drawing code of main (src/main/world_draw.c, shadow.c, model_tables.c) is about to draw and what it leaves out, for the flicker capture
+ * (src/pc/features/flickcap/). They only report: no game state is read back or changed, and without an observer they return at once.
+ * draw_tile: the map cell `cell` (x in bits 8..15, y in bits 0..7) at centre depth `depth`, before its detail level is taken from that depth.
+ * draw_source: the object whose packets follow (`obj` its record), at `depth`.
+ * draw_reject: something of the source last named is not drawn, for the reason PC_DRAW_* below; `depth` the depth tested (or, for PC_DRAW_LIST_CULL,
+ * the faces left), `uv01` / `uv23` the face's four texture halfwords as the packet would carry them (0: not known). */
+enum { PC_DRAW_NONE, PC_DRAW_TILE, PC_DRAW_MODEL, PC_DRAW_OBJECT, PC_DRAW_SPRITE, PC_DRAW_SHADOW, PC_DRAW_PLAYER };
+enum {
+    PC_DRAW_OBJECT_NEAR = 1,    /* the object (or sprite) is nearer than its threshold, or beyond the far limit (`depth` tells) */
+    PC_DRAW_FACE_NEAR,          /* a model face whose deepest corner is under 0xC1 */
+    PC_DRAW_FACE_CULL,          /* a face turned away by the winding test */
+    PC_DRAW_LIST_CULL,          /* the same in a subdivided tile, which ends the tile's whole face list */
+    PC_DRAW_FACE_SCREEN,        /* a model face with no corner and no diagonal midpoint on the screen */
+    PC_DRAW_REASONS
+};
+void pc_hook_draw_tile(unsigned cell, int depth);
+void pc_hook_draw_source(int kind, const void *obj, int depth);
+void pc_hook_draw_reject(int reason, int depth, unsigned uv01, unsigned uv23);
+
 #endif /* PC_HOOKS_H */
