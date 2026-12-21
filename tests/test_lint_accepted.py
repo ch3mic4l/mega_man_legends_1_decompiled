@@ -691,9 +691,23 @@ def history_at(clone, path, func, rev):
         trace = {}
         msgs = fakematch.body_findings(path, func, fakematch.git_show(rev, path), rev, notices=[], trace=trace)
         acc = lint_accepted.Accepted(path=str(LIST), root=str(ROOT))
-        return {m: acc.history(path, func, m, trace) for m in msgs}
+        cur = path_now(path, rev)
+        return {m: acc.history(cur, func, m.replace(path, cur), trace) for m in msgs}
     finally:
         os.chdir(old)
+
+
+def path_now(path, rev):
+    """`path` (as named at the pinned revision `rev`) under its name at HEAD: itself, or the one path git's rename detection maps it
+    to since `rev` (the 1.0.1 file renames: the list's entries name the new path, in `file` and in the finding text), else the test
+    fails (never another file's entry)."""
+    if subprocess.run(["git", "cat-file", "-e", f"HEAD:{path}"], cwd=ROOT, capture_output=True).returncode == 0:
+        return path
+    moved = subprocess.run(["git", "diff", "--name-status", "--find-renames", "-l0", "--diff-filter=R", rev, "HEAD", "--", "src/"],
+                           cwd=ROOT, check=True, capture_output=True, text=True).stdout
+    new = [f[2] for f in (ln.split("\t") for ln in moved.splitlines()) if len(f) == 3 and f[1] == path]
+    assert len(new) == 1, f"{path}: not at HEAD and not one rename since {rev} ({new})"
+    return new[0]
 
 
 @pytest.mark.skipif(subprocess.run(["git", "cat-file", "-e", f"{LANE3_TIP}^{{commit}}"], cwd=ROOT).returncode != 0,
