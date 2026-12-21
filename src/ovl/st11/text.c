@@ -33,7 +33,7 @@ extern u8 St11_clozer_pair_release_spawn_list[];
 void Scene_spawn_list(void *);
 extern u8 St11_scene_spawn_list_a[];
 
-void Pool_release_small_effect(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
 
 s16 Stg_near_move_speed(StgRec *, s32);
 
@@ -41,7 +41,7 @@ void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
 extern s8 Game_work;
 
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 
 extern u8 St11_pool_20_handler_rows[];
 extern u8 St11_pool_40_handler_rows[];
@@ -279,7 +279,7 @@ void Stg_hopper_init(u8 *h) {
 
 void Actor_anim_tick_b(void *);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-s32 Stg_actor_shadow_take_hit(StgRec *arg0);
+s32 Stg_actor_shadow_take_hit(StgRec *obj);
 extern u32 St11_shadow_actor_mode_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect
@@ -857,7 +857,7 @@ void Stg_near_actor_init(StgRec *actor) {
 
 void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void Stg_near_selected_mode_set(StgRec *arg0);
+void Stg_near_selected_mode_set(StgRec *record);
 typedef struct { s32 w0, w1, w2; } Row12;
 PS1_LAYOUT(Row12, 0xC);
 extern Row12 St11_near_actor_draw_parameters[];
@@ -1783,7 +1783,7 @@ u8 Stg_near_face_skip_turn_back(StgRec *obj) {
     } while (s);
 }
 
-u8 Stg_near_face_skip_turn_back(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *obj);
 /*
  * State 3 of near-actor mode 4 (also of mode 6): turns back to the saved heading and hands the actor back to its mode f0D & 7.
  * Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (the mode 4 copy, also state 3 of mode 6; the mode 5 copy is identical code): turns the heading f56 back toward the heading saved in sub.f4 by at most sub.f6 per call (Bearing_step_toward_angle gives
