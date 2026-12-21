@@ -1103,6 +1103,7 @@ NEW_UNIT = "src/ovl/st05/named.c"
 def file_rename(repo, dest=NEW_UNIT, edit=None, msg="[sym] st05: file name"):
     """`git mv UNIT dest` (with `edit` of its text in the same commit) and the baseline rows' `file` moved with it: the scope file
     of dest's overlay holds them (a row's scope must be its file's)."""
+    (repo / dest).parent.mkdir(parents=True, exist_ok=True)
     run(repo, "git", "mv", UNIT, dest)
     if edit:
         (repo / dest).write_text(edit((repo / dest).read_text()))

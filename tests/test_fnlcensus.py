@@ -309,15 +309,16 @@ def test_pinned_counts_at_ca63dca0a1():
     assert fnlcensus.summary(sha, rows, helpers, False).startswith(
         "fnlcensus: REV ca63dca0a1: 219 census rows / 69 excluded (R 58, R4 11) / 150 open; 0 uncensused; 33 helpers skipped; 0 open exhausted;")
     keys = {r["key"]: r["id"] for r in rows}
+    # keys name the files as they were at PIN (before m7-filenames1's renames)
     # the 10 rows m7-backlogplan2's hand census lost behind a helper (first definition per block): all present
-    for key, fid in [("main/actor_anim:Actor_anim_decode_frames", "F055"), ("main/model_tables:func_8002EA50", "F111"),
-                     ("main/stage_fx:Stage_fade_step", "F063"), ("main/collide_moji_hud:Map_part_collide", "F075"),
+    for key, fid in [("main/actor_anim:Actor_anim_decode_frames", "F055"), ("main/game_8002D004:func_8002EA50", "F111"),
+                     ("main/game_80043F34:Stage_fade_step", "F063"), ("main/game_800485E4:Map_part_collide", "F075"),
                      ("st0b/text_8010A110:Stg_draw_slot_pair_spiral", "F184"),
                      ("st0d/text_80104C9C:Stg_draw_slot_pair_spiral", "F190"),
                      ("st0c/text_80105868:Stg_launch_from_third_point", "F188"),
                      ("st10/text_8010558C:Stg_launch_from_third_point", "F196"),
                      ("st11/text_801041A4:Stg_launch_from_third_point", "F198"),
-                     ("support/support_screen:Support_draw_weapon_gauge", "F248")]:
+                     ("support/text:Support_draw_weapon_gauge", "F248")]:
         assert keys.get(key) == fid, key
     assert not {h[1].split(":")[1] for h in helpers} & {r["key"].split(":")[1] for r in rows}
     # the two-column hard-m7-nearretry2.md table gives its result cell (censustool1fix1)
