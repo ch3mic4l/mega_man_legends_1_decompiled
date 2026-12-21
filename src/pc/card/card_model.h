@@ -54,6 +54,7 @@ typedef struct {
     uint8_t *img;                  /* the caller's MCD_SIZE bytes; NULL = no card in the slot */
     int changed;                   /* the card-change flag: set when a card is attached, cleared by _bu_init, by a _card_write that follows _new_card and by the first successful firstfile or open of an existing file (T6 r2) */
     uint32_t generation;           /* counts the calls that changed the image (the host write-back, T4, polls it) */
+    int player_card;               /* 2.0 extension enabled only on the player attach path */
     int frame0_written;            /* a `_card_write` of sector 0 completed since the card was attached: `_card_info` then no longer calls a header
                                     * without "MC" a new card [M: T5 replay, `present` after the format's header-write step: FF FF + zeros gives IOE] */
 } CardSlot;
@@ -84,6 +85,11 @@ void cm_init(CardModel *m, const CardSink *sink);
  * (a card the BIOS has not seen) and ends the search; a removal also closes the slot's descriptors. No event: what the game sees comes with its
  * next call. */
 void cm_attach(CardModel *m, uint32_t slot, uint8_t *img);
+
+/* Between card calls, import one slot from a read-only snapshot into a
+ * mounted player card. Flush and check pc_cardhost_is_dirty before reporting
+ * persistence to the player. */
+McdResult cm_import_save(CardModel *m, uint32_t port, const uint8_t *source, unsigned from, unsigned to, int overwrite);
 
 /* The calls. Returns are the BIOS's (docs/pc-card.md "T3" table). `chan` is 0x00 (slot 1) or 0x10 (slot 2); anything else is a loud failure [A]. */
 int cm_init_card(CardModel *m, int pad_enable);                 /* 0, then 1 on every later call [M] */
