@@ -1305,6 +1305,19 @@ def test_a_segment_name_row_that_cannot_be_written_refuses_the_rename(gtree, set
     assert {p: read(gtree, p) for p in before} == before and (gtree / "src/ovl/st06/text_80100900.c").exists()
 
 
+@pytest.mark.parametrize("text, msg", [
+    ("st06: {text: [late_part]}\n", "not a descriptive"),                             # collection as a name
+    ("st06: {[a]: b}\n", "a sequence as a key"),                                      # collection as a key
+])
+def test_a_table_with_a_collection_as_name_or_key_refuses_before_any_change(gtree, text, msg):
+    (gtree / rename.SEGMENT_NAMES).write_text(text)
+    files = lambda: {p: p.read_bytes() for p in gtree.rglob("*") if p.is_file() and ".git" not in p.parts}   # noqa: E731
+    before = files()
+    rc, out = go(gtree, "file", "text_80100900", "late_part", "--unit", "st06")
+    assert rc == 2 and msg in out and "Traceback" not in out, out
+    assert files() == before
+
+
 def test_a_stem_that_is_neither_generated_nor_in_the_table_refuses(gtree):
     (gtree / "src/ovl/st06/odd.c").write_text("int odd;\n")
     (gtree / "config/splat.us.ovl.st06.yaml").write_text(GEN_ST06 + "      - [0x980, c, odd]\n")

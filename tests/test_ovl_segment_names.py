@@ -189,6 +189,38 @@ def test_refused_forms(text, msg):
         gen.parse_segment_names(text, ["st01", "st02"])
 
 
+# Collections where a scalar belongs, the merge key, and texts PyYAML itself fails on with something else than a YAMLError
+# (m7-ovlnames1fix2): each ends in SegmentNamesError, never in a TypeError, ValueError or RecursionError.
+@pytest.mark.parametrize("text, msg", [
+    ("st01: {text: [late_part]}\n", "not a descriptive"),                             # flow sequence as a name
+    ("st01:\n  text:\n    - late_part\n", "not a descriptive"),                       # block sequence as a name
+    ("st01: {text: {nested: late_part}}\n", "not a descriptive"),                     # flow mapping as a name
+    ("st01:\n  text:\n    nested: late_part\n", "not a descriptive"),                 # block mapping as a name
+    ("st01: {text: []}\n", "not a descriptive"),                                      # empty collections
+    ("st01: {text: {}}\n", "not a descriptive"),
+    ("{[a]: {text: x}}\n", "a sequence as a key"),                                    # unit level: flow sequence key
+    ("? [a]\n: {text: x}\n", "a sequence as a key"),                                  # unit level: explicit key
+    ("{{a: b}: {text: x}}\n", "a mapping as a key"),                                  # unit level: flow mapping key
+    ("? {a: b}\n", "a mapping as a key"),                                             # unit level: explicit mapping key, no value
+    ("st01: {[a]: b}\n", "a sequence as a key"),                                      # name level
+    ("st01:\n  ? {a: b}\n  : c\n", "a mapping as a key"),
+    ("<<: {st01: {text: late_part}}\n", "`<<` is not a unit"),                        # merge key, unit level
+    ("<<: late_part\n", "`<<` is not a unit"),
+    ("st01:\n  <<: {text: late_part}\n", "`<<` is not a generated segment name"),    # merge key, name level
+    ("st01:\n  <<: [{text: late_part}]\n", "`<<` is not a generated segment name"),
+    ("st01:\n  <<: late_part\n", "`<<` is not a generated segment name"),
+    ("st01:\n  =: late_part\n", "`=` is not a generated segment name"),              # YAML 1.1 value key
+    ("st01:\n  text: 2026-13-45\n", "not a descriptive"),                            # timestamp form, no such date
+    ("st01:\n  text: 0x_\n", "not a descriptive"),                                   # int form without digits
+    ('st01:\n  text: "\\U00110000"\n', "not valid YAML"),                            # escape past the last code point
+    ('st01:\n  text: "\\UFFFFFFFF"\n', "not valid YAML"),
+    pytest.param("st01:\n  text: " + "[" * 2000 + "]" * 2000 + "\n", "cannot be loaded", id="nested-past-the-recursion-limit"),
+])
+def test_collections_merge_keys_and_loader_failures_end_in_the_controlled_error(text, msg):
+    with pytest.raises(gen.SegmentNamesError, match=msg):
+        gen.parse_segment_names(text, ["st01", "st02"])
+
+
 def test_a_missing_or_unreadable_table_is_refused(tmp_path):
     with pytest.raises(gen.SegmentNamesError, match="cannot be read"):
         gen.load_segment_names(IDS, tmp_path / "nope.yaml")
@@ -203,11 +235,17 @@ def test_dump_refuses_an_unknown_unit():
         gen.dump_segment_names({"st99": {"text": "a"}}, IDS)
 
 
-def test_main_exits_2_on_a_refused_table_before_reading_the_disc(tmp_path, monkeypatch, capsys):
+@pytest.mark.parametrize("text, msg", [
+    ("st00:\n  text: a\n  text: b\n", "duplicate key `text`"),
+    ("st00: {text: [late_part]}\n", "not a descriptive"),                             # collection as a name
+    ("st00: {[a]: b}\n", "a sequence as a key"),                                      # collection as a key
+])
+def test_main_exits_2_on_a_refused_table_before_reading_the_disc(tmp_path, monkeypatch, capsys, text, msg):
     bad = tmp_path / "t.yaml"
-    bad.write_text("st00:\n  text: a\n  text: b\n")
+    bad.write_text(text)
     monkeypatch.setattr(gen, "SEGMENT_NAMES", bad)
     monkeypatch.setattr(gen, "ROOT", tmp_path)      # no extract/ here: the table must be refused first
     monkeypatch.setattr(gen, "load_units", lambda version="us": UNITS)
     assert gen.main(["--check"]) == 2
-    assert "duplicate key `text`" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert err.startswith("gen_ovl_yaml: error: ") and msg in err and "Traceback" not in err

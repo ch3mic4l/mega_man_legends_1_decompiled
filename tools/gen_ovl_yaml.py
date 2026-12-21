@@ -49,7 +49,8 @@ entries giving one name, a name YAML 1.1 would read as a non-string if written p
 every spelling, y/n included; `rename.py` and the writers emit names plain, so such a name could not survive a dump), and any YAML
 form outside the accepted ones are refused. Accepted (YAML 1.1 names): block and flow mappings whose scalars are plain, single-quoted
 or double-quoted (flow scalar styles); comments; explicit document start/end markers. Refused: literal (`|`) and folded (`>`) block
-scalars, duplicate keys, anchors, aliases, explicit tags, non-string scalars, sequences, several documents, an empty or missing file.
+scalars, duplicate keys, sequence or mapping keys, the merge key (`<<`), anchors, aliases, explicit tags, non-string scalars,
+sequences, several documents, an empty or missing file.
 
 Usage: gen_ovl_yaml.py [--version us] [--unit ID ...] [--check]
   --check   exit 1 if a generated (marked) file differs from what the generator would write
@@ -136,16 +137,22 @@ def _check_yaml_events(text, where):
                 kind = {"|": "literal", ">": "folded"}.get(ev.style, f"`{ev.style}`")
                 raise SegmentNamesError(f"{where}: line {ev.start_mark.line + 1}: a {kind} block scalar is not allowed "
                                         f"(plain, single- or double-quoted only)")
-    except yaml.YAMLError as e:
+    except SegmentNamesError:
+        raise
+    except (yaml.YAMLError, ValueError, OverflowError) as e:      # Value/OverflowError: PyYAML's chr() of a `\U` escape out of range
         raise SegmentNamesError(f"{where}: not valid YAML: {e}") from None
     if docs != 1:
         raise SegmentNamesError(f"{where}: {docs} YAML documents, expected exactly 1")
 
 
-class _UniqueKeyLoader(yaml.SafeLoader):
+class _UniqueKeyLoader(yaml.BaseLoader):
+    """Every scalar as its text (no int, date or `<<` constructor to fail); the name rules of parse_segment_names refuse the non-strings."""
+
     def construct_mapping(self, node, deep=False):
         seen = set()
         for k, _ in node.value:
+            if not isinstance(k, yaml.ScalarNode):
+                raise SegmentNamesError(f"a {k.id} as a key is not allowed (line {k.start_mark.line + 1})")
             key = self.construct_object(k, deep=deep)
             if key in seen:
                 raise SegmentNamesError(f"duplicate key `{key}` (line {k.start_mark.line + 1})")
@@ -160,6 +167,8 @@ def parse_segment_names(text, unit_ids, where="config/ovl_segment_names.yaml"):
         data = yaml.load(text, Loader=_UniqueKeyLoader)
     except SegmentNamesError as e:
         raise SegmentNamesError(f"{where}: {e}") from None
+    except (yaml.YAMLError, RecursionError) as e:                 # RecursionError: PyYAML composes nested collections recursively
+        raise SegmentNamesError(f"{where}: cannot be loaded: {e}") from None
     if not isinstance(data, dict):        # no rows is `{}`; an empty or comment-only file is refused above (0 documents)
         raise SegmentNamesError(f"{where}: the document is a {type(data).__name__}, expected a mapping of unit ids")
     table = {}
@@ -173,8 +182,8 @@ def parse_segment_names(text, unit_ids, where="config/ovl_segment_names.yaml"):
             if not isinstance(gen_name, str) or not DEFAULT_NAME.fullmatch(gen_name):
                 raise SegmentNamesError(f"{where}: {uid}: `{gen_name}` is not a generated segment name (text, text_<VRAM>)")
             if not descriptive_stem(name):
-                raise SegmentNamesError(f"{where}: {uid}: `{name}` (for {gen_name}) is not a descriptive lower-case file stem"
-                                        + (" (YAML 1.1 reads it plain as a non-string)" if name in YAML11_NON_STRING else ""))
+                why = " (YAML 1.1 reads it plain as a non-string)" if isinstance(name, str) and name in YAML11_NON_STRING else ""
+                raise SegmentNamesError(f"{where}: {uid}: `{name}` (for {gen_name}) is not a descriptive lower-case file stem{why}")
             if name in given:
                 raise SegmentNamesError(f"{where}: {uid}: `{name}` names both {given[name]} and {gen_name}")
             given[name] = gen_name
