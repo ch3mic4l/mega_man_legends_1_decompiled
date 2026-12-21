@@ -7,13 +7,13 @@
 #include "plwork.h"
 #include "objhdr.h"
 s32 Chase_step_toward_player(void *, u8 *);
-void Stg_actor_reaction_turn_quarter(StgRec *arg0);
-void St14_boss_enter_state_1(StgRec *arg0);
-void Pool_defer_classC0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
-void Pool_release_small_effect(u8 *arg0);
-void Pool_defer_classE0_free(u8 *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *h);
+void St14_boss_enter_state_1(StgRec *rec);
+void Pool_defer_classC0_free(u8 *rec);
+void Pool_defer_class60_free(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
+void Pool_release_small_effect(u8 *rec);
+void Pool_defer_classE0_free(u8 *rec);
 extern u8 St14_pool_20_handler_rows[];
 extern u8 St14_pool_40_handler_rows[];
 extern u8 St14_pool_60_handlers[];
@@ -26,13 +26,13 @@ extern s8 D_800C1B61[];
 extern u32 St14_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *arg0);
-void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *arg0);
+void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *rec);
+void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *rec);
 extern u32 St14_scene_25_phases[];
-void Stg_dispatch_f04(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *obj);
 void St14_idle_scene_25_cue_01(StgHdlRec *h);
 extern u32 St14_scene_1B_phases[];
-void Stg_dispatch_f04_b(StgRec *arg0);
+void Stg_dispatch_f04_b(StgRec *obj);
 void Cd_enqueue_4_id(u32 id);
 void Sound_request_mix_fade(u8);
 s32 Cd_is_reading(void);
