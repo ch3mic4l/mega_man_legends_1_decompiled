@@ -2109,7 +2109,7 @@ void Stg_step_player_turn_sequence(StgRec *rec) {
     Hit_queue_test((u8 *)rec, 1, -1, 0);
 }
 
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
 void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 extern s32 St0f_turn_sequence_actor_reach_box;
 
