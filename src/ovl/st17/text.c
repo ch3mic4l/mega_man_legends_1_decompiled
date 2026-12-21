@@ -16,20 +16,20 @@ extern u8 St17_scene_06_cue_2_spawn_record[];
 
 extern u8 St17_scene_03_cue_3_spawn_record[];
 
-void Actor_pose_build_yxz(u8 *arg0);
+void Actor_pose_build_yxz(u8 *rec);
 
-void St17_step_cursor_effect_group(u8 *arg0);
+void St17_step_cursor_effect_group(u8 *record_bytes);
 
 void St17_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 
 void Stg_particle_fade_step(StgRec *);
 
-void Stg_fx_spawn_kind5_at_pos(void *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *motion_bytes);
 
-void Pool_defer_classC0_free(u8 *arg0);
+void Pool_defer_classC0_free(u8 *rec);
 
-void Pool_release_small_effect(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
 
 extern u8 D_800B5320;
 extern u8 St17_pool_20_handler_rows[];
@@ -123,7 +123,7 @@ void St17_step_air_battle_area_01_idle(StgRec *unused_0) {}
 void St17_step_air_battle_area_02_idle(StgRec *unused_0) {}
 
 s32 Sce_flag_test(u32 n);
-void Scene_start_transition(s32 arg0);
+void Scene_start_transition(s32 mode);
 
 /* Starts scene modes 0x34 through 0x37 for the air battle.
  * The later modes wait for the preceding battle phase to set its
@@ -157,8 +157,8 @@ void St17_step_air_battle_transitions(StgRec *controller) {
     }
 }
 
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 
 /* Per-frame update: saves the transform as the previous-frame copy and, on the first frame (f08 is 0),
  * initialises the record (Table_lookup_entry_stage) and advances f08. Then calls Actor_anim_select_yaw_pose when the byte fAC
@@ -258,7 +258,7 @@ void St17_step_type_0A_sub_1_actor(ObjHdr *hdr) {
 }
 
 void Table_lookup_entry_alt(u8 *rec, u8 *key);
-u8 *Stg_row_table_alloc(StgRec *arg0, s8 arg1, u8 *arg2);
+u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, u8 *entry_val);
 
 /* The block St17_init_row_table sets up (its second argument, the record's 0x328 group; PS1-layout, offsets from the block): a flag
  * halfword, three row positions from 0xC, three more from 0x24 and three word pairs from 0x3C, one entry per row. */
@@ -302,7 +302,7 @@ void St17_init_row_table(StgRec *obj, u8 *blk_arg) {
     obj->f08++;
 }
 
-void St17_apply_row_hit_to_stage_health(StgRec *arg0, u8 *arg1);
+void St17_apply_row_hit_to_stage_health(StgRec *obj, u8 *record_bytes);
 void St17_register_row_hit_points(StgRec *rec, u8 *obj);
 
 /* Mode 1 of the row-table actor. Apply the previous hit report to stage

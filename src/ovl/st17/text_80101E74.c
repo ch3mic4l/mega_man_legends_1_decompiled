@@ -12,29 +12,29 @@
 extern u8 St17_scene_06_cue_3_spawn_record[];
 extern u8 St17_scene_06_cue_2_spawn_record[];
 extern u8 St17_scene_03_cue_3_spawn_record[];
-void Actor_pose_build_yxz(u8 *arg0);
-void St17_step_cursor_effect_group(u8 *arg0);
+void Actor_pose_build_yxz(u8 *rec);
+void St17_step_cursor_effect_group(u8 *record_bytes);
 void St17_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
-void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void Pool_defer_classC0_free(u8 *arg0);
-void Pool_release_small_effect(u8 *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *motion_bytes);
+void Pool_defer_classC0_free(u8 *rec);
+void Pool_release_small_effect(u8 *rec);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 St17_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void St17_step_air_battle_area_00_idle(StgRec *arg0);
-void St17_step_air_battle_area_01_idle(StgRec *arg0);
-void St17_step_air_battle_area_02_idle(StgRec *arg0);
+void St17_step_air_battle_area_00_idle(StgRec *unused_0);
+void St17_step_air_battle_area_01_idle(StgRec *unused_0);
+void St17_step_air_battle_area_02_idle(StgRec *unused_0);
 extern u32 St17_axis_motion_phases[];
-void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
-void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
+void St17_dispatch_axis_motion_phase(ObjHdr *hdr);
+void Stg_set_f89_low6(StgRec89 *obj, s32 value);
 extern u32 St17_spark_group_kinds[];
-void Stg_spark_class_run(ObjHdr *arg0);
-void Stg_spark_entry_step_and_draw(u8 *arg0, s32 arg1, s32 arg2);
+void Stg_spark_class_run(ObjHdr *h);
+void Stg_spark_entry_step_and_draw(u8 *groups_bytes, s32 group_index, s32 entry_index);
 /* Update six groups from the low three masks of object bytes +0x0C and +0x0D.
  * Advance active groups through Stg_spark_entry_step_and_draw; clear eight entries when a group turns off.
  * The groups retain their table and offset names because their purpose is unknown. */

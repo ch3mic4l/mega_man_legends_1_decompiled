@@ -14,30 +14,30 @@
 extern u8 St17_scene_06_cue_3_spawn_record[];
 extern u8 St17_scene_06_cue_2_spawn_record[];
 extern u8 St17_scene_03_cue_3_spawn_record[];
-void Actor_pose_build_yxz(u8 *arg0);
-void St17_step_cursor_effect_group(u8 *arg0);
+void Actor_pose_build_yxz(u8 *rec);
+void St17_step_cursor_effect_group(u8 *record_bytes);
 void St17_dispatch_particle(StgRec *);
-void Stg_particle_emitter_step(StgRec *arg0);
+void Stg_particle_emitter_step(StgRec *obj);
 void Stg_particle_fade_step(StgRec *);
-void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void Pool_defer_classC0_free(u8 *arg0);
-void Pool_release_small_effect(u8 *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *motion_bytes);
+void Pool_defer_classC0_free(u8 *rec);
+void Pool_release_small_effect(u8 *rec);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 St17_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void St17_step_air_battle_area_00_idle(StgRec *arg0);
-void St17_step_air_battle_area_01_idle(StgRec *arg0);
-void St17_step_air_battle_area_02_idle(StgRec *arg0);
+void St17_step_air_battle_area_00_idle(StgRec *unused_0);
+void St17_step_air_battle_area_01_idle(StgRec *unused_0);
+void St17_step_air_battle_area_02_idle(StgRec *unused_0);
 extern u32 St17_axis_motion_phases[];
-void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
-void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
+void St17_dispatch_axis_motion_phase(ObjHdr *hdr);
+void Stg_set_f89_low6(StgRec89 *obj, s32 value);
 extern u32 St17_spark_group_kinds[];
-void Stg_spark_class_run(ObjHdr *arg0);
+void Stg_spark_class_run(ObjHdr *h);
 extern u32 St17_timed_model_animation_phases[];
-void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
+void St17_dispatch_timed_model_animation_phase(ObjHdr *hdr);
 /* The object a swaying part watches (PS1-layout: the byte at 0x09 is its phase, the signed byte at 0x0E a request; only the fields seen). */
 typedef struct {
     u8 pad0[0x9];
@@ -538,8 +538,8 @@ typedef struct {
 } StgStepRec;
 PS1_LAYOUT(StgStepRec, 0x26);
 
-void St17_run_part_velocity_script_0(StgRec *arg0, s32 *arg1);
-void St17_run_part_velocity_script_1(StgRec *arg0, s32 *arg1);
+void St17_run_part_velocity_script_0(StgRec *obj, s32 *sub_words);
+void St17_run_part_velocity_script_1(StgRec *obj, s32 *sub_words);
 
 /* Per-frame step of a part moved by velocity steps, driven by the record sub_words (st). Case 0 of f0B
  * zeroes st fE, f12, f14 and f16; when pos.x is below 0, st f20 = 0x300 and st f22 = pos.y - 0x200,
@@ -715,7 +715,7 @@ void St17_apply_hit_damage_and_flash(StgRec *obj, u8 *blk) {
     *(u16 *)(blk + 4) = flags; /* PS1-layout */
 }
 
-void St17_queue_textured_quad_at_point(s16 *arg0);
+void St17_queue_textured_quad_at_point(s16 *pos);
 
 /* Rotates the offset (0x600, 0, 0) by the f56 of src (Offset_rotate_y) and rounds it with
  * Math_round_fixed_to_s16 into pos[]. Then twice, with the final Offset_rotate_y argument 0x440 and then
@@ -940,8 +940,8 @@ void St17_step_type_1A_effect_parent(ObjHdr *header) {
 }
 
 extern s32 D_800C4C58;
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 u8 *Pool_take_small_effect(void);
 
 /* Sets up the parent model and creates three pairs of type 0x1A effects.
