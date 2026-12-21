@@ -123,8 +123,8 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/shl_0b/text.c:104 | `Shl_initialize_timed_effect` | `*(u32 *)((u8 *)effect + 0xBC)` |
-| src/ovl/shl_0b/text.c:134 | `Shl_initialize_timed_effect` | `*(u16 *)((u8 *)effect + 0xAC)` |
+| src/ovl/shl_0b/timed_effect.c:104 | `Shl_initialize_timed_effect` | `*(u32 *)((u8 *)effect + 0xBC)` |
+| src/ovl/shl_0b/timed_effect.c:134 | `Shl_initialize_timed_effect` | `*(u16 *)((u8 *)effect + 0xAC)` |
 
 ## shl_0c
 
