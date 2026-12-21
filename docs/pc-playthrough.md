@@ -441,7 +441,7 @@ for the current release criteria.
    way to stage 5 (stage 9 area 2 door 0, or the north gate's other side, stage 5 door 0). Stage 5 area 0 door 3 leads to stage 6;
    st06 `func_80100928` (areas 1 and 4) sets flag 2 and starts scene 0xB in chapter 0 (City Hall: Amelia, the Digger's License,
    item 0x2C, `9A 2C 05`). (5) Only then does stage 5 set flag 1: st05 `func_80106CCC`'s state 0 enters state 1 only when flag 2
-   is set and flag 1 clear (`src/ovl/st05/text_801060D4.c`, the flag-2 arm), and state 1 waits for event 0x641 or 0x642, then
+   is set and flag 1 clear (`src/ovl/st05/roamers_and_spawns.c`, the flag-2 arm), and state 1 waits for event 0x641 or 0x642, then
    sets flag 1 (`func_8001DA8C(1)`); with flag 2 clear the controller takes the flag-5 / scene 0xC arms and never sets flag 1.
    (6) Flag 2 opens the north gate (st04 entry 13); flag 0x46 opens it too (entry 12).
    The Citizen's card itself (item 0x2A, `9A 2A 05`) is the officer's gift in stage 3 area 2: there the controller `func_80100BF8`
@@ -687,7 +687,7 @@ for the current release criteria.
    presses (the P20 class). It compounds (rand_calls apart by 17,000) and Redux never finishes the raid (area 2, hp 19 at 38,500): the
    route replays on the PC only. Its cause is open (size M, the P20 trace method).
    *Chapter 1 -> 2 (not routed):* chapter 1's area table (`D_80122520`: area 1 `func_80100BA0`, area 4 `func_80100C44`) starts
-   the license scene 0x1A only when flag 0x10 is set. The only code that sets 0x10 is st0a (stage 10) `text_80114268.c` case 5,
+   the license scene 0x1A only when flag 0x10 is set. The only code that sets 0x10 is st0a (stage 10) `boss_exit.c` case 5,
    and st0a's area handler (`text.c`) runs scene 0x14 on flag 0x26, then scene 0x15 on 0x10: chapter 1 goes through stage 10
    before the license. Next: route from row 34's end to stage 10, find what sets 0x26, earn 0x10, return to City Hall area 1 or 4.
    *m7-pcplay19:* row 36 reaches stage 10's boss after flag 0x26; the boss takes damage only from special-weapon hits ("The road and
@@ -895,8 +895,8 @@ none of the eleven is set: byte 0x70 = 0xF8, 0x71 = 0xBC, 0xA5 = 0x20, 0xC0..0xC
 | 0x608 | st05 `func_80104000` text.c:2235 (step 5: mask 0x08000000 clear); `func_801044F4` :2415 | 8091 | same |
 | 0x609 | st05 `func_80104250` text.c:2330 (step 6: mask 0x08000000 clear); `func_801044F4` :2416 | 8279 | same |
 | 0x38E | main `Scene_step_transition` cd_loader.c:3498 (Scene_work's transition of mode 0x0E has ended: flag 0x380 + mode) | 8733 (again 31089) | scene 14's end, the robots file's presses to 8730 |
-| 0x605, 0x610 | st05 `func_80116380` text_80113E6C.c:1600, :1603 (an object's hit counter +0x35C used up, the companion's +0xE bit 7 clear; 0x610 only if not yet set), called from `func_801144D4` | 9528 | the robots file's CROSS at 9528 |
-| 0x611 | st05 `Stg_floater_collect` (was `func_80123094`) text_8011A194.c:5312 (the item's state 0, its touch) | 31018 | the walk onto the item at (48, 4096) |
+| 0x605, 0x610 | st05 `func_80116380` leashed_route_actors.c:1600, :1603 (an object's hit counter +0x35C used up, the companion's +0xE bit 7 clear; 0x610 only if not yet set), called from `func_801144D4` | 9528 | the robots file's CROSS at 9528 |
+| 0x611 | st05 `Stg_floater_collect` (was `func_80123094`) stage_objects.c:5312 (the item's state 0, its touch) | 31018 | the walk onto the item at (48, 4096) |
 | 0x52D | st05 `Stg_step_attack_item_scene` text.c:1933 (state 3, after `Actor_work_clear(Player_work)`; with 0x620), reached through `func_80103A58` | 31089 | the item scene's end |
 | 0x386 | main `Scene_step_transition` cd_loader.c:3498 (Scene_work's mode 6 transition has ended) | **35076** | scene 6 (the item's scene) ends during the boss fight |
 
@@ -1116,7 +1116,7 @@ state, f0F, f440, the part words, the Servbot records of `D_8009F108`, the playe
 and camera mode `Camera_shot_pitch_enabled`; none committed). Evidence under `build/pc/p23/` (a1, r300/r400, sd0/sd1, v620..v780, w500..w700,
 x800..x900, f1/f2, t1/t2).
 
-**The loop, from the code** (st0a `text_80108794.c` boss frame, `text_80103168.c` Servbots, `StgFx_step_effect` effects):
+**The loop, from the code** (st0a `woods_boss.c` boss frame, `near_actors.c` Servbots, `StgFx_step_effect` effects):
 1. After the gauge breaks (handler 10) the boss cycles about every 350 passes: handler 6 (wait), 4 or 2 (attacks: the mortars,
    about 12..18 hp each), then handler 3 (parked, hatch open). In handler 3 state 4 one Servbot spawns (pool kind 0, f08 1,
    f09 2, group +0x328 = 0x2E: hit checks on (4), damage counts (8), bomb carried (0x20)), measured at 8144/8558/8906/9256...
@@ -1165,7 +1165,7 @@ the press, and a shot fired in the air flies level from y -216 (j2): the pitch i
 (j3). The carrier stands at y -740.
 
 **What a hit needs** (code and measurement):
-- The target. The Servbot's hit sphere is 0x28 above its feet with radius 0x28 (`text_80103168.c`, the `func_800341BC` call at the
+- The target. The Servbot's hit sphere is 0x28 above its feet with radius 0x28 (`near_actors.c`, the `func_800341BC` call at the
   end of its frame), so a shot must pass within about 40 of (stance, y -779), plus the shot's own radius.
 - Where and when. In handler 3 state 1 the boss turns by exactly +-512 over 16 passes: -512 on five cycles, +512 on one (ring 900,
   cycle 1). The carrier spawns 196 from the centre at the turned yaw + 0x800 (the hatch), 40..41 passes after handler 3 starts (E).
@@ -1212,7 +1212,7 @@ flags 0x604, 0x10, City Hall and scene 0x1A. Mine explosion reach and homing or 
 **The target words, PC and Redux.** The lock is the near-object table (`src/main/nearobj_table.c`, `nearobj_slots.c`). A shot
 fired with a lock row takes a slot (`Player_start_hit_effect` -> `Nearobj_slot_take`): bit 31-k of `Nearobj_slot_mask`, the shot's PS1 address in
 `Nearobj_slot_records[k]`, the same bit in the target's mask word (the Servbot's +0x340, the word after its hit word +0x33C), byte +3 =
-0x80. Every frame the Servbot registers its hit sphere (`func_800341BC` at the end of `text_80103168.c`'s frame) and, for each
+0x80. Every frame the Servbot registers its hit sphere (`func_800341BC` at the end of `near_actors.c`'s frame) and, for each
 slot bit in its mask, copies that sphere's centre into the slot's shot at +0xBC (x, y) / +0xC0 (z). The shot's step
 (`func_80043A8C`) steers toward it while byte +0xB is below 9, and `Nearobj_project_and_clear_vertices` zeroes both words later in the frame.
 So the words are 0 at every pass boundary on both backends. Measured the same way on both, with no PC bug:
@@ -1339,7 +1339,7 @@ It then locks the player (fBD 0x40, kind 3), calls `func_80053A08 (0, 0xB)` and 
 - **0x52B at 13409; the chapter increment (`Game_advance_pending_chapter`) and 0x39A at 14800**, on the CROSS that closes the Mayor's dialogue (gdb on `func_8001DA8C` and `Game_advance_pending_chapter`, `build/pc/p27/f.txt`; the replay's probe has pending chapter 1 through 14796, 2 from 14802);
 - end 15500: stage 6 area 4 at (0, -1, -150), hp 96, no message, chapter 1, pending chapter 2.
 The stage sends the game to City Hall itself, so no road, Yass or City Hall door walk is needed after the boss. The talk is
-scene 0x1A (m7-pcplay28: at the increment, gdb at st06 `text_80106618.c:175`, `func_801068BC` state 11, the scene record
+scene 0x1A (m7-pcplay28: at the increment, gdb at st06 `license_scene.c:175`, `func_801068BC` state 11, the scene record
 `D_800C4C48`'s mode byte is 0x1A).
 
 **Redux, the same card and presses** (`jev_play.py replay --compare`, PC `build/pc/p27/jpc/probe.log`, 6-pass lines from 5100):
@@ -2842,12 +2842,12 @@ chain, rather than a chapter argument to the increment function (there is none).
 
 | Chapter | Stage / scene and event | Every caller / flag or completion condition |
 | --- | --- | --- |
-| 0 → 1 | City Hall, 6 (`st06`), scene `13`, attack aftermath | `text_80105D20.c`, `func_80105D20`: its three alternative finish arms (states 11, 15, 16), lines 182/268/307, set `2C`, clear `7E0`, then increment. These are three sites for one story step. |
-| 1 → 2 | City Hall, 6, scene `1A`, license scene | `text_80106618.c`, `func_801068BC:176`: state 10 grants `52B`; state 11 resets the player, calls `Scene_add_fade_step(16)` and increments. |
+| 0 → 1 | City Hall, 6 (`st06`), scene `13`, attack aftermath | `cutscene_stage_step.c`, `func_80105D20`: its three alternative finish arms (states 11, 15, 16), lines 182/268/307, set `2C`, clear `7E0`, then increment. These are three sites for one story step. |
+| 1 → 2 | City Hall, 6, scene `1A`, license scene | `license_scene.c`, `func_801068BC:176`: state 10 grants `52B`; state 11 resets the player, calls `Scene_add_fade_step(16)` and increments. |
 | 2 → 3 | Cardon Forest, 3 (`st03`), north-end scene `1F` | `text.c`, `func_80104778:2311`, finish handler in `St03_dispatch_f04_c_handlers[2]` of scene dispatcher `func_8010489C`. `forest_dialog_partner.c`, `func_8010B7DC` starts `1F` past z=-20819; the finish restores the saved pose near `(-2834,-1,-21129)` and increments. No additional scene flag is set by this caller. |
 | 3 → 4 | Cardon Ruins, 14 (`st0e`), scene `19`, yellow refractor reward | `text.c`, `func_80100870:310`, finish handler of `func_80100564` / `D_8010FF44[2]`: grants `528`, calls `Scene_add_fade_step(D)`, increments. Chapter-3 controller `func_80100370` waits for `1E` before starting `19`. |
 | 4 → 5 | Boat Shop, 13 (`st0d`), scene `20`, boat repair | `text.c`, `func_80101034:597`, finish handler of `func_80100DB4` / `D_8010C840[2]`: waits for transition phase `D_800C356C==2`, increments. The repair interaction is gated by `1E`; see Lake routes below. |
-| 5 → 6 | Lake Jyun boat, 11 (`st0b`), scene `21` finish | `text_80101270.c`, `func_80101524:257`, finish handler of `func_80100808` / `D_80119D08[2]`: sends the player to stage 11 / area 2, clears player `f76` and `Game_work+83`, increments. Chapter-5 area-2 controller `func_801005EC` selects `21` on `1B`; later encounter selection uses `1C`/`1F` and scene `26`. This call alone is not proof of winning that later boat encounter. |
+| 5 → 6 | Lake Jyun boat, 11 (`st0b`), scene `21` finish | `scene_and_near_actors.c`, `func_80101524:257`, finish handler of `func_80100808` / `D_80119D08[2]`: sends the player to stage 11 / area 2, clears player `f76` and `Game_work+83`, increments. Chapter-5 area-2 controller `func_801005EC` selects `21` on `1B`; later encounter selection uses `1C`/`1F` and scene `26`. This call alone is not proof of winning that later boat encounter. |
 | 6 → 7 | Flutter takeoff, 24 (`st18`) / area 0, scene `30` | **Main** `game_envelope.c`, `Scene_step_flutter_takeoff:688`: at scene finish sets `55`, selects `2EB` (clearing the other `2E0..2EA` flags), increments and transfers to stage 27 (`st1b`) / area 6 at `(-64,-1,192)`, yaw 2048. Chapter-6 row of st18's `D_801020E8` starts scene `30`. This is the chapter-6 goal. |
 | 7 → 8 | Air battle, 23 (`st17`), scene `37` finish | `text_80119474.c`, `func_8011A574:850`, finish handler of `func_8011A710` / `St17_scene_2A_phases[2]` (was `D_80122A7C`): sets `2A`, increments, transfers to stage 27 / area 8 at `(112,-1,216)`, yaw 3072. Area-3 controller `func_80100778` chains scenes `34→35→36→37` using `605/606/607`. |
 | 8 → 9 | Main Gate, 26 (`st1a`), terminal progression | `text.c`, `func_801009E0:127`: current chapter must be 8; live terminal flag `56` causes the one-shot increment. No numbered scene starts in this caller. |

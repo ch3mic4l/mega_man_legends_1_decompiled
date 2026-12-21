@@ -554,7 +554,7 @@ def test_lintsweep1fix1_pins_only_the_renamed_bodies():
     for key in LINTSWEEP1FIX1_ROWS:
         row = rows[key]
         assert row["base"] == LINTSWEEP1FIX1_BASE, key
-        source = run(ROOT, "git", "show", f"{LINTSWEEP1FIX1_BASE}:{row['file']}").stdout
+        source = show_pinned(LINTSWEEP1FIX1_BASE, row["file"])
         assert lint_accepted.definition_sha(source, row["function"]) == row["body_sha256"], key
 
 

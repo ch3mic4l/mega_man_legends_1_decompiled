@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St06_setup_scene_spawn_two_actors` of the st06 overlay (src/ovl/st06/text_80106618.c; the C symbol of the PC build is st06__St06_setup_scene_spawn_two_actors): a step handler on the record
+/* Equivalence test of the FUNCTIONAL `St06_setup_scene_spawn_two_actors` of the st06 overlay (src/ovl/st06/license_scene.c; the C symbol of the PC build is st06__St06_setup_scene_spawn_two_actors): a step handler on the record
  * s0 = arg0. The asm (176 bytes), in order: Camera_init_scene_motion(0, 0, 0); word D_800BC7F0 = &St06_two_actor_scene_camera_commands; word +0xA4 = &St06_two_actor_scene_cues; then twice, with s1 = &St06_two_actor_spawn_records and then s1 + 0x14:
  * v = Scene_spawn_record(s1); byte v[6] = v[6] & 0xDF; finally byte Player_work_kind = 3, byte D_800B51B9 = 1, word D_800B51BC = 0.
  *

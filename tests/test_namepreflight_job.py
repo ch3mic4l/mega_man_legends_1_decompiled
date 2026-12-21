@@ -18,7 +18,7 @@ import namepreflight_job as nj  # noqa: E402
 import reportlint_job as shared  # noqa: E402
 import run as mjsrun  # noqa: E402
 
-FILE = "src/ovl/st05/text_80110D38.c"
+FILE = "src/ovl/st05/talk_npcs.c"
 HEAD = "# Claims\n\n| lane | scope | state |\n|---|---|---|\n"
 
 

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and packet words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_draw_slot_single` of the st0b overlay (src/ovl/st0b/text_8010A110.c; PC symbol st0b__Stg_draw_slot_single): one 9-word packet from the
+/* Equivalence test of the FUNCTIONAL `Stg_draw_slot_single` of the st0b overlay (src/ovl/st0b/effects_and_shots.c; PC symbol st0b__Stg_draw_slot_single): one 9-word packet from the
  * real primitive allocator Effect_take_sprite_primitive, filled from a record (halfwords x, y, z at +0x1C, +0x1E, +0x20), an angle and a signed step. The model follows the asm
  * (Stg_draw_slot_single.s, 264 bytes): s = (s16)angle, step = the sign-extended low byte of the third argument; stack halfwords x at sp+0x10 = (u16)f1C +
  * (rsin(s) * 30 * step >> 12), z at sp+0x14 = (u16)f20 + (rcos(s) * 30 * step >> 12), y at sp+0x12 = (u16)f1E + 4 * step (sp+0x16 is never written); then

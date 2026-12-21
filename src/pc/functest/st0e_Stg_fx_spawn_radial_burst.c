@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and masks derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_fx_spawn_radial_burst` of the st0e overlay (src/ovl/st0e/text_80109094.c; the C symbol of the PC build is st0e__Stg_fx_spawn_radial_burst): the ring of sparks.
+/* Equivalence test of the FUNCTIONAL `Stg_fx_spawn_radial_burst` of the st0e overlay (src/ovl/st0e/switches_and_objects.c; the C symbol of the PC build is st0e__Stg_fx_spawn_radial_burst): the ring of sparks.
  * The expectation comes from the original asm, read instruction by instruction (Stg_fx_spawn_radial_burst.s of the matching build's split, 520 bytes). Arguments: a0 kind (s7), a1 idx (s4), a2 count (s6),
  * a3 pos (s5, three halfwords).
  *   - s2 = rand() & 0xFFF (the angle); t0 = 0x1000 / count (signed division, the asm traps when count is 0 or for the overflow case), kept in the frame; s3 = 0; when count <= 0 the loop does not run;

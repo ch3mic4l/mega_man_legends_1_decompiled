@@ -6,7 +6,7 @@ No lint rule is relaxed for a shape a reviewer has cleared: the one finding is l
   tool         `devicelint` or `fakematch`
   rule         the finding's rule: devicelint `<Dn> <name>` (e.g. `D7 early-address`), fakematch `fakematch history` or
                `fakematch marker-body`
-  file         the source file, repository-relative (`src/ovl/st09/text_8010A13C.c`)
+  file         the source file, repository-relative (`src/ovl/st09/ground_objects.c`)
   function     the function the finding names
   text         the finding's text exactly as the tool prints it after `file:line: FUNC: [rule] ` (devicelint) or `file: ` (fakematch)
                (devicelint: up to its ` -- to clear: ...` hint, which is not part of the text and is dropped if copied)

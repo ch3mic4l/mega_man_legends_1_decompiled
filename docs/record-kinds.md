@@ -14,7 +14,7 @@ for the fields used. The shared declarations and offset assertions document the 
 The original proposal also measured a handler-wide cast into a local kind pointer (form 1).
 The m7-rectype1fix reverts preceded the ruling. The review recorded this objection:
 
-> At `src/ovl/st05/text_80113E6C.c:1678` and `:1730`, the init and state handlers cast the incoming `StgRec *` to a distinct flat
+> At `src/ovl/st05/leashed_route_actors.c:1678` and `:1730`, the init and state handlers cast the incoming `StgRec *` to a distinct flat
 > struct. The state handler uses both struct types on the same slot, and the dispatcher at `:1664` passes a `StgRec *`. The new
 > declaration at `include/ovl/stgrec.h:617` introduces no owning object or union member. In the PC port the backing RAM is a declared
 > byte array (`src/pc/runtime/ps1ram.c:14`). Sharing member declarations and asserting the size establish layout, while the kind

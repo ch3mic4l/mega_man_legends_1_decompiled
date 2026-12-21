@@ -2,7 +2,7 @@
 
 Base: `d351f59d9c8a7d9237ee474ba31d3d4be02ed1c9`, branch `astrasw2`.
 Result: **0 promoted / 6 misses / 0 untried**. All six definitions in
-`src/ovl/st07/text.c` are restored exactly to the base, including their
+`src/ovl/st07/attract_demo.c` are restored exactly to the base, including their
 FUNCTIONAL guards and existing device comments. No headers, fixtures, compiler
 settings or functions outside the pool changed.
 
@@ -15,7 +15,7 @@ No earlier `docs/hard*.md` mentioned any of these six function names.
 
 Ran `make expected` first. Each final measurement below changes just one pool
 function, relinks `build/us/ovl/st07.elf`, and runs
-`.venv/bin/python tools/diff.py FUNC --unit st07/text --nonmatching`.
+`.venv/bin/python tools/diff.py FUNC --unit st07/attract_demo --nonmatching`.
 No `--by-name` comparisons are used in the table. Initial multi-function probes
 introduced additional offset differences; the isolated measurements supersede
 those scores. Even the isolated scratch compile can shift subsequent local

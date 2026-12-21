@@ -7,7 +7,7 @@ MATCHING code that used forms the user has refused. A demotion keeps the C as th
 
 | Unit | Function | Refused form | Honest form tried | Result |
 |---|---|---|---|---|
-| st06/text_80107B94 | `func_8010A020` | one-use row pointer formed before `rand()` (D7, 11-07) | row index, table indexed at the use | 26 differing lines, 372 vs 364 B |
+| st06/near_actors | `func_8010A020` | one-use row pointer formed before `rand()` (D7, 11-07) | row index, table indexed at the use | 26 differing lines, 372 vs 364 B |
 | st0c/text | `func_80103990` | same | same | same family, same miss (st0c grew 8 B: 0x13008 vs 0x13000, the chunk does not resize) |
 | st1a/text_80107D68 | `func_8010A218` | same | same | 26 differing lines, 372 vs 364 B |
 | st1b/text_801022D4 | `func_801031BC` | same | same | 26 differing lines, 372 vs 364 B |
@@ -24,7 +24,7 @@ Files of this task, MATCHING functions, not changed because the honest field doe
 | `src/ovl/st1a/text_80107D68.c`, +0x36E store | `func_80108C24` | the bytes are `pad36E`, and st04 `text.c` uses `pad36E[0..1]` by name, so naming the field reaches another lane's file |
 | `src/ovl/st00/scene_actors.c`, +0x51A store | `func_8010AE00` | inside `pad502`; no field yet |
 | `src/ovl/st00/scene_actors.c`, +0x92 store | `func_8010FC88` | a halfword view of `s32 f90`; retyping `f90` is struct work across overlays |
-| `src/ovl/st06/text_80107B94.c`, `sub + 0x34` increment | `func_80108BF8` | relative to `StgTail348`, whose field at +0x34 is `u32 f34` (a word in other handlers); this is a halfword use, so naming it needs a union or retype |
+| `src/ovl/st06/near_actors.c`, `sub + 0x34` increment | `func_80108BF8` | relative to `StgTail348`, whose field at +0x34 is `u32 f34` (a word in other handlers); this is a halfword use, so naming it needs a union or retype |
 
 ## r2: st1a `func_8010BF50` (review P2)
 

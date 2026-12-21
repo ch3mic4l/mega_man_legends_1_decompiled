@@ -81,7 +81,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0f 0x801060B0` | `St0f_near_mode5_step_handlers` (was `D_801060B0`) | data | `Stg_near_mode5_run` at `src/ovl/st0f/text.c:1601`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode5_face_begin, [1] Stg_near_mode5_face_track, [2] Stg_near_mode5_face_end. Mirrors `Stg_near_mode5_step_handlers` (family). |
 | `st0f 0x801060BC` | `St0f_near_mode6_step_handlers` (was `D_801060BC`) | data | `Stg_near_mode6_run` at `src/ovl/st0f/text.c:1682`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode6_begin, [1] Stg_near_mode4_face_track, [2] Stg_near_mode4_face_anim_wait, [3] Stg_near_mode4_face_end. Mirrors `Stg_near_mode6_step_handlers` (family). |
 | `st0f 0x801060E8` | `St0f_near_mode8_step_handlers` (was `D_801060E8`) | data | `Stg_near_mode8_run` at `src/ovl/st0f/text.c:1871`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode8_face_begin, [1] Stg_near_mode8_face_track, [2] Stg_near_mode8_face_end. Mirrors `Stg_near_mode8_step_handlers` (family). |
-| `st0f 0x801060D4` | Proposal only: `St0f_near_mode7_step_handlers` for `D_801060D4` | data | `Stg_near_mode7_run` at `src/ovl/st0f/text.c:1760`; selector `sub.cnt`. The same identifier occurs in `src/ovl/st07/text.c`. |
+| `st0f 0x801060D4` | Proposal only: `St0f_near_mode7_step_handlers` for `D_801060D4` | data | `Stg_near_mode7_run` at `src/ovl/st0f/text.c:1760`; selector `sub.cnt`. The same identifier occurs in `src/ovl/st07/attract_demo.c`. |
 
 ### m7-namepass15 r1
 
@@ -231,7 +231,7 @@ family tail carries stay unchanged.
 |---|---|---|---|
 | `st0f 0x80104A24` | `St0f_stage_effect_kind_handlers` (was `D_80104A24`) | data | `text.c:48` installs this address at scratchpad +0x64. The effect loop calls the entry indexed by kind below 0x80 (`src/main/game_states.c:1149`). |
 | `st0f 0x801060F8` | `St0f_turn_sequence_actor_reach_box` (was `D_801060F8`) | data | `St0f_init_turn_sequence_actor` sets flag bit 1 and stores this address at +0x10 (`text.c:2126,2139`). The actor search uses that word for the reach test described below. |
-| `st0f 0x80106138` | `St0f_talk_npc_reach_box` (was `D_80106138`) | data | `St0f_init_talk_npc` sets the reach test’s +0x10 address (`text_80103F60.c:339`) for the NPCs initialized at lines 177, 222 and 276. |
+| `st0f 0x80106138` | `St0f_talk_npc_reach_box` (was `D_80106138`) | data | `St0f_init_talk_npc` sets the reach test’s +0x10 address (`talk_npcs.c:339`) for the NPCs initialized at lines 177, 222 and 276. |
 | `st0f 0x80106144` | `St0f_entry_transition_spawn_record` (was `D_80106144`) | data | The entry transition passes this record to `Scene_spawn_preserving_slot` in state zero before the conditional extra spawn (`text.c:567`). |
 | `st0f 0x80105EB0` | `St0f_near_actor_reach_box` (was `D_80105EB0`) | data | `Stg_near_actor_init` writes the reach test’s +0x10 address (`text.c:661`), as in st06 and st13. |
 

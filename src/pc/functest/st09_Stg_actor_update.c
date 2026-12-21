@@ -1,4 +1,4 @@
-/* Test of the MATCHING st09 `Stg_actor_update` (src/ovl/st09/text_8010A13C.c; was func_8010D6EC).
+/* Test of the MATCHING st09 `Stg_actor_update` (src/ovl/st09/ground_objects.c; was func_8010D6EC).
  * DATA-OK: synthetic actor images, handler addresses and scripted results.
  * Stg_actor_update.s saves motion/rotation/animation before pre-step, loads
  * handler index after collision, compares both animation bytes after the

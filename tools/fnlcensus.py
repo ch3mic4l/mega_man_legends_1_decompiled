@@ -6,7 +6,7 @@
 One row per FUNCTIONAL function at REV (default HEAD), read from git objects only (no checkout, no build):
 - A row is an `INCLUDE_ASM("dir", Name)` in the PS1 arm of a `#ifdef NON_MATCHING` block (`#else`; the `#if` arm of
   `#ifndef NON_MATCHING`) in a game C file (`src/**.c` outside `src/pc/`). Its key is `unit/file-stem:Name`
-  (`main/collide_moji_hud:Hud_step`, `st09/text_801178B4:Stg_watch_update`), as in the census table.
+  (`main/collide_moji_hud:Hud_step`, `st09/tile_triggers_and_shootables:Stg_watch_update`), as in the census table.
 - A *helper* is a C definition in a NON_MATCHING C arm with no INCLUDE_ASM of its own (`static inline Pose_slot`, `static
   Bdc8_clear`, `static __inline__ Stg_copy_position`): a piece of a FUNCTIONAL body, never a row; skipped with a count (and
   listed with `--md`). Rows come from INCLUDE_ASM, never from the first definition in a block, so a helper standing before its
@@ -111,7 +111,7 @@ def read_blobs(rev, paths, root=ROOT):
 
 
 def unit_key(rel):
-    """`src/ovl/st09/text_801178B4.c` -> `st09/text_801178B4`; `src/main/game.c` -> `main/game`."""
+    """`src/ovl/st09/tile_triggers_and_shootables.c` -> `st09/tile_triggers_and_shootables`; `src/main/game.c` -> `main/game`."""
     parts = rel.split("/")
     unit = parts[2] if parts[1] == "ovl" else parts[1]
     return unit + "/" + Path(rel).stem

@@ -21,7 +21,7 @@ The st11 assembly-derived fixture is retained, with a third matrix-output vector
 | --- | --- | --- |
 | st05 | Stg_shot_init (80126990) | Existing MATCHING; same defined word arithmetic ported, bytes retained |
 | st0a | func_801131C4 | Free: promoted and named Stg_shot_init |
-| st0c | func_8010A5E0 | Existing MATCHING, foreign lane6 text_80109B1C.c, untouched |
+| st0c | func_8010A5E0 | Existing MATCHING, foreign lane6 route_and_facing_actors.c, untouched |
 | st10 | func_8010AF9C | Existing MATCHING; same defined arithmetic ported and named Stg_shot_init, bytes retained |
 | st11 | func_801076F8 | Free: promoted and named Stg_shot_init |
 | st17 | func_801128C4 | Became foreign lane3 text_8010C36C.c at the first pre-commit ownership refresh; scratch port restored, no retained edits |

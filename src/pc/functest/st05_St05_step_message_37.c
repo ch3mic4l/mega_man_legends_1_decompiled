@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record images, synthetic count rows and globals, scripted callee effects, derived by hand from the asm; no game data. */
-/* Equivalence tests of st05's St05_step_message_37 and St05_step_message_35 (text_8012BD2C.c, the latter PS1-exact): the two sequence steps, which differ
+/* Equivalence tests of st05's St05_step_message_37 and St05_step_message_35 (timed_trial.c, the latter PS1-exact): the two sequence steps, which differ
  * only in case 0's message (0x37, 0x35) and in St05_step_message_35's case 1 test of St05_trial_time_rank (3 or more: sb 3 at +0xB, no calls). Modelled
  * from the asm, switch on lbu +0xB: case 0: jal Actor_end_check(&Player_work); if nonzero, jal St05_set_message_value_by_count(rec), Scene_add_fade_step(7),
  * Moji_start_stage_message(0, msg); then lb +0xF, lw D_800C1BA0[f0F].count (rows of 0x30), sw count + 1 when below 3 (unsigned), and the common

@@ -16,7 +16,7 @@ permuter uses a separate object score.
 | `func_80017B24` | main/cd_loader, 268 B | 23 / 305, 260 B | Guard return 23 / 305, two named primitive pointers 37 / 1665, and reusing the first RGB buffer load 29 / 975 at 244 B. The target's leaf frame has no stack accesses. The same-file 0x18 frames all save registers at 0x10 or 0x14 and make calls. Historical Q4 pad attempts still differ in register allocation. |
 | `Stg_entry_setup` | st01/title_screen, 340 B | 9 / 480 | Early word store and scalar carry both 9 / 480. Early table pointer 0 / 0, normal linked MATCH. **FAKEMATCH candidate (ruling pending)**, F354. |
 | `Stg_entry_setup` | st02/text, 340 B | 9 / 480 | Early word store and scalar carry both 9 / 480. Early table pointer 0 / 0, normal linked MATCH. **FAKEMATCH candidate (ruling pending)**, F354. |
-| `Stg_entry_setup` | st07/text, 348 B | 9 / 480 | Early word store and scalar carry both 9 / 480. Early table pointer 0 / 0 in scratch with the inherited area-7 overrun. Explicit area-7 handling yields 35 / 1360 by itself and 28 / 1170 with F354, both 368 B. The byte-identical form is excluded by the bound-overrun ruling. |
+| `Stg_entry_setup` | st07/attract_demo, 348 B | 9 / 480 | Early word store and scalar carry both 9 / 480. Early table pointer 0 / 0 in scratch with the inherited area-7 overrun. Explicit area-7 handling yields 35 / 1360 by itself and 28 / 1170 with F354, both 368 B. The byte-identical form is excluded by the bound-overrun ruling. |
 
 The three entry routines share the same rectangle and scratchpad store order.
 St07 adds a final call and supports eight areas. Its first lookup,

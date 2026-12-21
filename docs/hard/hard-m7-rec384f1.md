@@ -19,9 +19,9 @@ Widths read from `objdump` of every built overlay ELF (base register + 0x384..0x
 
 | Function | Unit | Size | Result | Why |
 |---|---|---|---|---|
-| `func_80105870` | st09/text_80103E80 | 356 | PS1 MATCH under NON_MATCHING, FUNCTIONAL | Every cast maps onto a macro or field: `STG_SET_HALF_PAIR` at +0x64, `sub.f4`/`f6` (+0x34C), +0x350, +0x37C, +0x380; `STG_SET_SCALEZ_COLOUR`; `STG_SET_BYTE_PAIR(state, f0B)`; `f38C`; `STG_SET_BYTE_QUAD` at +0x384. The `StgWords35C` view stays (two words used, 11-10 view rule): two `STG_SET_HALF_PAIR` calls at +0x35C/+0x360 give 6 lines, score 130. Blocker: devicelint D16 refuses the quad's stores into `pad384[0]`/`pad386[0]` (padding). MATCHING after the rename (a one-line change). |
+| `func_80105870` | st09/ground_attacker | 356 | PS1 MATCH under NON_MATCHING, FUNCTIONAL | Every cast maps onto a macro or field: `STG_SET_HALF_PAIR` at +0x64, `sub.f4`/`f6` (+0x34C), +0x350, +0x37C, +0x380; `STG_SET_SCALEZ_COLOUR`; `STG_SET_BYTE_PAIR(state, f0B)`; `f38C`; `STG_SET_BYTE_QUAD` at +0x384. The `StgWords35C` view stays (two words used, 11-10 view rule): two `STG_SET_HALF_PAIR` calls at +0x35C/+0x360 give 6 lines, score 130. Blocker: devicelint D16 refuses the quad's stores into `pad384[0]`/`pad386[0]` (padding). MATCHING after the rename (a one-line change). |
 | `func_8010648C` | st00/leaping_actors | 248 | PS1 MATCH under NON_MATCHING, FUNCTIONAL | `STG_SET_BYTE_QUAD(pad384[0], f385, pad386[0], f387, 0, 0, 0, 0)` for the `sw zero, 0x384`. Same D16 blocker. Functest green (1,792 checks). |
-| `func_801058E4` | st0b/text_80101270 | - | not retried | Its halfword stores at +0x384/+0x386 go through its own `StgWalkerActor` view, not StgRec. |
+| `func_801058E4` | st0b/scene_and_near_actors | - | not retried | Its halfword stores at +0x384/+0x386 go through its own `StgWalkerActor` view, not StgRec. |
 | st0e `Stg_actor_variant_init`, `func_80109944` | st0e | - | not retried | Also need fields at +0x67/+0x73/+0x74 and a D7 pointer (`hard-m7-retry22c.md`). |
 
 ## Why the names stay
@@ -30,7 +30,7 @@ The swfix branch (`d1ad48334`, m7-retry25d) writes `STG_SET_BYTE_PAIR(obj->pad38
 `func_801067A8` (FUNCTIONAL there). Renaming them now would break that line after the merge, so the brief's rule keeps the names. Once swfix
 is merged (or its line uses `f384`/`f386`), rename `pad384` to `f384` and `pad386` to `f386`. Then `func_80105870` and `func_8010648C` go
 MATCHING, and the byte casts at +0x384/+0x386 become fields: 28 `*(u8 *)` and 13 `*(s8 *)` casts, plus `pad386` in st1d. Most of those casts
-are in files other branches change (st09 `text_8010A13C.c`, st1d `text_8010A570.c`, st04).
+are in files other branches change (st09 `ground_objects.c`, st1d `text_8010A570.c`, st04).
 
 ## r2: the two func_8003648C calls (review P2)
 

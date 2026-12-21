@@ -14,7 +14,7 @@ Table-less state machine (switch on f05 with three cases, each calling the owner
 344 B against 360 B (score 535): the target reloads `D_801396FC` after the call, cc1 reuses the register. The permuter found a score-0 form in 39 s, but it needs
 `s32 *p = &D_801396FC;` at the top of the function, used in case 0 only: an address taken early to get a saved register, a scheduling device, not a conversion. Stays assembly.
 
-### func_8012656C (`src/ovl/st05/text_8011A194.c`, 388 B)
+### func_8012656C (`src/ovl/st05/stage_objects.c`, 388 B)
 Plain C with the 10/20 join (`pad = f128 | f138` per arm): 24 differing lines, score 205, size equal; what differs is the register choice (`v0/v1/a0` for the pad halfwords and the
 `li 0xa/0x14` constants) and the load order of `f138`. Permuter best: score 125, no score-0 hit. Stays assembly.
 

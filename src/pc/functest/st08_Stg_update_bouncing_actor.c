@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag masks and halfword values derived by hand from the asm. */
-/* Equivalence test of `Stg_update_bouncing_actor` of the st08 overlay (src/ovl/st08/text_80102498.c, FUNCTIONAL; the C symbol of the PC build is st08__Stg_update_bouncing_actor): the move step of a stage record.
+/* Equivalence test of `Stg_update_bouncing_actor` of the st08 overlay (src/ovl/st08/near_actors.c, FUNCTIONAL; the C symbol of the PC build is st08__Stg_update_bouncing_actor): the move step of a stage record.
  * It copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), adds the speeds +0x44/+0x46/+0x48 to the halfword position +0x14/+0x16/+0x18, rebuilds the 16.16 position +0x1C/+0x20/+0x24,
  * and then either (the height +0x18 is at least 0x400 as a signed halfword, or the flag 0x04000000 of the word +0x350 is set) plays the sound 0x161 (0x162 when the flag is set) at the position
  * and bounces (+0x44 = +-0x50 by the sign of +0x44, +0x46 = -0x3C, +0x48 = 0, byte +9 += 1), or calls the overlay's St08_add_actor_near_entry_raised on the record and its block +0x348. The join adds 0x400

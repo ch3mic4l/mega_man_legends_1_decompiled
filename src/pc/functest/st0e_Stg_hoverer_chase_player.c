@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_hoverer_chase_player` of the st0e overlay (src/ovl/st0e/text_8010148C.c; the C symbol of the PC build is st0e__Stg_hoverer_chase_player): the per-frame step of a homing actor
+/* Equivalence test of the FUNCTIONAL `Stg_hoverer_chase_player` of the st0e overlay (src/ovl/st0e/ruins_actors.c; the C symbol of the PC build is st0e__Stg_hoverer_chase_player): the per-frame step of a homing actor
  * record that bobs on a sine and turns toward the player. The asm (Stg_hoverer_chase_player.s of the matching build's split, 772 bytes), in order, s1 = the record, the sub-record at +0xCC:
  *   - v0 = Chase_step_toward_player(rec + 0xCC, rec); when v0 == 0 byte 9 = 0;
  *   - halfword 0xDC += 0x22; y = (hw 0xDE + hw 0xE0) << 16; word 0x20 = y; hw 0x46 += (word 0xB51D0 - y >= 0 ? 5 : -5); |hw 0x46| >= 0xA1 -> hw 0x46 = +-0xA0;

@@ -1,7 +1,7 @@
 # m7-retry18b: st0b +0x4E0 state handlers (D7 early address)
 
 Lane 5, task m7-retry18b r1, base `99cb52f97`. The pool was 17 FUNCTIONAL
-functions in `src/ovl/st0b/text_80101270.c`, demoted in `e9236882b`,
+functions in `src/ovl/st0b/scene_and_near_actors.c`, demoted in `e9236882b`,
 `adabe8d91` and `469b9c360` for "D7 early address held across calls
 refused". Scores are
 `tools/diff.py` scores against the expected symbol (0 = byte-identical).

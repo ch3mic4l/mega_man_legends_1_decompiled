@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record images and scripted callee effects, derived by hand from the asm; no game data. */
-/* Equivalence test of st05's St05_init_offset_actor_b (text_80116F7C.c; MATCHING since m7-incview1, restored by m7-incview1fix r1 while the
+/* Equivalence test of st05's St05_init_offset_actor_b (paprika_and_talkers.c; MATCHING since m7-incview1, restored by m7-incview1fix r1 while the
  * promotion is in review): the record set-up. Modelled from the asm, in its order:
  * lbu/ori 2/sb +0; jal Table_lookup_entry_stage(rec, 0); sw 0x02000200 at +0x158, sw 0x200 at +0x15C, sh 0x4210 at +0x15E, sh 0 at +0x368,
  * sw 0 at +0x36C; the words +0x1C..+0x28 (read after the call) copied to a stack buffer; 8 bytes +0x14..+0x1B copied to +0x374;

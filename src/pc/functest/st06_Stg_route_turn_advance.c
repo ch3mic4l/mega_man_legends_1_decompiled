@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, shifts and field values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_route_turn_advance` of the st06 overlay (src/ovl/st06/text_80117290.c; the C symbol of the PC build is st06__Stg_route_turn_advance): it turns the facing f56 of the
+/* Equivalence test of the FUNCTIONAL `Stg_route_turn_advance` of the st06 overlay (src/ovl/st06/flyers_and_routes.c; the C symbol of the PC build is st06__Stg_route_turn_advance): it turns the facing f56 of the
  * stage record `r` toward the halfword t at +0xE4 and then moves the record. The expectation comes from the original asm, read instruction by instruction (Stg_route_turn_advance.s of the matching
  * build's split, 424 bytes). With f = (s16)the halfword at +0x56, t = (s16)the halfword at +0xE4, ad = |f - t|:
  *   - ad >= 0x800 (the long way round) and t < f: f56 = (f + 0x14) & 0xFFF; ad >= 0x800 and not t < f: f56 = (f - 0x14) & 0xFFF; ad < 0x800 and t < f: f56 = (f - 0x14) & 0xFFF; ad < 0x800 and

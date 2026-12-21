@@ -1044,6 +1044,6 @@ void St09_dispatch_sprite_fx(ObjHdr *hdr) {
     PS1_FN(StgFn, St09_sprite_fx_handlers[obj->f08])(obj);
 }
 
-INCLUDE_RODATA("asm/us/ovl/st09/nonmatchings/text_80115014", St09_sprite_fx_case3_f24_bytes);
+INCLUDE_RODATA("asm/us/ovl/st09/nonmatchings/leapers", St09_sprite_fx_case3_f24_bytes);
 
-INCLUDE_RODATA("asm/us/ovl/st09/nonmatchings/text_80115014", St09_sprite_fx_case3_f0C_bytes);
+INCLUDE_RODATA("asm/us/ovl/st09/nonmatchings/leapers", St09_sprite_fx_case3_f0C_bytes);

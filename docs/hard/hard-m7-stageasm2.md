@@ -9,17 +9,17 @@ the historical notes below the table, never in it.
 
 | Function | Unit | Lines off | Ours / expected (B) | What differs (landed form) |
 |---|---|---|---|---|
-| `func_80114DAC` | st0b/text_8010A110 | 22 | 148 / 144 | the `fx` copy lands in a2 (target a1), the counter in a1/a2 (target a0); the jal delay slot is a `nop` (target `move a0,a1`); the f18 store is `sw` (target `sh`); f09 is reloaded twice (target once) |
-| `func_801071D0` | st0b/text_80101270 | 20 | 192 / 200 | the target passes a 5th stack word to the 3-parameter `Stg_rowtab_create` (frame 0x30 vs ours 0x20): UB, so the 3-argument form cannot MATCH; swapped counter/pointer registers, `li`/`addiu` order, `sb 0xd` against the jal |
-| `func_8010F3B8` | st0b/text_8010A110 | 20 | 224 / 224 | textured-quad family (`func_80109A38`, `8010A584`, `801105F8`, `8011C0CC`, `80113324`): register allocation and store order of the packet words |
-| `func_80113324` | st0b/text_8010A110 | 41 | 248 / 236 | same family; the earlier sweep's plain form was 36 lines and its permuter best 480 (`docs/hard/hard-m7-sweep91.md`) |
-| `func_80114A14` | st0b/text_8010A110 | 12 | 272 / 272 | the target loads f0B into v0 and masks into v1 and orders the `lbu f09`, the `sw zero` stores and the `lhu 4(a2)` differently from ours |
-| `func_80117B14` | st0b/text_80116A88 | 56 | 296 / 316 | the target shares tail blocks by jumping into the if arms (`<` block after the `kind == 1` test, `>` block after the `f1 == 5` fall-through); no structured C produces that order |
-| `func_80111E90` | st0b/text_8010A110 | 22 | 364 / 372 | the target passes 5 words to the 3-parameter `Stg_rowtab_create` (UB), so the device-free call has 3 arguments and cannot MATCH; its st0d copy `func_801042D0` is 17 lines off (`docs/hard.md:791`) |
-| `func_80115068` | st0b/text_8010A110 | 72 | 540 / 520 | typed-row C: frame 0x50 against the target's 0x48 (the spill slot sits at 0x18, the target's at 0x10), so every later stack offset differs |
-| `func_80115270` | st0b/text_8010A110 | 74 | 540 / 520 | the same function as `func_80115068` with the first and end angle passed in: same frame difference, 0x50 against 0x48 |
-| `func_80115780` | st0b/text_8010A110 | 145 | 408 / 620 | the asm builds word 4 of each packet from a stack vector whose high half is never written; the defined form stores that half explicitly and is 212 B shorter (`docs/hard/hard-m7-farmhits17.md`) |
-| `func_80115BCC` | st0b/text_8010A110 | 118 | 484 / 660 | same unset-half motif as `func_80115780` (`docs/hard/hard-m7-families11.md:30`); the defined form stores 0 there and is 176 B shorter |
+| `func_80114DAC` | st0b/effects_and_shots | 22 | 148 / 144 | the `fx` copy lands in a2 (target a1), the counter in a1/a2 (target a0); the jal delay slot is a `nop` (target `move a0,a1`); the f18 store is `sw` (target `sh`); f09 is reloaded twice (target once) |
+| `func_801071D0` | st0b/scene_and_near_actors | 20 | 192 / 200 | the target passes a 5th stack word to the 3-parameter `Stg_rowtab_create` (frame 0x30 vs ours 0x20): UB, so the 3-argument form cannot MATCH; swapped counter/pointer registers, `li`/`addiu` order, `sb 0xd` against the jal |
+| `func_8010F3B8` | st0b/effects_and_shots | 20 | 224 / 224 | textured-quad family (`func_80109A38`, `8010A584`, `801105F8`, `8011C0CC`, `80113324`): register allocation and store order of the packet words |
+| `func_80113324` | st0b/effects_and_shots | 41 | 248 / 236 | same family; the earlier sweep's plain form was 36 lines and its permuter best 480 (`docs/hard/hard-m7-sweep91.md`) |
+| `func_80114A14` | st0b/effects_and_shots | 12 | 272 / 272 | the target loads f0B into v0 and masks into v1 and orders the `lbu f09`, the `sw zero` stores and the `lhu 4(a2)` differently from ours |
+| `func_80117B14` | st0b/lake_encounter | 56 | 296 / 316 | the target shares tail blocks by jumping into the if arms (`<` block after the `kind == 1` test, `>` block after the `f1 == 5` fall-through); no structured C produces that order |
+| `func_80111E90` | st0b/effects_and_shots | 22 | 364 / 372 | the target passes 5 words to the 3-parameter `Stg_rowtab_create` (UB), so the device-free call has 3 arguments and cannot MATCH; its st0d copy `func_801042D0` is 17 lines off (`docs/hard.md:791`) |
+| `func_80115068` | st0b/effects_and_shots | 72 | 540 / 520 | typed-row C: frame 0x50 against the target's 0x48 (the spill slot sits at 0x18, the target's at 0x10), so every later stack offset differs |
+| `func_80115270` | st0b/effects_and_shots | 74 | 540 / 520 | the same function as `func_80115068` with the first and end angle passed in: same frame difference, 0x50 against 0x48 |
+| `func_80115780` | st0b/effects_and_shots | 145 | 408 / 620 | the asm builds word 4 of each packet from a stack vector whose high half is never written; the defined form stores that half explicitly and is 212 B shorter (`docs/hard/hard-m7-farmhits17.md`) |
+| `func_80115BCC` | st0b/effects_and_shots | 118 | 484 / 660 | same unset-half motif as `func_80115780` (`docs/hard/hard-m7-families11.md:30`); the defined form stores 0 there and is 176 B shorter |
 
 All eleven are FUNCTIONAL with a functest (r2); none reached MATCH within the box. No per-function compiler flag was tried; none seems to apply
 (frame and block-order differences, not `-G`).

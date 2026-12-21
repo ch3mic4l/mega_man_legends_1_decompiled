@@ -167,7 +167,7 @@ def macro_src(body, head="void f(Sx *r, s32 a)"):
     return formlint.Source(f"{TYPES}{STG_MACROS}{head} {{\n{body}\n}}\n", "f")
 
 
-# the sites of the m7-st19tail1 report (branch lane4: st08 text_801077AC.c): the original stores the pair twice
+# the sites of the m7-st19tail1 report (branch lane4: st08 walkers_and_painter.c): the original stores the pair twice
 TWICE = "    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);\n    r->v = 0;\n    STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);"
 
 

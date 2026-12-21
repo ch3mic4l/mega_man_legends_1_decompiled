@@ -20,11 +20,11 @@
 #include "stage_id.h"
 
 /* The route block at 0xCC of the route actor's record (offsets from 0xCC; StgRec offsets in brackets), the same bytes as the file-local
- * St0cRoute of text_80105868.c. Only the bytes two functions read are named; the rest (the distance words at 0x10/0x14, the halfword at
+ * St0cRoute of turning_and_leashed_actors.c. Only the bytes two functions read are named; the rest (the distance words at 0x10/0x14, the halfword at
  * 0x1E, the bytes at 0x21 and 0x23) are read by one function each and stay padding (their sites keep PS1-layout casts). */
 typedef struct {
     u8 pad00[0x20];
-    u8 point;      /* 0x20 [0xEC], the route point index and the event mode (lbu: Stg_route_point_event, Stg_route_curve_to_point; text_80105868.c Stg_route_aim_point, Stg_route_walk_to_point) */
+    u8 point;      /* 0x20 [0xEC], the route point index and the event mode (lbu: Stg_route_point_event, Stg_route_curve_to_point; turning_and_leashed_actors.c Stg_route_aim_point, Stg_route_walk_to_point) */
     u8 pad21;
     u8 link_flags; /* 0x22 [0xEE], one bit per link word at 0xCC..0xD8 (lbu: Stg_route_point_event tests bits 1/2/4/8, Stg_route_actor_check_links clears them) */
     u8 pad23[0x5];
@@ -708,9 +708,9 @@ void St0c_dispatch_sprite_fx(ObjHdr *hdr) {
     PS1_FN(StgFn, St0c_sprite_fx_handlers[obj->f08])(obj);
 }
 
-INCLUDE_RODATA("asm/us/ovl/st0c/nonmatchings/text_80109B1C", St0c_sprite_fx_case3_f24_bytes);
+INCLUDE_RODATA("asm/us/ovl/st0c/nonmatchings/route_and_facing_actors", St0c_sprite_fx_case3_f24_bytes);
 
-INCLUDE_RODATA("asm/us/ovl/st0c/nonmatchings/text_80109B1C", St0c_sprite_fx_case3_f0C_bytes);
+INCLUDE_RODATA("asm/us/ovl/st0c/nonmatchings/route_and_facing_actors", St0c_sprite_fx_case3_f0C_bytes);
 
 /* The set-up step of a short effect (the same function as st10 Stg_sprite_fx_init; the effect is not identified): the record is an
  * StgFx slot, its sub-type byte f3 picks the set-up. It always sets bit 1 of the kind byte, then fills the shape word f14, the colour word f18 (a 0x2E command with its

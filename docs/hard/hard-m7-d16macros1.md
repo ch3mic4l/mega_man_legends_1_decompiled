@@ -135,30 +135,30 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st03/leash_objects.c` | 1 | swfix |
 | `st03/walkers.c` | 6 | swfix |
 | `st04/awards.c` | 4 | swfix |
-| `st05/text_801060D4.c` | 2 | farmhits |
-| `st05/text_8010C8A0.c` | 2 | swfix |
-| `st05/text_80110214.c` | 1 | decomp |
-| `st05/text_8011A194.c` | 15 | lane3 |
-| `st05/text_8012AB24.c` | 2 | farmhits |
-| `st06/text_80101DAC.c` | 3 | decomp |
-| `st06/text_8011146C.c` | 1 | decomp |
-| `st06/text_80117290.c` | 10 | lane3 |
-| `st08/text_80102498.c` | 2 | decomp |
-| `st08/text_801077AC.c` | 6 | decomp |
-| `st08/text_8010B248.c` | 6 | decomp |
-| `st08/text_801105AC.c` | 1 | decomp |
-| `st09/text_8010A13C.c` | 5 | farmhits |
-| `st09/text_80111650.c` | 2 | lane3 |
-| `st09/text_80115014.c` | 1 | farmhits |
+| `st05/roamers_and_spawns.c` | 2 | farmhits |
+| `st05/near_actors.c` | 2 | swfix |
+| `st05/vertical_scene_actors.c` | 1 | decomp |
+| `st05/stage_objects.c` | 15 | lane3 |
+| `st05/tossed_object.c` | 2 | farmhits |
+| `st06/flag_steps_and_scene_slots.c` | 3 | decomp |
+| `st06/path_movers_and_talkers.c` | 1 | decomp |
+| `st06/flyers_and_routes.c` | 10 | lane3 |
+| `st08/near_actors.c` | 2 | decomp |
+| `st08/walkers_and_painter.c` | 6 | decomp |
+| `st08/awards_and_trials.c` | 6 | decomp |
+| `st08/puff_and_tile_fx.c` | 1 | decomp |
+| `st09/ground_objects.c` | 5 | farmhits |
+| `st09/slam_and_throwables.c` | 2 | lane3 |
+| `st09/leapers.c` | 1 | farmhits |
 | `st0a/text.c` | 2 | swfix |
-| `st0a/text_8010F1F0.c` | 9 | lane3, swfix |
-| `st0b/text_8010A110.c` | 12 | lane3, swfix |
-| `st0c/text_80105868.c` | 5 | decomp |
-| `st0c/text_80109B1C.c` | 6 | decomp |
+| `st0a/shots_and_particles.c` | 9 | lane3, swfix |
+| `st0b/effects_and_shots.c` | 12 | lane3, swfix |
+| `st0c/turning_and_leashed_actors.c` | 5 | decomp |
+| `st0c/route_and_facing_actors.c` | 6 | decomp |
 | `st0d/text.c` | 2 | lane4 |
-| `st0d/text_80104C9C.c` | 4 | lane4 |
-| `st0e/text_8010148C.c` | 1 | lane4 |
-| `st0e/text_80109094.c` | 3 | swfix |
+| `st0d/near_actors_and_awards.c` | 4 | lane4 |
+| `st0e/ruins_actors.c` | 1 | lane4 |
+| `st0e/switches_and_objects.c` | 3 | swfix |
 | `st11/text_801041A4.c` | 6 | decomp |
 | `st11/text_80107EF8.c` | 2 | decomp |
 | `st12/text_801018E8.c` | 1 | swfix |

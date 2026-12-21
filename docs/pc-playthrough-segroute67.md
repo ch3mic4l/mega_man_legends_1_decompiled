@@ -23,7 +23,7 @@ entry, position, chapter, flag, equipment, car or health override. Checks at8000
 11000,23000,34000 cover the route; the all-entry checker regenerates its ancestry.
 
 `0x1E` is set by st0e `func_8010B9D0` in
-`src/ovl/st0e/text_80109094.c`: state1, confirmed answer0/scene0x60B shrinks the
+`src/ovl/st0e/switches_and_objects.c`: state1, confirmed answer0/scene0x60B shrinks the
 shrine and sets the flag before stage hook8. The parent Cardon console/refractor
 return already earned it. Yellow `0x528` is the event handled by st0e
 `func_80100870` in `src/ovl/st0e/text.c`; it too predates this new leg.

@@ -209,16 +209,16 @@ Branch tips checked: `decomp:5d973f6687518a2f29df586534426e3ba2ef457b`, `lane3:b
 | `main:func_8005B5D8` | 644 | `src/main/collide_moji_hud.c` | [`hard-m7-retry35b.md:18`](hard-m7-retry35b.md#L18) | `lane6:3e6fb9dbc34e` |
 | `main:func_8005B85C` | 304 | `src/main/collide_moji_hud.c` | [`hard-m7-retry34d.md:51`](hard-m7-retry34d.md#L51) | `lane6:3e6fb9dbc34e` |
 | `st00:func_8010F9F4` | 660 | `src/ovl/st00/scene_actors.c` | [`hard-m7-fakematch3.md:16`](hard-m7-fakematch3.md#L16) | `swfix:35b9c7583b77` |
-| `st05:func_8010B438` | 388 | `src/ovl/st05/text_8010AECC.c` | [`hard-m7-retry16e.md:34`](hard-m7-retry16e.md#L34) | `swfix:116c91e6f64d` |
-| `st05:func_8011B534` | 956 | `src/ovl/st05/text_8011A194.c` | [`hard-m7-cgenpat1.md:107`](hard-m7-cgenpat1.md#L107) | `swfix:a0ae9795a322` |
-| `st05:func_8012114C` | 456 | `src/ovl/st05/text_8011A194.c` | [`hard-m7-retry43o.md:17`](hard-m7-retry43o.md#L17) | `swfix:a0ae9795a322` |
-| `st05:func_8012A16C` | 572 | `src/ovl/st05/text_8011A194.c` | [`hard-m7-retry43o.md:19`](hard-m7-retry43o.md#L19) | `swfix:a0ae9795a322` |
-| `st06:func_8011A59C` | 572 | `src/ovl/st06/text_80117290.c` | [`hard-m7-retry43o.md:20`](hard-m7-retry43o.md#L20) | `swfix:b98afa50f68d` |
-| `st06:func_8011EEBC` | 760 | `src/ovl/st06/text_80117290.c` | [`hard-m7-retry43o.md:24`](hard-m7-retry43o.md#L24) | `swfix:b98afa50f68d` |
-| `st0a:St0a_step_homing_object_fall` | 264 | `src/ovl/st0a/text_8010F1F0.c` | [`hard-m7-retry16d.md:18`](hard-m7-retry16d.md#L18) | `swfix:b98afa50f68d` |
-| `st0b:func_8010B118` | 368 | `src/ovl/st0b/text_8010A110.c` | [`hard-m7-fakematch2.md:42`](hard-m7-fakematch2.md#L42) | `swfix:b98afa50f68d` |
-| `st0b:func_8011602C` | 264 | `src/ovl/st0b/text_8010A110.c` | [`hard-m7-typefields2.md:58`](hard-m7-typefields2.md#L58) | `swfix:b98afa50f68d` |
-| `st0d:func_8010BB48` | 264 | `src/ovl/st0d/text_80104C9C.c` | [`hard-m7-matchsweep1.md:32`](hard-m7-matchsweep1.md#L32) | `swfix:aefa668798ec` |
+| `st05:func_8010B438` | 388 | `src/ovl/st05/hoppers_and_offset_actors.c` | [`hard-m7-retry16e.md:34`](hard-m7-retry16e.md#L34) | `swfix:116c91e6f64d` |
+| `st05:func_8011B534` | 956 | `src/ovl/st05/stage_objects.c` | [`hard-m7-cgenpat1.md:107`](hard-m7-cgenpat1.md#L107) | `swfix:a0ae9795a322` |
+| `st05:func_8012114C` | 456 | `src/ovl/st05/stage_objects.c` | [`hard-m7-retry43o.md:17`](hard-m7-retry43o.md#L17) | `swfix:a0ae9795a322` |
+| `st05:func_8012A16C` | 572 | `src/ovl/st05/stage_objects.c` | [`hard-m7-retry43o.md:19`](hard-m7-retry43o.md#L19) | `swfix:a0ae9795a322` |
+| `st06:func_8011A59C` | 572 | `src/ovl/st06/flyers_and_routes.c` | [`hard-m7-retry43o.md:20`](hard-m7-retry43o.md#L20) | `swfix:b98afa50f68d` |
+| `st06:func_8011EEBC` | 760 | `src/ovl/st06/flyers_and_routes.c` | [`hard-m7-retry43o.md:24`](hard-m7-retry43o.md#L24) | `swfix:b98afa50f68d` |
+| `st0a:St0a_step_homing_object_fall` | 264 | `src/ovl/st0a/shots_and_particles.c` | [`hard-m7-retry16d.md:18`](hard-m7-retry16d.md#L18) | `swfix:b98afa50f68d` |
+| `st0b:func_8010B118` | 368 | `src/ovl/st0b/effects_and_shots.c` | [`hard-m7-fakematch2.md:42`](hard-m7-fakematch2.md#L42) | `swfix:b98afa50f68d` |
+| `st0b:func_8011602C` | 264 | `src/ovl/st0b/effects_and_shots.c` | [`hard-m7-typefields2.md:58`](hard-m7-typefields2.md#L58) | `swfix:b98afa50f68d` |
+| `st0d:func_8010BB48` | 264 | `src/ovl/st0d/near_actors_and_awards.c` | [`hard-m7-matchsweep1.md:32`](hard-m7-matchsweep1.md#L32) | `swfix:aefa668798ec` |
 | `st13:func_80103B44` | 220 | `src/ovl/st13/text.c` | [`hard-m7-retry28b.md:41`](hard-m7-retry28b.md#L41) | `swfix:b98afa50f68d` |
 | `st13:func_80103C20` | 268 | `src/ovl/st13/text.c` | [`hard-m7-retry28b.md:41`](hard-m7-retry28b.md#L41) | `swfix:b98afa50f68d` |
 | `st14:func_8010A02C` | 268 | `src/ovl/st14/text_80108290.c` | [`hard-m7-matchsweep1.md:32`](hard-m7-matchsweep1.md#L32) | `swfix:6325ec133f67` |
@@ -233,7 +233,7 @@ Branch tips checked: `decomp:5d973f6687518a2f29df586534426e3ba2ef457b`, `lane3:b
 | `st05:func_801220E8` | 660 | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
 | `st06:func_8011D4AC` | 628 | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad, D12). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
 | `st06:func_8011D82C` | 660 | FAKEMATCH | Kind 6, 660 B sprite family (frame-pad). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
-| `st09:func_80112E7C` | 628 | excluded | branch-changed: farmhits `c070e1a72` in `src/ovl/st09/text_80111650.c`. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
+| `st09:func_80112E7C` | 628 | excluded | branch-changed: farmhits `c070e1a72` in `src/ovl/st09/slam_and_throwables.c`. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
 | `st09:Stg_start_hit_knockback` | 220 | FAKEMATCH | Kind 0x13 hit countdown and bearing (D7). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
 | `st09:func_801161E0` | 268 | FAKEMATCH | Kind 0x13 ground flags (D7); typed member address retained. linked MATCH. Direct form: 11 differing lines (score 453), 260/268 B. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
 | `st0a:func_80111C3C` | 628 | FAKEMATCH | Kind 6, 628 B sprite family (frame-pad). linked MATCH. [Partstore retry](hard-m7-partstore1.md#retry-dispositions) |
@@ -287,7 +287,7 @@ comparisons for each function.
 | `st05:func_8011CE1C` | 368 | FUNCTIONAL | [Question 5](hard-m7-exclretry2.md#question-5), child coordinate store and readback schedule. |
 | `st05:func_8011DE74` | 352 | FAKEMATCH | Linked MATCH with real kind-9 fields and F1. [Typed tail and fixture](hard-m7-exclretry2.md#record-extent-and-fixture-paths) |
 | `st13:func_8010EFD4` | 828 | excluded | branch-changed, lane6 `29ede1717` in `src/ovl/st13/text_80104F90.c`. [Census source](hard-m7-fakematch3.md#L30) |
-| `st09:func_80112E7C` | 628 | excluded | branch-changed, farmhits `c070e1a72` in `src/ovl/st09/text_80111650.c`. [Census source](hard-m7-matchsweep1.md#L32) |
+| `st09:func_80112E7C` | 628 | excluded | branch-changed, farmhits `c070e1a72` in `src/ovl/st09/slam_and_throwables.c`. [Census source](hard-m7-matchsweep1.md#L32) |
 | `st19:func_801039B8` | 388 | excluded | branch-changed, farmhits `44af96fec` in `src/ovl/st19/text.c`. [Census source](hard-m7-union1.md#L46) |
 | `st00:func_80112F70` | 160 | excluded | branch-changed, lane3 `81d4e18dc` in `src/ovl/st00/ruin_objects.c`. [Census source](hard-m7-frc4.md#L9) |
 | `st00:func_801164A8` | 432 | excluded | branch-changed, lane3 `81d4e18dc` in `src/ovl/st00/ruin_objects.c`. [Census source](hard-m7-fakematch6.md#L16) |

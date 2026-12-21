@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of `Stg_init_support_choice_actor` of the st05 overlay (src/ovl/st05/text_80113E6C.c, MATCHING since m7-swfix14; the C symbol of the PC build is st05__Stg_init_support_choice_actor): the second init of a stage
+/* Equivalence test of `Stg_init_support_choice_actor` of the st05 overlay (src/ovl/st05/leashed_route_actors.c, MATCHING since m7-swfix14; the C symbol of the PC build is st05__Stg_init_support_choice_actor): the second init of a stage
  * object (the Leave / Item Development choices of the SUPPORT screen's scene). The expectation comes from the original asm (Stg_init_support_choice_actor.s of the matching build), read instruction by instruction:
  *
  *   - sets bit 1 of the first byte (before the first call), calls the bank wrapper Table_lookup_entry_stage on the record with its byte +3 (the address, when the byte is not 0, else 0);

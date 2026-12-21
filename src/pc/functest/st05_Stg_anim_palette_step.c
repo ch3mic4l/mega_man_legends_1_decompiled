@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, record offsets and colour words derived by hand from the asm. */
-/* Equivalence test of the (MATCHING again since m7-stagerule1) `Stg_anim_palette_step` of the st05 overlay (src/ovl/st05/text_8012BD2C.c; the C symbol of the PC build is st05__Stg_anim_palette_step; m7-card-t9zm): the palette step
+/* Equivalence test of the (MATCHING again since m7-stagerule1) `Stg_anim_palette_step` of the st05 overlay (src/ovl/st05/timed_trial.c; the C symbol of the PC build is st05__Stg_anim_palette_step; m7-card-t9zm): the palette step
  * of an animation slot (the slot record R: f03 the script number, fC the ticks of the entry, fD the ticks shown, f14 and f18 the addresses of two arrays of 15-bit colour words). The table
  * St05_anim_palette_bases has three halfwords per script number: S (the first word of the image-word table D_800AD168 to write), N (how many words) and M (the mode). The expectation comes from the original
  * asm (Stg_anim_palette_step.s of the matching build's split), read instruction by instruction, in this order:

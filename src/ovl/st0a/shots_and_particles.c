@@ -2510,6 +2510,6 @@ void St0a_dispatch_sprite_fx(ObjHdr *hdr) {
     PS1_FN(StgFn, St0a_sprite_fx_handlers[obj->f08])(obj);
 }
 
-INCLUDE_RODATA("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", St0a_sprite_fx_case3_f24_bytes);
+INCLUDE_RODATA("asm/us/ovl/st0a/nonmatchings/shots_and_particles", St0a_sprite_fx_case3_f24_bytes);
 
-INCLUDE_RODATA("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", St0a_sprite_fx_case3_f0C_bytes);
+INCLUDE_RODATA("asm/us/ovl/st0a/nonmatchings/shots_and_particles", St0a_sprite_fx_case3_f0C_bytes);

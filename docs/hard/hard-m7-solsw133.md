@@ -21,10 +21,10 @@ rebuilding `build/us/ovl/st1a.elf` with that probe present under NON_MATCHING.
 | Function | Unit | Initial result | New form tried | Probe result | Disposition |
 |---|---|---|---|---|---|
 | `func_8010080C` | st01/title_screen | MATCH, D14 device | Typed f15C and f15E stores, preserving the initial zero colour before its final assignment | 1 line, score 200, 180 / 180 B | Unchanged FUNCTIONAL: halfword store instead of the original word store |
-| `func_801134B8` | st06/text_8011335C | MATCH, D14 device | Same typed halfword form | 1 line, score 200, 144 / 144 B | Unchanged FUNCTIONAL: store width |
-| `func_80113784` | st06/text_8011335C | MATCH, D14 device | Typed final-value halfword stores, with no call between the overwritten zero and final colour | Best: 1 line, score 200, 284 / 284 B (address resolved) | Unchanged FUNCTIONAL: store width |
-| `func_80113A1C` | st06/text_8011335C | MATCH, D14 device | Typed final-value halfword stores, with no call between the overwritten zero and final colour | Best: 1 line, score 200, 280 / 280 B (address resolved) | Unchanged FUNCTIONAL: store width |
-| `func_80113DE4` | st06/text_8011335C | MATCH, D14 device | Same typed halfword form | 1 line, score 200, 188 / 188 B | Unchanged FUNCTIONAL: store width; no new frame claim made |
+| `func_801134B8` | st06/talk_npc_13 | MATCH, D14 device | Same typed halfword form | 1 line, score 200, 144 / 144 B | Unchanged FUNCTIONAL: store width |
+| `func_80113784` | st06/talk_npc_13 | MATCH, D14 device | Typed final-value halfword stores, with no call between the overwritten zero and final colour | Best: 1 line, score 200, 284 / 284 B (address resolved) | Unchanged FUNCTIONAL: store width |
+| `func_80113A1C` | st06/talk_npc_13 | MATCH, D14 device | Typed final-value halfword stores, with no call between the overwritten zero and final colour | Best: 1 line, score 200, 280 / 280 B (address resolved) | Unchanged FUNCTIONAL: store width |
+| `func_80113DE4` | st06/talk_npc_13 | MATCH, D14 device | Same typed halfword form | 1 line, score 200, 188 / 188 B | Unchanged FUNCTIONAL: store width; no new frame claim made |
 | `func_80105DD8` | st1a/text_80105278 | 2 lines, score 10, 152 / 152 B; refused cast read remains | Construct the address from `(u16)f54` and `(u16)f56`, shifting the latter as u32; retain the allowed lock_clear mask | 6 lines, score 610, 160 / 152 B (by name) | Unchanged FUNCTIONAL: two halfword reads do not reproduce the word load |
 | `func_801066A0` | st1a/text_80105278 | 36 lines, score 680, 664 / 668 B | Set-once non-const lock_clear mask for both linked-byte clears | Best: 2 lines, score 20, 668 / 668 B (address resolved) | Unchanged FUNCTIONAL: two independent constant loads remain reversed |
 | `func_801074DC` | st1a/text_80105278 | 5 lines, score 25, 496 / 496 B; D14 device | Typed f15C/f15E halfword stores | 5 lines, score 470, 496 / 496 B (by name) | Unchanged FUNCTIONAL: store width remains wrong |

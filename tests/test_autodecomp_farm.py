@@ -501,7 +501,7 @@ def test_preprocess_runs_in_the_text_sources_tree_with_its_headers(tmp_path):
     (other / "include").mkdir(parents=True)
     (other / "src/ovl/st05").mkdir(parents=True)
     (other / "include/probe.h").write_text("int from_the_other_trees_header;\n")
-    pre, _recipe, _g = ad.preprocess(Path.cwd(), "st05/text_8011A194", "src/ovl/st05/text_8011A194.c", '#include "probe.h"\nint x;\n', tmp_path, "k", other)
+    pre, _recipe, _g = ad.preprocess(Path.cwd(), "st05/stage_objects", "src/ovl/st05/stage_objects.c", '#include "probe.h"\nint x;\n', tmp_path, "k", other)
     assert "from_the_other_trees_header" in pre
 
 

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values read by hand from the asm. */
-/* Equivalence test of the effect handler `Stg_step_expanding_effect(a)` of the st07 overlay (src/ovl/st07/text.c; the C symbol of the PC build is st07__Stg_step_expanding_effect), 292 bytes.
+/* Equivalence test of the effect handler `Stg_step_expanding_effect(a)` of the st07 overlay (src/ovl/st07/attract_demo.c; the C symbol of the PC build is st07__Stg_step_expanding_effect), 292 bytes.
  * The asm, in order:
  *   - byte 0 of the record: |= 2 when the byte D_800C4C50 is 1, else &= 0xFD;
  *   - n = the signed byte +0x0E; if n <= 0: Pool_release_small_effect(rec) (the pool free: the record's pending bit, masked by the in-use word, byte 0 cleared) and return;

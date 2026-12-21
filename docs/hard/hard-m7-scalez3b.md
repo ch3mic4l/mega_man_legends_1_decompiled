@@ -32,7 +32,7 @@ only change made here.
 | `func_80105724` | text_801033E4.c | f64 as a word, StgGrp328 view at +0x328 with word stores at +4/+8 |
 | `func_8011309C` | text_80112BB0.c | StgPos store at +0x310, halfwords at +0x318/+0x31A, word at +0x30C |
 
-## st0b text_80101270.c (5: 4 FUNCTIONAL with the macro, `Stg_near_actor_init` MATCHING since r2)
+## st0b scene_and_near_actors.c (5: 4 FUNCTIONAL with the macro, `Stg_near_actor_init` MATCHING since r2)
 
 | Function | Result |
 |---|---|

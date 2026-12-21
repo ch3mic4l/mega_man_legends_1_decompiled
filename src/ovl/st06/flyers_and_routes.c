@@ -4207,4 +4207,4 @@ void Stg_route_turn_advance(StgRec *rec) {
                                           (SVECTOR *)(St06_route_points + route->point * 8)) & 0xFFF;
 }
 
-INCLUDE_RODATA("asm/us/ovl/st06/nonmatchings/text_80117290", St06_bobbing_actor_scale);
+INCLUDE_RODATA("asm/us/ovl/st06/nonmatchings/flyers_and_routes", St06_bobbing_actor_scale);

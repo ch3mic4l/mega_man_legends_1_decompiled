@@ -1008,7 +1008,7 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
         logo state record of `func_80011DA8`; `StgRec` +0x70..+0x77 as eight byte fields, `f74` stays `u8`). `MATRIX` padding stays
         refused. No st19 byte view that overlaps a sub-record.
       - `StgRec` +0x36E is two byte fields plus the computed-pair macro (no `u16` with byte views).
-      - st06 `text_8011335C.c` and `text_80113EA0.c` may be merged for same-file frame siblings only if there is no alignment padding
+      - st06 `talk_npc_13.c` and `text_80113EA0.c` may be merged for same-file frame siblings only if there is no alignment padding
         at their boundary (measure first).
       - Refused, stay FUNCTIONAL until the post-1.0 per-kind record types: a whole `StgPos` copy to +0x364 through a view.
       - Question 29: `D_80098844` (one word in main RAM holding the per-kind table's address) is a scalar `u32` in every unit

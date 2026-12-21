@@ -50,15 +50,15 @@ segments:
     vram: 0x8010000c
     subsegments:
       - [0xc, .rodata, text]
-      - [0x48, .rodata, text_80102498]
-      - [0xbc, .rodata, text_801077AC]
-      - [0x1a8, .rodata, text_8010B248]
-      - [0x2f4, .rodata, text_801105AC]
+      - [0x48, .rodata, near_actors]
+      - [0xbc, .rodata, walkers_and_painter]
+      - [0x1a8, .rodata, awards_and_trials]
+      - [0x2f4, .rodata, puff_and_tile_fx]
       - [0x31c, c, text]
-      - [0x2498, c, text_80102498]
-      - [0x77ac, c, text_801077AC]
-      - [0xb248, c, text_8010B248]
-      - [0x105ac, c, text_801105AC]
+      - [0x2498, c, near_actors]
+      - [0x77ac, c, walkers_and_painter]
+      - [0xb248, c, awards_and_trials]
+      - [0x105ac, c, puff_and_tile_fx]
   - name: st08_data
     type: code
     align: 4                # the default 16 would pad the file order (ld __romPos)

@@ -22,7 +22,7 @@ matches in its FUNCTIONAL body (`tools/diff.py --nonmatching`) and keeps it.
 | Function | File | Passes | Why it stays |
 | --- | --- | ---: | --- |
 | `func_80109D18` | `st17/text_80109334.c` | 1 C call (3 delay-slot copies, 1 `jal`) | one call: refused |
-| `func_801029D4` | `st0d/text.c` | 2 | needs a typed cursor: the table type `StgFn3` passes `u8 *`, and its handlers (`func_80102AD4`, `func_80102B14`, `func_80102C00`, `func_80102F88`, `func_80103474`), a declaration in `st0d/text_80104C9C.c` and their functests would all be retyped. Not attempted here; the MATCHING sibling `func_80102068` shows the form (`StgInitA *`) |
+| `func_801029D4` | `st0d/text.c` | 2 | needs a typed cursor: the table type `StgFn3` passes `u8 *`, and its handlers (`func_80102AD4`, `func_80102B14`, `func_80102C00`, `func_80102F88`, `func_80103474`), a declaration in `st0d/near_actors_and_awards.c` and their functests would all be retyped. Not attempted here; the MATCHING sibling `func_80102068` shows the form (`StgInitA *`) |
 | `func_80108668` | `st17/text_8010702C.c` | 8 | the scene base stays in a register across calls for one field (`+0x10`): the 2026-11-09 refusal. It also has gotos into shared case bodies, which no ruling covers |
 | `func_80109A58` | `st17/text_80109334.c` | 11 | the scene base across calls for one field (`+0x10`): the 2026-11-09 refusal |
 

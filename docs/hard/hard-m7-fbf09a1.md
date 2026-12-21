@@ -9,7 +9,7 @@ lines, worse than the logged 18-line form. The 18-line form is now the FUNCTIONA
 732 vs 728 B). The macro is not used in st06, so its scope (`include/plwork.h`, `tools/fakematch.py` `SCOPED_SPLIT`) is unchanged.
 
 Every figure is from an MJS job: a trial job applies one form to the function in its own clone of the named revision, rebuilds and
-runs `tools/diff.py St06_step_intro --nonmatching --unit st06/text_80103438` (plain `tools/diff.py` on the unwrapped function for the
+runs `tools/diff.py St06_step_intro --nonmatching --unit st06/intro_cue_steps` (plain `tools/diff.py` on the unwrapped function for the
 `linked` rows). No trial code is on the branch. Jobs: t1 `261208-120634-4b03b3`, t2 `261208-121129-8347d4`, t3
 `261208-130052-641c6a`, t4 `261208-130558-162b2b` (all on `1abea2e37d`), t5 `261208-131030-84ad8d` (on `f535917352`).
 

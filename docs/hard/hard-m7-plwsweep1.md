@@ -9,7 +9,7 @@ The survey covered `docs/hard.md` and `docs/hard/*.md`, including historical nam
 In st06 `St06_step_intro`, state 6 increments the step, masks the flags and clears byte 0x76.
 [fbf09a1](hard-m7-fbf09a1.md) measured a linked match with the flag update before the clear.
 [hardhand5](hard-m7-hardhand5.md) records the S5 refusal and its resolution in plwacc1.
-All three accesses already use the macro in `src/ovl/st06/text_80103438.c`. The earlier alias experiment
+All three accesses already use the macro in `src/ovl/st06/intro_cue_steps.c`. The earlier alias experiment
 in [opusform7](hard-m7-opusform7.md) concerned the same function.
 
 ## Remaining exclusions

@@ -58,7 +58,7 @@ a separate loop variable is 25; the second loop as `while`, as `for (; ...)` aft
 The task resumed with time left in its box and worked the 18 rows the first pass had not reached, smallest first. The brief's
 branch-change test, run again before each file: `src/main/collide_moji_hud.c` is now changed by decomp (`Map_trigger_lookup`,
 `Moji_cmd_CE_name_entry`, `Moji_build_window_prims`, `Map_edge_move`, `Map_ground_height`: `branch-changed`) and
-`src/ovl/st06/text_80103438.c` by lane3 (`St06_step_intro`: `branch-changed`). Promoted: st1d `Stg_interactive_object_state` (FAKEMATCH; back to FUNCTIONAL in the fix round m7-stgfamsw4fix r1, `fcd54784e2`)
+`src/ovl/st06/intro_cue_steps.c` by lane3 (`St06_step_intro`: `branch-changed`). Promoted: st1d `Stg_interactive_object_state` (FAKEMATCH; back to FUNCTIONAL in the fix round m7-stgfamsw4fix r1, `fcd54784e2`)
 and st1a `Stg_intro_effect_step` (MATCHING); kept with figures above: `Mesh_draw_gouraud_quads`, `Start_pair_digits_draw`, and four
 rows with a known refused cause (`Actor_test_pool_room`, `func_8002C8CC`, `Nearobj_collide_pairs`, `Stage_idx_apply_choices`).
 In the last half hour the four rows not yet reached got a look: `main:Mesh_draw_gouraud_tris` 38 and `main:Start_strip_digits_draw` 42 (figures above, not committed); `main:Actor_pools_update_distances` and `st1a:Stg_place_owner_orbit_sprite` keep their known frame-size causes (not retried).

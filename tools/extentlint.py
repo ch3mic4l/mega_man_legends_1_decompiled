@@ -1943,7 +1943,7 @@ class ExtentWalker(FieldWalker):
 # Check 10's ruled sites: (repo path, function, the exact declaration line) -> the ruling. Only an entry here passes check 10; any other
 # empty-paren declaration of a function the file defines with parameters is still a hit (m7-mainname34 r1, orchestrator 2026-11-25 20:40).
 RULED_EMPTY_PAREN = {
-    ("src/ovl/st0e/text_8010148C.c", "St0e_step_cardon_scene_actor", "void St0e_step_cardon_scene_actor();"):
+    ("src/ovl/st0e/ruins_actors.c", "St0e_step_cardon_scene_actor", "void St0e_step_cardon_scene_actor();"):
         "user 2026-11-01 (stagesingle1/4 r1, docs/lane-rules-promotion.md [M7]): the fewer-arguments call from St0e_init_scene_actor is allowed "
         "because St0e_step_cardon_scene_actor (was func_801021D4) never reads its second and third parameters",
 }
@@ -2263,7 +2263,7 @@ SELFTEST_CASES = [
      "void f(Rec *h) { *(u32 *)((u8 *)((Rec *)h) + 0x44) = 0; }", 1, "offsets a byte view of a record"),
     ("r3 positive: the same on `arg0` inside `PS1_P(Rec, ...)->f03` (st1a text_80124060.c:430)",
      "void f(Rec *arg0) { if (PS1_P(Rec, *(u32 *)((u8 *)((Rec *)arg0) + 0x44))->f03 == 4) { arg0->f1C = 1; } }", 1, "offsets a byte view of a record"),
-    ("r3 positive: `*(u32 *)((u8 *)((Rec *)h) + 0x360) = g(((Rec *)h)->f1C);` (st06 text_8010FF90.c:179)",
+    ("r3 positive: `*(u32 *)((u8 *)((Rec *)h) + 0x360) = g(((Rec *)h)->f1C);` (st06 charge_and_path_actors.c:179)",
      "void f(Rec *h) { *(u32 *)((u8 *)((Rec *)h) + 0x360) = g(((Rec *)h)->f1C); }", 1, "offsets a byte view of a record"),
     ("r3 positive: `u8 *p = (u8 *)(Rec *)h + 0x500;` (a cast without parentheses inside the byte cast)",
      "void f(Rec *h) { u8 *p = (u8 *)(Rec *)h + 0x500; p[0] = 1; }", 1, "offsets a byte view of a record"),
@@ -2273,7 +2273,7 @@ SELFTEST_CASES = [
      "void f(Rec *h) { g((u8 *)(((Rec *)(h))) + 4); }", 1, "offsets a byte view of a record"),
     ("r3 positive: `(u8 *)((const Rec *)h->sub) + 4` (a qualified inner cast over a member chain)",
      "void f(Rec *h) { g((u8 *)((const Rec *)h->sub) + 4); }", 1, "offsets a byte view of a record"),
-    ("r3 positive: `*(u16 *)((u8 *)PS1_P(u8, D_8012BB20[i]) + 0x26) = 1;` (st06 text_80117290.c:1084, a PS1_P view as the operand)",
+    ("r3 positive: `*(u16 *)((u8 *)PS1_P(u8, D_8012BB20[i]) + 0x26) = 1;` (st06 flyers_and_routes.c:1084, a PS1_P view as the operand)",
      "void f(Rec *h) { *(u16 *)((u8 *)PS1_P(u8, D_8012BB20[0]) + 0x26) = 1; }", 1, "offsets a byte view of a record"),
     ("r3 negative: the nested-cast forms with the tag stay quiet",
      "void f(Rec *h) { *(u32 *)((u8 *)((Rec *)h) + 0x44) = 0; /* PS1-layout */\n u8 *p = (u8 *)(Rec *)h + 0x500; /* PS1-layout */\n p[0] = 1; }", 0, "offsets a byte view of a record"),

@@ -1923,7 +1923,7 @@ void St0d_init_camera_scene_actor(StgRec *rec, void *sub) {
     rec->f08 = rec->f08 + 1;
 }
 
-INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/text_80104C9C", St0d_circle_scale);
+INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/near_actors_and_awards", St0d_circle_scale);
 
 /* St0d_init_camera_scene_actor fills these five words at record +0x348. */
 typedef struct {

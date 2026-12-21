@@ -10,18 +10,18 @@ Six-case jump-table switch on f06. Best plain C: score 420, 456 B against 452 B,
 `sh`, the `sll 16` and the `addiu -0x34`. `D_8011B5FC` is `s16` and signed in the MATCHING functions that use it, so it cannot be `u16`; a `u16`, `s16` or `s32` local gave the `andi`,
 the `sra` or an extra `move`. Five variants, none under 420. No farm run.
 
-### func_801114D0 (`src/ovl/st0a/text_8010F1F0.c`, 432 B)
+### func_801114D0 (`src/ovl/st0a/shots_and_particles.c`, 432 B)
 Best plain C: score 60, 2 differing lines. The target issues `lbu v0,0xb(s0)` right after `lhu v1,0x1e(s0)` and before `lhu a1,0x26(s0)`; the form that moves the load that way needs the
 chained position stores and an early `radius` local (an order nothing in the logic explains). Five variants (60, 60, 60, 768, 1040). No farm run.
 
 ### func_80100BA4 (`src/ovl/st0d/text.c`, 432 B)
 Plain C: score 1660, 404 B against 432 B. cc1 drops the empty `case 1:` from the switch tree, the f0D if/else constant lands in `s2`, and the store order differs. No farm run.
 
-### func_80105F1C (`src/ovl/st08/text_80102498.c`, 420 B)
+### func_80105F1C (`src/ovl/st08/near_actors.c`, 420 B)
 Plain C: score 330, 416 B against 420 B, 7 differing lines: the registers of `&arg0->sub` and `&pos` are swapped, and the target has a `nop` delay slot at the `jal func_8001A050`.
 No farm run.
 
-### func_80118090 (`src/ovl/st05/text_80116F7C.c`, 412 B)
+### func_80118090 (`src/ovl/st05/paprika_and_talkers.c`, 412 B)
 Best plain C: score 30, 3 differing lines (the placement of one `move s0,v0`). It needs a shaping alias (`tgt = &r->f180[0].vx`), which is a scheduling device, so it is not a conversion;
 the alias-free form scores 60. Farm permuter (16 cores, 10 min): submitted, no result (cancelled at the 2400 s deadline, farm saturated).
 
@@ -31,7 +31,7 @@ Plain C: score 590, 416 B against 412 B. Farm permuter: submitted, no result (fa
 ### func_8010DB28 (`src/ovl/st14/text_8010CB98.c`, 420 B)
 Plain C: score 205, 416 B against 420 B; the next state is in `a2` where the target keeps it in `v0`. Farm permuter: submitted, no result (farm saturated).
 
-### func_8010A54C (`src/ovl/st08/text_801077AC.c`, 420 B)
+### func_8010A54C (`src/ovl/st08/walkers_and_painter.c`, 420 B)
 Plain C: score 2295, 428 B against 420 B. The target uses `s0`-`s3` only; the form here needs `s4` and a sign-extended copy. The sibling `func_8011CFE8` (st06, same routine with the table
 `D_8012B23C`) was skipped for the same reason. Farm permuter: submitted, no result (farm saturated).
 
