@@ -89,7 +89,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F009 | main/cd_loader:Stack_restore_high | 24 | FM8-R R4 |  |  |  | Excluded |
 | F087 | main/collide_moji_hud:Moji_cmd_call_selected | 112 | permhits1 decision |  |  |  | Excluded |
 | F205 | st13/text_80104F90:Stg_enemy_hit_step | 384 | dualentry2 file reservation |  |  |  | Excluded |
-| F246 | shl_0d/text:Shl_append_beam_segments | 776 | hard-m7-fnlstage11-variants.md ### separate-loop-endpoints (4 recorded lines) | 4 |  |  | Compiled, target verified, ready for MJS |
+| F246 | shl_0d/segmented_beam:Shl_append_beam_segments | 776 | hard-m7-fnlstage11-variants.md ### separate-loop-endpoints (4 recorded lines) | 4 |  |  | Compiled, target verified, ready for MJS |
 | F148 | st05/text_8011A194:Stg_landing_sequence_step | 792 | nearpass1 shared-height-helper | 4 |  |  | Compiled, target verified, ready for MJS |
 | F210 | st14/text_8010CB98:St14_step_walk_and_turn | 1076 | BASE NON_MATCHING, 4 linked lines ([fnlstage11 P129](hard-m7-fnlstage11.md#L19)); retain shared void prototype |  |  |  | Deferred at orchestrator closeout |
 | F150 | st05/text_8011A194:Stg_spawn_player_orbit_shot | 368 | D10/M1 |  |  |  | Excluded |

@@ -204,8 +204,8 @@ Command: `timeout 240 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 16/330, 768/776 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -235,12 +235,12 @@
          segment_offset = segment * 8;
          end_step = segment_offset | 6;
@@ -253,8 +253,8 @@ Command: `timeout 240 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 46/1040, 760/776 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -221,7 +221,7 @@
      Shl0dBeam *beam;
      u8 segment;
@@ -273,8 +273,8 @@ Command: `timeout 240 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 72/1415, 780/776 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -222,7 +222,7 @@
      u8 segment;
      s32 segment_offset;
@@ -293,8 +293,8 @@ Command: `timeout 240 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 85/1770, 768/776 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -221,8 +221,8 @@
      Shl0dBeam *beam;
      u8 segment;
@@ -315,8 +315,8 @@ Command: `timeout 240 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 4/210, 768/776 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -233,8 +233,8 @@
      beam = (Shl0dBeam *)((u8 *)rec + 0xBC); /* PS1-layout */
      for (segment = 0; segment < (beam->count >> 3); segment++) {
@@ -336,8 +336,8 @@ Command: `timeout 240 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 71/780, 768/776 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -235,9 +235,9 @@
          segment_offset = segment * 8;
          end_step = segment_offset | 6;
@@ -373,8 +373,8 @@ Command: `timeout 240 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 20/326, 768/776 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -216,8 +216,8 @@
   * nops (the 8 B) and one v0/v1 choice for start_step. The PS1 build retains the assembly. */
  void Shl_append_beam_segments(StgRec *rec) {
@@ -394,8 +394,8 @@ Command: `timeout 240 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 4/210, 768/776 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -220,7 +220,7 @@
      SVECTOR start_pos;
      Shl0dBeam *beam;
@@ -423,8 +423,8 @@ Command: `timeout 180 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 75/1990, 776/776 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -236,10 +236,10 @@
          end_step = segment_offset | 6;
          start_step = segment_offset | 1;
@@ -460,8 +460,8 @@ Command: `timeout 180 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 82/2337, 772/776 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -235,12 +235,12 @@
          segment_offset = segment * 8;
          end_step = segment_offset | 6;
@@ -503,8 +503,8 @@ Command: `timeout 180 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 22/636, 764/776 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -235,12 +235,12 @@
          segment_offset = segment * 8;
          end_step = segment_offset | 6;
@@ -546,8 +546,8 @@ Command: `timeout 180 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 24/314, 768/776 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -235,12 +235,12 @@
          segment_offset = segment * 8;
          end_step = segment_offset | 6;
@@ -591,8 +591,8 @@ Command: `timeout 180 .venv/bin/python /home/chris/.cache/mml-tmp/nearpass2/prob
 Result: 24/282, 768/776 B; DIFFERENT, compiler/link exit 0.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -235,11 +235,11 @@
          segment_offset = segment * 8;
          end_step = segment_offset | 6;
@@ -1765,7 +1765,7 @@ for label,t in variants.items():trial(u,f,label,t)
 `row2.py`:
 
 ```python
-u='shl_0d/text'; f='Shl_append_beam_segments'
+u='shl_0d/segmented_beam'; f='Shl_append_beam_segments'
 trial(u,f,'baseline',lambda s:s)
 variants={
  'commuted-products':lambda s:re.sub(r'\(u32\)step\.(v[xyz]) \* (end_step|start_step)',r'\2 * (u32)step.\1',s),
@@ -1783,7 +1783,7 @@ for label,t in variants.items():trial(u,f,label,t)
 `row2b.py`:
 
 ```python
-u='shl_0d/text'; f='Shl_append_beam_segments'
+u='shl_0d/segmented_beam'; f='Shl_append_beam_segments'
 def reorder(s,order):
  pattern=r'(        end_pos.vx =[^\n]+\n        end_pos.vy =[^\n]+\n        end_pos.vz =[^\n]+\n        start_pos.vx =[^\n]+\n        start_pos.vy =[^\n]+\n        start_pos.vz =[^\n]+\n)'
  def sub(m):

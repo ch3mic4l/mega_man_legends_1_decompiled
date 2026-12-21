@@ -3103,7 +3103,7 @@ Patch from working source.
      STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
 ```
 
-## shl_0d/text / Shl_append_beam_segments
+## shl_0d/segmented_beam / Shl_append_beam_segments
 
 ### axis-pair
 
@@ -3112,8 +3112,8 @@ At 0x5a0 the start-step computation uses v1 instead of v0. The full and tail pha
 Patch from working source.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -238,6 +238,6 @@
          end_pos.vx = (s32)((u32)((StgMove *)rec)->fix.x + (u32)step.vx * end_step) >> 16;
 +        start_pos.vx = (s32)((u32)((StgMove *)rec)->fix.x + (u32)step.vx * start_step) >> 16;
@@ -3141,8 +3141,8 @@ At 0x5a0 the start-step computation uses v1 instead of v0. The full and tail pha
 Patch from working source.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -216,2 +216,8 @@
   * nops (the 8 B) and one v0/v1 choice for start_step. The PS1 build retains the assembly. */
 +static inline void Shl0d_place_endpoint(SVECTOR *point, StgRec *rec, VECTOR *step, u8 scale) {
@@ -3183,8 +3183,8 @@ At 0x5a0 the start-step computation uses v1 instead of v0. The full and tail pha
 Patch from working source.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -236,3 +236,2 @@
          end_step = segment_offset | 6;
 -        start_step = segment_offset | 1;
@@ -3210,8 +3210,8 @@ Isolate the start-point product before the end-point stores to expose the multip
 Patch from working source.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -237,2 +237,3 @@
          start_step = segment_offset | 1;
 +        { u32 start_delta = (u32)step.vx * start_step;
@@ -3245,8 +3245,8 @@ Isolate the start-point product before the end-point stores to expose the multip
 Patch from working source.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -237,2 +237,3 @@
          start_step = segment_offset | 1;
 +        { u32 start_delta = (u32)step.vy * start_step;
@@ -3278,8 +3278,8 @@ Isolate the start-point product before the end-point stores to expose the multip
 Patch from working source.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -237,2 +237,3 @@
          start_step = segment_offset | 1;
 +        { u32 start_delta = (u32)step.vz * start_step;
@@ -3309,8 +3309,8 @@ Test whether the segment step representation or a fixed origin shared by its two
 Patch from products-z.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -218,2 +218,3 @@
      VECTOR step;
 +    StgMove *motion = (StgMove *)rec;
@@ -3354,8 +3354,8 @@ Test whether the segment step representation or a fixed origin shared by its two
 Patch from sample-axis-origin.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -240,8 +240,14 @@
          s32 origin_x = motion->fix.x;
 +        {
@@ -3403,8 +3403,8 @@ At 0x5a0 the start-step computation uses v1 instead of v0. The full and tail pha
 Patch from working source.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -237,2 +237,5 @@
          start_step = segment_offset | 1;
 +        start_pos.vx = (s32)((u32)((StgMove *)rec)->fix.x + (u32)step.vx * start_step) >> 16;
@@ -3438,8 +3438,8 @@ Test whether the segment step representation or a fixed origin shared by its two
 Patch from working source.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -223,4 +223,3 @@
      s32 segment_offset;
 -    u8 end_step;
@@ -3493,8 +3493,8 @@ Test whether the segment step representation or a fixed origin shared by its two
 Patch from working source.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -217,3 +217,3 @@
  void Shl_append_beam_segments(StgRec *rec) {
 -    VECTOR step;
@@ -3548,8 +3548,8 @@ Test whether the segment step representation or a fixed origin shared by its two
 Patch from working source.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -223,4 +223,3 @@
      s32 segment_offset;
 -    u8 end_step;
@@ -3605,8 +3605,8 @@ Test whether the segment step representation or a fixed origin shared by its two
 Patch from working source.
 
 ```diff
---- src/ovl/shl_0d/text.c
-+++ src/ovl/shl_0d/text.c
+--- src/ovl/shl_0d/segmented_beam.c
++++ src/ovl/shl_0d/segmented_beam.c
 @@ -217,3 +217,3 @@
  void Shl_append_beam_segments(StgRec *rec) {
 -    VECTOR step;

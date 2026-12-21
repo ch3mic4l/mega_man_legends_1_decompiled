@@ -137,7 +137,7 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 
 | file:line | function | text |
 |---|---|---|
-| src/ovl/shl_0d/text.c:189 | `func_800D8AB8` | `*(u16 *)((u8 *)rec + 0xAC)` |
+| src/ovl/shl_0d/segmented_beam.c:189 | `func_800D8AB8` | `*(u16 *)((u8 *)rec + 0xAC)` |
 
 ## st00
 

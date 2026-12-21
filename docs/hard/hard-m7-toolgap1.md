@@ -127,7 +127,7 @@ import configure
 TMP = pathlib.Path(os.environ.get("TMPDIR") or ".") / "tg"
 TMP.mkdir(parents=True, exist_ok=True)
 PY = ".venv/bin/python"
-F246_SRC = "src/ovl/shl_0d/text.c"
+F246_SRC = "src/ovl/shl_0d/segmented_beam.c"
 F107_SRC = "src/main/model_tables.c"
 OP = re.compile(r"^\s*([a-z][a-z0-9.]*)\b")
 MULDIV = ("mult", "multu", "div", "divu")

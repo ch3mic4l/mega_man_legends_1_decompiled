@@ -23,7 +23,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `shl_0d 0x800D92A8` | `Shl0d_beam_probe_vector` (was `D_800D92A8`) | data | `Shl_initialize_segmented_beam` stores the address of these six signed halfword bounds at record +0x78, the same field used by the nine `ShlNN_collision_bounds` objects (`src/ovl/shl_0d/text.c:76`). The beam-specific name also identifies the bounds that `Shl_probe_beam_path` passes directly to `func_80049C54` for each pair of segment endpoints (`src/ovl/shl_0d/text.c:304`). |
+| `shl_0d 0x800D92A8` | `Shl0d_beam_probe_vector` (was `D_800D92A8`) | data | `Shl_initialize_segmented_beam` stores the address of these six signed halfword bounds at record +0x78, the same field used by the nine `ShlNN_collision_bounds` objects (`src/ovl/shl_0d/segmented_beam.c:76`). The beam-specific name also identifies the bounds that `Shl_probe_beam_path` passes directly to `func_80049C54` for each pair of segment endpoints (`src/ovl/shl_0d/segmented_beam.c:304`). |
 
 ### m7-shllogoname1 r1
 
@@ -71,12 +71,12 @@ of at the top of the function. Code bytes unchanged.
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `Shl0dBeam.f02` | `length_scale` (was `f02`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:36); sites: `src/ovl/shl_0d/text.c` |
-| `Shl0dBeam.f03` | `step_factor` (was `f03`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:36); sites: `src/ovl/shl_0d/text.c` |
+| `Shl0dBeam.f02` | `length_scale` (was `f02`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:36); sites: `src/ovl/shl_0d/segmented_beam.c` |
+| `Shl0dBeam.f03` | `step_factor` (was `f03`) | field | `.team/m7-renameplan1fix1-r1-report.md` row SH (grp2:36); sites: `src/ovl/shl_0d/segmented_beam.c` |
 
 ### m7-frenb4 r1 (row hFX)
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0d/text.c` |
-| `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0d/text.c` |
+| `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0d/segmented_beam.c` |
+| `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/shl_0d/segmented_beam.c` |

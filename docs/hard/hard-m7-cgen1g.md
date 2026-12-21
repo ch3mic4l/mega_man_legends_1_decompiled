@@ -6,7 +6,7 @@ Lane 5, task m7-cgen1g r1, base `f4e28d193` (no master merge). Figures are `tool
 
 Result: 10 of the 11 census rows retried, 0 MATCHING gained. Four improved and stay FUNCTIONAL with their functests: main
 `func_80047354` 9548 -> 2210 (3948 after the r2 overlap fix), main `Effect_draw_radial_lines` 3785 -> 136, st05 `func_801188C0` 1500 -> 755, st09 `func_80114A18` 210 -> 65.
-Six unchanged. shl_0d `func_800D8D08` skipped: lane6 changes `src/ovl/shl_0d/text.c`. None of the eleven is MATCHING on master
+Six unchanged. shl_0d `func_800D8D08` skipped: lane6 changes `src/ovl/shl_0d/segmented_beam.c`. None of the eleven is MATCHING on master
 or on `farmhits decomp lane3 lane4 lane6`, and no family member of any of them is MATCHING (`tools/families.py --json`).
 
 ## Improved, still FUNCTIONAL
@@ -33,7 +33,7 @@ or on `farmhits decomp lane3 lane4 lane6`, and no family member of any of them i
 
 | Unit | Function | Why |
 | --- | --- | --- |
-| shl_0d/text | `func_800D8D08` | lane6 changes `src/ovl/shl_0d/text.c` (`git diff --name-only master...lane6`) |
+| shl_0d/segmented_beam | `func_800D8D08` | lane6 changes `src/ovl/shl_0d/segmented_beam.c` (`git diff --name-only master...lane6`) |
 
 ## r2: overlap-safe child position (review P2)
 

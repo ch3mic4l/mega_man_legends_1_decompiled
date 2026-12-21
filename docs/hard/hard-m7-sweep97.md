@@ -10,7 +10,7 @@ assignment order of `lo`/`hi`, `hi` as `s32` with an explicit mask (768 B), `hi`
 score 0, but only through `if (hi) { ... } else { ... }` around the initialisation, which reads `hi` uninitialised (UB) to shift the register numbering, so it is not MATCHING and no FUNCTIONAL
 is needed. The function stays assembly.
 
-### func_800D8D08 (`src/ovl/shl_0d/text.c`, 776 B)
+### func_800D8D08 (`src/ovl/shl_0d/segmented_beam.c`, 776 B)
 Frame (0x68), the `ShlBlk` view of `fBC..fC4`, the 8-byte-stride zero stores and the two `func_8003430C` calls all match, but 72 lines differ (score 2555, 792 B vs 776 B). The original keeps a masked copy
 `a1 = (u8)i` in the loop preheader and in the loop-back delay slot and takes the `<< 3` from it, while the loop counter `s2` runs unmasked; mine masks mid-body into `s0` and shifts the unmasked counter.
 Tried: `u8 i` (fixed a 0x70 frame from `u32 i` + `u8 idx`), `s32 i` with inline `(u8)i` (worse, 84 lines), a `u8 j = i` copy (CSE-merged, identical output), `s32 sc[3]` array in place of scalars (fixed

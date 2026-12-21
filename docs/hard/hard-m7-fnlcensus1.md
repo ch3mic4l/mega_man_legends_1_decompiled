@@ -177,7 +177,7 @@ Claim snapshot: 2026-11-30, read-only `servbot ls`, task briefs, and `docs/claim
 | F087 | `main/collide_moji_hud:Moji_cmd_call_selected` | 4 | 112 | [hard-m7-fnlmain9.md:10](hard-m7-fnlmain9.md#L10) | Ruling hold: P5/M11 incompatible callee; fresh compatible source and semantic validation required; No overlapping live claim found |
 | F205 | `st13/text_80104F90:Stg_enemy_hit_step` | 4 | 384 | [hard-m7-fnlstage11.md:18](hard-m7-fnlstage11.md#L18) | Ruling hold: P5/RB3/M11; No overlapping live claim found |
 | F160 | `st06/text_80117290:St06_step_damage_and_death_fx` | 4 | 760 | [hard-m7-fnlstage6.md:24](hard-m7-fnlstage6.md#L24) | Fresh compatible source and semantic validation required; No overlapping live claim found |
-| F246 | `shl_0d/text:Shl_append_beam_segments` | 4 | 776 | [hard-m7-fnlstage11.md:20](hard-m7-fnlstage11.md#L20) | Fresh compatible source and semantic validation required; No overlapping live claim found |
+| F246 | `shl_0d/segmented_beam:Shl_append_beam_segments` | 4 | 776 | [hard-m7-fnlstage11.md:20](hard-m7-fnlstage11.md#L20) | Fresh compatible source and semantic validation required; No overlapping live claim found |
 | F148 | `st05/text_8011A194:Stg_landing_sequence_step` | 4 | 792 | [hard-m7-fnlstage6.md:31](hard-m7-fnlstage6.md#L31) | Fresh compatible source and semantic validation required; No overlapping live claim found |
 | F210 | `st14/text_8010CB98:St14_step_walk_and_turn` | 4 | 1076 | [hard-m7-fnlstage11.md:19](hard-m7-fnlstage11.md#L19) | Fresh compatible source and semantic validation required; No overlapping live claim found |
 
@@ -457,7 +457,7 @@ The alias audit added F124/F168/F221 via their historical func_ addresses (stage
 | F243 | `st1e/text_80102AFC:Stg_scroll_sprite_list` | 512 | R | 62 | [hard-m7-fnlstage11.md:51](hard-m7-fnlstage11.md#L51) |
 | F244 | `shl_05/landing_shot:Shl05_initialize_shot` | 616 | R; N | 0 | [hard-m7-fnlstage11.md:12](hard-m7-fnlstage11.md#L12) |
 | F245 | `shl_09/attached_effect:Shl09_update_attachment_matrix` | 732 | R; N | 0 | [hard-m7-fnlstage11.md:13](hard-m7-fnlstage11.md#L13) |
-| F246 | `shl_0d/text:Shl_append_beam_segments` | 776 | S; N | 4 | [hard-m7-fnlstage11.md:20](hard-m7-fnlstage11.md#L20) |
+| F246 | `shl_0d/segmented_beam:Shl_append_beam_segments` | 776 | S; N | 4 | [hard-m7-fnlstage11.md:20](hard-m7-fnlstage11.md#L20) |
 | F247 | `support/support_screen:Support_draw_weapon_list` | 2920 | S | 574 | [hard-m7-fnlstage11.md:69](hard-m7-fnlstage11.md#L69) |
 | F248 | `support/support_screen:Support_draw_weapon_gauge` | 892 | S | 187 | [hard-m7-fnlstage11.md:68](hard-m7-fnlstage11.md#L68) |
 

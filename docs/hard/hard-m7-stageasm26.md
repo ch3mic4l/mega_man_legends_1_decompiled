@@ -5,12 +5,12 @@ Lines off and size compare the device-free C candidate with the PS1 assembly via
 | Function | Unit | Lines off / built vs expected bytes | Result |
 |---|---|---|---|
 | `func_80108040` | st0d/`text_80104C9C` | 35, 1040 / 1064 | Time-boxed attempt; remains `INCLUDE_ASM`. A typed scene-argument/entry view and unsigned angle addition improved the prior 39-line form. The 30-minute farm permutation `ujq0e6z1` found no usable match: its lower-scoring candidate relied on an uninitialized pointer, a parked constant and a changed angle type. The scratch C has not been validated by an equivalence test and is not landed. |
-| `func_800D8D08` | shl_0d/text | 78, 804 / 776 | FUNCTIONAL with test; defined field and byte stores replace illegal cross-subobject accesses. Scratch permutations `ujtnuiqr` and `uk0kd6s0` found closer forms using invalid stores, rejected. |
+| `func_800D8D08` | shl_0d/segmented_beam | 78, 804 / 776 | FUNCTIONAL with test; defined field and byte stores replace illegal cross-subobject accesses. Scratch permutations `ujtnuiqr` and `uk0kd6s0` found closer forms using invalid stores, rejected. |
 | `func_80101DF8` | st15/text | 6, 144 / 136 | FUNCTIONAL with test; split cross-field stores and removed parked constant. Farm `uliu3cl0`'s closer result changes call order and parks a constant; rejected. |
 | `func_8010641C` | st03/text_801048E0 | 39, 276 / 236 | FUNCTIONAL with test; defined position copies and wrapping turn. |
 | `func_80113DB8` | st03/text_80111524 | 31, 196 / 236 | FUNCTIONAL with test; actual data symbols and ordered resets. |
 | `func_801003A0` | st15/text | 20, 264 / 256 | FUNCTIONAL with test; removed parked constant and cross-field word alias. |
-| `func_800D8988` | shl_0d/text | 19, 212 / 228 | FUNCTIONAL with test; direct record field access. |
+| `func_800D8988` | shl_0d/segmented_beam | 19, 212 / 228 | FUNCTIONAL with test; direct record field access. |
 | `func_800D935C` | shl_05/landing_shot | 38, 220 / 244 | FUNCTIONAL with test; removed self-stores and defined wrapping. |
 | `func_8010B6D0` | st03/text_8010B444 | 23, 292 / 268 | FUNCTIONAL with test; field stores and call order. |
 | `func_801019EC` | st12/text_801018E8 | 53, 312 / 284 | FUNCTIONAL with test; typed matrices, real table extents. |

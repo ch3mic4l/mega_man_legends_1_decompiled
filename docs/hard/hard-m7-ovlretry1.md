@@ -361,7 +361,7 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `src/ovl/shl_05/landing_shot.c` | 0 | 0 | 0 | 0 | 2 | 1 | 0 | 0 | 0 |
 | `src/ovl/shl_09/attached_effect.c` | 1 | 2 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
-| `src/ovl/shl_0d/text.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| `src/ovl/shl_0d/segmented_beam.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | `src/ovl/st00/text_801010C4.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
 | `src/ovl/st00/text_80102C9C.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | `src/ovl/st00/text_80106B10.c` | 20 | 1 | 0 | 2 | 3 | 4 | 8 | 0 | 0 |
@@ -611,7 +611,7 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 
 - `src/ovl/shl_05/landing_shot.c`: 94:11 st, 133:11 m-u, 466:10 st
 - `src/ovl/shl_09/attached_effect.c`: 68:10 st, 167:10 st, 225:27 r-s, 234:26 r-s, 236:24 r-u, 237:10 st
-- `src/ovl/shl_0d/text.c`: 59:10 st
+- `src/ovl/shl_0d/segmented_beam.c`: 59:10 st
 - `src/ovl/st00/text_801010C4.c`: 1039:29 r-u, 1199:22 st, 1201:22 st, 1207:22 st, 1209:22 st
 - `src/ovl/st00/text_80102C9C.c`: 732:18 st
 - `src/ovl/st00/text_80106B10.c`: 351:64 r-s, 355:50 r-u, 359:33 c-s, 367:46 r-u, 600:58 c-s, 807:37 st, 822:41 st, 824:41 st, 1648:27 r-u, 1649:41 r-u, 1652:27 r-u, 1653:41 r-u, 1673:39 r-u, 1673:77 r-u, 1893:58 r-u, 1896:58 r-u, 1906:107 r-u, 1906:172 r-u, 1910:56 m-s, 1911:56 m-s, 1919:107 r-u, 1919:172 r-u, 1923:56 m-s, 1924:56 m-s, 1929:52 m-u, 1930:52 m-u, 1982:58 r-u, 1985:58 r-u, 1995:107 r-u, 1995:172 r-u, 1999:56 m-s, 2000:56 m-s, 2008:107 r-u, 2008:172 r-u, 2012:56 m-s, 2013:56 m-s, 2018:52 m-u, 2019:52 m-u

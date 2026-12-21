@@ -6,7 +6,7 @@ Base `778b008706220ce5237a7bf43237431e4124bff8`. All eight rows remain FUNCTIONA
 
 | Function | Original bytes | Linked baseline | Sweep at hand-pass close | Remaining gap |
 | --- | ---: | --- | --- | --- |
-| `shl_0d:func_800D8D08` | 776 | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 4 differing lines, size 768 vs 776 bytes (score 210)` | Both sweep seeds pending. | The current 4-line form is still closest. The remaining changes are two HI/LO hazard nops and the register chosen for the step OR. The earlier hoisted read across a call and constant branches were refused (D7 and the dead-code ruling). See [codegen3](hard-m7-codegen3.md#L19). |
+| `shl_0d:func_800D8D08` | 776 | `diff: func_800D8D08 (shl_0d/segmented_beam) (nonmatching): 4 differing lines, size 768 vs 776 bytes (score 210)` | Both sweep seeds pending. | The current 4-line form is still closest. The remaining changes are two HI/LO hazard nops and the register chosen for the step OR. The earlier hoisted read across a call and constant branches were refused (D7 and the dead-code ruling). See [codegen3](hard-m7-codegen3.md#L19). |
 | `st0a:func_8010B444` | 260 | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 6 differing lines (score 30)` | Sweep jobs `p33d5otw` and `p37v1yii` both finished with score `none`. Neither work directory held an improved output. | The target uses s0 as the record base for six tail accesses, while the current C uses a0. The vector copies and named resets added differences. See [codegen3](hard-m7-codegen3.md#L14). |
 | `st1a:func_8011C080` | 480 | `diff: func_8011C080 (st1a/text_80117BCC) (nonmatching): 36 differing lines (score 445)` | Sweep jobs `p781nc1m` and `p78kh520` running. | Selecting a default bank and clearing the state with a named byte pair improved this tree from 36 to 29 lines. Codegen3 had a 23-line bank-selection form. The 17-line form parked a constant, which the 2026-11-01 ruling refused. See [codegen3](hard-m7-codegen3.md#L15). |
 | `st1a:func_80121968` | 684 | `diff: func_80121968 (st1a/text_8011C870) (nonmatching): 45 differing lines, size 680 vs 684 bytes (score 2325)` | Both sweep seeds pending. | Grouping signed halfword products in the alternate-kind arm improved this tree from 45 to 39 lines while preserving the logical right shift. Solsw28 previously measured 34 lines. The 2026-10-26 early-address ruling and D7 leave the fabricated +0x88 matrix prefix out. See [solsw28](hard-m7-solsw28.md#L27) and [codegen3](hard-m7-codegen3.md#L20). |
@@ -23,15 +23,15 @@ Sweep evidence comes from `/home/chris/MML1-swfix/.team/permsweep1-results.tsv`.
 
 | Change | Linked result |
 | --- | --- |
-| copy clears | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 37 differing lines, size 836 vs 776 bytes (score 2520)` |
-| tail index at use | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 38 differing lines, size 836 vs 776 bytes (score 2525)` |
-| bitwise offsets | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 39 differing lines, size 836 vs 776 bytes (score 2540)` |
-| countbybits | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 46 differing lines, size 848 vs 776 bytes (score 3835)` |
-| narrow tail offset | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 37 differing lines, size 836 vs 776 bytes (score 2520)` |
-| local tail start | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 37 differing lines, size 836 vs 776 bytes (score 2520)` |
-| store clears together | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 34 differing lines, size 824 vs 776 bytes (score 2500)` |
-| declared width and color | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 53 differing lines, size 824 vs 776 bytes (score 3280)` |
-| bounded beam byte view | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 54 differing lines, size 844 vs 776 bytes (score 3505)` |
+| copy clears | `diff: func_800D8D08 (shl_0d/segmented_beam) (nonmatching): 37 differing lines, size 836 vs 776 bytes (score 2520)` |
+| tail index at use | `diff: func_800D8D08 (shl_0d/segmented_beam) (nonmatching): 38 differing lines, size 836 vs 776 bytes (score 2525)` |
+| bitwise offsets | `diff: func_800D8D08 (shl_0d/segmented_beam) (nonmatching): 39 differing lines, size 836 vs 776 bytes (score 2540)` |
+| countbybits | `diff: func_800D8D08 (shl_0d/segmented_beam) (nonmatching): 46 differing lines, size 848 vs 776 bytes (score 3835)` |
+| narrow tail offset | `diff: func_800D8D08 (shl_0d/segmented_beam) (nonmatching): 37 differing lines, size 836 vs 776 bytes (score 2520)` |
+| local tail start | `diff: func_800D8D08 (shl_0d/segmented_beam) (nonmatching): 37 differing lines, size 836 vs 776 bytes (score 2520)` |
+| store clears together | `diff: func_800D8D08 (shl_0d/segmented_beam) (nonmatching): 34 differing lines, size 824 vs 776 bytes (score 2500)` |
+| declared width and color | `diff: func_800D8D08 (shl_0d/segmented_beam) (nonmatching): 53 differing lines, size 824 vs 776 bytes (score 3280)` |
+| bounded beam byte view | `diff: func_800D8D08 (shl_0d/segmented_beam) (nonmatching): 54 differing lines, size 844 vs 776 bytes (score 3505)` |
 
 ### st0a `func_8010B444`
 
@@ -110,8 +110,8 @@ Both completed st02 seeds scored 1940 in the sweep. Job `p4erubpn` wraps the fir
 | `st06:func_80103438` | Same timer form, with one common state advance for the two successful case-4 paths | `diff: func_80103438 (st06/text_80103438) (nonmatching): 73 differing lines, size 732 vs 728 bytes (score 2540)` |
 | `st1a:func_8011C080` | Guard a zero filtered sum or exhausted selection before reading the result table | `diff: func_8011C080 (st1a/text_80117BCC) (nonmatching): 71 differing lines, size 512 vs 480 bytes (score 2280)` |
 | `st1a:func_8011C080` | Same guards, with separate indices for filtering and selection | `diff: func_8011C080 (st1a/text_80117BCC) (nonmatching): 69 differing lines, size 512 vs 480 bytes (score 2115)` |
-| `shl_0d:func_800D8D08` | Add the in-segment offsets to the aligned segment base, using the declared width and color fields | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 53 differing lines, size 824 vs 776 bytes (score 3280)` |
-| `shl_0d:func_800D8D08` | Use signed step products before folding into the unsigned position word | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 53 differing lines, size 824 vs 776 bytes (score 3280)` |
+| `shl_0d:func_800D8D08` | Add the in-segment offsets to the aligned segment base, using the declared width and color fields | `diff: func_800D8D08 (shl_0d/segmented_beam) (nonmatching): 53 differing lines, size 824 vs 776 bytes (score 3280)` |
+| `shl_0d:func_800D8D08` | Use signed step products before folding into the unsigned position word | `diff: func_800D8D08 (shl_0d/segmented_beam) (nonmatching): 53 differing lines, size 824 vs 776 bytes (score 3280)` |
 | `st1a:func_80121968` | Name the +0xBC and +0xC8 clear lanes and the +0xAC halfword store in the grouped alternate-velocity form | `diff: func_80121968 (st1a/text_8011C870) (nonmatching): 39 differing lines, size 680 vs 684 bytes (score 2035)` |
 | `st1a:func_80121968` | Join both motion copies after the kind-specific setup | `diff: func_80121968 (st1a/text_8011C870) (nonmatching): 119 differing lines, size 636 vs 684 bytes (score 12392)` |
 | `st00:func_80112568` | Read the tile with the named split halfword-pair read in the bounded queue form | `diff: func_80112568 (st00/text_80111718) (nonmatching): 48 differing lines, size 360 vs 372 bytes (score 3434)` |
@@ -142,8 +142,8 @@ Six sweep seeds failed before submitting to the farm. The two seeds each for `sh
 | `st0a:func_8010B444` | Use that typed position to derive the fixed-point coordinates | `diff: func_8010B444 (st0a/text_80108794) (nonmatching): 79 differing lines, size 416 vs 260 bytes (score 5284)` |
 | `st1a:func_80121968` | Signed velocity products in the original C order with named lane stores | `diff: func_80121968 (st1a/text_8011C870) (nonmatching): 45 differing lines, size 680 vs 684 bytes (score 2325)` |
 | `st1a:func_80121968` | Also place the independent fixed-point z store before y | `diff: func_80121968 (st1a/text_8011C870) (nonmatching): 50 differing lines, size 680 vs 684 bytes (score 2485)` |
-| `shl_0d:func_800D8D08` | Read the declared width and color fields and clear both words with one byte copy | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 50 differing lines, size 812 vs 776 bytes (score 3540)` |
-| `shl_0d:func_800D8D08` | Scope the start and end step declarations to each segment arm | `diff: func_800D8D08 (shl_0d/text) (nonmatching): 50 differing lines, size 812 vs 776 bytes (score 3540)` |
+| `shl_0d:func_800D8D08` | Read the declared width and color fields and clear both words with one byte copy | `diff: func_800D8D08 (shl_0d/segmented_beam) (nonmatching): 50 differing lines, size 812 vs 776 bytes (score 3540)` |
+| `shl_0d:func_800D8D08` | Scope the start and end step declarations to each segment arm | `diff: func_800D8D08 (shl_0d/segmented_beam) (nonmatching): 50 differing lines, size 812 vs 776 bytes (score 3540)` |
 | `st02:func_8010348C` | Keep the guest cursor local across each track's backstep and advance | `diff: func_8010348C (st02/text) (nonmatching): 47 differing lines, size 320 vs 360 bytes (score 3315)` |
 | `st02:func_8010348C` | Express the backstep as an unsigned distance subtracted from the cursor | `diff: func_8010348C (st02/text) (nonmatching): 47 differing lines, size 320 vs 360 bytes (score 3315)` |
 | `st06:func_80103438` | Read and write the timer through named byte lanes | `diff: func_80103438 (st06/text_80103438) (nonmatching): 56 differing lines, size 732 vs 728 bytes (score 1770)` |
