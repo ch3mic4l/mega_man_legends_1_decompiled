@@ -215,7 +215,10 @@ def submit(days, apply, automatic=False):
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
 
-    rev = git("rev-parse", "mml1-1.0" if automatic else "HEAD")
+    if automatic:
+        sys.path.insert(0, str(root / "tools"))   # here, not at the top: the worker runs this source alone (python3 -c)
+        from branches import integration_branch
+    rev = git("rev-parse", integration_branch() if automatic else "HEAD")
     source = git("show", rev + ":tools/mjs/runprune.py")
     if source != Path(__file__).read_text().strip():
         raise ValueError("use the committed runprune client")

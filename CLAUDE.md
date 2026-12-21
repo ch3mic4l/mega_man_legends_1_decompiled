@@ -8,9 +8,9 @@ and every swarm worker reads it on each turn): details live in the docs it names
 1. **Never commit game data.** No disc images, extracted files, generated asm, assets, RAM dumps or save
    states. No Sony SDK files, leaked material, or code/configs from `ChrisNonyminus/mml1` (it has no
    license; use it for facts only). See `docs/legal.md`. The hooks enforce this; never use `--no-verify`.
-2. **Pushing.** `origin` is GitHub. Since the 1.0 cutover (2026-12-06, `docs/cutover.md`) the integration branch is `mml1-1.0`
-   (tracks `origin/mml1-1.0`); `master` holds only the docs (README, LICENSE). The orchestrator pushes `mml1-1.0` itself,
-   without asking, after each merged gate (reviewed, `make check` green; user 2026-10-02, 2026-12-05); with `config/local/orch.local.yaml`
+2. **Pushing.** `origin` is GitHub. The integration branch is `mml1-2.0` (since 1.0.1, 2026-12-21); `mml1-1.0` is frozen
+   (outside pull requests only; merges go 1.0 -> 2.0); `master` holds only the docs. The orchestrator pushes `mml1-2.0`
+   itself, without asking, after each merged gate (reviewed, `make check` green; user 2026-10-02, 2026-12-20); with `config/local/orch.local.yaml`
    `automerge: {push: true}` the automerge service pushes the gates it merges, the orchestrator pushes hand merges (user 2026-12-08). Coders,
    reviewers and swarm workers never push. Nobody force-pushes.
 3. From M3 on, **`make check` must be green at each commit's revision before it merges** (byte-identical rebuild); a commit of documents only (none a path `covered()` in `tools/reportaudit.py` accepts; RETRO-Q1, user 2026-12-04) is exempt, the next code commit and the tip are not. Per commit that is the code-only commit gate (`tools/mjs/gate.py --kind commit`: make check's code parts), or the full `make check` for a commit touching a packer input; the full `make check` runs at every tip and final gate (GATECODE-Q1 (b), user 2026-12-09).
@@ -77,7 +77,7 @@ submodules · `redux/` PCSX-Redux Lua scripts · `tests/` · gitignored: `disks/
 - Subject prefixes: `[main] [logo] [st05] [shl] [sup] [sym] [tools] [docs]`; a family across several overlays `[stage]`.
 
 ## Sessions
-- Start: `/pickup` (reads `HANDOFF.md`), then `make verify` and `make check`. The orchestrator, on `mml1-1.0` only, then runs, on a clean tree,
+- Start: `/pickup` (reads `HANDOFF.md`), then `make verify` and `make check`. The orchestrator, on `mml1-2.0` only, then runs, on a clean tree,
   `make progress-record` and commits the new `docs/progress.csv` row (`[docs] progress: <date>`; user 2026-10-21). Lanes never record.
 - Parallel sessions: one git worktree per claimed unit; claims in `docs/claims.md`.
 - End: update `HANDOFF.md` (done / state / next 3 actions / questions), first archiving the previous one as
@@ -89,7 +89,7 @@ Detail: **`docs/team.md`** ("Current setup" first). **mml-orchestrator** talks t
 and delegates. **One shared queue** (user 2026-11-26): a task names the coder type it needs (Opus, Codex Sol, Neon), not a lane, and any free
 coder of that type takes it; a "lane" only names a worktree and branch, and a task is bound to one only for a technical reason its brief
 states (unmerged commits there, or files only that worktree has). Coders: **mml-coder** (`~/MML1-farmhits`, branch `farmhits`), **mml-coder2** (`~/MML1-decomp`, `decomp`),
-**mml-coder3** (`~/MML1-lane3`, `lane3`), **mml-coder4** (`~/MML1-lane4`, `lane4`: Claude Opus 5.5 while Neon's daily allowance is used up, agy Gemini 4 Neon
+**mml-coder3** (`~/MML1-lane3`, `lane3`), **mml-coder4** (`~/MML1-lane4`, `lane4`: Claude Opus 5.6 while Neon's daily allowance is used up, agy Gemini 4 Neon
 otherwise; only the orchestrator switches it, between tasks: `.team/orch/lane4-switch.sh opus|neon`), **mml-coder5** (`~/MML1-swfix`, `swfix`, tab "MML Lane 5")
 and **mml-coder6** (`~/MML1-lane6`, `lane6`, tab "MML Lane 6" with **mml-reviewer6**). Reviewers **mml-reviewer** to **mml-reviewer6** review every diff,
 always from another provider than the code (Neon never reviews), never editing or committing. The farm is retired (user 2026-12-01): committed long suites (`make pc-test`, `make pc-san-test`) run in MJS (`docs/mjs.md`), no local fallback. At the end of a session the orchestrator writes `HANDOFF.md`, then runs

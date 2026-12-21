@@ -145,16 +145,22 @@ profiles:
       servbot_model: gpt-6.2-sol-high   # Servbot's model name only; the pane runs medium
     opus_medium:
       agent: claude
-      model: claude-opus-5-5
+      model: claude-opus-5-6          # user 2026-12-21: all Opus agents on 5.6
       effort: medium
       autocompact: 120000
       servbot_model: opus
-    opus_review_medium:
+    opus55_medium:                    # mml-coder3 under agy only: agy offers no Opus 5.6 yet (`agy models`, 2026-12-21)
       agent: claude
       model: claude-opus-5-5
       effort: medium
       autocompact: 120000
-      servbot_model: opus-5.5-high      # Servbot's model name only; the pane runs medium
+      servbot_model: claude-opus-5-5
+    opus_review_medium:
+      agent: claude
+      model: claude-opus-5-6          # user 2026-12-21: all Opus agents on 5.6
+      effort: medium
+      autocompact: 120000
+      servbot_model: claude-opus-5-6
       extra_flags: ["--disallowedTools=Artifact,Workflow,Agent,ScheduleWakeup,SendFeedback,AskUserQuestion,ListAgents,ReadNotifications,ReportFindings"]  # m7-tokstartu1 (11-27): reviewers never use these; cuts the tool list per request
     # The per-pane picks below are the defaults; the overlay holds today's (with the dated reasons).
     coders:
