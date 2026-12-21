@@ -9,7 +9,7 @@
   kind: "baseline"
   tool: "extentlint"
   rule: "LINT"
-  file: "src/ovl/shl_05/text.c"
+  file: "src/ovl/shl_05/landing_shot.c"
   function: "Shl05_fill_impact_effect"
   text: "line +10: `*(Bytes8 *)((u8 *)dst + 0x38) = *(Bytes8 *)((u8 *)src + 0x14);` offsets a byte view of a record (`(u8 *)NAME + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "5dbd9e06d441406c8842d3e175b58d6a0c40e37e7c3fe8e31afa66ff1cd7b5b9"

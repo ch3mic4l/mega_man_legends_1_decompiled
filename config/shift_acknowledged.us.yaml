@@ -62,7 +62,7 @@ units:
   shl_04:
     src/ovl/shl_04/follow_effect.c.o: {abs-sym.data: 2}
   shl_05:
-    src/ovl/shl_05/text.c.o: {abs-sym.bss: 8, abs-sym.data: 6}
+    src/ovl/shl_05/landing_shot.c.o: {abs-sym.bss: 8, abs-sym.data: 6}
   shl_06:
     src/ovl/shl_06/text.c.o: {abs-sym.bss: 2}
   shl_07:

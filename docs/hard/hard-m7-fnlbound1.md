@@ -120,7 +120,7 @@ index remains within those 31 records; it does not certify an arbitrary injected
 
 | Byte | Reader | Index use |
 |---|---|---|
-| +0x51E | `Shl05_initialize_shot`, `shl_05/text.c:109-111` | signed index into eight `D_80089C6C` rows; scale used on all three velocity axes |
+| +0x51E | `Shl05_initialize_shot`, `shl_05/landing_shot.c:109-111` | signed index into eight `D_80089C6C` rows; scale used on all three velocity axes |
 | +0x51E | `Weapon_get_slot_range`, `camera.c:78` | slot 5: signed level selects halfword 2 of eight-byte rows in `Weapon_slot_stat_tables[5]`; Shl05 calls this helper too |
 | +0x53C | `Shl09_update_attachment_matrix`, `shl_09/text.c:345` | signed index into eight attachment offset, scale and radius rows |
 | +0x53C | `Shl09_register_forward_span`, `shl_09/text.c:417` | signed index into `Shl09_forward_radii`; also calls hit-value helper with slot 9 |

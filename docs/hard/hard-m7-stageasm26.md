@@ -11,7 +11,7 @@ Lines off and size compare the device-free C candidate with the PS1 assembly via
 | `func_80113DB8` | st03/text_80111524 | 31, 196 / 236 | FUNCTIONAL with test; actual data symbols and ordered resets. |
 | `func_801003A0` | st15/text | 20, 264 / 256 | FUNCTIONAL with test; removed parked constant and cross-field word alias. |
 | `func_800D8988` | shl_0d/text | 19, 212 / 228 | FUNCTIONAL with test; direct record field access. |
-| `func_800D935C` | shl_05/text | 38, 220 / 244 | FUNCTIONAL with test; removed self-stores and defined wrapping. |
+| `func_800D935C` | shl_05/landing_shot | 38, 220 / 244 | FUNCTIONAL with test; removed self-stores and defined wrapping. |
 | `func_8010B6D0` | st03/text_8010B444 | 23, 292 / 268 | FUNCTIONAL with test; field stores and call order. |
 | `func_801019EC` | st12/text_801018E8 | 53, 312 / 284 | FUNCTIONAL with test; typed matrices, real table extents. |
 | `func_800D8D14` | shl_0b/text | 12, 328 / 336 | FUNCTIONAL with test; removed scheduling device and defined timer wrap. |
@@ -30,6 +30,6 @@ Lines off and size compare the device-free C candidate with the PS1 assembly via
 | `func_801134F4` | st03/text_80111524 | 84, 600 / 500 | FUNCTIONAL with test; raw PS1 table address and defined packed output. |
 | `func_800D8854` | shl_06/text | 56, 544 / 536 | FUNCTIONAL with test; removed pad and sequenced RNG before rereading the record. |
 | `func_80108EC0` | st03/text_801048E0 | 41, 532 / 552 | MATCHING (stagerule1 F18; was FUNCTIONAL with test); real wait-table address and direct fields. |
-| `func_800D8928` | shl_05/text | 191, 848 / 616 | FUNCTIONAL with test; defined temporary views, real table address and wrapping. |
+| `func_800D8928` | shl_05/landing_shot | 191, 848 / 616 | FUNCTIONAL with test; defined temporary views, real table address and wrapping. |
 | `func_8010AFC0` | st03/text_8010A5D0 | 65, 828 / 780 | FUNCTIONAL with test; removed frame pad, defined position copies and turn. |
 | `func_800D8854` | shl_02/aimed_shot | 100, 1204 / 1016 | FUNCTIONAL with test; defined matrix and position copies, wrapped products and stores. |

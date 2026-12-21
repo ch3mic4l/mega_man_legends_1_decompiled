@@ -359,7 +359,7 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 
 | File | read-u | read-s | cmp-u | cmp-s | store | rmw-u | rmw-s | macro-r | macro-st |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `src/ovl/shl_05/text.c` | 0 | 0 | 0 | 0 | 2 | 1 | 0 | 0 | 0 |
+| `src/ovl/shl_05/landing_shot.c` | 0 | 0 | 0 | 0 | 2 | 1 | 0 | 0 | 0 |
 | `src/ovl/shl_09/text.c` | 1 | 2 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
 | `src/ovl/shl_0d/text.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | `src/ovl/st00/text_801010C4.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
@@ -609,7 +609,7 @@ A-st:STG_SET_BYTE_PAIR 4, A-st:STG_SET_BYTE_QUAD 41, c-s 166, m-s 21, m-u 81, r-
 above has the same figures).
 No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index reads of the main table.
 
-- `src/ovl/shl_05/text.c`: 94:11 st, 133:11 m-u, 466:10 st
+- `src/ovl/shl_05/landing_shot.c`: 94:11 st, 133:11 m-u, 466:10 st
 - `src/ovl/shl_09/text.c`: 68:10 st, 167:10 st, 225:27 r-s, 234:26 r-s, 236:24 r-u, 237:10 st
 - `src/ovl/shl_0d/text.c`: 59:10 st
 - `src/ovl/st00/text_801010C4.c`: 1039:29 r-u, 1199:22 st, 1201:22 st, 1207:22 st, 1209:22 st

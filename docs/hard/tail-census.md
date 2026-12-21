@@ -172,7 +172,7 @@ Trace all writers to the point of consumption. An observed in-range sample is in
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
 | F220 | `st1a/text_80103CB8` | `Stg_transition_step` | 532 | 0 | LIVE | [Deferred free requires a live slot zero](hard-m7-fnlstage11.md#L11) [P5/RB3]. Synthetic non-null examples cannot prove the invariant. |
-| F244 | `shl_05/text` | `Shl05_initialize_shot` | 616 | 0 | LIVE | [Signed +0x51E indexes eight rows](hard-m7-fnlbound2.md#L9) [P5]. [Plain named-field and pointer trials](hard-m7-fabletest1.md#L110) lost the repeated loads. |
+| F244 | `shl_05/landing_shot` | `Shl05_initialize_shot` | 616 | 0 | LIVE | [Signed +0x51E indexes eight rows](hard-m7-fnlbound2.md#L9) [P5]. [Plain named-field and pointer trials](hard-m7-fabletest1.md#L110) lost the repeated loads. |
 | F245 | `shl_09/text` | `Shl09_update_attachment_matrix` | 732 | 0 | LIVE | [Signed +0x53C has the same 0..7 obligation](hard-m7-fnlbound2.md#L10). [Registered scalar read](hard-m7-fabletest1.md#L112) only addresses code generation. |
 
 ## By-value spark endpoints (ARG)

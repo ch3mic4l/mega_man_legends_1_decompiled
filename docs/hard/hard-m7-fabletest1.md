@@ -86,12 +86,12 @@ Trial revisions are unreferenced commits made only for a job (never merged; thei
 | T5 `261204-230440-e8eee4` | trial `f5a1cfb03a` | typed pointer local `s8 *level`, set to `&((PL_WORK *)D_800B51B0)->f4F4.f51E` after the three copies of `velocity` and read as `*level` (kept FUNCTIONAL) | no match: 31 differing lines, 596 vs 616 B |
 
 `tools/fakematch.py --check --range 6ccaf1a605` exits 1 in T1 and T2 with 39 findings (73 baseline findings skipped). The two
-outputs are the same apart from the scratch path, and no line names `shl_05/text.c`, `Shl05_initialize_shot` or `plwork.h`; T1
+outputs are the same apart from the scratch path, and no line names `shl_05/landing_shot.c`, `Shl05_initialize_shot` or `plwork.h`; T1
 has no header change and T2 has it. The whole-tree check without a range (`make hygiene`) reports none of them. So the 39 are
 inherited, not demoted ([P19]).
 
 One finding was mine. At aff5948268 the FUNCTIONAL comment named the marker word in prose, and `tools/fakematch.py --check` takes
-any comment with that word for a marker in the wrong form (`src/ovl/shl_05/text.c:76`; the range check had 40 findings and
+any comment with that word for a marker in the wrong form (`src/ovl/shl_05/landing_shot.c:76`; the range check had 40 findings and
 `make hygiene` failed on this one, MJS 261204-230438-c298cb). 8f62b80eec rewords the comment and changes no code token. At
 8f62b80eec `make hygiene` passes, with `fakematch --check: 0 finding(s), 71 baseline finding(s) skipped` (MJS
 261204-233722-dde4b4). In that job the range run of the same tool died of a segmentation fault in the lint process after 385
@@ -127,7 +127,7 @@ reworded in 8f62b80eec). Each commit was checked on its own afterwards: `make ch
 
 1. Move the body out of `#ifdef NON_MATCHING` with the marker `/* FAKEMATCH(ps1-split, edited body): ... */`, and keep the functest
    and its row in `src/pc/functest/main.c` ([P4]). T2 is this state and is lint-clean.
-2. Lower the shift census list for `src/ovl/shl_05/text.c.o` in `config/shift_acknowledged.us.yaml` (`abs-sym.bss` 8 to 6,
+2. Lower the shift census list for `src/ovl/shl_05/landing_shot.c.o` in `config/shift_acknowledged.us.yaml` (`abs-sym.bss` 8 to 6,
    `abs-sym.data` 6 to 0: the notes `make check` printed in T1 and T2; `tools/absrefs.py --update`).
 3. The twin `Shl09_update_attachment_matrix` (byte +0x53C) is held on the same ruling; one proof task or one ruling covers both.
 

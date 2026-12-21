@@ -20,8 +20,8 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 
 | function | unit | rule | outcome | note |
 |---|---|---|---|---|
-| `func_800D8928` | shl_05/text | D2 | c | plain form 8 B short (the flags byte is loaded and stored back after the call); farm permuter best score 180, no hit |
-| `func_800D935C` | shl_05/text | D2 | c | plain form 24 B short, 38 differing lines (score 1605: the original loads the position halfwords early and stores them back between the shifts of f1C..f24); farm permuter best 605; the other eight of the family have identical asm; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
+| `func_800D8928` | shl_05/landing_shot | D2 | c | plain form 8 B short (the flags byte is loaded and stored back after the call); farm permuter best score 180, no hit |
+| `func_800D935C` | shl_05/landing_shot | D2 | c | plain form 24 B short, 38 differing lines (score 1605: the original loads the position halfwords early and stores them back between the shifts of f1C..f24); farm permuter best 605; the other eight of the family have identical asm; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_80110070` | st00/text_8010A9C8 | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_80122764` | st05/text_8011A194 | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore2: STG_REWRITE_HALF, ruling 2026-11-08) |
 | `func_8011DEA8` | st06/text_80117290 | D2 | c | family of func_800D935C (identical asm): same plain-form figures; the permuter run of the family's first member applies; later MATCHING (m7-selfstore1: STG_REWRITE_HALF, ruling 2026-11-08) |
@@ -69,8 +69,8 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `func_80120348` | st05/text_8011A194 | D8 | a | the halfword at +2 of a word field as a typed index `((s16 *)&r->f1C)[1]` (the byte pointer + a cast), matches |
 | `func_80120434` | st05/text_8011A194 | D8 | a | the halfword at +2 of a word field as a typed index `((s16 *)&r->f1C)[1]` (the byte pointer + a cast), matches |
 | `func_80114F48` | st06/text_801142A8 | D8 | c | the argument `&f2C8.f08` matched but is a 4-byte object where the callee touches 8 bytes (extentlint); the byte-offset form is D8, so FUNCTIONAL |
-| `func_800D8D60` | shl_05/text | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
-| `func_800D8FEC` | shl_05/text | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
+| `func_800D8D60` | shl_05/landing_shot | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
+| `func_800D8FEC` | shl_05/landing_shot | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
 | `func_800D8A6C` | shl_06/text | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
 | `func_800D8E44` | shl_06/text | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
 | `func_80112D10` | st0b/text_8010A110 | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started; **MATCH in m7-stagesingle2 r4** (typed `StgPosUV` view at +0x90, frame slot shared with sibling func_80113120, user ruling 2026-11-01) |

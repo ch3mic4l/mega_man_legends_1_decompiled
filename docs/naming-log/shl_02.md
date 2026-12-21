@@ -9,7 +9,7 @@ overlay's symbols file (the family convention of `Stg_near_actor_init`; shl_02 `
 
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
-| `func_800D935C` | `shl_05/text.c` | kept | none | `Stg_integrate_clamped_velocity` |
+| `func_800D935C` | `shl_05/landing_shot.c` | kept | none | `Stg_integrate_clamped_velocity` |
 | `func_80110070` | `st00/text_8010A9C8.c` | kept | none | `Stg_integrate_clamped_velocity` |
 | `func_80122764` | `st05/text_8011A194.c` | kept | none | `Stg_integrate_clamped_velocity` |
 | `func_8011DEA8` | `st06/text_80117290.c` | kept | none | `Stg_integrate_clamped_velocity` |

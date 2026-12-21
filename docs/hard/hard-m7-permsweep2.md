@@ -58,7 +58,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F123 | st00/text:Stg_entry_setup | 524 | M27/P5 |  |  |  | Excluded |
 | F220 | st1a/text_80103CB8:Stg_transition_step | 532 | P5/RB3 |  |  |  | Excluded |
 | F142 | st04/text:St04_step_player_message_scene | 548 | P5/M11/M34 |  |  |  | Excluded |
-| F244 | shl_05/text:Shl05_initialize_shot | 616 | D3/D4/P5 |  |  |  | Excluded |
+| F244 | shl_05/landing_shot:Shl05_initialize_shot | 616 | D3/D4/P5 |  |  |  | Excluded |
 | F214 | st17/text_8010C36C:St17_init_random_drift_motion | 668 | P13/P5; P-Q1 signed-copy coverage |  |  |  | Excluded |
 | F073 | main/collide_moji_hud:Map_probe_trigger_part | 696 | RB3/P5; fnlmain9 proposal |  |  |  | Excluded |
 | F122 | main/request_screen_fx:Player_step_request | 704 | P5 (bound-overrun) |  |  |  | Excluded |
