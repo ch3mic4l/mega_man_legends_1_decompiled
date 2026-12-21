@@ -18,7 +18,7 @@ device.
 
 | overlay | function | file | result | reason |
 |---|---|---|---|---|
-| st09 | `func_8010F8E8` | `text_8010A13C.c` | unchanged | store order, assignment inside a short-circuit, word clear, `rec + 0x348` address held (D7) |
+| st09 | `func_8010F8E8` | `ground_objects.c` | unchanged | store order, assignment inside a short-circuit, word clear, `rec + 0x348` address held (D7) |
 | st1a | `func_8010FB10` | `text_8010C530.c` | unchanged | same family as st09 `func_8010F8E8` |
 | sup | `func_801D9388` | `support/text.c` | unchanged | `selection` read ahead of the `D_801DC212` stores, no call between |
 | st02 | `func_8010469C` | `text_80103D8C.c` | unchanged | pointer and prim tag read ahead of the clut / tpage stores, no call between |

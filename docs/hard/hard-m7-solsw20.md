@@ -52,9 +52,9 @@ Baseline figures include relocation differences as reported by the tool. A basel
 | `src/main/game_8002C794.c` | `func_8002C794` | 64 differing lines, size 304 vs 312 bytes (score 2170) | Typed queue and packed-value forms already tried; register/alias scheduling remains. | `hard-m7-mainretry3.md` |
 | `src/main/game_8002C794.c` | `func_8002C8CC` | 47 differing lines, size 320 vs 324 bytes (score 1858) | Typed queue/cursor forms already tried; index and byte offset allocation remains. | `hard-m7-mainretry3.md` |
 | `src/main/game_8002C794.c` | `Shadow_draw_queued_quad` | 7 differing lines, size 984 vs 968 bytes (score 433) | Defined SVECTOR padding initialization is required; removing it reads uninitialized data. | `hard-m7-retry4a.md` |
-| `src/ovl/st09/text_80115014.c` | `func_80116104` | MATCH | D7 one-field +0xCC pointer across call; typed view has no second existing use. | `hard-m7-stagefam2.md` |
-| `src/ovl/st09/text_80115014.c` | `func_801161E0` | MATCH | D7 flags field only; repeated accesses to that field count once. | `hard-m7-stagefam2.md` |
-| `src/ovl/st09/text_80115014.c` | `func_8011661C` | MATCH | D7 heading field read twice still counts once under 11-02. | `hard-m7-retry2a.md` |
+| `src/ovl/st09/leapers.c` | `func_80116104` | MATCH | D7 one-field +0xCC pointer across call; typed view has no second existing use. | `hard-m7-stagefam2.md` |
+| `src/ovl/st09/leapers.c` | `func_801161E0` | MATCH | D7 flags field only; repeated accesses to that field count once. | `hard-m7-stagefam2.md` |
+| `src/ovl/st09/leapers.c` | `func_8011661C` | MATCH | D7 heading field read twice still counts once under 11-02. | `hard-m7-retry2a.md` |
 | `src/main/game_8003545C.c` | `func_80035508` | MATCH | Unused frame word with no single sibling covering it; zero is device-bearing. | `hard-m7-retry3a.md` |
 | `src/main/game_8003545C.c` | `func_80035724` | 17 differing lines, size 432 vs 452 bytes (score 1000) | Sibling frame already retried; arm-tail cross-jump persists. | `hard-m7-mainrule1.md` |
 | `src/ovl/st02/text_80103D8C.c` | `func_8010469C` | 7 differing lines (score 580) | Early OT/tag reads across stores remain D10; no opaque call, so 11-03 load ruling does not apply. | `hard-m7-retry10b.md` |

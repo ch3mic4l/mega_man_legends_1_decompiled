@@ -147,9 +147,9 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st08/walkers_and_painter.c` | 6 | decomp |
 | `st08/awards_and_trials.c` | 6 | decomp |
 | `st08/puff_and_tile_fx.c` | 1 | decomp |
-| `st09/text_8010A13C.c` | 5 | farmhits |
-| `st09/text_80111650.c` | 2 | lane3 |
-| `st09/text_80115014.c` | 1 | farmhits |
+| `st09/ground_objects.c` | 5 | farmhits |
+| `st09/slam_and_throwables.c` | 2 | lane3 |
+| `st09/leapers.c` | 1 | farmhits |
 | `st0a/text.c` | 2 | swfix |
 | `st0a/text_8010F1F0.c` | 9 | lane3, swfix |
 | `st0b/text_8010A110.c` | 12 | lane3, swfix |

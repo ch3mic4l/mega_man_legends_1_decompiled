@@ -122,11 +122,11 @@ Commit: none for this B3 row.
 
 branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st0b/text_80116A88.c`.
 
-### ID139: `func_80114A18` — `st09/text_80111650`
+### ID139: `func_80114A18` — `st09/slam_and_throwables`
 
 Ruling/condition: Four searches and all six statement orders exhausted. The new direct-member shape removes the wrong StgFx position view and raw player fixed-position extern; it does not repeat statement permutations.
 
-Fresh baseline: 3 differing lines, score 65; `diff: func_80114A18 (st09/text_80111650) (nonmatching): 3 differing lines (score 65)`.
+Fresh baseline: 3 differing lines, score 65; `diff: func_80114A18 (st09/slam_and_throwables) (nonmatching): 3 differing lines (score 65)`.
 
 One hypothesis: Use declared player/actor position members directly at both calls and declared pl->fix; reserve the effect pointer for the actual allocated effect, with no cached field address.
 
@@ -134,7 +134,7 @@ Result: **miss**, 61 differing lines, 812/836 B, score 1309, address-resolved. R
 
 Commit: none for this B3 row.
 
-branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st09/text_80111650.c`.
+branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st09/slam_and_throwables.c`.
 
 ### ID8: `func_8011085C` — `st00/text_8010A9C8`
 

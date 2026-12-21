@@ -42,15 +42,15 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F121 | main/game_800358F0:Actor_test_pool_room | 244 | fnlmain8 R1; P5/M6 |  |  |  | Excluded |
 | F158 | st06/flyers_and_routes:Stg_linked_slot_create | 276 | P13/M27 |  |  |  | Excluded |
 | F065 | main/game_80043F34:Stage_effect_pickup_test | 296 | P5 |  |  |  | Excluded |
-| F169 | st09/text_8010A13C:Stg_actor_init | 300 | M34/P5: private full-word overlay on halfword/byte fields ([F169](hard-m7-fnlstage7.md#L43)) |  |  |  | Excluded |
+| F169 | st09/ground_objects:Stg_actor_init | 300 | M34/P5: private full-word overlay on halfword/byte fields ([F169](hard-m7-fnlstage7.md#L43)) |  |  |  | Excluded |
 | F209 | st14/text_80108290:Stg_actor_init | 300 | M34 (computed word with literal zero) |  |  |  | Excluded |
 | F222 | st1a/text_8010C530:Stg_actor_init | 300 | M34 (computed word with literal zero) |  |  |  | Excluded |
 | F144 | st05/vertical_scene_actors:Stg_run_turn_countdown | 304 | M1; D2 (countdown ruling) |  |  |  | Excluded |
 | F114 | main/game_80031618:Pool_flush_pending_frees | 328 | fnlmain8 R1; M6/P5 |  |  |  | Excluded |
-| F165 | st09/text_80103E80:St09_init_ground_offset_actor | 356 | P5/M34 |  |  |  | Excluded |
+| F165 | st09/ground_attacker:St09_init_ground_offset_actor | 356 | P5/M34 |  |  |  | Excluded |
 | F236 | st1d/text:Stg_entry_setup | 360 | RB3/M27/P5 |  |  |  | Excluded |
 | F182 | st0b/text_8010A110:Stg_aim_state_start | 372 | M37 R2; 2026-11-29 retention ruling |  |  |  | Excluded |
-| F170 | st09/text_8010A13C:Stg_enemy_hit_step | 384 | BASE NON_MATCHING, 4 linked lines ([nearretry3](hard-m7-nearretry3.md#L7)); retain shared prototype and complete target vector |  |  |  | Deferred at orchestrator closeout |
+| F170 | st09/ground_objects:Stg_enemy_hit_step | 384 | BASE NON_MATCHING, 4 linked lines ([nearretry3](hard-m7-nearretry3.md#L7)); retain shared prototype and complete target vector |  |  |  | Deferred at orchestrator closeout |
 | F239 | st1d/text_8010A570:Stg_init_object_with_children | 404 | RB3/D7 |  |  |  | Excluded |
 | F132 | st00/text_80111718:Stg_breakable_tip_over | 432 | D1 (rotation-only MATRIX); P5 |  |  |  | Excluded |
 | F155 | st05/timed_trial:St05_step_message_35 | 432 | P5/M6 |  |  |  | Excluded |
@@ -64,7 +64,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F122 | main/game_80063BA8:Player_step_request | 704 | P5 (bound-overrun) |  |  |  | Excluded |
 | F245 | shl_09/text:Shl09_update_attachment_matrix | 732 | D3/D4/P5 |  |  |  | Excluded |
 | F057 | main/game_80037534:Camera_build_orbit_matrix | 880 | fnlmain8 R1; M6/P5 |  |  |  | Excluded |
-| F166 | st09/text_801059D4:Stg_init_actor_with_children | 968 | RB3/P5; packed-copy ruling |  |  |  | Excluded |
+| F166 | st09/kind_actors:Stg_init_actor_with_children | 968 | RB3/P5; packed-copy ruling |  |  |  | Excluded |
 | F192 | st0e/text_80109094:Stg_init_entry_object | 1084 | P5/D1/P13/M31 |  |  |  | Excluded |
 | F200 | st13/text_80104F90:Stg_init_entry_object | 1084 | dualentry2 file reservation |  |  |  | Excluded |
 | F207 | st14/text_801011D4:Stg_init_entry_object | 1084 | P5/D1/P13/M31 |  |  |  | Excluded |
@@ -75,10 +75,10 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F141 | st03/text_8010CD68:Stg_face_near_obj_step | 192 | dualentry2 file reservation |  |  |  | Excluded |
 | F026 | main/game_800203A8:Map_draw_queued_tiles | 380 | fnlmain9 narrow then widen tile | 1 | j2921 | 6335 | 25 min; no zero |
 | F238 | st1d/text:St1d_step_burst_then_fade | 520 | P5/RB3 |  |  |  | Excluded |
-| F167 | st09/text_801059D4:Stg_slot_hit_reaction | 576 | RB3/P5/M11 |  |  |  | Excluded |
+| F167 | st09/kind_actors:Stg_slot_hit_reaction | 576 | RB3/P5/M11 |  |  |  | Excluded |
 | F128 | st00/text_8010A9C8:Stg_jump_toward_player_step | 836 | position-owner-order | 1 | j2921 | 30 | 25 min; no zero |
-| F171 | st09/text_80111650:Stg_jump_toward_player_step | 836 | position-owner-order | 1 | j2921 | 30 | 25 min; no zero |
-| F168 | st09/text_8010A13C:Stg_interactive_object_state | 1080 | fp5fam1 file reservation |  |  |  | Excluded |
+| F171 | st09/slam_and_throwables:Stg_jump_toward_player_step | 836 | position-owner-order | 1 | j2921 | 30 | 25 min; no zero |
+| F168 | st09/ground_objects:Stg_interactive_object_state | 1080 | fp5fam1 file reservation |  |  |  | Excluded |
 | F012 | main/game_80017618:Memory_range_zero | 20 | FM8-R R4 |  |  |  | Excluded |
 | F138 | st02/text:Stg_init_sequence_actor_cd | 132 | P5/M11/M16 |  |  |  | Excluded |
 | F237 | st1d/text:St1d_step_damage_dispatch | 1304 | hard-m7-fnlstage11-variants.md ### byte-threshold-local (2 recorded lines) | 2 |  |  | Compiled, target verified, ready for MJS |
@@ -211,7 +211,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F240 | st1d/text_801108AC:Stg_watch_update | 1216 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F093 | main/game_800485E4:Hud_step | 1128 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F129 | st00/text_80111718:Stg_watch_update | 1216 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
-| F172 | st09/text_801178B4:Stg_watch_update | 1216 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F172 | st09/tile_triggers_and_shootables:Stg_watch_update | 1216 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F027 | main/game_800203A8:Map_draw_tiles | 1700 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F110 | main/game_8002D004:Pool_reset_actor_pools | 680 | hard-m7-fnlmain7-variants.md ### offset-advance (84 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F033 | main/game_800203A8:Scene_draw_step | 852 | hard-m7-fnlmain6-variants.md ### scene-projection-source (102 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
@@ -238,7 +238,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F090 | main/game_800485E4:Moji_cmd_E9_number_entry | 1828 | hard-m7-fnlmain6-variants.md ### number-initial-flags (151 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F039 | main/game_800203A8:Model_draw_entry_mode1 | 2072 | hard-m7-fnlmain9-variants.md ### base-register-gte-loads (151 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F112 | main/game_8002D004:func_8002EE90 | 1304 | hard-m7-fnlmain7-variants.md ### shared (113 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F174 | st09/text_801178B4:Stg_spawn_pass_class21 | 924 | P5/M6 |  |  |  | Excluded |
+| F174 | st09/tile_triggers_and_shootables:Stg_spawn_pass_class21 | 924 | P5/M6 |  |  |  | Excluded |
 | F040 | main/game_800203A8:Model_draw_entry_mode2 | 2412 | hard-m7-fnlmain11-variants.md ### origin-halfword-span-and-wrapping-vertex-add (161 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F018 | main/game_80017618:Load_screen_close_ring | 1624 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F032 | main/game_800203A8:Backdrop_draw_layers | 1320 | hard-m7-fnlmain11-variants.md ### modular-camera-travel (165 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |

@@ -1,7 +1,7 @@
 # m7-retry9b: FUNCTIONAL retries, retry9a / lockmask1 leftovers and four stage files (r1)
 
 Base `8b26240a0`. Pool: (1) what `docs/hard/hard-m7-retry9a.md` and `docs/hard/hard-m7-lockmask1.md` left (mostly functions skipped
-there because their files were busy), (2) st06 `license_scene.c` / `leashed_scene_actors.c`, st09 `text_80111650.c`, st1d
+there because their files were busy), (2) st06 `license_scene.c` / `leashed_scene_actors.c`, st09 `slam_and_throwables.c`, st1d
 `text_80105FB0.c`. Excluded by the brief: the `docs/hard/hard-m7-retry2a.md` list, st16 `func_80100A7C`, `Stg_entry_setup`,
 `func_8012114C`, `func_8011C890`, `func_80109DF4`, `func_80121314`, `func_8011CA58`, `func_80109FBC` and the never-touch list.
 Only the 2026-11-01..03 forms were used. Every file was checked free (`git diff --name-only master...<branch> -- src` for

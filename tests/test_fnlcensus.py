@@ -71,7 +71,7 @@ def test_scan_rows_come_from_include_asm():
 
 
 def test_unit_key():
-    assert fnlcensus.unit_key("src/ovl/st09/text_801178B4.c") == "st09/text_801178B4"
+    assert fnlcensus.unit_key("src/ovl/st09/tile_triggers_and_shootables.c") == "st09/tile_triggers_and_shootables"
     assert fnlcensus.unit_key("src/main/game.c") == "main/game"
 
 

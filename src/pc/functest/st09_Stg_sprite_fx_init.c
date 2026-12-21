@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm; the two three-byte tables are made up. */
-/* Equivalence test of the FUNCTIONAL `Stg_sprite_fx_init` of the st09 overlay (src/ovl/st09/text_80116C14.c; the C symbol of the PC build is st09__Stg_sprite_fx_init): the set-up of a stage 9
+/* Equivalence test of the FUNCTIONAL `Stg_sprite_fx_init` of the st09 overlay (src/ovl/st09/sprite_fx.c; the C symbol of the PC build is st09__Stg_sprite_fx_init): the set-up of a stage 9
  * effect record by the kind in its byte +3. It calls nothing. The asm (Stg_sprite_fx_init.s of the matching build's split, 656 bytes), in its order, R the record (a0):
  *   - R[0] |= 2; R[3] > 4 (unsigned): nothing else;
  *   - kind 0: +0x14 = 0x3D48000E, +0x22 = 0x40, +0x23 = 0x20, the halfword +0x24 = 0x30, +8 = 1, +0x18 = 0x2E808080, +0xB = 3;

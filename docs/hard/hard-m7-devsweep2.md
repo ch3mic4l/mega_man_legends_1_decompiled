@@ -494,7 +494,7 @@ since m7-copies1 (03deb3d60), the 208 B copy with order `1,2,4,3,5,7,9,6,8`. Sti
 - func_80102B50 (`src/ovl/st0a/text.c`): `s16 i`
 - func_80103884 (`src/ovl/st19/text.c`): `s8 i`
 - func_80103AB0 (`src/ovl/st03/text.c`): `s16 i`
-- func_80105190 (`src/ovl/st09/text_80103E80.c`): `s16 i`
+- func_80105190 (`src/ovl/st09/ground_attacker.c`): `s16 i`
 - func_80105474 (`src/ovl/st19/text.c`): `s8 i`
 - func_80105918 (`src/ovl/st1a/text_80105278.c`): `s8 i`
 - func_8010593C (`src/ovl/st03/text_801048E0.c`): `s16 i`
@@ -502,16 +502,16 @@ since m7-copies1 (03deb3d60), the 208 B copy with order `1,2,4,3,5,7,9,6,8`. Sti
 - func_80105D10 (`src/ovl/st00/text_801053B8.c`): `s16 i`
 - func_80105F88 (`src/ovl/st1a/text_80105278.c`): `s8 i`
 - func_80106018 (`src/ovl/st1a/text_80105278.c`): `s8 i`
-- func_80106C44 (`src/ovl/st09/text_801059D4.c`): `s16 n`
+- func_80106C44 (`src/ovl/st09/kind_actors.c`): `s16 n`
 - func_80106CF4 (`src/ovl/st19/text.c`): `u8 row`
-- func_80106FCC (`src/ovl/st09/text_801059D4.c`): `s16 i`
+- func_80106FCC (`src/ovl/st09/kind_actors.c`): `s16 i`
 - func_801076F0 (`src/ovl/st04/text_801061D8.c`): `s16 i`
-- func_80107870 (`src/ovl/st09/text_801059D4.c`): `s16 i`
+- func_80107870 (`src/ovl/st09/kind_actors.c`): `s16 i`
 - func_80107AF0 (`src/ovl/st1d/text_80105FB0.c`): `s16 i`
 - func_80107CEC (`src/ovl/st05/roamers_and_spawns.c`): `s8 i`
 - func_80107FF4 (`src/ovl/st04/text_801061D8.c`): `s16 i`
 - func_8010802C (`src/ovl/st1d/text_80105FB0.c`): `s16 i`
-- func_801080B8 (`src/ovl/st09/text_801059D4.c`): `s16 i`
+- func_801080B8 (`src/ovl/st09/kind_actors.c`): `s16 i`
 - func_801085CC (`src/ovl/st05/roamers_and_spawns.c`): `s16 i`
 - func_8010866C (`src/ovl/st0a/text_801077D4.c`): `u8 i`
 - func_8010866C (`src/ovl/st0a/text_801077D4.c`): `u8 j`
@@ -531,7 +531,7 @@ since m7-copies1 (03deb3d60), the 208 B copy with order `1,2,4,3,5,7,9,6,8`. Sti
 - func_80108C48 (`src/ovl/st0d/text_80104C9C.c`): `u8 i`
 - func_80108C48 (`src/ovl/st0d/text_80104C9C.c`): `u8 j`
 - func_801090F0 (`src/ovl/st06/near_actors.c`): `s16 i`
-- func_80109BB8 (`src/ovl/st09/text_801059D4.c`): `s16 n`
+- func_80109BB8 (`src/ovl/st09/kind_actors.c`): `s16 n`
 - func_80109FE8 (`src/ovl/st0b/text_80101270.c`): `u8 i`
 - func_80109FE8 (`src/ovl/st0b/text_80101270.c`): `u8 j`
 - func_8010A110 (`src/ovl/st0b/text_8010A110.c`): `u8 i`
@@ -546,7 +546,7 @@ since m7-copies1 (03deb3d60), the 208 B copy with order `1,2,4,3,5,7,9,6,8`. Sti
 - func_8010DC1C (`src/ovl/st10/text_8010C1E8.c`): `u8 idx`
 - func_8010F274 (`src/ovl/st08/awards_and_trials.c`): `s16 i`
 - func_8010FCD0 (`src/ovl/st08/awards_and_trials.c`): `s16 i`
-- func_80111650 (`src/ovl/st09/text_80111650.c`): `s16 i`
+- func_80111650 (`src/ovl/st09/slam_and_throwables.c`): `s16 i`
 - func_80111B08 (`src/ovl/st08/puff_and_tile_fx.c`): `s16 i`
 - func_80112DCC (`src/ovl/st14/text_8010CB98.c`): `s8 i`
 - func_8011341C (`src/ovl/st13/text_80111B50.c`): `s16 i`

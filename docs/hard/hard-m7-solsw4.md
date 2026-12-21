@@ -53,10 +53,10 @@ history review and overlapping builds (st09 about 4 minutes; st06 about 8 minute
 | Unit | Function | Baseline lines / score; bytes | Result | Reason / prior record |
 |---|---|---|---|---|
 | `main/game_8002D004` | `func_8002DD1C` | 0 / 0; 76/76 B | untried | Refused two-local copy device (11-02); no new form. `hard-m7-retry11b.md` |
-| `st09/text_80115014` | `func_8011661C` | 0 / 0; 168/168 B | untried | Only one distinct heading field; two reads are still one field (11-02). `hard-m7-retry2a.md` |
-| `st09/text_80115014` | `func_80116104` | 0 / 0; 220/220 B | reverted | Match via a one-field +0xCC view (+0x108 is off the base): D7, review r1. `hard-m7-retry2a.md` |
+| `st09/leapers` | `func_8011661C` | 0 / 0; 168/168 B | untried | Only one distinct heading field; two reads are still one field (11-02). `hard-m7-retry2a.md` |
+| `st09/leapers` | `func_80116104` | 0 / 0; 220/220 B | reverted | Match via a one-field +0xCC view (+0x108 is off the base): D7, review r1. `hard-m7-retry2a.md` |
 | `st00/text_8010A9C8` | `func_80110070` | 0 / 0; 244/244 B | untried | Self-store/address device; independent-store ruling does not permit self-stores. `hard-m7-retry7b.md` |
-| `st09/text_80115014` | `func_801161E0` | 0 / 0; 268/268 B | untried | Only one distinct +0xCC-view field; repeated flag accesses do not satisfy D7. `hard-m7-retry2a.md` |
+| `st09/leapers` | `func_801161E0` | 0 / 0; 268/268 B | untried | Only one distinct +0xCC-view field; repeated flag accesses do not satisfy D7. `hard-m7-retry2a.md` |
 | `st05/vertical_scene_actors` | `func_80110214` | 0 / 0; 304/304 B | untried | Cancelling pointer increments; direct countdown form already logged. `hard-m7-retry4a.md` |
 | `st05/near_actors` | `func_8010CE38` | 0 / 0; 396/396 B | untried | One-field tail pointer across calls; typed pass would need a foreign callee change. `hard-m7-retry4a.md` |
 | `st06/cutscene_stage_step` | `func_80105D20` | 0 / 0; 2296/2296 B | reverted | Match via an unrelated frame donor (func_8011FC94) and an early global address held across func_80031824: review r1. `hard-m7-retry2a.md` |

@@ -98,9 +98,9 @@ or completed semantic reviews. Counts: lane4 20, lane3 20, swfix 21, lane6 23;
 | lane4, lane3, swfix, lane6 | `src/ovl/st06/charge_and_path_actors.c:398` | `func_80110AF0` |
 | lane4, lane3, swfix, lane6 | `src/ovl/st06/charge_and_path_actors.c:437` | `func_80110BA4` |
 | lane4, lane3, swfix, lane6 | `src/ovl/st06/path_movers_and_talkers.c:359` | `func_80111DF0` |
-| swfix | `src/ovl/st09/text_8010A13C.c:1044` | `func_8010BED8` |
-| swfix | `src/ovl/st09/text_8010A13C.c:1738` | `func_8010D3A4` |
-| lane4, lane3, lane6 | `src/ovl/st09/text_8010A13C.c:1745` | `func_8010D3A4` |
+| swfix | `src/ovl/st09/ground_objects.c:1044` | `func_8010BED8` |
+| swfix | `src/ovl/st09/ground_objects.c:1738` | `func_8010D3A4` |
+| lane4, lane3, lane6 | `src/ovl/st09/ground_objects.c:1745` | `func_8010D3A4` |
 | lane4, swfix | `src/ovl/st0d/text_80104C9C.c:3569` | `func_8010B08C` |
 | lane3, lane6 | `src/ovl/st0d/text_80104C9C.c:3576` | `func_8010B08C` |
 | lane4, lane3, swfix, lane6 | `src/ovl/st0e/text.c:396` | `func_80100B38` |
@@ -137,7 +137,7 @@ conservatively bounded by the tool, not claimed as exact runtime path counts.
 | --- | --- | --- | --- |
 | lane3 | `src/ovl/st0e/text_80109094.c:1242` | `func_8010B6D0` | `Sce_flag_test`, `func_8001A050`, `func_8001DA8C`; up to three in an arm |
 | lane3 | `src/ovl/st14/text_801011D4.c:1349` | `func_80103810` | Same three calls as the st0e sibling |
-| swfix | `src/ovl/st09/text_8010A13C.c:2504` | `func_8010E94C` | `func_800302E4`, `func_8010F8E8`; also a goto/label prevents proving a one-call bound |
+| swfix | `src/ovl/st09/ground_objects.c:2504` | `func_8010E94C` | `func_800302E4`, `func_8010F8E8`; also a goto/label prevents proving a one-call bound |
 | lane6 | `src/ovl/st03/text_8010A5D0.c:376` | `func_8010AA28` | `Sce_flag_test`, `func_8001DCD0`; switch conservatively counted |
 | lane6 | `src/ovl/st03/text_8010A5D0.c:436` | `func_8010AB8C` | `Sce_flag_test`, `func_8001DCD0`; switch conservatively counted |
 | lane6 | `src/ovl/st1a/text_8010C530.c:1364` | `func_8010EB74` | `func_800302E4`, `func_8010FB10` |
@@ -213,7 +213,7 @@ At the second lane's merge, regardless of merge order:
 
 1. Drop the duplicate `StgHalves308` typedef and its `PS1_LAYOUT` assertion
    (swfix header lines 653..662); retain the `StgArea308` declaration above.
-2. In swfix's `src/ovl/st09/text_8010A13C.c`, `func_8010A68C`, and
+2. In swfix's `src/ovl/st09/ground_objects.c`, `func_8010A68C`, and
    `src/ovl/st1d/text_80113238.c`, `func_80113788`, rename the local's declared
    type and cast from `StgHalves308` to `StgArea308`. Update the removed
    header's view documentation to describe the retained type if that prose

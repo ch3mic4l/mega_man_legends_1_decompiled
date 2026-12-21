@@ -1733,21 +1733,21 @@ Result (exit 1): `diff: Stg_route_check_entry (st06/flyers_and_routes): 3 differ
 
 Baseline (ordinary linked body):
 
-Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/slam_and_throwables --context 1`
 
-Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 3 differing lines (score 65)`
+Result (exit 1): `diff: Stg_jump_toward_player_step (st09/slam_and_throwables): 3 differing lines (score 65)`
 
 ### x-owner-reproduction
 
 Lines off / expected bytes: 1 / 836.
 
-Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/slam_and_throwables --context 1`
 
-Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 1 differing line (score 10)`
+Result (exit 1): `diff: Stg_jump_toward_player_step (st09/slam_and_throwables): 1 differing line (score 10)`
 
 ```diff
---- a/src/ovl/st09/text_80111650.c
-+++ b/src/ovl/st09/text_80111650.c
+--- a/src/ovl/st09/slam_and_throwables.c
++++ b/src/ovl/st09/slam_and_throwables.c
 @@ -1704,7 +1704,8 @@
 
  void Stg_jump_toward_player_step(StgRec *rec) {
@@ -1791,13 +1791,13 @@ Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 1 diff
 
 Lines off / expected bytes: 2 / 836.
 
-Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/slam_and_throwables --context 1`
 
-Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 2 differing lines (score 20)`
+Result (exit 1): `diff: Stg_jump_toward_player_step (st09/slam_and_throwables): 2 differing lines (score 20)`
 
 ```diff
---- a/src/ovl/st09/text_80111650.c
-+++ b/src/ovl/st09/text_80111650.c
+--- a/src/ovl/st09/slam_and_throwables.c
++++ b/src/ovl/st09/slam_and_throwables.c
 @@ -1704,7 +1704,8 @@
 
  void Stg_jump_toward_player_step(StgRec *rec) {
@@ -1843,13 +1843,13 @@ Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 2 diff
 
 Lines off / expected bytes: 2 / 836.
 
-Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/slam_and_throwables --context 1`
 
-Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 2 differing lines (score 20)`
+Result (exit 1): `diff: Stg_jump_toward_player_step (st09/slam_and_throwables): 2 differing lines (score 20)`
 
 ```diff
---- a/src/ovl/st09/text_80111650.c
-+++ b/src/ovl/st09/text_80111650.c
+--- a/src/ovl/st09/slam_and_throwables.c
++++ b/src/ovl/st09/slam_and_throwables.c
 @@ -1704,7 +1704,8 @@
 
  void Stg_jump_toward_player_step(StgRec *rec) {
@@ -1893,13 +1893,13 @@ Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 2 diff
 
 Lines off / expected bytes: 2 / 836.
 
-Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/slam_and_throwables --context 1`
 
-Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 2 differing lines (score 210)`
+Result (exit 1): `diff: Stg_jump_toward_player_step (st09/slam_and_throwables): 2 differing lines (score 210)`
 
 ```diff
---- a/src/ovl/st09/text_80111650.c
-+++ b/src/ovl/st09/text_80111650.c
+--- a/src/ovl/st09/slam_and_throwables.c
++++ b/src/ovl/st09/slam_and_throwables.c
 @@ -1704,9 +1704,10 @@
 
  void Stg_jump_toward_player_step(StgRec *rec) {
@@ -1946,13 +1946,13 @@ Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 2 diff
 
 Lines off / expected bytes: 1 / 836.
 
-Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/slam_and_throwables --context 1`
 
-Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 1 differing line (score 10)`
+Result (exit 1): `diff: Stg_jump_toward_player_step (st09/slam_and_throwables): 1 differing line (score 10)`
 
 ```diff
---- a/src/ovl/st09/text_80111650.c
-+++ b/src/ovl/st09/text_80111650.c
+--- a/src/ovl/st09/slam_and_throwables.c
++++ b/src/ovl/st09/slam_and_throwables.c
 @@ -1704,7 +1704,8 @@
 
  void Stg_jump_toward_player_step(StgRec *rec) {
@@ -1996,13 +1996,13 @@ Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 1 diff
 
 Lines off / expected bytes: 47 / 836.
 
-Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/slam_and_throwables --context 1`
 
-Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 47 differing lines, size 884 vs 836 bytes (score 2235)`
+Result (exit 1): `diff: Stg_jump_toward_player_step (st09/slam_and_throwables): 47 differing lines, size 884 vs 836 bytes (score 2235)`
 
 ```diff
---- a/src/ovl/st09/text_80111650.c
-+++ b/src/ovl/st09/text_80111650.c
+--- a/src/ovl/st09/slam_and_throwables.c
++++ b/src/ovl/st09/slam_and_throwables.c
 @@ -1704,7 +1704,8 @@
 
  void Stg_jump_toward_player_step(StgRec *rec) {
@@ -2048,13 +2048,13 @@ Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 47 dif
 
 Lines off / expected bytes: 43 / 836.
 
-Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/slam_and_throwables --context 1`
 
-Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 43 differing lines, size 840 vs 836 bytes (score 731)`
+Result (exit 1): `diff: Stg_jump_toward_player_step (st09/slam_and_throwables): 43 differing lines, size 840 vs 836 bytes (score 731)`
 
 ```diff
---- a/src/ovl/st09/text_80111650.c
-+++ b/src/ovl/st09/text_80111650.c
+--- a/src/ovl/st09/slam_and_throwables.c
++++ b/src/ovl/st09/slam_and_throwables.c
 @@ -1704,7 +1704,8 @@
 
  void Stg_jump_toward_player_step(StgRec *rec) {
@@ -2098,13 +2098,13 @@ Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 43 dif
 
 Lines off / expected bytes: 43 / 836.
 
-Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/slam_and_throwables --context 1`
 
-Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 43 differing lines, size 840 vs 836 bytes (score 731)`
+Result (exit 1): `diff: Stg_jump_toward_player_step (st09/slam_and_throwables): 43 differing lines, size 840 vs 836 bytes (score 731)`
 
 ```diff
---- a/src/ovl/st09/text_80111650.c
-+++ b/src/ovl/st09/text_80111650.c
+--- a/src/ovl/st09/slam_and_throwables.c
++++ b/src/ovl/st09/slam_and_throwables.c
 @@ -1704,7 +1704,8 @@
 
  void Stg_jump_toward_player_step(StgRec *rec) {
@@ -2148,13 +2148,13 @@ Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 43 dif
 
 Lines off / expected bytes: 43 / 836.
 
-Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/slam_and_throwables --context 1`
 
-Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 43 differing lines, size 840 vs 836 bytes (score 726)`
+Result (exit 1): `diff: Stg_jump_toward_player_step (st09/slam_and_throwables): 43 differing lines, size 840 vs 836 bytes (score 726)`
 
 ```diff
---- a/src/ovl/st09/text_80111650.c
-+++ b/src/ovl/st09/text_80111650.c
+--- a/src/ovl/st09/slam_and_throwables.c
++++ b/src/ovl/st09/slam_and_throwables.c
 @@ -1704,7 +1704,8 @@
 
  void Stg_jump_toward_player_step(StgRec *rec) {
@@ -2198,13 +2198,13 @@ Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 43 dif
 
 Lines off / expected bytes: 35 / 836.
 
-Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/slam_and_throwables --context 1`
 
-Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 35 differing lines (score 196)`
+Result (exit 1): `diff: Stg_jump_toward_player_step (st09/slam_and_throwables): 35 differing lines (score 196)`
 
 ```diff
---- a/src/ovl/st09/text_80111650.c
-+++ b/src/ovl/st09/text_80111650.c
+--- a/src/ovl/st09/slam_and_throwables.c
++++ b/src/ovl/st09/slam_and_throwables.c
 @@ -1704,30 +1704,33 @@
 
  void Stg_jump_toward_player_step(StgRec *rec) {
@@ -2252,13 +2252,13 @@ Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 35 dif
 
 Lines off / expected bytes: 42 / 836.
 
-Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/text_80111650 --context 1`
+Command: `.venv/bin/python tools/diff.py Stg_jump_toward_player_step --unit st09/slam_and_throwables --context 1`
 
-Result (exit 1): `diff: Stg_jump_toward_player_step (st09/text_80111650): 42 differing lines, size 840 vs 836 bytes (score 521)`
+Result (exit 1): `diff: Stg_jump_toward_player_step (st09/slam_and_throwables): 42 differing lines, size 840 vs 836 bytes (score 521)`
 
 ```diff
---- a/src/ovl/st09/text_80111650.c
-+++ b/src/ovl/st09/text_80111650.c
+--- a/src/ovl/st09/slam_and_throwables.c
++++ b/src/ovl/st09/slam_and_throwables.c
 @@ -1704,7 +1704,8 @@
 
  void Stg_jump_toward_player_step(StgRec *rec) {

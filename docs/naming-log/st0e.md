@@ -146,9 +146,9 @@ other 102: an earlier log entry kept the address name for a reason that still ho
   told; m7-stgsingle23 r1 later found its only caller, `Stg_woods_boss_step` (four calls), which identifies it.
 - m7-stgapply1 r1 now stands at **99 renames, 32,956 B** (st00 11 / 4,380 B, st01 0, st0e 6 / 1,372 B; the other stages unchanged).
 - **Claim-based deferrals corrected.** st0e 0x801077E8 (`St0e_step_object_save_prev_state`, `text_8010148C.c`) and st09 0x80117300
-  (`St09_wait_player_on_trigger_tile`, `text_80116C14.c`) were deferred as if lane6's m7-stgapply4 r1 and lane3's m7-stgapply3 r1 claimed
+  (`St09_wait_player_on_trigger_tile`, `sprite_fx.c`) were deferred as if lane6's m7-stgapply4 r1 and lane3's m7-stgapply3 r1 claimed
   those files. Their rows list addresses: m7-stgapply4 r1 claims st0e `text_8010148C.c` 80103CA8, 80106E54, 80106E78, 80106E9C, 80107450;
-  m7-stgapply3 r1 claims st09 `text_80116C14.c` 801170EC, 80117180. A row that lists addresses claims those functions (orchestrator
+  m7-stgapply3 r1 claims st09 `sprite_fx.c` 801170EC, 80117180. A row that lists addresses claims those functions (orchestrator
   2026-11-23 00:55), so neither row was claimed; both go to m7-stgapply7 for its other eligibility checks.
 
 ## m7-stgapply7 r1

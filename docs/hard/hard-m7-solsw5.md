@@ -33,13 +33,13 @@ Distances are initial `tools/diff.py FUNC --unit UNIT --nonmatching` results, no
 | `src/ovl/st0b/text_80101270.c` | `func_80104364` | 0 | unchanged; untried | `a945233aa` | 0 | D7: one sub-record pass across calls |
 | `src/ovl/st05/roamers_and_spawns.c` | `func_801090AC` | 0 | unchanged; untried | `a945233aa` | 0 | D7: one distinct sub-record field |
 | `src/ovl/st05/hoppers_and_offset_actors.c` | `func_8010B438` | 0 | unchanged; untried | `a945233aa` | 0 | D7: one distinct sub-record field |
-| `src/ovl/st09/text_80111650.c` | `func_80113878` | 0 | unchanged; untried | `a945233aa` | 0 | D2: position self-stores remain refused |
+| `src/ovl/st09/slam_and_throwables.c` | `func_80113878` | 0 | unchanged; untried | `a945233aa` | 0 | D2: position self-stores remain refused |
 | `src/ovl/st06/leashed_scene_actors.c` | `func_80114988` | 0 | unchanged; miss | `a945233aa` | 2 | D5: whole-gap sibling coverage not proved |
 | `src/ovl/st19/text_80112D00.c` | `func_80113048` | 1 | unchanged; untried | `a945233aa` | 0 | D7: one sub-record pass across calls |
 | `src/ovl/st19/text_80112D00.c` | `func_80113930` | 1 | unchanged; untried | `a945233aa` | 0 | D7: one sub-record pass across a call |
 | `src/ovl/st06/near_actors.c` | `func_8010C0F4` | 2 | unchanged; untried | `a945233aa` | 0 | Overlapping stores are outside independent-store ruling |
 | `src/ovl/st06/near_actors.c` | `func_80108F6C` | 3 | unchanged; untried | `a945233aa` | 0 | D7: one distinct sub-record field |
-| `src/ovl/st09/text_80111650.c` | `func_80114A18` | 3 | unchanged; untried | `a945233aa` | 0 | Real position views already tried; no oversized-view promotion |
+| `src/ovl/st09/slam_and_throwables.c` | `func_80114A18` | 3 | unchanged; untried | `a945233aa` | 0 | Real position views already tried; no oversized-view promotion |
 | `src/main/game_8003BE40.c` | `Actor_stage_reset` | 5 | unchanged; untried | `a945233aa` | 0 | D5: historical zero needs dead copy |
 | `src/main/game_8006259C.c` | `func_80062CF0` | 5 | unchanged; untried | `a945233aa` | 0 | Carry-load across unrelated store remains refused |
 | `src/main/game_8003BE40.c` | `func_8003EEC0` | 6 | unchanged; miss | `a945233aa` | 1 | 11-02 named const local: aim_mode probe did not match |

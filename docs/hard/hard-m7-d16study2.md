@@ -108,9 +108,9 @@ Files other branches change (`git diff --name-only master...<branch>`, src only)
 - `st08/near_actors.c`: lane4, 2 sites
 - `st08/walkers_and_painter.c`: lane4, 7 sites
 - `st08/awards_and_trials.c`: swfix, 26 sites
-- `st09/text_8010A13C.c`: lane6, 4 sites
-- `st09/text_80111650.c`: swfix, 1 sites
-- `st09/text_80115014.c`: farmhits, 2 sites
+- `st09/ground_objects.c`: lane6, 4 sites
+- `st09/slam_and_throwables.c`: swfix, 1 sites
+- `st09/leapers.c`: farmhits, 2 sites
 - `st0a/text_8010F1F0.c`: lane4, 3 sites
 - `st0b/text_8010A110.c`: swfix, 8 sites
 - `st10/text.c`: farmhits, 1 sites

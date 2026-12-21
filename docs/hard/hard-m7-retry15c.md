@@ -27,7 +27,7 @@ used. Every pool file was checked free before each commit.
 - Family 185, other copies:
   - Still FUNCTIONAL, not in this pool: st00 `func_801073A4` (`text_80106B10.c`) and st0e `func_80101D20` (`text_8010148C.c`).
     They should take the same early-return form.
-  - MATCHING, but using the identical-arms device (D12): st09 `func_8010A9D0` (`text_8010A13C.c`), st14 `func_80108B24`
+  - MATCHING, but using the identical-arms device (D12): st09 `func_8010A9D0` (`ground_objects.c`), st14 `func_80108B24`
     (`text_80108290.c`) and st1a `func_8010D468` (`text_8010C530.c`). Those files were busy; they could switch to the early-return form.
-- Family 491, other copies: the MATCHING st09 `func_8010F780` (`text_8010A13C.c`) and st1a `func_8010F9A8` (`text_8010C530.c`) use the same
+- Family 491, other copies: the MATCHING st09 `func_8010F780` (`ground_objects.c`) and st1a `func_8010F9A8` (`text_8010C530.c`) use the same
   identical-arms device as the st13 NON_MATCHING. This is for the device sweep.

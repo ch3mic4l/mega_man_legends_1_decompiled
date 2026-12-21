@@ -74,8 +74,8 @@ store of zero over a field and what follows it; see "Sites that look dishonest".
 | B | st08 | `func_80105C2C` | `near_actors.c` | 296 | 8 | MATCH | `Bytes8` copies, redundant cast on u32 field `f158` |
 | B | st08 | `Stg_init_inward_slide` | `near_actors.c` | 468 | 7 | 1 reloc | `Bytes8` copies, word store to child +0x44 |
 | B | st00 | `func_801078B8` | `text_80106B10.c` | 656 | 3 | 10 reloc | u16 casts at +0x6E/+0xB0/+0xB2, s8 at +0x107 |
-| C | st09 | `func_80107334` | `text_801059D4.c` | 968 | 4 | MATCH | 21 cast stores on untyped locals |
-| C | st09 | `func_80107D28` | `text_801059D4.c` | 300 | 1 | MATCH | 8 cast stores on untyped locals |
+| C | st09 | `func_80107334` | `kind_actors.c` | 968 | 4 | MATCH | 21 cast stores on untyped locals |
+| C | st09 | `func_80107D28` | `kind_actors.c` | 300 | 1 | MATCH | 8 cast stores on untyped locals |
 | C | st09 | `func_801035F4` | `text.c` | 496 | 5 | MATCH | 19 cast stores on untyped locals |
 | C | st00 | `func_80102410` | `text_801010C4.c` | 496 | 3 | MATCH | 21 cast stores on untyped locals |
 | C | st00 | `func_8010648C` | `text_801053B8.c` | 248 | 1 | MATCH | 14 cast stores on untyped locals |
@@ -84,7 +84,7 @@ store of zero over a field and what follows it; see "Sites that look dishonest".
 | C' | st0b | `func_801045F8` | `text_80101270.c` | 772 | 5 | MATCH | 3 s32 casts on `StgSub380` at +0xA4/+0xAC/+0xB4 kept so the table load is not scheduled above them |
 | D | st09 | `Stg_obj_init_links` | `text.c` | 328 | 6 | MATCH | pointer words over the u16 pairs at +0x368/+0x36C/+0x370 |
 | D | st1d | `Stg_obj_init_links` | `text.c` | 328 | 5 | 5 reloc | same pointer words; file changed on swfix |
-| E | st09 | `func_801088B0` | `text_801059D4.c` | 476 | 5 | misses by 6 lines (nonreloc 2) | scheduling of the `sw zero` stores at +0x35C/+0x360 |
+| E | st09 | `func_801088B0` | `kind_actors.c` | 476 | 5 | misses by 6 lines (nonreloc 2) | scheduling of the `sw zero` stores at +0x35C/+0x360 |
 | E | st03 | `func_8010E5C8` | `text_8010E198.c` | 256 | 0 | no pair site | single s16 store at 0x34C inside sub(8); the honest form misses by 18 lines |
 | E | st08 | `func_80107C70` | `walkers_and_painter.c` | 256 | 0 | no pair site | single s16 store at 0x34C inside sub(8); the honest form misses by 18 lines |
 

@@ -32,6 +32,6 @@ under the rulings up to "User 2026-11-10". Figures: `tools/diff.py FUNC --nonmat
 | st01 `Stg_entry_setup` | text | 340 | 9 lines | The `Stg_entry_setup` family: F354 early pointer, carry temp, and the memmap table constant, all refused (11-02, 11-03, 11-04). |
 | st00 `func_80107060` | text_80106B10 | 352 | 21 lines | +0x308 address taken in the prologue for one store (`sw` to +0x30C) after calls: D7. Family of 7 (st09, st0e, st13, st14, st1a, st1d), all FUNCTIONAL. |
 | st06 `func_80114988` | leashed_scene_actors | 352 | MATCH (device) | 0x10 unused frame bytes with no st06 sibling. |
-| st09 `func_80105870` | text_80103E80 | 356 | MATCH (device) | The word 0x1000 at +0x384 covers `pad384`, `f385`, `pad386` and `f387`, and the s16 at +0x38C lies in `pad388`. Both need new StgRec fields (stgrec.h is off limits for this task) and the four-field macro. The rest map onto the pair macros, `STG_SET_SCALEZ_COLOUR` and `StgWords35C`. Found work. |
+| st09 `func_80105870` | ground_attacker | 356 | MATCH (device) | The word 0x1000 at +0x384 covers `pad384`, `f385`, `pad386` and `f387`, and the s16 at +0x38C lies in `pad388`. Both need new StgRec fields (stgrec.h is off limits for this task) and the four-field macro. The rest map onto the pair macros, `STG_SET_SCALEZ_COLOUR` and `StgWords35C`. Found work. |
 | st0a `func_801056F0` | text_80103168 | 364 | 15 lines | One of the six countdowns kept FUNCTIONAL on 2026-11-07. |
 | st05 `func_8012B788` | trial_opening | 372 | 60 lines | 16 B frame gap with no sibling. |

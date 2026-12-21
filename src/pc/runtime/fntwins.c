@@ -28,7 +28,7 @@ void St11_spawn_clozer_entry_flag_records_void(StgRec *h) {
     (void)st11__Stg_spawn_clozer_entry_flag_records(h);
 }
 
-/* Stg_actor_update_fade of st09 (src/ovl/st09/text_8010A13C.c) and st0e (src/ovl/st0e/text_8010148C.c) takes u8 * (its MATCHING signature;
+/* Stg_actor_update_fade of st09 (src/ovl/st09/ground_objects.c) and st0e (src/ovl/st0e/text_8010148C.c) takes u8 * (its MATCHING signature;
  * its overlay's caller passes a cast record) and is also an entry of the StgFn tables D_8011E00C (st09) and D_80110308 (st0e), called as
  * void(StgRec *): each twin converts the object pointer and calls its overlay's prefixed entry point. */
 void st09_Stg_actor_update_fade_stg(StgRec *rec) {

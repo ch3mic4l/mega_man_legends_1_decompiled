@@ -16,7 +16,7 @@ macro; computed-pair macro, classes E and C-wide-computed; pair macros for class
 
 | Function | Unit | Size | Figures | Form tried, why |
 |---|---|---|---|---|
-| st09 `func_80105870` | text_80103E80 | 356 | MATCH (device) | Not changed. The s16 store at +0x38C lies in `pad388` and only this function's asm shows a halfword there (st19 `func_80107724` writes a word at +0x38C, main `func_8003354C` bytes on another base), so the brief's two-function evidence for a new field is not met and `include/ovl/stgrec.h` is not changed. +0x384/+0x386 would be bytes (15 `sb` / 13 `sb` + 6 `lb` sites, also `sh`/`lhu` in st04/st0b), but without +0x38C the function stays FUNCTIONAL, so they were not added either. |
+| st09 `func_80105870` | ground_attacker | 356 | MATCH (device) | Not changed. The s16 store at +0x38C lies in `pad388` and only this function's asm shows a halfword there (st19 `func_80107724` writes a word at +0x38C, main `func_8003354C` bytes on another base), so the brief's two-function evidence for a new field is not met and `include/ovl/stgrec.h` is not changed. +0x384/+0x386 would be bytes (15 `sb` / 13 `sb` + 6 `lb` sites, also `sh`/`lhu` in st04/st0b), but without +0x38C the function stays FUNCTIONAL, so they were not added either. |
 | st0a `func_8010B444` | text_80108794 | 260 | 7 lines | The two word clears take `STG_SET_BYTE_QUAD` (no change in the diff); the a0/s0 tail stays: the f1C/f20/f24 stores and their loads go through a0 where the original uses s0. Tried: `if (f03 != 0) { f08 = 2; return; }` (12 lines, 256 B), uncast `vx << 16` shifts (7), a `SVECTOR *` to f180[2] (7). The farm permuter found nothing earlier (families10, retry8b). Kept FUNCTIONAL with its functest. |
 | st10 `func_801080E8` | text_8010558C | 260 | 8 lines | Same asm as st0a `func_8010B444` (normalised compare: identical). With `STG_SET_BYTE_QUAD` for the two word clears its current C (an inline `Stg_copy_position` memcpy) is 8 lines off: the same a0/s0 tail. Kept FUNCTIONAL with its functest. |
 | st0a `func_80104030` | text_80103168 | 292 | 10 lines | With the pair macros (+0x44, +0x48, +0x64, +0x32C, +0x330, +0x364, state/f0B) and `STG_SET_HALF_PAIR_WORD` for the +0x368 address word, the `pos` copy to f35C..f362 (two lw/sw pairs in the original) stays four halfword stores: 10 differing lines. With the copy as two computed pairs from cast word reads of `pos` (refused 11-08, st0b `func_8011602C`): 15 lines, 276 B against 292. No honest typed word view of `pos` exists. Kept FUNCTIONAL with its functest. |
@@ -30,7 +30,7 @@ macro; computed-pair macro, classes E and C-wide-computed; pair macros for class
 ## Skipped (another branch changes the file or its functest)
 
 - st13 `func_8010EFD4` (+0x34A, `text_80104F90.c`): farmhits changes its functest `src/pc/functest/st13_func_8010EFD4.c`.
-- st05 `func_8010A9EC` (+0x34A, `roamers_and_spawns.c`, farmhits), st09 `func_8010F8E8` (`text_8010A13C.c`, farmhits), st08 `func_801055A4`
+- st05 `func_8010A9EC` (+0x34A, `roamers_and_spawns.c`, farmhits), st09 `func_8010F8E8` (`ground_objects.c`, farmhits), st08 `func_801055A4`
   (+0x34A/+0x34C, `near_actors.c`, decomp).
 - The `func_8010A670` family (pointer word at +0x44 over f44/f46, now the computed-pair macro): st04 `func_8010967C` (swfix), st05
   `func_8012916C` (lane3), st10 `func_8010D2AC` (farmhits), st19 `func_8010DDB4` (decomp). They follow st0d's verdict (r2: FUNCTIONAL, question open).

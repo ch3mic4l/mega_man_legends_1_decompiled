@@ -115,7 +115,7 @@ probe. Shared setup and history-screening time is excluded from active minutes.
 | st1d/text_8010A570 `Stg_actor_reaction_begin` | 0 / 0 / 180:180 | Untried; one-use reaction pointer across call; rejected rerouting of base accesses does not create a second honest use. | `hard-m7-solsw16`, review fixes |
 | st1d/text_8010A570 `func_8010E278` | 5 / 25 / 268:268 | Untried; only f382 is accessed through the saved +0x348 pointer. | `hard-m7-stagerule1` F298; prior `hard-m7-solsw32` |
 | st1d/text_8010A570 `func_8010D27C` | 9 / 45 / 424:424 | Untried; saved tail still has only the final +8 word store; the previous multi-field rerouting was rejected. | `hard-m7-solsw16`, review fixes; `hard-m7-singlerule1` |
-| st09/text_801059D4 `func_801088B0` | 6 / 130 / 476:476 | Untried; scalar-for-array D_80098844 and the table load carried across clears remain refused. | `hard-m7-stagerule1`; `hard-m7-solsw20/21` |
+| st09/kind_actors `func_801088B0` | 6 / 130 / 476:476 | Untried; scalar-for-array D_80098844 and the table load carried across clears remain refused. | `hard-m7-stagerule1`; `hard-m7-solsw20/21` |
 | st19/text `St19_fire_muzzle` | 25 / 148 / 540:540 | Fresh miss; consumed count/index reuse above. | `hard-m7-singlerule1`; prior `hard-m7-solsw15` |
 | main/game_8006259C `func_80062CF0` | 5 / 265 / 872:872 | Untried; exact form carries a row word across an unrelated clear; the early-load-before-call ruling does not cover it. | `hard-m7-lastasm1`; prior `hard-m7-solsw32` |
 | st08/near_actors `func_80105F1C` | 4 / 310 / 416:420 | Fresh miss; honest subobject lifetimes above. | `hard-m7-stagesingle1`; prior `hard-m7-solsw31/51` |

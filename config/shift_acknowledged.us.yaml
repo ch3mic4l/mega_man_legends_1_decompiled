@@ -130,9 +130,9 @@ units:
     src/ovl/st08/walkers_and_painter.c.o: {abs-sym.bss: 4}
   st09:
     asm/us/ovl/st09/data/data.data.s.o: {word.text: 2}
-    src/ovl/st09/text_801059D4.c.o: {abs-sym.bss: 2}
-    src/ovl/st09/text_8010A13C.c.o: {abs-sym.data: 2}
-    src/ovl/st09/text_801178B4.c.o: {abs-sym.bss: 8}
+    src/ovl/st09/ground_objects.c.o: {abs-sym.data: 2}
+    src/ovl/st09/kind_actors.c.o: {abs-sym.bss: 2}
+    src/ovl/st09/tile_triggers_and_shootables.c.o: {abs-sym.bss: 8}
   st0a:
     asm/us/ovl/st0a/data/data.data.s.o: {word.text: 1}
     src/ovl/st0a/text.c.o: {abs-sym.bss: 24}

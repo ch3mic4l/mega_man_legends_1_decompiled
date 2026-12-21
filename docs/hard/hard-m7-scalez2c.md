@@ -86,12 +86,12 @@ a word store inside an 8-byte sub-record.
 | st0d | `func_8010964C` | `st0d/text_80104C9C.c:2670` | skipped: farmhits changes `text_80104C9C.c` |
 | st0d | `func_80109834` | `st0d/text_80104C9C.c:2723` | skipped: farmhits changes `text_80104C9C.c` |
 | st0d | `func_80109944` | `st0d/text_80104C9C.c:2765` | skipped: farmhits changes `text_80104C9C.c` |
-| st09 | `func_80107334` | `st09/text_801059D4.c:875` | FUNCTIONAL: other device stores (f44/f46, f48/f4A, f64/f66, state/f0B); honest two-field form misses by 78 lines (984 vs 968 B) |
-| st09 | `func_80107D28` | `st09/text_801059D4.c:1129` | FUNCTIONAL: other device stores (state/f0B); honest two-field form misses by 7 lines (304 vs 300 B) |
-| st09 | `func_801088B0` | `st09/text_801059D4.c:1449` | FUNCTIONAL: honest form of the other split stores still 6 lines off |
-| st09 | `func_80105870` | `st09/text_80103E80.c:993` | skipped: decomp changes `text_80103E80.c` |
-| st09 | `Stg_actor_variant_init` | `st09/text_8010A13C.c:576` | skipped: decomp changes `text_8010A13C.c` |
-| st09 | `func_8010FD88` | `st09/text_8010A13C.c:3299` | skipped: decomp changes `text_8010A13C.c` |
+| st09 | `func_80107334` | `st09/kind_actors.c:875` | FUNCTIONAL: other device stores (f44/f46, f48/f4A, f64/f66, state/f0B); honest two-field form misses by 78 lines (984 vs 968 B) |
+| st09 | `func_80107D28` | `st09/kind_actors.c:1129` | FUNCTIONAL: other device stores (state/f0B); honest two-field form misses by 7 lines (304 vs 300 B) |
+| st09 | `func_801088B0` | `st09/kind_actors.c:1449` | FUNCTIONAL: honest form of the other split stores still 6 lines off |
+| st09 | `func_80105870` | `st09/ground_attacker.c:993` | skipped: decomp changes `ground_attacker.c` |
+| st09 | `Stg_actor_variant_init` | `st09/ground_objects.c:576` | skipped: decomp changes `ground_objects.c` |
+| st09 | `func_8010FD88` | `st09/ground_objects.c:3299` | skipped: decomp changes `ground_objects.c` |
 | st09 | `Stg_obj_init_links` | `st09/text.c:525` | FUNCTIONAL: other device stores (f64/f66, f44/f46, f48/f4A, f32C/f32E, f330/f332, f368/f36A, f36C/pad36E, f370/f372, state/f0B); honest two-field form misses by 18 lines (352 vs 328 B) |
 | st09 | `func_801035F4` | `st09/text.c:1776` | FUNCTIONAL: other device stores (f64/f66, f44/f46, f48/f4A, inside pos(8), state/f0B); honest two-field form misses by 26 lines (516 vs 496 B) |
 | st00 | `func_80102410` | `st00/text_801010C4.c:959` | FUNCTIONAL: other device stores (f64/f66, f44/f46, f48/f4A, inside pos(8), state/f0B); honest two-field form misses by 26 lines (516 vs 496 B) |

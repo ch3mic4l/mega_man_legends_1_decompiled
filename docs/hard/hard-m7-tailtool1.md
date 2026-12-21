@@ -117,8 +117,8 @@ A positive gain flags a strict improvement. For tied alternatives prefer fewer c
 | st06 | `src/ovl/st06/path_movers_and_talkers.c` | `Stg_path_mover_step` | 1232 | Pa/0u | 304 | Pa/0s | 304 | +0 | 1232 / 1232 |
 | st06 | `src/ovl/st06/flyers_and_routes.c` | `Stg_linked_slot_create` | 276 | Pa/0u | 0 | Pa/0s | 0 | +0 | 276 / 276 |
 | st07 | `src/ovl/st07/attract_demo.c` | `Stg_entry_setup` | 348 | Pa/0u | 10 | Pa/0s | 10 | +0 | 348 / 348 |
-| st09 | `src/ovl/st09/text_80103E80.c` | `St09_init_ground_offset_actor` | 356 | Pa/0u | 4 | Pa/0s | 4 | +0 | 356 / 356 |
-| st09 | `src/ovl/st09/text_801178B4.c` | `Stg_spawn_pass_class21` | 924 | Pa/0u | 228 | Pb/0u | 228 | +0 | 880 / 884 |
+| st09 | `src/ovl/st09/ground_attacker.c` | `St09_init_ground_offset_actor` | 356 | Pa/0u | 4 | Pa/0s | 4 | +0 | 356 / 356 |
+| st09 | `src/ovl/st09/tile_triggers_and_shootables.c` | `Stg_spawn_pass_class21` | 924 | Pa/0u | 228 | Pb/0u | 228 | +0 | 880 / 884 |
 | st0a | `src/ovl/st0a/text_80108794.c` | `Stg_woods_boss_step_circle` | 1092 | Pa/0u | 4 | Pa/0s | 4 | +0 | 1092 / 1092 |
 | st0b | `src/ovl/st0b/text_8010A110.c` | `Stg_aim_state_start` | 372 | Pa/0u | 27 | Pa/0s | 27 | +0 | 364 / 364 |
 | st0b | `src/ovl/st0b/text_8010A110.c` | `Stg_fx_spawn_radial_burst` | 520 | Pa/0u | 124 | Ea/0u | 116 | +8 | 540 / 528 |
@@ -222,8 +222,8 @@ Each row follows grid order. NxK means K successive scores of N. E marks a compi
 | st06/path_movers_and_talkers | `Stg_path_mover_step` | 304x8 308x8 306x8 307x8 |
 | st06/flyers_and_routes | `Stg_linked_slot_create` | 0x2 4x2 0x4 58x8 0x2 4x2 0x4 57x8 |
 | st07/attract_demo | `Stg_entry_setup` | 10x2 69x2 10x4 79x8 10x2 69x2 10x4 81x8 |
-| st09/text_80103E80 | `St09_init_ground_offset_actor` | 4x2 11x2 4x4 90x8 4x2 11x2 4x4 89x8 |
-| st09/text_801178B4 | `Stg_spawn_pass_class21` | 228x8 229x2 230x2 229x6 228x2 229x4 228x2 229x2 228x4 |
+| st09/ground_attacker | `St09_init_ground_offset_actor` | 4x2 11x2 4x4 90x8 4x2 11x2 4x4 89x8 |
+| st09/tile_triggers_and_shootables | `Stg_spawn_pass_class21` | 228x8 229x2 230x2 229x6 228x2 229x4 228x2 229x2 228x4 |
 | st0a/text_80108794 | `Stg_woods_boss_step_circle` | 4x2 17x2 4x4 164x2 175x2 164x4 102x2 107x2 102x4 171x2 182x2 171x4 |
 | st0b/text_8010A110 | `Stg_aim_state_start` | 27x2 33x2 27x4 63x2 65x2 63x4 36x2 40x2 36x4 63x2 65x2 63x4 |
 | st0b/text_8010A110 | `Stg_fx_spawn_radial_burst` | 124x2 125x2 124x4 117x2 118x2 117x4 124x2 125x2 124x4 116x2 117x2 116x4 |

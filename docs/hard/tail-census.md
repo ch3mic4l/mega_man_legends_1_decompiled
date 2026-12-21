@@ -107,7 +107,7 @@ Build one map of actual defining objects, addresses, field types and extents fro
 | F114 | `main/game_80031618` | `Pool_flush_pending_frees` | 328 | 42 | EXT | [Scalar aliases for array storage](hard-m7-fnlmain8.md#L51), even at equal size. **Done** in `90200ce59f` (lane commit `0c98ba6664`) (m7-ps1exact6, ZERODIFF-Q1 (b)). The PS1 arm uses scalar aliases of the two bank heads under `PS1EXACT(FM8-R R1/M6)`. |
 | F121 | `main/game_800358F0` | `Actor_test_pool_room` | 244 | 38 | EXT | [Typed pool plus four word views of byte counters](hard-m7-fnlmain8.md#L53) require the same refused alias device. **Done** in `c905b40eed` (lane commit `085cd0c2c7`) (m7-ps1exact6, ZERODIFF-Q1 (b)). The PS1 arm uses a typed pool alias and four word clears under `PS1EXACT(FM8-R R1)`. |
 | F155 | `st05/timed_trial` | `St05_step_message_35` | 432 | 0 | EXT | [Mid-record extern or indexing outside 15 records](hard-m7-fnlstage6.md#L15) [M6/P5]. |
-| F174 | `st09/text_801178B4` | `Stg_spawn_pass_class21` | 924 | 179 | EXT | −44 B and a different frame. [Earlier turn-table zero](hard-m7-ovlpromo5.md#L94) permits negative kind indices relative to a two-object array [M6/P5]. done: PS1EXACT(M6/P5) at `b742601b84` (lane commit `6c258da9c9`) |
+| F174 | `st09/tile_triggers_and_shootables` | `Stg_spawn_pass_class21` | 924 | 179 | EXT | −44 B and a different frame. [Earlier turn-table zero](hard-m7-ovlpromo5.md#L94) permits negative kind indices relative to a two-object array [M6/P5]. done: PS1EXACT(M6/P5) at `b742601b84` (lane commit `6c258da9c9`) |
 
 ## Matrix and dispatcher views (MAT)
 
@@ -153,7 +153,7 @@ Compare the copy sites against siblings at the level of bytes read *before* any 
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
 | F146 | `st05/leashed_route_actors` | `Stg_init_support_choice_actor` | 324 | 27 | COPY | [Fixture witnesses partial overlap](hard-m7-fnlstage6.md#L37) [P5]. [Four scalar loads first](hard-m7-nearretry2.md#L9) still give 16 at 336 B. **done: PS1EXACT(P5 overlap)** (`eaaf7974ca` (lane commit `fe2a0d56a7`)). |
-| F165 | `st09/text_80103E80` | `St09_init_ground_offset_actor` | 356 | 6 | COPY | [Word aliases recover ordering](hard-m7-fnlstage7.md#L27) around the hit clears. [Signed slot extents](hard-m7-stgpromo5.md#L43) and owning fields unproved [P5/M34]. done: PS1EXACT(P5/M34) at `76ddc9f1e1` (lane commit `56fe6f5be9`) |
+| F165 | `st09/ground_attacker` | `St09_init_ground_offset_actor` | 356 | 6 | COPY | [Word aliases recover ordering](hard-m7-fnlstage7.md#L27) around the hit clears. [Signed slot extents](hard-m7-stgpromo5.md#L43) and owning fields unproved [P5/M34]. done: PS1EXACT(P5/M34) at `76ddc9f1e1` (lane commit `56fe6f5be9`) |
 | F177 | `st0a/text_80108794` | `Stg_woods_boss_step_circle` | 1092 | 4 | COPY | [Coordinates carried into call argument](hard-m7-fnlstage7.md#L22). A private fourth-word layout lacks a shared contract [P5]. [F1 costs 20](hard-m7-stgpromo5.md#L40). done: PS1EXACT(P5/M15) at `f43d113ad1` (lane commit `0e6c037c57`) |
 
 ## Masked row and full-width point index (ROW)

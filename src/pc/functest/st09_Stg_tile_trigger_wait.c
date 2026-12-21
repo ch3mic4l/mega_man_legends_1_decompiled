@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Stg_tile_trigger_wait` of the st09 overlay (src/ovl/st09/text_801178B4.c; the C symbol of the PC build is st09__Stg_tile_trigger_wait): a
+/* Equivalence test of the FUNCTIONAL `Stg_tile_trigger_wait` of the st09 overlay (src/ovl/st09/tile_triggers_and_shootables.c; the C symbol of the PC build is st09__Stg_tile_trigger_wait): a
  * stage-object state handler. The expectation comes from the original asm, read instruction by instruction
  * (Stg_tile_trigger_wait.s of the matching build's split):
  *

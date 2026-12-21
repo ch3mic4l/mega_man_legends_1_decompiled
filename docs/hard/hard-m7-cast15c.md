@@ -159,11 +159,11 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 | st08 | Stg_init_animated_object | src/ovl/st08/walkers_and_painter.c:599 | 1 | yes |
 | st09 | Stg_obj_init_links | src/ovl/st09/text.c:523 | 1 | no |
 | st09 | func_801035F4 | src/ovl/st09/text.c:1769 | 1 | no |
-| st09 | func_80105870 | src/ovl/st09/text_80103E80.c:986 | 1 | yes |
-| st09 | func_80107334 | src/ovl/st09/text_801059D4.c:873 | 1 | no |
-| st09 | func_80107D28 | src/ovl/st09/text_801059D4.c:1122 | 1 | no |
-| st09 | func_80109FA0 | src/ovl/st09/text_801059D4.c:2105 | 1 | no |
-| st09 | func_8010FD88 | src/ovl/st09/text_8010A13C.c:3286 | 1 | no |
+| st09 | func_80105870 | src/ovl/st09/ground_attacker.c:986 | 1 | yes |
+| st09 | func_80107334 | src/ovl/st09/kind_actors.c:873 | 1 | no |
+| st09 | func_80107D28 | src/ovl/st09/kind_actors.c:1122 | 1 | no |
+| st09 | func_80109FA0 | src/ovl/st09/kind_actors.c:2105 | 1 | no |
+| st09 | func_8010FD88 | src/ovl/st09/ground_objects.c:3286 | 1 | no |
 | st0a | func_80101DF4 | src/ovl/st0a/text.c:1105 | 1 | no |
 | st0a | func_80102E8C | src/ovl/st0a/text.c:1635 | 1 | no |
 | st0a | func_80102F58 | src/ovl/st0a/text.c:1660 | 1 | no |

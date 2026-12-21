@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic records, no game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Focused test of three MATCHING step handlers of the ground object family whose C forms m7-stgpair4fix changed (formlint PLAIN forms, the
- * casts on the stores removed), in both copies that changed: st09 (src/ovl/st09/text_8010A13C.c) and st1a (src/ovl/st1a/text_8010C530.c).
+ * casts on the stores removed), in both copies that changed: st09 (src/ovl/st09/ground_objects.c) and st1a (src/ovl/st1a/text_8010C530.c).
  * Expectations are written by construction from the asm, independent of the C:
  *   - Stg_ground_obj_mode2_after_shot: when lb 0xA7 < 0: byte 0xAC = 2, byte 9 = lbu 9 + 1 (a byte store: 0xFF wraps to 0); else nothing.
  *   - Stg_ground_obj_mode3_start: byte 0xAC = 5; halfword 0x348 = lhu 0x348 | 2; halfword 0x34C = (lhu 0x34A & 0x1F) + 0x1E (the seed mask and

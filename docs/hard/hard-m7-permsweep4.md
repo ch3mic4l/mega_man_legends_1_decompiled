@@ -79,7 +79,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 | F051 | `main/game_800203A8:Mesh_draw_textured` | 1152 | 261203-162750-103fc2 | 23987 | remains FUNCTIONAL |
 | F104 | `main/game_8002D004:Effect_draw_queued_sprites` | 1172 | 261203-163010-aaef80 | 27433 | remains FUNCTIONAL |
 | F129 | `st00/text_80111718:Stg_watch_update` | 1216 | 261203-163244-9dff99 | 2609 | remains FUNCTIONAL |
-| F172 | `st09/text_801178B4:Stg_watch_update` | 1216 | 261203-163439-4ca60b | 2234 | remains FUNCTIONAL |
+| F172 | `st09/tile_triggers_and_shootables:Stg_watch_update` | 1216 | 261203-163439-4ca60b | 2234 | remains FUNCTIONAL |
 | F191 | `st0e/text_80109094:Stg_watch_update` | 1216 | 261203-163450-c987a5 | 1895 | remains FUNCTIONAL |
 | F206 | `st14/text_801011D4:Stg_watch_update` | 1216 | 261203-163647-25db01 | 2234 | remains FUNCTIONAL |
 | F231 | `st1a/text_80124060:Stg_watch_update` | 1216 | 261203-163835-aab119 | 3025 | remains FUNCTIONAL |

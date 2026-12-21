@@ -156,8 +156,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P058-961a0a95-reuse-head
 
 ```diff
---- src/ovl/st09/text_801059D4.c
-+++ src/ovl/st09/text_801059D4.c
+--- src/ovl/st09/kind_actors.c
++++ src/ovl/st09/kind_actors.c
 @@ -815,12 +815,30 @@
 -void Stg_init_actor_with_children(StgRec *actor) {
 -    s32 hit_points;
@@ -409,8 +409,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P059-961a0a95-impact-horizontal
 
 ```diff
---- src/ovl/st09/text_801059D4.c
-+++ src/ovl/st09/text_801059D4.c
+--- src/ovl/st09/kind_actors.c
++++ src/ovl/st09/kind_actors.c
 @@ -2041,2 +2041 @@
 -    u32 *hit_word = (u32 *)((u8 *)rec + 0x35C); /* PS1-layout: the word +0x35C, low 24 bits the damage, 0x38000000 the hit modes */
 -    s32 damage = *hit_word & 0xFFFFFF;
@@ -452,8 +452,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P065-961a0a95-delta-direct
 
 ```diff
---- src/ovl/st09/text_80111650.c
-+++ src/ovl/st09/text_80111650.c
+--- src/ovl/st09/slam_and_throwables.c
++++ src/ovl/st09/slam_and_throwables.c
 @@ -1707 +1707,2 @@
 -    SVECTOR *plpos;
 +    StgPos *plpos;
@@ -475,8 +475,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P064-961a0a95-whole-object-copy
 
 ```diff
---- src/ovl/st09/text_8010A13C.c
-+++ src/ovl/st09/text_8010A13C.c
+--- src/ovl/st09/ground_objects.c
++++ src/ovl/st09/ground_objects.c
 @@ -23 +23 @@
 -s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 +s32 func_80031F84(SVECTOR *pos, SVECTOR *sub, s16 angle, s32 flag);
@@ -889,8 +889,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P062-961a0a95-life-at-last-use
 
 ```diff
---- src/ovl/st09/text_8010A13C.c
-+++ src/ovl/st09/text_8010A13C.c
+--- src/ovl/st09/ground_objects.c
++++ src/ovl/st09/ground_objects.c
 @@ -1843,4 +1843,12 @@
 -
 -    actor->f158 = 0x02000200;
@@ -969,8 +969,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P067-961a0a95-typed-queue
 
 ```diff
---- src/ovl/st09/text_801178B4.c
-+++ src/ovl/st09/text_801178B4.c
+--- src/ovl/st09/tile_triggers_and_shootables.c
++++ src/ovl/st09/tile_triggers_and_shootables.c
 @@ -665 +665,2 @@
 -    s16 v[0x1C];
 +    struct { u8 prefix[0x44]; s32 tile; } *state;
@@ -2120,8 +2120,8 @@ Use a declared four-byte group on the child and row, with one destination lookup
 Prerequisites: `P058-961a0a95-reuse-head`
 
 ```diff
---- src/ovl/st09/text_801059D4.c
-+++ src/ovl/st09/text_801059D4.c
+--- src/ovl/st09/kind_actors.c
++++ src/ovl/st09/kind_actors.c
 @@ -875,2 +875,2 @@
 -            head->params = row->params;
 -            m = (StgMove *)head; /* PS1-layout */
@@ -2136,8 +2136,8 @@ Use a declared four-byte group on the child and row, with one destination lookup
 Prerequisites: `P058-961a0a95-reuse-head`
 
 ```diff
---- src/ovl/st09/text_801059D4.c
-+++ src/ovl/st09/text_801059D4.c
+--- src/ovl/st09/kind_actors.c
++++ src/ovl/st09/kind_actors.c
 @@ -876 +876 @@
 -            m = (StgMove *)head; /* PS1-layout */
 +            m = PS1_P(StgMove, g->slots[0]); /* PS1-layout */
@@ -2156,8 +2156,8 @@ Use a declared four-byte group on the child and row, with one destination lookup
 Prerequisites: `P058-961a0a95-reuse-head`
 
 ```diff
---- src/ovl/st09/text_801059D4.c
-+++ src/ovl/st09/text_801059D4.c
+--- src/ovl/st09/kind_actors.c
++++ src/ovl/st09/kind_actors.c
 @@ -875,2 +875,5 @@
 -            head->params = row->params;
 -            m = (StgMove *)head; /* PS1-layout */
@@ -2253,8 +2253,8 @@ Materialize the hit location in an independent local after the sound, using scal
 Prerequisites: `P059-961a0a95-impact-horizontal`
 
 ```diff
---- src/ovl/st09/text_801059D4.c
-+++ src/ovl/st09/text_801059D4.c
+--- src/ovl/st09/kind_actors.c
++++ src/ovl/st09/kind_actors.c
 @@ -2060 +2060 @@
 -                    impact.vy = 0;
 +                    impact.vy = rec->f366;
@@ -2267,8 +2267,8 @@ Materialize the hit location in an independent local after the sound, using scal
 Prerequisites: `P059-961a0a95-impact-horizontal`
 
 ```diff
---- src/ovl/st09/text_801059D4.c
-+++ src/ovl/st09/text_801059D4.c
+--- src/ovl/st09/kind_actors.c
++++ src/ovl/st09/kind_actors.c
 @@ -2058,0 +2059 @@
 +                    if (PS1_GET_BYTE_PAIR_HALF(rec->f36A, rec->f36B) & 1) {
 @@ -2063 +2063,0 @@
@@ -2301,8 +2301,8 @@ Hold typed player and actor positions for both separated bearing calls; create e
 Prerequisites: `P065-961a0a95-delta-direct`
 
 ```diff
---- src/ovl/st09/text_80111650.c
-+++ src/ovl/st09/text_80111650.c
+--- src/ovl/st09/slam_and_throwables.c
++++ src/ovl/st09/slam_and_throwables.c
 @@ -1731,2 +1731,2 @@
 -        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
 -        rec->f48 = (pl->pos.z - rec->pos.z) / 32;
@@ -2317,8 +2317,8 @@ Hold typed player and actor positions for both separated bearing calls; create e
 Prerequisites: `P065-961a0a95-delta-direct`
 
 ```diff
---- src/ovl/st09/text_80111650.c
-+++ src/ovl/st09/text_80111650.c
+--- src/ovl/st09/slam_and_throwables.c
++++ src/ovl/st09/slam_and_throwables.c
 @@ -1715,0 +1716 @@
 +        actorpos = &rec->pos;
 @@ -1718 +1718,0 @@
@@ -2337,8 +2337,8 @@ Hold typed player and actor positions for both separated bearing calls; create e
 Prerequisites: `P065-961a0a95-delta-direct`
 
 ```diff
---- src/ovl/st09/text_80111650.c
-+++ src/ovl/st09/text_80111650.c
+--- src/ovl/st09/slam_and_throwables.c
++++ src/ovl/st09/slam_and_throwables.c
 @@ -1731,3 +1731,3 @@
 -        rec->f44 = (pl->pos.x - rec->pos.x) / 32;
 -        rec->f48 = (pl->pos.z - rec->pos.z) / 32;
@@ -2357,8 +2357,8 @@ Pass an independent complete SVECTOR to the actual callee prototype, retaining p
 Prerequisites: `P064-961a0a95-whole-object-copy`
 
 ```diff
---- src/ovl/st09/text_8010A13C.c
-+++ src/ovl/st09/text_8010A13C.c
+--- src/ovl/st09/ground_objects.c
++++ src/ovl/st09/ground_objects.c
 @@ -3129 +3129,3 @@
 -        __builtin_memcpy(&bearing, (const u8 *)rec + STG_OFF(StgRec, f370), sizeof(bearing));
 +        __builtin_memcpy(&bearing, &rec->f370, sizeof(rec->f370));
@@ -2373,8 +2373,8 @@ Pass an independent complete SVECTOR to the actual callee prototype, retaining p
 Prerequisites: `P064-961a0a95-whole-object-copy`
 
 ```diff
---- src/ovl/st09/text_8010A13C.c
-+++ src/ovl/st09/text_8010A13C.c
+--- src/ovl/st09/ground_objects.c
++++ src/ovl/st09/ground_objects.c
 @@ -3129 +3129,2 @@
 -        __builtin_memcpy(&bearing, (const u8 *)rec + STG_OFF(StgRec, f370), sizeof(bearing));
 +        STG_SET_HALF_PAIR_WORD(bearing.vx, bearing.vy, rec->f370);
@@ -4519,8 +4519,8 @@ Keep independent ground heights. Test a single-statement boundary at the pair st
 Prerequisites: `P062-961a0a95-life-at-last-use`
 
 ```diff
---- src/ovl/st09/text_8010A13C.c
-+++ src/ovl/st09/text_8010A13C.c
+--- src/ovl/st09/ground_objects.c
++++ src/ovl/st09/ground_objects.c
 @@ -1870 +1870 @@
 -    actor->f6E = actor->fB0;
 +    actor->f6E = life << 4;
@@ -4537,8 +4537,8 @@ Keep independent ground heights. Test a single-statement boundary at the pair st
 Prerequisites: `P062-961a0a95-life-at-last-use`
 
 ```diff
---- src/ovl/st09/text_8010A13C.c
-+++ src/ovl/st09/text_8010A13C.c
+--- src/ovl/st09/ground_objects.c
++++ src/ovl/st09/ground_objects.c
 @@ -1848,0 +1849,2 @@
 +    struct HitAndGround { u32 hit; s16 y, previous_y; };
 +    struct HitAndGround *hit = PS1_P(struct HitAndGround, PS1_A(actor) + 0x358);
@@ -4559,8 +4559,8 @@ Keep independent ground heights. Test a single-statement boundary at the pair st
 Prerequisites: `P062-961a0a95-life-at-last-use`
 
 ```diff
---- src/ovl/st09/text_8010A13C.c
-+++ src/ovl/st09/text_8010A13C.c
+--- src/ovl/st09/ground_objects.c
++++ src/ovl/st09/ground_objects.c
 @@ -1848,0 +1849,2 @@
 +    struct HitAndGround { u32 hit; s16 y, previous_y; };
 +    struct HitAndGround *hit = PS1_P(struct HitAndGround, PS1_A(actor) + 0x358);
@@ -4590,8 +4590,8 @@ Keep independent ground heights. Test a single-statement boundary at the pair st
 Prerequisites: `P062-961a0a95-life-at-last-use`
 
 ```diff
---- src/ovl/st09/text_8010A13C.c
-+++ src/ovl/st09/text_8010A13C.c
+--- src/ovl/st09/ground_objects.c
++++ src/ovl/st09/ground_objects.c
 @@ -1867,0 +1868 @@
 +    actor->fB0 = life << 4;
 @@ -1869,2 +1870 @@
@@ -4607,8 +4607,8 @@ Keep independent ground heights. Test a single-statement boundary at the pair st
 Prerequisites: `P062-961a0a95-life-at-last-use`
 
 ```diff
---- src/ovl/st09/text_8010A13C.c
-+++ src/ovl/st09/text_8010A13C.c
+--- src/ovl/st09/ground_objects.c
++++ src/ovl/st09/ground_objects.c
 @@ -1848,0 +1849,2 @@
 +    struct HitAndGround { u32 hit; s16 y, previous_y; };
 +    struct HitAndGround *hit = PS1_P(struct HitAndGround, PS1_A(actor) + 0x358);
@@ -4629,8 +4629,8 @@ Keep independent ground heights. Test a single-statement boundary at the pair st
 Prerequisites: `P062-961a0a95-life-at-last-use`
 
 ```diff
---- src/ovl/st09/text_8010A13C.c
-+++ src/ovl/st09/text_8010A13C.c
+--- src/ovl/st09/ground_objects.c
++++ src/ovl/st09/ground_objects.c
 @@ -1870 +1870 @@
 -    actor->f6E = actor->fB0;
 +    actor->f6E = life << 4;
@@ -4646,8 +4646,8 @@ Keep independent ground heights. Test a single-statement boundary at the pair st
 Prerequisites: `P062-961a0a95-life-at-last-use`
 
 ```diff
---- src/ovl/st09/text_8010A13C.c
-+++ src/ovl/st09/text_8010A13C.c
+--- src/ovl/st09/ground_objects.c
++++ src/ovl/st09/ground_objects.c
 @@ -1870 +1870 @@
 -    actor->f6E = actor->fB0;
 +    actor->f6E = life << 4;
@@ -4663,8 +4663,8 @@ Keep independent ground heights. Test a single-statement boundary at the pair st
 Prerequisites: `P062-961a0a95-life-at-last-use`
 
 ```diff
---- src/ovl/st09/text_8010A13C.c
-+++ src/ovl/st09/text_8010A13C.c
+--- src/ovl/st09/ground_objects.c
++++ src/ovl/st09/ground_objects.c
 @@ -1865,0 +1866 @@
 +    life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
 @@ -1867 +1867,0 @@
@@ -4742,8 +4742,8 @@ Use the actual four-halfword vertex, registered pair reads, a typed tile word an
 Prerequisites: `P067-961a0a95-typed-queue`
 
 ```diff
---- src/ovl/st09/text_801178B4.c
-+++ src/ovl/st09/text_801178B4.c
+--- src/ovl/st09/tile_triggers_and_shootables.c
++++ src/ovl/st09/tile_triggers_and_shootables.c
 @@ -693,4 +693,4 @@
 -        v.x = 0x4F80;
 -        v.y = -0x216;
@@ -4762,8 +4762,8 @@ Use the actual four-halfword vertex, registered pair reads, a typed tile word an
 Prerequisites: `P067-961a0a95-typed-queue`
 
 ```diff
---- src/ovl/st09/text_801178B4.c
-+++ src/ovl/st09/text_801178B4.c
+--- src/ovl/st09/tile_triggers_and_shootables.c
++++ src/ovl/st09/tile_triggers_and_shootables.c
 @@ -692 +691,0 @@
 -        p->w4 = x | 0x2E000000;
 @@ -696,0 +696 @@
@@ -4777,8 +4777,8 @@ Use the actual four-halfword vertex, registered pair reads, a typed tile word an
 Prerequisites: `P067-961a0a95-typed-queue`
 
 ```diff
---- src/ovl/st09/text_801178B4.c
-+++ src/ovl/st09/text_801178B4.c
+--- src/ovl/st09/tile_triggers_and_shootables.c
++++ src/ovl/st09/tile_triggers_and_shootables.c
 @@ -682,0 +683 @@
 +        u32 *queue_word = PS1_P(u32, PS1_A(D_800BE6D8) + (u32)n * sizeof(u32));
 @@ -685 +686 @@

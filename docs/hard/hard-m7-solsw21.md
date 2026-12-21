@@ -102,8 +102,8 @@ The four fresh misses are above; other rows were screened without replaying a lo
 | `src/ovl/st03/text_801048E0.c` | `func_80108EC0` | 42 differing lines, size 540 vs 552 bytes (score 739) | `hard-m7-retry7c.md`: One-use countdown-table address survives calls; explicit 11-03 ruling still refuses it. |
 | `src/ovl/st05/near_actors.c` | `func_8010CE38` | MATCH | `hard-m7-retry4a.md`: Zero still contains the one-field saved tail pointer; casted helper pass does not satisfy the typed-pass ruling. |
 | `src/ovl/st05/near_actors.c` | `func_8010E73C` | 38 differing lines, size 540 vs 552 bytes (score 704) | `hard-m7-retry4a.md`: One-use wait-table pointer survives rand; no-call address exception does not apply. |
-| `src/ovl/st09/text_801059D4.c` | `func_801088B0` | 6 differing lines (score 130) | `hard-m7-stagerule1.md`: Scalar D_80098844 form remains explicitly refused; moving the table load across clears is not reopened. |
-| `src/ovl/st09/text_801059D4.c` | `func_80109C94` | MATCH | `hard-m7-devsweep2.md`: Zero still holds the address of local origin early for one later call; D7 remains refused. |
+| `src/ovl/st09/kind_actors.c` | `func_801088B0` | 6 differing lines (score 130) | `hard-m7-stagerule1.md`: Scalar D_80098844 form remains explicitly refused; moving the table load across clears is not reopened. |
+| `src/ovl/st09/kind_actors.c` | `func_80109C94` | MATCH | `hard-m7-devsweep2.md`: Zero still holds the address of local origin early for one later call; D7 remains refused. |
 | `src/ovl/st10/text_80108C68.c` | `Stg_intro_step` | 50 differing lines, size 440 vs 472 bytes (score 1073) | `hard-m7-stagefam5.md`: Exact form needs an always-zero turn local; named-constant ruling does not authorize zero arithmetic. |
 | `src/ovl/st10/text_80108C68.c` | `func_8010A584` | 12 differing lines (score 70) | `hard-m7-stagefam6.md`: Fresh texture cursor and dead UV-value reuse miss; details below. |
 | `src/ovl/st1d/text_80113238.c` | `func_80113238` | 3 differing lines (score 15) | `hard-m7-retry1a.md`: Near-zero includes relocation noise; exact body still carries next-state across unrelated flag stores, refused 11-02. |

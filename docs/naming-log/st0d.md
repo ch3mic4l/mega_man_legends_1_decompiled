@@ -159,7 +159,7 @@ and `D_800B51B0[0]` in `func_80100DF0`, `func_80101BE8`, `func_80101C64`, `func_
 
 ## m7-names46 r1
 
-Naming-only pass over st09 (not `text_80103E80.c`, `text_8010A13C.c`), then st0d, from `27c306c51`, with no master merge.
+Naming-only pass over st09 (not `ground_attacker.c`, `ground_objects.c`), then st0d, from `27c306c51`, with no master merge.
 Every function in both overlays already had a human comment, so step 1 found nothing. No function, global or field was renamed:
 none of the leftover `func_` bodies made a role certain without guessing.
 
@@ -185,7 +185,7 @@ byte offsets or past-field reads), so the function keeps its BASE names.
 | st0d `text_80104C9C.c` | `func_8010A7D4` | `temp_s0`/`temp_s0_2` → `mat`/`mat2`, `temp_a0` → `y`, `temp_v1` → `limit` | extentlint: past-field reads at f44/f4C/f48/f0C, untagged `(u8 *)obj + 3` |
 
 Left on purpose: st0d `func_8010A010` `arg0` (the `ORB` macro uses the name); `func_80107DDC` `temp_a1` (named by its
-BASE formlint finding); the `sp10` frame-slot arrays in st09 `text_80111650.c` (`func_80112C84`, `func_80112E7C`,
+BASE formlint finding); the `sp10` frame-slot arrays in st09 `slam_and_throwables.c` (`func_80112C84`, `func_80112E7C`,
 `func_801130F0`, `func_801131FC`, `func_80113490`), which are real stack arrays, not placeholders.
 
 ## m7-retry22c r1

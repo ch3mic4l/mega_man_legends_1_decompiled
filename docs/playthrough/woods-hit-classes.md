@@ -140,12 +140,12 @@ not evidence of an object available in the Woods arena.
 | `src/ovl/st06/flyers_and_routes.c` | `func_8011D18C` | `0x08000000` |
 | `src/ovl/st08/near_actors.c` | `func_80105B9C` | `0x0C800000` |
 | `src/ovl/st08/awards_and_trials.c` | `func_8010BD3C` | `0x0C800000` |
-| `src/ovl/st09/text_80111650.c` | `func_80112B5C` | `0x08000000` |
-| `src/ovl/st09/text_80111650.c` | `func_80113D08` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st09/text_80111650.c` | `func_80113F64` | `r->f0D \| 0x08000000` |
-| `src/ovl/st09/text_80111650.c` | `func_8011417C` | `r->f0D \| 0x08000000` |
-| `src/ovl/st09/text_80111650.c` | `func_801144E8` | `tail->f08 \| 0x09880000` |
-| `src/ovl/st09/text_80115014.c` | `func_80115A0C` | `((rec->f03 & 0x7F) * 2) \| 0x29000000` |
+| `src/ovl/st09/slam_and_throwables.c` | `func_80112B5C` | `0x08000000` |
+| `src/ovl/st09/slam_and_throwables.c` | `func_80113D08` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st09/slam_and_throwables.c` | `func_80113F64` | `r->f0D \| 0x08000000` |
+| `src/ovl/st09/slam_and_throwables.c` | `func_8011417C` | `r->f0D \| 0x08000000` |
+| `src/ovl/st09/slam_and_throwables.c` | `func_801144E8` | `tail->f08 \| 0x09880000` |
+| `src/ovl/st09/leapers.c` | `func_80115A0C` | `((rec->f03 & 0x7F) * 2) \| 0x29000000` |
 | `src/ovl/st0a/text_8010F1F0.c` | `func_8010FD54` | `*(s8 *)&r->f0E \| 0x08000000` |
 | `src/ovl/st0a/text_8010F1F0.c` | `func_8010FF18` | `(s8)r->f0E \| 0x08000000` |
 | `src/ovl/st0a/text_8010F1F0.c` | `func_80110438` | `D_801163F8[r->f0D] \| 0x49000000` |

@@ -17,7 +17,7 @@ Scan: every `INCLUDE_ASM` in `src/ovl/*/*.c` (711 of them, sizes from the `nonma
 | `func_801131C4` | st0a `text_8010F1F0` | 1,032 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep3.md`: D10) |
 | `func_801076F8` | st11 `text_801041A4` | 1,032 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`) |
 | `func_801128C4` | st17 `text_8010C36C` | 1,032 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`) |
-| `func_8010A13C` | st09 `text_8010A13C` | 1,080 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`) |
+| `func_8010A13C` | st09 `ground_objects` | 1,080 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`) |
 | `func_8010CBD4` | st1a `text_8010C530` | 1,080 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`, `hard-m7-swfix7.md`) |
 | `func_8012AB24` | st05 `tossed_object` | 1,148 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`) |
 | `func_801139EC` | st05 `companion_attackers` | 1,152 B | FUNCTIONAL; hard-logged (`hard-m7-devsweep2.md`) |

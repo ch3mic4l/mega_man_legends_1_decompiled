@@ -16,7 +16,7 @@ The other three table words in `game_80043F34.c` (`D_8009884C`, `D_80098928`, `S
 
 ## 2. Overlays
 
-Thirty-odd overlay units already declared the scalar. The last array forms: st00 (7 files), st09 `text_801059D4.c`, st0a (3
+Thirty-odd overlay units already declared the scalar. The last array forms: st00 (7 files), st09 `kind_actors.c`, st0a (3
 files). All take the scalar and `[0]` becomes the plain word: `make check` byte-identical, no function changes (st0a's other
 functions measured by that). The st09 xdecl exception for the mixed forms (`config/xdecl_exceptions.yaml`) is gone. No
 `config/pc_native_data.yaml` entry names the symbol; the functests already declared it scalar.

@@ -3379,7 +3379,7 @@ Results:
   - **R1-high (3 sites — store + load/call through different names to one region in the same function):**
     - `src/main/game_80037534.c:771` `Camera_scene_step` (FUNCTIONAL): writes `Camera_probe_origin`, `D_80098662`, `D_80098664` (`extern s16`, 2 B each), then calls `Map_probe_move_blocked((u8 *)&Camera_probe_origin, (u8 *)&Camera_probe_origin, ...)` (reads 8 B `Bytes8`).
     - `src/main/game_80064060.c:1026` `Card_screen_step` (MATCHING): writes `D_80098912[0]`, `D_80098918[0]`, `D_8009891A[0]` and reads `Card_screen_state`, then casts `(ScreenWork *)&Card_screen_work` (2 B → 20 B) for `ScreenFn`.
-    - `src/ovl/st09/text_80115014.c:450` `St09_update_pacing_object` (MATCHING): writes `D_8011E9B8[0]`, `D_8011E9BC`, `D_8011E9C0`, then casts `(VECTOR *)D_8011E9B8` (12 B → 16 B) for `ScaleMatrix`.
+    - `src/ovl/st09/leapers.c:450` `St09_update_pacing_object` (MATCHING): writes `D_8011E9B8[0]`, `D_8011E9BC`, `D_8011E9C0`, then casts `(VECTOR *)D_8011E9B8` (12 B → 16 B) for `ScaleMatrix`.
   - **R2-medium (1 site — in-function dynamic pointer arithmetic past scalar extern):**
     - `src/ovl/st0a/text.c:110` `St0a_setup_area_locks` (MATCHING): `((u8 *)&D_80114EF0) + D_800C1B62[0] * 8` (4 B → `8*area + 8` B) passed to `Scene_apply_area_lock_rows`.
   - **R3-low (41 sites — `&scalar` passed to multi-byte callees with no same-function aliasing stores):** all MATCHING (`Scene_apply_area_lock_rows` 8 B: 19 sites; `Map_cell_tile_attr` 6 B: 11 sites; `Scene_spawn_record`/`Scene_spawn_preserving_slot` 20 B: 8 sites; `Scene_spawn_list` 8 B: 3 sites).

@@ -15,7 +15,7 @@
 
 ## Found work
 
-- st09 `func_8010E480` (`text_8010A13C.c`) and st1a `func_8010E6A8` (`text_8010C530.c`), the MATCHING siblings of st13
+- st09 `func_8010E480` (`ground_objects.c`) and st1a `func_8010E6A8` (`text_8010C530.c`), the MATCHING siblings of st13
   `func_8010EFD4` (828 B family), still hold the hand-written cast halfword store `*(u16 *)((u8 *)rec + 0x34A) = rand();`. They
   need the computed-pair macro or a demotion. devicelint D16 does not flag them (it skips unknown records and pad fields).
 - st08 `func_8010E6C4` (`awards_and_trials.c`), the MATCHING sibling of st05 `func_8012916C` (216 B family), holds the cast word

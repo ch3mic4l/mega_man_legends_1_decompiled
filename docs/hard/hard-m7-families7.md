@@ -12,7 +12,7 @@ Both stages reach **60,000 frames** on this tip (forged card saved at pass 8000,
 
 ### 2. The st09 / st13 copies of `func_80116104`
 
-Correction to families6, section 1: the st09 copy (`src/ovl/st09/text_80115014.c`, `func_80116104`) and the st13 copy (`src/ovl/st13/text.c`) already take one argument on this tree, and `tools/tablecheck.py` agrees. Nothing to change; byte-identical by construction.
+Correction to families6, section 1: the st09 copy (`src/ovl/st09/leapers.c`, `func_80116104`) and the st13 copy (`src/ovl/st13/text.c`) already take one argument on this tree, and `tools/tablecheck.py` agrees. Nothing to change; byte-identical by construction.
 
 ### 3. The 804 B family (st0a `func_8010A02C`, st0c, st10, st11)
 

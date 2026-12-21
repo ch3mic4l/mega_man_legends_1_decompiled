@@ -8,7 +8,7 @@ BASE comparisons below use `tools/diff.py FUNC --unit UNIT --nonmatching`. Promo
 
 | Row | Function | Unit | BASE | Trial and result |
 |---|---|---|---|---|
-| P061 | `Stg_actor_reaction_run` | `st09/text_8010A13C` | 1 line, score 5 | `PS1_SET_HALF_VIA` on the declared `f380` store. Linked MATCH, 184 B. FAKEMATCH(D7, ps1-split). |
+| P061 | `Stg_actor_reaction_run` | `st09/ground_objects` | 1 line, score 5 | `PS1_SET_HALF_VIA` on the declared `f380` store. Linked MATCH, 184 B. FAKEMATCH(D7, ps1-split). |
 | P092 | `Stg_actor_reaction_run` | `st0e/text_8010148C` | MATCH, 184 B, through the old tail view | Replace the cast tail view with `PS1_SET_HALF_VIA`. Linked MATCH, 184 B. FAKEMATCH(D7, ps1-split). |
 | P117 | `Stg_actor_reaction_run` | `st13/text_80104F90` | 10 lines, score 494, 176 vs 184 B | `PS1_SET_HALF_VIA`. Linked MATCH, 184 B. FAKEMATCH(D7, ps1-split). |
 | P127 | `Stg_actor_reaction_run` | `st14/text_80108290` | 10 lines, score 494, 176 vs 184 B | `PS1_SET_HALF_VIA`. Linked MATCH, 184 B. FAKEMATCH(D7, ps1-split). |

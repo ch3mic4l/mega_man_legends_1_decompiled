@@ -32,7 +32,7 @@ Tested at BASE (`git diff master <b> -- <file>` non-empty and `git log --no-merg
 - `st00:Stg_step_sprite_sequences` (312 B, `src/ovl/st00/text_8010A9C8.c`: `lane3`)
 - `st00:Stg_step_sprite_sequences_alt` (312 B, `src/ovl/st00/text_8010A9C8.c`: `lane3`)
 - `st00:Stg_step_sequences_ab` (360 B, `src/ovl/st00/text_8010A9C8.c`: `lane3`)
-- `st09:Stg_interactive_object_state` (1,080 B, `src/ovl/st09/text_8010A13C.c`: `lane3, swfix`)
+- `st09:Stg_interactive_object_state` (1,080 B, `src/ovl/st09/ground_objects.c`: `lane3, swfix`)
 - `st1a:Stg_interactive_object_state` (1,080 B, `src/ovl/st1a/text_8010C530.c`: `lane3`)
 - `st05:Stg_route_turn_advance` (424 B, `src/ovl/st05/stage_objects.c`: `decomp, farmhits, lane3`)
 - `st1a:Stg_init_scaled_motion` (684 B, `src/ovl/st1a/text_8011C870.c`: `lane3`)
