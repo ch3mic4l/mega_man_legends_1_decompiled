@@ -529,15 +529,15 @@ The private link used the BASE C body.
 
 ## P027 `Stg_update_paired_actor`
 
-`src/ovl/st05/leashed_route_actors.c`
+`src/ovl/st05/text_80113E6C.c`
 
 ### slot from pair
 
 112 / 2370 / 1364 → 1388 B
 
 ```diff
---- a/src/ovl/st05/leashed_route_actors.c
-+++ b/src/ovl/st05/leashed_route_actors.c
+--- a/src/ovl/st05/text_80113E6C.c
++++ b/src/ovl/st05/text_80113E6C.c
 @@ -431 +431 @@
 -    int pair, slot;
 +    int pair;
@@ -553,15 +553,15 @@ The private link used the BASE C body.
 
 ## P028 `Stg_init_support_choice_actor`
 
-`src/ovl/st05/leashed_route_actors.c`
+`src/ovl/st05/text_80113E6C.c`
 
 ### compound snapshot
 
 33 / 1191 / 356 → 324 B
 
 ```diff
---- a/src/ovl/st05/leashed_route_actors.c
-+++ b/src/ovl/st05/leashed_route_actors.c
+--- a/src/ovl/st05/text_80113E6C.c
++++ b/src/ovl/st05/text_80113E6C.c
 @@ -1838 +1838 @@
 -    StgPos32 fix;
 +    const StgPos32 *fix;
@@ -577,8 +577,8 @@ The private link used the BASE C body.
 6 / 30 / 324 → 324 B
 
 ```diff
---- a/src/ovl/st05/leashed_route_actors.c
-+++ b/src/ovl/st05/leashed_route_actors.c
+--- a/src/ovl/st05/text_80113E6C.c
++++ b/src/ovl/st05/text_80113E6C.c
 @@ -1838 +1837,0 @@
 -    StgPos32 fix;
 @@ -1851,2 +1850 @@
@@ -592,8 +592,8 @@ The private link used the BASE C body.
 0 / 0 / 324 → 324 B (MATCH). no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st05/leashed_route_actors.c
-+++ b/src/ovl/st05/leashed_route_actors.c
+--- a/src/ovl/st05/text_80113E6C.c
++++ b/src/ovl/st05/text_80113E6C.c
 @@ -1838 +1837,0 @@
 -    StgPos32 fix;
 @@ -1851,2 +1850 @@
@@ -604,15 +604,15 @@ The private link used the BASE C body.
 
 ## P030 `St05_step_tossed_bounce`
 
-`src/ovl/st05/paprika_and_talkers.c`
+`src/ovl/st05/text_80116F7C.c`
 
 ### unsigned bounce quarter
 
 12 / 755 / 796 → 784 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st05/paprika_and_talkers.c
-+++ b/src/ovl/st05/paprika_and_talkers.c
+--- a/src/ovl/st05/text_80116F7C.c
++++ b/src/ovl/st05/text_80116F7C.c
 @@ -1358,2 +1358,2 @@
 -            rec->f48 >>= 2;
 -            rec->f44 >>= 2;
@@ -622,15 +622,15 @@ The private link used the BASE C body.
 
 ## P032 `St05_init_landing_actor`
 
-`src/ovl/st05/stage_objects.c`
+`src/ovl/st05/text_8011A194.c`
 
 ### width typed landing header
 
 15 / 518 / 500 → 492 B
 
 ```diff
---- a/src/ovl/st05/stage_objects.c
-+++ b/src/ovl/st05/stage_objects.c
+--- a/src/ovl/st05/text_8011A194.c
++++ b/src/ovl/st05/text_8011A194.c
 @@ -953,0 +954 @@
 +typedef struct { u16 flags, pad02; u32 blend, step; } LandingHeadTrial;
 @@ -955,0 +957 @@
@@ -654,15 +654,15 @@ The private link used the BASE C body.
 
 ## P033 `Stg_landing_sequence_step`
 
-`src/ovl/st05/stage_objects.c`
+`src/ovl/st05/text_8011A194.c`
 
 ### advance segment with pointer
 
 36 / 823 / 800 → 792 B
 
 ```diff
---- a/src/ovl/st05/stage_objects.c
-+++ b/src/ovl/st05/stage_objects.c
+--- a/src/ovl/st05/text_8011A194.c
++++ b/src/ovl/st05/text_8011A194.c
 @@ -1075,0 +1076 @@
 +    StgPos *segments;
 @@ -1078,0 +1080 @@
@@ -677,15 +677,15 @@ The private link used the BASE C body.
 
 ## P034 `St05_step_dash_to_point_face_player`
 
-`src/ovl/st05/stage_objects.c`
+`src/ovl/st05/text_8011A194.c`
 
 ### signed blend counter
 
 27 / 330 / 956 → 956 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st05/stage_objects.c
-+++ b/src/ovl/st05/stage_objects.c
+--- a/src/ovl/st05/text_8011A194.c
++++ b/src/ovl/st05/text_8011A194.c
 @@ -1251 +1251 @@
 -    s32 blend_step; /* the blend blend_step (state 0) */
 +    s16 blend_step; /* the blend blend_step (state 0) */
@@ -693,15 +693,15 @@ The private link used the BASE C body.
 
 ## P036 `Stg_spawn_player_orbit_shot`
 
-`src/ovl/st05/stage_objects.c`
+`src/ovl/st05/text_8011A194.c`
 
 ### direct player position symbols
 
 5 / 25 / 368 → 368 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st05/stage_objects.c
-+++ b/src/ovl/st05/stage_objects.c
+--- a/src/ovl/st05/text_8011A194.c
++++ b/src/ovl/st05/text_8011A194.c
 @@ -2096,3 +2096,3 @@
 -        target->x = ((PL_WORK *)D_800B51B0)->pos.x + ((sine * radius) >> 0xC);
 -        target->y = ((PL_WORK *)D_800B51B0)->pos.y;
@@ -716,8 +716,8 @@ The private link used the BASE C body.
 5 / 25 / 368 → 368 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st05/stage_objects.c
-+++ b/src/ovl/st05/stage_objects.c
+--- a/src/ovl/st05/text_8011A194.c
++++ b/src/ovl/st05/text_8011A194.c
 @@ -2076,0 +2077,9 @@
 +typedef struct {
 +    u8 pad0[0xC4];
@@ -743,8 +743,8 @@ The private link used the BASE C body.
 0 / 0 / 368 → 368 B (MATCH). no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st05/stage_objects.c
-+++ b/src/ovl/st05/stage_objects.c
+--- a/src/ovl/st05/text_8011A194.c
++++ b/src/ovl/st05/text_8011A194.c
 @@ -2076,0 +2077,9 @@
 +typedef struct {
 +    u8 pad0[0xC4];
@@ -767,15 +767,15 @@ The private link used the BASE C body.
 
 ## P037 `Stg_route_choose_move_state`
 
-`src/ovl/st05/stage_objects.c`
+`src/ovl/st05/text_8011A194.c`
 
 ### named state byte clear
 
 73 / 2210 / 920 → 928 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st05/stage_objects.c
-+++ b/src/ovl/st05/stage_objects.c
+--- a/src/ovl/st05/text_8011A194.c
++++ b/src/ovl/st05/text_8011A194.c
 @@ -2267 +2267 @@
 -            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
 +            STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0); /* PS1-layout: the halfword over state and f0B */
@@ -789,15 +789,15 @@ The private link used the BASE C body.
 
 ## P038 `Stg_route_check_entry`
 
-`src/ovl/st05/stage_objects.c`
+`src/ovl/st05/text_8011A194.c`
 
 ### clear direction high bits once
 
 17 / 905 / 456 → 456 B
 
 ```diff
---- a/src/ovl/st05/stage_objects.c
-+++ b/src/ovl/st05/stage_objects.c
+--- a/src/ovl/st05/text_8011A194.c
++++ b/src/ovl/st05/text_8011A194.c
 @@ -4285 +4285 @@
 -    u8 turn_bit;
 +    u8 turn_bit, edge_dir;
@@ -818,8 +818,8 @@ The private link used the BASE C body.
 19 / 380 / 460 → 456 B
 
 ```diff
---- a/src/ovl/st05/stage_objects.c
-+++ b/src/ovl/st05/stage_objects.c
+--- a/src/ovl/st05/text_8011A194.c
++++ b/src/ovl/st05/text_8011A194.c
 @@ -4316,0 +4317 @@
 +            s32 edge_z = cell_z - 0x41;
 @@ -4318 +4319 @@
@@ -832,8 +832,8 @@ The private link used the BASE C body.
 21 / 300 / 456 → 456 B
 
 ```diff
---- a/src/ovl/st05/stage_objects.c
-+++ b/src/ovl/st05/stage_objects.c
+--- a/src/ovl/st05/text_8011A194.c
++++ b/src/ovl/st05/text_8011A194.c
 @@ -4318 +4318 @@
 -            sub->f18 = sub->f18 + (step - 1);
 +            sub->f18 = (cell_z - 0x41) + step;
@@ -844,8 +844,8 @@ The private link used the BASE C body.
 12 / 205 / 460 → 456 B
 
 ```diff
---- a/src/ovl/st05/stage_objects.c
-+++ b/src/ovl/st05/stage_objects.c
+--- a/src/ovl/st05/text_8011A194.c
++++ b/src/ovl/st05/text_8011A194.c
 @@ -4316,0 +4317 @@
 +            s16 edge_z = sub->f18 - 1;
 @@ -4318 +4319 @@
@@ -858,8 +858,8 @@ The private link used the BASE C body.
 29 / 1555 / 456 → 456 B
 
 ```diff
---- a/src/ovl/st05/stage_objects.c
-+++ b/src/ovl/st05/stage_objects.c
+--- a/src/ovl/st05/text_8011A194.c
++++ b/src/ovl/st05/text_8011A194.c
 @@ -4285 +4285 @@
 -    u8 turn_bit;
 +    u32 turn_bit;
@@ -870,8 +870,8 @@ The private link used the BASE C body.
 21 / 300 / 456 → 456 B
 
 ```diff
---- a/src/ovl/st05/stage_objects.c
-+++ b/src/ovl/st05/stage_objects.c
+--- a/src/ovl/st05/text_8011A194.c
++++ b/src/ovl/st05/text_8011A194.c
 @@ -4290 +4290 @@
 -    s32 step; /* 0 or 2: step - 1 is the -1 / +1 edge offset */
 +    s32 step;
@@ -884,15 +884,15 @@ The private link used the BASE C body.
 
 ## P039 `Stg_track_place_record`
 
-`src/ovl/st05/stage_objects.c`
+`src/ovl/st05/text_8011A194.c`
 
 ### cached track dir v2
 
 23 / 910 / 388 → 396 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st05/stage_objects.c
-+++ b/src/ovl/st05/stage_objects.c
+--- a/src/ovl/st05/text_8011A194.c
++++ b/src/ovl/st05/text_8011A194.c
 @@ -4340,0 +4341 @@
 +    u8 direction;
 @@ -4352 +4353,2 @@
@@ -909,15 +909,15 @@ The private link used the BASE C body.
 
 ## P040 `Stg_hit_spin_step`
 
-`src/ovl/st05/stage_objects.c`
+`src/ovl/st05/text_8011A194.c`
 
 ### hit status halfword pair
 
 74 / 1276 / 960 → 980 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st05/stage_objects.c
-+++ b/src/ovl/st05/stage_objects.c
+--- a/src/ovl/st05/text_8011A194.c
++++ b/src/ovl/st05/text_8011A194.c
 @@ -6606 +6606 @@
 -        hit = *(u32 *)((u8 *)obj + 0xBC); /* PS1-layout: full hit-status word */
 +        hit = PS1_GET_HALF_PAIR_WORD(obj->fBC, obj->fBE); /* PS1-layout: full hit-status word */
@@ -931,15 +931,15 @@ The private link used the BASE C body.
 
 ## P041 `St05_test_gate_crossed`
 
-`src/ovl/st05/trial_opening.c`
+`src/ovl/st05/text_8012B314.c`
 
 ### independent player halfword symbols
 
 68 / 1420 / 388 → 372 B
 
 ```diff
---- a/src/ovl/st05/trial_opening.c
-+++ b/src/ovl/st05/trial_opening.c
+--- a/src/ovl/st05/text_8012B314.c
++++ b/src/ovl/st05/text_8012B314.c
 @@ -985,0 +986 @@
 +#include "playerpos.h"
 @@ -987 +987,0 @@
@@ -960,15 +960,15 @@ The private link used the BASE C body.
 
 ## P042 `St05_set_message_value_by_count`
 
-`src/ovl/st05/trial_opening.c`
+`src/ovl/st05/text_8012B314.c`
 
 ### ram address count and row
 
 34 / 1685 / 200 → 204 B
 
 ```diff
---- a/src/ovl/st05/trial_opening.c
-+++ b/src/ovl/st05/trial_opening.c
+--- a/src/ovl/st05/text_8012B314.c
++++ b/src/ovl/st05/text_8012B314.c
 @@ -1064 +1064 @@
 -    u32 count = D_800C1BA0[index].count;
 +    u32 count = *PS1_P(u32, PS1_A(D_800C1B94) + STG_OFF(Rec16, zero) + index * 0x30);
@@ -987,8 +987,8 @@ The private link used the BASE C body.
 0 / 0 / 204 → 204 B (MATCH). no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st05/trial_opening.c
-+++ b/src/ovl/st05/trial_opening.c
+--- a/src/ovl/st05/text_8012B314.c
++++ b/src/ovl/st05/text_8012B314.c
 @@ -1067 +1067 @@
 -        distance = ((u32)D_801379E4[index].limit[3] - (*(u32 *)((u8 *)rec + 0x48) /* PS1-layout */ & ~3)) / 15;
 +        distance = ((u32)D_801379E4[index].limit[3] - (PS1_GET_HALF_PAIR_WORD(rec->f48, rec->f4A) & ~3)) / 15;
@@ -999,8 +999,8 @@ The private link used the BASE C body.
 0 / 0 / 204 → 204 B (MATCH). no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st05/trial_opening.c
-+++ b/src/ovl/st05/trial_opening.c
+--- a/src/ovl/st05/text_8012B314.c
++++ b/src/ovl/st05/text_8012B314.c
 @@ -1038 +1037,0 @@
 -#ifdef NON_MATCHING
 @@ -1046 +1044,0 @@
@@ -1012,15 +1012,15 @@ The private link used the BASE C body.
 
 ## P043 `St05_step_message_35`
 
-`src/ovl/st05/timed_trial.c`
+`src/ovl/st05/text_8012BD2C.c`
 
 ### owner with signed domain
 
 0 / 0 / 432 → 432 B (MATCH). no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st05/timed_trial.c
-+++ b/src/ovl/st05/timed_trial.c
+--- a/src/ovl/st05/text_8012BD2C.c
++++ b/src/ovl/st05/text_8012BD2C.c
 @@ -1076 +1076 @@
 -            count = D_800C1BA0[(s8)rec->f0F].count;
 +            count = D_800C1B94[(s8)rec->f0F * 3].zero;
@@ -1034,8 +1034,8 @@ The private link used the BASE C body.
 29 / 1055 / 420 → 432 B
 
 ```diff
---- a/src/ovl/st05/timed_trial.c
-+++ b/src/ovl/st05/timed_trial.c
+--- a/src/ovl/st05/text_8012BD2C.c
++++ b/src/ovl/st05/text_8012BD2C.c
 @@ -1076 +1076 @@
 -            count = D_800C1BA0[(s8)rec->f0F].count;
 +            count = *PS1_P(u32, PS1_A(D_800C1B94) + STG_OFF(Rec16, zero) + (s8)rec->f0F * 0x30);
@@ -1049,8 +1049,8 @@ The private link used the BASE C body.
 0 / 0 / 432 → 432 B (MATCH). no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st05/timed_trial.c
-+++ b/src/ovl/st05/timed_trial.c
+--- a/src/ovl/st05/text_8012BD2C.c
++++ b/src/ovl/st05/text_8012BD2C.c
 @@ -1076 +1076 @@
 -            count = D_800C1BA0[(s8)rec->f0F].count;
 +            count = D_800C1B94[(s8)rec->f0F * 3].zero;
@@ -1321,15 +1321,15 @@ The private link used the BASE C body.
 
 ## P045 `St06_step_intro`
 
-`src/ovl/st06/intro_cue_steps.c`
+`src/ovl/st06/text_80103438.c`
 
 ### packed countdown quad
 
 47 / 950 / 708 → 728 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st06/intro_cue_steps.c
-+++ b/src/ovl/st06/intro_cue_steps.c
+--- a/src/ovl/st06/text_80103438.c
++++ b/src/ovl/st06/text_80103438.c
 @@ -47 +47 @@
 -            *(u32 *)((u8 *)rec + 0xC) /* PS1-layout */ = 0;
 +            STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
@@ -1342,15 +1342,15 @@ The private link used the BASE C body.
 
 ## P047 `Stg_path_mover_step`
 
-`src/ovl/st06/path_movers_and_talkers.c`
+`src/ovl/st06/text_8011146C.c`
 
 ### path pointer pair
 
 0 / 0 / 1232 → 1232 B (MATCH). no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st06/path_movers_and_talkers.c
-+++ b/src/ovl/st06/path_movers_and_talkers.c
+--- a/src/ovl/st06/text_8011146C.c
++++ b/src/ovl/st06/text_8011146C.c
 @@ -56,2 +56,2 @@
 -        from = PS1_P(StgPos, *(u32 *)((u8 *)r + 0x364))[0]; /* PS1-layout: a pointer word over f364 and f366 */
 -        to = PS1_P(StgPos, *(u32 *)((u8 *)r + 0x364))[1]; /* PS1-layout */
@@ -1368,8 +1368,8 @@ The private link used the BASE C body.
 0 / 0 / 1232 → 1232 B (MATCH). no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st06/path_movers_and_talkers.c
-+++ b/src/ovl/st06/path_movers_and_talkers.c
+--- a/src/ovl/st06/text_8011146C.c
++++ b/src/ovl/st06/text_8011146C.c
 @@ -56,2 +56,2 @@
 -        from = PS1_P(StgPos, *(u32 *)((u8 *)r + 0x364))[0]; /* PS1-layout: a pointer word over f364 and f366 */
 -        to = PS1_P(StgPos, *(u32 *)((u8 *)r + 0x364))[1]; /* PS1-layout */
@@ -1384,15 +1384,15 @@ The private link used the BASE C body.
 
 ## P048 `Stg_linked_slot_create`
 
-`src/ovl/st06/flyers_and_routes.c`
+`src/ovl/st06/text_80117290.c`
 
 ### both peer pairs and address
 
 3 / 65 / 276 → 276 B
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -1277,3 +1277,3 @@
 -        D_8012BAAC[index] = PS1_A(slot);
 -        D_8012BAA0 |= 1u << index;
@@ -1410,8 +1410,8 @@ The private link used the BASE C body.
 3 / 65 / 276 → 276 B
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -1278,2 +1278,2 @@
 -        D_8012BAA0 |= 1u << index;
 -        ((St06ObjectLink *)((u8 *)slot + 0x328))->peer = PS1_A(owner); /* PS1-layout */
@@ -1427,8 +1427,8 @@ The private link used the BASE C body.
 0 / 0 / 276 → 276 B (MATCH). no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -1278 +1278 @@
 -        D_8012BAA0 |= 1u << index;
 +        D_8012BAA0 |= PS1_SLLV(1u, index);
@@ -1439,8 +1439,8 @@ The private link used the BASE C body.
 3 / 65 / 276 → 276 B
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -1277,3 +1277,3 @@
 -        D_8012BAAC[index] = PS1_A(slot);
 -        D_8012BAA0 |= 1u << index;
@@ -1455,8 +1455,8 @@ The private link used the BASE C body.
 3 / 65 / 276 → 276 B
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -1278,2 +1278,2 @@
 -        D_8012BAA0 |= 1u << index;
 -        ((St06ObjectLink *)((u8 *)slot + 0x328))->peer = PS1_A(owner); /* PS1-layout */
@@ -1472,8 +1472,8 @@ The private link used the BASE C body.
 13 / 385 / 276 → 276 B
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -1270,0 +1271 @@
 +    u16 live;
 @@ -1278,2 +1279,3 @@
@@ -1492,8 +1492,8 @@ The private link used the BASE C body.
 13 / 385 / 276 → 276 B
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -1270,0 +1271,2 @@
 +    u32 bit;
 +    u16 live;
@@ -1514,8 +1514,8 @@ The private link used the BASE C body.
 13 / 385 / 276 → 276 B
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -1270,0 +1271 @@
 +    u16 live;
 @@ -1278,2 +1279,3 @@
@@ -1534,8 +1534,8 @@ The private link used the BASE C body.
 0 / 0 / 276 → 276 B (MATCH). no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -1278 +1278 @@
 -        D_8012BAA0 |= 1u << index;
 +        D_8012BAA0 |= PS1_SLLV(1u, index);
@@ -1543,15 +1543,15 @@ The private link used the BASE C body.
 
 ## P049 `Stg_route_check_entry`
 
-`src/ovl/st06/flyers_and_routes.c`
+`src/ovl/st06/text_80117290.c`
 
 ### clear direction high bits once
 
 13 / 885 / 456 → 456 B
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -2504 +2504 @@
 -    u8 turn_bit;
 +    u8 turn_bit, edge_dir;
@@ -1572,8 +1572,8 @@ The private link used the BASE C body.
 18 / 375 / 460 → 456 B
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -2535,0 +2536 @@
 +            s32 edge_z = cell_z - 0x41;
 @@ -2537 +2538 @@
@@ -1586,8 +1586,8 @@ The private link used the BASE C body.
 48 / 1720 / 464 → 456 B
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -2530 +2530 @@
 -        if (sub->dir < 2) {
 +        if (direction < 2) {
@@ -1601,8 +1601,8 @@ The private link used the BASE C body.
 17 / 280 / 456 → 456 B
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -2537 +2537 @@
 -            sub->edge_z = sub->edge_z + (step - 1);
 +            sub->edge_z = (cell_z - 0x41) + step;
@@ -1613,8 +1613,8 @@ The private link used the BASE C body.
 11 / 200 / 460 → 456 B
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -2535,0 +2536 @@
 +            s16 edge_z = sub->edge_z - 1;
 @@ -2537 +2538 @@
@@ -1627,8 +1627,8 @@ The private link used the BASE C body.
 26 / 1540 / 456 → 456 B
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -2504 +2504 @@
 -    u8 turn_bit;
 +    u32 turn_bit;
@@ -1639,8 +1639,8 @@ The private link used the BASE C body.
 17 / 280 / 456 → 456 B
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -2509 +2509 @@
 -    s32 step; /* 0 or 2: step - 1 is the -1 / +1 edge offset */
 +    s32 step;
@@ -1653,15 +1653,15 @@ The private link used the BASE C body.
 
 ## P050 `Stg_track_place_record`
 
-`src/ovl/st06/flyers_and_routes.c`
+`src/ovl/st06/text_80117290.c`
 
 ### single turn direction v2
 
 66 / 5548 / 300 → 396 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -2561,0 +2562 @@
 +    u8 direction;
 @@ -2575 +2576,2 @@
@@ -1681,8 +1681,8 @@ The private link used the BASE C body.
 23 / 910 / 388 → 396 B
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -2560 +2560,2 @@
 -void Stg_track_place_record(u8 *rec) {
 +void Stg_track_place_record(u8 *record_bytes) {
@@ -1743,15 +1743,15 @@ The private link used the BASE C body.
 
 ## P051 `St06_step_damage_and_death_fx`
 
-`src/ovl/st06/flyers_and_routes.c`
+`src/ovl/st06/text_80117290.c`
 
 ### compact hit mask
 
 6 / 320 / 756 → 760 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -3635 +3635 @@
 -    if (low24 != 0 && (hit & 0x38000000)) {
 +    if ((hit & 0x00FFFFFF) != 0 && (hit & 0x38000000)) {
@@ -1762,8 +1762,8 @@ The private link used the BASE C body.
 6 / 320 / 756 → 760 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -3670 +3670 @@
 -                off[2] = off[2] + ((rnd >> 6) & 0xF);
 +                off[2] = off[2] + (((u8)(rnd >> 6)) & 0xF);
@@ -1774,8 +1774,8 @@ The private link used the BASE C body.
 16 / 955 / 788 → 760 B
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -3670 +3670 @@
 -                off[2] = off[2] + ((rnd >> 6) & 0xF);
 +                off[2] = off[2] + (((s16)rnd >= 0 ? (s16)rnd / 64 : ((s16)rnd - 63) / 64) & 0xF);
@@ -1786,8 +1786,8 @@ The private link used the BASE C body.
 6 / 320 / 756 → 760 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -3670 +3670 @@
 -                off[2] = off[2] + ((rnd >> 6) & 0xF);
 +                off[2] += ((s16)(rnd >> 6)) & 0xF;
@@ -1798,8 +1798,8 @@ The private link used the BASE C body.
 6 / 320 / 756 → 760 B. no codegen change vs BASE
 
 ```diff
---- a/src/ovl/st06/flyers_and_routes.c
-+++ b/src/ovl/st06/flyers_and_routes.c
+--- a/src/ovl/st06/text_80117290.c
++++ b/src/ovl/st06/text_80117290.c
 @@ -3670,4 +3670,8 @@
 -                off[2] = off[2] + ((rnd >> 6) & 0xF);
 -                fx->f38.x = rec->pos.x + off[0];
@@ -1817,15 +1817,15 @@ The private link used the BASE C body.
 
 ## P052 `Stg_entry_setup`
 
-`src/ovl/st07/attract_demo.c`
+`src/ovl/st07/text.c`
 
 ### typed rectangle row
 
 51 / 3355 / 320 → 348 B
 
 ```diff
---- a/src/ovl/st07/attract_demo.c
-+++ b/src/ovl/st07/attract_demo.c
+--- a/src/ovl/st07/text.c
++++ b/src/ovl/st07/text.c
 @@ -62,0 +63,6 @@
 +typedef struct {
 +    u8 x, y, w, h;

@@ -10074,7 +10074,7 @@ Normal 78/4056, 384/436 B.
          pkt[2] = *(u32 *)&vertex_words[0]; /* PS1-layout */
 ```
 
-## Stg_watch_update (st0e/switches_and_objects)
+## Stg_watch_update (st0e/text_80109094)
 
 ### falling-bit-mask
 
@@ -10083,8 +10083,8 @@ Test previous-and-not-current directly in each handler. This removes a live XOR 
 Normal 87/3925, 1212/1216 B.
 
 ```diff
---- src/ovl/st0e/switches_and_objects.c
-+++ src/ovl/st0e/switches_and_objects.c
+--- src/ovl/st0e/text_80109094.c
++++ src/ovl/st0e/text_80109094.c
 @@ -113,7 +113,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
@@ -10139,8 +10139,8 @@ Shift the changed-and-previous word toward its high bit. This places the class m
 Normal 78/4835, 1212/1216 B.
 
 ```diff
---- src/ovl/st0e/switches_and_objects.c
-+++ src/ovl/st0e/switches_and_objects.c
+--- src/ovl/st0e/text_80109094.c
++++ src/ovl/st0e/text_80109094.c
 @@ -113,7 +113,7 @@
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
@@ -10195,8 +10195,8 @@ Split only the equal-key notification path into a prior-bit gate followed by the
 Normal 79/2675, 1216/1216 B.
 
 ```diff
---- src/ovl/st0e/switches_and_objects.c
-+++ src/ovl/st0e/switches_and_objects.c
+--- src/ovl/st0e/text_80109094.c
++++ src/ovl/st0e/text_80109094.c
 @@ -186,7 +186,7 @@
                          code += 2;
                          goto next;
@@ -10342,7 +10342,7 @@ Normal 79/2675, 1216/1216 B.
                      code += 2;
 ```
 
-## Stg_fx_sparks_update (st0e/switches_and_objects)
+## Stg_fx_sparks_update (st0e/text_80109094)
 
 ### inline-height
 
@@ -10351,8 +10351,8 @@ Compute height directly into the stored Y coordinate after the yaw projections, 
 Normal 144/8167, 892/864 B.
 
 ```diff
---- src/ovl/st0e/switches_and_objects.c
-+++ src/ovl/st0e/switches_and_objects.c
+--- src/ovl/st0e/text_80109094.c
++++ src/ovl/st0e/text_80109094.c
 @@ -2623,18 +2623,16 @@
          if (ents[i].f2 == 0) {
              s32 angle = (s16)((u32)ents[i].f1 << 8);
@@ -10384,8 +10384,8 @@ Initialize the two endpoint pads and use fixed-width byte copies from the define
 Normal 92/4835, 848/864 B.
 
 ```diff
---- src/ovl/st0e/switches_and_objects.c
-+++ src/ovl/st0e/switches_and_objects.c
+--- src/ovl/st0e/text_80109094.c
++++ src/ovl/st0e/text_80109094.c
 @@ -2639,8 +2639,11 @@
              {
                  /* The target passes the unwritten SVECTOR pads as the z words' upper halves; the
@@ -10409,8 +10409,8 @@ The next two yaw projections take only the signed low half of radial. Define tha
 Normal 103/5603, 904/864 B.
 
 ```diff
---- src/ovl/st0e/switches_and_objects.c
-+++ src/ovl/st0e/switches_and_objects.c
+--- src/ovl/st0e/text_80109094.c
++++ src/ovl/st0e/text_80109094.c
 @@ -2623,17 +2623,18 @@
          if (ents[i].f2 == 0) {
              s32 angle = (s16)((u32)ents[i].f1 << 8);

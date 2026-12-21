@@ -2,19 +2,19 @@
 
 Each patch is relative to the BASE C with the measured function selected, or to the earlier variant named beside it. Figures are linked differing lines, score, built bytes and expected bytes.
 
-## st0a/woods_boss / Stg_woods_boss_step_circle / normal-control
+## st0a/text_80108794 / Stg_woods_boss_step_circle / normal-control
 
 Parent: BASE. Stg_woods_boss_step_circle 4/420, 1092/1092 B, Stg_woods_boss_choose_attack 0/0, 592/592 B, St0a_woods_boss_pick_next_attack 0/0, 108/108 B.
 
 Identical C to the parent.
 
-## st0a/woods_boss / Stg_woods_boss_step_circle / u32-all-calls
+## st0a/text_80108794 / Stg_woods_boss_step_circle / u32-all-calls
 
 Parent: BASE. Stg_woods_boss_step_circle 0/0, 1092/1092 B, Stg_woods_boss_choose_attack 0/0, 592/592 B, St0a_woods_boss_pick_next_attack 0/0, 108/108 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -2451,5 +2451,5 @@
  PS1_LAYOUT(StgRecB440, 0x88);
 
@@ -57,13 +57,13 @@ Parent: BASE. Stg_woods_boss_step_circle 0/0, 1092/1092 B, Stg_woods_boss_choose
      u16 *blk = (u16 *)((u8 *)r + 0x440); /* PS1-layout */
 ~~~
 
-## st09/ground_objects / Stg_enemy_hit_step / st1a-typed-hit-tail
+## st09/text_8010A13C / Stg_enemy_hit_step / st1a-typed-hit-tail
 
 Parent: BASE. Stg_enemy_hit_step 0/0, 384/384 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -3104,36 +3104,33 @@
  /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
  s32 Stg_enemy_hit_step(StgRec *rec) {
@@ -217,13 +217,13 @@ Parent: BASE. Stg_enemy_hit_step 0/0, 384/384 B.
      return ret;
 ~~~
 
-## st0c/turning_and_leashed_actors / Stg_route_turn_advance / owning-sibling
+## st0c/text_80105868 / Stg_route_turn_advance / owning-sibling
 
 Parent: BASE. Stg_route_turn_advance 0/0, 424/424 B.
 
 ~~~diff
---- src/ovl/st0c/turning_and_leashed_actors.c
-+++ src/ovl/st0c/turning_and_leashed_actors.c
+--- src/ovl/st0c/text_80105868.c
++++ src/ovl/st0c/text_80105868.c
 @@ -2145,35 +2145,39 @@
  void Stg_route_turn_advance(StgRec *rec) {
      St0cRoute *route = (St0cRoute *)((u8 *)rec + 0xCC); /* PS1-layout */
@@ -460,13 +460,13 @@ Parent: BASE. Stg_chase_player_timed 15/1500, 268/208 B.
  }
 ~~~
 
-## st0a/woods_boss / Stg_woods_boss_step_circle / whole-target
+## st0a/text_80108794 / Stg_woods_boss_step_circle / whole-target
 
 Parent: u32-all-calls. Stg_woods_boss_step_circle 15/265, 1100/1092 B, Stg_woods_boss_choose_attack 2/10, 592/592 B, St0a_woods_boss_pick_next_attack 5/25, 108/108 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -3003,8 +3003,4 @@
      s32 turn;
      s32 ang;
@@ -514,13 +514,13 @@ Parent: u32-all-calls. Stg_woods_boss_step_circle 15/265, 1100/1092 B, Stg_woods
                  if ((s16)r->f40 != 0) {
 ~~~
 
-## st0a/woods_boss / Stg_woods_boss_step_circle / whole-source
+## st0a/text_80108794 / Stg_woods_boss_step_circle / whole-source
 
 Parent: whole-target. Stg_woods_boss_step_circle 15/265, 1100/1092 B, Stg_woods_boss_choose_attack 2/10, 592/592 B, St0a_woods_boss_pick_next_attack 5/25, 108/108 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -3040,10 +3040,10 @@
                  break;
              }
@@ -536,13 +536,13 @@ Parent: whole-target. Stg_woods_boss_step_circle 15/265, 1100/1092 B, Stg_woods_
                  if ((s16)r->f40 != 0) {
 ~~~
 
-## st0a/woods_boss / Stg_woods_boss_step_circle / snapshot
+## st0a/text_80108794 / Stg_woods_boss_step_circle / snapshot
 
 Parent: whole-source. Stg_woods_boss_step_circle 43/1339, 1132/1092 B, Stg_woods_boss_choose_attack 2/10, 592/592 B, St0a_woods_boss_pick_next_attack 5/25, 108/108 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -3006,4 +3006,5 @@
      s32 cnt;
      s16 *height;
@@ -572,13 +572,13 @@ Parent: whole-source. Stg_woods_boss_step_circle 43/1339, 1132/1092 B, Stg_woods
                  if ((s16)r->f40 != 0) {
 ~~~
 
-## st0a/woods_boss / Stg_woods_boss_step_circle / scalar-direct
+## st0a/text_80108794 / Stg_woods_boss_step_circle / scalar-direct
 
 Parent: snapshot. Stg_woods_boss_step_circle 25/1280, 1116/1092 B, Stg_woods_boss_choose_attack 2/10, 592/592 B, St0a_woods_boss_pick_next_attack 4/20, 108/108 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -3006,5 +3006,4 @@
      s32 cnt;
      s16 *height;
@@ -611,13 +611,13 @@ Parent: snapshot. Stg_woods_boss_step_circle 25/1280, 1116/1092 B, Stg_woods_bos
                  if ((s16)r->f40 != 0) {
 ~~~
 
-## st0a/woods_boss / Stg_woods_boss_step_circle / typed-carry
+## st0a/text_80108794 / Stg_woods_boss_step_circle / typed-carry
 
 Parent: scalar-direct. Stg_woods_boss_step_circle 0/0, 1092/1092 B, Stg_woods_boss_choose_attack 0/0, 592/592 B, St0a_woods_boss_pick_next_attack 0/0, 108/108 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -3003,4 +3003,8 @@
      s32 turn;
      s32 ang;
@@ -661,13 +661,13 @@ Parent: scalar-direct. Stg_woods_boss_step_circle 0/0, 1092/1092 B, Stg_woods_bo
                  if ((s16)r->f40 != 0) {
 ~~~
 
-## st0a/woods_boss / Stg_woods_boss_step_circle / array-arguments
+## st0a/text_80108794 / Stg_woods_boss_step_circle / array-arguments
 
 Parent: typed-carry. Stg_woods_boss_step_circle 0/0, 1092/1092 B, Stg_woods_boss_choose_attack 0/0, 592/592 B, St0a_woods_boss_pick_next_attack 0/0, 108/108 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -2600,4 +2600,22 @@
  PS1_LAYOUT(StgRecC440, 0xF4);
 
@@ -738,13 +738,13 @@ Parent: typed-carry. Stg_woods_boss_step_circle 0/0, 1092/1092 B, Stg_woods_boss
          ((StgMove *)rec)->fix.y = w1;
 ~~~
 
-## st0a/woods_boss / Stg_woods_boss_step_circle / readonly-vector-arguments
+## st0a/text_80108794 / Stg_woods_boss_step_circle / readonly-vector-arguments
 
 Parent: array-arguments. Stg_woods_boss_step_circle 0/0, 1092/1092 B, Stg_woods_boss_choose_attack 0/0, 592/592 B, St0a_woods_boss_pick_next_attack 0/0, 108/108 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -3043,10 +3043,10 @@
          r->fix70.point = ((StgMove *)rec)->fix; /* PS1-layout */
          Position_add_rotated_offset(r->pos68.values, r->fix70.values, (rec->f56 + r->f42) & 0xFFF, 0x800, 0, 0);
@@ -774,13 +774,13 @@ Parent: array-arguments. Stg_woods_boss_step_circle 0/0, 1092/1092 B, Stg_woods_
                          rec->f0D = 1;
 ~~~
 
-## st09/ground_objects / Stg_enemy_hit_step / pair-tail
+## st09/text_8010A13C / Stg_enemy_hit_step / pair-tail
 
 Parent: st1a-typed-hit-tail. Stg_enemy_hit_step 0/0, 384/384 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -3103,6 +3103,8 @@
  /* The same function as st13's Stg_enemy_hit_step (identical asm: tools/families.py). */
  /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
@@ -814,13 +814,13 @@ Parent: st1a-typed-hit-tail. Stg_enemy_hit_step 0/0, 384/384 B.
      return ret;
 ~~~
 
-## st09/ground_objects / Stg_enemy_hit_step / pair-owner
+## st09/text_8010A13C / Stg_enemy_hit_step / pair-owner
 
 Parent: pair-tail. Stg_enemy_hit_step 0/0, 384/384 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -3120,5 +3120,5 @@
      if (damage != 0 && (hit_word & 0x38000000)) {
          u32 life_left;
@@ -851,13 +851,13 @@ Parent: pair-tail. Stg_enemy_hit_step 0/0, 384/384 B.
          } else {
 ~~~
 
-## st09/ground_objects / Stg_enemy_hit_step / actual-pair-member
+## st09/text_8010A13C / Stg_enemy_hit_step / actual-pair-member
 
 Parent: pair-owner. Stg_enemy_hit_step 5/25, 384/384 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -3103,8 +3103,6 @@
  /* The same function as st13's Stg_enemy_hit_step (identical asm: tools/families.py). */
  /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
@@ -1062,13 +1062,13 @@ Parent: pair-owner. Stg_enemy_hit_step 5/25, 384/384 B.
      return ret;
 ~~~
 
-## st08/walkers_and_painter / Stg_route_check_entry / cell-origin
+## st08/text_801077AC / Stg_route_check_entry / cell-origin
 
 Parent: BASE. Stg_route_check_entry 16/275, 456/456 B.
 
 ~~~diff
---- src/ovl/st08/walkers_and_painter.c
-+++ src/ovl/st08/walkers_and_painter.c
+--- src/ovl/st08/text_801077AC.c
++++ src/ovl/st08/text_801077AC.c
 @@ -1610,5 +1610,5 @@
          if (sub->dir & 1) {
              step = ((turn_bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2;
@@ -1078,13 +1078,13 @@ Parent: BASE. Stg_route_check_entry 16/275, 456/456 B.
              sub->f16 += (((turn_bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
 ~~~
 
-## st08/walkers_and_painter / Stg_route_check_entry / stored-edge
+## st08/text_801077AC / Stg_route_check_entry / stored-edge
 
 Parent: BASE. Stg_route_check_entry 18/760, 460/456 B.
 
 ~~~diff
---- src/ovl/st08/walkers_and_painter.c
-+++ src/ovl/st08/walkers_and_painter.c
+--- src/ovl/st08/text_801077AC.c
++++ src/ovl/st08/text_801077AC.c
 @@ -1610,5 +1610,5 @@
          if (sub->dir & 1) {
              step = ((turn_bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2;
@@ -1094,13 +1094,13 @@ Parent: BASE. Stg_route_check_entry 18/760, 460/456 B.
              sub->f16 += (((turn_bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
 ~~~
 
-## st0a/woods_boss / Stg_launch_from_third_point / destination-position
+## st0a/text_80108794 / Stg_launch_from_third_point / destination-position
 
 Parent: BASE. Stg_launch_from_third_point 6/45, 260/260 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -1657,7 +1657,7 @@
          *(u32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
          rec->pos = *(StgPos *)&rec->f180[2]; /* PS1-layout */
@@ -1114,13 +1114,13 @@ Parent: BASE. Stg_launch_from_third_point 6/45, 260/260 B.
      } else {
 ~~~
 
-## st0a/woods_boss / Stg_launch_from_third_point / early-live-return
+## st0a/text_80108794 / Stg_launch_from_third_point / early-live-return
 
 Parent: destination-position. Stg_launch_from_third_point 12/590, 256/260 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -1649,19 +1649,19 @@
          Stage_pickup_drop_first((u8 *)rec, &rec->f180);
      }
@@ -1156,13 +1156,13 @@ Parent: destination-position. Stg_launch_from_third_point 12/590, 256/260 B.
  }
 ~~~
 
-## st0a/woods_boss / Stg_launch_from_third_point / destination-early-return
+## st0a/text_80108794 / Stg_launch_from_third_point / destination-early-return
 
 Parent: early-live-return. Stg_launch_from_third_point 12/605, 256/260 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -1660,7 +1660,7 @@
      *(u32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */
      rec->pos = *(StgPos *)&rec->f180[2]; /* PS1-layout */
@@ -1176,13 +1176,13 @@ Parent: early-live-return. Stg_launch_from_third_point 12/605, 256/260 B.
  }
 ~~~
 
-## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / destination-position
+## st0c/text_80105868 / Stg_launch_from_third_point / destination-position
 
 Parent: BASE. Stg_launch_from_third_point 7/50, 260/260 B.
 
 ~~~diff
---- src/ovl/st0c/turning_and_leashed_actors.c
-+++ src/ovl/st0c/turning_and_leashed_actors.c
+--- src/ovl/st0c/text_80105868.c
++++ src/ovl/st0c/text_80105868.c
 @@ -1451,7 +1451,7 @@
          PS1_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
          Stg_copy_position(&rec->pos, &rec->f180[2]);
@@ -1196,13 +1196,13 @@ Parent: BASE. Stg_launch_from_third_point 7/50, 260/260 B.
      } else {
 ~~~
 
-## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / early-live-return
+## st0c/text_80105868 / Stg_launch_from_third_point / early-live-return
 
 Parent: destination-position. Stg_launch_from_third_point 13/595, 256/260 B.
 
 ~~~diff
---- src/ovl/st0c/turning_and_leashed_actors.c
-+++ src/ovl/st0c/turning_and_leashed_actors.c
+--- src/ovl/st0c/text_80105868.c
++++ src/ovl/st0c/text_80105868.c
 @@ -1443,19 +1443,19 @@
          Stg_effect_bind_pos(rec, &rec->f180);
      }
@@ -1238,13 +1238,13 @@ Parent: destination-position. Stg_launch_from_third_point 13/595, 256/260 B.
  }
 ~~~
 
-## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / destination-early-return
+## st0c/text_80105868 / Stg_launch_from_third_point / destination-early-return
 
 Parent: early-live-return. Stg_launch_from_third_point 13/610, 256/260 B.
 
 ~~~diff
---- src/ovl/st0c/turning_and_leashed_actors.c
-+++ src/ovl/st0c/turning_and_leashed_actors.c
+--- src/ovl/st0c/text_80105868.c
++++ src/ovl/st0c/text_80105868.c
 @@ -1454,7 +1454,7 @@
      PS1_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
      Stg_copy_position(&rec->pos, &rec->f180[2]);
@@ -1422,13 +1422,13 @@ Parent: early-live-return. Stg_launch_from_third_point 12/605, 256/260 B.
  }
 ~~~
 
-## st08/near_actors / Stg_update_bouncing_actor / declared-hit-mask
+## st08/text_80102498 / Stg_update_bouncing_actor / declared-hit-mask
 
 Parent: BASE. Stg_update_bouncing_actor 7/330, 416/420 B.
 
 ~~~diff
---- src/ovl/st08/near_actors.c
-+++ src/ovl/st08/near_actors.c
+--- src/ovl/st08/text_80102498.c
++++ src/ovl/st08/text_80102498.c
 @@ -2081,4 +2081,5 @@
  void Stg_update_bouncing_actor(StgRec *rec) {
      StgMove *motion = (StgMove *)rec;
@@ -1453,13 +1453,13 @@ Parent: BASE. Stg_update_bouncing_actor 7/330, 416/420 B.
      rec->f58 = rec->f58 + 0x400;
 ~~~
 
-## st08/near_actors / Stg_update_bouncing_actor / embedded-hit-record
+## st08/text_80102498 / Stg_update_bouncing_actor / embedded-hit-record
 
 Parent: declared-hit-mask. Stg_update_bouncing_actor 7/330, 416/420 B.
 
 ~~~diff
---- src/ovl/st08/near_actors.c
-+++ src/ovl/st08/near_actors.c
+--- src/ovl/st08/text_80102498.c
++++ src/ovl/st08/text_80102498.c
 @@ -2081,5 +2081,7 @@
  void Stg_update_bouncing_actor(StgRec *rec) {
      StgMove *motion = (StgMove *)rec;
@@ -1471,13 +1471,13 @@ Parent: declared-hit-mask. Stg_update_bouncing_actor 7/330, 416/420 B.
      motion->fix2 = motion->fix;
 ~~~
 
-## st09/ground_attacker / St09_init_ground_offset_actor / capture-kind-before-last-clears
+## st09/text_80103E80 / St09_init_ground_offset_actor / capture-kind-before-last-clears
 
 Parent: BASE. St09_init_ground_offset_actor 6/130, 356/356 B.
 
 ~~~diff
---- src/ovl/st09/ground_attacker.c
-+++ src/ovl/st09/ground_attacker.c
+--- src/ovl/st09/text_80103E80.c
++++ src/ovl/st09/text_80103E80.c
 @@ -926,4 +926,5 @@
  void St09_init_ground_offset_actor(StgRec *actor) {
      s32 hit_points;
@@ -1497,13 +1497,13 @@ Parent: BASE. St09_init_ground_offset_actor 6/130, 356/356 B.
      hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
 ~~~
 
-## st09/ground_attacker / St09_init_ground_offset_actor / capture-table-word-before-last-clears
+## st09/text_80103E80 / St09_init_ground_offset_actor / capture-table-word-before-last-clears
 
 Parent: BASE. St09_init_ground_offset_actor 22/1260, 356/356 B.
 
 ~~~diff
---- src/ovl/st09/ground_attacker.c
-+++ src/ovl/st09/ground_attacker.c
+--- src/ovl/st09/text_80103E80.c
++++ src/ovl/st09/text_80103E80.c
 @@ -926,4 +926,5 @@
  void St09_init_ground_offset_actor(StgRec *actor) {
      s32 hit_points;
@@ -1523,13 +1523,13 @@ Parent: BASE. St09_init_ground_offset_actor 22/1260, 356/356 B.
      hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
 ~~~
 
-## st0a/woods_boss / Stg_track_player_pitch / mask-current-before-target
+## st0a/text_80108794 / Stg_track_player_pitch / mask-current-before-target
 
 Parent: BASE. Stg_track_player_pitch 27/195, 456/456 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -1687,6 +1687,6 @@
      if (*(s32 *)((u8 *)r + 0x348) == r->f80) { /* PS1-layout */
          if ((s16)r->f368 != (s16)r->f328) {
@@ -1540,13 +1540,13 @@ Parent: BASE. Stg_track_player_pitch 27/195, 456/456 B.
                  if (second >= 0x800 && second < 0xfff) {
 ~~~
 
-## st0a/woods_boss / Stg_track_player_pitch / arm-local-angles
+## st0a/text_80108794 / Stg_track_player_pitch / arm-local-angles
 
 Parent: BASE. Stg_track_player_pitch 28/595, 456/456 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -1682,8 +1682,9 @@
      /* first and second are the first and second angle arguments of the step calls: target then current in the
       * first arm, current then the new target in the second (each arm sets both before use) */
@@ -1566,13 +1566,13 @@ Parent: BASE. Stg_track_player_pitch 28/595, 456/456 B.
          pl->fC4 = pl->pos;
 ~~~
 
-## st0a/woods_boss / Stg_track_player_pitch / arm-local-current-first
+## st0a/text_80108794 / Stg_track_player_pitch / arm-local-current-first
 
 Parent: arm-local-angles. Stg_track_player_pitch 28/635, 456/456 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -1688,6 +1688,6 @@
          u16 first, second;
          if ((s16)r->f368 != (s16)r->f328) {
@@ -1583,13 +1583,13 @@ Parent: arm-local-angles. Stg_track_player_pitch 28/635, 456/456 B.
                  if (second >= 0x800 && second < 0xfff) {
 ~~~
 
-## st0c/turning_and_leashed_actors / Stg_track_player_pitch / mask-current-before-target
+## st0c/text_80105868 / Stg_track_player_pitch / mask-current-before-target
 
 Parent: BASE. Stg_track_player_pitch 27/195, 456/456 B.
 
 ~~~diff
---- src/ovl/st0c/turning_and_leashed_actors.c
-+++ src/ovl/st0c/turning_and_leashed_actors.c
+--- src/ovl/st0c/text_80105868.c
++++ src/ovl/st0c/text_80105868.c
 @@ -1481,6 +1481,6 @@
      if (*(s32 *)((u8 *)r + 0x348) == r->f80) { /* PS1-layout */
          if ((s16)r->f368 != (s16)r->f328) {
@@ -1600,13 +1600,13 @@ Parent: BASE. Stg_track_player_pitch 27/195, 456/456 B.
                  if (second >= 0x800 && second < 0xfff) {
 ~~~
 
-## st0c/turning_and_leashed_actors / Stg_track_player_pitch / arm-local-angles
+## st0c/text_80105868 / Stg_track_player_pitch / arm-local-angles
 
 Parent: BASE. Stg_track_player_pitch 28/595, 456/456 B.
 
 ~~~diff
---- src/ovl/st0c/turning_and_leashed_actors.c
-+++ src/ovl/st0c/turning_and_leashed_actors.c
+--- src/ovl/st0c/text_80105868.c
++++ src/ovl/st0c/text_80105868.c
 @@ -1476,8 +1476,9 @@
      /* first and second are the first and second angle arguments of the step calls: target then current in the
       * first arm, current then the new target in the second (each arm sets both before use) */
@@ -1626,13 +1626,13 @@ Parent: BASE. Stg_track_player_pitch 28/595, 456/456 B.
          pl->fC4 = pl->pos;
 ~~~
 
-## st0c/turning_and_leashed_actors / Stg_track_player_pitch / arm-local-current-first
+## st0c/text_80105868 / Stg_track_player_pitch / arm-local-current-first
 
 Parent: arm-local-angles. Stg_track_player_pitch 28/635, 456/456 B.
 
 ~~~diff
---- src/ovl/st0c/turning_and_leashed_actors.c
-+++ src/ovl/st0c/turning_and_leashed_actors.c
+--- src/ovl/st0c/text_80105868.c
++++ src/ovl/st0c/text_80105868.c
 @@ -1482,6 +1482,6 @@
          u16 first, second;
          if ((s16)r->f368 != (s16)r->f328) {
@@ -1830,13 +1830,13 @@ Parent: arm-local-angles. Stg_track_player_pitch 28/635, 456/456 B.
                  if (second >= 0x800 && second < 0xfff) {
 ~~~
 
-## st09/ground_objects / Stg_enemy_hit_step / tail-bearing-member
+## st09/text_8010A13C / Stg_enemy_hit_step / tail-bearing-member
 
 Parent: actual-pair-member. Stg_enemy_hit_step 0/0, 384/384 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -3103,6 +3103,8 @@
  /* The same function as st13's Stg_enemy_hit_step (identical asm: tools/families.py). */
  /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
@@ -1899,13 +1899,13 @@ Parent: actual-pair-member. Stg_enemy_hit_step 0/0, 384/384 B.
      return ret;
 ~~~
 
-## st09/ground_objects / Stg_enemy_hit_step / same-record-vectors
+## st09/text_8010A13C / Stg_enemy_hit_step / same-record-vectors
 
 Parent: tail-bearing-member. Stg_enemy_hit_step 0/0, 384/384 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -21,5 +21,5 @@
  #include "mojislot.h"
  #include "stage_id.h"
@@ -1938,13 +1938,13 @@ Parent: tail-bearing-member. Stg_enemy_hit_step 0/0, 384/384 B.
          rec->f15E = 0x7FFF;
 ~~~
 
-## st09/ground_objects / Stg_enemy_hit_step / same-record-hit-word
+## st09/text_8010A13C / Stg_enemy_hit_step / same-record-hit-word
 
 Parent: same-record-vectors. Stg_enemy_hit_step 0/0, 384/384 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -3118,5 +3118,5 @@
      ret = 0;
      tail = &actor->hit; /* PS1-layout: the tail of the record from +0x348 */
@@ -2078,13 +2078,13 @@ Parent: same-record-vectors. Stg_enemy_hit_step 0/0, 384/384 B.
      limit = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]; /* PS1-layout: limit byte at descriptor +9 */
 ~~~
 
-## st0a/woods_boss / Stg_woods_boss_step_circle / in-place-working-vector
+## st0a/text_80108794 / Stg_woods_boss_step_circle / in-place-working-vector
 
 Parent: readonly-vector-arguments. Stg_woods_boss_step_circle 0/0, 1092/1092 B, Stg_woods_boss_choose_attack 0/0, 592/592 B, St0a_woods_boss_pick_next_attack 0/0, 108/108 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -2611,5 +2611,5 @@
      u16 f44;        /* 0x484 */
      u8 pad46[0x22];
@@ -2121,13 +2121,13 @@ Parent: readonly-vector-arguments. Stg_woods_boss_step_circle 0/0, 1092/1092 B, 
                          rec->f0D = 1;
 ~~~
 
-## st0a/woods_boss / Stg_woods_boss_step_circle / in-place-both-vectors
+## st0a/text_80108794 / Stg_woods_boss_step_circle / in-place-both-vectors
 
 Parent: in-place-working-vector. Stg_woods_boss_step_circle 38/581, 1104/1092 B, Stg_woods_boss_choose_attack 2/10, 592/592 B, St0a_woods_boss_pick_next_attack 5/25, 108/108 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -3018,4 +3018,6 @@
  void Stg_woods_boss_step_circle(StgRec *rec) {
      StgCircle440 *r = (StgCircle440 *)((u8 *)rec + 0x440); /* PS1-layout */
@@ -2164,13 +2164,13 @@ Parent: in-place-working-vector. Stg_woods_boss_step_circle 38/581, 1104/1092 B,
                          rec->f0D = 1;
 ~~~
 
-## st0a/woods_boss / Stg_woods_boss_step_circle / in-place-global-and-record
+## st0a/text_80108794 / Stg_woods_boss_step_circle / in-place-global-and-record
 
 Parent: in-place-both-vectors. Stg_woods_boss_step_circle 38/581, 1104/1092 B, Stg_woods_boss_choose_attack 2/10, 592/592 B, St0a_woods_boss_pick_next_attack 5/25, 108/108 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -2618,5 +2618,6 @@
  PS1_LAYOUT(StgCircle440, 0xF4);
 
@@ -2198,13 +2198,13 @@ Parent: in-place-both-vectors. Stg_woods_boss_step_circle 38/581, 1104/1092 B, S
          r->fF2 |= 1;
 ~~~
 
-## st09/slam_and_throwables / Stg_jump_toward_player_step / role-specific-position
+## st09/text_80111650 / Stg_jump_toward_player_step / role-specific-position
 
 Parent: BASE. Stg_jump_toward_player_step 35/196, 836/836 B.
 
 ~~~diff
---- src/ovl/st09/slam_and_throwables.c
-+++ src/ovl/st09/slam_and_throwables.c
+--- src/ovl/st09/text_80111650.c
++++ src/ovl/st09/text_80111650.c
 @@ -1705,5 +1705,6 @@
      StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
      SVECTOR *plpos;
@@ -2254,13 +2254,13 @@ Parent: BASE. Stg_jump_toward_player_step 35/196, 836/836 B.
          rec->f00 &= 0xFD;
 ~~~
 
-## st09/slam_and_throwables / Stg_jump_toward_player_step / position-at-bearing
+## st09/text_80111650 / Stg_jump_toward_player_step / position-at-bearing
 
 Parent: role-specific-position. Stg_jump_toward_player_step 35/196, 836/836 B.
 
 ~~~diff
---- src/ovl/st09/slam_and_throwables.c
-+++ src/ovl/st09/slam_and_throwables.c
+--- src/ovl/st09/text_80111650.c
++++ src/ovl/st09/text_80111650.c
 @@ -1717,8 +1717,8 @@
          D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
          plpos = (SVECTOR *)&pl->pos;
@@ -2273,13 +2273,13 @@ Parent: role-specific-position. Stg_jump_toward_player_step 35/196, 836/836 B.
          if (rec->f0E & 0x40) {
 ~~~
 
-## st09/slam_and_throwables / Stg_jump_toward_player_step / typed-position-at-bearing
+## st09/text_80111650 / Stg_jump_toward_player_step / typed-position-at-bearing
 
 Parent: position-at-bearing. Stg_jump_toward_player_step 35/196, 836/836 B.
 
 ~~~diff
---- src/ovl/st09/slam_and_throwables.c
-+++ src/ovl/st09/slam_and_throwables.c
+--- src/ovl/st09/text_80111650.c
++++ src/ovl/st09/text_80111650.c
 @@ -1716,9 +1716,9 @@
          D_8011E9A0 = pl->pos;
          D_8011E9A8 = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
@@ -2294,13 +2294,13 @@ Parent: position-at-bearing. Stg_jump_toward_player_step 35/196, 836/836 B.
          if (rec->f0E & 0x40) {
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / ordered-x-load
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / ordered-x-load
 
 Parent: BASE. Stg_lake_trigger_row_reached 8/245, 316/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1039,5 +1039,10 @@
          goto test_z;
      }
@@ -2315,13 +2315,13 @@ Parent: BASE. Stg_lake_trigger_row_reached 8/245, 316/316 B.
      if (row->direction == 3) goto below;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / ordered-z-load
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / ordered-z-load
 
 Parent: BASE. Stg_lake_trigger_row_reached 9/175, 320/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1044,5 +1044,8 @@
      if (row->direction != 5) goto found;
  above:
@@ -2334,13 +2334,13 @@ Parent: BASE. Stg_lake_trigger_row_reached 9/175, 320/316 B.
      if (!hit) goto done;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / ordered-coordinate-loads
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / ordered-coordinate-loads
 
 Parent: ordered-z-load. Stg_lake_trigger_row_reached 10/165, 320/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1039,5 +1039,10 @@
          goto test_z;
      }
@@ -2355,13 +2355,13 @@ Parent: ordered-z-load. Stg_lake_trigger_row_reached 10/165, 320/316 B.
      if (row->direction == 3) goto below;
 ~~~
 
-## st08/walkers_and_painter / Stg_track_place_record / motion-position
+## st08/text_801077AC / Stg_track_place_record / motion-position
 
 Parent: BASE. Stg_track_place_record 32/1264, 400/396 B.
 
 ~~~diff
---- src/ovl/st08/walkers_and_painter.c
-+++ src/ovl/st08/walkers_and_painter.c
+--- src/ovl/st08/text_801077AC.c
++++ src/ovl/st08/text_801077AC.c
 @@ -1633,4 +1633,5 @@
   * FUNCTIONAL; equivalence test: src/pc/functest/st05_Stg_track_place_record.c. The st05 copy's C, ported unchanged (same asm). */
  void Stg_track_place_record(StgRec *rec) {
@@ -2403,13 +2403,13 @@ Parent: BASE. Stg_track_place_record 32/1264, 400/396 B.
  }
 ~~~
 
-## st08/walkers_and_painter / Stg_track_place_record / word-array-position
+## st08/text_801077AC / Stg_track_place_record / word-array-position
 
 Parent: motion-position. Stg_track_place_record 32/1264, 400/396 B.
 
 ~~~diff
---- src/ovl/st08/walkers_and_painter.c
-+++ src/ovl/st08/walkers_and_painter.c
+--- src/ovl/st08/text_801077AC.c
++++ src/ovl/st08/text_801077AC.c
 @@ -1644,18 +1644,18 @@
      cosv = rcos(rec->fDE) * 8192;
      sinv = rsin(rec->fDE) * 8192;
@@ -2441,13 +2441,13 @@ Parent: motion-position. Stg_track_place_record 32/1264, 400/396 B.
      func_80030150(motion->fix.values, motion->pos.values);
 ~~~
 
-## st08/walkers_and_painter / Stg_track_place_record / cell-direction
+## st08/text_801077AC / Stg_track_place_record / cell-direction
 
 Parent: word-array-position. Stg_track_place_record 32/1264, 400/396 B.
 
 ~~~diff
---- src/ovl/st08/walkers_and_painter.c
-+++ src/ovl/st08/walkers_and_painter.c
+--- src/ovl/st08/text_801077AC.c
++++ src/ovl/st08/text_801077AC.c
 @@ -1644,18 +1644,18 @@
      cosv = rcos(rec->fDE) * 8192;
      sinv = rsin(rec->fDE) * 8192;
@@ -2482,13 +2482,13 @@ Parent: word-array-position. Stg_track_place_record 32/1264, 400/396 B.
      func_80030150(motion->fix.values, motion->pos.values);
 ~~~
 
-## st0b/scene_and_near_actors / Stg_update_multi_part_actor / part-brightness
+## st0b/text_80101270 / Stg_update_multi_part_actor / part-brightness
 
 Parent: BASE. Stg_update_multi_part_actor 2/10, 2076/2076 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2154,5 +2154,6 @@
      actor->rot2 = actor->rot;
      if (tail->flags & 0x4000) {
@@ -2499,13 +2499,13 @@ Parent: BASE. Stg_update_multi_part_actor 2/10, 2076/2076 B.
      PS1_P(StgMultipartActor, tail->companion)->f15E = 0x4210;
 ~~~
 
-## st0b/scene_and_near_actors / Stg_update_multi_part_actor / shared-brightness
+## st0b/text_80101270 / Stg_update_multi_part_actor / shared-brightness
 
 Parent: part-brightness. Stg_update_multi_part_actor 35/900, 2068/2076 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2148,4 +2148,5 @@
      u32 phase;
      s16 y;
@@ -2525,13 +2525,13 @@ Parent: part-brightness. Stg_update_multi_part_actor 35/900, 2068/2076 B.
      Hud_life_gauge_blink_once();
 ~~~
 
-## st0b/scene_and_near_actors / Stg_update_multi_part_actor / next-state
+## st0b/text_80101270 / Stg_update_multi_part_actor / next-state
 
 Parent: BASE. Stg_update_multi_part_actor 19/835, 2064/2076 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2184,6 +2184,7 @@
      if (tail->flags & 0x400) PS1_FN(StgFn, D_8011AB38[tail->handlerB4])((StgRec *)actor); /* PS1-layout */
      if (tail->flags & 1) {
@@ -2544,13 +2544,13 @@ Parent: BASE. Stg_update_multi_part_actor 19/835, 2064/2076 B.
          tail->flags &= ~1;
 ~~~
 
-## st0b/scene_and_near_actors / Stg_update_multi_part_actor / part-brightness-next-state
+## st0b/text_80101270 / Stg_update_multi_part_actor / part-brightness-next-state
 
 Parent: next-state. Stg_update_multi_part_actor 17/815, 2064/2076 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2154,5 +2154,6 @@
      actor->rot2 = actor->rot;
      if (tail->flags & 0x4000) {
@@ -2561,13 +2561,13 @@ Parent: next-state. Stg_update_multi_part_actor 17/815, 2064/2076 B.
      PS1_P(StgMultipartActor, tail->companion)->f15E = 0x4210;
 ~~~
 
-## st0b/effects_and_shots / Stg_aim_state_start / first-allocation-inputs
+## st0b/text_8010A110 / Stg_aim_state_start / first-allocation-inputs
 
 Parent: BASE. Stg_aim_state_start 18/553, 364/372 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -4157,7 +4157,11 @@
          fx->f2 = 0x15;
          fx->f3 = 0;
@@ -2585,13 +2585,13 @@ Parent: BASE. Stg_aim_state_start 18/553, 364/372 B.
      fx = (StgFx *)func_80031618();
 ~~~
 
-## st0b/effects_and_shots / Stg_aim_state_start / second-allocation-inputs
+## st0b/text_8010A110 / Stg_aim_state_start / second-allocation-inputs
 
 Parent: BASE. Stg_aim_state_start 22/548, 364/372 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -4163,9 +4163,11 @@
      fx = (StgFx *)func_80031618();
      if (fx != NULL) {
@@ -2607,13 +2607,13 @@ Parent: BASE. Stg_aim_state_start 22/548, 364/372 B.
      aim->f28 = PS1_A(Stg_rowtab_create(rec, 2, PS1_A(&rec->pos)));
 ~~~
 
-## st0b/effects_and_shots / Stg_aim_state_start / both-allocation-inputs
+## st0b/text_8010A110 / Stg_aim_state_start / both-allocation-inputs
 
 Parent: second-allocation-inputs. Stg_aim_state_start 18/553, 364/372 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -4157,7 +4157,11 @@
          fx->f2 = 0x15;
          fx->f3 = 0;
@@ -2701,13 +2701,13 @@ Parent: second-allocation-inputs. Stg_aim_state_start 18/553, 364/372 B.
      fx = (StgFx *)func_80031618();
 ~~~
 
-## st0b/scene_and_near_actors / St0b_step_turret_sweep_fire / cooldown-on-success
+## st0b/text_80101270 / St0b_step_turret_sweep_fire / cooldown-on-success
 
 Parent: BASE. St0b_step_turret_sweep_fire 31/1849, 744/748 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2756,4 +2756,5 @@
                      shot = (StgMove *)func_80031518();
                      if (shot != NULL) {
@@ -2722,13 +2722,13 @@ Parent: BASE. St0b_step_turret_sweep_fire 31/1849, 744/748 B.
                          ((StgRec *)shot)->f9C = Math_horizontal_distance((s16 *)&pl->pos, (s16 *)&rec->pos) / 24;
 ~~~
 
-## st0b/scene_and_near_actors / St0b_step_turret_sweep_fire / signed-heading
+## st0b/text_80101270 / St0b_step_turret_sweep_fire / signed-heading
 
 Parent: BASE. St0b_step_turret_sweep_fire 29/1225, 752/748 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2752,5 +2752,6 @@
              if (((entry->angle + entry->turn + 0x190) & 0xFFF) < 0x320) {
                  entry->angle = (entry->angle + entry->turn) & 0xFFF;
@@ -2739,13 +2739,13 @@ Parent: BASE. St0b_step_turret_sweep_fire 29/1225, 752/748 B.
                      shot = (StgMove *)func_80031518();
 ~~~
 
-## st0b/scene_and_near_actors / St0b_step_turret_sweep_fire / cooldown-and-signed-heading
+## st0b/text_80101270 / St0b_step_turret_sweep_fire / cooldown-and-signed-heading
 
 Parent: signed-heading. St0b_step_turret_sweep_fire 37/2264, 744/748 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2757,4 +2757,5 @@
                      shot = (StgMove *)func_80031518();
                      if (shot != NULL) {
@@ -2760,13 +2760,13 @@ Parent: signed-heading. St0b_step_turret_sweep_fire 37/2264, 744/748 B.
                          ((StgRec *)shot)->f9C = Math_horizontal_distance((s16 *)&pl->pos, (s16 *)&rec->pos) / 24;
 ~~~
 
-## st0b/scene_and_near_actors / Stg_waypoint_component_step / per-axis-arrival
+## st0b/text_80101270 / Stg_waypoint_component_step / per-axis-arrival
 
 Parent: BASE. Stg_waypoint_component_step 42/1055, 1260/1252 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2632,9 +2632,6 @@
          func_8002FEA4((u8 *)actor, actor->speed, 0, 0);
          target = PS1_P(StgPos, tail->end.waypoint);
@@ -2781,13 +2781,13 @@ Parent: BASE. Stg_waypoint_component_step 42/1055, 1260/1252 B.
              if (*(s16 *)((u8 *)PS1_P(u8, tail->end.waypoint) + 0xE) < 0) { /* PS1-layout: waypoint lookahead halfword at +0xE */
 ~~~
 
-## st0b/scene_and_near_actors / Stg_waypoint_component_step / per-arm-speed-store
+## st0b/text_80101270 / Stg_waypoint_component_step / per-arm-speed-store
 
 Parent: BASE. Stg_waypoint_component_step 39/2160, 1244/1252 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2619,13 +2619,10 @@
              speed = actor->speed;
              if (speed != 0) {
@@ -2822,13 +2822,13 @@ Parent: BASE. Stg_waypoint_component_step 39/2160, 1244/1252 B.
              speed = actor->speed;
 ~~~
 
-## st0b/scene_and_near_actors / Stg_waypoint_component_step / both-per-arm
+## st0b/text_80101270 / Stg_waypoint_component_step / both-per-arm
 
 Parent: per-arm-speed-store. Stg_waypoint_component_step 36/2215, 1252/1252 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2629,9 +2629,6 @@
          func_8002FEA4((u8 *)actor, actor->speed, 0, 0);
          target = PS1_P(StgPos, tail->end.waypoint);
@@ -3319,13 +3319,13 @@ Parent: typed-effect-arguments. Stg_actor_variant_step 0/0, 2324/2324 B.
      if (c4->f6 & 2) {
 ~~~
 
-## st09/tile_triggers_and_shootables / Stg_watch_update / typed-event-target
+## st09/text_801178B4 / Stg_watch_update / typed-event-target
 
 Parent: BASE. Stg_watch_update 105/3746, 1216/1216 B.
 
 ~~~diff
---- src/ovl/st09/tile_triggers_and_shootables.c
-+++ src/ovl/st09/tile_triggers_and_shootables.c
+--- src/ovl/st09/text_801178B4.c
++++ src/ovl/st09/text_801178B4.c
 @@ -233,4 +233,6 @@
   *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
   * At the end the four pad words are copied to their copies. */
@@ -3349,13 +3349,13 @@ Parent: BASE. Stg_watch_update 105/3746, 1216/1216 B.
                      code += 2;
 ~~~
 
-## st09/tile_triggers_and_shootables / Stg_watch_update / one-pair-cursor
+## st09/text_801178B4 / Stg_watch_update / one-pair-cursor
 
 Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
 
 ~~~diff
---- src/ovl/st09/tile_triggers_and_shootables.c
-+++ src/ovl/st09/tile_triggers_and_shootables.c
+--- src/ovl/st09/text_801178B4.c
++++ src/ovl/st09/text_801178B4.c
 @@ -238,5 +238,5 @@
      u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
      StgWatch *ent = PS1_P(StgWatch, entry_addr);
@@ -3468,13 +3468,13 @@ Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
              entry_addr += 0xC;
 ~~~
 
-## st09/tile_triggers_and_shootables / Stg_watch_update / typed-target-and-pair
+## st09/text_801178B4 / Stg_watch_update / typed-target-and-pair
 
 Parent: one-pair-cursor. Stg_watch_update 108/3091, 1220/1216 B.
 
 ~~~diff
---- src/ovl/st09/tile_triggers_and_shootables.c
-+++ src/ovl/st09/tile_triggers_and_shootables.c
+--- src/ovl/st09/text_801178B4.c
++++ src/ovl/st09/text_801178B4.c
 @@ -233,4 +233,6 @@
   *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
   * At the end the four pad words are copied to their copies. */
@@ -3497,13 +3497,13 @@ Parent: one-pair-cursor. Stg_watch_update 108/3091, 1220/1216 B.
                      }
 ~~~
 
-## st0e/switches_and_objects / Stg_watch_update / typed-event-target
+## st0e/text_80109094 / Stg_watch_update / typed-event-target
 
 Parent: BASE. Stg_watch_update 82/3090, 1216/1216 B.
 
 ~~~diff
---- src/ovl/st0e/switches_and_objects.c
-+++ src/ovl/st0e/switches_and_objects.c
+--- src/ovl/st0e/text_80109094.c
++++ src/ovl/st0e/text_80109094.c
 @@ -92,4 +92,6 @@
   *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
   * At the end the four pad words are copied to their copies. */
@@ -3527,13 +3527,13 @@ Parent: BASE. Stg_watch_update 82/3090, 1216/1216 B.
                      code += 2;
 ~~~
 
-## st0e/switches_and_objects / Stg_watch_update / one-pair-cursor
+## st0e/text_80109094 / Stg_watch_update / one-pair-cursor
 
 Parent: BASE. Stg_watch_update 89/2435, 1220/1216 B.
 
 ~~~diff
---- src/ovl/st0e/switches_and_objects.c
-+++ src/ovl/st0e/switches_and_objects.c
+--- src/ovl/st0e/text_80109094.c
++++ src/ovl/st0e/text_80109094.c
 @@ -96,5 +96,5 @@
      u32 *watch_fields = (u32 *)((u8 *)rec + 0x14);
      u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
@@ -3646,13 +3646,13 @@ Parent: BASE. Stg_watch_update 89/2435, 1220/1216 B.
              entry_addr += 0xC;
 ~~~
 
-## st0e/switches_and_objects / Stg_watch_update / typed-target-and-pair
+## st0e/text_80109094 / Stg_watch_update / typed-target-and-pair
 
 Parent: one-pair-cursor. Stg_watch_update 89/2435, 1220/1216 B.
 
 ~~~diff
---- src/ovl/st0e/switches_and_objects.c
-+++ src/ovl/st0e/switches_and_objects.c
+--- src/ovl/st0e/text_80109094.c
++++ src/ovl/st0e/text_80109094.c
 @@ -92,4 +92,6 @@
   *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
   * At the end the four pad words are copied to their copies. */
@@ -3853,13 +3853,13 @@ Parent: one-pair-cursor. Stg_watch_update 108/3091, 1220/1216 B.
                      }
 ~~~
 
-## st0b/effects_and_shots / Stg_fx_spawn_radial_burst / real-row-prefix
+## st0b/text_8010A110 / Stg_fx_spawn_radial_burst / real-row-prefix
 
 Parent: BASE. Stg_fx_spawn_radial_burst 94/2001, 508/520 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -5754,4 +5754,9 @@
      u16 f6;
      u32 f8;
@@ -3961,13 +3961,13 @@ Parent: BASE. Stg_fx_spawn_radial_burst 94/2001, 508/520 B.
                  fx->f23 = row->a.fD;
 ~~~
 
-## st0b/effects_and_shots / Stg_fx_spawn_radial_burst / prefix-index-from-actor
+## st0b/text_8010A110 / Stg_fx_spawn_radial_burst / prefix-index-from-actor
 
 Parent: real-row-prefix. Stg_fx_spawn_radial_burst 82/3661, 504/520 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -5812,5 +5812,5 @@
              fx->f20 = origin[2];
              if (kind != 0) {
@@ -3984,13 +3984,13 @@ Parent: real-row-prefix. Stg_fx_spawn_radial_burst 82/3661, 504/520 B.
                  fx->f14 = a->head.f8;
 ~~~
 
-## st0b/effects_and_shots / Stg_fx_spawn_radial_burst / prefix-index-from-actor-a
+## st0b/text_8010A110 / Stg_fx_spawn_radial_burst / prefix-index-from-actor-a
 
 Parent: prefix-index-from-actor. Stg_fx_spawn_radial_burst 84/2241, 512/520 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -5812,5 +5812,5 @@
              fx->f20 = origin[2];
              if (kind != 0) {
@@ -4000,13 +4000,13 @@ Parent: prefix-index-from-actor. Stg_fx_spawn_radial_burst 84/2241, 512/520 B.
                  fx->f34 = b->head.f8;
 ~~~
 
-## st0e/switches_and_objects / Stg_fx_spawn_radial_burst / real-row-prefix
+## st0e/text_80109094 / Stg_fx_spawn_radial_burst / real-row-prefix
 
 Parent: BASE. Stg_fx_spawn_radial_burst 94/2001, 508/520 B.
 
 ~~~diff
---- src/ovl/st0e/switches_and_objects.c
-+++ src/ovl/st0e/switches_and_objects.c
+--- src/ovl/st0e/text_80109094.c
++++ src/ovl/st0e/text_80109094.c
 @@ -2420,4 +2420,9 @@
      u16 f6;
      u32 f8;
@@ -4124,13 +4124,13 @@ Parent: BASE. Stg_fx_spawn_radial_burst 94/2001, 508/520 B.
                  fx->f23 = row->a.fD;
 ~~~
 
-## st0e/switches_and_objects / Stg_fx_spawn_radial_burst / prefix-index-from-actor
+## st0e/text_80109094 / Stg_fx_spawn_radial_burst / prefix-index-from-actor
 
 Parent: real-row-prefix. Stg_fx_spawn_radial_burst 82/3661, 504/520 B.
 
 ~~~diff
---- src/ovl/st0e/switches_and_objects.c
-+++ src/ovl/st0e/switches_and_objects.c
+--- src/ovl/st0e/text_80109094.c
++++ src/ovl/st0e/text_80109094.c
 @@ -2478,5 +2478,5 @@
              fx->f20 = origin[2];
              if (kind != 0) {
@@ -4147,13 +4147,13 @@ Parent: real-row-prefix. Stg_fx_spawn_radial_burst 82/3661, 504/520 B.
                  fx->f14 = a->head.f8;
 ~~~
 
-## st0e/switches_and_objects / Stg_fx_spawn_radial_burst / prefix-index-from-actor-a
+## st0e/text_80109094 / Stg_fx_spawn_radial_burst / prefix-index-from-actor-a
 
 Parent: prefix-index-from-actor. Stg_fx_spawn_radial_burst 84/2241, 512/520 B.
 
 ~~~diff
---- src/ovl/st0e/switches_and_objects.c
-+++ src/ovl/st0e/switches_and_objects.c
+--- src/ovl/st0e/text_80109094.c
++++ src/ovl/st0e/text_80109094.c
 @@ -2478,5 +2478,5 @@
              fx->f20 = origin[2];
              if (kind != 0) {
@@ -4163,13 +4163,13 @@ Parent: prefix-index-from-actor. Stg_fx_spawn_radial_burst 84/2241, 512/520 B.
                  fx->f34 = b->head.f8;
 ~~~
 
-## st09/tile_triggers_and_shootables / Stg_tile_trigger_wait / vertex-object
+## st09/text_801178B4 / Stg_tile_trigger_wait / vertex-object
 
 Parent: BASE. Stg_tile_trigger_wait 32/1294, 376/372 B.
 
 ~~~diff
---- src/ovl/st09/tile_triggers_and_shootables.c
-+++ src/ovl/st09/tile_triggers_and_shootables.c
+--- src/ovl/st09/text_801178B4.c
++++ src/ovl/st09/text_801178B4.c
 @@ -662,5 +662,5 @@
  void Stg_tile_trigger_wait(StgRec *rec) {
      /* PS1-layout: the word at 0x44 of the record */
@@ -4201,13 +4201,13 @@ Parent: BASE. Stg_tile_trigger_wait 32/1294, 376/372 B.
  }
 ~~~
 
-## st09/tile_triggers_and_shootables / Stg_tile_trigger_wait / first-pair-before-z
+## st09/text_801178B4 / Stg_tile_trigger_wait / first-pair-before-z
 
 Parent: vertex-object. Stg_tile_trigger_wait 22/1182, 376/372 B.
 
 ~~~diff
---- src/ovl/st09/tile_triggers_and_shootables.c
-+++ src/ovl/st09/tile_triggers_and_shootables.c
+--- src/ovl/st09/text_801178B4.c
++++ src/ovl/st09/text_801178B4.c
 @@ -690,7 +690,7 @@
          vertices.vx = 0x4F80;
          vertices.vy = -0x216;
@@ -4219,13 +4219,13 @@ Parent: vertex-object. Stg_tile_trigger_wait 22/1182, 376/372 B.
          p->w24 = 0xFFFF;
 ~~~
 
-## st09/tile_triggers_and_shootables / Stg_tile_trigger_wait / capture-second-at-pad
+## st09/text_801178B4 / Stg_tile_trigger_wait / capture-second-at-pad
 
 Parent: first-pair-before-z. Stg_tile_trigger_wait 22/1182, 376/372 B.
 
 ~~~diff
---- src/ovl/st09/tile_triggers_and_shootables.c
-+++ src/ovl/st09/tile_triggers_and_shootables.c
+--- src/ovl/st09/text_801178B4.c
++++ src/ovl/st09/text_801178B4.c
 @@ -663,4 +663,5 @@
      /* PS1-layout: the word at 0x44 of the record */
      SVECTOR vertices;
@@ -4247,13 +4247,13 @@ Parent: first-pair-before-z. Stg_tile_trigger_wait 22/1182, 376/372 B.
  }
 ~~~
 
-## st09/ground_objects / Stg_actor_init / life-before-clear
+## st09/text_8010A13C / Stg_actor_init / life-before-clear
 
 Parent: BASE. Stg_actor_init 10/250, 300/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1840,8 +1840,11 @@
  void Stg_actor_init(StgRec *actor) {
      u32 type_flags;
@@ -4283,13 +4283,13 @@ Parent: BASE. Stg_actor_init 10/250, 300/300 B.
      *(u32 *)((u8 *)actor + 0x358) /* PS1-layout */ = 0;
 ~~~
 
-## st09/ground_objects / Stg_actor_init / second-table-after-clear
+## st09/text_8010A13C / Stg_actor_init / second-table-after-clear
 
 Parent: life-before-clear. Stg_actor_init 11/640, 300/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1841,4 +1841,5 @@
      u32 type_flags;
      s32 life;
@@ -4311,13 +4311,13 @@ Parent: life-before-clear. Stg_actor_init 11/640, 300/300 B.
      actor->f37E = 0x40;
 ~~~
 
-## st09/ground_objects / Stg_actor_init / second-kind-before-tail
+## st09/text_8010A13C / Stg_actor_init / second-kind-before-tail
 
 Parent: second-table-after-clear. Stg_actor_init 10/250, 300/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1841,5 +1841,5 @@
      u32 type_flags;
      s32 life;
@@ -4343,13 +4343,13 @@ Parent: second-table-after-clear. Stg_actor_init 10/250, 300/300 B.
      actor->f37E = 0x40;
 ~~~
 
-## st09/ground_objects / Stg_actor_init / capture-table-and-kind
+## st09/text_8010A13C / Stg_actor_init / capture-table-and-kind
 
 Parent: second-kind-before-tail. Stg_actor_init 11/640, 300/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1841,4 +1841,5 @@
      u32 type_flags;
      s32 life;
@@ -4474,13 +4474,13 @@ Parent: arm-player-lifetime. Stg_update_score_scene 112/5460, 1720/1720 B.
          player = (PL_WORK *)D_800B51B0;
 ~~~
 
-## st0b/effects_and_shots / Stg_draw_slot_pair_spiral / direct-scalar-packet
+## st0b/text_8010A110 / Stg_draw_slot_pair_spiral / direct-scalar-packet
 
 Parent: BASE. Stg_draw_slot_pair_spiral 129/10650, 544/620 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -6031,5 +6031,13 @@
      }
      packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
@@ -4512,13 +4512,13 @@ Parent: BASE. Stg_draw_slot_pair_spiral 129/10650, 544/620 B.
  }
 ~~~
 
-## st0b/effects_and_shots / Stg_draw_slot_pair_spiral / direct-defined-vector
+## st0b/text_8010A110 / Stg_draw_slot_pair_spiral / direct-defined-vector
 
 Parent: direct-scalar-packet. Stg_draw_slot_pair_spiral 122/8099, 540/620 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -6021,13 +6021,14 @@
      s32 a = (angle + step * 16 + 0x400) & 0xFFF;
      s32 b;
@@ -4569,13 +4569,13 @@ Parent: direct-scalar-packet. Stg_draw_slot_pair_spiral 122/8099, 540/620 B.
      packet[6] = D_8011BE38[rec->f0D] - step * 2;
 ~~~
 
-## st0d/near_actors_and_awards / Stg_draw_slot_pair_spiral / direct-scalar-packet
+## st0d/text_80104C9C / Stg_draw_slot_pair_spiral / direct-scalar-packet
 
 Parent: BASE. Stg_draw_slot_pair_spiral 119/9433, 568/620 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -3708,5 +3708,13 @@
      }
      packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
@@ -4607,13 +4607,13 @@ Parent: BASE. Stg_draw_slot_pair_spiral 119/9433, 568/620 B.
  }
 ~~~
 
-## st0d/near_actors_and_awards / Stg_draw_slot_pair_spiral / direct-defined-vector
+## st0d/text_80104C9C / Stg_draw_slot_pair_spiral / direct-defined-vector
 
 Parent: direct-scalar-packet. Stg_draw_slot_pair_spiral 109/8231, 548/620 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -3707,4 +3707,5 @@
          position.vy -= (rsin(((u32)step << 7) & 0xFFF) * 40) >> 12;
      }
@@ -4640,13 +4640,13 @@ Parent: direct-scalar-packet. Stg_draw_slot_pair_spiral 109/8231, 548/620 B.
      packet[6] = Stg_packet_table_value(rec->f0D) - (u32)(step * 2);
 ~~~
 
-## st0b/lake_encounter / Stg_scroll_vram_strips / branch-local-counter
+## st0b/text_80116A88 / Stg_scroll_vram_strips / branch-local-counter
 
 Parent: BASE. Stg_scroll_vram_strips 116/4733, 1172/1228 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1216,6 +1216,8 @@
          ot = &PS1_P(StgDB88, D_80098934)->ot;
          addPrim(ot, dm2);
@@ -4693,13 +4693,13 @@ Parent: BASE. Stg_scroll_vram_strips 116/4733, 1172/1228 B.
  }
 ~~~
 
-## st0b/lake_encounter / Stg_scroll_vram_strips / capture-packet-word
+## st0b/text_80116A88 / Stg_scroll_vram_strips / capture-packet-word
 
 Parent: BASE. Stg_scroll_vram_strips 92/3213, 1204/1228 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1198,9 +1198,11 @@
      DR_MOVE *dm;
      u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
@@ -4810,13 +4810,13 @@ Parent: BASE. Stg_scroll_vram_strips 92/3213, 1204/1228 B.
          ot = &PS1_P(StgDB88, D_80098934)->ot;
 ~~~
 
-## st0b/lake_encounter / Stg_scroll_vram_strips / branch-and-packet-word
+## st0b/text_80116A88 / Stg_scroll_vram_strips / branch-and-packet-word
 
 Parent: capture-packet-word. Stg_scroll_vram_strips 108/4893, 1172/1228 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1220,6 +1220,8 @@
          ot = &PS1_P(StgDB88, D_80098934)->ot;
          addPrim(ot, dm2);
@@ -4863,13 +4863,13 @@ Parent: capture-packet-word. Stg_scroll_vram_strips 108/4893, 1172/1228 B.
  }
 ~~~
 
-## st0e/switches_and_objects / Stg_fx_sparks_update / delay-yaw-scale
+## st0e/text_80109094 / Stg_fx_sparks_update / delay-yaw-scale
 
 Parent: BASE. Stg_fx_sparks_update 100/5483, 904/864 B.
 
 ~~~diff
---- src/ovl/st0e/switches_and_objects.c
-+++ src/ovl/st0e/switches_and_objects.c
+--- src/ovl/st0e/text_80109094.c
++++ src/ovl/st0e/text_80109094.c
 @@ -2622,9 +2622,10 @@
          if (ents[i].f2 == 0) {
              s32 angle = (s16)((u32)ents[i].f1 << 8);
@@ -4884,13 +4884,13 @@ Parent: BASE. Stg_fx_sparks_update 100/5483, 904/864 B.
              p0.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
 ~~~
 
-## st0e/switches_and_objects / Stg_fx_sparks_update / pack-completed-endpoint
+## st0e/text_80109094 / Stg_fx_sparks_update / pack-completed-endpoint
 
 Parent: BASE. Stg_fx_sparks_update 106/4990, 844/864 B.
 
 ~~~diff
---- src/ovl/st0e/switches_and_objects.c
-+++ src/ovl/st0e/switches_and_objects.c
+--- src/ovl/st0e/text_80109094.c
++++ src/ovl/st0e/text_80109094.c
 @@ -2625,4 +2625,5 @@
              s32 radial, height, brightness;
              SVECTOR p0, p1;
@@ -4921,13 +4921,13 @@ Parent: BASE. Stg_fx_sparks_update 106/4990, 844/864 B.
              }
 ~~~
 
-## st0e/switches_and_objects / Stg_fx_sparks_update / delay-and-pack
+## st0e/text_80109094 / Stg_fx_sparks_update / delay-and-pack
 
 Parent: pack-completed-endpoint. Stg_fx_sparks_update 103/4870, 844/864 B.
 
 ~~~diff
---- src/ovl/st0e/switches_and_objects.c
-+++ src/ovl/st0e/switches_and_objects.c
+--- src/ovl/st0e/text_80109094.c
++++ src/ovl/st0e/text_80109094.c
 @@ -2622,5 +2622,5 @@
          if (ents[i].f2 == 0) {
              s32 angle = (s16)((u32)ents[i].f1 << 8);
@@ -4943,13 +4943,13 @@ Parent: pack-completed-endpoint. Stg_fx_sparks_update 103/4870, 844/864 B.
              p0.vz = owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12);
 ~~~
 
-## st09/tile_triggers_and_shootables / Stg_spawn_pass_class21 / indexed-map
+## st09/text_801178B4 / Stg_spawn_pass_class21 / indexed-map
 
 Parent: BASE. Stg_spawn_pass_class21 162/7333, 904/924 B.
 
 ~~~diff
---- src/ovl/st09/tile_triggers_and_shootables.c
-+++ src/ovl/st09/tile_triggers_and_shootables.c
+--- src/ovl/st09/text_801178B4.c
++++ src/ovl/st09/text_801178B4.c
 @@ -1209,5 +1209,5 @@
   * and the running count goes into each object's f0D. */
  void Stg_spawn_pass_class21(void) {
@@ -4970,13 +4970,13 @@ Parent: BASE. Stg_spawn_pass_class21 162/7333, 904/924 B.
              break;
 ~~~
 
-## st09/tile_triggers_and_shootables / Stg_spawn_pass_class21 / decode-before-grid
+## st09/text_801178B4 / Stg_spawn_pass_class21 / decode-before-grid
 
 Parent: BASE. Stg_spawn_pass_class21 189/10063, 884/924 B.
 
 ~~~diff
---- src/ovl/st09/tile_triggers_and_shootables.c
-+++ src/ovl/st09/tile_triggers_and_shootables.c
+--- src/ovl/st09/text_801178B4.c
++++ src/ovl/st09/text_801178B4.c
 @@ -1211,4 +1211,5 @@
      StgSpawnMap *m;
      StgSpawnRow *row;
@@ -4998,13 +4998,13 @@ Parent: BASE. Stg_spawn_pass_class21 189/10063, 884/924 B.
                      if (row->key == (u32)nodekey) {
 ~~~
 
-## st09/tile_triggers_and_shootables / Stg_spawn_pass_class21 / indexed-map-and-decode
+## st09/text_801178B4 / Stg_spawn_pass_class21 / indexed-map-and-decode
 
 Parent: decode-before-grid. Stg_spawn_pass_class21 162/8095, 908/924 B.
 
 ~~~diff
---- src/ovl/st09/tile_triggers_and_shootables.c
-+++ src/ovl/st09/tile_triggers_and_shootables.c
+--- src/ovl/st09/text_801178B4.c
++++ src/ovl/st09/text_801178B4.c
 @@ -1209,5 +1209,5 @@
   * and the running count goes into each object's f0D. */
  void Stg_spawn_pass_class21(void) {
@@ -5025,13 +5025,13 @@ Parent: decode-before-grid. Stg_spawn_pass_class21 162/8095, 908/924 B.
              break;
 ~~~
 
-## st09/ground_attacker / St09_init_ground_offset_actor / effect-words
+## st09/text_80103E80 / St09_init_ground_offset_actor / effect-words
 
 Parent: BASE. St09_init_ground_offset_actor 0/0, 356/356 B.
 
 ~~~diff
---- src/ovl/st09/ground_attacker.c
-+++ src/ovl/st09/ground_attacker.c
+--- src/ovl/st09/text_80103E80.c
++++ src/ovl/st09/text_80103E80.c
 @@ -925,4 +925,7 @@
  /* FUNCTIONAL: The scratchpad-driven slot writes use signed indices through split table symbols. */
  void St09_init_ground_offset_actor(StgRec *actor) {
@@ -5051,13 +5051,13 @@ Parent: BASE. St09_init_ground_offset_actor 0/0, 356/356 B.
      Chase_init((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
 ~~~
 
-## st09/ground_attacker / St09_init_ground_offset_actor / effect-and-descriptor
+## st09/text_80103E80 / St09_init_ground_offset_actor / effect-and-descriptor
 
 Parent: effect-words. St09_init_ground_offset_actor 0/0, 356/356 B.
 
 ~~~diff
---- src/ovl/st09/ground_attacker.c
-+++ src/ovl/st09/ground_attacker.c
+--- src/ovl/st09/text_80103E80.c
++++ src/ovl/st09/text_80103E80.c
 @@ -928,4 +928,5 @@
      struct EffectOwner { u8 prefix[0x35C]; struct EffectWords effect; };
      struct EffectOwner *owner = (struct EffectOwner *)actor;
@@ -5076,13 +5076,13 @@ Parent: effect-words. St09_init_ground_offset_actor 0/0, 356/356 B.
      actor->f10 = 0;
 ~~~
 
-## st09/ground_attacker / St09_init_ground_offset_actor / effect-and-kind-rows
+## st09/text_80103E80 / St09_init_ground_offset_actor / effect-and-kind-rows
 
 Parent: effect-and-descriptor. St09_init_ground_offset_actor 0/0, 356/356 B.
 
 ~~~diff
---- src/ovl/st09/ground_attacker.c
-+++ src/ovl/st09/ground_attacker.c
+--- src/ovl/st09/text_80103E80.c
++++ src/ovl/st09/text_80103E80.c
 @@ -929,4 +929,5 @@
      struct EffectOwner *owner = (struct EffectOwner *)actor;
      struct Descriptor { u8 first[8], hp, middle[6], effect; };
@@ -5102,13 +5102,13 @@ Parent: effect-and-descriptor. St09_init_ground_offset_actor 0/0, 356/356 B.
      hit_points = PS1_P(struct Descriptor, PS1_P(u32, D_80098844)[actor->f02])->hp;
 ~~~
 
-## st09/ground_attacker / St09_init_ground_offset_actor / ram-signed-slot
+## st09/text_80103E80 / St09_init_ground_offset_actor / ram-signed-slot
 
 Parent: BASE. St09_init_ground_offset_actor 6/130, 356/356 B.
 
 ~~~diff
---- src/ovl/st09/ground_attacker.c
-+++ src/ovl/st09/ground_attacker.c
+--- src/ovl/st09/text_80103E80.c
++++ src/ovl/st09/text_80103E80.c
 @@ -931,6 +931,6 @@
      STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
      actor->f00 |= 2;
@@ -5120,13 +5120,13 @@ Parent: BASE. St09_init_ground_offset_actor 6/130, 356/356 B.
      actor->f158 = 0x02000200;
 ~~~
 
-## st09/ground_attacker / St09_init_ground_offset_actor / ram-slot-effect-words
+## st09/text_80103E80 / St09_init_ground_offset_actor / ram-slot-effect-words
 
 Parent: ram-signed-slot. St09_init_ground_offset_actor 0/0, 356/356 B.
 
 ~~~diff
---- src/ovl/st09/ground_attacker.c
-+++ src/ovl/st09/ground_attacker.c
+--- src/ovl/st09/text_80103E80.c
++++ src/ovl/st09/text_80103E80.c
 @@ -925,4 +925,5 @@
  /* FUNCTIONAL: The scratchpad-driven slot writes use signed indices through split table symbols. */
  void St09_init_ground_offset_actor(StgRec *actor) {
@@ -5144,13 +5144,13 @@ Parent: ram-signed-slot. St09_init_ground_offset_actor 0/0, 356/356 B.
      Chase_init((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
 ~~~
 
-## st09/ground_attacker / St09_init_ground_offset_actor / ram-slot-one-base
+## st09/text_80103E80 / St09_init_ground_offset_actor / ram-slot-one-base
 
 Parent: ram-slot-effect-words. St09_init_ground_offset_actor 6/42, 356/356 B.
 
 ~~~diff
---- src/ovl/st09/ground_attacker.c
-+++ src/ovl/st09/ground_attacker.c
+--- src/ovl/st09/text_80103E80.c
++++ src/ovl/st09/text_80103E80.c
 @@ -933,5 +933,5 @@
      actor->f00 |= 2;
      *PS1_P(u8, PS1_A(D_8011E948) + (s32)(s8)actor->f0D * 2) = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0));
@@ -5160,15 +5160,15 @@ Parent: ram-slot-effect-words. St09_init_ground_offset_actor 6/42, 356/356 B.
      actor->f158 = 0x02000200;
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / five-scene-words
+## st0d/text_80104C9C / Stg_camera_scene_step / five-scene-words
 
 Parent: BASE. Stg_camera_scene_step 172/8231, 940/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -1926,14 +1926,6 @@
- INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/near_actors_and_awards", D_80100118);
+ INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/text_80104C9C", D_80100118);
 
 -/* The scene arguments overlap several record fields; copy their object bytes. */
 -static u32 St0d_scene_arg(void *args, u32 index) {
@@ -5243,13 +5243,13 @@ Parent: BASE. Stg_camera_scene_step 172/8231, 940/1064 B.
          }
 ~~~
 
-## st0b/scene_and_near_actors / St0b_step_cued_jitter / shared-cue-reset-local
+## st0b/text_80101270 / St0b_step_cued_jitter / shared-cue-reset-local
 
 Parent: BASE. St0b_step_cued_jitter 27/1810, 164/200 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -309,20 +309,16 @@
      StgRec *e;
 
@@ -5279,13 +5279,13 @@ Parent: BASE. St0b_step_cued_jitter 27/1810, 164/200 B.
      if (rec->f06) {
 ~~~
 
-## st0b/scene_and_near_actors / St0b_step_cued_jitter / middle-cue-first-local
+## st0b/text_80101270 / St0b_step_cued_jitter / middle-cue-first-local
 
 Parent: shared-cue-reset-local. St0b_step_cued_jitter 26/1905, 172/200 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -310,15 +310,16 @@
 
      s32 cue = rec->f10;
@@ -5310,13 +5310,13 @@ Parent: shared-cue-reset-local. St0b_step_cued_jitter 26/1905, 172/200 B.
      if (rec->f06) {
 ~~~
 
-## st0b/scene_and_near_actors / St0b_step_cued_jitter / middle-cue-first-member
+## st0b/text_80101270 / St0b_step_cued_jitter / middle-cue-first-member
 
 Parent: middle-cue-first-local. St0b_step_cued_jitter 26/1905, 172/200 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -309,8 +309,7 @@
      StgRec *e;
 
@@ -5337,13 +5337,13 @@ Parent: middle-cue-first-local. St0b_step_cued_jitter 26/1905, 172/200 B.
          D_800BC7D4 = 0;
 ~~~
 
-## st08/walkers_and_painter / Stg_route_check_entry / axis-before-coordinates
+## st08/text_801077AC / Stg_route_check_entry / axis-before-coordinates
 
 Parent: BASE. Stg_route_check_entry 41/1150, 444/456 B.
 
 ~~~diff
---- src/ovl/st08/walkers_and_painter.c
-+++ src/ovl/st08/walkers_and_painter.c
+--- src/ovl/st08/text_801077AC.c
++++ src/ovl/st08/text_801077AC.c
 @@ -1606,18 +1606,19 @@
              sub->f12 = 0x200 - cell_offset_sum;
          }
@@ -5371,13 +5371,13 @@ Parent: BASE. Stg_route_check_entry 41/1150, 444/456 B.
          at_corner = 1;
 ~~~
 
-## st08/walkers_and_painter / Stg_route_check_entry / combined-edge-parity
+## st08/text_801077AC / Stg_route_check_entry / combined-edge-parity
 
 Parent: BASE. Stg_route_check_entry 55/3065, 440/456 B.
 
 ~~~diff
---- src/ovl/st08/walkers_and_painter.c
-+++ src/ovl/st08/walkers_and_painter.c
+--- src/ovl/st08/text_801077AC.c
++++ src/ovl/st08/text_801077AC.c
 @@ -1608,9 +1608,9 @@
          sub->f16 = cell_x - 0x40;
          sub->f18 = cell_z - 0x40;
@@ -5393,13 +5393,13 @@ Parent: BASE. Stg_route_check_entry 55/3065, 440/456 B.
          sub->f16 = (u32)(s32)sub->f16 << 9;
 ~~~
 
-## st08/walkers_and_painter / Stg_route_check_entry / axis-and-parity
+## st08/text_801077AC / Stg_route_check_entry / axis-and-parity
 
 Parent: combined-edge-parity. Stg_route_check_entry 63/3565, 428/456 B.
 
 ~~~diff
---- src/ovl/st08/walkers_and_painter.c
-+++ src/ovl/st08/walkers_and_painter.c
+--- src/ovl/st08/text_801077AC.c
++++ src/ovl/st08/text_801077AC.c
 @@ -1606,8 +1606,9 @@
              sub->f12 = 0x200 - cell_offset_sum;
          }
@@ -5424,13 +5424,13 @@ Parent: combined-edge-parity. Stg_route_check_entry 63/3565, 428/456 B.
          at_corner = 1;
 ~~~
 
-## st0a/woods_boss / Stg_launch_from_third_point / point-value-before-copy
+## st0a/text_80108794 / Stg_launch_from_third_point / point-value-before-copy
 
 Parent: BASE. Stg_launch_from_third_point 29/1647, 292/260 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -1650,4 +1650,5 @@
      }
      if (rec->f03 == 0) {
@@ -5452,13 +5452,13 @@ Parent: BASE. Stg_launch_from_third_point 29/1647, 292/260 B.
      } else {
 ~~~
 
-## st0a/woods_boss / Stg_launch_from_third_point / components-before-copy
+## st0a/text_80108794 / Stg_launch_from_third_point / components-before-copy
 
 Parent: BASE. Stg_launch_from_third_point 24/895, 260/260 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -1650,4 +1650,7 @@
      }
      if (rec->f03 == 0) {
@@ -5480,13 +5480,13 @@ Parent: BASE. Stg_launch_from_third_point 24/895, 260/260 B.
      } else {
 ~~~
 
-## st0a/woods_boss / Stg_launch_from_third_point / components-after-copy
+## st0a/text_80108794 / Stg_launch_from_third_point / components-after-copy
 
 Parent: components-before-copy. Stg_launch_from_third_point 6/420, 260/260 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -1650,7 +1650,5 @@
      }
      if (rec->f03 == 0) {
@@ -5506,13 +5506,13 @@ Parent: components-before-copy. Stg_launch_from_third_point 6/420, 260/260 B.
          rec->f20 = (u32)(s32)y << 0x10;
 ~~~
 
-## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / point-value-before-copy
+## st0c/text_80105868 / Stg_launch_from_third_point / point-value-before-copy
 
 Parent: BASE. Stg_launch_from_third_point 30/1652, 292/260 B.
 
 ~~~diff
---- src/ovl/st0c/turning_and_leashed_actors.c
-+++ src/ovl/st0c/turning_and_leashed_actors.c
+--- src/ovl/st0c/text_80105868.c
++++ src/ovl/st0c/text_80105868.c
 @@ -1444,4 +1444,5 @@
      }
      if (rec->f03 == 0) {
@@ -5534,13 +5534,13 @@ Parent: BASE. Stg_launch_from_third_point 30/1652, 292/260 B.
      } else {
 ~~~
 
-## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / components-before-copy
+## st0c/text_80105868 / Stg_launch_from_third_point / components-before-copy
 
 Parent: BASE. Stg_launch_from_third_point 25/900, 260/260 B.
 
 ~~~diff
---- src/ovl/st0c/turning_and_leashed_actors.c
-+++ src/ovl/st0c/turning_and_leashed_actors.c
+--- src/ovl/st0c/text_80105868.c
++++ src/ovl/st0c/text_80105868.c
 @@ -1444,4 +1444,8 @@
      }
      if (rec->f03 == 0) {
@@ -5563,13 +5563,13 @@ Parent: BASE. Stg_launch_from_third_point 25/900, 260/260 B.
      } else {
 ~~~
 
-## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / components-after-copy
+## st0c/text_80105868 / Stg_launch_from_third_point / components-after-copy
 
 Parent: components-before-copy. Stg_launch_from_third_point 7/425, 260/260 B.
 
 ~~~diff
---- src/ovl/st0c/turning_and_leashed_actors.c
-+++ src/ovl/st0c/turning_and_leashed_actors.c
+--- src/ovl/st0c/text_80105868.c
++++ src/ovl/st0c/text_80105868.c
 @@ -1445,7 +1445,4 @@
      if (rec->f03 == 0) {
          s16 x, y, z;
@@ -5752,13 +5752,13 @@ Parent: components-before-copy. Stg_launch_from_third_point 6/420, 260/260 B.
          rec->f20 = (u32)(s32)y << 16;
 ~~~
 
-## st09/tile_triggers_and_shootables / Stg_watch_update / indexed-watch-target
+## st09/text_801178B4 / Stg_watch_update / indexed-watch-target
 
 Parent: BASE. Stg_watch_update 105/3746, 1216/1216 B.
 
 ~~~diff
---- src/ovl/st09/tile_triggers_and_shootables.c
-+++ src/ovl/st09/tile_triggers_and_shootables.c
+--- src/ovl/st09/text_801178B4.c
++++ src/ovl/st09/text_801178B4.c
 @@ -238,4 +238,5 @@
      u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
      StgWatch *ent = PS1_P(StgWatch, entry_addr);
@@ -5781,13 +5781,13 @@ Parent: BASE. Stg_watch_update 105/3746, 1216/1216 B.
                      code += 2;
 ~~~
 
-## st09/tile_triggers_and_shootables / Stg_watch_update / advance-after-dispatch
+## st09/text_801178B4 / Stg_watch_update / advance-after-dispatch
 
 Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
 
 ~~~diff
---- src/ovl/st09/tile_triggers_and_shootables.c
-+++ src/ovl/st09/tile_triggers_and_shootables.c
+--- src/ovl/st09/text_801178B4.c
++++ src/ovl/st09/text_801178B4.c
 @@ -260,5 +260,4 @@
                                  ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
                                  PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[object->kind])[object->sub])(object);
@@ -5827,13 +5827,13 @@ Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
                          } while (code[0] != 0xFF);
 ~~~
 
-## st09/tile_triggers_and_shootables / Stg_watch_update / indexed-target-and-advance
+## st09/text_801178B4 / Stg_watch_update / indexed-target-and-advance
 
 Parent: advance-after-dispatch. Stg_watch_update 108/3091, 1220/1216 B.
 
 ~~~diff
---- src/ovl/st09/tile_triggers_and_shootables.c
-+++ src/ovl/st09/tile_triggers_and_shootables.c
+--- src/ovl/st09/text_801178B4.c
++++ src/ovl/st09/text_801178B4.c
 @@ -238,4 +238,5 @@
      u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
      StgWatch *ent = PS1_P(StgWatch, entry_addr);
@@ -5856,13 +5856,13 @@ Parent: advance-after-dispatch. Stg_watch_update 108/3091, 1220/1216 B.
                      code += 2;
 ~~~
 
-## st0e/switches_and_objects / Stg_watch_update / indexed-watch-target
+## st0e/text_80109094 / Stg_watch_update / indexed-watch-target
 
 Parent: BASE. Stg_watch_update 82/3090, 1216/1216 B.
 
 ~~~diff
---- src/ovl/st0e/switches_and_objects.c
-+++ src/ovl/st0e/switches_and_objects.c
+--- src/ovl/st0e/text_80109094.c
++++ src/ovl/st0e/text_80109094.c
 @@ -96,4 +96,5 @@
      u32 *watch_fields = (u32 *)((u8 *)rec + 0x14);
      u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
@@ -5885,13 +5885,13 @@ Parent: BASE. Stg_watch_update 82/3090, 1216/1216 B.
                      code += 2;
 ~~~
 
-## st0e/switches_and_objects / Stg_watch_update / advance-after-dispatch
+## st0e/text_80109094 / Stg_watch_update / advance-after-dispatch
 
 Parent: BASE. Stg_watch_update 89/2435, 1220/1216 B.
 
 ~~~diff
---- src/ovl/st0e/switches_and_objects.c
-+++ src/ovl/st0e/switches_and_objects.c
+--- src/ovl/st0e/text_80109094.c
++++ src/ovl/st0e/text_80109094.c
 @@ -118,5 +118,4 @@
                                  ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
                                  PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[object->kind])[object->sub])(object);
@@ -5931,13 +5931,13 @@ Parent: BASE. Stg_watch_update 89/2435, 1220/1216 B.
                          } while (code[0] != 0xFF);
 ~~~
 
-## st0e/switches_and_objects / Stg_watch_update / indexed-target-and-advance
+## st0e/text_80109094 / Stg_watch_update / indexed-target-and-advance
 
 Parent: advance-after-dispatch. Stg_watch_update 89/2435, 1220/1216 B.
 
 ~~~diff
---- src/ovl/st0e/switches_and_objects.c
-+++ src/ovl/st0e/switches_and_objects.c
+--- src/ovl/st0e/text_80109094.c
++++ src/ovl/st0e/text_80109094.c
 @@ -96,4 +96,5 @@
      u32 *watch_fields = (u32 *)((u8 *)rec + 0x14);
      u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
@@ -6064,13 +6064,13 @@ Parent: advance-after-dispatch. Stg_watch_update 108/3091, 1220/1216 B.
                      code += 2;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / signed-x-delta
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / signed-x-delta
 
 Parent: BASE. Stg_lake_trigger_row_reached 12/550, 320/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1039,5 +1039,5 @@
          goto test_z;
      }
@@ -6080,13 +6080,13 @@ Parent: BASE. Stg_lake_trigger_row_reached 12/550, 320/316 B.
      if (row->direction == 3) goto below;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / signed-z-delta
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / signed-z-delta
 
 Parent: BASE. Stg_lake_trigger_row_reached 10/465, 324/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1044,5 +1044,5 @@
      if (row->direction != 5) goto found;
  above:
@@ -6096,13 +6096,13 @@ Parent: BASE. Stg_lake_trigger_row_reached 10/465, 324/316 B.
      if (!hit) goto done;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / signed-xz-deltas
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / signed-xz-deltas
 
 Parent: signed-z-delta. Stg_lake_trigger_row_reached 13/755, 328/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1039,5 +1039,5 @@
          goto test_z;
      }
@@ -6172,13 +6172,13 @@ Parent: entry-cursor. Stg_spawn_pass 179/8223, 864/932 B.
              rows = PS1_P(StgSpawnRow, entry->rows);
 ~~~
 
-## st0b/scene_and_near_actors / Stg_update_multi_part_actor / phase-register
+## st0b/text_80101270 / Stg_update_multi_part_actor / phase-register
 
 Parent: part-brightness-next-state. Stg_update_multi_part_actor 2/10, 2076/2076 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2185,7 +2185,7 @@
      if (tail->flags & 0x400) PS1_FN(StgFn, D_8011AB38[tail->handlerB4])((StgRec *)actor); /* PS1-layout */
      if (tail->flags & 1) {
@@ -6192,13 +6192,13 @@ Parent: part-brightness-next-state. Stg_update_multi_part_actor 2/10, 2076/2076 
          tail->flags &= ~1;
 ~~~
 
-## st0b/scene_and_near_actors / Stg_update_multi_part_actor / increment-idle-state
+## st0b/text_80101270 / Stg_update_multi_part_actor / increment-idle-state
 
 Parent: phase-register. Stg_update_multi_part_actor 2/10, 2076/2076 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2186,5 +2186,5 @@
      if (tail->flags & 1) {
          u32 state = actor->f09;
@@ -6208,13 +6208,13 @@ Parent: phase-register. Stg_update_multi_part_actor 2/10, 2076/2076 B.
          *(u16 *)((u8 *)actor + 0xA /* PS1-layout */) = 0; /* PS1-layout */
 ~~~
 
-## st0b/scene_and_near_actors / Stg_update_multi_part_actor / assign-active-first
+## st0b/text_80101270 / Stg_update_multi_part_actor / assign-active-first
 
 Parent: increment-idle-state. Stg_update_multi_part_actor 4/215, 2076/2076 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2185,7 +2185,6 @@
      if (tail->flags & 0x400) PS1_FN(StgFn, D_8011AB38[tail->handlerB4])((StgRec *)actor); /* PS1-layout */
      if (tail->flags & 1) {
@@ -6227,13 +6227,13 @@ Parent: increment-idle-state. Stg_update_multi_part_actor 4/215, 2076/2076 B.
          tail->flags &= ~1;
 ~~~
 
-## st0b/scene_and_near_actors / Stg_update_multi_part_actor / constant-and-state
+## st0b/text_80101270 / Stg_update_multi_part_actor / constant-and-state
 
 Parent: assign-active-first. Stg_update_multi_part_actor 4/20, 2076/2076 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2185,6 +2185,8 @@
      if (tail->flags & 0x400) PS1_FN(StgFn, D_8011AB38[tail->handlerB4])((StgRec *)actor); /* PS1-layout */
      if (tail->flags & 1) {
@@ -6247,13 +6247,13 @@ Parent: assign-active-first. Stg_update_multi_part_actor 4/20, 2076/2076 B.
          tail->flags &= ~1;
 ~~~
 
-## st09/slam_and_throwables / Stg_jump_toward_player_step / player-fix-snapshot
+## st09/text_80111650 / Stg_jump_toward_player_step / player-fix-snapshot
 
 Parent: BASE. Stg_jump_toward_player_step 3/65, 836/836 B.
 
 ~~~diff
---- src/ovl/st09/slam_and_throwables.c
-+++ src/ovl/st09/slam_and_throwables.c
+--- src/ovl/st09/text_80111650.c
++++ src/ovl/st09/text_80111650.c
 @@ -1715,5 +1715,5 @@
          D_8011E9A0 = pl->pos;
          mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
@@ -6263,13 +6263,13 @@ Parent: BASE. Stg_jump_toward_player_step 3/65, 836/836 B.
          rot = pl->rot.y;
 ~~~
 
-## st09/slam_and_throwables / Stg_jump_toward_player_step / actor-after-snapshots
+## st09/text_80111650 / Stg_jump_toward_player_step / actor-after-snapshots
 
 Parent: BASE. Stg_jump_toward_player_step 3/210, 836/836 B.
 
 ~~~diff
---- src/ovl/st09/slam_and_throwables.c
-+++ src/ovl/st09/slam_and_throwables.c
+--- src/ovl/st09/text_80111650.c
++++ src/ovl/st09/text_80111650.c
 @@ -1714,7 +1714,7 @@
          rec->state = 1;
          D_8011E9A0 = pl->pos;
@@ -6281,13 +6281,13 @@ Parent: BASE. Stg_jump_toward_player_step 3/210, 836/836 B.
          rec->f54 = 0;
 ~~~
 
-## st09/slam_and_throwables / Stg_jump_toward_player_step / member-and-late-actor
+## st09/text_80111650 / Stg_jump_toward_player_step / member-and-late-actor
 
 Parent: actor-after-snapshots. Stg_jump_toward_player_step 3/210, 836/836 B.
 
 ~~~diff
---- src/ovl/st09/slam_and_throwables.c
-+++ src/ovl/st09/slam_and_throwables.c
+--- src/ovl/st09/text_80111650.c
++++ src/ovl/st09/text_80111650.c
 @@ -1714,5 +1714,5 @@
          rec->state = 1;
          D_8011E9A0 = pl->pos;
@@ -6297,13 +6297,13 @@ Parent: actor-after-snapshots. Stg_jump_toward_player_step 3/210, 836/836 B.
          mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
 ~~~
 
-## st08/near_actors / Stg_update_bouncing_actor / hit-before-bound
+## st08/text_80102498 / Stg_update_bouncing_actor / hit-before-bound
 
 Parent: embedded-hit-record. Stg_update_bouncing_actor 24/1495, 408/420 B.
 
 ~~~diff
---- src/ovl/st08/near_actors.c
-+++ src/ovl/st08/near_actors.c
+--- src/ovl/st08/text_80102498.c
++++ src/ovl/st08/text_80102498.c
 @@ -2081,10 +2081,10 @@
  void Stg_update_bouncing_actor(StgRec *rec) {
      StgMove *motion = (StgMove *)rec;
@@ -6330,13 +6330,13 @@ Parent: embedded-hit-record. Stg_update_bouncing_actor 24/1495, 408/420 B.
              rec->f44 = -0x50;
 ~~~
 
-## st08/near_actors / Stg_update_bouncing_actor / inside-bound-first
+## st08/text_80102498 / Stg_update_bouncing_actor / inside-bound-first
 
 Parent: hit-before-bound. Stg_update_bouncing_actor 13/895, 416/420 B.
 
 ~~~diff
---- src/ovl/st08/near_actors.c
-+++ src/ovl/st08/near_actors.c
+--- src/ovl/st08/text_80102498.c
++++ src/ovl/st08/text_80102498.c
 @@ -2082,5 +2082,4 @@
      StgMove *motion = (StgMove *)rec;
      StgSubHit *hit;
@@ -6364,13 +6364,13 @@ Parent: hit-before-bound. Stg_update_bouncing_actor 13/895, 416/420 B.
      rec->f58 = rec->f58 + 0x400;
 ~~~
 
-## st08/near_actors / Stg_update_bouncing_actor / inside-bound-captured-hit
+## st08/text_80102498 / Stg_update_bouncing_actor / inside-bound-captured-hit
 
 Parent: inside-bound-first. Stg_update_bouncing_actor 26/2185, 408/420 B.
 
 ~~~diff
---- src/ovl/st08/near_actors.c
-+++ src/ovl/st08/near_actors.c
+--- src/ovl/st08/text_80102498.c
++++ src/ovl/st08/text_80102498.c
 @@ -2082,4 +2082,5 @@
      StgMove *motion = (StgMove *)rec;
      StgSubHit *hit;
@@ -6391,13 +6391,13 @@ Parent: inside-bound-first. Stg_update_bouncing_actor 26/2185, 408/420 B.
              rec->f44 = -0x50;
 ~~~
 
-## st0a/woods_boss / Stg_track_player_pitch / persistent-angle-roles
+## st0a/text_80108794 / Stg_track_player_pitch / persistent-angle-roles
 
 Parent: BASE. Stg_track_player_pitch 20/120, 456/456 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -1680,45 +1680,45 @@
  void Stg_track_player_pitch(StgRec *r) {
      u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
@@ -6472,13 +6472,13 @@ Parent: BASE. Stg_track_player_pitch 20/120, 456/456 B.
          }
 ~~~
 
-## st0a/woods_boss / Stg_track_player_pitch / wide-angle-roles
+## st0a/text_80108794 / Stg_track_player_pitch / wide-angle-roles
 
 Parent: persistent-angle-roles. Stg_track_player_pitch 59/2211, 444/456 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -1682,5 +1682,5 @@
      /* goal and current are the goal and current angle arguments of the step calls: target then current in the
       * goal arm, current then the new target in the current (each arm sets both before use) */
@@ -6487,13 +6487,13 @@ Parent: persistent-angle-roles. Stg_track_player_pitch 59/2211, 444/456 B.
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
 ~~~
 
-## st0a/woods_boss / Stg_track_player_pitch / sample-raw-pair
+## st0a/text_80108794 / Stg_track_player_pitch / sample-raw-pair
 
 Parent: wide-angle-roles. Stg_track_player_pitch 65/3487, 484/456 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -1682,11 +1682,13 @@
      /* goal and current are the goal and current angle arguments of the step calls: target then current in the
       * goal arm, current then the new target in the current (each arm sets both before use) */
@@ -6514,13 +6514,13 @@ Parent: wide-angle-roles. Stg_track_player_pitch 65/3487, 484/456 B.
                  if (current >= 0x800 && current < 0xfff) {
 ~~~
 
-## st0c/turning_and_leashed_actors / Stg_track_player_pitch / persistent-angle-roles
+## st0c/text_80105868 / Stg_track_player_pitch / persistent-angle-roles
 
 Parent: BASE. Stg_track_player_pitch 20/120, 456/456 B.
 
 ~~~diff
---- src/ovl/st0c/turning_and_leashed_actors.c
-+++ src/ovl/st0c/turning_and_leashed_actors.c
+--- src/ovl/st0c/text_80105868.c
++++ src/ovl/st0c/text_80105868.c
 @@ -1474,45 +1474,45 @@
  void Stg_track_player_pitch(StgRec *r) {
      u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
@@ -6595,13 +6595,13 @@ Parent: BASE. Stg_track_player_pitch 20/120, 456/456 B.
          }
 ~~~
 
-## st0c/turning_and_leashed_actors / Stg_track_player_pitch / wide-angle-roles
+## st0c/text_80105868 / Stg_track_player_pitch / wide-angle-roles
 
 Parent: persistent-angle-roles. Stg_track_player_pitch 59/2211, 444/456 B.
 
 ~~~diff
---- src/ovl/st0c/turning_and_leashed_actors.c
-+++ src/ovl/st0c/turning_and_leashed_actors.c
+--- src/ovl/st0c/text_80105868.c
++++ src/ovl/st0c/text_80105868.c
 @@ -1476,5 +1476,5 @@
      /* goal and current are the goal and current angle arguments of the step calls: target then current in the
       * goal arm, current then the new target in the current (each arm sets both before use) */
@@ -6610,13 +6610,13 @@ Parent: persistent-angle-roles. Stg_track_player_pitch 59/2211, 444/456 B.
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
 ~~~
 
-## st0c/turning_and_leashed_actors / Stg_track_player_pitch / sample-raw-pair
+## st0c/text_80105868 / Stg_track_player_pitch / sample-raw-pair
 
 Parent: wide-angle-roles. Stg_track_player_pitch 65/3487, 484/456 B.
 
 ~~~diff
---- src/ovl/st0c/turning_and_leashed_actors.c
-+++ src/ovl/st0c/turning_and_leashed_actors.c
+--- src/ovl/st0c/text_80105868.c
++++ src/ovl/st0c/text_80105868.c
 @@ -1476,11 +1476,13 @@
      /* goal and current are the goal and current angle arguments of the step calls: target then current in the
       * goal arm, current then the new target in the current (each arm sets both before use) */
@@ -6873,13 +6873,13 @@ Parent: wide-angle-roles. Stg_track_player_pitch 65/3487, 484/456 B.
                  if (current >= 0x800 && current < 0xfff) {
 ~~~
 
-## st09/ground_attacker / St09_init_ground_offset_actor / descriptor-slot-before-clears
+## st09/text_80103E80 / St09_init_ground_offset_actor / descriptor-slot-before-clears
 
 Parent: BASE. St09_init_ground_offset_actor 23/1275, 356/356 B.
 
 ~~~diff
---- src/ovl/st09/ground_attacker.c
-+++ src/ovl/st09/ground_attacker.c
+--- src/ovl/st09/text_80103E80.c
++++ src/ovl/st09/text_80103E80.c
 @@ -926,4 +926,5 @@
  void St09_init_ground_offset_actor(StgRec *actor) {
      s32 hit_points;
@@ -6899,13 +6899,13 @@ Parent: BASE. St09_init_ground_offset_actor 23/1275, 356/356 B.
      hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
 ~~~
 
-## st09/ground_attacker / St09_init_ground_offset_actor / descriptor-address-before-clears
+## st09/text_80103E80 / St09_init_ground_offset_actor / descriptor-address-before-clears
 
 Parent: BASE. St09_init_ground_offset_actor 15/675, 356/356 B.
 
 ~~~diff
---- src/ovl/st09/ground_attacker.c
-+++ src/ovl/st09/ground_attacker.c
+--- src/ovl/st09/text_80103E80.c
++++ src/ovl/st09/text_80103E80.c
 @@ -926,4 +926,5 @@
  void St09_init_ground_offset_actor(StgRec *actor) {
      s32 hit_points;
@@ -6925,13 +6925,13 @@ Parent: BASE. St09_init_ground_offset_actor 15/675, 356/356 B.
      hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
 ~~~
 
-## st09/ground_attacker / St09_init_ground_offset_actor / decoded-descriptor-before-clears
+## st09/text_80103E80 / St09_init_ground_offset_actor / decoded-descriptor-before-clears
 
 Parent: BASE. St09_init_ground_offset_actor 15/675, 356/356 B.
 
 ~~~diff
---- src/ovl/st09/ground_attacker.c
-+++ src/ovl/st09/ground_attacker.c
+--- src/ovl/st09/text_80103E80.c
++++ src/ovl/st09/text_80103E80.c
 @@ -926,4 +926,5 @@
  void St09_init_ground_offset_actor(StgRec *actor) {
      s32 hit_points;
@@ -6951,13 +6951,13 @@ Parent: BASE. St09_init_ground_offset_actor 15/675, 356/356 B.
      hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
 ~~~
 
-## st08/walkers_and_painter / Stg_track_place_record / center-pair-before-stores
+## st08/text_801077AC / Stg_track_place_record / center-pair-before-stores
 
 Parent: BASE. Stg_track_place_record 23/910, 388/396 B.
 
 ~~~diff
---- src/ovl/st08/walkers_and_painter.c
-+++ src/ovl/st08/walkers_and_painter.c
+--- src/ovl/st08/text_801077AC.c
++++ src/ovl/st08/text_801077AC.c
 @@ -1636,4 +1636,6 @@
      u32 cosv; /* unsigned steps preserve the MIPS low-word coordinate updates */
      u32 sinv;
@@ -6978,13 +6978,13 @@ Parent: BASE. Stg_track_place_record 23/910, 388/396 B.
          rec->f24 -= sinv;
 ~~~
 
-## st08/walkers_and_painter / Stg_track_place_record / direction-between-centers
+## st08/text_801077AC / Stg_track_place_record / direction-between-centers
 
 Parent: BASE. Stg_track_place_record 20/665, 392/396 B.
 
 ~~~diff
---- src/ovl/st08/walkers_and_painter.c
-+++ src/ovl/st08/walkers_and_painter.c
+--- src/ovl/st08/text_801077AC.c
++++ src/ovl/st08/text_801077AC.c
 @@ -1636,4 +1636,5 @@
      u32 cosv; /* unsigned steps preserve the MIPS low-word coordinate updates */
      u32 sinv;
@@ -7010,13 +7010,13 @@ Parent: BASE. Stg_track_place_record 20/665, 392/396 B.
          rec->f1C -= sign * cosv;
 ~~~
 
-## st08/walkers_and_painter / Stg_track_place_record / switch-after-centers
+## st08/text_801077AC / Stg_track_place_record / switch-after-centers
 
 Parent: BASE. Stg_track_place_record 38/2095, 412/396 B.
 
 ~~~diff
---- src/ovl/st08/walkers_and_painter.c
-+++ src/ovl/st08/walkers_and_painter.c
+--- src/ovl/st08/text_801077AC.c
++++ src/ovl/st08/text_801077AC.c
 @@ -1645,14 +1645,18 @@
      rec->f1C = sub->f16 * 65536; /* PS1-layout */
      rec->f24 = sub->f18 * 65536; /* PS1-layout */
@@ -7042,13 +7042,13 @@ Parent: BASE. Stg_track_place_record 38/2095, 412/396 B.
          rec->f24 += sign * cosv;
 ~~~
 
-## st08/walkers_and_painter / Stg_track_place_record / pair-and-mid-direction
+## st08/text_801077AC / Stg_track_place_record / pair-and-mid-direction
 
 Parent: BASE. Stg_track_place_record 20/665, 392/396 B.
 
 ~~~diff
---- src/ovl/st08/walkers_and_painter.c
-+++ src/ovl/st08/walkers_and_painter.c
+--- src/ovl/st08/text_801077AC.c
++++ src/ovl/st08/text_801077AC.c
 @@ -1636,4 +1636,7 @@
      u32 cosv; /* unsigned steps preserve the MIPS low-word coordinate updates */
      u32 sinv;
@@ -7081,13 +7081,13 @@ Parent: BASE. Stg_track_place_record 20/665, 392/396 B.
          rec->f1C -= sign * cosv;
 ~~~
 
-## st08/walkers_and_painter / Stg_route_check_entry / branch-origins
+## st08/text_801077AC / Stg_route_check_entry / branch-origins
 
 Parent: BASE. Stg_route_check_entry 49/850, 456/456 B.
 
 ~~~diff
---- src/ovl/st08/walkers_and_painter.c
-+++ src/ovl/st08/walkers_and_painter.c
+--- src/ovl/st08/text_801077AC.c
++++ src/ovl/st08/text_801077AC.c
 @@ -1582,4 +1582,5 @@
      s32 cell_offset_sum;
      s32 at_corner;
@@ -7110,13 +7110,13 @@ Parent: BASE. Stg_route_check_entry 49/850, 456/456 B.
          sub->f16 = (u32)(s32)sub->f16 << 9;
 ~~~
 
-## st08/walkers_and_painter / Stg_route_check_entry / branch-origins-wide
+## st08/text_801077AC / Stg_route_check_entry / branch-origins-wide
 
 Parent: branch-origins. Stg_route_check_entry 37/1555, 448/456 B.
 
 ~~~diff
---- src/ovl/st08/walkers_and_painter.c
-+++ src/ovl/st08/walkers_and_painter.c
+--- src/ovl/st08/text_801077AC.c
++++ src/ovl/st08/text_801077AC.c
 @@ -1578,6 +1578,6 @@
      u8 direction;
      u8 turn_bit;
@@ -7128,13 +7128,13 @@ Parent: branch-origins. Stg_route_check_entry 37/1555, 448/456 B.
      s32 at_corner;
 ~~~
 
-## st08/walkers_and_painter / Stg_route_check_entry / branch-origins-reverse
+## st08/text_801077AC / Stg_route_check_entry / branch-origins-reverse
 
 Parent: BASE. Stg_route_check_entry 51/1115, 456/456 B.
 
 ~~~diff
---- src/ovl/st08/walkers_and_painter.c
-+++ src/ovl/st08/walkers_and_painter.c
+--- src/ovl/st08/text_801077AC.c
++++ src/ovl/st08/text_801077AC.c
 @@ -1582,4 +1582,5 @@
      s32 cell_offset_sum;
      s32 at_corner;
@@ -7160,13 +7160,13 @@ Parent: BASE. Stg_route_check_entry 51/1115, 456/456 B.
          sub->f16 = (u32)(s32)sub->f16 << 9;
 ~~~
 
-## st09/ground_objects / Stg_actor_init / chase-record-init
+## st09/text_8010A13C / Stg_actor_init / chase-record-init
 
 Parent: BASE. Stg_actor_init 9/335, 300/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1840,8 +1840,12 @@
  void Stg_actor_init(StgRec *actor) {
      u32 type_flags;
@@ -7203,13 +7203,13 @@ Parent: BASE. Stg_actor_init 9/335, 300/300 B.
      *(u32 *)((u8 *)actor + 0x368) /* PS1-layout */ = 0;
 ~~~
 
-## st09/ground_objects / Stg_actor_init / hit-tail-clears
+## st09/text_8010A13C / Stg_actor_init / hit-tail-clears
 
 Parent: chase-record-init. Stg_actor_init 3/65, 300/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1840,6 +1840,7 @@
  void Stg_actor_init(StgRec *actor) {
      u32 type_flags;
@@ -7241,13 +7241,13 @@ Parent: chase-record-init. Stg_actor_init 3/65, 300/300 B.
      actor->f37C = 0x100;
 ~~~
 
-## st09/ground_objects / Stg_actor_init / chase-and-hit-tail
+## st09/text_8010A13C / Stg_actor_init / chase-and-hit-tail
 
 Parent: hit-tail-clears. Stg_actor_init 0/0, 300/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1840,4 +1840,5 @@
  void Stg_actor_init(StgRec *actor) {
      u32 type_flags;
@@ -7270,13 +7270,13 @@ Parent: hit-tail-clears. Stg_actor_init 0/0, 300/300 B.
      hit->status = 0;
 ~~~
 
-## st09/ground_objects / Stg_actor_init / field-clears-flags
+## st09/text_8010A13C / Stg_actor_init / field-clears-flags
 
 Parent: chase-and-hit-tail. Stg_actor_init 0/0, 300/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1874,5 +1874,5 @@
      actor->f37C = 0x100;
      actor->f37E = 0x40;
@@ -7286,13 +7286,13 @@ Parent: chase-and-hit-tail. Stg_actor_init 0/0, 300/300 B.
      actor->f08 = 1;
 ~~~
 
-## st09/ground_objects / Stg_actor_init / field-clears-record
+## st09/text_8010A13C / Stg_actor_init / field-clears-record
 
 Parent: field-clears-flags. Stg_actor_init 9/335, 300/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1842,6 +1842,4 @@
      StgChase348 *chase = (StgChase348 *)((u8 *)actor + 0x348);
      s32 life;
@@ -7313,13 +7313,13 @@ Parent: field-clears-flags. Stg_actor_init 9/335, 300/300 B.
      actor->f37C = 0x100;
 ~~~
 
-## st09/ground_objects / Stg_actor_init / field-clears-subrecord
+## st09/text_8010A13C / Stg_actor_init / field-clears-subrecord
 
 Parent: field-clears-record. Stg_actor_init 9/335, 300/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1842,4 +1842,6 @@
      StgChase348 *chase = (StgChase348 *)((u8 *)actor + 0x348);
      s32 life;
@@ -7340,13 +7340,13 @@ Parent: field-clears-record. Stg_actor_init 9/335, 300/300 B.
      actor->f37C = 0x100;
 ~~~
 
-## st09/ground_objects / Stg_actor_init / group-init-fields-word
+## st09/text_8010A13C / Stg_actor_init / group-init-fields-word
 
 Parent: field-clears-subrecord. Stg_actor_init 4/210, 300/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1869,6 +1869,6 @@
      chase->hit = 0;
      STG_SET_HALF_PAIR(hit->f35C, hit->f35E, 0, 0);
@@ -7358,13 +7358,13 @@ Parent: field-clears-subrecord. Stg_actor_init 4/210, 300/300 B.
      actor->f37C = 0x100;
 ~~~
 
-## st09/ground_objects / Stg_actor_init / group-init-pair-parts
+## st09/text_8010A13C / Stg_actor_init / group-init-pair-parts
 
 Parent: group-init-fields-word. Stg_actor_init 23/1719, 324/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1842,5 +1842,7 @@
      StgChase348 *chase = (StgChase348 *)((u8 *)actor + 0x348);
      s32 life;
@@ -7387,13 +7387,13 @@ Parent: group-init-fields-word. Stg_actor_init 23/1719, 324/300 B.
      actor->f37C = 0x100;
 ~~~
 
-## st09/ground_objects / Stg_actor_init / group-init-pair-word
+## st09/text_8010A13C / Stg_actor_init / group-init-pair-word
 
 Parent: group-init-pair-parts. Stg_actor_init 22/1629, 324/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1871,6 +1871,6 @@
      chase->hit = 0;
      hit->motion = stopped;
@@ -7405,13 +7405,13 @@ Parent: group-init-pair-parts. Stg_actor_init 22/1629, 324/300 B.
      actor->f37C = 0x100;
 ~~~
 
-## st09/ground_objects / Stg_actor_init / motion-clear-before-f36C
+## st09/text_8010A13C / Stg_actor_init / motion-clear-before-f36C
 
 Parent: group-init-pair-word. Stg_actor_init 4/210, 300/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1842,7 +1842,5 @@
      StgChase348 *chase = (StgChase348 *)((u8 *)actor + 0x348);
      s32 life;
@@ -7431,13 +7431,13 @@ Parent: group-init-pair-word. Stg_actor_init 4/210, 300/300 B.
      type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB] | 0x01000000;
 ~~~
 
-## st09/ground_objects / Stg_actor_init / motion-clear-before-type_flags
+## st09/text_8010A13C / Stg_actor_init / motion-clear-before-type_flags
 
 Parent: motion-clear-before-f36C. Stg_actor_init 4/210, 300/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1869,6 +1869,6 @@
      chase->hit = 0;
      STG_SET_HALF_BYTE_BYTE_WORD(hit->f368, hit->f36A, hit->f36B, 0);
@@ -7448,13 +7448,13 @@ Parent: motion-clear-before-f36C. Stg_actor_init 4/210, 300/300 B.
      actor->f37C = 0x100;
 ~~~
 
-## st09/ground_objects / Stg_actor_init / motion-clear-before-f37C
+## st09/text_8010A13C / Stg_actor_init / motion-clear-before-f37C
 
 Parent: motion-clear-before-type_flags. Stg_actor_init 4/210, 300/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1870,6 +1870,6 @@
      STG_SET_HALF_BYTE_BYTE_WORD(hit->f368, hit->f36A, hit->f36B, 0);
      STG_SET_HALF_BYTE_BYTE_WORD(hit->f36C, hit->f36E, hit->f36F, 0);
@@ -7465,13 +7465,13 @@ Parent: motion-clear-before-type_flags. Stg_actor_init 4/210, 300/300 B.
      actor->f37E = 0x40;
 ~~~
 
-## st09/ground_objects / Stg_actor_init / word-through-tail
+## st09/text_8010A13C / Stg_actor_init / word-through-tail
 
 Parent: motion-clear-before-f37C. Stg_actor_init 4/210, 300/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1868,8 +1868,8 @@
      actor->fB2 = 0;
      chase->hit = 0;
@@ -7484,13 +7484,13 @@ Parent: motion-clear-before-f37C. Stg_actor_init 4/210, 300/300 B.
      actor->f37E = 0x40;
 ~~~
 
-## st09/ground_objects / Stg_actor_init / word-through-actor
+## st09/text_8010A13C / Stg_actor_init / word-through-actor
 
 Parent: word-through-tail. Stg_actor_init 4/210, 300/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1868,5 +1868,5 @@
      actor->fB2 = 0;
      chase->hit = 0;
@@ -7500,13 +7500,13 @@ Parent: word-through-tail. Stg_actor_init 4/210, 300/300 B.
      STG_SET_HALF_BYTE_BYTE_WORD(hit->f36C, hit->f36E, hit->f36F, 0);
 ~~~
 
-## st09/ground_objects / Stg_actor_init / all-words-through-actor
+## st09/text_8010A13C / Stg_actor_init / all-words-through-actor
 
 Parent: word-through-actor. Stg_actor_init 4/210, 300/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1842,6 +1842,4 @@
      StgChase348 *chase = (StgChase348 *)((u8 *)actor + 0x348);
      s32 life;
@@ -7525,13 +7525,13 @@ Parent: word-through-actor. Stg_actor_init 4/210, 300/300 B.
      actor->f37C = 0x100;
 ~~~
 
-## st09/ground_objects / Stg_actor_init / chase-ground-flag-word
+## st09/text_8010A13C / Stg_actor_init / chase-ground-flag-word
 
 Parent: all-words-through-actor. Stg_actor_init 0/0, 300/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1840,5 +1840,6 @@
  void Stg_actor_init(StgRec *actor) {
      u32 type_flags;
@@ -7558,13 +7558,13 @@ Parent: all-words-through-actor. Stg_actor_init 0/0, 300/300 B.
      STG_SET_HALF_BYTE_BYTE_WORD(actor->f36C, actor->f36E, actor->f36F, 0);
 ~~~
 
-## st09/ground_objects / Stg_actor_init / chase-ground-flag-halves
+## st09/text_8010A13C / Stg_actor_init / chase-ground-flag-halves
 
 Parent: chase-ground-flag-word. Stg_actor_init 4/210, 300/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1840,5 +1840,5 @@
  void Stg_actor_init(StgRec *actor) {
      u32 type_flags;
@@ -7581,13 +7581,13 @@ Parent: chase-ground-flag-word. Stg_actor_init 4/210, 300/300 B.
      STG_SET_HALF_BYTE_BYTE_WORD(actor->f36C, actor->f36E, actor->f36F, 0);
 ~~~
 
-## st09/ground_objects / Stg_actor_init / shared-ground-check-tail
+## st09/text_8010A13C / Stg_actor_init / shared-ground-check-tail
 
 Parent: chase-ground-flag-halves. Stg_actor_init 4/210, 300/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1840,6 +1840,6 @@
  void Stg_actor_init(StgRec *actor) {
      u32 type_flags;
@@ -8191,13 +8191,13 @@ Parent: fixed-value-rec. Stg_actor_variant_step 72/3526, 2420/2324 B.
                          rec->f09 = 1;
 ~~~
 
-## st09/ground_objects / Stg_enemy_hit_step / registered-from
+## st09/text_8010A13C / Stg_enemy_hit_step / registered-from
 
 Parent: same-record-hit-word. Stg_enemy_hit_step 0/0, 384/384 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -3118,5 +3118,5 @@
      ret = 0;
      tail = &actor->hit; /* PS1-layout: the tail of the record from +0x348 */
@@ -8214,13 +8214,13 @@ Parent: same-record-hit-word. Stg_enemy_hit_step 0/0, 384/384 B.
          rec->f15E = 0x7FFF;
 ~~~
 
-## st09/ground_objects / Stg_enemy_hit_step / bearing-value
+## st09/text_8010A13C / Stg_enemy_hit_step / bearing-value
 
 Parent: registered-from. Stg_enemy_hit_step 27/1031, 420/384 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -3112,4 +3112,5 @@
      u32 hit_word;
      u32 damage;
@@ -8240,13 +8240,13 @@ Parent: registered-from. Stg_enemy_hit_step 27/1031, 420/384 B.
          rec->f15E = 0x7FFF;
 ~~~
 
-## st09/ground_objects / Stg_enemy_hit_step / registered-from-and-bearing-value
+## st09/text_8010A13C / Stg_enemy_hit_step / registered-from-and-bearing-value
 
 Parent: bearing-value. Stg_enemy_hit_step 27/1031, 420/384 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -3135,5 +3135,5 @@
          bearing.vz = rec->f374;
          bearing.pad = rec->f376;
@@ -8321,13 +8321,13 @@ Parent: bearing-value. Stg_enemy_hit_step 27/1031, 420/384 B.
          rec->f15E = 0x7FFF;
 ~~~
 
-## st0b/scene_and_near_actors / Stg_update_multi_part_actor / paired-state-clear
+## st0b/text_80101270 / Stg_update_multi_part_actor / paired-state-clear
 
 Parent: constant-and-state. Stg_update_multi_part_actor 2/10, 2076/2076 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2185,9 +2185,7 @@
      if (tail->flags & 0x400) PS1_FN(StgFn, D_8011AB38[tail->handlerB4])((StgRec *)actor); /* PS1-layout */
      if (tail->flags & 1) {
@@ -8342,13 +8342,13 @@ Parent: constant-and-state. Stg_update_multi_part_actor 2/10, 2076/2076 B.
      }
 ~~~
 
-## st0b/scene_and_near_actors / Stg_update_multi_part_actor / next-mode-expression
+## st0b/text_80101270 / Stg_update_multi_part_actor / next-mode-expression
 
 Parent: paired-state-clear. Stg_update_multi_part_actor 17/815, 2064/2076 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2185,6 +2185,5 @@
      if (tail->flags & 0x400) PS1_FN(StgFn, D_8011AB38[tail->handlerB4])((StgRec *)actor); /* PS1-layout */
      if (tail->flags & 1) {
@@ -8359,13 +8359,13 @@ Parent: paired-state-clear. Stg_update_multi_part_actor 17/815, 2064/2076 B.
          tail->flags &= ~1;
 ~~~
 
-## st0b/scene_and_near_actors / Stg_update_multi_part_actor / local-mode-branch
+## st0b/text_80101270 / Stg_update_multi_part_actor / local-mode-branch
 
 Parent: next-mode-expression. Stg_update_multi_part_actor 13/350, 2072/2076 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2185,5 +2185,8 @@
      if (tail->flags & 0x400) PS1_FN(StgFn, D_8011AB38[tail->handlerB4])((StgRec *)actor); /* PS1-layout */
      if (tail->flags & 1) {
@@ -8378,13 +8378,13 @@ Parent: next-mode-expression. Stg_update_multi_part_actor 13/350, 2072/2076 B.
          tail->flags &= ~1;
 ~~~
 
-## st0b/scene_and_near_actors / Stg_update_multi_part_actor / branch-specific-clear
+## st0b/text_80101270 / Stg_update_multi_part_actor / branch-specific-clear
 
 Parent: local-mode-branch. Stg_update_multi_part_actor 2/10, 2076/2076 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2185,9 +2185,12 @@
      if (tail->flags & 0x400) PS1_FN(StgFn, D_8011AB38[tail->handlerB4])((StgRec *)actor); /* PS1-layout */
      if (tail->flags & 1) {
@@ -8405,13 +8405,13 @@ Parent: local-mode-branch. Stg_update_multi_part_actor 2/10, 2076/2076 B.
      }
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / turn-arguments
+## st0d/text_80104C9C / Stg_camera_scene_step / turn-arguments
 
 Parent: five-scene-words. Stg_camera_scene_step 127/6723, 972/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -1,2 +1,3 @@
 +#include "stgpos.h"
  /* DATA-OK: decompiled code, not game data. The hex literals are record offsets, flag masks and addresses read from the asm; the 1,024-literal limit is passed only because the file is long and commented. */
@@ -8440,13 +8440,13 @@ Parent: five-scene-words. Stg_camera_scene_step 127/6723, 972/1064 B.
          if ((s16)turn == 0 && func_8003A13C() == 0) {
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / bearing-arguments
+## st0d/text_80104C9C / Stg_camera_scene_step / bearing-arguments
 
 Parent: turn-arguments. Stg_camera_scene_step 155/7070, 904/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -1954,11 +1954,10 @@
      case 0:
          if (player->f184 == PS1_A(rec)) {
@@ -8480,13 +8480,13 @@ Parent: turn-arguments. Stg_camera_scene_step 155/7070, 904/1064 B.
          if ((s16)turn == 0 && func_8003A13C() == 0) {
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / both-position-calls
+## st0d/text_80104C9C / Stg_camera_scene_step / both-position-calls
 
 Parent: bearing-arguments. Stg_camera_scene_step 106/5671, 936/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -1954,10 +1954,10 @@
      case 0:
          if (player->f184 == PS1_A(rec)) {
@@ -8510,13 +8510,13 @@ Parent: bearing-arguments. Stg_camera_scene_step 106/5671, 936/1064 B.
          if ((s16)turn == 0 && func_8003A13C() == 0) {
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / separate-message-dispatch
+## st0d/text_80104C9C / Stg_camera_scene_step / separate-message-dispatch
 
 Parent: both-position-calls. Stg_camera_scene_step 79/3601, 1004/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -1986,24 +1986,47 @@
          break;
      case 2:
@@ -8583,13 +8583,13 @@ Parent: both-position-calls. Stg_camera_scene_step 79/3601, 1004/1064 B.
          break;
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / reuse-message-sentinel
+## st0d/text_80104C9C / Stg_camera_scene_step / reuse-message-sentinel
 
 Parent: separate-message-dispatch. Stg_camera_scene_step 79/3601, 1004/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -2018,5 +2018,5 @@
              case 2: {
                  u32 flag = scene->condition;
@@ -8599,13 +8599,13 @@ Parent: separate-message-dispatch. Stg_camera_scene_step 79/3601, 1004/1064 B.
                  } else if (Sce_flag_test(flag)) {
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / sentinel-path-first
+## st0d/text_80104C9C / Stg_camera_scene_step / sentinel-path-first
 
 Parent: reuse-message-sentinel. Stg_camera_scene_step 96/4716, 1004/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -1986,6 +1986,26 @@
          break;
      case 2:
@@ -8663,13 +8663,13 @@ Parent: reuse-message-sentinel. Stg_camera_scene_step 96/4716, 1004/1064 B.
                  } else if (Sce_flag_test(flag)) {
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / camera-entry-per-field
+## st0d/text_80104C9C / Stg_camera_scene_step / camera-entry-per-field
 
 Parent: sentinel-path-first. Stg_camera_scene_step 74/3436, 1028/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -1986,26 +1986,6 @@
          break;
      case 2:
@@ -8748,13 +8748,13 @@ Parent: sentinel-path-first. Stg_camera_scene_step 74/3436, 1028/1064 B.
                  D_800C356D = 0;
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / reload-release-after-test
+## st0d/text_80104C9C / Stg_camera_scene_step / reload-release-after-test
 
 Parent: camera-entry-per-field. Stg_camera_scene_step 75/3661, 1016/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -2047,17 +2047,19 @@
          if (set_flag != 0x7fffffff) {
              u32 flag = scene->condition;
@@ -8785,13 +8785,13 @@ Parent: camera-entry-per-field. Stg_camera_scene_step 75/3661, 1016/1064 B.
                  D_800C356D = 0;
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / reload-camera-and-release
+## st0d/text_80104C9C / Stg_camera_scene_step / reload-camera-and-release
 
 Parent: reload-release-after-test. Stg_camera_scene_step 73/3511, 1040/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -2053,13 +2053,12 @@
              u32 address = scene->camera;
              if (address != 0x7fffffff) {
@@ -8815,13 +8815,13 @@ Parent: reload-release-after-test. Stg_camera_scene_step 73/3511, 1040/1064 B.
                  D_800C356D = 0;
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / live-condition-first
+## st0d/text_80104C9C / Stg_camera_scene_step / live-condition-first
 
 Parent: reload-camera-and-release. Stg_camera_scene_step 69/2821, 1044/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -2047,6 +2047,9 @@
          if (set_flag != 0x7fffffff) {
              u32 flag = scene->condition;
@@ -8836,13 +8836,13 @@ Parent: reload-camera-and-release. Stg_camera_scene_step 69/2821, 1044/1064 B.
          if (scene->latch == 1) {
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / join-selected-release
+## st0d/text_80104C9C / Stg_camera_scene_step / join-selected-release
 
 Parent: live-condition-first. Stg_camera_scene_step 72/3651, 1032/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -2048,9 +2048,10 @@
              u32 flag = scene->condition;
              if (flag != 0x7fffffff) {
@@ -8860,13 +8860,13 @@ Parent: live-condition-first. Stg_camera_scene_step 72/3651, 1032/1064 B.
              u32 address = scene->camera;
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / load-state-before-player
+## st0d/text_80104C9C / Stg_camera_scene_step / load-state-before-player
 
 Parent: live-condition-first. Stg_camera_scene_step 69/2821, 1044/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -1948,8 +1948,9 @@
  void Stg_camera_scene_step(void *object, void *args) {
      StgRec *rec = (StgRec *)object;
@@ -8880,13 +8880,13 @@ Parent: live-condition-first. Stg_camera_scene_step 69/2821, 1044/1064 B.
          if (player->f184 == PS1_A(rec)) {
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / arm-local-player-pointer
+## st0d/text_80104C9C / Stg_camera_scene_step / arm-local-player-pointer
 
 Parent: live-condition-first. Stg_camera_scene_step 102/4669, 1072/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -1948,9 +1948,10 @@
  void Stg_camera_scene_step(void *object, void *args) {
      StgRec *rec = (StgRec *)object;
@@ -8913,13 +8913,13 @@ Parent: live-condition-first. Stg_camera_scene_step 102/4669, 1072/1064 B.
              player->fBD &= 0x7f;
 ~~~
 
-## st09/kind_actors / Stg_init_actor_with_children / explicit-first-failure-effect
+## st09/text_801059D4 / Stg_init_actor_with_children / explicit-first-failure-effect
 
 Parent: BASE. Stg_init_actor_with_children 20/1260, 960/968 B.
 
 ~~~diff
---- src/ovl/st09/kind_actors.c
-+++ src/ovl/st09/kind_actors.c
+--- src/ovl/st09/text_801059D4.c
++++ src/ovl/st09/text_801059D4.c
 @@ -836,5 +836,5 @@
                  while (slot == 0) {
                      slot = slot - 1;
@@ -8929,13 +8929,13 @@ Parent: BASE. Stg_init_actor_with_children 20/1260, 960/968 B.
                  return;
 ~~~
 
-## st09/kind_actors / Stg_init_actor_with_children / five-address-group
+## st09/text_801059D4 / Stg_init_actor_with_children / five-address-group
 
 Parent: explicit-first-failure-effect. Stg_init_actor_with_children 92/863, 980/968 B.
 
 ~~~diff
---- src/ovl/st09/kind_actors.c
-+++ src/ovl/st09/kind_actors.c
+--- src/ovl/st09/text_801059D4.c
++++ src/ovl/st09/text_801059D4.c
 @@ -815,4 +815,5 @@
      s32 hit_points;
      u8 *group;
@@ -9020,13 +9020,13 @@ Parent: explicit-first-failure-effect. Stg_init_actor_with_children 92/863, 980/
              } while (slot < 4);
 ~~~
 
-## st09/kind_actors / Stg_init_actor_with_children / five-address-first-failure
+## st09/text_801059D4 / Stg_init_actor_with_children / five-address-first-failure
 
 Parent: five-address-group. Stg_init_actor_with_children 88/2003, 972/968 B.
 
 ~~~diff
---- src/ovl/st09/kind_actors.c
-+++ src/ovl/st09/kind_actors.c
+--- src/ovl/st09/text_801059D4.c
++++ src/ovl/st09/text_801059D4.c
 @@ -838,5 +838,5 @@
                  while (slot == 0) {
                      slot = slot - 1;
@@ -9036,13 +9036,13 @@ Parent: five-address-group. Stg_init_actor_with_children 88/2003, 972/968 B.
                  return;
 ~~~
 
-## st09/kind_actors / Stg_init_actor_with_children / sibling-child-registered
+## st09/text_801059D4 / Stg_init_actor_with_children / sibling-child-registered
 
 Parent: five-address-first-failure. Stg_init_actor_with_children 0/0, 968/968 B.
 
 ~~~diff
---- src/ovl/st09/kind_actors.c
-+++ src/ovl/st09/kind_actors.c
+--- src/ovl/st09/text_801059D4.c
++++ src/ovl/st09/text_801059D4.c
 @@ -812,103 +812,115 @@
   * FUNCTIONAL: the copy of the table row's word +8 into the extra record's +0xC is one word store over its bytes f0C..f0F; a
   * table-word copy macro is refused (user 2026-11-10; docs/hard/hard-m7-retry21a.md). The PS1 build is INCLUDE_ASM. */
@@ -9249,13 +9249,13 @@ Parent: five-address-first-failure. Stg_init_actor_with_children 0/0, 968/968 B.
 
 ~~~
 
-## st09/kind_actors / Stg_init_actor_with_children / sibling-child-scalar
+## st09/text_801059D4 / Stg_init_actor_with_children / sibling-child-scalar
 
 Parent: sibling-child-registered. Stg_init_actor_with_children 22/1455, 1016/968 B.
 
 ~~~diff
---- src/ovl/st09/kind_actors.c
-+++ src/ovl/st09/kind_actors.c
+--- src/ovl/st09/text_801059D4.c
++++ src/ovl/st09/text_801059D4.c
 @@ -868,5 +868,8 @@
              PS1_P(u8, g->slots[0])[4] = row->f04; /* PS1-layout */
              PS1_P(u8, g->slots[0])[5] = row->f05; /* PS1-layout */
@@ -9268,13 +9268,13 @@ Parent: sibling-child-registered. Stg_init_actor_with_children 22/1455, 1016/968
              m->pos2 = row->pos; /* PS1-layout */
 ~~~
 
-## st09/kind_actors / Stg_init_actor_with_children / sibling-child-direct-index
+## st09/text_801059D4 / Stg_init_actor_with_children / sibling-child-direct-index
 
 Parent: sibling-child-registered. Stg_init_actor_with_children 3/30, 968/968 B.
 
 ~~~diff
---- src/ovl/st09/kind_actors.c
-+++ src/ovl/st09/kind_actors.c
+--- src/ovl/st09/text_801059D4.c
++++ src/ovl/st09/text_801059D4.c
 @@ -841,15 +841,15 @@
          do {
              o = func_80031618();
@@ -9305,13 +9305,13 @@ Parent: sibling-child-registered. Stg_init_actor_with_children 3/30, 968/968 B.
              } while (i < 4);
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / request-coordinates
+## st0d/text_80104C9C / Stg_camera_scene_step / request-coordinates
 
 Parent: live-condition-first. Stg_camera_scene_step 61/2781, 1052/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -2056,16 +2056,17 @@
              u32 address = scene->camera;
              if (address != 0x7fffffff) {
@@ -9336,13 +9336,13 @@ Parent: live-condition-first. Stg_camera_scene_step 61/2781, 1052/1064 B.
              func_80031824((u8 *)rec);
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / request-control
+## st0d/text_80104C9C / Stg_camera_scene_step / request-control
 
 Parent: live-condition-first. Stg_camera_scene_step 63/3031, 1052/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -2056,15 +2056,16 @@
              u32 address = scene->camera;
              if (address != 0x7fffffff) {
@@ -9368,13 +9368,13 @@ Parent: live-condition-first. Stg_camera_scene_step 63/3031, 1052/1064 B.
              }
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / whole-request
+## st0d/text_80104C9C / Stg_camera_scene_step / whole-request
 
 Parent: request-control. Stg_camera_scene_step 43/711, 1068/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -2061,12 +2061,12 @@
                  request->b16 = PS1_P(St0dCamEnt, scene->camera)->b9;
                  request->b17 = PS1_P(St0dCamEnt, scene->camera)->b10;
@@ -9394,13 +9394,13 @@ Parent: request-control. Stg_camera_scene_step 43/711, 1068/1064 B.
              func_80031824((u8 *)rec);
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / typed-actor-argument
+## st0d/text_80104C9C / Stg_camera_scene_step / typed-actor-argument
 
 Parent: whole-request. Stg_camera_scene_step 43/711, 1068/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -1853,5 +1853,5 @@
  void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
  void St0d_init_camera_scene_actor(StgRec *, void *);
@@ -9418,13 +9418,13 @@ Parent: whole-request. Stg_camera_scene_step 43/711, 1068/1064 B.
      St0dSceneArgs *scene = args;
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / typed-scene-argument
+## st0d/text_80104C9C / Stg_camera_scene_step / typed-scene-argument
 
 Parent: whole-request. Stg_camera_scene_step 39/389, 1064/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -1853,5 +1853,7 @@
  void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
  void St0d_init_camera_scene_actor(StgRec *, void *);
@@ -9442,7 +9442,7 @@ Parent: whole-request. Stg_camera_scene_step 39/389, 1064/1064 B.
      }
      func_80051B68((u8 *)rec, 1, -1, 0);
 @@ -1927,6 +1929,5 @@
- INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/near_actors_and_awards", D_80100118);
+ INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/text_80104C9C", D_80100118);
 
 -typedef struct { u32 message, on_release, condition, latch, camera; } St0dSceneArgs;
 -PS1_LAYOUT(St0dSceneArgs, 20);
@@ -9461,13 +9461,13 @@ Parent: whole-request. Stg_camera_scene_step 39/389, 1064/1064 B.
      switch (rec->f09) {
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / both-state-arguments
+## st0d/text_80104C9C / Stg_camera_scene_step / both-state-arguments
 
 Parent: typed-scene-argument. Stg_camera_scene_step 36/180, 1064/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -1855,5 +1855,5 @@
  typedef struct { u32 message, on_release, condition, latch, camera; } St0dSceneArgs;
  PS1_LAYOUT(St0dSceneArgs, 20);
@@ -9485,13 +9485,13 @@ Parent: typed-scene-argument. Stg_camera_scene_step 36/180, 1064/1064 B.
      s32 turn;
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / typed-actor-argument-without-helper
+## st0d/text_80104C9C / Stg_camera_scene_step / typed-actor-argument-without-helper
 
 Parent: typed-actor-argument. Stg_camera_scene_step 35/671, 1068/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -1929,12 +1929,4 @@
  typedef struct { u32 message, on_release, condition, latch, camera; } St0dSceneArgs;
  PS1_LAYOUT(St0dSceneArgs, 20);
@@ -9507,13 +9507,13 @@ Parent: typed-actor-argument. Stg_camera_scene_step 35/671, 1068/1064 B.
      s16 x, y, z, angle;
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / typed-scene-argument-without-helper
+## st0d/text_80104C9C / Stg_camera_scene_step / typed-scene-argument-without-helper
 
 Parent: typed-scene-argument. Stg_camera_scene_step 3/209, 1064/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -1930,12 +1930,4 @@
 
 
@@ -9529,13 +9529,13 @@ Parent: typed-scene-argument. Stg_camera_scene_step 3/209, 1064/1064 B.
      s16 x, y, z, angle;
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / both-state-arguments-without-helper
+## st0d/text_80104C9C / Stg_camera_scene_step / both-state-arguments-without-helper
 
 Parent: both-state-arguments. Stg_camera_scene_step 0/0, 1064/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -1930,12 +1930,4 @@
 
 
@@ -9551,13 +9551,13 @@ Parent: both-state-arguments. Stg_camera_scene_step 0/0, 1064/1064 B.
      s16 x, y, z, angle;
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / helper
+## st0d/text_80104C9C / Stg_camera_scene_step / helper
 
 Parent: both-state-arguments-without-helper. Stg_camera_scene_step 123/5218, 888/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -1939,4 +1939,27 @@
  /* Holds the player during a camera scene, waits for dialogue/fades, then
   * restores control and optionally publishes a camera request before release. */
@@ -9636,13 +9636,13 @@ Parent: both-state-arguments-without-helper. Stg_camera_scene_step 123/5218, 888
          break;
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / inline-helper
+## st0d/text_80104C9C / Stg_camera_scene_step / inline-helper
 
 Parent: helper. Stg_camera_scene_step 0/0, 1064/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -1939,5 +1939,5 @@
  /* Holds the player during a camera scene, waits for dialogue/fades, then
   * restores control and optionally publishes a camera request before release. */
@@ -9652,13 +9652,13 @@ Parent: helper. Stg_camera_scene_step 0/0, 1064/1064 B.
      case 0:
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / void-scene-first
+## st0d/text_80104C9C / Stg_camera_scene_step / void-scene-first
 
 Parent: both-state-arguments-without-helper. Stg_camera_scene_step 3/209, 1064/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -1855,5 +1855,5 @@
  typedef struct { u32 message, on_release, condition, latch, camera; } St0dSceneArgs;
  PS1_LAYOUT(St0dSceneArgs, 20);
@@ -9678,13 +9678,13 @@ Parent: both-state-arguments-without-helper. Stg_camera_scene_step 3/209, 1064/1
      s32 turn;
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / void-actor-first
+## st0d/text_80104C9C / Stg_camera_scene_step / void-actor-first
 
 Parent: void-scene-first. Stg_camera_scene_step 0/0, 1064/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -1940,6 +1940,6 @@
   * restores control and optionally publishes a camera request before release. */
  void Stg_camera_scene_step(void *object, void *args) {
@@ -9695,13 +9695,13 @@ Parent: void-scene-first. Stg_camera_scene_step 0/0, 1064/1064 B.
      PL_WORK *player = (PL_WORK *)D_800B51B0;
 ~~~
 
-## st0d/near_actors_and_awards / Stg_camera_scene_step / scene-mode-helper-and-original-interface
+## st0d/text_80104C9C / Stg_camera_scene_step / scene-mode-helper-and-original-interface
 
 Parent: inline-helper. Stg_camera_scene_step 0/0, 1064/1064 B.
 
 ~~~diff
---- src/ovl/st0d/near_actors_and_awards.c
-+++ src/ovl/st0d/near_actors_and_awards.c
+--- src/ovl/st0d/text_80104C9C.c
++++ src/ovl/st0d/text_80104C9C.c
 @@ -1,3 +1,2 @@
 -#include "stgpos.h"
  /* DATA-OK: decompiled code, not game data. The hex literals are record offsets, flag masks and addresses read from the asm; the 1,024-literal limit is passed only because the file is long and commented. */
@@ -9791,13 +9791,13 @@ Parent: inline-helper. Stg_camera_scene_step 0/0, 1064/1064 B.
          break;
 ~~~
 
-## st0a/woods_boss / Stg_launch_from_third_point / launch-motion-record
+## st0a/text_80108794 / Stg_launch_from_third_point / launch-motion-record
 
 Parent: destination-position. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -1646,18 +1646,19 @@
          fx->f2 = 0x80;
          fx->f3 = 0x40;
@@ -9827,13 +9827,13 @@ Parent: destination-position. Stg_launch_from_third_point 6/30, 260/260 B.
      } else {
 ~~~
 
-## st0a/woods_boss / Stg_launch_from_third_point / launch-actor-argument
+## st0a/text_80108794 / Stg_launch_from_third_point / launch-actor-argument
 
 Parent: launch-motion-record. Stg_launch_from_third_point 16/370, 272/260 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -1638,5 +1638,6 @@
   * pos, sets f1C, f20 and f24 to its three halfwords shifted left by 16 and calls func_8002FEA4(rec, -0x300, -0x400, 0); otherwise it sets f08 to 2. */
  /* FUNCTIONAL: device-free form is 260 B against 260 B and 7 lines off (the tail addresses the record through a0 instead of s0; no permuter run was spent on it); covered by functest st0a_Stg_launch_from_third_point. The PS1 build is INCLUDE_ASM. */
@@ -9865,13 +9865,13 @@ Parent: launch-motion-record. Stg_launch_from_third_point 16/370, 272/260 B.
          rec->f08 = 2;
 ~~~
 
-## st0a/woods_boss / Stg_launch_from_third_point / launch-motion-and-actor
+## st0a/text_80108794 / Stg_launch_from_third_point / launch-motion-and-actor
 
 Parent: launch-actor-argument. Stg_launch_from_third_point 16/370, 272/260 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -1651,4 +1651,5 @@
      }
      if (rec->f03 == 0) {
@@ -9893,13 +9893,13 @@ Parent: launch-actor-argument. Stg_launch_from_third_point 16/370, 272/260 B.
      } else {
 ~~~
 
-## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / launch-motion-record
+## st0c/text_80105868 / Stg_launch_from_third_point / launch-motion-record
 
 Parent: destination-position. Stg_launch_from_third_point 7/35, 260/260 B.
 
 ~~~diff
---- src/ovl/st0c/turning_and_leashed_actors.c
-+++ src/ovl/st0c/turning_and_leashed_actors.c
+--- src/ovl/st0c/text_80105868.c
++++ src/ovl/st0c/text_80105868.c
 @@ -1430,7 +1430,5 @@
  void Stg_effect_bind_pos(void *, void *);
  /* Copy all four vector halfwords, including pad, into a stage position. */
@@ -9935,13 +9935,13 @@ Parent: destination-position. Stg_launch_from_third_point 7/35, 260/260 B.
      } else {
 ~~~
 
-## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / launch-actor-argument
+## st0c/text_80105868 / Stg_launch_from_third_point / launch-actor-argument
 
 Parent: launch-motion-record. Stg_launch_from_third_point 17/375, 272/260 B.
 
 ~~~diff
---- src/ovl/st0c/turning_and_leashed_actors.c
-+++ src/ovl/st0c/turning_and_leashed_actors.c
+--- src/ovl/st0c/text_80105868.c
++++ src/ovl/st0c/text_80105868.c
 @@ -1431,5 +1431,6 @@
  /* Copy all four vector halfwords, including pad, into a stage position. */
 
@@ -9973,13 +9973,13 @@ Parent: launch-motion-record. Stg_launch_from_third_point 17/375, 272/260 B.
          rec->f08 = 2;
 ~~~
 
-## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / launch-motion-and-actor
+## st0c/text_80105868 / Stg_launch_from_third_point / launch-motion-and-actor
 
 Parent: launch-motion-record. Stg_launch_from_third_point 17/375, 272/260 B.
 
 ~~~diff
---- src/ovl/st0c/turning_and_leashed_actors.c
-+++ src/ovl/st0c/turning_and_leashed_actors.c
+--- src/ovl/st0c/text_80105868.c
++++ src/ovl/st0c/text_80105868.c
 @@ -1431,5 +1431,6 @@
  /* Copy all four vector halfwords, including pad, into a stage position. */
 
@@ -10205,13 +10205,13 @@ Parent: launch-motion-record. Stg_launch_from_third_point 16/370, 272/260 B.
          rec->f08 = 2;
 ~~~
 
-## st0a/woods_boss / Stg_launch_from_third_point / launch-points-owner
+## st0a/text_80108794 / Stg_launch_from_third_point / launch-points-owner
 
 Parent: launch-motion-record. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -1638,5 +1638,16 @@
   * pos, sets f1C, f20 and f24 to its three halfwords shifted left by 16 and calls func_8002FEA4(rec, -0x300, -0x400, 0); otherwise it sets f08 to 2. */
  /* FUNCTIONAL: device-free form is 260 B against 260 B and 7 lines off (the tail addresses the record through a0 instead of s0; no permuter run was spent on it); covered by functest st0a_Stg_launch_from_third_point. The PS1 build is INCLUDE_ASM. */
@@ -10258,13 +10258,13 @@ Parent: launch-motion-record. Stg_launch_from_third_point 6/30, 260/260 B.
      } else {
 ~~~
 
-## st0a/woods_boss / Stg_launch_from_third_point / launch-points-head-address
+## st0a/text_80108794 / Stg_launch_from_third_point / launch-points-head-address
 
 Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -1672,5 +1672,5 @@
          rec->fix.y = (u32)(s32)rec->points[2].vy << 0x10;
          rec->fix.z = (u32)(s32)rec->points[2].vz << 0x10;
@@ -10274,13 +10274,13 @@ Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
          rec->f08 = 2;
 ~~~
 
-## st0a/woods_boss / Stg_launch_from_third_point / launch-points-local-owner
+## st0a/text_80108794 / Stg_launch_from_third_point / launch-points-local-owner
 
 Parent: launch-points-head-address. Stg_launch_from_third_point 16/370, 272/260 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -1649,5 +1649,6 @@
  } LaunchPointActor;
  PS1_LAYOUT(LaunchPointActor, 0x1D8);
@@ -10291,13 +10291,13 @@ Parent: launch-points-head-address. Stg_launch_from_third_point 16/370, 272/260 
 
 ~~~
 
-## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / launch-points-owner
+## st0c/text_80105868 / Stg_launch_from_third_point / launch-points-owner
 
 Parent: launch-motion-record. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st0c/turning_and_leashed_actors.c
-+++ src/ovl/st0c/turning_and_leashed_actors.c
+--- src/ovl/st0c/text_80105868.c
++++ src/ovl/st0c/text_80105868.c
 @@ -1431,5 +1431,16 @@
  /* Copy all four vector halfwords, including pad, into a stage position. */
 
@@ -10344,13 +10344,13 @@ Parent: launch-motion-record. Stg_launch_from_third_point 6/30, 260/260 B.
      } else {
 ~~~
 
-## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / launch-points-head-address
+## st0c/text_80105868 / Stg_launch_from_third_point / launch-points-head-address
 
 Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st0c/turning_and_leashed_actors.c
-+++ src/ovl/st0c/turning_and_leashed_actors.c
+--- src/ovl/st0c/text_80105868.c
++++ src/ovl/st0c/text_80105868.c
 @@ -1464,5 +1464,5 @@
          rec->fix.y = (u32)(s32)rec->points[2].vy << 16;
          rec->fix.z = (u32)(s32)rec->points[2].vz << 16;
@@ -10360,13 +10360,13 @@ Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
          rec->f08 = 2;
 ~~~
 
-## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / launch-points-local-owner
+## st0c/text_80105868 / Stg_launch_from_third_point / launch-points-local-owner
 
 Parent: launch-points-head-address. Stg_launch_from_third_point 16/370, 272/260 B.
 
 ~~~diff
---- src/ovl/st0c/turning_and_leashed_actors.c
-+++ src/ovl/st0c/turning_and_leashed_actors.c
+--- src/ovl/st0c/text_80105868.c
++++ src/ovl/st0c/text_80105868.c
 @@ -1442,5 +1442,6 @@
  } LaunchPointActor;
  PS1_LAYOUT(LaunchPointActor, 0x1D8);
@@ -10549,13 +10549,13 @@ Parent: launch-points-head-address. Stg_launch_from_third_point 16/370, 272/260 
 
 ~~~
 
-## st09/ground_objects / Stg_interactive_object_state / sibling-price-scale
+## st09/text_8010A13C / Stg_interactive_object_state / sibling-price-scale
 
 Parent: BASE. Stg_interactive_object_state 41/1520, 1040/1080 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -164,5 +164,5 @@
                  s32 n = ((v & 0x7F) << 8) | rec->f0E;
 
@@ -10565,13 +10565,13 @@ Parent: BASE. Stg_interactive_object_state 41/1520, 1040/1080 B.
              } else if ((s8)rec->f0E == -1) {
 ~~~
 
-## st09/ground_objects / Stg_interactive_object_state / unsigned-price-scale
+## st09/text_8010A13C / Stg_interactive_object_state / unsigned-price-scale
 
 Parent: BASE. Stg_interactive_object_state 41/1520, 1040/1080 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -164,5 +164,5 @@
                  s32 n = ((v & 0x7F) << 8) | rec->f0E;
 
@@ -10581,13 +10581,13 @@ Parent: BASE. Stg_interactive_object_state 41/1520, 1040/1080 B.
              } else if ((s8)rec->f0E == -1) {
 ~~~
 
-## st09/ground_objects / Stg_interactive_object_state / item-price-units
+## st09/text_8010A13C / Stg_interactive_object_state / item-price-units
 
 Parent: BASE. Stg_interactive_object_state 1/200, 1080/1080 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -162,7 +162,7 @@
                  func_80063BC8(PS1_A(&rec->pos), 2, 0, 0);
              } else if (v & 0x80) {
@@ -10601,13 +10601,13 @@ Parent: BASE. Stg_interactive_object_state 1/200, 1080/1080 B.
              } else if ((s8)rec->f0E == -1) {
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / sample-both-sides
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / sample-both-sides
 
 Parent: ordered-coordinate-loads. Stg_lake_trigger_row_reached 10/165, 320/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1042,6 +1042,7 @@
          hit = *playerX > row->x;
      } else {
@@ -10630,13 +10630,13 @@ Parent: ordered-coordinate-loads. Stg_lake_trigger_row_reached 10/165, 320/316 B
  test_z:
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / reject-x-at-boundary
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / reject-x-at-boundary
 
 Parent: BASE. Stg_lake_trigger_row_reached 5/225, 316/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1039,6 +1039,9 @@
          goto test_z;
      }
@@ -10651,13 +10651,13 @@ Parent: BASE. Stg_lake_trigger_row_reached 5/225, 316/316 B.
      if (row->direction != 5) goto found;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / reject-x-sample-z
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / reject-x-sample-z
 
 Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 7/145, 320/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1047,5 +1047,9 @@
      if (row->direction != 5) goto found;
  above:
@@ -10671,13 +10671,13 @@ Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 7/145, 320/316 B.
      if (!hit) goto done;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / reject-upper-boundary
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / reject-upper-boundary
 
 Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 8/515, 336/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1047,5 +1047,6 @@
      if (row->direction != 5) goto found;
  above:
@@ -10688,13 +10688,13 @@ Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 8/515, 336/316 B.
      if (!hit) goto done;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / upper-player-pointer
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / upper-player-pointer
 
 Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 7/145, 320/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1025,4 +1025,5 @@
      s32 hit;
      s16 *playerX;
@@ -10711,13 +10711,13 @@ Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 7/145, 320/316 B.
      if (!hit) goto done;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / accept-upper-boundary
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / accept-upper-boundary
 
 Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 8/515, 336/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1047,5 +1047,6 @@
      if (row->direction != 5) goto found;
  above:
@@ -10728,13 +10728,13 @@ Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 8/515, 336/316 B.
      if (!hit) goto done;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / sample-player-z-at-directions
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / sample-player-z-at-directions
 
 Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 19/775, 312/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1024,4 +1024,5 @@
      s32 ready = 0;
      s32 hit;
@@ -10761,13 +10761,13 @@ Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 19/775, 312/316 B.
      if (!hit) goto done;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / sample-row-z-at-directions
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / sample-row-z-at-directions
 
 Parent: sample-player-z-at-directions. Stg_lake_trigger_row_reached 14/475, 316/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1034,9 +1034,9 @@
      if (row->kind == 0xFF) return 0;
      playerX = D_800B51C4;
@@ -10789,13 +10789,13 @@ Parent: sample-player-z-at-directions. Stg_lake_trigger_row_reached 14/475, 316/
      if (!hit) goto done;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / sample-player-z-per-kind
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / sample-player-z-per-kind
 
 Parent: sample-player-z-at-directions. Stg_lake_trigger_row_reached 18/1020, 312/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1034,6 +1034,6 @@
      if (row->kind == 0xFF) return 0;
      playerX = D_800B51C4;
@@ -10812,13 +10812,13 @@ Parent: sample-player-z-at-directions. Stg_lake_trigger_row_reached 18/1020, 312
      if (row->direction != 5) goto found;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / upper-signed-distance
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / upper-signed-distance
 
 Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 8/435, 324/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1047,5 +1047,5 @@
      if (row->direction != 5) goto found;
  above:
@@ -10828,13 +10828,13 @@ Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 8/435, 324/316 B.
      if (!hit) goto done;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / upper-reverse-comparison
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / upper-reverse-comparison
 
 Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 7/145, 320/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1047,5 +1047,5 @@
      if (row->direction != 5) goto found;
  above:
@@ -10844,13 +10844,13 @@ Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 7/145, 320/316 B.
      if (!hit) goto done;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / upper-complement-distance
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / upper-complement-distance
 
 Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 10/355, 324/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1047,5 +1047,5 @@
      if (row->direction != 5) goto found;
  above:
@@ -10860,13 +10860,13 @@ Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 10/355, 324/316 B.
      if (!hit) goto done;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / upper-helper-player-first
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / upper-helper-player-first
 
 Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 7/145, 320/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1020,4 +1020,8 @@
  typedef struct { u8 kind, direction; s16 x, z; } StgTriggerRow;
  STATIC_ASSERT(sizeof(StgTriggerRow)==6, stgtriggerrow_size);
@@ -10885,13 +10885,13 @@ Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 7/145, 320/316 B.
      if (!hit) goto done;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / upper-helper-edge-first
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / upper-helper-edge-first
 
 Parent: upper-helper-player-first. Stg_lake_trigger_row_reached 5/225, 316/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1020,5 +1020,5 @@
  typedef struct { u8 kind, direction; s16 x, z; } StgTriggerRow;
  STATIC_ASSERT(sizeof(StgTriggerRow)==6, stgtriggerrow_size);
@@ -10908,13 +10908,13 @@ Parent: upper-helper-player-first. Stg_lake_trigger_row_reached 5/225, 316/316 B
      if (!hit) goto done;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / upper-helper-row
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / upper-helper-row
 
 Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 7/145, 320/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1020,4 +1020,8 @@
  typedef struct { u8 kind, direction; s16 x, z; } StgTriggerRow;
  STATIC_ASSERT(sizeof(StgTriggerRow)==6, stgtriggerrow_size);
@@ -10933,13 +10933,13 @@ Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 7/145, 320/316 B.
      if (!hit) goto done;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / upper-helper-player-address
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / upper-helper-player-address
 
 Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 5/225, 316/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1020,4 +1020,8 @@
  typedef struct { u8 kind, direction; s16 x, z; } StgTriggerRow;
  STATIC_ASSERT(sizeof(StgTriggerRow)==6, stgtriggerrow_size);
@@ -10958,13 +10958,13 @@ Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 5/225, 316/316 B.
      if (!hit) goto done;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / declared-trigger-tables
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / declared-trigger-tables
 
 Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 5/225, 316/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1012,5 +1012,6 @@
  }
 
@@ -10993,13 +10993,13 @@ Parent: reject-x-at-boundary. Stg_lake_trigger_row_reached 5/225, 316/316 B.
      if (row->kind == 0xFF) return 0;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / declared-tables-per-kind-upper
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / declared-tables-per-kind-upper
 
 Parent: declared-trigger-tables. Stg_lake_trigger_row_reached 15/950, 336/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1035,5 +1035,8 @@
      playerX = D_800B51C4;
      if (row->kind == 1) {
@@ -11018,13 +11018,13 @@ Parent: declared-trigger-tables. Stg_lake_trigger_row_reached 15/950, 336/316 B.
  test_z:
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / declared-tables-common-z
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / declared-tables-common-z
 
 Parent: declared-trigger-tables. Stg_lake_trigger_row_reached 20/1375, 332/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1036,7 +1036,5 @@
      if (row->kind == 1) {
          if (row->direction != 3) goto above;
@@ -11045,13 +11045,13 @@ Parent: declared-trigger-tables. Stg_lake_trigger_row_reached 20/1375, 332/316 B
      hit = row->z > D_800B51C8[0];
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / return-upper-test
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / return-upper-test
 
 Parent: declared-trigger-tables. Stg_lake_trigger_row_reached 10/410, 320/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1048,5 +1048,5 @@
      if (row->direction != 5) goto found;
  above:
@@ -11061,13 +11061,13 @@ Parent: declared-trigger-tables. Stg_lake_trigger_row_reached 10/410, 320/316 B.
      if (!hit) goto done;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / return-shared-z-result
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / return-shared-z-result
 
 Parent: declared-trigger-tables. Stg_lake_trigger_row_reached 14/610, 308/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1050,5 +1050,5 @@
      hit = row->z > D_800B51C8[0];
  test_z:
@@ -11077,13 +11077,13 @@ Parent: declared-trigger-tables. Stg_lake_trigger_row_reached 14/610, 308/316 B.
      ready = 1;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / return-ready-after-z
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / return-ready-after-z
 
 Parent: return-shared-z-result. Stg_lake_trigger_row_reached 10/350, 308/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1050,5 +1050,6 @@
      hit = row->z > D_800B51C8[0];
  test_z:
@@ -11094,13 +11094,13 @@ Parent: return-shared-z-result. Stg_lake_trigger_row_reached 10/350, 308/316 B.
      ready = 1;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / assign-upper-hit-only
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / assign-upper-hit-only
 
 Parent: declared-trigger-tables. Stg_lake_trigger_row_reached 5/225, 316/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1048,5 +1048,6 @@
      if (row->direction != 5) goto found;
  above:
@@ -11111,13 +11111,13 @@ Parent: declared-trigger-tables. Stg_lake_trigger_row_reached 5/225, 316/316 B.
      if (!hit) goto done;
 ~~~
 
-## st09/slam_and_throwables / Stg_jump_toward_player_step / call-site-vector-values
+## st09/text_80111650 / Stg_jump_toward_player_step / call-site-vector-values
 
 Parent: role-specific-position. Stg_jump_toward_player_step 61/1309, 812/836 B.
 
 ~~~diff
---- src/ovl/st09/slam_and_throwables.c
-+++ src/ovl/st09/slam_and_throwables.c
+--- src/ovl/st09/text_80111650.c
++++ src/ovl/st09/text_80111650.c
 @@ -1704,6 +1704,4 @@
  void Stg_jump_toward_player_step(StgRec *rec) {
      StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
@@ -11148,13 +11148,13 @@ Parent: role-specific-position. Stg_jump_toward_player_step 61/1309, 812/836 B.
          rec->f48 = (pl->pos.z - rec->pos.z) / 32;
 ~~~
 
-## st09/slam_and_throwables / Stg_jump_toward_player_step / call-site-rotation-member
+## st09/text_80111650 / Stg_jump_toward_player_step / call-site-rotation-member
 
 Parent: call-site-vector-values. Stg_jump_toward_player_step 61/1309, 812/836 B.
 
 ~~~diff
---- src/ovl/st09/slam_and_throwables.c
-+++ src/ovl/st09/slam_and_throwables.c
+--- src/ovl/st09/text_80111650.c
++++ src/ovl/st09/text_80111650.c
 @@ -1717,5 +1717,5 @@
          rec->f54 = 0;
          rec->f58 = 0xC00;
@@ -11164,13 +11164,13 @@ Parent: call-site-vector-values. Stg_jump_toward_player_step 61/1309, 812/836 B.
              func_8002FEA4((u8 *)pl, 0, 0, 0x800);
 ~~~
 
-## st09/slam_and_throwables / Stg_jump_toward_player_step / inline-both-bearings
+## st09/text_80111650 / Stg_jump_toward_player_step / inline-both-bearings
 
 Parent: call-site-rotation-member. Stg_jump_toward_player_step 61/1309, 812/836 B.
 
 ~~~diff
---- src/ovl/st09/slam_and_throwables.c
-+++ src/ovl/st09/slam_and_throwables.c
+--- src/ovl/st09/text_80111650.c
++++ src/ovl/st09/text_80111650.c
 @@ -1702,4 +1702,8 @@
  extern s16 D_800B5206[];
 
@@ -11196,13 +11196,13 @@ Parent: call-site-rotation-member. Stg_jump_toward_player_step 61/1309, 812/836 
          rec->f48 = (pl->pos.z - rec->pos.z) / 32;
 ~~~
 
-## st09/slam_and_throwables / Stg_jump_toward_player_step / inline-rotation-member
+## st09/text_80111650 / Stg_jump_toward_player_step / inline-rotation-member
 
 Parent: inline-both-bearings. Stg_jump_toward_player_step 61/1309, 812/836 B.
 
 ~~~diff
---- src/ovl/st09/slam_and_throwables.c
-+++ src/ovl/st09/slam_and_throwables.c
+--- src/ovl/st09/text_80111650.c
++++ src/ovl/st09/text_80111650.c
 @@ -1721,5 +1721,5 @@
          rec->f54 = 0;
          rec->f58 = 0xC00;
@@ -11212,13 +11212,13 @@ Parent: inline-both-bearings. Stg_jump_toward_player_step 61/1309, 812/836 B.
              func_8002FEA4((u8 *)pl, 0, 0, 0x800);
 ~~~
 
-## st09/slam_and_throwables / Stg_jump_toward_player_step / coordinate-through-actor
+## st09/text_80111650 / Stg_jump_toward_player_step / coordinate-through-actor
 
 Parent: player-fix-snapshot. Stg_jump_toward_player_step 2/20, 836/836 B.
 
 ~~~diff
---- src/ovl/st09/slam_and_throwables.c
-+++ src/ovl/st09/slam_and_throwables.c
+--- src/ovl/st09/text_80111650.c
++++ src/ovl/st09/text_80111650.c
 @@ -1704,5 +1704,6 @@
  void Stg_jump_toward_player_step(StgRec *rec) {
      StgTail114D5C *tail = (StgTail114D5C *)((u8 *)rec + 0xBC); /* PS1-layout */
@@ -11255,13 +11255,13 @@ Parent: player-fix-snapshot. Stg_jump_toward_player_step 2/20, 836/836 B.
          pl->fix = D_8011E9A8;
 ~~~
 
-## st09/slam_and_throwables / Stg_jump_toward_player_step / coordinate-through-player
+## st09/text_80111650 / Stg_jump_toward_player_step / coordinate-through-player
 
 Parent: coordinate-through-actor. Stg_jump_toward_player_step 37/241, 836/836 B.
 
 ~~~diff
---- src/ovl/st09/slam_and_throwables.c
-+++ src/ovl/st09/slam_and_throwables.c
+--- src/ovl/st09/text_80111650.c
++++ src/ovl/st09/text_80111650.c
 @@ -1728,7 +1728,7 @@
          }
          rec->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*actorpos), PS1_STGPOS_VECTOR_ARG(*plpos));
@@ -11275,13 +11275,13 @@ Parent: coordinate-through-actor. Stg_jump_toward_player_step 37/241, 836/836 B.
          pl->rot.y = rot;
 ~~~
 
-## st09/slam_and_throwables / Stg_jump_toward_player_step / coordinate-through-actor-player
+## st09/text_80111650 / Stg_jump_toward_player_step / coordinate-through-actor-player
 
 Parent: coordinate-through-player. Stg_jump_toward_player_step 36/246, 836/836 B.
 
 ~~~diff
---- src/ovl/st09/slam_and_throwables.c
-+++ src/ovl/st09/slam_and_throwables.c
+--- src/ovl/st09/text_80111650.c
++++ src/ovl/st09/text_80111650.c
 @@ -1728,6 +1728,6 @@
          }
          rec->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*actorpos), PS1_STGPOS_VECTOR_ARG(*plpos));
@@ -11293,13 +11293,13 @@ Parent: coordinate-through-player. Stg_jump_toward_player_step 36/246, 836/836 B
          pl->fix = D_8011E9A8;
 ~~~
 
-## st09/slam_and_throwables / Stg_jump_toward_player_step / x-coordinate
+## st09/text_80111650 / Stg_jump_toward_player_step / x-coordinate
 
 Parent: coordinate-through-actor. Stg_jump_toward_player_step 1/10, 836/836 B.
 
 ~~~diff
---- src/ovl/st09/slam_and_throwables.c
-+++ src/ovl/st09/slam_and_throwables.c
+--- src/ovl/st09/text_80111650.c
++++ src/ovl/st09/text_80111650.c
 @@ -1729,5 +1729,5 @@
          rec->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*actorpos), PS1_STGPOS_VECTOR_ARG(*plpos));
          rec->f44 = (pl->pos.x - actorpos->x) / 32;
@@ -11309,13 +11309,13 @@ Parent: coordinate-through-actor. Stg_jump_toward_player_step 1/10, 836/836 B.
          pl->fix = D_8011E9A8;
 ~~~
 
-## st09/slam_and_throwables / Stg_jump_toward_player_step / z-coordinate
+## st09/text_80111650 / Stg_jump_toward_player_step / z-coordinate
 
 Parent: coordinate-through-actor. Stg_jump_toward_player_step 36/206, 836/836 B.
 
 ~~~diff
---- src/ovl/st09/slam_and_throwables.c
-+++ src/ovl/st09/slam_and_throwables.c
+--- src/ovl/st09/text_80111650.c
++++ src/ovl/st09/text_80111650.c
 @@ -1728,5 +1728,5 @@
          }
          rec->f56 = Bearing_between_svec(PS1_STGPOS_VECTOR_ARG(*actorpos), PS1_STGPOS_VECTOR_ARG(*plpos));
@@ -11325,13 +11325,13 @@ Parent: coordinate-through-actor. Stg_jump_toward_player_step 36/206, 836/836 B.
          pl->pos = D_8011E9A0;
 ~~~
 
-## st09/slam_and_throwables / Stg_jump_toward_player_step / player-then-actor
+## st09/text_80111650 / Stg_jump_toward_player_step / player-then-actor
 
 Parent: x-coordinate. Stg_jump_toward_player_step 35/196, 836/836 B.
 
 ~~~diff
---- src/ovl/st09/slam_and_throwables.c
-+++ src/ovl/st09/slam_and_throwables.c
+--- src/ovl/st09/text_80111650.c
++++ src/ovl/st09/text_80111650.c
 @@ -1715,7 +1715,7 @@
          rec->state = 1;
          D_8011E9A0 = pl->pos;
@@ -11350,13 +11350,13 @@ Parent: x-coordinate. Stg_jump_toward_player_step 35/196, 836/836 B.
          pl->pos = D_8011E9A0;
 ~~~
 
-## st09/slam_and_throwables / Stg_jump_toward_player_step / actor-on-first-bearing
+## st09/text_80111650 / Stg_jump_toward_player_step / actor-on-first-bearing
 
 Parent: player-then-actor. Stg_jump_toward_player_step 35/196, 836/836 B.
 
 ~~~diff
---- src/ovl/st09/slam_and_throwables.c
-+++ src/ovl/st09/slam_and_throwables.c
+--- src/ovl/st09/text_80111650.c
++++ src/ovl/st09/text_80111650.c
 @@ -1717,8 +1717,8 @@
          D_8011E9A8 = pl->fix; /* PS1-layout: Player_work + 0x1C */
          plpos = &pl->pos;
@@ -11369,13 +11369,13 @@ Parent: player-then-actor. Stg_jump_toward_player_step 35/196, 836/836 B.
          if (rec->f0E & 0x40) {
 ~~~
 
-## st09/slam_and_throwables / Stg_jump_toward_player_step / positions-before-snapshots
+## st09/text_80111650 / Stg_jump_toward_player_step / positions-before-snapshots
 
 Parent: player-then-actor. Stg_jump_toward_player_step 35/196, 836/836 B.
 
 ~~~diff
---- src/ovl/st09/slam_and_throwables.c
-+++ src/ovl/st09/slam_and_throwables.c
+--- src/ovl/st09/text_80111650.c
++++ src/ovl/st09/text_80111650.c
 @@ -1714,8 +1714,8 @@
      case 0:
          rec->state = 1;
@@ -11389,13 +11389,13 @@ Parent: player-then-actor. Stg_jump_toward_player_step 35/196, 836/836 B.
          rec->f54 = 0;
 ~~~
 
-## st08/near_actors / Stg_update_bouncing_actor / move-position-member
+## st08/text_80102498 / Stg_update_bouncing_actor / move-position-member
 
 Parent: embedded-hit-record. Stg_update_bouncing_actor 7/330, 416/420 B.
 
 ~~~diff
---- src/ovl/st08/near_actors.c
-+++ src/ovl/st08/near_actors.c
+--- src/ovl/st08/text_80102498.c
++++ src/ovl/st08/text_80102498.c
 @@ -2087,12 +2087,12 @@
      motion->fix2 = motion->fix;
      motion->rot2 = motion->rot;
@@ -11419,13 +11419,13 @@ Parent: embedded-hit-record. Stg_update_bouncing_actor 7/330, 416/420 B.
              rec->f44 = -0x50;
 ~~~
 
-## st08/near_actors / Stg_update_bouncing_actor / position-pointer-motion
+## st08/text_80102498 / Stg_update_bouncing_actor / position-pointer-motion
 
 Parent: embedded-hit-record. Stg_update_bouncing_actor 7/330, 416/420 B.
 
 ~~~diff
---- src/ovl/st08/near_actors.c
-+++ src/ovl/st08/near_actors.c
+--- src/ovl/st08/text_80102498.c
++++ src/ovl/st08/text_80102498.c
 @@ -2084,15 +2084,16 @@
      struct BounceHitRecord *owner = (struct BounceHitRecord *)rec;
      StgSubHit *hit = &owner->hit; /* PS1-layout */
@@ -11453,13 +11453,13 @@ Parent: embedded-hit-record. Stg_update_bouncing_actor 7/330, 416/420 B.
              rec->f44 = -0x50;
 ~~~
 
-## st08/near_actors / Stg_update_bouncing_actor / position-pointer-step
+## st08/text_80102498 / Stg_update_bouncing_actor / position-pointer-step
 
 Parent: position-pointer-motion. Stg_update_bouncing_actor 7/330, 416/420 B.
 
 ~~~diff
---- src/ovl/st08/near_actors.c
-+++ src/ovl/st08/near_actors.c
+--- src/ovl/st08/text_80102498.c
++++ src/ovl/st08/text_80102498.c
 @@ -2091,8 +2091,8 @@
      position->y = position->y + rec->f46;
      position->z = position->z + rec->f48;
@@ -11475,13 +11475,13 @@ Parent: position-pointer-motion. Stg_update_bouncing_actor 7/330, 416/420 B.
          if (rec->f44 < 0) {
 ~~~
 
-## st08/near_actors / Stg_update_bouncing_actor / hit-owner-after-snapshot
+## st08/text_80102498 / Stg_update_bouncing_actor / hit-owner-after-snapshot
 
 Parent: embedded-hit-record. Stg_update_bouncing_actor 7/330, 416/420 B.
 
 ~~~diff
---- src/ovl/st08/near_actors.c
-+++ src/ovl/st08/near_actors.c
+--- src/ovl/st08/text_80102498.c
++++ src/ovl/st08/text_80102498.c
 @@ -2083,8 +2083,9 @@
      struct BounceHitRecord { u8 prefix[0x348]; StgSubHit hit; };
      struct BounceHitRecord *owner = (struct BounceHitRecord *)rec;
@@ -11504,13 +11504,13 @@ Parent: embedded-hit-record. Stg_update_bouncing_actor 7/330, 416/420 B.
              rec->f44 = -0x50;
 ~~~
 
-## st08/near_actors / Stg_update_bouncing_actor / inline-bounce-contact
+## st08/text_80102498 / Stg_update_bouncing_actor / inline-bounce-contact
 
 Parent: embedded-hit-record. Stg_update_bouncing_actor 7/330, 416/420 B.
 
 ~~~diff
---- src/ovl/st08/near_actors.c
-+++ src/ovl/st08/near_actors.c
+--- src/ovl/st08/text_80102498.c
++++ src/ovl/st08/text_80102498.c
 @@ -2079,4 +2079,20 @@
   * tail address would restore the omitted instruction but is a D7 device.
   * The independent fixture covers engine-call effects and signed boundaries. */
@@ -11553,13 +11553,13 @@ Parent: embedded-hit-record. Stg_update_bouncing_actor 7/330, 416/420 B.
      Actor_anim_step_pose(rec);
 ~~~
 
-## st08/near_actors / Stg_update_bouncing_actor / choose-sound-at-contact
+## st08/text_80102498 / Stg_update_bouncing_actor / choose-sound-at-contact
 
 Parent: embedded-hit-record. Stg_update_bouncing_actor 7/330, 416/420 B.
 
 ~~~diff
---- src/ovl/st08/near_actors.c
-+++ src/ovl/st08/near_actors.c
+--- src/ovl/st08/text_80102498.c
++++ src/ovl/st08/text_80102498.c
 @@ -2093,6 +2093,8 @@
      motion->fix.y = (u32)(s32)rec->pos.y << 16;
      motion->fix.z = (u32)(s32)rec->pos.z << 16;
@@ -11573,13 +11573,13 @@ Parent: embedded-hit-record. Stg_update_bouncing_actor 7/330, 416/420 B.
              rec->f44 = -0x50;
 ~~~
 
-## st08/near_actors / Stg_update_bouncing_actor / choose-contact-path
+## st08/text_80102498 / Stg_update_bouncing_actor / choose-contact-path
 
 Parent: choose-sound-at-contact. Stg_update_bouncing_actor 22/1590, 412/420 B.
 
 ~~~diff
---- src/ovl/st08/near_actors.c
-+++ src/ovl/st08/near_actors.c
+--- src/ovl/st08/text_80102498.c
++++ src/ovl/st08/text_80102498.c
 @@ -2093,7 +2093,10 @@
      motion->fix.y = (u32)(s32)rec->pos.y << 16;
      motion->fix.z = (u32)(s32)rec->pos.z << 16;
@@ -11601,13 +11601,13 @@ Parent: choose-sound-at-contact. Stg_update_bouncing_actor 22/1590, 412/420 B.
      rec->f58 = rec->f58 + 0x400;
 ~~~
 
-## st08/near_actors / Stg_update_bouncing_actor / split-contact-sounds
+## st08/text_80102498 / Stg_update_bouncing_actor / split-contact-sounds
 
 Parent: choose-sound-at-contact. Stg_update_bouncing_actor 0/0, 420/420 B.
 
 ~~~diff
---- src/ovl/st08/near_actors.c
-+++ src/ovl/st08/near_actors.c
+--- src/ovl/st08/text_80102498.c
++++ src/ovl/st08/text_80102498.c
 @@ -2094,7 +2094,6 @@
      motion->fix.z = (u32)(s32)rec->pos.z << 16;
      if (rec->pos.z >= 0x400 || (hit->hits & 0x04000000)) {
@@ -11620,13 +11620,13 @@ Parent: choose-sound-at-contact. Stg_update_bouncing_actor 0/0, 420/420 B.
              rec->f44 = -0x50;
 ~~~
 
-## st0b/scene_and_near_actors / Stg_update_multi_part_actor / switch-mode-default
+## st0b/text_80101270 / Stg_update_multi_part_actor / switch-mode-default
 
 Parent: next-mode-expression. Stg_update_multi_part_actor 2/10, 2076/2076 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2185,5 +2185,8 @@
      if (tail->flags & 0x400) PS1_FN(StgFn, D_8011AB38[tail->handlerB4])((StgRec *)actor); /* PS1-layout */
      if (tail->flags & 1) {
@@ -11639,13 +11639,13 @@ Parent: next-mode-expression. Stg_update_multi_part_actor 2/10, 2076/2076 B.
          tail->flags &= ~1;
 ~~~
 
-## st0b/scene_and_near_actors / Stg_update_multi_part_actor / toggle-mode-helper
+## st0b/text_80101270 / Stg_update_multi_part_actor / toggle-mode-helper
 
 Parent: next-mode-expression. Stg_update_multi_part_actor 2/10, 2076/2076 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2138,4 +2138,9 @@
  } StgMultipartActor;
  PS1_LAYOUT(StgMultipartActor, 0x464);
@@ -11665,13 +11665,13 @@ Parent: next-mode-expression. Stg_update_multi_part_actor 2/10, 2076/2076 B.
          tail->flags &= ~1;
 ~~~
 
-## st0b/scene_and_near_actors / Stg_update_multi_part_actor / toggle-mode-by-address
+## st0b/text_80101270 / Stg_update_multi_part_actor / toggle-mode-by-address
 
 Parent: next-mode-expression. Stg_update_multi_part_actor 2/10, 2076/2076 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2138,4 +2138,9 @@
  } StgMultipartActor;
  PS1_LAYOUT(StgMultipartActor, 0x464);
@@ -11691,13 +11691,13 @@ Parent: next-mode-expression. Stg_update_multi_part_actor 2/10, 2076/2076 B.
          tail->flags &= ~1;
 ~~~
 
-## st0b/scene_and_near_actors / Stg_update_multi_part_actor / state-from-flag
+## st0b/text_80101270 / Stg_update_multi_part_actor / state-from-flag
 
 Parent: local-mode-branch. Stg_update_multi_part_actor 5/220, 2076/2076 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2186,7 +2186,7 @@
      if (tail->flags & 1) {
          u32 mode = actor->f09;
@@ -11711,13 +11711,13 @@ Parent: local-mode-branch. Stg_update_multi_part_actor 5/220, 2076/2076 B.
          tail->flags &= ~1;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / upper-player-owner
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / upper-player-owner
 
 Parent: upper-reverse-comparison. Stg_lake_trigger_row_reached 5/225, 316/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1047,5 +1047,5 @@
      if (row->direction != 5) goto found;
  above:
@@ -11727,13 +11727,13 @@ Parent: upper-reverse-comparison. Stg_lake_trigger_row_reached 5/225, 316/316 B.
      if (!hit) goto done;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / both-z-player-owner
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / both-z-player-owner
 
 Parent: upper-player-owner. Stg_lake_trigger_row_reached 5/225, 316/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1036,5 +1036,5 @@
          if (row->direction != 3) goto above;
      below:
@@ -11743,13 +11743,13 @@ Parent: upper-player-owner. Stg_lake_trigger_row_reached 5/225, 316/316 B.
      }
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / xz-player-owner
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / xz-player-owner
 
 Parent: both-z-player-owner. Stg_lake_trigger_row_reached 5/225, 316/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1032,5 +1032,5 @@
      }
      if (row->kind == 0xFF) return 0;
@@ -11759,13 +11759,13 @@ Parent: both-z-player-owner. Stg_lake_trigger_row_reached 5/225, 316/316 B.
          if (row->direction != 3) goto above;
 ~~~
 
-## st0b/lake_encounter / Stg_lake_trigger_row_reached / only-x-player-owner
+## st0b/text_80116A88 / Stg_lake_trigger_row_reached / only-x-player-owner
 
 Parent: upper-reverse-comparison. Stg_lake_trigger_row_reached 5/225, 316/316 B.
 
 ~~~diff
---- src/ovl/st0b/lake_encounter.c
-+++ src/ovl/st0b/lake_encounter.c
+--- src/ovl/st0b/text_80116A88.c
++++ src/ovl/st0b/text_80116A88.c
 @@ -1032,5 +1032,5 @@
      }
      if (row->kind == 0xFF) return 0;
@@ -11782,13 +11782,13 @@ Parent: upper-reverse-comparison. Stg_lake_trigger_row_reached 5/225, 316/316 B.
      if (!hit) goto done;
 ~~~
 
-## st08/walkers_and_painter / Stg_route_check_entry / typed-route-row
+## st08/text_801077AC / Stg_route_check_entry / typed-route-row
 
 Parent: BASE. Stg_route_check_entry 13/515, 456/456 B.
 
 ~~~diff
---- src/ovl/st08/walkers_and_painter.c
-+++ src/ovl/st08/walkers_and_painter.c
+--- src/ovl/st08/text_801077AC.c
++++ src/ovl/st08/text_801077AC.c
 @@ -1576,4 +1576,5 @@
      StgRec *obj = (StgRec *)record_bytes;
      StgSubCCCell *sub = (StgSubCCCell *)(record_bytes + 0xCC); /* PS1-layout */
@@ -11807,13 +11807,13 @@ Parent: BASE. Stg_route_check_entry 13/515, 456/456 B.
          sub->f12 = cell_offset_sum;
 ~~~
 
-## st08/walkers_and_painter / Stg_route_check_entry / turn-from-row-mask
+## st08/text_801077AC / Stg_route_check_entry / turn-from-row-mask
 
 Parent: typed-route-row. Stg_route_check_entry 42/1330, 460/456 B.
 
 ~~~diff
---- src/ovl/st08/walkers_and_painter.c
-+++ src/ovl/st08/walkers_and_painter.c
+--- src/ovl/st08/text_801077AC.c
++++ src/ovl/st08/text_801077AC.c
 @@ -1602,5 +1602,5 @@
      entry = PS1_P(struct RouteEntry, sub->tbl) + sub->idx;
      if (cell_x == entry->x && cell_z == entry->z) {
@@ -11834,13 +11834,13 @@ Parent: typed-route-row. Stg_route_check_entry 42/1330, 460/456 B.
          sub->f16 = (u32)(s32)sub->f16 << 9;
 ~~~
 
-## st08/walkers_and_painter / Stg_route_check_entry / corner-direction-local
+## st08/text_801077AC / Stg_route_check_entry / corner-direction-local
 
 Parent: axis-before-coordinates. Stg_route_check_entry 47/1430, 444/456 B.
 
 ~~~diff
---- src/ovl/st08/walkers_and_painter.c
-+++ src/ovl/st08/walkers_and_painter.c
+--- src/ovl/st08/text_801077AC.c
++++ src/ovl/st08/text_801077AC.c
 @@ -1576,4 +1576,5 @@
      StgRec *obj = (StgRec *)record_bytes;
      StgSubCCCell *sub = (StgSubCCCell *)(record_bytes + 0xCC); /* PS1-layout */
@@ -11867,13 +11867,13 @@ Parent: axis-before-coordinates. Stg_route_check_entry 47/1430, 444/456 B.
          sub->f18 = cell_z - 0x40;
 ~~~
 
-## st08/walkers_and_painter / Stg_route_check_entry / corner-byte-and-direction
+## st08/text_801077AC / Stg_route_check_entry / corner-byte-and-direction
 
 Parent: corner-direction-local. Stg_route_check_entry 61/2035, 448/456 B.
 
 ~~~diff
---- src/ovl/st08/walkers_and_painter.c
-+++ src/ovl/st08/walkers_and_painter.c
+--- src/ovl/st08/text_801077AC.c
++++ src/ovl/st08/text_801077AC.c
 @@ -1602,5 +1602,5 @@
      entry = PS1_P(struct RouteEntry, sub->tbl) + sub->idx;
      if (cell_x == entry->x && cell_z == entry->z) {
@@ -11894,13 +11894,13 @@ Parent: corner-direction-local. Stg_route_check_entry 61/2035, 448/456 B.
          sub->f16 = (u32)(s32)sub->f16 << 9;
 ~~~
 
-## st08/walkers_and_painter / Stg_route_check_entry / edge-step-before-turn
+## st08/text_801077AC / Stg_route_check_entry / edge-step-before-turn
 
 Parent: BASE. Stg_route_check_entry 11/200, 460/456 B.
 
 ~~~diff
---- src/ovl/st08/walkers_and_painter.c
-+++ src/ovl/st08/walkers_and_painter.c
+--- src/ovl/st08/text_801077AC.c
++++ src/ovl/st08/text_801077AC.c
 @@ -1609,6 +1609,5 @@
          sub->f18 = cell_z - 0x40;
          if (sub->dir & 1) {
@@ -11911,19 +11911,19 @@ Parent: BASE. Stg_route_check_entry 11/200, 460/456 B.
              sub->f16 += (((turn_bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
 ~~~
 
-## st08/walkers_and_painter / Stg_route_check_entry / edge-coordinate-minus-one
+## st08/text_801077AC / Stg_route_check_entry / edge-coordinate-minus-one
 
 Parent: stored-edge. Stg_route_check_entry 18/760, 460/456 B.
 
 Identical C to the parent.
 
-## st08/walkers_and_painter / Stg_route_check_entry / edge-negated-parity
+## st08/text_801077AC / Stg_route_check_entry / edge-negated-parity
 
 Parent: edge-step-before-turn. Stg_route_check_entry 9/620, 456/456 B.
 
 ~~~diff
---- src/ovl/st08/walkers_and_painter.c
-+++ src/ovl/st08/walkers_and_painter.c
+--- src/ovl/st08/text_801077AC.c
++++ src/ovl/st08/text_801077AC.c
 @@ -1609,5 +1609,5 @@
          sub->f18 = cell_z - 0x40;
          if (sub->dir & 1) {
@@ -11933,13 +11933,13 @@ Parent: edge-step-before-turn. Stg_route_check_entry 9/620, 456/456 B.
              sub->f16 += (((turn_bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
 ~~~
 
-## st08/walkers_and_painter / Stg_route_check_entry / edge-offset-local
+## st08/text_801077AC / Stg_route_check_entry / edge-offset-local
 
 Parent: edge-negated-parity. Stg_route_check_entry 24/1530, 472/456 B.
 
 ~~~diff
---- src/ovl/st08/walkers_and_painter.c
-+++ src/ovl/st08/walkers_and_painter.c
+--- src/ovl/st08/text_801077AC.c
++++ src/ovl/st08/text_801077AC.c
 @@ -1609,7 +1609,7 @@
          sub->f18 = cell_z - 0x40;
          if (sub->dir & 1) {
@@ -11952,13 +11952,13 @@ Parent: edge-negated-parity. Stg_route_check_entry 24/1530, 472/456 B.
          sub->f16 = (u32)(s32)sub->f16 << 9;
 ~~~
 
-## st09/ground_objects / Stg_actor_init / ground-pair-value
+## st09/text_8010A13C / Stg_actor_init / ground-pair-value
 
 Parent: chase-ground-flag-word. Stg_actor_init 19/1422, 324/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1840,5 +1840,6 @@
  void Stg_actor_init(StgRec *actor) {
      u32 type_flags;
@@ -11976,13 +11976,13 @@ Parent: chase-ground-flag-word. Stg_actor_init 19/1422, 324/300 B.
      STG_SET_HALF_BYTE_BYTE_WORD(actor->f36C, actor->f36E, actor->f36F, 0);
 ~~~
 
-## st09/ground_objects / Stg_actor_init / ground-pair-memset
+## st09/text_8010A13C / Stg_actor_init / ground-pair-memset
 
 Parent: ground-pair-value. Stg_actor_init 13/1250, 308/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1868,5 +1868,5 @@
      actor->fB2 = 0;
      tail->motion.hit = 0;
@@ -11992,13 +11992,13 @@ Parent: ground-pair-value. Stg_actor_init 13/1250, 308/300 B.
      STG_SET_HALF_BYTE_BYTE_WORD(actor->f36C, actor->f36E, actor->f36F, 0);
 ~~~
 
-## st09/ground_objects / Stg_actor_init / ground-pair-scalars
+## st09/text_8010A13C / Stg_actor_init / ground-pair-scalars
 
 Parent: ground-pair-memset. Stg_actor_init 2/300, 304/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1868,5 +1868,5 @@
      actor->fB2 = 0;
      tail->motion.hit = 0;
@@ -12008,13 +12008,13 @@ Parent: ground-pair-memset. Stg_actor_init 2/300, 304/300 B.
      STG_SET_HALF_BYTE_BYTE_WORD(actor->f36C, actor->f36E, actor->f36F, 0);
 ~~~
 
-## st09/ground_objects / Stg_actor_init / ground-pair-literal
+## st09/text_8010A13C / Stg_actor_init / ground-pair-literal
 
 Parent: ground-pair-scalars. Stg_actor_init 4/210, 300/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1868,5 +1868,5 @@
      actor->fB2 = 0;
      tail->motion.hit = 0;
@@ -12024,13 +12024,13 @@ Parent: ground-pair-scalars. Stg_actor_init 4/210, 300/300 B.
      STG_SET_HALF_BYTE_BYTE_WORD(actor->f36C, actor->f36E, actor->f36F, 0);
 ~~~
 
-## st09/ground_objects / Stg_actor_init / ground-descriptor-fields
+## st09/text_8010A13C / Stg_actor_init / ground-descriptor-fields
 
 Parent: chase-ground-flag-halves. Stg_actor_init 4/210, 300/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1842,4 +1842,5 @@
      struct GroundChase { StgChase348 motion; s16 lo, hi; };
      struct GroundChase *tail = (struct GroundChase *)((u8 *)actor + 0x348);
@@ -12053,13 +12053,13 @@ Parent: chase-ground-flag-halves. Stg_actor_init 4/210, 300/300 B.
      actor->f37E = 0x40;
 ~~~
 
-## st09/ground_objects / Stg_actor_init / ground-descriptor-single-row
+## st09/text_8010A13C / Stg_actor_init / ground-descriptor-single-row
 
 Parent: ground-descriptor-fields. Stg_actor_init 30/1720, 272/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1843,4 +1843,5 @@
      struct GroundChase *tail = (struct GroundChase *)((u8 *)actor + 0x348);
      struct KindPrefix { u8 prefix[8]; u8 life, limit, animation, model; };
@@ -12083,13 +12083,13 @@ Parent: ground-descriptor-fields. Stg_actor_init 30/1720, 272/300 B.
      actor->f37E = 0x40;
 ~~~
 
-## st09/ground_objects / Stg_actor_init / ground-second-descriptor
+## st09/text_8010A13C / Stg_actor_init / ground-second-descriptor
 
 Parent: ground-descriptor-single-row. Stg_actor_init 25/1660, 296/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1863,9 +1863,9 @@
      Chase_init(tail->motion.chase, 4, -0x60);
      actor->f78 = PS1_A(D_8011E0A8);
@@ -12104,13 +12104,13 @@ Parent: ground-descriptor-single-row. Stg_actor_init 25/1660, 296/300 B.
      tail->motion.hit = 0;
 ~~~
 
-## st09/ground_objects / Stg_actor_init / ground-second-table-before-stores
+## st09/text_8010A13C / Stg_actor_init / ground-second-table-before-stores
 
 Parent: ground-descriptor-fields. Stg_actor_init 21/1280, 288/300 B.
 
 ~~~diff
---- src/ovl/st09/ground_objects.c
-+++ src/ovl/st09/ground_objects.c
+--- src/ovl/st09/text_8010A13C.c
++++ src/ovl/st09/text_8010A13C.c
 @@ -1843,4 +1843,5 @@
      struct GroundChase *tail = (struct GroundChase *)((u8 *)actor + 0x348);
      struct KindPrefix { u8 prefix[8]; u8 life, limit, animation, model; };
@@ -12132,13 +12132,13 @@ Parent: ground-descriptor-fields. Stg_actor_init 21/1280, 288/300 B.
      actor->f37E = 0x40;
 ~~~
 
-## st0a/woods_boss / Stg_launch_from_third_point / launch-copy-fix-helper
+## st0a/text_80108794 / Stg_launch_from_third_point / launch-copy-fix-helper
 
 Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -1649,4 +1649,9 @@
  } LaunchPointActor;
  PS1_LAYOUT(LaunchPointActor, 0x1D8);
@@ -12160,13 +12160,13 @@ Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
      } else {
 ~~~
 
-## st0a/woods_boss / Stg_launch_from_third_point / launch-velocity-helper
+## st0a/text_80108794 / Stg_launch_from_third_point / launch-velocity-helper
 
 Parent: launch-copy-fix-helper. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -1649,8 +1649,9 @@
  } LaunchPointActor;
  PS1_LAYOUT(LaunchPointActor, 0x1D8);
@@ -12188,13 +12188,13 @@ Parent: launch-copy-fix-helper. Stg_launch_from_third_point 6/30, 260/260 B.
          rec->f08 = 2;
 ~~~
 
-## st0a/woods_boss / Stg_launch_from_third_point / launch-coordinate-source
+## st0a/text_80108794 / Stg_launch_from_third_point / launch-coordinate-source
 
 Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st0a/woods_boss.c
-+++ src/ovl/st0a/woods_boss.c
+--- src/ovl/st0a/text_80108794.c
++++ src/ovl/st0a/text_80108794.c
 @@ -1649,4 +1649,9 @@
  } LaunchPointActor;
  PS1_LAYOUT(LaunchPointActor, 0x1D8);
@@ -12216,13 +12216,13 @@ Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
      } else {
 ~~~
 
-## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / launch-copy-fix-helper
+## st0c/text_80105868 / Stg_launch_from_third_point / launch-copy-fix-helper
 
 Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st0c/turning_and_leashed_actors.c
-+++ src/ovl/st0c/turning_and_leashed_actors.c
+--- src/ovl/st0c/text_80105868.c
++++ src/ovl/st0c/text_80105868.c
 @@ -1442,4 +1442,9 @@
  } LaunchPointActor;
  PS1_LAYOUT(LaunchPointActor, 0x1D8);
@@ -12244,13 +12244,13 @@ Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
      } else {
 ~~~
 
-## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / launch-velocity-helper
+## st0c/text_80105868 / Stg_launch_from_third_point / launch-velocity-helper
 
 Parent: launch-copy-fix-helper. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st0c/turning_and_leashed_actors.c
-+++ src/ovl/st0c/turning_and_leashed_actors.c
+--- src/ovl/st0c/text_80105868.c
++++ src/ovl/st0c/text_80105868.c
 @@ -1442,8 +1442,9 @@
  } LaunchPointActor;
  PS1_LAYOUT(LaunchPointActor, 0x1D8);
@@ -12272,13 +12272,13 @@ Parent: launch-copy-fix-helper. Stg_launch_from_third_point 6/30, 260/260 B.
          rec->f08 = 2;
 ~~~
 
-## st0c/turning_and_leashed_actors / Stg_launch_from_third_point / launch-coordinate-source
+## st0c/text_80105868 / Stg_launch_from_third_point / launch-coordinate-source
 
 Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
 
 ~~~diff
---- src/ovl/st0c/turning_and_leashed_actors.c
-+++ src/ovl/st0c/turning_and_leashed_actors.c
+--- src/ovl/st0c/text_80105868.c
++++ src/ovl/st0c/text_80105868.c
 @@ -1442,4 +1442,9 @@
  } LaunchPointActor;
  PS1_LAYOUT(LaunchPointActor, 0x1D8);
@@ -12468,13 +12468,13 @@ Parent: launch-points-owner. Stg_launch_from_third_point 6/30, 260/260 B.
      } else {
 ~~~
 
-## st0b/effects_and_shots / Stg_aim_state_start / rowtab-two-position-words
+## st0b/text_8010A110 / Stg_aim_state_start / rowtab-two-position-words
 
 Parent: both-allocation-inputs. Stg_aim_state_start 5/75, 372/372 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -4131,4 +4131,5 @@
      StgAimRec *aim = (StgAimRec *)state_data; /* the table calls it with an s32 * */
      StgFx *fx;
@@ -12492,13 +12492,13 @@ Parent: both-allocation-inputs. Stg_aim_state_start 5/75, 372/372 B.
      rec->f08++;
 ~~~
 
-## st0b/effects_and_shots / Stg_aim_state_start / rowtab-first-then-second
+## st0b/text_8010A110 / Stg_aim_state_start / rowtab-first-then-second
 
 Parent: rowtab-two-position-words. Stg_aim_state_start 7/83, 372/372 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -4176,6 +4176,6 @@
          fx->f06 = flags | 0x20;
      }
@@ -12510,13 +12510,13 @@ Parent: rowtab-two-position-words. Stg_aim_state_start 7/83, 372/372 B.
      rec->f09 = 0;
 ~~~
 
-## st0b/effects_and_shots / Stg_aim_state_start / rowtab-second-only
+## st0b/text_8010A110 / Stg_aim_state_start / rowtab-second-only
 
 Parent: rowtab-two-position-words. Stg_aim_state_start 9/339, 368/372 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -4177,6 +4177,5 @@
      }
      row_pos[1] = PS1_A(&rec->pos);
@@ -12586,13 +12586,13 @@ Parent: rowtab-two-position-words. Stg_aim_state_start 9/339, 368/372 B.
      rec->f08++;
 ~~~
 
-## st0b/effects_and_shots / Stg_aim_state_start / second-effect-enable-first
+## st0b/text_8010A110 / Stg_aim_state_start / second-effect-enable-first
 
 Parent: rowtab-two-position-words. Stg_aim_state_start 6/320, 376/372 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -4142,5 +4142,5 @@
      aim->f10 = rec->f44 * 0x10000;
      aim->f14 = rec->f48 * 0x10000;
@@ -12626,13 +12626,13 @@ Parent: rowtab-two-position-words. Stg_aim_state_start 6/320, 376/372 B.
      row_pos[1] = PS1_A(&rec->pos);
 ~~~
 
-## st0b/effects_and_shots / Stg_aim_state_start / second-effect-flags-first
+## st0b/text_8010A110 / Stg_aim_state_start / second-effect-flags-first
 
 Parent: second-effect-enable-first. Stg_aim_state_start 5/75, 372/372 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -4168,9 +4168,10 @@
      fx = (StgFx *)func_80031618();
      if (fx != NULL) {
@@ -12647,13 +12647,13 @@ Parent: second-effect-enable-first. Stg_aim_state_start 5/75, 372/372 B.
      row_pos[1] = PS1_A(&rec->pos);
 ~~~
 
-## st0b/effects_and_shots / Stg_aim_state_start / second-effect-last-owner
+## st0b/text_8010A110 / Stg_aim_state_start / second-effect-last-owner
 
 Parent: second-effect-enable-first. Stg_aim_state_start 6/320, 376/372 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -4168,8 +4168,9 @@
      fx = (StgFx *)func_80031618();
      if (fx != NULL) {
@@ -12667,13 +12667,13 @@ Parent: second-effect-enable-first. Stg_aim_state_start 6/320, 376/372 B.
      }
 ~~~
 
-## st0b/effects_and_shots / Stg_aim_state_start / second-effect-both-inputs
+## st0b/text_8010A110 / Stg_aim_state_start / second-effect-both-inputs
 
 Parent: second-effect-last-owner. Stg_aim_state_start 21/520, 372/372 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -4169,9 +4169,10 @@
      if (fx != NULL) {
          u32 flags = fx->f06;
@@ -12688,13 +12688,13 @@ Parent: second-effect-last-owner. Stg_aim_state_start 21/520, 372/372 B.
      row_pos[1] = PS1_A(&rec->pos);
 ~~~
 
-## st0b/effects_and_shots / Stg_aim_state_start / second-effect-kind-copy
+## st0b/text_8010A110 / Stg_aim_state_start / second-effect-kind-copy
 
 Parent: second-effect-last-owner. Stg_aim_state_start 5/75, 372/372 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -4171,7 +4171,7 @@
          fx->f2 = 0x15;
          fx->kind = 1;
@@ -12828,13 +12828,13 @@ Parent: second-effect-last-owner. Stg_aim_state_start 5/75, 372/372 B.
      row_pos[1] = PS1_A(&rec->pos);
 ~~~
 
-## st0b/effects_and_shots / Stg_aim_state_start / sibling-fx-pair
+## st0b/text_8010A110 / Stg_aim_state_start / sibling-fx-pair
 
 Parent: second-effect-enable-first. Stg_aim_state_start 0/0, 372/372 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -4158,19 +4158,15 @@
          fx->f2 = 0x15;
          fx->f3 = 0;
@@ -12862,13 +12862,13 @@ Parent: second-effect-enable-first. Stg_aim_state_start 0/0, 372/372 B.
      row_pos[1] = PS1_A(&rec->pos);
 ~~~
 
-## st0b/effects_and_shots / Stg_aim_state_start / sibling-second-fx
+## st0b/text_8010A110 / Stg_aim_state_start / sibling-second-fx
 
 Parent: second-effect-enable-first. Stg_aim_state_start 0/0, 372/372 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -4168,9 +4168,9 @@
      fx = (StgFx *)func_80031618();
      if (fx != NULL) {
@@ -12883,13 +12883,13 @@ Parent: second-effect-enable-first. Stg_aim_state_start 0/0, 372/372 B.
      row_pos[1] = PS1_A(&rec->pos);
 ~~~
 
-## st0b/effects_and_shots / Stg_aim_state_start / second-flags-before-owner
+## st0b/text_8010A110 / Stg_aim_state_start / second-flags-before-owner
 
 Parent: sibling-second-fx. Stg_aim_state_start 24/645, 376/372 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -4171,6 +4171,6 @@
          fx->f2 = 0x15;
          fx->f3 = 1;
@@ -12900,13 +12900,13 @@ Parent: sibling-second-fx. Stg_aim_state_start 24/645, 376/372 B.
      row_pos[1] = PS1_A(&rec->pos);
 ~~~
 
-## st0b/effects_and_shots / Stg_aim_state_start / second-shared-kind
+## st0b/text_8010A110 / Stg_aim_state_start / second-shared-kind
 
 Parent: sibling-second-fx. Stg_aim_state_start 6/290, 372/372 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -4168,7 +4168,6 @@
      fx = (StgFx *)func_80031618();
      if (fx != NULL) {
@@ -13008,13 +13008,13 @@ Parent: sibling-second-fx. Stg_aim_state_start 6/290, 372/372 B.
          fx->f06 |= 0x20;
 ~~~
 
-## st0b/effects_and_shots / Stg_aim_state_start / plain-half-pair
+## st0b/text_8010A110 / Stg_aim_state_start / plain-half-pair
 
 Parent: sibling-fx-pair. Stg_aim_state_start 3/305, 376/372 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -4149,5 +4149,6 @@
      }
      Stg_aim_load_path_step(rec, aim);
@@ -13025,13 +13025,13 @@ Parent: sibling-fx-pair. Stg_aim_state_start 3/305, 376/372 B.
      rec->fC4 = 0;
 ~~~
 
-## st0b/effects_and_shots / Stg_aim_state_start / plain-half-bytes
+## st0b/text_8010A110 / Stg_aim_state_start / plain-half-bytes
 
 Parent: sibling-fx-pair. Stg_aim_state_start 4/405, 380/372 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -4152,5 +4152,7 @@
      rec->fC0 = 0;
      rec->fC4 = 0;
@@ -13043,13 +13043,13 @@ Parent: sibling-fx-pair. Stg_aim_state_start 4/405, 380/372 B.
      if (fx != NULL) {
 ~~~
 
-## st0b/effects_and_shots / Stg_aim_state_start / both-plain-clears
+## st0b/text_8010A110 / Stg_aim_state_start / both-plain-clears
 
 Parent: plain-half-pair. Stg_aim_state_start 8/715, 384/372 B.
 
 ~~~diff
---- src/ovl/st0b/effects_and_shots.c
-+++ src/ovl/st0b/effects_and_shots.c
+--- src/ovl/st0b/text_8010A110.c
++++ src/ovl/st0b/text_8010A110.c
 @@ -4149,9 +4149,8 @@
      }
      Stg_aim_load_path_step(rec, aim);
@@ -13120,13 +13120,13 @@ Parent: plain-half-pair. Stg_aim_state_start 8/715, 384/372 B.
      if (fx != NULL) {
 ~~~
 
-## st0b/scene_and_near_actors / Stg_update_multi_part_actor / clear-before-mode-store
+## st0b/text_80101270 / Stg_update_multi_part_actor / clear-before-mode-store
 
 Parent: local-mode-branch. Stg_update_multi_part_actor 20/780, 2064/2076 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2186,9 +2186,9 @@
      if (tail->flags & 1) {
          u32 mode = actor->f09;
@@ -13143,13 +13143,13 @@ Parent: local-mode-branch. Stg_update_multi_part_actor 20/780, 2064/2076 B.
      if (tail->timerC) --tail->timerC;
 ~~~
 
-## st0b/scene_and_near_actors / Stg_update_multi_part_actor / mode-store-from-comparison
+## st0b/text_80101270 / Stg_update_multi_part_actor / mode-store-from-comparison
 
 Parent: assign-active-first. Stg_update_multi_part_actor 17/815, 2064/2076 B.
 
 ~~~diff
---- src/ovl/st0b/scene_and_near_actors.c
-+++ src/ovl/st0b/scene_and_near_actors.c
+--- src/ovl/st0b/text_80101270.c
++++ src/ovl/st0b/text_80101270.c
 @@ -2185,6 +2185,5 @@
      if (tail->flags & 0x400) PS1_FN(StgFn, D_8011AB38[tail->handlerB4])((StgRec *)actor); /* PS1-layout */
      if (tail->flags & 1) {
