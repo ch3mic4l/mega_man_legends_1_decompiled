@@ -1176,6 +1176,143 @@ static void seeded(Case *c) {
 
 #define NWRONG 20
 
+/* Synthetic scripts, real command handlers. Only the sound and drive calls
+ * are intercepted. Use the same RAM and scratch save as the model above. */
+s32 Moji_cmd_84_wait_stop(MojiSlot *);
+s32 Moji_cmd_9F_wait_button(MojiSlot *);
+s32 Moji_cmd_A4_wait_frames(MojiSlot *);
+s32 Moji_cmd_C8_add_price_zenny(MojiSlot *);
+s32 Moji_cmd_9A_sce_flag_set(MojiSlot *);
+void Moji_draw_skip1(MojiSlot *);
+void Moji_draw_skip3(MojiSlot *);
+void __real_Sce_flag_set(u32);
+s32 __real_Game_zenny_add(s32, s32, s32);
+
+static const Ps1FnEntry mash_entries[] = {
+    E_(0, Moji_cmd_84_wait_stop), E_(1, Moji_cmd_9F_wait_button),
+    E_(2, Moji_cmd_A4_wait_frames), E_(3, Moji_cmd_C8_add_price_zenny),
+    E_(4, Moji_cmd_9A_sce_flag_set), E_(5, Moji_cmd_97_choice_select),
+    E_(6, Moji_draw_skip1), E_(7, Moji_draw_skip3)
+};
+static const char *const mash_names[] = {"stop", "button", "delay", "price", "flag", "choice", "one", "three"};
+static const Ps1FnTable mash_table = {mash_entries, mash_names, 8, NULL, 0};
+static unsigned cuts;
+
+static long long mash_call(int kind, long long a, long long b, long long c) {
+    if (kind == FTG_DA8C)
+        __real_Sce_flag_set((u32)a);
+    else if (kind == FTG_43294)
+        (void)__real_Game_zenny_add((s32)a, (s32)b, (s32)c);
+    else if (kind == FTG_ENQ2) {
+        FT_CHECK(a == 0 && b == 1 && c == 0);
+        cuts++;
+    } else {
+        FT_CHECK(kind == FTG_A008);
+    }
+    return 0;
+}
+
+static MojiSlot *mash_box(const u8 *script, unsigned size, u32 flags) {
+    static const u8 ops[] = {0x84, 0x9f, 0xa4, 0xc8, 0x9a, 0x97};
+    Case c;
+    in_base(&c);
+    c.cdst = 0x20;
+    c.s[0].flags = SGN | flags;
+    c.s[0].cnt = 3;
+    c.s[0].speed = 3;
+    c.s[0].n = size;
+    memcpy(c.s[0].text, script, size);
+    setup(&c);
+    for (unsigned i = 0; i < sizeof(ops); i++) {
+        wr32(TCMD + 4 * ops[i], FA(i));
+        wr32(TDRW + 4 * ops[i], FA(i == 1 || i == 3 ? 6 : 7));
+    }
+    wr32(0x98af4, 15); /* current price */
+    wr32(0xc1b2c, 40); /* zenny */
+    wr8(0xbe378, 0);   /* first eight scenario flags */
+    cuts = 0;
+    return (MojiSlot *)(ps1ram + REC);
+}
+
+static void mash_frame(u16 held, u16 edge) {
+    wr16(PAD26, held);
+    wr16(PAD2A, edge);
+    wsp32(SP70, K + PRIM);
+    Moji_run_windows();
+}
+
+static void mash_tests(void) {
+    static const u8 talk[] = {1, 2, 3, 0x9f, 4};
+    static const u8 shop[] = {1, 0xc8, 2, 0x9f, 4};
+    static const u8 choice[] = {1, 2, 0x97, 0};
+    static const u8 voice[] = {1, 0x9a, 3, 0, 2, 0x84, 12, 0};
+    static const u8 delay[] = {0xa4, 10, 0, 1, 0x9f};
+    MojiSlot *r;
+    pc_r4_install(&mash_table);
+    ft_gen_hook = mash_call;
+    pc_mash_text_enable(1);
+    for (unsigned key = 0x1000; key <= 0x8000; key <<= 1) {
+        r = mash_box(talk, sizeof(talk), 0);
+        mash_frame(key, key);
+        FT_CHECK((u32)r->w6C == K + TEXT + 3 && r->cnt == 9 && r->speed == 3);
+        mash_frame(0, 0);
+        mash_frame(key, key);
+        FT_CHECK((u32)r->w6C == K + TEXT + 4 && !(r->flags & 0x1000000));
+    }
+    r = mash_box(shop, sizeof(shop), 0);
+    mash_frame(0x2000, 0x2000);
+    FT_CHECK(rd32(0xc1b2c) == 55 && r->cnt == 9);
+    mash_frame(0, 0);
+    mash_frame(0x4000, 0x4000);
+    FT_CHECK(rd32(0xc1b2c) == 55 && (u32)r->w6C == K + TEXT + 4);
+    r = mash_box(choice, sizeof(choice), 0);
+    mash_frame(0x4000, 0x4000);
+    FT_CHECK((u32)r->w6C == K + TEXT + 2 && !r->pad.h.hBA && r->cnt == 4);
+    for (int i = 0; i < 8; i++)
+        mash_frame(0, 0);
+    FT_CHECK((u32)r->w6C == K + TEXT + 2 && (r->flags & 0x1000000));
+
+    r = mash_box(talk, sizeof(talk), 0x08000000);
+    mash_frame(0x4000, 0x4000);
+    FT_CHECK(r->cnt == 2);
+    r = mash_box(talk, sizeof(talk), 0);
+    mash_frame(0xfff, 0xfff);
+    mash_frame(0x4000, 0);
+    FT_CHECK(r->cnt == 1 && (u32)r->w6C == K + TEXT);
+    r = mash_box(delay, sizeof(delay), 0x40000);
+    r->speed = 0;
+    mash_frame(0, 0);
+    mash_frame(0x8000, 0x8000);
+    FT_CHECK(cuts == 1 && (u32)r->w6C == K + TEXT + 3 && r->cnt == 0);
+
+    /* Watch the voiced line to its natural close, then repeat with edges.
+     * Compare all RAM except the clock, pad, window and display scratch. */
+    for (int fast = 0; fast <= 1; fast++) {
+        r = mash_box(voice, sizeof(voice), 0x40000);
+        for (int i = 0; i < 40 && (r->flags & SGN); i++) {
+            u16 key = fast && (i == 0 || i == 2) ? 0x2000 : 0;
+            mash_frame(key, key);
+            if (fast && i == 0)
+                FT_CHECK(cuts == 1 && !(r->flags & 0x40000) && r->cnt == 11);
+        }
+        FT_CHECK(!(r->flags & SGN) && (u32)r->w6C == K + TEXT + 8 && cuts == 1);
+        FT_CHECK(rd8(0xbe378) == 0x10);
+        if (!fast) {
+            memcpy(ram_model, ps1ram, PS1_RAM_SIZE);
+        } else {
+            memcpy(ram_model + W960, ps1ram + W960, 4);
+            memcpy(ram_model + PAD26, ps1ram + PAD26, 2);
+            memcpy(ram_model + PAD2A, ps1ram + PAD2A, 2);
+            memcpy(ram_model + REC + 0xb8, ps1ram + REC + 0xb8, 4);
+            memcpy(ram_model + DB + 0x70, ps1ram + DB + 0x70, 16);
+            memcpy(ram_model + PRIM, ps1ram + PRIM, 128);
+            FT_CHECK(!memcmp(ram_model, ps1ram, PS1_RAM_SIZE));
+        }
+    }
+    pc_mash_text_enable(0);
+    ft_gen_hook = NULL;
+}
+
 void functest_Moji_run_windows(void) {
     static const char *const what = "Moji_run_windows";
     unsigned i, n, w, ncases = 0;
@@ -1277,9 +1414,12 @@ void functest_Moji_run_windows(void) {
     }
     printf("Moji_run_windows: %u literal rows, %u seeded cases, %u flawed models rejected\n", NROWS, ncases, NWRONG);
 
+    mash_tests();
     FT_CHECK(fx_fail == 0);
     memcpy(ps1ram, ram_save, PS1_RAM_SIZE);
     memcpy(g_scratch, sp_save, PS1_SCRATCH_SIZE);
+    FT_CHECK(!memcmp(ps1ram, ram_save, PS1_RAM_SIZE));
+    FT_CHECK(!memcmp(g_scratch, sp_save, PS1_SCRATCH_SIZE));
     pc_r4_install(NULL);
     ft_gen_hook = NULL;
     cur = NULL;

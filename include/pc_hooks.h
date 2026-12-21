@@ -1,6 +1,17 @@
 #ifndef PC_HOOKS_H
 #define PC_HOOKS_H
 
+void pc_mash_text_enable(int on);
+typedef struct { unsigned remaining; int printing; } PcMashPass;
+PcMashPass pc_mash_begin(void *window);
+int pc_mash_step(PcMashPass *pass, void *window);
+
+/* Locals and loop exits belong to the current window only. */
+#define pc_hook_mash_begin(r) PcMashPass mash = pc_mash_begin(r)
+#define pc_hook_mash_step(r) if (pc_mash_step(&mash, r)) break
+#define pc_hook_mash_glyph(r) if (mash.printing) (r)->cnt = 0
+#define pc_hook_mash_hold() if (mash.printing || !mash.remaining) break
+
 /* The PC_HOOK(name) calls of the shared game code (include/version.h): VERSION_PC only. Each hook is a function of the PC runtime
  * (src/pc/runtime/hooks.c) that does nothing until the program installs a handler. */
 

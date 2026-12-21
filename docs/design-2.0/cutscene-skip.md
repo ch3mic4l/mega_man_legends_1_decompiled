@@ -225,7 +225,9 @@ release chain.
 - **Which presses count:** the window's own copy of the newly pressed buttons (`hBA`, `include/mojislot.h:52`), so a
   window whose pad the game has zeroed (a choice menu owns the pad, `:4866`) cannot be mashed; buttons per decision Q5.
   Windows the engine excludes from Triangle's fast print (flag `0x8000000`, `:4873`, `:4881`) are excluded from mashing
-  as well, until that flag's meaning is read.
+  as well. In `src/main/collide_moji_hud.c`, scripts bracket protected stretches with commands 0x94 and 0x98.
+  Frame handlers 0, 1 and 8 also save and set this bit during animation, then restore it.
+  The developer switch `--mash-text` respects it even when 0x94 occurs in the middle of fast printing.
 - **One press, one action:** a press is an edge that lasts one pass, the hook takes it once per window per pass and
   keeps no queue. After action 1 the window is at a wait that has not started. After action 2 or 3 **the hook itself
   ends the window's pass as soon as that command returns, whatever it returned.** It cannot rely on the engine's own
@@ -329,7 +331,6 @@ by the merge `mml1-1.0` -> `mml1-2.0`; it does not apply to a 2.0 hook, even tho
   the game never reads the picture back). Measured when B is built.
 - **The census:** which of the 73 overlay scene modes have a native skip path (27 found, 34 behind step dispatchers,
   12 none found) is completed by the first implementation task.
-- **Window flag `0x8000000`:** read what sets it before deciding whether those windows may be mashed.
 
 ## Evidence
 

@@ -4689,11 +4689,13 @@ void Moji_run_windows(void) {
                 r->pad.h.hB8 = 0;
                 r->pad.h.hBA = 0;
             }
+            PC_HOOK(mash_begin, r);
             if (!(r->flags & 0x8000000) && (r->pad.h.hB8 & 0x1000) && (r->flags & 0x40000) && Cd_is_reading()) {
                 r->flags &= ~0x40000;
                 Cd_enqueue_2(0, 1, 0);
             }
             for (;;) {
+                PC_HOOK(mash_step, r);
                 cmd = *PS1_P(u8, r->w6C);
                 if (cmd < 0x84) {
                     if (--r->cnt <= 0) {
@@ -4710,6 +4712,7 @@ void Moji_run_windows(void) {
                             r->flags |= 0x40000000;
                         }
                     }
+                    PC_HOOK(mash_glyph, r);
                     if (r->cnt == 0) {
                         r->flags |= 0x40000000;
                         continue;
@@ -4717,6 +4720,7 @@ void Moji_run_windows(void) {
                 } else if (PS1_FN(MojiCmdFn, Moji_command_handlers[cmd])(r) != 0) {
                     continue;
                 }
+                PC_HOOK(mash_hold);
                 if (r->speed != 0 || (r->flags & 0x10000000)) {
                     break;
                 }
