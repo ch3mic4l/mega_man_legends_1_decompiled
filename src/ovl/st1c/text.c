@@ -22,7 +22,7 @@ void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
 extern s8 Game_work;
 
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 
 extern s8 D_800B5320;
 extern u8 Museum_pool_20_handler_rows[];
