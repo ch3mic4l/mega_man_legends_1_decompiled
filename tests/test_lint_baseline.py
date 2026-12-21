@@ -1068,3 +1068,126 @@ def test_rekey_from_the_working_census_keeps_its_reading(repo):
     text = (repo / "config/lint_baseline/extentlint.ovl.st05.yaml").read_text()
     assert f"--baseline {m} --tool extentlint --rekey --write" in text, text
     assert {e["base"] for e in extent_rows(repo)} == {m}
+
+
+# --- m7-filenames1: a file rename (git mv) is followed by the baseline's history walk -------------------------------------------
+# The row's `file` names the new path (the path-only re-key); its base still holds the old one. The walk crosses one git rename of
+# a C file of the same link scope when the function's name and definition do not change in that commit (`renamed_from`).
+
+NEW_UNIT = "src/ovl/st05/named.c"
+
+
+def file_rename(repo, dest=NEW_UNIT, edit=None, msg="[sym] st05: file name"):
+    """`git mv UNIT dest` (with `edit` of its text in the same commit) and the baseline rows' `file` moved with it: the scope file
+    of dest's overlay holds them (a row's scope must be its file's)."""
+    run(repo, "git", "mv", UNIT, dest)
+    if edit:
+        (repo / dest).write_text(edit((repo / dest).read_text()))
+    old_bl = repo / "config/lint_baseline/devicelint.ovl.st05.yaml"
+    text = old_bl.read_text().replace(f'file: "{UNIT}"', f'file: "{dest}"')
+    scope = lint_accepted.scope_name(dest)
+    old_bl.unlink()
+    new_bl = repo / f"config/lint_baseline/devicelint.{scope}.yaml"
+    new_bl.write_text(text.replace("ovl.st05", scope))
+    run(repo, "git", "add", "-A")
+    run(repo, "git", *GIT_ID, "commit", "-q", "-m", msg)
+    return run(repo, "git", "rev-parse", "HEAD").stdout.strip()
+
+
+def test_a_file_rename_keeps_the_baseline_finding(repo):
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    commit(repo, {}, "record the baseline")
+    head = file_rename(repo)
+    r = devicelint(repo, base, head)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "BASELINE (bl-devicelint-ovl.st05-func_80101000-1): src/ovl/st05/named.c:" in r.stdout, r.stdout
+    assert "devicelint --range: 0 finding(s), 1 baseline finding(s) skipped" in r.stderr, r.stderr
+    b = lint_accepted.Baseline(root=str(repo))
+    cwd = os.getcwd()
+    try:
+        os.chdir(repo)
+        assert b.walk(NEW_UNIT, "func_80101000", head, base) is not None
+    finally:
+        os.chdir(cwd)
+    assert b.base_path(NEW_UNIT, "func_80101000", head, base) == UNIT
+
+
+def test_a_callee_rename_before_the_file_rename_is_proved_in_the_old_file(repo):
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    commit(repo, {}, "record the baseline")
+    step = callee_rename(repo)
+    head = file_rename(repo)
+    r = devicelint(repo, base, head)
+    assert r.returncode == 0 and "1 baseline finding(s) skipped" in r.stderr, r.stdout + r.stderr
+    b = lint_accepted.Baseline(root=str(repo))
+    cwd = os.getcwd()
+    try:
+        os.chdir(repo)
+        walk = b.walk(NEW_UNIT, "func_80101000", head, base)
+    finally:
+        os.chdir(cwd)
+    assert walk is not None and [s[0] for s in walk[2]] == [step]
+    assert b.step_path(NEW_UNIT, walk[2][0]) == UNIT          # the step read the file under its old name
+
+
+def test_a_file_rename_with_a_body_edit_counts(repo):
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    commit(repo, {}, "record the baseline")
+    head = file_rename(repo, edit=lambda s: s.replace("a->f03 == 2", "a->f03 == 3"))
+    r = devicelint(repo, base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+def test_a_file_rename_into_another_overlay_counts(repo):
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    commit(repo, {}, "record the baseline")
+    head = file_rename(repo, dest="src/ovl/st06/named.c")
+    r = devicelint(repo, base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+def test_a_second_file_rename_is_followed_too(repo):
+    repo, base = repo
+    write_baseline(repo, base, "devicelint")
+    commit(repo, {}, "record the baseline")
+    file_rename(repo)
+    run(repo, "git", "mv", NEW_UNIT, "src/ovl/st05/again.c")
+    bl = repo / "config/lint_baseline/devicelint.ovl.st05.yaml"
+    bl.write_text(bl.read_text().replace(NEW_UNIT, "src/ovl/st05/again.c"))
+    head = commit(repo, {}, "[sym] st05: file name again")
+    r = devicelint(repo, base, head)
+    assert r.returncode == 0 and "1 baseline finding(s) skipped" in r.stderr, r.stdout + r.stderr
+
+
+PARENT, CHILD = "1" * 40, "2" * 40
+
+
+@pytest.mark.parametrize("parents, diff, want", [
+    ([f"{CHILD} {PARENT}"], [f"R100\t{UNIT}\t{NEW_UNIT}"], (PARENT, UNIT)),                    # one rename: followed
+    ([f"{CHILD} {PARENT}"], [f"R087\t{UNIT}\t{NEW_UNIT}"], (PARENT, UNIT)),                    # a partial-score rename too
+    ([f"{CHILD} {PARENT} {'3' * 40}"], [f"R100\t{UNIT}\t{NEW_UNIT}"], None),                # a merge commit
+    ([CHILD], [f"R100\t{UNIT}\t{NEW_UNIT}"], None),                                         # a root commit
+    ([], [f"R100\t{UNIT}\t{NEW_UNIT}"], None),                                              # rev-list failed
+    ([f"{CHILD} {PARENT}"], [], None),                                                       # no rename (an add) or git diff failed
+    ([f"{CHILD} {PARENT}"], [f"R100\t{UNIT}\t{NEW_UNIT}", f"R090\tsrc/ovl/st05/b.c\t{NEW_UNIT}"], None),  # two sources
+    ([f"{CHILD} {PARENT}"], [f"R100\tsrc/ovl/st06/x.c\t{NEW_UNIT}"], None),                # another overlay (scope)
+    ([f"{CHILD} {PARENT}"], [f"R100\tsrc/ovl/st05/x.h\t{NEW_UNIT}"], None),                # not a C file
+    ([f"{CHILD} {PARENT}"], [f"C100\t{UNIT}\t{NEW_UNIT}"], None),                          # a copy, not a rename
+    ([f"{CHILD} {PARENT}"], [f"R100\t{UNIT}"], None),                                       # a malformed line
+    ([f"{CHILD} {PARENT}"], [f"R100\t{UNIT}\tsrc/ovl/st05/other.c"], None),                # another file's rename
+], ids=["rename", "partial-score", "merge", "root", "revlist-failed", "no-rename", "two-sources", "other-scope", "header",
+        "copy", "malformed", "other-file"])
+def test_renamed_from_accepts_one_same_scope_c_rename_only(monkeypatch, parents, diff, want):
+    import fakematch
+    calls = []
+
+    def fake(*args):
+        calls.append(args[0])
+        return parents if args[0] == "rev-list" else diff
+    monkeypatch.setattr(fakematch, "git_lines", fake)
+    assert lint_accepted.Baseline().renamed_from(CHILD, NEW_UNIT) == want
+    assert calls[0] == "rev-list"

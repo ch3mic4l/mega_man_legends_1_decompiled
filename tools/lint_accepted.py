@@ -252,6 +252,7 @@ def marker_body_key(path, func, rev="HEAD"):
 BASELINE_DIR = os.path.join("config", "lint_baseline")
 BASELINE_RULING = "user 2026-11-26 Baseline them"
 BASELINE_TOOLS = ("devicelint", "extentlint", "fakematch", "formlint")
+RENAME_HOPS = 8         # file renames a baseline walk follows (m7-filenames1); one more ends it (fail closed)
 BASELINE_FIELDS = ("id", "kind", "tool", "rule", "file", "function", "text", "body_sha256", "base", "ruling")
 LINE_RE = re.compile(r"\b(lines?) (\d+(?:(?:, | and |-)\d+)*)")
 WORD_RE = re.compile(r"\b[A-Za-z_]\w*\b")
@@ -484,6 +485,7 @@ class Baseline:
     def __init__(self, root=".", directory=BASELINE_DIR):
         self.root, self.dir, self._entries, self.skipped = root, directory, None, 0
         self._show, self._rev, self._walks, self._steps = {}, {}, {}, {}
+        self._step_paths, self._base_paths = {}, {}  # m7-filenames1: the file a walk step / the walk's base reads, when renamed
         self.taken, self._swaps = set(), set()
         self.range_base, self.inherited = None, 0     # a RangeBase (`--range`): the findings at the range's comparison base
 
@@ -541,7 +543,10 @@ class Baseline:
         simplified history of the file, the function found in each parent by name or by its place: `fakematch.predecessor`) to the
         first commit that is `base` or in its history: its name and definition there, and the steps after `base` that changed the
         definition's tokens, newest first: (commit, parent, subject, old name, new name, old definition, new definition, old text,
-        new text). None when the walk leaves the file or meets no definition (INCLUDE_ASM) before `base`."""
+        new text). None when the walk leaves the file or meets no definition (INCLUDE_ASM) before `base`. A file rename is followed
+        (m7-filenames1): a commit whose only source of `path` is one git rename of another C file of the same scope, with the
+        function's name and definition unchanged across it, continues the walk in that file (`renamed_from`); the steps before it
+        read that file (`step_path`), and so does the base (`base_path`). Any other way into the file ends the walk (None)."""
         key = (path, func, head, base)
         if key in self._walks:
             return self._walks[key]
@@ -552,22 +557,24 @@ class Baseline:
 
     def _walk(self, path, func, head, base):
         import fakematch
-        graph, name, steps, out = fakematch.file_graph(head, path), func, [], None
+        cur, hops = path, 0                 # cur: the file the walk reads (path, or the file a rename brought it from)
+        graph, name, steps, out = fakematch.file_graph(head, cur), func, [], None
         c = next(iter(graph), None)
         while c is not None:
-            text_c = fakematch.git_show(c, path)
+            text_c = fakematch.git_show(c, cur)
             d = definition(text_c, name)
             if d is None:
                 break
             if fakematch.is_ancestor(c, base):
                 out = (name, list(d[0]), steps)
+                self._base_paths[(path, func, head, base)] = cur
                 break
             if c not in graph:
                 break
             parents, subject = graph[c]
             chosen = None
             for q in parents:
-                old_text = fakematch.git_show(q, path)
+                old_text = fakematch.git_show(q, cur)
                 pred = fakematch.predecessor(name, text_c, old_text)
                 if pred is None:
                     continue
@@ -575,13 +582,54 @@ class Baseline:
                     chosen = (q, pred, old_text)
                     break
                 chosen = chosen or (q, pred, old_text)
-            if chosen is None or chosen[1][1] is None:
-                break                   # created in this file after `base`, moved in, or INCLUDE_ASM before
+            if chosen is None:
+                moved = self.renamed_from(c, cur) if hops < RENAME_HOPS else None
+                if moved is None:
+                    break               # created in this file after `base`, or moved in other than by one file rename
+                q, old_path = moved
+                pred = fakematch.predecessor(name, text_c, fakematch.git_show(q, old_path))
+                if pred is None or pred[0] != name or pred[1] != d[0]:
+                    break               # the rename also changed the function (or it is not there): no proof crosses it
+                hops, cur = hops + 1, old_path
+                graph = fakematch.file_graph(q, cur)
+                c = next(iter(graph), None)
+                continue
+            if chosen[1][1] is None:
+                break                   # INCLUDE_ASM before
             q, (old, old_def, _), old_text = chosen
             if old_def != d[0] or old != name:
                 steps.append((c, q, subject, old, name, list(old_def), list(d[0]), old_text, text_c))
+                if cur != path:
+                    self._step_paths[(path, c, q)] = cur
             name, c = old, q
         return out
+
+    def renamed_from(self, commit, path):
+        """(parent, old path) when `commit` (one parent only) brought `path` in by git's rename detection from exactly one other C
+        file of the same link scope (`fakematch.scope_of`), else None: a merge, a root commit, an add, a copy, several sources, a
+        failed git command (fakematch.git_lines gives no lines) all end the walk, so the finding counts (fail closed)."""
+        import fakematch
+        parents = fakematch.git_lines("rev-list", "--parents", "-n", "1", commit)
+        parents = parents[0].split()[1:] if len(parents) == 1 else []
+        if len(parents) != 1:
+            return None
+        olds = []
+        for ln in fakematch.git_lines("diff", "--name-status", "-M", "--diff-filter=R", parents[0], commit, "--",
+                                      *fakematch.SOURCE_DIRS):
+            f = ln.split("\t")
+            if len(f) == 3 and f[0][:1] == "R" and f[2] == path:
+                olds.append(f[1])
+        if len(olds) != 1 or not olds[0].endswith(".c") or fakematch.scope_of(olds[0]) != fakematch.scope_of(path):
+            return None
+        return parents[0], olds[0]
+
+    def step_path(self, path, step):
+        """The file a `walk` step of `path` read: `path`, or the earlier name of a renamed file (m7-filenames1)."""
+        return self._step_paths.get((path, step[0], step[1]), path)
+
+    def base_path(self, path, func, head, base):
+        """The file `walk(path, func, head, base)` reached `base` in: `path`, or its earlier name (m7-filenames1)."""
+        return self._base_paths.get((path, func, head, base), path)
 
     def step_map(self, path, base, step):
         """The rename map of one step of `walk` when fakematch proves it rename-only, else None. The proof is fakematch's own,
@@ -598,9 +646,10 @@ class Baseline:
         key = (path, c, q, old, name)
         if key in self._steps:
             return self._steps[key]
+        spath = self.step_path(path, step)
         with _InRoot(self.root):
-            renames, rewrite, _hint, refused, own, _ = fakematch.body_change(subject, old_def, new_def, old_text, new_text, path, path,
-                                                                            q, c, old, name, base)
+            renames, rewrite, _hint, refused, own, _ = fakematch.body_change(subject, old_def, new_def, old_text, new_text, spath,
+                                                                            spath, q, c, old, name, base)
         m = None
         if refused:
             pass
@@ -633,15 +682,28 @@ class Baseline:
         the definition must be the checkout HEAD's, followed from there; during a staged merge (`git merge --no-commit`, MERGE_HEAD
         set) a definition that is not HEAD's must be MERGE_HEAD's exactly, followed from MERGE_HEAD (`working_rev`)."""
         import fakematch
-        base_text = self.show(e["base"], e["file"], CODEC.get(e["tool"], "utf-8"))
-        old, new = definition(base_text, e["function"]), definition(head_text, func)
-        if old is None or new is None or fakematch.compared_sha256(old[0]) != e["body_sha256"]:
+        codec = CODEC.get(e["tool"], "utf-8")
+        early = self.show(e["base"], e["file"], codec)
+        if early is not None:           # the file has this name at the base: its body must be the entry's (the cheap reject)
+            old = definition(early, e["function"])
+            if old is None or fakematch.compared_sha256(old[0]) != e["body_sha256"]:
+                return None
+        new = definition(head_text, func)
+        if new is None:
             return None
-        head = self.resolve(head_rev) if head_rev else self.working_rev(path, func, new[0], CODEC.get(e["tool"], "utf-8"))
+        head = self.resolve(head_rev) if head_rev else self.working_rev(path, func, new[0], codec)
         if head is None:
             return None
         walk = self.walk(path, func, head, e["base"])
         if walk is None:
+            return None
+        # the entry's file at its base, under the name it had there (m7-filenames1: a renamed file's row names the new path)
+        base_file = e["file"]
+        if os.path.normpath(base_file) == os.path.normpath(path):
+            base_file = self.base_path(path, func, head, e["base"])
+        base_text = self.show(e["base"], base_file, codec)
+        old = definition(base_text, e["function"])
+        if old is None or fakematch.compared_sha256(old[0]) != e["body_sha256"]:
             return None
         name, at_base, steps = walk
         if name != e["function"] or at_base != list(old[0]):
@@ -919,8 +981,9 @@ class RangeBase:
         if not walk:
             return []
         name, codec, out = walk[0], CODEC.get(tool, "utf-8"), []
-        base_text = self.text(path, codec)
-        found = list(self.findings(tool, path, name))
+        bpath = baseline.base_path(path, func, head, self.sha)     # the file's name at the base (m7-filenames1: a rename)
+        base_text = self.text(bpath, codec)
+        found = list(self.findings(tool, bpath, name))
         renames = None if tool == "fakematch" else address_renames(baseline, path, self.sha, walk[2])
         if renames:
             # m7-lintrename1 (class (a)): a lint that keys on a global's name (extentlint 4b on `Player_work`) judges a [sym]-renamed
@@ -928,7 +991,7 @@ class RangeBase:
             # also linted with the walk's proved address-name renames applied (the base file's own text and headers otherwise):
             # its findings are the base's under the head's names. `_take` still carries one only through the shared proof.
             seen = {t for _, t, _ in found}
-            found += [f for f in self.findings(tool, path, renames.get(name, name), renames) if f[1] not in seen]
+            found += [f for f in self.findings(tool, bpath, renames.get(name, name), renames) if f[1] not in seen]
         for r, t, commits in found:
             if r != rule:
                 continue
