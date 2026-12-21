@@ -916,7 +916,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-filenames3fix1 r1: `docs/claims.md` (own row), `tests/test_lint_accepted.py` (the strict rename-record decoder of `path_now` and its refusal tests); local test: lane tip (orchestrator) | released |
 | decomp | m7-filenames1merge1 r1: m7-filenames1merge1 r1: merge of mml1-1.0 (6a71982c09) into decomp: the 131 conflicted files' stem resolutions (docs/hard/**, docs/naming/**, docs/hard.md, docs/hard-ptrorder.md, docs/fakematch-census.md, docs/dualentry-survey.md, docs/playthrough/**, tests/test_fnlcensus.py, tools/pc/functest_cov.py, tools/swarm/cleangate.py), `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
 | lane4 | m7-ovlnames1 r1: tools/gen_ovl_yaml.py, config/ovl_segment_names.yaml, tools/rename.py, tests/test_gen_ovl_yaml.py, tests/test_rename.py, tests/test_ovl_segment_names.py, docs/naming.md; local test: lane tip (orchestrator) | released |
-| lane4 | m7-ovlnames1fix1 r1: `docs/claims.md` (own row), tools/gen_ovl_yaml.py, tools/rename.py, tests/test_ovl_segment_names.py, tests/test_rename.py; local test: lane tip (orchestrator) | live |
+| lane4 | m7-ovlnames1fix1 r1: `docs/claims.md` (own row), tools/gen_ovl_yaml.py, tools/rename.py, tests/test_ovl_segment_names.py, tests/test_rename.py; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
