@@ -57,7 +57,8 @@ claude:
 models:
   claude-haiku-5-5: {agent: claude, provider: anthropic}
   claude-sonnet-5-5: {agent: claude, provider: anthropic}
-  claude-opus-5-5: {agent: claude, provider: anthropic}
+  claude-opus-5-6: {agent: claude, provider: anthropic}   # every Opus pane from 2026-12-21 (user)
+  claude-opus-5-5: {agent: claude, provider: anthropic}   # mml-coder3 under agy only (agy offers no 5.6 yet, 2026-12-21)
   claude-fable-5-2: {agent: claude, provider: anthropic}   # coder5 from 2026-11-30 (user: 10 Fable batches)
   gpt-6.1-sol: {agent: codex, provider: openai}
   gpt-6.2-sol: {agent: codex, provider: openai}
@@ -70,7 +71,7 @@ models:
   # since 11-25, gpt-6.1-sol-high coders since 11-25), so pinning `high` would strand every task queued under them. Ask for an effort with --effort.
   haiku: {model: claude-haiku-5-5}
   sonnet: {model: claude-sonnet-5-5}
-  opus: {model: claude-opus-5-5}
+  opus: {model: claude-opus-5-6}
   codex: {model: gpt-6.1-sol}                    # the Codex reviewers' model (profile opus.reviewers: gpt-6.1-sol medium, user 2026-11-24 19:32)
   gpt-6.1-terra-high: {model: gpt-6.1-terra}
   gpt-6.1-sol-high: {model: gpt-6.1-sol}
@@ -104,11 +105,11 @@ panes:
   mml-coder:
     {model: gpt-6.1-sol, effort: medium, lane: lane1, branch: farmhits, worktree: ~/MML1-farmhits, sections: [Coder rules], roles: [code]}   # fixed worktree from 11-26 20:50 (item 11: a `task` pane never takes unbound tasks)
   mml-coder2:
-    {model: claude-opus-5-5, effort: medium, lane: decomp, branch: decomp, worktree: ~/MML1-decomp, sections: [Coder rules], roles: [code]}
+    {model: claude-opus-5-6, effort: medium, lane: decomp, branch: decomp, worktree: ~/MML1-decomp, sections: [Coder rules], roles: [code]}
   mml-coder3:
     {model: gpt-6.1-sol, effort: medium, lane: lane3, branch: lane3, worktree: ~/MML1-lane3, sections: [Coder rules], roles: [code]}
-  mml-coder4:  # claude-opus-5-5 or gemini-4-neon (medium): .team/orch/lane4-switch.sh writes the overlay's choice; team.sh starts it as Claude
-    {model: claude-opus-5-5, effort: medium, lane: lane4, branch: lane4, worktree: ~/MML1-lane4, sections: [Coder rules], roles: [code]}
+  mml-coder4:  # claude-opus-5-6 or gemini-4-neon (medium): .team/orch/lane4-switch.sh writes the overlay's choice; team.sh starts it as Claude
+    {model: claude-opus-5-6, effort: medium, lane: lane4, branch: lane4, worktree: ~/MML1-lane4, sections: [Coder rules], roles: [code]}
   mml-coder5:
     {model: gpt-6.1-sol, effort: medium, lane: swfix, branch: swfix, worktree: ~/MML1-swfix, sections: [Coder rules], roles: [code]}
   mml-coder6:
@@ -122,13 +123,13 @@ panes:
   mml-neon:  # Antigravity CLI, Gemini 4 Neon medium; started by hand in the "MML Lane 6" tab, not by team.sh
     {model: gemini-4-neon, effort: medium, lane: neon, branch: neon, worktree: ~/MML1-neon, sections: [Coder rules], enabled: false, roles: [code]}
   mml-reviewer:
-    {model: claude-opus-5-5, effort: medium, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
+    {model: claude-opus-5-6, effort: medium, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
   mml-reviewer2:
-    {model: claude-opus-5-5, effort: medium, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
+    {model: claude-opus-5-6, effort: medium, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
   mml-reviewer3:
-    {model: claude-opus-5-5, effort: medium, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
+    {model: claude-opus-5-6, effort: medium, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
   mml-reviewer4:
-    {model: claude-opus-5-5, effort: medium, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
+    {model: claude-opus-5-6, effort: medium, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
   mml-reviewer5:
     {model: gpt-6.1-sol, effort: medium, worktree: ~/MML1, sections: [Reviewer rules], roles: [review]}
   mml-reviewer6:

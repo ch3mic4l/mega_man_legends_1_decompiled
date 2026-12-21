@@ -457,7 +457,7 @@ def test_servbot_lays_the_overlay_on_the_tracked_config(sb, tmp_path):
     assert cfg["overlay_loaded"] is True
     panes = dispatch.load_panes(cfg)
     assert set(panes) == set(base) and base["mml-coder"]["enabled"] and not panes["mml-coder"]["enabled"]
-    assert panes["mml-coder4"]["model"] == "gemini-4-neon" and panes["mml-coder4"]["kind"] == "agy" and base["mml-coder4"]["model"] == "claude-opus-5-5"
+    assert panes["mml-coder4"]["model"] == "gemini-4-neon" and panes["mml-coder4"]["kind"] == "agy" and base["mml-coder4"]["model"] == "claude-opus-5-6"
     assert panes["mml-coder4"]["effort"] == base["mml-coder4"]["effort"] == "medium"
     assert panes["mml-coder4"]["lane"] == "lane4" and panes["mml-coder4"]["worktrees"] == base["mml-coder4"]["worktrees"]   # the binding stays
     assert not panes["mml-reviewer3"]["enabled"] and panes["mml-neon"]["enabled"] and not base["mml-neon"]["enabled"]
@@ -593,6 +593,20 @@ def test_each_enabled_panes_labels_are_what_its_team_profile_starts(sb, tmp_path
     assert drift == [] and by_hand == ["mml-coder4", "mml-neon"]
 
 
+def test_opus_is_5_6_and_the_agy_lane_keeps_5_5(sb, tmp_path):
+    """User 2026-12-21: `--model opus` reaches the 5.6 panes; mml-coder3 under agy keeps claude-opus-5-5, through lean.opus55_medium."""
+    import team_profile as tp
+    core, dispatch = sb
+    cfg = committed_config(core, tmp_path)
+    assert cfg["models"]["opus"]["alias_of"] == "claude-opus-5-6"
+    opus = {n for n, p in dispatch.load_panes(cfg).items() if p["model"].startswith("claude-opus")}
+    assert opus and {dispatch.load_panes(cfg)[n]["model"] for n in opus} == {"claude-opus-5-6"}
+    overlay = "profiles:\n  lean:\n    coders:\n      per_pane:\n        mml-coder3: lean.opus55_medium\n"
+    data = tp.load(str(profiles_copy(tmp_path, overlay)))
+    assert tp.resolve(data["profiles"], "lean", "coders", "coder3")["model"] == "claude-opus-5-5"
+    assert tp.resolve(data["profiles"], "lean", "coders", "coder2")["model"] == "claude-opus-5-6"
+
+
 def test_the_hand_started_reviewer2_override_matches(sb, tmp_path):
     core, dispatch = sb
     overlay = tmp_path / "reviewer2.yaml"
@@ -609,7 +623,7 @@ def test_a_drifted_label_is_found(sb, tmp_path):
     ov.write_text("panes:\n  mml-reviewer: {effort: high}\n  mml-coder3: {model: opus-5.5-high}\n")   # an alias keeps the pane's own effort
     drift, _ = label_drift(core, dispatch, config_with_overlay(core, tmp_path, ov), profiles_copy(tmp_path))
     assert drift == ["mml-coder3: Servbot claude claude-opus-5-5 medium, profile lean starts codex gpt-6.1-sol medium",
-                     "mml-reviewer: Servbot claude claude-opus-5-5 high, profile lean starts claude claude-opus-5-5 medium"]
+                     "mml-reviewer: Servbot claude claude-opus-5-6 high, profile lean starts claude claude-opus-5-6 medium"]
 
 
 @pytest.mark.parametrize("overlay, found", [
@@ -617,8 +631,8 @@ def test_a_drifted_label_is_found(sb, tmp_path):
     ("mml-coder3: {model: gemini-4-neon}", ["mml-coder3: Servbot agy gemini-4-neon medium, profile lean starts codex gpt-6.1-sol medium"]),
     ("mml-reviewer5: {model: gemini-4-neon}", ["mml-reviewer5: Servbot agy gemini-4-neon medium, profile lean starts codex gpt-6.1-sol medium"]),
     # the hand-started panes only at the model + effort they are started with; anything else is compared with the profile, or has none
-    ("mml-coder4: {model: gemini-4-neon, effort: high}", ["mml-coder4: Servbot agy gemini-4-neon high, profile lean starts claude claude-opus-5-5 medium"]),
-    ("mml-reviewer2: {agent: agy, effort: high}", ["mml-reviewer2: Servbot agy claude-opus-5-5 high, profile lean starts claude claude-opus-5-5 medium"]),
+    ("mml-coder4: {model: gemini-4-neon, effort: high}", ["mml-coder4: Servbot agy gemini-4-neon high, profile lean starts claude claude-opus-5-6 medium"]),
+    ("mml-reviewer2: {agent: agy, effort: high}", ["mml-reviewer2: Servbot agy claude-opus-5-6 high, profile lean starts claude claude-opus-5-6 medium"]),
     ("mml-neon: {model: claude-opus-5-5, effort: medium, enabled: true}",
      ["mml-neon: Servbot claude claude-opus-5-5 medium, but mml-neon is started by hand only as agy gemini-4-neon medium"]),
 ])
