@@ -47,10 +47,10 @@ as marked-only classes. The 2026-11-29 RB1 ruling added `narrow-latch` for regis
 | 5 | `func_8004E750` | main/collide_moji_hud.c | D7 | 704 | changed | one-use pointer `point_x` to scratchpad 0xC0 added before the left-edge clamp; `xl`/`yt` renamed `edge_x`/`edge_y` and reused for the second test | 6cae71d50 | m7-retry33b |
 | 6 | `func_8004ECD0` | main/collide_moji_hud.c | D7 | 704 | changed | as `func_8004E750` (`point_x` added; `xl`/`yb` → `edge_x`/`edge_y`, reused) | 4ed8f95d8 | m7-retry33b |
 | 7 | `Dbg_menu_step_special_weapon` | main/island_map_debug.c | carry-temp | 872 | changed | carry temp `u32 flags` added (the row's flag word read before the `Debug_text_page` store); functest registry key renamed | 1bb1a4744 | m7-retry33a |
-| 8 | `func_800D8AE4` | ovl/shl_04/text.c | frame-pad | 352 | changed | `u8 pad[24]` added | 318daacc1 | m7-retry33a |
-| 9 | `func_800D8988` | ovl/shl_0d/text.c | D7 | 228 | changed | pointer `u8 *pair = (u8 *)rec + 0xBC` added; the three +0xBD byte accesses go through `pair[1]` (later: PS1-layout tags, 575e2cc61) | 268a788b0 | m7-retry33b |
-| 10 | `func_8010469C` | ovl/st02/text_80103D8C.c | carry-temp | 468 | changed | the `ot` read moved before the `clut` store (statement order changed) | 6944dd5a3 | m7-retry33a |
-| 11 | `func_801125F8` | ovl/st03/text_80111524.c | frame-pad | 772 | changed | the flight family's form (st03 `func_801125F8`'s): `s16 limit`, `PL_WORK *pl`, an `SVECTOR here` for the dead fix-high-half stores and `s32 pad[4]` added; the step sign and the ±0xA0 ternary as if statements; the f14 clamp through `limit` | b041f538b | m7-retry33b |
+| 8 | `func_800D8AE4` | ovl/shl_04/follow_effect.c | frame-pad | 352 | changed | `u8 pad[24]` added | 318daacc1 | m7-retry33a |
+| 9 | `func_800D8988` | ovl/shl_0d/segmented_beam.c | D7 | 228 | changed | pointer `u8 *pair = (u8 *)rec + 0xBC` added; the three +0xBD byte accesses go through `pair[1]` (later: PS1-layout tags, 575e2cc61) | 268a788b0 | m7-retry33b |
+| 10 | `func_8010469C` | ovl/st02/flight_motion.c | carry-temp | 468 | changed | the `ot` read moved before the `clut` store (statement order changed) | 6944dd5a3 | m7-retry33a |
+| 11 | `func_801125F8` | ovl/st03/hoverers_tile_cubes.c | frame-pad | 772 | changed | the flight family's form (st03 `func_801125F8`'s): `s16 limit`, `PL_WORK *pl`, an `SVECTOR here` for the dead fix-high-half stores and `s32 pad[4]` added; the step sign and the ±0xA0 ternary as if statements; the f14 clamp through `limit` | b041f538b | m7-retry33b |
 | 12 | `func_8012478C` | ovl/st05/text_8011A194.c | frame-pad | 772 | changed | the flight family's form (st03 `func_801125F8`'s): `s16 limit`, `PL_WORK *pl`, an `SVECTOR here` for the dead fix-high-half stores and `s32 pad[4]` added; the step sign and the ±0xA0 ternary as if statements; the f14 clamp through `limit` | 6aa697e5d | m7-retry33b |
 | 13 | `func_8010E248` | ovl/st09/text_8010A13C.c | reload-block | 128 | changed | `do { } while (0)` added round the f46/f4E stores (later: `y` as s32, 68966cb7d) | d5b87519a | m7-retry33a |
 | 14 | `func_8010714C` | ovl/st0e/text_8010148C.c | frame-pad | 772 | changed | the flight family's form (st03 `func_801125F8`'s): `s16 limit`, `PL_WORK *pl`, an `SVECTOR here` for the dead fix-high-half stores and `s32 pad[4]` added; the step sign and the ±0xA0 ternary as if statements; the f14 clamp through `limit` | 0a10657fe | m7-retry33b |
@@ -65,9 +65,9 @@ as marked-only classes. The 2026-11-29 RB1 ruling added `narrow-latch` for regis
 | 23 | `Game_run_frame_loop` | main/game.c | volatile | 628 | unchanged | wrapper removed only | 1798ccb63 | m7-retry33a |
 | 24 | `Camera_aim_at_target` | main/camera.c | frame-pad | 308 | unchanged | wrapper removed only | 314b2541b | m7-retry33a |
 | 25 | `func_80067D10` | main/memcard_save.c | frame-pad | 264 | unchanged | wrapper removed only | 072b180cb | m7-retry33a |
-| 26 | `func_8010885C` | ovl/st03/text_801048E0.c | countdown-row | 364 | unchanged | wrapper removed only | e43515519 | m7-fakematch1 |
-| 27 | `func_8010AA28` | ovl/st03/text_8010A5D0.c | D7 | 356 | unchanged | wrapper removed only | 8dbde9120 | m7-fakematch4 |
-| 28 | `func_8010AB8C` | ovl/st03/text_8010A5D0.c | D7 | 368 | unchanged | wrapper removed only | 8dbde9120 | m7-fakematch4 |
+| 26 | `func_8010885C` | ovl/st03/near_actors.c | countdown-row | 364 | unchanged | wrapper removed only | e43515519 | m7-fakematch1 |
+| 27 | `func_8010AA28` | ovl/st03/forest_script_dialog.c | D7 | 356 | unchanged | wrapper removed only | 8dbde9120 | m7-fakematch4 |
+| 28 | `func_8010AB8C` | ovl/st03/forest_script_dialog.c | D7 | 368 | unchanged | wrapper removed only | 8dbde9120 | m7-fakematch4 |
 | 29 | `func_80102E34` | ovl/st04/text.c | countdown-row | 364 | unchanged | wrapper removed only | e3349e032 | m7-fakematch2 |
 | 30 | `func_8010CE38` | ovl/st05/text_8010C8A0.c | D7 | 396 | unchanged | wrapper removed only | 0382a2c52 | m7-fakematch4 |
 | 31 | `func_8010E0D8` | ovl/st05/text_8010C8A0.c | countdown-row | 364 | unchanged | wrapper removed only | e43515519 | m7-fakematch1 |

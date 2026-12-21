@@ -62,8 +62,8 @@ Lane column: the files a running lane's worktree changes against its merge base 
 | `ovl/st0f/text.c:1507` | `func_80103614` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
 | `ovl/st0e/text_8010148C.c:1519` | `func_80104F10` | MATCHING | the `fix`->`fix2` block copy (6 lines) | yes | 0 → 14 | coder3 | left for coder3 |
 | `ovl/st0e/text_8010148C.c:2015` | `func_801060DC` | MATCHING | nothing: an empty statement between two stores | yes | 0 → 7 | coder3 | left for coder3 |
-| `ovl/st00/text_80111718.c:1103` | `func_801129D4` | MATCHING | the object's init stores (17 lines) | yes | 0 → 5 | coder3 | left for coder3 |
-| `ovl/st00/text_80102C9C.c:843` | `func_80103FAC` | MATCHING | a `loop:` / `goto done` search loop (8 lines) | yes | 0 → 6 (204→208 B) | coder3 | left for coder3 |
+| `ovl/st00/ruin_objects.c:1103` | `func_801129D4` | MATCHING | the object's init stores (17 lines) | yes | 0 → 5 | coder3 | left for coder3 |
+| `ovl/st00/charging_actors.c:843` | `func_80103FAC` | MATCHING | a `loop:` / `goto done` search loop (8 lines) | yes | 0 → 6 (204→208 B) | coder3 | left for coder3 |
 | `ovl/st13/text_80104F90.c:2823` | `func_8010B2AC` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st13/text_80104F90.c:2888` | `func_8010B5B4` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
 | `ovl/st05/text_8010C8A0.c:1619` | `func_8010F798` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder6 | left for coder6 |
@@ -76,8 +76,8 @@ Lane column: the files a running lane's worktree changes against its merge base 
 | `ovl/st17/text_8011552C.c:1232` | `func_80117AA4` | MATCHING | five stores (`D_80122B6B..70`) | yes | 0 → 10 | coder3 | left for coder3 |
 | `ovl/st12/text_801018E8.c:1063` | `func_80103EA0` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st12/text_801018E8.c:1128` | `func_801041A8` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
-| `ovl/st03/text_801048E0.c:2390` | `func_80109F1C` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | - | back to `INCLUDE_ASM` (without the device 11 lines) |
-| `ovl/st03/text_801048E0.c:2456` | `func_8010A224` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | - | back to `INCLUDE_ASM` (without the device 5-7 lines; a permuter "zero" was its own re-inserted `do {} while (0)`; `volatile s8 D_800987B0` gave 6) |
+| `ovl/st03/near_actors.c:2390` | `func_80109F1C` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | - | back to `INCLUDE_ASM` (without the device 11 lines) |
+| `ovl/st03/near_actors.c:2456` | `func_8010A224` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | - | back to `INCLUDE_ASM` (without the device 5-7 lines; a permuter "zero" was its own re-inserted `do {} while (0)`; `volatile s8 D_800987B0` gave 6) |
 | `ovl/st1c/text.c:1021` | `func_80102780` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st1c/text.c:1086` | `func_80102A88` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
 | `ovl/st06/text_80107B94.c:1415` | `func_8010B6E0` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
@@ -156,8 +156,8 @@ The 72 overlay files and 4 stage headers that declared the scalar changed in one
 | `main/collide_moji_hud.c` | `Moji_draw_AE_var_shade` | left: decomp (claimed: START-L1 stop); not a device (0 -> 0) |
 | `main/collide_moji_hud.c` | `Moji_draw_DE_list_text_request` | left: swfix (dirty tree) |
 | `main/collide_moji_hud.c` | `Moji_draw_E3_scenario_text_request` | MATCHING, device dropped: the call in each arm (form measured by coder5 for the twins, m7-swfix22; orchestrator note), `[main]` commit, `make check` byte-identical |
-| `ovl/st00/text_80102C9C.c` | `func_80103FAC` | back to `INCLUDE_ASM` (figures in the table above) |
-| `ovl/st00/text_80111718.c` | `func_801129D4` | back to `INCLUDE_ASM` (figures in the table above) |
+| `ovl/st00/charging_actors.c` | `func_80103FAC` | back to `INCLUDE_ASM` (figures in the table above) |
+| `ovl/st00/ruin_objects.c` | `func_801129D4` | back to `INCLUDE_ASM` (figures in the table above) |
 | `ovl/st04/text.c` | `func_801044F4` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
 | `ovl/st04/text.c` | `func_801047FC` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
 | `ovl/st05/text_8010C8A0.c` | `func_8010F798` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
