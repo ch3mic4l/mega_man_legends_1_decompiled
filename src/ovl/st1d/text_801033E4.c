@@ -212,7 +212,7 @@ typedef struct {
 } Stg1dGrp328E;
 PS1_LAYOUT(Stg1dGrp328E, 0x60);
 
-s32 Stg_branch_pick_weighted(StgRec *arg0);
+s32 Stg_branch_pick_weighted(StgRec *rec);
 /* Walk state: turns toward the target player (group +0x58) and walks 0x100 a frame on the ground (Record_height_probe,
  * footstep sound 0xB6), leaving it for f09 0xA on a height step over 0x20, 0xB on a wall hit, 0xC when close (f80) or
  * on a weighted pick when the player is in view (variant f03 0), 4 at the end of the walk time; variant 1 fires a shot

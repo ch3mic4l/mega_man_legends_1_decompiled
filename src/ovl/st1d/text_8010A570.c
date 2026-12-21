@@ -1554,7 +1554,7 @@ void Stg_actor_variant_init_alt(u8 *actor_bytes) {
 
 s32 Bearing_turn_quadrant(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u32 Subcity_alt_variant_mode_handlers[];
-void Stg_actor_ground_follow_b(StgRec *arg0);
+void Stg_actor_ground_follow_b(StgRec *rec);
 
 /* Per frame, driven by f09. Sets mask 0x08 of fCA from Chase_step_toward_player(+0x368), counts down f1DD and
  * f1D8, and handles a damage word (the word at +0x350 & 0x00FFFFFF). With damage, f6E -= it; f6E
