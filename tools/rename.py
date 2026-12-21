@@ -25,7 +25,9 @@ until it is C, docs/naming.md) unless `--allow-asm`. `NEW` must not exist in the
 a symbols line that already says NEW is accepted and the consumers are swept again).
 
 `file` ("File names" in docs/naming.md): `git mv src/<dir>/OLD.c NEW.c`, the splat `c` and `.rodata` rows of the unit's yaml, the
-`INCLUDE_ASM` / `INCLUDE_RODATA` folder strings, `config/compilers.yaml`, the two acknowledgement files (the key is renamed and
+`INCLUDE_ASM` / `INCLUDE_RODATA` folder strings, for an overlay whose splat yaml tools/gen_ovl_yaml.py generates (its marker line) the
+unit's row of `config/ovl_segment_names.yaml` (generated name -> NEW, in the canonical form gen_ovl_yaml writes; renaming back to the
+generated name drops the row; a stem that is neither a generated name nor a row of the table refuses), `config/compilers.yaml`, the two acknowledgement files (the key is renamed and
 the unit's block stays sorted, as their generators write it), `tools/pc/configure_pc.py` and every other file that names the path,
 the object, the unit (`main/OLD`) or, for a stem with a digit or an underscore, the bare stem; the docs. `docs/naming.md` rows
 are written by hand.
@@ -62,8 +64,15 @@ import subprocess
 import sys
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import gen_ovl_yaml  # noqa: E402
 VERSION = "us"
+# the descriptive names of the generated overlay yamls' translation units (tools/gen_ovl_yaml.py): edited by `segment_table_edit`,
+# never by the stem sweep (its keys are the generated names, which a sweep of a `text_<vram>` stem would rewrite)
+SEGMENT_NAMES = "config/ovl_segment_names.yaml"
 
 KEEP = "rename:keep"
 # the one place the marker means anything: a markdown table row of a docs/ file that records an old name (docs/naming.md's file table)
@@ -877,6 +886,53 @@ def ack_rename(text, unit, old_path, new_path, shift):
     return "\n".join(lines), changed
 
 
+def segment_table_edit(tree, unit, old, new, report):
+    """The row of config/ovl_segment_names.yaml for a file rename in an overlay whose splat yaml gen_ovl_yaml generates; nothing for
+    any other unit. Refused (RenameError): the table or the inventory missing or refused by gen_ovl_yaml's parser, an OLD stem that is
+    neither a generated name nor a name of the table, a table row for OLD as a generated name (the file should carry its name),
+    a NEW stem that is a generated name other than OLD's own, or that is not a lower-case stem, or that YAML 1.1 reads as null or a
+    boolean (gen_ovl_yaml.descriptive_stem), or that another row gives."""
+    splat = tree.read(unit.splat)
+    if unit.kind != "ovl" or splat is None or not splat.startswith(gen_ovl_yaml.MARKER):
+        return
+    text, inv = tree.read(SEGMENT_NAMES), tree.read(f"config/overlays.{VERSION}.yaml")
+    if text is None:
+        raise RenameError(f"{unit.splat} is generated, but {SEGMENT_NAMES} (its segment names) is missing")
+    try:
+        ids = [u["id"] for u in yaml.safe_load(inv or "")["units"]]
+    except (yaml.YAMLError, TypeError, KeyError) as e:
+        raise RenameError(f"config/overlays.{VERSION}.yaml cannot give the unit ids: {e!r}") from None
+    try:
+        table = gen_ovl_yaml.parse_segment_names(text, ids, where=SEGMENT_NAMES)
+    except gen_ovl_yaml.SegmentNamesError as e:
+        raise RenameError(str(e)) from None
+    rows = table.setdefault(unit.id, {})
+    by_name = {v: k for k, v in rows.items()}
+    if old in by_name:
+        key = by_name[old]
+    elif gen_ovl_yaml.DEFAULT_NAME.fullmatch(old):
+        if old in rows:
+            raise RenameError(f"{SEGMENT_NAMES}: {unit.id}: `{old}` has the row `{rows[old]}`, but the file is still `{old}`")
+        key = old
+    else:
+        raise RenameError(f"{unit.splat} is generated and `{old}` is neither a generated segment name nor a name in {SEGMENT_NAMES}")
+    if new == key:
+        rows.pop(key, None)
+    elif not gen_ovl_yaml.descriptive_stem(new):
+        raise RenameError(f"`{new}` cannot name a generated segment ({key}): a lower-case stem other than a generated name"
+                          f" and other than a word YAML 1.1 reads as null or a boolean")
+    elif new in by_name and by_name[new] != key:
+        raise RenameError(f"{SEGMENT_NAMES}: {unit.id}: `{new}` already names {by_name[new]}")
+    else:
+        rows[key] = new
+    if not rows:
+        del table[unit.id]
+    out = gen_ovl_yaml.dump_segment_names(table, ids)
+    if out != text:
+        tree.set(SEGMENT_NAMES, out)
+        report.edit(SEGMENT_NAMES, [(0, f"{unit.id}: {key}: {new}" if new != key else f"{unit.id}: {key}: (row dropped)")])
+
+
 def rename_file(tree, unit, old, new, report):
     """Rename the C file; returns the StemRules, which also say what a leftover is."""
     if not re.fullmatch(r"[A-Za-z][\w]*", new):
@@ -894,12 +950,13 @@ def rename_file(tree, unit, old, new, report):
     if not changed:
         raise RenameError(f"{unit.splat} has no segment row for `{old}`")
     rules = StemRules(tree, unit, old, new)
+    segment_table_edit(tree, unit, old, new, report)
     tree.set(unit.splat, new_splat)
     report.note(f"  git mv {src_old} {src_new}")
     tree.moves.append((src_old, src_new))
     report.edit(unit.splat, changed)
     for rel in tree.files():
-        if rel == unit.splat or tree.is_history(rel):
+        if rel in (unit.splat, SEGMENT_NAMES) or tree.is_history(rel):
             continue
         text = tree.read(rel)
         if text is None:
@@ -927,7 +984,7 @@ def rename_file(tree, unit, old, new, report):
 def leftovers_stem(tree, unit, rules):
     found = []
     for rel in tree.files():
-        if tree.is_history(rel) or rel == unit.splat:
+        if tree.is_history(rel) or rel in (unit.splat, SEGMENT_NAMES):
             continue
         text = tree.read(rel)
         if text is None:

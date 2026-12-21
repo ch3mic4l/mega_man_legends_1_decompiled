@@ -83,6 +83,8 @@ name. **Superseded for 1.0.1 (user 2026-12-20 23:2x: "make sure the files names 
 mostly holds or the place it serves (`st06/...`), honestly, never for a guess. A rename is its own commit, done between batches (no lane editing the file), and moves every consumer of the old path or stem:
 - the file itself (`git mv`), the splat C and `.rodata` segment names (`config/splat.us.*.yaml`), and the folder strings of its
   `INCLUDE_ASM` / `INCLUDE_RODATA` lines (the nonmatchings directory is named after the segment);
+- for an overlay whose splat yaml `tools/gen_ovl_yaml.py` generates (its marker line), the unit's row in `config/ovl_segment_names.yaml`
+  (generated `text` / `text_<vram>` -> the new stem), which the generator applies so its output stays the committed yaml; `tools/rename.py file` writes it;
 - the per-file entries in `config/compilers.yaml`, `config/shift_acknowledged.us.yaml` and `config/pc_lint_acknowledged.yaml`
   (generated acknowledgement files through their own documented update procedure, not by hand);
 - the PC side: `tools/pc/configure_pc.py` (`FUNCTEST_DOUBLES` keys on source paths, and a double whose object path vanished is
