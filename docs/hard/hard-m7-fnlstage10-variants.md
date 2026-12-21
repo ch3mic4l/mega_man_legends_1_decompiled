@@ -642,8 +642,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P055-961a0a95-edge-before-step
 
 ```diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1576,0 +1577,2 @@
 +typedef struct { u8 x, z, flags, reserved[5]; } RouteWaypoint;
 +PS1_LAYOUT(RouteWaypoint, 8);
@@ -848,8 +848,8 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 ### P056-961a0a95-late-sine-plain
 
 ```diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1637 +1637,2 @@
 -    s8 sign = 1;
 +    const StgRec *coords = rec;
@@ -3309,8 +3309,8 @@ Use the typed eight-byte waypoint and construct the adjusted Z edge from its cel
 Prerequisites: `P055-961a0a95-edge-before-step`
 
 ```diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1609 +1609,2 @@
 -        if (sub->dir < 2) {
 +        direction = sub->dir;
@@ -3339,8 +3339,8 @@ Use the typed eight-byte waypoint and construct the adjusted Z edge from its cel
 Prerequisites: `P055-961a0a95-edge-before-step`
 
 ```diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1614 +1614,3 @@
 -        if (sub->dir & 1) {
 +        direction = sub->dir;
@@ -3366,8 +3366,8 @@ Use the typed eight-byte waypoint and construct the adjusted Z edge from its cel
 Prerequisites: `P055-961a0a95-edge-before-step`
 
 ```diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1615 +1614,0 @@
 -            cell_z = cell_z - 65;
 @@ -1616,0 +1616 @@
@@ -3381,8 +3381,8 @@ Use the typed eight-byte waypoint and construct the adjusted Z edge from its cel
 Prerequisites: `P055-961a0a95-edge-before-step`
 
 ```diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1583 +1583 @@
 -    u8 turn_bit;
 +    u32 turn_bit;
@@ -4448,8 +4448,8 @@ Separate the unsigned sine scale from both center stores and reload Z through th
 Prerequisites: `P056-961a0a95-late-sine-plain`
 
 ```diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1492 +1492 @@
 -void Stg_track_place_record(StgRec *);
 +void Stg_track_place_record(u8 *);
@@ -4486,8 +4486,8 @@ Separate the unsigned sine scale from both center stores and reload Z through th
 Prerequisites: `P056-961a0a95-late-sine-plain`
 
 ```diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1637 +1637 @@
 -    const StgRec *coords = rec;
 +    const volatile StgRec *coords = rec;
@@ -4503,8 +4503,8 @@ Separate the unsigned sine scale from both center stores and reload Z through th
 Prerequisites: `P056-961a0a95-late-sine-plain`
 
 ```diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1637 +1637 @@
 -    const StgRec *coords = rec;
 +    const volatile StgRec *coords = rec;

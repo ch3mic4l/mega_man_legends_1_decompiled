@@ -159,7 +159,7 @@ unwritten arg-slot reads (UB, `docs/hard/hard-m7-stagerule1.md` F428), so no hon
 | `func_8011137C` | st03/text_8010EC54 | 424 | 24 lines / score 1208 / 428:424 | FUNCTIONAL (424 section; best 18 / 1365) |
 | `func_80123878` | st05/stage_objects | 424 | 45 lines / score 1957 / 436:424 | FUNCTIONAL (424 section) |
 | `func_8011FC94` | st06/flyers_and_routes | 424 | 30 lines / score 1493 / 420:424 | FUNCTIONAL (424 section) |
-| `func_8010B0A0` | st08/text_801077AC | 424 | 41 lines / score 1937 / 436:424 | FUNCTIONAL (424 section) |
+| `func_8010B0A0` | st08/walkers_and_painter | 424 | 41 lines / score 1937 / 436:424 | FUNCTIONAL (424 section) |
 | `func_80109974` | st0c/text_80105868 | 424 | 24 lines / score 1208 / 428:424 | FUNCTIONAL (424 section) |
 | `func_80106F28` | st12/text_80105994 | 424 | 24 lines / score 1208 / 428:424 | FUNCTIONAL (424 section) |
 | `func_8010B64C` | st19/text_80107898 | 424 | 25 lines / score 1213 / 428:424 | FUNCTIONAL (424 section) |
@@ -177,4 +177,4 @@ unwritten arg-slot reads (UB, `docs/hard/hard-m7-stagerule1.md` F428), so no hon
 | `func_80128F2C` | st1a/text_80127AE4 | 864 | 92 lines / score 2726 / 828:864 | FUNCTIONAL (864 section) |
 | `func_801214A0` | st05/stage_objects | 720 | 59 lines / score 2175 / 716:720 | FUNCTIONAL (720 section) |
 | `func_8011CBE4` | st06/flyers_and_routes | 720 | 59 lines / score 2175 / 716:720 | FUNCTIONAL (720 section) |
-| `func_8010A148` | st08/text_801077AC | 720 | 59 lines / score 2175 / 716:720 | FUNCTIONAL (720 section; best 103 / 1545) |
+| `func_8010A148` | st08/walkers_and_painter | 720 | 59 lines / score 2175 / 716:720 | FUNCTIONAL (720 section; best 103 / 1545) |

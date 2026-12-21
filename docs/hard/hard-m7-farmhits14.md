@@ -6,8 +6,8 @@ Each row: the best plain-C form (no scheduling device), its `tools/diff.py` figu
 | Function | Unit | Best plain form | What still differs |
 |---|---|---|---|
 | `func_8010DB28` | st14/text_8010CB98 | not matched in the 30 min box | breadth over depth: left in asm, no figures kept |
-| `func_8010A54C` / `func_8011CFE8` | st08/text_801077AC (a family) | not matched in the 30 min box | breadth over depth: left in asm, no figures kept |
-| `func_80105F1C` | st08/text_80102498 | not matched in the 30 min box | breadth over depth: left in asm, no figures kept |
+| `func_8010A54C` / `func_8011CFE8` | st08/walkers_and_painter (a family) | not matched in the 30 min box | breadth over depth: left in asm, no figures kept |
+| `func_80105F1C` | st08/near_actors | not matched in the 30 min box | breadth over depth: left in asm, no figures kept |
 | `func_80122A24` | st1a/text_8011C870 | not matched in the 30 min box | breadth over depth: left in asm, no figures kept |
 | `func_80100BA4` | st0d/text | farm permuter best 470 after a 15 min run | register/schedule differences not reached by plain C |
 | `Stg_texture_sequence_pair7` (was `func_80103B84`) | st1e/text_80102AFC | 120 plain; farm permuter 55 (114,662 iterations, 8 cores, 900 s) | the permuter's best needs a scheduling device |

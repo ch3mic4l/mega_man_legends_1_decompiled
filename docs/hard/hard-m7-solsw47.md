@@ -62,7 +62,7 @@ Each screened row took under one focused minute, excluding shared setup/history 
 
 | Unit / function | Baseline lines / score; C / expected B when unequal | Result | Reason |
 | --- | --- | --- | --- |
-| `st08/text_8010B248:func_8010F6C4` | ASM; draft seed 22 / 340, 572 / 572 B | miss; remains ASM | Priority trial above; best new score 235, still nonmatching. |
+| `st08/awards_and_trials:func_8010F6C4` | ASM; draft seed 22 / 340, 572 / 572 B | miss; remains ASM | Priority trial above; best new score 235, still nonmatching. |
 | `st0e/text_8010148C:func_801019DC` | func_801019DC (st0e/text_8010148C) (nonmatching): MATCH | untried; unchanged FUNCTIONAL | D7: early +0x308 address serves one +0x30C store; hard-m7-stagefam1.md. |
 | `st0e/text_8010148C:Stg_actor_variant_init` | Stg_actor_variant_init (st0e/text_8010148C) (nonmatching): MATCH | untried; unchanged FUNCTIONAL | D7: early +0x348 address serves the final +0x350 clear; the fake VariantBlock view was refused (hard-m7-stagefam1.md). The flag load carried over unrelated stores is also outside the loads-before-opaque-call ruling. |
 | `st0e/text_8010148C:func_80103710` | func_80103710 (st0e/text_8010148C) (nonmatching): MATCH | untried; unchanged FUNCTIONAL | D7: +0x348 address serves only f382; hard-m7-stagefam1.md / hard-m7-functd7.md. |

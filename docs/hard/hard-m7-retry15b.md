@@ -60,7 +60,7 @@ The 11-04 cast-word/union refusal still applies; no promotion.
 Busy copies left untouched: st06 `leashed_scene_actors.c` / `func_80115BAC`,
 st0a `text_80108794.c` / `func_8010B938`, st0c `text_80105868.c` /
 `func_801088B8`, st10 `text_8010558C.c` / `func_801085DC`.
-The excluded st08 `text_801077AC.c` / `func_80107C70` remains a refused
+The excluded st08 `walkers_and_painter.c` / `func_80107C70` remains a refused
 +0x15C demotion. No matching honest donor exists in this family.
 
 ## Family 303: remove identical arms, then reject a farm device

@@ -374,8 +374,8 @@ The alias audit added F124/F168/F221 via their historical func_ addresses (stage
 | F160 | `st06/flyers_and_routes:St06_step_damage_and_death_fx` | 760 | S; N | 4 | [hard-m7-fnlstage6.md:24](hard-m7-fnlstage6.md#L24) |
 | F161 | `st07/attract_demo:Stg_entry_setup` | 348 | R | 9 | [hard-m7-fnlstage6.md:25](hard-m7-fnlstage6.md#L25) |
 | F162 | `st08/text:Stg_update_score_scene` | 1720 | S | 112 | [hard-m7-fnlstage7.md:56](hard-m7-fnlstage7.md#L56) |
-| F163 | `st08/text_801077AC:Stg_route_check_entry` | 456 | S | 6 | [hard-m7-fnlstage7.md:26](hard-m7-fnlstage7.md#L26) |
-| F164 | `st08/text_801077AC:Stg_track_place_record` | 396 | S | 20 | [hard-m7-fnlstage7.md:40](hard-m7-fnlstage7.md#L40) |
+| F163 | `st08/walkers_and_painter:Stg_route_check_entry` | 456 | S | 6 | [hard-m7-fnlstage7.md:26](hard-m7-fnlstage7.md#L26) |
+| F164 | `st08/walkers_and_painter:Stg_track_place_record` | 396 | S | 20 | [hard-m7-fnlstage7.md:40](hard-m7-fnlstage7.md#L40) |
 | F165 | `st09/text_80103E80:St09_init_ground_offset_actor` | 356 | R; N | 0 | [hard-m7-fnlstage7.md:27](hard-m7-fnlstage7.md#L27) |
 | F166 | `st09/text_801059D4:Stg_init_actor_with_children` | 968 | R; N | 0 | [hard-m7-fnlstage7.md:9](hard-m7-fnlstage7.md#L9) |
 | F167 | `st09/text_801059D4:Stg_slot_hit_reaction` | 576 | R; N | 1 | [hard-m7-fnlstage7.md:17](hard-m7-fnlstage7.md#L17) |

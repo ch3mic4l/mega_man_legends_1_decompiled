@@ -95,7 +95,7 @@ ordering or register choice. No admissible exact form emerged to port.
 
 `tools/families.py --json` confirms family 92 is 10 copies, 212 bytes, all
 FUNCTIONAL. The nine assigned copies above were measured; st08
-`func_8010683C` (`text_80102498.c`) was expressly excluded and left alone.
+`func_8010683C` (`near_actors.c`) was expressly excluded and left alone.
 Family 205 is six copies, 396 bytes, all FUNCTIONAL; all six are assigned and
 measured above. Neither family has a MATCHING source to reuse. st0a
 `func_80103098` is not in a multi-copy family in the current family inventory.

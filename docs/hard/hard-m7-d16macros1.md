@@ -143,10 +143,10 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st06/flag_steps_and_scene_slots.c` | 3 | decomp |
 | `st06/path_movers_and_talkers.c` | 1 | decomp |
 | `st06/flyers_and_routes.c` | 10 | lane3 |
-| `st08/text_80102498.c` | 2 | decomp |
-| `st08/text_801077AC.c` | 6 | decomp |
-| `st08/text_8010B248.c` | 6 | decomp |
-| `st08/text_801105AC.c` | 1 | decomp |
+| `st08/near_actors.c` | 2 | decomp |
+| `st08/walkers_and_painter.c` | 6 | decomp |
+| `st08/awards_and_trials.c` | 6 | decomp |
+| `st08/puff_and_tile_fx.c` | 1 | decomp |
 | `st09/text_8010A13C.c` | 5 | farmhits |
 | `st09/text_80111650.c` | 2 | lane3 |
 | `st09/text_80115014.c` | 1 | farmhits |

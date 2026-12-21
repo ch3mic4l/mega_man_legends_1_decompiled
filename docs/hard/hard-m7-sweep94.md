@@ -17,7 +17,7 @@ chained position stores and an early `radius` local (an order nothing in the log
 ### func_80100BA4 (`src/ovl/st0d/text.c`, 432 B)
 Plain C: score 1660, 404 B against 432 B. cc1 drops the empty `case 1:` from the switch tree, the f0D if/else constant lands in `s2`, and the store order differs. No farm run.
 
-### func_80105F1C (`src/ovl/st08/text_80102498.c`, 420 B)
+### func_80105F1C (`src/ovl/st08/near_actors.c`, 420 B)
 Plain C: score 330, 416 B against 420 B, 7 differing lines: the registers of `&arg0->sub` and `&pos` are swapped, and the target has a `nop` delay slot at the `jal func_8001A050`.
 No farm run.
 
@@ -31,7 +31,7 @@ Plain C: score 590, 416 B against 412 B. Farm permuter: submitted, no result (fa
 ### func_8010DB28 (`src/ovl/st14/text_8010CB98.c`, 420 B)
 Plain C: score 205, 416 B against 420 B; the next state is in `a2` where the target keeps it in `v0`. Farm permuter: submitted, no result (farm saturated).
 
-### func_8010A54C (`src/ovl/st08/text_801077AC.c`, 420 B)
+### func_8010A54C (`src/ovl/st08/walkers_and_painter.c`, 420 B)
 Plain C: score 2295, 428 B against 420 B. The target uses `s0`-`s3` only; the form here needs `s4` and a sign-extended copy. The sibling `func_8011CFE8` (st06, same routine with the table
 `D_8012B23C`) was skipped for the same reason. Farm permuter: submitted, no result (farm saturated).
 

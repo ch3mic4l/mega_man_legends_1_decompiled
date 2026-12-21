@@ -138,8 +138,8 @@ not evidence of an object available in the Woods arena.
 | `src/ovl/st05/stage_objects.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
 | `src/ovl/st06/leashed_scene_actors.c` | `St06_queue_joint_4_near_entry` | `0x64000010` |
 | `src/ovl/st06/flyers_and_routes.c` | `func_8011D18C` | `0x08000000` |
-| `src/ovl/st08/text_80102498.c` | `func_80105B9C` | `0x0C800000` |
-| `src/ovl/st08/text_8010B248.c` | `func_8010BD3C` | `0x0C800000` |
+| `src/ovl/st08/near_actors.c` | `func_80105B9C` | `0x0C800000` |
+| `src/ovl/st08/awards_and_trials.c` | `func_8010BD3C` | `0x0C800000` |
 | `src/ovl/st09/text_80111650.c` | `func_80112B5C` | `0x08000000` |
 | `src/ovl/st09/text_80111650.c` | `func_80113D08` | `rec->f0D \| 0x08000000` |
 | `src/ovl/st09/text_80111650.c` | `func_80113F64` | `r->f0D \| 0x08000000` |

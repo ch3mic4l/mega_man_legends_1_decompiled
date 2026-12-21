@@ -15,16 +15,16 @@ guarded baseline or scratch MATCH does not imply an admissible promotion.
 
 | ID | Unit / original function | Ruling and exact condition | Result |
 |---|---|---|---|
-| 113 | st08/text_80102498 / func_801055A4 | WIDESTORE; real +70..77 byte layout H0 required before pair/quad macros | Skipped: current StgRec still has s32 f70 and pad75[3]. Original retained. |
-| 115 | st08/text_80102498 / Stg_init_inward_slide | WIDESTORE; H0 plus honest multi-field StgInward348 | Skipped: H0 not landed; original retained. |
+| 113 | st08/near_actors / func_801055A4 | WIDESTORE; real +70..77 byte layout H0 required before pair/quad macros | Skipped: current StgRec still has s32 f70 and pad75[3]. Original retained. |
+| 115 | st08/near_actors / Stg_init_inward_slide | WIDESTORE; H0 plus honest multi-field StgInward348 | Skipped: H0 not landed; original retained. |
 | 29 | st03/text_801048E0 / func_8010641C | D7 R2: real member's own StgSub type, initialized once at declaration; one flags RMW after one call; saved s1 addiu at 8010643C precedes jal at 801064B0 | Promoted, 236 B linked MATCH; named Stg_turn_relative_to_player. Direct coordinate arguments replace vector copies. |
 | 43 | st04/text_801094D8 / func_8010967C | Computed pair over real aligned adjacent same-base child f44/f46, PS1_A(parent); actual pos.z/w identity start. Carry Q1: allocator result may alias parent, asm f00 read precedes independent child f03 store | Promoted, 216 B linked MATCH. Direct read-first assignments retained; shared fixtures keep st08/st10/st19. |
 | 46 | st05/hoppers_and_offset_actors / func_8010B438 | READPAIR Q31 over real sub.f2/cnt, but brief R2 permits one intervening call | Skipped: actual pointer spans turn, move, hit and ground calls (four). Existing guarded MATCH is insufficient. Original FUNCTIONAL retained. |
 | 86 | st06/near_actors / func_80108F6C | Same READPAIR/R2 boundary as ID46 | Skipped: four intervening calls; original FUNCTIONAL retained (baseline 3 differing lines, score 15). |
 | 50 | st05/talk_npcs / func_80111CEC | Named pair/quad macros: real adjacent aligned same-base fields; child +0C..0F are separately used real bytes; preserve honest St05Rec328 and St05P8 extents | Promoted, 660 B linked MATCH. +15C uses the approved scale/colour macro; actual eight-byte copies retained. Each child quad snapshots its base separately, preserving the link reload between stores and avoiding repeated PC base evaluation. |
 | 32 | st03/text_8010B444 / func_8010B6D0 | WIDESTORE; +74 word requires H0 real bytes | Skipped: H0 not landed; original retained. |
-| 116 | st08/text_80102498 / func_8010683C | Named real sub.flags/f2/cnt triple and sub.f4/f6, f350/f352, f354.x/y pairs; same base, aligned and adjacent; no MATRIX padding or +364 whole copy | Promoted, 212 B linked MATCH. Other stores/calls and signed ground-height narrowing retained. |
-| 118 | st08/text_801077AC / Stg_init_animated_object | WIDESTORE; +70/+74 word uses need H0 | Skipped: H0 not landed; original retained. |
+| 116 | st08/near_actors / func_8010683C | Named real sub.flags/f2/cnt triple and sub.f4/f6, f350/f352, f354.x/y pairs; same base, aligned and adjacent; no MATRIX padding or +364 whole copy | Promoted, 212 B linked MATCH. Other stores/calls and signed ground-height narrowing retained. |
+| 118 | st08/walkers_and_painter / Stg_init_animated_object | WIDESTORE; +70/+74 word uses need H0 | Skipped: H0 not landed; original retained. |
 | 90 | st06/talk_npc_13 / func_80113DE4 | MERGEFRAME: merge contiguous units only without boundary alignment padding, then one whole same-file sibling gap at sp+16..31 | Miss: original text boundary contiguous, but configured merged compilation inserts four rodata alignment bytes. Original FUNCTIONAL retained. |
 | 91 | st06/text_80113EA0 / func_801141EC | Same measured MERGEFRAME prerequisite as ID90 | Same merge miss; original source/config/fixture retained. |
 

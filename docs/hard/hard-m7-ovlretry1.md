@@ -403,9 +403,9 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st06/leashed_scene_actors.c` | 0 | 2 | 0 | 3 | 3 | 1 | 0 | 0 | 1 |
 | `src/ovl/st06/flyers_and_routes.c` | 0 | 0 | 0 | 0 | 2 | 1 | 0 | 0 | 0 |
 | `src/ovl/st07/attract_demo.c` | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 2 |
-| `src/ovl/st08/text_80102498.c` | 4 | 4 | 0 | 2 | 11 | 2 | 0 | 0 | 0 |
-| `src/ovl/st08/text_801077AC.c` | 0 | 1 | 0 | 1 | 3 | 0 | 0 | 0 | 0 |
-| `src/ovl/st08/text_8010B248.c` | 4 | 5 | 0 | 10 | 17 | 3 | 0 | 0 | 0 |
+| `src/ovl/st08/near_actors.c` | 4 | 4 | 0 | 2 | 11 | 2 | 0 | 0 | 0 |
+| `src/ovl/st08/walkers_and_painter.c` | 0 | 1 | 0 | 1 | 3 | 0 | 0 | 0 | 0 |
+| `src/ovl/st08/awards_and_trials.c` | 4 | 5 | 0 | 10 | 17 | 3 | 0 | 0 | 0 |
 | `src/ovl/st09/text.c` | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 |
 | `src/ovl/st09/text_80103E80.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | `src/ovl/st09/text_801059D4.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -653,9 +653,9 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st06/leashed_scene_actors.c`: 119:12 st, 211:16 st, 211:33 c-s, 214:20 c-s, 441:24 m-u, 442:32 c-s, 443:28 st, 478:54 A-st:STG_SET_BYTE_QUAD, 751:35 r-s, 763:35 r-s
 - `src/ovl/st06/flyers_and_routes.c`: 1284:15 st, 2821:8 st, 2860:8 m-u
 - `src/ovl/st07/attract_demo.c`: 1353:16 c-s, 2505:30 A-st:STG_SET_BYTE_PAIR, 2546:17 m-u, 2570:34 A-st:STG_SET_BYTE_PAIR
-- `src/ovl/st08/text_80102498.c`: 165:25 st, 180:25 st, 190:25 st, 217:25 st, 225:25 st, 234:25 st, 241:25 st, 252:25 st, 276:25 st, 522:29 r-u, 585:28 r-u, 800:16 r-u, 1004:18 r-u, 1875:24 st, 1880:20 m-u, 1881:60 r-s, 1882:71 r-s, 1885:28 c-s, 1894:24 st, 1899:20 m-u, 1900:60 r-s, 1901:71 r-s, 1904:28 c-s
-- `src/ovl/st08/text_801077AC.c`: 349:16 st, 747:17 c-s, 752:8 st, 837:36 r-s, 854:10 st
-- `src/ovl/st08/text_8010B248.c`: 874:16 st, 934:21 c-s, 938:21 st, 948:17 st, 953:17 st, 971:17 st, 981:17 st, 991:17 st, 1436:16 st, 1447:16 st, 1452:24 c-s, 1454:16 st, 1457:16 st, 1457:33 r-s, 1461:24 c-s, 1462:16 st, 1462:33 r-s, 1558:16 st, 1563:20 c-s, 1565:16 st, 1568:16 m-u, 1572:20 c-s, 1573:16 m-u, 1643:16 st, 1652:16 st, 1657:20 c-s, 1658:16 m-u, 1926:60 r-s, 1929:53 r-u, 1933:35 c-s, 1934:44 r-u, 2000:28 r-s, 2142:28 c-s, 2256:65 r-s, 2259:53 r-u, 2263:35 c-s, 2264:44 r-u, 2309:24 c-s, 2884:20 st
+- `src/ovl/st08/near_actors.c`: 165:25 st, 180:25 st, 190:25 st, 217:25 st, 225:25 st, 234:25 st, 241:25 st, 252:25 st, 276:25 st, 522:29 r-u, 585:28 r-u, 800:16 r-u, 1004:18 r-u, 1875:24 st, 1880:20 m-u, 1881:60 r-s, 1882:71 r-s, 1885:28 c-s, 1894:24 st, 1899:20 m-u, 1900:60 r-s, 1901:71 r-s, 1904:28 c-s
+- `src/ovl/st08/walkers_and_painter.c`: 349:16 st, 747:17 c-s, 752:8 st, 837:36 r-s, 854:10 st
+- `src/ovl/st08/awards_and_trials.c`: 874:16 st, 934:21 c-s, 938:21 st, 948:17 st, 953:17 st, 971:17 st, 981:17 st, 991:17 st, 1436:16 st, 1447:16 st, 1452:24 c-s, 1454:16 st, 1457:16 st, 1457:33 r-s, 1461:24 c-s, 1462:16 st, 1462:33 r-s, 1558:16 st, 1563:20 c-s, 1565:16 st, 1568:16 m-u, 1572:20 c-s, 1573:16 m-u, 1643:16 st, 1652:16 st, 1657:20 c-s, 1658:16 m-u, 1926:60 r-s, 1929:53 r-u, 1933:35 c-s, 1934:44 r-u, 2000:28 r-s, 2142:28 c-s, 2256:65 r-s, 2259:53 r-u, 2263:35 c-s, 2264:44 r-u, 2309:24 c-s, 2884:20 st
 - `src/ovl/st09/text.c`: 1894:29 r-u, 2056:22 st, 2058:22 st, 2064:22 st, 2066:22 st
 - `src/ovl/st09/text_80103E80.c`: 615:18 st
 - `src/ovl/st09/text_801059D4.c`: 841:16 st

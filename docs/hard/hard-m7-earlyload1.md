@@ -32,7 +32,7 @@ device.
 | main | `func_80019DE0` | `game_80017618.c` | unchanged | parked constants 0x7F / 0xF (mainthird1) |
 | main | `Moji_cmd_DD_list_choice` | | already MATCHING (swfix21) | |
 
-Busy files, not tried: st08 `Stg_react_with_periodic_effect` (`text_8010B248.c`), st0b `func_8010B6D8` / `func_8010D118`
+Busy files, not tried: st08 `Stg_react_with_periodic_effect` (`awards_and_trials.c`), st0b `func_8010B6D8` / `func_8010D118`
 (`text_8010A110.c`), st10 `func_80108AC8` (`text_8010558C.c`), st13 `Stg_ground_obj_init` (`text_80104F90.c`), st1a
 `func_8011BA74`, st0a `func_801091F0`. The farmhits23 D7 pointer rows stay devices (address arithmetic).
 

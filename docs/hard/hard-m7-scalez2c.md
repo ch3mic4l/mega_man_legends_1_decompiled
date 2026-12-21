@@ -67,16 +67,16 @@ a word store inside an 8-byte sub-record.
 | st03 | `func_8010BA38` | `st03/text_8010B444.c:460` | FUNCTIONAL: other device stores (f350/f352); honest two-field form misses by 4 lines (216 vs 212 B) |
 | st03 | `func_80105360` | `st03/text_801048E0.c:488` | FUNCTIONAL: other device stores (f64/f66, f350/f352, f35C/f35E, f360/f362, f37C/f37E, state/f0B); honest two-field form misses by 24 lines (844 vs 820 B) |
 | st03 | `Stg_near_actor_init` | `st03/text_801048E0.c:1969` | FUNCTIONAL: direct-field form misses by 37 lines (428 vs 448 B); the StgSub348 view is a fake overlapping view |
-| st08 | `func_80107AE4` | `st08/text_801077AC.c:377` | MATCHING |
-| st08 | `func_80107C70` | `st08/text_801077AC.c:444` | FUNCTIONAL: other device stores (inside sub(8)); honest two-field form misses by 18 lines |
-| st08 | `Stg_init_animated_object` | `st08/text_801077AC.c:611` | FUNCTIONAL: other device stores (f64/f66, f58/f5A, f60/f62, f44/f46, f48/f4A, f74/pad75, inside f354(8)); honest two-field form misses by 18 lines (344 vs 320 B) |
-| st08 | `Stg_near_actor_init` | `st08/text_80102498.c:423` | FUNCTIONAL: direct-field form misses by 37 lines (428 vs 448 B); the StgSub348 view is a fake overlapping view |
-| st08 | `func_801055A4` | `st08/text_80102498.c:1759` | FUNCTIONAL: other device stores (f64/f66, f54/f56, f58/f5A, f44/f46, f48/f4A, f74/pad75, inside sub(8)); honest two-field form misses by 18 lines (404 vs 372 B) |
-| st08 | `func_801055A4` | `st08/text_80102498.c:1764` | FUNCTIONAL: other device stores (f64/f66, f54/f56, f58/f5A, f44/f46, f48/f4A, f74/pad75, inside sub(8)); honest two-field form misses by 18 lines (404 vs 372 B) |
-| st08 | `func_80105C2C` | `st08/text_80102498.c:1946` | FUNCTIONAL: other device stores (f54/f56, f64/f66, f58/f5A, f44/f46, f48/f4A, f74/pad75, f350/f352); honest two-field form misses by 14 lines (320 vs 296 B) |
-| st08 | `Stg_init_inward_slide` | `st08/text_80102498.c:2144` | FUNCTIONAL: other device stores (f64/f66, f54/f56, f58/f5A, f44/f46, f48/f4A, f74/pad75); honest two-field form misses by 13 lines (492 vs 468 B) |
-| st08 | `func_8010683C` | `st08/text_80102498.c:2301` | FUNCTIONAL: other device stores (f350/f352); honest two-field form misses by 4 lines (216 vs 212 B) |
-| st08 | `func_80107620` | `st08/text_80102498.c:2789` | MATCHING |
+| st08 | `func_80107AE4` | `st08/walkers_and_painter.c:377` | MATCHING |
+| st08 | `func_80107C70` | `st08/walkers_and_painter.c:444` | FUNCTIONAL: other device stores (inside sub(8)); honest two-field form misses by 18 lines |
+| st08 | `Stg_init_animated_object` | `st08/walkers_and_painter.c:611` | FUNCTIONAL: other device stores (f64/f66, f58/f5A, f60/f62, f44/f46, f48/f4A, f74/pad75, inside f354(8)); honest two-field form misses by 18 lines (344 vs 320 B) |
+| st08 | `Stg_near_actor_init` | `st08/near_actors.c:423` | FUNCTIONAL: direct-field form misses by 37 lines (428 vs 448 B); the StgSub348 view is a fake overlapping view |
+| st08 | `func_801055A4` | `st08/near_actors.c:1759` | FUNCTIONAL: other device stores (f64/f66, f54/f56, f58/f5A, f44/f46, f48/f4A, f74/pad75, inside sub(8)); honest two-field form misses by 18 lines (404 vs 372 B) |
+| st08 | `func_801055A4` | `st08/near_actors.c:1764` | FUNCTIONAL: other device stores (f64/f66, f54/f56, f58/f5A, f44/f46, f48/f4A, f74/pad75, inside sub(8)); honest two-field form misses by 18 lines (404 vs 372 B) |
+| st08 | `func_80105C2C` | `st08/near_actors.c:1946` | FUNCTIONAL: other device stores (f54/f56, f64/f66, f58/f5A, f44/f46, f48/f4A, f74/pad75, f350/f352); honest two-field form misses by 14 lines (320 vs 296 B) |
+| st08 | `Stg_init_inward_slide` | `st08/near_actors.c:2144` | FUNCTIONAL: other device stores (f64/f66, f54/f56, f58/f5A, f44/f46, f48/f4A, f74/pad75); honest two-field form misses by 13 lines (492 vs 468 B) |
+| st08 | `func_8010683C` | `st08/near_actors.c:2301` | FUNCTIONAL: other device stores (f350/f352); honest two-field form misses by 4 lines (216 vs 212 B) |
+| st08 | `func_80107620` | `st08/near_actors.c:2789` | MATCHING |
 | st0d | `func_80102168` | `st0d/text.c:1255` | MATCHING |
 | st0d | `func_80102B14` | `st0d/text.c:1610` | FUNCTIONAL: StgEnt18 view indexes past f180, plus cast stores on the untyped `init` |
 | st0d | `func_80103474` | `st0d/text.c:1962` | MATCHING |

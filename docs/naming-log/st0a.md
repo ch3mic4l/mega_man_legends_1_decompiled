@@ -61,7 +61,7 @@ siblings; three locals renamed (the box test is `|pos - home| < size / 2`, so f1
 
 | Function | Unit | Comment | Locals/parameters renamed | Names given |
 | --- | --- | --- | --- | --- |
-| F552 ×6 (above) | st03 `text_801048E0`, st04 `text`, st05 `near_actors`, st06 `near_actors`, st08 `text_80102498`, st12 `text_801018E8` | kept (3 lines: names st0a `func_80105D54`); `StgSubBox` comment: width / depth | `wait` → `pause_row`, `hx` → `box_w`, `hz` → `box_d` | none |
+| F552 ×6 (above) | st03 `text_801048E0`, st04 `text`, st05 `near_actors`, st06 `near_actors`, st08 `near_actors`, st12 `text_801018E8` | kept (3 lines: names st0a `func_80105D54`); `StgSubBox` comment: width / depth | `wait` → `pause_row`, `hx` → `box_w`, `hz` → `box_d` | none |
 | `func_8010BECC` | st0a `text_80108794` | kept (4 lines) | none (`blk`, `slot`, `i`, `shade`, `base_shade`, `bright`) | none |
 
 ## m7-rul111a r1

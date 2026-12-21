@@ -469,7 +469,7 @@ since m7-copies1 (03deb3d60), the 208 B copy with order `1,2,4,3,5,7,9,6,8`. Sti
 
 - Card_load_slots (`src/main/game_80064060.c`): `s16 j`
 - Save_image_build (`src/main/game_80064060.c`): `s8 i`
-- Stg_tile_anim_step (`src/ovl/st08/text_801105AC.c`): `s16 i`
+- Stg_tile_anim_step (`src/ovl/st08/puff_and_tile_fx.c`): `s16 i`
 - func_8001DF10 (`src/main/game_8001DDE4.c`): `s16 i`
 - func_800207F8 (`src/main/game_800203A8.c`): `s16 n`
 - func_800207F8 (`src/main/game_800203A8.c`): `s16 save`
@@ -544,10 +544,10 @@ since m7-copies1 (03deb3d60), the 208 B copy with order `1,2,4,3,5,7,9,6,8`. Sti
 - func_8010B838 (`src/ovl/st0c/text_80109B1C.c`): `u8 idx`
 - func_8010C30C (`src/ovl/st17/text_80109334.c`): `s8 i`
 - func_8010DC1C (`src/ovl/st10/text_8010C1E8.c`): `u8 idx`
-- func_8010F274 (`src/ovl/st08/text_8010B248.c`): `s16 i`
-- func_8010FCD0 (`src/ovl/st08/text_8010B248.c`): `s16 i`
+- func_8010F274 (`src/ovl/st08/awards_and_trials.c`): `s16 i`
+- func_8010FCD0 (`src/ovl/st08/awards_and_trials.c`): `s16 i`
 - func_80111650 (`src/ovl/st09/text_80111650.c`): `s16 i`
-- func_80111B08 (`src/ovl/st08/text_801105AC.c`): `s16 i`
+- func_80111B08 (`src/ovl/st08/puff_and_tile_fx.c`): `s16 i`
 - func_80112DCC (`src/ovl/st14/text_8010CB98.c`): `s8 i`
 - func_8011341C (`src/ovl/st13/text_80111B50.c`): `s16 i`
 - func_80114748 (`src/ovl/st13/text_8011417C.c`): `s16 n`

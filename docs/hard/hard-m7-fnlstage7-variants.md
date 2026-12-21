@@ -1062,13 +1062,13 @@ Parent: pair-owner. Stg_enemy_hit_step 5/25, 384/384 B.
      return ret;
 ~~~
 
-## st08/text_801077AC / Stg_route_check_entry / cell-origin
+## st08/walkers_and_painter / Stg_route_check_entry / cell-origin
 
 Parent: BASE. Stg_route_check_entry 16/275, 456/456 B.
 
 ~~~diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1610,5 +1610,5 @@
          if (sub->dir & 1) {
              step = ((turn_bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2;
@@ -1078,13 +1078,13 @@ Parent: BASE. Stg_route_check_entry 16/275, 456/456 B.
              sub->f16 += (((turn_bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
 ~~~
 
-## st08/text_801077AC / Stg_route_check_entry / stored-edge
+## st08/walkers_and_painter / Stg_route_check_entry / stored-edge
 
 Parent: BASE. Stg_route_check_entry 18/760, 460/456 B.
 
 ~~~diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1610,5 +1610,5 @@
          if (sub->dir & 1) {
              step = ((turn_bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2;
@@ -1422,13 +1422,13 @@ Parent: early-live-return. Stg_launch_from_third_point 12/605, 256/260 B.
  }
 ~~~
 
-## st08/text_80102498 / Stg_update_bouncing_actor / declared-hit-mask
+## st08/near_actors / Stg_update_bouncing_actor / declared-hit-mask
 
 Parent: BASE. Stg_update_bouncing_actor 7/330, 416/420 B.
 
 ~~~diff
---- src/ovl/st08/text_80102498.c
-+++ src/ovl/st08/text_80102498.c
+--- src/ovl/st08/near_actors.c
++++ src/ovl/st08/near_actors.c
 @@ -2081,4 +2081,5 @@
  void Stg_update_bouncing_actor(StgRec *rec) {
      StgMove *motion = (StgMove *)rec;
@@ -1453,13 +1453,13 @@ Parent: BASE. Stg_update_bouncing_actor 7/330, 416/420 B.
      rec->f58 = rec->f58 + 0x400;
 ~~~
 
-## st08/text_80102498 / Stg_update_bouncing_actor / embedded-hit-record
+## st08/near_actors / Stg_update_bouncing_actor / embedded-hit-record
 
 Parent: declared-hit-mask. Stg_update_bouncing_actor 7/330, 416/420 B.
 
 ~~~diff
---- src/ovl/st08/text_80102498.c
-+++ src/ovl/st08/text_80102498.c
+--- src/ovl/st08/near_actors.c
++++ src/ovl/st08/near_actors.c
 @@ -2081,5 +2081,7 @@
  void Stg_update_bouncing_actor(StgRec *rec) {
      StgMove *motion = (StgMove *)rec;
@@ -2355,13 +2355,13 @@ Parent: ordered-z-load. Stg_lake_trigger_row_reached 10/165, 320/316 B.
      if (row->direction == 3) goto below;
 ~~~
 
-## st08/text_801077AC / Stg_track_place_record / motion-position
+## st08/walkers_and_painter / Stg_track_place_record / motion-position
 
 Parent: BASE. Stg_track_place_record 32/1264, 400/396 B.
 
 ~~~diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1633,4 +1633,5 @@
   * FUNCTIONAL; equivalence test: src/pc/functest/st05_Stg_track_place_record.c. The st05 copy's C, ported unchanged (same asm). */
  void Stg_track_place_record(StgRec *rec) {
@@ -2403,13 +2403,13 @@ Parent: BASE. Stg_track_place_record 32/1264, 400/396 B.
  }
 ~~~
 
-## st08/text_801077AC / Stg_track_place_record / word-array-position
+## st08/walkers_and_painter / Stg_track_place_record / word-array-position
 
 Parent: motion-position. Stg_track_place_record 32/1264, 400/396 B.
 
 ~~~diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1644,18 +1644,18 @@
      cosv = rcos(rec->fDE) * 8192;
      sinv = rsin(rec->fDE) * 8192;
@@ -2441,13 +2441,13 @@ Parent: motion-position. Stg_track_place_record 32/1264, 400/396 B.
      func_80030150(motion->fix.values, motion->pos.values);
 ~~~
 
-## st08/text_801077AC / Stg_track_place_record / cell-direction
+## st08/walkers_and_painter / Stg_track_place_record / cell-direction
 
 Parent: word-array-position. Stg_track_place_record 32/1264, 400/396 B.
 
 ~~~diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1644,18 +1644,18 @@
      cosv = rcos(rec->fDE) * 8192;
      sinv = rsin(rec->fDE) * 8192;
@@ -5337,13 +5337,13 @@ Parent: middle-cue-first-local. St0b_step_cued_jitter 26/1905, 172/200 B.
          D_800BC7D4 = 0;
 ~~~
 
-## st08/text_801077AC / Stg_route_check_entry / axis-before-coordinates
+## st08/walkers_and_painter / Stg_route_check_entry / axis-before-coordinates
 
 Parent: BASE. Stg_route_check_entry 41/1150, 444/456 B.
 
 ~~~diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1606,18 +1606,19 @@
              sub->f12 = 0x200 - cell_offset_sum;
          }
@@ -5371,13 +5371,13 @@ Parent: BASE. Stg_route_check_entry 41/1150, 444/456 B.
          at_corner = 1;
 ~~~
 
-## st08/text_801077AC / Stg_route_check_entry / combined-edge-parity
+## st08/walkers_and_painter / Stg_route_check_entry / combined-edge-parity
 
 Parent: BASE. Stg_route_check_entry 55/3065, 440/456 B.
 
 ~~~diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1608,9 +1608,9 @@
          sub->f16 = cell_x - 0x40;
          sub->f18 = cell_z - 0x40;
@@ -5393,13 +5393,13 @@ Parent: BASE. Stg_route_check_entry 55/3065, 440/456 B.
          sub->f16 = (u32)(s32)sub->f16 << 9;
 ~~~
 
-## st08/text_801077AC / Stg_route_check_entry / axis-and-parity
+## st08/walkers_and_painter / Stg_route_check_entry / axis-and-parity
 
 Parent: combined-edge-parity. Stg_route_check_entry 63/3565, 428/456 B.
 
 ~~~diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1606,8 +1606,9 @@
              sub->f12 = 0x200 - cell_offset_sum;
          }
@@ -6297,13 +6297,13 @@ Parent: actor-after-snapshots. Stg_jump_toward_player_step 3/210, 836/836 B.
          mypos = (StgFx *)((u8 *)rec + 0x14); /* PS1-layout: pos and the words after it */
 ~~~
 
-## st08/text_80102498 / Stg_update_bouncing_actor / hit-before-bound
+## st08/near_actors / Stg_update_bouncing_actor / hit-before-bound
 
 Parent: embedded-hit-record. Stg_update_bouncing_actor 24/1495, 408/420 B.
 
 ~~~diff
---- src/ovl/st08/text_80102498.c
-+++ src/ovl/st08/text_80102498.c
+--- src/ovl/st08/near_actors.c
++++ src/ovl/st08/near_actors.c
 @@ -2081,10 +2081,10 @@
  void Stg_update_bouncing_actor(StgRec *rec) {
      StgMove *motion = (StgMove *)rec;
@@ -6330,13 +6330,13 @@ Parent: embedded-hit-record. Stg_update_bouncing_actor 24/1495, 408/420 B.
              rec->f44 = -0x50;
 ~~~
 
-## st08/text_80102498 / Stg_update_bouncing_actor / inside-bound-first
+## st08/near_actors / Stg_update_bouncing_actor / inside-bound-first
 
 Parent: hit-before-bound. Stg_update_bouncing_actor 13/895, 416/420 B.
 
 ~~~diff
---- src/ovl/st08/text_80102498.c
-+++ src/ovl/st08/text_80102498.c
+--- src/ovl/st08/near_actors.c
++++ src/ovl/st08/near_actors.c
 @@ -2082,5 +2082,4 @@
      StgMove *motion = (StgMove *)rec;
      StgSubHit *hit;
@@ -6364,13 +6364,13 @@ Parent: hit-before-bound. Stg_update_bouncing_actor 13/895, 416/420 B.
      rec->f58 = rec->f58 + 0x400;
 ~~~
 
-## st08/text_80102498 / Stg_update_bouncing_actor / inside-bound-captured-hit
+## st08/near_actors / Stg_update_bouncing_actor / inside-bound-captured-hit
 
 Parent: inside-bound-first. Stg_update_bouncing_actor 26/2185, 408/420 B.
 
 ~~~diff
---- src/ovl/st08/text_80102498.c
-+++ src/ovl/st08/text_80102498.c
+--- src/ovl/st08/near_actors.c
++++ src/ovl/st08/near_actors.c
 @@ -2082,4 +2082,5 @@
      StgMove *motion = (StgMove *)rec;
      StgSubHit *hit;
@@ -6951,13 +6951,13 @@ Parent: BASE. St09_init_ground_offset_actor 15/675, 356/356 B.
      hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
 ~~~
 
-## st08/text_801077AC / Stg_track_place_record / center-pair-before-stores
+## st08/walkers_and_painter / Stg_track_place_record / center-pair-before-stores
 
 Parent: BASE. Stg_track_place_record 23/910, 388/396 B.
 
 ~~~diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1636,4 +1636,6 @@
      u32 cosv; /* unsigned steps preserve the MIPS low-word coordinate updates */
      u32 sinv;
@@ -6978,13 +6978,13 @@ Parent: BASE. Stg_track_place_record 23/910, 388/396 B.
          rec->f24 -= sinv;
 ~~~
 
-## st08/text_801077AC / Stg_track_place_record / direction-between-centers
+## st08/walkers_and_painter / Stg_track_place_record / direction-between-centers
 
 Parent: BASE. Stg_track_place_record 20/665, 392/396 B.
 
 ~~~diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1636,4 +1636,5 @@
      u32 cosv; /* unsigned steps preserve the MIPS low-word coordinate updates */
      u32 sinv;
@@ -7010,13 +7010,13 @@ Parent: BASE. Stg_track_place_record 20/665, 392/396 B.
          rec->f1C -= sign * cosv;
 ~~~
 
-## st08/text_801077AC / Stg_track_place_record / switch-after-centers
+## st08/walkers_and_painter / Stg_track_place_record / switch-after-centers
 
 Parent: BASE. Stg_track_place_record 38/2095, 412/396 B.
 
 ~~~diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1645,14 +1645,18 @@
      rec->f1C = sub->f16 * 65536; /* PS1-layout */
      rec->f24 = sub->f18 * 65536; /* PS1-layout */
@@ -7042,13 +7042,13 @@ Parent: BASE. Stg_track_place_record 38/2095, 412/396 B.
          rec->f24 += sign * cosv;
 ~~~
 
-## st08/text_801077AC / Stg_track_place_record / pair-and-mid-direction
+## st08/walkers_and_painter / Stg_track_place_record / pair-and-mid-direction
 
 Parent: BASE. Stg_track_place_record 20/665, 392/396 B.
 
 ~~~diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1636,4 +1636,7 @@
      u32 cosv; /* unsigned steps preserve the MIPS low-word coordinate updates */
      u32 sinv;
@@ -7081,13 +7081,13 @@ Parent: BASE. Stg_track_place_record 20/665, 392/396 B.
          rec->f1C -= sign * cosv;
 ~~~
 
-## st08/text_801077AC / Stg_route_check_entry / branch-origins
+## st08/walkers_and_painter / Stg_route_check_entry / branch-origins
 
 Parent: BASE. Stg_route_check_entry 49/850, 456/456 B.
 
 ~~~diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1582,4 +1582,5 @@
      s32 cell_offset_sum;
      s32 at_corner;
@@ -7110,13 +7110,13 @@ Parent: BASE. Stg_route_check_entry 49/850, 456/456 B.
          sub->f16 = (u32)(s32)sub->f16 << 9;
 ~~~
 
-## st08/text_801077AC / Stg_route_check_entry / branch-origins-wide
+## st08/walkers_and_painter / Stg_route_check_entry / branch-origins-wide
 
 Parent: branch-origins. Stg_route_check_entry 37/1555, 448/456 B.
 
 ~~~diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1578,6 +1578,6 @@
      u8 direction;
      u8 turn_bit;
@@ -7128,13 +7128,13 @@ Parent: branch-origins. Stg_route_check_entry 37/1555, 448/456 B.
      s32 at_corner;
 ~~~
 
-## st08/text_801077AC / Stg_route_check_entry / branch-origins-reverse
+## st08/walkers_and_painter / Stg_route_check_entry / branch-origins-reverse
 
 Parent: BASE. Stg_route_check_entry 51/1115, 456/456 B.
 
 ~~~diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1582,4 +1582,5 @@
      s32 cell_offset_sum;
      s32 at_corner;
@@ -11389,13 +11389,13 @@ Parent: player-then-actor. Stg_jump_toward_player_step 35/196, 836/836 B.
          rec->f54 = 0;
 ~~~
 
-## st08/text_80102498 / Stg_update_bouncing_actor / move-position-member
+## st08/near_actors / Stg_update_bouncing_actor / move-position-member
 
 Parent: embedded-hit-record. Stg_update_bouncing_actor 7/330, 416/420 B.
 
 ~~~diff
---- src/ovl/st08/text_80102498.c
-+++ src/ovl/st08/text_80102498.c
+--- src/ovl/st08/near_actors.c
++++ src/ovl/st08/near_actors.c
 @@ -2087,12 +2087,12 @@
      motion->fix2 = motion->fix;
      motion->rot2 = motion->rot;
@@ -11419,13 +11419,13 @@ Parent: embedded-hit-record. Stg_update_bouncing_actor 7/330, 416/420 B.
              rec->f44 = -0x50;
 ~~~
 
-## st08/text_80102498 / Stg_update_bouncing_actor / position-pointer-motion
+## st08/near_actors / Stg_update_bouncing_actor / position-pointer-motion
 
 Parent: embedded-hit-record. Stg_update_bouncing_actor 7/330, 416/420 B.
 
 ~~~diff
---- src/ovl/st08/text_80102498.c
-+++ src/ovl/st08/text_80102498.c
+--- src/ovl/st08/near_actors.c
++++ src/ovl/st08/near_actors.c
 @@ -2084,15 +2084,16 @@
      struct BounceHitRecord *owner = (struct BounceHitRecord *)rec;
      StgSubHit *hit = &owner->hit; /* PS1-layout */
@@ -11453,13 +11453,13 @@ Parent: embedded-hit-record. Stg_update_bouncing_actor 7/330, 416/420 B.
              rec->f44 = -0x50;
 ~~~
 
-## st08/text_80102498 / Stg_update_bouncing_actor / position-pointer-step
+## st08/near_actors / Stg_update_bouncing_actor / position-pointer-step
 
 Parent: position-pointer-motion. Stg_update_bouncing_actor 7/330, 416/420 B.
 
 ~~~diff
---- src/ovl/st08/text_80102498.c
-+++ src/ovl/st08/text_80102498.c
+--- src/ovl/st08/near_actors.c
++++ src/ovl/st08/near_actors.c
 @@ -2091,8 +2091,8 @@
      position->y = position->y + rec->f46;
      position->z = position->z + rec->f48;
@@ -11475,13 +11475,13 @@ Parent: position-pointer-motion. Stg_update_bouncing_actor 7/330, 416/420 B.
          if (rec->f44 < 0) {
 ~~~
 
-## st08/text_80102498 / Stg_update_bouncing_actor / hit-owner-after-snapshot
+## st08/near_actors / Stg_update_bouncing_actor / hit-owner-after-snapshot
 
 Parent: embedded-hit-record. Stg_update_bouncing_actor 7/330, 416/420 B.
 
 ~~~diff
---- src/ovl/st08/text_80102498.c
-+++ src/ovl/st08/text_80102498.c
+--- src/ovl/st08/near_actors.c
++++ src/ovl/st08/near_actors.c
 @@ -2083,8 +2083,9 @@
      struct BounceHitRecord { u8 prefix[0x348]; StgSubHit hit; };
      struct BounceHitRecord *owner = (struct BounceHitRecord *)rec;
@@ -11504,13 +11504,13 @@ Parent: embedded-hit-record. Stg_update_bouncing_actor 7/330, 416/420 B.
              rec->f44 = -0x50;
 ~~~
 
-## st08/text_80102498 / Stg_update_bouncing_actor / inline-bounce-contact
+## st08/near_actors / Stg_update_bouncing_actor / inline-bounce-contact
 
 Parent: embedded-hit-record. Stg_update_bouncing_actor 7/330, 416/420 B.
 
 ~~~diff
---- src/ovl/st08/text_80102498.c
-+++ src/ovl/st08/text_80102498.c
+--- src/ovl/st08/near_actors.c
++++ src/ovl/st08/near_actors.c
 @@ -2079,4 +2079,20 @@
   * tail address would restore the omitted instruction but is a D7 device.
   * The independent fixture covers engine-call effects and signed boundaries. */
@@ -11553,13 +11553,13 @@ Parent: embedded-hit-record. Stg_update_bouncing_actor 7/330, 416/420 B.
      Actor_anim_step_pose(rec);
 ~~~
 
-## st08/text_80102498 / Stg_update_bouncing_actor / choose-sound-at-contact
+## st08/near_actors / Stg_update_bouncing_actor / choose-sound-at-contact
 
 Parent: embedded-hit-record. Stg_update_bouncing_actor 7/330, 416/420 B.
 
 ~~~diff
---- src/ovl/st08/text_80102498.c
-+++ src/ovl/st08/text_80102498.c
+--- src/ovl/st08/near_actors.c
++++ src/ovl/st08/near_actors.c
 @@ -2093,6 +2093,8 @@
      motion->fix.y = (u32)(s32)rec->pos.y << 16;
      motion->fix.z = (u32)(s32)rec->pos.z << 16;
@@ -11573,13 +11573,13 @@ Parent: embedded-hit-record. Stg_update_bouncing_actor 7/330, 416/420 B.
              rec->f44 = -0x50;
 ~~~
 
-## st08/text_80102498 / Stg_update_bouncing_actor / choose-contact-path
+## st08/near_actors / Stg_update_bouncing_actor / choose-contact-path
 
 Parent: choose-sound-at-contact. Stg_update_bouncing_actor 22/1590, 412/420 B.
 
 ~~~diff
---- src/ovl/st08/text_80102498.c
-+++ src/ovl/st08/text_80102498.c
+--- src/ovl/st08/near_actors.c
++++ src/ovl/st08/near_actors.c
 @@ -2093,7 +2093,10 @@
      motion->fix.y = (u32)(s32)rec->pos.y << 16;
      motion->fix.z = (u32)(s32)rec->pos.z << 16;
@@ -11601,13 +11601,13 @@ Parent: choose-sound-at-contact. Stg_update_bouncing_actor 22/1590, 412/420 B.
      rec->f58 = rec->f58 + 0x400;
 ~~~
 
-## st08/text_80102498 / Stg_update_bouncing_actor / split-contact-sounds
+## st08/near_actors / Stg_update_bouncing_actor / split-contact-sounds
 
 Parent: choose-sound-at-contact. Stg_update_bouncing_actor 0/0, 420/420 B.
 
 ~~~diff
---- src/ovl/st08/text_80102498.c
-+++ src/ovl/st08/text_80102498.c
+--- src/ovl/st08/near_actors.c
++++ src/ovl/st08/near_actors.c
 @@ -2094,7 +2094,6 @@
      motion->fix.z = (u32)(s32)rec->pos.z << 16;
      if (rec->pos.z >= 0x400 || (hit->hits & 0x04000000)) {
@@ -11782,13 +11782,13 @@ Parent: upper-reverse-comparison. Stg_lake_trigger_row_reached 5/225, 316/316 B.
      if (!hit) goto done;
 ~~~
 
-## st08/text_801077AC / Stg_route_check_entry / typed-route-row
+## st08/walkers_and_painter / Stg_route_check_entry / typed-route-row
 
 Parent: BASE. Stg_route_check_entry 13/515, 456/456 B.
 
 ~~~diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1576,4 +1576,5 @@
      StgRec *obj = (StgRec *)record_bytes;
      StgSubCCCell *sub = (StgSubCCCell *)(record_bytes + 0xCC); /* PS1-layout */
@@ -11807,13 +11807,13 @@ Parent: BASE. Stg_route_check_entry 13/515, 456/456 B.
          sub->f12 = cell_offset_sum;
 ~~~
 
-## st08/text_801077AC / Stg_route_check_entry / turn-from-row-mask
+## st08/walkers_and_painter / Stg_route_check_entry / turn-from-row-mask
 
 Parent: typed-route-row. Stg_route_check_entry 42/1330, 460/456 B.
 
 ~~~diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1602,5 +1602,5 @@
      entry = PS1_P(struct RouteEntry, sub->tbl) + sub->idx;
      if (cell_x == entry->x && cell_z == entry->z) {
@@ -11834,13 +11834,13 @@ Parent: typed-route-row. Stg_route_check_entry 42/1330, 460/456 B.
          sub->f16 = (u32)(s32)sub->f16 << 9;
 ~~~
 
-## st08/text_801077AC / Stg_route_check_entry / corner-direction-local
+## st08/walkers_and_painter / Stg_route_check_entry / corner-direction-local
 
 Parent: axis-before-coordinates. Stg_route_check_entry 47/1430, 444/456 B.
 
 ~~~diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1576,4 +1576,5 @@
      StgRec *obj = (StgRec *)record_bytes;
      StgSubCCCell *sub = (StgSubCCCell *)(record_bytes + 0xCC); /* PS1-layout */
@@ -11867,13 +11867,13 @@ Parent: axis-before-coordinates. Stg_route_check_entry 47/1430, 444/456 B.
          sub->f18 = cell_z - 0x40;
 ~~~
 
-## st08/text_801077AC / Stg_route_check_entry / corner-byte-and-direction
+## st08/walkers_and_painter / Stg_route_check_entry / corner-byte-and-direction
 
 Parent: corner-direction-local. Stg_route_check_entry 61/2035, 448/456 B.
 
 ~~~diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1602,5 +1602,5 @@
      entry = PS1_P(struct RouteEntry, sub->tbl) + sub->idx;
      if (cell_x == entry->x && cell_z == entry->z) {
@@ -11894,13 +11894,13 @@ Parent: corner-direction-local. Stg_route_check_entry 61/2035, 448/456 B.
          sub->f16 = (u32)(s32)sub->f16 << 9;
 ~~~
 
-## st08/text_801077AC / Stg_route_check_entry / edge-step-before-turn
+## st08/walkers_and_painter / Stg_route_check_entry / edge-step-before-turn
 
 Parent: BASE. Stg_route_check_entry 11/200, 460/456 B.
 
 ~~~diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1609,6 +1609,5 @@
          sub->f18 = cell_z - 0x40;
          if (sub->dir & 1) {
@@ -11911,19 +11911,19 @@ Parent: BASE. Stg_route_check_entry 11/200, 460/456 B.
              sub->f16 += (((turn_bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
 ~~~
 
-## st08/text_801077AC / Stg_route_check_entry / edge-coordinate-minus-one
+## st08/walkers_and_painter / Stg_route_check_entry / edge-coordinate-minus-one
 
 Parent: stored-edge. Stg_route_check_entry 18/760, 460/456 B.
 
 Identical C to the parent.
 
-## st08/text_801077AC / Stg_route_check_entry / edge-negated-parity
+## st08/walkers_and_painter / Stg_route_check_entry / edge-negated-parity
 
 Parent: edge-step-before-turn. Stg_route_check_entry 9/620, 456/456 B.
 
 ~~~diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1609,5 +1609,5 @@
          sub->f18 = cell_z - 0x40;
          if (sub->dir & 1) {
@@ -11933,13 +11933,13 @@ Parent: edge-step-before-turn. Stg_route_check_entry 9/620, 456/456 B.
              sub->f16 += (((turn_bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
 ~~~
 
-## st08/text_801077AC / Stg_route_check_entry / edge-offset-local
+## st08/walkers_and_painter / Stg_route_check_entry / edge-offset-local
 
 Parent: edge-negated-parity. Stg_route_check_entry 24/1530, 472/456 B.
 
 ~~~diff
---- src/ovl/st08/text_801077AC.c
-+++ src/ovl/st08/text_801077AC.c
+--- src/ovl/st08/walkers_and_painter.c
++++ src/ovl/st08/walkers_and_painter.c
 @@ -1609,7 +1609,7 @@
          sub->f18 = cell_z - 0x40;
          if (sub->dir & 1) {

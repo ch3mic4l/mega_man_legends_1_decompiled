@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_walker_slide_on_player_heading` of the st08 overlay (src/ovl/st08/text_801077AC.c; the C symbol of the PC build is st08__Stg_walker_slide_on_player_heading), 556 bytes. A per-frame handler
+/* Equivalence test of the FUNCTIONAL `Stg_walker_slide_on_player_heading` of the st08 overlay (src/ovl/st08/walkers_and_painter.c; the C symbol of the PC build is st08__Stg_walker_slide_on_player_heading), 556 bytes. A per-frame handler
  * on the byte at +9 of its record (s0) with the player record Player_work only read through D_800B5206. The asm, in order:
  *   state 0: s16 f44 = f46 = 0x200; s16 +0x364 = 0x18; s16 +0x368 = 0; s16 +0x366 = 0; s16 f56 = (u16)D_800B5206 (stored in the delay slot of the call); Actor_anim_select_yaw_pose(rec, 4, 0);
  *      byte +0xB = 0; byte +9 += 1 (read again); falls into state 1.

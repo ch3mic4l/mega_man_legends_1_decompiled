@@ -4,7 +4,7 @@ BASE: `8224d6d9243e1859bbbc1d0fc4743e2fc328e322`; no master merge. The priority 
 
 ## remh0b review fix
 
-Findings 1-3 of `.team/m7-remh0b-r1-review.md` are fixed: `StgSub348` now has u8 f2/cnt and s16 f4, retaining the 0x22 size assertion; `Stg_init_fixed_position_object` passes `&object->f03` and explains the original duplicate f64/f66 word store; the dead `St08Words70` in text_801077AC.c is removed and the remaining H0 description and animated-object names are corrected. No promotion needed demotion and no fixture changed. Normal linked address-resolved comparisons report MATCH for `Stg_init_paired_mover` (372 B), `Stg_near_actor_init`, `Stg_init_fixed_position_object` (268 B), and `Stg_init_animated_object`. `make check` passed; precommit working-file extentlint/xdeclcheck passed for all three files, formlint checked three changed functions clean, and tablecheck checked two units clean. Pre/post-commit branchclash passed against every open lane.
+Findings 1-3 of `.team/m7-remh0b-r1-review.md` are fixed: `StgSub348` now has u8 f2/cnt and s16 f4, retaining the 0x22 size assertion; `Stg_init_fixed_position_object` passes `&object->f03` and explains the original duplicate f64/f66 word store; the dead `St08Words70` in walkers_and_painter.c is removed and the remaining H0 description and animated-object names are corrected. No promotion needed demotion and no fixture changed. Normal linked address-resolved comparisons report MATCH for `Stg_init_paired_mover` (372 B), `Stg_near_actor_init`, `Stg_init_fixed_position_object` (268 B), and `Stg_init_animated_object`. `make check` passed; precommit working-file extentlint/xdeclcheck passed for all three files, formlint checked three changed functions clean, and tablecheck checked two units clean. Pre/post-commit branchclash passed against every open lane.
 
 The final range gate also exposed two existing D16 halfword read/modify/write casts in `func_80105718`, the function whose stale initializer name was corrected. Follow-up remh0b review fix `5e12e569c` replaces both with `STG_GET_BYTE_PAIR_HALF` / `STG_SET_BYTE_PAIR_HALF` over the real adjacent, aligned `rec->sub.f2/cnt` byte fields on the same side-effect-free base. This follows the explicit +0x34A computed-pair ruling and its read twin; no u16 view is retained. Normal linked `func_80105718` remains MATCH (1096 B); make check and working-file extentlint/xdeclcheck and range formlint passed before its commit. The earlier final formlint attempt encountered a transient Ninja manifest EOF while make check regenerated it; rerunning sequentially after the build completed passed. The final report records the fresh committed-tip gates, including devicelint and all five linked comparisons.
 
@@ -84,11 +84,11 @@ Commit: none for this B3 row.
 
 branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st05/stage_objects.c`.
 
-### ID122: `func_80109DF4` — `st08/text_801077AC`
+### ID122: `func_80109DF4` — `st08/walkers_and_painter`
 
 Ruling/condition: Twin of study ID105: one representative and no second family farm before a legal improvement. The XOR experiment is the same single family hypothesis as ID69.
 
-Fresh baseline: 6 differing lines, score 80; `diff: func_80109DF4 (st08/text_801077AC) (nonmatching): 6 differing lines (score 80)`.
+Fresh baseline: 6 differing lines, score 80; `diff: func_80109DF4 (st08/walkers_and_painter) (nonmatching): 6 differing lines (score 80)`.
 
 One hypothesis: Express low-bit turn parity with XOR, preserving the same byte reloads and bounded edge delta; no second family farm.
 
@@ -96,7 +96,7 @@ Result: **miss**, 30 differing lines, 452/456 B, score 1990, address-resolved. R
 
 Commit: none for this B3 row.
 
-branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st08/text_801077AC.c`.
+branchclash: OK (59 file(s) in 23764bb2b..HEAD); no conflict in `src/ovl/st08/walkers_and_painter.c`.
 
 ### ID152: `func_8010B444` — `st0a/text_80108794`
 

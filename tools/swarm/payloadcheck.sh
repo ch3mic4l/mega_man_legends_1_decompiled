@@ -1,6 +1,6 @@
 #!/bin/bash
 # swarm.sh finish guard (a): link the unit's payload from private objects and compare its SHA-1 with config/check.us.sha1.
-# Usage: payloadcheck.sh ITEM [NEWFILE]   ITEM = st08/text_8010B248 etc.; NEWFILE = the worker's version of the file (default: the worker tree's)
+# Usage: payloadcheck.sh ITEM [NEWFILE]   ITEM = st08/awards_and_trials etc.; NEWFILE = the worker's version of the file (default: the worker tree's)
 #   env OTHERS_REV: the git revision of ~/MML1-swarm to take the unit's other C files from (default: branch swarm; the tests use the revision a rejected patch was made on)
 # m7-swpipe: the scratch directory is per worker tree (<unit>-<file>.<tree>.gd), so two workers of one file do not share it.
 # Exit 0 = the payload hashes as the original, 1 = it does not (or does not link / compile), 2 = setup error.

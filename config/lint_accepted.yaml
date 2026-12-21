@@ -411,7 +411,7 @@
 - id: "d22-st08-route-actor-check-links"
   tool: "devicelint"
   rule: "D22 byte-offset-read"
-  file: "src/ovl/st08/text_8010B248.c"
+  file: "src/ovl/st08/awards_and_trials.c"
   function: "Stg_route_actor_check_links"
   text: "M39 byte-offset cast read on typed object: ( u32 * ) ( ( u8 * ) rec + 0xD8 )"
   body_sha256: "d6a38ee465090c2031c0709f354dadf57694d2b3b508837b266edfa91a01a88f"

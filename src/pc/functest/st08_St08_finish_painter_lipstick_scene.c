@@ -1,5 +1,5 @@
 /* DATA-OK: formula-built RAM only; the offsets are the record, the player and the globals the function names. No game bytes.
- * Test of st08 St08_finish_painter_lipstick_scene (src/ovl/st08/text_80102498.c; PC symbol st08__St08_finish_painter_lipstick_scene), the per-frame switch on the record's f05,
+ * Test of st08 St08_finish_painter_lipstick_scene (src/ovl/st08/near_actors.c; PC symbol st08__St08_finish_painter_lipstick_scene), the per-frame switch on the record's f05,
  * case 1 and the states with no arm (m7-mainname17fix r1: the review asked for a case-1 test of the PL_WORK.f0A member increment).
  * Case 1, in order: Cd_enqueue_2(0, 1, 0); Sce_flag_clear(0x549); Sce_flag_set(0x37); Scene_add_fade_step(0x18); Sce_flag_select_in_group(0x2E8)
  * (real: Sce_flag_set(0x2E8) and Sce_flag_clear for the other eleven of 0x2E0..0x2EB); Actor_work_clear(player); D_800A395C = 1;

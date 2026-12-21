@@ -24,7 +24,7 @@ the device is what the swarm's version needed to match.
 | `func_80107724` | st19/text | 28 lines, 360 vs 372 B with the sub348 pointer taken at its first use | the pointer taken before the first call, to land in a saved register |
 | `func_80111458` | st19/text_801106C4 | 11 lines, 12 B short with a plain rec->f10 read | the f10 read through a word view at +0x10 to keep it behind the D_800BC7D4 store |
 | `func_801254E8` | st1a/text_80124060 | 20 lines (score 895) with the packet words stored in index order | the packet words stored in a fixed non-index order (2,4,7,9,3,5,6,8) to match the schedule |
-| `func_801082F0` | st08/text_801077AC | plain `&= ~2` clears: 3 lines differ (andi 0xFD instead of li -3 / and) | D4 constant ~2 parked in a non-const local `keep` |
+| `func_801082F0` | st08/walkers_and_painter | plain `&= ~2` clears: 3 lines differ (andi 0xFD instead of li -3 / and) | D4 constant ~2 parked in a non-const local `keep` |
 | `func_80100A7C` | st16/text | plain `&= ~2` clears: 11 lines differ (andi 0xFD, a0/a1 allocation) | D4 constant ~2 parked in a non-const local `mask` |
 | `func_8010E8A0` | st0e/text_80109094 | dead `i = 0` removed: 17 lines differ, 368 vs 372 B | D1 dead write `i = 0` before the entry test |
 | `func_8010469C` | st02/text_80103D8C | ot read after the clut/tpage stores: 9 lines differ (score 870) | the ot address read before the clut/tpage stores to fix the schedule |
