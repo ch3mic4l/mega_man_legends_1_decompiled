@@ -224,7 +224,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F099 | main/game_80064060:Fx_grid_draw | 1040 | hard-m7-fnlmain10-variants.md ### tag-after-payload (101 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F184 | st0b/effects_and_shots:Stg_draw_slot_pair_spiral | 620 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F105 | main/game_8002D004:Effect_draw_queued_squares | 740 | hard-m7-fnlmain10-variants.md ### outer-corner-frame (72 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F190 | st0d/text_80104C9C:Stg_draw_slot_pair_spiral | 620 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
+| F190 | st0d/near_actors_and_awards:Stg_draw_slot_pair_spiral | 620 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F034 | main/game_800203A8:Effect_draw_radial_mesh | 936 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |
 | F193 | st0e/text_80109094:Stg_fx_spawn_radial_burst | 520 | D17 (ps1-split dominance) |  |  |  | Excluded |
 | F047 | main/game_800203A8:Model_draw_block_bounded | 1088 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |

@@ -47,7 +47,7 @@ score 0 only through a `do { } while (0)` around the reload, which is refused (1
 | main | `func_8005B85C` | game_800485E4.c | 304 | read only | 24 lines as written | the body orders its loads and stores with `PS1_ORDER()` barriers (the retry11b measured pair with `func_8005AB78`); no plain form is known |
 | st11 | `func_80106E04` | text_801041A4.c | 456 | the FUNCTIONAL body, the 12-flag sweep | 25 lines (43 insns), no flag gains | pitch packing and call set-up (retry7b, famport4) |
 | st09 | `Stg_actor_init` | ground_objects.c | 300 | the FUNCTIONAL body, the 12-flag sweep; then the StgScale halfword view for 0x158..0x15E (four sh), `f6E = fB0 = ...` (one chain), the 11-10 pair macros for the 0x358/0x35C/0x368/0x36C/0x378 words | 24 lines as written; 8 lines with all three (75/75 insns): the four zero words are scheduled above the second D_80098844 load instead of after `sh fB2`; moving the type_flags read does not change it | an order-only miss in scheduling; the StgScale view itself is a cast view of the record (a scale view taken from the base, the stgrec.h form), so the form needs a ruling before it could be MATCHING even at 0 lines |
-| st0d | `func_80108040` | text_80104C9C.c | 1064 | read only | 200 lines, 1000 vs 1064 B | far from the asm; not a lift by class |
+| st0d | `func_80108040` | near_actors_and_awards.c | 1064 | read only | 200 lines, 1000 vs 1064 B | far from the asm; not a lift by class |
 | main | `func_80015DB4` | game_800155A4.c | 308 | read only | 18 lines | codegen (hard-ptrorder); no new ruling covers it |
 
 ## Question (not committed as MATCHING)

@@ -14,7 +14,7 @@ reverted afterwards); "farm" is `tools/permute_farm.py FUNC --unit U --time 30m 
 | `func_8012A984` (st1a/text_80127AE4) | 608 | 604 B, score 1337 | 30 min, best 130, not 0 | register allocation / schedule |
 | `func_80122448` (st1a/text_8011C870) | 608 | 608 B, score 500 | job ph52q6er, 30 min, 204,499 iterations, best 235, not 0 | same size, register allocation only |
 | `func_80106238` (st19/text) | 616 | 620 B, score 1029 | job phdl7xw1: pending | 4 B over |
-| `func_8010B29C` (st0d/text_80104C9C) | 620 | 576 B, score 9199 | job phj7rrh8: pending | 44 B short, structure differs |
+| `func_8010B29C` (st0d/near_actors_and_awards) | 620 | 576 B, score 9199 | job phj7rrh8: pending | 44 B short, structure differs |
 | `func_8011EAFC` (st1a/text_8011C870) | 624 | 592 B, score 3775 | job phngo07o: pending | 32 B short |
 | `func_8012BF74` (st05/timed_trial) | 640 | 636 B, score 550 | job phrue4or: pending | 4 B short |
 | `func_8010A924` (st19/text_80107898) | 668 | 676 B, score 3840 | pending (this task, `--where nfs`) | the target frame is 0x58 with `$fp` holding the rise, my body gets 0x48 and the angle/packet pointers in other registers; dt is the unextended `a2` (`mult a2,..`) with the `sh a2,0x18(sp)` before the sign extension |

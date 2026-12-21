@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, record offsets and masks derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `st0d:Stg_row_table_alloc` (src/ovl/st0d/text_80104C9C.c; the C symbol of the PC build is st0d__Stg_row_table_alloc): a stage record with a row table.
+/* Equivalence test of the FUNCTIONAL `st0d:Stg_row_table_alloc` (src/ovl/st0d/near_actors_and_awards.c; the C symbol of the PC build is st0d__Stg_row_table_alloc): a stage record with a row table.
  * The pool allocator Pool_take_class20_actor and the release Pool_defer_class20_free are REAL (no doubles). The asm (428 bytes), in order:
  *   - slot = Pool_take_class20_actor(); NULL: return NULL (nothing else is touched);
  *   - slot byte +0 = 1, +2 = 0x12, +4 = 0, +3 = kind (the low byte of the argument), word +0xC = 0;

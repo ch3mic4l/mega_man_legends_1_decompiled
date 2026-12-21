@@ -402,7 +402,7 @@
 - id: "d22-st0d-near-mode2-walk"
   tool: "devicelint"
   rule: "D22 byte-offset-read"
-  file: "src/ovl/st0d/text_80104C9C.c"
+  file: "src/ovl/st0d/near_actors_and_awards.c"
   function: "Stg_near_mode2_walk"
   text: "M39 byte-offset cast read on typed object: ( s16 * ) ( ( u8 * ) tail + 0x1A )"
   body_sha256: "bb3fa3c54adcec26bd4832e8602a0a1355ac446bef0fb825286c44b05f9fc716"

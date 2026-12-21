@@ -22,7 +22,7 @@ Pool: the 25 `st00`-`st0f` rows over 60 lines in place. Every one is in a file t
 | st0b `Stg_fx_spawn_radial_burst` | 72 | `src/ovl/st0b/effects_and_shots.c` | decomp, lane3 |
 | st05 `Stg_route_choose_move_state` | 73 | `src/ovl/st05/stage_objects.c` | decomp, farmhits |
 | st0e `Stg_watch_update` | 82 | `src/ovl/st0e/text_80109094.c` | decomp |
-| st0d `Stg_draw_slot_pair_spread` | 90 | `src/ovl/st0d/text_80104C9C.c` | decomp, lane3 |
+| st0d `Stg_draw_slot_pair_spread` | 90 | `src/ovl/st0d/near_actors_and_awards.c` | decomp, lane3 |
 | st0b `Stg_scroll_vram_strips` | 100 | `src/ovl/st0b/lake_encounter.c` | decomp |
 | st0a `Stg_ring_rows_emit_fade` | 103 | `src/ovl/st0a/shots_and_particles.c` | decomp |
 | st0b `Stg_ring_rows_emit_fade` | 103 | `src/ovl/st0b/effects_and_shots.c` | decomp, lane3 |
@@ -31,7 +31,7 @@ Pool: the 25 `st00`-`st0f` rows over 60 lines in place. Every one is in a file t
 | st09 `Stg_watch_update` | 105 | `src/ovl/st09/tile_triggers_and_shootables.c` | decomp |
 | st05 `Stg_update_paired_actor` | 114 | `src/ovl/st05/leashed_route_actors.c` | decomp, farmhits |
 | st0b `Stg_draw_slot_pair_spread` | 118 | `src/ovl/st0b/effects_and_shots.c` | decomp, lane3 |
-| st0d `Stg_draw_slot_pair_spiral` | 128 | `src/ovl/st0d/text_80104C9C.c` | decomp, lane3 |
+| st0d `Stg_draw_slot_pair_spiral` | 128 | `src/ovl/st0d/near_actors_and_awards.c` | decomp, lane3 |
 | st0e `Stg_fx_spawn_radial_burst` | 133 | `src/ovl/st0e/text_80109094.c` | decomp |
 | st08 `Stg_update_score_scene` | 140 | `src/ovl/st08/text.c` | decomp |
 | st09 `Stg_spawn_pass` | 145 | `src/ovl/st09/tile_triggers_and_shootables.c` | decomp |
@@ -40,11 +40,11 @@ Pool: the 25 `st00`-`st0f` rows over 60 lines in place. Every one is in a file t
 | st0a `Stg_ring_rows_emit_expand` | 164 | `src/ovl/st0a/shots_and_particles.c` | decomp |
 | st0b `Stg_ring_rows_emit_expand` | 164 | `src/ovl/st0b/effects_and_shots.c` | decomp, lane3 |
 | st09 `Stg_spawn_pass_class21` | 179 | `src/ovl/st09/tile_triggers_and_shootables.c` | decomp |
-| st0d `Stg_camera_scene_step` | 200 | `src/ovl/st0d/text_80104C9C.c` | decomp, lane3 |
+| st0d `Stg_camera_scene_step` | 200 | `src/ovl/st0d/near_actors_and_awards.c` | decomp, lane3 |
 
 The decomp commits on these files at BASE were `de2ab252f2`, `c8fa152d90` and `c92d25f23d` (main renames reaching their
 callers). Master took them at about 09:59; the branch-change test rerun at 10:10 (master `9c8f1e6740`) marks these files still
-changed: st06 `flyers_and_routes.c`, st04 `text_801061D8.c`, st0b `effects_and_shots.c`, st0d `text_80104C9C.c` (lane3), st00
+changed: st06 `flyers_and_routes.c`, st04 `text_801061D8.c`, st0b `effects_and_shots.c`, st0d `near_actors_and_awards.c` (lane3), st00
 `text_80111718.c` (swfix), st08 `text.c` (farmhits). Free then: st05 `stage_objects.c`, st05 `leashed_route_actors.c`, st0e
 `text_80109094.c`, st0b `lake_encounter.c`, st0a `shots_and_particles.c`, st09 `tile_triggers_and_shootables.c`. No live claim covers their pool rows
 (lane3's m7-stgunblock4 names other functions in st05 `stage_objects.c`, st0b `lake_encounter.c` and st0e `text_80109094.c`).

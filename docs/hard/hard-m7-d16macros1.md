@@ -156,7 +156,7 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 | `st0c/turning_and_leashed_actors.c` | 5 | decomp |
 | `st0c/route_and_facing_actors.c` | 6 | decomp |
 | `st0d/text.c` | 2 | lane4 |
-| `st0d/text_80104C9C.c` | 4 | lane4 |
+| `st0d/near_actors_and_awards.c` | 4 | lane4 |
 | `st0e/text_8010148C.c` | 1 | lane4 |
 | `st0e/text_80109094.c` | 3 | swfix |
 | `st11/text_801041A4.c` | 6 | decomp |

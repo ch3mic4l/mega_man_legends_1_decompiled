@@ -151,8 +151,8 @@ units:
     src/ovl/st0c/turning_and_leashed_actors.c.o: {abs-sym.bss: 22}
   st0d:
     asm/us/ovl/st0d/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 42}
+    src/ovl/st0d/near_actors_and_awards.c.o: {abs-sym.bss: 8}
     src/ovl/st0d/text.c.o: {abs-sym.bss: 26}
-    src/ovl/st0d/text_80104C9C.c.o: {abs-sym.bss: 8}
   st0e:
     asm/us/ovl/st0e/data/data.data.s.o: {word.text: 3}
     src/ovl/st0e/text.c.o: {abs-sym.bss: 4}

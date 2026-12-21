@@ -422,7 +422,7 @@ doc, "Appendix: every direct StgRec `f0E` access" (m7-stmatch2 r1, classes corre
 | `src/ovl/st0c/text.c` | 5 | 0 | 0 | 1 | 5 | 0 | 0 | 0 | 2 |
 | `src/ovl/st0c/turning_and_leashed_actors.c` | 0 | 3 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | `src/ovl/st0d/text.c` | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 |
-| `src/ovl/st0d/text_80104C9C.c` | 8 | 7 | 0 | 6 | 3 | 0 | 0 | 0 | 0 |
+| `src/ovl/st0d/near_actors_and_awards.c` | 8 | 7 | 0 | 6 | 3 | 0 | 0 | 0 | 0 |
 | `src/ovl/st0e/text_8010148C.c` | 2 | 1 | 0 | 3 | 6 | 0 | 0 | 0 | 0 |
 | `src/ovl/st0e/text_80109094.c` | 1 | 8 | 0 | 0 | 14 | 0 | 0 | 0 | 0 |
 | `src/ovl/st0f/text.c` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -672,7 +672,7 @@ No compare reads `f0E` unsigned; the unsigned reads are the arithmetic and index
 - `src/ovl/st0c/text.c`: 91:73 A-st:STG_SET_BYTE_QUAD, 107:25 st, 123:36 st, 148:36 st, 219:77 A-st:STG_SET_BYTE_QUAD, 617:14 st, 622:14 st, 622:25 r-u, 624:23 c-s, 1575:31 r-u, 1632:34 r-u, 1837:18 r-u, 2037:22 r-u
 - `src/ovl/st0c/turning_and_leashed_actors.c`: 780:47 r-s, 793:31 c-s, 1052:48 A-st:STG_SET_BYTE_QUAD, 1450:52 A-st:PS1_SET_BYTE_QUAD, 1787:18 st, 1789:18 st, 1793:14 st, 1804:32 r-s, 1865:116 r-s
 - `src/ovl/st0d/text.c`: 495:52 A-st:STG_SET_BYTE_QUAD, 910:52 A-st:STG_SET_BYTE_QUAD, 2625:10 st
-- `src/ovl/st0d/text_80104C9C.c`: 236:26 st, 246:26 st, 268:22 c-s, 292:18 st, 372:41 r-s, 375:42 r-s, 565:31 r-u, 627:34 r-u, 842:18 r-u, 1055:22 r-u, 1994:26 r-s, 2692:23 r-s, 3127:64 r-s, 3130:55 r-u, 3134:37 c-s, 3135:46 r-u, 3207:30 c-s, 3208:73 r-s, 3367:30 c-s, 3484:69 r-s, 3487:55 r-u, 3491:37 c-s, 3492:46 r-u, 3538:26 c-s
+- `src/ovl/st0d/near_actors_and_awards.c`: 236:26 st, 246:26 st, 268:22 c-s, 292:18 st, 372:41 r-s, 375:42 r-s, 565:31 r-u, 627:34 r-u, 842:18 r-u, 1055:22 r-u, 1994:26 r-s, 2692:23 r-s, 3127:64 r-s, 3130:55 r-u, 3134:37 c-s, 3135:46 r-u, 3207:30 c-s, 3208:73 r-s, 3367:30 c-s, 3484:69 r-s, 3487:55 r-u, 3491:37 c-s, 3492:46 r-u, 3538:26 c-s
 - `src/ovl/st0e/text_8010148C.c`: 116:64 r-s, 120:58 r-u, 125:33 c-s, 133:46 r-u, 350:58 c-s, 1042:18 st, 1059:19 c-s, 1104:14 st, 1107:14 st, 1802:16 st, 1807:16 st, 3630:10 st
 - `src/ovl/st0e/text_80109094.c`: 528:18 st, 569:22 st, 584:22 st, 682:40 r-s, 683:26 st, 709:38 st, 715:34 st, 723:30 st, 727:38 st, 753:52 r-s, 761:17 r-u, 805:32 r-s, 806:111 r-s, 817:48 r-s, 818:51 r-s, 835:52 r-s, 836:55 r-s, 905:14 st, 1079:10 st, 1332:16 st, 1953:28 st, 1972:27 st, 2575:10 st
 - `src/ovl/st0f/text.c`: 753:29 r-u, 817:28 r-u, 1038:16 r-u, 1242:18 r-u

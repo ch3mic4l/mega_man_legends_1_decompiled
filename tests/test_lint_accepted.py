@@ -455,7 +455,7 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
         assert e["body_sha256"] == lint_accepted.body_sha256((ROOT / e["file"]).read_bytes().decode("latin-1"), e["function"]), e["id"]
         assert e["review"] == "/home/chris/MML1/.team/m7-subrec8fix1-r1-review.md" and "SR8F-Q1 (a)" in e["ruling"], e["id"]
     # two restored D22 accesses the fix-round briefs required or allowed (orchestrator 2026-12-06 07:3x and 08:5x, m7-subrec2fix2)
-    d22 = {"d22-st0d-near-mode2-walk": ("src/ovl/st0d/text_80104C9C.c", "m7-subrec5fix1", "07:3x"),
+    d22 = {"d22-st0d-near-mode2-walk": ("src/ovl/st0d/near_actors_and_awards.c", "m7-subrec5fix1", "07:3x"),
            "d22-st08-route-actor-check-links": ("src/ovl/st08/awards_and_trials.c", "m7-subrec6fix1", "08:5x")}
     for e in (e for e in entries if e["id"] in d22):
         path, task, when = d22.pop(e["id"])

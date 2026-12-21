@@ -203,11 +203,11 @@ Per overlay: st00 7, st01 1, st03 14, st04 8, st05 20, st06 25, st08 9, st09 7, 
 | st0d | func_80102B14 | src/ovl/st0d/text.c:1586 | 1 | no |
 | st0d | func_80103474 | src/ovl/st0d/text.c:1933 | 1 | no |
 | st0d | func_8010390C | src/ovl/st0d/text.c:2086 | 1 | no |
-| st0d | Stg_near_actor_init | src/ovl/st0d/text_80104C9C.c:473 | 1 | no |
-| st0d | func_80107EF8 | src/ovl/st0d/text_80104C9C.c:1854 | 1 | no |
-| st0d | func_8010964C | src/ovl/st0d/text_80104C9C.c:2635 | 1 | no |
-| st0d | func_80109834 * | src/ovl/st0d/text_80104C9C.c:2683 | 1 | no |
-| st0d | func_80109944 | src/ovl/st0d/text_80104C9C.c:2720 | 1 | no |
+| st0d | Stg_near_actor_init | src/ovl/st0d/near_actors_and_awards.c:473 | 1 | no |
+| st0d | func_80107EF8 | src/ovl/st0d/near_actors_and_awards.c:1854 | 1 | no |
+| st0d | func_8010964C | src/ovl/st0d/near_actors_and_awards.c:2635 | 1 | no |
+| st0d | func_80109834 * | src/ovl/st0d/near_actors_and_awards.c:2683 | 1 | no |
+| st0d | func_80109944 | src/ovl/st0d/near_actors_and_awards.c:2720 | 1 | no |
 | st0e | func_801012F0 | src/ovl/st0e/text.c:653 | 1 | no |
 | st0e | func_80102104 | src/ovl/st0e/text_8010148C.c:498 | 1 | yes |
 | st0f | Stg_near_actor_init | src/ovl/st0f/text.c:644 | 1 | no |

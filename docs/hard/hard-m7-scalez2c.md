@@ -81,11 +81,11 @@ a word store inside an 8-byte sub-record.
 | st0d | `func_80102B14` | `st0d/text.c:1610` | FUNCTIONAL: StgEnt18 view indexes past f180, plus cast stores on the untyped `init` |
 | st0d | `func_80103474` | `st0d/text.c:1962` | MATCHING |
 | st0d | `func_8010390C` | `st0d/text.c:2119` | FUNCTIONAL: halfword split into two byte-field tests (refused 2026-11-03) |
-| st0d | `Stg_near_actor_init` | `st0d/text_80104C9C.c:480` | skipped: farmhits changes `text_80104C9C.c` |
-| st0d | `func_80107EF8` | `st0d/text_80104C9C.c:1871` | skipped: farmhits changes `text_80104C9C.c` |
-| st0d | `func_8010964C` | `st0d/text_80104C9C.c:2670` | skipped: farmhits changes `text_80104C9C.c` |
-| st0d | `func_80109834` | `st0d/text_80104C9C.c:2723` | skipped: farmhits changes `text_80104C9C.c` |
-| st0d | `func_80109944` | `st0d/text_80104C9C.c:2765` | skipped: farmhits changes `text_80104C9C.c` |
+| st0d | `Stg_near_actor_init` | `st0d/near_actors_and_awards.c:480` | skipped: farmhits changes `near_actors_and_awards.c` |
+| st0d | `func_80107EF8` | `st0d/near_actors_and_awards.c:1871` | skipped: farmhits changes `near_actors_and_awards.c` |
+| st0d | `func_8010964C` | `st0d/near_actors_and_awards.c:2670` | skipped: farmhits changes `near_actors_and_awards.c` |
+| st0d | `func_80109834` | `st0d/near_actors_and_awards.c:2723` | skipped: farmhits changes `near_actors_and_awards.c` |
+| st0d | `func_80109944` | `st0d/near_actors_and_awards.c:2765` | skipped: farmhits changes `near_actors_and_awards.c` |
 | st09 | `func_80107334` | `st09/kind_actors.c:875` | FUNCTIONAL: other device stores (f44/f46, f48/f4A, f64/f66, state/f0B); honest two-field form misses by 78 lines (984 vs 968 B) |
 | st09 | `func_80107D28` | `st09/kind_actors.c:1129` | FUNCTIONAL: other device stores (state/f0B); honest two-field form misses by 7 lines (304 vs 300 B) |
 | st09 | `func_801088B0` | `st09/kind_actors.c:1449` | FUNCTIONAL: honest form of the other split stores still 6 lines off |

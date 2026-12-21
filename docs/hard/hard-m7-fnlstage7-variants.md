@@ -4569,13 +4569,13 @@ Parent: direct-scalar-packet. Stg_draw_slot_pair_spiral 122/8099, 540/620 B.
      packet[6] = D_8011BE38[rec->f0D] - step * 2;
 ~~~
 
-## st0d/text_80104C9C / Stg_draw_slot_pair_spiral / direct-scalar-packet
+## st0d/near_actors_and_awards / Stg_draw_slot_pair_spiral / direct-scalar-packet
 
 Parent: BASE. Stg_draw_slot_pair_spiral 119/9433, 568/620 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -3708,5 +3708,13 @@
      }
      packet = (u32 *)Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
@@ -4607,13 +4607,13 @@ Parent: BASE. Stg_draw_slot_pair_spiral 119/9433, 568/620 B.
  }
 ~~~
 
-## st0d/text_80104C9C / Stg_draw_slot_pair_spiral / direct-defined-vector
+## st0d/near_actors_and_awards / Stg_draw_slot_pair_spiral / direct-defined-vector
 
 Parent: direct-scalar-packet. Stg_draw_slot_pair_spiral 109/8231, 548/620 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -3707,4 +3707,5 @@
          position.vy -= (rsin(((u32)step << 7) & 0xFFF) * 40) >> 12;
      }
@@ -5160,15 +5160,15 @@ Parent: ram-slot-effect-words. St09_init_ground_offset_actor 6/42, 356/356 B.
      actor->f158 = 0x02000200;
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / five-scene-words
+## st0d/near_actors_and_awards / Stg_camera_scene_step / five-scene-words
 
 Parent: BASE. Stg_camera_scene_step 172/8231, 940/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -1926,14 +1926,6 @@
- INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/text_80104C9C", D_80100118);
+ INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/near_actors_and_awards", D_80100118);
 
 -/* The scene arguments overlap several record fields; copy their object bytes. */
 -static u32 St0d_scene_arg(void *args, u32 index) {
@@ -8405,13 +8405,13 @@ Parent: local-mode-branch. Stg_update_multi_part_actor 2/10, 2076/2076 B.
      }
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / turn-arguments
+## st0d/near_actors_and_awards / Stg_camera_scene_step / turn-arguments
 
 Parent: five-scene-words. Stg_camera_scene_step 127/6723, 972/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -1,2 +1,3 @@
 +#include "stgpos.h"
  /* DATA-OK: decompiled code, not game data. The hex literals are record offsets, flag masks and addresses read from the asm; the 1,024-literal limit is passed only because the file is long and commented. */
@@ -8440,13 +8440,13 @@ Parent: five-scene-words. Stg_camera_scene_step 127/6723, 972/1064 B.
          if ((s16)turn == 0 && func_8003A13C() == 0) {
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / bearing-arguments
+## st0d/near_actors_and_awards / Stg_camera_scene_step / bearing-arguments
 
 Parent: turn-arguments. Stg_camera_scene_step 155/7070, 904/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -1954,11 +1954,10 @@
      case 0:
          if (player->f184 == PS1_A(rec)) {
@@ -8480,13 +8480,13 @@ Parent: turn-arguments. Stg_camera_scene_step 155/7070, 904/1064 B.
          if ((s16)turn == 0 && func_8003A13C() == 0) {
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / both-position-calls
+## st0d/near_actors_and_awards / Stg_camera_scene_step / both-position-calls
 
 Parent: bearing-arguments. Stg_camera_scene_step 106/5671, 936/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -1954,10 +1954,10 @@
      case 0:
          if (player->f184 == PS1_A(rec)) {
@@ -8510,13 +8510,13 @@ Parent: bearing-arguments. Stg_camera_scene_step 106/5671, 936/1064 B.
          if ((s16)turn == 0 && func_8003A13C() == 0) {
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / separate-message-dispatch
+## st0d/near_actors_and_awards / Stg_camera_scene_step / separate-message-dispatch
 
 Parent: both-position-calls. Stg_camera_scene_step 79/3601, 1004/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -1986,24 +1986,47 @@
          break;
      case 2:
@@ -8583,13 +8583,13 @@ Parent: both-position-calls. Stg_camera_scene_step 79/3601, 1004/1064 B.
          break;
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / reuse-message-sentinel
+## st0d/near_actors_and_awards / Stg_camera_scene_step / reuse-message-sentinel
 
 Parent: separate-message-dispatch. Stg_camera_scene_step 79/3601, 1004/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -2018,5 +2018,5 @@
              case 2: {
                  u32 flag = scene->condition;
@@ -8599,13 +8599,13 @@ Parent: separate-message-dispatch. Stg_camera_scene_step 79/3601, 1004/1064 B.
                  } else if (Sce_flag_test(flag)) {
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / sentinel-path-first
+## st0d/near_actors_and_awards / Stg_camera_scene_step / sentinel-path-first
 
 Parent: reuse-message-sentinel. Stg_camera_scene_step 96/4716, 1004/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -1986,6 +1986,26 @@
          break;
      case 2:
@@ -8663,13 +8663,13 @@ Parent: reuse-message-sentinel. Stg_camera_scene_step 96/4716, 1004/1064 B.
                  } else if (Sce_flag_test(flag)) {
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / camera-entry-per-field
+## st0d/near_actors_and_awards / Stg_camera_scene_step / camera-entry-per-field
 
 Parent: sentinel-path-first. Stg_camera_scene_step 74/3436, 1028/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -1986,26 +1986,6 @@
          break;
      case 2:
@@ -8748,13 +8748,13 @@ Parent: sentinel-path-first. Stg_camera_scene_step 74/3436, 1028/1064 B.
                  D_800C356D = 0;
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / reload-release-after-test
+## st0d/near_actors_and_awards / Stg_camera_scene_step / reload-release-after-test
 
 Parent: camera-entry-per-field. Stg_camera_scene_step 75/3661, 1016/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -2047,17 +2047,19 @@
          if (set_flag != 0x7fffffff) {
              u32 flag = scene->condition;
@@ -8785,13 +8785,13 @@ Parent: camera-entry-per-field. Stg_camera_scene_step 75/3661, 1016/1064 B.
                  D_800C356D = 0;
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / reload-camera-and-release
+## st0d/near_actors_and_awards / Stg_camera_scene_step / reload-camera-and-release
 
 Parent: reload-release-after-test. Stg_camera_scene_step 73/3511, 1040/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -2053,13 +2053,12 @@
              u32 address = scene->camera;
              if (address != 0x7fffffff) {
@@ -8815,13 +8815,13 @@ Parent: reload-release-after-test. Stg_camera_scene_step 73/3511, 1040/1064 B.
                  D_800C356D = 0;
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / live-condition-first
+## st0d/near_actors_and_awards / Stg_camera_scene_step / live-condition-first
 
 Parent: reload-camera-and-release. Stg_camera_scene_step 69/2821, 1044/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -2047,6 +2047,9 @@
          if (set_flag != 0x7fffffff) {
              u32 flag = scene->condition;
@@ -8836,13 +8836,13 @@ Parent: reload-camera-and-release. Stg_camera_scene_step 69/2821, 1044/1064 B.
          if (scene->latch == 1) {
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / join-selected-release
+## st0d/near_actors_and_awards / Stg_camera_scene_step / join-selected-release
 
 Parent: live-condition-first. Stg_camera_scene_step 72/3651, 1032/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -2048,9 +2048,10 @@
              u32 flag = scene->condition;
              if (flag != 0x7fffffff) {
@@ -8860,13 +8860,13 @@ Parent: live-condition-first. Stg_camera_scene_step 72/3651, 1032/1064 B.
              u32 address = scene->camera;
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / load-state-before-player
+## st0d/near_actors_and_awards / Stg_camera_scene_step / load-state-before-player
 
 Parent: live-condition-first. Stg_camera_scene_step 69/2821, 1044/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -1948,8 +1948,9 @@
  void Stg_camera_scene_step(void *object, void *args) {
      StgRec *rec = (StgRec *)object;
@@ -8880,13 +8880,13 @@ Parent: live-condition-first. Stg_camera_scene_step 69/2821, 1044/1064 B.
          if (player->f184 == PS1_A(rec)) {
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / arm-local-player-pointer
+## st0d/near_actors_and_awards / Stg_camera_scene_step / arm-local-player-pointer
 
 Parent: live-condition-first. Stg_camera_scene_step 102/4669, 1072/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -1948,9 +1948,10 @@
  void Stg_camera_scene_step(void *object, void *args) {
      StgRec *rec = (StgRec *)object;
@@ -9305,13 +9305,13 @@ Parent: sibling-child-registered. Stg_init_actor_with_children 3/30, 968/968 B.
              } while (i < 4);
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / request-coordinates
+## st0d/near_actors_and_awards / Stg_camera_scene_step / request-coordinates
 
 Parent: live-condition-first. Stg_camera_scene_step 61/2781, 1052/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -2056,16 +2056,17 @@
              u32 address = scene->camera;
              if (address != 0x7fffffff) {
@@ -9336,13 +9336,13 @@ Parent: live-condition-first. Stg_camera_scene_step 61/2781, 1052/1064 B.
              func_80031824((u8 *)rec);
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / request-control
+## st0d/near_actors_and_awards / Stg_camera_scene_step / request-control
 
 Parent: live-condition-first. Stg_camera_scene_step 63/3031, 1052/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -2056,15 +2056,16 @@
              u32 address = scene->camera;
              if (address != 0x7fffffff) {
@@ -9368,13 +9368,13 @@ Parent: live-condition-first. Stg_camera_scene_step 63/3031, 1052/1064 B.
              }
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / whole-request
+## st0d/near_actors_and_awards / Stg_camera_scene_step / whole-request
 
 Parent: request-control. Stg_camera_scene_step 43/711, 1068/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -2061,12 +2061,12 @@
                  request->b16 = PS1_P(St0dCamEnt, scene->camera)->b9;
                  request->b17 = PS1_P(St0dCamEnt, scene->camera)->b10;
@@ -9394,13 +9394,13 @@ Parent: request-control. Stg_camera_scene_step 43/711, 1068/1064 B.
              func_80031824((u8 *)rec);
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / typed-actor-argument
+## st0d/near_actors_and_awards / Stg_camera_scene_step / typed-actor-argument
 
 Parent: whole-request. Stg_camera_scene_step 43/711, 1068/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -1853,5 +1853,5 @@
  void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
  void St0d_init_camera_scene_actor(StgRec *, void *);
@@ -9418,13 +9418,13 @@ Parent: whole-request. Stg_camera_scene_step 43/711, 1068/1064 B.
      St0dSceneArgs *scene = args;
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / typed-scene-argument
+## st0d/near_actors_and_awards / Stg_camera_scene_step / typed-scene-argument
 
 Parent: whole-request. Stg_camera_scene_step 39/389, 1064/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -1853,5 +1853,7 @@
  void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
  void St0d_init_camera_scene_actor(StgRec *, void *);
@@ -9442,7 +9442,7 @@ Parent: whole-request. Stg_camera_scene_step 39/389, 1064/1064 B.
      }
      func_80051B68((u8 *)rec, 1, -1, 0);
 @@ -1927,6 +1929,5 @@
- INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/text_80104C9C", D_80100118);
+ INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/near_actors_and_awards", D_80100118);
 
 -typedef struct { u32 message, on_release, condition, latch, camera; } St0dSceneArgs;
 -PS1_LAYOUT(St0dSceneArgs, 20);
@@ -9461,13 +9461,13 @@ Parent: whole-request. Stg_camera_scene_step 39/389, 1064/1064 B.
      switch (rec->f09) {
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / both-state-arguments
+## st0d/near_actors_and_awards / Stg_camera_scene_step / both-state-arguments
 
 Parent: typed-scene-argument. Stg_camera_scene_step 36/180, 1064/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -1855,5 +1855,5 @@
  typedef struct { u32 message, on_release, condition, latch, camera; } St0dSceneArgs;
  PS1_LAYOUT(St0dSceneArgs, 20);
@@ -9485,13 +9485,13 @@ Parent: typed-scene-argument. Stg_camera_scene_step 36/180, 1064/1064 B.
      s32 turn;
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / typed-actor-argument-without-helper
+## st0d/near_actors_and_awards / Stg_camera_scene_step / typed-actor-argument-without-helper
 
 Parent: typed-actor-argument. Stg_camera_scene_step 35/671, 1068/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -1929,12 +1929,4 @@
  typedef struct { u32 message, on_release, condition, latch, camera; } St0dSceneArgs;
  PS1_LAYOUT(St0dSceneArgs, 20);
@@ -9507,13 +9507,13 @@ Parent: typed-actor-argument. Stg_camera_scene_step 35/671, 1068/1064 B.
      s16 x, y, z, angle;
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / typed-scene-argument-without-helper
+## st0d/near_actors_and_awards / Stg_camera_scene_step / typed-scene-argument-without-helper
 
 Parent: typed-scene-argument. Stg_camera_scene_step 3/209, 1064/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -1930,12 +1930,4 @@
 
 
@@ -9529,13 +9529,13 @@ Parent: typed-scene-argument. Stg_camera_scene_step 3/209, 1064/1064 B.
      s16 x, y, z, angle;
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / both-state-arguments-without-helper
+## st0d/near_actors_and_awards / Stg_camera_scene_step / both-state-arguments-without-helper
 
 Parent: both-state-arguments. Stg_camera_scene_step 0/0, 1064/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -1930,12 +1930,4 @@
 
 
@@ -9551,13 +9551,13 @@ Parent: both-state-arguments. Stg_camera_scene_step 0/0, 1064/1064 B.
      s16 x, y, z, angle;
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / helper
+## st0d/near_actors_and_awards / Stg_camera_scene_step / helper
 
 Parent: both-state-arguments-without-helper. Stg_camera_scene_step 123/5218, 888/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -1939,4 +1939,27 @@
  /* Holds the player during a camera scene, waits for dialogue/fades, then
   * restores control and optionally publishes a camera request before release. */
@@ -9636,13 +9636,13 @@ Parent: both-state-arguments-without-helper. Stg_camera_scene_step 123/5218, 888
          break;
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / inline-helper
+## st0d/near_actors_and_awards / Stg_camera_scene_step / inline-helper
 
 Parent: helper. Stg_camera_scene_step 0/0, 1064/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -1939,5 +1939,5 @@
  /* Holds the player during a camera scene, waits for dialogue/fades, then
   * restores control and optionally publishes a camera request before release. */
@@ -9652,13 +9652,13 @@ Parent: helper. Stg_camera_scene_step 0/0, 1064/1064 B.
      case 0:
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / void-scene-first
+## st0d/near_actors_and_awards / Stg_camera_scene_step / void-scene-first
 
 Parent: both-state-arguments-without-helper. Stg_camera_scene_step 3/209, 1064/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -1855,5 +1855,5 @@
  typedef struct { u32 message, on_release, condition, latch, camera; } St0dSceneArgs;
  PS1_LAYOUT(St0dSceneArgs, 20);
@@ -9678,13 +9678,13 @@ Parent: both-state-arguments-without-helper. Stg_camera_scene_step 3/209, 1064/1
      s32 turn;
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / void-actor-first
+## st0d/near_actors_and_awards / Stg_camera_scene_step / void-actor-first
 
 Parent: void-scene-first. Stg_camera_scene_step 0/0, 1064/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -1940,6 +1940,6 @@
   * restores control and optionally publishes a camera request before release. */
  void Stg_camera_scene_step(void *object, void *args) {
@@ -9695,13 +9695,13 @@ Parent: void-scene-first. Stg_camera_scene_step 0/0, 1064/1064 B.
      PL_WORK *player = (PL_WORK *)D_800B51B0;
 ~~~
 
-## st0d/text_80104C9C / Stg_camera_scene_step / scene-mode-helper-and-original-interface
+## st0d/near_actors_and_awards / Stg_camera_scene_step / scene-mode-helper-and-original-interface
 
 Parent: inline-helper. Stg_camera_scene_step 0/0, 1064/1064 B.
 
 ~~~diff
---- src/ovl/st0d/text_80104C9C.c
-+++ src/ovl/st0d/text_80104C9C.c
+--- src/ovl/st0d/near_actors_and_awards.c
++++ src/ovl/st0d/near_actors_and_awards.c
 @@ -1,3 +1,2 @@
 -#include "stgpos.h"
  /* DATA-OK: decompiled code, not game data. The hex literals are record offsets, flag masks and addresses read from the asm; the 1,024-literal limit is passed only because the file is long and commented. */

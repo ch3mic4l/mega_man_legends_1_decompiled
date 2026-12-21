@@ -948,23 +948,23 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/ovl/st0d/text.c:495 | `func_80100DF0` | `*(u32 *)&rec->f0C` |
 | src/ovl/st0d/text.c:909 | `func_80101644` | `*(u32 *)((u8 *)rec + 0xC)` |
 | src/ovl/st0d/text.c:2400 | `func_80104184` | `*(u32 *)&rec->fBC` |
-| src/ovl/st0d/text_80104C9C.c:3026 | `func_8010A0C0` | `*(u32 *)((u8 *)rec + 0x48)` |
-| src/ovl/st0d/text_80104C9C.c:3168 | `func_8010A4CC` | `*(u32 *)&rec->pos.z` |
-| src/ovl/st0d/text_80104C9C.c:3199 | `func_8010A4CC` | `*(u32 *)((u8 *)rec + 0x48)` |
-| src/ovl/st0d/text_80104C9C.c:3250 | `func_8010A748` | `*(u32 *)&rec->pos.z` |
-| src/ovl/st0d/text_80104C9C.c:3284 | `func_8010A7D4` | `*(s32 *)&arg0->f4C` |
-| src/ovl/st0d/text_80104C9C.c:3286 | `func_8010A7D4` | `*(s32 *)&arg0->f48` |
-| src/ovl/st0d/text_80104C9C.c:3296 | `func_8010A7D4` | `*(s32 *)&arg0->f48` |
-| src/ovl/st0d/text_80104C9C.c:3299 | `func_8010A7D4` | `*(s32 *)&arg0->f4C` |
-| src/ovl/st0d/text_80104C9C.c:3304 | `func_8010A7D4` | `*(s32 *)&temp_s2->f48` |
-| src/ovl/st0d/text_80104C9C.c:3305 | `func_8010A7D4` | `*(s32 *)&temp_s2->f4C` |
-| src/ovl/st0d/text_80104C9C.c:3308 | `func_8010A7D4` | `*(u32 *)((u8 *)temp_s2 + 0x18)` |
-| src/ovl/st0d/text_80104C9C.c:3322 | `func_8010A7D4` | `*(u32 *)((u8 *)arg0 + 0x18)` |
-| src/ovl/st0d/text_80104C9C.c:3394 | `func_8010AB1C` | `*(u32 *)&arg0->f48` |
-| src/ovl/st0d/text_80104C9C.c:3408 | `func_8010ABDC` | `*(s32 *)((u8 *)rec + 0x44)` |
-| src/ovl/st0d/text_80104C9C.c:3411 | `func_8010ABDC` | `*(u32 *)((u8 *)rec + 0x18)` |
-| src/ovl/st0d/text_80104C9C.c:3422 | `func_8010ABDC` | `*(s32 *)((u8 *)rec + 0x48)` |
-| src/ovl/st0d/text_80104C9C.c:3423 | `func_8010ABDC` | `*(s32 *)((u8 *)rec + 0x4C)` |
+| src/ovl/st0d/near_actors_and_awards.c:3026 | `func_8010A0C0` | `*(u32 *)((u8 *)rec + 0x48)` |
+| src/ovl/st0d/near_actors_and_awards.c:3168 | `func_8010A4CC` | `*(u32 *)&rec->pos.z` |
+| src/ovl/st0d/near_actors_and_awards.c:3199 | `func_8010A4CC` | `*(u32 *)((u8 *)rec + 0x48)` |
+| src/ovl/st0d/near_actors_and_awards.c:3250 | `func_8010A748` | `*(u32 *)&rec->pos.z` |
+| src/ovl/st0d/near_actors_and_awards.c:3284 | `func_8010A7D4` | `*(s32 *)&arg0->f4C` |
+| src/ovl/st0d/near_actors_and_awards.c:3286 | `func_8010A7D4` | `*(s32 *)&arg0->f48` |
+| src/ovl/st0d/near_actors_and_awards.c:3296 | `func_8010A7D4` | `*(s32 *)&arg0->f48` |
+| src/ovl/st0d/near_actors_and_awards.c:3299 | `func_8010A7D4` | `*(s32 *)&arg0->f4C` |
+| src/ovl/st0d/near_actors_and_awards.c:3304 | `func_8010A7D4` | `*(s32 *)&temp_s2->f48` |
+| src/ovl/st0d/near_actors_and_awards.c:3305 | `func_8010A7D4` | `*(s32 *)&temp_s2->f4C` |
+| src/ovl/st0d/near_actors_and_awards.c:3308 | `func_8010A7D4` | `*(u32 *)((u8 *)temp_s2 + 0x18)` |
+| src/ovl/st0d/near_actors_and_awards.c:3322 | `func_8010A7D4` | `*(u32 *)((u8 *)arg0 + 0x18)` |
+| src/ovl/st0d/near_actors_and_awards.c:3394 | `func_8010AB1C` | `*(u32 *)&arg0->f48` |
+| src/ovl/st0d/near_actors_and_awards.c:3408 | `func_8010ABDC` | `*(s32 *)((u8 *)rec + 0x44)` |
+| src/ovl/st0d/near_actors_and_awards.c:3411 | `func_8010ABDC` | `*(u32 *)((u8 *)rec + 0x18)` |
+| src/ovl/st0d/near_actors_and_awards.c:3422 | `func_8010ABDC` | `*(s32 *)((u8 *)rec + 0x48)` |
+| src/ovl/st0d/near_actors_and_awards.c:3423 | `func_8010ABDC` | `*(s32 *)((u8 *)rec + 0x4C)` |
 
 ## st0e
 

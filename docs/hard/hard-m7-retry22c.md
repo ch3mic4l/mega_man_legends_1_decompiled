@@ -25,7 +25,7 @@ Not changed: the `func_80102864` family (`func_80102168`, `func_80102210`, `func
 
 | Unit | Function | Size | Figures | Why it stays |
 |---|---|---|---|---|
-| st0d/text_80104C9C | `func_80109944` | 244 B | current form MATCH (device form) | The +0x15C, +0x44/0x48 (StgMove `ang`), +0x54/0x58 (`rot`, `STG_SET_HALF_PAIR`), +0x64 and +0x350 stores have honest forms, but two do not: the word clear at +0x74 covers `u8 f74` plus `pad75[3]`, and the byte store at +0x360 hits `s16 f360`. Needs StgRec work (a word at 0x74, a byte view at 0x360). Not rebuilt in a partial form. |
+| st0d/near_actors_and_awards | `func_80109944` | 244 B | current form MATCH (device form) | The +0x15C, +0x44/0x48 (StgMove `ang`), +0x54/0x58 (`rot`, `STG_SET_HALF_PAIR`), +0x64 and +0x350 stores have honest forms, but two do not: the word clear at +0x74 covers `u8 f74` plus `pad75[3]`, and the byte store at +0x360 hits `s16 f360`. Needs StgRec work (a word at 0x74, a byte view at 0x360). Not rebuilt in a partial form. |
 | st0e/text_8010148C | `Stg_actor_variant_init` | 408 B | current form MATCH (device form, D7) | Inspected only: byte stores at +0x67, +0x73, +0x384, +0x386 and a word at +0x74 with no StgRec field, the halfword at +0xC8 cast, and the `block` pointer (+0x348) used once after a call (D7). Needs the same StgRec fields as `func_80109944`. |
 | st13/text_80104F90 | `Stg_actor_variant_init` | 408 B | as the st0e copy | Same code as the st0e copy. |
 | st0c/turning_and_leashed_actors | `func_80107C1C` | 316 B | 24 lines (stagerule1 F360) | Inspected only: byte stores into the halfword fields `f36A` (both bytes), `f36C` and `f370`. Needs those fields split into bytes in StgRec; family st10 `func_80107940`, st11 `func_80106558`. |

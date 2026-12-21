@@ -313,7 +313,7 @@ def test_pinned_counts_at_ca63dca0a1():
     for key, fid in [("main/actor_anim:Actor_anim_decode_frames", "F055"), ("main/game_8002D004:func_8002EA50", "F111"),
                      ("main/game_80043F34:Stage_fade_step", "F063"), ("main/game_800485E4:Map_part_collide", "F075"),
                      ("st0b/effects_and_shots:Stg_draw_slot_pair_spiral", "F184"),
-                     ("st0d/text_80104C9C:Stg_draw_slot_pair_spiral", "F190"),
+                     ("st0d/near_actors_and_awards:Stg_draw_slot_pair_spiral", "F190"),
                      ("st0c/turning_and_leashed_actors:Stg_launch_from_third_point", "F188"),
                      ("st10/text_8010558C:Stg_launch_from_third_point", "F196"),
                      ("st11/text_801041A4:Stg_launch_from_third_point", "F198"),

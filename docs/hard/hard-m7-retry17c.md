@@ -1,7 +1,7 @@
 # m7-retry17c: pool functions that stay FUNCTIONAL
 
 Lane swfix (mml-coder5), base `82c8fd1f5`, no master merge. Figures come from `tools/diff.py FUNC` on the lane tree, measured on
-2026-11-08. Pool: st0d `func_8010A670` and `func_8010BB48` (`src/ovl/st0d/text_80104C9C.c`) and their family copies.
+2026-11-08. Pool: st0d `func_8010A670` and `func_8010BB48` (`src/ovl/st0d/near_actors_and_awards.c`) and their family copies.
 `func_8010A670` and its st04, st10 and st19 copies were MATCHING in r1 (`deb88c9b5`) with cast word stores. Under r2 (review P2, ruling
 11-04) all four are FUNCTIONAL again. All pool functions stay FUNCTIONAL, each with a registered fixture: `st0d_Stg_award_a_part_spawn` for the
 four 216 B twins, `st0d_func_8010BB48` for st0d `func_8010BB48` and st0b `func_8011602C`.

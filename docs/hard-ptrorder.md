@@ -926,7 +926,7 @@ The `.team/swarm/needs-header-w14..w17.md` lists name 59 entries; 34 were plain 
   - `src/ovl/st0c/route_and_facing_actors.c`: 74 E scalar u8; 75 F scalar s8
   - `src/ovl/st0c/hold_marker.c`: 74 E scalar u8; 75 F scalar s8
   - `src/ovl/st0d/text.c`: 270 E scalar s8; 271 F scalar s8
-  - `src/ovl/st0d/text_80104C9C.c`: 60 E scalar s8; 61 F scalar s8
+  - `src/ovl/st0d/near_actors_and_awards.c`: 60 E scalar s8; 61 F scalar s8
   - `src/ovl/st0e/text_80109094.c`: 441 E arr s8; 444 F arr s8
   - `src/ovl/st12/text.c`: 102 E arr s8; 103 F arr s8
   - `src/ovl/st13/text_80104F90.c`: 354 E arr s8; 354 F arr s8
