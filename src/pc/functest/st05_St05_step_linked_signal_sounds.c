@@ -1,8 +1,8 @@
 /* DATA-OK: synthetic fixtures. st05 St05_step_linked_signal_sounds (320 B asm, MATCHING; m7-stgapply71 r1), from the built object's asm: lbu +0xA, a
  * five-entry jump table (state 5 and up: nothing). The sub-record is +0x328, its word +0x34 the linked record L.
  * 0: lbu L+0xF; bit 0x20: sb 1 +8, sb 3 +9, sh 0 +0xA, done; no bit 0x10: done. 1: sb 1 +0xAC, lbu +0xA +1 sb, lw L again, sh 8 sub+4,
- * sh 0 sub+8, lbu L+0xF & 0xEF sb, func_8001A050(0xDF, rec + 0x14). 2: lw L (after the call), lbu L+0xF; no bit 0x10: done; sb & 0xEF.
- * 3: sb 4 +0xA, sb 2 +0xAC, sh 8 sub+4, sh 0 sub+8, func_8001A050(0xE0, rec + 0x14). 4: lhu sub+4 (after the call) -1 sh; below 0 as
+ * sh 0 sub+8, lbu L+0xF & 0xEF sb, Sound_queue_command_at(0xDF, rec + 0x14). 2: lw L (after the call), lbu L+0xF; no bit 0x10: done; sb & 0xEF.
+ * 3: sb 4 +0xA, sb 2 +0xAC, sh 8 sub+4, sh 0 sub+8, Sound_queue_command_at(0xE0, rec + 0x14). 4: lhu sub+4 (after the call) -1 sh; below 0 as
  * s16: sb 0 +0xAC, sb 0 +0xA. Cases: every state, the four bit 0x10/0x20 mixes, L in a table or aliasing sub+4 or the state byte; the
  * callee moves L and writes sub+4, so each reload shows. Every RAM and scratch byte compared, and the calls (id, position, order). */
 #include "ftcov1d_fixture.h"
@@ -79,9 +79,9 @@ static void model(unsigned char *im) {
     }
 }
 static void step(void) {
-    ft_hook_func_8001A050 = hook_sound;
+    ft_hook_Sound_queue_command_at = hook_sound;
     st05__St05_step_linked_signal_sounds((StgRec *)(ps1ram + FC_REC));
-    ft_hook_func_8001A050 = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
 }
 void functest_st05_St05_step_linked_signal_sounds(void) {
     fc_setup = setup;

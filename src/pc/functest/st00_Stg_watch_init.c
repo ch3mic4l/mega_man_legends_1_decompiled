@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, event numbers, table slots and expected words derived by hand from the asm. */
-/* Equivalence test of `Stg_watch_init` of the st00 overlay (src/ovl/st00/text_80111718.c, MATCHING since m7-swfix16, MATCHING again since m7-stagerule1; the C symbol of the PC build is st00__Stg_watch_init): the reset of a
+/* Equivalence test of `Stg_watch_init` of the st00 overlay (src/ovl/st00/ruin_objects.c, MATCHING since m7-swfix16, MATCHING again since m7-stagerule1; the C symbol of the PC build is st00__Stg_watch_init): the reset of a
  * stage-object record at the start of a stage. The expectation comes from the original asm, read instruction by instruction (Stg_watch_init.s of the matching
  * build's split):
  *
@@ -57,7 +57,7 @@ void st00__Stg_watch_update(StgRec *rec);
 #define TGT_OFF 0x001F3000u /* the target records of the entries: record 0 at +0x40, the flag number at +0x14 of each; slot -1 is at +0x28 */
 #define TGT_LEN 0x80u
 #define TGT_BASE 0x40u
-#define PL_OFF 0x000B51C4u /* D_800B51C4: the player's halfwords */
+#define PL_OFF 0x000B51C4u /* Player_work_pos: the player's halfwords */
 #define PL_LEN 0x10u
 #define GS_OFF 0x000C1B50u /* Game_stage 0xC1B60, D_800C1B61 */
 #define GS_LEN 0x20u

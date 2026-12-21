@@ -1,8 +1,7 @@
 /* DATA-OK: synthetic four-byte sequence entries, cursor aliases and counters.
  * Asm steps each stream once: signed duration <=0 resets its halfword
  * counter and adds duration*4 to the stored cursor; increment wraps at 16
- * bits, equality advances and calls D404 then D320. It does not retry jumps.
- * The function is FUNCTIONAL (FAKEMATCH from m7-fablepass10 until m7-fablepass10fix1). */
+ * bits, equality advances and calls D404 then D320. It does not retry jumps. */
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
@@ -109,5 +108,8 @@ void functest_st00_Stg_step_sequences_ab(void) {
         exercise(0);cases++;
     }
     FT_CHECK(cases==822);
-    ft_hook_anim=oldhook;memcpy(ps1ram,saved,sizeof saved);
+    ft_hook_anim=oldhook;
+    memcpy(ps1ram,saved,sizeof saved);
+    FT_CHECK(memcmp(ps1ram,saved,sizeof saved)==0);
+    FT_CHECK(ft_hook_anim==oldhook);
 }

@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic fixtures and assembly-derived offsets, no game data.
  * Test of st00's FUNCTIONAL `Stg_entry_setup` (src/ovl/st00/text.c; PC symbol st00__Stg_entry_setup).
  * Contract: sets up a stage entry from the title-controller entry D_800C1B61: the scratch rectangle window from the entry's row, the
- * per-entry player and D_8009888C bits of the jump table (entries 0..4), and the five per-entry calls with their table arguments.
+ * per-entry player and Pool_player_in_use bits of the jump table (entries 0..4), and the five per-entry calls with their table arguments.
  * Provenance: the model follows the asm (Stg_entry_setup.s), which re-reads the entry before each later call.
  * Coverage: every entry of the jump table and entries outside it; recording doubles log each call with the scratch window, the player
  * bytes and the entry, and may change the entry afterwards, so each re-read shows. Whole RAM, scratch and the call logs must agree.
@@ -132,7 +132,7 @@ void functest_st00_Stg_entry_setup(void) {
         put(initial + TEA + e * 4, PS1_KSEG0_BASE | (0x1800u + k * 0x1238u));
     }
     ft_hook_Backdrop_load_layers = table; ft_gen_hook = gen;
-    ft_hook_func_8002EA50 = spawn; ft_hook_Scene_apply_environment = block;
+    ft_hook_Stage_spawn_entry_list = spawn; ft_hook_Scene_apply_environment = block;
     ft_hook_Map_overlay_select_stage_row = mode;
     for (k = 0; k < NENT; k++) for (fx = 0; fx < 64; fx++) for (i = 0; i < 2; i++) {
         effects = fx << 1;
@@ -151,7 +151,7 @@ void functest_st00_Stg_entry_setup(void) {
         FT_CHECK(memcmp(g_scratch, expected_scr, sizeof(expected_scr)) == 0);
     }
     ft_hook_Backdrop_load_layers = NULL; ft_gen_hook = NULL;
-    ft_hook_func_8002EA50 = NULL; ft_hook_Scene_apply_environment = NULL;
+    ft_hook_Stage_spawn_entry_list = NULL; ft_hook_Scene_apply_environment = NULL;
     ft_hook_Map_overlay_select_stage_row = NULL;
     memcpy(ps1ram, saved, sizeof(saved)); memcpy(g_scratch, saved_scr, sizeof(saved_scr));
 }

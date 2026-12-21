@@ -1,22 +1,22 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag masks and halfword values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `StgFx_step_effect` (src/main/game_80043F34.c): the per-step handler of the stage effect record that StgFx_init_effect sets up (the
- * play path's stop after m7-userpath21). The asm is StgFx_step_effect.s of the matching build's split. With R the record (a0), P the player position D_800B51C4,
+/* Equivalence test of the FUNCTIONAL `StgFx_step_effect` (src/main/stage_fx.c): the per-step handler of the stage effect record that StgFx_init_effect sets up (the
+ * play path's stop after m7-userpath21). The asm is StgFx_step_effect.s of the matching build's split. With R the record (a0), P the player position Player_work_pos,
  * D_800B51C6, D_800B51C8 (halfwords), T the byte table D_80097DDC and F the word D_800B5338, the function
  *
  *   - calls the handler StgFx_state_handlers[R[9]] with R (a table of code addresses), then reads the rest of the record: v = T[(s8)R[0xD]] (a byte, zero-extended) and the kind
  *     k = (s8)R[0xE] (signed): any kind but 0 and 1 ends there;
  *   - kind 1: starts an effect with a = R + 0x38, b = (s16 at R + 0x3E) / 2 (rounded toward zero: the asm adds the sign bit, then shifts), c = 0, d = 0x4000, e = R[1], f = D_800986C0,
- *     g = v | 0x10000000, h = 0, i = 0x80 (func_800341BC);
+ *     g = v | 0x10000000, h = 0, i = 0x80 (Nearobj_append_single);
  *   - kind 0, R[3] & 0x40 set: the same with d = 0xA000; R[3] != 6 (and 0x40 clear): d = 0xC000; R[3] == 6 and (s8)R[0xF] == 0: d = 0xC000 and g = 0x31000000;
  *   - kind 0, R[3] == 6, (s8)R[0xF] != 0: no effect; with dx = P[0] - s16(R+0x38), dy = P[2 bytes later] - s16(R+0x3A), dz = ... - s16(R+0x3C) and lim = the half as
  *     above, when lim * lim (32-bit, unsigned compare) >= dx * dx + dy * dy + dz * dz (32-bit) and the signed byte D_800B5224 is zero: F |= 0x10000000, then
  *     F = (F & ~0x00FFFFFF) | ((F & 0x00FFFFFF) + w) | 0x01000000 with w = 0x30 for (s8)R[0xF] == 2, 0x40 for 3, else 0x20 (the second statement reads F again; the top byte keeps
  *     the bits it had, bit 28 from the first statement and bit 24 from the second are ORed in).
  *
- * The callees are **recording doubles** (wraps.h: func_800341BC's own `ft_hook_func_800341BC`; the three handlers through a private R4 table, pc_r4_install). A double logs one
- * record at its entry: its arguments (a pointer as the RAM offset it points to) and a snapshot of **every byte of memory the production callee reads**. func_800341BC (its asm in
- * func_800341BC.s) reads the count Nearobj_count (from 0x40 on it returns at once), the 8 bytes at `a` (copied twice), the word at `f + 4`, the mask Nearobj_slot_mask and, for every set bit of
- * (word & mask), one of the 24 object pointers D_800BE478[]: the snapshot is `src[8]`, `flink`, `cnt`, `mask` and `tab[24]`; a handler gets the record, whose 0x48 bytes it may read
+ * The callees are **recording doubles** (wraps.h: Nearobj_append_single's own `ft_hook_Nearobj_append_single`; the three handlers through a private R4 table, pc_r4_install). A double logs one
+ * record at its entry: its arguments (a pointer as the RAM offset it points to) and a snapshot of **every byte of memory the production callee reads**. Nearobj_append_single (its asm in
+ * Nearobj_append_single.s) reads the count Nearobj_count (from 0x40 on it returns at once), the 8 bytes at `a` (copied twice), the word at `f + 4`, the mask Nearobj_slot_mask and, for every set bit of
+ * (word & mask), one of the 24 object pointers Nearobj_slot_records[]: the snapshot is `src[8]`, `flink`, `cnt`, `mask` and `tab[24]`; a handler gets the record, whose 0x48 bytes it may read
  * (the snapshot `rec`). The fixtures seed valid values for all of them (a count below 0x40, a word whose masked bits include the sign bit, 24 word-aligned RAM pointers with room through object + 0xC3), so the conditional
  * reads are real ones. A handler may also store one scripted byte into the image (a handler that changes the record is how the order "handler first, record fields read afterwards" is
  * observed). At every baseline entry of the effect double (not the deliberate change-then-restore controls, whose byte flips may invalidate an input on purpose) the test asserts the
@@ -50,17 +50,17 @@
 #include <stdio.h>
 #include <string.h>
 
-void StgFx_step_effect(u8 *arg0);
+void StgFx_step_effect(u8 *rec);
 
 #define TAB 0x8A214u  /* StgFx_state_handlers: the handler table (code addresses) */
 #define BYT 0x97DDCu  /* D_80097DDC: the colour byte table */
-#define PX 0xB51C4u   /* D_800B51C4, D_800B51C6, D_800B51C8: the player position */
+#define PX 0xB51C4u   /* Player_work_pos, D_800B51C6, D_800B51C8: the player position */
 #define F5224 0xB5224u
 #define F5338 0xB5338u
 #define AREA 0x986C0u /* D_800986C0 */
-#define CNT 0x988E0u  /* Nearobj_count: func_800341BC's effect count */
+#define CNT 0x988E0u  /* Nearobj_count: Nearobj_append_single's effect count */
 #define MASK 0x98798u /* Nearobj_slot_mask: its mask */
-#define TABP 0xBE478u /* D_800BE478: its 24 object pointers */
+#define TABP 0xBE478u /* Nearobj_slot_records: its 24 object pointers */
 #define NTAB 24
 #define RECLEN 0x48
 #define H_A (PS1_KSEG0_BASE | 0x12340U)
@@ -70,7 +70,7 @@ void StgFx_step_effect(u8 *arg0);
 #define K_FX 1   /* the effect */
 #define MAXCALL 4
 
-/* the seeds of the literal rows: valid inputs for func_800341BC's conditional reads (count below 0x40; the link word & the mask has the sign bit set and a clear low byte; aligned RAM pointers) */
+/* the seeds of the literal rows: valid inputs for Nearobj_append_single's conditional reads (count below 0x40; the link word & the mask has the sign bit set and a clear low byte; aligned RAM pointers) */
 #define SEED_CNT 0x12u
 #define SEED_MASK 0xF0F0F0F0u
 #define SEED_FLINK 0xA5C3F00Fu
@@ -81,7 +81,7 @@ typedef struct {
     long long v[9];
     u8 src[8];  /* K_FX: the 8 bytes at a */
     u32 flink;  /* K_FX: the word at f + 4 */
-    u32 cnt, mask, tab[NTAB]; /* K_FX: Nearobj_count, Nearobj_slot_mask, D_800BE478[] */
+    u32 cnt, mask, tab[NTAB]; /* K_FX: Nearobj_count, Nearobj_slot_mask, Nearobj_slot_records[] */
     u8 rec[RECLEN]; /* K_H0 + i: the record the handler gets */
 } Call;
 typedef struct {
@@ -191,12 +191,12 @@ static void pert_out(int handler) {
     pt.active = 0;
 }
 
-/* func_800341BC stores 8 bytes at object + 0xBC (through +0xC3) for every object pointer its mask selects: a valid pointer is a word-aligned KSEG0 address whose whole destination lies in RAM */
+/* Nearobj_append_single stores 8 bytes at object + 0xBC (through +0xC3) for every object pointer its mask selects: a valid pointer is a word-aligned KSEG0 address whose whole destination lies in RAM */
 #define OBJ_EXT 0xC4u
 static int obj_ptr_ok(u32 p) {
     return (p & 3u) == 0 && (p & ~(u32)PS1_RAM_MASK) == PS1_KSEG0_BASE && (p & PS1_RAM_MASK) + OBJ_EXT <= PS1_RAM_SIZE;
 }
-/* the pointers D_800BE478[0..23] the callee follows: bit 31 - k of (link word & mask), the low byte dropped when bit 7 is set; none from a count of 0x40 on (it returns at once) */
+/* the pointers Nearobj_slot_records[0..23] the callee follows: bit 31 - k of (link word & mask), the low byte dropped when bit 7 is set; none from a count of 0x40 on (it returns at once) */
 static u32 fx_selected(u32 cnt, u32 mask, u32 flink) {
     u32 bits;
 
@@ -228,7 +228,7 @@ static Call *new_call(int kind) {
     c->kind = kind;
     return c;
 }
-/* func_800341BC's double: the arguments (pointers as RAM offsets) and the snapshot of what the callee reads */
+/* Nearobj_append_single's double: the arguments (pointers as RAM offsets) and the snapshot of what the callee reads */
 static void rec_fx(u32 a, s32 b, s32 c_, s32 d, s32 e, u32 f, s32 g, s32 h, s32 i) {
     Call *c;
     u32 k;
@@ -294,11 +294,11 @@ static const char *const r4_n[] = {"h_a", "h_b", "h_c"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 3, NULL, 0};
 
 static void install(void) {
-    ft_hook_func_800341BC = h41bc;
+    ft_hook_Nearobj_append_single = h41bc;
     pc_r4_install(&r4_t);
 }
 static void uninstall(void) {
-    ft_hook_func_800341BC = NULL;
+    ft_hook_Nearobj_append_single = NULL;
     pc_r4_install(NULL);
 }
 

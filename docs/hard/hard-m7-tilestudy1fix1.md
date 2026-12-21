@@ -1,6 +1,6 @@
 # m7-tilestudy1fix1 r1: the record-cursor forms of the two tile rows and the Gouraud triangles
 
-Unit `src/main/game_800203A8.c` (gcc 2.7.2-psx, `-O2 -G32`), 2026-12-04. The review of m7-tilestudy1 refused the matching bodies of `Tile_draw`, `Tile_draw_subdivided` and
+Unit `src/main/world_draw.c` (gcc 2.7.2-psx, `-O2 -G32`), 2026-12-04. The review of m7-tilestudy1 refused the matching bodies of `Tile_draw`, `Tile_draw_subdivided` and
 `Mesh_draw_gouraud_tris` (bound-overrun, [P13]/[P5]): they read before or stepped past a member of one record. All three are FUNCTIONAL again, on record cursors.
 `Mesh_draw_indexed_colours` (F053) is unchanged.
 

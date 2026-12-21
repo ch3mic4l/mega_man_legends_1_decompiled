@@ -1,9 +1,9 @@
-/* Equivalence test of `Pool_take_class40_actor` (src/main/pool_alloc.c, MATCHING since m7-userpath24 r3, the test stays): takes the first free record of the 4-record pool D_800C3580 (records of
- * 0x5A4 bytes), in-use word D_80098B20: the first record whose bit is clear is marked in use and its header fields are cleared, its address is
+/* Equivalence test of `Pool_take_class40_actor` (src/main/pool_alloc.c, MATCHING since m7-userpath24 r3, the test stays): takes the first free record of the 4-record pool Pool_class40_records (records of
+ * 0x5A4 bytes), in-use word Pool_class40_in_use: the first record whose bit is clear is marked in use and its header fields are cleared, its address is
  * returned; 0 when all 4 are in use.
  * The expectation comes from the original asm, read instruction by instruction (Pool_take_class40_actor.s of the matching build's split):
  *
- *   - the in-use word is loaded once before the loop; the index i runs 0..3 and the record cursor starts at D_800C3580, advancing 0x5A4 per index
+ *   - the in-use word is loaded once before the loop; the index i runs 0..3 and the record cursor starts at Pool_class40_records, advancing 0x5A4 per index
  *     (in the delay slot of the loop branch, so after the compare);
  *   - record i is free when the loaded word shifted left by i (variable shift) is not negative (signed branch on the sign): bit 31 - i clear; the
  *     bits 27..0 of the word are never looked at, and set bits above a clear one do not matter;
@@ -32,9 +32,9 @@ u8 *Pool_take_class40_actor(void);
 
 #define NSLOT 4
 #define STRIDE 0x5A4u
-#define POOL_OFF 0x000C3580u       /* D_800C3580: 4 records of 0x5A4 bytes */
+#define POOL_OFF 0x000C3580u       /* Pool_class40_records: 4 records of 0x5A4 bytes */
 #define POOL_LEN (NSLOT * STRIDE)
-#define INUSE_OFF 0x00098B20u     /* D_80098B20 */
+#define INUSE_OFF 0x00098B20u     /* Pool_class40_in_use */
 #define AREA_LO (INUSE_OFF & ~0xFFu) /* the words around the in-use word */
 #define AREA_LO_LEN 0x200u
 #define AREA_HI ((POOL_OFF - 0x100u) & ~0xFu) /* the pool with margins on both sides */

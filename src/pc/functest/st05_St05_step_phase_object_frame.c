@@ -1,17 +1,17 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag masks and halfword values derived by hand from the asm. */
-/* Equivalence test of `St05_step_phase_object_frame` of the st05 overlay (src/ovl/st05/text_80116F7C.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__St05_step_phase_object_frame): the per-step driver of a stage object.
+/* Equivalence test of `St05_step_phase_object_frame` of the st05 overlay (src/ovl/st05/paprika_and_talkers.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__St05_step_phase_object_frame): the per-step driver of a stage object.
  * It saves the animation index +0xAC to +0xAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour +0x15E (before the call of rand, in its delay slot) and the random
- * word +0x32A, calls the kind handler St05_phase_object_handlers[+8] (an overlay data table of code addresses) on the record and its sub-block at +0x328, steps the animation, calls func_8004B414, stores
- * the collision flags and a hit flag, and starts the effect func_800341BC.
+ * word +0x32A, calls the kind handler St05_phase_object_handlers[+8] (an overlay data table of code addresses) on the record and its sub-block at +0x328, steps the animation, calls Contact_move_actor, stores
+ * the collision flags and a hit flag, and starts the effect Nearobj_append_single.
  *
- * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook`, func_800341BC's own `ft_hook_func_800341BC`, the handler through a private R4 table; test doubles of
+ * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook`, Nearobj_append_single's own `ft_hook_Nearobj_append_single`, the handler through a private R4 table; test doubles of
  * pc_functest only). A double logs one record at entry: the callee, its arguments (a pointer as the RAM offset it points to), a snapshot of the record (0x350 bytes), of the scratchpad
  * words 0x128..0x137 and the table, then applies the case's scripted effect (a byte stored into the image after the n-th call of a callee: "the callee changed this byte") and returns the
- * case's scripted value (rand, func_8004B414, func_80048E6C). Actor_anim_select_no_yaw_pose, func_80032488, Actor_anim_step_pose and the handlers have no other effect in the test.
+ * case's scripted value (rand, Contact_move_actor, Record_height_probe). Actor_anim_select_no_yaw_pose, Actor_anim_tick_b, Actor_anim_step_pose and the handlers have no other effect in the test.
  *
  * The expectation is `model()`, the asm in its order on the same start image: the state byte +0xAC is read after the handler and again at the join (a1 is the value read once for the
- * branch), +0xAD at the compare, +0x54 for the scratchpad word and again for its sign, the halfword +0x16 after func_80048E6C, and a store in a delay slot happens before the call it sits in
- * (+0x15E before rand, +0x1C before func_8004B414). Independent of the model: (1) **literal rows**: the expected call list and the expected stores as numbers; the expected complete image is
+ * branch), +0xAD at the compare, +0x54 for the scratchpad word and again for its sign, the halfword +0x16 after Record_height_probe, and a store in a delay slot happens before the call it sits in
+ * (+0x15E before rand, +0x1C before Contact_move_actor). Independent of the model: (1) **literal rows**: the expected call list and the expected stores as numbers; the expected complete image is
  * the initial image plus those stores, compared byte for byte with the C's result and the unflawed model's (a copy with one byte changed, also a shared stray store, must be rejected);
  * (2) for every case the bytes outside the record's written ranges and the scratchpad words are unchanged in the C result and in the model's. Placements: the record at several RAM offsets.
  * Flawed models (a skipped or reordered copy, a store of the wrong width, a skipped or swapped call, a wrong mask, the half-word compare without the sign extension, a stale state byte,
@@ -101,8 +101,8 @@ enum {
     F_MASK_2000, F_NO_SEXT, F_ARG_I_SHIFT3, F_NO_ORMASK, F_NO_CLEAR, F_STRAY, F_A1_AD, F_H_SWAP, F_SCR_BYTE, F_NO_SCR4, F_NFLAW
 };
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "+0xAD not saved", "fix2 copied as three words", "rot and pos swapped", "rot2 not copied", "colour stored after rand", "rand stored as a byte",
-                                               "table index + 1", "flag test 0x100", "animation test index != 1", "func_80032488 and func_800322A8 swapped", "scratch word from +0x58 only",
-                                               "scratch word 4 from +0x58 when nonzero", "Actor_pose_build_yaw skipped", "+0x1C cleared after func_8004B414", "collision mask 0x2000",
+                                               "table index + 1", "flag test 0x100", "animation test index != 1", "Actor_anim_tick_b and Actor_anim_select_yaw_pose swapped", "scratch word from +0x58 only",
+                                               "scratch word 4 from +0x58 when nonzero", "Actor_pose_build_yaw skipped", "+0x1C cleared after Contact_move_actor", "collision mask 0x2000",
                                                "height compare without the sign extension", "ninth argument >> 3", "seventh argument without the constant", "final +0x20 clear skipped",
                                                "stray RAM store", "a1 from +0xAD", "handler arguments swapped", "scratch word stored as a byte", "scratch word 4 skipped"};
 
@@ -111,7 +111,7 @@ static u8 init_scr[PS1_SCRATCH_SIZE], c_scr[PS1_SCRATCH_SIZE], m_scr[PS1_SCRATCH
 static Log c_log, m_log;
 static const Case *cur;
 static Log *curlog;
-static u32 nth_of[(FTG_N > K_H0 + 3 ? FTG_N : K_H0 + 3) + 1]; /* by kind: the FTG_ kinds, FTG_N (the func_800341BC hook) and K_H0 + 0..2 (a fixed 108 overflowed once FTG_N passed 107) */
+static u32 nth_of[(FTG_N > K_H0 + 3 ? FTG_N : K_H0 + 3) + 1]; /* by kind: the FTG_ kinds, FTG_N (the Nearobj_append_single hook) and K_H0 + 0..2 (a fixed 108 overflowed once FTG_N passed 107) */
 static u32 cur_rec;
 static int flaw;
 
@@ -241,12 +241,12 @@ static const Ps1FnTable r4_t = {r4_e, r4_n, 3, NULL, 0};
 
 static void install(void) {
     ft_gen_hook = gen;
-    ft_hook_func_800341BC = h41bc;
+    ft_hook_Nearobj_append_single = h41bc;
     pc_r4_install(&r4_t);
 }
 static void uninstall(void) {
     ft_gen_hook = NULL;
-    ft_hook_func_800341BC = NULL;
+    ft_hook_Nearobj_append_single = NULL;
     pc_r4_install(NULL);
 }
 
@@ -355,7 +355,7 @@ static void model(u32 c) {
         }
     }
     if (flaw != F_1C_LATE) {
-        wr32(s + 0x1C, 0); /* the delay slot of the jal func_8004B414 */
+        wr32(s + 0x1C, 0); /* the delay slot of the jal Contact_move_actor */
     }
     r = (u32)call3(FTG_B414, c, 0, 0);
     if (flaw == F_1C_LATE) {
@@ -704,7 +704,7 @@ static void literal_rows(void) {
 
     memset(base_ram, 0, PS1_RAM_SIZE);
 
-    /* A: the flag 0x200 is set, the animation index unchanged: func_80032488; the collision word has 0x1000 clear, the height matches: hit = 1; the effect gets 0x80 */
+    /* A: the flag 0x200 is set, the animation index unchanged: Actor_anim_tick_b; the collision word has 0x1000 clear, the height matches: hit = 1; the effect gets 0x80 */
     row_start(&l, "A flag 0x200, same index", 1, 5, 9, 0x0200, 0x1234, 0x44, 0x12345678, 0x0400, 0x31, 0x31, ROT);
     ex(&l, FTG_RAND, 0, 0, 0);
     ex(&l, K_H0 + 1, C0, S0, 0);
@@ -715,7 +715,7 @@ static void literal_rows(void) {
     row_common(&l, 5, ROT, 0x5678, 0x0400, 1);
     check_case(&l.cs, 1, &l);
 
-    /* B: no flag, index 3 != 1, unchanged: Actor_anim_step_pose, then the scratchpad words (+0x128 = +0x54, +0x12C = 0 since +0x54 != 0) and Actor_pose_build_yaw; 0x1000 set: func_80048E6C not called, hit = 0 */
+    /* B: no flag, index 3 != 1, unchanged: Actor_anim_step_pose, then the scratchpad words (+0x128 = +0x54, +0x12C = 0 since +0x54 != 0) and Actor_pose_build_yaw; 0x1000 set: Record_height_probe not called, hit = 0 */
     row_start(&l, "B no flag, same index", 0, 3, 7, 0x0000, 0, 0x01, 0x00ABCDEF, 0x1000, 0x31, 0x31, ROT);
     ex(&l, FTG_RAND, 0, 0, 0);
     ex(&l, K_H0 + 0, C0, S0, 0);
@@ -728,7 +728,7 @@ static void literal_rows(void) {
     st(&l, 0x12C, 2, 0, 2);
     check_case(&l.cs, 1, &l);
 
-    /* C: the handler (index 2) changes the animation index +0xAC from 2 to 9; flag 0x200: func_800322A8(rec, 9, 0); the height 0x1FFF0 is truncated to 16 bits and sign-extended: equals +0x16 = 0xFFF0: hit = 1 */
+    /* C: the handler (index 2) changes the animation index +0xAC from 2 to 9; flag 0x200: Actor_anim_select_yaw_pose(rec, 9, 0); the height 0x1FFF0 is truncated to 16 bits and sign-extended: equals +0x16 = 0xFFF0: hit = 1 */
     row_start(&l, "C flag 0x200, index changed", 2, 2, 0, 0x0201, 0x0007, 0x80, 0x7FFF0000 | 0x1111, 0x0000, 0x1FFF0, 0xFFF0, ROT);
     l.cs.mut[0] = (Mut){K_H0 + 2, 0, 0xAC, 9};
     l.cs.nmut = 1;
@@ -742,7 +742,7 @@ static void literal_rows(void) {
     st(&l, 0xAC, 1, 9, 1);
     check_case(&l.cs, 1, &l);
 
-    /* D: +0xAC == 1 without the flag takes the same branch (func_80032488); the height 0x32 != +0x16 = 0x31: hit = 0; bit 0x400 of the flags is not the effect's 0x80; a collision word with high bits set; +0x01 = 0xFF is an unsigned byte */
+    /* D: +0xAC == 1 without the flag takes the same branch (Actor_anim_tick_b); the height 0x32 != +0x16 = 0x31: hit = 0; bit 0x400 of the flags is not the effect's 0x80; a collision word with high bits set; +0x01 = 0xFF is an unsigned byte */
     row_start(&l, "D index 1, no flag", 0, 1, 7, 0x0400, 0xFFFF, 0xFF, 0x0000FFFF, (s32)0xFFFFEFFF, 0x32, 0x31, ROT);
     ex(&l, FTG_RAND, 0, 0, 0);
     ex(&l, K_H0 + 0, C0, S0, 0);
@@ -863,7 +863,7 @@ void functest_st05_St05_step_phase_object_frame(void) {
     }
     literal_rows();
     sweep(4000);
-    FT_CHECK(ft_gen_hook == NULL && ft_hook_func_800341BC == NULL);
+    FT_CHECK(ft_gen_hook == NULL && ft_hook_Nearobj_append_single == NULL);
     printf("St05_step_phase_object_frame: %d cases (%d literal rows); %d stray-byte controls; flawed models rejected:", ncases, nlit, ncontrols);
     for (i = F_NO_COPY_AD; i < F_NFLAW; i++) {
         printf(" %d", rejected[i]);

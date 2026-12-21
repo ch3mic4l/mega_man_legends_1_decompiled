@@ -8,7 +8,7 @@ before it stores any (80116AB4..80116AC0).
 
 Result: **11 of 12 MATCHING**; `func_80116A2C` is back to FUNCTIONAL with its fixture and registration restored.
 
-| Form | Figures (`tools/diff.py func_80116A2C --unit st05/text_80113E6C`) | Why it misses |
+| Form | Figures (`tools/diff.py func_80116A2C --unit st05/leashed_route_actors`) | Why it misses |
 |---|---|---|
 | `StgPos32 fix = ...->fix; D_80137F58[0] = fix;` (the FUNCTIONAL body now) | 25 differing lines, score 1351, 356 B against 324 B | the PS1 compiler keeps the struct local on the stack: four loads, four stores to sp+0x18, four reloads, then the stores; frame 0x38 against 0x28 |
 | four `s32` locals, loaded, then stored to `D_80137F58[0].x..w` | 17 lines, score 825, 336 B | the stores go through `lui at` + absolute `%lo` addresses, not one `a1` base; `addiu a0,s1,0xC` moves up. Close to the refused 11-02 local-pair record copy anyway |

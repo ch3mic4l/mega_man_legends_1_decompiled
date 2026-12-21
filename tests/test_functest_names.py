@@ -31,7 +31,7 @@ FILES = {
                           "void func_80010030(void)   /* a comment between the list and the body */ {\n}\n"),
     "src/pc/psyq/libetc.c": "int VSync(int mode) { return mode; }\n",
     "src/ovl/st05/text.c": "void St05_live(void) {}\nvoid func_80100040(void) {}\n",
-    "src/ovl/shl_0d/text.c": "void Shl_live(void) {}\n",
+    "src/ovl/shl_0d/segmented_beam.c": "void Shl_live(void) {}\n",
     "src/pc/functest/functest.h": "void functest_Main_live(void);\nvoid functest_st05_St05_live(void);\nvoid functest_func_80010030(void);\n",
     "src/pc/functest/Main_live.c": "void functest_Main_live(void) { Main_live(); }\n",
     "src/pc/functest/st05_St05_live.c": "void st05__St05_live(void);\nvoid functest_st05_St05_live(void) { st05__St05_live(); }\n",

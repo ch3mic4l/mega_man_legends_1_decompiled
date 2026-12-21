@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, record offsets and colour words derived by hand from the asm. */
 /* Equivalence test of `Stg_anim_palette_step` in its eight FUNCTIONAL / FAKEMATCH copies of the overlays st13, st14, st15, st16, st17, st1a, st1d and st1e
- * (src/ovl/st13/text_80111B50.c, st14/text_8010CB98.c, st15/text.c, st16/text_80100F68.c, st17/text_8010C36C.c, st1a/text_80127AE4.c, st1d/text_801108AC.c,
- * st1e/text_80102AFC.c; the C symbols of the PC build are <unit>__Stg_anim_palette_step; m7-demfunc1). Their asm is the 500-byte asm of st05's (tested by
+ * (src/ovl/st13/actor4e0.c, st14/boss_and_lake_group.c, st15/epilogue.c, st16/flight_actors_fx.c, st17/point_actors_shots.c, st1a/effects.c, st1d/key_door.c,
+ * st1e/sprite_scroll_textures.c; the C symbols of the PC build are <unit>__Stg_anim_palette_step; m7-demfunc1). Their asm is the 500-byte asm of st05's (tested by
  * st05_Stg_anim_palette_step.c, from which this file is derived) with only the table address changed (tools/families.py: one family of 16 copies, relocations
  * masked; a line diff of the split asm of each copy against st13's shows only the three table symbols). Each copy runs every case below against its own table:
  * st13 St13_anim_palette_bases, st14 St14_anim_palette_bases, st15 St15_anim_palette_bases, st16 St16_anim_palette_bases, st17 St17_anim_palette_bases, st1a D_80139618, st1d St1d_anim_palette_bases, st1e St1e_anim_palette_bases (S at +0, N at +2, M at +4).
@@ -14,7 +14,7 @@
  *     to D_800AD168 that lies over the record changes the next iteration's values; from = halfword f14[i], to = halfword f18[i]; per channel (r bits 0..4, g bits 5..9, b bits 10..14)
  *     c = from_c + (((to_c - from_c) * fD) / fC) with the division towards zero (div); D_800AD168[S + i] = r | g << 5 | b << 10 | 0x8000 (bit 15 set; the high bits of the 32-bit or are
  *     stored away); fC == 0 traps on the PS1 (break 7), so the test never gives zero;
- *   - M == 0: if the byte fD is 0, func_800176DC(f14, D_800AD168 + S * 2, N / 16) copies N / 16 blocks of 32 bytes (func_800176DC runs for real: its own test); otherwise nothing is touched.
+ *   - M == 0: if the byte fD is 0, Memory_copy_blocks32(f14, D_800AD168 + S * 2, N / 16) copies N / 16 blocks of 32 bytes (Memory_copy_blocks32 runs for real: its own test); otherwise nothing is touched.
  *
  * Two independent expectations: (1) the literal rows (numbers worked out by hand: per-channel halves, a negative delta rounded towards zero, bit 15 set, the copy and the cases that do nothing);
  * (2) `model()`, the asm's list over a copy of the whole RAM (any stray byte anywhere is a difference), for the rows and for a seeded random sweep (also destinations over the record and over
@@ -32,14 +32,14 @@
 #include <stdio.h>
 #include <string.h>
 
-void st13__Stg_anim_palette_step(StgAnim *arg0);
+void st13__Stg_anim_palette_step(StgAnim *a);
 void st14__Stg_anim_palette_step(StgAnim *arg0);
 void st15__Stg_anim_palette_step(StgAnim *arg0);
 void st16__Stg_anim_palette_step(StgAnim *arg0);
-void st17__Stg_anim_palette_step(StgAnim *arg0);
+void st17__Stg_anim_palette_step(StgAnim *a);
 void st1a__Stg_anim_palette_step(StgAnim *arg0);
-void st1d__Stg_anim_palette_step(StgAnim *arg0);
-void st1e__Stg_anim_palette_step(StgAnim *arg0);
+void st1d__Stg_anim_palette_step(StgAnim *a);
+void st1e__Stg_anim_palette_step(StgAnim *anim);
 
 typedef void (*PaletteStepFn)(StgAnim *);
 static PaletteStepFn g_fn;
@@ -173,7 +173,7 @@ static void model(u8 *img, u32 r, Flaw f) {
         u32 blocks = f == F_BLOCKS_8 ? n / 8 : f == F_BLOCKS_UP ? (n + 15) / 16 : n / 16;
         u32 src = get32(img + r + 0x14) & 0x1FFFFFFF, dst = IMG + (f == F_DST_BYTES ? s : 2 * s);
 
-        /* func_800176DC(src, dst, blocks): do-while on a count of blocks; a count of 0 copies nothing in the C (its own test), the model copies nothing too */
+        /* Memory_copy_blocks32(src, dst, blocks): do-while on a count of blocks; a count of 0 copies nothing in the C (its own test), the model copies nothing too */
         for (i = 0; i < (s32)blocks; i++) {
             memmove(img + IN_RAM(dst + 32 * i), img + IN_RAM(src + 32 * i), 32);
         }
@@ -338,7 +338,7 @@ static void run_copy(const char *unit, u32 table, PaletteStepFn fn) {
 
     /* 2. mode 0 (the copy): fD == 0 copies N / 16 blocks of 32 bytes (40 -> 2, 16 -> 1, 17 -> 1, 31 -> 1), fD != 0 does nothing; the literal check is the source words appearing at S * 2 */
     {
-        static const u32 ns[] = {16, 17, 31, 32, 40, 100}; /* N below 16 would call func_800176DC with 0 blocks: its do-while then copies 2^32 blocks on the PS1, so no entry has it */
+        static const u32 ns[] = {16, 17, 31, 32, 40, 100}; /* N below 16 would call Memory_copy_blocks32 with 0 blocks: its do-while then copies 2^32 blocks on the PS1, so no entry has it */
 
         for (k = 0; k < sizeof ns / sizeof ns[0]; k++) {
             u32 blocks = ns[k] / 16;
@@ -418,7 +418,7 @@ static void run_copy(const char *unit, u32 table, PaletteStepFn fn) {
         src = SRC + 2 * ((x >> 4) & 0xFFF);
         dst = DST + 2 * ((x >> 16) & 0xFFF);
         if (m == 0) {
-            s &= ~1u; /* func_800176DC copies words: the game's source and destination are 4-aligned */
+            s &= ~1u; /* Memory_copy_blocks32 copies words: the game's source and destination are 4-aligned */
             src &= ~3u;
         }
         len = 1 + (rng() >> 5) % 127;

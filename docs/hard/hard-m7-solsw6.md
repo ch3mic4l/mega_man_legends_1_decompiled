@@ -1,6 +1,6 @@
 # m7-solsw6 r1: FUNCTIONAL to MATCHING retries
 
-Base: `b056cb15b`. Compiler settings are unchanged (`main/game_800203A8`, -G32).
+Base: `b056cb15b`. Compiler settings are unchanged (`main/world_draw`, -G32).
 Initial figures use `tools/diff.py FUNC --nonmatching` against the current linked ELF.
 Explicit candidate forms use the same `gprobe.compile_c` and `diff.diff_function`
 pipeline on temporary copies of the complete source file, with the current ELF's

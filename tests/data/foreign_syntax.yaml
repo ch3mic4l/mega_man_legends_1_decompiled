@@ -1,0 +1,337 @@
+# Shared foreign-syntax corpus for the tools' parsers (m7-parsercorpus1, retro 2026-12-20 #2; contract matrix row (e)).
+#
+# `forms` are input texts, each tagged with the family it belongs to (number, duration, revision) and the kind it is, named from
+# the syntax's own spec where one exists (Python int()/float() literals, YAML 1.1 scalars as PyYAML resolves them, git-log(1) %ct,
+# gitrevisions(7), git-check-ref-format(1)). A form with `repeat: [TEXT, N]` is TEXT repeated N times (the 5000-digit forms).
+#
+# `parsers` lists every wired parser: the families of forms it must take, and for EVERY form of those families exactly one entry,
+# either under `accept` (the exact value it must return, type included: 12 is not 12.0) or under `refuse` (a text the named
+# refusal must contain). tests/foreign_syntax.py runs them: an uncaught exception, a value other than the listed one, an accept of
+# a refused form, a refusal of an accepted form or a form left unlisted all fail. A new form added here must be listed for every
+# parser of its family; a new parser gets an adapter in tests/test_foreign_syntax.py (ADAPTERS) and an entry here.
+version: 1
+forms:
+  # --- number: decimal and look-alike texts -----------------------------------------------------------------------------------
+  - {id: dec-ct, family: number, kind: "decimal integer, 10 digits (a real git %ct)", text: "1766140000"}
+  - {id: dec-small, family: number, kind: "decimal integer, 2 digits", text: "12"}
+  - {id: dec-zero, family: number, kind: "decimal zero", text: "0"}
+  - {id: dec-leading-zero, family: number, kind: "decimal with a leading zero (YAML 1.1 octal 0[0-7]+)", text: "017"}
+  - {id: u32-max-hex, family: number, kind: "hex 0x prefix, 0xFFFFFFFF", text: "0xFFFFFFFF"}
+  - {id: u32-over, family: number, kind: "decimal 2**32 (one past u32)", text: "4294967296"}
+  - {id: hex, family: number, kind: "hex 0x prefix (Python/YAML 1.1 int)", text: "0x10"}
+  - {id: octal-0o, family: number, kind: "Python 3 octal 0o prefix (not YAML 1.1)", text: "0o17"}
+  - {id: fraction, family: number, kind: "decimal fraction", text: "1.5"}
+  - {id: fraction-trailing-dot, family: number, kind: "fraction with a trailing dot (Python float, YAML 1.1 float)", text: "1."}
+  - {id: fraction-leading-dot, family: number, kind: "fraction with a leading dot (Python float, YAML 1.1 float)", text: ".5"}
+  - {id: exponent, family: number, kind: "exponent without dot or sign (Python float; YAML 1.1 string)", text: "1e9"}
+  - {id: exponent-yaml, family: number, kind: "exponent with dot and sign (YAML 1.1 float)", text: "1.0e+9"}
+  - {id: nan, family: number, kind: "Python float nan", text: "nan"}
+  - {id: inf, family: number, kind: "Python float inf", text: "inf"}
+  - {id: neg-inf, family: number, kind: "Python float -inf", text: "-inf"}
+  - {id: yaml-inf, family: number, kind: "YAML 1.1 .inf", text: ".inf"}
+  - {id: yaml-nan, family: number, kind: "YAML 1.1 .nan", text: ".nan"}
+  - {id: sign-minus, family: number, kind: "negative sign", text: "-5"}
+  - {id: sign-plus, family: number, kind: "explicit plus sign", text: "+5"}
+  - {id: underscore, family: number, kind: "underscore digit separator (Python 3.6+, YAML 1.1)", text: "1_000"}
+  - {id: sexagesimal, family: number, kind: "YAML 1.1 base-60 int", text: "1:30"}
+  - {id: binary, family: number, kind: "YAML 1.1 binary int 0b (also Python 3 int(x, 0))", text: "0b10"}
+  - {id: sexagesimal-float, family: number, kind: "YAML 1.1 base-60 float", text: "1:30.5"}
+  - {id: yaml-null, family: number, kind: "YAML 1.1 null ~", text: "~"}
+  - {id: bool-word, family: number, kind: "YAML 1.1 bool", text: "true"}
+  - {id: digits-arabic-indic, family: number, kind: "non-ASCII digits U+0661 U+0662 (int() and \\d take them)", text: "١٢"}
+  - {id: digits-fullwidth, family: number, kind: "fullwidth digits U+FF11 U+FF12 (int() and \\d take them)", text: "１２"}
+  - {id: inner-space, family: number, kind: "space between digits", text: "1 2"}
+  - {id: outer-space, family: number, kind: "surrounding spaces (int() and float() strip them)", text: " 12 "}
+  - {id: empty, family: number, kind: "empty text", text: ""}
+  - {id: dec-5000, family: number, kind: "5000 decimal digits (past Python's 4300-digit int() limit; float() gives inf)", repeat: ["9", 5000]}
+  # --- duration: a number with a unit -------------------------------------------------------------------------------------------
+  - {id: dur-seconds, family: duration, kind: "seconds suffix", text: "90s"}
+  - {id: dur-minutes, family: duration, kind: "minutes suffix", text: "30m"}
+  - {id: dur-hours, family: duration, kind: "hours suffix", text: "2h"}
+  - {id: dur-upper, family: duration, kind: "upper-case unit", text: "2H"}
+  - {id: dur-fraction, family: duration, kind: "fraction with a unit", text: "1.5h"}
+  - {id: dur-unit-only, family: duration, kind: "unit without a number", text: "h"}
+  - {id: dur-space, family: duration, kind: "space before the unit", text: "90 s"}
+  - {id: dur-days, family: duration, kind: "days unit", text: "5d"}
+  # --- revision: gitrevisions(7) forms ------------------------------------------------------------------------------------------
+  - {id: rev-sha-full, family: revision, kind: "<sha1>, 40 hex digits", text: "0123456789abcdef0123456789abcdef01234567"}
+  - {id: rev-sha-short, family: revision, kind: "<sha1>, abbreviated (8)", text: "3cae8285"}
+  - {id: rev-sha-min, family: revision, kind: "<sha1>, shortest (4)", text: "abcd"}
+  - {id: rev-head, family: revision, kind: "<refname> HEAD", text: "HEAD"}
+  - {id: rev-branch, family: revision, kind: "<refname> branch with . and -", text: "mml1-1.0"}
+  - {id: rev-remote, family: revision, kind: "<refname> remote-tracking", text: "origin/mml1-1.0"}
+  - {id: rev-refs-path, family: revision, kind: "<refname> full refs/ path", text: "refs/heads/farmhits"}
+  - {id: rev-tag, family: revision, kind: "<refname> tag", text: "v1.0-tag"}
+  - {id: rev-tilde, family: revision, kind: "<rev>~", text: "HEAD~"}
+  - {id: rev-tilde-n, family: revision, kind: "<rev>~<n>", text: "HEAD~2"}
+  - {id: rev-caret, family: revision, kind: "<rev>^", text: "HEAD^"}
+  - {id: rev-caret-n, family: revision, kind: "<rev>^<n>", text: "HEAD^2"}
+  - {id: rev-chain, family: revision, kind: "<rev>~<n>^<n> chained", text: "HEAD~2^1"}
+  - {id: rev-long-name, family: revision, kind: "<refname> of 5000 characters (syntax only; git decides it exists)", repeat: ["a", 5000]}
+  - {id: rev-empty, family: revision, kind: "empty text", text: ""}
+  - {id: rev-reflog-n, family: revision, kind: "<refname>@{<n>} reflog selector", text: "HEAD@{0}"}
+  - {id: rev-reflog-prev, family: revision, kind: "@{-<n>} previous checkout", text: "@{-1}"}
+  - {id: rev-upstream, family: revision, kind: "@{upstream}", text: "@{upstream}"}
+  - {id: rev-at, family: revision, kind: "@ alone (HEAD alias)", text: "@"}
+  - {id: rev-peel-commit, family: revision, kind: "<rev>^{commit} peel", text: "HEAD^{commit}"}
+  - {id: rev-peel-empty, family: revision, kind: "<rev>^{} peel", text: "HEAD^{}"}
+  - {id: rev-peel-search, family: revision, kind: "<rev>^{/<text>} message search", text: "HEAD^{/fix}"}
+  - {id: rev-path, family: revision, kind: "<rev>:<path>", text: "HEAD:src/a.c"}
+  - {id: rev-msg-search, family: revision, kind: ":/<text> message search", text: ":/fix"}
+  - {id: rev-range, family: revision, kind: "<rev1>..<rev2> range", text: "a..b"}
+  - {id: rev-sym-range, family: revision, kind: "<rev1>...<rev2> symmetric range", text: "a...b"}
+  - {id: rev-exclude, family: revision, kind: "^<rev> exclusion", text: "^HEAD"}
+  - {id: rev-outer-space, family: revision, kind: "leading space", text: " HEAD"}
+  - {id: rev-newline, family: revision, kind: "trailing newline", text: "HEAD\n"}
+  - {id: rev-dot-start, family: revision, kind: "component starting with . (check-ref-format refuses)", text: ".hidden"}
+  - {id: rev-dash-start, family: revision, kind: "component starting with - (option-like)", text: "-x"}
+  - {id: rev-lock, family: revision, kind: "component ending .lock (check-ref-format refuses)", text: "a.lock"}
+  - {id: rev-double-slash, family: revision, kind: "empty component //", text: "a//b"}
+  - {id: rev-trailing-slash, family: revision, kind: "trailing /", text: "a/"}
+  - {id: rev-non-ascii, family: revision, kind: "non-ASCII letter in a name", text: "HÉAD"}
+  - {id: rev-tilde-arabic, family: revision, kind: "~ with a non-ASCII digit", text: "HEAD~١"}
+  - {id: rev-tilde-exponent, family: revision, kind: "~ with an exponent", text: "HEAD~1e9"}
+  - {id: rev-tilde-negative, family: revision, kind: "~ with a sign", text: "HEAD~-1"}
+
+parsers:
+  flowreport.parse_ct:
+    spec: "git-log(1) PRETTY FORMATS %ct: one decimal integer (UNIX seconds), 1-12 ASCII digits; the caller strips the line"
+    families: [number]
+    accept:
+      dec-ct: 1766140000
+      dec-small: 12
+      dec-zero: 0
+      dec-leading-zero: 17
+      u32-over: 4294967296
+    refuse:
+      binary: "unparsed"
+      sexagesimal-float: "unparsed"
+      yaml-null: "unparsed"
+      u32-max-hex: "unparsed"
+      hex: "unparsed"
+      octal-0o: "unparsed"
+      fraction: "unparsed"
+      fraction-trailing-dot: "unparsed"
+      fraction-leading-dot: "unparsed"
+      exponent: "unparsed"
+      exponent-yaml: "unparsed"
+      nan: "unparsed"
+      inf: "unparsed"
+      neg-inf: "unparsed"
+      yaml-inf: "unparsed"
+      yaml-nan: "unparsed"
+      sign-minus: "unparsed"
+      sign-plus: "unparsed"
+      underscore: "unparsed"
+      sexagesimal: "unparsed"
+      bool-word: "unparsed"
+      digits-arabic-indic: "unparsed"
+      digits-fullwidth: "unparsed"
+      inner-space: "unparsed"
+      outer-space: "unparsed"
+      empty: "no time"
+      dec-5000: "out-of-range"
+
+  flowreport.parse_hours:
+    spec: "a disposition's `ACCEPTED for <N>h` hours: 1-6 ASCII digits, optionally . and 1-6 digits; a refusal keeps the configured default"
+    families: [number]
+    accept:
+      dec-small: 12.0
+      dec-zero: 0.0
+      dec-leading-zero: 17.0
+      fraction: 1.5
+    refuse:
+      binary: "unparsed"
+      sexagesimal-float: "unparsed"
+      yaml-null: "unparsed"
+      dec-ct: "unparsed"
+      u32-over: "unparsed"
+      u32-max-hex: "unparsed"
+      hex: "unparsed"
+      octal-0o: "unparsed"
+      fraction-trailing-dot: "unparsed"
+      fraction-leading-dot: "unparsed"
+      exponent: "unparsed"
+      exponent-yaml: "unparsed"
+      nan: "unparsed"
+      inf: "unparsed"
+      neg-inf: "unparsed"
+      yaml-inf: "unparsed"
+      yaml-nan: "unparsed"
+      sign-minus: "unparsed"
+      sign-plus: "unparsed"
+      underscore: "unparsed"
+      sexagesimal: "unparsed"
+      bool-word: "unparsed"
+      digits-arabic-indic: "unparsed"
+      digits-fullwidth: "unparsed"
+      inner-space: "unparsed"
+      outer-space: "unparsed"
+      empty: "no time"
+      dec-5000: "unparsed"
+
+  flowreport.load_config.realert_hours:
+    spec: "YAML 1.1 scalar as PyYAML safe_load resolves it, then a finite number >= 0 that is not a bool (_number)"
+    families: [number]
+    accept:
+      binary: 2                     # YAML 1.1 binary int: int("10", 2)
+      sexagesimal-float: 90.5       # YAML 1.1 base 60: 1*60 + 30.5
+      dec-ct: 1766140000
+      dec-small: 12
+      dec-zero: 0
+      dec-leading-zero: 15          # YAML 1.1 octal
+      u32-max-hex: 4294967295
+      u32-over: 4294967296
+      hex: 16
+      fraction: 1.5
+      fraction-trailing-dot: 1.0
+      fraction-leading-dot: 0.5
+      exponent-yaml: 1000000000.0
+      sign-plus: 5
+      underscore: 1000
+      sexagesimal: 90               # YAML 1.1 base 60
+      outer-space: 12
+    refuse:
+      yaml-null: "not a finite number"
+      octal-0o: "not a finite number"
+      exponent: "not a finite number"
+      nan: "not a finite number"
+      inf: "not a finite number"
+      neg-inf: "not a finite number"
+      yaml-inf: "not a finite number"
+      yaml-nan: "not a finite number"
+      sign-minus: "not a finite number"
+      bool-word: "not a finite number"
+      digits-arabic-indic: "not a finite number"
+      digits-fullwidth: "not a finite number"
+      inner-space: "not a finite number"
+      empty: "not a finite number"
+      dec-5000: "integer string conversion"
+
+  permute.parse_time:
+    spec: "`--time`: 1-9 ASCII digits with an optional lower-case s, m or h; surrounding white space stripped"
+    families: [number, duration]
+    accept:
+      dec-small: 12
+      dec-zero: 0
+      dec-leading-zero: 17
+      outer-space: 12
+      dur-seconds: 90
+      dur-minutes: 1800
+      dur-hours: 7200
+    refuse:
+      binary: "--time"
+      sexagesimal-float: "--time"
+      yaml-null: "--time"
+      dec-ct: "--time"
+      u32-over: "--time"
+      u32-max-hex: "--time"
+      hex: "--time"
+      octal-0o: "--time"
+      fraction: "--time"
+      fraction-trailing-dot: "--time"
+      fraction-leading-dot: "--time"
+      exponent: "--time"
+      exponent-yaml: "--time"
+      nan: "--time"
+      inf: "--time"
+      neg-inf: "--time"
+      yaml-inf: "--time"
+      yaml-nan: "--time"
+      sign-minus: "--time"
+      sign-plus: "--time"
+      underscore: "--time"
+      sexagesimal: "--time"
+      bool-word: "--time"
+      digits-arabic-indic: "--time"
+      digits-fullwidth: "--time"
+      inner-space: "--time"
+      empty: "--time"
+      dec-5000: "--time"
+      dur-upper: "--time"
+      dur-fraction: "--time"
+      dur-unit-only: "--time"
+      dur-space: "--time"
+      dur-days: "--time"
+
+  mcd_ref.parse_number:
+    spec: "an operation file's number: 0, a decimal without a leading zero, or 0x/0X hex; at most 0xFFFFFFFF; no white space"
+    families: [number]
+    accept:
+      dec-ct: 1766140000
+      dec-small: 12
+      dec-zero: 0
+      u32-max-hex: 4294967295
+      hex: 16
+    refuse:
+      binary: "bad number"
+      sexagesimal-float: "bad number"
+      yaml-null: "bad number"
+      u32-over: "past 0xFFFFFFFF"
+      dec-leading-zero: "bad number"
+      octal-0o: "bad number"
+      fraction: "bad number"
+      fraction-trailing-dot: "bad number"
+      fraction-leading-dot: "bad number"
+      exponent: "bad number"
+      exponent-yaml: "bad number"
+      nan: "bad number"
+      inf: "bad number"
+      neg-inf: "bad number"
+      yaml-inf: "bad number"
+      yaml-nan: "bad number"
+      sign-minus: "bad number"
+      sign-plus: "bad number"
+      underscore: "bad number"
+      sexagesimal: "bad number"
+      bool-word: "bad number"
+      digits-arabic-indic: "bad number"
+      digits-fullwidth: "bad number"
+      inner-space: "bad number"
+      outer-space: "bad number"
+      empty: "bad number"
+      dec-5000: "past 0xFFFFFFFF"
+
+  lint_accepted.revision_syntax:
+    spec: "gitrevisions(7) subset: <sha1> (4-40 hex) or a conservative <refname>, then ~[n] / ^[n] suffixes; returns None"
+    families: [revision]
+    accept:
+      rev-sha-full: null
+      rev-sha-short: null
+      rev-sha-min: null
+      rev-head: null
+      rev-branch: null
+      rev-remote: null
+      rev-refs-path: null
+      rev-tag: null
+      rev-tilde: null
+      rev-tilde-n: null
+      rev-caret: null
+      rev-caret-n: null
+      rev-chain: null
+      rev-long-name: null
+    refuse:
+      rev-empty: "empty revision"
+      rev-reflog-n: "reflog selector"
+      rev-reflog-prev: "reflog selector"
+      rev-upstream: "reflog selector"
+      rev-at: "a sha, a refname"
+      rev-peel-commit: "explicit peeling"
+      rev-peel-empty: "explicit peeling"
+      rev-peel-search: "explicit peeling"
+      rev-path: "path or message search"
+      rev-msg-search: "path or message search"
+      rev-range: "revision range or exclusion"
+      rev-sym-range: "revision range or exclusion"
+      rev-exclude: "revision range or exclusion"
+      rev-outer-space: "a sha, a refname"
+      rev-newline: "a sha, a refname"
+      rev-dot-start: "a sha, a refname"
+      rev-dash-start: "a sha, a refname"
+      rev-lock: "a sha, a refname"
+      rev-double-slash: "a sha, a refname"
+      rev-trailing-slash: "a sha, a refname"
+      rev-non-ascii: "a sha, a refname"
+      rev-tilde-arabic: "a sha, a refname"
+      rev-tilde-exponent: "a sha, a refname"
+      rev-tilde-negative: "a sha, a refname"

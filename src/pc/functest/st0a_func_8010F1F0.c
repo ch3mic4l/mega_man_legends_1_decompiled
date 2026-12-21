@@ -188,10 +188,10 @@ void functest_st0a_func_8010F1F0(void) {
     static const u8 af9s[] = {2, 3};
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;
-    FtMove *oldmove = ft_hook_func_8002FEA4;
+    FtMove *oldmove = ft_hook_Actor_move_by_heading;
     unsigned f08, a, b, c, d, e, m, cases = 0;
     memcpy(saved, ps1ram + REC, WIN);
-    ft_gen_hook = call; ft_hook_func_8002FEA4 = move;
+    ft_gen_hook = call; ft_hook_Actor_move_by_heading = move;
     for (f08 = 0; f08 < 256; f08++) for (a = 0; a < 2; a++) for (m = 0; m < 4; m++) {
         exercise(f08, a ? 3 : 0, a ? 1 : 0x15E, a ? 0 : 0xFF, a ? 0x30 : 0, m, f08 + a + m); cases++;
     }
@@ -203,6 +203,6 @@ void functest_st0a_func_8010F1F0(void) {
             exercise(acases[a], af9s[d], af10s[e], fa7s[b], fa4s[c], m, a + b * 5 + c + d + e + m); cases++;
         }
     FT_CHECK(cases == 256 * 2 * 4 + 9 * 10 * 60 * 4 + 4 * 5 * 10 * 2 * 2 * 4);
-    ft_gen_hook = oldhook; ft_hook_func_8002FEA4 = oldmove;
+    ft_gen_hook = oldhook; ft_hook_Actor_move_by_heading = oldmove;
     memcpy(ps1ram + REC, saved, WIN);
 }

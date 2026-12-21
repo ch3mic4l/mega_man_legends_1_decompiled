@@ -1084,7 +1084,7 @@ def case_xa():
 
 def case_cbctl():
     """The library called from inside its own callbacks, the way the game's ready callbacks issue Pause (Cd_ready_cb_buffer, Cd_ready_cb_ring
-    in src/main/game_80017618.c: CdSync(1) until it says something, then CdControl(Pause)): the ready callback takes the 3-word header and
+    in src/main/cd_loader.c: CdSync(1) until it says something, then CdControl(Pause)): the ready callback takes the 3-word header and
     the 0x200 data words of the sector it is told about, then (skip = how many callbacks pass first) makes the call; the sync callback makes
     its own. Each step is judged by what the log shows: the return value and cycle count of the call inside the callback, when the
     command's INT3 and INT2 and the sync callback arrive relative to the callback's end, and whether later INT1 still come."""

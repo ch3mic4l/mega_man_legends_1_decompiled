@@ -1,0 +1,282 @@
+#include "common.h"
+#include "ps1ptr.h"
+#include "vararg.h"
+#include "debugtext.h"
+#include "objhdr.h"
+#include "memmap.h"
+#include "psyq/libgpu.h"
+#include "psyq/libgte.h"
+#include "stgturn.h"
+#include "stgmove.h"
+#include "psyq/libetc.h"
+#include "gte.h"
+#include "playerpos.h"
+#include "bearing.h"
+#include "meshdraw.h"
+#include "scene.h"
+#include "actorhelpers.h"
+#include "plwork.h"
+#include "actorhit.h"
+#include "gamehelpers.h"
+#include "cdqueue.h"
+#include "stgreq_ids.h"
+#include "stgmodel.h"
+#include "ovl/shlrec.h"
+
+/* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
+ * hygiene check's 1024-literal limit as more of its functions became C. */
+
+/* A 12-byte queue record at Shadow_queue (PS1-layout). */
+typedef struct {
+    u16 x;   /* 0x00 */
+    s16 ground_y;   /* 0x02 */
+    u16 z;   /* 0x04 */
+    s16 angle_spread;   /* 0x06: bits 0-11 and 12-15 hold two packed values */
+    u16 radius_bits;   /* 0x08: low 14 bits a value, top 2 bits the next f6 */
+    s16 drop_height;   /* 0x0A */
+} QueueRec;
+extern QueueRec Shadow_queue[]; /* the queued records; the count is the word at Shadow_queue_count */
+extern s32 Shadow_queue_count;         /* the queue's length (a scalar: this file is compiled at -G0) */
+void Shadow_draw_queued_quad(QueueRec *rec, s32 radius, s32 spread, s32 angle, s32 fade_level);
+extern s16 Shadow_queue_ground_y[], Shadow_queue_z[], Shadow_queue_angle_spread[], Shadow_queue_drop_height[];
+extern u16 Shadow_queue_radius_bits[]; /* the fields of Shadow_queue[n], as the asm names them */
+s32 Record_height_probe(u8 *rec);
+s32 Map_probe_floor(u8 *pos, s32 *vec, s32 dy, u32 cls);
+/* Queue one shadow and advance the count. Use the actor's height when +0x76 is set,
+ * otherwise probe the ground. The actor may overlap the queue or its count. */
+void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
+    u32 slot = Shadow_queue_count;
+    s32 height;
+    u32 count, upper, lower, actor_y;
+
+    if (slot < 0x40) {
+        /* The effect source view has the unsigned position halfwords.
+         * The height branch reads Y signed, before the later unsigned reread. */
+        Shadow_queue[slot].x = ((ShlSrc *)actor)->h14;
+        if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
+            height = *(s16 *)(actor + 0x16); /* PS1-layout */
+            Shadow_queue[slot].ground_y = height;
+        } else {
+            height = Record_height_probe(actor);
+            Shadow_queue[slot].ground_y = height;
+        }
+        Shadow_queue[slot].z = ((ShlSrc *)actor)->h18;
+        upper = *(u16 *)(actor + 0x56); /* PS1-layout */
+        lower = *(u16 *)(actor + 0x116); /* PS1-layout */
+        Shadow_queue[slot].radius_bits = flags8 | ((u32)top2 << 14);
+        count = Shadow_queue_count;
+        Shadow_queue[slot].angle_spread = ((upper - lower) & 0xFFF) | ((u32)(div64 >> 6) << 12);
+        actor_y = ((ShlSrc *)actor)->h16;
+        PS1_ORDER(); /* Read the overlapping actor halfword before updating the count. */
+        Shadow_queue_count = count + 1;
+        Shadow_queue[slot].drop_height = height - actor_y;
+    }
+}
+
+/* Queues one record (up to 0x40 of them; Shadow_queue_count is the count) for Shadow_draw_queue to draw: from the actor `actor`: its halfword +0x14, its height
+ * (the halfword +0x16 when the byte +0x76 is set, else the higher of that and the height probe Record_height_probe finds), +0x18, the low 12 bits of +0x56 with
+ * div64 / 64 above them, flags8 with top2 in bits 14.., and the height's difference from +0x16. The count goes through PS1_RAM_REF: as a plain scalar,
+ * gcc-12/13 on the host moved the count's store above the +0x16 read when actor + 0x16 is the count word (m7-mainpromo3fix2); the macro hides the
+ * object's identity from the host compiler and leaves the PS1 tokens alone. */
+/* FAKEMATCH(F1, edited body): one-statement do { ... } while (0) around the Shadow_queue_ground_y height store keeps the n*12 offset split across the two halves (refused 2026-11-18). Functest: Shadow_queue_actor. */
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2) {
+    u32 n = PS1_RAM_REF(s32, Shadow_queue_count);
+    s32 h, off;
+
+    if (n < 0x40) {
+        off = n * 12;
+        *(u16 *)((u8 *)Shadow_queue + off) = *(u16 *)(actor + 0x14); /* PS1-layout */
+        if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
+            h = *(s16 *)(actor + 0x16); /* PS1-layout */
+        } else {
+            h = Record_height_probe(actor);
+            if (h < *(s16 *)(actor + 0x16)) { /* PS1-layout */
+                h = *(s16 *)(actor + 0x16); /* PS1-layout */
+            }
+        }
+        do { *(s16 *)((u8 *)Shadow_queue_ground_y + off) = h; } while (0); /* PS1-layout */
+        Shadow_queue_z[n * 6] = *(u16 *)(actor + 0x18); /* PS1-layout */
+        Shadow_queue_angle_spread[n * 6] = (*(u16 *)(actor + 0x56) & 0xFFF) | ((div64 >> 6) << 12); /* PS1-layout */
+        Shadow_queue_radius_bits[n * 6] = flags8 | ((u32)top2 << 14);
+        Shadow_queue_drop_height[n * 6] = h - *(u16 *)(actor + 0x16); /* PS1-layout */
+        PS1_RAM_REF(s32, Shadow_queue_count) = PS1_RAM_REF(s32, Shadow_queue_count) + 1;
+    }
+}
+
+/* Queue a shadow at the probed ground height (Map_probe_floor) under the supplied position, for Shadow_draw_queue.
+ * Pack `angle` and `spread` into +6, and `radius` with the position's fourth halfword (+6) shifted into the top two bits into +8.
+ * Save the ground-to-source height difference for the renderer.
+ * Drop the request when all 64 slots are occupied. */
+/* The QueueRec spelling differs by 49 lines at -G0 and -G32. See the ninth
+ * amendment in docs/compiler.md for the field arrays and scalar count. */
+void Shadow_queue_at_ground(void *position, s32 radius, s32 spread, s32 angle) {
+    u8 *pos = position;
+    u32 slot = Shadow_queue_count;
+
+    if (slot < 0x40) {
+        s32 height;
+
+        ((u16 *)Shadow_queue)[slot * 6] = *(u16 *)pos;
+        height = Map_probe_floor(pos, 0, 0, 0xFFFF);
+        Shadow_queue_ground_y[slot * 6] = height;
+        Shadow_queue_z[slot * 6] = *(u16 *)(pos + 4); /* PS1-layout */
+        Shadow_queue_angle_spread[slot * 6] = (angle & 0xFFF) | ((spread >> 6) << 12);
+        Shadow_queue_radius_bits[slot * 6] = radius | (*(u16 *)(pos + 6) << 14); /* PS1-layout */
+        Shadow_queue_drop_height[slot * 6] = height - *(u16 *)(pos + 2); /* PS1-layout */
+        Shadow_queue_count = Shadow_queue_count + 1;
+    }
+}
+
+/* Draw each queued shadow, then clear the queue count.
+ * Decode fan angle and spread from +6 and radius from +8.
+ * Replace +6 with the top two bits of +8 before submitting the quad. */
+/* mainrule1 r1 Q1 (2026-11-02) allows reusing the packed local for +6 and +8. */
+void Shadow_draw_queue(void) {
+    s32 slot;
+    s32 count = Shadow_queue_count;
+
+    for (slot = 0; slot < count; slot++) {
+        u32 packed;
+        s32 spread;
+        s32 angle;
+
+        packed = Shadow_queue[slot].angle_spread;
+        spread = (packed & 0xF000) >> 6;
+        angle = packed & 0xFFF;
+        packed = Shadow_queue[slot].radius_bits;
+        Shadow_queue[slot].angle_spread = packed >> 14;
+        Shadow_draw_queued_quad(&Shadow_queue[slot], packed & 0x3FFF, spread, angle, Shadow_queue[slot].drop_height);
+    }
+    Shadow_queue_count = 0;
+}
+
+#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
+
+/* The shadow quad stores the GPU colour and command in one packet word. */
+typedef struct {
+    u32 tag;
+    u32 rgbc;
+    u32 xy0;
+    u8 u0, v0;
+    u16 clut;
+    u32 xy1;
+    u8 u1, v1;
+    u16 tpage;
+    u32 xy2;
+    u8 u2, v2;
+    u16 pad0;
+    u32 xy3;
+    u8 u3, v3;
+    u16 pad1;
+} ShadowQuad;
+PS1_LAYOUT(ShadowQuad, 0x28);
+
+/* Projects a semi-transparent textured shadow quad in the XZ plane at the record's height.
+ * The queue drain supplies radius, angular spread, angle and fade. Visible quads use
+ * the scratchpad primitive cursor and link at the ordering-table index OTZ / 2 after AVSZ4.
+ * VZ0..VZ2 consume only the low halfword of each Z word, leaving the four vertex pads unwritten. */
+void Shadow_draw_queued_quad(QueueRec *rec, s32 radius, s32 spread, s32 angle, s32 fade_level) {
+    SVECTOR corners[4];
+    s32 depth;
+    ShadowQuad *quad;
+    u32 *slot;
+    u32 packet_addr;
+    s32 x, y, world_z;
+
+    gte_ctc2_rt(SPAD(8));
+    gte_ctc2_tv(SPAD(0x30));
+    gte_ldv0(rec);
+    gte_ld_wait();
+    gte_rtps();
+    gte_mfc2_sz3q(&depth);
+    if (*(u16 *)SPAD(6) < depth) {
+        return;
+    }
+    if (depth < 0x30) {
+        return;
+    }
+    *(u32 *)SPAD(0x70) = (packet_addr = *(u32 *)SPAD(0x70)) + 0x28;
+    quad = PS1_P(ShadowQuad, packet_addr);
+    if (fade_level >= 0x241) {
+        return;
+    }
+    if (fade_level < 0x40) {
+        quad->rgbc = 0x2E808080;
+    } else {
+        s32 shade = (0x240 - fade_level) >> 2;
+
+        quad->rgbc = 0x2E000000 | ((u32)shade << 16) | ((u32)shade << 8) | shade;
+    }
+    x = (u32)(s32)(s16)rec->x << *(u8 *)SPAD(0x74);
+    y = (u32)(s32)rec->ground_y << *(u8 *)SPAD(0x74);
+    world_z = (u32)(s32)(s16)rec->z << *(u8 *)SPAD(0x74);
+    corners[0].vx = ((rsin(angle - spread) * radius) >> (12 - *(u8 *)SPAD(0x74))) + x;
+    corners[0].vy = y;
+    corners[0].vz = ((rcos(angle - spread) * radius) >> (12 - *(u8 *)SPAD(0x74))) + world_z;
+    corners[1].vx = ((rsin(angle + spread) * radius) >> (12 - *(u8 *)SPAD(0x74))) + x;
+    corners[1].vy = y;
+    corners[1].vz = ((rcos(angle + spread) * radius) >> (12 - *(u8 *)SPAD(0x74))) + world_z;
+    corners[2].vx = x * 2 - corners[1].vx;
+    corners[2].vy = y * 2 - corners[1].vy;
+    corners[2].vz = world_z * 2 - corners[1].vz;
+    corners[3].vx = x * 2 - corners[0].vx;
+    corners[3].vy = y * 2 - corners[0].vy;
+    corners[3].vz = world_z * 2 - corners[0].vz;
+    gte_ctc2_tr(SPAD(8));
+    gte_lwc2(0, corners, 0);
+    gte_lwc2(1, corners, 4);
+    gte_lwc2(2, corners, 8);
+    gte_lwc2(3, corners, 12);
+    gte_lwc2(4, corners, 16);
+    gte_lwc2(5, corners, 20);
+    gte_ld_wait();
+    gte_rtpt();
+    quad->clut = 0x3EF4;
+    quad->tpage = 0x45;
+    if (rec->angle_spread != 0) {
+        quad->u0 = 0xC0;
+        quad->v0 = 0xE0;
+        quad->u1 = 0xDF;
+        quad->v1 = 0xE0;
+        quad->u2 = 0xC0;
+        quad->v2 = 0xFF;
+        quad->u3 = 0xDF;
+        quad->v3 = 0xFF;
+    } else {
+        quad->u0 = 0xE0;
+        quad->v0 = 0xE0;
+        quad->u1 = 0xFF;
+        quad->v1 = 0xE0;
+        quad->u2 = 0xE0;
+        quad->v2 = 0xFF;
+        quad->u3 = 0xFF;
+        quad->v3 = 0xFF;
+    }
+    gte_swc2(12, quad, 8);
+    gte_swc2(13, quad, 0x10);
+    gte_swc2(14, quad, 0x18);
+    gte_lwc2(0, &corners[3], 0);
+    gte_lwc2(1, &corners[3], 4);
+    gte_ld_wait();
+    gte_rtps();
+    gte_swc2(14, &quad->xy3, 0);
+    gte_ld_wait();
+    gte_avsz4();
+    gte_swc2(7, &depth, 0);
+    slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (depth >> 1);
+    addPrimLen(slot, quad, 9);
+}
+#undef SPAD
+
+/* Resets low stage work before the first title backdrop step and after
+ * the alternate stage frame step. Clears the low-RAM range and quad queue
+ * count, then restores scratchpad flags and bounds to their defaults. */
+void Stage_reset_low_work(void) {
+    Memory_range_zero(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_LAST));
+    Shadow_queue_count = 0;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) = 0;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x04)) = 0;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x06)) = 0xE00;
+    Effect_sprite_queue_count = 0;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x76)) = 0xE00;
+}

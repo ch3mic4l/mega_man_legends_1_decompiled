@@ -43,9 +43,9 @@
  * identified: the sweeps overlap the 0x5A4-byte pool at 0x800C3580 and the 0x3C0-byte pool at 0x8009F108 with another stride, docs/hard/hard-m7-lane4g.md) */
 #define JOINTREC_A_END 0x800C4B00
 #define JOINTREC_B_END 0x800A4708
-/* the 32-byte fog-factor table (D_800C0DC0) as a numeric address, for Model_draw_jointed_unflagged only ([M27] exception, user 2026-12-03 TG1-Q1 (b)) */
+/* the 32-byte fog-factor table (Fog_depth_factors) as a numeric address, for Model_draw_jointed_unflagged only ([M27] exception, user 2026-12-03 TG1-Q1 (b)) */
 #define FOG_FACTOR_TABLE 0x800C0DC0
-/* the word that holds the draw timers' last VSync(1) reading (the symbol D_800D9BE4) as a numeric address, for the split macro PS1_DRAW_TIMER_LAST
+/* the word that holds the draw timers' last VSync(1) reading (the symbol Draw_timer_last) as a numeric address, for the split macro PS1_DRAW_TIMER_LAST
  * (include/ps1ops.h) only: the original holds this address in a saved register as a lui/ori constant ([M27] exception, user 2026-12-03 FP6S-Q1 (a)) */
 #define DRAW_TIMER_LAST 0x800D9BE4
 
@@ -59,11 +59,11 @@
 /* The two entries of the SUPPORT overlay that main's state 5 (Support_screen_state) calls: its start-up and its per-frame step (the answer in the s16 it returns). */
 #define SUPPORT_INIT_FN 0x801D8130
 #define SUPPORT_FRAME_FN 0x801D816C
-/* The marker-object maker of the stage-19 overlay (Stg_particle_emitter_spawn_warmed, func_8010E99C, src/ovl/st19/text_8010B7F4.c): the PC hook marker_make calls it through this address (src/pc/runtime/hooks.c). */
+/* The marker-object maker of the stage-19 overlay (Stg_particle_emitter_spawn_warmed, func_8010E99C, src/ovl/st19/awards_and_effects.c): the PC hook marker_make calls it through this address (src/pc/runtime/hooks.c). */
 #define ST19_MARKER_MAKE_FN 0x8010E99C
-/* func_80118708 of the stage-6 overlay (src/ovl/st06/text_80117290.c): the PC hook st06_ray_hit calls it through this address (src/pc/runtime/hooks.c). */
+/* func_80118708 of the stage-6 overlay (src/ovl/st06/flyers_and_routes.c): the PC hook st06_ray_hit calls it through this address (src/pc/runtime/hooks.c). */
 #define ST06_RAY_HIT_FN 0x80118708
-/* Stg_spawn_type_0B of the stage-18 overlay (src/ovl/st18/text.c): main's Scene_make_takeoff_pool_slot calls it when its record's state word is 0xA; the PC hook st18_pool_slot_make calls it through this address. */
+/* Stg_spawn_type_0B of the stage-18 overlay (src/ovl/st18/takeoff.c): main's Scene_make_takeoff_pool_slot calls it when its record's state word is 0xA; the PC hook st18_pool_slot_make calls it through this address. */
 #define ST18_POOL_SLOT_MAKE_FN 0x80101D94
 /* The SUPPORT overlay's 4 KB work area at the top of its window: its start-up (Support_init) zeroes the words from SUPPORT_WORK_FIRST to SUPPORT_WORK_LAST inclusive; who uses it is not traced. */
 #define SUPPORT_WORK_FIRST 0x801EF000
@@ -128,18 +128,18 @@
 #define STAGE_IDX 0x8015C000
 
 /* The stage archive's HED chunk (include/stagedata.h, HedRecord pairs up to a {0, 0} terminator) at its fixed load address;
- * func_8003AC24 looks a key up in it. */
+ * Stage_hed_find_node looks a key up in it. */
 #define STAGE_HED 0x8013A000
 
 /* The stage archive's HD2 chunk (include/stagedata.h, HedRecord pairs as in HED) at its fixed load address; Tile_draw_by_depth and
  * Map_draw_queued_tiles read the node word of its record (tile >> 2) & 0x1F for a tile with bit 7 set. */
 #define STAGE_HD2 0x80139F00
 
-/* The message data in the stage window that the stage overlays' request wrapper func_80053A08 hands to the text starter func_8005382C
+/* The message data in the stage window that the stage overlays' request wrapper Moji_start_stage_message hands to the text starter Moji_start_slot_message
  * (contents not identified). Name tentative. */
 #define STAGE_MSG_DATA 0x80153000
 
-/* The text the SUPPORT screen's first step hands to the text starter func_8005382C (the address is in the window of the SUPPORT overlay's data; what it holds
+/* The text the SUPPORT screen's first step hands to the text starter Moji_start_slot_message (the address is in the window of the SUPPORT overlay's data; what it holds
  * is not identified). Name tentative. */
 #define SUPPORT_TEXT 0x801E4000
 /* The SUPPORT screen's first command buffer (its word at +0 is a command, the byte at +8 selects a handler; the second buffer is 0x801EE800). Name tentative. */
@@ -151,7 +151,7 @@
 #define STAGE_CLEAR_LOW_FIRST 0x8015BC00
 #define STAGE_CLEAR_LOW_LAST 0x8015BFFC
 
-/* The table (a count word, then entries) the entry lookup Table_lookup_entry searches for the stage-bank wrapper func_8002F9C4 (contents not
+/* The table (a count word, then entries) the entry lookup Table_lookup_entry searches for the stage-bank wrapper Table_lookup_entry_stage (contents not
  * identified; the other two wrappers use 0x80190000 and 0x801F2000). Name tentative. */
 #define ENTRY_TABLE_STAGE 0x8016C000
 
@@ -162,7 +162,7 @@
 /* The same lookup's table for the wrapper Table_lookup_entry_support, whose only callers are the SUPPORT overlay's weapon-list set-up. Name tentative. */
 #define ENTRY_TABLE_SUPPORT 0x801F2000
 
-/* The message data the START screen's second step hands to the text starter func_8005382C (entry 0x1D) right after it has queued the read of file 0x16 of the file table
+/* The message data the START screen's second step hands to the text starter Moji_start_slot_message (entry 0x1D) right after it has queued the read of file 0x16 of the file table
  * (Start_buster_screen_step; the address is the one the SUPPORT table above uses, so it is most likely where the file lands; contents not identified). Name tentative. */
 #define START_TEXT 0x801F2000
 

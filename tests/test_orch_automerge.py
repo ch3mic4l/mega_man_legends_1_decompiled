@@ -40,6 +40,24 @@ class Fake:
     def head(self):
         return "abc1234"
 
+    # m7-sluser1: the push after a merge (off unless a test sets push_cfg)
+    push_cfg = (False, "origin")
+    branch_at = "abc1234" + "0" * 33
+    push_rc, push_out = 0, "To origin\n=\trefs/heads/mml1-1.0:refs/heads/mml1-1.0\t[up to date]\nDone\n"
+    pushes = None
+
+    def push_config(self):
+        if isinstance(self.push_cfg, Exception):
+            raise self.push_cfg
+        return self.push_cfg
+
+    def branch_sha(self, branch):
+        return self.branch_at
+
+    def push(self, remote, branch):
+        self.pushes = (self.pushes or []) + [(remote, branch)]
+        return self.push_rc, self.push_out
+
     def merge_open(self):
         return self.open_merge
 
@@ -102,11 +120,35 @@ class Fake:
     def save_held(self, d):
         self.held = json.loads(json.dumps(d))
 
+    reruns = None                                             # m7-splatrc1: the reruns `--rerun` recorded
+
+    def load_reruns(self):
+        return json.loads(json.dumps(self.reruns or {}))
+
     def load_retests(self):
         return dict(self.retests or {})
 
     def save_retests(self, d):
         self.retests = json.loads(json.dumps(d))
+
+    # m7-batchmerge1: batch mode (off here, so these tests keep the one-tip path; tests/test_orch_batchmerge.py turns it on)
+    batch_cfg = (False, 4)
+    batch_failed = None
+    ancestors = ()                                            # (a, b) pairs: commit a is in b's history
+
+    def batch_config(self):
+        if isinstance(self.batch_cfg, Exception):
+            raise self.batch_cfg
+        return self.batch_cfg
+
+    def load_batch_failed(self):
+        return json.loads(json.dumps(self.batch_failed or {}))
+
+    def save_batch_failed(self, d):
+        self.batch_failed = json.loads(json.dumps(d))
+
+    def is_ancestor(self, a, b):
+        return (a, b) in self.ancestors
 
 
 TIPS = [{"id": "t8", "lane": "decomp", "rev": "2" * 40, "title": "segroute96", "created": 20.0},
@@ -422,6 +464,133 @@ def test_a_check_failed_tip_is_not_merged_again_until_its_revision_changes():
     assert sh.held == {} and len(sh.ran) == 3
 
 
+def test_splatrc1_without_rerun_a_cleared_hold_reruns_the_same_merge_command():
+    """Old behaviour, kept: deleting the hold by hand merges again with the same command (mjs_job.py then hands back MJS's cached
+    failed job for an unchanged merge sha, so the tip is held again)."""
+    sh = Fake([dict(T243)], rc=1, output=CF)
+    am.step(sh, "mml", "m")
+    sh.held = {}
+    am.step(sh, "mml", "m")
+    assert sh.ran[0] == sh.ran[1] == ["m", "decomp", "4" * 40, "x"] and "t243" in sh.held
+
+
+def test_splatrc1_rerun_drops_the_hold_and_merges_with_a_rerun_count(tmp_path, capsys):
+    """`--rerun t243` records rerun 1 at the held revision; the next poll drops the hold and runs the merge under MML_ORCH_MJS_RERUN=1;
+    a poll after an interrupted merge uses 1 again (mjs_job.py reattaches); a second failure holds it with rerun 1 until --rerun asks 2."""
+    sh, notes = Fake([dict(T243)], rc=1, output=CF_JOB), []
+    sh.load_reruns = lambda: am.load_reruns(tmp_path)
+    am.step(sh, "mml", "m")
+    held = tmp_path / am.HELD_FILE
+    held.parent.mkdir(parents=True)
+    held.write_text(json.dumps(sh.held))
+    ended = lambda job, key: ("ended", "MJS x failed")    # noqa: E731  (m7-splatrc1fix1: a fresh key needs the held job ended)
+    assert am.request_rerun("t8", tmp_path, job_state=ended) == 2          # not held: nothing to rerun
+    assert am.request_rerun("t243", tmp_path, job_state=ended) == 0
+    assert "rerun 1 requested" in capsys.readouterr().out
+    sh.rc, sh.output = 3, "mergetip.sh: another mergetip.sh is running (.team/orch/mergetip.lock); not merging\n"
+    assert am.step(sh, "mml", "m", note=notes.append) is None                                          # interrupted: not now
+    assert "t243" not in sh.held and "rerun 1 requested; hold dropped" in notes[0]
+    sh.rc, sh.output = 1, CF_JOB
+    assert am.step(sh, "mml", "m")[0].startswith("AUTOMERGE merge FAILED")
+    assert sh.ran[1] == sh.ran[2] == ["env", "MML_ORCH_MJS_RERUN=1", "m", "decomp", "4" * 40, "x"]
+    assert sh.held["t243"]["rerun"] == 1
+    assert am.step(sh, "mml", "m") is None and len(sh.ran) == 3                                       # held again: rerun 1 is spent
+    held.write_text(json.dumps(sh.held))
+    assert am.request_rerun("t243", tmp_path, job_state=ended) == 0
+    sh.rc, sh.output = 0, "ok\n"
+    assert am.step(sh, "mml", "m")[0].startswith("AUTOMERGE merged decomp")
+    assert sh.ran[-1][:2] == ["env", "MML_ORCH_MJS_RERUN=2"] and sh.held == {}
+    sh.tips = [dict(T243, rev="5" * 40)]                                                               # a new revision: no rerun count
+    am.step(sh, "mml", "m")
+    assert sh.ran[-1] == ["m", "decomp", "5" * 40, "x"]
+
+
+HELD_JOB = "261208-120000-abc123"
+CF_JOB = (f"CHECK FAILED (MJS: wait ended while job was active; reattach using the same key) in decomp (nothing merged; MJS {HELD_JOB} "
+          f"key mml-merge-decomp-{'7' * 12}; see .team/orch/mergetip.log)\n")
+
+
+def held_rerun_walk(tmp_path, output, job_state):
+    """A merge whose output is OUTPUT is held; `--rerun t243` (with JOB_STATE) is recorded; the next poll's merge command."""
+    sh, notes = Fake([dict(T243)], rc=1, output=output), []
+    sh.load_reruns = lambda: am.load_reruns(tmp_path)
+    am.step(sh, "mml", "m")
+    held = tmp_path / am.HELD_FILE
+    held.parent.mkdir(parents=True, exist_ok=True)
+    held.write_text(json.dumps(sh.held))
+    asked = []
+    assert am.request_rerun("t243", tmp_path, job_state=lambda job, key: asked.append((job, key)) or job_state) == 0
+    sh.rc, sh.output = 0, "ok\n"
+    assert am.step(sh, "mml", "m", note=notes.append)[0].startswith("AUTOMERGE merged decomp")   # the hold was dropped
+    return sh, asked, notes
+
+
+@pytest.mark.parametrize("state", ["active", "unknown"])
+def test_splatrc1fix1_a_rerun_of_a_live_or_unconfirmed_job_keeps_its_key(tmp_path, capsys, state):
+    """m7-splatrc1fix1 (review P2): the hold keeps the job and key of its CHECK FAILED line; while MJS does not confirm that job ended
+    (queued/running, or unknown: fail closed), `--rerun` drops the hold but allocates no new key, so the next poll reattaches."""
+    sh, asked, notes = held_rerun_walk(tmp_path, CF_JOB, (state, f"MJS {HELD_JOB} queued"))
+    assert asked == [(HELD_JOB, f"mml-merge-decomp-{'7' * 12}")]
+    out = capsys.readouterr().out
+    assert f"its job is {state}" in out and "no new key" in out and "rerun 1" not in out
+    assert sh.ran[1] == sh.ran[0] == ["m", "decomp", "4" * 40, "x"]                 # no MML_ORCH_MJS_RERUN: the original key
+    assert "same key: reattach" in notes[0]
+    r = am.load_reruns(tmp_path)["t243"]
+    assert r["count"] == 0 and r["asks"] == 1
+
+
+def test_splatrc1fix1_a_hold_without_a_job_is_unknown_and_keeps_the_key(tmp_path, capsys):
+    """An older CHECK FAILED line names no job: MJS cannot be asked, so no new key (fail closed)."""
+    sh, asked, _ = held_rerun_walk(tmp_path, CF, ("ended", "never asked"))
+    assert asked == [] and "job" not in json.loads((tmp_path / am.HELD_FILE).read_text())["t243"]
+    assert "its job is unknown (the hold names no MJS job)" in capsys.readouterr().out
+    assert sh.ran[1] == sh.ran[0] == ["m", "decomp", "4" * 40, "x"]
+    assert am.mjs_job_state(None) == ("unknown", "the hold names no MJS job")
+
+
+def test_splatrc1fix1_a_rerun_of_an_ended_job_gets_the_fresh_key(tmp_path, capsys):
+    sh, asked, _ = held_rerun_walk(tmp_path, CF_JOB, ("ended", f"MJS {HELD_JOB} failed"))
+    assert asked == [(HELD_JOB, f"mml-merge-decomp-{'7' * 12}")]
+    assert "rerun 1 requested" in capsys.readouterr().out
+    assert sh.ran[1] == ["env", "MML_ORCH_MJS_RERUN=1", "m", "decomp", "4" * 40, "x"]
+
+
+@pytest.mark.parametrize("rc, stdout, want", [
+    (0, json.dumps({"id": HELD_JOB, "key": "k", "state": "failed", "exit": 1}), "ended"),
+    (0, json.dumps({"id": HELD_JOB, "key": "k", "state": "cancelled"}), "ended"),
+    (0, json.dumps({"id": HELD_JOB, "key": "k", "state": "done", "exit": 0}), "ended"),
+    (0, json.dumps({"id": HELD_JOB, "key": "k", "state": "queued"}), "active"),
+    (0, json.dumps({"id": HELD_JOB, "key": "k", "state": "running", "active": True}), "active"),
+    (0, json.dumps({"id": HELD_JOB, "key": "k", "state": "failed", "active": True}), "active"),
+    (0, json.dumps({"id": HELD_JOB, "key": "other", "state": "failed"}), "unknown"),            # another key
+    (0, json.dumps({"id": "261208-000000-ffffff", "key": "k", "state": "failed"}), "unknown"),
+    (0, "null", "unknown"),                                                                # pruned
+    (0, json.dumps({"id": HELD_JOB, "key": "k", "state": "weird"}), "unknown"),
+    (1, "", "unknown"),                                                                    # MJS did not answer
+    (0, "not json", "unknown"),
+])
+def test_splatrc1fix1_only_a_confirmed_ended_job_counts_as_ended(monkeypatch, rc, stdout, want):
+    calls = []
+    monkeypatch.setattr(am.subprocess, "run", lambda argv, **kw: calls.append(argv) or subprocess.CompletedProcess(argv, rc, stdout, ""))
+    assert am.mjs_job_state(HELD_JOB, "k")[0] == want
+    assert calls == [["mjs", "status", HELD_JOB, "--json"]]
+
+
+def test_splatrc1fix1_mjs_unreachable_is_unknown(monkeypatch):
+    def boom(argv, **kw):
+        raise subprocess.TimeoutExpired(argv, 60)
+    monkeypatch.setattr(am.subprocess, "run", boom)
+    assert am.mjs_job_state(HELD_JOB, "k")[0] == "unknown"
+
+
+def test_splatrc1_rerun_refuses_a_merge_refused_hold(tmp_path, capsys):
+    held = tmp_path / am.HELD_FILE
+    held.parent.mkdir(parents=True)
+    held.write_text(json.dumps({"t243": {"rev": "4" * 40, "said": True, "tree": "abc"}}))
+    assert am.request_rerun("t243", tmp_path) == 2 and "MERGE REFUSED" in capsys.readouterr().out
+    assert not (tmp_path / am.RERUNS_FILE).exists()
+
+
 DEMOTED = ("demotecheck: tip t243 (decomp) tasks mml-m7-x-r1\n"
            "DEMOTED st05:func_80112345 MATCHING -> FUNCTIONAL\n"
            "demotecheck: 1 demotion(s), 1 not named, 0 promotion(s) (aaaa..bbbb, 1 unit file(s) read): st05:func_80112345\n"
@@ -624,3 +793,116 @@ def test_recipewire1_contained_short_uppercase_and_mark_failure(stored, mark_ok)
 def test_recipewire1_contained_output_must_match_stored_prefix():
     sh = Fake(TIPS, output=f"tip {'a' * 40} already in master at abc1234: no checks\n")
     assert "already in master" not in am.step(sh, "mml", "m")[0]
+
+
+# m7-sluser1: the automerge unit pushes the integration branch after a merged gate, behind config/orch.yaml's automerge.push (default off).
+MERGED = f"AUTOMERGE merged lane6 {'1' * 40} (tip t7) as abc1234"
+
+
+def test_push_is_off_by_default_and_nothing_is_pushed():
+    sh = Fake(TIPS)
+    assert am.step(sh, "mml", "bash m.sh")[0] == MERGED and sh.pushes is None
+
+
+def test_with_the_flag_on_a_merge_is_pushed_plainly(monkeypatch):
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "mml1-1.0")
+    sh = Fake(TIPS)
+    sh.push_cfg = (True, "origin")
+    assert am.step(sh, "mml", "bash m.sh")[0] == MERGED + "; pushed origin/mml1-1.0"
+    assert sh.pushes == [("origin", "mml1-1.0")]
+
+
+def test_a_failed_push_is_said_in_the_event(monkeypatch):
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "mml1-1.0")
+    sh = Fake(TIPS)
+    sh.push_cfg, sh.push_rc, sh.push_out = (True, "origin"), 1, "! [rejected] mml1-1.0 -> mml1-1.0 (non-fast-forward)\n"
+    assert am.step(sh, "mml", "bash m.sh")[0] == MERGED + "; push FAILED (exit 1): ! [rejected] mml1-1.0 -> mml1-1.0 (non-fast-forward)"
+
+
+def test_no_push_when_the_branch_moved_or_the_config_is_unreadable_or_the_merge_failed(monkeypatch):
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "mml1-1.0")
+    sh = Fake(TIPS)
+    sh.push_cfg, sh.branch_at = (True, "origin"), "f" * 40
+    assert am.step(sh, "mml", "bash m.sh")[0] == MERGED + "; push skipped: mml1-1.0 is at ffffffffff, not the merged abc1234"
+    sh = Fake(TIPS)
+    sh.push_cfg = ValueError("config/orch.yaml: not YAML")
+    assert am.step(sh, "mml", "bash m.sh")[0] == MERGED + "; push skipped: config/orch.yaml: not YAML"
+    sh = Fake(TIPS, rc=1, output="CHECK FAILED (make check)\n")
+    sh.push_cfg = (True, "origin")
+    assert "merge FAILED" in am.step(sh, "mml", "bash m.sh")[0] and sh.pushes is None
+
+
+def test_push_config_reads_the_tracked_file_and_its_overlay(tmp_path):
+    assert am.push_config(tmp_path) == (False, "origin")                          # no file: off
+    (tmp_path / "config/local").mkdir(parents=True)
+    (tmp_path / "config/orch.yaml").write_text("overlay: local/orch.local.yaml\nautomerge:\n  push: false\n  remote: origin\n")
+    assert am.push_config(tmp_path) == (False, "origin")
+    (tmp_path / "config/local/orch.local.yaml").write_text("automerge: {push: true}\n")
+    assert am.push_config(tmp_path) == (True, "origin")
+    (tmp_path / "config/local/orch.local.yaml").write_text("automerge: {push: 'yes'}\n")
+    with pytest.raises(ValueError, match="true/false"):
+        am.push_config(tmp_path)
+    (tmp_path / "config/local/orch.local.yaml").write_text("automerge: {push: true, remote: '-f origin'}\n")
+    with pytest.raises(ValueError):
+        am.push_config(tmp_path)
+
+
+# m7-sluser1fix1 (review of m7-sluser1 r1, P2 #2): an overlay whose `automerge:` is not a mapping replaces the tracked mapping; it is a
+# ValueError (so `push skipped`), never an AttributeError that loses the merged event.
+NOT_A_MAPPING = ["automerge: true\n", "automerge: false\n", "automerge: 'push'\n", "automerge: [push]\n", "automerge: 1\n"]
+
+
+def overlay_config(tmp_path, overlay_text):
+    (tmp_path / "config/local").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "config/orch.yaml").write_text("overlay: local/orch.local.yaml\nautomerge:\n  push: false\n  remote: origin\n")
+    (tmp_path / "config/local/orch.local.yaml").write_text(overlay_text)
+
+
+@pytest.mark.parametrize("overlay_text", NOT_A_MAPPING)
+def test_push_config_rejects_a_section_that_is_not_a_mapping(tmp_path, overlay_text):
+    overlay_config(tmp_path, overlay_text)
+    with pytest.raises(ValueError, match="automerge must be a mapping"):
+        am.push_config(tmp_path)
+
+
+def test_push_config_rejects_a_file_that_is_not_a_mapping_and_takes_an_empty_section_as_defaults(tmp_path):
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/orch.yaml").write_text("- automerge\n")
+    with pytest.raises(ValueError, match="not a mapping"):
+        am.push_config(tmp_path)
+    (tmp_path / "config/orch.yaml").write_text("automerge:\n")
+    assert am.push_config(tmp_path) == (False, "origin")
+
+
+@pytest.mark.parametrize("overlay_text", NOT_A_MAPPING)
+def test_the_merged_event_survives_an_overlay_section_that_is_not_a_mapping(tmp_path, monkeypatch, overlay_text):
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "mml1-1.0")
+    overlay_config(tmp_path, overlay_text)
+    sh = Fake(TIPS)
+    sh.push_config = lambda: am.push_config(tmp_path)                   # the real reader, as the shell's
+    event = am.step(sh, "mml", "bash m.sh")[0]
+    assert event.startswith(MERGED + "; push skipped: ") and "automerge must be a mapping" in event
+    assert sh.marked and sh.pushes is None
+
+
+def test_the_tracked_config_ships_with_push_off():
+    import cfgoverlay
+    assert cfgoverlay.load(ROOT / "config/orch.yaml", overlay=False)["automerge"] == {"push": False, "remote": "origin", "batch": True,
+                                                                                        "batch_cap": 4}
+
+
+def test_shell_push_is_a_plain_push_to_a_bare_remote(tmp_path, monkeypatch):
+    """The real Shell.push and branch_sha on a temporary repository: a fast-forward goes, a rewritten branch is refused (no force)."""
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "mml1-1.0")
+    g = lambda *a, cwd=tmp_path / "w": subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+    subprocess.run(["git", "init", "-q", "--bare", str(tmp_path / "r.git")], check=True)
+    subprocess.run(["git", "init", "-q", "-b", "mml1-1.0", str(tmp_path / "w")], check=True)
+    g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "a")
+    g("remote", "add", "origin", str(tmp_path / "r.git"))
+    sh = am.Shell(tmp_path / "w")
+    assert sh.branch_sha("mml1-1.0") == g("rev-parse", "HEAD") and sh.branch_sha("nope") is None
+    assert sh.push("origin", "mml1-1.0")[0] == 0
+    assert g("rev-parse", "mml1-1.0", cwd=tmp_path / "r.git") == g("rev-parse", "HEAD")
+    g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--amend", "--allow-empty", "-m", "b")
+    rc, out = sh.push("origin", "mml1-1.0")
+    assert rc != 0 and "rejected" in out                                          # never forced

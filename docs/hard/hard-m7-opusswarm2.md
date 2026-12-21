@@ -78,7 +78,7 @@ unfilled (356 B). **Rule:** [M39] (byte-offset cast read) and the time box.
 **Carried:** to land as FAKEMATCH(ps1-split) it needs a split macro for a word at a byte offset (PS1 arm the cast read, PC arm
 typed) or an [M39] exception; every other part of the typed form is proven (X2 at 99f80c0784, MJS 261205-174927-b741f6). The
 PC `pc_functest` segfaulted when the actor was read through `PS1_P(StgMove, ...)` or `PS1_P(s32, ...)` of
-`Scene_slot_actors[i]` (gdb: the `actor_words[7]` read, game_8001DDE4.c:348); BASE's `PS1_P(u8, ...)` form was not re-run;
+`Scene_slot_actors[i]` (gdb: the `actor_words[7]` read, scene_script.c:348); BASE's `PS1_P(u8, ...)` form was not re-run;
 not diagnosed. The three revert commits carry git's default message.
 MJS: 261205-155127-3b9e82, 261205-161723-c9a9b5, 261205-170447-8eda7d, 261205-172911-312740, 261205-174927-b741f6.
 
@@ -107,10 +107,10 @@ MJS: shared with F120's t1-t3 jobs (261205-154853-1a8199, 261205-161438-86c747, 
 
 51 (score 2893, `--nonmatching`, BASE) -> MATCH in a plain link (guard removed, `tools/diff.py Nearobj_collide_pairs`: MATCH;
 the job's `make check` printed no failure, exit status not captured) with four changes the rules do not admit. 23 forms, 40 min.
-Steps: (1) the PS1 call with the two index pointers only (no `keep`): 51 -> 32; (2) the VSync stamp `D_800D9BE4` stored and
+Steps: (1) the PS1 call with the two index pointers only (no `keep`): 51 -> 32; (2) the VSync stamp `Draw_timer_last` stored and
 first read through its numeric address (the target forms it by `lui/ori`, which only a constant gives): 24-26; (3)
-`absolute_externs: [Nearobj_count]` for game_8003450C.c with a scalar `extern s32 Nearobj_count` (as D_8009888C, OF6-Q1): 18;
-(4) the word read typed `Nearobj_table[i].link`, the halfword read as the raw `*(u16 *)(D_800A2F4E + i * 12)`: 19 (score 578);
+`absolute_externs: [Nearobj_count]` for nearobj_collide.c with a scalar `extern s32 Nearobj_count` (as D_8009888C, OF6-Q1): 18;
+(4) the word read typed `Nearobj_table[i].link`, the halfword read as the raw `*(u16 *)(Nearobj_pair_records + i * 12)`: 19 (score 578);
 (5) the id mask as a named non-const local `u32 id_mask = 0xFF000000;` (s2 ahead of the loop, [M10]): MATCH. A `const` mask stays
 at 19 (folds); the typed halfword `Nearobj_table[i].flags` gives 9.
 **Cause and rules:** (2) is [M27]/C5 (a game variable through a constant address; toolgap1 lists F116 among the `lui/ori`
@@ -189,7 +189,7 @@ MJS: 261205-154815-807ab7, 261205-161432-4eed55, 261205-165409-115f0f, 261205-17
 ## F060 main `Stage_idx_apply_choices` (1068 B), worker w6
 
 50 (1088 B) -> 24 (1068 B, score 160) with a pair read; 50 without. 14 forms, ~45 min. Levers: `PS1_GET_BYTE_PAIR_HALF` over
-D_800C1B74/75; an honest `IdxRecord .d` store (76, against the refused byte-offset cast store); register and declaration
+Stage_downtown_setup_request/75; an honest `IdxRecord .d` store (76, against the refused byte-offset cast store); register and declaration
 orders; j/k swap; row/destination cursors; an idx pointer; a running record index.
 **Cause:** the one `lhu` of the two request bytes comes only from a pair read over the two `u8` objects (Q34 / [M36] facts); no
 separate-object form gives it; after that, a k/j/i register rotation. The committed body's byte-offset cast store is refused
@@ -204,7 +204,7 @@ function-scope pseudos (`sum` 8, `second` 60, `first`+`second` 4, `n` 4); case 9
 `PS1_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0)` (4, no codegen change); the function's return as `s32` (38, diagnostic).
 Diagnostic: an int-returning private alias of the callee (`#define func_8002FEA4 func_8002FEA4_int`) differs only in the 6
 `jal` symbol names, so the original's `mflo t1` register choice comes from `func_8002FEA4` calls that set `$v0`.
-**Cause:** the match needs `func_8002FEA4` non-void, but its MATCHING definition (src/main/game_8002E3D0.c) returns nothing
+**Cause:** the match needs `func_8002FEA4` non-void, but its MATCHING definition (src/main/actor_math.c) returns nothing
 (it ends in the void `func_80030150`). **Rule:** [M11] (shared prototype), [P5] `incompatible-call`. The in-job `-da` read
 failed (harness bug, cpp/cc1 path).
 MJS: 261205-155502-1d19d2, 261205-165402-9bca62, 261205-171323-6e8206 (261205-161712-10df5d failed on the worker's script bug,

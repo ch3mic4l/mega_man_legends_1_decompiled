@@ -72,6 +72,7 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -466,10 +467,22 @@ def splat_is_stale(splat_yaml, force=False):
 
 
 def run_splat(splat_yaml):
-    """One splat run (output captured, so parallel runs do not interleave); returns (yaml, ok, log)."""
+    """One splat run (output captured, so parallel runs do not interleave); returns (yaml, return code, log). A negative code is the
+    signal that killed it (subprocess's convention)."""
     asm_dir = splat_paths(splat_yaml)[0].parent
     proc = subprocess.run([PYTHON, SPLAT, str(splat_yaml), str(asm_dir)], cwd=ROOT, capture_output=True, text=True)
-    return splat_yaml, proc.returncode == 0, proc.stdout + proc.stderr
+    return splat_yaml, proc.returncode, proc.stdout + proc.stderr
+
+
+def splat_exit_text(rc):
+    """How a failed splat ended, for its failure line: `exit 1`, or `killed by signal 9 SIGKILL; out of memory?` (m7-splatrc1)."""
+    if rc >= 0:
+        return f"exit {rc}"
+    try:
+        name = signal.Signals(-rc).name
+    except ValueError:
+        name = "unknown signal"
+    return f"killed by signal {-rc} {name}" + ("; out of memory?" if -rc == signal.SIGKILL else "")
 
 
 _INCLUDE_ASM = re.compile(r'^[ \t]*INCLUDE_ASM\(\s*"([^"]+)"\s*,\s*(\w+)\s*\)', re.M)
@@ -512,16 +525,22 @@ def ensure_splat(splat_yamls, force=False, jobs=SPLAT_JOBS):
     print(f"configure: running splat for {len(todo)} config(s), {min(jobs, len(todo))} at a time", file=sys.stderr)
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
         results = list(pool.map(run_splat, todo))
+    # A split killed by a signal (most likely the out-of-memory killer, with `jobs` splits at once: gate 312, MJS 261208-122850-12b3a7)
+    # runs once more, alone, after the pool; a normal nonzero exit is a real error and is not retried (m7-splatrc1).
+    for i, (y, rc, log) in enumerate(results):
+        if rc < 0:
+            print(f"configure: splat for {y} was {splat_exit_text(rc)}: running it once more, alone", file=sys.stderr)
+            results[i] = run_splat(y)
     failed = []
-    for y, ok, log in results:
-        if ok:
+    for y, rc, log in results:
+        if rc == 0:
             for line in log.splitlines():
                 if line.startswith("split_asm: would remove "):
                     print(line, file=sys.stderr)
         else:
-            failed.append((y, log))
-    for y, log in failed:
-        print(f"configure: splat failed for {y}:\n{log}", file=sys.stderr)
+            failed.append((y, rc, log))
+    for y, rc, log in failed:
+        print(f"configure: splat failed for {y} ({splat_exit_text(rc)}):\n{log}", file=sys.stderr)
     if failed:
         raise SystemExit(1)
     for y, targets in missing_include_asm({y: asm_dirs[y] for y in missing}).items():

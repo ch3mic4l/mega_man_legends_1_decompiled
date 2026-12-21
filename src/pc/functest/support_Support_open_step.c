@@ -1,15 +1,15 @@
-/* Equivalence test of `Support_open_step` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__Support_open_step): one step of the
+/* Equivalence test of `Support_open_step` of the SUPPORT overlay (src/ovl/support/support_screen.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__Support_open_step): one step of the
  * SUPPORT screen's state block. The expectation comes from the original asm, read instruction by instruction (Support_open_step.s of the matching build's split, and
  * Support_set_player_start.s for the callee that runs for real, since it lives in the same object and cannot be doubled):
  *
  *   - the step byte S = Support_step (unsigned). S == 1: if the byte D_80098788 is 0 the step byte is cleared, the byte Support_state_block gets +1, and Sound_queue_command(0x2B, 1, 0) is
- *     called; if it is not 0 nothing at all happens. Any other S (0, and also 2 and more): S+1 is stored in Support_step, then the words D_801EE000 = 0x112003,
- *     Support_view_distance = 0x180, Support_view_pitch = 0x80, Support_view_focus_x = 0x40, Support_view_focus_y = -0x96, Support_view_yaw = 0, Support_view_focus_z = 0, Support_model_a_step = 0, D_801EE004 = 0x30000, Support_model_b_step = 0,
- *     D_801EE800 = 0x52003, D_801EE804 = 0x30000 in that order, then Support_set_player_start(the signed byte Support_player_start_by_stage[the signed byte at Game_stage]) and then Sound_key_off_voices_15_to_23();
+ *     called; if it is not 0 nothing at all happens. Any other S (0, and also 2 and more): S+1 is stored in Support_step, then the words Support_model_a_header_w0 = 0x112003,
+ *     Support_view_distance = 0x180, Support_view_pitch = 0x80, Support_view_focus_x = 0x40, Support_view_focus_y = -0x96, Support_view_yaw = 0, Support_view_focus_z = 0, Support_model_a_step = 0, Support_model_a_header_w1 = 0x30000, Support_model_b_step = 0,
+ *     Support_model_b_header_w0 = 0x52003, Support_model_b_header_w1 = 0x30000 in that order, then Support_set_player_start(the signed byte Support_player_start_by_stage[the signed byte at Game_stage]) and then Sound_key_off_voices_15_to_23();
  *   - Support_set_player_start(a): g = the halfword at Game_stage; a = 9 when g is 0xB13; a = 9 when g is 0x61B; o = a * 8 (32-bit); with v1..v4 the halfwords at Support_player_start_x + o,
- *     Support_player_start_y + o, Support_player_start_z + o, Support_player_start_yaw + o: D_800B51DC, D_800B51C4 = v1 (halfwords), D_800B51E4, D_800B51CC = v1 << 16 (words); D_800B51DE, D_800B51C6 = v2, D_800B51E8,
- *     D_800B51D0 = v2 << 16; D_800B520C, D_800B5204 = 0 (halfwords); D_800B51E0, D_800B51C8 = v3, D_800B51EC, D_800B51D4 = v3 << 16; D_800B5210, D_800B5208 = 0 (halfwords);
- *     D_800B5225, D_800B5224, D_800B5227, D_800B5226 = 0 (bytes); D_800B520E, D_800B5206 = v4 (halfwords). The v-reads come after the earlier stores of the function (the table
+ *     Support_player_start_y + o, Support_player_start_z + o, Support_player_start_yaw + o: Player_work_pos2, Player_work_pos = v1 (halfwords), Player_work_fix2, Player_work_fix = v1 << 16 (words); D_800B51DE, D_800B51C6 = v2, D_800B51E8,
+ *     D_800B51D0 = v2 << 16; Player_work_rot2, Player_work_rot = 0 (halfwords); D_800B51E0, D_800B51C8 = v3, D_800B51EC, D_800B51D4 = v3 << 16; D_800B5210, D_800B5208 = 0 (halfwords);
+ *     D_800B5225, D_800B5224, D_800B5227, Player_work_carry = 0 (bytes); D_800B520E, D_800B5206 = v4 (halfwords). The v-reads come after the earlier stores of the function (the table
  *     at o reaches Support_view_focus_x..: a case with a = 0x25 / 0x26 reads words the function has just written).
  *
  * Two independent expectations per case: (1) `construct()`, field by field from the description; (2) `asm_model()`, the asm's loads and stores in order on a shadow image.
@@ -46,7 +46,7 @@ static const struct {
     {0x001EE800u, 0x10u},  /* the second */
     {0x00098780u, 0x10u},  /* D_80098788 */
     {0x000C1B58u, 0x10u},  /* Game_stage */
-    {0x000B51C0u, 0x70u},  /* the player's start values D_800B51C4 ... D_800B5227 */
+    {0x000B51C0u, 0x70u},  /* the player's start values Player_work_pos ... D_800B5227 */
 };
 #define NWIN (sizeof(WIN) / sizeof(WIN[0]))
 

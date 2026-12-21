@@ -1,9 +1,9 @@
 /* DATA-OK: synthetic record images and scripted callee returns, derived by hand from the asm; no game data. */
-/* Equivalence test of st06's St06_init_grounded_actor_facing_F38 (text_8010D2E8.c) and its near-twin St06_init_dialog_npc_on_floor (text_8011146C.c), both FUNCTIONAL: the record
+/* Equivalence test of st06's St06_init_grounded_actor_facing_F38 (contribution_talkers.c) and its near-twin St06_init_dialog_npc_on_floor (path_movers_and_talkers.c), both FUNCTIONAL: the record
  * set-up. Modelled from the asm, in its order: sh K at +0x56 (-0xC8 / 0x12C), sh 0 at +0x54/+0x58, sh 0x80 at +0x64, sh 0 at +0x48/+0x46/+0x44,
- * lbu/ori 2/sb +0; jal func_8002F9C4(rec, 0); sw 0x02000200 at +0x158, sw 0x200 at +0x15C, sh 0x4210 at +0x15E, sw 0 at +0x78 (delay slot);
- * jal func_80048E6C(rec); sh v0 at +0x16, sw v0 << 16 at +0x20, sh 0 at +0x6E/+0xB0/+0xB2, sw &D_x at +0x10 (delay slot);
- * jal func_800322A8(rec, 0, 0); sb 0 at +0x09 after the call. The callees are recording doubles: order, arguments and the record as each call
+ * lbu/ori 2/sb +0; jal Table_lookup_entry_stage(rec, 0); sw 0x02000200 at +0x158, sw 0x200 at +0x15C, sh 0x4210 at +0x15E, sw 0 at +0x78 (delay slot);
+ * jal Record_height_probe(rec); sh v0 at +0x16, sw v0 << 16 at +0x20, sh 0 at +0x6E/+0xB0/+0xB2, sw &D_x at +0x10 (delay slot);
+ * jal Actor_anim_select_yaw_pose(rec, 0, 0); sb 0 at +0x09 after the call. The callees are recording doubles: order, arguments and the record as each call
  * sees it are checked, then the whole 0x400-byte image (f09 is written only after the last call). */
 #include "ftcov.h"
 #include "common.h"

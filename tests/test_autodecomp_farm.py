@@ -98,6 +98,20 @@ def test_nearmiss_refuses_what_the_feeder_would_reject(tmp_path):
     assert not list(tmp_path.glob("logo*"))
 
 
+@pytest.mark.parametrize("unit", ["shl_02/aimed_shot", "st00/scene_cues", "support/support_screen", "st01/title_screen",
+                                  "st05/text", "st0a/text_80108794"])
+def test_nearmiss_takes_a_descriptive_or_address_stem(tmp_path, unit):
+    """m7-filenames1fix1 (review finding 2): a renamed overlay unit's near-miss is written like an address-named one's."""
+    assert ad.write_nearmiss(tmp_path, draft_dict(unit=unit), 1, "abc1234", "x") == "written"
+
+
+@pytest.mark.parametrize("unit", ["st05/../text", "st05/a/b", "st05/Aimed", "st05/", "st05/text_8010A9c8x", "st05/9x", "st05/a.c",
+                                  "st05/aimed shot", "st05/text\n", "main/camera", "st05/aimed-shot"])
+def test_nearmiss_refuses_an_unsafe_stem(tmp_path, unit):
+    assert ad.write_nearmiss(tmp_path, draft_dict(unit=unit), 1, "abc1234", "x").startswith("skipped: unit")
+    assert not [p for p in tmp_path.rglob("*") if p.is_file()]
+
+
 def test_summary_counts():
     rows = [["f1", "u", 8, "yes", "no", 0, 0, "", "written", ""], ["f2", "u", 8, "yes", "yes", 900, 4, "", "written", ""], ["f3", "u", 8, "yes", "no", 9000, 40, "", "", ""],
             ["f4", "u", 8, "no", "no", "", "", "", "", "err"], ["f5", "u", 8, "yes", "no", 100, 2, "", "kept", ""]]
@@ -487,7 +501,7 @@ def test_preprocess_runs_in_the_text_sources_tree_with_its_headers(tmp_path):
     (other / "include").mkdir(parents=True)
     (other / "src/ovl/st05").mkdir(parents=True)
     (other / "include/probe.h").write_text("int from_the_other_trees_header;\n")
-    pre, _recipe, _g = ad.preprocess(Path.cwd(), "st05/text_8011A194", "src/ovl/st05/text_8011A194.c", '#include "probe.h"\nint x;\n', tmp_path, "k", other)
+    pre, _recipe, _g = ad.preprocess(Path.cwd(), "st05/stage_objects", "src/ovl/st05/stage_objects.c", '#include "probe.h"\nint x;\n', tmp_path, "k", other)
     assert "from_the_other_trees_header" in pre
 
 

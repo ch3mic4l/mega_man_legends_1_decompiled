@@ -1,13 +1,13 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols and values chosen by hand. */
-/* Equivalence test of the FAKEMATCH `Nearobj_project_and_clear_vertices` (src/main/game_8003545C.c): the GTE pass over the marked near objects. The expectation is a hand model of the asm
+/* Equivalence test of the FAKEMATCH `Nearobj_project_and_clear_vertices` (src/main/nearobj_slots.c): the GTE pass over the marked near objects. The expectation is a hand model of the asm
  * (Nearobj_project_and_clear_vertices.s), run on the real GTE as the oracle of RTPS:
  *
  *   - the eight scratchpad words 0x08..0x24 go into control registers 0..7 (lw + ctc2 each) BEFORE the mask test, so they are loaded even when no object is marked;
  *   - bits = Nearobj_slot_mask & -0x100; zero returns at once (a mask with only its low byte set: control registers loaded, no RTPS, no store);
- *   - for i = 0..23: when bit 31 of bits is set (sltu 0x7FFFFFFF < bits), the object D_800BE478[i] gets lwc2 $0 / $1 from +0xBC / +0xC0, RTPS, then the zero stores at
+ *   - for i = 0..23: when bit 31 of bits is set (sltu 0x7FFFFFFF < bits), the object Nearobj_slot_records[i] gets lwc2 $0 / $1 from +0xBC / +0xC0, RTPS, then the zero stores at
  *     +0xBC and +0xC0; bits <<= 1 each step (the low byte reaches bit 31 only at i >= 24, never seen).
  * The test compares all 32 data and 32 control registers of the GTE and the objects' words (the two cleared words, guard words around them, the unmarked objects untouched)
- * between the model and the C. The two stack stores (SZ3 >> 2 and SXY2) are dead and not observable; the reload of D_800BE478[i] between the two stores is not observable
+ * between the model and the C. The two stack stores (SZ3 >> 2 and SXY2) are dead and not observable; the reload of Nearobj_slot_records[i] between the two stores is not observable
  * either (a slot that aliases its own object's +0xBC would make the second address 0, which the PC cannot map). */
 #include "functest.h"
 
@@ -24,7 +24,7 @@
 void Nearobj_project_and_clear_vertices(void);
 
 #define MARK 0x00098798u  /* Nearobj_slot_mask */
-#define SLOTS 0x000BE478u /* D_800BE478[24]: PS1 addresses of the objects */
+#define SLOTS 0x000BE478u /* Nearobj_slot_records[24]: PS1 addresses of the objects */
 #define OBJS 0x000E3000u  /* object i at OBJS + i * 0x100 */
 #define NOBJ 24
 

@@ -17,7 +17,9 @@
    own paths, puts the staged files back where they were, and runs reportlint there with the same arguments.
 4. Without --wait: prints the job id; a detached waiter deletes the staging folder when the job ends. With --wait: waits with
    mjswake.py (no polling loop), prints reportlint's output from the job log, deletes the staging folder, exits with reportlint's
-   exit code (2 when the job ended before reportlint ran). The folder is deleted only when MJS confirms the job done, failed or
+   exit code (2 when the job ended before reportlint ran). The verdict is the job log's `reportlint-job: exit=N` line, never
+   MJS's job state or exit: the job exits 0 once the lint gave a verdict, findings included (m7-lintverdict1, so MJS does not
+   rerun a farm verdict at home), and a job that ended `done` with no exit line is a job failure (2), never a pass. The folder is deleted only when MJS confirms the job done, failed or
    cancelled; an unknown state (a failed waiter or status read, `lost`) keeps it and prints where it is. A failed submit that
    reused an earlier submission's folder, or that may have reached MJS, reads the key's jobs back first (same key, same job).
    The job is a plain image job: `--image TAG` plus the staged `--input`, neither `--portable` nor `--home-only` (MJS ruling
@@ -41,6 +43,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(HERE)]
 
+import mjs_priority  # noqa: E402
 import reportlint  # noqa: E402
 
 STAGE_ROOT = Path.home() / ".cache/mml-tmp/reportmjs"
@@ -220,7 +223,9 @@ def submit(folder, key, image, name):
     command = f'exec /opt/venv/bin/python "$MJS_INPUTS/{folder.name}/entry.py" "$MJS_INPUTS/{folder.name}"'
     # A plain image job (MJS ruling 2026-12-02 22:2x): it needs the mml-job image's Python and /mjs/repos, so neither --portable
     # (jobs that need no particular image) nor --home-only (no disc here); --image and the staged --input decide its placement.
-    args = ["mjs", "run", "-d", "-c", "1", "-m", "2G", "-t", "45m", "--image", image, "-n", name,
+    # Short, and it gates a reviewer: REPORT_LINT, above the default (m7-mjsdefprio1)
+    args = ["mjs", "run", "-d", "-c", "1", "-m", "2G", "-t", "45m", "--priority", str(mjs_priority.REPORT_LINT),
+            "--image", image, "-n", name,
             "--key", "mml-reportlint-" + key, "--input", str(folder), "--", "bash", "-c", command]
     out = subprocess.run(args, capture_output=True, text=True)
     if out.returncode != 0:
@@ -290,7 +295,9 @@ def wait(job_id):
 
 
 def result(job_id):
-    """(reportlint's output lines, its exit code or None) from the job log."""
+    """(reportlint's output lines, its exit code or None) from the job log: the code is the `reportlint-job: exit=N` line's
+    N, whatever MJS says of the job (its entry exits 0 on a verdict, findings included: m7-lintverdict1); no such line after
+    `reportlint-job: begin` is None, a job failure, even for a job MJS calls done."""
     log = subprocess.run(["mjs", "logs", job_id], capture_output=True, text=True).stdout.splitlines()
     begin = next((i for i, x in enumerate(log) if x.strip() == "reportlint-job: begin"), None)
     end = next((i for i, x in enumerate(log) if x.startswith("reportlint-job: exit=")), None)

@@ -50,9 +50,9 @@ segments:
     vram: 0x80100004
     subsegments:
       - [0x4, .rodata, text]
-      - [0x20, .rodata, text_80103D8C]
+      - [0x20, .rodata, flight_motion]
       - [0x48, c, text]
-      - [0x3d8c, c, text_80103D8C]
+      - [0x3d8c, c, flight_motion]
   - name: st02_data
     type: code
     align: 4                # the default 16 would pad the file order (ld __romPos)

@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import namepreflight  # noqa: E402
 
 HEAD = "# Claims\n\n| lane | scope | state |\n|---|---|---|\n"
-FILE = "src/ovl/st05/text_80110D38.c"
+FILE = "src/ovl/st05/talk_npcs.c"
 
 
 def run(repo, *args):
@@ -35,7 +35,7 @@ def make_repo(tmp_path, *rows):
     run(repo, "config", "user.name", "t")
     write(repo, "config/symbols.us.main.txt", "Boot_start = 0x800133D8; // type:func\n")
     write(repo, FILE, "void f(void) {\n    func_80031734();\n}\n")
-    write(repo, "src/main/game_80031618.c", "INCLUDE_ASM(\"x\", func_80031734);\nint g = 1;\n")
+    write(repo, "src/main/pool_bearing.c", "INCLUDE_ASM(\"x\", func_80031734);\nint g = 1;\n")
     write(repo, "src/pc/functest/func_80031734.c",
           "/* test of func_80031734 */\n" + "".join(f"static int case{i} = {i};\n" for i in range(12))
           + "void t(void) { func_80031734(); }\n")
@@ -52,7 +52,7 @@ def rename(repo, old="func_80031734", new="Pool_take_object", move_test=False, m
         sym.write_text(sym.read_text() + f"{new} = 0x80031734; // type:func\n")
     else:
         sym.write_text(sym.read_text().replace(f"{old} = 0x80031734;", f"{new} = 0x80031734;"))
-    for path in (FILE, "src/main/game_80031618.c", "src/pc/functest/func_80031734.c"):
+    for path in (FILE, "src/main/pool_bearing.c", "src/pc/functest/func_80031734.c"):
         p = repo / path
         if p.exists():
             p.write_text(p.read_text().replace(old, new))
@@ -82,7 +82,7 @@ def rows_for(table, path):
 
 
 def test_rename_into_a_file_claimed_in_progress(tmp_path, capsys):
-    repo, base = make_repo(tmp_path, ("farmhits (lane1)", "m7-stgsingle1 r1: st05/text_80110D38.c 80111898 actor", "in progress"))
+    repo, base = make_repo(tmp_path, ("farmhits (lane1)", "m7-stgsingle1 r1: st05/talk_npcs.c 80111898 actor", "in progress"))
     rename(repo)
     code, out, table = check(repo, base, capsys)
     assert code == 1
@@ -95,7 +95,7 @@ def test_rename_into_a_file_claimed_in_progress(tmp_path, capsys):
     # Item 3: the symbols file that records the rename is in the inventory and the claim lookup, beside the caller.
     (sym,) = rows_for(table, "config/symbols.us.main.txt")
     assert "func_80031734 -> Pool_take_object" in sym and sym.endswith("| none |  | unclaimed |")
-    (caller,) = rows_for(table, "src/main/game_80031618.c")
+    (caller,) = rows_for(table, "src/main/pool_bearing.c")
     assert "func_80031734 -> Pool_take_object" in caller
 
 
@@ -113,7 +113,7 @@ def test_a_symbols_only_rename_reports_its_rename(tmp_path, capsys):
 
 
 def test_a_closed_parent_row_does_not_hide_an_open_master_row(tmp_path, capsys):
-    scope = "m7-stgsingle1 r1: st05/text_80110D38.c 80111898 actor"
+    scope = "m7-stgsingle1 r1: st05/talk_npcs.c 80111898 actor"
     repo, base = make_repo(tmp_path, ("farmhits", scope, "done: 3 named"))
     # master gains a different row with the same lane and scope, still open
     run(repo, "checkout", "-q", "master")
@@ -195,7 +195,7 @@ def test_chkharden1_exact_inline_path_keeps_sentence_punctuation(path, punctuati
 
 
 def test_a_claim_in_review_counts_too(tmp_path, capsys):
-    repo, base = make_repo(tmp_path, ("lane4", "m7-bytepair3 r1: st05 `text_80110D38.c` pairs", "in review: 2 FAKEMATCH"))
+    repo, base = make_repo(tmp_path, ("lane4", "m7-bytepair3 r1: st05 `talk_npcs.c` pairs", "in review: 2 FAKEMATCH"))
     rename(repo)
     code, _out, table = check(repo, base, capsys)
     assert code == 1
@@ -204,7 +204,7 @@ def test_a_claim_in_review_counts_too(tmp_path, capsys):
 
 
 def test_a_claim_closed_on_master_after_the_rename_stays_unreleased(tmp_path, capsys):
-    scope = "m7-stgsingle1 r1: st05/text_80110D38.c 80111898 actor"
+    scope = "m7-stgsingle1 r1: st05/talk_npcs.c 80111898 actor"
     repo, base = make_repo(tmp_path, ("farmhits", scope, "in progress"))
     c = rename(repo)
     # master closes the row afterwards: a lane commit merged into master
@@ -224,7 +224,7 @@ def test_a_claim_closed_on_master_after_the_rename_stays_unreleased(tmp_path, ca
 
 
 def test_a_claim_closed_before_the_rename_is_released(tmp_path, capsys):
-    scope = "m7-stgsingle1 r1: st05/text_80110D38.c 80111898 actor"
+    scope = "m7-stgsingle1 r1: st05/talk_npcs.c 80111898 actor"
     repo, base = make_repo(tmp_path, ("farmhits", scope, "in progress"))
     run(repo, "checkout", "-q", "-b", "farmhits", base)
     claims(repo, ("farmhits", scope, "done: 3 named"))
@@ -242,7 +242,7 @@ def test_a_claim_closed_before_the_rename_is_released(tmp_path, capsys):
 
 
 def test_a_task_merge_is_not_a_release(tmp_path, capsys):
-    scope = "m7-stgsingle1 r1: st05/text_80110D38.c 80111898 actor"
+    scope = "m7-stgsingle1 r1: st05/talk_npcs.c 80111898 actor"
     repo, base = make_repo(tmp_path, ("farmhits", scope, "in progress"))
     run(repo, "checkout", "-q", "-b", "farmhits", base)
     write(repo, "docs/x.md", "work\n")
@@ -264,7 +264,7 @@ def test_a_task_merge_is_not_a_release(tmp_path, capsys):
 
 
 def test_a_closed_row_is_listed(tmp_path, capsys):
-    repo, base = make_repo(tmp_path, ("decomp", "m7-old1 r1: `src/ovl/st05/text_80110D38.c`", "done: merged"))
+    repo, base = make_repo(tmp_path, ("decomp", "m7-old1 r1: `src/ovl/st05/talk_npcs.c`", "done: merged"))
     rename(repo)
     code, out, table = check(repo, base, capsys)
     assert code == 0, out
@@ -275,7 +275,7 @@ def test_a_closed_row_is_listed(tmp_path, capsys):
 
 
 def test_a_done_row_does_not_hide_an_open_row_of_the_same_lane_and_scope(tmp_path, capsys):
-    scope = "m7-stgsingle1 r1: st05/text_80110D38.c 80111898 actor"
+    scope = "m7-stgsingle1 r1: st05/talk_npcs.c 80111898 actor"
     repo, base = make_repo(tmp_path, ("farmhits", scope, "done: 3 named"), ("farmhits", scope, "in progress"))
     rename(repo)
     code, out, table = check(repo, base, capsys)
@@ -288,7 +288,7 @@ def test_a_done_row_does_not_hide_an_open_row_of_the_same_lane_and_scope(tmp_pat
 
 
 def test_an_unclaimed_file_and_an_exclusion(tmp_path, capsys):
-    repo, base = make_repo(tmp_path, ("lane3", "m7-x1 r1: st05 text files, not text_80110D38.c", "in progress"))
+    repo, base = make_repo(tmp_path, ("lane3", "m7-x1 r1: st05 text files, not talk_npcs.c", "in progress"))
     rename(repo)
     code, out, table = check(repo, base, capsys)
     assert code == 0, out
@@ -306,8 +306,8 @@ def test_a_renamed_path_pairs_to_its_base_blob(tmp_path, capsys):
 
 
 def test_a_range_with_no_renames(tmp_path, capsys):
-    repo, base = make_repo(tmp_path, ("farmhits", "m7-a1 r1: st05/text_80110D38.c", "in progress"))
-    (repo / "src/main/game_80031618.c").write_text("INCLUDE_ASM(\"x\", func_80031734);\nint g = 2;\n")
+    repo, base = make_repo(tmp_path, ("farmhits", "m7-a1 r1: st05/talk_npcs.c", "in progress"))
+    (repo / "src/main/pool_bearing.c").write_text("INCLUDE_ASM(\"x\", func_80031734);\nint g = 2;\n")
     run(repo, "commit", "-q", "-am", "[main] no rename")
     code, out, table = check(repo, base, capsys)
     assert code == 0 and table == []
@@ -316,7 +316,7 @@ def test_a_range_with_no_renames(tmp_path, capsys):
 
 
 def test_a_reverted_rename_still_fails(tmp_path, capsys):
-    repo, base = make_repo(tmp_path, ("farmhits", "m7-a1 r1: st05/text_80110D38.c", "in progress"))
+    repo, base = make_repo(tmp_path, ("farmhits", "m7-a1 r1: st05/talk_npcs.c", "in progress"))
     c = rename(repo)
     run(repo, "revert", "--no-edit", c)
     r = run(repo, "rev-parse", "HEAD")
@@ -332,7 +332,7 @@ def test_another_lanes_open_claim_on_master(tmp_path, capsys):
     repo, base = make_repo(tmp_path)
     rename(repo)
     run(repo, "checkout", "-q", "master")
-    claims(repo, ("lane6", "m7-st05b r1: st05 `text_80110D38.c` and `text.c`", "in progress"))
+    claims(repo, ("lane6", "m7-st05b r1: st05 `talk_npcs.c` and `text.c`", "in progress"))
     run(repo, "commit", "-q", "-am", "[docs] claims: lane6")
     run(repo, "checkout", "-q", "swfix")
     code, _out, table = check(repo, base, capsys)
@@ -342,9 +342,9 @@ def test_another_lanes_open_claim_on_master(tmp_path, capsys):
 
 
 def test_own_lane_rows_and_inherited_merges(tmp_path, capsys):
-    repo, base = make_repo(tmp_path, ("swfix", "m7-fnname3 r1: st05/text_80110D38.c", "in progress"))
+    repo, base = make_repo(tmp_path, ("swfix", "m7-fnname3 r1: st05/talk_npcs.c", "in progress"))
     run(repo, "checkout", "-q", "master")
-    p = repo / "src/main/game_80031618.c"
+    p = repo / "src/main/pool_bearing.c"
     p.write_text(p.read_text() + "extern void func_80031734(void);\n")
     run(repo, "commit", "-q", "-am", "[sym] other lane")
     run(repo, "checkout", "-q", "-b", "other")
@@ -365,10 +365,10 @@ def test_own_lane_rows_and_inherited_merges(tmp_path, capsys):
 
 
 def test_skipped_files_list_their_open_claims(tmp_path, capsys):
-    repo, base = make_repo(tmp_path, ("farmhits", "m7-a1 r1: st05/text_80110D38.c", "in progress"))
+    repo, base = make_repo(tmp_path, ("farmhits", "m7-a1 r1: st05/talk_npcs.c", "in progress"))
     report = tmp_path / "report.md"
-    report.write_text("Renamed: `src/main/game_80031618.c` (func_80031734).\n"
-                      "Deferred: st05 `text_80110D38.c` (farmhits).\n"
+    report.write_text("Renamed: `src/main/pool_bearing.c` (func_80031734).\n"
+                      "Deferred: st05 `talk_npcs.c` (farmhits).\n"
                       "Tested `src/pc/functest/func_80031734.c` too.\n")
     code, out, _table = check(repo, base, capsys, "--skipped", str(report))
     assert code == 0
@@ -379,24 +379,24 @@ def test_skipped_files_list_their_open_claims(tmp_path, capsys):
 def test_skipped_files_from_a_deferral_section(tmp_path, capsys):
     repo, base = make_repo(tmp_path)
     report = tmp_path / "report.md"
-    report.write_text("## Renames\n\n- `src/ovl/st05/text_80110D38.c`\n\n## Deferrals\n\n"
-                      "- `src/main/game_80031618.c`: claimed\n\n## Checks\n\n- `src/pc/functest/func_80031734.c`\n")
+    report.write_text("## Renames\n\n- `src/ovl/st05/talk_npcs.c`\n\n## Deferrals\n\n"
+                      "- `src/main/pool_bearing.c`: claimed\n\n## Checks\n\n- `src/pc/functest/func_80031734.c`\n")
     code, out, _table = check(repo, base, capsys, "--skipped", str(report))
     assert code == 0
     skipped = out.split("Skipped files (from the report's deferrals):")[1].strip().split("\n\n")[0].splitlines()
-    assert skipped == ["- `src/main/game_80031618.c`: no open claim on master"]
+    assert skipped == ["- `src/main/pool_bearing.c`: no open claim on master"]
 
 
 def test_a_checks_line_starting_skipped_is_not_a_deferral(tmp_path, capsys):
     repo, base = make_repo(tmp_path)
     report = tmp_path / "report.md"
-    report.write_text("## Checks\n\n- Skipped running tests for `src/ovl/st05/text_80110D38.c` (tooling only)\n"
+    report.write_text("## Checks\n\n- Skipped running tests for `src/ovl/st05/talk_npcs.c` (tooling only)\n"
                       "Skipped `src/pc/functest/func_80031734.c` as well\n\n## Notes\n\n"
-                      "| Skipped | `src/main/game_80031618.c` |\n")
+                      "| Skipped | `src/main/pool_bearing.c` |\n")
     code, out, _table = check(repo, base, capsys, "--skipped", str(report))
     assert code == 0
     skipped = out.split("Skipped files (from the report's deferrals):")[1].strip().split("\n\n")[0].splitlines()
-    assert skipped == ["- `src/main/game_80031618.c`: no open claim on master"]  # fix2 item 3: only the labelled row
+    assert skipped == ["- `src/main/pool_bearing.c`: no open claim on master"]  # fix2 item 3: only the labelled row
     assert namepreflight.deferral_lines("**Skipped:** `a.c`\n- Deferred: b.c\n| **Deferral** | c.c |\nSkipped x.c\n") == [
         "**Skipped:** `a.c`", "- Deferred: b.c", "| **Deferral** | c.c |"]
 
@@ -415,7 +415,7 @@ AHEAD = "# Claims archive\n\n| lane | scope | state |\n|---|---|---|\n"
 def test_a_claim_archived_on_master_after_the_rename_stays_unreleased(tmp_path, capsys):
     """The row was open at the rename; master later released it and the sweep moved it to the archive: still UNRELEASED (only the
     table at the parent releases), and the note says where master's closed copy now is."""
-    scope = "m7-stgsingle1 r1: st05/text_80110D38.c 80111898 actor"
+    scope = "m7-stgsingle1 r1: st05/talk_npcs.c 80111898 actor"
     repo, base = make_repo(tmp_path, ("lane6", "m7-other r1: docs", "released"), ("farmhits", scope, "in progress"))
     rename(repo)
     run(repo, "checkout", "-q", "-b", "farmhits", base)
@@ -436,7 +436,7 @@ def test_a_claim_archived_on_master_after_the_rename_stays_unreleased(tmp_path, 
 def test_rows_the_sweep_moved_before_the_rename_are_not_listed(tmp_path, capsys):
     """A released row master swept into the archive before the lane's Step 0 merge is history: the rename's parent holds only the
     live table, so the file is unclaimed and the archived row is not listed (the 984-row pastes of m7-mainname37)."""
-    scope = "m7-stgsingle1 r1: st05/text_80110D38.c 80111898 actor"
+    scope = "m7-stgsingle1 r1: st05/talk_npcs.c 80111898 actor"
     repo, _ = make_repo(tmp_path, ("farmhits", scope, "released: 3 named"))
     run(repo, "checkout", "-q", "master")
     claims(repo)
@@ -455,7 +455,7 @@ def test_rows_the_sweep_moved_before_the_rename_are_not_listed(tmp_path, capsys)
 
 def test_a_rename_into_another_lanes_live_claim_is_refused(tmp_path, capsys):
     """m7-toolcarry5 r1 (carried row 223): a `LIVE` row (as lanes write them) is an open claim, so the rename is UNRELEASED."""
-    repo, base = make_repo(tmp_path, ("lane4", "m7-censustool1 r1: st05 `text_80110D38.c` census", "LIVE: in progress"))
+    repo, base = make_repo(tmp_path, ("lane4", "m7-censustool1 r1: st05 `talk_npcs.c` census", "LIVE: in progress"))
     rename(repo)
     code, out, table = check(repo, base, capsys)
     assert code == 1, out
@@ -559,3 +559,57 @@ def test_servbot_snapshot_object_proves_tips(tmp_path, monkeypatch):
     monkeypatch.setattr(namepreflight, "servbot_tasks", lambda: pytest.fail("live tasks read"))
     tasks, err, tips, terr = namepreflight.claim_state(SimpleNamespace(servbot_state=str(snapshot)))
     assert tasks == [{"id": "a", "state": "done"}] and err is None and tips == [{"id": "t", "state": "merged"}] and terr is None
+
+
+@pytest.mark.parametrize("mode", ["gname5", "reuse", "reason", "wrong-row", "different-slot", "asm", "different-code",
+                                  "mixed", "mixed-match"])
+def test_family_data_stems(tmp_path, capsys, mode):
+    """Synthetic installers. The six names and slot order reproduce gname5."""
+    repo, base = make_repo(tmp_path)
+    stems = ["pool_20_handler_rows", "pool_40_handler_rows", "pool_60_handlers",
+             "effect_kind_handlers", "pool_C0_handlers", "pool_E0_handlers"]
+    units = ("st02", "st0a", "st0c", "st13") if mode.startswith("mixed") else ("st02", "st0a", "st0c")
+    for unit in units:
+        target = unit == "st02"
+        names = [unit.capitalize() + "_" + stem for stem in stems]
+        if mode.startswith("mixed") and unit in ("st0c", "st13"):
+            role = "shop" if unit == "st0c" else "title"
+            names = [f"{unit.capitalize()}_{role}_{stem}" for stem in stems]
+        if target and mode not in ("reuse", "mixed-match"):
+            names = [f"St02_scratchpad{88 + 4*i:02X}_data" for i in range(6)]
+        func = "Other" if mode == "asm" and not target else "Install"
+        write(repo, f"config/symbols.us.ovl.{unit}.txt",
+              "".join(f"{name} = 0x{0x801067A4 + 4*i:X};\n" for i, name in enumerate(names)))
+        start = 0 if target or mode != "different-slot" else 1
+        write(repo, f"src/ovl/{unit}/text.c", f"void {func}(void) {{\n" +
+              "".join(f"    slots[{start+i}] = {name};\n" for i, name in enumerate(names)) + "}\n")
+        if mode in ("asm", "different-code"):
+            # Invented MIPS instruction pairs with different relocation values.
+            lines = []
+            for i, name in enumerate(names):
+                words = [(0x3C020000 + int(unit[2:], 16), f"lui $v0, %hi({name})"),
+                         (0x24420000 + i, f"addiu $v0, $v0, %lo({name})")]
+                if mode == "different-code" and not target:
+                    words.append((0, "nop"))
+                for word, op in words:
+                    offset = 4 * len(lines)
+                    lines.append(f"/* {offset:X} {0x80100000+offset:X} {word.to_bytes(4, 'little').hex()} */ {op}\n")
+            write(repo, f"expected/split/{unit}/asm/text.s",
+                  f"nonmatching {func}, 0x{4*len(lines):X}\nglabel {func}\n" + "".join(lines) + f"endlabel {func}\n")
+    if mode in ("reason", "wrong-row"):
+        addr = 0x801067A4 if mode == "reason" else 0x80100000
+        write(repo, "docs/naming/st02.md", "".join(
+            f"| `st02 0x{addr+4*i:X}` | `St02_scratchpad{88+4*i:02X}_data` | data | "
+            "Family exception: this stage stores offsets instead of pointers. |\n" for i in range(6)))
+    run(repo, "add", "config", "src", "docs")
+    run(repo, "commit", "-qm", "[sym] name data")
+    code, out, _ = check(repo, base, capsys, "--master", "master")
+    findings = [line for line in out.splitlines() if line.startswith("namepreflight: [F1]")]
+    if mode in ("gname5", "wrong-row", "asm"):
+        assert len(findings) == 6, out
+        for i, stem in enumerate(stems):
+            assert any(f"St02_scratchpad{88+4*i:02X}_data" in line and f"St0c_{stem}" in line
+                       and f"St0a_{stem}" in line for line in findings)
+        assert code == 1
+    else:
+        assert not findings and code == 0, out

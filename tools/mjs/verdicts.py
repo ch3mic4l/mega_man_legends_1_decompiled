@@ -8,7 +8,9 @@ The submit helper (`tools/mjs/run.py`) therefore publishes, for the submitted re
   STORE/objects/<sha256>          the verdict file's bytes, unchanged, read-only (written once; an existing object is re-hashed)
   STORE/manifests/<sha256>.json   {"version": 1, "files": {<path as the yaml names it>: <sha256>}}, canonical JSON, read-only
 
-and gives the job `MML_VERDICTS=STORE/manifests/<sha256>.json`. In the job, `lint_accepted.validate` resolves a review path that is not a
+and gives the job `MML_VERDICTS=STORE/manifests/<sha256>.json`; a `--code-portable` job instead gets its own `verdicts-<hash>/`
+input and a path relative to the command's working folder (`../../verdicts-<hash>/manifests/<hash>.json`, docs/mjs.md), made
+absolute against that folder by the job's entry and again by `resolve` (absolute_env), so a subprocess with another cwd still finds it. In the job, `lint_accepted.validate` resolves a review path that is not a
 local file through that manifest, only after checking the manifest's own hash and the object's hash (`resolve` below). No other `.team/`
 file, no game data and no asm is published. A named file missing locally is left out of the manifest, so the job fails the rule as a local
 run would: the rule is not relaxed.
@@ -24,6 +26,7 @@ import tempfile
 
 STORE = Path(os.environ.get('MML_VERDICT_STORE', '/mjs/data/mml-verdicts'))
 LIST = 'config/lint_accepted.yaml'
+REVIEW_DIR = Path('/home/chris/MML1/.team')
 HEX = re.compile(r'[0-9a-f]{64}')
 
 
@@ -79,37 +82,55 @@ def named_reviews(list_text):
     return seen
 
 
-def publish(list_text, root='.', store=STORE):
+def publish(list_text, root='.', store=STORE, *, portable=False):
     """Publish the files `list_text` names; return (manifest path, [missing paths])."""
-    files, missing = {}, []
+    files, missing, objects = {}, [], {}
     for review in named_reviews(list_text):
         p = Path(review if os.path.isabs(review) else os.path.join(root, review))
+        if portable and (p.parent != REVIEW_DIR or not p.name.endswith('-review.md') or p.is_symlink()):
+            raise VerdictError(f'not a portable reviewer verdict: {review}')
         if not p.is_file():
             missing.append(review)
             continue
         data = p.read_bytes()
         digest = sha256(data)
-        write_once(store / 'objects' / digest, data)
+        objects[digest] = data
         files[review] = digest
     manifest = json.dumps({'version': 1, 'files': files}, sort_keys=True, separators=(',', ':')).encode() + b'\n'
+    if portable:
+        # Only this revision's named reviews may travel, even on a retry after a local file disappeared.
+        store = store / ('verdicts-' + sha256(manifest))
+    for digest, data in objects.items():
+        write_once(store / 'objects' / digest, data)
     path = store / 'manifests' / (sha256(manifest) + '.json')
     write_once(path, manifest)
     return path, missing
 
 
-def publish_rev(rev, root):
+def publish_rev(rev, root, *, portable_dir=None):
     """Publish for the list at a committed revision (none: no manifest)."""
     p = subprocess.run(['git', 'show', f'{rev}:{LIST}'], cwd=root, capture_output=True, text=True)
     if p.returncode != 0:
         return None, []
+    if portable_dir is not None:
+        return publish(p.stdout, root, portable_dir, portable=True)
     return publish(p.stdout, root)
+
+
+def absolute_env(cwd=None):
+    """Make a relative `MML_VERDICTS` absolute (against CWD, default the current folder) in os.environ, so a child process
+    started with another cwd inherits a path that still names the manifest (m7-lintverdict1). -> the value, or None when unset."""
+    value = os.environ.get('MML_VERDICTS')
+    if value and not os.path.isabs(value):
+        value = os.environ['MML_VERDICTS'] = os.path.normpath(os.path.join(cwd or os.getcwd(), value))
+    return value or None
 
 
 def resolve(review, manifest=None):
     """The local path holding `review`'s verified bytes via the job's manifest, or None when no manifest names it.
 
     VerdictError when the manifest or the object does not match its content address."""
-    manifest = manifest if manifest is not None else os.environ.get('MML_VERDICTS')
+    manifest = manifest if manifest is not None else absolute_env()
     if not manifest:
         return None
     m = Path(manifest)

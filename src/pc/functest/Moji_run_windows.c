@@ -1,13 +1,13 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, record offsets, flag bits and the values derived by hand from the asm. */
-/* Equivalence test of `Moji_run_windows` (MATCHING since m7-fableswarm1; written for its FUNCTIONAL body) (src/main/game_800485E4.c): the message windows' once-a-frame step over the five 0xC4-byte text slots of Moji_work
+/* Equivalence test of `Moji_run_windows` (MATCHING since m7-fableswarm1; written for its FUNCTIONAL body) (src/main/collide_moji_hud.c): the message windows' once-a-frame step over the five 0xC4-byte text slots of Moji_work
  * (include/mojislot.h). The expectation comes from the original asm (Moji_run_windows.s of the matching build's split), read instruction by instruction; R is a slot, P the word
  * at scratchpad 0x70 (the next free primitive), B the scratchpad byte 0 (the display buffer), DB the display buffer whose address is the word D_80098934, ot[n] its word +0x70 + 4n:
  *
- *   - D_80098A58 & 0x400000, then the word D_80098824: either nonzero returns with nothing touched. D_80098A58 &= 0x3043FFFF; Moji_window_answers := 0.
+ *   - D_80098A58 & 0x400000, then the word Frame_skip_scene_draw: either nonzero returns with nothing touched. D_80098A58 &= 0x3043FFFF; Moji_window_answers := 0.
  *   - For each slot i = 0..4 (R = Moji_work + i * 0xC4):
  *       flags (lw) >= 0: D_80098A58 &= ~(0x10000 >> (lh R+6)).
- *       else: v = D_80098A58 | 0x80000000 | (0x8000000 >> i), stored; v & 0x40000 clear and v & (0x10000 >> (lh R+6)) clear: hB8 := D_800C0C26, hBA := D_800C0C2A, else both 0.
- *         flags (reloaded) & 0x8000000 clear, hB8 & 0x1000, flags & 0x40000: Cd_is_reading() (bit 0x20 of D_80098AB8) nonzero: flags := flags & ~0x40000, Cd_enqueue_2(0, 1, 0).
+ *       else: v = D_80098A58 | 0x80000000 | (0x8000000 >> i), stored; v & 0x40000 clear and v & (0x10000 >> (lh R+6)) clear: hB8 := Pad_state_port1_now, hBA := Pad_state_port1_edge, else both 0.
+ *         flags (reloaded) & 0x8000000 clear, hB8 & 0x1000, flags & 0x40000: Cd_is_reading() (bit 0x20 of Cd_last_status) nonzero: flags := flags & ~0x40000, Cd_enqueue_2(0, 1, 0).
  *         The parse loop: c = the byte at R+0x6C. c >= 0x84: the handler Moji_command_handlers[c] (a word per opcode, from 0x84 entries below the table's first handler) with R; nonzero
  *         loops, zero leaves. c < 0x84: the halfword +4 lowered by 1; when it is <= 0 (signed): +4 := speed (+0x3F) >> 1 when flags & 0x8000000 is clear, hB8 & 0x1000 and flags
  *         & 0x40000 clear (the flags reloaded), else speed; +0x6C += 1; flags (reloaded) & 0x60000000 clear: Sound_queue_command(0x84, 0, 0x64) when flags & 0x40000 is clear, then
@@ -17,7 +17,7 @@
  *         +0x38. While +0x14 != +0x6C: c = the byte at +0x14; c >= 0x84: the draw handler Moji_draw_handlers[c] with R; else, with flags & 0x100000 clear, a SPRT at P (P += 0x14): len 4,
  *         code 0x64, r g b := +0x78 (each read again), x0 y0 := +0x10, +0x12, w h := 12, clut := Moji_colour_cluts[+0x3E], u0 := (c % 21) * 12, v0 := (c / 21) * 12 (the byte read
  *         again for each), linked into ot[layer], then +0x10 += Moji_glyph_advances[c]; and +0x14 += 1 either way. Then a DR_AREA at P set to (x, y + (B << 8), +0x7E * 12, +0x7F * 12),
- *         linked; flags & 0x4000000: the handler D_8008AAE4[+0x7C] with R.
+ *         linked; flags & 0x4000000: the handler Moji_frame_draw_handlers_9[+0x7C] with R.
  *       Then, for i != 4: Moji_window_answers |= (lb R+0x71) << (i * 8). flags &= 0xAF7FFFFF.
  *   - A DR_MODE at P (P += 0xC) := SetDrawMode(0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL), linked into ot[3]; Moji_frame_counter += 1.
  *
@@ -59,16 +59,16 @@ _Static_assert(FT_SAME_TYPE(Moji_run_windows, void (void)), "Moji_run_windows ta
 #define RSZ 0xC4u
 #define R(i) (REC + (u32)(i) * RSZ)
 #define A58 0x00098A58u   /* D_80098A58 */
-#define A824 0x00098824u  /* D_80098824 */
+#define A824 0x00098824u  /* Frame_skip_scene_draw */
 #define B2C 0x00098B2Cu   /* Moji_window_answers */
 #define W960 0x00098960u  /* Moji_frame_counter */
 #define DBP 0x00098934u   /* D_80098934: the display buffer's address */
-#define CDST 0x00098AB8u  /* D_80098AB8: the drive status byte Cd_is_reading tests */
-#define PAD26 0x000C0C26u /* D_800C0C26 */
-#define PAD2A 0x000C0C2Au /* D_800C0C2A */
+#define CDST 0x00098AB8u  /* Cd_last_status: the drive status byte Cd_is_reading tests */
+#define PAD26 0x000C0C26u /* Pad_state_port1_now */
+#define PAD2A 0x000C0C2Au /* Pad_state_port1_edge */
 #define TCMD 0x0008A91Cu  /* Moji_command_handlers: command handlers, by opcode */
 #define TDRW 0x0008AAC4u  /* Moji_draw_handlers: draw handlers, by opcode */
-#define TEND 0x0008AAE4u  /* D_8008AAE4: end handlers, by +0x7C */
+#define TEND 0x0008AAE4u  /* Moji_frame_draw_handlers_9: end handlers, by +0x7C */
 #define ADV 0x0008AE7Cu   /* Moji_glyph_advances: glyph advance, by glyph */
 #define CLUT 0x00097F30u  /* Moji_colour_cluts: clut by colour */
 #define CLIP 0x00097F50u  /* Moji_clip_rects: two RECTs, by B */
@@ -899,8 +899,8 @@ static void w_two(u8 *img, u8 *scr) {
 
     put32(img, A58, SGN | 0x2000000u);
     put32(img, B2C, 0);
-    put16(img, o + F_B8, 0);       /* the pad word D_800C0C26 (0) */
-    put16(img, o + F_BA, 0x1234);  /* D_800C0C2A */
+    put16(img, o + F_B8, 0);       /* the pad word Pad_state_port1_now (0) */
+    put16(img, o + F_BA, 0x1234);  /* Pad_state_port1_edge */
     put16(img, o + F_CNT, 0);      /* 1 - 1 = 0: speed 0; then -1: speed 0 again */
     put32(img, o + F_W6C, t + 3);  /* past both glyphs and the STOP */
     put32(img, o, SGN);            /* | 0x40000000 (the first glyph's sound), | 0x10000000 (STOP), & 0xAF7FFFFF */
@@ -1034,7 +1034,7 @@ static void w_zero(u8 *img, u8 *scr) {
 
 static const Row rows[] = {
     {"D_80098A58 & 0x400000: nothing", in_block1, w_none, 0, {{0}}},
-    {"D_80098824 nonzero: nothing", in_block2, w_none, 0, {{0}}},
+    {"Frame_skip_scene_draw nonzero: nothing", in_block2, w_none, 0, {{0}}},
     {"five inactive slots", in_quiet, w_quiet, 0, {{0}}},
     {"slot 2: two glyphs and STOP at speed 0, buffer 1", in_two, w_two, 3, {{FTG_A008, 0x84, -1}, {EV_CMD, 1, 2}, {EV_DRAW, 1, 2}}},
     {"slot 4: the read stop, speed halved, end handler 2", in_four, w_four, 3, {{FTG_ENQ2, 0, -1}, {FTG_A008, 0x84, -1}, {EV_END, 2, 4}}},

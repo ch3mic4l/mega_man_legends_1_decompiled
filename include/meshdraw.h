@@ -5,7 +5,7 @@
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 
-/* The mesh drawing functions of src/main/game_800203A8.c (Mesh_draw_gouraud_tris, Mesh_draw_gouraud_quads and their caller Player_draw_mesh_parts) and the layout of a part's mesh,
+/* The mesh drawing functions of src/main/world_draw.c (Mesh_draw_gouraud_tris, Mesh_draw_gouraud_quads and their caller Player_draw_mesh_parts) and the layout of a part's mesh,
  * shared by the definitions and the tests (src/pc/functest/): a declaration of a function in another file equals its definition (cross-file rule). */
 
 /* The mesh of one part (the word at scratchpad 0xE8 points at it): the counts of its triangles and quads, the addresses of the two record lists and of the

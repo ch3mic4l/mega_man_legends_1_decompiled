@@ -16,6 +16,12 @@ The ruling also admits F1 one-statement `do { S; } while (0);` and F2 D12 identi
 `tools/progress.py` counts it as FAKEMATCH (apart from MATCHING); `tools/devicelint.py` accepts the
 findings of the named classes in it and still flags everything else; an excluded (UB) class is never accepted.
 
+PS1-exact (docs/lane-rules-promotion.md [P21], user TAIL-Q1 (a) 2026-12-15, pilot): a FUNCTIONAL function keeps its clean C under
+`#ifdef NON_MATCHING` and holds the refused exact C (an excluded UB form or another refused rule) in that group's `#else` arm, with
+`/* PS1EXACT(<rule>): <text> */` directly above it (`ps1exact_problems`: anywhere else the marker is a finding; the function keeps
+its functest). Single-body form (user TAIL-Q1b (a) 2026-12-15): where both arms were the same C text, one unconditional
+definition with the marker above it. `tools/progress.py` counts it as PS1EXACT; `tools/devicelint.py` does not lint the marked arm as MATCHING.
+
 `--list` prints one line per marker (file:line, function, classes). `--check` checks every marker of the files (default
 src/main, src/ovl, src/logo): a known class, no excluded class, a definition right below it, and a one-line text. It also checks
 that the marked function's body holds no excluded UB-class form (a cast word read or store over narrower fields: D14's +0x15C casts, D16's
@@ -34,6 +40,17 @@ checked against the promoted body in either path. A later `[sym]` commit's consi
 Ruling 18 (user 2026-11-21 02:20, #18; rulings 8/9 extended): such a rename may also re-rename an already-named global or function
 when config/symbols shows the same address under both names (the old name before the commit, the new name after it, the old row
 gone); PS1 bytes are unchanged and the function stays FAKEMATCH. A non-default name without that symbol proof stays a change.
+FMLOC-Q1 (a) (user 2026-12-07 23:2x): such a [sym] commit may also give the function's own NON-default locals and parameters new
+names (local_renamable): the old name a parameter or block-scope local the function declares, the new one declared at exactly the same
+token positions in the new body (in both revisions), consistent one-to-one over the whole function (two locals may swap names), the
+new name no C keyword or base type, no default name, no file-scope symbol, macro or type the unit's scope declares (declared_at,
+parent and commit) and no symbol row; a member, tag or typedef role inside the function's own preprocessed definition still refuses
+it (sym_shared_names), and so does a preprocessed definition (PS1 or PC view, old or new) that cannot be obtained or does not follow
+the map at every token, macro-expanded references included (m7-fmloc1fix1). A declaration the reader cannot attribute to the
+function (a function-pointer declarator, a block `extern`) keeps the old rules (fail closed); globals, callees, fields and types are
+never admitted by this path. The FAKEMATCH marker text is not compared: a marker that names the new local passes (edited in its own
+commit: a commit that edits marker and body together stays a marker-body finding), and a stale old name in it is left to review
+(not reported).
 Every name and address lookup is keyed by the unit's scope (m7-fmscope1: src/ovl/<overlay>/, src/main, src/logo; an overlay
 also sees main): its own symbol file and main's, declarations in its own sources and the headers it sees, file moves within the
 scope (an include/ovl/ header counts for main and LOGO too only when they include it); stage overlays share addresses, so another
@@ -118,27 +135,77 @@ ALLOWED = {
     # User 2026-12-04 MC-Q2: R3's incompatible-call, opened for ONE call: main Map_trigger_lookup's box test, made with the box alone
     # on the PS1 (a1 keeps the address the probe copy left) through the split macro PS1_CALL_STALE_ARG, the address passed on PC.
     # SCOPED holds the class to that function, SCOPED_SPLIT the macro, ONE_CALL the body to one use of it.
+    # User 2026-12-12 PROMO-F138-Q1 (a): the mirror, opened for ONE call too: st02 Stg_init_sequence_actor_cd's call of Table_lookup_entry_stage,
+    # made on the PS1 with a2 = 0 the callee never reads, through PS1_CALL_EXTRA_ARG (PC: the compatible two-argument call).
     "incompatible-call": ("the one-argument box-test call of main Map_trigger_lookup through PS1_CALL_STALE_ARG (PS1: a0 alone, "
-                          "a1 left as the copy set it; PC: the address passed) (user ruling 2026-12-04, MC-Q2; this one call)", set()),
+                          "a1 left as the copy set it; PC: the address passed) (user ruling 2026-12-04, MC-Q2; this one call), and "
+                          "st02 Stg_init_sequence_actor_cd's call of Table_lookup_entry_stage through PS1_CALL_EXTRA_ARG (PS1: a2 = 0 added; PC: "
+                          "the compatible two-argument call) (user ruling 2026-12-12, PROMO-F138-Q1 (a); this one call)", set()),
+    # User 2026-12-08 F091-Q1 (b): row views of one table at the original's own relocation targets, for main Moji_build_window_prims
+    # alone (SCOPED): gradient columns 1 and 2 through Moji_window_gradients_col1 / Moji_window_gradients_col2 declared u8 [][4] inside Moji_window_gradients.
+    "column-view": ("row views (`u8 [][4]` externs) that start inside one table at the original's own relocation targets, read "
+                    "for that table's columns (user ruling 2026-12-08, F091-Q1 (b); main Moji_build_window_prims only)", set()),
+    "split-sign-extend": ("two shift statements per 16-bit sign extension on s32 locals and the in-loop s16 copy of player->pos2.x "
+                          "(user ruling 2026-12-14, HARDHAND1-Q1 (a), st05 St05_test_gate_crossed only)", set()),
+    # User 2026-12-13 RULES-Q1 (a): the Stg_launch_from_third_point family (F176 st0a, F188 st0c, F196 st10, F198 st11) copies the
+    # rotation onto itself after its last call; the copy emits no code and only keeps the record in s0 for the tail. SCOPED holds
+    # the class to that one name (the four overlays' copies); a self-assignment anywhere else stays refused ([M32], devicelint D2).
+    "self-assign": ("the rotation copied onto itself after the last call, which keeps the record in s0 (user ruling 2026-12-13, "
+                    "RULES-Q1 (a); the four Stg_launch_from_third_point copies only)", {"D2"}),
 }
 # Classes a ruling grants to named functions only: the class on any other function is a finding.
 SCOPED = {"ps1-varargs": {"Debug_text_append"},  # user ruling 2026-11-19 covers the debug formatter alone
-          "incompatible-call": {"Map_trigger_lookup"}}  # user ruling 2026-12-04 MC-Q2: this one call site
-# A class a ruling grants for a set number of uses of one macro: {class: (macro, uses)}; the marked body must hold exactly that many.
-ONE_CALL = {"incompatible-call": ("PS1_CALL_STALE_ARG", 1)}  # MC-Q2: one call
+          # user ruling 2026-12-04 MC-Q2 and 2026-12-12 PROMO-F138-Q1 (a): one call site each
+          "incompatible-call": {"Map_trigger_lookup", "Stg_init_sequence_actor_cd"},
+          "column-view": {"Moji_build_window_prims"},  # user ruling 2026-12-08 F091-Q1 (b): this one function
+          "split-sign-extend": {"St05_test_gate_crossed"},
+          "self-assign": {"Stg_launch_from_third_point"}}  # user ruling 2026-12-13 RULES-Q1 (a): st0a, st0c, st10, st11
+# A class a ruling grants to named (source file, function) pairs only (m7-selfassign1fix1): the same function name in any other
+# file (another overlay, main), or a check that names no file, is a finding. Paths are repository-relative.
+SCOPED_SITES = {"split-sign-extend": {("src/ovl/st05/trial_opening.c", "St05_test_gate_crossed")},
+                "self-assign": {(f"src/ovl/{f}", "Stg_launch_from_third_point")  # user ruling 2026-12-13 RULES-Q1 (a)
+                                for f in ("st0a/woods_boss.c", "st0c/turning_and_leashed_actors.c", "st10/npcs_and_shooters.c",
+                                          "st11/npcs_and_shooters.c")}}
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# A class a ruling grants for a set number of uses of one macro: {class: {function: (macro, uses)}}; the marked body must hold exactly
+# that many.
+ONE_CALL = {"incompatible-call": {"Map_trigger_lookup": ("PS1_CALL_STALE_ARG", 1),          # MC-Q2: one call
+                                  "Stg_init_sequence_actor_cd": ("PS1_CALL_EXTRA_ARG", 1)}}  # PROMO-F138-Q1 (a): one call
 
 
-def scope_problem(cls, func):
-    """A message when an allowed class stands over a function its ruling does not cover, else None."""
+def repo_path(path):
+    """PATH as a repository-relative path (`src/ovl/st0a/woods_boss.c`), or None for no path."""
+    if not path:
+        return None
+    p = os.path.normpath(str(path))
+    if os.path.isabs(p):
+        for root in (_ROOT, os.getcwd()):
+            rel = os.path.relpath(p, root)
+            if not rel.startswith(".."):
+                return rel.replace(os.sep, "/")
+        return p.replace(os.sep, "/")
+    return p.replace(os.sep, "/")
+
+
+def scope_problem(cls, func, path=None):
+    """A message when an allowed class stands over a function its ruling does not cover, else None. A class of SCOPED_SITES
+    needs PATH (the source file, repository-relative or absolute) to be one of its ruling's files."""
     if cls in SCOPED and func is not None and func not in SCOPED[cls]:
         return f"FAKEMATCH({cls}): the class covers only {', '.join(sorted(SCOPED[cls]))}, not {func}"
+    if cls in SCOPED_SITES and func is not None:
+        where = repo_path(path)
+        if (where, func) not in SCOPED_SITES[cls]:
+            files = ", ".join(sorted(f for f, n in SCOPED_SITES[cls] if n == func))
+            return (f"FAKEMATCH({cls}): the class covers {func} only in {files}, not in "
+                    f"{where or 'a file the check does not name'}")
     return None
 
 
 # Never a FAKEMATCH class: forms a ruling calls UB. Written by hand they stay FUNCTIONAL; the access-width ones and unset-local
 # (R1/R2, user 2026-11-19) may go FAKEMATCH(ps1-split) only through a named split macro, never under their own class name.
 # The R3 forms (scalar-extern, bound-overrun, overlap, narrow-param, unprototyped-args, incompatible-call) stay refused; the one
-# exception is incompatible-call for main Map_trigger_lookup's one box-test call (ALLOWED, SCOPED, ONE_CALL; user 2026-12-04 MC-Q2).
+# exceptions are incompatible-call for main Map_trigger_lookup's one box-test call (ALLOWED, SCOPED, ONE_CALL; user 2026-12-04 MC-Q2)
+# and for st02 Stg_init_sequence_actor_cd's one Table_lookup_entry_stage call (the same three; user 2026-12-12 PROMO-F138-Q1 (a)).
 EXCLUDED = {
     "D14": "a cast word store or read at StgRec +0x15C",
     "D16": "a cast word store over narrower fields",
@@ -202,6 +269,128 @@ def marked(text):
     return {name: classes for _, name, classes, _ in markers(text) if name}
 
 
+# PS1-exact (docs/lane-rules-promotion.md [P21], user TAIL-Q1 (a) 2026-12-15, pilot m7-ps1exact1): a FUNCTIONAL function keeps its
+# clean C under `#ifdef NON_MATCHING` and gets the refused exact C in that group's `#else` arm (no INCLUDE_ASM), with one line
+# `/* PS1EXACT(<rule>): <note> */` directly above the exact definition. The arm is compiled for the PS1 only.
+# Single-body form (user TAIL-Q1b (a) 2026-12-15 23:39): where the two arms were the same C text (the PC build already compiled the
+# exact text), the function is one body outside any preprocessor conditional with the marker directly above it, defined once.
+PS1EXACT = "PS1EXACT"
+PS1EXACT_RE = re.compile(r"^[ \t]*/\*[ \t]*PS1EXACT\(([^)\n]*)\)[ \t]*:(.*?)\*/[ \t]*$", re.M)
+PS1EXACT_LOOSE_RE = re.compile(r"\bPS1EXACT\b")
+# The whole directive line, not a prefix (m7-ps1exact1fix1, ps1exact1 review P2): `#if defined(NON_MATCHING) && !defined(VERSION_PC)`
+# is false in the PC build, which then compiles the refused exact arm. The only form the tree uses is `#ifdef NON_MATCHING` (an
+# optional trailing comment allowed); any other condition is no NON_MATCHING group here.
+_NM_IFDEF_RE = re.compile(r"#\s*ifdef\s+NON_MATCHING\s*(?:/\*.*?\*/\s*|//.*)?$")
+
+
+def _nm_groups(text):
+    """[(ifdef line, else line or None, endif line)] of the `#ifdef NON_MATCHING` groups of a C file's text (1-based lines).
+    A group with an `#elif` is none: the exact arm must be the plain `#else` of the clean arm (ps1exact1 review P2)."""
+    out, stack = [], []
+    for i, raw in enumerate(text.split("\n"), 1):
+        s = raw.strip()
+        if not s.startswith("#"):
+            continue
+        word = re.match(r"#\s*(\w*)", s).group(1)
+        if word in ("if", "ifdef", "ifndef"):
+            stack.append([i, None, bool(_NM_IFDEF_RE.match(s))])
+        elif word == "elif" and stack:
+            stack[-1][2] = False
+        elif word == "else" and stack and stack[-1][1] is None:
+            stack[-1][1] = i
+        elif word == "endif" and stack:
+            start, els, nm = stack.pop()
+            if nm:
+                out.append((start, els, i))
+    return out
+
+
+def _cond_spans(text):
+    """[(if line, endif line)] of every preprocessor conditional group of a C file's text (1-based lines)."""
+    out, stack = [], []
+    for i, raw in enumerate(text.split("\n"), 1):
+        s = raw.strip()
+        if not s.startswith("#"):
+            continue
+        word = re.match(r"#\s*(\w*)", s).group(1)
+        if word in ("if", "ifdef", "ifndef"):
+            stack.append(i)
+        elif word == "endif" and stack:
+            out.append((stack.pop(), i))
+    return out
+
+
+def ps1exact_markers(text):
+    """[(line, function or None, rule, note, group)] of the PS1EXACT markers of a C file's text: the function defined directly
+    below the marker, and the innermost `#ifdef NON_MATCHING` group (ifdef, else, endif lines) whose `#else` arm holds it."""
+    out = []
+    groups = _nm_groups(text)
+    for m in PS1EXACT_RE.finditer(text):
+        line = text.count("\n", 0, m.start()) + 1
+        stripped = text[m.end():].lstrip()
+        brace, semi = stripped.find("{"), stripped.find(";")
+        name = None
+        if brace >= 0 and (semi < 0 or brace < semi) and not stripped.startswith(("/*", "#")):
+            h = HEADER_NAME_RE.search(stripped[:brace])
+            if h:
+                name = h.group(1)
+        inner = [g for g in groups if g[1] is not None and g[1] < line < g[2]]
+        group = max(inner, key=lambda g: g[0]) if inner else None
+        out.append((line, name, m.group(1).strip(), m.group(2).strip(), group))
+    return out
+
+
+def ps1exact_problems(text):
+    """[(line, message)] for the PS1EXACT markers of a file's text: a marker needs a rule and a note, a definition directly below
+    it inside the `#else` arm of an `#ifdef NON_MATCHING` group whose first arm defines the same function (the clean FUNCTIONAL C),
+    no INCLUDE_ASM of it in that arm, and no FAKEMATCH marker on the same function. A PS1EXACT comment not in the marker form is a
+    finding too (the marker is refused everywhere else)."""
+    out, spans = [], set()
+    defs = definitions(text) if PS1EXACT_LOOSE_RE.search(text) else {}
+    fm = marked(text)
+    lines = text.split("\n")
+    for line, name, rule, note, group in ps1exact_markers(text):
+        spans.add(line)
+        if not rule:
+            out.append((line, "PS1EXACT marker names no refused rule"))
+        if not note:
+            out.append((line, "PS1EXACT marker has no text (say what the exact form does)"))
+        if name is None:
+            out.append((line, "PS1EXACT marker with no function definition directly below it"))
+            continue
+        if group is None:
+            # The single-body form (TAIL-Q1b (a)): outside every conditional, the function's only definition in the file.
+            if any(s < line < e for s, e in _cond_spans(text)) or len(defs.get(name, [])) != 1:
+                out.append((line, f"{name}: PS1EXACT marker outside the `#else` arm of an `#ifdef NON_MATCHING` group: the exact C "
+                                  "is compiled for the PS1 only, beside the clean FUNCTIONAL C (or, single-body form, one "
+                                  "unconditional definition; the group opens with exactly `#ifdef NON_MATCHING` and splits "
+                                  "with `#else`, never `#elif`)"))
+            elif name in fm:
+                out.append((line, f"{name}: PS1EXACT and FAKEMATCH markers on one function"))
+            continue
+        start, els, end = group
+        if not any(start < row[1] < els for row in defs.get(name, [])):
+            out.append((line, f"{name}: PS1EXACT marker but the `#ifdef NON_MATCHING` arm defines no {name} (the clean FUNCTIONAL "
+                              "C stays beside the exact arm)"))
+        if any(re.search(rf"\bINCLUDE_ASM\s*\([^;]*\b{re.escape(name)}\s*\)", lines[k]) for k in range(els, end - 1)):
+            out.append((line, f"{name}: PS1EXACT arm also holds INCLUDE_ASM of {name}"))
+        if name in fm:
+            out.append((line, f"{name}: PS1EXACT and FAKEMATCH markers on one function"))
+    for m in PS1EXACT_LOOSE_RE.finditer(text):
+        line = text.count("\n", 0, m.start()) + 1
+        if line not in spans:
+            out.append((line, "PS1EXACT comment not in the marker form `/* PS1EXACT(<rule>): <text> */` directly above the exact "
+                              "definition"))
+    return out
+
+
+def ps1exact_marked(text):
+    """{function: rule} of the PS1EXACT markers that stand where [P21] puts them (no ps1exact_problems finding on their line):
+    the `#else` arm form and the single-body form."""
+    bad = {line for line, _ in ps1exact_problems(text)}
+    return {name: rule for line, name, rule, _, group in ps1exact_markers(text) if name and line not in bad}
+
+
 def accepted_rules(classes):
     """The devicelint rule ids a marker with these classes accepts (excluded rules never)."""
     ids = set()
@@ -211,9 +400,9 @@ def accepted_rules(classes):
     return ids - EXCLUDED_RULES
 
 
-def marker_problems(text):
+def marker_problems(text, path=None):
     """[(line, message)] for the markers of a file's text: unknown or excluded classes, no definition below, an empty text,
-    and a FAKEMATCH comment not in the marker form."""
+    and a FAKEMATCH comment not in the marker form. PATH (the file's repository-relative path) scopes the SCOPED_SITES classes."""
     out = []
     spans = set()
     for line, name, args, note in _markers(text):
@@ -229,10 +418,10 @@ def marker_problems(text):
                 out.append((line, f"FAKEMATCH({c}): an excluded class ({EXCLUDED[c]}, UB): the function stays FUNCTIONAL{hint}"))
             elif c not in ALLOWED:
                 out.append((line, f"FAKEMATCH({c}): unknown device class (allowed: {', '.join(ALLOWED)})"))
-            elif scope_problem(c, name):
-                out.append((line, scope_problem(c, name)))
-            elif c in ONE_CALL and name is not None:
-                macro, want = ONE_CALL[c]
+            elif scope_problem(c, name, path):
+                out.append((line, scope_problem(c, name, path)))
+            elif c in ONE_CALL and name in ONE_CALL[c]:
+                macro, want = ONE_CALL[c][name]
                 rows = [r for r in definitions(text).get(name, []) if not r[2]]
                 got = sum(1 for k, t in rows[0][0] if k == "id" and t == macro) if rows else 0
                 if got != want:
@@ -509,14 +698,19 @@ def split_initializers(include_dir):
 SCOPED_SPLIT = {
     "PL_BASE_FROM_F09": ({("src/ovl/st05/text.c", "St05_finish_title_player_handoff")},
                          "user 2026-11-20 09:35 (m7-ps1split2fix Q3): the interior f09 pointer back to the PL_WORK base, this function only"),
-    "PS1_COPY_OVERLAP": ({("src/main/game_800485E4.c", f) for f in ("func_80049C54", "func_80048EA4", "Map_probe_ceiling",
-                                                                     "Map_wall_probe", "Map_probe_trigger_part")}
+    "PS1_COPY_OVERLAP": ({("src/main/collide_moji_hud.c", f) for f in ("Map_probe_move_blocked", "Map_probe_floor", "Map_probe_ceiling",
+                                                                     "Map_wall_probe", "Map_probe_trigger_part",
+                                                                     # F069-Q1 (a), user 2026-12-07 11:5x (m7-f069fm1)
+                                                                     "Map_ground_height")}
                          # F066-Q1 (a), user 2026-12-05 20:4x: Effect_scale_start's two child-position copies (m7-swfixhyg1)
-                         | {("src/main/game_80047318.c", "Effect_scale_start")},
-                         "user FP8-Q1 2026-12-02 (func_80049C54), MC-Q1 2026-12-04 (the four probes) and F066-Q1 (a) 2026-12-05 "
-                         "(Effect_scale_start's two child-position copies): the overlap-safe point copy"),
-    "PS1_CALL_STALE_ARG": ({("src/main/game_800485E4.c", "Map_trigger_lookup")},
+                         | {("src/main/effect_scale_radial.c", "Effect_scale_start")},
+                         "user FP8-Q1 2026-12-02 (Map_probe_move_blocked), MC-Q1 2026-12-04 (the four probes), F066-Q1 (a) 2026-12-05 "
+                         "(Effect_scale_start's two child-position copies) and F069-Q1 (a) 2026-12-07 (Map_ground_height): "
+                         "the overlap-safe point copy"),
+    "PS1_CALL_STALE_ARG": ({("src/main/collide_moji_hud.c", "Map_trigger_lookup")},
                            "user 2026-12-04 MC-Q2: the one-argument box-test call of this function only"),
+    "PS1_CALL_EXTRA_ARG": ({("src/ovl/st02/text.c", "Stg_init_sequence_actor_cd")},
+                           "user 2026-12-12 PROMO-F138-Q1 (a): the Table_lookup_entry_stage call with a2 = 0 of this function only"),
 }
 
 
@@ -654,8 +848,19 @@ def unit_of(path):
 
 
 def has_row(names, path, func):
-    u = unit_of(path)
+    u = "logo" if scope_of(path) == "logo" else unit_of(path)
     return func in names or (u is not None and f"{u}_{func}" in names) or (u is None and f"main_{func}" in names)
+
+
+def ps1exact_has_row(names, path, func):
+    """Some registered fixtures exercise multiple entry points in one test."""
+    shared = {
+        # stg_spawn_pass.c dispatches case 2 to the class 21 variant.
+        ("st09", "Stg_spawn_pass_class21"): "stg_spawn_pass",
+        # The colour fade fixture runs each case against both handlers.
+        ("st1a", "Stg_colour_fade_step_alt"): "st1a_Stg_colour_fade_step",
+    }
+    return has_row(names, path, func) or shared.get((unit_of(path), func)) in names
 
 
 def cache_committed(maxsize):
@@ -894,6 +1099,131 @@ def rename_map(old, new, renamable=None):
     return {a: b for a, b in fwd.items() if a != b}
 
 
+# FMLOC-Q1 (a), user 2026-12-07 23:2x: a [sym] naming pass may also give a FAKEMATCH body's own locals and parameters new names. The
+# declarations are read from the definition's tokens alone: the parameter list's plain declarators and the declarations at the start of
+# each block (C89), `[quals] type [*...] name [array] [= init], ...;` with a struct/union/enum type (its body skipped) or a type word. A
+# declarator the reader does not understand (a function pointer `(*f)(...)`, a K&R list) declares nothing here, so its name keeps the
+# default-name rule alone (fail closed). An `extern` declaration in a block names a global, never a local.
+DECL_QUALS = frozenset("auto register static const volatile".split())
+DECL_BASE = frozenset("void char short int long float double signed unsigned".split()) | (FIXED_IDS - frozenset(
+    """auto break case const continue default do else enum extern for goto if inline register return sizeof static struct switch
+    typedef union volatile while NULL""".split()))
+
+
+def _skip_balanced(defn, i, n):
+    """The index just after the bracket group opening at defn[i] (`(`, `[` or `{`), or n when it does not close."""
+    depth = 0
+    while i < n:
+        t = defn[i][1]
+        if t in "([{":
+            depth += 1
+        elif t in ")]}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return n
+
+
+def _local_declaration(defn, i, n):
+    """(end, [(name, index)]) of the block declaration starting at defn[i], or None when none starts there. Names of an `extern`
+    declaration are not returned (they name globals)."""
+    j, typed, extern = i, False, False
+    while j < n and defn[j][0] == "id" and (defn[j][1] in DECL_QUALS or defn[j][1] in DECL_BASE or defn[j][1] == "extern"):
+        extern = extern or defn[j][1] == "extern"
+        typed = typed or defn[j][1] in DECL_BASE
+        j += 1
+    if j < n and defn[j][1] in ("struct", "union", "enum"):
+        j += 1
+        if j < n and defn[j][0] == "id":
+            j += 1
+        if j < n and defn[j][1] == "{":
+            j = _skip_balanced(defn, j, n)
+        typed = True
+        while j < n and defn[j][1] in DECL_QUALS:
+            j += 1
+    elif not typed:
+        # one type name (a typedef): it must be followed by a declarator (`*` or a name), so `x = 1;`, `f(x);` and `*p = 1;` are no
+        # declarations
+        if not (j + 1 < n and defn[j][0] == "id" and defn[j][1] not in FIXED_IDS and defn[j + 1][1] in ("*",)
+                or j + 1 < n and defn[j][0] == "id" and defn[j][1] not in FIXED_IDS and defn[j + 1][0] == "id"
+                and defn[j + 1][1] not in FIXED_IDS):
+            return None
+        j += 1
+        while j < n and defn[j][1] in DECL_QUALS:
+            j += 1
+    names = []
+    while True:
+        while j < n and (defn[j][1] == "*" or defn[j][1] in ("const", "volatile")):
+            j += 1
+        if not (j < n and defn[j][0] == "id" and defn[j][1] not in FIXED_IDS):
+            return None         # a parenthesized declarator or something else: no declaration this reader attributes
+        names.append((defn[j][1], j))
+        j += 1
+        while j < n and defn[j][1] == "[":
+            j = _skip_balanced(defn, j, n)
+        if j < n and defn[j][1] == "=":
+            j += 1
+            while j < n and defn[j][1] not in (",", ";"):
+                j = _skip_balanced(defn, j, n) if defn[j][1] in "([{" else j + 1
+        if j < n and defn[j][1] == ",":
+            j += 1
+            continue
+        if j < n and defn[j][1] == ";":
+            return j + 1, ([] if extern else names)
+        return None
+
+
+def local_declarations(defn):
+    """{name: (token index, ...)} of the parameters and block-scope locals a function definition's tokens (definitions() rows,
+    [(kind, text)]) declare, read as described above; names this reader cannot attribute are absent."""
+    n = len(defn)
+    out = {}
+    p0 = next((k for k, t in enumerate(defn) if t[1] == "("), None)
+    if p0 is None:
+        return out
+    p1 = _skip_balanced(defn, p0, n) - 1
+    if p1 >= n or p1 + 1 >= n or defn[p1 + 1][1] != "{":
+        return out
+    start, depth = p0 + 1, 0
+    for k in range(p0 + 1, p1 + 1):
+        depth += {"(": 1, "[": 1, ")": -1, "]": -1}.get(defn[k][1], 0) if k < p1 else 0
+        if k == p1 or defn[k][1] == "," and depth == 0:
+            part = defn[start:k]
+            start = k + 1
+            if any(t[1] in ("(", ")") for t in part):
+                continue        # a function-pointer parameter: not attributed
+            cut = next((m for m, t in enumerate(part) if t[1] == "["), len(part))
+            if cut >= 2 and part[cut - 1][0] == "id" and part[cut - 1][1] not in FIXED_IDS:
+                out.setdefault(part[cut - 1][1], []).append(k - len(part) + cut - 1)
+    i = p1 + 1
+    while i < n:
+        if defn[i][1] == "{":
+            j = i + 1
+            while True:
+                got = _local_declaration(defn, j, n)
+                if not got:
+                    break
+                j, names = got
+                for name, at in names:
+                    out.setdefault(name, []).append(at)
+            i = j
+            continue
+        i += 1
+    return {k: tuple(v) for k, v in out.items()}
+
+
+def local_renamable(old_def, new_def):
+    """`renamable(old, new)` for rename_map (FMLOC-Q1 (a), user 2026-12-07): `old` is a parameter or local the old definition declares
+    and `new` the name the new definition declares at exactly the same token positions, `new` neither a C keyword or base type nor a
+    default name. Whether `new` shadows a file-scope symbol, macro or type of the unit's scope is sym_renames' check (declared_at)."""
+    before, after = local_declarations(old_def), local_declarations(new_def)
+
+    def renamable(old, new):
+        return old in before and before[old] == after.get(new) and new not in FIXED_IDS and not DEFAULT_NAME_RE.match(new)
+    return renamable
+
+
 def first_difference(old, new):
     """(index, old snippet, new snippet) of the first token where two token lists part."""
     i = 0
@@ -1050,6 +1380,8 @@ def declared_at(rev, path, text, name):
         if q == path:
             continue
         if q.startswith("include/"):
+            if not q.endswith(".h"):
+                continue    # m7-fmloc1: an assembler include (include/gte_macros.inc's `.macro mvmva sf, mx, v, ...`) is no C scope
             # m7-fmscope1fix #3: main and LOGO see an include/ovl/ header only when they include it, as an overlay does
             if scope and q.startswith("include/ovl/") and not _scope_includes(rev, scope, q):
                 continue
@@ -1634,8 +1966,9 @@ def sym_renames(subject, old_def, new_def, old_text, new_text, old_path, new_pat
     proved = symbol_rename(parent, commit, scope)
     before, after = symbol_addresses(parent, scope), symbol_addresses(commit, scope)
     # the own pair is checked below; a name given back to the default spelling of its own scoped row (m7-checkhard4 #2) too
+    local = local_renamable(old_def, new_def)
     m = rename_map(old_def, new_def, lambda a, b: (a, b) == own or proved(a, b)
-                   or bool(DEFAULT_NAME_RE.match(b)) and own_renamable(a, b, before, after, proved))
+                   or bool(DEFAULT_NAME_RE.match(b)) and own_renamable(a, b, before, after, proved) or local(a, b))
     if m is None:
         return {}
     own = own if (own and m.get(own[0]) == own[1]) else None
@@ -1657,6 +1990,8 @@ def sym_renames(subject, old_def, new_def, old_text, new_text, old_path, new_pat
             return {}           # the new name stood for a symbol already: a swap, not a rename
         if declared_at(parent, old_path, old_text, a) and declared_at(commit, new_path, new_text, a):
             return {}           # a global whose old name is still declared: the call moved, the symbol was not renamed
+        if not DEFAULT_NAME_RE.match(a) and local(a, b) and (declared_at(commit, new_path, new_text, b) or was or now):
+            return {}           # FMLOC-Q1 (a): a local's new name shadows a file-scope symbol, macro or type of the unit's scope
     return m
 
 
@@ -1666,17 +2001,87 @@ def _compiler_yaml(text):
     return yaml.safe_load(text)
 
 
+# The extracted source trees cpp_tree hands out, one per (commit, source directory) for the life of this process (m7-fmspeed1:
+# extracting and deleting a fresh tree for each of ~1,100 calls was ~2,100 s of a 2,400 s profile of a rename range). Only a
+# full 40-hex commit id is reused, like cache_committed: any other revision name is extracted afresh each call. The trees live
+# under one private directory removed at exit; a caller that writes into the tree (writable=True) gets its own full copy, so a
+# cached tree is never changed. At most TREE_CACHE_MAX trees are kept; one in use is never evicted.
+TREE_CACHE_MAX = 32
+_tree_cache = collections.OrderedDict()   # (commit sha, source dir) -> Path of the extracted tree
+_tree_pins = collections.Counter()
+_tree_home = []
+
+
+def _tree_dir():
+    if not _tree_home:
+        import atexit
+        home = tempfile.mkdtemp(prefix="fakematch-trees-")
+        atexit.register(shutil.rmtree, home, True)
+        _tree_home.append(home)
+    return _tree_home[0]
+
+
+def tree_key(rev, path):
+    """The reuse key of cpp_tree's tree for `path` at `rev`, or None when `rev` is not a full commit id (never reused)."""
+    if not re.fullmatch(r"[0-9a-f]{40}", rev):
+        return None
+    return rev, str(Path(path).parent)
+
+
+def _extract_tree(rev, path, dest):
+    """Write the files cpp_tree needs at `rev` into `dest`; a failed git archive or tar raises (CalledProcessError)."""
+    archive = subprocess.check_output(["git", "archive", rev, "include", str(Path(path).parent),
+                                       "config/compilers.yaml", "config/units.us.yaml"])
+    subprocess.run(["tar", "-x", "-C", str(dest)], input=archive, check=True, capture_output=True)
+
+
+def _cached_tree(key, rev, path):
+    """The cached tree of `key`, extracted on first use; a failed extraction leaves nothing cached."""
+    if key in _tree_cache:
+        _tree_cache.move_to_end(key)
+        return _tree_cache[key]
+    staging = Path(tempfile.mkdtemp(dir=_tree_dir()))
+    try:
+        _extract_tree(rev, path, staging)
+    except BaseException:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+    _tree_cache[key] = staging
+    for old in [k for k in _tree_cache if not _tree_pins[k]][:max(0, len(_tree_cache) - TREE_CACHE_MAX)]:
+        shutil.rmtree(_tree_cache.pop(old), ignore_errors=True)
+    return staging
+
+
 @contextmanager
-def cpp_tree(rev, path):
-    """The source, headers and PS1 preprocessor command from the selected revision."""
+def _source_tree(rev, path, writable):
+    key = tree_key(rev, path)
+    if key is None or writable:
+        with tempfile.TemporaryDirectory(prefix="fakematch-cpp-") as tmp:
+            if key is None:
+                _extract_tree(rev, path, tmp)
+            else:
+                _tree_pins[key] += 1
+                try:
+                    shutil.copytree(_cached_tree(key, rev, path), tmp, dirs_exist_ok=True)
+                finally:
+                    _tree_pins[key] -= 1
+            yield Path(tmp)
+        return
+    _tree_pins[key] += 1
+    try:
+        yield _cached_tree(key, rev, path)
+    finally:
+        _tree_pins[key] -= 1
+
+
+@contextmanager
+def cpp_tree(rev, path, writable=False):
+    """The source, headers and PS1 preprocessor command from the selected revision. `writable`: the caller writes into the tree
+    (it gets a private copy); otherwise the tree may be shared and must not be changed."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     import configure
 
-    with tempfile.TemporaryDirectory(prefix="fakematch-cpp-") as tmp:
-        root = Path(tmp)
-        archive = subprocess.check_output(["git", "archive", rev, "include", str(Path(path).parent),
-                                           "config/compilers.yaml", "config/units.us.yaml"])
-        subprocess.run(["tar", "-x", "-C", tmp], input=archive, check=True, capture_output=True)
+    with _source_tree(rev, path, writable) as root:
         units = _compiler_yaml((root / "config/units.us.yaml").read_text())
         unit = units["overlays"] if unit_of(path) else units["units"][Path(path).parts[1]]
         compilers = _compiler_yaml((root / "config/compilers.yaml").read_text())
@@ -1947,6 +2352,209 @@ def macro_swap(old_def, new_def, old_path, path, parent, commit, name):
     return sorted(swaps)
 
 
+# DE2ACC-Q1 (a), user 2026-12-07 (m7-macroproof1): an expression replaced by a macro call whose PS1 and PC preprocessed expansions
+# give the same tokens (one outer parenthesis pair allowed where it cannot change the parse; docs/hard/hard-m7-macroproof1.md).
+EXPANSION_SENTINEL = "__fakematch_expansion_swap_{}_{}"
+
+
+def _macro_calls(toks, macros):
+    """[(start, end)] of the outermost invocations in `toks` (raw (kind, text) tokens) of the macros in `macros` ({name: params or
+    None}): a function-like one with its balanced argument list, an object-like one alone; None when an argument list is unbalanced."""
+    out, k = [], 0
+    while k < len(toks):
+        kind, tok = toks[k]
+        if kind != "id" or tok not in macros:
+            k += 1
+            continue
+        if macros[tok] is None:
+            out.append((k, k + 1))
+            k += 1
+            continue
+        if toks[k + 1:k + 2] != [("op", "(")]:
+            k += 1                  # a function-like name without arguments is no invocation
+            continue
+        depth, j = 0, k + 1
+        while j < len(toks):
+            depth += 1 if toks[j] == ("op", "(") else -1 if toks[j] == ("op", ")") else 0
+            if depth == 0:
+                break
+            j += 1
+        if j == len(toks):
+            return None
+        out.append((k, j + 1))
+        k = j + 1
+    return out
+
+
+def _expansion_sites(old_def, new_def, macros):
+    """[(old start, old end, new start, new end)] of the token runs of `old_def` that `new_def` replaces by one outermost call of a
+    macro in `macros` each, when every other token is unchanged; None for any other change (or none)."""
+    calls = _macro_calls(new_def, macros)
+    if calls is None:
+        return None
+    matcher = difflib.SequenceMatcher(None, old_def, new_def, autojunk=False)
+    matched = {}
+    for a, b, size in matcher.get_matching_blocks():
+        for t in range(size):
+            matched[b + t] = a + t
+    sites = []
+    for s, e in calls:
+        if s == 0 or e >= len(new_def) or s - 1 not in matched or e not in matched:
+            continue                # the body's first and last tokens are no macro call; refused below when it changed
+        lo, hi = matched[s - 1] + 1, matched[e]
+        if lo < hi and old_def[lo:hi] != new_def[s:e]:
+            sites.append((lo, hi, s, e))
+    if not sites:
+        return None
+    rebuilt, at = [], 0
+    for lo, hi, s, e in sites:
+        rebuilt += new_def[at:s] + old_def[lo:hi]
+        at = e
+    rebuilt += new_def[at:]
+    return sites if rebuilt == old_def else None
+
+
+def _sentinel_text(definition, ranges, side):
+    """The definition's tokens joined by spaces, each range (start, end) between its open and close sentinel identifiers."""
+    opens = {start: k for k, (start, _) in enumerate(ranges)}
+    closes = {end: k for k, (_, end) in enumerate(ranges)}
+    out = []
+    for i, (_, tok) in enumerate(definition + [("", "")]):
+        if i in closes:
+            out.append(EXPANSION_SENTINEL.format(side, f"close{closes[i]}"))
+        if i in opens:
+            out.append(EXPANSION_SENTINEL.format(side, f"open{opens[i]}"))
+        out.append(tok)
+    return " ".join(out).rstrip() + "\n"
+
+
+def _sentinel_expansion(rev, path, text, name, definition, ranges, side):
+    """{mode: preprocessed definition tokens} of `name` for the PS1 and the PC preprocessor, from `path` at `rev` whose text is cut
+    before the definition's first line and followed by the definition with sentinels around `ranges`. None when the file's
+    definition is not `definition`, the cut changes the preprocessed definition (its sentinels removed: compared with
+    macro_context's), or anything fails."""
+    found = definitions(text).get(name) or []
+    if len(found) != 1 or found[0][0] != definition or any(kind == "pp" for kind, _ in definition):
+        return None
+    line = found[0][1]
+    synthetic = "".join(text.splitlines(keepends=True)[:line - 1]) + "\n" + _sentinel_text(definition, ranges, side)
+    context = macro_context(rev, path, name)
+    if not context:
+        return None
+    out = {}
+    with cpp_tree(rev, path, writable=True) as (root, pair):
+        (root / path).write_text(synthetic)
+        for mode, real in (("ps1", context[0]), ("pc", context[3])):
+            pp = subprocess.run([*pp_command(pair, mode), "-E", "-P", str(path)], cwd=root, check=True,
+                                capture_output=True, text=True).stdout
+            got = definitions(pp).get(name) or []
+            if len(got) != 1 or any(kind == "pp" for kind, _ in got[0][0]):
+                return None
+            body = list(got[0][0])
+            if [t for t in body if not t[1].startswith(EXPANSION_SENTINEL.format(side, ""))] != list(real):
+                return None
+            out[mode] = body
+    return out
+
+
+def _sentinel_pieces(body, count, side):
+    """(outside runs, inside runs) of a preprocessed body between its sentinels: count + 1 outside, count inside; None unless each
+    sentinel appears once, in order."""
+    marks = [(i, t[1]) for i, t in enumerate(body) if t[1].startswith(EXPANSION_SENTINEL.format(side, ""))]
+    want = [EXPANSION_SENTINEL.format(side, f"{w}{k}") for k in range(count) for w in ("open", "close")]
+    if [t for _, t in marks] != want:
+        return None
+    outside, inside, at = [], [], 0
+    for k in range(count):
+        o, c = marks[2 * k][0], marks[2 * k + 1][0]
+        outside.append(body[at:o])
+        inside.append(body[o + 1:c])
+        at = c + 1
+    outside.append(body[at:])
+    return outside, inside
+
+
+ASSIGN_OPS = {"=", "+=", "-=", "*=", "/=", "%=", "<<=", ">>=", "&=", "^=", "|="}
+
+
+def _whole_expression(run):
+    """True when `run` (preprocessed tokens) is non-empty, balanced in (), [] and {}, and holds no comma outside them: a whole
+    expression that one more pair of parentheses around it cannot split (no `;` either)."""
+    depth = 0
+    for _, tok in run:
+        if tok in ("(", "[", "{"):
+            depth += 1
+        elif tok in (")", "]", "}"):
+            depth -= 1
+            if depth < 0:
+                return False
+        elif tok in (",", ";") and depth == 0:
+            return False
+    return bool(run) and depth == 0
+
+
+def _paren_place(before, after):
+    """True when a parenthesized expression between the tokens `before` and `after` stands where the extra pair cannot change the
+    parse: a whole call argument (`f(`/`,` on the left, `,`/`)` on the right; `(` only after a callee: a name that is no keyword,
+    `)` or `]`), a whole brace initializer element (`{`/`,` .. `,`/`}`) or the whole right side of an assignment or initializer
+    (`=` and the assignment operators .. `;`/`,`/`}`)."""
+    if len(before) < 2 or not after:
+        return False
+    left, right, callee = before[-1], after[0], before[-2]
+    if left == ("op", "("):
+        call = (callee[0] == "id" and callee[1] not in FIXED_IDS) or callee in (("op", ")"), ("op", "]"))
+        return call and right[1] in (",", ")")
+    if left == ("op", ","):
+        return right[1] in (",", ")", "}")
+    if left == ("op", "{"):
+        return right[1] in (",", "}")
+    if left[0] == "op" and left[1] in ASSIGN_OPS:
+        return right[1] in (";", ",", "}")
+    return False
+
+
+def macro_expansion_swap(old_def, new_def, old_path, path, parent, commit, name):
+    """[(macro, count)] when the change replaces token runs by macro calls whose preprocessed expansions equal them, for the PS1
+    and the PC preprocessor alike (an extra outer parenthesis pair allowed only at a call argument, initializer or assignment right
+    side: `_paren_place`), and changes nothing else; () otherwise (any doubt, error or missing context: fail closed)."""
+    if old_def is None or old_def == new_def or old_path != path:
+        return ()
+    try:
+        after = macro_context(commit, path, name)
+        if not after:
+            return ()
+        # a macro both preprocessors define at the definition, function-like in both or object-like in both
+        macros = {m: v for m, v in after[1].items() if m in after[2] and (v is None) == (after[2][m] is None)}
+        sites = _expansion_sites(list(old_def), list(new_def), macros)
+        if not sites:
+            return ()
+        old_text, new_text = git_show(parent, old_path), git_show(commit, path)
+        if old_text is None or new_text is None:
+            return ()
+        old_pp = _sentinel_expansion(parent, old_path, old_text, name, list(old_def), [(lo, hi) for lo, hi, _, _ in sites], "old")
+        new_pp = _sentinel_expansion(commit, path, new_text, name, list(new_def), [(s, e) for _, _, s, e in sites], "new")
+    # fail closed: any tool error leaves the old refusal standing; SystemExit too (configure.unit_compiler and its override
+    # validator raise it on a missing or invalid compiler configuration), never KeyboardInterrupt (m7-macroproof1fix1)
+    except (Exception, SystemExit):  # noqa: BLE001
+        return ()
+    if not old_pp or not new_pp:
+        return ()
+    for mode in PP_MODES:
+        olds = _sentinel_pieces(old_pp[mode], len(sites), "old")
+        news = _sentinel_pieces(new_pp[mode], len(sites), "new")
+        if not olds or not news or olds[0] != news[0]:
+            return ()
+        outside = olds[0]
+        for k, (was, now) in enumerate(zip(olds[1], news[1])):
+            if now == was and was:
+                continue
+            if not (len(now) == len(was) + 2 and now[0] == ("op", "(") and now[-1] == ("op", ")") and now[1:-1] == was
+                    and _whole_expression(was) and _paren_place(outside[k], outside[k + 1])):
+                return ()
+    counts = collections.Counter(new_def[s][1] + ("()" if macros[new_def[s][1]] is not None else "") for _, _, s, _ in sites)
+    return sorted(counts.items())
+
+
 def body_rename_edits(old_def, new_def):
     """Yield the identifier substitutions, including the optional removal of a member's zero index."""
     from devicelint import c_int
@@ -1977,7 +2585,7 @@ def preprocessed_unit(rev, path, mode="ps1", edits=()):
     [(kind, text, file, line)], line markers dropped (they place a token only; a string or character literal is one token), and every
     macro definition it saw ({name: ((params or None, replacement tokens), ...)}, all definitions of a name: m7-checkhard2). `edits`:
     ((header, ((start, end, text), ...)), ...) replacements made in the headers at `rev` before preprocessing (_changes_land's markers)."""
-    with cpp_tree(rev, path) as (root, pair):
+    with cpp_tree(rev, path, writable=bool(edits)) as (root, pair):
         for header, spans in edits:
             text = (root / header).read_text()
             for start, end, repl in sorted(spans, reverse=True):
@@ -3365,29 +3973,87 @@ def _unit_rename_proof(m, old_def, new_def, old_toks, new_toks, old_macros, new_
     return None
 
 
-def sym_shared_names(renames, old_def, new_def, old_path, path, before, commit):
+def sym_shared_names(renames, old_def, new_def, old_path, path, before, commit, funcs=None):
     """The old names of a [sym] rename map {old: new} whose rename touches a member, tag or typedef name: the old name after `.`/`->` in
     OLD's body or in any such role anywhere in OLD's preprocessed unit, or (m7-checkhard2, renamefm1fix8 review P1) the new name after
     `.`/`->` in NEW's body or in any such role in NEW's preprocessed unit (a macro that turns the renamed local into a member access at the
     new revision); both under the PS1 and the PC build's preprocessor, even when the same spelling is also an ordinary identifier elsewhere
     (m7-renamefm1fix7 review P2). Such a rename gets no [sym] default-name exception: only the member-rename proof can accept it. A unit
-    that does not preprocess is judged by the bodies alone."""
+    that does not preprocess is judged by the bodies alone.
+
+    A non-default local or parameter name (FMLOC-Q1 (a), user 2026-12-07; local_renamable) is judged by the roles inside the function's
+    own preprocessed definition only (`funcs`: its (old, new) names; unit_function): another record's member of the same spelling
+    elsewhere in the unit is another namespace. A unit whose definition is not found once refuses it (fail closed). It is admitted
+    only when, under both preprocessors, the old and new preprocessed definitions obey the whole map at every token, references a
+    macro expansion brings in included (preprocessed_map_kept; m7-fmloc1fix1, review P2); a unit that does not preprocess, or whose
+    definition cannot be attributed, refuses it: the raw bodies alone never admit a local rename. A default-named local or parameter
+    that the whole-unit roles refuse gets this proof as a second chance (m7-lintrename1)."""
     if not renames:
         return []
+    local = local_renamable(old_def, new_def)
 
     def accessed(body):
         return {body[k + 1][1] for k in range(len(body) - 1) if body[k][1] in (".", "->") and body[k + 1][0] == "id"}
 
-    found = {a for a in renames if a in accessed(old_def)} | {a for a, b in renames.items() if b in accessed(new_def)}
-    for mode in PP_MODES:
-        for rev, upath, names in ((before, old_path, {a: a for a in renames}), (commit, path, renames)):
-            try:
-                _, toks, _ = preprocessed_unit(rev, upath, mode)
-            except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
-                continue
-            roles = name_roles(toks)
-            found |= {a for a, x in names.items() if set(roles.get(x, {})) - {"ordinary"}}
+    in_body = {a for a in renames if a in accessed(old_def)} | {a for a, b in renames.items() if b in accessed(new_def)}
+
+    def judge(own_scope):
+        found = set(in_body)
+        for mode in PP_MODES:
+            bodies = []
+            for rev, upath, names, fname in ((before, old_path, {a: a for a in renames}, funcs and funcs[0]),
+                                             (commit, path, renames, funcs and funcs[1])):
+                try:
+                    _, toks, _ = preprocessed_unit(rev, upath, mode)
+                except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+                    found |= own_scope      # m7-fmloc1fix1 (review P2): no preprocessed definition, no local-rename admission
+                    bodies.append(None)
+                    continue
+                roles = name_roles(toks)
+                found |= {a for a, x in names.items() if a not in own_scope and set(roles.get(x, {})) - {"ordinary"}}
+                if own_scope:
+                    body = unit_function(toks, fname)
+                    bodies.append(body)
+                    if body is None:
+                        found |= own_scope
+                    else:
+                        roles = name_roles(body)
+                        found |= {a for a, x in names.items() if a in own_scope and set(roles.get(x, {})) - {"ordinary"}}
+            if own_scope and not preprocessed_map_kept(renames, *bodies):
+                found |= own_scope
+        return found
+
+    own = {a for a, b in renames.items() if not DEFAULT_NAME_RE.match(a) and local(a, b)} if funcs else set()
+    found = judge(own)
+    # m7-lintrename1 (class (b), st0b Stg_turn_z_variant_update `arg0` -> `h` at 58539e3f9028): a default-named parameter or local
+    # (`arg0`, `sp10`) renamed to a local name that is a member elsewhere in the unit (libgpu's RECT `h`) gets the non-default
+    # local's proof as a second chance: its own preprocessed definition's roles and the token-for-token map under both
+    # preprocessors (judge). Only the names the whole-unit roles alone refused; a member access in the body still refuses.
+    retry = {a for a in found - in_body if funcs and DEFAULT_NAME_RE.match(a) and local(a, renames[a])}
+    if retry:
+        # the other names keep their first verdict; a retried name is admitted only when the scoped judging admits it
+        found = (found - retry) | (judge(own | retry) & retry)
     return sorted(a for a in renames if a in found)
+
+
+def preprocessed_map_kept(renames, old_body, new_body):
+    """Whether a [sym] rename map {old: new} carries the old preprocessed definition token for token onto the new one (m7-fmloc1fix1,
+    review P2 of m7-fmloc1): same length, every non-identifier token equal, and at every position the new identifier is the map's
+    image of the old one and the old one the map's preimage of the new one. So a reference a macro expansion brings in (`#define
+    READ_N() n`) must follow the map as a written one does: after a swap of `n` and `k` the unchanged macro still reads `n`, which
+    the map sends to `k`, so the swap is refused. A missing definition (None) keeps nothing (fail closed)."""
+    if old_body is None or new_body is None or len(old_body) != len(new_body):
+        return False
+    back = {b: a for a, b in renames.items()}
+    for x, y in zip(old_body, new_body):
+        if x[0] != y[0]:
+            return False
+        if x[0] == "id":
+            if y[1] != renames.get(x[1], x[1]) or x[1] != back.get(y[1], y[1]):
+                return False
+        elif x[1] != y[1]:
+            return False
+    return True
 
 
 def body_change(subject, old_def, new_def, old_text, text, old_path, path, parent, commit, old, name, base):
@@ -3471,7 +4137,7 @@ def _body_change(subject, old_def, new_def, old_text, text, old_path, path, pare
     maps = [sym_renames(subject, old_def, new_def, old_text, text, old_path, path, q, commit,
                         (old, name) if old != name else None) for q in reals]
     renames = maps[0] if maps and all(m == maps[0] for m in maps) else {}
-    shared_names = sym_shared_names(renames, old_def, new_def, old_path, path, before, commit)
+    shared_names = sym_shared_names(renames, old_def, new_def, old_path, path, before, commit, (old, name))
     if shared_names:
         # m7-renamefm1fix6 review P3: a member, tag or typedef name is declared in a shared header, so its rename needs the
         # whole-unit proof above; the [sym] default-name exception never covers it.
@@ -3493,6 +4159,11 @@ def _body_change(subject, old_def, new_def, old_text, text, old_path, path, pare
     names = ", ".join(f"{a} -> {b}" for a, b in swaps)
     if swaps:
         return {}, (old_def, new_def, f"PC macro swap at {commit[:12]}: {names} (identical PS1 preprocessed tokens)"), None
+    expansion = macro_expansion_swap(old_def, new_def, old_path, path, candidates[0], commit, name)
+    if expansion:
+        names = ", ".join(f"{m} x{n}" for m, n in expansion)
+        note = f"macro expansion swap at {commit[:12]}: {names} (identical PS1 and PC preprocessed tokens)"
+        return {}, (old_def, new_def, note), None
     residue = pc_residue_insertion(old_def, new_def, old_path, path, candidates[0], commit, name)
     if residue:
         note = f"PS1_RESIDUE insertion at {commit[:12]}: {residue} statement(s) (identical linked PS1 bytes)"
@@ -3718,14 +4389,71 @@ def marker_body_events(base, head):
             if "FAKEMATCH" not in after:
                 continue
             names = None
+            befores = []
             for parent in parents:
                 before = git_show(parent, path) or ""
+                befores.append(before)
                 edits = set(marker_body_edits(before, after)) if "FAKEMATCH" in before else set()
                 names = edits if names is None else names & edits
                 if not names:
                     break
+            # a failed git log reads as no [sym] commit (the event is kept)
+            if names and (git_lines("log", "-1", "--format=%s", commit) or [""])[0].startswith("[sym]"):
+                # m7-lintrename1: a [sym] commit that renames a name in the body and in the marker's note alike is no edit of the
+                # marker; the body check judges the rename itself (its proof, or a finding)
+                # (m7-lintrename1fix1: only under the rename the body path itself proves at each parent, never under any
+                # substitution-shaped edit)
+                names = {n for n in names if not all(
+                    marker_note_renamed(n, b, after, functools.partial(proved_renames, path, q, commit))
+                    for q, b in zip(parents, befores))}
             for name in sorted(names):
                 yield path, name, commit
+
+
+def proved_renames(path, parent, commit, old, name, before, after, old_def, new_def):
+    """{old id: new id} of the rename the body path proves for one function between `parent` and `commit` (m7-lintrename1fix1,
+    review P2 of m7-lintrename1): the shared-header or per-record proof (shared_header_renames: the record declaration renamed
+    with its accesses), else the [sym] proof (body_change: config/symbols rows, the default-name and local rules, no refused
+    own, callee or global pair). None when neither proves it: an edit that is merely substitution-shaped, as f04 -> f05 in an
+    access and a note with no declaration change, keeps its marker/body event."""
+    if old_def is None or new_def is None:
+        return None
+    shared, _ = shared_header_renames(old_def, new_def, path, path, parent, commit, old, name, [])
+    if shared:
+        return {a: b for a, b, _ in shared}
+    subject = (git_lines("log", "-1", "--format=%s", commit) or [""])[0]     # a failed git log: no [sym] commit, no proof
+    renames, rewrite, _, refused, _, _ = body_change(subject, old_def, new_def, before, after, path, path, parent, commit, old,
+                                                     name, None)
+    if refused or rewrite is not None or not renames:
+        return None
+    return dict(renames)
+
+
+def marker_note_renamed(name, before, after, proved):
+    """True when `name`'s definition in `after` is its predecessor's in `before` under a one-to-one identifier rename M that the
+    rename proof accepts, and its markers are the predecessor's, classes the same and each note the old note with M applied
+    (whitespace collapsed). `proved(old, name, before, after, old_def, new_def)` returns the proved map {old: new} or None
+    (proved_renames in a walk; a fixed table in a unit test); every pair of M must be in it (m7-lintrename1fix1). Anything
+    else: False (the marker/body event is kept)."""
+    import devicelint
+    import lint_accepted
+    pred = predecessor(name, after, before)
+    if pred is None:
+        return False
+    prior = pick_definition(definitions(devicelint.matching_text(before)), pred[0])
+    current = pick_definition(definitions(devicelint.matching_text(after)), name)
+    if prior is None or current is None:
+        return False
+    m = rename_map(prior[0], current[0], lambda a, b: True)
+    if not m:
+        return False
+    raw = pick_definition(definitions(after), name)
+    proof = proved(pred[0], name, before, after, pred[1], raw[0] if raw else None)
+    if not proof or any(proof.get(a) != b for a, b in m.items()):
+        return False
+    marks = lambda t, f: [(list(args), " ".join(note.split())) for _, n, args, note in _markers(t, history=True) if n == f]
+    old, new = marks(before, pred[0]), marks(after, name)
+    return bool(old) and new == [(args, lint_accepted.renamed_text(note, m)) for args, note in old]
 
 
 def marker_body_text(name, commit):
@@ -3765,7 +4493,7 @@ def main(argv=None):
         return 0
     total = 0
     reg = "src/pc/functest/main.c"
-    head = None
+    head = base = None
     if args.range:
         # Every FAKEMATCH function of the HEAD tree (not only the files the range changed) must have a registry row at HEAD: a
         # later commit that drops only the row, and a promotion of a function that never had one, are both findings.
@@ -3779,10 +4507,12 @@ def main(argv=None):
             print(f"fakematch: invalid range head: {args.head}", file=sys.stderr)
             return 2
         head = heads[0]
-        old, new = registry_names(git_show(base, reg) or ""), registry_names(git_show(head, reg) or "")
-        names = subprocess.run(["git", "grep", "-l", "FAKEMATCH", head, "--", *SOURCE_DIRS],
+        from rangebase import comparison_base
+        diff_base = comparison_base(".", base, head)
+        old, new = registry_names(git_show(diff_base, reg) or ""), registry_names(git_show(head, reg) or "")
+        names = subprocess.run(["git", "grep", "-l", "-e", "FAKEMATCH", "-e", PS1EXACT, head, "--", *SOURCE_DIRS],
                                capture_output=True, text=True).stdout.split()
-        changed = git_lines("diff", "--no-renames", "--name-only", "--diff-filter=AM", base, head, "--", *SOURCE_DIRS)
+        changed = git_lines("diff", "--no-renames", "--name-only", "--diff-filter=AM", diff_base, head, "--", *SOURCE_DIRS)
         files = sorted({n.split(":", 1)[1] for n in names if n.endswith(".c")} | {p for p in changed if p.endswith(".c")})
         read = lambda p: git_show(head, p) or ""
     else:
@@ -3800,6 +4530,16 @@ def main(argv=None):
     tmp = None
     if args.range:
         print(f"range acceptance config (working tree): {os.path.abspath(accepted.path)}", file=sys.stderr)
+        try:
+            # m7-lintrename1: a finding the comparison base already had on the same body, or on one the range only renamed (the
+            # shared rename proof), is inherited: lint_accepted.RangeBase (its base tree is removed at exit). Not with
+            # --all-bodies, which re-judges every body under the current rules on purpose.
+            # The comparison base may be a tree (integration replayed onto BASE): the RangeBase is the range's own base commit.
+            if not args.all_bodies:
+                baseline.range_base = lint_accepted.RangeBase(".", base)
+        except lint_accepted.LoadError as e:
+            print(f"fakematch: {e}", file=sys.stderr)
+            return 2
         # The layouts of the reviewed revision, not of the working tree: a later header edit must not change an old commit's verdict.
         tmp = tempfile.TemporaryDirectory(prefix="fakematch-")
         tar = subprocess.run(["git", "archive", head, "include"], capture_output=True)
@@ -3815,11 +4555,11 @@ def main(argv=None):
     for msg in scoped_split_problems(head, include_dir=inc):
         print(msg)
         total += 1
-    in_scope = judged = 0
+    counts = [0, 0]
     if args.range:
         # m7-fmrange1: the body check judges only the marked functions the range adds or changes (body_changed); a range that
         # changes a rule file says so in one line (not a finding: --all-bodies re-judges every body under the new rules).
-        rules = [p for p in git_lines("diff", "--no-renames", "--name-only", base, head, "--", *RULE_FILES)]
+        rules = [p for p in git_lines("diff", "--no-renames", "--name-only", diff_base, head, "--", *RULE_FILES)]
         if rules and not args.all_bodies:
             print(f"fakematch: note: the range changes rule file(s) {', '.join(rules)}; unchanged FAKEMATCH bodies are not "
                   f"re-judged in range mode (`--all-bodies` runs the body check on every marked function under the new rules)")
@@ -3833,20 +4573,53 @@ def main(argv=None):
             print(f"ACCEPTED ({hit}): {path}: {msg}" if hit else f"{path}: {msg}")
             if not hit:
                 total += 1
+    try:
+        total = _check_files(args, files, read, diff_base if args.range else None, inc, head, base, old, new, accepted, baseline,
+                             devicelint, lint_accepted, total, counts)
+    except lint_accepted.LoadError as e:
+        # m7-lintrename1: the baseline or the range base could not be read (a failed git command, a lint that raised on the base
+        # text): no verdict, never a clean one
+        print(f"fakematch: {e}", file=sys.stderr)
+        return 2
+    in_scope, judged = counts
+    if tmp is not None:
+        tmp.cleanup()
+    if args.range:
+        how = "every marked function (--all-bodies)" if args.all_bodies else "the ones the range adds or changes"
+        print(f"body check: {judged} of {in_scope} FAKEMATCH function(s) judged ({how})", file=sys.stderr)
+    print(f"fakematch --check: {total} finding(s){lint_accepted.skipped_note(baseline.skipped)}"
+          f"{lint_accepted.inherited_note(baseline)}", file=sys.stderr)
+    return 1 if total else 0
+
+
+def _check_files(args, files, read, diff_base, inc, head, base, old, new, accepted, baseline, devicelint, lint_accepted, total,
+                 counts):
+    """The per-file part of `--check` (split out by m7-lintrename1 so one handler turns a LoadError into exit 2); returns the new
+    total and leaves [in_scope, judged] in `counts`."""
+    in_scope = judged = 0
     for p in files:
         p = os.path.normpath(p)
         text = read(p)
         # Inspect markers in the requested revision, including malformed
         # markers that the normal tier parser cannot attach to a definition.
-        previous = git_show(base, p) if args.range and ("FAKEMATCH" in text or devicelint.SCALAR_WALK.search(text)) else None
+        previous = git_show(diff_base, p) if args.range and ("FAKEMATCH" in text or devicelint.SCALAR_WALK.search(text)) else None
         forms = devicelint.promotion_forms(previous, text, inc or devicelint.DEFAULT_INCLUDE)
         split_lines = {line for line, _, _, msg in forms if msg == "FAKEMATCH marker must be on one line"}
-        for line, msg in marker_problems(text):
+        for line, msg in marker_problems(text, p):
             if line not in split_lines:
                 print(f"{p}:{line}: {msg}")
                 total += 1
         for finding in forms:
             if not devicelint.report(p, finding, text, accepted, baseline, head):
+                total += 1
+        # PS1-exact ([P21], TAIL-Q1 (a) 2026-12-15): the marker only above the exact C in an `#ifdef NON_MATCHING` group's `#else`
+        # arm beside the clean FUNCTIONAL C, and the function keeps its functest.
+        for line, msg in ps1exact_problems(text):
+            print(f"{p}:{line}: {msg}")
+            total += 1
+        for func in sorted(ps1exact_marked(text)):
+            if not ps1exact_has_row(new, p, func):
+                print(f"{p}: {func}: PS1-exact function has no functest registry row (it must keep its functest)")
                 total += 1
         funcs = marked(text)
         split = {f for f, cls in funcs.items() if SPLIT in cls}
@@ -3888,27 +4661,19 @@ def main(argv=None):
             # The promoted body is the FUNCTIONAL body it replaced (the history of HEAD; range mode only, orchestrator 2026-11-17).
             # Only a body the range adds or changes, unless --all-bodies (m7-fmrange1: no findings on bodies a range left alone).
             in_scope += 1
-            if not args.all_bodies and not body_changed(func, text, previous if previous is not None else git_show(base, p)):
+            if not args.all_bodies and not body_changed(func, text, previous if previous is not None else git_show(diff_base, p)):
                 continue
             judged += 1
             notices, trace = [], {}
             for msg in body_findings(p, func, text, head, notices=notices, base=base, trace=trace):
                 # The accepted-findings list (config/lint_accepted.yaml, m7-linttool1fix2): only an exact listed history finding.
-                try:
-                    hit = accepted.history(p, func, msg, trace)
-                except lint_accepted.LoadError as e:
-                    print(f"fakematch: {e}", file=sys.stderr)
-                    return 2
+                hit = accepted.history(p, func, msg, trace)        # a LoadError: exit 2 (main's handler)
                 if hit:
                     print(f"ACCEPTED ({hit}): {p}: {msg}")
                     continue
                 # the baseline (config/lint_baseline/, user 2026-11-26 "Baseline them"): master's finding on a body that is unchanged
                 # or a proven rename, its causal commits kept (tools/lint_accepted.py)
-                try:
-                    bid = baseline.match("fakematch", "fakematch history", p, func, msg, text, head, commits=trace.get("commits"))
-                except lint_accepted.LoadError as e:
-                    print(f"fakematch: {e}", file=sys.stderr)
-                    return 2
+                bid = baseline.match("fakematch", "fakematch history", p, func, msg, text, head, commits=trace.get("commits"))
                 if bid:
                     print(f"BASELINE ({bid}): {p}: {msg}")
                     continue
@@ -3924,13 +4689,8 @@ def main(argv=None):
             else:
                 print(f"{p}: {func}: FAKEMATCH function has no functest registry row (it must keep its functest)")
             total += 1
-    if tmp is not None:
-        tmp.cleanup()
-    if args.range:
-        how = "every marked function (--all-bodies)" if args.all_bodies else "the ones the range adds or changes"
-        print(f"body check: {judged} of {in_scope} FAKEMATCH function(s) judged ({how})", file=sys.stderr)
-    print(f"fakematch --check: {total} finding(s){lint_accepted.skipped_note(baseline.skipped)}", file=sys.stderr)
-    return 1 if total else 0
+    counts[:] = [in_scope, judged]
+    return total
 
 
 if __name__ == "__main__":

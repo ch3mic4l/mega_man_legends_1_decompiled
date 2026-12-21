@@ -1,16 +1,16 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM addresses, flag bits and expected values derived by hand from the asm. */
-/* Equivalence test of `Moji_draw_DD_list_cursor` (MATCHING since m7-retry44m) (src/main/game_800485E4.c, 996 bytes, the draw handler of opcode 0xDD: the answer-list cursor with list scrolling, START-CROSS, m7-userpath41). The
+/* Equivalence test of `Moji_draw_DD_list_cursor` (MATCHING since m7-retry44m) (src/main/collide_moji_hud.c, 996 bytes, the draw handler of opcode 0xDD: the answer-list cursor with list scrolling, START-CROSS, m7-userpath41). The
  * asm is Moji_draw_DD_list_cursor.s of the matching build's split. With s = the slot (an address in the Moji_work array Moji_work, 0xC4 bytes per slot), d = the word s+0x14 (the draw position, an address of
  * the five-byte record [code, up, down, left, right]; the byte d+5 is the colour), sh = the byte s+0x78, c = the byte s+0x71 (SIGNED when compared), n = the byte s+0x73 (signed in the first compare), G =
  * Moji_list_scroll (unsigned byte, the scroll offset), M = Moji_answer_marked_index, i = (s - Moji_work) / 0xC4 (the asm: the multiplication by 0x1A1F58D1 and an arithmetic shift of 2), bit = 0x20000 << (i & 31):
  *
  *   1. if M == (s8)n + G (M and G unsigned bytes, the sum an int) and Moji_frame_counter & 1: d[5] = 0x60, sh = 0x10; else d[5] = 0xED, sh = 0.
- *   2. if (s8)c != (s8)n or s.flags & 0xC00000: go to 6. Else D_80098B30 &= ~bit; old = (s8)c; edge = the halfword s+0xBA, held = the word s+0xB8 (the halfwords +0xB8 and +0xBA).
+ *   2. if (s8)c != (s8)n or s.flags & 0xC00000: go to 6. Else Moji_choice_word &= ~bit; old = (s8)c; edge = the halfword s+0xBA, held = the word s+0xB8 (the halfwords +0xB8 and +0xBA).
  *   3. if edge & 0x4000: go to 5. If edge & 0x10: hBC = 0, c = d[1], go to U. If (held & 0x100010) == 0x10: if hBC < 13 (unsigned) then hBC = hBC + 1, go to 5; else hBC = 12, c = d[1], U: if old == (s8)c and G != 0:
- *      D_80098B30 |= bit, sound(0x81, 1, 0), G = G - 2 (a byte); go to 5.
- *   4. The same for edge & 0x40 / (held & 0x400040) == 0x40 with d[2] and the label D: old == (s8)c and G < D_800989D4 (unsigned bytes): D_80098B30 |= bit, sound, G = G + 2. Then edge & 0x80 /
+ *      Moji_choice_word |= bit, sound(0x81, 1, 0), G = G - 2 (a byte); go to 5.
+ *   4. The same for edge & 0x40 / (held & 0x400040) == 0x40 with d[2] and the label D: old == (s8)c and G < D_800989D4 (unsigned bytes): Moji_choice_word |= bit, sound, G = G + 2. Then edge & 0x80 /
  *      (held & 0x800080) == 0x80 with d[3] and edge & 0x20 / (held & 0x200020) == 0x20 with d[4]: only hBC and c (no scroll, no sound). The first applicable of the six tests is taken.
- *   5. d = the word s+0x14 again: d[5] = 0x60, sh = 0x30, the word s+0x74 = d + 5, s.flags |= 0x800000; if old != (s8)c: sound(0x81, 1, 0), then D_80098B30 |= 0x20000 << (i & 31).
+ *   5. d = the word s+0x14 again: d[5] = 0x60, sh = 0x30, the word s+0x74 = d + 5, s.flags |= 0x800000; if old != (s8)c: sound(0x81, 1, 0), then Moji_choice_word |= 0x20000 << (i & 31).
  *   6. sh = sh + 0x50, n = n + 1, the word s+0x14 = d + 5 (read again).
  *
  * Sound_queue_command (the sound call) is a recording double (wraps.c: ft_gen_hook, FTG_A008); it saves the whole RAM and scratchpad (model run) or compares with it (C run) so that a store on the wrong side of

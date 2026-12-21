@@ -1,4 +1,4 @@
-/* Equivalence test of `Actor_texture_select_cells` (MATCHING since m7-swfix24) (src/main/game_8002D004.c): offsets the two shift blocks by arg1 and arg2, each value x split into
+/* Equivalence test of `Actor_texture_select_cells` (MATCHING since m7-swfix24) (src/main/model_tables.c): offsets the two shift blocks by arg1 and arg2, each value x split into
  * x / 6 (rows) and x % 6 (columns). Title rung of `build/pc/fncov/default.json`. It calls `Actor_texture_apply_uv_offset` (MATCHING C, tested by its own file).
  * The expectation comes from the original asm, read instruction by instruction (Actor_texture_select_cells.s of the matching build's split):
  *
@@ -26,7 +26,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void Actor_texture_select_cells(s32 arg0, u32 arg1, u32 arg2);
+void Actor_texture_select_cells(s32 unused_actor_addr, u32 cell_a, u32 cell_b);
 
 #define BLOCK_A_OFF 0x000F7820u /* 0x800F7820 */
 #define BLOCK_B_OFF 0x000F7830u /* 0x800F7830 */

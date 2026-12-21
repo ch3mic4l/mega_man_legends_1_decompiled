@@ -23,7 +23,7 @@ entry, position, chapter, flag, equipment, car or health override. Checks at8000
 11000,23000,34000 cover the route; the all-entry checker regenerates its ancestry.
 
 `0x1E` is set by st0e `func_8010B9D0` in
-`src/ovl/st0e/text_80109094.c`: state1, confirmed answer0/scene0x60B shrinks the
+`src/ovl/st0e/switches_and_objects.c`: state1, confirmed answer0/scene0x60B shrinks the
 shrine and sets the flag before stage hook8. The parent Cardon console/refractor
 return already earned it. Yellow `0x528` is the event handled by st0e
 `func_80100870` in `src/ovl/st0e/text.c`; it too predates this new leg.
@@ -31,7 +31,7 @@ return already earned it. Yellow `0x528` is the event handled by st0e
 `0x53D` is earned through Roll's Forest SUPPORT conversation, message entry9.
 The SUPPORT `MESS/STFF_FD.MSG` command0x9A at payload+0x6FD (archive+0x4AEFD,
 loaded at RAM0x801E46FD) carries little-endian0x053D.
-`Moji_cmd_9A_sce_flag_set` in `src/main/game_800485E4.c` executes the setter.
+`Moji_cmd_9A_sce_flag_set` in `src/main/collide_moji_hud.c` executes the setter.
 Message entry0x33 consumes Spring Set `0x56C` and sets Jump Springs `0x521`.
 These are observed conversation/development actions, not new card edits.
 

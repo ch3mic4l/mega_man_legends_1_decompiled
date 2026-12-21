@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic fixtures. st02 St02_scene_start_animation_04_at_frame_22 (84 B asm, MATCHING; m7-stgapply65 r1): lw +0x98, lbu of the byte at that address: when it is 0x22, func_800322A8(rec, 4, 0), then lbu +0xA (after the call), +1, sb +0xA.
+/* DATA-OK: synthetic fixtures. st02 St02_scene_start_animation_04_at_frame_22 (84 B asm, MATCHING; m7-stgapply65 r1): lw +0x98, lbu of the byte at that address: when it is 0x22, Actor_anim_select_yaw_pose(rec, 4, 0), then lbu +0xA (after the call), +1, sb +0xA.
  * Cases: the frame pointer aims at a table byte or at the record's own bytes, equal to 0x22 on part of the cases; the callee writes +0xA, so the reload after the call shows.
  * Every RAM and scratch byte compared, and the call (arguments, record at the call). */
 #include "ftcov1d_fixture.h"

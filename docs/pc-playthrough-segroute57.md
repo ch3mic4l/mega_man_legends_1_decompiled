@@ -10,7 +10,7 @@ the raised Clozer boss entrance is outside this investigation.
 ## Exact Woods condition
 
 The setter is the Woods boss death handler,
-`src/ovl/st0a/text_80108794.c::func_8010E254`, state 3. With
+`src/ovl/st0a/woods_boss.c::func_8010E254`, state 3. With
 `D_80098A58 & 0x08000000` clear, it sets boss `f09 = 9`, calls
 `func_8001DA8C(0x604)` and `func_80052528(PS1_A(rec))`, sets
 `f440 = 0x200` and calls `Hud_row_remove_object(rec)`.
@@ -23,7 +23,7 @@ Other overlays reuse the flag number, so a Flutter conversation setting
 The remaining input condition is a successful carrier interruption while
 the Servbot still holds its bomb:
 
-1. `text_80103168.c::func_80104154` calls `func_8010490C` when carrier
+1. `near_actors.c::func_80104154` calls `func_8010490C` when carrier
    `f328 & 4`. The hit word `f33C` must have nonzero low 24 bits and a class
    in mask `0x38000000`; carrier `f328 & 8` must also be set. Damage is
    accumulated in `f332`, which decays by one per carrier update. Reaching
@@ -34,15 +34,15 @@ the Servbot still holds its bomb:
    `f328 & 0x20` still set does it release the carried bomb and set mask `0x04`
    in the partner boss's byte `+0x0F` (partner address at carrier `+0x368`).
    Hitting after the normal throw has cleared that bit cannot deliver it.
-3. `text_80108794.c::func_8010C0A0` consumes the partner bit when boss
+3. `woods_boss.c::func_8010C0A0` consumes the partner bit when boss
    handler 3 completes and selects handler 5. `func_8010DAA8` sets
    `f440 & 0x400` after its first animation. The normal damage path then
    uses the boss kind metadata byte at `+0x0B`.
 4. A lethal subtraction is submitted through `f454` to `func_8010EBE8`.
    It selects death handler 8 only when `func_80042208()` succeeds;
    otherwise life is held at 1. The latter function, in
-   `src/main/game_8003BE40.c`, succeeds exactly when signed
-   `D_800B521E[0] >= 0` and sets `D_800B55F9[0] = 1`.
+   `src/main/actor_actions.c`, succeeds exactly when signed
+   `Player_life[0] >= 0` and sets `D_800B55F9[0] = 1`.
 
 A passive one-pass replay of search trial 064 read the actual kind-table
 entries: carrier metadata at PS1 `0x8008F2FC`, threshold 30; boss metadata
@@ -59,7 +59,7 @@ record. The detail trace observes bomb-carrying states and target lock,
 but no low-24-bit carrier hit at its sample points. A missing sampled hit
 does not prove the absence of a transient hit between observations.
 
-The arena controller, `text_80114268.c::func_80114268`, first needs player
+The arena controller, `boss_exit.c::func_80114268`, first needs player
 `x < -0x900` and `func_80042208()` success; it clears `0x10` and sets `0x26`.
 It then waits for `0x604`, stops text, starts fade `0xE`, counts `0x2E`,
 and waits for both `Fade_timer` and `D_80098788` to clear before setting

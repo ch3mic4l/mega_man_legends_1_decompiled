@@ -52,10 +52,10 @@ void functest_st00_Stg_step_breakable_ruin_hit(void) {
     static u8 saved[PS1_RAM_SIZE], expected[PS1_RAM_SIZE];
     static const u16 ys[]={0,1,0x27,0x28,0x29,0x100,0x8000,0xFFFF};
     FtGenHook *old_math=ft_hook_st00_Stg_breakable_tip_over; FtGenHook *old_gen=ft_gen_hook; FtFlagQuery *old_flag=ft_hook_Sce_flag_test;
-    FtSound *old_sound=ft_hook_func_8001A050; FtEffect41BC *old_effect=ft_hook_func_800341BC;
+    FtSound *old_sound=ft_hook_Sound_queue_command_at; FtEffect41BC *old_effect=ft_hook_Nearobj_append_single;
     unsigned y,mode,k,selected,fc,bearing;
     memcpy(saved,ps1ram,sizeof(saved));r=ps1ram+REC;
-    ft_hook_st00_Stg_breakable_tip_over=generic;ft_gen_hook=generic;ft_hook_Sce_flag_test=flag;ft_hook_func_8001A050=sound;ft_hook_func_800341BC=effect;
+    ft_hook_st00_Stg_breakable_tip_over=generic;ft_gen_hook=generic;ft_hook_Sce_flag_test=flag;ft_hook_Sound_queue_command_at=sound;ft_hook_Nearobj_append_single=effect;
     for(y=0;y<sizeof(ys)/sizeof(ys[0]);y++)for(mode=0;mode<5;mode++)for(k=0;k<2;k++)
     for(selected=0;selected<2;selected++)for(fc=0;fc<2;fc++)for(bearing=0;bearing<2;bearing++) {
         u8 *er,*cell;u32 hit,w,sel;u16 v; unsigned kill;
@@ -66,13 +66,13 @@ void functest_st00_Stg_step_breakable_ruin_hit(void) {
         cell=ps1ram+CELL+k*16;memset(ps1ram+CELL,0,32);
         w=mode==2?3u:mode==3?7u:mode==4?0x20000000u:0u;put32(cell,w);
         put16(cell+8,7);put16(cell+12,(u16)-9);put16(cell+14,(u16)bearing);
-        ((PL_WORK *)D_800B51B0)->f184=selected?PS1_A(r):0x12345678u;
+        ((PL_WORK *)Player_work)->f184=selected?PS1_A(r):0x12345678u;
         memcpy(expected,ps1ram,sizeof(expected));er=expected+REC;cell=expected+CELL+k*16;
         count=seen=0;hit=w&LOW_24_BITS;
         if(hit)put32(er+0x40,LOW_24_BITS);
         else { er[9]--;if(!er[9]) { want[count++]=FTG_RAND;er[9]=18;put32(er+0x40,0xFFC080);want[count++]=SOUND+0x11C;}else put32(er+0x40,0x808080); }
         /* Player selection resides in the same PS1 RAM image. */
-        sel=(unsigned)((u8 *)&((PL_WORK *)D_800B51B0)->f184-ps1ram);
+        sel=(unsigned)((u8 *)&((PL_WORK *)Player_work)->f184-ps1ram);
         if(selected) {want[count++]=FTG_DA8C;put32(expected+sel,0);put32(er+0x10,0);}
         want[count++]=FLAG;if(fc){put32(expected+sel,0);put32(er+0x10,0);}
         kill=((s32)(5u-hit)<0)||(w&0x20000000u);
@@ -83,6 +83,6 @@ void functest_st00_Stg_step_breakable_ruin_hit(void) {
         st00__Stg_step_breakable_ruin_hit((StgRec *)r);
         FT_CHECK(seen==count);FT_CHECK(memcmp(ps1ram,expected,sizeof(expected))==0);
     }
-    ft_hook_st00_Stg_breakable_tip_over=old_math;ft_gen_hook=old_gen;ft_hook_Sce_flag_test=old_flag;ft_hook_func_8001A050=old_sound;ft_hook_func_800341BC=old_effect;
+    ft_hook_st00_Stg_breakable_tip_over=old_math;ft_gen_hook=old_gen;ft_hook_Sce_flag_test=old_flag;ft_hook_Sound_queue_command_at=old_sound;ft_hook_Nearobj_append_single=old_effect;
     memcpy(ps1ram,saved,sizeof(saved));
 }

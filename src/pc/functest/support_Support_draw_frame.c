@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Support_draw_frame` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__Support_draw_frame): the SUPPORT
+/* Equivalence test of the FUNCTIONAL `Support_draw_frame` of the SUPPORT overlay (src/ovl/support/support_screen.c; the C symbol of the PC build is support__Support_draw_frame): the SUPPORT
  * screen's draw. The expectation comes from the original asm, read instruction by instruction (Support_draw_frame.s of the matching build's split):
  *
  *   - four calls in this order: Support_call_handler_a, Support_call_handler_b, Support_draw_view, Support_draw_models. All four are C and run for real (Support_call_handler_a and Support_call_handler_b call the
@@ -7,7 +7,7 @@
  *     Scene_view_draw and Model_draw_jointed by `ld --wrap` hooks (wraps.h) and the table handlers by registered test handlers; each of these five events records itself and moves the two inputs below,
  *     so that reading an input too early is seen. The hook for Scene_view_draw also records its four arguments (the asm of Support_draw_view loads
  *     a0 = the address 0x801DC214 and a1, a2, a3 from the words at 0x801DC224, 0x801DC228, 0x801DC22C) and each case checks them against distinct fixture words;
- *   - then, after the last call: b = the byte at scratchpad +0 (unsigned; only 0 or 1 in the game, the two buffers of D_800A4D40, so the cases use those), D = the word D_80098934 (the address of a display buffer), O = D_800A4D40 + (b << 14) (bytes),
+ *   - then, after the last call: b = the byte at scratchpad +0 (unsigned; only 0 or 1 in the game, the two buffers of Main_ordering_tables, so the cases use those), D = the word D_80098934 (the address of a display buffer), O = Main_ordering_tables + (b << 14) (bytes),
  *     H = O + 0x3FFC; the word at O keeps its top byte and takes the low 24 bits of the word at D + 0x80 (v1 = [O], v0 = [D + 0x80], [O] = v1 & 0xFF000000 | v0 & 0xFFFFFF);
  *     then the word at D + 0x80 is read AGAIN and keeps its top byte and takes the low 24 bits of H ([D + 0x80] = v0 & 0xFF000000 | H & 0xFFFFFF).
  *     That is `addPrims(entry, H, O)`: the first word of the buffer takes over the entry's old link and the entry now links to the buffer's last word.
@@ -56,7 +56,7 @@ _Static_assert(FT_SAME_TYPE(support__Support_draw_frame, Support_draw_fn), "Supp
 #define OFF_A2 0x001DC228u
 #define OFF_A3 0x001DC22Cu
 #define OFF_PTR 0x00098934u /* D_80098934: the display buffer's address (a PS1 address) */
-#define OFF_BIG 0x000A4D40u /* D_800A4D40: the big ordering tables, 0x4000 bytes a buffer */
+#define OFF_BIG 0x000A4D40u /* Main_ordering_tables: the big ordering tables, 0x4000 bytes a buffer */
 #define ENTRY 0x80u         /* the display buffer's entry 4 (its ordering table starts at 0x70) */
 #define HEAD 0x3FFCu
 
@@ -64,7 +64,7 @@ _Static_assert(FT_SAME_TYPE(support__Support_draw_frame, Support_draw_fn), "Supp
  * and the command record's fields (the records are the two command buffers at 0x801EE000 and 0x801EE800) */
 _Static_assert(sizeof(SupDB) == 0x90 && offsetof(SupDB, ot) == 0x70 && offsetof(SupDB, ot[4]) == ENTRY, "SupDB: the display buffer's ordering table");
 _Static_assert(sizeof(SupCmd) == 0x160 && offsetof(SupCmd, step) == 0x08 && offsetof(SupCmd, pos_x) == 0x14 && offsetof(SupCmd, fixed_pos_x) == 0x1C && offsetof(SupCmd, secondary_pos_x) == 0x2C &&
-                   offsetof(SupCmd, secondary_fixed_pos_x) == 0x34 && offsetof(SupCmd, rotation_x) == 0x54 && offsetof(SupCmd, f158) == 0x158 && offsetof(SupCmd, f15C) == 0x15C,
+                   offsetof(SupCmd, secondary_fixed_pos_x) == 0x34 && offsetof(SupCmd, rotation_x) == 0x54 && offsetof(SupCmd, scale_xy) == 0x158 && offsetof(SupCmd, scale_z_colour) == 0x15C,
                "SupCmd: the command record");
 
 static u8 base[PS1_RAM_SIZE];
@@ -322,8 +322,8 @@ static void add(u8 buf, u32 db) {
 }
 
 void functest_support_Support_draw_frame(void) {
-    /* the real buffer numbers only: D_800A4D40 is two tables of 0x1000 words (include/support.h), and the scratchpad byte 0 is only ever 0
-     * (Game_system_init) or toggled by `^= 1` (the frame loops), so 1 is the last valid index: its head H = D_800A4D40[0x1FFF] is the object's last word */
+    /* the real buffer numbers only: Main_ordering_tables is two tables of 0x1000 words (include/support.h), and the scratchpad byte 0 is only ever 0
+     * (Game_system_init) or toggled by `^= 1` (the frame loops), so 1 is the last valid index: its head H = Main_ordering_tables[0x1FFF] is the object's last word */
     static const u8 BUFS[] = {0, 1};
     static u8 keep[PS1_RAM_SIZE], keep_sc[PS1_SCRATCH_SIZE];
     unsigned i, j, w, bad = 0;
@@ -345,7 +345,7 @@ void functest_support_Support_draw_frame(void) {
         u32 o = OFF_BIG + ((u32)BUFS[i % sizeof(BUFS)] << 14);
 
         add(BUFS[i % sizeof(BUFS)], o - ENTRY);
-        add(BUFS[i % sizeof(BUFS)], o + HEAD - ENTRY); /* for buffer 1: the entry is the last word of the whole object, D_800A4D40[0x1FFF] */
+        add(BUFS[i % sizeof(BUFS)], o + HEAD - ENTRY); /* for buffer 1: the entry is the last word of the whole object, Main_ordering_tables[0x1FFF] */
         add(BUFS[i % sizeof(BUFS)], OFF_PTR - ENTRY);
         add(BUFS[i % sizeof(BUFS)], o - ENTRY + 4u);
         add(BUFS[i % sizeof(BUFS)], o + HEAD - ENTRY - 4u);

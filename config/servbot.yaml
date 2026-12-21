@@ -14,7 +14,7 @@ brief_dir: .team/briefs
 report_dir: .team
 worker_env: [MML_ROLE]         # team.sh and session_cycle.py set it (even empty) in every worker pane: only the orchestrator adds tasks
 never_dispatch: '(^|\W)MML Orchestrator$|^(mml-)?orchestrator$'   # 2026-11-24: the exact title and name only; a bare 'orchestrator' refused Codex reviewers titled "Review orchestrator ..."
-prompt_extra: "Also allowed (orchestrator 2026-11-25): read-only `servbot show ID` and `servbot ls` on any task (the live-claim test your brief asks for), and the servbot calls the project tools make for you (tools/pc/functest_farm.py `servbot current`, tools/namepreflight.py, tools/checksummary.py). These change nothing."   # 2026-11-25 21:00: stgapply76 r1 BLOCKED reading the dispatch line as forbidding these reads
+prompt_extra: "Also allowed (orchestrator 2026-11-25): read-only `servbot show ID` and `servbot ls` on any task (the live-claim test your brief asks for), and the servbot calls the project tools make for you (tools/pc/functest_farm.py `servbot current`, tools/namepreflight.py, tools/checksummary.py). These change nothing. Your last step is ONE foreground command (docs/lane-rules.md [C12]; m7-slpre1; the report lint runs in the pane: [C1a], SESSLOG-Q1): `.venv/bin/python tools/reportlint.py REPORT --brief BRIEF --pre-review && servbot done ID --report REPORT`; never end your turn between writing `STATUS:` and `servbot done`. A question goes in ONE place: a `QUESTION:` line with your recommendation in your report or review (docs/lane-rules.md [C22]); never `request_user_input_async` or `send_message_to_user_async`: nobody answers them (m7-slcodex1)."   # 2026-11-25 21:00: stgapply76 r1 BLOCKED reading the dispatch line as forbidding these reads
 
 # When a report counts as finished. A coder report ends with `STATUS: DONE|BLOCKED`; every MML1 review ends with its verdict and then `REVIEW: DONE`
 # (the orchestrator's watchers rely on that format): the verdict is the non-empty line right above the closing line, and a review that has its verdict
@@ -43,6 +43,9 @@ codex:
 # (config/team-profiles.yaml, the same lines team.sh starts the panes with), and a copied list would drift at the next profile switch. A pane the
 # profile does not run as Claude makes the command exit 4: that relaunch fails and the pane is skipped, never started as Claude.
 claude:
+  # On 2026-12-14 at 12:16 mml-coder6 failed to relaunch because Claude Code 2.1.346 showed a lowercase footer.
+  # Accept both footer spellings only at the end of the screen with "Exit and stop tasks" selected (m7-exitdialog1).
+  exit_dialog: '(?s)Background work is running[ \t]*\n.*❯\s1\. Exit and stop tasks[ \t]*\n(?:[ \t]+\d\. [^\n]*\n)+\s*(?i:Enter to confirm · Esc to cancel)\s*\Z'
   start: {command: [.venv/bin/python, tools/team_profile.py, --file, config/team-profiles.yaml, --start-args, '{name}']}
 
 # The models a task may ask for (`servbot add --model`) and a pane may run. `agent` is the program in the pane; `provider` is who makes the model.
@@ -59,6 +62,7 @@ models:
   gpt-6.1-sol: {agent: codex, provider: openai}
   gpt-6.2-sol: {agent: codex, provider: openai}
   gpt-6.2-astra: {agent: codex, provider: openai}
+  gpt-6.3-astra: {agent: codex, provider: openai}
   gpt-6.1-terra: {agent: codex, provider: openai}
   gemini-4-neon: {agent: agy, provider: google}          # agy's own model id fuses the effort (`--model gemini-4-neon-medium`); here it is two labels
   # Aliases: the old single names, so `servbot add --model X`, queued tasks and the store keep their meaning (`servbot migrate` rewrites stored
@@ -113,6 +117,8 @@ panes:
     {model: gpt-6.1-sol, effort: medium, lane: lane7, branch: lane7, worktree: ~/MML1-lane7, sections: [Coder rules], roles: [code]}
   mml-coder8:  # lane 8 (user 2026-12-01), as lane 7
     {model: gpt-6.1-sol, effort: medium, lane: lane8, branch: lane8, worktree: ~/MML1-lane8, sections: [Coder rules], roles: [code]}
+  mml-coder9:  # lane 9 (user 2026-12-11), started by hand. team.sh does not start it.
+    {model: gpt-6.1-sol, effort: medium, lane: lane9, branch: lane9, worktree: ~/MML1-lane9, sections: [Coder rules], roles: [code]}
   mml-neon:  # Antigravity CLI, Gemini 4 Neon medium; started by hand in the "MML Lane 6" tab, not by team.sh
     {model: gemini-4-neon, effort: medium, lane: neon, branch: neon, worktree: ~/MML1-neon, sections: [Coder rules], enabled: false, roles: [code]}
   mml-reviewer:
@@ -154,7 +160,7 @@ tips:
 git:
   # Servbot reads a literal only (lanegit.base_ref). config/branches.yaml is the one setting: `python3 tools/branches.py
   # servbot-sync` writes it here, `servbot-check` (and tests/test_branches_servbot.py) fails when they differ (m7-cutprep1).
-  base: master
+  base: mml1-1.0
   commit_tag: {task: '^mml-(?P<name>.+)-r(?P<round>\d+)$', text: '({name} r{round})'}
 
 web:
@@ -163,8 +169,56 @@ web:
     - {name: Runner, command: [.venv/bin/python, tools/servbot_status.py, runner]}
 # Pre-review check (user 2026-11-24: "Do your recommendations for both"; Servbot ee874d2, lane4 m7-prereview1): before a code task's
 # review starts, master's reportlint checks the report; a failure sends the task back to its lane with the output (2 retries, then failed).
+# It starts on `servbot done` (a Claude coder is never reaped from an idle pane: Servbot m7-slpre1) or, for a Codex/agy coder, on the reap.
 # Absolute paths: master's reportlint and venv, so a lane tree that has not merged master yet cannot break it.
 pre_review:
   command: ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/reportlint.py", "{report}", "--brief", "{brief}", "--tree", "{worktree}", "--pre-review"]
   retries: 2
   timeout: 300
+# Review lint (m7-slmjs1 item 1a, Servbot b386a8d; turned on by m7-slmjs2): when a review is given out, the dispatcher submits the REVIEWED
+# task's report lint as an MJS job (master's tools/mjs/reportlint_job.py, which prints `reportlint-job: MJS job <ID> key=...`) and names the
+# job id in the review prompt, so the clone-side result is ready when the review starts. With Servbot branch m7-lintasync1 the submit runs in a
+# detached process (the pass gives the review out at once; the prompt names <data dir>/reviewlint/<review>.txt, which gets the job id or an MJS
+# GAP line when the submit ends): the push in publish() took 2.5-14 min and held every dispatch. Tracked here, not in the overlay: the overlay's keys
+# stay {panes, prompt_extra, tips, pre_review} (tests/test_servbot_config.py).
+review_lint:
+  command: ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/mjs/reportlint_job.py", "{report}", "--brief", "{brief}", "--tree", "{worktree}"]
+  timeout: 600
+  job: 'reportlint-job: MJS job (\S+)'
+# Reviewer range-lint batch (m7-revlintbatch1, RETRO1216-Q1 (a), user 2026-12-16; inert until Servbot has `review_rangelint`, Servbot branch
+# m7-revlintbatch1: it keeps unknown keys): at review dispatch, beside review_lint and detached the same way (the pass never waits), Servbot
+# runs master's tools/mjs/revlint_job.py: ONE keyed MJS job (review id + HEAD sha) runs the Lean-reviews lints over the report's review range
+# and the script COLLECTS them into {out} = <data dir>/reviewlint/<review>.rangelint.txt (PENDING with the job id while it runs; per lint its
+# exit code and last lines; `MJS GAP:` lines for anything missing). The reviewer reads that file (docs/lane-rules.md "Lean reviews"). The
+# timeout covers the submit (publish push), the job and the script's own 3600 s wait.
+review_rangelint:
+  command: ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/mjs/revlint_job.py", "{report}", "--tree", "{worktree}", "--out", "{out}", "--review", "{review}"]
+  timeout: 5400
+  job: 'revlint-job: MJS job (\S+)'
+  # Reuse identity (m7-revlintbatch1fix2, review P2): before Servbot reuses an earlier run of this review it runs this command and keys
+  # reuse by its output, `revlint-range: BASE_SHA HEAD_SHA` (the same review_range() the batch uses), so a named end of the report's range
+  # that moved (`B..candidate`, a symbolic BASE) starts a new run; a failed resolve never reuses.
+  identity: ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/mjs/revlint_job.py", "{report}", "--tree", "{worktree}", "--resolve"]
+# Start at done, wait with one waiter (m7-retrotool34, retro 2026-12-18 #3; Servbot branch m7-retrotool34). The dispatcher starts the batch above
+# on its first pass after the coder's `servbot done` (a review waits on the task, its pre-review check passed), not when it gives the review out;
+# the review prompt names ONE waiter on the batch's MJS job (the id in the file's PENDING note, `pending_job`) instead of the one-time
+# `tail --pid` wait on the collector. No job id yet, or no result after the waiter: the prompt says note an MJS GAP and run the range lints
+# yourself (never a hang). A sibling key on purpose: a Servbot without these options keeps an unknown top-level key but refuses unknown keys
+# inside review_rangelint, so this may land before the Servbot branch (then it is inert: the old pid wait).
+review_rangelint_wait:
+  wait: ["python3", "/home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py", "{job}"]
+  pending_job: '^state: PENDING: MJS job (\d{6}-\d{6}-[0-9a-f]{6})\b'
+# The report lint at done too (m7-retrotool35, retro 2026-12-18 #3 and 12-19; Servbot branch m7-retrotool35): the dispatcher starts `review_lint`
+# above on its first pass after the coder's `servbot done`, beside the range-lint batch, and with this waiter the review prompt waits on its MJS job
+# (the `job:` id the submit prints; `pending_job` defaults to review_lint's `job` regex) with ONE mjswake instead of the submit's pid. A failed submit
+# stays an `MJS GAP:` line in the prompt and the review still goes out. Inert on a Servbot without that branch (it already accepts this key).
+review_lint_wait:
+  wait: ["python3", "/home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py", "{job}"]
+# Job verdict (m7-slmjs2 part 1b, the slmjs1 report's entry 4a; Servbot branch m7-slmjs2 4556cd2, inert until Servbot has it: it keeps unknown
+# keys): a parked task's MJS waiter (`servbot job launch --kind local -- python3 .../mjswake.py ID`) prints `ID done ...`; the watcher reads that
+# job's log and the resume prompt's result line becomes its gate verdict (`gate: N/M passed`) instead of `exit 0`.
+job_verdict:
+  match: '^(\d{6}-\d{6}-[0-9a-f]{6}) (?:done|failed|cancelled|lost)\b'
+  command: ["/home/chris/.local/bin/mjs", "logs", "{id}"]
+  verdict: '^gate: \d+/\d+ passed.*$'
+  timeout: 60

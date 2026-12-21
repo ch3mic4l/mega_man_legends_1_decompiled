@@ -34,7 +34,7 @@ the boss's 1536. Seen live: interrupts at 11614 and about 12550 (1536 -> 1408); 
 
 | Source | Hit word | Damage | Notes |
 | --- | --- | --- | --- |
-| Handler 1's homing missile (st0a `text_8010F1F0.c`, the `0x49000000` registration) | 0x49000010 | 16 | Radius 0xC0. About 100 a frame, steering at the player's feet (`func_8011092C`) with a weak turn. One missile per handler 1, about 96 passes after it starts. Chosen while the player is high (height gap >= 0x200). |
+| Handler 1's homing missile (st0a `shots_and_particles.c`, the `0x49000000` registration) | 0x49000010 | 16 | Radius 0xC0. About 100 a frame, steering at the player's feet (`func_8011092C`) with a weak turn. One missile per handler 1, about 96 passes after it starts. Chosen while the player is high (height gap >= 0x200). |
 | The hatch Servbot's bombs | 0x1000000A | 10 | On the strip. |
 | Boss body contact | 0x04000005 | 5 | |
 | Handlers 2 / 11 (front cone) and 4 (heavy, e.g. 64 -> 16) | | | Ground only. |

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived symbol offsets, table entries, indices and the expected values of the truth table. */
-/* Equivalence test of `Music_request_area_sequence_change` (MATCHING since m7-swfix27) (src/main/game_80017618.c): the per-frame music hook of the area Stage_request_stage. Stage rung of
+/* Equivalence test of `Music_request_area_sequence_change` (MATCHING since m7-swfix27) (src/main/cd_loader.c): the per-frame music hook of the area Stage_request_stage. Stage rung of
  * `build/pc/fncov/default.json` (the stop after Player_draw_prepare). The callee `Sound_request_mix_fade` runs for real (C); it is also what the hook entries point at.
  * The expectation comes from the original asm, read instruction by instruction (Music_request_area_sequence_change.s of the matching build's split). A = the byte Stage_request_stage,
  * E = the byte Stage_request_entry (both unsigned), S = the signed byte Game_stage, P = the signed byte D_800C1B61 (= Game_stage + 1), H = Stage_music_hooks[A] (a word), T = Music_area_sequence_tables[A],
@@ -29,7 +29,7 @@
 #include <string.h>
 
 void Music_request_area_sequence_change(void);
-void Sound_request_mix_fade(u8 arg0);
+void Sound_request_mix_fade(u8 directions);
 
 #define WIN_LO 0x00082100u /* the tables Music_area_sequence_tables (index S, signed bytes) and Stage_music_hooks (index A, 0..255) and their margins */
 #define WIN_LEN 0x00000800u

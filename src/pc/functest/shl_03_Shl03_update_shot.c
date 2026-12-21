@@ -11,7 +11,7 @@ void shl_03__Shl03_update_shot(u8 *);
 #define SIZE 0x400u
 static int events[5], n, collision, limit;
 static long long hook(int k,long long a,long long b,long long c) {
-    if(k==FTG_37634) { FT_CHECK(a==(long long)(intptr_t)D_800B51B0 && b==3 && c==0); events[n++]=4; return limit; }
+    if(k==FTG_37634) { FT_CHECK(a==(long long)(intptr_t)Player_work && b==3 && c==0); events[n++]=4; return limit; }
     FT_CHECK(a==(long long)(intptr_t)(ps1ram+REC) && c==0);
     if(k==FTG_37694) { FT_CHECK(b==0x20); events[n++]=1; return collision; }
     FT_CHECK(b==0);

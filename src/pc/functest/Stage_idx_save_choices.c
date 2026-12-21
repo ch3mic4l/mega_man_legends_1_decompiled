@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are table addresses, record offsets, flag words, choice words and expected values derived by hand from the asm and an independent script. */
-/* Equivalence test of `Stage_idx_save_choices` (src/main/game_80037534.c, MATCHING since m7-swfix18): the walk over the 0x800 twelve-byte records at D_8015C006/D_8015C008 that sets or clears the
+/* Equivalence test of `Stage_idx_save_choices` (src/main/camera.c, MATCHING since m7-swfix18): the walk over the 0x800 twelve-byte records at D_8015C006/D_8015C008 that sets or clears the
  * 2-bit choices of the stage's group. The asm is Stage_idx_save_choices.s of the matching build's split. In words:
  *
  *   - Stage_prepare_downtown_city_hall() first (C since m7-userpath3; it does something only in stage 5 and 6, where it calls asm functions, so the test keeps the stage out of {5, 6}).

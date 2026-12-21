@@ -10,7 +10,7 @@
 set -u
 S=$HOME/MML1/.team/swarm; W=${W:-$HOME/MML1-swarmw}; PY=$W/.venv/bin/python; REF=${REF:-$HOME/MML1-swarm}; REFREV=${REFREV:-swarm}
 item=${1:?UNIT/FILE}; orig=${2:?ORIG}; shift 2
-[[ "$item" =~ ^(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)/(text(_[0-9A-F]{8})?)$ ]] || { echo "ERROR: bad item $item"; exit 2; }
+[[ "$item" =~ ^(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)/(text_[0-9A-F]{8}|[a-z][a-z0-9_]{0,63})$ ]] || { echo "ERROR: bad item $item"; exit 2; }
 unit=${BASH_REMATCH[1]}; f=src/ovl/$unit/${BASH_REMATCH[2]}.c; T=${TMPD:-$S/work/verify.$$}; mkdir -p "$T"; cd "$W" || exit 2
 bad=0
 for fn in "$@"; do v=$($PY "$S/jtdiff.py" "$W" "$fn" "$item" 2>&1 | tail -1); echo "$v"; [[ "$v" == *": MATCH"* ]] || bad=1

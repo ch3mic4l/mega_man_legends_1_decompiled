@@ -1,6 +1,6 @@
 /* DATA-OK: invented RAM, trig-table halfwords, display buffers and packet tags.
  * Assembly oracle: main 18850..18BB0 and 194C4..1969C, expected split
- * game_80017618.s. lb substate: only 0/1 act. Init writes 32*2 ring
+ * cd_loader.s. lb substate: only 0/1 act. Init writes 32*2 ring
  * packets (words 08000000,3AFFFFFF,FFFFFF,0,0 at 0,4,C,14,1C),
  * rcos/rsin(i*80), and two SetDrawMode packets; grey writes two TILEs
  * (03000000,62080808,0,00F00140). Frame ring: signed counter*4,

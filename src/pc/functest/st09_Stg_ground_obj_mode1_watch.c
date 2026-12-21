@@ -34,14 +34,14 @@ static long long hook(int kind,long long a,long long b,long long c){
     if(kind==FTG_302E4)FT_CHECK((u8 *)(uintptr_t)b==ps1ram+REC+0x398 && c==0);else FT_CHECK(kind==FTG_ST09_F8E8 && b==0 && c==0);
     return kind==FTG_302E4?distance:damage;
 }
-static s32 turn(SVECTOR *a,SVECTOR *b,s16 angle,s32 lim){event(KTURN);FT_CHECK((u8 *)a==ps1ram+REC+0x14 && (u8 *)b==(u8 *)D_800B51C4 && angle==heading && lim==0x34);return turn_result;}
+static s32 turn(SVECTOR *a,SVECTOR *b,s16 angle,s32 lim){event(KTURN);FT_CHECK((u8 *)a==ps1ram+REC+0x14 && (u8 *)b==(u8 *)Player_work_pos && angle==heading && lim==0x34);return turn_result;}
 static void model_call(int kind,StgRec *r){kinds[needed]=kind;memcpy(before[needed++],r,sizeof(*r));call_effects(kind,r);}
 void functest_st09_Stg_ground_obj_mode1_watch(void){
     static const u8 types[]={0,1,255},signs[]={0,1,127,128,255};
     static const s32 distances[]={-1,0,10,11,12,0x10000},damages[]={-256,-129,-128,-1,0,1,127,128,255,256,257},turns[]={0,1,-1,0x10000};
     static const s16 headings[]={-32768,-1,0,0xfff};
     u8 saved[sizeof(StgRec)],initial[sizeof(StgRec)];StgRec expected;unsigned t,d,r,f,s,h,v,i,e;
-    memcpy(saved,ps1ram+REC,sizeof(saved));ft_gen_hook=hook;ft_st09_e94c_wrap=1;ft_hook_func_80031BEC=turn;
+    memcpy(saved,ps1ram+REC,sizeof(saved));ft_gen_hook=hook;ft_st09_e94c_wrap=1;ft_hook_Bearing_step_yaw=turn;
     for(e=0;e<5;e++)for(t=0;t<3;t++)for(d=0;d<6;d++)for(r=0;r<11;r++)for(f=0;f<2;f++)for(s=0;s<5;s++)for(h=0;h<4;h++)for(v=0;v<4;v++){
         unsigned raw=(u32)damages[r]&255u;int signed_damage=raw<128?(int)raw:(int)raw-256;
         for(i=0;i<sizeof(initial);i++)initial[i]=(u8)(i*37+t+d+r+f+s+h+v+e);
@@ -62,5 +62,5 @@ void functest_st09_Stg_ground_obj_mode1_watch(void){
         memcpy(ps1ram+REC,initial,sizeof(initial));calls=0;st09__Stg_ground_obj_mode1_watch((StgRec *)(ps1ram+REC));
         FT_CHECK(calls==needed);FT_CHECK(memcmp(ps1ram+REC,&expected,sizeof(expected))==0);
     }
-    ft_gen_hook=NULL;ft_st09_e94c_wrap=0;ft_hook_func_80031BEC=NULL;memcpy(ps1ram+REC,saved,sizeof(saved));
+    ft_gen_hook=NULL;ft_st09_e94c_wrap=0;ft_hook_Bearing_step_yaw=NULL;memcpy(ps1ram+REC,saved,sizeof(saved));
 }

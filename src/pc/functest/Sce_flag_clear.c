@@ -1,4 +1,4 @@
-/* Equivalence test of `Sce_flag_clear` (MATCHING since m7-swfix21; src/main/game_80017618.c): clears scenario flag `arg0` in the bit area Sce_flag and, for
+/* Equivalence test of `Sce_flag_clear` (MATCHING since m7-swfix21; src/main/cd_loader.c): clears scenario flag `arg0` in the bit area Sce_flag and, for
  * the flags 0x500..0x51F, removes its entry (arg0 - 0x4FF) from the two lists Moji_scenario_list (32 bytes) and Moji_scenario_short_list (3 bytes).
  * The expectation comes from the original asm, read instruction by instruction (Sce_flag_clear.s of the matching build's split):
  *
@@ -37,7 +37,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void Sce_flag_clear(u32 arg0);
+void Sce_flag_clear(u32 id);
 
 #define FLAG_OFF 0x000BE378u   /* Sce_flag: the flag bits */
 #define LIST3_OFF 0x000B5600u  /* Moji_scenario_short_list: 3 bytes */

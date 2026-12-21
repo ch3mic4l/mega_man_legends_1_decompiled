@@ -5,8 +5,8 @@ BASE `4de8a0433f` (merge of master 42858a1ca7). Dated 2026-11-22.
 ## Triage (item 1)
 
 Every overlay FUNCTIONAL function at BASE (195 distinct overlay/function pairs: each `#ifdef NON_MATCHING` paired with its own
-`#else` and its `INCLUDE_ASM` in `src/ovl/**`, 197 blocks, the two others being st05 `text_8012B314.c:1049` and
-`text_8012BD2C.c:853`, which hold no `INCLUDE_ASM`; census corrected in m7-ovlretry2fix r1, review P3 #4; the earlier 194 and
+`#else` and its `INCLUDE_ASM` in `src/ovl/**`, 197 blocks, the two others being st05 `trial_opening.c:1049` and
+`timed_trial.c:853`, which hold no `INCLUDE_ASM`; census corrected in m7-ovlretry2fix r1, review P3 #4; the earlier 194 and
 three were a miscount) is already a row of
 m7-ovlretry1's triage table (`docs/hard/hard-m7-ovlretry1.md`), so item 1 has no new row and no retry. No ruling newer than that triage
 changes a decomp blocker (ruling 21 is about naming).

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_scroll_sprite_list` of the st1e overlay (src/ovl/st1e/text_80102AFC.c; the C symbol of the PC build is st1e__Stg_scroll_sprite_list): the asm (512 bytes), step by step:
+/* Equivalence test of the FUNCTIONAL `Stg_scroll_sprite_list` of the st1e overlay (src/ovl/st1e/sprite_scroll_textures.c; the C symbol of the PC build is st1e__Stg_scroll_sprite_list): the asm (512 bytes), step by step:
  *   - frame word f28 (s32), row s16 at 0x2C, h u16 at 0x2E; y = 0x102 - f28 % 18. Row >= 0: loop { stop when (s16)y < -17; y2 = y - (s16)h * 18;
  *     Stg_draw_scroll_sprite(0, list[row][0], (s16)y2), (1, list[row][1], ..), (2, list[row][2], ..); the next h = list[row-1][3] (the asm loads it at row 0 too: a dead read);
  *     row--; y = y2 - 18; stop when row < 0 }.
@@ -24,7 +24,7 @@
 #include <string.h>
 
 #include "ovl/stgrec.h"
-void st1e__Stg_scroll_sprite_list(StgRec *arg0);
+void st1e__Stg_scroll_sprite_list(StgRec *obj);
 
 #define O_ARG 0x001F0000u   /* the record passed in */
 #define O_DB 0x001F4000u    /* the display buffer: the ordering-table word at +0x78 */

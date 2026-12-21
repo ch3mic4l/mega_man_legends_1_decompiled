@@ -2,7 +2,7 @@
 
 Base: `dd2602acd7127e8f5c5a43c43ede1c70d640f485`. All 17 pool functions were scored with
 `tools/diff.py FUNC --unit UNIT --nonmatching`, after `make expected`. Compiler settings were unchanged:
-main `game_800155A4.c` is -G0, main `game_80063BA8.c` is -G32, overlays are -G0.
+main `game_states.c` is -G0, main `request_screen_fx.c` is -G32, overlays are -G0.
 The sandbox kills the original 32-bit cc1 with SIGSYS; authorized compiler measurements ran outside it.
 
 Outcome: **0 promoted / 2 fresh attempts left unchanged / 15 untried new forms**. The first attempt was
@@ -80,23 +80,23 @@ All unchanged functions remain at base `dd2602acd7127e8f5c5a43c43ede1c70d640f485
 
 | Unit / function | Baseline lines / score; built:expected B | Result and remaining blocker / prior record | Minutes |
 |---|---|---|---|
-| st05/text_8010AECC `func_8010B438` | MATCH; 388:388 | Fresh attempt, unchanged; withheld exact byte-test question above. D7 and distinct-field ruling. | 8 |
-| st14/text_8010CB98 `func_8010CDB0` | 4 / 20; 1076:1076 | Fresh miss; ordinary defined weighted arithmetic. `hard-m7-singlerule1.md`, solsw20. | 2 |
-| st14/text_8010CB98 `func_8010E03C` | MATCH; 116:116 | Untried: +0x500 address passed once after opaque calls. D7 remains refused; 11-03 early-load rule covers loads only. `hard-m7-retry7b.md`, solsw20. | <1 |
-| st14/text_8010CB98 `func_8010E0B0` | MATCH; 252:252 | Untried: early +0x500 sub pointer has one pass and no distinct field use. `hard-m7-stagefam7.md`, solsw20. | <1 |
-| st14/text_8010CB98 `func_801107AC` | MATCH; 244:244 | Untried: position self-stores remain D2 devices. Independent-store ruling does not permit self-stores. `hard-m7-retry7b.md`, solsw20. | <1 |
-| st14/text_8010CB98 `func_801115E0` | 75 / 4176; 728:772 | Untried: dead-vector/frame-gap path has no one named original sibling covering the gap. `hard-m7-stagefam5.md`, solsw20. | <1 |
-| main/game_800155A4 `func_80015DB4` | 18 / 300; 308:308 | Untried: ordering-table argument/base scheduling; typed 4096-word row form already missed. `hard-m7-mainretry3.md`, solsw21. | <1 |
-| main/game_800155A4 `func_80016E90` | 74 / 3919; 328:324 | Untried: primitive/cursor/constants/store forms already logged; compiler/declaration experiments not repeated. `hard-m7-mainleast1.md`, solsw10/21. | <1 |
-| main/game_800155A4 `func_800175D8` | 6 / 600; 8:32 | Untried: architecture-specific stack save/switch cannot be a plain-C native no-op. `hard-m7-mainretry3.md`, solsw10/21. | <1 |
-| main/game_800155A4 `func_800175FC` | 4 / 400; 8:24 | Untried: partner stack restore has the same machine-state blocker. `hard-m7-mainretry3.md`, solsw10/21. | <1 |
+| st05/hoppers_and_offset_actors `func_8010B438` | MATCH; 388:388 | Fresh attempt, unchanged; withheld exact byte-test question above. D7 and distinct-field ruling. | 8 |
+| st14/boss_and_lake_group `func_8010CDB0` | 4 / 20; 1076:1076 | Fresh miss; ordinary defined weighted arithmetic. `hard-m7-singlerule1.md`, solsw20. | 2 |
+| st14/boss_and_lake_group `func_8010E03C` | MATCH; 116:116 | Untried: +0x500 address passed once after opaque calls. D7 remains refused; 11-03 early-load rule covers loads only. `hard-m7-retry7b.md`, solsw20. | <1 |
+| st14/boss_and_lake_group `func_8010E0B0` | MATCH; 252:252 | Untried: early +0x500 sub pointer has one pass and no distinct field use. `hard-m7-stagefam7.md`, solsw20. | <1 |
+| st14/boss_and_lake_group `func_801107AC` | MATCH; 244:244 | Untried: position self-stores remain D2 devices. Independent-store ruling does not permit self-stores. `hard-m7-retry7b.md`, solsw20. | <1 |
+| st14/boss_and_lake_group `func_801115E0` | 75 / 4176; 728:772 | Untried: dead-vector/frame-gap path has no one named original sibling covering the gap. `hard-m7-stagefam5.md`, solsw20. | <1 |
+| main/game_states `func_80015DB4` | 18 / 300; 308:308 | Untried: ordering-table argument/base scheduling; typed 4096-word row form already missed. `hard-m7-mainretry3.md`, solsw21. | <1 |
+| main/game_states `func_80016E90` | 74 / 3919; 328:324 | Untried: primitive/cursor/constants/store forms already logged; compiler/declaration experiments not repeated. `hard-m7-mainleast1.md`, solsw10/21. | <1 |
+| main/game_states `func_800175D8` | 6 / 600; 8:32 | Untried: architecture-specific stack save/switch cannot be a plain-C native no-op. `hard-m7-mainretry3.md`, solsw10/21. | <1 |
+| main/game_states `func_800175FC` | 4 / 400; 8:24 | Untried: partner stack restore has the same machine-state blocker. `hard-m7-mainretry3.md`, solsw10/21. | <1 |
 | st11/text `func_8010011C` | 6 / 460; 360:360 | Untried: F354 early table-address form is explicitly refused 11-03. `hard-m7-stagerule1.md`, solsw2/22. | <1 |
 | st11/text `func_801007CC` | 7 / 285; 640:644 | Untried: typed shadow pointers, signed/unsigned y temporaries, compound/cast subtraction and memcpy forms already missed. Shadow subtraction cannot precede the overlapping copy. `hard-m7-stagerule1.md`, solsw2/22. | 1 |
 | st11/text `func_80101218` | 3 / 15; 388:388 | Untried: same one-random-halfword D7 blocker as st05. No port of an unresolved form. `hard-m7-stagefam3.md`, solsw2/22. | <1 |
-| main/game_80063BA8 `func_80063BC8` | 5 / 125; 100:104 | Untried: only earlier exact store indexed before D_800987B1; UB remains refused. Defined request views/orders already tried. `hard-m7-mainseventh1.md`, solsw4/21. | <1 |
-| main/game_80063BA8 `func_80063C30` | 31 / 823; 704:704 | Untried: same negative-subscript active-byte load; defined record views/base-sharing already tried. `hard-m7-mainseventh1.md`, solsw4/21. | <1 |
-| st13/text_80110A10 `func_80110E1C` | 50 / 1073; 440:472 | Untried: always-zero turn arithmetic and case-20 carry temp remain refused; named-constant ruling does not cover cancelling zero arithmetic. `hard-m7-stagefam5.md`, `hard-m7-retry10b.md`, solsw17. | <1 |
-| st1b/text_80109988 `func_8010A380` | 44 / 1952; 436:424 | Untried: typed route, narrow heading, shared-tail and store/register forms already tried. `hard-m7-stagefam5.md`, `hard-m7-retry10b.md`, solsw2/22. | <1 |
+| main/request_screen_fx `func_80063BC8` | 5 / 125; 100:104 | Untried: only earlier exact store indexed before D_800987B1; UB remains refused. Defined request views/orders already tried. `hard-m7-mainseventh1.md`, solsw4/21. | <1 |
+| main/request_screen_fx `func_80063C30` | 31 / 823; 704:704 | Untried: same negative-subscript active-byte load; defined record views/base-sharing already tried. `hard-m7-mainseventh1.md`, solsw4/21. | <1 |
+| st13/walker `func_80110E1C` | 50 / 1073; 440:472 | Untried: always-zero turn arithmetic and case-20 carry temp remain refused; named-constant ruling does not cover cancelling zero arithmetic. `hard-m7-stagefam5.md`, `hard-m7-retry10b.md`, solsw17. | <1 |
+| st1b/route_actor `func_8010A380` | 44 / 1952; 436:424 | Untried: typed route, narrow heading, shared-tail and store/register forms already tried. `hard-m7-stagefam5.md`, `hard-m7-retry10b.md`, solsw2/22. | <1 |
 
 ## Families and scope
 

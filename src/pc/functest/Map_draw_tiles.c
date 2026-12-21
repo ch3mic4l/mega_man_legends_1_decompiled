@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are scratchpad offsets, ps1ram offsets, record sizes and expected values derived from the asm. */
-/* Equivalence test of the FAKEMATCH `Map_draw_tiles` (src/main/game_800203A8.c): the tile map's draw step for the view-dependent window. The
+/* Equivalence test of the FAKEMATCH `Map_draw_tiles` (src/main/world_draw.c): the tile map's draw step for the view-dependent window. The
  * expectation comes from the original asm, read instruction by instruction (Map_draw_tiles.s of the matching build's split); S is the scratchpad:
  *
  *   - Map_tile_queue_count = 0; the GTE translation (control registers 5, 6, 7) is loaded from the words S+0x30, S+0x34, S+0x38;
@@ -59,10 +59,10 @@ extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it
 #define CLR 0x0015BC00u     /* STAGE_CLEAR_LOW_FIRST in ps1ram */
 #define CLR_BYTES 0x200u
 #define DCOUNT 0x0009886Cu /* Map_tile_queue_count */
-#define G_L0 0x000A39A0u   /* D_800A39A0 (word) */
-#define G_L8 0x000A39A8u   /* D_800A39A8 (word) */
-#define G_PITCH 0x000A3A10u /* D_800A3A10 (halfword) */
-#define G_YAW 0x000A3A12u   /* D_800A3A12 (halfword) */
+#define G_L0 0x000A39A0u   /* Camera_follow_position (word) */
+#define G_L8 0x000A39A8u   /* Camera_follow_position_z (word) */
+#define G_PITCH 0x000A3A10u /* Camera_view_angles (halfword) */
+#define G_YAW 0x000A3A12u   /* Camera_view_yaw (halfword) */
 #define TAB1 0x00097C78u    /* D_80097C78 */
 #define TAB2 0x00097C84u    /* D_80097C84 */
 #define TAB_BYTES 0x410u

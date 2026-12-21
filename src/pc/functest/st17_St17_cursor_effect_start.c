@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and table addresses read off the asm; the table bytes are made-up indices and offsets. */
-/* Equivalence test of the FUNCTIONAL `St17_cursor_effect_start` of the st17 overlay (src/ovl/st17/text_80109334.c; the C symbol of the PC build is st17__St17_cursor_effect_start). The expectation comes from the original
- * asm, read instruction by instruction: func_800322A8(rec, 9, 0); halfword +0x4E2 = 0x96; halfword +0x44 = 0x280; halfword +0x4E4 = 0; halfword +0x46 = 1; Sound_key_off_voice(0x11), Sound_key_off_voice(0x13)
- * (SsUtKeyOffV, recorded by the sound stub). Then four rounds i = 0..3 with j = 2 * i: a copy of the 8-byte vector rec[0x180 + 8 * D_8011BCC8[j]], its vy lowered by the byte D_8011BCC9[j], handed to
+/* Equivalence test of the FUNCTIONAL `St17_cursor_effect_start` of the st17 overlay (src/ovl/st17/orbit_actor.c; the C symbol of the PC build is st17__St17_cursor_effect_start). The expectation comes from the original
+ * asm, read instruction by instruction: Actor_anim_select_yaw_pose(rec, 9, 0); halfword +0x4E2 = 0x96; halfword +0x44 = 0x280; halfword +0x4E4 = 0; halfword +0x46 = 1; Sound_key_off_voice(0x11), Sound_key_off_voice(0x13)
+ * (SsUtKeyOffV, recorded by the sound stub). Then four rounds i = 0..3 with j = 2 * i: a copy of the 8-byte vector rec[0x180 + 8 * St17_cursor_effect_picks[j]], its vy lowered by the byte D_8011BCC9[j], handed to
  * Stg_particle_emitter_spawn_warmed(&vec, 0x80, 1, 0x10, -8) (five arguments: the sixth, the flag, is whatever the stack holds, so the test does not look at bit 0x20 of byte +6 of the record it returns); the returned
- * pool record's PS1 address goes into the word at rec + 0x504 + 4 * i. At the end byte +9 = 3 and byte +0xA = 0. Stg_particle_emitter_spawn_warmed is C (the real one runs): the pool allocator func_80031618 is steered
+ * pool record's PS1 address goes into the word at rec + 0x504 + 4 * i. At the end byte +9 = 3 and byte +0xA = 0. Stg_particle_emitter_spawn_warmed is C (the real one runs): the pool allocator Pool_take_small_effect is steered
  * through ft_hook_debris to four fake records, whose byte +0xB starts at 0x20 so the 16 calls of Stg_particle_emitter_step never reach the value 8 (nothing else runs in that routine). */
 #include "functest.h"
 #include "wraps.h"
@@ -23,7 +23,7 @@ void st17__St17_cursor_effect_start(StgRec *r);
 #define REC 0x00140000u
 #define POOL 0x00150000u /* four fake pool records, POOL + 0x80 * k */
 #define POOLSZ 0x80u
-#define T8 0x0011BCC8u /* D_8011BCC8: vector index bytes */
+#define T8 0x0011BCC8u /* St17_cursor_effect_picks: vector index bytes */
 #define T9 0x0011BCC9u /* D_8011BCC9: vy offsets, same stride 2 */
 #define RECLEN 0x580u
 
@@ -90,7 +90,7 @@ void functest_st17_St17_cursor_effect_start(void) {
             memcpy(ps1ram + REC + 0x180 + 8 * i, vec[i], 8);
         }
         memset(ps1ram + T8, 0xEE, 16);
-        /* D_8011BCC8[j] is the index and D_8011BCC9[j] the offset: even and odd bytes of one run */
+        /* St17_cursor_effect_picks[j] is the index and D_8011BCC9[j] the offset: even and odd bytes of one run */
         for (k = 0; k < 8; k++) {
             ps1ram[T8 + k] = k & 1 ? SUB[set][k] : IDX[set][k];
         }

@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic record bytes, no game data.
- * st02 St02_init_scaled_object_anim_0 (104 B): func_8002F9C4(rec, 0); words 0x02000200 at +0x158,
- * 0x21080200 at +0x15C and 0 at +0x78, all stored before func_800322A8(rec, 0, 0); f08
+ * st02 St02_init_scaled_object_anim_0 (104 B): Table_lookup_entry_stage(rec, 0); words 0x02000200 at +0x158,
+ * 0x21080200 at +0x15C and 0 at +0x78, all stored before Actor_anim_select_yaw_pose(rec, 0, 0); f08
  * reloaded after that call and stored + 1 as a byte. Every f08 value; whole record
  * image at each call and at the return. */
 #include "functest.h"

@@ -1,6 +1,7 @@
 """tools/lint_accepted.py: the exact accepted-findings list of devicelint and fakematch (m7-linttool1fix2, orchestrator 2026-11-22 11:50)."""
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -16,8 +17,8 @@ FAKEMATCH = ROOT / "tools" / "fakematch.py"
 LIST = ROOT / "config" / "lint_accepted.yaml"
 
 # The D7 shape of Stg_chase_player_timed: the calls before the one read sit in an arm that returns. The lint flags it (no relaxation).
-D7_SRC = ("void f(StgRec *a) {\n    u8 *g = (u8 *)a + 0x348;\n    if (a->f03 == 2) {\n        func_8002F9C4(a);\n        return;\n    }\n"
-          "    a->f56 = g[0];\n    func_8002F9C4(a);\n}\n")
+D7_SRC = ("void f(StgRec *a) {\n    u8 *g = (u8 *)a + 0x348;\n    if (a->f03 == 2) {\n        Table_lookup_entry_stage(a);\n        return;\n    }\n"
+          "    a->f56 = g[0];\n    Table_lookup_entry_stage(a);\n}\n")
 TWIN = D7_SRC.replace("void f(", "void h(")
 
 
@@ -60,6 +61,27 @@ def test_an_accepted_devicelint_finding_is_printed_and_not_counted(tmp_path):
 def test_one_changed_body_byte_counts_again(tmp_path):
     write_list(tmp_path, [d7_entry(tmp_path, D7_SRC)])
     rc, out, err = tree(tmp_path, D7_SRC.replace("a->f03 == 2", "a->f03 == 3"))    # same finding text, one body byte changed
+    assert rc == 1 and "ACCEPTED" not in out and ": f: [D7 early-address]" in out, out + err
+
+
+# m7-gatexp1: the devicelint hash is the definition's token list (comments removed): a comment-only edit (a naming pass) keeps the
+# entry; one code token still counts again (t868: a comment-only edit re-opened d22-st0d-near-mode2-walk under the raw-byte hash)
+# The comments sit on existing lines: a D7 text names the file line of the first use, so an added line moves it (carried, m7-gatexp1).
+COMMENTED = D7_SRC.replace("+ 0x348;\n", "+ 0x348;   /* the record's +0x348 byte: the chase timer */\n").replace(
+    "        return;\n", "        return;   // caught\n")
+
+
+def test_a_comment_only_edit_stays_accepted(tmp_path):
+    assert COMMENTED != D7_SRC
+    write_list(tmp_path, [d7_entry(tmp_path, D7_SRC)])
+    rc, out, err = tree(tmp_path, COMMENTED)
+    assert rc == 0 and out.startswith("ACCEPTED (t-d7): src/ovl/st05/text.c:2: f: [D7 early-address]"), out + err
+    assert lint_accepted.body_sha256(COMMENTED, "f") == lint_accepted.body_sha256(D7_SRC, "f")
+
+
+def test_one_code_token_after_a_comment_edit_counts_again(tmp_path):
+    write_list(tmp_path, [d7_entry(tmp_path, D7_SRC)])
+    rc, out, err = tree(tmp_path, COMMENTED.replace("a->f03 == 2", "a->f03 == 3"))     # same text, one token changed
     assert rc == 1 and "ACCEPTED" not in out and ": f: [D7 early-address]" in out, out + err
 
 
@@ -263,10 +285,11 @@ def test_a_comment_or_another_functions_edit_keeps_the_acceptance(tmp_path):
 
 
 def test_a_later_edit_after_an_accepted_d7_entry_counts(tmp_path):
-    """m7-linttool1fix3 #2: the D7 returning-arm entry stops matching after any later edit of the body, the D7 text unchanged."""
+    """m7-linttool1fix3 #2: the D7 returning-arm entry stops matching after any later code edit of the body, the D7 text unchanged
+    (a comment-only edit keeps it since m7-gatexp1: test_a_comment_only_edit_stays_accepted)."""
     entry = d7_entry(tmp_path, D7_SRC)
     write_list(tmp_path, [entry])
-    for edited in (D7_SRC.replace("a->f56 = g[0];", "a->f56 = g[0] + 1;"), D7_SRC.replace("return;", "return; /* x */"),
+    for edited in (D7_SRC.replace("a->f56 = g[0];", "a->f56 = g[0] + 1;"), D7_SRC.replace("return;", "return; ;"),
                    D7_SRC[:-2] + "    a->f57 = 0;\n}\n"):
         rc, out, err = tree(tmp_path, edited)
         finding = next(l for l in out.splitlines() if "[D7 early-address]" in l)
@@ -419,7 +442,7 @@ def test_marker_body_key_printer_names_the_exact_event_not_the_current_body(tmp_
 
 def test_the_real_list_parses_and_names_only_the_ruled_findings():
     entries = lint_accepted.parse(LIST.read_text())
-    assert len(entries) == 41
+    assert len(entries) == 44   # m7-promo1hits1fix1's probe entry + m7-st13retry1fix1's hit-step entry + m7-frenb1fix2's Title entry
     assert sorted(e["function"] for e in entries if e["tool"] == "devicelint") == (
         ["St05_step_actor_response_transition"] * 2 + ["Stg_actor_queue_hit_test", "Stg_anim_palette16_step"]
         + ["Stg_chase_player_timed"] * 3
@@ -433,8 +456,8 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
         assert e["body_sha256"] == lint_accepted.body_sha256((ROOT / e["file"]).read_bytes().decode("latin-1"), e["function"]), e["id"]
         assert e["review"] == "/home/chris/MML1/.team/m7-subrec8fix1-r1-review.md" and "SR8F-Q1 (a)" in e["ruling"], e["id"]
     # two restored D22 accesses the fix-round briefs required or allowed (orchestrator 2026-12-06 07:3x and 08:5x, m7-subrec2fix2)
-    d22 = {"d22-st0d-near-mode2-walk": ("src/ovl/st0d/text_80104C9C.c", "m7-subrec5fix1", "07:3x"),
-           "d22-st08-route-actor-check-links": ("src/ovl/st08/text_8010B248.c", "m7-subrec6fix1", "08:5x")}
+    d22 = {"d22-st0d-near-mode2-walk": ("src/ovl/st0d/near_actors_and_awards.c", "m7-subrec5fix1", "07:3x"),
+           "d22-st08-route-actor-check-links": ("src/ovl/st08/awards_and_trials.c", "m7-subrec6fix1", "08:5x")}
     for e in (e for e in entries if e["id"] in d22):
         path, task, when = d22.pop(e["id"])
         assert e["tool"] == "devicelint" and e["rule"] == "D22 byte-offset-read" and e["file"] == path, e["id"]
@@ -446,12 +469,12 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     dev = sorted((e for e in entries if e["id"].startswith("d22-st05-response-transition-")), key=lambda e: e["id"])
     assert [e["id"] for e in dev] == ["d22-st05-response-transition-442", "d22-st05-response-transition-520"]
     for e, off in zip(dev, ("0x442", "0x520")):
-        assert e["rule"] == "D22 byte-offset-read" and e["file"] == "src/ovl/st05/text_8011A194.c"
+        assert e["rule"] == "D22 byte-offset-read" and e["file"] == "src/ovl/st05/stage_objects.c"
         assert e["text"].endswith("( ( u8 * ) obj + " + off + " )"), e["id"]
         assert e["body_sha256"] == lint_accepted.body_sha256((ROOT / e["file"]).read_text(), e["function"]), e["id"]
         assert e["review"] == "/home/chris/MML1/.team/m7-subrec7fix1-r1-review.md" and "DEV-Q1 (a)" in e["ruling"]
     palette = next(e for e in entries if e["id"] == "d5-st00-palette16-frame-r1")
-    assert palette["file"] == "src/ovl/st00/text_80118B1C.c" and palette["rule"] == "D5 unused-local"
+    assert palette["file"] == "src/ovl/st00/sprite_palette_anim.c" and palette["rule"] == "D5 unused-local"
     assert palette["body_sha256"] == lint_accepted.body_sha256((ROOT / palette["file"]).read_text(), palette["function"])
     assert palette["review"] == "/home/chris/MML1/.team/m7-stgsingle34fix-r1-review.md"
     assert "Frame R1" in palette["ruling"] and "Stg_sprite_fx_fade_shrink" in palette["ruling"]
@@ -468,17 +491,17 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     # family 253: six own rename/body pairs at 2f9d11ac8e45, PS1 bytes unchanged (orchestrator 2026-11-24 21:30, m7-stgfamsw1 r1 option (a));
     # the three st0b keys also hold m7-namepass40's identifier-only [sym] commits (orchestrator ruling NP40-FM, 2026-12-04)
     fam253 = {   # function: (id stem, file, promotion commit, the later commits of its key)
-        "St06_table_cue_actor_update": ("fm-st06-tablecue", "src/ovl/st06/text_801142A8.c", "5c965805caa5",
+        "St06_table_cue_actor_update": ("fm-st06-tablecue", "src/ovl/st06/leashed_scene_actors.c", "5c965805caa5",
                                         ["2f9d11ac8e45", "05d2b5c45efc"]),
-        "St0b_lake_cued_actor_update": ("fm-st0b-lakecued", "src/ovl/st0b/text_80101270.c", "77c1c1b58316",
+        "St0b_lake_cued_actor_update": ("fm-st0b-lakecued", "src/ovl/st0b/scene_and_near_actors.c", "77c1c1b58316",
                                         ["c6ad8c3266a6", "9fe781ec02fc", "2f9d11ac8e45", "05d2b5c45efc"]),
-        "St0b_script_actor_A570_update": ("fm-st0b-a570", "src/ovl/st0b/text_80101270.c", "77c1c1b58316",
+        "St0b_script_actor_A570_update": ("fm-st0b-a570", "src/ovl/st0b/scene_and_near_actors.c", "77c1c1b58316",
                                           ["c6ad8c3266a6", "9fe781ec02fc", "d738d6f69014", "2f9d11ac8e45"]),
-        "St0b_variant_script_actor_update": ("fm-st0b-variant", "src/ovl/st0b/text_80101270.c", "77c1c1b58316",
+        "St0b_variant_script_actor_update": ("fm-st0b-variant", "src/ovl/st0b/scene_and_near_actors.c", "77c1c1b58316",
                                              ["c6ad8c3266a6", "9fe781ec02fc", "d738d6f69014", "2f9d11ac8e45"]),
-        "St17_timed_paired_script_actor_update": ("fm-st17-timedpair", "src/ovl/st17/text_8010702C.c", "77c1c1b58316",
+        "St17_timed_paired_script_actor_update": ("fm-st17-timedpair", "src/ovl/st17/scene_text_groups.c", "77c1c1b58316",
                                                   ["fa44f5d8f076", "2f9d11ac8e45", "47b7c783a64b", "b9df3235002f"]),
-        "St17_group_0B_actor_update": ("fm-st17-group0b", "src/ovl/st17/text_80109334.c", "77c1c1b58316",
+        "St17_group_0B_actor_update": ("fm-st17-group0b", "src/ovl/st17/orbit_actor.c", "77c1c1b58316",
                                        ["2f9d11ac8e45", "05d2b5c45efc"]),
     }
     fam = [e for e in entries if e["tool"] == "fakematch" and e["function"] in fam253]
@@ -493,14 +516,14 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
         assert e["ruling"].startswith("orchestrator 2026-11-24 21:30 (") and "m7-stgfamsw1 r1 option (a)" in e["ruling"], e["id"]
         same = [f for f in fam if f["function"] == e["function"]]
         assert len({f["body_sha256"] for f in same}) == 1 and len({f["commits"] for f in same}) == 1, e["id"]
-    # the scalar D_80098934 of game_800485E4.c: four FAKEMATCH bodies read it directly, PS1 bytes unchanged (user 2026-11-27 mainq1 Q1 (a), m7-mainq2 r1)
+    # the scalar D_80098934 of collide_moji_hud.c: four FAKEMATCH bodies read it directly, PS1 bytes unchanged (user 2026-11-27 mainq1 Q1 (a), m7-mainq2 r1)
     scalar = {"Hud_draw_sprite": "3eb48bc1a9dc", "Hud_draw_sprite_coloured": "b5b7fa64139e", "Map_backdrop_draw": "b684a2920694",
               "Map_view_draw_cells": "5bbca009129b"}
     disp = [e for e in entries if e["tool"] == "fakematch" and e["function"] in scalar]
     assert sorted(e["function"] for e in disp) == sorted(scalar)
     for e in disp:
         commits = e["commits"].split()
-        assert e["file"] == "src/main/game_800485E4.c" and e["id"].endswith("-d80098934"), e["id"]
+        assert e["file"] == "src/main/collide_moji_hud.c" and e["id"].endswith("-d80098934"), e["id"]
         assert commits[0].startswith(scalar[e["function"]]) and any(c.startswith("10906fbcde") for c in commits), e["id"]
         assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
         assert e["ruling"] == ("user 2026-11-27 (mainq1 Q1 (a)): spelling-only change for the scalar D_80098934 D1 amendment;"
@@ -510,7 +533,7 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     assert [e["id"] for e in esf] == ["fm-main-esf-braces"]
     for e in esf:
         commits = e["commits"].split()
-        assert e["rule"] == "fakematch history" and e["file"] == "src/main/game_80047318.c", e["id"]
+        assert e["rule"] == "fakematch history" and e["file"] == "src/main/effect_scale_radial.c", e["id"]
         assert commits[0].startswith("7ad838c10a4c") and "690f4fa5b91df125d690da29e3a58ce3a5dae222" in commits, e["id"]
         assert all(len(c) == 40 for c in commits), e["id"]
         assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
@@ -532,7 +555,7 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     assert [e["id"] for e in multipart] == ["fm-st0b-multipart-ywiden"]
     for e in multipart:
         commits = e["commits"].split()
-        assert e["rule"] == "fakematch history" and e["file"] == "src/ovl/st0b/text_80101270.c", e["id"]
+        assert e["rule"] == "fakematch history" and e["file"] == "src/ovl/st0b/scene_and_near_actors.c", e["id"]
         assert commits[0].startswith("ccb96961e0a7") and len(commits) == 4 and all(len(c) == 40 for c in commits), e["id"]
         assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
         assert e["review"] == "/home/chris/MML1/.team/m7-opusform1-r1-review.md", e["id"]
@@ -542,7 +565,7 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     assert [e["id"] for e in prepare] == ["fm-main-player-draw-prepare-param"]
     for e in prepare:
         commits = e["commits"].split()
-        assert e["rule"] == "fakematch history" and e["file"] == "src/main/game_800203A8.c", e["id"]
+        assert e["rule"] == "fakematch history" and e["file"] == "src/main/world_draw.c", e["id"]
         assert [c[:12] for c in commits] == ["4576c99aac7c", "17bf2ad04ea9", "62647917e2bd"] and all(len(c) == 40 for c in commits), e["id"]
         assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
         assert e["review"] == "/home/chris/MML1/.team/m7-fp6split2-r1-review.md", e["id"]
@@ -551,12 +574,41 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
     actor = [e for e in entries if e["tool"] == "fakematch" and e["function"] == "Actor_draw_all"]
     assert [e["id"] for e in actor] == ["fm-main-actor-draw-all-marker-body"]
     for e in actor:
-        assert e["rule"] == "fakematch marker-body" and e["file"] == "src/main/game_800203A8.c", e["id"]
+        assert e["rule"] == "fakematch marker-body" and e["file"] == "src/main/world_draw.c", e["id"]
         assert e["commit"] == "05a3f76d16cfac87d0ecb91684b806ac22474968" and e["text"].endswith("after promotion in 05a3f76d16cf"), e["id"]
         assert e["review"] == "/home/chris/MML1/.team/m7-fp6sa1-r1-review.md", e["id"]
         assert e["ruling"] == "orchestrator 2026-12-05 08:2x (fp6sa1 review P2)", e["id"]
+    # Map_probe_trigger_part: the one marker-and-body event of a90e114409c3 (orchestrator 2026-12-13 17:0x, P6; m7-promo1hits1 review
+    # P2 #2; m7-promo1hits1fix1)
+    probe = [e for e in entries if e["tool"] == "fakematch" and e["function"] == "Map_probe_trigger_part"]
+    assert [e["id"] for e in probe] == ["fm-main-map-probe-trigger-part-marker-body"]
+    for e in probe:
+        assert e["rule"] == "fakematch marker-body" and e["file"] == "src/main/collide_moji_hud.c", e["id"]
+        assert e["commit"] == "a90e114409c3c2476056f3eb8067edcbabd82deb" and e["text"].endswith("after promotion in a90e114409c3"), e["id"]
+        assert e["review"] == "/home/chris/MML1/.team/m7-promo1hits1-r1-review.md", e["id"]
+        assert e["ruling"].startswith("orchestrator 2026-12-13 17:0x (P6; "), e["id"]
+    # st13 Stg_enemy_hit_step: the one marker-and-body event of 6f92a4128df3 (orchestrator 2026-12-13 18:0x P6, m7-st13retry1 review P2 #1;
+    # m7-st13retry1fix1)
+    hit = [e for e in entries if e["tool"] == "fakematch" and e["function"] == "Stg_enemy_hit_step"]
+    assert [e["id"] for e in hit] == ["fm-st13-enemy-hit-step-marker-body"]
+    for e in hit:
+        assert e["rule"] == "fakematch marker-body" and e["file"] == "src/ovl/st13/objects_and_actors.c", e["id"]
+        assert e["commit"] == "6f92a4128df37e643efcbca832df04c75abfb53a" and e["text"].endswith("after promotion in 6f92a4128df3"), e["id"]
+        assert e["review"] == "/home/chris/MML1/.team/m7-st13retry1-r1-review.md", e["id"]
+        assert e["ruling"].startswith("orchestrator 2026-12-13 18:0x P6 (st13retry1 review P2 #1"), e["id"]
+    # st00 Title_step_cue_00_timed_actor_modes: the m7-frenb1 SceneRec retype's slots[] edit of a promoted body (orchestrator 2026-12-19,
+    # m7-frenb1fix2 brief item 1; m7-frenb1fix1 review P2 #1): an edited body, not a rename pin
+    title = [e for e in entries if e["tool"] == "fakematch" and e["function"] == "Title_step_cue_00_timed_actor_modes"]
+    assert [e["id"] for e in title] == ["fm-st00-title-cue00-scenerec"]
+    for e in title:
+        commits = e["commits"].split()
+        assert e["rule"] == "fakematch history" and e["file"] == "src/ovl/st00/scene_cues.c", e["id"]
+        assert [c[:12] for c in commits] == ["68594d15eaed", "4c672e10ce33"] and all(len(c) == 40 for c in commits), e["id"]
+        assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
+        assert e["review"] == "/home/chris/MML1/.team/m7-frenb1fix1-r1-review.md", e["id"]
+        assert e["ruling"].startswith("orchestrator 2026-12-19 m7-frenb1fix2 brief item 1 ("), e["id"]
     assert (len(hist) + len(pitch) + len(fam) + len(disp) + len(esf) + len(shadow) + len(multipart) + len(prepare) + len(actor)
-            == len([e for e in entries if e["tool"] == "fakematch"]))
+            + len(probe) + len(hit) + len(title) == len([e for e in entries if e["tool"] == "fakematch"]))
     # the timed-pair key re-keyed after the [sym] callee rename fa44f5d8f0 (identifier only; orchestrator 2026-11-25 12:40, m7-stgapply72fix r1)
     timed = [e for e in fam if e["function"] == "St17_timed_paired_script_actor_update"]
     assert sorted(e["id"] for e in timed) == ["fm-st17-timedpair-body", "fm-st17-timedpair-rename"]
@@ -579,6 +631,19 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
 
 LANE3_TIP = "9815873fc5"      # lane3's tip the m7-stgpair4fix2 review cleared; on master since its merge
 ST09 = "src/ovl/st09/text_8010A13C.c"
+# Files renamed since LANE3_TIP (m7-filenames2): the list keys its entries on today's path, the pinned probes read the old one.
+PINNED_PATHS = {"src/ovl/st09/ground_objects.c": ST09}
+
+
+def pinned_list(tmp_path):
+    """The accepted list with today's paths back to their names at LANE3_TIP (a path-only re-key, [P20b])."""
+    text = LIST.read_text()
+    for new, old in PINNED_PATHS.items():
+        assert new in text, new
+        text = text.replace(new, old)
+    out = tmp_path / "lint_accepted.pinned.yaml"
+    out.write_text(text)
+    return out
 
 
 def probe_commit(clone, old, new):
@@ -595,7 +660,7 @@ def probe_commit(clone, old, new):
     return run("commit-tree", run("write-tree"), "-p", LANE3_TIP, "-m", "probe")
 
 
-def real_history(clone, rev):
+def real_history(clone, rev, listed):
     """{finding text: accepted id or None} of st09 func_8010E94C at `rev`, keyed with the real list."""
     sys.path.insert(0, str(ROOT / "tools"))
     import fakematch
@@ -604,7 +669,7 @@ def real_history(clone, rev):
     try:
         trace = {}
         msgs = fakematch.body_findings(ST09, "func_8010E94C", fakematch.git_show(rev, ST09), rev, notices=[], trace=trace)
-        acc = lint_accepted.Accepted(path=str(LIST), root=str(ROOT))
+        acc = lint_accepted.Accepted(path=str(listed), root=str(ROOT))
         return {m: acc.history(ST09, "func_8010E94C", m, trace) for m in msgs}
     finally:
         os.chdir(old)
@@ -617,10 +682,11 @@ def test_the_reviewers_probe_counts_on_the_real_history(tmp_path):
     findings are accepted at the tip; after the edit the body finding's text is the same, and it counts (as does the rename one)."""
     clone = tmp_path / "clone"
     subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(ROOT), str(clone)], check=True, capture_output=True)
-    at_tip = real_history(clone, LANE3_TIP)
+    listed = pinned_list(tmp_path)
+    at_tip = real_history(clone, LANE3_TIP, listed)
     assert sorted(at_tip.values()) == ["fm-st09-watch-revert-body", "fm-st09-watch-revert-rename"], at_tip
     probe = probe_commit(clone, ">= 0xB", ">= 0xC")
-    after = real_history(clone, probe)
+    after = real_history(clone, probe, listed)
     assert set(after) == set(at_tip), after              # the same printed texts ...
     assert set(after.values()) == {None}, after          # ... and none is accepted
 
@@ -630,7 +696,7 @@ HISTORY = {"src/ovl/st09/text_8010A13C.c": ("func_8010E94C", "st09"), "src/ovl/s
            "src/ovl/st1a/text_8010C530.c": ("func_8010EB74", "st1a")}
 
 
-def history_at(clone, path, func, rev):
+def history_at(clone, path, func, rev, listed):
     """{finding text: accepted id or None} of FUNC in PATH at REV, keyed with the real list."""
     sys.path.insert(0, str(ROOT / "tools"))
     import fakematch
@@ -640,9 +706,132 @@ def history_at(clone, path, func, rev):
         trace = {}
         msgs = fakematch.body_findings(path, func, fakematch.git_show(rev, path), rev, notices=[], trace=trace)
         acc = lint_accepted.Accepted(path=str(LIST), root=str(ROOT))
-        return {m: acc.history(path, func, m, trace) for m in msgs}
+        cur = path_now(path, rev)
+        return {m: acc.history(cur, func, m.replace(path, cur), trace) for m in msgs}
     finally:
         os.chdir(old)
+
+
+RENAME_STATUS = re.compile(r"[RC]([0-9]{1,3})")
+
+
+class RenameRecordError(ValueError):
+    """A `git diff --name-status` rename output that path_now refuses (malformed record, no destination, two destinations)."""
+
+
+def rename_destination(moved, path):
+    """The one destination `git diff --name-status` output `moved` gives `path`. Fail closed (m7-filenames3fix1, review P2): every
+    line must be a whole rename or copy record, `R<score>` / `C<score>` (score 0-100, digits only) and exactly three tab fields;
+    any other line is an error, never skipped; no record for `path`, or more than one, is an error too."""
+    found = []
+    for line in moved.splitlines():
+        fields = line.split("\t")
+        status = RENAME_STATUS.fullmatch(fields[0])
+        if status is None or int(status.group(1)) > 100 or len(fields) != 3 or not fields[1] or not fields[2]:
+            raise RenameRecordError(f"not a git rename/copy record: {line!r}")
+        if fields[1] == path:
+            found.append(fields[2])
+    if len(found) != 1:
+        raise RenameRecordError(f"{path}: {'no' if not found else len(found)} rename record(s), need exactly one ({found})")
+    return found[0]
+
+
+def path_now(path, rev, root=ROOT):
+    """`path` (as named at the pinned revision `rev`) under its name at HEAD: itself, or the one path git's rename detection maps it
+    to since `rev` (the 1.0.1 file renames: the list's entries name the new path, in `file` and in the finding text), else an error
+    (never another file's entry). A failing git child raises CalledProcessError."""
+    listed = subprocess.run(["git", "ls-tree", "--name-only", "HEAD", "--", path], cwd=root, check=True, capture_output=True,
+                            text=True).stdout.splitlines()
+    if listed == [path]:
+        return path
+    moved = subprocess.run(["git", "diff", "--name-status", "--find-renames", "-l0", "--diff-filter=R", rev, "HEAD", "--", "src/"],
+                           cwd=root, check=True, capture_output=True, text=True).stdout
+    return rename_destination(moved, path)
+
+
+OLD, NEW = "src/ovl/st13/text_80104F90.c", "src/ovl/st13/objects_and_actors.c"
+
+
+@pytest.mark.parametrize("status", ["R100", "R0", "R086", "C100", "C075"])
+def test_rename_destination_accepts_whole_records(status):
+    moved = f"R100\tsrc/a.c\tsrc/b.c\n{status}\t{OLD}\t{NEW}\n"
+    assert rename_destination(moved, OLD) == NEW
+
+
+@pytest.mark.parametrize("line", [
+    f"Rbogus\t{OLD}\t{NEW}",                 # score not digits
+    f"R101\t{OLD}\t{NEW}",                   # score over 100
+    f"R\t{OLD}\t{NEW}",                      # no score
+    f"R-1\t{OLD}\t{NEW}",                    # sign
+    f"R1000\t{OLD}\t{NEW}",                  # four digits
+    f"r100\t{OLD}\t{NEW}",                   # lower case
+    f"M\t{OLD}",                             # unknown status, two fields
+    f"X100\t{OLD}\t{NEW}",                   # unknown status letter
+    f"D\t{OLD}\t{NEW}",                      # status without a score
+    f"R100\t{OLD}",                          # missing destination field
+    f"R100\t{OLD}\t{NEW}\textra",            # extra field
+    f"R100\t{OLD}\t",                        # empty destination
+    f"R100\t\t{NEW}",                        # empty source
+    "",                                      # blank line
+])
+def test_rename_destination_refuses_malformed_records(line):
+    """A bad record refuses the whole output, also when it names another file and a valid record for `path` follows."""
+    with pytest.raises(RenameRecordError, match="not a git rename/copy record"):
+        rename_destination(f"{line}\nR100\t{OLD}\t{NEW}\n", OLD)
+    with pytest.raises(RenameRecordError, match="not a git rename/copy record"):
+        rename_destination(f"R100\t{OLD}\t{NEW}\n{line.replace(OLD, 'src/other.c')}\n", OLD)
+
+
+def test_rename_destination_refuses_no_match():
+    with pytest.raises(RenameRecordError, match="no rename record"):
+        rename_destination("R100\tsrc/a.c\tsrc/b.c\n", OLD)
+    with pytest.raises(RenameRecordError, match="no rename record"):
+        rename_destination("", OLD)
+
+
+def test_rename_destination_refuses_two_matches():
+    with pytest.raises(RenameRecordError, match="2 rename record"):
+        rename_destination(f"R100\t{OLD}\t{NEW}\nC090\t{OLD}\tsrc/ovl/st13/copy.c\n", OLD)
+
+
+def _repo(tmp_path):
+    """A scratch repository: `src/a.c` and `src/keep.c`, then `src/a.c` renamed to `src/b.c`. Returns (repo, first commit)."""
+    repo = tmp_path / "repo"
+    (repo / "src").mkdir(parents=True)
+    git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=repo, check=True,
+                                    capture_output=True, text=True).stdout.strip()
+    git("init", "-q")
+    (repo / "src" / "a.c").write_text("int a(void) { return 1; }\n" * 20)
+    (repo / "src" / "keep.c").write_text("int keep;\n")
+    git("add", "-A")
+    git("commit", "-qm", "one")
+    first = git("rev-parse", "HEAD")
+    git("mv", "src/a.c", "src/b.c")
+    git("commit", "-qm", "two")
+    return repo, first
+
+
+def test_path_now_follows_one_real_rename(tmp_path):
+    repo, first = _repo(tmp_path)
+    assert path_now("src/a.c", first, root=repo) == "src/b.c"
+    assert path_now("src/keep.c", first, root=repo) == "src/keep.c"
+
+
+def test_path_now_refuses_a_path_with_no_rename(tmp_path):
+    repo, first = _repo(tmp_path)
+    with pytest.raises(RenameRecordError, match="no rename record"):
+        path_now("src/gone.c", first, root=repo)
+
+
+def test_path_now_fails_when_git_fails(tmp_path, monkeypatch):
+    repo, _ = _repo(tmp_path)
+    with pytest.raises(subprocess.CalledProcessError):        # the diff child: an unknown revision
+        path_now("src/a.c", "0" * 40, root=repo)
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))
+    with pytest.raises(subprocess.CalledProcessError):        # the ls-tree child: not a repository
+        path_now("src/a.c", "HEAD", root=plain)
 
 
 @pytest.mark.skipif(subprocess.run(["git", "cat-file", "-e", f"{LANE3_TIP}^{{commit}}"], cwd=ROOT).returncode != 0,
@@ -654,8 +843,9 @@ def test_harden2_row5_every_history_entry_accepts_its_untouched_finding(tmp_path
     under no ruling and stay counted)."""
     clone = tmp_path / "clone"
     subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(ROOT), str(clone)], check=True, capture_output=True)
+    listed = pinned_list(tmp_path)
     for path, (func, unit) in HISTORY.items():
-        got = history_at(clone, path, func, LANE3_TIP)
+        got = history_at(clone, path, func, LANE3_TIP, listed)
         ids = [v for v in got.values() if v]
         assert sorted(ids) == [f"fm-{unit}-watch-revert-body", f"fm-{unit}-watch-revert-rename"], (unit, got)
 
@@ -768,3 +958,40 @@ def test_history_regeneration_preserves_split_census(tmp_path):
         assert target.read_text() == split
     assert "reported on master" not in split
     assert "A range or whole-tree check" in split
+
+
+# --- m7-lintsweep1 r1 (namerekey1 review P3 (2)): the generated baseline header names the revision, not a branch ---------------------
+def _baseline_entry(tool, rule, base, path="src/ovl/st05/text.c"):
+    return {"kind": "baseline", "tool": tool, "rule": rule, "file": path, "function": "f", "text": "synthetic",
+            "body_sha256": "0" * 64, "base": base, "ruling": lint_accepted.BASELINE_RULING,
+            **({"commits": base} if tool == "fakematch" else {})}
+
+
+@pytest.mark.parametrize("tool, rule, name", [
+    ("extentlint", "LINT", "extentlint.ovl.st05.yaml"),
+    ("devicelint", "D7 early-address", "devicelint.ovl.st05.yaml"),
+    ("fakematch", "fakematch history", "fakematch.ovl.st05.yaml"),
+    ("fakematch", "ps1-split", "fakematch.ovl.st05.split.yaml"),
+])
+def test_baseline_header_names_the_revision_not_master(tool, rule, name):
+    """Every header form (plain, split) says `reported at <full sha>` and regenerates with that sha; no branch name (a lane merge
+    commit is not on master)."""
+    sha = "a" * 40
+    header = lint_accepted.baseline_files([_baseline_entry(tool, rule, sha)])[name].split("\n- id:")[0]
+    assert f"reported at {sha} " in header
+    assert f"--baseline {sha} " in header
+    assert "master" not in header
+
+
+def test_baseline_header_follows_the_entry_base():
+    """Identity: the header's revision is the entries' own base; changing only that base changes the header (no fixed or cached rev)."""
+    one = lint_accepted.baseline_files([_baseline_entry("extentlint", "LINT", "a" * 40)])["extentlint.ovl.st05.yaml"]
+    two = lint_accepted.baseline_files([_baseline_entry("extentlint", "LINT", "b" * 40)])["extentlint.ovl.st05.yaml"]
+    assert "a" * 40 in one and "a" * 40 not in two and "b" * 40 in two
+
+
+def test_baseline_generate_refuses_a_revision_that_is_no_commit(tmp_path):
+    """Fail closed: `--baseline NAME` that resolves to no commit raises (no header, no files), never writes a header with the name."""
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    with pytest.raises(lint_accepted.LoadError, match="not a commit"):
+        lint_accepted.generate(str(tmp_path), "no-such-branch", ["fakematch"])

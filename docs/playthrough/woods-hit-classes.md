@@ -7,7 +7,7 @@ The inherited `card-woods-boss-604` remains a forge.
 
 ## Acceptance and direction of a hit word
 
-`src/ovl/st0a/text_80103168.c:func_8010490C` first requires a nonzero low
+`src/ovl/st0a/near_actors.c:func_8010490C` first requires a nonzero low
 24-bit amount. It then requires any bit in `0x38000000` and carrier
 `f328 & 8`. It adds the amount to `f332`; bit `0x20000000` returns the
 carrier immediately, otherwise the accumulated amount must reach descriptor
@@ -26,7 +26,7 @@ outgoing word. Passive queue captures identify
 This supplies both the accepted class and 32 damage, exceeding 30.
 
 The boss's ordinary damage reader is different:
-`src/ovl/st0a/text_80108794.c:func_8010EBE8` accepts `0x18000000` but
+`src/ovl/st0a/woods_boss.c:func_8010EBE8` accepts `0x18000000` but
 rejects `0x20000000`. Nonzero ordinary damage reduces life. A lethal hit
 requires `Player_disable_hits_if_alive()`; otherwise life is held at 1. State 8 starts the
 death sequence. `func_8010E254` state 3 sets `0x604` after its animation
@@ -110,96 +110,96 @@ not evidence of an object available in the Woods arena.
 
 | Source | Writer | Outgoing expression(s) |
 |---|---|---|
-| `src/main/game_800426F8.c` | `func_800435F8` | `0x28000008` |
-| `src/main/game_800426F8.c` | `Projectile_queue_homing_contact` | `t \| 0x08000000` |
-| `src/main/game_80043F34.c` | `func_800441CC` | `0x31000000`; `value \| 0x10000000` |
-| `src/main/game_80047318.c` | `Effect_scale_draw_step` | `0x10000008`; `0x30000000` |
-| `src/ovl/shl_02/text.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
-| `src/ovl/shl_03/text.c` | `Shl03_register_collision` | `contact_value \| 0x88000000` |
-| `src/ovl/shl_04/text.c` | `Shl04_register_follow_collision` | `contact_value \| 0x88000000` |
-| `src/ovl/shl_05/text.c` | `Shl05_dispatch_and_register_shot` | `D_80089C6C[D_800B56CC].f0 \| 0x08000000` |
-| `src/ovl/shl_06/text.c` | `Shl06_register_collision` | `contact_value \| 0x88000000` |
-| `src/ovl/shl_08/text.c` | `func_800D8E38` | `contact_value \| 0x88000000` |
-| `src/ovl/shl_09/text.c` | `Shl09_update_attachment_matrix` | `contact_value \| 0x28000000` |
-| `src/ovl/shl_09/text.c` | `Shl09_register_forward_span` | `contact_value \| 0x28000000` |
-| `src/ovl/shl_09/text.c` | `Shl09_register_flying_collision` | `Shl09_flying_contact_values[(s8)level] \| 0x08000000` |
-| `src/ovl/shl_0a/text.c` | `func_800D8E48` | `damage \| 0x88000000` |
-| `src/ovl/shl_0b/text.c` | `Shl_update_effect_contact` | `rec->tail.ending \| 0x08000000` |
-| `src/ovl/shl_0c/text.c` | `func_800D8D74` | `0x28000001` |
-| `src/ovl/shl_0d/text.c` | `Shl_append_beam_segments` | `beam->color \| 0x08000000` |
-| `src/ovl/st00/text_8010A9C8.c` | `func_8010F354` | `0x08000000` |
-| `src/ovl/st00/text_8010A9C8.c` | `func_8011032C` | `tail->f08 \| 0x09880000` |
-| `src/ovl/st05/text_8011A194.c` | `func_80120560` | `*(s8 *)&obj->f0E \| 0x08000000` |
-| `src/ovl/st05/text_8011A194.c` | `func_80120724` | `*(s8 *)&rec->f0E \| 0x08000000` |
-| `src/ovl/st05/text_8011A194.c` | `func_80121A48` | `0x08000000` |
-| `src/ovl/st05/text_8011A194.c` | `func_80124F9C` | `0x08800000` |
-| `src/ovl/st05/text_8011A194.c` | `func_80125880` | `0x08880000` |
-| `src/ovl/st05/text_8011A194.c` | `func_80125C8C` | `0x08880000` |
-| `src/ovl/st05/text_8011A194.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
-| `src/ovl/st06/text_801142A8.c` | `St06_queue_joint_4_near_entry` | `0x64000010` |
-| `src/ovl/st06/text_80117290.c` | `func_8011D18C` | `0x08000000` |
-| `src/ovl/st08/text_80102498.c` | `func_80105B9C` | `0x0C800000` |
-| `src/ovl/st08/text_8010B248.c` | `func_8010BD3C` | `0x0C800000` |
-| `src/ovl/st09/text_80111650.c` | `func_80112B5C` | `0x08000000` |
-| `src/ovl/st09/text_80111650.c` | `func_80113D08` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st09/text_80111650.c` | `func_80113F64` | `r->f0D \| 0x08000000` |
-| `src/ovl/st09/text_80111650.c` | `func_8011417C` | `r->f0D \| 0x08000000` |
-| `src/ovl/st09/text_80111650.c` | `func_801144E8` | `tail->f08 \| 0x09880000` |
-| `src/ovl/st09/text_80115014.c` | `func_80115A0C` | `((rec->f03 & 0x7F) * 2) \| 0x29000000` |
-| `src/ovl/st0a/text_8010F1F0.c` | `func_8010FD54` | `*(s8 *)&r->f0E \| 0x08000000` |
-| `src/ovl/st0a/text_8010F1F0.c` | `func_8010FF18` | `(s8)r->f0E \| 0x08000000` |
-| `src/ovl/st0a/text_8010F1F0.c` | `func_80110438` | `D_801163F8[r->f0D] \| 0x49000000` |
-| `src/ovl/st0a/text_8010F1F0.c` | `func_8011191C` | `0x08000000` |
-| `src/ovl/st0a/text_8010F1F0.c` | `func_80112AC8` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st0a/text_8010F1F0.c` | `func_80112D24` | `r->f0D \| 0x08000000` |
-| `src/ovl/st0a/text_8010F1F0.c` | `func_80112F3C` | `r->f0D \| 0x08000000` |
-| `src/ovl/st0a/text_8010F1F0.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
-| `src/ovl/st0b/text_8010A110.c` | `func_8010F534` | `*(s8 *)&rec->f0E \| 0x08000000` |
-| `src/ovl/st0b/text_8010A110.c` | `func_8010F6F8` | `(s8)rec->f0E \| 0x08000000` |
-| `src/ovl/st0b/text_8010A110.c` | `func_8010FC18` | `D_8011B640[obj->f0D] \| 0x49000000` |
-| `src/ovl/st0b/text_8010A110.c` | `func_8011083C` | `0x08000000` |
-| `src/ovl/st0c/text_80105868.c` | `func_80108CDC` | `*(s8 *)&rec->f0E \| 0x08000000` |
-| `src/ovl/st0c/text_80105868.c` | `func_80108EA0` | `(s8)rec->f0E \| 0x08000000` |
-| `src/ovl/st0c/text_80109B1C.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
-| `src/ovl/st10/text_80108C68.c` | `func_8010A700` | `*(s8 *)&obj->f0E \| 0x08000000` |
-| `src/ovl/st10/text_80108C68.c` | `func_8010A8C4` | `*(s8 *)&rec->f0E \| 0x08000000` |
-| `src/ovl/st10/text_80108C68.c` | `func_8010AD74` | `0x08880000` |
-| `src/ovl/st10/text_80108C68.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
-| `src/ovl/st11/text_801041A4.c` | `func_801071A0` | `*(s8 *)&obj->f0E \| 0x08000000` |
-| `src/ovl/st11/text_801041A4.c` | `func_80107364` | `(s8)obj->f0E \| 0x08000000` |
-| `src/ovl/st11/text_801041A4.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
+| `src/main/weapon_attacks.c` | `func_800435F8` | `0x28000008` |
+| `src/main/weapon_attacks.c` | `Projectile_queue_homing_contact` | `t \| 0x08000000` |
+| `src/main/stage_fx.c` | `func_800441CC` | `0x31000000`; `value \| 0x10000000` |
+| `src/main/effect_scale_radial.c` | `Effect_scale_draw_step` | `0x10000008`; `0x30000000` |
+| `src/ovl/shl_02/aimed_shot.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
+| `src/ovl/shl_03/trail_shot.c` | `Shl03_register_collision` | `contact_value \| 0x88000000` |
+| `src/ovl/shl_04/follow_effect.c` | `Shl04_register_follow_collision` | `contact_value \| 0x88000000` |
+| `src/ovl/shl_05/landing_shot.c` | `Shl05_dispatch_and_register_shot` | `D_80089C6C[D_800B56CC].f0 \| 0x08000000` |
+| `src/ovl/shl_06/spread_shot.c` | `Shl06_register_collision` | `contact_value \| 0x88000000` |
+| `src/ovl/shl_08/homing_shot.c` | `func_800D8E38` | `contact_value \| 0x88000000` |
+| `src/ovl/shl_09/attached_effect.c` | `Shl09_update_attachment_matrix` | `contact_value \| 0x28000000` |
+| `src/ovl/shl_09/attached_effect.c` | `Shl09_register_forward_span` | `contact_value \| 0x28000000` |
+| `src/ovl/shl_09/attached_effect.c` | `Shl09_register_flying_collision` | `Shl09_flying_contact_values[(s8)level] \| 0x08000000` |
+| `src/ovl/shl_0a/ballistic_shell.c` | `func_800D8E48` | `damage \| 0x88000000` |
+| `src/ovl/shl_0b/timed_effect.c` | `Shl_update_effect_contact` | `rec->tail.ending \| 0x08000000` |
+| `src/ovl/shl_0c/player_bound_effect.c` | `func_800D8D74` | `0x28000001` |
+| `src/ovl/shl_0d/segmented_beam.c` | `Shl_append_beam_segments` | `beam->color \| 0x08000000` |
+| `src/ovl/st00/scene_actors.c` | `func_8010F354` | `0x08000000` |
+| `src/ovl/st00/scene_actors.c` | `func_8011032C` | `tail->f08 \| 0x09880000` |
+| `src/ovl/st05/stage_objects.c` | `func_80120560` | `*(s8 *)&obj->f0E \| 0x08000000` |
+| `src/ovl/st05/stage_objects.c` | `func_80120724` | `*(s8 *)&rec->f0E \| 0x08000000` |
+| `src/ovl/st05/stage_objects.c` | `func_80121A48` | `0x08000000` |
+| `src/ovl/st05/stage_objects.c` | `func_80124F9C` | `0x08800000` |
+| `src/ovl/st05/stage_objects.c` | `func_80125880` | `0x08880000` |
+| `src/ovl/st05/stage_objects.c` | `func_80125C8C` | `0x08880000` |
+| `src/ovl/st05/stage_objects.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
+| `src/ovl/st06/leashed_scene_actors.c` | `St06_queue_joint_4_near_entry` | `0x64000010` |
+| `src/ovl/st06/flyers_and_routes.c` | `func_8011D18C` | `0x08000000` |
+| `src/ovl/st08/near_actors.c` | `func_80105B9C` | `0x0C800000` |
+| `src/ovl/st08/awards_and_trials.c` | `func_8010BD3C` | `0x0C800000` |
+| `src/ovl/st09/slam_and_throwables.c` | `func_80112B5C` | `0x08000000` |
+| `src/ovl/st09/slam_and_throwables.c` | `func_80113D08` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st09/slam_and_throwables.c` | `func_80113F64` | `r->f0D \| 0x08000000` |
+| `src/ovl/st09/slam_and_throwables.c` | `func_8011417C` | `r->f0D \| 0x08000000` |
+| `src/ovl/st09/slam_and_throwables.c` | `func_801144E8` | `tail->f08 \| 0x09880000` |
+| `src/ovl/st09/leapers.c` | `func_80115A0C` | `((rec->f03 & 0x7F) * 2) \| 0x29000000` |
+| `src/ovl/st0a/shots_and_particles.c` | `func_8010FD54` | `*(s8 *)&r->f0E \| 0x08000000` |
+| `src/ovl/st0a/shots_and_particles.c` | `func_8010FF18` | `(s8)r->f0E \| 0x08000000` |
+| `src/ovl/st0a/shots_and_particles.c` | `func_80110438` | `D_801163F8[r->f0D] \| 0x49000000` |
+| `src/ovl/st0a/shots_and_particles.c` | `func_8011191C` | `0x08000000` |
+| `src/ovl/st0a/shots_and_particles.c` | `func_80112AC8` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st0a/shots_and_particles.c` | `func_80112D24` | `r->f0D \| 0x08000000` |
+| `src/ovl/st0a/shots_and_particles.c` | `func_80112F3C` | `r->f0D \| 0x08000000` |
+| `src/ovl/st0a/shots_and_particles.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
+| `src/ovl/st0b/effects_and_shots.c` | `func_8010F534` | `*(s8 *)&rec->f0E \| 0x08000000` |
+| `src/ovl/st0b/effects_and_shots.c` | `func_8010F6F8` | `(s8)rec->f0E \| 0x08000000` |
+| `src/ovl/st0b/effects_and_shots.c` | `func_8010FC18` | `D_8011B640[obj->f0D] \| 0x49000000` |
+| `src/ovl/st0b/effects_and_shots.c` | `func_8011083C` | `0x08000000` |
+| `src/ovl/st0c/turning_and_leashed_actors.c` | `func_80108CDC` | `*(s8 *)&rec->f0E \| 0x08000000` |
+| `src/ovl/st0c/turning_and_leashed_actors.c` | `func_80108EA0` | `(s8)rec->f0E \| 0x08000000` |
+| `src/ovl/st0c/route_and_facing_actors.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
+| `src/ovl/st10/walker_and_shots.c` | `func_8010A700` | `*(s8 *)&obj->f0E \| 0x08000000` |
+| `src/ovl/st10/walker_and_shots.c` | `func_8010A8C4` | `*(s8 *)&rec->f0E \| 0x08000000` |
+| `src/ovl/st10/walker_and_shots.c` | `func_8010AD74` | `0x08880000` |
+| `src/ovl/st10/walker_and_shots.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
+| `src/ovl/st11/npcs_and_shooters.c` | `func_801071A0` | `*(s8 *)&obj->f0E \| 0x08000000` |
+| `src/ovl/st11/npcs_and_shooters.c` | `func_80107364` | `(s8)obj->f0E \| 0x08000000` |
+| `src/ovl/st11/npcs_and_shooters.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
 | `src/ovl/st13/text.c` | `func_80101F60` | `0x08000000` |
 | `src/ovl/st13/text.c` | `func_8010310C` | `rec->f0D \| 0x08000000` |
 | `src/ovl/st13/text.c` | `func_80103368` | `rec->f0D \| 0x08000000` |
 | `src/ovl/st13/text.c` | `func_80103580` | `rec->f0D \| 0x08000000` |
 | `src/ovl/st13/text.c` | `func_80104B68` | `0x68000010` |
 | `src/ovl/st13/text.c` | `func_80104C9C` | `0x68000010` |
-| `src/ovl/st14/text_8010CB98.c` | `func_8010FA90` | `0x08000000` |
-| `src/ovl/st14/text_8010CB98.c` | `func_80110C3C` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st14/text_8010CB98.c` | `func_80110E98` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st14/text_8010CB98.c` | `func_801110B0` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st14/text_8010CB98.c` | `func_801123AC` | `0x08000020` |
-| `src/ovl/st17/text_8010C36C.c` | `func_80110774` | `*(s8 *)&obj->f0E \| 0x08000000` |
-| `src/ovl/st17/text_8010C36C.c` | `func_80110938` | `*(s8 *)&r->f0E \| 0x08000000` |
-| `src/ovl/st17/text_8010C36C.c` | `func_80110E58` | `D_8011C110[r->f0D] \| 0x49000000` |
-| `src/ovl/st17/text_8010C36C.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
-| `src/ovl/st19/text_80107898.c` | `func_80109BB4` | `*(s8 *)&r->f0E \| 0x08000000` |
-| `src/ovl/st19/text_80107898.c` | `func_80109D78` | `*(s8 *)&rec->f0E \| 0x08000000` |
-| `src/ovl/st19/text_80107898.c` | `func_8010A298` | `D_8011807C[rec->f0D] \| 0x49000000` |
-| `src/ovl/st1a/text_8011C870.c` | `func_8011F578` | `*(s8 *)&record->f0E \| 0x08000000` |
-| `src/ovl/st1a/text_8011C870.c` | `func_8011F73C` | `*(s8 *)&record->f0E \| 0x08000000` |
-| `src/ovl/st1a/text_8011C870.c` | `func_8011FFAC` | `record->f0D \| 0x08000000` |
-| `src/ovl/st1a/text_8011C870.c` | `func_80120208` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st1a/text_8011C870.c` | `func_80120420` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st1a/text_8011C870.c` | `func_80121418` | `0x09000030` |
-| `src/ovl/st1a/text_80127AE4.c` | `func_801289F4` | `0x68000010` |
-| `src/ovl/st1a/text_80127AE4.c` | `func_80128B28` | `0x68000010` |
-| `src/ovl/st1a/text_80127AE4.c` | `func_8012A270` | `color \| 0x10000000` |
-| `src/ovl/st1d/text_8010F180.c` | `func_8010F9B4` | `*(s8 *)&rec->f0E \| 0x08000000` |
-| `src/ovl/st1d/text_8010F180.c` | `func_8010FB78` | `(s8)rec->f0E \| 0x08000000` |
-| `src/ovl/st1d/text_8010F180.c` | `func_801101C4` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st1d/text_8010F180.c` | `func_80110420` | `rec->f0D \| 0x08000000` |
-| `src/ovl/st1d/text_8010F180.c` | `func_80110638` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st14/boss_and_lake_group.c` | `func_8010FA90` | `0x08000000` |
+| `src/ovl/st14/boss_and_lake_group.c` | `func_80110C3C` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st14/boss_and_lake_group.c` | `func_80110E98` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st14/boss_and_lake_group.c` | `func_801110B0` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st14/boss_and_lake_group.c` | `func_801123AC` | `0x08000020` |
+| `src/ovl/st17/point_actors_shots.c` | `func_80110774` | `*(s8 *)&obj->f0E \| 0x08000000` |
+| `src/ovl/st17/point_actors_shots.c` | `func_80110938` | `*(s8 *)&r->f0E \| 0x08000000` |
+| `src/ovl/st17/point_actors_shots.c` | `func_80110E58` | `D_8011C110[r->f0D] \| 0x49000000` |
+| `src/ovl/st17/point_actors_shots.c` | `Stg_near_obj_register` | `0x08000005`; `player_val \| 0x08000000` |
+| `src/ovl/st19/proximity_actor_shots.c` | `func_80109BB4` | `*(s8 *)&r->f0E \| 0x08000000` |
+| `src/ovl/st19/proximity_actor_shots.c` | `func_80109D78` | `*(s8 *)&rec->f0E \| 0x08000000` |
+| `src/ovl/st19/proximity_actor_shots.c` | `func_8010A298` | `D_8011807C[rec->f0D] \| 0x49000000` |
+| `src/ovl/st1a/boss_and_shots.c` | `func_8011F578` | `*(s8 *)&record->f0E \| 0x08000000` |
+| `src/ovl/st1a/boss_and_shots.c` | `func_8011F73C` | `*(s8 *)&record->f0E \| 0x08000000` |
+| `src/ovl/st1a/boss_and_shots.c` | `func_8011FFAC` | `record->f0D \| 0x08000000` |
+| `src/ovl/st1a/boss_and_shots.c` | `func_80120208` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st1a/boss_and_shots.c` | `func_80120420` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st1a/boss_and_shots.c` | `func_80121418` | `0x09000030` |
+| `src/ovl/st1a/effects.c` | `func_801289F4` | `0x68000010` |
+| `src/ovl/st1a/effects.c` | `func_80128B28` | `0x68000010` |
+| `src/ovl/st1a/effects.c` | `func_8012A270` | `color \| 0x10000000` |
+| `src/ovl/st1d/enemy_shots.c` | `func_8010F9B4` | `*(s8 *)&rec->f0E \| 0x08000000` |
+| `src/ovl/st1d/enemy_shots.c` | `func_8010FB78` | `(s8)rec->f0E \| 0x08000000` |
+| `src/ovl/st1d/enemy_shots.c` | `func_801101C4` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st1d/enemy_shots.c` | `func_80110420` | `rec->f0D \| 0x08000000` |
+| `src/ovl/st1d/enemy_shots.c` | `func_80110638` | `rec->f0D \| 0x08000000` |
 
 ## Capture limits
 

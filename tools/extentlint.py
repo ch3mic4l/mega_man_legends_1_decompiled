@@ -17,11 +17,12 @@ and the declarations added to the file (lines not in ORIG).
 Checks: 1 a declaration without a prototype; 2 a scalar extern whose address is used; 3 a view wider than the field it starts at, from
 `&rec->fNN` (any wider cast, also a word over a halfword: `*(u32 *)&arg0->f15C`, `*(u16 *)&arg0->fAC`), or a `(T *)&rec->f` indexed; 3b the same
 for a global `(T *)&D_x`; 4 a left shift of a signed/narrow variable or FIELD (`r->f44 << 8`, `p.f0C << 9`, `(*r).x << n`, `((r->f44)) << (n)`, any count, also 0, every comma declarator; run 8), unless the operand is cast to
-an unsigned 32-bit type first (the cast covers the whole operand: `(u32)*p`, `(u32)*(s16 *)&p[2]`, `(u32)*(s16 *)&r->f44`; r6); 4b Player_work (`D_800B51B0`) reached through anything but a `PL_WORK` view (`(u8 *)D_800B51B0`, `D_800B51B0 + N`, `D_800B51B0[N]`, a
+an unsigned 32-bit type first (the cast covers the whole operand: `(u32)*p`, `(u32)*(s16 *)&p[2]`, `(u32)*(s16 *)&r->f44`; r6); 4b Player_work reached through anything but a `PL_WORK` view (`(u8 *)Player_work`, `Player_work + N`, `Player_work[N]`, a
 byte-pointer local initialised from it, parentheses anywhere; N a literal, a local set once, or any expression: unevaluable is refused unless tagged) at an offset plwork.h names (run 8); 5 `&rec->f00` (or `(u8 *)&rec->fNN` of a field smaller than 8 bytes) passed as
 a call argument: the callee takes the record (or an aggregate), pass `(u8 *)rec` / `(u8 *)rec + 0xOFF /* PS1-layout */`; 6 an array indexed past
 its declared extent (`extern T D_x[N]` and `D_x[K]`, K >= N), and a pointer set to such an array, advanced by a do/while and dereferenced after
-the loop (one past the end); 7 two declarations of one function in a file (the second repeats the first: move one above the first use).
+the loop (one past the end); 7 repeated declarations of a function or extern in a file. Compare externs by C name even with
+an asm label. A prototype in each arm of one PS1-exact split is seen once per build.
 10 an empty-paren declaration of a function the file defines with parameters. Checks 1 and 10 pass only the ruled sites of RULED_EMPTY_PAREN (path,
 function and exact declaration line, each citing its ruling; m7-mainname34 r1).
 8 / 8b (run 10) a byte-offset view of a record without the `/* PS1-layout */` tag: `*(T *)((u8 *)x + 0xN)`, `(u8 *)x + 0xN` (an argument), `((u8 *)x)[0xN]`, and `P[0xN]` / `P + 0xN` for a `u8 *` / `s8 *` local or parameter that is not a table, string or buffer alias; the tag covers a line with one view, several views of a call each need a tag right after them; a `/* PS1-layout: ... */` comment line covers the run of statements below it; the added lines come from a line diff. (r6) `*p + 8`, `*(u8 *)p + 8` add to a LOADED value, not to the pointer (`*(p + 8)` and `*(u8 *)(p + 8)` do); a pointer set to a
@@ -50,9 +51,9 @@ leaves the extent; a cast to a complete type larger than what is left (`[3d] ...
 extent is smaller than the bytes the callee touches through it: `CALLEE_NEED` is a small hand-kept table (callee -> argument index -> bytes, each entry with the review
 or source that established it). The fix is a view that covers the bytes (a bigger typed view from the enclosing record, tagged PS1-layout) or passing the enclosing
 record, never an untouched tag: the `/* PS1-layout */` tag does NOT waive an extent hit. `extentlint.py --selftest` runs the wave 13 and 14 recall cases and their
-fixed forms. Check 3e rejects an s32/s16 pointer cast in a func_80030150 argument, including tagged casts: this callee indexes three elements of
+fixed forms. Check 3e rejects an s32/s16 pointer cast in a Math_round_fixed_to_s16 argument, including tagged casts: this callee indexes three elements of
 each argument, so callers must pass real arrays (typically a motion/position view's `.values` member)."""
-import difflib, os, re, sys
+import contextlib, difflib, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fieldmacros  # noqa: E402  (StgRec's field-list regions, m7-rectype1)
@@ -128,6 +129,23 @@ def _root():
     if ROOT_OVERRIDE:
         return ROOT_OVERRIDE
     return os.getcwd() if os.path.isdir(os.path.join(os.getcwd(), "include", "ovl")) else ROOT
+
+
+@contextlib.contextmanager
+def at_root(root):
+    """Lint against the `include/` under `root` (m7-lintrename1: the range base's headers), then restore the caller's: ROOT_OVERRIDE
+    and the header struct table BY_STRUCT (which header_fields fills from the root's headers) are saved and put back, so the base's
+    record layouts never leak into the head's verdict."""
+    global ROOT_OVERRIDE
+    was, saved = ROOT_OVERRIDE, {k: dict(v) for k, v in BY_STRUCT.items()}
+    ROOT_OVERRIDE = root
+    BY_STRUCT.clear()
+    try:
+        yield
+    finally:
+        ROOT_OVERRIDE = was
+        BY_STRUCT.clear()
+        BY_STRUCT.update(saved)
 
 
 def header_fields():
@@ -284,7 +302,7 @@ def _drop_one_pass(s, m):
         if content.startswith("(") and match_close(content, 0) == len(content) - 1:
             ok = True                                                   # `((x))`: the outer pair is redundant, whoever precedes it
         elif prev_ok and content:
-            if re.fullmatch(r"[A-Za-z_]\w*", content):                  # `(r)`, `(pl)`, `(D_800B51B0)`: not a cast `(T)`
+            if re.fullmatch(r"[A-Za-z_]\w*", content):                  # `(r)`, `(pl)`, `(Player_work)`: not a cast `(T)`
                 amb = bool(nxt) and (_w(nxt) or nxt in "(&*!~-")
                 ok = not _typeish(content) and (not amb or content[0].islower() or content.startswith("D_"))
             elif re.fullmatch(r"(?:[A-Za-z_]\w*(?:(?:->|\.)\w+|\[[^\[\]]*\])*|(?:0[xX][0-9A-Fa-f]+|\d+)[uUlL]*)", content):
@@ -292,7 +310,7 @@ def _drop_one_pass(s, m):
             elif re.fullmatch(r"&[A-Za-z_]\w*(?:(?:->|\.)\w+|\[[^\[\]]*\])*", content):
                 ok = not (nxt in "[.(" or s.startswith("->", c + 1))     # `(&r->f00)`, but not `(&a)[1]`
             elif re.fullmatch(r"(?:\(\s*\w+\s*\**\s*\))+(?:[A-Za-z_]\w*(?:(?:->|\.)\w+|\[[^\[\]]*\])*|(?:0[xX][0-9A-Fa-f]+|\d+)[uUlL]*)", content):
-                ok = not (nxt in "[.(" or s.startswith("->", c + 1))     # `((u8 *)D_800B51B0)` but not `((T *)x)->f`, `((T *)x)[i]`
+                ok = not (nxt in "[.(" or s.startswith("->", c + 1))     # `((u8 *)Player_work)` but not `((T *)x)->f`, `((T *)x)[i]`
         if ok:
             drop.update((o, c))
             last = c
@@ -725,7 +743,7 @@ def value_type(inner_casts, items, base):
 
 
 def handed_over(pre):
-    """True when the normal-form text `pre` before a `(T *)D_800B51B0` cast ends in `,` or in the `(` of a call: a word (`f(`), an index (`tbl[i](`), a dereference or a
+    """True when the normal-form text `pre` before a `(T *)Player_work` cast ends in `,` or in the `(` of a call: a word (`f(`), an index (`tbl[i](`), a dereference or a
     conditional (`(*g)(`, `(*get_cb())(`, `(c ? g : h)(`); not a cast group `(T)(`, not `if (` / `while (` / `return (` / `sizeof (` / `case (`."""
     pre = pre.rstrip()
     if pre.endswith(","):
@@ -741,11 +759,11 @@ def handed_over(pre):
 
 
 def pw_hits(fn, b, pw):
-    """Check 4b: Player_work (D_800B51B0) reached through a byte pointer or an offset at a place plwork.h names, instead of a `PL_WORK` view.
+    """Check 4b: Player_work reached through a byte pointer or an offset at a place plwork.h names, instead of a `PL_WORK` view.
     Offsets and indices may be any expression: a constant one (literals, locals initialised once) is looked up in plwork.h, any other is refused unless tagged."""
     hits = []
     raw = b
-    v = normalize(b)                                         # `(D_800B51B0)`, `((u8 *)D_800B51B0)`, `(pl)[n]`, `g (..)` are in their plain form here
+    v = normalize(b)                                         # `(Player_work)`, `((u8 *)Player_work)`, `(pl)[n]`, `g (..)` are in their plain form here
     nb = v.n
     lines = raw.splitlines()
 
@@ -767,13 +785,13 @@ def pw_hits(fn, b, pw):
     def flag(off, i, what):
         if off is None:
             if not tagged(i):
-                hits.append(f"{fn}: `{what}` reaches Player_work at an offset the lint cannot evaluate: use the `PL_WORK` view (`PL_WORK *pl = (PL_WORK *)D_800B51B0;` and its "
+                hits.append(f"{fn}: `{what}` reaches Player_work at an offset the lint cannot evaluate: use the `PL_WORK` view (`PL_WORK *pl = (PL_WORK *)Player_work;` and its "
                             "named fields), or a constant offset, or tag the line `/* PS1-layout */`")
             return
         name = cover(off)
         if name:
-            hits.append(f"{fn}: `{what}` reaches Player_work + 0x{off:X}, the field `{name}` of PL_WORK: use `PL_WORK *pl = (PL_WORK *)D_800B51B0;` and `pl->{name}` "
-                        "(plwork.h: never spell a named field as `D_800B51B0 + n`)")
+            hits.append(f"{fn}: `{what}` reaches Player_work + 0x{off:X}, the field `{name}` of PL_WORK: use `PL_WORK *pl = (PL_WORK *)Player_work;` and `pl->{name}` "
+                        "(plwork.h: never spell a named field as `Player_work + n`)")
         elif not tagged(i):
             hits.append(f"{fn}: `{what}` reaches Player_work + 0x{off:X}, which plwork.h does not name: add the field to PL_WORK, or tag the line `/* PS1-layout */`")
 
@@ -794,11 +812,11 @@ def pw_hits(fn, b, pw):
         return i
 
     def tail(i):
-        """(offset-or-None, end, text) when `D_800B51B0` ending at `i` is followed by `[idx]` or `+ off` (possibly after the `)` of a cast group), else None."""
+        """(offset-or-None, end, text) when `Player_work` ending at `i` is followed by `[idx]` or `+ off` (possibly after the `)` of a cast group), else None."""
         j = i
         while j < len(nb) and nb[j] in " \t\n":
             j += 1
-        if j < len(nb) and nb[j] == ")":                 # `((u8 *)D_800B51B0)[0x14]`, not a call's closing paren `g(D_800B51B0) + 4`
+        if j < len(nb) and nb[j] == ")":                 # `((u8 *)Player_work)[0x14]`, not a call's closing paren `g(Player_work) + 4`
             k = match_open(nb, j)
             pre = nb[:k].rstrip() if k >= 0 else "g"
             if re.search(r"\w$", pre) and not re.search(r"\b(?:return|case|else|do|sizeof)$", pre):
@@ -814,7 +832,15 @@ def pw_hits(fn, b, pw):
             return const_value(nb[j + 1:end], raw), end, nb[j:end]
         return None
 
-    for m in re.finditer(r"(?P<cast>\(\s*(?P<T>\w+)\s*\*\s*\)\s*)?\bD_800B51B0\b", nb):
+    # HARDHAND5-Q1 (a): the named byte access needs a constant within one PL_WORK.
+    # Evaluate without local initializers, even for a local assigned only once.
+    for m in re.finditer(r"\bPLW_U8\s*\(", nb):
+        end = expr_end(nb, m.end())
+        off = const_value(nb[m.end():end], "")
+        if off is None or not 0 <= off < 0x5F4:
+            hits.append(f"{fn}: PLW_U8 requires a constant Player_work offset in 0..0x5F3")
+
+    for m in re.finditer(r"(?P<cast>\(\s*(?P<T>\w+)\s*\*\s*\)\s*)?\bPlayer_work\b", nb):
         cast_t = m.group("T")
         t = tail(m.end())
         if cast_t == "PL_WORK" and t is None:
@@ -822,17 +848,17 @@ def pw_hits(fn, b, pw):
         if t is not None:
             flag(t[0], m.start(), v.disp(m.start(), t[1]))
         elif cast_t:
-            if not handed_over(nb[:m.start()]):                 # `f(.., (u8 *)D_800B51B0)`, `(*g)((u8 *)D_800B51B0)`, `tbl[i]((u8 *)D_800B51B0)` hand the record over: not an access
+            if not handed_over(nb[:m.start()]):                 # `f(.., (u8 *)Player_work)`, `(*g)((u8 *)Player_work)`, `tbl[i]((u8 *)Player_work)` hand the record over: not an access
                 flag(0, m.start(), v.disp(m.start(), m.end()))
-    # aliases, one per declarator (a `,` ends the initializer as a `;` does): `T *pl = (T2 *)D_800B51B0 [+ K];` / `pl = D_800B51B0;` with T not PL_WORK
-    for m in re.finditer(r"(?:(?P<T>\w+)\s*\*\s*)?\b(?P<v>[a-z_]\w*)\s*=\s*(?:\(\s*)*(?:\(\s*\w+\s*\*\s*\)\s*)?(?:\(\s*)*D_800B51B0\b(?:\s*\+\s*(?P<off>[^;]+?))?(?:\s*\))*\s*(?=[;,])", nb):
+    # aliases, one per declarator (a `,` ends the initializer as a `;` does): `T *pl = (T2 *)Player_work [+ K];` / `pl = Player_work;` with T not PL_WORK
+    for m in re.finditer(r"(?:(?P<T>\w+)\s*\*\s*)?\b(?P<v>[a-z_]\w*)\s*=\s*(?:\(\s*)*(?:\(\s*\w+\s*\*\s*\)\s*)?(?:\(\s*)*Player_work\b(?:\s*\+\s*(?P<off>[^;]+?))?(?:\s*\))*\s*(?=[;,])", nb):
         var, t = m.group("v"), m.group("T") or decl_type(raw, m.group("v"))
         if t == "PL_WORK":
             continue
         base = const_value(m.group("off"), raw) if m.group("off") else 0
         for u in re.finditer(r"(?<![\w.>])" + var + r"\s*(?:->|\.)\s*(\w+)", nb[m.end():]):          # a typed view of the record other than PL_WORK
-            hits.append(f"{fn}: `{u.group(0).strip()}` reaches Player_work (`{var} = D_800B51B0`) through a `{t or 'non-PL_WORK'}` view: use "
-                        f"`PL_WORK *{var} = (PL_WORK *)D_800B51B0` and its named fields (plwork.h)")
+            hits.append(f"{fn}: `{u.group(0).strip()}` reaches Player_work (`{var} = Player_work`) through a `{t or 'non-PL_WORK'}` view: use "
+                        f"`PL_WORK *{var} = (PL_WORK *)Player_work` and its named fields (plwork.h)")
         for u in re.finditer(r"\b" + var + r"\s*\[|\b" + var + r"\s*\+(?![+=])|(?<![\w)\]])\*\s*" + var + r"\b(?!\s*[\[+])", nb[m.end():]):
             at, text = m.end() + u.start(), u.group(0).strip()
             if text.endswith("["):
@@ -843,7 +869,7 @@ def pw_hits(fn, b, pw):
                 off, text = const_value(nb[at + len(u.group(0)):end], raw), v.disp(at, end)
             else:
                 off = 0
-            flag(None if base is None or off is None else base + off, at, re.sub(r"\s+", " ", text) + f"  [{var} = D_800B51B0]")
+            flag(None if base is None or off is None else base + off, at, re.sub(r"\s+", " ", text) + f"  [{var} = Player_work]")
     return hits
 
 BODY = re.compile(r"^[A-Za-z][^;{}\n]*\b(?!(?:if|for|while|switch|return|sizeof|else|do)\b)([A-Za-z_]\w*)\([^;{}]*\)\s*\{(?:[^\n]*\}[ \t]*(?:/\*[^\n]*?\*/[ \t]*|//[^\n]*)?$|.*?^\})", re.M | re.S)
@@ -882,7 +908,7 @@ def byte_pointer_info(func_text, file_arrays=()):
     """(pointers, arrays) of a function: the names declared `u8 *` / `s8 *` (parameters and locals, every comma declarator) that are not an alias of a table
     or a string, and the names declared as arrays (any type) plus the pointers that are such an alias. An alias is a pointer set (by its declaration or a later
     assignment) to a string, a global table `D_x` or a local array, bare or indexed (`D_x`, `D_x + i * 4`, `&D_x[i]`, `buf + 4`, `&buf[i]`), through a cast or parentheses:
-    its storage is a byte table, whatever the pointer's own type (a `D_x` that is not a `u8 *` / `s8 *` alias must be a table declared in the file: a `PL_WORK *pl = (PL_WORK *)D_800B51B0`
+    its storage is a byte table, whatever the pointer's own type (a `D_x` that is not a `u8 *` / `s8 *` alias must be a table declared in the file: a `PL_WORK *pl = (PL_WORK *)Player_work`
     is a record view). Char pointers returned by strchr/strrchr/strstr/strpbrk over a string (a char pointer or array, plus or minus an offset, or
     another such search) are string cursors; their aliases remain strings (m7-toolcarry5)."""
     text = blank_noncode(func_text)
@@ -1518,12 +1544,12 @@ def blank_noncode(text):
 
 
 def player_decls(text):
-    """The declaration statements of `text` (comments and strings blanked, whitespace collapsed) that declare `D_800B51B0`: `extern u8 D_800B51B0[];`, `u8 x, D_800B51B0[4];`,
-    `u8 D_800B51B0[0x400] = {0};`, also over several lines. Every comma declarator is read."""
+    """The declaration statements of `text` (comments and strings blanked, whitespace collapsed) that declare `Player_work`: `extern u8 Player_work[];`, `u8 x, Player_work[4];`,
+    `u8 Player_work[0x400] = {0};`, also over several lines. Every comma declarator is read."""
     out = []
     for stmt in re.split(r"[;{}]", re.sub(r"^[ \t]*#.*$", "", blank_noncode(text), flags=re.M)):          # preprocessor lines end no statement: drop them
         st = re.sub(r"\s+", " ", stmt).strip()
-        if "D_800B51B0" not in st:
+        if "Player_work" not in st:
             continue
         pieces = split_top(st)
         m = re.match(r"(extern )?([A-Za-z_]\w*)[\w *]*?[ *](\w+) ?(?:\[[^\]]*\] ?)*(?:=.*)?$", pieces[0])
@@ -1533,7 +1559,7 @@ def player_decls(text):
         for piece in pieces[1:]:
             m2 = re.match(r"\s*\**\s*(\w+)\s*(?:\[[^\]]*\]\s*)*(?:=.*)?$", piece)
             names.append(m2.group(1) if m2 else "")
-        if "D_800B51B0" in names:
+        if "Player_work" in names:
             out.append(st + ";")
     return out
 
@@ -1551,17 +1577,17 @@ def player_decls(text):
 # asserted one (STATIC_ASSERT(sizeof(T) == N, ...), PS1_LAYOUT(T, N)) when there is one. Not a C parser: a type it cannot lay out has no size.
 CALLEE_NEED = {
     # callee: {argument index (0-based): (bytes the callee touches through it, source of the fact)}
-    "Position_add_rotated_offset": {0: (6, "game_8001F23C.c: func_80030150(fix, pos) writes pos[0..2] (m7-swarm14 r1a 2, r1a 3)"),
-                      1: (12, "game_8001F23C.c: fix[0..2] += off[0..2], then func_80030150 reads them (m7-swarm14 r1a 2, r1a 3)")},
-    "func_80030150": {0: (12, "game_8001F23C.c: reads arg0[0..2], three words (m7-swarm13 r1b 3)"),
-                      1: (6, "game_8001F23C.c: writes arg1[0..2], three halfwords (m7-swarm13 r1b 3)")},
-    "func_80031F84": {1: (8, "game_80031618: reads a halfword at its second argument + 6 (m7-swarm14 r1b 2)")},
-    "func_800341BC": {0: (8, "nearobj_table.c: copies the 8 bytes at a (NearSrc8) into the table (read of the source)"),
+    "Position_add_rotated_offset": {0: (6, "stage_sounds.c: Math_round_fixed_to_s16(fix, pos) writes pos[0..2] (m7-swarm14 r1a 2, r1a 3)"),
+                      1: (12, "stage_sounds.c: fix[0..2] += off[0..2], then Math_round_fixed_to_s16 reads them (m7-swarm14 r1a 2, r1a 3)")},
+    "Math_round_fixed_to_s16": {0: (12, "stage_sounds.c: reads arg0[0..2], three words (m7-swarm13 r1b 3)"),
+                      1: (6, "stage_sounds.c: writes arg1[0..2], three halfwords (m7-swarm13 r1b 3)")},
+    "Bearing_turn_quadrant": {1: (8, "pool_bearing: reads a halfword at its second argument + 6 (m7-swarm14 r1b 2)")},
+    "Nearobj_append_single": {0: (8, "nearobj_table.c: copies the 8 bytes at a (NearSrc8) into the table (read of the source)"),
                       5: (8, "nearobj_table.c: reads and writes the word at f + 4 (m7-swarm13 r1b 1)")},
     "Nearobj_append_pair": {0: (8, "nearobj_table.c: two-record variant, the 8 bytes at a"), 2: (8, "nearobj_table.c: the 8 bytes at a2"),
-                      7: (8, "nearobj_table.c: reads and writes the word at f + 4 (as func_800341BC)")},
-    "Offset_rotate_y": {0: (16, "game_8001F23C.c: `*(VECTOR *)out = r`, four words (m7-swarm14 r1a 2: the VECTOR out of Position_add_rotated_offset)")},
-    "Math_rotate_point_about_pivot": {1: (12, "game_8001F23C.c: reads and writes a->vx, vy, vz"), 2: (12, "game_8001F23C.c: reads b->vx, vy, vz")},
+                      7: (8, "nearobj_table.c: reads and writes the word at f + 4 (as Nearobj_append_single)")},
+    "Offset_rotate_y": {0: (16, "stage_sounds.c: `*(VECTOR *)out = r`, four words (m7-swarm14 r1a 2: the VECTOR out of Position_add_rotated_offset)")},
+    "Math_rotate_point_about_pivot": {1: (12, "stage_sounds.c: reads and writes a->vx, vy, vz"), 2: (12, "stage_sounds.c: reads b->vx, vy, vz")},
 }
 _SCALAR_ALIGN = {1: 1, 2: 2, 4: 4}
 _AGG_ALIGN = {"StgPos": 2, "SVECTOR": 2, "StgPos32": 4, "VECTOR": 4, "MATRIX": 4}
@@ -1917,9 +1943,9 @@ class ExtentWalker(FieldWalker):
 # Check 10's ruled sites: (repo path, function, the exact declaration line) -> the ruling. Only an entry here passes check 10; any other
 # empty-paren declaration of a function the file defines with parameters is still a hit (m7-mainname34 r1, orchestrator 2026-11-25 20:40).
 RULED_EMPTY_PAREN = {
-    ("src/ovl/st0e/text_8010148C.c", "func_801021D4", "void func_801021D4();"):
+    ("src/ovl/st0e/ruins_actors.c", "St0e_step_cardon_scene_actor", "void St0e_step_cardon_scene_actor();"):
         "user 2026-11-01 (stagesingle1/4 r1, docs/lane-rules-promotion.md [M7]): the fewer-arguments call from St0e_init_scene_actor is allowed "
-        "because func_801021D4 never reads its second and third parameters",
+        "because St0e_step_cardon_scene_actor (was func_801021D4) never reads its second and third parameters",
 }
 
 
@@ -1934,8 +1960,13 @@ def ruled_empty_paren(path, name, decl):
     return None
 
 
-def lint(orig, new, funcs=None, overlay=True, path=None):
+def lint(orig, new, funcs=None, overlay=True, path=None, *, declarations_only=False):
     """The list of problem strings for the functions `funcs` (None: all) of `new`; lines of `orig` are not new."""
+    import xdeclcheck
+    # Keep the branch locations before xdeclcheck's declaration-only pass masks the directives and bodies.
+    old_pairs, new_pairs = xdeclcheck.split_prototypes(orig), xdeclcheck.split_prototypes(new)
+    if declarations_only:
+        orig, new = xdeclcheck.declaration_text(orig), xdeclcheck.declaration_text(new)
     orig_lines = set(l.strip() for l in orig.splitlines())
     added = [l for l in new.splitlines() if l.strip() and l.strip() not in orig_lines]
     if funcs is None and orig:        # every function that is new or changed against ORIG
@@ -1965,28 +1996,28 @@ def lint(orig, new, funcs=None, overlay=True, path=None):
             hits.append(f"{m.group(1)}: declared without parameters `{l.strip()}`: give the full prototype (`(void)` if it takes none), "
                         "exactly the C definition's when there is one")
 
-    # 11. a file-local declaration of Player_work in an overlay: plwork.h declares `D_800B51B0` (an overlay file includes it); never declare it again, whatever the type.
+    # 11. a file-local declaration of Player_work in an overlay: plwork.h declares `Player_work` (an overlay file includes it); never declare it again, whatever the type.
     # Whole declaration statements (comments gone, any line breaks, every comma declarator); one that also stands in ORIG is not new.
     if overlay:
         old_decls = set(player_decls(orig))
         for d in player_decls(new):
             if d not in old_decls:
-                hits.append(f"D_800B51B0: declared again `{d}`: Player_work is declared by plwork.h (include it, it is in every overlay file already) and reached "
-                            "through `PL_WORK *pl = (PL_WORK *)D_800B51B0;`; delete this declaration")
+                hits.append(f"Player_work: declared again `{d}`: Player_work is declared by plwork.h (include it, it is in every overlay file already) and reached "
+                            "through `PL_WORK *pl = (PL_WORK *)Player_work;`; delete this declaration")
 
     # 7. two declarations of one function or extern in a file, one of them new (count in NEW above the count in ORIG)
     STMT_KW = {"return", "else", "if", "while", "for", "switch", "case", "do", "sizeof", "goto", "break", "continue"}
     DECL = re.compile(r"^(?:extern\s+)?[A-Za-z_][\w\s\*]*?\b(?!(?:return|else|if|while|for|switch|case|sizeof|do)\b)([A-Za-z_]\w*)\s*(?:\([^;{}]*\)|\[[^\]]*\])\s*;\s*$|^extern\s+[\w\s\*]+?\b(\w+)\s*;\s*$", re.M)
 
-    def decl_lines(text):
+    def decl_lines(text, pairs):
         out = {}
-        for i, l in enumerate(text.splitlines()):
+        for i, l in enumerate(xdeclcheck.without_asm_labels(text).splitlines()):
             m = DECL.match(l)
             if m and not STMT_KW & set(re.findall(r"\w+", re.split(r"[(\[]", l)[0])):    # `return Card_probe(x);` at column 0 is a statement
                 out.setdefault(m.group(1) or m.group(2), []).append(i + 1)
-        return out
+        return {name: lines for name, lines in out.items() if lines != pairs.get(name)}
 
-    nd, od = decl_lines(new), decl_lines(orig)
+    nd, od = decl_lines(new, new_pairs), decl_lines(orig, old_pairs)
     for fn, lines in nd.items():
         if len(lines) > 1 and len(lines) > len(od.get(fn, [])):
             hits.append(f"{fn}: declared {len(lines)} times (lines {', '.join(map(str, lines))}): keep one, above the first use (move an existing one up, do not add a second)")
@@ -2033,7 +2064,7 @@ def lint(orig, new, funcs=None, overlay=True, path=None):
             decl = re.search(r"extern\s+(\w+)\s+" + m.group(2) + r"\s*;", new)
             if decl and sizes.get(decl.group(1), 99) < sizes.get(m.group(1), 0) and m.group(2) not in scalars:
                 hits.append(f"{fn}: `{m.group(0)}` reads more than the declared `{decl.group(1)} {m.group(2)}`: use its enclosing buffer "
-                            "(for Player_work: `PL_WORK *pl = (PL_WORK *)D_800B51B0;` and its named field) or declare the real storage as an array")
+                            "(for Player_work: `PL_WORK *pl = (PL_WORK *)Player_work;` and its named field) or declare the real storage as an array")
 
     # 3c. a pointer taken from a field's address (`p = &r->sub;`, `(u8 *)&r->f10`) and then offset or indexed past that field's size (the expression walker above)
     for fn, b in nbodies.items():
@@ -2064,7 +2095,7 @@ def lint(orig, new, funcs=None, overlay=True, path=None):
     for fn, b in bodies.items():
         for h in shift_hits(fn, b, types):
             hits.append(h)
-        # 4b. Player_work through anything but a PL_WORK view
+        # 4b. Player_work through a PL_WORK view or constant PLW_U8 access
         hits.extend(pw_hits(fn, b, pw))
 
     # 5. the address of a record's first byte member (or of a small field cast to bytes) passed to a callee
@@ -2083,10 +2114,10 @@ def lint(orig, new, funcs=None, overlay=True, path=None):
         for callee, args in calls(b):
             # This callee indexes three elements of each argument. A scalar cast
             # (including one tagged PS1-layout) cannot supply array storage.
-            if callee == "func_80030150" and re.search(
+            if callee == "Math_round_fixed_to_s16" and re.search(
                     r"\(\s*(?:(?:const|volatile)\s+)*s(?:16|32)\s*(?:(?:const|volatile)\s+)*\*\s*\)"
                     r"|\bPS1_P\s*\(\s*s(?:16|32)\s*,", args):
-                hits.append(f"{fn}: [3e] `func_80030150({args})` has a scalar-pointer cast argument: pass real array storage "
+                hits.append(f"{fn}: [3e] `Math_round_fixed_to_s16({args})` has a scalar-pointer cast argument: pass real array storage "
                             "(`StgMotionArr` / `StgPosArr` / `StgPos32Arr` `.values`, or a local array); "
                             "PS1-layout does not establish an array's extent")
             for a in re.finditer(r"(?:^|,)\s*(?:\(\s*(?:u8|void|s8)\s*\*\s*\)\s*)?&\s*(\w+)\s*->\s*(f00|f0)\b", args):
@@ -2094,9 +2125,9 @@ def lint(orig, new, funcs=None, overlay=True, path=None):
                             f"record: pass `(u8 *){a.group(1)}`")
             for a in re.finditer(r"(?:^|,)\s*\(\s*(?:u8|void)\s*\*\s*\)\s*&\s*(\w+)\s*->\s*(f[0-9A-Fa-f]+)\b", args):
                 fld = fields.get(a.group(2))
-                # func_8002F9C4 forwards its second argument unchanged to Table_lookup_entry, which only compares *key.
+                # Table_lookup_entry_stage forwards its second argument unchanged to Table_lookup_entry, which only compares *key.
                 # Require the field address to be the whole second argument, with no offset or nested call.
-                if (callee == "func_8002F9C4" and fld == 1
+                if (callee == "Table_lookup_entry_stage" and fld == 1
                         and a.start() == len(split_top(args)[0]) and a.end() == len(args.rstrip())):
                     continue
                 if fld and fld < 8 and a.group(2) not in ("f00", "f0"):
@@ -2160,39 +2191,39 @@ typedef struct { u8 pad0[0x22]; s16 f22; } Cursor;
 PS1_LAYOUT(Cursor, 0x24);
 typedef struct { u8 pad0[0x18]; } Spawn;
 PS1_LAYOUT(Spawn, 0x18);
-void func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
-void func_80030150(s32 *, s16 *);
+void Nearobj_append_single(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
+void Math_round_fixed_to_s16(s32 *, s16 *);
 void Position_add_rotated_offset(s16 *, s32 *);
-s32 func_80031F84(StgPos *, u8 *, s16, s32);
+s32 Bearing_turn_quadrant(StgPos *, u8 *, s16, s32);
 """
 
 # (name, function text, expected number of hits: 0 or "some"[, the substring that picks the hits; default "[3d]"])
 CHECK2 = "is one scalar but its address is used"
 SELFTEST_CASES = [
     # waves 13 and 14: the reviewer-found extent sites (before their fixes) and their fixed forms
-    ("w13 st09 (u8 *)g + 0x14 as func_800341BC arg 5 over a 0x18 view",
-     "void f(Rec *arg0) { Timer *g = (Timer *)((u8 *)arg0 + 0x328); func_800341BC((u8 *)g + 0xC, 0x50, 0, 0, 0, (u8 *)g + 0x14, 0, 0, 0); }", 1),
+    ("w13 st09 (u8 *)g + 0x14 as Nearobj_append_single arg 5 over a 0x18 view",
+     "void f(Rec *arg0) { Timer *g = (Timer *)((u8 *)arg0 + 0x328); Nearobj_append_single((u8 *)g + 0xC, 0x50, 0, 0, 0, (u8 *)g + 0x14, 0, 0, 0); }", 1),
     ("w13 st09 a halfword at (u8 *)s0 + 0x44 of a 0x40 view",
      "void f(Rec *arg0) { Sub *s0 = (Sub *)((u8 *)arg0 + 0x348); *(s16 *)((u8 *)s0 + 0x44) = 0; }", 1),
-    ("w13 st04 (s32 *)&arg0->f1C as func_80030150 arg 0 (3 words)",
-     "void f(Rec *arg0, Mv *m) { func_80030150((s32 *)&arg0->f1C, &m->pos.x); }", 2),
+    ("w13 st04 (s32 *)&arg0->f1C as Math_round_fixed_to_s16 arg 0 (3 words)",
+     "void f(Rec *arg0, Mv *m) { Math_round_fixed_to_s16((s32 *)&arg0->f1C, &m->pos.x); }", 2),
     ("w13 st13 &m->fix.x and &m->pos.x",
-     "void f(Mv *m) { func_80030150(&m->fix.x, &m->pos.x); }", 2),
+     "void f(Mv *m) { Math_round_fixed_to_s16(&m->fix.x, &m->pos.x); }", 2),
     ("w14 st17 (Cursor *)arg0->f4E0 over a 0x14 array",
      "void f(Rec *arg0) { Cursor *c = (Cursor *)arg0->f4E0; c->f22 = 0; }", 1),
     ("w14 st17 &sp18.x and &sp20.x (Position_add_rotated_offset arguments)",
      "void f(void) { StgPos sp18; StgPos32 sp20; Position_add_rotated_offset(&sp18.x, &sp20.x); }", 2),
-    ("w14 st10 (u8 *)t + 0x1C as func_80031F84 arg 1 over a 0x20 view",
-     "void f(Rec *arg0, StgPos *p) { Sub *t = (Sub *)((u8 *)arg0 + 0x348); func_80031F84(p, (u8 *)t + 0x3E, 0, 0); }", 1),
+    ("w14 st10 (u8 *)t + 0x1C as Bearing_turn_quadrant arg 1 over a 0x20 view",
+     "void f(Rec *arg0, StgPos *p) { Sub *t = (Sub *)((u8 *)arg0 + 0x348); Bearing_turn_quadrant(p, (u8 *)t + 0x3E, 0, 0); }", 1),
     # the fixed forms: no hit
     ("fixed: real arrays passed to the indexed callee",
-     "void f(void) { s32 fix[4]; s16 pos[4]; func_80030150(fix, pos); }", 0),
+     "void f(void) { s32 fix[4]; s16 pos[4]; Math_round_fixed_to_s16(fix, pos); }", 0),
     ("array guard: even a tagged whole-struct cast is not an array",
-     "void f(Mv *m) { func_80030150((s32 *)&m->fix, (s16 *)&m->pos); /* PS1-layout */ }", 1, "[3e]"),
+     "void f(Mv *m) { Math_round_fixed_to_s16((s32 *)&m->fix, (s16 *)&m->pos); /* PS1-layout */ }", 1, "[3e]"),
     ("fixed: a view that covers the touched bytes",
      "void f(Rec *arg0) { Sub *s0 = (Sub *)((u8 *)arg0 + 0x348); *(s16 *)((u8 *)s0 + 0x3E) = 0; }", 0),
     ("fixed: the sixth argument formed from the enclosing record",
-     "void f(Rec *arg0) { func_800341BC((u8 *)arg0, 0x50, 0, 0, 0, (u8 *)arg0 + 0x4E0 /* PS1-layout */, 0, 0, 0); }", 0),
+     "void f(Rec *arg0) { Nearobj_append_single((u8 *)arg0, 0x50, 0, 0, 0, (u8 *)arg0 + 0x4E0 /* PS1-layout */, 0, 0, 0); }", 0),
     # r8 (m7-headers7): check 2 reads `&&` and the binary `&` as an address-of (st17 func_80107C38 and func_80108040: `D_800C4C51 == 3 && D_800C4C58 == 0xA`)
     ("r8 negative: `x == 3 && D_800C4C58 == 0xA` is a logical and, not the address",
      "extern s32 D_800C4C58;\nextern u8 D_800C4C51;\nvoid f(Rec *arg0) { if (D_800C4C51 == 3 && D_800C4C58 == 0xA) { arg0->f00 = 1; } }", 0, CHECK2),
@@ -2228,11 +2259,11 @@ SELFTEST_CASES = [
     ("r8 negative: `(x) & D_800C4C58` is a bitwise and",
      "extern s32 D_800C4C58;\nvoid f(Rec *arg0) { arg0->f10 = (arg0->f14) & D_800C4C58; }", 0, CHECK2),
     # r3 (m7-headers17 review): a byte cast over a cast (or a parenthesised cast) of the record is still a byte view of it; the r2 patterns took one optional parenthesis
-    ("r3 positive: `*(u32 *)((u8 *)((Rec *)h) + 0x44) = 0;` (nested cast inside the byte cast, st1a text_80124060.c)",
+    ("r3 positive: `*(u32 *)((u8 *)((Rec *)h) + 0x44) = 0;` (nested cast inside the byte cast, st1a quad_actors_shutters.c)",
      "void f(Rec *h) { *(u32 *)((u8 *)((Rec *)h) + 0x44) = 0; }", 1, "offsets a byte view of a record"),
-    ("r3 positive: the same on `arg0` inside `PS1_P(Rec, ...)->f03` (st1a text_80124060.c:430)",
+    ("r3 positive: the same on `arg0` inside `PS1_P(Rec, ...)->f03` (st1a quad_actors_shutters.c:430)",
      "void f(Rec *arg0) { if (PS1_P(Rec, *(u32 *)((u8 *)((Rec *)arg0) + 0x44))->f03 == 4) { arg0->f1C = 1; } }", 1, "offsets a byte view of a record"),
-    ("r3 positive: `*(u32 *)((u8 *)((Rec *)h) + 0x360) = g(((Rec *)h)->f1C);` (st06 text_8010FF90.c:179)",
+    ("r3 positive: `*(u32 *)((u8 *)((Rec *)h) + 0x360) = g(((Rec *)h)->f1C);` (st06 charge_and_path_actors.c:179)",
      "void f(Rec *h) { *(u32 *)((u8 *)((Rec *)h) + 0x360) = g(((Rec *)h)->f1C); }", 1, "offsets a byte view of a record"),
     ("r3 positive: `u8 *p = (u8 *)(Rec *)h + 0x500;` (a cast without parentheses inside the byte cast)",
      "void f(Rec *h) { u8 *p = (u8 *)(Rec *)h + 0x500; p[0] = 1; }", 1, "offsets a byte view of a record"),
@@ -2242,7 +2273,7 @@ SELFTEST_CASES = [
      "void f(Rec *h) { g((u8 *)(((Rec *)(h))) + 4); }", 1, "offsets a byte view of a record"),
     ("r3 positive: `(u8 *)((const Rec *)h->sub) + 4` (a qualified inner cast over a member chain)",
      "void f(Rec *h) { g((u8 *)((const Rec *)h->sub) + 4); }", 1, "offsets a byte view of a record"),
-    ("r3 positive: `*(u16 *)((u8 *)PS1_P(u8, D_8012BB20[i]) + 0x26) = 1;` (st06 text_80117290.c:1084, a PS1_P view as the operand)",
+    ("r3 positive: `*(u16 *)((u8 *)PS1_P(u8, D_8012BB20[i]) + 0x26) = 1;` (st06 flyers_and_routes.c:1084, a PS1_P view as the operand)",
      "void f(Rec *h) { *(u16 *)((u8 *)PS1_P(u8, D_8012BB20[0]) + 0x26) = 1; }", 1, "offsets a byte view of a record"),
     ("r3 negative: the nested-cast forms with the tag stay quiet",
      "void f(Rec *h) { *(u32 *)((u8 *)((Rec *)h) + 0x44) = 0; /* PS1-layout */\n u8 *p = (u8 *)(Rec *)h + 0x500; /* PS1-layout */\n p[0] = 1; }", 0, "offsets a byte view of a record"),
@@ -2298,13 +2329,15 @@ def lint_range(args):
         print("usage: extentlint.py --range A B", file=sys.stderr)
         return 2
     a, b = args
-    tmp = tempfile.mkdtemp(prefix="extentlint-")
+    tmp, baseline = tempfile.mkdtemp(prefix="extentlint-"), None
     try:
         try:
             for c in (a, b):
                 git_out("rev-parse", "--verify", "--quiet", c + "^{commit}")
             import xdeclcheck
             steps, origins = xdeclcheck.rename_steps(a, b)
+            from rangebase import comparison_base
+            range_base, a = a, comparison_base(".", a, b)
             names = git_out("diff", "--no-renames", "--name-only", "--diff-filter=AM", a, b, "--", "src").stdout.split()
             tar = subprocess.run(["git", "archive", b, "include"], capture_output=True)
             if tar.returncode:
@@ -2316,6 +2349,15 @@ def lint_range(args):
         ROOT_OVERRIDE = tmp
         import filecut, lint_accepted
         total, baseline = 0, lint_accepted.Baseline()
+        try:
+            # m7-lintrename1: a hit the comparison base already had on the same body, or on one the range only renamed (the
+            # shared rename proof), is inherited: lint_accepted.RangeBase
+            # The comparison base may be a tree (rangebase.comparison_base: integration replayed onto BASE); the walk needs a commit,
+            # so the range's own base commit is the RangeBase: a finding is carried only through proved steps from that commit.
+            baseline.range_base = lint_accepted.RangeBase(".", range_base)
+        except lint_accepted.LoadError as e:
+            print(f"extentlint --range: {e}", file=sys.stderr)
+            return 2
         cuts = filecut.cut_texts(lambda *c: git_out(*c).stdout, a, b)       # a file cut out of another: its moved functions are not new
         head_sha = git_out("rev-parse", "--verify", b + "^{commit}").stdout.strip()
         for p in names:
@@ -2346,10 +2388,13 @@ def lint_range(args):
                     continue
                 print(f"LINT {p}: {h}")
                 total += 1
-        print(f"extentlint --range: {total} hit(s){lint_accepted.skipped_note(baseline.skipped)}", file=sys.stderr)
+        print(f"extentlint --range: {total} hit(s){lint_accepted.skipped_note(baseline.skipped)}"
+              f"{lint_accepted.inherited_note(baseline)}", file=sys.stderr)
         return 1 if total else 0
     finally:
         ROOT_OVERRIDE = None
+        if baseline is not None and baseline.range_base is not None:
+            baseline.range_base.close()
         shutil.rmtree(tmp, ignore_errors=True)
 
 

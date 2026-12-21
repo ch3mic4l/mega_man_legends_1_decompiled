@@ -2,9 +2,9 @@
  * the damage handler, with its two D16 sites (the halfword +0xA = 0 over state and f0B, now STG_SET_BYTE_PAIR).
  * ASM: amount = the low 24 bits of the word +0x35C; zero: return 1. Without mask 0x38000000: sound 0xA3. With it:
  * fB2 = f6E, f6E -= amount; when (s16)f6E <= 0: fB2 = f6E = -1, sub flags &= 0xFFF3, amount = byte 0x19 of the kind's
- * record (D_80098844's table at f02), up to four kind-1 effects from func_80031618 (fields from f180[St0c_hopper_burst_points[i]],
+ * record (D_80098844's table at f02), up to four kind-1 effects from Pool_take_small_effect (fields from f180[St0c_hopper_burst_points[i]],
  * the y less i * 0xC), f09 = 3 and the first site. Then with sub flag 8: +0x352 += amount and, on word mask
- * 0x20000000 or (s16)+0x352 >= the limit, sound 0xA2, f56 = func_80031F84(&pos, +0x364, f56, 0) + 0x800, f09 = 1
+ * 0x20000000 or (s16)+0x352 >= the limit, sound 0xA2, f56 = Bearing_turn_quadrant(&pos, +0x364, f56, 0) + 0x800, f09 = 1
  * (high half set) or 2, +0x352 = 0; then the second site. Without flag 8: sound 0xA0. Then f15E = 0x7FFF. Returns 1.
  * The test plans every call with the whole record image (+0..+0x37F) at that call, and compares the record, the four
  * effect records and the return with a model. Negative controls: models that clear only the state byte, only f0B,
@@ -129,13 +129,13 @@ void functest_st0c_Stg_actor_shadow_take_hit(void) {
     static const u8 limits[] = {0, 0x20, 0xFF};
     u8 saved[SH_WIN], savefx[4 * SH_FXSZ], savetab[0x20], savekind[0x20], saveidx[4], alt[SH_WIN];
     u32 save44 = D_80098844;
-    FtBearingTurn *o1 = ft_hook_func_80031F84; FtSound *o2 = ft_hook_func_8001A050; FtGenHook *o3 = ft_hook_debris;
+    FtBearingTurn *o1 = ft_hook_Bearing_turn_quadrant; FtSound *o2 = ft_hook_Sound_queue_command_at; FtGenHook *o3 = ft_hook_debris;
     unsigned w, l, f, a, t, m, i, seed = 0, st_ctl = 0, b_ctl = 0, word_ctl = 0;
 
     memcpy(saved, ps1ram + SH_REC, SH_WIN); memcpy(savefx, ps1ram + SH_FX, sizeof savefx);
     memcpy(savetab, ps1ram + SH_TAB, sizeof savetab); memcpy(savekind, ps1ram + SH_KIND, sizeof savekind);
     memcpy(saveidx, St0c_hopper_burst_points, 4);
-    ft_hook_func_80031F84 = sh_turn_hook; ft_hook_func_8001A050 = sh_sound_hook; ft_hook_debris = sh_pool;
+    ft_hook_Bearing_turn_quadrant = sh_turn_hook; ft_hook_Sound_queue_command_at = sh_sound_hook; ft_hook_debris = sh_pool;
     for (w = 0; w < sizeof words / sizeof words[0]; w++)
     for (l = 0; l < sizeof lifes / sizeof lifes[0]; l++)
     for (f = 0; f < sizeof flagset / sizeof flagset[0]; f++)
@@ -174,7 +174,7 @@ void functest_st0c_Stg_actor_shadow_take_hit(void) {
         }
     }
     FT_CHECK(st_ctl > 0 && b_ctl > 0 && word_ctl > 0);
-    ft_hook_func_80031F84 = o1; ft_hook_func_8001A050 = o2; ft_hook_debris = o3; D_80098844 = save44;
+    ft_hook_Bearing_turn_quadrant = o1; ft_hook_Sound_queue_command_at = o2; ft_hook_debris = o3; D_80098844 = save44;
     memcpy(ps1ram + SH_REC, saved, SH_WIN); memcpy(ps1ram + SH_FX, savefx, sizeof savefx);
     memcpy(ps1ram + SH_TAB, savetab, sizeof savetab); memcpy(ps1ram + SH_KIND, savekind, sizeof savekind);
     memcpy(St0c_hopper_burst_points, saveidx, 4);

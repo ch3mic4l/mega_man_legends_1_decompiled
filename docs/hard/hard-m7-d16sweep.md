@@ -5,12 +5,12 @@ The D16 sweep tasks (m7-d16sweep5, 6, 7) replace hand-written cast stores over t
 a ruled macro exists for the class, but it changes the PS1 bytes, or `--classify` gives no allowed form. They keep the cast
 store until a ruling or a typed record gives them a form.
 
-## st14 `func_8010E594` (`src/ovl/st14/text_8010CB98.c`), carried (orchestrator 2026-11-23 21:41, m7-d16sweep6 review)
+## st14 `func_8010E594` (`src/ovl/st14/boss_and_lake_group.c`), carried (orchestrator 2026-11-23 21:41, m7-d16sweep6 review)
 
 The function resets a sub-record: four halfwords to 0, two halfwords to -1, two words from tables. m7-d16sweep6 converted the
 four zero halfwords to `STG_SET_BYTE_PAIR` (reviewed). The other three sites date from before m7-d16sweep6 (its BASE `bc334b2f20`)
 and are carried. At m7-d16sweep7's BASE (`7de1eb5e63`), the body is exactly `bc334b2f20`'s apart from the four reviewed
-conversions: `git diff bc334b2f20 7de1eb5e63 -- src/ovl/st14/text_8010CB98.c` shows only those four lines.
+conversions: `git diff bc334b2f20 7de1eb5e63 -- src/ovl/st14/boss_and_lake_group.c` shows only those four lines.
 
 | line | store | class | form tried | result |
 |---|---|---|---|---|
@@ -26,10 +26,10 @@ These sites are not retried by the sweep (orchestrator 2026-11-23 21:37).
 
 At m7-d16sweep7's BASE, `devicelint --classify --summary` counts 44 sites. Those with no allowed form (`--classify` macro column
 "by hand", 29 sites, and class B, 3 sites with no macro) are listed in `.venv/bin/python tools/devicelint.py --classify --tsv`.
-Per file (m7-d16sweep7 r1 review, P3): st00 `text_801010C4.c` 3 A1, st02 `text_80103D8C.c` 3 E, st06 `text_80117290.c` 2 C-wide
-and 2 C-wide-computed, st14 `text_8010CB98.c` 1 A1, 1 A2 and 1 C-wide-computed, st10 `text.c` 1 A1 (the hopper clear), 1 C-wide (a `-= 1`
-compound store) and 1 C-wide-computed (`func_80100C10`), st0c `text.c` 1 A1 (the hopper clear), and the B sites of st00 `text_80111718.c`,
-st11 `text.c` and st14 `text_80108290.c` (1 each): 20 sites in those rows, the other 24 in the remaining files (st00 `text_80111718.c`'s second site among them). The 29 "by hand" sites include the two st06
+Per file (m7-d16sweep7 r1 review, P3): st00 `scene_cues.c` 3 A1, st02 `flight_motion.c` 3 E, st06 `flyers_and_routes.c` 2 C-wide
+and 2 C-wide-computed, st14 `boss_and_lake_group.c` 1 A1, 1 A2 and 1 C-wide-computed, st10 `text.c` 1 A1 (the hopper clear), 1 C-wide (a `-= 1`
+compound store) and 1 C-wide-computed (`func_80100C10`), st0c `text.c` 1 A1 (the hopper clear), and the B sites of st00 `ruin_objects.c`,
+st11 `text.c` and st14 `interactive_and_patrol_actors.c` (1 each): 20 sites in those rows, the other 24 in the remaining files (st00 `ruin_objects.c`'s second site among them). The 29 "by hand" sites include the two st06
 computed stores, st10's two and st14's computed store.
 The two hopper clears (st10 `Stg_hopper_bounce_drop`, st0c `func_80102568`) have a macro but no observation point for a
 functest (m7-d16sweep6 report): f0B is rewritten before any call or read.
@@ -37,29 +37,29 @@ functest (m7-d16sweep6 report): f0B is rewritten before any call or read.
 ## m7-sceneuse1 r3 (the d16sweep8 item)
 
 Five of the sites above went to the ruled macros once their claims were no longer live (ruling 23: stgapply33 and stgapply34
-done, no queued or running task's row names the files): st02 `text_80103D8C.c` `func_80104AB8`, 3 E (`STG_SET_HALF_PAIR_WORD`
-over `f38.x/y` and `f38.z/w`, the word reads kept as they are, 11-10 rule), and st06 `text_80117290.c` `func_80119514` and
+done, no queued or running task's row names the files): st02 `flight_motion.c` `func_80104AB8`, 3 E (`STG_SET_HALF_PAIR_WORD`
+over `f38.x/y` and `f38.z/w`, the word reads kept as they are, 11-10 rule), and st06 `flyers_and_routes.c` `func_80119514` and
 `func_801196E8`, 2 C-wide (`STG_SET_BYTE_QUAD` over `f08`/`f09`/`state`/`f0B`). `make check` byte-identical; new functests
 `st02_StgFx_step_particle_emitter` (the same 133-instruction asm as st00 `func_80117D80`, whose test it mirrors) and `st06_func_80119514`
 (both functions); a hand mutant storing only part of the field failed at each of the five sites. `devicelint --classify
 --summary`: 44 sites to 39 (24 functions, 18 files). Left: st06's two computed words at +0xC (C-wide-computed over four fields,
-no allowed form) and st00 `text_801010C4.c`'s three A1 sites, which lane6's m7-stgapply37 r1 brief takes (its item 1, the
+no allowed form) and st00 `scene_cues.c`'s three A1 sites, which lane6's m7-stgapply37 r1 brief takes (its item 1, the
 stgapply16 D16 patch).
 
 ## m7-sceneuse1 r4 (the D16 sweep from 39)
 
 `devicelint --classify --summary` at r4's BASE (`0725468703`): 39 sites in 24 functions, 18 files (as r3 left it). No site was
 converted, because none is both ruled and free:
-- st00 `text_801010C4.c` (3 A1, `func_80102884`, `func_80102AE0`): left to lane6's running m7-stgapply37 r1, whose brief item 1
+- st00 `scene_cues.c` (3 A1, `func_80102884`, `func_80102AE0`): left to lane6's running m7-stgapply37 r1, whose brief item 1
   applies stgapply16's saved D16 patch to exactly these sites before the five-copy renames.
 - st10 `text.c` `Stg_hopper_bounce_drop` and st0c `text.c` `func_80102568` (1 A1 each): the hopper clears, no observation point
   for a functest (m7-d16sweep6, above).
-- st14 `text_8010CB98.c` `func_8010E594` (A1, A2): carried, not retried (orchestrator 2026-11-23 21:37, above).
+- st14 `boss_and_lake_group.c` `func_8010E594` (A1, A2): carried, not retried (orchestrator 2026-11-23 21:37, above).
 - The other 32 sites: `--classify` gives "by hand" (C-prim 8, C-wide 4, C-wide-computed 9, E 8) or class B with no macro (3).
 
 ## m7-sceneuse1 r5 addendum (2026-11-24): the two st06 C-wide-computed stores
 
-The sceneuse1 r3 review's two P2 sites (st06 `text_80117290.c` `func_80119514` and `func_801196E8`, the table word `e->f4` stored
+The sceneuse1 r3 review's two P2 sites (st06 `flyers_and_routes.c` `func_80119514` and `func_801196E8`, the table word `e->f4` stored
 over the byte fields f0C..f0F) now go through the ps1-split macro `PS1_SET_BYTE_QUAD_WORD` (wide-store, user 2026-11-19 R1; as st1a
 `MainGate_start_cursor_script`), so both functions are FAKEMATCH(ps1-split, edited body) with the functests kept (`src/pc/functest/st06_func_80119514.c`,
 split into the registry rows `st06_func_80119514` and `st06_func_801196E8`: fakematch needs a row per FAKEMATCH function). In the same bodies the `+0x328` words became `STG_SET_HALF_PAIR` / `STG_SET_HALF_PAIR_WORD` over `f328`/`f32A`, the
@@ -71,7 +71,7 @@ byte and halfword +0xC and the halfword +0x328 (299 + 157 checks), and four hand
 ## m7-d16sweep8 r1 (the D16 sweep from 34)
 
 `devicelint --classify --summary` at the pass's BASE (`6f6bd99bf5`): 34 sites in 20 functions, 16 files (the lanes' stgapply rounds
-took the st00 `text_801010C4.c`, st02 and st06 `text_80117290.c` sites). The classifier names a macro only for the two hopper clears and
+took the st00 `scene_cues.c`, st02 and st06 `flyers_and_routes.c` sites). The classifier names a macro only for the two hopper clears and
 the carried st14 pair (above), so the pass looked again at its "by hand" rows.
 
 **Converted in r1, reverted by m7-d16sweep8fix r1 (below): the 8 E sites, compound halfword stores over two byte fields.** `--classify` says "by hand: a compound store reads the word
@@ -92,17 +92,17 @@ function fails its test.
 
 **Left (26 sites), each with no plain ruled form:**
 - st10 `text.c` `Stg_hopper_bounce_drop`, st0c `text.c` `func_80102568` (A1 each): the hopper clears, no observation point (above).
-- st14 `text_8010CB98.c` `func_8010E594` (A1, A2, C-wide-computed): carried (above).
-- B (3): st00 `text_80111718.c` `func_801161D4`, st11 `text.c` `func_801005F4`, st14 `text_80108290.c` `func_8010BC50`.
+- st14 `boss_and_lake_group.c` `func_8010E594` (A1, A2, C-wide-computed): carried (above).
+- B (3): st00 `ruin_objects.c` `func_801161D4`, st11 `text.c` `func_801005F4`, st14 `interactive_and_patrol_actors.c` `func_8010BC50`.
 - C-wide compound `-= 1` over f0C..f0F (2): st04 `text.c` `func_80101C1C`, st10 `text.c` `func_80100C10`. No plain word-read macro
   over four bytes exists. `PS1_GET_BYTE_QUAD_WORD` is a ps1-split macro, so it would make these MATCHING functions FAKEMATCH.
 - C-wide-computed over f0C..f0F (6 more): st04 `func_80101C1C`, st10 `func_80100C10` (`(rand() & 0x1F) + 0x10`), st06 `text.c`
-  `func_801010E4` and `func_801011D8` (a source record's word), st0e `text_80109094.c` `func_8010BFB4` (a table entry), st00
-  `text_80111718.c` `func_801132EC`. The computed rulings cover a pair and three fields, not four bytes. Only the ps1-split
+  `func_801010E4` and `func_801011D8` (a source record's word), st0e `switches_and_objects.c` `func_8010BFB4` (a table entry), st00
+  `ruin_objects.c` `func_801132EC`. The computed rulings cover a pair and three fields, not four bytes. Only the ps1-split
   `PS1_SET_BYTE_QUAD_WORD` remains (sceneuse1 r5's st06 form), and it is a tier change (FAKEMATCH).
-- C-prim (8): main `game_800485E4.c` `func_8005D298` (2) and `Map_backdrop_draw` (5), st01 `text.c` `func_80100A70` (1): computed
+- C-prim (8): main `collide_moji_hud.c` `func_8005D298` (2) and `Map_backdrop_draw` (5), st01 `text.c` `func_80100A70` (1): computed
   primitive words.
-- main `game_8006259C.c` `Island_map_reset` (2 C-wide): array members in the span (a typing pass).
+- main `island_map_debug.c` `Island_map_reset` (2 C-wide): array members in the span (a typing pass).
 
 After the pass: 26 sites in 16 functions, 12 files (E 0).
 
@@ -116,11 +116,11 @@ until it is ruled, these sites stay by hand, cast compound stores tagged `/* PS1
 
 | file | line | function | store | `--classify` |
 |---|---|---|---|---|
-| st07 `src/ovl/st07/text.c` | 2559 | `func_80104520` | `*(u16 *)&r->f0C += 0x18` over f0C, f0D | E, by hand: a compound store reads the word (no allowed form) |
-| st07 `src/ovl/st07/text.c` | 2560 | `func_80104520` | `*(u16 *)&r->f0E += 0x14` over f0E, f0F | E, same |
-| st0b `src/ovl/st0b/text_80116A88.c` | 1394 | `func_80118580` | `*(s16 *)((u8 *)rec + 0x0C) += 0x11` over f0C, f0D | E, same |
-| st0c `src/ovl/st0c/text_80109B1C.c` | 922 | `func_8010B684` | `*(s16 *)((u8 *)rec + 0x0C) += 0x11` over f0C, f0D | E, same |
-| st16 `src/ovl/st16/text_80100F68.c` | 419, 428, 439, 457 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC) -= 1` over f0C, f0D (states 3, 4, 5, 6) | E, same |
+| st07 `src/ovl/st07/attract_demo.c` | 2559 | `func_80104520` | `*(u16 *)&r->f0C += 0x18` over f0C, f0D | E, by hand: a compound store reads the word (no allowed form) |
+| st07 `src/ovl/st07/attract_demo.c` | 2560 | `func_80104520` | `*(u16 *)&r->f0E += 0x14` over f0E, f0F | E, same |
+| st0b `src/ovl/st0b/lake_encounter.c` | 1394 | `func_80118580` | `*(s16 *)((u8 *)rec + 0x0C) += 0x11` over f0C, f0D | E, same |
+| st0c `src/ovl/st0c/route_and_facing_actors.c` | 922 | `func_8010B684` | `*(s16 *)((u8 *)rec + 0x0C) += 0x11` over f0C, f0D | E, same |
+| st16 `src/ovl/st16/flight_actors_fx.c` | 419, 428, 439, 457 | `func_80101804` | `*(s16 *)((u8 *)r + 0xC) -= 1` over f0C, f0D (states 3, 4, 5, 6) | E, same |
 
 The r1 measurement stands as evidence for the ruling: with the composed form all four functions were `tools/diff.py` MATCH and
 `make check` byte-identical (r1 commit `e0b0d2e741`), and st16's zero tests must stay signed halfword reads (r1 note above).
@@ -134,7 +134,7 @@ At BASE (`710eaf16d8`) `devicelint --classify --summary` counts 34 sites (20 fun
 `func_80104520`, st0b `func_80118580`, st0c `func_8010B684`, st16 `func_80101804`) are the BASE bodies restored by m7-d16sweep8fix;
 they stay by hand until the user rules on the form (question open since 2026-11-24 07:55; orchestrator 08:34).
 
-- main `src/main/game_8006259C.c` `Island_map_reset` (2 C-wide): the classifier refused both ("fields of 1+3 bytes", "a field is an
+- main `src/main/island_map_debug.c` `Island_map_reset` (2 C-wide): the classifier refused both ("fields of 1+3 bytes", "a field is an
   array") because `IslandMap` declared the lanes the word stores prove as `u8 spare1[3]` and `u8 spare6[2]`. Under the stored-pad-lane
   ruling (user 2026-11-19) they are now named byte fields (`spare1`..`spare3`, `spare6`, `spare7`; struct commit, `make check`
   byte-identical). The first word (step, spare1..spare3) goes through `PS1_SET_BYTE_QUAD` (`tools/diff.py` MATCH). The second word

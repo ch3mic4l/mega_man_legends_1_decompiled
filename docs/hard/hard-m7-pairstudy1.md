@@ -57,36 +57,36 @@ store of zero over a field and what follows it; see "Sites that look dishonest".
 
 | Group | Overlay | Function | File | Size | Sites | Result | Still blocks MATCHING |
 |---|---|---|---|---|---|---|---|
-| A1 | st03 | `func_8010B6D0` | `text_8010B444.c` | 268 | 5 | MATCH | nothing |
-| A1 | st03 | `func_8010BA38` | `text_8010B444.c` | 212 | 4 | MATCH | nothing |
-| A1 | st03 | `func_80105360` | `text_801048E0.c` | 820 | 7 | MATCH | nothing (sub-record pointer, address at +0x36C passed) |
-| A1 | st08 | `func_8010683C` | `text_80102498.c` | 212 | 4 | 2 reloc | nothing |
-| A1 | st17 | `func_801033E4` | `text_80102D3C.c` | 316 | 1 | MATCH | nothing |
-| A1 | st1a | `func_801074DC` | `text_80105278.c` | 496 | 3 | 5 reloc | nothing (typed `StgGrp328` pointer, address passed) |
-| A1 | st1d | `func_80105724` | `text_801033E4.c` | 496 | 5 | MATCH | nothing (typed `StgGrp328` pointer); file changed on swfix |
-| A2 | st03 | `func_8010D130` | `text_8010CD68.c` | 312 | 4 | MATCH | `Bytes8` / `Quad4` copies only |
-| A2 | st03 | `func_8010D9A4` | `text_8010CD68.c` | 324 | 4 | 6 reloc | `Bytes8` / `Quad4` copies, typed `StgTail348` pointer |
-| A2 | st03 | `func_8010C6A8` | `text_8010BB0C.c` | 320 | 4 | MATCH | `Bytes8` / `Quad4` copies, typed `StgTail348` pointer |
-| A2 | st03 | `func_8010A5D0` | `text_8010A5D0.c` | 440 | 8 | MATCH | `Bytes8` / `Quad4` copies only |
-| A2 | st00 | `func_80106974` | `text_801053B8.c` | 412 | 1 | MATCH | `StgPos` copies, two halfword-array pointers into the record |
-| B | st08 | `Stg_init_animated_object` | `text_801077AC.c` | 320 | 8 | MATCH | u8 casts at +0x358/+0x359/+0x35A |
-| B | st08 | `func_801055A4` | `text_80102498.c` | 372 | 8 | 1 reloc | u16 casts at +0x34A/+0x34C, word store to child +0x44 |
-| B | st08 | `func_80105C2C` | `text_80102498.c` | 296 | 8 | MATCH | `Bytes8` copies, redundant cast on u32 field `f158` |
-| B | st08 | `Stg_init_inward_slide` | `text_80102498.c` | 468 | 7 | 1 reloc | `Bytes8` copies, word store to child +0x44 |
-| B | st00 | `func_801078B8` | `text_80106B10.c` | 656 | 3 | 10 reloc | u16 casts at +0x6E/+0xB0/+0xB2, s8 at +0x107 |
-| C | st09 | `func_80107334` | `text_801059D4.c` | 968 | 4 | MATCH | 21 cast stores on untyped locals |
-| C | st09 | `func_80107D28` | `text_801059D4.c` | 300 | 1 | MATCH | 8 cast stores on untyped locals |
+| A1 | st03 | `func_8010B6D0` | `forest_dialog_partner.c` | 268 | 5 | MATCH | nothing |
+| A1 | st03 | `func_8010BA38` | `forest_dialog_partner.c` | 212 | 4 | MATCH | nothing |
+| A1 | st03 | `func_80105360` | `near_actors.c` | 820 | 7 | MATCH | nothing (sub-record pointer, address at +0x36C passed) |
+| A1 | st08 | `func_8010683C` | `near_actors.c` | 212 | 4 | 2 reloc | nothing |
+| A1 | st17 | `func_801033E4` | `air_battle_parts.c` | 316 | 1 | MATCH | nothing |
+| A1 | st1a | `func_801074DC` | `finale_scene.c` | 496 | 3 | 5 reloc | nothing (typed `StgGrp328` pointer, address passed) |
+| A1 | st1d | `func_80105724` | `linked_obj.c` | 496 | 5 | MATCH | nothing (typed `StgGrp328` pointer); file changed on swfix |
+| A2 | st03 | `func_8010D130` | `forest_dialog_lead.c` | 312 | 4 | MATCH | `Bytes8` / `Quad4` copies only |
+| A2 | st03 | `func_8010D9A4` | `forest_dialog_lead.c` | 324 | 4 | 6 reloc | `Bytes8` / `Quad4` copies, typed `StgTail348` pointer |
+| A2 | st03 | `func_8010C6A8` | `talk_npcs.c` | 320 | 4 | MATCH | `Bytes8` / `Quad4` copies, typed `StgTail348` pointer |
+| A2 | st03 | `func_8010A5D0` | `forest_script_dialog.c` | 440 | 8 | MATCH | `Bytes8` / `Quad4` copies only |
+| A2 | st00 | `func_80106974` | `leaping_actors.c` | 412 | 1 | MATCH | `StgPos` copies, two halfword-array pointers into the record |
+| B | st08 | `Stg_init_animated_object` | `walkers_and_painter.c` | 320 | 8 | MATCH | u8 casts at +0x358/+0x359/+0x35A |
+| B | st08 | `func_801055A4` | `near_actors.c` | 372 | 8 | 1 reloc | u16 casts at +0x34A/+0x34C, word store to child +0x44 |
+| B | st08 | `func_80105C2C` | `near_actors.c` | 296 | 8 | MATCH | `Bytes8` copies, redundant cast on u32 field `f158` |
+| B | st08 | `Stg_init_inward_slide` | `near_actors.c` | 468 | 7 | 1 reloc | `Bytes8` copies, word store to child +0x44 |
+| B | st00 | `func_801078B8` | `interactive_objects.c` | 656 | 3 | 10 reloc | u16 casts at +0x6E/+0xB0/+0xB2, s8 at +0x107 |
+| C | st09 | `func_80107334` | `kind_actors.c` | 968 | 4 | MATCH | 21 cast stores on untyped locals |
+| C | st09 | `func_80107D28` | `kind_actors.c` | 300 | 1 | MATCH | 8 cast stores on untyped locals |
 | C | st09 | `func_801035F4` | `text.c` | 496 | 5 | MATCH | 19 cast stores on untyped locals |
-| C | st00 | `func_80102410` | `text_801010C4.c` | 496 | 3 | MATCH | 21 cast stores on untyped locals |
-| C | st00 | `func_8010648C` | `text_801053B8.c` | 248 | 1 | MATCH | 14 cast stores on untyped locals |
-| C | st00 | `func_8010A844` | `text_80106B10.c` | 388 | 3 | 7 reloc | 15 cast stores on untyped locals |
-| C | st1d | `func_8010B988` | `text_8010A570.c` | 356 | 2 | 5 reloc | 5 casts (s8 +0x3B4 twice, untyped group +0x348 at +0x60/+0x64/+0x66), early `StgTmr` pointer; file changed on swfix |
-| C' | st0b | `func_801045F8` | `text_80101270.c` | 772 | 5 | MATCH | 3 s32 casts on `StgSub380` at +0xA4/+0xAC/+0xB4 kept so the table load is not scheduled above them |
+| C | st00 | `func_80102410` | `scene_cues.c` | 496 | 3 | MATCH | 21 cast stores on untyped locals |
+| C | st00 | `func_8010648C` | `leaping_actors.c` | 248 | 1 | MATCH | 14 cast stores on untyped locals |
+| C | st00 | `func_8010A844` | `interactive_objects.c` | 388 | 3 | 7 reloc | 15 cast stores on untyped locals |
+| C | st1d | `func_8010B988` | `gunner_and_patrol.c` | 356 | 2 | 5 reloc | 5 casts (s8 +0x3B4 twice, untyped group +0x348 at +0x60/+0x64/+0x66), early `StgTmr` pointer; file changed on swfix |
+| C' | st0b | `func_801045F8` | `scene_and_near_actors.c` | 772 | 5 | MATCH | 3 s32 casts on `StgSub380` at +0xA4/+0xAC/+0xB4 kept so the table load is not scheduled above them |
 | D | st09 | `Stg_obj_init_links` | `text.c` | 328 | 6 | MATCH | pointer words over the u16 pairs at +0x368/+0x36C/+0x370 |
 | D | st1d | `Stg_obj_init_links` | `text.c` | 328 | 5 | 5 reloc | same pointer words; file changed on swfix |
-| E | st09 | `func_801088B0` | `text_801059D4.c` | 476 | 5 | misses by 6 lines (nonreloc 2) | scheduling of the `sw zero` stores at +0x35C/+0x360 |
-| E | st03 | `func_8010E5C8` | `text_8010E198.c` | 256 | 0 | no pair site | single s16 store at 0x34C inside sub(8); the honest form misses by 18 lines |
-| E | st08 | `func_80107C70` | `text_801077AC.c` | 256 | 0 | no pair site | single s16 store at 0x34C inside sub(8); the honest form misses by 18 lines |
+| E | st09 | `func_801088B0` | `kind_actors.c` | 476 | 5 | misses by 6 lines (nonreloc 2) | scheduling of the `sw zero` stores at +0x35C/+0x360 |
+| E | st03 | `func_8010E5C8` | `leash_objects.c` | 256 | 0 | no pair site | single s16 store at 0x34C inside sub(8); the honest form misses by 18 lines |
+| E | st08 | `func_80107C70` | `walkers_and_painter.c` | 256 | 0 | no pair site | single s16 store at 0x34C inside sub(8); the honest form misses by 18 lines |
 
 ## Sites that look dishonest
 

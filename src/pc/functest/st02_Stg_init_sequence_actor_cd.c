@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes, no game data.
- * st02 Stg_init_sequence_actor_cd (132 B): func_8002F9C4(rec, 0) first (the asm's a2 = 0 is ignored by
+ * st02 Stg_init_sequence_actor_cd (132 B): Table_lookup_entry_stage(rec, 0) first (the asm's a2 = 0 is ignored by
  * the callee; the PC build calls it through the stage_entry_register hook), then word
  * 0x42100200 at +0x15C, bytes 0xFF at +0x147 and +0x143, word 0x02000200 at +0x158, the
  * trigger cursors St02_sequence_c_trigger_cursor = 0x80107868 and St02_sequence_d_trigger_cursor = 0x801078D0 and f08 reloaded

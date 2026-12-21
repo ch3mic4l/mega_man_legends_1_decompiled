@@ -18,7 +18,8 @@ for (M accounted)`; exit 0 when N is 0, 1 otherwise, 2 usage.
 --rev SHA pins revision checks and committed evidence (including T1/T2/U1/F1) to an explicit commit; by default use an ancestor tip named by the report, otherwise HEAD.
 
 REPORT is the task's report (`.team/<task>-report.md`); the tree is the worktree it lies in unless --tree names one. One line per
-finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exit 0 clean, 1 findings, 2 usage.
+finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then one `reportlint: how to clear [RULE]: ...` line per
+code present (HOW_TO_CLEAR: U1, S1, T1, C1, O4, E1, H1, X1 first, m7-slpre1; then every other code, m7-slpre1fix1), then a summary; exit 0 clean, 1 findings, 2 usage.
 
   [S1] status line      The last line is exactly `STATUS: DONE` or `STATUS: BLOCKED`.
   [T1] tested revision  A line `Tested: <sha> (...)` whose sha is the tree's HEAD. A sha that is an ancestor of HEAD gets the commits made
@@ -56,6 +57,13 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         line beside a table, `rows (5, 7, 8) ... N functions, M B` against a `#` table, and a summary count against
                         the function inventory under a heading with those words), in the report and in every doc the review range
                         changed (m7-bytepair1 r1: rollups that no longer summed; m7-retry33a r1: 20 / 11 / 10 against tables of 19 / 12 / 9).
+
+  [Y1] range field      --pre-review only (m7-retrotool33; retro 2026-12-17 #2): a report that lists commits (a list item or
+                        table row that starts with a commit sha, or any sha line under a heading with the word `commit`;
+                        letter-only and digit-only abbreviations count there: listed_commits) holds a
+                        `Review range: BASE..TIP` field. A `Range:` line or a range named only in prose does not count: the
+                        reviewer's range lints and the dispatcher's range-lint batch read the field (zerodiff1, dispatchresend1,
+                        fieldtool1, closerows3: reports with commits and no field). An invalid field is [M1]'s finding, not this one.
 
   [M1] rename evidence  When the review range's own commits (first parent, no merges) hold a `[sym]` commit, the report pastes
                         tools/namepreflight.py's result over that range: its `## namepreflight BASE..TIP` heading (naming the
@@ -118,7 +126,11 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         in the task's own docs/claims.md row as it stood at that commit's parent, in a live state (`tools/claimslint.py
                         --range BASE..TIP --task ID`: exact path, `dir/` prefix, glob or `a` to `b` span; docs/claims.md itself always
                         allowed; master merges skipped). An edit after the release commit, a path never claimed and a path claimed only
-                        later are findings. A commit whose subject names another task id and not the own one is left out (C20a; info).
+                        later are findings. A commit whose subject names another task id and not the own one is left out (C20a; info);
+                        a bare name after the tag (`[docs] x: ...`) is task m7-x when docs/claims.md at its parent has a row of m7-x.
+                        Interleaved tasks (m7-retrotool29): another task's commit (or a docs/claims.md-only commit changing only its
+                        rows) that touches only paths its LIVE row claims is `other task (<name>)` (info); one naming a second m7-
+                        task, or touching a path the own LIVE row claims, is a finding (`ambiguous attribution: ...`, fail closed).
                         A brief that says "no claim rows" (an instruction: `NO master merge, no claim rows`, `No claim row (...)`; not
                         quoted) waives the own edits of commits with no row of the task at their parent (info; m7-postsweep1).
   [X2] carried failures (m7-retrotool16 r1; fixed fields since m7-retrotool19, retro 2026-12-03 #2) A pytest or mergetests run
@@ -128,6 +140,12 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         `pytest tests/test_a.py at BASE: 1 failed, 20 passed` (`at tip` or the sha likewise, before the colon or
                         after the counts). A sha must be the review range's BASE or tip. Any other line stating a test failure or a
                         BASE count, and a run at any other revision, is an `unparsed: <line>` note.
+  [X4] subrec evidence  When brief Checks name subreclint.py, quote its exact summary, diagnostics, range and tip MJS ID in Checks;
+                        retain the job record and dispose every finding by file:line (see HOW_TO_CLEAR).
+  [X3] protected lines  (m7-retrotool23 r1, retro 2026-12-06 #3) With --brief whose `Checks:`/`Also:` lines name `tools/protectlint.py`:
+                        every protected `src/**` line the review range's own commits change is a finding (codegen-warned lines
+                        and frozen symbols, `config/protectlint.txt`); the brief's `Protect-allow: NAME[, NAME...]` lines unfreeze
+                        those patterns. Changes a merge commit carries are info. An error is a note, not a pass.
   [A1] exact file set   With --brief: an `Exact files:` / `Files (exact):` / `Acceptance files:` / `Touch only these files:` line
                         lists what the range's own commits may change (paths, `dir/`, globs; docs/claims.md always); others are a
                         finding. An exact line it cannot parse, and a plain `Files:` list the range goes past, are unchecked notes.
@@ -164,6 +182,29 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
   [P1-P5] retry pool    Reconcile IDs and exclusions, require measured evidence or an explicit pending reason and check subtotals
                         against expected function symbol sizes for briefs with `Retry evidence: required` (tools/retrypool.py).
   [B1-B2] brief only    Check the pool's syntax, known exclusion codes and evidence requirement.
+  [H7-H10] tip gates   (m7-retrotool22 r1) [H7] a range changing config/ or tests/ needs a finished `make mergetests-range` run
+                        of the tip (retro 2026-12-06 #1, [C7]; failures: [X2]; a pytest of single files never stands in); [H8] a range changing a
+                        make-check input (reportaudit.covered) needs a passing `make check` of the tip (its SHA or tree; no earlier SHA,
+                        not even before the claim release: STRICT, 2026-12-07; 12-06 #2);
+                        [H9] a `Gap:` / `no per-commit job` note on a make-check row, or a cited check piped without pipefail
+                        set before it (12-05 #2 b/c); [H10] a check row run "in the pane", "locally" or "direct" with no `MJS GAP` line
+                        naming it (12-05 #3; not the pane exceptions reportlint, claimslint --add/--release: SESSLOG-Q1).
+                        Document-only ranges (RETRO-Q1) need neither H7 nor H8. [H8] and [H9] accept no ack.
+  [H11-H12] red or     (m7-retrotool32 r1, retro 2026-12-15 #3) With --brief, not for a BLOCKED report: [H11] a required check
+          carried work  (checksummary.brief_required, without reportlint) whose cited MJS job (a report line naming the check and
+                        a job ID) ended FAIL, INCONCLUSIVE or timed out, or is still queued/running, or whose retained run of the
+                        tip failed, failed closed or has no finished result, while no run of it passed at the tip, is an error,
+                        never a carried row; no ack accepted. [H12] a line marking a `## Do` step (`Do N`, `Step N`, `item N`) or
+                        a required check carried / NOT THIS TASK / out of scope / deferred is a finding. Waivers kept, each a
+                        ruling: a ruling cited on the line (an id like TC6-Q1 or SR7-Q1, `orchestrator|user YYYY-MM-DD`),
+                        RETRO-Q1 (no make check for a documents-only range, no mergetests-range without config/ or tests/;
+                        [C7]) and a brief's explicit farm waiver ([F1]). Words in backticks are quotations, not marks.
+  [H13] tip gate FAIL   (m7-retrotool34 r1, retro 2026-12-18 #2) --pre-review only, not for a BLOCKED report: every FAIL step
+                        (`gate: CHECK: FAIL`) in the log of the tip gate the report cites for the tip (MJS IDs on a line saying
+                        `tip gate` / `final gate` / `--kind tip|final`; `mjs logs ID`; a job at another revision is skipped, a step
+                        a later cited tip job passed counts as passed) is a finding unless a line naming the step cites a ruling
+                        ([H12] form); no ack. GAP findings: an unreadable or unparsed log (no revision, no step or total line), a
+                        report with a `Review range:` field that cites no tip gate, cited tip gates none of which ran at the tip.
   [Q1-Q4] review packet Check the packet files, task names and Tested commit before running report lint at that revision.
 
 Tests: tests/test_reportlint.py. The coder runs it last, before the STATUS line stays; reviewers take its output as findings.
@@ -175,6 +216,7 @@ import argparse
 import contextlib
 import copy
 import io
+import itertools
 import json
 import os
 import re
@@ -192,9 +234,11 @@ import pathroot  # noqa: E402
 from lint_accepted import SKIPPED_NOTE_RE  # noqa: E402
 import evidence  # noqa: E402
 import namepreflight  # noqa: E402
+import protectlint  # noqa: E402
 import recipelint  # noqa: E402
 import retrypool  # noqa: E402
 import reportaudit  # noqa: E402
+from rangebase import comparison_base  # noqa: E402
 import reporttime  # noqa: E402
 import tablesum  # noqa: E402
 from routelint import report_range  # noqa: E402
@@ -213,8 +257,10 @@ TIME_RE = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b")
 RANGE_IN_RE = re.compile(r"[0-9A-Za-z_./^~-]+\.\.[0-9A-Za-z_./^~-]+")
 BOX_RE = re.compile(r"\*\*Time box:\*\*\s*(\d+(?:\.\d+)?)\s*h", re.I)
 TASK_RE = re.compile(r"\bm7-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\b")
-TASK_ATTEMPT_RE = re.compile(r"\b(m7-[A-Za-z0-9-]+?)(?:\s+|-)(r\d+)\b")
-SUBJECT_TASK_RE = re.compile(r"\s*(?:\[[^\]]*\]\s*)*(m7-[A-Za-z0-9-]+?)(?:[ -](r\d+))?:")      # `[main] m7-x r2: ...`
+# The commit-attribution patterns live in claimslint (m7-gateclaims1: the tip gate's `claimslint --range` shares [X1]'s attribution)
+TASK_ATTEMPT_RE = claimslint.TASK_ATTEMPT_RE
+SUBJECT_TASK_RE = claimslint.SUBJECT_TASK_RE
+BARE_SUBJECT_TASK_RE = claimslint.BARE_SUBJECT_TASK_RE
 ATTEMPT_SUFFIX_RE = re.compile(r"-r\d+(?:fix\d*)?$")
 NP_HEAD_RE = re.compile(r"^\W*## namepreflight (\S+)\.\.(\S+)")
 NP_TABLE_HEAD = ("file", "rename", "claim row", "lane/task", "disposition")
@@ -407,7 +453,7 @@ def np_compare(block, tree, rbase, rtip, meta, report_text=""):
     if pasted_end != real_end:
         problems.append(f"the pasted result line is {('`' + pasted_end[:160] + '`') if pasted_end else 'missing'}, but namepreflight "
                         f"over the review range (master {master}) prints `{real_end}`: paste the real run's line, byte for byte")
-    changed = set((git(tree, "diff", "--name-only", "--no-renames", rbase, rtip) or "").splitlines())
+    changed = set((git(tree, "diff", "--name-only", "--no-renames", comparison_base(tree, rbase, rtip), rtip) or "").splitlines())
     real_entries = set(rp_["entries"])
     covered, ownerless = set(), set()
     for e in p["entries"]:
@@ -490,6 +536,85 @@ def range_declaration(lines):
                      "evidence are unchecked, which is no pass; name the real range")]
         return []
     return []
+
+
+COMMIT_HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s.*\bcommits?\b", re.I)
+HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s")
+ROW_START = r"^\s*(?:[-*+]\s+|\d+[.)]\s+|\|\s*)?"
+COMMIT_ROW_RE = re.compile(ROW_START.rstrip("?") + r"[*_]*(`?)([0-9a-f]{7,40})`?[*_]*(?=[\s|:,.)]|$)")   # a list item or table row
+COMMIT_LINE_RE = re.compile(ROW_START + r"[*_]*(`?)([0-9a-f]{7,40})`?[*_]*(?=[\s|:,.)]|$)")              # the same, or a bare line
+RANGE_LABEL_RE = re.compile(r"^\W*range\s*[*_]*\s*:", re.I)
+
+
+def mixed_sha(sha):
+    """An unmarked token is taken for a sha only when it looks like one: a digit and a letter among its hex digits, or the
+    full 40. Used ONLY where nothing else says the token is a commit (listed_commits, context 3)."""
+    return len(sha) == 40 or bool(re.search(r"\d", sha) and re.search(r"[a-f]", sha))
+
+
+def listed_commits(lines):
+    """[(line, sha)] of the commits a report lists ([Y1]). In a commit context the sha's own digits decide nothing
+    (m7-retrotool33fix1: git abbreviates to letters only, `dddeacbbfb`, or digits only, `7172167518`). Outside code fences:
+    1. under a heading with the word `commit`, until the next heading: a list item, table row, bare or fenced line (a pasted
+       `git log --oneline`) that starts with 7 to 40 hex digits, any of them (backticks and bold allowed);
+    2. anywhere else: a list item or table row that starts with a BACKTICKED run of 7 to 40 hex digits, any of them;
+    3. anywhere else, with no backticks: a list item or table row that starts with one counts only when the run looks like a
+       sha (mixed_sha): nothing in the structure tells `- 1234567 a size`, `| 20261217 | rows |` or `- defaced` from a commit.
+    A `Range:` line lists no commit, whatever its value: a report with only that line keeps its advisory warning and exit 0
+    (m7-p3sweep5, test_range_label_warning_is_advisory); with a commit list beside it, the list decides."""
+    out, fenced, section = [], False, False
+    for i, x in enumerate(lines, 1):
+        if x.lstrip().startswith(("```", "~~~")):
+            fenced = not fenced
+            continue
+        if not fenced and HEADING_RE.match(x):
+            section = bool(COMMIT_HEADING_RE.match(x))
+            continue
+        if section:
+            m = COMMIT_LINE_RE.match(x)
+            if m:
+                out.append((i, m.group(2)))
+                continue
+        if fenced:
+            continue
+        m = None if section else COMMIT_ROW_RE.match(x)
+        if m and (m.group(1) or mixed_sha(m.group(2))):
+            out.append((i, m.group(2)))
+    return out
+
+
+EMPTY_RANGE_MARK = "(empty: report only)"
+EMPTY_RANGE_MARK_RE = re.compile(r"\(\s*empty\s*:\s*report only\s*\)", re.I)   # the field's marker for a range of no commit
+
+
+def missing_range_field(lines):
+    """[Y1] (--pre-review; m7-retrotool33): the report holds no `Review range:` field. An invalid field is range_declaration's [M1],
+    never a second finding here. m7-retrotool35 (retro 2026-12-19 #2): a report that lists no commit is no longer exempt (hand-written
+    research and report-only reports dropped the field): it names its empty range `Review range: `BASE..BASE` (empty: report only)`,
+    which tools/reportfill.py prints filled for a range of no commit."""
+    if range_field(lines)[0] != "absent":
+        return []
+    commits = listed_commits(lines)
+    label = next((i for i, x in enumerate(lines, 1) if RANGE_LABEL_RE.match(x)), None)
+    has = (f"only a `Range:` line (line {label}), which no range lint reads" if label
+           else "no `Review range:` line (a range named in prose is not the field)")
+    if not commits:
+        line = label or next((i for i, x in enumerate(lines, 1) if x.strip()), 1)
+        return [("Y1", line, f"the report lists no commit and has {has}: a report-only or research report names its empty range in a "
+                 f"line of its own `Review range: `BASE..BASE` {EMPTY_RANGE_MARK}` (tools/reportfill.py BASE prints it filled), "
+                 "a report with commits `Review range: BASE..TIP`")]
+    line, sha = commits[0]
+    return [("Y1", line, f"the report lists {len(commits)} commit line(s) (the first: `{sha}`) and has {has}: add a line of its "
+             "own `Review range: BASE..TIP` (two revisions) so the range lints can run")]
+
+
+def empty_range_marked(lines):
+    """True when the first `Review range:` field carries the report-only marker `(empty: report only)` (m7-retrotool35)."""
+    for x in lines:
+        f = REVIEW_RANGE_FIELD_RE.match(x)
+        if f:
+            return bool(EMPTY_RANGE_MARK_RE.search(f.group(1)))
+    return False
 
 
 def range_field(lines):
@@ -597,6 +722,10 @@ def changed_names(tree, base, tip, at):
     non-ASCII bytes is one unquoted path; m7-retrolint4fix2 review, finding 3), or ([], reason). A path AT does not hold was
     deleted: it is left out by the revision tree, never by a failed read."""
     out = []
+    try:
+        base = comparison_base(tree, base, tip)
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as e:
+        return [], str(e)
     for args in (["diff", "-z", "--name-only", base, tip], ["ls-tree", "-r", "-z", "--name-only", "--full-tree", at]):
         try:
             r = subprocess.run(["git", *args], cwd=tree, capture_output=True)
@@ -1404,6 +1533,675 @@ class Runs:
     def of(self, kind):
         return [o for o in self.outs if checksummary.covers(kind, o["kind"])]
 
+
+
+# --- [H7]-[H10] tip gates and run notes (m7-retrotool22 r1: retro 2026-12-06 #1 #2, retro 2026-12-05 #2b/c #3) -------------
+# [H8] and [H9] accept no `reportlint ack` (retro 2026-12-05 #2: a missing per-commit or tip `make check` is a hard failure).
+NO_ACK_RULES = frozenset({"H8", "H9", "H11", "H13"})
+MERGETESTS_INPUTS = ("config/", "tests/")          # docs/lane-rules.md [C7]
+
+
+def _at_tip(runs, rev, tip):
+    """True when a run at REV is a run of TIP: the same commit or a commit with its tree. No ancestor stands in, not even one
+    whose difference to TIP is the claim release (orchestrator ruling 2026-12-07 03:3x, STRICT: CLAUDE.md rule 3 / RETRO-Q1
+    exempt the documents-only commit, never the tip; m7-retrotool22fix1)."""
+    return same_rev(runs.tree, rev, tip) or bool(runs.tree_of(rev) and runs.tree_of(rev) == runs.tree_of(tip))
+
+
+def _finished(o):
+    """A run that ended with an exit status: a failing run counts (its failures are [X2]'s), a failed-closed one does not,
+    except a job MJS marked `failed` because it exited non-zero (that is its result, not a lost one)."""
+    if o.get("exit") is None:
+        return False
+    why = o.get("failed_closed")
+    return not why or (o["exit"] != 0 and bool(re.match(r"MJS job \S+ is failed \(recorded exit", str(why))))
+
+
+def _clean_tip_runs(runs, kind, tip, passed=True):
+    """The task's retained runs of KIND at TIP (its revision or a commit with its tree), clean, that passed; with PASSED false,
+    every such run that finished with an exit status and did not fail closed (its failures are [X2]'s to weigh)."""
+    def ok(o):
+        if passed:
+            return u_passed(o) is True
+        return _finished(o)
+    return [o for o in runs.of(kind) if ok(o) and o.get("dirty") in (None, "0") and o.get("rev") and _at_tip(runs, o["rev"], tip)]
+
+
+H7_COUNTS_RE = re.compile(r"\b\d+ (?:passed|failed|test files? passed)\b|\bPASS(?:ED)?\b", re.I)
+# a clause that says the run did not happen: `not run`, `skipped` (not pytest's `3 skipped`), `missing`, `pending`, an MJS GAP
+H7_NOT_RUN_RE = re.compile(r"\bnot (?:yet )?(?:run|retained|finished|started|submitted|done)\b|\bdid(?:n't| not) run\b|\bno run\b"
+                           r"|(?<!\d )\bskipped\b|\bmissing\b|\bpending\b|\bto be run\b|\bwill run\b|\bMJS GAP\b"
+                           r"|\bTODO\b", re.I)
+H7_CLAUSE_RE = re.compile(r";\s+|\s\|\s|(?<=[\w)\]`'\"])\.\s+(?=[A-Z`(\[])")
+H7_RANGE_RE = re.compile(r"[0-9a-f]{7,40}\.\.[0-9a-f]{7,40}|\bBASE=`?[0-9a-f]{7,40}")      # inputs, not the run's revision
+
+
+def _mergetests_line_revs(tree, lines):
+    """The revisions report lines bind to an executed mergetests run ([H7]; a failing run counts as run, its failures are
+    [X2]'s). A line is cut into clauses (`;`, ` | `, a sentence end); a clause counts when it names one SHA, mentions
+    mergetests, and its result (counts or PASS) follows that mention before any other check's mention; a clause that says
+    the run did not happen (`not run`, `skipped`, `missing`, an MJS GAP, ...) or negates the mention counts for nothing. So a
+    pytest count on the same line never stands in (m7-retrotool22 r1 review P2 #2)."""
+    found = set()
+    for x in lines:
+        if not re.search(r"\bmergetests\b", x):
+            continue
+        for clause in H7_CLAUSE_RE.split(x):
+            ms = u_mentions(clause)
+            for j, (a, b, k) in enumerate(ms):
+                if k != "make mergetests-range" or U_NEG_RE.search(clause[max(0, a - 40):a]):
+                    continue
+                end = ms[j + 1][0] if j + 1 < len(ms) else len(clause)
+                result = clause[b:end]
+                if H7_NOT_RUN_RE.search(clause[:a] + " " + result) or not H7_COUNTS_RE.search(result):
+                    continue
+                shas = list(dict.fromkeys(reportaudit.SHA.findall(H7_RANGE_RE.sub(" ", clause))))
+                if len(shas) == 1:
+                    rev = checksummary.resolve(tree, shas[0])
+                    if rev:
+                        found.add(rev)
+                break
+    return found
+
+
+def _seen(runs, kind, revs):
+    shown = [f"`{u_name(runs.tree, o)}` at {(o['rev'] or 'no revision')[:10]}" for o in runs.of(kind)[:3]]
+    shown += [f"a report line at {r[:10]}" for r in sorted(revs)[:3]]
+    return ", ".join(shown) if shown else "none"
+
+
+def tip_gates(tree, base, tip, lines, runs, line):
+    """[H7] (retro 2026-12-06 #1, docs/lane-rules.md [C7]): a range that changes a path under `config/` or `tests/` needs a
+    `make mergetests-range` run of the tip (finished, not failed closed: whether its failures are carried from BASE is [X2]'s
+    check); a pytest run of single test files never stands in. [H8] (retro 2026-12-06
+    #2): a range that changes a `make check` input (`reportaudit.covered`) needs a passing `make check` at the tip; a run of an
+    earlier commit is no evidence for the tip. Both read the task's retained runs (tools/checksummary.py records and the `.team/`
+    outputs the report names) and, as [H1] does, a report line binding one SHA to a result. A range of documents only
+    (RETRO-Q1, user 2026-12-04: no path `covered()` accepts) changes neither set. LINES are the report lines with fences and
+    quoted diagnostics blanked."""
+    at = tip                     # the report's tip (its review range's); a HEAD moved past it is [T1]/[T2]'s finding
+    paths = reportaudit.git(tree, "diff", "--name-only", comparison_base(tree, base, tip), tip).splitlines()
+    out = []
+    for rule, kind, passed, wanted, what, fix in (
+            ("H7", "make mergetests-range", False, [p for p in paths if p.startswith(MERGETESTS_INPUTS)],
+             "path(s) under config/ or tests/",
+             "a pytest run of single test files never stands in (docs/lane-rules.md [C7]): run `make mergetests-range "
+             "BASE=<BASE>` in MJS at the tip and retain it (`tools/checksummary.py record`)"),
+            ("H8", "make check", True, [p for p in paths if reportaudit.covered(p)], "make-check input(s)",
+             "a run of an earlier commit is no evidence for the tip: run `make check` in MJS at the tip and retain it "
+             "(`tools/checksummary.py record`); no ack accepted")):
+        if not wanted or _clean_tip_runs(runs, kind, at, passed):
+            continue
+        revs = reportaudit.evidence_revisions(tree, lines, kind) if passed else _mergetests_line_revs(tree, lines)
+        if any(_at_tip(runs, r, at) for r in revs):
+            continue
+        out.append((rule, line, f"the range changes {len(wanted)} {what} (`{wanted[0]}`{', ...' if len(wanted) > 1 else ''}), "
+                    f"but no {'passing' if passed else 'finished'} `{kind}` run is of the tip {at[:10]} (seen: "
+                    f"{_seen(runs, kind, revs)}); {fix}"))
+    return out
+
+
+H9_GAP_RE = re.compile(r"(?<!MJS )\bGap:|\bno per[- ]commit (?:`?make[- ]check`? )?(?:MJS )?(?:job|run|check)s?\b", re.I)
+# Match the check, not a later pipeline after a command separator. Include
+# project scripts even when a new lint has no checksummary alias yet.
+H9_PIPE_RE = re.compile(
+    r"\b(?P<check>make[ \t]+[\w.-]+|git diff --check|pytest|ninja|(?:tools/|tests/)[\w./-]+\.py"
+    r"|[\w-]+(?:lint|check)(?:\.py)?|(?:branchclash|fakematch|namepreflight|mergepreflight|commitgate|statecmp|reportaudit)"
+    r"(?:\.py)?|hygiene|mergetests(?:-range)?|pc-(?:san-)?test(?:-quick)?|(?:pc-)?functests?)\b"
+    r"|(?<!\\)(?:&&|\|\||[;\n|])")
+# a shell option that sets pipefail: `set -o pipefail`, `set -euo pipefail`, `bash -o pipefail`, `bash -eo pipefail -c`;
+# `set +o pipefail` (or `+euo`) clears it again
+H9_OPT_RE = re.compile(r"(?<![\w-])(?:set|bash|sh|zsh)\s+(?:-[A-Za-z]+\s+)*([-+])[A-Za-z]*o\s+pipefail\b")
+# a PIPESTATUS read that passes the check's status on: `exit ${PIPESTATUS[0]}`, `(( PIPESTATUS[0] == 0 ))`,
+# `[ "${PIPESTATUS[0]}" -eq 0 ]`, `test ${PIPESTATUS[0]} = 0`; only forms that fail when the check failed (no `!=`, `-ne`
+# or leading `!`: they succeed exactly then; m7-retrotool22fix1 r1 review P2 #1), and the read must be the whole next command
+H9_PIPESTATUS_RE = (r"^\s*(?:(?:\bexit|\breturn)\s+\"?\$\{{PIPESTATUS\[{n}\]\}}\"?"
+                    r"|\(\(\s*\$?\{{?PIPESTATUS\[{n}\]\}}?\s*==\s*0\s*\)\)"
+                    r"|(?:\[\[?|\btest)\s+\"?\$\{{PIPESTATUS\[{n}\]\}}\"?\s+(?:-eq|==?)\s+\"?0\"?(?:\s*\]\]?)?)\s*$")
+
+
+def _quote_scopes(text):
+    """For each position of TEXT, the stack of open quotes it sits in, as a tuple of their start positions: a quote of the
+    other kind inside a quoted region opens a nested one (a shell started inside, e.g. `ssh h 'bash -c "..."'`), a backslash
+    escapes the next character outside single quotes, a `#` comment outside quotes opens none. A position in one quoted region is in another shell than one outside
+    it when that region is a `bash -c` script."""
+    stack, kinds, out, i = [], [], [], 0
+    while i < len(text):
+        c = text[i]
+        out.append(tuple(stack))
+        if c == "\\" and (not kinds or kinds[-1] != "'") and i + 1 < len(text):
+            out.append(tuple(stack))
+            i += 2
+            continue
+        if c == "#" and not kinds and (i == 0 or text[i - 1] in " \t\n;"):   # a comment: `# don't` opens no quote
+            end = text.find("\n", i)
+            end = len(text) if end < 0 else end
+            out.extend(tuple(stack) for _ in range(end - i - 1))
+            i = end
+            continue
+        if c in "'\"":
+            if kinds and kinds[-1] == c:
+                stack.pop(), kinds.pop()
+            else:
+                stack.append(i), kinds.append(c)
+        i += 1
+    out.append(tuple(stack))
+    return out
+
+
+def _pipefail_on(text, pos, scopes=None):
+    """Whether TEXT has pipefail set at POS: the last enabling (`-o`) or disabling (`+o`) option before POS that reaches POS's
+    shell decides (m7-retrotool22fix1 r1 review P3 #2). A `set` option reaches only positions of its own shell (the same quote
+    stack: a parent's option does not reach a `bash -c` script, nor a child script's option the parent); a `bash -o
+    pipefail` option reaches only the script that shell runs, a quoted region opened in the same command right after it."""
+    scopes = scopes or _quote_scopes(text)
+    at = scopes[pos]
+    state = False
+    for m in H9_OPT_RE.finditer(text, 0, pos):
+        own = scopes[m.start()]
+        if m.group(0).startswith("set"):
+            hit = own == at
+        else:
+            hit = (len(at) == len(own) + 1 and at[:-1] == own and at[-1] >= m.end()
+                   and not re.search(r"[;\n&|]", text[m.end():at[-1]]))
+        if hit:
+            state = m.group(1) == "-"
+    return state
+
+
+def _unsafe_pipes(text):
+    """The start and name of each check pipeline in TEXT (one shell span, or a fenced block read as one script) whose status is
+    not the check's: pipefail is not set before it (an option after it, or one cleared again with `set +o pipefail`, does
+    not count), and the next command does not pass `${PIPESTATUS[i]}` (i: the check's place in the pipeline) on
+    (m7-retrotool22 r1 review P2 #3)."""
+    out = []
+    scopes = _quote_scopes(text)
+    checks = {}
+    for token in H9_PIPE_RE.finditer(text):
+        scope = scopes[token.start()]
+        if token["check"]:
+            checks.setdefault(scope, token)
+            continue
+        # A quoted argument's pipe cannot consume its parent's check. A child
+        # command can itself be piped in the parent (bash -c 'make check' | tail).
+        candidates = [checks.pop(s) for s in list(checks) if s[:len(scope)] == scope]
+        if token[0] != "|" or not candidates or _pipefail_on(text, token.start(), scopes):
+            continue
+        m = candidates[0]
+        cmd_start = max(text.rfind(c, 0, m.start()) for c in (";", "\n", "&&", "||", "'", '"', "(", "{"))
+        index = len(re.findall(r"(?<!\|)\|(?!\|)", text[cmd_start + 1:m.start()]))
+        tail = text[token.end():]
+        stop = re.search(r";|\n|&&|\|\||'|\"(?!\$)", tail)
+        following = tail[stop.end():] if stop else ""
+        parts = re.split(r"(;|\n|&&|\|\|)", following, maxsplit=1)
+        nxt = parts[0]
+        rescued = len(parts) > 1 and parts[1] == "||"    # `(( ... == 0 )) || true` succeeds whatever the check did
+        if stop and not rescued and re.search(H9_PIPESTATUS_RE.format(n=index), nxt.rstrip("'\"")):
+            continue
+        out.append((m.start(), m["check"]))
+    return out
+
+
+def make_check_notes(lines, fences, in_fence):
+    """[H9] (retro 2026-12-05 #2 (b) (c), no ack accepted): a make-check row that admits a gap (`Gap:`, `no per-commit job`),
+    and a cited check command piped (`make check | tail`) without pipefail set before the pipeline (or a next command
+    passing `${PIPESTATUS[i]}` on): the pipe's status is the last command's, so the result is no evidence. LINES are raw; a
+    fenced block is read as one script (an option before the pipe covers it; a later `set +o pipefail` clears it)."""
+    out = []
+    for i, raw in enumerate(lines, 1):
+        if in_fence(i):
+            continue
+        x = diagnostic_cut(raw)
+        m = H9_GAP_RE.search(x) if re.search(r"\bmake check\b", x) else None
+        if m:
+            out.append(("H9", i, f"a `make check` row admits a gap (`{m.group(0)}`): a missing per-commit or tip `make check` "
+                        "is a hard failure (retro 2026-12-05 #2, no ack accepted): run the missing check in MJS at that "
+                        "commit's SHA and cite it, or stop with STATUS: BLOCKED"))
+        for span in re.findall(r"`([^`\n]+)`", x):
+            unsafe = _unsafe_pipes(span)
+            if unsafe:
+                out.append(("H9", i, f"the cited command `{span[:80]}` pipes `{unsafe[0][1]}` without `pipefail` set before the "
+                            "pipeline: its status is the last command's, so a red check reads as exit 0 (retro 2026-12-05 "
+                            "#2 (c), no ack accepted): run it with `set -o pipefail` first (or unpiped) and cite that run"))
+                break
+    for start, body in fences:
+        for pos, check in _unsafe_pipes(body):
+            k = start + 1 + body.count("\n", 0, pos)
+            x = body.split("\n")[k - start - 1]
+            out.append(("H9", k, f"the fenced command `{x.strip()[:80]}` pipes `{check}` without `pipefail` set before "
+                        "it: its status is the last command's (retro 2026-12-05 #2 (c), no ack accepted): run it with "
+                        "`set -o pipefail` first (or unpiped) and cite that run"))
+    return out
+
+
+H10_RE = re.compile(r"\bin (?:the|my|this|your|its) (?:own )?pane\b|\blocally\b|\blocal (?:run|process)\b"
+                    r"|\bdirect(?:ly)?\b(?!\s+(?:casts?|calls?|access|reads?|writes?|pointers?|fields?|members?|loads?|stores?"
+                    r"|index|jumps?|branch(?:es)?|children|parent|use)\b)", re.I)
+H10_NEG_RE = re.compile(r"\b(?:not|never|no|nor|none|nothing|without|instead of|rather than|than)\s+(?:\w+\s+){0,2}$", re.I)
+# what is shown in the pane is no run there: `the reply in the pane`, `output in the pane`
+H10_SHOWN_RE = re.compile(r"\b(?:reply|replies|output|message|answer|note|line|result|text|prompt|printed|shown|pasted)\s+$", re.I)
+# an MJS client call (a submit, a wait, `commitgate.py --collect-only`, `checksummary.py record`) belongs in the pane
+H10_CLIENT_RE = re.compile(r"\bMJS client\b|--collect-only\b", re.I)
+H10_TOOLS_RE = re.compile(r"(?<![\w/.-])(?:tools/)?(reportlint|namepreflight|branchclash|commitgate|mergepreflight)(?:\.py)?"
+                          r"(?![\w-])")
+H10_GAP_RE = re.compile(r"\bMJS GAP\b", re.I)
+# SESSLOG-Q1 (user 2026-12-07 22:0x) + CLAIMEDIT-Q1 (12-08 00:0x): the named two-entry exception list to "every job through
+# MJS" (docs/lane-rules.md "Pane exceptions"): the report lint, and the claim-row edit `claimslint --add` / `--release`. Every
+# other claimslint mode (the plain check, `--range`, `--stale`, `--archive`, ...) and every other check stays an MJS job.
+H10_PANE_OK = {"reportlint"}
+H10_CLAIM_EDIT_RE = re.compile(r"(?<![\w-])--(?:add|release)\b")
+H10_CLAIM_OTHER_RE = re.compile(r"(?<![\w-])--(?:range|stale|archive|staged(?:-coverage)?|ours|servbot)\b")
+
+
+def _pane_exception(kind, row):
+    """[H10] SESSLOG-Q1 / CLAIMEDIT-Q1: True when a pane run of check KIND on ROW is one of the two named exceptions."""
+    k = kind.lower()
+    if k in H10_PANE_OK:
+        return True
+    return k == "claimslint" and bool(H10_CLAIM_EDIT_RE.search(row)) and not H10_CLAIM_OTHER_RE.search(row)
+# the suites a check row may name bare (m7-retrotool22 r1 review P2 #4): `pytest: 3 passed`, `make pc-test`, `pc-san-test`,
+# `pc-test-quick`, a functest batch, `release-check`, the lints u_mentions has no bare name for
+H10_SUITES_RE = re.compile(r"(?<![\w/.-])(?:make\s+)?(pytest|pc-(?:san-)?test(?:-quick)?|pc-functests?|functests?|release-check"
+                           r"|routelint|statecmp|reportaudit|recipelint)(?:\.py)?(?![\w-])", re.I)
+
+
+def _check_words(kind):
+    """The words an `MJS GAP:` line may name check KIND by: its name, and its last word (`mergetests-range`, `test_x`)."""
+    words = {kind.lower()}
+    last = kind.split()[-1].lower()
+    if not last.startswith("-"):
+        words.add(last)
+    return words
+
+
+def pane_runs(lines, in_fence):
+    """[H10] (retro 2026-12-05 #3): a check row that says the check ran "in the pane", "locally" or "direct(ly)" (not negated)
+    while no `MJS GAP` line of the report names that check: every check runs as an MJS job (user 2026-12-02 16:5x); one MJS
+    cannot run is reported on an `MJS GAP:` line, never run in the pane. The two named pane exceptions (SESSLOG-Q1, CLAIMEDIT-Q1:
+    the report lint and `claimslint --add` / `--release`) are no finding."""
+    rows = [diagnostic_cut(x) if not in_fence(i) else "" for i, x in enumerate(lines, 1)]
+    gaps = " \n".join(x.lower() for x in rows if H10_GAP_RE.search(x))
+    out = []
+    for i, x in enumerate(rows, 1):
+        if not x or H10_GAP_RE.search(x) or H10_CLIENT_RE.search(x):
+            continue
+        hit = next((m for m in H10_RE.finditer(x) if not H10_NEG_RE.search(x[max(0, m.start() - 60):m.start()])
+                    and not H10_SHOWN_RE.search(x[max(0, m.start() - 30):m.start()])), None)
+        if not hit:
+            continue
+        named = [k for _a, _b, k in u_mentions(x)]
+        suites = [k.lower() for k in H10_SUITES_RE.findall(x)]
+        # `pytest tests/test_x.py` is u_mentions' `pytest test_x`: the bare word adds nothing then
+        suites = [k for k in suites if not (k == "pytest" and any(n.startswith("pytest ") for n in named))]
+        kinds = list(dict.fromkeys(named + H10_TOOLS_RE.findall(x) + suites))
+        # git itself (`git diff --check`) is no job (user 2026-12-02 16:5x): it runs in the pane
+        # the SESSLOG-Q1 / CLAIMEDIT-Q1 pane exceptions (report lint, claim-row edit) need no `MJS GAP` line
+        bare = [k for k in kinds if k and not k.startswith("git ") and not _pane_exception(k, x)
+                and not any(w in gaps for w in _check_words(k))]
+        if bare:
+            out.append(("H10", i, f"the row says {', '.join(f'`{k}`' for k in bare[:3])} ran `{hit.group(0)}`, and no `MJS GAP` "
+                        "line names it: every check but the two pane exceptions (reportlint; claimslint --add/--release) runs as an "
+                        "MJS job (user 2026-12-02 16:5x, SESSLOG-Q1); run it in MJS and cite the job, "
+                        "or add `MJS GAP: <check>: <what MJS would need>`"))
+    return out
+
+
+
+# --- [H11] [H12] red or unruled required work (m7-retrotool32 r1, retro 2026-12-15 #3) ----------------------------------------------
+# [H11] accepts no `reportlint ack`: a red, timed-out or unfinished required check stops the submit; only a cited ruling waives it.
+MJS_ID_RE = re.compile(r"(?<![\w-])\d{6}-\d{6}-[0-9a-f]{6}(?![\w-])")
+H11_RED_RE = re.compile(r"\bFAIL(?:ED|S|URES?)?\b|\bfail(?:ed|s|ing|ures?)?\b|\bred\b|\bINCONCLUSIVE\b|\btimed[- ]?out\b"
+                        r"|\btime[- ]?out\b|\b(?:still|is|was|stays?|left|state)\s+(?:queued|running|starting|pending|wedged|lost)\b"
+                        r"|\bnot (?:yet )?(?:finished|completed?|done)\b|\bunfinished\b|\bno (?:result|verdict) yet\b"
+                        r"|\bNO VERDICT\b|\bcancell?ed\b", re.I)
+# not a red result: `0 failed`, `no failures`, `fail-before` / `fails at BASE` (the fail-before half of a fail-before/pass-after pair)
+H11_NOT_RED_RE = re.compile(r"\b0 (?:failed|failures?)\b|\bfail(?:s|ed)?[- ](?:before|at base)\b|\bno (?:new )?failures?\b"
+                            r"|\bwithout (?:a )?(?:failure|timeout)\b", re.I)
+# a cited ruling: an id like `TC6-Q1`, `SR7-Q1 (b)`, `SESSLOG-Q2`, or `orchestrator 2026-12-07` / `user 2026-12-02` / `ruling ... 2026-12-07`
+RULING_RE = re.compile(r"(?<![\w-])[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-Q\d+[a-z]?(?![\w-])"
+                       r"|(?i:\b(?:orchestrator|user)(?:'s)?(?:\s+ruling)?[\s:,(]+20\d\d-\d\d-\d\d\b)"
+                       r"|(?i:\bruling\b[^.;|]{0,60}?\b20\d\d-\d\d-\d\d\b)")
+H12_MARK_RE = re.compile(r"\bNOT (?:IN )?THIS TASK\b|\bout of (?:this task'?s? )?scope\b|\bleft for (?:a |the )?(?:later|next|follow-?up)\b"
+                         r"|\bdeferred to\b|\bcarried\b(?!\s+(?:from|in|over from|forward from|into|failures?|findings?|repairs?|"
+                         r"items?|rows?)\b)(?!\s*\)\s*:)"
+                         # m7-retrotool32fix1 (review #2): `carried into the next task` defers the work, unlike inherited work `carried
+                         # in from BASE` / `carried into this task`: a later, next, follow-up, future, new or other task, brief or round
+                         r"|\bcarried\s+(?:in(?:\s*to)?|on(?:\s*to)?|forward\s+(?:in)?to|over\s+(?:in)?to)\s+(?:the\s+|a\s+|an\s+)?"
+                         r"(?:lane'?s\s+)?(?:next|later|follow-?up|future|new|another|other|subsequent|separate)\b",
+                         re.I)
+H12_STEP_RE = re.compile(r"\b(?:Do|Step|item)\s*#?\s*(\d+)\b", re.I)
+
+
+def _blank_ticks(x):
+    """X with each backticked span blanked: a quoted word (`carried`, `FAIL`) is a quotation, not the report's statement."""
+    return re.sub(r"`[^`\n]*`", lambda m: " " * len(m.group(0)), x)
+
+
+def _required_kinds(brief, paths):
+    """The brief's required checks (`checksummary.brief_required`) without reportlint (the last check, run after STATUS), and,
+    for a range of known PATHS, without the checks RETRO-Q1 (user 2026-12-04) does not ask of it: `make check` for a range
+    of documents only (no `reportaudit.covered` path), `make mergetests-range` for one that changes nothing under config/ or
+    tests/ (docs/lane-rules.md [C7]); and without the farm check an explicit brief waiver drops ([F1], `brief_waives_farm`)."""
+    out = []
+    for k, _cmd in checksummary.brief_required(brief):
+        if k == "reportlint":
+            continue
+        if paths is not None and k == "make check" and not any(reportaudit.covered(p) for p in paths):
+            continue
+        if paths is not None and k == "make mergetests-range" and not any(p.startswith(MERGETESTS_INPUTS) for p in paths):
+            continue
+        if k == "farm" and brief_waives_farm(brief):
+            continue
+        out.append(k)
+    return out
+
+
+H11_QUOTE_RE = re.compile(r"`(?:[^`\s]+|(?:\.venv/bin/python\s+|python3?\s+|nice\s+)?(?:make|git|tools/|tests/|pytest)\b[^`\n]*)`")
+# what makes a backticked one-word span the cited job's RESULT (m7-retrotool32fix1, review #1: ``MJS X ended `FAIL` (exit 2)``): a result
+# verb, a `:` / `=` / arrow, a dash after the check's words (em/en dash, ` - `, ` -- `), an MJS job id or a closing parenthesis right
+# before it, or an exit code / `after N s` / the cited MJS job (`(MJS 261214-160456-16a18d)`, `(job ...)`) right after it
+# (m7-retrotool32fix2, review m7-retrotool32fix1 #1: ``- make mergetests-range — `FAIL` (MJS X)``)
+H11_RESULT_BEFORE_RE = re.compile(r"(?:\b(?:ended|ends|ending|finished|result(?:ed|s)?|returned|returns|exit(?:ed)?|state|status|verdict|"
+                                  r"was|is|stays?|gave|came\s+back|with)|[:=]|->|\u2192|(?<=\S)\s*[\u2013\u2014]|(?<=\S)\s+-{1,2}|"
+                                  r"(?<![\w-])\d{6}-\d{6}-[0-9a-f]{6}|\))\s*\(?\s*$", re.I)
+H11_RESULT_AFTER_RE = re.compile(r"^\s*\(?\s*(?:exit|rc\b|after\s+\d|at\s+(?:the\s+)?tip\b|in\s+MJS\b|,\s*exit|"
+                                 r"(?:MJS|job)\b(?:\s+(?:job\s+)?(?:id\s+)?(?<![\w-])\d{6}-\d{6}-[0-9a-f]{6})?\s*[),;]?)", re.I)
+# ... unless it is a mention of the word: a list of quoted words (`FAIL` / `timeout`), `rows`, `word`, `says`, `like`, `such as`
+H11_MENTION_BEFORE_RE = re.compile(r"(?:\b(?:says?|said|word|words|term|terms|like|such\s+as|e\.g\.|prints?|marks?|treats?|counts?|"
+                                   r"flags?|calls?)|`\s*(?:/|,|and|or)|/)\s*\(?\s*$", re.I)
+H11_MENTION_AFTER_RE = re.compile(r"^\s*(?:/|,\s*`|and\s+`|or\s+`|rows?\b|words?\b|lines?\b|marks?\b|results?\s+words?\b|is\s+(?:a|the)\s+"
+                                  r"(?:red|result)\s+word)", re.I)
+
+
+def _quoted_result(x, m):
+    """True when the backticked one-word span M of X is a red or green result word (FAIL, timeout, PASS) stated as the cited job's
+    result, not a mention of it (a kept `PASS` lets `_rerun_passed` see ``rerun Y — `PASS` ``; m7-retrotool32fix2)."""
+    word = m.group(0)[1:-1]
+    if not (re.fullmatch(H11_RED_RE.pattern, word, re.I) or re.fullmatch(r"PASS(?:ED)?", word)):
+        return False
+    before, after = x[:m.start()], x[m.end():]
+    if H11_MENTION_BEFORE_RE.search(before) or H11_MENTION_AFTER_RE.match(after):
+        return False
+    return bool(H11_RESULT_BEFORE_RE.search(before) or H11_RESULT_AFTER_RE.match(after))
+
+
+def _blank_quotes(x):
+    """X with each backticked one-word span (`carried`, `FAIL`) and each backticked command blanked: those are quotations;
+    a backticked result of several words (`mergetests: INCONCLUSIVE timeout after 1200.0 s`) is the job's result and stays, and so
+    does a backticked red word stated as the result (``MJS X ended `FAIL` (exit 2)``, ``: `timeout` after 1200 s``; review
+    m7-retrotool32 #1): only its backticks are blanked."""
+    def sub(m):
+        if _quoted_result(x, m):
+            return " " + m.group(0)[1:-1] + " "
+        return " " * len(m.group(0))
+    return H11_QUOTE_RE.sub(sub, x)
+
+
+def _red_in(seg):
+    """The first red-result word of SEG (FAIL, INCONCLUSIVE, timed out, still queued, ...) that is not negated, not a
+    `0 failed`-style count and not a BASE run's (the fail-before half); else None."""
+    clean = H11_NOT_RED_RE.sub(lambda m: " " * len(m.group(0)), _blank_quotes(seg))
+    for m in H11_RED_RE.finditer(clean):
+        if U_NEG_RE.search(clean[max(0, m.start() - 40):m.start()]):
+            continue
+        if u_run_label(clean[max(0, m.start() - 60):m.end() + 25]) == "base":
+            continue
+        return m
+    return None
+
+
+def _rerun_passed(rest, later):
+    """True when the words after a red result, REST, or a later segment of the same line before the next check's mention
+    (LATER), claim a pass with no red word of its own: `first job X timed out (MJS GAP: stuck job); rerun Y PASS`."""
+    for t in [rest] + [s for s in itertools.takewhile(lambda s: not u_mentions(s), later)]:
+        clean = _blank_quotes(t)
+        p = U_PASS_RE.search(clean)
+        if p and not U_NEG_RE.search(clean[:p.start()]) and not _red_in(t):
+            return True
+    return False
+
+
+def red_required(lines, runs, brief, in_fence, status, paths=None):
+    """[H11] (retro 2026-12-15 #3; evidence m7-subrec240-r1-review.md:5, m7-promo1hits1fix1-r1-review.md:18,20): a check the brief
+    requires whose cited MJS job ended FAIL, INCONCLUSIVE or timed out, or has not finished (queued, running, ...), while no run
+    of it passed at the tip, is an ERROR, never a carried row: a report line naming the check and an MJS job ID with such a
+    result, or a retained run of the tip (`tools/checksummary.py` record) that failed, failed closed or records no exit. A pass
+    of the check at the tip (a retained passing run, or a report line claiming one; [U1] judges that claim) clears it. The
+    waivers kept are rulings: a ruling cited on the line (`TC6-Q1 (a)`, `orchestrator 2026-12-07`; see RULING_RE), the
+    RETRO-Q1 documents-only exemption and an explicit farm waiver of the brief (`_required_kinds`). A BLOCKED report is not
+    judged (it stops for that reason). No ack accepted (NO_ACK_RULES)."""
+    if brief is None or (status and status.group(1) == "BLOCKED"):
+        return []
+    required = _required_kinds(brief, paths)
+    if not required:
+        return []
+    items = [(i, diagnostic_cut(x)) for i, x in logical_lines(lines, in_fence)]
+    passed_text = set()
+    for _i, x in items:
+        for seg in u_segments(x):
+            for kind, label, _w in u_pass_claims(seg):
+                if label == "tip":
+                    passed_text.add(kind)
+    out = []
+    for k in required:
+        if any(checksummary.covers(k, p) for p in passed_text):
+            continue
+        if any(runs.at(o, "tip") and u_passed(o) is True for o in runs.of(k)):
+            continue
+        hit = None
+        for i, x in items:
+            ids = MJS_ID_RE.findall(x)
+            if not ids or RULING_RE.search(x):
+                continue
+            segs = u_segments(x)
+            for si, seg in enumerate(segs):
+                if not any(checksummary.covers(k, kind) for _a, _b, kind in u_mentions(seg)):
+                    continue
+                m = _red_in(seg)
+                if m and not _rerun_passed(seg[m.end():], segs[si + 1:]):
+                    hit = (i, ids[0], m.group(0))
+                    break
+            if hit:
+                break
+        if hit:
+            out.append(("H11", hit[0], f"the required check `{k}` is cited with MJS job {hit[1]} and the result `{hit[2]}`, "
+                        "and no run of it passed at the tip: a red, timed-out or unfinished required check is no carried row "
+                        "(retro 2026-12-15 #3, no ack accepted): fix the cause and rerun it at the tip in MJS, wait for the job "
+                        "to finish, or cite the orchestrator's ruling on the line"))
+            continue
+        red = [o for o in runs.of(k) if runs.at(o, "tip") and o.get("label") != "base"
+               and (u_passed(o) is False or (o.get("exit") is None and o.get("mjs_job")))]
+        if red:
+            o = red[0]
+            at = next((i for i, x in items if any(checksummary.covers(k, kind) for _a, _b, kind in u_mentions(x))), None)
+            if at is not None and any(RULING_RE.search(x) for i, x in items if i == at):
+                continue
+            why = u_why(o) if o.get("exit") is not None or o.get("failed_closed") else "records no finished result"
+            out.append(("H11", at or 1, f"the required check `{k}` has a retained run of the tip, `{u_name(runs.tree, o)}`, "
+                        f"that {why}, and no run of it passed at the tip (retro 2026-12-15 #3, no ack accepted): fix the cause "
+                        "and rerun it at the tip in MJS, or cite the orchestrator's ruling on the line naming it"))
+    return out
+
+
+def _do_items(brief):
+    """The numbers of the brief's `## Do` items."""
+    out = set()
+    for para, head in brief_paragraphs(brief):
+        m = O_ITEM_RE.match(" ".join(para.splitlines()))
+        if O_DO_HEAD_RE.match(head) and m:
+            out.add(m.group(1))
+    return out
+
+
+def unruled_carries(lines, brief, in_fence, status, paths=None):
+    """[H12] (retro 2026-12-15 #3; evidence m7-subrec240-r1-review.md:5, m7-farmtail1-r1-review.md:5): a report line that marks a
+    step of the brief (`Do N`, `Step N`, `item N` of its `## Do` list) or a check it requires as carried, NOT THIS TASK, out of
+    scope or deferred needs an orchestrator ruling cited on that line (RULING_RE); without one it is a finding. Not a carry:
+    words in backticks (a quotation), a negated mark (`nothing carried`), `carried from BASE` / `carried in from BASE` / `carried into
+    this task` / `carried failures` ([X2]'s), the brief's `Also first (carried)` input, and a BLOCKED report. Work `carried into the next
+    task` (a later, follow-up, future, new or other task, brief or round) is a mark (m7-retrotool32fix1)."""
+    if brief is None or (status and status.group(1) == "BLOCKED"):
+        return []
+    steps = _do_items(brief)
+    required = _required_kinds(brief, paths)
+    out = []
+    for i, x in logical_lines(lines, in_fence):
+        x = diagnostic_cut(x)
+        if not x.strip() or O_ALSO_RE.match(x) or RULING_RE.search(x):
+            continue
+        bare = _blank_ticks(x)
+        mark = next((m for m in H12_MARK_RE.finditer(bare) if not H10_NEG_RE.search(bare[max(0, m.start() - 40):m.start()])), None)
+        if not mark:
+            continue
+        named = [f"Do {n}" for n in dict.fromkeys(H12_STEP_RE.findall(bare)) if n in steps]
+        named += [f"`{k}`" for k in dict.fromkeys(kind for _a, _b, kind in u_mentions(x))
+                  if any(checksummary.covers(r, k) for r in required)]
+        if named:
+            out.append(("H12", i, f"the line marks {', '.join(named[:3])} `{mark.group(0)}` with no ruling cited: a brief step or "
+                        "required check is done in the task, or carried only on an orchestrator ruling the line cites "
+                        "(retro 2026-12-15 #3): do it, or cite the ruling (`orchestrator YYYY-MM-DD ...`, an id like `TC6-Q1`)"))
+    return out
+
+
+
+# --- [H13] a FAIL step in the tip gate (m7-retrotool34 r1; retro 2026-12-18 #2) --------------------------------------------------
+# Evidence: snapchain2fix1-r1-review.md:5, fieldname3-r1-review.md:4 (a red mergetests-range / branchclash step of the tip gate
+# handed in as the tip). --pre-review only; no ack: only a ruling cited on a line that names the step waives it.
+H13_GATE_RE = re.compile(r"\b(?:tip|final)[- ]gate\b|--kind\s+(?:tip|final)\b", re.I)
+H13_PLAN_RE = re.compile(r"^gate: plan [0-9a-f]{12} task \S+ kind (\S+) rev ([0-9a-f]{40})\b", re.M)
+H13_STEP_RE = re.compile(r"^gate: (.+?): (PASS|FAIL)(?: \(exit (\d+)\))?\s*$", re.M)
+H13_TOTAL_RE = re.compile(r"^gate: (\d+)/(\d+) passed\b", re.M)
+
+
+def h13_gate_log(log, tree, tip):
+    """(state, rev, steps) of one cited gate job's LOG: state "gap: <why>" (the log fails closed: unreadable, no revision, no step
+    line, no `gate: N/M passed` total, a total that disagrees with its step lines), "other" (the job ran at another revision than
+    TIP: an earlier gate the report cites, not the tip's), or "ok"; steps [(name, PASS|FAIL, exit)] in log order. The revision
+    is the plan line's (`gate: plan ... rev SHA`), else the job's own `mjs-entry:` / `code-entry:` rev line; two different ones
+    fail closed."""
+    if log is None or not log.strip():
+        return "gap: `mjs logs` gave no log (unreadable, unknown job or empty)", None, []
+    revs = list(dict.fromkeys([m.group(2) for m in H13_PLAN_RE.finditer(log)] + checksummary.JOB_REV_RE.findall(log)))
+    if len(revs) != 1:
+        return ("gap: the log names no revision (no `gate: plan` or entry rev line)" if not revs else
+                f"gap: the log names {len(revs)} revisions ({', '.join(r[:10] for r in revs)})"), None, []
+    rev = revs[0]
+    if tip and tree:
+        full = checksummary.resolve(tree, rev) or rev
+        if full != tip:
+            return "other", rev, []
+    steps = [(m.group(1), m.group(2), m.group(3)) for m in H13_STEP_RE.finditer(log)]
+    if not steps:
+        return "gap: the log has no `gate: CHECK: PASS|FAIL` line (unparsed, or the job ended before its first check)", rev, []
+    totals = H13_TOTAL_RE.findall(log)
+    if not totals:
+        return "gap: the log has no `gate: N/M passed` line (the job is unfinished or was killed inside a check)", rev, steps
+    good, n = map(int, totals[-1])
+    if n != len(steps) or good != sum(w == "PASS" for _n, w, _e in steps):
+        return f"gap: the log's total `{good}/{n} passed` disagrees with its {len(steps)} step line(s)", rev, steps
+    return "ok", rev, steps
+
+
+def report_only_range(lines, tree, tok):
+    """True when the `Review range:` field TOK (`A..B`) is a declared report-only range (m7-retrotool35, retro 2026-12-19 #2): it
+    carries the `(empty: report only)` marker and its two ends are one revision: the same text, or, with a TREE, the same commit
+    when both resolve. Anything else (no marker, two revisions, an end that does not resolve) is False: [H13] then wants a tip gate,
+    and [M1] judges a marker on a range that is not one revision."""
+    if not empty_range_marked(lines):
+        return False
+    a, b = tok.split("..", 1)
+    if a == b:
+        return True
+    if not tree:
+        return False
+    ra = checksummary.resolve(tree, a)
+    return bool(ra) and ra == checksummary.resolve(tree, b)
+
+
+def tip_gate_fails(lines, tree, tip, in_fence, status, fetch=None, submitted=None):
+    """[H13] (--pre-review; m7-retrotool34, retro 2026-12-18 #2): every FAIL step of the tip gate the report cites for the TIP is a
+    finding unless a report line that names the step cites a ruling (RULING_RE, the [H12] form). The cited gate jobs are the MJS
+    IDs on the lines that say `tip gate` / `final gate` / `--kind tip|final` (outside fences and pasted diagnostics); each one's log
+    is read with FETCH (default `mjs logs ID` through checksummary's client: `$CHECKSUMMARY_MJS` in tests). A job at another
+    revision than TIP is an earlier gate and is skipped; a step that FAILs in one tip job and PASSes in a cited tip job submitted
+    later (a `--rerun-failed` of an infrastructure failure) counts as passed. "Later" is the real submission order: the job
+    records' `submitted` times (SUBMITTED, default `mjs status ID --json` through checksummary.mjs_job), never the job ids (their
+    6-hex suffix is random, so two jobs of one second have no order by id; m7-retrotool34fix1). When the order cannot be told (a
+    record or its time missing, or equal times) the FAIL stands (fail closed) and its finding says why. Fails closed: a log that
+    cannot be read or parsed, a report with a `Review range:` that cites no tip gate job, and cited tip gates none of which ran
+    at TIP are each a GAP finding. Not for a BLOCKED report. A report-only range (report_only_range: the marker and one revision;
+    m7-retrotool35) holds no commit and needs no tip gate; a tip gate it does cite is still read."""
+    if status and status.group(1) == "BLOCKED":
+        return []
+    fetch = fetch or (lambda jid: checksummary.mjs_out("logs", jid))
+    submitted = submitted or (lambda jid: (checksummary.mjs_job(jid) or {}).get("submitted"))
+    if tree and tip:
+        tip = checksummary.resolve(tree, tip) or tip          # a short `Tested:` sha compares as the full one
+    cited = {}
+    for i, x in logical_lines(lines, in_fence):
+        x = diagnostic_cut(x)
+        if H13_GATE_RE.search(x):
+            for jid in MJS_ID_RE.findall(x):
+                cited.setdefault(jid, i)
+    field = range_field(lines)
+    if not cited:
+        if field[0] == "valid" and report_only_range(lines, tree, field[1]):
+            return []                     # m7-retrotool35: `BASE..BASE (empty: report only)` holds no commit, so it has no tip to gate
+        if field[0] == "valid":
+            return [("H13", field[2], "GAP: the report cites no tip gate job (no line naming `tip gate` / `--kind tip` with an MJS "
+                     "ID), so the tip gate's steps cannot be read: cite the tip gate's MJS ID(s) on the line that reports it")]
+        return []
+    out, at_tip = [], []
+    for jid, i in sorted(cited.items()):
+        state, rev, steps = h13_gate_log(fetch(jid), tree, tip)
+        if state == "other":
+            continue
+        if state.startswith("gap: "):
+            out.append(("H13", i, f"GAP: tip gate job {jid}: {state[5:]}: no result is read as clean; cite a finished tip gate "
+                        "job of the tip whose log `mjs logs ID` can read"))
+            if not steps:
+                continue
+        at_tip.append((jid, i, steps))
+    if not at_tip and not out:
+        return [("H13", min(cited.values()), f"GAP: none of the cited tip gate jobs ({', '.join(sorted(cited))}) ran at the tip "
+                 f"{(tip or '?')[:10]}: cite the tip's own tip gate")]
+    passed = {}
+    for jid, _i, steps in at_tip:
+        for name, word, _e in steps:
+            if word == "PASS":
+                passed.setdefault(name, []).append(jid)
+    report = [(i, diagnostic_cut(x)) for i, x in logical_lines(lines, in_fence)]
+    times = {}
+
+    def when(jid):
+        if jid not in times:
+            t = submitted(jid)
+            times[jid] = float(t) if isinstance(t, (int, float)) and not isinstance(t, bool) else None
+        return times[jid]
+
+    for jid, i, steps in at_tip:
+        for name, word, code in steps:
+            if word != "FAIL":
+                continue
+            unordered = []
+            for other in passed.get(name, ()):
+                if other == jid:
+                    continue
+                t_fail, t_pass = when(jid), when(other)
+                if t_fail is not None and t_pass is not None and t_pass > t_fail:
+                    break
+                if t_fail is None or t_pass is None or t_pass == t_fail:
+                    unordered.append(other)
+            else:
+                ruled = next((n for n, x in report if name.lower() in x.lower() and RULING_RE.search(x)), None)
+                if ruled:
+                    continue
+                why = (f" (its PASS in job(s) {', '.join(unordered)} cannot be ordered after this job: no MJS `submitted` time "
+                       "or the same one, so the FAIL stands)" if unordered else "")
+                out.append(("H13", i, f"tip gate job {jid}: step `{name}` FAILED (exit {code or '?'}) at the tip{why} and no "
+                            "line naming it cites a ruling: a red tip-gate step is never handed in as the tip; fix it and rerun "
+                            "the tip gate, or cite the orchestrator's ruling for that step on a line that names it"))
+    return out
 
 def u_name(tree, o):
     return checksummary.rel(tree, o["path"]) if tree else o["path"]
@@ -2284,28 +3082,14 @@ def range_merges(tree, rbase, rtip, line, brief=None, infos=None):
 
 
 def commit_task(tree, sha, subject, own_task):
-    """The task (`m7-NAME rN`) a commit SUBJECT names: the one it starts with after its `[tag]` (`[main] m7-x: ...`, `m7-x r2: ...`),
-    else an attempt named anywhere in it (OWN_TASK when that is one of them), else OWN_TASK. A name without an attempt is OWN_TASK's
-    attempt when it is OWN_TASK's name, else the latest attempt with a row in docs/claims.md at the commit's parent."""
-    m = SUBJECT_TASK_RE.match(subject)
-    if not m:
-        named = [f"{x.group(1)} {x.group(2)}" for x in TASK_ATTEMPT_RE.finditer(subject)]
-        return own_task if own_task in named or not named else named[0]
-    name, attempt = m.groups()
-    if attempt:
-        return f"{name} {attempt}"
-    if name == own_task.split(" ")[0]:
-        return own_task
-    rows = claimslint.table_rows(git(tree, "show", f"{sha}^:{claimslint.CLAIMS}") or "")
-    tasks = [claimslint.own_task(c) for _, x in rows if (c := claimslint.split_cells(x)) and len(c) == 3]
-    return f"{name} r{max((int(t.split(' r')[1]) for t in tasks if t and t.split(' r')[0] == name), default=1)}"
+    """The task (`m7-NAME rN`) a commit SUBJECT names, else OWN_TASK: `claimslint.commit_task` (moved there, m7-gateclaims1)."""
+    return claimslint.commit_task(tree, sha, subject, own_task)
 
 
 def claim_coverage(tree, rbase, rtip, line, own_task, infos=None, brief=None):
     """[X1] (m7-retrotool16 r1, retro 2026-12-02 #1): claimslint's --range claim coverage over the review range. Each commit is judged
-    against the claim rows of the task its subject names (`commit_task`; m7-reportcarry1), so a range that holds several tasks'
-    commits (a shared worktree, C20a) is not read against the reporting task's rows; a commit that names no task is the reporting
-    task's. No attempt in the task id, or a git error: a note, no pass. A repo with no docs/claims.md at either end (a synthetic one)
+    by claimslint.attributed_findings using its subject, claim-row change or unique same-lane parent coverage, then the reporting
+    task as fallback. No attempt in the task id, or a git error: a note, no pass. A repo with no docs/claims.md at either end (a synthetic one)
     is not covered: info only. A BRIEF that says "no claim rows" (`claimslint.brief_exemption`; m7-postsweep1, rel10name1 review P3)
     waives the own task's edits in commits whose parent holds no row of it (info); other tasks' commits are judged as before."""
     if not own_task or " " not in own_task:
@@ -2316,19 +3100,9 @@ def claim_coverage(tree, rbase, rtip, line, own_task, infos=None, brief=None):
         if infos is not None:
             infos.append(f"[X1-info] no {claimslint.CLAIMS} at BASE or TIP: claim coverage not run")
         return [], []
-    others = []
-
-    def skip(sha, message):
-        task = commit_task(tree, sha, message.split("\n", 1)[0], own_task)
-        if task != own_task:
-            others.append((sha, task))
-        return task != own_task
-
     try:
         exempt = claimslint.brief_exemption(brief) if brief else None
-        found, counts = claimslint.range_findings(rbase, rtip, own_task, cwd=tree, skip=skip, exempt=bool(exempt))
-        for sha, task in others:
-            found += claimslint.range_findings(f"{sha}^", sha, task, cwd=tree)[0]
+        found, counts, others = claimslint.attributed_findings(rbase, rtip, own_task, cwd=tree, exempt=bool(exempt))
     except (ValueError, subprocess.CalledProcessError, OSError) as error:
         return [], [("X1", line, f"claim coverage unchecked ({str(error)[:120]}): not a pass")]
     if exempt and infos is not None:
@@ -2336,12 +3110,120 @@ def claim_coverage(tree, rbase, rtip, line, own_task, infos=None, brief=None):
                      "with no row of the task waived")
     if others and infos is not None:
         infos.append(f"[X1-info] {len(others)} commit(s) judged against their own task's claim rows: "
-                     f"{', '.join(f'{sha[:10]} ({task})' for sha, task in others[:5])}")
+                     f"{claimslint.describe_others(others, 5)}")
     out = [("X1", line, f"{x}; claim the path in a commit before the edit and keep the row live until the last commit "
                         "(`tools/claimslint.py --range BASE..TIP --task ID`)") for x in found[:40]]
     if len(found) > 40:
         out.append(("X1", line, f"... and {len(found) - 40} more uncovered path edit(s) (`tools/claimslint.py --range` lists them)"))
     return out, []
+
+
+def protected_lines(tree, rbase, rtip, line, brief, infos=None):
+    """[X3] (m7-retrotool23 r1, retro 2026-12-06 #3): tools/protectlint.py over the review range when the brief's checks name it, with
+    the brief's `Protect-allow:` lines. -> (findings, unchecked notes)."""
+    if not brief or not any(Path(w[0]).name == "protectlint.py" for _c, w in brief_checks(brief)):
+        return [], []
+    try:
+        found, merged, stats = protectlint.range_findings(rbase, rtip, cwd=tree, allow=protectlint.brief_allows(brief))
+    except (ValueError, subprocess.CalledProcessError, OSError) as error:
+        return [], [("X3", line, f"protected lines unchecked ({str(error)[:120]}): not a pass")]
+    if infos is not None:
+        infos.append(f"[X3-info] protectlint: {len(found)} finding(s), {stats['protected']} protected BASE line(s) in "
+                     f"{stats['files']} changed file(s)" + (f"; {len(merged)} changed by merge commits (not counted)" if merged else ""))
+    out = [("X3", line, f"{protectlint.fmt(r)}: restore the BASE line (and its comment), or ask for a `Protect-allow:` line in the "
+                        "brief") for r in found[:40]]
+    if len(found) > 40:
+        out.append(("X3", line, f"... and {len(found) - 40} more protected line(s) changed (`tools/protectlint.py --range` lists them)"))
+    return out, []
+
+
+SUBREC_SUMMARY_RE = re.compile(r"subreclint: (0|[1-9][0-9]*) finding\(s\)")
+SUBREC_FINDING_RE = re.compile(r"(?P<site>[^\s:]+:[1-9][0-9]*) .+? \+(?:0x[0-9a-fA-F]+|\?) \S+ (?:M33|unproven|width|sign|cast-sign|rename|stride): .+")
+
+
+def subrec_evidence(tree, base, tip, lines, brief, runs):
+    """[X4] Quoted subreclint result, corroborated by the existing retained MJS record parser.
+
+    Exactly one summary in Checks, a range and its job ID there, and every diagnostic
+    quoted there. Positive counts require a separate explicit disposition per site.
+    No build or scheduler query: Runs/checksummary already parse job identity and revision.
+    """
+    if not brief or not any(Path(w[0]).name == "subreclint.py" for _c, w in brief_checks(brief)):
+        return []
+    fail = lambda n, why: [("X4", n, "subreclint not proven at the tip: " + why)]
+    if not (tree and base and tip):
+        return fail(1, "review range BASE..tip not resolvable")
+    checks, active, level = [], False, 0
+    for n, text in enumerate(lines, 1):
+        heading = re.match(r"^(#{1,6})\s+(.+?)\s*$", text)
+        if heading:
+            if active and len(heading[1]) <= level:
+                active = False
+            if heading[2].lower() == "checks":
+                active, level = True, len(heading[1])
+        elif active:
+            checks.append((n, text.strip().strip("- >`")))
+    summaries = [(n, int(m[1])) for n, x in checks if (m := SUBREC_SUMMARY_RE.fullmatch(x))]
+    if len(summaries) != 1:
+        return fail(1, "quote exactly one `subreclint: N finding(s)` summary in Checks")
+    number, count = summaries[0]
+    if any("subreclint:" in x and not SUBREC_SUMMARY_RE.fullmatch(x) for _, x in checks):
+        return fail(number, "tool-error or unparsed subreclint result in Checks")
+    quoted = "\n".join(x for _, x in checks)
+    ranges = [tuple(x.split("..")) for x in H7_RANGE_RE.findall(quoted) if ".." in x]
+    if not any(same_rev(tree, a, base) and same_rev(tree, b, tip) for a, b in ranges):
+        return fail(number, "Checks must name the review range BASE..tip")
+    def run_range(o):
+        if o.get("range"):
+            return o["range"]
+        spans = [tuple(x.split("..")) for x in H7_RANGE_RE.findall(o.get("command") or "") if ".." in x]
+        return spans[0] if len(set(spans)) == 1 else (None, None)
+
+    candidates = [o for o in runs.of("subreclint") if o.get("mjs_job") and o.get("rev")
+                  and same_rev(tree, o["rev"], tip) and _finished(o) and o.get("dirty") == "0"
+                  and all(span := run_range(o))
+                  and same_rev(tree, span[0], base) and same_rev(tree, span[1], tip)
+                  and re.search(r"(?<![\w-])" + re.escape(o["mjs_job"]) + r"(?![\w-])", quoted)]
+    for o in candidates:
+        try:
+            _, body = checksummary.read_header(Path(o["path"]).read_text(errors="replace"))
+        except OSError:
+            continue
+        raw = [x for x in body.splitlines() if x.strip()]
+        summary = f"subreclint: {count} finding(s)"
+        summaries_at = [i for i, x in enumerate(raw) if x.startswith("subreclint:")]
+        if len(summaries_at) != 1 or raw[summaries_at[0]] != summary:
+            continue
+        end = summaries_at[0]
+        diagnostics = raw[max(0, end - count):end]
+        # The retained exit belongs to the whole job: a batch may handle lint's 1.
+        # The exact summary and diagnostic count below prove the lint result.
+        if (o["exit"] not in (0, 1) or len(diagnostics) != count
+                or not all(SUBREC_FINDING_RE.fullmatch(x) for x in diagnostics)
+                or sum(bool(SUBREC_FINDING_RE.fullmatch(x)) for x in raw) != count):
+            continue
+        if any(x not in [q for _, q in checks] for x in diagnostics):
+            continue
+        sites = {SUBREC_FINDING_RE.fullmatch(x)["site"] for x in diagnostics}
+        missing = []
+        for site in sorted(sites):
+            disposed = False
+            for text in lines:
+                m = re.fullmatch(r"[\s*-]*" + re.escape(site)
+                                 + r": (?:kept raw: (?P<reason>\S.*)|fixed in (?P<rev>[0-9a-f]{7,40}): (?P<fix>\S.*))", text)
+                if not m:
+                    continue
+                if m["reason"]:
+                    disposed = True
+                elif checksummary.resolve(tree, m["rev"]) and checksummary.is_ancestor(tree, m["rev"], tip) \
+                        and checksummary.is_ancestor(tree, base, m["rev"]) and not same_rev(tree, m["rev"], base):
+                    disposed = True
+            if not disposed:
+                missing.append(site)
+        if missing:
+            return fail(number, "no disposition for " + ", ".join(missing))
+        return []
+    return fail(number, "no matching finished MJS record, quoted diagnostics and exact summary for BASE..tip")
 
 
 X2_COUNTS = (r"\d+ (?:failed|passed|skipped|errors?|deselected|xfailed|xpassed|warnings?)"
@@ -3387,7 +4269,7 @@ def _unit_of(path):
 
 def o_markers(tree, rbase, rtip, line):
     """[O9]: a FAKEMATCH marker the range's own commits add that cites a function as being in a unit or file (`sibling X is in
-    another st00 file`, `X ... in st00/text_80111718.c`) where it is not defined, or that is defined nowhere under src/."""
+    another st00 file`, `X ... in st00/ruin_objects.c`) where it is not defined, or that is defined nowhere under src/."""
     raw = git(tree, "log", "--first-parent", "--no-merges", "-p", "-U0", "--format=", f"{rbase}..{rtip}", "--", "src/",
               ":(exclude)src/pc/")
     if not raw:
@@ -3549,10 +4431,13 @@ def report_lines(text):
     return lines[:-1] if lines and lines[-1] == "" else lines
 
 
-def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, infos=None, unchecked_evidence=()):
+def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, infos=None, unchecked_evidence=(),
+              pre_review=False):
     """-> [(rule, line number, text)] findings; NOTES, a list when given, gets the unchecked claims ([U1]/[U2]) as the same
     tuples (they are no findings, and no pass either); INFOS, a list when given, gets informational lines ([T1-info]).
-    UNCHECKED_EVIDENCE: host paths (as the host names them) an MJS submit left out on purpose (--unchecked-evidence)."""
+    UNCHECKED_EVIDENCE: host paths (as the host names them) an MJS submit left out on purpose (--unchecked-evidence).
+    PRE_REVIEW (--pre-review) adds [Y1], the missing `Review range:` field of a report that lists commits, and [H13], a FAIL
+    step of the cited tip gate (m7-retrotool34)."""
     notes = [] if notes is None else notes
     infos = [] if infos is None else infos
     lines = report_lines(text)
@@ -3647,10 +4532,18 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
     field = field_range(lines)
     if tree:
         out += range_declaration(lines)
+    if pre_review:
+        out += missing_range_field(lines)
     if field:
         rng = field[0]
     elif range_field(lines)[0] == "invalid":
         rng = None                         # m7-harden3 (m7-harden2 review P2 #1): an invalid field never falls back to prose
+    else:
+        for number, line in body:
+            if re.match(r"^\W*range\s*[*_]*\s*:", line, re.I):
+                infos.append(f"warning: line {number} uses `Range:`. Use `Review range: BASE..TIP` so the reviewer "
+                             "can collect range lints.")
+                break
     if tree and rng:
         rline = field[1] if field else next(i for i, x in enumerate(lines, 1)
                                             if re.search(r"review range", x, re.I) and RANGE_IN_RE.search(x.replace("`", " ")))
@@ -3671,11 +4564,21 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
             bad = [r for r, v in zip(rng, (rbase, rtip)) if not v]
             out.append(("M1", rline, f"the review range {rng[0]}..{rng[1]} does not resolve ({', '.join(bad)}: not a commit in this "
                         "tree): its renames' preflight and evidence are unchecked, which is no pass"))
-        if rbase and rtip and (git(tree, "rev-list", "--count", f"{rbase}..{rtip}") or "").strip() == "0":
-            # m7-harden7 r1 (retro 2026-11-23 #2): `TIP..TIP` (or a BASE past TIP) holds no commit: M1 has nothing to check
+        marked = bool(field) and empty_range_marked(lines)
+        count = (git(tree, "rev-list", "--count", f"{rbase}..{rtip}") or "").strip() if rbase and rtip else None
+        if marked and rbase and rtip and not (rbase == rtip and count == "0"):
+            # m7-retrotool35: the report-only marker is a claim that the range is one revision; any other range (commits, a BASE past
+            # TIP, a count git did not give) is a finding, never a quiet pass
+            out.append(("M1", rline, f"the review range field is marked `{EMPTY_RANGE_MARK}` but {rng[0][:12]}..{rng[1][:12]} is not one "
+                        f"revision (BASE {rbase[:10]}, TIP {rtip[:10]}, commits {count or 'unknown'}): drop the marker and name "
+                        "`BASE..TIP`, or name the base twice when the task made no commit"))
+        elif rbase and rtip and count == "0" and not (marked and rbase == rtip):
+            # m7-harden7 r1 (retro 2026-11-23 #2): `TIP..TIP` (or a BASE past TIP) holds no commit: M1 has nothing to check;
+            # m7-retrotool35: a report-only range `BASE..BASE` says so with the marker and is no finding
             one = "one revision (BASE is TIP)" if rbase == rtip else "empty (BASE is not behind TIP)"
             out.append(("M1", rline, f"the review range {rng[0][:12]}..{rng[1][:12]} is {one}: it holds no commit, so its renames' "
-                        "preflight and evidence are unchecked, which is no pass; name the real range `BASE..TIP`"))
+                        "preflight and evidence are unchecked, which is no pass; name the real range `BASE..TIP` (a report-only "
+                        f"task with no commit: `BASE..BASE {EMPTY_RANGE_MARK}`)"))
         if rbase and rtip:
             at = eval_head or rtip
             out += rename_evidence(lines, tree, rbase, rtip, rline)
@@ -3721,7 +4624,13 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
     found, unchecked = exit_claims(lines, runs, in_fence)
     out += found
     notes += unchecked
-    docs = added_doc_lines(tree, rbase, rtip, changed, re.sub(r"-r\d+$", "", stem)) if stem else []
+    diff_base = rbase
+    if tree and rbase and rtip:
+        try:
+            diff_base = comparison_base(tree, rbase, rtip)
+        except (OSError, RuntimeError, subprocess.CalledProcessError) as e:
+            out.append(("G2", 1, f"cannot compare range trees: {e}"))
+    docs = added_doc_lines(tree, diff_base, rtip, changed, re.sub(r"-r\d+$", "", stem)) if stem else []
     found, unchecked = unsupported_passes(lines, runs, in_fence, docs, brief)
     out += found
     notes += unchecked
@@ -3735,7 +4644,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
     if tree and rbase and rtip:
         g_line = field[1] if field else next((i for i, x in enumerate(lines, 1) if re.search(r"review range", x, re.I)), 1)
         found, unchecked = range_merges(tree, rbase, rtip, g_line, brief, infos)
-        out += found + rename_outs(tree, rbase, rtip, g_line)
+        out += found + rename_outs(tree, diff_base, rtip, g_line)
         notes += unchecked
         found, unchecked = acceptance_files(brief, tree, rbase, rtip, g_line)
         out += found
@@ -3743,6 +4652,10 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         found, unchecked = claim_coverage(tree, rbase, rtip, g_line, own_task, infos, brief)
         out += found
         notes += unchecked
+        found, unchecked = protected_lines(tree, rbase, rtip, g_line, brief, infos)
+        out += found
+        notes += unchecked
+    out += subrec_evidence(tree, rbase, rtip or eval_head, lines, brief, runs)
     found, unchecked = carried_failures(lines, rbase, rtip or eval_head)
     out += found
     notes += unchecked
@@ -3755,23 +4668,43 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         audit_base, audit_tip = audit_bounds
         audit_lines = [diagnostic_cut(x) if not in_fence(i) else "" for i, x in enumerate(lines, 1)]
         for rule, check in (
-            ("H1", lambda: reportaudit.per_commit(tree, audit_base, audit_tip, audit_lines, brief, runs.of("make check"))),
+            ("H1", lambda: reportaudit.per_commit(tree, audit_base, audit_tip, audit_lines, brief, runs.of("make check"), stem=stem)),
             ("H2", lambda: reportaudit.pre_rename(tree, audit_base, audit_tip, audit_lines, brief)),
             ("H6", lambda: reportaudit.commit_gate(tree, audit_base, audit_tip, audit_lines, brief, runs.of("make check"),
                                                    stem)),
             ("O12", lambda: reportaudit.item_rows(tree, audit_base, audit_tip, brief, o_rows_)),
+            # m7-retrotool22 r1 (retro 2026-12-06 #1 #2): [H7] mergetests-range and [H8] make check at the tip
+            ("H8", lambda: tip_gates(tree, audit_base, audit_tip, audit_lines, runs, field[1] if field else 1)),
         ):
             try:
                 out += check()
             except Exception as error:
                 out.append((rule, 1, f"evidence could not be checked: {error}"))
         try:
-            audit_changed = reportaudit.git(tree, "diff", "--name-only", audit_base, audit_tip).splitlines()
+            audit_changed = reportaudit.git(tree, "diff", "--name-only", comparison_base(tree, audit_base, audit_tip), audit_tip).splitlines()
             found, unchecked = reportaudit.variants(tree, audit_base, audit_tip, text, audit_changed)
             out += found
             notes += unchecked
         except Exception as error:
             out.append(("H4", 1, f"variant evidence could not be checked: {error}"))
+    # m7-retrotool22 r1 (retro 2026-12-05 #2 (b) (c), #3): [H9] gap notes and unpiped make check, [H10] checks run in the pane
+    out += make_check_notes(lines, fences, in_fence)
+    out += pane_runs(lines, in_fence)
+    # m7-retrotool32 r1 (retro 2026-12-15 #3): [H11] red or unfinished required checks, [H12] steps carried with no ruling
+    h_paths = None
+    if tree and audit_bounds:
+        try:
+            h_paths = reportaudit.git(tree, "diff", "--name-only", comparison_base(tree, *audit_bounds), audit_bounds[1]).splitlines()
+        except Exception:
+            h_paths = None
+    out += red_required(lines, runs, brief, in_fence, status, h_paths)
+    out += unruled_carries(lines, brief, in_fence, status, h_paths)
+    if pre_review:
+        # m7-retrotool34 r1 (retro 2026-12-18 #2): [H13] a FAIL step in the tip gate the report cites for the tip
+        try:
+            out += tip_gate_fails(lines, tree, rtip or named_tip, in_fence, status)
+        except Exception as error:
+            out.append(("H13", 1, f"GAP: the tip gate's steps could not be checked: {type(error).__name__}: {error}"))
     out += o_farm_rows(lines, brief, o_rows_, runs, named_tip)
     if brief is not None:
         out += o_rows(lines, brief)
@@ -3900,6 +4833,10 @@ def account(found, report):
     acks, bad = acknowledgments(report)
     covered, by_identity, notes = set(), {}, []
     for n, rule, at, subject, _ in acks:
+        if rule in NO_ACK_RULES:
+            # m7-retrotool22 r1 (retro 2026-12-05 #2): a missing per-commit or tip `make check` is a hard failure
+            notes.append((n, f"[{rule}] accepts no ack (retro 2026-12-05 #2): fix the evidence; the ack covers nothing"))
+            continue
         hits = [i for i, f in enumerate(found) if f[0] == rule and (at is None or f[1] == at) and subject in f[2]]
         ids = sorted({found[i] for i in hits}, key=lambda f: (f[1], f[2]))
         tag = f"[{rule}{f' line {at}' if at is not None else ''}]"
@@ -3920,6 +4857,140 @@ def account(found, report):
     return left, len(covered), bad, notes
 
 
+# How to clear the codes reports fail on most (m7-slpre1, sesslog 2026-12-07 item 3: coders read this file's source in 182 sessions
+# to learn what a finding wants). One line each, printed once per code present, these codes first in this order.
+HOW_TO_CLEAR = {
+    "U1": "record the check's run at the tip (`tools/checksummary.py run --task ID --check NAME -- CMD`, or for an MJS job "
+          "`checksummary.py record --task ID --check NAME --mjs-job JOB`), then paste `tools/reportfill.py BASE --task ID`'s Checks "
+          "lines; never type a PASS by hand",
+    "S1": "make the last line exactly `STATUS: DONE` or `STATUS: BLOCKED`, written only after every check has its result",
+    "T1": "commit everything, then paste `tools/reportfill.py BASE --task ID`'s `Tested:` line: its sha is the tree's HEAD",
+    "C1": "give each backticked command of the brief's `Checks:`/`Also:` lines a report line with its result (`- NAME: ...`), "
+          "or say why it was not run (`MJS GAP: ...`)",
+    "O4": "add an obligation-table row for the naming pass / naming rows: the `docs/naming/<unit>.md` rows it added and their result",
+    "E1": "retain `tools/namepreflight.py BASE..TIP --evidence`'s whole output (heading, table, last line) as a named `.team/` file "
+          "the report cites, over the review range",
+    "H1": "give each code commit its own green code-only commit gate (SHA, gate: N/N passed, exit 0), or full `make check` "
+          "for packer inputs (`tools/mjs/run.py SHA -d ...` from this worktree, recorded with "
+          "`checksummary.py record --mjs-job JOB`) and a report line binding that sha to its result; a red one is fixed in a new commit",
+    "X1": "add the path to your LIVE `docs/claims.md` row in a commit BEFORE the commit that touches it (`tools/claimslint.py --range "
+          "BASE..TIP --task ID` lists them); a committed range is not rewritten: acknowledge the ones already in it",
+    # m7-slpre1fix1 (review of m7-slpre1 r1, finding 1): every other code reportlint can emit (its own findings and those of
+    # retrypool, recipelint, reportaudit and reporttime it forwards), in code order. tests/test_reportlint_howto.py fails closed
+    # when an emitted code has no line here.
+    "A1": "touch only the files the brief's `Exact files:` line lists: revert the others in a new commit, or ask the "
+          "orchestrator to widen the list",
+    "B1": "fix the brief's `## Retry pool`: one `- unit:function` line per entry and one `Allowed exclusions:` line "
+          "(`... none` when there are none); an orchestrator edit, not a coder's",
+    "B2": "add `Retry evidence: required` to the brief's new `## Retry pool` section (an orchestrator edit of the brief)",
+    "D1": "inside the time box, keep working on the item the summary names as not done; after it, name the item as not done "
+          "with its best result and lever (STATUS: BLOCKED only when the task cannot go on)",
+    "E2": "add a line `lane refs: <branch> <sha>, ...` naming each lane ref the `namepreflight --evidence` run used "
+          "(`lane refs: none` when it had none)",
+    "E3": "give formlint, devicelint, extentlint and claimslint one result line each (`- formlint: <result>`), or say why "
+          "one was not run (`MJS GAP: ...`)",
+    "E4": "retain `tools/fakematch.py --check --range BASE`'s output (a fenced paste or a named `.team/` file) and state the "
+          "finding count it prints",
+    "F1": "quote a passing, non-dirty farm/MJS run of the tip (or a commit with the tip's tree) on the `Tested:` line, or "
+          "cite the brief's lane-tip delegation or waiver",
+    "G1": "merge only the integration branch at Step 0 (`git merge --no-edit mml1-1.0`); another merge needs the brief's "
+          "`Authorized merge: <sha> (<reason>)` line, so ask the orchestrator",
+    "G2": "update the table the renamed file is listed in (docs/claims.md row, the config path still named outside docs/, "
+          "or the functest registry) in a new commit",
+    "H2": "for each rename commit, cite the pre-rename check (namepreflight / lint) run at its parent or an earlier "
+          "ancestor, with that run's sha and result",
+    "H3": "retain one `###` section per measured form in the hard-log appendix and make the log's stated form count equal "
+          "the sections kept (or reduce the count and say where the rest went)",
+    "H4": "make each appendix form reconstructable (its full C, unit and function named) so the lint can rebuild it, or "
+          "drop the form from the appendix",
+    "H5": "remove the whitespace errors `git diff --check BASE TIP` prints for the hard log and its appendix, in a new commit",
+    "H6": "submit each code commit's `make check` (`tools/mjs/run.py SHA -d ...`) before your next code commit and collect "
+          "the timed evidence with `tools/commitgate.py --range BASE..TIP --task ID --collect-only` on the host",
+    "H7": "run `set -o pipefail; make mergetests-range BASE=<BASE>` in MJS at the tip (`tools/mjs/run.py TIP -d ...`) and "
+          "record it (`checksummary.py record --mjs-job JOB`); single pytest files never stand in",
+    "H8": "run `set -o pipefail; make check` in MJS at the tip sha (`tools/mjs/run.py TIP -d ...`), record it "
+          "(`checksummary.py record --mjs-job JOB`) and cite it; an earlier sha never counts",
+    "H9": "rerun the make check as `set -o pipefail; make check | tail ...` in MJS and replace the `Gap:` / no-per-commit-job "
+          "note with that run's result",
+    "H10": "run that check as an MJS job at the tip and cite its MJS ID, or add an `MJS GAP: <check> ...` line saying why it "
+           "could not run in MJS (only reportlint and claimslint --add/--release may run in the pane: SESSLOG-Q1)",
+    "H11": "fix the cause and rerun the required check at the tip in MJS until its job finishes green (cite that MJS ID), or "
+           "cite the orchestrator's ruling on the line; a red, timed-out or unfinished required check is never a carried row",
+    "H12": "do the brief step (or run the required check) in this task, or cite the orchestrator ruling that carries it on the "
+           "same line (`orchestrator YYYY-MM-DD ...` or a ruling id such as `TC6-Q1`); quote a word in backticks to mention it",
+    "H13": "fix the failing step and rerun the tip gate at the tip in MJS (cite its job ID on the `tip gate` line), or cite the "
+           "orchestrator's ruling for that step on a line that names it; a GAP needs a readable, finished tip gate log of the tip",
+    "K1": "copy the lane refs from one retained run's record (`tools/checksummary.py summary` prints them), not a mix of runs",
+    "K2": "state each BASE and tip count from its own run's output: paste `tools/checksummary.py summary`'s lines",
+    "K3": "make the count or exit status on that line the one the named output records: paste `tools/checksummary.py "
+          "summary`'s line",
+    "K4": "state the retained run's exit status, failure or finding count on a line naming its file or tool: paste "
+          "`tools/checksummary.py summary`'s line",
+    "K5": "give the final tip run's lane refs (`tools/checksummary.py summary`), or mark the refs as the earlier run's",
+    "L1": "move the free-form commands of the recipe section into a ```recipe block so recipelint can read them",
+    "L2": "assign each recipe variable before its first use and write paths without `..`, so the paths can be compared",
+    "M1": "paste `tools/namepreflight.py BASE..TIP --skipped REPORT`'s heading, table, `Skipped files` section and last line "
+          "over the exact review range, unedited",
+    "N1": "make the stated total equal the sum of the table's rows (or fix the row that is wrong)",
+    "O1": "add the obligation table the brief asks for (`## Obligations`, one row per obligation) and give each row a real "
+          "result, not pending or triage",
+    "O2": "add an obligation row per lint of the brief's baseline census, naming the lint and its measured count",
+    "O3": "add an obligation row or `## Carried` line per carried repair of the brief's `Also first` line, naming its task, "
+          "file or `Item N`",
+    "O5": "add a `docs/naming/<unit>.md` row for each non-default name the range adds to config/symbols*.txt",
+    "O6": "add an obligation row for each experiment of the brief's `## Do` items (`item N` and its result); a substitute "
+          "run is no PASS",
+    "O7": "restore the tier the range lowered (a new commit), or ask for a `Demote:` line naming the function in the brief",
+    "O8": "make the row's tier the function's tier at the tip (`tools/demotecheck.py` measures it)",
+    "O9": "make the FAKEMATCH marker cite a function defined in that unit or file (or drop the citation)",
+    "O10": "give the farm/MJS row the final job's retained output or result for the tested revision, and explain any "
+           "descendant tested",
+    "O11": "cite in the row's Evidence cell the repairing commit or a check for each path or symbol the carried repair names",
+    "O12": "give each brief item its own obligation row: name the item in the obligation cell, with its evidence and result",
+    "P1": "add the `## Retry dispositions` table (`Function / Disposition / Exclusion`) with one row per pool entry, and "
+          "`Retry evidence: required` in the brief",
+    "P2": "cite measured evidence in the row's Evidence cell: a measured form and result, a hard-log row or a farm/MJS job",
+    "P3": "end a pending row's evidence with `<br>Pending: <the outstanding work>`",
+    "P4": "state each tier's subtotal once as `TIER: N functions, N B` in the summary",
+    "P5": "build the expected objects in the lane (`make expected`, in MJS) so the function sizes can be read, or fix the "
+          "subtotal to them",
+    "P6": "cite a linked figure or linked `tools/diff.py` verdict for the row, as the brief requires",
+    "P7": "fix the retry row the message names (its id, disposition or exclusion code) to match the brief's pool",
+    "Q2": "pass the report's own brief to `--review-packet` (or name the brief's task in the report)",
+    "Q3": "keep exactly one `Tested: <sha> (...)` line in the report",
+    "Q4": "name a commit of the lane branch on the `Tested:` line (its HEAD when the task is done)",
+    "R1": "cite each release check's `.../release-check/<run>/results.json` from a run of the tested revision with no dirty "
+          "files, and the count it records",
+    "T2": "make the review range end at the tree's HEAD (`BASE..<HEAD sha>`) and rerun the lints over that whole range",
+    "U2": "make the order claim agree with git (`git merge-base --is-ancestor A B`), or name the two commits by sha",
+    "V1": "make each `Evidence:` line agree with the log it names (rerun the probe and retain the log, or correct the claim)",
+    "W1": "name the keep-going retry box's claim-to-record commit interval (its claim commit and record commit)",
+    "W2": "count only permuter jobs that searched: a queue-only job is no search and no row minutes",
+    "X2": "fix the tip-only test failures in the range (a new commit), and state each run as a `tools/checksummary.py "
+          "summary` line or `pytest FILES at BASE|tip: N failed, M passed`",
+    "X4": "quote the exact subreclint summary, diagnostics, BASE..tip range and MJS ID in Checks; retain its tip MJS "
+          "record with checksummary.py record (job exit 0 or 1, exact log count required); use the heading `Checks` exactly; "
+          "give each site a separate `file:line: kept raw: reason` or "
+          "`file:line: fixed in SHA: reason` disposition",
+    "X3": "restore the protected line as it was at BASE (with its comment), or ask for a `Protect-allow:` line in the brief",
+    "Y1": "add a line of its own `Review range: BASE..TIP` (two revisions: the Step 0 merge and the tip); a report with no commit: "
+          "`Review range: `BASE..BASE` (empty: report only)` (tools/reportfill.py BASE prints it); a `Range:` line or "
+          "a range in prose is not read",
+}
+
+
+def print_how_to_clear(found):
+    """One `reportlint: how to clear [RULE]: ...` line per code among `found`, HOW_TO_CLEAR's order (m7-slpre1fix1: every
+    code; one the table lacks still gets a line, pointing at its docstring entry, never silence)."""
+    codes = {rule for rule, _line, _message in found}
+    for rule, text in HOW_TO_CLEAR.items():
+        if rule in codes:
+            print(f"reportlint: how to clear [{rule}]: {text}")
+    for rule in sorted(codes - set(HOW_TO_CLEAR)):
+        print(f"reportlint: how to clear [{rule}]: no guidance line yet: read the [{rule}] entry of `tools/reportlint.py`'s "
+              "docstring and the finding's own message")
+
+
 def print_pre_review(path, found, report, unchecked=(), infos=()):
     """--pre-review: print only the findings the report does not acknowledge one by one, then one summary line; 1 when any is left."""
     left, done, bad, notes = account(found, report)
@@ -3927,6 +4998,7 @@ def print_pre_review(path, found, report, unchecked=(), infos=()):
         print(f"reportlint: {msg}")
     for rule, line, message in left:
         print(f"reportlint: [{rule}] {path}:{line}: {message}")
+    print_how_to_clear(left)
     for line, problem in bad:
         print(f"reportlint: ack {path}:{line}: {problem}")
     for line, text in notes:
@@ -3951,6 +5023,7 @@ def print_findings(path, found, notes=(), infos=()):
         print(f"reportlint: {msg}")
     for rule, line, message in found:
         print(f"reportlint: [{rule}] {path}:{line}: {message}")
+    print_how_to_clear(found)
     print_unchecked(path, notes)
     print(f"reportlint: {len(found)} finding{'s' if len(found) != 1 else ''}")
     return 1 if found else 0
@@ -4021,7 +5094,7 @@ def main(argv=None):
         print(f"reportlint: review packet Tested {revision}")
     notes, infos = [], []
     found = lint_text(inputs["report"], inputs.get("brief"), tree, revision, report_path=a.report, notes=notes, infos=infos,
-                      unchecked_evidence=a.unchecked_evidence)
+                      unchecked_evidence=a.unchecked_evidence, pre_review=a.pre_review)
     if a.pre_review:
         return print_pre_review(a.report, found, inputs["report"], notes, infos)
     return print_findings(a.report, found, notes, infos)

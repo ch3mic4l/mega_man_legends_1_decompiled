@@ -4,11 +4,13 @@ import fcntl
 import json
 import os
 from pathlib import Path
-import select
+import queue
 import shutil
 import signal
 import subprocess
 import sys
+import threading
+import time
 from unittest.mock import Mock
 
 import pytest
@@ -163,6 +165,19 @@ def test_permuter_site_submits_through_the_helper_with_its_key(tmp_path, monkeyp
     assert 'retain key ' + seen[0][1] in capsys.readouterr().err
 
 
+# How long a lock helper may take to print its next line. A handoff (the previous owner exits, the
+# next helper wakes, reaps the ticket, takes the mirror lock and prints) took more than the old fixed
+# 3 s on loaded farm hosts under xdist (m7-submitflake1). The waits below are event-driven (a reader
+# thread hands each line over as it arrives), so a generous budget costs nothing when the helper is quick.
+HELPER_WAIT = float(os.environ.get('MML_TEST_HELPER_WAIT', '60'))
+
+
+def _drain(proc):
+    for line in proc.stdout:
+        proc.lines.put(line.strip())
+    proc.lines.put(None)  # end of output
+
+
 @contextmanager
 def lock_helper(share):
     script = """from pathlib import Path
@@ -174,22 +189,56 @@ with submit_lock(Path(sys.argv[1])):
 """
     proc = subprocess.Popen([sys.executable, '-c', script, str(share)], cwd=ROOT / 'tools/mjs',
                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    proc.share, proc.lines, proc.seen = share, queue.Queue(), []
+    reader = threading.Thread(target=_drain, args=(proc,), daemon=True)
+    reader.start()
     try:
         yield proc
     finally:
         proc.kill()
-        proc.communicate(timeout=3)
+        proc.wait(timeout=HELPER_WAIT)
+        reader.join(timeout=HELPER_WAIT)
+        proc.stdin.close()
+        proc.stdout.close()
+
+
+def _helper_state(proc):
+    """What a silent helper was doing: process state, kernel wait channel, lines so far, queue tickets."""
+    def proc_file(name):
+        try:
+            return Path(f'/proc/{proc.pid}/{name}').read_text()
+        except OSError as error:
+            return f'unreadable ({error.__class__.__name__})'
+    status = proc_file('status')
+    state = next((line.split(':', 1)[1].strip() for line in status.splitlines() if line.startswith('State:')), status)
+    tickets = sorted(path.name for path in (proc.share / '.mml-submit-queue').glob('*.ticket'))
+    return (f'helper pid {proc.pid}: returncode {proc.poll()}, state {state}, wchan {proc_file("wchan").strip()!r}, '
+            f'lines so far {proc.seen}, queue tickets {tickets}')
 
 
 def next_line(proc):
-    assert select.select([proc.stdout], [], [], 3)[0], 'timed out waiting for the helper'
-    return proc.stdout.readline().strip()
+    started = time.monotonic()
+    try:
+        line = proc.lines.get(timeout=HELPER_WAIT)
+    except queue.Empty:
+        pytest.fail(f'timed out after {time.monotonic() - started:.1f} s (MML_TEST_HELPER_WAIT={HELPER_WAIT:g}) '
+                    f'waiting for the helper\'s next line; {_helper_state(proc)}')
+    if line is None:
+        pytest.fail(f'the helper ended without its next line; {_helper_state(proc)}')
+    proc.seen.append(line)
+    return line
+
+
+def silent(procs, seconds):
+    """No helper of `procs` prints anything within `seconds`."""
+    time.sleep(seconds)
+    return all(proc.lines.empty() for proc in procs)
 
 
 def release(proc):
     proc.stdin.write('\n')
     proc.stdin.flush()
-    assert proc.wait(timeout=3) == 0
+    assert proc.wait(timeout=HELPER_WAIT) == 0, _helper_state(proc)
 
 
 def test_helpers_enter_in_arrival_order(tmp_path):
@@ -206,7 +255,7 @@ def test_helpers_enter_in_arrival_order(tmp_path):
         waiters[0].send_signal(signal.SIGSTOP)
         os.waitpid(waiters[0].pid, os.WUNTRACED)
         release(holder)
-        assert not select.select([p.stdout for p in waiters[1:]], [], [], 0.15)[0]
+        assert silent(waiters[1:], 0.15)
         waiters[0].send_signal(signal.SIGCONT)
         for proc in waiters:
             assert next_line(proc) == 'entered'
@@ -221,13 +270,13 @@ def test_dead_waiter_and_dead_holder_release_their_places(tmp_path):
         abandoned = helpers.enter_context(lock_helper(tmp_path))
         assert next_line(abandoned).endswith('1 ahead')
         abandoned.kill()
-        abandoned.wait(timeout=3)
+        abandoned.wait(timeout=HELPER_WAIT)
         next_up = helpers.enter_context(lock_helper(tmp_path))
         assert next_line(next_up).endswith('1 ahead')
         last = helpers.enter_context(lock_helper(tmp_path))
         assert next_line(last).endswith('2 ahead')
         holder.kill()
-        holder.wait(timeout=3)
+        holder.wait(timeout=HELPER_WAIT)
         for proc in (next_up, last):
             assert next_line(proc) == 'entered'
             release(proc)
@@ -335,6 +384,195 @@ def test_mirrored_ancestor_still_has_to_pass_the_tip_layout_rule(mirror):
     assert mjs_run.git('for-each-ref', '--format=%(refname)', cwd=target) == 'refs/mjs/accepted'
 
 
+# --- m7-gatefarm2fix2: the portable code half's preparation submit runs no hygiene on the host ----------------------------
+PREP_JOB = '261210-000000-prep00'
+PREP_KEY = 'mml-codeprep-' + 'a' * 12 + '-' + 'b' * 20     # a format-2 key (portable_code.KEY)
+PREP_KEY2 = 'mml-codeprep-' + 'a' * 12 + '-' + 'c' * 20
+
+
+def prep_host(source, target, tmp_path, monkeypatch):
+    """run.prep_submit on the REAL publication path (publish_all, published, publish, git push and its hook) with only MJS
+    faked: `mjs run` returns one job per --key, as MJS does. Every other subprocess runs for real; a direct host-side
+    `check_hygiene.py` call (one not made by git's pre-push hook) and every mjs call are recorded. Returns (submit, hygiene,
+    mjs calls)."""
+    monkeypatch.setattr(mjs_run.game_data, "STORE", tmp_path / "cold")
+    (source / 'requirements.txt').write_bytes((ROOT / 'requirements.txt').read_bytes())
+    monkeypatch.setattr(mjs_run, 'SHARE', target.parent)
+    monkeypatch.setattr(mjs_run, 'image_tag', lambda: 'localhost/mml-job:test')
+    monkeypatch.setenv('MML_CODEPREP_DIR', str(tmp_path / 'prep-base'))   # never the real /mjs/runs/mml-codeprep
+    hygiene, mjs, keys, real = [], [], {}, subprocess.run
+
+    def run(args, *a, **kw):
+        argv = [str(x) for x in args]
+        if argv[0] == 'mjs':
+            mjs.append(argv)
+            key = argv[argv.index('--key') + 1]
+            assert (tmp_path / 'prep-base' / key).is_dir()                  # the output folder exists before `mjs run`
+            keys.setdefault(key, PREP_JOB[:-2] + f'{len(keys):02d}')
+            return subprocess.CompletedProcess(args, 0, stdout=keys[key] + '\n')
+        if any(x.endswith('check_hygiene.py') for x in argv):
+            hygiene.append((argv[1:], kw.get('input')))
+        return real(args, *a, **kw)
+    monkeypatch.setattr(mjs_run.subprocess, 'run', run)
+    found = (tmp_path / 'snapshots' / ('split-' + 'c' * 64), 'd' * 64, 'split')
+    return (lambda sha, key=PREP_KEY: mjs_run.prep_submit(sha, (), ['bash', '-c', 'ninja'], found, key)), hygiene, mjs
+
+
+def refs_at(target, sha):
+    return [line.split()[1] for line in mjs_run.git('for-each-ref', '--format=%(objectname) %(refname)', cwd=target).splitlines()
+            if line.split()[0] == sha]
+
+
+def test_prep_submit_on_a_warm_mirror_and_warm_key_runs_no_host_hygiene(mirror, tmp_path, monkeypatch, capsys):
+    """The review's example (gatefarm2fix1 review, finding 1). Fails at 9b2e061040: published() ran
+    `check_hygiene.py --pre-push` on the host for a revision the mirror already held, on every submit."""
+    source, target = mirror
+    (source / 'requirements.txt').write_bytes((ROOT / 'requirements.txt').read_bytes())
+    mjs_run.git('add', 'requirements.txt', cwd=source)
+    sha = commit(source, 'tip')
+    mjs_run.publish(source, target, sha, 'refs/mjs/warm')       # warm mirror: an earlier submission pushed it
+    submit_prep, hygiene, mjs = prep_host(source, target, tmp_path, monkeypatch)
+    assert [submit_prep(sha), submit_prep(sha)] == [PREP_JOB, PREP_JOB]   # warm key: MJS returns the same job
+    assert hygiene == []
+    assert (source / '.git/pushes').read_text().splitlines() == ['push']  # the setup's one push; none by the submits
+    assert len(refs_at(target, sha)) == 3                                # warm ref + one private ref per submit
+    assert [m[m.index('--key') + 1] for m in mjs] == [PREP_KEY, PREP_KEY]
+    assert all(m[:3] == ['mjs', 'run', '--image'] and '--portable' not in m for m in mjs)
+    assert capsys.readouterr().err.splitlines()[-1] == 'mjs-submit: preparation job ' + PREP_JOB
+
+
+def test_other_run_py_jobs_still_audit_a_warm_mirror_on_the_host(mirror, tmp_path, monkeypatch):
+    """Neighbouring supported form: every other run.py submission (publish_all's default) keeps the host-side tip-layout
+    check for a mirrored revision: exactly one call, on exactly that SHA and ref, before the ref is written."""
+    source, target = mirror
+    (source / 'requirements.txt').write_bytes((ROOT / 'requirements.txt').read_bytes())
+    mjs_run.git('add', 'requirements.txt', cwd=source)
+    sha = commit(source, 'tip')
+    mjs_run.publish(source, target, sha, 'refs/mjs/warm')
+    _submit, hygiene, mjs = prep_host(source, target, tmp_path, monkeypatch)
+    assert mjs_run.publish_all([(source, target, sha)], 'refs/mjs/other') == 0
+    assert hygiene == [([str(source / 'tools/check_hygiene.py'), '--pre-push'], f'{sha} {sha} refs/mjs/other {sha}\n')]
+    assert mjs == [] and 'refs/mjs/other' in refs_at(target, sha)
+
+
+def test_forbidden_layout_on_a_warm_mirror_is_left_to_the_preparation_job(mirror, tmp_path, monkeypatch):
+    """A mirrored ancestor with a forbidden tip layout: the default path still refuses it on the host (no ref); the prep
+    submit publishes and submits, and the preparation job's own rule (portable_code.check_layout, run by stage() before
+    anything is staged) refuses it there, so nothing leaves home."""
+    import portable_code
+    source, target = mirror
+    (source / 'requirements.txt').write_bytes((ROOT / 'requirements.txt').read_bytes())
+    (source / '.team').mkdir()
+    (source / '.team/invented.md').write_text('synthetic fixture')
+    mjs_run.git('add', 'requirements.txt', cwd=source)
+    mjs_run.git('add', '-f', '.team/invented.md', cwd=source)
+    ancestor = commit(source, 'historical layout')
+    mjs_run.git('rm', '-q', '.team/invented.md', cwd=source)
+    tip = commit(source, 'accepted layout')
+    mjs_run.publish(source, target, tip, 'refs/mjs/accepted')
+    submit_prep, hygiene, mjs = prep_host(source, target, tmp_path, monkeypatch)
+    with pytest.raises(subprocess.CalledProcessError):
+        mjs_run.publish_all([(source, target, ancestor)], 'refs/mjs/refused')
+    assert len(hygiene) == 1 and refs_at(target, ancestor) == []
+    assert submit_prep(ancestor) == PREP_JOB and len(hygiene) == 1 and len(mjs) == 1
+    with pytest.raises(subprocess.CalledProcessError):
+        portable_code.check_layout([ancestor], source)                    # what the preparation job runs first
+
+
+def test_prep_submit_on_a_cold_mirror_still_runs_the_git_pre_push_hook(mirror, tmp_path, monkeypatch):
+    """The hook path: a revision missing from the mirror is a real `git push`, so git runs the pre-push hook (which runs the
+    hygiene guard), never a direct host call; a forbidden history is refused by that hook and nothing is submitted."""
+    source, target = mirror
+    (source / 'requirements.txt').write_bytes((ROOT / 'requirements.txt').read_bytes())
+    mjs_run.git('add', 'requirements.txt', cwd=source)
+    sha = commit(source, 'tip')
+    submit_prep, hygiene, mjs = prep_host(source, target, tmp_path, monkeypatch)
+    assert submit_prep(sha) == PREP_JOB
+    assert (source / '.git/pushes').read_text().splitlines() == ['push'] and hygiene == []
+    assert len(refs_at(target, sha)) == 1 and len(mjs) == 1
+    (source / 'invented.bin').write_text('synthetic fixture')
+    mjs_run.git('add', 'invented.bin', cwd=source)
+    commit(source, 'forbidden extension')
+    mjs_run.git('rm', '-q', 'invented.bin', cwd=source)
+    bad = commit(source, 'clean tip')
+    with pytest.raises(subprocess.CalledProcessError):
+        submit_prep(bad, PREP_KEY2)
+    assert (source / '.git/pushes').read_text().splitlines() == ['push', 'push'] and hygiene == []
+    assert subprocess.run(['git', '-C', target, 'cat-file', '-e', bad]).returncode != 0 and len(mjs) == 1
+
+
+# --- m7-slmjs2 part 2: the mirror test runs outside the submit lock; the lock is only for a real push ---------------------------------
+@contextmanager
+def recorded_lock(log):
+    log.append('lock')
+    yield
+    log.append('unlock')
+
+
+def test_an_already_mirrored_commit_takes_no_lock(mirror, monkeypatch):
+    source, target = mirror
+    sha = commit(source, 'first')
+    mjs_run.publish(source, target, sha, 'refs/mjs/first')
+    monkeypatch.setattr(mjs_run, 'submit_lock', lambda share: pytest.fail('took the submit lock for a commit the mirror has'))
+    assert mjs_run.publish_all([(source, target, sha)], 'refs/mjs/again') == 0
+    assert mjs_run.git('rev-parse', 'refs/mjs/again', cwd=target) == sha
+    assert (source / '.git/pushes').read_text().splitlines() == ['push']
+
+
+def test_a_missing_commit_is_pushed_under_the_lock(mirror, monkeypatch):
+    source, target = mirror
+    old = commit(source, 'old')
+    mjs_run.publish(source, target, old, 'refs/mjs/old')
+    sha = commit(source, 'new')
+    log = []
+    monkeypatch.setattr(mjs_run, 'submit_lock', lambda share: recorded_lock(log))
+    real = mjs_run.publish
+    monkeypatch.setattr(mjs_run, 'publish', lambda *a: (log.append('push ' + a[2][:7]), real(*a))[1])
+    # the mirrored item stays outside the lock; only the missing one is published inside it
+    assert mjs_run.publish_all([(source, target, old), (source, target, sha)], 'refs/mjs/new') == 1
+    assert log == ['lock', 'push ' + sha[:7], 'unlock']
+    assert mjs_run.git('rev-parse', 'refs/mjs/new', cwd=target) == sha
+    assert (source / '.git/pushes').read_text().splitlines() == ['push', 'push']
+
+
+def test_two_racing_submitters_push_once_and_both_get_their_ref(mirror, monkeypatch):
+    """Both test the mirror outside the lock before either pushes (a barrier holds them there); the first under the lock pushes,
+    the second's re-test inside the lock finds the objects and only writes its ref."""
+    import threading
+    source, target = mirror
+    commit(source, 'base')
+    mjs_run.publish(source, target, mjs_run.git('rev-parse', 'HEAD', cwd=source), 'refs/mjs/base')
+    sha = commit(source, 'raced')
+    monkeypatch.setattr(mjs_run, 'SHARE', target.parent)
+    barrier, local, real = threading.Barrier(2, timeout=30), threading.local(), mjs_run.published
+
+    def published(*a):
+        result = real(*a)
+        if not getattr(local, 'seen', False):
+            local.seen = True
+            barrier.wait()
+        return result
+
+    monkeypatch.setattr(mjs_run, 'published', published)
+    pushed, errors = [], []
+
+    def submitter(ref):
+        try:
+            pushed.append(mjs_run.publish_all([(source, target, sha)], ref))
+        except BaseException as error:  # noqa: BLE001 - reported below
+            errors.append(error)
+
+    threads = [threading.Thread(target=submitter, args=(f'refs/mjs/racer{i}',)) for i in (1, 2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(60)
+    assert not errors and pushed == [1, 1]          # both found it missing outside the lock
+    assert (source / '.git/pushes').read_text().splitlines() == ['push', 'push']   # base + one push of the raced commit
+    for i in (1, 2):
+        assert mjs_run.git('rev-parse', f'refs/mjs/racer{i}', cwd=target) == sha
+
+
 def test_submit_pins_submodule_and_releases_lock_before_mjs(mirror, monkeypatch):
     source, target = mirror
     (source / 'requirements.txt').write_text('')
@@ -347,6 +585,7 @@ def test_submit_pins_submodule_and_releases_lock_before_mjs(mirror, monkeypatch)
     monkeypatch.setattr(mjs_run, 'git', lambda *args, cwd=source: git(*args, cwd=cwd))
     monkeypatch.setattr(mjs_run, 'SHARE', target.parent)
     monkeypatch.setattr(mjs_run, 'image_tag', lambda: 'synthetic')
+    monkeypatch.setattr(mjs_run, 'game_options', lambda sha: ['--game-data'])
     monkeypatch.setattr(mjs_run.verdicts, 'publish_rev', lambda *_: (None, []))
     real_run = subprocess.run
 
@@ -384,6 +623,7 @@ def snapshot_submit(mirror, monkeypatch, tmp_path, servbot_out):
     monkeypatch.setattr(mjs_run.verdicts, 'STORE', store)
     monkeypatch.setattr(mjs_run, 'SHARE', target.parent)
     monkeypatch.setattr(mjs_run, 'image_tag', lambda: 'synthetic')
+    monkeypatch.setattr(mjs_run, 'game_options', lambda sha: ['--game-data'])
     monkeypatch.setattr(mjs_run.verdicts, 'publish_rev', lambda *_: (None, []))
     real_run = subprocess.run
     seen = {'servbot': [], 'mjs': None}
@@ -445,6 +685,7 @@ def test_without_the_option_no_servbot_and_no_snapshot_env(mirror, monkeypatch):
     monkeypatch.setattr(mjs_run, 'git', lambda *args, cwd=source: git(*args, cwd=cwd))
     monkeypatch.setattr(mjs_run, 'SHARE', target.parent)
     monkeypatch.setattr(mjs_run, 'image_tag', lambda: 'synthetic')
+    monkeypatch.setattr(mjs_run, 'game_options', lambda sha: ['--game-data'])
     monkeypatch.setattr(mjs_run.verdicts, 'publish_rev', lambda *_: (None, []))
     real_run = subprocess.run
     seen = []

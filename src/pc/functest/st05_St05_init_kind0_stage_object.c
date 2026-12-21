@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of `St05_init_kind0_stage_object` of the st05 overlay (src/ovl/st05/text_80116F7C.c, MATCHING since m7-swfix14; the C symbol of the PC build is st05__St05_init_kind0_stage_object): the kind-0 handler of the stage object's
+/* Equivalence test of `St05_init_kind0_stage_object` of the st05 overlay (src/ovl/st05/paprika_and_talkers.c, MATCHING since m7-swfix14; the C symbol of the PC build is st05__St05_init_kind0_stage_object): the kind-0 handler of the stage object's
  * step driver, the set-up run. It sets the sub-block (record +0x328) counters, calls Chase_init on the sub-block's +0x28, sets bit 1 of the record's first byte (read after that call),
- * calls the bank wrapper func_8002F9C4 on the record, fills the record's position (+0x14.. from the 8-byte start entry St05_kind0_object_starts + (s8)(+0xC) * 8) and the 16.16 copies, and sets the
+ * calls the bank wrapper Table_lookup_entry_stage on the record, fills the record's position (+0x14.. from the 8-byte start entry St05_kind0_object_starts + (s8)(+0xC) * 8) and the 16.16 copies, and sets the
  * height-derived +0x6E/+0xB0/+0xB2 (byte +8 of the object type record, looked up a second time through D_80098844 and the record's byte +2, times 16).
  *
  * The two callees are **recording doubles** (wraps.h: the generic hook `ft_gen_hook`; test doubles of pc_functest only): one log record per call (callee, arguments as RAM offsets, a

@@ -6,7 +6,7 @@ unchanged. No compiler setting, symbol, claim, or foreign family copy changed.
 No permuter, farm test, or local PC function test ran.
 
 The priority list was scored first at its configured settings: main `-G32`,
-`game_8003B5B4.c` `-G0`, overlays `-G0`. The first sandboxed compiler attempts
+`stage_choice_setup.c` `-G0`, overlays `-G0`. The first sandboxed compiler attempts
 failed with SIGSYS, followed by MASPSX's misleading `FileNotFoundError: '-G32'`
 or `'-G0'`. Successful measurements below reran outside the sandbox. Missing
 expected objects were generated with `make expected`.
@@ -20,22 +20,22 @@ A zero is a measurement, not a promotion: st0e's existing C uses a refused devic
 
 | Function | Unit | Lines / score / bytes | Result |
 | --- | --- | --- | --- |
-| `func_80045FE4` | main/game_80043F34 | 2 / 260 / 36:36 | Untried: dead result copy; redundant branches and width/temp forms already logged in hard-m7-swfix9, hard-m7-mainbig4 and prior solsw9. |
-| `func_80046008` | main/game_80043F34 | 2 / 260 / 36:36 | Untried: exact in-pool twin of the preceding wrapper, same blocker. |
-| `func_800D8D08` | shl_0d/text | 45 / 443 / 768:776 | Fresh miss: natural word widths; see below. |
-| `func_800D8988` | shl_0d/text | 19 / 684 / 212:228 | Untried: the explicit 11-02 ruling still refuses the +0xBC pointer, which accesses one distinct field. Prior solsw14 and hard-m7-leftover1 already cover saturation/return forms. |
-| `Stage_choice_setup` | main/game_8003B5B4 | 13 / 710 / 764:764 | Untried: canonical array's byte accesses versus the refused scalar extern. hard-m7-retry10a and prior solsw2 already cover the compatible bounded-array probe. |
-| `Stage_effect_pickup_test` | main/game_80043F34 | 22 / 810 / 296:296 | Fresh miss: existing whole record, word-sized reach and native pointers; see below. |
-| `func_8004441C` | main/game_80043F34 | 115 / 1360 / 1308:1296 | Untried: prior solsw9 already measured the genuine embedded velocity/acceleration member and its two honest field uses; allocation remains. |
-| `func_80046B34` | main/game_80043F34 | 65 / 1875 / 1032:1028 | Untried: count/row decoding, true spray records and consumed-row reuse already tried in hard-m7-maintwentyfirst1, hard-m7-mainbig5 and prior solsw9. |
-| `func_8003450C` | main/game_8003450C | 51 / 2893 / 416:416 | Untried: the defined stale-stack model has a real third argument; omitting it is not the unused-missing-argument exception. Prior solsw10/18 and hard-m7-mainold1. |
-| `func_800441CC` | main/game_80043F34 | 65 / 2925 / 572:592 | Untried: earlier complete call arms, typed player record, distance expressions and const mask are logged in hard-m7-mainsecond2/mainretry4/mainretry5 and prior solsw9. The 11-03 reused-mask-store exception supplies no new matching form here. |
-| `func_80034EB8` | main/game_8003450C | 173 / 7411 / 1420:1444 | Untried: earlier frame/walker and loop forms are logged in prior solsw10/18 and hard-m7-mainold1; no single original sibling covering the proposed gap was established. |
-| `StgFx_refill_spray_entries` | main/game_80043F34 | 131 / 12525 / 208:528 | Untried: earlier explicit stores, sample array and typed replication cursors are logged in hard-m7-mainseventh1, hard-ptrorder and prior solsw9. No new frame-gap evidence or allowed load/store ordering form. |
-| `func_800346AC` | main/game_8003450C | 368 / 23259 / 2368:2060 | Untried: removing the retained endpoint values/third-argument model would restore undefined stale-stack reads. Prior solsw10/18 and hard-m7-mainold1. |
-| `StgFx_spray` | main/game_80043F34 | 25 / 151 / 764:764 | Fresh miss: consumed selection/threshold reused as type; see below. |
-| `func_8010641C` | st03/text_801048E0 | 39 / 2545 / 276:236 | Fresh miss: existing tail type with two distinct fields; see below. |
-| `func_80108EC0` | st03/text_801048E0 | 42 / 739 / 540:552 | Untried: the 11-03 retry7c ruling explicitly refuses holding the one-use wait-table address across calls. hard-m7-retry7c and prior solsw21. |
+| `func_80045FE4` | main/stage_fx | 2 / 260 / 36:36 | Untried: dead result copy; redundant branches and width/temp forms already logged in hard-m7-swfix9, hard-m7-mainbig4 and prior solsw9. |
+| `func_80046008` | main/stage_fx | 2 / 260 / 36:36 | Untried: exact in-pool twin of the preceding wrapper, same blocker. |
+| `func_800D8D08` | shl_0d/segmented_beam | 45 / 443 / 768:776 | Fresh miss: natural word widths; see below. |
+| `func_800D8988` | shl_0d/segmented_beam | 19 / 684 / 212:228 | Untried: the explicit 11-02 ruling still refuses the +0xBC pointer, which accesses one distinct field. Prior solsw14 and hard-m7-leftover1 already cover saturation/return forms. |
+| `Stage_choice_setup` | main/stage_choice_setup | 13 / 710 / 764:764 | Untried: canonical array's byte accesses versus the refused scalar extern. hard-m7-retry10a and prior solsw2 already cover the compatible bounded-array probe. |
+| `Stage_effect_pickup_test` | main/stage_fx | 22 / 810 / 296:296 | Fresh miss: existing whole record, word-sized reach and native pointers; see below. |
+| `func_8004441C` | main/stage_fx | 115 / 1360 / 1308:1296 | Untried: prior solsw9 already measured the genuine embedded velocity/acceleration member and its two honest field uses; allocation remains. |
+| `func_80046B34` | main/stage_fx | 65 / 1875 / 1032:1028 | Untried: count/row decoding, true spray records and consumed-row reuse already tried in hard-m7-maintwentyfirst1, hard-m7-mainbig5 and prior solsw9. |
+| `func_8003450C` | main/nearobj_collide | 51 / 2893 / 416:416 | Untried: the defined stale-stack model has a real third argument; omitting it is not the unused-missing-argument exception. Prior solsw10/18 and hard-m7-mainold1. |
+| `func_800441CC` | main/stage_fx | 65 / 2925 / 572:592 | Untried: earlier complete call arms, typed player record, distance expressions and const mask are logged in hard-m7-mainsecond2/mainretry4/mainretry5 and prior solsw9. The 11-03 reused-mask-store exception supplies no new matching form here. |
+| `func_80034EB8` | main/nearobj_collide | 173 / 7411 / 1420:1444 | Untried: earlier frame/walker and loop forms are logged in prior solsw10/18 and hard-m7-mainold1; no single original sibling covering the proposed gap was established. |
+| `StgFx_refill_spray_entries` | main/stage_fx | 131 / 12525 / 208:528 | Untried: earlier explicit stores, sample array and typed replication cursors are logged in hard-m7-mainseventh1, hard-ptrorder and prior solsw9. No new frame-gap evidence or allowed load/store ordering form. |
+| `func_800346AC` | main/nearobj_collide | 368 / 23259 / 2368:2060 | Untried: removing the retained endpoint values/third-argument model would restore undefined stale-stack reads. Prior solsw10/18 and hard-m7-mainold1. |
+| `StgFx_spray` | main/stage_fx | 25 / 151 / 764:764 | Fresh miss: consumed selection/threshold reused as type; see below. |
+| `func_8010641C` | st03/near_actors | 39 / 2545 / 276:236 | Fresh miss: existing tail type with two distinct fields; see below. |
+| `func_80108EC0` | st03/near_actors | 42 / 739 / 540:552 | Untried: the 11-03 retry7c ruling explicitly refuses holding the one-use wait-table address across calls. hard-m7-retry7c and prior solsw21. |
 | `func_80100BAC` | st0e/text | 0 / 0 / 252:252 | Untried: known D7 form holds rec+0x500 across two opaque calls for one typed pass. hard-m7-stagefam7/stagerule1 and prior solsw11/21. |
 
 ## Fresh handwritten probes

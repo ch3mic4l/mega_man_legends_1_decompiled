@@ -45,7 +45,7 @@ extern u32 St1a_entry_map_rows[];
 /* The stage's set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step; the same skeleton as the
  * Stg_entry_setup copies of the other overlays): the list Backdrop_load_layers gets from the entry's table, the entry's row of the rectangle
  * table (stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, then
- * the spawn list (func_8002EA50, with the place D_800C356D), the block and record (Scene_apply_environment), Map_overlay_select_stage_row with the entry's word and
+ * the spawn list (Stage_spawn_entry_list, with the place D_800C356D), the block and record (Scene_apply_environment), Map_overlay_select_stage_row with the entry's word and
  * the controller's next step (Stg_clear_entry_word). Entry-specific: the player's f44E is 1, except in entries 2, 0xB and 0xF when both bytes of
  * the scene record (D_800C4C48, +1) are non-zero: then it is -1, f170 is cleared, f171 is 1 and the player's animation flags are reset
  * and set again (Actor_action_flags_reset, Actor_action_set_flag0). */
@@ -69,7 +69,7 @@ void Stg_entry_setup(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
     rect_off = STAGE_RECT_WORD(rect_off);
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
     switch (entry) {
@@ -89,7 +89,7 @@ void Stg_entry_setup(void) {
         break;
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St1a_entry_scratchpad50_words[D_800C1B61[0]];
-    func_8002EA50(PS1_P(u8, St1a_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
+    Stage_spawn_entry_list(PS1_P(u8, St1a_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
     Scene_apply_environment(&St1a_environment_blocks[St1a_entry_environment_indices[rec] * 8], &St1a_entry_environment_records[rec * 40]);
     Map_overlay_select_stage_row(St1a_entry_map_rows[D_800C1B61[0]]);
@@ -155,7 +155,7 @@ void MainGate_step_area_01_scene(StgRec *area) {
         break;
     case 1:
         if (Sce_flag_test(0x604U) != 0) {
-            func_8001DA8C(0x35U);
+            Sce_flag_set(0x35U);
             Scene_start_transition(0x43);
             area->f04 = 0xFF;
         }
@@ -181,7 +181,7 @@ void MainGate_step_area_02_intro(StgRec *area) {
         return;
     case 1:
         if (Sce_flag_test(0x57U) != 0) {
-            func_8001DA8C(0x57U);
+            Sce_flag_set(0x57U);
             Scene_start_transition(0x44);
             area->f04 = 0xFF;
         }
@@ -260,14 +260,14 @@ void MainGate_step_area_15_boss_progress(StgRec *area) {
         return;
     case 1:
         if (Sce_flag_test(0x58U) != 0) {
-            func_8001DA8C(0x58U);
+            Sce_flag_set(0x58U);
             Scene_start_transition(0x45);
             area->f04 = 0xFF;
         }
         break;
     case 2:
         if (Sce_flag_test(0x6CU) != 0) {
-            func_8001DA8C(0x6CU);
+            Sce_flag_set(0x6CU);
             Sound_request_mix_fade(0x10);
             Fade_start_task(0xEU);
             Scene_start_transition(0x46);
@@ -293,7 +293,7 @@ extern s16 St1a_area_1_intro_tile_point[4];
 extern u16 St1a_area_1_intro_saved_tile_b;
 
 
-/* Switches on f05. Case 0, when func_80042238(D_800B51B0) != 0, calls func_8002EE90(0x15E,
+/* Switches on f05. Case 0, when Actor_end_check(Player_work) != 0, calls Pool_apply_flags(0x15E,
  * 0x80), sets state = 0x80, St1a_area_1_intro_tile = Map_cell_tile(St1a_area_1_intro_tile_point), St1a_area_1_intro_saved_tile_b = the halfword
  * at STAGE_IDX + 2 + (s16)tile * 12, player kind = 3 and f09 = 0, and f05 += 1. Case 1 calls
  * Stage_queue_sound_entry(0xBC, 1, 1), does f05 += 1 and falls into case 2. Case 2 calls
@@ -302,13 +302,13 @@ extern u16 St1a_area_1_intro_saved_tile_b;
  * calls Scene_spawn_record(St1a_area_1_intro_spawn_records), sets f04 = 1, f05, f06 and f07 = 0, and calls
  * Camera_step_scene_script() and Scene_step_script_record(). */
 void MainGate_setup_area_1_intro(StgRec *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     s32 tile;
 
     switch (rec->f05) {
     case 0:
-        if (func_80042238(D_800B51B0) != 0) {
-            func_8002EE90(0x15E, 0x80);
+        if (Actor_end_check(Player_work) != 0) {
+            Pool_apply_flags(0x15E, 0x80);
             rec->state = 0x80;
             tile = Map_cell_tile(St1a_area_1_intro_tile_point);
             St1a_area_1_intro_tile = tile;
@@ -316,8 +316,8 @@ void MainGate_setup_area_1_intro(StgRec *rec) {
              * address here, not through pl: the original has the load first and the two player stores filling its delay (the other
              * order, or the stores through pl, schedule the load after them). */
             St1a_area_1_intro_saved_tile_b = *PS1_P(u16, STAGE_IDX + 2 + (s16)tile * 12);
-            ((PL_WORK *)D_800B51B0)->kind = 3;
-            ((PL_WORK *)D_800B51B0)->f09 = 0;
+            ((PL_WORK *)Player_work)->kind = 3;
+            ((PL_WORK *)Player_work)->f09 = 0;
             rec->f05 = rec->f05 + 1;
         }
         break;
@@ -328,7 +328,7 @@ void MainGate_setup_area_1_intro(StgRec *rec) {
     case 2:
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St1a_area_1_intro_camera_commands);
-        ((StgHdlRec *)rec)->fA4 = PS1_A(St1a_area_1_intro_scene_cues);
+        ((StgHdlRec *)rec)->script_record = PS1_A(St1a_area_1_intro_scene_cues);
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         pl->kind = 3;
         pl->f09 = 1; /* stored second: written after savedRot.y it is scheduled three stores later than the original has it */
@@ -360,11 +360,11 @@ void MainGate_step_area_1_intro_input(StgRec *scene) {
     switch (scene->f05) {
     case 0:
     case 2:
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->script_record)[1])(scene);
         Camera_step_scene_script();
         break;
     case 1:
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->script_record)[1])(scene);
         if (!(scene->state & 0x80) && (scene->state & 1)) {
             Fade_start_task(8);
             scene->f04 = 2;
@@ -376,7 +376,7 @@ void MainGate_step_area_1_intro_input(StgRec *scene) {
         /* case 1's body written out again: cc1 cross-jumps this copy into case 1's code (the asm branches back to it); with the
          * arms swapped (== 0xFF first) the function is 20 lines off */
         if (scene->f08 != 0xFF) {
-            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->script_record)[1])(scene);
             if (!(scene->state & 0x80) && (scene->state & 1)) {
                 Fade_start_task(8);
                 scene->f04 = 2;
@@ -398,12 +398,12 @@ void MainGate_step_area_1_intro_input(StgRec *scene) {
 /* Initializes the player after the load flag clears, then
  * writes the area 1 camera settings and finishes the record. */
 void MainGate_step_area_1_player_setup(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (scene->f05) {
     case 0:
         if (Fade_timer == 0) {
-            func_8002EE90(0x156, 0x80);
+            Pool_apply_flags(0x156, 0x80);
             player->kind = 3;
             player->f09 = 1; /* stores kept in this source order (not the asm's): it makes cc1 load the 1 and 0x800 constants ahead of the first stores */
             player->savedPos.y = -1;
@@ -428,7 +428,7 @@ void MainGate_step_area_1_player_setup(StgRec *scene) {
                 PS1_P(IdxRecord, STAGE_IDX)[(s32)St1a_area_1_intro_tile].b = St1a_area_1_intro_saved_tile_b; /* PS1-layout */
                 Stage_idx_swap_node(St1a_area_1_intro_tile, 0x31500);
             }
-            func_80042314((u8 *)player);
+            Actor_work_clear((u8 *)player);
             scene->f05++;
         }
         break;
@@ -469,7 +469,7 @@ void MainGate_cue_00_start_cd_sequence(StgRec *scene) {
             scene->f05 = 1;
             scene->f06 = 0;
             scene->state = scene->state & 0x7F;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -499,7 +499,7 @@ void MainGate_cue_02_set_tile_and_spawn_actors(StgRec *scene) {
 /* Clears player flag mask 0x02 on entry to opening cue 3. */
 void MainGate_opening_cue_03_clear_player_flag(StgRec *scene) {
     if (scene->f10 == 0) {
-        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
+        ((PL_WORK *)Player_work)->f00 &= 0xFD;
     }
 }
 
@@ -521,7 +521,7 @@ void MainGate_cue_06_spawn_indexed_effects(StgRec *owner) {
     effect_index = 0;
     if (owner->f10 == 0) {
         do {
-            effect = (StgRec *)func_80031618();
+            effect = (StgRec *)Pool_take_small_effect();
             if (effect != NULL) {
                 effect->f00 = 1;
                 effect->f02 = 0x1C;
@@ -544,7 +544,7 @@ void MainGate_cue_06_spawn_indexed_effects(StgRec *owner) {
  * the word slots starting at D_800C4C48 + 0x24. */
 typedef struct {
     u8 pad00[0x10];
-    s32 f10;
+    s32 record_frames;
     u8 pad14[0x10];
     u32 links[18];
 } MainGateOpeningCtl;
@@ -557,7 +557,7 @@ void MainGate_opening_cue_07_clear_linked_actor_flags(StgRec *scene) {
     s8 actor_index; /* asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
     s32 mask;
 
-    if (controller->f10 == 0) {
+    if (controller->record_frames == 0) {
         actor_index = 4;
         mask = ~2;
         do {
@@ -599,8 +599,8 @@ void MainGate_step_scene_raising_objects(StgRec *record) {
     s32 phase;
 
     /* NEEDED: reloading frame f10 keeps 488/488 B, 0 lines; caching it is 476 B, 18 lines. */
-    if (ctl->f10 == 0) {
-        object = PS1_P(StgMove, ctl->f50);
+    if (ctl->record_frames == 0) {
+        object = PS1_P(StgMove, ctl->slots[11]);
         object->pos.y = -1;
         object->pos.z = -0xC0;
         object->fix.y = 0xFFFF0000;
@@ -615,21 +615,21 @@ void MainGate_step_scene_raising_objects(StgRec *record) {
     phase = ctl->f06;
     switch (phase) {
     case 0:
-        if (ctl->f10 == 0x96) ctl->f06++;
+        if (ctl->record_frames == 0x96) ctl->f06++;
         break;
     case 1:
         PS1_P(IdxRecord, STAGE_IDX)[(s32)St1a_area_1_intro_tile].b += 4; /* PS1-layout */
         /* NEEDED: keep each linked-record address reload (488/488 B, 0 lines).
          * Caching f28/f2c/f4c gives 480 B and 14/23/14 lines respectively. */
-        PS1_P(StgRec, ctl->f28)->f38.y += 4;
-        PS1_P(StgRec, ctl->f2C)->f38.y += 4;
-        PS1_P(StgRec, ctl->f4C)->f38.y += 4; /* NEEDED: cached f4c is 14 lines off, 488 -> 480 B. */
-        if (ctl->f10 == 0x116) ctl->f06++;
+        PS1_P(StgRec, ctl->slots[1])->f38.y += 4;
+        PS1_P(StgRec, ctl->slots[2])->f38.y += 4;
+        PS1_P(StgRec, ctl->slots[10])->f38.y += 4; /* NEEDED: cached f4c is 14 lines off, 488 -> 480 B. */
+        if (ctl->record_frames == 0x116) ctl->f06++;
         break;
     case 2:
-        PS1_P(StgRec, ctl->f28)->f00 &= ~phase;
-        PS1_P(StgRec, ctl->f2C)->f00 &= ~phase;
-        PS1_P(StgRec, ctl->f4C)->f00 &= ~phase;
+        PS1_P(StgRec, ctl->slots[1])->f00 &= ~phase;
+        PS1_P(StgRec, ctl->slots[2])->f00 &= ~phase;
+        PS1_P(StgRec, ctl->slots[10])->f00 &= ~phase;
         PS1_P(IdxRecord, STAGE_IDX)[(s32)St1a_area_1_intro_tile].b = St1a_area_1_intro_saved_tile_b; /* PS1-layout */
         Stage_idx_swap_node(St1a_area_1_intro_tile, 0x31500);
         ctl->f06++;
@@ -740,7 +740,7 @@ void MainGate_cue_1B_spawn_linked_effects_and_flash(StgRec *scene) {
         source_index = 0;
         do {
             source_actor = PS1_P(ObjHdr, ((MainGateOpeningCtl *)scene)->links[14 + (u32)source_index]);
-            effect = (StgFx *)func_80031618();
+            effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 ((ObjHdr *)effect)->flag = 1;
                 ((ObjHdr *)effect)->kind = 0x1C;
@@ -748,7 +748,7 @@ void MainGate_cue_1B_spawn_linked_effects_and_flash(StgRec *scene) {
                 effect->f0C = source_actor->pool_id;
                 effect->f0D = 0;
             }
-            effect = (StgFx *)func_80031618();
+            effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 ((ObjHdr *)effect)->flag = 1;
                 ((ObjHdr *)effect)->kind = 0x1C;
@@ -757,7 +757,7 @@ void MainGate_cue_1B_spawn_linked_effects_and_flash(StgRec *scene) {
                 effect->f0D = source_index;
                 effect->f0E = 0;
             }
-            effect = (StgFx *)func_80031618();
+            effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 ((ObjHdr *)effect)->flag = 1;
                 ((ObjHdr *)effect)->kind = 0x1C;
@@ -788,7 +788,7 @@ void MainGate_cue_1D_spawn_flash_actor(StgRec *scene) {
     StgRec *actor;
 
     if (scene->f10 == 0) {
-        effect = (StgFx *)func_80031618();
+        effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
             /* Carry Q2 (2026-11-11): scene and effect (the call result) may alias.
              * Keep the f24 value before effect stores; the study's pointer-free forms differ by 8 / 12 lines. */
@@ -818,16 +818,16 @@ void MainGate_cue_1F_draw_flash_mode_2(StgRec *scene) {
  * Draws flash mode zero on every update. */
 void MainGate_cue_20_spawn_flash_effect(StgRec *rec) {
     StgFx *fx;
-    u8 *source_actor;
+    ObjHdr *source_actor;
 
     if (rec->f10 == 0) {
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
-            source_actor = PS1_P(u8, rec->f24);
+            source_actor = PS1_P(ObjHdr, rec->f24);
             ((ObjHdr *)fx)->flag = 1;
             ((ObjHdr *)fx)->kind = 0x1C;
             fx->f3 = 2;
-            fx->f0C = source_actor[1]; /* PS1-layout: pool ID of the object at f24 */
+            fx->f0C = source_actor->pool_id;
             fx->f0D = 1;
         }
     }
@@ -843,7 +843,7 @@ void MainGate_opening_cue_21_step_linked_actor_z(StgRec *scene) {
     u16 next_z;
     StgMove *linked_motion;
 
-    linked_motion = PS1_P(StgMove, controller->f50);
+    linked_motion = PS1_P(StgMove, controller->slots[11]);
     next_z = linked_motion->pos.z + 3;
     linked_motion->pos.z = next_z;
     linked_motion->fix.z = (s32)((u32)next_z << 0x10);
@@ -859,7 +859,7 @@ void MainGate_cue_22_end_opening_load(StgRec *scene) {
     }
     switch (scene->f06) {
     case 0:
-        func_8002EE90(0x156, 0x80);
+        Pool_apply_flags(0x156, 0x80);
         Cd_enqueue_2(0, 1, 0);
         next = scene->f06 + 1;
         scene->state = scene->state | 0x80;
@@ -887,7 +887,7 @@ void MainGate_cue_22_end_opening_load(StgRec *scene) {
             scene->f05 = 3;
             scene->f06 = 0;
             scene->state = scene->state & 0x7F;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -955,27 +955,27 @@ void MainGate_cue_group1_03_spawn_effects_and_place_actors(StgRec *scene) {
     if (scene->f10 == 0) {
         for (source_index = 0; source_index < 4; source_index++) {
             source_actor = PS1_P(ObjHdr, ((MainGateOpeningCtl *)scene)->links[3 + source_index]);
-            effect = (StgFx *)func_80031618();
+            effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 ((ObjHdr *)effect)->flag = 1;
-                effect->f2 = 0x1C;
+                effect->kind = 0x1C;
                 effect->f3 = 3;
                 effect->f0C = source_actor->pool_id;
                 effect->f0D = 0;
             }
-            effect = (StgFx *)func_80031618();
+            effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 ((ObjHdr *)effect)->flag = 1;
-                effect->f2 = 0x1C;
+                effect->kind = 0x1C;
                 effect->f3 = 4;
                 effect->f0C = source_actor->pool_id;
                 effect->f0D = source_index;
                 effect->f0E = 0;
             }
-            effect = (StgFx *)func_80031618();
+            effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 ((ObjHdr *)effect)->flag = 1;
-                effect->f2 = 0x1C;
+                effect->kind = 0x1C;
                 effect->f3 = 4;
                 effect->f0C = source_actor->pool_id;
                 effect->f0D = source_index;
@@ -1052,7 +1052,7 @@ void MainGate_opening_cue_29_position_linked_actors(StgRec *scene) {
     StgRec *actor;
     s32 mask;
 
-    if (controller->f10 == 0) {
+    if (controller->record_frames == 0) {
         slot = 3;
         mask = ~2; /* Matching form: the clear mask is kept in a register across the loop (*flags &= ~2 directly changes four listing lines). */
         actor = PS1_P(StgRec, controller->links[1]);
@@ -1219,10 +1219,10 @@ void Stg_sequence_pair_select_second_9700(s32 sequence_index) {
 
 /* The two byte-script cursors at 0x80122B88 (PS1-layout view over D_80122B88..D_80122B94): current bytes, the two index bytes (2 and 5) and the script addresses (8 and 0xC). */
 typedef struct {
-    u8 f0;
+    u8 first_value;
     u8 f1;
     s8 idx0;
-    u8 f3;
+    u8 second_value;
     u8 f4;
     s8 idx1;
     u8 pad[2];
@@ -1234,7 +1234,7 @@ PS1_LAYOUT(StgScriptCur, 0x10);
  * that goes with Stg_sequence_pair_select_first_9700 / _second_9700: steps the two byte-sequence cursors
  * in St1a_sequence_pair_cursor_9700 (0x7E holds, 0x7F restarts) and copies their current bytes to player f168 and f169. */
 void Stg_sequence_pair_step_player(void) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
     /* PS1-layout: St1a_sequence_pair_cursor_9700 is the first byte of the 0x10-byte cursor block (declared as one u8, so the block is reached through its PS1
      * address, as the st17/st19 copies do: a plain cast reads past the u8 object, UBSan object-size; m7-sanplay1) */
     StgScriptCur *cursors = PS1_P(StgScriptCur, PS1_A(&St1a_sequence_pair_cursor_9700));
@@ -1249,8 +1249,8 @@ void Stg_sequence_pair_step_player(void) {
             St1a_sequence_pair_first_position_9700 = St1a_sequence_pair_first_position_9700 + 1;
         }
     }
-    cursors->f0 = PS1_P(u8, cursors->script0)[cursors->idx0];
-    cursors->f1 = cursors->f0;
+    cursors->first_value = PS1_P(u8, cursors->script0)[cursors->idx0];
+    cursors->f1 = cursors->first_value;
     /* `cursors->script1` is read 2 times: cached in a local it gives 9 differing lines (232 -> 228 B) (formlint) */
     next_byte = PS1_P(s8, cursors->script1)[cursors->idx1 + 1];
     if (next_byte != 0x7E) {
@@ -1261,10 +1261,10 @@ void Stg_sequence_pair_step_player(void) {
         }
     }
     current_byte = PS1_P(u8, cursors->script1)[cursors->idx1];
-    cursors->f3 = current_byte;
-    player->f168 = cursors->f0;
+    cursors->second_value = current_byte;
+    player->f168 = cursors->first_value;
     cursors->f4 = current_byte;
-    player->f169 = cursors->f3; /* matching form: f3 is read back from memory after the stores (the plain `current_byte` changes the register use) */
+    player->f169 = cursors->second_value; /* matching form: f3 is read back from memory after the stores (the plain `current_byte` changes the register use) */
 }
 
 /* Requests a Main Gate entry with the supplied event index and zeroes the request
@@ -1335,7 +1335,7 @@ void MainGate_draw_red_fan(s16 x, s16 y, s16 radius, s16 red) {
 void MainGate_spawn_arena_effect(StgRec *rec, s32 effect_variant) {
     StgFx *effect;
 
-    effect = (StgFx *)func_80031618();
+    effect = (StgFx *)Pool_take_small_effect();
     if (effect != NULL) {
         ((ObjHdr *)effect)->flag = 1;
         ((ObjHdr *)effect)->kind = 0x20;
@@ -1375,7 +1375,7 @@ void MainGate_arena_cue_00_load_scene_data(StgRec *scene) {
             St1a_arena_intro_flags &= ~0x80;
             scene->f06 = 0;
             scene->f05 = scene->f05 + 1;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -1415,7 +1415,7 @@ void MainGate_arena_cue_03_place_player_and_effects(StgRec *scene) {
     s32 slot;
     StgRec *effect;
 
-    player = (PL_WORK *)D_800B51B0;
+    player = (PL_WORK *)Player_work;
     switch (scene->f10) {
     case 0x0:
         slot = 0;
@@ -1440,7 +1440,7 @@ void MainGate_arena_cue_03_place_player_and_effects(StgRec *scene) {
         player->savedPos.x = 0;
         player->savedRot.x = 0;
         player->savedRot.z = 0;
-        player->f76 = 0;
+        player->carry = 0;
         player->f74 = 0;
         player->f00 |= 3;
         player->fBD |= 0x10;
@@ -1503,7 +1503,7 @@ void MainGate_arena_cue_06_advance_display_value(StgRec *scene) {
         ((StgRec *)Scene_spawn_record(St1a_arena_cue_06_spawn_record))->rot_z = 0x140;
         /* signed byte views: the original keeps the mask -3 in a register (matching form) */
         *(s8 *)PS1_P(u8, scene->f24) &= ~2;
-        *(s8 *)&((PL_WORK *)D_800B51B0)->f00 &= ~2;
+        *(s8 *)&((PL_WORK *)Player_work)->f00 &= ~2;
         return;
     }
     if (scene->f10 < 0x168) {
@@ -1519,7 +1519,7 @@ void MainGate_arena_cue_07_draw_red_fan(StgRec *scene) {
     s32 frame = scene->f10;
 
     if (frame == 0) {
-        func_80031988(PS1_P(u8, scene->fA0));
+        Pool_release_small_effect(PS1_P(u8, scene->fA0));
         MainGate_spawn_arena_effect(scene, 1);
         PS1_P(StgRec, scene->f28)->f56 = 0x80;
         D_800BBA90[0] = 0;
@@ -1548,7 +1548,7 @@ void MainGate_arena_cue_08_place_rotating_record(StgRec *scene) {
     u32 linked_id;
 
     if (scene->f10 == 0) {
-        func_80031988(PS1_P(u8, scene->fA0));
+        Pool_release_small_effect(PS1_P(u8, scene->fA0));
         MainGate_spawn_arena_effect(scene, 2);
         PS1_P(StgMove, scene->f28)->rot.y = 0x800;
         spawned_record = (StgRec *)Scene_spawn_record(St1a_arena_cue_08_spawn_record);
@@ -1561,8 +1561,8 @@ void MainGate_arena_cue_08_place_rotating_record(StgRec *scene) {
     }
 }
 
-/* When f10 == 0, calls func_80031824(the object at f28), Pool_defer_classE0_free(the object at f2C),
- * func_80031988(the object at fA0) and MainGate_spawn_arena_effect(rec, 3), calls Scene_spawn_record(St1a_arena_cue_09_spawn_record)
+/* When f10 == 0, calls Pool_defer_class20_free(the object at f28), Pool_defer_classE0_free(the object at f2C),
+ * Pool_release_small_effect(the object at fA0) and MainGate_spawn_arena_effect(rec, 3), calls Scene_spawn_record(St1a_arena_cue_09_spawn_record)
  * and sets its f09 = 1 and the word at +0x48 = 0, sets D_800BBAC8 = 3 and zeroes D_800BBAD4,
  * D_800BBAD6, D_800BBACC and D_800BBAD0, and returns. Otherwise adds 0x30 to the word at +0x48
  * of the object at f28. */
@@ -1571,9 +1571,9 @@ void MainGate_arena_cue_09_step_linked_effect(StgRec *rec) {
     StgRec *spawned_record;
 
     if (rec->f10 == 0) {
-        func_80031824(PS1_P(u8, rec->f28));
+        Pool_defer_class20_free(PS1_P(u8, rec->f28));
         Pool_defer_classE0_free(PS1_P(u8, rec->f2C));
-        func_80031988(PS1_P(u8, rec->fA0));
+        Pool_release_small_effect(PS1_P(u8, rec->fA0));
         MainGate_spawn_arena_effect(rec, 3);
         spawned_record = (StgRec *)Scene_spawn_record(St1a_arena_cue_09_spawn_record);
         spawned_record->f09 = 1;
@@ -1589,7 +1589,7 @@ void MainGate_arena_cue_09_step_linked_effect(StgRec *rec) {
     *(u32 *)((u8 *)linked_record + 0x48) = *(u32 *)((u8 *)linked_record + 0x48) + 0x30; /* PS1-layout: a word over f48 and f4A */
 }
 
-/* When f10 == 0, calls Pool_defer_classE0_free(the object at f28) and func_80031988(the object at fA0),
+/* When f10 == 0, calls Pool_defer_classE0_free(the object at f28) and Pool_release_small_effect(the object at fA0),
  * calls Scene_spawn_record(St1a_arena_cue_0A_spawn_record) and sets its f09 = 2 and the word at +0x48 = 0, sets
  * D_800BBAC8 = 0, D_800BBB00 = 3 and zeroes D_800BBB0C, D_800BBB0E, D_800BBB04 and D_800BBB08,
  * and returns. Otherwise adds 8 to the word at +0x48 of the object at f28. */
@@ -1599,7 +1599,7 @@ void MainGate_arena_cue_0A_step_linked_effect(StgRec *rec) {
 
     if (rec->f10 == 0) {
         Pool_defer_classE0_free(PS1_P(u8, rec->f28));
-        func_80031988(PS1_P(u8, rec->fA0));
+        Pool_release_small_effect(PS1_P(u8, rec->fA0));
         spawned_record = (StgRec *)Scene_spawn_record(St1a_arena_cue_0A_spawn_record);
         spawned_record->f09 = 2;
         STG_SET_HALF_PAIR(spawned_record->vel_z, spawned_record->f4A, 0, 0);
@@ -1651,11 +1651,11 @@ void MainGate_arena_cue_0D_release_actor_and_fade(StgRec *rec) {
 }
 
 extern u8 D_800B526D;
-extern u16 D_800B55EA; /* u16 as in text_80105278.c (st1a_decls.h no longer declares it); the -1 store below goes through an s16 view */
+extern u16 D_800B55EA; /* u16 as in finale_scene.c (st1a_decls.h no longer declares it); the -1 store below goes through an s16 view */
 
 /* A handler of the st1a scene-script table (rec->f10 is the step: 0 or 1; other values do nothing). Step 0 clears D_800BBB38, releases the six objects
- * whose addresses the record keeps at +0x28..+0x3C (func_80031824 each), runs MainGate_set_stage1A_entry_request(0xF), then marks the object at +0x24 (flag bit 1 set, its
- * byte +9 cleared, its y position -0x15) and calls Fade_start_task(2). Step 1 loads the camera / light words D_800B55D8..D_800B55F8 and D_800B51B8/9 with
+ * whose addresses the record keeps at +0x28..+0x3C (Pool_defer_class20_free each), runs MainGate_set_stage1A_entry_request(0xF), then marks the object at +0x24 (flag bit 1 set, its
+ * byte +9 cleared, its y position -0x15) and calls Fade_start_task(2). Step 1 loads the camera / light words Player_work_saved_fix..D_800B55F8 and Player_work_kind/9 with
  * fixed values and sets bit 4 of D_800B526D. What the scene is is not read yet. */
 void MainGate_arena_cue_0E_release_actors_and_reset_view(StgRec *rec) {
     StgRec *cam_obj;
@@ -1663,12 +1663,12 @@ void MainGate_arena_cue_0E_release_actors_and_reset_view(StgRec *rec) {
     switch (rec->f10) {
     case 0:
         D_800BBB38 = 0;
-        func_80031824(PS1_P(u8, *(u32 *)((u8 *)rec + 0x28))); /* PS1-layout */
-        func_80031824(PS1_P(u8, rec->f2C));
-        func_80031824(PS1_P(u8, rec->f30));
-        func_80031824(PS1_P(u8, rec->f34));
-        func_80031824(PS1_P(u8, *(u32 *)&rec->f38));
-        func_80031824(PS1_P(u8, *((u32 *)&rec->f38 + 1)));
+        Pool_defer_class20_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x28))); /* PS1-layout */
+        Pool_defer_class20_free(PS1_P(u8, rec->f2C));
+        Pool_defer_class20_free(PS1_P(u8, rec->f30));
+        Pool_defer_class20_free(PS1_P(u8, rec->f34));
+        Pool_defer_class20_free(PS1_P(u8, *(u32 *)&rec->f38));
+        Pool_defer_class20_free(PS1_P(u8, *((u32 *)&rec->f38 + 1)));
         MainGate_set_stage1A_entry_request(0xF);
         /* rec->f24 is read again for each of the three stores, only the first goes through a local: caching all three changes 23 lines and the size */
         cam_obj = PS1_P(StgRec, rec->f24);
@@ -1678,16 +1678,16 @@ void MainGate_arena_cue_0E_release_actors_and_reset_view(StgRec *rec) {
         Fade_start_task(2);
         break;
     case 1:
-        D_800B51B8 = 3;
+        Player_work_kind = 3;
         D_800B51B9 = 1;
         *(s16 *)&D_800B55EA = -1; /* PS1-layout */
         D_800B55EC = 0x898;
         D_800B55DC = 0xFFFF0000;
         D_800B55E0 = 0x08980000;
         D_800B55F2 = 0x800;
-        D_800B55E8 = 0;
-        D_800B55D8 = 0;
-        D_800B55F0 = 0;
+        Player_work_saved_pos = 0;
+        Player_work_saved_fix = 0;
+        Player_work_saved_rot = 0;
         D_800B55F4 = 0;
         D_800B55F8 = 0x30;
         D_800B526D |= 0x10;
@@ -1698,7 +1698,7 @@ void MainGate_arena_cue_0E_release_actors_and_reset_view(StgRec *rec) {
 /* Selects player tracks on frames 0, 0x78, 0xF0 and 0x127.
  * Steps the cursors that fill the player's f168 and f169 each tick. */
 void MainGate_arena_cue_0F_select_player_tracks(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (scene->f10) {
     case 0:
@@ -1738,25 +1738,25 @@ void MainGate_arena_cue_10_advance_linked_actor(StgRec *scene) {
  * Clears the controller timers and advances to its input handler. */
 void MainGate_setup_arena_intro(StgRec *record) {
     TitleCtl *controller = (TitleCtl *)record; /* PS1-layout: the title controller record */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (controller->sub) {
     case 0:
         Sound_queue_command(0x2E, 1, 0);
         player->f00 &= 0xFD;
-        func_8002EE90(0x17E, 0x80);
+        Pool_apply_flags(0x17E, 0x80);
         Camera_init_scene_motion(0, 0, 0);
         MainGate_set_stage1A_entry_request(2);
         Scene_reset_script_counters();
         D_800BC7F0 = PS1_A(St1a_arena_intro_camera_commands);
-        controller->cb = PS1_A(St1a_arena_intro_scene_cues);
-        controller->f0C = 0;
+        controller->script_record = PS1_A(St1a_arena_intro_scene_cues);
+        controller->countdown = 0;
         Scene_spawn_record(St1a_arena_intro_spawn_record);
         controller->sub++;
         break;
     case 1:
-        if (func_80042238((u8 *)player) != 0) {
-            func_8002EE90(0x100, 0x80);
+        if (Actor_end_check((u8 *)player) != 0) {
+            Pool_apply_flags(0x100, 0x80);
             controller->sub++;
         }
         break;
@@ -1780,7 +1780,7 @@ void MainGate_setup_arena_intro(StgRec *record) {
 void MainGate_step_arena_intro_input(StgRec *scene) {
     switch (scene->f05) {
     case 0:
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->script_record)[1])(scene);
         if (!(St1a_arena_intro_flags & 0x80) && (St1a_arena_intro_flags & 1)) {
             St1a_arena_intro_flags |= 2;
             Fade_start_task(8);
@@ -1790,13 +1790,13 @@ void MainGate_step_arena_intro_input(StgRec *scene) {
         Camera_step_scene_script();
         break;
     case 1:
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->script_record)[1])(scene);
         Camera_step_scene_script();
         break;
     case 2:
         /* the fade and mode step written out in each arm: cc1 cross-jumps the copies into one tail (the asm branches into it) */
         if (scene->f08 != 0xFF) {
-            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->fA4)[1])(scene);
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)scene)->script_record)[1])(scene);
             if (!(St1a_arena_intro_flags & 0x80) && (St1a_arena_intro_flags & 1)) {
                 Fade_start_task(8);
                 scene->f05 = 0;
@@ -1819,7 +1819,7 @@ void MainGate_step_arena_intro_input(StgRec *scene) {
  * when needed. Sets up the fade and area 0x0F request, initializes
  * the arena actor, then clears the scene record. */
 void MainGate_step_arena_start(StgRec *scene) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    PL_WORK *player = (PL_WORK *)Player_work;
 
     switch (scene->f05) {
     case 0:
@@ -1845,7 +1845,7 @@ void MainGate_step_arena_start(StgRec *scene) {
             player->fBD |= 0x10;
             Cd_enqueue_2(0, 1, 0);
             if (St1a_arena_intro_flags & 2) {
-                func_8002EE90(0x17E, 0x80);
+                Pool_apply_flags(0x17E, 0x80);
                 Cd_enqueue_6(0x13);
             }
             scene->f05 = scene->f05 + 1;
@@ -1866,7 +1866,7 @@ void MainGate_step_arena_start(StgRec *scene) {
     case 3:
         player->f00 |= 3;
         if (!(St1a_arena_intro_flags & 2)) {
-            func_8002EE90(0x17E, 0x80);
+            Pool_apply_flags(0x17E, 0x80);
         }
         Fog_first_setup();
         D_800A395C = 1;
@@ -1885,7 +1885,7 @@ void MainGate_step_arena_start(StgRec *scene) {
         D_800C356D = 0;
         D_800C3571 = 0xFF;
         MainGate_spawn_kind_13_actor();
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         scene->f00 = 0;
         break;
     }
@@ -1922,8 +1922,11 @@ void Stg_sequence_pair_select_second_9714(s32 sequence_index) {
  * St1a_sequence_pair_first_position_9714 through the script at St1a_sequence_pair_first_script_9714, 0x7E holds, 0x7F restarts; the second cursor at +5 / +0xC),
  * then the +0 and +3 bytes go to the player's f168 and f169. */
 void Stg_sequence_pair_step_player_b(void) {
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
-    u8 *cursors = PS1_P(u8, PS1_A(&St1a_sequence_pair_cursor_9714)); /* PS1-layout: the second channel's block, bytes +0..+5, words +8 and +0xC */
+    PL_WORK *player = (PL_WORK *)Player_work;
+    /* PS1-layout: the second channel's 0x10-byte StgScriptCur block, reached through the PS1 address of the one-byte symbol as in
+     * Stg_sequence_pair_step_player. The index bytes +2 and +5 stay raw u8 views: the original reads them as u8 (cast to s8 at the
+     * index) and stores them as u8, while StgScriptCur declares idx0 / idx1 s8 (subreclint cast-sign). */
+    StgScriptCur *cursors = PS1_P(StgScriptCur, PS1_A(&St1a_sequence_pair_cursor_9714));
     s8 first_cursor; /* NEEDED (formlint): local first_cursor: s8 -> s32: 13 differing lines, size 232 -> 228 B. */
     s8 second_cursor; /* NEEDED (formlint): local second_cursor: s8 -> s32: 13 differing lines, size 232 -> 224 B. */
     u32 current_byte;
@@ -1936,21 +1939,22 @@ void Stg_sequence_pair_step_player_b(void) {
             St1a_sequence_pair_first_position_9714 = first_cursor + 1;
         }
     }
-    cursors[0] = PS1_P(u8, *(u32 *)(cursors + 8))[(s8)cursors[2]]; /* PS1-layout */
-    cursors[1] = cursors[0]; /* PS1-layout */
-    second_cursor = cursors[5]; /* PS1-layout */
-    if (PS1_P(s8, *(u32 *)(cursors + 0xC))[second_cursor + 1] != 0x7E) { /* PS1-layout */
-        if (PS1_P(s8, *(u32 *)(cursors + 0xC))[second_cursor + 1] == 0x7F) { /* PS1-layout */
-            cursors[5] = 0; /* PS1-layout */
+    cursors->first_value = PS1_P(u8, cursors->script0)[(s8)*(u8 *)((u8 *)cursors + 2)]; /* PS1-layout: idx0 read as u8 */
+    cursors->f1 = cursors->first_value; /* NEEDED (formlint): reread cursors->f0 x2 cached in a new local of the field's own type: 26 differing lines. */
+    second_cursor = *(u8 *)((u8 *)cursors + 5); /* PS1-layout: idx1 read as u8 */
+    /* NEEDED (formlint): reread cursors->script1 x3 cached in a new local of the field's own type: 9 differing lines, size 232 -> 228 B. */
+    if (PS1_P(s8, cursors->script1)[second_cursor + 1] != 0x7E) {
+        if (PS1_P(s8, cursors->script1)[second_cursor + 1] == 0x7F) {
+            *(u8 *)((u8 *)cursors + 5) = 0; /* PS1-layout: idx1 stored as u8 */
         } else {
-            cursors[5] = second_cursor + 1; /* PS1-layout */
+            *(u8 *)((u8 *)cursors + 5) = second_cursor + 1; /* PS1-layout: idx1 stored as u8 */
         }
     }
-    current_byte = PS1_P(u8, *(u32 *)(cursors + 0xC))[(s8)cursors[5]]; /* PS1-layout */
-    cursors[3] = current_byte; /* PS1-layout */
-    player->f168 = cursors[0]; /* PS1-layout */
-    cursors[4] = current_byte; /* PS1-layout */
-    player->f169 = cursors[3]; /* PS1-layout */
+    current_byte = PS1_P(u8, cursors->script1)[(s8)*(u8 *)((u8 *)cursors + 5)]; /* PS1-layout: idx1 read as u8 */
+    cursors->second_value = current_byte;
+    player->f168 = cursors->first_value;
+    cursors->f4 = current_byte;
+    player->f169 = cursors->second_value;
 }
 
 /* Sets D_800C356C = -1, Stage_request_stage = 0x1A, Stage_request_entry = event_index, D_800C3560 = field_3560, D_800C3562 =

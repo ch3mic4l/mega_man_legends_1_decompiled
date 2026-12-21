@@ -1,5 +1,5 @@
 /* DATA-OK: patterned synthetic record, child, descriptor table and HUD rows; offsets read from the asm.
- * Asm 8010556C(rec): halves +0x54 = +0x58 = 0, +0 |= 0x42; func_8002F9C4(rec, 0); 0x02000200 at +0x158, word
+ * Asm 8010556C(rec): halves +0x54 = +0x58 = 0, +0 |= 0x42; Table_lookup_entry_stage(rec, 0); 0x02000200 at +0x158, word
  * 0x200 at +0x15C, words +0x64/+0x70/+0x74 = 0, +0x78 = D_80117ACC; Chase_init(rec + 0x334, 0, -0x60); then
  * from descriptor (D_80098844)[+2]: +0x73 = byte 0xA, halves +0x6E/+0xB0/+0xB2 = byte 8 << 6, halves +0x358 and
  * +0x35A = byte 0xB << 4 (read twice, after the +0x6E store); +8 = 1, +9 = 0, half +0x15E = 0, pads +0x186 + 8i =
@@ -24,7 +24,7 @@ void st19__St19_init_eight_point_actor(u8 *);
 #define DW 0x98844u       /* D_80098844 */
 #define DATA_7ACC 0x117ACCu /* D_80117ACC (masked) */
 #define HUD 0xBBDC0u      /* Hud rows 2..4 (0x24 bytes each) */
-#define CNT 0x98AF0u      /* D_80098AF0, the count of rows taken */
+#define CNT 0x98AF0u      /* Hud_rows_taken, the count of rows taken */
 static u8 expected[sizeof(StgRec)], expected_child[0x60], expected_hud[3 * 0x24];
 static unsigned calls;
 static u8 late_idx, late_363, late_01, child_01;

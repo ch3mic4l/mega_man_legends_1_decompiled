@@ -84,7 +84,7 @@ The collision pair links `actor+0x33C`; its registered damage is `0x04880020`,
 against player pair `0x800B5338`. `Player_hit_react` consumes it at13321, and the
 next state has HP80→48. A similar write at13304 is ignored during invulnerability.
 This is the close attack registered by st14 `func_80105E20` in
-`text_801011D4.c` and selected by `func_8010770C` in `text_80106850.c`.
+`stage_objects.c` and selected by `func_8010770C` in `actor_attacks.c`.
 The separate selector23 projectile at11727 carries40 damage (`0x08000028`).
 
 Room1 also has a distinct48-point hit: pass8142, selector3D, slot6 at

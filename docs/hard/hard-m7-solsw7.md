@@ -1,7 +1,7 @@
 # m7-solsw7 r1: FUNCTIONAL-to-MATCHING retries
 
 Base: `b056cb15b667d0ba5f2f517f49cdfecf55a4fe3e`, branch `solsw7`.
-Only the sixteen pool definitions in `src/main/game_800203A8.c` are eligible.
+Only the sixteen pool definitions in `src/main/world_draw.c` are eligible.
 The unit uses the configured `-G32`; no compiler settings change. No permuter,
 farm test, or local PC function test is used. Nonmatching drafts are restored.
 

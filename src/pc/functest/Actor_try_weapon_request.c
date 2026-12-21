@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of `Actor_try_weapon_request` (MATCHING since m7-lane6gap1) (src/main/game_8003BE40.c): the attack/action request of an actor record. The asm is read from Actor_try_weapon_request.s of the
+/* Equivalence test of `Actor_try_weapon_request` (MATCHING since m7-lane6gap1) (src/main/actor_actions.c): the attack/action request of an actor record. The asm is read from Actor_try_weapon_request.s of the
  * matching build's split (664 bytes). With s4 = the first byte of the 12-byte row Weapon_attack_rows[(s8)rec[0x170]], s3 = the same for rec[0x171], s1 = the halfword +0x11C:
  *   while (s8)rec[0x174] & 0xC0 is 0:
  *    (a) (s8)rec[0x177] == 1, (the halfword +0x13A & s1 or (rec[0x176] & 3) == 2), (rec[0x175] & 5) == 5 and Weapon_dispatch_attack_request(rec, 0, (s16)arg1, s3) != 0: accept;
@@ -10,8 +10,8 @@
  *    (d) else (+0x13C & s1 or (rec[0x176] & 3) == 1), the halfword at rec + (s8)rec[0x170] * 8 + 0x4FA above 0, (rec[0x175] & 3) == 3 and Actor_test_pool_room() != 0:
  *        rec[0x176] = 0, answer Weapon_dispatch_attack_request(rec, 6, (s16)arg1, s4);
  *   otherwise rec[0x176] = 0 and answer 0.
- * The chain below it is the real one: Weapon_dispatch_attack_request -> Weapon_apply_attack_selection -> Weapon_select_normal_attack_animation / Weapon_select_special_attack_animation / Actor_anim_request, and Actor_test_pool_room over the pool D_800BFB20 (all slots dead
- * here, so every counter is 0 and the answer is whether the table byte D_800899E0[0] (mode 0, selector 0) is nonzero).
+ * The chain below it is the real one: Weapon_dispatch_attack_request -> Weapon_apply_attack_selection -> Weapon_select_normal_attack_animation / Weapon_select_special_attack_animation / Actor_anim_request, and Actor_test_pool_room over the pool Pool_child_effect_records (all slots dead
+ * here, so every counter is 0 and the answer is whether the table byte Actor_effect_limits[0] (mode 0, selector 0) is nonzero).
  *
  * Two independent expectations: (1) the literal rows `fixtures`: the complete image (the record's 0x900 bytes, the 0xC00 table bytes around Weapon_attack_rows, the pool, the counter bytes,
  * the mode / selector / table cells; every unchanged byte included) = the initial pattern plus the stores of the path taken, the chain's effect from `ch_want_e00`/`ch_want_e9c`
@@ -24,21 +24,21 @@
 
 #include "memmap.h"
 
-extern u8 Weapon_attack_rows[], D_800BFB20[], D_8009856C[], D_800899E0[], D_800B56A7[];
-extern s8 D_800B5320[], D_800B56D8[];
+extern u8 Weapon_attack_rows[], Pool_child_effect_records[], Actor_effect_counts_by_class[], Actor_effect_limits[], Player_effect_limit_rows[];
+extern s8 D_800B5320[], Player_mode6_effect_limit_row[];
 
-s32 Actor_try_weapon_request(u8 *rec, s32 arg1);
+s32 Actor_try_weapon_request(u8 *rec, s32 request);
 s32 Weapon_dispatch_attack_request(u8 *rec, s32 a1, s16 a2, s32 a3);
 s32 Actor_test_pool_room(void);
 
 #define LAUNDER(sym) ({ u8 *p_ = (u8 *)(sym); __asm__("" : "+r"(p_)); p_; })
 #define P_TAB ((u8 *)LAUNDER(Weapon_attack_rows))
-#define P_POOL ((u8 *)LAUNDER(D_800BFB20))
-#define P_CNT ((u8 *)LAUNDER(D_8009856C))
-#define P_T37 ((u8 *)LAUNDER(D_800899E0))
-#define P_SEL ((u8 *)LAUNDER(D_800B56A7))
+#define P_POOL ((u8 *)LAUNDER(Pool_child_effect_records))
+#define P_CNT ((u8 *)LAUNDER(Actor_effect_counts_by_class))
+#define P_T37 ((u8 *)LAUNDER(Actor_effect_limits))
+#define P_SEL ((u8 *)LAUNDER(Player_effect_limit_rows))
 #define P_MODE ((u8 *)LAUNDER(D_800B5320))
-#define P_B6D8 ((u8 *)LAUNDER(D_800B56D8))
+#define P_B6D8 ((u8 *)LAUNDER(Player_mode6_effect_limit_row))
 
 #define TAB_LO 0x600u
 #define TAB_LEN 0xC00u
@@ -130,7 +130,7 @@ typedef struct {
     u16 h11c, h13a, h13c;
     s16 hp170, hp171; /* the halfwords at rec + b170 * 8 + 0x4FA and rec + b171 * 8 + 0x4FA */
     u8 row170, row171;   /* the first bytes of the table rows b170 and b171: s4, s3 */
-    u8 t37;           /* D_800899E0[0]: Actor_test_pool_room() answers it != 0 */
+    u8 t37;           /* Actor_effect_limits[0]: Actor_test_pool_room() answers it != 0 */
     s32 arg1;
     u8 mode, r112, ac, ad;
     Path path;

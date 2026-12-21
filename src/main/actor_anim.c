@@ -18,7 +18,8 @@
 /* The word of a table of PS1 addresses (u32 each) at a fixed address, indexed by animation number (C1: read as a u32, followed with PS1_P). */
 #define ANIM_ENTRY(table, n) (*(u32 *)MEMMAP_PTR((table) + (n) * 4))
 
-/* The part of an actor record (PS1-layout) that Actor_anim_start writes and reads: the same fields as ActAnimSel at the first animation's offsets. */
+/* The part of an actor record (PS1-layout) that Actor_anim_start writes and reads: the same fields as ActAnimSel at the first animation's offsets;
+ * also the view of the twin ticks Actor_anim_step_primary and Actor_anim_tick_b. */
 typedef struct {
     u8 pad0[0x94];
     u32 anim;  /* PS1 address of the chosen animation's entry table */
@@ -147,33 +148,33 @@ void Actor_anim_unpack_pose(u8 *rec);
 void Actor_pose_build_yaw(u8 *rec);
 
 /* Selects animation `anim_id` of the record and its entry `entry_idx` (8-byte steps), caches their addresses and reloads the pose. */
-void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx) {
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx) {
     u32 anim;
     u32 entry;
 
     anim = PS1_P(u32, *(u32 *)(rec + 0x90))[anim_id]; /* PS1-layout */
     entry_idx = entry_idx * 8;
-    rec[0xAC] = anim_id;
-    *(u32 *)(rec + 0x94) = anim;
+    ((ActAnimSel1 *)rec)->id = anim_id;
+    ((ActAnimSel1 *)rec)->anim = anim;
     entry = anim + entry_idx;
-    *(u32 *)(rec + 0x98) = entry;
-    *(u32 *)(rec + 0xA4) = *PS1_P(u32, entry);
+    ((ActAnimSel1 *)rec)->entry = entry;
+    ((ActAnimSel1 *)rec)->first = *PS1_P(u32, entry);
     Actor_anim_unpack_pose(rec);
     Actor_pose_build_yaw(rec);
 }
 
-/* The twin of func_800322A8 without the second reload (Actor_pose_build_yaw): selects animation `anim_id` of the record and its entry `entry_idx` (8-byte steps), caches their addresses and reloads the pose. */
+/* The twin of Actor_anim_select_yaw_pose without the second reload (Actor_pose_build_yaw): selects animation `anim_id` of the record and its entry `entry_idx` (8-byte steps), caches their addresses and reloads the pose. */
 void Actor_anim_select_no_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx) {
     u32 anim;
     u32 entry;
 
     anim = PS1_P(u32, *(u32 *)(rec + 0x90))[anim_id]; /* PS1-layout */
     entry_idx = entry_idx * 8;
-    rec[0xAC] = anim_id;
-    *(u32 *)(rec + 0x94) = anim;
+    ((ActAnimSel1 *)rec)->id = anim_id;
+    ((ActAnimSel1 *)rec)->anim = anim;
     entry = anim + entry_idx;
-    *(u32 *)(rec + 0x98) = entry;
-    *(u32 *)(rec + 0xA4) = *PS1_P(u32, entry);
+    ((ActAnimSel1 *)rec)->entry = entry;
+    ((ActAnimSel1 *)rec)->first = *PS1_P(u32, entry);
     Actor_anim_unpack_pose(rec);
 }
 
@@ -181,13 +182,13 @@ void Actor_anim_select_no_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx) {
  * expires, the entry control byte selects repeat, jump, or advance.
  * Decode the resulting pose and rebuild the bone matrices. */
 void Actor_anim_step_primary(u8 *actor, u8 unused) {
-    s32 entry_address = *(u32 *)(actor + 0x98); /* PS1-layout */
+    s32 entry_address = ((ActAnimSel1 *)actor)->entry;
     s8 delay; /* a signed byte (as s32: 12 differing lines, 168 B against 176) */
     s32 control;
     s32 entry_test;
     u32 previous_entry;
     u8 *pose_word;
-    /* Unused frame slot shared by sibling func_80032488. Both leave sp+16..23 untouched in their 32-byte frames. */
+    /* Unused frame slot shared by sibling Actor_anim_tick_b. Both leave sp+16..23 untouched in their 32-byte frames. */
     u8 pad[8];
 
     delay = actor[0xA5] - 1; /* PS1-layout */
@@ -197,19 +198,19 @@ void Actor_anim_step_primary(u8 *actor, u8 unused) {
     if (entry_test) {
         control = *(s8 *)PS1_P(u8, entry_address + 3);
         entry_test = control;
-        pose_word = actor + 0xA4; /* PS1-layout */
+        pose_word = (u8 *)&((ActAnimSel1 *)actor)->first;
         if (control < 0) {
             if (control == -1) {
                 actor[0xA5] = *PS1_P(u8, entry_address + 1); /* PS1-layout */
             } else {
-                entry_address = *(u32 *)(actor + 0x94) + (entry_test & 0x7F) * 8; /* PS1-layout */
-                *(u32 *)(actor + 0x98) = entry_address; /* PS1-layout */
+                entry_address = ((ActAnimSel1 *)actor)->anim + (entry_test & 0x7F) * 8;
+                ((ActAnimSel1 *)actor)->entry = entry_address;
                 *(u32 *)pose_word = *PS1_P(u32, entry_address);
             }
         } else {
-            previous_entry = *(u32 *)(actor + 0x98); /* PS1-layout */
-            *(u32 *)(actor + 0x98) = previous_entry + 8; /* PS1-layout */
-            *(u32 *)(actor + 0xA4) = *PS1_P(u32, previous_entry + 8); /* PS1-layout */
+            previous_entry = ((ActAnimSel1 *)actor)->entry;
+            ((ActAnimSel1 *)actor)->entry = previous_entry + 8;
+            ((ActAnimSel1 *)actor)->first = *PS1_P(u32, previous_entry + 8);
         }
     }
     Actor_anim_decode_frames(actor);
@@ -291,10 +292,9 @@ void Actor_anim_step_secondary(void *record, s32 mode_or_control, s32 control) {
  * control byte (+3) of the entry at +0x98: -1 restarts the delay from entry byte +1, another negative value jumps to entry
  * (b & 0x7F) of the animation at +0x94, otherwise the next entry. The entry's first word becomes +0xA4. Then calls
  * Actor_anim_unpack_pose (pose reload) and Actor_pose_build_yaw. Called every frame by the stage overlays. */
-void func_80032488(void *arg) {
+void Actor_anim_tick_b(void *arg) {
     u8 *rec = arg;
-    /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
-    s32 entry = *(u32 *)(rec + 0x98);
+    s32 entry = ((ActAnimSel1 *)rec)->entry;
     s8 delay; /* a signed byte (as s32: 12 differing lines, 168 B against 176) */
     s32 control;
     s32 flag;
@@ -303,38 +303,33 @@ void func_80032488(void *arg) {
     /* unused frame slot shared with the sibling functions Actor_anim_step_primary, Moji_cmd_84_wait_stop, Moji_cmd_87_wait_color (in this unit): the same 32 B frame, registers saved at sp+24/28 */
     u8 pad[8];
 
-    /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
-    delay = rec[0xA5] - 1;
+    delay = rec[0xA5] - 1; /* PS1-layout: the delay, byte 1 of the pose word (first) */
     rec[0xA5] = delay;
     flag = delay;
     flag = flag == 0;
     if (flag) {
         control = *(s8 *)PS1_P(u8, entry + 3);
         flag = control;
-        /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
-        pose_word = rec + 0xA4;
+        pose_word = (u8 *)&((ActAnimSel1 *)rec)->first;
         if (control < 0) {
             if (control == -1) {
-                /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
-                rec[0xA5] = *PS1_P(u8, entry + 1);
+                rec[0xA5] = *PS1_P(u8, entry + 1); /* PS1-layout */
             } else {
-                /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
-                entry = *(u32 *)(rec + 0x94) + (flag & 0x7F) * 8;
-                *(u32 *)(rec + 0x98) = entry;
+                entry = ((ActAnimSel1 *)rec)->anim + (flag & 0x7F) * 8;
+                ((ActAnimSel1 *)rec)->entry = entry;
                 *(u32 *)pose_word = *PS1_P(u32, entry);
             }
         } else {
-            /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
-            next_entry = *(u32 *)(rec + 0x98);
-            *(u32 *)(rec + 0x98) = next_entry + 8;
-            *(u32 *)(rec + 0xA4) = *PS1_P(u32, next_entry + 8);
+            next_entry = ((ActAnimSel1 *)rec)->entry;
+            ((ActAnimSel1 *)rec)->entry = next_entry + 8;
+            ((ActAnimSel1 *)rec)->first = *PS1_P(u32, next_entry + 8);
         }
     }
     Actor_anim_unpack_pose(rec);
     Actor_pose_build_yaw(rec);
 }
 
-/* The twin of Actor_anim_step_primary and func_80032488 that reloads only the pose (Actor_anim_unpack_pose): counts the delay byte +0xA5 down; at 0 reads the control byte (+3)
+/* The twin of Actor_anim_step_primary and Actor_anim_tick_b that reloads only the pose (Actor_anim_unpack_pose): counts the delay byte +0xA5 down; at 0 reads the control byte (+3)
  * of the entry at +0x98: -1 restarts the delay from the entry's byte +1, another negative value jumps to entry (b & 0x7F) of the animation at +0x94, otherwise
  * the entry 8 bytes on; the entry's first word becomes +0xA4. */
 /* FAKEMATCH(frame-pad): the unused pad[8] gives the original's 32 B frame (ra at sp+24, sp+16..23 and sp+28..31 unused); no function of this file has that frame (refused 2026-11-04, 2026-11-07: same-file sibling only) */
@@ -381,7 +376,7 @@ void Actor_anim_step_pose(void *rec) {
 #define POSE_VEC(off) ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define POSE_SHIFT (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)))
 
-extern u32 D_800DD600[]; /* the PS1 address of the table of 8-byte bone vectors */
+extern u32 Actor_bone_vector_table_address[]; /* the PS1 address of the table of 8-byte bone vectors */
 void Actor_pose_stack_reset(void);
 void Actor_pose_stack_push(MATRIX *m);
 void Actor_pose_stack_pop(MATRIX *m);
@@ -390,7 +385,7 @@ void Actor_bone_pose_build(u8 *rec, s32 bone, SVECTOR *rot, SVECTOR *pos);
 /* Builds the pose of an actor record: the matrices of its fifteen bones, stored in the record (Actor_bone_pose_build writes each bone's matrix at +0x1C8 and
  * its point at +0x3A8; nothing is drawn here). The root matrix starts from the record's position (+0x14..+0x18, scaled by the shift byte at
  * scratchpad 0x74) and its turn (+0x56 less +0x116) and is kept at +0x1A8. The bones' rotations come from the two frames Actor_anim_decode_frames unpacked
- * at scratchpad 0x120 and 0x1A0, their offsets from the bone-vector table whose address is the word D_800DD600; Actor_bone_pose_build chains them bone by
+ * at scratchpad 0x120 and 0x1A0, their offsets from the bone-vector table whose address is the word Actor_bone_vector_table_address; Actor_bone_pose_build chains them bone by
  * bone with the matrix stack (Actor_pose_stack_push pushes the matrix at scratchpad 0xC0, Actor_pose_stack_pop pops it). Bones 8..14 always take the first frame;
  * the mode halfword +0x106 (0..3) picks the frame for bones 0..1, 2..4 and 5..7 (0 all first, 3 all second). Bone 1 also turns by five times the
  * halfword +0xB4, and the point -0x96 up from bone 1 is stored at +0x420. Callers: Actor_anim_start, the tick Actor_anim_step_primary and Actor_frame_update; which
@@ -416,7 +411,7 @@ void Actor_pose_build(void *rec) {
     RotMatrix(&rot, POSE_MAT);
     *(MATRIX *)(r + 0x1A8) = *POSE_MAT;
     root_pos = POSE_VEC(0x120);
-    bone_table = D_800DD600[0];
+    bone_table = Actor_bone_vector_table_address[0];
     Actor_pose_stack_push(POSE_MAT);
     Actor_bone_pose_build(r, 0, POSE_VEC(0x128), root_pos);
     Actor_bone_pose_build(r, 8, POSE_VEC(0x168), POSE_BONE(0x40));
@@ -507,8 +502,8 @@ void Actor_anim_decode_frames(void *record) {
     u32 *packed;
     u16 *out, *root;
 
-    /* PS1-layout: selectors at +0xAC and +0x104 use signed bank nibbles. Both ninth jump-table entries share the default. */
-    primary_index = actor[0xAC];
+    /* The selectors (ActAnimSel1's id at +0xAC, ActAnimSel's at +0x104) use signed bank nibbles. Both ninth jump-table entries share the default. */
+    primary_index = ((ActAnimSel1 *)actor)->id;
     /* Unsigned bank selection differs by 26 lines and shortens the function by four bytes. */
     switch ((s8)primary_index >> 4) {
     case 0:
@@ -520,14 +515,14 @@ void Actor_anim_decode_frames(void *record) {
     case 4:
     case 5:
         primary_bank = POSE_TABLE_4A;
-        if (((s8 *)actor)[0x170]) /* PS1-layout: alternate animation bank flag */
+        if (((ActAnimSel1 *)actor)->alt0) /* alternate animation bank flag */
             primary_bank = POSE_TABLE_4B;
         primary_index -= 0x40;
         break;
     case 6:
     case 7:
         primary_bank = POSE_TABLE_6A;
-        if (((s8 *)actor)[0x171]) /* PS1-layout: alternate animation bank flag */
+        if (((ActAnimSel1 *)actor)->alt1) /* alternate animation bank flag */
             primary_bank = POSE_TABLE_6B;
         primary_index -= 0x60;
         break;
@@ -537,7 +532,7 @@ void Actor_anim_decode_frames(void *record) {
         primary_index -= 0x80;
         break;
     }
-    secondary_index = actor[0x104]; /* PS1-layout: second frame selector */
+    secondary_index = ((ActAnimSel *)actor)->id; /* second frame selector */
     /* Unsigned bank selection here differs by 14 lines and shortens the function by four bytes. */
     switch ((s8)secondary_index >> 4) {
     case 0:
@@ -549,14 +544,14 @@ void Actor_anim_decode_frames(void *record) {
     case 4:
     case 5:
         secondary_bank = POSE_TABLE_4A;
-        if (((s8 *)actor)[0x170]) /* PS1-layout: alternate animation bank flag */
+        if (((ActAnimSel *)actor)->alt0) /* alternate animation bank flag */
             secondary_bank = POSE_TABLE_4B;
         secondary_index -= 0x40;
         break;
     case 6:
     case 7:
         secondary_bank = POSE_TABLE_6A;
-        if (((s8 *)actor)[0x171]) /* PS1-layout: alternate animation bank flag */
+        if (((ActAnimSel *)actor)->alt1) /* alternate animation bank flag */
             secondary_bank = POSE_TABLE_6B;
         secondary_index -= 0x60;
         break;
@@ -851,7 +846,7 @@ void Actor_reset_13_joint_scales(u8 *actor) {
 }
 
 /* Builds the pose of a jointed record from its root matrix m (Actor_pose_build_yaw turns the record by its yaw, Actor_pose_build_yxz by its three angles; st1d's
- * objects in text_8010A570.c pass a joint matrix of another record). The record's byte +1 picks, through Pool_class_of_id, where the joint matrices go
+ * objects in gunner_and_patrol.c pass a joint matrix of another record). The record's byte +1 picks, through Pool_class_of_id, where the joint matrices go
  * (+0x240 for class 0x40, else +0x1E8, 0x20 bytes each); m is kept at +0x160 and joint 0's matrix is m times the rotation of the scratchpad vector
  * 0x128. The signed byte +0xF9 is the joint count; joint i's entry is the four bytes at +0xF8 + 4 * i (byte 1 the parent, -1 for none, which leaves
  * the joint untouched; byte 2 an index: 0 copies joint 0's matrix, else the matrix is the parent's times the rotation of the scratchpad vector 0x128 +
@@ -967,14 +962,14 @@ void Actor_joint_pose_build(u8 *rec, MATRIX *m) {
 void Actor_anim_unpack_pose(u8 *actor) {
     /* PS1-layout: byte offsets into the record and the packed frame words */
     u32 *anim_frame_tables = PS1_P(u32, *(u32 *)(actor + 0xA0)); /* PS1-layout */
-    u32 *frame_addresses = PS1_P(u32, anim_frame_tables[actor[0xAC]]);
+    u32 *frame_addresses = PS1_P(u32, anim_frame_tables[((ActAnimSel1 *)actor)->id]);
     u16 *pose_out;
     u32 *packed_words;
     SVECTOR *root;
     s32 groups_left;
 
     /* PS1-layout: byte offsets into the record and the packed frame words */
-    Memory_copy_words(PS1_P(s32, frame_addresses[*PS1_P(u8, *(u32 *)(actor + 0x98))]), MEMMAP_PTR(SCRATCHPAD(0x180)), 0x20);
+    Memory_copy_words(PS1_P(s32, frame_addresses[*PS1_P(u8, ((ActAnimSel1 *)actor)->entry)]), MEMMAP_PTR(SCRATCHPAD(0x180)), 0x20);
     pose_out = MEMMAP_PTR(SCRATCHPAD(0x120));
     packed_words = MEMMAP_PTR(SCRATCHPAD(0x180));
     /* Each group uses nine packed words for eight vectors. The bit pattern repeats every three words. */

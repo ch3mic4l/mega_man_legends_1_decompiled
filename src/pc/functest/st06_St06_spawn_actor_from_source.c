@@ -8,7 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 typedef struct {
-    u8 pad0, f01, f02, pad3, f04, pad5[3];
+    u8 pad0, kind, sub, pad3, f04, pad5[3];
     u32 f08;
     StgPos pos;
     u8 tail[8];

@@ -10,6 +10,7 @@ import posixpath
 from pathlib import PurePosixPath
 
 import checksummary
+from rangebase import comparison_base
 import retrypool
 
 SHA = re.compile(r"(?<![\w])[0-9a-f]{7,40}(?![\w])")
@@ -99,21 +100,83 @@ def asks_per_commit(lines, brief):
     return bool(PER_COMMIT_RE.search((brief or "") + "\n" + "\n".join(lines)))
 
 
-def per_commit(tree, base, tip, lines, brief, runs=()):
-    """[H1] Require each covered commit's own tree, not a later combined tree."""
+def per_commit(tree, base, tip, lines, brief, runs=(), stem=None):
+    """[H1] Require each covered commit's own tree, not a later combined tree. With STEM, a green run at the exact SHA in
+    the task's commitgate snapshot (`.team/commitgate-<stem>.txt`, the [H6] evidence: an attributable MJS job, e.g. a retry
+    after a job that died in configure) counts too (m7-h6gate1)."""
     if not asks_per_commit(lines, brief):
         return []
     checked = evidence_revisions(tree, lines, "make check")
+    import commitgate
+    gate = commitgate._gate()
+    code_checked = set()
+    # Why a code-only gate line naming exactly one commit was not accepted, per resolved SHA, so the [H1] finding says WHICH
+    # condition failed (m7-carrysweep4; retrotool30 review P3).
+    rejected = {}
+    for line in lines:
+        if not re.search(r"code[- ]only commit gate", line, re.I) or NEGATIVE.search(line):
+            continue
+        tokens = set(SHA.findall(line))
+        summary = commitgate.GATE_SUM_RE.search(line.replace("`", ""))
+        # Report rows put prose around the summary; use the gate's own grammar
+        # and result parser rather than maintaining a second N/N recognizer.
+        if not summary:
+            summary = re.search(r"gate: [^`;,\n]+", line)
+        if len(tokens) != 1:
+            continue
+        if not summary:
+            reason = "its code-only gate line has no `gate: N/N passed` summary"
+        elif not re.search(r"\bexit\s*[:=]?\s*0\b", line):
+            reason = "its code-only gate line shows no `exit 0`"
+        elif re.search(r"\b(?:FAIL(?:ED)?|RED|partial|timed[- ]out|cancelled|canceled)\b", line, re.I):
+            reason = "its code-only gate line names a failed, red, partial, timed-out or cancelled state"
+        elif commitgate.code_gate_run({"state": "done", "exit": 0}, summary[0].strip()) != 0:
+            reason = f"its code-only gate summary `{summary[0].strip()}` is not every check passed"
+        else:
+            reason = None
+        rev = checksummary.resolve(tree, tokens.pop())
+        if not rev:
+            continue
+        if reason:
+            rejected.setdefault(rev, []).append(reason)
+        else:
+            code_checked.add(rev)
     for run in runs:
         if (run.get("kind") == "make check" and run.get("exit") == 0
                 and str(run.get("dirty")) == "0" and run.get("rev")):
-            checked.add(run["rev"])
+            checked.add(checksummary.resolve(tree, run["rev"]) or run["rev"])
+    if stem:
+        snap = commitgate.default_snapshot(tree, stem)
+        if snap.is_file():
+            revs = {rev for rev, _ in commits(tree, base, tip)}
+            try:
+                checked |= {r["rev"] for r in commitgate.load_snapshot(snap, revs, tree)[0]
+                            if r.get("exit") == 0 and not r.get("aborted") and r.get("rev") in revs}
+            except (ValueError, OSError, AttributeError):
+                pass                            # [H6] reports an unreadable snapshot
     out = []
     for rev, _ in commits(tree, base, tip):
         paths = git(tree, "diff-tree", "--no-commit-id", "--name-only", "-r", rev).splitlines()
+        if rev in code_checked:
+            # gate.py owns the full packer-input test, including per-revision
+            # LOGO dependencies. It must inspect the report's tree.
+            previous = gate.ROOT
+            try:
+                gate.ROOT = tree
+                packer = gate.packer_commit(rev)
+            finally:
+                gate.ROOT = previous
+            if not packer:
+                checked.add(rev)
+            else:
+                rejected.setdefault(rev, []).append("it changes a packer input, so its green code-only gate does not count "
+                                                    "(a full `make check` is needed)")
         if any(covered(p) for p in paths) and rev not in checked:
-            out.append(("H1", 1, f"commit {rev} changes make-check inputs but has no `make check` result at its own SHA; "
-                        "validate that exact tree and cite its SHA and exit-0/byte-identical result; a later combined tree does not count"))
+            why = rejected.get(rev)
+            out.append(("H1", 1, f"commit {rev} changes make-check inputs but has no `make check` result or qualifying green code-only commit gate at its own SHA "
+                        "(gate must show that rev, all checks passed and exit 0; packer inputs require full make check); "
+                        + (f"rejected: {'; '.join(dict.fromkeys(why))}; " if why else "")
+                        + "validate that exact tree and cite its SHA and exit-0/byte-identical result; a later combined tree does not count"))
     return out
 
 
@@ -300,6 +363,7 @@ def variants(tree, base, tip, report, changed):
     Count grammar: explicit N measured/forms/variants/placements/reuse
     mappings. Other prose arithmetic is reported as unchecked, never inferred.
     """
+    diff_base = comparison_base(tree, base, tip)
     paths = set(p for p in changed if re.fullmatch(r"docs/hard/[^/]+-variants\.md", p))
     _, rows = retrypool.section(report.splitlines(), "Retry dispositions")
     evidence_index = None
@@ -407,7 +471,7 @@ def variants(tree, base, tip, report, changed):
                             f"{path} retains {got} sections; retain every form or explicitly reduce its count and carry the missing evidence"))
             elif want is None:
                 notes.append(("H3", 1, f"{log_path}:{number}: `{function}` has no explicit measured-form count; prose arithmetic is unchecked"))
-        run = subprocess.run(["git", "diff", "--check", base, tip, "--", path, log_path],
+        run = subprocess.run(["git", "diff", "--check", diff_base, tip, "--", path, log_path],
                              cwd=tree, capture_output=True, text=True, timeout=60)
         if run.returncode:
             out.append(("H5", 1, f"range whitespace {base[:10]}..{tip[:10]}: {run.stdout.strip() or run.stderr.strip()}"))
@@ -516,11 +580,13 @@ def rename_only_headers(tree, base, tip, path, name):
         return None
     headers = set()
     with lint_accepted._InRoot(str(tree)):
-        for c, q, subject, old, new, old_def, new_def, old_text, new_text in walk[2]:
+        for step in walk[2]:
+            c, q, subject, old, new, old_def, new_def, old_text, new_text = step
+            spath = bl.step_path(path, step)    # the file's earlier name for a step before a file rename (m7-filenames1)
             edits = fakematch.body_rename_edits(old_def, new_def)
             if old != new or not edits or not all(member for *_, member, _ in edits):
                 return None     # not a member-access substitution: no rename proof is asked
-            _, rewrite, _, refused, _, _ = fakematch.body_change(subject, old_def, new_def, old_text, new_text, path, path, q, c,
+            _, rewrite, _, refused, _, _ = fakematch.body_change(subject, old_def, new_def, old_text, new_text, spath, spath, q, c,
                                                                  old, new, base_sha)
             if (refused or rewrite is None or not rewrite[2].startswith(f"shared-header rename at {c[:12]}:")
                     or list(rewrite[0]) != list(old_def) or list(rewrite[1]) != list(new_def)):
@@ -570,7 +636,7 @@ def commit_gate(tree, base, tip, lines, brief, runs=(), stem=None):
             "commit (tools/commitgate.py; a disclosed red or late run is squashed with its repair by the orchestrator)")
     out = []
     for kind, _sha, msg in commitgate.evaluate(commits, found):
-        if kind == "missing":
+        if kind == "missing" or kind in commitgate.NOTE_KINDS:      # ties and exact-SHA retries are notes (m7-h6gate1)
             continue
         fix = ("; collect the timed evidence with `tools/commitgate.py --range BASE..TIP --task ID --collect-only` on the "
                "host before reportlint"
@@ -594,24 +660,32 @@ def item_rows(tree, base, tip, brief, rows):
         _, pool, _, _ = retrypool.parse_pool(brief)
     except ValueError as error:
         return [("O12", 1, str(error))]
+    diff_base = comparison_base(tree, base, tip)
     specific = re.sub(r"(?m)^\*\*Obligation table[^\n]*", "", brief or "")
     if re.search(r"(?im)^#{1,4}\s+(?:retry )?pool\b|(?:each|per) pool row", specific):
-        patch = git(tree, "diff", "--unified=0", base, tip, "--", "config/symbols*.txt")
+        patch = git(tree, "diff", "--unified=0", diff_base, tip, "--", "config/symbols*.txt")
         pool |= {name for name, tail in re.findall(r"(?m)^\+\s*(\w+)\s*=\s*0x[0-9a-fA-F]+\s*;([^\n]*)", patch)
                  if not re.match(r"(?:func|D|jtbl)_[0-9A-Fa-f]+$", name) and not re.search(r"\btype:func\b", tail)}
     edited = edited_function_paths(tree, base, tip)
     expected = pool | set(edited)
     # m7-renameproof1 item 2: a body whose only change in the range is a proved member rename (rename_only_headers) needs no row of
     # its own when a row names the renamed header (its path, file name or stem); every other edited body keeps its row.
-    changed_headers = [h for h in git(tree, "diff", "--name-only", base, tip, "--", "include/").splitlines() if h.endswith(".h")]
+    changed_headers = [h for h in git(tree, "diff", "--name-only", diff_base, tip, "--", "include/").splitlines() if h.endswith(".h")]
     named = [row.raw for row in rows if any(_names_header(row.raw, h) for h in changed_headers)]
+    import lint_accepted
+    provenance = []
     for item, path in sorted(edited.items()):
         if item in pool or not named:
             continue
-        headers = rename_only_headers(tree, base, tip, path, item.split(":")[-1])
+        try:
+            headers = rename_only_headers(tree, base, tip, path, item.split(":")[-1])
+        except lint_accepted.ProvenanceError as error:
+            # m7-filenames1fix1 (fail closed): a rename walk that cannot read git's record is a finding; the body keeps its row
+            provenance.append(("O12", 1, f"`{item}`: rename provenance unreadable ({error}); its body keeps its own row"))
+            continue
         if headers and any(_names_header(text, h) for text in named for h in headers):
             expected.discard(item)
-    out = []
+    out = list(provenance)
     identities = {}
     for row in rows:
         matches = set()

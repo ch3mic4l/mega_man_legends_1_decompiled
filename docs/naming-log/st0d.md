@@ -25,9 +25,10 @@ st0d `func_801060A4` retains its address name: the code shows a random action ch
 
 ## m7-names27 r1
 
-Naming-only pass in st0d, then st04, from `d99b150742b2f8fe18462725b7b17d185cca7d36` (BASE: the farmhits tip after m7-names24 r2; no master merge). The per-function identifier substitutions below, reversed in code tokens, restore every file's comment-stripped token stream at BASE (checked per file with a token-level reverse-mapping compare; a scope check found no new name that is a file-scope or header-level identifier or already used in the same function; `make check` byte-identical at each commit). No symbol names were applied. New comments: `St0d_scene_set_latch` and `St0d_scene_turn` (st0d/text_80104C9C.c), `func_801058CC` (st04/text.c) and `func_8010A284` (st04/text_8010A044.c); other header comments changed only where they named a renamed identifier. The tables list the completed names (59 functions, 96 identifiers); the deferred proposals follow under "Deferred proposals (r1)".
+Naming-only pass in st0d, then st04, from `d99b150742b2f8fe18462725b7b17d185cca7d36` (BASE: the farmhits tip after m7-names24 r2; no master merge). The per-function identifier substitutions below, reversed in code tokens, restore every file's comment-stripped token stream at BASE (checked per file with a token-level reverse-mapping compare; a scope check found no new name that is a file-scope or header-level identifier or already used in the same function; `make check` byte-identical at each commit). No symbol names were applied. New comments: `St0d_scene_set_latch` and `St0d_scene_turn` (st0d/text_80104C9C.c), `func_801058CC` (st04/text.c) and `func_8010A284` (st04/scene_child_messages.c); other header comments changed only where they named a renamed identifier. The tables list the completed names (59 functions, 96 identifiers); the deferred proposals follow under "Deferred proposals (r1)".
+Naming-only pass in st0d, then st04, from `d99b150742b2f8fe18462725b7b17d185cca7d36` (BASE: the farmhits tip after m7-names24 r2; no master merge). The per-function identifier substitutions below, reversed in code tokens, restore every file's comment-stripped token stream at BASE (checked per file with a token-level reverse-mapping compare; a scope check found no new name that is a file-scope or header-level identifier or already used in the same function; `make check` byte-identical at each commit). No symbol names were applied. New comments: `St0d_scene_set_latch` and `St0d_scene_turn` (st0d/near_actors_and_awards.c), `func_801058CC` (st04/text.c) and `func_8010A284` (st04/text_8010A044.c); other header comments changed only where they named a renamed identifier. The tables list the completed names (59 functions, 96 identifiers); the deferred proposals follow under "Deferred proposals (r1)".
 
-### st0d/text_80104C9C.c
+### st0d/near_actors_and_awards.c
 
 25 functions; 36 local/parameter identifiers.
 
@@ -105,7 +106,7 @@ Naming-only pass in st0d, then st04, from `d99b150742b2f8fe18462725b7b17d185cca7
 | `func_80101C1C` | `arg0` → `rec` |
 | `func_801058CC` | `d` → `angle` |
 
-### st04/text_801061D8.c
+### st04/gate_tour_actors.c
 
 2 functions; 2 local/parameter identifiers.
 
@@ -120,14 +121,14 @@ Each of these renames changed an extentlint result against BASE, so the function
 
 | File | Function | Proposal | Reason |
 | --- | --- | --- | --- |
-| `st0d/text_80104C9C` | `func_8010A670` | `temp_v0` → `child` | extentlint (reverted in `b293bec7f`) |
-| `st0d/text_80104C9C` | `func_8010AB1C` | `arg0` → `rec` | extentlint (reverted in `b293bec7f`) |
+| `st0d/near_actors_and_awards` | `func_8010A670` | `temp_v0` → `child` | extentlint (reverted in `b293bec7f`) |
+| `st0d/near_actors_and_awards` | `func_8010AB1C` | `arg0` → `rec` | extentlint (reverted in `b293bec7f`) |
 | `st0d/text` | `func_80101BE8` | `arg0` → `rec` | extentlint: the access reaches PL_WORK `f00` |
 | `st0d/text` | `func_80101C64` | `arg0` → `rec` | extentlint: the access reaches PL_WORK `f00` |
 | `st0d/text` | `func_80101D3C` | `arg0` → `rec` | extentlint: the access reaches PL_WORK `f00` |
 | `st0d/text` | `func_80104184` | locals | extentlint: untagged byte offsets |
 
-Skipped, with PLAIN or NEEDED formlint findings at BASE: st0d `func_80100DF0`, `func_8010288C`, `func_801036E0`; st04/text.c `func_8010276C`, `func_80102B38`, `func_801040C8`, `func_8010446C`, `func_80104CB8`; st04/text_801061D8.c `func_80106E84`. Also skipped: st0d `func_8010A010` (reads its parameter through a file-local `ORB` macro).
+Skipped, with PLAIN or NEEDED formlint findings at BASE: st0d `func_80100DF0`, `func_8010288C`, `func_801036E0`; st04/text.c `func_8010276C`, `func_80102B38`, `func_801040C8`, `func_8010446C`, `func_80104CB8`; st04/gate_tour_actors.c `func_80106E84`. Also skipped: st0d `func_8010A010` (reads its parameter through a file-local `ORB` macro).
 
 ## m7-names52 r1
 
@@ -150,25 +151,25 @@ except for the `/* PS1-layout */` tags extentlint asked for on the touched lines
 | `st14` | `func_80100B88` | `arg0` → `rec` |
 | `st14` | `func_801010A8` | `arg0` → `rec`, `temp_a0` → `obj` |
 
-Skipped: st0d `text_80104C9C.c`; the lane4 functions in st0d `text.c` (`func_80102168`, `func_80102B14`, `func_80103474`,
-`func_8010390C`; the comments of the first and last still mention `arg` names); st14 `text_80106850.c`, `text_80108290.c`,
-`text_8010CB98.c` (decomp); all of st0b (`text_80116A88.c` decomp; `text.c`, `text_80101270.c`, `text_8010A110.c`,
-`text_80118D40.c` lane4). Six extentlint hits on the touched st0d lines predate this task and need a code change (a typed view
+Skipped: st0d `near_actors_and_awards.c`; the lane4 functions in st0d `text.c` (`func_80102168`, `func_80102B14`, `func_80103474`,
+`func_8010390C`; the comments of the first and last still mention `arg` names); st14 `actor_attacks.c`, `interactive_and_patrol_actors.c`,
+`boss_and_lake_group.c` (decomp); all of st0b (`lake_encounter.c` decomp; `text.c`, `scene_and_near_actors.c`, `effects_and_shots.c`,
+`stage_start_step.c` lane4). Six extentlint hits on the touched st0d lines predate this task and need a code change (a typed view
 or a `PL_WORK *` local), so they are left for a code task: `func_80100DF0` and `func_80104184` (word views past `f0C` / `fBC`),
 and `D_800B51B0[0]` in `func_80100DF0`, `func_80101BE8`, `func_80101C64`, `func_80101D3C`.
 
 ## m7-names46 r1
 
-Naming-only pass over st09 (not `text_80103E80.c`, `text_8010A13C.c`), then st0d, from `27c306c51`, with no master merge.
+Naming-only pass over st09 (not `ground_attacker.c`, `ground_objects.c`), then st0d, from `27c306c51`, with no master merge.
 Every function in both overlays already had a human comment, so step 1 found nothing. No function, global or field was renamed:
 none of the leftover `func_` bodies made a role certain without guessing.
 
 | File | Commented | Functions with renamed locals/parameters | Names given |
 | --- | --- | --- | --- |
 | st09 (all files in scope) | 0 | 0 | 0 |
-| `st0d/text_80104C9C.c` | 0 | 2 | 0 |
+| `st0d/near_actors_and_awards.c` | 0 | 2 | 0 |
 
-Renames, st0d `text_80104C9C.c`: `func_801050E8` `sp10` → `scale` (the `ScaleMatrix` vector), `temp_s0` → `mat` (the
+Renames, st0d `near_actors_and_awards.c`: `func_801050E8` `sp10` → `scale` (the `ScaleMatrix` vector), `temp_s0` → `mat` (the
 matrix at +0x8C); `func_80107DDC` local `arg0` → `rec` (its comment already said `rec`; the two `(u8 *)rec + 0x348`
 arguments got the `/* PS1-layout */` tag extentlint asked for).
 
@@ -180,26 +181,26 @@ byte offsets or past-field reads), so the function keeps its BASE names.
 | Unit | Function | Proposal | Reason |
 | --- | --- | --- | --- |
 | st09 `text.c` | `func_801035F4` | `arg0` → `rec` | extentlint: 21 untagged byte offsets |
-| st0d `text_80104C9C.c` | `func_801059DC`, `func_80105DA8` | `arg0` → `rec` | extentlint: `(StgSubTail *)&rec->sub` reads past `sub` |
-| st0d `text_80104C9C.c` | `func_80107338`, `func_801076DC` | `arg0` → `rec` | extentlint: `pl[0x14]` should be the `PL_WORK` pos field |
-| st0d `text_80104C9C.c` | `func_8010A7D4` | `temp_s0`/`temp_s0_2` → `mat`/`mat2`, `temp_a0` → `y`, `temp_v1` → `limit` | extentlint: past-field reads at f44/f4C/f48/f0C, untagged `(u8 *)obj + 3` |
+| st0d `near_actors_and_awards.c` | `func_801059DC`, `func_80105DA8` | `arg0` → `rec` | extentlint: `(StgSubTail *)&rec->sub` reads past `sub` |
+| st0d `near_actors_and_awards.c` | `func_80107338`, `func_801076DC` | `arg0` → `rec` | extentlint: `pl[0x14]` should be the `PL_WORK` pos field |
+| st0d `near_actors_and_awards.c` | `func_8010A7D4` | `temp_s0`/`temp_s0_2` → `mat`/`mat2`, `temp_a0` → `y`, `temp_v1` → `limit` | extentlint: past-field reads at f44/f4C/f48/f0C, untagged `(u8 *)obj + 3` |
 
 Left on purpose: st0d `func_8010A010` `arg0` (the `ORB` macro uses the name); `func_80107DDC` `temp_a1` (named by its
-BASE formlint finding); the `sp10` frame-slot arrays in st09 `text_80111650.c` (`func_80112C84`, `func_80112E7C`,
+BASE formlint finding); the `sp10` frame-slot arrays in st09 `slam_and_throwables.c` (`func_80112C84`, `func_80112E7C`,
 `func_801130F0`, `func_801131FC`, `func_80113490`), which are real stack arrays, not placeholders.
 
 ## m7-retry22c r1
 
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
-| `func_8010964C` | `st0d/text_80104C9C.c` | kept (the +0x15C store as fields) | none | none |
-| `func_80109834` | `st0d/text_80104C9C.c` | kept | `fac` to `animation` | none |
-| `func_80107EF8` | `st0d/text_80104C9C.c` | shortened | `t` to `words` | none |
-| `Stg_near_actor_init` | `st0d/text_80104C9C.c` | family's form (st10 copy) | none | none |
+| `func_8010964C` | `st0d/near_actors_and_awards.c` | kept (the +0x15C store as fields) | none | none |
+| `func_80109834` | `st0d/near_actors_and_awards.c` | kept | `fac` to `animation` | none |
+| `func_80107EF8` | `st0d/near_actors_and_awards.c` | shortened | `t` to `words` | none |
+| `Stg_near_actor_init` | `st0d/near_actors_and_awards.c` | family's form (st10 copy) | none | none |
 | `func_801029D4` | `st0d/text.c` | kept (+0x4E2 as StgInitA f02) | none | none |
-| `func_8010E800` | `st14/text_8010CB98.c` | kept | `r` to `rec` | none |
-| `func_80102104` | `st0e/text_8010148C.c` | kept | none | none |
-| `Stg_near_actor_init` | `st13/text_80104F90.c` | family's form (st10 copy) | none | none |
+| `func_8010E800` | `st14/boss_and_lake_group.c` | kept | `r` to `rec` | none |
+| `func_80102104` | `st0e/ruins_actors.c` | kept | none | none |
+| `Stg_near_actor_init` | `st13/objects_and_actors.c` | family's form (st10 copy) | none | none |
 
 ## m7-remb1f r1 st0d naming (2026-11-11)
 
@@ -238,7 +239,7 @@ that list functions by file), proposed and applied in one pass. Each family's co
 (`dupes.mask_function` over every function symbol above 16 B): no extra copy anywhere. Copies in one unit take `_a`/`_b`/`_c` in
 address order, or the caller's message number (`St06_talk_npc_13/14_*`) or the table-slot suffix of their neighbours
 (`St03_spawn_actor_lists_13_25_4F7C_1` / `_4FA0_1`).
-- **Applied (18 families, 38 functions, 5,308 B; 5,260 B before the m7-stgapply19fix r1 correction):** st06 11 families (22 functions: the scene-cue pairs of `text_80103438.c`, whose
+- **Applied (18 families, 38 functions, 5,308 B; 5,260 B before the m7-stgapply19fix r1 correction):** st06 11 families (22 functions: the scene-cue pairs of `intro_cue_steps.c`, whose
   second copies no table or call refers to, `St06_start_scene_1A_or_spawn_pair_once_a/_b` and the talk-NPC helpers
   `St06_talk_npc_13/14_wait_select`, `_setup`, `_init_mode`); st08 `St08_spawn_area_list_then_clear_lock_4_a/_b/_c`; st0d
   `St0d_spawn_area_list_and_boat_shop_mode_0_once_a/_b`; st03 `St03_spawn_actor_lists_13_25_4F7C_1/_4FA0_1`; st00
@@ -301,10 +302,10 @@ Naming pass round 2 (queue task mml-m7-namepass6-r1, branch farmhits); rows in `
 - `Stg_award_a_update` uses `St0d_award_a_subtype_handlers`. The f03 selector dispatches the actor. Named slots include [0] Stg_award_a_state_run, [1] Stg_award_a_part_pose, [2] Stg_award_a_part_move.
 - `Stg_award_a_state_run` uses `St0d_award_a_mode_handlers`. The f09 selector dispatches the actor. Named slots include [0] Stg_award_a_wait, [1] Stg_award_a_give, [2] Stg_award_a_turn.
 - `Stg_award_b_update` uses `St0d_award_b_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_award_b_init, [1] Stg_award_b_wait, [2] Stg_award_b_give, [3] Stg_award_b_end.
-- `St0d_animation_preview_handlers`: `St0d_dispatch_animation_preview` at `src/ovl/st0d/text_80104C9C.c:2851`. The f08 selector dispatches to [0] St0d_animation_preview_init, [1] St0d_animation_preview_step.
-- `St0d_spiral_emitter_handlers`: `St0d_dispatch_spiral_emitter` at `src/ovl/st0d/text_80104C9C.c:3573`. The f08 selector dispatches to [0] Stg_slot_emitter_init, [1] Stg_slot_emitter_spiral_step, [2] St0d_defer_record_48_free_B27C.
-- `St0d_spread_emitter_handlers`: `St0d_dispatch_spread_emitter` at `src/ovl/st0d/text_80104C9C.c:3732`. The f08 selector dispatches to [0] Stg_slot_emitter_init, [1] Stg_slot_emitter_spread_step, [2] St0d_defer_record_48_free_B27C.
-- `St0d_single_emitter_handlers`: `St0d_dispatch_single_slot_emitter` at `src/ovl/st0d/text_80104C9C.c:3846`. The f08 selector dispatches to [0] Stg_slot_emitter_init, [1] Stg_slot_emitter_single_step, [2] St0d_defer_record_48_free_B27C.
+- `St0d_animation_preview_handlers`: `St0d_dispatch_animation_preview` at `src/ovl/st0d/near_actors_and_awards.c:2851`. The f08 selector dispatches to [0] St0d_animation_preview_init, [1] St0d_animation_preview_step.
+- `St0d_spiral_emitter_handlers`: `St0d_dispatch_spiral_emitter` at `src/ovl/st0d/near_actors_and_awards.c:3573`. The f08 selector dispatches to [0] Stg_slot_emitter_init, [1] Stg_slot_emitter_spiral_step, [2] St0d_defer_record_48_free_B27C.
+- `St0d_spread_emitter_handlers`: `St0d_dispatch_spread_emitter` at `src/ovl/st0d/near_actors_and_awards.c:3732`. The f08 selector dispatches to [0] Stg_slot_emitter_init, [1] Stg_slot_emitter_spread_step, [2] St0d_defer_record_48_free_B27C.
+- `St0d_single_emitter_handlers`: `St0d_dispatch_single_slot_emitter` at `src/ovl/st0d/near_actors_and_awards.c:3846`. The f08 selector dispatches to [0] Stg_slot_emitter_init, [1] Stg_slot_emitter_single_step, [2] St0d_defer_record_48_free_B27C.
 
 ## m7-namepass12fix1 r1
 
@@ -341,3 +342,55 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 ## m7-lane8carry3 r1
 
 Named the spark group's handler table, the aged spark's texture U table and the award actor's roll angles from their indexed readers.
+
+## m7-gname9 r1
+
+Renamed all 49 code-referenced overlay-own `D_801` globals in `src/ovl/st0d/` (`text.c` and `near_actors_and_awards.c`) across 5 `[sym]` commits (10, 10, 10, 8, 11 globals) via `tools/rename.py data`, reusing sibling overlay stems (`st0b`, `st04`, `st12`, `st1a`) for all shared-family data tables and reach boxes. Four comment-only `D_801` mentions (`D_8010BC90`, `D_8010BC94`, and `st05`-copied `D_80137674`/`D_801376B4`) were left untouched.
+
+## m7-frenb1 r1 (row P2)
+
+Retype row P2 of `.team/m7-renameplan2-r1-report.md` (the StgTabRec split): `StgOscTab` for src/ovl/st0d/near_actors_and_awards.c (Stg_step_oscillating_actor and its caller). StgTabRec stays the script-pair cursor view. Members keep their offset names; the St19Ent names for the script-pair view (+8) are not in this commit. No PS1 byte changes.
+
+## m7-frenb3 r1 (row S)
+
+Field rename batch 3, row S of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 1 member(s) of `St0dModelRec` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st0d.md`). No PS1 byte changes.
+
+## m7-frenb3 r1 (row R4)
+
+Field rename batch 3, row R4 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 8 member(s) of `StgScriptCur` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st0d.md`). No PS1 byte changes.
+
+## m7-frenb3 r1 (row R4F+)
+
+Field rename batch 3, row R4F+ of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 10 member(s) of `StgInit` (StgInitA/B are its typedef aliases) renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st0d.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hSTG)
+
+Field rename batch 4, row hSTG of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 4 member(s) of `StgSpark` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0d.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hFX)
+
+Field rename batch 4, row hFX of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 3 member(s) of `StgFx` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0d.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hTAIL)
+
+Field rename batch 4, row hTAIL of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 2 member(s) of `StgSubTail` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0d.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row C)
+
+Field rename batch 4, row C of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 5 member(s) of `St05Orb` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0d.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row R2)
+
+Field rename batch 4, row R2 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 7 member(s) of `StgChoiceTail`, `StgSub348`, `StgSubBox` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0d.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hSR)
+
+Field rename batch 4, row hSR of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 4 member(s) of `SceneRec` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0d.md`). No PS1 byte changes.
+
+## m7-filenames2 r1 (2026-12-20): file renames
+
+Every address-named source file of st0d gets a descriptive name (user 2026-12-20; docs/naming.md "File names"), with `tools/rename.py file`; renaming only ([P20c]).
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st0d/text_80104C9C.c` | `src/ovl/st0d/near_actors_and_awards.c` | the near-mode actor states and the award objects with their sparks and emitters | <!-- rename:keep -->

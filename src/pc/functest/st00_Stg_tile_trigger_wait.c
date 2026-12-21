@@ -2,21 +2,21 @@
  * stage-object state handler (the caller is Stg_tile_trigger_update). The expectation comes from the original asm, read instruction by instruction
  * (Stg_tile_trigger_wait.s of the matching build's split):
  *
- *   (1) scene flag 0x7B1 (byte 0xF6 of Sce_flag, mask 0x40) set: `Map_cell_tile(D_800B51C4)` (the map tile of the player's point, see tile_model); then the
+ *   (1) scene flag 0x7B1 (byte 0xF6 of Sce_flag, mask 0x40) set: `Map_cell_tile(Player_work_pos)` (the map tile of the player's point, see tile_model); then the
  *       signed word at record+0x44 is loaded (after the call) and must equal it; then the scene flag 0x7E0 + (signed byte record+0xD) must be clear. If all
- *       hold, in this order: byte +8 = 2, byte +0xB = 0x10, `func_8001DA8C(0x7B2)` (sets the bit 0x20 of byte 0xF6: 0x7B2 is outside every range the function
- *       follows), `func_8001A050(0x105, record + 0x38)` (the queue write: unless the write pointer Sound_queue_tail is the sentinel D_800BE6D8, byte 1 at the
+ *       hold, in this order: byte +8 = 2, byte +0xB = 0x10, `Sce_flag_set(0x7B2)` (sets the bit 0x20 of byte 0xF6: 0x7B2 is outside every range the function
+ *       follows), `Sound_queue_command_at(0x105, record + 0x38)` (the queue write: unless the write pointer Sound_queue_tail is the sentinel Effect_sprite_queue, byte 1 at the
  *       pointer, the halfword 0x105 at +2, the words at record+0x38 and +0x3C at +4 and +8, the pointer + 0x14; the pointer is loaded again after the byte store);
  *   (2) the signed byte +0xD is loaded again (the queue write may have changed it) and must be 4, the byte +3 (loaded again) non-zero and the scene flag 0x7E1
- *       set. Then, in the asm's order: the count D_800988FC and the primitive pointer (scratchpad 0x70) are loaded; the pointer `a` is stored at
- *       D_800BE6D8 + 4 * count; scratchpad 0x70 = a + 0x28; the count + 1 is stored; byte +9 (loaded now) indexes the table St00_tile_trigger_sprite_red_levels, whose byte is loaded;
+ *       set. Then, in the asm's order: the count Effect_sprite_queue_count and the primitive pointer (scratchpad 0x70) are loaded; the pointer `a` is stored at
+ *       Effect_sprite_queue + 4 * count; scratchpad 0x70 = a + 0x28; the count + 1 is stored; byte +9 (loaded now) indexes the table St00_tile_trigger_sprite_red_levels, whose byte is loaded;
  *       byte +9 = (byte + 1) & 0xF; then the effect record at `a` (KSEG0): +4 = table byte | 0x2E000000, +8 = 0xFDEA4F80 (the halfwords 0x4F80, -0x216), +0x1C =
  *       0xFFE0, +0x24 = 0xFFFF, +0xC = 0x3EC0E0E0, +0x14 = 0x25E0FF, +0x18 = 0x20, +0x20 = 0, +0x10 = 0x2BF0. The upper half of the word at +0x10 is stack residue in
  *       the original; the C stores 0 and the model follows the C there (no game code reads that half: Effect_draw_queued_sprites loads the word into VZ0, whose upper half is
  *       unused).
  *
  * (1) Hand-derived rows (14): each is the initial image with only the listed stores applied (expected values written out), compared with the whole of ps1ram and
- * of the scratchpad after the real C ran (the callees are the production C: Sce_flag_test, func_8001DA8C, func_8001A050, Map_cell_tile); they include the record
+ * of the scratchpad after the real C ran (the callees are the production C: Sce_flag_test, Sce_flag_set, Sound_queue_command_at, Map_cell_tile); they include the record
  * whose +9 is byte 1 of the count word (the count store changes the byte that is loaded next) and the counts 0x7FFF and 0x50649 (the last list word of ps1ram).
  * (2) `model()`, the asm's steps over copies of ps1ram and the scratchpad, for 8,000 seeded cases (every gate on both sides, the tile inside and outside the map,
  * queue slots on the bytes +3, +8, +9, +0xB and +0xD of the record, the list store on the count word and on the record's word +8, the effect record on the
@@ -42,10 +42,10 @@ void st00__Stg_tile_trigger_wait(StgRec *a);
 #define FLAGS 0x000BE378u    /* Sce_flag: the scene flags */
 #define QPTR_OFF 0x00098938u /* Sound_queue_tail: the queue write pointer, a PS1 address */
 #define QBASE 0x000BE4F8u    /* Sound_command_queue: the request records */
-#define QSENT 0x000BE6D8u    /* D_800BE6D8: the sentinel and the effect list */
-#define COUNT_OFF 0x000988FCu /* D_800988FC: the effect count */
+#define QSENT 0x000BE6D8u    /* Effect_sprite_queue: the sentinel and the effect list */
+#define COUNT_OFF 0x000988FCu /* Effect_sprite_queue_count: the effect count */
 #define TABLE 0x0011C918u    /* St00_tile_trigger_sprite_red_levels: the byte table */
-#define PX_OFF 0x000B51C4u   /* D_800B51C4: the player's x; z at +4 */
+#define PX_OFF 0x000B51C4u   /* Player_work_pos: the player's x; z at +4 */
 #define TBASE 0x001C0000u    /* the tile table */
 #define REC_A 0x001F0000u    /* a record clear of every other area */
 #define PBASE 0x001D0000u    /* effect records */
@@ -82,7 +82,7 @@ typedef struct {
     int tile_eq;            /* w44 is set to the tile (1) or to something else (0) */
     int f7b1, f7e1, blk;    /* the scene flags 0x7B1, 0x7E1 and 0x7E0 + f0d (set the bit if non-zero) */
     u32 wptr;               /* Sound_queue_tail */
-    s32 cnt;                /* D_800988FC */
+    s32 cnt;                /* Effect_sprite_queue_count */
     u32 sp70;               /* the primitive pointer, a PS1 address */
     s16 px, pz;             /* the player's x and z */
     u8 ox, oz;              /* the map origin cell */
@@ -102,7 +102,7 @@ static int flagset(const u8 *img, u32 n) {
     return (img[FLAGS + (n >> 3)] & (0x80u >> (n & 7))) != 0;
 }
 
-/* Map_cell_tile from its asm (Map_cell_tile.s): the player's x and z halfwords (D_800B51C4 and +4) in 512-unit cells after +0x8000, less the origin bytes of the
+/* Map_cell_tile from its asm (Map_cell_tile.s): the player's x and z halfwords (Player_work_pos and +4) in 512-unit cells after +0x8000, less the origin bytes of the
  * scratchpad (0x40, 0x41), must be below the map size (halfwords 0x44, 0x46); the result is the signed halfword at the table (the word at scratchpad 0x48) +
  * 2 * (x + z * width), or 0 outside the map */
 static s32 tile_model(const u8 *img, const u8 *sp) {
@@ -155,7 +155,7 @@ static struct {
 } pth;
 static int counting;
 
-/* the queue write (func_8001A050) in the asm's order: the pointer is loaded again after the byte store, the point words are read after the earlier stores */
+/* the queue write (Sound_queue_command_at) in the asm's order: the pointer is loaded again after the byte store, the point words are read after the earlier stores */
 static void queue_write(u8 *img, u32 id, u32 pos) {
     u32 p = rd32(img + QPTR_OFF);
 

@@ -1,7 +1,7 @@
 # m7-retry18a: st06 sub-record-pass FUNCTIONALs retried
 
 Lane 4, task m7-retry18a r1, base `5dd42edc2`. The pool was 13 st06 functions in
-`src/ovl/st06/text_801142A8.c`, demoted in `4c4fc8279` and its d7recall siblings as
+`src/ovl/st06/leashed_scene_actors.c`, demoted in `4c4fc8279` and its d7recall siblings as
 "D7 early address held across calls refused". Scores are `tools/diff.py` scores
 against the expected symbol (0 = byte-identical).
 
@@ -45,7 +45,7 @@ in `4c4fc8279`). So any permuter match would be a device form.
 | `func_80116994` | 172 | 2 | 754 (160 B) | pass-only pointer (d7recall refused) |
 
 **Families.** `tools/families.py` puts none of the 13 in a family. `func_80116304` also has a
-namesake in st0b (`text_8010A110`), but it is a different function, not a copy.
+namesake in st0b (`effects_and_shots`), but it is a different function, not a copy.
 
 **Open question (report).** Should a typed sub-record pointer passed to two or more calls,
 with no field access, count like "two or more field accesses"? If so, eight of these could go

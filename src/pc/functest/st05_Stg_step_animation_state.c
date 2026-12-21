@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, record offsets, frame counts and table values derived by hand from the asm. */
-/* Equivalence test of the `Stg_step_animation_state` (MATCHING since m7-stagesingle1-r6) of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_step_animation_state; m7-card-t9zn): the
+/* Equivalence test of the `Stg_step_animation_state` (MATCHING since m7-stagesingle1-r6) of the st05 overlay (src/ovl/st05/stage_objects.c; the C symbol of the PC build is st05__Stg_step_animation_state; m7-card-t9zn): the
  * animation-block step of a stage object (entry 1 of the state-handler table, the sibling of Stg_step_actor_anim_timeline; the record R, the block B = R + 0x500). The expectation comes from the
  * original asm (Stg_step_animation_state.s of the matching build's split), read instruction by instruction:
  *
@@ -27,7 +27,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st05__Stg_step_animation_state(StgRec *arg0);
+void st05__Stg_step_animation_state(StgRec *actor);
 
 #define REC 0x00180000u /* a record, away from every table */
 #define W8C 0x00131B8Cu /* St05_anim_cue_table_cell_c */

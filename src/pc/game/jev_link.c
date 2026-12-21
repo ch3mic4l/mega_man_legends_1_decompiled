@@ -48,15 +48,15 @@ extern u16 D_800C1B6E;           /* Lake boat maximum life */
 extern s8 D_800C1B62[];          /* current chapter, Game_work +0x52 */
 extern u8 Game_pending_chapter[];         /* pending chapter, Game_work +0x53 */
 extern MojiSlot Moji_work[];      /* the five message-window slots (Moji_work) */
-extern u8 Hud_work[];           /* the HUD block: six 0x24-byte rows (src/main/game_800485E4.c, Hud); rows 2..4 hold an enemy's object */
+extern u8 Hud_work[];           /* the HUD block: six 0x24-byte rows (src/main/collide_moji_hud.c, Hud); rows 2..4 hold an enemy's object */
 extern u8 D_8009F108[];           /* the pool of 16 records of 0x3C0 (the spawn list's kind-0x20 entries), as main declares it */
-extern u32 D_800987E8;            /* its in-use bits (bit 31 - n: record n), as main declares it */
-extern u8 D_800C3580[];           /* the big-actor pool, 4 records of 0x5A4 (src/main/pool_alloc.c), as main declares it */
-extern u8 D_8009CF88[];           /* m7-segroute62: the pool of 32 records of 0x10C (func_80031518; the arena boss's kind-0x30 shots) */
-extern u8 D_800BFB20[];           /* m7-segroute62: the pool of 16 records of 0x10C (Pool_take_child_effect_slot) */
-extern u32 D_800987CC, Pool_child_effect_in_use; /* their in-use bits (bit 31 - n: record n) */
-extern u32 D_80098B20;            /* its in-use bits, as main declares it */
-extern s32 D_80097D08[];          /* the PS1 address of the R2 lock target record (0 for none), as main declares it */
+extern u32 Pool_class20_in_use;            /* its in-use bits (bit 31 - n: record n), as main declares it */
+extern u8 Pool_class40_records[];           /* the big-actor pool, 4 records of 0x5A4 (src/main/pool_alloc.c), as main declares it */
+extern u8 Pool_class60_records[];           /* m7-segroute62: the pool of 32 records of 0x10C (Pool_take_class60_actor; the arena boss's kind-0x30 shots) */
+extern u8 Pool_child_effect_records[];           /* m7-segroute62: the pool of 16 records of 0x10C (Pool_take_child_effect_slot) */
+extern u32 Pool_class60_in_use, Pool_child_effect_in_use; /* their in-use bits (bit 31 - n: record n) */
+extern u32 Pool_class40_in_use;            /* its in-use bits, as main declares it */
+extern s32 Nearobj_target[];          /* the PS1 address of the R2 lock target record (0 for none), as main declares it */
 
 /* m7-pcplay44: the summed life of the live records of the set in a pool (the same tests as jev_foe_pick_in in jev_foe.h) */
 static int jev_foe_life_sum(const u8 *pool, int records, int stride, u32 inuse, const u32 *sel) {
@@ -72,7 +72,7 @@ static int jev_foe_life_sum(const u8 *pool, int records, int stride, u32 inuse, 
     return sum;
 }
 
-/* A HUD enemy row (src/main/game_800485E4.c, HudRow) and the head of the object it names, as far as --jev-foe reads them. */
+/* A HUD enemy row (src/main/collide_moji_hud.c, HudRow) and the head of the object it names, as far as --jev-foe reads them. */
 typedef struct {
     s8 mode;                       /* 0x00: 0 free, 3 taken */
     u8 pad1[0x1F];
@@ -126,7 +126,7 @@ static void note_error(const char *what, const char *why) {
 }
 
 /* m7-segroute113: Game_work +0x66 / +0x67, the stage 5 / stage 6 unit counts (scene.h; each unit declares them itself) */
-extern u8 D_800C1B76[], D_800C1B77[];
+extern u8 Game_downtown_unit_count[], Game_city_hall_unit_count[];
 
 /* jev_wrcut_count's flag test: an observer only, so a stage index that is not (or no longer) loaded must not reach ps1_to_host's fatal
  * range check */
@@ -146,7 +146,7 @@ static int wrcut_flag_top(const IdxRecord *rec, void *ctx) {
 
 /* Extra route facts belong to PC logs; shared state formatting and controller messages keep their existing contract. */
 static void append_route_facts(char *buf, size_t size) {
-    const PL_WORK *pl = (const PL_WORK *)D_800B51B0;
+    const PL_WORK *pl = (const PL_WORK *)Player_work;
     size_t used;
     int sp_energy = 0;
     int wrcut = -1;
@@ -170,7 +170,7 @@ static void append_route_facts(char *buf, size_t size) {
      * read 31 from pass 4973 to 5112, gmode 1; the save runs only in gmode 3) */
     group = Stage_choice_group_by_stage[(u8)Game_stage];
     if (group >= 0 && group < 4) {
-        wrcut = (u8)D_800C1B10[0] != 3 ? -3 : jev_wrcut_count((const IdxRecord *)MEMMAP_PTR(STAGE_IDX), wrcut_flag_top, NULL);
+        wrcut = (u8)Game_work[0] != 3 ? -3 : jev_wrcut_count((const IdxRecord *)MEMMAP_PTR(STAGE_IDX), wrcut_flag_top, NULL);
     }
     snprintf(buf + used, size - used,
              " flag53d=%d flag521=%d boat_hp=%d boat_max=%u zenny_raw=%d"
@@ -182,12 +182,12 @@ static void append_route_facts(char *buf, size_t size) {
              (unsigned)D_800B56AC[0], (unsigned)D_800B56AC[1], (unsigned)D_800B56AC[2], (unsigned)D_800B56AC[3],
              (unsigned)Moji_scenario_short_list[0], (unsigned)Moji_scenario_short_list[1], (unsigned)Moji_scenario_short_list[2],
              Sce_flag_test(0x50B) != 0, Sce_flag_test(0x50D) != 0, Sce_flag_test(0x50F) != 0,
-             (int)pl->fB0, Sce_flag_test(0x523) != 0,   /* m7-pcplay59: max life; 0x523 the Life Gauge */
+             (int)pl->life_max, Sce_flag_test(0x523) != 0,   /* m7-pcplay59: max life; 0x523 the Life Gauge */
              Sce_flag_test(0x537) != 0, Sce_flag_test(0x538) != 0, Sce_flag_test(0x539) != 0,   /* m7-pcplay60: the three keys */
              sp_energy,
              Sce_flag_test(0x68) != 0, Sce_flag_test(0x618) != 0,   /* m7-pcplay63: sub-city 1's street 3 cleared (st1d Subcity_step_key_door) */
-             (unsigned)D_800C1B8C[0], (unsigned)D_800C1B8D[0],   /* m7-pcplay64: the Energy Canteen's units and size (Game_work +0x7C/+0x7D) */
-             (unsigned)D_800C1B76[0], (unsigned)D_800C1B77[0],   /* m7-segroute113: the stage 5 / 6 unit counts (Game_work +0x66/+0x67, saved) */
+             (unsigned)Game_start_count[0], (unsigned)Game_start_count_limit[0],   /* m7-pcplay64: the Energy Canteen's units and size (Game_work +0x7C/+0x7D) */
+             (unsigned)Game_downtown_unit_count[0], (unsigned)Game_city_hall_unit_count[0],   /* m7-segroute113: the stage 5 / 6 unit counts (Game_work +0x66/+0x67, saved) */
              wrcut);
 }
 
@@ -203,9 +203,9 @@ static void log_line(const char *line) {
     fflush(j.log);
 }
 
-/* --jev-recs (m7-segroute60): ` lk=<f|b><index>` (the lock target D_80097D08 as a record of the pool D_8009F108 or the big-actor pool
- * D_800C3580; `lk=-` for none, `lk=?` for another address) and ` recs=` with every in-use record of both pools (jev_foe.h, jev_recs_text;
- * `f` items for D_8009F108, `b` for D_800C3580; `recs=-` when both are empty). */
+/* --jev-recs (m7-segroute60): ` lk=<f|b><index>` (the lock target Nearobj_target as a record of the pool D_8009F108 or the big-actor pool
+ * Pool_class40_records; `lk=-` for none, `lk=?` for another address) and ` recs=` with every in-use record of both pools (jev_foe.h, jev_recs_text;
+ * `f` items for D_8009F108, `b` for Pool_class40_records; `recs=-` when both are empty). */
 static int pool_index(u32 addr, const u8 *pool, int records, int stride) {
     u32 base = PS1_A(pool);
 
@@ -224,11 +224,11 @@ static int pool_index(u32 addr, const u8 *pool, int records, int stride) {
 static int pieces_ok(void) {
     s8 group = Stage_choice_group_by_stage[(u8)Game_stage];
 
-    return group >= 0 && group < 4 && (u8)D_800C1B10[0] == 3;
+    return group >= 0 && group < 4 && (u8)Game_work[0] == 3;
 }
 
 static void append_recs(char *buf, size_t size) {
-    u32 tgt = (u32)D_80097D08[0];
+    u32 tgt = (u32)Nearobj_target[0];
     size_t used = strlen(buf);
     int k;
 
@@ -236,30 +236,30 @@ static void append_recs(char *buf, size_t size) {
         snprintf(buf + used, size - used, " lk=-");
     } else if ((k = pool_index(tgt, D_8009F108, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE)) >= 0) {
         snprintf(buf + used, size - used, " lk=f%d", k);
-    } else if ((k = pool_index(tgt, D_800C3580, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE)) >= 0) {
+    } else if ((k = pool_index(tgt, Pool_class40_records, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE)) >= 0) {
         snprintf(buf + used, size - used, " lk=b%d", k);
     } else {
         snprintf(buf + used, size - used, " lk=?");
     }
     used = strlen(buf);
     snprintf(buf + used, size - used, " recs=");
-    if (jev_recs_text(buf, size, 'f', D_8009F108, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE, D_800987E8) +
-            jev_recs_text(buf, size, 'b', D_800C3580, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE, D_80098B20) == 0) {
+    if (jev_recs_text(buf, size, 'f', D_8009F108, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE, Pool_class20_in_use) +
+            jev_recs_text(buf, size, 'b', Pool_class40_records, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE, Pool_class40_in_use) == 0) {
         used = strlen(buf);
         snprintf(buf + used, size - used, "-");
-    }    /* m7-segroute62: ` shots=` with every in-use record of the two 0x10C pools (`s` items for D_8009CF88, `t` for D_800BFB20;
+    }    /* m7-segroute62: ` shots=` with every in-use record of the two 0x10C pools (`s` items for Pool_class60_records, `t` for Pool_child_effect_records;
      * the same item fields, read through the same record head; `shots=-` when both are empty) */
     used = strlen(buf);
     snprintf(buf + used, size - used, " shots=");
-    if (jev_recs_text(buf, size, 's', D_8009CF88, JEV_SHOT_POOL_RECORDS, JEV_SHOT_POOL_STRIDE, D_800987CC) +
-            jev_recs_text(buf, size, 't', D_800BFB20, JEV_SHOT_POOL2_RECORDS, JEV_SHOT_POOL_STRIDE, Pool_child_effect_in_use) == 0) {
+    if (jev_recs_text(buf, size, 's', Pool_class60_records, JEV_SHOT_POOL_RECORDS, JEV_SHOT_POOL_STRIDE, Pool_class60_in_use) +
+            jev_recs_text(buf, size, 't', Pool_child_effect_records, JEV_SHOT_POOL2_RECORDS, JEV_SHOT_POOL_STRIDE, Pool_child_effect_in_use) == 0) {
         used = strlen(buf);
         snprintf(buf + used, size - used, "-");
     }
 }
 
 void pc_jev_state_text(char *buf, size_t size) {
-    const PL_WORK *pl = (const PL_WORK *)D_800B51B0;
+    const PL_WORK *pl = (const PL_WORK *)Player_work;
     int msg = 0, ask = 0, sel = 0, i;
     u32 txt = 0;
 
@@ -285,9 +285,9 @@ void pc_jev_state_text(char *buf, size_t size) {
              " flag21=%d flag44=%d flag53=%d flag534=%d flag535=%d flag536=%d flag49=%d flag607=%d flag2a=%d flag44b=%d flag563=%d flag4c8=%d wsel=%d flag604=%d"
              " flag521=%d jump=%d",
              (int)Game_stage, (unsigned)*PS1_P(const u32, PS1_STAGE_WINDOW), (int)pl->pos.x, (int)pl->pos.y, (int)pl->pos.z, (int)pl->rot.y,
-             (int)pl->life, (int)(u8)D_800C1B10[0], (int)(s8)D_800B5320[0], msg, ask, sel, (unsigned)txt, (pl->f168 | pl->f169) != 0 ? 1 : 0,
+             (int)pl->life, (int)(u8)Game_work[0], (int)(s8)D_800B5320[0], msg, ask, sel, (unsigned)txt, (pl->f168 | pl->f169) != 0 ? 1 : 0,
              (pl->f174 & 0x02) != 0 ? 1 : 0, (pl->f174 & 0x80) != 0 ? 1 : 0,
-             (unsigned)psyq_rand_calls(), (int)(u8)D_800C1B62[0], (int)Game_pending_chapter[0], (int)(u8)D_800C1B61[0], (int)(u8)D_800C1B10[1], (int)D_80098AA8.b.state,
+             (unsigned)psyq_rand_calls(), (int)(u8)D_800C1B62[0], (int)Game_pending_chapter[0], (int)(u8)D_800C1B61[0], (int)(u8)Game_work[1], (int)Title_task_rec.b.state,
              Sce_flag_test(0x1A) != 0, Sce_flag_test(0) != 0, Sce_flag_test(4) != 0, Sce_flag_test(0x605) != 0,
              Sce_flag_test(0x606) != 0, Sce_flag_test(0x608) != 0, Sce_flag_test(0x609) != 0, Sce_flag_test(0x7E1) != 0,
              /* m7-pcplay36: the Clozer sub-gate's three keys, the boss (0x53), the completed key (0x44) and the refractor scene's 0x21 */
@@ -309,19 +309,19 @@ void pc_jev_state_text(char *buf, size_t size) {
         size_t used = strlen(buf);
         int n = 0, n3 = 0, tot, wen = 0;
         long long d = 0, d3 = 0;
-        int k = jev_foe_pick_in(D_8009F108, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE, D_800987E8, j.foe_sel, pl->pos.x, pl->pos.z, &n, &d);
+        int k = jev_foe_pick_in(D_8009F108, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE, Pool_class20_in_use, j.foe_sel, pl->pos.x, pl->pos.z, &n, &d);
         /* m7-pcplay37: and the big-actor pool (st13's boss bodies); the nearer of the two pools' picks */
-        int k3 = jev_foe_pick_in(D_800C3580, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE, D_80098B20, j.foe_sel, pl->pos.x, pl->pos.z, &n3, &d3);
+        int k3 = jev_foe_pick_in(Pool_class40_records, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE, Pool_class40_in_use, j.foe_sel, pl->pos.x, pl->pos.z, &n3, &d3);
         const u8 *picked = k >= 0 ? D_8009F108 + k * JEV_FOE_POOL_STRIDE : 0;
 
         if (k3 >= 0 && (k < 0 || d3 < d)) {
-            picked = D_800C3580 + k3 * JEV_FOE_POOL3_STRIDE;
+            picked = Pool_class40_records + k3 * JEV_FOE_POOL3_STRIDE;
         }
         n += n3;
         /* m7-pcplay44: the life of every live record of the set (both pools; st13's boss has three bodies) and the armed special
          * weapon's energy, the s16 at +6 of the player's slot record +0x4F4 + 8 * slot (docs/pc-ahead.md; 0 with none armed) */
-        tot = jev_foe_life_sum(D_8009F108, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE, D_800987E8, j.foe_sel) +
-              jev_foe_life_sum(D_800C3580, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE, D_80098B20, j.foe_sel);
+        tot = jev_foe_life_sum(D_8009F108, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE, Pool_class20_in_use, j.foe_sel) +
+              jev_foe_life_sum(Pool_class40_records, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE, Pool_class40_in_use, j.foe_sel);
         if (pl->f170 > 0 && pl->f170 < 16) {
             wen = *(const s16 *)((const u8 *)pl + 0x4F4 + 8 * pl->f170 + 6);   /* PS1-layout */
         }

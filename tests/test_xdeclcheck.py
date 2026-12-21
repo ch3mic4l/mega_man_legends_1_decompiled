@@ -40,6 +40,31 @@ def test_array_against_scalar_conflicts():
     assert conflicts("extern u8 D_80100000[];\n", "extern u8 D_80100000;\n") != []
 
 
+def test_extern_asm_label_keeps_the_c_name_and_shape():
+    first = 'extern u32 Head __asm__("Bank");\n'
+    second = 'extern u8 Slots[4] __asm__("Bank");\n'
+    assert xdeclcheck.decls(first + second) == {("Head", ("v", "u32", ())), ("Slots", ("v", "u8", ("4",)))}
+    assert not conflicts(first, second)
+    assert conflicts(first, "extern s32 Head;\n")
+    assert conflicts(second, "extern u8 Slots[5];\n")
+    assert not conflicts(second, "extern u8 Slots[];\n")
+    assert xdeclcheck.declaration_counts(first * 2) == {("Head", ("v", "u32", ())): 2}
+    assert xdeclcheck.declaration_lints(first, first * 2, "src/main/a.c")[0].startswith("Head: declared 2 times")
+
+
+def test_ps1exact_distinct_prototypes_remain_checked_when_the_guard_moves():
+    pc = "void Visit(u32 *a, s16 *keep); /* PC state */\n"
+    ps1 = "void Visit(u32 *a);\n"
+    text = ("#ifdef NON_MATCHING\n" + pc + "void Step(void) {}\n#else\n" + ps1
+            + "/* PS1EXACT(M11): the PS1 callee retains its own state. */\nvoid Step(void) {}\n#endif\n")
+    assert not xdeclcheck.declaration_lints("", text, "src/main/a.c")
+    assert conflicts(text, "void Visit(u32 *a);\n")  # both signatures still participate in cross-file checks
+    together = text.replace(ps1, "").replace(pc, pc + ps1)
+    assert "Visit" not in xdeclcheck.inherited_declaration_names(text, together)
+    hits = xdeclcheck.declaration_lints(text, together, "src/main/a.c")
+    assert len(hits) == 1 and hits[0].startswith("Visit: declared 2 times (lines 2, 3)")
+
+
 def test_prototypes_compare_by_parameter_types_not_names():
     assert conflicts("void func_80100000(s32 a);\n", "void func_80100000(s32 b);\n") == []
     assert conflicts("void func_80100000(s32 a);\n", "void func_80100000(u8 *b);\n") != []
@@ -465,38 +490,38 @@ def test_range_exception_list_is_read_at_b(repo):
 def test_real_exception_file_parses_and_lists_the_pool_words():
     exc = xdeclcheck.load_exceptions((ROOT / "config/xdecl_exceptions.yaml").read_text())
     names, files, reason = exc[0]
-    assert {"D_800989CC", "Pool_child_effect_in_use", "D_800987E8", "D_80098B20", "D_800987CC", "Pool_classC0_in_use", "D_8009883C"} == names and reason
-    assert "src/main/pool_alloc.c" in files and "src/main/game_800485E4.c" in files
+    assert {"Pool_classE0_in_use", "Pool_child_effect_in_use", "Pool_class20_in_use", "Pool_class40_in_use", "Pool_class60_in_use", "Pool_classC0_in_use", "Pool_class80_in_use_high"} == names and reason
+    assert "src/main/pool_alloc.c" in files and "src/main/collide_moji_hud.c" in files
 
 
 def _single_file_pair(tmp_path, ovl):
     d = tmp_path / "src" / "ovl" / ovl
     d.mkdir(parents=True)
     (d / "text.c").write_text("extern s8 D_800C356C[];\n")
-    (d / "text_80105994.c").write_text("extern s8 D_800C356C;\n")
+    (d / "walker_route_actor.c").write_text("extern s8 D_800C356C;\n")
     (tmp_path / "o.c").write_text("")
     return d
 
 
 def test_single_file_listed_pair_is_xdecl_ok(tmp_path):
     d = _single_file_pair(tmp_path, "st12")
-    rc, out, _ = run(str(tmp_path / "o.c"), str(d / "text_80105994.c"), str(d))
+    rc, out, _ = run(str(tmp_path / "o.c"), str(d / "walker_route_actor.c"), str(d))
     assert rc == 0 and out.startswith("XDECL-OK (exception: ") and "D_800C356C" in out
 
 
 def test_single_file_same_basenames_in_an_unlisted_overlay_still_fail(tmp_path):
     d = _single_file_pair(tmp_path, "st0c")
-    rc, out, _ = run(str(tmp_path / "o.c"), str(d / "text_80105994.c"), str(d))
+    rc, out, _ = run(str(tmp_path / "o.c"), str(d / "walker_route_actor.c"), str(d))
     assert rc == 1 and out.startswith("XDECL D_800C356C:")
 
 
 def test_single_file_scratch_new_is_excused_only_with_an_explicit_target(tmp_path):
     d = _single_file_pair(tmp_path, "st12")
     (tmp_path / "n.c").write_text("extern s8 D_800C356C;\n")
-    (d / "text_80105994.c").unlink()
+    (d / "walker_route_actor.c").unlink()
     rc, out, _ = run(str(tmp_path / "o.c"), str(tmp_path / "n.c"), str(d))
     assert rc == 1 and out.startswith("XDECL D_800C356C:")                       # the scratch file's identity is unknown
-    rc, out, _ = run(str(tmp_path / "o.c"), str(tmp_path / "n.c"), str(d), "src/ovl/st12/text_80105994.c")
+    rc, out, _ = run(str(tmp_path / "o.c"), str(tmp_path / "n.c"), str(d), "src/ovl/st12/walker_route_actor.c")
     assert rc == 0 and out.startswith("XDECL-OK")
     rc, out, _ = run(str(tmp_path / "o.c"), str(tmp_path / "n.c"), str(d), "src/ovl/st0c/text_80105994.c")
     assert rc == 1

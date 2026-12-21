@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and table addresses read off the asm; the table bytes are made-up indices and halfwords. */
-/* Equivalence test of `St17_orbit_actor_append_near_points` (MATCHING since m7-stagesingle3 r4, FUNCTIONAL before) of the st17 overlay (src/ovl/st17/text_80109334.c; the C symbol of the PC build is st17__St17_orbit_actor_append_near_points). The expectation comes from the original
- * asm, read instruction by instruction: eight rounds i = 0..7. The word at D_80122AC8 + 8 * i is zeroed; the 8-byte vector rec[0x180 + 8 * D_8011BCF0[i]] (the byte is signed) is copied to D_80122A88 + 8 * i;
- * then func_800341BC(D_80122A88 + 8 * i, D_8011BCF8[i], 0, 0x8000, rec[1], D_80122AC8 + 8 * i, 0x04080000, 0, i == 0 ? 0 : 0x80). func_800341BC is C (the real one runs, with the near-object mask
+/* Equivalence test of `St17_orbit_actor_append_near_points` (MATCHING since m7-stagesingle3 r4, FUNCTIONAL before) of the st17 overlay (src/ovl/st17/orbit_actor.c; the C symbol of the PC build is st17__St17_orbit_actor_append_near_points). The expectation comes from the original
+ * asm, read instruction by instruction: eight rounds i = 0..7. The word at St17_orbit_near_hit_entries + 8 * i is zeroed; the 8-byte vector rec[0x180 + 8 * St17_orbit_near_joint_indices[i]] (the byte is signed) is copied to St17_orbit_near_point_slots + 8 * i;
+ * then Nearobj_append_single(St17_orbit_near_point_slots + 8 * i, St17_orbit_near_point_radii[i], 0, 0x8000, rec[1], St17_orbit_near_hit_entries + 8 * i, 0x04080000, 0, i == 0 ? 0 : 0x80). Nearobj_append_single is C (the real one runs, with the near-object mask
  * Nearobj_slot_mask set to 0): record n of the near-object table Nearobj_table gets the copied vector (bytes 0..5), the flags halfword (b >> 2) | 0x8000 and the link word (rec[1] << 24) | the entry's address;
  * Nearobj_entry_value[n] = 0x04080000; the word at entry + 4 becomes the argument i (0 for the first round, 0x80 for the rest); the count Nearobj_count ends at 8. */
 #include "functest.h"
@@ -18,10 +18,10 @@
 void st17__St17_orbit_actor_append_near_points(StgRec *r);
 
 #define REC 0x00140000u
-#define SLOT 0x00122A88u /* D_80122A88: eight 8-byte vector slots */
-#define ENT 0x00122AC8u  /* D_80122AC8: eight 8-byte entries */
-#define TIDX 0x0011BCF0u /* D_8011BCF0: eight signed index bytes */
-#define T16 0x0011BCF8u  /* D_8011BCF8: eight halfwords */
+#define SLOT 0x00122A88u /* St17_orbit_near_point_slots: eight 8-byte vector slots */
+#define ENT 0x00122AC8u  /* St17_orbit_near_hit_entries: eight 8-byte entries */
+#define TIDX 0x0011BCF0u /* St17_orbit_near_joint_indices: eight signed index bytes */
+#define T16 0x0011BCF8u  /* St17_orbit_near_point_radii: eight halfwords */
 #define COUNT 0x000988E0u /* Nearobj_count */
 #define MASK 0x00098798u  /* Nearobj_slot_mask */
 #define TAB 0x000A2F48u   /* Nearobj_table: records of 12 bytes */

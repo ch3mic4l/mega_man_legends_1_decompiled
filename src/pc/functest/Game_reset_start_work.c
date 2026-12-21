@@ -1,7 +1,7 @@
-/* Equivalence test of the FUNCTIONAL `Game_reset_start_work` (src/main/game_80064060.c): resets the start state of Game_work and chooses the mode byte at
+/* Equivalence test of the FUNCTIONAL `Game_reset_start_work` (src/main/memcard_save.c): resets the start state of Game_work and chooses the mode byte at
  * D_800C3570. Boot rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (Game_reset_start_work.s of the matching build's split), with Game_work at G =
- * D_800C1B10 (offsets from G below):
+ * Game_work (offsets from G below):
  *
  *   - stores, in this order: halfword 0x80 at +0x60; byte -1 at +0x79 and at +0x7A; byte 1 at +0x5A; (then the signed byte at +0x82 is loaded, after
  *     those stores and before the next ones: none of the stored places is +0x82); word 0 at +0x0C; words 0 at +0x1C, +0x20, ... +0x3C (nine words); halfwords 0

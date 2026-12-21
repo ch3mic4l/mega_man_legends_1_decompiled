@@ -201,8 +201,8 @@ void functest_st0e_Stg_entry_object_wait_player_use(void) {
     static const u32 messages[]={1u<<31,~0u,0,1,0x100,0x40000000,0x40000001,0x7FFFFFFF};
     static const s32 returns[]={0,0x100,-1};
     unsigned s,e,st,m,pre,post,g,v,h,a,owner,guard,i,seed=0;Case cs;
-    player_off=PS1_A(D_800B51B0)&PS1_RAM_MASK;game_off=PS1_A(D_800C1B10)&PS1_RAM_MASK;
-    read_image(&saved);memset(branches,0,sizeof(branches));ft_gen_hook=generic;ft_hook_Sce_flag_test=query;ft_hook_func_8001A050=sound;
+    player_off=PS1_A(Player_work)&PS1_RAM_MASK;game_off=PS1_A(Game_work)&PS1_RAM_MASK;
+    read_image(&saved);memset(branches,0,sizeof(branches));ft_gen_hook=generic;ft_hook_Sce_flag_test=query;ft_hook_Sound_queue_command_at=sound;
     for(s=0;s<6;s++) for(e=0;e<3;e++) for(guard=0;guard<3;guard++) for(v=0;v<2;v++)
     for(h=0;h<7;h++) for(a=0;a<9;a++) for(owner=0;owner<5;owner++) {
         s32 low=(headings[h]+0x620)&0xFFF,high=(headings[h]+0x9E0)&0xFFF; s32 angle;
@@ -257,5 +257,5 @@ void functest_st0e_Stg_entry_object_wait_player_use(void) {
         cs.variant=2;cs.message=1u<<i;run_case(&cs,seed++);
     }
     for(i=0;i<N_BRANCHES;i++) FT_CHECK(branches[i]==3);
-    ft_gen_hook=NULL;ft_hook_Sce_flag_test=NULL;ft_hook_func_8001A050=NULL;write_image(&saved);
+    ft_gen_hook=NULL;ft_hook_Sce_flag_test=NULL;ft_hook_Sound_queue_command_at=NULL;write_image(&saved);
 }

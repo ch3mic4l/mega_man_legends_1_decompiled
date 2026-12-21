@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Sound_interpolate_pitch_ratio` (src/main/game_80017618.c): linear interpolation between Sound_pitch_step_ratio(arg0) and
+/* Equivalence test of the FUNCTIONAL `Sound_interpolate_pitch_ratio` (src/main/cd_loader.c): linear interpolation between Sound_pitch_step_ratio(arg0) and
  * Sound_pitch_step_ratio(arg0 + 1), `arg1` out of 128 (Sound_pitch_step_ratio is C in both builds: the pitch ratio 2^(n/12) with 12 fractional bits, from two 12-entry tables of 16.16 factors).
  * The expectation comes from the original asm of both functions, read instruction by instruction (Sound_interpolate_pitch_ratio.s, Sound_pitch_step_ratio.s):
  *
@@ -27,7 +27,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 Sound_interpolate_pitch_ratio(s32 arg0, s32 arg1);
+s32 Sound_interpolate_pitch_ratio(s32 semitones, s32 fraction);
 
 #define UP_OFF 0x00082C70u /* Sound_pitch_up_ratios: 12 words, the ratios going up */
 #define DN_OFF 0x00082CA0u /* Sound_pitch_down_ratios: 12 words, the ratios going down */

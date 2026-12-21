@@ -6,13 +6,13 @@
 
 Kept: nothing. The seventeenth D1 amendment (`-G0` + `-fno-expensive-optimizations` for a one-function file
 `game_8001C95C.c`) was **measured, not adopted** (r2, 2026-10-28): its only gain, `func_8001C95C`, needed a scalar `extern u8
-D_80098A98;` for an 8-byte array object (UB, refused by the 2026-10-28 ruling), and no device-free array form matches. The loader
-cut was undone in `398f65c05` (everything back in `game_80017618.c` at its previous settings).
+Cd_result;` for an 8-byte array object (UB, refused by the 2026-10-28 ruling), and no device-free array form matches. The loader
+cut was undone in `398f65c05` (everything back in `cd_loader.c` at its previous settings).
 
-## -fno-expensive-optimizations over `game_80017618.c` (func_80018534, func_8001B89C and the loader's other candidates)
+## -fno-expensive-optimizations over `cd_loader.c` (func_80018534, func_8001B89C and the loader's other candidates)
 
 Two kinds of figures. The r1 columns (lines off) come from r1's scratch drafts, which were not kept, and use r1's convention. The r2
-columns were re-measured with `tools/diff.py --unit main/game_80017618` over the whole file at `-G0` (default flags, then with the
+columns were re-measured with `tools/diff.py --unit main/cd_loader` over the whole file at `-G0` (default flags, then with the
 flag), and count every differing line; a size is given as ours / expected, and the plain-build (INCLUDE_ASM) lines of a function after
 a size-shifted neighbour include relocation-offset artifacts. "no NM body" = the tree has no C body to compile, so only the ASM
 version's equal size is measurable.
@@ -29,11 +29,11 @@ version's equal size is measurable.
 `func_8001CC7C` and `Cd_ring_read_start` have no C body in the tree: the r1 NM figures came from scratch drafts, and the r2 sizes are those
 of the ASM, equal to the expected size because nothing is compiled.)
 
-`Cd_supervise` (336 B target, `Cd_control_b_retry(1, NULL, D_80098A98)` with `D_80098A98` an 8-byte CD result buffer): with the flag
-and `-G0`, the **scalar** `extern u8 D_80098A98;` matches (0 lines), but a scalar extern for an array object is UB (ruling
-2026-10-28), so it is refused. With the **array** form (`extern u8 D_80098A98[8]`, as the other loader files declare it) the best
+`Cd_supervise` (336 B target, `Cd_control_b_retry(1, NULL, Cd_result)` with `Cd_result` an 8-byte CD result buffer): with the flag
+and `-G0`, the **scalar** `extern u8 Cd_result;` matches (0 lines), but a scalar extern for an array object is UB (ruling
+2026-10-28), so it is refused. With the **array** form (`extern u8 Cd_result[8]`, as the other loader files declare it) the best
 device-free body is 6 lines off in r1's convention (10 by `diff.py`, 332 / 336 B, score 180). A permuter run reached score 0 only with
-a parked constant (`unsigned char new_var; new_var = 0; ... Cd_control_b_retry(0x11, (void *) new_var, D_80098A98)`), a scheduling
+a parked constant (`unsigned char new_var; new_var = 0; ... Cd_control_b_retry(0x11, (void *) new_var, Cd_result)`), a scheduling
 device, so not MATCHING. Result: the cut file gains nothing, and the cut was undone. `Cd_supervise` stays at its base tier
 (FUNCTIONAL-NM behind `#ifdef NON_MATCHING` with the array extern, `INCLUDE_ASM` in the plain build); it has no dedicated functest
 at base or now, so it is not claimed as a tested FUNCTIONAL (the PC build uses the C body as it did before). The `[sym]` rename
@@ -66,7 +66,7 @@ last five calls. Past 45 min the loop is permuter-shaped (the block would need t
 
 FUNCTIONAL form since m7-crashfn1 r1 (swfix): `#ifdef NON_MATCHING` C in `src/main/game.c`, equivalence test `src/pc/functest/func_8001246C.c`.
 
-## func_800392CC (`src/main/game_80037534.c`), `-G0` block
+## func_800392CC (`src/main/camera.c`), `-G0` block
 
 | version | lines off | bytes (mine / target) |
 |---|---|---|
@@ -74,7 +74,7 @@ FUNCTIONAL form since m7-crashfn1 r1 (swfix): `#ifdef NON_MATCHING` C in `src/ma
 | `-G32`, best earlier draft (`docs/hard/hard-m7-lane4i.md` row 13) | 27 | 452 / 464 |
 | `-G0`, same body, scalar `D_800A3964` / `D_800A395E` | 67 | 464 / 464 |
 
-Not kept, and structurally so: the target is mixed. `D_800A395E`, `D_800A3964`, `D_800A39A0..A8`, `D_800A3960`, `Camera_yaw` are read
+Not kept, and structurally so: the target is mixed. `D_800A395E`, `D_800A3964`, `D_800A39A0..A8`, `Camera_shot_pitch_enabled`, `Camera_yaw` are read
 and written by `lui at` / `%lo`, but `D_80097D4C`, `D_80097D50` and `D_80097D54` by `%gp_rel` (`lw v0,%gp_rel(D_80097D4C)(gp)`, 11
 sites). At `-G0` every access is `lui`/`%lo`: the 11 gp-relative sites become 11 lui-pairs (the 67 lines are those, plus the
 `D_800A395E` switch shape: the target subtracts 1 and compares to `0` and `1`, the compile compares `v1` with `1` and `2`). All the

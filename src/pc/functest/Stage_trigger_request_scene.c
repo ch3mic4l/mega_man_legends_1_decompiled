@@ -1,19 +1,19 @@
-/* Equivalence test of `Stage_trigger_request_scene` (MATCHING since m7-swfix21; src/main/game_800485E4.c): the pickup of a trigger entry by its kind. The expectation comes from the
- * original asm of Stage_trigger_request_scene and of its callees Sce_flag_test, func_8001DA8C and Scene_start_transition (their .s files in the matching build's split), read
+/* Equivalence test of `Stage_trigger_request_scene` (MATCHING since m7-swfix21; src/main/collide_moji_hud.c): the pickup of a trigger entry by its kind. The expectation comes from the
+ * original asm of Stage_trigger_request_scene and of its callees Sce_flag_test, Sce_flag_set and Scene_start_transition (their .s files in the matching build's split), read
  * instruction by instruction; E is the entry, its kind the signed halfword E+2:
  *
  *   - kind 1: when the byte D_800C1B62 is 0 and scene flag 0x2C is set (byte n >> 3 of Sce_flag, mask 0x80 >> (n & 7)): Scene_start_transition(0x1B), result 1; else 0;
  *   - kind 2: when flag 0x28 is clear: set it, Scene_start_transition(0x18), result 1; else 0. Kind 3 the same with flag 0x29 and the scene 0x27;
  *   - any other kind (incl. 0, 4, -1 and 0x101, which a byte compare would take for 1): result 0, nothing written;
- *   - Scene_start_transition(s), when the halfword D_800B521E is not negative, writes the record D_800C4C48: byte +0 = 1, byte +1 = s, bytes +8..+0xB = 0, the words +4, +0xC,
+ *   - Scene_start_transition(s), when the halfword Player_life is not negative, writes the record D_800C4C48: byte +0 = 1, byte +1 = s, bytes +8..+0xB = 0, the words +4, +0xC,
  *     +0x10, +0x14, +0x18, +0x1C, +0xA4 = 0 and the words +0x24..+0x60 = 0; a negative halfword writes nothing.
  * Data is synthetic, in `ps1ram`: random flag bytes, random record bytes, the entry with any kind in {-1, 0, 1, 2, 3, 4, 0x101} and random other fields. Compared:
  * the result, the 0x100 flag bytes, the 0x100 bytes of D_800C4C48, and the entry's 0x18 bytes (only read). Every named case is counted and asserted to have
- * happened: each kind with its flag set and clear, kind 1 with a nonzero D_800C1B62, the negative D_800B521E, the default kinds. The by-construction model is
+ * happened: each kind with its flag set and clear, kind 1 with a nonzero D_800C1B62, the negative Player_life, the default kinds. The by-construction model is
  * this description, written separately from the C; no callee is replaced. A second, independent expectation is the truth table of `fixtures` (27 predetermined
  * rows with literal results, flag bytes and scene bytes: `run_fixtures`), run first; each row is also run through the model on the same input, which must equal the
  * literal row and the C.
- * Hand mutations of the C under test that this test fails (a scratch copy of game_800485E4.c each; each one also fails at least two rows of `fixtures`): D_800C1B62's `== 0` as `<= 1`; flag 0x2C as 0x2D; the scenes
+ * Hand mutations of the C under test that this test fails (a scratch copy of collide_moji_hud.c each; each one also fails at least two rows of `fixtures`): D_800C1B62's `== 0` as `<= 1`; flag 0x2C as 0x2D; the scenes
  * 0x1B, 0x18, 0x27 each off by one; kind 2's flag set as 0x29 and kind 3's test as flag 0x28 and its set as 0x28; the switch on `(s8)ent->kind` (0x101 taken for 1);
  * the result 0 after a start. */
 #include "functest.h"
@@ -28,7 +28,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* The definition's entry type (src/main/game_800485E4.c): one 0x18-byte entry of the stage's trigger list. */
+/* The definition's entry type (src/main/collide_moji_hud.c): one 0x18-byte entry of the stage's trigger list. */
 typedef struct {
     s16 flags;
     s16 kind;
@@ -150,13 +150,13 @@ static void run_case(void) {
     for (k = 0; k < 0x100; k++)
         D_800C4C48[k] = (u8)rng();
     D_800C1B62[0] = b62;
-    memcpy(D_800B521E, &h521e, 2);
+    memcpy(Player_life, &h521e, 2);
     memcpy(fl, Sce_flag, sizeof(fl));
     memcpy(scn, D_800C4C48, sizeof(scn));
     memcpy(ent_before, ent, sizeof(ent_before));
     cs = model(kind, b62, h521e, fl, scn, &want, fl_want, scn_want, &scene);
     cnt[cs]++;
-    /* a start with a negative D_800B521E is also a start of its kind */
+    /* a start with a negative Player_life is also a start of its kind */
     if (cs == C_NEG_521E)
         cnt[kind == 1 ? C_K1_START : kind == 2 ? C_K2_START : C_K3_START]++;
     got = Stage_trigger_request_scene((Stg_ent *)ent);
@@ -170,7 +170,7 @@ static void run_case(void) {
 
 /* The truth table: predetermined fixtures, every expected value a literal written from the asm (not computed from the inputs by the model above). The flag
  * bytes are 0x5A everywhere except byte 5, which holds flags 0x28..0x2F (0x28 = mask 0x80, 0x29 = 0x40, 0x2A = 0x20, 0x2B = 0x10, 0x2C = 0x08); the scene
- * record is 0xA5 everywhere. After a start with a non-negative D_800B521E the scene record is: byte 0 = 1, byte 1 = the scene, and zero at +4..+0xB, +0xC..+0x1F,
+ * record is 0xA5 everywhere. After a start with a non-negative Player_life the scene record is: byte 0 = 1, byte 1 = the scene, and zero at +4..+0xB, +0xC..+0x1F,
  * +0x24..+0x63 and +0xA4..+0xA7 (the words the asm clears), every other byte still 0xA5. */
 typedef struct {
     const char *name;
@@ -189,19 +189,19 @@ static const Fx fixtures[] = {
     {"kind 1: flag 2C clear", 1, 0, 0xF7, 5, 0, 0xF7, 0},
     {"kind 1: b62 1", 1, 1, 0x08, 5, 0, 0x08, 0},
     {"kind 1: b62 0xFF", 1, 0xFF, 0x08, 5, 0, 0x08, 0},
-    {"kind 1: started with D_800B521E negative: no scene write", 1, 0, 0x08, -1, 1, 0x08, 0x1B},
+    {"kind 1: started with Player_life negative: no scene write", 1, 0, 0x08, -1, 1, 0x08, 0x1B},
     {"kind 1: flags 0x28 and 0x29 do not matter", 1, 0, 0xC8, 5, 1, 0xC8, 0x1B},
     {"kind 2: flag 0x28 clear: set it, scene 0x18", 2, 0, 0x00, 5, 1, 0x80, 0x18},
     {"kind 2: flag 0x28 clear, 0x29 set: still starts", 2, 0, 0x40, 5, 1, 0xC0, 0x18},
     {"kind 2: flag 0x28 clear, 0x2C set, b62 set: starts", 2, 7, 0x08, 5, 1, 0x88, 0x18},
     {"kind 2: flag 0x28 set", 2, 0, 0x80, 5, 0, 0x80, 0},
     {"kind 2: flags 0x28..0x2F set", 2, 0, 0xFF, 5, 0, 0xFF, 0},
-    {"kind 2: started with D_800B521E negative", 2, 0, 0x00, -9, 1, 0x80, 0x18},
+    {"kind 2: started with Player_life negative", 2, 0, 0x00, -9, 1, 0x80, 0x18},
     {"kind 3: flag 0x29 clear: set it, scene 0x27", 3, 0, 0x00, 5, 1, 0x40, 0x27},
     {"kind 3: flag 0x29 clear, 0x28 set: still starts", 3, 0, 0x80, 5, 1, 0xC0, 0x27},
     {"kind 3: flag 0x29 set", 3, 0, 0x40, 5, 0, 0x40, 0},
     {"kind 3: flags 0x28..0x2F set", 3, 0, 0xFF, 5, 0, 0xFF, 0},
-    {"kind 3: started with D_800B521E negative", 3, 0, 0x00, -1, 1, 0x40, 0x27},
+    {"kind 3: started with Player_life negative", 3, 0, 0x00, -1, 1, 0x40, 0x27},
     {"kind 0: nothing", 0, 0, 0x00, 5, 0, 0x00, 0},
     {"kind 0: nothing, flags set", 0, 0, 0xFF, 5, 0, 0xFF, 0},
     {"kind 4: nothing", 4, 0, 0x00, 5, 0, 0x00, 0},
@@ -244,7 +244,7 @@ static void run_fixtures(void) {
         Sce_flag[5] = x->b5;
         memset(D_800C4C48, 0xA5, 0x100);
         D_800C1B62[0] = x->b62;
-        memcpy(D_800B521E, &x->h521e, 2);
+        memcpy(Player_life, &x->h521e, 2);
         memcpy(ent_before, ent, sizeof(ent_before));
         /* the asm model on this same input: it must give the literal row (result, flag bytes, scene record), and so must the C */
         memcpy(fl_init, Sce_flag, sizeof(fl_init));
@@ -281,7 +281,7 @@ void functest_Stage_trigger_request_scene(void) {
     memcpy(sv_fl, Sce_flag, sizeof(sv_fl));
     memcpy(sv_scn, D_800C4C48, sizeof(sv_scn));
     memcpy(sv_ent, ps1ram + ENT_OFF, sizeof(sv_ent));
-    memcpy(sv_521e, D_800B521E, 2);
+    memcpy(sv_521e, Player_life, 2);
     run_fixtures();
     for (i = 0; i < 4000; i++)
         run_case();
@@ -295,5 +295,5 @@ void functest_Stage_trigger_request_scene(void) {
     memcpy(D_800C4C48, sv_scn, sizeof(sv_scn));
     memcpy(ps1ram + ENT_OFF, sv_ent, sizeof(sv_ent));
     D_800C1B62[0] = sv_b62;
-    memcpy(D_800B521E, sv_521e, 2);
+    memcpy(Player_life, sv_521e, 2);
 }

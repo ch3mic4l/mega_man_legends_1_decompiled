@@ -10,14 +10,14 @@ No permuter, farm test or local PC test ran.
 ## Measurement conditions
 
 All sixteen pool entries were scored with `tools/diff.py FUNC --nonmatching`, adding
-`--unit st11/text` and `--unit st06/text_80105D20` for the ambiguous names. Missing
+`--unit st11/text` and `--unit st06/cutscene_stage_step` for the ambiguous names. Missing
 expected objects were generated with `make expected`. The sandboxed legacy compiler
 emitted no assembly, leading to MASPSX's misleading missing `-G0`/`-G32` input errors;
 successful compiler measurements used execution outside the sandbox. Setup failures
 are not source-form measurements.
 
 The configured pipelines are unchanged: logo and overlays use -G0,
-`main/game_800155A4.c` has its existing -G0 cut, and `main/actor_anim.c` uses -G32.
+`main/game_states.c` has its existing -G0 cut, and `main/actor_anim.c` uses -G32.
 The brief's measure-first exceptions `func_80018534` and `func_8001246C` are outside
 this pool and were not measured or edited.
 

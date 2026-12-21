@@ -18,7 +18,7 @@ import jobs  # noqa: E402
 
 
 def test_data_elfs_share_gensyms_inputs_and_exclude_logo(tmp_path):
-    game = ["src/main/game.c", "src/ovl/st02/text.c", "src/ovl/st01/text.c", "src/ovl/st02/other.c"]
+    game = ["src/main/game.c", "src/ovl/st02/text.c", "src/ovl/st01/title_screen.c", "src/ovl/st02/other.c"]
     assert configure_pc.data_elfs(tmp_path, "build/test/main.elf", game) == [
         "build/test/main.elf", "build/test/ovl/st01.elf", "build/test/ovl/st02.elf"]
     for rel in [*game, "src/logo/game.c", "src/pc/runtime/core.c"]:
@@ -142,7 +142,7 @@ def test_make_pc_jobs_from_the_environment_is_clamped_too(tmp_path, value, expec
     assert _make(tmp_path, env_jobs=value) == expected
 
 
-TREE = ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c", "src/logo/main.c",
+TREE = ["src/main/game.c", "src/main/motion_script.c", "src/ovl/st05/text.c", "src/logo/main.c",
         "src/pc/runtime/ps1ram.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/psyq/libgpu.c",
         "src/pc/selftest/selftest.c", "src/pc/gputest/gputest.c", "src/pc/gpusoft/gpusoft.c",
         "src/pc/gte/gte.c", "src/pc/gtetest/gtetest.c", "src/pc/gtetest/replay.c",
@@ -198,7 +198,7 @@ def edges(text):
 def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
     (game, runtime, sdl, selftest, gputest, gpusoft, gtetest, cdtest, cdcheck, xatest, xacheck, xaplay, padtest,
      padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, sputest, videotest, functest, cardtest) = configure_pc.pc_sources(make_tree(tmp_path))
-    assert game == ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c"]     # LOGO's is out
+    assert game == ["src/main/game.c", "src/main/motion_script.c", "src/ovl/st05/text.c"]     # LOGO's is out
     assert runtime == ["src/pc/card/card_model.c", "src/pc/card/mcd.c", "src/pc/cd/cd_drive.c", "src/pc/cd/cd_image.c", "src/pc/cd/xa.c", "src/pc/data/chunk.c",
                        "src/pc/data/datawalk.c", "src/pc/gpu/display.c", "src/pc/gpu/framedump.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/gpu/png.c", "src/pc/gte/gte.c", "src/pc/psyq/libapi.c", "src/pc/psyq/libcard.c", "src/pc/psyq/libcd.c",
                        "src/pc/psyq/libetc.c", "src/pc/psyq/libgpu.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libkernel.c", "src/pc/psyq/libsnd.c", "src/pc/psyq/libspu.c", "src/pc/psyq/libsys.c",
@@ -239,7 +239,7 @@ def test_game_objects_use_the_pc_flags_and_the_units_cpp_flags(tmp_path):
     assert "-DVERSION_US" not in fl and "-Werror" not in fl   # decompiled code: warnings are not errors
     assert "-Werror=int-to-pointer-cast" in fl and "-Werror=pointer-to-int-cast" in fl
     assert "build/pc/obj/src/logo/main.o" not in e
-    assert "-DUNIT_game_80014AC0" in e["build/pc/obj/src/main/game_80014AC0.o"][2]["cflags"]
+    assert "-DUNIT_motion_script" in e["build/pc/obj/src/main/motion_script.o"][2]["cflags"]
 
 
 def test_runtime_is_built_with_its_own_warnings_as_errors(tmp_path):
@@ -257,7 +257,7 @@ def test_runtime_is_built_with_its_own_warnings_as_errors(tmp_path):
 def test_archives_hold_the_right_objects(tmp_path):
     e = edges(generate(tmp_path)[0])
     game = e["build/pc/libgame.a"][1].split(" |")[0].split()
-    assert game == ["build/pc/obj/src/main/game.o", "build/pc/obj/src/main/game_80014AC0.o"]       # main only: the overlays are linked apart
+    assert game == ["build/pc/obj/src/main/game.o", "build/pc/obj/src/main/motion_script.o"]       # main only: the overlays are linked apart
     ovl = e["build/pc/libpcovl.a"]
     assert ovl[0] == "ar" and ovl[1].split() == ["build/pc/ovl/st05.o"]
     ol = e["build/pc/ovl/st05.o"]
@@ -1121,11 +1121,11 @@ def test_the_wrap_guard_still_sees_a_call_after_a_string_literal(tmp_path):
 
 def test_a_wrapped_main_function_is_flagged_only_when_every_caller_is_in_its_own_unit(tmp_path):
     game = _wrap_tree(tmp_path, {
-        "src/main/game_1.c": "void func_80042238(void) {\n}\nvoid user(void) {\n    func_80042238();\n}\n",
+        "src/main/game_1.c": "void Actor_end_check(void) {\n}\nvoid user(void) {\n    Actor_end_check();\n}\n",
         "src/main/game_2.c": "void other(void) {\n}\n"})
-    assert len(configure_pc.check_wrap_reach(tmp_path, game, wraps=["func_80042238"], doubles=set())) == 1
-    game2 = _wrap_tree(tmp_path, {"src/ovl/st05/text.c": "void func_80042238(void);\nvoid caller(void) {\n    func_80042238();\n}\n"})
-    assert configure_pc.check_wrap_reach(tmp_path, game + game2, wraps=["func_80042238"], doubles=set()) == []
+    assert len(configure_pc.check_wrap_reach(tmp_path, game, wraps=["Actor_end_check"], doubles=set())) == 1
+    game2 = _wrap_tree(tmp_path, {"src/ovl/st05/text.c": "void Actor_end_check(void);\nvoid caller(void) {\n    Actor_end_check();\n}\n"})
+    assert configure_pc.check_wrap_reach(tmp_path, game + game2, wraps=["Actor_end_check"], doubles=set()) == []
 
 
 def test_the_real_wrap_lists_are_reachable():
@@ -1290,3 +1290,26 @@ def test_build_state_mid_write_failure_preserves_old_state(tmp_path, monkeypatch
         build_rev.write_state(path)
     assert path.read_text() == old
     assert not (tmp_path / "state.tmp").exists()
+
+
+@pytest.mark.parametrize("present", [True, False])
+def test_pc_submodules_in_a_portable_code_job_need_only_their_files(tmp_path, monkeypatch, present):
+    """m7-sanbuildfarm1fix1: in a portable code job the entry has checked each re-created submodule's tree id against the pin,
+    and `git submodule status` cannot read those unregistered repositories: only the files are required."""
+    (tmp_path / ".git").mkdir()
+    if present:
+        (tmp_path / "tools/libchdr").mkdir(parents=True)
+        (tmp_path / "tools/libchdr/CMakeLists.txt").write_text("invented")
+    monkeypatch.setenv("MML_PORTABLE_CODE", "1")
+    monkeypatch.setattr(configure_pc.subprocess, "run", lambda *a, **k: pytest.fail("asked git submodule status"))
+    if present:
+        configure_pc.check_pc_submodules(tmp_path, callmap=True)
+    else:
+        with pytest.raises(configure_pc.SetupError, match="tools/libchdr"):
+            configure_pc.check_pc_submodules(tmp_path, callmap=True)
+    monkeypatch.delenv("MML_PORTABLE_CODE")
+    def no_pins(args, **kw):
+        raise subprocess.CalledProcessError(128, args)  # an unregistered submodule: git cannot read its pin
+    monkeypatch.setattr(configure_pc.subprocess, "run", no_pins)
+    with pytest.raises(configure_pc.SetupError, match="cannot read PC submodule pins"):
+        configure_pc.check_pc_submodules(tmp_path, callmap=True)  # outside a portable job: the git check as before

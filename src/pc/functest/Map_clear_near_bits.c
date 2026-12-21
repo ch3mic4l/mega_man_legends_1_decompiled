@@ -1,4 +1,4 @@
-/* Equivalence test of `Map_clear_near_bits` (src/main/game_800485E4.c, MATCHING since m7-swfix18): clears the visited bits of the map bitmap around the player. Title rung of
+/* Equivalence test of `Map_clear_near_bits` (src/main/collide_moji_hud.c, MATCHING since m7-swfix18): clears the visited bits of the map bitmap around the player. Title rung of
  * `build/pc/fncov/default.json` (a leaf: no call).
  * The expectation comes from the original asm, read instruction by instruction (Map_clear_near_bits.s of the matching build's split):
  *
@@ -6,7 +6,7 @@
  *     use is to be read again in the loop, so the copies are not observable;
  *   - the gate: the word Map_overlay_flags and 1. Zero: nothing else happens, no store anywhere;
  *   - the row of the stage table: Map_overlay_stage_row (a signed word) times 12 (shift and add) plus the table's base. Its byte +2 is the map's width w, its byte +3
- *     the height h (both unsigned); its halfwords +8 and +10 (signed) are the origin; the player's position halfwords D_800B51C4 (x) and D_800B51C8 (z) are
+ *     the height h (both unsigned); its halfwords +8 and +10 (signed) are the origin; the player's position halfwords Player_work_pos (x) and D_800B51C8 (z) are
  *     signed too. The cell is the 32-bit difference arithmetically shifted right by 9 (floor division by 512), once for each axis;
  *   - for each of the nine pairs (column list byte i, row list byte i, both sign-extended): x = cell x + dx and y = cell y + dy as 32-bit words, and the
  *     UNSIGNED compares x < w, then y < h (so a negative value is outside); inside: the byte at Map_overlay_visited_address's address (a PS1 address, loaded inside the
@@ -41,7 +41,7 @@ void Map_clear_near_bits(void);
 #define OFF_ROW 0x00098794u   /* Map_overlay_stage_row: the row index */
 #define OFF_BMP 0x0009882Cu   /* Map_overlay_visited_address: the bitmap's address */
 #define OFF_TAB 0x0008D19Cu   /* Map_stage_rows: the stage table, 12-byte rows */
-#define OFF_PX 0x000B51C4u    /* D_800B51C4 */
+#define OFF_PX 0x000B51C4u    /* Player_work_pos */
 #define OFF_PZ 0x000B51C8u    /* D_800B51C8 */
 #define BM 0x00140000u
 #define BM_LEN 0x2000u

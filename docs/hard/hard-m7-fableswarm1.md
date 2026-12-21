@@ -203,7 +203,7 @@ MJS queue waits were 7 to 40 min per job; one job sat 40 min (w7, `261205-222235
   `e2`, and the type prologue is `sw = type & 0xFF; type &= 0xFF;` with `u16 sw` and `switch (sw)`.
 
 <details>
-<summary>Best body by diff lines: form all16-1 (778 lines, 9536 vs 9532 B), replaces the whole FUNCTIONAL block of Map_part_collide in src/main/game_800485E4.c</summary>
+<summary>Best body by diff lines: form all16-1 (778 lines, 9536 vs 9532 B), replaces the whole FUNCTIONAL block of Map_part_collide in src/main/collide_moji_hud.c</summary>
 
 ```c
 

@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic fixtures and hand-read asm offsets/constants only.
- * Oracle: asm/us/ovl/st13/nonmatchings/text_80104F90/Stg_actor_variant_step.s,
+ * Oracle: asm/us/ovl/st13/nonmatchings/objects_and_actors/Stg_actor_variant_step.s,
  * 2324 B. Raw byte/halfword operations below track its blocks: hit probe and
  * counters; lethal/threshold/light hits; unsigned-distance AI selection; handler;
  * sound priority and ground gate; variant-2 hide; center and optional paired
@@ -164,9 +164,9 @@ void functest_st13_Stg_actor_variant_step(void) {
     static const u32 hits[]={1,2,0x20000001,PSX_TAG_ADDR_MASK};
     unsigned n,i,suite;
     start();pc_r4_install(&table);ft_gen_hook=gen;ft_st1a_wrap=1;
-    ft_hook_func_8001A050=snd;ft_hook_Bearing_in_opposed_windows_vec=cone;
-    ft_hook_func_80031F84=bear;ft_hook_func_80031BEC=turn;
-    ft_hook_st13_ground_follow=ground;ft_hook_func_800341BC=effect;ft_hook_ApplyMatrix=matrix;
+    ft_hook_Sound_queue_command_at=snd;ft_hook_Bearing_in_opposed_windows_vec=cone;
+    ft_hook_Bearing_turn_quadrant=bear;ft_hook_Bearing_step_yaw=turn;
+    ft_hook_st13_ground_follow=ground;ft_hook_Nearobj_append_single=effect;ft_hook_ApplyMatrix=matrix;
     ww(initial+0x98844,PS1_KSEG0_BASE+0x120000);
     for(i=0;i<4;i++) {ww(initial+0x120000+4*i,PS1_KSEG0_BASE+0x120100+i*16);initial[0x120109+i*16]=(u8[]){0,1,2,255}[i];}
     for(i=0;i<9;i++) ww(initial+0x118490+4*i,HA+0x100*i);
@@ -194,8 +194,8 @@ void functest_st13_Stg_actor_variant_step(void) {
         if(branch_seen[i]!=3) fprintf(stderr,"oracle branch %u missing outcome (mask %u)\n",i,branch_seen[i]);
         FT_CHECK(branch_seen[i]==3);
     }
-    ft_gen_hook=NULL;ft_st1a_wrap=0;ft_hook_func_8001A050=NULL;ft_hook_Bearing_in_opposed_windows_vec=NULL;
-    ft_hook_func_80031F84=NULL;ft_hook_func_80031BEC=NULL;ft_hook_st13_ground_follow=NULL;
-    ft_hook_func_800341BC=NULL;ft_hook_ApplyMatrix=NULL;pc_r4_install(NULL);finish();
+    ft_gen_hook=NULL;ft_st1a_wrap=0;ft_hook_Sound_queue_command_at=NULL;ft_hook_Bearing_in_opposed_windows_vec=NULL;
+    ft_hook_Bearing_turn_quadrant=NULL;ft_hook_Bearing_step_yaw=NULL;ft_hook_st13_ground_follow=NULL;
+    ft_hook_Nearobj_append_single=NULL;ft_hook_ApplyMatrix=NULL;pc_r4_install(NULL);finish();
     puts("ftcover3 st13: 25920 cases; whole-RAM and ordered snapshot comparisons");
 }

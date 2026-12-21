@@ -43,10 +43,10 @@ static void run(void (*reaction)(StgRec *), u32 limit) {
     static const s16 headings[]={-32768,-4096,-1,0,1,0x7FF,0x800,0xFFF,0x1000,32767};
     static const s16 changes[]={-32768,-1,0,0x800,32767};
     static const u32 masks[]={0,1,0x100,0x800,0xF00,0x1000,(UINT32_C(1) << 31)};
-    u8 saved[N];FtGenHook *old_gen=ft_gen_hook;FtMove *old_move=ft_hook_func_8002FEA4;
+    u8 saved[N];FtGenHook *old_gen=ft_gen_hook;FtMove *old_move=ft_hook_Actor_move_by_heading;
     unsigned seed,h,f,d,k,i;
     u32 distances[]={0,limit-1,limit,limit+1,0x7FFFFFFF,(UINT32_C(1) << 31),0xFFFFFFFFu};
-    memcpy(saved,ps1ram+R-16,N);ft_gen_hook=animate;ft_hook_func_8002FEA4=move_actor;
+    memcpy(saved,ps1ram+R-16,N);ft_gen_hook=animate;ft_hook_Actor_move_by_heading=move_actor;
     for(seed=0;seed<4;seed++)for(h=0;h<10;h++)for(f=0;f<7;f++)for(d=0;d<7;d++)for(k=0;k<5;k++) {
         u8 *p=want+16;s16 opposite=(s16)(((u16)headings[h]+0x800)&0xFFF);
         for(i=0;i<N;i++)before[i]=(u8)(i*13+seed*57);
@@ -63,8 +63,8 @@ static void run(void (*reaction)(StgRec *), u32 limit) {
         reaction((StgRec *)(ps1ram+R));
         FT_CHECK(calls==1);FT_CHECK(memcmp(ps1ram+R-16,want,N)==0);
     }
-    memcpy(ps1ram+R-16,saved,N);ft_gen_hook=old_gen;ft_hook_func_8002FEA4=old_move;
-    FT_CHECK(memcmp(ps1ram+R-16,saved,N)==0);FT_CHECK(ft_gen_hook==old_gen);FT_CHECK(ft_hook_func_8002FEA4==old_move);
+    memcpy(ps1ram+R-16,saved,N);ft_gen_hook=old_gen;ft_hook_Actor_move_by_heading=old_move;
+    FT_CHECK(memcmp(ps1ram+R-16,saved,N)==0);FT_CHECK(ft_gen_hook==old_gen);FT_CHECK(ft_hook_Actor_move_by_heading==old_move);
 }
 static void run_st09(StgRec *rec) { st09__Stg_actor_reaction_run((u8 *)rec); }
 void functest_st09_Stg_actor_reaction_run(void) { run(run_st09, 0x200000U); }

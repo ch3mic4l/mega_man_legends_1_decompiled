@@ -79,11 +79,11 @@ void functest_st0a_Stg_turning_actor_step(void) {
             tick(model+0x330,24,0xdb); exmove=exstep=1;
         }
         exsound=nsound; nsound=nturn=nmove=nprobe=nground=nstep=0; expected_turns=count;
-        ft_hook_func_80031BEC=turn; ft_hook_func_8001A050=sound; ft_hook_func_8002FEA4=move;
-        ft_hook_func_8004B414=probe; ft_hook_func_80048E6C=ground; ft_hook_stage34_step=step;
+        ft_hook_Bearing_step_yaw=turn; ft_hook_Sound_queue_command_at=sound; ft_hook_Actor_move_by_heading=move;
+        ft_hook_Contact_move_actor=probe; ft_hook_Record_height_probe=ground; ft_hook_stage34_step=step;
         f[n]((StgRec *)r);
-        ft_hook_func_80031BEC=NULL; ft_hook_func_8001A050=NULL; ft_hook_func_8002FEA4=NULL;
-        ft_hook_func_8004B414=NULL; ft_hook_func_80048E6C=NULL; ft_hook_stage34_step=NULL;
+        ft_hook_Bearing_step_yaw=NULL; ft_hook_Sound_queue_command_at=NULL; ft_hook_Actor_move_by_heading=NULL;
+        ft_hook_Contact_move_actor=NULL; ft_hook_Record_height_probe=NULL; ft_hook_stage34_step=NULL;
         FT_CHECK(nturn==count && nsound==exsound && nmove==exmove && nprobe==exprobe && nground==exground && nstep==exstep);
         FT_CHECK(memcmp(r,model,sizeof model)==0);
         FT_CHECK(r16(r+0x56 /* PS1-layout */)==r16(model+0x56));

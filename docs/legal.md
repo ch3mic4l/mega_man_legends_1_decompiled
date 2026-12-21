@@ -67,15 +67,13 @@ The project adopted the [MIT license](../LICENSE) on 2026-11-28. It covers this 
 
 The repo is local-only for now. Run `tools/check_hygiene.py --all` before publishing.
 
-Portable function-test jobs stage only the hash-verified `pc_functest` binary built from the repository's C, which holds no game data; disc-derived files are never staged (user ruling, 2026-12-02).
+FARMDATA-1211 (2026-12-11, 22:5x) permits MJS to keep and use disc images,
+extracted files, expected objects (including snapshots), audio, graphics and builds containing them at home or in the
+user's private farm area. Declare these jobs with `--game-data`. Only MJS
+chooses placement. Reserve `--home-only` for inputs that must remain at home,
+including the publisher that reads the home masters. Never combine the flags.
+Never put game data in git, releases, public storage, reports or logs.
 
-The user made one separate exception at 14:0x on 2026-12-02: a portable permuter
-job may send **one named function's** target assembly/object and the expected
-objects built from that function to the user's MJS farm. This kind stages only
-that function's `target.s`/`target.o`, its C and the pinned tool closure, with
-hashes and one-function boundary checks. The user's later ruling of
-2026-12-02 15:3x permits code, disassembly/assembly, expected objects, compilers,
-built code and verdicts to leave home, including whole-unit code-only snapshots.
-Only the disc image, its audio and its graphics must stay home; jobs that read
-those resources also stay home. Neither ruling permits generated assembly or
-game bytes in git or a release.
+Code, including assembly, disassembly, tools and verdicts,
+may travel separately. The binary function-test and one-function permuter
+packages retain their existing input limits. Generated assembly stays out of git.

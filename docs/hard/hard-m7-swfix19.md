@@ -14,16 +14,16 @@ rows, ordered by the gap measured in place. "In place" means a temporary edit of
 swapped when a variant is named), `ninja`, then `tools/diff.py FUNC`, then the source restored; none of the figures below comes from a
 committed form unless it says so.
 
-### `func_800175D8` / `func_800175FC` (`game_800155A4.c`, 32 B / 24 B): not C
+### `func_800175D8` / `func_800175FC` (`game_states.c`, 32 B / 24 B): not C
 
-The two stack switches: `func_800175D8` saves `$sp` in `D_80098B44` and moves the stack to the scratchpad (`0x1F800400`),
+The two stack switches: `func_800175D8` saves `$sp` in `Stack_scratchpad_saved_sp` and moves the stack to the scratchpad (`0x1F800400`),
 `func_800175FC` loads it back. Both are hand-written assembly (they write `$sp` directly, and the `lui`/`ori` pair of a full address
 is not what cc1 emits for a global); no C form produces them. Plain C, in place: 6 lines, 8 vs 32 B and 4 lines, 8 vs 24 B (the FUNCTIONAL
 bodies are no-ops on the PC side). They stay FUNCTIONAL; a MATCHING form would need inline assembly, which the project does not use.
 
-### `game_80031618.c`: the unit has no `$gp` reference, the file is `-G32` (question for the orchestrator)
+### `pool_bearing.c`: the unit has no `$gp` reference, the file is `-G32` (question for the orchestrator)
 
-`expected/us/main/src/main/game_80031618.c.o` (the original's instructions for 0x80031618..0x800320B8) has **no** `R_MIPS_GPREL16`
+`expected/us/main/src/main/pool_bearing.c.o` (the original's instructions for 0x80031618..0x800320B8) has **no** `R_MIPS_GPREL16`
 relocation; every global the unit reaches is addressed by `lui`/`lw`, `lui at`/`sw` per access. The file is compiled at the provisional
 `-G32`, where a sized scalar `extern` is `$gp`-relative and an unsized `[]` extern builds the address once in a register (the 2026-10-11 D1
 amendment in `docs/compiler.md` already says the functions after the four allocators "have no `$gp` access at all" and leaves them at
@@ -49,12 +49,12 @@ amendment in `docs/compiler.md` already says the functions after the four alloca
 With only the `config/compilers.yaml` line (no C change), `make check` stays green: all 251 files byte-identical, the shift census
 5,065 sites, all acknowledged. So the whole unit at `-G0` would be a clean D1 amendment that turns four FUNCTIONALs MATCHING with
 the C as it is and brings three more to 1 line. It is a decision gate (`-G` changes are the user's), so nothing was changed. The same
-measure on the other `-G32` main units whose expected object has no `$gp` relocation: `game_8002D004.c` (`func_8002FBF4` 19 -> 9 lines, but it is lane 6's
-(m7-lane6big2 matched it at `-G32` on its branch); `func_8002EE90` 141 -> 129, `func_8002F420` 83 -> 71; nothing else moves by more than one line), `game_8003BE40.c` (nothing
-changes by more than one line), `game_80014AC0.c` (its one block, `func_80014BCC`, no change); `game_80047318.c`, `game_800426F8.c`, `game_8003B8B0.c`,
+measure on the other `-G32` main units whose expected object has no `$gp` relocation: `model_tables.c` (`func_8002FBF4` 19 -> 9 lines, but it is lane 6's
+(m7-lane6big2 matched it at `-G32` on its branch); `func_8002EE90` 141 -> 129, `func_8002F420` 83 -> 71; nothing else moves by more than one line), `actor_actions.c` (nothing
+changes by more than one line), `motion_script.c` (its one block, `func_80014BCC`, no change); `effect_scale_radial.c`, `weapon_attacks.c`, `stage_record_level.c`,
 `game_envelope.c` have no `NON_MATCHING` block.
 
-### `Moji_cmd_EC_swap_answers` (`game_800485E4.c`, 548 B): 3 differing lines (score 20), in place
+### `Moji_cmd_EC_swap_answers` (`collide_moji_hud.c`, 548 B): 3 differing lines (score 20), in place
 
 The answer-list MojiCmdFn with the swap. The committed C is 3 lines off: the unmarked path's sum `+0x71 + Moji_list_scroll` stored in
 `Moji_answer_marked_index` is formed in `a0`/`v1` (the original: `v0`). The original loads the byte into `v0` there; ours keeps `v0` free of it. Tried, in
@@ -74,14 +74,14 @@ place (each with the rest of the C unchanged):
 The farm permuter's earlier run (m7-farmperm3) stopped at the same score (NOCHANGE 20). Not tried: restructuring the swap path that
 shares `a0` with this one.
 
-### `Contact_probe_floor` (`game_800485E4.c`, 764 B): 28 differing lines (score 775) in place; a permuter lead at 15
+### `Contact_probe_floor` (`collide_moji_hud.c`, 764 B): 28 differing lines (score 775) in place; a permuter lead at 15
 
 A 15-min farm permuter run (83,499 iterations, permuter score 3190 -> 535) found one change that halves the gap: the entry step at the end of
 the outer `do` loop written twice, `if (best) { ent += 0x10; } else { ent += 0x10; }`, which gives **15 differing lines** (score 545, 760 vs
 764 B) in place. That is the permuter's branch-duplication trick, not a form to commit; it says the original has a branch (or a second copy of
 the add) at the loop's end that the committed C folds away. Not followed further in this task.
 
-### `Offset_rotate_y` (`game_8002D004.c`, 248 B): 31 -> 12 by hand, 1 line with a permuter form
+### `Offset_rotate_y` (`model_tables.c`, 248 B): 31 -> 12 by hand, 1 line with a permuter form
 
 The committed C narrows the arguments to halfwords at entry (`s16 ang = ang_in;` ...), which the original never does: it keeps them in
 words and narrows only through the `<< 16` shifts, and tests the sign as `(s16)a2_in < 0`. With the word arguments and the identity stored as
@@ -104,5 +104,5 @@ test of `x`, that the source really had).
 
 In-place gaps (bulk, every block of a file dropped at once) of the pool's next functions: `Contact_probe_floor` 30 lines (score 785),
 `func_8004AC8C` 31 (1645), `func_8002CB18` 33, `Player_hit_react` 33, `func_8005382C` 34,
-`func_800598C8` 34, `Weapon_refill_normal_row_one` 35, `func_8001A968` 36, `Light_fixed_models` 36, `Actor_try_weapon_request` 36 (score 336). `game_800203A8.c` and
-`game_80064060.c` did not build with every block dropped at once, so their blocks were not measured this way.
+`func_800598C8` 34, `Weapon_refill_normal_row_one` 35, `func_8001A968` 36, `Light_fixed_models` 36, `Actor_try_weapon_request` 36 (score 336). `world_draw.c` and
+`memcard_save.c` did not build with every block dropped at once, so their blocks were not measured this way.

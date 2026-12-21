@@ -24,7 +24,7 @@ live from pass 9500 on the same card, takes 144 of the boss's 10240 (to 10096) w
 hits: 32 at pass 9704, 0 at 9908, -48 at 10010; main state 9 (the death) from 10036. With no input after the segment above
 the boss hits for 64 at 9590 and the player is at -96 by 9776. A forged New Game card has New Game's buster and life; the
 fight is not won (P-S4.1). Area 15's controller (st1a `func_80100CD4`) waits for flag `58`, which the boss's own code sets at
-the end of its death sequence (st1a `text_80117BCC.c`, actor f04 0x3F), then starts scene `45`; flag `6C` then leads to scene
+the end of its death sequence (st1a `foe_combat.c`, actor f04 0x3F), then starts scene `45`; flag `6C` then leads to scene
 `46`. None of that is reached.
 
 **The ending.** A chapter-11 card at st1e (`D_8010440C[11]`) plays with no input after Continue: st1e's areas 3, 1 (5366),
@@ -113,7 +113,7 @@ HP 0 in stage 27; setting it to 80 with gdb at pass 21000 changes nothing there.
 | Problem | Size | Evidence and next work |
 | --- | --- | --- |
 | P-S6.1 — the boss's second phase is not won | Fixed (m7-segroute7-r1) | The KITE leg of the phase-2 file, continued live from pass 12968 once P-S6.2 was fixed, takes the boss from 4224 to 0 by pass 13004 with the player still at HP 0 (`config/pc_play_seg_maingate_phase2_win.press`, below). The win is on the forged loadout (P-S4.1's caveat stands). Flag `6C` and scene `46` follow with no input, then the scenes to stage 27 (P-S7.1). |
-| P-S6.2 — PC crash in st1a `func_8012A118` (`src/ovl/st1a/text_80127AE4.c:1338`) | Fixed (m7-segroute7-r1) | `u32 t` made `t * 16 + fx->f0D * 4` unsigned; with `f0D` = -128 (gdb: f03 3, so 48 - 512) the index 0xFFFFFE30 wrapped on the PS1 to 464 bytes before `D_80138E10` and read 4 GB past it on the 64-bit PC. Fix: `(s32)t * 16 + fx->f0D * 4` (PS1 MATCH, `make check` byte-identical; the overlay's data lives in `ps1ram`, so the PC now reads the same bytes). `config/pc_play_seg_maingate_phase2.press` plays to pass 13400 on PC and Redux: `cross-check: SAME to pass 13400` (1,351 state lines). The class is swept below ("P-S6.2 class sweep"): four more sites fixed, `tools/pc/signidx.py` reports the rest in `make pc-check`. |
+| P-S6.2 — PC crash in st1a `func_8012A118` (`src/ovl/st1a/effects.c:1338`) | Fixed (m7-segroute7-r1) | `u32 t` made `t * 16 + fx->f0D * 4` unsigned; with `f0D` = -128 (gdb: f03 3, so 48 - 512) the index 0xFFFFFE30 wrapped on the PS1 to 464 bytes before `D_80138E10` and read 4 GB past it on the 64-bit PC. Fix: `(s32)t * 16 + fx->f0D * 4` (PS1 MATCH, `make check` byte-identical; the overlay's data lives in `ps1ram`, so the PC now reads the same bytes). `config/pc_play_seg_maingate_phase2.press` plays to pass 13400 on PC and Redux: `cross-check: SAME to pass 13400` (1,351 state lines). The class is swept below ("P-S6.2 class sweep"): four more sites fixed, `tools/pc/signidx.py` reports the rest in `make pc-check`. |
 | P-S7.1 — stage 27 (st1b) stops on a black screen after the Main Gate | Explained, and routed on (m7-segroute9-r1) | The forged card's chapter. The win's `MainGate_finish_finale_scene` raises the pending chapter by one (`Game_advance_pending_chapter`), so the chapter-8 card arrives in chapter 9, whose area-1 controller (`St1b_spawn_list_set_FF_D174_1`) only spawns its 8 records and never fades the screen in; chapter 10's (`St1b_spawn_list_set_FF_D198_1`) only spawns too. Chapter 11's (`Flutter_step_area_1_story`) starts scene `48`, and st1b's next scene (to stage 30) and st1e's ending are chapter 11's, so the win wants pending chapter 10. A chapter-10 card then hit a PC crash (SIGSEGV in `func_80101724`, scene `48`'s first step: actor slot 5, `f38`, is 0, the PS1 writes low RAM; fixed with `PS1_P_LOW`, MATCH). From there `config/pc_play_seg_maingate_to_ending.press` plays to the title (below, "On to the ending"). Where a live run gets chapter 10 is not traced (st1a's `MainGate_step_area_00_raise_pending_chapter` raises chapter 8 once flag `56` is set; one more step is needed). m7-segroute15-r1: the step is st1d's `func_80112D3C`, which raises the pending chapter 9 to 10 when all three key flags 0x537..0x539 are set ("Main Gate, area 3 to the arena join", below); not yet met live (the keys, A7). m7-segroute18-r1: met live: the three keys by inputs raise 9 to 10, and `_to_ending` from that state's Main Gate card reaches the title (only the return point to the Main Gate is forged; "Main Gate underground, the three keys and chapter 10 live", below). |
 | P-S9.1 — stage 27's first walk press: PC and Redux differ by about 20 units | S (open; a PC difference, harmless to the route) | `config/pc_play_seg_maingate_to_ending.press` on the same card: SAME to pass 25980 (scene `48` included), then from 26010 (the walker's first press, UP+RIGHT at 26000) PC's x / z run about 20 units ahead of Redux's (-3508 vs -3528, 185 vs 153) until stage 30 at 27120; both talk to slot 0 at the same passes and reach stage 30 at 27120 and the title at 46290. Next: a gdb / Redux probe of the player's speed on the passes 26000-26010 (the first move after the scene's hand-over of control). |
 
@@ -158,19 +158,19 @@ below since the segroute7 review, 10 after its fixes).
 | st19 `func_80109D78` (`u32 idx = (0xF0 - count) % 6`, then `idx * 2`) | Same as above (computed in `int`, held in a `u32`) | Fixed: `s32 idx` (MATCH) | as above |
 | st08 `func_801018CC` (`(u32)D_800C1C30 * 8`) | Unknown: Game_work +0x120 has no named C writer | Fixed: `D_800C1C30 * 8` (MATCH) | its other uses are `== 3`, `+ 9`, `+ 0x2D` |
 | st1a `func_8012A374` (`u32 t`, kept for matching) | t is never an index: `t = state += step; if (t <= 0x80) a = 0x80 - t;` | Safe | the same arithmetic on both machines |
-| main `game_80037534.c:1155` (`(D_80097D6C + n) & 7`) | Masked to 0..7 | Safe | |
+| main `camera.c:1155` (`(D_80097D6C + n) & 7`) | Masked to 0..7 | Safe | |
 | st19 `text.c:3037` (`work->direction * 4 + 2 + ...`) | `direction` is a `u8` | Safe | |
-| main `game_8002C794.c:55/92/129`, `nearobj_table.c:14/61` (`u32 n` = a count) | Counts set to 0 and increased; the three `game_8002C794.c` functions test the count `< 0x40` unsigned before the index | Safe | `Shadow_queue_count`, `Nearobj_count` writers |
-| main `Map_cell_tile`, `Map_tile_in_stage_rect` (`u32 cell_z`, `dz` from a signed difference) | Yes, but an unsigned bounds test (`< width/height`) rejects it before the index | Safe | `game_800485E4.c:308`, `:337` |
-| main `game_800485E4.c:9781/9782` | The index is `(s32)(w * y + x) >> 3` | Safe | |
+| main `shadow.c:55/92/129`, `nearobj_table.c:14/61` (`u32 n` = a count) | Counts set to 0 and increased; the three `shadow.c` functions test the count `< 0x40` unsigned before the index | Safe | `Shadow_queue_count`, `Nearobj_count` writers |
+| main `Map_cell_tile`, `Map_tile_in_stage_rect` (`u32 cell_z`, `dz` from a signed difference) | Yes, but an unsigned bounds test (`< width/height`) rejects it before the index | Safe | `collide_moji_hud.c:308`, `:337` |
+| main `collide_moji_hud.c:9781/9782` | The index is `(s32)(w * y + x) >> 3` | Safe | |
 | sup `text.c:745` (`D_801DC268 += ...`) | Wrapped to 0..12 by two `(s32)` tests before the index | Safe | |
 | main `Weapon_get_slot_hit_value`/`Weapon_get_slot_max_charge`/`func_80037634`/`func_80037664` (`(u32)slot_no << 3`, pointer arithmetic inside the outer `[]`) | Not proven: an asm scan of every `jal` finds a constant 1..0xD at all other call sites, but `Weapon_charge_selected_special` and `Start_choice_list_step` pass the signed byte `D_800B5322`/`f172`, `Start_weapon_charge_draw` its caller's byte, and `func_80042770`/`func_80042F78` a loop row | Fixed (segroute7 review): `(s32)((u32)slot_no << 3)`, a defined shift that stays a signed offset (4 MATCH) | the same bytes as the PS1 for any slot |
 | main `Stage_node_pair_read` (`[(u32)pair * 2 + 1]`) | Not traced: constants 2..6 at most C callers, a table byte in st1b, asm callers not scanned | Fixed (segroute7 review): `[pair * 2 + 1]` (MATCH) | as above |
 | st05 `text.c:249/250` (`(u32)(f10 - 1) << 1`) | No: inside `if ((u32)(ctl->f10 - 3) < 3)`, so f10 - 1 is 2..4 | Safe | the guard at `text.c:245` |
 | st19 `text.c:3037` (`((u32)hit & 0x10) >> 4`) | No: 0..1 | Safe | mask |
-| st05 `text_80113E6C.c:1474` (`(u32)(... & 0xFFF) >> 0xA`) | No: 0..3 | Safe | mask |
-| main `game_800203A8.c:695` (`(((u32)tile << 1) & 0xF8) >> 2`) | No: 0..62 | Safe | mask |
-| st17 `text_8010C36C.c:3977`, st0a `text_80108794.c:606/630`, st0b `text_8010A110.c:638/663` (`(s32)((u32)x << K) >> S`) | The index itself is `s32` (the cast is only the sign-extension idiom) | Safe: a signed index reads the same bytes on both | not the class |
+| st05 `leashed_route_actors.c:1474` (`(u32)(... & 0xFFF) >> 0xA`) | No: 0..3 | Safe | mask |
+| main `world_draw.c:695` (`(((u32)tile << 1) & 0xF8) >> 2`) | No: 0..62 | Safe | mask |
+| st17 `point_actors_shots.c:3977`, st0a `woods_boss.c:606/630`, st0b `effects_and_shots.c:638/663` (`(s32)((u32)x << K) >> S`) | The index itself is `s32` (the cast is only the sign-extension idiom) | Safe: a signed index reads the same bytes on both | not the class |
 
 `tools/pc/signidx.py` prints 12 sites today, all in the safe rows above. Not seen by it (size M, about 300-400 lines: a type pass
 over the preprocessed unit with m2c's pycparser, as `pc_check.py`'s extern-ptr rule does, to find a real pointer plus a `u32`
@@ -192,7 +192,7 @@ followed NULL, crashed at pass 21889 until the `PS1_P_LOW` fix. After the scene 
 kind 6, at (-3339, 614), which by the pictures is Roll, three more people, and kinds 0x62, 0x4E and 0x0A) and waits for flag `4E` with bit 0x08000000 of `D_80098A58` clear (scene
 `49`). Talking to slot 0 (CIRCLE, facing it about 160 units away) asks a question; its first choice gives `4E`, its second
 leaves the game in stage 27 (the walker's default, sel 1, did; three other talks set nothing). Scene `49`'s script
-(`text_801022D4.c`) sends the player to stage 30, area 0, at the origin: the start the ending file's forged card uses. From
+(`near_actor_modes.c`) sends the player to stage 30, area 0, at the origin: the start the ending file's forged card uses. From
 there the ending plays with no input, as `config/pc_play_seg_maingate_ending.press` showed, to the title.
 
 **The front half (P-S4.3), begun.** A card forged at stage 26, area 0, at st09's door point (-5120, -1, 2304, 3072),
@@ -245,21 +245,21 @@ slot, through `func_8001EAE8` / `Scene_spawn_list` / `Scene_spawn_list_entry` / 
 
 | Site | 0 in play? | Verdict | Evidence |
 | --- | --- | --- | --- |
-| Scene slot follows (`<StgRec*>->f24..f60` in scene handlers: 41 of the 42 `f34` report sites, 985 slot follows in 46 scripts with `--all`) | Has a matching spawn: 927 follows whose slot the scene's own starter or handlers spawn; the other 58 (9 scripts: st06 `D_801238A4`/`D_801239C0`, st07 `D_80106CF4`, st0a `D_80115470`/`D_801158BC`, st0d `D_8010CEEC`, st17 `D_80121F08`/`D_80122628`) read slots an earlier phase of the same overlay spawns; no follow reads a slot its overlay never spawns. `func_8001EAE8` returns 0 when its pool is full and `Scene_slot_actors[a]` is written only after a successful allocation (`game_8001DDE4.c:433`, 497). m7-lowram2: on routes R1-R4 (below) no scene spawn's allocation fails: the only failed allocations of the pools `Scene_alloc_actor_for_slot` uses are st05 `St05_init_near_object_with_companion`'s companion (new row) and st09 `func_80117E6C`'s spawn list (new row), neither a scene spawn | **Safe (measured: R1-R4, st02-st06, st09, st0f, st07 in part; every allocation logged at its call, none from a scene spawn fails)**; the overlays the routes do not play stay open (sized below) | the scratch pass (it finds st1b `Flutter_post_maingate_script`'s slot 5, the stop fixed in segroute9, so it sees the class); the allocation logs of R1-R4 |
-| st06 `func_80105D20` case 15 (`func_80031824(PS1_P(u8, rec->f34))`) | The follows of `f34`/`f38`/`f30` (`text_80105D20.c:265-267`) come before the respawns from `D_80123F4C` (lines 268-269); slots 4 and 5 are spawned earlier at lines 178 and 294. m7-lowram2: on R2's City Hall and Mayor legs (st06 from pass 72325 to 81558, its first and last allocations) the handler is never entered (a gdb log of its entry in any state), and no st06 allocation fails (peaks: 16-slot pool 12 of 16, child pool 3 of 32, 0x50-byte pool 3 of 32, `func_800316BC` 0 of 16). m7-cardframe4: the handler is Scene_work's mode 19 (`D_80089024[19]` = 0x80105D20, run by `Scene_step_transition` while that mode is set; its flag 0x393 is cleared when the transition ends); no C caller starts mode 19 by a constant, so its scene comes from data. On lane6's 1.0 routes re-recorded after the cpu freeze (pcplay14, lane6 `b26544bfb`: `config/pc_play_flutter2.press`, which holds the cityhall and mayor routes as its prefix, New Game to pass 87950, `--cd-timing cpu`, on swfix `4391e9103`; it reaches the documented end, stage 3 at (6274, -1, 20746) hp 30), st06 runs from about pass 69100 to 79150 (50-pass state samples; its allocations 69250-78655: City Hall, the Mayor, out through stage 15 and back) and the handler is never entered (the same gdb entry log); the st06 peaks are the same as R2's (12 of 16, 3 of 32, 3 of 32, 0 of 16; no pool full) | **Not reached on the 1.0 route (measured: R2, and lane6's pcplay14 cityhall/mayor/flutter2 routes)**; mode 19's scene is not identified, so it stays open off the route (sized below) | the handler's control flow; R2's and the pcplay14 route's entry and allocation logs |
-| st05 scene scripts `D_8012E740`/`D_8012E790` (slots 0/1) | Starter `func_80101330` copies `D_80138088`/`D_8013808C`, written by the actors' inits (`text_8011A194.c:2622`, `text_80116F7C.c:832`) after their own allocations. m7-lowram2: on R2 the starter runs once (pass 84259) with both words nonzero (`D_80138088` = `0x800C3580`, a record of the 4-record pool; `D_8013808C` = a record of the 16-slot pool); no st05 allocation fails on R2 | **Safe (measured: R2, the starter's one run)** | a watch of both words at the starter's entry |
-| st03/st05 `StgTail348.u38.link` (44 sites: st03 `Stg_roamer_step`, `Stg_roamer_launch_child`, `Stg_roamer_hop_forward`, `Stg_roamer_hop_back`, `Stg_roamer_jump_off_ledge`; st05 `Stg_roamer_step`, `Stg_roamer_launch_child`, `Stg_roamer_hop_forward`, `Stg_roamer_hop_back`, `Stg_roamer_jump_off_ledge`) | Only when the 32-slot child pool of `func_80031518` (`D_8009CF88`, mask `D_800987CC`) is full at the record's init: the link is then 0, and the later follows test `f0C`, not the link (`st03 text_801048E0.c:536-537`). m7-lowram2, the in-use count read at **every** `func_80031518` call (not sampled): st03 peaks at 4 of 32 (R2, 23 calls) and 1 (R1, 16 calls); st05 at 7 (R2, 8 calls) and 14 (R3 on Redux 529 calls, on the PC 458; R4 on Redux 635; the uptown attack's fight); never full. (segroute12's Main Gate watch: 6 of 32 in stage 26) | **Safe (measured: R1-R4, the pool never above 14 of 32)**; no fix | the allocation logs |
-| st05 `D_80138094`, the companion from `func_80031518` (`func_80113100` case 3, `text_80111F80.c:911`) | 0 only when the child pool was full at `Stg_init_actor_companion` (`text_80111F80.c:1269`). m7-lowram2: that pool is never full on R1-R4 (row above), and a watch at `func_80113100`'s entry in state 3 reads `D_80138094` = `0x8009CF88` (slot 0 of the pool) at every hit: 174 on Redux (R3), 325 (R4) and 39 on the PC (R3) | **Safe (measured: R3, R4)**; no fix | the allocation logs; the state-3 watch |
-| st05 `Stg_step_companion_throw`, `func_801145D0` (the same companion) | Only if `f0F & 0x40` is set without the companion (`text_80111F80.c:599`, `text_80113E6C.c:604`): the allocation it depends on never fails on R1-R4 | **Safe (measured: as above)**; no fix | as above |
-| st05 companion link of the 0x3C0-byte objects, sub-record +0x44 (the word at +0x36C; `Stg_step_companion_throw` 10 lines, `Stg_step_tracking_fire` 6, `func_801132AC` 7, `text_80111F80.c`) | **Yes, seen 0**: `St05_init_near_object_with_companion` takes the companion from the 16-slot pool (`func_80031418`, mask `D_800987E8`) and stores the result untested; on R3 the pool is full at pass 7345 (Redux: the call at ra `0x80111EB8`; the PC: the same pass and caller), and on R4 Redux shows the third object of that group (`0x800A21C8`) stepping with link 0 from pass 7346 to past 8344, a second group of three made with link 0 at 8731. Its per-frame step (`func_80111898`) and mode 2 (`func_80112230`) already read the link with `PS1_P_LOW`; sub-state 6 (`Stg_step_tracking_fire`, entered through the hit hand-over) and sub-states 2 and 8 follow it untested | **Fixed (m7-lowram2):** `PS1_P_LOW` at the 23 lines, PS1 bytes unchanged; test `st05_companion_low_link` (sub-state 8 state 2, sub-state 6 phases 2 and 3, low RAM byte 0xD 0 and 1; a hand mutant segfaults) | the allocation logs of R3 (Redux and PC); a Redux watch of the link at the four handlers' entries (R4: only `func_80111898` met it at 0) |
+| Scene slot follows (`<StgRec*>->f24..f60` in scene handlers: 41 of the 42 `f34` report sites, 985 slot follows in 46 scripts with `--all`) | Has a matching spawn: 927 follows whose slot the scene's own starter or handlers spawn; the other 58 (9 scripts: st06 `D_801238A4`/`D_801239C0`, st07 `D_80106CF4`, st0a `D_80115470`/`D_801158BC`, st0d `D_8010CEEC`, st17 `D_80121F08`/`D_80122628`) read slots an earlier phase of the same overlay spawns; no follow reads a slot its overlay never spawns. `func_8001EAE8` returns 0 when its pool is full and `Scene_slot_actors[a]` is written only after a successful allocation (`scene_script.c:433`, 497). m7-lowram2: on routes R1-R4 (below) no scene spawn's allocation fails: the only failed allocations of the pools `Scene_alloc_actor_for_slot` uses are st05 `St05_init_near_object_with_companion`'s companion (new row) and st09 `func_80117E6C`'s spawn list (new row), neither a scene spawn | **Safe (measured: R1-R4, st02-st06, st09, st0f, st07 in part; every allocation logged at its call, none from a scene spawn fails)**; the overlays the routes do not play stay open (sized below) | the scratch pass (it finds st1b `Flutter_post_maingate_script`'s slot 5, the stop fixed in segroute9, so it sees the class); the allocation logs of R1-R4 |
+| st06 `func_80105D20` case 15 (`func_80031824(PS1_P(u8, rec->f34))`) | The follows of `f34`/`f38`/`f30` (`cutscene_stage_step.c:265-267`) come before the respawns from `D_80123F4C` (lines 268-269); slots 4 and 5 are spawned earlier at lines 178 and 294. m7-lowram2: on R2's City Hall and Mayor legs (st06 from pass 72325 to 81558, its first and last allocations) the handler is never entered (a gdb log of its entry in any state), and no st06 allocation fails (peaks: 16-slot pool 12 of 16, child pool 3 of 32, 0x50-byte pool 3 of 32, `func_800316BC` 0 of 16). m7-cardframe4: the handler is Scene_work's mode 19 (`D_80089024[19]` = 0x80105D20, run by `Scene_step_transition` while that mode is set; its flag 0x393 is cleared when the transition ends); no C caller starts mode 19 by a constant, so its scene comes from data. On lane6's 1.0 routes re-recorded after the cpu freeze (pcplay14, lane6 `b26544bfb`: `config/pc_play_flutter2.press`, which holds the cityhall and mayor routes as its prefix, New Game to pass 87950, `--cd-timing cpu`, on swfix `4391e9103`; it reaches the documented end, stage 3 at (6274, -1, 20746) hp 30), st06 runs from about pass 69100 to 79150 (50-pass state samples; its allocations 69250-78655: City Hall, the Mayor, out through stage 15 and back) and the handler is never entered (the same gdb entry log); the st06 peaks are the same as R2's (12 of 16, 3 of 32, 3 of 32, 0 of 16; no pool full) | **Not reached on the 1.0 route (measured: R2, and lane6's pcplay14 cityhall/mayor/flutter2 routes)**; mode 19's scene is not identified, so it stays open off the route (sized below) | the handler's control flow; R2's and the pcplay14 route's entry and allocation logs |
+| st05 scene scripts `D_8012E740`/`D_8012E790` (slots 0/1) | Starter `func_80101330` copies `D_80138088`/`D_8013808C`, written by the actors' inits (`stage_objects.c:2622`, `paprika_and_talkers.c:832`) after their own allocations. m7-lowram2: on R2 the starter runs once (pass 84259) with both words nonzero (`D_80138088` = `0x800C3580`, a record of the 4-record pool; `D_8013808C` = a record of the 16-slot pool); no st05 allocation fails on R2 | **Safe (measured: R2, the starter's one run)** | a watch of both words at the starter's entry |
+| st03/st05 `StgTail348.u38.link` (44 sites: st03 `Stg_roamer_step`, `Stg_roamer_launch_child`, `Stg_roamer_hop_forward`, `Stg_roamer_hop_back`, `Stg_roamer_jump_off_ledge`; st05 `Stg_roamer_step`, `Stg_roamer_launch_child`, `Stg_roamer_hop_forward`, `Stg_roamer_hop_back`, `Stg_roamer_jump_off_ledge`) | Only when the 32-slot child pool of `func_80031518` (`Pool_class60_records`, mask `Pool_class60_in_use`) is full at the record's init: the link is then 0, and the later follows test `f0C`, not the link (`st03 near_actors.c:536-537`). m7-lowram2, the in-use count read at **every** `func_80031518` call (not sampled): st03 peaks at 4 of 32 (R2, 23 calls) and 1 (R1, 16 calls); st05 at 7 (R2, 8 calls) and 14 (R3 on Redux 529 calls, on the PC 458; R4 on Redux 635; the uptown attack's fight); never full. (segroute12's Main Gate watch: 6 of 32 in stage 26) | **Safe (measured: R1-R4, the pool never above 14 of 32)**; no fix | the allocation logs |
+| st05 `D_80138094`, the companion from `func_80031518` (`func_80113100` case 3, `companion_attackers.c:911`) | 0 only when the child pool was full at `Stg_init_actor_companion` (`companion_attackers.c:1269`). m7-lowram2: that pool is never full on R1-R4 (row above), and a watch at `func_80113100`'s entry in state 3 reads `D_80138094` = `0x8009CF88` (slot 0 of the pool) at every hit: 174 on Redux (R3), 325 (R4) and 39 on the PC (R3) | **Safe (measured: R3, R4)**; no fix | the allocation logs; the state-3 watch |
+| st05 `Stg_step_companion_throw`, `func_801145D0` (the same companion) | Only if `f0F & 0x40` is set without the companion (`companion_attackers.c:599`, `leashed_route_actors.c:604`): the allocation it depends on never fails on R1-R4 | **Safe (measured: as above)**; no fix | as above |
+| st05 companion link of the 0x3C0-byte objects, sub-record +0x44 (the word at +0x36C; `Stg_step_companion_throw` 10 lines, `Stg_step_tracking_fire` 6, `func_801132AC` 7, `companion_attackers.c`) | **Yes, seen 0**: `St05_init_near_object_with_companion` takes the companion from the 16-slot pool (`func_80031418`, mask `Pool_class20_in_use`) and stores the result untested; on R3 the pool is full at pass 7345 (Redux: the call at ra `0x80111EB8`; the PC: the same pass and caller), and on R4 Redux shows the third object of that group (`0x800A21C8`) stepping with link 0 from pass 7346 to past 8344, a second group of three made with link 0 at 8731. Its per-frame step (`func_80111898`) and mode 2 (`func_80112230`) already read the link with `PS1_P_LOW`; sub-state 6 (`Stg_step_tracking_fire`, entered through the hit hand-over) and sub-states 2 and 8 follow it untested | **Fixed (m7-lowram2):** `PS1_P_LOW` at the 23 lines, PS1 bytes unchanged; test `st05_companion_low_link` (sub-state 8 state 2, sub-state 6 phases 2 and 3, low RAM byte 0xD 0 and 1; a hand mutant segfaults) | the allocation logs of R3 (Redux and PC); a Redux watch of the link at the four handlers' entries (R4: only `func_80111898` met it at 0) |
 | st09 `func_80117E6C` (the spawn-list walker) and the 64-record effect pool (`func_80031618`: st00 `func_80118648`, `Stg_particle_emitter_step`, st02 `func_80105724`, st03 `Stg_follow_waypoint_route`, `func_8010FB74`) | The 16-slot pool is full at one st09 call (R1 pass 41916, R2 41670); the 64-record pool fills often in st00, st02 and st03 | **Safe**: every one of these callers tests the result (the object or effect is not made) and nothing stores the 0 for a later follow | the allocation logs; the callers' tests |
 | st05 and st03 `Stg_roamer_throw_companion` (`obj = PS1_P(StgRec, D_80138094)`) | No: the companion's own state handlers, run only on the allocated record | Safe | kind 0xD, set at the allocation |
 | st00 `func_80114504` (`D_8011CC9C[D_800C1B61[0]]`, areas 0 and 3 hold 0) | No: its kind (+0x6C table `D_8011A6CC`, kind 6) is spawned only in areas 1 and 2 | Safe | st00 spawn lists `D_8011AB3C[1]` +0x78, `[2]` +0x3C |
 | st05 `St05Rec328.f50` (9 sites, `Stg_step_tracking_fire`) | No | Safe (tool limit) | tested through a copy (`shot != 0`) |
 | st0a `func_8010CB1C` (`links->child[i] + 0xA`) | No | Safe | tested on the line above; the tool now sees a tested base plus an offset |
 | `StgRec` fF0 (18: st00, st09, st1a), f44 (7), f48 (4), f38.x (4), f378 (1), pos.z word (2: `Stg_anim_palette_step`), f1C/f20 (5: `Stg_anim_start`), fD0/fD4 (10: cell tables) | Not shown: the tests that make them report are in other kinds (StgRec's f-fields mean different things per kind); each is a link, script or table set by its own kind's init | Not traced (sized below) | one test per site in its kind's init |
-| main `MojiSlot.w44` (5: `Moji_cmd_9C_sce_flag_branch`, `Moji_cmd_A6_stage_jump`, ...) | No: the text commands run only while a text is read, from its base `w44` | Safe | `game_800485E4.c:5253` tests it before a text starts |
-| main `Stage_idx_damage` (`game_80037534.c:127`, an index record's node) | Not traced | Not traced | `Stage_idx_hed_init` tests it at `:1576` |
+| main `MojiSlot.w44` (5: `Moji_cmd_9C_sce_flag_branch`, `Moji_cmd_A6_stage_jump`, ...) | No: the text commands run only while a text is read, from its base `w44` | Safe | `collide_moji_hud.c:5253` tests it before a text starts |
+| main `Stage_idx_damage` (`camera.c:127`, an index record's node) | Not traced | Not traced | `Stage_idx_hed_init` tests it at `:1576` |
 | main `func_8003A918` (`PS1_KUSEG_P(Prim, w & 0xFFFFFF)`) | Already the low-RAM form | Safe | |
 | main `func_800323FC` (`ActAnimStep.entry`, `actor_anim.c`) | Lane3's file (m7-segroute3) | Not edited here | |
 
@@ -296,7 +296,7 @@ with no question. It opens when the halfword `D_800C1C8C[0]` is 1 (a countdown o
 retile at 0). Only `MainGate_step_south_terminal` writes that 1: area 0's entry +0x64 (type 0xC0, the +0x68 table `D_8012D984`, kind 0x19 =
 `func_8012B8E4`, sub 0). It waits for bit 0x40 of `D_800C1C8A[0]`, which a map trigger of type 0x53 with parameter 0 sets
 while flag 0x56 is clear (`Stage_trigger_test` case 0x53; with 0x56 set the same trigger posts request 1 with
-`func_80063BC8` instead); it then shows message 1 (`func_80053A08(0, 1)`), and when flag 0x56 is set after that message, plays sound
+`Player_post_request` instead); it then shows message 1 (`func_80053A08(0, 1)`), and when flag 0x56 is set after that message, plays sound
 0x208, waits 90 frames of a screen effect (`func_8012C228`: `func_800398F8(4, 0x200, 0x400, ...)`), sound 0x209, message 0x1D
 and writes `D_800C1C8C[0] = 1`. No code sets flag 0x56 with a constant (an asm search of every `func_8001DA8C` call). The handler only shows message 1 and
 tests the flag after it; it does not show who sets it. **Hypothesis** (not proved here): a text command of message 1 sets it, perhaps on
@@ -399,7 +399,7 @@ The kind-0x57 guard there (`func_8010FFD8`, life 2560, no HUD bar) dies to the b
 foe (life 512) dies to the buster (90 a hit) on a KITE leg. Door 0 (0x8002) leads to area 2 at (5888, -4480).
 
 **Area 2.** Local doors (no flags) 4 (4864, -3328) and 3 (3840, -3328), the west loop, then doors 1 (-1792, -2816) and 2 (-768,
--2816) entered from their far side, past the 20 kind-0x1A flyers of the child pool `D_8009CF88` (32 records of 0x10C, step
+-2816) entered from their far side, past the 20 kind-0x1A flyers of the child pool `Pool_class60_records` (32 records of 0x10C, step
 `Stg_hoverer_run`): in these runs they hit only a player who stood still, so the route turns with L1/R1 while walking and never waits. CIRCLE at
 the wall (479, -850) starts the intro (`func_80127AE4` waits on `D_800C1C84` mask 0x20; flag 0x57, scene 0x44 through areas 14, 10,
 13 and 15), as `config/pc_play_seg_maingate.press` does from its forged card.
@@ -418,7 +418,7 @@ with chapter 10 live: `_front3`'s card is chapter 8 with pending 8 (a gdb read a
 and st1d is not visited. Played on, it wins into pending 9, segroute9's black screen; `_to_ending` starts from a chapter-10 card.
 
 **The Redux split (P-S4.4).** Both sides deliver press 2227 (`cd:32+755 UP+LEFT`, after press 2226's `UP` up) at the top of pass
-21440 (`since=755` on both). In a RAM watch of the player record, the pool `D_8009F108` and the child pool `D_8009CF88` (Redux
+21440 (`since=755` on both). In a RAM watch of the player record, the pool `D_8009F108` and the child pool `Pool_class60_records` (Redux
 `--watch`, the PC by gdb at `hooks.c` after the pass count, passes 21434..21441), the player record is the same through 21440; at
 21441 the PC's held word (+0x11C) is 0x0090 with LEFT (0x80) new, Redux's still 0x0010, and Redux turns a pass later (both stop at
 x 3889 by 21443, Redux 20 units further along z: -3275 against -3295). `rand_calls` stays equal on both to pass 21600. So the game logic
@@ -635,15 +635,15 @@ forge is a live loadout: which of these items the real game has at chapter 8 (ch
 
 **What opens the three streets (st1d entries 0..2, the position jumps before segroute18's key rooms).** St1d `func_801118E0` (the
 key-room door object): its countdown f0E (10 at set-up, 0 once 0x66..0x68 is set) runs out, then the door opens (state 3, effect
-0x105, flag 0x66 / 0x67 / 0x68 by entry) when both in-use words are 0: `D_800987E8` (the 16-record pool `D_8009F108`) and
-`D_80098B20` (the 4-record pool `D_800C3580`), i.e. every record of both pools freed, **or** when that street's saved flag
+0x105, flag 0x66 / 0x67 / 0x68 by entry) when both in-use words are 0: `Pool_class20_in_use` (the 16-record pool `D_8009F108`) and
+`Pool_class40_in_use` (the 4-record pool `Pool_class40_records`), i.e. every record of both pools freed, **or** when that street's saved flag
 (0x66 / 0x67 / 0x68) is already set. So the empty pools are needed only the first time, with the flag clear; a street opened
 before reopens at once (`func_80111830` also starts the countdown at 0 then). Only if both alternatives fail does CIRCLE at the
 door show a message once (`func_80053A08(0, 2)`, flag 0x65). Separately, every pass with the countdown at 0 and both pools empty
 sets 0x616 / 0x617 / 0x618 (no saved-flag alternative there). No counter beyond those two words. The pools at
 entry (gdb, chapter-9 survey cards forged at each street's arrival, 600 passes in; selector, life):
 
-| Street (st1d entry, arrival) | Pool `D_8009F108` | Pool `D_800C3580` |
+| Street (st1d entry, arrival) | Pool `D_8009F108` | Pool `Pool_class40_records` |
 | --- | --- | --- |
 | 0, from st19 door 6, (512, -1, 8960) | 3 x 0x0E (448), 4 x 0x57 (2560), 3 x 0x02 (480) | empty |
 | 1, from st05 door 7, (512, -1, 8960) | 4 x 0x57 (2560), 3 x 0x67 (2048) | empty |
@@ -714,7 +714,7 @@ each one child records, among them the 0x02 record at +0x374 (life 480; segroute
 never sees them run). In state 1 / sub 0 (`Stg_actor_with_children_turn_in_place`) a roof record only turns in place at its ground height. Damage reaches it
 only through its hit word f33C, read by `func_801083E4` while bit 2 of f328 is set. Tried from the ground at the nearest open tile:
 the buster locked on (R2+SQUARE from (-3765, -2913), and from (2003, 2559) with the buster levels forged to 7/7/7/7 as a probe),
-jump shots (CROSS then SQUARE), and the beam. None of them changed the life of 448, and the record stayed at fm 0x100. So the pool `D_800987E8` is never
+jump shots (CROSS then SQUARE), and the beam. None of them changed the life of 448, and the record stayed at fm 0x100. So the pool `Pool_class20_in_use` is never
 empty and the key-room door stays shut on its first-clearance rule. What hurts a roof record (a weapon that reaches the roof, a way
 up, or a trigger that changes its sub-state or f328) is open. The streets 1 and 2 were not tried.
 
@@ -778,8 +778,8 @@ geometry. The record's sphere is registered each frame by `Stg_actor_with_childr
 edge, so a shot from the ground must clear the roof edge and still pass within about 80 + the shot's radius of the sphere.
 At levels 3/3/3/0 the beam has radius 0x48 (`Shl0d_beam_contact_radii`) and reaches 64 steps of 59 (`Shl0d_beam_step_factors`).
 
-**The aim pitch.** R2 held puts the player in the aim state `Actor_action_aim_target` (camera mode byte `D_800A3960` = 3). With a lock target
-(`D_80097D08`), the pitch +0x108 follows the elevation to it (clamped to +-0x1C0) and the player turns to it. Without one,
+**The aim pitch.** R2 held puts the player in the aim state `Actor_action_aim_target` (camera mode byte `Camera_shot_pitch_enabled` = 3). With a lock target
+(`Nearobj_target`), the pitch +0x108 follows the elevation to it (clamped to +-0x1C0) and the player turns to it. Without one,
 `func_80041EF4` / `Actor_aim_pitch_step` change the pitch by the d-pad pair: measured, R2+DOWN held 6 passes gives -42 (2 + 4 + ... + 12, up),
 held at that value while R2 stays down, up to 0x200; releasing R2 and pressing it again starts at 0. Holding TRIANGLE with DOWN does
 not move the pitch. The beam takes the pitch through `D_800A396C` (`Camera_get_shot_pitch`). Near A and B the lock target is a kind-2 record
@@ -810,7 +810,7 @@ sweep at B after killing its parts.
 their three kind-0x02 parts die, both pools empty, `func_801118E0` opens the key-room door and the player walks into area 3,
 segroute18's key room 1. Made live with a `doorroute.Walker` subclass (`build/pc/segroute28/live3.py`: an aim-at-point leg turning
 with L1 / R1 to a yaw error, and a hunt leg that aims at one pool record and fires until it is gone; a local probe printed the
-pitch, the lock target `D_80097D08` and the 0x0E/0x02 records), stage by stage, then each pass moment rewritten as `cd:N+K`.
+pitch, the lock target `Nearobj_target` and the 0x0E/0x02 records), stage by stage, then each pass moment rewritten as `cd:N+K`.
 
 | Step | Pass | How |
 | --- | --- | --- |
@@ -892,7 +892,7 @@ in street 1); or keep the 0x37/0x03 count below 8 for 60 passes, to see the trai
 committed: the six Continue presses of `config/release_inputs/continue_card2.press`'s card-1 form (`cd:9+400 START`, `cd:9+700 DOWN`,
 `cd:9+800/1100/1300/1500 CROSS`), `cd:12+321 UP,12` (the player stops at (512, 4992), facing south down the track), then
 `cd:12+K SQUARE,4` (the buster) for K = 360, 372, ... 2400. Both sides dump the same fields every 2 passes (the PC through a local
-`jev_link.c` probe, since reverted; Redux through `jev_run.run_probe(watch=..., wwatch=...)`): the train (pool 2, `D_800C3580`
+`jev_link.c` probe, since reverted; Redux through `jev_run.run_probe(watch=..., wwatch=...)`): the train (pool 2, `Pool_class40_records`
 record 0, kind 0x14), the cars (pool 1 records 1 and 2, kind 0x48, not pool 2 as the segroute32 text implies), every pool-1 record's
 kind and life.
 - Same to pass 6262: positions, lives, and the armour bytes. The train's f0C keeps bit 1 set throughout (0x02/0x03). The front car's
@@ -980,7 +980,7 @@ press acting one pass apart) and was not investigated. Dumps: `build/pc/segroute
 objects in street 3: an outer pair (f03 0) at (5120, -640) and (5120, -384) and an inner pair (f03 2) at (5390, -640) and
 (5390, -384). Their table is st1d `Subcity_key_door_handlers`:
 - **Lock.** An outer object starts in state 1 (`func_801118E0`) with f0E 0xA when flag 0x68 is clear. It counts f0E down to 0, then
-  waits until both enemy pools are empty (`D_800987E8`, `D_80098B20`). No key, switch or timer is involved.
+  waits until both enemy pools are empty (`Pool_class20_in_use`, `Pool_class40_in_use`). No key, switch or timer is involved.
 - **Unlock.** Then the outer object goes to state 3 (effect 0x105, flag 0x68; `Stg_tile_restore_tick` puts the door tile back),
   then state 4, which waits on flag 0x5F. In segroute37's end state (pass 10900) both outer objects were already in state 4.
 - **The transfer.** CIRCLE at an inner object binds the player to it (PL_WORK f184). The inner object's `func_801118E0` branch
@@ -1043,11 +1043,11 @@ in chapter 8. The one 10 -> 11 writer is the arena win:
 | Way in | st09 area 1 door 5 (lock 0x0D) -> stage 26 area 0 at (-5120, -1, 2304), north of the shutter | door list `D_8011DAAC[1]` | the shutter opens on flag 0x56 (segroute12/14); 0x56 is on the chain's forged start card |
 | Front half | stage 26 areas 0 -> 5 -> 4 -> 3 -> 1 -> 2 | doors 0x8001 / 0x8003 / 0x8002; area 1's key shutters | the keys 0x537..0x539 (flags 0x5A..0x5C at the shutters, segroute15) |
 | Intro | area 2's wall object at (479, -817) -> areas 14, 10, 13, 15 | `func_80127AE4` | flag 0x57, scene 0x44 |
-| Phase 1 | area 15, the boss | the boss's death sets 0x58 (`text_80117BCC.c`, actor f04 0x3F); area 15's `MainGate_step_area_15_boss_progress` case 1 | 0x58 set: `func_8001DA8C(0x58)` sets it again (it stays set), scene 0x45 |
+| Phase 1 | area 15, the boss | the boss's death sets 0x58 (`foe_combat.c`, actor f04 0x3F); area 15's `MainGate_step_area_15_boss_progress` case 1 | 0x58 set: `func_8001DA8C(0x58)` sets it again (it stays set), scene 0x45 |
 | Phase 2 | area 15 again (boss life 16384) | `MainGate_step_area_15_boss_progress` case 2 | 0x6C set: `func_8001DA8C(0x6C)` sets it again (it stays set), `Sound_request_mix_fade(0x10)`, scene 0x46 |
 | 10 -> 11 | area 15 | `MainGate_finish_finale_scene` (`D_80130514[2]`) | waits for `Fade_timer == 0`, then `Game_advance_pending_chapter`: pending 11; transfer to stage 27 / area 1 |
 
-`func_8001DA8C` sets a flag (`Sce_flag[n >> 3] |= 0x80 >> (n & 7)`; `src/main/game_80017618.c`); neither case clears one. The phase is chosen by `MainGate_step_area_15_boss_progress` case 0 on each entry to area 15: 0x58 clear -> case 1 (phase 1); 0x58 set and 0x6C clear -> case 2 (phase 2); both set -> nothing (0xFF). So 0x58, set by the boss's first death and kept set, is what sends the next entry to phase 2. (segroute41 review fix: an earlier version said these cases clear the flags.)
+`func_8001DA8C` sets a flag (`Sce_flag[n >> 3] |= 0x80 >> (n & 7)`; `src/main/cd_loader.c`); neither case clears one. The phase is chosen by `MainGate_step_area_15_boss_progress` case 0 on each entry to area 15: 0x58 clear -> case 1 (phase 1); 0x58 set and 0x6C clear -> case 2 (phase 2); both set -> nothing (0xFF). So 0x58, set by the boss's first death and kept set, is what sends the next entry to phase 2. (segroute41 review fix: an earlier version said these cases clear the flags.)
 
 segroute18's gdb trace on `_to_ending` saw `FLAGSET 0x6c chapter=10 pending=10`, then the raise to 11.
 
@@ -1237,7 +1237,7 @@ Logs: `build/pc/segroute45/fc/` (PC), `rx/` (Redux).
 (the item's flag 0x524 is all it checks). It counts in 16s: a charge smaller than the shortfall sets life to `(life & 0xF0) + count * 16`
 and empties it. A larger one fills life and keeps the rest. Each use wastes `life & 0xF`, so all of its life comes from the units. Life
 lost is not nominal damage: a hit that starts at positive life and would end at or below zero clamps to 0 (`Player_hit_react`,
-`src/main/game_8003BE40.c`, the `life > 0` arm); only a later hit starting at 0 goes below zero. So no budget follows from the
+`src/main/actor_actions.c`, the `life > 0` arm); only a later hit starting at 0 goes below zero. So no budget follows from the
 observed losses alone:
 - canteen first (as chosen): the canteen counts in 16s, so arrival must reach 32 for life after phase 1 with segroute45's phase-1 hits;
 - canteen held: with the same phase-1 hits, `19 -> 7 -> 0` (clamped), canteen `0 -> 48`, then `48 -> 32 -> 20 -> 8` is possible by the
@@ -1715,7 +1715,7 @@ Neither is in the files; the chain after sub-city 1 is unchanged.
 ## P-S60 — street 1 and the ending's st19 with no life lost; a live record walker (m7-segroute60-r1)
 
 **The live walker.** `pc_game --jev-recs` ends the Jev state line with ` lk=` (the R2 lock target: `-`, `f<i>` in `D_8009F108`,
-`b<i>` in the big-actor pool `D_800C3580`) and ` recs=` (every in-use record of both pools, asleep ones too:
+`b<i>` in the big-actor pool `Pool_class40_records`) and ` recs=` (every in-use record of both pools, asleep ones too:
 pool/index/kind/life/x/y/z/mode/sub/run). `tools/pc/livewalk.py walk` drives the game live from that list (doorroute's walking
 legs, plus HUNT, AIMAT, SEQ, TURN and UNTIL) and writes an ordinary press file; `livewalk.py cdfy` rewrites its pass moments as
 the cd moments they fired at. The old `--jev-foe-sel` picker skipped asleep parts, which is why segroute59 saw "no part record".
@@ -1791,8 +1791,8 @@ stage 7 / stage 1 loop at 47500 and never stage 27. A no-hit second visit needs 
 
 ## P-S62 — the heal chain's last losses walked live: Main Gate, the second visit, the arena (m7-segroute62-r1)
 
-**Tools.** `pc_game --jev-recs` now also lists the shot pools after ` shots=` (`D_8009CF88`, 32 x 0x10C, pool `s`;
-`D_800BFB20`, 16 x 0x10C, pool `t`; the same items as `recs=`). `tools/pc/livewalk.py` gained a DODGE leg (a boss's attack
+**Tools.** `pc_game --jev-recs` now also lists the shot pools after ` shots=` (`Pool_class60_records`, 32 x 0x10C, pool `s`;
+`Pool_child_effect_records`, 16 x 0x10C, pool `t`; the same items as `recs=`). `tools/pc/livewalk.py` gained a DODGE leg (a boss's attack
 sub-modes: fire, run across its line while it jumps or charges, jump as a hop comes down, per-sub-mode windows), a `dodge` on
 HUNT and on walking legs (step across an incoming shot's line, away from it, the other way when a wall stops the step), and
 HUNT `spot` (fire only from near a point) and `back` (keep a contact foe beyond a distance).
@@ -2035,7 +2035,7 @@ the laser is the only way to win, nor what other tactics, survival times or heal
 
 **The buster's levels** (read at run time from the user's own executable; nothing stored). `Buster_levels_rebuild` adds bytes +4..+7 of each
 equipped part's row of the parts table (0x8008FE60, row = part flag - 0x500) and caps each level at 7. The buster's slot table
-(slot 1 of `D_80089EAC`, row = level) turns each level into a value:
+(slot 1 of `Weapon_slot_stat_tables`, row = level) turns each level into a value:
 
 | Level | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|---|---|---|
@@ -2161,7 +2161,7 @@ mean; no leg won.
 answers "It's already full!"; its price on an empty canteen is not measured). The +1 capacity item 0x525 (Extra Pack, 400z) is
 listed only once the canteen is owned (m7-segroute76: after the canteen it is the list's second row, then 4 of 4). The chain spends the canteen in phase 1 (P-S68), so phase 2 starts at 0 of 3.
 
-**Special Items 0x540..0x543** (1,000 / 3,000 / 5,000 / 10,000). From the code (`game_8005ECE0.c` case 4), each is used once from
+**Special Items 0x540..0x543** (1,000 / 3,000 / 5,000 / 10,000). From the code (`start_menu.c` case 4), each is used once from
 the START screen: 0x543 makes `D_800BBD94` 900, and while it is above 0 `Player_hit_react` takes no life (900 passes without
 damage); 0x541 re-reads the special weapon's slot (`func_80037594`); 0x542 sets `D_800BBD96` (1,800), read only by an enemy
 tracking check that st1a does not call; 0x540 clears `Hud_life_gauge_close_inhibit`. Not measured in phase 2: a card owning one shortens the shop's

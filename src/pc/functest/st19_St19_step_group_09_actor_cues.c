@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. Synthetic RAM, record and scene words.
  * Independent asm model of st19 St19_step_group_09_actor_cues (a scene-script step): the three
  * position copies and the fAC byte copy, the f08 == 0 set-up (stores in asm order,
- * func_8002F9C4 first, the two sub-record inits, f08 reloaded after them), the
+ * Table_lookup_entry_stage first, the two sub-record inits, f08 reloaded after them), the
  * dispatch call, the switch on D_800C4C50 read after it (jtbl_801004AC: every case
  * arm, the word at +0x10 of the scene record reloaded after each call) and the tail
  * call before the increment of the sub-record's first halfword. Every call is logged

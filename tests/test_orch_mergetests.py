@@ -6,6 +6,7 @@ import contextlib
 import json
 import os
 import re
+import select
 import shutil
 import signal
 import subprocess
@@ -26,6 +27,9 @@ def serial_by_default(monkeypatch):
     """The tests below written before m7-parpytest1 test the serial path (MERGETESTS_WORKERS=0, as before); the -n ones set it."""
     monkeypatch.setenv("MERGETESTS_WORKERS", "0")
     monkeypatch.delenv("MERGETESTS_MEMMAX", raising=False)
+    # m7-mergecap1: on a farm node tmp_path is NFS, and the local-temp move would change the env these tests assert on (and that of
+    # the mergetip runs they start); the tests of the move (net_root) turn it back on
+    monkeypatch.setenv("MERGETESTS_LOCAL_TMP", "0")
 
 
 def real_tests():
@@ -60,6 +64,30 @@ def test_selection_rules():
     assert mt.select(["tools/README.md"], tests) == {"tests/test_d.py": "names tools/README.md"}
     # a gate-excluded suite is never picked for naming a path, but always when it changed itself (m7-mergetests1fix)
     assert mt.select(["tests/test_team_sh.py"], tests) == {"tests/test_team_sh.py": "changed"}
+
+
+def test_a_lint_baseline_change_selects_test_lint_baseline():
+    """t1146 (m7-baselinered1): the st00 baseline file changed; tests/test_lint_baseline.py names only the folder and the st05 file."""
+    path = "config/lint_baseline/devicelint.ovl.st00.yaml"
+    assert mt.select([path], real_tests()).get("tests/test_lint_baseline.py") == f"names config/lint_baseline/ (holds {path})"
+
+
+def test_directory_selection_rules():
+    tests = {
+        "tests/test_f.py": 'base = ROOT / "config/lint_baseline"\n',            # an existing folder, no trailing slash
+        "tests/test_g.py": "prefix = 'src/ovl/st05/'\n",                       # a trailing slash
+        "tests/test_h.py": 'p = "config/lint_baseline/one.yaml"\n',            # a file in it: not the folder
+        "tests/test_i.py": 'scan = "config/"\n',                               # a bare top folder: rule (c) only
+        "tests/test_j.py": 'sys.path.insert(0, str(ROOT / "config/lint_baseline"))\n',   # import folder
+        "tests/test_k.py": 'p = "config/lint_baselines/x"\n',                  # a longer name
+        "tests/test_team_sh.py": '"config/lint_baseline"\n',                   # gate-excluded
+    }
+    assert mt.select(["config/lint_baseline/two.yaml"], tests) == {
+        "tests/test_f.py": "names config/lint_baseline/ (holds config/lint_baseline/two.yaml)"}
+    assert mt.select(["src/ovl/st05/text.c"], tests) == {"tests/test_g.py": "names src/ovl/st05/ (holds src/ovl/st05/text.c)"}
+    # a file the test names keeps rule (b)'s reason
+    assert mt.select(["config/lint_baseline/one.yaml"], tests)["tests/test_h.py"] == "names config/lint_baseline/one.yaml"
+    assert mt.dir_tokens('x = f"{d}/a/b" + "c/d/" + "e"\n') == {"c/d"}
 
 
 def test_a_changed_pc_shutdown_test_is_selected():
@@ -310,11 +338,13 @@ def mergetip(r, fake, tmp, tip, **env):
 
 def test_a_failing_selected_test_aborts_the_merge(repo):
     """review m7-mergetests1 #1 and #4: a fake pytest records its arguments and fails one id; the merge is aborted (HEAD, index and
-    tree as before), the id in the log and on the wake line."""
+    tree as before), the id in the log and on the wake line. m7-mergebase1: the gate compares with BASE, so the fake fails only in
+    the tree with the lane's change (VALUE 2) and passes in the BASE worktree: a failure the tip adds."""
     r, fake, tmp = repo
     args = tmp / "pytest.args"
     fp = tmp / "fakepytest"
-    fp.write_text(f'#!/bin/sh\nprintf "%s\\n" "$@" > {args}\n'
+    fp.write_text('#!/bin/sh\ngrep -q "VALUE 2" include/value.h || { echo "1 passed in 0.01s"; exit 0; }\n'
+                  f'printf "%s\\n" "$@" > {args}\n'
                   'echo "FAILED tests/test_value.py::test_value - assert 0"\necho "1 failed in 0.01s"\nexit 1\n')
     fp.chmod(0o755)
     head = git(r, "rev-parse", "HEAD")
@@ -327,7 +357,21 @@ def test_a_failing_selected_test_aborts_the_merge(repo):
     assert git(r, "status", "--porcelain") == "" and (r / "include/value.h").read_text() == "#define VALUE 1\n"
     log = (r / ".team/orch/mergetip.log").read_text()
     assert "mergetests: selected tests/test_value.py (names include/value.h)" in log
-    assert "mergetests: FAILED tests/test_value.py::test_value" in log and last in log
+    assert "mergetests: FAILED vs BASE " in log and ": 1 new: tests/test_value.py::test_value; 0 shared" in log and last in log
+
+
+def test_a_failure_base_shares_merges(repo):
+    """m7-mergebase1 (user ruling 2026-12-14): a selected test that fails at BASE as well (same job, same host) is no failure of
+    the tip: the merge commits and the log names it as shared."""
+    r, fake, tmp = repo
+    fp = tmp / "fakepytest"
+    fp.write_text('#!/bin/sh\necho "FAILED tests/test_value.py::test_value - assert 0"\necho "1 failed in 0.01s"\nexit 1\n')
+    fp.chmod(0o755)
+    res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"), MERGETESTS_PYTEST=str(fp))
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert git(r, "log", "-1", "--format=%s").startswith("Merge lane at ")
+    log = (r / ".team/orch/mergetip.log").read_text()
+    assert "passed vs BASE " in log and ": 0 new; 1 shared: tests/test_value.py::test_value" in log
 
 
 def test_a_passing_selected_test_commits(repo):
@@ -498,17 +542,33 @@ def test_progress_parsing():
     assert mt.progress("E       assert 0\n..s.\n") == ([], None)
 
 
+# m7-sigintflake1 (r1 review P2 #1): the SIGINT fixtures wait on an event, never a sleep. CPython runs a Python signal handler only
+# between bytecodes, so a SIGINT landing after the last check but before a blocking sleep went unseen until that sleep ended (167 of
+# 400 runs beside CPU hogs overran the 30 s ceiling, MJS 261218-011509-af6f4e). Here the C-level handler also writes a byte to a
+# non-blocking wakeup pipe (signal.set_wakeup_fd), installed before the child reports `up`, and the child blocks in select() on that
+# pipe: a SIGINT that arrives before select() leaves its byte in the pipe, so select() returns at once; the 30 s ceiling is the
+# select() timeout (the script then ends 0, and the test fails). The parent reads `up` with the same ceiling (select, then readline).
+ARM = "import os, select\n_r, _w = os.pipe()\nos.set_blocking(_w, False)\nsignal.set_wakeup_fd(_w)\n"
+WAIT = "select.select([_r], [], [], 30)\n"
+
+
+def wait_up(p):
+    """The child's `up` line (its SIGINT handler and wakeup pipe are in place), read with the 30 s ceiling."""
+    assert select.select([p.stdout], [], [], 30)[0], "the child did not report `up` within 30 s"
+    return p.stdout.readline().strip()
+
+
 def test_mml_temp_forwards_sigint_with_the_grace(tmp_path):
     """mml_temp run --grace: a forwarded SIGINT reaches the command, which gets the grace to finish its teardown."""
     script = tmp_path / "child.py"
     marks = tmp_path / "marks"
     script.write_text("import signal, sys, time\n"
                       f"def stop(*_):\n    time.sleep(5)\n    open({str(marks)!r}, 'w').write('done')\n    sys.exit(3)\n"
-                      "signal.signal(signal.SIGINT, stop)\nprint('up', flush=True)\ntime.sleep(60)\n")
+                      + ARM + "signal.signal(signal.SIGINT, stop)\nprint('up', flush=True)\n" + WAIT)
     env = dict(os.environ, MML_TMPDIR=str(tmp_path / "root"))
     p = subprocess.Popen([sys.executable, str(ROOT / "tools/mml_temp.py"), "run", "--grace", "10", "pc", sys.executable, str(script)],
                          stdout=subprocess.PIPE, text=True, env=env, start_new_session=True)
-    assert p.stdout.readline().strip() == "up"
+    assert wait_up(p) == "up"
     os.killpg(p.pid, __import__("signal").SIGINT)
     assert p.wait(timeout=30) == 130 and marks.read_text() == "done"      # a 5 s teardown: past the old fixed 4 s, inside the grace
 
@@ -604,13 +664,153 @@ def test_mml_temp_same_group_does_not_forward_a_second_sigint(tmp_path):
     script.write_text("import signal, sys, time\nn = []\n"
                       f"def stop(*_):\n    n.append(1)\n    time.sleep(1)\n    open({str(marks)!r}, 'w').write(str(len(n)))\n"
                       "    sys.exit(3)\n"
-                      "signal.signal(signal.SIGINT, stop)\nprint('up', flush=True)\ntime.sleep(60)\n")
+                      + ARM + "signal.signal(signal.SIGINT, stop)\nprint('up', flush=True)\n" + WAIT)
     env = dict(os.environ, MML_TMPDIR=str(tmp_path / "root"))
     p = subprocess.Popen([sys.executable, str(ROOT / "tools/mml_temp.py"), "run", "--same-group", "pc", sys.executable, str(script)],
                          stdout=subprocess.PIPE, text=True, env=env, start_new_session=True)
-    assert p.stdout.readline().strip() == "up"
+    assert wait_up(p) == "up"
     os.killpg(p.pid, __import__("signal").SIGINT)
     assert p.wait(timeout=30) == 130 and marks.read_text() == "1"
+
+
+# --- m7-sigintflake1fix1 (r1 review P2 #2): a traceback is chosen by the whole node id, file included -------------------------------
+A_BAD, B_BAD = "tests/test_a.py::test_bad", "tests/test_b.py::test_bad"
+TWO_FILES = """=================================== FAILURES ===================================
+___________________________ test_bad ___________________________
+    def test_bad():
+>       assert 1 == 2
+E       assert 1 == 2
+
+tests/test_a.py:2: AssertionError
+___________________________ test_bad ___________________________
+    def test_bad():
+>       assert 3 == 4
+E       assert 3 == 4
+
+tests/test_b.py:2: AssertionError
+=========================== short test summary info ============================
+"""
+
+
+def tb_blocks(out):
+    """{node: its printed traceback lines} from print_tracebacks' output (a note line counts as the block's only line)."""
+    blocks, cur = {}, None
+    for line in out.splitlines():
+        if not line.startswith(mt.TB_PREFIX):
+            continue
+        body = line[len(mt.TB_PREFIX):]
+        m = re.match(r"traceback of (tests/\S+?)(?: \(|:$|: )", body)
+        if m:
+            cur = m.group(1)
+            blocks[cur] = [body]
+        elif cur:
+            blocks[cur].append(body)
+    return {k: "\n".join(v) for k, v in blocks.items()}
+
+
+def test_same_named_failures_in_two_files_get_their_own_text_sections():
+    got = mt.failure_sections(TWO_FILES, [A_BAD, B_BAD])
+    assert "assert 1 == 2" in got[A_BAD] and "assert 3 == 4" not in got[A_BAD]
+    assert "assert 3 == 4" in got[B_BAD] and "assert 1 == 2" not in got[B_BAD]
+
+
+def test_only_the_file_changes_and_the_section_is_no_longer_selected():
+    """Contract (a): the file is part of the key. tests/test_c.py::test_bad has the same title but neither section is its file's."""
+    amb = {}
+    assert mt.failure_sections(TWO_FILES, ["tests/test_c.py::test_bad"], amb) == {}
+    assert "2 section(s) titled `test_bad`, 0 tied to tests/test_c.py" in amb["tests/test_c.py::test_bad"]
+
+
+def test_shared_and_new_pair_prints_the_new_nodes_own_traceback(capsys):
+    """The review's BASE case: a::test_bad is shared with BASE (first in the output), b::test_bad is new; the verdict's traceback is
+    b's assertion, not a's."""
+    mt.print_tracebacks(TWO_FILES, [B_BAD])
+    got = tb_blocks(capsys.readouterr().out)
+    assert set(got) == {B_BAD} and "assert 3 == 4" in got[B_BAD] and "assert 1 == 2" not in got[B_BAD]
+
+
+def test_an_ambiguous_or_mismatched_section_is_said_never_attributed(capsys):
+    """Two sections of one title with no location lines: neither is tied, AMBIGUOUS. A lone section naming another file only: not
+    this node's, AMBIGUOUS. A lone section naming no file: no file identity, AMBIGUOUS too (m7-sigintflake1fix2)."""
+    bare = TWO_FILES.replace("tests/test_a.py:2: AssertionError\n", "").replace("tests/test_b.py:2: AssertionError\n", "")
+    mt.print_tracebacks(bare, [A_BAD])
+    out = capsys.readouterr().out
+    assert f"traceback of {A_BAD}: AMBIGUOUS in the TIP output (2 section(s) titled `test_bad`, 0 tied" in out
+    assert "assert" not in out
+    lone_b = TWO_FILES[:TWO_FILES.index("___________________________ test_bad", 100)].replace("tests/test_a.py", "tests/test_b.py")
+    mt.print_tracebacks(lone_b + "=== x ===\n", [A_BAD])
+    out = capsys.readouterr().out
+    assert "AMBIGUOUS" in out and "files named: tests/test_b.py" in out and "assert 1 == 2" not in out
+    lone_bare = TWO_FILES[:TWO_FILES.index("___________________________ test_bad", 100)].replace("tests/test_a.py:2: AssertionError\n", "")
+    mt.print_tracebacks(lone_bare + "=== x ===\n", [A_BAD])
+    out = capsys.readouterr().out
+    assert f"traceback of {A_BAD}: AMBIGUOUS in the TIP output (1 section(s) titled `test_bad`, 0 tied to tests/test_a.py" in out
+    assert "no file identity" in out and "assert 1 == 2" not in out
+
+
+# m7-sigintflake1fix2 (fix1 review P2): one location-free `test_bad` section, really a's (assert 1 == 2), with every location line
+# dropped. The file alone decides nothing: neither node may take it.
+LONE_BARE = (TWO_FILES[:TWO_FILES.index("___________________________ test_bad", 100)]
+             .replace("tests/test_a.py:2: AssertionError\n", "") + "=== x ===\n")
+
+
+def test_a_location_free_section_is_ambiguous_whichever_file_is_asked(capsys):
+    """Contract (a)/(b): one section, only the requested file varies (a, then b); each is AMBIGUOUS, none gets a's text."""
+    assert not mt.LOCATION.findall(LONE_BARE) and "assert 1 == 2" in LONE_BARE
+    for node in (A_BAD, B_BAD):
+        amb = {}
+        assert mt.failure_sections(LONE_BARE, [node], amb) == {}
+        assert "no file identity" in amb[node]
+        mt.print_tracebacks(LONE_BARE, [node])
+        out = capsys.readouterr().out
+        assert f"traceback of {node}: AMBIGUOUS in the TIP output" in out and "assert 1 == 2" not in out
+
+
+def test_a_location_free_section_goes_to_neither_of_two_requested_nodes(capsys):
+    """The review's two-node case: both a::test_bad and b::test_bad failed, one location-free section survives; both are said
+    AMBIGUOUS, neither printed, the section never shared."""
+    amb = {}
+    assert mt.failure_sections(LONE_BARE, [A_BAD, B_BAD], amb) == {} and set(amb) == {A_BAD, B_BAD}
+    mt.print_tracebacks(LONE_BARE, [A_BAD, B_BAD])
+    out = capsys.readouterr().out
+    got = tb_blocks(out)
+    assert set(got) == {A_BAD, B_BAD}
+    assert all("AMBIGUOUS" in got[n] and "no file identity" in got[n] for n in (A_BAD, B_BAD))
+    assert "assert 1 == 2" not in out
+
+
+def test_the_hooks_records_win_and_are_keyed_by_node_id(capsys):
+    """Structured records: each node id its own text, whatever the output's sections say; phases joined in order; a torn, foreign
+    or malformed line is skipped; a node with no record falls back to the text (and is said when missing)."""
+    ev = "".join(json.dumps(e) + "\n" for e in (
+        ["start", A_BAD], ["failed", A_BAD], ["traceback", [A_BAD, "call", "E   assert 1 == 2\n"]],
+        ["traceback", [B_BAD, "call", "E   assert 3 == 4"]], ["traceback", [B_BAD, "teardown", "E   RuntimeError: td"]],
+        ["traceback", "not a list"], ["traceback", [A_BAD, "call"]], ["peak", [1, 2]])) + '["traceback", ["tests/te'
+    tbs = mt.hook_tracebacks(ev)
+    r = mt.TB_RULE
+    assert tbs == {A_BAD: f"{r} {A_BAD} (call) {r}\nE   assert 1 == 2",
+                   B_BAD: f"{r} {B_BAD} (call) {r}\nE   assert 3 == 4\n{r} {B_BAD} (teardown) {r}\nE   RuntimeError: td"}
+    swapped = TWO_FILES.replace("assert 1 == 2", "SWAP").replace("assert 3 == 4", "assert 1 == 2").replace("SWAP", "assert 3 == 4")
+    mt.print_tracebacks(swapped, [A_BAD, B_BAD, "tests/test_gone.py::test_bad"], tbs)
+    got = tb_blocks(capsys.readouterr().out)
+    assert got[A_BAD].endswith("E   assert 1 == 2") and "3 == 4" not in got[A_BAD]
+    assert "RuntimeError: td" in got[B_BAD] and "1 == 2" not in got[B_BAD]
+    assert "AMBIGUOUS" in got["tests/test_gone.py::test_bad"]          # no record, and the text's two test_bad sections are not its file's
+
+
+def test_real_pytest_two_files_same_name_each_traceback_its_own(monkeypatch, tmp_path, capsys):
+    """End to end with the default command and the hook: two files each fail a test_bad with a different assertion; each verdict
+    traceback holds its own file's assertion only."""
+    real_pytest_dir(monkeypatch, tmp_path, "def test_bad():\n    assert 1 == 2\n")
+    (tmp_path / "tests/test_b.py").write_text("def test_bad():\n    assert 3 == 4\n")
+    (tmp_path / ".team/orch/pytest-times.tsv").write_text("0.1\ttests/test_a.py\n0.1\ttests/test_b.py\n")
+    monkeypatch.setattr(mt, "changed_paths", lambda base: ["tests/test_a.py", "tests/test_b.py"])
+    monkeypatch.setattr(mt, "git", lambda *a: "tests/test_a.py\0tests/test_b.py")            # `git ls-files -z`
+    assert mt.main(["--base", "B", "--cap", "60", "--failed", str(tmp_path / "f")]) == 1
+    out = capsys.readouterr().out
+    got = tb_blocks(out)
+    assert "assert 1 == 2" in got[A_BAD] and "3 == 4" not in got[A_BAD], out[-3000:]
+    assert "assert 3 == 4" in got[B_BAD] and "1 == 2" not in got[B_BAD], out[-3000:]
 
 
 # --- m7-orchtool1fix2 (review P2 #2): the text fallback reads a node id up to its outcome word ---------------------------------------
@@ -1280,3 +1480,74 @@ def test_the_shared_path_scan_lists_cases_and_shared_names_and_skips_grouped_and
     r = subprocess.run([sys.executable, str(ROOT / "tools/orch/xdist_pathscan.py"), str(f)], capture_output=True, text=True)
     assert r.returncode == 0 and r.stdout.splitlines()[-1] == \
         "xdist_pathscan: 2 candidate(s) in 1 file(s), 0 path(s) across files (1 test files scanned)", r.stdout
+
+
+# --- m7-mergecap1: pytest's temporary files off a network temp root -----------------------------------------------------------------
+def net_root(monkeypatch, tmp_path, local_type="ext2/ext3", min_kb="1"):
+    """MML_TMPDIR on a (pretended) NFS root and one candidate folder of LOCAL_TYPE (stat -f types faked by MERGETESTS_FSTYPES)."""
+    root, local = tmp_path / "root", tmp_path / "local"
+    root.mkdir()
+    local.mkdir()
+    monkeypatch.setenv("MML_TMPDIR", str(root))
+    monkeypatch.setenv("MERGETESTS_FSTYPES", f"{root}=nfs {local}={local_type}")
+    monkeypatch.setenv("MERGETESTS_LOCAL_MIN_KB", min_kb)
+    monkeypatch.delenv("MERGETESTS_LOCAL_TMP", raising=False)
+    return root, local
+
+
+def test_a_local_temp_root_is_left_alone(monkeypatch, tmp_path):
+    root, local = net_root(monkeypatch, tmp_path)
+    monkeypatch.setenv("MERGETESTS_FSTYPES", f"{root}=ext2/ext3 {local}=ext2/ext3")
+    assert mt.local_tmp([str(local)]) == (None, "")
+    assert list(local.iterdir()) == []
+
+
+def test_a_network_temp_root_moves_pytest_temp_to_the_local_candidate(monkeypatch, tmp_path):
+    """MJS 261215-070125-9bb488: ~150 ms per git call on the farm's NFS /tmp, ~3 ms on its local /var/tmp."""
+    root, local = net_root(monkeypatch, tmp_path)
+    d, note = mt.local_tmp([str(tmp_path / "missing"), str(local)])
+    assert d is not None and Path(d).parent == local and Path(d).is_dir()
+    assert note.startswith(f"mergetests: temp root {root} is nfs; pytest temp (MML_TMPDIR, so TMPDIR and --basetemp) in local {d} ")
+
+
+@pytest.mark.parametrize("kind, min_kb, why", [("tmpfs", "1", ": tmpfs)"), ("nfs4", "1", ": nfs4)"), ("fuse.sshfs", "1", ": fuse.sshfs)"),
+                                               ("ext2/ext3", str(2**60), " GiB free, under 1099511627776 GiB)")])
+def test_no_fitting_candidate_keeps_the_temp_root_and_says_why(monkeypatch, tmp_path, kind, min_kb, why):
+    root, local = net_root(monkeypatch, tmp_path, kind, min_kb)
+    d, note = mt.local_tmp([str(local)])
+    assert d is None and list(local.iterdir()) == []
+    assert note.startswith(f"mergetests: temp root {root} is nfs and no local folder fits ({local}: ") and note.endswith("(slow)")
+    assert why in note
+
+
+def test_the_temp_root_probe_walks_up_to_an_existing_folder(monkeypatch, tmp_path):
+    root, local = net_root(monkeypatch, tmp_path)
+    monkeypatch.setenv("MML_TMPDIR", str(root / "not/yet"))
+    d, note = mt.local_tmp([str(local)])
+    assert d is not None and f"temp root {root} is nfs" in note
+
+
+def test_local_tmp_switches(monkeypatch, tmp_path):
+    root, local = net_root(monkeypatch, tmp_path)
+    monkeypatch.setenv("MERGETESTS_LOCAL_TMP", "0")
+    assert mt.local_tmp([str(local)]) == (None, "") and list(local.iterdir()) == []
+    monkeypatch.setenv("MERGETESTS_FSTYPES", f"{root}=ext2/ext3 {local}=ext2/ext3")
+    monkeypatch.setenv("MERGETESTS_LOCAL_TMP", str(local))       # an explicit folder is used even on a local root
+    d, _ = mt.local_tmp()
+    assert d is not None and Path(d).parent == local
+
+
+def test_main_hands_the_local_folder_to_pytest_and_removes_it(monkeypatch, tmp_path, capsys):
+    root, local = net_root(monkeypatch, tmp_path)
+    one_file(monkeypatch, tmp_path)
+    monkeypatch.setattr(mt, "LOCAL_CANDIDATES", (str(local),))
+    seen = tmp_path / "seen"
+    fp = tmp_path / "fakepytest"
+    fp.write_text(f"import os, pathlib\nd = os.environ['MML_TMPDIR']\npathlib.Path(d, 'x').write_text('x')\n"
+                  f"pathlib.Path({str(seen)!r}).write_text(d)\n")
+    monkeypatch.setenv("MERGETESTS_PYTEST", f"{sys.executable} {fp}")
+    assert mt.main(["--base", "B", "--cap", "30"]) == 0
+    out = capsys.readouterr().out
+    used = Path(seen.read_text())
+    assert used.parent == local and f"in local {used} " in out and "mergetests: 1 test files passed" in out
+    assert not used.exists() and list(local.iterdir()) == []       # removed when the run ends

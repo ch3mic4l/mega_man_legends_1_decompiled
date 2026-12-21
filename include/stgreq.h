@@ -5,8 +5,8 @@
 #include "ps1ptr.h"
 
 /* The stage request record at Stage_request (0x800C3558, 0x1A bytes): where the next stage starts and how it is entered.
- * Written by the stage trigger code (game_800485E4.c) and the start path (game_80064060.c), read by the game state handlers
- * that place the player and run the fades (game_800155A4.c). PS1-layout. */
+ * Written by the stage trigger code (collide_moji_hud.c) and the start path (memcard_save.c), read by the game state handlers
+ * that place the player and run the fades (game_states.c). PS1-layout. */
 typedef struct {
     s16 pos[4]; /* 0x00 Stage_request: the trigger position */
     s16 dst[4]; /* 0x08 D_800C3560: the spawn position x, y, z (dst[3] unused here) */

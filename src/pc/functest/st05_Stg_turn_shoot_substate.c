@@ -1,19 +1,19 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of `Stg_turn_shoot_substate` of the st05 overlay (src/ovl/st05/text_80111F80.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__Stg_turn_shoot_substate): the turn-and-shoot sub-state
+/* Equivalence test of `Stg_turn_shoot_substate` of the st05 overlay (src/ovl/st05/companion_attackers.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__Stg_turn_shoot_substate): the turn-and-shoot sub-state
  * (entry 3 of the sub-state table St05_chase_substate_handlers) of a stage object, on the record O (the sub-record S = O + 0x328). The expectation comes from the original asm, read instruction by instruction
  * (Stg_turn_shoot_substate.s of the matching build's split and the jump table jtbl_8010045C):
  *
  *   - First, always: the word S+0x54 = 0x800B51B0 (the player's record). Then the step byte O+0xA (lbu) selects: 0..4 below, else nothing.
  *   - 0: O+0xA = 1; the halfword S+8 = 0; the halfword S+0 (lhu) | 4 stored (both BEFORE the call); Chase_reset(S + 0x24); the halfword S+6 = 0x5A (after it); then, for each of the words
  *     St05_paired_companions, St05_paired_companion_1, St05_paired_companion_2 (each read just before its use), bit 0 of the byte at +0xF of the record it points at is set. Falls into 1.
- *   - 1: r = func_80031BEC(O + 0x14, [S+0x54] + 0x14, the halfword O+0x56, 0x800): r >= 0 (signed): the halfword S+0x3A = 5 and the word S+0x3C = S + 0x42, else 3 and S + 0x40; O+0xA = 2. Falls into 2.
- *   - 2: y = func_80031BEC(O + 8 * [S+0x3A] + 0x180, [S+0x54] + 0x3E8, O+0x56, 0x20); O+0x56 = (O+0x56 + y) & 0xFFF (lhu, read after the call); p = Bearing_step_pitch(O + 8 * [S+0x3A] + 0x180
+ *   - 1: r = Bearing_step_yaw(O + 0x14, [S+0x54] + 0x14, the halfword O+0x56, 0x800): r >= 0 (signed): the halfword S+0x3A = 5 and the word S+0x3C = S + 0x42, else 3 and S + 0x40; O+0xA = 2. Falls into 2.
+ *   - 2: y = Bearing_step_yaw(O + 8 * [S+0x3A] + 0x180, [S+0x54] + 0x3E8, O+0x56, 0x20); O+0x56 = (O+0x56 + y) & 0xFFF (lhu, read after the call); p = Bearing_step_pitch(O + 8 * [S+0x3A] + 0x180
  *     (the halfword read again), [S+0x54] + 0x3E8, the halfword at [S+0x3C], 0x10) (all read after the first call); the halfword at [S+0x3C] (the pointer read again) = (that + p) & 0xFFF. Then when the halfword
  *     S+0x38 is 0, |(s16)y| < 0x20 and |(s16)p| < 0x10: O+0xA = 3 and the halfword S+4 = St05_turn_shoot_delays[the byte O+3].
- *   - 3: the pitch turn and angle update as in 2 (no yaw); then, when the word St05_shooting_turn_kind equals the byte O+3, S+0x38 is 0 and the word O+0x80 is not above 0xC7FFFF (unsigned): q = func_80031518(); the word
+ *   - 3: the pitch turn and angle update as in 2 (no yaw); then, when the word St05_shooting_turn_kind equals the byte O+3, S+0x38 is 0 and the word O+0x80 is not above 0xC7FFFF (unsigned): q = Pool_take_class60_actor(); the word
  *     S+0x50 = q; q != 0: the byte q+0 = 1, q+2 = 0x2E, q+3 = 0x40 (S+0x3A == 3) or 0x41, the halfword q+0x64 = O+0x56, q+0x66 = ([S+0x3C] halfword + 0x400) & 0xFFF, the 8 bytes at q+0x14 = the 8 bytes at
  *     O + 8 * [S+0x3A] + 0x180 (both loaded before either is stored), the words q+0x1C / 0x20 / 0x24 = the halfwords q+0x14 / 0x16 / 0x18 << 16 (each read back from memory, q read again from S+0x50 each time),
- *     the halfword S+0x38 = 5 (before the call), func_8001A050(0xE3, O + 0x14). Then the halfword S+4 (lh): nonzero: minus 1, done; zero: St05_shooting_turn_kind == the byte O+3: O+0xA + 1 and S+4 = 0x1E; else the halfword S+0 | 1 and
+ *     the halfword S+0x38 = 5 (before the call), Sound_queue_command_at(0xE3, O + 0x14). Then the halfword S+4 (lh): nonzero: minus 1, done; zero: St05_shooting_turn_kind == the byte O+3: O+0xA + 1 and S+4 = 0x1E; else the halfword S+0 | 1 and
  *     the byte O+0xF & 0xFE.
  *   - 4: S+4 = S+4 - 1 (halfword); when the new halfword is negative: the halfword S+0 | 1; St05_shooting_turn_kind = (St05_shooting_turn_kind + 1) % 3 (the signed remainder, from the compiler's multiply by 0x55555556); the byte O+0xF & 0xFE.
  *
@@ -345,7 +345,7 @@ static u32 la(void) {
     return v;
 }
 
-static u32 shot_of_case; /* what func_80031518 returns in this case (PS1 address, 0 = none) */
+static u32 shot_of_case; /* what Pool_take_class60_actor returns in this case (PS1 address, 0 = none) */
 static u32 shot_addr(void) {
     return shot_of_case;
 }
@@ -603,14 +603,14 @@ static int run_case(const Case *c, int controls) {
     ngot = 0;
     sp_fill(c->tag);
     ft_gen_hook = gen_hook;
-    ft_hook_func_80031BEC = h_turn;
-    ft_hook_func_80031518 = h_alloc;
-    ft_hook_func_8001A050 = h_snd;
+    ft_hook_Bearing_step_yaw = h_turn;
+    ft_hook_Pool_take_class60_actor = h_alloc;
+    ft_hook_Sound_queue_command_at = h_snd;
     st05__Stg_turn_shoot_substate((StgRec *)(ps1ram + O_OBJ));
     ft_gen_hook = NULL;
-    ft_hook_func_80031BEC = NULL;
-    ft_hook_func_80031518 = NULL;
-    ft_hook_func_8001A050 = NULL;
+    ft_hook_Bearing_step_yaw = NULL;
+    ft_hook_Pool_take_class60_actor = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
     spd = sp_find();
     sp_restore();
 
@@ -734,14 +734,14 @@ void functest_st05_Stg_turn_shoot_substate(void) {
     ngot = 0;
     sp_fill(0x7777u);
     ft_gen_hook = gen_hook;
-    ft_hook_func_80031BEC = h_turn;
-    ft_hook_func_80031518 = h_alloc;
-    ft_hook_func_8001A050 = h_snd;
+    ft_hook_Bearing_step_yaw = h_turn;
+    ft_hook_Pool_take_class60_actor = h_alloc;
+    ft_hook_Sound_queue_command_at = h_snd;
     st05__Stg_turn_shoot_substate((StgRec *)(ps1ram + O_OBJ));
     ft_gen_hook = NULL;
-    ft_hook_func_80031BEC = NULL;
-    ft_hook_func_80031518 = NULL;
-    ft_hook_func_8001A050 = NULL;
+    ft_hook_Bearing_step_yaw = NULL;
+    ft_hook_Pool_take_class60_actor = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
     FT_CHECK(memcmp(ps1ram, shadow, PS1_RAM_SIZE) == 0);
     FT_CHECK(sp_find() == 0);
     g_scratch[0x1FFF] ^= 0x10; /* the controls of the whole-scratchpad comparison itself */

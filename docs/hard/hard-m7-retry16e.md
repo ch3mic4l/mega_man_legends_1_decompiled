@@ -20,15 +20,15 @@ Result: 4 MATCHING (st05 `func_8011F660`; main `func_8001F070`, `func_8001F158`,
 
 | Function | Before | After | Form tried | Why it misses |
 |---|---|---|---|---|
-| st05 `func_801090AC` (`text_801060D4.c`) | MATCH, held FUNCTIONAL as D7 (one-use pointer local across a call) | 15 / 369 | inline `record->sub.flags`, no pointer local | the asm forms `addiu s1,s0,0x348` before the call and uses it after; without the local GCC recomputes the address after the call. Reverted, FUNCTIONAL unchanged. |
+| st05 `func_801090AC` (`roamers_and_spawns.c`) | MATCH, held FUNCTIONAL as D7 (one-use pointer local across a call) | 15 / 369 | inline `record->sub.flags`, no pointer local | the asm forms `addiu s1,s0,0x348` before the call and uses it after; without the local GCC recomputes the address after the call. Reverted, FUNCTIONAL unchanged. |
 
 ## Screened, no new covered form
 
 | Function | Baseline | Blocker |
 |---|---|---|
-| st05 `func_8011DE74` (`text_8011A194.c`) | 13 / 65 | D14: cast word store at +0x15C, refused 11-04 (f15C union refused too). |
+| st05 `func_8011DE74` (`stage_objects.c`) | 13 / 65 | D14: cast word store at +0x15C, refused 11-04 (f15C union refused too). |
 | st05 `func_8011F720` | 19 / 95 | D14 as above; retry15b already logged the halfword form at 20 / 295. |
-| st05 `func_8010FE4C` (`text_8010C8A0.c`) | 2 / 10 | D14 as above. |
+| st05 `func_8010FE4C` (`near_actors.c`) | 2 / 10 | D14 as above. |
 | st05 `func_801244DC` | 3 / 15 | D12 duplicated arms; family st1a `func_801206A0` (`hard-m7-solsw137.md`). |
 | st05 `func_8010CE38` | MATCH | D7: single-field saved tail pointer across a call; no ruling covers it. |
 | st05 `func_8010B438` | MATCH | 388 B family; the halfword split into two byte-field tests is refused (11-03). |
@@ -37,5 +37,5 @@ Result: 4 MATCHING (st05 `func_8011F660`; main `func_8001F070`, `func_8001F158`,
 ## D15 copies in busy files
 
 The carry-temp-dropped form that matched `func_8001F070`, `func_8001F158` and `func_8002CA10` (11-01 independent
-stores) may apply to the D15 functions in `src/main/game_8002D004.c` and `src/main/game_800485E4.c`; both files are
+stores) may apply to the D15 functions in `src/main/model_tables.c` and `src/main/collide_moji_hud.c`; both files are
 changed by another lane's branch, so they were not touched.

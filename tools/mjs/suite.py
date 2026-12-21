@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Run a committed, clean HEAD's suite through the keyed MJS tip adapter."""
+"""Run a committed, clean HEAD's suite through the keyed MJS tip adapter.
+
+`make pc-test-mjs` / `pc-test-quick-mjs` / `pc-san-test-mjs` call `tip_test.launch(HEAD, ['check', 'pc-check', TARGET])`:
+with a code-only snapshot for HEAD that is the split route (m7-gatecode1fix1: a home half for the disc-reading checks, a
+code-only half for pc-check, the PC build and its runtime programs, the function batches run here on the submitting host,
+one plan verdict; tools/mjs/tip_test.py), else the one home job as before."""
 import argparse
 import json
 import re
@@ -8,7 +13,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from tip_test import launch
+import tip_policy
+from tip_test import launch as tip_launch
 import portable
 import submit as mjs_submit
 
@@ -18,6 +24,11 @@ ROOT = Path(__file__).resolve().parents[2]
 
 JOB = r'\d{6}-\d{6}-[0-9a-f]{6}'
 GROUP = 'g' + JOB
+
+
+def launch(rev, targets):
+    """A coder's suite reuses the adapter without taking integration priority."""
+    return tip_launch(rev, targets, priority=tip_policy.caller_priority())
 
 
 def shared_run(path):
@@ -62,11 +73,11 @@ def reachable():
         return False
 
 
-def submit_map(rev, command, items, *, cpus=8, memory='12G', timeout=14400, key=None, name='functest'):
+def submit_map(rev, command, items, *, cpus=8, memory='12G', timeout=14400, key=None, name='functest', priority=None):
     key = key or 'mml-' + name + '-' + rev + '-' + uuid.uuid4().hex
-    args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), '--map', rev, '--home-only',
+    args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), '--map', rev, '--game-data',
             '-d', '-c', str(cpus), '-m', memory, '-t', str(timeout),
-            '-n', 'mml-' + name, '--key', key, '--', *command, ':::', *items]
+            '-n', 'mml-' + name, *tip_policy.priority_args(priority), '--key', key, '--', *command, ':::', *items]
     # MJS de-duplicates by key: a timed-out submit is reissued once with identical arguments (submit.py).
     p = mjs_submit.submit(args, key)
     # Map job lines contain large batch payloads; keep identities, not payloads, in the client log.
@@ -91,18 +102,13 @@ def group_result(group):
 def wait_group(group, timeout):
     if not re.fullmatch(GROUP, group):
         raise ValueError('invalid MJS group ID')
+    budget = timeout if isinstance(timeout, tip_policy.Budget) else tip_policy.Budget(timeout)
     try:
-        subprocess.run(['mjs', 'wait', group, '--timeout', str(timeout), '--result'], timeout=timeout + 30, stdout=subprocess.DEVNULL, check=False)
-    except (subprocess.TimeoutExpired, KeyboardInterrupt):
+        return budget.wait(group, group_result, group=True)
+    except (tip_policy.BudgetExceeded, subprocess.TimeoutExpired, KeyboardInterrupt):
         # A failed waiter does not stop its containers. Retain the ID if cancellation fails.
         subprocess.run(['mjs', 'cancel', '--wait', '--timeout', '60', group], timeout=90, check=True)
         raise
-    result = group_result(group)
-    if not result.get('finished'):
-        # Cancel only this submitted group. A deadline is never a PASS.
-        subprocess.run(['mjs', 'cancel', '--wait', '--timeout', '60', group], timeout=90, check=True)
-        raise ValueError('MJS group deadline expired: ' + group)
-    return result
 
 
 def retryable(job):

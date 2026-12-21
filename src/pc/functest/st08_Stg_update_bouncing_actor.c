@@ -1,13 +1,13 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag masks and halfword values derived by hand from the asm. */
-/* Equivalence test of `Stg_update_bouncing_actor` of the st08 overlay (src/ovl/st08/text_80102498.c, FUNCTIONAL; the C symbol of the PC build is st08__Stg_update_bouncing_actor): the move step of a stage record.
+/* Equivalence test of `Stg_update_bouncing_actor` of the st08 overlay (src/ovl/st08/near_actors.c, FUNCTIONAL; the C symbol of the PC build is st08__Stg_update_bouncing_actor): the move step of a stage record.
  * It copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), adds the speeds +0x44/+0x46/+0x48 to the halfword position +0x14/+0x16/+0x18, rebuilds the 16.16 position +0x1C/+0x20/+0x24,
  * and then either (the height +0x18 is at least 0x400 as a signed halfword, or the flag 0x04000000 of the word +0x350 is set) plays the sound 0x161 (0x162 when the flag is set) at the position
  * and bounces (+0x44 = +-0x50 by the sign of +0x44, +0x46 = -0x3C, +0x48 = 0, byte +9 += 1), or calls the overlay's St08_add_actor_near_entry_raised on the record and its block +0x348. The join adds 0x400
  * to +0x58 (stored before the call of Actor_anim_step_pose), calls Actor_anim_unpack_pose, stores the halfword +0x58 (read again after that call) to the scratchpad halfword 0x12C, and calls Actor_pose_build_yaw and
- * func_8002C8CC(record, 0x28, 0x200, 0).
+ * Shadow_queue_actor(record, 0x28, 0x200, 0).
  *
- * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook` for Actor_anim_step_pose, Actor_anim_unpack_pose, Actor_pose_build_yaw, func_8002C8CC and the overlay's St08_add_actor_near_entry_raised, and
- * `ft_hook_func_8001A050` for the sound; test doubles of pc_functest only). A double logs one entry at its call: the callee, its arguments (a pointer as the RAM offset it points to), a
+ * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook` for Actor_anim_step_pose, Actor_anim_unpack_pose, Actor_pose_build_yaw, Shadow_queue_actor and the overlay's St08_add_actor_near_entry_raised, and
+ * `ft_hook_Sound_queue_command_at` for the sound; test doubles of pc_functest only). A double logs one entry at its call: the callee, its arguments (a pointer as the RAM offset it points to), a
  * snapshot of the record (0x358 bytes) and of the scratchpad halfword 0x12C; Actor_anim_unpack_pose and the sound then apply the case's scripted effect (a changed +0x58 / +0x44), which the asm
  * reads again after the call. The expectation is `model()`, the asm in its order on a copy of the start image (one record region and the scratchpad). Independent of the model:
  * literal rows (the expected call list and results as numbers). Flawed models (a swapped sound id, a wrong mask, the height compare moved by one, the sign test of +0x44 wrong, a missed
@@ -25,7 +25,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st08__Stg_update_bouncing_actor(StgRec *arg0);
+void st08__Stg_update_bouncing_actor(StgRec *rec);
 
 #define PRE 0x40u
 #define SZ_R 0x358u
@@ -65,7 +65,7 @@ enum {
 };
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "sound ids swapped", "flag mask 0x02000000", "height compare 0x401", "height compare 0x3FF", "+0x44 test > 0", "bounce sign reversed",
                                                "+0x46 = -0x3B", "+0x48 kept", "+9 kept", "fix shifted by 15", "fix2 not copied", "rot2 not copied", "+0x58 added after Actor_anim_step_pose",
-                                               "scratch store before Actor_anim_unpack_pose", "scratch store missing", "Actor_pose_build_yaw before Actor_anim_unpack_pose", "func_8002C8CC b = 0x20", "func_8002C8CC c = 0x100",
+                                               "scratch store before Actor_anim_unpack_pose", "scratch store missing", "Actor_pose_build_yaw before Actor_anim_unpack_pose", "Shadow_queue_actor b = 0x20", "Shadow_queue_actor c = 0x100",
                                                "stray store", "pos2 not copied", "fix before the position add", "sound position = record", "hit needs height and flag", "+9 += 2",
                                                "St08_add_actor_near_entry_raised second argument +0x34C", "scratch store from the stale +0x58", "bounce before the sound"};
 
@@ -150,11 +150,11 @@ static void snd(s16 id, void *pos) {
 
 static void install(void) {
     ft_gen_hook = gen;
-    ft_hook_func_8001A050 = snd;
+    ft_hook_Sound_queue_command_at = snd;
 }
 static void uninstall(void) {
     ft_gen_hook = NULL;
-    ft_hook_func_8001A050 = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
 }
 
 /* the model's callee log: the same entry, from the model's copy of the image */
@@ -492,7 +492,7 @@ static void sweep(int n) {
 void functest_st08_Stg_update_bouncing_actor(void) {
     int q, n_before = ft_gen_hook != NULL;
 
-    FT_CHECK(!n_before && ft_hook_func_8001A050 == NULL);
+    FT_CHECK(!n_before && ft_hook_Sound_queue_command_at == NULL);
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(keep_scr, g_scratch, PS1_SCRATCH_SIZE);
     memset(killed, 0, sizeof(killed));
@@ -500,7 +500,7 @@ void functest_st08_Stg_update_bouncing_actor(void) {
     literal_rows();
     sweep(4000);
     FT_CHECK(bad == 0);
-    FT_CHECK(ft_gen_hook == NULL && ft_hook_func_8001A050 == NULL);
+    FT_CHECK(ft_gen_hook == NULL && ft_hook_Sound_queue_command_at == NULL);
     for (q = 1; q < F_NFLAW; q++) {
         if (killed[q] < 3) {
             printf("  flaw %d (%s) rejected %d times\n", q, FLAW_NAME[q], killed[q]);

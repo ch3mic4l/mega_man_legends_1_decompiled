@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, state values and expected values derived by hand from the asm.
  * Shared equivalence test of the 504 B stage handler family 202, Stg_hopper_hop_back (tools/families.py --extent: st05 0x8010AECC, st06 0x80108A00,
  * st0a 0x80102460, st0c 0x80102370, st10 0x801019F0, st11 0x80100CAC; slot 2 of each unit's five-entry hopper mode table; disassembly equal but for the relocations, whose
- * targets are the jump table of the unit and the main routines func_8002FEA4 and func_8004B414). A file defines HH_TARGET (the PC
+ * targets are the jump table of the unit and the main routines Actor_move_by_heading and Contact_move_actor). A file defines HH_TARGET (the PC
  * symbol), HH_TEST (the test) and HH_LABEL, then includes this header (the d16pairadd.h pattern). m7-stgapply63 r1 gave four copies
  * st10's body (formlint repairs), so each of them has an entry file.
  *
@@ -9,10 +9,10 @@
  *   - lbu state (+0xA); 5 or more (sltiu, so also 0x80..0xFF) returns; else the jump table picks case 0..4;
  *   - case 0: +0xAC = 0x25, +0x44 = -0xB (sh), +0x46 = -0x18 (sh), state reread (lbu) + 1, +0x110 = 7 (sb), the flags S+0 read (lhu),
  *     S+4 = 4, S+8 = 0, the flags & 0xFFF7 stored; falls into case 1;
- *   - case 1: v = lhu S+4 - 1, sh v; (s16)v >= 0: when (s16)v < 2, func_8002FEA4(R, lh +0x44, lh +0x46, 0) then func_8004B414(R)
+ *   - case 1: v = lhu S+4 - 1, sh v; (s16)v >= 0: when (s16)v < 2, Actor_move_by_heading(R, lh +0x44, lh +0x46, 0) then Contact_move_actor(R)
  *     (result unused); returns. Else S+4 = 0xB, +0xAC = 0x26, state reread + 1, falls into case 2;
  *   - case 2: v1 = lhu S+4 - 1 (a 32-bit value: -1 when S+4 is 0), v0 = 8 - v1, a2 = (v0 << 19) >> 12 (sra), sh v1 to S+4,
- *     a1 = lh +0x44 << 4, +0x46 = v0 << 3 (sh), func_8002FEA4(R, a1, a2, 0); hit = func_8004B414(R); hit 0 returns; hit & 0xF00
+ *     a1 = lh +0x44 << 4, +0x46 = v0 << 3 (sh), Actor_move_by_heading(R, a1, a2, 0); hit = Contact_move_actor(R); hit 0 returns; hit & 0xF00
  *     stores 0 to +0x44; hit & 0x1000 clear returns; lh S+4 (reread after the calls) > 0 returns; else S+4 = 0x26, +0xAC = 0x27,
  *     state reread + 1; returns;
  *   - case 3: v = lhu S+4 - 1, sh v; bit 15 clear returns; else S+4 = 0x11, +0xAC = 0x28, state reread + 1, falls into case 4;
@@ -32,8 +32,8 @@
 
 void HH_TARGET(StgRec *rec);
 
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_8002FEA4, func_8002FEA4), "the move hook has the declaration of func_8002FEA4");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_8004B414, func_8004B414), "the probe hook has the declaration of func_8004B414");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Actor_move_by_heading, Actor_move_by_heading), "the move hook has the declaration of Actor_move_by_heading");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Contact_move_actor, Contact_move_actor), "the probe hook has the declaration of Contact_move_actor");
 
 #define HH_REC 0x001F0000u
 #define HH_LEN 0x400u
@@ -53,10 +53,10 @@ typedef struct {
 } HhLog;
 
 typedef struct {
-    u32 hit;                         /* func_8004B414's answer */
-    u16 m_cnt, m_f44, m_f46;         /* scribbled (xor) after func_8002FEA4 */
+    u32 hit;                         /* Contact_move_actor's answer */
+    u16 m_cnt, m_f44, m_f46;         /* scribbled (xor) after Actor_move_by_heading */
     u8 m_state;
-    u16 p_cnt, p_f44;                /* ... after func_8004B414 */
+    u16 p_cnt, p_f44;                /* ... after Contact_move_actor */
     u8 p_state;
 } HhCase;
 
@@ -244,7 +244,7 @@ typedef struct {
     u8 x_state, x_ac, x_110;
     u16 x_cnt, x_44, x_46, x_flags;
     unsigned x_n;     /* calls */
-    s32 x_a, x_b;     /* func_8002FEA4's a1 and a2 when called */
+    s32 x_a, x_b;     /* Actor_move_by_heading's a1 and a2 when called */
 } HhRow;
 #define HH_AC0 0x5Au
 #define HH_1100 0x33u
@@ -350,8 +350,8 @@ void HH_TEST(void) {
     memcpy(ram_save, ps1ram, PS1_RAM_SIZE);
     memcpy(sp_save, g_scratch, PS1_SCRATCH_SIZE);
     sf_snapshot();
-    ft_hook_func_8002FEA4 = hh_move;
-    ft_hook_func_8004B414 = hh_probe;
+    ft_hook_Actor_move_by_heading = hh_move;
+    ft_hook_Contact_move_actor = hh_probe;
     memset(hh_paths, 0, sizeof(hh_paths));
     memset(rejected, 0, sizeof(rejected));
 
@@ -420,8 +420,8 @@ void HH_TEST(void) {
         FT_CHECK(hh_paths[i] != 0);
     }
 
-    ft_hook_func_8002FEA4 = NULL;
-    ft_hook_func_8004B414 = NULL;
+    ft_hook_Actor_move_by_heading = NULL;
+    ft_hook_Contact_move_actor = NULL;
     memcpy(ps1ram, ram_save, PS1_RAM_SIZE);
     memcpy(g_scratch, sp_save, PS1_SCRATCH_SIZE);
 }

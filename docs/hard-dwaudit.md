@@ -10,8 +10,8 @@ not MATCHING C. A `do { } while (0)` inside a `#define` (statement macro) is fin
 |---|---|---|
 | `include/gte.h` | 6 | statement macros: fine |
 | `src/pc/**` (host code, test harnesses, functests) | 63 | statement macros / host code that no PS1 codegen sees: out of scope |
-| `src/main/game_8001F23C.c:691`, `game_800203A8.c:2962`, `game_8002D004.c:709` | 3 | closing lines of statement macros (`DBG_PUT`, `MESH_RTPT3`, `POOL_STEP`): fine |
-| comments only: `game.c:735`, `game_80017618.c:1610`, `:1976` (the FUNCTIONAL functions whose device was taken out), `st05/text_80110214.c:535,569`, `st00/text_80111718.c:1085`, `game_800485E4.c:5863`, `st07/text.c:172` (the opening line of the `st07` device) | 8 | no code of their own |
+| `src/main/stage_sounds.c:691`, `world_draw.c:2962`, `model_tables.c:709` | 3 | closing lines of statement macros (`DBG_PUT`, `MESH_RTPT3`, `POOL_STEP`): fine |
+| comments only: `game.c:735`, `cd_loader.c:1610`, `:1976` (the FUNCTIONAL functions whose device was taken out), `st05/vertical_scene_actors.c:535,569`, `st00/ruin_objects.c:1085`, `collide_moji_hud.c:5863`, `st07/attract_demo.c:172` (the opening line of the `st07` device) | 8 | no code of their own |
 | **code sites in the overlays and main** | **69** | audited below |
 
 Method: `tools/diff.py` cannot be told to drop a block, so each code site was measured with a scratch driver on `tools/formlint.py`'s compile-and-compare
@@ -62,8 +62,8 @@ Lane column: the files a running lane's worktree changes against its merge base 
 | `ovl/st0f/text.c:1507` | `func_80103614` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
 | `ovl/st0e/text_8010148C.c:1519` | `func_80104F10` | MATCHING | the `fix`->`fix2` block copy (6 lines) | yes | 0 → 14 | coder3 | left for coder3 |
 | `ovl/st0e/text_8010148C.c:2015` | `func_801060DC` | MATCHING | nothing: an empty statement between two stores | yes | 0 → 7 | coder3 | left for coder3 |
-| `ovl/st00/text_80111718.c:1103` | `func_801129D4` | MATCHING | the object's init stores (17 lines) | yes | 0 → 5 | coder3 | left for coder3 |
-| `ovl/st00/text_80102C9C.c:843` | `func_80103FAC` | MATCHING | a `loop:` / `goto done` search loop (8 lines) | yes | 0 → 6 (204→208 B) | coder3 | left for coder3 |
+| `ovl/st00/ruin_objects.c:1103` | `func_801129D4` | MATCHING | the object's init stores (17 lines) | yes | 0 → 5 | coder3 | left for coder3 |
+| `ovl/st00/charging_actors.c:843` | `func_80103FAC` | MATCHING | a `loop:` / `goto done` search loop (8 lines) | yes | 0 → 6 (204→208 B) | coder3 | left for coder3 |
 | `ovl/st13/text_80104F90.c:2823` | `func_8010B2AC` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st13/text_80104F90.c:2888` | `func_8010B5B4` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
 | `ovl/st05/text_8010C8A0.c:1619` | `func_8010F798` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder6 | left for coder6 |
@@ -76,8 +76,8 @@ Lane column: the files a running lane's worktree changes against its merge base 
 | `ovl/st17/text_8011552C.c:1232` | `func_80117AA4` | MATCHING | five stores (`D_80122B6B..70`) | yes | 0 → 10 | coder3 | left for coder3 |
 | `ovl/st12/text_801018E8.c:1063` | `func_80103EA0` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st12/text_801018E8.c:1128` | `func_801041A8` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
-| `ovl/st03/text_801048E0.c:2390` | `func_80109F1C` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | - | back to `INCLUDE_ASM` (without the device 11 lines) |
-| `ovl/st03/text_801048E0.c:2456` | `func_8010A224` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | - | back to `INCLUDE_ASM` (without the device 5-7 lines; a permuter "zero" was its own re-inserted `do {} while (0)`; `volatile s8 D_800987B0` gave 6) |
+| `ovl/st03/near_actors.c:2390` | `func_80109F1C` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | - | back to `INCLUDE_ASM` (without the device 11 lines) |
+| `ovl/st03/near_actors.c:2456` | `func_8010A224` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | - | back to `INCLUDE_ASM` (without the device 5-7 lines; a permuter "zero" was its own re-inserted `do {} while (0)`; `volatile s8 D_800987B0` gave 6) |
 | `ovl/st1c/text.c:1021` | `func_80102780` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st1c/text.c:1086` | `func_80102A88` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
 | `ovl/st06/text_80107B94.c:1415` | `func_8010B6E0` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
@@ -89,17 +89,17 @@ Lane column: the files a running lane's worktree changes against its merge base 
 | `ovl/st0a/text_80103168.c:1913` | `func_801070B8` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
 | `ovl/st0d/text_80104C9C.c:1292` | `func_80107764` | MATCHING | the `f56 = (f56 + func_80031BEC(...)) & 0xFFF` update (family 184 B) | yes | 0 → 11 (184→176 B) | coder3 | left for coder3 |
 | `ovl/st0d/text_80104C9C.c:1358` | `func_80107A6C` | MATCHING | the `if (D_800987B0 == 0) {...}` block (family 128 B) | yes | 0 → 7 (128→124 B) | coder3 | left for coder3 |
-| `main/game_8003BE40.c:1320` | `Actor_action_leap_sideways` | MATCHING | one store `*(s16 *)(rec + 0x48) = vz` | yes | 0 → 4 | coder5,coder6 | left for coder5,coder6 |
-| `main/game_8003BE40.c:1567` | `Actor_action_step_ledge` | MATCHING | an `if` setting record bytes +0x74..0x76 | yes | 0 → 9 | coder5,coder6 | left for coder5,coder6 |
-| `main/game_80043F34.c:1249` | `func_80046438` | MATCHING | an `if` with the speed update | yes | 0 → 12 (400→396 B) | coder5,coder6 | left for coder5,coder6 |
-| `main/game_80043F34.c:1282` | `func_800465C8` | MATCHING | an `if` with the speed update | yes | 0 → 12 (388→384 B) | coder5,coder6 | left for coder5,coder6 |
-| `main/game_800485E4.c:5867` | `Moji_draw_AE_var_shade` | MATCHING | the compare and the shade store | no | 0 → 0 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
-| `main/game_800485E4.c:6019` | `func_800564C8` | FUNCTIONAL C | the statement `entry = 0xFF;` | yes | 11 → 14 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
-| `main/game_800485E4.c:6048` | `Moji_draw_DE_list_text_request` | MATCHING | the statement `entry = 0xFF;` | yes | 0 → 7 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
-| `main/game_800485E4.c:6079` | `Moji_draw_E3_scenario_text_request` | MATCHING | the statement `entry = 0xFF;` | yes | 0 → 7 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
-| `main/game_800485E4.c:6109` | `func_800566CC` | FUNCTIONAL C | the statement `entry = 0xFF;` | yes | 14 → 17 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
-| `main/game_800485E4.c:8759` | `func_8005D8C4` | MATCHING | a state test with two early returns | yes | 0 → 8 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
-| `main/game_8005ECE0.c:884` | `func_80060618` | FUNCTIONAL C | the body of case 1 (17 lines) | yes | 16 → 46 (1256→1260 B) | - | device dropped; stays FUNCTIONAL (C only needs equivalence; functest `func_80060618`) |
+| `main/actor_actions.c:1320` | `Actor_action_leap_sideways` | MATCHING | one store `*(s16 *)(rec + 0x48) = vz` | yes | 0 → 4 | coder5,coder6 | left for coder5,coder6 |
+| `main/actor_actions.c:1567` | `Actor_action_step_ledge` | MATCHING | an `if` setting record bytes +0x74..0x76 | yes | 0 → 9 | coder5,coder6 | left for coder5,coder6 |
+| `main/stage_fx.c:1249` | `func_80046438` | MATCHING | an `if` with the speed update | yes | 0 → 12 (400→396 B) | coder5,coder6 | left for coder5,coder6 |
+| `main/stage_fx.c:1282` | `func_800465C8` | MATCHING | an `if` with the speed update | yes | 0 → 12 (388→384 B) | coder5,coder6 | left for coder5,coder6 |
+| `main/collide_moji_hud.c:5867` | `Moji_draw_AE_var_shade` | MATCHING | the compare and the shade store | no | 0 → 0 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
+| `main/collide_moji_hud.c:6019` | `func_800564C8` | FUNCTIONAL C | the statement `entry = 0xFF;` | yes | 11 → 14 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
+| `main/collide_moji_hud.c:6048` | `Moji_draw_DE_list_text_request` | MATCHING | the statement `entry = 0xFF;` | yes | 0 → 7 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
+| `main/collide_moji_hud.c:6079` | `Moji_draw_E3_scenario_text_request` | MATCHING | the statement `entry = 0xFF;` | yes | 0 → 7 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
+| `main/collide_moji_hud.c:6109` | `func_800566CC` | FUNCTIONAL C | the statement `entry = 0xFF;` | yes | 14 → 17 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
+| `main/collide_moji_hud.c:8759` | `func_8005D8C4` | MATCHING | a state test with two early returns | yes | 0 → 8 | coder4,coder5,coder6 | left for coder4,coder5,coder6 |
+| `main/start_menu.c:884` | `func_80060618` | FUNCTIONAL C | the body of case 1 (17 lines) | yes | 16 → 46 (1256→1260 B) | - | device dropped; stays FUNCTIONAL (C only needs equivalence; functest `func_80060618`) |
 
 ## Review m7-farmhits5 (addendum 1)
 
@@ -127,7 +127,7 @@ Lane column: the files a running lane's worktree changes against its merge base 
 
 No site could be made honest by a plain rewrite within the time box: the local permuter (10-12 min each, `-j16`) reached no zero on `func_801066A0` (best 170) or
 `func_80103ECC` (best 110); a "zero" for `func_8010A224` was the permuter's own re-inserted `do { } while (0)`. `volatile s8 D_800987B0` for the family gave 6 lines.
-The shift census gained 16 acknowledged sites in st1a `text_80105278.c.o` (`func_801066A0` is asm again).
+The shift census gained 16 acknowledged sites in st1a `finale_scene.c.o` (`func_801066A0` is asm again).
 
 
 ## Re-run (m7-dwaudit2 r1, 2026-10-24): the 62 sites left for running lanes
@@ -137,7 +137,7 @@ A site stays only if its *function* is in a lane's diff or claim; a file in a la
 
 ### The finding: the family devices were an alias-class difference
 
-`D_800987B0` is the 12-byte request record (main: `game_8006259C.c`; `extern s32 D_800987B0[]`), the overlays declared it as a scalar `s8`. cc1 2.7.2's scheduler treats a scalar of constant address and a
+`D_800987B0` is the 12-byte request record (main: `island_map_debug.c`; `extern s32 D_800987B0[]`), the overlays declared it as a scalar `s8`. cc1 2.7.2's scheduler treats a scalar of constant address and a
 struct/array member (the `arg0->f56` store, `MEM_IN_STRUCT_P`) as independent and hoists the flag load above the store; with the incomplete array type (`extern s8 D_800987B0[]`, tested as `[0]`, the
 extern ruling's form for a base of unknown extent) it keeps the target's order. 34 members (17 x 184 B, 17 x 128 B) and the two st03 copies (`func_80109F1C`, `func_8010A224`, asm again after r1) match with no `do { } while (0)`.
 The 72 overlay files and 4 stage headers that declared the scalar changed in one byte-identical commit (all 242 objects unchanged); the device-free bodies came after, each family in one commit.
@@ -146,18 +146,18 @@ The 72 overlay files and 4 stage headers that declared the scalar changed in one
 
 | file | function | outcome |
 |---|---|---|
-| `main/game_8003BE40.c` | `Actor_action_leap_sideways` | back to `INCLUDE_ASM` (figures in the table above) (file also in swfix's diff, other functions: merge conflict mine) |
-| `main/game_8003BE40.c` | `Actor_action_step_ledge` | back to `INCLUDE_ASM` (figures in the table above) (file also in swfix's diff, other functions: merge conflict mine) |
-| `main/game_80043F34.c` | `func_80046438` | back to `INCLUDE_ASM` (figures in the table above) |
-| `main/game_80043F34.c` | `func_800465C8` | back to `INCLUDE_ASM` (figures in the table above) |
-| `main/game_800485E4.c` | `func_800564C8` | left: swfix (its dirty tree converts it) |
-| `main/game_800485E4.c` | `func_800566CC` | left: swfix / lane6 (a FUNCTIONAL main function; same file as the three above) |
-| `main/game_800485E4.c` | `func_8005D8C4` | FUNCTIONAL (device dropped; 5 differing lines; functest `func_8005D8C4`, hand mutants fail). It first went to `INCLUDE_ASM` and the farm run then failed `Player_hit_react` (SIGABRT in `pc_missing_func`): a callee that a tested function reaches stays C |
-| `main/game_800485E4.c` | `Moji_draw_AE_var_shade` | left: decomp (claimed: START-L1 stop); not a device (0 -> 0) |
-| `main/game_800485E4.c` | `Moji_draw_DE_list_text_request` | left: swfix (dirty tree) |
-| `main/game_800485E4.c` | `Moji_draw_E3_scenario_text_request` | MATCHING, device dropped: the call in each arm (form measured by coder5 for the twins, m7-swfix22; orchestrator note), `[main]` commit, `make check` byte-identical |
-| `ovl/st00/text_80102C9C.c` | `func_80103FAC` | back to `INCLUDE_ASM` (figures in the table above) |
-| `ovl/st00/text_80111718.c` | `func_801129D4` | back to `INCLUDE_ASM` (figures in the table above) |
+| `main/actor_actions.c` | `Actor_action_leap_sideways` | back to `INCLUDE_ASM` (figures in the table above) (file also in swfix's diff, other functions: merge conflict mine) |
+| `main/actor_actions.c` | `Actor_action_step_ledge` | back to `INCLUDE_ASM` (figures in the table above) (file also in swfix's diff, other functions: merge conflict mine) |
+| `main/stage_fx.c` | `func_80046438` | back to `INCLUDE_ASM` (figures in the table above) |
+| `main/stage_fx.c` | `func_800465C8` | back to `INCLUDE_ASM` (figures in the table above) |
+| `main/collide_moji_hud.c` | `func_800564C8` | left: swfix (its dirty tree converts it) |
+| `main/collide_moji_hud.c` | `func_800566CC` | left: swfix / lane6 (a FUNCTIONAL main function; same file as the three above) |
+| `main/collide_moji_hud.c` | `func_8005D8C4` | FUNCTIONAL (device dropped; 5 differing lines; functest `func_8005D8C4`, hand mutants fail). It first went to `INCLUDE_ASM` and the farm run then failed `Player_hit_react` (SIGABRT in `pc_missing_func`): a callee that a tested function reaches stays C |
+| `main/collide_moji_hud.c` | `Moji_draw_AE_var_shade` | left: decomp (claimed: START-L1 stop); not a device (0 -> 0) |
+| `main/collide_moji_hud.c` | `Moji_draw_DE_list_text_request` | left: swfix (dirty tree) |
+| `main/collide_moji_hud.c` | `Moji_draw_E3_scenario_text_request` | MATCHING, device dropped: the call in each arm (form measured by coder5 for the twins, m7-swfix22; orchestrator note), `[main]` commit, `make check` byte-identical |
+| `ovl/st00/charging_actors.c` | `func_80103FAC` | back to `INCLUDE_ASM` (figures in the table above) |
+| `ovl/st00/ruin_objects.c` | `func_801129D4` | back to `INCLUDE_ASM` (figures in the table above) |
 | `ovl/st04/text.c` | `func_801044F4` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
 | `ovl/st04/text.c` | `func_801047FC` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
 | `ovl/st05/text_8010C8A0.c` | `func_8010F798` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |

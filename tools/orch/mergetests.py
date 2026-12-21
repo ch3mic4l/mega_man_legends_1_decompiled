@@ -8,6 +8,11 @@ Selection, from the paths the merge changes (base revision -> the index, includi
   (b) a test file that names a changed path: its repo path, or its basename (`libgpu.h`, `Makefile`, `configure.py`); a changed .py
       file also by its module (`import x`, `from x import`, `"x"` for tools/x.py, as tests do with sys.path.insert); a basename that
       every tree has many of (`README.md`, `__init__.py`, ...) counts by its full path only;
+  (b2) a test file that names a DIRECTORY holding a changed path (m7-baselinered1: tests/test_lint_baseline.py names
+      `config/lint_baseline` and missed t1146's st00 file): a path token of two or more parts (`config/lint_baseline`, with or
+      without a trailing `/`) that a changed path starts with, plus `/`; reason `names DIR/ (holds PATH)`. A bare top folder
+      (`tools/`, `src/`) never counts: tree scanners over such a folder are rule (c); nor does a token on a `sys.path` line (an
+      import folder such as `tools/pc`: its modules select by rule (b));
   (c) a tree-scanning test (SCANS: it asserts over every tracked file under a prefix and names none of them) when a changed path
       starts with one of its prefixes, reason `scans PREFIX` (m7-mergesel1).
 Rules (b) and (c) leave out the gate's own exclusions (test_team_sh.py, test_session_cycle.py, test_pc_shutdown.py: the long orchestration
@@ -21,9 +26,30 @@ TIMES only the changed test files are (at 10 s each, or LONG_SECS), none of the 
 file a call of its own where it stands; each call's timeout is what is left of the cap, and once it is used up no call starts (the run
 fails with `timeout: the N s cap was used up before FILES started`; m7-orchharden1).
 
-usage: mergetests.py --base REV [--cap SECS] [--times TSV] [--failed FILE] [--dry-run]
+usage: mergetests.py --base REV [--cap SECS] [--times TSV] [--failed FILE] [--dry-run] [--base-compare [--known FILE]]
+       mergetests.py --record-known LOG --known FILE [--job ID]
 exit 0: no selection, or every selected test passed; 1: a test failed (the ids `tests/x.py::name` one per line in FILE and on the last
-stdout line), or the run hit its hard timeout (the cap); 2: usage or git error, or no memory cap could be set (SETUP FAILED).
+stdout line), or the run hit its hard timeout (the cap); 2: usage or git error, or no memory cap could be set (SETUP FAILED);
+3 (--base-compare only): NO VERDICT, the BASE run could not start or stopped short of a TIP failure (an MJS GAP, never a pass).
+
+BASE compare (--base-compare; m7-mergebase1, retro 2026-12-14 #2, user ruling: the gate PASSES when the tip adds no failure over BASE
+on the same host). Without it the run is strict as before (any failing selected test fails it): `make mergetests-range MT_STRICT=1`.
+With it the tip's run goes on past a failing call (every call within the cap), and only when the tip has a failure the SAME selection
+(the files of it BASE has) runs again, in the same job on the same host with the same workers, memory cap and cap, in a detached
+worktree of BASE (`git worktree add` in a temporary folder; the tree's untracked inputs LINK_DIRS and every submodule whose gitlink is
+unchanged are symlinks to this tree's, so BASE sees the same builds; any other submodule is checked out; the worktree is removed
+after). A failure is keyed by its pytest node id as printed (a parametrized id as is); a collection error is its file path
+(`ERROR tests/x.py`) on both sides. Verdict: PASS when fail(TIP) - fail(BASE) is empty; the last line names the new, shared and
+BASE-only failures with their counts (`mergetests: N test files passed vs BASE X: 0 new; M shared: ...; K BASE-only: ...` or
+`mergetests: FAILED vs BASE X: N new: ...; ...`; --failed gets the new ids only). Each shared failure prints `mergetests: KNOWN DATE MJS
+JOB BASE SHA ID` (JOB: $MJS_JOB_ID, else none); --known FILE marks those already listed `(listed)`. The list
+(docs/mergetests-known-failures.md) is information, never a skip list: a listed test that fails on the tip only is a new failure.
+--record-known LOG appends LOG's KNOWN lines (of MJS job --job when given) to --known as table rows, once per job and id
+(mergetip.sh does it on the host after each merge). No verdict (exit 3), never PASS: the BASE worktree or a submodule cannot be set
+up, or the tip has a failure BASE did not show while the BASE run was incomplete (cap, unsettled group, unreadable output). A tip
+failure that is no node id (timeout, unsettled, `pytest exit N`, unreadable progress) cannot be compared: FAILED as in strict mode;
+so is a TIP run the cap cut off after a failure (m7-mergebase1fix1), with no BASE run. --base is needed by every mode but
+--record-known (the merge hook's call names none).
 MERGETESTS_PYTEST overrides the pytest command (default: tools/mml_temp.py run --same-group --grace 30 --timeout T+40 pytest
 .venv/bin/python -m pytest; the extra 40 s are a backstop only).
 
@@ -39,6 +65,11 @@ budgets the call's wall time: a file's stored (serial) seconds divided by PAR_SP
 2026-11-24 merge set; WORKERS * PAR_SPEEDUP / 8 for other counts, at least 1). Under xdist several tests run at once: the
 INCONCLUSIVE line names every test that had started and not finished (the hook's events, else xdist's -v start lines without
 their `[gwN] [ NN%] OUTCOME` completion line).
+
+Temporary files (m7-mergecap1): when the temp root (MML_TMPDIR, else ~/.cache/mml-tmp) is on a network filesystem (an MJS farm
+node's scratch is NFS), the pytest calls get MML_TMPDIR in a new folder of the first local, not memory-backed candidate (/var/tmp)
+with 4 GiB free (MERGETESTS_LOCAL_MIN_KB), so tools/mml_temp.py puts TMPDIR and --basetemp there; the folder is removed when the
+run ends and a `mergetests: temp root ...` line names it (or why none fit). MERGETESTS_LOCAL_TMP=0 turns it off; =DIR uses DIR.
 
 At the cap (m7-orchtool1; t232 and gate 163 on 2026-11-21): this script owns the deadline. It sends SIGINT to the pytest call's process
 group first, so pytest runs its finally blocks and fixture teardown (a killed tests/test_configure.py shifted-tree test had left
@@ -82,6 +113,7 @@ SCANS = {
     "tests/test_branches.py": ("tools/",),                      # no operational "master" literal in tools/**.py, **.sh
     "tests/test_branches_servbot.py": ("config/branches.yaml", "config/servbot.yaml"),   # git.base = integration (m7-cutprep1)
     "tests/test_farm_placement.py": ("tools/",),                # no farm-host selection option in any tools/ file
+    "tests/test_gatecode.py": ("config/splat.us.",),           # every config/splat.us.*.yaml has the C scan codesnap keys (m7-codesnapkey1)
     "tests/test_mergetests_range.py": ("tools/orch/pytest_hook/",),   # copies the real hook files into its lane fixture
     "tests/test_orch_mergetests.py": ("tests/",),               # its guard reads every tests/test_*.py (m7-mergesel1fix1)
     "tests/test_namingsplit.py": ("docs/naming.md", "docs/naming-log.md", "docs/naming/", "docs/naming-log/"),   # the split, sizes
@@ -95,6 +127,10 @@ DEFAULT_MEMMAX = "16G"   # the cap of a call with workers; MERGETESTS_MEMMAX ove
 PAR_SPEEDUP = 5.0     # serial seconds / wall seconds at DEFAULT_WORKERS workers (m7-parpytest1: the 2026-11-24 merge set)
 GRACE = 30.0          # seconds from the SIGINT at the cap to SIGKILL
 BACKSTOP = 40.0       # mml_temp's own --timeout is the cap plus this: it never fires before GRACE has run out
+# m7-mergecap1: pytest's temporary files leave a network temp root for the first of these that is local (local_tmp)
+NETWORK_FS = {"nfs", "nfs4", "cifs", "smb", "smb2", "9p", "ceph", "lustre", "glusterfs", "afs", "unknown"}
+LOCAL_CANDIDATES = ("/var/tmp",)
+LOCAL_MIN_KB = 4 * 2**20   # 4 GiB free in the candidate (MERGETESTS_LOCAL_MIN_KB overrides)
 
 
 def git(*args):
@@ -120,6 +156,15 @@ def patterns(path):
     return [re.compile(p, re.M) for p in pats]
 
 
+DIR_TOKEN = re.compile(r"(?<![\w./{}$-])([\w.-]+(?:/[\w.-]+)+)/?(?![\w./-])")
+
+
+def dir_tokens(text):
+    """Path tokens of TEXT with two or more parts (`config/lint_baseline`, `src/ovl/st05/`), without a trailing `/`; lines that
+    name `sys.path` (import folders) are left out."""
+    return {m.group(1) for line in text.splitlines() if "sys.path" not in line for m in DIR_TOKEN.finditer(line)}
+
+
 def select(paths, tests):
     """{test file: reason} for changed PATHS among TESTS ({repo path: text})."""
     out = {}
@@ -131,6 +176,12 @@ def select(paths, tests):
         for t, text in tests.items():
             if t not in out and t != p and t not in EXCLUDED and any(r.search(text) for r in pats):
                 out[t] = f"names {p}"
+    for t, text in tests.items():
+        if t in out or t in EXCLUDED:
+            continue
+        hit = next(((d, p) for d in sorted(dir_tokens(text)) for p in paths if p.startswith(d + "/")), None)
+        if hit:
+            out[t] = f"names {hit[0]}/ (holds {hit[1]})"
     for t, prefixes in SCANS.items():
         if t in tests and t not in out and t not in EXCLUDED:
             hit = next((q for q in prefixes if any(p.startswith(q) for p in paths)), None)
@@ -258,6 +309,61 @@ def cgroup_memmax(proc_cgroup="/proc/self/cgroup", root="/sys/fs/cgroup"):
     return int(mx) if mx.isdigit() and int(mx) > 0 else None
 
 
+def fstype(path):
+    """The filesystem type of PATH as `stat -f -c %T` names it ('nfs', 'ext2/ext3', 'overlayfs', ...), or 'unknown'.
+    MERGETESTS_FSTYPES ("PATH=TYPE ...") overrides exact paths, for tests (as entry.sh's MML_ENTRY_FSTYPES)."""
+    for pair in os.environ.get("MERGETESTS_FSTYPES", "").split():
+        p, _, t = pair.partition("=")
+        if p == str(path):
+            return t
+    try:
+        r = subprocess.run(["stat", "-f", "-c", "%T", str(path)], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+    return (r.stdout.strip() or "unknown") if r.returncode == 0 else "unknown"
+
+
+def network_fs(kind):
+    """True for a network (or unreadable) filesystem type: the list entry.sh's workbase uses."""
+    return kind in NETWORK_FS or kind.startswith("fuse")
+
+
+def local_tmp(candidates=None):
+    """(folder, note) for the pytest calls' MML_TMPDIR (tools/mml_temp.py puts TMPDIR and --basetemp there), m7-mergecap1.
+    On a farm node the MJS scratch, and so MML_TMPDIR, is NFS: every git call in a test's tmp_path cost ~150 ms there against
+    ~3 ms on the container's local /var/tmp (MJS 261215-070125-9bb488), which put the 91-file merge selection at 1592 s
+    (261215-053323-ccdf0b) over the 1200 s cap. entry.sh's workbase keeps the scratch when no local folder has 30 GiB for
+    the whole work tree (the farm containers' overlay has 16), so mergetests moves only pytest's temporary files: when the
+    current temp root is on a network filesystem, a new folder in the first candidate that is local, not memory-backed, writable
+    and has MERGETESTS_LOCAL_MIN_KB free (default 4 GiB). FOLDER is None (nothing moved) on a local temp root, when no
+    candidate fits, or with MERGETESTS_LOCAL_TMP=0 (silent: the tests' default); MERGETESTS_LOCAL_TMP=DIR uses DIR's own new subfolder. The caller removes
+    FOLDER when the run ends. NOTE is the line to print (empty when the temp root is local)."""
+    want = os.environ.get("MERGETESTS_LOCAL_TMP", "").strip()
+    if want == "0":
+        return None, ""
+    root = Path(os.environ.get("MML_TMPDIR") or Path.home() / ".cache/mml-tmp")
+    probe = next((p for p in (root, *root.parents) if p.exists()), root)
+    kind = fstype(probe)
+    if not want and not network_fs(kind):
+        return None, ""
+    need_kb = int(os.environ.get("MERGETESTS_LOCAL_MIN_KB") or LOCAL_MIN_KB)
+    why = []
+    for c in ([want] if want else candidates or LOCAL_CANDIDATES):
+        c = Path(c)
+        ckind = fstype(c)
+        if not (c.is_dir() and os.access(c, os.W_OK)):
+            why.append(f"{c}: not a writable folder")
+        elif network_fs(ckind) or ckind in ("tmpfs", "ramfs"):
+            why.append(f"{c}: {ckind}")
+        elif (free := shutil.disk_usage(c).free // 1024) < need_kb:
+            why.append(f"{c}: {free // 2**20} GiB free, under {need_kb // 2**20} GiB")
+        else:
+            d = tempfile.mkdtemp(prefix="mergetests-tmp.", dir=c)
+            return d, (f"mergetests: temp root {probe} is {kind}; pytest temp (MML_TMPDIR, so TMPDIR and --basetemp) in local {d} "
+                       f"({ckind}, {free // 2**20} GiB free)")
+    return None, f"mergetests: temp root {probe} is {kind} and no local folder fits ({'; '.join(why)}): pytest temp stays there (slow)"
+
+
 def group_census(pgid, proc="/proc"):
     """({pid: state letter} of the processes in process group PGID (Linux /proc), lost) where LOST is True when a listed process
     went away before its stat was read (it may have forked a member the listing missed); (None, False) when /proc cannot be read."""
@@ -342,7 +448,7 @@ def wait_group(p, secs):
     return True
 
 
-def run_call(cmd, timeout, extra_env=None):
+def run_call(cmd, timeout, extra_env=None, cwd=None):
     """(returncode, stdout, stderr, hit the cap, events) for CMD stopped at TIMEOUT. CMD runs in a process group of its own that this
     script alone supervises (m7-orchtool1fix, review P2 #3: the wrapper had started pytest in another group, so the kill at the cap
     missed it): at the cap SIGINT to the group, GRACE s for it to empty, then SIGKILL, and this returns once the group is empty, or
@@ -356,7 +462,8 @@ def run_call(cmd, timeout, extra_env=None):
                    PYTHONPATH=os.pathsep.join(x for x in (str(HOOK_DIR), os.environ.get("PYTHONPATH")) if x))
         with open(Path(d) / "out", "w+", encoding="utf-8", errors="replace") as fo, \
                 open(Path(d) / "err", "w+", encoding="utf-8", errors="replace") as fe:
-            p = subprocess.Popen(cmd, text=True, stdout=fo, stderr=fe, stdin=subprocess.DEVNULL, env=env, start_new_session=True)
+            p = subprocess.Popen(cmd, text=True, stdout=fo, stderr=fe, stdin=subprocess.DEVNULL, env=env, start_new_session=True,
+                                 cwd=cwd)
             capped, settled = False, True
             cutoff = ""
             try:
@@ -532,12 +639,28 @@ def progress(stdout, events=""):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--base", required=True, help="compare the index to this revision (the first parent for a committed merge)")
+    ap.add_argument("--base", help="compare the index to this revision (the first parent for a committed merge); needed by every "
+                    "mode but --record-known (m7-mergebase1fix1: the merge hook's recording call names no BASE)")
     ap.add_argument("--cap", type=float, default=float(os.environ.get("MERGETESTS_CAP") or DEFAULT_CAP))
     ap.add_argument("--times", default=".team/orch/pytest-times.tsv")
     ap.add_argument("--failed", help="write the failing test ids here")
     ap.add_argument("--dry-run", action="store_true", help="print the selection only")
+    ap.add_argument("--base-compare", action="store_true",
+                    help="PASS when the tip adds no failure over BASE (same host; m7-mergebase1); default: strict, any failure fails")
+    ap.add_argument("--known", help="the tracked known-failure list: shared failures it holds are marked (listed); information only")
+    ap.add_argument("--record-known", metavar="LOG", help="append LOG's `mergetests: KNOWN` lines to --known and exit (host side)")
+    ap.add_argument("--job", help="with --record-known: only the lines of this MJS job")
     a = ap.parse_args(argv)
+    if a.record_known:
+        if not a.known:
+            print("mergetests: --record-known needs --known FILE")
+            return 2
+        n = record_known(a.record_known, a.job, a.known)
+        print(f"mergetests: {n} known failure row(s) appended to {a.known}")
+        return 0
+    if not a.base:
+        print("mergetests: --base REV is needed (only --record-known runs without it)")
+        return 2
     workers = workers_from_env()
     if workers is None:
         print(f"mergetests: MERGETESTS_WORKERS={os.environ.get('MERGETESTS_WORKERS')!r} is no whole number >= 0")
@@ -576,8 +699,42 @@ def main(argv=None):
     xargs = ["-n", str(workers), "--dist", "loadgroup"] if workers else []
     print(f"mergetests: {f'{workers} xdist workers (-n {workers} --dist loadgroup), {memnote}' if workers else 'serial (no -n)'}",
           flush=True)
-    # the calls in plan order (changed first, then stored time): each run of plain files is one call, a filtered file a call of its own
-    # where it stands (m7-orchharden1); together within the cap: each call gets what is left, and none starts once it is used up
+    # m7-mergecap1: every pytest call (the TIP selection and the --base-compare BASE run) gets MML_TMPDIR in a local folder when the
+    # temp root is on a network filesystem; the folder goes when the run ends (m7-mergecap1land1: re-ported onto run_selection)
+    local, note = local_tmp()
+    if note:
+        print(note, flush=True)
+    if local:
+        xenv = {**xenv, "MML_TMPDIR": local}
+    try:
+        return run_and_judge(a, run, prefix, xenv, xargs, workers)
+    finally:
+        if local:
+            shutil.rmtree(local, ignore_errors=True)
+
+
+def run_and_judge(a, run, prefix, xenv, xargs, workers):
+    """Run the selection RUN (and, with --base-compare, the BASE run) with the env XENV; main's exit code."""
+    calls = make_calls(run)
+    res = run_selection(calls, a.cap, prefix, xenv, xargs, workers, keep_going=a.base_compare)
+    if res["inconclusive"] and not res["ids"]:
+        return 0
+    ids = res["ids"]
+    if not ids:
+        print(f"mergetests: {len(run)} test files passed")
+        return 0
+    if a.base_compare:
+        return compare_verdict(a, run, ids, res, prefix, xenv, xargs, workers)
+    if a.failed:
+        Path(a.failed).write_text("".join(i + "\n" for i in ids))
+    print_tracebacks(res.get("out"), ids, res.get("tbs"))
+    print("mergetests: FAILED " + " ".join(ids))
+    return 1
+
+
+def make_calls(run):
+    """The calls in plan order (changed first, then stored time): each run of plain files is one call, a filtered file a call of its
+    own where it stands (m7-orchharden1); together within the cap: each call gets what is left, and none starts once it is used up."""
     calls = []
     for f in run:
         if f in FILTERS:
@@ -586,26 +743,38 @@ def main(argv=None):
             calls[-1].append(f)
         else:
             calls.append([f])
-    deadline = time.monotonic() + a.cap
-    ids = []
+    return calls
+
+
+def run_selection(calls, cap, prefix, xenv, xargs, workers, keep_going=False, cwd=None, label=""):
+    """Run CALLS within CAP seconds; {"ids": failures (node ids and notes), "inconclusive": the cap hit with no failure seen,
+    "capped": the cap hit}. Strict mode stops at the first failing call; KEEP_GOING (--base-compare) runs every call so every
+    failure of the selection is known. CWD runs the calls in another tree (the BASE worktree); LABEL prefixes its notes."""
+    deadline = time.monotonic() + cap
+    ids, capped_any, texts, tbs = [], False, [], {}
     for files in calls:
         left = deadline - time.monotonic()
         if left <= 0:
             rest = files[2:] if files[0] == "-k" else files
-            ids.append(f"timeout: the {a.cap:g} s cap was used up before {' '.join(rest)} started")
+            ids.append(f"timeout: the {cap:g} s cap was used up before {' '.join(rest)} started")
+            capped_any = True
             break
         left = round(left, 3)
         rc, out, err, capped, events = run_call([*prefix, *pytest_cmd(left), *xargs, "-v", "-p", "no:cacheprovider", "-p",
-                                                 "mergetests_hook", "-rfE", *files], left, xenv)
+                                                 "mergetests_hook", "-rfE", *files], left, xenv, **({"cwd": cwd} if cwd else {}))
+        texts.append(out)
+        for node, tb in hook_tracebacks(events).items():
+            tbs[node] = tbs[node] + "\n" + tb if node in tbs else tb
         sys.stdout.write(out[-20000:])
         sys.stdout.write(err[-4000:])
         peak = hook_peak(events)
         if peak:
-            print(f"mergetests: peak memory {peak[0] / 2**20:.0f} MiB of the {peak[1] / 2**20:.0f} MiB cap")
+            print(f"mergetests: {label}peak memory {peak[0] / 2**20:.0f} MiB of the {peak[1] / 2**20:.0f} MiB cap")
         if rc == UNSETTLED:             # m7-harden3: never inconclusive, never a pass
             ids.append(f"unsettled: the pytest process group of {' '.join(files)} did not empty within {KILL_WAIT:g} s after SIGKILL")
             break
         capped = capped or rc == 124
+        capped_any = capped_any or capped
         if rc != 0 or capped:
             bad, running = (xdist_progress if workers else progress)(out, events)
             if capped:
@@ -620,20 +789,301 @@ def main(argv=None):
             if capped and not found:
                 # the cap ran out with no failure seen: inconclusive, not a failure (t193/t194 2026-11-20 aborted on bare timeouts);
                 # the merge goes on and the gate runs the full suite
-                print(f"mergetests: INCONCLUSIVE timeout after {left} s with no failure; cut off (running: {running or 'not known'}; "
-                      f"stopped with SIGINT, SIGKILL after {GRACE:g} s); the gate covers the rest")
-                return 0
+                print(f"mergetests: {label}INCONCLUSIVE timeout after {left} s with no failure; cut off (running: "
+                      f"{running or 'not known'}; stopped with SIGINT, SIGKILL after {GRACE:g} s); the gate covers the rest")
+                return {"ids": ids, "inconclusive": True, "capped": True, "out": "".join(texts), "tbs": tbs}
             if capped:
-                print(f"mergetests: the {left} s cap hit; cut off (running: {running or 'not known'}) after a failure; the run FAILED")
+                print(f"mergetests: {label}the {left} s cap hit; cut off (running: {running or 'not known'}) after a failure; "
+                      "the run FAILED")
             ids += found or [f"pytest exit {rc}"]
-            break
-    if not ids:
-        print(f"mergetests: {len(run)} test files passed")
+            if capped or not keep_going:
+                break
+    return {"ids": list(dict.fromkeys(ids)), "inconclusive": False, "capped": capped_any, "out": "".join(texts), "tbs": tbs}
+
+
+# m7-sigintflake1 (brief item 3): a gate keeps only the last 30 lines of this script's output, so a new failure's traceback (printed by
+# pytest far above the verdict) was lost (m7-ps1exact8 r1, tip gate 261217-233047-0082c0). Each failure named in a FAILED verdict gets
+# its pytest section printed again, every line prefixed TB_PREFIX, just above the verdict; tools/mjs/gate.py keeps those lines.
+TB_PREFIX = "mergetests| "
+TB_LINES = 200        # per failure: the section's last lines (the assertion or exception is at its end)
+TB_FAILURES = 5       # failures shown at most per verdict
+SECTION = re.compile(r"^_{3,} (.+?) _{3,}$", re.M)
+SECTION_END = re.compile(r"^(?:={3,} .* ={3,}|-{3,} (?:Captured|generated) .*)$", re.M)
+
+
+# m7-sigintflake1fix1 (r1 review P2 #2): a section title drops the file (`tests/a.py::test_bad` and `tests/b.py::test_bad` are both
+# `test_bad`), so a title alone never picks a traceback. First choice: mergetests_hook's `traceback` events, keyed by the whole node id
+# (hook_tracebacks). Fallback (no hook: a MERGETESTS_PYTEST command, or a report pytest could not render): a pytest section of the
+# text, taken only when it is tied to the node's file (a `path:line:` location line of that file); any other match (two sections of one
+# title, none tied; a lone one naming only other files; m7-sigintflake1fix2: a lone one naming no file at all, which has no file
+# identity and could be any same-titled node's) is AMBIGUOUS and said so, never attributed.
+LOCATION = re.compile(r"^(\S+?\.py):\d+:", re.M)
+TB_RULE = "_" * 12
+
+
+def hook_tracebacks(events):
+    """{node id: its traceback text} from mergetests_hook's `["traceback", [node, when, text]]` lines, each phase's text under a
+    pytest-style `____ NODE (PHASE) ____` title line (the report text has none); a node with several failed phases (call, then
+    teardown) gets each, in order. A torn or foreign line is skipped."""
+    parts = {}
+    for line in (events or "").splitlines():
+        try:
+            kind, val = json.loads(line)
+        except (ValueError, TypeError):
+            continue
+        if kind != "traceback" or not (isinstance(val, list) and len(val) == 3 and all(isinstance(v, str) for v in val)):
+            continue
+        parts.setdefault(val[0], []).append((val[1], val[2].rstrip("\n")))
+    return {node: "\n".join(f"{TB_RULE} {node} ({w}) {TB_RULE}\n{t}" for w, t in ps) for node, ps in parts.items()}
+
+
+def section_heads(node):
+    """The section titles pytest gives node id NODE (`tests/a.py::TestX::test_y[p]`: `TestX.test_y[p]`; an error in a fixture:
+    `ERROR at setup of test_y[p]`)."""
+    if "::" not in node:
+        return ()
+    head = node.split("::", 1)[1].replace("::", ".")
+    return (head, f"ERROR at setup of {head}", f"ERROR at teardown of {head}")
+
+
+def failure_sections(text, nodes, ambiguous=None):
+    """{node: its pytest section text (title line to the next section, summary or captured block)} for the NODES text holds, by
+    title AND file (see LOCATION's note); a node with no section is absent (pytest did not print it, or the output was cut). A node
+    whose title matches but whose file cannot be told goes into AMBIGUOUS (a dict, when given) with the reason, never into the
+    result."""
+    secs = []
+    marks = list(SECTION.finditer(text))
+    for i, m in enumerate(marks):
+        end = marks[i + 1].start() if i + 1 < len(marks) else len(text)
+        stop = SECTION_END.search(text, m.end(), end)
+        secs.append((m.group(1), text[m.start():stop.start() if stop else end].rstrip("\n")))
+    found = {}
+    for node in nodes:
+        heads, path = section_heads(node), node.split("::", 1)[0]
+        cands = [(t, body) for t, body in secs if t in heads]
+        if not cands:
+            continue
+        picked, why = [], None
+        for head in dict.fromkeys(t for t, _ in cands):
+            same = [body for t, body in cands if t == head]
+            tied = [b for b in same if path in LOCATION.findall(b)]
+            if len(tied) == 1:
+                picked.append(tied[0])
+            else:
+                files = sorted({f for b in same for f in LOCATION.findall(b)})
+                why = (f"{len(same)} section(s) titled `{head}`, {len(tied)} tied to {path}"
+                       + (f" (files named: {', '.join(files)})" if files else " (none names a file: no file identity)"))
+                break
+        if why:
+            if ambiguous is not None:
+                ambiguous[node] = why
+        else:
+            found[node] = "\n".join(picked)
+    return found
+
+
+def print_tracebacks(text, nodes, tbs=None):
+    """Print the traceback of each failure in NODES (node ids; notes are skipped), TB_PREFIX on every line: the hook's record of
+    that node id (TBS) first, else its tied pytest section of TEXT; an ambiguous or missing one is said, never another's printed."""
+    nodes = [n for n in nodes if is_node(n)]
+    tbs = tbs or {}
+    ambiguous = {}
+    found = failure_sections(text or "", [n for n in nodes[:TB_FAILURES] if n not in tbs], ambiguous)
+    found.update({n: tbs[n] for n in nodes[:TB_FAILURES] if n in tbs})
+    for node in nodes[:TB_FAILURES]:
+        if node in ambiguous:
+            print(f"{TB_PREFIX}traceback of {node}: AMBIGUOUS in the TIP output ({ambiguous[node]}); not printed, see the full "
+                  "output above")
+            continue
+        if node not in found:
+            print(f"{TB_PREFIX}traceback of {node}: not found in the TIP output (not printed by pytest, or cut)")
+            continue
+        lines = found[node].splitlines()
+        cut = len(lines) - TB_LINES
+        print(f"{TB_PREFIX}traceback of {node}" + (f" (its first {cut} lines left out)" if cut > 0 else "") + ":")
+        for line in lines[max(cut, 0):]:
+            print(TB_PREFIX + line)
+    if len(nodes) > TB_FAILURES:
+        print(f"{TB_PREFIX}{len(nodes) - TB_FAILURES} more failure(s): their tracebacks are in the full output above")
+
+
+# m7-mergebase1 (retro 2026-12-14 #2, user ruling): BASE compare. A failure is keyed by its pytest node id as pytest prints it (a
+# parametrized id as is); a collection error is its file path (`ERROR tests/x.py`), on both sides alike.
+NODE_KEY = re.compile(r"tests/[^\s:]+\.py(?:::.*)?")
+# the untracked top-level inputs of the tree under test that the BASE worktree reads through a symlink (same host, same builds):
+LINK_DIRS = (".venv", "bin", "asm", "expected", "extract", "disks", "assets", "build")
+NO_VERDICT = 3
+
+
+def is_node(entry):
+    """True when ENTRY (one of run_selection's ids) is a pytest node id or a file path, not a note (timeout, unsettled, pytest exit,
+    unreadable progress line, `... showed F`): only node ids can be compared with BASE."""
+    return bool(NODE_KEY.fullmatch(entry))
+
+
+def base_tree(base, root, dest):
+    """Check out BASE at DEST (a detached worktree of this repo) for the BASE run: the gitignored inputs in LINK_DIRS link to ROOT's,
+    a submodule whose gitlink BASE and HEAD share links to ROOT's checkout, any other submodule is checked out. Returns the
+    symlinks made (removed before the worktree), or raises RuntimeError with the reason the BASE run cannot start."""
+    r = subprocess.run(["git", "worktree", "add", "-q", "--detach", str(dest), base], cwd=root, text=True, capture_output=True,
+                       stdin=subprocess.DEVNULL)
+    if r.returncode:
+        raise RuntimeError(f"git worktree add {base} failed: {(r.stderr or r.stdout).strip()[:200]}")
+    links = []
+    for name in LINK_DIRS:
+        src, dst = Path(root, name), Path(dest, name)
+        if src.exists() and not os.path.lexists(dst):
+            dst.symlink_to(src.resolve())
+            links.append(dst)
+    def gitlinks(rev):
+        out = subprocess.run(["git", "ls-tree", "-r", "-z", rev], cwd=root, text=True, capture_output=True, check=True).stdout
+        return {e.split("\t", 1)[1]: e.split()[2] for e in out.split("\0") if e.startswith("160000 ")}
+    try:
+        at_base, at_head = gitlinks(base), gitlinks("HEAD")
+    except subprocess.CalledProcessError as e:
+        raise RuntimeError(f"git ls-tree failed: {e.stderr.strip()[:200]}")
+    for path, sha in at_base.items():
+        src, dst = Path(root, path), Path(dest, path)
+        if at_head.get(path) == sha and src.is_dir() and any(src.iterdir()):
+            if dst.is_dir() and not any(dst.iterdir()):
+                dst.rmdir()
+            if not os.path.lexists(dst):
+                dst.symlink_to(src.resolve())
+                links.append(dst)
+            continue
+        r = subprocess.run(["git", "submodule", "update", "--init", "--recursive", "--checkout", "--", path], cwd=dest, text=True,
+                           capture_output=True, stdin=subprocess.DEVNULL, timeout=600)
+        if r.returncode:
+            raise RuntimeError(f"submodule {path} at BASE: {(r.stderr or r.stdout).strip()[:200]}")
+    return links
+
+
+def drop_tree(root, dest, links):
+    """Remove the BASE worktree: our symlinks first (never followed), then the worktree."""
+    for l in links:
+        with contextlib.suppress(OSError):
+            l.unlink()
+    subprocess.run(["git", "worktree", "remove", "--force", str(dest)], cwd=root, capture_output=True, stdin=subprocess.DEVNULL)
+    subprocess.run(["git", "worktree", "prune"], cwd=root, capture_output=True, stdin=subprocess.DEVNULL)
+    shutil.rmtree(dest, ignore_errors=True)
+
+
+def run_base(base, run, cap, prefix, xenv, xargs, workers):
+    """The same selection (those of its files BASE has), the same worker count and cap, on this host, in a worktree of BASE: the
+    run_selection result, or {"error": reason} when the BASE run cannot start (no verdict, never a pass)."""
+    root = git("rev-parse", "--show-toplevel").strip()
+    try:
+        tmp = Path(tempfile.mkdtemp(prefix="mergetests-base-"))
+    except OSError as e:
+        return {"error": f"no temporary folder for the BASE worktree: {e}"}
+    dest, links = tmp / "tree", []
+    try:
+        try:
+            links = base_tree(base, root, dest)
+        except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+            return {"error": str(e)}
+        have = [f for f in run if Path(dest, f).is_file()]
+        print(f"mergetests: BASE {base[:12]}: {len(have)} of the {len(run)} selected files exist there"
+              + (f" (not at BASE: {' '.join(f for f in run if f not in have)})" if len(have) < len(run) else ""), flush=True)
+        if not have:
+            return {"ids": [], "inconclusive": False, "capped": False}
+        return run_selection(make_calls(have), cap, prefix, xenv, xargs, workers, keep_going=True, cwd=str(dest), label="BASE ")
+    finally:
+        drop_tree(root, dest, links)
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def known_ids(path):
+    """The node ids the tracked known-failure list holds (its table's last cell), or an empty set."""
+    try:
+        text = Path(path).read_text()
+    except OSError:
+        return set()
+    return {m.group(1) for m in re.finditer(r"^\|[^|\n]*\|[^|\n]*\|[^|\n]*\|\s*`([^`\n]+)`\s*\|\s*$", text, re.M)}
+
+
+def compare_verdict(a, run, tip_ids, tip, prefix, xenv, xargs, workers):
+    """--base-compare: PASS when TIP adds no failure over BASE (same job, same host, same selection, same workers); see main."""
+    base = git("rev-parse", "--verify", a.base + "^{commit}").strip()
+    notes = [i for i in tip_ids if not is_node(i)]
+    tip_nodes = [i for i in tip_ids if is_node(i)]
+    if notes:
+        if a.failed:
+            Path(a.failed).write_text("".join(i + "\n" for i in tip_ids))
+        print_tracebacks(tip.get("out"), tip_nodes, tip.get("tbs"))
+        print(f"mergetests: FAILED (not comparable with BASE: {'; '.join(notes)}) " + " ".join(tip_ids))
+        return 1
+    if tip.get("capped"):
+        # m7-mergebase1fix1 (review P2 #1): the cap cut the TIP run off after a failure (the failing call itself, or a later call
+        # with none of its own): what it did not run is unknown, so it FAILS as in strict mode, whatever BASE shares; no BASE run
+        if a.failed:
+            Path(a.failed).write_text("".join(i + "\n" for i in tip_nodes))
+        print_tracebacks(tip.get("out"), tip_nodes, tip.get("tbs"))
+        print(f"mergetests: FAILED (the TIP run hit the cap after a failure; not compared with BASE) " + " ".join(tip_nodes))
+        return 1
+    print(f"mergetests: TIP has {len(tip_nodes)} failure(s); running the same selection at BASE {base[:12]} on this host", flush=True)
+    b = run_base(base, run, a.cap, prefix, xenv, xargs, workers)
+    if "error" in b:
+        msg = (f"mergetests: NO VERDICT (MJS GAP: the BASE run could not start: {b['error']}); TIP failures "
+               f"{len(tip_nodes)}: {' '.join(tip_nodes)}")
+        if a.failed:
+            Path(a.failed).write_text(f"no verdict: BASE run could not start: {b['error']}\n")
+        print(msg)
+        return NO_VERDICT
+    base_nodes = [i for i in b["ids"] if is_node(i)]
+    base_notes = [i for i in b["ids"] if not is_node(i)]
+    incomplete = bool(base_notes) or b["inconclusive"] or b["capped"]
+    new = [i for i in tip_nodes if i not in base_nodes]
+    shared = [i for i in tip_nodes if i in base_nodes]
+    base_only = [i for i in base_nodes if i not in tip_nodes]
+    listed = known_ids(a.known) if a.known else set()
+    stamp, job = time.strftime("%Y-%m-%d"), os.environ.get("MJS_JOB_ID") or "none"
+    for i in shared:
+        print(f"mergetests: KNOWN {stamp} MJS {job} BASE {base[:12]} {i}" + (" (listed)" if i in listed else ""))
+    def part(name, xs):
+        return f"{len(xs)} {name}" + (f": {' '.join(xs)}" if xs else "")
+    tail = f"{part('shared', shared)}; {part('BASE-only', base_only)}"
+    if new and incomplete:
+        why = "; ".join(base_notes) or "the BASE run hit the cap"
+        if a.failed:
+            Path(a.failed).write_text(f"no verdict: BASE run incomplete ({why})\n")
+        print_tracebacks(tip.get("out"), new, tip.get("tbs"))
+        print(f"mergetests: NO VERDICT vs BASE {base[:12]} (MJS GAP: the BASE run is incomplete: {why}); "
+              f"{part('TIP failures not seen at BASE', new)}; {tail}")
+        return NO_VERDICT
+    if new:
+        if a.failed:
+            Path(a.failed).write_text("".join(i + "\n" for i in new))
+        print_tracebacks(tip.get("out"), new, tip.get("tbs"))
+        print(f"mergetests: FAILED vs BASE {base[:12]}: {part('new', new)}; {tail}")
+        return 1
+    print(f"mergetests: {len(run)} test files passed vs BASE {base[:12]}: 0 new; {tail}")
+    return 0
+
+
+def record_known(log, job, known):
+    """--record-known: append the `mergetests: KNOWN` lines of LOG (those of MJS job JOB when given) to the tracked list KNOWN as
+    table rows (date | MJS job | BASE | node id), once per (job, id); returns the count appended. Host side: mergetip.sh after a
+    merge (the gate's own clone is thrown away)."""
+    pat = re.compile(r"^mergetests: KNOWN (\d{4}-\d\d-\d\d) MJS (\S+) BASE ([0-9a-f]+) (.+?)(?: \(listed\))?$")
+    try:
+        text = Path(known).read_text()
+    except OSError:
         return 0
-    if a.failed:
-        Path(a.failed).write_text("".join(i + "\n" for i in ids))
-    print("mergetests: FAILED " + " ".join(ids))
-    return 1
+    have = set(re.findall(r"^\|[^|\n]*\|\s*(\S+)\s*\|[^|\n]*\|\s*`([^`\n]+)`\s*\|\s*$", text, re.M))
+    rows = []
+    for line in Path(log).read_text(errors="replace").splitlines():
+        m = pat.match(line.strip())
+        if not m or (job and m.group(2) != job) or (m.group(2), m.group(4)) in have:
+            continue
+        have.add((m.group(2), m.group(4)))
+        rows.append(f"| {m.group(1)} | {m.group(2)} | {m.group(3)} | `{m.group(4)}` |\n")
+    if rows:
+        with open(known, "a") as fh:
+            if not text.endswith("\n"):
+                fh.write("\n")
+            fh.writelines(rows)
+    return len(rows)
 
 
 if __name__ == "__main__":

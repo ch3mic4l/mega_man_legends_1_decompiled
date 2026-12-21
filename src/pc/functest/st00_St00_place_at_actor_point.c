@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of `St00_place_at_actor_point` of the st00 overlay (src/ovl/st00/text_80111718.c; the C symbol of the PC build is st00__St00_place_at_actor_point): it sets the matrix of a
+/* Equivalence test of `St00_place_at_actor_point` of the st00 overlay (src/ovl/st00/ruin_objects.c; the C symbol of the PC build is st00__St00_place_at_actor_point): it sets the matrix of a
  * record to the rotation of 0x400 about x and places the record by the actor of slot 0. The expectation comes from the original asm (St00_place_at_actor_point.s of the matching build's split),
  * read instruction by instruction and written as `model()` over an image of ps1ram, independent of the C:
  *   words +0x18, +0x20, +0x28 := 0x1000; words +0x1C, +0x24, +0x2C, +0x30, +0x34 := 0; the SVECTOR {0x400, 0, 0} on the stack; RotMatrix(&vec, record + 0x18);

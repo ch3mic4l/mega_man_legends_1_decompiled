@@ -16,9 +16,9 @@ See the report (`m7-sweep65-r1-report.md`); the sweep64 review's fixes are in `m
 |---|---|---|
 | 13 | `st0d:Stg_entry_setup` (364 B) | none in 20,000 frames |
 | 22 | `st16:Stg_anim_start` (156 B) | none |
-| 23 | `st17:Stg_entry_setup` (360 B) | `st17:Stg_anim_palette_step` (500 B, `text_8010C36C.c`) |
+| 23 | `st17:Stg_entry_setup` (360 B) | `st17:Stg_anim_palette_step` (500 B, `point_actors_shots.c`) |
 | 24 | `st18:Stg_entry_setup` (356 B) | none |
 | 28 | `st1c:func_80102E3C` (276 B) | none |
-| 29 | `st1d:Stg_entry_setup` (360 B) | `st1d:Stg_anim_start` (156 B, `text_801108AC.c`) |
+| 29 | `st1d:Stg_entry_setup` (360 B) | `st1d:Stg_anim_start` (156 B, `key_door.c`) |
 
 None of the two new stops is on the swarm list. Next, smallest first: `st1d:Stg_anim_start` (156), `st13:Stg_entry_setup` (392, patch ready), `st0b:Stg_entry_setup` (396), `st0e:Stg_entry_setup` (408), `st19:Stg_entry_setup` (436), `st0c:Stg_entry_setup` (464), `st04:Stg_entry_setup` (484), `st17:Stg_anim_palette_step` (500), `st08:Stg_entry_setup` (500), `st1b:func_80100818` (520), `st1a:Stg_entry_setup` (532), `st09:Stg_entry_setup` (604), `st14:func_801044F8`, `st02:func_80101CC0` (mml-coder5's file), `st10:Stg_entry_setup`.

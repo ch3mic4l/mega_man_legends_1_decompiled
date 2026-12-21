@@ -1,20 +1,20 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_ground_obj_run` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__Stg_ground_obj_run): the per-frame step
+/* Equivalence test of the FUNCTIONAL `Stg_ground_obj_run` of the st13 overlay (src/ovl/st13/objects_and_actors.c; the C symbol of the PC build is st13__Stg_ground_obj_run): the per-frame step
  * of a stage record. The asm (Stg_ground_obj_run.s of the matching build's split, 828 bytes), in order, s0 = the record, s1 = rec + 0x348:
  *   - byte 0xAD = lbu 0xAC; the motion block saved: 8 bytes +0x14 -> +0x2C, 16 bytes +0x1C -> +0x34, 8 bytes +0x54 -> +0x5C; v1 = lbu 0x74; halfword 0x15E = 0x4210;
  *     byte 0x75 = v1 (delay slot); rand(); idx = lbu 8 (after rand); halfword 0x34A = the low half of rand's result; the word St13_ground_obj_mode_handlers + 4 * idx, a code address, called with rec;
- *   - after the handler: words 0x1C / 0x24 / 0x20 = lh 0x14 / 0x18 / 0x16 << 16 (the last in the delay slot), v0 = func_8003648C(rec + 0x388, rec);
+ *   - after the handler: words 0x1C / 0x24 / 0x20 = lh 0x14 / 0x18 / 0x16 << 16 (the last in the delay slot), v0 = Chase_step_toward_player(rec + 0x388, rec);
  *     halfword 0x348 = lhu 0x348 | 0x20 when v0 != 0, else & 0xFFDF;
- *   - lbu 0xAD and lbu 0xAC (after the 0x348 store): func_800322A8(rec, lbu 0xAC, 0) when they differ, else func_80032488(rec); func_8004B414(rec); g = func_80048E6C(rec);
+ *   - lbu 0xAD and lbu 0xAC (after the 0x348 store): Actor_anim_select_yaw_pose(rec, lbu 0xAC, 0) when they differ, else Actor_anim_tick_b(rec); Contact_move_actor(rec); g = Record_height_probe(rec);
  *   - lb 0x74 (after the probes) == 0: y = lh 0x16, gs = (s16)g; f03 = 0 when y - gs > 0x100 (y >= gs) or gs - y > 0x100 (y < gs); y = lh 0x16 again (after the f03 store);
  *     y < gs: halfword 0x16 = y + 0x28, then when gs < (s16)(y + 0x28): halfword 0x16 = g; y >= gs: halfword 0x16 = g;
- *   - func_8002C8CC(rec, 0x80, 0x200, 0); lhu 0x348 & 1: the 8 bytes +0x180 -> +0x360, func_800341BC(rec + 0x360, 0x6E, 0, 0x8000, lbu 1, rec + 0x368, lhu 0x358 | 0x04880000,
+ *   - Shadow_queue_actor(rec, 0x80, 0x200, 0); lhu 0x348 & 1: the 8 bytes +0x180 -> +0x360, Nearobj_append_single(rec + 0x360, 0x6E, 0, 0x8000, lbu 1, rec + 0x368, lhu 0x358 | 0x04880000,
  *     0x800000, 0); then lhu 0x348 (again) & 2: halfword 0x360 += rsin(lh 0x56 + 0x800) * 100 >> 12 (sra), halfword 0x364 += rcos(lh 0x56 + 0x800) * 100 >> 12 (0x56 read again,
- *     0x360 / 0x364 read after their call), func_800341BC(rec + 0x360, 0x50, 0, 0x8000, lbu 1, rec + 0x378, lh 0x35C (sign-extended) | 0x04880000, 0x800000, 0);
+ *     0x360 / 0x364 read after their call), Nearobj_append_single(rec + 0x360, 0x50, 0, 0x8000, lbu 1, rec + 0x378, lh 0x35C (sign-extended) | 0x04880000, 0x800000, 0);
  *   - always: words 0x368 and 0x378 = 0.
  *
- * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook for rand, func_8003648C (with ft_st1a_wrap),
- * func_800322A8, func_80032488, func_8004B414, func_80048E6C and func_8002C8CC; the own hook of func_800341BC; ft_hook_debris for rsin and rcos; test doubles of pc_functest only) and the
+ * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook for rand, Chase_step_toward_player (with ft_st1a_wrap),
+ * Actor_anim_select_yaw_pose, Actor_anim_tick_b, Contact_move_actor, Record_height_probe and Shadow_queue_actor; the own hook of Nearobj_append_single; ft_hook_debris for rsin and rcos; test doubles of pc_functest only) and the
  * handler a native function the table address resolves to (the r4 function table): one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the record at the
  * call), then the case's scripted effects (bytes a callee that gets the record stores into it: the bytes the asm reads after that call; rsin, rcos and rand get none) and results. The C's call
  * log and the whole of ps1ram must equal the model's. (2) By construction (independent of the model): the three copies, 0x15E, 0x75, the halfword 0x34A and the two cleared words as
@@ -46,10 +46,10 @@ void st13__Stg_ground_obj_run(ObjHdr *h);
 #define MAXCALL 16
 /* log kinds above the FTG_ ones */
 #define K_H 900000     /* the table handler; v[0] = the handler's number */
-#define K_41BC 900001  /* func_800341BC */
-/* model-only controls: 1 attr1 read as lhu (zero-extended), 2 f74 read before func_80048E6C, 3 fAC / fAD read before the handler, 4 the distance limit 0x102, 5 pos.y read
- * before func_80048E6C, 6 the sum compared as s32 (no halfword wrap), 7 rsin's product >> 11, 8 0x56 read before the first func_800341BC, 9 f01 not read again for the second call,
- * 10 flags & 2 tested on the value read before the first call, 11 0x20 set when func_8003648C returns 0, 12 fix.y from pos.x, 13 0x34A from rand's result >> 1, 14 the second
+#define K_41BC 900001  /* Nearobj_append_single */
+/* model-only controls: 1 attr1 read as lhu (zero-extended), 2 f74 read before Record_height_probe, 3 fAC / fAD read before the handler, 4 the distance limit 0x102, 5 pos.y read
+ * before Record_height_probe, 6 the sum compared as s32 (no halfword wrap), 7 rsin's product >> 11, 8 0x56 read before the first Nearobj_append_single, 9 f01 not read again for the second call,
+ * 10 flags & 2 tested on the value read before the first call, 11 0x20 set when Chase_step_toward_player returns 0, 12 fix.y from pos.x, 13 0x34A from rand's result >> 1, 14 the second
  * call's sixth argument rec + 0x368, 15 the copy from +0x188 */
 #define NFLAW 15
 /* branch counters: 0/1 3648C zero / nonzero, 2/3 fAD == fAC / !=, 4/5 f74 != 0 / == 0, 6/7 d < 0 / d >= 0, 8/9 f03 cleared / kept, 10/11 y < gs / y >= gs,
@@ -438,12 +438,12 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     ft_gen_hook = gen;
     ft_st1a_wrap = 1;
     ft_hook_debris = trig;
-    ft_hook_func_800341BC = eff;
+    ft_hook_Nearobj_append_single = eff;
     st13__Stg_ground_obj_run((ObjHdr *)(ps1ram + REC));
     ft_gen_hook = NULL;
     ft_st1a_wrap = 0;
     ft_hook_debris = NULL;
-    ft_hook_func_800341BC = NULL;
+    ft_hook_Nearobj_append_single = NULL;
 
     if (!same_log(&clog, &mlog)) {
         fprintf(stderr, "st13 Stg_ground_obj_run (%s, seed %u): the call log differs (%d calls, model %d)\n", what, seed, clog.n, mlog.n);

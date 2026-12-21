@@ -1,19 +1,19 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St14_step_walk_and_turn` of the st14 overlay (src/ovl/st14/text_8010CB98.c; the C symbol of the PC build is st14__St14_step_walk_and_turn): an actor's state machine, 1,076 bytes.
+/* Equivalence test of the FUNCTIONAL `St14_step_walk_and_turn` of the st14 overlay (src/ovl/st14/boss_and_lake_group.c; the C symbol of the PC build is st14__St14_step_walk_and_turn): an actor's state machine, 1,076 bytes.
  * The asm (St14_step_walk_and_turn.s of the matching build's split), in order, s0 = the record, g = the group at +0x328; a switch on the byte at +0xB (11 states, any other value does nothing):
  *   - 0: byte +0xAC = 1; x = halfword +0x14: x < -0x200 ? (x < -0x800 ? state 5, t = 0xC00 : state 1, t = 0x400) : (x > 0x400 ? state 5, t = 0x400 : state 1, t = 0xC00);
  *     g+0x3A = t, g+0x38 = halfword +0x56, g+0xA = g+8 = 0x1E; when t - g+0x38 >= 0x800 then g+0x38 += 0x1000, else when g+0x38 - t >= 0x800 then g+0x3A += 0x1000;
  *   - 1 and 5: a = g+8 - 1 (a halfword), g+8 = a, halfword +0x56 = (a * g+0x38 + (g+0xA - a) * g+0x3A) / g+0xA; when g+8 == 0: +0x56 = (g+0x3A & 0xFFF), +0x44 = 0x200, state 2 (from 1) or 6 (from 5);
- *   - 2: func_8002FEA4(rec, +0x44, 0, 0), then x < -0x200 ? (x < -0xA00 : byte +0xAC = 2, state 3) : (x > 0x600 : the same);
+ *   - 2: Actor_move_by_heading(rec, +0x44, 0, 0), then x < -0x200 ? (x < -0xA00 : byte +0xAC = 2, state 3) : (x > 0x600 : the same);
  *   - 3: when the signed byte +0xA7 is -1: state 4;
  *   - 4: +0xAC = 1, state 6, +0x56 = (+0x56 + 0x800) & 0xFFF;
- *   - 6: func_8002FEA4(rec, +0x44, 0, 0), then x < -0x200 ? (x >= -0x7FF : +0xAC = 8, state 7) : (x < 0x400 : the same);
- *   - 7: func_8002FEA4(rec, +0x44, 0, 0); when +0xA7 == -1: +0xAC = 9, state 8;
- *   - 8: func_8002FEA4(rec, +0x44, 0, 0); when +0xA7 == -1: +0xAC = 0xA, state 9, halfword +0x46 = 0;
- *   - 9: +0x46 += 0x40 (stored before the call), func_8002FEA4(rec, +0x44, +0x46, 0); when the halfword y at +0x16 >= -1: x = -0x200, y = -1, +0xAC = 0xB, state 0xA, +0x46 = 0, word +0x48 = 0, word +0x1C = x << 16, word +0x20 = y << 16;
- *   - 10: +0x44 -= 0x20 (stored before the call), func_8002FEA4(rec, +0x44, 0, 0); when +0x44 == 0: +0xAC = 0, halfword g+4 |= 1.
+ *   - 6: Actor_move_by_heading(rec, +0x44, 0, 0), then x < -0x200 ? (x >= -0x7FF : +0xAC = 8, state 7) : (x < 0x400 : the same);
+ *   - 7: Actor_move_by_heading(rec, +0x44, 0, 0); when +0xA7 == -1: +0xAC = 9, state 8;
+ *   - 8: Actor_move_by_heading(rec, +0x44, 0, 0); when +0xA7 == -1: +0xAC = 0xA, state 9, halfword +0x46 = 0;
+ *   - 9: +0x46 += 0x40 (stored before the call), Actor_move_by_heading(rec, +0x44, +0x46, 0); when the halfword y at +0x16 >= -1: x = -0x200, y = -1, +0xAC = 0xB, state 0xA, +0x46 = 0, word +0x48 = 0, word +0x1C = x << 16, word +0x20 = y << 16;
+ *   - 10: +0x44 -= 0x20 (stored before the call), Actor_move_by_heading(rec, +0x44, 0, 0); when +0x44 == 0: +0xAC = 0, halfword g+4 |= 1.
  *
- * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram. func_8002FEA4 is a **recording double** (wraps.h; a test double of pc_functest only) that logs the arguments and a snapshot of the record.
+ * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram. Actor_move_by_heading is a **recording double** (wraps.h; a test double of pc_functest only) that logs the arguments and a snapshot of the record.
  * The C's call log and the whole of ps1ram must equal the model's. (2) By construction (independent of the model): literal rows of the state machine. The cases keep the division defined (g+0xA != 0, small
  * products). Model-only controls (each must differ from the asm model on at least three cases): the x > 0x400 test as >=, the x < -0x800 test as <=, the first wrap test as > 0x800, the second as > 0x800, the
  * zero test of g+8 as <= 0, the mask 0x7FF, state 5 ending in state 2, the x < -0xA00 test as <=, the x >= -0x7FF test as >, the x < 0x400 test as <=, the +0xA7 test as < 0, +0x800 as +0x400,
@@ -40,7 +40,7 @@ void st14__St14_step_walk_and_turn(StgRec *rec);
 #define MAXCALL 4
 
 typedef struct {
-    int kind; /* 2: func_8002FEA4 */
+    int kind; /* 2: Actor_move_by_heading */
     long long v[4];
     u8 rec[SZ_R];
 } Call;
@@ -254,9 +254,9 @@ static int run_case(const char *what, u32 seed, const In *in, unsigned seen[NFLA
 
     clog.n = 0;
     cur_log = &clog;
-    ft_hook_func_8002FEA4 = h_move;
+    ft_hook_Actor_move_by_heading = h_move;
     st14__St14_step_walk_and_turn((StgRec *)(ps1ram + REC));
-    ft_hook_func_8002FEA4 = NULL;
+    ft_hook_Actor_move_by_heading = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
         fprintf(stderr, "st14 St14_step_walk_and_turn (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);

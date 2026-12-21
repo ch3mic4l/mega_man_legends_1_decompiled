@@ -7,7 +7,7 @@
  *     word SXY2 goes to the stack (swc2 14); the depth z = SZ3 >> 2 (mfc2 19, sra, a stack word);
  *   - return when the UNSIGNED halfword sp(6) < z (signed compare of the words), when z < 0x30 >> the byte sp(0x74) (srav: the low five bits), when the low half of SXY2 + 0x160
  *     (16 bits) is above 0x400, when the high half + 0x88 (16 bits) is above 0x400 (no bypass, the record is not written);
- *   - sp(0xE0) = the byte D_800C0DC0[(z / 128) & 0x1F] << 16 (a signed division); sp(0xE8) = 0x14 + the word +0x78 (z >= 0x709), +0x74 (z >= 0x2BD; the byte sp(0x78) is not
+ *   - sp(0xE0) = the byte Fog_depth_factors[(z / 128) & 0x1F] << 16 (a signed division); sp(0xE8) = 0x14 + the word +0x78 (z >= 0x709), +0x74 (z >= 0x2BD; the byte sp(0x78) is not
  *     read) or +0x70 of the table at the word o+0x80;
  *   - c = the SIGNED halfword o+0x55E, n = the SIGNED byte o+0x4F9; sp(0xE4) = ((c & 0x1F) << 3) | ((c & 0x3E0) << 6) | ((c & 0x7C00) << 9) | ((c & 0x8000) << 10); RGBC = sp(0xE4)
  *     (lwc2 6); DPCS; sp(0xE4) = RGB2 (swc2 22);
@@ -18,7 +18,7 @@
  *     word of the SIGNED halfword o+0x43E+8i to sp(0xE4), then IR0 = the scratchpad ADDRESS 0x1F8000EC (mtc2 $a3, 8: IR0 takes its low half, 0xEC), then RGBC, DPCS, RGB2 as
  *     above; then Model_block_draw(0x14 * the byte o+0x4F8+4i + sp(0xE8)).
  *
- * The GTE commands run on the PC GTE (src/pc/gte) in both the model and the C; the test compares the register traffic and the memory. Model_block_draw is FUNCTIONAL C in game_8002E3D0.c (a FUNCTEST_DOUBLES entry, so the call is not a --wrap site): this test replaces it by a recording double (wraps.c, ft_hook_Model_block_draw) that saves the argument, the record, the
+ * The GTE commands run on the PC GTE (src/pc/gte) in both the model and the C; the test compares the register traffic and the memory. Model_block_draw is FUNCTIONAL C in actor_math.c (a FUNCTEST_DOUBLES entry, so the call is not a --wrap site): this test replaces it by a recording double (wraps.c, ft_hook_Model_block_draw) that saves the argument, the record, the
  * scratchpad and all 64 GTE registers at each call, then scrambles the 32 GTE data registers and scratchpad 0x100..0x3FF with values seeded by the case and the call number; the
  * model applies the same scramble at its calls.
  *
@@ -40,7 +40,7 @@ void Model_draw_jointed_pools_unflagged(void);
 #define OFF_REC 0x00130000u /* the record in ps1ram (0x560 bytes) */
 #define OFF_TAB 0x00140000u /* the table of the three model block addresses (+0x70, +0x74, +0x78) */
 #define OFF_BLK 0x00150000u /* where the block addresses point (the double does not read them) */
-#define OFF_FOG 0x000C0DC0u /* D_800C0DC0 */
+#define OFF_FOG 0x000C0DC0u /* Fog_depth_factors */
 #define REC_LEN 0x560u
 #define MAXCALL 16
 

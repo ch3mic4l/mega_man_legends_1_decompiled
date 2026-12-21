@@ -27,217 +27,217 @@ units:
     asm/us/main/data/data.data.s.o: {abs-sym.bss: 8, word.bss: 46, word.data: 47, word.rodata: 85, word.text: 13}
     asm/us/main/psyq_crt0.s.o: {jump.text: 1}
     asm/us/main/psyq_text.s.o: {abs-sym.bss: 366, abs-sym.data: 122}
+    src/main/actor_actions.c.o: {abs-sym.bss: 80, abs-sym.data: 8}
     src/main/actor_anim.c.o: {abs-sym.bss: 14}
+    src/main/camera.c.o: {abs-sym.bss: 223}
+    src/main/cd_loader.c.o: {abs-sym.bss: 382, abs-sym.data: 12, abs-sym.sdata: 4, lui.bss: 4}
+    src/main/collide_moji_hud.c.o: {abs-sym.bss: 255, abs-sym.data: 42, abs-sym.sdata: 28}
+    src/main/debug_menu_items.c.o: {abs-sym.bss: 14}
+    src/main/effect_scale_radial.c.o: {abs-sym.bss: 14, abs-sym.data: 20}
+    src/main/fog_chase.c.o: {abs-sym.bss: 42, abs-sym.data: 6, abs-sym.sdata: 2}
     src/main/game.c.o: {abs-sym.bss: 92, abs-sym.data: 4}
-    src/main/game_80014394.c.o: {abs-sym.bss: 4}
-    src/main/game_80014AC0.c.o: {abs-sym.bss: 4}
-    src/main/game_800155A4.c.o: {abs-sym.bss: 50, lui.bss: 2}
-    src/main/game_80017618.c.o: {abs-sym.bss: 382, abs-sym.data: 12, abs-sym.sdata: 4, lui.bss: 4}
-    src/main/game_8001DD88.c.o: {abs-sym.bss: 2}
-    src/main/game_8001DDE4.c.o: {abs-sym.bss: 30}
-    src/main/game_8001F23C.c.o: {abs-sym.bss: 79}
-    src/main/game_800203A8.c.o: {abs-sym.bss: 40}
-    src/main/game_8002C794.c.o: {abs-sym.bss: 20}
-    src/main/game_8003450C.c.o: {abs-sym.bss: 18, abs-sym.data: 4, abs-sym.sdata: 2}
-    src/main/game_8003545C.c.o: {abs-sym.bss: 6, abs-sym.data: 4}
-    src/main/game_800358F0.c.o: {abs-sym.bss: 42, abs-sym.data: 6, abs-sym.sdata: 2}
-    src/main/game_80037534.c.o: {abs-sym.bss: 223}
-    src/main/game_8003B5B4.c.o: {abs-sym.bss: 4}
-    src/main/game_8003BE40.c.o: {abs-sym.bss: 80, abs-sym.data: 8}
-    src/main/game_800426F8.c.o: {abs-sym.bss: 14, abs-sym.data: 26}
-    src/main/game_80043F34.c.o: {abs-sym.bss: 10, abs-sym.data: 18, abs-sym.sdata: 22}
-    src/main/game_80047318.c.o: {abs-sym.bss: 14, abs-sym.data: 20}
-    src/main/game_800485E4.c.o: {abs-sym.bss: 255, abs-sym.data: 42, abs-sym.sdata: 28}
-    src/main/game_8005ECE0.c.o: {abs-sym.bss: 52, abs-sym.data: 30}
-    src/main/game_8006259C.c.o: {abs-sym.bss: 14, abs-sym.data: 2}
-    src/main/game_80063058.c.o: {abs-sym.bss: 14}
-    src/main/game_80063BA8.c.o: {abs-sym.bss: 34, abs-sym.data: 2}
-    src/main/game_80064060.c.o: {abs-sym.bss: 144, abs-sym.data: 10, abs-sym.sdata: 18}
     src/main/game_envelope.c.o: {abs-sym.bss: 28}
+    src/main/game_states.c.o: {abs-sym.bss: 50, lui.bss: 2}
+    src/main/island_map_debug.c.o: {abs-sym.bss: 14, abs-sym.data: 2}
+    src/main/load_stream.c.o: {abs-sym.bss: 2}
+    src/main/memcard_save.c.o: {abs-sym.bss: 144, abs-sym.data: 10, abs-sym.sdata: 18}
     src/main/model_jointed_unflagged.c.o: {lui.bss: 3}
+    src/main/motion_script.c.o: {abs-sym.bss: 4}
+    src/main/nearobj_collide.c.o: {abs-sym.bss: 18, abs-sym.data: 4, abs-sym.sdata: 2}
+    src/main/nearobj_slots.c.o: {abs-sym.bss: 6, abs-sym.data: 4}
+    src/main/request_screen_fx.c.o: {abs-sym.bss: 34, abs-sym.data: 2}
+    src/main/scene_script.c.o: {abs-sym.bss: 30}
+    src/main/shadow.c.o: {abs-sym.bss: 20}
+    src/main/stage_choice_setup.c.o: {abs-sym.bss: 4}
+    src/main/stage_fx.c.o: {abs-sym.bss: 10, abs-sym.data: 18, abs-sym.sdata: 22}
+    src/main/stage_sounds.c.o: {abs-sym.bss: 79}
+    src/main/start_menu.c.o: {abs-sym.bss: 52, abs-sym.data: 30}
+    src/main/title_menu_draw.c.o: {abs-sym.bss: 4}
+    src/main/weapon_attacks.c.o: {abs-sym.bss: 14, abs-sym.data: 26}
+    src/main/world_draw.c.o: {abs-sym.bss: 40}
   shl_02:
-    src/ovl/shl_02/text.c.o: {abs-sym.bss: 4}
+    src/ovl/shl_02/aimed_shot.c.o: {abs-sym.bss: 4}
   shl_03:
-    src/ovl/shl_03/text.c.o: {abs-sym.bss: 2}
+    src/ovl/shl_03/trail_shot.c.o: {abs-sym.bss: 2}
   shl_04:
-    src/ovl/shl_04/text.c.o: {abs-sym.data: 2}
+    src/ovl/shl_04/follow_effect.c.o: {abs-sym.data: 2}
   shl_05:
-    src/ovl/shl_05/text.c.o: {abs-sym.bss: 8, abs-sym.data: 6}
+    src/ovl/shl_05/landing_shot.c.o: {abs-sym.bss: 8, abs-sym.data: 6}
   shl_06:
-    src/ovl/shl_06/text.c.o: {abs-sym.bss: 2}
+    src/ovl/shl_06/spread_shot.c.o: {abs-sym.bss: 2}
   shl_07:
-    src/ovl/shl_07/text.c.o: {abs-sym.bss: 2, abs-sym.data: 2}
+    src/ovl/shl_07/attract_effect.c.o: {abs-sym.bss: 2, abs-sym.data: 2}
   shl_08:
-    src/ovl/shl_08/text.c.o: {abs-sym.bss: 4}
+    src/ovl/shl_08/homing_shot.c.o: {abs-sym.bss: 4}
   shl_09:
-    src/ovl/shl_09/text.c.o: {abs-sym.bss: 12}
+    src/ovl/shl_09/attached_effect.c.o: {abs-sym.bss: 12}
   shl_0a:
-    src/ovl/shl_0a/text.c.o: {abs-sym.bss: 6}
+    src/ovl/shl_0a/ballistic_shell.c.o: {abs-sym.bss: 6}
   shl_0c:
-    src/ovl/shl_0c/text.c.o: {abs-sym.bss: 2}
+    src/ovl/shl_0c/player_bound_effect.c.o: {abs-sym.bss: 2}
   shl_0d:
-    src/ovl/shl_0d/text.c.o: {abs-sym.bss: 6}
+    src/ovl/shl_0d/segmented_beam.c.o: {abs-sym.bss: 6}
   st00:
     asm/us/ovl/st00/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 10}
+    src/ovl/st00/interactive_objects.c.o: {abs-sym.data: 2}
+    src/ovl/st00/ruin_objects.c.o: {abs-sym.bss: 10}
+    src/ovl/st00/scene_actors.c.o: {abs-sym.bss: 24}
+    src/ovl/st00/scene_cues.c.o: {abs-sym.bss: 2}
     src/ovl/st00/text.c.o: {abs-sym.bss: 2}
-    src/ovl/st00/text_801010C4.c.o: {abs-sym.bss: 2}
-    src/ovl/st00/text_80106B10.c.o: {abs-sym.data: 2}
-    src/ovl/st00/text_8010A9C8.c.o: {abs-sym.bss: 24}
-    src/ovl/st00/text_80111718.c.o: {abs-sym.bss: 10}
   st01:
-    src/ovl/st01/text.c.o: {abs-sym.bss: 14, abs-sym.text: 2}
+    src/ovl/st01/title_screen.c.o: {abs-sym.bss: 14, abs-sym.text: 2}
   st02:
     asm/us/ovl/st02/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 2}
+    src/ovl/st02/flight_motion.c.o: {abs-sym.bss: 2}
     src/ovl/st02/text.c.o: {abs-sym.bss: 194}
-    src/ovl/st02/text_80103D8C.c.o: {abs-sym.bss: 2}
   st03:
     asm/us/ovl/st03/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 78}
+    src/ovl/st03/hoverers_tile_cubes.c.o: {abs-sym.bss: 6, abs-sym.data: 4}
+    src/ovl/st03/near_actors.c.o: {abs-sym.bss: 8}
     src/ovl/st03/text.c.o: {abs-sym.bss: 4}
-    src/ovl/st03/text_801048E0.c.o: {abs-sym.bss: 8}
-    src/ovl/st03/text_8010EC54.c.o: {abs-sym.bss: 2}
-    src/ovl/st03/text_80111524.c.o: {abs-sym.bss: 6, abs-sym.data: 4}
+    src/ovl/st03/walkers.c.o: {abs-sym.bss: 2}
   st04:
     asm/us/ovl/st04/data/data.data.s.o: {word.bss: 1, word.text: 10}
+    src/ovl/st04/gate_tour_actors.c.o: {abs-sym.bss: 8}
     src/ovl/st04/text.c.o: {abs-sym.bss: 16}
-    src/ovl/st04/text_801061D8.c.o: {abs-sym.bss: 8}
   st05:
     asm/us/ovl/st05/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 39}
+    src/ovl/st05/hoppers_and_offset_actors.c.o: {abs-sym.bss: 2}
+    src/ovl/st05/paprika_and_talkers.c.o: {abs-sym.bss: 6}
+    src/ovl/st05/roamers_and_spawns.c.o: {abs-sym.bss: 22}
+    src/ovl/st05/stage_objects.c.o: {abs-sym.bss: 32, abs-sym.data: 16}
     src/ovl/st05/text.c.o: {abs-sym.bss: 68}
-    src/ovl/st05/text_801060D4.c.o: {abs-sym.bss: 22}
-    src/ovl/st05/text_8010AECC.c.o: {abs-sym.bss: 2}
-    src/ovl/st05/text_80116F7C.c.o: {abs-sym.bss: 6}
-    src/ovl/st05/text_8011A194.c.o: {abs-sym.bss: 32, abs-sym.data: 16}
-    src/ovl/st05/text_8012B314.c.o: {abs-sym.bss: 14}
+    src/ovl/st05/trial_opening.c.o: {abs-sym.bss: 14}
   st06:
     asm/us/ovl/st06/data/data.data.s.o: {word.text: 34}
+    src/ovl/st06/charge_and_path_actors.c.o: {abs-sym.bss: 2}
+    src/ovl/st06/flyers_and_routes.c.o: {abs-sym.bss: 6}
+    src/ovl/st06/intro_cue_steps.c.o: {abs-sym.bss: 34}
+    src/ovl/st06/intro_scene.c.o: {abs-sym.bss: 16}
+    src/ovl/st06/leashed_scene_actors.c.o: {abs-sym.bss: 4}
+    src/ovl/st06/license_scene.c.o: {abs-sym.bss: 30}
+    src/ovl/st06/near_actors.c.o: {abs-sym.bss: 2}
+    src/ovl/st06/route_and_puff_fx.c.o: {abs-sym.bss: 4}
     src/ovl/st06/text.c.o: {abs-sym.bss: 4}
-    src/ovl/st06/text_8010246C.c.o: {abs-sym.bss: 16}
-    src/ovl/st06/text_80103438.c.o: {abs-sym.bss: 34}
-    src/ovl/st06/text_80106618.c.o: {abs-sym.bss: 30}
-    src/ovl/st06/text_80107B94.c.o: {abs-sym.bss: 2}
-    src/ovl/st06/text_8010FF90.c.o: {abs-sym.bss: 2}
-    src/ovl/st06/text_801142A8.c.o: {abs-sym.bss: 4}
-    src/ovl/st06/text_80117290.c.o: {abs-sym.bss: 6}
-    src/ovl/st06/text_8011FE3C.c.o: {abs-sym.bss: 4}
   st07:
     asm/us/ovl/st07/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 8}
-    src/ovl/st07/text.c.o: {abs-sym.bss: 114}
+    src/ovl/st07/attract_demo.c.o: {abs-sym.bss: 114}
   st08:
     asm/us/ovl/st08/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 14}
+    src/ovl/st08/awards_and_trials.c.o: {abs-sym.bss: 26, abs-sym.data: 16}
+    src/ovl/st08/near_actors.c.o: {abs-sym.bss: 6}
     src/ovl/st08/text.c.o: {abs-sym.bss: 34}
-    src/ovl/st08/text_80102498.c.o: {abs-sym.bss: 6}
-    src/ovl/st08/text_801077AC.c.o: {abs-sym.bss: 4}
-    src/ovl/st08/text_8010B248.c.o: {abs-sym.bss: 26, abs-sym.data: 16}
+    src/ovl/st08/walkers_and_painter.c.o: {abs-sym.bss: 4}
   st09:
     asm/us/ovl/st09/data/data.data.s.o: {word.text: 2}
-    src/ovl/st09/text_801059D4.c.o: {abs-sym.bss: 2}
-    src/ovl/st09/text_8010A13C.c.o: {abs-sym.data: 2}
-    src/ovl/st09/text_801178B4.c.o: {abs-sym.bss: 8}
+    src/ovl/st09/ground_objects.c.o: {abs-sym.data: 2}
+    src/ovl/st09/kind_actors.c.o: {abs-sym.bss: 2}
+    src/ovl/st09/tile_triggers_and_shootables.c.o: {abs-sym.bss: 8}
   st0a:
     asm/us/ovl/st0a/data/data.data.s.o: {word.text: 1}
+    src/ovl/st0a/shots_and_particles.c.o: {abs-sym.bss: 6}
     src/ovl/st0a/text.c.o: {abs-sym.bss: 24}
-    src/ovl/st0a/text_80108794.c.o: {abs-sym.bss: 26}
-    src/ovl/st0a/text_8010F1F0.c.o: {abs-sym.bss: 6}
+    src/ovl/st0a/woods_boss.c.o: {abs-sym.bss: 26}
   st0b:
     asm/us/ovl/st0b/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 30}
+    src/ovl/st0b/effects_and_shots.c.o: {abs-sym.bss: 10}
+    src/ovl/st0b/lake_encounter.c.o: {abs-sym.bss: 2}
+    src/ovl/st0b/scene_and_near_actors.c.o: {abs-sym.bss: 4}
     src/ovl/st0b/text.c.o: {abs-sym.bss: 4}
-    src/ovl/st0b/text_80101270.c.o: {abs-sym.bss: 4}
-    src/ovl/st0b/text_8010A110.c.o: {abs-sym.bss: 10}
-    src/ovl/st0b/text_80116A88.c.o: {abs-sym.bss: 2}
   st0c:
     asm/us/ovl/st0c/data/data.data.s.o: {word.text: 31}
+    src/ovl/st0c/route_and_facing_actors.c.o: {abs-sym.bss: 4}
     src/ovl/st0c/text.c.o: {abs-sym.bss: 20}
-    src/ovl/st0c/text_80105868.c.o: {abs-sym.bss: 22}
-    src/ovl/st0c/text_80109B1C.c.o: {abs-sym.bss: 4}
+    src/ovl/st0c/turning_and_leashed_actors.c.o: {abs-sym.bss: 22}
   st0d:
     asm/us/ovl/st0d/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 42}
+    src/ovl/st0d/near_actors_and_awards.c.o: {abs-sym.bss: 8}
     src/ovl/st0d/text.c.o: {abs-sym.bss: 26}
-    src/ovl/st0d/text_80104C9C.c.o: {abs-sym.bss: 8}
   st0e:
     asm/us/ovl/st0e/data/data.data.s.o: {word.text: 3}
+    src/ovl/st0e/ruins_actors.c.o: {abs-sym.bss: 2, abs-sym.data: 2}
+    src/ovl/st0e/switches_and_objects.c.o: {abs-sym.bss: 42}
     src/ovl/st0e/text.c.o: {abs-sym.bss: 4}
-    src/ovl/st0e/text_8010148C.c.o: {abs-sym.bss: 2, abs-sym.data: 2}
-    src/ovl/st0e/text_80109094.c.o: {abs-sym.bss: 42}
   st0f:
     asm/us/ovl/st0f/data/data.data.s.o: {word.text: 9}
     src/ovl/st0f/text.c.o: {abs-sym.bss: 2}
   st10:
     asm/us/ovl/st10/data/data.data.s.o: {word.text: 6}
+    src/ovl/st10/award_events.c.o: {abs-sym.bss: 8, abs-sym.data: 16}
+    src/ovl/st10/npcs_and_shooters.c.o: {abs-sym.bss: 22}
     src/ovl/st10/text.c.o: {abs-sym.bss: 16}
-    src/ovl/st10/text_8010558C.c.o: {abs-sym.bss: 22}
-    src/ovl/st10/text_80108C68.c.o: {abs-sym.bss: 6}
-    src/ovl/st10/text_8010C1E8.c.o: {abs-sym.bss: 8, abs-sym.data: 16}
+    src/ovl/st10/walker_and_shots.c.o: {abs-sym.bss: 6}
   st11:
     asm/us/ovl/st11/data/data.data.s.o: {word.text: 1}
+    src/ovl/st11/npcs_and_shooters.c.o: {abs-sym.bss: 26}
     src/ovl/st11/text.c.o: {abs-sym.bss: 2}
-    src/ovl/st11/text_801041A4.c.o: {abs-sym.bss: 26}
   st12:
     asm/us/ovl/st12/data/data.data.s.o: {word.text: 1}
+    src/ovl/st12/route_facing_actor.c.o: {abs-sym.bss: 4}
     src/ovl/st12/text.c.o: {abs-sym.bss: 2}
-    src/ovl/st12/text_80105994.c.o: {abs-sym.bss: 2}
-    src/ovl/st12/text_801070D0.c.o: {abs-sym.bss: 4}
+    src/ovl/st12/walker_route_actor.c.o: {abs-sym.bss: 2}
   st13:
     asm/us/ovl/st13/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 19}
+    src/ovl/st13/objects_and_actors.c.o: {abs-sym.bss: 42, abs-sym.data: 2}
     src/ovl/st13/text.c.o: {abs-sym.bss: 12}
-    src/ovl/st13/text_80104F90.c.o: {abs-sym.bss: 42, abs-sym.data: 2}
-    src/ovl/st13/text_80110A10.c.o: {abs-sym.bss: 2}
-    src/ovl/st13/text_8011417C.c.o: {abs-sym.bss: 16, abs-sym.data: 4}
+    src/ovl/st13/tile_scripts_boss_trio.c.o: {abs-sym.bss: 16, abs-sym.data: 4}
+    src/ovl/st13/walker.c.o: {abs-sym.bss: 2}
   st14:
     asm/us/ovl/st14/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 12}
+    src/ovl/st14/boss_and_lake_group.c.o: {abs-sym.bss: 2}
+    src/ovl/st14/interactive_and_patrol_actors.c.o: {abs-sym.data: 2}
+    src/ovl/st14/stage_objects.c.o: {abs-sym.bss: 42}
     src/ovl/st14/text.c.o: {abs-sym.bss: 6}
-    src/ovl/st14/text_801011D4.c.o: {abs-sym.bss: 42}
-    src/ovl/st14/text_80108290.c.o: {abs-sym.data: 2}
-    src/ovl/st14/text_8010CB98.c.o: {abs-sym.bss: 2}
   st15:
     asm/us/ovl/st15/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 4}
-    src/ovl/st15/text.c.o: {abs-sym.bss: 10, abs-sym.data: 2}
+    src/ovl/st15/epilogue.c.o: {abs-sym.bss: 10, abs-sym.data: 2}
   st16:
     asm/us/ovl/st16/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 5}
     src/ovl/st16/text.c.o: {abs-sym.bss: 2}
   st17:
     asm/us/ovl/st17/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 6}
+    src/ovl/st17/air_battle_timeline.c.o: {abs-sym.bss: 120}
+    src/ovl/st17/flyby_actors.c.o: {abs-sym.bss: 2}
+    src/ovl/st17/point_actors_shots.c.o: {abs-sym.bss: 34}
     src/ovl/st17/text.c.o: {abs-sym.bss: 2}
-    src/ovl/st17/text_80101130.c.o: {abs-sym.bss: 2}
-    src/ovl/st17/text_8010C36C.c.o: {abs-sym.bss: 34}
-    src/ovl/st17/text_8011552C.c.o: {abs-sym.bss: 120}
-    src/ovl/st17/text_80119474.c.o: {abs-sym.bss: 26}
+    src/ovl/st17/timeline_and_tint_scenes.c.o: {abs-sym.bss: 26}
   st18:
     asm/us/ovl/st18/data/data.data.s.o: {word.text: 3}
-    src/ovl/st18/text.c.o: {abs-sym.bss: 4}
+    src/ovl/st18/takeoff.c.o: {abs-sym.bss: 4}
   st19:
     asm/us/ovl/st19/data/data.data.s.o: {word.text: 17}
+    src/ovl/st19/awards_and_effects.c.o: {abs-sym.bss: 12, abs-sym.data: 16}
+    src/ovl/st19/cutscene_cues.c.o: {abs-sym.bss: 46}
+    src/ovl/st19/proximity_actor_shots.c.o: {abs-sym.bss: 2}
+    src/ovl/st19/sparks_and_particles.c.o: {abs-sym.bss: 16}
     src/ovl/st19/text.c.o: {abs-sym.bss: 6}
-    src/ovl/st19/text_80107898.c.o: {abs-sym.bss: 2}
-    src/ovl/st19/text_8010B7F4.c.o: {abs-sym.bss: 12, abs-sym.data: 16}
-    src/ovl/st19/text_8010F628.c.o: {abs-sym.bss: 16}
-    src/ovl/st19/text_801106C4.c.o: {abs-sym.bss: 46}
   st1a:
     asm/us/ovl/st1a/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 21}
+    src/ovl/st1a/boss_and_shots.c.o: {abs-sym.bss: 10}
+    src/ovl/st1a/finale_scene.c.o: {abs-sym.bss: 86}
+    src/ovl/st1a/foe_combat.c.o: {abs-sym.bss: 12}
+    src/ovl/st1a/ground_actors.c.o: {abs-sym.data: 2}
+    src/ovl/st1a/quad_actors_shutters.c.o: {abs-sym.bss: 6}
+    src/ovl/st1a/terminal_messages.c.o: {abs-sym.bss: 2}
     src/ovl/st1a/text.c.o: {abs-sym.bss: 78}
-    src/ovl/st1a/text_80103CB8.c.o: {abs-sym.bss: 74}
-    src/ovl/st1a/text_80105278.c.o: {abs-sym.bss: 86}
-    src/ovl/st1a/text_8010C530.c.o: {abs-sym.data: 2}
-    src/ovl/st1a/text_80117BCC.c.o: {abs-sym.bss: 12}
-    src/ovl/st1a/text_8011C870.c.o: {abs-sym.bss: 10}
-    src/ovl/st1a/text_80124060.c.o: {abs-sym.bss: 6}
-    src/ovl/st1a/text_8012B97C.c.o: {abs-sym.bss: 2}
+    src/ovl/st1a/title_sequence.c.o: {abs-sym.bss: 74}
   st1b:
+    src/ovl/st1b/route_tiles_refill.c.o: {abs-sym.bss: 4, abs-sym.data: 4}
     src/ovl/st1b/text.c.o: {abs-sym.bss: 2}
-    src/ovl/st1b/text_801079C0.c.o: {abs-sym.bss: 2}
-    src/ovl/st1b/text_8010A528.c.o: {abs-sym.bss: 4, abs-sym.data: 4}
+    src/ovl/st1b/walker_talk_actor.c.o: {abs-sym.bss: 2}
   st1c:
-    src/ovl/st1c/text.c.o: {abs-sym.bss: 2}
+    src/ovl/st1c/museum.c.o: {abs-sym.bss: 2}
   st1d:
     asm/us/ovl/st1d/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 2}
+    src/ovl/st1d/interactive_object.c.o: {abs-sym.data: 2}
+    src/ovl/st1d/key_door.c.o: {abs-sym.bss: 4}
     src/ovl/st1d/text.c.o: {abs-sym.bss: 2}
-    src/ovl/st1d/text_801108AC.c.o: {abs-sym.bss: 4}
-    src/ovl/st1d/text_80113238.c.o: {abs-sym.data: 2}
   st1e:
     asm/us/ovl/st1e/data/data.data.s.o: {word.bss: 1, word.data: 7, word.text: 2}
+    src/ovl/st1e/sprite_scroll_textures.c.o: {abs-sym.bss: 2}
     src/ovl/st1e/text.c.o: {abs-sym.bss: 2}
-    src/ovl/st1e/text_80102AFC.c.o: {abs-sym.bss: 2}
   support:
-    src/ovl/support/text.c.o: {abs-sym.bss: 36, abs-sym.data: 2}
+    src/ovl/support/support_screen.c.o: {abs-sym.bss: 36, abs-sym.data: 2}
 
 # Hand-maintained: sites that look like an address but are a plain number (a multiplier, a mask). A listed site stays in
 # `--json` (with an `excluded` note) so a fixup knows to leave it alone, and is not counted above. An entry is bound to

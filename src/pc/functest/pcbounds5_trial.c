@@ -1,4 +1,4 @@
-/* DATA-OK: invented RAM only. Literal expected st08 text_801105AC object,
+/* DATA-OK: invented RAM only. Literal expected st08 puff_and_tile_fx object,
  * Stg_step_timed_trial 0..4A4: LBU step dispatch, exact LW/SW/LH/SH,
  * unsigned threshold branches and callback reloads. Full RAM/scratch at
  * every call and exit, exact entry/hook restoration; far controls synthetic. */
@@ -89,8 +89,8 @@ static void model(void){
     call(FTG_C230,(s32)rw(p+rec+0x48),0,0); /* PS1-layout */
 }
 void functest_st08_Stg_step_timed_trial(void){
-    unsigned step,b,round,cases=0,controls=0,j;FtGenHook *old=ft_gen_hook,*oldp=ft_hook_pcbounds5_trial;FtFlagQuery *oldf=ft_hook_Sce_flag_test;FtSoundWord *olds=ft_hook_func_8001A050_word;int oldw=ft_st08_wrap;
-    fm_save(&saved);fm_pattern();fm_save(&initial);ft_gen_hook=hook;ft_hook_pcbounds5_trial=hook;ft_hook_Sce_flag_test=flag;ft_hook_func_8001A050_word=sound;ft_st08_wrap=1;
+    unsigned step,b,round,cases=0,controls=0,j;FtGenHook *old=ft_gen_hook,*oldp=ft_hook_pcbounds5_trial;FtFlagQuery *oldf=ft_hook_Sce_flag_test;FtSoundWord *olds=ft_hook_Sound_queue_command_at_word;int oldw=ft_st08_wrap;
+    fm_save(&saved);fm_pattern();fm_save(&initial);ft_gen_hook=hook;ft_hook_pcbounds5_trial=hook;ft_hook_Sce_flag_test=flag;ft_hook_Sound_queue_command_at_word=sound;ft_st08_wrap=1;
     for(mut=0;mut<2;mut++)for(seed=0;seed<12;seed++)for(step=0;step<12;step++)for(b=0;b<4;b++)for(round=0;round<4;round++){
         fm_load(&initial);rec=seed&1?0x170000:0x180000;ps1ram[rec+9]=step==11?255:step; /* PS1-layout */
         sw(ps1ram+0x98A58,b==0?0:b==1?1:b==2?0x08000000:0x08000001);ps1ram[0x98788]=(seed/4)%3==0?0:1;sh(ps1ram+0x98A72,seed&1?0:0x8000); /* PS1-layout */
@@ -99,6 +99,6 @@ void functest_st08_Stg_step_timed_trial(void){
         fm_save(&want);nc=seen=0;model();st08__Stg_step_timed_trial(ps1ram+rec);FT_CHECK(seen==nc);fm_save(&got);FT_CHECK(fm_cmp("bounds trial","C",&want,&got)==0);cases++;
     }
     FT_CHECK(cases==4608);fm_copy(&control,&got);FT_CHECK(fm_far_controls(&want,&got,&control,&controls)==2 && controls==2);
-    ft_gen_hook=old;ft_hook_pcbounds5_trial=oldp;ft_hook_Sce_flag_test=oldf;ft_hook_func_8001A050_word=olds;ft_st08_wrap=oldw;
-    FT_CHECK(ft_gen_hook==old && ft_hook_pcbounds5_trial==oldp && ft_hook_Sce_flag_test==oldf && ft_hook_func_8001A050_word==olds && ft_st08_wrap==oldw);fm_load(&saved);fm_save(&got);FT_CHECK(fm_equal(&saved,&got));
+    ft_gen_hook=old;ft_hook_pcbounds5_trial=oldp;ft_hook_Sce_flag_test=oldf;ft_hook_Sound_queue_command_at_word=olds;ft_st08_wrap=oldw;
+    FT_CHECK(ft_gen_hook==old && ft_hook_pcbounds5_trial==oldp && ft_hook_Sce_flag_test==oldf && ft_hook_Sound_queue_command_at_word==olds && ft_st08_wrap==oldw);fm_load(&saved);fm_save(&got);FT_CHECK(fm_equal(&saved,&got));
 }

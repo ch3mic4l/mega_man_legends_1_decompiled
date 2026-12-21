@@ -12,10 +12,15 @@ import tempfile
 # The controller imports the submit helper from the integration checkout. Keep it clean.
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'mjs'))
-from submit import submit
+from submit import PRIORITY, submit
 
 JOB = r'[0-9]{6}-[0-9]{6}-[0-9a-f]{6}'
 WAKE = Path.home() / 'mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py'
+# MJS runs higher priorities first. Integration merges and gates hold up every lane, so they run ahead of the coder
+# gates (tools/mjs/gate.py, default priority): the same value as the orchestrator's HAND MERGE recipe (m7-mergeprio1;
+# at 1 the t896 merge waited 30+ min behind about 20 coder gates on 2026-12-10). MJS leaves the priority out of its
+# keyed-submit comparison (mega_job_scheduler mjs/db.py `_same`), so a key first submitted at 1 still reattaches.
+# PRIORITY is shared with the Servbot tip adapter.
 
 
 def call(argv, **kwargs):
@@ -48,15 +53,22 @@ def run(mode, name, rev, publisher, result, log, worker_args):
     interpreter = sys.executable if 'MML_ORCH_MJS_RUN' in os.environ else str(root / '.venv/bin/python')
     wake = os.environ.get('MML_ORCH_MJS_WAKE', str(WAKE))
     # The project entry materializes the disc and the build. Both jobs gate integration.
-    options = ['-d', '--home-only', '-C', '/mjs/repos', '-c', '8', '-m', '16G', '-t', '4h' if mode == 'gate' else '90m',
-               '--priority', '1', '-n', f'mml-{mode}-{name}']
+    options = ['-d', '--game-data', '-c', '8', '-m', '16G', '-t', '4h' if mode == 'gate' else '90m',
+               '--priority', PRIORITY, '-n', f'mml-{mode}-{name}']
     job = ''
     terminal = False
-    digest = hashlib.sha256(f'mml-{mode}-{name}-{rev[:12]}'.encode()).hexdigest()
+    # A rerun the orchestrator asked for (`orch_automerge.py --rerun TIP` sets MML_ORCH_MJS_RERUN=N on that tip's merges; m7-splatrc1)
+    # gets its own key: the same key would hand back the cached failed job of an unchanged merge sha. N stays set on every later
+    # attempt at that tip revision, so a poll after an interrupted wait reattaches to the rerun job instead of launching another.
+    rerun = os.environ.get('MML_ORCH_MJS_RERUN', '')
+    if rerun and not rerun.isdigit():
+        result.write_text(f'unassigned\nMJS: MML_ORCH_MJS_RERUN={rerun!r} is not a count\n')
+        return 1
+    original_key = f'mml-{mode}-{name}-{rev[:12]}' + (f'-rerun{int(rerun)}' if rerun and int(rerun) else '')
+    digest = hashlib.sha256(original_key.encode()).hexdigest()
     snapshot = root / '.team/orch/mjs-inputs' / (digest + '.json')
     receipt = root / '.team/orch/mjs-verdicts' / (digest + '.json')
     try:
-        original_key = f'mml-{mode}-{name}-{rev[:12]}'
         # A small successful-verdict receipt replaces the potentially large timing input.
         # Repeating a green gate must not resubmit with changed timings or a weaker force
         # flag after splat-inputs.sha was updated. Reconfirm its scheduler identity first.
@@ -87,7 +99,10 @@ def run(mode, name, rev, publisher, result, log, worker_args):
             key = original_key + suffix
             cmd = [interpreter, runner, rev, *options, '--key', key, '--',
                    'bash', 'tools/orch/mjs_checks.sh', mode, rev, *worker_args]
-            reply = submit(cmd, key, cwd=publisher)
+            # The merge publisher is a fresh temporary worktree on each attempt.
+            # Keep the submit cwd stable for MJS's keyed comparison. The absolute
+            # runner path still selects the candidate checkout for publication.
+            reply = submit(cmd, key, cwd=root)
             print(reply.stdout, file=log, flush=True)
             ids = re.findall('^(' + JOB + ')$', reply.stdout, re.M)
             if reply.returncode or len(ids) != 1:

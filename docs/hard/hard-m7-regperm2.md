@@ -2,17 +2,17 @@
 
 The settings study (setstudy1, "Batch plan" item 3) left two FUNCTIONAL cases with register-only differences and no compiler flag
 that moves them: the F459 family (st05 `func_8012114C`, st06 `func_8011C890`, st08 `func_80109DF4`) and main `func_80060618`
-(`game_8005ECE0.c`, -G0). Each got up to 30 minutes of C forms within the rulings, then one farm permuter run. Neither matches;
+(`start_menu.c`, -G0). Each got up to 30 minutes of C forms within the rulings, then one farm permuter run. Neither matches;
 both are closer. Figures are `tools/diff.py --nonmatching` (differing lines / score; by name for scratch forms).
 
 ## Result per function
 
 | function | file | before | now | result |
 |---|---|---|---|---|
-| st05 `func_8012114C` | `src/ovl/st05/text_8011A194.c` | 12 / 120 | 10 / 100 | FUNCTIONAL. The odd arm's 0-or-2 term goes in a `step` local (`step = (...) * 2; sub->f18 = sub->f18 + (step - 1);`, found by the permuter). The compiler then forms `cell_z - 0x41` early in v1 and adds in the asm's operand order, so the odd arm matches. What is left: the asm reloads `sub->dir` (+0xD8) into v1, this C into a0 (3 lines), plus the early `addiu`. |
-| st06 `func_8011C890` | `src/ovl/st06/text_80117290.c` | 8 / 100 | 6 / 80 | FUNCTIONAL, the same form (family copy, field names `edge_z` / `edge_x`); the same `sub->dir` a0/v1 residual. |
-| st08 `func_80109DF4` | `src/ovl/st08/text_801077AC.c` | 8 / 100 | 6 / 80 | FUNCTIONAL, the same form; the same residual. |
-| main `func_80060618` | `src/main/game_8005ECE0.c` | 29 / 358, 1256 / 1256 B | 24 / 220, 1252 / 1256 B | FUNCTIONAL. Case 3 makes one `Start_load_bar_targets(state_word, list_pos)` call after the `f172` test, not one in each arm. That is plain C, and the asm's shared tail (cross-jumped with the `-1` call) is built that way. It puts `pl` in s1 and `list_pos` in s2 as the asm does, so the s1/s2 swap is gone. What is left: the asm loads `D_80098B2D` into v1 and copies it into v0 (`move`) for the ST(5) store, the zero test and the `+ 1`; this C uses one register (4 B shorter), and every later jump address is 4 B off. |
+| st05 `func_8012114C` | `src/ovl/st05/stage_objects.c` | 12 / 120 | 10 / 100 | FUNCTIONAL. The odd arm's 0-or-2 term goes in a `step` local (`step = (...) * 2; sub->f18 = sub->f18 + (step - 1);`, found by the permuter). The compiler then forms `cell_z - 0x41` early in v1 and adds in the asm's operand order, so the odd arm matches. What is left: the asm reloads `sub->dir` (+0xD8) into v1, this C into a0 (3 lines), plus the early `addiu`. |
+| st06 `func_8011C890` | `src/ovl/st06/flyers_and_routes.c` | 8 / 100 | 6 / 80 | FUNCTIONAL, the same form (family copy, field names `edge_z` / `edge_x`); the same `sub->dir` a0/v1 residual. |
+| st08 `func_80109DF4` | `src/ovl/st08/walkers_and_painter.c` | 8 / 100 | 6 / 80 | FUNCTIONAL, the same form; the same residual. |
+| main `func_80060618` | `src/main/start_menu.c` | 29 / 358, 1256 / 1256 B | 24 / 220, 1252 / 1256 B | FUNCTIONAL. Case 3 makes one `Start_load_bar_targets(state_word, list_pos)` call after the `f172` test, not one in each arm. That is plain C, and the asm's shared tail (cross-jumped with the `-1` call) is built that way. It puts `pl` in s1 and `list_pos` in s2 as the asm does, so the s1/s2 swap is gone. What is left: the asm loads `D_80098B2D` into v1 and copies it into v0 (`move`) for the ST(5) store, the zero test and the `+ 1`; this C uses one register (4 B shorter), and every later jump address is 4 B off. |
 
 ## C forms tried (no permuter)
 

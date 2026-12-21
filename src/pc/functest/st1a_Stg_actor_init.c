@@ -1,20 +1,20 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_actor_init` of the st1a overlay (src/ovl/st1a/text_8010C530.c; the C symbol of the PC build is st1a__Stg_actor_init; the same asm is st09's Stg_actor_init and
+/* Equivalence test of the MATCHING `Stg_actor_init` (FUNCTIONAL until m7-trynow1) of the st1a overlay (src/ovl/st1a/ground_actors.c; the C symbol of the PC build is st1a__Stg_actor_init; the same asm is st09's Stg_actor_init and
  * st14's Stg_actor_init, which differ only in the address stored at +0x78): the set-up of an actor record. The asm (Stg_actor_init.s of the matching build's split, 300 bytes), in order, s0 = the record:
  *   - v1 = lbu 0(s0); halfwords 0x158, 0x15A, 0x15C = 0x200, 0x15E = 0x4210; halfwords 0x54, 0x58, 0x48, 0x46, 0x44, 0x50, 0x4E, 0x4C = 0; byte 0 = v1 | 2 (stored in the delay slot of the jal);
- *   - func_8002F9C4(rec, 0); Chase_init(rec + 0x348, 4, -0x60); word 0x78 = 0x80131E50 (St1a_actor_ground_probe_vector);
+ *   - Table_lookup_entry_stage(rec, 0); Chase_init(rec + 0x348, 4, -0x60); word 0x78 = 0x80131E50 (St1a_actor_ground_probe_vector);
  *   - v0 = type[8] where type = the word at (D_80098844 + 4 * lbu 2(s0)) taken as an address, D_80098844 being the address of the pointer table; byte 0x74 = 0; D_80098844 is read again;
  *     halfwords 0xB0 and 0x6E = v0 << 4; lbu 2(s0) is read again; halfword 0xB2 = 0; words 0x358, 0x35C, 0x368, 0x36C = 0; the type record is looked up again (with the pointer loaded before the
  *     stores to 0xB0) and its byte +0xB is read (after the clears); halfwords 0x37C = 0x100, 0x37E = 0x40; word 0x378 = byte | 0x01000000 (stored in the delay slot of the next jal);
- *   - func_800322A8(rec, 0, 0); bytes 8 = 1, 9 = 0xA = 0xB = 0.
+ *   - Actor_anim_select_yaw_pose(rec, 0, 0); bytes 8 = 1, 9 = 0xA = 0xB = 0.
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the three callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook`; test doubles of pc_functest only):
  * one log record per call (callee, arguments as RAM offsets, a snapshot of the record at the call), the doubles change nothing. The C's call log and the whole of ps1ram must equal the model's.
  * (2) By construction (independent of the model): the stores as numbers on a record of known contents. Placements: the type record apart, and inside the record where a store of the function lands on
  * it before it is read (+0x34D: its byte +0xB is the word cleared at +0x358; +0x374: its byte +0xB is halfword 0x37E, written after the read; +0x66: its byte +8 is the halfword 0x6E, written after the
  * read), which makes the order of reads and stores visible. Model-only controls (each must differ from the asm model on at least three cases): the shift 3, the +0xB byte read before the clears, no
- * 0x01000000, the two calls swapped, byte 0 or-ed with 1, +0xA not cleared, +0xB2 not cleared, a different +0x78, +0x368 not cleared, the first byte stored after func_8002F9C4 (visible in its snapshot),
- * 0x15C = 0x20, 0x15E = 0x4211, +0x74 not cleared, the word +0x378 stored after func_800322A8 (visible in its snapshot). */
+ * 0x01000000, the two calls swapped, byte 0 or-ed with 1, +0xA not cleared, +0xB2 not cleared, a different +0x78, +0x368 not cleared, the first byte stored after Table_lookup_entry_stage (visible in its snapshot),
+ * 0x15C = 0x20, 0x15E = 0x4211, +0x74 not cleared, the word +0x378 stored after Actor_anim_select_yaw_pose (visible in its snapshot). */
 #include "functest.h"
 #include "wraps.h"
 

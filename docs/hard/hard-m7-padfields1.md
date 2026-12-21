@@ -32,8 +32,8 @@ Recommendation: B. Under A every heading reader still needs a cast halfword read
 (the high byte of the `u16 f36C`) either way. B leaves casts only in the byte family, in the form those overlays already use for `f370`.
 
 Sites to move once ruled: st04 `func_80104BA8` (`f36C` + pad word clear: `STG_SET_HALF_PAIR` under B, `STG_SET_HALF_BYTE_BYTE` under A); st1d `func_80106E6C`; the
-other halfword users (st00 `text_80102C9C.c` `func_80103B58`; st09 `text_80103E80.c` `func_80104D3C`, `text_801059D4.c`
-`func_80107828` / `func_80107870`; st14 `text_80106850.c` `func_8010770C`; st1a `func_80108C24` (`text_80107D68.c`); st1d
+other halfword users (st00 `charging_actors.c` `func_80103B58`; st09 `ground_attacker.c` `func_80104D3C`, `kind_actors.c`
+`func_80107828` / `func_80107870`; st14 `actor_attacks.c` `func_8010770C`; st1a `func_80108C24` (`near_actor_modes.c`); st1d
 `func_80107FE4` / `func_8010802C`); st09 `Stg_obj_init_links` (`docs/hard/hard-m7-scalez2c.md`) has an `f36C`/+0x36E word store.
 
 ## Step 2: +0x51A (no field added: blocked by lane4)
@@ -43,21 +43,21 @@ All users agree on a halfword:
 | Function | Access |
 |---|---|
 | st00 `func_8010AE00` | `sh` (via `LIFT_SUB(obj)->f3A`), read as `StgLiftSub.f3A` (`u16`) |
-| st13 `func_80111F88` (`text_80111B50.c`) | cast `sh`, read as `StgLiftSub.f3A` |
+| st13 `func_80111F88` (`actor4e0.c`) | cast `sh`, read as `StgLiftSub.f3A` |
 | st13 `func_8010185C` / `func_801018E4` (`text.c`) | cast `sh` / `lhu` |
-| st1a `func_80117430` / `func_801174B8` (`text_80113460.c`) | cast `sh` / `lhu` |
+| st1a `func_80117430` / `func_801174B8` (`actor_chaser.c`) | cast `sh` / `lhu` |
 | shl_04 `Shl04_update_follow` | `lh` / `sh` through its own type `Shl04Near` (`s16 timer`), not StgRec |
 
 The field (`u8 pad502[0x18]; u16 f51A; u8 pad51C[0x4C];` with a `STG_OFF` assert) was built and measured: `make check` green, st00
 `func_8010AE00` and st13 `func_80111F88` MATCH with `obj->f51A` / `rec->f51A`. It was reverted, because st05
-`src/ovl/st05/text_8011A194.c` indexes `pad502[0x26]`..`pad502[0x29]` by name (9 sites) and that file is changed by lane4. A
+`src/ovl/st05/stage_objects.c` indexes `pad502[0x26]`..`pad502[0x29]` by name (9 sites) and that file is changed by lane4. A
 shorter `pad502` would leave those indices past the array bound (UB, refused 2026-11-01), and moving them to `pad51C[0x0C]`..
 `[0x0F]` would edit lane4's file. Redo it once lane4 has merged (the st05 bytes +0x528..+0x52B may then get fields of their own).
-st13 `text.c` and st1a `text_80113460.c` (cast users) are changed by lane4/farmhits too.
+st13 `text.c` and st1a `actor_chaser.c` (cast users) are changed by lane4/farmhits too.
 
 ## Step 3: the st17 retries
 
-Free now: `text_80106B70.c`, `text_8010702C.c`, `text_80109334.c` (st17 `text_8010C36C.c` is still changed by an open branch).
+Free now: `group_06_scripts.c`, `scene_text_groups.c`, `orbit_actor.c` (st17 `point_actors_shots.c` is still changed by an open branch).
 All six FUNCTIONAL bodies already matched; what kept them FUNCTIONAL:
 
 | Function | Result | Why |

@@ -1,10 +1,10 @@
-/* Equivalence test of `Cd_enqueue_4_id` (src/main/game_80017618.c; MATCHING since m7-incview1, kept by m7-incview1fix r1 as the targeted
+/* Equivalence test of `Cd_enqueue_4_id` (src/main/cd_loader.c; MATCHING since m7-incview1, kept by m7-incview1fix r1 as the targeted
  * check of the promoted writer: the CdRequest fields, the three CdChunkRange words and the tail advance), modelled on its asm
  * (Cd_enqueue_4_id.s, 0xBC B),
  * in the asm's order of accesses:
  *
  *   1. node = Cd_request_tail; sel = (id >> 28) & 3; idx = (id << 4) >> 20; rec = id & 0xFFFF;
- *   2. D_800989B8 = id; node[0] = 4;
+ *   2. Cd_current_chunk_range = id; node[0] = 4;
  *   3. node[1] = ((u32 *)Cd_chunk_file_tables[sel])[idx];
  *   4. recs = ((u32 *)Cd_chunk_record_tables[sel])[idx]; node[2] = recs[rec * 2]; node[3] = recs[rec * 2 + 1] | (id & 0x40000000)
  *      (the second record word is loaded after the store of node[2]);

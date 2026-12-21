@@ -15,7 +15,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1d 0x8011174C` | `Subcity_step_spawn_nodes_or_facing_tint` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80114394[53]`, `Stg_spawn_pass_nodes` and `D_80115000[f08]`. The u16 cast in the zero-turn yaw test differs by one line if dropped. |
 | `st1d 0x80111300` | `Subcity_step_spawn_rows_or_facing_tint` | func | Behaviour (m7-stgsingle5 r1). Linked `D_80114394[52]`; `Stg_spawn_pass` handles the separate row table, and the alternate path writes the object's tint. |
 | `st1d 0x8010F7F0` | `Subcity_step_actor_turn` | func | Behaviour (m7-stgsingle2 r1). `st1d:D_80114ED0[4]`; `func_8010F738` chooses the target, and this step advances the 12-bit angle. |
-| `st1d 0x8010F6D0` | `Subcity_start_actor_anim_02` | func | Behaviour (m7-stgsingle2 r1). `st1d:D_80114ED0[2]`; animation call and state write in `text_8010F180.c`; state 3 moves using the halfword at 0x44. |
+| `st1d 0x8010F6D0` | `Subcity_start_actor_anim_02` | func | Behaviour (m7-stgsingle2 r1). `st1d:D_80114ED0[2]`; animation call and state write in `enemy_shots.c`; state 3 moves using the halfword at 0x44. |
 | `st1d:func_8011174C` (proposed) | `Subcity_update_key_door` | func | Behaviour (m7-stgsingle2 r1). `D_80114394[53]` (entry 0x80114468). Swfix d8dd48306 and c366ce6c7 change this section; leave the address name until integration. |
 | `st1d:func_80111300` (proposed) | `Subcity_update_tile_pair` | func | Behaviour (m7-stgsingle2 r1). `D_80114394[52]` (entry 0x80114464). swfix d8dd48306 and c366ce6c7 change this section. |
 | `st1d:func_80112D3C` (applied in m7-stgapply2 r1) | `Subcity_step_key_count` | func | Behaviour (m7-stgsingle2 r1). D_8011558C[1] increments pending chapter when all keys are present. Live entries 3–5 index beyond the three-word D_801155A0 into D_801155AC. |
@@ -185,9 +185,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st1d 0x80109E60` | `Stg_actor_close_wait_event` (was `func_`; renamed with every copy by m7-stgapply48 r1 from this m7-stgname11 r1 proposal: st09 0x8010C6DC, st0e 0x80103F14, st13 0x8010E12C, st14 0x8010A830, st1d 0x80109E60, and st1d 0x8010EA70 as `Stg_actor_close_wait_event_b` by the suffix rule) | func | m7-stgname11 r1 named it, m7-stgname11fix r1 reverted it to this proposal (ruling 21: the file `src/ovl/st1d/text_80105FB0.c` carries other lanes' claim rows (review m7-stgname11 r1 #1); its comment, locals, declarations, callers, functest wraps and symbols went back with it, so the local names and the comment this row describes are not in the code): behaviour: states 1-3 of the same mode: wait for the animation event fA6 == 2; raise f395 by 8 a frame until fA6 == 1; lower it by 8 until below 0x21 (state 4, fCA bit 1 cleared). Its declaration in `include/ovl/st1d_decls.h` is `void func_80109E60(StgRec *arg0);` again (restored by m7-stgname11fix r1). 28 / 40 / 56 B, six copies each. The st09 copies (0x8010C6DC, 0x8010C6F8, 0x8010C720) stay proposals: st09 `text_80115014.c` declares them and is held (farmhits m7-stgsingle8). |
-| `st1d 0x80109E7C` | `Stg_actor_close_ramp_up` (was `func_`; renamed with every copy by m7-stgapply48 r1 from this m7-stgname11 r1 proposal: st09 0x8010C6F8, st0e 0x80103F30, st13 0x8010E148, st14 0x8010A84C, st1d 0x80109E7C, and st1d 0x8010EA8C as `Stg_actor_close_ramp_up_b` by the suffix rule) | func | m7-stgname11 r1 named it, m7-stgname11fix r1 reverted it to this proposal (ruling 21: the file `src/ovl/st1d/text_80105FB0.c` carries other lanes' claim rows (review m7-stgname11 r1 #1); its comment, locals, declarations, callers, functest wraps and symbols went back with it, so the local names and the comment this row describes are not in the code): behaviour: states 1-3 of the same mode: wait for the animation event fA6 == 2; raise f395 by 8 a frame until fA6 == 1; lower it by 8 until below 0x21 (state 4, fCA bit 1 cleared). Its declaration in `include/ovl/st1d_decls.h` is `void func_80109E7C(StgRec *arg0);` again (restored by m7-stgname11fix r1). 28 / 40 / 56 B, six copies each. The st09 copies (0x8010C6DC, 0x8010C6F8, 0x8010C720) stay proposals: st09 `text_80115014.c` declares them and is held (farmhits m7-stgsingle8). |
-| `st1d 0x80109EA4` | `Stg_actor_close_ramp_down` (was `func_`; renamed with every copy by m7-stgapply48 r1 from this m7-stgname11 r1 proposal: st09 0x8010C720, st0e 0x80103F58, st13 0x8010E170, st14 0x8010A874, st1d 0x80109EA4, and st1d 0x8010EAB4 as `Stg_actor_close_ramp_down_b` by the suffix rule) | func | m7-stgname11 r1 named it, m7-stgname11fix r1 reverted it to this proposal (ruling 21: the file `src/ovl/st1d/text_80105FB0.c` carries other lanes' claim rows (review m7-stgname11 r1 #1); its comment, locals, declarations, callers, functest wraps and symbols went back with it, so the local names and the comment this row describes are not in the code): behaviour: states 1-3 of the same mode: wait for the animation event fA6 == 2; raise f395 by 8 a frame until fA6 == 1; lower it by 8 until below 0x21 (state 4, fCA bit 1 cleared). Its declaration in `include/ovl/st1d_decls.h` is `void func_80109EA4(StgRec *arg0);` again (restored by m7-stgname11fix r1). 28 / 40 / 56 B, six copies each. The st09 copies (0x8010C6DC, 0x8010C6F8, 0x8010C720) stay proposals: st09 `text_80115014.c` declares them and is held (farmhits m7-stgsingle8). |
+| `st1d 0x80109E60` | `Stg_actor_close_wait_event` (was `func_`; renamed with every copy by m7-stgapply48 r1 from this m7-stgname11 r1 proposal: st09 0x8010C6DC, st0e 0x80103F14, st13 0x8010E12C, st14 0x8010A830, st1d 0x80109E60, and st1d 0x8010EA70 as `Stg_actor_close_wait_event_b` by the suffix rule) | func | m7-stgname11 r1 named it, m7-stgname11fix r1 reverted it to this proposal (ruling 21: the file `src/ovl/st1d/patrol_actors.c` carries other lanes' claim rows (review m7-stgname11 r1 #1); its comment, locals, declarations, callers, functest wraps and symbols went back with it, so the local names and the comment this row describes are not in the code): behaviour: states 1-3 of the same mode: wait for the animation event fA6 == 2; raise f395 by 8 a frame until fA6 == 1; lower it by 8 until below 0x21 (state 4, fCA bit 1 cleared). Its declaration in `include/ovl/st1d_decls.h` is `void func_80109E60(StgRec *arg0);` again (restored by m7-stgname11fix r1). 28 / 40 / 56 B, six copies each. The st09 copies (0x8010C6DC, 0x8010C6F8, 0x8010C720) stay proposals: st09 `leapers.c` declares them and is held (farmhits m7-stgsingle8). |
+| `st1d 0x80109E7C` | `Stg_actor_close_ramp_up` (was `func_`; renamed with every copy by m7-stgapply48 r1 from this m7-stgname11 r1 proposal: st09 0x8010C6F8, st0e 0x80103F30, st13 0x8010E148, st14 0x8010A84C, st1d 0x80109E7C, and st1d 0x8010EA8C as `Stg_actor_close_ramp_up_b` by the suffix rule) | func | m7-stgname11 r1 named it, m7-stgname11fix r1 reverted it to this proposal (ruling 21: the file `src/ovl/st1d/patrol_actors.c` carries other lanes' claim rows (review m7-stgname11 r1 #1); its comment, locals, declarations, callers, functest wraps and symbols went back with it, so the local names and the comment this row describes are not in the code): behaviour: states 1-3 of the same mode: wait for the animation event fA6 == 2; raise f395 by 8 a frame until fA6 == 1; lower it by 8 until below 0x21 (state 4, fCA bit 1 cleared). Its declaration in `include/ovl/st1d_decls.h` is `void func_80109E7C(StgRec *arg0);` again (restored by m7-stgname11fix r1). 28 / 40 / 56 B, six copies each. The st09 copies (0x8010C6DC, 0x8010C6F8, 0x8010C720) stay proposals: st09 `leapers.c` declares them and is held (farmhits m7-stgsingle8). |
+| `st1d 0x80109EA4` | `Stg_actor_close_ramp_down` (was `func_`; renamed with every copy by m7-stgapply48 r1 from this m7-stgname11 r1 proposal: st09 0x8010C720, st0e 0x80103F58, st13 0x8010E170, st14 0x8010A874, st1d 0x80109EA4, and st1d 0x8010EAB4 as `Stg_actor_close_ramp_down_b` by the suffix rule) | func | m7-stgname11 r1 named it, m7-stgname11fix r1 reverted it to this proposal (ruling 21: the file `src/ovl/st1d/patrol_actors.c` carries other lanes' claim rows (review m7-stgname11 r1 #1); its comment, locals, declarations, callers, functest wraps and symbols went back with it, so the local names and the comment this row describes are not in the code): behaviour: states 1-3 of the same mode: wait for the animation event fA6 == 2; raise f395 by 8 a frame until fA6 == 1; lower it by 8 until below 0x21 (state 4, fCA bit 1 cleared). Its declaration in `include/ovl/st1d_decls.h` is `void func_80109EA4(StgRec *arg0);` again (restored by m7-stgname11fix r1). 28 / 40 / 56 B, six copies each. The st09 copies (0x8010C6DC, 0x8010C6F8, 0x8010C720) stay proposals: st09 `leapers.c` declares them and is held (farmhits m7-stgsingle8). |
 
 ### m7-stgsingle24 r1: st10-st1f single-function proposals (ruling 21)
 
@@ -269,7 +269,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 ## m7-stgapply74fix r1: group 446
 
-| `st1d 0x8010F738` (was `func_8010F738`) | `Subcity_step_actor_choose_turn` | func | Applied by m7-stgsingle29 r1. m7-stgsingle2 role evidence, newly settled by m7-stgsingle29 r1; 184 B, src/ovl/st1d/text_8010F180.c. D_80114ED0 phase 3 selects the target before Subcity_step_actor_turn. Full st0e/st13/st14 variants differ in their bound constants. Remains FUNCTIONAL with D7 early +348 address unchanged. |
+| `st1d 0x8010F738` (was `func_8010F738`) | `Subcity_step_actor_choose_turn` | func | Applied by m7-stgsingle29 r1. m7-stgsingle2 role evidence, newly settled by m7-stgsingle29 r1; 184 B, src/ovl/st1d/enemy_shots.c. D_80114ED0 phase 3 selects the target before Subcity_step_actor_turn. Full st0e/st13/st14 variants differ in their bound constants. Remains FUNCTIONAL with D7 early +348 address unchanged. |
 
 ### m7-stgapply77 r1: subtype dispatch family
 
@@ -287,15 +287,15 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st1d 0x80100E38` | `St1d_defer_class40_free_0E38` (was `func_80100E38`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `Pool_defer_class40_free`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
-| `st1d 0x80105B78` | `St1d_defer_record_3C0_free_5B78` (was `func_80105B78`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
-| `st1d 0x8010B5B4` | `St1d_defer_record_3C0_free_B5B4` (was `func_8010B5B4`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
-| `st1d 0x8010BE74` | `St1d_defer_record_3C0_free_BE74` (was `func_8010BE74`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
-| `st1d 0x8010D084` | `St1d_defer_record_3C0_free_D084` (was `func_8010D084`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
-| `st1d 0x8010DD38` | `St1d_defer_record_3C0_free_DD38` (was `func_8010DD38`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
-| `st1d 0x80111D4C` | `St1d_defer_classE0_free_1D4C` (was `func_80111D4C`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `Pool_defer_classE0_free`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
-| `st1d 0x80113AAC` | `St1d_defer_record_3C0_free_3AAC` (was `func_80113AAC`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/game_80031618.c`. |
-| `st1d 0x80112B90` | `St1d_defer_record_24_free_2B90` (was `func_80112B90`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c. |
+| `st1d 0x80100E38` | `St1d_defer_class40_free_0E38` (was `func_80100E38`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `Pool_defer_class40_free`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/pool_bearing.c`. |
+| `st1d 0x80105B78` | `St1d_defer_record_3C0_free_5B78` (was `func_80105B78`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/pool_bearing.c`. |
+| `st1d 0x8010B5B4` | `St1d_defer_record_3C0_free_B5B4` (was `func_8010B5B4`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/pool_bearing.c`. |
+| `st1d 0x8010BE74` | `St1d_defer_record_3C0_free_BE74` (was `func_8010BE74`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/pool_bearing.c`. |
+| `st1d 0x8010D084` | `St1d_defer_record_3C0_free_D084` (was `func_8010D084`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/pool_bearing.c`. |
+| `st1d 0x8010DD38` | `St1d_defer_record_3C0_free_DD38` (was `func_8010DD38`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/pool_bearing.c`. |
+| `st1d 0x80111D4C` | `St1d_defer_classE0_free_1D4C` (was `func_80111D4C`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `Pool_defer_classE0_free`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/pool_bearing.c`. |
+| `st1d 0x80113AAC` | `St1d_defer_record_3C0_free_3AAC` (was `func_80113AAC`) | func | Applied by m7-stgfam5plus5 r1. New individual census name: sole direct callee `func_80031824`; releases its record to that pool, no constant arguments. Address suffix distinguishes this unit's wrappers. Callee semantics in `src/main/pool_bearing.c`. |
+| `st1d 0x80112B90` | `St1d_defer_record_24_free_2B90` (was `func_80112B90`) | func | Applied by m7-stgfam5plus5 r1. New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/pool_bearing.c. |
 
 ### m7-namecarry1 r1: proven pool-header byte
 
@@ -321,11 +321,11 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st1d 0x801142A4` | `Subcity_pool_60_handlers` (was `D_801142A4`) | data | `Stg_install_object_tables`, `src/ovl/st1d/text.c:24`, installs the pool dispatch table in scratchpad slot 0x60; main indexes it in src/main/game_800155A4.c:1140. |
-| `st1d 0x801142CC` | `Subcity_stage_effect_kind_handlers` (was `D_801142CC`) | data | `Stg_install_object_tables`, `src/ovl/st1d/text.c:25`, installs the pool dispatch table in scratchpad slot 0x64; main indexes it in src/main/game_800155A4.c:1162. |
-| `st1d 0x8011430C` | `Subcity_pool_C0_handlers` (was `D_8011430C`) | data | `Stg_install_object_tables`, `src/ovl/st1d/text.c:26`, installs the pool dispatch table in scratchpad slot 0x68; main indexes it in src/main/game_800155A4.c:1193. |
+| `st1d 0x801142A4` | `Subcity_pool_60_handlers` (was `D_801142A4`) | data | `Stg_install_object_tables`, `src/ovl/st1d/text.c:24`, installs the pool dispatch table in scratchpad slot 0x60; main indexes it in src/main/game_states.c:1140. |
+| `st1d 0x801142CC` | `Subcity_stage_effect_kind_handlers` (was `D_801142CC`) | data | `Stg_install_object_tables`, `src/ovl/st1d/text.c:25`, installs the pool dispatch table in scratchpad slot 0x64; main indexes it in src/main/game_states.c:1162. |
+| `st1d 0x8011430C` | `Subcity_pool_C0_handlers` (was `D_8011430C`) | data | `Stg_install_object_tables`, `src/ovl/st1d/text.c:26`, installs the pool dispatch table in scratchpad slot 0x68; main indexes it in src/main/game_states.c:1193. |
 | `st1d 0x80114474` | `Subcity_entry_backdrop_layers` (was `D_80114474`) | data | `Stg_entry_setup`, `src/ovl/st1d/text.c:54`, passes the current entry’s layer list to Backdrop_load_layers. |
-| `st1d 0x80114798` | `Subcity_entry_spawn_lists` (was `D_80114798`) | data | `Stg_entry_setup`, `src/ovl/st1d/text.c:72`, passes the selected spawn list to func_8002EA50 (src/main/game_8002D004.c:947). |
+| `st1d 0x80114798` | `Subcity_entry_spawn_lists` (was `D_80114798`) | data | `Stg_entry_setup`, `src/ovl/st1d/text.c:72`, passes the selected spawn list to func_8002EA50 (src/main/model_tables.c:947). |
 | `st1d 0x80114960` | `Subcity_environment_blocks` (was `D_80114960`) | data | `Stg_entry_setup`, `src/ovl/st1d/text.c:74`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
 | `st1d 0x801149E0` | `Subcity_entry_environment_block_indices` (was `D_801149E0`) | data | `Stg_entry_setup`, `src/ovl/st1d/text.c:74`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
 | `st1d 0x80114870` | `Subcity_entry_environment_records` (was `D_80114870`) | data | `Stg_entry_setup`, `src/ovl/st1d/text.c:74`, selects an eight-byte environment block and a forty-byte entry record for Scene_apply_environment. |
@@ -333,44 +333,44 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1d 0x80114A68` | `St1d_actor_and_child_handlers` (was `D_80114A68`) | data | `St1d_actor_and_child_run`, `src/ovl/st1d/text.c:174`, calls the indexed handler; linked slots [0] St1d_init_actor_and_child, [1] St1d_step_damage_dispatch. |
 | `st1d 0x80114A74` | `Subcity_damage_phase_handlers` (was `D_80114A74`) | data | `St1d_step_damage_dispatch`, `src/ovl/st1d/text.c:317`, calls the indexed handler; linked slots [0] Stg_path_step_population_gate, [1] Stg_dispatch_f0B_handler. |
 | `st1d 0x80114AA8` | `Subcity_path_motion_handlers` (was `D_80114AA8`) | data | `Stg_path_step_population_gate`, `src/ovl/st1d/text.c:419`, calls the indexed handler; linked slots [0] Stg_path_step_by_position, [1] Stg_path_step_by_angle. |
-| `st1d 0x80114BB4` | `Subcity_linked_actor_modes` (was `D_80114BB4`) | data | `Stg_obj_links_step_head_track`, `src/ovl/st1d/text_801033E4.c:47`, calls the indexed handler; linked slots [0] Stg_obj_links_idle_wait, [1] Stg_walk_chase_player. |
-| `st1d 0x80114C08` | `Subcity_wandering_actor_states` (was `D_80114C08`) | data | `Stg_actor_frame_update`, `src/ovl/st1d/text_801033E4.c:1159`, calls the indexed handler; linked slots [0] Stg_actor_setup, [1] Stg_actor_mode_update. |
-| `st1d 0x80114C14` | `Subcity_wandering_actor_modes` (was `D_80114C14`) | data | `Stg_actor_mode_update`, `src/ovl/st1d/text_801033E4.c:1257`, calls the indexed handler; linked slots [0] Stg_actor_wait_or_wake, [1] Stg_actor_turn_to_player. |
-| `st1d 0x80114C7C` | `Subcity_actor_with_children_handlers` (was `D_80114C7C`) | data | `Stg_actor_with_children_frame`, `src/ovl/st1d/text_80105FB0.c:784`, calls the indexed handler; linked slots [0] Stg_init_actor_with_children, [1] Stg_actor_with_children_step. |
-| `st1d 0x80114C88` | `Subcity_actor_with_children_modes` (was `D_80114C88`) | data | `Stg_actor_with_children_step`, `src/ovl/st1d/text_80105FB0.c:961`, calls the indexed handler; linked slots [0] Stg_actor_with_children_turn_in_place, [1] Stg_actor_with_children_defeat. |
-| `st1d 0x80114CB0` | `Subcity_variant_actor_states` (was `D_80114CB0`) | data | `Stg_actor_variant_run`, `src/ovl/st1d/text_80105FB0.c:1169`, calls the indexed handler; linked slots [0] Stg_actor_variant_init, [1] Stg_actor_variant_step. |
-| `st1d 0x80114CC0` | `Subcity_variant_actor_modes` (was `D_80114CC0`) | data | `Stg_actor_variant_step`, `src/ovl/st1d/text_80105FB0.c:1418`, calls the indexed handler; linked slots [0] Stg_actor_patrol_step, [1] Stg_state_tint_step_alt. |
-| `st1d 0x80114CE4` | `Subcity_actor_patrol_handlers` (was `D_80114CE4`) | data | `Stg_actor_patrol_step`, `src/ovl/st1d/text_80105FB0.c:1505`, calls the indexed handler; linked slots [0] Stg_actor_patrol_walk, [1] Stg_actor_reaction_turn_quarter. |
-| `st1d 0x80114D00` | `Subcity_approach_states` (was `D_80114D00`) | data | `Stg_state_tint_step_alt`, `src/ovl/st1d/text_80105FB0.c:1711`, calls the indexed handler; linked slots [0] Stg_actor_approach_start, [1] Stg_actor_approach_aim. |
-| `st1d 0x80114D14` | `Subcity_close_range_states` (was `D_80114D14`) | data | `Stg_dispatch_state`, `src/ovl/st1d/text_80105FB0.c:1903`, calls the indexed handler; linked slots [0] Stg_actor_close_face_player, [1] Stg_actor_close_wait_event. |
-| `st1d 0x80114D30` | `Subcity_actor_hop_handlers` (was `D_80114D30`) | data | `Stg_actor_hop_step`, `src/ovl/st1d/text_80105FB0.c:2078`, calls the indexed handler; linked slots [0] Stg_actor_hop_start, [1] Stg_actor_hop_airborne. |
-| `st1d 0x80114D3C` | `Subcity_actor_reaction_handlers` (was `D_80114D3C`) | data | `Stg_actor_reaction_step`, `src/ovl/st1d/text_8010A570.c:138`, calls the indexed handler; linked slots [0] Stg_actor_reaction_begin, [1] Stg_actor_reaction_turn_hold_tint. |
-| `st1d 0x80114D50` | `Subcity_linked_part_handlers` (was `D_80114D50`) | data | `Stg_linked_part_run`, `src/ovl/st1d/text_8010A570.c:293`, calls the indexed handler; linked slots [0] Stg_linked_part_init, [1] Stg_step_linked_part_damage. |
-| `st1d 0x80114D5C` | `Subcity_linked_part_mode_handlers` (was `D_80114D5C`) | data | `Stg_step_linked_part_damage`, `src/ovl/st1d/text_8010A570.c:460`, calls the indexed handler; linked slots [0] Subcity_select_actor_clip_from_flags, [1] Stg_dispatch_state_b. |
-| `st1d 0x80114D68` | `Subcity_linked_part_clip_handlers` (was `D_80114D68`) | data | `Stg_dispatch_state_b`, `src/ovl/st1d/text_8010A570.c:554`, calls the indexed handler; linked slots [0] Subcity_start_actor_clip_5_unless_f0E_bit_2, [1] Subcity_wait_actor_fa7_then_mode_0. |
-| `st1d 0x80114DC0` | `Subcity_gunner_handlers` (was `D_80114DC0`) | data | `Stg_gunner_run`, `src/ovl/st1d/text_8010A570.c:633`, calls the indexed handler; linked slots [0] Stg_init_actor_record, [1] Stg_gunner_update. |
-| `st1d 0x80114DCC` | `Subcity_gunner_mode_handlers` (was `D_80114DCC`) | data | `Stg_gunner_update`, `src/ovl/st1d/text_8010A570.c:790`, calls the indexed handler; linked slots [0] Stg_gunner_wander, [1] Stg_gunner_turn_home. |
-| `st1d 0x80114DE4` | `Subcity_gunner_attack_handlers` (was `D_80114DE4`) | data | `Stg_gunner_attack_step`, `src/ovl/st1d/text_8010A570.c:925`, calls the indexed handler; linked slots [0] Stg_gunner_pick_attack, [1] Stg_gunner_pick_attack_no_volley. |
-| `st1d 0x80114E2C` | `Subcity_object_with_children_handlers` (was `D_80114E2C`) | data | `Stg_object_with_children_run`, `src/ovl/st1d/text_8010A570.c:1330`, calls the indexed handler; linked slots [0] Stg_init_object_with_children, [1] Stg_object_with_children_step. |
-| `st1d 0x80114E44` | `Subcity_alt_variant_handlers` (was `D_80114E44`) | data | `Stg_actor_variant_run_alt`, `src/ovl/st1d/text_8010A570.c:1456`, calls the indexed handler; linked slots [0] Stg_actor_variant_init_alt, [1] Stg_actor_variant_step_alt. |
-| `st1d 0x80114E54` | `Subcity_alt_variant_mode_handlers` (was `D_80114E54`) | data | `Stg_actor_variant_step_alt`, `src/ovl/st1d/text_8010A570.c:1714`, calls the indexed handler; linked slots [0] Stg_actor_patrol_step_alt, [1] Stg_state_tint_step. |
-| `st1d 0x80114E78` | `Subcity_alt_patrol_states` (was `D_80114E78`) | data | `Stg_actor_patrol_step_alt`, `src/ovl/st1d/text_8010A570.c:1803`, calls the indexed handler; linked slots [0] Stg_actor_patrol_walk_alt, [1] Stg_actor_reaction_turn_quarter_alt. |
-| `st1d 0x80114E94` | `Subcity_alt_approach_states` (was `D_80114E94`) | data | `Stg_state_tint_step`, `src/ovl/st1d/text_8010A570.c:2015`, calls the indexed handler; linked slots [0] Stg_actor_approach_start_alt, [1] St1d_actor_turn_to_player_then_run. |
-| `st1d 0x80114EA8` | `Subcity_alt_close_range_states` (was `D_80114EA8`) | data | `Stg_dispatch_state_c`, `src/ovl/st1d/text_8010A570.c:2238`, calls the indexed handler; linked slots [0] Stg_actor_close_face_player_alt, [1] Stg_actor_close_wait_event_b. |
-| `st1d 0x80114EC4` | `Subcity_alt_hop_states` (was `D_80114EC4`) | data | `Stg_actor_hop_step_alt`, `src/ovl/st1d/text_8010A570.c:2427`, calls the indexed handler; linked slots [0] St1d_actor_hop_launch_on_fa6, [1] Stg_actor_hop_airborne_b. |
-| `st1d 0x80114EFC` | `Subcity_sprite_drop_handlers` (was `D_80114EFC`) | data | `Stg_sprite_drop_run`, `src/ovl/st1d/text_8010F180.c:299`, calls the indexed handler; linked slots [0] Stg_sprite_drop_init, [1] Stg_sprite_drop_step. |
-| `st1d 0x80114F24` | `St1d_watch_handlers` (was `D_80114F24`) | data | `St1d_dispatch_watch`, `src/ovl/st1d/text_8010F180.c:718`, calls the indexed handler; linked slots [0] Stg_watch_init, [1] Stg_watch_update. |
-| `st1d 0x80115000` | `Subcity_key_door_handlers` (was `D_80115000`) | data | `Subcity_step_spawn_nodes_or_facing_tint`, `src/ovl/st1d/text_801108AC.c:459`, calls the indexed handler; linked slots [0] Subcity_init_key_door, [1] Subcity_step_key_door. |
-| `st1d 0x801152A0` | `St1d_sprite_fx_handlers` (was `D_801152A0`) | data | `St1d_dispatch_sprite_fx`, `src/ovl/st1d/text_801108AC.c:794`, calls the indexed handler; linked slots [0] Stg_sprite_fx_init, [1] Stg_sprite_fx_fade_grow. |
-| `st1d 0x8011557C` | `Subcity_anim_handlers` (was `D_8011557C`) | data | `Stg_anim_run`, `src/ovl/st1d/text_801108AC.c:976`, calls the indexed handler; linked slots [0] Stg_anim_start, [1] Stg_anim_update. |
-| `st1d 0x8011546C` | `Subcity_anim_scripts` (was `D_8011546C`) | data | `Stg_anim_start`, `src/ovl/st1d/text_801108AC.c:987`, selects anim scripts by script ID (same record indexing as st02). |
-| `st1d 0x801154D8` | `Subcity_anim_palette_bases` (was `D_801154D8`) | data | `Stg_anim_palette_step`, `src/ovl/st1d/text_801108AC.c:1024`, selects anim palette bases by script ID (same record indexing as st02). |
-| `st1d 0x801154DC` | `Subcity_anim_palette_fades` (was `D_801154DC`) | data | `Stg_anim_palette_step`, `src/ovl/st1d/text_801108AC.c:1025`, selects anim palette fades by script ID (same record indexing as st02). |
-| `st1d 0x801154DA` | `Subcity_anim_palette_counts` (was `D_801154DA`) | data | `Stg_anim_palette_step`, `src/ovl/st1d/text_801108AC.c:1026`, selects anim palette counts by script ID (same record indexing as st02). |
-| `st1d 0x80115584` | `Subcity_street_controller_states` (was `D_80115584`) | data | `St1d_dispatch_subtype`, `src/ovl/st1d/text_801108AC.c:1083`, calls the indexed handler; linked slots [0] Stg_dispatch_subtype, [1] St1d_defer_record_24_free_2B90. |
-| `st1d 0x8011558C` | `Subcity_street_controller_kinds` (was `D_8011558C`) | data | `Stg_dispatch_subtype`, `src/ovl/st1d/text_801108AC.c:1089`, calls the indexed handler; linked slots [0] Subcity_step_street_messages, [1] Subcity_step_key_count. |
-| `st1d 0x801155C4` | `Subcity_actor_slot_handlers` (was `D_801155C4`) | data | `Stg_actor_slot_run`, `src/ovl/st1d/text_80112BB0.c:163`, calls the indexed handler; linked slots [0] Stg_interactive_object_state, [1] Stg_interactive_object_run. |
-| `st1d 0x801155CC` | `Subcity_interactive_actor_states` (was `D_801155CC`) | data | `Stg_interactive_object_run`, `src/ovl/st1d/text_80113238.c:170`, calls the indexed handler; linked slots [0] Stg_interactive_object_talk, [1] Stg_interactive_object_countdown. |
+| `st1d 0x80114BB4` | `Subcity_linked_actor_modes` (was `D_80114BB4`) | data | `Stg_obj_links_step_head_track`, `src/ovl/st1d/linked_obj.c:47`, calls the indexed handler; linked slots [0] Stg_obj_links_idle_wait, [1] Stg_walk_chase_player. |
+| `st1d 0x80114C08` | `Subcity_wandering_actor_states` (was `D_80114C08`) | data | `Stg_actor_frame_update`, `src/ovl/st1d/linked_obj.c:1159`, calls the indexed handler; linked slots [0] Stg_actor_setup, [1] Stg_actor_mode_update. |
+| `st1d 0x80114C14` | `Subcity_wandering_actor_modes` (was `D_80114C14`) | data | `Stg_actor_mode_update`, `src/ovl/st1d/linked_obj.c:1257`, calls the indexed handler; linked slots [0] Stg_actor_wait_or_wake, [1] Stg_actor_turn_to_player. |
+| `st1d 0x80114C7C` | `Subcity_actor_with_children_handlers` (was `D_80114C7C`) | data | `Stg_actor_with_children_frame`, `src/ovl/st1d/patrol_actors.c:784`, calls the indexed handler; linked slots [0] Stg_init_actor_with_children, [1] Stg_actor_with_children_step. |
+| `st1d 0x80114C88` | `Subcity_actor_with_children_modes` (was `D_80114C88`) | data | `Stg_actor_with_children_step`, `src/ovl/st1d/patrol_actors.c:961`, calls the indexed handler; linked slots [0] Stg_actor_with_children_turn_in_place, [1] Stg_actor_with_children_defeat. |
+| `st1d 0x80114CB0` | `Subcity_variant_actor_states` (was `D_80114CB0`) | data | `Stg_actor_variant_run`, `src/ovl/st1d/patrol_actors.c:1169`, calls the indexed handler; linked slots [0] Stg_actor_variant_init, [1] Stg_actor_variant_step. |
+| `st1d 0x80114CC0` | `Subcity_variant_actor_modes` (was `D_80114CC0`) | data | `Stg_actor_variant_step`, `src/ovl/st1d/patrol_actors.c:1418`, calls the indexed handler; linked slots [0] Stg_actor_patrol_step, [1] Stg_state_tint_step_alt. |
+| `st1d 0x80114CE4` | `Subcity_actor_patrol_handlers` (was `D_80114CE4`) | data | `Stg_actor_patrol_step`, `src/ovl/st1d/patrol_actors.c:1505`, calls the indexed handler; linked slots [0] Stg_actor_patrol_walk, [1] Stg_actor_reaction_turn_quarter. |
+| `st1d 0x80114D00` | `Subcity_approach_states` (was `D_80114D00`) | data | `Stg_state_tint_step_alt`, `src/ovl/st1d/patrol_actors.c:1711`, calls the indexed handler; linked slots [0] Stg_actor_approach_start, [1] Stg_actor_approach_aim. |
+| `st1d 0x80114D14` | `Subcity_close_range_states` (was `D_80114D14`) | data | `Stg_dispatch_state`, `src/ovl/st1d/patrol_actors.c:1903`, calls the indexed handler; linked slots [0] Stg_actor_close_face_player, [1] Stg_actor_close_wait_event. |
+| `st1d 0x80114D30` | `Subcity_actor_hop_handlers` (was `D_80114D30`) | data | `Stg_actor_hop_step`, `src/ovl/st1d/patrol_actors.c:2078`, calls the indexed handler; linked slots [0] Stg_actor_hop_start, [1] Stg_actor_hop_airborne. |
+| `st1d 0x80114D3C` | `Subcity_actor_reaction_handlers` (was `D_80114D3C`) | data | `Stg_actor_reaction_step`, `src/ovl/st1d/gunner_and_patrol.c:138`, calls the indexed handler; linked slots [0] Stg_actor_reaction_begin, [1] Stg_actor_reaction_turn_hold_tint. |
+| `st1d 0x80114D50` | `Subcity_linked_part_handlers` (was `D_80114D50`) | data | `Stg_linked_part_run`, `src/ovl/st1d/gunner_and_patrol.c:293`, calls the indexed handler; linked slots [0] Stg_linked_part_init, [1] Stg_step_linked_part_damage. |
+| `st1d 0x80114D5C` | `Subcity_linked_part_mode_handlers` (was `D_80114D5C`) | data | `Stg_step_linked_part_damage`, `src/ovl/st1d/gunner_and_patrol.c:460`, calls the indexed handler; linked slots [0] Subcity_select_actor_clip_from_flags, [1] Stg_dispatch_state_b. |
+| `st1d 0x80114D68` | `Subcity_linked_part_clip_handlers` (was `D_80114D68`) | data | `Stg_dispatch_state_b`, `src/ovl/st1d/gunner_and_patrol.c:554`, calls the indexed handler; linked slots [0] Subcity_start_actor_clip_5_unless_f0E_bit_2, [1] Subcity_wait_actor_fa7_then_mode_0. |
+| `st1d 0x80114DC0` | `Subcity_gunner_handlers` (was `D_80114DC0`) | data | `Stg_gunner_run`, `src/ovl/st1d/gunner_and_patrol.c:633`, calls the indexed handler; linked slots [0] Stg_init_actor_record, [1] Stg_gunner_update. |
+| `st1d 0x80114DCC` | `Subcity_gunner_mode_handlers` (was `D_80114DCC`) | data | `Stg_gunner_update`, `src/ovl/st1d/gunner_and_patrol.c:790`, calls the indexed handler; linked slots [0] Stg_gunner_wander, [1] Stg_gunner_turn_home. |
+| `st1d 0x80114DE4` | `Subcity_gunner_attack_handlers` (was `D_80114DE4`) | data | `Stg_gunner_attack_step`, `src/ovl/st1d/gunner_and_patrol.c:925`, calls the indexed handler; linked slots [0] Stg_gunner_pick_attack, [1] Stg_gunner_pick_attack_no_volley. |
+| `st1d 0x80114E2C` | `Subcity_object_with_children_handlers` (was `D_80114E2C`) | data | `Stg_object_with_children_run`, `src/ovl/st1d/gunner_and_patrol.c:1330`, calls the indexed handler; linked slots [0] Stg_init_object_with_children, [1] Stg_object_with_children_step. |
+| `st1d 0x80114E44` | `Subcity_alt_variant_handlers` (was `D_80114E44`) | data | `Stg_actor_variant_run_alt`, `src/ovl/st1d/gunner_and_patrol.c:1456`, calls the indexed handler; linked slots [0] Stg_actor_variant_init_alt, [1] Stg_actor_variant_step_alt. |
+| `st1d 0x80114E54` | `Subcity_alt_variant_mode_handlers` (was `D_80114E54`) | data | `Stg_actor_variant_step_alt`, `src/ovl/st1d/gunner_and_patrol.c:1714`, calls the indexed handler; linked slots [0] Stg_actor_patrol_step_alt, [1] Stg_state_tint_step. |
+| `st1d 0x80114E78` | `Subcity_alt_patrol_states` (was `D_80114E78`) | data | `Stg_actor_patrol_step_alt`, `src/ovl/st1d/gunner_and_patrol.c:1803`, calls the indexed handler; linked slots [0] Stg_actor_patrol_walk_alt, [1] Stg_actor_reaction_turn_quarter_alt. |
+| `st1d 0x80114E94` | `Subcity_alt_approach_states` (was `D_80114E94`) | data | `Stg_state_tint_step`, `src/ovl/st1d/gunner_and_patrol.c:2015`, calls the indexed handler; linked slots [0] Stg_actor_approach_start_alt, [1] St1d_actor_turn_to_player_then_run. |
+| `st1d 0x80114EA8` | `Subcity_alt_close_range_states` (was `D_80114EA8`) | data | `Stg_dispatch_state_c`, `src/ovl/st1d/gunner_and_patrol.c:2238`, calls the indexed handler; linked slots [0] Stg_actor_close_face_player_alt, [1] Stg_actor_close_wait_event_b. |
+| `st1d 0x80114EC4` | `Subcity_alt_hop_states` (was `D_80114EC4`) | data | `Stg_actor_hop_step_alt`, `src/ovl/st1d/gunner_and_patrol.c:2427`, calls the indexed handler; linked slots [0] St1d_actor_hop_launch_on_fa6, [1] Stg_actor_hop_airborne_b. |
+| `st1d 0x80114EFC` | `Subcity_sprite_drop_handlers` (was `D_80114EFC`) | data | `Stg_sprite_drop_run`, `src/ovl/st1d/enemy_shots.c:299`, calls the indexed handler; linked slots [0] Stg_sprite_drop_init, [1] Stg_sprite_drop_step. |
+| `st1d 0x80114F24` | `St1d_watch_handlers` (was `D_80114F24`) | data | `St1d_dispatch_watch`, `src/ovl/st1d/enemy_shots.c:718`, calls the indexed handler; linked slots [0] Stg_watch_init, [1] Stg_watch_update. |
+| `st1d 0x80115000` | `Subcity_key_door_handlers` (was `D_80115000`) | data | `Subcity_step_spawn_nodes_or_facing_tint`, `src/ovl/st1d/key_door.c:459`, calls the indexed handler; linked slots [0] Subcity_init_key_door, [1] Subcity_step_key_door. |
+| `st1d 0x801152A0` | `St1d_sprite_fx_handlers` (was `D_801152A0`) | data | `St1d_dispatch_sprite_fx`, `src/ovl/st1d/key_door.c:794`, calls the indexed handler; linked slots [0] Stg_sprite_fx_init, [1] Stg_sprite_fx_fade_grow. |
+| `st1d 0x8011557C` | `Subcity_anim_handlers` (was `D_8011557C`) | data | `Stg_anim_run`, `src/ovl/st1d/key_door.c:976`, calls the indexed handler; linked slots [0] Stg_anim_start, [1] Stg_anim_update. |
+| `st1d 0x8011546C` | `Subcity_anim_scripts` (was `D_8011546C`) | data | `Stg_anim_start`, `src/ovl/st1d/key_door.c:987`, selects anim scripts by script ID (same record indexing as st02). |
+| `st1d 0x801154D8` | `Subcity_anim_palette_bases` (was `D_801154D8`) | data | `Stg_anim_palette_step`, `src/ovl/st1d/key_door.c:1024`, selects anim palette bases by script ID (same record indexing as st02). |
+| `st1d 0x801154DC` | `Subcity_anim_palette_fades` (was `D_801154DC`) | data | `Stg_anim_palette_step`, `src/ovl/st1d/key_door.c:1025`, selects anim palette fades by script ID (same record indexing as st02). |
+| `st1d 0x801154DA` | `Subcity_anim_palette_counts` (was `D_801154DA`) | data | `Stg_anim_palette_step`, `src/ovl/st1d/key_door.c:1026`, selects anim palette counts by script ID (same record indexing as st02). |
+| `st1d 0x80115584` | `Subcity_street_controller_states` (was `D_80115584`) | data | `St1d_dispatch_subtype`, `src/ovl/st1d/key_door.c:1083`, calls the indexed handler; linked slots [0] Stg_dispatch_subtype, [1] St1d_defer_record_24_free_2B90. |
+| `st1d 0x8011558C` | `Subcity_street_controller_kinds` (was `D_8011558C`) | data | `Stg_dispatch_subtype`, `src/ovl/st1d/key_door.c:1089`, calls the indexed handler; linked slots [0] Subcity_step_street_messages, [1] Subcity_step_key_count. |
+| `st1d 0x801155C4` | `Subcity_actor_slot_handlers` (was `D_801155C4`) | data | `Stg_actor_slot_run`, `src/ovl/st1d/street_messages.c:163`, calls the indexed handler; linked slots [0] Stg_interactive_object_state, [1] Stg_interactive_object_run. |
+| `st1d 0x801155CC` | `Subcity_interactive_actor_states` (was `D_801155CC`) | data | `Stg_interactive_object_run`, `src/ovl/st1d/interactive_object.c:170`, calls the indexed handler; linked slots [0] Stg_interactive_object_talk, [1] Stg_interactive_object_countdown. |
 | `st1d 0x80114080` | `Subcity_pool_20_kind_02_subhandlers` (was `D_80114080`) | data | `Stg_install_object_tables`, `src/ovl/st1d/text.c:22`, installs the pool 20 table; row at kind 02, subkind 0, points to Stg_obj_links_update; Actor_step_pool_20 performs both lookups. |
 | `st1d 0x80114084` | `Subcity_pool_20_kind_03_subhandlers` (was `D_80114084`) | data | `Stg_install_object_tables`, `src/ovl/st1d/text.c:22`, installs the pool 20 table; row at kind 03, subkind 0, points to Stg_actor_frame_update; Actor_step_pool_20 performs both lookups. |
 | `st1d 0x80114088` | `Subcity_pool_20_kind_0E_subhandlers` (was `D_80114088`) | data | `Stg_install_object_tables`, `src/ovl/st1d/text.c:22`, installs the pool 20 table; row at kind 0E, subkind 0, points to Stg_actor_with_children_frame; Actor_step_pool_20 performs both lookups. |
@@ -386,53 +386,53 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1d 0x80114AB0` | `Subcity_path_row_x` (was `D_80114AB0`) | data | `Stg_path_step_by_position`, `src/ovl/st1d/text.c:489`, compares the current position component to the corresponding halfword in the ten-byte path row. |
 | `st1d 0x8011A698` | `Subcity_child_step_saved_position` (was `D_8011A698`) | data | `Stg_obj_links_update`, `src/ovl/st1d/text.c:1495`, saves and restores the integer position while placing the two children. |
 | `st1d 0x8011A6A0` | `Subcity_child_step_saved_fixed_position` (was `D_8011A6A0`) | data | `Stg_obj_links_update`, `src/ovl/st1d/text.c:1496`, saves and restores the fixed-point position while placing the two children. |
-| `st1d 0x80114BFC` | `Subcity_branch_heading_offsets` (was `D_80114BFC`) | data | `Stg_branch_pick_weighted`, `src/ovl/st1d/text_801033E4.c:1072`, adds the chosen offset to the actor heading. |
-| `st1d 0x80114C70` | `Subcity_turn_choice_weights` (was `D_80114C70`) | data | `Stg_turn_pick_weighted`, `src/ovl/st1d/text_80105FB0.c:623`, accumulates weights to select a turn. |
-| `st1d 0x8011A6B0` | `Subcity_link_step_saved_position` (was `D_8011A6B0`) | data | `Stg_actor_with_children_frame`, `src/ovl/st1d/text_80105FB0.c:810`, saves and restores the integer position while updating the two linked objects. |
-| `st1d 0x8011A6B8` | `Subcity_link_step_saved_fixed_position` (was `D_8011A6B8`) | data | `Stg_actor_with_children_frame`, `src/ovl/st1d/text_80105FB0.c:811`, saves and restores the fixed-point position while updating the two linked objects. |
-| `st1d 0x80114DF0` | `Subcity_gunner_burst_point_indices` (was `D_80114DF0`) | data | `Stg_gunner_defeat_bursts`, `src/ovl/st1d/text_8010A570.c:1215`, selects the burst point using the animation marker. |
-| `st1d 0x80114DF1` | `Subcity_gunner_burst_effect_parameters` (was `D_80114DF1`) | data | `Stg_gunner_defeat_bursts`, `src/ovl/st1d/text_8010A570.c:1221`, writes the paired byte to the spawned burst effect. |
-| `st1d 0x80114E00` | `Subcity_burst_heading_offsets` (was `D_80114E00`) | data | `Stg_gunner_fire_shot`, `src/ovl/st1d/text_8010A570.c:1288`, adds the indexed offset to the heading before its sine and cosine lookups. |
-| `st1d 0x8011A6D9` | `Subcity_watch_first_spawn_id` (was `D_8011A6D9`) | data | `Stg_watch_init`, `src/ovl/st1d/text_801108AC.c:40`, sets the first object code to 0xFF to terminate an empty list. |
-| `st1d 0x8011A6D8` | `Subcity_watch_spawn_pairs` (was `D_8011A6D8`) | data | `Stg_watch_update`, `src/ovl/st1d/text_801108AC.c:98`, stores and walks pairs of target index and spawned object ID. |
-| `st1d 0x80114FD0` | `Subcity_spawn_maps` (was `D_80114FD0`) | data | `Stg_spawn_pass`, `src/ovl/st1d/text_801108AC.c:388`, matches stage and entry before selecting the spawn rows. |
-| `st1d 0x80114FF0` | `Subcity_spawn_turn_offsets` (was `D_80114FF0`) | data | `Stg_spawn_pass`, `src/ovl/st1d/text_801108AC.c:421`, adds the quarter-turn-specific X and Z offsets to the spawned position. |
-| `st1d 0x80115258` | `Subcity_reentry_x` (was `D_80115258`) | data | `Subcity_request_area_reentry`, `src/ovl/st1d/text_801108AC.c:633`, copies the row field into the stage request x component (src/main/game_800485E4.c:58-64 and game_envelope.c:93). |
-| `st1d 0x8011525A` | `Subcity_reentry_y` (was `D_8011525A`) | data | `Subcity_request_area_reentry`, `src/ovl/st1d/text_801108AC.c:634`, copies the row field into the stage request y component (src/main/game_800485E4.c:58-64 and game_envelope.c:93). |
-| `st1d 0x8011525C` | `Subcity_reentry_z` (was `D_8011525C`) | data | `Subcity_request_area_reentry`, `src/ovl/st1d/text_801108AC.c:635`, copies the row field into the stage request z component (src/main/game_800485E4.c:58-64 and game_envelope.c:93). |
-| `st1d 0x8011525E` | `Subcity_reentry_angle` (was `D_8011525E`) | data | `Subcity_request_area_reentry`, `src/ovl/st1d/text_801108AC.c:636`, copies the row field into the stage request angle component (src/main/game_800485E4.c:58-64 and game_envelope.c:93). |
-| `st1d 0x80115260` | `Subcity_reentry_entry` (was `D_80115260`) | data | `Subcity_request_area_reentry`, `src/ovl/st1d/text_801108AC.c:637`, copies the row field into the stage request entry component (src/main/game_800485E4.c:58-64 and game_envelope.c:93). |
-| `st1d 0x80115220` | `Subcity_node_spawn_maps` (was `D_80115220`) | data | `Stg_spawn_pass_nodes`, `src/ovl/st1d/text_801108AC.c:690`, matches stage and entry to select the two node-spawn row groups. |
-| `st1d 0x8011A758` | `Subcity_spawn_node_key` (was `D_8011A758`) | data | `Stg_spawn_pass_nodes`, `src/ovl/st1d/text_801108AC.c:707`, publishes the tile node key and compares the spawn group keys against it. |
-| `st1d 0x801155A0` | `Subcity_street_message_flags` (was `D_801155A0`) | data | `Subcity_step_street_messages`, `src/ovl/st1d/text_80112BB0.c:25`, tests the entry flag in both street-message and key-count states. |
-| `st1d 0x801155AC` | `Subcity_key_count_flags` (was `D_801155AC`) | data | `Subcity_step_key_count`, `src/ovl/st1d/text_80112BB0.c:102`, counts how many of the three flags are set. |
-| `st1d 0x801155B8` | `Subcity_fade_trigger_flags` (was `D_801155B8`) | data | `Subcity_step_street_sequence_fade`, `src/ovl/st1d/text_80112BB0.c:126`, tests the entry flag before starting the fade. |
+| `st1d 0x80114BFC` | `Subcity_branch_heading_offsets` (was `D_80114BFC`) | data | `Stg_branch_pick_weighted`, `src/ovl/st1d/linked_obj.c:1072`, adds the chosen offset to the actor heading. |
+| `st1d 0x80114C70` | `Subcity_turn_choice_weights` (was `D_80114C70`) | data | `Stg_turn_pick_weighted`, `src/ovl/st1d/patrol_actors.c:623`, accumulates weights to select a turn. |
+| `st1d 0x8011A6B0` | `Subcity_link_step_saved_position` (was `D_8011A6B0`) | data | `Stg_actor_with_children_frame`, `src/ovl/st1d/patrol_actors.c:810`, saves and restores the integer position while updating the two linked objects. |
+| `st1d 0x8011A6B8` | `Subcity_link_step_saved_fixed_position` (was `D_8011A6B8`) | data | `Stg_actor_with_children_frame`, `src/ovl/st1d/patrol_actors.c:811`, saves and restores the fixed-point position while updating the two linked objects. |
+| `st1d 0x80114DF0` | `Subcity_gunner_burst_point_indices` (was `D_80114DF0`) | data | `Stg_gunner_defeat_bursts`, `src/ovl/st1d/gunner_and_patrol.c:1215`, selects the burst point using the animation marker. |
+| `st1d 0x80114DF1` | `Subcity_gunner_burst_effect_parameters` (was `D_80114DF1`) | data | `Stg_gunner_defeat_bursts`, `src/ovl/st1d/gunner_and_patrol.c:1221`, writes the paired byte to the spawned burst effect. |
+| `st1d 0x80114E00` | `Subcity_burst_heading_offsets` (was `D_80114E00`) | data | `Stg_gunner_fire_shot`, `src/ovl/st1d/gunner_and_patrol.c:1288`, adds the indexed offset to the heading before its sine and cosine lookups. |
+| `st1d 0x8011A6D9` | `Subcity_watch_first_spawn_id` (was `D_8011A6D9`) | data | `Stg_watch_init`, `src/ovl/st1d/key_door.c:40`, sets the first object code to 0xFF to terminate an empty list. |
+| `st1d 0x8011A6D8` | `Subcity_watch_spawn_pairs` (was `D_8011A6D8`) | data | `Stg_watch_update`, `src/ovl/st1d/key_door.c:98`, stores and walks pairs of target index and spawned object ID. |
+| `st1d 0x80114FD0` | `Subcity_spawn_maps` (was `D_80114FD0`) | data | `Stg_spawn_pass`, `src/ovl/st1d/key_door.c:388`, matches stage and entry before selecting the spawn rows. |
+| `st1d 0x80114FF0` | `Subcity_spawn_turn_offsets` (was `D_80114FF0`) | data | `Stg_spawn_pass`, `src/ovl/st1d/key_door.c:421`, adds the quarter-turn-specific X and Z offsets to the spawned position. |
+| `st1d 0x80115258` | `Subcity_reentry_x` (was `D_80115258`) | data | `Subcity_request_area_reentry`, `src/ovl/st1d/key_door.c:633`, copies the row field into the stage request x component (src/main/collide_moji_hud.c:58-64 and game_envelope.c:93). |
+| `st1d 0x8011525A` | `Subcity_reentry_y` (was `D_8011525A`) | data | `Subcity_request_area_reentry`, `src/ovl/st1d/key_door.c:634`, copies the row field into the stage request y component (src/main/collide_moji_hud.c:58-64 and game_envelope.c:93). |
+| `st1d 0x8011525C` | `Subcity_reentry_z` (was `D_8011525C`) | data | `Subcity_request_area_reentry`, `src/ovl/st1d/key_door.c:635`, copies the row field into the stage request z component (src/main/collide_moji_hud.c:58-64 and game_envelope.c:93). |
+| `st1d 0x8011525E` | `Subcity_reentry_angle` (was `D_8011525E`) | data | `Subcity_request_area_reentry`, `src/ovl/st1d/key_door.c:636`, copies the row field into the stage request angle component (src/main/collide_moji_hud.c:58-64 and game_envelope.c:93). |
+| `st1d 0x80115260` | `Subcity_reentry_entry` (was `D_80115260`) | data | `Subcity_request_area_reentry`, `src/ovl/st1d/key_door.c:637`, copies the row field into the stage request entry component (src/main/collide_moji_hud.c:58-64 and game_envelope.c:93). |
+| `st1d 0x80115220` | `Subcity_node_spawn_maps` (was `D_80115220`) | data | `Stg_spawn_pass_nodes`, `src/ovl/st1d/key_door.c:690`, matches stage and entry to select the two node-spawn row groups. |
+| `st1d 0x8011A758` | `Subcity_spawn_node_key` (was `D_8011A758`) | data | `Stg_spawn_pass_nodes`, `src/ovl/st1d/key_door.c:707`, publishes the tile node key and compares the spawn group keys against it. |
+| `st1d 0x801155A0` | `Subcity_street_message_flags` (was `D_801155A0`) | data | `Subcity_step_street_messages`, `src/ovl/st1d/street_messages.c:25`, tests the entry flag in both street-message and key-count states. |
+| `st1d 0x801155AC` | `Subcity_key_count_flags` (was `D_801155AC`) | data | `Subcity_step_key_count`, `src/ovl/st1d/street_messages.c:102`, counts how many of the three flags are set. |
+| `st1d 0x801155B8` | `Subcity_fade_trigger_flags` (was `D_801155B8`) | data | `Subcity_step_street_sequence_fade`, `src/ovl/st1d/street_messages.c:126`, tests the entry flag before starting the fade. |
 | `st1d 0x80114B50` | `Subcity_linked_actor_effect_point_offsets` (was `D_80114B50`) | data | `St1d_step_burst_then_fade`, `src/ovl/st1d/text.c:1383`, takes the actor point index and adds the row offset when spawning the effect. |
-| `st1d 0x80114BF8` | `Subcity_child_side_offsets` (was `D_80114BF8`) | data | `Stg_obj_links_update`, `src/ovl/st1d/text.c:1503`, passes the indexed side distance to func_8002FEA4 in the rotated frame (src/main/game_8002D004.c:1560). |
-| `st1d 0x80114C4D` | `Subcity_back_hop_vertical_steps` (was `D_80114C4D`) | data | `Stg_actor_hops_back`, `src/ovl/st1d/text_80105FB0.c:371`, uses the per-hop step and countdown to compute the vertical displacement. |
-| `st1d 0x80114C58` | `Subcity_forward_hop_steps` (was `D_80114C58`) | data | `Stg_actor_hops_forward`, `src/ovl/st1d/text_80105FB0.c:439`, installs the step table for the forward hop at speed 0x10. |
-| `st1d 0x80114CA0` | `Subcity_linked_child_forward_offsets` (was `D_80114CA0`) | data | `Stg_actor_with_children_frame`, `src/ovl/st1d/text_80105FB0.c:814`, passes the indexed forward distance to func_8002FEA4 in the rotated frame (src/main/game_8002D004.c:1560). |
-| `st1d 0x80114D70` | `Subcity_timed_effect_point_offsets` (was `D_80114D70`) | data | `St1d_step_countdown_point_fx`, `src/ovl/st1d/text_8010A570.c:599`, selects the actor point and copies its stored position offset. |
+| `st1d 0x80114BF8` | `Subcity_child_side_offsets` (was `D_80114BF8`) | data | `Stg_obj_links_update`, `src/ovl/st1d/text.c:1503`, passes the indexed side distance to func_8002FEA4 in the rotated frame (src/main/model_tables.c:1560). |
+| `st1d 0x80114C4D` | `Subcity_back_hop_vertical_steps` (was `D_80114C4D`) | data | `Stg_actor_hops_back`, `src/ovl/st1d/patrol_actors.c:371`, uses the per-hop step and countdown to compute the vertical displacement. |
+| `st1d 0x80114C58` | `Subcity_forward_hop_steps` (was `D_80114C58`) | data | `Stg_actor_hops_forward`, `src/ovl/st1d/patrol_actors.c:439`, installs the step table for the forward hop at speed 0x10. |
+| `st1d 0x80114CA0` | `Subcity_linked_child_forward_offsets` (was `D_80114CA0`) | data | `Stg_actor_with_children_frame`, `src/ovl/st1d/patrol_actors.c:814`, passes the indexed forward distance to func_8002FEA4 in the rotated frame (src/main/model_tables.c:1560). |
+| `st1d 0x80114D70` | `Subcity_timed_effect_point_offsets` (was `D_80114D70`) | data | `St1d_step_countdown_point_fx`, `src/ovl/st1d/gunner_and_patrol.c:599`, selects the actor point and copies its stored position offset. |
 
 #### Proposals held in m7-namepass10 r1
 
 | Address | Proposed data name | Reader and reason held |
 |---|---|---|
-| D_80114ED0 | Subcity_alt_reaction_states | Stg_actor_reaction_step_alt at src/ovl/st1d/text_8010F180.c:140. same address spelling in st0a (cross-overlay proposal). |
-| D_80114F08 | St1d_enemy_shot_handlers | St1d_dispatch_enemy_shot at src/ovl/st1d/text_8010F180.c:466. same address spelling in st03 (cross-overlay proposal). |
+| D_80114ED0 | Subcity_alt_reaction_states | Stg_actor_reaction_step_alt at src/ovl/st1d/enemy_shots.c:140. same address spelling in st0a (cross-overlay proposal). |
+| D_80114F08 | St1d_enemy_shot_handlers | St1d_dispatch_enemy_shot at src/ovl/st1d/enemy_shots.c:466. same address spelling in st03 (cross-overlay proposal). |
 | D_801140A4 | Subcity_pool_20_handler_rows | Stg_install_object_tables at src/ovl/st1d/text.c:22. same address spelling in st08 (cross-overlay proposal). |
 | D_80114244 | Subcity_pool_40_handler_rows | Stg_install_object_tables at src/ovl/st1d/text.c:23. same address spelling in st08 (cross-overlay proposal). |
 | D_80114394 | Subcity_pool_E0_handlers | Stg_install_object_tables at src/ovl/st1d/text.c:27. same address spelling in st08 (cross-overlay proposal). |
 | D_80114A94 | Subcity_path_link_wait_states | Stg_path_step_population_gate at src/ovl/st1d/text.c:416. same address spelling in st10 (cross-overlay proposal). |
 | D_80114A80 | Subcity_path_animation_handlers | Stg_dispatch_f0B_handler at src/ovl/st1d/text.c:432. same address spelling in st10 (cross-overlay proposal). |
 | D_80114BA0 | Subcity_linked_actor_states | Stg_obj_links_update at src/ovl/st1d/text.c:1482. same address spelling in st03 (cross-overlay proposal). |
-| D_80114F30 | Subcity_watch_script_rows | Stg_watch_init at src/ovl/st1d/text_801108AC.c:36. same address spelling in st03 (cross-overlay proposal). |
-| D_80113FC0 | Subcity_child_spawn_rows | Stg_init_actor_with_children at src/ovl/st1d/text_80105FB0.c:889. fake preflight: src/ovl/st1d/text_80105FB0.c:918: Stg_init_actor_with_children: [D17 fakematch-marker] FAKEMATCH(ps1-split) uses unregistered alias STG_SET_HALF_PAIR for PS1_SET_HALF_PAIR: `STG_SET_HALF_PAIR` -- to clear: name an allowed class in the marker (`tools/devicelint.py --rules` D17; docs/lane-rules-promotion.md, "FAKEMATCH"); a UB class keeps the function FUNCTIONAL; a ps1-split body calls only its split macros. |
-| D_8011A6CC | Subcity_watch_previous_pool_20_mask | Stg_watch_update at src/ovl/st1d/text_801108AC.c:106. same address spelling in st00 (cross-overlay proposal). |
-| D_8011A6C8 | Subcity_watch_previous_pool_40_mask | Stg_watch_update at src/ovl/st1d/text_801108AC.c:115. extent preflight: LINT src/ovl/st1d/text_801108AC.c: line 115: `if (STG_EDGE(D_80098B20[0], Subcity_watch_previous_pool_40_mask, code[0]) != 0) {` offsets a byte view of a record (`code[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer. |
-| D_8011A6D0 | Subcity_watch_previous_pool_60_mask | Stg_watch_update at src/ovl/st1d/text_801108AC.c:124. extent preflight: LINT src/ovl/st1d/text_801108AC.c: line 124: `if (STG_EDGE(D_800987CC, Subcity_watch_previous_pool_60_mask, code[0]) != 0) {` offsets a byte view of a record (`code[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer. |
-| D_8011A6D4 | Subcity_watch_previous_pool_E0_mask | Stg_watch_update at src/ovl/st1d/text_801108AC.c:133. extent preflight: LINT src/ovl/st1d/text_801108AC.c: line 133: `if (STG_EDGE(D_800989CC, Subcity_watch_previous_pool_E0_mask, code[0]) != 0) {` offsets a byte view of a record (`code[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer. |
-| D_80114C64 | Subcity_short_forward_hop_steps | Stg_actor_hops_forward at src/ovl/st1d/text_80105FB0.c:432. same address spelling in st14 (cross-overlay proposal). |
+| D_80114F30 | Subcity_watch_script_rows | Stg_watch_init at src/ovl/st1d/key_door.c:36. same address spelling in st03 (cross-overlay proposal). |
+| D_80113FC0 | Subcity_child_spawn_rows | Stg_init_actor_with_children at src/ovl/st1d/patrol_actors.c:889. fake preflight: src/ovl/st1d/patrol_actors.c:918: Stg_init_actor_with_children: [D17 fakematch-marker] FAKEMATCH(ps1-split) uses unregistered alias STG_SET_HALF_PAIR for PS1_SET_HALF_PAIR: `STG_SET_HALF_PAIR` -- to clear: name an allowed class in the marker (`tools/devicelint.py --rules` D17; docs/lane-rules-promotion.md, "FAKEMATCH"); a UB class keeps the function FUNCTIONAL; a ps1-split body calls only its split macros. |
+| D_8011A6CC | Subcity_watch_previous_pool_20_mask | Stg_watch_update at src/ovl/st1d/key_door.c:106. same address spelling in st00 (cross-overlay proposal). |
+| D_8011A6C8 | Subcity_watch_previous_pool_40_mask | Stg_watch_update at src/ovl/st1d/key_door.c:115. extent preflight: LINT src/ovl/st1d/key_door.c: line 115: `if (STG_EDGE(D_80098B20[0], Subcity_watch_previous_pool_40_mask, code[0]) != 0) {` offsets a byte view of a record (`code[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer. |
+| D_8011A6D0 | Subcity_watch_previous_pool_60_mask | Stg_watch_update at src/ovl/st1d/key_door.c:124. extent preflight: LINT src/ovl/st1d/key_door.c: line 124: `if (STG_EDGE(D_800987CC, Subcity_watch_previous_pool_60_mask, code[0]) != 0) {` offsets a byte view of a record (`code[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer. |
+| D_8011A6D4 | Subcity_watch_previous_pool_E0_mask | Stg_watch_update at src/ovl/st1d/key_door.c:133. extent preflight: LINT src/ovl/st1d/key_door.c: line 133: `if (STG_EDGE(D_800989CC, Subcity_watch_previous_pool_E0_mask, code[0]) != 0) {` offsets a byte view of a record (`code[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer. |
+| D_80114C64 | Subcity_short_forward_hop_steps | Stg_actor_hops_forward at src/ovl/st1d/patrol_actors.c:432. same address spelling in st14 (cross-overlay proposal). |
 
 ### m7-namepass15 r1
 
@@ -471,16 +471,16 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `Stg1dGrp328C +0x58` (record +0x380) | `player` (was `f58`) | field | `Stg_approach_player` turns toward its position (+0x14) and `Stg_dash_and_slide_attack` reads it as `PL_WORK` (`text_801033E4.c`); the header already said "address of the player record". Kept: `f54` (the object `func_80031518` makes, kind 9: its role is not shown). |
+| `Stg1dGrp328C +0x58` (record +0x380) | `player` (was `f58`) | field | `Stg_approach_player` turns toward its position (+0x14) and `Stg_dash_and_slide_attack` reads it as `PL_WORK` (`linked_obj.c`); the header already said "address of the player record". Kept: `f54` (the object `func_80031518` makes, kind 9: its role is not shown). |
 
 ### m7-namepass21 r1
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1d 0x80114858` | `St1d_entry_scratchpad50_words` (was `D_80114858`) | data | behaviour: `Stg_entry_setup` (`src/ovl/st1d/text.c:48`). Entry-indexed word copied to scratchpad 0x50; no stronger interpretation claimed. Existing pointer forms are retained. |
-| `st1d 0x801140A4` | `St1d_pool_20_handler_rows` (was `D_801140A4`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1d/text.c:21`). Installed at scratchpad 0x58; read by `Actor_step_pool_20` (`src/main/game_800155A4.c:1078`) through scratchpad 0x58. |
-| `st1d 0x80114244` | `St1d_pool_40_handler_rows` (was `D_80114244`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1d/text.c:21`). Installed at scratchpad 0x5C; read by `Actor_step_pool_40` (`src/main/game_800155A4.c:1092`) through scratchpad 0x5C. |
-| `st1d 0x80114394` | `St1d_pool_E0_handlers` (was `D_80114394`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1d/text.c:21`). Installed at scratchpad 0x6C; read by `Actor_step_pool_E0` (`src/main/game_800155A4.c:1194`) through scratchpad 0x6C. |
+| `st1d 0x801140A4` | `St1d_pool_20_handler_rows` (was `D_801140A4`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1d/text.c:21`). Installed at scratchpad 0x58; read by `Actor_step_pool_20` (`src/main/game_states.c:1078`) through scratchpad 0x58. |
+| `st1d 0x80114244` | `St1d_pool_40_handler_rows` (was `D_80114244`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1d/text.c:21`). Installed at scratchpad 0x5C; read by `Actor_step_pool_40` (`src/main/game_states.c:1092`) through scratchpad 0x5C. |
+| `st1d 0x80114394` | `St1d_pool_E0_handlers` (was `D_80114394`) | data | behaviour: `Stg_install_object_tables` (`src/ovl/st1d/text.c:21`). Installed at scratchpad 0x6C; read by `Actor_step_pool_E0` (`src/main/game_states.c:1194`) through scratchpad 0x6C. |
 
 ### m7-namepass24 r1
 
@@ -490,91 +490,91 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1d 0x80114A80` | `St1d_path_anim_handlers` (was `D_80114A80`) | data | Dispatch: `Stg_dispatch_f0B_handler` (`src/ovl/st1d/text.c:432`) calls a slot of it through `PS1_FN`. Slots: [0] St1d_path_start_anim_by_link_byte, [1] St1d_path_wait_link_fa7_then_anim_3, [2] St1d_path_step_90_frames_then_anim_4, [3] St1d_path_wait_fa7_then_reset, [4] St1d_path_wait_fa7_then_anim_2. |
 | `st1d 0x80114A94` | `St1d_path_population_state_handlers` (was `D_80114A94`) | data | Dispatch: `Stg_path_step_population_gate` (`src/ovl/st1d/text.c:416`) calls a slot of it through `PS1_FN`. Slots: [0] St1d_path_start_link_wait, [1] St1d_path_wait_link_fa7_then_advance, [2] Stg_path_spawn_linked_actor, [3] Stg_link_wait_step, [4] Stg_path_step_clear_link. |
 | `st1d 0x80114BA0` | `St1d_obj_links_handlers` (was `D_80114BA0`) | data | Dispatch: `Stg_obj_links_update` (`src/ovl/st1d/text.c:1482`) calls a slot of it through `PS1_FN`. Slots: [0] Stg_obj_init_links, [1] Stg_obj_links_step_head_track, [2] Stg_obj_links_release, [3] 0, [4] Stg_obj_links_step_spin. |
-| `st1d 0x80114ED0` | `St1d_actor_reaction_alt_handlers` (was `D_80114ED0`) | data | Dispatch: `Stg_actor_reaction_step_alt` (`src/ovl/st1d/text_8010F180.c:140`) calls a slot of it through `PS1_FN`. Slots: [0] Stg_actor_reaction_begin_alt, [1] Stg_actor_reaction_turn_hold_tint_alt, [2] Subcity_start_actor_anim_02, [3] Subcity_step_actor_choose_turn, [4] Subcity_step_actor_turn. |
+| `st1d 0x80114ED0` | `St1d_actor_reaction_alt_handlers` (was `D_80114ED0`) | data | Dispatch: `Stg_actor_reaction_step_alt` (`src/ovl/st1d/enemy_shots.c:140`) calls a slot of it through `PS1_FN`. Slots: [0] Stg_actor_reaction_begin_alt, [1] Stg_actor_reaction_turn_hold_tint_alt, [2] Subcity_start_actor_anim_02, [3] Subcity_step_actor_choose_turn, [4] Subcity_step_actor_turn. |
 
 ### m7-namepass37 r1
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st1d 0x801001D8` | `St1d_sprite_fx_kind_3_sizes` (was `D_801001D8`) | data | Kind 3 copies these three bytes into the first stack row and reads the indexed size into +0x24. (`src/ovl/st1d/text_801108AC.c:864`, `src/ovl/st1d/text_801108AC.c:877`) |
-| `st1d 0x801001DC` | `St1d_sprite_fx_kind_3_modes` (was `D_801001DC`) | data | Kind 3 copies these three bytes into the second stack row, then indexes that row to replace the +0x0C selector. (`src/ovl/st1d/text_801108AC.c:865`, `src/ovl/st1d/text_801108AC.c:878`) |
-| `st1d 0x80113E10` | `St1d_entry_0_watch_targets` (was `D_80113E10`) | data | The watch records for entry 0 point here. Stg_watch_update uses a signed slot index and 24-byte stride to read the flag at +0x14. Stg_watch_spawn_list reads the same table as spawn entries. (`src/ovl/st1d/text_801108AC.c:180`, `src/ovl/st1d/text_801108AC.c:264`) |
-| `st1d 0x80113ED0` | `St1d_entry_1_watch_targets` (was `D_80113ED0`) | data | The watch records for entry 1 point here. Stg_watch_update uses a signed slot index and 24-byte stride to read the flag at +0x14. Stg_watch_spawn_list reads the same table as spawn entries. (`src/ovl/st1d/text_801108AC.c:180`, `src/ovl/st1d/text_801108AC.c:264`) |
-| `st1d 0x80113F90` | `St1d_entry_2_watch_targets` (was `D_80113F90`) | data | The watch records for entry 2 point here. Stg_watch_update uses a signed slot index and 24-byte stride to read the flag at +0x14. Stg_watch_spawn_list reads the same table as spawn entries. (`src/ovl/st1d/text_801108AC.c:180`, `src/ovl/st1d/text_801108AC.c:264`) |
-| `st1d 0x80113FC0` | `St1d_child_spawn_rows` (was `D_80113FC0`) | data | The parent indexes the child-spawn records by its +0x0C byte when creating children. (`src/ovl/st1d/text_80105FB0.c:889`) |
-| `st1d 0x80113FFC` | `St1d_entry_0_watch_records` (was `D_80113FFC`) | data | Entry 0 in the stage 0x1D watch array selects this list. Stg_watch_update advances by 12 bytes and stops when the next record has a signed end value of −1. (`src/ovl/st1d/text_801108AC.c:36`, `src/ovl/st1d/text_801108AC.c:189`) |
-| `st1d 0x80114020` | `St1d_entry_1_watch_records` (was `D_80114020`) | data | Entry 1 in the stage 0x1D watch array selects this list. Stg_watch_update advances by 12 bytes and stops when the next record has a signed end value of −1. (`src/ovl/st1d/text_801108AC.c:36`, `src/ovl/st1d/text_801108AC.c:189`) |
-| `st1d 0x80114044` | `St1d_entry_2_watch_records` (was `D_80114044`) | data | Entry 2 in the stage 0x1D watch array selects this list. Stg_watch_update advances by 12 bytes and stops when the next record has a signed end value of −1. (`src/ovl/st1d/text_801108AC.c:36`, `src/ovl/st1d/text_801108AC.c:189`) |
-| `st1d 0x8011405C` | `St1d_entry_watch_lists` (was `D_8011405C`) | data | Stage slot 0x1D in the linked watch root points here. Stg_watch_init then indexes this array with the entry byte and saves the selected watch-list address in the record. (`src/ovl/st1d/text_801108AC.c:36`) |
-| `st1d 0x8011448C` | `St1d_entry_0_initial_spawn_records` (was `D_8011448C`) | data | Entry 0 selects this linked pointer in `Subcity_entry_spawn_lists`. The spawn walker reads the flag byte of each 20-byte record and stops at the signed terminator. (`src/ovl/st1d/text.c:72`, `src/main/game_8002E3D0.c:298`) |
-| `st1d 0x8011452C` | `St1d_entry_1_initial_spawn_records` (was `D_8011452C`) | data | Entry 1 selects this linked pointer in `Subcity_entry_spawn_lists`. The spawn walker reads the flag byte of each 20-byte record and stops at the signed terminator. (`src/ovl/st1d/text.c:72`, `src/main/game_8002E3D0.c:298`) |
-| `st1d 0x801145CC` | `St1d_entry_2_initial_spawn_records` (was `D_801145CC`) | data | Entry 2 selects this linked pointer in `Subcity_entry_spawn_lists`. The spawn walker reads the flag byte of each 20-byte record and stops at the signed terminator. (`src/ovl/st1d/text.c:72`, `src/main/game_8002E3D0.c:298`) |
-| `st1d 0x8011466C` | `St1d_entry_3_initial_spawn_records` (was `D_8011466C`) | data | Entry 3 selects this linked pointer in `Subcity_entry_spawn_lists`. The spawn walker reads the flag byte of each 20-byte record and stops at the signed terminator. (`src/ovl/st1d/text.c:72`, `src/main/game_8002E3D0.c:298`) |
-| `st1d 0x801146D0` | `St1d_entry_4_initial_spawn_records` (was `D_801146D0`) | data | Entry 4 selects this linked pointer in `Subcity_entry_spawn_lists`. The spawn walker reads the flag byte of each 20-byte record and stops at the signed terminator. (`src/ovl/st1d/text.c:72`, `src/main/game_8002E3D0.c:298`) |
-| `st1d 0x80114734` | `St1d_entry_5_initial_spawn_records` (was `D_80114734`) | data | Entry 5 selects this linked pointer in `Subcity_entry_spawn_lists`. The spawn walker reads the flag byte of each 20-byte record and stops at the signed terminator. (`src/ovl/st1d/text.c:72`, `src/main/game_8002E3D0.c:298`) |
-| `st1d 0x801147B0` | `St1d_entry_0_trigger_records` (was `D_801147B0`) | data | Entry 0 selects this pointer in `St1d_entry_scratchpad50_words`. The entry setup stores it at scratchpad +0x50. `Stage_trigger_test` walks 24-byte records until the signed flags halfword is −1. (`src/ovl/st1d/text.c:71`, `src/main/game_800485E4.c:3301`) |
-| `st1d 0x801147E0` | `St1d_entry_1_trigger_records` (was `D_801147E0`) | data | Entry 1 selects this pointer in `St1d_entry_scratchpad50_words`. The entry setup stores it at scratchpad +0x50. `Stage_trigger_test` walks 24-byte records until the signed flags halfword is −1. (`src/ovl/st1d/text.c:71`, `src/main/game_800485E4.c:3301`) |
-| `st1d 0x80114810` | `St1d_entry_2_trigger_records` (was `D_80114810`) | data | Entry 2 selects this pointer in `St1d_entry_scratchpad50_words`. The entry setup stores it at scratchpad +0x50. `Stage_trigger_test` walks 24-byte records until the signed flags halfword is −1. (`src/ovl/st1d/text.c:71`, `src/main/game_800485E4.c:3301`) |
-| `st1d 0x80114840` | `St1d_entries_3_to_5_trigger_records` (was `D_80114840`) | data | Entries 3 through 5 share this pointer in `St1d_entry_scratchpad50_words`. The entry setup stores it at scratchpad +0x50. `Stage_trigger_test` walks 24-byte records until the signed flags halfword is −1. (`src/ovl/st1d/text.c:71`, `src/main/game_800485E4.c:3301`) |
-| `st1d 0x80114A10` | `St1d_idle_area_entry_handlers` (was `D_80114A10`) | data | Area slots 1 through 8 and 11 through 15 select this linked row. The dispatch uses the entry index to call one of its six pointers to `Scene_idle_handler`. (`src/ovl/st1d/text.c:92`, `src/main/game_8001DDE4.c:77`) |
+| `st1d 0x801001D8` | `St1d_sprite_fx_kind_3_sizes` (was `D_801001D8`) | data | Kind 3 copies these three bytes into the first stack row and reads the indexed size into +0x24. (`src/ovl/st1d/key_door.c:864`, `src/ovl/st1d/key_door.c:877`) |
+| `st1d 0x801001DC` | `St1d_sprite_fx_kind_3_modes` (was `D_801001DC`) | data | Kind 3 copies these three bytes into the second stack row, then indexes that row to replace the +0x0C selector. (`src/ovl/st1d/key_door.c:865`, `src/ovl/st1d/key_door.c:878`) |
+| `st1d 0x80113E10` | `St1d_entry_0_watch_targets` (was `D_80113E10`) | data | The watch records for entry 0 point here. Stg_watch_update uses a signed slot index and 24-byte stride to read the flag at +0x14. Stg_watch_spawn_list reads the same table as spawn entries. (`src/ovl/st1d/key_door.c:180`, `src/ovl/st1d/key_door.c:264`) |
+| `st1d 0x80113ED0` | `St1d_entry_1_watch_targets` (was `D_80113ED0`) | data | The watch records for entry 1 point here. Stg_watch_update uses a signed slot index and 24-byte stride to read the flag at +0x14. Stg_watch_spawn_list reads the same table as spawn entries. (`src/ovl/st1d/key_door.c:180`, `src/ovl/st1d/key_door.c:264`) |
+| `st1d 0x80113F90` | `St1d_entry_2_watch_targets` (was `D_80113F90`) | data | The watch records for entry 2 point here. Stg_watch_update uses a signed slot index and 24-byte stride to read the flag at +0x14. Stg_watch_spawn_list reads the same table as spawn entries. (`src/ovl/st1d/key_door.c:180`, `src/ovl/st1d/key_door.c:264`) |
+| `st1d 0x80113FC0` | `St1d_child_spawn_rows` (was `D_80113FC0`) | data | The parent indexes the child-spawn records by its +0x0C byte when creating children. (`src/ovl/st1d/patrol_actors.c:889`) |
+| `st1d 0x80113FFC` | `St1d_entry_0_watch_records` (was `D_80113FFC`) | data | Entry 0 in the stage 0x1D watch array selects this list. Stg_watch_update advances by 12 bytes and stops when the next record has a signed end value of −1. (`src/ovl/st1d/key_door.c:36`, `src/ovl/st1d/key_door.c:189`) |
+| `st1d 0x80114020` | `St1d_entry_1_watch_records` (was `D_80114020`) | data | Entry 1 in the stage 0x1D watch array selects this list. Stg_watch_update advances by 12 bytes and stops when the next record has a signed end value of −1. (`src/ovl/st1d/key_door.c:36`, `src/ovl/st1d/key_door.c:189`) |
+| `st1d 0x80114044` | `St1d_entry_2_watch_records` (was `D_80114044`) | data | Entry 2 in the stage 0x1D watch array selects this list. Stg_watch_update advances by 12 bytes and stops when the next record has a signed end value of −1. (`src/ovl/st1d/key_door.c:36`, `src/ovl/st1d/key_door.c:189`) |
+| `st1d 0x8011405C` | `St1d_entry_watch_lists` (was `D_8011405C`) | data | Stage slot 0x1D in the linked watch root points here. Stg_watch_init then indexes this array with the entry byte and saves the selected watch-list address in the record. (`src/ovl/st1d/key_door.c:36`) |
+| `st1d 0x8011448C` | `St1d_entry_0_initial_spawn_records` (was `D_8011448C`) | data | Entry 0 selects this linked pointer in `Subcity_entry_spawn_lists`. The spawn walker reads the flag byte of each 20-byte record and stops at the signed terminator. (`src/ovl/st1d/text.c:72`, `src/main/actor_math.c:298`) |
+| `st1d 0x8011452C` | `St1d_entry_1_initial_spawn_records` (was `D_8011452C`) | data | Entry 1 selects this linked pointer in `Subcity_entry_spawn_lists`. The spawn walker reads the flag byte of each 20-byte record and stops at the signed terminator. (`src/ovl/st1d/text.c:72`, `src/main/actor_math.c:298`) |
+| `st1d 0x801145CC` | `St1d_entry_2_initial_spawn_records` (was `D_801145CC`) | data | Entry 2 selects this linked pointer in `Subcity_entry_spawn_lists`. The spawn walker reads the flag byte of each 20-byte record and stops at the signed terminator. (`src/ovl/st1d/text.c:72`, `src/main/actor_math.c:298`) |
+| `st1d 0x8011466C` | `St1d_entry_3_initial_spawn_records` (was `D_8011466C`) | data | Entry 3 selects this linked pointer in `Subcity_entry_spawn_lists`. The spawn walker reads the flag byte of each 20-byte record and stops at the signed terminator. (`src/ovl/st1d/text.c:72`, `src/main/actor_math.c:298`) |
+| `st1d 0x801146D0` | `St1d_entry_4_initial_spawn_records` (was `D_801146D0`) | data | Entry 4 selects this linked pointer in `Subcity_entry_spawn_lists`. The spawn walker reads the flag byte of each 20-byte record and stops at the signed terminator. (`src/ovl/st1d/text.c:72`, `src/main/actor_math.c:298`) |
+| `st1d 0x80114734` | `St1d_entry_5_initial_spawn_records` (was `D_80114734`) | data | Entry 5 selects this linked pointer in `Subcity_entry_spawn_lists`. The spawn walker reads the flag byte of each 20-byte record and stops at the signed terminator. (`src/ovl/st1d/text.c:72`, `src/main/actor_math.c:298`) |
+| `st1d 0x801147B0` | `St1d_entry_0_trigger_records` (was `D_801147B0`) | data | Entry 0 selects this pointer in `St1d_entry_scratchpad50_words`. The entry setup stores it at scratchpad +0x50. `Stage_trigger_test` walks 24-byte records until the signed flags halfword is −1. (`src/ovl/st1d/text.c:71`, `src/main/collide_moji_hud.c:3301`) |
+| `st1d 0x801147E0` | `St1d_entry_1_trigger_records` (was `D_801147E0`) | data | Entry 1 selects this pointer in `St1d_entry_scratchpad50_words`. The entry setup stores it at scratchpad +0x50. `Stage_trigger_test` walks 24-byte records until the signed flags halfword is −1. (`src/ovl/st1d/text.c:71`, `src/main/collide_moji_hud.c:3301`) |
+| `st1d 0x80114810` | `St1d_entry_2_trigger_records` (was `D_80114810`) | data | Entry 2 selects this pointer in `St1d_entry_scratchpad50_words`. The entry setup stores it at scratchpad +0x50. `Stage_trigger_test` walks 24-byte records until the signed flags halfword is −1. (`src/ovl/st1d/text.c:71`, `src/main/collide_moji_hud.c:3301`) |
+| `st1d 0x80114840` | `St1d_entries_3_to_5_trigger_records` (was `D_80114840`) | data | Entries 3 through 5 share this pointer in `St1d_entry_scratchpad50_words`. The entry setup stores it at scratchpad +0x50. `Stage_trigger_test` walks 24-byte records until the signed flags halfword is −1. (`src/ovl/st1d/text.c:71`, `src/main/collide_moji_hud.c:3301`) |
+| `st1d 0x80114A10` | `St1d_idle_area_entry_handlers` (was `D_80114A10`) | data | Area slots 1 through 8 and 11 through 15 select this linked row. The dispatch uses the entry index to call one of its six pointers to `Scene_idle_handler`. (`src/ovl/st1d/text.c:92`, `src/main/scene_script.c:77`) |
 | `st1d 0x80114AB4` | `St1d_path_target_x_offsets` (was `D_80114AB4`) | data | The path loader adds the row’s halfword to the actor x coordinate and stores the target x. (`src/ovl/st1d/text.c:1418`) |
 | `st1d 0x80114AB6` | `St1d_path_target_z_offsets` (was `D_80114AB6`) | data | The path loader adds the row’s halfword to the actor z coordinate and stores the target z. (`src/ovl/st1d/text.c:1419`) |
-| `st1d 0x80114BEC` | `St1d_linked_object_ground_probe_vector` (was `D_80114BEC`) | data | The initializer installs this address at actor offset +0x78. Collision movement reads that field and passes the vector to Map_set_probe_vector. (`src/ovl/st1d/text.c:1545`, `src/main/game_800485E4.c:1421`, `src/main/game_800485E4.c:1425`) |
-| `st1d 0x80114C00` | `St1d_linked_object_hit_bearing_origin` (was `D_80114C00`) | data | The linked-object hit check passes this vector as the origin for the bearing it writes at +0x64. (`src/ovl/st1d/text_801033E4.c:1112`) |
-| `st1d 0x80114C40` | `St1d_hopping_actor_ground_probe_vector` (was `D_80114C40`) | data | The initializer installs this address at actor offset +0x78. Collision movement reads that field and passes the vector to Map_set_probe_vector. (`src/ovl/st1d/text_801033E4.c:1216`, `src/main/game_800485E4.c:1421`, `src/main/game_800485E4.c:1425`) |
-| `st1d 0x80114C4C` | `St1d_backward_hop_steps` (was `D_80114C4C`) | data | The backward-hop controller reads the first and subsequent entries as the countdown for each hop. (`src/ovl/st1d/text_80105FB0.c:357`, `src/ovl/st1d/text_80105FB0.c:389`) |
-| `st1d 0x80114C64` | `St1d_slow_forward_hop_steps` (was `D_80114C64`) | data | The forward-hop controller selects this step table for speed 8 and indexes it as the hop count advances. (`src/ovl/st1d/text_80105FB0.c:432`, `src/ovl/st1d/text_80105FB0.c:450`) |
-| `st1d 0x80114C74` | `St1d_take_hit_bearing_origin` (was `D_80114C74`) | data | The take-hit controller uses this vector as the first argument to Bearing_between_svec when setting the hit-reaction heading. (`src/ovl/st1d/text_80105FB0.c:729`) |
-| `st1d 0x80114C94` | `St1d_parent_actor_ground_probe_vector` (was `D_80114C94`) | data | The initializer installs this address at actor offset +0x78. Collision movement reads that field and passes the vector to Map_set_probe_vector. (`src/ovl/st1d/text_80105FB0.c:938`, `src/main/game_800485E4.c:1421`, `src/main/game_800485E4.c:1425`) |
-| `st1d 0x80114CA4` | `St1d_variant_actor_ground_probe_vector` (was `D_80114CA4`) | data | The initializer installs this address at actor offset +0x78. Collision movement reads that field and passes the vector to Map_set_probe_vector. (`src/ovl/st1d/text_80105FB0.c:1209`, `src/main/game_800485E4.c:1421`, `src/main/game_800485E4.c:1425`) |
-| `st1d 0x80114E20` | `St1d_actor_record_ground_probe_vector` (was `D_80114E20`) | data | The initializer installs this address at actor offset +0x78. Collision movement reads that field and passes the vector to Map_set_probe_vector. (`src/ovl/st1d/text_8010A570.c:714`, `src/main/game_800485E4.c:1421`, `src/main/game_800485E4.c:1425`) |
-| `st1d 0x80114E38` | `St1d_alt_variant_actor_ground_probe_vector` (was `D_80114E38`) | data | The initializer installs this address at actor offset +0x78. Collision movement reads that field and passes the vector to Map_set_probe_vector. (`src/ovl/st1d/text_8010A570.c:1507`, `src/main/game_800485E4.c:1421`, `src/main/game_800485E4.c:1425`) |
-| `st1d 0x80114EE4` | `St1d_sprite_drop_flag8_clear_frame_bytes_96` (was `D_80114EE4`) | data | With bit 3 clear, the sprite-drop update indexes this byte by twice the frame number and copies it to +0x96. (`src/ovl/st1d/text_8010F180.c:381`) |
-| `st1d 0x80114EE5` | `St1d_sprite_drop_flag8_clear_frame_bytes_97` (was `D_80114EE5`) | data | With bit 3 clear, the sprite-drop update indexes this byte by twice the frame number and copies it to +0x97. (`src/ovl/st1d/text_8010F180.c:382`) |
-| `st1d 0x80114EF0` | `St1d_sprite_drop_flag8_set_frame_bytes_96` (was `D_80114EF0`) | data | With bit 3 set, the sprite-drop update indexes this byte by twice the frame number and copies it to +0x96. (`src/ovl/st1d/text_8010F180.c:384`) |
-| `st1d 0x80114EF1` | `St1d_sprite_drop_flag8_set_frame_bytes_97` (was `D_80114EF1`) | data | With bit 3 set, the sprite-drop update indexes this byte by twice the frame number and copies it to +0x97. (`src/ovl/st1d/text_8010F180.c:385`) |
-| `st1d 0x80114F1C` | `St1d_enemy_shot_frame_bytes_96` (was `D_80114F1C`) | data | Shot movement cycles through four frames in two-byte steps. This byte goes to the frame field at +0x96. (`src/ovl/st1d/text_8010F180.c:577`, `src/ovl/st1d/text_8010F180.c:629`) |
-| `st1d 0x80114F1D` | `St1d_enemy_shot_frame_bytes_97` (was `D_80114F1D`) | data | Shot movement cycles through four frames in two-byte steps. This byte goes to the frame field at +0x97. (`src/ovl/st1d/text_8010F180.c:578`, `src/ovl/st1d/text_8010F180.c:630`) |
-| `st1d 0x80114F30` | `St1d_watch_lists_by_stage` (was `D_80114F30`) | data | The watch initializer indexes this pointer table by stage, then uses the area index to select its list of watch programs. (`src/ovl/st1d/text_801108AC.c:36`) |
-| `st1d 0x80114FB0` | `St1d_entries_0_to_2_tile_spawn_rows` (was `D_80114FB0`) | data | Stage 0x1D, entries 0 through 2 in `Subcity_spawn_maps`, point here. `Stg_spawn_pass` compares each tile node with the row key and uses the matching row's kinds and offsets to spawn actors. (`src/ovl/st1d/text_801108AC.c:392`, `src/ovl/st1d/text_801108AC.c:410`) |
-| `st1d 0x80115040` | `St1d_entry_0_node_spawn_rows` (was `D_80115040`) | data | Entry 0 in `Subcity_node_spawn_maps` selects this linked row list. `Stg_spawn_pass_nodes` compares its head and key to the tile node and uses the selected rows to populate pool objects. (`src/ovl/st1d/text_801108AC.c:692`, `src/ovl/st1d/text_801108AC.c:708`) |
-| `st1d 0x80115090` | `St1d_entry_1_node_spawn_rows` (was `D_80115090`) | data | Entry 1 in `Subcity_node_spawn_maps` selects this linked row list. `Stg_spawn_pass_nodes` compares its head and key to the tile node and uses the selected rows to populate pool objects. (`src/ovl/st1d/text_801108AC.c:692`, `src/ovl/st1d/text_801108AC.c:708`) |
-| `st1d 0x801150E0` | `St1d_entry_2_node_spawn_rows` (was `D_801150E0`) | data | Entry 2 in `Subcity_node_spawn_maps` selects this linked row list. `Stg_spawn_pass_nodes` compares its head and key to the tile node and uses the selected rows to populate pool objects. (`src/ovl/st1d/text_801108AC.c:692`, `src/ovl/st1d/text_801108AC.c:708`) |
-| `st1d 0x80115130` | `St1d_entry_3_node_spawn_rows` (was `D_80115130`) | data | Entry 3 in `Subcity_node_spawn_maps` selects this linked row list. `Stg_spawn_pass_nodes` compares its head and key to the tile node and uses the selected rows to populate pool objects. (`src/ovl/st1d/text_801108AC.c:692`, `src/ovl/st1d/text_801108AC.c:708`) |
-| `st1d 0x80115180` | `St1d_entry_4_node_spawn_rows` (was `D_80115180`) | data | Entry 4 in `Subcity_node_spawn_maps` selects this linked row list. `Stg_spawn_pass_nodes` compares its head and key to the tile node and uses the selected rows to populate pool objects. (`src/ovl/st1d/text_801108AC.c:692`, `src/ovl/st1d/text_801108AC.c:708`) |
-| `st1d 0x801151D0` | `St1d_entry_5_node_spawn_rows` (was `D_801151D0`) | data | Entry 5 in `Subcity_node_spawn_maps` selects this linked row list. `Stg_spawn_pass_nodes` compares its head and key to the tile node and uses the selected rows to populate pool objects. (`src/ovl/st1d/text_801108AC.c:692`, `src/ovl/st1d/text_801108AC.c:708`) |
-| `st1d 0x80115294` | `St1d_key_door_reach_box` (was `D_80115294`) | data | Subcity_init_key_door stores this address at +0x10 and sets flag bit 1. The class-0xE0 target scan passes that word to the reader of the six signed reach bounds. (`src/ovl/st1d/text_801108AC.c:488`, `src/main/game_8003BE40.c:3229`, `src/main/game_8003BE40.c:3303`) |
-| `st1d 0x801152B4` | `St1d_palette_anim_script_00` (was `D_801152B4`) | data | Slot 0x00 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x801152BC` | `St1d_palette_anim_script_01` (was `D_801152BC`) | data | Slot 0x01 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x801152C4` | `St1d_palette_anim_script_02` (was `D_801152C4`) | data | Slot 0x02 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x801152CC` | `St1d_palette_anim_script_03` (was `D_801152CC`) | data | Slot 0x03 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x801152D4` | `St1d_palette_anim_script_04` (was `D_801152D4`) | data | Slot 0x04 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x801152F4` | `St1d_palette_anim_script_05` (was `D_801152F4`) | data | Slot 0x05 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x801152FC` | `St1d_palette_anim_script_06` (was `D_801152FC`) | data | Slot 0x06 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x80115304` | `St1d_palette_anim_script_07` (was `D_80115304`) | data | Slot 0x07 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x80115334` | `St1d_palette_anim_script_08` (was `D_80115334`) | data | Slot 0x08 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x8011533C` | `St1d_palette_anim_script_09` (was `D_8011533C`) | data | Slot 0x09 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x8011535C` | `St1d_palette_anim_script_0A` (was `D_8011535C`) | data | Slot 0x0A of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x80115374` | `St1d_palette_anim_script_0C` (was `D_80115374`) | data | Slot 0x0C of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x8011538C` | `St1d_palette_anim_script_0D` (was `D_8011538C`) | data | Slot 0x0D of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x8011539C` | `St1d_palette_anim_script_0E` (was `D_8011539C`) | data | Slot 0x0E of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x801153B8` | `St1d_palette_anim_script_0F` (was `D_801153B8`) | data | Slot 0x0F of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x801153C4` | `St1d_palette_anim_script_10` (was `D_801153C4`) | data | Slot 0x10 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x801153DC` | `St1d_palette_anim_script_11` (was `D_801153DC`) | data | Slot 0x11 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x801153F4` | `St1d_palette_anim_script_12` (was `D_801153F4`) | data | Slot 0x12 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x801153FC` | `St1d_palette_anim_script_13` (was `D_801153FC`) | data | Slot 0x13 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x8011541C` | `St1d_palette_anim_script_14` (was `D_8011541C`) | data | Slot 0x14 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x80115424` | `St1d_palette_anim_script_15` (was `D_80115424`) | data | Slot 0x15 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x8011542C` | `St1d_palette_anim_script_16` (was `D_8011542C`) | data | Slot 0x16 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x8011543C` | `St1d_palette_anim_script_17` (was `D_8011543C`) | data | Slot 0x17 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x8011544C` | `St1d_palette_anim_script_18` (was `D_8011544C`) | data | Slot 0x18 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x80115454` | `St1d_palette_anim_script_19` (was `D_80115454`) | data | Slot 0x19 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x80115464` | `St1d_palette_anim_script_1A` (was `D_80115464`) | data | Slot 0x1A of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/text_801108AC.c:987`, `src/ovl/st1d/text_801108AC.c:992`, `src/ovl/st1d/text_801108AC.c:1068`) |
-| `st1d 0x80115598` | `St1d_street_message_entry_z_thresholds` (was `D_80115598`) | data | The street-message update compares the player’s z coordinate with the threshold indexed by the current area. (`src/ovl/st1d/text_80112BB0.c:32`, `src/main/game_80037534.c:525`) |
-| `st1d 0x801155E0` | `St1d_interactive_object_reach_box` (was `D_801155E0`) | data | Interactive-object setup stores this address at +0x10. The class-0x20 target scan uses that word for the six signed reach bounds. (`src/ovl/st1d/text_80112BB0.c:190`, `src/main/game_8003BE40.c:3189`, `src/main/game_8003BE40.c:3303`) |
-| `st1d 0x801155EC` | `St1d_interactive_object_ground_probe_vector` (was `D_801155EC`) | data | The initializer installs this address at actor offset +0x78. Collision movement reads that field and passes the vector to Map_set_probe_vector. (`src/ovl/st1d/text_80112BB0.c:189`, `src/main/game_800485E4.c:1421`, `src/main/game_800485E4.c:1425`) |
-| `st1d 0x8011A618` | `St1d_entries_0_to_2_backdrop_layers` (was `D_8011A618`) | data | Entries 0 through 2 select this linked pointer in `Subcity_entry_backdrop_layers`. The backdrop loader reads the layer pointers and initializes occupied layers. (`src/ovl/st1d/text.c:54`, `src/main/game_800203A8.c:1371`) |
-| `st1d 0x8011A658` | `St1d_entries_3_to_5_backdrop_layers` (was `D_8011A658`) | data | Entries 3 through 5 select this linked pointer in `Subcity_entry_backdrop_layers`. The backdrop loader reads the layer pointers and initializes occupied layers. (`src/ovl/st1d/text.c:54`, `src/main/game_800203A8.c:1371`) |
+| `st1d 0x80114BEC` | `St1d_linked_object_ground_probe_vector` (was `D_80114BEC`) | data | The initializer installs this address at actor offset +0x78. Collision movement reads that field and passes the vector to Map_set_probe_vector. (`src/ovl/st1d/text.c:1545`, `src/main/collide_moji_hud.c:1421`, `src/main/collide_moji_hud.c:1425`) |
+| `st1d 0x80114C00` | `St1d_linked_object_hit_bearing_origin` (was `D_80114C00`) | data | The linked-object hit check passes this vector as the origin for the bearing it writes at +0x64. (`src/ovl/st1d/linked_obj.c:1112`) |
+| `st1d 0x80114C40` | `St1d_hopping_actor_ground_probe_vector` (was `D_80114C40`) | data | The initializer installs this address at actor offset +0x78. Collision movement reads that field and passes the vector to Map_set_probe_vector. (`src/ovl/st1d/linked_obj.c:1216`, `src/main/collide_moji_hud.c:1421`, `src/main/collide_moji_hud.c:1425`) |
+| `st1d 0x80114C4C` | `St1d_backward_hop_steps` (was `D_80114C4C`) | data | The backward-hop controller reads the first and subsequent entries as the countdown for each hop. (`src/ovl/st1d/patrol_actors.c:357`, `src/ovl/st1d/patrol_actors.c:389`) |
+| `st1d 0x80114C64` | `St1d_slow_forward_hop_steps` (was `D_80114C64`) | data | The forward-hop controller selects this step table for speed 8 and indexes it as the hop count advances. (`src/ovl/st1d/patrol_actors.c:432`, `src/ovl/st1d/patrol_actors.c:450`) |
+| `st1d 0x80114C74` | `St1d_take_hit_bearing_origin` (was `D_80114C74`) | data | The take-hit controller uses this vector as the first argument to Bearing_between_svec when setting the hit-reaction heading. (`src/ovl/st1d/patrol_actors.c:729`) |
+| `st1d 0x80114C94` | `St1d_parent_actor_ground_probe_vector` (was `D_80114C94`) | data | The initializer installs this address at actor offset +0x78. Collision movement reads that field and passes the vector to Map_set_probe_vector. (`src/ovl/st1d/patrol_actors.c:938`, `src/main/collide_moji_hud.c:1421`, `src/main/collide_moji_hud.c:1425`) |
+| `st1d 0x80114CA4` | `St1d_variant_actor_ground_probe_vector` (was `D_80114CA4`) | data | The initializer installs this address at actor offset +0x78. Collision movement reads that field and passes the vector to Map_set_probe_vector. (`src/ovl/st1d/patrol_actors.c:1209`, `src/main/collide_moji_hud.c:1421`, `src/main/collide_moji_hud.c:1425`) |
+| `st1d 0x80114E20` | `St1d_actor_record_ground_probe_vector` (was `D_80114E20`) | data | The initializer installs this address at actor offset +0x78. Collision movement reads that field and passes the vector to Map_set_probe_vector. (`src/ovl/st1d/gunner_and_patrol.c:714`, `src/main/collide_moji_hud.c:1421`, `src/main/collide_moji_hud.c:1425`) |
+| `st1d 0x80114E38` | `St1d_alt_variant_actor_ground_probe_vector` (was `D_80114E38`) | data | The initializer installs this address at actor offset +0x78. Collision movement reads that field and passes the vector to Map_set_probe_vector. (`src/ovl/st1d/gunner_and_patrol.c:1507`, `src/main/collide_moji_hud.c:1421`, `src/main/collide_moji_hud.c:1425`) |
+| `st1d 0x80114EE4` | `St1d_sprite_drop_flag8_clear_frame_bytes_96` (was `D_80114EE4`) | data | With bit 3 clear, the sprite-drop update indexes this byte by twice the frame number and copies it to +0x96. (`src/ovl/st1d/enemy_shots.c:381`) |
+| `st1d 0x80114EE5` | `St1d_sprite_drop_flag8_clear_frame_bytes_97` (was `D_80114EE5`) | data | With bit 3 clear, the sprite-drop update indexes this byte by twice the frame number and copies it to +0x97. (`src/ovl/st1d/enemy_shots.c:382`) |
+| `st1d 0x80114EF0` | `St1d_sprite_drop_flag8_set_frame_bytes_96` (was `D_80114EF0`) | data | With bit 3 set, the sprite-drop update indexes this byte by twice the frame number and copies it to +0x96. (`src/ovl/st1d/enemy_shots.c:384`) |
+| `st1d 0x80114EF1` | `St1d_sprite_drop_flag8_set_frame_bytes_97` (was `D_80114EF1`) | data | With bit 3 set, the sprite-drop update indexes this byte by twice the frame number and copies it to +0x97. (`src/ovl/st1d/enemy_shots.c:385`) |
+| `st1d 0x80114F1C` | `St1d_enemy_shot_frame_bytes_96` (was `D_80114F1C`) | data | Shot movement cycles through four frames in two-byte steps. This byte goes to the frame field at +0x96. (`src/ovl/st1d/enemy_shots.c:577`, `src/ovl/st1d/enemy_shots.c:629`) |
+| `st1d 0x80114F1D` | `St1d_enemy_shot_frame_bytes_97` (was `D_80114F1D`) | data | Shot movement cycles through four frames in two-byte steps. This byte goes to the frame field at +0x97. (`src/ovl/st1d/enemy_shots.c:578`, `src/ovl/st1d/enemy_shots.c:630`) |
+| `st1d 0x80114F30` | `St1d_watch_lists_by_stage` (was `D_80114F30`) | data | The watch initializer indexes this pointer table by stage, then uses the area index to select its list of watch programs. (`src/ovl/st1d/key_door.c:36`) |
+| `st1d 0x80114FB0` | `St1d_entries_0_to_2_tile_spawn_rows` (was `D_80114FB0`) | data | Stage 0x1D, entries 0 through 2 in `Subcity_spawn_maps`, point here. `Stg_spawn_pass` compares each tile node with the row key and uses the matching row's kinds and offsets to spawn actors. (`src/ovl/st1d/key_door.c:392`, `src/ovl/st1d/key_door.c:410`) |
+| `st1d 0x80115040` | `St1d_entry_0_node_spawn_rows` (was `D_80115040`) | data | Entry 0 in `Subcity_node_spawn_maps` selects this linked row list. `Stg_spawn_pass_nodes` compares its head and key to the tile node and uses the selected rows to populate pool objects. (`src/ovl/st1d/key_door.c:692`, `src/ovl/st1d/key_door.c:708`) |
+| `st1d 0x80115090` | `St1d_entry_1_node_spawn_rows` (was `D_80115090`) | data | Entry 1 in `Subcity_node_spawn_maps` selects this linked row list. `Stg_spawn_pass_nodes` compares its head and key to the tile node and uses the selected rows to populate pool objects. (`src/ovl/st1d/key_door.c:692`, `src/ovl/st1d/key_door.c:708`) |
+| `st1d 0x801150E0` | `St1d_entry_2_node_spawn_rows` (was `D_801150E0`) | data | Entry 2 in `Subcity_node_spawn_maps` selects this linked row list. `Stg_spawn_pass_nodes` compares its head and key to the tile node and uses the selected rows to populate pool objects. (`src/ovl/st1d/key_door.c:692`, `src/ovl/st1d/key_door.c:708`) |
+| `st1d 0x80115130` | `St1d_entry_3_node_spawn_rows` (was `D_80115130`) | data | Entry 3 in `Subcity_node_spawn_maps` selects this linked row list. `Stg_spawn_pass_nodes` compares its head and key to the tile node and uses the selected rows to populate pool objects. (`src/ovl/st1d/key_door.c:692`, `src/ovl/st1d/key_door.c:708`) |
+| `st1d 0x80115180` | `St1d_entry_4_node_spawn_rows` (was `D_80115180`) | data | Entry 4 in `Subcity_node_spawn_maps` selects this linked row list. `Stg_spawn_pass_nodes` compares its head and key to the tile node and uses the selected rows to populate pool objects. (`src/ovl/st1d/key_door.c:692`, `src/ovl/st1d/key_door.c:708`) |
+| `st1d 0x801151D0` | `St1d_entry_5_node_spawn_rows` (was `D_801151D0`) | data | Entry 5 in `Subcity_node_spawn_maps` selects this linked row list. `Stg_spawn_pass_nodes` compares its head and key to the tile node and uses the selected rows to populate pool objects. (`src/ovl/st1d/key_door.c:692`, `src/ovl/st1d/key_door.c:708`) |
+| `st1d 0x80115294` | `St1d_key_door_reach_box` (was `D_80115294`) | data | Subcity_init_key_door stores this address at +0x10 and sets flag bit 1. The class-0xE0 target scan passes that word to the reader of the six signed reach bounds. (`src/ovl/st1d/key_door.c:488`, `src/main/actor_actions.c:3229`, `src/main/actor_actions.c:3303`) |
+| `st1d 0x801152B4` | `St1d_palette_anim_script_00` (was `D_801152B4`) | data | Slot 0x00 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x801152BC` | `St1d_palette_anim_script_01` (was `D_801152BC`) | data | Slot 0x01 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x801152C4` | `St1d_palette_anim_script_02` (was `D_801152C4`) | data | Slot 0x02 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x801152CC` | `St1d_palette_anim_script_03` (was `D_801152CC`) | data | Slot 0x03 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x801152D4` | `St1d_palette_anim_script_04` (was `D_801152D4`) | data | Slot 0x04 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x801152F4` | `St1d_palette_anim_script_05` (was `D_801152F4`) | data | Slot 0x05 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x801152FC` | `St1d_palette_anim_script_06` (was `D_801152FC`) | data | Slot 0x06 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x80115304` | `St1d_palette_anim_script_07` (was `D_80115304`) | data | Slot 0x07 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x80115334` | `St1d_palette_anim_script_08` (was `D_80115334`) | data | Slot 0x08 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x8011533C` | `St1d_palette_anim_script_09` (was `D_8011533C`) | data | Slot 0x09 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x8011535C` | `St1d_palette_anim_script_0A` (was `D_8011535C`) | data | Slot 0x0A of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x80115374` | `St1d_palette_anim_script_0C` (was `D_80115374`) | data | Slot 0x0C of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x8011538C` | `St1d_palette_anim_script_0D` (was `D_8011538C`) | data | Slot 0x0D of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x8011539C` | `St1d_palette_anim_script_0E` (was `D_8011539C`) | data | Slot 0x0E of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x801153B8` | `St1d_palette_anim_script_0F` (was `D_801153B8`) | data | Slot 0x0F of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x801153C4` | `St1d_palette_anim_script_10` (was `D_801153C4`) | data | Slot 0x10 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x801153DC` | `St1d_palette_anim_script_11` (was `D_801153DC`) | data | Slot 0x11 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x801153F4` | `St1d_palette_anim_script_12` (was `D_801153F4`) | data | Slot 0x12 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x801153FC` | `St1d_palette_anim_script_13` (was `D_801153FC`) | data | Slot 0x13 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x8011541C` | `St1d_palette_anim_script_14` (was `D_8011541C`) | data | Slot 0x14 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x80115424` | `St1d_palette_anim_script_15` (was `D_80115424`) | data | Slot 0x15 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x8011542C` | `St1d_palette_anim_script_16` (was `D_8011542C`) | data | Slot 0x16 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x8011543C` | `St1d_palette_anim_script_17` (was `D_8011543C`) | data | Slot 0x17 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x8011544C` | `St1d_palette_anim_script_18` (was `D_8011544C`) | data | Slot 0x18 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x80115454` | `St1d_palette_anim_script_19` (was `D_80115454`) | data | Slot 0x19 of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x80115464` | `St1d_palette_anim_script_1A` (was `D_80115464`) | data | Slot 0x1A of `St1d_anim_scripts` points here. `Stg_anim_start` reads the first duration and palette image index. `Stg_anim_advance` uses four-byte commands and interprets the signed control byte. (`src/ovl/st1d/key_door.c:987`, `src/ovl/st1d/key_door.c:992`, `src/ovl/st1d/key_door.c:1068`) |
+| `st1d 0x80115598` | `St1d_street_message_entry_z_thresholds` (was `D_80115598`) | data | The street-message update compares the player’s z coordinate with the threshold indexed by the current area. (`src/ovl/st1d/street_messages.c:32`, `src/main/camera.c:525`) |
+| `st1d 0x801155E0` | `St1d_interactive_object_reach_box` (was `D_801155E0`) | data | Interactive-object setup stores this address at +0x10. The class-0x20 target scan uses that word for the six signed reach bounds. (`src/ovl/st1d/street_messages.c:190`, `src/main/actor_actions.c:3189`, `src/main/actor_actions.c:3303`) |
+| `st1d 0x801155EC` | `St1d_interactive_object_ground_probe_vector` (was `D_801155EC`) | data | The initializer installs this address at actor offset +0x78. Collision movement reads that field and passes the vector to Map_set_probe_vector. (`src/ovl/st1d/street_messages.c:189`, `src/main/collide_moji_hud.c:1421`, `src/main/collide_moji_hud.c:1425`) |
+| `st1d 0x8011A618` | `St1d_entries_0_to_2_backdrop_layers` (was `D_8011A618`) | data | Entries 0 through 2 select this linked pointer in `Subcity_entry_backdrop_layers`. The backdrop loader reads the layer pointers and initializes occupied layers. (`src/ovl/st1d/text.c:54`, `src/main/world_draw.c:1371`) |
+| `st1d 0x8011A658` | `St1d_entries_3_to_5_backdrop_layers` (was `D_8011A658`) | data | Entries 3 through 5 select this linked pointer in `Subcity_entry_backdrop_layers`. The backdrop loader reads the layer pointers and initializes occupied layers. (`src/ovl/st1d/text.c:54`, `src/main/world_draw.c:1371`) |
 
 #### Deferred watch-mask names
 
@@ -582,19 +582,19 @@ The st0e rename exposed four extentlint findings in the same indexed spawn-code 
 
 | Address | Proposed name | Reader |
 |---|---|---|
-| `st1d 0x8011A6C8` | `St1d_watch_previous_pool_40_mask` | The stage watch tests the class-0x40 mask against this saved word for an edge, then saves the current mask here for the next update. (`src/ovl/st1d/text_801108AC.c:115`, `src/ovl/st1d/text_801108AC.c:195`) |
-| `st1d 0x8011A6CC` | `St1d_watch_previous_pool_20_mask` | The stage watch tests the class-0x20 mask against this saved word for an edge, then saves the current mask here for the next update. (`src/ovl/st1d/text_801108AC.c:106`, `src/ovl/st1d/text_801108AC.c:194`) |
-| `st1d 0x8011A6D0` | `St1d_watch_previous_pool_60_mask` | The stage watch tests the class-0x60 mask against this saved word for an edge, then saves the current mask here for the next update. (`src/ovl/st1d/text_801108AC.c:124`, `src/ovl/st1d/text_801108AC.c:196`) |
-| `st1d 0x8011A6D4` | `St1d_watch_previous_pool_E0_mask` | The stage watch tests the class-0xE0 mask against this saved word for an edge, then saves the current mask here for the next update. (`src/ovl/st1d/text_801108AC.c:133`, `src/ovl/st1d/text_801108AC.c:197`) |
+| `st1d 0x8011A6C8` | `St1d_watch_previous_pool_40_mask` | The stage watch tests the class-0x40 mask against this saved word for an edge, then saves the current mask here for the next update. (`src/ovl/st1d/key_door.c:115`, `src/ovl/st1d/key_door.c:195`) |
+| `st1d 0x8011A6CC` | `St1d_watch_previous_pool_20_mask` | The stage watch tests the class-0x20 mask against this saved word for an edge, then saves the current mask here for the next update. (`src/ovl/st1d/key_door.c:106`, `src/ovl/st1d/key_door.c:194`) |
+| `st1d 0x8011A6D0` | `St1d_watch_previous_pool_60_mask` | The stage watch tests the class-0x60 mask against this saved word for an edge, then saves the current mask here for the next update. (`src/ovl/st1d/key_door.c:124`, `src/ovl/st1d/key_door.c:196`) |
+| `st1d 0x8011A6D4` | `St1d_watch_previous_pool_E0_mask` | The stage watch tests the class-0xE0 mask against this saved word for an edge, then saves the current mask here for the next update. (`src/ovl/st1d/key_door.c:133`, `src/ovl/st1d/key_door.c:197`) |
 
 ### m7-namepass46 r1
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st1d 0x8011A6CC` | `St1d_watch_previous_pool_20_mask` (was `D_8011A6CC`) | data | behaviour (m7-namepass46 r1): `Stg_watch_update` (`src/ovl/st1d/text_801108AC.c`) keeps here the copy of the pool-class 0x20 bit word `D_800987E8` (the class `Pool_class_of_id` returns for a pair's code): it is the `prev` operand of `STG_EDGE` (`:106`, `:161`), and the function's last block stores the current word into it (`:194`). Only reader and writer. Scalar u32, its own 4-byte linked fragment (0x8011A6C8-0x8011A6D8 holds the four). Applies the m7-namepass15-era proposal (`Subcity_watch_previous_pool_20_mask`) with the `St1d_` prefix the applied `St1d_pool_*_handler_rows` use; st00's same-address `D_8011A6CC` is st00's own data and keeps its name. |
-| `st1d 0x8011A6C8` | `St1d_watch_previous_pool_40_mask` (was `D_8011A6C8`) | data | behaviour (m7-namepass46 r1): `Stg_watch_update` (`src/ovl/st1d/text_801108AC.c`) keeps here the copy of the pool-class 0x40 bit word `D_80098B20[0]` (the class `Pool_class_of_id` returns for a pair's code): it is the `prev` operand of `STG_EDGE` (`:115`, `:165`), and the function's last block stores the current word into it (`:195`). Only reader and writer. Scalar u32, its own 4-byte linked fragment (0x8011A6C8-0x8011A6D8 holds the four). Applies the m7-namepass15-era proposal (`Subcity_watch_previous_pool_40_mask`) with the `St1d_` prefix the applied `St1d_pool_*_handler_rows` use; st00's same-address `D_8011A6C8` is st00's own data and keeps its name. |
-| `st1d 0x8011A6D0` | `St1d_watch_previous_pool_60_mask` (was `D_8011A6D0`) | data | behaviour (m7-namepass46 r1): `Stg_watch_update` (`src/ovl/st1d/text_801108AC.c`) keeps here the copy of the pool-class 0x60 bit word `D_800987CC` (the class `Pool_class_of_id` returns for a pair's code): it is the `prev` operand of `STG_EDGE` (`:124`, `:169`), and the function's last block stores the current word into it (`:196`). Only reader and writer. Scalar u32, its own 4-byte linked fragment (0x8011A6C8-0x8011A6D8 holds the four). Applies the m7-namepass15-era proposal (`Subcity_watch_previous_pool_60_mask`) with the `St1d_` prefix the applied `St1d_pool_*_handler_rows` use; st00's same-address `D_8011A6D0` is st00's own data and keeps its name. |
-| `st1d 0x8011A6D4` | `St1d_watch_previous_pool_E0_mask` (was `D_8011A6D4`) | data | behaviour (m7-namepass46 r1): `Stg_watch_update` (`src/ovl/st1d/text_801108AC.c`) keeps here the copy of the pool-class 0xE0 bit word `D_800989CC` (the class `Pool_class_of_id` returns for a pair's code): it is the `prev` operand of `STG_EDGE` (`:133`, `:173`), and the function's last block stores the current word into it (`:197`). Only reader and writer. Scalar u32, its own 4-byte linked fragment (0x8011A6C8-0x8011A6D8 holds the four). Applies the m7-namepass15-era proposal (`Subcity_watch_previous_pool_E0_mask`) with the `St1d_` prefix the applied `St1d_pool_*_handler_rows` use; st00's same-address `D_8011A6D4` is st00's own data and keeps its name. |
+| `st1d 0x8011A6CC` | `St1d_watch_previous_pool_20_mask` (was `D_8011A6CC`) | data | behaviour (m7-namepass46 r1): `Stg_watch_update` (`src/ovl/st1d/key_door.c`) keeps here the copy of the pool-class 0x20 bit word `D_800987E8` (the class `Pool_class_of_id` returns for a pair's code): it is the `prev` operand of `STG_EDGE` (`:106`, `:161`), and the function's last block stores the current word into it (`:194`). Only reader and writer. Scalar u32, its own 4-byte linked fragment (0x8011A6C8-0x8011A6D8 holds the four). Applies the m7-namepass15-era proposal (`Subcity_watch_previous_pool_20_mask`) with the `St1d_` prefix the applied `St1d_pool_*_handler_rows` use; st00's same-address `D_8011A6CC` is st00's own data and keeps its name. |
+| `st1d 0x8011A6C8` | `St1d_watch_previous_pool_40_mask` (was `D_8011A6C8`) | data | behaviour (m7-namepass46 r1): `Stg_watch_update` (`src/ovl/st1d/key_door.c`) keeps here the copy of the pool-class 0x40 bit word `D_80098B20[0]` (the class `Pool_class_of_id` returns for a pair's code): it is the `prev` operand of `STG_EDGE` (`:115`, `:165`), and the function's last block stores the current word into it (`:195`). Only reader and writer. Scalar u32, its own 4-byte linked fragment (0x8011A6C8-0x8011A6D8 holds the four). Applies the m7-namepass15-era proposal (`Subcity_watch_previous_pool_40_mask`) with the `St1d_` prefix the applied `St1d_pool_*_handler_rows` use; st00's same-address `D_8011A6C8` is st00's own data and keeps its name. |
+| `st1d 0x8011A6D0` | `St1d_watch_previous_pool_60_mask` (was `D_8011A6D0`) | data | behaviour (m7-namepass46 r1): `Stg_watch_update` (`src/ovl/st1d/key_door.c`) keeps here the copy of the pool-class 0x60 bit word `D_800987CC` (the class `Pool_class_of_id` returns for a pair's code): it is the `prev` operand of `STG_EDGE` (`:124`, `:169`), and the function's last block stores the current word into it (`:196`). Only reader and writer. Scalar u32, its own 4-byte linked fragment (0x8011A6C8-0x8011A6D8 holds the four). Applies the m7-namepass15-era proposal (`Subcity_watch_previous_pool_60_mask`) with the `St1d_` prefix the applied `St1d_pool_*_handler_rows` use; st00's same-address `D_8011A6D0` is st00's own data and keeps its name. |
+| `st1d 0x8011A6D4` | `St1d_watch_previous_pool_E0_mask` (was `D_8011A6D4`) | data | behaviour (m7-namepass46 r1): `Stg_watch_update` (`src/ovl/st1d/key_door.c`) keeps here the copy of the pool-class 0xE0 bit word `D_800989CC` (the class `Pool_class_of_id` returns for a pair's code): it is the `prev` operand of `STG_EDGE` (`:133`, `:173`), and the function's last block stores the current word into it (`:197`). Only reader and writer. Scalar u32, its own 4-byte linked fragment (0x8011A6C8-0x8011A6D8 holds the four). Applies the m7-namepass15-era proposal (`Subcity_watch_previous_pool_E0_mask`) with the `St1d_` prefix the applied `St1d_pool_*_handler_rows` use; st00's same-address `D_8011A6D4` is st00's own data and keeps its name. |
 
 ### m7-subrec3 r1
 
@@ -613,5 +613,389 @@ New sub-record views (PS1-layout; [M33]: each field cites at least two readers).
 | `St1dSnd64` (4 B view at +0x64, signed) | `include/ovl/st1d_decls.h` | `Stg_actor_variant_run`, `Stg_actor_variant_run_alt` | the bytes StgBytes64 covers plus +0x67 |
 | `.f0`, `.f2` (s8, colour bytes 0x64 and 0x66) | | both readers | tested for zero / positive |
 | `.f3` (s8, +0x67) | | both readers | latch of the sound played last (0x190 / 0x191) |
-| `St1dChan64` (3 B view at +0x64, unsigned) | `src/ovl/st1d/text_8010A570.c` | `Stg_actor_knockback_step`, `Stg_actor_update_fade_alt` | the unsigned (lbu) twin of `StgBytes64` |
+| `St1dChan64` (3 B view at +0x64, unsigned) | `src/ovl/st1d/gunner_and_patrol.c` | `Stg_actor_knockback_step`, `Stg_actor_update_fade_alt` | the unsigned (lbu) twin of `StgBytes64` |
 | `.f0`, `.f1`, `.f2` (u8, colour bytes 0x64..0x66) | | both readers | masked to 5 bits and packed into f15E; f2 counts up to 0x10, f0 and f1 rise by 4 |
+
+### m7-subrec31 r1
+
+First sub-record typing pass over `src/ovl/st1d/linked_obj.c` (PS1-layout tags 93 -> 63 after the fix round m7-subrec31fix1 r1; 93 -> 61 before it). No new type, no new field, no rename: every
+typed site uses a type that already existed, at the same offset, width and signedness as the cast it replaces.
+
+| Type / field | File | Readers | Source |
+|---|---|---|---|
+| `Stg1dGrp328E.f58` (existing, file-local view at +0x328; u32, the player record's address) | `src/ovl/st1d/linked_obj.c` | `Stg_walk_chase_player` | its `+0x380` word store of the player record's address is this field (`sw`) |
+| `Stg1dGrp328C` (existing, `include/ovl/st1d_decls.h`) | | new reader `Stg_timed_turn_to_target` (`.flags`, `.f40`, `.f44`, `.player`; not `.f04`, see below); `Stg_approach_player` and `Stg_dash_and_slide_attack` now also store `.player` | the `+0x380` word store of the player record's address is the group's `+0x58` |
+| `Stg09Grp328D.f58` (existing, file-local; u32) | | `Stg_lunge_then_turn_to_player` | the same store |
+| `StgGrp328` (existing, `include/ovl/stgrec.h`) | | new readers `Stg_obj_links_check_hit` (`.f00`, `.f0A`, `.f22`) and `Stg_actor_wander_walk` (`.f00`, `.f48`) | replaces their `u8 *group` casts |
+| `StgRec` through `PS1_P` (the made record at group `+0x54`) | | `Stg_walk_chase_player`, `Stg_dash_and_slide_attack` | `.f00`, `.f02`, `.f03` (`sb`), `.pos`; its position arguments through `StgMotionArr` (`.pos.values`, `.fix.values`) |
+| `PL_WORK.pos` (the player record at group `+0x58`) | | `Stg_timed_turn_to_target`, `Stg_approach_player`, `Stg_lunge_then_turn_to_player` | replaces `PS1_P(u8, addr) + 0x14` in the `func_80031BEC` calls |
+| `StgMove.pos2.y` (s16, record `+0x2E`) | | `Stg_obj_links_timed_step_forward`, `Stg_dash_and_slide_attack`, `Stg_lunge_then_turn_to_player` | the `lh` reads only; each function's `lhu` copy of the same halfword stays a tagged `u16` cast |
+
+Not typed: `Stg_obj_links_charge_forward` (typed through `Stg1dGrp328E` in `a80bc8a3fb`, reverted: the word at `+0x14` of its group needs a hand
+cast for codegen, which devicelint D22 refuses on a typed pointer).
+
+Kept raw (m7-subrec31fix1 r1, review P2): the countdown at group `+4` in `Stg_timed_turn_to_target`. Its decrement load is `lhu` (then `sll 16` for the
+sign test), and `Stg1dGrp328C.f04` is `s16`, so the two accesses stay the tagged casts they were (NEEDED: an `lhu` read is not typed through a
+signed field, even when the bytes are identical). The function keeps one `u8 *group` and reaches its typed fields through `(Stg1dGrp328C *)group` (a second, typed pointer local changed the code: red at `c7d195beb3`).
+
+### m7-subrec74 r1
+
+First sub-record typing pass over `src/ovl/st1d/enemy_shots.c`. No renames or shared-header changes.
+
+| Type / field | File | Readers | Source |
+|---|---|---|---|
+| `St1dColor64` (new file-local 3-byte unsigned view at record +0x64) | `src/ovl/st1d/enemy_shots.c` | `Stg_actor_knockback_step_alt`, `Stg_actor_reaction_step_alt` | Both functions load each channel with `lbu`, mask it to five bits and pack `f15E`. |
+| `.f0` (u8, record +0x64) | | both readers above | `lbu` in each colour-packing expression; signed branch tests and their reused loads remain raw. |
+| `.f1` (u8, record +0x65) | | both readers above | `lbu` in each colour-packing expression. |
+| `.f2` (u8, record +0x66) | | both readers above | `lbu` in each colour-packing expression; signed tests remain raw. |
+| `StgHitC4.f4.w`, `.f4.b.flags` (existing u32/u8) | `include/ovl/stgrec.h` | existing shared fields; reused by `Stg_actor_knockback_step_alt` | `lw` mask at +0xC8, `lbu` flags at +0xCA, matching `sb` flag stores; preserve the owner-derived +0xC4 pointer and its signed whole-word result store. |
+| `StgTail348B.f3C`, `.f3D` (existing u8) | `include/ovl/stgrec.h` | existing shared fields; reused by `Stg_actor_knockback_step_alt` | `sb` at record +0x384/+0x385. |
+| `StgRec.state`, `.vel_x`, `.f382`, `.f384`, `.f387` (existing u8/s16 fields) | `include/ovl/stgrec.h` | existing shared fields | Matching `sb`/`sh` stores in the small reaction hold, animation-start and turn-completion handlers. |
+| `StgTail90.f96`, `.f97` (existing u8) | `include/ovl/st1d_decls.h` | existing shared fields | Sprite/shot texture-byte stores use the integrated unsigned view; no new fields. |
+
+Kept raw: signed colour tests and mixed signed-load updates; unsigned +0xAC animation-byte stores (the shared `anim_id` is signed);
+the two FAKEMATCH bodies; codegen-warning sites; owner extents passed to callees; the frozen `D_800B51C4` line; and shared carry-list
+sites for unsigned packet halfwords and shot fixed-point high halves. The new colour view is always based on the owner record.
+
+## m7-subrec76 r1: existing actor group flag halfword
+
+`Stg_actor_charge_at_player` and `Stg_actor_back_off_and_fire` reuse the existing
+`StgGrp328.f00` (`u16`, actor +0x328) for their flag tests and masked updates.
+Both functions read it with `lhu` and update it with `sh`; charge reads at
+0x801060A8/0x801060C0/0x801062AC, back-off at 0x80106490 (BASE linked st1d ELF,
+MJS 261209-005007-dae8ba). Four raw accesses become member accesses; no new type,
+field, or symbol name. The owner-derived group pointer and all other accesses
+stay as before. The signed countdown accesses, codegen-warning sites, frozen
+player-position lines, owner extents, FAKEMATCH bodies and shared-header carries
+remain outside this change.
+
+### m7-subrec74 r1: resumed lint correction
+
+The proposed `St1dColor64` view and its six unsigned reads were removed after
+MJS 261209-004051-9ec742 reported `subreclint: 9 finding(s)` (width/unproven
+accesses and zero proven readers). The earlier rows describe that measured
+attempt, not an accepted type. Both colour-packing expressions now retain their
+original raw, tagged byte accesses. The existing shared-field substitutions
+listed above remain; this pass introduces no new record fields.
+
+### m7-subrec86 r1: complete colour byte view
+
+`Stg_actor_face_player_fadeout_alt` and `Stg_actor_hop_step_alt` reuse the
+existing file-local `St1dChan64` at actor +0x64. Its three `u8` fields span
+the complete colour byte group; the green pointer now names `f1` rather than
+stepping beyond the scalar `f64` member. The fadeout blue pointer names `f2`.
+Unsigned channel reads use `lbu` and writes use `sb`; the existing reader
+functions are `Stg_actor_knockback_step` and `Stg_actor_update_fade_alt`.
+Signed red reloads remain raw owner-derived `s8` accesses (`lb`). The hop
+blue pointer retains its original raw form because it also feeds an `lb`.
+No new type, field, or symbol name is introduced.
+The channel views are initialized inside the state-2 blocks, where they are
+first used; the fadeout blue decrement uses the matching full-width `u32` local.
+## m7-subrechdr1 r1: shared-header members read in this unit
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `include/ovl/stgrec.h` (StgGrp328 member) | `StgGrp328.target` | field | The word at +0x58 of the 0x328 group (StgRec f380/f382 as one word), padding in `StgGrp328` until now. `Stg_obj_links_charge_forward` and `Stg_timed_turn_to_target` (st09, st1d) read it with `lw` (MJS objdump 261208-104037-a78a83) as the address of the object they aim at (PS1_P); each first stores the player work address there (`sw` at record 0x380) (m7-subrechdr1). |
+
+## m7-subrechdr2 r1: shared-header members read in this unit
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `include/ovl/stgrec.h` (StgGrp328 members) | `StgGrp328.child0`, `StgGrp328.child1` | field | The words at +0x50 and +0x54 of the 0x328 group (StgRec 0x378 / 0x37C), padding in `StgGrp328` until now: the first two of the four child record slots the actor with children takes at init (the file's comments: "four child records into the slots group + 0x50"). `Stg_actor_with_children_defeat` (st09 `kind_actors.c`, st1d `patrol_actors.c`) reads both (`lw 80`, `lw 84`, MJS `261209-093211-a02b19`) and hands each address to `func_80031988`. Its group local `g` is now a `StgGrp328 *`; its `f04` (`lhu 4`, written `(u16)g->f04`) and `f4C` (`lw 76`) accesses are typed at the same width. |
+
+## m7-subrec120 r1: second sub-record typing pass in `key_door.c`
+
+No new types or fields. Existing types reused, each at the offset, width and signedness of the original access (opcodes from the
+MJS objdump of the built object at the task's tip, cited in its report):
+
+| Function | Site | Type and field | Access |
+|---|---|---|---|
+| `Stg_watch_init` | record +0x1D, +0x1C | `StgWatchArea.f09`, `StgWatchArea.key` (`s8`, `include/ovl/stgwatch.h`) through the view `(StgWatchArea *)((u8 *)obj + 0x14)` that `Stg_watch_update` already uses | `sb` (the -1 stores) |
+| `Stg_tile_restore_tick` | record +0x18 | `StgRec.pos.z` (`s16`; the matrix entry m[0][0], as the `STG_SET_HALF_PAIR(obj->pos.z, ...)` line above it) | `sh` |
+| `Stg_sprite_fx_fade_grow`, `Stg_sprite_fx_fade_spread` | record +0x18 | `StgFx.f18` (`s32`) | `lw`/`sw` |
+
+Kept raw: the `u8 *w` byte stores `w[8]`/`w[9]` of `Stg_watch_spawn_list` (`StgWatchArea.key`/`f09` are `s8`: signedness lesson) and its word
++0x18 (read before the view exists, as a spawn header address); the `s32` word stores at +0x20/+0x28 of `Stg_tile_restore_tick` (`StgRec.f20`/`f28`
+are `u32`); the `s32` word +0x44 of `Stg_tile_restore_tick` and `Subcity_restore_key_door_node` (`StgRec` has `s16 vel_x`/`vel_y` there; a
+file-local view would have one provable reader: `Stg_tile_restore_tick` holds the record in `$s0`); the `u16` adds at +0x24 of the two fade
+handlers (`StgFx.f24` is `s16`).
+
+NEEDED (repair 36f349bbb7): the three `lb` reads of the signed byte +0x0C in `Stg_sprite_fx_init` stay raw and tagged. Typed
+as `rec->f0C` (`StgRec`, `s8`) in 743461cf21 they grew the st1d payload by 0x10 (red commit gate MJS 261210-012435-cdfe07).
+
+### m7-subrec107 r1
+
+Second pass over `src/ovl/st1d/text.c`: one raw unsigned link-ID read in
+`St1d_path_wait_link_fa7_then_advance` now uses the existing
+`StgRec.st1dFx.f5A` (`St1dFx3E0`, u8 at record +0x43A). Baseline MJS
+261209-112727-34a2d3 shows `lbu a0,1082(s1)` at 0x80101F1C.
+Existing readers include `Stg_path_spawn_linked_actor` and
+`St1d_path_wait_link_fa7_then_anim_3`; no new type, field or name is introduced.
+
+Kept groups in file order: descriptor bytes (`D_8009884C`, shared cross-overlay
+record); frozen effect-word accesses in `St1d_step_damage_dispatch`; the signed
+halfwords of shared byte-table rows in `Stg_path_step_by_position`; +0x1E0/2/4
+loads in `Stg_path_spawn_linked_actor` (one reader function); the frozen
+`Stg_path_step_clear_link` body; existing layout comments and the FUNCTIONAL
+burst/fade body; the unsigned table-row reads and +0x420/+0x424 accesses in
+`Stg_path_load_row_and_target`, `St1d_path_step_arc` and
+`Stg_path_load_row_position` (shared declaration/member carries, with reread
+warnings unchanged); existing link views in `Stg_obj_links_update` and
+`Stg_obj_init_links`; child halfword stores (no pair of readers); owner extents
+passed to `func_800341BC` and `Chase_init`. No shared header or other st1d file
+changes. The survey reaches the end of the file; all remaining groups are kept
+under the brief's exclusions or reader rule.
+
+### m7-subrec206 r1
+
+Second pass over `src/ovl/st1d/enemy_shots.c` (54 -> 41 `PS1-layout` lines; 14 raw accesses typed across 3 MATCHING functions, reusing existing shared types on `mml1-1.0`; no new type, field, or header edit):
+
+- `Stg_actor_knockback_step_alt`: typed `ext` (`StgTail348B *`, +0x348) and `ctl` (`StgHitC4 *`, +0xC4) locals and replaced `*(s32 *)ctl = func_8004B414((u8 *)rec)` with `ctl->f0 = func_8004B414((u8 *)rec)` (`StgHitC4.f0`, existing `s32` at +0xC4; baseline MJS `261211-150647-e957c6` shows `sw` at +0xC4 via `$s1`).
+- `Stg_sprite_drop_init`: replaced seven raw `u16` accesses at `+0x90`, `+0x92`, `+0x94`, `+0x98` (two stores + one `lhu` read passed to `func_800341BC`), and `+0x9A` with existing `((StgTail90 *)rec)->f90/f92/f94/f98/f9A` (`include/ovl/st1d_decls.h`; baseline MJS `261211-150647-e957c6` shows `sh` at 144/146/148/152/154(s0) and `lhu a1,152(s0)`).
+- `Stg_enemy_shot_init`: replaced six raw `u16` stores at `+0x90`, `+0x92`, `+0x94`, `+0x98` (two stores), and `+0x9A` with existing `((StgTail90 *)rec)->f90/f92/f94/f98/f9A` (baseline MJS `261211-150647-e957c6` shows `sh` at 144/146/148/152/154(s0)).
+
+Kept raw (41 `PS1-layout` lines): base casts `ext`/`ctl` in `Stg_actor_knockback_step_alt` (2); mixed-signed colour channels `+0x64..+0x66` in `Stg_actor_knockback_step_alt` (10, `lbu` + `lb`) and `Stg_actor_reaction_step_alt` (12, `lbu` + `lb`; both functions are non-leaf with `$s0` base, so a new file-local view fails `subreclint` [M33] as unproven, as `m7-subrec74` measured); `Stg_actor_reaction_begin_alt` FAKEMATCH body (6, untouched, alongside FAKEMATCH `Subcity_step_actor_choose_turn` and frozen `D_800B51C4` line); comment-only tags in `Stg_actor_reaction_turn_hold_tint_alt` (1, stores only) and `Subcity_start_actor_anim_02` (1, stores only + unsigned `+0xAC` vs signed `anim_id`); owner extents `(u8 *)rec + 0xBC` in `Stg_sprite_drop_init` (1) and `Stg_sprite_drop_step` (1) and `(u8 *)rec + 0x9C` in `Stg_enemy_shot_fly_aimed`, `Stg_enemy_shot_fly_kind1`, `Stg_enemy_shot_fly_kind2` (3); `*(u32 *)((u8 *)rec + 0xBC)` in `Stg_sprite_drop_step` (1, single reader + overlaps `s16 fBC`/`fBE`); `*(u16 *)((u8 *)rec + 0x1E/0x22/0x26)` in `Stg_enemy_shot_init` (3, single reader + upper halves of `StgMove.fix`).
+
+## m7-subrec176 r1: `interactive_object.c` first pass (existing shared members only)
+
+First sub-record pass over `src/ovl/st1d/interactive_object.c` (`PS1-layout` lines
+12 -> 9). No new type, field or name: two groups moved to members
+`include/ovl/stgrec.h` already holds, at the access's own width and sign.
+
+- `Stg_interactive_object_countdown`: the countdown byte at +0xA (`lbu`, then
+  `sb`) is the shared `u8 state` (0x0A) of `StgRec`. Other readers of that byte
+  at the same width and sign: `Stg_interactive_object_talk` and
+  `Stg_interactive_object_spawn_three` of this file (both `rec->state`), and
+  the `rec->state` readers of `enemy_shots.c`.
+- `Stg_interactive_object_facing_test`: the eight-byte copy +0x180 -> +0xC4
+  before `Actor_probe_target_direction` is `((StgProbeRec *)rec)->probe =
+  rec->f180[0]`, the form st0e `ruins_actors.c` and the st0a/st0c/st10/st11
+  shooters use (the header's `StgProbeRec` comment names that reader).
+
+Kept raw and tagged: in `Stg_interactive_object_run` the +0x308 byte-pointer
+group (the +0x8 and +0x18 owner extents handed to `func_800341BC`; the `s16`
+read at +0x16 over the shared `u16 f31E`; the `s32` read at +0x4 over the
+`s16` pair f30C/f30E; the word clear at +0x18, NEEDED: `STG_SET_HALF_PAIR`
+over `f320.vx/.vy` changes the bytes) and the address of f328 handed to
+`func_8003648C`; the `StgHalves308` base cast with its D7 R1 codegen note
+(protected); the `StgEffect308` base cast; the `StgPos` copy from +0x310 in
+`Stg_interactive_object_destroy` (one reader function; the shared record has
+other types there); the two layout comments. The survey reaches the end of the
+file.
+### m7-subrec206 r1
+
+Second pass over `src/ovl/st1d/enemy_shots.c` (54 -> 41 `PS1-layout` lines; 14 raw accesses typed across 3 MATCHING functions, reusing existing shared types on `mml1-1.0`; no new type, field, or header edit):
+
+- `Stg_actor_knockback_step_alt`: typed `ext` (`StgTail348B *`, +0x348) and `ctl` (`StgHitC4 *`, +0xC4) locals and replaced `*(s32 *)ctl = func_8004B414((u8 *)rec)` with `ctl->f0 = func_8004B414((u8 *)rec)` (`StgHitC4.f0`, existing `s32` at +0xC4; baseline MJS `261211-150647-e957c6` shows `sw` at +0xC4 via `$s1`).
+- `Stg_sprite_drop_init`: replaced seven raw `u16` accesses at `+0x90`, `+0x92`, `+0x94`, `+0x98` (two stores + one `lhu` read passed to `func_800341BC`), and `+0x9A` with existing `((StgTail90 *)rec)->f90/f92/f94/f98/f9A` (`include/ovl/st1d_decls.h`; baseline MJS `261211-150647-e957c6` shows `sh` at 144/146/148/152/154(s0) and `lhu a1,152(s0)`).
+- `Stg_enemy_shot_init`: replaced six raw `u16` stores at `+0x90`, `+0x92`, `+0x94`, `+0x98` (two stores), and `+0x9A` with existing `((StgTail90 *)rec)->f90/f92/f94/f98/f9A` (baseline MJS `261211-150647-e957c6` shows `sh` at 144/146/148/152/154(s0)).
+
+Kept raw (41 `PS1-layout` lines): base casts `ext`/`ctl` in `Stg_actor_knockback_step_alt` (2); mixed-signed colour channels `+0x64..+0x66` in `Stg_actor_knockback_step_alt` (10, `lbu` + `lb`) and `Stg_actor_reaction_step_alt` (12, `lbu` + `lb`; both functions are non-leaf with `$s0` base, so a new file-local view fails `subreclint` [M33] as unproven, as `m7-subrec74` measured); `Stg_actor_reaction_begin_alt` FAKEMATCH body (6, untouched, alongside FAKEMATCH `Subcity_step_actor_choose_turn` and frozen `D_800B51C4` line); comment-only tags in `Stg_actor_reaction_turn_hold_tint_alt` (1, stores only) and `Subcity_start_actor_anim_02` (1, stores only + unsigned `+0xAC` vs signed `anim_id`); owner extents `(u8 *)rec + 0xBC` in `Stg_sprite_drop_init` (1) and `Stg_sprite_drop_step` (1) and `(u8 *)rec + 0x9C` in `Stg_enemy_shot_fly_aimed`, `Stg_enemy_shot_fly_kind1`, `Stg_enemy_shot_fly_kind2` (3); `*(u32 *)((u8 *)rec + 0xBC)` in `Stg_sprite_drop_step` (1, single reader + overlaps `s16 fBC`/`fBE`); `*(u16 *)((u8 *)rec + 0x1E/0x22/0x26)` in `Stg_enemy_shot_init` (3, single reader + upper halves of `StgMove.fix`).
+## m7-subrec197 r1: existing variant damage word
+
+`Stg_actor_variant_step` reuses the existing `StgVariantRec.hit.damage`
+(`u32`, owner +0x350) for its two damage-word reads. No new type, field or
+symbol name is introduced. The other reader is `Stg_actor_variant_run`,
+whose owner-derived tail +0x348 reads the word at tail +8. BASE built-object
+survey MJS 261211-123042-b237c0 shows `lw` at object +0x2688 for run and
++0x28F4/+0x29AC for step. Both original expressions are `u32` accesses.
+Owner extents, FAKEMATCH bodies, signed colour reloads, protected codegen
+lines and shared-header carries remain unchanged.
+
+### m7-subrec202 r1: existing linked-part counter view
+
+`Stg_step_linked_part_damage` reuses its existing `St1dFx308.f42` (`u16`,
+view +0x42, owner +0x34A) for the nonzero countdown test and decrement.
+Baseline built-object survey MJS `261211-123526-641eec` shows `lhu` at object
++0x9EC and `sh` at +0x9FC, both at owner displacement 842 (0x34A).
+The same handler already reads and updates this field as the hit accumulator.
+No new field, type or name is introduced. Signed interpretations remain raw;
+the existing effect view continues to supply multiple distinct field accesses.
+Owner extents, shared descriptors, protected NEEDED lines, signed channel
+reloads and every FAKEMATCH/FUNCTIONAL body remain unchanged. The resumed
+survey begins with the final three hop handlers (already typed, or protected),
+then revisits the earlier carried groups; no further new two-reader field is
+asserted by this bounded pass.
+
+### m7-subrec232 r1: variant step f382 stores through the existing tail view
+
+`Stg_actor_variant_step` stores its turn halfword (owner +0x382) three times
+through the `sub` cursor (owner +0x348). Those stores now use the existing
+st1d view `St1dTail348.f3A` (`s16`, view +0x3A; `include/ovl/st1d_decls.h`,
+readers `Stg_actor_update_fade` and `Stg_actor_update_fade_alt`), written as
+`((St1dTail348 *)sub)->f3A`, the same cursor-cast form the function already
+uses for `((StgPos *)sub)->x`. The raw form was an `s16` halfword store, so
+width and sign are unchanged. No new type, field or name.
+Kept raw: the `cnt` stores at owner +0x1D8/+0x1DC/+0x1DD (no type on the
+branch covers that group; a new file-local one would have only this one
+reader function, [M33]); the three `*(SVECTOR *)sub` copies (no SVECTOR
+member at tail +0; `StgVariantHit.position` is a `StgPos`); the owner
+extents `sub + 8`, `sub + 0x10`, `sub + 0x18`; the word over f08..f0B (WORD
+VIEW class, carried); `Stg_actor_approach_aim`'s three `u8` stores at
++0x64..+0x66 (`StgBytes64` is `s8`: cast-sign; `StgVariantRec`'s `u8`
+colour bytes belong to the variant actor, not this kind); the
+`Stg_actor_hop_step` colour bytes (mixed `lb`/`lbu`, plus the `s16` view
+over the `u16` f15E); the signed or descriptor lines the subrec197 pass
+listed. FAKEMATCH bodies and protected lines unchanged.
+
+## m7-wordview2 (StgRecPosHalves, 2026-12-13)
+
+- `enemy_shots.c`: the 3 `u16` reads of StgRec's position high halves (+0x1E / +0x22 / +0x26, the integer parts of the 16.16 words `f1C` / `f20` / `f24`) now read `((StgRecPosHalves *)rec)->f1C_hi` / `f20_hi` / `f24_hi`, a view cast over the owner record, still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). Functions: `Stg_enemy_shot_init`.
+- Kept raw: none in this file.
+- No names changed.
+
+## m7-wordview4 (StgRec words +0x44, +0xBC, +0x374 through StgRecWords, 2026-12-15)
+
+- `linked_obj.c` `Stg_obj_links_check_hit` (the tick word +0x374) and `patrol_actors.c` `Stg_actor_spawn_shot`, `Stg_actor_with_children_frame` (the shot / linked record address +0x374) now go through `((StgRecWords *)rec)->w374` (`lw`/`sw`); `enemy_shots.c` `Stg_sprite_drop_step` tests the mask word +0xBC as `((StgRecWords *)rec)->wBC` (`lw`); still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). No names changed.
+
+## m7-wordview5 (StgRec low halves +0x1C/+0x20/+0x24 and the +0xE6 halfword through StgRecPosHalves, 2026-12-15)
+
+- `key_door.c` `Stg_sprite_fx_fade_grow` and `Stg_sprite_fx_fade_spread`: the `u16` size add at +0x24 (`lhu`/`sh`) now reads `((StgRecPosHalves *)r)->f24_lo`; still tagged `/* PS1-layout */`; byte-identical (MATCHING kept).
+- Kept raw (tagged as before): `text.c` `Stg_obj_links_update`: a store into a child record (`u8 *`).
+- Members: the view members `f1C_lo`/`f20_lo`/`f24_lo` (`u16`) and `fE4_hi` (`s16`, byte 230) of `StgRecPosHalves` in `include/ovl/stgrec.h`. No names changed.
+
+## m7-pointrow1 (St1d_step_burst_then_fade FAKEMATCH(narrow-latch), 2026-12-17)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1d 0x80102B54` | `St1d_step_burst_then_fade` | func (FAKEMATCH(narrow-latch)) | m7-pointrow1 r1: was FUNCTIONAL; the body links byte-identical as plain C (`docs/hard/hard-m7-pointrow1.md`, trial b). Name and locals (`row_index`, the u8 row copy under P-Q1) kept. |
+
+### m7-frenb1 r1 (row D)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `St1dChan64.f0` | `red` (was `f0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:94); sites: `src/ovl/st1d/gunner_and_patrol.c` |
+| `St1dChan64.f1` | `green` (was `f1`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:94); sites: `src/ovl/st1d/gunner_and_patrol.c` |
+| `St1dChan64.f2` | `blue` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:94); sites: `src/ovl/st1d/gunner_and_patrol.c` |
+| `St1dChildSpawnRow.f02` | `child_byte_02` (was `f02`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:96); sites: `src/ovl/st1d/patrol_actors.c` |
+| `St1dChildSpawnRow.f03` | `child_byte_03` (was `f03`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:96); sites: `src/ovl/st1d/patrol_actors.c` |
+| `St1dChildSpawnRow.f04` | `child_byte_04` (was `f04`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:96); sites: `src/ovl/st1d/patrol_actors.c` |
+| `St1dChildSpawnRow.f05` | `child_byte_05` (was `f05`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:96); sites: `src/ovl/st1d/patrol_actors.c` |
+| `St1dChildSpawnRow.f08` | `child_params` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:96); sites: `src/ovl/st1d/patrol_actors.c` |
+| `St1dFx308.f42` | `flinch_damage` (was `f42`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:93); sites: `src/ovl/st1d/gunner_and_patrol.c` |
+| `St1dFxGrp.f38` | `effect_offset` (was `f38`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:92); sites: `src/ovl/st1d/text.c` |
+| `St1dFxGrp.f4C` | `countdown` (was `f4C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:92); sites: `src/ovl/st1d/text.c` |
+| `St1dFxGrp.f52` | `effect_selector` (was `f52`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2:92); sites: `src/ovl/st1d/text.c` |
+| `St1dRec328.f08` | `attack` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:49); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text.c`, `src/ovl/st1d/linked_obj.c` |
+| `St1dRec328.f14` | `hit_word` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:50); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text.c`, `src/ovl/st1d/linked_obj.c` |
+| `St1dRec328.f3C` | `turn` (was `f3C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:51); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text.c` |
+| `St1dRec328.f44` | `children` (was `f44`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:52); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text.c` |
+| `St1dRec328.f4C` | `child_index` (was `f4C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:53); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text.c` |
+| `Stg1dGrp328C.f04` | `timer` (was `f04`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:74); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/linked_obj.c` |
+| `Stg1dGrp328C.f08` | `attack` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:75); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/linked_obj.c` |
+| `Stg1dGrp328C.f3C` | `turn` (was `f3C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:76); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/linked_obj.c` |
+| `Stg1dGrp328C.f40` | `link_a` (was `f40`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:77); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/linked_obj.c` |
+| `Stg1dGrp328C.f44` | `link_b` (was `f44`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:78); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/linked_obj.c` |
+| `Stg1dGrp328C.f48` | `link_c` (was `f48`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:79); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/linked_obj.c` |
+| `Stg1dGrp328C.f54` | `shot` (was `f54`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:80); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/linked_obj.c` |
+| `Stg1dGrp328D.f06` | `drop_row` (was `f06`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:59); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/linked_obj.c` |
+| `Stg1dGrp328D.f38` | `defeat_timer` (was `f38`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:63); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/linked_obj.c` |
+| `Stg1dGrp328D.f3C` | `turn` (was `f3C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:64); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/linked_obj.c` |
+| `Stg1dGrp328D.f44` | `link_b` (was `f44`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:66); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/linked_obj.c` |
+| `Stg1dGrp328D.f48` | `link_c` (was `f48`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:67); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/linked_obj.c` |
+| `Stg1dGrp328D.f50` | `burst` (was `f50`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:68); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/linked_obj.c` |
+| `Stg1dGrp328D.f0A` | `timer` (was `f0A`) | field | `.team/m7-renameplan2-r1-report.md` row D+ (hdr3:192–206); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/linked_obj.c` |
+
+### m7-frenb1 r1 (row 1a)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgTmr.f0` | `state_timer` (was `f0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 1a (st1a:130); sites: `src/ovl/st1d/gunner_and_patrol.c` |
+| `StgTmr.f2` | `step_count` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 1a (st1a:131); sites: `src/ovl/st1d/gunner_and_patrol.c` |
+| `StgTmr.f4` | `fx_wait` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 1a (st1a:132); sites: `src/ovl/st1d/gunner_and_patrol.c` |
+| `StgTmr.f5` | `burst_count` (was `f5`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 1a (st1a:133); sites: `src/ovl/st1d/gunner_and_patrol.c` |
+| `StgTmr.f6` | `volley_index` (was `f6`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 1a (st1a:134); sites: `src/ovl/st1d/gunner_and_patrol.c` |
+
+### m7-frenb3 r1 (row 09)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `Stg02Timer.f08` | `attack` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:97); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/linked_obj.c` |
+| `Stg02Timer.f14` | `hit` (was `f14`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:99); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/linked_obj.c` |
+| `Stg02Timer.f18` | `near_slots` (was `f18`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:100); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/linked_obj.c` |
+| `Stg02Timer.fC` | `near_pos` (was `fC`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:98); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/linked_obj.c` |
+| `Stg09Grp328D.f04` | `timer` (was `f04`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:141); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/linked_obj.c` |
+| `Stg09Grp328D.f08` | `attack` (was `f08`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:142); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/linked_obj.c` |
+| `Stg09Grp328D.f58` | `target` (was `f58`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:143); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/linked_obj.c` |
+| `Stg09Grp328D.f5C` | `move_hits` (was `f5C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:144); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/linked_obj.c` |
+| `Stg1dGrp328E.f36` | `pick_delay` (was `f36`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:106); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/linked_obj.c` |
+| `Stg1dGrp328E.f3C` | `turn` (was `f3C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:107); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/linked_obj.c` |
+| `Stg1dGrp328E.f40` | `link_a` (was `f40`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:108); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/linked_obj.c` |
+| `Stg1dGrp328E.f44` | `link_b` (was `f44`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:109); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/linked_obj.c` |
+| `Stg1dGrp328E.f48` | `link_c` (was `f48`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:110); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/linked_obj.c` |
+| `Stg1dGrp328E.f54` | `shot` (was `f54`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:111); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/linked_obj.c` |
+| `Stg1dGrp328E.f58` | `target` (was `f58`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:112); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/linked_obj.c` |
+| `Stg1dGrp328E.f5C` | `move_hits` (was `f5C`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 09 (st09:113); sites: `src/ovl/st09/text.c`, `src/ovl/st1d/linked_obj.c` |
+
+### m7-frenb4 r1 (row h1D)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `St1dFx3E0.f426` | `turn_rate` (was `f426`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr3:49–68); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text.c` |
+| `St1dFx3E0.f428` | `angle` (was `f428`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr3:49–68); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text.c` |
+| `St1dFx3E0.f42A` | `radius` (was `f42A`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr3:49–68); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text.c` |
+| `St1dFx3E0.f42C` | `timer` (was `f42C`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr3:49–68); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text.c` |
+| `St1dFx3E0.f42E` | `spawn_timer` (was `f42E`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr3:49–68); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text.c` |
+| `St1dFx3E0.f430` | `wait_timer` (was `f430`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr3:49–68); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text.c` |
+| `St1dFx3E0.f432` | `random` (was `f432`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr3:49–68); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text.c` |
+| `St1dFx3E0.f434` | `stagger_damage` (was `f434`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr3:49–68); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text.c` |
+| `St1dFx3E0.f58` | `path_row` (was `f58`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr3:49–68); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text.c` |
+| `St1dFx3E0.f59` | `child_id` (was `f59`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr3:49–68); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text.c` |
+| `St1dFx3E0.f5A` | `link_id` (was `f5A`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr3:49–68); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text.c` |
+| `St1dFx3E0.f5B` | `damage_phase` (was `f5B`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr3:49–68); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text.c` |
+| `St1dFx3E0.f5C` | `max_children` (was `f5C`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr3:49–68); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text.c` |
+| `St1dGrpC4.f4` | `near_attr` (was `f4`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr5:23); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/patrol_actors.c`, `src/ovl/st1d/gunner_and_patrol.c` |
+| `St1dGrpC4.f6` | `hit_flags` (was `f6`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr5:23); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/patrol_actors.c`, `src/ovl/st1d/gunner_and_patrol.c` |
+| `St1dSnd64.f0` | `red` (was `f0`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr5:22); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/patrol_actors.c`, `src/ovl/st1d/gunner_and_patrol.c` |
+| `St1dSnd64.f2` | `blue` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr5:22); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/patrol_actors.c`, `src/ovl/st1d/gunner_and_patrol.c` |
+| `St1dSnd64.f3` | `sound_latch` (was `f3`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr5:22); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/patrol_actors.c`, `src/ovl/st1d/gunner_and_patrol.c` |
+| `St1dTail348.f3A` | `turn_step` (was `f3A`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr5:33); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/patrol_actors.c`, `src/ovl/st1d/gunner_and_patrol.c` |
+| `St1dTail348.f3E` | `cooldown` (was `f3E`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr5:33); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/patrol_actors.c`, `src/ovl/st1d/gunner_and_patrol.c` |
+| `StgActTail.f64` | `heading` (was `f64`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr5:32); sites: `include/ovl/stgacttail.h`, `src/ovl/st1d/gunner_and_patrol.c` |
+| `StgActTail.f6C` | `flags` (was `f6C`) | field | `.team/m7-renameplan2-r1-report.md` row h1D (hdr5:32); sites: `include/ovl/stgacttail.h`, `src/ovl/st1d/gunner_and_patrol.c` |
+
+### m7-frenb4 r1 (row hSTG)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgBox318.f0` | `x` (was `f0`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:236–246); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/street_messages.c` |
+| `StgBox318.f2` | `y` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr4:236–246); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/street_messages.c` |
+| `StgBytes64.f0` | `red` (was `f0`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:20); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/patrol_actors.c`, `src/ovl/st1d/gunner_and_patrol.c` |
+| `StgBytes64.f1` | `green` (was `f1`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:20); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/patrol_actors.c`, `src/ovl/st1d/gunner_and_patrol.c` |
+| `StgBytes64.f2` | `blue` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:20); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/patrol_actors.c`, `src/ovl/st1d/gunner_and_patrol.c` |
+| `StgHitC4.f0` | `contact_result` (was `f0`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:29); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/patrol_actors.c`, `src/ovl/st1d/gunner_and_patrol.c`, `src/ovl/st1d/enemy_shots.c` |
+| `StgHitC4.f4` | `hit_mask` (was `f4`) | field | `.team/m7-renameplan2-r1-report.md` row hSTG (hdr5:29); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/patrol_actors.c`, `src/ovl/st1d/gunner_and_patrol.c`, `src/ovl/st1d/enemy_shots.c` |
+
+### m7-frenb4 r1 (row hFX)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgFx.kind` | `flag` (was `kind`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text.c`, `src/ovl/st1d/linked_obj.c`, `src/ovl/st1d/patrol_actors.c`, `src/ovl/st1d/gunner_and_patrol.c`, `src/ovl/st1d/enemy_shots.c`, `src/ovl/st1d/key_door.c`, `src/ovl/st1d/interactive_object.c` |
+| `StgFx.f2` | `kind` (was `f2`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text.c`, `src/ovl/st1d/linked_obj.c`, `src/ovl/st1d/patrol_actors.c`, `src/ovl/st1d/gunner_and_patrol.c`, `src/ovl/st1d/enemy_shots.c`, `src/ovl/st1d/interactive_object.c` |
+| `StgFx.f38` | `pos` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row hFX (hdr2:52–63); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/text.c`, `src/ovl/st1d/linked_obj.c`, `src/ovl/st1d/patrol_actors.c`, `src/ovl/st1d/gunner_and_patrol.c`, `src/ovl/st1d/enemy_shots.c`, `src/ovl/st1d/interactive_object.c` |
+
+### m7-frenb4 r1 (row hTAIL)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgTail348B.f3C` | `patrol_count` (was `f3C`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr5:26); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/gunner_and_patrol.c`, `src/ovl/st1d/enemy_shots.c` |
+| `StgTail348B.f3D` | `countdown` (was `f3D`) | field | `.team/m7-renameplan2-r1-report.md` row hTAIL (hdr5:26); sites: `include/ovl/stgrec.h`, `src/ovl/st1d/gunner_and_patrol.c`, `src/ovl/st1d/enemy_shots.c` |
+
+### m7-frenb4 r1 (row R5)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgBurst.fF` | `shot_kind` (was `fF`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F192); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/gunner_and_patrol.c` |
+| `StgBurstSub.f6A` | `spread_seed` (was `f6A`) | field | `.team/m7-renameplan1fix1-r1-report.md` row R5 (F193); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/gunner_and_patrol.c` |
+
+### m7-frenb4 r1 (row T+)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgTail90.f90` | `sample_x` (was `f90`) | field | `.team/m7-renameplan2-r1-report.md` row T+ (hdr3:165–176); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/enemy_shots.c` |
+| `StgTail90.f92` | `sample_y` (was `f92`) | field | `.team/m7-renameplan2-r1-report.md` row T+ (hdr3:165–176); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/enemy_shots.c` |
+| `StgTail90.f94` | `sample_z` (was `f94`) | field | `.team/m7-renameplan2-r1-report.md` row T+ (hdr3:165–176); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/enemy_shots.c` |
+| `StgTail90.f96` | `shape_u` (was `f96`) | field | `.team/m7-renameplan2-r1-report.md` row T+ (hdr3:165–176); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/enemy_shots.c` |
+| `StgTail90.f97` | `shape_v` (was `f97`) | field | `.team/m7-renameplan2-r1-report.md` row T+ (hdr3:165–176); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/enemy_shots.c` |
+| `StgTail90.f98` | `base_radius` (was `f98`) | field | `.team/m7-renameplan2-r1-report.md` row T+ (hdr3:165–176); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/enemy_shots.c` |
+| `StgTail90.f9A` | `frame_phase` (was `f9A`) | field | `.team/m7-renameplan2-r1-report.md` row T+ (hdr3:165–176); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/enemy_shots.c` |

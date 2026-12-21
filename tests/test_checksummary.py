@@ -480,3 +480,86 @@ def test_summary_refuses_a_job_record_that_is_unfinished_or_not_in_the_tip(tree,
     git(tree, "checkout", "-q", "-b", "other", "HEAD~1")
     code, out = run(["summary", "--task", "mml-m7-x-r1", "--tree", str(tree)])
     assert code == 1 and "does not contain" in "\n".join(out), out
+
+
+# --- m7-slmjs2 part 3 (slmjs1 Carried 3): `record` on a multi-check gate log reads only the named check's section -------------------
+
+def gate_log(fail=None):
+    """A synthetic tools/mjs/gate.py job log of three checks (no game bytes); FAIL the one named FAIL."""
+    parts = [("make check", "make check: all 12 files byte-identical"),
+             ("pytest tests/test_x.py", "4 passed in 0.50s"),
+             ("make mergetests-range", "2978 passed, 3 skipped in 900.00s\nmergetests: 31 test files passed")]
+    out = ["mjs-entry: start"]
+    for name, text in parts:
+        out += [f"gate: >>> {name}", *text.splitlines(),
+                f"gate: {name}: FAIL (exit 3)" if name == fail else f"gate: {name}: PASS"]
+    out.append(f"gate: {3 - (fail is not None)}/3 passed")
+    return "\n".join(out) + "\n"
+
+
+@pytest.mark.parametrize("check,line,count", [("make check", "make check: all 12 files byte-identical", 12),
+                                              ("pytest tests/test_x.py", "4 passed in 0.50s", 4),
+                                              ("make mergetests-range", "mergetests: 31 test files passed", 31)])
+def test_record_reads_only_its_gate_section(tree, mjs, check, line, count):
+    head = git(tree, "rev-parse", "HEAD")
+    fake_job(mjs, "jg", head, log=gate_log())
+    code, out = record(tree, "jg", check)
+    assert code == 0, out
+    path = next(p for p in (tree / ".team").glob("m7-x-r1-*.txt"))
+    fields, body = cs.read_header(path.read_text())
+    assert fields["gate section"] == check and fields["exit"] == "0", fields
+    assert body.splitlines()[0] == f"gate: >>> {check}" and body.splitlines()[-1] == f"gate: {check}: PASS", body
+    assert "gate: >>>" not in "\n".join(body.splitlines()[1:]) and "3/3 passed" not in body   # no other check's lines
+    o = cs.parse_output(path, path.read_text(), tree)
+    assert (o["line"], o["count"]) == (line, count), o
+    assert f"`{line}`" in out[0], out
+
+
+def test_each_gate_label_gets_its_own_line(tree, mjs):
+    """The slmjs1 gap: recording pytest from a gate log that also ran mergetests showed mergetests' 2978; now each check's own."""
+    head = git(tree, "rev-parse", "HEAD")
+    fake_job(mjs, "jg", head, log=gate_log())
+    lines = {}
+    for check in ("make check", "pytest tests/test_x.py", "make mergetests-range"):
+        code, out = record(tree, "jg", check)
+        assert code == 0, out
+        lines[check] = out[0]
+    assert "4 passed" in lines["pytest tests/test_x.py"] and "2978" not in lines["pytest tests/test_x.py"], lines
+    assert "31 test files" in lines["make mergetests-range"] and "byte-identical" in lines["make check"], lines
+    assert len(set(lines.values())) == 3
+
+
+@pytest.mark.parametrize("check,why", [("make pc-check", "no `gate: >>> make pc-check` section"),
+                                       ("make hygiene", "no `gate: >>> make hygiene` section")])
+def test_a_missing_gate_section_is_refused_never_another_checks_line(tree, mjs, check, why):
+    head = git(tree, "rev-parse", "HEAD")
+    fake_job(mjs, "jg", head, log=gate_log())
+    code, out = record(tree, "jg", check)
+    assert code == 2 and out == [] and not list((tree / ".team").glob("m7-x-r1-*.txt")), out
+
+
+def test_a_gate_section_without_its_result_line_or_twice_is_refused(tree, mjs):
+    head = git(tree, "rev-parse", "HEAD")
+    cut = gate_log().split("gate: pytest tests/test_x.py: PASS")[0]      # the job ended inside the pytest section
+    fake_job(mjs, "jc", head, log=cut, state="failed", exit=137)
+    assert record(tree, "jc", "pytest tests/test_x.py")[0] == 2
+    twice = gate_log() + "gate: >>> make check\nmake check: all 12 files byte-identical\ngate: make check: PASS\n"
+    fake_job(mjs, "jt", head, log=twice)
+    assert record(tree, "jt", "make check")[0] == 2
+    assert not list((tree / ".team").glob("m7-x-r1-*.txt"))
+
+
+def test_a_failed_gate_section_records_its_own_exit(tree, mjs):
+    head = git(tree, "rev-parse", "HEAD")
+    fake_job(mjs, "jf", head, log=gate_log(fail="pytest tests/test_x.py"), state="failed", exit=1)
+    code, out = record(tree, "jf", "pytest tests/test_x.py")
+    fields, _ = cs.read_header(next((tree / ".team").glob("m7-x-r1-*.txt")).read_text())
+    assert code == 1 and fields["exit"] == "3" and fields["gate section"] == "pytest tests/test_x.py", (fields, out)
+
+
+def test_a_log_without_gate_markers_is_recorded_whole_as_before(tree, mjs):
+    head = git(tree, "rev-parse", "HEAD")
+    fake_job(mjs, "jw", head, log="first\nmake check: all 12 files byte-identical\n")
+    code, out = record(tree, "jw")
+    fields, body = cs.read_header((tree / ".team/m7-x-r1-make-check.txt").read_text())
+    assert code == 0 and "gate section" not in fields and body.splitlines()[0] == "first", (fields, body)

@@ -10,7 +10,7 @@ form) writing `*(s8 *)&obj->pad101[6]`, past the array: undefined on the PC (rev
 
 | Function | Before | After | Result |
 |---|---|---|---|
-| st00 `func_801078B8` (`text_80106B10.c`) | FUNCTIONAL: `*(s8 *)&obj->pad101[6] = -1`; `--nonmatching`: only relocations and branch offsets differ (score 50) | `obj->f107 = -1` | `tools/diff.py`: MATCH; `make check` byte-identical (every MATCHING function of the file unchanged); MATCHING, functest `st00_func_801078B8.c` removed |
+| st00 `func_801078B8` (`interactive_objects.c`) | FUNCTIONAL: `*(s8 *)&obj->pad101[6] = -1`; `--nonmatching`: only relocations and branch offsets differ (score 50) | `obj->f107 = -1` | `tools/diff.py`: MATCH; `make check` byte-identical (every MATCHING function of the file unchanged); MATCHING, functest `st00_func_801078B8.c` removed |
 
 Lints over the promotion: formlint 0 PLAIN MATCHES (two NEEDED, both commented: `grp->link38` 34 lines / 656 -> 628 B, `obj->f02` 75 lines /
 656 -> 648 B); devicelint 0 findings. The `Stg4E0Grp` view at +0x4E0 (`/* PS1-layout */`) follows the header's "cast its address" note for

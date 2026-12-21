@@ -755,6 +755,9 @@ def prepare_project(root, monkeypatch, stale_asm_s=True):
         calls.update(workdir=workdir, settings=settings, c_file=c_file, target_src=target_src)
         d = Path(workdir) / "nonmatchings" / "func_1"
         d.mkdir(parents=True)
+        # what import.py's create_write_settings_toml writes: the name, the type and the weights as comments
+        (d / "settings.toml").write_text('func_name = "func_1"\ncompiler_type = "gcc"\n\n[weight_overrides]\n'
+                                         '# perm_randomize_function_type = 5\n')
         return d
 
     monkeypatch.setattr(permute, "run_import", fake_import)
@@ -775,6 +778,37 @@ def test_prepare_lays_out_the_directory(tmp_path, monkeypatch):
     s = toml.loads((work / "permuter_settings.toml").read_text())
     assert "-G32" in s["compiler_command"] and s["asm_prelude_file"] == str(work / "prelude.inc")
     assert calls["checked"] == (d / "target.o", root / unit["target"], "func_1", {"Zz_fn": 0x80100008})
+
+
+@pytest.mark.parametrize("type_passes", [False, True])
+def test_prepare_turns_the_type_rewriting_passes_off(tmp_path, monkeypatch, type_passes):
+    """m7-permtune1: the settings.toml the permuter reads (the function folder's, not permuter_settings.toml) sets
+    perm_randomize_function_type and perm_randomize_external_type to 0, the passes behind every refused hit; the opt-in
+    `type_passes` keeps the permuter's defaults. Its other keys stay."""
+    unit, calls = prepare_project(tmp_path, monkeypatch)
+    _, d = permute.prepare(tmp_path, "func_1", type_passes=type_passes)
+    s = toml.loads((d / "settings.toml").read_text())
+    assert s["func_name"] == "func_1" and s["compiler_type"] == "gcc"
+    want = {} if type_passes else {"perm_randomize_function_type": 0, "perm_randomize_external_type": 0}
+    assert s.get("weight_overrides", {}) == want
+    # the names are the pinned permuter's own pass names (a typo would be ignored by its merge, silently)
+    defaults = toml.loads((ROOT / "tools/decomp-permuter/default_weights.toml").read_text())
+    assert all(name in defaults["base"] for name in permute.TYPE_PASSES)
+
+
+@pytest.mark.parametrize("options,want", [([], False), (["--type-passes"], True)])
+def test_type_passes_option_reaches_prepare(monkeypatch, options, want):
+    seen = []
+    monkeypatch.setattr(permute.os, "nice", lambda n: 0)
+    monkeypatch.setattr(permute, "build_missing", lambda *a, **kw: None)
+
+    def prepare(*a, **kw):
+        seen.append(kw.get("type_passes"))
+        raise permute.PermuteError("stop after prepare")
+
+    monkeypatch.setattr(permute, "prepare", prepare)
+    assert permute.main(["func", "--prepare", *options]) == 2
+    assert seen == [want]
 
 
 def test_prepare_with_a_relative_workdir(tmp_path, monkeypatch):
@@ -828,8 +862,8 @@ def test_prepare_refuses_an_asm_function_before_writing_anything(tmp_path, monke
 
 # --- the real game (skipped without build/, expected/, asm/) ---------------------------------------------
 
-REAL = [ROOT / "objdiff.json", ROOT / "expected/us/main/src/main/game_8001F23C.c.o",
-        ROOT / "expected/split/main/asm/game_8001F23C.s",
+REAL = [ROOT / "objdiff.json", ROOT / "expected/us/main/src/main/stage_sounds.c.o",
+        ROOT / "expected/split/main/asm/stage_sounds.s",
         ROOT / "bin/gcc-2.7.2-psx/cc1", ROOT / ".venv/bin/python", ROOT / "tools/decomp-permuter/permuter.py"]
 needs_game = pytest.mark.skipif(not all(p.exists() for p in REAL) or shutil.which(AS) is None,
                                 reason="needs the built game (make, make expected)")
@@ -853,7 +887,7 @@ def test_real_matching_function_starts_at_score_zero(tmp_path):
     in build/us/permute/, where the user's results are."""
     work = tmp_path / "Stage_set_city_hall_return_entry_sound_id"
     unit, d = prepare_real("Stage_set_city_hall_return_entry_sound_id", workdir=work)
-    assert unit["name"] == "main/game_8001F23C" and d.parent.parent == work
+    assert unit["name"] == "main/stage_sounds" and d.parent.parent == work
     r = subprocess.run([sys.executable, str(ROOT / "tools/decomp-permuter/permuter.py"), str(d), "--debug"],
                        cwd=work, capture_output=True, text=True)
     assert "base score = 0" in r.stdout, r.stdout + r.stderr
@@ -926,7 +960,7 @@ def mock_zero_start(tmp_path, monkeypatch, *, full_score, single_score):
 @pytest.mark.parametrize("options", [[], ["--prepare"]])
 def test_local_zero_start_already_matches_with_normal_unit_placement(tmp_path, monkeypatch, capsys, options):
     unit = mock_zero_start(tmp_path, monkeypatch, full_score=5, single_score=0)
-    monkeypatch.setattr(permute, "prepare", lambda *args: (unit, tmp_path))
+    monkeypatch.setattr(permute, "prepare", lambda *args, **kw: (unit, tmp_path))
     monkeypatch.setattr(permute, "run_permuter", lambda *args: pytest.fail("search was started"))
     assert permute.main(["func", *options]) == 2
     error = capsys.readouterr().err

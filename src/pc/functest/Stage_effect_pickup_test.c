@@ -1,14 +1,14 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stage_effect_pickup_test` (src/main/game_80043F34.c, 296 bytes, the pick-up test of a stage effect record, m7-userpath41). The asm is func_80046A0C.s of the matching
+/* Equivalence test of the FUNCTIONAL `Stage_effect_pickup_test` (src/main/stage_fx.c, 296 bytes, the pick-up test of a stage effect record, m7-userpath41). The asm is func_80046A0C.s of the matching
  * build's split, in the order of its accesses (rec = the argument, k = the byte rec+3, a = the byte rec+0xA):
  *
  *   - r = the UNSIGNED halfword at Pickup_reach + k*8 + a*2; lim = 2r + 0x64 (words);
- *   - x: (s16)D_800B51C4 - (s16)rec[0x38] + r + 0x32 > lim (unsigned compare): return;
+ *   - x: (s16)Player_work_pos - (s16)rec[0x38] + r + 0x32 > lim (unsigned compare): return;
  *   - z: (s16)D_800B51C8 - (s16)rec[0x3C] + r + 0x32 > lim (unsigned): return;
  *   - y: (s16)D_800B51C6 - (s16)rec[0x3A] + r > 2r + 0x96 (unsigned): return;
  *   - rec[8] = 5 (before the call);
  *   - k == 0: Game_zenny_add(the unsigned halfword at Pickup_amounts + row*16 + a*2, 0, 0); else Player_change_life(the unsigned halfword at Pickup_life_amounts + row*16 + a*2, 0);
- *     row = the SIGNED byte D_800C1B6B.
+ *     row = the SIGNED byte Game_stage_mode.
  *
  * Game_zenny_add and Player_change_life are asm in another object: recording doubles here (the generic hook ft_gen_hook, kinds FTG_43294 and FTG_43340; wraps.c). The hook saves the whole RAM and
  * scratchpad (model run) or compares with it (C run), so that a store after the call, or a missing store before it, is seen.
@@ -27,8 +27,8 @@
 #define OFF_REACH 0x00097EECu /* Pickup_reach */
 #define OFF_TAB0 0x0008A678u  /* Pickup_amounts */
 #define OFF_TAB1 0x0008A680u  /* Pickup_life_amounts */
-#define OFF_ROW 0x000C1B6Bu   /* D_800C1B6B (a byte) */
-#define OFF_PX 0x000B51C4u    /* D_800B51C4 */
+#define OFF_ROW 0x000C1B6Bu   /* Game_stage_mode (a byte) */
+#define OFF_PX 0x000B51C4u    /* Player_work_pos */
 #define OFF_PY 0x000B51C6u
 #define OFF_PZ 0x000B51C8u
 #define ROW_REC 0x00130000u
@@ -67,7 +67,7 @@ typedef struct {
     u32 reach;               /* the halfword of the reach table */
     s16 pos[3];              /* rec+0x38, +0x3A, +0x3C (x, y, z) */
     s16 pl[3];               /* the player x, y, z */
-    s32 row;                 /* D_800C1B6B */
+    s32 row;                 /* Game_stage_mode */
     u32 amt0, amt1;          /* the amount halfwords of the two tables for this row and entry */
 } Case;
 

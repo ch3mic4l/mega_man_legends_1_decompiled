@@ -1,5 +1,5 @@
-/* Equivalence test of the FUNCTIONAL `Scene_alloc_actor_for_slot` (src/main/game_8001DDE4.c): allocates an actor of class c from its pool and fills it from the spawn extra block d.
- * Classes 0x20 (its allocator Pool_take_class20_actor is the real C function: pool D_8009F108, in-use word D_800987E8 = 0, so slot 0 at 0x9F108 comes back) and 0xE0
+/* Equivalence test of the FUNCTIONAL `Scene_alloc_actor_for_slot` (src/main/scene_script.c): allocates an actor of class c from its pool and fills it from the spawn extra block d.
+ * Classes 0x20 (its allocator Pool_take_class20_actor is the real C function: pool D_8009F108, in-use word Pool_class20_in_use = 0, so slot 0 at 0x9F108 comes back) and 0xE0
  * (run_e0), the full pools and the classes without one (run_none; m7-swfix25, for the per-class form).
  * The expectation comes from the original asm (Scene_alloc_actor_for_slot.s of the matching build's split), by construction, act the slot, d the block:
  *
@@ -135,7 +135,7 @@ static void run_case(u32 dsrc, const char *what) {
 
 #define POOL_E0 0x000BF118u  /* slot 0 of the class 0xE0 pool (Pool_take_classE0_object: 32 records of 0x50 bytes) */
 #define SLOT_E0 0x50u
-#define INUSE_E0 0x000989CCu /* D_800989CC */
+#define INUSE_E0 0x000989CCu /* Pool_classE0_in_use */
 
 /* Class 0xE0 (its allocator Pool_take_classE0_object is the real C function, in-use word 0, so slot 0 comes back): the allocator clears +0x10, +4, +0xC, +8 (words), +2
  * (halfword) and sets byte +6 to 3; then act[0] = 1, act[2] = b, act[6] |= 0x20; the words d+0 and d+4 go to +0x38 and +0x3C, nothing else of the slot changes;

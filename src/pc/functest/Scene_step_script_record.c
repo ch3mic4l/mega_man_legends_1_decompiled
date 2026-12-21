@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the globals and of synthetic records, derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Scene_step_script_record` (src/main/game_8001DDE4.c), called as __real_ (wraps.c doubles it for the st1a tests). The model
+/* Equivalence test of the FUNCTIONAL `Scene_step_script_record` (src/main/scene_script.c), called as __real_ (wraps.c doubles it for the st1a tests). The model
  * follows the asm (Scene_step_script_record.s, 232 bytes): the words Scene_script_total_frames, Scene_script_first_selector_frames, Scene_script_second_selector_frames are incremented (cur := Scene_script_record_address read once, after the
  * Scene_script_total_frames store), n := ++D_800C4C58; then h := the signed halfword at cur+2 (read after all four stores). Only when h != -1 and h == n: D_800C4C50 is
  * read, Scene_script_record_address := cur + 8, then cur[8] is read (after that store); when they differ Scene_script_first_selector_frames and Scene_script_second_selector_frames := 0; cur[8] is read again, D_800C4C51

@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic tile records, GTE inputs and scratchpad layouts derived from
  * the two assembly listings. Equivalence test of the FAKEMATCH(ps1-split) `Tile_draw` and
- * `Tile_draw_subdivided` (src/main/game_800203A8.c; FUNCTIONAL until m7-fableswarm1). The oracle
+ * `Tile_draw_subdivided` (src/main/world_draw.c; FUNCTIONAL until m7-fableswarm1). The oracle
  * uses addresses and word stores, independently of the C. It deliberately retains dirty OT tag
  * bytes and SLLV modulo 32. */
 #define LT_OTW 0x800u
@@ -9,7 +9,7 @@
 extern void Tile_draw(u8 *, SVECTOR *, u32);
 extern void Tile_draw_subdivided(u8 *, SVECTOR *, u32);
 extern u32 __real_Tile_split_quad(void);
-extern u32 D_800BADB0[];
+extern u32 Tile_cell_table[];
 extern void __real_pc_gte_cmd(u32);
 #define IN 0x140000u
 #define FACE (IN + 0x40u)
@@ -63,9 +63,9 @@ static void model(u32 flags, int sub, int mutant) {
     if (flags & 0x80) sw32(0x13C, mr32(IN - 4));
     else {
         k = ((flags << 1) & 0xF8) >> 2;
-        word = D_800BADB0[k]; selector = word & 255;
+        word = Tile_cell_table[k]; selector = word & 255;
         sw32(0x13C, (word & 0xFFFF0000u) | 0x1D);
-        sw32(0x180, D_800BADB0[k + 1]);
+        sw32(0x180, Tile_cell_table[k + 1]);
     }
     sw32(0x1C0, sr32(0x13C) & 0xFFFF0000u);
     sw32(0x1C4, sr32(0x13C) << 16);
@@ -160,13 +160,13 @@ static void setup(u32 flags, u32 bits, int n, int dirty, int y, int scale) {
         mw32(UV+8*i,0x817F10F0u+i); mw32(UV+8*i+4,0xE020FF80u-i);
     }
     memcpy(g_scratch+0x1D0, qi, sizeof(qi)); memcpy(g_scratch+0x1E0, ti, sizeof(ti));
-    for (i = 0; i < 64; i++) D_800BADB0[i] = (0x120000u + ((u32)i << 16)) | (0x13 + i);
+    for (i = 0; i < 64; i++) Tile_cell_table[i] = (0x120000u + ((u32)i << 16)) | (0x13 + i);
     (void)flags;
 }
 
 static void tile_faces(u32 sub) {
     static RtImg before, expected, actual, mutated;
-    RtReg regions[] = {{"UV table",PS1_A(D_800BADB0) & 0x1FFFFF,256}, {"input", IN-4, 0x204},
+    RtReg regions[] = {{"UV table",PS1_A(Tile_cell_table) & 0x1FFFFF,256}, {"input", IN-4, 0x204},
                        {"OT/packets",LT_WIN,LT_WIN_LEN}, {"scratch",RT_SP,0x400}};
     static const u32 flags[] = {0,1,2,3,0x80,0x81,0x82,0x83,0x8000,0x802C};
     u32 f, row, mut, sc, killed[6] = {0};

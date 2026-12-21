@@ -25,6 +25,17 @@ def run(*args, cwd=ROOT):
     return r.returncode, r.stdout, r.stderr
 
 
+def test_player_work_byte_accessor():
+    assert not lint("void f(void) { PLW_U8(9)++; PLW_U8(0) &= 0xFC; PLW_U8(0x76) = 0; }")
+    assert any("Player_work" in h for h in lint("void f(void) { Player_work[9]++; }"))
+
+
+@pytest.mark.parametrize("offset", ["i", "i + 1", "-1", "0x5F4"])
+def test_player_work_byte_requires_constant_in_record(offset):
+    hits = lint(f"void f(int i) {{ PLW_U8({offset}) = 0; }}")
+    assert any("PLW_U8 requires" in h for h in hits)
+
+
 def test_scalar_extern_whose_address_is_used():
     hits = lint(SCALAR_ADDR)
     assert len(hits) == 1 and hits[0].startswith("f:") and "scalar" in hits[0]
@@ -37,10 +48,10 @@ def test_array_extern_is_clean():
 def test_stage_lookup_only_uses_one_byte_of_its_key():
     prefix = "void indexed(u8 *rec, u8 *key) { rec[0] = key[1]; }\n"
     for call, expected in [
-        ("func_8002F9C4((u8 *)r, (u8 *)&r->f0C)", 0),
+        ("Table_lookup_entry_stage((u8 *)r, (u8 *)&r->f0C)", 0),
         ("indexed((u8 *)r, (u8 *)&r->f0C)", 1),
-        ("func_8002F9C4((u8 *)&r->f0C, 0)", 1),
-        ("func_8002F9C4((u8 *)r, (u8 *)&r->f0C + 1)", 1),
+        ("Table_lookup_entry_stage((u8 *)&r->f0C, 0)", 1),
+        ("Table_lookup_entry_stage((u8 *)r, (u8 *)&r->f0C + 1)", 1),
     ]:
         text = prefix + "void f(StgRec *r) {\n    " + call + ";\n}\n"
         hits = [h for h in lint(text, funcs=["f"]) if "field's address as a byte pointer" in h]
@@ -59,7 +70,7 @@ def test_stage_lookup_only_uses_one_byte_of_its_key():
     "PS1_P(s32, addr + 0x1C), PS1_P(s16, addr + 0x14) /* PS1-layout */",
 ])
 def test_indexed_motion_callee_rejects_cast_arguments_even_when_tagged(args):
-    hits = lint("void f(void) {\n    func_80030150(" + args + ");\n}\n")
+    hits = lint("void f(void) {\n    Math_round_fixed_to_s16(" + args + ");\n}\n")
     assert sum("[3e]" in h for h in hits) == 1
 
 
@@ -67,10 +78,10 @@ def test_indexed_motion_callee_accepts_array_members_and_local_arrays():
     text = """void f(StgMotionArr *r) {
     s32 fix[3];
     s16 pos[3];
-    func_80030150(r->fix.values, r->pos.values);
-    func_80030150(((StgMotionArr *)r)->fix.values,
+    Math_round_fixed_to_s16(r->fix.values, r->pos.values);
+    Math_round_fixed_to_s16(((StgMotionArr *)r)->fix.values,
                   ((StgMotionArr *)r)->pos.values);
-    func_80030150(fix, pos);
+    Math_round_fixed_to_s16(fix, pos);
 }
 """
     assert not any("[3e]" in h for h in lint(text))
@@ -78,7 +89,7 @@ def test_indexed_motion_callee_accepts_array_members_and_local_arrays():
 
 def test_indexed_motion_scalar_coordinate_addresses_still_fail_extent_check():
     text = extentlint.SELFTEST_PRELUDE + """void f(Mv *m) {
-    func_80030150(&m->fix.x, &m->pos.x); /* PS1-layout */
+    Math_round_fixed_to_s16(&m->fix.x, &m->pos.x); /* PS1-layout */
 }
 """
     assert sum("[3d]" in h for h in lint(text)) == 2
@@ -86,10 +97,10 @@ def test_indexed_motion_scalar_coordinate_addresses_still_fail_extent_check():
 
 def test_indexed_motion_guard_checks_each_call_and_ignores_comments():
     text = """void f(void) {
-    /* func_80030150((s32 *)&x, (s16 *)&y); */
-    func_80030150(fix, pos);
-    func_80030150(fix, (s16 *)&p); /* PS1-layout */
-    func_80030150((s32 *)&v, pos);
+    /* Math_round_fixed_to_s16((s32 *)&x, (s16 *)&y); */
+    Math_round_fixed_to_s16(fix, pos);
+    Math_round_fixed_to_s16(fix, (s16 *)&p); /* PS1-layout */
+    Math_round_fixed_to_s16((s32 *)&v, pos);
 }
 """
     assert sum("[3e]" in h for h in lint(text)) == 2
@@ -104,6 +115,25 @@ def test_return_of_element_zero_is_not_a_declared_extent():
     assert lint("extern s16 D_80100000[];\ns32 f(void) {\n    return D_80100000[0];\n}\n") == []
     hits = lint("extern s16 D_80100000[2];\ns32 f(void) {\n    return D_80100000[2];\n}\n")
     assert len(hits) == 1 and "past the declared extent 2" in hits[0]
+
+
+def test_asm_labels_do_not_hide_repeated_c_declarations():
+    word = 'extern s32 Head __asm__("Data");\n'
+    array = 'extern u8 Bytes[] __asm__("Data");\n'
+    assert not lint(word + array)
+    assert lint(word + array + word)[0].startswith("Head: declared 2 times (lines 1, 3)")
+    assert lint(array + "extern u8 Bytes[];\n")[0].startswith("Bytes: declared 2 times")
+
+
+def test_only_opposite_ps1exact_arms_can_split_a_prototype():
+    pc = "void Visit(u32 *a, s16 *keep);\n"
+    ps1 = "void Visit(u32 *a);\n"
+    text = ("#ifdef NON_MATCHING\n" + pc + "void Step(void) {}\n#else\n" + ps1
+            + "/* PS1EXACT(M11): the PS1 callee retains its own state. */\nvoid Step(void) {}\n#endif\n")
+    assert not lint(text)
+    assert lint(text + ps1, text)[0].startswith("Visit: declared 3 times")
+    assert lint(text.replace("#else", "#elif OTHER\n#else"))[0].startswith("Visit: declared 2 times")
+    assert lint(text.replace(ps1, "").replace(pc, pc + ps1), text)[0].startswith("Visit: declared 2 times")
 
 
 def test_declaration_without_prototype_is_new_only():
@@ -306,30 +336,30 @@ def test_comma_expression_assignment_makes_a_table_alias():
     assert [h for h in lint(record) if "byte view of a record" in h]
 
 
-# Check 10 and its one ruled site (m7-mainname34 r1, orchestrator 2026-11-25 20:40): st0e's `void func_801021D4();` is allowed by the user
+# Check 10 and its one ruled site (m7-mainname34 r1, orchestrator 2026-11-25 20:40): st0e's `void St0e_step_cardon_scene_actor();` (was `func_801021D4`) is allowed by the user
 # ruling of 2026-11-01 (fewer arguments from St0e_init_scene_actor; the callee never reads the other two). The allow entry names the path, the
 # function and the exact declaration, so no other empty-paren declaration passes.
-RULED_PATH = "src/ovl/st0e/text_8010148C.c"
-RULED_SRC = ("typedef struct { s32 f00; } StgRec;\nvoid func_801021D4();\nvoid St0e_caller(StgRec *actor) {\n    func_801021D4(actor);\n}\n"
-             "void func_801021D4(StgRec *rec, s32 unused1, s32 unused2) {\n    rec->f00 = 0;\n}\n")
-CHECK10 = "declared `func_801021D4()` (no prototype) but defined with parameters"
+RULED_PATH = "src/ovl/st0e/ruins_actors.c"
+RULED_SRC = ("typedef struct { s32 f00; } StgRec;\nvoid St0e_step_cardon_scene_actor();\nvoid St0e_caller(StgRec *actor) {\n    St0e_step_cardon_scene_actor(actor);\n}\n"
+             "void St0e_step_cardon_scene_actor(StgRec *rec, s32 unused1, s32 unused2) {\n    rec->f00 = 0;\n}\n")
+CHECK10 = "declared `St0e_step_cardon_scene_actor()` (no prototype) but defined with parameters"
 
 
-def check10_hits(src, path, name="func_801021D4"):
+def check10_hits(src, path, name="St0e_step_cardon_scene_actor"):
     return [h for h in extentlint.lint(src, src, None, path=path) + extentlint.lint("", src, {name}, path=path)
             if "(no prototype) but defined with parameters" in h]
 
 
 def test_check1_honours_the_same_ruled_site_only():
-    assert extentlint.lint("", "void func_801021D4();\n", path=RULED_PATH) == []
-    assert extentlint.lint("", "void func_801021D4();\n", path="src/ovl/st0e/text.c")[0].startswith("func_801021D4: declared without parameters")
+    assert extentlint.lint("", "void St0e_step_cardon_scene_actor();\n", path=RULED_PATH) == []
+    assert extentlint.lint("", "void St0e_step_cardon_scene_actor();\n", path="src/ovl/st0e/text.c")[0].startswith("St0e_step_cardon_scene_actor: declared without parameters")
     assert extentlint.lint("", "void func_80102104();\n", path=RULED_PATH)[0].startswith("func_80102104: declared without parameters")
 
 
 def test_check10_ruled_site_passes():
     assert check10_hits(RULED_SRC, RULED_PATH) == []
     assert check10_hits(RULED_SRC, "/home/x/MML1-lane3/" + RULED_PATH) == []     # any worktree's copy of that path
-    assert extentlint.ruled_empty_paren(RULED_PATH, "func_801021D4", "void func_801021D4();").startswith("user 2026-11-01")
+    assert extentlint.ruled_empty_paren(RULED_PATH, "St0e_step_cardon_scene_actor", "void St0e_step_cardon_scene_actor();").startswith("user 2026-11-01")
 
 
 @pytest.mark.parametrize("path", [None, "src/ovl/st0e/text.c", "src/ovl/st13/text_8010148C.c", "src/ovl/st0e/xtext_8010148C.c"])
@@ -339,11 +369,11 @@ def test_check10_same_declaration_elsewhere_still_fails(path):
 
 
 def test_check10_unruled_declaration_in_the_ruled_file_still_fails():
-    src = RULED_SRC.replace("func_801021D4", "func_80102104")
+    src = RULED_SRC.replace("St0e_step_cardon_scene_actor", "func_80102104")
     hits = check10_hits(src, RULED_PATH, "func_80102104")
     assert hits and "func_80102104: declared `func_80102104()`" in hits[0]
     # another spelling of the ruled declaration is not the ruled line either
-    src = RULED_SRC.replace("void func_801021D4();", "extern void func_801021D4();")
+    src = RULED_SRC.replace("void St0e_step_cardon_scene_actor();", "extern void St0e_step_cardon_scene_actor();")
     assert check10_hits(src, RULED_PATH)
 
 
@@ -351,13 +381,13 @@ def test_check10_unruled_declaration_in_the_ruled_file_still_fails():
 def test_check10_range_honours_the_ruled_path_only(repo, inherited):
     d, git, sha = repo
     (d / "src" / "ovl" / "st0e").mkdir(parents=True)
-    old = RULED_SRC if inherited else RULED_SRC.replace("void func_801021D4();\n", "")
-    (d / "src" / "ovl" / "st0e" / "text_8010148C.c").write_text(old)
+    old = RULED_SRC if inherited else RULED_SRC.replace("void St0e_step_cardon_scene_actor();\n", "")
+    (d / "src" / "ovl" / "st0e" / "ruins_actors.c").write_text(old)
     (d / "src" / "ovl" / "st99" / "text.c").write_text(old)
     git("add", "-A")
     git("commit", "-qm", "b")
     a = sha()
-    for p in ("src/ovl/st0e/text_8010148C.c", "src/ovl/st99/text.c"):        # change func_801021D4's body in both files
+    for p in ("src/ovl/st0e/ruins_actors.c", "src/ovl/st99/text.c"):        # change St0e_step_cardon_scene_actor's body in both files
         (d / p).write_text(RULED_SRC.replace("rec->f00 = 0;", "rec->f00 = 1;"))
     git("commit", "-qam", "c")
     rc, out, _ = run("--range", a, sha(), cwd=d)
@@ -365,7 +395,7 @@ def test_check10_range_honours_the_ruled_path_only(repo, inherited):
     # introducing the same declaration must still fail outside the ruled path.
     assert rc == (0 if inherited else 1)
     prefix = "inherited: " if inherited else ""
-    assert f"{prefix}LINT src/ovl/st99/text.c: func_801021D4: declared `func_801021D4()`" in out
+    assert f"{prefix}LINT src/ovl/st99/text.c: St0e_step_cardon_scene_actor: declared `St0e_step_cardon_scene_actor()`" in out
     assert "src/ovl/st0e/" not in out
 
 

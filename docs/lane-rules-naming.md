@@ -1,5 +1,9 @@
 # Lane rules: naming (renames, the naming pass, name rows, claims for renames)
 
+**Strict renaming only (user 2026-12-19, [P20c] in `docs/lane-rules-promotion.md`):** naming work changes identifiers and comments
+only: no retype, struct split/merge, width/layout change, include swap or expression change, even if a plan row asks. List such items
+as "Deferred (not naming)" for the user. Pure renames re-key FAKEMATCH/lint baselines without the per-body proof ([P20b]).
+
 Read by a task that renames, names or writes name rows (index: `docs/lane-rules-functions.md`). `CLAUDE.md` and "Coder rules" in
 `docs/lane-rules.md` still apply; a task that also edits game C reads `docs/lane-rules-promotion.md` too. Each rule is tagged `[ID]`; its
 reason, date and full old wording are under `### ID` in `docs/lane-rules-history.md` (not read by tasks; where a line here is unclear,
@@ -7,7 +11,7 @@ that wording decides).
 
 **Naming files** [N0] (old place: Coder rules [C2], [C3]):
 - `docs/naming.md` holds the rules and an index only. A name row goes in `docs/naming/<unit>.md` (main: `main-80010000.md` below
-  0x80040000, `main-80040000.md` from there; `other.md` when the Address cell names no unit), under its task's `###` heading and table
+  0x80040000, `main-80040000.md` to 0x8007FFFF, `main-80080000.md` from 0x80080000 (m7-namesplit2); `other.md` when the Address cell names no unit), under its task's `###` heading and table
   header (add both for a new task); its prose in `docs/naming/notes.md` under the same heading.
 - A per-task naming section (`## m7-<task> r<N>`) goes at the end of `docs/naming-log/<unit>.md` of the unit the task changed most
   (`general.md` for none). Keep every committed file under 512 KiB.

@@ -1,14 +1,14 @@
-/* Equivalence test of `Start_select_main_step` (FUNCTIONAL until the unit cut of m7-userpath34 r2, MATCHING since) (src/main/game_8005ECE0.c, 188 bytes, m7-userpath33): the START screen's second step. The expectation comes from the original asm
+/* Equivalence test of `Start_select_main_step` (FUNCTIONAL until the unit cut of m7-userpath34 r2, MATCHING since) (src/main/start_menu.c, 188 bytes, m7-userpath33): the START screen's second step. The expectation comes from the original asm
  * (Start_select_main_step.s of the matching build's split), in the order of its accesses:
  *
  *   - it calls Start_status_strip_draw (no argument; the asm Start_strip_digits_draw it calls is replaced by a recording stand-in here, three calls per draw) first, then reads the word D_80098A58 once, AFTER the draw;
- *     the pad halfword D_800C0C2A is read after the draw too;
+ *     the pad halfword Pad_state_port1_edge is read after the draw too;
  *   - bit 30 set: the low byte selects through the six-entry table of the jump table: 0 to 4 store 2 to 6, 5 stores 8, a byte of 6 or more stores nothing (an unsigned compare);
- *   - bit 30 clear: the halfword D_800C0C2A (read unsigned): bit 0 stores 7; else bit 3 stores 8; else nothing;
+ *   - bit 30 clear: the halfword Pad_state_port1_edge (read unsigned): bit 0 stores 7; else bit 3 stores 8; else nothing;
  *   - the store goes to the word the argument points at; the answer is 0 on every path; nothing else is written (the two words are only read).
  *
  * The stand-in for the number drawer has deterministic memory effects: it stores its four arguments in a marker block (so the draw's calls are observed), and on a chosen call (1 to 3) it
- * changes the flags D_80098A58 and the pad D_800C0C2A to the values the decision must be made from. The values at entry differ from them, so a read before the draw decides differently.
+ * changes the flags D_80098A58 and the pad Pad_state_port1_edge to the values the decision must be made from. The values at entry differ from them, so a read before the draw decides differently.
  *
  * Expectations: (1) the model `model()` (the asm above, deciding from the values the draw leaves) against the C on every low byte with bit 30 set, 4 seeded fillings of the other flag bits
  * each, and on all 65,536 pad halfwords with bit 30 clear (flag words seeded) and with it set (to show the pad is not read then), each both unchanged by the draw and changed by it; (2) literal
@@ -36,10 +36,10 @@ _Static_assert(FT_SAME_TYPE(Start_select_main_step, StateStepFn), "Start_select_
 _Static_assert(FT_SAME_TYPE(Start_select_main_step, s32(u32 *)), "Start_select_main_step vs s32(u32 *)");
 
 #define OFF_FLAGS 0x00098A58u  /* D_80098A58 */
-#define OFF_PAD 0x000C0C2Au    /* D_800C0C2A (halfword) */
+#define OFF_PAD 0x000C0C2Au    /* Pad_state_port1_edge (halfword) */
 #define OFF_DBP 0x00098934u    /* D_80098934 */
-#define OFF_MAX 0x000B5260u    /* D_800B5260 (halfword, the gauge maximum: 0 draws no cell) */
-#define OFF_LIFE 0x000B521Eu   /* D_800B521E */
+#define OFF_MAX 0x000B5260u    /* Player_life_max (halfword, the gauge maximum: 0 draws no cell) */
+#define OFF_LIFE 0x000B521Eu   /* Player_life */
 #define OFF_ZENNY 0x000C1B2Cu  /* Game_zenny */
 #define OFF_FRAMES 0x000C1B1Cu /* Game_play_frames */
 #define OT_OFF 0x78u

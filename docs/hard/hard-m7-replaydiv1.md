@@ -180,7 +180,7 @@ m7-reduxchain3 pairs are the lines that can still be compared again.
 Residues at the dumped passes (none feeds a state-line field before the split):
 - `Frame_vsync_count`: the cause above.
 - `Game_work` +0x1E0..+0x20F, the array `D_800C1CF0[12]`. This is the sound voices' distance to the player, written by
-  `func_8001A834` under `Sound_command_start_voices` (`src/main/game_80017618.c:1869`, found with a gdb watchpoint on the PC).
+  `func_8001A834` under `Sound_command_start_voices` (`src/main/cd_loader.c:1869`, found with a gdb watchpoint on the PC).
   The voice slots and the moments of the sound requests differ in the sound HLE. City Hall from 8000–8060: +0x208 0x1238 /
   0x0EB2. Main Gate Entry: +0x1FE, +0x202, +0x206. Main Gate Through: +0x208, +0x20A.
 - `Scene_work` +0xA8..+0xB7: the table `D_800C4CF0` of four record addresses. The PC holds native pointers or zero (C2).

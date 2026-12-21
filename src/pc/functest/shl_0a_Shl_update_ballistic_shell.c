@@ -80,13 +80,13 @@ void functest_shl_0a_Shl_update_ballistic_shell(void) {
     static const u32 fixed[] = {0, 1, 0x7FFFFFFF, (1u << 31), 0xFFFFFFFF, 0xA57800FF};
     u8 saved[SIZE], saved_pairs[16]; FtGenHook *old_gen = ft_gen_hook;
     FtHit37694 *old_hit = ft_hook_hit37694; FtPoolHook *old_pool = ft_hook_pool;
-    FtSoundWord *old_sound = ft_hook_func_8001A050_word;
+    FtSoundWord *old_sound = ft_hook_Sound_queue_command_at_word;
     unsigned h, f, v, x, b, i;
     int old_wrap = ft_solsw109_wrap;
     memcpy(saved, ps1ram + REC - 16, SIZE); memcpy(saved_pairs, Shl0a_shell_frame_uv, 16);
     for (i = 0; i < 16; i++) pairs[i] = (u8)(i * 71 + 0x93);
     memcpy(Shl0a_shell_frame_uv, pairs, 16);
-    ft_gen_hook = hook; ft_solsw109_wrap = 1; ft_hook_hit37694 = probe; ft_hook_pool = release; ft_hook_func_8001A050_word = sound;
+    ft_gen_hook = hook; ft_solsw109_wrap = 1; ft_hook_hit37694 = probe; ft_hook_pool = release; ft_hook_Sound_queue_command_at_word = sound;
     for (mutation = 0; mutation < 2; mutation++) for (h = 0; h < sizeof(hits) / sizeof(hits[0]); h++)
     for (f = 0; f < sizeof(halves) / sizeof(halves[0]); f++) for (v = 0; v < sizeof(halves) / sizeof(halves[0]); v++)
     for (x = 0; x < sizeof(fixed) / sizeof(fixed[0]); x++) for (b = 0; b < 256; b++) {
@@ -99,6 +99,6 @@ void functest_shl_0a_Shl_update_ballistic_shell(void) {
         FT_CHECK(seen == count && memcmp(ps1ram + REC - 16, expected, SIZE) == 0);
         FT_CHECK(memcmp(Shl0a_shell_frame_uv, pairs, 16) == 0);
     }
-    ft_solsw109_wrap = old_wrap; ft_gen_hook = old_gen; ft_hook_hit37694 = old_hit; ft_hook_pool = old_pool; ft_hook_func_8001A050_word = old_sound;
+    ft_solsw109_wrap = old_wrap; ft_gen_hook = old_gen; ft_hook_hit37694 = old_hit; ft_hook_pool = old_pool; ft_hook_Sound_queue_command_at_word = old_sound;
     memcpy(ps1ram + REC - 16, saved, SIZE); memcpy(Shl0a_shell_frame_uv, saved_pairs, 16);
 }

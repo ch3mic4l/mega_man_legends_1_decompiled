@@ -1,6 +1,6 @@
 # m7-supgauge1 r1: Support_draw_weapon_gauge (F248), typed panel and packet records
 
-Unit `src/ovl/support/text.c` (gcc 2.7.2-psx, `-O2 -G0`), 892 B. Claude Opus 5.5, branch `decomp`, 2026-12-04, 09:37 to 11:20 PST.
+Unit `src/ovl/support/support_screen.c` (gcc 2.7.2-psx, `-O2 -G0`), 892 B. Claude Opus 5.5, branch `decomp`, 2026-12-04, 09:37 to 11:20 PST.
 
 **Result: FUNCTIONAL, 196 → 40 lines** (`tools/diff.py --nonmatching`; best before 137, 844 B). The same body is byte-identical once the unit declares
 `D_80098934` as a scalar (MJS `261204-110120-a05e3e`: `make check` green, `tools/diff.py` MATCH for this function and `Support_draw_frame`, in that job's clone only).
@@ -9,9 +9,9 @@ Unit `src/ovl/support/text.c` (gcc 2.7.2-psx, `-O2 -G0`), 892 B. Claude Opus 5.5
 
 `include/support.h:72` declares `extern u32 D_80098934[1]`. At `-G0` an array element at offset 0 makes cc1 keep the word's address in a register across the two bar
 packets; the original reads the word by its own `lui`/`lw` each time, which only a scalar gives (`config/xdecl_exceptions.yaml` records the same for
-`game_80013FB8.c`, `game_80014394.c` and st0b). To land it:
+`title_backdrop.c`, `title_menu_draw.c` and st0b). To land it:
 
-1. `include/support.h`: drop the `[1]` line (`src/main/game_800155A4.c` includes the header and has its own `[]` declaration); declare `extern u32 D_80098934;` in `text.c`.
+1. `include/support.h`: drop the `[1]` line (`src/main/game_states.c` includes the header and has its own `[]` declaration); declare `extern u32 D_80098934;` in `text.c`.
 2. `text.c`: `D_80098934[0]` → `D_80098934` in `Support_draw_frame` (stays MATCH) and five times in `Support_draw_weapon_list` (F247, FUNCTIONAL).
 3. Remove the gauge's `#ifdef NON_MATCHING`; add the `xdecl_exceptions` row.
 

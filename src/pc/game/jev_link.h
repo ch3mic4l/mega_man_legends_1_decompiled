@@ -24,19 +24,19 @@
  * runner reads the stop line from the program's output.
  *
  * --jev-foe adds ` foe=<life> fx=<x> fy=<y> fz=<z> fm=<mode>` to the state line: the object of the first taken enemy row (rows 2..4) of the HUD block Hud_work
- * (Hud_row_take, src/main/game_800485E4.c; a boss's life bar, e.g. the first ruin's area-3 boss in the big-actor pool D_800C3580), its life halfword
+ * (Hud_row_take, src/main/collide_moji_hud.c; a boss's life bar, e.g. the first ruin's area-3 boss in the big-actor pool Pool_class40_records), its life halfword
  * +0x6E, point +0x14/+0x16/+0x18 (the PL_WORK offsets) and `fm` = byte +8 << 8 | byte +9 (StgRec f08, f09: its handler row and mode), or ` foe=-1` when no row is taken. jev_run's comparisons ignore the extra keys.
  * --jev-foe-sel LIST (implies --jev-foe; LIST: selectors 0..255, comma-separated, decimal or 0x hex; m7-pcplay11, P18) takes the foe from the pool
  * D_8009F108 instead of the HUD: the nearest (x/z) record in use and run whose selector (byte +2) is in LIST and whose life is above 0 (jev_foe.h),
  * ` foe=<life> fx=.. fy=.. fz=.. fm=.. fk=<selector> fn=<live records of LIST>`, or ` foe=-1 fn=0` when none is left (enemies with no life bar:
- * st05 area 1's robots, selector 0x1C). m7-pcplay37: the big-actor pool D_800C3580 is scanned with the same rules and the nearer pick wins
+ * st05 area 1's robots, selector 0x1C). m7-pcplay37: the big-actor pool Pool_class40_records is scanned with the same rules and the nearer pick wins
  * (st13's boss: three bodies of selector 0x11 there); fn counts both pools.
  * --jev-ramdump LIST (m7-replaydiv1; LIST: up to 64 comma-separated passes P or ranges A-B) writes the whole 2 MiB of ps1ram, raw, to
  * `<log>.<pass>.ram` at every state step (--jev-from/--jev-step) on a listed pass,
  * before the state line (the same loop top as redux/route_state.lua's samples): the PC half of a RAM bisection against Redux. Game output
  * under build/, never committed.
- * --jev-recs (m7-segroute60) adds ` lk=<f|b><index>|-|?` (the R2 lock target D_80097D08 as a pool record) and ` recs=<items>|-`: every in-use
- * record of D_8009F108 (`f`) and D_800C3580 (`b`), `<tag><index>:<selector>:<life>:<x>:<y>:<z>:<mode>:<sub>:<run>` comma-separated (jev_foe.h).
+ * --jev-recs (m7-segroute60) adds ` lk=<f|b><index>|-|?` (the R2 lock target Nearobj_target as a pool record) and ` recs=<items>|-`: every in-use
+ * record of D_8009F108 (`f`) and Pool_class40_records (`b`), `<tag><index>:<selector>:<life>:<x>:<y>:<z>:<mode>:<sub>:<run>` comma-separated (jev_foe.h).
  * m7-segroute114: it also ends with ` pieces=p<R>:<x>:<z>:<d>,...|-`, the stage pieces the save would clear once worn down (jev_link.c,
  * append_pieces; tools/pc/livewalk.py's "keep").
  *

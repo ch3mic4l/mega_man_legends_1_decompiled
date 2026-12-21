@@ -18,3 +18,11 @@ SHL0C selects one of eight `Shl0c_contact_radii` for both registrations made by 
 The four SHL0D arrays share a weapon-variant index. Their downstream uses distinguish the step between segments, longitudinal render scale, the radii supplied to the contact routine, and transverse render scale. The same draw-path trace identifies SHL0A's packed texture words. SHL08 and SHL09 also have three interior assembly labels for elements that C already accesses through the parent arrays.
 
 LOGO names cover the initialization clear rectangle, the second launch draw-mode packet and a flag that exits movie playback. Seven LOGO objects have only reset, constant-write or initialization evidence. Their address labels remain until a reader establishes their purpose.
+
+## m7-frenb4 r1 (row SH)
+
+Field rename batch 4, row SH of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 2 member(s) of `Shl0dBeam` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/shl_0d.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hFX)
+
+Field rename batch 4, row hFX of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 2 member(s) of `StgFx` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/shl_0d.md`). No PS1 byte changes.

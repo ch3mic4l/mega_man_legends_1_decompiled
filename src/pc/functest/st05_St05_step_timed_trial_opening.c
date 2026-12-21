@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic PS1-layout record and flag values, no game data.
  * st05 St05_step_timed_trial_opening (308 B asm, MATCHING; m7-stgapply68 r1): lbu +9 (f09) picks the case. 0: D854(0x10), DA8C(0x7E0),
  * St05_free_pool_kinds_0E_18_19_21() (its own TU's pool walk, run for real with no live slot), then lbu +9 (after the calls) + 1, sb +9.
- * 1: when 42238(D_800B51B0) is nonzero, the same f09 step. 2: when lh Fade_timer and lbu D_80098788 are 0: sh 0x50 to
+ * 1: when 42238(Player_work) is nonzero, the same f09 step. 2: when lh Fade_timer and lbu D_80098788 are 0: sh 0x50 to
  * D_800AD146, A008(0x1D, 1, 0), 53A08(0, 0x2F), the same f09 step. 3: when lw D_80098A58 & 0x08000000 is 0: lbu +8,
  * sb 0 to +0xE and +9, sb f08 + 1 to +8. Any other f09: nothing. Callees rewrite the record, so each reload shows. */
 #include "functest.h"
@@ -16,7 +16,7 @@ extern u8 D_80098788;
 extern s16 Fade_timer;
 extern s16 D_800AD146;
 extern u32 D_80098A58;
-#define O_USED 0x000989CCu /* D_800989CC, the 0x50-byte pool's in-use word, as a ps1ram offset (stg_spawn_pass.c) */
+#define O_USED 0x000989CCu /* Pool_classE0_in_use, the 0x50-byte pool's in-use word, as a ps1ram offset (stg_spawn_pass.c) */
 #define REC 0x140000u
 #define WIN 0x100
 static u8 *active, expected[WIN];
@@ -72,7 +72,7 @@ void functest_st05_St05_step_timed_trial_opening(void) {
             emit(FTG_1D854, 0x10, 0, 0); emit(FTG_DA8C, 0x7E0, 0, 0);
             e[9] = (u8)(e[9] + 1); /* PS1-layout */
         } else if (state == 1) {
-            emit(FTG_42238, (long long)(intptr_t)D_800B51B0, 0, 0);
+            emit(FTG_42238, (long long)(intptr_t)Player_work, 0, 0);
             if (ret != 0) e[9] = (u8)(e[9] + 1); /* PS1-layout */
         } else if (state == 2) {
             if (Fade_timer == 0 && D_80098788 == 0) {

@@ -3,23 +3,23 @@
 /* Equivalence tests for st13 Stg_scene_flag_wait_and_shrink, st0e Stg_scene_flag_wait_and_shrink and st14 Stg_scene_flag_wait_and_shrink.
  * All three asm bodies have the same 157 instructions, including delay slots, after normalizing local branch labels.
  * The expectation is the asm, read instruction by instruction:
- *   - the 8 bytes at +0x38 are copied to a stack position whose halfword +2 drops by 0x96; func_800341BC(&that, 0x96, 0, 0x8000, the byte
+ *   - the 8 bytes at +0x38 are copied to a stack position whose halfword +2 drops by 0x96; Nearobj_append_single(&that, 0x96, 0, 0x8000, the byte
  *     +1, rec + 0x30, 0x04000001, 0, 0x80);
  *   - if the state byte +0xA (read after that call) is zero, call Sce_flag_test(Game_stage == 0xE ? 0x608 : 0x605).
  *     If that call returns nonzero: Moji_work_stop_all(),
- *     func_80053A08(0, 9), state = 1, D_800B526D (the player's byte +0xBD) |= 0x40 (read after the calls);
+ *     Moji_start_stage_message(0, 9), state = 1, D_800B526D (the player's byte +0xBD) |= 0x40 (read after the calls);
  *   - then Game_stage (re-read) picks 0x60B (0xE) or 0x608; the state (re-read) must be 1 and the word D_80098A58 not negative (read before
  *     the call), else return. Sce_flag_test(flag) zero, or the low byte of D_80098A58 (read after the call) nonzero: the player's byte
  *     +0xBD &= 0xBF, state = 0, then Game_stage (re-read) 0xE: Sce_flag_clear(0x608), 0x14: Sce_flag_clear(0x605), else no call;
- *   - otherwise: the byte +0xB zero: func_8001A050(0x17A, rec + 0x38) and +0xB = +0xB (re-read) + 1; the word +0x2C nonzero: -= 0x40,
- *     return; zero: +8 = 2, the player's +0xBD &= 0xBF, func_8001DA8C(Game_stage (re-read) == 0xE ? 0x1E : 0x27), then the word +0x48
+ *   - otherwise: the byte +0xB zero: Sound_queue_command_at(0x17A, rec + 0x38) and +0xB = +0xB (re-read) + 1; the word +0x2C nonzero: -= 0x40,
+ *     return; zero: +8 = 2, the player's +0xBD &= 0xBF, Sce_flag_set(Game_stage (re-read) == 0xE ? 0x1E : 0x27), then the word +0x48
  *     (read after that call) is an object's PS1 address whose byte +8 = 2 (stored in the delay slot, before) Fade_start_task(8).
- * Each callee is a recording double (the generic hook, and the own hooks of Sce_flag_test, func_8001A050 and func_800341BC): the call's
+ * Each callee is a recording double (the generic hook, and the own hooks of Sce_flag_test, Sound_queue_command_at and Nearobj_append_single): the call's
  * kind and arguments and a snapshot of the record window, the player and the globals are compared with the model's plan. In the
- * `change` pass some calls poke what the asm reads after them, so a read moved before the call sees another value: func_800341BC
- * the state; func_80053A08 Game_stage and the player's +0xBD; Sce_flag_test D_80098A58's low byte and the player's +0xBD;
- * func_8001A050 +0xB, Game_stage and the word timer +0x2C (^ 0x40: zero <-> 0x40, so an early timer read takes the other path);
- * func_8001DA8C the word +0x48. Moji_work_stop_all, Sce_flag_clear and Fade_start_task poke nothing.
+ * `change` pass some calls poke what the asm reads after them, so a read moved before the call sees another value: Nearobj_append_single
+ * the state; Moji_start_stage_message Game_stage and the player's +0xBD; Sce_flag_test D_80098A58's low byte and the player's +0xBD;
+ * Sound_queue_command_at +0xB, Game_stage and the word timer +0x2C (^ 0x40: zero <-> 0x40, so an early timer read takes the other path);
+ * Sce_flag_set the word +0x48. Moji_work_stop_all, Sce_flag_clear and Fade_start_task poke nothing.
  * A few hand-written rows check the model itself; one has a zero word +0x48 (the 32-slot allocator Pool_take_classE0_object full: the parent's
  * initializer stores no link), where the asm's unchecked follow stores 2 at low RAM +8 (PS1_P_LOW: the start of the RAM image). */
 #include "fullmem.h"
@@ -77,7 +77,7 @@ static void poke(int kind, u8 *win, u8 *pl, s8 *st, s32 *m) {
     if (!change) return;
     /* PS1-layout: win[0xA] is the state byte, win[0xB] the sound-once byte, +0x2C the timer word, +0x48 the object word (record
      * offsets); pl[0xBD] the player's byte D_800B526D */
-    if (kind == EFFECT) win[0xA] ^= 1;              /* the state is read after func_800341BC */
+    if (kind == EFFECT) win[0xA] ^= 1;              /* the state is read after Nearobj_append_single */
     else if (kind == FTG_53A08) { *st = *st == 0xE ? 0x14 : 0xE; pl[0xBD] ^= 0x01; } /* Game_stage and +0xBD read after the state-0 calls */
     else if (kind == FLAG) { *m ^= 0x01; pl[0xBD] ^= 0x02; } /* D_80098A58's low byte and +0xBD (the &= 0xBF) read after it */
     else if (kind == SOUND) { win[0xB] += 0x10; *st = *st == 0xE ? 0x5 : 0xE; p32(win, 0x2C, g32(win, 0x2C) ^ 0x40); } /* +0xB, Game_stage, the timer read again */
@@ -101,11 +101,11 @@ static s32 observe(int kind, long long a, long long b, const u8 *pos) {
     FT_CHECK(n < planned);
     if (n >= planned) return 0;
     FT_CHECK(kind == events[n].kind && a == events[n].a && b == events[n].b);
-    FT_CHECK(memcmp(ps1ram + BASE, events[n].win, WIN) == 0 && memcmp(D_800B51B0, events[n].pl, sizeof(player)) == 0);
+    FT_CHECK(memcmp(ps1ram + BASE, events[n].win, WIN) == 0 && memcmp(Player_work, events[n].pl, sizeof(player)) == 0);
     FT_CHECK((s8)Game_stage[0] == events[n].stage && D_80098A58 == events[n].msg && ps1ram[8] == events[n].low);
     if (pos) FT_CHECK(memcmp(pos, events[n].pos, 8) == 0);
     m = D_80098A58;
-    poke(kind, ps1ram + BASE, D_800B51B0, (s8 *)&Game_stage[0], &m);
+    poke(kind, ps1ram + BASE, Player_work, (s8 *)&Game_stage[0], &m);
     D_80098A58 = m;
     return events[n].result;
 }
@@ -179,14 +179,14 @@ static void run(SceneStep step, const Case *c, unsigned seed) {
     expected[0xA] = c->state; expected[0xB] = c->f0B; expected[8] = (u8)(seed * 3);
     p32(expected, 0x2C, c->timer); p32(expected, 0x48, zero_link ? 0 : PS1_KSEG0_BASE + BASE + OTHER + (seed & 1) * 4);
     stage = c->stage; msg = c->msg; answers[0] = c->a0; answers[1] = c->a1;
-    memcpy(ps1ram + BASE, expected, WIN); memcpy(D_800B51B0, player, sizeof(player));
+    memcpy(ps1ram + BASE, expected, WIN); memcpy(Player_work, player, sizeof(player));
     Game_stage[0] = (u8)stage; D_80098A58 = msg;
     low8 = ps1ram[8] = (u8)(seed * 5 + 1);
     planned = seen = 0;
     model();
     step(ps1ram + BASE);
     FT_CHECK(seen == planned);
-    FT_CHECK(memcmp(ps1ram + BASE, expected, WIN) == 0 && memcmp(D_800B51B0, player, sizeof(player)) == 0);
+    FT_CHECK(memcmp(ps1ram + BASE, expected, WIN) == 0 && memcmp(Player_work, player, sizeof(player)) == 0);
     FT_CHECK((s8)Game_stage[0] == stage && D_80098A58 == msg && ps1ram[8] == low8);
 }
 
@@ -214,8 +214,8 @@ static void run_fixture(SceneStep step) {
     unsigned s, f, g, m, t, a, b, seed = 0;
     (void)fm_copy; (void)fm_pattern; (void)fm_cmp; (void)fm_far_controls;
     fm_save(&entry_image);
-    memcpy(saved, ps1ram + BASE, WIN); memcpy(pl_saved, D_800B51B0, sizeof(player));
-    ft_gen_hook = generic; ft_hook_Sce_flag_test = flag; ft_hook_func_8001A050 = sound; ft_hook_func_800341BC = effect;
+    memcpy(saved, ps1ram + BASE, WIN); memcpy(pl_saved, Player_work, sizeof(player));
+    ft_gen_hook = generic; ft_hook_Sce_flag_test = flag; ft_hook_Sound_queue_command_at = sound; ft_hook_Nearobj_append_single = effect;
     {   /* state 0, Cardon Ruins, both flags set, timer 0: the whole first path */
         static const Case c = {0, 0, 0xE, 0, 0, 1, 1};
         static const int k[] = {EFFECT, FLAG, FTG_53A30, FTG_53A08, FLAG, SOUND, FTG_DA8C, FTG_17C30};
@@ -266,9 +266,9 @@ static void run_fixture(SceneStep step) {
         c.state = states[s]; c.f0B = f0Bs[f]; c.stage = stages[g]; c.msg = msgs[m]; c.timer = timers[t]; c.a0 = flags[a]; c.a1 = flags[b];
         run(step, &c, seed++);
     }
-    ft_gen_hook = NULL; ft_hook_Sce_flag_test = NULL; ft_hook_func_8001A050 = NULL; ft_hook_func_800341BC = NULL;
+    ft_gen_hook = NULL; ft_hook_Sce_flag_test = NULL; ft_hook_Sound_queue_command_at = NULL; ft_hook_Nearobj_append_single = NULL;
     Game_stage[0] = stage_saved; D_80098A58 = msg_saved; ps1ram[8] = low_saved;
-    memcpy(ps1ram + BASE, saved, WIN); memcpy(D_800B51B0, pl_saved, sizeof(player));
+    memcpy(ps1ram + BASE, saved, WIN); memcpy(Player_work, pl_saved, sizeof(player));
     fm_load(&entry_image); fm_save(&restored_image); FT_CHECK(fm_equal(&entry_image, &restored_image));
 }
 

@@ -156,13 +156,15 @@ def test_portable_when_is_always_refused(value):
 
 
 def test_dry_run_has_no_publication_or_staging(monkeypatch, capsys):
+    monkeypatch.setattr(runner, 'game_paths', lambda sha: ['synthetic'])
+    monkeypatch.setattr(runner, 'game_scripts', lambda sha: pytest.fail('dry run staged scripts'))
     monkeypatch.setattr(runner, 'git', lambda *a: 'a' * 40)
     monkeypatch.setattr(portable, 'bundle', lambda *a: pytest.fail('dry run staged input'))
     monkeypatch.setattr(runner, 'publish', lambda *a: pytest.fail('dry run published input'))
     assert runner.main(['HEAD', '--dry-run', '--kind', 'pc-gte-unit', *OPTIONS, '--', *portable.GTE_COMMAND]) == 0
     assert 'source-only' in capsys.readouterr().out
     assert runner.main(['HEAD', '--dry-run', '--', 'make', 'pc-check']) == 0
-    assert 'NONPORTABLE' in capsys.readouterr().out
+    assert 'game-data=yes' in capsys.readouterr().out
 
 
 def test_suite_only_opts_proven_kind_into_portable(monkeypatch):
@@ -216,3 +218,85 @@ def test_unconfirmed_source_submission_is_retained_without_scheduler_query(tmp_p
     monkeypatch.setattr(portable.subprocess, 'check_output', lambda *a, **kw: pytest.fail('queried unknown job'))
     portable.prune(tmp_path)
     assert staged.exists()
+
+
+JOB = '261212-004232-f7f5b6'
+
+
+@pytest.mark.parametrize('mode', ['stderr', 'bare', 'missing', 'fast', 'attached', 'source', 'prep'])
+def test_submit_timeout(tmp_path, monkeypatch, capfd, mode):
+    """Exercise run.py against a real child and pipes, including TimeoutExpired's partial bytes."""
+    fake = tmp_path / 'mjs'
+    fake.write_text(f"""#!/bin/sh
+echo "$*" >> '{tmp_path}/calls'
+if [ "$1" = wait ]; then exit 0; fi
+case '{mode}' in
+    fast) echo diagnostic >&2; echo {JOB}; exit 0 ;;
+    missing) echo 'unrelated key {JOB}' >&2 ;;
+    bare) echo {JOB} ;;
+    prep) case "$*" in *--portable*) echo {JOB}; exit 0 ;; esac
+          echo 'mjs: job 261212-000000-aaaaaa' >&2 ;;
+    *) echo 'mjs: job {JOB}' >&2 ;;
+esac
+exec /bin/sleep 10
+""")
+    fake.chmod(0o755)
+    monkeypatch.setenv('PATH', str(tmp_path))
+    run = subprocess.run
+
+    def short_run(args, **kw):
+        if args[:2] == ['mjs', 'run']:
+            kw['timeout'] = 0.5
+        return run(args, **kw)
+
+    monkeypatch.setattr(subprocess, 'run', short_run)
+    monkeypatch.setattr(runner, 'git', lambda *a: 'a' * 40)
+    monkeypatch.setattr(runner.codesnap, 'resolve', lambda *a: (tmp_path, 'b' * 64, 'split'))
+    pc = runner.portable_code
+    # prepprune1 (runprune.reserve/lock): a well-formed prep key and a private prep root, never /mjs/runs/mml-codeprep.
+    # lane6's keyword arguments (rerun, base, known, base_rev; m7-rerunfail1, m7-thinbundle1fix1): stubs take any keywords
+    monkeypatch.setattr(pc, 'prep_key', lambda *a, **kw: 'mml-codeprep-' + 'a' * 12 + '-' + 'b' * 20)
+    monkeypatch.setattr(pc, 'prep_base', lambda: tmp_path / 'codeprep')
+    monkeypatch.setattr(runner, 'image_tag', lambda: 'fake')
+    layer = tmp_path / ('tools-python-' + 'c' * 64)      # a well-formed layer folder name (argv_slot's layer_set checks it)
+    layer.mkdir()
+    monkeypatch.setattr(pc, 'collect', lambda *a, **kw: (tmp_path, 'digest', [layer],
+                                                          dict(staged_size=1, layers_size=1, layers=[])))
+    monkeypatch.setattr(pc, 'job_argv', lambda *a, **kw: ['true'])
+    if mode == 'prep':
+        monkeypatch.setattr(runner, 'publish_all', lambda *a, **kw: None)
+        monkeypatch.setattr(runner, 'submodules', lambda *a: [])
+        monkeypatch.setattr(subprocess, 'check_output', lambda *a, **kw: (ROOT / 'requirements.txt').read_bytes())
+        monkeypatch.setattr(pc, 'out_dir', lambda key: tmp_path)
+        monkeypatch.setattr(pc, 'prep_command', lambda *a, **kw: ['true'])
+        monkeypatch.setattr(runner.code_entry, 'bootstrap', lambda *a, **kw: ['true'])
+    else:
+        monkeypatch.setattr(runner, 'prep_submit', lambda *a, **kw: 'prep')
+    recorded = []
+    monkeypatch.setattr(runner, 'record_submission', lambda job, *a: recorded.append(job))
+    if mode == 'source':
+        monkeypatch.setattr(portable, 'bundle', lambda *a: (tmp_path / 'bundle', 'digest'))
+        args = ['HEAD', '--kind', 'pc-gte-unit', *OPTIONS, '--', *portable.GTE_COMMAND]
+    else:
+        args = ['HEAD', '--code-portable', *OPTIONS[1:], '--', 'true']
+        if mode == 'attached':
+            args.remove('-d')
+    rc = runner.main(args)
+    out, err = capfd.readouterr()
+    calls = (tmp_path / 'calls').read_text()
+    assert calls.count('--key synthetic-key') == 1
+    if mode == 'missing':
+        assert rc != 0 and not recorded and JOB not in out
+        assert 'MJS GAP: submit timed out before MJS returned a job id' in err
+        return
+    assert rc == (124 if mode == 'attached' else 0)
+    assert out.splitlines()[-1] == JOB
+    assert recorded == ([] if mode in ('source', 'attached') else [JOB])
+    if mode == 'fast':
+        assert 'diagnostic' in err and 'timed out' not in err
+    else:
+        assert 'timed out' in err
+    if mode == 'prep':
+        assert 'wait 261212-000000-aaaaaa ' in calls
+    if mode == 'source':
+        assert json.loads((tmp_path / 'bundle.job.json').read_text()) == {'job': JOB}

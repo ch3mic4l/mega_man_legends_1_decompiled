@@ -1,4 +1,4 @@
-# m7-mainsixth1: six `game_800203A8.c` FUNCTIONALs that stay FUNCTIONAL (lane 4, r1)
+# m7-mainsixth1: six `world_draw.c` FUNCTIONALs that stay FUNCTIONAL (lane 4, r1)
 
 Figures are in-place measurements (the `#ifdef NON_MATCHING` guard dropped or the body swapped, `ninja`, `tools/diff.py FUNC --nonmatching`,
 then the source restored). Size cells are the `function size: built N bytes, expected M bytes` line of `tools/diff.py`, checked against the
@@ -7,16 +7,16 @@ Earlier rows are in `docs/hard/hard-m7-lane6.md`, `docs/hard-ptrorder.md`, `docs
 
 | Function (unit) | Size built / expected | Best figure now | Variants tried this round | Why it stays FUNCTIONAL |
 |---|---|---|---|---|
-| `func_80029608` (`game_800203A8.c`) | 1,052 / 1,072 B | 147 lines, score 4417 (r2 parked-constant device form: 126 lines, score 2651) | explicit `head`/`tag` whole-word link block (no change in score); r2: parked constants, 126 lines at best (see "r2" below) | the target keeps 0xFFFFFF, 0x07000000 and 0x09000000 in saved registers (`s2`, `s1`, ...) above the loops; only a constant parked in a local reproduces that, which is a device |
-| `func_8002A6E8` (`game_800203A8.c`) | 1,128 / 1,152 B | 137 lines, score 3561 (r2 parked-constant device form: 71 lines, score 550) | none new (same form as `hard-ptrorder.md`); r2: parked constants, 71 lines, score 550 at best (see "r2" below) | same hoisted link constants as `func_80029608`; no device-free expression form moves them |
-| `Debug_draw_text` (`game_800203A8.c`) | 1,048 / 1,104 B | 119 lines, score 3770 (scalar `extern s8 D_800987DC`) | `extern s8 D_800987DC[]` with `[0]` uses: 119 lines, 1,088 B, score 4035 (worse: the loads still get `addiu` + `0(v1)` where the target uses `lui`/`lbu %lo` per access and `lui at`/`sb` for stores) | the target addresses `D_800987DC` and `D_8009893C` with `lui` on every access (the -G0 form) in a -G32 unit; a `[]` extern does not reproduce it and a -G0 cut needs the user's approval |
-| `func_80022A94` (`game_800203A8.c`) | 1,500 / 1,344 B | 284 lines, score 17999 | none new (twin of `func_8002626C`, `hard-m7-mainasm1.md`) | hand-scheduled GTE code; no C form near the target (156 B too big) |
-| `func_8002466C` (`game_800203A8.c`) | 1,352 / 1,344 B | 21 lines, score 565 | r2: `do`/`while` loop shape 18 lines, score 500; pad-store forms all 21 (see "r2" below) | the only diffs are three `sh zero` pad stores the target lacks plus a loop-tail order; the asm reads halves of the stack record that are never written (`lwc2`), so the C reads an unset local (UB) and cannot be MATCHING |
-| `func_80029C18` (`game_800203A8.c`) | 1,480 / 1,344 B | 276 lines, score 19571 | none new | same hand-GTE family as `func_80022A94`; 136 B too big, no C form near |
+| `func_80029608` (`world_draw.c`) | 1,052 / 1,072 B | 147 lines, score 4417 (r2 parked-constant device form: 126 lines, score 2651) | explicit `head`/`tag` whole-word link block (no change in score); r2: parked constants, 126 lines at best (see "r2" below) | the target keeps 0xFFFFFF, 0x07000000 and 0x09000000 in saved registers (`s2`, `s1`, ...) above the loops; only a constant parked in a local reproduces that, which is a device |
+| `func_8002A6E8` (`world_draw.c`) | 1,128 / 1,152 B | 137 lines, score 3561 (r2 parked-constant device form: 71 lines, score 550) | none new (same form as `hard-ptrorder.md`); r2: parked constants, 71 lines, score 550 at best (see "r2" below) | same hoisted link constants as `func_80029608`; no device-free expression form moves them |
+| `Debug_draw_text` (`world_draw.c`) | 1,048 / 1,104 B | 119 lines, score 3770 (scalar `extern s8 Debug_text_page_shown`) | `extern s8 Debug_text_page_shown[]` with `[0]` uses: 119 lines, 1,088 B, score 4035 (worse: the loads still get `addiu` + `0(v1)` where the target uses `lui`/`lbu %lo` per access and `lui at`/`sb` for stores) | the target addresses `Debug_text_page_shown` and `Debug_text_queue_end` with `lui` on every access (the -G0 form) in a -G32 unit; a `[]` extern does not reproduce it and a -G0 cut needs the user's approval |
+| `func_80022A94` (`world_draw.c`) | 1,500 / 1,344 B | 284 lines, score 17999 | none new (twin of `func_8002626C`, `hard-m7-mainasm1.md`) | hand-scheduled GTE code; no C form near the target (156 B too big) |
+| `func_8002466C` (`world_draw.c`) | 1,352 / 1,344 B | 21 lines, score 565 | r2: `do`/`while` loop shape 18 lines, score 500; pad-store forms all 21 (see "r2" below) | the only diffs are three `sh zero` pad stores the target lacks plus a loop-tail order; the asm reads halves of the stack record that are never written (`lwc2`), so the C reads an unset local (UB) and cannot be MATCHING |
+| `func_80029C18` (`world_draw.c`) | 1,480 / 1,344 B | 276 lines, score 19571 | none new | same hand-GTE family as `func_80022A94`; 136 B too big, no C form near |
 
 ## r2: figures per variant (scratch measurements; the source was restored after each, nothing in `src/` or `config/` changed)
 
-Method as above: patch `src/main/game_800203A8.c` in place, `tools/diff.py FUNC --nonmatching`, restore the file. Figures are "lines, score".
+Method as above: patch `src/main/world_draw.c` in place, `tools/diff.py FUNC --nonmatching`, restore the file. Figures are "lines, score".
 
 ### `func_8002466C` (base 21 lines, score 565, 1,352 / 1,344 B)
 | Variant | Figure |
@@ -80,5 +80,5 @@ PC-portable (`PSX_LINK` / `addPrimLen` are the portable spellings, and they inli
 | 8, 16, 32, 64 | 119 | 3770 | 1,048 / 1,104 B |
 
 -G0 is worse (the function is 76 B too big instead of 56 B too small, and 10 more lines differ), so a -G0 cut (decision gate D1) would not help and
-is not proposed. The size gap at -G32 is the `lui` + `lbu %lo` pairs the target uses for `D_800987DC` / `D_8009893C` against our gp-relative loads
+is not proposed. The size gap at -G32 is the `lui` + `lbu %lo` pairs the target uses for `Debug_text_page_shown` / `Debug_text_queue_end` against our gp-relative loads
 (no -G value in the sweep gives a better figure than -G32).

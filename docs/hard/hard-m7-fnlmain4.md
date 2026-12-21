@@ -11,35 +11,35 @@ FUNCTIONAL for each row.
 
 | Function | Unit | Expected B | Built B | Differing lines | Score |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `Table_copy_row8` | `main/game_8002D004` | 76 | 76 | 0 | 0 |
-| `Memory_range_zero` | `main/game_80017618` | 20 | 24 | 2 | 105 |
-| `Memory_range_is_clear` | `main/game_80017618` | 40 | 40 | 3 | 210 |
-| `Memory_range_clear` | `main/game_80017618` | 24 | 28 | 4 | 115 |
-| `Stack_restore_high` | `main/game_80017618` | 24 | 8 | 4 | 400 |
-| `Model_draw_jointed_unflagged` | `main/game_8002D004` | 1252 | 1248 | 6 | 125 |
-| `Table_lookup_entry` | `main/game_8002D004` | 444 | 444 | 7 | 35 |
-| `Memory_clear_mask_bits` | `main/game_80017618` | 52 | 52 | 7 | 65 |
-| `Model_draw_jointed_pools_unflagged` | `main/game_8002D004` | 144 | 136 | 12 | 698 |
-| `Memory_copy_blocks16` | `main/game_80017618` | 56 | 80 | 18 | 930 |
-| `Sound_stop_used_slots` | `main/game_80017618` | 168 | 152 | 20 | 682 |
-| `Stack_switch_high` | `main/game_80017618` | 80 | 8 | 20 | 2200 |
-| `Fade_draw_overlay` | `main/game_80017618` | 268 | 260 | 24 | 310 |
-| `func_800176DC` | `main/game_80017618` | 88 | 116 | 28 | 1150 |
-| `Cd_read_buffer_start` | `main/game_80017618` | 228 | 232 | 30 | 1303 |
-| `Cd_supervise` | `main/game_80017618` | 336 | 340 | 37 | 875 |
-| `Sound_init` | `main/game_80017618` | 436 | 436 | 38 | 950 |
-| `Cd_flush_marked_image_pages` | `main/game_80017618` | 152 | 120 | 38 | 4320 |
-| `Sound_mixer_step` | `main/game_80017618` | 1024 | 1028 | 49 | 395 |
-| `Cd_state_read_range` | `main/game_80017618` | 688 | 680 | 61 | 1155 |
-| `func_8002EA50` | `main/game_8002D004` | 1088 | 1096 | 68 | 2245 |
-| `Effect_draw_queued_sprites` | `main/game_8002D004` | 1172 | 1180 | 75 | 1198 |
-| `Pool_reset_actor_pools` | `main/game_8002D004` | 680 | 548 | 116 | 6820 |
-| `Effect_draw_queued_squares` | `main/game_8002D004` | 740 | 824 | 125 | 6927 |
-| `func_8002EE90` | `main/game_8002D004` | 1304 | 1304 | 152 | 1408 |
-| `Load_screen_spin_step` | `main/game_80017618` | 796 | 812 | 156 | 6773 |
-| `Load_screen_close_ring` | `main/game_80017618` | 1624 | 1620 | 171 | 2460 |
-| `Model_block_draw` | `main/game_8002D004` | 984 | 992 | 214 | 14197 |
-| `Cd_state_read_chunks` | `main/game_80017618` | 3236 | 3232 | 231 | 2490 |
+| `Table_copy_row8` | `main/model_tables` | 76 | 76 | 0 | 0 |
+| `Memory_range_zero` | `main/cd_loader` | 20 | 24 | 2 | 105 |
+| `Memory_range_is_clear` | `main/cd_loader` | 40 | 40 | 3 | 210 |
+| `Memory_range_clear` | `main/cd_loader` | 24 | 28 | 4 | 115 |
+| `Stack_restore_high` | `main/cd_loader` | 24 | 8 | 4 | 400 |
+| `Model_draw_jointed_unflagged` | `main/model_tables` | 1252 | 1248 | 6 | 125 |
+| `Table_lookup_entry` | `main/model_tables` | 444 | 444 | 7 | 35 |
+| `Memory_clear_mask_bits` | `main/cd_loader` | 52 | 52 | 7 | 65 |
+| `Model_draw_jointed_pools_unflagged` | `main/model_tables` | 144 | 136 | 12 | 698 |
+| `Memory_copy_blocks16` | `main/cd_loader` | 56 | 80 | 18 | 930 |
+| `Sound_stop_used_slots` | `main/cd_loader` | 168 | 152 | 20 | 682 |
+| `Stack_switch_high` | `main/cd_loader` | 80 | 8 | 20 | 2200 |
+| `Fade_draw_overlay` | `main/cd_loader` | 268 | 260 | 24 | 310 |
+| `func_800176DC` | `main/cd_loader` | 88 | 116 | 28 | 1150 |
+| `Cd_read_buffer_start` | `main/cd_loader` | 228 | 232 | 30 | 1303 |
+| `Cd_supervise` | `main/cd_loader` | 336 | 340 | 37 | 875 |
+| `Sound_init` | `main/cd_loader` | 436 | 436 | 38 | 950 |
+| `Cd_flush_marked_image_pages` | `main/cd_loader` | 152 | 120 | 38 | 4320 |
+| `Sound_mixer_step` | `main/cd_loader` | 1024 | 1028 | 49 | 395 |
+| `Cd_state_read_range` | `main/cd_loader` | 688 | 680 | 61 | 1155 |
+| `func_8002EA50` | `main/model_tables` | 1088 | 1096 | 68 | 2245 |
+| `Effect_draw_queued_sprites` | `main/model_tables` | 1172 | 1180 | 75 | 1198 |
+| `Pool_reset_actor_pools` | `main/model_tables` | 680 | 548 | 116 | 6820 |
+| `Effect_draw_queued_squares` | `main/model_tables` | 740 | 824 | 125 | 6927 |
+| `func_8002EE90` | `main/model_tables` | 1304 | 1304 | 152 | 1408 |
+| `Load_screen_spin_step` | `main/cd_loader` | 796 | 812 | 156 | 6773 |
+| `Load_screen_close_ring` | `main/cd_loader` | 1624 | 1620 | 171 | 2460 |
+| `Model_block_draw` | `main/model_tables` | 984 | 992 | 214 | 14197 |
+| `Cd_state_read_chunks` | `main/cd_loader` | 3236 | 3232 | 231 | 2490 |
 
 ## Findings in inventory order
 
@@ -68,8 +68,8 @@ The unchanged functions received no additional permuter sweeps.
 | `Stack_switch_high` | 0x00–0x4c saves incoming sp, selects scratchpad or high RAM, sets sp with the offset and tail-jumps. The PC stub compiles to an empty return. | M29 limits the named stack macro to a read. The stack switch requires an architectural write. |
 | `Fade_draw_overlay` | At 0x51c, 0x52c and 0x58c, the original has a conditional 0x18 frame, tag mask in a3 and buffer slot in a2. Scratch lacks the frame and swaps those registers. | [promo4](hard-m7-promo4.md) records the prior pad measurements. Its best result was 9 lines, score 45, with register and order residue. |
 | `func_800176DC` | Reference loop at 0xc4 uses one base register for all eight loads and another for all eight stores. Scratch at 0x80–0x94 sets up additional biased cursors and a shadowed count before the loop. | Carry the block snapshot. Interleaving loads and writes would break overlap behavior. |
-| `Cd_read_buffer_start` | At 0x5668–0x5688 and 0x5708–0x572c, the reference rematerializes Cd_read_loc and D_80098A98. Scratch keeps their bases live across calls. | [Compiler notes](../compiler.md) record prior flag comparisons with the real arrays. The legal extent still leaves the scheduling difference. |
-| `Cd_supervise` | At 0x5354 the reference saves only ra at stack offset 0x10. It rematerializes D_80098A98 at 0x53e0–0x53ec. Scratch saves s0 and uses it as a cached base. | D1 refuses the scalar extern that matched by changing the real array extent ([compiler notes](../compiler.md), D1). Authorized exclusion. |
+| `Cd_read_buffer_start` | At 0x5668–0x5688 and 0x5708–0x572c, the reference rematerializes Cd_read_loc and Cd_result. Scratch keeps their bases live across calls. | [Compiler notes](../compiler.md) record prior flag comparisons with the real arrays. The legal extent still leaves the scheduling difference. |
+| `Cd_supervise` | At 0x5354 the reference saves only ra at stack offset 0x10. It rematerializes Cd_result at 0x53e0–0x53ec. Scratch saves s0 and uses it as a cached base. | D1 refuses the scalar extern that matched by changing the real array extent ([compiler notes](../compiler.md), D1). Authorized exclusion. |
 | `Sound_init` | 0x2804–0x2874 preloads v1 with 127 amid the flag clears and volume defaults. At 0x28f4–0x2914 loop setup and byte-store constants have different placement. | Chaining two volume assignments retained 38 lines, 436 B, score 950. A tail-counted channel reset gave 43 lines, 436 B, score 1430. |
 | `Cd_flush_marked_image_pages` | At 0x11c the 0x10 reference frame saves only ra. The marked-page branch contains an inline eight-word copy. Scratch calls the copy helper and uses a 0x20 frame with saved registers. | Two inline block snapshots with opposite compare operand order each gave 44 lines, 176 B, score 2715. Inlining removed the call but left pointer and loop code generation to resolve. |
 | `Sound_mixer_step` | At 0x3b18–0x3bbc the s0/s3 bases and s2 index differ. At 0x3cb0 the reference has the reserved-slot value live in s0. Scratch reloads it from the slot structure at +0x1c. | Carry both the register assignments and the lifetime of the reserved-slot read. Moving the read across calls requires a stable-memory proof. |
@@ -82,13 +82,13 @@ The unchanged functions received no additional permuter sweeps.
 | `Load_screen_spin_step` | At 0xf24–0xf30 the original loads the phase byte into a2 and allocates a 0x40 frame against scratch 0x38. At 0x1014–0x101c the mask registers are s5/s8 versus scratch s4/s6. Scratch also starts index multiplication earlier. | Carry the frame and packet arithmetic scheduling differences. |
 | `Load_screen_close_ring` | At 0x1670–0x1674 the original puts the computed corner address in v0 and increments its index. Scratch computes into a2 and advances a stride accumulator first. Packet-tag temporaries differ at 0x1924 and 0x1bbc–0x1bc8. | Carry the ring-cursor and packet-tag allocation. Shifted jump offsets add to the linked count. |
 | `Model_block_draw` | At 0x13cc–0x13e0 the original uses a 0x38 frame versus scratch 0x18 and a scratchpad base in t7 versus t5. At 0x1590 the original uses a saved ordering-table base and scratch reads it again at 0x3c(t8). | Carry the frame, cursor and ordering-table base differences. |
-| `Cd_state_read_chunks` | At 0x46b4–0x46bc the original uses independent s5/s3 bank bases. Scratch derives s2 from D_800C5604+8 via s3. The rolling remainder uses v0 versus scratch a1 at 0x499c–0x49a4, and shift/store order differs at 0x4c5c–0x4c68. | Carry the bank-address and remainder allocation differences. |
+| `Cd_state_read_chunks` | At 0x46b4–0x46bc the original uses independent s5/s3 bank bases. Scratch derives s2 from Cd_chunk_work+8 via s3. The rolling remainder uses v0 versus scratch a1 at 0x499c–0x49a4, and shift/store order differs at 0x4c5c–0x4c68. | Carry the bank-address and remainder allocation differences. |
 
 ## Ruling evidence
 
 M14 two-word staging would unlock `Table_copy_row8` (76 B). A private
 recompile of its existing staged local body produced
-`diff: Table_copy_row8 (main/game_8002D004) (nonmatching): MATCH` against the
+`diff: Table_copy_row8 (main/model_tables) (nonmatching): MATCH` against the
 normal linked BASE ELF. The ordinary row-value trial was 2 lines / 76 B, score
 60. The overlay passes a translated PS1 address to a word-aligned source and
 may supply an unaligned destination. An admitted idiom would need to preserve

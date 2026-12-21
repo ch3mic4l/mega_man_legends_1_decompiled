@@ -17,7 +17,7 @@ retained. No permuter, farm test or local pc-test ran.
 
 - Conversion: `1e780f0c15b3128fd94690181afc3fa9ee44a2d2`.
 - Separate naming pass: `e3ed9bb14dd04c36c4957c6c8fb00c71246a76de`.
-- Normal address-resolved `tools/diff.py func_800394AC --unit main/game_80037534`:
+- Normal address-resolved `tools/diff.py func_800394AC --unit main/camera`:
   **MATCH, 316/316 B**. `make check` verifies all 251 files and the disc image.
 - Initial whole-NON_MATCHING: 67 lines / score 5665. Isolated old control:
   59 / 5200, 316 B. Coherent cache-free CameraWork: 13 / 630, 316 B.
@@ -55,8 +55,8 @@ the pool. No other function body or shared type layout changed.
 
 `make expected` supplied initially absent expected objects. Every pool entry
 was measured with `tools/diff.py FUNC --nonmatching` and a current linked ELF.
-The configured -O2 pipelines are unchanged: game_800155A4.c and
-game_80031618.c use their existing -G0 cuts; game_80037534.c uses -G32.
+The configured -O2 pipelines are unchanged: game_states.c and
+pool_bearing.c use their existing -G0 cuts; camera.c uses -G32.
 Initial sandbox MASPSX `FileNotFoundError: '-G0'` failures supplied no scores;
 the authorized outside-sandbox compiler path produced the measurements.
 

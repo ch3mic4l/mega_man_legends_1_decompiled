@@ -39,7 +39,7 @@ void functest_shl_0d_Shl_update_segmented_beam(void) {
     u8 saved[SIZE], expected[SIZE]; u16 saved_timer;
     unsigned l, e, t, v, light, i, n; int expected_events[8];
     memcpy(saved, ps1ram + REC, SIZE); saved_timer = r16(ps1ram + TIMER);
-    ft_gen_hook = hook; ft_hook_func_8001A050 = sound; ft_hook_pool = pool;
+    ft_gen_hook = hook; ft_hook_Sound_queue_command_at = sound; ft_hook_pool = pool;
     for (l=0; l<sizeof(levels); l++) for (e=0; e<sizeof(ends)/sizeof(ends[0]); e++)
     for (t=0; t<sizeof(timers)/sizeof(timers[0]); t++) for (v=0; v<2; v++) for (light=0; light<2; light++) {
         for (i=0; i<SIZE; i++) expected[i]=(u8)(i*17u+l+t);
@@ -65,6 +65,6 @@ void functest_shl_0d_Shl_update_segmented_beam(void) {
         }
         FT_CHECK(r16(ps1ram + TIMER) == (((ends[e] & 0xFF) == 0 && timers[t] && timers[t] != 0x7FFF) ? (u16)(timers[t]-1) : timers[t]));
     }
-    ft_gen_hook = NULL; ft_hook_func_8001A050 = NULL; ft_hook_pool = NULL;
+    ft_gen_hook = NULL; ft_hook_Sound_queue_command_at = NULL; ft_hook_pool = NULL;
     memcpy(ps1ram + REC, saved, SIZE); w16(ps1ram + TIMER, saved_timer);
 }

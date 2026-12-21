@@ -12,7 +12,7 @@ restore s0 at 0x28, s1 at 0x2C and ra at 0x30; sp+0x10..0x27 is unused.
 The original st00 `func_8010F674` has the same frame, saved-register offsets
 and entire unused 24-byte region. That one sibling covers the gap by itself;
 no union of siblings is needed. This follows the 2026-11-02 original-sibling
-frame ruling. Evidence: `expected/split/st00/asm/text_8010A9C8.s`, function
+frame ruling. Evidence: `expected/split/st00/asm/scene_actors.s`, function
 `func_8010F674`, and the target's original assembly.
 
 The suggested neighbours `func_80102088`, `func_801024F4`, `func_80102894`

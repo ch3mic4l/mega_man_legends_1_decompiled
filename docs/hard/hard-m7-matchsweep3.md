@@ -21,7 +21,7 @@ layout. The measured diff is kept outside the repo, at `.team/m7-matchsweep3-r1-
 Measured split (r1, retained patch): `STG_REC_HEAD` = `STG_REC_HEAD_000` (0x000..0x0C3) + `STG_REC_0C4_GENERIC` (fC4, padC8,
 fCA, padCB) + `STG_REC_0CC` (0x0CC..0x17F) + `STG_REC_180_GENERIC` (f180..f1DF, `pad1E0` cut to 0x40) + `STG_REC_220`
 (`pad220[0xA8]`, f2C8 .. sub). **Correction (fix r1, review P2-1):** that split is not layout-neutral for C: it shrinks the generic
-array `pad1E0` from 0xE8 to 0x40 bytes, while `src/ovl/st18/text.c:784` writes `*(s16 *)&rec->pad1E0[0x46]`, out of bounds of
+array `pad1E0` from 0xE8 to 0x40 bytes, while `src/ovl/st18/takeoff.c:784` writes `*(s16 *)&rec->pad1E0[0x46]`, out of bounds of
 the shortened array (the PS1 build stays byte-identical only because the next member occupies the same bytes). Do not reapply the
 retained patch as it is. The split to use keeps the generic array whole: `STG_REC_180_GENERIC` = f180..f1DF + `pad1E0[0xE8]`
 (0x180..0x2C7), and the declarations from +0x2C8 on are shared as their own region `STG_REC_2C8` (f2C8 .. sub). A kind that lays

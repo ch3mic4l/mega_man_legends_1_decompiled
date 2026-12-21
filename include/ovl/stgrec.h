@@ -6,6 +6,7 @@
  * the duplicate handler families of every stage overlay; fields keep their offset as name until their use is
  * understood. Byte-offset access to this record belongs here, not in the handlers (CLAUDE.md C7). */
 #include "ps1ptr.h"
+#include "scenerec.h"
 #include "ps1ops.h"
 #include "psyq/libgte.h"
 #include "stgpos.h"
@@ -29,10 +30,10 @@ typedef struct {
     u8 phase;       /* 0x04 */
     u8 step;        /* 0x05 */
     s16 life;       /* 0x06 */
-    s16 f8;         /* 0x08 */
-    s16 fA;         /* 0x0A */
-    s16 fC;         /* 0x0C */
-    s16 fE;         /* 0x0E */
+    s16 radius;         /* 0x08 */
+    s16 x;         /* 0x0A */
+    s16 y;         /* 0x0C */
+    s16 z;         /* 0x0E */
 } StgSpark;
 PS1_LAYOUT(StgSpark, 0x10);
 
@@ -73,8 +74,12 @@ typedef struct {
     s16 f46;
     s32 f48;
     s32 f4C;
-    u8 pad50[0xC];
-    s32 f5C;        /* 0x5C, the hit mask func_8004B414 returns (st1d Stg_obj_links_hop_back and its mirror store it) */
+    u32 child0;     /* the first two of the four child record slots (StgRec f378 and f37C): addresses (PS1_P) st09 and st1d
+                     * Stg_actor_with_children_defeat hands to Pool_release_small_effect (both lw; m7-subrechdr2) */
+    u32 child1;
+    u32 target;     /* 0x58 (StgRec f380/f382 as one word): address of the object the charge and the timed turn aim at (st09 and st1d set it to
+                     * the player work; read with PS1_P; m7-subrechdr1) */
+    s32 f5C;        /* 0x5C, the hit mask Contact_move_actor returns (st1d Stg_obj_links_hop_back and its mirror store it) */
 } StgGrp328;
 PS1_LAYOUT(StgGrp328, 0x60);
 
@@ -82,10 +87,10 @@ PS1_LAYOUT(StgGrp328, 0x60);
  * four words. The handlers keep its address in a register next to the record's own. */
 typedef struct {
     StgPos pos;     /* 0x00 (0x2C8) */
-    u32 f08;        /* 0x08 (0x2D0) */
-    u32 f0C;        /* 0x0C (0x2D4) */
-    u32 f10;        /* 0x10 (0x2D8), a bit set of live child records (bit n: the child made with index n) */
-    u32 f14;        /* 0x14 (0x2DC) */
+    u32 hit_word;        /* 0x08 (0x2D0) */
+    u32 near_slots;        /* 0x0C (0x2D4) */
+    u32 live_children;        /* 0x10 (0x2D8), a bit set of live child records (bit n: the child made with index n) */
+    u32 child_select;        /* 0x14 (0x2DC) */
 } StgSaved06;
 STATIC_ASSERT(sizeof(StgSaved06) == 0x18, stgsaved06_size);
 
@@ -100,20 +105,20 @@ typedef struct {
     u8 pad38[0xA];
     s16 f422;       /* Cleared by St1d_init_actor_and_child (halfword store; stored-lane ruling 2026-11-19). */
     u8 pad44[2];
-    s16 f426;       /* Turn rate used by func_80101904 and func_80102E10. */
-    s16 f428;       /* Angle used by func_80101904 and func_80102E10. */
-    s16 f42A;       /* Set to 0xA00 by St1d_init_actor_and_child (halfword store; stored-lane ruling). */
-    s16 f42C;
-    s16 f42E;       /* Set to 0x3C by St1d_init_actor_and_child (halfword store; stored-lane ruling). */
-    s16 f430;       /* Frame timer tested by func_8010253C and Stg_start_sequence_a (st02). */
-    u16 f432;
-    u16 f434;
+    s16 turn_rate;       /* Turn rate used by func_80101904 and func_80102E10. */
+    s16 angle;       /* Angle used by func_80101904 and func_80102E10. */
+    s16 radius;       /* Set to 0xA00 by St1d_init_actor_and_child (halfword store; stored-lane ruling). */
+    s16 timer;
+    s16 spawn_timer;       /* Set to 0x3C by St1d_init_actor_and_child (halfword store; stored-lane ruling). */
+    s16 wait_timer;       /* Frame timer tested by func_8010253C and Stg_start_sequence_a (st02). */
+    u16 random;
+    u16 stagger_damage;
     u8 pad56[2];
-    u8 f58;
-    u8 f59;
-    u8 f5A;
-    u8 f5B;
-    u8 f5C;
+    u8 path_row;
+    u8 child_id;
+    u8 link_id;
+    u8 damage_phase;
+    u8 max_children;
     u8 pad5D[3];
 } St1dFx3E0;
 PS1_LAYOUT(St1dFx3E0, 0x60);
@@ -193,8 +198,8 @@ PS1_LAYOUT(StgArea308, 0x8);
 #define STG_REC_038 \
     StgPos f38;     /* 0x38 */ \
     u32 f40;        /* 0x40 */ \
-    s16 vel_x;      /* 0x44, velocity (main Motion_step_object: added << 12 to the fixed position f1C, or moved by through func_8002FEA4) */ \
-    s16 vel_y;      /* 0x46, velocity y (f20; func_8002FEA4's up argument) */
+    s16 vel_x;      /* 0x44, velocity (main Motion_step_object: added << 12 to the fixed position f1C, or moved by through Actor_move_by_heading) */ \
+    s16 vel_y;      /* 0x46, velocity y (f20; Actor_move_by_heading's up argument) */
 /* StgRec 0x010..0x047. */
 #define STG_REC_010_A \
     STG_REC_010_B \
@@ -219,7 +224,7 @@ PS1_LAYOUT(StgArea308, 0x8);
     s16 f50;        /* 0x50 */ \
     s16 f52;        /* 0x52, cleared with f50 as one word (st14 func_8010C70C); st1a reads the word at 0x50 as an address */ \
     s16 rot_x;      /* 0x54, rotation angle x (main Actor_pose_build_yxz hands rot_x..rot_z to RotMatrixYXZ; Actor_pose_build_yaw uses f56 alone) */ \
-    s16 f56;        /* 0x56, rotation angle y: the heading (kept to 12 bits; func_8002FEA4 turns its offset by it) */ \
+    s16 f56;        /* 0x56, rotation angle y: the heading (kept to 12 bits; Actor_move_by_heading turns its offset by it) */ \
     s16 rot_z;      /* 0x58, rotation angle z */ \
     s16 f5A;        /* 0x5A */ \
     s16 prev_rot_x; /* 0x5C, rot_x of the previous frame (main Motion_step_object copies rot_x..rot_z and the pad halfword here before it moves) */ \
@@ -263,7 +268,7 @@ PS1_LAYOUT(StgArea308, 0x8);
     u32 fA8;        /* 0xA8 */
 /* The region from fAC on, for a kind with its own fields before it (shl_09's effect MATRIX, Shl09MatrixRec). */
 #define STG_REC_0AC_GENERIC \
-    s8 anim_id;     /* 0xAC, the animation number (main Actor_anim_start stores it; Motion_step_object restarts the animation through func_800322A8 when it differs from prev_anim_id) */ \
+    s8 anim_id;     /* 0xAC, the animation number (main Actor_anim_start stores it; Motion_step_object restarts the animation through Actor_anim_select_yaw_pose when it differs from prev_anim_id) */ \
     u8 prev_anim_id; /* 0xAD, anim_id of the previous frame (Motion_step_object copies it; -1 forces a restart) */ \
     s16 fAE;        /* 0xAE */ \
     s16 fB0;        /* 0xB0 */ \
@@ -351,7 +356,7 @@ PS1_LAYOUT(StgArea308, 0x8);
     MATRIX root_matrix; /* 0x160, the root rotation matrix: main Actor_joint_pose_build keeps its matrix argument here and builds joint 0 from it (st1d hands &root_matrix to it; st06 passes it to ApplyMatrix) */
 /* StgRec 0x180..0x2C7 in the generic layout. */
 #define STG_REC_180_GENERIC \
-    SVECTOR f180[11]; /* 0x180, 8-byte vectors (vx, vy, vz, pad); copied whole (lwl/lwr pairs) and read as halfwords; the pad halfword of [0..4] (0x186 + 8 * i) is a brightness (0x4210 or 0x7FFF), and func_8001A050 is handed the 16-byte pairs at 0x188 and 0x198 */ \
+    SVECTOR f180[11]; /* 0x180, 8-byte vectors (vx, vy, vz, pad); copied whole (lwl/lwr pairs) and read as halfwords; the pad halfword of [0..4] (0x186 + 8 * i) is a brightness (0x4210 or 0x7FFF), and Sound_queue_command_at is handed the 16-byte pairs at 0x188 and 0x198 */ \
     s16 f1D8;       /* 0x1D8 */ \
     s16 f1DA;       /* 0x1DA */ \
     u8 f1DC;        /* 0x1DC */ \
@@ -501,19 +506,19 @@ STATIC_ASSERT(sizeof(StgRec) == 0x574, stgrec_partial_end);
 #ifndef VERSION_PC /* checked on the PS1 build: the fields are the same types on the PC build, which cannot take this form of offsetof as a constant */
 /* The offsets of the fields named for the swarm leftovers (m7-headers1, m7-headers2) and the ones after them; sizeof above checks the total. */
 STATIC_ASSERT(STG_OFF(StgRec, st1dFx) == 0x3E0, stgrec_off_st1dfx);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f426) == 0x46, st1dfx_off_426);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f428) == 0x48, st1dfx_off_428);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, turn_rate) == 0x46, st1dfx_off_426);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, angle) == 0x48, st1dfx_off_428);
 STATIC_ASSERT(STG_OFF(St1dFx3E0, f422) == 0x42, st1dfx_off_422);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f42A) == 0x4A, st1dfx_off_42A);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f42E) == 0x4E, st1dfx_off_42E);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f430) == 0x50, st1dfx_off_430);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f432) == 0x52, st1dfx_off_432);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f58) == 0x58, st1dfx_off_438);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f5C) == 0x5C, st1dfx_off_43c);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f42C) == 0x4C, st1dfx_off_42c);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f434) == 0x54, st1dfx_off_434);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f59) == 0x59, st1dfx_off_439);
-STATIC_ASSERT(STG_OFF(St1dFx3E0, f5B) == 0x5B, st1dfx_off_43b);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, radius) == 0x4A, st1dfx_off_42A);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, spawn_timer) == 0x4E, st1dfx_off_42E);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, wait_timer) == 0x50, st1dfx_off_430);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, random) == 0x52, st1dfx_off_432);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, path_row) == 0x58, st1dfx_off_438);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, max_children) == 0x5C, st1dfx_off_43c);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, timer) == 0x4C, st1dfx_off_42c);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, stagger_damage) == 0x54, st1dfx_off_434);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, child_id) == 0x59, st1dfx_off_439);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, damage_phase) == 0x5B, st1dfx_off_43b);
 STATIC_ASSERT(STG_OFF(StgRec, f01) == 0x01, stgrec_off_f01);
 STATIC_ASSERT(STG_OFF(StgRec, f02) == 0x02, stgrec_off_f02);
 STATIC_ASSERT(STG_OFF(StgRec, f03) == 0x03, stgrec_off_f03);
@@ -742,7 +747,7 @@ STATIC_ASSERT(STG_OFF(StgDamageRec, group) == 0x328, stgdamage_group_offset);
  * is reached through the scratchpad +0x58 dispatcher, which walks 0x3C0-byte slots. */
 typedef struct StgLeashRec {
     STG_REC_HEAD
-    s32 home_dist;  /* 0x350, func_800302E4(&pos, &home) >> 7 */
+    s32 home_dist;  /* 0x350, Math_distance_3s16_rec(&pos, &home) >> 7 */
     STG_REC_354
     StgPos home;    /* 0x364, pos at spawn */
 } StgLeashRec;
@@ -775,7 +780,7 @@ typedef struct StgTurnGate2C {
 } StgTurnGate2C;
 typedef struct StgTurnGateRec {
     STG_REC_HEAD_PREFIX
-    u8 f0F;         /* 0x0F */
+    u8 heading_byte;         /* 0x0F */
     STG_REC_010_B
     StgTurnGate2C gate; /* 0x2C */
 } StgTurnGateRec;
@@ -888,7 +893,7 @@ typedef struct {
     u16 approach_timer;
     u16 hit_countdown;
     s16 target_heading;
-    u8 chase[0x10]; /* chase record passed to func_8003648C */
+    u8 chase[0x10]; /* chase record passed to Chase_step_toward_player */
     s32 chase_result;
     u32 ground_flags;
     StgPos hit_position;
@@ -987,7 +992,7 @@ STATIC_ASSERT(STG_OFF(StgShooter308, countdown) == 0x66, stgshooter308_off_count
 #define STG_SET_HALF_BYTE_BYTE_WORD(h0, b2, b3, word) PS1_SET_HALF_BYTE_BYTE_WORD(h0, b2, b3, word)
 
 /* The four box halfwords of an actor slot at +0x318 of the record (f4 is StgRec f31C, f6 is f31E; PS1-layout). */
-typedef struct { s16 f0, f2, f4, f6; } StgBox318;
+typedef struct { s16 x, y, z, f6; } StgBox318;
 PS1_LAYOUT(StgBox318, 8);
 
 /* A 0x14-byte record set up from two tables indexed by the second argument (st06's sub-record at 0x4E0; PS1-layout: offsets in the comments). */
@@ -1003,12 +1008,32 @@ typedef struct {
 } StgTabRec;
 STATIC_ASSERT(sizeof(StgTabRec) == 0x14, stgtabrec_size);
 
+/* The non-script views of StgTabRec's bytes (m7-frenb1, plan 2 row P2: the StgTabRec split; PS1-layout). StgTabRec itself stays the
+ * script-pair cursor view (Stg_init_script_pair_cursor and its steppers). Same layout and placeholder members as StgTabRec. */
+/* The oscillation state at +0x348 of the record (st0b St0b_init_oscillating_actor writes it, st0b and st0d Stg_step_oscillating_actor
+ * read it: f00 the speed, f02 the amplitude, f04 the period, f06 the yaw step, f08 the phase, f0A the base height). */
+typedef struct { s16 f00, f02, f04, f06, f08, f0A; s32 f0C, f10; } StgOscTab;
+PS1_LAYOUT(StgOscTab, sizeof(StgTabRec));
+/* st06 St06_init_scene_actor_flight's sub-record (its third argument): f00 cleared, f02 the probed height. */
+typedef struct { s16 f00, f02, f04, f06, f08, f0A; s32 f0C, f10; } St06FlightTab;
+PS1_LAYOUT(St06FlightTab, sizeof(StgTabRec));
+/* st09 Stg_turn_to_box_midpoint's sub-record at +0x4E0 (flags, countdown and reset fields). */
+typedef struct { s16 f00, f02, f04, f06, f08, f0A; s32 f0C, f10; } St09TurnTab;
+PS1_LAYOUT(St09TurnTab, sizeof(StgTabRec));
+/* (st13 Stg_actor_chaser_frame_update keeps StgTabRec: its FAKEMATCH body is the promoted one; m7-frenb1fix2.) */
+/* st17 St17_step_point_5_spawn_pair's sub-record at +0x4E0: f04 the countdown, f06 the point of the four-position cycle. */
+typedef struct { s16 f00, f02, f04, f06, f08, f0A; s32 f0C, f10; } St17SpawnCycle;
+PS1_LAYOUT(St17SpawnCycle, sizeof(StgTabRec));
+/* st1b's flutter talk actor sub-record at +0x4E0 (f00 set to 2, f0A the heading). */
+typedef struct { s16 f00, f02, f04, f06, f08, f0A; s32 f0C, f10; } St1bFlutterTab;
+PS1_LAYOUT(St1bFlutterTab, sizeof(StgTabRec));
+
 /* The three bytes at +0x64 of the record (the same bytes as StgRec's f64 and the low half of f66; PS1-layout), set or tested one at a time by the
  * handlers that keep a pointer to them in a saved register. */
 typedef struct {
-    s8 f0;          /* 0x00 */
-    s8 f1;          /* 0x01 */
-    s8 f2;          /* 0x02 */
+    s8 red;          /* 0x00 */
+    s8 green;          /* 0x01 */
+    s8 blue;          /* 0x02 */
 } StgBytes64;
 PS1_LAYOUT(StgBytes64, 3);
 
@@ -1016,10 +1041,11 @@ PS1_LAYOUT(StgBytes64, 3);
  * StgRec's f350, f352, f35C, f35E, f360, f362 and f366, which the compiler reaches through the sub pointer already in a register). */
 typedef struct {
     u8 pad0[0x8];
-    s16 f8;         /* 0x08 (StgRec f350) */
-    u16 fA;         /* 0x0A (StgRec f352) */
+    s16 countdown;         /* 0x08 (StgRec f350) */
+    u16 home_heading;         /* 0x0A (StgRec f352) */
     u32 fC;         /* 0x0C (StgRec f354, the word over its x and y) */
-    u8 pad10[0x4];
+    s16 centre_z;   /* 0x10 (StgRec f354.z): the z of the wander centre, f16 its half extent (Stg_wander_walk in 18 overlays, lh; m7-subrechdr1) */
+    u8 pad12[2];
     s16 f14;        /* 0x14 (StgRec f35C) */
     s16 f16;        /* 0x16 (StgRec f35E) */
     s16 f18;        /* 0x18 (StgRec f360) */
@@ -1037,12 +1063,62 @@ typedef struct {
 } StgWords35C;
 PS1_LAYOUT(StgWords35C, 8);
 
+/* StgRec's 16.16 position words f1C, f20 and f24 (record bytes 28..39) seen as six halfwords, as the stage code reads the integer
+ * part of each with one lhu at record byte 30, 34 or 38 (WORDVIEW-Q2 (a), m7-wordview2): reach them as
+ * ((StgRecPosHalves *)r)->f1C_hi, a view cast over the owner record r (never over a member), tagged PS1-layout. _hi is the
+ * integer part, _lo the low half (the fraction; the effect records keep a u16 size or counter there: lhu, m7-wordview5).
+ * Byte 230 is the high half of StgRec's fE4 word, an s16 the hoverer and cell-sequence code read with lh (m7-wordview5);
+ * a halfword access of another width or sign stays raw. The PC build is little-endian like the PS1, so the halves sit
+ * where they do on the PS1. Offsets are decimal: this header is at the hygiene hex-literal cap. */
+typedef struct {
+    u8 pad00[28];   /* StgRec bytes 0..27, not viewed here */
+    u16 f1C_lo;     /* byte 28 (StgRec f1C, low half) */
+    u16 f1C_hi;     /* byte 30 (StgRec f1C, high half) */
+    u16 f20_lo;     /* byte 32 (StgRec f20, low half) */
+    u16 f20_hi;     /* byte 34 (StgRec f20, high half) */
+    u16 f24_lo;     /* byte 36 (StgRec f24, low half) */
+    u16 f24_hi;     /* byte 38 (StgRec f24, high half) */
+    u8 pad40[190];  /* StgRec bytes 40..229, not viewed here */
+    s16 fE4_hi;     /* byte 230 (StgRec fE4, high half) */
+} StgRecPosHalves;
+PS1_LAYOUT(StgRecPosHalves, 232);
+#ifndef VERSION_PC /* each low half starts its StgRec word, each high half sits 2 bytes into it (the PS1 build checks it, as above) */
+STATIC_ASSERT(STG_OFF(StgRecPosHalves, f1C_hi) == STG_OFF(StgRec, f1C) + 2, stgrecposhalves_f1C);
+STATIC_ASSERT(STG_OFF(StgRecPosHalves, f20_hi) == STG_OFF(StgRec, f20) + 2, stgrecposhalves_f20);
+STATIC_ASSERT(STG_OFF(StgRecPosHalves, f24_hi) == STG_OFF(StgRec, f24) + 2, stgrecposhalves_f24);
+STATIC_ASSERT(STG_OFF(StgRecPosHalves, f1C_lo) == STG_OFF(StgRec, f1C), stgrecposhalves_f1C_lo);
+STATIC_ASSERT(STG_OFF(StgRecPosHalves, f20_lo) == STG_OFF(StgRec, f20), stgrecposhalves_f20_lo);
+STATIC_ASSERT(STG_OFF(StgRecPosHalves, f24_lo) == STG_OFF(StgRec, f24), stgrecposhalves_f24_lo);
+STATIC_ASSERT(STG_OFF(StgRecPosHalves, fE4_hi) == STG_OFF(StgRec, fE4) + 2, stgrecposhalves_fE4);
+#endif
+
+/* Three StgRec words that stage code moves whole, with one lw or sw over a pair of halfword members (m7-wordview4, census3 (c)
+ * rows 3, 5 and 6): byte 68 over vel_x/vel_y (in some actor kinds a record address, a flag number or a map tile), byte 188
+ * over fBC/fBE (a flag mask), byte 884 over f374/f376 (an object address, followed with PS1_P: C1). Reach them as
+ * ((StgRecWords *)r)->w374, a view cast over the owner record r (never over a member), tagged PS1-layout; the u32 members
+ * serve u32 accesses only (an s32 or halfword access stays raw). Offsets are decimal: this header is at the hygiene
+ * hex-literal cap. */
+typedef struct {
+    u8 pad00[68];   /* StgRec bytes 0..67, not viewed here */
+    u32 w44;        /* byte 68 (StgRec vel_x, vel_y) */
+    u8 pad72[116];  /* StgRec bytes 72..187 */
+    u32 wBC;        /* byte 188 (StgRec fBC, fBE) */
+    u8 pad192[692]; /* StgRec bytes 192..883 */
+    u32 w374;       /* byte 884 (StgRec f374, f376) */
+} StgRecWords;
+PS1_LAYOUT(StgRecWords, 888);
+#ifndef VERSION_PC /* each word starts at its StgRec halfword pair (the PS1 build checks it, as above) */
+STATIC_ASSERT(STG_OFF(StgRecWords, w44) == STG_OFF(StgRec, vel_x), stgrecwords_w44);
+STATIC_ASSERT(STG_OFF(StgRecWords, wBC) == STG_OFF(StgRec, fBC), stgrecwords_wBC);
+STATIC_ASSERT(STG_OFF(StgRecWords, w374) == STG_OFF(StgRec, f374), stgrecwords_w374);
+#endif
+
 /* The record tail from +0x348 as st0e St0e_step_spawned_child_actor and the per-frame step family (st14 Stg_actor_update, st09 Stg_actor_update, st1a
- * Stg_actor_update) use it: the 0x10-byte chase record that func_8003648C (Chase_step_toward_player_with_yaw) advances, then the
+ * Stg_actor_update) use it: the 0x10-byte chase record that Chase_step_toward_player (Chase_step_toward_player_with_yaw) advances, then the
  * word at 0x358 that keeps the step's result (PS1-layout: offsets from 0x348; reach it as (StgChase348 *)((u8 *)r + 0x348)). */
 typedef struct {
     u8 chase[0x10]; /* 0x00 (StgRec 0x348..0x357), the chase record */
-    s32 hit;        /* 0x10 (StgRec 0x358), func_8003648C's result */
+    s32 hit;        /* 0x10 (StgRec 0x358), Chase_step_toward_player's result */
 } StgChase348;
 PS1_LAYOUT(StgChase348, 0x14);
 
@@ -1057,11 +1133,11 @@ typedef struct {
 } StgHalves308;
 PS1_LAYOUT(StgHalves308, 8);
 
-/* StgSubTail extended through the 8-byte bearing record at +0x1C that func_80031F84 reads (PS1-layout; st0c and st10 use it). */
+/* StgSubTail extended through the 8-byte bearing record at +0x1C that Bearing_turn_quadrant reads (PS1-layout; st0c and st10 use it). */
 typedef struct {
     u8 pad0[0x8];
     s16 f8;         /* 0x08 */
-    u16 fA;         /* 0x0A */
+    u16 flinch_damage;         /* 0x0A */
     u8 padC[0x8];
     s16 f14;        /* 0x14 */
     s16 f16;        /* 0x16 */
@@ -1078,11 +1154,15 @@ typedef struct {
     u16 flags;      /* 0x00 */
     u8 f2;          /* 0x02 */
     u8 cnt;         /* 0x03 */
-    s16 f4;         /* 0x04 */
+    s16 timer;         /* 0x04 */
     s16 f6;         /* 0x06 */
     s16 f8;         /* 0x08 (StgRec f350) */
     s16 fA;         /* 0x0A (StgRec f352), a countdown (lh) */
-    u8 padC[0x28];
+    u8 padC[8];
+    u32 hit_flags;  /* 0x14 (StgRec f35C and f35E as one word): the hit result word whose address the handlers pass to Nearobj_append_single;
+                     * readers test its bits 25 and 29 or its low 24 bits (the damage taken); Stg_roamer_frame clears it
+                     * (m7-subrechdr1: 18 reader functions, all lw) */
+    u8 pad18[28];
     u32 f34;        /* 0x34 (StgRec f37C as one word), compared unsigned */
     union {
         u32 link;   /* 0x38, address of the linked object (a StgRec) */
@@ -1098,15 +1178,15 @@ PS1_LAYOUT(StgTail348, 0x3C);
  * its animation calls (PS1-layout: cast the record with (StgTail348B *)((u8 *)r + 0x348), tagged PS1-layout). */
 typedef struct {
     u8 pad0[0x3C];
-    u8 f3C;         /* 0x3C (StgRec 0x384) */
-    u8 f3D;         /* 0x3D (StgRec f385) */
+    u8 patrol_count;         /* 0x3C (StgRec 0x384) */
+    u8 countdown;         /* 0x3D (StgRec f385) */
 } StgTail348B;
 PS1_LAYOUT(StgTail348B, 0x3E);
 
 /* The hit group at +0xC4 (StgRec fC4): the floor-hit result word, then the hit mask word at +4 (StgRec 0xC8) whose byte 2 (StgRec fCA) holds
  * the flag bits (PS1-layout: cast the record with (StgHitC4 *)((u8 *)r + 0xC4), tagged PS1-layout). */
 typedef struct {
-    s32 f0;         /* 0x00 (StgRec fC4) */
+    s32 contact_result;         /* 0x00 (StgRec fC4) */
     union {
         u32 w;      /* 0x04 (StgRec 0xC8), the mask word */
         struct {
@@ -1114,7 +1194,7 @@ typedef struct {
             u8 flags;   /* 0x06 (StgRec fCA) */
             u8 pad3[0x1];
         } b;
-    } f4;
+    } hit_mask;
 } StgHitC4;
 PS1_LAYOUT(StgHitC4, 8);
 
@@ -1122,13 +1202,13 @@ PS1_LAYOUT(StgHitC4, 8);
  * StgRec offsets the same bytes have; cast the record with (StgSubCC *)((u8 *)r + 0xCC), tagged PS1-layout). The bytes at 0x25 and 0x26 (StgRec
  * 0xF1, 0xF2) are a counter pair the player-contact code of about 10 overlays keeps there. */
 typedef struct {
-    s32 f00;        /* 0x00 (StgRec fCC) */
+    s32 cell_table;        /* 0x00 (StgRec fCC) */
     s32 f04;        /* 0x04 (fD0) */
     u8 pad08[0x2];
-    s16 f0A;        /* 0x0A (0xD6) */
+    s16 heading_target;        /* 0x0A (0xD6) */
     u8 pad0C[0x2];
-    u8 f0E;         /* 0x0E (0xDA) */
-    u8 f0F;         /* 0x0F (0xDB), flag bits */
+    u8 cell;         /* 0x0E (0xDA) */
+    u8 flags;         /* 0x0F (0xDB), flag bits */
     s16 f10;        /* 0x10 (0xDC) */
     s16 f12;        /* 0x12 (0xDE) */
     s16 f14;        /* 0x14 (0xE0) */
@@ -1136,8 +1216,8 @@ typedef struct {
     u8 pad18[0x4];
     u32 f1C;        /* 0x1C (fE8) */
     u8 pad20[0x5];
-    u8 f25;         /* 0x25 (0xF1) */
-    u8 f26;         /* 0x26 (0xF2) */
+    u8 message_latched;         /* 0x25 (0xF1) */
+    u8 message_index;         /* 0x26 (0xF2) */
 } StgSubCC;
 STATIC_ASSERT(sizeof(StgSubCC) == 0x28, stgsubcc_size); /* the last field ends at 0x27, rounded up to the word alignment */
 #ifndef VERSION_PC /* as the StgRec offsets above */
@@ -1146,30 +1226,12 @@ STATIC_ASSERT(STG_OFF(StgSubCC, f14) == 0x14, stgsubcc_off_f14);
 STATIC_ASSERT(STG_OFF(StgSubCC, f16) == 0x16, stgsubcc_off_f16);
 #endif
 
-/* A stage object record seen by the handlers that call through the table whose address is stored at 0xA4 (PS1-layout: offsets in the
- * comments; overlaps StgRec's fA4/fA6/fA7 bytes, so it is its own type). The table is an array of u32 handler addresses (PS1_FN). */
-typedef struct {
-    u8 pad0[0x8];
-    u8 f08;         /* 0x08 */
-    u8 pad9[0x9B];
-    u32 fA4;        /* 0xA4, address of a table of handler addresses (PS1_P) */
-} StgHdlRec;
-STATIC_ASSERT(sizeof(StgHdlRec) == 0xA8, stghdlrec_size);
+/* The scene record as the handlers that call through its script record (script_record, a table of handler addresses, PS1_FN) see it:
+ * SceneRec (include/scenerec.h), one type since m7-frenb1 (plan 2 row P1); its countdown is `countdown`, its link30 slots[3]. */
+typedef SceneRec StgHdlRec;
 
-/* The same record seen by the st16 step handlers (also PS1-layout): the state byte at 0x04, the frame counter at 0x0C and the byte 0 they clear when the
- * scene ends; its own type, as StgHdlRec's leading bytes are one array for the other overlays. */
-typedef struct {
-    u8 f00;         /* 0x00 */
-    u8 pad1[3];
-    u8 f04;         /* 0x04, step of the handler's state machine */
-    u8 pad5[3];
-    u8 f08;         /* 0x08 */
-    u8 pad9[3];
-    s32 f0C;        /* 0x0C, frame counter */
-    u8 pad10[0x94];
-    u32 fA4;        /* 0xA4, address of a table of handler addresses (PS1_P) */
-} StgStepHdl;
-STATIC_ASSERT(sizeof(StgStepHdl) == 0xA8, stgstephdl_size);
+/* The same record seen by the st16 step handlers: SceneRec (m7-frenb1 P1); their step byte (+0x04) is `state`, the frame counter `countdown`. */
+typedef SceneRec StgStepHdl;
 typedef void StgStepFn(StgStepHdl *);
 
 /* A handler called through StgHdlRec's table, with the record it was found in. */
@@ -1194,26 +1256,26 @@ STATIC_ASSERT(sizeof(StgRec89) == 0x8A, stgrec89_size);
  * the three bytes from 0x0C, the other the word to +8 and the bytes from 0x0F (the two halves of one 0x14-byte record).
  * StgInitA and StgInitB are the names the two initialisers' prototypes use (m7-d16main1: once two views, now one type). */
 typedef struct {
-    s16 f00;        /* 0x00 */
-    s16 f02;        /* 0x02 */
-    u32 f04;        /* 0x04 */
-    u32 f08;        /* 0x08 */
-    u8 fC;          /* 0x0C */
-    s8 fD;          /* 0x0D */
-    u8 fE;          /* 0x0E */
-    u8 fF;          /* 0x0F */
-    s8 f10;         /* 0x10 */
-    u8 f11;         /* 0x11 */
-    u8 f12;         /* 0x12, script-state byte: st1a 8011323C / 8011341C */
+    s16 frame;        /* 0x00 */
+    s16 anim_entry;        /* 0x02 */
+    u32 first_script;        /* 0x04 */
+    u32 second_script;        /* 0x08 */
+    u8 first_value;          /* 0x0C */
+    s8 first_previous;          /* 0x0D */
+    u8 first_index;          /* 0x0E */
+    u8 second_value;          /* 0x0F */
+    s8 second_previous;         /* 0x10 */
+    u8 second_index;         /* 0x11 */
+    u8 shadow_on;         /* 0x12, script-state byte: st1a 8011323C / 8011341C */
     u8 pad13;
 } StgInit;
 STATIC_ASSERT(sizeof(StgInit) == 0x14, stginit_size);
 #ifndef VERSION_PC /* as for StgRec above */
-STATIC_ASSERT(STG_OFF(StgInit, f08) == 0x08, stginit_off_f08);
-STATIC_ASSERT(STG_OFF(StgInit, fC) == 0x0C, stginit_off_fC);
-STATIC_ASSERT(STG_OFF(StgInit, fF) == 0x0F, stginit_off_fF);
-STATIC_ASSERT(STG_OFF(StgInit, f11) == 0x11, stginit_off_f11);
-STATIC_ASSERT(STG_OFF(StgInit, f12) == 0x12, stginit_off_f12);
+STATIC_ASSERT(STG_OFF(StgInit, second_script) == 0x08, stginit_off_f08);
+STATIC_ASSERT(STG_OFF(StgInit, first_value) == 0x0C, stginit_off_fC);
+STATIC_ASSERT(STG_OFF(StgInit, second_value) == 0x0F, stginit_off_fF);
+STATIC_ASSERT(STG_OFF(StgInit, second_index) == 0x11, stginit_off_f11);
+STATIC_ASSERT(STG_OFF(StgInit, shadow_on) == 0x12, stginit_off_f12);
 #endif
 typedef StgInit StgInitA;
 typedef StgInit StgInitB;
@@ -1221,7 +1283,7 @@ typedef StgInit StgInitB;
 /* The motion block of the same record, for the handlers that copy it as a whole (PS1-layout: offsets in the comments; StgRec's f38 and
  * f40 overlap fix2: f38 covers its y and z, f40 is its w). Seen copied as pos2 = pos, fix2 = fix and rot2 = rot. */
 typedef struct {
-    u8 f00;         /* 0x00, the record's flags byte (StgRec f00; mask 0x02 set by st1a's Main Gate handlers) */
+    u8 flags;         /* 0x00, the record's flags byte (StgRec f00; mask 0x02 set by st1a's Main Gate handlers) */
     u8 pad01[0x13];
     StgPos pos;     /* 0x14 */
     StgPos32 fix;   /* 0x1C */
@@ -1233,7 +1295,7 @@ typedef struct {
 } StgMove;
 STATIC_ASSERT(sizeof(StgMove) == 0x64, stgmove_size);
 
-/* The head of the same motion block with pos and fix as arrays, for func_80030150 (main), which indexes its two arguments [0..2]
+/* The head of the same motion block with pos and fix as arrays, for Math_round_fixed_to_s16 (main), which indexes its two arguments [0..2]
  * (PS1-layout view over the record, as Shl05Motion in shl_05). */
 typedef struct {
     u8 pad0[0x14];
@@ -1286,22 +1348,22 @@ STATIC_ASSERT(STG_OFF(StgMoveArr, fix2) == 0x34, stgmovearr_fix2);
  * work, as StgMotionArr). */
 typedef struct {
     u8 pad0[0xC4];
-    StgPosArr fC4;    /* 0xC4 */
+    StgPosArr target_pos;    /* 0xC4 */
 } PlWorkPosArr;
 PS1_LAYOUT(PlWorkPosArr, 0xCC);
 #ifndef VERSION_PC
-STATIC_ASSERT(STG_OFF(PlWorkPosArr, fC4) == 0xC4, plworkposarr_fc4);
+STATIC_ASSERT(STG_OFF(PlWorkPosArr, target_pos) == 0xC4, plworkposarr_fc4);
 #endif
 
 /* StgRec's fourth f180 vector (0x198) as an array, for Math_compute_launch_pitch (main), which indexes its two position arguments [0..2]
  * (PS1-layout view over the record, as PlWorkPosArr). */
 typedef struct {
     u8 pad0[0x198];
-    StgPosArr f198;   /* 0x198, f180[3] */
+    StgPosArr launch_pos;   /* 0x198, f180[3] */
 } StgRecVec3Arr;
 PS1_LAYOUT(StgRecVec3Arr, 0x1A0);
 #ifndef VERSION_PC
-STATIC_ASSERT(STG_OFF(StgRecVec3Arr, f198) == 0x198, stgrecvec3arr_f198);
+STATIC_ASSERT(STG_OFF(StgRecVec3Arr, launch_pos) == 0x198, stgrecvec3arr_f198);
 #endif
 
 /* The two bytes `state` (0x0A) and f0B of a StgRec as one halfword, for the handlers that clear both with one store (PS1-layout view over
@@ -1313,14 +1375,14 @@ typedef struct {
 STATIC_ASSERT(sizeof(StgStateHw) == 0x0C, stgstatehw_size);
 
 /* The short-lived effect/spawn record the handlers fill in or age (PS1-layout: offsets in the comments; the slot of the 64-record pool
- * Pool_class80_records that func_80031618 returns, 0x48 bytes; only the fields seen are named). */
+ * Pool_class80_records that Pool_take_small_effect returns, 0x48 bytes; only the fields seen are named). */
 typedef struct {
-    u8 kind;       /* 0x00 */
+    u8 flag;       /* 0x00 */
     u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */
-    u8 f2;         /* 0x02 */
+    u8 kind;         /* 0x02 */
     u8 f3;         /* 0x03 */
     u8 pad4[0x2];
-    u8 f06;        /* 0x06 */
+    u8 mask;        /* 0x06 */
     u8 pad7;
     u8 f08;        /* 0x08 */
     u8 f09;        /* 0x09 */
@@ -1344,21 +1406,22 @@ typedef struct {
     u32 f2C;       /* 0x2C */
     u32 f30;       /* 0x30 */
     u32 f34;       /* 0x34 */
-    StgPos f38;    /* 0x38 */
+    StgPos pos;    /* 0x38 */
     u32 f40;       /* 0x40 */
-    u8 pad44[0x4];
+    u32 anchor;    /* 0x44, address (PS1_P) of the StgPos an attached effect follows: st17 St17_emit_sparks_below and
+                    * St17_emit_sparks_negative_z read it (lw), Stg_update_attachment_spawns stores it (m7-subrechdr2) */
 } StgFx;
-STATIC_ASSERT(sizeof(StgFx) == 0x48, stgfx_end); /* the slot size of the pool func_80031618 hands out */
+STATIC_ASSERT(sizeof(StgFx) == 0x48, stgfx_end); /* the slot size of the pool Pool_take_small_effect hands out */
 
 /* The 0x24-byte pool record that Pool_take_classC0_object hands out (16 slots; not the 0x48-byte StgFx pool), as the spawners that fill it see the word at 0x1C: the
- * address of a HED node (func_8003AC24's result) (PS1-layout, 0x24 bytes). */
+ * address of a HED node (Stage_hed_find_node's result) (PS1-layout, 0x24 bytes). */
 typedef struct {
-    u8 kind;       /* 0x00 */
+    u8 flag;       /* 0x00 */
     u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */
-    u8 f2;         /* 0x02 */
+    u8 kind;         /* 0x02 */
     u8 f3;         /* 0x03 */
     u8 pad4[0x2];
-    u8 f06;        /* 0x06 */
+    u8 mask;        /* 0x06 */
     u8 pad7;
     u8 pad08[0x4];
     u8 f0C;        /* 0x0C */
@@ -1366,12 +1429,12 @@ typedef struct {
     u8 pad0E;
     u8 f0F;        /* 0x0F */
     u8 pad10[0xC];
-    u32 f1C;       /* 0x1C, address of a HED node */
+    u32 hed_node;       /* 0x1C, address of a HED node */
     u8 pad20[0x4];
 } StgFxNode;
 PS1_LAYOUT(StgFxNode, 0x24);
 #ifndef VERSION_PC /* as the StgRec offsets above */
-STATIC_ASSERT(STG_OFF(StgFxNode, f1C) == 0x1C, stgfxnode_f1c);
+STATIC_ASSERT(STG_OFF(StgFxNode, hed_node) == 0x1C, stgfxnode_f1c);
 #endif
 
 /* A stage-object handler: the per-state/per-kind tables of an overlay's object dispatchers (selected by a record byte) call it on the record. */
@@ -1389,9 +1452,9 @@ typedef void StgFnRec2(StgRec *, StgRec *);
 /* A handler of a per-state table whose caller keeps the record in a0 and hands two more records on in a1 and a2 (st1a's D_80132200 and D_80132208: the dispatcher passes its own three arguments on). */
 typedef void StgFnRec3(StgRec *, StgRec *, StgRec *);
 
-/* Main's allocator of effect records (src/main/game_8001F23C.c defines it as returning u8 *): cast the result to StgFx *. */
-u8 *func_80031618(void);
-/* The same allocator's other entry (takes the first free slot of a 16-slot pool of 0x24-byte records; src/main/game_8001F23C.c). */
+/* Main's allocator of effect records (src/main/stage_sounds.c defines it as returning u8 *): cast the result to StgFx *. */
+u8 *Pool_take_small_effect(void);
+/* The same allocator's other entry (takes the first free slot of a 16-slot pool of 0x24-byte records; src/main/stage_sounds.c). */
 u8 *Pool_take_classC0_object(void);
 
 #endif /* OVL_STGREC_H */

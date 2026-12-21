@@ -4,8 +4,8 @@ FP6-Q1 (a) (user 2026-12-02) carried on from `hard-m7-fablepass6.md`. BASE `e802
 
 | Row | Function | Result | What the split body needed |
 |---|---|---|---|
-| F105 | `main/game_8002D004:Effect_draw_queued_squares` (740 B) | FAKEMATCH(ps1-split) | `PS1_GET_SCRATCH_HALF`, the two fp6split1 word macros, `PS1_ADD_PRIM_LEN`; the fog table's declaration moved above the neighbour's guard |
-| F044 | `main/game_800203A8:Player_draw_prepare` (932 B) | FAKEMATCH(ps1-split) | the same scratchpad macros; `PL_WORK` members `f3A8` and `f3AC` beside `f3AA`; `gte_mfc2_sz3q` without a cast on the PC |
+| F105 | `main/model_tables:Effect_draw_queued_squares` (740 B) | FAKEMATCH(ps1-split) | `PS1_GET_SCRATCH_HALF`, the two fp6split1 word macros, `PS1_ADD_PRIM_LEN`; the fog table's declaration moved above the neighbour's guard |
+| F044 | `main/world_draw:Player_draw_prepare` (932 B) | FAKEMATCH(ps1-split) | the same scratchpad macros; `PL_WORK` members `f3A8` and `f3AC` beside `f3AA`; `gte_mfc2_sz3q` without a cast on the PC |
 
 New macros:
 

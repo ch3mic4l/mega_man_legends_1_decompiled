@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols and expected values derived by hand from the asm. */
-/* Equivalence test of `Camera_start_player` (src/main/game_80037534.c, 348 bytes): the camera's start on the player. The asm is Camera_start_player.s of the matching build's split; no argument:
+/* Equivalence test of `Camera_start_player` (src/main/camera.c, 348 bytes): the camera's start on the player. The asm is Camera_start_player.s of the matching build's split; no argument:
  *
- *   - D_800A3959 = 2, the byte Camera_blend_ticks = 0x40; the 16 bytes D_800A39A0..AF go to D_800A39C0; D_80097D2C = Camera_move_destination_distance = 0x200; D_800A39B4 = 0x96; Camera_move_destination_pitch = 0x30; D_800A3961 = 0xFC;
- *   - a = Camera_yaw & 0xFFF; Camera_move_start_distance = the word D_800A3964; Camera_move_start_pitch = the word D_800A396C; D_800B55FD = 0; Camera_move_start_yaw = a;
- *   - the target: D_800A39E0 = (s16) D_800B51C4, D_800A39E4 = (s16) D_800B51C6 - 0x96, D_800A39E8 = (s16) D_800B51C8 (three words; D_800A39EC is not written);
+ *   - D_800A3959 = 2, the byte Camera_blend_ticks = 0x40; the 16 bytes Camera_follow_position..AF go to Camera_eye_target; Camera_follow_distance = Camera_move_destination_distance = 0x200; D_800A39B4 = 0x96; Camera_move_destination_pitch = 0x30; D_800A3961 = 0xFC;
+ *   - a = Camera_yaw & 0xFFF; Camera_move_start_distance = the word D_800A3964; Camera_move_start_pitch = the word D_800A396C; Player_camera_probe_mode = 0; Camera_move_start_yaw = a;
+ *   - the target: D_800A39E0 = (s16) Player_work_pos, D_800A39E4 = (s16) D_800B51C6 - 0x96, D_800A39E8 = (s16) D_800B51C8 (three words; D_800A39EC is not written);
  *   - y = ((s16) D_800B5206 + 0x800) & 0xFFF, Camera_move_destination_yaw = y; then, with y < a: if (y - (a - 0x1000)) < (a - y) the word Camera_move_destination_yaw = y + 0x1000; with y >= a: if (a - (y - 0x1000)) < (y - a) the word
  *     Camera_move_start_yaw = a + 0x1000.
  *
@@ -36,7 +36,7 @@
 #define WB4 0x000A39B4u
 #define VC0 0x000A39C0u
 #define VE0 0x000A39E0u
-#define G2C 0x00097D2Cu /* D_80097D2C */
+#define G2C 0x00097D2Cu /* Camera_follow_distance */
 #define F55FD 0x000B55FDu
 #define PX 0x000B51C4u
 #define PY 0x000B51C6u

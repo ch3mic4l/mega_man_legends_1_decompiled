@@ -18,7 +18,7 @@ import namepreflight_job as nj  # noqa: E402
 import reportlint_job as shared  # noqa: E402
 import run as mjsrun  # noqa: E402
 
-FILE = "src/ovl/st05/text_80110D38.c"
+FILE = "src/ovl/st05/talk_npcs.c"
 HEAD = "# Claims\n\n| lane | scope | state |\n|---|---|---|\n"
 
 
@@ -42,7 +42,7 @@ def lane(tmp_path, monkeypatch):
     git(main, "init", "-q", "-b", "master")
     write(main, "config/symbols.us.main.txt", "Boot_start = 0x800133D8; // type:func\n")
     write(main, FILE, "void f(void) {\n    func_80031734();\n}\n")
-    write(main, "src/main/game_80031618.c", "INCLUDE_ASM(\"x\", func_80031734);\nint g = 1;\n")
+    write(main, "src/main/pool_bearing.c", "INCLUDE_ASM(\"x\", func_80031734);\nint g = 1;\n")
     write(main, "docs/claims.md", HEAD + f"| farmhits | m7-stgsingle1 r1: {FILE} | LIVE |\n")
     git(main, "add", "-A")
     git(main, "commit", "-qm", "base")
@@ -50,7 +50,7 @@ def lane(tmp_path, monkeypatch):
     tree = tmp_path / "MML1-swfix"
     git(main, "worktree", "add", "-q", "-b", "swfix", str(tree))
     write(tree, "config/symbols.us.main.txt", "Boot_start = 0x800133D8; // type:func\nPool_take_object = 0x80031734; // type:func\n")
-    for path in (FILE, "src/main/game_80031618.c"):
+    for path in (FILE, "src/main/pool_bearing.c"):
         p = tree / path
         p.write_text(p.read_text().replace("func_80031734", "Pool_take_object"))
     git(tree, "commit", "-qam", "[sym] rename")

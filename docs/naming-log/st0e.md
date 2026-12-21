@@ -53,10 +53,15 @@ per-frame step `func_80106F9C` uses it). A new view type `StgArea308` (`include/
 | Function | Unit | Comment | Locals/parameters renamed | Names given |
 | --- | --- | --- | --- | --- |
 | `func_801071D0` | st0b `text_80101270` | new (3 lines) | none (`rec`, `table_out`, `rowtab_args`, `table`, `i`) | none |
-| F164 `func_80107060`, `func_801019DC`, `func_801087E0`, `func_8010D124` | st00 `text_80106B10`, st0e `text_8010148C`, st14 `text_80108290`, st1a `text_8010C530` | new (4 lines, one text) | st00 `arg` -> `obj` | none (view `StgArea308`) |
+| F164 `func_80107060`, `func_801019DC`, `func_801087E0`, `func_8010D124` | st00 `interactive_objects`, st0e `text_8010148C`, st14 `text_80108290`, st1a `text_8010C530` | new (4 lines, one text) | st00 `arg` -> `obj` | none (view `StgArea308`) |
 | F301 `func_80103710`, `func_8010A02C`, `func_8010965C` | st0e `text_8010148C`, st14 `text_80108290`, st1d `text_80105FB0` | new (4 lines, one text; st14 had none) | none (`rec`, `tail`) | none |
 | F537 `func_80106898` | st0e `text_8010148C` | new (3 lines) | none (`actor`, `sub`, `turn`) | none |
 | F303 `func_80106E9C` | st0e `text_8010148C` | new (4 lines) | `h` -> `height` | none |
+| `func_801071D0` | st0b `scene_and_near_actors` | new (3 lines) | none (`rec`, `table_out`, `rowtab_args`, `table`, `i`) | none |
+| F164 `func_80107060`, `func_801019DC`, `func_801087E0`, `func_8010D124` | st00 `text_80106B10`, st0e `ruins_actors`, st14 `interactive_and_patrol_actors`, st1a `ground_actors` | new (4 lines, one text) | st00 `arg` -> `obj` | none (view `StgArea308`) |
+| F301 `func_80103710`, `func_8010A02C`, `func_8010965C` | st0e `ruins_actors`, st14 `interactive_and_patrol_actors`, st1d `patrol_actors` | new (4 lines, one text; st14 had none) | none (`rec`, `tail`) | none |
+| F537 `func_80106898` | st0e `ruins_actors` | new (3 lines) | none (`actor`, `sub`, `turn`) | none |
+| F303 `func_80106E9C` | st0e `ruins_actors` | new (4 lines) | `h` -> `height` | none |
 
 ## m7-rul111f r1
 
@@ -64,12 +69,14 @@ D7 R2 B4 and small Q5 F303: seven promotions. Function, global and member names 
 
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
-| `func_8010B6D0` | `st0e/text_80109094.c` | 2 lines + D7 R2 address | `p` → `scale_word`, `k` → `variant` | none |
-| `func_80103810` | `st14/text_801011D4.c` | same as family | same as family | none |
-| `Stg_obj_init_child` | `st0e/text_80109094.c` | 3 lines + D7 R2 address | `word_2c` → `scale_word` | none |
-| `Stg_obj_init_child` | `st14/text_801011D4.c` | same as family | same as family | none |
-| `func_8010B9D0` | `st0e/text_80109094.c` | 3 lines + D7 R2 address + NEEDED figures | `anchor` → `marker_pos`, `flag` → `scene_flag`, `pl` → `player`, `timer` → `scale_word` | none |
+| `func_8010B6D0` | `st0e/switches_and_objects.c` | 2 lines + D7 R2 address | `p` → `scale_word`, `k` → `variant` | none |
+| `func_80103810` | `st14/stage_objects.c` | same as family | same as family | none |
+| `Stg_obj_init_child` | `st0e/switches_and_objects.c` | 3 lines + D7 R2 address | `word_2c` → `scale_word` | none |
+| `Stg_obj_init_child` | `st14/stage_objects.c` | same as family | same as family | none |
+| `func_8010B9D0` | `st0e/switches_and_objects.c` | 3 lines + D7 R2 address + NEEDED figures | `anchor` → `marker_pos`, `flag` → `scene_flag`, `pl` → `player`, `timer` → `scale_word` | none |
 | `func_80103B10` | `st14/text_801011D4.c` | same as family | `flag` → `scene_flag`, `pl` → `player`, `timer` → `scale_word`, `h` → `rec_raw` | none |
+| `func_80112348` | `st03/hoverers_tile_cubes.c` | 2 lines + Q5 + NEEDED figures | `r` → `rec`, `h` → `ground_height` | none |
+| `func_80103B10` | `st14/stage_objects.c` | same as family | `flag` → `scene_flag`, `pl` → `player`, `timer` → `scale_word`, `h` → `rec_raw` | none |
 | `func_80112348` | `st03/text_80111524.c` | 2 lines + Q5 + NEEDED figures | `r` → `rec`, `h` → `ground_height` | none |
 
 ## m7-names54 r1
@@ -111,7 +118,7 @@ The symbol address stays `0x8010381C`. Splat regenerates the pointer at `0x80110
 
 - st0e `func_8010D944` shares the 148 B fade-step body with st0b `Stg_effect_fade_step`. Lane3 changes the st0b member’s file.
 - st1a `func_8010BEA8` shares the 168 B front-box test with st05 `Stg_player_in_front_box`. Lane3 changes the st0b member’s file.
-- st1a `func_80102438` / `func_80102470` and `func_801039DC` / `func_80103A14` share the selector shape with the named pair in `text_80105278.c`.
+- st1a `func_80102438` / `func_80102470` and `func_801039DC` / `func_80103A14` share the selector shape with the named pair in `finale_scene.c`.
   Each pair writes different cursor globals and reads different tables. The existing pair names do not identify the other pairs.
 - st1a `func_801130D0` remains a proposal for `Stg_text_advance_cursor`. It advances the scrolling-text cursor and updates the displayed byte.
   Formlint found that widening the existing `c` local matches, which would require a body edit.
@@ -145,10 +152,10 @@ other 102: an earlier log entry kept the address name for a reason that still ho
 - Kept: st0a `0x8010E8A0` (`St0a_woods_boss_update_turn_from_player`). m7-stagesingle2 r1 kept `func_` because the object could not be
   told; m7-stgsingle23 r1 later found its only caller, `Stg_woods_boss_step` (four calls), which identifies it.
 - m7-stgapply1 r1 now stands at **99 renames, 32,956 B** (st00 11 / 4,380 B, st01 0, st0e 6 / 1,372 B; the other stages unchanged).
-- **Claim-based deferrals corrected.** st0e 0x801077E8 (`St0e_step_object_save_prev_state`, `text_8010148C.c`) and st09 0x80117300
-  (`St09_wait_player_on_trigger_tile`, `text_80116C14.c`) were deferred as if lane6's m7-stgapply4 r1 and lane3's m7-stgapply3 r1 claimed
-  those files. Their rows list addresses: m7-stgapply4 r1 claims st0e `text_8010148C.c` 80103CA8, 80106E54, 80106E78, 80106E9C, 80107450;
-  m7-stgapply3 r1 claims st09 `text_80116C14.c` 801170EC, 80117180. A row that lists addresses claims those functions (orchestrator
+- **Claim-based deferrals corrected.** st0e 0x801077E8 (`St0e_step_object_save_prev_state`, `ruins_actors.c`) and st09 0x80117300
+  (`St09_wait_player_on_trigger_tile`, `sprite_fx.c`) were deferred as if lane6's m7-stgapply4 r1 and lane3's m7-stgapply3 r1 claimed
+  those files. Their rows list addresses: m7-stgapply4 r1 claims st0e `ruins_actors.c` 80103CA8, 80106E54, 80106E78, 80106E9C, 80107450;
+  m7-stgapply3 r1 claims st09 `sprite_fx.c` 801170EC, 80117180. A row that lists addresses claims those functions (orchestrator
   2026-11-23 00:55), so neither row was claimed; both go to m7-stgapply7 for its other eligibility checks.
 
 ## m7-stgapply7 r1
@@ -282,7 +289,7 @@ m7-stgunblock8 r1 behaviour proposal: All three 628 B copies are slot 1 of the f
 
 ## m7-stgfam5plus5 r1: more-st0e
 
-- `st0e:func_8010E880` -> `St0e_defer_record_24_free_E880`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.
+- `st0e:func_8010E880` -> `St0e_defer_record_24_free_E880`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/pool_bearing.c; identifier-only rename and complete consumers.
 
 ## m7-stgunblock9 r1 family 628
 
@@ -344,19 +351,19 @@ Naming pass round 2 (queue task mml-m7-namepass6-r1, branch farmhits); rows in `
 - `Stg_floater_mode_step` uses `St0e_floater_mode_handlers`. The f09 selector dispatches the actor. Named slots include [0] Stg_floater_rise_and_bob, [1] Stg_floater_clear_flag_02, [2] Stg_move_hit_step, [3] Stg_floater_hop_to_floor.
 - `Stg_hoverer_step` uses `St0e_hoverer_mode_handlers`. The f09 selector dispatches the actor. Named slots include [0] Stg_hoverer_idle, [1] Stg_hoverer_chase_player, [2] Stg_hoverer_spin_then_release.
 - `Stg_hoverer_run` uses `St0e_hoverer_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_hoverer_init, [1] Stg_hoverer_step, [2] St0e_defer_record_10C_free_764C.
-- `St0e_spinning_object_handlers`: `St0e_dispatch_spinning_object` at `src/ovl/st0e/text_80109094.c:359`. The f08 selector dispatches to [0] Stg_spin_object_init, [1] Stg_spin_object_turn_step, [2] Stg_spin_object_release.
-- `St0e_entry_object_handlers`: `St0e_dispatch_entry_object` at `src/ovl/st0e/text_80109094.c:459`. The f08 selector dispatches to [0] Stg_init_entry_object, [1] Stg_entry_object_step, [2] St0e_defer_classE0_free_A284.
-- `St0e_burst_object_handlers`: `St0e_dispatch_burst_object` at `src/ovl/st0e/text_80109094.c:920`. The f08 selector dispatches to [0] Stg_burst_object_init, [1] Stg_dispatch_held_burst_phase, [2] St0e_defer_classE0_free_AD84.
-- `St0e_eighth_scale_actor_handlers`: `St0e_dispatch_eighth_scale_actor` at `src/ovl/st0e/text_80109094.c:1454`. The f08 selector dispatches to [0] St0e_init_eighth_scale_actor, [1] St0e_step_eighth_scale_actor, [2] St0e_defer_classE0_free_BE04.
-- `St0e_eighth_scale_actor_mode_handlers`: `St0e_step_eighth_scale_actor` at `src/ovl/st0e/text_80109094.c:1503`. The f09 selector dispatches to [0] Stg_step_cardon_flagged_colour_pulse, [1] St0e_reset_when_flag_clear.
-- `St0e_sparks_handlers`: `St0e_dispatch_sparks` at `src/ovl/st0e/text_80109094.c:2574`. The f08 selector dispatches to [0] Stg_fx_sparks_init, [1] Stg_fx_sparks_update, [2] St0e_defer_record_48_free_E2B4.
-- `St0e_vram_strip_scroll_handlers`: `St0e_dispatch_vram_strip_scroll` at `src/ovl/st0e/text_80109094.c:2691`. The f08 selector dispatches to [0] Stg_vram_strip_scroll_init, [1] Stg_vram_strip_scroll.
-- `St0e_zone_prompt_handlers`: `St0e_dispatch_zone_prompt` at `src/ovl/st0e/text_80109094.c:2754`. The f08 selector dispatches to [0] St0e_init_prompt_zone_trigger, [1] St0e_dispatch_zone_prompt_phase, [2] St0e_defer_record_24_free_E880.
-- `St0e_leaper_handlers`: `St0e_dispatch_leaper` at `src/ovl/st0e/text_8010148C.c:2526`. The f08 selector dispatches to [0] Stg_leaper_init, [1] Stg_leaper_frame_update, [2] St0e_defer_record_10C_free_6E34.
-- `St0e_tilting_object_handlers`: `St0e_step_and_build_rotation` at `src/ovl/st0e/text_8010148C.c:3657`. The f08 selector dispatches to [0] St0e_init_tilting_object, [1] St0e_dispatch_mode_saving_rotation, [2] St0e_defer_classE0_free_857C.
-- `St0e_tilting_object_mode_handlers`: `St0e_dispatch_mode_saving_rotation` at `src/ovl/st0e/text_8010148C.c:3688`. The f09 selector dispatches to [0] St0e_wait_player_ahead_and_set_tile, [1] St0e_step_tilt_z_to_C00, [2] St0e_idle_tile_tilt_2.
-- `St0e_cardon_burst_actor_handlers`: `St0e_dispatch_cardon_burst_actor` at `src/ovl/st0e/text_8010148C.c:3749`. The f08 selector dispatches to [0] St0e_init_cardon_burst_actor, [1] Stg_step_cardon_burst_actor, [2] St0e_defer_record_10C_free_8C94.
-- `St0e_watch_handlers`: `St0e_dispatch_watch` at `src/ovl/st0e/text_8010148C.c:4036`. The f08 selector dispatches to [0] Stg_watch_init, [1] Stg_watch_update, [2] Stg_watch_spawn_list.
+- `St0e_spinning_object_handlers`: `St0e_dispatch_spinning_object` at `src/ovl/st0e/switches_and_objects.c:359`. The f08 selector dispatches to [0] Stg_spin_object_init, [1] Stg_spin_object_turn_step, [2] Stg_spin_object_release.
+- `St0e_entry_object_handlers`: `St0e_dispatch_entry_object` at `src/ovl/st0e/switches_and_objects.c:459`. The f08 selector dispatches to [0] Stg_init_entry_object, [1] Stg_entry_object_step, [2] St0e_defer_classE0_free_A284.
+- `St0e_burst_object_handlers`: `St0e_dispatch_burst_object` at `src/ovl/st0e/switches_and_objects.c:920`. The f08 selector dispatches to [0] Stg_burst_object_init, [1] Stg_dispatch_held_burst_phase, [2] St0e_defer_classE0_free_AD84.
+- `St0e_eighth_scale_actor_handlers`: `St0e_dispatch_eighth_scale_actor` at `src/ovl/st0e/switches_and_objects.c:1454`. The f08 selector dispatches to [0] St0e_init_eighth_scale_actor, [1] St0e_step_eighth_scale_actor, [2] St0e_defer_classE0_free_BE04.
+- `St0e_eighth_scale_actor_mode_handlers`: `St0e_step_eighth_scale_actor` at `src/ovl/st0e/switches_and_objects.c:1503`. The f09 selector dispatches to [0] Stg_step_cardon_flagged_colour_pulse, [1] St0e_reset_when_flag_clear.
+- `St0e_sparks_handlers`: `St0e_dispatch_sparks` at `src/ovl/st0e/switches_and_objects.c:2574`. The f08 selector dispatches to [0] Stg_fx_sparks_init, [1] Stg_fx_sparks_update, [2] St0e_defer_record_48_free_E2B4.
+- `St0e_vram_strip_scroll_handlers`: `St0e_dispatch_vram_strip_scroll` at `src/ovl/st0e/switches_and_objects.c:2691`. The f08 selector dispatches to [0] Stg_vram_strip_scroll_init, [1] Stg_vram_strip_scroll.
+- `St0e_zone_prompt_handlers`: `St0e_dispatch_zone_prompt` at `src/ovl/st0e/switches_and_objects.c:2754`. The f08 selector dispatches to [0] St0e_init_prompt_zone_trigger, [1] St0e_dispatch_zone_prompt_phase, [2] St0e_defer_record_24_free_E880.
+- `St0e_leaper_handlers`: `St0e_dispatch_leaper` at `src/ovl/st0e/ruins_actors.c:2526`. The f08 selector dispatches to [0] Stg_leaper_init, [1] Stg_leaper_frame_update, [2] St0e_defer_record_10C_free_6E34.
+- `St0e_tilting_object_handlers`: `St0e_step_and_build_rotation` at `src/ovl/st0e/ruins_actors.c:3657`. The f08 selector dispatches to [0] St0e_init_tilting_object, [1] St0e_dispatch_mode_saving_rotation, [2] St0e_defer_classE0_free_857C.
+- `St0e_tilting_object_mode_handlers`: `St0e_dispatch_mode_saving_rotation` at `src/ovl/st0e/ruins_actors.c:3688`. The f09 selector dispatches to [0] St0e_wait_player_ahead_and_set_tile, [1] St0e_step_tilt_z_to_C00, [2] St0e_idle_tile_tilt_2.
+- `St0e_cardon_burst_actor_handlers`: `St0e_dispatch_cardon_burst_actor` at `src/ovl/st0e/ruins_actors.c:3749`. The f08 selector dispatches to [0] St0e_init_cardon_burst_actor, [1] Stg_step_cardon_burst_actor, [2] St0e_defer_record_10C_free_8C94.
+- `St0e_watch_handlers`: `St0e_dispatch_watch` at `src/ovl/st0e/ruins_actors.c:4036`. The f08 selector dispatches to [0] Stg_watch_init, [1] Stg_watch_update, [2] Stg_watch_spawn_list.
 
 ## m7-namepass12fix1 r1
 
@@ -409,3 +416,54 @@ The watch initializer looks up the stage, then the entry. Cardon has three entry
 ## m7-xfamname2 r1
 
 The linked dispatch slot and the initializer’s direct call both resolve to `func_801021D4`. The proposed name is `St0e_step_cardon_scene_actor`. Applying it also requires updating the spelling in the one-argument call allowance and its regression test. Toolcarry6 holds that test under ruling 23.
+
+## m7-f191watch1 r1
+
+`Stg_watch_update` (0x8010918C, F191) went from FUNCTIONAL to MATCHING with the form of its six siblings. Its locals carry the siblings' names (`watch`, `entry_addr`, `ent`, `key`, `code`, `slot`, `object`, `work_a`, `work_b`), and the comment names the `StgWatchArea` fields. The four saved pad masks take the family names `St0e_watch_prev_class20/40/60/E0_mask`; the proposal of m7-namepass37 r1 (`watch_previous_pool_<NN>_mask`) is replaced by the stem st09 and st14 already use. [Address rows](../naming/st0e.md#m7-f191watch1-r1-the-watchs-saved-pad-masks-2026-12-06)
+
+## m7-st0eburstshape1 r1
+
+Kept the radial burst and table names. In Stg_fx_spawn_radial_burst, row_index selects
+the spark settings and row points to their common prefix. Documented the random advance
+on allocation failure and the two row sizes.
+
+## m7-frenb3 r1 (row 0e)
+
+Field rename batch 3, row 0e of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 6 member(s) of `St0eFlaggedModelEffect`, `St0eRec1D8`, `St0eSwingCC` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st0e.md`). No PS1 byte changes.
+
+## m7-frenb3 r1 (row R4a)
+
+Field rename batch 3, row R4a of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 8 member(s) of `StgSelPair` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st0e.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hSTG)
+
+Field rename batch 4, row hSTG of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 7 member(s) of `StgBox318`, `StgBytes64`, `StgHitC4` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0e.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hCC)
+
+Field rename batch 4, row hCC of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 1 member(s) of `StgSubCC` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0e.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hFX)
+
+Field rename batch 4, row hFX of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 3 member(s) of `StgFx` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0e.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hTAIL)
+
+Field rename batch 4, row hTAIL of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 2 member(s) of `StgTail348B` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0e.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row R5)
+
+Field rename batch 4, row R5 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 6 member(s) of `Stg5898Ent` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0e.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hSR)
+
+Field rename batch 4, row hSR of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 1 member(s) of `SceneRec` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0e.md`). No PS1 byte changes.
+
+## m7-filenames2 r1 (2026-12-20): file renames
+
+Every address-named source file of st0e gets a descriptive name (user 2026-12-20; docs/naming.md "File names"), with `tools/rename.py file`; renaming only ([P20c]).
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st0e/text_8010148C.c` | `src/ovl/st0e/ruins_actors.c` | Cardon Ruins' actors: interactive objects, reacting, patrolling, leaping and hovering actors | <!-- rename:keep -->
+| `src/ovl/st0e/text_80109094.c` | `src/ovl/st0e/switches_and_objects.c` | the hit switches, player-contact and entry objects, spinning and squash objects and their effects | <!-- rename:keep -->

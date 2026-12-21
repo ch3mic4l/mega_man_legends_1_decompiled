@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, the constants and the expected stores of the truth table (written from the asm's description, no bytes read from the disc or the EXE). */
-/* Equivalence test of the FUNCTIONAL `Stg_landing_sequence_step` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_landing_sequence_step; m7-card-t9zl): entry 3 of the mode table
+/* Equivalence test of `Stg_landing_sequence_step` (MATCHING since m7-fableswarm2) of the st05 overlay (src/ovl/st05/stage_objects.c; the C symbol of the PC build is st05__Stg_landing_sequence_step; m7-card-t9zl): entry 3 of the mode table
  * St05_attack_actor_shadow_handlers, the state machine of a stage object by its byte f09. The expectation comes from the original asm (Stg_landing_sequence_step.s of the matching build's split), read instruction by instruction: the
  * state f09 (unsigned byte) is looked up in a table of eight (8 or more: nothing happens); s1 = the record + 0x440 (the flag halfword at +0, the halfword counter at +4); the states:
  *
@@ -7,18 +7,18 @@
  *   1       byte +0xAC = 0x10; when the byte +0xA4 is 4: counter (+0x444) = 0x78, flags &= 0xFFEF, f09 = f09 + 1
  *   2       when the counter (lhu) is odd, St05_spawn_kind3_fx_at_four_points(record); then the counter is **read again** (the call may change it), decremented and stored; when the result as a signed halfword is 2 the
  *           flags |= 0x10; the counter is read again (lh): when it is 0, halfword +0x46 = 0xF000 and f09 = f09 + 1; at the end the halfword +0x56 = (+0x56 + 6) & 0xFFF
- *   3       byte +0xAC = 0x11; v = halfword +0x46 + 0x80, stored back (halfword) and passed sign-extended: func_8002FEA4(record, 0, (s16)v, 0); then the signed halfword +0x16 (read after the call)
+ *   3       byte +0xAC = 0x11; v = halfword +0x46 + 0x80, stored back (halfword) and passed sign-extended: Actor_move_by_heading(record, 0, (s16)v, 0); then the signed halfword +0x16 (read after the call)
  *           << 16 is stored to the word +0x20; when the byte +0xA is not 0, the 14 halfwords at record + 0x186 + 8 * i (i = 0 .. 13) = 0x2108
  *   4       flags = (flags & 0xFE7F) | 0x10; halfwords +0x14 = 0x800, +0x16 = 0xFFFF, +0x18 = 0x2A00, +0x46 = 0xEC00; f09 = 3; byte +0xAD = 0; halfword +0x56 = 0; word +0x1C = (s16 +0x14) << 16,
  *           word +0x24 = (s16 +0x18) << 16, word +0x20 = (s16 +0x16) << 16
  *   5       flags |= 0x180; halfwords +0x14 = 0x400, +0x16 = 0xD800, +0x18 = 0x2100; f09 = 3; byte +0xA = 1; byte +0xAD = 0; halfword +0x46 = 0; words +0x1C, +0x24, +0x20 as in state 4; the 14 halfwords
  *           at +0x186 (stride 8) = 0x2108
- *   6       v = halfword +0x46 + 0x80 stored back and passed sign-extended: func_8002FEA4(record, 0, (s16)v, 0); then, when the signed halfword +0x16 (read after the call) is **not below 0**: +0x16 = 0xFFFF,
+ *   6       v = halfword +0x46 + 0x80 stored back and passed sign-extended: Actor_move_by_heading(record, 0, (s16)v, 0); then, when the signed halfword +0x16 (read after the call) is **not below 0**: +0x16 = 0xFFFF,
  *           halfwords +0x48, +0x46, +0x44 = 0, byte +0xAC = 0x13, byte f09 = 0 (stored in the delay slot of the call, so the callee sees it), St05_spawn_kind3_fx_at_four_points(record), and the halfword +0x16 is read again after it;
  *           in either case the word +0x20 = (that halfword, signed) << 16
  *   7       flags &= 0xFE7F; f09 = 0
  *
- * The two callees are **recording doubles** (wraps.h: ft_hook_func_8002FEA4, ft_hook_st05_8011CF8C; test doubles of pc_functest only): one log entry per call (callee, the arguments, the record as a RAM
+ * The two callees are **recording doubles** (wraps.h: ft_hook_Actor_move_by_heading, ft_hook_st05_8011CF8C; test doubles of pc_functest only): one log entry per call (callee, the arguments, the record as a RAM
  * offset), then the case's scripted effect (a halfword stored by the callee: the height +0x16 after the move, the counter +0x444 and/or the height after St05_spawn_kind3_fx_at_four_points). Three readings of every row: the
  * literal row (the call log and the stores written by hand from the table above; the expected image is the initial image plus exactly those stores, so every other byte of the whole 2 MiB RAM must stay as it
  * was), `model()` (the asm's control flow on a shadow copy of the RAM, with the same scripted effects) and the C: model == literal == C is required of each row. A seeded sweep compares model and C on random
@@ -406,7 +406,7 @@ void functest_st05_Stg_landing_sequence_step(void) {
     u32 base_state;
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
-    ft_hook_func_8002FEA4 = h_move;
+    ft_hook_Actor_move_by_heading = h_move;
     ft_hook_st05_8011CF8C = h_cf;
     memset(rej, 0, sizeof rej);
 
@@ -686,7 +686,7 @@ void functest_st05_Stg_landing_sequence_step(void) {
         FT_CHECK(rej[i] > 0);
     }
 
-    ft_hook_func_8002FEA4 = NULL;
+    ft_hook_Actor_move_by_heading = NULL;
     ft_hook_st05_8011CF8C = NULL;
     memcpy(ps1ram, keep_ram, PS1_RAM_SIZE);
 }

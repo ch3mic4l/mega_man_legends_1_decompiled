@@ -236,7 +236,64 @@ void Logo_fade_setup(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/logo/nonmatchings/main_80011A64", Logo_fade_setup);
+/* PS1EXACT(M27 wide-store): reset two words across separately declared state bytes. */
+void Logo_fade_setup(void) {
+    RECT rect;
+    u8 *tim = Logo_fade_image_data;
+    LogoPoly *front;
+    LogoPoly *back;
+    u32 row;
+    u32 col;
+    u32 cell;
+
+    *(u32 *)&Logo_scene = 2;
+    *(u32 *)&Logo_fade_level = 0;
+    rect.x = 0;
+    rect.y = 0xF0;
+    rect.w = 0x100;
+    rect.h = 1;
+    LoadImage(&rect, tim + 0x14); /* PS1-layout: TIM palette data */
+    rect.x = 0x280;
+    rect.y = 0;
+    rect.w = 0x140;
+    rect.h = 0x100;
+    LoadImage(&rect, tim + 0x220); /* PS1-layout: TIM pixel data */
+    front = Logo_fade_sprites;
+    back = Logo_fade_sprites + 80;
+    for (row = 0; row < 5; row++) {
+        for (col = 0; col < 4; col++) {
+            for (cell = 0; cell < 4; cell++) {
+                setlen(front, 4);
+                setcode(front, 0x64);
+                setlen(back, 4);
+                setcode(back, 0x64);
+                front->x0 = back->x0 = row * 128 + col * 32;
+                front->y0 = back->y0 = cell * 64;
+                front->u0 = back->u0 = col * 32;
+                front->v0 = back->v0 = cell * 64;
+                front->clut = back->clut = 0x3C00;
+                front->r0 = back->r0 = 0;
+                front->g0 = back->g0 = 0;
+                front->b0 = back->b0 = 0;
+                front->w = back->w = 32;
+                front->h = back->h = 64;
+                front++;
+                back++;
+            }
+        }
+    }
+    {
+        u8 *pkt = Logo_fade_draw_modes;
+        u8 *pkt2 = Logo_fade_draw_modes + 0x3C;
+
+        for (row = 0; row < 5; row++) {
+            SetDrawMode(pkt, 0, 0, (row + 10) | 0x80, NULL);
+            SetDrawMode(pkt2, 0, 0, (row + 10) | 0x80, NULL);
+            pkt += 0xC;
+            pkt2 += 0xC;
+        }
+    }
+}
 #endif
 
 /* Draws the logo with every polygon at grey level `val`: for the current buffer's set of 5 rows, adds 16 polygons (Logo_fade_sprites, 80 per

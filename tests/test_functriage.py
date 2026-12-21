@@ -121,7 +121,7 @@ void func_80100010(StgRec *rec) {
 #ifdef VERSION_PC
     PC_HOOK(stage_entry_register, rec);
 #else
-    func_8002F9C4(rec, 0, 0);
+    Table_lookup_entry_stage(rec, 0, 0);
 #endif
     rec->f08++;
 }
@@ -145,7 +145,7 @@ def test_strip_one_nested_conditional():
     """The st02 Stg_init_sequence_actor_cd case: the wrapper's #else is found at its own depth, not the nested VERSION_PC one's."""
     out = functriage.strip_one(NESTED, "func_80100010")
     assert "func_80100010);" not in out and not functriage.wrapper_left(out, "func_80100010")
-    assert "PC_HOOK(stage_entry_register, rec);" in out and "func_8002F9C4(rec, 0, 0);" in out and "rec->f08++;" in out
+    assert "PC_HOOK(stage_entry_register, rec);" in out and "Table_lookup_entry_stage(rec, 0, 0);" in out and "rec->f08++;" in out
     assert out.count("#ifdef VERSION_PC") == 1 and out.count("#ifdef NON_MATCHING") == 0
     assert out.count("#endif") == NESTED.count("#endif") - 1
     out = functriage.strip_one(NESTED, "func_80100040")          # the #ifndef form, with a nested #if in the C arm
@@ -367,7 +367,7 @@ def test_inplace_restores_on_error_and_rebuilds_once(tmp_path):
 
 def test_fm8_r4_never_measures_hand_assembly(tmp_path, monkeypatch):
     monkeypatch.setattr(functriage, 'functional', lambda root: [
-        ('src/main/game_80017618.c', 'unused', name, '') for name in sorted(functriage.HAND_ASM)])
+        (src, 'unused', name, '') for src, (_, names) in functriage.handasm.MEMBERS.items() for name in sorted(names)])
     monkeypatch.setattr(functriage, 'func_names', lambda root: set())
     monkeypatch.setattr(functriage, 'hard_rows', lambda root: [])
     monkeypatch.setattr(functriage, 'asm_size', lambda *a: 0)
@@ -378,7 +378,7 @@ def test_fm8_r4_never_measures_hand_assembly(tmp_path, monkeypatch):
     def build(*args, **kwargs):
         return subprocess.CompletedProcess(args, 0, '', '')
     rows = functriage.census(tmp_path, do_measure=True, do_inplace=True, run=build)
-    assert len(rows) == 9
+    assert len(rows) == 11      # the nine of the cd_loader block + the scratchpad pair (TAILPLAN-Q2c, m7-hasmtier2)
     assert all(r['blocker_class'] == 'never-touch' and r['measured'] == r['inplace'] == 'excluded FM8-R R4' for r in rows)
     assert not functriage.permanent_assembly('st00', 'Memory_range_zero')
     assert not functriage.permanent_assembly('main', 'Sound_init')

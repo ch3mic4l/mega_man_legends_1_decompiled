@@ -154,13 +154,26 @@ def test_marked_configs_equal_the_generators_output():
     if not have:
         pytest.skip("needs the extracted disc and payloads (make extract; make)")
     entries = gen.stage_entries(main_exe.read_bytes(), UNITS)
+    table = gen.load_segment_names([u["id"] for u in UNITS])       # the descriptive names (config/ovl_segment_names.yaml)
     for u in UNITS:
         path = gen.splat_yaml_path("us", u["id"])
         if not gen.is_generated(path):
             continue
         start, end = gen.analyze(u, (ROOT / "extract/us/ovl" / f"{u['id']}.bin").read_bytes(), entries.get(u["id"]))
         plan = gen.plan_rodata(u, (ROOT / "extract/us/ovl" / f"{u['id']}.bin").read_bytes(), start, end)[0]
-        assert path.read_text() == gen.render(u, "us", start, end, plan), f"{path.name} is stale: rerun tools/gen_ovl_yaml.py"
+        names = gen.segment_names(table, u["id"], gen.generated_names(plan))
+        assert path.read_text() == gen.render(u, "us", start, end, plan, names), f"{path.name} is stale: rerun tools/gen_ovl_yaml.py"
+
+
+def test_a_stale_segment_name_row_makes_the_check_exit_2(tmp_path, monkeypatch, capsys):
+    if not (ROOT / "extract" / "us" / "ovl" / "st00.bin").exists():
+        pytest.skip("needs the extracted payloads")
+    bad = tmp_path / "names.yaml"
+    bad.write_text(gen.SEGMENT_NAMES.read_text().replace("text_801010C4:", "text_801010C8:"))
+    monkeypatch.setattr(gen, "SEGMENT_NAMES", bad)
+    assert gen.main(["--check", "--unit", "st00"]) == 2
+    err = capsys.readouterr().err
+    assert "stale row(s)" in err and "text_801010C8" in err
 
 
 def test_generator_check_flag_passes_on_the_committed_files():

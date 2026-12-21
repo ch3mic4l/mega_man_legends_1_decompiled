@@ -56,7 +56,7 @@ static int body(void) {
     D_800C1B61[0]=0;St00_entry_op_lists[0]=PS1_KSEG0_BASE+ROW;
     expected_calls=seen=change_next=0;
     for(v=0;v<65536;v++) {
-        D_800B51C4[0]=(s16)v;D_800B51C8[0]=(s16)(v^0x9234);
+        Player_work_pos[0]=(s16)v;D_800B51C8[0]=(s16)(v^0x9234);
         memcpy(ps1ram+REC-16,expected,WIN);
         put16(expected+16+0x38,cell(v));put16(expected+16+0x3A,cell(v^0x9234));
         st00__St00_run_entry_op_list((StgRec *)(ps1ram+REC));

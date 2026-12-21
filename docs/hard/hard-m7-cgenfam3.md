@@ -30,7 +30,7 @@ Ta is cgenfam2's st03 starting form (`docs/hard/hard-m7-cgenfam2.md:49`): `s16 f
 ...) goto move;`); arms 3/4 reload into `facing` and compare with `rec->f56`; the join stores `rec->f56 = facing`. Tb is Ta with the
 arm 1/2 gap as `heading - rec->f56` (`abs` is symmetric). **Every row below is a successful linked build**, remeasured in m7-cgenfam3fix2
 at `a430d0181` (its C is BASE `f6e6ddff4`'s): one generated body per row in the `#ifdef NON_MATCHING` arm, `ninja`, `tools/diff.py
-func_8011137C --unit st03/text_8010EC54 --nonmatching`, file restored. All 44 forms built; none failed. Stock: 24 / 1208 / 428:424.
+func_8011137C --unit st03/walkers --nonmatching`, file restored. All 44 forms built; none failed. Stock: 24 / 1208 / 428:424.
 Counting: one row cell = one linked build; each declaration order is its own build; 44 builds = Ta, Tb and 42 variants (22 from Ta: 20 in the table, 2 from its after-test placement below; 20 from Tb).
 The two delta columns name their baseline; a variant is listed with its delta from the form it was derived from.
 
@@ -144,37 +144,37 @@ unwritten arg-slot reads (UB, `docs/hard/hard-m7-stagerule1.md` F428), so no hon
 
 | Function | Unit | Bytes | Linked stock | Disposition |
 |---|---|---|---|---|
-| `func_80111810` | st00/text_80111718 | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
-| `func_801179AC` | st09/text_801178B4 | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
-| `func_8010918C` | st0e/text_80109094 | 1216 | 82 lines / score 3090 | FUNCTIONAL (1216 section) |
-| `func_80105088` | st13/text_80104F90 | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
-| `func_801012CC` | st14/text_801011D4 | 1216 | 82 lines / score 3090 | FUNCTIONAL (1216 section) |
-| `func_80124158` | st1a/text_80124060 | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
-| `func_801109A4` | st1d/text_801108AC | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
-| `func_8011A09C` | st09/text_801178B4 | 932 | 151 lines / score 6557 / 892:932 | FUNCTIONAL (932 section) |
-| `func_8010D448` | st0e/text_80109094 | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section) |
-| `func_80108B70` | st13/text_80104F90 | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section; R2 trial 142 / 4749) |
-| `func_80104B38` | st14/text_801011D4 | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section) |
-| `func_80125E80` | st1a/text_80124060 | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section) |
-| `func_8011137C` | st03/text_8010EC54 | 424 | 24 lines / score 1208 / 428:424 | FUNCTIONAL (424 section; best 18 / 1365) |
-| `func_80123878` | st05/text_8011A194 | 424 | 45 lines / score 1957 / 436:424 | FUNCTIONAL (424 section) |
-| `func_8011FC94` | st06/text_80117290 | 424 | 30 lines / score 1493 / 420:424 | FUNCTIONAL (424 section) |
-| `func_8010B0A0` | st08/text_801077AC | 424 | 41 lines / score 1937 / 436:424 | FUNCTIONAL (424 section) |
-| `func_80109974` | st0c/text_80105868 | 424 | 24 lines / score 1208 / 428:424 | FUNCTIONAL (424 section) |
-| `func_80106F28` | st12/text_80105994 | 424 | 24 lines / score 1208 / 428:424 | FUNCTIONAL (424 section) |
-| `func_8010B64C` | st19/text_80107898 | 424 | 25 lines / score 1213 / 428:424 | FUNCTIONAL (424 section) |
-| `func_8010A380` | st1b/text_80109988 | 424 | 24 lines / score 1208 / 428:424 | FUNCTIONAL (424 section) |
-| `func_80110D60` | st0a/text_8010F1F0 | 764 | 110 lines / score 2340 | FUNCTIONAL (764 section) |
-| `func_80110540` | st0b/text_8010A110 | 764 | 110 lines / score 2340 | FUNCTIONAL (764 section) |
-| `func_80111780` | st17/text_8010C36C | 764 | 86 lines / score 2153 | FUNCTIONAL (764 section; best 82 / 1868) |
-| `func_8010ABC0` | st19/text_80107898 | 764 | 106 lines / score 2315 | FUNCTIONAL (764 section) |
-| `func_80110AC4` | st0a/text_8010F1F0 | 668 | 164 lines / score 11095 / 656:668 | FUNCTIONAL (668 section) |
-| `func_801102A4` | st0b/text_8010A110 | 668 | 164 lines / score 11095 / 656:668 | FUNCTIONAL (668 section) |
-| `func_801114E4` | st17/text_8010C36C | 668 | 94 lines / score 3249 / 676:668 | FUNCTIONAL (668 section) |
-| `func_8010A924` | st19/text_80107898 | 668 | 94 lines / score 3249 / 676:668 | FUNCTIONAL (668 section) |
-| `func_8010DF54` | st0e/text_80109094 | 864 | 92 lines / score 2726 / 828:864 | FUNCTIONAL (864 section) |
-| `func_801059A8` | st14/text_801011D4 | 864 | 71 lines / score 2561 / 828:864 | FUNCTIONAL (864 section) |
-| `func_80128F2C` | st1a/text_80127AE4 | 864 | 92 lines / score 2726 / 828:864 | FUNCTIONAL (864 section) |
-| `func_801214A0` | st05/text_8011A194 | 720 | 59 lines / score 2175 / 716:720 | FUNCTIONAL (720 section) |
-| `func_8011CBE4` | st06/text_80117290 | 720 | 59 lines / score 2175 / 716:720 | FUNCTIONAL (720 section) |
-| `func_8010A148` | st08/text_801077AC | 720 | 59 lines / score 2175 / 716:720 | FUNCTIONAL (720 section; best 103 / 1545) |
+| `func_80111810` | st00/ruin_objects | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
+| `func_801179AC` | st09/tile_triggers_and_shootables | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
+| `func_8010918C` | st0e/switches_and_objects | 1216 | 82 lines / score 3090 | FUNCTIONAL (1216 section) |
+| `func_80105088` | st13/objects_and_actors | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
+| `func_801012CC` | st14/stage_objects | 1216 | 82 lines / score 3090 | FUNCTIONAL (1216 section) |
+| `func_80124158` | st1a/quad_actors_shutters | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
+| `func_801109A4` | st1d/key_door | 1216 | 105 lines / score 3746 | FUNCTIONAL (1216 section) |
+| `func_8011A09C` | st09/tile_triggers_and_shootables | 932 | 151 lines / score 6557 / 892:932 | FUNCTIONAL (932 section) |
+| `func_8010D448` | st0e/switches_and_objects | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section) |
+| `func_80108B70` | st13/objects_and_actors | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section; R2 trial 142 / 4749) |
+| `func_80104B38` | st14/stage_objects | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section) |
+| `func_80125E80` | st1a/quad_actors_shutters | 932 | 145 lines / score 6532 / 892:932 | FUNCTIONAL (932 section) |
+| `func_8011137C` | st03/walkers | 424 | 24 lines / score 1208 / 428:424 | FUNCTIONAL (424 section; best 18 / 1365) |
+| `func_80123878` | st05/stage_objects | 424 | 45 lines / score 1957 / 436:424 | FUNCTIONAL (424 section) |
+| `func_8011FC94` | st06/flyers_and_routes | 424 | 30 lines / score 1493 / 420:424 | FUNCTIONAL (424 section) |
+| `func_8010B0A0` | st08/walkers_and_painter | 424 | 41 lines / score 1937 / 436:424 | FUNCTIONAL (424 section) |
+| `func_80109974` | st0c/turning_and_leashed_actors | 424 | 24 lines / score 1208 / 428:424 | FUNCTIONAL (424 section) |
+| `func_80106F28` | st12/walker_route_actor | 424 | 24 lines / score 1208 / 428:424 | FUNCTIONAL (424 section) |
+| `func_8010B64C` | st19/proximity_actor_shots | 424 | 25 lines / score 1213 / 428:424 | FUNCTIONAL (424 section) |
+| `func_8010A380` | st1b/route_actor | 424 | 24 lines / score 1208 / 428:424 | FUNCTIONAL (424 section) |
+| `func_80110D60` | st0a/shots_and_particles | 764 | 110 lines / score 2340 | FUNCTIONAL (764 section) |
+| `func_80110540` | st0b/effects_and_shots | 764 | 110 lines / score 2340 | FUNCTIONAL (764 section) |
+| `func_80111780` | st17/point_actors_shots | 764 | 86 lines / score 2153 | FUNCTIONAL (764 section; best 82 / 1868) |
+| `func_8010ABC0` | st19/proximity_actor_shots | 764 | 106 lines / score 2315 | FUNCTIONAL (764 section) |
+| `func_80110AC4` | st0a/shots_and_particles | 668 | 164 lines / score 11095 / 656:668 | FUNCTIONAL (668 section) |
+| `func_801102A4` | st0b/effects_and_shots | 668 | 164 lines / score 11095 / 656:668 | FUNCTIONAL (668 section) |
+| `func_801114E4` | st17/point_actors_shots | 668 | 94 lines / score 3249 / 676:668 | FUNCTIONAL (668 section) |
+| `func_8010A924` | st19/proximity_actor_shots | 668 | 94 lines / score 3249 / 676:668 | FUNCTIONAL (668 section) |
+| `func_8010DF54` | st0e/switches_and_objects | 864 | 92 lines / score 2726 / 828:864 | FUNCTIONAL (864 section) |
+| `func_801059A8` | st14/stage_objects | 864 | 71 lines / score 2561 / 828:864 | FUNCTIONAL (864 section) |
+| `func_80128F2C` | st1a/effects | 864 | 92 lines / score 2726 / 828:864 | FUNCTIONAL (864 section) |
+| `func_801214A0` | st05/stage_objects | 720 | 59 lines / score 2175 / 716:720 | FUNCTIONAL (720 section) |
+| `func_8011CBE4` | st06/flyers_and_routes | 720 | 59 lines / score 2175 / 716:720 | FUNCTIONAL (720 section) |
+| `func_8010A148` | st08/walkers_and_painter | 720 | 59 lines / score 2175 / 716:720 | FUNCTIONAL (720 section; best 103 / 1545) |

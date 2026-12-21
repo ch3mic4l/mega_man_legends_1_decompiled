@@ -1,13 +1,13 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements and expected values derived by hand from the asm. */
-/* Equivalence test of `Moji_draw_E5_short_list_text_request` (MATCHING since m7-swfix22; src/main/game_800485E4.c, 172 bytes, a message window's text-request draw command that picks its entry from the 3-byte list Moji_scenario_short_list, m7-userpath58): one MojiSlot
+/* Equivalence test of `Moji_draw_E5_short_list_text_request` (MATCHING since m7-swfix22; src/main/collide_moji_hud.c, 172 bytes, a message window's text-request draw command that picks its entry from the 3-byte list Moji_scenario_short_list, m7-userpath58): one MojiSlot
  * (include/mojislot.h) whose draw position (+0x14) points at the 3-byte command [code, slot number, entry]. The asm is Moji_draw_E5_short_list_text_request.s of the matching build's split, in the order of its accesses (b = the slot):
  *
  *   - if the word +0x44 is nonzero: pos = the word +0x14; the byte +0x71 as a SIGNED byte, the list byte l = Moji_scenario_short_list[that] (unsigned); entry = (pos[2] + l - 1) & 0xFF; num = pos[1]; text = the word +0x44;
  *     else: pos = the word +0x14; the same signed byte and list byte; num = pos[1]; text = the word Moji_scenario_texts[pos[2] + l] (a 32-bit word table, the index 0..510); entry = 0xFF;
- *   - func_8005382C(num, text, entry), the text starter: num the unsigned byte, text and entry as computed;
+ *   - Moji_start_slot_message(num, text, entry), the text starter: num the unsigned byte, text and entry as computed;
  *   - then the word +0x14 is read AGAIN (the call may have moved it) and stored + 3.
  *
- * func_8005382C is the **recording double** here (wraps.c: a FUNCTEST_DOUBLES entry, the generic hook ft_gen_hook with the kind FTG_5382C): it logs (num, text, entry), takes a snapshot of the whole
+ * Moji_start_slot_message is the **recording double** here (wraps.c: a FUNCTEST_DOUBLES entry, the generic hook ft_gen_hook with the kind FTG_5382C): it logs (num, text, entry), takes a snapshot of the whole
  * RAM and scratchpad (model run) or compares with it (C run) so that a store before the call or a different argument is seen, and **changes what the asm reads afterwards**: it moves the slot's
  * +0x14 word to a scripted value (a C that kept the draw position over the call would store the old position + 3).
  *

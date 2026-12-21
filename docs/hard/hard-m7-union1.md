@@ -93,7 +93,7 @@ offset, so a "mixed" there is an upper bound); figures over all overlays (st*, s
     schedules the two `sh zero` stores at +0x384/+0x386 two slots later than the original (6 lines); with the declared-union
     header, `obj->u384.h.h384 = 0` / `h.h386 = 0` puts them where the original has them: MATCH. The MATCH is for that **combined
     variant**: the trial also changed this file's other `StgRec` accesses to their union paths and the `STG_SET_SCALEZ_COLOUR`
-    expansion the function also calls (`src/ovl/st04/text_801061D8.c:448`). That the two +0x384/+0x386 stores alone move the
+    expansion the function also calls (`src/ovl/st04/gate_tour_actors.c:448`). That the two +0x384/+0x386 stores alone move the
     schedule is a hypothesis, not measured (an st04-only halfword variant with the rest held fixed was not built). **Found work:** st04 keeps halfwords at 0x384/0x386 (the header's own
     comment), so a st04 kind view with two `u16` fields there (no union needed) may make this 368 B function MATCHING (that variant would also test the hypothesis); its other stores
     are the allowed pair macros.
@@ -113,7 +113,7 @@ m7-union1 asked to extend ruling (d) to "StgRec per-kind word reads" (st05 +0x48
   st0e fix (`m->pos2.y`) may make it a FAKEMATCH(D7) like `func_8010645C`; its +0x4F4 flag word (`= 0`, `|= 1`, `|= 4`) is a word field
   inside StgRec's unnamed tail, not a pair.
 - **st05 +0x48** in the kind of `func_8012BD2C` / `func_8012BF74` (the sequence object with table row f0E and entry index f0F) is a
-  **32-bit timer counter**: cleared as one word in state 3 (`src/ovl/st05/text_8012BD2C.c:918`), incremented while f0D is 0 and
+  **32-bit timer counter**: cleared as one word in state 3 (`src/ovl/st05/timed_trial.c:918`), incremented while f0D is 0 and
   decremented on the f0D multiple-of-7 path (`:978`), compared unsigned with `D_801379E4[idx].limit[D_800C1BA0[idx].count]` (`:1021`).
   Every access to +0x48 in this file is a word, in this kind and in the file's other kinds (`:918`, `:978`, `:1021`; the `W48` macro at `:807`, `:1288`), and the file's own effect
   records already declare `u32 f48` (`:767`, `:794`); no halfword consumer of +0x48 was found for this kind. Its honest form is a

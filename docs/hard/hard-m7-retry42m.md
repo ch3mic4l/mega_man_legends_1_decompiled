@@ -8,33 +8,33 @@ there were zero measured forms, farm permuter jobs or tier changes.
 
 | Function | Target bytes | Source file under `src/main/` | Exclusion evidence |
 | --- | ---: | --- | --- |
-| `func_8002A6E8` | 1,152 | `game_800203A8.c` | `master...decomp`, also `master...lane3` |
-| `func_8004441C` | 1,296 | `game_80043F34.c` | `master...decomp` |
-| `func_80029C18` | 1,344 | `game_800203A8.c` | `master...decomp`, also `master...lane3` |
-| `func_80052B04` | 1,620 | `game_800485E4.c` | `master...decomp`, also `master...lane3` |
-| `func_80020BB4` | 1,700 | `game_800203A8.c` | `master...decomp`, also `master...lane3` |
-| `func_80021B14` | 1,740 | `game_800203A8.c` | `master...decomp`, also `master...lane3` |
-| `func_8002C0C4` | 1,744 | `game_800203A8.c` | `master...decomp`, also `master...lane3` |
-| `func_8002B644` | 1,796 | `game_800203A8.c` | `master...decomp`, also `master...lane3` |
-| `func_8004B6AC` | 1,820 | `game_800485E4.c` | `master...decomp`, also `master...lane3` |
-| `Save_image_seal` | 1,828 | `game_80064060.c` | `master...farmhits` |
+| `func_8002A6E8` | 1,152 | `world_draw.c` | `master...decomp`, also `master...lane3` |
+| `func_8004441C` | 1,296 | `stage_fx.c` | `master...decomp` |
+| `func_80029C18` | 1,344 | `world_draw.c` | `master...decomp`, also `master...lane3` |
+| `func_80052B04` | 1,620 | `collide_moji_hud.c` | `master...decomp`, also `master...lane3` |
+| `func_80020BB4` | 1,700 | `world_draw.c` | `master...decomp`, also `master...lane3` |
+| `func_80021B14` | 1,740 | `world_draw.c` | `master...decomp`, also `master...lane3` |
+| `func_8002C0C4` | 1,744 | `world_draw.c` | `master...decomp`, also `master...lane3` |
+| `func_8002B644` | 1,796 | `world_draw.c` | `master...decomp`, also `master...lane3` |
+| `func_8004B6AC` | 1,820 | `collide_moji_hud.c` | `master...decomp`, also `master...lane3` |
+| `Save_image_seal` | 1,828 | `memcard_save.c` | `master...farmhits` |
 
 The comparisons used `git diff --name-only master...BRANCH` with master
 at `f5a53a729`, decomp at `6c13cf231`, lane3 at `af86c7234`, and
 farmhits at `b9583efbd`. Decomp's first-parent merge `5e494797b`
-changed `game_800203A8.c`. The triple-dot comparison chose
+changed `world_draw.c`. The triple-dot comparison chose
 `4efc13eb9` among multiple merge bases and lists the file. The direct
 master-to-decomp tip comparison gives identical file contents.
-Decomp also has committed changes to `game_80043F34.c` (`396b4b120`)
-and `game_800485E4.c` (`93256b1eb`). Farmhits changed
-`game_80064060.c` in `8076ed646`.
+Decomp also has committed changes to `stage_fx.c` (`396b4b120`)
+and `collide_moji_hud.c` (`93256b1eb`). Farmhits changed
+`memcard_save.c` in `8076ed646`.
 
 
 ## m7-retry42mfix r1
 
 Use both `git diff master BRANCH -- FILE` and
 `git log --no-merges master..BRANCH -- FILE` for open-branch exclusions.
-The six `game_800203A8.c` rows had empty direct diffs against every sampled branch.
+The six `world_draw.c` rows had empty direct diffs against every sampled branch.
 The other four rows also qualified. For the three remaining files, every nonempty
 tip diff had no branch-only non-merge commit for that file. The commits cited in the
 old exclusions had become ancestors of master. This left all ten rows eligible and

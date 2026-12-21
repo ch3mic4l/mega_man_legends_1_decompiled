@@ -269,7 +269,7 @@ All of this is at HP 31. Approaches that did not work:
 - A jump line through the foe bounces off its body (−8 HP).
 
 **The boss: the entrance is out of jump reach (the exact condition).** The boss is in area 7. Lane3's isolated card won it, and it
-sets 0x53 (`text_8011417C.c`). There are two ways in, and neither is reachable by a jump:
+sets 0x53 (`tile_scripts_boss_trio.c`). There are two ways in, and neither is reachable by a jump:
 - **Area 6** has only two doors. Door 0, (-256,0,-2304), goes to area 5. Door 1, (-256,-576,-768), angle 2048, goes to area 7
   at (256,-1153,-3392). Door 1 is on a gate block whose top is -577 (x -512..0, z -1024..-512), with a bridge at -577 running
   south from it to z 512. Both stand 576 above the ground, about 83 more than the jump's peak. Area 6's object pool (D_8009F108)
@@ -280,7 +280,7 @@ sets 0x53 (`text_8011417C.c`). There are two ways in, and neither is reachable b
   A probe from y -577 finds a -577 surface over the whole yard (x -3584..1024, z -2048..-1024): a roof. The roof is why the
   jumps there peak at about -383 (-577 plus the player's height). The gate top is level with that roof, so area 6's door 1 reads
   as area 7's way back (area 7 door 0 arrives at (-256,-577,-704)), not a way in from the yard.
-- **Area 6's yard event (the lead).** Pool 3 (`D_800C3580`, in-use word `D_80098B20`) holds three kind-0x04 flyers at y -542 over
+- **Area 6's yard event (the lead).** Pool 3 (`Pool_class40_records`, in-use word `Pool_class40_in_use`) holds three kind-0x04 flyers at y -542 over
   the yard (life 1280 each; their shots took 21 → 12). The area's one trigger zone (`D_801177FC[6]`: (-2527,-2255), 4600 × 1200,
   mode 3) runs `func_80107C48`. Unless 0x53 or 0x64A is set, it waits for that word to go nonzero and then zero. Then it sets 0x64A
   and starts message 0x10. By inputs (build-local, not committed), about 44 buster shots from (-300,-1900) and (-100,-2150) killed
@@ -332,8 +332,8 @@ with no C setter. The entrance is area 8 door 0 (-1280,-768,-1280), on area 8's 
 -1 and -769 (m7-pcplay36), above the Springs' ~490 peak. So `seg_clozer_boss_join_card` is a **disclosed join card**: the
 two-key chain saved at 112830 with only the position forged (stage 19 entry 8, (-1280,-769,-1344), yaw 2048).
 
-**The boss (0x53) and the right chest (0x536) by inputs.** The three type-0x11 bodies live in the big-actor pool `D_800C3580`
-(4 records of 0x5A4, in-use word `D_80098B20`, `Pool_take_class40_actor`); `func_80114F98` sets 0x53 when all three lives are 0. The
+**The boss (0x53) and the right chest (0x536) by inputs.** The three type-0x11 bodies live in the big-actor pool `Pool_class40_records`
+(4 records of 0x5A4, in-use word `Pool_class40_in_use`, `Pool_take_class40_actor`); `func_80114F98` sets 0x53 when all three lives are 0. The
 Jev foe picker (`jev_foe_pick_in`, `--jev-foe-sel`) now scans that pool too. From the card: area 8 door 0 to area 7's floor
 (5384); a KITE leg firing the Shining Laser on the nearest body: 0x53 at 6960, HP 80 → 40; area 7 door 1 to the raised walk
 (7472); the right chest at (3741,738): 0x536 by 8200 (`seg_clozer_boss`).
@@ -350,7 +350,7 @@ posts the message; 0x44 is set by 5600; scene 0x38 runs in stage 18 (6400) and 0
 at (256,-97,128) by 8100 (`seg_clozer_console_keys`, end 9000).
 
 **PC stop fixed on the way.** The first CIRCLE at the console stopped pc_game with SIGSEGV in st13 `func_801137D0`
-(text_80111B50.c): its byte-string cursors (`D_80118D38`, `D_80118D3C`) are 0 until `func_80113758` / `func_80113794` load
+(actor4e0.c): its byte-string cursors (`D_80118D38`, `D_80118D3C`) are 0 until `func_80113758` / `func_80113794` load
 them, so the PS1 reads low RAM there. They now read through `PS1_P_LOW` (m7-lowcur1's rule; byte-identical); functest
 `st13_cursor_low` (250 checks; SIGSEGV with the old read).
 
@@ -412,7 +412,7 @@ position as pcplay37's cards; no flag, item or loadout is added. Only the press 
 - `seg_ch8_heal_card`, end 43466: on from `seg_clozer_air_battle_win` (27600, HP 0). **The support car's Energy Charge: HP 0 → 80**,
   then the city walk to stage 25 / area 3 with HP 80. The chain's own card, no forge: the card for lane decomp.
 
-**0x49: the generator.** Stage trigger type 0x52 (`Stage_trigger_test` → `Map_trigger_lookup`, game_800485E4.c) tests its parameter's
+**0x49: the generator.** Stage trigger type 0x52 (`Stage_trigger_test` → `Map_trigger_lookup`, collide_moji_hud.c) tests its parameter's
 low byte: zero posts ST13 MSG entry 0xC while 0x44 is clear (the console branch), nonzero posts entry 0x11 while 0x49 is clear (the
 generator branch). A grid probe over all reachable areas found two type-0x52 zones: area 2's console (parameter 0x8000, low byte 0:
 entry 0xC; x 192..320, z 320..384, y -97) and **area 8's generator** (0x8001, low byte 1: entry 0x11; x 0..128, z 768..896, y -1). Entry 0x11 sets
@@ -420,7 +420,7 @@ entry 0xC; x 192..320, z 320..384, y -97) and **area 8's generator** (0x8001, lo
 east along z 800 to (-33,817), CIRCLE facing 3072 (113814), then CROSS every 60 passes. 0x49 is set by 114200. (The walker's
 CROSS every 12 passes answers too early: 0x4A set, 0x49 not.)
 
-**What 0x49 does** (`func_80105F14`, st13 text_80104F90.c). A lift (kind 0x27, pool `Pool_classE0_records`) starts when the player stands on
+**What 0x49 does** (`func_80105F14`, st13 objects_and_actors.c). A lift (kind 0x27, pool `Pool_classE0_records`) starts when the player stands on
 it (`f184` bound, set by a CIRCLE), facing between its heading + 0x620 and + 0x9E0. Without 0x49 it posts entry 6, "There's no
 response...". With 0x49 it moves: `f05` low nibble 1 rises; 2 is a ride (player mode 3), and 0x12 (area 7's ledge lift) sets
 0x6B and posts entry 0x13 on its first ride. `f05` 0 posts entry 0x17, "Return to the surface?". Lifts on the chain:
@@ -473,7 +473,7 @@ The offset to the old air-join-card run is exactly 7120 passes at stage 22, its 
   to area 1, area 1 door 1 to area 2. The console card goes when that walk is recorded with HP to spare.
 
 **HP: the support car (stage 27 area 1).** `Game_work` +0x78..+0x7A on the chain = 1, 27, 1. The car is at (-3456,-1,1664), heading
-1024 (record `D_8009CF88` slot 0, kind 0x11, heading at +0x56). st03's `Stg_facing_check` asks question 0xD2 when the player faces
+1024 (record `Pool_class60_records` slot 0, kind 0x11, heading at +0x56). st03's `Stg_facing_check` asks question 0xD2 when the player faces
 within 0x180 of it. From (-3141,1648), facing 1024, CIRCLE (29500), CROSS (29580): state 5 at 29588. pcplay18's menu, moved by
 -13574 passes: Talk to Data, Energy Charge (HP 0 → 80 by 32500), Nothing, Leave. Then one more CROSS for Roll's goodbye: state 3
 at 38183. Data's menu also offers the game's own Save. pcplay37's city legs then reach stage 25 / area 3 at 42860, HP 80 all the
@@ -613,7 +613,7 @@ lines from 5280 to 5380 (step 2; peak -991, the ceiling).
 (-6144,-1,8192), yaw 3072. Its chain now visits the Junk Shop on the way and buys the Life Gauge, so the card holds HP 96 of 96
 (was 80 of 80). The shop:
 - Stock (Buy, Item): Life Gauge 500z, Energy Canteen 650z, Shield Repair 1000z, Hyper Cartridge 3000z, Chameleon Net 5000z.
-- Message windows show Zenny times ten: the number writer at game_800485E4.c:8604 adds a 0 glyph, so the card's 60 Zenny show as
+- Message windows show Zenny times ten: the number writer at collide_moji_hud.c:8604 adds a 0 glyph, so the card's 60 Zenny show as
   600z, and the price table `D_8008FD3C` holds 50 for the Life Gauge (item 0x23, `Moji_cmd_BD_apply_shop_price`: maximum +16 and a full charge)
   and 65 for the canteen (0x24). The canteen is out of reach with 60, so the Life Gauge is the buy (10 Zenny are left).
 - The way in: from stage 4's arrival (61439), a doorroute walk into area 0 door 2 and to the counter (61877). CIRCLE facing 0 opens
@@ -633,12 +633,12 @@ need their `hp` facts raised by 16 when this card reaches them (79 -> 95, 69 -> 
 #### PS1 and PC agree in areas 6-8; the false panel and the ledge grab (m7-pcplay41)
 
 **PS1 vs PC from the same cards.** On the boss join card (Redux `--watch`, PC gdb dumps of the same ranges) I compared the contents of
-the six actor pools `D_8009F108`, `D_800C3580`, `D_800BFB20`, `D_8009CF88`, `Pool_class80_records` and `Pool_classE0_records` at 5400 (area 8's walk) and
+the six actor pools `D_8009F108`, `Pool_class40_records`, `Pool_child_effect_records`, `Pool_class60_records`, `Pool_class80_records` and `Pool_classE0_records` at 5400 (area 8's walk) and
 5600 (area 7's ground). That watch did not keep their in-use words, so on this card only the pool contents are compared. On a
 diagnostic card forged at area 6's entry 6, the state lines are SAME through 5700 (106 lines), and there the in-use words
-(`D_800987E8`, `D_80098B20`, `Pool_child_effect_in_use`, `D_800987CC`, `Pool_class80_in_use`, `D_800989CC`) are equal at 5400 and 5600 too. Every byte that
+(`Pool_class20_in_use`, `Pool_class40_in_use`, `Pool_child_effect_in_use`, `Pool_class60_in_use`, `Pool_class80_in_use`, `Pool_classE0_in_use`) are equal at 5400 and 5600 too. Every byte that
 differs (m7-pcplay42 r1, every offset listed) falls in one of two stack-residue fields:
-- +0x174..+0x17F of `D_800C3580` records (bytes from all twelve differ) and of `D_8009F108` records 0/1 (+0x17A and +0x17C..+0x17F
+- +0x174..+0x17F of `Pool_class40_records` records (bytes from all twelve differ) and of `D_8009F108` records 0/1 (+0x17A and +0x17C..+0x17F
   differ; the others are equal by chance): the translation `t` of the root MATRIX that `Actor_joint_pose_build` stores at +0x160. Its callers build that matrix with
   `RotMatrix`/`RotMatrixYXZ`, which never set `t`, so `t` is the caller's stack. On PS1 it holds old saved registers (Redux write watch:
   pc 0x8003362C, ra 0x800335D4) and on PC other stack bytes.
@@ -647,10 +647,10 @@ differs (m7-pcplay42 r1, every offset listed) falls in one of two stack-residue 
   watch at 5094: word store pc 0x8010BB10, new 0x800B0000, then the z halfword 0x0300 at pc 0x8010BB48; PC 0). `func_8010BFC4` passes
   those 8 bytes to `func_800341BC` (the near-object table); I did not trace which readers use `w`.
 The comparison shows no difference outside these fields, and the state lines agree, so it gives no sign of a PC bug. It does not
-prove that nothing reads the residue. Area 6's live set is the three flyers (`D_800C3580`, kind 0x04, y -542), the key counter (kind 0x2C, flags 0x534..0x536), kind 0x2B and eight door halves (0x2F).
+prove that nothing reads the residue. Area 6's live set is the three flyers (`Pool_class40_records`, kind 0x04, y -542), the key counter (kind 0x2C, flags 0x534..0x536), kind 0x2B and eight door halves (0x2F).
 The held Springs jump on area 7's ground is the same frame by frame, peaking at 492 (y -1, -51, -148, ... -491, -492 at 5722).
 
-**The game's way up: the false panel and the ledge grab.** pcplay40's list missed one move. `Actor_try_ledge_step` (`game_8003BE40.c`,
+**The game's way up: the false panel and the ledge grab.** pcplay40's list missed one move. `Actor_try_ledge_step` (`actor_actions.c`,
 from the jump states 7/8 via `D_80089FF8`) grabs a ledge when the player is falling (+0x46 > 0) with a wall within 0x40 ahead whose
 top is 0x68..0x98 above the feet. It sets state 13 (`func_8003EB08`), where UP (+0x124 0x10) climbs and DOWN (+0x126 0x40) lets go.
 Area 6's roof slab (-577..-543) has one breakable tile, 278 (x 512..1024, z -1536..-1024, IDX hit points 1, shift 0): the "false
@@ -675,7 +675,7 @@ shl_0d and the Splash Mine (slot 11) is shl_0b. These cannot break it:
 The shot must also get up to the slab:
 - Special weapons don't fire in the air (TRIANGLE in a jump leaves the energy unchanged).
 - A level shot from the ground stays far below the slab (a slot-10 shell peaks near -220).
-- With R2 held, the lock-on (`D_800A3960` = 3) aims at a flyer (pitch `D_800A396C` -448), and the shots climb.
+- With R2 held, the lock-on (`Camera_shot_pitch_enabled` = 3) aims at a flyer (pitch `D_800A396C` -448), and the shots climb.
 
 Shown on a diagnostic survey card (`story_card` with slot 6 at levels 3/3/3/0 forged on the area-6 card at (768,-1,-1490); not kept,
 not a route). The presses run from the Continue presses:
@@ -694,7 +694,7 @@ Area 6's door 1 (-256,-576,-768), area 7's ledge and its lift (which answers onl
 **HP at the terminal: where decomp's legs lose 11.** From the 96-HP heal card, decomp's segroute55 legs lose 1 HP at 6290 (stage 25 /
 area 3, (-2115,-135,2636)): the jump at 6260 (RIGHT+CROSS) touches a kind-0x63 actor (`D_8009F108` records 4/5 at (-2441/-2407,-1,2593)).
 They lose 10 at 10580 (stage 26 / area 5, (-2748,-577,-11138), during the R1 turns from 10562): a kind-0x09 projectile of the
-`D_8009CF88` pool fired by the two kind-0x43 actors near (-490,-455,-10875/-11149). That leaves 85 at the terminal (10810). Both
+`Pool_class60_records` pool fired by the two kind-0x43 actors near (-490,-455,-10875/-11149). That leaves 85 at the terminal (10810). Both
 hits are in lane decomp's walks. Dodging them gives 96 at the terminal with no loadout change. The canteen (65 Zenny) still needs 55
 more than the card's 10.
 
@@ -1219,7 +1219,7 @@ complete the exit. Stage numbers below are decimal: st0a = 10, st13 = 19.
 **Outdoor code and collision.** `src/ovl/st0a/text.c:66` selects its rectangle, spawn list and door list
 by area; the built tables contain just area 0. Its two doors are at `(3104,-1536,6400)` (stage 17)
 and `(-6704,-1536,6280)` (stage 19 / area 0). There is no second st0a area in these tables.
-`Stage_trigger_test` (`src/main/game_800485E4.c:3439`) tests collision triggers;
+`Stage_trigger_test` (`src/main/collide_moji_hud.c:3439`) tests collision triggers;
 `Map_trigger_lookup` at line 3695 probes 64 units ahead for a door, and `func_80051970` gates on the record button mask (+0x136 & +0x11E) and state;
 `func_800519E4` checks the door lock flag. `func_801004E4` (`src/ovl/st0a/text.c:110`) rebuilds door locks
 from the chapter table at `D_80114EF0`: door 1 is locked for chapters 0..7 and unlocked for 8..11.
@@ -1283,9 +1283,9 @@ all three boss HP values are zero and live flag `53` unlocks the area-7 exit. Th
 west: approach its west side and face roughly yaw 3072 before CIRCLE. The left chest faces east.
 
 The relevant controllers are `src/ovl/st13/text.c:156` (area 0), `text.c:182` and `text.c:197` (locks and
-console progression), `text_80104F90.c:1714` (three item flags `534/535/536`, display flags
-`63E/63F/640`), `text_8011417C.c:704` (all boss HP zero, sets `53` and clears the door lock), and
-`text_8011417C.c:766` (flag-driven exit to stage 22). The key-display controller counts subkeys;
+console progression), `objects_and_actors.c:1714` (three item flags `534/535/536`, display flags
+`63E/63F/640`), `tile_scripts_boss_trio.c:704` (all boss HP zero, sets `53` and clears the door lock), and
+`tile_scripts_boss_trio.c:766` (flag-driven exit to stage 22). The key-display controller counts subkeys;
 it does not itself prove acquisition of completed flag `44`. The raised area-6 boss entrance and
 area-5 right-key platform remain untraversed by this continuous entrance route.
 
@@ -1339,7 +1339,7 @@ Cards: `clozer` is the chapter-6-only outdoor recipe above; `jump` adds the docu
 
 The same card and all 1466 presses were replayed on Redux after the freeze. All press-downs fired, but the return misses the PC endpoint: pass 18300, stage 3 / area 1 / window 22, `(1323,-1,8102)`, yaw 4072, HP 80, game mode 3 / actor mode 0, random calls 3002, errors=midpass=0. The last watch at 18240 reads chapter pair 6/6, the same inactive car triple `00,03,01`, and `528/529/53D/55/2EB` clear. No sampled state-5 SUPPORT visit occurred. This is a **failed shared return**, not a completed chapter-6 route or a Redux-verified NPC endpoint. It needs a new recording before a shared release milestone can be registered.
 
-The chapter-6 forest spawn groups were decoded from the built st03 ELF: area 0 has kind `13` at `(810,-1,-15448)`; area 1 has kind `49` at `(-2071,-1,670)`. Neither is evidence of the common support-car record. `func_8002EA50` (`src/main/game_8002D004.c:943`) creates a kind-`60`, selector-`11` car only with its active byte nonzero and its parked stage/area matching. The forged start has that byte zero and lacks the natural yellow/red reward flags. Walking to both forest NPC positions did not supply the missing takeoff path. Scratch wall/turn attempts and an earlier off-by-one CD conversion are diagnostic only; only the committed file’s final replay is counted.
+The chapter-6 forest spawn groups were decoded from the built st03 ELF: area 0 has kind `13` at `(810,-1,-15448)`; area 1 has kind `49` at `(-2071,-1,670)`. Neither is evidence of the common support-car record. `func_8002EA50` (`src/main/model_tables.c:943`) creates a kind-`60`, selector-`11` car only with its active byte nonzero and its parked stage/area matching. The forged start has that byte zero and lacks the natural yellow/red reward flags. Walking to both forest NPC positions did not supply the missing takeoff path. Scratch wall/turn attempts and an earlier off-by-one CD conversion are diagnostic only; only the committed file’s final replay is counted.
 
 | ID | Impact | Result / remaining work |
 | --- | --- | --- |

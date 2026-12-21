@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic prices, menu records, player halfwords and call mutations.
- * Assembly oracle: main 800572C8..80057404, game_800485E4.s. Flag 2EE
+ * Assembly oracle: main 800572C8..80057404, collide_moji_hud.s. Flag 2EE
  * selects quarter-price refund, clear(item|500), rebuild; otherwise negate
  * unsigned halfword price, reload item after payment, apply 23/24/25 effect,
  * then reload item for sound. Item 23 loads UNSIGNED max, adds 10 and stores

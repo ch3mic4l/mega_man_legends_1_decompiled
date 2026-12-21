@@ -381,7 +381,7 @@ symbols are unchanged.
 
 ## m7-retrolint5fix r1
 
-Retry36d matched two camera starts in `game_80037534.c`. Name the home-position entry `Camera_start_player` and
+Retry36d matched two camera starts in `camera.c`. Name the home-position entry `Camera_start_player` and
 the current-setup entry `Camera_reset_behind_player`. Both already have comments and readable locals. The existing PC
 equivalence tests follow the names.
 
@@ -486,3 +486,7 @@ Named 61 offset-named members of the stage record headers by their readers and w
 for a branchclash with swfix), 27 in the row-spawn walker's records, 10 in St05Rec328/St05Row, and 1 to 6 each in
 StgSteerSub, StgActTail, StgNear4E0, StgAnim and Stg1dGrp328C. The rows are in `docs/naming/other.md`, `st05.md` and
 `st1d.md`; held fields and their blockers are in `.team/m7-namepass17-r1-report.md`.
+
+## m7-frenb4 r1 (row hSTG)
+
+Field rename batch 4, row hSTG of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 2 member(s) of `StgBox318`, `StgTurnGateRec` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/other.md`). No PS1 byte changes.

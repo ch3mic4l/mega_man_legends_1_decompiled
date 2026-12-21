@@ -119,7 +119,7 @@ void functest_st1b_Stg_entry_setup(void) {
     }
     ft_hook_Backdrop_load_layers = table; ft_gen_hook = flag;
     ft_hook_Map_cell_tile=cell;ft_hook_Stage_idx_swap_node=swap;
-    ft_hook_func_8002EA50 = spawn; ft_hook_Scene_apply_environment = block;
+    ft_hook_Stage_spawn_entry_list = spawn; ft_hook_Scene_apply_environment = block;
     ft_hook_Map_overlay_select_stage_row = mode; ft_hook_st1b_entry_tail = tail;
     for (e = 0; e < 5; e++) for (scene = 0; scene < 256; scene++) for (f = 0; f < 2; f++) {
         effects = f ? 7 : 0;
@@ -136,7 +136,7 @@ void functest_st1b_Stg_entry_setup(void) {
     }
     ft_hook_Backdrop_load_layers = NULL; ft_gen_hook = NULL;
     ft_hook_Map_cell_tile=NULL;ft_hook_Stage_idx_swap_node=NULL;
-    ft_hook_func_8002EA50 = NULL; ft_hook_Scene_apply_environment = NULL;
+    ft_hook_Stage_spawn_entry_list = NULL; ft_hook_Scene_apply_environment = NULL;
     ft_hook_Map_overlay_select_stage_row = NULL; ft_hook_st1b_entry_tail = NULL;
     memcpy(ps1ram, saved, sizeof(saved)); memcpy(g_scratch, saved_scr, sizeof(saved_scr));
     FT_CHECK(memcmp(ps1ram, saved, sizeof(saved)) == 0);

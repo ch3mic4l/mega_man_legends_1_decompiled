@@ -40,8 +40,8 @@ In a disposable MJS checkout, run `make check` and `make expected` for the linke
 F118 candidate SHA-256 `52fece9bd3804f9761f0fd173fc33925c2918e253de5336ab4f858b22f9f192a`
 
 ```diff
---- a/src/main/game_8003450C.c
-+++ b/src/main/game_8003450C.c
+--- a/src/main/nearobj_collide.c
++++ b/src/main/nearobj_collide.c
 @@ -90,0 +91 @@
 +#include "ps1ops.h"
 @@ -95,6 +96,9 @@
@@ -176,8 +176,8 @@ F118 candidate SHA-256 `52fece9bd3804f9761f0fd173fc33925c2918e253de5336ab4f858b2
 F247 candidate SHA-256 `f653e8633d83d66b8d50b4ee53b9e967941019fe7368bc5df7c1f1d3bd430aec`
 
 ```diff
---- a/src/ovl/support/text.c
-+++ b/src/ovl/support/text.c
+--- a/src/ovl/support/support_screen.c
++++ b/src/ovl/support/support_screen.c
 @@ -1053,0 +1054,66 @@
 +#include "ps1ops.h"
 +static inline u32 weapon_monochrome_word(u32 command, s32 shade) {

@@ -77,7 +77,7 @@ void functest_st05_St05_step_paprika_player_spacing(void){
  static const s16 angles[]={-32768,-1,0,0x7F,0x82,0x83,0x800,32767};
  unsigned b,d,e,q,v,place,count=0,controls=0;
  fm_save(&saved);fm_pattern();fm_save(&base);
- ft_hook_func_8003A13C=busy;ft_hook_Stg_distance_3s16=distance;ft_hook_Bearing_between_svec=bearing;ft_gen_hook=generic;
+ ft_hook_Camera_is_blending=busy;ft_hook_Stg_distance_3s16=distance;ft_hook_Bearing_between_svec=bearing;ft_gen_hook=generic;
  for(mutate=0;mutate<2;mutate++)for(place=0;place<2;place++)for(b=0;b<4;b++)
  for(d=0;d<4;d++)for(e=0;e<4;e++)for(q=0;q<8;q++)for(v=0;v<3;v++){
   fm_load(&base);variant=count;rec=0x140000+place*0x10004;
@@ -91,6 +91,6 @@ void functest_st05_St05_step_paprika_player_spacing(void){
   FT_CHECK(seen==ncall);fm_save(&got);FT_CHECK(fm_equal(&want,&got));count++;
  }
  FT_CHECK(count==6144);fm_copy(&at[0],&got);FT_CHECK(fm_far_controls(&want,&got,&at[0],&controls)==2 && controls==2);
- ft_hook_func_8003A13C=NULL;ft_hook_Stg_distance_3s16=NULL;ft_hook_Bearing_between_svec=NULL;ft_gen_hook=NULL;
+ ft_hook_Camera_is_blending=NULL;ft_hook_Stg_distance_3s16=NULL;ft_hook_Bearing_between_svec=NULL;ft_gen_hook=NULL;
  fm_load(&saved);fm_save(&got);FT_CHECK(fm_equal(&saved,&got));(void)fm_cmp;
 }

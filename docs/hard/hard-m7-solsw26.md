@@ -9,7 +9,7 @@ No permuter, farm activity or local pc-test was run. The clear ruling paths were
 
 The entry census uses `tools/diff.py FUNC --nonmatching` at each file's configured settings.
 Both main files are explicit -G0 cuts; all owned overlays also use -G0.
-The st05 address needs `--unit st05/text_80116F7C` because st17 has a different function with the same name.
+The st05 address needs `--unit st05/paprika_and_talkers` because st17 has a different function with the same name.
 `make expected` generated the initially missing comparison objects. The legacy cc1 fails with a sandbox
 system-call restriction; successful compiler measurements used the authorized external execution path.
 The initial empty-compiler-output/MASPSX errors and isolated-source missing declarations supplied no scores.

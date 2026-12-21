@@ -110,6 +110,31 @@ def test_without_task_the_checks_section_says_how(tree):
     assert sec[2].startswith("reportfill: no `--task`: run each check through `tools/checksummary.py run")
 
 
+def test_an_empty_range_prints_the_report_only_field_filled(tree):
+    """m7-retrotool35 (retro 2026-12-19 #2): BASE is TIP (a report-only or research task): the field is the base twice, marked; a range
+    with commits keeps the plain field (control)."""
+    head, base = git(tree, "rev-parse", "HEAD"), git(tree, "rev-parse", "master~1")
+    code, out = fill(tree, head, "--no-tiers")
+    assert code == 0 and out[0] == f"Review range: `{head}..{head}` (empty: report only)"
+    assert "- none (the range holds no commit)" in out
+    assert fill(tree, "HEAD", "HEAD", "--no-tiers")[1][0] == f"Review range: `{head}..{head}` (empty: report only)"   # names resolve first
+    assert fill(tree, base, "--no-tiers")[1][0] == f"Review range: `{base}..{head}`"
+
+
+def test_the_filled_report_only_parts_pass_reportlint_pre_review_range_rules(tree, capsys):
+    """The filled empty range clears [Y1] and [M1] under --pre-review; the same report without the field gets [Y1] (control)."""
+    head = git(tree, "rev-parse", "HEAD")
+    _, out = fill(tree, head, "--no-tiers")
+    report = tree / ".team/m7-x-r1-report.md"
+    report.write_text("# Report m7-x r1\n\n- Landed: a survey, no commit.\n\n" + "\n".join(out) + "\n\nSTATUS: DONE\n")
+    reportlint.main([str(report), "--pre-review", "--tree", str(tree)])
+    text = capsys.readouterr().out
+    assert "[Y1]" not in text and "[M1]" not in text, text
+    report.write_text("# Report m7-x r1\n\n- Landed: a survey, no commit.\n\n" + "\n".join(out[1:]) + "\n\nSTATUS: DONE\n")
+    reportlint.main([str(report), "--pre-review", "--tree", str(tree)])
+    assert "[Y1]" in capsys.readouterr().out
+
+
 def test_the_filled_parts_pass_reportlints_range_and_tested_rules(tree):
     """A report made of the filled parts, a summary and the status line: no [T1] [T2] [M1] [S1] finding."""
     base = git(tree, "rev-parse", "master~1")
@@ -175,3 +200,71 @@ def test_a_tier_measure_error_is_said_and_the_rest_printed(tree, monkeypatch):
     _, out = fill(tree, "master~1")
     assert any(l.startswith("reportfill: tier moves not measured (config/units.us.yaml") for l in out)
     assert "## Checks" in out and out[-1].startswith("Tested: ")
+
+
+# --- m7-slpre1 (sesslog 2026-12-07 item 3): per-commit make check rows and the Tested job from the recorded runs -----------------
+
+def code_range(tree):
+    """Two code commits (src/) after the fixture's tip; returns (base, first code sha, tip)."""
+    base = git(tree, "rev-parse", "HEAD")
+    (tree / "src").mkdir()
+    (tree / "src/a.c").write_text("int a;\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "[main] a")
+    first = git(tree, "rev-parse", "HEAD")
+    (tree / "src/a.c").write_text("int a, b;\n")
+    git(tree, "commit", "-qam", "[main] b")
+    return base, first, git(tree, "rev-parse", "HEAD")
+
+
+def snapshot(tree, base, tip, jobs):
+    import json
+    import time
+    recs = [{"id": jid, "state": "done", "exit": code, "cmd": f"/opt/mml/entry.sh {sha} bash -ec 'make check'", "submitted": time.time()}
+            for jid, sha, code in jobs]
+    path = tree / ".team/commitgate-m7-x-r1.txt"
+    path.write_text(json.dumps({"version": 2, "range": f"{base}..{tip}", "collected": time.time(), "jobs": recs,
+                                "logs": {j["id"]: "" for j in recs}, "records": {}}))
+    return path
+
+
+def test_per_commit_rows_and_tested_job_come_from_the_snapshot(tree):
+    base, first, tip = code_range(tree)
+    snapshot(tree, base, tip, [("261207-000000-aaaaaa", first, 0), ("261207-000001-bbbbbb", tip, 0)])
+    _, out = fill(tree, base, "--no-tiers", "--task", TASK)
+    sec = out[out.index("## Per-commit make check"):]
+    assert any(l.startswith(f"- make check at `{first}`: exit 0 (MJS 261207-000000-aaaaaa") for l in sec), sec
+    assert any(l.startswith(f"- make check at `{tip}` (the tip): exit 0 (MJS 261207-000001-bbbbbb") for l in sec), sec
+    assert out[-1] == f"Tested: {tip} (make check (MJS 261207-000001-bbbbbb, exit 0), make pc-check; local test: lane tip, orchestrator)"
+
+
+def test_red_and_missing_runs_are_said_never_a_pass(tree):
+    base, first, tip = code_range(tree)
+    snapshot(tree, base, tip, [("261207-000002-cccccc", first, 2)])
+    _, out = fill(tree, base, "--no-tiers", "--task", TASK)
+    assert any(l.startswith(f"- make check at `{first}`: red, exit 2") for l in out), out
+    assert any(l.startswith(f"- make check at `{tip}` (the tip): no recorded run") for l in out), out
+    assert out[-1] == f"Tested: {tip} (make check, make pc-check; local test: lane tip, orchestrator)"
+
+
+def test_no_snapshot_says_how_to_collect_it(tree):
+    base, _first, tip = code_range(tree)
+    _, out = fill(tree, base, "--no-tiers", "--task", TASK)
+    assert any(l.startswith("reportfill: no snapshot ") and "commitgate.py --range" in l for l in out), out
+
+
+def test_the_filled_rows_clear_reportlint_h1(tree):
+    """The rows bind each code commit to its green run, as [H1] reads them; without them [H1] fires (the BASE behaviour)."""
+    import reportaudit
+    base, first, tip = code_range(tree)
+    snapshot(tree, base, tip, [("261207-000000-aaaaaa", first, 0), ("261207-000001-bbbbbb", tip, 0)])
+    _, out = fill(tree, base, "--no-tiers", "--task", TASK)
+    brief = "Checks: per-commit `make check`.\n"
+    assert reportaudit.per_commit(str(tree), base, tip, out, brief) == []
+    rest = [l for l in out if not l.startswith("- make check at") and not l.startswith("Tested:")]
+    assert [f[0] for f in reportaudit.per_commit(str(tree), base, tip, rest, brief)] == ["H1", "H1"]
+
+
+def test_a_documents_only_range_needs_no_per_commit_run(tree):
+    _, out = fill(tree, "master~1", "--no-tiers")
+    assert any("documents only, RETRO-Q1" in l for l in out), out

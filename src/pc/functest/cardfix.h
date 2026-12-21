@@ -1,7 +1,7 @@
 /* The fixture of the memory-card layer tests (card_layer.c, Card_free_blocks.c; docs/pc-card.md, "T7: card layer in C"): a fresh
  * program with the kernel, the clock and the card HLE on formula images, the game's eight events opened by the production boot function
  * `Card_init`, and a recording sink that sees every delivery and every reset the HLE makes. A "layer" is the game's card functions behind
- * one table, once as the production C (Group A of src/main/game_80064060.c) and once as the model: the asm's call sequences written as a
+ * one table, once as the production C (Group A of src/main/memcard_save.c) and once as the model: the asm's call sequences written as a
  * client of the BIOS calls (card_model.c, the same one cardtest's part 2 uses, written again here from the asm and not from the C). A scenario
  * runs against both from the same fresh world; what is compared is every return, every event record, the clock, the model's state, the card
  * images and all of ps1ram. Nothing here is game data. */

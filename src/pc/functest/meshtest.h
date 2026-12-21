@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, GTE command words, scratchpad offsets and masks of the asm.
- * Shared by the equivalence tests of the mesh drawing functions of src/main/game_8001F23C.c: Mesh_draw_gouraud_tris (triangles), Mesh_draw_gouraud_quads (quads) and
+ * Shared by the equivalence tests of the mesh drawing functions of src/main/stage_sounds.c: Mesh_draw_gouraud_tris (triangles), Mesh_draw_gouraud_quads (quads) and
  * Player_draw_mesh_parts (their caller). The model below is the asm of the two callees, instruction by instruction, over `ps1ram` and the GTE register interface
  * (the same `pc_gte_*` calls the game's compiled code reaches through include/gte.h), read from Mesh_draw_gouraud_tris.s / Mesh_draw_gouraud_quads.s of the matching build's split. */
 #ifndef MESHTEST_H
@@ -29,7 +29,7 @@
 #define MT_OTR 0x00140000u   /* the ordering-table region: `ot` is MT_OT, with room below */
 #define MT_OT (MT_OTR + 0x400u)
 #define MT_OTR_LEN 0x14000u
-#define MT_V550 0x00098550u  /* D_80098550 */
+#define MT_V550 0x00098550u  /* Draw_ot_bias */
 #define MT_SC_LEN 0xF0u      /* scratchpad bytes 0..0xEF: the buffer byte, the fog and colour words */
 #define MT_ADDR(off) (PS1_KSEG0_BASE + (off))
 
@@ -121,7 +121,7 @@ static inline const char *mt_diff_img(const MtImg *a, const MtImg *b) {
     if ((d = mt_diff_bytes("ordering table", a->otr, b->otr, MT_OTR_LEN)) != NULL) return d;
     if ((d = mt_diff_bytes("scratchpad", a->sc, b->sc, MT_SC_LEN)) != NULL) return d;
     if ((d = mt_diff_bytes("low RAM", a->low, b->low, 0x100)) != NULL) return d;
-    if ((d = mt_diff_bytes("D_80098550", a->v550, b->v550, 4)) != NULL) return d;
+    if ((d = mt_diff_bytes("Draw_ot_bias", a->v550, b->v550, 4)) != NULL) return d;
     for (k = 0; k < 64; k++)
         if (a->gte[k] != b->gte[k]) {
             snprintf(buf, sizeof(buf), "GTE register %u (0x%08X vs 0x%08X)", k, a->gte[k], b->gte[k]);
@@ -259,7 +259,7 @@ typedef struct {
     int nlist;       /* records present in the list's memory (the rest of the list is a pattern) */
     int list0;       /* the list address word is 0: nothing walked, the first record's RTPT reads low RAM */
     u8 buf;
-    s32 bias;        /* D_80098550 */
+    s32 bias;        /* Draw_ot_bias */
     u32 fog, col, old_rgb1;
     u32 ot_top;      /* the top byte of every old ordering-table entry */
     MtVx vx[6];      /* vertex table entries set by the row (i = 0 with all-zero v at the end of a short list is a real entry: use nvx) */
@@ -667,7 +667,7 @@ static inline int mt_run(int kind, MtFn *fn, const char *what, const MtImg *want
     }
     FT_CHECK(d == NULL);
     if (want != NULL) {
-        /* the complete image against the literal one: the lists, the ordering table, the scratchpad, low RAM, the mesh header, the vertex table, D_80098550 and all 64 GTE
+        /* the complete image against the literal one: the lists, the ordering table, the scratchpad, low RAM, the mesh header, the vertex table, Draw_ot_bias and all 64 GTE
          * registers; what the rows do not change stays as it was */
         const char *d1 = mt_diff_img(&via_model, want);
         const char *e1 = mt_diff_img(&via_c, want);

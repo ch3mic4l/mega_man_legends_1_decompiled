@@ -1,8 +1,8 @@
 /* DATA-OK: synthetic records, mode values, sound id and offsets read by hand from the asm. */
-/* Test of st1d `Stg_gunner_fire_shot` (src/ovl/st1d/text_8010A570.c, MATCHING; PC symbol st1d__Stg_gunner_fire_shot), written
+/* Test of st1d `Stg_gunner_fire_shot` (src/ovl/st1d/gunner_and_patrol.c, MATCHING; PC symbol st1d__Stg_gunner_fire_shot), written
  * for m7-mainname15fix r1: it drives the path of the shot's kind byte +0xF (local `v`, retyped s8 -> s32 in c6a119e433):
- *   - func_80031518 (the double) gives no record: nothing is written, no sound;
- *   - else the record gets kind 3, +2 = 1, +4 = 0; mode mask 0x02 clear: func_8001A050(0x1BE, &rec->pos) (the gunner's own
+ *   - Pool_take_class60_actor (the double) gives no record: nothing is written, no sound;
+ *   - else the record gets kind 3, +2 = 1, +4 = 0; mode mask 0x02 clear: Sound_queue_command_at(0x1BE, &rec->pos) (the gunner's own
  *     position) and +0xF = 0x10, then the position is f180[0] and the aim goes through Effect_set_velocity_toward_point (no
  *     Math_aim_at_target_with_lead call); mask 0x02 set: no sound, +0xF = 9, the position is f180[1] and
  *     Math_aim_at_target_with_lead(record, player, 0x14, 0, 0xFF).
@@ -18,7 +18,7 @@
 #include <string.h>
 
 void st1d__Stg_gunner_fire_shot(StgRec *rec, s32 mode);
-extern u8 D_800B51B0[];
+extern u8 Player_work[];
 
 #define REC 0x001F0000u
 #define REC_LEN 0x400u
@@ -47,9 +47,9 @@ void functest_st1d_Stg_gunner_fire_shot(void) {
     unsigned m, nib, none;
     memcpy(rec_saved, ps1ram + REC, REC_LEN);
     memcpy(shot_saved, ps1ram + SHOT, SHOT_LEN);
-    memcpy(pl_saved, D_800B51B0, sizeof(pl_saved));
-    ft_hook_func_80031518 = fake_alloc;
-    ft_hook_func_8001A050 = fake_sound;
+    memcpy(pl_saved, Player_work, sizeof(pl_saved));
+    ft_hook_Pool_take_class60_actor = fake_alloc;
+    ft_hook_Sound_queue_command_at = fake_sound;
     ft_hook_Position_add_rotated_offset = fake_posmove;
     ft_hook_Math_aim_at_target_with_lead = fake_aim;
     for (none = 0; none < 2; none++) for (m = 0; m < sizeof(modes) / sizeof(modes[0]); m++) for (nib = 0; nib < 4; nib++) {
@@ -60,7 +60,7 @@ void functest_st1d_Stg_gunner_fire_shot(void) {
         unsigned n;
         for (n = 0; n < REC_LEN; n++) ps1ram[REC + n] = (u8)(n * 7 + m);
         for (n = 0; n < SHOT_LEN; n++) shot[n] = (u8)(0xA5 ^ n);
-        memset(D_800B51B0, 0, sizeof(pl_saved));
+        memset(Player_work, 0, sizeof(pl_saved));
         rec->f03 = (u8)(0x30 | nib);
         rec->f56 = (s16)(0x123 * (m + 1));
         rec->f80 = 0x40000;
@@ -86,13 +86,13 @@ void functest_st1d_Stg_gunner_fire_shot(void) {
         FT_CHECK(w32(shot + 0x20) == (s32)((u32)(u16)h16(shot + 0x16) << 16)); /* PS1-layout */
         FT_CHECK(w32(shot + 0x24) == (s32)((u32)(u16)h16(shot + 0x18) << 16)); /* PS1-layout */
         FT_CHECK(g_aims == (alt ? 1u : 0u));
-        if (alt) FT_CHECK(g_aim_rec == shot && g_aim_pl == (PL_WORK *)D_800B51B0 && g_aim_a == 0x14 && g_aim_b == 0 && g_aim_c == 0xFF);
+        if (alt) FT_CHECK(g_aim_rec == shot && g_aim_pl == (PL_WORK *)Player_work && g_aim_a == 0x14 && g_aim_b == 0 && g_aim_c == 0xFF);
     }
-    ft_hook_func_80031518 = NULL;
-    ft_hook_func_8001A050 = NULL;
+    ft_hook_Pool_take_class60_actor = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
     ft_hook_Position_add_rotated_offset = NULL;
     ft_hook_Math_aim_at_target_with_lead = NULL;
     memcpy(ps1ram + REC, rec_saved, REC_LEN);
     memcpy(ps1ram + SHOT, shot_saved, SHOT_LEN);
-    memcpy(D_800B51B0, pl_saved, sizeof(pl_saved));
+    memcpy(Player_work, pl_saved, sizeof(pl_saved));
 }

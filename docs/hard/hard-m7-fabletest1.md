@@ -38,7 +38,7 @@ scripts' control flow. That did not fit the time box.
 Checked on this tip (C lines; FUNCTIONAL bodies are relied on as written, and the one whose order matters, `Moji_run_windows`, was
 compared with the original):
 
-1. Every assignment to the text flags word `D_80098A58` is in `src/main/game_800485E4.c` or `src/main/game_8005ECE0.c` (`:111`,
+1. Every assignment to the text flags word `D_80098A58` is in `src/main/collide_moji_hud.c` or `src/main/start_menu.c` (`:111`,
    `:209`, bit 14 only). No overlay assigns it, no label names a byte or a half of it, and every function whose asm names it has a C body.
 2. Bit 17, the bit the enhancement step tests, is set by three statements only: `Moji_cmd_D4_call_by_weapon_row` (`:7046`),
    `Moji_cmd_D9_choice_answer` (`:7176`) and `Moji_cmd_E2_answer_branch` (`:7549`). D9 sets it from bit 27 (window 0 is running)
@@ -48,9 +48,9 @@ compared with the original):
 3. The three handlers are reached only through the command table `D_8008A91C` (the table names each once; nothing calls them
    directly), and one dispatch only uses the table: `Moji_run_windows` (`:4781`).
 4. **A text start refused under the load flag cannot leave bit 17 set.** `func_8005382C` refuses a start when the word has bit 22
-   or the load flag `D_80098824` is nonzero (`:4599`). The flag is set at two places only (`src/main/game_80017618.c:616`, `:652`;
+   or the load flag `Frame_skip_scene_draw` is nonzero (`:4599`). The flag is set at two places only (`src/main/cd_loader.c:616`, `:652`;
    cleared at `:677`, `:694`, `:722`, `:740` and `src/main/game.c:238`, `:414`; no overlay and no asm-only function names it). Both
-   call `Moji_work_stop_all()` just before (`:614`, `:650`), which zeroes the word (`game_800485E4.c:4679`). `Moji_run_windows`
+   call `Moji_work_stop_all()` just before (`:614`, `:650`), which zeroes the word (`collide_moji_hud.c:4679`). `Moji_run_windows`
    returns before its loop while the flag is set (`:4740-4742`; the original tests the flag before its first store), so by item 3 no
    handler can set bit 17 again until the flag is cleared. This settles the load-flag case of fnlbound2's obligation A ("which
    earlier or background text can still run when a start is refused"): none can while the flag is up. What runs after the flag
@@ -64,7 +64,7 @@ compared with the original):
 
 For a later ruling, two facts that are not a proof:
 
-- MATCHING code in main already reads these signed level bytes with no range test (`src/main/game_80037534.c:57-90`:
+- MATCHING code in main already reads these signed level bytes with no range test (`src/main/camera.c:57-90`:
   `Player_refill_selected_weapon`, `Weapon_get_slot_hit_value`, `Weapon_get_slot_max_charge`, `Weapon_get_slot_range`,
   `Weapon_get_attack_frame_offset`). Their form differs: the table address is a PS1 address read from a table (C1, `PS1_P`), not a
   declared C array, so no declared extent is exceeded.
@@ -86,12 +86,12 @@ Trial revisions are unreferenced commits made only for a job (never merged; thei
 | T5 `261204-230440-e8eee4` | trial `f5a1cfb03a` | typed pointer local `s8 *level`, set to `&((PL_WORK *)D_800B51B0)->f4F4.f51E` after the three copies of `velocity` and read as `*level` (kept FUNCTIONAL) | no match: 31 differing lines, 596 vs 616 B |
 
 `tools/fakematch.py --check --range 6ccaf1a605` exits 1 in T1 and T2 with 39 findings (73 baseline findings skipped). The two
-outputs are the same apart from the scratch path, and no line names `shl_05/text.c`, `Shl05_initialize_shot` or `plwork.h`; T1
+outputs are the same apart from the scratch path, and no line names `shl_05/landing_shot.c`, `Shl05_initialize_shot` or `plwork.h`; T1
 has no header change and T2 has it. The whole-tree check without a range (`make hygiene`) reports none of them. So the 39 are
 inherited, not demoted ([P19]).
 
 One finding was mine. At aff5948268 the FUNCTIONAL comment named the marker word in prose, and `tools/fakematch.py --check` takes
-any comment with that word for a marker in the wrong form (`src/ovl/shl_05/text.c:76`; the range check had 40 findings and
+any comment with that word for a marker in the wrong form (`src/ovl/shl_05/landing_shot.c:76`; the range check had 40 findings and
 `make hygiene` failed on this one, MJS 261204-230438-c298cb). 8f62b80eec rewords the comment and changes no code token. At
 8f62b80eec `make hygiene` passes, with `fakematch --check: 0 finding(s), 71 baseline finding(s) skipped` (MJS
 261204-233722-dde4b4). In that job the range run of the same tool died of a segmentation fault in the lint process after 385
@@ -105,12 +105,12 @@ How I read the forms:
   (`tools/devicelint.py:3613-3652`) looks for a dereferenced pointer cast over byte-offset arithmetic and skips a base whose own
   type is bytes, and this read is a subscript of a double cast over the `u8[]` symbol `D_800B51B0`. By its wording [M39] refuses a
   byte-offset cast read on a typed record, and D22's advice is "use the typed field/index, or move an admitted access into a
-  registered ps1-split accessor". MATCHING `Shl03_initialize_shot` (`src/ovl/shl_03/text.c:92`) has the same kind of read; not
+  registered ps1-split accessor". MATCHING `Shl03_initialize_shot` (`src/ovl/shl_03/trail_shot.c:92`) has the same kind of read; not
   touched here.
 - **The named field needs a device.** The plain field read does not match (T4): the original forms the byte's address once and
   loads the byte through it for each axis. `PS1_GET_S8_SCALAR` (`include/ps1ops.h:189`, a registered ps1-split macro) gives that
   code, which makes the function `FAKEMATCH(ps1-split)` with its functest kept ([P4]). The twin `Shl09_update_attachment_matrix`
-  (`src/ovl/shl_09/text.c:329-346`) has this form already.
+  (`src/ovl/shl_09/attached_effect.c:329-346`) has this form already.
 - **A typed pointer local does not help.** [M14] allows a one-use pointer local set once from a global when the asm holds that
   address in its own register, with no call between set and use. The original does hold the byte's address in a register of its
   own, formed after the last call before the three reads. The build with such a local is 20 bytes shorter than the original (T5),
@@ -127,7 +127,7 @@ reworded in 8f62b80eec). Each commit was checked on its own afterwards: `make ch
 
 1. Move the body out of `#ifdef NON_MATCHING` with the marker `/* FAKEMATCH(ps1-split, edited body): ... */`, and keep the functest
    and its row in `src/pc/functest/main.c` ([P4]). T2 is this state and is lint-clean.
-2. Lower the shift census list for `src/ovl/shl_05/text.c.o` in `config/shift_acknowledged.us.yaml` (`abs-sym.bss` 8 to 6,
+2. Lower the shift census list for `src/ovl/shl_05/landing_shot.c.o` in `config/shift_acknowledged.us.yaml` (`abs-sym.bss` 8 to 6,
    `abs-sym.data` 6 to 0: the notes `make check` printed in T1 and T2; `tools/absrefs.py --update`).
 3. The twin `Shl09_update_attachment_matrix` (byte +0x53C) is held on the same ruling; one proof task or one ruling covers both.
 

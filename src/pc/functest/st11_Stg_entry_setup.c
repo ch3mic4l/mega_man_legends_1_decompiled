@@ -6,12 +6,12 @@
  *   - idx and place are read again; row = idx*8; the halfword sp+0x44 := w, sp+0x46 := h, the bytes sp+0x40 := x, sp+0x42 := w+x, sp+0x41 := y, sp+0x43 := h+y
  *     (sp = the scratchpad; the sums are stored as bytes); D_800B55FE := 1; the words sp+0x4C := 0x8015C000, sp+0x48 := the row's word,
  *     sp+0x50 := St11_entry_scratchpad50_words[idx];
- *   - func_8002EA50(the list at the word St11_entry_spawn_lists[idx], place);
+ *   - Stage_spawn_entry_list(the list at the word St11_entry_spawn_lists[idx], place);
  *   - idx is read a third time; Scene_apply_environment(0x8010984C + 8*St11_entry_environment_indices[idx], 0x80109824 + 40*idx); Map_overlay_select_stage_row(0); Stg_entry_finish_tracking_and_flags().
  *
  * Expectations. `model()` replays that on a copy of the state and logs the five callee calls with a snapshot of sp+0x40..0x53, D_800B55FE, idx and place,
  * so the order of the stores against the calls and the reloads of idx and place show. The C runs with typed hooks (wraps.h) for the four main-code callees
- * and a recording double (ft_gen_hook, FTG_ST11_0284) for the overlay's Stg_entry_finish_tracking_and_flags. The hooks of Backdrop_load_layers and func_8002EA50 change idx and place
+ * and a recording double (ft_gen_hook, FTG_ST11_0284) for the overlay's Stg_entry_finish_tracking_and_flags. The hooks of Backdrop_load_layers and Stage_spawn_entry_list change idx and place
  * the way the real callees' side effects could, so a cached idx or place is caught. The call logs, the whole scratchpad and the whole RAM image must
  * be equal. Model-only controls: each flawed copy of the model must differ from the asm model on at least three cases (see FLAW below). */
 #include "functest.h"
@@ -151,7 +151,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
 
 static void install(void) {
     ft_hook_Backdrop_load_layers = h_22;
-    ft_hook_func_8002EA50 = h_ea;
+    ft_hook_Stage_spawn_entry_list = h_ea;
     ft_hook_Scene_apply_environment = h_71;
     ft_hook_Map_overlay_select_stage_row = h_dc;
     ft_gen_hook = gen;
@@ -159,7 +159,7 @@ static void install(void) {
 
 static void uninstall(void) {
     ft_hook_Backdrop_load_layers = NULL;
-    ft_hook_func_8002EA50 = NULL;
+    ft_hook_Stage_spawn_entry_list = NULL;
     ft_hook_Scene_apply_environment = NULL;
     ft_hook_Map_overlay_select_stage_row = NULL;
     ft_gen_hook = NULL;

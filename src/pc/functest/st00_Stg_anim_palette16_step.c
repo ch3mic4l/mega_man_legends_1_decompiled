@@ -45,12 +45,12 @@ static void palette_cases(void) {
     static const int durations[]={-128,-31,-1,1,3,31,127};
     static const unsigned slots[]={0,3,255,65535};
     u8 *saved=malloc(PS1_RAM_SIZE),*want=malloc(PS1_RAM_SIZE);
-    FtBlockCopy *saved_hook=ft_hook_func_800176DC;
+    FtBlockCopy *saved_hook=ft_hook_Memory_copy_blocks32;
     StgAnim *anim=(StgAnim *)(ps1ram+REC);
     unsigned phase,j,i,id,slot;int ticks,duration;
     FT_CHECK(saved!=NULL && want!=NULL);
     if(!saved||!want) {free(saved);free(want);return;}
-    memcpy(saved,ps1ram,PS1_RAM_SIZE);ft_hook_func_800176DC=copy_hook;
+    memcpy(saved,ps1ram,PS1_RAM_SIZE);ft_hook_Memory_copy_blocks32=copy_hook;
     for(phase=0;phase<3;phase++) for(j=0;j<(phase?256*7:1024);j++) {
         u16 flag=phase==0?0:phase==1?1:65535;
         ticks=(int)(j%256)-128;duration=durations[(j/256)%7];
@@ -77,9 +77,9 @@ static void palette_cases(void) {
         if(calls) {FT_CHECK(copy_src==ps1ram+PREV);FT_CHECK(copy_dst==D_800AD168+slot*2);FT_CHECK(copy_blocks==1);}
         FT_CHECK(memcmp(want,ps1ram,PS1_RAM_SIZE)==0);
     }
-    memcpy(ps1ram,saved,PS1_RAM_SIZE);ft_hook_func_800176DC=saved_hook;
+    memcpy(ps1ram,saved,PS1_RAM_SIZE);ft_hook_Memory_copy_blocks32=saved_hook;
     FT_CHECK(memcmp(saved,ps1ram,PS1_RAM_SIZE)==0);
-    FT_CHECK(ft_hook_func_800176DC==saved_hook);
+    FT_CHECK(ft_hook_Memory_copy_blocks32==saved_hook);
     free(want);free(saved);
 }
 
@@ -88,8 +88,8 @@ static void incoming_copy(void *src,void *dst,s32 blocks) {
     (void)src;(void)dst;(void)blocks;FT_CHECK(0);
 }
 void functest_st00_Stg_anim_palette16_step(void) {
-    FtBlockCopy *entry_hook=ft_hook_func_800176DC;
-    ft_hook_func_800176DC=incoming_copy;palette_cases();
-    FT_CHECK(ft_hook_func_800176DC==incoming_copy);
-    ft_hook_func_800176DC=entry_hook;FT_CHECK(ft_hook_func_800176DC==entry_hook);
+    FtBlockCopy *entry_hook=ft_hook_Memory_copy_blocks32;
+    ft_hook_Memory_copy_blocks32=incoming_copy;palette_cases();
+    FT_CHECK(ft_hook_Memory_copy_blocks32==incoming_copy);
+    ft_hook_Memory_copy_blocks32=entry_hook;FT_CHECK(ft_hook_Memory_copy_blocks32==entry_hook);
 }

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table addresses and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_near_mode2_pick` of the st0d overlay (src/ovl/st0d/text_80104C9C.c; the C symbol of the PC build is st0d__Stg_near_mode2_pick) (m7-stageasm17 r1).
+/* Equivalence test of the FUNCTIONAL `Stg_near_mode2_pick` of the st0d overlay (src/ovl/st0d/near_actors_and_awards.c; the C symbol of the PC build is st0d__Stg_near_mode2_pick) (m7-stageasm17 r1).
  * 364 bytes of asm, s0 = rec (a0), the tables St0d_near_mode2_action_choices (16 bytes, the selector), St0d_near_mode2_delays (three rows of 16 bytes) and St0d_near_walk_speeds (read by Stg_near_move_speed):
  *   sel = byte St0d_near_mode2_action_choices[rand() & 0xF]; row = St0d_near_mode2_delays[0].
  *   sel == 0: state (+0xA) += 1, or 2 when the halfword +0x35E != 0. If byte +0xD & 8: halfword +0x44 = Stg_near_move_speed(rec, 2), byte +0xAC = 2;

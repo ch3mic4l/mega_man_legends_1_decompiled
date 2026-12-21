@@ -18,15 +18,15 @@ below is `tools/diff.py FUNC --nonmatching` on a fresh `ninja` (`--nonmatching` 
 `diff.py` says `MATCH` once `ninja` has rebuilt the ELF (a stale ELF showed 4 lines). `docs/hard/hard-m7-devsweep2.md:215` still lists it FUNCTIONAL
 and `docs/hard/hard-m7-farmhits26.md:36` lists `func_80037CD8` as "already MATCHING"; the first is stale, the second is wrong (see below).
 
-## `func_8001C95C` (`src/main/game_80017618.c`): a MATCH through a device; lead for a ruling
+## `func_8001C95C` (`src/main/cd_loader.c`): a MATCH through a device; lead for a ruling
 
-**2026-10-28 (r2 of m7-d1lane1):** the single-function block (D1 amendment, seventeenth) was measured, not adopted: it matched only with a scalar extern for the array object `D_80098A98` (UB, refused). `Cd_supervise` (was `func_8001C95C`) stays FUNCTIONAL-NM in `game_80017618.c`; figures in `docs/hard/hard-m7-d1lane1.md`.
+**2026-10-28 (r2 of m7-d1lane1):** the single-function block (D1 amendment, seventeenth) was measured, not adopted: it matched only with a scalar extern for the array object `Cd_result` (UB, refused). `Cd_supervise` (was `func_8001C95C`) stays FUNCTIONAL-NM in `cd_loader.c`; figures in `docs/hard/hard-m7-d1lane1.md`.
 Baseline 18 lines, 340 vs 336 B. The HEAD form also matches with `-fno-expensive-optimizations` (`docs/hard.md:275-330`,
 `docs/hard/hard-m7-swfix19.md:97`), which is a compiler-flag question. **Lead:** two externs for one object through `__asm__` labels,
 
 ```c
-extern u8 D_80098A98x[8] __asm__("D_80098A98");
-extern u8 D_80098A98y[8] __asm__("D_80098A98");
+extern u8 D_80098A98x[8] __asm__("Cd_result");
+extern u8 D_80098A98y[8] __asm__("Cd_result");
 ...
 Cd_control_b_retry(1, NULL, D_80098A98x);
 Cd_control_b_retry(0x11, NULL, D_80098A98y);
@@ -35,24 +35,24 @@ Cd_control_b_retry(0x11, NULL, D_80098A98y);
 gives `diff: MATCH` (336 B). It is a device (two names for one object so that cc1 does not share the address), not ruled in `docs/lane-rules.md`, so it
 was not committed. If the orchestrator rules it allowed, the conversion is those four lines.
 
-## `func_800394AC` (`src/main/game_80037534.c`, 316 B)
+## `func_800394AC` (`src/main/camera.c`, 316 B)
 | variant | lines (score) |
 |---|---|
 | HEAD form | 66-69 (5170) |
 | the `Vec16` externs as `__asm__` alias labels | 53 (3615) |
-| plus alias externs for the `D_800A3960` store and `D_800A39E4` | 48 (3420) |
+| plus alias externs for the `Camera_shot_pitch_enabled` store and `D_800A39E4` | 48 (3420) |
 
-What stays: gcc keeps the `D_800A3960` address in a saved register where the target recomputes it; the first copy and its address setup are
+What stays: gcc keeps the `Camera_shot_pitch_enabled` address in a saved register where the target recomputes it; the first copy and its address setup are
 hoisted; the copy temps pair differently; the order of `li 0x96`, `D_800A39B4`, `sb zero`, `lw Camera_yaw` and the `D_800A3961` store differs. Prior
 rows: `docs/hard-ptrorder.md:193-194`, `docs/hard/hard-m7-card-t9zx.md:9`. No device-free form came near; the 48-line form needs three alias devices.
 
-## `func_80039630` (`src/main/game_80037534.c`, 440 B)
-HEAD form 89 lines (score 5370). Hoisting the loads into locals gives the identical 89 lines. Differences: the `D_800A3960` address sits in `t0`;
+## `func_80039630` (`src/main/camera.c`, 440 B)
+HEAD form 89 lines (score 5370). Hoisting the loads into locals gives the identical 89 lines. Differences: the `Camera_shot_pitch_enabled` address sits in `t0`;
 the copies are hoisted with other base registers and a different v0/v1 pairing; the loads of `D_800A3964`/`D_800A396C` come before the `0x40` store;
 `cam_dist` lands in `a3` instead of `a2`; the tail load/`subu` order differs. The target addresses are in literal form, which only alias devices
 (see `func_8001C95C`) would give. Prior rows: `docs/hard-ptrorder.md:676-682`.
 
-## `func_80037CD8` (`src/main/game_80037534.c`, 648 B)
+## `func_80037CD8` (`src/main/camera.c`, 648 B)
 The committed form carries two devices (`pad[8]` and `roff`); with both it is 8 lines (score 40), a reference only.
 
 | variant (devices removed) | lines |
@@ -64,7 +64,7 @@ The committed form carries two devices (`pad[8]` and `roff`); with both it is 8 
 What stays in the symbol form: frame 0x18 against the target's 0x20; the `rec*12` registers swapped (a0/v1); the target's later IDX accesses are
 unhoisted literal form where ours hoists `D_8015C008` into `t3`. Not MATCHING; stays FUNCTIONAL with its devices.
 
-## `func_8002FA38` (`src/main/game_8002D004.c`, 444 B)
+## `func_8002FA38` (`src/main/model_tables.c`, 444 B)
 | variant | result |
 |---|---|
 | committed form | 28 lines, 448 vs 444 B (score 679) |

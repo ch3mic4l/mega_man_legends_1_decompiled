@@ -8,10 +8,10 @@ OUTPUT is a new file below build/. Only one BASLUS-00603 save may be present unl
 --name selects it. The stage/entry/position come from pc_game's --save-* forger.
 Chapter is saved at image +0x196/+0x197 (Game_work +0x52/+0x53). Continue
 then copies the pending +0x53 to current +0x52 (Game_entry_state). Sce_flag occupies
-image +0x380..0x47f. Flag operations model func_8001DA8C / Sce_flag_clear, including
+image +0x380..0x47f. Flag operations model Sce_flag_set / Sce_flag_clear, including
 inventory lists and dependent flags. --player-byte addresses only the explicitly
 saved selector bytes, by Player_work offset; their names/meanings are not guessed.
-These facts are from src/main/game_80064060.c and game_80017618.c, not an external
+These facts are from src/main/memcard_save.c and cd_loader.c, not an external
 save format. No stage, chapter, item or equipment combination is certified valid.
 
 --equipment PRESET forges a named loadout the way the game's own code sets it (docs/pc-ahead.md,
@@ -20,7 +20,7 @@ the buster's four levels rebuilt as Buster_levels_rebuild does from the parts ta
 user's own ROCK_NEO.EXE (never stored here), the life-gauge item (shop item 0x23: +16 to the
 maximum, Moji_cmd_BD_apply_shop_price) and the damage-cut setting (flags 0x53A..0x53C, START-screen choice 4,
 Start_choice_toggle_setting) and a special weapon (flag 0x4C0 + slot, its levels and full energy from the slot
-tables D_80089EAC in the same executable, chosen, armed and allowed). The lake preset also
+tables Weapon_slot_stat_tables in the same executable, chosen, armed and allowed). The lake preset also
 owns and enables Jump Booster (flag 0x521, Player_work +0x16B bit 0); the jump-springs preset owns
 and enables only that (saved at image +0x1D5), preserving the other settings, and needs no executable
 table. The result is a forged card: it does not show that a live route has the loadout.
@@ -173,7 +173,7 @@ def equip(image, preset, table, energy=None):
         set_flag(image, THIRD_SLOT)
     for f in parts:
         if not flag_value(image, f):
-            set_flag(image, f)      # owned: the inventory list entry and flag f + 0x80, as func_8001DA8C
+            set_flag(image, f)      # owned: the inventory list entry and flag f + 0x80, as Sce_flag_set
     if parts:
         image[EQUIPPED:EQUIPPED + 3] = bytes(f - 0x4FF for f in parts) + bytes(3 - len(parts))
         rebuild_levels(image, table)

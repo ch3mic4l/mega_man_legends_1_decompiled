@@ -2,13 +2,13 @@
 
 Promoted: **0**. Misses: **15**. Untried: **0**. All 15 pool functions were scored and inspected; eight received a new halfword-store probe, and seven stopped after baseline/history/ruling screening. These are audit counts, not a claim that 15 new forms were compiled.
 
-Base: `960e701b6389819d53523704c39fe2bbc4871270`. Only `src/ovl/st1a/text_8010C530.c` was temporarily edited, only inside the eight assigned functions listed below. Every source byte was restored. No source/header/config/fixture change is retained.
+Base: `960e701b6389819d53523704c39fe2bbc4871270`. Only `src/ovl/st1a/ground_actors.c` was temporarily edited, only inside the eight assigned functions listed below. Every source byte was restored. No source/header/config/fixture change is retained.
 
 ## Measurement and ruling boundary
 
 - Local session: 2026-11-06, starting 11:51 PST. Conversion work ended well before the 17:30 cutoff; no function used its 45-minute allowance. No permuter.
 - `make expected` succeeded. `config/compilers.yaml` resolves overlays to the unchanged GCC 2.7.2-psx, `-O2`, `-G0` pipeline.
-- Every baseline ran `.venv/bin/python tools/diff.py FUNC --unit st1a/text_8010C530 --nonmatching` with the current linked ELF. The scratch NON_MATCHING object includes all FUNCTIONAL C in the file; its internal relocation/layout differences are included in the printed scores.
+- Every baseline ran `.venv/bin/python tools/diff.py FUNC --unit st1a/ground_actors --nonmatching` with the current linked ELF. The scratch NON_MATCHING object includes all FUNCTIONAL C in the file; its internal relocation/layout differences are included in the printed scores.
 - Sandbox cc1 produced no assembly, reported downstream as MASPSX `FileNotFoundError: -G0`. The unchanged commands succeeded outside the sandbox. Failed setup runs are not scores.
 - New probes ran the same command with `--by-name` while the temporary source made the normal object stale. Their scores are explicitly by-name scratch evidence, not comparable address-resolved promotion proof. Every probe failed, and none was promoted.
 - No compiler settings, new layouts, fake views, frame gaps, ABI changes, farm jobs, or local PC tests. Existing FUNCTIONAL fixtures remain untouched.

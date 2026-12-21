@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and expected byte values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Weapon_apply_attack_selection` (src/main/game_8003BE40.c): the state change of an actor record by a selector. The asm is read from Weapon_apply_attack_selection.s
+/* Equivalence test of the FUNCTIONAL `Weapon_apply_attack_selection` (src/main/actor_actions.c): the state change of an actor record by a selector. The asm is read from Weapon_apply_attack_selection.s
  * of the matching build's split (its jump table has eight entries; the selector is a halfword, compared as an unsigned 32-bit value against 8):
  *
  *   - selector 0..3: the byte +0x174 = 0x86 / 0x82 / 0x45 / 0x41, then return (nothing else);

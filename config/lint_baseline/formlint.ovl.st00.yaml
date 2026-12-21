@@ -8,7 +8,7 @@
   kind: "baseline"
   tool: "formlint"
   rule: "PLAIN MATCHES"
-  file: "src/ovl/st00/text_801010C4.c"
+  file: "src/ovl/st00/scene_cues.c"
   function: "Stg_actor_turn_to_player"
   text: "local `step`: s16 -> s32: apply it"
   body_sha256: "4a65115ee7951905031ceb75233c91142fa1aa22467828e8b9dc6c375eb7ea84"

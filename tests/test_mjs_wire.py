@@ -271,6 +271,45 @@ def test_batch_group_requires_exact_coverage_and_scheduler_success(ff, monkeypat
     assert ff.main(['--max-jobs','2']) == (0 if fault=='none' else 2)
 
 
+@pytest.mark.parametrize('suffix,expected', [
+    ('; rerun alone after a timeout: {first} PASS 106 s', 0),          # a function past its cap that passed alone (m7-ftrerun1)
+    ('; rerun alone after a timeout: {first} FAIL 106 s', 2),          # a failed rerun is never a PASS
+    ('; rerun alone after a timeout: Nobody PASS 106 s', 2),           # a rerun of a function outside the batch
+    ('; rerun alone after a timeout: {first} PASS soon', 2),           # garbage in the suffix
+    ('; something else', 2),                                           # any other suffix
+    ('WRONGCOUNT; rerun alone after a timeout: {first} PASS 106 s', 2),  # the function count must still equal the batch's
+])
+def test_batch_pass_with_rerun_suffix(ff, monkeypatch, suffix, expected):
+    import base64
+    items = []
+    monkeypatch.setattr(suite, 'submit_map', lambda rev,cmd,values,**kw: (items.extend(values) or 'g261213-063652-1981e2'))
+    monkeypatch.setattr(suite, 'wait_group', lambda *a: dict(finished=True, jobs=[
+        dict(id=f'261213-063652-1981e{i}', item=x, state='done', exit=0) for i, x in enumerate(items)]))
+    def log(args, **kw):
+        names = json.loads(base64.urlsafe_b64decode(items[int(args[-1][-1])]))['names']
+        count = len(names) + 1 if suffix.startswith('WRONGCOUNT') else len(names)
+        tail = suffix.replace('WRONGCOUNT', '').format(first=names[0])
+        return 'mjs-ft-batch: ' + json.dumps(dict(names=names, code=0, summary=f'pc-functest: PASS (3 checks, {count} function(s){tail})')) + '\n'
+    monkeypatch.setattr(ff.subprocess, 'check_output', log)
+    assert ff.main(['--max-jobs', '2']) == expected
+
+
+def test_batch_pass_checks_exact_tip_record(ff):
+    # the exact record of tip t1004's batch (MJS 261213-063652-1981e2), refused before m7-ftrerun1
+    names = ['st05_Stg_step_intro_player_walk'] + [f'f{i}' for i in range(40)]
+    record = ('pc-functest: PASS (9756575 checks, 41 function(s); '
+              'rerun alone after a timeout: st05_Stg_step_intro_player_walk PASS 106 s)')
+    assert ff.batch_pass_checks(record, names) == 9756575
+    assert ff.batch_pass_checks(record.replace(' PASS 106', ' FAIL 106'), names) is None
+    assert ff.batch_pass_checks(record.replace('41 function', '40 function'), names) is None
+    assert ff.batch_pass_checks(record.replace('PASS 106 s)', 'PASS 106 s, junk)'), names) is None
+    assert ff.batch_pass_checks(record.replace('PASS 106 s)', 'PASS 106 s, f1 PASS 3 s)'), names) == 9756575
+    assert ff.batch_pass_checks(record.replace('PASS 106 s)', 'PASS 106 s, st05_Stg_step_intro_player_walk PASS 3 s)'), names) is None
+    assert ff.batch_pass_checks('pc-functest: PASS (0 checks, 41 function(s))', names) is None
+    assert ff.batch_pass_checks('pc-functest: PASS (5 checks, 41 function(s))', names) == 5
+    assert ff.batch_pass_checks(None, names) is None
+
+
 def test_batch_retry_once_then_exact_coverage(ff, monkeypatch):
     import base64
     submissions = []
@@ -295,7 +334,7 @@ def test_map_submission_and_retained_group_result(fake, monkeypatch):
     group = suite.submit_map('a'*40, ['echo','{}'], ['synthetic'], timeout=60, key='fake-map')
     assert group == 'g261201-123456-abcdef'
     record = json.loads((fake / 'record').read_text())
-    assert '--home-only' in record['argv']
+    assert '--game-data' in record['argv']
     result = suite.wait_group(group, 1)
     assert result['finished'] and result['jobs'][0]['item'] == 'synthetic'
     assert suite.group_result(group) == result
@@ -320,14 +359,14 @@ def test_permuter_unavailable_reports_mjs_only(pf, tmp_path, monkeypatch, capsys
     assert not pf.MJS_RUNS.exists()
 
 
-@pytest.mark.parametrize('func,unit,route', [('Synthetic', 'logo/game', '--home-only'),
-                                             ('Logo_synthetic', None, '--home-only'),
+@pytest.mark.parametrize('func,unit,route', [('Synthetic', 'logo/game', '--game-data'),
+                                             ('Logo_synthetic', None, '--game-data'),
                                              ('Synthetic', 'main/game', '--code-only')])
 def test_a_logo_function_is_prepared_at_home_even_with_a_snapshot(pf, tmp_path, monkeypatch, func, unit, route):
     monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
     monkeypatch.setattr(pf.mjs_suite, 'reachable', lambda: True)
     monkeypatch.setattr(pf.mjs_suite, 'shared_run', lambda run: run.mkdir(parents=True))
-    monkeypatch.setattr(pf.codesnap, 'available', lambda rev: True)
+    monkeypatch.setattr(pf.codesnap, 'code_only_available', lambda rev, root: True)
     submitted = []
 
     def submit(args, key):
@@ -337,7 +376,7 @@ def test_a_logo_function_is_prepared_at_home_even_with_a_snapshot(pf, tmp_path, 
     monkeypatch.setattr(pf.mjs_submit, 'submit', submit)
     assert pf.main([func, '--detach', *(['--unit', unit] if unit else [])], root=tmp_path) == 0
     args, = submitted
-    assert [a for a in args if a in ('--home-only', '--code-only')] == [route]
+    assert [a for a in args if a in ('--game-data', '--code-only')] == [route]
 
 
 def test_permuter_worker_and_repeat_collection_synthetic(pf, tmp_path, monkeypatch, capsys):
@@ -572,6 +611,7 @@ def test_gate_refuses_unclassified_files(gate,tmp_path):
 
 @pytest.mark.parametrize('reason,exit_code,retries', [('timeout',124,2), ('',137,2), ('lost',143,2), ('exit code 1',1,1)])
 def test_permuter_retry_is_bounded_and_gets_new_owned_identity(pf,tmp_path,monkeypatch,reason,exit_code,retries):
+    monkeypatch.setattr(pf.codesnap, 'code_only_available', lambda rev, root: False)
     monkeypatch.setattr(suite,'committed',lambda *a:'b'*40)
     monkeypatch.setattr(suite,'reachable',lambda:True)
     submissions=[]
@@ -796,6 +836,7 @@ def test_servbot_attempt_template():
 def test_permuter_prepared_seed_is_staged_checked_and_used(pf, tmp_path, monkeypatch, capsys):
     """An explicit house search stages a private base.c in its own run folder; the worker checks its
     sha256 and starts the search from it, and the collected proof names the same seed."""
+    monkeypatch.setattr(pf.codesnap, 'code_only_available', lambda rev, root: False)
     monkeypatch.setattr(suite,'committed',lambda *a:'b'*40)
     monkeypatch.setattr(suite,'reachable',lambda:True)
     seed=tmp_path/'seed-base.c'

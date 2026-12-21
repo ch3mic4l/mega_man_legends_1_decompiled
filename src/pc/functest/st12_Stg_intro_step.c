@@ -1,24 +1,24 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_intro_step` of the st12 overlay (src/ovl/st12/text_80105994.c; the C symbol of the PC build is st12__Stg_intro_step) and of `Stg_intro_step` of st03
- * (src/ovl/st03/text_8010EC54.c, st03__Stg_intro_step), `Stg_intro_step` of st10 (src/ovl/st10/text_80108C68.c, st10__Stg_intro_step) and `Stg_intro_step` of st1b (src/ovl/st1b/text_801079C0.c, st1b__Stg_intro_step), and `func_80110E1C` of st13 (src/ovl/st13/text_80110A10.c, st13__Stg_intro_step): equivalent 472-byte asm in the five overlays (m7-walkstops1 r2; st10 added by m7-stageasm15 r1). A stage-intro step on the byte at +9 of its record (s0), with the player record
- * s1 = D_800B51B0. The asm, in order (s2 is a register that is always 0: it is added to the halfword at +0x56 and tested, so both are no-ops):
+/* Equivalence test of the FUNCTIONAL `Stg_intro_step` of the st12 overlay (src/ovl/st12/walker_route_actor.c; the C symbol of the PC build is st12__Stg_intro_step) and of `Stg_intro_step` of st03
+ * (src/ovl/st03/text_8010EC54.c, st03__Stg_intro_step), `Stg_intro_step` of st10 (src/ovl/st10/walker_and_shots.c, st10__Stg_intro_step) and `Stg_intro_step` of st1b (src/ovl/st1b/walker_talk_actor.c, st1b__Stg_intro_step), and `func_80110E1C` of st13 (src/ovl/st13/walker.c, st13__Stg_intro_step): equivalent 472-byte asm in the five overlays (m7-walkstops1 r2; st10 added by m7-stageasm15 r1). A stage-intro step on the byte at +9 of its record (s0), with the player record
+ * s1 = Player_work. The asm, in order (s2 is a register that is always 0: it is added to the halfword at +0x56 and tested, so both are no-ops):
  *   state >= 0x17: return. The table: 0 -> A, 1 -> B, 2 -> C, 3 and 21 -> E, 4 -> D, 20 -> F, 22 -> G, every other state returns.
- *   A (0): if the byte +0xAC != 3: func_800322A8(rec, 0, 0); byte +0xB = 0; byte +9 += 1. Falls into B.
- *   B (1): halfword +0x56 = (+0x56) & 0xFFF; if func_8003A13C() != 0 return; func_80053A08(0, (s8)byte +0xC); then H.
+ *   A (0): if the byte +0xAC != 3: Actor_anim_select_yaw_pose(rec, 0, 0); byte +0xB = 0; byte +9 += 1. Falls into B.
+ *   B (1): halfword +0x56 = (+0x56) & 0xFFF; if Camera_is_blending() != 0 return; Moji_start_stage_message(0, (s8)byte +0xC); then H.
  *   C (2): w = D_80098A58; if w & 0x08000000 return; if (s8)Game_stage != 0x12, or (s8)byte +0xC != 0, or (w & 0xFF) != 0: H; else byte +9 = 0x14 and return.
- *   D (4): if func_8003A13C() != 0 return; byte (s1 + 0xBD) &= 0xBF; byte s1[0] |= 2; if byte +0xAC != 3: byte +8 = 1, byte +9 = 0. Return.
+ *   D (4): if Camera_is_blending() != 0 return; byte (s1 + 0xBD) &= 0xBF; byte s1[0] |= 2; if byte +0xAC != 3: byte +8 = 1, byte +9 = 0. Return.
  *   F (20): byte +0 &= 0xFD; byte +9 += 1. Return.
  *   E (3, 21): Camera_move_end_scene_restore(); then H.   H: byte +9 += 1 (read again). Return.
- *   G (22): if func_8003A13C() != 0 return; byte (s1 + 0xBD) &= 0xBF (stored before func_8001DA8C runs: the delay slot of its jal); func_8001DA8C(0x238); byte s1[0] |= 2 (stored before
- *     func_80031824 runs: its delay slot); func_80031824(rec).
+ *   G (22): if Camera_is_blending() != 0 return; byte (s1 + 0xBD) &= 0xBF (stored before Sce_flag_set runs: the delay slot of its jal); Sce_flag_set(0x238); byte s1[0] |= 2 (stored before
+ *     Pool_defer_class20_free runs: its delay slot); Pool_defer_class20_free(rec).
  *
- * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook` for func_800322A8, func_80053A08 and
- * func_8001DA8C, `ft_hook_func_80031824` and `ft_hook_camera_end_restore`; test doubles of pc_functest only): one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the
- * record and the player at the call). func_8003A13C runs for real on the byte Camera_blend_ticks (it answers 1 when the byte is >= 0). The C's call log, and the whole of ps1ram and the scratchpad afterwards, must
+ * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook` for Actor_anim_select_yaw_pose, Moji_start_stage_message and
+ * Sce_flag_set, `ft_hook_Pool_defer_class20_free` and `ft_hook_camera_end_restore`; test doubles of pc_functest only): one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the
+ * record and the player at the call). Camera_is_blending runs for real on the byte Camera_blend_ticks (it answers 1 when the byte is >= 0). The C's call log, and the whole of ps1ram and the scratchpad afterwards, must
  * equal the model's, for the st12 function and for the st03 one. (2) By construction (independent of the model): the fields each state leaves. Model-only controls (each must differ from the asm model
- * on at least three cases): the halfword +0x56 not masked, masked to 8 bits; state 0 not falling into 1; the test of func_8003A13C inverted in state 1; func_80053A08's first argument 1, its second
+ * on at least three cases): the halfword +0x56 not masked, masked to 8 bits; state 0 not falling into 1; the test of Camera_is_blending inverted in state 1; Moji_start_stage_message's first argument 1, its second
  * argument unsigned; the flag 0x04000000; state 2 jumping to 0x15; the stage compared with 0x13; the low byte of D_80098A58 ignored; state 4 not clearing the 0x40 bit, setting 4 instead of 2; state 22's
- * sound 0x239, its f00 bit set after func_80031824; state 20 masking 0xFB; states 3 and 21 not stepping; the byte +0xAC test inverted in state 4; state 5 stepping; state 0 not clearing +0xB. */
+ * sound 0x239, its f00 bit set after Pool_defer_class20_free; state 20 masking 0xFB; states 3 and 21 not stepping; the byte +0xAC test inverted in state 4; state 5 stepping; state 0 not clearing +0xB. */
 #include "functest.h"
 #include "wraps.h"
 
@@ -33,22 +33,22 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st12__Stg_intro_step(StgRec *arg0);
-void st03__Stg_intro_step(StgRec *arg0);
-void st10__Stg_intro_step(StgRec *arg0);
-void st1b__Stg_intro_step(StgRec *arg0);
-void st13__Stg_intro_step(StgRec *arg0);
+void st12__Stg_intro_step(StgRec *rec);
+void st03__Stg_intro_step(StgRec *rec);
+void st10__Stg_intro_step(StgRec *rec);
+void st1b__Stg_intro_step(StgRec *rec);
+void st13__Stg_intro_step(StgRec *rec);
 
 #define REC 0x001F0000u
 #define SZ_R 0x100u
-#define PLO 0x000B51B0u /* D_800B51B0 */
+#define PLO 0x000B51B0u /* Player_work */
 #define SZ_P 0x100u /* the player bytes the function touches lie below +0xC0 */
 #define A_98A58 0x00098A58u /* D_80098A58 */
 #define A_STAGE 0x000C1B60u /* Game_stage */
-#define A_3962 0x000A3962u /* Camera_blend_ticks: func_8003A13C's byte */
+#define A_3962 0x000A3962u /* Camera_blend_ticks: Camera_is_blending's byte */
 #define NFLAW 19
 #define MAXCALL 6
-#define K_31824 190 /* the log kind of func_80031824 (own hook) */
+#define K_31824 190 /* the log kind of Pool_defer_class20_free (own hook) */
 #define K_CAMEND 191 /* the log kind of Camera_move_end_scene_restore (own hook) */
 
 typedef struct {
@@ -198,7 +198,7 @@ typedef void StepFn(StgRec *);
 
 static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, unsigned t, unsigned seen[NFLAW + 1]) {
     FtGenHook *old_gen = ft_gen_hook;
-    FtFree *old_free = ft_hook_func_80031824;
+    FtFree *old_free = ft_hook_Pool_defer_class20_free;
     FtVoidHook *old_camera = ft_hook_camera_end_restore;
     u32 k, s = seed * 2654435761u + 977u;
     int ok = 1;
@@ -242,11 +242,11 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
     curlog = &clog;
     cur_ram = ps1ram;
     ft_gen_hook = gen;
-    ft_hook_func_80031824 = hook31824;
+    ft_hook_Pool_defer_class20_free = hook31824;
     ft_hook_camera_end_restore = hookcam;
     step((StgRec *)(ps1ram + REC));
     ft_gen_hook = old_gen;
-    ft_hook_func_80031824 = old_free;
+    ft_hook_Pool_defer_class20_free = old_free;
     ft_hook_camera_end_restore = old_camera;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
@@ -271,7 +271,7 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
     p = ps1ram + PLO;
     {
         u32 s9 = keep_ram[REC + 9];
-        int neg = (s8)keep_ram[A_3962] < 0; /* func_8003A13C answers 0 */
+        int neg = (s8)keep_ram[A_3962] < 0; /* Camera_is_blending answers 0 */
         u32 w = rd32(keep_ram + A_98A58);
         int same = memcmp(ps1ram, keep_ram, PS1_RAM_SIZE) == 0;
         int good = 1;
@@ -367,7 +367,7 @@ void functest_st13_Stg_intro_step(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     FtGenHook *old_gen = ft_gen_hook;
-    FtFree *old_free = ft_hook_func_80031824;
+    FtFree *old_free = ft_hook_Pool_defer_class20_free;
     FtVoidHook *old_camera = ft_hook_camera_end_restore;
     unsigned i;
     u32 k;
@@ -378,7 +378,7 @@ void functest_st13_Stg_intro_step(void) {
     for (k = 0; k < PS1_RAM_SIZE; k++)
         pat_ram[k] = (u8)((k * 2654435761u) >> 24);
     ft_gen_hook = intro_gen_sentinel;
-    ft_hook_func_80031824 = intro_free_sentinel;
+    ft_hook_Pool_defer_class20_free = intro_free_sentinel;
     ft_hook_camera_end_restore = intro_camera_sentinel;
     for (i = 0; i < 1600; i++) {
         char name[32];
@@ -386,7 +386,7 @@ void functest_st13_Stg_intro_step(void) {
         snprintf(name, sizeof name, "case %u", i);
         FT_CHECK(run_case(name, "st13 Stg_intro_step", st13__Stg_intro_step, 0xF000u + i * 19u, i, NULL));
         FT_CHECK(ft_gen_hook == intro_gen_sentinel);
-        FT_CHECK(ft_hook_func_80031824 == intro_free_sentinel);
+        FT_CHECK(ft_hook_Pool_defer_class20_free == intro_free_sentinel);
         FT_CHECK(ft_hook_camera_end_restore == intro_camera_sentinel);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
@@ -394,7 +394,7 @@ void functest_st13_Stg_intro_step(void) {
     FT_CHECK(memcmp(ps1ram, old_ram, PS1_RAM_SIZE) == 0);
     FT_CHECK(memcmp(g_scratch, old_scr, PS1_SCRATCH_SIZE) == 0);
     ft_gen_hook = old_gen;
-    ft_hook_func_80031824 = old_free;
+    ft_hook_Pool_defer_class20_free = old_free;
     ft_hook_camera_end_restore = old_camera;
     free(old_ram);
 }

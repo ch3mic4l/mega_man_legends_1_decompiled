@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, expected byte values, matrix words and queue addresses derived by hand from the asm; the sine
  * table is a formula of ours written to the symbol's address in `ps1ram`. */
-/* Equivalence test of the FUNCTIONAL `Actor_action_jump_land` (src/main/game_8003BE40.c, 1,036 bytes, the play path's stop after Hud_life_gauge_close, m7-userpath22): the sibling of Actor_action_jump, one step of
+/* Equivalence test of the FUNCTIONAL `Actor_action_jump_land` (src/main/actor_actions.c, 1,036 bytes, the play path's stop after Hud_life_gauge_close, m7-userpath22): the sibling of Actor_action_jump, one step of
  * a second scripted action of a player record by its phase byte +0xA. The asm is Actor_action_jump_land.s of the matching build's split (a jump table of eight entries behind an unsigned compare of
  * the byte against 8; the halfword +0x11C is loaded into a saved register at entry and kept; `E068` is Actor_stick_step, `41DDC` Actor_anim_request, `423A0`/`423C8` the two flag helpers):
  *
@@ -18,7 +18,7 @@
  *   - the phase 8 and above: nothing.
  * 41DDC(rec, anim, 0, force) with force clear changes +0xAC (= anim) and +0xA4 (= 0) only when +0xAD differs from anim; with force it sets +0xAD = 0xFF first.
  * Actor_stick_step (the stick update and, with +0x74 zero, the fall: 41DDC(0x13 or 0x16), sound 0x93, +9 = 8, +0xA = 6) runs for real: its callees Actor_turn_accel_from_input/Actor_turn_accel (the angle +0x56 plus +0xB4)
- * and Actor_move_local -> func_8002FEA4 -> Offset_rotate_y (RotMatrixY, ApplyMatrixLV of the libgte HLE) -> func_80030150 move the position +0x1C..+0x24 and refresh +0x14..+0x18. The real libgte reads
+ * and Actor_move_local -> Actor_move_by_heading -> Offset_rotate_y (RotMatrixY, ApplyMatrixLV of the libgte HLE) -> Math_round_fixed_to_s16 move the position +0x1C..+0x24 and refresh +0x14..+0x18. The real libgte reads
  * the quarter-wave table D_80092348, which the test fills with the formula 4096 * sin(2 pi i / 4096) over the whole-RAM pattern.
  *
  * Expectations: (1) the literal rows `fixtures`: the complete image (the whole RAM and scratchpad, the GTE's 64 registers) = the entry image plus only the changes listed by hand (`out`,
@@ -48,12 +48,12 @@
 void Actor_action_jump_land(u8 *rec);
 void Actor_stick_step(u8 *rec, s16 idx);
 void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force);
-void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 id, s32 word_a, s32 word_b);
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table */
 
 #define QBASE 0x000BE4F8u /* Sound_command_queue: the 0x14-byte request records */
-#define QSENT 0x000BE6D8u /* D_800BE6D8: the sentinel (the write pointer may not reach it) */
+#define QSENT 0x000BE6D8u /* Effect_sprite_queue: the sentinel (the write pointer may not reach it) */
 #define QPTR 0x00098938u  /* Sound_queue_tail: the write pointer, a PS1 address */
 #define QLEN 0x3Cu        /* three slots */
 #define QELEN 0x14u       /* the slot at the sentinel */
@@ -946,7 +946,7 @@ static void fill_sine(void) {
  * three of those a helper's whole input is in the record (the bytes it reads are all in the window; Actor_stick_step also reads the sine table and writes the GTE and the scratchpad, which
  * the entry image and the snapshots cover), so a changed input byte shows at the call whatever the final image says. The calls are compared (1) between the model and the C, in order, and
  * (2) with the row's literal list `ev` (Lev). The sound queue's followed pointer is checked at every request: 4-byte aligned, a slot of the queue or its sentinel, the 0xC bytes it
- * stores into the queue. The compiled calls are real calls (the functest-only copy of game_8003BE40.c is built without inlining, tools/pc/configure_pc.py FUNCTEST_DOUBLES), so
+ * stores into the queue. The compiled calls are real calls (the functest-only copy of actor_actions.c is built without inlining, tools/pc/configure_pc.py FUNCTEST_DOUBLES), so
  * nothing bypasses the observer; a call that is missing is a failed row. Controls (below) change an input of one call around the real compiled callee and restore it, and must be rejected. */
 #define EVWIN 0x460u
 #define QXLEN (QSENT + QELEN - QBASE) /* the whole sound queue area: the slots and the sentinel slot */

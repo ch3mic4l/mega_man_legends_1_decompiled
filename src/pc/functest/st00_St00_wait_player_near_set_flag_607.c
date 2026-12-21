@@ -1,11 +1,11 @@
-/* Equivalence test of `St00_wait_player_near_set_flag_607` of the st00 overlay (src/ovl/st00/text_80111718.c, MATCHING since m7-swfix13; the C symbol of the PC build is
+/* Equivalence test of `St00_wait_player_near_set_flag_607` of the st00 overlay (src/ovl/st00/ruin_objects.c, MATCHING since m7-swfix13; the C symbol of the PC build is
  * st00__St00_wait_player_near_set_flag_607): a stage-object state handler that fires when the player stands in a box around the record's point. The expectation comes from the original asm, read
  * instruction by instruction (St00_wait_player_near_set_flag_607.s of the matching build's split):
  *
- *   - the player's x, z and y halfwords (D_800B51C4, D_800B51C8, D_800B51C6, signed) minus the record's halfwords at +0x38, +0x3C and +0x3A, plus 0x3C
+ *   - the player's x, z and y halfwords (Player_work_pos, D_800B51C8, D_800B51C6, signed) minus the record's halfwords at +0x38, +0x3C and +0x3A, plus 0x3C
  *     (x, z) or 0xA (y), as an unsigned 32-bit number, must be at most 0x78, 0x78 and 0xAA (the tests are made in that order; none has a side effect);
- *   - if all three hold: scene flag 0x607 is set (bit 0 of the byte at Sce_flag + 0xC0), `func_8001A050(0x11E, record + 0x38)` writes the queue record
- *     (unless the write pointer Sound_queue_tail is the sentinel D_800BE6D8: byte 1, halfword 0x11E at +2, the words at record+0x38 and +0x3C at +4 and +8,
+ *   - if all three hold: scene flag 0x607 is set (bit 0 of the byte at Sce_flag + 0xC0), `Sound_queue_command_at(0x11E, record + 0x38)` writes the queue record
+ *     (unless the write pointer Sound_queue_tail is the sentinel Effect_sprite_queue: byte 1, halfword 0x11E at +2, the words at record+0x38 and +0x3C at +4 and +8,
  *     pointer + 0x14), byte +0x0B = 0x10 and byte +0x08 += 1 (wraps at 0x100). Otherwise nothing at all.
  *
  * (1) Hand-derived fixtures: each is the initial image with only the listed stores applied (values written out from the case's literals and the initial
@@ -31,8 +31,8 @@ void st00__St00_wait_player_near_set_flag_607(StgRec *a);
 #define FLAG_OFF 0x000BE438u /* Sce_flag + 0xC0: the byte of the scene flag 0x607 */
 #define QPTR_OFF 0x00098938u /* Sound_queue_tail: the queue write pointer, a PS1 address */
 #define QBASE 0x000BE4F8u    /* Sound_command_queue: the request records */
-#define QSENT 0x000BE6D8u    /* D_800BE6D8: the sentinel */
-#define PX_OFF 0x000B51C4u   /* D_800B51C4 */
+#define QSENT 0x000BE6D8u    /* Effect_sprite_queue: the sentinel */
+#define PX_OFF 0x000B51C4u   /* Player_work_pos */
 #define PY_OFF 0x000B51C6u   /* D_800B51C6 */
 #define PZ_OFF 0x000B51C8u   /* D_800B51C8 */
 #define REC_A 0x001F0000u

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the former FUNCTIONAL, now MATCHING `Stg_actor_update_fade` (`func_8010A5F8`) of the st14 overlay (src/ovl/st14/text_80108290.c; the C symbol of the PC build is st14__Stg_actor_update_fade): an actor's update, 340 bytes.
+/* Equivalence test of the former FUNCTIONAL, now MATCHING `Stg_actor_update_fade` (`func_8010A5F8`) of the st14 overlay (src/ovl/st14/interactive_and_patrol_actors.c; the C symbol of the PC build is st14__Stg_actor_update_fade): an actor's update, 340 bytes.
  * The asm (func_8010A5F8.s of the matching build's split), in order, s0 = the record:
  *   - when the signed byte at +0xA6 is 0: halfword +0x382 = 0x20 (stored in the delay slot of the call), then Stg_chase_player_timed(rec) (the same overlay's turn step);
  *   - when the byte at +3 is 2: the colour fade of Stg_actor_face_player_fade (0x8010AA10) (the bytes b0, b1, b2 at +0x64, +0x65, +0x66; halfword 0x15E = (b0 & 0x1F) | ((b1 & 0x1F) << 5) | ((b2 & 0x1F) << 10) | 0x8000;
@@ -8,7 +8,7 @@
  *     byte +0xCA |= 0x80, byte +0xCB = 0.
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram. Stg_chase_player_timed is not modelled again: both the C and the model call the **production** Stg_chase_player_timed (a
- * function of the same translation unit, so it cannot be doubled) on the record, and its two callees func_80031BEC and func_8002FEA4 are **recording doubles** (wraps.h; test doubles of pc_functest
+ * function of the same translation unit, so it cannot be doubled) on the record, and its two callees Bearing_step_yaw and Actor_move_by_heading are **recording doubles** (wraps.h; test doubles of pc_functest
  * only) that log the arguments and a snapshot of the record. The C's call log and the whole of ps1ram must equal the model's. (2) By construction (independent of the model): literal rows of the
  * update. Model-only controls (each must differ from the asm model on at least three cases): the call not made when +0xA6 is 0 / made when it is not, +0x382 not set before the call, the fade
  * tested on +3 != 2, the fade bit 15 not set, bit 15 not cleared, byte 0x66 not held at 0x10, +0x65 not stepped, the limit test ">= 0x11", the exit tested on +0xA7 != -1, the state-2 exit byte
@@ -32,12 +32,12 @@ void st14__Stg_chase_player_timed(StgRec *rec);
 
 #define REC 0x001F0000u /* the record */
 #define SZ_R 0x400u
-#define TURN_B 0x000B51C4u /* D_800B51C4 as an offset into ps1ram */
+#define TURN_B 0x000B51C4u /* Player_work_pos as an offset into ps1ram */
 #define NFLAW 18
 #define MAXCALL 4
 
 typedef struct {
-    int kind; /* 1: func_80031BEC, 2: func_8002FEA4 */
+    int kind; /* 1: Bearing_step_yaw, 2: Actor_move_by_heading */
     long long v[4];
     u8 rec[SZ_R];
 } Call;
@@ -95,11 +95,11 @@ static void call_callee(u8 *im, Log *l) {
         memcpy(ps1ram + REC, im + REC, SZ_R);
     }
     cur_log = l;
-    ft_hook_func_80031BEC = h_turn;
-    ft_hook_func_8002FEA4 = h_move;
+    ft_hook_Bearing_step_yaw = h_turn;
+    ft_hook_Actor_move_by_heading = h_move;
     st14__Stg_chase_player_timed((StgRec *)(ps1ram + REC));
-    ft_hook_func_80031BEC = NULL;
-    ft_hook_func_8002FEA4 = NULL;
+    ft_hook_Bearing_step_yaw = NULL;
+    ft_hook_Actor_move_by_heading = NULL;
     if (im != ps1ram) {
         memcpy(im + REC, ps1ram + REC, SZ_R);
         memcpy(ps1ram + REC, save, SZ_R);
@@ -207,11 +207,11 @@ static int run_case(const char *what, u32 seed, const In *in, unsigned seen[NFLA
 
     clog.n = 0;
     cur_log = &clog;
-    ft_hook_func_80031BEC = h_turn;
-    ft_hook_func_8002FEA4 = h_move;
+    ft_hook_Bearing_step_yaw = h_turn;
+    ft_hook_Actor_move_by_heading = h_move;
     st14__Stg_actor_update_fade((StgRec *)(ps1ram + REC));
-    ft_hook_func_80031BEC = NULL;
-    ft_hook_func_8002FEA4 = NULL;
+    ft_hook_Bearing_step_yaw = NULL;
+    ft_hook_Actor_move_by_heading = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
         fprintf(stderr, "st14 Stg_actor_update_fade (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);

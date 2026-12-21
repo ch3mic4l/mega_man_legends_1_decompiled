@@ -54,7 +54,7 @@ match only with the flag". This task did that revisit over every file holding a 
   - 6 codegen rows get closer, none to zero (filtered, then full): `Cd_supervise` 13 → 5 (full 39 → 26),
     `func_8001CC7C` 17 → 7 (33 → 20), `func_8002E7A8` 104 → 69 (116 → 103), `func_80038894` 113 → 108 (208 → 204),
     `func_8002B644` 315 → 308 (326 → 320), `func_80021B14` 401 → 398 (427 → 426).
-- In the loader file alone (`game_80017618.c`): 13 of 89 MATCHING functions change (filtered), 78 of 89 have a nonzero
+- In the loader file alone (`cd_loader.c`): 13 of 89 MATCHING functions change (filtered), 78 of 89 have a nonzero
   full diff; 0 FUNCTIONAL ones reach 0 either way.
 
 So the flag is not this cluster's key: it disturbs at least 531 MATCHING functions, and even in the loader no function reaches zero (its residue in

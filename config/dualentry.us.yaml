@@ -10,17 +10,16 @@
 sites:
   - id: DE1
     unit: st03
-    file: src/ovl/st03/text_8010CD68.c
+    file: src/ovl/st03/forest_dialog_lead.c
     entry: Stg_face_near_obj_step
     owner: St03_step_idle
     offset: 28
     size: 192
     pc: FORWARD
-    target: St03_face_body
-    note: the target's name is the DE1 promotion's choice (the survey's scratch name); set it here when that task names the body
+    target: St03_step_face_near_object
   - id: DE2
     unit: st13
-    file: src/ovl/st13/text_80104F90.c
+    file: src/ovl/st13/objects_and_actors.c
     entry: func_8010D9F8
     owner: Stg_chase_player_timed
     offset: 208
@@ -28,7 +27,7 @@ sites:
     pc: STOP
   - id: DE3
     unit: st14
-    file: src/ovl/st14/text_8010CB98.c
+    file: src/ovl/st14/boss_and_lake_group.c
     entry: St14_stop_at_crossing_fx_tail
     owner: St14_spawn_crossing_fx
     offset: 116

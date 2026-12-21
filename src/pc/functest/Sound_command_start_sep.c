@@ -1,5 +1,5 @@
 /* DATA-OK: invented command bytes, empty SEP scores and runtime state.
- * Assembly oracle: main 8001AC58..8001AE68, expected split game_80017618.s.
+ * Assembly oracle: main 8001AC58..8001AE68, expected split cd_loader.s.
  * lh request+2 selects a four-byte command. Lookups mask bank/sequence;
  * duplicate played command writes 7F at AD152 before returning; priority
  * compares signed byte +3. Stop/close depends on signed mode +2. Open

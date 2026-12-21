@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, pool and window addresses and the stored words read off the asm; the pool states and noise are made up. */
-/* Equivalence test of the FUNCTIONAL `Stg_spawn_linked_records` of the st17 overlay (src/ovl/st17/text_8011552C.c; the C symbol of the PC build is st17__Stg_spawn_linked_records).
+/* Equivalence test of the FUNCTIONAL `Stg_spawn_linked_records` of the st17 overlay (src/ovl/st17/air_battle_timeline.c; the C symbol of the PC build is st17__Stg_spawn_linked_records).
  * The model follows the asm and works on byte images of everything the function and its callees touch (the pool of 0x3C0-byte slots, the pool of 0x5A4-byte
- * records, the Hud rows 2..5, the in-use words, the count D_80098AF0, the globals D_800C1B6C/6E and D_80122B48/4C/50). The callees run for real in the PC
+ * records, the Hud rows 2..5, the in-use words, the count Hud_rows_taken, the globals D_800C1B6C/6E and St17_air_battle_pool_record_ptr/4C/50). The callees run for real in the PC
  * build, so the model also does their work: the two pool takers (the first slot whose bit 31 - n of the in-use word is clear: bit set, header words +0x10 +0x78
  * +4 +8 +0xC +0x74 and halfword +2 cleared, byte +6 = 3), Hud_row5_setup (row 5: byte +0 = 3, +0xC = the third argument, +0xD = 1, halfwords +0x18 +0x1A = 0) and
  * Hud_row_take (nothing at a count of 3 or more or with no free row among rows 2..4, else the first free row: halfwords +0x18 +0x1A = 0, count + 1, byte +0 = 3,
@@ -9,11 +9,11 @@
  * Body: D_800C1B6E = byte 8 of the table Q (a word at +0x28 of the table D_80098844 names it) << 5; a slot from the first pool (when got: bytes +0 = 1, +2 = 0xA,
  * +4 = 1, +3 = the argument's byte 3, pos (+0x14) = (0, -0x400, 0), halfwords +0x44 +0x46 +0x48 +0x54 +0x56 +0x58 = 0, words +0x1C +0x20 +0x24 = the pos
  * halfwords << 16, copies 8 bytes +0x14 -> +0x2C, 16 bytes +0x1C -> +0x34, 8 bytes +0x54 -> +0x5C, word +0x328 = the argument; f03 0: D_800C1B6C = D_800C1B6E, bytes
- * +0xAC = 0, +0xAD = 0xFF, +0xC = 0; else D_800C1B6C += byte 0xB of Q << 5, clamped to D_800C1B6E, bytes +0xAC = 1, +0xAD = 0xFF, +0xC = 0x2E; D_80122B48 = the slot);
+ * +0xAC = 0, +0xAD = 0xFF, +0xC = 0; else D_800C1B6C += byte 0xB of Q << 5, clamped to D_800C1B6E, bytes +0xAC = 1, +0xAD = 0xFF, +0xC = 0x2E; St17_air_battle_pool_record_ptr = the slot);
  * Hud_row5_setup(0, 0, byte 0xA of Q); then f03 0: a second slot of the first pool (camera: bytes +0 = 1, +2 = 0x66, +3 = 0, +0xC = 5, pos (0, -0xC00, 0x3070), the
- * same clears, words and copies; D_80122B4C = the slot), other f03: a record of the second pool (bytes +0 = 1, +4 = 0; f03 1: +2 = 0x12, +3 = 1, pos (0, -0x1A00,
+ * same clears, words and copies; St17_air_battle_camera_record_ptr = the slot), other f03: a record of the second pool (bytes +0 = 1, +4 = 0; f03 1: +2 = 0x12, +3 = 1, pos (0, -0x1A00,
  * 0x600), halfword +0x56 = 0, Hud_row_take(0, 0, 0x60, 0x2C004000); else +2 = 0xF, +3 = 0, pos (0, -0x800, 0x800), +0x56 = 0x400, Hud_row_take(0, 0, 0x50, 0x2C004080);
- * halfwords +0xB0 +0x6E = 0; the same clears, words and copies; the argument's address at +0x3C0 for f03 1; D_80122B50 = the record). */
+ * halfwords +0xB0 +0x6E = 0; the same clears, words and copies; the argument's address at +0x3C0 for f03 1; St17_air_battle_pod_record_ptr = the record). */
 #include "functest.h"
 
 #include "common.h"
@@ -33,7 +33,7 @@ void st17__Stg_spawn_linked_records(void *arg0);
 #define TBLP 0x00160000u   /* the table D_80098844 names */
 #define TBLQ 0x00161000u   /* the table its word at +0x28 names */
 #define POOLA 0x0009F108u  /* D_8009F108: 16 slots of 0x3C0 */
-#define POOLB 0x000C3580u  /* D_800C3580: 4 records of 0x5A4 */
+#define POOLB 0x000C3580u  /* Pool_class40_records: 4 records of 0x5A4 */
 #define HUD 0x000BBDC0u    /* Hud rows 2..4, then row 5 at +0x6C */
 #define O_USEDA 0x000987E8u
 #define O_USEDB 0x00098B20u

@@ -1,11 +1,11 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and packet words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_draw_slot_single` of the st0b overlay (src/ovl/st0b/text_8010A110.c; PC symbol st0b__Stg_draw_slot_single): one 9-word packet from the
+/* Equivalence test of the FUNCTIONAL `Stg_draw_slot_single` of the st0b overlay (src/ovl/st0b/effects_and_shots.c; PC symbol st0b__Stg_draw_slot_single): one 9-word packet from the
  * real primitive allocator Effect_take_sprite_primitive, filled from a record (halfwords x, y, z at +0x1C, +0x1E, +0x20), an angle and a signed step. The model follows the asm
  * (Stg_draw_slot_single.s, 264 bytes): s = (s16)angle, step = the sign-extended low byte of the third argument; stack halfwords x at sp+0x10 = (u16)f1C +
  * (rsin(s) * 30 * step >> 12), z at sp+0x14 = (u16)f20 + (rcos(s) * 30 * step >> 12), y at sp+0x12 = (u16)f1E + 4 * step (sp+0x16 is never written); then
  * packet [5] = 0x000E409F, [7] = 0x5F80, [9] = 0x5F9F, [1] = 0x2EF0A0A0, [3] = 0x3D484080, [6] = 0x40 - 4 * step, [8] = 0, [2] = the word at sp+0x10, [4] = the word
  * at sp+0x14. Word [4]'s high half is the unwritten stack halfword (residue on the PS1): the PC must produce 0 there (PS1_RESIDUE), checked before the
- * model's residue is set to 0. The allocator queues the packet at D_800BE6D8 + 4 * count, counts and moves the scratchpad cursor by 0x28; with the queue full
+ * model's residue is set to 0. The allocator queues the packet at Effect_sprite_queue + 4 * count, counts and moves the scratchpad cursor by 0x28; with the queue full
  * (count >= 0x100, unsigned) it returns address 0 and the packet goes to low RAM with the queue, count and cursor unchanged (cases with counts 0x100, 0x101,
  * 0x1FF, 0x80000000, 0xFFFFFFFF). After the call the whole of ps1ram and the scratchpad must equal the model's. Hand mutant killed and reverted: the z
  * term from rsin instead of rcos. */
@@ -24,8 +24,8 @@
 
 void st0b__Stg_draw_slot_single(StgRec *rec, s32 angle, s8 dist);
 
-#define COUNT_OFF 0x000988FCu /* D_800988FC: the allocator's count */
-#define LIST_OFF 0x000BE6D8u  /* D_800BE6D8: the allocator's list of queued primitives */
+#define COUNT_OFF 0x000988FCu /* Effect_sprite_queue_count: the allocator's count */
+#define LIST_OFF 0x000BE6D8u  /* Effect_sprite_queue: the allocator's list of queued primitives */
 #define PRIM_OFF 0x001F1000u  /* the packet: a synthetic offset in ps1ram */
 #define CUR_OFF (SCRATCHPAD(0x70) - PS1_SCRATCH_BASE) /* the allocator's cursor word in the scratchpad */
 

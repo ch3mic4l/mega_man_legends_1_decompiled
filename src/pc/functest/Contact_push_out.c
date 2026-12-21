@@ -1,13 +1,13 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, halfword values and expected stores derived by hand from the asm. */
-/* Equivalence test of `Contact_push_out` (src/main/game_800485E4.c, include/actorhit.h): the push-out of the contact test Contact_test_object. The expectation comes from the
+/* Equivalence test of `Contact_push_out` (src/main/collide_moji_hud.c, include/actorhit.h): the push-out of the contact test Contact_test_object. The expectation comes from the
  * original asm, read instruction by instruction (Contact_push_out.s of the matching build's split); S is the scratchpad, o the object record, object_pos / cur / sav the three vectors of the caller:
  *
  *   - 0x60(sp) is the pass counter n, s6 the hit (both start 0), S+0xFF is cleared; flag 0: rot = {-lhu(o+0x54), -lhu(o+0x56), -lhu(o+0x58)} (halfwords), RotMatrix(rot, m),
  *     Math_rotate_point_about_pivot(m, sav, object_pos), Math_rotate_point_about_pivot(m, cur, object_pos);
- *   - func_80030150(object_pos, S+0xE0), func_80030150(sav, S+0xC8), func_80030150(cur, S+0xC0); the 8 bytes at S+0xC0 are kept (the start point, loc); S+0x100..0x116 (twelve halfwords) are cleared;
+ *   - Math_round_fixed_to_s16(object_pos, S+0xE0), Math_round_fixed_to_s16(sav, S+0xC8), Math_round_fixed_to_s16(cur, S+0xC0); the 8 bytes at S+0xC0 are kept (the start point, loc); S+0x100..0x116 (twelve halfwords) are cleared;
  *   - a pass: S+0xD0 = S+0xC0 - S+0xC8, S+0xD4 = S+0xC4 - S+0xCC, S+0xD2 = S+0xC2 - S+0xCA (16-bit); the list is the table whose address is the word at **(o+0x88): ent = **(o+0x88); an entry
  *     whose word +8 is zero ends the list (also the first); each entry (0x10 bytes: halfwords x0 x1 z0 z1, word +8 the part list, word +0xC the part count): box = {S+0xE0 + x0, S+0xE0 + x1,
- *     S+0xE4 + z0, S+0xE4 + z1}; the first part's halfword type (+4) picks the test D_8008AA24[(type & 0xF0) >> 4], called as test(box, type); a zero result sets the hit to 0 and skips the entry;
+ *     S+0xE4 + z0, S+0xE4 + z1}; the first part's halfword type (+4) picks the test Map_box_tests[(type & 0xF0) >> 4], called as test(box, type); a zero result sets the hit to 0 and skips the entry;
  *     else for each of the cnt parts (8 bytes: halfwords y0 y1 type param) whose halfword +6 AND (mode ^ 0x8000) AND 0x8000 is zero: box[4] = S+0xE2 + y0, box[5] = S+0xE2 + y1, hit =
  *     Map_part_collide(box, that part's type, the box test's result); a nonzero hit leaves both loops (the hit is not reset by a pass, only by a box test or a call);
  *   - with a hit: the corrections move on (S+0xC0 += 0x106, S+0xC4 += 0x10A, S+0xC2 += 0x108; 0x106.. = old 0x100.., 0x112.. = old 0x10C..; 0x100.., 0x10C.. = 0), n = n + 1, and the pass
@@ -16,9 +16,9 @@
  *     |dy| < |dz| ? z : y; positive x 1, negative 2, z 3 / 4, y 5 / 6) and for each axis that differs cur.x = (S+0xC0 -/+ 2) << 16 (moving back towards loc), cur.z from S+0xC4, cur.y from
  *     S+0xC2, and 0x100/0x200, 0x400/0x800, 0x1000/0x2000 into the result; flag 0: the rotation halfwords are negated again, RotMatrixYXZ(rot, m), Math_rotate_point_about_pivot(m, cur, object_pos).
  *
- * Every callee is a **recording double** (wraps.h: own hooks for RotMatrix, RotMatrixYXZ, Math_rotate_point_about_pivot and Map_part_collide, the generic hook for func_80030150, the table D_8008AA24 filled with
+ * Every callee is a **recording double** (wraps.h: own hooks for RotMatrix, RotMatrixYXZ, Math_rotate_point_about_pivot and Map_part_collide, the generic hook for Math_round_fixed_to_s16, the table Map_box_tests filled with
  * eight recording box tests; test doubles of pc_functest only). A double logs its arguments (a vector as a role number, the box and matrix by role, a RAM or scratchpad pointer as its
- * offset), the halfwords of the box, the matrix, the scratchpad window 0xC0..0x117 and the three vectors at entry, then applies the case's scripted effect (the halfwords func_80030150 stores,
+ * offset), the halfwords of the box, the matrix, the scratchpad window 0xC0..0x117 and the three vectors at entry, then applies the case's scripted effect (the halfwords Math_round_fixed_to_s16 stores,
  * the vector Math_rotate_point_about_pivot writes, the scratchpad corrections Map_part_collide stores) and returns the case's scripted value.
  *
  * Two expectations per case: `model()`, the asm in its order (the registers and labels of the listing) on the same start image, calling the same doubles, and for the literal rows the
@@ -46,7 +46,7 @@
 #define CELL0 0x00158000u
 #define ENT0 0x00160000u
 #define PARTS0 0x00161000u
-#define TAB 0x0008AA24u /* D_8008AA24 */
+#define TAB 0x0008AA24u /* Map_box_tests */
 #define SPW 0xC0u
 #define SPN 0x58u /* the scratchpad window 0xC0..0x117 */
 #define NOPOS 0xFFFFFFFFu
@@ -84,7 +84,7 @@ typedef struct {
     u32 mode;
     s32 object_pos[4], cur[4], sav[4];
     u16 h54, h56, h58;
-    s16 sp30150[3][4]; /* what func_80030150 stores at S+0xC0, S+0xC8, S+0xE0 */
+    s16 sp30150[3][4]; /* what Math_round_fixed_to_s16 stores at S+0xC0, S+0xC8, S+0xE0 */
     s32 ap[3][3];      /* the vector Math_rotate_point_about_pivot's first, second and third call store */
     s32 nent;
     Ent e[5];
@@ -140,7 +140,7 @@ enum {
 };
 static const char *const FLAW_NAME[F_NFLAW] = {
     "none", "flag test inverted", "rotation not negated", "rotation x/y swapped", "only the first Math_rotate_point_about_pivot", "sav and cur applied in the other order",
-    "Math_rotate_point_about_pivot's translation is sav", "func_80030150(object_pos) skipped", "func_80030150 C8 / C0 swapped", "start point from S+0xC8", "S+0x10C not cleared", "motion sign reversed",
+    "Math_rotate_point_about_pivot's translation is sav", "Math_round_fixed_to_s16(object_pos) skipped", "Math_round_fixed_to_s16 C8 / C0 swapped", "start point from S+0xC8", "S+0x10C not cleared", "motion sign reversed",
     "box x from S+0xE4", "table index from the low nibble", "box test gets the low byte of the type", "box test result ignored", "box test failure keeps the hit", "skip bit sense inverted",
     "no part is ever skipped", "box[5] from y0", "Map_part_collide gets res 0", "Map_part_collide gets the param", "S+0x10C not shifted to 0x112", "S+0x108 / 0x10A added to the other axis",
     "S+0xC0 not advanced", "pass limit 7", "pass limit 9", "limit result -1", "dx sign reversed", "tie goes to the other axis", "back-off sign reversed", "cur not shifted", "x bits swapped",
@@ -457,10 +457,10 @@ static s32 model(const Case *cs) {
         }
     }
     if (flaw != F_NO_30150_E0) {
-        func_80030150(a1save, ((StgPosArr *)(g_scratch + 0xE0))->values);
+        Math_round_fixed_to_s16(a1save, ((StgPosArr *)(g_scratch + 0xE0))->values);
     }
-    func_80030150(s0v, ((StgPosArr *)(g_scratch + (flaw == F_30150_CSWAP ? 0xC0 : 0xC8)))->values);
-    func_80030150(fp, ((StgPosArr *)(g_scratch + (flaw == F_30150_CSWAP ? 0xC8 : 0xC0)))->values);
+    Math_round_fixed_to_s16(s0v, ((StgPosArr *)(g_scratch + (flaw == F_30150_CSWAP ? 0xC0 : 0xC8)))->values);
+    Math_round_fixed_to_s16(fp, ((StgPosArr *)(g_scratch + (flaw == F_30150_CSWAP ? 0xC8 : 0xC0)))->values);
     memcpy(loc, g_scratch + (flaw == F_ORG_C8 ? 0xC8 : 0xC0), 8);
     sp16w(0x100, 0);
     sp16w(0x102, 0);

@@ -281,6 +281,9 @@ CI_TMP=
 cleanup_scratch() {
   rm -f -- "$PIN" "$PIN.tmp"
   if [[ -n "$CI_TMP" ]]; then
+    # Close the lease first: on NFS (the farm's job scratch) removing the still-open .lease leaves a .nfsXXXX file, the
+    # rmdir fails with ENOTEMPTY and, under set -e, the run exits 1 (m7-dualpath1fix1; mml_temp.scratch() does the same).
+    [[ -z ${temp_fd:-} ]] || exec {temp_fd}>&-
     MML_TMPDIR="$TEMP_ROOT" python3 "$ROOT/tools/mml_temp.py" clean-ci "$CI_TMP"
   fi
 }
@@ -337,12 +340,16 @@ if [[ ${#PC_STEPS[@]} -gt 0 ]]; then
   for ((si = 0; si < ${#PC_STEPS[@]}; si++)); do
     s=${PC_STEPS[si]}
     # FARMTEST_SLOT_FD (tools/servbot_farmtest.sh): the fd holding this run's local build slot. It is closed (the flock released)
-    # once every remaining step is a farm step, so the ~1 h of farm waits no longer hold a slot that the next run's local
-    # setup/build/check needs (user 2026-11-05). The steps before have exited, so no child keeps the lock.
+    # once every remaining step is remote. Outside MJS, PC test clients (including *-mjs) submit and wait;
+    # inside MJS, pc-test and pc-san-test do local work and retain the slot. Earlier steps have exited,
+    # so no child keeps the lock; the next run can use the slot for its setup/build/check.
     # MJS outage never authorizes a heavy build in this process; --local-in-window below is a compatibility argument only.
     if [[ ${FARMTEST_SLOT_FD:-} =~ ^[0-9]+$ ]]; then
       rest=" ${PC_STEPS[*]:si} "
       for f in pc-farm-build pc-test-farm pc-san-test-farm win-check; do rest=${rest// $f / }; done
+      if [[ -z ${MJS_NODE:-}${MJS_JOB_ID:-} ]]; then
+        for f in pc-test pc-san-test pc-test-mjs pc-test-quick-mjs pc-san-test-mjs; do rest=${rest// $f / }; done
+      fi
       if [[ -z ${rest// /} ]]; then
         eval "exec ${FARMTEST_SLOT_FD}>&-"
         unset FARMTEST_SLOT_FD
@@ -355,6 +362,10 @@ if [[ ${#PC_STEPS[@]} -gt 0 ]]; then
     elif [[ $s == win-check ]]; then
       # Explicit cross-build backend: invoke CI in an MJS job with MinGW; it never changes farm_built.
       run_step "$s" "$s" .venv/bin/python tools/pc/pc_farm_build.py --win-check --local-in-window
+    elif [[ -z ${MJS_NODE:-}${MJS_JOB_ID:-} && ( $s == pc-test || $s == pc-san-test ) ]]; then
+      # The unsuffixed Make targets also build/run local programs. Submit the whole suite,
+      # not just its function-test portion, before treating this step as an MJS wait.
+      run_step "$s" "$s" make "${s}-mjs"
     elif ((farm_built == 1)) && [[ $s == pc-cd || $s == pc-xa || $s == pc-data || $s == pc-gtelib ]]; then
       run_step "$s" "$s" .venv/bin/python "tools/pc/${s#pc-}_check.py" --no-build
     elif ((farm_built)); then

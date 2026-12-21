@@ -1,5 +1,5 @@
 /* DATA-OK: patterned synthetic record; offsets and words read from the asm.
- * Asm 8010AE94 ORs 2 into byte +0 (delay slot), calls func_8002F9C4(rec, NULL), then reads
+ * Asm 8010AE94 ORs 2 into byte +0 (delay slot), calls Table_lookup_entry_stage(rec, NULL), then reads
  * byte +3 (after the call), stores 0x01000100 at +0x158, 0x100 at +0x15C, halfword 0x4210 at
  * +0x15E, 5 at +0xD, word 0 at +0x78, 0x14 at +0xE; byte +3 nonzero: +0xC = 0x1C, +0xF = 0xF0,
  * else +0xC = 0x20, +0xF = 0x10. Then fills arg1: +0 = lb(+0xC) * 10, +2 = lb(+0xD) * 10,
@@ -12,7 +12,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void st0b__St0b_init_oscillating_actor(StgRec *, StgTabRec *);
+void st0b__St0b_init_oscillating_actor(StgRec *, StgOscTab *);
 #define REC 0x140000u
 #define TAB 0x141000u
 static u8 expected[sizeof(StgRec)];
@@ -43,7 +43,7 @@ void functest_st0b_St0b_init_oscillating_actor(void) {
         memcpy(ps1ram + REC, expected, sizeof(expected)); memcpy(ps1ram + TAB, tab, sizeof(tab));
         expected[0] |= 2;
         calls = 0;
-        st0b__St0b_init_oscillating_actor((StgRec *)(ps1ram + REC), (StgTabRec *)(ps1ram + TAB));
+        st0b__St0b_init_oscillating_actor((StgRec *)(ps1ram + REC), (StgOscTab *)(ps1ram + TAB));
         FT_CHECK(calls == 1);
         memcpy(expected + 0x158, &w158, 4);
         put16(expected + 0x15C, 0x100); put16(expected + 0x15E, 0x4210);

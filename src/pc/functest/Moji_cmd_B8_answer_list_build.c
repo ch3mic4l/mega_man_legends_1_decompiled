@@ -1,11 +1,11 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Moji_cmd_B8_answer_list_build` (src/main/game_800485E4.c, 928 bytes, a message window's list command: it collects into Moji_list_items the entries of list
+/* Equivalence test of the matching C (formerly FUNCTIONAL) `Moji_cmd_B8_answer_list_build` (src/main/collide_moji_hud.c, 928 bytes, a message window's list command: it collects into Moji_list_items the entries of list
  * Moji_list_index whose scene flags say so, then picks the window's next text by the count, a MojiCmdFn; m7-mainbig2). The asm is Moji_cmd_B8_answer_list_build.s of the matching build's split, in the
  * order of its accesses (b = the slot, MojiSlot of include/mojislot.h; L = the byte Moji_list_index, re-read at each use):
  *
  *   - the word Moji_list_count (the count) = 0; the byte Moji_list_scroll = the byte Moji_list_saved_scroll; first = the halfword Moji_list_first_flags[L]; seen = Sce_flag + (first >> 3), known = Sce_flag +
  *     ((s32)(first - 0x80) >> 3) (an arithmetic shift: a first below 0x80 points below Sce_flag), both once;
- *   - h = the signed halfword D_800B5260: >= 0xA0: D_8008FD82 = FE40[2], else FE40[3 - (0xA0 - h) / 16] (FE40 = the halfwords D_8008FE40); c = the byte D_800C1B8D: >= 0x12:
+ *   - h = the signed halfword Player_life_max: >= 0xA0: D_8008FD82 = FE40[2], else FE40[3 - (0xA0 - h) / 16] (FE40 = the halfwords D_8008FE40); c = the byte Game_start_count_limit: >= 0x12:
  *     D_8008FD86 = FE40[0x11], else FE40[c];
  *   - for i = 0 while i < the byte Moji_list_lengths[L] (re-read each turn), mask = 0x80 >> (i & 7), Sce_flag_test(0x2EE) each turn:
  *       clear: (known[i>>3] | ~seen[i>>3]) & mask: L != 1 skips; L == 1: i == 3 appends unless h (read again) == 0xA0; i == 5 appends when 0 < c (read again) < 0x63; others skip;
@@ -14,7 +14,7 @@
  *              i < 0x20, 0x24 <= i < 0x38 or 0x4C <= i < 0x51;
  *       append = the byte i at Moji_list_items[count], count + 1 (the count read again). Moji_list_items + 0x80 is Sce_flag: a long list overwrites the flags it reads afterwards;
  *   - the count: 0: e = the byte +2 of the record at b+0x6C; 1..4 (unsigned): e = the byte (+0x6C - count)[7]; else +0x6C += 7, returns 1. e == 0xFF: +0x6C += 7; else the halfword
- *     +0xC2 = e, text = +0x44 != 0 ? +0x44 + the halfword at (+0x44 + 2e) : D_8008CACC[e], +0x48 = +0x6C = text, the bytes +0x3E, +0x3C, +0x72 = 0. Returns 1.
+ *     +0xC2 = e, text = +0x44 != 0 ? +0x44 + the halfword at (+0x44 + 2e) : Moji_script_table[e], +0x48 = +0x6C = text, the bytes +0x3E, +0x3C, +0x72 = 0. Returns 1.
  *
  * Expectations: (1) the literal rows `ROWS`: the whole RAM and scratchpad after the call = the entry image plus the row's stores, and the return 1; (2) `model()`, the asm above over
  * an image of the whole RAM and scratchpad, against the C on seeded random cases (both flag states, lists 0..3 and others, counts 0, 1..4, 5 and up, 0xFF, w44 zero and not, the
@@ -36,19 +36,19 @@ _Static_assert(FT_SAME_TYPE(Moji_cmd_B8_answer_list_build, MojiCmdFn), "Moji_cmd
 #define O_L 0x00098850u     /* Moji_list_index, the list */
 #define O_FIRST 0x00097F64u /* Moji_list_first_flags[], halfwords */
 #define O_LIM 0x00097F68u   /* Moji_list_lengths[], bytes (overlaps the halfwords from list 2 on) */
-#define O_H 0x000B5260u     /* D_800B5260 */
-#define O_C 0x000C1B8Du     /* D_800C1B8D */
+#define O_H 0x000B5260u     /* Player_life_max */
+#define O_C 0x000C1B8Du     /* Game_start_count_limit */
 #define O_FD82 0x0008FD82u
 #define O_FD86 0x0008FD86u
 #define O_FE40 0x0008FE40u
-#define O_TEXT 0x0008CACCu  /* D_8008CACC[], words */
+#define O_TEXT 0x0008CACCu  /* Moji_script_table[], words */
 #define O_OUT 0x000BE2F8u   /* Moji_list_items[] */
 #define O_SCE 0x000BE378u   /* Sce_flag */
 #define FLAG_BYTE 0x5Du     /* flag 0x2EE: byte 0x5D, bit 0x02 */
 #define ROW_SLOT 0x00130000u
 #define ROW_REC 0x00140010u
 #define ROW_TBL 0x00160000u
-#define TBL_BASE 0x00150000u /* D_8008CACC[e] = PS1(TBL_BASE + e * 0x10) */
+#define TBL_BASE 0x00150000u /* Moji_script_table[e] = PS1(TBL_BASE + e * 0x10) */
 #define FE40_LO (-2060)
 
 #define PS1(off) ((u32)PS1_KSEG0_BASE | (off))

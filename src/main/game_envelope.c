@@ -409,7 +409,7 @@ void Scene_step_takeoff_row_09(StateRec *rec) {
     }
 }
 
-extern void Stg_spawn_type_0B(void); /* stage-18 overlay (src/ovl/st18/text.c) */
+extern void Stg_spawn_type_0B(void); /* stage-18 overlay (src/ovl/st18/takeoff.c) */
 
 /* When the record's state word (+0x10, `busy`) is 0xA, calls the stage-18 overlay's Stg_spawn_type_0B, which takes a pool slot and sets it up as kind 1. The PC build reaches the overlay through a hook. */
 void Scene_make_takeoff_pool_slot(StateRec *rec) {
@@ -586,7 +586,7 @@ extern u8 Scene_takeoff_spawn_records[]; /* four 0x14-byte spawn records; incomp
 extern u8 Scene_takeoff_camera_commands[];
 extern u8 Scene_takeoff_handler_rows[];
 extern u32 D_800BC7F0[]; /* one word, the address of a word that is -1 while the script is stopped; extent unknown, an incomplete array preserves absolute addressing */
-void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
+void Camera_init_scene_motion(s32 offset_x, s32 offset_y, s32 offset_z);
 
 /* Initializes the camera and its command cursor for the takeoff. Places the first handler row in the scene record,
  * spawns its four objects and clears the color overlay enable word at +0x64. */
@@ -607,7 +607,7 @@ typedef void ObjFn(StateRec *rec);
 void Scene_run_takeoff_handler(u8 *scene) {
     /* PS1-layout: handler state byte at +0x08 and row address at +0xA4. */
     if (scene[8] != 0xFF) {
-        u32 *handler_record = PS1_P(u32, *(u32 *)(scene + 0xA4)); /* PS1-layout: scene handler row address */
+        u32 *handler_record = PS1_P(u32, ((StateRec *)scene)->wordA4);
 
         PS1_FN(ObjFn, handler_record[1])((StateRec *)scene);
     }
@@ -625,10 +625,10 @@ s32 Scene_check_skip_request(void);
 void Sce_flag_select_in_group(u32 which);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+s32 Actor_end_check(u8 *);
+void Actor_work_clear(u8 *);
 
-/* The step handler of the scene's start object (a StateRec; the step is the byte at +4, PS1-layout). Step 0 waits for func_80042238 on the player's record D_800B51B0 and queues the read of the
+/* The step handler of the scene's start object (a StateRec; the step is the byte at +4, PS1-layout). Step 0 waits for Actor_end_check on the player's record Player_work and queues the read of the
  * chunk 0x2001000B (clearing the player's low two flag bits); step 1 waits for Cd_is_reading and sets the counter at +0xC to 0x1E; step 2 counts it down; step 3 starts the scene script
  * (Scene_start_takeoff_script) and falls into step 4, which waits for the fade Fade_timer and the script's cursor byte (the first byte of the record at +0xA4 being 0xFF, or Scene_check_skip_request); step 5 runs the
  * script record's handler (Scene_run_takeoff_handler), the fade colour of the bytes +0x68, +0x6C, +0x70 and the word +0x74 (when the word at +0x64 is set), the two per-frame helpers and, at the word +0x14 =
@@ -638,21 +638,21 @@ void Scene_step_flutter_takeoff(u8 *rec) {
     /* PS1-layout: the bytes +0, +4, +0x68, +0x6C, +0x70, the halfword +0x74, the words +0xC, +0x14, +0x64, +0xA4 */
     switch (rec[4]) {
     case 0:
-        if (func_80042238(D_800B51B0) != 0) {
-            ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
+        if (Actor_end_check(Player_work) != 0) {
+            ((PL_WORK *)Player_work)->f00 &= 0xFC;
             rec[4]++; /* PS1-layout */
             Cd_enqueue_4_id(0x2001000B);
         }
         return;
     case 1:
         if (Cd_is_reading() != 0) {
-            *(s32 *)(rec + 0xC) = 0x1E; /* PS1-layout */
+            ((StateRec *)rec)->word0C = 0x1E;
             rec[4]++; /* PS1-layout */
         }
         return;
     case 2:
-        *(s32 *)(rec + 0xC) -= 1; /* PS1-layout */
-        if (*(s32 *)(rec + 0xC) == 0) { /* PS1-layout */
+        ((StateRec *)rec)->word0C -= 1;
+        if (((StateRec *)rec)->word0C == 0) {
             rec[4]++; /* PS1-layout */
             Fade_start_task(2);
         }
@@ -662,14 +662,14 @@ void Scene_step_flutter_takeoff(u8 *rec) {
         rec[4]++; /* PS1-layout */
         /* fall through */
     case 4:
-        if (Fade_timer[0] == 0 && (*PS1_P(u8, *(u32 *)(rec + 0xA4)) == 0xFF || Scene_check_skip_request() != 0)) { /* PS1-layout */
+        if (Fade_timer[0] == 0 && (*PS1_P(u8, ((StateRec *)rec)->wordA4) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xA);
             rec[4]++; /* PS1-layout */
         }
         /* fall through */
     case 5:
         Scene_run_takeoff_handler(rec);
-        if (*(s32 *)(rec + 0x64) != 0) { /* PS1-layout */
+        if (((StateRec *)rec)->word64 != 0) {
             /* PS1-layout: the fade colour bytes +0x68, +0x6C, +0x70 and the halfword +0x74 */
             Scene_draw_color_overlay(rec[0x68], rec[0x6C], rec[0x70], *(u16 *)(rec + 0x74));
         }
@@ -691,10 +691,10 @@ void Scene_step_flutter_takeoff(u8 *rec) {
             D_800C3570[0] = 2;
             rec[0] = 0; /* PS1-layout */
             Cd_enqueue_2(0, 1, 0);
-            ((PL_WORK *)D_800B51B0)->f00 |= 1;
-            func_80042314(D_800B51B0);
+            ((PL_WORK *)Player_work)->f00 |= 1;
+            Actor_work_clear(Player_work);
             Sce_flag_select_in_group(0x2EB);
-            func_8001DA8C(0x55);
+            Sce_flag_set(0x55);
             Game_advance_pending_chapter();
         }
         break;

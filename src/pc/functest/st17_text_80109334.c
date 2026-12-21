@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic inputs. Oracle: text_80109334 asm, 80109334..80109E5C.
+/* DATA-OK: synthetic inputs. Oracle: orbit_actor asm, 80109334..80109E5C.
  * Explicit scene/state partitions, signed timer parameters and post-call
  * reloads. Shared images also check motion backups and untouched bytes. */
 #include "ftcov1n_fixture.h"

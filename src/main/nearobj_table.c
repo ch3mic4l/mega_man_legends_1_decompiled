@@ -9,7 +9,7 @@ extern s32 Nearobj_count, Nearobj_slot_mask; /* -G0 file: reached by lui/lw per 
  * At capacity (64 entries), return 0 before writing. Update the owner's
  * masked slot word, clearing its low byte when bit 0x80 is set. Reread the
  * eight source bytes for each active owner slot selected by the top 24 bits. */
-s32 func_800341BC(u8 *src, s32 radius, s32 common_flags, s32 shape_flags, s32 link_high_byte, u8 *owner, s32 entry_value, s32 link_flags, s32 owner_bits) {
+s32 Nearobj_append_single(u8 *src, s32 radius, s32 common_flags, s32 shape_flags, s32 link_high_byte, u8 *owner, s32 entry_value, s32 link_flags, s32 owner_bits) {
     u32 entry_index = Nearobj_count;
     NearRec *entry;
     u32 slot_bits;
@@ -42,7 +42,7 @@ s32 func_800341BC(u8 *src, s32 radius, s32 common_flags, s32 shape_flags, s32 li
     }
     for (owner_word_or_slot = 0; owner_word_or_slot < 0x18; slot_bits <<= 1, owner_word_or_slot++) {
         if (slot_bits > 0x7FFFFFFF) {
-            *(NearSrc8 *)(PS1_P(u8, D_800BE478[owner_word_or_slot]) + 0xBC) = *(NearSrc8 *)src;
+            *(NearSrc8 *)(PS1_P(u8, Nearobj_slot_records[owner_word_or_slot]) + 0xBC) = *(NearSrc8 *)src;
             PS1_ORDER();
         }
     }
@@ -98,7 +98,7 @@ s32 Nearobj_append_pair(u8 *first_src, s32 first_radius, u8 *second_src, s32 sec
             midpoint[0] = (((s16 *)first_src)[0] + ((s16 *)second_src)[0]) >> 1;
             midpoint[1] = (((s16 *)first_src)[1] + ((s16 *)second_src)[1]) >> 1;
             midpoint[2] = (((s16 *)first_src)[2] + ((s16 *)second_src)[2]) >> 1;
-            *(NearSrc8 *)(PS1_P(u8, D_800BE478[owner_word_or_slot]) + 0xBC) = *(NearSrc8 *)midpoint;
+            *(NearSrc8 *)(PS1_P(u8, Nearobj_slot_records[owner_word_or_slot]) + 0xBC) = *(NearSrc8 *)midpoint;
             PS1_ORDER();
         }
     }

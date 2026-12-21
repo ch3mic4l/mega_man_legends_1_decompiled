@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Fade_draw_overlay` (src/main/game_80017618.c): draws the fade overlay, i.e. sets the colour of the buffer's full-screen
+/* Equivalence test of `Fade_draw_overlay` (src/main/cd_loader.c): draws the fade overlay, i.e. sets the colour of the buffer's full-screen
  * TILE and links the TILE and its draw-mode packet into the buffer's ordering table. Boot rung of `build/pc/fncov/default.json` (a leaf: no call).
  * The expectation comes from the original asm, read instruction by instruction (Fade_draw_overlay.s of the matching build's split):
  *
@@ -139,6 +139,7 @@ static int construct(u8 *img, u8 buf, u16 color, u32 ot_old, u32 tile_tag_old, u
 static void run_case(s16 enable, u16 color, u8 buf, u32 ptr_word, u32 ot_old, u32 tile_tag_old, u32 dr_tag_old, u32 tag) {
     u32 i, bad = 0;
     int ok, by_c;
+    u8 scratch[PS1_SCRATCH_SIZE];
 
     for (i = 0; i < WIN_LEN; i++)
         ps1ram[WIN_LO + i] = (u8)(((i * 0x2B + tag * 0x1D) & 0x7F) | 0x80);
@@ -151,6 +152,7 @@ static void run_case(s16 enable, u16 color, u8 buf, u32 ptr_word, u32 ot_old, u3
     wr32(ps1ram, OFF_DR + (u32)buf * 12u, dr_tag_old);
     wr32(ps1ram, DB + 0x74u, ot_old);
     g_scratch[0] = buf;
+    memcpy(scratch, g_scratch, sizeof scratch);
 
     memcpy(shadow + WIN_LO, ps1ram + WIN_LO, WIN_LEN);
     memcpy(shadow + DB_WIN, ps1ram + DB_WIN, DB_WIN_LEN);
@@ -168,6 +170,7 @@ static void run_case(s16 enable, u16 color, u8 buf, u32 ptr_word, u32 ot_old, u3
 
     Fade_draw_overlay();
 
+    FT_CHECK(memcmp(g_scratch, scratch, sizeof scratch) == 0);
     ok = memcmp(ps1ram + WIN_LO, want + WIN_LO, WIN_LEN) == 0 && memcmp(ps1ram + DB_WIN, want + DB_WIN, DB_WIN_LEN) == 0;
     if (!ok) {
         for (i = 0; i < WIN_LEN; i++)
@@ -193,6 +196,13 @@ void functest_Fade_draw_overlay(void) {
     static const u32 LENS[] = {0x00000000u, 0x01000000u, 0x5A000000u, SIGN_BIT, 0xFFu << PSX_TAG_LEN_SHIFT};
     enum { NC = sizeof(COLORS) / sizeof(COLORS[0]), NL = sizeof(LINKS) / sizeof(LINKS[0]), NLEN = sizeof(LENS) / sizeof(LENS[0]) };
     u32 tag = 1, i, j, k, b;
+    u8 old_packets[WIN_LEN], old_db[DB_WIN_LEN], old_scratch[PS1_SCRATCH_SIZE];
+
+    /* The two windows change on every case. Keep the rest of the entry image in want. */
+    memcpy(want, ps1ram, PS1_RAM_SIZE);
+    memcpy(old_packets, ps1ram + WIN_LO, WIN_LEN);
+    memcpy(old_db, ps1ram + DB_WIN, DB_WIN_LEN);
+    memcpy(old_scratch, g_scratch, sizeof old_scratch);
 
     /* disabled: nothing may change (the enable word 0 with every colour, and the buffers 0 and 1) */
     for (i = 0; i < NC; i++)
@@ -222,4 +232,12 @@ void functest_Fade_draw_overlay(void) {
     /* random */
     for (i = 0; i < 300; i++)
         run_case((s16)((i % 7 == 0) ? 0 : rng() | 1u), (u16)rng(), (u8)(rng() & 1u), PS1_KSEG0_BASE + DB, rng(), rng(), rng(), tag++);
+
+    memcpy(want + WIN_LO, old_packets, WIN_LEN);
+    memcpy(want + DB_WIN, old_db, DB_WIN_LEN);
+    memcpy(ps1ram + WIN_LO, old_packets, WIN_LEN);
+    memcpy(ps1ram + DB_WIN, old_db, DB_WIN_LEN);
+    memcpy(g_scratch, old_scratch, sizeof old_scratch);
+    FT_CHECK(memcmp(ps1ram, want, PS1_RAM_SIZE) == 0);
+    FT_CHECK(memcmp(g_scratch, old_scratch, sizeof old_scratch) == 0);
 }

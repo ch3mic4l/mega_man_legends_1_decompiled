@@ -23,7 +23,7 @@ None is renamed: like the m7-f15ca1 rows, each is the init of a stage object who
 Stage families of 4+ copies, under ruling 23 (live claims only); a second master merge (cdb4ac94dd) after swfix m7-d16sweep4 landed. Every rename is byte-identical (`make check`), and each family was renamed in one commit with all of its copies. Copies found by a full-extent `dupes.mask_function` hash over every ELF function above 16 B and confirmed by the same calls in order.
 - **Completions:** `Stg_actor_setup` (st14, st1d; the comments now say the actor starts 0x20 lower, negative Y is up), `Stg_near_mode2_walk` (st04; family at 18), `Stg_particle_emitter_spawn_warmed` (st17; row 6987's proposal, family at 7).
 - **New family:** `Stg_script_cursor1_select` / `Stg_script_cursor2_select` (st13, st19).
-- **Skipped (live claims):** `Stg_throwable_fly` (st09, st13: renamed, then reverted in 7b8cc29de1, because both copies are FAKEMATCH and their registry rows in `src/pc/functest/main.c` are under m7-stgapply18 / m7-stgapply20 / m7-d16sweep5); item 1 (`Stg_actor_wait_or_wake`, `Stg_actor_wander_walk`: st00 text_801010C4.c under m7-stgapply12 / m7-stgapply17, st09 text.c under m7-d16sweep5); row 8040; the 96 B st03/st1b flag-set (m7-stgapply19, m7-mainname15fix); `Stg_interactive_object_state` (m7-d16sweep5); `Stg_roaming_npc_step` (m7-stgapply19, m7-stgapply12).
+- **Skipped (live claims):** `Stg_throwable_fly` (st09, st13: renamed, then reverted in 7b8cc29de1, because both copies are FAKEMATCH and their registry rows in `src/pc/functest/main.c` are under m7-stgapply18 / m7-stgapply20 / m7-d16sweep5); item 1 (`Stg_actor_wait_or_wake`, `Stg_actor_wander_walk`: st00 scene_cues.c under m7-stgapply12 / m7-stgapply17, st09 text.c under m7-d16sweep5); row 8040; the 96 B st03/st1b flag-set (m7-stgapply19, m7-mainname15fix); `Stg_interactive_object_state` (m7-d16sweep5); `Stg_roaming_npc_step` (m7-stgapply19, m7-stgapply12).
 - **Skipped (need a name per copy):** st1d func_8010965C (st1d already has `Stg_chase_player_timed`); the two-per-overlay copies of `Stg_step_scheduled_animation` (st15, st1b, st1e), `Stg_start_animation_17` / `_19` (st1b) and the 88 B st1b/st1e group.
 - **Review notes on m7-stgapply16 r1:** addendum in `.team/m7-stgapply16-r1-report.md`; the st00 functest headers now describe the D16 store (0497013997, 007af749ac).
 
@@ -110,5 +110,81 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 Identifier-only data names; types, access forms and codegen comments retained. Evidence: [name rows](../naming/st1b.md#m7-namepass21-r1).
 
 - `D_8010CD7C` -> `St1b_entry_scratchpad50_words`: Entry-indexed word copied to scratchpad 0x50; no stronger interpretation claimed. Existing pointer forms are retained.
-- `D_8010C7B8` -> `St1b_pool_60_handlers`: Installed at scratchpad 0x60; main game_800155A4.c pool dispatch consumes this table.
-- `D_8010C884` -> `St1b_pool_E0_handlers`: Installed at scratchpad 0x6C; main game_800155A4.c pool dispatch consumes this table.
+- `D_8010C7B8` -> `St1b_pool_60_handlers`: Installed at scratchpad 0x60; main game_states.c pool dispatch consumes this table.
+- `D_8010C884` -> `St1b_pool_E0_handlers`: Installed at scratchpad 0x6C; main game_states.c pool dispatch consumes this table.
+
+## m7-p3sweep1 r1
+
+Aligned four [Flutter spawn lists](../naming/st1b.md) with their scene and area
+handlers. Scenes 4 and 0xB share the same area 0 handler (the `04_11` decimal
+spelling was fixed to `04_0B` in `m7-p3sweep2 r1`). The three
+[st09 trigger bytes](../naming/st09.md) now identify the destination field
+that the trigger scan reads.
+
+## m7-p3sweep2 r1
+
+- `Flutter_scene_04_11_area_00_spawns` -> `Flutter_scene_04_0B_area_00_spawns` (`st1b 0x8010D938`; identifier-only rename via `tools/rename.py data`). Uses two hex digits (`0B`) to match sibling scene spawn list names (`0A`). Rows 4 and 0xB of `Flutter_area_handler_rows` both hold `0x8010D1BC`, whose area 0 handler `St1b_spawn_list_D938_once` passes this list to `Scene_spawn_list`. Evidence: [docs/naming/st1b.md](../naming/st1b.md#m7-p3sweep2-r1).
+
+## m7-gname12 r1
+
+Renamed all 9 code-referenced overlay-own `D_801` globals in `src/ovl/st1b/` (`include/ovl/st1b_decls.h`, `near_actor_modes.c`, `leash_obj.c`, `walker_talk_actor.c`, `route_actor.c`, `route_tiles_refill.c`, and `src/pc/functest/st1b_Stg_near_actor_init.c`) via `tools/rename.py data`, reusing sibling overlay stems (`st03`, `st05`, `st0b`, `st0c`, `st0d`, `st10`, `st12`, `st13`, `st19`) for shared-family reach boxes, collision bounds and circle scale. Six comment-only `D_801` mentions (`D_8010C560`, `D_8010D12C`, `D_8010D150`, `D_8010D174`, `D_8010D198`, `D_8010D1BC`) were left untouched.
+
+## m7-frenb1 r1 (row P1)
+
+Field rename batch 1, row P1 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 1 member(s) of `TitleCtl` renamed with the NAMEABLE map only (sites from a scoped `tools/rename.py field --dry-run` per type copy at 56f6c227be). Retype (plan 2 row P1, decided YES): TitleCtl, StgHdlRec, StgStepHdl and StgOwnerRec become typedefs of SceneRec, now in include/scenerec.h; SceneRec's f24/f28[15] become u32 slots[16] (Scene_slot_actors); TitleCtl obj/f28/f2C/obj2/f34..f50/f60 and StgHdlRec link30 are slots[N], TitleCtl cb is fA4, StgHdlRec countdown is f0C, StgStepHdl f04 is state, StgOwnerRec f7/f8/f9 are f07/f08/f09; st17's byte write to SceneRec's old word f04 (byte 3) is f07. Member renames forced by the merge, not counted as renames. No PS1 byte changes.
+
+## m7-frenb1 r1 (row P2)
+
+Retype row P2 of `.team/m7-renameplan2-r1-report.md` (the StgTabRec split): `St1bFlutterTab` for src/ovl/st1b/walker_talk_actor.c:685, :697 (the flutter talk actor). StgTabRec stays the script-pair cursor view. Members keep their offset names; the St19Ent names for the script-pair view (+8) are not in this commit. No PS1 byte changes.
+
+## m7-frenb2 r1 (row hFADE)
+
+Field rename batch 2, row hFADE of the approved plans (`.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 6 member(s) of `St1bFade`, `St1bRoute` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at f862e5fa6e; name rows in `docs/naming/st1b.md`). No PS1 byte changes.
+
+## m7-frenb2 r1 (carried, row hFADE)
+
+renameplan2 review P3 #2 (from hdr3:215): the comments of `Stg_tile_cube_flatten` and `Stg_tile_cube_restore` called the bytes at
+1, 3, 5 and 7 of each 0xC-byte row "colour bytes"; they are the v bytes of the UV rows (`St1bFade.uv_rows`) that the `*_v_offsets` tables
+shift. Comments corrected; no code change.
+
+## m7-frenb4 r1 (row hSTG)
+
+Field rename batch 4, row hSTG of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 1 member(s) of `StgSteerSub` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st1b.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hCC)
+
+Field rename batch 4, row hCC of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 2 member(s) of `StgSubCC` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st1b.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hTAIL)
+
+Field rename batch 4, row hTAIL of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 3 member(s) of `StgSubTail`, `StgTail348` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st1b.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row R5)
+
+Field rename batch 4, row R5 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 3 member(s) of `SceneEnt` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st1b.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row C)
+
+Field rename batch 4, row C of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 6 member(s) of `St05Cube` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st1b.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row R2)
+
+Field rename batch 4, row R2 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 7 member(s) of `StgChoiceTail`, `StgSub348`, `StgSubBox` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st1b.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hSR)
+
+Field rename batch 4, row hSR of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 5 member(s) of `SceneRec` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st1b.md`). No PS1 byte changes.
+
+## m7-filenames3 r1 (file names, 1.0.1)
+
+Address-named source files of st1b renamed (user 2026-12-20, `docs/naming.md` "File names"; `tools/rename.py file`, path-only):
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st1b/text_801022D4.c` | `src/ovl/st1b/near_actor_modes.c` | the Flutter's ending departure and the near actor's behaviour modes |
+| `src/ovl/st1b/text_801054DC.c` | `src/ovl/st1b/npcs_and_scene_anims.c` | roaming/talking NPCs and the scene actor animations (Stg_start_animation_*) |
+| `src/ovl/st1b/text_80106810.c` | `src/ovl/st1b/facing_dialogue.c` | the facing dialogue actor (Flutter_step_facing_dialogue) and an animated actor model |
+| `src/ovl/st1b/text_80106F04.c` | `src/ovl/st1b/leash_obj.c` | the talk object, the leashed object (Stg_leash_obj_*) and the walker set-up |
+| `src/ovl/st1b/text_801079C0.c` | `src/ovl/st1b/walker_talk_actor.c` | the walker, the vertex scripts and the talk actor (Flutter_*talk_actor*) |
+| `src/ovl/st1b/text_80109988.c` | `src/ovl/st1b/route_actor.c` | an animation step and the route actor (Stg_route_actor_*) |
+| `src/ovl/st1b/text_8010A528.c` | `src/ovl/st1b/route_tiles_refill.c` | route points, the facing actor, tile cube, tile scripts, the five-tile animation and the life refill |

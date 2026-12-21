@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Game_format_play_time` (src/main/game_80064060.c): splits the game's frame counter Game_play_frames (30 frames to the second)
+/* Equivalence test of the FUNCTIONAL `Game_format_play_time` (src/main/memcard_save.c): splits the game's frame counter Game_play_frames (30 frames to the second)
  * into hours, minutes and seconds and stores the six decimal digits (Play_time_digit_hours_tens..Play_time_digit_seconds_ones) and their glyph bytes (Moji_digit_glyphs indexed by the digit,
  * at Play_time_glyphs, Play_time_glyph_hours_ones, Play_time_glyph_minutes_tens, Play_time_glyph_minutes_ones, Play_time_glyph_seconds_tens, Play_time_glyph_seconds_ones). Title rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (Game_format_play_time.s of the matching build's split):

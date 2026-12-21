@@ -23,6 +23,16 @@ a second sheet, `docs/lane-rules-functions.md`, read only by the tasks "Coder ru
 worktree and branch the brief names. Never touch `master`, never push. Commit as `CLAUDE.md` says ("Commits"), with `make check` green before
 every commit. Use only the `servbot` verbs on your own task that the prompt lists. Never add, cancel or reprioritise tasks.
 
+### C1a: Every job through MJS, two pane exceptions
+
+(new 2026-12-08, m7-slmjs1; session-log review 2026-12-07 item 1, `.team/orch/sesslog-2026-12-07.md`.) The user's 12-02 16:5x
+ruling put every job, however light, through MJS. The review measured the cost: the report lint took about 4 min as a job against
+5 s in a pane; reviews with an MJS job took a median 6.9 min against 1.9 without; Claude coders were blocked on jobs 524 of 674 h.
+SESSLOG-Q1 (user 12-07 22:0x) allowed the report lint in the pane as a named one-entry list ("never 'light jobs'"); CLAIMEDIT-Q1
+(12-08 00:0x) added the claim-row edit (`claimslint --add` / `--release`) as the second entry. The sizing line cites the same
+review: queue wait median 0.7 min at `-c 4` and 7.3 min at `-c 8`. [C1]'s "keep working, never park on the per-commit check"
+answers the review's 53 h of waits on per-commit `make check` jobs in 116 sessions.
+
 ### C2: Start
 
 (old: `docs/lane-rules.md` lines 14-16)
@@ -153,6 +163,10 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
 - **PC initialization (user 2026-11-28 H-Q1):** A promoted FAKEMATCH or MATCHING body may gain standalone
   `PS1_RESIDUE(lvalue);` statements with every other body token preserved. Prove identity of the complete function bytes from
   the normal PS1 links of the editing commit and its actual parent. A missing proof leaves the edit refused.
+- **Macro expansion swaps (DE2ACC-Q1 (a), user 2026-12-07 20:4x; m7-macroproof1):** after the promotion an expression may be
+  replaced by a macro call when `tools/fakematch.py --check --range` proves identical PS1 and PC preprocessed function tokens (one
+  outer parenthesis pair allowed at a call argument, initializer or assignment right side); the body's lint baseline entries stand
+  ([P2], [P20]).
 
 ### P3: FAKEMATCH: allowed classes, ps1-varargs
 
@@ -205,7 +219,7 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
 
 2026-12-05, user 20:4x, F066-Q1 (a) (asked in m7-fablepass13's report; allow-list entry added in m7-swfixhyg1, 2026-12-06):
 `PS1_COPY_OVERLAP` (FP8-Q1, MC-Q1) is admitted also for the two child-position copies of main `Effect_scale_start`
-(`src/main/game_80047318.c`). `tools/fakematch.py` (`SCOPED_SPLIT`) had not yet named it, so the swfix tip cabf520d54 failed
+(`src/main/effect_scale_radial.c`). `tools/fakematch.py` (`SCOPED_SPLIT`) had not yet named it, so the swfix tip cabf520d54 failed
 `make hygiene` (`fakematch --check: 1 finding`). [P5]'s `overlap` stays refused by hand and everywhere else.
 
 2026-12-05, user 20:4x, F066-Q1 (a), second part (m7-f066fm1, 2026-12-06): the eight-word matrix reset of main
@@ -331,6 +345,9 @@ sheet's longer "Before the report" list instead (it contains these four).
   (a BLOCKED report fails the task and no review is dispatched). Settle each line it prints, or say in the report why it is wrong.
   Its own line goes in the checks before you run it, above `Tested:` and the STATUS line: `- reportlint: 0 findings (run last)`
   (replace it with the real findings if the run prints any, then run it once more).
+
+2026-12-08 (m7-slmjs1, SESSLOG-Q1): the last step's lint runs in the pane, `tools/reportlint.py REPORT --brief BRIEF
+--pre-review && servbot done ...`, instead of `tools/mjs/reportlint_job.py ... --pre-review --wait` (m7-slpre1's form).
 
 ### C13: Task scratch
 
@@ -842,8 +859,8 @@ still apply.
     - Refused (user): a game variable reached through a `memmap.h` fixed-address constant instead of its extern. `memmap.h` is for
       hardware and system addresses. main `func_80027678` stays FUNCTIONAL.
       Exception FP6S-Q1 (user 2026-12-03 09:3x, option (a), "go with A"; m7-fp6sa1): one word only, the draw timer's last reading
-      `D_800D9BE4`, through the registered ps1-split macro `PS1_DRAW_TIMER_LAST()` alone (PS1 arm the fixed address through the
-      `memmap.h` constant `DRAW_TIMER_LAST`, PC arm the extern `D_800D9BE4[0]`). Raised for main `Scene_draw_step`, `Actor_draw_all`
+      `Draw_timer_last`, through the registered ps1-split macro `PS1_DRAW_TIMER_LAST()` alone (PS1 arm the fixed address through the
+      `memmap.h` constant `DRAW_TIMER_LAST`, PC arm the extern `Draw_timer_last[0]`). Raised for main `Scene_draw_step`, `Actor_draw_all`
       (the `func_80027678` of this ruling) and `Model_draw_jointed_pools`, whose targets hold that address as a numeric `lui`/`ori`
       constant in a saved register; the question and the measurements are in `docs/hard/hard-m7-fablepass6.md` (FP6S-Q1). Any other
       game variable through a fixed address stays refused.
@@ -871,6 +888,17 @@ still apply.
     - Allowed, for main `func_80017820` (`$sp` below a limit) and `func_80017860` (a `break` trap) only: a named PS1 asm macro in
       `include/ps1ops.h`, inline asm under `!VERSION_PC && !PERMUTER && !M2CTX` like `include/gte.h`, native C on PC. Both are
       architectural (a stack-pointer read, a trap); no C form exists. Inline asm stays forbidden everywhere else.
+  - User 2026-12-15 (TAIL-Q2, 20:12; m7-hasm1): FM8-R R4 (user 2026-11-30: the cd_loader block 0x80017618-0x8001785C is
+    hand-written assembly, its nine functions FUNCTIONAL for good, outside every promotion pool) is lifted, so those nine may be
+    tried for a match again. [M29] extends to `Stack_switch_high` and `Stack_restore_high`, which move `$sp`: an M29-style named
+    macro for that one operation (PS1 inline asm under `!VERSION_PC && !PERMUTER && !M2CTX`, native C on PC), the rest of the body C.
+  - User 2026-12-15 (TAIL-Q2b, 23:39; m7-hasmtier1): TAIL-Q2's lift is undone. The block is hand-written assembly; only
+    `Memory_range_is_clear` reached a match under the lift and devicelint D4 refused it (m7-hasm1), so all nine stay out of
+    every pool as their own "hand-written assembly" tier (TAIL-Q2 (a)): INCLUDE_ASM on the PS1, the PC C and functests kept, R4
+    restored, the [M29] extension to `Stack_switch_high`/`Stack_restore_high` withdrawn.
+  - User 2026-12-17 (TAILPLAN-Q2c, 00:43; m7-hasmtier2): main `Stack_switch_scratchpad` and `Stack_restore_scratchpad`
+    (game_states, F004/F005) join the hand-written assembly tier as its tenth and eleventh functions; no attempt, and the
+    withdrawn inline-asm macro is not revived.
 
 ### M30: User 2026-11-07, retry16d (STG_SET_SCALEZ_COLOUR)
 
@@ -891,8 +919,8 @@ still apply.
 
   - User 2026-11-07 (frame-sibling question; the orchestrator's recommendation, user-approved):
     - A frame gap may cite a sibling only when the sibling is in the same source file (11-01/11-02 rulings narrowed). Kept MATCHING:
-      `Contact_move_target` (sibling `func_8004BDC8`, same file game_800485E4.c). Demoted to FUNCTIONAL: `func_800433FC`
-      (game_800426F8.c) and `func_80030D30` (game_8002D004.c), whose sibling `Actor_action_aim_target` is in game_8003BE40.c.
+      `Contact_move_target` (sibling `func_8004BDC8`, same file collide_moji_hud.c). Demoted to FUNCTIONAL: `func_800433FC`
+      (weapon_attacks.c) and `func_80030D30` (model_tables.c), whose sibling `Actor_action_aim_target` is in actor_actions.c.
 
 ### User 2026-11-27 Q1: demrestore1 held functions (no rule relaxation)
 
@@ -903,7 +931,7 @@ The user accepted the recommendation for the 35 functions held by m7-demrestore1
   including sites with two or more intervening calls. This does not make them plain MATCHING.
 - The four cast-wide functions (IDs 6, 7, 27, 30; 2,348 B) first try existing named pair/four-field macros under M32/M34 for MATCHING;
   otherwise a named split macro under P4 may yield FAKEMATCH(ps1-split, edited body). An unsupported form stays FUNCTIONAL.
-- Load_screen_bands_close (692 B, src/main/game_80017618.c) receives only the exact lint_accepted.yaml entry proposed in
+- Load_screen_bands_close (692 B, src/main/cd_loader.c) receives only the exact lint_accepted.yaml entry proposed in
   m7-demrestore1's report, with ruling: "user 2026-11-27 (Q1): accepts only this exact inline VERSION_PC to setTagLen conversion;
   no general macro proof relaxation". No other entry value changes.
 
@@ -980,7 +1008,7 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
         logo state record of `func_80011DA8`; `StgRec` +0x70..+0x77 as eight byte fields, `f74` stays `u8`). `MATRIX` padding stays
         refused. No st19 byte view that overlaps a sub-record.
       - `StgRec` +0x36E is two byte fields plus the computed-pair macro (no `u16` with byte views).
-      - st06 `text_8011335C.c` and `text_80113EA0.c` may be merged for same-file frame siblings only if there is no alignment padding
+      - st06 `talk_npc_13.c` and `text_80113EA0.c` may be merged for same-file frame siblings only if there is no alignment padding
         at their boundary (measure first).
       - Refused, stay FUNCTIONAL until the post-1.0 per-kind record types: a whole `StgPos` copy to +0x364 through a view.
       - Question 29: `D_80098844` (one word in main RAM holding the per-kind table's address) is a scalar `u32` in every unit
@@ -1002,10 +1030,10 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
         The 0x108/0x10A halfwords, the 0xE0 and 0xFC/0x100 words and the slot area as an array wait for the per-kind types.
       - `SVECTOR.pad` is a real field for the pair macros (an `SVECTOR` member, not padding; `StgRec.f320.pad` holds data).
         `MATRIX` padding stays refused.
-      - `D_800C1B74` and `D_800C1B75` are two `u8` objects (splat's separate bss labels), not a word array.
-      - D1 (measure first, kept only on a MATCH with every neighbour): per-symbol `absolute_externs` for `game_800203A8.c`
-        [`D_800987DC`, `D_8009893C`], `game_8002D004.c` [the symbols of 8002E7A8/8002EE90/8002D50C], `game_8001DD88.c`
-        [`D_80098B60`] and `game_800485E4.c` [`D_80098934`].
+      - `Stage_downtown_setup_request` and `Stage_city_hall_setup_request` are two `u8` objects (splat's separate bss labels), not a word array.
+      - D1 (measure first, kept only on a MATCH with every neighbour): per-symbol `absolute_externs` for `world_draw.c`
+        [`Debug_text_page_shown`, `Debug_text_queue_end`], `model_tables.c` [the symbols of 8002E7A8/8002EE90/8002D50C], `load_stream.c`
+        [`Load_stream_cursor`] and `collide_moji_hud.c` [`D_80098934`].
 
 ### M37: User 2026-11-11 (D7 R1/R2, carry Q1/Q2, frame R1-R3, small Q1-Q5)
 
@@ -1032,9 +1060,9 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
       (st0b `func_801071D0`); only when the asm has the store (a value, not a gap); a comment cites the store. No pad words.
     - Frame R3, refused: an in-loop scheduling temp (main `Stage_idx_break_cell_step`'s `int roff = rec * 12`); it stays FUNCTIONAL.
     - Small Q1 (D1 amendment): `Frame_vsync_count` is `extern volatile s32` (a scalar: the vsync interrupt counter) and joins game.c's
-      `absolute_externs` (with `D_80098B1C`); `Frame_vsync_cb` MATCHING.
-    - Small Q2 (Q35 covers it, measure first, kept on a MATCH with every neighbour): `D_800988FC` as `extern s32` +
-      `game_8002D004.c` `absolute_externs: [D_800988FC]` (8002D4B8, 8002D464).
+      `absolute_externs` (with `Boot_task_state`); `Frame_vsync_cb` MATCHING.
+    - Small Q2 (Q35 covers it, measure first, kept on a MATCH with every neighbour): `Effect_sprite_queue_count` as `extern s32` +
+      `model_tables.c` `absolute_externs: [Effect_sprite_queue_count]` (8002D4B8, 8002D464).
     - Small Q3, allowed narrowly: an if/else whose arms are the same statement when the asm keeps the test (a real branch with each
       arm's own code, main `func_8003D6DC`). D12 (11-02) still refuses arms cc1 could merge or a test it could drop.
     - Small Q4, refused: a cast store at a real field's own offset and type chosen for its alias class (st0b `func_801045F8`), as 11-04.
@@ -1051,7 +1079,7 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
       `func_8010E94C`, st03 `func_8010AA28`/`func_8010AB8C`, st1a `func_8010EB74`, st0e `func_8010B6D0`, st14 `func_80103810`.
     - Frame loop `func_80011C90` (m7-frloop1): Q-F1 allowed (D1 amendment: game.c `absolute_externs` + scalar `D_80098934`,
       measured byte-identical); Q-F2 allowed (`PS1_BREAK(1, 0)` for its `break 1,0`). The last delay-slot choice has no honest form
-      (a volatile `D_80098A90` is refused, written only here, never read), so it stays FUNCTIONAL.
+      (a volatile `Draw_sync_last` is refused, written only here, never read), so it stays FUNCTIONAL.
 
 ### R4: PC timing and route stability (2026-11-11)
 
@@ -1090,7 +1118,7 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
 
 (added lines only; no old wording replaced; m7-mainq1fix r1)
 
-  - User 2026-11-27 ~14:00, mainq1 Q2 "Keep FAKEMATCH": main `Hud_draw_sprite_coloured` (`src/main/game_800485E4.c`) stays
+  - User 2026-11-27 ~14:00, mainq1 Q2 "Keep FAKEMATCH": main `Hud_draw_sprite_coloured` (`src/main/collide_moji_hud.c`) stays
     FAKEMATCH(ps1-split, edited body), like its sibling `Hud_draw_sprite`. Its colour word and u/v/clut word stores go through the
     registered split macros ([P4]); there is no plain-MATCHING ruling on those word stores, so a brief that asks for this function
     "MATCHING in plain C" is met by this FAKEMATCH. The m7-mainq1 r1 review's [P2] class=rule (C22: the promotion landed without a
@@ -1102,7 +1130,7 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
 
   - Q1: forward `goto`s to shared tails are an admitted MATCHING form when the structured condition makes cc1 merge branches the
     original keeps apart (post-reload cross-jump); the tests keep the original's order and sense and a comment says why. [M9] named only
-    backward retry loops; forward `goto`s were already in MATCHING code (e.g. `src/main/game_800485E4.c` `goto done` / `goto inside` /
+    backward retry loops; forward `goto`s were already in MATCHING code (e.g. `src/main/collide_moji_hud.c` `goto done` / `goto inside` /
     `goto found`). First case: main `Map_edge_move_nearer` (m7-fablepass1, `8eef2eeffa`).
   - Q2: no build-defined mid-function symbol for one function. st13 `Stg_chase_player_timed` (F204) stays FUNCTIONAL; its tail
     `func_8010D9F8` stays under [M39]. Same class as the open dual-entry rows (nearpass2 F140/F141, fnlstage3 P020); one later survey task

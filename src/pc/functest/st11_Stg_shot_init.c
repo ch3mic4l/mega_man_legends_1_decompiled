@@ -9,7 +9,7 @@
 #include "runtime.h"
 #include <string.h>
 void st11__Stg_shot_init(StgRec *);
-extern u8 D_8010A484[];
+extern u8 St11_aimed_shot_collision_bounds[];
 extern s8 D_800B56B7, D_800B56B8;
 #define REC 0x140000u
 #define SIZE 0x400u
@@ -39,7 +39,7 @@ static long long generic(int kind, long long a, long long b, long long c) {
         FT_CHECK(memcmp(r, expected, SIZE) == 0);
         return 0;
     case FTG_37634:
-        next(8); FT_CHECK(a == (long long)D_800B51B0 && b == 2);
+        next(8); FT_CHECK(a == (long long)Player_work && b == 2);
         FT_CHECK(r->f02 == 0x2e); return 0x1ab;
     default: FT_CHECK(0); return 0;
     }
@@ -83,7 +83,7 @@ void functest_st11_Stg_shot_init(void) {
     memcpy(saved, r, SIZE);
     ft_gen_hook = generic; ft_hook_stagefix1 = overlay;
     ft_hook_RotMatrixYXZ = rotate; ft_hook_ScaleMatrix = scale;
-    ft_hook_ApplyMatrix = apply; ft_hook_func_8001A050 = sound;
+    ft_hook_ApplyMatrix = apply; ft_hook_Sound_queue_command_at = sound;
     for (special = 0; special < 2; special++) for (mode = 0; mode < 5; mode++)
     for (difficulty = 0; difficulty < 4; difficulty++) for (v = 0; v < 3; v++) for (edge = 0; edge < 2; edge++) {
         for (i = 0; i < SIZE; i++) expected[i] = (u8)(i * 17u + v);
@@ -114,7 +114,7 @@ void functest_st11_Stg_shot_init(void) {
         }
         expected[0] |= 6; expected[6] |= 0x20;
         w32(expected + 0xc4, 0); w32(expected + 0xc8, 0);
-        w32(expected + 0x78, PS1_A(D_8010A484));
+        w32(expected + 0x78, PS1_A(St11_aimed_shot_collision_bounds));
         w16(expected + 0x4c, 0); w16(expected + 0x4e, 0);
         w16(expected + 0x50, 0); w16(expected + 0x7c, 0);
         memcpy(expected + 0x2c, expected + 0x14, 24);
@@ -126,6 +126,6 @@ void functest_st11_Stg_shot_init(void) {
         FT_CHECK(memcmp(r, expected, SIZE) == 0);
     }
     ft_gen_hook = NULL; ft_hook_stagefix1 = NULL; ft_hook_RotMatrixYXZ = NULL;
-    ft_hook_ScaleMatrix = NULL; ft_hook_ApplyMatrix = NULL; ft_hook_func_8001A050 = NULL;
+    ft_hook_ScaleMatrix = NULL; ft_hook_ApplyMatrix = NULL; ft_hook_Sound_queue_command_at = NULL;
     D_800B56B8 = saved_mode; D_800B56B7 = saved_difficulty; memcpy(r, saved, SIZE);
 }

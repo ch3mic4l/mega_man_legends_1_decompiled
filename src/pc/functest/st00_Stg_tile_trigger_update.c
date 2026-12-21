@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, camera and point coordinates, GTE register numbers and expected words derived by hand from the asm. */
-/* Equivalence test of the MATCHING `Stg_tile_trigger_update` of the st00 overlay (st00:0x8011216C, src/ovl/st00/text_80111718.c; the C symbol of the PC build is st00__Stg_tile_trigger_update): the per-frame step of a
+/* Equivalence test of the MATCHING `Stg_tile_trigger_update` of the st00 overlay (st00:0x8011216C, src/ovl/st00/ruin_objects.c; the C symbol of the PC build is st00__Stg_tile_trigger_update): the per-frame step of a
  * stage-object record that runs its state handler and then colours the record by where it lies against the player. The asm is Stg_tile_trigger_update.s of the matching build's split:
  *
  *   - the handler is the code address St00_tile_trigger_handlers[byte +8] (a table of u32 at 0x8011C928), called with the record; it may change any field, and everything below reads the
@@ -10,7 +10,7 @@
  *   - else a rotated offset: m = identity, RotMatrixY((signed byte +0xC << 10) + (byte +3 << 11) + 0x800, m), sv = (0x100, 0, 0), ApplyMatrix(m, sv, out), out += the
  *     halfwords +0x38, +0x3A, +0x3C, and sv = the low halves of out (the second point; the record's own halfwords at +0x38 are the third). The camera is loaded from the scratchpad: the
  *     control registers 0..7 = the words at 0x1F800008 + 4 * n. Three points go through MVMVA (1, 0, 0, 0, 0: the rotation and the translation, sf = 1) then RTPS: the player's
- *     (the halfwords at D_800B51C4, 0x800B51C4 + 4 for the second word), sv and the record's +0x38: MAC1..3 of each are stored as three words (m1, m2, m3) and SXY2 as a word (sx1, sx2,
+ *     (the halfwords at Player_work_pos, 0x800B51C4 + 4 for the second word), sv and the record's +0x38: MAC1..3 of each are stored as three words (m1, m2, m3) and SXY2 as a word (sx1, sx2,
  *     sx3: the halfword at its low end);
  *   - the colour: when m3.x != m2.x and (m3.z - m2.z) * (m1.x - m2.x) / (m3.x - m2.x) + m2.z < m1.z (signed words, the division truncates toward zero, the mult and the
  *     sums wrap) and the player's sx1 lies strictly between sx2 and sx3 (sx1 < sx2 and sx3 < sx1, or sx2 < sx1 and sx1 < sx3), the colour is 0x2404040, else 0x808080;
@@ -59,7 +59,7 @@ extern s16 D_80092348[1025]; /* libgte's quarter-wave table: zero in the test's 
 #define IDX_LEN 0xC40u        /* entries 0..0xFF and a margin */
 #define FLG_OFF 0x000BE378u   /* Sce_flag: the event flags */
 #define FLG_LEN 0x100u
-#define PL_OFF 0x000B51C4u    /* D_800B51C4: the player's position halfwords */
+#define PL_OFF 0x000B51C4u    /* Player_work_pos: the player's position halfwords */
 #define PL_LEN 0x10u
 #define TBL_OFF 0x0011C928u   /* St00_tile_trigger_handlers: the handler table */
 #define TBL_LEN 0x40u

@@ -3644,7 +3644,7 @@ Patch from working source.
          Nearobj_append_pair((u8 *)&end_pos, beam->width, (u8 *)&start_pos, beam->width, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xCC + segment * 4, beam->color | 0x08000000, 0, 0x80); /* PS1-layout */
 ```
 
-## st14/text_80108290 / Stg_actor_init
+## st14/interactive_and_patrol_actors / Stg_actor_init
 
 ### aggregate-pairs
 
@@ -3653,8 +3653,8 @@ Group each adjacent pair of reset words and vary the lifetime of the second tabl
 Patch from working source.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,6 +1903,13 @@
      u32 type_flags;
 -
@@ -3702,8 +3702,8 @@ Clear the actual heading aggregate at +36c and keep all three member widths. Che
 Patch from aggregate-pairs.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,6 +1902,8 @@
  void Stg_actor_init(StgRec *actor) {
 +
@@ -3734,8 +3734,8 @@ Use the two actual chase/ground words and the hit-position/flag fields confirmed
 Patch from builtin-tail-clear.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,6 +1903,4 @@
 
 -    typedef struct { u16 f36C; u8 f36E, f36F; } HeadingState;
@@ -3760,8 +3760,8 @@ Use only the two chase-status words consumed by the update and walk handlers. Se
 Patch from chase-result-and-flags.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1898,2 +1898,10 @@
   * Runs bank/model setup and the animation helper, then enters state 1. */
 +/* The update stores the chase result at +0x358. The ground check updates flags
@@ -3811,8 +3811,8 @@ Use the computed-word assignment operation on the declared half/byte/byte member
 Patch from working source.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,7 +1902,14 @@
  void Stg_actor_init(StgRec *actor) {
 +
@@ -3863,8 +3863,8 @@ Use the computed-word assignment operation on the declared half/byte/byte member
 Patch from clear-word-both-chase-result-and-flags.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,4 +1903,2 @@
 
 -    typedef struct { s32 chase_result; u32 ground_flags; StgPos hit_position; u32 hit_flags; u16 f36C; u8 f36E, f36F; } ActorHit;
@@ -3886,8 +3886,8 @@ Use the computed-word assignment operation on the declared half/byte/byte member
 Patch from clear-word-both-parent-macros.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1933,3 +1933,3 @@
      STG_SET_HALF_BYTE_BYTE_WORD(actor->f368, actor->f36A, actor->f36B, 0);
 -    STG_SET_HALF_BYTE_BYTE_WORD(actor->f36C, actor->f36E, actor->f36F, 0);
@@ -3902,8 +3902,8 @@ Use the computed-word assignment operation on the declared half/byte/byte member
 Patch from clear-word-first-parent-macros.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,2 +1903,4 @@
 
 +    typedef struct { s32 chase_result; u32 ground_flags; StgPos hit_position; u32 hit_flags; u16 f36C; u8 f36E, f36F; } ActorHit;
@@ -3925,8 +3925,8 @@ Use the computed-word assignment operation on the declared half/byte/byte member
 Patch from clear-word-last-hit-flags-heading.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,4 +1903,2 @@
 
 -    typedef struct { s32 chase_result; u32 ground_flags; StgPos hit_position; u32 hit_flags; u16 f36C; u8 f36E, f36F; } ActorHit;
@@ -3948,8 +3948,8 @@ Use the computed-word assignment operation on the declared half/byte/byte member
 Patch from clear-word-last-parent-macros.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,2 +1903,4 @@
 
 +    typedef struct { s32 chase_result; u32 ground_flags; StgPos hit_position; u32 hit_flags; u16 f36C; u8 f36E, f36F; } ActorHit;
@@ -3975,8 +3975,8 @@ Sample the descriptor life before the header clear and separate the second kind/
 Patch from clear-word-last-typed-actor-tail.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,5 +1902,2 @@
  void Stg_actor_init(StgRec *actor) {
 -
@@ -4006,8 +4006,8 @@ Use the two actual chase/ground words and the hit-position/flag fields confirmed
 Patch from entry-before-resets.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,2 +1902,5 @@
  void Stg_actor_init(StgRec *actor) {
 +
@@ -4037,8 +4037,8 @@ Use the two actual chase/ground words and the hit-position/flag fields confirmed
 Patch from flat-actor-tail.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,4 +1903,4 @@
 
 -    typedef struct { u8 prefix[0x358]; s32 chase_result; u32 ground_flags; StgPos hit_position; u32 hit_flags; u16 f36C; u8 f36E, f36F; } ActorHit;
@@ -4061,8 +4061,8 @@ Use the two actual chase/ground words and the hit-position/flag fields confirmed
 Patch from heading-lane-copy.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1932,7 +1932,6 @@
      actor->fB2 = 0;
 -    hit->chase_result = 0;
@@ -4083,8 +4083,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from hit-flags-heading.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,5 +1903,5 @@
 
 -    typedef struct { s32 chase_result; u32 ground_flags; StgPos hit_position; u32 hit_flags; u16 f36C; u8 f36E, f36F; } ActorHit;
@@ -4118,8 +4118,8 @@ Sample the descriptor life before the header clear and separate the second kind/
 Patch from working source.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,6 +1903,11 @@
      u32 type_flags;
 -
@@ -4161,8 +4161,8 @@ Sample the descriptor life before the header clear and separate the second kind/
 Patch from kind-before-resets.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1904,3 +1904,2 @@
      u8 *descriptor;
 -    s32 kind;
@@ -4186,8 +4186,8 @@ Sample the descriptor life before the header clear and separate the second kind/
 Patch from life-flag-descriptors.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1924,6 +1924,6 @@
      descriptor = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02]);
 -    life = descriptor[8];
@@ -4207,8 +4207,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from life-header-helper.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,3 +1902,6 @@
  void Stg_actor_init(StgRec *actor) {
 +
@@ -4247,8 +4247,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from load-after-tail-clears.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1932,8 +1932,7 @@
      actor->f6E = life << 4;
 +    kind = actor->f02;
@@ -4271,8 +4271,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from memset-tail-pairs.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1934,4 +1934,6 @@
      actor->fB2 = 0;
 -    __builtin_memset((u8 *)actor + 0x358, 0, 8);
@@ -4291,8 +4291,8 @@ Clear the actual heading aggregate at +36c and keep all three member widths. Che
 Patch from memset-tail-words.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,5 +1903,7 @@
 
 +    typedef struct { u16 f36C; u8 f36E, f36F; } HeadingState;
@@ -4330,8 +4330,8 @@ Group each adjacent pair of reset words and vary the lifetime of the second tabl
 Patch from named-tail-initializer.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,8 +1902,6 @@
  void Stg_actor_init(StgRec *actor) {
 -
@@ -4364,8 +4364,8 @@ Replace the private word overlays with actual halfword and byte fields, and comp
 Patch from pair-members.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,6 +1902,4 @@
  void Stg_actor_init(StgRec *actor) {
 +
@@ -4394,8 +4394,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from parent-macros.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1904,2 +1904,4 @@
      u32 type_flags;
 +    u32 *kind_table;
@@ -4422,8 +4422,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from read-table-and-kind.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1932,3 +1932,3 @@
      actor->f6E = life << 4;
 -    kind = actor->f02;
@@ -4442,8 +4442,8 @@ Clear the actual heading aggregate at +36c and keep all three member widths. Che
 Patch from record-address-before-b2.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,5 +1903,7 @@
 
 +    typedef struct { u16 f36C; u8 f36E, f36F; } HeadingState;
@@ -4482,8 +4482,8 @@ Group each adjacent pair of reset words and vary the lifetime of the second tabl
 Patch from separate-tail-fields.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,8 +1902,7 @@
  void Stg_actor_init(StgRec *actor) {
 -
@@ -4523,8 +4523,8 @@ Clear the actual heading aggregate at +36c and keep all three member widths. Che
 Patch from slot-before-pairs.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,7 +1902,8 @@
  void Stg_actor_init(StgRec *actor) {
 +
@@ -4562,8 +4562,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from static-tail-initializer.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,7 +1903,5 @@
 
 -    typedef struct { u16 f36C; u8 f36E, f36F; } HeadingState;
@@ -4605,8 +4605,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from store-life-direct.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1927,6 +1927,7 @@
      descriptor = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02]);
 +    life = descriptor[8];
@@ -4627,8 +4627,8 @@ Use the two actual chase/ground words and the hit-position/flag fields confirmed
 Patch from table-after-gauge.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1903,7 +1903,9 @@
 
 +    typedef struct { s32 chase_result; u32 ground_flags; StgPos hit_position; u32 hit_flags; u16 f36C; u8 f36E, f36F; } ActorHit;
@@ -4669,8 +4669,8 @@ Group each adjacent pair of reset words and vary the lifetime of the second tabl
 Patch from table-and-kind-tail.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,10 +1902,9 @@
  void Stg_actor_init(StgRec *actor) {
 -
@@ -4714,8 +4714,8 @@ Replace the private word overlays with actual halfword and byte fields, and comp
 Patch from table-between-life-and-kind.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,7 +1902,7 @@
  void Stg_actor_init(StgRec *actor) {
 +    typedef struct { s16 z, w, f35C, f35E; } ChaseReset;
@@ -4760,8 +4760,8 @@ Replace the private word overlays with actual halfword and byte fields, and comp
 Patch from tail-direct-fields.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1933,12 +1933,6 @@
      actor->fB2 = 0;
 -    reset->chase.z = 0;
@@ -4788,8 +4788,8 @@ Replace the private word overlays with actual halfword and byte fields, and comp
 Patch from tail-macros.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1937,4 +1937,3 @@
      STG_SET_HALF_BYTE_BYTE(reset->motion.f36C, reset->motion.f36E, reset->motion.f36F, 0, 0, 0);
 -    descriptor = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02]);
@@ -4805,8 +4805,8 @@ Replace the private word overlays with actual halfword and byte fields, and comp
 Patch from tail-macros-kind-direct.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1928,6 +1928,5 @@
      descriptor = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02]);
 -    life = descriptor[8];
@@ -4831,8 +4831,8 @@ Replace the private word overlays with actual halfword and byte fields, and comp
 Patch from tail-macros-life-direct.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1905,3 +1905,4 @@
      typedef struct { ChaseReset chase; u8 gap[8]; MotionReset motion; } ActorReset;
 -    ActorReset *reset = (ActorReset *)((u8 *)actor + 0x358);
@@ -4866,8 +4866,8 @@ Use the two actual chase/ground words and the hit-position/flag fields confirmed
 Patch from two-tail-macros.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,7 +1902,5 @@
  void Stg_actor_init(StgRec *actor) {
 -    typedef struct { s16 z, w, f35C, f35E; } ChaseReset;
@@ -4899,8 +4899,8 @@ Group each adjacent pair of reset words and vary the lifetime of the second tabl
 Patch from typed-actor-tail.
 
 ```diff
---- src/ovl/st14/text_80108290.c
-+++ src/ovl/st14/text_80108290.c
+--- src/ovl/st14/interactive_and_patrol_actors.c
++++ src/ovl/st14/interactive_and_patrol_actors.c
 @@ -1902,6 +1902,7 @@
  void Stg_actor_init(StgRec *actor) {
 -
@@ -4929,7 +4929,7 @@ Patch from typed-actor-tail.
      type_flags = descriptor[0xB] | 0x01000000;
 ```
 
-## st14/text_8010CB98 / St14_step_walk_and_turn
+## st14/boss_and_lake_group / St14_step_walk_and_turn
 
 ### blend-arguments
 
@@ -4938,8 +4938,8 @@ At 0x334 and 0x448 the second product should survive in t1 until addition. Split
 Patch from working source.
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -206,2 +206,6 @@
  #ifdef NON_MATCHING
 +static inline s32 St14_blend_heading(s32 first, s32 ticks, s32 target, s32 duration) {
@@ -4966,8 +4966,8 @@ At 0x334 and 0x448 the second product should survive in t1 until addition. Split
 Patch from working source.
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -239,4 +239,6 @@
      case 1:
 -        group->f8--;
@@ -4995,8 +4995,8 @@ At 0x334 and 0x448 the second product should survive in t1 until addition. Split
 Patch from working source.
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -206,2 +206,3 @@
  #ifdef NON_MATCHING
 +typedef struct { s32 start; s32 end; } St14TurnTerms;
@@ -5030,8 +5030,8 @@ At 0x334 and 0x448 the second product should survive in t1 until addition. Split
 Patch from keypair.
 
 ```diff
---- src/ovl/st14/text_8010CB98.c
-+++ src/ovl/st14/text_8010CB98.c
+--- src/ovl/st14/boss_and_lake_group.c
++++ src/ovl/st14/boss_and_lake_group.c
 @@ -243,4 +243,4 @@
              St14TurnTerms terms;
 +            terms.end = (group->fA - (s16)group->f8) * group->f3A;
@@ -5046,7 +5046,7 @@ Patch from keypair.
              rec->f56 = (s32)((u32)terms.start + terms.end) / group->fA;
 ```
 
-## st17/text_8010C36C / St17_draw_sphere_quads
+## st17/point_actors_shots / St17_draw_sphere_quads
 
 ### capture-coordinates
 
@@ -5055,8 +5055,8 @@ The target keeps the red shift in s8 and texture V in s7 from 0x7d34. Compare se
 Patch from working source.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4161,2 +4161,4 @@
      u32 c;
 +    u32 red;
@@ -5097,8 +5097,8 @@ The target keeps the red shift in s8 and texture V in s7 from 0x7d34. Compare se
 Patch from capture-coordinates.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4167,3 +4167,3 @@
      u32 a;
 -    u32 b, xy, zw;
@@ -5125,8 +5125,8 @@ The target keeps the red shift in s8 and texture V in s7 from 0x7d34. Compare se
 Patch from captured-red-product.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4185,4 +4185,4 @@
          packet[1] = red | ((c << 8) | 0x2E000000u) | c;
 -        packet[3] = texture_v | 0x3D480040;
@@ -5143,8 +5143,8 @@ The target keeps the red shift in s8 and texture V in s7 from 0x7d34. Compare se
 Patch from grouped-uv-components.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4156,3 +4156,4 @@
  void St17_draw_sphere_quads(StgFx *fx, s32 a1, s32 a2) {
 -    u8 *ang;
@@ -5181,8 +5181,8 @@ The target keeps the red shift in s8 and texture V in s7 from 0x7d34. Compare se
 Patch from paired-angle-record.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -4156,4 +4156,3 @@
  void St17_draw_sphere_quads(StgFx *fx, s32 a1, s32 a2) {
 -    typedef struct { u8 azimuth, elevation; } AnglePair;
@@ -5214,7 +5214,7 @@ Patch from paired-angle-record.
          pos.x = fx->f1C + (rcos(b) * h >> 12);
 ```
 
-## st17/text_8010C36C / St17_init_random_drift_motion
+## st17/point_actors_shots / St17_init_random_drift_motion
 
 ### sample-r-rec-slot
 
@@ -5223,8 +5223,8 @@ Pass the random sample into a single inline dispatcher together with the record 
 Patch from working source.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2995,14 +2995,3 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
 -void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
@@ -5268,8 +5268,8 @@ Pass the random sample into a single inline dispatcher together with the record 
 Patch from sample-r-rec-slot.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2995,3 +2995,3 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
 -static inline void St17_initialize_sampled_mode(u32 r, StgRec * rec, StgSlotAB * slot) {
@@ -5289,8 +5289,8 @@ Pass the random sample into a single inline dispatcher together with the record 
 Patch from sample-rec-r-slot.
 
 ```diff
---- src/ovl/st17/text_8010C36C.c
-+++ src/ovl/st17/text_8010C36C.c
+--- src/ovl/st17/point_actors_shots.c
++++ src/ovl/st17/point_actors_shots.c
 @@ -2995,3 +2995,3 @@
   * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
 -static inline void St17_initialize_sampled_mode(StgRec * rec, u32 r, StgSlotAB * slot) {
@@ -5303,7 +5303,7 @@ Patch from sample-rec-r-slot.
      slot->fC = (s8)rec->f0F + rec->f0D * 2;
 ```
 
-## st17/text_8011552C / Stg_spawn_linked_records
+## st17/air_battle_timeline / Stg_spawn_linked_records
 
 ### sample-child-position
 
@@ -5312,8 +5312,8 @@ Separate the common +ad marker from mode-specific child header stores at +880, a
 Patch from working source.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -379,2 +379,3 @@
      StgRec *pool_rec;
 +    s32 x, z, y;
@@ -5339,8 +5339,8 @@ Separate the common +ad marker from mode-specific child header stores at +880, a
 Patch from sample-child-position.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -379,2 +379,4 @@
      StgRec *pool_rec;
 +    u8 mode;
@@ -5376,8 +5376,8 @@ Separate the common +ad marker from mode-specific child header stores at +880, a
 Patch from sample-child-shared-header.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -381,3 +381,2 @@
      u8 script;
 -    s32 x, z, y;
@@ -5403,8 +5403,8 @@ Separate the common +ad marker from mode-specific child header stores at +880, a
 Patch from working source.
 
 ```diff
---- src/ovl/st17/text_8011552C.c
-+++ src/ovl/st17/text_8011552C.c
+--- src/ovl/st17/air_battle_timeline.c
++++ src/ovl/st17/air_battle_timeline.c
 @@ -409,3 +409,2 @@
              pool_rec->fAC = 0;
 -            pool_rec->fAD = 0xFF;
@@ -5671,7 +5671,7 @@ Patch from position-index-after-slot.
                  fx = (StgFx *)func_80031618();
 ```
 
-## st19/text_8010F628 / St19_sparks_step_draw
+## st19/sparks_and_particles / St19_sparks_step_draw
 
 ### advance-at-z
 
@@ -5680,8 +5680,8 @@ At 0x764 the target forms packet width ahead of its second sine call and reads i
 Patch from working source.
 
 ```diff
---- src/ovl/st19/text_8010F628.c
-+++ src/ovl/st19/text_8010F628.c
+--- src/ovl/st19/sparks_and_particles.c
++++ src/ovl/st19/sparks_and_particles.c
 @@ -554,4 +554,5 @@
  void St19_sparks_step_draw(StgRec *rec) {
 +    StgFx *effect = (StgFx *)rec;
@@ -5718,8 +5718,8 @@ At 0x764 the target forms packet width ahead of its second sine call and reads i
 Patch from advance-at-z.
 
 ```diff
---- src/ovl/st19/text_8010F628.c
-+++ src/ovl/st19/text_8010F628.c
+--- src/ovl/st19/sparks_and_particles.c
++++ src/ovl/st19/sparks_and_particles.c
 @@ -556,3 +556,3 @@
      u8 spark_index;
 -    for (spark_index = 0; spark_index < 16;  ) {
@@ -5744,8 +5744,8 @@ At 0x764 the target forms packet width ahead of its second sine call and reads i
 Patch from counter-before-phase.
 
 ```diff
---- src/ovl/st19/text_8010F628.c
-+++ src/ovl/st19/text_8010F628.c
+--- src/ovl/st19/sparks_and_particles.c
++++ src/ovl/st19/sparks_and_particles.c
 @@ -569,5 +569,5 @@
          shade = 0x40 - ((*spark_counter >> 3) << 2);
 +        radius = ((rsin((rec->f0E & 0x7F) << 5) * 0x3C) >> 12) + 0x50;
@@ -5762,8 +5762,8 @@ At 0x764 the target forms packet width ahead of its second sine call and reads i
 Patch from fx-position-and-width.
 
 ```diff
---- src/ovl/st19/text_8010F628.c
-+++ src/ovl/st19/text_8010F628.c
+--- src/ovl/st19/sparks_and_particles.c
++++ src/ovl/st19/sparks_and_particles.c
 @@ -556,3 +556,3 @@
      u8 spark_index;
 -    for (spark_index = 0; spark_index < 16; spark_index++) {
@@ -5802,8 +5802,8 @@ At 0x764 the target forms packet width ahead of its second sine call and reads i
 Patch from packed-point-and-width.
 
 ```diff
---- src/ovl/st19/text_8010F628.c
-+++ src/ovl/st19/text_8010F628.c
+--- src/ovl/st19/sparks_and_particles.c
++++ src/ovl/st19/sparks_and_particles.c
 @@ -554,2 +554,4 @@
  void St19_sparks_step_draw(StgRec *rec) {
 +    typedef struct { u8 counter, other; } SparkSlot;
@@ -5816,7 +5816,7 @@ Patch from packed-point-and-width.
          u32 *pkt;
 ```
 
-## st1a/text_8010C530 / Stg_actor_init
+## st1a/ground_actors / Stg_actor_init
 
 ### aggregate-pairs
 
@@ -5825,8 +5825,8 @@ Group each adjacent pair of reset words and vary the lifetime of the second tabl
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -693,6 +693,13 @@
      u32 type_flags;
 -
@@ -5874,8 +5874,8 @@ Clear the actual heading aggregate at +36c and keep all three member widths. Che
 Patch from aggregate-pairs.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -692,6 +692,8 @@
  void Stg_actor_init(StgRec *actor) {
 +
@@ -5911,8 +5911,8 @@ Use the two actual chase/ground words and the hit-position/flag fields confirmed
 Patch from builtin-tail-clear.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -693,6 +693,4 @@
 
 -    typedef struct { u16 f36C; u8 f36E, f36F; } HeadingState;
@@ -5937,8 +5937,8 @@ Use only the two chase-status words consumed by the update and walk handlers. Se
 Patch from chase-result-and-flags.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -682,2 +682,10 @@
   * Runs bank/model setup and the animation helper, then enters state 1. */
 +/* The update stores the chase result at +0x358. The ground check updates flags
@@ -5988,8 +5988,8 @@ Use the computed-word assignment operation on the declared half/byte/byte member
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -692,7 +692,14 @@
  void Stg_actor_init(StgRec *actor) {
 +
@@ -6044,8 +6044,8 @@ Use the computed-word assignment operation on the declared half/byte/byte member
 Patch from clear-word-both-chase-result-and-flags.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -693,4 +693,2 @@
 
 -    typedef struct { s32 chase_result; u32 ground_flags; StgPos hit_position; u32 hit_flags; u16 f36C; u8 f36E, f36F; } ActorHit;
@@ -6067,8 +6067,8 @@ Use the computed-word assignment operation on the declared half/byte/byte member
 Patch from clear-word-both-parent-macros.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -723,3 +723,3 @@
      STG_SET_HALF_BYTE_BYTE_WORD(actor->f368, actor->f36A, actor->f36B, 0);
 -    STG_SET_HALF_BYTE_BYTE_WORD(actor->f36C, actor->f36E, actor->f36F, 0);
@@ -6083,8 +6083,8 @@ Use the computed-word assignment operation on the declared half/byte/byte member
 Patch from clear-word-first-parent-macros.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -693,2 +693,4 @@
 
 +    typedef struct { s32 chase_result; u32 ground_flags; StgPos hit_position; u32 hit_flags; u16 f36C; u8 f36E, f36F; } ActorHit;
@@ -6106,8 +6106,8 @@ Use the computed-word assignment operation on the declared half/byte/byte member
 Patch from clear-word-last-hit-flags-heading.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -693,4 +693,2 @@
 
 -    typedef struct { s32 chase_result; u32 ground_flags; StgPos hit_position; u32 hit_flags; u16 f36C; u8 f36E, f36F; } ActorHit;
@@ -6129,8 +6129,8 @@ Use the computed-word assignment operation on the declared half/byte/byte member
 Patch from clear-word-last-parent-macros.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -693,2 +693,4 @@
 
 +    typedef struct { s32 chase_result; u32 ground_flags; StgPos hit_position; u32 hit_flags; u16 f36C; u8 f36E, f36F; } ActorHit;
@@ -6156,8 +6156,8 @@ Sample the descriptor life before the header clear and separate the second kind/
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -693,6 +693,10 @@
      u32 type_flags;
 -
@@ -6198,8 +6198,8 @@ Use the two actual chase/ground words and the hit-position/flag fields confirmed
 Patch from entry-before-resets.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -692,2 +692,5 @@
  void Stg_actor_init(StgRec *actor) {
 +
@@ -6234,8 +6234,8 @@ Use the two actual chase/ground words and the hit-position/flag fields confirmed
 Patch from flat-actor-tail.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -693,4 +693,4 @@
 
 -    typedef struct { u8 prefix[0x358]; s32 chase_result; u32 ground_flags; StgPos hit_position; u32 hit_flags; u16 f36C; u8 f36E, f36F; } ActorHit;
@@ -6258,8 +6258,8 @@ Use the two actual chase/ground words and the hit-position/flag fields confirmed
 Patch from heading-lane-copy.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -722,7 +722,6 @@
      actor->fB2 = 0;
 -    hit->chase_result = 0;
@@ -6280,8 +6280,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from hit-flags-heading.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -693,5 +693,5 @@
 
 -    typedef struct { s32 chase_result; u32 ground_flags; StgPos hit_position; u32 hit_flags; u16 f36C; u8 f36E, f36F; } ActorHit;
@@ -6315,8 +6315,8 @@ Sample the descriptor life before the header clear and separate the second kind/
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -693,6 +693,11 @@
      u32 type_flags;
 -
@@ -6358,8 +6358,8 @@ Sample the descriptor life before the header clear and separate the second kind/
 Patch from kind-before-resets.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -694,3 +694,2 @@
      u8 *descriptor;
 -    s32 kind;
@@ -6383,8 +6383,8 @@ Sample the descriptor life before the header clear and separate the second kind/
 Patch from life-flag-descriptors.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -714,6 +714,6 @@
      descriptor = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02]);
 -    life = descriptor[8];
@@ -6404,8 +6404,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from life-header-helper.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -692,3 +692,6 @@
  void Stg_actor_init(StgRec *actor) {
 +
@@ -6449,8 +6449,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from load-after-tail-clears.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -722,8 +722,7 @@
      actor->f6E = life << 4;
 +    kind = actor->f02;
@@ -6473,8 +6473,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from memset-tail-pairs.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -724,4 +724,6 @@
      actor->fB2 = 0;
 -    __builtin_memset((u8 *)actor + 0x358, 0, 8);
@@ -6493,8 +6493,8 @@ Clear the actual heading aggregate at +36c and keep all three member widths. Che
 Patch from memset-tail-words.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -693,5 +693,7 @@
 
 +    typedef struct { u16 f36C; u8 f36E, f36F; } HeadingState;
@@ -6532,8 +6532,8 @@ Group each adjacent pair of reset words and vary the lifetime of the second tabl
 Patch from named-tail-initializer.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -692,8 +692,6 @@
  void Stg_actor_init(StgRec *actor) {
 -
@@ -6571,8 +6571,8 @@ Replace the private word overlays with actual halfword and byte fields, and comp
 Patch from pair-members.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -692,6 +692,4 @@
  void Stg_actor_init(StgRec *actor) {
 +
@@ -6606,8 +6606,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from parent-macros.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -694,2 +694,4 @@
      u32 type_flags;
 +    u32 *kind_table;
@@ -6634,8 +6634,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from read-table-and-kind.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -722,3 +722,3 @@
      actor->f6E = life << 4;
 -    kind = actor->f02;
@@ -6654,8 +6654,8 @@ Clear the actual heading aggregate at +36c and keep all three member widths. Che
 Patch from record-address-before-b2.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -693,5 +693,7 @@
 
 +    typedef struct { u16 f36C; u8 f36E, f36F; } HeadingState;
@@ -6694,8 +6694,8 @@ Group each adjacent pair of reset words and vary the lifetime of the second tabl
 Patch from separate-tail-fields.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -692,8 +692,7 @@
  void Stg_actor_init(StgRec *actor) {
 -
@@ -6740,8 +6740,8 @@ Clear the actual heading aggregate at +36c and keep all three member widths. Che
 Patch from slot-before-pairs.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -692,7 +692,8 @@
  void Stg_actor_init(StgRec *actor) {
 +
@@ -6784,8 +6784,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from static-tail-initializer.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -693,7 +693,5 @@
 
 -    typedef struct { u16 f36C; u8 f36E, f36F; } HeadingState;
@@ -6827,8 +6827,8 @@ Capture both inputs of the post-clear descriptor lookup at the target register l
 Patch from store-life-direct.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -717,6 +717,7 @@
      descriptor = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02]);
 +    life = descriptor[8];
@@ -6849,8 +6849,8 @@ Use the two actual chase/ground words and the hit-position/flag fields confirmed
 Patch from table-after-gauge.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -693,7 +693,9 @@
 
 +    typedef struct { s32 chase_result; u32 ground_flags; StgPos hit_position; u32 hit_flags; u16 f36C; u8 f36E, f36F; } ActorHit;
@@ -6891,8 +6891,8 @@ Group each adjacent pair of reset words and vary the lifetime of the second tabl
 Patch from table-and-kind-tail.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -692,10 +692,9 @@
  void Stg_actor_init(StgRec *actor) {
 -
@@ -6941,8 +6941,8 @@ Replace the private word overlays with actual halfword and byte fields, and comp
 Patch from table-between-life-and-kind.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -692,7 +692,7 @@
  void Stg_actor_init(StgRec *actor) {
 +    typedef struct { s16 z, w, f35C, f35E; } ChaseReset;
@@ -6992,8 +6992,8 @@ Replace the private word overlays with actual halfword and byte fields, and comp
 Patch from tail-direct-fields.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -723,12 +723,6 @@
      actor->fB2 = 0;
 -    reset->chase.z = 0;
@@ -7020,8 +7020,8 @@ Replace the private word overlays with actual halfword and byte fields, and comp
 Patch from tail-macros.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -727,4 +727,3 @@
      STG_SET_HALF_BYTE_BYTE(reset->motion.f36C, reset->motion.f36E, reset->motion.f36F, 0, 0, 0);
 -    descriptor = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02]);
@@ -7037,8 +7037,8 @@ Replace the private word overlays with actual halfword and byte fields, and comp
 Patch from tail-macros-kind-direct.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -718,6 +718,5 @@
      descriptor = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02]);
 -    life = descriptor[8];
@@ -7063,8 +7063,8 @@ Replace the private word overlays with actual halfword and byte fields, and comp
 Patch from tail-macros-life-direct.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -695,3 +695,4 @@
      typedef struct { ChaseReset chase; u8 gap[8]; MotionReset motion; } ActorReset;
 -    ActorReset *reset = (ActorReset *)((u8 *)actor + 0x358);
@@ -7098,8 +7098,8 @@ Use the two actual chase/ground words and the hit-position/flag fields confirmed
 Patch from two-tail-macros.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -692,7 +692,5 @@
  void Stg_actor_init(StgRec *actor) {
 -    typedef struct { s16 z, w, f35C, f35E; } ChaseReset;
@@ -7131,8 +7131,8 @@ Group each adjacent pair of reset words and vary the lifetime of the second tabl
 Patch from typed-actor-tail.
 
 ```diff
---- src/ovl/st1a/text_8010C530.c
-+++ src/ovl/st1a/text_8010C530.c
+--- src/ovl/st1a/ground_actors.c
++++ src/ovl/st1a/ground_actors.c
 @@ -692,6 +692,7 @@
  void Stg_actor_init(StgRec *actor) {
 -
@@ -7166,7 +7166,7 @@ Patch from typed-actor-tail.
      func_800322A8((u8 *)actor, 0, 0);
 ```
 
-## st1a/text_80113460 / St1a_actor_init_with_owner
+## st1a/actor_chaser / St1a_actor_init_with_owner
 
 ### inline-phase-dispatch
 
@@ -7175,8 +7175,8 @@ Give the second call and the byte update a shared incoming parameter in a typed 
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_80113460.c
-+++ src/ovl/st1a/text_80113460.c
+--- src/ovl/st1a/actor_chaser.c
++++ src/ovl/st1a/actor_chaser.c
 @@ -2404,2 +2404,6 @@
  #ifdef NON_MATCHING
 +static inline void advance_indexed_mode(StgRec *rec, void *owner) {
@@ -7199,8 +7199,8 @@ Use the original handler parameter for the post-call byte update, keeping the in
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_80113460.c
-+++ src/ovl/st1a/text_80113460.c
+--- src/ovl/st1a/actor_chaser.c
++++ src/ovl/st1a/actor_chaser.c
 @@ -2408,4 +2408,4 @@
      St1a_init_record_eighth_scale(rec);
 -    rec->f08++;
@@ -7210,7 +7210,7 @@ Patch from working source.
  }
 ```
 
-## st1a/text_80117BCC / St1a_choose_next_state
+## st1a/foe_combat / St1a_choose_next_state
 
 ### life-sample
 
@@ -7219,8 +7219,8 @@ At 44dc through 44fc the health threshold is compared before the default weight 
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2240,2 +2240,4 @@
      s16 prefixWeight;
 +    s32 half_life;
@@ -7248,8 +7248,8 @@ At 44dc through 44fc the health threshold is compared before the default weight 
 Patch from life-sample.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2244,4 +2244,5 @@
 
 -    if (!(choice->flags & 0x40)) {
@@ -7272,8 +7272,8 @@ At 44dc through 44fc the health threshold is compared before the default weight 
 Patch from life-sample-flags.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2262,4 +2262,5 @@
          } else {
 -            weightSum += weights[weightIndex];
@@ -7284,7 +7284,7 @@ Patch from life-sample-flags.
          }
 ```
 
-## st1a/text_80117BCC / Stg_draw_radial_bands
+## st1a/foe_combat / Stg_draw_radial_bands
 
 ### band-after-allocation
 
@@ -7293,8 +7293,8 @@ Load the two radius/height parameters after the allocator and compute both trigo
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2188,2 +2188,3 @@
      s32 delta;
 +    StgRingBand *desc;
@@ -7320,8 +7320,8 @@ Load the two radius/height parameters after the allocator and compute both trigo
 Patch from band-after-allocation.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2200,11 +2200,18 @@
              delta = age - (u16)desc->start;
 +            {
@@ -7356,8 +7356,8 @@ Load the two radius/height parameters after the allocator and compute both trigo
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_80117BCC.c
-+++ src/ovl/st1a/text_80117BCC.c
+--- src/ovl/st1a/foe_combat.c
++++ src/ovl/st1a/foe_combat.c
 @@ -2188,2 +2188,3 @@
      s32 delta;
 +    StgRingBand *desc;
@@ -7380,7 +7380,7 @@ Patch from working source.
              shade = (s16)delta < 16 ? ((s16)delta + 1) * 8 : 128;
 ```
 
-## st1a/text_8011C870 / St1a_step_spinning_fade
+## st1a/boss_and_shots / St1a_step_spinning_fade
 
 ### upper-first
 
@@ -7389,8 +7389,8 @@ At 56c4 the upper limit branches first, with a second signed load for the lower 
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2692,4 +2692,4 @@
      rec->f6E -= 0x200;
 +    if (rec->f6E > 0x1000) rec->f6E = 0x1000;
@@ -7406,8 +7406,8 @@ At 56c4 the upper limit branches first, with a second signed load for the lower 
 Patch from upper-first.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2694,7 +2694,7 @@
      if (rec->f6E < 0) rec->f6E = 0;
 -    draw->transform.words[0] = 0x200;
@@ -7435,8 +7435,8 @@ At 56c4 the upper limit branches first, with a second signed load for the lower 
 Patch from upper-owner.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2690,4 +2690,4 @@
      }
 +    rec->f6E -= 0x200;
@@ -7452,8 +7452,8 @@ At 56c4 the upper limit branches first, with a second signed load for the lower 
 Patch from upper-owner-decay.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2685,3 +2685,3 @@
      VECTOR scale;
 -    u32 shade;
@@ -7466,7 +7466,7 @@ Patch from upper-owner-decay.
  }
 ```
 
-## st1a/text_8011C870 / Stg_colour_fade_step
+## st1a/boss_and_shots / Stg_colour_fade_step
 
 ### incoming-products
 
@@ -7475,8 +7475,8 @@ Materialize four incoming-products in channel order before the call to change se
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3253,6 +3253,11 @@
          left = fade->steps - step;
 -        Fog_set_far_color_and_near((fade->to.x * left + fade->from.x * step) / fade->steps,
@@ -7502,8 +7502,8 @@ Materialize four leaving-products in channel order before the call to change sec
 Patch from incoming-products.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3255,8 +3255,8 @@
              struct { s32 x, y, z, w; } out = {
 -                fade->to.x * left,
@@ -7527,8 +7527,8 @@ Materialize four quotients in channel order before the call to change second-pro
 Patch from leaving-products.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3255,8 +3255,8 @@
              struct { s32 x, y, z, w; } out = {
 -                fade->from.x * step,
@@ -7552,8 +7552,8 @@ Materialize four sums in channel order before the call to change second-product 
 Patch from quotients.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3255,8 +3255,8 @@
              struct { s32 x, y, z, w; } out = {
 -                (fade->to.x * left + fade->from.x * step) / fade->steps,
@@ -7570,7 +7570,7 @@ Patch from quotients.
          }
 ```
 
-## st1a/text_8011C870 / Stg_colour_fade_step_alt
+## st1a/boss_and_shots / Stg_colour_fade_step_alt
 
 ### incoming-products
 
@@ -7579,8 +7579,8 @@ Materialize four incoming-products in channel order before the call to change se
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3278,6 +3278,11 @@
          left = fade->steps - step;
 -        Fog_set_far_color_and_near((fade->to.x * left + fade->from.x * step) / fade->steps,
@@ -7606,8 +7606,8 @@ Materialize four leaving-products in channel order before the call to change sec
 Patch from incoming-products.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3280,8 +3280,8 @@
              struct { s32 x, y, z, w; } out = {
 -                fade->to.x * left,
@@ -7631,8 +7631,8 @@ Materialize four quotients in channel order before the call to change second-pro
 Patch from leaving-products.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3280,8 +3280,8 @@
              struct { s32 x, y, z, w; } out = {
 -                fade->from.x * step,
@@ -7656,8 +7656,8 @@ Materialize four sums in channel order before the call to change second-product 
 Patch from quotients.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -3280,8 +3280,8 @@
              struct { s32 x, y, z, w; } out = {
 -                (fade->to.x * left + fade->from.x * step) / fade->steps,
@@ -7674,7 +7674,7 @@ Patch from quotients.
          }
 ```
 
-## st1a/text_8011C870 / Stg_init_scaled_motion
+## st1a/boss_and_shots / Stg_init_scaled_motion
 
 ### declared-reset-fields
 
@@ -7683,8 +7683,8 @@ Use registered reset and saved-coordinate operations in the actual fields, then 
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2579,5 +2579,5 @@
          record->f78=PS1_A(D_801330E4);
 -        *(u32 *)((u8 *)record+0xBC)=0; /* PS1-layout: two adjacent halfwords. */
@@ -7709,8 +7709,8 @@ Use registered reset and saved-coordinate operations in the actual fields, then 
 Patch from declared-reset-fields.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2577,2 +2577,3 @@
      VECTOR scale;
 +    s16 saved_x;
@@ -7736,8 +7736,8 @@ Use registered reset and saved-coordinate operations in the actual fields, then 
 Patch from declared-save-x.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2605,4 +2605,7 @@
      } else {
 +        s32 factor = D_801330F4[0];
@@ -7754,7 +7754,7 @@ Patch from declared-save-x.
          motion->fix2=motion->fix; motion->pos2=motion->pos;
 ```
 
-## st1a/text_8011C870 / Stg_step_scaled_motion
+## st1a/boss_and_shots / Stg_step_scaled_motion
 
 ### branch-speed-sample
 
@@ -7763,8 +7763,8 @@ Read fixed-point x/z high halves ahead of the saved position stores at +5514. Fe
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2647,6 +2647,13 @@
      ((StgMove *)record)->fix2=((StgMove *)record)->fix; ((StgMove *)record)->pos2=((StgMove *)record)->pos;
 -    record->f46=(u16)record->f46+(u16)record->f4E;
@@ -7792,8 +7792,8 @@ Read fixed-point x/z high halves ahead of the saved position stores at +5514. Fe
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2652,6 +2652,13 @@
      ((StgMove *)record)->fix.y=(u32)((StgMove *)record)->fix.y+(u32)(record->f46*1024);
 -    position->y=(u32)((StgMove *)record)->fix.y>>16;
@@ -7821,8 +7821,8 @@ Read fixed-point x/z high halves ahead of the saved position stores at +5514. Fe
 Patch from fixed-axis-samples.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2647,6 +2647,13 @@
      ((StgMove *)record)->fix2=((StgMove *)record)->fix; ((StgMove *)record)->pos2=((StgMove *)record)->pos;
 -    record->f46=(u16)record->f46+(u16)record->f4E;
@@ -7855,8 +7855,8 @@ Read fixed-point x/z high halves ahead of the saved position stores at +5514. Fe
 Patch from saved-x-bytes.
 
 ```diff
---- src/ovl/st1a/text_8011C870.c
-+++ src/ovl/st1a/text_8011C870.c
+--- src/ovl/st1a/boss_and_shots.c
++++ src/ovl/st1a/boss_and_shots.c
 @@ -2664,3 +2664,3 @@
          position->x = x;
 -        STG_SET_BYTE_PAIR_HALF(record->fAC, record->fAD, x);
@@ -7864,7 +7864,7 @@ Patch from saved-x-bytes.
          position->z = z;
 ```
 
-## st1a/text_80124060 / Stg_watch_update
+## st1a/quad_actors_shutters / Stg_watch_update
 
 ### entry-state
 
@@ -7873,8 +7873,8 @@ The saved watch-field address and two slot cursors survive the dispatch at 0x104
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_80124060.c
-+++ src/ovl/st1a/text_80124060.c
+--- src/ovl/st1a/quad_actors_shutters.c
++++ src/ovl/st1a/quad_actors_shutters.c
 @@ -94,4 +94,5 @@
      /* PS1-layout: the words at 0x14 and 0x18 and the byte 0x1C of the record */
 -    u32 *watch_fields = (u32 *)((u8 *)rec + 0x14);
@@ -7907,8 +7907,8 @@ The saved watch-field address and two slot cursors survive the dispatch at 0x104
 Patch from entry-state.
 
 ```diff
---- src/ovl/st1a/text_80124060.c
-+++ src/ovl/st1a/text_80124060.c
+--- src/ovl/st1a/quad_actors_shutters.c
++++ src/ovl/st1a/quad_actors_shutters.c
 @@ -98,3 +98,4 @@
      StgWatch *ent = PS1_P(StgWatch, entry_addr);
 -    u8 *code, *slot;
@@ -8025,8 +8025,8 @@ The saved watch-field address and two slot cursors survive the dispatch at 0x104
 Patch from entry-state-pair.
 
 ```diff
---- src/ovl/st1a/text_80124060.c
-+++ src/ovl/st1a/text_80124060.c
+--- src/ovl/st1a/quad_actors_shutters.c
++++ src/ovl/st1a/quad_actors_shutters.c
 @@ -197,4 +197,4 @@
              }
 -            entry_addr += 0xC;
@@ -8036,7 +8036,7 @@ Patch from entry-state-pair.
          } while (ent->end != -1);
 ```
 
-## st1a/text_80127AE4 / St1a_draw_packet_row
+## st1a/effects / St1a_draw_packet_row
 
 ### advance-before-allocation
 
@@ -8045,8 +8045,8 @@ The original increments the panel before allocation at 0x1ca0 and keeps five mat
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1045,8 +1045,9 @@
 
 -    for (panelIndex = 0; panelIndex < 9; panelIndex++) {
@@ -8078,8 +8078,8 @@ At 0x1cd4 and 0x1cd8 the renderer loads both stack words before storing the pack
 Patch from advance-before-allocation.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1042,6 +1042,12 @@
      StgFx *rec = record;
 -    u8 panelIndex; /* ASM andi at 80129758/801297D4 narrows the counter; u32: 54 lines, 188/252 B versus 44 lines, 204/252 B. */
@@ -8127,8 +8127,8 @@ The original increments the panel before allocation at 0x1ca0 and keeps five mat
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1045,8 +1045,22 @@
 
 -    for (panelIndex = 0; panelIndex < 9; panelIndex++) {
@@ -8181,8 +8181,8 @@ At 0x1cd4 and 0x1cd8 the renderer loads both stack words before storing the pack
 Patch from initialise-at-first-panel.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1040,22 +1040,17 @@
   * the original unassigned point halfword is defined as zero in C. */
 +static inline u32 St1a_pack_page_uv(u32 page, u8 v, u8 u) { return (page << 16) | u | ((u32)v << 8); }
@@ -8244,8 +8244,8 @@ The original increments the panel before allocation at 0x1ca0 and keeps five mat
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1045,8 +1045,15 @@
 
 -    for (panelIndex = 0; panelIndex < 9; panelIndex++) {
@@ -8291,8 +8291,8 @@ At 0x1cd4 and 0x1cd8 the renderer loads both stack words before storing the pack
 Patch from park-uv-words.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1040,5 +1040,23 @@
   * the original unassigned point halfword is defined as zero in C. */
 +static inline void St1a_submit_panel(const u32 *point, u32 clut_uv, u32 edge_u, u32 page_v, u32 top_uv, u32 bottom_uv) {
@@ -8349,8 +8349,8 @@ At 0x1cd4 and 0x1cd8 the renderer loads both stack words before storing the pack
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1042,11 +1042,19 @@
      StgFx *rec = record;
 -    u8 panelIndex; /* ASM andi at 80129758/801297D4 narrows the counter; u32: 54 lines, 188/252 B versus 44 lines, 204/252 B. */
@@ -8400,7 +8400,7 @@ Patch from working source.
  }
 ```
 
-## st1a/text_80127AE4 / Stg_fx_sparks_update
+## st1a/effects / Stg_fx_sparks_update
 
 ### end-only
 
@@ -8409,8 +8409,8 @@ Compute both vertices through the same endpoint projection with its own distance
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -835,2 +835,9 @@
   * and reseeds expired sparks from the stage configuration and RNG. */
 +static inline void St1a_project_spark(SVECTOR *point, StgRec *owner, s32 angle, s32 yaw, s32 distance) {
@@ -8439,8 +8439,8 @@ Compute both vertices through the same endpoint projection with its own distance
 Patch from end-only.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -851,9 +851,5 @@
              s32 radial, height, brightness;
 -            SVECTOR p0, p1;
@@ -8470,8 +8470,8 @@ Compute both vertices through the same endpoint projection with its own distance
 Patch from paired-points.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -851,5 +851,5 @@
              s32 radial, height, brightness;
 -            SVECTOR points[2];
@@ -8490,7 +8490,7 @@ Patch from paired-points.
                  Stg_fx_spark_line(end, start, brightness);
 ```
 
-## st1a/text_80127AE4 / Stg_place_owner_orbit_sprite
+## st1a/effects / Stg_place_owner_orbit_sprite
 
 ### command-texture-index
 
@@ -8499,8 +8499,8 @@ At 2518 the texture selector is loaded before the extent store. Separate the def
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1269,2 +1269,4 @@
      u16 scene;
 +    s32 texture_offset;
@@ -8537,8 +8537,8 @@ At 2518 the texture selector is loaded before the extent store. Separate the def
 Patch from command-texture-index.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1271,2 +1271,3 @@
      u32 texture_command;
 +    s32 radius_offset;
@@ -8559,8 +8559,8 @@ At 2518 the texture selector is loaded before the extent store. Separate the def
 Patch from command-texture-index-slot.
 
 ```diff
---- src/ovl/st1a/text_80127AE4.c
-+++ src/ovl/st1a/text_80127AE4.c
+--- src/ovl/st1a/effects.c
++++ src/ovl/st1a/effects.c
 @@ -1289,4 +1289,4 @@
      radius_offset = (s8)sprite->f0E * 8;
 +    sprite->f24 = *PS1_P(s16, PS1_A(D_80138DE8) + radius_offset);
@@ -8569,7 +8569,7 @@ Patch from command-texture-index-slot.
      shade = sprite->f0B * 6u;
 ```
 
-## st1a/text_8012B97C / Stg_player_in_box
+## st1a/terminal_messages / Stg_player_in_box
 
 ### advance
 
@@ -8578,8 +8578,8 @@ Sample each player halfword and rectangle corner before converting them to signe
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_8012B97C.c
-+++ src/ovl/st1a/text_8012B97C.c
+--- src/ovl/st1a/terminal_messages.c
++++ src/ovl/st1a/terminal_messages.c
 @@ -276,6 +276,14 @@
  s32 Stg_player_in_box(StgRec *rec, StgBlob4 *rect) {
 -    if ((u16)((D_800B51C4[0] >> 9) - (s8)rect->b[0]) < rect->b[2]) {
@@ -8608,8 +8608,8 @@ Sample each player halfword and rectangle corner before converting them to signe
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_8012B97C.c
-+++ src/ovl/st1a/text_8012B97C.c
+--- src/ovl/st1a/terminal_messages.c
++++ src/ovl/st1a/terminal_messages.c
 @@ -276,6 +276,12 @@
  s32 Stg_player_in_box(StgRec *rec, StgBlob4 *rect) {
 -    if ((u16)((D_800B51C4[0] >> 9) - (s8)rect->b[0]) < rect->b[2]) {
@@ -8636,8 +8636,8 @@ Sample each player halfword and rectangle corner before converting them to signe
 Patch from ordered.
 
 ```diff
---- src/ovl/st1a/text_8012B97C.c
-+++ src/ovl/st1a/text_8012B97C.c
+--- src/ovl/st1a/terminal_messages.c
++++ src/ovl/st1a/terminal_messages.c
 @@ -279,3 +279,3 @@
      x = *(volatile const u16 *)D_800B51C4;
 -    left = rect->b[0];
@@ -8657,8 +8657,8 @@ Sample each player halfword and rectangle corner before converting them to signe
 Patch from ordered-pair.
 
 ```diff
---- src/ovl/st1a/text_8012B97C.c
-+++ src/ovl/st1a/text_8012B97C.c
+--- src/ovl/st1a/terminal_messages.c
++++ src/ovl/st1a/terminal_messages.c
 @@ -278,3 +278,3 @@
      u8 left, top;
 -    x = *(volatile const u16 *)D_800B51C4;
@@ -8678,8 +8678,8 @@ Sample each player halfword and rectangle corner before converting them to signe
 Patch from working source.
 
 ```diff
---- src/ovl/st1a/text_8012B97C.c
-+++ src/ovl/st1a/text_8012B97C.c
+--- src/ovl/st1a/terminal_messages.c
++++ src/ovl/st1a/terminal_messages.c
 @@ -276,6 +276,12 @@
  s32 Stg_player_in_box(StgRec *rec, StgBlob4 *rect) {
 -    if ((u16)((D_800B51C4[0] >> 9) - (s8)rect->b[0]) < rect->b[2]) {
@@ -9070,7 +9070,7 @@ Patch from working source.
      D_800B55FE[0] = 1;
 ```
 
-## st1d/text_8010A570 / St1d_step_countdown_point_fx
+## st1d/gunner_and_patrol / St1d_step_countdown_point_fx
 
 ### column-stride-local
 
@@ -9079,8 +9079,8 @@ The original computes separate ten-byte strides for the slot and position. Use t
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -590,4 +590,14 @@
  void St1d_step_countdown_point_fx(StgRec *rec) {
 -    u8 *record_bytes = (u8 *)rec;
@@ -9143,8 +9143,8 @@ The original computes separate ten-byte strides for the slot and position. Use t
 Patch from column-stride-local.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -601,3 +601,3 @@
      s32 selected;
 -    s32 position_stride;
@@ -9168,8 +9168,8 @@ The original computes separate ten-byte strides for the slot and position. Use t
 Patch from header-stride-local.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -601,3 +601,2 @@
      s32 selected;
 -    s32 slot_stride;
@@ -9191,8 +9191,8 @@ The original computes separate ten-byte strides for the slot and position. Use t
 Patch from position-index-after-slot.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -608,3 +608,3 @@
          slot = D_80114D70[selected].idx;
 -        PS1_COPY_BYTES8(work->offset, *PS1_P(StgPos, PS1_A(&D_80114D70[0].pos) + (work->selector & 7) * 10)); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
@@ -9200,7 +9200,7 @@ Patch from position-index-after-slot.
          fx = func_80031618();
 ```
 
-## st1d/text_8010A570 / Stg_init_object_with_children
+## st1d/gunner_and_patrol / Stg_init_object_with_children
 
 ### index-from-array-end
 
@@ -9209,8 +9209,8 @@ Take the SVECTOR within the owned array before allocation or at child initializa
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1379,4 +1379,3 @@
              /* Copy the owned SVECTOR's bytes, including its fourth halfword. */
 -            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
@@ -9226,8 +9226,8 @@ Take the SVECTOR within the owned array before allocation or at child initializa
 Patch from index-from-array-end.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1347,2 +1347,3 @@
      StgRec *owner;
 +    const SVECTOR *point;
@@ -9250,8 +9250,8 @@ Take the SVECTOR within the owned array before allocation or at child initializa
 Patch from point-at-record.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1361,2 +1361,3 @@
      for (child_index = 0; child_index < 2; child_index++) {
 +        point = &parent->f180[1 + child_index];
@@ -9269,8 +9269,8 @@ Take the SVECTOR within the owned array before allocation or at child initializa
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text_8010A570.c
-+++ src/ovl/st1d/text_8010A570.c
+--- src/ovl/st1d/gunner_and_patrol.c
++++ src/ovl/st1d/gunner_and_patrol.c
 @@ -1379,4 +1379,3 @@
              /* Copy the owned SVECTOR's bytes, including its fourth halfword. */
 -            memcpy(&child->pos, (const u8 *)parent + ((u32)(s32)child_index << 3) +
@@ -9279,7 +9279,7 @@ Patch from working source.
              child->f1C = (u32)(s32)child->pos.x << 16;
 ```
 
-## st1d/text_801108AC / Stg_spawn_pass_nodes
+## st1d/key_door / Stg_spawn_pass_nodes
 
 ### eligibility-value
 
@@ -9288,8 +9288,8 @@ Feed the odd-loop seed from the successful comparison itself to test delay-slot 
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -747,4 +747,3 @@
                      }
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
@@ -9305,8 +9305,8 @@ Represent the two odd rows as two iterations of a pair count, or use the initial
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -747,3 +747,4 @@
                      }
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
@@ -9322,8 +9322,8 @@ Feed the odd-loop seed from the successful comparison itself to test delay-slot 
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -747,4 +747,3 @@
                      }
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
@@ -9339,8 +9339,8 @@ Feed the odd-loop seed from the successful comparison itself to test delay-slot 
 Patch from head-or-key-selector.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -747,3 +747,3 @@
                      }
 -                    if (done1 == 0 && (list[1].head == D_8011A758 ? (i = 1) : (i = list[1].key == D_8011A758))) {
@@ -9355,8 +9355,8 @@ Represent the two odd rows as two iterations of a pair count, or use the initial
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,7 +748,6 @@
                      if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -9381,8 +9381,8 @@ Represent the two odd rows as two iterations of a pair count, or use the initial
 Patch from odd-row-kinds.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,6 +748,7 @@
                      if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        row = &list[1];
@@ -9407,8 +9407,8 @@ Represent the two odd rows as two iterations of a pair count, or use the initial
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -747,5 +747,5 @@
                      }
 -                    if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
@@ -9427,8 +9427,8 @@ Represent the two odd rows as two iterations of a pair count, or use the initial
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -748,3 +748,3 @@
                      if (done1 == 0 && (list[1].head == D_8011A758 || list[1].key == D_8011A758)) {
 -                        i = 1;
@@ -9446,7 +9446,7 @@ Patch from working source.
                                      o->f03 = 0;
 ```
 
-## st1d/text_801108AC / Stg_watch_update
+## st1d/key_door / Stg_watch_update
 
 ### entry-state
 
@@ -9455,8 +9455,8 @@ The saved watch-field address and two slot cursors survive the dispatch at 0x104
 Patch from working source.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -85,4 +85,5 @@
      /* PS1-layout: the words at 0x14 and 0x18 and the byte 0x1C of the record */
 -    u32 *watch_fields = (u32 *)((u8 *)rec + 0x14);
@@ -9489,8 +9489,8 @@ The saved watch-field address and two slot cursors survive the dispatch at 0x104
 Patch from entry-state.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -89,3 +89,4 @@
      StgWatch *ent = PS1_P(StgWatch, entry_addr);
 -    u8 *code, *slot;
@@ -9607,8 +9607,8 @@ The saved watch-field address and two slot cursors survive the dispatch at 0x104
 Patch from entry-state-pair.
 
 ```diff
---- src/ovl/st1d/text_801108AC.c
-+++ src/ovl/st1d/text_801108AC.c
+--- src/ovl/st1d/key_door.c
++++ src/ovl/st1d/key_door.c
 @@ -188,4 +188,4 @@
              }
 -            entry_addr += 0xC;
@@ -9618,7 +9618,7 @@ Patch from entry-state-pair.
          } while (ent->end != -1);
 ```
 
-## st1e/text_80102AFC / Stg_scroll_sprite_list
+## st1e/sprite_scroll_textures / Stg_scroll_sprite_list
 
 ### all-heights
 
@@ -9627,8 +9627,8 @@ Use the linked fourth-column symbol for translated predecessor access, separatin
 Patch from working source.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -308,2 +308,3 @@
  #ifdef NON_MATCHING
 +extern u8 D_8010563F[];
@@ -9658,8 +9658,8 @@ Test the final widened line counter with its predecessor stride used directly in
 Patch from working source.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -313,3 +313,2 @@
      u32 line_in_row = scroll->h;
 -    s32 row_stride;
@@ -9679,8 +9679,8 @@ Use the linked fourth-column symbol for translated predecessor access, separatin
 Patch from working source.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -308,2 +308,6 @@
  #ifdef NON_MATCHING
 +extern u8 D_8010563F[];
@@ -9709,8 +9709,8 @@ Use the linked fourth-column symbol for translated predecessor access, separatin
 Patch from working source.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -308,2 +308,3 @@
  #ifdef NON_MATCHING
 +extern u8 D_8010563F[];
@@ -9730,8 +9730,8 @@ Test the final widened line counter with its predecessor stride used directly in
 Patch from working source.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -313,3 +313,2 @@
      u32 line_in_row = scroll->h;
 -    s32 row_stride;
@@ -9751,8 +9751,8 @@ Address the predecessor byte in the enclosing RAM object. Test a saved row strid
 Patch from working source.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -308,2 +308,3 @@
  #ifdef NON_MATCHING
 +extern u8 D_8010563F[];
@@ -9776,8 +9776,8 @@ Address the predecessor byte in the enclosing RAM object. Test a saved row strid
 Patch from named-stride.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -313,3 +313,3 @@
      u16 line_in_row = scroll->h;
 -    s32 row_stride = sizeof(Stg_scroll_sprite_data.list[0]);
@@ -9796,8 +9796,8 @@ Use the linked fourth-column symbol for translated predecessor access, separatin
 Patch from working source.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -308,2 +308,3 @@
  #ifdef NON_MATCHING
 +extern u8 D_8010563F[];
@@ -9820,8 +9820,8 @@ Address the predecessor byte in the enclosing RAM object. Test a saved row strid
 Patch from working source.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -312,2 +312,3 @@
      u16 line_in_row = scroll->h;
 +    s32 row_stride = sizeof(Stg_scroll_sprite_data.list[0]);
@@ -9841,8 +9841,8 @@ Address the predecessor byte in the enclosing RAM object. Test a saved row strid
 Patch from prior-stride.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -317,2 +317,3 @@
          do {
 +            s32 previous_row = row - 1;
@@ -9863,8 +9863,8 @@ Address the predecessor byte in the enclosing RAM object. Test a saved row strid
 Patch from saved-stride.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -308,2 +308,3 @@
  #ifdef NON_MATCHING
 +typedef struct { u8 index[3]; u8 height; } St1eListRow;
@@ -9883,8 +9883,8 @@ Address the predecessor byte in the enclosing RAM object. Test a saved row strid
 Patch from working source.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -312,2 +312,3 @@
      u16 line_in_row = scroll->h;
 +    s32 row_stride = sizeof(Stg_scroll_sprite_data.list[0]);
@@ -9904,8 +9904,8 @@ Address the predecessor byte in the enclosing RAM object. Test a saved row strid
 Patch from stride.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -312,3 +312,3 @@
      u16 line_in_row = scroll->h;
 -    s32 row_stride = sizeof(Stg_scroll_sprite_data.list[0]);
@@ -9924,8 +9924,8 @@ Address the predecessor byte in the enclosing RAM object. Test a saved row strid
 Patch from working source.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -308,2 +308,3 @@
  #ifdef NON_MATCHING
 +typedef struct { u8 index[3]; u8 height; } St1eListRow;
@@ -9949,8 +9949,8 @@ Address the predecessor byte in the enclosing RAM object. Test a saved row strid
 Patch from working source.
 
 ```diff
---- src/ovl/st1e/text_80102AFC.c
-+++ src/ovl/st1e/text_80102AFC.c
+--- src/ovl/st1e/sprite_scroll_textures.c
++++ src/ovl/st1e/sprite_scroll_textures.c
 @@ -312,2 +312,3 @@
      u16 line_in_row = scroll->h;
 +    s32 row_stride = sizeof(Stg_scroll_sprite_data.list[0]);
@@ -10408,8 +10408,8 @@ Patch from working source.
      ft_hook_ScaleMatrix = old_scale; ft_hook_MulMatrix2 = old_mul; ft_hook_ApplyMatrix = old_apply; ft_hook_Nearobj_append_pair = old_near;
      memcpy(Shl09_attachment_offsets, offs, sizeof offs); memcpy(Shl09_attachment_radii, radii, sizeof radii);
      memcpy(Shl09_attachment_scales, scales, sizeof scales);
--    memcpy(ps1ram, saved, PS1_RAM_SIZE); D_80089EAC[9] = slot9; free(saved); free(initial);
-+    memcpy(ps1ram, saved, PS1_RAM_SIZE); D_80089EAC[9] = slot9; FT_CHECK(memcmp(ps1ram, saved, PS1_RAM_SIZE) == 0); free(saved); free(initial);
+-    memcpy(ps1ram, saved, PS1_RAM_SIZE); Weapon_slot_stat_tables[9] = slot9; free(saved); free(initial);
++    memcpy(ps1ram, saved, PS1_RAM_SIZE); Weapon_slot_stat_tables[9] = slot9; FT_CHECK(memcmp(ps1ram, saved, PS1_RAM_SIZE) == 0); free(saved); free(initial);
  }
 ```
 
@@ -10612,10 +10612,10 @@ index 69f70f4afe..2ff54f3513 100644
 -INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", Shl09_update_attachment_matrix);
 -#endif
 
-diff --git a/src/ovl/st1e/text_80102AFC.c b/src/ovl/st1e/text_80102AFC.c
+diff --git a/src/ovl/st1e/sprite_scroll_textures.c b/src/ovl/st1e/sprite_scroll_textures.c
 index e631f6d735..b6735e25f2 100644
---- a/src/ovl/st1e/text_80102AFC.c
-+++ b/src/ovl/st1e/text_80102AFC.c
+--- a/src/ovl/st1e/sprite_scroll_textures.c
++++ b/src/ovl/st1e/sprite_scroll_textures.c
 @@ -305,9 +305,11 @@ STATIC_ASSERT(STG_OFF(St1eScroll, h) == 6, st1escroll_h);
   * sprites per row of Stg_scroll_sprite_data, advances a line every 18 frames and ends at row 0xA5.
 - * PC guards the asm's dead list[row - 1][3] read at row zero; the unguarded C is UB.
@@ -10646,7 +10646,7 @@ index e631f6d735..b6735e25f2 100644
 @@ -346,5 +348,3 @@ void Stg_scroll_sprite_list(StgRec *obj) {
  }
 -#else
--INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", Stg_scroll_sprite_list);
+-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/sprite_scroll_textures", Stg_scroll_sprite_list);
 -#endif
 +
 

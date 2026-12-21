@@ -19,7 +19,7 @@ or cse has removed every use. `.lreg` lists such a pseudo with only stale refere
 none`, and `.greg` gives it no disposition. Each such pseudo costs **8 bytes** of frame (`vars=` in the `.frame` line). This is
 W7's slot. F091 below has six of them, `vars= 48`.
 
-## F094 Hud_draw_weapon_gauge (main `game_800485E4.c`, 520 B)
+## F094 Hud_draw_weapon_gauge (main `collide_moji_hud.c`, 520 B)
 
 Target frame 0x38: 0x00-0x0F outgoing argument area; **0x10-0x17 never touched**; 0x18-0x34 s0-s6 and ra (8 saved registers). No
 spills. Register map: s6 = x, s3 = a second copy of x (every call except the last), s4 = y, s5 = h, s2 = the table entry v,
@@ -34,8 +34,8 @@ s0 = the player block (across the first call), later `top`, s1 = the fill sprite
 | **`(s16)x` at every call but the last, no x2** (the twin Hud_draw_life_gauge's style) | **43** | **516** | 0x30 | best honest form, same code as the copy |
 | + `s16 *tbl` row local / entry index local / `half`, `cnt` locals / `s8` slot / `u8 sh` | 41-43 | 512-516 | 0x30 | |
 | + `s16 v` / `s16 t` | 42 / 45 | 532 / 524 | 0x30 | |
-| + `u32 *tbls = D_80089EAC` at the top | 35 | 520 | 0x30 | keeps the table address in s1 across the first call (refused: an address held across a call); the target loads it into a2 after the call |
-| + the same local set after the call (block or statement) | 43 | 516 | 0x30 | cse folds it back to `%lo(D_80089EAC)(at)` |
+| + `u32 *tbls = Weapon_slot_stat_tables` at the top | 35 | 520 | 0x30 | keeps the table address in s1 across the first call (refused: an address held across a call); the target loads it into a2 after the call |
+| + the same local set after the call (block or statement) | 43 | 516 | 0x30 | cse folds it back to `%lo(Weapon_slot_stat_tables)(at)` |
 | `x2 = x` declared first; x2 set in both arms; x2 set after the h test; `by = y + h` | 49-72 | 480-516 | 0x30 | |
 
 20 forms, about 70 minutes. The forms with the target's register count reach 43 lines. The 8 lines left are the frame slot (0x10)
@@ -43,9 +43,9 @@ and the table address in a2 with 0x7FFF in a3. The target loads both into regist
 `at` form and load the constant late. Both look like one cause: the table read in the original goes through a pseudo that
 combine cannot fold (one with two uses, or a helper's parameter copy), and it leaves the dead pseudo that gives the slot. No
 honest form here produced it. **Blocker:** the frame slot. Next lever: the table read written as the original's helper or macro
-would have it (the read `Weapon_get_slot_max_charge` makes, in `game_80037534.c`), starting from the 43-line form.
+would have it (the read `Weapon_get_slot_max_charge` makes, in `camera.c`), starting from the 43-line form.
 
-## F091 Moji_build_window_prims (main `game_800485E4.c`, 556 B)
+## F091 Moji_build_window_prims (main `collide_moji_hud.c`, 556 B)
 
 Target frame: **none**. It is a leaf with sp untouched and only v0-v1, a0-a3 and t0-t5. The "frame-sibling" label in
 `hard-m7-mainpromo6.md:95` does not fit this row. Our C has the opposite problem: `.frame $sp,48` with `vars= 48` and nothing
@@ -67,7 +67,7 @@ also leave dead pseudos. **Blocker:** six unwanted 8-byte slots, the reverse of 
 cc1 no foldable address pseudo for the colour and gradient reads. The colour bytes would need their address formed once
 and used more than once.
 
-## F152 Stg_hit_spin_step (st05 `text_8011A194.c`, 980 B)
+## F152 Stg_hit_spin_step (st05 `stage_objects.c`, 980 B)
 
 Target frame 0x60: 0x10-0x23 the five stack arguments of `func_800341BC`; 0x28-0x2F `effectPos`; 0x30-0x3F `scale`; **0x40-0x47
 never touched**; 0x48-0x5B s0-s3 and ra. **The committed body already has this frame** (cc1 `.frame $sp,96`, `vars= 32`, saves at

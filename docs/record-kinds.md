@@ -14,7 +14,7 @@ for the fields used. The shared declarations and offset assertions document the 
 The original proposal also measured a handler-wide cast into a local kind pointer (form 1).
 The m7-rectype1fix reverts preceded the ruling. The review recorded this objection:
 
-> At `src/ovl/st05/text_80113E6C.c:1678` and `:1730`, the init and state handlers cast the incoming `StgRec *` to a distinct flat
+> At `src/ovl/st05/leashed_route_actors.c:1678` and `:1730`, the init and state handlers cast the incoming `StgRec *` to a distinct flat
 > struct. The state handler uses both struct types on the same slot, and the dispatcher at `:1664` passes a `StgRec *`. The new
 > declaration at `include/ovl/stgrec.h:617` introduces no owning object or union member. In the PC port the backing RAM is a declared
 > byte array (`src/pc/runtime/ps1ram.c:14`). Sharing member declarations and asserting the size establish layout, while the kind
@@ -62,7 +62,7 @@ the generic array whole), `STG_REC_2C8` and `STG_REC_308`, and `STG_REC_36C_PREF
 
 - `StgProbeRec` (0x350): `SVECTOR probe` at +0xC4, the position the walking and shooting kinds of st0a/st0c/st10/st11 copy from
   `f180[0..2]` (one eight-byte SVECTOR copy). The reader of those positions is `Actor_probe_target_direction`: it subtracts the record's
-  +0xC4/+0xC6/+0xC8 from the player's (`src/main/game_8002D004.c`, `Actor_probe_target_direction`); the walker (st0a `func_8010A6C0`) calls it right
+  +0xC4/+0xC6/+0xC8 from the player's (`src/main/model_tables.c`, `Actor_probe_target_direction`); the walker (st0a `func_8010A6C0`) calls it right
   after the `f180[0]` copy. The probe `Actor_probe_player_direction` these kinds also call reads the positions at +0x14/+0x16/+0x18 instead, writes
   the turned offset through its fourth argument and returns the test bits; it neither reads nor writes +0xC4 (m7-matchsweep4fix2 r1).
 - `StgShooterRec` (0x370): the probe plus `StgShooter308 shooter` at +0x308, the shooter's 0x308..0x36F as one region struct
@@ -85,7 +85,7 @@ the generic array whole), `STG_REC_2C8` and `STG_REC_308`, and `STG_REC_36C_PREF
 Moved by m7-matchsweep4: st0a `func_8010B0A8`, st0c `func_80108028`, st10 `func_80107D4C`, st11 `func_80106964` (716 B each) and
 st0d `func_80102B14` (236 B) FUNCTIONAL -> MATCHING; the 12 MATCHING `+0xC4` probe copies of `func_8010A6C0` / `func_8010AF04` and
 their copies typed. Not yet converted: the MATCHING `func_8010B374` family (st0a/st0c/st10/st11) still reaches the burst bytes through
-`u8 *sub = (u8 *)r + 0x308` (`PS1-layout`), and st10 `text_80108C68.c` `Stg_walker_check_player_behind` keeps one `+0xC4` copy.
+`u8 *sub = (u8 *)r + 0x308` (`PS1-layout`), and st10 `walker_and_shots.c` `Stg_walker_check_player_behind` keeps one `+0xC4` copy.
 
 ## The st14 boss
 
@@ -95,7 +95,7 @@ take `&((St14BossRec *)rec)->work` at the access. `St14_boss_apply_hits` was mea
 [the typed record trials](hard/hard-m7-typefields2.md) and remains FUNCTIONAL in this pass.
 
 The scratchpad +0x5C table `St14_pool_40_handler_rows[0x17]` selects the boss through `D_801144F0[0]` and `func_8010E9DC`.
-The main dispatcher `Actor_step_pool_40` and the allocator `Pool_take_class40_actor` both use 0x5A4-byte `D_800C3580` slots.
+The main dispatcher `Actor_step_pool_40` and the allocator `Pool_take_class40_actor` both use 0x5A4-byte `Pool_class40_records` slots.
 The gate word at +0x574 fits within the boss type's 0x578-byte extent.
 
 ## st0b kind 0x1D
@@ -171,12 +171,12 @@ is only honest when every handler of that kind uses the bytes that way: read the
 
 ## st1a kind 0x11 and the st17 cursor effect group (m7-matchsweep5, lane6)
 
-- `St1aActorRec` (st1a, `src/ovl/st1a/text_80113460.c`; lane1's m7-foundwork1 trial, ported): the generic head through
+- `St1aActorRec` (st1a, `src/ovl/st1a/actor_chaser.c`; lane1's m7-foundwork1 trial, ported): the generic head through
   `STG_REC_36C_PREFIX`, then `Stg1aActorTail work` at 0x4E0 (`ground_flags` at +0x14). Entry `D_8012D7C0[0x11]` selects
   `D_8012D5FC[0]`, the dispatcher `func_80116744`, which reaches the ground-contact step `func_80116C10` through `func_80116874`;
   scratchpad +0x5C selects the pool with 0x5A4-byte slots, which covers the 0x51C-byte layout. `func_80116C10` is FAKEMATCH(D7):
   the tail address is held across two calls.
-- `St17CursorRec` (st17, `src/ovl/st17/text_80109334.c`): `StgPos points[15]` at 0x180 (indices 0..14 from `D_8011BCC8` and
+- `St17CursorRec` (st17, `src/ovl/st17/orbit_actor.c`): `StgPos points[15]` at 0x180 (indices 0..14 from `D_8011BCC8` and
   `D_8011BD50`; the generic layout's `SVECTOR f180[11]` stops at 0x1D8), opaque 0x1F8..0x2C7, the generic 0x2C8..0x4DF, and
   `StgCursorFx cursor` at 0x4E0 (the four effect-record words at 0x504..0x513, which the original itself stores, so the slot holds
   at least 0x514 bytes). `func_8010B7A4` (MATCHING) uses form 2 at each kind access; `func_8010B68C` (FUNCTIONAL) keeps its
@@ -197,7 +197,7 @@ is only honest when every handler of that kind uses the bytes that way: read the
 
 ## st14 title-controller region (m7-swpromo3fix r1)
 
-`StgTitleRec` in `src/ovl/st14/text_8010CB98.c` composes the shared region macros, replacing
+`StgTitleRec` in `src/ovl/st14/boss_and_lake_group.c` composes the shared region macros, replacing
 0x180..0x2C7 with 24 `SVECTOR` entries and opaque remainder, and 0x500 with `StgTabRec script`.
 The init writes entries 0..23 and sets entry 21's brightness bit; offset assertions cover the last
 brightness halfword (0x23E) and script (0x500), with total extent 0x514. The st14 scratchpad +0x5C

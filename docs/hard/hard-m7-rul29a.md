@@ -7,16 +7,16 @@ measurement; the user then approved a D1 amendment (question 30). Figures are `t
 
 | Change | Result |
 |---|---|
-| `game_80064060.c`: `extern u32 D_80098844[1];` to the scalar, `D_80098844[0] = ...` to `D_80098844 = ...` | byte-identical alone (r1) |
-| `game_80043F34.c`: `extern u32 D_80098844[];` to the scalar, `tab = D_80098844[0];` (x2) to `tab = D_80098844;` | alone: `func_80047148` 7 lines / 135 (220 vs 224 B), `func_80047228` 7 / 135 (236 vs 240 B): `$gp` instead of `lui`/`%lo` (r1) |
-| plus `src/main/game_80043F34.c: {absolute_externs: [D_80098844]}` (D1 amendment, twenty-second, `docs/compiler.md`) | both MATCH; `make check` byte-identical, -G tripwire 744 functions in 20 units, shift census 4,543 sites acknowledged |
+| `memcard_save.c`: `extern u32 D_80098844[1];` to the scalar, `D_80098844[0] = ...` to `D_80098844 = ...` | byte-identical alone (r1) |
+| `stage_fx.c`: `extern u32 D_80098844[];` to the scalar, `tab = D_80098844[0];` (x2) to `tab = D_80098844;` | alone: `func_80047148` 7 lines / 135 (220 vs 224 B), `func_80047228` 7 / 135 (236 vs 240 B): `$gp` instead of `lui`/`%lo` (r1) |
+| plus `src/main/stage_fx.c: {absolute_externs: [D_80098844]}` (D1 amendment, twenty-second, `docs/compiler.md`) | both MATCH; `make check` byte-identical, -G tripwire 744 functions in 20 units, shift census 4,543 sites acknowledged |
 
-The other three table words in `game_80043F34.c` (`D_8009884C`, `D_80098928`, `Stage_class_E0_kind_table`) keep their `[]` form: the ruling names
+The other three table words in `stage_fx.c` (`D_8009884C`, `D_80098928`, `Stage_class_E0_kind_table`) keep their `[]` form: the ruling names
 `D_80098844` only.
 
 ## 2. Overlays
 
-Thirty-odd overlay units already declared the scalar. The last array forms: st00 (7 files), st09 `text_801059D4.c`, st0a (3
+Thirty-odd overlay units already declared the scalar. The last array forms: st00 (7 files), st09 `kind_actors.c`, st0a (3
 files). All take the scalar and `[0]` becomes the plain word: `make check` byte-identical, no function changes (st0a's other
 functions measured by that). The st09 xdecl exception for the mixed forms (`config/xdecl_exceptions.yaml`) is gone. No
 `config/pc_native_data.yaml` entry names the symbol; the functests already declared it scalar.
@@ -59,4 +59,4 @@ bytes; formlint treats its three fields as lvalues. Tests: `tests/test_ps1_macro
 
 Pre-existing, not from this range: `tests/test_formlint.py::test_real_func_80104E64_s16_h_widens` and
 `::test_real_func_80106218_nx_widening_breaks` fail at the base too. Their d48e5653 source names
-`asm/us/ovl/st00/nonmatchings/text_80102C9C/func_801050E8.s`, which today's split does not write.
+`asm/us/ovl/st00/nonmatchings/charging_actors/func_801050E8.s`, which today's split does not write.

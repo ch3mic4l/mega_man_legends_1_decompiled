@@ -4,8 +4,15 @@ absolute paths, then run reportlint there (docs/mjs.md, "Report lint in MJS"). U
 STAGE_DIR (the job's `--input` copy) holds job.json and files/<absolute path>. No disc data, no make extract: the job needs only
 git (/mjs/repos) and the image's Python. Each `unchecked_evidence` path goes to reportlint as `--unchecked-evidence PATH`
 (m7-toolcarry9). Its last lines are `reportlint-job: begin`, reportlint's output, one
-`reportlint-job: unchecked [V1] evidence PATH ...` note per job.json `unchecked_evidence` path, `reportlint-job: exit=N`; the job
-exits N."""
+`reportlint-job: unchecked [V1] evidence PATH ...` note per job.json `unchecked_evidence` path, `reportlint-job: exit=N`.
+
+Verdict versus job failure (m7-lintverdict1): once reportlint has RUN and given its verdict (exit 0: no findings, exit 1: findings),
+the job exits 0 and the verdict travels only on the `reportlint-job: exit=N` line, which tools/mjs/reportlint_job.py reads back.
+MJS reruns a farm job that exits non-zero at home ("may have missed something only home has"); a lint verdict is the same answer
+at home, only hours later behind the disc jobs (12-12: 261212-082735-c497c2, 261212-091119-b8aee9). Everything else is a job
+failure and exits non-zero, so that rerun still covers it: the entry failing (bad job.json, a missing input, the rebuild's git
+steps), and a reportlint run that gave no verdict (a traceback, its exit 2 for an unreadable input or bad arguments, a signal),
+which also prints `reportlint-job: no verdict ...` before its exit line."""
 import json
 import os
 from pathlib import Path
@@ -19,6 +26,17 @@ MIRROR = "file:///mjs/repos/mml.git"
 def linter_script(linter):
     """The reportlint the job runs: the one committed at the linter revision (tests point it elsewhere)."""
     return linter / "tools/reportlint.py"
+
+
+VERDICTS = (0, 1)   # reportlint's own exit codes for a finished lint: 0 no findings, 1 findings (2: it could not lint)
+
+
+def job_exit(returncode, stderr):
+    """The job's process exit for a reportlint run that ended with RETURNCODE and STDERR: 0 when it gave a verdict (the verdict
+    is on the exit line), else non-zero (a job failure MJS may rerun at home). A traceback is no verdict even with exit 1."""
+    if returncode in VERDICTS and "Traceback (most recent call last):" not in stderr:
+        return 0
+    return returncode if returncode > 0 else 1
 
 
 def run(*args, **kw):
@@ -91,8 +109,12 @@ def main(stage):
     sys.stdout.flush()
     sys.stderr.write(host(r.stderr))
     sys.stderr.flush()
+    code = job_exit(r.returncode, r.stderr)
+    if code:
+        print(f"reportlint-job: no verdict: reportlint ended with {r.returncode} without a lint verdict; the job fails "
+              f"(exit {code})", flush=True)
     print(f"reportlint-job: exit={r.returncode}", flush=True)
-    return r.returncode
+    return code
 
 
 if __name__ == "__main__":

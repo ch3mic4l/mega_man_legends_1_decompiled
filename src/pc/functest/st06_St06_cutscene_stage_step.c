@@ -241,14 +241,14 @@ void functest_st06_St06_cutscene_stage_step(void) {
     static const unsigned transition_states[]={2,8,10,15};
     static const unsigned reply_states[]={1,4,9,12};
     FtGenHook *oldgen=ft_gen_hook,*oldscene=ft_hook_st06_St06_cutscene_stage_step;
-    FtFree *oldfree=ft_hook_func_80031824;FtFlagQuery *oldflag=ft_hook_Sce_flag_test;
+    FtFree *oldfree=ft_hook_Pool_defer_class20_free;FtFlagQuery *oldflag=ft_hook_Sce_flag_test;
     int oldgate=ft_st1a_wrap;
     unsigned state,a,b,r,l,k,s,i;
     Case c={0};
     memcpy(saved,ps1ram,sizeof saved);
     for(i=0;i<sizeof initial;i++) initial[i]=(u8)(i*37+11);
     memset(paths,0,sizeof paths);case_id=diagnosed=0;
-    ft_gen_hook=actual;ft_hook_st06_St06_cutscene_stage_step=actual;ft_hook_func_80031824=free_call;ft_hook_Sce_flag_test=flag_call;ft_st1a_wrap=1;
+    ft_gen_hook=actual;ft_hook_st06_St06_cutscene_stage_step=actual;ft_hook_Pool_defer_class20_free=free_call;ft_hook_Sce_flag_test=flag_call;ft_st1a_wrap=1;
     for(state=0;state<256;state++) {
         c=(Case){0};c.state=state;c.sub=1;
         if(state>=17) { for(s=0;s<2;s++) { c.seed=seeds[s];run_case(c); }continue; }
@@ -298,6 +298,6 @@ void functest_st06_St06_cutscene_stage_step(void) {
     }
     for(i=0;i<18;i++) FT_CHECK(paths[i][0] && paths[i][1]);
     FT_CHECK(case_id==6818);
-    ft_gen_hook=oldgen;ft_hook_st06_St06_cutscene_stage_step=oldscene;ft_hook_func_80031824=oldfree;ft_hook_Sce_flag_test=oldflag;ft_st1a_wrap=oldgate;
+    ft_gen_hook=oldgen;ft_hook_st06_St06_cutscene_stage_step=oldscene;ft_hook_Pool_defer_class20_free=oldfree;ft_hook_Sce_flag_test=oldflag;ft_st1a_wrap=oldgate;
     memcpy(ps1ram,saved,sizeof saved);
 }

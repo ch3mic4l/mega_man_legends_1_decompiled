@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements, masks and expected values derived by hand from the asm (the rows by a second, independent derivation). */
-/* Equivalence test of the FUNCTIONAL `Fx_grid_draw` (src/main/game_80064060.c, 1,040 bytes, entry 1 of the screen-effect handler table Screen_fx_handlers, START-L2-CROSS's stop, m7-userpath45): the handler of an
+/* Equivalence test of the FUNCTIONAL `Fx_grid_draw` (src/main/memcard_save.c, 1,040 bytes, entry 1 of the screen-effect handler table Screen_fx_handlers, START-L2-CROSS's stop, m7-userpath45): the handler of an
  * EffectRec (include/gamehelpers.h) that draws a grid of item sprites from a table of 16-byte FxItemEntry and links the chain into the display buffer's ordering table. The asm is Fx_grid_draw.s of the
  * matching build's split, in the order of its accesses (r = the record, tb = the word r+8, a PS1 address of the entries; S = the word at scratchpad +0x70):
  *
@@ -10,8 +10,8 @@
  *     byte e+1, and a texture word t into [p+0xC] with the sprite kept (p += 0x28), or no texture and the sprite dropped (overwritten by the next, its other stores stay):
  *       0: a != 0 -> e[8]; else the fallback 0x3C484080;  13: a != 0 -> e[8]; else dropped;
  *       1: sum != 0 -> e[8], else the fallback;  2: sum != 0 -> e[8], else dropped;  3: sum != 0 -> e[8] + (sum - 1) * 8, else dropped;  4: sum != 0 -> e[8] + ((sum - 1) << 5), else the fallback;
- *       5, 7: n = the byte D_800C1B8C (5) or D_800C1B8D (7); a != 0 and n >= 10 -> e[8] + (n / 10) * 8, else dropped;  6, 8: n likewise (6: C1B8C, 8: C1B8D); a != 0 -> e[8] + (n % 10) * 8, else dropped;
- *       9..12: n = (signed byte D_800B531A | D_800B531B & 2 | D_800B531B & 1 | signed byte D_800B531C); a != 0 and n != 0 -> e[8], else dropped;  any other mode (negative, 14 and up): dropped;
+ *       5, 7: n = the byte Game_start_count (5) or Game_start_count_limit (7); a != 0 and n >= 10 -> e[8] + (n / 10) * 8, else dropped;  6, 8: n likewise (6: C1B8C, 8: C1B8D); a != 0 -> e[8] + (n % 10) * 8, else dropped;
+ *       9..12: n = (signed byte Player_headgear_setting | Player_start_setting_flags & 2 | Player_start_setting_flags & 1 | signed byte D_800B531C); a != 0 and n != 0 -> e[8], else dropped;  any other mode (negative, 14 and up): dropped;
  *   - the link: last = p - 0x28; tag = [last]; i = the SIGNED byte r+5; db = D_80098934; ot = [db + 0x70 + 4 i]; [last] = (tag & 0xFF000000) | (ot & 0xFFFFFF); then r+5 and the table word are
  *     read AGAIN; the scratchpad word +0x70 = p; [db + 0x70 + 4 i] = (the word & 0xFF000000) | (S & 0xFFFFFF).
  *
@@ -36,10 +36,10 @@ _Static_assert(FT_SAME_TYPE(Fx_grid_draw, KindFn), "Fx_grid_draw vs the screen-e
 _Static_assert(FT_SAME_TYPE(Fx_grid_draw, void(EffectRec *)), "Fx_grid_draw vs void(EffectRec *)");
 
 #define OFF_DBP 0x00098934u /* D_80098934 */
-#define OFF_C8C 0x000C1B8Cu /* D_800C1B8C */
-#define OFF_C8D 0x000C1B8Du /* D_800C1B8D */
-#define OFF_31A 0x000B531Au /* D_800B531A */
-#define OFF_31B 0x000B531Bu /* D_800B531B */
+#define OFF_C8C 0x000C1B8Cu /* Game_start_count */
+#define OFF_C8D 0x000C1B8Du /* Game_start_count_limit */
+#define OFF_31A 0x000B531Au /* Player_headgear_setting */
+#define OFF_31B 0x000B531Bu /* Player_start_setting_flags */
 #define OFF_31C 0x000B531Cu /* D_800B531C */
 #define OT_BASE 0x70u       /* the ordering table of the display buffer */
 #define SCR_PTR 0x70u       /* the scratchpad's primitive pointer */
@@ -99,7 +99,7 @@ enum {
     F_M9_BIT7,      /* mode 9 tests bit 7 only */
     F_M10_BIT1,     /* mode 10 tests bit 1 */
     F_M11_BIT2,     /* mode 11 tests bit 2 */
-    F_M12_FROM_A,   /* mode 12 reads D_800B531A */
+    F_M12_FROM_A,   /* mode 12 reads Player_headgear_setting */
     F_M9_NOFLAG,    /* modes 9..12 ignore their flag */
     F_SUM2,         /* the sum of the first two answers only */
     F_SUM_ABS,      /* the sum of the answers' magnitudes */
@@ -578,7 +578,7 @@ typedef struct {
     unsigned n;
     REnt e[3];
     s32 fv[12]; /* the answers for the flags 0x100 + 4 * entry + 0..2 */
-    u8 g[5];    /* D_800C1B8C, D_800C1B8D, D_800B531A, D_800B531B, D_800B531C */
+    u8 g[5];    /* Game_start_count, Game_start_count_limit, Player_headgear_setting, Player_start_setting_flags, D_800B531C */
     Wd w[24];
     u32 end_rel;
     u32 ot_v;
@@ -613,33 +613,33 @@ static const Row rows[] = {
      {{0x00, 0x02124028}, {0x04, 0xE100000C}, {0x08, 0x00000000}, {0x28, 0x04123456}, {0x2C, 0x64808080}, {0x30, 0x003C00FE}, {0x34, 0x11111151}, {0x38, 0x22222222}}, 0x50, 0x07124000},
     {"mode 4: the sum is 0: the fallback", 2, 0x07123456, 1, {{5, 4, 0, 0, 0x11111111, 0x22222222}}, {0, 0, 0}, {0, 0, 0, 0, 0},
      {{0x00, 0x02124028}, {0x04, 0xE100000C}, {0x08, 0x00000000}, {0x28, 0x04123456}, {0x2C, 0x64808080}, {0x30, 0x003C00FE}, {0x34, 0x3C484080}, {0x38, 0x22222222}}, 0x50, 0x07124000},
-    {"mode 5, count D_800C1B8C 37, flag 1: the texture word + 3 * 8", 2, 0x07123456, 1, {{6, 5, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {37, 99, 0, 0, 0},
+    {"mode 5, count Game_start_count 37, flag 1: the texture word + 3 * 8", 2, 0x07123456, 1, {{6, 5, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {37, 99, 0, 0, 0},
      {{0x00, 0x02124028}, {0x04, 0xE100000C}, {0x08, 0x00000000}, {0x28, 0x04123456}, {0x2C, 0x64808080}, {0x30, 0x00640022}, {0x34, 0x11111129}, {0x38, 0x22222222}}, 0x50, 0x07124000},
     {"mode 5, count 9: skipped (below 10)", 2, 0x07123456, 1, {{6, 5, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {9, 99, 0, 0, 0},
      {{0x00, 0x02123456}, {0x04, 0xE100000C}, {0x08, 0x00000000}, {0x28, 0x04124050}, {0x2C, 0x64808080}, {0x30, 0x00640022}, {0x38, 0x22222222}}, 0x28, 0x07124000},
     {"mode 5, count 255, no flag: skipped", 2, 0x07123456, 1, {{6, 5, 0, 0, 0x11111111, 0x22222222}}, {0, 1, 1}, {255, 99, 0, 0, 0},
      {{0x00, 0x02123456}, {0x04, 0xE100000C}, {0x08, 0x00000000}, {0x28, 0x04124050}, {0x2C, 0x64808080}, {0x30, 0x00640022}, {0x38, 0x22222222}}, 0x28, 0x07124000},
-    {"mode 7 takes D_800C1B8D (99): the texture word + 9 * 8", 2, 0x07123456, 1, {{6, 7, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {37, 99, 0, 0, 0},
+    {"mode 7 takes Game_start_count_limit (99): the texture word + 9 * 8", 2, 0x07123456, 1, {{6, 7, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {37, 99, 0, 0, 0},
      {{0x00, 0x02124028}, {0x04, 0xE100000C}, {0x08, 0x00000000}, {0x28, 0x04123456}, {0x2C, 0x64808080}, {0x30, 0x00640022}, {0x34, 0x11111159}, {0x38, 0x22222222}}, 0x50, 0x07124000},
-    {"mode 6, count D_800C1B8C 37: the texture word + 7 * 8", 2, 0x07123456, 1, {{8, 6, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {37, 99, 0, 0, 0},
+    {"mode 6, count Game_start_count 37: the texture word + 7 * 8", 2, 0x07123456, 1, {{8, 6, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {37, 99, 0, 0, 0},
      {{0x00, 0x02124028}, {0x04, 0xE100000C}, {0x08, 0x00000000}, {0x28, 0x04123456}, {0x2C, 0x64808080}, {0x30, 0x0064007A}, {0x34, 0x11111149}, {0x38, 0x22222222}}, 0x50, 0x07124000},
     {"mode 6, count 5 (below 10 still draws): the texture word + 5 * 8", 2, 0x07123456, 1, {{8, 6, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {5, 99, 0, 0, 0},
      {{0x00, 0x02124028}, {0x04, 0xE100000C}, {0x08, 0x00000000}, {0x28, 0x04123456}, {0x2C, 0x64808080}, {0x30, 0x0064007A}, {0x34, 0x11111139}, {0x38, 0x22222222}}, 0x50, 0x07124000},
-    {"mode 8 takes D_800C1B8D (99): the texture word + 9 * 8", 2, 0x07123456, 1, {{8, 8, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {37, 99, 0, 0, 0},
+    {"mode 8 takes Game_start_count_limit (99): the texture word + 9 * 8", 2, 0x07123456, 1, {{8, 8, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {37, 99, 0, 0, 0},
      {{0x00, 0x02124028}, {0x04, 0xE100000C}, {0x08, 0x00000000}, {0x28, 0x04123456}, {0x2C, 0x64808080}, {0x30, 0x0064007A}, {0x34, 0x11111159}, {0x38, 0x22222222}}, 0x50, 0x07124000},
     {"mode 6 without its flag: skipped", 2, 0x07123456, 1, {{8, 6, 0, 0, 0x11111111, 0x22222222}}, {0, 1, 1}, {37, 99, 0, 0, 0},
      {{0x00, 0x02123456}, {0x04, 0xE100000C}, {0x08, 0x00000000}, {0x28, 0x04124050}, {0x2C, 0x64808080}, {0x30, 0x0064007A}, {0x38, 0x22222222}}, 0x28, 0x07124000},
-    {"mode 9: D_800B531A = 0x80 (a negative byte, nonzero): kept", 2, 0x07123456, 1, {{9, 9, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {0, 0, 128, 0, 0},
+    {"mode 9: Player_headgear_setting = 0x80 (a negative byte, nonzero): kept", 2, 0x07123456, 1, {{9, 9, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {0, 0, 128, 0, 0},
      {{0x00, 0x02124028}, {0x04, 0xE100000C}, {0x08, 0x00000000}, {0x28, 0x04123456}, {0x2C, 0x64808080}, {0x30, 0x006400A6}, {0x34, 0x11111111}, {0x38, 0x22222222}}, 0x50, 0x07124000},
-    {"mode 9: D_800B531A = 0: skipped", 2, 0x07123456, 1, {{9, 9, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {0, 0, 0, 255, 255},
+    {"mode 9: Player_headgear_setting = 0: skipped", 2, 0x07123456, 1, {{9, 9, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {0, 0, 0, 255, 255},
      {{0x00, 0x02123456}, {0x04, 0xE100000C}, {0x08, 0x00000000}, {0x28, 0x04124050}, {0x2C, 0x64808080}, {0x30, 0x006400A6}, {0x38, 0x22222222}}, 0x28, 0x07124000},
-    {"mode 10: D_800B531B = 1 (bit 2 clear): skipped", 2, 0x07123456, 1, {{9, 10, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {0, 0, 255, 1, 255},
+    {"mode 10: Player_start_setting_flags = 1 (bit 2 clear): skipped", 2, 0x07123456, 1, {{9, 10, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {0, 0, 255, 1, 255},
      {{0x00, 0x02123456}, {0x04, 0xE100000C}, {0x08, 0x00000000}, {0x28, 0x04124050}, {0x2C, 0x64808080}, {0x30, 0x006400A6}, {0x38, 0x22222222}}, 0x28, 0x07124000},
-    {"mode 10: D_800B531B = 2: kept", 2, 0x07123456, 1, {{9, 10, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {0, 0, 0, 2, 0},
+    {"mode 10: Player_start_setting_flags = 2: kept", 2, 0x07123456, 1, {{9, 10, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {0, 0, 0, 2, 0},
      {{0x00, 0x02124028}, {0x04, 0xE100000C}, {0x08, 0x00000000}, {0x28, 0x04123456}, {0x2C, 0x64808080}, {0x30, 0x006400A6}, {0x34, 0x11111111}, {0x38, 0x22222222}}, 0x50, 0x07124000},
-    {"mode 11: D_800B531B = 2 (bit 1 clear): skipped", 2, 0x07123456, 1, {{9, 11, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {0, 0, 255, 2, 255},
+    {"mode 11: Player_start_setting_flags = 2 (bit 1 clear): skipped", 2, 0x07123456, 1, {{9, 11, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {0, 0, 255, 2, 255},
      {{0x00, 0x02123456}, {0x04, 0xE100000C}, {0x08, 0x00000000}, {0x28, 0x04124050}, {0x2C, 0x64808080}, {0x30, 0x006400A6}, {0x38, 0x22222222}}, 0x28, 0x07124000},
-    {"mode 11: D_800B531B = 1: kept", 2, 0x07123456, 1, {{9, 11, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {0, 0, 0, 1, 0},
+    {"mode 11: Player_start_setting_flags = 1: kept", 2, 0x07123456, 1, {{9, 11, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {0, 0, 0, 1, 0},
      {{0x00, 0x02124028}, {0x04, 0xE100000C}, {0x08, 0x00000000}, {0x28, 0x04123456}, {0x2C, 0x64808080}, {0x30, 0x006400A6}, {0x34, 0x11111111}, {0x38, 0x22222222}}, 0x50, 0x07124000},
     {"mode 12: D_800B531C = 0xFF: kept", 2, 0x07123456, 1, {{10, 12, 0, 0, 0x11111111, 0x22222222}}, {1, 0, 0}, {0, 0, 0, 0, 255},
      {{0x00, 0x02124028}, {0x04, 0xE100000C}, {0x08, 0x00000000}, {0x28, 0x04123456}, {0x2C, 0x64808080}, {0x30, 0x006400D2}, {0x34, 0x11111111}, {0x38, 0x22222222}}, 0x50, 0x07124000},

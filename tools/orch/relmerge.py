@@ -1,5 +1,7 @@
 # Resolve common conflicts in the release files during an open merge.
-# usage: relmerge.py FILE   (config/release_milestones.yaml | docs/commands.md | tests/test_release_check.py)
+# usage: relmerge.py FILE   (config/release_milestones.yaml | docs/commands/release.md | docs/commands.md | tests/test_release_check.py)
+# The count row (`make release-check`) lives in docs/commands/release.md since the split of 2026-12-07 (m7-docsplit1);
+# docs/commands.md (the index) stays accepted for merges of branches from before it.
 # The manifest uses a three-way merge by milestone ID. The commands count and test id lists have narrower rules.
 import re, subprocess, sys, yaml
 from pathlib import Path
@@ -18,10 +20,10 @@ if f == MANIFEST:
         print(f"relmerge: {error}", file=sys.stderr)
         sys.exit(1)
     Path(f).write_text(merged)
-elif f == 'docs/commands.md':
+elif f in ('docs/commands/release.md', 'docs/commands.md'):
     # theirs may change only the number in "(N entries"
     strip = lambda t: re.sub(r'(release_milestones.yaml` \()[0-9]+ entries', r'\1N entries', t)
-    if strip(base) != strip(theirs): print('relmerge: lane changed commands.md beyond the count'); sys.exit(1)
+    if strip(base) != strip(theirs): print(f'relmerge: lane changed {f} beyond the count'); sys.exit(1)
     out = re.sub(r'(release_milestones.yaml` \()[0-9]+ entries', lambda mm: f'{mm.group(1)}{count()} entries', ours)
     open(f, 'w').write(out)
 elif f == 'tests/test_release_check.py':

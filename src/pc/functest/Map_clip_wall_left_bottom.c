@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived coordinates, scratchpad offsets and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `Map_clip_wall_left_bottom` (src/main/game_800485E4.c): the box test of the types 0x50..0x5F (index 5 of the table D_8008AA24 of
+/* Equivalence test of the FUNCTIONAL `Map_clip_wall_left_bottom` (src/main/collide_moji_hud.c): the box test of the types 0x50..0x5F (index 5 of the table Map_box_tests of
  * Map_collide_move), the mirror image of Map_clip_wall_right_bottom: a left-leaning slanted wall whose left and bottom edges are trimmed. Stage rung of
  * `build/pc/fncov/default.json`. A leaf: nothing is replaced. The harness (boxtest.h) holds the images and the sweeps; this file holds what is specific to the
  * function, read from Map_clip_wall_left_bottom.s of the matching build's split:
@@ -21,7 +21,7 @@
  * Hand mutations of the C that this test fails are listed in the commit that added it. */
 #include "boxtest.h"
 
-s32 Map_clip_wall_left_bottom(s16 *box, s32 arg1);
+s32 Map_clip_wall_left_bottom(s16 *box, s32 type);
 
 static s32 call_c(s16 *box, s32 mode) {
     return Map_clip_wall_left_bottom(box, mode);

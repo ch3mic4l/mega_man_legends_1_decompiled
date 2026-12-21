@@ -1,13 +1,13 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM addresses, flag bits and expected values derived by hand from the asm. */
-/* Equivalence test of `Moji_cmd_D7_choice` (MATCHING since m7-swfix21; src/main/game_800485E4.c, 112 bytes, a message command (a MojiCmdFn) of the START-DOWN path, the sibling of Moji_cmd_DD_list_choice without its byte store, m7-userpath39). The asm is Moji_cmd_D7_choice.s of the
+/* Equivalence test of `Moji_cmd_D7_choice` (MATCHING since m7-swfix21; src/main/collide_moji_hud.c, 112 bytes, a message command (a MojiCmdFn) of the START-DOWN path, the sibling of Moji_cmd_DD_list_choice without its byte store, m7-userpath39). The asm is Moji_cmd_D7_choice.s of the
  * matching build's split. With slot = the argument, an address in the Moji_work array Moji_work (0xC4 bytes per slot):
  *
  *   - i = (slot - Moji_work) / 0xC4 (the asm: the exact division by the multiplicative inverse 0x1A1F58D1 and an arithmetic shift of 2); b72 = the byte slot +0x72, flags = the word slot +0, w6C = the word slot +0x6C;
  *   - the halfword slot +0xBC = 0; slot +0 = flags | 0x400800; slot +0x6C = w6C + 5; slot +0x72 = b72 + 1 (the byte wraps); Moji_answer_marked_index stays;
- *   - the word D_80098B30 &= ~(0x20000 << (i & 31)); the result is 1.
+ *   - the word Moji_choice_word &= ~(0x20000 << (i & 31)); the result is 1.
  *
  * Expectations: the literal rows below (complete expected images of the whole RAM and the scratchpad: the entry image plus exactly the row's words; the far-store controls), the model against the C on 3000
- * seeded cases (slots 0 .. 31, random flags, b72 including 0xFF, w6C including the 32-bit wrap, random D_80098B30 and Moji_answer_marked_index, the whole RAM and the scratchpad compared), and the flawed models, each of
+ * seeded cases (slots 0 .. 31, random flags, b72 including 0xFF, w6C including the 32-bit wrap, random Moji_choice_word and Moji_answer_marked_index, the whole RAM and the scratchpad compared), and the flawed models, each of
  * which must differ from the C on at least three runs. */
 #include "fullmem.h"
 #include "chain.h"
@@ -37,12 +37,12 @@ enum {
     F_SHIFT_PLUS1, /* the bit of the next slot */
     F_HBC_KEPT,    /* hBC not cleared */
     F_BASE_10000,  /* bit 0x10000 << i */
-    F_OR_B30,      /* D_80098B30 |= the bit */
+    F_OR_B30,      /* Moji_choice_word |= the bit */
     F_RET_0,       /* returns 0 */
     F_B72_SAT,     /* b72 saturates at 0xFF */
     F_NFLAW
 };
-static const char *const flawname[F_NFLAW] = {NULL, "b72 + 2", "flags | 0x400000", "w6C + 4", "Moji_answer_marked_index written", "the next slot's bit", "hBC kept", "bit 0x10000 << i", "D_80098B30 |= bit", "result 0", "b72 saturates"};
+static const char *const flawname[F_NFLAW] = {NULL, "b72 + 2", "flags | 0x400000", "w6C + 4", "Moji_answer_marked_index written", "the next slot's bit", "hBC kept", "bit 0x10000 << i", "Moji_choice_word |= bit", "result 0", "b72 saturates"};
 
 static FmImg im_base, im_entry, im_c, im_m, im_want, saved;
 static unsigned fail, rej[F_NFLAW], runs[F_NFLAW], n_far, n_far_ok, n_cases, n_bad, cls[3];

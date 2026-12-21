@@ -1,4 +1,4 @@
-/* Equivalence test of `Model_table_entry` (src/main/game_8002D004.c, MATCHING since m7-swfix16): it finds a 12-byte entry of a model's packed table.
+/* Equivalence test of `Model_table_entry` (src/main/model_tables.c, MATCHING since m7-swfix16): it finds a 12-byte entry of a model's packed table.
  * The expectation comes from the original asm, read instruction by instruction (Model_table_entry.s of the matching build's split):
  *
  *     a2 = (a1 >> 24) << 2 + a0                 v0 = (a1 >> 8) & 0xFF            a0 = (a1 >> 14) & 0x3FC
@@ -20,7 +20,7 @@
 #include <stdio.h>
 #include <string.h>
 
-u8 *Model_table_entry(u32 arg0, u32 arg1);
+u8 *Model_table_entry(u32 model, u32 index);
 
 #define MODEL_A 0x00010000u    /* RAM offsets: the model reached through KSEG0 */
 #define MODEL_B 0x00012000u    /* the second model, reached through its KSEG1 alias */

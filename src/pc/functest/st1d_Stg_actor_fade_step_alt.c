@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the `Stg_actor_fade_step_alt` of the st1d overlay (src/ovl/st1d/text_8010A570.c; the C symbol of the PC build is st1d__Stg_actor_fade_step_alt): starts the fade of the record's colour bytes.
+/* Equivalence test of the `Stg_actor_fade_step_alt` of the st1d overlay (src/ovl/st1d/gunner_and_patrol.c; the C symbol of the PC build is st1d__Stg_actor_fade_step_alt): starts the fade of the record's colour bytes.
  * The asm (200 bytes), in order; a0 = the record `o`:
- *   - o[0xAC] = 5; func_800322A8(o, 5, 0) (the generic hook, FTG_22A8: the C must call it exactly once, with o[0xAC] already 5 and o[0xA] not yet changed); o[0xA] = 6;
+ *   - o[0xAC] = 5; Actor_anim_select_yaw_pose(o, 5, 0) (the generic hook, FTG_22A8: the C must call it exactly once, with o[0xAC] already 5 and o[0xA] not yet changed); o[0xA] = 6;
  *   - r = o[0x64], g = o[0x65], b = o[0x66] (b is read twice, once for the pack and once for the increment); o[0x15E] (halfword) = (r & 0x1F) | ((g & 0x1F) << 5) | ((b & 0x1F) << 10);
  *   - o[0x66] = b + 1; o[0x15E] = o[0x15E] | 0x8000 (the halfword is reloaded; the or is with -0x8000);
  *   - if (signed byte o[0x66] >= 0x10): o[0x15E] = the or'd value & 0x7FFF; o[0x66] = 0x10; if (signed byte o[0x64] != 0x10) { o[0x64] += 4; o[0x65] += 4 } (byte stores, wrapping).
@@ -113,7 +113,7 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2]) {
     ft_gen_hook = NULL;
 
     if (ncalls != 1 || extra != 0) {
-        fprintf(stderr, "st1d Stg_actor_fade_step_alt (%s): func_800322A8 called %d times (want 1), %d unexpected hook calls\n", what, ncalls, extra);
+        fprintf(stderr, "st1d Stg_actor_fade_step_alt (%s): Actor_anim_select_yaw_pose called %d times (want 1), %d unexpected hook calls\n", what, ncalls, extra);
         ok = 0;
     } else if (call_a != (long long)(intptr_t)o || call_b != cb || call_c != 0 || call_fac != 5 || call_state != orig_state) {
         fprintf(stderr, "st1d Stg_actor_fade_step_alt (%s): the call's arguments or the record at the call differ (b %lld, c %lld, fAC %u, state %u)\n", what, call_b, call_c, call_fac, call_state);

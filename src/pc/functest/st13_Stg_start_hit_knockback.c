@@ -2,10 +2,10 @@
 /* Equivalence test of the FUNCTIONAL `Stg_start_hit_knockback` of the st13 overlay (src/ovl/st13/text.c; the C symbol of the PC build is st13__Stg_start_hit_knockback): an actor record's turn to its bearing and the move step.
  * The asm, in order, s0 = the record:
  *   - byte +9 == 6, or (word +0xF8) & 0x38000000 == 0: nothing happens;
- *   - halfword +0x108 = 0; facing = func_80031F84(rec + 0x14, rec + 0x100, (s16) +0x56, 0); halfword +0x56 = (facing & 0xFFFF0000) ? (facing + 0x800) & 0xFFF : facing;
+ *   - halfword +0x108 = 0; facing = Bearing_turn_quadrant(rec + 0x14, rec + 0x100, (s16) +0x56, 0); halfword +0x56 = (facing & 0xFFFF0000) ? (facing + 0x800) & 0xFFF : facing;
  *   - halfwords +0x46 = -0x300, +0x44 = 0x80, +0x4E = 0x80, +0xD4 = 8; byte +0x74 = 1;
- *   - func_8002FEA4(rec, (s16) +0x44, (s16) +0x46, (s16) +0x48); byte +9 = 6; byte +0xA = 0; halfword +0x46 = (u16) +0x46 + (u16) +0x4E.
- * Both callees are recording wraps.h hooks (ft_hook_func_80031F84, ft_hook_func_8002FEA4); NULL outside a test.
+ *   - Actor_move_by_heading(rec, (s16) +0x44, (s16) +0x46, (s16) +0x48); byte +9 = 6; byte +0xA = 0; halfword +0x46 = (u16) +0x46 + (u16) +0x4E.
+ * Both callees are recording wraps.h hooks (ft_hook_Bearing_turn_quadrant, ft_hook_Actor_move_by_heading); NULL outside a test.
  *
  * Expectations. (1) `model()` on an image of ps1ram; the C's call log and the whole of ps1ram (and the scratchpad) must equal the model's.
  * (2) By construction (independent of the model): literal rows with a forced turn result.
@@ -177,11 +177,11 @@ static int run_case(const char *what, u32 seed, const In *in, unsigned seen[NFLA
 
     clog.n = 0;
     hook_log = &clog;
-    ft_hook_func_80031F84 = h_turn;
-    ft_hook_func_8002FEA4 = h_move;
+    ft_hook_Bearing_turn_quadrant = h_turn;
+    ft_hook_Actor_move_by_heading = h_move;
     st13__Stg_start_hit_knockback((StgRec *)(ps1ram + REC));
-    ft_hook_func_80031F84 = NULL;
-    ft_hook_func_8002FEA4 = NULL;
+    ft_hook_Bearing_turn_quadrant = NULL;
+    ft_hook_Actor_move_by_heading = NULL;
     hook_log = NULL;
 
     if (!logs_equal(&clog, &mlog)) {

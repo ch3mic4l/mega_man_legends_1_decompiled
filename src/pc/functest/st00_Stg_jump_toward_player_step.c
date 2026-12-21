@@ -1,20 +1,20 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_jump_toward_player_step` of the st00 overlay (src/ovl/st00/text_8010A9C8.c; the C symbol of the PC build is st00__Stg_jump_toward_player_step): a three-state actor that is
+/* Equivalence test of the FUNCTIONAL `Stg_jump_toward_player_step` of the st00 overlay (src/ovl/st00/scene_actors.c; the C symbol of the PC build is st00__Stg_jump_toward_player_step): a three-state actor that is
  * thrown towards a point derived from the player (the same function as st09 Stg_jump_toward_player_step).
  * The asm (Stg_jump_toward_player_step.s of the matching build's split, 0x344 bytes), in order, s0 = the record, pl = Player_work (0x800B51B0), tail = the sub-record at +0xBC:
  *   - state (byte +0xA): 0 runs the first block and falls into the second, 1 runs the second block, 2 runs the third, any other value returns at once;
- *   - first block: byte +0xA = 1; 8 bytes pl+0x14 -> G0 (St00_jump_saved_player_pos), 16 bytes at D_800B51CC (pl+0x1C) -> G1 (St00_jump_saved_player_fix); rot = lhu D_800B5206; halfwords +0x54 = 0, +0x58 = 0xC00;
- *     D_800B5206 = Bearing_between_svec(pl+0x14, rec+0x14); func_8002FEA4(pl, 0, 0, byte +0xE bit 6 ? 0x800 : -0x800); halfword +0x56 = Bearing_between_svec(rec+0x14, pl+0x14);
+ *   - first block: byte +0xA = 1; 8 bytes pl+0x14 -> G0 (St00_jump_saved_player_pos), 16 bytes at Player_work_fix (pl+0x1C) -> G1 (St00_jump_saved_player_fix); rot = lhu D_800B5206; halfwords +0x54 = 0, +0x58 = 0xC00;
+ *     D_800B5206 = Bearing_between_svec(pl+0x14, rec+0x14); Actor_move_by_heading(pl, 0, 0, byte +0xE bit 6 ? 0x800 : -0x800); halfword +0x56 = Bearing_between_svec(rec+0x14, pl+0x14);
  *     halfword +0x44 = (pl.x - rec.x) / 32 and +0x48 = (pl.z - rec.z) / 32 (signed, rounded towards zero; the halfwords +0x14, +0x18 of both positions);
  *     then 8 bytes G0 -> pl+0x14, 16 bytes G1 -> pl+0x1C, halfword D_800B5206 = rot; tail: halfword +0xC0 = 0x15, byte +0xC4 = 0, halfword +0xBC = (it & 0xFFEF) | 0x40;
  *   - second block: t = (lhu tail+4) - 1 stored as a halfword; halfword +0x46 = (0x10 - t) * 2; the halfwords +0x14, +0x16, +0x18 += +0x44, +0x46, +0x48;
- *     the words +0x1C, +0x20, +0x24 = those halfwords (signed) << 16; r = func_8004B414(rec); when (r & 0x3F00) == 0 and the word +0xD0 has no bit 0x02000000 (read after the call) it returns;
+ *     the words +0x1C, +0x20, +0x24 = those halfwords (signed) << 16; r = Contact_move_actor(rec); when (r & 0x3F00) == 0 and the word +0xD0 has no bit 0x02000000 (read after the call) it returns;
  *     else byte +0xA = 2 and the third block runs;
- *   - third block: e = func_80031618(); when e is not 0: e[0] = 7, e[2] = 0x80, e[3] = 0, func_8002FEA4(rec, 0x1000, 0, 0), 8 bytes rec+0x14 -> e+0x38 (after the call);
+ *   - third block: e = Pool_take_small_effect(); when e is not 0: e[0] = 7, e[2] = 0x80, e[3] = 0, Actor_move_by_heading(rec, 0x1000, 0, 0), 8 bytes rec+0x14 -> e+0x38 (after the call);
  *     always: byte +0 &= 0xFD, byte +0xE |= 1, halfword +0xBC = (it | 1) & 0xFFA1.
  *
- * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the four callees as **recording doubles** (wraps.h: ft_hook_Bearing_between_svec, ft_hook_func_8002FEA4,
- * ft_hook_func_8004B414 and ft_hook_debris for the allocator; test doubles of pc_functest only): one log record per call (arguments as RAM offsets and values, a snapshot of the record, the player,
+ * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the four callees as **recording doubles** (wraps.h: ft_hook_Bearing_between_svec, ft_hook_Actor_move_by_heading,
+ * ft_hook_Contact_move_actor and ft_hook_debris for the allocator; test doubles of pc_functest only): one log record per call (arguments as RAM offsets and values, a snapshot of the record, the player,
  * G0/G1 and the effect record at the call); the bearing doubles return the case's values, the move double may overwrite the player's position, fix and rot.y and the record's x (to show the
  * saved copies are restored and the copy to the effect record comes after the call), the probe double may overwrite the word +0xD0 (to show it is read after the call). The C's call log and the
  * whole of ps1ram must equal the model's. (2) By construction (independent of the model): literal rows of the division, the counter, the states and the final masks. Model-only controls (each must
@@ -41,7 +41,7 @@ void st00__Stg_jump_toward_player_step(StgRec *rec);
 #define EFX 0x001F8000u /* the effect record the allocator returns */
 #define PLW 0x000B51B0u /* Player_work */
 #define ROT 0x000B5206u /* D_800B5206 = Player_work + 0x56 */
-#define FIX 0x000B51CCu /* D_800B51CC = Player_work + 0x1C */
+#define FIX 0x000B51CCu /* Player_work_fix = Player_work + 0x1C */
 #define G0 0x001224C4u  /* St00_jump_saved_player_pos (8 bytes), St00_jump_saved_player_fix follows (16 bytes) */
 #define G1 0x001224CCu
 #define SZ_R 0x100u
@@ -300,13 +300,13 @@ static int run_case(const char *what, u32 seed, const In *in, unsigned seen[NFLA
     clog.n = 0;
     bear_calls = 0;
     ft_hook_Bearing_between_svec = h_bear;
-    ft_hook_func_8002FEA4 = h_move;
-    ft_hook_func_8004B414 = h_probe;
+    ft_hook_Actor_move_by_heading = h_move;
+    ft_hook_Contact_move_actor = h_probe;
     ft_hook_debris = h_alloc;
     st00__Stg_jump_toward_player_step((StgRec *)(ps1ram + REC));
     ft_hook_Bearing_between_svec = NULL;
-    ft_hook_func_8002FEA4 = NULL;
-    ft_hook_func_8004B414 = NULL;
+    ft_hook_Actor_move_by_heading = NULL;
+    ft_hook_Contact_move_actor = NULL;
     ft_hook_debris = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {

@@ -47,11 +47,30 @@ def submodules(root, prefix=''):
         submodules(root / path, full + '/')
 
 
+def tools_dir(environ, log=print):
+    """m7-dualpath1fix1: the verified bin to link, or None after one `MJS GAP: ...` line (the caller exits 2, never a PASS).
+    The name is the staged copy's (MML_TOOLS_BIN) or the published one (MML_TOOLS_BIN_SUM, run.py's pin); the folder is its
+    first candidate that verifies (game_data.resolve: the home share, or its farm mirror, then the staged copy). No name, a
+    bad name or no verified candidate is the GAP: there is no unverified default any more."""
+    import game_data
+    name = environ.get('MML_TOOLS_BIN') or environ.get('MML_TOOLS_BIN_SUM', '')
+    if not re.fullmatch('tools-bin-[0-9a-f]{64}', name):
+        log('MJS GAP: no verified tools-bin: wrong or missing input name (MML_TOOLS_BIN_SUM)')
+        return None
+    try:
+        return game_data.resolve(name, environ.get('MJS_INPUTS') or os.getcwd(), game_data.MASTERS, log=log)
+    except (LookupError, ValueError) as error:
+        log(str(error) if str(error).startswith('MJS GAP') else f'MJS GAP: {error}')
+        return None
+
+
 def main(argv):
     if len(argv) < 4 or not re.fullmatch('[0-9a-f]{40}', argv[0]):
         raise ValueError('code-entry: SHA SNAPSHOT DIGEST CMD required')
     rev, folder, digest, *command = argv
-    if folder != '/mjs/runs/mml-codesnap/' + rev or not re.fullmatch('[0-9a-f]{64}', digest):
+    # the revision's own snapshot, or a split snapshot (m7-gatecode1) whose digest install() recomputes from this checkout
+    split = re.fullmatch('/mjs/runs/mml-codesnap/split-[0-9a-f]{64}', folder) is not None
+    if (folder != '/mjs/runs/mml-codesnap/' + rev and not split) or not re.fullmatch('[0-9a-f]{64}', digest):
         raise ValueError('code-entry: invalid pinned snapshot')
     if os.geteuid() == 0:
         scratch = Path(os.environ.get('MJS_SCRATCH', ''))
@@ -80,18 +99,30 @@ def main(argv):
     run(['git', 'clone', '--no-checkout', 'file:///mjs/repos/mml.git', root])
     run(['git', 'fetch', 'origin', rev], root)
     run(['git', 'checkout', '--detach', rev], root)
+    checkout = time.monotonic()
     submodules(root)
+    modules = time.monotonic()
     (root / '.venv').symlink_to('/opt/venv')
-    (root / 'bin').symlink_to('/mjs/data/mml/bin')
+    sys.path.insert(0, str(root / 'tools/mjs'))
+    tools = tools_dir(os.environ, log=lambda line: print(line, flush=True))
+    if tools is None:
+        return 2
+    (root / 'bin').symlink_to(tools)
     # These two verified tool links are not source changes. There is no disks link.
     with (root / '.git/info/exclude').open('a') as exclude:
         exclude.write('\n/.venv\n/bin\n')
-    sys.path.insert(0, str(root / 'tools/mjs'))
-    import codesnap
-    codesnap.install(folder, root, rev, digest)
-    run(['bash', 'tools/maspsx-patch.sh', 'apply'], root)
-    run(['.venv/bin/python', 'configure.py', '--code-only'], root)
-    print(f'code-entry: rev={rev} cpus={cpus} node={os.environ.get("MJS_NODE")} '
+    linked = time.monotonic()
+    # prepare packages Git objects and tool layers. Only the consumer
+    # (portable_code_entry.py) needs to verify and install the pinned snapshot.
+    preparing = command[:3] == ['.venv/bin/python', 'tools/mjs/portable_code.py', 'prepare']
+    if not preparing:
+        import codesnap
+        codesnap.install(folder, root, rev, digest, split=split)
+        run(['bash', 'tools/maspsx-patch.sh', 'apply'], root)
+        run(['.venv/bin/python', 'configure.py', '--code-only'], root)
+    print(f'code-entry: checkout={checkout-start:.1f}s submodules={modules-checkout:.1f}s '
+          f'tools={linked-modules:.1f}s graph={"skipped" if preparing else f"{time.monotonic()-linked:.1f}s"}', flush=True)
+    print(f'code-entry: rev={rev} snapshot={"split" if split else "revision"} cpus={cpus} node={os.environ.get("MJS_NODE")} '
           f'disks={(root / "disks").exists()} extract={(root / "extract").exists()} '
           f'bootstrap={time.monotonic()-start:.1f}s', flush=True)
     start = time.monotonic()

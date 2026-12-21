@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, record fields and values derived by hand from the asm. */
-/* Equivalence test of `Stage_idx_damage` (src/main/game_80037534.c, MATCHING since m7-swfix16; m7-card-t9zq): the damage to IDX record `arg0`, `void Stage_idx_damage(u16 arg0, s32 arg1)`. The expectation comes
+/* Equivalence test of `Stage_idx_damage` (src/main/camera.c, MATCHING since m7-swfix16; m7-card-t9zq): the damage to IDX record `arg0`, `void Stage_idx_damage(u16 arg0, s32 arg1)`. The expectation comes
  * from the original asm (Stage_idx_damage.s of the matching build's split), read instruction by instruction:
  *
  *   - a0 is masked to 16 bits (andi), the record is 12 * a0 bytes after 0x8015C006 (sll 1, addu a0, sll 2: 32-bit), h = the halfword (lhu) at the record's +6 (0x8015C006 + 12 * a0);
@@ -27,7 +27,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void Stage_idx_damage(u16 arg0, s32 arg1);
+void Stage_idx_damage(u16 rec_no, s32 damage);
 
 #define H6 0x0015C006u /* D_8015C006: the halfword at +6 of IDX record 0 */
 #define W8 0x0015C008u /* D_8015C008: the node word of record 0 */

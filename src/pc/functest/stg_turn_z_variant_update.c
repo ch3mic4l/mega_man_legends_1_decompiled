@@ -1,10 +1,10 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, record offsets and synthetic values. */
-/* Equivalence test of `Stg_turn_z_variant_update` in its two copies with identical asm (tools/families.py; src/ovl/st0b/text_80116A88.c and
- * src/ovl/st0c/text_80109B1C.c; the C symbols of the PC build are st0b__ and st0c__Stg_turn_z_variant_update; m7-demfunc1). The copies differ only in the
+/* Equivalence test of `Stg_turn_z_variant_update` in its two copies with identical asm (tools/families.py; src/ovl/st0b/lake_encounter.c and
+ * src/ovl/st0c/route_and_facing_actors.c; the C symbols of the PC build are st0b__ and st0c__Stg_turn_z_variant_update; m7-demfunc1). The copies differ only in the
  * handler table (st0b St0b_turn_z_variant_handlers, st0c St0c_turn_z_variant_handlers). The expectation comes from the original asm (Stg_turn_z_variant_update.s of the matching build's split,
  * 0x114 bytes), read instruction by instruction:
  *
- *   - byte +8 (lbu) zero: byte +0 |= 4 (lbu, ori, sb in the jal's delay slot), `func_8002F9C4(rec, rec + 3)` (the entry lookup; the test's entry table at
+ *   - byte +8 (lbu) zero: byte +0 |= 4 (lbu, ori, sb in the jal's delay slot), `Table_lookup_entry_stage(rec, rec + 3)` (the entry lookup; the test's entry table at
  *     ENTRY_TABLE_STAGE holds the one entry class 0x10, byte 1 = 5, byte 2 = the record's +3, so the lookup stores that entry's word +4 into the record's
  *     +0x88), then the halfword +0x10 = 0, the word +0x40 = 0x808080, byte +8 = (byte +8 loaded again after the call) + 1;
  *   - the handler: the word D_table[byte +3] (byte +3 loaded after that block) is called with the record (jalr);

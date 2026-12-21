@@ -9,8 +9,8 @@ shared `StgNear4E0` type) and st1e `func_80102E4C`.
 
 | Function | File | Branch that changes it |
 |---|---|---|
-| st10 `func_8010D2AC` | `src/ovl/st10/text_8010C1E8.c` | swfix |
-| st19 `func_8010DDB4` | `src/ovl/st19/text_8010B7F4.c` | swfix |
+| st10 `func_8010D2AC` | `src/ovl/st10/award_events.c` | swfix |
+| st19 `func_8010DDB4` | `src/ovl/st19/awards_and_effects.c` | swfix |
 
 ## Stays FUNCTIONAL
 

@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
-/* Equivalence test of Map_edge_move_nearer (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/Map_edge_move_nearer.s), a listed big stop (1,032 B),
+/* Equivalence test of Map_edge_move_nearer (FUNCTIONAL C in src/main/collide_moji_hud.c; asm src: asm/us/main/nonmatchings/collide_moji_hud/Map_edge_move_nearer.s), a listed big stop (1,032 B),
  * the callee of Map_edge_move that moves the position arg0 (and the second record arg1) against the nearer of two contact edges per axis (the nearer edge of S+0xF0/0xF8 from
  * x, S+0xF4/0xFC from z, S+0xF2/0xFA from y, the last always S+0xF2 with arg2 bit 1), as the y move (arg2 bit 0, small |e1|, S+0xFF & 0x30 clear; result Map_record_move_y's) or the
  * x or z move with the setters Map_record_move_x / Map_record_move_z. The harness is wmtest.h (literal images of every row, model == literal == C, collateral-store control, sweeps,
@@ -8,7 +8,7 @@
  * Hand mutations of the C this test fails are listed in the commit. */
 #include "wm400.h"
 
-s32 Map_edge_move_nearer(s16 *arg0, s16 *arg1, s32 arg2);
+s32 Map_edge_move_nearer(s16 *pos, s16 *pos2, s32 flags);
 
 static s32 model(u8 *img, s32 mode, int *trap, int *path) {
     s16 e[3];

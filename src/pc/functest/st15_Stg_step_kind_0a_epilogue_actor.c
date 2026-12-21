@@ -1,7 +1,7 @@
 /* DATA-OK: patterned synthetic record and a synthetic handler table; offsets and words read from the asm.
- * Asm 80101B94: when byte +8 is 0, calls func_8002F9C4(rec, NULL), stores 0x00C800C8 at +0x158 and 0x421000C8 at +0x15C,
- * calls func_800322A8(rec, 0, 0), then reloads byte +8 and bumps it. Always: reads byte +9 (after that block) and calls
- * the handler at St15_kind_0A_epilogue_phases[byte 9] with rec, then func_80030150(rec+0x1C, rec+0x14) and func_80032488(rec). */
+ * Asm 80101B94: when byte +8 is 0, calls Table_lookup_entry_stage(rec, NULL), stores 0x00C800C8 at +0x158 and 0x421000C8 at +0x15C,
+ * calls Actor_anim_select_yaw_pose(rec, 0, 0), then reloads byte +8 and bumps it. Always: reads byte +9 (after that block) and calls
+ * the handler at St15_kind_0A_epilogue_phases[byte 9] with rec, then Math_round_fixed_to_s16(rec+0x1C, rec+0x14) and Actor_anim_tick_b(rec). */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -36,7 +36,7 @@ static const Ps1FnTable table = {entries, names, 2, NULL, 0};
 static long long call(int kind, long long a, long long b, long long c) {
     unsigned n = ++calls;
     unsigned base = first ? 3 : 1;
-    if (first && n == 2) { /* both words are stored before func_800322A8 */
+    if (first && n == 2) { /* both words are stored before Actor_anim_select_yaw_pose */
         const u32 w158 = 0x00C800C8u, w15C = 0x421000C8u;
         memcpy(expected + 0x158, &w158, 4); memcpy(expected + 0x15C, &w15C, 4);
     }

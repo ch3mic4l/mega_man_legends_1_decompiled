@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic PS1-layout record and two valid dispatch rows.
- * Model: st01/text/Stg_title_sprite_update.s. First-frame branch, both handlers,
+ * Model: st01/title_screen/Stg_title_sprite_update.s. First-frame branch, both handlers,
  * callback-written f08/f09/flags, all stores and call-boundary images. */
 #include "functest.h"
 #include "wraps.h"

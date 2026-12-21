@@ -3,9 +3,15 @@
 **Status (2026-12-01, m7-dualentry2 r1):** DE-Q1 answered (a): rule [M42] (`docs/lane-rules-promotion.md`) and its tooling are in
 the tree: `include/entryalias.h` (`PS1_ENTRY_ALIAS`), `tools/dualentry.py` with the allowlist `config/dualentry.us.yaml` (run by
 `make check`), and `tools/progress.py`, `tools/pc/functest_names.py`, `tools/diff.py`, `tools/formlint.py` and
-`tools/pc/closure.py` read the macro. Rows: **DE1 pending, DE2 pending, DE3 pending** (no `PS1_ENTRY_ALIAS` line in `src/` yet).
-DE2's promotion was built and measured byte-identical in m7-dualentry2 r1 but not committed: the promoted st13 body carries two
-new devicelint D17 findings (the `(SVECTOR *)D_800B51C4` cast its four sibling copies have baselined); see that task's report.
+`tools/pc/closure.py` read the macro. Rows: **DE1 live, DE2 live, DE3 live** (all three since m7-dualland1 r1, 2026-12-08).
+DE2 landed in m7-de2acc1 r1 (2026-12-07; user ruling DE2-Q1 (b)): st13 `Stg_chase_player_timed` is FAKEMATCH with st14's body and
+`PS1_ENTRY_ALIAS(func_8010D9F8, Stg_chase_player_timed, 208, 60, STOP)`; the player position goes through `PLAYER_POS_SVECTOR()`
+(`include/playerpos.h`), so the body holds no hand cast of `D_800B51C4` (`docs/hard/hard-m7-de2acc1.md`).
+DE1 and DE3 landed in m7-dualland1 r1 (2026-12-08; `docs/hard/hard-m7-dualland1.md`): st03 `St03_step_idle` plain C (32 B, the shared `nop`),
+the D404 body `St03_step_face_near_object` plain C in its sibling's spelling, and
+`PS1_ENTRY_ALIAS(Stg_face_near_obj_step, St03_step_idle, 28, 192, FORWARD(St03_step_face_near_object))`; st14 `St14_spawn_crossing_fx` plain C
+over the whole 172 B (the `$s2` copy is a `u8` local with an initializer; the sound choice spelt `!(kind & 1) ? 0x192 : 0x195`) and
+`PS1_ENTRY_ALIAS(St14_stop_at_crossing_fx_tail, St14_spawn_crossing_fx, 116, 56, STOP)`. The entries count with their owner (DE3) or target (DE1).
 
 A **dual entry** is code reached at a second address inside, or at the edge of, another function's extent: a `jal`, a
 `j`/branch from outside, or a stored code pointer to an address that is not that function's C entry. User ruling
@@ -46,9 +52,9 @@ symbols (DE3's `nop` at D9F4). Figures are `tools/diff.py --nonmatching` on this
 
 | # | Unit / file | Host (first entry) | Second entry | Reached by | Shared part | Tier today | What blocks MATCHING | PC build today |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| DE1 | st03 `text_8010CD68.c` | `Stg_face_near_obj_step` prologue at `0x8010D404` (F141) | `0x8010D400` (the split's symbol start; also `St03_step_idle`'s `jr` delay word, F140 / P020, `0x8010D3E4`, 28 B) | `jal 0x8010D400` from `Stg_roamer_frame` (`0x8010519C`, C); the handler table `D_80117110[2]` holds `0x8010D404` | one word (the `nop` at D400): idle's delay slot and the face symbol's first word | both FUNCTIONAL (idle 1 line, 32/28 B; face 16 lines, 176/192 B) | C idle always emits the `nop` itself (32 B); C face starts at D404. Measured jointly (nearpass2, typed approach-tail form): the 220 B pair is byte-identical, the whole overlay differs in one word, the `jal` at `0x8010519C` (now D404); with a D400 alias on idle + 28 (experiment below) no word differs | both FUNCTIONAL bodies; the D404 table word maps to `Stg_face_near_obj_step` through `tools/pc/closure.py` `R4_ENTRY_ALIASES` (hand-written); the `jal` is a C call by name |
-| DE2 | st13 `text_80104F90.c` | `Stg_chase_player_timed` `0x8010D928` (F204 / P115; split symbol 208 B, real function 268 B) | `func_8010D9F8` (`+208`, 60 B, P116) | falls through from the host; the host's two `j` at D9C0/D9DC to D9F8+40; 16 `jal`s from `St13_call_stale_tail_at_square_offsets` (a copy of st0e code whose `jal` meant st0e's own `Stg_fx_spawn_radial_burst` at the same address: a stale call, [M39]) | the last 60 B: the host's tail, run on its frame | host FUNCTIONAL (21 lines, 264/208 B); tail FUNCTIONAL stub + `INCLUDE_ASM` | none in the code: st0e/st14's FAKEMATCH body compiles to the whole 268 B (measured below). Blocked only by the symbol at `+208` ([M41] Q2) | host: FUNCTIONAL C; tail: `PC_HOOK(stale_tail, "st13:func_8010D9F8")` stops the PC build if a stale call is ever reached |
-| DE3 | st14 `text_8010CB98.c` | `St14_spawn_crossing_fx` `0x8010D984` (split symbol 112 B; full span to the tail D984..D9F8 116 B, the extra word the `nop` at D9F4 after the symbol's endlabel; real function 172 B, ending at DA30) | `St14_stop_at_crossing_fx_tail` (`0x8010D9F8`, `+116`, 56 B) | a host branch into tail+4; 16 stale `jal`s from `St14_call_stale_tail_at_square_offsets` (same st0e copy as DE2) | the last 56 B | host FUNCTIONAL (27 lines, 160/112 B; C is 12 B short of the real 172 B); tail FUNCTIONAL stub + `INCLUDE_ASM` | host codegen first (27 lines), then the `+116` symbol | as DE2 (`"st14:func_8010D9F8"`) |
+| DE1 | st03 `forest_dialog_lead.c` | `Stg_face_near_obj_step` prologue at `0x8010D404` (F141) | `0x8010D400` (the split's symbol start; also `St03_step_idle`'s `jr` delay word, F140 / P020, `0x8010D3E4`, 28 B) | `jal 0x8010D400` from `Stg_roamer_frame` (`0x8010519C`, C); the handler table `D_80117110[2]` holds `0x8010D404` | one word (the `nop` at D400): idle's delay slot and the face symbol's first word | both FUNCTIONAL (idle 1 line, 32/28 B; face 16 lines, 176/192 B) | C idle always emits the `nop` itself (32 B); C face starts at D404. Measured jointly (nearpass2, typed approach-tail form): the 220 B pair is byte-identical, the whole overlay differs in one word, the `jal` at `0x8010519C` (now D404); with a D400 alias on idle + 28 (experiment below) no word differs | both FUNCTIONAL bodies; the D404 table word maps to `Stg_face_near_obj_step` through `tools/pc/closure.py` `R4_ENTRY_ALIASES` (hand-written); the `jal` is a C call by name |
+| DE2 | st13 `objects_and_actors.c` | `Stg_chase_player_timed` `0x8010D928` (F204 / P115; split symbol 208 B, real function 268 B) | `func_8010D9F8` (`+208`, 60 B, P116) | falls through from the host; the host's two `j` at D9C0/D9DC to D9F8+40; 16 `jal`s from `St13_call_stale_tail_at_square_offsets` (a copy of st0e code whose `jal` meant st0e's own `Stg_fx_spawn_radial_burst` at the same address: a stale call, [M39]) | the last 60 B: the host's tail, run on its frame | host FUNCTIONAL (21 lines, 264/208 B); tail FUNCTIONAL stub + `INCLUDE_ASM` | none in the code: st0e/st14's FAKEMATCH body compiles to the whole 268 B (measured below). Blocked only by the symbol at `+208` ([M41] Q2) | host: FUNCTIONAL C; tail: `PC_HOOK(stale_tail, "st13:func_8010D9F8")` stops the PC build if a stale call is ever reached |
+| DE3 | st14 `boss_and_lake_group.c` | `St14_spawn_crossing_fx` `0x8010D984` (split symbol 112 B; full span to the tail D984..D9F8 116 B, the extra word the `nop` at D9F4 after the symbol's endlabel; real function 172 B, ending at DA30) | `St14_stop_at_crossing_fx_tail` (`0x8010D9F8`, `+116`, 56 B) | a host branch into tail+4; 16 stale `jal`s from `St14_call_stale_tail_at_square_offsets` (same st0e copy as DE2) | the last 56 B | host FUNCTIONAL (27 lines, 160/112 B; C is 12 B short of the real 172 B); tail FUNCTIONAL stub + `INCLUDE_ASM` | host codegen first (27 lines), then the `+116` symbol | as DE2 (`"st14:func_8010D9F8"`) |
 
 Not dual entries: main `Stack_switch_high` (jumps to a function start); the 96 coincidental words; library code.
 
@@ -56,7 +62,7 @@ Not dual entries: main `Stack_switch_high` (jumps to a function start); the 96 c
 
 DE2 in place, source restored afterwards (`build/us/ovl/st13.bin` checked back to the good hash):
 
-- st13 `Stg_chase_player_timed`'s `INCLUDE_ASM` replaced by st14's FAKEMATCH body (`src/ovl/st14/text_80108290.c`, identical
+- st13 `Stg_chase_player_timed`'s `INCLUDE_ASM` replaced by st14's FAKEMATCH body (`src/ovl/st14/interactive_and_patrol_actors.c`, identical
   text), `func_8010D9F8`'s `INCLUDE_ASM` replaced by a top-level
   `__asm__(".globl func_8010D9F8\n.set func_8010D9F8, Stg_chase_player_timed + 208\n")`.
   **`make check`: `all 251 files byte-identical`, exit 0.** The alias came out `STT_FUNC`, size 268 (GAS copies the host's
@@ -64,7 +70,7 @@ DE2 in place, source restored afterwards (`build/us/ovl/st13.bin` checked back t
   `st13.bin` unchanged.
 - The same object linked with a linker-script line `func_8010D9F8 = Stg_chase_player_timed + 208;` (an extra `-T` script):
   `st13.bin` byte-identical too, but the symbol is `SHN_ABS`, size 0, no type.
-- DE1 (m7-dualentry1fix1), same method: both FUNCTIONAL arms of `src/ovl/st03/text_8010CD68.c` enabled, the face body in
+- DE1 (m7-dualentry1fix1), same method: both FUNCTIONAL arms of `src/ovl/st03/forest_dialog_lead.c` enabled, the face body in
   nearpass1's typed approach-tail form (`docs/hard/hard-m7-nearpass1-variants.md`, F141 "tail-reproduction") renamed to a
   scratch name `St03_face_body`, and after it
   `__asm__(".globl Stg_face_near_obj_step\n.type Stg_face_near_obj_step, @function\n.set Stg_face_near_obj_step, St03_step_idle + 28\n.size Stg_face_near_obj_step, 192\n")`.

@@ -2,6 +2,9 @@
 
 ## Current setup (moved from CLAUDE.md, 2026-10-10; it overrides older text below where they differ)
 
+Orchestrator recipes and numbered lessons (hand merge, fix rounds, queue lessons), read on demand: [orch-recipes](orch-recipes.md);
+handoff shape: [orch-handoff-template](orch-handoff-template.md); status digest: `tools/orch/status.py`.
+
 **The team as of 2026-11-27 (m7-teamdocs1; this block overrides the per-pane text below where they differ).**
 - **One shared queue (user 2026-11-26 20:40, `.team/orch/speedup-2026-11-26.md` item 11).** A task names the **coder type** it needs (Opus,
   Codex Sol, Neon: `servbot add --model`), not a lane, and any free coder of that type takes the next one by priority. A "lane" only names a
@@ -14,7 +17,9 @@
   model waits), not lanes.
 - **Coders (worktree, branch).** mml-coder (`~/MML1-farmhits`, `farmhits`, lane `lane1`), mml-coder2 (`~/MML1-decomp`, `decomp`), mml-coder3
   (`~/MML1-lane3`, `lane3`), mml-coder4 (`~/MML1-lane4`, `lane4`, in the "MML Lane 5" tab), mml-coder5 (`~/MML1-swfix`, `swfix`, tab "MML Lane 5")
-  and mml-coder6 (`~/MML1-lane6`, `lane6`, tab "MML Lane 6", with its reviewer mml-reviewer6 beside it). Each pane's model and `enabled` for
+  and mml-coder6 (`~/MML1-lane6`, `lane6`, tab "MML Lane 6", with its reviewer mml-reviewer6 beside it).
+  Lanes 7–9 (updated 2026-12-11) start by hand. Their panes are mml-coder7 (`~/MML1-lane7`, `lane7`), mml-coder8 (`~/MML1-lane8`, `lane8`) and mml-coder9 (`~/MML1-lane9`, `lane9`,
+  tab "MML Lane 9"). `team.sh` does not start lanes 7–9. Each pane's model and `enabled` for
   today are in the untracked overlays `~/MML1/config/local/servbot.local.yaml` and `config/local/team-profiles.local.yaml` (gitignored,
   m7-cfgsplit1): the tracked `config/servbot.yaml` and `config/team-profiles.yaml` hold the schema and defaults and name their overlay with
   `overlay:`; Servbot, `tools/team_profile.py` and `tools/flowreport.py` lay it on top (mappings merge key by key, other values replace; a
@@ -30,6 +35,21 @@
 - **Reviews are cross-provider** (Servbot `cross_provider_reviews`): Sol work is reviewed by Opus reviewers, Opus and Neon work by Codex.
   **Neon never reviews** (user 2026-11-26). Until Mon 11-30 13:00 four reviewers run (speedup item 8): mml-reviewer and mml-reviewer2 (Opus)
   and mml-reviewer5 and mml-reviewer6 (Codex); mml-reviewer3 and mml-reviewer4 are closed (`enabled: false`).
+- **Review lint (Servbot `review_lint`, `config/servbot.yaml`):** when the dispatcher gives out a review it starts the reviewed
+  task's report lint (`tools/mjs/reportlint_job.py`) in a detached process and sends the review at once (Servbot branch
+  `m7-lintasync1`; before it the submit's push to the MJS mirror, 2.5-14 min, held every dispatch). The prompt names the output
+  file `<Servbot data dir>/reviewlint/<review>.txt`; it gets `exit:` and `job:` lines when the submit ends, or an `MJS GAP:` line
+  when it gives no job id (the reviewer then runs the lint as its brief says). `servbot show REVIEW` prints the state.
+- **Review range-lint batch (Servbot `review_rangelint`, m7-revlintbatch1, RETRO1216-Q1 (a)):** since m7-retrotool34 (retro 2026-12-18 #3)
+  on the dispatcher's first pass after the coder's `servbot done` (a review waits, the pre-review check passed; else at review dispatch), detached, the
+  dispatcher runs `tools/mjs/revlint_job.py`: ONE MJS job (key `mml-revlint-<review>-<HEAD sha>`) runs the Lean-reviews range lints
+  over the report's review range, and the script collects them into `<Servbot data dir>/reviewlint/<review>.rangelint.txt` (PENDING
+  with the job id while it runs, then per lint its exit code and last lines; `MJS GAP:` lines for a failed submit, a job that ended
+  failed/lost/cancelled, a wait timeout or a missing lint). The reviewer reads the file (the reviewer sandbox cannot fetch MJS logs);
+  `servbot show REVIEW` prints a `reviewrangelint` line. While the file is PENDING the review prompt names ONE waiter on its job
+  (`review_rangelint_wait` in `config/servbot.yaml`: `mjswake.py JOB`), not the old `tail --pid` wait; no job id or no result after it is an
+  MJS GAP for the reviewer. Coders still run their own lints. A collector killed by a dispatcher restart or a
+  reboot is re-adopted when the dispatcher starts (m7-revlintcollect1): the same job is collected (no second submit) within the 5400 s from the first start.
 - **Farm retired (user 2026-12-01):** `make pc-test` / `make pc-san-test` and every other heavy or long job run in MJS (C20; MJS
   decides placement, no local fallback); only the `mjswake.py` waiter uses `servbot job launch --kind local`. `make check` and
   `make pc-check` stay in the lane's own tree.
@@ -140,10 +160,17 @@ run that failed partway, a pane made by hand): move a pane from another tab with
 a reviewer3 made by hand needs `/new`, `/rename MML Reviewer 3` and the "Reviewer brief" prompt.
 The hook can't set the session name or `/rc` itself, which is why the orchestrator is launched by
 hand. As orchestrator: queue every coding task by coder type through Servbot (absolute report paths; a lane only for a technical reason) and
-every diff for a review by the other provider before merging — see `docs/team.md` for the roles and the review loop. If your own pane is named
+every diff for a review by the other provider before merging — see `docs/team.md` for the roles and the review loop. Build tips by picks with
+`tools/orch/tippick.py` (m7-tippick1; `docs/commands/orch.md`): it picks one task's commits onto mml1-1.0, takes the base's `docs/claims.md`
+with the task's rows at the lane tip's state, keeps both sides of an append-only conflict, checks the task's files against the lane tip, and
+leaves no branch when it stops; `servbot tip add` only after it exits 0 (it prints the line, never runs it). If your own pane is named
 `mml-coder`, `mml-coder2` to `mml-coder6`, `mml-neon`, `mml-reviewer`, `mml-reviewer2` to `mml-reviewer6` or `mml-automater`, or titled `MML Coder*`, `MML Reviewer*` or `MML Automater` (the authoritative check — a Herdr restart restores pane
 names and titles but not per-pane env, so `MML_ROLE` is only ever a hint; see `docs/team.md`), you are not the
 orchestrator: read `docs/team.md` and don't start the team.
+
+**The user's time (m7-sluser1; session-log review 2026-12-07 item 8).** Every reply to the user ends with the open questions, each with
+its default (`QID: question? Default: <rec> at HH:MM unless it is a decision gate`), or `No open questions.` A user answer is saved at
+once with `tools/orch/answer.py QID "WORDS"` (LIVE LIST, dated decisions log, and the stamp that holds the session cycle for 5 min).
 
 **Session cycle (`tools/session_cycle.py`, replaces the automater; user 2026-10-17).** At the end of a task or batch the
 orchestrator writes `HANDOFF.md` itself (archiving the previous one), then, as its last tool call, runs
@@ -157,7 +184,8 @@ orchestrator writes `HANDOFF.md` itself (archiving the previous one), then, as i
 4. sends `/pickup then start the next steps from HANDOFF.md` (`--prompt` to override), checks the agent starts working, and if not clears
    the input line (`ctrl+u`) and sends it once more.
 It logs every step to `${XDG_CACHE_HOME:-$HOME/.cache}/mml-cycle.log`. Guards (exit 2, nothing sent): the pane must host a `claude` agent
-whose cwd is this checkout, not a worker (name or title), `HANDOFF.md` must be younger than 60 minutes, no other cycle running (lock),
+whose cwd is this checkout, not a worker (name or title), `HANDOFF.md` must be younger than 60 minutes, no user answer saved in the last 5 minutes
+(`tools/orch/answer.py`'s stamp, checked again before the `/clear`; `--ignore-answer`), no other cycle running (lock),
 `MML_ROLE` unset (set at all, even empty, refuses), and a calling pane that is a worker is refused. **Strict records (m7-cycle r5):** every herdr record the
 cycle acts on goes through one parser (`parse_agent`; `parse_pane` for a calling pane without an agent). It accepts a record only with a nonempty
 `pane_id` (the pinned one, once resolved: `--pane` may name the agent, but it is resolved once, confirmed by a second lookup by id, and every later record
@@ -442,6 +470,18 @@ would tell the orchestrator the worker is done when it may still be editing.
    `python3 tools/claimslint.py --archive` (`--servbot` also moves rows whose task is finished in Servbot) and commits both files
    as `[docs] claims: sweep`. `mergetip.sh` sweeps a lane-tip merge itself when archive-held rows are its only claims findings
    (m7-claimsarch1fix: a lane tip that edited `docs/claims.md` before the move), noted in `mergetip.log` and the merge message.
+   **Batch merges** (m7-batchmerge1, user ruling RETRO1215-Q1 (a), 2026-12-15): when two or more lane tips are ready, the automerge
+   service (`tools/orch_automerge.py`) stacks up to `automerge.batch_cap` (4) of them, oldest first, on one scratch tree
+   (`tools/orch/mergetip.sh LANE SHA TEXT LANE SHA TEXT ...`: one merge commit per tip, each with its own `Merge LANE at SHA: TITLE`
+   message) and runs ONE merge check (make check + pc-check + pc + mergetests) on the stack. Green: integration fast-forwards to the
+   stack, each tip is closed at its own merge commit (`servbot tip merged ID --as SHA`), one `merge.log` line per tip, one event,
+   pushed as today. A tip whose scratch merge conflicts with an earlier one leaves the batch and stays ready; a ready tip another
+   batch tip's revision holds (an older tip kept open with `servbot tip add --keep`) is left out and closed with that tip. Red
+   (or any other failure): nothing merges, the batch's tips are noted in `.team/orch/batchfailed.json` and merge one at a time,
+   oldest first, with today's handling (CHECK FAILED holds, conflict trees for the orchestrator), until their revision changes.
+   A single ready tip, a tip with a `--rerun`, an untitled one or one of a red batch at the head of the list keeps today's one-tip
+   path. Off: `automerge: {batch: false}` in `config/local/orch.local.yaml`; `orch_automerge.py --dry-run --once` prints the batch
+   it would build.
 
 ## Herdr restarts
 
@@ -611,7 +651,7 @@ Read after the Coder brief (the same rules apply; this section only changes wher
 The orchestrator's tasks name **absolute** report paths under `/home/chris/MML1/.team/`
 (e.g. `/home/chris/MML1/.team/foo-r1-report.md`): write the report there, not under the worktree's own
 `.team/`. Commit on `decomp` when (and only when) a task says so, following CLAUDE.md's commit rules, with
-`make check` green before each commit (docs-only commits exempt: golden rule 3). Reply in this pane as the Coder brief says.
+`make check` green at each commit's revision before it merges (docs-only commits exempt: golden rule 3). Reply in this pane as the Coder brief says.
 
 ## Coder 3 brief
 
@@ -620,7 +660,7 @@ Read after the Coder brief (the same rules apply; this section only changes wher
 Your tasks come from the shared queue (any kind its brief names). The orchestrator's tasks
 name **absolute** report paths under `/home/chris/MML1/.team/` (e.g. `/home/chris/MML1/.team/foo-r1-report.md`):
 write the report there, not under the worktree's own `.team/`. Commit on `lane3` when (and only when) a task
-says so, following CLAUDE.md's commit rules, with `make check` green before each commit (docs-only commits exempt: golden rule 3). Reply in this pane as the
+says so, following CLAUDE.md's commit rules, with `make check` green at each commit's revision before it merges (docs-only commits exempt: golden rule 3). Reply in this pane as the
 Coder brief says.
 
 ## Coder 4 brief
@@ -632,7 +672,7 @@ Every job, however light (`make check` and `make pc-check` too), runs in MJS on 
 The orchestrator's tasks
 name **absolute** report paths under `/home/chris/MML1/.team/` (e.g. `/home/chris/MML1/.team/foo-r1-report.md`):
 write the report there, not under the worktree's own `.team/`. Commit on `lane4` when (and only when) a task
-says so, following CLAUDE.md's commit rules, with `make check` green before each commit (docs-only commits exempt: golden rule 3). Reply in this pane as the
+says so, following CLAUDE.md's commit rules, with `make check` green at each commit's revision before it merges (docs-only commits exempt: golden rule 3). Reply in this pane as the
 Coder brief says.
 
 ## Coder 5 brief
@@ -642,7 +682,7 @@ Read after the Coder brief (the same rules apply; this section only changes wher
 Your tasks come from the shared queue (any kind its brief names; the per-function loop is in `CLAUDE.md`). The orchestrator's tasks
 name **absolute** report paths under `/home/chris/MML1/.team/` (e.g. `/home/chris/MML1/.team/foo-r1-report.md`):
 write the report there, not under the worktree's own `.team/`. Commit on `swfix` when (and only when) a task
-says so, following CLAUDE.md's commit rules, with `make check` green before each commit (docs-only commits exempt: golden rule 3). Reply in this pane as the
+says so, following CLAUDE.md's commit rules, with `make check` green at each commit's revision before it merges (docs-only commits exempt: golden rule 3). Reply in this pane as the
 Coder brief says.
 
 ## Coder 6 brief
@@ -652,7 +692,7 @@ Read after the Coder brief (the same rules apply; this section only changes wher
 Your tasks come from the shared queue (any kind its brief names; the per-function loop is in `CLAUDE.md`).
 Every job, however light (`make check` and `make pc-check` too), runs in MJS on a committed revision (user 2026-12-02; no local fallback).
 The orchestrator's tasks name **absolute** report paths under `/home/chris/MML1/.team/`: write the report there, not under the worktree's own
-`.team/`. Commit on `lane6` when (and only when) a task says so, following CLAUDE.md's commit rules, with `make check` green before each commit (docs-only commits exempt: golden rule 3).
+`.team/`. Commit on `lane6` when (and only when) a task says so, following CLAUDE.md's commit rules, with `make check` green at each commit's revision before it merges (docs-only commits exempt: golden rule 3).
 Reply in this pane as the Coder brief says.
 
 ## Servbot (the work queue)
@@ -673,6 +713,15 @@ only on the caller's own running task: a positive match of the pane id recorded 
 `next --take --pane-id`) against `$HERDR_PANE_ID`, so a task started without one is the orchestrator's to close. Reads (`ls`, `show`, `claims`, `next`) are open to everyone. Review tasks are added by the orchestrator after reading a coder's
 report (the review's brief names the commit range).
 
+**Holding an unstarted task (m7-holdwriter1, 2026-12-14).** Servbot has no hold verb; a task is held by moving it to a model no enabled pane
+serves (`servbot model ID claude-fable-5-2 --effort medium`) and released by moving it back (`servbot model ID claude-opus-5-5 --effort medium`).
+Neither Servbot nor any watcher undoes this (only `servbot model` writes a `task-model` event). The hold of dualpath1fix1 (12-14 03:09:52) was
+undone by the same shell line: its backlog note was `echo "... restore \`servbot model ID claude-opus-5-5 ...\`." >> backlog.md`, and backticks
+inside double quotes are command substitution, so writing the note ran the restore (its output, `ID: model claude-opus-5-5 medium`, is what
+the note holds). Recipe: run the hold as its own command; write any note that names a command with single quotes or a quoted heredoc
+(`cat >> .team/orch/backlog.md <<'EOF'`), never backticks or `$(...)` in double quotes; then check `servbot show ID | grep '^model'` and
+the `events.log` tail (exactly one `task-model` line to the hold model) before ending the turn.
+
 **How a task flows.**
 1. The orchestrator adds it: `servbot add ID --queue mml --tier haiku|sonnet|opus|codex --brief PATH [--priority N] [--lane L] [--claim X ...] [--after ID ...]`,
    or from a template: `servbot add ID --queue mml --template sweep-batch --set k=v ...` (templates in `config/servbot-templates/`: sweep batch, family
@@ -682,10 +731,15 @@ report (the review's brief names the commit range).
    For list-scoped retries, put `## Retry pool` before `Checks:` with one `- unit:function` line per eligible function and one `Allowed exclusions:` line (reason codes or `none`), as specified in [Coder rules](lane-rules.md#coder-rules).
 2. `servbot dispatch` picks, for each free pane of the matching tier (the `panes` of `config/servbot.yaml`), the next task (ready follow-ups first,
    then priority, then age; claim overlaps and unfinished deps block). A pane is free when herdr shows it idle and it holds no running task; a parked task permits reuse only under the
-   MJS-only rule in "Parking on the final tests" below. A parked local job in the worktree holds the pane. The pane gets a fresh
+   MJS-only rule in "Parking on the final tests" below. A parked local job in the worktree holds the pane.
+   If dispatch fails after sending, the failed task keeps its pane until Herdr reports it ready and the visible screen
+   clears the task id. A Codex title naming the task or a visible Working status also holds the pane. Check the pane
+   before retrying the failed task, since retry clears that reservation. The pane gets a fresh
    session (`/clear` for Claude; `/new` plus Enter on the worktree chooser for Codex, then the cwd and model line are
    checked), one prompt that names the brief, the report path and the exact `servbot` commands the worker may run, and the dispatcher reads the pane
-   back to see the prompt landed. Before that, a Claude pane running an older Claude Code than `claude --version` is quit and started again
+   back to see the prompt landed. Codex can also show the task id in a new title or start a Working line.
+   If the normal landing poll finds no proof, Codex gets one final read after `--landing-retry` seconds (default 3).
+   Before that, a Claude pane running an older Claude Code than `claude --version` is quit and started again
    (Servbot claudefresh1, m7-claudefresh1; user 2026-11-27 ~19:05) with `config/servbot.yaml`'s `claude.start`: the command
    `tools/team_profile.py --start-args NAME`, the active profile's line that team.sh uses; a failed relaunch skips the pane and leaves the task
    queued (event `relaunch-failed`). This replaces the stopgap `.team/orch/claude-refresh.sh` once that Servbot is installed.
@@ -694,6 +748,7 @@ report (the review's brief names the commit range).
    configured (use that type's argument names), and parks with `servbot park ID --job J`. Otherwise, and for Codex,
    `servbot job launch --kind local --task ID -- python3 /home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py MJS_ID`
    records and runs only the waiter; park on its returned job ID. Follow the MJS skill and the dispatch prompt for submission.
+   A Claude pane parks this way on every MJS job it waits on, light ones too, never a wait in the pane (`docs/lane-rules.md` [C28]).
 4. The watcher records the job result; the parked task becomes ready with a raised priority, and the dispatcher resumes it on the
    lane that ran it (the same task, no new one). Reuse of its pane follows the MJS-only rule below;
    a ready resume waits until the pane's current task has parked or finished and the pane is idle. A lost connection or a waiter
@@ -735,6 +790,10 @@ When every task commit is in and the quick checks have results:
    parked **only on MJS jobs**, each testing a named committed revision in MJS's own clone, the pane is free and the dispatcher may
    give it the next **unbound** task in the same worktree. Any parked local job that uses the worktree keeps the pane held until
    that job finishes; mixed MJS/local parking also holds it. This covers existing local jobs, not permission to start new heavy local runs.
+   Uncommitted edits hold the worktree too (Servbot `tree_dirt`, m7-dirtystart1): while `git status --porcelain --untracked-files=no` lists
+   changes there, no other code task (unbound or lane-bound) starts in it; the dispatcher gives it to a free pane with a clean worktree or
+   leaves it queued with one note naming the pane, worktree, file count and the lane's parked tasks. Only the parked/ready owner resumes there;
+   reviews and untracked scratch files are unaffected. So park with your edits committed, or expect the pane to wait for you.
 3. The next task's commits land above the parked task's commits. Never reset, amend or rebase them. A later tip must list every
    contained task (`servbot tip add` records that list); tip and queue mutations remain the orchestrator's work.
 4. On resume, read the result for the MJS ID and committed revision originally recorded. Report that revision and its actual result;

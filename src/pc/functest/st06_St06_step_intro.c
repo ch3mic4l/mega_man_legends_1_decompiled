@@ -9,14 +9,14 @@
 #include <stdint.h>
 #include <string.h>
 void st06__St06_step_intro(StgRec *);
-extern u8 St06_intro_spawn_records[], D_8012391C[];
+extern u8 St06_intro_spawn_records[], St06_intro_delayed_spawn_record[];
 #define REC 0x1e0000
 static int calls[16], count, condition, flag, mutate;
 static StgRec *active;
 static long long hook(int kind,long long a,long long b,long long c) {
     if (kind == FTG_ST06_338C || kind == FTG_ST06_33F8) FT_CHECK((StgRec *)(intptr_t)a == active);
     if (mutate && (kind == FTG_ST06_338C || kind == FTG_5D7C0)) active->f04 = 9;
-    if (kind == FTG_42238) FT_CHECK((u8 *)(intptr_t)a == D_800B51B0);
+    if (kind == FTG_42238) FT_CHECK((u8 *)(intptr_t)a == Player_work);
     if (kind == FTG_ENQ4ID) FT_CHECK((u32)a == 0x2000000b);
     if (kind == FTG_ENQ2) FT_CHECK(a == 0 && b == 1 && c == 0);
     if (kind == FTG_17C30) FT_CHECK(a == 10);
@@ -25,7 +25,7 @@ static long long hook(int kind,long long a,long long b,long long c) {
     if (kind == FTG_EAE8) {
         u8 *arg = (u8 *)(intptr_t)a;
         if (active->f04 == 1) FT_CHECK(arg == (count == 2 ? PS1_P(u8, PS1_A(St06_intro_spawn_records) + 0x28) : St06_intro_spawn_records));
-        else FT_CHECK(arg == D_8012391C);
+        else FT_CHECK(arg == St06_intro_delayed_spawn_record);
     }
     if (count < 16) calls[count++] = kind;
     if (kind == FTG_42238 || kind == FTG_1D878 || kind == FTG_DE84) return condition;
@@ -51,14 +51,14 @@ void functest_st06_St06_step_intro(void) {
     FtGenHook *old=ft_gen_hook; FtFlagQuery *oldflag=ft_hook_Sce_flag_test; int oldwrap=ft_st1a_wrap;
     FtCdReady *oldready=ft_hook_cd_ready;
     int oldevent=ft_st06_event_wrap;
-    StgRec *r=(StgRec *)(ps1ram+REC); PL_WORK *p=(PL_WORK *)D_800B51B0; unsigned state,mode;
+    StgRec *r=(StgRec *)(ps1ram+REC); PL_WORK *p=(PL_WORK *)Player_work; unsigned state,mode;
     memcpy(saved,r,sizeof saved); memcpy(player_saved,p,sizeof player_saved);
     globals[0]=D_800C356C; globals[1]=D_800C356D; globals[2]=Stage_request_stage; globals[3]=Stage_request_entry; globals[4]=D_800C3570; globals[5]=D_800C3571;
     ft_gen_hook=hook; ft_hook_Sce_flag_test=flag_hook; ft_st1a_wrap=1; active=r; mutate=0;
     ft_hook_cd_ready=ready_hook;
     ft_st06_event_wrap=1;
     for(state=0;state<8;state++) for(mode=0;mode<2;mode++) {
-        memset(r,0,0x100); memset(p,0,sizeof *p); r->f00=0x7f; r->f04=state; r->f08=0; r->state=1; p->f00=3; p->f09=9; p->f76=7; p->f448=5;
+        memset(r,0,0x100); memset(p,0,sizeof *p); r->f00=0x7f; r->f04=state; r->f08=0; r->state=1; p->f00=3; p->f09=9; p->carry=7; p->f448=5;
         *(u32 *)((u8 *)r+0xc)=31; /* PS1-layout */
         Fade_timer=0; D_80098788=0; D_80098A58=mode?0x08000000:0; D_800A395C=0; condition=mode; flag=0; count=0;
         st06__St06_step_intro(r);
@@ -69,7 +69,7 @@ void functest_st06_St06_step_intro(void) {
         case 3: check_calls(e3,1); FT_CHECK(r->f04==4 && p->f00==1); break;
         case 4: if(mode) { check_calls(e4,2); FT_CHECK(r->f04==5); } else { check_calls(e4b,4); FT_CHECK(r->f04==4); } break;
         case 5: check_calls(e5,3); FT_CHECK(r->f04==6 && D_800A395C==1); break;
-        case 6: if(mode) { FT_CHECK(count==0 && r->f00==0x7f); } else { check_calls(e6,3); FT_CHECK(p->f09==10 && p->f76==0 && p->f00==0 && r->f00==0 && D_800C356C==-1 && D_800C356D==0 && D_800C3571==0xff && Stage_request_stage==6 && Stage_request_entry==5 && D_800C3570==2); } break;
+        case 6: if(mode) { FT_CHECK(count==0 && r->f00==0x7f); } else { check_calls(e6,3); FT_CHECK(p->f09==10 && p->carry==0 && p->f00==0 && r->f00==0 && D_800C356C==-1 && D_800C356D==0 && D_800C3571==0xff && Stage_request_stage==6 && Stage_request_entry==5 && D_800C3570==2); } break;
         default: FT_CHECK(count==0 && r->f04==7); break;
         }
     }

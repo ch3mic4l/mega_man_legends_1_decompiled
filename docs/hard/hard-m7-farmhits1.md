@@ -7,14 +7,14 @@
 The farm (permuter on the compute farm) reported three HITs (score 0) whose sources are the permuter's raw output. A hit is a *form that compiles to the target*, not yet honest C: each of the
 three needed something the house rules forbid. One became MATCHING (`st17 func_80102598`); two stay `INCLUDE_ASM`.
 
-### st13 `func_80107D40` (`text_80104F90.c`): no honest form
+### st13 `func_80107D40` (`objects_and_actors.c`): no honest form
 
 The hit matches only through a dead `if (off)` on an **uninitialised** local whose two arms store the same values in a different order. That is a scheduler trick, not a reading of the code: the
 arms are indistinguishable at run time (the local is never set), so the C does not say what the original did. The plain forms tried (the same stores without the dead branch) stay at **6 differing lines (score 230), 100 B vs 96 B**. Left as `INCLUDE_ASM`.
 
 *Update (m7-sweep68 r2, 2026-10-23): FUNCTIONAL now (`INCLUDE_ASM` for the PS1 build, the plain single call under `NON_MATCHING`, functest `src/pc/functest/st13_St13_dispatch_player_area_trigger.c`; r1 had made it MATCHING through the dead test, which the orchestrator rejected: an unset local read is undefined C and the PC build is `-O2`). The reading above still stands: the matching form is a scheduler form, not a reading of the original source. See `docs/hard/hard-m7-sweep68.md`.*
 
-### st19 `func_80108D18` (`text_80107898.c`): the hit rewrote a prototype
+### st19 `func_80108D18` (`proximity_actor_shots.c`): the hit rewrote a prototype
 
 The function walks a script of `u16` pairs (sound id, frames) at the address stored in the word `f374`/`f376`, calls `func_8001A050(id, &pos)` when the id is not 0 and steps the pointer (a
 `0xFFFF` terminator jumps back by the next halfword times two). The hit's body is that, and it matches **only because the permuter declared `func_8001A050(volatile unsigned int, StgPos *)` in
@@ -39,7 +39,7 @@ The second farm run (st0b `func_8010C264`, st10 `func_801080E8`, st19 `func_8010
 
 ### st19 `func_80108D18`: now MATCHING (the prototype of `func_8001A050` was the blocker)
 
-`func_8001A050` (`src/main/game_80017618.c`) stores its first argument with one `sh a0,2(rec)` and never extends it, so the callee fixes no signedness: `s16 id` was only the type the first author gave it. Every
+`func_8001A050` (`src/main/cd_loader.c`) stores its first argument with one `sh a0,2(rec)` and never extends it, so the callee fixes no signedness: `s16 id` was only the type the first author gave it. Every
 declaration of it (74: the header, the definition, the overlays' local ones, the functest wrapper) is now `s32 id`; `make check` stays byte-identical over all 251 files, so no caller needs the `s16` (a caller that
 passed a computed value would have lost its `sll/sra` and failed). With `s32` the call passes the `lhu` result unextended, and the honest C of `func_80108D18` matches (the cursor word is read through a
 `PS1-layout` view of the record; three reads of it, as the target has). Its caller `func_8010806C` now passes `arg0` (the prototype is no longer empty); still MATCH.

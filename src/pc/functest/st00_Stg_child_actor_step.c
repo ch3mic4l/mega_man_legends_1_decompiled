@@ -129,7 +129,7 @@ void functest_st00_Stg_child_actor_step(void) {
     unsigned initial,post,obj,place,count=0,controls=0;
     fm_save(&saved); pc_r4_install(&table); ft_gen_hook=generic;
     ft_hook_st00_Stg_child_take_hit=hit; ft_hook_RotMatrix=rotate; ft_hook_ScaleMatrix=scale;
-    ft_hook_func_8002FEA4=move; ft_hook_Nearobj_append_pair=pair;
+    ft_hook_Actor_move_by_heading=move; ft_hook_Nearobj_append_pair=pair;
     fm_pattern(); fm_save(&start);
     for(place=0;place<2;place++) for(initial=0;initial<32;initial++)
     for(post=0;post<32;post++) for(obj=0;obj<4;obj++) {
@@ -151,6 +151,6 @@ void functest_st00_Stg_child_actor_step(void) {
     FT_CHECK(count==8192); fm_copy(&at_call[0],&actual);
     FT_CHECK(fm_far_controls(&expected,&actual,&at_call[0],&controls)==2 && controls==2);
     ft_gen_hook=NULL; ft_hook_st00_Stg_child_take_hit=NULL; ft_hook_RotMatrix=NULL; ft_hook_ScaleMatrix=NULL;
-    ft_hook_func_8002FEA4=NULL; ft_hook_Nearobj_append_pair=NULL; pc_r4_install(NULL);
+    ft_hook_Actor_move_by_heading=NULL; ft_hook_Nearobj_append_pair=NULL; pc_r4_install(NULL);
     fm_load(&saved); fm_save(&actual); FT_CHECK(fm_equal(&saved,&actual));
 }

@@ -15,7 +15,7 @@
 #include "debugtext.h"
 #include "stage_id.h"
 
-/* One kernel-thread slot (PS1-layout, 0x80 bytes, four at THREAD_SLOTS); D_801F8300 holds the address of the running
+/* One kernel-thread slot (PS1-layout, 0x80 bytes, four at THREAD_SLOTS); Thread_current_slot holds the address of the running
  * one. state: 0 free, 1 waiting val frames, 2 and 4 ready to run, 0x7F running. The first two fields are also how
  * Thread_yield_with_value hands a value to the scheduler. */
 typedef struct {
@@ -36,15 +36,27 @@ typedef struct {
 } ThreadSlot;
 PS1_LAYOUT(ThreadSlot, 0x80);
 
-/* The part of a kernel thread control block the setup touches (psx-spx, "BIOS Threads"; 0xC0 bytes each). */
+/* A kernel thread control block (psx-spx, "BIOS Threads"; 0xC0 bytes each): the saved registers r0..r31 (gp is reg[28],
+ * at 0x78), then epc, hi, lo, sr and cause. Thread_init_slots reads the BIOS gp and sets each slot's sr. CrashTcb, below,
+ * is the same record for the crash screen, whose body tokens stay frozen (m7-tcbunify1). */
 typedef struct {
-    u8 pad0[0x78];
-    u32 gp;         /* 0x78 */
-    u8 pad7C[0x18];
+    u32 status;     /* 0x00 */
+    u32 mode;       /* 0x04 */
+    u32 reg[32];    /* 0x08, r0..r31 */
+    u32 epc;        /* 0x88 */
+    u32 hi;         /* 0x8C */
+    u32 lo;         /* 0x90 */
     u32 sr;         /* 0x94 */
-    u8 pad98[0xC0 - 0x98];
+    u32 cause;      /* 0x98 */
+    u32 unused9C[9];
 } Tcb;
 PS1_LAYOUT(Tcb, 0xC0);
+#if defined(VERSION_PC) && !defined(PS1_NO_GENERIC) /* the PC compile checks the offsets (offsetof via psyq/libgte.h's <stddef.h>); pc_check's parse pass has none */
+STATIC_ASSERT(offsetof(Tcb, reg[28]) == 0x78, tcb_gp_at_0x78);
+STATIC_ASSERT(offsetof(Tcb, epc) == 0x88, tcb_epc_at_0x88);
+STATIC_ASSERT(offsetof(Tcb, sr) == 0x94, tcb_sr_at_0x94);
+STATIC_ASSERT(offsetof(Tcb, cause) == 0x98, tcb_cause_at_0x98);
+#endif
 
 /* One pad's state (PS1-layout; the two instances at 0x800C0C00 and 0x800C0D68 are 0x168 apart, taken as the size). The
  * raw read is at +0..+7; Pad_update derives the rest each frame. */
@@ -77,19 +89,19 @@ typedef struct {
 } PadState;
 PS1_LAYOUT(PadState, 0x168);
 
-extern u8 D_800C0C00[], Pad_state_port2[]; /* two PadState; incomplete arrays keep absolute addressing */
+extern u8 Pad_state_port1[], Pad_state_port2[]; /* two PadState; incomplete arrays keep absolute addressing */
 void Pad_double_tap_update(PadState *pad);
 
 void Pad_double_tap_button(PadState *pad, s32 mask, s32 i);
 
 extern s32 Thread_reopen_pending;
-extern u32 D_801F8300[]; /* one word, the address of a ThreadSlot; incomplete array keeps absolute addressing */
+extern u32 Thread_current_slot[]; /* one word, the address of a ThreadSlot; incomplete array keeps absolute addressing */
 extern s32 Debug_trap_enabled; /* the debug flag; at gp itself */
 extern GameDB Display_buffers[]; /* the two display buffers */
 /* D1 amendment, user 2026-11-11 11:25 Q-F1: scalar display-buffer address,
  * reached absolutely through game.c absolute_externs. */
 extern u32 D_80098934; /* the address of the buffer being filled */
-extern u8 D_80098A8C;
+extern u8 Frame_skip_put_env;
 extern u32 D_80098158; /* a code address (the callback Thread_slots_run runs); PS1-layout, stored with PS1_FN_ADDR */
 /* vsyncs since the last frame ended: the VSync callback Frame_vsync_cb adds 1, the frame loop waits on it and clears it. volatile because an
  * interrupt writes it; reached by lui/%lo: `absolute_externs` in config/compilers.yaml (D1 amendment, user 2026-11-11 small Q1). */
@@ -98,11 +110,11 @@ extern volatile s32 Frame_vsync_count;
 /* The objects below lie outside the gp window or are read as full addresses by the original; unsized arrays keep that
  * addressing, no layout claim. */
 extern s32 D_800D9BCC[], D_800D9BD0[];   /* both set from VSync(1) each frame */
-extern volatile s32 D_80098A90; /* the last DrawSync(1) result; volatile only to order its store in Game_run_frame_loop (see the marker there) */
+extern volatile s32 Draw_sync_last; /* the last DrawSync(1) result; volatile only to order its store in Game_run_frame_loop (see the marker there) */
 extern s32 Frame_skip_draw_otag[];                 /* nonzero: skip DrawOTag */
-extern s32 D_80098864[];                 /* the scene number */
-extern u32 D_800806EC[];                 /* per-scene word table, rows of 8 bytes, two words each */
-extern u32 D_800A4D40[], Player0_ordering_tables[], Player1_ordering_tables[]; /* ordering tables, ClearOTagR'd (two buffers each) */
+extern s32 Frame_prim_bank[];                 /* the row of Frame_prim_starts the frame takes (1 while a loading screen runs) */
+extern u32 Frame_prim_starts[];                 /* rows of 8 bytes, two words each: the primitive area start per display buffer */
+extern u32 Main_ordering_tables[], Player0_ordering_tables[], Player1_ordering_tables[]; /* ordering tables, ClearOTagR'd (two buffers each) */
 void __main(void);
 void Debug_install_crash_handler(void);
 void Thread_open_slot(s32 slot_index, void (*entry)(void));
@@ -123,7 +135,7 @@ void Pads_update(void);
  * Submits the previous ordering table, samples the pads, clears the next buffer
  * and runs the thread tasks, sound, CD, text and screen effects in that order.
  * Then waits for the GPU and runs the fade and image updates. */
-/* FAKEMATCH(volatile): D_80098A90 is declared volatile only to order its DrawSync(1) store after the move of a0 (it is written only here and never read; refused 2026-11-11 11:25 Q-F3) */
+/* FAKEMATCH(volatile): Draw_sync_last is declared volatile only to order its DrawSync(1) store after the move of a0 (it is written only here and never read; refused 2026-11-11 11:25 Q-F3) */
 void Game_run_frame_loop(void) {
     GameDB *db;
     u32 *row;
@@ -149,10 +161,10 @@ void Game_run_frame_loop(void) {
         } while (Frame_vsync_count < lim);
         Frame_vsync_count = 0;
         D_800D9BCC[0] = D_800D9BD0[0] = VSync(1);
-        D_80098A90 = DrawSync(1);
+        Draw_sync_last = DrawSync(1);
         DrawSync(0);
         ResetGraph(1);
-        if (D_80098A8C == 0) {
+        if (Frame_skip_put_env == 0) {
             PutDispEnv(PS1_P(GameDB, D_80098934));
             PutDrawEnv(&PS1_P(GameDB, D_80098934)->draw);
         }
@@ -166,12 +178,12 @@ void Game_run_frame_loop(void) {
         db = &Display_buffers[buf];
         *cur_buf = buf;
         D_80098934 = PS1_A(db);
-        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + ((u32)buf << 12));
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(Main_ordering_tables + ((u32)buf << 12));
         ClearOTagR(db->ot, 8);
-        ClearOTagR(D_800A4D40 + (*cur_buf << 12), 0x1000);
+        ClearOTagR(Main_ordering_tables + (*cur_buf << 12), 0x1000);
         ClearOTagR(Player0_ordering_tables + (*cur_buf << 9), 0x200);
         ClearOTagR(Player1_ordering_tables + (*cur_buf << 9), 0x200);
-        row = D_800806EC + D_80098864[0] * 2;
+        row = Frame_prim_starts + Frame_prim_bank[0] * 2;
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = row[*cur_buf];
         Thread_slots_run();
         PC_HOOK(cpu_threads);
@@ -193,7 +205,7 @@ void Game_run_frame_loop(void) {
 
 extern u8 D_800C0FC0[]; /* the third pad-sized block (cleared with the two pad states) */
 extern u32 D_800C0C34[], D_800C0D9C[]; /* a pad state's word at +0x34 */
-extern s32 D_800D9B00[], D_80098824[], D_80098864[];
+extern s32 D_800D9B00[], Frame_skip_scene_draw[], Frame_prim_bank[];
 extern s16 Math_cos_table[]; /* the 64-entry cosine table (D_800BBCF8 the sine table), filled below */
 void Cd_loader_init(void);
 void Card_init(void);
@@ -210,15 +222,15 @@ void Game_system_init(void) {
     ResetCallback();
     Cd_loader_init();
     ResetGraph(3);
-    D_80098A8C = 1;
+    Frame_skip_put_env = 1;
     SetVideoMode(0);
     InitGeom();
     SetGeomOffset(0xA0, 0x78);
     SetGeomScreen(0x180);
-    Memory_range_zero(D_800C0C00, D_800C0C00 + 0x4C8);
+    Memory_range_zero(Pad_state_port1, Pad_state_port1 + 0x4C8);
     Memory_range_zero(Pad_state_port2, Pad_state_port2 + 0x4C8);
     Memory_range_zero(D_800C0FC0, D_800C0FC0 + 0x4C8);
-    InitPAD(D_800C0C00, 8, Pad_state_port2, 8);
+    InitPAD(Pad_state_port1, 8, Pad_state_port2, 8);
     D_800C0C34[0] = 0x4001;
     D_800C0D9C[0] = 0x4001;
     angle = 0;
@@ -233,8 +245,8 @@ void Game_system_init(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) = 0;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
     VSyncCallback(Frame_vsync_cb);
-    D_80098824[0] = 0;
-    D_80098864[0] = 0;
+    Frame_skip_scene_draw[0] = 0;
+    Frame_prim_bank[0] = 0;
     do {
         Math_cos_table[angle >> 6] = rcos(angle);
         D_800BBCF8[angle >> 6] = rsin(angle);
@@ -300,7 +312,7 @@ void Pad_update(PadState *pad) {
 /* Updates both pads (Pad_update). */
 void Pads_update(void) {
     PC_HOOK(pads_update);
-    Pad_update((PadState *)D_800C0C00);
+    Pad_update((PadState *)Pad_state_port1);
     Pad_update((PadState *)Pad_state_port2);
 }
 
@@ -339,58 +351,70 @@ s32 Frame_vsync_cb(void) {
     return Frame_vsync_count;
 }
 
-extern u16 D_800C0C26[], D_800C0D8E[]; /* `now` (+0x26) of the two PadState records at D_800C0C00 and Pad_state_port2; [] keeps lui addressing (outside the gp window) */
+extern u16 Pad_state_port1_now[], Pad_state_port2_now[]; /* `now` (+0x26) of the two PadState records at Pad_state_port1 and Pad_state_port2; [] keeps lui addressing (outside the gp window) */
 /* Toggles the debug flag when pad 1 holds mask 0x0F00 and pad 2 holds mask 0x2000.
  * The caller of this pad chord check remains unknown. */
 void Debug_toggle_trap_flag(void) {
-    if ((D_800C0C26[0] & 0xF00) == 0xF00 && (D_800C0D8E[0] & 0x2000) != 0) {
+    if ((Pad_state_port1_now[0] & 0xF00) == 0xF00 && (Pad_state_port2_now[0] & 0x2000) != 0) {
         Debug_trap_enabled ^= 1;
     }
 }
 
-#ifdef NON_MATCHING
 typedef struct {
     u8 x, y, z, pad; /* text position: column (x 8 px), row, and the z field at bit 17 */
     u32 str;         /* PS1 address of the label (C1) */
 } CrashRow;
 PS1_LAYOUT(CrashRow, 8);
+/* The 16 exception-code names as PS1 addresses (C1); a record so the table is copied to the frame as one block, as the original copies it. */
+typedef struct {
+    u32 name[16];
+} CrashNames;
+PS1_LAYOUT(CrashNames, 0x40);
+/* The same kernel thread control block as Tcb, above, as the crash screen's frozen body spells it: reg[32..36] are
+ * epc, hi, lo, sr and cause. Kept apart because tools/fakematch.py's body history admits only member renames ([P7]; m7-tcbunify1). */
+typedef struct {
+    u32 status;
+    u32 mode;
+    u32 reg[40];
+    u32 system[6];
+} CrashTcb;
+PS1_LAYOUT(CrashTcb, 0xC0);
+#define CRASH_TCB_EPC 32   /* reg[] index of the saved epc; hi, lo, sr and cause follow */
+#define CRASH_TCB_CAUSE 36 /* reg[] index of the saved cause */
 extern CrashRow Debug_crash_register_labels[]; /* the 37 fixed labels of the register page */
 extern CrashRow Debug_crash_header_rows[]; /* the title row, then the two break-code messages (0x1C00, 0x1800) */
 extern u8 Debug_crash_hex_format[]; /* "%08x" */
-extern u16 D_800C0D92[];      /* pad bits of the second PadState record (Pad_state_port2 + 0x2A): bit 0 pages, bit 0x1000 toggles */
-extern s8 D_800987D4[];
-extern u32 Debug_exception_name_table[];      /* 16 PS1 addresses of the exception-code names */
+extern u16 Pad_state_port2_edge[];      /* pad bits of the second PadState record (Pad_state_port2 + 0x2A): bit 0 pages, bit 0x1000 toggles */
+extern s8 Debug_text_page[];
+extern CrashNames Debug_exception_name_table[];      /* one record: the 16 PS1 addresses of the exception-code names */
 void func_80020A40(void);
 void Debug_move_memory_cursor(u32 *cursor);
 void Debug_mem_view_draw(u32 addr, u32 mode);
 
 #define CRASH_POS(r) (((u32)(r).x << 3) | ((u32)(r).y << 12) | ((u32)(r).z << 17))
+#define CRASH_EXC_CODE(cause) (((cause) >> 2) & 0xF) /* the exception code field of the cause register */
 
-/* The crash screen, handler of event 0xF0000010: copies the 16 exception-code names and the faulting thread's 48 TCB words, resets
- * both display buffers, then loops forever drawing the register page (cause, EPC, registers) or, on pages 1-3, a memory dump; pad bit 0 turns the
- * page, bit 0x1000 switches the dump between RAM and scratchpad. FUNCTIONAL (test src/pc/functest/Debug_draw_crash_screen.c); PC_HOOK(frame)
- * at the loop top is the PC build's bounded exit (empty on PS1); the TCB and frame buffers are reached as PS1 addresses (C1). */
+/* The crash screen, handler of event 0xF0000010: copies the 16 exception-code names and the faulting thread's TCB, resets both display
+ * buffers, then loops forever drawing the register page (cause, EPC, registers) or, on pages 1-3, a memory dump; pad bit 0 turns the
+ * page, bit 0x1000 switches the dump between RAM and scratchpad. Test src/pc/functest/Debug_draw_crash_screen.c; PC_HOOK(frame) at the
+ * loop top is the PC build's bounded exit (empty on PS1); the TCB and frame buffers are reached as PS1 addresses (C1). */
+/* FAKEMATCH(carry-temp, edited body): the title row's position is computed into `pos` and the exception name read into `name` before the unrelated Debug_text_page store and both are passed after it; `pos` only orders the loop's hoisted addresses (the asm reads the row's bytes after the store), so carry Q2 does not cover it (refused 2026-11-02, [M15]; fableswarm2 W3) */
 s32 Debug_draw_crash_screen(void) {
-    u32 names[16];
+    CrashNames names = Debug_exception_name_table[0];
     u32 cursors[2];
-    u32 regs[48];
-    u32 *tcb;
-    u32 cause, epc, code, memory_region, page, buf, pad, break_code, column;
-    s32 i;
-    CrashRow *header_rows;
-    u8 *cur_buf;
+    CrashTcb regs;
+    CrashTcb *tcb;
+    u32 cause, epc, region, page, pad, num, i;
+    s32 buf;
+    GameDB *db;
+    u32 pos, name;
 
-    for (i = 0; i < 16; i++) {
-        names[i] = Debug_exception_name_table[i];
-    }
-    tcb = PS1_P(u32, *PS1_P(u32, *(u32 *)MEMMAP_PTR(PS1_KSEG0_BASE + PS1_KVAR_PCB)));
-    for (i = 0; i < 48; i++) {
-        regs[i] = tcb[i];
-    }
-    cause = tcb[0x98 / 4];
-    epc = tcb[0x88 / 4];
+    tcb = PS1_P(CrashTcb, *PS1_P(u32, *PS1_KUSEG_P(u32, PS1_KVAR_PCB)));
+    regs = *tcb;
+    cause = tcb->reg[CRASH_TCB_CAUSE];
+    epc = tcb->reg[CRASH_TCB_EPC];
     ExitCriticalSection();
-    memory_region = 0;
+    page = region = 0;
     cursors[0] = PS1_KSEG0_BASE;
     cursors[1] = PS1_SCRATCH_BASE;
     Display_buffers[0].draw.ofs[1] = 0;
@@ -405,12 +429,8 @@ s32 Debug_draw_crash_screen(void) {
     Display_buffers[1].draw.isbg = 1;
     Display_buffers[1].draw.dtd = 0;
     Display_buffers[1].draw.dfe = 1;
-    D_80098824[0] = 0;
+    Frame_skip_scene_draw[0] = 0;
     func_80020A40();
-    page = 0;
-    header_rows = Debug_crash_header_rows;
-    code = (cause >> 2) & 0xF;
-    cur_buf = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     for (;;) {
         PC_HOOK(frame);
         VSync(0);
@@ -418,57 +438,64 @@ s32 Debug_draw_crash_screen(void) {
         PutDrawEnv(&PS1_P(GameDB, D_80098934)->draw);
         DrawOTag(&PS1_P(GameDB, D_80098934)->ot[7]);
         Pads_update();
-        buf = *cur_buf ^ 1;
-        D_80098934 = PS1_A(&Display_buffers[buf]);
-        *cur_buf = buf;
-        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + (buf << 12));
-        ClearOTagR(Display_buffers[buf].ot, 8);
-        ClearOTagR(D_800A4D40 + ((u32)*cur_buf << 12), 0x1000);
-        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = CRASH_PRIM_BUF + ((u32)*cur_buf << 17);
+        /* flip the buffer, as Game_run_frame_loop does */
+        buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) ^ 1;
+        db = &Display_buffers[buf];
+        *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) = buf;
+        D_80098934 = PS1_A(db);
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(Main_ordering_tables + ((u32)buf << 12));
+        ClearOTagR(db->ot, 8);
+        ClearOTagR(Main_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 12), 0x1000);
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = CRASH_PRIM_BUF + ((u32)*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 17);
         Debug_draw_text();
-        D_800987D4[0] = 0;
-        Debug_text_append(CRASH_POS(header_rows[0]), PS1_P(u8, header_rows[0].str), (s32)names[code]);
-        pad = D_800C0D92[0];
+        pos = CRASH_POS(Debug_crash_header_rows[0]);
+        name = names.name[CRASH_EXC_CODE(cause)];
+        Debug_text_page[0] = 0;
+        Debug_text_append(pos, PS1_P(u8, Debug_crash_header_rows[0].str), (s32)name);
+        pad = Pad_state_port2_edge[0];
         if (pad & 1) {
             page = (page + 1) & 3;
         }
         if (pad & 0x1000) {
-            memory_region ^= 1;
+            region ^= 1;
         }
-        if (page != 0) {
-            Debug_move_memory_cursor(&cursors[memory_region]);
-            Debug_mem_view_draw(cursors[memory_region], page - 1);
-            continue;
-        }
-        if (code == 9) { /* break: the code field of the instruction at epc */
-            break_code = *PS1_P(u32, epc) >> 6;
-            if (break_code == 0x1800) {
-                Debug_text_append(CRASH_POS(header_rows[2]), PS1_P(u8, header_rows[2].str));
-            } else if (break_code == 0x1C00) {
-                Debug_text_append(CRASH_POS(header_rows[1]), PS1_P(u8, header_rows[1].str));
-            } else {
-                Debug_text_append(0x3010, Debug_crash_hex_format, (s32)break_code);
+        if (page == 0) {
+            if (CRASH_EXC_CODE(cause) == 9) { /* break: the code field of the instruction at epc */
+                num = *PS1_P(u32, epc) >> 6;
+                switch (num) {
+                case 0x1C00:
+                    Debug_text_append(CRASH_POS(Debug_crash_header_rows[1]), PS1_P(u8, Debug_crash_header_rows[1].str));
+                    break;
+                case 0x1800:
+                    Debug_text_append(CRASH_POS(Debug_crash_header_rows[2]), PS1_P(u8, Debug_crash_header_rows[2].str));
+                    break;
+                default:
+                    Debug_text_append(0x3010, Debug_crash_hex_format, (s32)num);
+                    break;
+                }
             }
-        }
-        Debug_text_append(0x20B0, Debug_crash_hex_format, (s32)epc);
-        for (i = 0; i < 37; i++) {
-            Debug_text_append(CRASH_POS(Debug_crash_register_labels[i]), PS1_P(u8, Debug_crash_register_labels[i].str));
-        }
-        column = 0;
-        for (i = 0; i < 32; i++) { /* r0..r31: 20 rows in the first column, the rest in the second */
-            if (i >= 20) {
-                column = 1;
+            Debug_text_append(0x20B0, Debug_crash_hex_format, (s32)epc);
+            for (i = 0; i < 37; i++) {
+                Debug_text_append(CRASH_POS(Debug_crash_register_labels[i]), PS1_P(u8, Debug_crash_register_labels[i].str));
             }
-            Debug_text_append(((column * 20 + 7) << 3) | ((i - column * 20 + 4) << 12), Debug_crash_hex_format, (s32)regs[2 + i]);
-        }
-        for (i = 0; i < 5; i++) { /* epc, hi, lo, sr, cause */
-            Debug_text_append(0x100D8 + i * 0x1000, Debug_crash_hex_format, (s32)regs[0x22 + i]);
+            for (i = 0, num = 0; i < 32; i++) { /* r0..r31: 20 rows in the first column, the rest in the second */
+                if (i >= 20) {
+                    num = 1;
+                }
+                Debug_text_append(((num * 20 + 7) << 3) | ((i - num * 20 + 4) << 12), Debug_crash_hex_format, (s32)regs.reg[i]);
+            }
+            /* epc, hi, lo, sr, cause */
+            Debug_text_append(0x100D8, Debug_crash_hex_format, (s32)regs.reg[CRASH_TCB_EPC]);
+            Debug_text_append(0x110D8, Debug_crash_hex_format, (s32)regs.reg[CRASH_TCB_EPC + 1]);
+            Debug_text_append(0x120D8, Debug_crash_hex_format, (s32)regs.reg[CRASH_TCB_EPC + 2]);
+            Debug_text_append(0x130D8, Debug_crash_hex_format, (s32)regs.reg[CRASH_TCB_EPC + 3]);
+            Debug_text_append(0x140D8, Debug_crash_hex_format, (s32)regs.reg[CRASH_TCB_EPC + 4]);
+        } else {
+            Debug_move_memory_cursor(&cursors[region]);
+            Debug_mem_view_draw(cursors[region], page - 1);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", Debug_draw_crash_screen);
-#endif
 
 extern s32 Debug_exception_event_handle;
 s32 Debug_draw_crash_screen(void);
@@ -488,11 +515,11 @@ void Debug_install_crash_handler(void) {
 void Debug_move_memory_cursor(u32 *cursor) {
     u32 saved_address = *cursor;
     u32 step = 1;
-    if (D_800C0D8E[0] & 0x8000) { step = 0x10; }
-    if (D_800C0D8E[0] & 0x4000) { step = 0x100; }
-    if (D_800C0D8E[0] & 0x2000) { step = 0x1000; }
-    if (D_800C0D8E[0] & 0x10) { *cursor = saved_address - (step << 3); }
-    if (D_800C0D8E[0] & 0x40) { *cursor += step << 3; }
+    if (Pad_state_port2_now[0] & 0x8000) { step = 0x10; }
+    if (Pad_state_port2_now[0] & 0x4000) { step = 0x100; }
+    if (Pad_state_port2_now[0] & 0x2000) { step = 0x1000; }
+    if (Pad_state_port2_now[0] & 0x10) { *cursor = saved_address - (step << 3); }
+    if (Pad_state_port2_now[0] & 0x40) { *cursor += step << 3; }
     if (saved_address >= PS1_KSEG0_BASE) {
         if (*cursor >= PS1_KSEG0_BASE) { if (*cursor <= PS1_KSEG0_CURSOR_LIMIT) { return; } }
     } else {
@@ -501,17 +528,17 @@ void Debug_move_memory_cursor(u32 *cursor) {
     *cursor = saved_address;
 }
 
-extern s8 D_800987D4[]; /* unsized, as in game_800485E4.c and game_8006259C.c */
+extern s8 Debug_text_page[]; /* unsized, as in collide_moji_hud.c and island_map_debug.c */
 extern u8 Debug_memory_word_row_format[]; /* unsized: its address is an argument (the word-row format) */
 extern u8 Debug_memory_halfword_row_format[]; /* the halfword-row format */
 
-/* Memory-viewer dump: clears D_800987D4, then prints 16 rows of 8 bytes from the PS1 address addr at positions 0x5010, 0x6010, ...
+/* Memory-viewer dump: clears Debug_text_page, then prints 16 rows of 8 bytes from the PS1 address addr at positions 0x5010, 0x6010, ...
  * (one text line per row): mode 0 as two words, mode 1 as four halfwords, mode 2 as eight bytes; any
- * other mode prints nothing. Only Debug_draw_crash_screen (the 0xF0000010 event handler, FUNCTIONAL) calls it. */
+ * other mode prints nothing. Only Debug_draw_crash_screen (the 0xF0000010 event handler, byte-identical since m7-fableswarm2) calls it. */
 void Debug_mem_view_draw(u32 addr, u32 mode) {
     u32 row;
 
-    D_800987D4[0] = 0;
+    Debug_text_page[0] = 0;
     switch (mode) {
     case 0:
         for (row = 0; row < 16; row++) {
@@ -546,7 +573,7 @@ void Thread_init_slots(void) {
     /* The asm holds 0x100 (BIOS kernel variable table base) in $t2 ahead of the loop and loads 0x110 as kvars[4] (0x10($t2)). */
     u32 *kvars = PS1_KUSEG_P(u32, PS1_KVAR_TCB - 0x10);
     s32 i;
-    u32 gp = PS1_P(Tcb, *PS1_KUSEG_P(u32, PS1_KVAR_TCB))->gp;
+    u32 gp = PS1_P(Tcb, *PS1_KUSEG_P(u32, PS1_KVAR_TCB))->reg[28]; /* the BIOS thread's gp */
     u32 *routine_dst;
 
     for (i = 0; i < 4; i++) {
@@ -562,7 +589,7 @@ void Thread_init_slots(void) {
     for (i = 0; i < 9; i++) {
         *routine_dst++ = Thread_routine_defaults[i];
     }
-    D_801F8300[0] = THREAD_SLOTS;
+    Thread_current_slot[0] = THREAD_SLOTS;
 }
 
 typedef void ThreadFn(void);
@@ -575,10 +602,10 @@ typedef void ThreadFn(void);
  * reopen request (Thread_reopen_pending, from Thread_request_reopen) closes the slot's thread and opens it again on D_80098158.
  * The running-slot word is reached through its address (CURRENT_SLOT_WORD) at every use but the first two (other forms: 28 differing lines). */
 void Thread_slots_run(void) {
-    D_801F8300[0] = THREAD_SLOTS;
+    Thread_current_slot[0] = THREAD_SLOTS;
     do {
         {
-            ThreadSlot *slot = PS1_P(ThreadSlot, D_801F8300[0]);
+            ThreadSlot *slot = PS1_P(ThreadSlot, Thread_current_slot[0]);
             s16 frames_left; /* the countdown is tested as a halfword: asm `sll 16; bnez` after `lhu; addiu -1; sh` (no `andi 0xffff`); as s32: 6 more differing lines, 392 vs 400 B */
 
             switch (slot->state) {
@@ -638,7 +665,7 @@ void Thread_open_slot(s32 slot_index, void (*entry)(void)) {
 /* Passes a value back to the main thread through the running slot.
  * Marks the slot as yielded and switches to the main thread. */
 void Thread_yield_with_value(s16 value) {
-    ThreadSlot *slot = PS1_P(ThreadSlot, D_801F8300[0]);
+    ThreadSlot *slot = PS1_P(ThreadSlot, Thread_current_slot[0]);
 
     slot->val = value;
     slot->state = 1;
@@ -731,7 +758,7 @@ void Thread_reload_current_program(char *filename) {
     }
     PCclose(file);
     FlushCache();
-    Thread_request_reopen(PS1_FN(LoadedFn, PS1_P(ThreadSlot, D_801F8300[0])->entry));
+    Thread_request_reopen(PS1_FN(LoadedFn, PS1_P(ThreadSlot, Thread_current_slot[0])->entry));
 }
 
 /* The running thread's slot seen as the original clears it (PS1-layout): eight halfwords from +0x60 and sixteen bytes from +0x71 (the last byte is
@@ -744,7 +771,7 @@ typedef struct {
 } ThreadSlotClear;
 PS1_LAYOUT(ThreadSlotClear, 0x82);
 
-/* Clears eight halfwords from +0x60 and sixteen bytes from +0x71 of the thread slot whose address D_801F8300 holds (the running thread's). Which fields
+/* Clears eight halfwords from +0x60 and sixteen bytes from +0x71 of the thread slot whose address Thread_current_slot holds (the running thread's). Which fields
  * they are is not known. No caller in main, LOGO or the overlays (no jal and no linked word). */
 void Thread_clear_slot_tail(void) {
     u32 *p, *q;
@@ -759,18 +786,18 @@ void Thread_clear_slot_tail(void) {
 }
 
 /* The body of task 0, installed by Game_run_frame_loop before its frame loop: clears the two-byte record
- * D_80098B1C (TaskStateRec, include/taskrec.h: state +0, sub-step +1), then each frame calls the handler
+ * Boot_task_state (TaskStateRec, include/taskrec.h: state +0, sub-step +1), then each frame calls the handler
  * that the state byte selects from Boot_task_handlers (Boot_init_task, Boot_start_title_task (title), Boot_idle_task_state),
  * passing it the record, and yields (Thread_yield_with_value(1)). It never returns; the handlers step `state` and `sub` themselves. */
 typedef void TaskStateFn(TaskStateRec *rec);
-extern TaskStateRec D_80098B1C[1]; /* addressed by lui/%lo, not $gp: `absolute_externs` in config/compilers.yaml (D1) */
+extern TaskStateRec Boot_task_state[1]; /* addressed by lui/%lo, not $gp: `absolute_externs` in config/compilers.yaml (D1) */
 extern u32 Boot_task_handlers[]; /* per state: PS1 code address of its handler */
 
 void Boot_run_task(void) {
-    D_80098B1C[0].state = 0;
-    D_80098B1C[0].sub = 0;
+    Boot_task_state[0].state = 0;
+    Boot_task_state[0].sub = 0;
     for (;;) {
-        PS1_FN(TaskStateFn, Boot_task_handlers[D_80098B1C[0].state])(D_80098B1C);
+        PS1_FN(TaskStateFn, Boot_task_handlers[Boot_task_state[0].state])(Boot_task_state);
         Thread_yield_with_value(1);
     }
 }
@@ -778,11 +805,11 @@ void Boot_run_task(void) {
  * from a 15-min farm permuter hit). The old note had the bias the wrong way round: it is our pointer form that cc1 biases by 0xE, not the original's. */
 extern DR_MODE Fade_overlay_draw_modes[]; /* two draw-mode packets, then the two TILEs below (incomplete arrays keep absolute addressing) */
 extern TILE Fade_overlay_tiles[];
-extern s32 D_800C1B20[], D_800C1B24[];
-extern u16 D_800C1B28[];
-extern s16 D_800C1B2A[], Game_sound_last_headwear[], Game_sound_last_mode[], Game_sound_last_slot[], D_800C1B86[];
+extern s32 D_800C1B20[], Game_clear_frames[];
+extern u16 Game_clear_count[];
+extern s16 Game_ending_flag[], Game_sound_last_headwear[], Game_sound_last_mode[], Game_sound_last_slot[], D_800C1B86[];
 extern u8 Game_aim_pitch_button_select[], Game_sound_mono[], Game_map_marker_hidden[];
-extern s8 D_800C1B6B[]; /* Game_work's mode byte (signed, as in the other main files) */
+extern s8 Game_stage_mode[]; /* Game_work's mode byte (signed, as in the other main files) */
 void Moji_work_reset(void);
 void Card_clear_screen_work(void);
 void Cd_enqueue_6(s32 file);
@@ -809,13 +836,13 @@ void Boot_init_task(TaskStateRec *rec) {
     Moji_work_reset();
     Card_clear_screen_work();
     Cd_enqueue_6(0x1D);
-    D_800C1B6B[0] = 1;
+    Game_stage_mode[0] = 1;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 0;
     D_800C1B20[0] = 0;
-    D_800C1B24[0] = 0;
-    D_800C1B28[0] = 0;
-    D_800C1B2A[0] = 0;
-    D_800C1B64[0] = 0;
+    Game_clear_frames[0] = 0;
+    Game_clear_count[0] = 0;
+    Game_ending_flag[0] = 0;
+    Game_pad_mask_selection[0] = 0;
     Game_aim_pitch_button_select[0] = 0;
     Game_sound_mono[0] = 0;
     Game_map_marker_hidden[0] = 0;
@@ -826,26 +853,17 @@ void Boot_init_task(TaskStateRec *rec) {
     rec->state++;
 }
 
-/* D_80098AA8 is the TaskRec of include/taskrec.h (one 12-byte record) */
-extern s32 D_80098AAC, D_80098AB0; /* the record's other two words */
 void Title_run_task(void);
 
-/* Clears the three title task record words, then requests a thread reopen at
- * the title task entry. This is state 1 of the boot task. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
-/* m7-mainfix1: 9 differing lines, 52/64 B; independent assembly model
- * and mutant checks in src/pc/functest/main_task_controls.c. */
-/* Matching needs the D1 file-boundary decision for the Z tail after the cut window (docs/hard.md, Boot_start_title_task). */
+/* Boot state 1 ignores the boot record and clears the entire title record,
+ * so Title_run_task starts in state 0 at substep 0.
+ * Thread_request_reopen restarts the calling slot at Title_run_task. */
 void Boot_start_title_task(TaskStateRec *unused) {
-    *(s32 *)&D_80098AA8 = 0; /* PS1-layout: the record's first word */
-    D_80098AAC = 0;
-    D_80098AB0 = 0;
+    PS1_SET_BYTE_QUAD(Title_task_rec.b.state, Title_task_rec.b.sub, Title_task_rec.b.f02, Title_task_rec.b.stage_toggle, 0, 0, 0, 0);
+    Title_task_rec.b.f04 = 0;
+    Title_task_rec.b.f08 = 0;
     Thread_request_reopen(Title_run_task);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", Boot_start_title_task);
-#endif
 
 /* Leaves boot task state 2 idle until the dispatcher yields. */
 void Boot_idle_task_state(TaskStateRec *unused) {
@@ -860,13 +878,13 @@ extern s32 D_80098AB4[];     /* incomplete arrays: the original addresses these 
 extern s16 Fade_overlay_enable[];
 extern s16 Fade_timer[]; /* the fade-in countdown the title states wait on (also below) */
 /* beyond the gp window: scalars would be gp-relative and fail to link, so these stay incomplete arrays (linking only, not a layout claim) */
-extern u16 D_800C0C2A[];
+extern u16 Pad_state_port1_edge[];
 void Hud_reset_work(void);
-void Cd_yield_until_idle(s32 arg0);
+void Cd_yield_until_idle(s32 unused_mode);
 void Music_request_area_sequence(void);
 void Player_clear_request(void);
 void Title_copy_image_blocks(void);
-void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 id, s32 word_a, s32 word_b);
 void Pool_flush_pending_frees(void);
 
 typedef void TaskFn(u8 *r);
@@ -875,10 +893,9 @@ typedef void TaskFn(u8 *r);
  * Run one Title_state_handlers entry per frame and yield. A confirm press
  * in state 2 opens the menu, with its initial step selected by the fade.
  * MATCHING (m7-swfix20; was FUNCTIONAL): the C unchanged but for D_80098AB4 and Fade_overlay_enable as incomplete arrays (8 differing lines as
- * scalars, the two gp-relative accesses; every main file declares Fade_overlay_enable so since m7-swfix21) and TaskRec moved out
- * of Boot_start_title_task's NON_MATCHING block. */
+ * scalars, the two gp-relative accesses; every main file declares Fade_overlay_enable so since m7-swfix21). */
 void Title_run_task(void) {
-    TaskRec *task = &D_80098AA8;
+    TaskRec *task = &Title_task_rec;
 
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
     D_80098AB4[0] = 0;
@@ -894,7 +911,7 @@ void Title_run_task(void) {
     Screen_fx_clear_slots();
     Title_copy_image_blocks();
     for (;;) {
-        if (task->b.state == 2 && (D_800C0C2A[0] & 0x4008)) {
+        if (task->b.state == 2 && (Pad_state_port1_edge[0] & 0x4008)) {
             Sound_queue_command(0x82, 1, 0);
             if (Fade_timer[0] > 0 || (Fade_timer[0] == 0 && Fade_overlay_enable[0] == 0)) {
                 task->b.sub = 1;
@@ -927,11 +944,11 @@ void Title_toggle_stage(u8 *task) {
 }
 
 extern u8 Title_scene_kind_handlers[], Title_scene_environment[], D_800808D0[]; /* the first scene's data tables (extents unknown) */
-void Pool_reset_actor_pools(s32 arg0);
+void Pool_reset_actor_pools(s32 with_players);
 void Fog_first_setup(void);
 void Stage_reset_low_work(void);
 void Scene_apply_environment(u8 *a, u8 *b);
-void Title_step_scene_objects(u8 *arg0);
+void Title_step_scene_objects(u8 *task);
 
 /* Starts the title backdrop: step 0 (once Fade_timer is 0) resets the actor pools and the scratchpad state and installs the scene's tables,
  * step 1 starts the scene (kind 2). The step is the byte at +1.
@@ -943,7 +960,7 @@ void Title_start_scene(u8 *task) {
     case 0:
         if (Fade_timer[0] == 0) {
             Frame_skip_draw_otag[0] = 1;
-            D_80098864[0] = 0;
+            Frame_prim_bank[0] = 0;
             Pool_reset_actor_pools(1);
             Fog_first_setup();
             Stage_reset_low_work();
@@ -965,8 +982,8 @@ void Title_start_scene(u8 *task) {
 
 void Title_draw_backdrop(void);
 void Title_draw_lower_quads(void);
-void Title_advance_kind_after_fade(u8 *arg0);
-void Title_advance_step_after_fade(u8 *arg0);
+void Title_advance_kind_after_fade(u8 *task);
+void Title_advance_step_after_fade(u8 *task);
 
 /* The title backdrop's fade-in, hold and fade-out step: step 0 waits for Fade_timer to be 0, steps 1, 2 and 4 run the shared updates, step 3 counts
  * the hold timer (u16 at +4, 0x384 frames) down and moves on. The step is the byte at +1.
@@ -974,7 +991,7 @@ void Title_advance_step_after_fade(u8 *arg0);
 void Title_step_scene_hold(u8 *task) {
     u32 hold_left;
 
-    switch ((s8)task[1]) { /* PS1-layout */
+    switch (((TaskRec *)task)->b.sub) {
     case 0:
         if (Fade_timer[0] != 0) {
             break;
@@ -1011,7 +1028,7 @@ void Title_step_scene_hold(u8 *task) {
 }
 
 extern u8 Title_scene_camera_eye[], Title_scene_camera_target[]; /* linked four-word camera vectors */
-extern u32 D_800A4D40[]; /* the big ordering tables, 0x1000 words each (two buffers) */
+extern u32 Main_ordering_tables[]; /* the big ordering tables, 0x1000 words each (two buffers) */
 void Stack_switch_scratchpad(void);
 void Stack_restore_scratchpad(void);
 void Actor_step_pool_20(void);
@@ -1026,14 +1043,14 @@ void Title_update_scene_frame(void) {
     GameDB *db;
 
     Stack_switch_scratchpad();
-    Title_step_scene_objects((u8 *)&D_80098AA8); /* the TaskRec above */
+    Title_step_scene_objects((u8 *)&Title_task_rec); /* the TaskRec above */
     Actor_step_pool_20();
     Camera_aim_at_target((s32 *)Title_scene_camera_eye, (s32 *)Title_scene_camera_target); /* PS1-layout: view uses the first three words of each vector */
     Stack_restore_scratchpad();
     Model_draw_jointed_pools();
     buffer_index = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     db = PS1_P(GameDB, D_80098934);
-    addPrims(&db->ot[4], (D_800A4D40 + buffer_index * 0x1000 + 0x1000) - 1, D_800A4D40 + buffer_index * 0x1000);
+    addPrims(&db->ot[4], (Main_ordering_tables + buffer_index * 0x1000 + 0x1000) - 1, Main_ordering_tables + buffer_index * 0x1000);
 }
 
 /* Clears the task kind and step so the next title update runs kind 0. */
@@ -1042,8 +1059,8 @@ void Title_reset_task_state(u8* rec) {
     rec[1] = 0; /* PS1-layout: task step */
 }
 
-extern u8 D_800C1B10[]; /* Game_work, read here by byte offset (PS1-layout); [] keeps lui addressing (outside the gp window) */
-extern u16 D_800C0C26[], D_800C0C2A[];
+extern u8 Game_work[]; /* Game_work, read here by byte offset (PS1-layout); [] keeps lui addressing (outside the gp window) */
+extern u16 Pad_state_port1_now[], Pad_state_port1_edge[];
 void Title_menu_tabs_draw(s32 tab);
 #define GW_U8(o) (gw[o])
 #define GW_U16(o) (*(u16 *)(gw + (o)))
@@ -1058,11 +1075,11 @@ void Title_menu_tabs_draw(s32 tab);
  * and its jump table. The table is the object's .rodata (make check byte-identical); the declarations it used from the other NON_MATCHING
  * block and from below were moved up here. */
 void Title_menu_step(u8 *obj) {
-    u8 *gw = D_800C1B10;
+    u8 *gw = Game_work;
     s32 opt;
     s32 sound;
 
-    switch ((s8)obj[1]) { /* PS1-layout */
+    switch (((TaskRec *)obj)->b.sub) {
     case 0:
         if (Fade_timer[0] != 0) {
             break;
@@ -1087,12 +1104,12 @@ void Title_menu_step(u8 *obj) {
     case 3:
         Title_draw_backdrop();
         Title_menu_tabs_draw((s8)obj[0xC]); /* PS1-layout */
-        if ((D_800C0C2A[0] & 0x10) && (s8)obj[0xC] > 0) { /* PS1-layout */
+        if ((Pad_state_port1_edge[0] & 0x10) && (s8)obj[0xC] > 0) { /* PS1-layout */
             Sound_queue_command(0x81, 1, 0);
             obj[0xC]--; /* PS1-layout */
             return;
         }
-        if (D_800C0C2A[0] & 0x40) {
+        if (Pad_state_port1_edge[0] & 0x40) {
             /* the cursor as a signed byte: without the (s8) cast, 1 differing line (formlint) */
             s32 cur = (s8)obj[0xC]; /* PS1-layout */
 
@@ -1102,7 +1119,7 @@ void Title_menu_step(u8 *obj) {
                 return;
             }
         }
-        if ((D_800C0C2A[0] & 0x80) && (s8)obj[0xC] == 3) { /* PS1-layout */
+        if ((Pad_state_port1_edge[0] & 0x80) && (s8)obj[0xC] == 3) { /* PS1-layout */
             Sound_queue_command(0x81, 1, 0);
             GW_U8(0x5B)--;
             /* the byte read back signed: without the (s8) cast, 29 differing lines, size 1028 -> 1024 B (formlint) */
@@ -1111,7 +1128,7 @@ void Title_menu_step(u8 *obj) {
                 GW_U8(0x5B) = 2;
             }
         }
-        if ((D_800C0C2A[0] & 0x20) && (s8)obj[0xC] == 3) { /* PS1-layout */
+        if ((Pad_state_port1_edge[0] & 0x20) && (s8)obj[0xC] == 3) { /* PS1-layout */
             Sound_queue_command(0x81, 1, 0);
             GW_U8(0x5B)++;
             if ((s8)GW_U8(0x5B) >= 3) {
@@ -1122,7 +1139,7 @@ void Title_menu_step(u8 *obj) {
                 }
             }
         }
-        if (D_800C0C2A[0] & 0x4008) {
+        if (Pad_state_port1_edge[0] & 0x4008) {
             switch ((s8)obj[0xC]) { /* PS1-layout */
             case 0:
                 obj[1] += 2; /* PS1-layout */
@@ -1155,7 +1172,7 @@ void Title_menu_step(u8 *obj) {
                 Sound_queue_command(sound, 1, 0);
                 break;
             }
-        } else if (D_800C0C2A[0] & 0x1000) {
+        } else if (Pad_state_port1_edge[0] & 0x1000) {
             Sound_queue_command(0x83, 1, 0);
             *(u16 *)(obj + 0xE) = 1; /* PS1-layout */
             obj[0] = 2; /* PS1-layout */
@@ -1181,10 +1198,10 @@ void Title_menu_step(u8 *obj) {
  * on once the fade is done (Title_advance_step_after_fade); step 3 steps the card screens until they are done (the step byte moves by what Card_screen_step
  * returns); step 4 calls Fade_start_task(0x16) and leaves for Game_run_main_task when D_800C1B92 is 1, otherwise starts fade 9 and goes back to kind 4
  * step 0. Every call ends in Menu_draw_backdrop. */
-s32 Card_screen_step(s32 arg0);
+s32 Card_screen_step(s32 mode);
 
 void Title_continue_step(u8 *task) {
-    switch ((s8)task[1]) { /* PS1-layout: step at +1 */
+    switch (((TaskRec *)task)->b.sub) {
     case 0:
         if (Fade_timer[0] != 0) {
             Title_draw_backdrop();
@@ -1200,8 +1217,8 @@ void Title_continue_step(u8 *task) {
         task[1]++; /* PS1-layout: step at +1 */
         break;
     case 2:
-        D_800C0C2A[0] = 0;
-        D_800C0C26[0] = 0;
+        Pad_state_port1_edge[0] = 0;
+        Pad_state_port1_now[0] = 0;
         Card_screen_step(0);
         Title_update_scene_frame();
         Title_advance_step_after_fade(task);
@@ -1227,13 +1244,13 @@ void Title_continue_step(u8 *task) {
 }
 
 extern s32 D_80098A58[]; /* the debug/option flag word (bit 0x40000000 ends the wait of step 2) */
-extern u32 Pad_layout_message[]; /* the text handed to func_8005382C */
+extern u32 Pad_layout_message[]; /* the text handed to Moji_start_slot_message */
 
 /* The object of a message screen: step 0 waits for the fade Fade_timer to be 0 (the fade step and the cursor of Title_menu_tabs_draw run while it is not), then closes the message windows and starts
  * the text Pad_layout_message in slot 0 (entry -1) with the hold timer (u16 at +4) at 0x384; step 2 ends the screen (step 0, object kind 4) when D_80098A58 bit 0x40000000 or a button bit 8 is set,
  * with the sound 0x83 on the button. The step is the byte at +1. */
 void Title_message_step(u8 *task) {
-    switch ((s8)task[1]) { /* PS1-layout: the step at +1 */
+    switch (((TaskRec *)task)->b.sub) {
     case 0:
         if (Fade_timer[0] != 0) {
             Title_draw_backdrop();
@@ -1245,14 +1262,14 @@ void Title_message_step(u8 *task) {
         /* fall through */
     case 1:
         Moji_work_stop_all();
-        func_8005382C(0, Pad_layout_message[0], -1);
+        Moji_start_slot_message(0, Pad_layout_message[0], -1);
         *(u16 *)(task + 4) = 0x384; /* PS1-layout */
         task[1]++; /* PS1-layout */
         Title_update_scene_frame();
         break;
     case 2:
-        if ((D_80098A58[0] & 0x40000000) || (D_800C0C2A[0] & 8)) {
-            if (D_800C0C2A[0] & 8) {
+        if ((D_80098A58[0] & 0x40000000) || (Pad_state_port1_edge[0] & 8)) {
+            if (Pad_state_port1_edge[0] & 8) {
                 Sound_queue_command(0x83, 1, 0);
             }
             Fade_start_task(9);

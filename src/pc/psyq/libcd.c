@@ -1,6 +1,6 @@
 /* Psy-Q LIBCD, natively (docs/pc-port.md, "CD layer"): the eleven calls the game's C makes, over the drive model in
  * src/pc/cd/. The API level (what CdSync returns, what the callbacks receive) is psx-spx's interrupt numbers and the
- * way the game's own loader uses the calls (src/main/game_80017618.c); where that settles nothing the choice is marked
+ * way the game's own loader uses the calls (src/main/cd_loader.c); where that settles nothing the choice is marked
  * [A] and listed in the doc. Buffers are host pointers: callers pass PS1_P / MEMMAP_PTR values. */
 #include "psyq/libcd.h"
 

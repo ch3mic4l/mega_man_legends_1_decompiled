@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic actor images and callee results. m7-d16sweep5 r1: st09 Stg_obj_links_timed_step_forward and Stg_timed_step_back, two
  * timed state machines with the same D16 site (the halfword +0xA = 0 over state and f0B, now STG_SET_BYTE_PAIR).
- * ASM (both): a countdown (u16 at +0x32C, tested as s16) per state; while moving, func_8002FEA4(rec, dx, 0, 0),
- * func_8004B414(rec), pos.y = func_80048E6C(rec), f20 = pos.y << 16, and when |pos.y - pos2.y| > 0x20: f09 = 0xA, the
+ * ASM (both): a countdown (u16 at +0x32C, tested as s16) per state; while moving, Actor_move_by_heading(rec, dx, 0, 0),
+ * Contact_move_actor(rec), pos.y = Record_height_probe(rec), f20 = pos.y << 16, and when |pos.y - pos2.y| > 0x20: f09 = 0xA, the
  * site, pos.y = pos2.y, f20 = fix2.y. Stg_obj_links_timed_step_forward: state 0 (fAC 0x1C, timer 7, +0x330 = 0) -> 1 -> 2 (timer 6) -> 3
  * (timer 0xA; moving with dx 0xF0 while it counts) -> 4 (timer 7): flags +0x328 |= 0x21 when it runs out.
  * Stg_timed_step_back: state 0 (fAC 0x1D, timer 0xD, +0x330 = 0) -> 1 (moving with dx -0x50 while it counts) -> 2
@@ -119,11 +119,11 @@ static void ts_run(void (*fn)(StgRec *), int (*model)(void), unsigned salt) {
     static const s16 deltas[] = {0, 0x20, 0x21, -0x20, -0x21, 0x7FFF, -0x8000, 5};
     static const s16 y2s[] = {0, 0x100, -0x100, 0x7FF0};
     u8 saved[TS_WIN], alt[TS_WIN];
-    FtMove *o1 = ft_hook_func_8002FEA4; FtProbeRec *o2 = ft_hook_func_8004B414, *o3 = ft_hook_func_80048E6C;
+    FtMove *o1 = ft_hook_Actor_move_by_heading; FtProbeRec *o2 = ft_hook_Contact_move_actor, *o3 = ft_hook_Record_height_probe;
     unsigned s, t, d, y, i, seed = salt, sites = 0, st_ctl = 0, b_ctl = 0, w_ctl = 0;
 
     memcpy(saved, ps1ram + TS_REC, TS_WIN);
-    ft_hook_func_8002FEA4 = ts_move_hook; ft_hook_func_8004B414 = ts_probe_hook; ft_hook_func_80048E6C = ts_ground_hook;
+    ft_hook_Actor_move_by_heading = ts_move_hook; ft_hook_Contact_move_actor = ts_probe_hook; ft_hook_Record_height_probe = ts_ground_hook;
     for (s = 0; s < 6; s++)
     for (t = 0; t < sizeof timers / sizeof timers[0]; t++)
     for (d = 0; d < sizeof deltas / sizeof deltas[0]; d++)
@@ -155,7 +155,7 @@ static void ts_run(void (*fn)(StgRec *), int (*model)(void), unsigned salt) {
         }
     }
     FT_CHECK(sites > 0 && st_ctl == sites && b_ctl == sites && w_ctl == sites);
-    ft_hook_func_8002FEA4 = o1; ft_hook_func_8004B414 = o2; ft_hook_func_80048E6C = o3;
+    ft_hook_Actor_move_by_heading = o1; ft_hook_Contact_move_actor = o2; ft_hook_Record_height_probe = o3;
     memcpy(ps1ram + TS_REC, saved, TS_WIN);
 }
 

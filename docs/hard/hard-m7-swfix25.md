@@ -6,25 +6,25 @@ Figures are in-place measurements unless marked otherwise. In place means the `#
 ## Done this task (each in its commit, the figure at its definition)
 
 MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
-- `Actor_texture_apply_uv_offset` (`game_8002D004.c`, 348 B), 3 lines before (m7-swfix24). The header word `hdr`, dead once its two counts `n1` / `n2`
+- `Actor_texture_apply_uv_offset` (`model_tables.c`, 348 B), 3 lines before (m7-swfix24). The header word `hdr`, dead once its two counts `n1` / `n2`
   are taken, is the inner loop counter of both loops (`for (hdr = 0; hdr < 2; hdr++)`), so the header word and the counter share the asm's
   a2. Committed under the user's ruling of 2026-10-24 (a dead variable reused as a loop counter is MATCHING), with a NEEDED comment; no
   other device: `hdr` is not read after `n2` is taken, the masks are the values' own (formlint: two mask NEEDED entries, both commented).
   A separate counter `j`: 3 lines (the header word in v0).
-- `Card_free_blocks` (was `func_80064C08`, `game_80064060.c`, 176 B), 10 lines before (m7-swfix23). The patterns `"bu00:*"`
+- `Card_free_blocks` (was `func_80064C08`, `memcard_save.c`, 176 B), 10 lines before (m7-swfix23). The patterns `"bu00:*"`
   / `"bu10:*"` are string literals: at `-G32` cc1 puts them in the file's `.sdata` and copies each with the asm's lw / lh / lb block move,
-  reached `$gp`-relative. That needs the 16 bytes at 0x8009808C in `game_80064060.c`'s own `.sdata`, so the split gives the file a
-  `.sdata` subsegment between main's asm `sdata` rows (`config/splat.us.main.yaml`: `[0x8888c, .sdata, game_80064060]`, the rest after it
+  reached `$gp`-relative. That needs the 16 bytes at 0x8009808C in `memcard_save.c`'s own `.sdata`, so the split gives the file a
+  `.sdata` subsegment between main's asm `sdata` rows (`config/splat.us.main.yaml`: `[0x8888c, .sdata, memcard_save]`, the rest after it
   as `sdata_8009809C`). Measured as the user asked (2026-10-24, the terms of the `-G` block approvals): diff.py 10 lines -> MATCH;
   `make check` all 251 files byte-identical, disc verify matched, the `-G` tripwire unchanged (699 functions), the shift census
-  4,855 -> 4,853 sites (the file's two sdata references are now its own; `config/shift_acknowledged.us.yaml` game_80064060
+  4,855 -> 4,853 sites (the file's two sdata references are now its own; `config/shift_acknowledged.us.yaml` memcard_save
   `abs-sym.sdata` 20 -> 18). The cut gains, so it is committed.
   - The file's `.sdata` links as 0xF bytes (the last literal is 7 bytes; ld pads to the next input's alignment). `tools/shift.py` now lets
     an input end up to 3 bytes short of a span that ends on the 4-byte input alignment (`fills_span`; the placement check and
     `ld --nonmatching`'s measure), its own `[tools]` commit with tests.
   - The functest and the card model (`src/pc/functest/cardfix.c`) read the patterns as the literals: the rows that swapped or patched the
     pattern symbols in RAM went with the symbols, and so did the two flawed models only they rejected.
-- `Card_choose_card` (was `func_80066764`, `game_80064060.c`, 312 B), 14 lines before (the if-chain on the choice). Two steps, each
+- `Card_choose_card` (was `func_80066764`, `memcard_save.c`, 312 B), 14 lines before (the if-chain on the choice). Two steps, each
   committed: the choice byte as a `switch` (cases 0 / 1, and 2) gives the asm's bounds test (`bltz`, `slti 2`), its arm order (the `== 2`
   arm last) and its jumps: 7 lines (score 225), 304 against 312 B; then the farm permuter (below) found the rest: the choice as an `s16`
   local of the low byte, which keeps the asm's two copies of the byte (`move v1,v0` for the switch's compares, `move a0,v0` for the store
@@ -34,7 +34,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 
 ## Improved, still FUNCTIONAL
 
-- `func_8001E968` (`game_8001DDE4.c`, 384 B), 48 -> 20 lines (score 2,283 -> 108), committed. The asm gives class 0xE0 its own copy of the
+- `func_8001E968` (`scene_script.c`, 384 B), 48 -> 20 lines (score 2,283 -> 108), committed. The asm gives class 0xE0 its own copy of the
   live marking (`c` is not kept past the switch, so the original never tested it again) and holds the result in s1 at 0 until an actor is
   filled. The 0xE0 case now allocates, fills and records its actor itself; both paths fill under `if (p != 0)` and return the result.
   Left: the asm keeps `d` in s0 and the result in s1, here the other way round. Figures: the same with `if (p == 0) return act;` before the
@@ -44,26 +44,26 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 
 ## Tried, still FUNCTIONAL (figures for the next attempt)
 
-- `func_8002CB18` (`game_8002C794.c`): rechecked for the ruling (Addendum 1: were any of m7-swfix24's permuter hits a dead variable
+- `func_8002CB18` (`shadow.c`): rechecked for the ruling (Addendum 1: were any of m7-swfix24's permuter hits a dead variable
   reused as a counter?). No: the best hit (score 320) needs the shift count 14 parked in a local (`new_var = 14`) and an unsequenced
   `(new_var2 = v)` inside the call's arguments (undefined behaviour), neither a reuse of a dead variable. The honest reuse forms, all 12
   lines (score 695): a `hi` local with `v &= 0xFFF`; `hi` with `w &= 0x3FFF`; both; `w &= 0x3FFF` alone.
-- `func_8003EEC0` (`game_8003BE40.c`): 1 line. cc1's own output (before the assembler) has `li a1,2` in the `beq`'s delay slot and a
+- `func_8003EEC0` (`actor_actions.c`): 1 line. cc1's own output (before the assembler) has `li a1,2` in the `beq`'s delay slot and a
   second `li a1,2` in the `jal`'s; the asm has `move a0,s0` in the `jal`'s slot, so the arguments were set up a0-last before reorg in
   the original. No source order tried changes it.
-- `func_8005382C` (`game_800485E4.c`): 11 lines, the s2 / s3 swap of `slot` and the hoisted 0x40000 (m7-swfix23 / -24); the permuter's best
+- `func_8005382C` (`collide_moji_hud.c`): 11 lines, the s2 / s3 swap of `slot` and the hoisted 0x40000 (m7-swfix23 / -24); the permuter's best
   (below) is a device.
-- `func_80037440` (`game_800358F0.c`, 244 B): 38 lines in place. The asm zeroes the 16 counters at `D_8009856C` with four `$gp`-relative
-  word stores (`%gp_rel(D_8009856C)`, `+4`, `+8`, `+0xC`) and counts through the bytes. A union view (`extern union { u32 w[4]; u8 b[16]; }`
+- `func_80037440` (`fog_chase.c`, 244 B): 38 lines in place. The asm zeroes the 16 counters at `Actor_effect_counts_by_class` with four `$gp`-relative
+  word stores (`%gp_rel(Actor_effect_counts_by_class)`, `+4`, `+8`, `+0xC`) and counts through the bytes. A union view (`extern union { u32 w[4]; u8 b[16]; }`
   over the symbol, a probe): 32 lines (score 1,450); the first store is `$gp`-relative, the other three `lui` / `%lo`: maspsx gives
-  `%gp_rel` to symbol + offset only for a symbol defined in the unit (as for `Card_free_blocks`'s `.sdata`). **Lead:** `D_8009856C`
-  defined in `game_800358F0.c`, which needs main's `.sbss` / `.bss` split per unit (a structural cut, like the `.sdata` one, for the
-  orchestrator to rule on). The table walk is also off (the asm indexes `D_800BFB20` by the byte offset, `lui` per access).
+  `%gp_rel` to symbol + offset only for a symbol defined in the unit (as for `Card_free_blocks`'s `.sdata`). **Lead:** `Actor_effect_counts_by_class`
+  defined in `fog_chase.c`, which needs main's `.sbss` / `.bss` split per unit (a structural cut, like the `.sdata` one, for the
+  orchestrator to rule on). The table walk is also off (the asm indexes `Pool_child_effect_records` by the byte offset, `lui` per access).
 
 Not tried, with the reason:
 - `Stage_effect_pickup_test`: its committed form holds a codegen local assigned inside a call argument (a device under the rulings); the honest
   typed forms are 39 to 43 lines (m7-swfix24). No new lead.
-- `game_80031618.c`'s functions: the file's `-G` question is a decision gate, not this lane's.
+- `pool_bearing.c`'s functions: the file's `-G` question is a decision gate, not this lane's.
 
 ## Permuter runs
 

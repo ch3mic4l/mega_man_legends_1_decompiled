@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_actor_reaction_begin` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__Stg_actor_reaction_begin): an actor record's switch to animation 0xD or 0xE.
- * The asm model is ec_model() below. Its one callee, func_800322A8 (the animation start), is the recording generic hook of wraps.h (ft_gen_hook, FTG_22A8) that logs the record as it stands at the call.
+/* Equivalence test of the FUNCTIONAL `Stg_actor_reaction_begin` of the st13 overlay (src/ovl/st13/objects_and_actors.c; the C symbol of the PC build is st13__Stg_actor_reaction_begin): an actor record's switch to animation 0xD or 0xE.
+ * The asm model is ec_model() below. Its one callee, Actor_anim_select_yaw_pose (the animation start), is the recording generic hook of wraps.h (ft_gen_hook, FTG_22A8) that logs the record as it stands at the call.
  *
  * Expectations. (1) `ec_model()` on an image of ps1ram; the C's call log and the whole of ps1ram (and the scratchpad) must equal the model's.
  * (2) By construction (independent of the model): literal rows of both branches.
@@ -73,7 +73,7 @@ static long long ec_h_gen(int kind, long long a, long long b, long long c) {
 }
 
 /* the asm on the image `im`; flaw 0 is the asm, 1.. the model-only controls.
- * If bit 0 of the halfword +0x1DA is set: byte +0xAC = 0xD, func_800322A8(rec, 0xD, 0), byte +0xE = 0; else +0xAC = 0xE, func_800322A8(rec, 0xE, 0), +0xE = 1.
+ * If bit 0 of the halfword +0x1DA is set: byte +0xAC = 0xD, Actor_anim_select_yaw_pose(rec, 0xD, 0), byte +0xE = 0; else +0xAC = 0xE, Actor_anim_select_yaw_pose(rec, 0xE, 0), +0xE = 1.
  * Then (+0x380 halfword) = (+0x56 halfword), byte +0xA = 1, byte +0x387 = 1, bytes +0x64, +0x65, +0x66 = 0x10. */
 static void ec_model(u8 *im, EcLog *l, unsigned flaw) {
     u8 *r = im + EC_REC;

@@ -1,11 +1,11 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, derived by hand from the asm. */
-/* Equivalence test of `St04_step_face_player_message` (MATCHING, test kept) of the st04 overlay (src/ovl/st04/text_801061D8.c; the C symbol of the PC build is st04__St04_step_face_player_message): the asm (744 bytes), step by step.
+/* Equivalence test of `St04_step_face_player_message` (MATCHING, test kept) of the st04 overlay (src/ovl/st04/gate_tour_actors.c; the C symbol of the PC build is st04__St04_step_face_player_message): the asm (744 bytes), step by step.
  * R = the record, pl = the player record (0xB51B0), P = byte D_800A395A (a counter), Q = byte D_800A395B. state = byte R+0xA; any state above 3: nothing happens.
- *   - 0: R+0xA = 1, byte R+0xAC = 1; v = func_80031BEC(R+0x14, pl+0x14, (s16)R+0x56, 0x800), called twice: the second call's result is used, negated when the first was negative;
- *     halfword R+0x64 = v >> 3 (logical); halfword R+0x386 = 0; a = P, P = 0x10, b = Q, Q = 0xF0; pl.byte0 &= 0xFD; D_800A39D0 = (s16)R+0x180; St04_saved_camera_f02 = a; St04_saved_camera_f03 = b;
+ *   - 0: R+0xA = 1, byte R+0xAC = 1; v = Bearing_step_yaw(R+0x14, pl+0x14, (s16)R+0x56, 0x800), called twice: the second call's result is used, negated when the first was negative;
+ *     halfword R+0x64 = v >> 3 (logical); halfword R+0x386 = 0; a = P, P = 0x10, b = Q, Q = 0xF0; pl.byte0 &= 0xFD; Camera_follow_blend_position = (s16)R+0x180; St04_saved_camera_f02 = a; St04_saved_camera_f03 = b;
  *     D_800A39D4 = (s16)R+0x182; D_800A3988 = 0x100; D_800A39D8 = (s16)R+0x184; Camera_follow_blend_yaw = Bearing_between_svec(pl+0x14, R+0x14) + 0x800; Camera_follow_blend_pitch = D_800A396C.
- *   - 1: P != 0: P--; v = func_80031BEC(R+0x14, pl+0x14, (s16)R+0x56, (s16)R+0x64); R+0x56 = (R+0x56 + v) & 0xFFF; (s16)v == 0 and P == 1: R+0xA = 2, R+0xAC = 8,
- *     func_80053A08(0, (s8)R+0xD), halfword R+0x34C = 0x78.
+ *   - 1: P != 0: P--; v = Bearing_step_yaw(R+0x14, pl+0x14, (s16)R+0x56, (s16)R+0x64); R+0x56 = (R+0x56 + v) & 0xFFF; (s16)v == 0 and P == 1: R+0xA = 2, R+0xAC = 8,
+ *     Moji_start_stage_message(0, (s8)R+0xD), halfword R+0x34C = 0x78.
  *   - 2: h = R+0x34C - 1 stored; (s16)h < 0: byte R+0xAD = 0xFF, R+0x34C = 0x78; D_80098A58 & 0x08000000 == 0: R+0xA = 3.
  *   - 3: P < 0x10: P++; else D_800B5334 = 0, P = St04_saved_camera_f02, Q = St04_saved_camera_f03, D_800A3988 = D_800A3964, byte D_800B526D &= 0x7F, pl.byte0 |= 2, halfword R+0x348 |= 0x11.
  *
@@ -29,9 +29,9 @@
 #include <string.h>
 
 #include "ovl/stgrec.h"
-void st04__St04_step_face_player_message(StgRec *arg0);
+void st04__St04_step_face_player_message(StgRec *obj);
 
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_80031BEC, func_80031BEC), "turn hook type");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Bearing_step_yaw, Bearing_step_yaw), "turn hook type");
 _Static_assert(FT_SAME_TYPE(*ft_hook_Bearing_between_svec, Bearing_between_svec), "bearing hook type");
 
 #define O_ARG 0x001F0000u /* the record passed in */
@@ -413,7 +413,7 @@ void functest_st04_St04_step_face_player_message(void) {
     memcpy(old_scr, g_scratch, PS1_SCRATCH_SIZE);
     for (k = 0; k < PS1_RAM_SIZE; k++)
         pat_ram[k] = (u8)nx();
-    ft_hook_func_80031BEC = h_turn;
+    ft_hook_Bearing_step_yaw = h_turn;
     ft_hook_Bearing_between_svec = h_bear;
     ft_gen_hook = h_gen;
     for (i = 0; i < sizeof lits / sizeof lits[0]; i++) {
@@ -433,7 +433,7 @@ void functest_st04_St04_step_face_player_message(void) {
         snprintf(name, sizeof name, "random %u", i);
         FT_CHECK(sf_run(name, &c, seen));
     }
-    ft_hook_func_80031BEC = NULL;
+    ft_hook_Bearing_step_yaw = NULL;
     ft_hook_Bearing_between_svec = NULL;
     ft_gen_hook = NULL;
     for (f = 1; f <= NFLAW; f++) {

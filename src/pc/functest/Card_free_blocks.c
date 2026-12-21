@@ -1,4 +1,4 @@
-/* Equivalence test of `Card_free_blocks` (MATCHING since m7-swfix25) (src/main/game_80064060.c): the free blocks of the memory card in slot 0 or 1. The
+/* Equivalence test of `Card_free_blocks` (MATCHING since m7-swfix25) (src/main/memcard_save.c): the free blocks of the memory card in slot 0 or 1. The
  * expectation is the asm (Card_free_blocks.s of the matching build's split): the 7 bytes of the search pattern ("bu00:*" for slot 0, "bu10:*" otherwise:
  * the 16 bytes at 0x8009808C, which are the string literals of the function's C file since m7-swfix25) are copied to the stack, `firstfile(pattern,
  * entry)` is called, and while it (and then `nextfile(entry)`) returns the entry's own address the size word at +0x18 is subtracted from 0x1E000; the

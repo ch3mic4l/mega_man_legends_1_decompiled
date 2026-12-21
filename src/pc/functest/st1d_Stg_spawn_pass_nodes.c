@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_spawn_pass_nodes` of the st1d overlay (src/ovl/st1d/text_801108AC.c; the C symbol of the PC build is st1d__Stg_spawn_pass_nodes): the spawn pass of the stage
+/* Equivalence test of the FUNCTIONAL `Stg_spawn_pass_nodes` of the st1d overlay (src/ovl/st1d/key_door.c; the C symbol of the PC build is st1d__Stg_spawn_pass_nodes): the spawn pass of the stage
  * object Subcity_step_spawn_nodes_or_facing_tint (a variant of Stg_spawn_pass's, which stg_spawn_pass.c tests). The asm (Stg_spawn_pass_nodes.s of the matching build's split), step by step:
  *   - sp38 = sp40 = 0 (the done flags of the two groups), s5 = 0 and the found flag a2 = 0; the table T = Subcity_node_spawn_maps has 8-byte entries (stage byte, entry byte, a word at +4), ended by a first byte of
  *     0xFF: when lb Game_stage[0] == lbu entry[0] and lb Game_stage[1] == lbu entry[1], s5 = the word at +4 (the list of spawn rows) and a2 = 1; the first hit stops the walk;
@@ -8,14 +8,14 @@
  *   - y from y0 while y < y1, x from x0 while x < x1 (signed compares): cell = lh at (lw 0x1F800048) + 2 * ((y - y0) * lhu 0x1F800044 + (x - x0)); cell <= 0: next tile. Else off = 12 * cell,
  *     Subcity_spawn_node_key = the first word of the tile's node (the word at D_8015C008 + off is the node's address);
  *   - group 0 (when sp38 == 0, i.e. no object of group 0 yet): a row word w0 = the word at s5 + 0; when w0 == Subcity_spawn_node_key or the word at s5 + 4 == Subcity_spawn_node_key, s7 = (w0 == Subcity_spawn_node_key) and for s3 = 0, 2
- *     (the row pointer p = s5, s5 + 0x20): when (s7 & 0xFF): Subcity_spawn_node_key = the word at p + 0 and the word D_8015C008[off] = func_8003AC24(the word at p + 4); then p0 = Pool_take_classE0_object(); 0: next object.
- *     Else sp38 = 1, p0[0] = 5, p0[2] = 0x35, p0[3] = (s3 == 0 ? 0 : 2), p0[0xD] = lbu(p + 0xF), func_8002F9C4(p0, p0 + 0xD) [the byte store is in the delay slot of the call: before it], the words
+ *     (the row pointer p = s5, s5 + 0x20): when (s7 & 0xFF): Subcity_spawn_node_key = the word at p + 0 and the word D_8015C008[off] = Stage_hed_find_node(the word at p + 4); then p0 = Pool_take_classE0_object(); 0: next object.
+ *     Else sp38 = 1, p0[0] = 5, p0[2] = 0x35, p0[3] = (s3 == 0 ? 0 : 2), p0[0xD] = lbu(p + 0xF), Table_lookup_entry_stage(p0, p0 + 0xD) [the byte store is in the delay slot of the call: before it], the words
  *     0x1000, 0, 0x1000, 0, 0x1000 at p0 + 0x18..0x28, p0[0xC] = lbu(p + 0xE), sh p0[0x38] = lhu D_8015C000[off] + lhu p[8], sh p0[0x3C] = lhu D_8015C004[off] + lhu p[0xC], sh p0[0x3A] = lhu D_8015C002[off]
- *     (the row's +0xA is not used), RotMatrixY(lb p0[0xC] << 10, p0 + 0x18), sw p0[0x44] = cell, sw p0[0x2C] = the word D_8015C008[off] (after the update above), sw p0[0x30] = func_8003AC24(the word at p + 0);
+ *     (the row's +0xA is not used), RotMatrixY(lb p0[0xC] << 10, p0 + 0x18), sw p0[0x44] = cell, sw p0[0x2C] = the word D_8015C008[off] (after the update above), sw p0[0x30] = Stage_hed_find_node(the word at p + 0);
  *   - group 1 (when sp40 == 0): the same with the rows one place on (s5 + 0x10, the pointer p = s5 + 0x10, s5 + 0x30; s3 = 1, 3, so p0[3] = (s3 == 1 ? 0 : 2)), the key compared is Subcity_spawn_node_key **read again**
  *     (group 0 may have retargeted it), the done flag is sp40. Nothing else is written but the stack.
- * The callees run for real (Pool_take_classE0_object: the first free record of the pool Pool_classE0_records and its in-use word D_800989CC; func_8002F9C4: the entry lookup in the table at 0x8016C000, whose fixture has one
- * entry for each f03 value so that a hit stores the entry's word at record + 0x88, f03 or the byte at +0xD deciding which; RotMatrixY, the library routine; Sce_flag_clear) except func_8003AC24, a
+ * The callees run for real (Pool_take_classE0_object: the first free record of the pool Pool_classE0_records and its in-use word Pool_classE0_in_use; Table_lookup_entry_stage: the entry lookup in the table at 0x8016C000, whose fixture has one
+ * entry for each f03 value so that a hit stores the entry's word at record + 0x88, f03 or the byte at +0xD deciding which; RotMatrixY, the library routine; Sce_flag_clear) except Stage_hed_find_node, a
  * recording double (the hook of wraps.h): it logs its key and returns the address of node (key + number of calls so far) % 4, so the order and the keys show and the result is a valid node address.
  *
  * Expectations. (1) `lits`: a literal scene (the expected object fields written as numbers from the description above). (2) `model()`: the asm above on a register copy over the same image, calling the
@@ -37,21 +37,21 @@
 
 void st1d__Stg_spawn_pass_nodes(void);
 u8 *Pool_take_classE0_object(void);
-s32 func_8003AC24(s32 key);
-void func_8002F9C4(u8 *, u8 *);
+s32 Stage_hed_find_node(s32 key);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void Sce_flag_clear(u32 n);
 
 #define A(off) (PS1_KSEG0_BASE + (off))
 #define O_STAGE 0x000C1B60u /* Game_stage (the stage byte, then the entry byte) */
 #define O_KEY 0x0011A758u   /* Subcity_spawn_node_key */
 #define O_MAP 0x00115220u   /* Subcity_node_spawn_maps: the stage table */
-#define O_USED 0x000989CCu  /* D_800989CC, the in-use word of the pool */
+#define O_USED 0x000989CCu  /* Pool_classE0_in_use, the in-use word of the pool */
 #define O_POOL 0x000BF118u  /* Pool_classE0_records: 32 records of 0x50 bytes */
 #define O_IDX 0x0015C000u   /* D_8015C000: the 12-byte tile records */
 #define O_NODE 0x00170000u  /* the nodes (0x10 bytes each; the first word is the key) */
 #define O_ROWS 0x00171000u  /* the spawn row lists (0x100 bytes each) */
 #define O_TILES 0x00172000u /* the s16 map of tile indexes */
-#define O_ENT 0x0016C000u   /* the entry table of func_8002F9C4: ENTRY_TABLE_STAGE */
+#define O_ENT 0x0016C000u   /* the entry table of Table_lookup_entry_stage: ENTRY_TABLE_STAGE */
 #define O_SCE 0x000BE378u   /* Sce_flag: Sce_flag_clear clears a bit of it */
 #define NCELL 6
 #define NODES 4
@@ -65,7 +65,7 @@ static void d78_wr16(u32 off, u32 v) { ps1ram[off] = (u8)v; ps1ram[off + 1] = (u
 static void d78_wr32(u32 off, u32 v) { memcpy(ps1ram + off, &v, 4); }
 static u32 ps(u32 addr) { return addr & 0x1FFFFFu; } /* a PS1 RAM address as an offset */
 
-/* the double of func_8003AC24 */
+/* the double of Stage_hed_find_node */
 static s32 lk_keys[MAXLOG];
 static int lk_n;
 static s32 sp_lookup(s32 key) {
@@ -95,7 +95,7 @@ enum {
     F_ONEOBJ,      /* one object per group */
     F_G1ROW0,      /* group 1 reads the rows of group 0 */
     F_NORETARGET,  /* no retarget */
-    F_ENTRYF03,    /* func_8002F9C4 gets the address of f03 instead of f0D */
+    F_ENTRYF03,    /* Table_lookup_entry_stage gets the address of f03 instead of f0D */
     F_NOCLEAR,     /* Sce_flag_clear not called */
     F_ZFROMY,      /* the z position from the tile's y */
     F_CELLOFF,     /* f44 gets off, not the tile index */
@@ -159,7 +159,7 @@ static void d78_model(unsigned flaw) {
 
                     if ((s7 & 0xFFu) && flaw != F_NORETARGET) {
                         d78_wr32(O_KEY, d78_rd32(ps(p)));
-                        d78_wr32(ps(A(O_IDX + 8u) + off), (u32)func_8003AC24((s32)d78_rd32(ps(p + 4))));
+                        d78_wr32(ps(A(O_IDX + 8u) + off), (u32)Stage_hed_find_node((s32)d78_rd32(ps(p + 4))));
                     }
                     if (flaw == F_DONEALWAYS)
                         d[grp] = 1;
@@ -172,7 +172,7 @@ static void d78_model(unsigned flaw) {
                     d78_wr8(rec + 2, 0x35);
                     d78_wr8(rec + 3, (flaw == F_F03SWAP) ? (j == 0 ? 2u : 0u) : (j == 0 ? 0u : 2u));
                     d78_wr8(rec + 0xD, d78_rd8(ps(p + (flaw == F_KINDSWAP ? 0xEu : 0xFu))));
-                    func_8002F9C4(ps1ram + rec, ps1ram + rec + (flaw == F_ENTRYF03 ? 3u : 0xDu));
+                    Table_lookup_entry_stage(ps1ram + rec, ps1ram + rec + (flaw == F_ENTRYF03 ? 3u : 0xDu));
                     d78_wr32(rec + 0x18, 0x1000);
                     d78_wr32(rec + 0x1C, 0);
                     d78_wr32(rec + 0x20, 0x1000);
@@ -185,7 +185,7 @@ static void d78_model(unsigned flaw) {
                     RotMatrixY((s32)((u32)(s32)(s8)d78_rd8(rec + 0xC) << 10), (MATRIX *)(ps1ram + rec + 0x18));
                     d78_wr32(rec + 0x44, flaw == F_CELLOFF ? off : (u32)cell);
                     d78_wr32(rec + 0x2C, flaw == F_NODE0 ? node0 : d78_rd32(ps(A(O_IDX + 8u) + off)));
-                    d78_wr32(rec + 0x30, (u32)func_8003AC24((s32)d78_rd32(ps(p))));
+                    d78_wr32(rec + 0x30, (u32)Stage_hed_find_node((s32)d78_rd32(ps(p))));
                 }
             }
         }
@@ -516,7 +516,7 @@ void functest_st1d_Stg_spawn_pass_nodes(void) {
     memcpy(old_scr, g_scratch, PS1_SCRATCH_SIZE);
     for (k = 0; k < PS1_RAM_SIZE; k++)
         pat_ram[k] = (u8)((k * 131u + 7u) >> 3);
-    ft_hook_func_8003AC24 = sp_lookup;
+    ft_hook_Stage_hed_find_node = sp_lookup;
 
     FT_CHECK(lits());
     for (i = 0; i < NCASE; i++) {
@@ -529,7 +529,7 @@ void functest_st1d_Stg_spawn_pass_nodes(void) {
             fprintf(stderr, "st1d_Stg_spawn_pass_nodes: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
-    ft_hook_func_8003AC24 = NULL;
+    ft_hook_Stage_hed_find_node = NULL;
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
     free(old_ram);

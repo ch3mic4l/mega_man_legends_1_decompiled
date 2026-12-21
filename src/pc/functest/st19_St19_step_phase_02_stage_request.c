@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, selector values and call arguments derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St19_step_phase_02_stage_request` of the st19 overlay (src/ovl/st19/text_801106C4.c; the C symbol of the PC build is st19__St19_step_phase_02_stage_request): the f10 phase handler
+/* Equivalence test of the FUNCTIONAL `St19_step_phase_02_stage_request` of the st19 overlay (src/ovl/st19/cutscene_cues.c; the C symbol of the PC build is st19__St19_step_phase_02_stage_request): the f10 phase handler
  * that sets a sound slot / a flag byte, the camera shake word and the player's saved position.
  * The asm (St19_step_phase_02_stage_request.s of the matching build's split, 0x10C bytes). With f = the signed word at rec + 0x10 and P = the player work at RAM 0xB51B0:
  *   f == 0:    byte D_800B55F8 = 0x89; Stg_select_script_pair(0x16); St19_load_stage_request(1, 1)
@@ -33,7 +33,7 @@
 void st19__St19_step_phase_02_stage_request(StgHdlRec *h);
 
 #define REC 0x001F0000u /* the record (StgHdlRec/StgRec) */
-#define PL 0x000B51B0u  /* D_800B51B0, the player work */
+#define PL 0x000B51B0u  /* Player_work, the player work */
 #define FLG 0x000B55F8u /* D_800B55F8 (byte) */
 #define CAM 0x000BC7D4u /* D_800BC7D4 (word) */
 #define TAB 0x00118E88u /* St19_scene_eye_y_offsets (s16 table) */

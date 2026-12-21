@@ -1,0 +1,32 @@
+{
+ "id": "cli:agent:list",
+ "result": {
+  "agents": [
+   {
+    "name": "mml-orchestrator",
+    "agent": "claude",
+    "agent_status": "working"
+   },
+   {
+    "name": "mml-coder2",
+    "agent": "claude",
+    "agent_status": "working"
+   },
+   {
+    "name": "mml-coder3",
+    "agent": "claude",
+    "agent_status": "done"
+   },
+   {
+    "name": "mml-reviewer2",
+    "agent": "codex",
+    "agent_status": "working"
+   },
+   {
+    "name": "other-project",
+    "agent": "codex",
+    "agent_status": "idle"
+   }
+  ]
+ }
+}

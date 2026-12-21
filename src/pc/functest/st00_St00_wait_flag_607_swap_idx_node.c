@@ -1,17 +1,17 @@
-/* Equivalence test of `St00_wait_flag_607_swap_idx_node` of the st00 overlay (src/ovl/st00/text_80111718.c, MATCHING since m7-swfix14; the C symbol of the PC build is
+/* Equivalence test of `St00_wait_flag_607_swap_idx_node` of the st00 overlay (src/ovl/st00/ruin_objects.c, MATCHING since m7-swfix14; the C symbol of the PC build is
  * st00__St00_wait_flag_607_swap_idx_node): a stage-object state handler (an entry of the handler table at D_8011CCE8). The expectation comes from the original asm, read instruction by instruction
  * (St00_wait_flag_607_swap_idx_node.s of the matching build's split):
  *
  *   - `Sce_flag_test(0x607)` (the scene flag 0x607: byte 0xC0 of Sce_flag, mask 0x80 >> 7 = 1) is zero: nothing at all happens;
- *   - otherwise: byte +0x0B = 8; byte +0x08 += 1 (wraps at 0x100); `func_8001A050(0x119, record + 0x38)`, which, unless the write pointer Sound_queue_tail
- *     is the sentinel D_800BE6D8, stores byte 1 at the pointer, the halfword 0x119 at +2, the words at record+0x38 and record+0x3C at +4 and +8, and
+ *   - otherwise: byte +0x0B = 8; byte +0x08 += 1 (wraps at 0x100); `Sound_queue_command_at(0x119, record + 0x38)`, which, unless the write pointer Sound_queue_tail
+ *     is the sentinel Effect_sprite_queue, stores byte 1 at the pointer, the halfword 0x119 at +2, the words at record+0x38 and record+0x3C at +4 and +8, and
  *     advances the pointer by 0x14; then the word at record+0x30 is stored in the IDX table at 0x8015C008 + 12 * (the signed word at record+0x44)
  *     (the node word of that IDX record), after the queue write (the order shows when the table slot is the queue slot's +4 word or the record's own
- *     pair word). Both the index at +0x44 and the word at +0x30 are loaded after `func_8001A050` returns (15BA0 `lw v1,0x44(s0)`, 15BB0 `lw v1,0x30(s0)`), so a
+ *     pair word). Both the index at +0x44 and the word at +0x30 are loaded after `Sound_queue_command_at` returns (15BA0 `lw v1,0x44(s0)`, 15BB0 `lw v1,0x30(s0)`), so a
  *     queue slot lying on either word changes what the table receives.
  *
  * (1) Hand-derived rows: each is the initial image with only the listed stores applied (expected values written out), compared with the whole of
- * ps1ram after the real C ran (the callees are the production C: Sce_flag_test, func_8001A050). (2) `model()`, the asm's steps over a copy of ps1ram,
+ * ps1ram after the real C ran (the callees are the production C: Sce_flag_test, Sound_queue_command_at). (2) `model()`, the asm's steps over a copy of ps1ram,
  * for 6,000 seeded cases (flag clear 1 in 6, the sentinel, slots of the queue, the queue slot over the table slot and the record's own pair, the wrap,
  * negative and large indices), the paths counted; the model-only controls (`g_wrong` 1..13: a store left out, a wrong id, offset, stride, order, test, the index or the source word loaded before the queue write) are each
  * rejected by the rows or the first 300 sweep cases, and a stray store in the expectation is rejected by the comparison. Synthetic data only. */
@@ -33,7 +33,7 @@ void st00__St00_wait_flag_607_swap_idx_node(StgRec *a);
 #define FLAG_OFF 0x000BE438u /* Sce_flag + 0xC0: the byte of the scene flag 0x607 */
 #define QPTR_OFF 0x00098938u /* Sound_queue_tail: the queue write pointer, a PS1 address */
 #define QBASE 0x000BE4F8u    /* Sound_command_queue: the request records */
-#define QSENT 0x000BE6D8u    /* D_800BE6D8: the sentinel */
+#define QSENT 0x000BE6D8u    /* Effect_sprite_queue: the sentinel */
 #define IDX_NODE 0x0015C008u /* D_8015C008: the node word of IDX record 0 */
 #define REC_A 0x001F0000u    /* a record clear of every other area */
 #define REC_B 0x001D12D0u    /* IDX_NODE + 12 * 40000 - 0x38: the table slot 40000 is this record's word +0x38 */

@@ -92,7 +92,7 @@ A zero-line baseline can still be a refused device. “Measured only” means no
 
 ## Boundaries and exclusions
 
-The free-file union was recalculated before every commit against `master...decomp`, `master...lane3`, `master...lane6`, `master...farmhits`, and `master...swfix`. All three edited stage files and the retained PC fixture remained free. st1a `text_80105278.c` is foreign and its mask candidates were not touched.
+The free-file union was recalculated before every commit against `master...decomp`, `master...lane3`, `master...lane6`, `master...farmhits`, and `master...swfix`. All three edited stage files and the retained PC fixture remained free. st1a `finale_scene.c` is foreign and its mask candidates were not touched.
 
 The brief’s retry2a functions, st16 80100A7C, st17/st1d Stg_entry_setup, the 456 B family, the 396 B empty-block family, main files and all explicit never-touch functions were excluded from source changes. retry2a’s current log was read from the main worktree because it is absent here. In particular, no source change was made to the excluded overlapping-store siblings of st06 8010C0F4.
 

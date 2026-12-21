@@ -7,7 +7,7 @@ No compiler configuration, claims row, symbol name or test registration changed.
 farm suite or local pc-test was run. Conversion work stopped before the 22:25 cutoff.
 
 Pool entry measurements use `tools/diff.py FUNC --unit UNIT --nonmatching` at configured settings.
-Main `game_800155A4.c` and `game_8005ECE0.c` are -G0 cuts; `game_80063BA8.c` is -G32;
+Main `game_states.c` and `start_menu.c` are -G0 cuts; `request_screen_fx.c` is -G32;
 all overlays are -G0. Initial measurements required `make expected`; the sandbox rejects the
 32-bit cc1 with Bad system call, so successful compilations ran outside that restriction.
 
@@ -78,40 +78,40 @@ The four fresh misses are above; other rows were screened without replaying a lo
 
 | File | Function | NON_MATCHING entry verdict | Prior / disposition |
 | --- | --- | --- | --- |
-| `src/main/game_8005ECE0.c` | `func_80060618` | 29 differing lines (score 358) | `hard-m7-mainbig5.md`: Nested START cases and shared tails already tried; the refused do/while boundary and register allocation remain. |
-| `src/main/game_8005ECE0.c` | `func_80061A2C` | 111 differing lines, size 528 vs 548 bytes (score 7778) | `hard-m7-mainretry4.md`: Typed packet/vertex/advance variants already tried; folded packet addresses and frame differ. |
-| `src/main/game_8005ECE0.c` | `func_80061C50` | 96 differing lines, size 412 vs 444 bytes (score 5235) | `hard-m7-mainsecond2.md`: Packet address folding and allocation remain; no fresh allowed form identified. |
-| `src/main/game_8005ECE0.c` | `func_80061E0C` | 90 differing lines, size 552 vs 540 bytes (score 3661) | `hard-m7-mainrule1.md`: Packet/tag scheduling and the entry-pointer register remain; prior typed forms exhausted. |
-| `src/main/game_8005ECE0.c` | `func_80062028` | 60 differing lines, size 252 vs 240 bytes (score 3495) | `hard-m7-mainold1.md`: Structured and goto loops plus constant-hoisting variants already logged. |
-| `src/main/game_8005ECE0.c` | `func_80062118` | 59 differing lines, size 340 vs 356 bytes (score 1295) | `hard-m7-mainretry3.md`: Typed sprite, split number calls and initial-cursor variants already logged; cursor folding remains. |
-| `src/main/game_8005ECE0.c` | `func_8006227C` | 53 differing lines, size 248 vs 236 bytes (score 4005) | `hard-m7-mainrule1.md`: Goto retry was tried; quotient and packet scheduling still differ. |
-| `src/main/game_800155A4.c` | `func_80015DB4` | 18 differing lines (score 300) | `hard-m7-mainretry3.md`: Fresh typed row-pointer miss; details below. |
-| `src/main/game_800155A4.c` | `func_80016E90` | 74 differing lines, size 328 vs 324 bytes (score 3919) | `hard-m7-mainleast1.md`: Fresh integer-cursor reuse and named-constant misses; details below. |
-| `src/main/game_800155A4.c` | `func_800175D8` | 6 differing lines, size 8 vs 32 bytes (score 600) | `hard-m7-mainretry3.md`: Machine-state stack switch; native no-op. Matching needs register-pinning devices. |
-| `src/main/game_800155A4.c` | `func_800175FC` | 4 differing lines, size 8 vs 24 bytes (score 400) | `hard-m7-mainretry3.md`: Machine-state stack restore; native no-op. Matching needs register-pinning devices. |
-| `src/ovl/st11/text_801041A4.c` | `func_80106558` | 27 differing lines, size 352 vs 316 bytes (score 2745) | `hard-m7-famport4.md`: Real flag-word copy retained; broad/named clears already tried, call scheduling remains. |
-| `src/ovl/st11/text_801041A4.c` | `func_80106964` | 142 differing lines, size 832 vs 716 bytes (score 9750) | `hard-m7-famport4.md`: Semantic scopes and vector-copy bridges already tried; no new call-setup form identified. |
-| `src/ovl/st11/text_801041A4.c` | `func_80106D00` | 16 differing lines, size 276 vs 260 bytes (score 1045) | `hard-m7-famport4.md`: Byte-reset loop versus two word clears; named-byte, memset and zero-image variants already tried. |
-| `src/ovl/st11/text_801041A4.c` | `func_80106E04` | 101 differing lines, size 492 vs 456 bytes (score 4669) | `hard-m7-famport4.md`: Fresh distinct-field pitch-group view miss; details below. |
-| `src/ovl/st0a/text_8010F1F0.c` | `func_80110AC4` | 164 differing lines, size 656 vs 668 bytes (score 11095) | `hard-m7-retry7b.md`: Shot-family movement/copy scheduling; no new permitted frame or early-load form identified. |
-| `src/ovl/st0a/text_8010F1F0.c` | `func_80110D60` | 110 differing lines (score 2340) | `hard-m7-retry7b.md`: Defined ring-vector packet path retained; stack/register and call scheduling remain. |
-| `src/ovl/st0a/text_8010F1F0.c` | `func_80112638` | 38 differing lines, size 220 vs 244 bytes (score 1605) | `hard-m7-devsweep1.md`: Former exact form requires position self-stores, refused D2. |
-| `src/main/game_80063BA8.c` | `func_80063BC8` | 5 differing lines, size 100 vs 104 bytes (score 125) | `hard-m7-mainseventh1.md`: Only logged exact store indexes before the start of D_800987B1; UB remains refused. |
-| `src/main/game_80063BA8.c` | `func_80063C30` | 31 differing lines (score 823) | `hard-m7-mainseventh1.md`: Only logged exact active-byte read indexes before D_800987B1; defined record views already tried. |
-| `src/ovl/st03/text_801048E0.c` | `func_8010641C` | 39 differing lines, size 276 vs 236 bytes (score 2545) | `hard-m7-retry7c.md`: Exact form holds a one-field tail pointer across a call; no second honest use identified. |
-| `src/ovl/st03/text_801048E0.c` | `func_80108EC0` | 42 differing lines, size 540 vs 552 bytes (score 739) | `hard-m7-retry7c.md`: One-use countdown-table address survives calls; explicit 11-03 ruling still refuses it. |
-| `src/ovl/st05/text_8010C8A0.c` | `func_8010CE38` | MATCH | `hard-m7-retry4a.md`: Zero still contains the one-field saved tail pointer; casted helper pass does not satisfy the typed-pass ruling. |
-| `src/ovl/st05/text_8010C8A0.c` | `func_8010E73C` | 38 differing lines, size 540 vs 552 bytes (score 704) | `hard-m7-retry4a.md`: One-use wait-table pointer survives rand; no-call address exception does not apply. |
-| `src/ovl/st09/text_801059D4.c` | `func_801088B0` | 6 differing lines (score 130) | `hard-m7-stagerule1.md`: Scalar D_80098844 form remains explicitly refused; moving the table load across clears is not reopened. |
-| `src/ovl/st09/text_801059D4.c` | `func_80109C94` | MATCH | `hard-m7-devsweep2.md`: Zero still holds the address of local origin early for one later call; D7 remains refused. |
-| `src/ovl/st10/text_80108C68.c` | `Stg_intro_step` | 50 differing lines, size 440 vs 472 bytes (score 1073) | `hard-m7-stagefam5.md`: Exact form needs an always-zero turn local; named-constant ruling does not authorize zero arithmetic. |
-| `src/ovl/st10/text_80108C68.c` | `func_8010A584` | 12 differing lines (score 70) | `hard-m7-stagefam6.md`: Fresh texture cursor and dead UV-value reuse miss; details below. |
-| `src/ovl/st1d/text_80113238.c` | `func_80113238` | 3 differing lines (score 15) | `hard-m7-retry1a.md`: Near-zero includes relocation noise; exact body still carries next-state across unrelated flag stores, refused 11-02. |
-| `src/ovl/st1d/text_80113238.c` | `func_80113788` | 21 differing lines, size 344 vs 352 bytes (score 693) | `hard-m7-stageasm52.md`: Exact form holds a single-use +0x308 address across calls; no second field use in this body. |
-| `src/ovl/st00/text_80118B1C.c` | `func_8011917C` | 27 differing lines, size 528 vs 540 bytes (score 1240) | `hard-m7-stagesingle1.md`: Defined union word/byte packet retained; outer-loop/address scheduling already searched. |
-| `src/ovl/st05/text_80116F7C.c` | `func_801188C0` | 24 differing lines, size 788 vs 784 bytes (score 1500) | `hard-m7-stagesingle1.md`: Count arms and case-0 ordering already tried; table-load, shifts and scheduling remain. |
+| `src/main/start_menu.c` | `func_80060618` | 29 differing lines (score 358) | `hard-m7-mainbig5.md`: Nested START cases and shared tails already tried; the refused do/while boundary and register allocation remain. |
+| `src/main/start_menu.c` | `func_80061A2C` | 111 differing lines, size 528 vs 548 bytes (score 7778) | `hard-m7-mainretry4.md`: Typed packet/vertex/advance variants already tried; folded packet addresses and frame differ. |
+| `src/main/start_menu.c` | `func_80061C50` | 96 differing lines, size 412 vs 444 bytes (score 5235) | `hard-m7-mainsecond2.md`: Packet address folding and allocation remain; no fresh allowed form identified. |
+| `src/main/start_menu.c` | `func_80061E0C` | 90 differing lines, size 552 vs 540 bytes (score 3661) | `hard-m7-mainrule1.md`: Packet/tag scheduling and the entry-pointer register remain; prior typed forms exhausted. |
+| `src/main/start_menu.c` | `func_80062028` | 60 differing lines, size 252 vs 240 bytes (score 3495) | `hard-m7-mainold1.md`: Structured and goto loops plus constant-hoisting variants already logged. |
+| `src/main/start_menu.c` | `func_80062118` | 59 differing lines, size 340 vs 356 bytes (score 1295) | `hard-m7-mainretry3.md`: Typed sprite, split number calls and initial-cursor variants already logged; cursor folding remains. |
+| `src/main/start_menu.c` | `func_8006227C` | 53 differing lines, size 248 vs 236 bytes (score 4005) | `hard-m7-mainrule1.md`: Goto retry was tried; quotient and packet scheduling still differ. |
+| `src/main/game_states.c` | `func_80015DB4` | 18 differing lines (score 300) | `hard-m7-mainretry3.md`: Fresh typed row-pointer miss; details below. |
+| `src/main/game_states.c` | `func_80016E90` | 74 differing lines, size 328 vs 324 bytes (score 3919) | `hard-m7-mainleast1.md`: Fresh integer-cursor reuse and named-constant misses; details below. |
+| `src/main/game_states.c` | `func_800175D8` | 6 differing lines, size 8 vs 32 bytes (score 600) | `hard-m7-mainretry3.md`: Machine-state stack switch; native no-op. Matching needs register-pinning devices. |
+| `src/main/game_states.c` | `func_800175FC` | 4 differing lines, size 8 vs 24 bytes (score 400) | `hard-m7-mainretry3.md`: Machine-state stack restore; native no-op. Matching needs register-pinning devices. |
+| `src/ovl/st11/npcs_and_shooters.c` | `func_80106558` | 27 differing lines, size 352 vs 316 bytes (score 2745) | `hard-m7-famport4.md`: Real flag-word copy retained; broad/named clears already tried, call scheduling remains. |
+| `src/ovl/st11/npcs_and_shooters.c` | `func_80106964` | 142 differing lines, size 832 vs 716 bytes (score 9750) | `hard-m7-famport4.md`: Semantic scopes and vector-copy bridges already tried; no new call-setup form identified. |
+| `src/ovl/st11/npcs_and_shooters.c` | `func_80106D00` | 16 differing lines, size 276 vs 260 bytes (score 1045) | `hard-m7-famport4.md`: Byte-reset loop versus two word clears; named-byte, memset and zero-image variants already tried. |
+| `src/ovl/st11/npcs_and_shooters.c` | `func_80106E04` | 101 differing lines, size 492 vs 456 bytes (score 4669) | `hard-m7-famport4.md`: Fresh distinct-field pitch-group view miss; details below. |
+| `src/ovl/st0a/shots_and_particles.c` | `func_80110AC4` | 164 differing lines, size 656 vs 668 bytes (score 11095) | `hard-m7-retry7b.md`: Shot-family movement/copy scheduling; no new permitted frame or early-load form identified. |
+| `src/ovl/st0a/shots_and_particles.c` | `func_80110D60` | 110 differing lines (score 2340) | `hard-m7-retry7b.md`: Defined ring-vector packet path retained; stack/register and call scheduling remain. |
+| `src/ovl/st0a/shots_and_particles.c` | `func_80112638` | 38 differing lines, size 220 vs 244 bytes (score 1605) | `hard-m7-devsweep1.md`: Former exact form requires position self-stores, refused D2. |
+| `src/main/request_screen_fx.c` | `func_80063BC8` | 5 differing lines, size 100 vs 104 bytes (score 125) | `hard-m7-mainseventh1.md`: Only logged exact store indexes before the start of D_800987B1; UB remains refused. |
+| `src/main/request_screen_fx.c` | `func_80063C30` | 31 differing lines (score 823) | `hard-m7-mainseventh1.md`: Only logged exact active-byte read indexes before D_800987B1; defined record views already tried. |
+| `src/ovl/st03/near_actors.c` | `func_8010641C` | 39 differing lines, size 276 vs 236 bytes (score 2545) | `hard-m7-retry7c.md`: Exact form holds a one-field tail pointer across a call; no second honest use identified. |
+| `src/ovl/st03/near_actors.c` | `func_80108EC0` | 42 differing lines, size 540 vs 552 bytes (score 739) | `hard-m7-retry7c.md`: One-use countdown-table address survives calls; explicit 11-03 ruling still refuses it. |
+| `src/ovl/st05/near_actors.c` | `func_8010CE38` | MATCH | `hard-m7-retry4a.md`: Zero still contains the one-field saved tail pointer; casted helper pass does not satisfy the typed-pass ruling. |
+| `src/ovl/st05/near_actors.c` | `func_8010E73C` | 38 differing lines, size 540 vs 552 bytes (score 704) | `hard-m7-retry4a.md`: One-use wait-table pointer survives rand; no-call address exception does not apply. |
+| `src/ovl/st09/kind_actors.c` | `func_801088B0` | 6 differing lines (score 130) | `hard-m7-stagerule1.md`: Scalar D_80098844 form remains explicitly refused; moving the table load across clears is not reopened. |
+| `src/ovl/st09/kind_actors.c` | `func_80109C94` | MATCH | `hard-m7-devsweep2.md`: Zero still holds the address of local origin early for one later call; D7 remains refused. |
+| `src/ovl/st10/walker_and_shots.c` | `Stg_intro_step` | 50 differing lines, size 440 vs 472 bytes (score 1073) | `hard-m7-stagefam5.md`: Exact form needs an always-zero turn local; named-constant ruling does not authorize zero arithmetic. |
+| `src/ovl/st10/walker_and_shots.c` | `func_8010A584` | 12 differing lines (score 70) | `hard-m7-stagefam6.md`: Fresh texture cursor and dead UV-value reuse miss; details below. |
+| `src/ovl/st1d/interactive_object.c` | `func_80113238` | 3 differing lines (score 15) | `hard-m7-retry1a.md`: Near-zero includes relocation noise; exact body still carries next-state across unrelated flag stores, refused 11-02. |
+| `src/ovl/st1d/interactive_object.c` | `func_80113788` | 21 differing lines, size 344 vs 352 bytes (score 693) | `hard-m7-stageasm52.md`: Exact form holds a single-use +0x308 address across calls; no second field use in this body. |
+| `src/ovl/st00/sprite_palette_anim.c` | `func_8011917C` | 27 differing lines, size 528 vs 540 bytes (score 1240) | `hard-m7-stagesingle1.md`: Defined union word/byte packet retained; outer-loop/address scheduling already searched. |
+| `src/ovl/st05/paprika_and_talkers.c` | `func_801188C0` | 24 differing lines, size 788 vs 784 bytes (score 1500) | `hard-m7-stagesingle1.md`: Count arms and case-0 ordering already tried; table-load, shifts and scheduling remain. |
 | `src/ovl/st0e/text.c` | `func_80100BAC` | MATCH | `hard-m7-stagefam7.md`: Zero still holds rec+0x500 across two calls for one typed pass; D7 remains refused. |
-| `src/ovl/st1b/text_801079C0.c` | `Stg_intro_step` | 50 differing lines, size 440 vs 472 bytes (score 1073) | `hard-m7-retry10b.md`: Always-zero s16 turn local is arithmetic noise, explicitly outside named-constant ruling. |
+| `src/ovl/st1b/walker_talk_actor.c` | `Stg_intro_step` | 50 differing lines, size 440 vs 472 bytes (score 1073) | `hard-m7-retry10b.md`: Always-zero s16 turn local is arithmetic noise, explicitly outside named-constant ruling. |
 
 ## Questions
 

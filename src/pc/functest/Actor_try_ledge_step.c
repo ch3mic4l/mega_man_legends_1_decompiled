@@ -1,20 +1,20 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, grid geometry and expected values derived by hand. */
-/* Equivalence test of the FUNCTIONAL `Actor_try_ledge_step` (src/main/game_8003BE40.c): the ledge step of an actor record (stage rung of `build/pc/fncov/default.json`;
+/* Equivalence test of the FUNCTIONAL `Actor_try_ledge_step` (src/main/actor_actions.c): the ledge step of an actor record (stage rung of `build/pc/fncov/default.json`;
  * the first of Actor_action_choose_jump_followup's three asm helpers). The asm is read from Actor_try_ledge_step.s of the matching build's split. R is the record in `ps1ram`:
  *
  *   - the 8 bytes R+0x14..0x1B are copied to a probe point b2 on the stack and from there to b1 (two 8-byte copies, each loaded before the stores);
  *   - R+0x74 (signed byte) zero, or the halfword R+0x46 not above 0: return 0; y = the halfword R+0x16; V = the word R+0x78 (a PS1 address of six halfwords);
- *     func_80048E6C(R) (real: the ceiling over the record's point) - 0x30 - the halfword V+0xA below y: return 0;
+ *     Record_height_probe(R) (real: the ceiling over the record's point) - 0x30 - the halfword V+0xA below y: return 0;
  *   - dist = Map_wall_probe_actor(R) (real: the wall probe Map_wall_probe in the direction its own angle rule gives, the callee chain real); dir = (the halfword R+0x56 minus
  *     the halfword R+0x116 + 0x200) >> 10 (arithmetic; the asm uses R+0x116 whatever the actor's class: Map_wall_probe_actor leaves it out for the classes of
  *     Pool_class_of_id other than 0, so the two can disagree), turn = dir & 3;
  *   - dir odd: dist -= the halfword S+0xC0; b1.z += V+4, b2.z += V+6, the step is (dist, 0); dir & 2: b1.x = b2.x = b2.x + 1 + (V+2 + dist), else b2.x - 1 + (V+0 + dist);
  *     dir even: dist -= the halfword S+0xC4; b1.x += V+0, b2.x += V+2, the step is (0, dist); dir & 2: b1.z = b2.z = b2.z + 1 + (V+6 + dist), else b2.z - 1 + (V+4 + dist)
  *     (all halfword sums wrap);
- *   - |dist| >= 0x41: return 0; both probes' heights -= 0x98 (halfwords), floor = func_80048EA4(b1, 0, 0, R+1), func_80048EA4(b2, 0, 0, R+1) must give the same
+ *   - |dist| >= 0x41: return 0; both probes' heights -= 0x98 (halfwords), floor = Map_probe_floor(b1, 0, 0, R+1), Map_probe_floor(b2, 0, 0, R+1) must give the same
  *     answer, which must lie strictly between y - 0x98 and y - 0x68, else return 0;
  *   - the success: R+0x14 += step.x, R+0x16 = floor + 0x98, the word R+0x20 = (floor + 0x98) << 16, R+0x56 = turn << 10, R+0x116 = 0, R+0x112 = 0, R+0x18 += step.z,
- *     Camera_replace_queued_command(D_80097D9C) (real: the ring Camera_command_head, Camera_command_count, Camera_command_addresses holds the record's address), R+9 = 0xD, R+0xA = turn << 8, return 1.
+ *     Camera_replace_queued_command(Camera_ledge_command) (real: the ring Camera_command_head, Camera_command_count, Camera_command_addresses holds the record's address), R+9 = 0xD, R+0xA = turn << 8, return 1.
  *
  * Two independent expectations: (1) the truth table `fixtures` (literal scenes whose answers are derived by hand from the callees' descriptions: the wall box
  * [-20, 20] x [-40, -10] behind the actor for dir 0 and the three turned walls, parts whose bottom lies 0x18 above the probes' height, the boundaries of every
@@ -46,17 +46,17 @@
 #include <string.h>
 
 s32 Actor_try_ledge_step(u8 *rec);
-s32 func_80048E6C(u8 *rec);
-s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 arg3);
+s32 Record_height_probe(u8 *rec);
+s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 cls);
 s32 Map_wall_probe_actor(u8 *rec);
-s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
-void Camera_replace_queued_command(s32 arg0);
-s32 Pool_class_of_id(u32 arg0);
-s32 Map_clip_box(s16 *box, s32 arg1);
-s32 Map_clip_wall_right_top(s16 *box, s32 arg1);
-s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
-s32 Map_clip_wall_right_bottom(s16 *box, s32 arg1);
-s32 Map_clip_wall_left_bottom(s16 *box, s32 arg1);
+s32 Map_probe_floor(u8 *pos, s32 *vec, s32 dy, u32 cls);
+void Camera_replace_queued_command(s32 command_address);
+s32 Pool_class_of_id(u32 id);
+s32 Map_clip_box(s16 *box, s32 unused_type);
+s32 Map_clip_wall_right_top(s16 *box, s32 type);
+s32 Map_clip_wall_left_top(s16 *box, s32 type);
+s32 Map_clip_wall_right_bottom(s16 *box, s32 type);
+s32 Map_clip_wall_left_bottom(s16 *box, s32 type);
 s32 Map_clip_diamond(s16 *box);
 s32 Map_clip_octagon(s16 *box);
 
@@ -64,7 +64,7 @@ s32 Map_clip_octagon(s16 *box);
 #define REC_LEN 0x180u
 #define RING_HEAD 0x00097D6Cu /* Camera_command_head, Camera_command_count follow */
 #define RING_BUF 0x0009869Cu  /* Camera_command_addresses: 8 words */
-#define RING_ADDR (PS1_KSEG0_BASE + 0x97D9Cu) /* D_80097D9C, what the success queues */
+#define RING_ADDR (PS1_KSEG0_BASE + 0x97D9Cu) /* Camera_ledge_command, what the success queues */
 #define SP_LO 0x30u
 #define SP_LEN 0x110u
 #define SC_OFF (REC_LEN + 8u + 32u) /* the scratchpad window follows the record and the ring in the image */
@@ -148,7 +148,7 @@ static s32 model(u8 *s1, Stat *st) {
     }
     /* PS1-layout: actor */
     s0 = rd16s(s1 + 0x16);
-    v0 = func_80048E6C(s1);
+    v0 = Record_height_probe(s1);
     /* PS1-layout: actor */
     vec = rd32(s1 + 0x78);
     V = at(vec);
@@ -233,10 +233,10 @@ static s32 model(u8 *s1, Stat *st) {
     wr16(sp, 0x12, rd16u(sp + 0x12) - 0x98);
     wr16(sp, 0x1A, rd16u(sp + 0x1A) - 0x98);
     /* PS1-layout: actor, frame */
-    v0 = func_80048EA4(sp + 0x10, 0, 0, s1[1]);
+    v0 = Map_probe_floor(sp + 0x10, 0, 0, s1[1]);
     s0 = v0;
     /* PS1-layout: actor, frame */
-    v0 = func_80048EA4(sp + 0x18, 0, 0, s1[1]);
+    v0 = Map_probe_floor(sp + 0x18, 0, 0, s1[1]);
     if (model_wrong != 2 && s0 != v0) {
         st->exit_floors++;
         return 0;
@@ -476,7 +476,7 @@ static int quiet;
             functest_check(rk_ok_, #c, __FILE__, __LINE__);                                                                                                   \
     } while (0)
 
-/* the R4 table: the seven box tests of D_8008AA24 (the production C), the game's own addresses */
+/* the R4 table: the seven box tests of Map_box_tests (the production C), the game's own addresses */
 static const Ps1FnEntry r4_e[] = {{PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))Map_clip_box}, {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))Map_clip_wall_right_top},
                                   {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))Map_clip_wall_left_top}, {PS1_KSEG0_BASE + 0x4EA10u, (void (*)(void))Map_clip_wall_right_bottom},
                                   {PS1_KSEG0_BASE + 0x4ECD0u, (void (*)(void))Map_clip_wall_left_bottom}, {PS1_KSEG0_BASE + 0x4EF90u, (void (*)(void))Map_clip_diamond},
@@ -986,7 +986,7 @@ void functest_Actor_try_ledge_step(void) {
     {
         u32 tbl[8];
 
-        memcpy(tbl, D_8008AA24, sizeof(tbl));
+        memcpy(tbl, Map_box_tests, sizeof(tbl));
         for (i = 0; i < (int)(sizeof(fixtures) / sizeof(fixtures[0])); i++)
             fx_run(&fixtures[i]);
         FT_CHECK(sizeof(sc_lit) / sizeof(sc_lit[0]) == sizeof(fixtures) / sizeof(fixtures[0]));
@@ -1002,7 +1002,7 @@ void functest_Actor_try_ledge_step(void) {
         FT_CHECK(ct.n_ok > 400 && ct.n_flag > 200 && ct.n_hp > 200 && ct.n_ceil > 300 && ct.n_dist > 1000 && ct.n_floors > 20 && ct.n_hi > 80 && ct.n_lo > 50);
         FT_CHECK(ct.n_odd > 1000 && ct.n_even > 200 && ct.n_d2 > 200 && ct.n_mism > 200 && ct.n_class0 > 1000 && ct.n_class1 > 1000 && ct.n_h > 1000);
         FT_CHECK(ct.n_wild > 1000 && ct.n_des > 1000);
-        memcpy(D_8008AA24, tbl, sizeof(tbl));
+        memcpy(Map_box_tests, tbl, sizeof(tbl));
     }
     pc_r4_install(NULL);
     memcpy(ps1ram + TS_AREA, old_area, TS_AREA_LEN);

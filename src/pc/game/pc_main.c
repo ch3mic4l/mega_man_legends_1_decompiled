@@ -61,7 +61,7 @@
  * `Pads_update` when Redux still sees it, or refreshing the pad buffer before `Pads_update` when Redux already sees the edge). Headless only, not
  * with --jev-record.
  * --trace-state prints a `pc_game: state ...` line at every top of the loop where Game_stage or the stage window's word changed (the run
- * to a menu), a `pc_game: main state S step N ...` line where the game record's state or sub byte (D_800C1B10[0], [1]) changed, and a
+ * to a menu), a `pc_game: main state S step N ...` line where the game record's state or sub byte (Game_work[0], [1]) changed, and a
  * `pc_game: seq 0/0 playing V ...` line where sequence 0 of access 0 started or stopped playing (what SsIsEos(0, 0) answers; D9 S13).
  * A `pc_game: stage visit ...` line records stage, window, area, live state and scripted play input when any of those fields changes.
  * --trace-sound prints the sound library's calls and the SPU's key events (D9 S13, the live side of tools/pc/libsnd_live.py): a
@@ -110,13 +110,13 @@
  * (tools/pc/stage_spawns.py picks one from the stage's own tables; docs/pc-stagecards.md); without it the save holds the live position.
  * --save-car STAGE,AREA (two integers 0..127; given as --save-stage is) parks the support car there just before the packer: the Game_work bytes
  * D_800C1B88 (the car is out: 1), D_800C1B89 (its stage) and D_800C1B8A (its area), which the save keeps (image +0x204..+0x206) and the spawn list
- * reads (func_8002EA50 spawns a kind-0x60 selector-0x11 entry, the car, only in that stage and area); Roll's own "Support Car" choice writes
+ * reads (Stage_spawn_entry_list spawns a kind-0x60 selector-0x11 entry, the car, only in that stage and area); Roll's own "Support Car" choice writes
  * the stage and area bytes the same way (Support_roll_car_menu: answer 0 is stage 3, area 1). Without it the save holds the live bytes
  * (docs/pc-playthrough.md, milestone 16).
  *
  * --state-at MOMENT STATE SUB (once; src/pc/runtime/state_at.h; docs/pc-card-t9.md, "T9l") is the harness that reaches a game screen no press reaches:
- * at the moment (pass:P / cd:N+K) it writes the state byte and the sub byte of the game record D_800C1B10 (STATE, SUB digits, 0..255) and, for STATE 6
- * (the card screens), zeroes the 0x14-byte screen record D_80098910; nothing else is touched, the run goes on (a `--press` then walks the screen)
+ * at the moment (pass:P / cd:N+K) it writes the state byte and the sub byte of the game record Game_work (STATE, SUB digits, 0..255) and, for STATE 6
+ * (the card screens), zeroes the 0x14-byte screen record Card_screen_work; nothing else is touched, the run goes on (a `--press` then walks the screen)
  * and a `pc_game: state-at ...` line says what was written.
  *
  * --support-at MOMENT (once; src/pc/runtime/support_at.h; docs/pc-card-t9.md, "T9q") is the narrow harness for the SUPPORT screen: at the moment it writes the
@@ -366,8 +366,8 @@ static int have_jev;
 /* --state-at: the game record's state and sub bytes (and the card screens' record) set at a moment, once; the run goes on */
 static PcStateAt state_at;
 static int have_state_at, state_at_done;
-extern u8 D_800C1B10[];                  /* Game_work: byte 0 the state, byte 1 the sub-state */
-extern u8 D_80098910[];                  /* the card screens' record */
+extern u8 Game_work[];                  /* Game_work: byte 0 the state, byte 1 the sub-state */
+extern u8 Card_screen_work[];                  /* the card screens' record */
 
 /* --save-at: the game's save code, on the state of the moment. Up to PC_SAVE_MAX saves, each its own --save-at (the card then holds
  * several files), done in the order given: the next moment is looked at once the one before it has been saved. */
@@ -442,7 +442,7 @@ static void save_now(const PcPassEvent *ev) {
     const char *name = PS1_P(const char, Save_file_names[sv->index]);
     s8 live = Game_stage;
     s8 live_entry = D_800C1B61[0];
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)Player_work;
     StgPos live_pos = pl->pos;
     s16 live_ang = pl->rot.y;
     u8 live_car[3];
@@ -489,7 +489,7 @@ static void save_now(const PcPassEvent *ev) {
 }
 
 static void state_at_now(const PcPassEvent *ev) {
-    int zeroed = pc_state_at_apply(&state_at, D_800C1B10, D_80098910);
+    int zeroed = pc_state_at_apply(&state_at, Game_work, Card_screen_work);
 
     state_at_done = 1;
     printf("pc_game: state-at state %u sub %u%s at pass=%u cd=%u since=%u vblank=%u stage=%d window=0x%08x\n", (unsigned)state_at.state,
@@ -502,14 +502,14 @@ static void support_at_now(const PcPassEvent *ev) {
     char err[200];
 
     support_at_done = 1;
-    if (pc_support_at_apply(D_800C1B10, err, sizeof(err)) != 0) {
+    if (pc_support_at_apply(Game_work, err, sizeof(err)) != 0) {
         fprintf(stderr, "pc_game: setup error: %s at pass=%u cd=%u since=%u vblank=%u stage=%d window=0x%08x\n", err, ev->pass, ev->cd, ev->since,
                 pc_clock_vblanks(), (int)Game_stage, *PS1_P(const u32, PS1_STAGE_WINDOW));
         fflush(stdout);
         exit(2);
     }
     printf("pc_game: support-at request %u (state %u sub %u) at pass=%u cd=%u since=%u vblank=%u stage=%d window=0x%08x\n",
-           (unsigned)D_800C1B10[PC_SUPPORT_AT_REQUEST], (unsigned)D_800C1B10[0], (unsigned)D_800C1B10[1], ev->pass, ev->cd, ev->since, pc_clock_vblanks(),
+           (unsigned)Game_work[PC_SUPPORT_AT_REQUEST], (unsigned)Game_work[0], (unsigned)Game_work[1], ev->pass, ev->cd, ev->since, pc_clock_vblanks(),
            (int)Game_stage, *PS1_P(const u32, PS1_STAGE_WINDOW));
     fflush(stdout);
 }
@@ -636,8 +636,8 @@ static void on_input_pass(const PcPassEvent *ev) {
         u32 window = *PS1_P(const u32, PS1_STAGE_WINDOW);
         int playing = pc_snd_seq_playing(0, 0);
         int area = (u8)D_800C1B61[0];
-        const PL_WORK *pl = (const PL_WORK *)D_800B51B0;
-        int play = D_800C1B10[0] == 3 && D_800C4C48[0] == 0 &&
+        const PL_WORK *pl = (const PL_WORK *)Player_work;
+        int play = Game_work[0] == 3 && D_800C4C48[0] == 0 &&
                    (pl->f00 & pl->f06 & 1) && pl->life > 0;
         int input = play && (mask & (PC_PAD_UP | PC_PAD_DOWN | PC_PAD_LEFT | PC_PAD_RIGHT |
                                     PC_PAD_CROSS | PC_PAD_CIRCLE | PC_PAD_SQUARE | PC_PAD_TRIANGLE |
@@ -656,11 +656,11 @@ static void on_input_pass(const PcPassEvent *ev) {
             last_window = window;
             print_state("state", ev);
         }
-        if (D_800C1B10[0] != last_main || D_800C1B10[1] != last_step) {
+        if (Game_work[0] != last_main || Game_work[1] != last_step) {
             char what[40];
 
-            last_main = D_800C1B10[0];
-            last_step = D_800C1B10[1];
+            last_main = Game_work[0];
+            last_step = Game_work[1];
             snprintf(what, sizeof(what), "main state %d step %d", last_main, last_step);
             print_state(what, ev);
         }

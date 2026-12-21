@@ -86,3 +86,23 @@ City Hall entries 0 through 3 each have one initial spawn. Their trigger lists c
 Twelve class-0x20 actor kinds share a single subtype entry for `Stg_near_actor_run`. Kinds 0x13 and 0x26 also dispatch other subtypes. The class-0x20 row for kind 0x1D and the class-0x40 row for kind 0x06 each contain one null pointer.
 
 The player-turn state table has one target. The three NPC kind handlers cover the talk request, facing the player and setting flag 0x204, and City Hall message 0x21.
+
+## m7-gname8 r1
+
+Named five City Hall and five museum globals. The stage effect loop indexes the table at scratchpad +0x64 by kind. Six actor or display initializers set the +0x10 address that the target search passes to the reach probe. The entry transition supplies one spawn record, while each museum gallery selects a spawn list by score band. See the st0f and st1c naming tables for the writers and readers.
+
+## m7-frenb4 r1 (row hTAIL)
+
+Field rename batch 4, row hTAIL of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 2 member(s) of `StgSubTail` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0f.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row R2)
+
+Field rename batch 4, row R2 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 6 member(s) of `StgSub348`, `StgSubBox` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0f.md`). No PS1 byte changes.
+
+## m7-filenames2 r1 (2026-12-20): file renames
+
+Every address-named source file of st0f gets a descriptive name (user 2026-12-20; docs/naming.md "File names"), with `tools/rename.py file`; renaming only ([P20c]).
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st0f/text_80103F60.c` | `src/ovl/st0f/talk_npcs.c` | the talking NPCs of the City Hall return room and their dialogue choices | <!-- rename:keep -->

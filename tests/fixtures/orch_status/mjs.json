@@ -1,0 +1,34 @@
+[
+ {
+  "id": "J1",
+  "name": "mml-alpha-check",
+  "key": "mml-alpha-check-abc",
+  "state": "running",
+  "active": true,
+  "started": 1796744880
+ },
+ {
+  "id": "J2",
+  "name": "mml-alphabet-x",
+  "key": "mml-alphabet-x-abc",
+  "state": "queued",
+  "active": true,
+  "submitted": 1796744940
+ },
+ {
+  "id": "J3",
+  "name": "nightly",
+  "key": "mml-m7-beta-r1-san-abc",
+  "state": "queued",
+  "active": true,
+  "submitted": 1796744940
+ },
+ {
+  "id": "J4",
+  "name": "mml-alpha-old",
+  "key": "mml-alpha-old",
+  "state": "done",
+  "active": false,
+  "started": 1796740000
+ }
+]

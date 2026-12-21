@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_route_point_reached` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_route_point_reached): the asm (136 bytes), step by step:
+/* Equivalence test of the FUNCTIONAL `Stg_route_point_reached` of the st05 overlay (src/ovl/st05/stage_objects.c; the C symbol of the PC build is st05__Stg_route_point_reached): the asm (136 bytes), step by step:
  *   - e = lbu(0x801322E4 + state * 4), state the byte at 0xA of the record; x = (s16)(lbu(0x801322CC + e * 2) << 8) and z = (s16)(lbu(0x801322CD + e * 2) << 8), z loaded first.
  *   - dx = x - (lh 0x14), dz = z - (lh 0x18) of the record; the result is 1 when |dx| < 0x200 and |dz| < 0x200 (dx tested first), else 0. Nothing is stored.
  *
@@ -19,7 +19,7 @@
 #include <string.h>
 
 #include "ovl/stgrec.h"
-s32 st05__Stg_route_point_reached(StgRec *arg0);
+s32 st05__Stg_route_point_reached(StgRec *obj);
 
 #define O_REC 0x001F0000u /* the record passed in */
 #define O_TAB 0x001322E4u /* the table of table bytes */

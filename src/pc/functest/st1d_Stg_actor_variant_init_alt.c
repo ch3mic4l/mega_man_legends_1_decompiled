@@ -1,14 +1,14 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and constants read off the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_actor_variant_init_alt` of the st1d overlay (src/ovl/st1d/text_8010A570.c; the C symbol of the PC build is st1d__Stg_actor_variant_init_alt): the set-up of a stage 29
+/* Equivalence test of the FUNCTIONAL `Stg_actor_variant_init_alt` of the st1d overlay (src/ovl/st1d/gunner_and_patrol.c; the C symbol of the PC build is st1d__Stg_actor_variant_init_alt): the set-up of a stage 29
  * record. The asm (Stg_actor_variant_init_alt.s of the matching build's split), in order, R the record (a0), T the word D_80098844 (the table of entry addresses), E(k) = the word T[k]:
  *   1. Actor_reset_13_joint_scales(R);
- *   2. R[0x54], R[0x58] halfwords = 0; R[2] = 0x37; R[0] |= 2; func_8002F9C4(R, 0);
+ *   2. R[0x54], R[0x58] halfwords = 0; R[2] = 0x37; R[0] |= 2; Table_lookup_entry_stage(R, 0);
  *   3. R[2] = 0x67; the word R[0x15C] = 0x180; the word R[0x78] = the address of St1d_alt_variant_actor_ground_probe_vector; the word R[0x158] = 0x01800180; the words R[0x64], R[0x70], R[0x74] = 0; R[0x386] = 0;
  *      R[0x73] = byte 0xA of E(R[2]); then R[0x1DC] = 0, halfword R[0x1D8] = 0, R[0x1DD] = 0x1E, R[0x67] = 0, R[0xCA] = 0, halfword R[0xC8] = byte 0xB of E(R[2]);
  *   4. Chase_init(R + 0x368, 5, -0x60);
  *   5. v = byte 8 of E(R[2]) << 4: halfwords R[0x6E], R[0xB0], R[0xB2] = v; R[8] = 1;
  *   6. when R[3] == 0: halfword R[0x44] = 0x80, R[9] = R[0xA] = R[0xF] = 0, R[0xAC] = 1; otherwise R[8] = 3, R[0x44] = 0x2D0, R[0xAC] = 0; both: R[0x385] = 0x78, R[0x384] = 0;
- *   7. halfword R[0x15E] = 0x4210, halfword R[0x4E] = 0x60; func_800322A8(R, the unsigned byte R[0xAC], 0);
+ *   7. halfword R[0x15E] = 0x4210, halfword R[0x4E] = 0x60; Actor_anim_select_yaw_pose(R, the unsigned byte R[0xAC], 0);
  *   8. the word R[0x350] = 0 (the delay slot of the next call, so before it); Stg_actor_variant_step_alt(R).
  * Nothing else is written but the stack. The five callees are recorded by the generic hook (wraps.h FTG_3354C, FTG_F9C4, FTG_6478, FTG_22A8, FTG_ST1D_D424), each with a snapshot of the record at
  * the call. Expectations: `model()` is the asm above on a copy of the 2 MiB image, producing the final image and the five snapshots with their arguments; the C must match them all, over 400

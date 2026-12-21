@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of st17's St17_step_multi_phase_scene_actor (src/ovl/st17/text_80108BD4.c; the C symbol of the PC build is
+/* Equivalence test of st17's St17_step_multi_phase_scene_actor (src/ovl/st17/multi_phase_actor.c; the C symbol of the PC build is
  * st17__St17_step_multi_phase_scene_actor), written for m7-stgapply69 r1, whose repair replaced the function's pad array and its
  * counter locals by plain `cursor->f00++` stores. The expectation is `model()` below, read from the original asm instruction by
  * instruction (the 13-entry jump table on the record byte f09, 0x80100268 in the matching build), independent of the C:

@@ -62,15 +62,15 @@ minutes exclude shared setup, history screening, and inspection.
 
 | Unit and function | Expected B | Retained-cast baseline lines/score | P | R | S | Probe min |
 |---|---:|---:|---|---|---|---:|
-| st02/text_80103D8C `func_80103F08` | 84 | 0 / 0 | prior log | prior log | prior log | 0.00 |
-| st0d/text_80104C9C `func_80107EF8` | 328 | 0 / 0 | 1 / 200 / 328 | 4 / 215 / 328 | 16 / 1065 / 324 | 0.11 |
-| st0d/text_80104C9C `func_8010964C` | 200 | 0 / 0 | 1 / 200 / 200 | 4 / 215 / 200 | 5 / 760 / 196 | 0.11 |
-| st0d/text_80104C9C `func_80109944` | 244 | 0 / 0 | 1 / 200 / 244 | 4 / 215 / 244 | 6 / 700 / 240 | 0.16 |
-| st17/text_80100F10 `func_80100F10` | 544 | 0 / 0 | 1 / 200 / 544 | 4 / 215 / 544 | 13 / 800 / 540 | 0.12 |
-| st1b/text_801022D4 `func_80104FE4` | 148 | 0 / 0 | 8 / 975 / 152 | 8 / 975 / 152 | 7 / 1260 / 148 | 0.10 |
-| st1b/text_801022D4 `func_80105108` | 112 | 0 / 0 | 10 / 1035 / 116 | 10 / 1035 / 116 | 9 / 1320 / 112 | 0.09 |
-| st1b/text_801022D4 `func_80105408` | 212 | 0 / 0 | 1 / 200 / 212 | 4 / 215 / 212 | 6 / 820 / 208 | 0.09 |
-| st0d/text_80104C9C `func_80109834` | 272 | 1 / 5 | 9 / 775 / 276 | 9 / 775 / 276 | 8 / 1265 / 272 | 0.11 |
+| st02/flight_motion `func_80103F08` | 84 | 0 / 0 | prior log | prior log | prior log | 0.00 |
+| st0d/near_actors_and_awards `func_80107EF8` | 328 | 0 / 0 | 1 / 200 / 328 | 4 / 215 / 328 | 16 / 1065 / 324 | 0.11 |
+| st0d/near_actors_and_awards `func_8010964C` | 200 | 0 / 0 | 1 / 200 / 200 | 4 / 215 / 200 | 5 / 760 / 196 | 0.11 |
+| st0d/near_actors_and_awards `func_80109944` | 244 | 0 / 0 | 1 / 200 / 244 | 4 / 215 / 244 | 6 / 700 / 240 | 0.16 |
+| st17/actor_roll `func_80100F10` | 544 | 0 / 0 | 1 / 200 / 544 | 4 / 215 / 544 | 13 / 800 / 540 | 0.12 |
+| st1b/near_actor_modes `func_80104FE4` | 148 | 0 / 0 | 8 / 975 / 152 | 8 / 975 / 152 | 7 / 1260 / 148 | 0.10 |
+| st1b/near_actor_modes `func_80105108` | 112 | 0 / 0 | 10 / 1035 / 116 | 10 / 1035 / 116 | 9 / 1320 / 112 | 0.09 |
+| st1b/near_actor_modes `func_80105408` | 212 | 0 / 0 | 1 / 200 / 212 | 4 / 215 / 212 | 6 / 820 / 208 | 0.09 |
+| st0d/near_actors_and_awards `func_80109834` | 272 | 1 / 5 | 9 / 775 / 276 | 9 / 775 / 276 | 8 / 1265 / 272 | 0.11 |
 
 For the five score-200 P misses the sole difference is `sh` versus original
 `sw` at +0x15C. None matches; do not restore a refused word store to close
@@ -85,7 +85,7 @@ No new unresolved ruling is requested.
 `tools/families.py --json /tmp/m7-solsw134-families.json` found two families
 containing pool members. No other pool member has a listed exact family.
 
-- st1b `func_80105108`: out-of-pool copy st1b/text_801054DC
+- st1b `func_80105108`: out-of-pool copy st1b/npcs_and_scene_anims
   `func_8010603C` (112 B), untouched even though it shares the overlay.
 - st1b `func_80105408` (212 B): out-of-pool copies st03 `func_8010BA38`,
   st05 `func_80110C64`, st06 `func_8010C5C4`, st08 `func_8010683C`,

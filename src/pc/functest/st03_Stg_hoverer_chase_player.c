@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_hoverer_chase_player` of the st03 overlay (src/ovl/st03/text_80111524.c; the C symbol of the PC build is st03__Stg_hoverer_chase_player) and of its
+/* Equivalence test of the FUNCTIONAL `Stg_hoverer_chase_player` of the st03 overlay (src/ovl/st03/hoverers_tile_cubes.c; the C symbol of the PC build is st03__Stg_hoverer_chase_player) and of its
  * identical-asm copies `func_8012478C` (st05), `Stg_hoverer_chase_player` (st0e, was `func_8010714C`), `Stg_hoverer_chase_player` (st14, was `func_801115E0`) and `func_80120950` (st1a) (m7-stageasm17 r1). 772 bytes of asm, s0 = rec, s1 = rec + 0xCC:
  *   if (callee(rec) != 0) byte +9 = 0.                          (callee: the overlay's Stg_hoverer_chase_step_zero and its copies, a recording double)
  *   halfword +0xDC += 0x22; word +0x20 = ((s16)+0xDE + (s16)+0xE0) << 16.
@@ -7,15 +7,15 @@
  *   halfword +0xE0 += (s16)+0x46 >> 4; if (s16)+0xE2 < (s16)+0xE0: +0xE0 = +0xE2 and +0x46 = 0.
  *   word +0x20 = ((s16)+0xDE + (s16)+0xE0) << 16, then += rsin((s16)+0xDC) * 0x190.
  *   halfword +0x56 = (+0x56 + 0x14) & 0xFFF.
- *   halfword +0x66 = (+0x66 + func_80031BEC(rec + 0x14, D_800B51B0 + 0x14, (s16)+0x66, 0x20)) & 0xFFF.
+ *   halfword +0x66 = (+0x66 + Bearing_step_yaw(rec + 0x14, Player_work + 0x14, (s16)+0x66, 0x20)) & 0xFFF.
  *   halfword +0x44 += 5; if (s16)+0x44 > 0xA0: +0x44 = 0xA0.
  *   Position_add_rotated_offset(rec + 0x14, rec + 0x1C, (s16)+0x66, (s16)+0x44, 0, 0).
- *   hit = func_8004B414(rec). hit != 0: Map_reflect_collision_heading(rec + 0x66, hit) (a real function, mirrored in the model); return.
- *   else h = (u16)func_80048E6C(rec); h == +0xDE: return. d = (s16)(h - +0xDE); |d| >= 0xB: +0xDE += 0xA (d > 0) or -= 0xA (d < 0), else +0xDE = h;
- *   word +0x20 recomputed as above; func_80030150(rec + 0x1C, rec + 0x14).
+ *   hit = Contact_move_actor(rec). hit != 0: Map_reflect_collision_heading(rec + 0x66, hit) (a real function, mirrored in the model); return.
+ *   else h = (u16)Record_height_probe(rec); h == +0xDE: return. d = (s16)(h - +0xDE); |d| >= 0xB: +0xDE += 0xA (d > 0) or -= 0xA (d < 0), else +0xDE = h;
+ *   word +0x20 recomputed as above; Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14).
  *
- * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: ft_hook_func_80031BEC, _8002FFC4, _8004B414, _80048E6C by their
- * own hooks, func_80030150 and the overlay's callee through ft_gen_hook); one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the record at the call). The C's
+ * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: ft_hook_Bearing_step_yaw, _8002FFC4, _8004B414, _80048E6C by their
+ * own hooks, Math_round_fixed_to_s16 and the overlay's callee through ft_gen_hook); one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the record at the call). The C's
  * call log and the whole of ps1ram afterwards equal the model's. rsin is the real one on both sides. (2) By construction (independent of the model): the call sequence, the counters, the
  * angle fields, the invariant word +0x20 = (+0xDE + +0xE0) << 16 + rsin(+0xDC) * 0x190 on every path. Model-only controls (each must differ from the asm model on at least three cases):
  * step sign inverted; clamp 0xB0; shift 3; no negative clamp; sine factor 0x180; +0x56 step 0x15; +0x66 mask 0x7FF; +0x44 step 6; Map_reflect_collision_heading skipped; threshold 0xC; step 9; no early exit
@@ -45,7 +45,7 @@ s32 rsin(s32 a);
 #define SZ_R 0x100u
 #define NFLAW 13
 #define MAXCALL 8
-#define PLR 0x000B51B0u /* D_800B51B0: the player record; D_800B51D0 is its word +0x20 */
+#define PLR 0x000B51B0u /* Player_work: the player record; D_800B51D0 is its word +0x20 */
 #define K_CB 1
 #define K_TURN 2
 #define K_MOVE 3
@@ -111,7 +111,7 @@ static long long h_gen(int kind, long long a, long long b, long long c) {
     return ret_cb;
 }
 
-/* Map_reflect_collision_heading (src/main/game_800485E4.c), as the asm does it, on the image */
+/* Map_reflect_collision_heading (src/main/collide_moji_hud.c), as the asm does it, on the image */
 static void reflect(u8 *ram, u32 off, s32 flags) {
     s32 a = (s32)(rd16(ram + off) & 0xFFF);
 
@@ -277,16 +277,16 @@ static int run_case(const char *what, const char *fn, StepFn *step, int kind, u3
     clog.n = 0;
     curlog = &clog;
     cb_kind = kind;
-    ft_hook_func_80031BEC = h_turn;
+    ft_hook_Bearing_step_yaw = h_turn;
     ft_hook_Position_add_rotated_offset = h_move;
-    ft_hook_func_8004B414 = h_probe;
-    ft_hook_func_80048E6C = h_ang;
+    ft_hook_Contact_move_actor = h_probe;
+    ft_hook_Record_height_probe = h_ang;
     ft_gen_hook = h_gen;
     step((StgRec *)(ps1ram + REC));
-    ft_hook_func_80031BEC = NULL;
+    ft_hook_Bearing_step_yaw = NULL;
     ft_hook_Position_add_rotated_offset = NULL;
-    ft_hook_func_8004B414 = NULL;
-    ft_hook_func_80048E6C = NULL;
+    ft_hook_Contact_move_actor = NULL;
+    ft_hook_Record_height_probe = NULL;
     ft_gen_hook = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
@@ -378,7 +378,7 @@ void functest_st03_Stg_hoverer_chase_player(void) {
             fprintf(stderr, "st03 Stg_hoverer_chase_player: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
-    FT_CHECK(ft_hook_func_80031BEC == NULL && ft_hook_Position_add_rotated_offset == NULL && ft_gen_hook == NULL);
+    FT_CHECK(ft_hook_Bearing_step_yaw == NULL && ft_hook_Position_add_rotated_offset == NULL && ft_gen_hook == NULL);
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
     free(old_ram);
@@ -402,7 +402,7 @@ static void run_copy(const char *fn, StepFn *step, int kind, u32 base, u32 mul) 
         snprintf(name, sizeof name, "case %u", i);
         FT_CHECK(run_case(name, fn, step, kind, base + i * mul, i, NULL));
     }
-    FT_CHECK(ft_hook_func_80031BEC == NULL && ft_hook_Position_add_rotated_offset == NULL && ft_gen_hook == NULL);
+    FT_CHECK(ft_hook_Bearing_step_yaw == NULL && ft_hook_Position_add_rotated_offset == NULL && ft_gen_hook == NULL);
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
     free(old_ram);

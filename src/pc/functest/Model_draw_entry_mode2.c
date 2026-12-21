@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, depths, slot numbers, face bytes and tag lengths of the rows. */
-/* Link-path test of the FAKEMATCH(frame-pad) `Model_draw_entry_mode2` (FUNCTIONAL until m7-fablepass9; src/main/game_800203A8.c), pattern T of the ptrorder audit: draws the quad faces of one 8-byte entry of the tile map
+/* Link-path test of the FAKEMATCH(frame-pad) `Model_draw_entry_mode2` (FUNCTIONAL until m7-fablepass9; src/main/world_draw.c), pattern T of the ptrorder audit: draws the quad faces of one 8-byte entry of the tile map
  * (a colour list word and a face list word with the face count in its top byte) as 0x28-byte POLY_FT4 primitives from the write pointer at scratchpad 0x70, linked into the
  * ordering table at scratchpad 0x3C at slot depth / 8, or (a chained face, flag bit 28) right after the previous head primitive.
  *
@@ -20,14 +20,14 @@
  * pointer and the fill behind the last primitive. The head1test.h asm-prefix model also compares whole images for first chained
  * NCLIP/screen/depth culls and both trap boundaries (draw load through address 1; split slot 1 at scratch 0x13C), including every
  * scratchpad byte, primitive coordinates and all 64 GTE registers. NOT covered on the ordinary drawn faces: the other words of the primitives and the colour / fog words, the paths through the tint
- * test and the size test, the 3 x 3 split path (a face with an area over 0x200), which calls Model_split_quad (FUNCTIONAL C in src/main/game_800203A8.c, with its own pc_functest
+ * test and the size test, the 3 x 3 split path (a face with an area over 0x200), which calls Model_split_quad (FUNCTIONAL C in src/main/world_draw.c, with its own pc_functest
  * test, Model_split_quad.c; its own link is the bit-field `addPrims`, which is what its asm does: `and 0xFF000000`, `and 0xFFFFFF`, `or`), general screen/depth cull cases and GTE state outside the named head-1 rows. There is no complete
  * assembly model of ordinary drawn faces. Hand mutation of the C under test (restoring `setlen` / `addPrim` at the slot site) that this test fails is listed in the commit. */
 #include "head1test.h"
 
 #include "psyq/libgpu.h"
 
-void Model_draw_entry_mode2(u8 *arg0);
+void Model_draw_entry_mode2(u8 *pair);
 
 #define ENTRY 0x00153000u /* the two entries, 8 bytes each */
 #define FACES 0x00153100u /* the face lists: 16 bytes a face */

@@ -26,7 +26,7 @@ shoots them (a `SHOOT` leg in `doorroute.py walk`), the barriers go, and area 2'
 Redux from the same card (P5).
 
 **m7-pcplay3 update (2026-11-11, lane6).** The route leaves the first ruin and reaches **Kattelox Island**. Area 3's gate is a boss
-(the big-actor pool `D_800C3580`, kind 2, st00 `func_801076E8`; its life bar is a HUD enemy row): the walker's new `KITE` leg runs from it
+(the big-actor pool `Pool_class40_records`, kind 2, st00 `func_801076E8`; its life bar is a HUD enemy row): the walker's new `KITE` leg runs from it
 when near and fires when far, and it dies with no damage taken (scene event 0x606, pass ~13930). Area 4 (the island top), the takeoff,
 stage 2 (the flight) and the landing are scenes; stage 3, the Flutter's landing field, at pass ~22550 (`config/pc_play_kattelox.press`).
 Two PC crashes on the way were found and fixed (P7, P8). On Kattelox the route reaches the police-car scene, areas 0, 1 and 2 of stage 3,
@@ -299,7 +299,7 @@ for the current release criteria.
    sub-gate door to stage 9, and stage 12's door 1) and 1 (the city gate, and stage 12's door 0), and opens 3 (the cave door to
    stage 12); entry 12 opens 1 too, entries 13 and 14 open 1 and 2. Found with a gdb watchpoint on the flag byte
    (`ps1ram[0xBE474]`: three writes, all from that call at the landing). The police-car scene sets flags 0x4 and 0x605, not 0;
-   Flag 0 is set by st03 `func_8010263C` (scene handler 2 of `D_80115370`, states 11 and 12), and that scene is started by area 1's
+   Flag 0 is set by st03 `func_8010263C` (scene handler 2 of `St03_dispatch_f04_handlers`, states 11 and 12), and that scene is started by area 1's
    controller `func_80100990` (`D_80114F34[1]`): after the police-car scene (flag 4) it waits in state 2 for scene flag 0x604 and then
    sets `SCENE_STATE_BYTE` = 2. Flag 0x604 is set by the state handler `func_8010D7C4` (`D_80117110[5]`) of the kind-0x25 actor that
    stands at (-2816, 1280) by the Flutter (area 1's spawn entry 1, `D_80116578`; record 1 of `D_8011CB30`, its byte 9 = 5) when the
@@ -441,7 +441,7 @@ for the current release criteria.
    way to stage 5 (stage 9 area 2 door 0, or the north gate's other side, stage 5 door 0). Stage 5 area 0 door 3 leads to stage 6;
    st06 `func_80100928` (areas 1 and 4) sets flag 2 and starts scene 0xB in chapter 0 (City Hall: Amelia, the Digger's License,
    item 0x2C, `9A 2C 05`). (5) Only then does stage 5 set flag 1: st05 `func_80106CCC`'s state 0 enters state 1 only when flag 2
-   is set and flag 1 clear (`src/ovl/st05/text_801060D4.c`, the flag-2 arm), and state 1 waits for event 0x641 or 0x642, then
+   is set and flag 1 clear (`src/ovl/st05/roamers_and_spawns.c`, the flag-2 arm), and state 1 waits for event 0x641 or 0x642, then
    sets flag 1 (`func_8001DA8C(1)`); with flag 2 clear the controller takes the flag-5 / scene 0xC arms and never sets flag 1.
    (6) Flag 2 opens the north gate (st04 entry 13); flag 0x46 opens it too (entry 12).
    The Citizen's card itself (item 0x2A, `9A 2A 05`) is the officer's gift in stage 3 area 2: there the controller `func_80100BF8`
@@ -533,7 +533,7 @@ for the current release criteria.
    established yet; `--jev-foe` shows no HUD enemy row during the tank fight (foe=-1 throughout), so the robots are not HUD-tracked
    enemies. Still open: legs to the 0x19 and 0x18 points from the card, and the mission controller's end condition.
    *m7-pcplay11 progress:* the robots are not the kind-0xE0 entries (static spawners, no life) but three kind-0x20 records of the pool
-   `D_8009F108` (16 x 0x3C0, in-use bits `D_800987E8`), ObjHdr selector 0x1C (handler `func_801137AC`, mode table `D_801313DC`), life
+   `D_8009F108` (16 x 0x3C0, in-use bits `Pool_class20_in_use`), ObjHdr selector 0x1C (handler `func_801137AC`, mode table `D_801313DC`), life
    +0x6E 768 at (1664, 8448), 896 at (384, 8448) and 1856 at (1016, 8120) at pass 8000 from the card; the 0x1A records 168 above them
    have life 0. They appear at 7350 (row 5) and stand in row 6 (`func_801144D4`) from 9198, then row 1 (`func_80113E6C`): sub-modes
    1 / 3 drive a patrol loop (robot 0 along x 1536, z 8192, x 4608, z 2560, x 6656, z -512; robot 1 along x 512, z 4096, x -5120,
@@ -562,7 +562,7 @@ for the current release criteria.
    `D_80130930`; its state at +4 of the record at 0x800989F8): state 0 starts scene 0xE and spawns, state 1 waits for flag
    0x611, state 2 for 0x620 (then sets 0x621 and starts scene 6), state 4 for 0x660 (then sets 0x59, the attack done, and starts
    scene 7). From the attack card it sat in state 1 from pass 8734 on (gdb). 0x611's only writer is `Stg_floater_collect` (was `func_80123094`), mode 4 of
-   the kind-13 actor of the pool `D_8009CF88` (table `D_8012DB2C[13]` = `func_801228EC`, modes `D_80132190`) that robot 2's
+   the kind-13 actor of the pool `Pool_class60_records` (table `D_8012DB2C[13]` = `func_801228EC`, modes `D_80132190`) that robot 2's
    set-up makes (`Stg_init_actor_companion`, `D_80138094`): the robots carry it, and when robot 1 goes down (27501) it hops to
    (-465, -221, 4096), lands at 27582 and bobs there (mode 0, `func_80122C54`), whose touch test (|dy| < 0x80 and dx*dx + dz*dz
    < 0x400 from the player) plays sound 5 and gives mode 4. attack_robots' player stood 1,100 units away. A walk onto it
@@ -594,7 +594,7 @@ for the current release criteria.
    0x13 and the chapter increment) on `card-attack-boss`'s route; separately, a New Game route to the uptown loadout (where the game sells or
    gives the buster parts) so the boss needs no forged card.
 19. **P19, resolved by m7-pcplay10 (m7-pcplay9): GAME OVER never ends without `--no-audio` (size S).** Main state 9's step 4 waits for START or for
-   `Sound_seq_slot_is_playing(0)` to answer 0 (`Game_over_state`, `src/main/game_800155A4.c`). For the stage 5 area 1 death (main state 9 at pass 99631),
+   `Sound_seq_slot_is_playing(0)` to answer 0 (`Game_over_state`, `src/main/game_states.c`). For the stage 5 area 1 death (main state 9 at pass 99631),
    a run without `--no-audio` (`game_run.py` without it, and every `jev_pcrun.py` run: the walker, `jev_play.py --backend pc`) stays at step 4
    (cd 362) to the end of the run (12,000 passes), while `--no-audio` steps on at 99964 and reaches the card prompt (`att0.log`, `att1.log`,
    `att4.log`, `att3/`). The runs are equal until then. Row 31's stage 9 death steps on with and without it. *Proposed task (S):* m7-sndgo1:
@@ -617,7 +617,7 @@ for the current release criteria.
    `config/pc_play_attack_robot1.press` from the attack card is equal on the PC and Redux in every pass to 9,948; at 9,949 the PC
    has (1718, -1, 8731), Redux (1718, -1, 8766), with the same rand calls. Traced (`build/pc/play/p12/`): on both sides the player's
    position has one writer, `func_8002FEA4` (moves by the turned offset, from `Actor_turn_by_buttons` through `Actor_move_local`), whose side
-   component `+0x48` is 0x140 while the held word `+0x11C` (the pad's `now`, `D_800C0C26`) has DOWN with LEFT. Press 500 holds
+   component `+0x48` is 0x140 while the held word `+0x11C` (the pad's `now`, `Pad_state_port1_now`) has DOWN with LEFT. Press 500 holds
    DOWN+LEFT for passes 9,942-9,947 and press 501 holds LEFT from 9,948. The PC's `Pad_update` (`src/main/game.c`) sees 0xC0 in
    pass 9,942 and 0x80 in 9,948 (gdb watch, after the pass's first vblank: 20761, 20773). On Redux (`jev_play.py replay --wwatch`
    of the pad record, `now` and `+0x11C`) the BIOS poll writes the new raw word at the first vblank of both passes, but pass 9,947
@@ -687,7 +687,7 @@ for the current release criteria.
    presses (the P20 class). It compounds (rand_calls apart by 17,000) and Redux never finishes the raid (area 2, hp 19 at 38,500): the
    route replays on the PC only. Its cause is open (size M, the P20 trace method).
    *Chapter 1 -> 2 (not routed):* chapter 1's area table (`D_80122520`: area 1 `func_80100BA0`, area 4 `func_80100C44`) starts
-   the license scene 0x1A only when flag 0x10 is set. The only code that sets 0x10 is st0a (stage 10) `text_80114268.c` case 5,
+   the license scene 0x1A only when flag 0x10 is set. The only code that sets 0x10 is st0a (stage 10) `boss_exit.c` case 5,
    and st0a's area handler (`text.c`) runs scene 0x14 on flag 0x26, then scene 0x15 on 0x10: chapter 1 goes through stage 10
    before the license. Next: route from row 34's end to stage 10, find what sets 0x26, earn 0x10, return to City Hall area 1 or 4.
    *m7-pcplay19:* row 36 reaches stage 10's boss after flag 0x26; the boss takes damage only from special-weapon hits ("The road and
@@ -836,14 +836,14 @@ each shop), then route zenny or the chests.
 
 ### Healing at chapter 1 (P22, m7-pcplay18)
 
-Every store to the player's life (`PL_WORK.life`, Player_work +0x6E, `D_800B521E`) in main, from the asm (`sh` to `%lo(D_800B521E)` or
+Every store to the player's life (`PL_WORK.life`, Player_work +0x6E, `Player_life`) in main, from the asm (`sh` to `%lo(Player_life)` or
 to +0x6E of the Player_work record; overlay stores to +0x6E of other records are actor fields, not traced one by one):
 
 | Writer | What it does | Open at chapter 1 after the raid? |
 | --- | --- | --- |
-| `Player_life_charge` (game_800485E4.c), from `Moji_cmd_B2_wait_life_charge` | +2 a frame to the maximum fB0: Data's "Energy Charge" ("Life Gauge fully charged. Life Shield repaired.") | **Yes, in the support car** (City Hall area 0). The Flutter's Data is locked in chapters 1-3 (st03 `D_801152EC`). |
+| `Player_life_charge` (collide_moji_hud.c), from `Moji_cmd_B2_wait_life_charge` | +2 a frame to the maximum fB0: Data's "Energy Charge" ("Life Gauge fully charged. Life Shield repaired.") | **Yes, in the support car** (City Hall area 0). The Flutter's Data is locked in chapters 1-3 (st03 `D_801152EC`). |
 | `Moji_cmd_BD_apply_shop_price` (shop purchase), item 0x23 | maximum +16, life = maximum, then `Player_life_charge(1)` | Only with zenny for the life item (P22: 30 zenny on the route's card) |
-| `Start_choice_refill_life` (START screen, choice 0: the canister) | moves units from the count `D_800C1B8C` (shop items 0x24 / 0x25 fill it) into the life | No: needs flag 0x524 (not owned) |
+| `Start_choice_refill_life` (START screen, choice 0: the canister) | moves units from the count `Game_start_count` (shop items 0x24 / 0x25 fill it) into the life | No: needs flag 0x524 (not owned) |
 | `Actor_stage_reset` (the player record at a game start) | New Game: life = maximum = 80; a loaded save: life = maximum = the card's +0x1CE | Yes, by Continue from a card (or GAME OVER -> title -> Continue): the life comes back full, the progress since the save is lost |
 | `Player_refill_life` (life = maximum), called only by st00 `func_80102058` (state 6) | the first ruin's opening controller | No (stage 0, the opening) |
 | `func_8004174C` | the damage (life minus the hit; 0 and `func_8005D98C` at or below 0) | (damage, not a heal) |
@@ -894,11 +894,11 @@ none of the eleven is set: byte 0x70 = 0xF8, 0x71 = 0xBC, 0xA5 = 0x20, 0xC0..0xC
 | 0x607 | st05 `func_80103B10` text.c:2030 (state 3: the callback record answers 9); again `func_801044F4` :2414 (step 5) | 7839 | same |
 | 0x608 | st05 `func_80104000` text.c:2235 (step 5: mask 0x08000000 clear); `func_801044F4` :2415 | 8091 | same |
 | 0x609 | st05 `func_80104250` text.c:2330 (step 6: mask 0x08000000 clear); `func_801044F4` :2416 | 8279 | same |
-| 0x38E | main `Scene_step_transition` game_80017618.c:3498 (Scene_work's transition of mode 0x0E has ended: flag 0x380 + mode) | 8733 (again 31089) | scene 14's end, the robots file's presses to 8730 |
-| 0x605, 0x610 | st05 `func_80116380` text_80113E6C.c:1600, :1603 (an object's hit counter +0x35C used up, the companion's +0xE bit 7 clear; 0x610 only if not yet set), called from `func_801144D4` | 9528 | the robots file's CROSS at 9528 |
-| 0x611 | st05 `Stg_floater_collect` (was `func_80123094`) text_8011A194.c:5312 (the item's state 0, its touch) | 31018 | the walk onto the item at (48, 4096) |
-| 0x52D | st05 `Stg_step_attack_item_scene` text.c:1933 (state 3, after `func_80042314(Player_work)`; with 0x620), reached through `func_80103A58` | 31089 | the item scene's end |
-| 0x386 | main `Scene_step_transition` game_80017618.c:3498 (Scene_work's mode 6 transition has ended) | **35076** | scene 6 (the item's scene) ends during the boss fight |
+| 0x38E | main `Scene_step_transition` cd_loader.c:3498 (Scene_work's transition of mode 0x0E has ended: flag 0x380 + mode) | 8733 (again 31089) | scene 14's end, the robots file's presses to 8730 |
+| 0x605, 0x610 | st05 `func_80116380` leashed_route_actors.c:1600, :1603 (an object's hit counter +0x35C used up, the companion's +0xE bit 7 clear; 0x610 only if not yet set), called from `func_801144D4` | 9528 | the robots file's CROSS at 9528 |
+| 0x611 | st05 `Stg_floater_collect` (was `func_80123094`) stage_objects.c:5312 (the item's state 0, its touch) | 31018 | the walk onto the item at (48, 4096) |
+| 0x52D | st05 `Stg_step_attack_item_scene` text.c:1933 (state 3, after `Actor_work_clear(Player_work)`; with 0x620), reached through `func_80103A58` | 31089 | the item scene's end |
+| 0x386 | main `Scene_step_transition` cd_loader.c:3498 (Scene_work's mode 6 transition has ended) | **35076** | scene 6 (the item's scene) ends during the boss fight |
 
 So the census is complete for this route: ten of the eleven are set before the boss (31772); 0x386 is not (byte 0x70 still 0xF8 at
 31790): scene 6 ends at 35076, after the boss has started, where `route-attack_item` had ended it before 31790. The boss leg below needs
@@ -916,7 +916,7 @@ so all 24 are kept for the boss. On a flags-only test card (card-attack + the el
 **Life at the boss.** The live route reached the boss with hp 24 (robots 80 -> 24) and the best mine leg from there left it at 1380. The
 robots' wrecks drop life cubes: robot 1856's +16 (11300, the old route), **robot 0's two cubes** (+24 at (1852, 3680), the rest at
 (1515, 4224): 49 -> 80) after 30 idle steps (an earlier walk-in took a 20 hit from the wreck at once), and **robot 1's one cube** (+16 near
-(-351, 4047) when it goes down at (48, 4096)). The item (kind 13 of `D_8009CF88`) lies where robot 1 goes down, so its spot moves with the
+(-351, 4047) when it goes down at (48, 4096)). The item (kind 13 of `Pool_class60_records`) lies where robot 1 goes down, so its spot moves with the
 ambush (gdb: (513, 5450) for home (-1000, 5200), (48, 4096) for home (1100, 5000)). Robot 1 from home (1100, 5000): hp 80 -> 45, then its
 cube: **hp 61 at the boss**. From hp 45 (16 + 16 legs) the best left it at 12 after the player's death; from hp 61, 32 legs: one win, {"near": 600, "far": 960, "turn": 250}
 (the same run at far 1010).
@@ -949,12 +949,12 @@ at 37800, hp 11, max 80). What a player can own by then, from the code and gdb o
 - **Zenny 45** at 38190 (`Game_zenny`; card-attack's 20 plus robot 1856's 25 at 11296, the only `Game_zenny_add` call on the route,
   `Stage_effect_pickup_test`'s pickup). Prices from the user's `ROCK_NEO.EXE` (`D_8008FD3C`): buster parts 0x502 960, 0x505 340, cut 0x53A 950; the
   life item at gauge 80 is entry 0x85 - (0xA0 - 80) / 16 = 0x80: **50 zenny** (maximum 96 and a full charge). Nothing is affordable;
-  the shop that stocks the life item at chapter 0 is not located either (selling at a shop pays price >> 2, `game_800485E4.c:6573`).
+  the shop that stocks the life item at chapter 0 is not located either (selling at a shop pays price >> 2, `collide_moji_hud.c:6573`).
 - **The support car** is not placed in chapter 0: Game_work +0x78..+0x7A = 0, 0xFF, 0xFF at 38190 (1, 6, 0 after the raid, pcplay18),
   so no Energy Charge before the raid. The Flutter's door (st03 lock slot 8) is locked by chapter 0's entry 0 too, and entries 12-14
   do not open it.
 - **Splash Mine energy**: 0 (all 24 spent on the uptown boss; it refills only at New Game or from a save, pcplay29).
-- **Life on the way**: every life write on the route (watch on `D_800B521E`): cubes at 11297, 22472/22500 (robot 0: 49 -> 73 -> 80,
+- **Life on the way**: every life write on the route (watch on `Player_life`): cubes at 11297, 22472/22500 (robot 0: 49 -> 73 -> 80,
   the second one capped), 30151 (robot 1: 45 -> 61); the boss fight takes 61 -> 51 -> 47 -> 43 -> 11 (the last hit 32, at 35543).
 - **The raid's foes** (seven pool records, selectors 0x20/0x23, life 576/768) drop life cubes (+8 seen at full life).
 At **hp 11**: 18 KITE variants ({near 400, 700, 1000} x {far 1200, 1600, 2200} x strafe LEFT/RIGHT, `--foe-sel 0x20,0x23`) all
@@ -1035,7 +1035,7 @@ route by inputs**: the card-attack-boss card (and the 60470 card) owns 0x4CB wit
 "I told you it was no use", "close the hatch", "AAAAAH!", "WHAT?! But…", and entry 0xA's mission "Showdown with Tron Bonne". The
 code agrees. `func_8010EF3C` sums the hit words of six part slots (+0x4D0 + 0x10k, mask 0x38000000) off the part gauge at +0x486
 (1536). When it empties, the record goes to handler 10 (`D_80116218[10]`, `func_8010DC08`) and f440 gets 0x4000. Each frame
-`func_8010C0A0` has two such branches: with f440 0x400 it reads byte 0xB of the enemy's parameter entry (`D_8009884C[f02]`), with
+`func_8010C0A0` has two such branches: with f440 0x400 it reads byte 0xB of the enemy's parameter entry (`Stage_class_40_kind_table[f02]`), with
 0x4000 byte 0xF. When the life +0x6E stays above 0 after the subtraction, that byte comes straight off +0x6E and the mask is cleared;
 otherwise `0x10000000 | byte` is ORed into the hit word +0x454 and the mask stays. `func_8010EBE8` (mask 0x18000000) is a separate
 path, called only when f440 bit 0x04 is set. So "no special hit on the main record" alone does not explain an unchanged life after
@@ -1080,7 +1080,7 @@ reach its kind row's byte 0x29) its hit reaction `Stg_step_servbot_hit_reaction`
 0x08000040 into the first Servbot's hit word at vbl 15627) confirms it: deliver at 15641, handler 5 at 15913, life 1536 → 1281 at
 15985; about 7 such hits empty it. Buster shots carry 0x08000000 (`Projectile_queue_homing_contact`), so a buster hit on a Servbot counts, but on the
 routes tried no shot reached one: they spawn at y about -740, 200 units from the boss's centre, and buster shots home vertically only
-on the lock target (`func_80043A8C`), the nearest near-object within 2000 (`Nearobj_pick_nearest`, `D_80097D08`), which in these runs was
+on the lock target (`func_80043A8C`), the nearest near-object within 2000 (`Nearobj_pick_nearest`, `Nearobj_target`), which in these runs was
 never a Servbot. **Open:** a leg that locks on to (or stands under) a bomb-carrying Servbot within about 30 frames of its spawn
 (15625, 16610, 17308, ... on the mine leg), then flags 0x604, 0x10, City Hall and scene 0x1A.
 
@@ -1101,7 +1101,7 @@ After the break, standing still or circling, the boss's mortars (sub 4) drain th
 `+0x328` 0x2E → 0x3E; bit 0x20 clears at the throw, about 28 frames after the spawn (`func_801043F8`: rise 11, turn, wait 15, throw).
 They spawn 75..100 units from the parked boss's centre (bm 259), at y -740, usually on the far side from the player (boss→Servbot vs
 boss→player about 180°). A Servbot is a lock target only while its near record's object word (+0x340) has bit 0, set only when its
-projection is in the screen's centre window (`func_80034EB8`: x 0x83..0xBD, depth below 0x500); the lock (`D_80097D08`) came 10..18
+projection is in the screen's centre window (`func_80034EB8`: x 0x83..0xBD, depth below 0x500); the lock (`Nearobj_target`) came 10..18
 frames after the spawn. A buster press (R2+SQUARE) sets fire 2 frames later and the shot appears about 9 frames after that at y
 about -105, climbing about 80 a frame and living about 9 frames (reach about 900). In every timing tried (lock-then-fire offsets 2..8,
 continuous fire, stances 400..750 from the boss, running to the far side when the boss parks), the shot was created 1..5 frames
@@ -1112,11 +1112,11 @@ spawn (a jump, or the camera turned to the boss's far side); then flags 0x604, 0
 ### The woods boss's second phase: the loop, and why a ground shot never reaches a bomb carrier (P22, m7-pcplay23)
 
 Live trials from `route-woods_boss_mines`'s end (pass 7700, same card), a scratch driver and a scratch probe (boss handler and
-state, f0F, f440, the part words, the Servbot records of `D_8009F108`, the player's shots in `D_800BFB20`, the aim pitch +0x108
-and camera mode `D_800A3960`; none committed). Evidence under `build/pc/p23/` (a1, r300/r400, sd0/sd1, v620..v780, w500..w700,
+state, f0F, f440, the part words, the Servbot records of `D_8009F108`, the player's shots in `Pool_child_effect_records`, the aim pitch +0x108
+and camera mode `Camera_shot_pitch_enabled`; none committed). Evidence under `build/pc/p23/` (a1, r300/r400, sd0/sd1, v620..v780, w500..w700,
 x800..x900, f1/f2, t1/t2).
 
-**The loop, from the code** (st0a `text_80108794.c` boss frame, `text_80103168.c` Servbots, `StgFx_step_effect` effects):
+**The loop, from the code** (st0a `woods_boss.c` boss frame, `near_actors.c` Servbots, `StgFx_step_effect` effects):
 1. After the gauge breaks (handler 10) the boss cycles about every 350 passes: handler 6 (wait), 4 or 2 (attacks: the mortars,
    about 12..18 hp each), then handler 3 (parked, hatch open). In handler 3 state 4 one Servbot spawns (pool kind 0, f08 1,
    f09 2, group +0x328 = 0x2E: hit checks on (4), damage counts (8), bomb carried (0x20)), measured at 8144/8558/8906/9256...
@@ -1165,7 +1165,7 @@ the press, and a shot fired in the air flies level from y -216 (j2): the pitch i
 (j3). The carrier stands at y -740.
 
 **What a hit needs** (code and measurement):
-- The target. The Servbot's hit sphere is 0x28 above its feet with radius 0x28 (`text_80103168.c`, the `func_800341BC` call at the
+- The target. The Servbot's hit sphere is 0x28 above its feet with radius 0x28 (`near_actors.c`, the `func_800341BC` call at the
   end of its frame), so a shot must pass within about 40 of (stance, y -779), plus the shot's own radius.
 - Where and when. In handler 3 state 1 the boss turns by exactly +-512 over 16 passes: -512 on five cycles, +512 on one (ring 900,
   cycle 1). The carrier spawns 196 from the centre at the turned yaw + 0x800 (the hatch), 40..41 passes after handler 3 starts (E).
@@ -1209,19 +1209,19 @@ flags 0x604, 0x10, City Hall and scene 0x1A. Mine explosion reach and homing or 
 
 ### The woods boss's second phase: the locked shot homes, the same on Redux (P22, m7-pcplay25)
 
-**The target words, PC and Redux.** The lock is the near-object table (`src/main/nearobj_table.c`, `game_8003545C.c`). A shot
+**The target words, PC and Redux.** The lock is the near-object table (`src/main/nearobj_table.c`, `nearobj_slots.c`). A shot
 fired with a lock row takes a slot (`Player_start_hit_effect` -> `Nearobj_slot_take`): bit 31-k of `Nearobj_slot_mask`, the shot's PS1 address in
-`D_800BE478[k]`, the same bit in the target's mask word (the Servbot's +0x340, the word after its hit word +0x33C), byte +3 =
-0x80. Every frame the Servbot registers its hit sphere (`func_800341BC` at the end of `text_80103168.c`'s frame) and, for each
+`Nearobj_slot_records[k]`, the same bit in the target's mask word (the Servbot's +0x340, the word after its hit word +0x33C), byte +3 =
+0x80. Every frame the Servbot registers its hit sphere (`func_800341BC` at the end of `near_actors.c`'s frame) and, for each
 slot bit in its mask, copies that sphere's centre into the slot's shot at +0xBC (x, y) / +0xC0 (z). The shot's step
 (`func_80043A8C`) steers toward it while byte +0xB is below 9, and `Nearobj_project_and_clear_vertices` zeroes both words later in the frame.
 So the words are 0 at every pass boundary on both backends. Measured the same way on both, with no PC bug:
 - PC (gdb breakpoints on `func_80043A8C`, `Nearobj_project_and_clear_vertices`, `Nearobj_slot_take`; a cut of pcplay23's r300 presses, card
   `card-road-stage10`): slot 0 taken at 8169 by the shot at 0x800BFB20 for the row 0x9F444 (the hit word +0x33C of the Servbot at 0x8009F108);
   at the shot's steps 8171 and 8172 +0xBC/+0xC0 = 0xFCF5E320 / 0x00001E2B, the carrier's sphere (-7392, -779, 7723).
-- Redux (`jev_play.py replay --wwatch` on `Nearobj_slot_mask`, `D_800BE478`, the shot slots' +0, +0xBC..+0xC3, the same card, a
+- Redux (`jev_play.py replay --wwatch` on `Nearobj_slot_mask`, `Nearobj_slot_records`, the shot slots' +0, +0xBC..+0xC3, the same card, a
   hold-R2 file firing every 24 passes): at 8571 `Nearobj_slot_take` sets `Nearobj_slot_mask` 0x000000FF -> 0x800000FF and
-  `D_800BE478[0]` = 0x800BFB20 (pc 0x80035490, 0x800354A8), byte +3 = 0x80 (pc 0x8003579C). From 8572, every pass:
+  `Nearobj_slot_records[0]` = 0x800BFB20 (pc 0x80035490, 0x800354A8), byte +3 = 0x80 (pc 0x8003579C). From 8572, every pass:
   `func_800341BC` (pc 0x800342DC / 0x800342E4, ra 0x801043A0 in the Servbot frame) writes 0xFCF5E0C9 / 0x000019B3, then
   `Nearobj_project_and_clear_vertices` (pc 0x800355AC / 0x800355B8) writes 0 / 0.
 The two runs are not one game state (by 8100 the PC is at (-6993, 7867) and Redux at (-7555, 6078): the r300 presses come from
@@ -1339,7 +1339,7 @@ It then locks the player (fBD 0x40, kind 3), calls `func_80053A08 (0, 0xB)` and 
 - **0x52B at 13409; the chapter increment (`Game_advance_pending_chapter`) and 0x39A at 14800**, on the CROSS that closes the Mayor's dialogue (gdb on `func_8001DA8C` and `Game_advance_pending_chapter`, `build/pc/p27/f.txt`; the replay's probe has pending chapter 1 through 14796, 2 from 14802);
 - end 15500: stage 6 area 4 at (0, -1, -150), hp 96, no message, chapter 1, pending chapter 2.
 The stage sends the game to City Hall itself, so no road, Yass or City Hall door walk is needed after the boss. The talk is
-scene 0x1A (m7-pcplay28: at the increment, gdb at st06 `text_80106618.c:175`, `func_801068BC` state 11, the scene record
+scene 0x1A (m7-pcplay28: at the increment, gdb at st06 `license_scene.c:175`, `func_801068BC` state 11, the scene record
 `D_800C4C48`'s mode byte is 0x1A).
 
 **Redux, the same card and presses** (`jev_play.py replay --compare`, PC `build/pc/p27/jpc/probe.log`, 6-pass lines from 5100):
@@ -1433,18 +1433,18 @@ checks).
 **Where the game gives the loadout** (m7-pcplay48 review P1, decoded in m7-pcplay49). Prices are `D_8008FD3C`'s words, tens of
 displayed zenny like the money word `Game_zenny` (P-S53). The mechanisms, all game code:
 
-- **Shops.** `Moji_cmd_B8_answer_list_build` (`src/main/game_800485E4.c`) builds a shop's list from global flags, the same in every
+- **Shops.** `Moji_cmd_B8_answer_list_build` (`src/main/collide_moji_hud.c`) builds a shop's list from global flags, the same in every
   shop: list 0 (the menu's Parts) is item 0x500+i offered by flag 0x580+i (32 entries), list 1 (Item) is 0x520+i offered by
   0x5A0+i (96 entries). Buying lists an entry that is offered and not owned (list 1 entry 3, the Life Gauge, is listed while the
   maximum is below 160); selling (flag 0x2EE, set by the Junk Shop's `ST04_01.BIN` `STFF_FF.MSG` entry 0x16) lists one that is
   offered and owned (list 1 only from entry 0x20, with two excluded ranges). The price is `D_8008FD3C[i + 0x20 * list]`; the Life
   Gauge's is first rewritten to `D_8008FD3C[0x85 - (160 - max) / 16]`; a sale pays a quarter of the price
   (`Game_zenny_add(price >> 2)`).
-- **Offers.** `func_8001DA8C` (`src/main/game_80017618.c`, the item give) sets the offers: owning 0x500..0x51F (and 0x540..0x543,
+- **Offers.** `func_8001DA8C` (`src/main/cd_loader.c`, the item give) sets the offers: owning 0x500..0x51F (and 0x540..0x543,
   0x558..0x57F) sets that item's flag + 0x80; owning the Refractor 0x528 sets 0x582..0x587 (parts 0x502..0x507); owning 0x53A
   clears 0x5BA and sets 0x5BB, 0x53B moves it on to 0x5BC, 0x53C clears 0x5BC; story flag 0x51 (set at City Hall by st06
   `func_801153B0`) sets 0x5BA, 0x588 and 0x589. New Game offers 0x58A..0x58F, 0x5A3, 0x5A4 and 0x5C0.
-- **Roll's development.** `Support_develop_items` (`src/ovl/support/text.c`) walks the support overlay's table `Support_develop_recipes`: records of up to
+- **Roll's development.** `Support_develop_items` (`src/ovl/support/support_screen.c`) walks the support overlay's table `Support_develop_recipes`: records of up to
   three ingredient items; when all are owned the record's flag 0x2F4 + record is set, and `SUPPORT.BIN`'s `STFF_FD.MSG` turns the flag
   into the developed item, clearing the ingredients.
 - **Chests.** The stage chest handlers (st05 `func_80128D44` / `func_80128DE8`, st04 `func_801092F8`, st08 `func_8010E340` /
@@ -1547,7 +1547,7 @@ report.
 ### Special-weapon development and enhancement: sources and Zenny (m7-pcplay50)
 
 **Development** (Roll's Item Development; the table "Which special weapon at chapter 1" above): `Support_develop_items`
-(`src/ovl/support/text.c`) walks `Support_develop_recipes`; records 0..10 make the weapon flags (record r sets 0x2F4 + r, `STFF_FD.MSG` entry
+(`src/ovl/support/support_screen.c`) walks `Support_develop_recipes`; records 0..10 make the weapon flags (record r sets 0x2F4 + r, `STFF_FD.MSG` entry
 0x28 + r clears it and the parts and sets 0x4C0 + slot). Development costs no Zenny: the scan has no money test and the entries
 have no `Game_zenny_add`. The parts' sources, from the chest census and message searches of "Where the game gives the loadout":
 
@@ -1639,7 +1639,7 @@ them stay forged.
 **Stage 9's holes (r1).** A hole is a collision trigger, not an object. `func_800514FC` finds a part whose halfword +4 is 0x100 or
 more in the cells around the player (scratchpad 0x4C, `tools/pc/stage_collision.py` decodes them from a RAM and scratchpad
 snapshot); bit 15 of its halfword +6 makes the probe the point 0x40 ahead of the player. `func_80050C2C` cases 0x61..0x64 pass
-the gate `func_80051970` and show message `D_8008AA58[type] + (param & 0xF)` with `func_80063BC8(0, 0x10, 0, ...)`. Type 0x64's
+the gate `func_80051970` and show message `D_8008AA58[type] + (param & 0xF)` with `Player_post_request(0, 0x10, 0, ...)`. Type 0x64's
 base is 0x1E, so parameter N shows `st09_00.msg` 0x1E + N. ST09.BIN holds ten such parts (type 0x64, parameters 0..9, file
 offset 0x41B90). Each is the only part of one box, and each box sits in one cell. The areas come from the map tables of
 ST09.BIN's rectangle list at 0x25804 (count 9; mx, mz, width, height, map pointer), which cells index:
@@ -1740,12 +1740,12 @@ inputs; the crystal and the X Buster are late.)
 - **Jump Springs by inputs.** Release-check `jump-springs-earned` (`config/pc_play_jump_springs.press`, from the earned
   `card-cardon-chapter4`, which owns the Spring Set 0x56C; same inherited forge as above: `uptown_nolife` equipment from
   `card-forest-entrance`, nothing new). Stage 14's lift (CIRCLE facing 2048, answer 0) up to stage 12 at 8590; the support car
-  (pool `D_8009CF88` slot 0, kind 0x11, heading 2048, owner reach box x -48..48, z 96..192): `Actor_seek_target`
-  (`src/main/game_8003BE40.c`) sets Player_work +0x184 from a probe point ahead of the player, then `Stg_facing_check` needs the
+  (pool `Pool_class60_records` slot 0, kind 0x11, heading 2048, owner reach box x -48..48, z 96..192): `Actor_seek_target`
+  (`src/main/actor_actions.c`) sets Player_work +0x184 from a probe point ahead of the player, then `Stg_facing_check` needs the
   heading within 0x180 of the car's, and SUPPORT opens at 10192 from (3231, about 3500) facing 2048. Talk to Roll, Item
   Development (SUPPORT.BIN's submenu, DOWN DOWN), OK: "The Spring Set was used to make: Jump Springs!" sets 0x521 and clears
   0x56C; START, Special Items, Jump Springs, Yes sets Player_work +0x16B bit 0 (jump velocity -0x320 instead of -0x1C0,
-  `game_8003BE40.c`); field again at 14650. The state line now prints `flag521` and `jump`. This replaces the `lake` preset's
+  `actor_actions.c`); field again at 14650. The state line now prints `flag521` and `jump`. This replaces the `lake` preset's
   forged springs for any route after card-cardon-chapter4.
 - **Stage 9 from stage 14.** The lift back down, stage 14's ledge (a 384 rise; an unsprung jump rises about 160) by a sprung jump
   near x -4128, stage 14's door at (-5376, -768, 4864) facing 2048 to stage 9 area 1 (6912, -1153, -2560) at 18686; area 1's
@@ -1772,7 +1772,7 @@ inputs; the crystal and the X Buster are late.)
 - **Stage 9 area 4's door 4.** Door 4 is a local entry (flags without 0x8000) at (9472, -1152, 3840), one of the pair 3/4 that
   bracket a room on the -1153 level; the arrival corridor from area 1's door 2 runs at -769 (x 9200..9700, z 4129..6623), 384
   below it, so the trigger probe of `func_80050C2C` / `func_800514FC` (a short step ahead of the player) finds no type-3 box there
-  and nothing happens. Opening needs, in `func_80050C2C` (`src/main/game_800485E4.c`): the player on the door's level and side,
+  and nothing happens. Opening needs, in `func_80050C2C` (`src/main/collide_moji_hud.c`): the player on the door's level and side,
   heading within 0x200 of the entry's angle, the gate `func_80051970`, and the lock test `func_800519E4` clear (flags 0x7E0 and
   0x7E0 | the entry's low five bits). The input that meets it is not played: the 384 step is the rise a sprung jump climbs (stage
   14's ledge), so the Jump Springs, now earned, are the candidate.
@@ -1796,9 +1796,9 @@ inputs; the crystal and the X Buster are late.)
 
 Census of everything that adds damage before the Main Gate boss (st1a arena, area 15; life 16,384), and a bench of each on decomp's
 phase-2 best leg (`rh3/s5win23_w35_m2_m3_w6`, the `seg_ch9_chained_phase1` preamble from decomp's stage-8 card). Levels are
-(attack, energy, range, rapid). Damage per shot is the slot table's column 0 at the attack level (`D_80089EAC`, read by
-`Weapon_get_slot_hit_value` .. `func_80037664` in `src/main/game_80037534.c`); the fire cycle is `Weapon_attack_start_frames` (12-byte rows, byte +1 plus the
-rapid value the repeat threshold, byte +3 auto-repeat; `game_800426F8.c` case 2). Passes per shot are measured in Main Gate area 9
+(attack, energy, range, rapid). Damage per shot is the slot table's column 0 at the attack level (`Weapon_slot_stat_tables`, read by
+`Weapon_get_slot_hit_value` .. `func_80037664` in `src/main/camera.c`); the fire cycle is `Weapon_attack_start_frames` (12-byte rows, byte +1 plus the
+rapid value the repeat threshold, byte +3 auto-repeat; `weapon_attacks.c` case 2). Passes per shot are measured in Main Gate area 9
 (1,200 passes of fire, `B53_WEN` scratch logger of the armed slot's energy; not committed). A pass is about 1/29 s (a PC run of
 10,400 passes took 21,259 vblanks at 59.94 Hz). Ownership is flag 0x4C0 + slot; the part flags are the ones in the parts table
 above. Prices are Roll's, in Zenny as her Enhance screen shows them: 100 times the `D_8008D8EC` halfwords (m7-pcplay54, below).
@@ -1959,7 +1959,7 @@ from `card-lake-earned-life-ruins-survey` on. A read-only GDB probe of segroute7
 - Presses to 17248 are segroute71's (Continue, the Lake, Uptown, Downtown, chest 2: "It's a garbage pail...", 0x55B set by 17050).
 - From 17250 (`doorroute.py walk`): south across Downtown and through its Uptown door (CIRCLE facing 1024 at (-6199, 3551)), then
   west along Uptown's lower road. The support car stands in Uptown area 0 in chapter 5 (`Game_work` +0x78..0x7A = 1, 8, 0): pool
-  `D_8009CF88` slot 0, kind 0x11, at (-6368, -1025, 1664), heading 0. CIRCLE facing 0 from (-6368, 1950) opens SUPPORT (main
+  `Pool_class60_records` slot 0, kind 0x11, at (-6368, -1025, 1664), heading 0. CIRCLE facing 0 from (-6368, 1950) opens SUPPORT (main
   state 5) at 20484, with no question.
 - Roll, with pcplay54's menu presses moved to that pass: Talk to Roll → Item Development (DOWN, DOWN, CROSS) → OK; 0x55B is clear
   by 21750 ("The Blumebear Parts were used to make..."), 0x4C2 set by 22850; Special Weapons → Change Weapon → UP → CROSS: `wsel`
@@ -2354,7 +2354,7 @@ Both cars are destroyed (the rear one before 11700, the front one by 17400); the
 *How:* a beam search (84 candidates of 300 or 600 passes, the best 4 kept, random walker parameters) over decomp's m7-segroute37
 live walker, adapted: guards against a zero distance, a life term in the hunt choice, a leash to the point behind the train, an
 ambush mode at its stops, R2 pulses with the Active Buster, and a focus mode that hunts the weakest small record. The observer
-read both pools (D_8009F108: the cars' life and +0x0E hatch bits; D_800C3580: the train's +0x0C state and its counter at +0x4E
+read both pools (D_8009F108: the cars' life and +0x0E hatch bits; Pool_class40_records: the train's +0x0C state and its counter at +0x4E
 with the limit at +0x5C) through a local probe build; the `--jev-pools` commit that added this to `jev_link.c` was reverted
 (tools/branchclash.py CONFLICT with branch `decomp` in `src/pc/game/jev_link.c`, `jev_link.h`, `pc_main.c`).
 
@@ -2405,7 +2405,7 @@ on life first; five more hits at life 36 (four to 0, one more to destroy it) cle
 
 ## Continue after GAME OVER (m7-gotitle1)
 
-The title object `D_80098AA8` (kind byte +0, step +1; `Title_run_task` runs its kind's handler) was traced on the PC (gdb, every
+The title object `Title_task_rec` (kind byte +0, step +1; `Title_run_task` runs its kind's handler) was traced on the PC (gdb, every
 pass) and on Redux (`jev_play.py replay --watch`, every pass) after the same death, from the same card (`--card1`, a stage 26 area 0
 card). `config/pc_play_death.press` was made with pass moments on the PC, where the stage loads about 60 passes later than on Redux,
 so on Redux its presses land elsewhere and the player lives. With each press moved to its CD-relative moment (`cd:N+K`, read from
@@ -2829,7 +2829,7 @@ with `--card1` = sub9west saved at pass 96794, stage12door 7,336) and added `con
 ## Story order (m7-segroute19-r1)
 
 The chapter is a story selector, not a stage number. `Game_advance_pending_chapter`
-(in `src/main/game_80017618.c`) increments **pending** chapter `Game_pending_chapter`
+(in `src/main/cd_loader.c`) increments **pending** chapter `Game_pending_chapter`
 (`Game_work+0x53`). The current chapter `D_800C1B62` (`+0x52`) is copied from it by
 `Game_entry_state` when a stage is installed. `func_80065AA8` restores both bytes
 on load/Continue, and `Title_run_task` zeroes both for New Game. A milestone
@@ -2842,17 +2842,17 @@ chain, rather than a chapter argument to the increment function (there is none).
 
 | Chapter | Stage / scene and event | Every caller / flag or completion condition |
 | --- | --- | --- |
-| 0 → 1 | City Hall, 6 (`st06`), scene `13`, attack aftermath | `text_80105D20.c`, `func_80105D20`: its three alternative finish arms (states 11, 15, 16), lines 182/268/307, set `2C`, clear `7E0`, then increment. These are three sites for one story step. |
-| 1 → 2 | City Hall, 6, scene `1A`, license scene | `text_80106618.c`, `func_801068BC:176`: state 10 grants `52B`; state 11 resets the player, calls `Scene_add_fade_step(16)` and increments. |
-| 2 → 3 | Cardon Forest, 3 (`st03`), north-end scene `1F` | `text.c`, `func_80104778:2311`, finish handler in `D_801166B4[2]` of scene dispatcher `func_8010489C`. `text_8010B444.c`, `func_8010B7DC` starts `1F` past z=-20819; the finish restores the saved pose near `(-2834,-1,-21129)` and increments. No additional scene flag is set by this caller. |
+| 0 → 1 | City Hall, 6 (`st06`), scene `13`, attack aftermath | `cutscene_stage_step.c`, `func_80105D20`: its three alternative finish arms (states 11, 15, 16), lines 182/268/307, set `2C`, clear `7E0`, then increment. These are three sites for one story step. |
+| 1 → 2 | City Hall, 6, scene `1A`, license scene | `license_scene.c`, `func_801068BC:176`: state 10 grants `52B`; state 11 resets the player, calls `Scene_add_fade_step(16)` and increments. |
+| 2 → 3 | Cardon Forest, 3 (`st03`), north-end scene `1F` | `text.c`, `func_80104778:2311`, finish handler in `St03_dispatch_f04_c_handlers[2]` of scene dispatcher `func_8010489C`. `forest_dialog_partner.c`, `func_8010B7DC` starts `1F` past z=-20819; the finish restores the saved pose near `(-2834,-1,-21129)` and increments. No additional scene flag is set by this caller. |
 | 3 → 4 | Cardon Ruins, 14 (`st0e`), scene `19`, yellow refractor reward | `text.c`, `func_80100870:310`, finish handler of `func_80100564` / `D_8010FF44[2]`: grants `528`, calls `Scene_add_fade_step(D)`, increments. Chapter-3 controller `func_80100370` waits for `1E` before starting `19`. |
 | 4 → 5 | Boat Shop, 13 (`st0d`), scene `20`, boat repair | `text.c`, `func_80101034:597`, finish handler of `func_80100DB4` / `D_8010C840[2]`: waits for transition phase `D_800C356C==2`, increments. The repair interaction is gated by `1E`; see Lake routes below. |
-| 5 → 6 | Lake Jyun boat, 11 (`st0b`), scene `21` finish | `text_80101270.c`, `func_80101524:257`, finish handler of `func_80100808` / `D_80119D08[2]`: sends the player to stage 11 / area 2, clears player `f76` and `Game_work+83`, increments. Chapter-5 area-2 controller `func_801005EC` selects `21` on `1B`; later encounter selection uses `1C`/`1F` and scene `26`. This call alone is not proof of winning that later boat encounter. |
+| 5 → 6 | Lake Jyun boat, 11 (`st0b`), scene `21` finish | `scene_and_near_actors.c`, `func_80101524:257`, finish handler of `func_80100808` / `D_80119D08[2]`: sends the player to stage 11 / area 2, clears player `f76` and `Game_work+83`, increments. Chapter-5 area-2 controller `func_801005EC` selects `21` on `1B`; later encounter selection uses `1C`/`1F` and scene `26`. This call alone is not proof of winning that later boat encounter. |
 | 6 → 7 | Flutter takeoff, 24 (`st18`) / area 0, scene `30` | **Main** `game_envelope.c`, `Scene_step_flutter_takeoff:688`: at scene finish sets `55`, selects `2EB` (clearing the other `2E0..2EA` flags), increments and transfers to stage 27 (`st1b`) / area 6 at `(-64,-1,192)`, yaw 2048. Chapter-6 row of st18's `D_801020E8` starts scene `30`. This is the chapter-6 goal. |
-| 7 → 8 | Air battle, 23 (`st17`), scene `37` finish | `text_80119474.c`, `func_8011A574:850`, finish handler of `func_8011A710` / `St17_scene_2A_phases[2]` (was `D_80122A7C`): sets `2A`, increments, transfers to stage 27 / area 8 at `(112,-1,216)`, yaw 3072. Area-3 controller `func_80100778` chains scenes `34→35→36→37` using `605/606/607`. |
+| 7 → 8 | Air battle, 23 (`st17`), scene `37` finish | `timeline_and_tint_scenes.c`, `func_8011A574:850`, finish handler of `func_8011A710` / `St17_scene_2A_phases[2]` (was `D_80122A7C`): sets `2A`, increments, transfers to stage 27 / area 8 at `(112,-1,216)`, yaw 3072. Area-3 controller `func_80100778` chains scenes `34→35→36→37` using `605/606/607`. |
 | 8 → 9 | Main Gate, 26 (`st1a`), terminal progression | `text.c`, `func_801009E0:127`: current chapter must be 8; live terminal flag `56` causes the one-shot increment. No numbered scene starts in this caller. |
-| 9 → 10 | Main Gate underground 3, 29 (`st1d`), final key interaction | `text_80112BB0.c`, `func_80112D3C:110`: counts inventory `537/538/539` (`D_801155AC`, three **u32** entries); all three set `2B` and increment. Area enable flags `66/67/68` are a separate table. These are not Clozer's `534/535/536`. |
-| 10 → 11 | Main Gate, 26, scene `45`, final boss finish → ending | `text_80105278.c`, `MainGate_finish_finale_scene`, finish handler of `func_8010523C` / `D_80130514[2]`: increments and transfers to stage 27 / area 1. Chapter 11 drives the ending chain; see the Main Gate/ending segments below. |
+| 9 → 10 | Main Gate underground 3, 29 (`st1d`), final key interaction | `street_messages.c`, `func_80112D3C:110`: counts inventory `537/538/539` (`D_801155AC`, three **u32** entries); all three set `2B` and increment. Area enable flags `66/67/68` are a separate table. These are not Clozer's `534/535/536`. |
+| 10 → 11 | Main Gate, 26, scene `45`, final boss finish → ending | `finale_scene.c`, `MainGate_finish_finale_scene`, finish handler of `func_8010523C` / `D_80130514[2]`: increments and transfers to stage 27 / area 1. Chapter 11 drives the ending chain; see the Main Gate/ending segments below. |
 
 **Clozer's place.** There is no call to `Game_advance_pending_chapter` in either `st0a` or `st13`.
 The chapter-6 Clozer card below was a chapter-only forged survey start; it does not
@@ -2879,11 +2879,11 @@ branch/variable facts are recorded here, no game message bytes or text. The
 procedure was `mmlarc.walk_archive` to select the MSG member, its little-endian
 u16 entry-offset table to bound each entry, then inspection of `9C` (flag branch),
 `AC` (variable write) and `BF` (entry jump) against the corresponding Moji command
-handlers in `src/main/game_800485E4.c` (scratch decoder:
+handlers in `src/main/collide_moji_hud.c` (scratch decoder:
 `build/pc/segroute17/route-roll.py` (private, uncommitted)).
 `Moji_variable_addresses[1D]` points to SUPPORT result byte `D_801DC2A8`.
 `func_801D8448` returns that byte through `D_801DC210`; `Support_screen_state`
-(`src/main/game_800155A4.c:549`) passes destination 2 to `func_80016434`, which
+(`src/main/game_states.c:549`) passes destination 2 to `func_80016434`, which
 requests stage 24 / area 0. The input route below follows Lake reward →
 return to Roll → takeoff scene `30`; the chapter-7 air battle is a separate
 recording with a disclosed entry/loadout card. The Clozer

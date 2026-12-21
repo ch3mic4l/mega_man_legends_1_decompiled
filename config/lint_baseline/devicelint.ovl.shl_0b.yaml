@@ -1,0 +1,17 @@
+# The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): devicelint rows for the
+# functions of ovl shl_0b. A range check skips such a finding only on the body hashed here or a proven rename of it; a changed body or
+# text counts again.
+
+# m7-frenb4 r1: the inherited D22 cast of this body (text unchanged at the batch base 292b2109b9); row SH's rename-only commit
+# 72a86aea75 renamed members on its line (f2C -> previous_pos), so devicelint's range from 292b2109b9 judged it again. Keyed at the
+# last rename row ([P20b], RENAMEFM-Q1 (a)); pinned in tests/test_lint_baseline.py (FRENB4_ROWS).
+- id: "bl-devicelint-ovl.shl_0b-Shl_update_airborne_effect-1"
+  kind: "baseline"
+  tool: "devicelint"
+  rule: "D22 byte-offset-read"
+  file: "src/ovl/shl_0b/timed_effect.c"
+  function: "Shl_update_airborne_effect"
+  text: "M39 byte-offset cast read on typed object: ( B8 * ) ( ( u8 * ) effect + 0x14 )"
+  body_sha256: "e9b3fd064a14def1113e10919c1c1b96632609038151ebfe57ad0ded997830a6"
+  base: "51d0b203cb51d8d21cffd4b34083af7a3f89585f"
+  ruling: "user 2026-11-26 Baseline them"

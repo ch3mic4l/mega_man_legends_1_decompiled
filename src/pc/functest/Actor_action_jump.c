@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, expected byte values, matrix words and queue addresses derived by hand from the asm; the sine
  * table is a formula of ours written to the symbol's address in `ps1ram`. */
-/* Equivalence test of the MATCHING `Actor_action_jump` (src/main/game_8003BE40.c): one step of an actor record's scripted action by its phase byte +0xA. The asm is read from
+/* Equivalence test of the MATCHING `Actor_action_jump` (src/main/actor_actions.c): one step of an actor record's scripted action by its phase byte +0xA. The asm is read from
  * Actor_action_jump.s of the matching build's split (a jump table of seven entries behind an unsigned compare of the byte against 7; the halfword +0x11C is loaded into a saved
  * register at entry and kept; `E068` is Actor_stick_step, `41DDC` Actor_anim_request):
  *
@@ -13,7 +13,7 @@
  *   - phase 3: E068, then h = the signed +0x46: when -h < 0x241 (the slti) 41DDC(rec, 0x12, 0, 1), +0x46 = 0, the phase (loaded after the call) + 2; else +0x46 = h + 0x240;
  *   - phase 4: 41DDC(rec, 0x12, 0, 1), the phase + 1, then phase 5's code; phase 5: E068, +0x46 += 0x30; phase 6 and 7..255: nothing.
  * Actor_stick_step (the stick update and, with +0x74 zero, the fall: 41DDC(0x13 or 0x16), sound 0x93, +9 = 8, +0xA = 6) runs for real: its callees Actor_turn_accel_from_input/Actor_turn_accel (the angle
- * +0x56 plus +0xB4) and Actor_move_local -> func_8002FEA4 -> Offset_rotate_y (RotMatrixY, ApplyMatrixLV of the libgte HLE) -> func_80030150 move the position +0x1C..+0x24 and refresh
+ * +0x56 plus +0xB4) and Actor_move_local -> Actor_move_by_heading -> Offset_rotate_y (RotMatrixY, ApplyMatrixLV of the libgte HLE) -> Math_round_fixed_to_s16 move the position +0x1C..+0x24 and refresh
  * +0x14..+0x18. The real libgte reads the quarter-wave table D_80092348, which is zero in the test's RAM: the test writes the formula 4096 * sin(2 pi i / 4096) there and restores it.
  *
  * Expectations: (1) the literal rows `fixtures`: the complete image (the record's 0x180 bytes, the first three queue slots and the slot at the sentinel, the queue's write pointer
@@ -39,12 +39,12 @@
 void Actor_action_jump(u8 *rec);
 void Actor_stick_step(u8 *rec, s16 idx);
 void Actor_anim_request(void *rec, u8 anim, s16 phase, u8 force);
-void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 id, s32 word_a, s32 word_b);
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: zero in the test's RAM until filled */
 
 #define QBASE 0x000BE4F8u /* Sound_command_queue: the 0x14-byte request records */
-#define QSENT 0x000BE6D8u /* D_800BE6D8: the sentinel (the write pointer may not reach it) */
+#define QSENT 0x000BE6D8u /* Effect_sprite_queue: the sentinel (the write pointer may not reach it) */
 #define QPTR 0x00098938u  /* Sound_queue_tail: the write pointer, a PS1 address */
 #define QLEN 0x3Cu        /* three slots */
 #define QELEN 0x14u       /* the slot at the sentinel */
@@ -291,7 +291,7 @@ static void put_st(u8 *p, const St *s) {
         p[s->off + k] = (u8)(s->v >> (8 * k));
 }
 
-/* +0x14.. after func_8002FEA4: the halfword positions of the defaults (0x10000, 0x20000, 0x18000) are 1, 2, 2 */
+/* +0x14.. after Actor_move_by_heading: the halfword positions of the defaults (0x10000, 0x20000, 0x18000) are 1, 2, 2 */
 #define POS0 H(0x14, 1), H(0x16, 2), H(0x18, 2)
 
 static const Fx fixtures[] = {

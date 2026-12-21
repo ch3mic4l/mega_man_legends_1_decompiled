@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, masks and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Actor_action_aim_target` (src/main/game_8003BE40.c, 712 bytes, the play path's stop after the m7-userpath25 stops): one step of the player record's aim at a
+/* Equivalence test of the FUNCTIONAL `Actor_action_aim_target` (src/main/actor_actions.c, 712 bytes, the play path's stop after the m7-userpath25 stops): one step of the player record's aim at a
  * target record. The asm is Actor_action_aim_target.s of the matching build's split; a0 is the record `rec`:
  *
  *   - rec[0xA] == 0: rec[0xA] = 1 and the halfwords +0x44, +0x46, +0x48, +0x108, +0x10A, +0x10E are cleared (stores in that order);
- *   - s2 = the word D_80097D08 (the PS1 address of the target record, 0 for none). With s2 != 0 and bit 1 of Hud_drawn_gauges and Actor_manual_aim_requested(rec) == 0 the AIM path runs, else the TAIL;
+ *   - s2 = the word Nearobj_target (the PS1 address of the target record, 0 for none). With s2 != 0 and bit 1 of Hud_drawn_gauges and Actor_manual_aim_requested(rec) == 0 the AIM path runs, else the TAIL;
  *   - AIM: v = Math_bearing_between_positions(rec + 0x14, s2 + 0x14) & 0xFFF -> halfword +0x10A; s1 = (s16)+0x56 - v (the halfword is read AFTER the call), then s1 > 0x800: s1 -= 0x1000, and s1 < -0x800:
  *     s1 += 0x1000 (tested on the new value); the lock-on byte (+0x174, signed byte, & 0xC0): zero -> Actor_turn_heading(rec, s1, 1); else Actor_test_held_weapon_request(rec) == 0 -> Actor_turn_heading(rec, s1, 0);
  *     then s1 = Math_pitch_between_positions(rec + 0x14, s2 + 0x14) - 0xC00 and v1 = (s16)+0x108 (read after the call). s1 == v1: +0x10E = 0. s1 - v1 > 0: a = (s16)+0x10E; a < 0 -> +0x10E = 0, else
@@ -34,7 +34,7 @@
 #define REC CH_REC
 #define WIN 0x200u
 #define TGT_OFF 0x000E8000u /* the target record, in ps1ram */
-#define W_TGT 0x00097D08u   /* D_80097D08 */
+#define W_TGT 0x00097D08u   /* Nearobj_target */
 #define W_FLAGS 0x00098B18u /* Hud_drawn_gauges */
 #define TAB1 0x00089A88u    /* Weapon_attack_rows: 12-byte rows, byte +0 */
 #define TAB3 0x00089A8Au    /* Weapon_turn_allowed: the same rows, byte +2 */

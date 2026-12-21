@@ -1,0 +1,12 @@
+# The orchestrator's services (m7-sluser1). Per-day choices go in the untracked overlay below, never in this file.
+overlay: local/orch.local.yaml
+automerge:
+  # tools/orch_automerge.py pushes the integration branch to `remote` after each merge it makes (CLAUDE.md golden rule 2; a plain
+  # push, never forced, hooks run). Off by default: the orchestrator turns it on with `automerge: {push: true}` in the overlay.
+  push: false
+  remote: origin
+  # Batch merges (m7-batchmerge1, user ruling RETRO1215-Q1 (a), 2026-12-15): with two or more ready tips, automerge stacks up to
+  # `batch_cap` of them (oldest first) on one scratch tip and runs ONE merge check; green lands them all, red merges them one at a
+  # time. On by default; the overlay turns it off with `automerge: {batch: false}`.
+  batch: true
+  batch_cap: 4

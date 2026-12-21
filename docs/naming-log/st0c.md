@@ -110,7 +110,7 @@ The `Stg_throwable_run` purpose lines now name the `PS1_FN` table each copy call
 - `Stg_near_mode7_run` uses `St0c_near_mode7_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode7_camera_begin, [1] Stg_near_mode7_request_post, [2] Stg_near_mode7_face_track, [3] Stg_near_mode7_play_wait.
 - `Stg_near_mode8_run` uses `St0c_near_mode8_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode8_face_begin, [1] Stg_near_mode8_face_track, [2] Stg_near_mode8_face_end.
 - `Stg_actor_slot_run` uses `St0c_actor_slot_handlers`. The f03 selector dispatches the actor. Named slots include [0] Stg_roaming_npc_step, [1] Stg_talk_npc_step.
-- `St0c_sprite_fx_handlers`: `St0c_dispatch_sprite_fx` at `src/ovl/st0c/text_80109B1C.c:675`. The f08 selector dispatches to [0] Stg_sprite_fx_init, [1] Stg_sprite_fx_fade_grow, [2] Stg_sprite_fx_brighten, [3] Stg_sprite_fx_fade_shrink.
+- `St0c_sprite_fx_handlers`: `St0c_dispatch_sprite_fx` at `src/ovl/st0c/route_and_facing_actors.c:675`. The f08 selector dispatches to [0] Stg_sprite_fx_init, [1] Stg_sprite_fx_fade_grow, [2] Stg_sprite_fx_brighten, [3] Stg_sprite_fx_fade_shrink.
 
 ## m7-namepass12fix1 r1
 
@@ -149,3 +149,53 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `D_8010D7D0` -> `St0c_aimed_shot_handlers` (role `aimed_shot_handlers`; identifier-only).
 - `St0c_shadow_handlers` -> `St0c_shadow_actor_mode_handlers` (role `shadow_actor_mode_handlers`; identifier-only).
 - `D_8010D7E0` -> `St0c_colour_pulse_source_handlers` (role `colour_pulse_source_handlers`; identifier-only).
+
+## m7-frenb1 r1 (row P1)
+
+Field rename batch 1, row P1 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 1 member(s) of `StgHdlRec` renamed with the NAMEABLE map only (sites from a scoped `tools/rename.py field --dry-run` per type copy at 56f6c227be). Retype (plan 2 row P1, decided YES): TitleCtl, StgHdlRec, StgStepHdl and StgOwnerRec become typedefs of SceneRec, now in include/scenerec.h; SceneRec's f24/f28[15] become u32 slots[16] (Scene_slot_actors); TitleCtl obj/f28/f2C/obj2/f34..f50/f60 and StgHdlRec link30 are slots[N], TitleCtl cb is fA4, StgHdlRec countdown is f0C, StgStepHdl f04 is state, StgOwnerRec f7/f8/f9 are f07/f08/f09; st17's byte write to SceneRec's old word f04 (byte 3) is f07. Member renames forced by the merge, not counted as renames. No PS1 byte changes.
+
+## m7-frenb1 r1 (row R3)
+
+Field rename batch 1, row R3 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 29 member(s) of `StgBurstTail`, `StgSub2E8`, `StgTalkSub` renamed with the NAMEABLE map only (sites from a scoped `tools/rename.py field --dry-run` per type copy at 56f6c227be). Ordered as the plan's R3 decision says: StgSub2E8's existing +4E `flags` became `attack_flags` and StgTalkSub's existing +51 `throw_delay` became `throw_interval` before +4A took `flags` and +50 `throw_delay` (positions at BASE, so no collision). st19's StgSub2E8 is a different layout outside the row's file set: unchanged. No PS1 byte changes.
+
+## m7-frenb2 r1 (row 0c)
+
+Field rename batch 2, row 0c of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 18 member(s) of `StgSpawnInit`, `St0cDropRec`, `St0cRoute` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at f862e5fa6e; name rows in `docs/naming/st0c.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hSTG)
+
+Field rename batch 4, row hSTG of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 2 member(s) of `PlWorkPosArr`, `StgRecVec3Arr` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0c.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hCC)
+
+Field rename batch 4, row hCC of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 2 member(s) of `StgSubCC` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0c.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hFX)
+
+Field rename batch 4, row hFX of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 3 member(s) of `StgFx` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0c.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hTAIL)
+
+Field rename batch 4, row hTAIL of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 4 member(s) of `StgDamageTail`, `StgSubTail`, `StgTail348` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0c.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row R5)
+
+Field rename batch 4, row R5 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 8 member(s) of `StgFxRow`, `StgSubHit` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0c.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row R2)
+
+Field rename batch 4, row R2 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 6 member(s) of `StgSub348`, `StgSubBox` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0c.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hSR)
+
+Field rename batch 4, row hSR of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 3 member(s) of `SceneRec` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0c.md`). No PS1 byte changes.
+
+## m7-filenames2 r1 (2026-12-20): file renames
+
+Every address-named source file of st0c gets a descriptive name (user 2026-12-20; docs/naming.md "File names"), with `tools/rename.py file`; renaming only ([P20c]).
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st0c/text_80105868.c` | `src/ovl/st0c/turning_and_leashed_actors.c` | the turning actors, leashed objects, sprite drops, route actors and shooters | <!-- rename:keep -->
+| `src/ovl/st0c/text_80109B1C.c` | `src/ovl/st0c/route_and_facing_actors.c` | the turn-z, facing and route actors with sprite effects and the hold marker | <!-- rename:keep -->
+| `src/ovl/st0c/text_8010BBD4.c` | `src/ovl/st0c/hold_marker.c` | the hold marker's two functions | <!-- rename:keep -->

@@ -1558,7 +1558,7 @@ static void test_seek_and_reset(void) {
 
 /* ---- commands from inside callbacks [R] (Q12): the game's loader does it ---- */
 
-/* The loader's result buffer is one static (D_80098A98) passed to CdSync and to every CdControl; [R] Q13 the library writes the
+/* The loader's result buffer is one static (Cd_result) passed to CdSync and to every CdControl; [R] Q13 the library writes the
  * command's first response through the pointer and no later one, so the buffer has to live until the call returns. */
 static u8 lc_res[8];
 static int lc_sectors, lc_last, lc_calls, lc_ret, lc_ring, lc_sync_n, lc_sync_intr, lc_sync_in_ready, lc_in_ready, lc_installed_after;

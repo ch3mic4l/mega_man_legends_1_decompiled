@@ -1217,7 +1217,7 @@ def prepare_start(run, spec, root):
         if elf is not None:
             targets.append(Path(elf).relative_to(root).as_posix())
         subprocess.run(['ninja', f'-j{pm.build_jobs()}', *targets], cwd=root, check=True)
-    unit, directory = pm.prepare(root, spec['func'], spec['unit'], spec['version'])
+    unit, directory = pm.prepare(root, spec['func'], spec['unit'], spec['version'], type_passes=bool(spec.get('type_passes')))
     if seed is not None:
         (directory / 'base.c').write_bytes(seed)
         # Never fingerprint the importer's object after replacing its source.
@@ -1410,6 +1410,19 @@ def mjs_collect(job, dest=None, root=ROOT, detach=False):
     dest = Path(dest) if dest else root / 'build' / spec['version'] / 'permute' / spec['func'] / ('mjs-' + job)
     write_results_safely(got, dest, label=job)
     best = best_of(got)
+    # A portable preparation can finish long before the search is even
+    # submitted. Only successful final collection may release the run.
+    if 'sweep' in spec and re.fullmatch(r'[0-9a-f]{16}', spec.get('token', '')):
+        folder = mjs_run_path(MJS_RUNS / ('pf-' + spec['token']))
+        try:
+            request = json.loads((folder / 'request.json').read_text())
+            if all(request[k] == spec[k] for k in ('rev', 'token', 'func', 'sweep', 'portable')):
+                with (folder / 'harvest.json').open('x') as receipt:
+                    json.dump(dict(job=job, rev=spec['rev'], token=spec['token'], func=spec['func']), receipt)
+        except FileExistsError:
+            pass
+        except (OSError, ValueError) as exc:
+            print(f'permute: harvest receipt skipped: {exc}', file=sys.stderr)
     print(f"{job} {dest} score {best[0][0] if best else 'none'}", flush=True)
     if best:
         print(f"permute: best result: {dest / best[1]}/source.c (permuter score {best[0][0]}); then `ninja && tools/diff.py {spec['func']}`", flush=True)
@@ -1435,6 +1448,7 @@ def mjs_parse(argv):
     ap.add_argument('--out')
     ap.add_argument('--workdir')
     ap.add_argument('--seed', help='a prepared permuter start (self-contained base.c) used instead of the imported one; staged in the run folder, sha256-checked')
+    ap.add_argument('--type-passes', action='store_true', help='keep the permuter passes that rewrite declared callee/extern types (off by default: m7-permtune1)')
     ap.add_argument('--collect', nargs='+')
     ap.add_argument('--mjs-worker', help=argparse.SUPPRESS)
     # Compatibility with the sweep's old argv; these never select a farm host.
@@ -1490,8 +1504,10 @@ def main(argv=None, root=ROOT):
             token = secrets.token_hex(8)
             run = MJS_RUNS / ('pf-' + token)
             mjs_suite.shared_run(run)
-            request = dict(rev=rev,func=a.func,unit=a.unit,version=a.version,seconds=a.seconds,
+            request = dict(rev=rev,func=a.func,unit=a.unit,version=a.version,seconds=a.seconds,sweep=bool(a.workdir),
                            portable=not a.non_portable,token=token,cores=a.cores,search_mem=a.search_mem,queue_wait=a.queue_wait)
+            if a.type_passes:
+                request['type_passes'] = True
             if seed is not None:
                 request['seed_sha256'] = stage_seed(run, seed)
             (run / 'request.json').write_text(json.dumps(request))
@@ -1503,10 +1519,10 @@ def main(argv=None, root=ROOT):
             # the pinned preparation job, which never invokes the scheduler.
             print(f'permute_farm: submitting attempt {attempt+1} as key {key} in {run}', flush=True)
             logo = codesnap.needs_home(a.func, a.unit, root)
-            code_only = not logo and codesnap.available(rev)
+            code_only = not logo and codesnap.code_only_available(rev, root)
             print('mjs-permute: code-only snapshot preparation' if code_only else
-                  'mjs-permute: home preparation (LOGO pictures or snapshot missing)', flush=True)
-            route = '--code-only' if code_only else '--home-only'
+                  'mjs-permute: game-data preparation (LOGO pictures or snapshot missing)', flush=True)
+            route = '--code-only' if code_only else '--game-data'
             args = [sys.executable,str(root / 'tools/mjs/run.py'),rev,route,'-d','-c',str(a.cores),
                     '-m',a.mem if attempt == 0 else '24G','-t',str(budget),
                     '-n','mml-permute','--key',key,'--','.venv/bin/python','tools/permute_farm.py','--mjs-worker',str(run)]

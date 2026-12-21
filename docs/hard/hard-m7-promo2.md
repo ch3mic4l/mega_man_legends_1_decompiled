@@ -38,7 +38,7 @@ Measured tries (a form written and measured) first, then triage (read, not edite
 | main `Map_wall_resolve_diagonal` | FUNCTIONAL | in place 4 lines (not edited) | permsweep1 `otecfou2` score 0 only with `dx++; dx--;` (D2, refused). |
 | main `Moji_sub_0A_frame_flash` | FUNCTIONAL | in place 3 lines, build fails (not edited) | The OT link allocation order; permsweep1 best 235. |
 | st17 `St17_cursor_effect_start` | FUNCTIONAL | 9 lines (not edited) | The callee's sixth argument unset at the site (ovlretry1). |
-| main `Stage_effect_pickup_test`, main `StgFx_spray` | skipped, `branch-changed` | in place MATCH and 4 lines | `src/main/game_80043F34.c` gained decomp commit `1feb0301eb` after the census (m7-mainname28 r1, running). |
+| main `Stage_effect_pickup_test`, main `StgFx_spray` | skipped, `branch-changed` | in place MATCH and 4 lines | `src/main/stage_fx.c` gained decomp commit `1feb0301eb` after the census (m7-mainname28 r1, running). |
 
 The other 26 rows with no branch change are 10-28 lines in place (functriage `--inplace`; `Map_walk_models_mode23` fails to build in place): not reached in the time box. Every pool row is listed in `docs/hard/hard-m7-framesib4.md` ("m7-promo2 r1").
 
@@ -46,8 +46,8 @@ The other 26 rows with no branch change are 10-28 lines in place (functriage `--
 
 - The four takeoff copies of main `Scene_run_takeoff_handler` (decomp m7-mainname27 r1 merged): st00 `func_8010190C` -> `Stg_run_row_handler`
   and st05 `func_801068F4` -> `Stg_run_row_handler_d` applied (`cf720cb082`, 64 B each). st06 `func_80108170` and st0c `func_80101968`
-  were reverted (`35b2216f90`): branchclash CONFLICT with lane6 m7-stgapply64 r1 (st06 `text_80107B94.c`, st0c `text.c`, the st0c
+  were reverted (`35b2216f90`): branchclash CONFLICT with lane6 m7-stgapply64 r1 (st06 `near_actors.c`, st0c `text.c`, the st0c
   functest, `wraps.h`). They stay proposals.
 - main `func_800318D8` -> `Pool_defer_class60_free` (lane1 `d55130c7f7` in master): skipped. The probe commit `00bf85caba` gave a
-  branchclash CONFLICT with decomp (st0a `text_8010F1F0.c`, st1d `text_8010F180.c`; m7-mainname28 r1 running) and was reverted (`8460043fa5`).
+  branchclash CONFLICT with decomp (st0a `shots_and_particles.c`, st1d `enemy_shots.c`; m7-mainname28 r1 running) and was reverted (`8460043fa5`).
 - main `func_80032488`: skipped, branchclash not clean (lane3 and farmhits change its caller files).

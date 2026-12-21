@@ -16,38 +16,38 @@ Pool: the 25 `st00`-`st0f` rows over 60 lines in place. Every one is in a file t
 
 | Function | Lines in place | File | Branches |
 |---|---:|---|---|
-| st06 `Stg_track_place_record` | 66 | `src/ovl/st06/text_80117290.c` | decomp, lane3 |
-| st05 `Stg_hit_spin_step` | 67 | `src/ovl/st05/text_8011A194.c` | decomp, farmhits |
-| st04 `St04_step_face_player_message` | 71 | `src/ovl/st04/text_801061D8.c` | decomp, lane3 |
-| st0b `Stg_fx_spawn_radial_burst` | 72 | `src/ovl/st0b/text_8010A110.c` | decomp, lane3 |
-| st05 `Stg_route_choose_move_state` | 73 | `src/ovl/st05/text_8011A194.c` | decomp, farmhits |
-| st0e `Stg_watch_update` | 82 | `src/ovl/st0e/text_80109094.c` | decomp |
-| st0d `Stg_draw_slot_pair_spread` | 90 | `src/ovl/st0d/text_80104C9C.c` | decomp, lane3 |
-| st0b `Stg_scroll_vram_strips` | 100 | `src/ovl/st0b/text_80116A88.c` | decomp |
-| st0a `Stg_ring_rows_emit_fade` | 103 | `src/ovl/st0a/text_8010F1F0.c` | decomp |
-| st0b `Stg_ring_rows_emit_fade` | 103 | `src/ovl/st0b/text_8010A110.c` | decomp, lane3 |
-| st0e `Stg_fx_sparks_update` | 103 | `src/ovl/st0e/text_80109094.c` | decomp (item 0, below) |
-| st00 `Stg_watch_update` | 105 | `src/ovl/st00/text_80111718.c` | decomp, swfix |
-| st09 `Stg_watch_update` | 105 | `src/ovl/st09/text_801178B4.c` | decomp |
-| st05 `Stg_update_paired_actor` | 114 | `src/ovl/st05/text_80113E6C.c` | decomp, farmhits |
-| st0b `Stg_draw_slot_pair_spread` | 118 | `src/ovl/st0b/text_8010A110.c` | decomp, lane3 |
-| st0d `Stg_draw_slot_pair_spiral` | 128 | `src/ovl/st0d/text_80104C9C.c` | decomp, lane3 |
-| st0e `Stg_fx_spawn_radial_burst` | 133 | `src/ovl/st0e/text_80109094.c` | decomp |
+| st06 `Stg_track_place_record` | 66 | `src/ovl/st06/flyers_and_routes.c` | decomp, lane3 |
+| st05 `Stg_hit_spin_step` | 67 | `src/ovl/st05/stage_objects.c` | decomp, farmhits |
+| st04 `St04_step_face_player_message` | 71 | `src/ovl/st04/gate_tour_actors.c` | decomp, lane3 |
+| st0b `Stg_fx_spawn_radial_burst` | 72 | `src/ovl/st0b/effects_and_shots.c` | decomp, lane3 |
+| st05 `Stg_route_choose_move_state` | 73 | `src/ovl/st05/stage_objects.c` | decomp, farmhits |
+| st0e `Stg_watch_update` | 82 | `src/ovl/st0e/switches_and_objects.c` | decomp |
+| st0d `Stg_draw_slot_pair_spread` | 90 | `src/ovl/st0d/near_actors_and_awards.c` | decomp, lane3 |
+| st0b `Stg_scroll_vram_strips` | 100 | `src/ovl/st0b/lake_encounter.c` | decomp |
+| st0a `Stg_ring_rows_emit_fade` | 103 | `src/ovl/st0a/shots_and_particles.c` | decomp |
+| st0b `Stg_ring_rows_emit_fade` | 103 | `src/ovl/st0b/effects_and_shots.c` | decomp, lane3 |
+| st0e `Stg_fx_sparks_update` | 103 | `src/ovl/st0e/switches_and_objects.c` | decomp (item 0, below) |
+| st00 `Stg_watch_update` | 105 | `src/ovl/st00/ruin_objects.c` | decomp, swfix |
+| st09 `Stg_watch_update` | 105 | `src/ovl/st09/tile_triggers_and_shootables.c` | decomp |
+| st05 `Stg_update_paired_actor` | 114 | `src/ovl/st05/leashed_route_actors.c` | decomp, farmhits |
+| st0b `Stg_draw_slot_pair_spread` | 118 | `src/ovl/st0b/effects_and_shots.c` | decomp, lane3 |
+| st0d `Stg_draw_slot_pair_spiral` | 128 | `src/ovl/st0d/near_actors_and_awards.c` | decomp, lane3 |
+| st0e `Stg_fx_spawn_radial_burst` | 133 | `src/ovl/st0e/switches_and_objects.c` | decomp |
 | st08 `Stg_update_score_scene` | 140 | `src/ovl/st08/text.c` | decomp |
-| st09 `Stg_spawn_pass` | 145 | `src/ovl/st09/text_801178B4.c` | decomp |
-| st0b `Stg_draw_slot_pair_spiral` | 145 | `src/ovl/st0b/text_8010A110.c` | decomp, lane3 |
-| st0e `Stg_spawn_pass` | 145 | `src/ovl/st0e/text_80109094.c` | decomp |
-| st0a `Stg_ring_rows_emit_expand` | 164 | `src/ovl/st0a/text_8010F1F0.c` | decomp |
-| st0b `Stg_ring_rows_emit_expand` | 164 | `src/ovl/st0b/text_8010A110.c` | decomp, lane3 |
-| st09 `Stg_spawn_pass_class21` | 179 | `src/ovl/st09/text_801178B4.c` | decomp |
-| st0d `Stg_camera_scene_step` | 200 | `src/ovl/st0d/text_80104C9C.c` | decomp, lane3 |
+| st09 `Stg_spawn_pass` | 145 | `src/ovl/st09/tile_triggers_and_shootables.c` | decomp |
+| st0b `Stg_draw_slot_pair_spiral` | 145 | `src/ovl/st0b/effects_and_shots.c` | decomp, lane3 |
+| st0e `Stg_spawn_pass` | 145 | `src/ovl/st0e/switches_and_objects.c` | decomp |
+| st0a `Stg_ring_rows_emit_expand` | 164 | `src/ovl/st0a/shots_and_particles.c` | decomp |
+| st0b `Stg_ring_rows_emit_expand` | 164 | `src/ovl/st0b/effects_and_shots.c` | decomp, lane3 |
+| st09 `Stg_spawn_pass_class21` | 179 | `src/ovl/st09/tile_triggers_and_shootables.c` | decomp |
+| st0d `Stg_camera_scene_step` | 200 | `src/ovl/st0d/near_actors_and_awards.c` | decomp, lane3 |
 
 The decomp commits on these files at BASE were `de2ab252f2`, `c8fa152d90` and `c92d25f23d` (main renames reaching their
 callers). Master took them at about 09:59; the branch-change test rerun at 10:10 (master `9c8f1e6740`) marks these files still
-changed: st06 `text_80117290.c`, st04 `text_801061D8.c`, st0b `text_8010A110.c`, st0d `text_80104C9C.c` (lane3), st00
-`text_80111718.c` (swfix), st08 `text.c` (farmhits). Free then: st05 `text_8011A194.c`, st05 `text_80113E6C.c`, st0e
-`text_80109094.c`, st0b `text_80116A88.c`, st0a `text_8010F1F0.c`, st09 `text_801178B4.c`. No live claim covers their pool rows
-(lane3's m7-stgunblock4 names other functions in st05 `text_8011A194.c`, st0b `text_80116A88.c` and st0e `text_80109094.c`).
+changed: st06 `flyers_and_routes.c`, st04 `gate_tour_actors.c`, st0b `effects_and_shots.c`, st0d `near_actors_and_awards.c` (lane3), st00
+`ruin_objects.c` (swfix), st08 `text.c` (farmhits). Free then: st05 `stage_objects.c`, st05 `leashed_route_actors.c`, st0e
+`switches_and_objects.c`, st0b `lake_encounter.c`, st0a `shots_and_particles.c`, st09 `tile_triggers_and_shootables.c`. No live claim covers their pool rows
+(lane3's m7-stgunblock4 names other functions in st05 `stage_objects.c`, st0b `lake_encounter.c` and st0e `switches_and_objects.c`).
 
 ## The freed rows
 
@@ -66,7 +66,7 @@ Started from the newest hard-log rows (`docs/hard/hard-m7-ovlretry2.md`: farm pe
 ## Item 0: the Stg_fx_sparks_update family
 
 `c8fa152d90` was not in master at Step 0. The family was finished on a scratch branch meanwhile and moved to `lane6` once it
-was (the second master merge `37fd32a146`). By then st1a `src/ovl/st1a/text_80127AE4.c` had lane3 commits (`7ecf10cf71`,
+was (the second master merge `37fd32a146`). By then st1a `src/ovl/st1a/effects.c` had lane3 commits (`7ecf10cf71`,
 `ad57c4fd4e`, family 1118 in m7-stgunblock4 r1, running), so the brief's test marks the st1a copy `branch-changed` again: only
 st0e and st14 landed.
 

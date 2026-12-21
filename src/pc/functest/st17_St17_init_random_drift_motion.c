@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and the primitive words read off the asm; the positions and seeds are made up. */
-/* Equivalence test of the FUNCTIONAL `St17_init_random_drift_motion` of the st17 overlay (src/ovl/st17/text_8010C36C.c; the C symbol of the PC build is st17__St17_init_random_drift_motion).
+/* Equivalence test of the FAKEMATCH(ps1-split, narrow-latch) `St17_init_random_drift_motion` of the st17 overlay (src/ovl/st17/point_actors_shots.c; the C symbol of the PC build is st17__St17_init_random_drift_motion).
  * The model follows the asm: f00 |= 2; the 0x18 bytes at +0x14 copied to +0x2C (the first 8 unaligned, then 4 words); slot bytes 0 and 1 and halfwords 4 and 6
  * cleared; one draw r of the BIOS generator; switch on the byte f03: 0 and 1 (f0C signed byte == 0: slot+0xA = x - (0x1900 + (r & 15)), +0x44 = -0x50 - (r >> 2 & 3);
  * else x + 0x1900 + (r & 15), +0x50 + (r >> 2 & 3); +0x46 = +0x48 = 0; +0x88 = 0x3D08000E, +0x8C = 0x2C808080, bytes +0x96 +0x97 from St17_drift_frame_u and St17_drift_frame_v), 2
@@ -15,6 +15,7 @@
 #include "ps1ptr.h"
 #include "runtime.h"
 #include "kernel.h"
+#include "wraps.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -111,6 +112,19 @@ static void model(u8 *img, u8 *slot, u32 r, const u8 *tbl) {
     p16(img, 0x94, g16(img, 0x18));
 }
 
+/* The scripted draw of the second pass (m7-trynow2): rand() through the generic hook, one value per call, the calls counted. */
+static s32 scripted_draw;
+static unsigned scripted_calls, scripted_other;
+static long long scripted_rand(int kind, long long a, long long b, long long c) {
+    (void)a; (void)b; (void)c;
+    if (kind != FTG_RAND) {
+        scripted_other++;
+        return 0;
+    }
+    scripted_calls++;
+    return scripted_draw;
+}
+
 void functest_st17_St17_init_random_drift_motion(void) {
     static const u8 F03[] = {0, 1, 2, 3, 4, 0xFF};
     /* 8, 9, 0x80 and 0xFF are the walk arm's out-of-range path: +0x4C is kept, +0x4E and +0x50 still follow the low bit */
@@ -185,6 +199,56 @@ void functest_st17_St17_init_random_drift_motion(void) {
                                 }
                         }
                     }
+    /* Second pass (m7-trynow2, P-Q1 coverage of the register-only s16 copy of the draw that the walk arm reads). The BIOS generator gives 0..32767, so the first pass never has
+     * a draw outside the copy's range; here the draw is scripted: both ends of the real range (0, 32767), their neighbours, every bit the arms mask alone and all together,
+     * and synthetic draws no BIOS call returns: negative ones (-1, -2, -32768, -32767, INT_MIN and others) and positive ones past s16 (32768, 65535, 0x12348000), where
+     * a signed halfword copy changes sign. The asm masks the full register (andi, or srl then andi), so the model does the same on the draw as 32 bits; exactly one rand()
+     * call per run whatever f03 is, and no other hooked callee. */
+    {
+        static const s32 DRAWS[] = {0, 32767, 1, 32766, 0x000F, 0x0007, 0x000C, 0x0078, 0x03C0, 0x03FF, 0x7C00, 0x5555, 0x2AAA,
+                                    -1, -2, -32768, -32767, -0x3C1, -0x400, -0x7FFFFFFF - 1 /* INT_MIN */, -0x7FFFFFFF, -0x8001,
+                                    32768, 65535, 0x12348000, 0x7FFFFFFF, 0x7FFF8000};
+        FtGenHook *old_hook = ft_gen_hook;
+        u32 n;
+
+        ft_gen_hook = scripted_rand;
+        for (n = 0; n < sizeof DRAWS / sizeof DRAWS[0]; n++)
+            for (a = 0; a < sizeof F03; a++)
+                for (b = 0; b < sizeof F0C; b++) {
+                    u8 img[RWIN], sl[SWIN];
+                    u32 s = seed;
+
+                    for (k = 0; k < RWIN; k++) {
+                        s = s * 1664525u + 1013904223u;
+                        ps1ram[REC + k] = (u8)(s >> 16);
+                    }
+                    for (k = 0; k < SWIN; k++) {
+                        s = s * 1664525u + 1013904223u;
+                        ps1ram[SLOT + k] = (u8)(s >> 16);
+                    }
+                    for (k = 0; k < sizeof tbl; k++) {
+                        s = s * 1664525u + 1013904223u;
+                        tbl[k] = ps1ram[TBL + k] = (u8)(s >> 16);
+                    }
+                    seed = seed * 1103515245u + 12345u;
+                    ps1ram[REC + 3] = F03[a];
+                    ps1ram[REC + 0xC] = F0C[b];
+                    p16(ps1ram + REC, 0x4C, 0x7B21);
+                    memcpy(img, ps1ram + REC, RWIN);
+                    memcpy(sl, ps1ram + SLOT, SWIN);
+                    model(img, sl, (u32)DRAWS[n], tbl);
+                    scripted_draw = DRAWS[n];
+                    scripted_calls = scripted_other = 0;
+                    st17__St17_init_random_drift_motion(ps1ram + REC, ps1ram + SLOT);
+                    FT_CHECK(scripted_calls == 1 && scripted_other == 0);
+                    FT_CHECK(memcmp(ps1ram + REC, img, RWIN) == 0);
+                    FT_CHECK(memcmp(ps1ram + SLOT, sl, SWIN) == 0);
+                    if ((memcmp(ps1ram + REC, img, RWIN) != 0 || memcmp(ps1ram + SLOT, sl, SWIN) != 0 || scripted_calls != 1) && bad++ < 6)
+                        fprintf(stderr, "st17 St17_init_random_drift_motion (scripted draw 0x%08X, f03 %u f0C %u): differs from the model, %u rand calls\n", (u32)DRAWS[n], F03[a], F0C[b],
+                                scripted_calls);
+                }
+        ft_gen_hook = old_hook;
+    }
     memcpy(ps1ram + REC, keep_rec, RWIN);
     memcpy(ps1ram + SLOT, keep_slot, SWIN);
     memcpy(ps1ram + TBL, keep_tbl, sizeof keep_tbl);

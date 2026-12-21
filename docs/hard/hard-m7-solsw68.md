@@ -15,7 +15,7 @@ or previously attempted forms, with no new clearly permitted matching form found
 sandbox the legacy compiler emitted no assembly, leaving MASPSX with no input;
 successful measurements used approved execution outside that sandbox. Setup
 errors are not scores. All pool files use their configured `-G0 -O2` pipeline:
-overlays use the overlay default and main `game_8001DDE4.c` has its existing D1
+overlays use the overlay default and main `scene_script.c` has its existing D1
 file override. Neither optional D1-approved function is in this pool, so neither
 setting was measured or changed.
 

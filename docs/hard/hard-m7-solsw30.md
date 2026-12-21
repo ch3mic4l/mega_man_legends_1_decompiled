@@ -48,7 +48,7 @@ family copy st03 `func_8010641C` unchanged.
 ## Closest-first history screening
 
 Figures are original configured-pipeline scores; MATCH in a device row is not an eligible promotion.
-Main uses -G32 except `game_80063058.c` at its configured -G0; overlays use -G0. No override changed.
+Main uses -G32 except `debug_menu_items.c` at its configured -G0; overlays use -G0. No override changed.
 
 | Unit/function | Baseline lines / score; bytes if different | Audit result (unchanged, no fresh form) |
 |---|---|---|

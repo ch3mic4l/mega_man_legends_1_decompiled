@@ -1,30 +1,30 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, player offsets, state numbers and expected values derived by hand from the asm. */
-/* Equivalence test of `Stg_interactive_object_state` of the st00 overlay (src/ovl/st00/text_80106B10.c, MATCHING again since m7-fp5fam1, ruling FP5-Q1 (a), user 2026-12-01; first MATCHING in m7-swfix16, FUNCTIONAL in between; the C symbol of the PC build is st00__Stg_interactive_object_state): the state
+/* Equivalence test of `Stg_interactive_object_state` of the st00 overlay (src/ovl/st00/interactive_objects.c, MATCHING again since m7-fp5fam1, ruling FP5-Q1 (a), user 2026-12-01; first MATCHING in m7-swfix16, FUNCTIONAL in between; the C symbol of the PC build is st00__Stg_interactive_object_state): the state
  * handler of an interactive stage object. The expectation comes from the original asm, read instruction by instruction (Stg_interactive_object_state.s of the matching build's split,
  * 0x438 bytes):
  *
  *   - the state byte S = rec[8] (lbu) picks a block by the jump table jtbl_801000D4 (sltiu 0xB: 11 or more goes to the tail; the slots, decoded from the .word list: 0 ->
- *     6B5C, 1 -> 6B74, 2 -> 6BC8, 3 -> 6C00, 4 -> 6C58, 5 -> 6C64, 6 -> 6E70, 7 -> 6CB4, 8 -> 6E0C, 9 -> 6E70, 10 -> 6EA0); s0 = rec, s1 = the player (D_800B51B0), s2 = rec + 0x308;
- *   - 0: Stg_interactive_object_setup(rec), then rec[8] = rec[8] + 1 (reloaded after the call) and on into 1; 1: Stg_interactive_object_available(rec) & 0xFF nonzero: func_800322A8(rec, 0, 0); zero:
- *     func_800322A8(rec, 2, 0x10) and the halfword +0x308 |= 2 (reloaded after the call); then rec[8] + 1 (reloaded) and on into 2;
+ *     6B5C, 1 -> 6B74, 2 -> 6BC8, 3 -> 6C00, 4 -> 6C58, 5 -> 6C64, 6 -> 6E70, 7 -> 6CB4, 8 -> 6E0C, 9 -> 6E70, 10 -> 6EA0); s0 = rec, s1 = the player (Player_work), s2 = rec + 0x308;
+ *   - 0: Stg_interactive_object_setup(rec), then rec[8] = rec[8] + 1 (reloaded after the call) and on into 1; 1: Stg_interactive_object_available(rec) & 0xFF nonzero: Actor_anim_select_yaw_pose(rec, 0, 0); zero:
+ *     Actor_anim_select_yaw_pose(rec, 2, 0x10) and the halfword +0x308 |= 2 (reloaded after the call); then rec[8] + 1 (reloaded) and on into 2;
  *   - 2: the player's word +0x184 must equal rec's PS1 address (anything else: the tail, no store); then Stg_interactive_object_facing_test(rec) & 0xFF nonzero: rec[8] = rec[8] + 1
  *     (reloaded), zero: the word +0x184 = 0; then the tail;
- *   - 3: func_80042238(player) zero: the tail; else the player's byte +8 = 3, +9 = 0, +0x448 = 0x30, the word +0xC = 0 (the last store sits in the delay slot of the call,
- *     so it is made before it), func_8002EE90(0x3FE, 1), then rec[0] |= 1, rec[6] |= 1, rec[8] + 1 (all read after the call); 4: rec[8] + 1;
- *   - 5: the halfword +0x308 & 2 clear: func_800322A8(rec, 1, 0) and func_8001A050(0x103, rec + 0x14); set: rec[8] + 1; then in both rec[8] = rec[8] + 1 (reloaded);
- *     8: the same with the word D_80098A58 & 0x08000000 clear (set: straight to the tail), func_800322A8(rec, 2, 0) and the sound 0x104;
- *   - 6 and 9: the signed byte +0xA7 negative: rec[8] + 1; then func_80032488(rec) and the tail;
- *   - 7: Stg_interactive_object_available(rec) & 0xFF zero: Moji_start_row_message(2, 2, 0, 0). Otherwise by the signed byte d = +0xD: 0: func_80063BC8(rec + 0x14, 2, 0, signed +0xE); 1:
- *     func_80063BC8(rec + 0x14, 2, 0, 0); a negative d: Moji_start_row_message(2, 1, ((d & 0x7F) << 8 | +0xE), 0) (the asm multiplies by 10 and divides by 10 again) and
- *     func_8001DA8C(signed +0xC + 0x400); else the signed byte +0xE equal to -1: Moji_start_row_message(2, 2, 0, 0); else by the signed byte +0xC, 0x40 or 0x42: func_80063BC8(rec + 0x14, 2, 0, 0xC), any
- *     other: Moji_start_row_message(2, 0, +0xE (unsigned), 0); then func_8001DA8C(signed +0xC + 0x400) and the player's byte +0x448 = 0x35 (the store sits in the delay slot of the jump); every
+ *   - 3: Actor_end_check(player) zero: the tail; else the player's byte +8 = 3, +9 = 0, +0x448 = 0x30, the word +0xC = 0 (the last store sits in the delay slot of the call,
+ *     so it is made before it), Pool_apply_flags(0x3FE, 1), then rec[0] |= 1, rec[6] |= 1, rec[8] + 1 (all read after the call); 4: rec[8] + 1;
+ *   - 5: the halfword +0x308 & 2 clear: Actor_anim_select_yaw_pose(rec, 1, 0) and Sound_queue_command_at(0x103, rec + 0x14); set: rec[8] + 1; then in both rec[8] = rec[8] + 1 (reloaded);
+ *     8: the same with the word D_80098A58 & 0x08000000 clear (set: straight to the tail), Actor_anim_select_yaw_pose(rec, 2, 0) and the sound 0x104;
+ *   - 6 and 9: the signed byte +0xA7 negative: rec[8] + 1; then Actor_anim_tick_b(rec) and the tail;
+ *   - 7: Stg_interactive_object_available(rec) & 0xFF zero: Moji_start_row_message(2, 2, 0, 0). Otherwise by the signed byte d = +0xD: 0: Player_post_request(rec + 0x14, 2, 0, signed +0xE); 1:
+ *     Player_post_request(rec + 0x14, 2, 0, 0); a negative d: Moji_start_row_message(2, 1, ((d & 0x7F) << 8 | +0xE), 0) (the asm multiplies by 10 and divides by 10 again) and
+ *     Sce_flag_set(signed +0xC + 0x400); else the signed byte +0xE equal to -1: Moji_start_row_message(2, 2, 0, 0); else by the signed byte +0xC, 0x40 or 0x42: Player_post_request(rec + 0x14, 2, 0, 0xC), any
+ *     other: Moji_start_row_message(2, 0, +0xE (unsigned), 0); then Sce_flag_set(signed +0xC + 0x400) and the player's byte +0x448 = 0x35 (the store sits in the delay slot of the jump); every
  *     path then rec[8] = rec[8] + 1 (reloaded);
- *   - 10: func_8002EE90(0x3FE, 2), func_80042314(player), the player's byte +0 (read after the call) |= 2 and the word +0x184 = 0 (stored first), the halfword +0x308 &= 0xFFFD,
+ *   - 10: Pool_apply_flags(0x3FE, 2), Actor_work_clear(player), the player's byte +0 (read after the call) |= 2 and the word +0x184 = 0 (stored first), the halfword +0x308 &= 0xFFFD,
  *     rec[8] = 1; then the tail;
- *   - the tail (also for 6, 9 and every state of 11 or more): func_80051B68(rec, 1, 0, 0), func_800341BC(rec + 0x14, 0x28, 0, 0x8000, rec[1], rec + 0x320, 0x04000000, 0, 0x80), the
+ *   - the tail (also for 6, 9 and every state of 11 or more): Hit_queue_test(rec, 1, 0, 0), Nearobj_append_single(rec + 0x14, 0x28, 0, 0x8000, rec[1], rec + 0x320, 0x04000000, 0, 0x80), the
  *     word +0x320 = 0.
  *
- * The callees are recording doubles (wraps.h/wraps.c: the generic hook for the nine one-to-four-argument callees, the own hooks of func_8001A050 and func_800341BC): each call is
+ * The callees are recording doubles (wraps.h/wraps.c: the generic hook for the nine one-to-four-argument callees, the own hooks of Sound_queue_command_at and Nearobj_append_single): each call is
  * logged with its arguments (a pointer as the offset from ps1ram) and a snapshot of the whole record window and the player window at the call, so a store moved across a call shows.
  * A case may make one call write a value to the record or the player (a poke: the callee changes the byte the asm reloads), which tells a reload from a remembered value.
  *
@@ -45,7 +45,7 @@ void st00__Stg_interactive_object_state(StgRec *rec);
 #define REC 0x001F0000u
 #define REC_LEN 0x400u
 #define REC_A (PS1_KSEG0_BASE + REC) /* the record's PS1 address */
-#define PL 0x000B51B0u               /* D_800B51B0, the player */
+#define PL 0x000B51B0u               /* Player_work, the player */
 #define PL_LEN 0x460u
 #define FLG 0x00098A58u /* D_80098A58 */
 #define FLG_W 0x00098A50u
@@ -515,7 +515,7 @@ static void rows_init(void) {
 
     c = mk(1);
     c.r73A4 = 0;
-    c.pat = 1; /* func_800322A8 sets the flags: the halfword is reloaded */
+    c.pat = 1; /* Actor_anim_select_yaw_pose sets the flags: the halfword is reloaded */
     c.poff = REC + 0x308;
     c.pwid = 2;
     c.pval = 0x0040;
@@ -544,7 +544,7 @@ static void rows_init(void) {
     r = row("state 2, not bound: the tail only", c);
     tail(r, 2, 1, 0x12345678u);
 
-    r = row("state 3, func_80042238 nonzero: the player to state 3, the record marked", mk(3));
+    r = row("state 3, Actor_end_check nonzero: the player to state 3, the record marked", mk(3));
     evt(r, EV_42238, 3, 1, 0x12345678u, PL, 0, 0, 0, 0, 0, 0, 0, 0);
     evt(r, EV_EE90, 3, 3, 0, 0x3FE, 1, 0, 0, 0, 0, 0, 0, 0);
     patch(r, PL + 8, 1, 3);
@@ -558,7 +558,7 @@ static void rows_init(void) {
 
     c = mk(3);
     c.r42238 = 0;
-    r = row("state 3, func_80042238 zero: the tail only", c);
+    r = row("state 3, Actor_end_check zero: the tail only", c);
     evt(r, EV_42238, 3, 1, 0x12345678u, PL, 0, 0, 0, 0, 0, 0, 0, 0);
     tail(r, 3, 1, 0x12345678u);
 
@@ -578,13 +578,13 @@ static void rows_init(void) {
     patch(r, REC + 8, 1, 7);
     tail(r, 7, 1, 0x12345678u);
 
-    r = row("state 6, +0xA7 non-negative: func_80032488 only", mk(6));
+    r = row("state 6, +0xA7 non-negative: Actor_anim_tick_b only", mk(6));
     evt(r, EV_2488, 6, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
     tail(r, 6, 1, 0x12345678u);
 
     c = mk(9);
     c.fA7 = 0x80;
-    r = row("state 9, +0xA7 negative: state 10, func_80032488", c);
+    r = row("state 9, +0xA7 negative: state 10, Actor_anim_tick_b", c);
     evt(r, EV_2488, 10, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
     patch(r, REC + 8, 1, 10);
     tail(r, 10, 1, 0x12345678u);
@@ -598,7 +598,7 @@ static void rows_init(void) {
     c = mk(7);
     c.f0D = 0;
     c.f0E = 0xFE;
-    r = row("state 7, kind 0: func_80063BC8 with the signed byte +0xE", c);
+    r = row("state 7, kind 0: Player_post_request with the signed byte +0xE", c);
     evt(r, EV_73A4, 7, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
     evt(r, EV_63BC8, 7, 1, 0x12345678u, REC_A + 0x14, 2, 0, -2, 0, 0, 0, 0, 0);
     patch(r, REC + 8, 1, 8);
@@ -606,7 +606,7 @@ static void rows_init(void) {
 
     c = mk(7);
     c.f0D = 1;
-    r = row("state 7, kind 1: func_80063BC8 with 0", c);
+    r = row("state 7, kind 1: Player_post_request with 0", c);
     evt(r, EV_73A4, 7, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
     evt(r, EV_63BC8, 7, 1, 0x12345678u, REC_A + 0x14, 2, 0, 0, 0, 0, 0, 0, 0);
     patch(r, REC + 8, 1, 8);
@@ -615,8 +615,8 @@ static void rows_init(void) {
     c = mk(7);
     c.f0D = (u8)0x83;
     c.f0E = 0x21;
-    c.f0C = 0xFF; /* -1: func_8001DA8C(0x3FF) */
-    r = row("state 7, kind 0x83: Moji_start_row_message with 0x321, then func_8001DA8C", c);
+    c.f0C = 0xFF; /* -1: Sce_flag_set(0x3FF) */
+    r = row("state 7, kind 0x83: Moji_start_row_message with 0x321, then Sce_flag_set", c);
     evt(r, EV_73A4, 7, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
     evt(r, EV_5C150, 7, 1, 0x12345678u, 2, 1, 0x321, 0, 0, 0, 0, 0, 0);
     evt(r, EV_DA8C, 7, 1, 0x12345678u, 0x3FF, 0, 0, 0, 0, 0, 0, 0, 0);
@@ -633,7 +633,7 @@ static void rows_init(void) {
 
     c = mk(7);
     c.f0C = 0x40;
-    r = row("state 7, kind 5, +0xC = 0x40: func_80063BC8(.., 0xC), func_8001DA8C(0x440), the player's +0x448 = 0x35", c);
+    r = row("state 7, kind 5, +0xC = 0x40: Player_post_request(.., 0xC), Sce_flag_set(0x440), the player's +0x448 = 0x35", c);
     evt(r, EV_73A4, 7, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
     evt(r, EV_63BC8, 7, 1, 0x12345678u, REC_A + 0x14, 2, 0, 0xC, 0, 0, 0, 0, 0);
     evt(r, EV_DA8C, 7, 1, 0x12345678u, 0x440, 0, 0, 0, 0, 0, 0, 0, 0);
@@ -654,7 +654,7 @@ static void rows_init(void) {
     c = mk(7);
     c.f0C = 0x41;
     c.f0E = 0x90;
-    r = row("state 7, kind 5, +0xC = 0x41, +0xE = 0x90: Moji_start_row_message(2, 0, 0x90, 0), func_8001DA8C(0x441), +0x448 = 0x35", c);
+    r = row("state 7, kind 5, +0xC = 0x41, +0xE = 0x90: Moji_start_row_message(2, 0, 0x90, 0), Sce_flag_set(0x441), +0x448 = 0x35", c);
     evt(r, EV_73A4, 7, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
     evt(r, EV_5C150, 7, 1, 0x12345678u, 2, 0, 0x90, 0, 0, 0, 0, 0, 0);
     evt(r, EV_DA8C, 7, 1, 0x12345678u, 0x441, 0, 0, 0, 0, 0, 0, 0, 0);
@@ -786,8 +786,8 @@ void functest_st00_Stg_interactive_object_state(void) {
     memcpy(sp_save, g_scratch, PS1_SCRATCH_SIZE);
     sf_snapshot();
     ft_gen_hook = hook;
-    ft_hook_func_8001A050 = h_sound;
-    ft_hook_func_800341BC = h_41bc;
+    ft_hook_Sound_queue_command_at = h_sound;
+    ft_hook_Nearobj_append_single = h_41bc;
     rows_init();
 
     /* (1) the literal rows against the model, and the C == the model on each */
@@ -871,8 +871,8 @@ void functest_st00_Stg_interactive_object_state(void) {
     }
     FT_CHECK(c_paths[12] > 200);
     ft_gen_hook = NULL;
-    ft_hook_func_8001A050 = NULL;
-    ft_hook_func_800341BC = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
+    ft_hook_Nearobj_append_single = NULL;
     memcpy(ps1ram, ram_save, PS1_RAM_SIZE);
     memcpy(g_scratch, sp_save, PS1_SCRATCH_SIZE);
 }

@@ -1,14 +1,14 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, record fields and sizes derived by hand from the asm. */
-/* Test of the FUNCTIONAL `Cd_state_read_chunks` (src/main/game_80017618.c), the loader's chunk dispatcher, against a model of its asm (Cd_state_read_chunks.s of the matching
+/* Test of the FUNCTIONAL `Cd_state_read_chunks` (src/main/cd_loader.c), the loader's chunk dispatcher, against a model of its asm (Cd_state_read_chunks.s of the matching
  * build's split, transcribed below in its own order, not taken from the C):
  *
  *   - Cd_state (`sltiu 5`: 5 and above do nothing) 0..2 fall through: 0 pauses the drive when Cd_drive_paused is 0 and counts on; 1 returns while it is 0, else
- *     Cd_set_mode(0xA0) and counts on; 2 counts the delay D_80098828 down (returns) or opens the request's file (the word +4 of the record Cd_cur_request points at),
- *     clears D_800988D0, Cd_ring_read_slot and D_80098828 and counts on; 3 counts D_80098828 up (0x96: error bit 2, return) and consumes the ring while the slot's flag is
+ *     Cd_set_mode(0xA0) and counts on; 2 counts the delay Cd_state_ticks down (returns) or opens the request's file (the word +4 of the record Cd_cur_request points at),
+ *     clears D_800988D0, Cd_ring_read_slot and Cd_state_ticks and counts on; 3 counts Cd_state_ticks up (0x96: error bit 2, return) and consumes the ring while the slot's flag is
  *     1; 4 finishes the request;
  *   - the consumer: the sub-state Cd_chunk_substate (`sltiu 10`, others only step the ring) 0 reads the record header (type -1: Cd_state 4 and return, the flag left
  *     set), stores the type, the byte and sector counts and per type the parameters, sets the sub-state to type + 1 (types 4, 9, 10: the image goes out at once,
- *     sub-state 0); 1, 8, 9 copy data (0x800 bytes by func_800176DC, the rest byte by byte, 8 and 9 only when their flag byte is set); 2 and 4 send one 32 x 32
+ *     sub-state 0); 1, 8, 9 copy data (0x800 bytes by Memory_copy_blocks32, the rest byte by byte, 8 and 9 only when their flag byte is set); 2 and 4 send one 32 x 32
  *     block per sector by LoadImage; 6 is the sound bank (header copy by Memory_copy_words and SsVabOpenHeadSticky, then SsVabTransBodyPartly until it answers the
  *     bank's own id, SsVabTransCompleted(1) after each); every sector clears its flag and steps Cd_ring_read_slot (10 wraps to 0).
  *
@@ -30,10 +30,10 @@
 void Cd_state_read_chunks(void);
 void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 void Memory_copy_blocks16(void *src, void *dst, s32 count);
-void func_800176DC(void *src, void *dst, s32 blocks);
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
 
 #define D7A8 0x0987A8u   /* Cd_ring_read_slot: the ring slot being consumed */
-#define D828 0x098828u   /* D_80098828: the delay / timeout counter */
+#define D828 0x098828u   /* Cd_state_ticks: the delay / timeout counter */
 #define D868 0x098868u   /* Cd_image_marked_pages: the image pages marked */
 #define D8D0 0x0988D0u
 #define D958 0x098958u
@@ -49,7 +49,7 @@ void func_800176DC(void *src, void *dst, s32 blocks);
 #define IMG 0x0AD168u    /* D_800AD168 */
 #define RING 0x0B5DB0u   /* Cd_sector_ring */
 #define SND 0x0C1CC8u    /* the five 8-byte bank slots */
-#define W 0x0C5604u      /* the work block D_800C5604 */
+#define W 0x0C5604u      /* the work block Cd_chunk_work */
 #define SEQA 0x13B000u   /* SEQ_AREA */
 #define VABA 0x14B000u   /* VAB_AREA */
 #define DST 0x1A0000u    /* the plain copies' target window */
@@ -318,7 +318,7 @@ static void model(void) {
                 break;
             case 1:
                 if (r32(W) >= 0x800) {
-                    func_800176DC(host(rec), host(r32(W + 8)), 0x40);
+                    Memory_copy_blocks32(host(rec), host(r32(W + 8)), 0x40);
                     w32(W, r32(W) - 0x800);
                     w32(W + 8, r32(W + 8) + 0x800);
                 } else {
@@ -366,7 +366,7 @@ static void model(void) {
                         w32(SUB, 0);
                     }
                 } else if ((s32)r32(W + 0x14) >= 0x800) {
-                    func_800176DC(host(rec), host(r32(W + 0x18)), 0x40);
+                    Memory_copy_blocks32(host(rec), host(r32(W + 0x18)), 0x40);
                     w32(W + 0x18, r32(W + 0x18) + 0x800);
                     w32(W + 0x14, r32(W + 0x14) - 0x800);
                 } else if (r32(W + 0x14) != 0) {
@@ -389,7 +389,7 @@ static void model(void) {
                 n = r32(SUB) == 8 ? W + 0x10 : W + 0x14; /* the target word; its flag byte follows it */
                 if (r32(W) >= 0x800) {
                     if (r8(n + 4) != 0) {
-                        func_800176DC(host(rec), host(r32(n)), 0x40);
+                        Memory_copy_blocks32(host(rec), host(r32(n)), 0x40);
                     }
                     w32(W, r32(W) - 0x800);
                     w32(n, r32(n) + 0x800);
@@ -509,6 +509,9 @@ static void base_state(void) {
     for (k = 0; k < 0x28; k++) {
         w8(SND + k, rnd(0));
     }
+    if (rnd(4) == 0) {
+        w16(SND + rnd(5) * 8, 0xFFFF); /* a closed bank slot (v == -1): the sound bank record then skips SsVabClose (m7-finalaudit1) */
+    }
     w32(CUR, REQ + K0);
     w32(REQ + 4, rnd(0));
     memset(ps1ram + FLAGS, 0, 10);
@@ -537,6 +540,9 @@ static void random_header(u32 s, u32 type) {
     case 10:
         /* a page column copied by Memory_copy_blocks16 (below 0x140 / 0x100) is even: its target is word-copied, an odd column an address error */
         p[0] = rnd(4) == 0 ? (type == 1 && rnd(2) ? 0xFFFFFFFFu : 0x100 + rnd(0x300)) : 2 * rnd(type == 1 ? 0xA0 : 0x80);
+        if (type == 1 && p[0] < 0x140) {
+            p[0] &= ~1u; /* type 1 word-copies up to 0x140: 0x100 + rnd(0x300) may be odd there (pc-san misaligned store, m7-finalaudit1) */
+        }
         p[1] = (rnd(2) ? 0xF0 : 0x1E0) + rnd(16); /* page rows 0..15 */
         p[2] = 4 + rnd(13);
         p[3] = 4 + rnd(13);

@@ -1,12 +1,12 @@
 /* DATA-OK: synthetic fixtures. st13 Stg_spark_wander_step (628 B, MATCHING; family with st1a Stg_spark_wander_step; its formlint
  * repair, m7-stgunblock4 r1). The model is written from the asm with the record's asm offsets (PS1-layout), never
- * from the C: jal func_80049C54(rec+0x1C, rec+0x1C, St13_spark_ground_probe_vector, lbu +0x01); nonzero, or lw +0x30 with mask
+ * from the C: jal Map_probe_move_blocked(rec+0x1C, rec+0x1C, St13_spark_ground_probe_vector, lbu +0x01); nonzero, or lw +0x30 with mask
  * 0x02000000, goes to the tail (lbu/addiu/sb +0x08). Else lh +0x2E (< 6: sll 4, else 0x80) sb +0x40; lbu +0x40 into
  * the three colour bytes of sw +0x18 (0x2E000000); lbu +0x41 + 1, back to 0 at >= 7; +0x22/+0x23 from
  * St13_spark_frame_pairs/St13_spark_frame_pairs_second[+0x41 * 2]; +0x24 += 2; +0x42 += 1, rsin((that & 0x3F) << 6) << 8 >> 12 plus lw +0x28 masked
  * 0xFFF; +0x1C += rsin * 40 >> 12; +0x20 += rcos * 40 >> 12; +0x2C = (+0x2C + 0x20) & 0xFFF, +0x1E = lhu +0x3A +
- * rsin(+0x2C) * 80 >> 12; func_80048EA4(the reloaded x, y, z on the stack, St13_spark_ground_probe_vector, 0, +0x01), its result stored
- * at +0x1E when (s16) lower than the reloaded lh +0x1E; func_800341BC(rec+0x1C, lhu +0x24, 0, 0xA000, +0x01,
+ * rsin(+0x2C) * 80 >> 12; Map_probe_floor(the reloaded x, y, z on the stack, St13_spark_ground_probe_vector, 0, +0x01), its result stored
+ * at +0x1E when (s16) lower than the reloaded lh +0x1E; Nearobj_append_single(rec+0x1C, lhu +0x24, 0, 0xA000, +0x01,
  * rec+0x30, 0x68000010, 0, 0x80); sw 0 at +0x30, lhu +0x2E - 1 stored, and +0x08 += 1 when it is 0. Each call is
  * logged with its arguments and the record as it is; the doubles then write the record so later reads must reload. */
 #include "functest.h"
@@ -54,7 +54,7 @@ static SpCall *sp_add(int kind) {
     memcpy(e->rec, sp_ram + SP_REC, SP_LEN);
     return e;
 }
-/* func_80049C54: 0 (go on) in most cases; it also rewrites the flags word, +0x2E and the position. */
+/* Map_probe_move_blocked: 0 (go on) in most cases; it also rewrites the flags word, +0x2E and the position. */
 static s32 sp_probe(u8 *a, u8 *b, u8 *tab, u32 mask) {
     u8 *r = sp_ram + SP_REC;
     SpCall *e = sp_add(SP_PROBE);
@@ -67,7 +67,7 @@ static s32 sp_probe(u8 *a, u8 *b, u8 *tab, u32 mask) {
     return (sp_case % 6 == 5) ? (sp_case & 1 ? -1 : 0x100) : 0;
 }
 static s32 sp_probe_hook(SVECTOR *a, SVECTOR *b, u8 *tab, u32 mask) { return sp_probe((u8 *)a, (u8 *)b, tab, mask); }
-/* func_80048EA4: logs the x, y, z it is given (the fourth halfword is stack residue), returns a height near +0x1E
+/* Map_probe_floor: logs the x, y, z it is given (the fourth halfword is stack residue), returns a height near +0x1E
  * and rewrites +0x1E so the asm's compare must reload it. */
 static s32 sp_height(u8 *pos, s32 *vec, s32 a2, u32 a3) {
     u8 *r = sp_ram + SP_REC;
@@ -81,7 +81,7 @@ static s32 sp_height(u8 *pos, s32 *vec, s32 a2, u32 a3) {
     return (s32)(0x0040u + sp_case * 3) + (s32)(sp_case % 5) - 2 + (sp_case % 17 == 3 ? 0x10000 : 0);
 }
 static s32 sp_height_hook(u8 *pos, s32 *vec, s32 a2, u32 a3) { return sp_height(pos, vec, a2, a3); }
-/* func_800341BC: logged; then rewrites +0x2E (1 in some cases, so the decrement reaches 0) and +0x30. */
+/* Nearobj_append_single: logged; then rewrites +0x2E (1 in some cases, so the decrement reaches 0) and +0x30. */
 static s32 sp_fx(u8 *a, s32 b, s32 c, s32 d, s32 e5, u8 *f, s32 g, s32 h, s32 i) {
     u8 *r = sp_ram + SP_REC;
     SpCall *e = sp_add(SP_FX);
@@ -139,15 +139,15 @@ void functest_st13_Stg_spark_wander_step(void) {
     u8 *keep = malloc(PS1_RAM_SIZE), *want = malloc(PS1_RAM_SIZE);
     static const u16 f2e[] = {0xFFFF, 0, 5, 6, 7, 0x7FFF, 0x8000, 1};
     static const u8 f41[] = {5, 6, 7, 0xFF, 0, 3};
-    FtMoveProbe *old_probe = ft_hook_func_80049C54;
-    FtHeight *old_height = ft_hook_func_80048EA4;
-    FtEffect41BC *old_fx = ft_hook_func_800341BC;
+    FtMoveProbe *old_probe = ft_hook_Map_probe_move_blocked;
+    FtHeight *old_height = ft_hook_Map_probe_floor;
+    FtEffect41BC *old_fx = ft_hook_Nearobj_append_single;
     FT_CHECK(keep && want);
     if (!keep || !want) { free(keep); free(want); return; }
     memcpy(keep, ps1ram, PS1_RAM_SIZE);
-    ft_hook_func_80049C54 = sp_probe_hook;
-    ft_hook_func_80048EA4 = sp_height_hook;
-    ft_hook_func_800341BC = sp_fx;
+    ft_hook_Map_probe_move_blocked = sp_probe_hook;
+    ft_hook_Map_probe_floor = sp_height_hook;
+    ft_hook_Nearobj_append_single = sp_fx;
     for (sp_case = 0; sp_case < 240; sp_case++) {
         unsigned j;
         u8 *r = ps1ram + SP_REC;
@@ -169,9 +169,9 @@ void functest_st13_Stg_spark_wander_step(void) {
         FT_CHECK(memcmp(ps1ram, want, PS1_RAM_SIZE) == 0);
         FT_CHECK(memcmp(&sp_got, &sp_want, sizeof sp_got) == 0);
     }
-    ft_hook_func_80049C54 = old_probe;
-    ft_hook_func_80048EA4 = old_height;
-    ft_hook_func_800341BC = old_fx;
+    ft_hook_Map_probe_move_blocked = old_probe;
+    ft_hook_Map_probe_floor = old_height;
+    ft_hook_Nearobj_append_single = old_fx;
     memcpy(ps1ram, keep, PS1_RAM_SIZE);
     free(keep);
     free(want);

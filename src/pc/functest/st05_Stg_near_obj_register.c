@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, record offsets and flag values derived by hand from the asm. */
-/* Regression test of the MATCHING `st05:Stg_near_obj_register` (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_near_obj_register) through the REAL
+/* Regression test of the MATCHING `st05:Stg_near_obj_register` (src/ovl/st05/stage_objects.c; the C symbol of the PC build is st05__Stg_near_obj_register) through the REAL
  * `Nearobj_append_pair` (src/main/nearobj_table.c; no double). The overlay function builds the first source on its stack (three signed halfwords: twice the record's position at +0x14
  * minus its copy at +0x2C) and the helper copies EIGHT bytes from it (`*(NearSrc8 *)r = *(NearSrc8 *)a`): the stack array has a fourth halfword for that copy (PS1_RESIDUE zeroes
  * it on the host), so `make pc-san-test` (ASan) reports no stack over-read; with a three-halfword array it did. The table entry's halfword at +6 is overwritten by the flags store, so
@@ -22,12 +22,12 @@
 void st05__Stg_near_obj_register(StgRec *obj);
 
 #define REC 0x00140000u       /* the stage record */
-#define TAB_ROW 0x00141000u   /* the player's table row (D_80089EAC[2] points here) */
+#define TAB_ROW 0x00141000u   /* the player's table row (Weapon_slot_stat_tables[2] points here) */
 #define NEAR_TAB 0x000A2F48u  /* Nearobj_table */
 #define LINKS 0x000A32E0u     /* Nearobj_entry_value */
 #define COUNT 0x000988E0u     /* Nearobj_count */
 #define MASK 0x00098798u      /* Nearobj_slot_mask */
-#define SLOTS 0x00089EACu     /* D_80089EAC */
+#define SLOTS 0x00089EACu     /* Weapon_slot_stat_tables */
 #define FLAG_5321 0x000B5321u /* D_800B5321 */
 #define PLAYER 0x000B51B0u    /* Player_work */
 
@@ -84,7 +84,7 @@ void functest_st05_Stg_near_obj_register(void) {
         memset(ps1ram + PLAYER, 0, sizeof(keep_player)); /* the slot byte (Player_work + 0x504) is 0: the row's first halfword */
         memset(ps1ram + TAB_ROW, 0, sizeof(keep_row));
         put16(TAB_ROW, 0x1234);
-        put32(SLOTS + 8, PS1_KSEG0_BASE | TAB_ROW); /* D_80089EAC[2] */
+        put32(SLOTS + 8, PS1_KSEG0_BASE | TAB_ROW); /* Weapon_slot_stat_tables[2] */
         put32(COUNT, 0);
         put32(MASK, 0);
         ps1ram[FLAG_5321] = C[i].flag5321;

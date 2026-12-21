@@ -930,3 +930,407 @@ def test_c_library_angle_include_is_not_unresolved(tree):
     decls_tree(tree, {"include/ovl/st06obj.h": '#include "ovl/st06_decls.h"\n#ifdef VERSION_PC\n#include <stddef.h>\n#endif\n'})
     rc, out = go(tree, "data", "D_8010C888", "St06_zz", "--unit", "st06")
     assert rc == 0, out
+
+
+@pytest.fixture
+def fields(tmp_path):
+    files = {
+        "include/part.h": """typedef struct Part { int f10, used; } A;
+typedef struct { int f10; } B;
+typedef struct { A part; B other; } Pair;
+""",
+        "src/pc/access.c": """#include "part.h"
+void update(A *a, B *b, Pair p, void *raw) {
+    A value = {.f10 = 1}, array[2];
+    B other = {.f10 = 2};
+    a->f10 = b->f10 + value.f10 + array[0].f10;
+    p.part.f10 = p.other.f10 + ((A *)raw)->f10;
+    { B *a = b; a->f10 = 0; }
+    a->f10++; /* .f10 */
+}
+""",
+        "tests/layout.c": """#include <stddef.h>
+#include "part.h"
+_Static_assert(offsetof(A, f10) == offsetof(B, f10), "A.f10");
+""",
+        "config/data.c": '#include "part.h"\nstruct Part global = {.f10 = 0};\n',
+    }
+    for name, body in files.items():
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body)
+    return tmp_path
+
+
+def test_field_sites(fields):
+    args = ("field", "A", "f10", "count")
+    before = read(fields, "src/pc/access.c")
+    rc, log = go(fields, *args, "--dry-run")
+    assert rc == 0 and log.count("f10 -> count") == 10, log
+    assert read(fields, "src/pc/access.c") == before
+    rc, log = go(fields, *args)
+    assert rc == 0, log
+    assert "int count, used;" in read(fields, "include/part.h")
+    assert "int f10; } B;" in read(fields, "include/part.h")
+    assert read(fields, "src/pc/access.c") == """#include "part.h"
+void update(A *a, B *b, Pair p, void *raw) {
+    A value = {.count = 1}, array[2];
+    B other = {.f10 = 2};
+    a->count = b->f10 + value.count + array[0].count;
+    p.part.count = p.other.f10 + ((A *)raw)->count;
+    { B *a = b; a->f10 = 0; }
+    a->count++; /* .f10 */
+}
+"""
+    assert 'offsetof(A, count) == offsetof(B, f10), "A.f10"' in read(fields, "tests/layout.c")
+    assert ".count =" in read(fields, "config/data.c")
+
+
+def test_field_refuses_before_writing(fields):
+    path = fields / "src/unknown.c"
+    path.write_text("void g(void) { x->f10++; y.f10++; }\n#if 0\nz.f10++;\n#endif\n")
+    args = ("field", "Part", "f10", "count")
+    before = {p: p.read_bytes() for p in fields.rglob("*") if p.is_file()}
+    rc, log = go(fields, *args)
+    assert rc == 1 and log.count("unresolved src/unknown.c:") == 3, log
+    assert all(p.read_bytes() == data for p, data in before.items())
+    rc, log = go(fields, *args, "--force-unresolved")
+    assert rc == 0 and "3 unresolved" in log, log
+    assert path.read_bytes() == before[path]
+    assert "a->count" in read(fields, "src/pc/access.c")
+
+
+@pytest.mark.parametrize("wrapper, call", [
+    ("IO", "IO(f10, 0)"),
+    ("STG_OFF", "STG_OFF(struct (A), f10)"),
+    ("WRAP3", "WRAP3(a, (b), f10)"),
+])
+def test_field_offset_wrapper_other_arg_shapes_stay_unresolved(fields, wrapper, call):
+    """m7-fieldname1: OLD as a wrapper argument in any position (nested parens in an earlier argument) is a required site; a
+    shape the probe cannot type (member in the type position, parenthesised type, three arguments) stays unresolved."""
+    path = fields / "include/part.h"
+    check = f"STATIC_ASSERT({call} == 0, a_f10);"
+    path.write_text(path.read_text() + f"""#ifndef VERSION_PC
+#define {wrapper}(T, f) ((long)&((T *)0)->f)
+{check}
+#endif
+""")
+    args = ("field", "Part", "f10", "count")
+    before = {p: p.read_bytes() for p in fields.rglob("*") if p.is_file()}
+    rc, log = go(fields, *args)
+    assert rc == 1 and "unresolved include/part.h:6:" in log and check in log, log
+    assert all(p.read_bytes() == data for p, data in before.items())
+    rc, log = go(fields, *args, "--force-unresolved")
+    assert rc == 0 and "1 unresolved" in log and check in log, log
+    assert check in path.read_text() and "int count, used;" in path.read_text()
+
+
+@pytest.mark.parametrize("wrapper,body", [("STG_OFF", "((long)__builtin_offsetof(T, f))"),
+                                          ("OTHER_OFFSET", "((long)&((T *)0)->f)")])
+def test_field_ps1_offset_assert(fields, wrapper, body):
+    """m7-fieldtool2: an offset wrapper's member argument inside `#ifndef VERSION_PC` (dropped by the PC view) is typed by a
+    probe unit: renamed for A, left for B, never unresolved."""
+    path = fields / "include/part.h"
+    path.write_text(path.read_text() + f"""#ifndef VERSION_PC
+#define {wrapper}(T, f) {body}
+STATIC_ASSERT({wrapper}(A, f10) == 0, a_f10);
+STATIC_ASSERT({wrapper}(B, f10) == 0, b_f10);
+#endif
+""")
+    rc, log = go(fields, "field", "Part", "f10", "count")
+    assert rc == 0 and "0 unresolved" in log, log
+    text = path.read_text()
+    assert f"{wrapper}(A, count) == 0" in text and f"{wrapper}(B, f10) == 0" in text and "int count, used;" in text
+
+
+def test_field_non_offset_wrapper_in_a_dropped_arm_stays_unresolved(fields):
+    path = fields / "include/part.h"
+    check = "STATIC_ASSERT(SIZE_OF(A, f10) == 4, a_f10);"
+    path.write_text(path.read_text() + f"#ifndef VERSION_PC\n#define SIZE_OF(T, f) sizeof(((T *)0)->f)\n{check}\n#endif\n")
+    before = {p: p.read_bytes() for p in fields.rglob("*") if p.is_file()}
+    rc, log = go(fields, "field", "Part", "f10", "count")
+    assert rc == 1 and "unresolved include/part.h:6:" in log and check in log, log
+    assert all(p.read_bytes() == data for p, data in before.items())
+    rc, log = go(fields, "field", "Part", "f10", "count", "--force-unresolved")
+    assert rc == 0 and "1 unresolved" in log and check in path.read_text() and "int count, used;" in path.read_text(), log
+
+
+def test_field_src_pc_user_takes_the_pc_build_include_path(fields):
+    """m7-fieldtool2: a src/pc/ file preprocesses with configure_pc.PC_SRC_INCLUDES (here src/pc/runtime/)."""
+    (fields / "src/pc/runtime").mkdir(parents=True)
+    (fields / "src/pc/runtime/rt.h").write_text('#include "part.h"\n')
+    user = fields / "src/pc/game/user.c"
+    user.parent.mkdir(parents=True)
+    user.write_text('#include "rt.h"\nint peek(A *a, B *b) { return a->f10 + b->f10; }\n')
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 0 and "0 unresolved" in log, log
+    assert "return a->count + b->f10;" in user.read_text()
+
+
+def test_field_baseline_yaml_is_kept_not_unresolved(fields):
+    """m7-fieldtool2: config/lint_baseline/ keeps BASE text (lint_accepted maps a proved rename); listed, never edited."""
+    path = fields / "config/lint_baseline/formlint.x.yaml"
+    path.parent.mkdir(parents=True)
+    original = 'text: "reread `a->f10` x3"\n'
+    path.write_text(original)
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 0 and "0 unresolved" in log and "kept config/lint_baseline/formlint.x.yaml:1:" in log, log
+    assert path.read_text() == original and "int count, used;" in read(fields, "include/part.h")
+
+
+def test_field_non_c_config_tokens(fields):
+    path = fields / "config/fields.yaml"
+    original = "member: f10\npath: A.f10\nother: f100\n"
+    path.write_text(original)
+    args = ("field", "A", "f10", "count")
+    rc, log = go(fields, *args)
+    assert rc == 1 and log.count("unresolved config/fields.yaml:") == 2, log
+    assert "int f10, used;" in read(fields, "include/part.h")
+    rc, log = go(fields, *args, "--force-unresolved")
+    assert rc == 0 and "2 unresolved" in log, log
+    assert path.read_text() == original
+
+
+def test_field_clash(fields):
+    rc, log = go(fields, "field", "A", "f10", "used", "--force-unresolved")
+    assert rc == 2 and "clash" in log, log
+    assert "int f10, used;" in read(fields, "include/part.h")
+
+
+def test_field_macro_is_not_proved_by_one_expansion(fields):
+    """An unused macro body has no expansion to type it: unresolved."""
+    path = fields / "src/macro.c"
+    path.write_text('#include "part.h"\n#define GET(x) ((x)->f10)\nint g(A *a) { return 0; }\n')
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 1 and "unresolved src/macro.c:2:" in log, log
+    assert "int f10, used;" in read(fields, "include/part.h")
+
+
+def macro_fields(fields, other):
+    (fields / "include/get.h").write_text('#include "part.h"\n#define GET(x) ((x)->f10)\n#define GET2(x) GET(x)\n')
+    (fields / "src/one.c").write_text('#include "get.h"\nint one(A *a) { return GET(a); }\n')
+    (fields / "src/two.c").write_text('#include "get.h"\n' + other)
+
+
+def test_field_macro_every_expansion_in_every_unit_votes(fields):
+    """m7-fieldtool2: units naming the macro (or a macro over it), with no literal OLD, are read too; all agree: renamed."""
+    macro_fields(fields, "int two(A *a) { return GET2(a); }\n")
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 0 and "0 unresolved" in log, log
+    assert "#define GET(x) ((x)->count)" in read(fields, "include/get.h")
+
+
+def test_field_macro_with_a_foreign_expansion_is_unresolved(fields):
+    macro_fields(fields, "int two(B *b) { return GET2(b); }\n")
+    before = read(fields, "include/get.h")
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 1 and "unresolved include/get.h:2:" in log, log
+    assert read(fields, "include/get.h") == before
+
+
+def test_field_macro_with_an_unreadable_consumer_is_unresolved(fields):
+    macro_fields(fields, '#include "missing.h"\nint two(A *a) { return GET2(a); }\n')
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 1 and "unresolved include/get.h:2:" in log and "src/two.c" in log, log
+
+
+def test_field_ps1_exact_arm_is_read_without_non_matching(fields):
+    """m7-fieldtool2: the PS1-exact `#else` of `#ifdef NON_MATCHING` (TAIL-Q1) is typed by a second read without NON_MATCHING."""
+    path = fields / "src/exact.c"
+    path.write_text('#include "part.h"\n#ifdef NON_MATCHING\nint f(A *a) { return a->f10; }\n'
+                    '#else\nint f(A *a) { return a->f10 + 1; }\n#endif\nint g(B *b) { return b->f10; }\n')
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 0 and "0 unresolved" in log, log
+    text = path.read_text()
+    assert "return a->count;" in text and "return a->count + 1;" in text and "return b->f10;" in text
+
+
+def arm_unit(live, exact):
+    """A consumer whose `#ifdef NON_MATCHING` arm holds `live` and whose PS1-exact `#else` holds `exact` (no literal f10)."""
+    return f"#ifdef NON_MATCHING\n{live}\n#else\n{exact}\n#endif\n"
+
+
+# m7-fieldtool2fix1 contract matrix: each input that decides the rewrite set of a macro site (the arm an expansion sits in,
+# the file that owns the macro, the consumer kind) gets its own case; an arm that is not read or not typed is unresolved.
+@pytest.mark.parametrize("live, exact", [
+    ("int f(A *a) { return GET(a); }", "int f(B *b) { return GET(b); }"),     # foreign record in the PS1-exact arm
+    ("int f(B *b) { return GET(b); }", "int f(A *a) { return GET(a); }"),     # foreign record in the PC arm
+    ("int f(A *a) { return GET2(a); }", "int f(B *b) { return GET2(b); }"),   # through a macro over the macro
+], ids=["exact-arm", "pc-arm", "wrapper-macro"])
+def test_field_header_macro_with_another_record_in_one_arm_refuses(fields, live, exact):
+    (fields / "include/get.h").write_text('#include "part.h"\n#define GET(x) ((x)->f10)\n#define GET2(x) GET(x)\n')
+    (fields / "src/arms.c").write_text('#include "get.h"\n' + arm_unit(live, exact))
+    before = {p: p.read_bytes() for p in fields.rglob("*") if p.is_file()}
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 1 and "unresolved include/get.h:2:" in log and "nothing written" in log, log
+    assert all(p.read_bytes() == data for p, data in before.items())
+
+
+def test_field_header_macro_with_the_same_record_in_both_arms_is_renamed(fields):
+    """Control: both arms expand the header macro on A, so the alternate read agrees and the macro is renamed."""
+    (fields / "include/get.h").write_text('#include "part.h"\n#define GET(x) ((x)->f10)\n')
+    (fields / "src/arms.c").write_text('#include "get.h"\n' + arm_unit("int f(A *a) { return GET(a); }",
+                                                                         "int f(A *a) { return GET(a) + 1; }"))
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 0 and "0 unresolved" in log, log
+    assert "#define GET(x) ((x)->count)" in read(fields, "include/get.h")
+
+
+def test_field_macro_owned_by_the_consumer_with_another_record_in_one_arm_refuses(fields):
+    """The macro defined in the consumer .c itself (its #define line is the only literal site, owned in the PC arm)."""
+    path = fields / "src/arms.c"
+    path.write_text('#include "part.h"\n#define GET(x) ((x)->f10)\n'
+                    + arm_unit("int f(A *a) { return GET(a); }", "int f(B *b) { return GET(b); }"))
+    before = path.read_bytes()
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 1 and "unresolved src/arms.c:2:" in log and "nothing written" in log, log
+    assert path.read_bytes() == before and "int f10, used;" in read(fields, "include/part.h")
+
+
+def test_field_header_consumer_with_another_record_in_one_arm_refuses(fields):
+    """The consumer is a header (read as its own unit), its arms expanding the macro on A and B."""
+    (fields / "include/get.h").write_text('#include "part.h"\n#define GET(x) ((x)->f10)\n')
+    (fields / "include/arms.h").write_text('#include "get.h"\n' + arm_unit(
+        "static inline int f(A *a) { return GET(a); }", "static inline int f(B *b) { return GET(b); }"))
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 1 and "unresolved include/get.h:2:" in log, log
+    assert "#define GET(x) ((x)->f10)" in read(fields, "include/get.h")
+
+
+@pytest.mark.parametrize("exact", [
+    "int f(void) { return GET(nowhere); }",          # untyped: the expansion's base has no known record
+    "int f(B *b) { return GET(b) +; }",              # unparsed: the C parser rejects the alternate unit
+    '#include "missing.h"\nint f(A *a) { return GET(a); }',  # unread: the preprocessor fails on the alternate unit
+], ids=["untyped", "unparsed", "unread"])
+def test_field_macro_with_an_unusable_exact_arm_is_unresolved(fields, exact):
+    """Contract (b): an alternate arm that cannot be typed leaves the macro unresolved, never clean; nothing written."""
+    (fields / "include/get.h").write_text('#include "part.h"\n#define GET(x) ((x)->f10)\n')
+    (fields / "src/arms.c").write_text('#include "get.h"\n' + arm_unit("int f(A *a) { return GET(a); }", exact))
+    before = read(fields, "include/get.h")
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 1 and "unresolved include/get.h:2:" in log and "nothing written" in log, log
+    assert read(fields, "include/get.h") == before
+
+
+def test_field_type_compare_assert_does_not_stop_the_unit(fields):
+    """m7-fieldtool2: functest.h's FT_SAME_TYPE (`__builtin_types_compatible_p(__typeof__ ...)`) parses."""
+    path = fields / "src/pc/functest/same.c"
+    path.parent.mkdir(parents=True)
+    path.write_text('#include "part.h"\n#define SAME(a, b) __builtin_types_compatible_p(__typeof__(a), __typeof__(b))\n'
+                    'int h(A *a);\n_Static_assert(SAME(h, h), "h");\nint h(A *a) { return a->f10; }\n')
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 0 and "0 unresolved" in log, log
+    assert "return a->count;" in path.read_text()
+
+
+def test_field_test_script_naming_no_type_is_kept(fields):
+    """m7-fieldtool2: a tests/ script that never names TYPE is a self-contained fixture: kept; one that names it stays unresolved."""
+    kept = fields / "tests/test_other.py"
+    kept.write_text('SRC = "typedef struct { int f10; } Local; int g(Local *a) { return a->f10; }"\n')
+    rc, log = go(fields, "field", "A", "f10", "count", "--dry-run")  # a dry run: a write would rename A.f10 and the second call would clash
+    assert rc == 0 and "kept tests/test_other.py:1:" in log and "0 unresolved" in log, log
+    assert "a->f10" in kept.read_text()
+    named = fields / "tests/test_named.py"
+    named.write_text('SRC = "A *a; a->f10"\n')
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 1 and "unresolved tests/test_named.py:1:" in log, log
+
+
+# ---- generated overlay yamls: the row of config/ovl_segment_names.yaml (m7-ovlnames1)
+
+GEN_ST06 = rename.gen_ovl_yaml.MARKER + "\nsegments:\n  - name: st06_text\n    subsegments:\n" \
+    "      - [0x4, .rodata, text]\n      - [0x8, .rodata, text_80100900]\n      - [0x88c, c, text]\n      - [0x900, c, text_80100900]\n"
+
+
+@pytest.fixture
+def gtree(tree):
+    """st06's splat yaml carries the generator's marker; a second C file `text_80100900`; an empty segment-name table."""
+    (tree / "config/splat.us.ovl.st06.yaml").write_text(GEN_ST06)
+    (tree / "src/ovl/st06/text_80100900.c").write_text('INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80100900", func_80100900);\n')
+    (tree / "config/overlays.us.yaml").write_text("units:\n  - {id: st05}\n  - {id: st06}\n")
+    (tree / rename.SEGMENT_NAMES).write_text(rename.gen_ovl_yaml.dump_segment_names({}, ["st05", "st06"]))
+    return tree
+
+
+def table(root):
+    return rename.gen_ovl_yaml.parse_segment_names(read(root, rename.SEGMENT_NAMES), ["st05", "st06"])
+
+
+def test_a_generated_units_file_rename_writes_its_segment_name_row_and_keeps_the_key(gtree):
+    rc, out = go(gtree, "file", "text_80100900", "late_part", "--unit", "st06")
+    assert rc == 0, out
+    assert table(gtree) == {"st06": {"text_80100900": "late_part"}}          # the key is the generated name, not swept
+    assert "[0x900, c, late_part]" in read(gtree, "config/splat.us.ovl.st06.yaml")
+    rc, out = go(gtree, "file", "late_part", "later_part", "--unit", "st06")   # a named file renamed again: the value moves
+    assert rc == 0, out
+    assert table(gtree) == {"st06": {"text_80100900": "later_part"}}
+    rc, out = go(gtree, "file", "later_part", "text_80100900", "--unit", "st06")   # back to the generated name: the row goes
+    assert rc == 0, out
+    assert table(gtree) == {} and read(gtree, rename.SEGMENT_NAMES).endswith("{}\n")
+
+
+def test_the_plain_text_default_gets_its_row_too(gtree):
+    rc, out = go(gtree, "file", "text", "core_part", "--unit", "st06")
+    assert rc in (0, 3), out                                                   # docs/layout.md mentions bare text.c: review
+    assert table(gtree) == {"st06": {"text": "core_part"}}
+
+
+def test_a_dry_run_lists_the_row_and_writes_nothing(gtree):
+    before = read(gtree, rename.SEGMENT_NAMES)
+    rc, out = go(gtree, "file", "text_80100900", "late_part", "--unit", "st06", "--dry-run")
+    assert rc == 0 and "st06: text_80100900: late_part" in out
+    assert read(gtree, rename.SEGMENT_NAMES) == before
+
+
+def test_a_unit_whose_yaml_is_not_generated_gets_no_row(gtree):
+    rc, out = go(gtree, "file", "text", "stage_core", "--unit", "st05")       # st05's yaml carries no marker
+    assert rc == 3, out
+    assert table(gtree) == {}
+
+
+@pytest.mark.parametrize("setup, new, msg", [
+    (lambda t: (t / rename.SEGMENT_NAMES).unlink(), "late_part", "is missing"),
+    (lambda t: (t / rename.SEGMENT_NAMES).write_text("st06:\n  text: a\n  text: b\n"), "late_part", "duplicate key"),
+    (lambda t: (t / "config/overlays.us.yaml").unlink(), "late_part", "cannot give the unit ids"),
+    (lambda t: None, "text_80100A00", "cannot name a generated segment"),        # another generated name
+    (lambda t: None, "Late_Part", "cannot name a generated segment"),            # not lower case
+    (lambda t: (t / rename.SEGMENT_NAMES).write_text("st06:\n  text: late_part\n"), "late_part", "already names text"),
+    (lambda t: (t / rename.SEGMENT_NAMES).write_text("st06:\n  text_80100900: x_part\n"), "late_part", "has the row `x_part`"),
+])
+def test_a_segment_name_row_that_cannot_be_written_refuses_the_rename(gtree, setup, new, msg):
+    setup(gtree)
+    before = {p: read(gtree, p) for p in ("config/splat.us.ovl.st06.yaml",)}
+    rc, out = go(gtree, "file", "text_80100900", new, "--unit", "st06")
+    assert rc == 2 and msg in out, out
+    assert {p: read(gtree, p) for p in before} == before and (gtree / "src/ovl/st06/text_80100900.c").exists()
+
+
+@pytest.mark.parametrize("text, msg", [
+    ("st06: {text: [late_part]}\n", "not a descriptive"),                             # collection as a name
+    ("st06: {[a]: b}\n", "a sequence as a key"),                                      # collection as a key
+])
+def test_a_table_with_a_collection_as_name_or_key_refuses_before_any_change(gtree, text, msg):
+    (gtree / rename.SEGMENT_NAMES).write_text(text)
+    files = lambda: {p: p.read_bytes() for p in gtree.rglob("*") if p.is_file() and ".git" not in p.parts}   # noqa: E731
+    before = files()
+    rc, out = go(gtree, "file", "text_80100900", "late_part", "--unit", "st06")
+    assert rc == 2 and msg in out and "Traceback" not in out, out
+    assert files() == before
+
+
+def test_a_stem_that_is_neither_generated_nor_in_the_table_refuses(gtree):
+    (gtree / "src/ovl/st06/odd.c").write_text("int odd;\n")
+    (gtree / "config/splat.us.ovl.st06.yaml").write_text(GEN_ST06 + "      - [0x980, c, odd]\n")
+    rc, out = go(gtree, "file", "odd", "odd_part", "--unit", "st06")
+    assert rc == 2 and "neither a generated segment name" in out
+
+
+@pytest.mark.parametrize("new", sorted(w for w in rename.gen_ovl_yaml.YAML11_NON_STRING if w.islower()))
+def test_a_new_stem_yaml_reads_as_null_or_bool_refuses_before_any_change(gtree, new):
+    # m7-ovlnames1fix1 (review P2 #1): written plain the row would read back as None/True/False and the next load would refuse it
+    paths = ("config/splat.us.ovl.st06.yaml", rename.SEGMENT_NAMES)
+    before = {p: read(gtree, p) for p in paths}
+    rc, out = go(gtree, "file", "text_80100900", new, "--unit", "st06")
+    assert rc == 2 and "reads as null or a boolean" in out, out
+    assert {p: read(gtree, p) for p in paths} == before
+    assert (gtree / "src/ovl/st06/text_80100900.c").exists() and not (gtree / f"src/ovl/st06/{new}.c").exists()

@@ -3164,7 +3164,23 @@ def _covered_parts(layout, part, proven):
     return layout.complete and layout.members is not None and covered(layout, part)
 
 
-def _unset_uses(body, lc, init_sets, decl=None, local_layout=None):
+def _decl_scope(body, start):
+    """(start, end) in `body` of the scope of a local declared by the statement at `start`: from the declaration to the brace that
+    closes its enclosing block (C scope; the end of `body` when no block closes). A same-spelled name before the declaration
+    (a member of a typedef above it) or after its block is not the local (m7-promo1hits1fix1)."""
+    depth = 0
+    for k in range(start, len(body)):
+        c = body[k]
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            if depth == 0:
+                return start, k
+            depth -= 1
+    return start, len(body)
+
+
+def _unset_uses(body, lc, init_sets, decl=None, local_layout=None, owns=None):
     """[(pos, text, why)] of the uses of local `lc` in a FAKEMATCH(ps1-split) body that the split rule refuses (fix3: refuse,
     don't extend). Each textual use of the local, in order, is one of:
     - a set: a plain `=` store of the whole local or of a whole member / constant-index element (it takes effect at the end of
@@ -3177,7 +3193,11 @@ def _unset_uses(body, lc, init_sets, decl=None, local_layout=None):
     - unclassified: a member or element through a variable index (`w[i]`), anything else the scan cannot name: a finding.
     A read with no earlier covering set is a finding unless all its children are provably set in a padding-free layout.
     Pointer locals are tracked whole only.
-    `decl` is the declaration statement's (start, end) in `body`: its first use of the name is the declarator."""
+    `decl` is the declaration statement's (start, end) in `body`: its first use of the name is the declarator.
+    `owns(pos)` says whether the use of the name at `pos` reaches this declaration (C block scope: `_decl_visible`); reads and
+    sets alike count only where it does, so an outer local's split-macro initializer never sets a shadowing inner local of the
+    same spelling, nor an inner one's set the outer local (m7-promo1hits1fix2, review finding 1). Without `owns`, a `decl`
+    bounds both to the declaration's scope (`_decl_scope`)."""
     name = re.escape(lc.name)
     parts_ok = lc.is_arr or not lc.is_ptr
     whole_sets = []                                 # (where the set is, where it takes effect) of each whole-local set
@@ -3189,7 +3209,16 @@ def _unset_uses(body, lc, init_sets, decl=None, local_layout=None):
     uncertain = []
     unevaluated = _unevaluated_spans(body, uncertain)
     init_sets = [x for x in init_sets if not _in_spans(x[0], unevaluated + uncertain)]
+    scope = _decl_scope(body, decl[0]) if decl is not None else None
+
+    def mine(pos):
+        """Whether the name at `pos` is this local (its declaration's scope, and no shadowing declaration in between)."""
+        if owns is not None:
+            return owns(pos)
+        return scope is None or scope[0] <= pos < scope[1]
     for at, eff, lv in init_sets:
+        if not mine(at):
+            continue                                # another declaration's destination (an outer or inner local of this spelling)
         if lv == lc.name:
             whole_sets.append((at, eff))
         elif lv.startswith(lc.name) and re.fullmatch(_PART + "+", lv[len(lc.name):]):
@@ -3224,6 +3253,9 @@ def _unset_uses(body, lc, init_sets, decl=None, local_layout=None):
             if not declared and decl[0] <= m.start() < decl[1]:
                 declared = True
                 continue                            # the declarator (`s32 w[4];`, `StgFx *e;`)
+            if not mine(m.start()):
+                continue                            # another name of the same spelling (a member in an earlier typedef, a
+                                                    # sibling block's or a shadowing inner local; m7-promo1hits1fix1, fix2)
         else:
             last = re.search(r"([A-Za-z_]\w*)$", before)
             if last and last.group(1) not in ("return", "sizeof", "case", "else", "do"):
@@ -3482,7 +3514,10 @@ def split_hits(fn, macros, with_ub=True, inits=frozenset()):
             return _coverage_array(layout, lc.dims) if layout is not None else None
 
         can_infer = not lc.is_ptr and not local_types and local_names[lc.name] == 1
-        for pos, text, why in _unset_uses(body, lc, init_sets, decl, local_layout if can_infer else None):
+        def owns(pos, lc=lc, d0=decl[0]):
+            return _decl_visible(fn, body, lc.name, pos) == d0
+
+        for pos, text, why in _unset_uses(body, lc, init_sets, decl, local_layout if can_infer else None, owns):
             if "cannot classify" in why:
                 out.append((fn.src.line(fn.lo + pos), text, f"`{text}` {why}: set each part by a plain `=` store or {msg}"))
             elif text == lc.name:
@@ -3823,10 +3858,13 @@ def promotion_forms(old, new, include_dir, only=None):
     if prev:
         prev.include_dir = include_dir
     old_marks = fakematch.marked(old) if prev else {}
+    exact = fakematch.ps1exact_marked(new) if fakematch.PS1EXACT in new else {}
     out = []
     for name, (_, _, lo, hi, _) in src.funcs.items():
         if only is not None and name not in only:
             continue
+        if name in exact:
+            continue    # a PS1-exact arm ([P21]): the refused exact C, PS1 only; not a promotion to MATCHING
         marker_line, classes = (None, marks[name]) if name in marks else multiline_marker(src, name)
         if marker_line:
             out.append((marker_line, name, "D17", "FAKEMATCH marker must be on one line"))
@@ -3912,8 +3950,10 @@ def inherited_device_hits(old_src, fn, hits):
     return out
 
 
-def lint_source(old, new, include_dir=None, only=None, *, range_mode=False):
-    """[(line, func, rule id, message)] of the functions of `new` that are MATCHING and new or changed against `old` (None: every function counts as new)."""
+def lint_source(old, new, include_dir=None, only=None, *, range_mode=False, path=None):
+    """[(line, func, rule id, message)] of the functions of `new` that are MATCHING and new or changed against `old` (None: every function counts as new).
+    PATH (the file's repository-relative path) scopes the FAKEMATCH classes a ruling grants to named files (fakematch.SCOPED_SITES):
+    without it, or in another file, such a class is a D17 finding and accepts no rule."""
     src = Src(new)
     src.include_dir = include_dir
     old_src = Src(old) if old else None
@@ -3923,8 +3963,23 @@ def lint_source(old, new, include_dir=None, only=None, *, range_mode=False):
     out, checked = promotion_forms(old, new, include_dir or DEFAULT_INCLUDE, only), []
     by_func = {name: (ln, classes) for ln, name, classes, _ in fakematch.markers(new) if name}
     old_marks = fakematch.marked(old) if old else {}
+    # PS1-exact ([P21], user TAIL-Q1 (a) 2026-12-15): the `#else` arm of a marked `#ifdef NON_MATCHING` group is the refused exact C,
+    # compiled for the PS1 only; its UB form is the point of the tier, so it is not linted as MATCHING (nor is a marked single body,
+    # TAIL-Q1b (a): the text the PC build already compiled as FUNCTIONAL). A marker anywhere else is D17.
+    exact = fakematch.ps1exact_marked(new) if fakematch.PS1EXACT in new else {}
+    if fakematch.PS1EXACT in new:
+        old_problems = collections.Counter(msg for _, msg in fakematch.ps1exact_problems(old)) if old else collections.Counter()
+        for ln, msg in fakematch.ps1exact_problems(new):
+            if old_problems[msg]:
+                old_problems[msg] -= 1
+                continue
+            name = next((n for l, n, _, _, _ in fakematch.ps1exact_markers(new) if l == ln and n), "(file)")
+            if only is None or name in only or name == "(file)":
+                out.append((ln, name, "D17", msg))
     for name in src.funcs:
         if only is not None and name not in only:
+            continue
+        if name in exact:
             continue
         if (old_src is not None and old_src.definition(name) == src.definition(name)
                 and old_marks.get(name) == (by_func[name][1] if name in by_func else None)):
@@ -3940,7 +3995,8 @@ def lint_source(old, new, include_dir=None, only=None, *, range_mode=False):
             # FAKEMATCH (user 2026-11-16): the marker's classes accept their own devices; an excluded (UB) class or an
             # unknown one is a finding, and every other device stays flagged.
             ln, classes = by_func[name]
-            ok = fakematch.accepted_rules(classes)
+            # A class its ruling does not cover here (scope_problem: another function, or another file) accepts nothing.
+            ok = fakematch.accepted_rules([c for c in classes if not fakematch.scope_problem(c, name, path)])
             hits = [h for h in hits if h[2] not in ok or h[3].startswith(CAST_MSG)]
             for c in classes:
                 if c in fakematch.EXCLUDED:
@@ -3948,8 +4004,8 @@ def lint_source(old, new, include_dir=None, only=None, *, range_mode=False):
                                                   "the function stays FUNCTIONAL"))
                 elif c not in fakematch.ALLOWED:
                     hits.append((ln, name, "D17", f"FAKEMATCH({c}): unknown device class"))
-                elif fakematch.scope_problem(c, name):
-                    hits.append((ln, name, "D17", fakematch.scope_problem(c, name)))
+                elif fakematch.scope_problem(c, name, path):
+                    hits.append((ln, name, "D17", fakematch.scope_problem(c, name, path)))
             if not classes:
                 hits.append((ln, name, "D17", "FAKEMATCH marker names no device class"))
             if fakematch.SPLIT in classes:
@@ -4035,15 +4091,22 @@ def lint_range(args):
     base, head = args[0], args[1] if len(args) == 2 else "HEAD"
     import shutil
     import tempfile
-    tmp = tempfile.mkdtemp(prefix="devicelint-")
+    tmp, baseline = tempfile.mkdtemp(prefix="devicelint-"), None
     try:
         for c in (base, head):
             git_out("rev-parse", "--verify", "--quiet", c + "^{commit}")
+        from rangebase import comparison_base
+        range_base, base = base, comparison_base(".", base, head)
         names = git_out("diff", "--no-renames", "--name-only", "--diff-filter=AM", base, head, "--", "src").split("\n")
         tar = subprocess.run(["git", "archive", head, "include"], capture_output=True)
         if tar.returncode == 0:
             subprocess.run(["tar", "-x", "-C", tmp], input=tar.stdout, check=True)
         total, accepted, baseline = 0, lint_accepted.Accepted(), lint_accepted.Baseline()
+        # m7-lintrename1: a finding the comparison base already had on the same body, or on one the range only renamed (the
+        # shared rename proof), is inherited: lint_accepted.RangeBase
+        # The comparison base may be a tree (rangebase.comparison_base: integration replayed onto BASE); the walk needs a commit,
+        # so the range's own base commit is the RangeBase: a finding is carried only through proved steps from that commit.
+        baseline.range_base = lint_accepted.RangeBase(".", range_base)
         head_sha = git_out("rev-parse", "--verify", head + "^{commit}").strip()
         for p in sorted(n for n in names if n.endswith(".c") and ps1_source(n)):
             try:
@@ -4054,16 +4117,19 @@ def lint_range(args):
                 old = git_out("show", f"{base}:{p}")
             except RuntimeError:
                 old = ""
-            for h in lint_source(old or None, new, os.path.join(tmp, "include"), range_mode=True):
+            for h in lint_source(old or None, new, os.path.join(tmp, "include"), range_mode=True, path=p):
                 if not report(p, h, new, accepted, baseline, head_sha):
                     total += 1
-        print(f"devicelint --range: {total} finding(s){lint_accepted.skipped_note(baseline.skipped)}", file=sys.stderr)
+        print(f"devicelint --range: {total} finding(s){lint_accepted.skipped_note(baseline.skipped)}"
+              f"{lint_accepted.inherited_note(baseline)}", file=sys.stderr)
         return 1 if total else 0
     except (RuntimeError, OSError, subprocess.CalledProcessError, lint_accepted.LoadError) as e:
         print(f"devicelint --range: {e}", file=sys.stderr)
         return 2
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+        if baseline is not None and baseline.range_base is not None:
+            baseline.range_base.close()
 
 
 def report(path, h, source_text, accepted, baseline=None, head=None):
@@ -4092,7 +4158,7 @@ def lint_tree(dirs):
                     if not fn.endswith(".c") or not ps1_source(p):
                         continue
                     text = read_text(p)
-                    for h in lint_source(None, text, inc):
+                    for h in lint_source(None, text, inc, path=p):
                         if not report(p, h, text, accepted):
                             total += 1
                             by_rule[h[2]] = by_rule.get(h[2], 0) + 1
@@ -4565,10 +4631,16 @@ def classify_tree(dirs, include_dir):
                 path = os.path.join(dp, name)
                 if not name.endswith(".c") or not ps1_source(path):
                     continue
-                src = Src(read_text(path))
+                text = read_text(path)
+                src = Src(text)
                 src.include_dir = include_dir
                 comments = src.comment_lines()
+                # A PS1-exact arm ([P21]) is the refused exact C, PS1 only: lint_source does not lint it, so it is no D16 site and
+                # no MATCHING read either.
+                exact = fakematch.ps1exact_marked(text) if fakematch.PS1EXACT in text else {}
                 for func in src.funcs:
+                    if func in exact:
+                        continue
                     fn = Fn(src, func, comments)
                     rows += _d16_rows(path, fn)
                     _count_wide_reads(fn, reads)

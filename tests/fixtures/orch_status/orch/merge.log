@@ -1,0 +1,4 @@
+2026-12-01 10:00 PUSHED mml1-1.0 aaaaaaaaaa gate 40 (t1)
+free text the parser must skip
+2026-12-02 11:00 PUSHED mml1-1.0 bbbbbbbbbb gate 41 (t2 lane3)
+2026-12-02 11:30:00 merged lane4 cccccccccccccccccccccccccccccccccccccccc as dddddddddd (make check)

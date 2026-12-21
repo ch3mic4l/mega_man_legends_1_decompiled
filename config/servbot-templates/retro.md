@@ -20,13 +20,24 @@ not a source. (On 2026-11-17 the orchestrator's own summary called six substanti
 {{classes_7d}}
 These rows are the one earlier summary you may use: each was tallied from the original findings by this same procedure. Everything else is still read from its source. A `no retro` or `no CLASSES line` row counts for nothing; if fewer than seven days have a row (today's included), say on how many days the count rests.
 
+**Figures the CHANGES list misses** (computed by the queueing script from Servbot and the report files, one row per window, the retro's own
+first): fix rounds and those whose range changes only documents (`no-code`), APPROVE reviews and the findings inside them, evidence-only
+findings in all reviews (SESSLOG-Q2: they never make CHANGES, so a rise shows only here), reviews of the retro's own tool tasks and how many
+asked for changes, and `unparsed` (a report or range the script could not read; counted nowhere else):
+{{figures_7d}}
+Quote today's row and say which figures rose against the six days before.
+
 **Then:** name the one bottleneck that costs the most, with its figures. Then at most three proposals, most valuable first. Each has: the change in one or two
 sentences; **Tier A or B** (`docs/team.md`, "Flow report, daily retro, and who may change what": A = inside the existing rules, B = anything that changes a review rule,
 a ruling of the user, the merge gate, the golden rules, model or usage settings or what is pushed; no tier or unsure is B); the metric key (as `--history` lists it) it
-should move and which way; the evidence (`file:line`). A finding class whose seven-day count is three or more gets a proposal for a lint or a rule line, not a reminder.
+should move and which way; the evidence (`file:line`). A finding class whose seven-day count is three or more gets a proposal for a lint or a rule line, not a reminder. Prefer prevention at
+the moment of the act (a hook or wrapper that does the step itself) to another lint at review time, and count the review cost of the retro's
+own tool tasks (the table above) against the figure a proposal targets.
 **Applied proposals.** What the orchestrator applied from retros of the last 14 days (retro date and proposal number, what was done, the metric key, and the metric's value in the last run before it was applied and in the newest run; `n/a`: that run has no such key):
 {{applied}}
 For each line: did its figure move the way the proposal said? Judge keep, revert or too early from these figures and the Trend section, and say which in `## Earlier proposals`.
+A line marked `REWORK OR DROP` is three or more days old and its figure has not moved (no metric, a value missing, or the same value): judge it
+rework or drop, never keep or too early.
 
-**Report form** (under 80 lines): `## Bottleneck`, `## Proposals` (numbered, the fields above), `## Earlier proposals`, `## For the user` (the Tier B proposals as
+**Report form** (under 90 lines): `## Figures`, `## Bottleneck`, `## Proposals` (numbered, the fields above), `## Earlier proposals`, `## For the user` (the Tier B proposals as
 yes/no questions, each with the recommended answer first), then, directly above the last line, the tally as `CLASSES: docs=N lint=N rule=N code=N process=N` (today's findings by class: the tagged ones plus your classification of the untagged ones, the five names in this order, a number for each) and the last line `STATUS: DONE`.

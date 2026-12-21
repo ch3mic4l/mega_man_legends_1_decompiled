@@ -6,7 +6,7 @@
 #include "ovl/stgrec.h"
 #include <stdlib.h>
 #include <string.h>
-typedef struct { u16 f00; s32 f04; u16 f08; u16 f0A; u16 f0C; } StgCnt;
+typedef struct { u16 speed_tick; s32 vertical_speed; u16 ramp; u16 ramp_step; u16 ramp_ticks; } StgCnt;
 PS1_LAYOUT(StgCnt, 0x10);
 void st05__St05_step_scene_actor_vertical_coast(StgRec *, StgRec *, StgCnt *);
 #define OBJ 0x1c0000u

@@ -5,7 +5,7 @@
  * the number of those calls decides RAM), and the bytes of the VAB head it reads. Sources, marked per function:
  *   [M] what the original returned when ROCK_NEO.EXE called it, recorded in PCSX-Redux by tools/pc/redux_libsnd.py (arguments and
  *       return values; nothing of the library's code was consulted, docs/legal.md; the check is tools/pc/libsnd_check.py);
- *   [R] the game's own code at the call site (src/main/game_80017618.c, its asm): whether v0 is read;
+ *   [R] the game's own code at the call site (src/main/cd_loader.c, its asm): whether v0 is read;
  *   [P] the public VAB file layout (below);
  *   [A] an assumption, with what retires it.
  * A call is recorded (src/pc/runtime/snd.h: counts and the scalar arguments of the latest call) and then answered. State is native
@@ -245,7 +245,7 @@ s16 SsVabTransCompleted(s32 mode) {
     return 1;
 }
 
-/* [R] void: the game ignores it (src/main/game_80017618.c:1264, the result is overwritten at once). Closes the bank for the
+/* [R] void: the game ignores it (src/main/cd_loader.c:1264, the result is overwritten at once). Closes the bank for the
  * transfer state's sake; [M] three observed closes leave SPU RAM byte-equal (sound-d9-study.md). [A] an unknown id is ignored. */
 void SsVabClose(s16 vab_id) {
     pc_snd_note(PC_SND_SsVabClose, vab_id, 0, 0);
@@ -316,7 +316,7 @@ void SsUtReverbOn(void) {
     rvb_store(PC_SPU_REG_SPUCNT, (u16)(pc_spu_reverb_reg_read(PC_SPU_REG_SPUCNT) | 0x80u));
 }
 
-/* [R] void and ignored (src/main/game_80017618.c:2154-2155: the reverb depth and volume after the type was set). [M] 0 in v0.
+/* [R] void and ignored (src/main/cd_loader.c:2154-2155: the reverb depth and volume after the type was set). [M] 0 in v0.
  * [M] (R1, R2 r2_vol) vLOUT then vROUT with SsSetRVol's law (rvol_level): the game's (0x40, 0x40) stores 4080h twice, and its
  * SsSetRVol(0x40, 0x40) right after stores the same values again. */
 void SsUtSetReverbDepth(s16 l_depth, s16 r_depth) {
@@ -495,7 +495,7 @@ int pc_snd_bank_tone(int bank, int program, int tone, PcSndTone *out) {
     return 1;
 }
 
-/* [R] the game calls it when its mono option is set (game_80017618.c). [M] recorded only (S19, R2 r2_mono): in the original it
+/* [R] the game calls it when its mono option is set (cd_loader.c). [M] recorded only (S19, R2 r2_mono): in the original it
  * writes no SPU register, and the sequencer's voices keep their panned volumes, the notes keyed after it (CC10 0, 127, 32: left
  * 3FFFh/right 0, 0/3FFFh, 3FFFh/1082h, as before it) and a note held across it alike. SsSetStereo likewise. */
 void SsSetMono(void) {

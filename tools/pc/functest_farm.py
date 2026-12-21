@@ -1538,6 +1538,7 @@ def legacy_main(argv=None):
 # MJS production entry. The legacy implementation above is test-only history.
 sys.path.insert(0, str(ROOT / 'tools/mjs'))
 import suite as mjs_suite  # noqa: E402
+import tip_policy
 import functest_mjs as mjs_binary  # noqa: E402
 
 
@@ -1578,6 +1579,30 @@ def mjs_worker(payload):
     return code
 
 
+# A portable batch's PASS summary as functest_par.run prints it: `pc-functest: PASS (N checks, M function(s))`, optionally with
+# `; rerun alone after a timeout: NAME PASS S s, ...` before the closing parenthesis (a function that hit its cap and passed alone;
+# m7-ftrerun1: MJS 261213-063652-1981e2 was refused for the suffix).
+BATCH_PASS_RE = re.compile(r'pc-functest: PASS \((\d+) checks, (\d+) function\(s\)(?:; rerun alone after a timeout: (.+))?\)')
+BATCH_RERUN_RE = re.compile(r'(\w+) (PASS|FAIL) \d+ s')
+
+
+def batch_pass_checks(summary, names):
+    """The check count of a batch's PASS summary, or None when it is not a valid PASS for exactly `names`: the function count must
+    equal the batch's, at least one check, and every rerun it names must be one of the batch's functions and say PASS."""
+    match = BATCH_PASS_RE.fullmatch(summary or '')
+    if not match or int(match[1]) < 1 or int(match[2]) != len(names):
+        return None
+    if match[3] is not None:
+        reruns = match[3].split(', ')
+        for rerun in reruns:
+            part = BATCH_RERUN_RE.fullmatch(rerun)
+            if not part or part[2] != 'PASS' or part[1] not in names:
+                return None
+        if len({r.split(' ', 1)[0] for r in reruns}) != len(reruns):
+            return None
+    return int(match[1])
+
+
 def mjs_parse(argv):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--san', action='store_true')
@@ -1592,6 +1617,7 @@ def mjs_parse(argv):
     ap.add_argument('--cap-times')
     ap.add_argument('--cap-factor', type=float, default=CAP_FACTOR)
     ap.add_argument('--deadline', type=float, default=14400)
+    tip_policy.options(ap)
     ap.add_argument('--max-jobs', type=int, default=4)
     ap.add_argument('-j', '--jobs', type=int, default=8)
     ap.add_argument('-v', '--verbose', action='store_true')
@@ -1600,6 +1626,8 @@ def mjs_parse(argv):
     ap.add_argument('--mjs-worker', help=argparse.SUPPRESS)
     ap.add_argument('--only', action='append', default=[], help='select an exact registered function (repeatable)')
     ap.add_argument('--non-portable', action='store_true', help='house-only batch comparison or runtime constraint')
+    ap.add_argument('--send-raw', action='store_true',
+                    help='send portable batches the unstripped, uncompressed binary (the form before m7-shrinkbin1; comparison runs)')
     a = ap.parse_args(argv)
     if (a.since is not None or a.slow_over != fp.SLOW_OVER) and not a.quick:
         ap.error('--since and --slow-over need --quick')
@@ -1617,7 +1645,7 @@ def main(argv=None):
     a = mjs_parse(argv)
     staged = None
     staged_in_use = False
-    deadline = time.monotonic() + a.deadline
+    deadline = tip_policy.Budget(a.deadline, a.queue_wait_cap)
     try:
         if a.mjs_worker:
             return mjs_worker(a.mjs_worker)
@@ -1653,7 +1681,7 @@ def main(argv=None):
         if not local_reason:
             # Build before discovery: a missing/stale binary must not become a
             # local test run, nor be rebuilt once per submitted batch.
-            binary = mjs_binary.ensure_binary(binary, rev, san=a.san, timeout=max(1, int(deadline - time.monotonic())))
+            binary = mjs_binary.ensure_binary(binary, rev, san=a.san, timeout=deadline, priority=a.priority)
             names = mjs_binary.prepared_names(binary, rev, san=a.san)
         else:
             with fp.Supervisor() as sup:
@@ -1698,7 +1726,8 @@ def main(argv=None):
                 spec.update(mem_gb=0, asan_options=env['ASAN_OPTIONS'], ubsan_options=env['UBSAN_OPTIONS'])
             payloads.append(base64.urlsafe_b64encode(json.dumps(spec).encode()).decode())
         command = ['.venv/bin/python', 'tools/pc/functest_farm.py', '--mjs-worker', '{}']
-        staged = mjs_binary.stage_binary(binary, rev, san=a.san)
+        # only a portable batch uploads the binary: house batches read the staged copy at home (m7-shrinkbin1 r2)
+        staged = mjs_binary.stage_binary(binary, rev, san=a.san, shrink=portable and not a.send_raw)
         if a.san and portable:
             print('functest_mjs: portable sanitizer batches use the build runtime image', flush=True)
         token = secrets.token_hex(8)
@@ -1706,7 +1735,7 @@ def main(argv=None):
         summaries = []
         groups = []
         for attempt in range(2):
-            budget = int(deadline - time.monotonic())
+            budget = int(deadline.run)
             if budget < 1:
                 raise ValueError('deadline exhausted before retry')
             limit = max(1, budget // 2) if attempt == 0 else budget
@@ -1718,14 +1747,14 @@ def main(argv=None):
                 remaining = mjs_binary.house_payloads(staged, remaining, rev=rev)
             mjs_binary.submitting(staged, remaining, key=key)
             if portable and attempt == 0:
-                group = mjs_binary.submit_portable(rev, staged, remaining, cpus=portable_cpus, timeout=limit, key=key)
+                group = mjs_binary.submit_portable(rev, staged, remaining, cpus=portable_cpus, timeout=limit, key=key, priority=a.priority)
             else:
                 group = mjs_suite.submit_map(rev, command, remaining, cpus=a.jobs, timeout=limit,
-                            memory='12G' if attempt == 0 else '24G', key=key, name='functest')
+                            memory='12G' if attempt == 0 else '24G', key=key, name='functest', priority=a.priority)
             mjs_binary.submitting(staged, remaining, key=key, group=group)
             groups.append(group)
             print('functest_mjs: group ' + group, flush=True)
-            result = mjs_suite.wait_group(group, budget)
+            result = mjs_suite.wait_group(group, deadline)
             if not mjs_binary.terminal_group(result):
                 raise ValueError('group still needs staged input: ' + group)
             staged_in_use = False
@@ -1747,16 +1776,16 @@ def main(argv=None):
                     if (job['state'] == 'failed' and job['exit'] == 1 and failed_record.get('code') == 1
                             and failed_record.get('names') == expected_names
                             and re.fullmatch(r'pc-functest: FAIL \(.*\)(?:; failed: .+)?', failed_record.get('summary') or '')):
-                        print(log[-12000:])
+                        # the stripped binary's frames get file:line from the debug file kept home (m7-shrinkbin1)
+                        print(mjs_binary.symbolize(log[-12000:], staged.parent))
                         print(f"pc-functest MJS: FAIL (group {group}; job {job['id']}; rev {rev})", flush=True)
                         return 1
                 if job['state'] != 'done' or job['exit'] != 0 or len(records) != 1:
-                    print(log[-12000:])
+                    print(mjs_binary.symbolize(log[-12000:], staged.parent))
                     raise ValueError('batch failed or no unique strict verdict: ' + job['id'])
                 record = json.loads(records[0])
                 expected = json.loads(base64.urlsafe_b64decode(job['item']))['names']
-                match = re.fullmatch(r'pc-functest: PASS \((\d+) checks, (\d+) function\(s\)\)', record['summary'] or '')
-                if record['code'] != 0 or record['names'] != expected or not match or int(match[1]) < 1 or int(match[2]) != len(expected):
+                if record['code'] != 0 or record['names'] != expected or batch_pass_checks(record['summary'], expected) is None:
                     raise ValueError('invalid batch verdict: ' + job['id'])
                 summaries.append(record)
             if not retry:
@@ -1765,7 +1794,7 @@ def main(argv=None):
         got = [n for r in summaries for n in r['names']]
         if sorted(got) != sorted(names):
             raise ValueError('missing or duplicate batch coverage')
-        checks = sum(int(re.search(r'PASS \((\d+) checks', r['summary'])[1]) for r in summaries)
+        checks = sum(batch_pass_checks(r['summary'], r['names']) for r in summaries)
         print(f"pc-functest MJS{' QUICK' if quick else ''}: PASS ({checks} checks, {len(names)} function(s); groups {','.join(groups)}; rev {rev})")
         return 0
     except (OSError, ValueError, subprocess.SubprocessError) as error:

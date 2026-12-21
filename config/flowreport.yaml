@@ -22,7 +22,8 @@ thresholds:
 
 # A new alert is reported at once. An alert that stays active repeats after this many hours unless it has a per-key interval.
 realert_hours: 6
-# ACCEPTED dispositions hold an unchanged cause for this many hours, overriding shorter repeat intervals.
+# ACCEPTED dispositions hold an unchanged cause for this many hours, overriding shorter repeat intervals; a disposition may state
+# its own: `ACCEPTED until changed` (until the cause changes or the alert clears) or `ACCEPTED for 12h` (m7-slwake1).
 accepted_realert_hours: 6
 # Per-key repeat intervals are positive whole minutes. Omitted keys use the built-in defaults (30 minutes for these three)
 # or realert_hours if the key has no built-in interval.
@@ -39,3 +40,13 @@ history_full_days: 30
 # branch is the basename of the lane's newest task's worktree minus the `MML1-` prefix, looked up in `git worktree list`.
 branches:
   lane1: farmhits
+
+# The wake watchdog (tools/orch/orchwatch.py, m7-retrotool24): on a sending run (--notify-agent) where coder_starved_minutes,
+# review_changes_unhandled or tip_ready_minutes holds and the orchestrator's last wake poll (wake-state.json last_poll) is older than
+# poll_stale_minutes, prompt `agent` once; if the next run sees the same stall (no poll since), show one Herdr notification to the user
+# (notify_user). A new wake poll clears it. State: ORCH/watchdog-state.json.
+watchdog:
+  enabled: true
+  agent: mml-orchestrator
+  poll_stale_minutes: 30
+  notify_user: true

@@ -10,26 +10,26 @@
 #include "memmap.h"
 #include "ovl/stgrect.h"
 
-extern u8 D_80122060[];
+extern u8 St17_scene_06_cue_3_spawn_record[];
 
-extern u8 D_80122074[];
+extern u8 St17_scene_06_cue_2_spawn_record[];
 
-extern u8 D_80121AA8[];
+extern u8 St17_scene_03_cue_3_spawn_record[];
 
-void Actor_pose_build_yxz(u8 *arg0);
+void Actor_pose_build_yxz(u8 *rec);
 
-void St17_step_cursor_effect_group(u8 *arg0);
+void St17_step_cursor_effect_group(u8 *record_bytes);
 
 void St17_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 
 void Stg_particle_fade_step(StgRec *);
 
-void Stg_fx_spawn_kind5_at_pos(void *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *motion_bytes);
 
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *rec);
 
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
 
 extern u8 D_800B5320;
 extern u8 St17_pool_20_handler_rows[];
@@ -58,13 +58,13 @@ extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
 extern s8 D_800C356D[];
 void Backdrop_load_layers(u32 *tab);
-void func_8002EA50(u8 *, s32);
+void Stage_spawn_entry_list(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st17's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after Backdrop_load_layers on the entry's list;
- * D_800B55FE is set to 1; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step St17_finish_entry_setup_idle follow. */
+ * D_800B55FE is set to 1; then the spawn list (Stage_spawn_entry_list), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step St17_finish_entry_setup_idle follow. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -90,7 +90,7 @@ void Stg_entry_setup(void) {
     extra = &St17_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, St17_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
+    Stage_spawn_entry_list(PS1_P(u8, St17_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&St17_environment_blocks[St17_entry_environment_indices[entry] * 8], &St17_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(0);
@@ -123,7 +123,7 @@ void St17_step_air_battle_area_01_idle(StgRec *unused_0) {}
 void St17_step_air_battle_area_02_idle(StgRec *unused_0) {}
 
 s32 Sce_flag_test(u32 n);
-void Scene_start_transition(s32 arg0);
+void Scene_start_transition(s32 mode);
 
 /* Starts scene modes 0x34 through 0x37 for the air battle.
  * The later modes wait for the preceding battle phase to set its
@@ -157,12 +157,12 @@ void St17_step_air_battle_transitions(StgRec *controller) {
     }
 }
 
-void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 
 /* Per-frame update: saves the transform as the previous-frame copy and, on the first frame (f08 is 0),
- * initialises the record (func_8002F9C4) and advances f08. Then calls func_800322A8 when the byte fAC
- * differs from fAD, else func_80032488. */
+ * initialises the record (Table_lookup_entry_stage) and advances f08. Then calls Actor_anim_select_yaw_pose when the byte fAC
+ * differs from fAD, else Actor_anim_tick_b. */
 void St17_init_and_step_model_clip(ObjHdr *obj) {
     u32 cur;
 
@@ -172,7 +172,7 @@ void St17_init_and_step_model_clip(ObjHdr *obj) {
     ((StgRec *)obj)->prev_anim_id = ((StgRec *)obj)->anim_id;
     if (((StgRec *)obj)->f08 == 0) {
         ((StgRec *)obj)->f00 |= 2;
-        func_8002F9C4((u8 *)obj, 0);
+        Table_lookup_entry_stage((u8 *)obj, 0);
         ((StgRec *)obj)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)obj, 0x200, 0);
         ((StgRec *)obj)->f15E = 0x4210;
@@ -183,10 +183,10 @@ void St17_init_and_step_model_clip(ObjHdr *obj) {
     }
     cur = (u8)((StgRec *)obj)->anim_id; /* the (u8) is needed: without it 1 line differs */
     if (cur != ((StgRec *)obj)->prev_anim_id) {
-        func_800322A8((u8 *)obj, cur, 0);
+        Actor_anim_select_yaw_pose((u8 *)obj, cur, 0);
         return;
     }
-    func_80032488(obj);
+    Actor_anim_tick_b(obj);
 }
 
 extern u32 St17_axis_motion_phases[];
@@ -197,7 +197,7 @@ void St17_dispatch_axis_motion_phase(ObjHdr *hdr) {
     PS1_FN(StgFn, St17_axis_motion_phases[obj->f09])(obj);
 }
 
-void func_80032488(void *rec);
+void Actor_anim_tick_b(void *rec);
 
 /* Initializes the actor model and clip, then steps its X or Z position according to f0C.
  * Saves the current transform and advances the animation every call. */
@@ -206,8 +206,8 @@ void St17_step_actor_axis_motion(StgRec *actor) {
         actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
         actor->f00 |= 2;
-        func_8002F9C4((u8 *)actor, 0);
-        func_800322A8((u8 *)actor, actor->f03, 0);
+        Table_lookup_entry_stage((u8 *)actor, 0);
+        Actor_anim_select_yaw_pose((u8 *)actor, actor->f03, 0);
         actor->state++;
     }
     switch (actor->f0C) {
@@ -224,20 +224,20 @@ void St17_step_actor_axis_motion(StgRec *actor) {
     ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
-    func_80032488(actor);
+    Actor_anim_tick_b(actor);
 }
 
 #include "psyq/libc.h"
 
-void func_80051B68(u8 *, s32, s32, u32);
+void Hit_queue_test(u8 *, s32, s32, u32);
 extern u32 St17_row_table_actor_states[];
 
 typedef void St17Hdl(StgRec *, u8 *);
 
 /* Per-frame step of a stage object with a mode handler: copies the position, fixed-point position and rotation to their second copies,
  * stores a random halfword in f32E (the first halfword after the 0x328 group's header), runs the mode handler St17_row_table_actor_states[f08] on the
- * object and its 0x328 group, starts the animation (func_800322A8, from fAC and f0C) when the byte fAC differs from fAD, else steps it
- * (func_80032488), queues the collision test (func_80051B68, kind 1) and remembers fAC in fAD. fAC is read as an unsigned byte, as the
+ * object and its 0x328 group, starts the animation (Actor_anim_select_yaw_pose, from fAC and f0C) when the byte fAC differs from fAD, else steps it
+ * (Actor_anim_tick_b), queues the collision test (Hit_queue_test, kind 1) and remembers fAC in fAD. fAC is read as an unsigned byte, as the
  * original does. St17_pool_20_kind_0A_handlers[1]: sub 1 of the type-0x0A table (entry 0x0A of St17_pool_20_handler_rows). */
 void St17_step_type_0A_sub_1_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
@@ -249,22 +249,22 @@ void St17_step_type_0A_sub_1_actor(ObjHdr *hdr) {
     grp[3] = rand();
     PS1_FN(St17Hdl, St17_row_table_actor_states[obj->f08])(obj, (u8 *)grp /* PS1-layout: the 0x328 group */);
     if ((u8)obj->anim_id != obj->prev_anim_id) {
-        func_800322A8((u8 *)obj, (u8)obj->anim_id, obj->f0C);
+        Actor_anim_select_yaw_pose((u8 *)obj, (u8)obj->anim_id, obj->f0C);
     } else {
-        func_80032488(obj);
+        Actor_anim_tick_b(obj);
     }
-    func_80051B68((u8 *)obj, 1, -1, 0);
+    Hit_queue_test((u8 *)obj, 1, -1, 0);
     obj->prev_anim_id = obj->anim_id;
 }
 
 void Table_lookup_entry_alt(u8 *rec, u8 *key);
-u8 *Stg_row_table_alloc(StgRec *arg0, s8 arg1, u8 *arg2);
+u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, u8 *entry_val);
 
 /* The block St17_init_row_table sets up (its second argument, the record's 0x328 group; PS1-layout, offsets from the block): a flag
  * halfword, three row positions from 0xC, three more from 0x24 and three word pairs from 0x3C, one entry per row. */
 typedef struct {
     u8 pad0[4];
-    u16 f04;                        /* 0x04 */
+    u16 damage_flags;                        /* 0x04 */
     u8 pad6[6];
     StgPos pos[3];                  /* 0x0C */
     StgPos ofs[3];                  /* 0x24 */
@@ -284,7 +284,7 @@ void St17_init_row_table(StgRec *obj, u8 *blk_arg) {
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f78 = 0;
-    blk->f04 = 1;
+    blk->damage_flags = 1;
     i = 0;
     do {
         blk->pos[i].x = obj->pos.x;
@@ -302,7 +302,7 @@ void St17_init_row_table(StgRec *obj, u8 *blk_arg) {
     obj->f08++;
 }
 
-void St17_apply_row_hit_to_stage_health(StgRec *arg0, u8 *arg1);
+void St17_apply_row_hit_to_stage_health(StgRec *obj, u8 *record_bytes);
 void St17_register_row_hit_points(StgRec *rec, u8 *obj);
 
 /* Mode 1 of the row-table actor. Apply the previous hit report to stage
@@ -337,7 +337,7 @@ void St17_apply_row_hit_to_stage_health(StgRec *obj, u8 *record_bytes) {
         i++;
     } while (i < 3);
     if ((s16)found != 0) {
-        if (*(u16 *)(record_bytes + 4) & 1) { /* PS1-layout */
+        if (((St17RowBlk *)record_bytes)->damage_flags & 1) {
             if (*(u16 *)D_800C1C84 == 0) { /* PS1-layout */
                 Camera_set_shake_from_distance(0x1E, 0x400, 0x2800, (s16 *)&((StgMove *)obj)->pos);
                 cur = D_800C1B6C;
@@ -347,17 +347,17 @@ void St17_apply_row_hit_to_stage_health(StgRec *obj, u8 *record_bytes) {
                     D_800C1B6C = 0;
                     *(u16 *)(record_bytes + 4) &= 0xFFFE; /* PS1-layout */
                 }
-                func_8001A050(0xA0, &((StgMove *)obj)->pos);
+                Sound_queue_command_at(0xA0, &((StgMove *)obj)->pos);
             }
         } else {
-            func_8001A050(0xA3, &((StgMove *)obj)->pos);
+            Sound_queue_command_at(0xA3, &((StgMove *)obj)->pos);
         }
     }
 }
 
-s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
+s32 Nearobj_append_single(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
-/* Runs after St17_apply_row_hit_to_stage_health: for each of the three 8-byte hit entries at +0x3C, calls func_800341BC with the entry's
+/* Runs after St17_apply_row_hit_to_stage_health: for each of the three 8-byte hit entries at +0x3C, calls Nearobj_append_single with the entry's
  * +0x24 slot (arg f01 of rec) and then clears the hit word. */
 void St17_register_row_hit_points(StgRec *rec, u8 *obj) {
     s8 i; /* narrow index: the asm sign-extends it each pass */
@@ -365,7 +365,7 @@ void St17_register_row_hit_points(StgRec *rec, u8 *obj) {
 
     for (i = 0; i < 3; i++) {
         off = i * 8;
-        func_800341BC(obj + (off + 0x24), 0x140, 0, 0, rec->f01, obj + (off + 0x3C), 0x02000000, 0, 0x80); /* PS1-layout */
+        Nearobj_append_single(obj + (off + 0x24), 0x140, 0, 0, rec->f01, obj + (off + 0x3C), 0x02000000, 0, 0x80); /* PS1-layout */
         *(u32 *)(obj + off + 0x3C) = 0; /* PS1-layout */
     }
 }

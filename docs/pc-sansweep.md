@@ -60,8 +60,8 @@ suppressions exist, so none was hit.
 
 ## Reports and stops
 
-- **R1: ASan stack-buffer-overflow, a WRITE of size 4 in `Stage_node_pair_read` (`src/main/game_8002D004.c:459`).**
-  - Call path: ← st06 `func_8011ADD0` (`src/ovl/st06/text_80117290.c:1771`) ← `Actor_step_pool_C0` ← `func_80015DB4` ←
+- **R1: ASan stack-buffer-overflow, a WRITE of size 4 in `Stage_node_pair_read` (`src/main/model_tables.c:459`).**
+  - Call path: ← st06 `func_8011ADD0` (`src/ovl/st06/flyers_and_routes.c:1771`) ← `Actor_step_pool_C0` ← `func_80015DB4` ←
     `Game_play_state`.
   - First seen: stage 6 areas 0 and 2, between passes 5,000 and 5,250.
   - **Cause.** `Stage_node_pair_read` builds a four-word descriptor (`Word4`) at its first argument. `func_8011ADD0` declared that buffer as
@@ -161,13 +161,13 @@ One cause (R14) is left as a proposed task. The other stops are K1 and K2 again.
 
 | id | kind | top frames | file:line (HEAD) | first |
 |---|---|---|---|---|
-| R1 | ASan SEGV, read at 0x1 | st17 `func_80117B08` ← `func_80116D94` ← `Scene_step_transition` | src/ovl/st17/text_8011552C.c:1532 | stage 23 area 3, 5,600 |
-| R2 | ASan SEGV, read at 0x2 | st18 `Stg_step_slot5_vertex_scripts` ← `func_801010FC` ← `Actor_step_pool_40` | src/ovl/st18/text.c:389 | stage 24 area 0, 5,000 |
-| R3 | UBSan load of null pointer (s16) | same as R2 | src/ovl/st18/text.c:389 | stage 24 area 0, 5,000 |
+| R1 | ASan SEGV, read at 0x1 | st17 `func_80117B08` ← `func_80116D94` ← `Scene_step_transition` | src/ovl/st17/air_battle_timeline.c:1532 | stage 23 area 3, 5,600 |
+| R2 | ASan SEGV, read at 0x2 | st18 `Stg_step_slot5_vertex_scripts` ← `func_801010FC` ← `Actor_step_pool_40` | src/ovl/st18/takeoff.c:389 | stage 24 area 0, 5,000 |
+| R3 | UBSan load of null pointer (s16) | same as R2 | src/ovl/st18/takeoff.c:389 | stage 24 area 0, 5,000 |
 | R4-R13 | UBSan load/store "with insufficient space for an object" (u32, s8, u8; 10 sites) | st1a `func_801024A8` ← `func_8010358C` ← `Scene_step_transition` | src/ovl/st1a/text.c:1272-1287 | stage 26 area 2, seed 2 |
-| R14 | ASan SEGV, read at the RAM image + 0x200000 | `Moji_draw_89_color` ← `Moji_run_windows` (the text command dispatch) ← `Game_run_frame_loop` | src/main/game_800485E4.c:5153 | stage 26 area 13, 6,800 |
+| R14 | ASan SEGV, read at the RAM image + 0x200000 | `Moji_draw_89_color` ← `Moji_run_windows` (the text command dispatch) ← `Game_run_frame_loop` | src/main/collide_moji_hud.c:5153 | stage 26 area 13, 6,800 |
 | R15 | ASan SEGV, wild read | `RotMatrixYXZ` ← `Actor_pose_build_yxz` ← `Actor_step_pool_20` | src/pc/psyq/libgte.c:211 | stage 2 areas 2 and 3, 5,000 |
-| R16 | UBSan member access within null `StgRec`, then ASan SEGV at 0x14 | `func_8001A050` ← st17 `func_80104900` ← `func_801036EC` | src/ovl/st17/text_801039E0.c:777 | stage 23 area 3 on master (behind R1 here) |
+| R16 | UBSan member access within null `StgRec`, then ASan SEGV at 0x14 | `func_8001A050` ← st17 `func_80104900` ← `func_801036EC` | src/ovl/st17/part_motion_particles.c:777 | stage 23 area 3 on master (behind R1 here) |
 
 ### Per report
 
@@ -197,7 +197,7 @@ One cause (R14) is left as a proposed task. The other stops are K1 and K2 again.
 - **R14: left, proposed task.**
   - **What happens.** In stage 26 areas 12 and 13, the area's message data at `STAGE_MSG_DATA` (0x80153000) is all zero after the
     Continue. Area 0 has it.
-  - A stage request opens a window on that data (`Player_step_request` → `func_80053A08` → `func_8005382C`), so the text is 0x80153000
+  - A stage request opens a window on that data (`Player_step_request` → `func_80053A08` → `Moji_start_slot_message`), so the text is 0x80153000
     itself. The parser walks about 36 KB of RAM as text and meets byte 0xF3. The original's command table really maps 0xF3 to
     `Moji_draw_89_color`: `Moji_command_handlers[0xF3]` = 0x80054694 in the EXE's data.
   - That handler reads `draw[1]` with `draw` = 0x801FFFFF, which is RAM 0x200000. On the PS1 that is the RAM mirror, so it reads
@@ -285,7 +285,7 @@ In Main Gate areas 10 to 16 the play stays in states 3 and 4 (no fight, no door)
 
 ### S1: UBSan index 11 out of bounds for `SVECTOR [11]` (fixed)
 
-- **Where.** st1a `func_80123260` ← `func_80123154` ← `func_80017210`, `src/ovl/st1a/text_8011C870.c` 3281 and 3282 (`6c7e61a83`): the
+- **Where.** st1a `func_80123260` ← `func_80123154` ← `func_80017210`, `src/ovl/st1a/boss_and_shots.c` 3281 and 3282 (`6c7e61a83`): the
   x and z reads of `PS1_P(StgRec, part->fF0)->f180[part->f0D]`. Main Gate area 2 at chapter 8, both seeds; seed 3 between passes
   9,200 and 9,300, in a fight (health 16, lock-on fire). The chapter-0 card of the same area (sanplay1) never reached it.
 - **Cause.** The function steps one part of a multi-part object. The part's index f0D picks an 8-byte vector of the owner's table at
@@ -384,7 +384,7 @@ window 0x14). On this first title:
 - On the second title, after one more attract cycle, the random presses of seed 5 reached Continue (START, DOWN 101 passes later,
   CROSS 23 after that). That run is the one death → GAME OVER → Continue in this sweep.
 
-**Answer (m7-gotitle1, 2026-11-11): Redux does the same; the "first title" is the opening intro.** The title object (`D_80098AA8`,
+**Answer (m7-gotitle1, 2026-11-11): Redux does the same; the "first title" is the opening intro.** The title object (`Title_task_rec`,
 kind byte +0, step +1) was traced on both sides after the same death from the same card. After GAME OVER the attract demo runs, then
 the title task starts by itself and shows "PRESS START BUTTON" (kind 2) for 900 passes (PC 5,522 to 6,422), with `Game_stage` still 7
 then 0. Then it times out to the opening intro ("In a world covered by endless...", stage 1 window 0x14), which is what the sweep called

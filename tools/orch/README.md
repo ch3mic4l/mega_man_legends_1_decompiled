@@ -2,7 +2,7 @@
 
 Moved here from the untracked `.team/orch/` on 2026-11-15 (user: commit the tools worth keeping). They run in `~/MML1` on master.
 Their state and logs stay in `.team/orch/` (gitignored): `pending-merges.txt`, `held-tips.txt`, `merge.log`, `mergetip.log`,
-`followups.txt`, `pytest-times.tsv`, `gateN.log`. Rows in `docs/commands.md`.
+`followups.txt`, `pytest-times.tsv`, `gateN.log`. Index rows in `docs/commands.md`, detail in `docs/commands/orch.md`.
 
 A merge holds the shared gate lock and the exclusive mergetip lock while MJS checks its detached
 merge commit. During the wait the integration branch, index and submodule checkouts still hold the
@@ -21,8 +21,8 @@ A worker failure clears the candidate and records the job ID and failing step in
 | Script | What it does |
 |---|---|
 | `automerge.sh` | Loop over `pending-merges.txt` (`LANE SHA JOB MESSAGE`): when the lane-tip farm test JOB passes, merge with `mergetip.sh`. Exits after the first merge, failed merge (the merge is left open for the orchestrator) or failed tip test; a failure moves its line to `pending-merges-failed.txt` and writes the event to `am-MMDD-HHMM.log`, which the AUTOMERGE wake reports; `mergetip.sh`'s exit 3 keeps the line for the next poll (m7-mergeguard1). Start: `(bash tools/orch/automerge.sh > LOG 2>&1 &)`. |
-| `mergetip.sh LANE SHA "text"` | Resolves and commits the lane tip in scratch. The keyed MJS job checks the demotion tripwire, registry and claims, configures the build, regenerates expected objects and runs `make check`, `make pc-check`, `make pc`, `mergetests.py --base FIRST_PARENT` and any release pytest. A green job fast-forwards integration and supplies the MJS ID for `merge.log`. Exit 0 also covers a contained tip. Exit 1 reports `MERGE CONFLICT`, `MERGE REFUSED (git: ...)`, a tripwire tool error, or `CHECK FAILED (STEP) in LANE (nothing merged; MJS ID; ...)`. An unnamed demotion is held. Briefs supply the allowed names, with `MERGETIP_ALLOW_DEMOTE` for a manual override. Exit 2 is usage, exit 3 is a held lock or open merge. |
-| `relmerge.py FILE` | During an open merge, resolve the append-only conflicts lanes cause in `config/release_milestones.yaml` (via `yamlunion.py`), `docs/commands.md` (the entry count) and `tests/test_release_check.py` (new ids in id lists; since 2026-11-15 also the whole-config milestone-count asserts, set to the merged config's count). Refuses anything else. |
+| `mergetip.sh LANE SHA "text"` | Resolves and commits the lane tip in scratch. The keyed MJS job checks the demotion tripwire, registry and claims, configures the build, regenerates expected objects and runs `make check`, `make pc-check`, `make pc`, `mergetests.py --base FIRST_PARENT` and any release pytest. A green job fast-forwards integration and supplies the MJS ID for `merge.log`. Exit 0 also covers a contained tip. Exit 1 reports `MERGE CONFLICT`, `MERGE REFUSED (git: ...)`, a tripwire tool error, or `CHECK FAILED (STEP) in LANE (nothing merged; MJS ID[ key KEY]; ...)` (the key when the log names the job's submit; m7-splatrc1fix1). An unnamed demotion is held. Briefs supply the allowed names, with `MERGETIP_ALLOW_DEMOTE` for a manual override. Exit 2 is usage, exit 3 is a held lock or open merge. |
+| `relmerge.py FILE` | During an open merge, resolve the append-only conflicts lanes cause in `config/release_milestones.yaml` (via `yamlunion.py`), `docs/commands/release.md` (the entry count; `docs/commands.md` before the split of 2026-12-07) and `tests/test_release_check.py` (new ids in id lists; since 2026-11-15 also the whole-config milestone-count asserts, set to the merged config's count). Refuses anything else. |
 | `yamlunion.py` | The milestone YAML union for `relmerge.py`. |
 | `relblock.py` | Block merge of the milestone YAML: HEAD's entries minus the ones the lane retired, plus the lane's. |
 | `regmerge.py` | Resolve a conflicted function-test registry (`src/pc/functest/functest.h`, `main.c`, `wraps.c`). |
@@ -183,6 +183,21 @@ episode if it returns. `--notify-agent NAME` sends the new ones (at most 6 lines
 report path) with one `herdr agent prompt`; without it nothing is sent. `--now EPOCH` replaces the clock, for tests and replays. Tests:
 `tests/test_flowreport.py` (synthetic data; no Servbot or git).
 
+### Wake watchdog
+
+`tools/orch/orchwatch.py` (task m7-retrotool24, retro 2026-12-05 proposal 1: coders sat starved while the orchestrator had stopped polling
+its wakes) runs at the end of every flow run that sends (`--notify-agent`) or is a `--dry-run`. A **stall** is a run where
+`coder_starved_minutes`, `review_changes_unhandled` or `tip_ready_minutes` holds (new or not) and `wake-state.json` `last_poll` is older
+than `poll_stale_minutes`. On the first run of a stall it sends one `herdr agent prompt AGENT` (which alerts hold, how old the poll is, and
+"cycle first (tools/session_cycle.py)" when `orch_context_tokens` holds too) and records it in `watchdog-state.json` (`stall_poll`,
+`prompted_at`, `notified_at`). The next run that still sees the same `last_poll` shows one `herdr notification show "MML orchestrator
+stalled"` to the user (once per stall; never a second prompt). A new wake poll removes the state file. Herdr missing or failing is one
+`orchwatch: warning:` line and nothing is recorded (the next run tries again); the flow run's exit code never changes. `--dry-run` prints
+`orchwatch: dry run: would ...` and writes and sends nothing. No `wake-state.json` = nothing. Settings: the `watchdog:` section of
+`config/flowreport.yaml` (`enabled`, `agent` (default `mml-orchestrator`), `poll_stale_minutes` (30), `notify_user`); an invalid section
+is exit 2 like any config error. Tests: `tests/test_orchwatch.py` (injected clock, fake herdr runner) and the watchdog tests at the end of
+`tests/test_flowreport.py`.
+
 ## Daily retro
 
 `retro_queue.py` (task retro1, 2026-11-17) queues the daily retro: one Sol coder task `mml-retro-DATE` (`--model gpt-6.1-sol-high --role code`: since Servbot's pane roles, sbrole1 2026-11-27, the Codex panes take reviews only; m7-farmnode2) from `config/servbot-templates/retro.md`. It runs
@@ -212,12 +227,16 @@ means a new alert) and `mml-retro` (daily 08:00 local: `retro_queue.py`; `Persis
 `systemd/mml-orch-wake.service` runs `tools/orch_wake.py` again and again through `wakeloop.py`. Each event's full text goes to
 `.team/orch/wake-unread.json` in arrival order and replaces `.team/orch/wake-latest.md`. The `mml-orchestrator` pane is prompted
 with the first line, unread count and reader command, only while the pane is idle or done
-(never into a running turn; a pane that never becomes idle within 4 h is logged as undelivered and the loop goes on). The limit, as for
+(never into a running turn; a pane that never becomes idle within 4 h is logged as undelivered and the loop goes on), and never while its input line holds typed text, m7-sluser1). The limit, as for
 the mjs skill's `mjswake.py --wake` (it replaced the farm skill's `farmwake.py`): **a pane waiting on its own background shell reports `working`**, so the orchestrator leaves no background shell
 running and no longer starts its own `orch_wake.py` (the service holds `.team/orch/wake.lock`; a hand-started one exits 4).
 `systemd/mml-orch-automerge.service` runs `tools/orch_automerge.py` the same way, with no prompt of its own: its
 `.team/orch/am-MMDD-HHMM.log` is what the wake service reports as `AUTOMERGE`, so the orchestrator is prompted once. Its last event
-is in `.team/orch/automerge-latest.md`. Both run in `~/MML1` (master). No sudo: these are user units, like `servbot-watch`.
+is in `.team/orch/automerge-latest.md`. With `automerge: {push: true}` (`config/orch.yaml` overlay; default off, m7-sluser1) it
+pushes the integration branch after each merge it makes and says so in the event line. A tip it holds after a CHECK FAILED merge (`checkfailed.json`) is
+checked again only by `.venv/bin/python tools/orch_automerge.py --rerun TIP` (m7-splatrc1): deleting the hold by hand reruns nothing for an unchanged
+merge sha (the same MJS key returns the cached failed job); `--rerun` makes the next poll drop the hold and submit under `...-rerunN`, a new N only once `mjs status` confirms the held job ended (a queued, running
+or unconfirmed job keeps its key: the poll reattaches; m7-splatrc1fix1). Both run in `~/MML1` (master). No sudo: these are user units, like `servbot-watch`.
 
 On a wake prompt, run `tools/orch/wakeread.py` from the main checkout and act on every printed block, oldest first. It prints
 each event with its timestamp and clears the queue after flushing stdout. A shared `wake-unread.lock` serializes the writer

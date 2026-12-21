@@ -65,7 +65,7 @@ the miss table is empty.
 
 | File | Sites | Classes and value kinds | Functions |
 |---|---|---|---|
-| `main/game_800485E4.c` | 1 | C-prim 1 | `Map_draw_marker_frame` |
+| `main/collide_moji_hud.c` | 1 | C-prim 1 | `Map_draw_marker_frame` |
 | `ovl/shl_02/text.c` | 3 | field 2, var 1 | `func_800D8C4C` |
 | `ovl/shl_08/text.c` | 1 | field 1 | `Shl08_initialize_homing_shot` |
 | `ovl/shl_0b/text.c` | 1 | var 1 | `Shl_initialize_timed_effect` |
@@ -127,61 +127,61 @@ From `tools/devicelint.py --classify` at the trial's last commit. The remaining 
 
 | File | Sites | Branch that changes it |
 |---|---|---|
-| `st00/text_8010A9C8.c` | 2 | lane3 |
-| `st00/text_80111718.c` | 13 | lane3 |
+| `st00/scene_actors.c` | 2 | lane3 |
+| `st00/ruin_objects.c` | 13 | lane3 |
 | `st02/text.c` | 2 | swfix |
-| `st02/text_80103D8C.c` | 4 | swfix |
-| `st03/text_801048E0.c` | 1 | swfix |
-| `st03/text_8010E198.c` | 1 | swfix |
-| `st03/text_8010EC54.c` | 6 | swfix |
-| `st04/text_801094D8.c` | 4 | swfix |
-| `st05/text_801060D4.c` | 2 | farmhits |
-| `st05/text_8010C8A0.c` | 2 | swfix |
-| `st05/text_80110214.c` | 1 | decomp |
-| `st05/text_8011A194.c` | 15 | lane3 |
-| `st05/text_8012AB24.c` | 2 | farmhits |
-| `st06/text_80101DAC.c` | 3 | decomp |
-| `st06/text_8011146C.c` | 1 | decomp |
-| `st06/text_80117290.c` | 10 | lane3 |
-| `st08/text_80102498.c` | 2 | decomp |
-| `st08/text_801077AC.c` | 6 | decomp |
-| `st08/text_8010B248.c` | 6 | decomp |
-| `st08/text_801105AC.c` | 1 | decomp |
-| `st09/text_8010A13C.c` | 5 | farmhits |
-| `st09/text_80111650.c` | 2 | lane3 |
-| `st09/text_80115014.c` | 1 | farmhits |
+| `st02/flight_motion.c` | 4 | swfix |
+| `st03/near_actors.c` | 1 | swfix |
+| `st03/leash_objects.c` | 1 | swfix |
+| `st03/walkers.c` | 6 | swfix |
+| `st04/awards.c` | 4 | swfix |
+| `st05/roamers_and_spawns.c` | 2 | farmhits |
+| `st05/near_actors.c` | 2 | swfix |
+| `st05/vertical_scene_actors.c` | 1 | decomp |
+| `st05/stage_objects.c` | 15 | lane3 |
+| `st05/tossed_object.c` | 2 | farmhits |
+| `st06/flag_steps_and_scene_slots.c` | 3 | decomp |
+| `st06/path_movers_and_talkers.c` | 1 | decomp |
+| `st06/flyers_and_routes.c` | 10 | lane3 |
+| `st08/near_actors.c` | 2 | decomp |
+| `st08/walkers_and_painter.c` | 6 | decomp |
+| `st08/awards_and_trials.c` | 6 | decomp |
+| `st08/puff_and_tile_fx.c` | 1 | decomp |
+| `st09/ground_objects.c` | 5 | farmhits |
+| `st09/slam_and_throwables.c` | 2 | lane3 |
+| `st09/leapers.c` | 1 | farmhits |
 | `st0a/text.c` | 2 | swfix |
-| `st0a/text_8010F1F0.c` | 9 | lane3, swfix |
-| `st0b/text_8010A110.c` | 12 | lane3, swfix |
-| `st0c/text_80105868.c` | 5 | decomp |
-| `st0c/text_80109B1C.c` | 6 | decomp |
+| `st0a/shots_and_particles.c` | 9 | lane3, swfix |
+| `st0b/effects_and_shots.c` | 12 | lane3, swfix |
+| `st0c/turning_and_leashed_actors.c` | 5 | decomp |
+| `st0c/route_and_facing_actors.c` | 6 | decomp |
 | `st0d/text.c` | 2 | lane4 |
-| `st0d/text_80104C9C.c` | 4 | lane4 |
-| `st0e/text_8010148C.c` | 1 | lane4 |
-| `st0e/text_80109094.c` | 3 | swfix |
-| `st11/text_801041A4.c` | 6 | decomp |
-| `st11/text_80107EF8.c` | 2 | decomp |
-| `st12/text_801018E8.c` | 1 | swfix |
-| `st12/text_801046B8.c` | 1 | swfix |
-| `st12/text_80105994.c` | 5 | swfix |
+| `st0d/near_actors_and_awards.c` | 4 | lane4 |
+| `st0e/ruins_actors.c` | 1 | lane4 |
+| `st0e/switches_and_objects.c` | 3 | swfix |
+| `st11/npcs_and_shooters.c` | 6 | decomp |
+| `st11/sprite_fx_tile_cube.c` | 2 | decomp |
+| `st12/near_actor_modes.c` | 1 | swfix |
+| `st12/npcs_and_leash_obj.c` | 1 | swfix |
+| `st12/walker_route_actor.c` | 5 | swfix |
 | `st13/text.c` | 2 | lane3 |
-| `st13/text_80104F90.c` | 1 | lane4 |
-| `st14/text_801011D4.c` | 1 | farmhits |
-| `st14/text_8010CB98.c` | 4 | lane3, lane4 |
-| `st16/text_80100F68.c` | 3 | farmhits |
-| `st17/text_801039E0.c` | 2 | decomp |
-| `st17/text_80105A0C.c` | 1 | decomp |
-| `st17/text_8010C36C.c` | 8 | swfix |
+| `st13/objects_and_actors.c` | 1 | lane4 |
+| `st14/stage_objects.c` | 1 | farmhits |
+| `st14/boss_and_lake_group.c` | 4 | lane3, lane4 |
+| `st16/flight_actors_fx.c` | 3 | farmhits |
+| `st17/part_motion_particles.c` | 2 | decomp |
+| `st17/glow_sparks.c` | 1 | decomp |
+| `st17/point_actors_shots.c` | 8 | swfix |
 | `st19/text.c` | 4 | decomp |
-| `st19/text_80107898.c` | 9 | decomp |
-| `st19/text_8010B7F4.c` | 5 | decomp |
+| `st19/proximity_actor_shots.c` | 9 | decomp |
+| `st19/awards_and_effects.c` | 5 | decomp |
 | `st1a/text.c` | 3 | swfix |
-| `st1a/text_8010C530.c` | 3 | swfix |
-| `st1a/text_8011C870.c` | 6 | swfix |
-| `st1a/text_80124060.c` | 2 | swfix |
-| `st1a/text_80127AE4.c` | 7 | swfix |
-| `st1b/text_80106F04.c` | 1 | swfix |
-| `st1d/text_801108AC.c` | 1 | decomp |
+| `st1a/ground_actors.c` | 3 | swfix |
+| `st1a/boss_and_shots.c` | 6 | swfix |
+| `st1a/quad_actors_shutters.c` | 2 | swfix |
+| `st1a/effects.c` | 7 | swfix |
+| `st1b/leash_obj.c` | 1 | swfix |
+| `st1d/key_door.c` | 1 | decomp |
 
 How: take the group's rows from `devicelint.py --classify --tsv --files <overlay dirs>`, put each macro call in place of its store, keep the
 right-hand side's own text (and a `PS1-layout` tag only where it still has byte-offset arithmetic), full `nice ninja`, `tools/diff.py`, one

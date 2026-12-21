@@ -15,7 +15,7 @@
 #include <string.h>
 #include <stdio.h>
 
-struct ScaleFadeRecord; /* defined in src/main/game_80047318.c; the test passes its PS1 RAM address */
+struct ScaleFadeRecord; /* defined in src/main/effect_scale_radial.c; the test passes its PS1 RAM address */
 void Effect_scale_step_fade(struct ScaleFadeRecord *fx);
 #define REC 0x190000u
 static u8 initial[PS1_RAM_SIZE], expected[PS1_RAM_SIZE], flawed[PS1_RAM_SIZE];

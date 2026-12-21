@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_actor_hit_hop_launch` of the st09 overlay (src/ovl/st09/text_8010A13C.c; the C symbol of the PC build is st09__Stg_actor_hit_hop_launch). The asm (Stg_actor_hit_hop_launch.s of the matching
+/* Equivalence test of the FUNCTIONAL `Stg_actor_hit_hop_launch` of the st09 overlay (src/ovl/st09/ground_objects.c; the C symbol of the PC build is st09__Stg_actor_hit_hop_launch). The asm (Stg_actor_hit_hop_launch.s of the matching
  * build's split, 128 bytes), in order, s0 = the record:
  *   - Stg_actor_hop_wall_stop(rec); v0 = lb 0x74(s0); if v0 != 0 skip to the last call;
  *   - halfword 0x44 = 0x40; halfword 0x46 = (lbu 9(s0) == 6) ? -0xE0 : -0xA0; halfword 0x4E = 0x20; byte 0xA = lbu 0xA(s0) + 1;
@@ -25,9 +25,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st09__Stg_actor_hit_hop_launch(StgRec *arg0);
-void st09__Stg_actor_hop_wall_stop(StgRec *arg0);
-void st09__Stg_actor_airborne_move(StgRec *arg0);
+void st09__Stg_actor_hit_hop_launch(StgRec *r);
+void st09__Stg_actor_hop_wall_stop(StgRec *r);
+void st09__Stg_actor_airborne_move(StgRec *r);
 
 #define REC 0x001F0000u /* the record */
 #define SZ_R 0x200u

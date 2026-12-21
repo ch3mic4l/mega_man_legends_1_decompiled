@@ -28,7 +28,7 @@
 
 extern s8 Game_stage;           /* main's data symbol, placed in ps1ram by syms.ld */
 extern s8 D_800C1B61[];         /* the title-controller entry point, [0] */
-extern u8 D_800C1B10[];         /* Game_work: byte 0 the state, byte 1 the sub-state */
+extern u8 Game_work[];         /* Game_work: byte 0 the state, byte 1 the sub-state */
 extern u8 D_800C4C48[];         /* Scene_work: byte 0 the active scene flag, byte 1 the scene mode */
 
 #define CM_SLOTS 16384          /* open addressing; main has about 2,000 functions */
@@ -226,8 +226,8 @@ void __cyg_profile_func_enter(void *this_fn, void *call_site) {
         e->first_pass = pass;
         e->stage = Game_stage;
         e->area = (u8)D_800C1B61[0];
-        e->gmode = D_800C1B10[0];
-        e->step = D_800C1B10[1];
+        e->gmode = Game_work[0];
+        e->step = Game_work[1];
         e->scene = D_800C4C48[0];
         e->smode = D_800C4C48[1];
         e->anc_site[0] = site;

@@ -72,14 +72,14 @@ void functest_st17_St17_step_cursor_effect_group(void) {
             memcpy(p + 0x38, r + 0x180 + (2+i*4)*8, 8); /* PS1-layout */
         }
         nr = na = nm = 0; scenario = s;
-        ft_gen_hook = gen; ft_hook_debris = alloc_hook; ft_hook_func_8002FEA4 = move;
+        ft_gen_hook = gen; ft_hook_debris = alloc_hook; ft_hook_Actor_move_by_heading = move;
         st17__St17_step_cursor_effect_group(r);
         FT_CHECK(nm == 1 && nr == (s < 2 ? 4u : 0u) && na == (s < 2 ? 3u : 0u));
         FT_CHECK(memcmp(r, expected_rec, SIZE) == 0);
         FT_CHECK(memcmp(ps1ram + FX, expected_fx, 0x200) == 0);
         FT_CHECK(memcmp(ps1ram + SPAWN, expected_spawn, 0x180) == 0);
     }
-    ft_gen_hook = NULL; ft_hook_debris = NULL; ft_hook_func_8002FEA4 = NULL;
+    ft_gen_hook = NULL; ft_hook_debris = NULL; ft_hook_Actor_move_by_heading = NULL;
     memcpy(ps1ram + REC, saved_rec, SIZE); memcpy(ps1ram + FX, saved_fx, 0x200);
     memcpy(ps1ram + SPAWN, saved_spawn, 0x180); memcpy(ps1ram + TABLE, saved_table, 0xA0);
 }

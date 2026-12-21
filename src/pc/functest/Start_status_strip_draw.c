@@ -1,8 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements, masks and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Start_status_strip_draw` (src/main/game_8005ECE0.c, 540 bytes, the START screen's status strip, m7-userpath32): one chain of primitives built from the
+/* Equivalence test of the FUNCTIONAL `Start_status_strip_draw` (src/main/start_menu.c, 540 bytes, the START screen's status strip, m7-userpath32): one chain of primitives built from the
  * scratchpad's primitive pointer and linked into a display buffer's ordering table. The asm is Start_status_strip_draw.s of the matching build's split (no argument), in the order of its accesses:
  *
- *   - start = the word at scratchpad +0x70 (a PS1 address); last = the signed halfword D_800B5260 (the gauge maximum), hp = the signed halfword D_800B521E, both read before any store;
+ *   - start = the word at scratchpad +0x70 (a PS1 address); last = the signed halfword Player_life_max (the gauge maximum), hp = the signed halfword Player_life, both read before any store;
  *   - the head packet: [start+4] = 0xE100000D, [start+0] = 0x02000000, [start+8] = 0, then [start+0] = ((start+0x14) & 0xFFFFFF) | 0x02000000;
  *   - n = (last - 1) >> 4 (arithmetic); for i = 0..n (none when n < 0) the sprite at start + 0x14 + 0x14 * i: [+0] = ((p+0x14) & 0xFFFFFF) | 0x04000000, [+8] = (0x31 + 5 i) | 0x240000,
  *     [+4] = 0x64808080, [+0x10] = 0x80008, [+0xC] = the texture word: y = 16 i; y < hp: (y < hp - 16 or hp & 15 == 0) 0x3E75B870 (full) else 0x3E75B878 (part-filled); else 0x3E75B880 (empty);
@@ -21,7 +21,7 @@
  * Expectations: (1) the literal rows `rows` (hand-derived words, calls and links): the complete image (the whole RAM and scratchpad) = the entry image plus exactly the row's stores, for the C
  * and for `model()` (the asm in its order of access), and the call log literal; the far-store controls (RAM +0x1F0010, scratchpad +0x1F00, applied to both results) must be rejected; (2) the
  * model against the C on seeded random cases (chains of 0 to 2047 sprites, every texture branch, the 16-bit and the unsigned edges of the frame counter, the digit calls advancing 0..3 primitives,
- * and placements that overlay the chain on Game_zenny, Game_play_frames, D_800B521E and D_800B5260 so that the order of reads and stores is observed): the whole images, the call logs
+ * and placements that overlay the chain on Game_zenny, Game_play_frames, Player_life and Player_life_max so that the order of reads and stores is observed): the whole images, the call logs
  * and the images at each call's entry equal; (3) the flawed models F_* (each reads, tests or stores the way a careless reading of the asm would), each differing from the C on at least three
  * runs. */
 #include "chain.h"
@@ -38,8 +38,8 @@ _Static_assert(FT_SAME_TYPE(Start_status_strip_draw, void(void)), "Start_status_
 _Static_assert(FT_SAME_TYPE(Start_strip_digits_draw, u32(u32, u32, s32, s32)), "Start_strip_digits_draw vs the number drawer's signature");
 _Static_assert(FT_SAME_TYPE(FtNumDraw, Start_strip_digits_draw), "FtNumDraw vs Start_strip_digits_draw");
 
-#define OFF_MAX 0x000B5260u    /* D_800B5260 (halfword) */
-#define OFF_LIFE 0x000B521Eu   /* D_800B521E (halfword) */
+#define OFF_MAX 0x000B5260u    /* Player_life_max (halfword) */
+#define OFF_LIFE 0x000B521Eu   /* Player_life (halfword) */
 #define OFF_ZENNY 0x000C1B2Cu  /* Game_zenny */
 #define OFF_FRAMES 0x000C1B1Cu /* Game_play_frames */
 #define OFF_DBP 0x00098934u    /* D_80098934 */

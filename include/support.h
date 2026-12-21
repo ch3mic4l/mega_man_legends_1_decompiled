@@ -4,7 +4,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 
-/* The two entries of the SUPPORT overlay (src/ovl/support/text.c) that main's state 5 (Support_screen_state, src/main/game_800155A4.c) calls: one declaration of each type, included by
+/* The two entries of the SUPPORT overlay (src/ovl/support/support_screen.c) that main's state 5 (Support_screen_state, src/main/game_states.c) calls: one declaration of each type, included by
  * the overlay's definitions, by main's callers and by the PC hooks (src/pc/runtime/hooks.c, which call the overlay through the addresses SUPPORT_INIT_FN / SUPPORT_FRAME_FN in memmap.h).
  * The per-frame step returns the destination the screen chose (positive: a destination, negative: back, 0: stay); the type is s32 so that main's call needs no sign extension
  * (the overlay's value is the sign-extended halfword Support_screen_result). */
@@ -14,7 +14,7 @@ typedef s32 Support_frame_fn(void);
 Support_init_fn Support_init;
 Support_frame_fn Support_step_screen;
 
-/* The call type of the command tables Support_model_a_handlers / Support_model_b_handlers (src/ovl/support/text.c, called through PS1_FN; tools/tablecheck.py): every handler takes the record's address and returns nothing. The
+/* The call type of the command tables Support_model_a_handlers / Support_model_b_handlers (src/ovl/support/support_screen.c, called through PS1_FN; tools/tablecheck.py): every handler takes the record's address and returns nothing. The
  * registered handlers of the tests (src/pc/functest/support_Support_draw_frame.c) are checked against this type. */
 typedef void SupCmdFn(void *cmd);
 
@@ -63,11 +63,11 @@ Support_step_fn Support_roll_car_leave; /* step 2 of Support_roll_car_menu ("Sup
 #endif
 
 /* Main's globals the SUPPORT draw reads (sized to their real extent, main's game.c):
- * - D_800A4D40: the big ordering tables, two buffers of 0x1000 words (0x8000 bytes up to the next label Scene_spawned_actor_addresses; the label
+ * - Main_ordering_tables: the big ordering tables, two buffers of 0x1000 words (0x8000 bytes up to the next label Scene_spawned_actor_addresses; the label
  *   D_800A4F50 at +0x210 is only an inner reference, slot 0x84, from func_80013FB8). Main clears each with ClearOTagR(.., 0x1000).
  *   The buffer index is the scratchpad byte 0, which only Game_system_init (= 0) and the two frame loops' `^= 1` write (and the
  *   LOGO program's twins): always 0 or 1. */
-extern u32 D_800A4D40[2 * 0x1000];
+extern u32 Main_ordering_tables[2 * 0x1000];
 
 /* The display buffer D_80098934 points at (PS1-layout, partial; main's GameDB): the eight-entry ordering table starts at 0x70. */
 typedef struct {
@@ -95,7 +95,7 @@ typedef struct {
     u8 pad40[0x54 - 0x40];
     s16 rotation_x, rotation_y, rotation_z;    /* 0x54 */
     u8 pad5A[0x158 - 0x5A];
-    u32 f158, f15C;       /* 0x158 */
+    u32 scale_xy, scale_z_colour; /* 0x158 */
 } SupCmd;
 PS1_LAYOUT(SupCmd, 0x160);
 #ifndef VERSION_PC /* as above */
@@ -105,8 +105,8 @@ STATIC_ASSERT(STG_OFF(SupCmd, fixed_pos_x) == 0x1C, supcmd_off_f1C);
 STATIC_ASSERT(STG_OFF(SupCmd, secondary_pos_x) == 0x2C, supcmd_off_f2C);
 STATIC_ASSERT(STG_OFF(SupCmd, secondary_fixed_pos_x) == 0x34, supcmd_off_f34);
 STATIC_ASSERT(STG_OFF(SupCmd, rotation_x) == 0x54, supcmd_off_f54);
-STATIC_ASSERT(STG_OFF(SupCmd, f158) == 0x158, supcmd_off_f158);
-STATIC_ASSERT(STG_OFF(SupCmd, f15C) == 0x15C, supcmd_off_f15C);
+STATIC_ASSERT(STG_OFF(SupCmd, scale_xy) == 0x158, supcmd_off_f158);
+STATIC_ASSERT(STG_OFF(SupCmd, scale_z_colour) == 0x15C, supcmd_off_f15C);
 #endif
 
 #endif

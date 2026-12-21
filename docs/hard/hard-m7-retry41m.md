@@ -9,8 +9,8 @@ The edited-body FAKEMATCH tool support (lane1's m7-rulings1) is not on this bran
 recorded as "FAKEMATCH candidate, tool pending".
 
 Open-branch check (orchestrator test, 2026-11-19: `git diff master <b> -- FILE` non-empty and `git log --no-merges master..<b> -- FILE`
-lists a commit): none of the pool's files (`game.c`, `game_80017618.c`, `game_800203A8.c`, `game_8002D004.c`, `game_80031618.c`,
-`game_8003545C.c`, `game_80037534.c`, `game_8003BE40.c`, `game_80043F34.c`, `game_800485E4.c`) is changed by farmhits, lane3, lane4,
+lists a commit): none of the pool's files (`game.c`, `cd_loader.c`, `world_draw.c`, `model_tables.c`, `pool_bearing.c`,
+`nearobj_slots.c`, `camera.c`, `actor_actions.c`, `stage_fx.c`, `collide_moji_hud.c`) is changed by farmhits, lane3, lane4,
 lane6 or swfix. (A triple-dot `--name-only` listing had shown lane3 on three of them; that was the merge-base artifact.)
 
 | Row | B | In place on the baseline | Forms measured (this task) | Permuter | Result |
@@ -21,7 +21,7 @@ lane6 or swfix. (A triple-dot `--name-only` listing had shown lane3 on three of 
 | `func_8005DE28` | 276 | n/a | Excluded: no longer FUNCTIONAL on the baseline (MATCHING as `Map_stage_marker_draw`, retry36b). | none | excluded |
 | `func_80046A0C` | 296 | **MATCH** (as `Stage_effect_pickup_test`) | The FUNCTIONAL body already built byte-identical; its device was the cast-read of byte arrays as halfwords (not a FAKEMATCH class). Retyped the tables honestly: `Pickup_reach` `u16 [][4]` and `Pickup_amounts` rows `PickupAmounts { u16 zenny[4]; u16 other[4]; }` (splat's `Pickup_life_amounts` is the `other` half): **MATCH** linked, no cast. devicelint 0, formlint clean. | none needed | **MATCHING** (f891ff535), naming pass 64c2e2d69 |
 | `func_80031AA4` | 328 | 42 lines | Not retried: only the scalar extern for an array object matches (refused UB, user 2026-10-28, named for this function). | none | FUNCTIONAL, unchanged. |
-| `Cd_supervise` | 336 | 17 lines (340 / 336 B) | Not retried: matches only in a one-function file with `-fno-expensive-optimizations` and a scalar `D_80098A98` (refused UB; `docs/hard.md`, 2026-10-28). The original rematerializes `D_80098A98`'s address before each call; the C keeps it in s0. | none | FUNCTIONAL, unchanged. |
+| `Cd_supervise` | 336 | 17 lines (340 / 336 B) | Not retried: matches only in a one-function file with `-fno-expensive-optimizations` and a scalar `Cd_result` (refused UB; `docs/hard.md`, 2026-10-28). The original rematerializes `Cd_result`'s address before each call; the C keeps it in s0. | none | FUNCTIONAL, unchanged. |
 | `func_8003A264` | 336 | 5 lines | Only the `D_80098688` load: the target loads it after the two 0x200 stores, cc1 hoists it above them (and 0x200 moves to v0). The permuter's best (height stored before f24): 5 lines in place, the same. | `nbbsp1mv` (1500 s, 30,030 iterations): best 160 against 170 unlinked, no linked gain | FUNCTIONAL, unchanged. |
 | `func_80039E50` | 348 | 8 lines | The twin of `func_8003A264` (`D_800A3964` hoisted above the 0x200 stores). | (shares `nbbsp1mv`'s answer) | FUNCTIONAL, unchanged. |
 | `func_80019DE0` | 436 | 25 lines | The stores are in the asm's order in the C; cc1 schedules the six 0x7F halfword stores before the two zero stores (`D_80098788`, `D_80098958`), and the target loads 0x7F into v1 first. | not run (one job at a time; time box) | FUNCTIONAL, unchanged. |

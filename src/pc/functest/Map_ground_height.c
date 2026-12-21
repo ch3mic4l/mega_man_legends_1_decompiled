@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `Map_ground_height` (src/main/game_800485E4.c): the ground height under a point (the callee of StgFx_init_effect, the play path's
- * stop after m7-userpath21). The callee chain is the production one, nothing is replaced: Map_cell_tile, the box tests through the table D_8008AA24 as the game
+/* Equivalence test of the FUNCTIONAL `Map_ground_height` (src/main/collide_moji_hud.c): the ground height under a point (the callee of StgFx_init_effect, the play path's
+ * stop after m7-userpath21). The callee chain is the production one, nothing is replaced: Map_cell_tile, the box tests through the table Map_box_tests as the game
  * has it (the indices 0 and 1 Map_clip_box, 2 Map_clip_wall_right_top, 3 Map_clip_wall_left_top, 4 Map_clip_wall_right_bottom, 5 Map_clip_wall_left_bottom, 6 Map_clip_diamond, 7 Map_clip_octagon, all C; the scenes use
  * the types 0x00..0x7F, the first part's type nibble picks the entry, and the entries 8..15 of the 16-entry window are not in the scene, so no type of 0x80 or more is
  * generated) and Map_part_slope_height (C). The asm is read from Map_ground_height.s of the matching build's split. S is the scratchpad,
@@ -12,7 +12,7 @@
  *     +4, flags +6, the word at +8): its low 24 bits address a chain block whose word +4 (when the flags' low 12 bits are nonzero) or +8 addresses the box
  *     list; the record's three halfwords are kept; then the words S+0x124, 0x128, 0x12C are cleared; a list whose first +8 word is 0 returns 0x7FFF;
  *   - boxes are 0x10 bytes (halfwords x0 x1 z0 z1, the part list address at +8, the count at +0xC); the list ends at a box whose +8 is zero. Per box: box[0..1] =
- *     record +0 plus x0, x1, box[2..3] = record +4 plus z0, z1, the type a1 = the first part's halfword +4; the test word D_8008AA24 + ((a1 & 0xF0) >> 2) is
+ *     record +0 plus x0, x1, box[2..3] = record +4 plus z0, z1, the type a1 = the first part's halfword +4; the test word Map_box_tests + ((a1 & 0xF0) >> 2) is
  *     called with (box, a1); a zero answer goes on to the next box; else per part (8 bytes: halfwords y0 y1 type param, a do-while over the box's count):
  *     box[4] = record +2 plus y0, box[5] = record +2 plus y1 (halfword sums), Map_part_slope_height(box, the part's type), and when box[4] < best (signed, best starts
  *     at 0x7FFF) and the halfword S+0xC2 < box[5] best = box[4];
@@ -57,12 +57,12 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 Map_cell_tile(s16 *arg0);
-s32 Map_clip_box(s16 *box, s32 arg1);
-s32 Map_clip_wall_right_top(s16 *box, s32 arg1);
-s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
-s32 Map_clip_wall_right_bottom(s16 *box, s32 arg1);
-s32 Map_clip_wall_left_bottom(s16 *box, s32 arg1);
+s32 Map_cell_tile(s16 *point);
+s32 Map_clip_box(s16 *box, s32 unused_type);
+s32 Map_clip_wall_right_top(s16 *box, s32 type);
+s32 Map_clip_wall_left_top(s16 *box, s32 type);
+s32 Map_clip_wall_right_bottom(s16 *box, s32 type);
+s32 Map_clip_wall_left_bottom(s16 *box, s32 type);
 s32 Map_clip_diamond(s16 *box);
 s32 Map_clip_octagon(s16 *box);
 typedef s32 BoxFn(s16 *box, s32 type);
@@ -84,7 +84,7 @@ static const Ps1FnEntry r4_e[] = {
 static const char *const r4_n[] = {"Map_clip_box", "Map_clip_wall_right_top", "Map_clip_wall_left_top", "Map_clip_wall_right_bottom", "Map_clip_wall_left_bottom", "Map_clip_diamond", "Map_clip_octagon"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 7, NULL, 0};
 
-/* D_8008AA24 as the game has it (the indices 8..15 of its 16-entry window are not in the scene: a type of 0x80 or more would reach an empty entry) */
+/* Map_box_tests as the game has it (the indices 8..15 of its 16-entry window are not in the scene: a type of 0x80 or more would reach an empty entry) */
 static void set_table(TsScene *s) {
     s->table[0] = PS1_FN_ADDR(Map_clip_box);
     s->table[1] = PS1_FN_ADDR(Map_clip_box);
@@ -220,7 +220,7 @@ static s32 model(const u8 *src, Stat *st) {
     for (;;) {
         u32 s3 = rd32(at(s1));
         u32 a1t = rd16u(at(s3) + 4);
-        u32 fn = D_8008AA24[(a1t & 0xF0u) >> 4];
+        u32 fn = Map_box_tests[(a1t & 0xF0u) >> 4];
         u32 b;
 
         sp10[0] = (s16)(sp20[0] + rd16u(at(s4) + 0));

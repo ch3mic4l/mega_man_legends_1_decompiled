@@ -61,14 +61,14 @@ void functest_st07_Stg_init_scene_actor(void) {
     static const s32 vs[] = {0, 1, -1, 0x10000, -0x12345, 0x7fffffff};
     u8 saved[WIN];
     FtGenHook *oldhook = ft_gen_hook;
-    FtProbeRec *oldh = ft_hook_func_80048E6C;
+    FtProbeRec *oldh = ft_hook_Record_height_probe;
     unsigned i, j, k, cases = 0;
     memcpy(saved, ps1ram + REC, WIN);
-    ft_gen_hook = call; ft_hook_func_80048E6C = NULL;
+    ft_gen_hook = call; ft_hook_Record_height_probe = NULL;
     for (i = 0; i < 6; i++) for (j = 0; j < 6; j++) for (k = 0; k < 6; k++) {
         exercise(sel[i], sel[j], hs[k], vs[(i + j + k) % 6], i * 36 + j * 6 + k); cases++;
     }
     FT_CHECK(cases == 216);
-    ft_gen_hook = oldhook; ft_hook_func_80048E6C = oldh;
+    ft_gen_hook = oldhook; ft_hook_Record_height_probe = oldh;
     memcpy(ps1ram + REC, saved, WIN);
 }

@@ -49,14 +49,14 @@ The door object's state 1 (the record's notes are at the definition and in `docs
 
 **Question (answered by the orchestrator, 2026-10-22): may MATCHING C use an asm-label scalar view of a global (`extern s32 X_view
 __asm__("D_800988FC");`) when the shared header declares the global as an array?** No, not for now: the one precedent (`Shadow_queue_count_view`,
-`src/main/game_8002C794.c`) is PC-side, and a second name for `D_800988FC` with another type is an aliasing hazard the PC build would carry
+`src/main/shadow.c`) is PC-side, and a second name for `D_800988FC` with another type is an aliasing hazard the PC build would carry
 (the host compiler may assume the two names never alias). The function stays FUNCTIONAL; a later decision (for example `stgmodel.h`
 declaring the count as a scalar for all its users) would reopen it.
 
 ### st00 `func_8010C6B8` (360 B; checked-in FUNCTIONAL 74 differing lines, 392 B): best variant 20 lines, 356 B
 
 The sprite-id sequence step. Baseline (r3, `9b30b730`): the checked-in FUNCTIONAL C (with the null-cursor `seq_at` helper) measured with
-the plain command `tools/diff.py func_8010C6B8 --unit st00/text_8010A9C8 --nonmatching` on the current built tree gives 74 differing
+the plain command `tools/diff.py func_8010C6B8 --unit st00/scene_actors --nonmatching` on the current built tree gives 74 differing
 lines, 392 vs 360 B (score 5087). Without a current linked ELF (any source edit, even a no-op comment, makes `current_linked_elf` reject
 the stale ELF, and the diff then compares symbols by name) the same C gives 69 lines (score 5047); the other `NON_MATCHING` block in the
 file (`func_8010C35C`) changes neither figure. The 39 lines of the source comment are the first FUNCTIONAL form (`116c2e31`), before

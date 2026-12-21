@@ -7,7 +7,7 @@ load's unpacker makes the spawn record's), so `pc_game --save-pos X,Y,Z,ANG` wit
 itself puts the player. This tool finds such points in the stage overlays the matching build made (`build/us/ovl/stNN.bin` and `.elf`, byte for
 byte the disc's; read at run time, nothing of them is written or committed):
 
-- **spawn**: the stage's own spawn list for an area (the table its `Stg_entry_setup` passes to `func_8002EA50`), its kind-0x00 entry for player 0:
+- **spawn**: the stage's own spawn list for an area (the table its `Stg_entry_setup` passes to `Stage_spawn_entry_list`), its kind-0x00 entry for player 0:
   the point the game places the player at when it enters the area by script (`place` set); the angle is the entry's byte +7 times 16.
 - **door**: every door entry (`Stg_ent`, 0x18 bytes, the lists of the table `Stg_entry_setup` puts in scratchpad 0x50) of any stage overlay whose
   destination stage byte (+6) is N: its destination area (+7) and its destination point and angle (+0x10..+0x16), where a door transfer puts the
@@ -34,10 +34,10 @@ ROOT = Path(__file__).resolve().parents[2]
 BASE = 0x80100000          # every stage overlay's window
 NSTAGES = 31               # stages 0..30, overlays st00..st1e
 ENT_SIZE = 0x18            # Stg_ent
-SPAWN_SIZE = 0x14          # a spawn-list entry (game_8002E3D0.c, func_8002EA50)
+SPAWN_SIZE = 0x14          # a spawn-list entry (actor_math.c, Stage_spawn_entry_list)
 
 ENT_RE = (re.compile(r"SCRATCHPAD\(0x50\)\) = (D_[0-9A-F]{8})\["), re.compile(r"extra = &(D_[0-9A-F]{8})\["))
-SPAWN_RE = re.compile(r"func_8002EA50\(PS1_P\(\w+, (D_[0-9A-F]{8})\[")
+SPAWN_RE = re.compile(r"Stage_spawn_entry_list\(PS1_P\(\w+, (D_[0-9A-F]{8})\[")
 # the default candidate where 0 does not keep the player in the stage (docs/pc-stagecards.md, "Stops"): stage 22's areas 0 and 2 run a scene that
 # transfers to stage 19 / 27 within about 1,000 passes, its area 1 stays; stage 24 area 0 reads st18's cursor D_801078B4 while it is 0 (st18
 # Stg_step_slot5_vertex_scripts, a NULL host pointer on the PC: SIGSEGV), its area 1 stands
@@ -56,9 +56,14 @@ class Overlay:
 
     @classmethod
     def load(cls, root, n):
-        """stage n's overlay of the matching build (build/us/ovl/stNN.bin, .elf) and its two tables, named in its text.c"""
+        """stage n's overlay of the matching build (build/us/ovl/stNN.bin, .elf) and its two tables, named in its first source:
+        text.c, or the overlay's only C file when a single-file overlay carries a descriptive name (m7-filenames1)"""
         name = f"st{n:02x}"
         binf, elf, src = root / "build/us/ovl" / f"{name}.bin", root / "build/us/ovl" / f"{name}.elf", root / "src/ovl" / name / "text.c"
+        if not src.is_file():
+            only = sorted((root / "src/ovl" / name).glob("*.c"))
+            if len(only) == 1:
+                src = only[0]
         for f in (binf, elf, src):
             if not f.is_file():
                 raise SetupError(f"{f.relative_to(root)} not found (run `make` for the matching build's overlays)")

@@ -4,7 +4,7 @@
   kind: "baseline"
   tool: "devicelint"
   rule: "D17 fakematch-marker"
-  file: "src/ovl/st0a/text_8010F1F0.c"
+  file: "src/ovl/st0a/shots_and_particles.c"
   function: "St0a_step_homing_object_fall"
   text: "FAKEMATCH(ps1-split) uses unregistered alias STG_SET_BYTE_PAIR_HALF for PS1_SET_BYTE_PAIR_HALF: `STG_SET_BYTE_PAIR_HALF`"
   body_sha256: "6e2de5857109249299f3f22655f6d2473a4f9e611b68105dc74cc529b46426b4"

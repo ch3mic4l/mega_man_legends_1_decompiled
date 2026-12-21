@@ -1,17 +1,17 @@
-/* Equivalence test of `Load_screen_end_step` (MATCHING since m7-swfix21; src/main/game_80017618.c): stage-load step 8, the last, which waits for the frame's buffer byte and then resets the two
+/* Equivalence test of `Load_screen_end_step` (MATCHING since m7-swfix21; src/main/cd_loader.c): stage-load step 8, the last, which waits for the frame's buffer byte and then resets the two
  * display buffers' offsets and clip flags. The expectation comes from the original asm, read instruction by instruction (Load_screen_end_step.s of the matching build's split):
  *
- *   - the sub-state is the signed byte at D_80098A6B: 0 and 1 are handled, anything else returns with nothing written (the frame is 0x20 bytes);
- *   - sub-state 0: b is the unsigned byte at scratchpad 0. b == 0: when the word D_80098824 is non-zero it is cleared (a word store), then return. b != 0: when D_80098824 is
+ *   - the sub-state is the signed byte at Fade_ctl_substep: 0 and 1 are handled, anything else returns with nothing written (the frame is 0x20 bytes);
+ *   - sub-state 0: b is the unsigned byte at scratchpad 0. b == 0: when the word Frame_skip_scene_draw is non-zero it is cleared (a word store), then return. b != 0: when Frame_skip_scene_draw is
  *     zero (and only then) the following stores happen, in this order: halfwords D_800C0C66 = 0, D_800C0C5E = 0, D_800C0C4A = 0x100; bytes D_800C0C74 = 1, D_800C0C72 = 0,
- *     D_800C0C73 = 1; halfwords D_800C0CF6 = 0x100, D_800C0CEE = 0x100, D_800C0CDA = 0; bytes D_800C0D04 = 1, D_800C0D02 = 0, D_800C0D03 = 1; words Frame_skip_draw_otag = 0, D_80098824 = 0;
- *     last the byte D_80098A6B = (the sub-state read at the start, 0) + 1 = 1. A non-zero D_80098824 with b != 0 returns with nothing written;
+ *     D_800C0C73 = 1; halfwords D_800C0CF6 = 0x100, D_800C0CEE = 0x100, D_800C0CDA = 0; bytes D_800C0D04 = 1, D_800C0D02 = 0, D_800C0D03 = 1; words Frame_skip_draw_otag = 0, Frame_skip_scene_draw = 0;
+ *     last the byte Fade_ctl_substep = (the sub-state read at the start, 0) + 1 = 1. A non-zero Frame_skip_scene_draw with b != 0 returns with nothing written;
  *   - sub-state 1: the word Frame_skip_draw_otag = 0, the halfword Fade_timer = 0, then a call of Thread_exit (the thread's end; here a recording double of this test: it must be called
  *     exactly once, with the stores before it done: the double copies the memory at the call and the test compares that copy, because the real call ends the thread and
  *     nothing after it runs), then return.
  *
  * Two independent expectations per call: (1) `construct()`, field by field from the description above; (2) `asm_model()`, the asm's loads and stores in order on a shadow image
- * (the same facts, in the asm's order; the byte value stored at D_80098A6B comes from the sub-state loaded at the start). Neither calls the C. Synthetic data in `ps1ram` at the data
+ * (the same facts, in the asm's order; the byte value stored at Fade_ctl_substep comes from the sub-state loaded at the start). Neither calls the C. Synthetic data in `ps1ram` at the data
  * symbols' offsets; every byte of the windows is a sentinel. */
 #include "functest.h"
 
@@ -29,8 +29,8 @@ _Static_assert(FT_SAME_TYPE(Load_screen_end_step, ModeFn), "Load_screen_end_step
 
 
 #define OFF_BUSY 0x00098810u /* Frame_skip_draw_otag: s32 */
-#define OFF_FLAG 0x00098824u /* D_80098824: s32 */
-#define OFF_SUB 0x00098A6Bu  /* D_80098A6B: s8 */
+#define OFF_FLAG 0x00098824u /* Frame_skip_scene_draw: s32 */
+#define OFF_SUB 0x00098A6Bu  /* Fade_ctl_substep: s8 */
 #define OFF_FADE 0x00098A72u /* Fade_timer: s16 */
 #define W1_LO 0x00098800u    /* window 1: the variables above */
 #define W1_LEN 0x300u

@@ -12,12 +12,12 @@ C forms. Scores use that tool's scale; a farm permuter score is a separate scale
 
 | Function | Unit | Tier | C / original bytes | Differing lines | Diff score | Targeted checks |
 |---|---|---|---:|---:|---:|---:|
-| `func_80026B04` | `game_800203A8.c` | FUNCTIONAL | 2,000 / 1,988 | 199 | 7,087 | 28,707 |
-| `func_8002626C` | `game_800203A8.c` | FUNCTIONAL | 1,352 / 1,344 | 21 | 565 | 12,105 |
-| `func_800289A0` | `game_800203A8.c` | FUNCTIONAL | 1,076 / 1,088 | 133 | 6,233 | 9,254 |
-| `func_800477A0` | `game_80047318.c` | FUNCTIONAL | 680 / 1,064 | 245 | 18,160 | 22,759 |
+| `func_80026B04` | `world_draw.c` | FUNCTIONAL | 2,000 / 1,988 | 199 | 7,087 | 28,707 |
+| `func_8002626C` | `world_draw.c` | FUNCTIONAL | 1,352 / 1,344 | 21 | 565 | 12,105 |
+| `func_800289A0` | `world_draw.c` | FUNCTIONAL | 1,076 / 1,088 | 133 | 6,233 | 9,254 |
+| `func_800477A0` | `effect_scale_radial.c` | FUNCTIONAL | 680 / 1,064 | 245 | 18,160 | 22,759 |
 
-### func_80026B04 (`src/main/game_800203A8.c`, 1,988 bytes)
+### func_80026B04 (`src/main/world_draw.c`, 1,988 bytes)
 
 Its 497 normalized instructions are identical to `func_80023EA8`, including the
 call to `func_8002466C`. The C and independent assembly-model fixtures reuse that
@@ -72,7 +72,7 @@ all 64 GTE registers and unchanged RAM outside the regions. An early-skip
 hand control must differ from each expected image. The draw boundary for
 `func_80024F30` includes its tag store. All three remain FUNCTIONAL.
 
-### func_8002626C (`src/main/game_800203A8.c`, 1,344 bytes)
+### func_8002626C (`src/main/world_draw.c`, 1,344 bytes)
 
 The 336 normalized instructions match `func_8002466C`, **not** `func_80022A94`
 (the earlier sibling identification in `hard-m7-mainasm1.md` was incorrect).
@@ -96,7 +96,7 @@ committed defined C and its figures above remain unchanged.
 No uninitialized padding or early raw-pointer scheduling form is acceptable
 for promotion.
 
-### func_800289A0 (`src/main/game_800203A8.c`, 1,088 bytes)
+### func_800289A0 (`src/main/world_draw.c`, 1,088 bytes)
 
 Proposed name: `Model_draw_block_bounded`, called by `Model_draw_jointed_st17`.
 The existing `ModelHead` view supplies the exact `void (ModelHead *)` prototype.
@@ -111,7 +111,7 @@ those partial writes. Six boundary rows cover triangle and quad slots
 hand controls, including an off-by-one bound mutant, are required to fail.
 The 133-line allocation/scheduling gap remains FUNCTIONAL; no permuter run.
 
-### func_800477A0 (`src/main/game_80047318.c`, 1,064 bytes)
+### func_800477A0 (`src/main/effect_scale_radial.c`, 1,064 bytes)
 
 Proposed name: `Effect_step_scale_fade`. The exact `void (u8 *)` handler is
 dispatched by `Effect_scale_draw_step` through `D_8008A718`; its effect kind is unknown.

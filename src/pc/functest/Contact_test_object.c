@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag masks, halfword values and expected stores derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Contact_test_object` (src/main/game_800485E4.c, include/actorhit.h): the contact test of the target actor record against an object. The
+/* Equivalence test of `Contact_test_object` (src/main/collide_moji_hud.c, include/actorhit.h): the contact test of the target actor record against an object. The
  * expectation comes from the original asm, read instruction by instruction (Contact_test_object.s of the matching build's split):
  *
  *   - fp = (s8)t[0x74] is kept for the end; Contact_read_part_positions(obj, object_pos, object_prev, arg) (the production C, run for real) sets the two vectors from the object record; Map_set_probe_vector (+0x78 word of the target, a vector address or 0) writes the three
@@ -11,11 +11,11 @@
  *     Contact_carry_position(o, t, object_pos, object_prev, cur, sav); r = Contact_push_out(o, object_pos, cur, sav, flag, flip); r > 0: when one axis passes (d == 0 or d and e differ in sign, and |d| < |e - d| - 0x80000),
  *     a class-zero target (t[1] == 0) whose scratchpad byte 0xF7 is 0 gets +0x188 += val & 0xFF | val & ~0xFF and +0x71 = 0x80 | ((((o.ang - t.ang + t+0x116) & 0xFFF) + 0x200 >> 10 & 3) + 1);
  *     then a scratchpad byte 0xF6 of 0 with 0xF7 nonzero sets t[0x74] = 0, +0xC0 = obj2, t[0x76] = scratchpad 0xF7; r < 0 returns 0; then +0x1C and +0x24 take cur[0] and cur[2], and the
- *     probe runs again: nonzero: if D_80098AC4 - 0x40000 < t+0x20 < D_80098AC4 + 0x200000 and t[0x74] == 0: +0x20 = D_80098AC4, +0x76 = 1, +0xC0 = obj2, else +0x20 = cur[1];
- *     zero: +0x20 = cur[1] and, with +0x76 nonzero, +0x74 = fp, +0x76 = 0, +0xC0 = 0; func_80030150(t+0x1C, t+0x14); returns r.
+ *     probe runs again: nonzero: if Contact_probe_height - 0x40000 < t+0x20 < Contact_probe_height + 0x200000 and t[0x74] == 0: +0x20 = Contact_probe_height, +0x76 = 1, +0xC0 = obj2, else +0x20 = cur[1];
+ *     zero: +0x20 = cur[1] and, with +0x76 nonzero, +0x74 = fp, +0x76 = 0, +0xC0 = 0; Math_round_fixed_to_s16(t+0x1C, t+0x14); returns r.
  *
  * Every callee that is asm or in another unit is a **recording double** (wraps.h: own hooks for Contact_probe_floor, Contact_carry_position, Contact_push_out, RotMatrixYXZ and
- * Math_rotate_point_about_pivot, the generic hook for func_80030150; test doubles of pc_functest only). Map_set_probe_vector and Pool_class_of_id run for real: the first one's effect is read on the
+ * Math_rotate_point_about_pivot, the generic hook for Math_round_fixed_to_s16; test doubles of pc_functest only). Map_set_probe_vector and Pool_class_of_id run for real: the first one's effect is read on the
  * scratchpad (the doubles' snapshots see the words, so its position in the order is observed), the second is a pure function. A double logs one record at entry: its arguments (a
  * PS1 address as the word, a stack array as a role number: the array the first helper that defines it received, so a call with the wrong array shows), a snapshot of the target
  * record (0x200 bytes), the object record (0x80 bytes from +0x40... all 0x100), the scratchpad window 0xE0..0x140 and the arrays that are valid at that call; then applies the case's
@@ -46,7 +46,7 @@
 #define T0 0x00140000u   /* the target record */
 #define O0 0x00150000u   /* the object record */
 #define VEC_OFF 0x001C0000u /* the vector Map_set_probe_vector reads */
-#define G_OFF 0x00098AC4u   /* D_80098AC4 */
+#define G_OFF 0x00098AC4u   /* Contact_probe_height */
 #define NOPOS 0xFFFFFFFFu
 #define TSN 0x200u
 #define OSN 0x100u
@@ -105,7 +105,7 @@ typedef struct {
     int vw;            /* 1: Contact_carry_position overwrites object_pos, 2: it overwrites object_prev, 4: Contact_push_out overwrites object_pos */
     s32 vwv[4];
     s32 out[3];        /* Math_rotate_point_about_pivot's moved vector */
-    s32 g;             /* D_80098AC4 */
+    s32 g;             /* Contact_probe_height */
     Mut mut[MAXMUT];
     u32 nmut;
 } Case;
@@ -145,7 +145,7 @@ static const char *const FLAW_NAME[F_NFLAW] = {
     "none", "Map_set_probe_vector skipped", "flip inverted", "hold test skipped", "probe arguments swapped", "flag-0 rotation only for a class-zero target", "relative angle swapped",
     "+0x46 without the 0x200", "result 0x4001", "sign test > 0", "threshold 0x8000", "Z axis skipped", "<= for <", "+0x188 not added", "+0x71 without 0x80", "val without the mask",
     "F6 test != 0", "+0x74 not cleared", "height window narrowed", "mode byte not tested", "second probe skipped", "saved mode from the current byte", "+0x1C not written",
-    "+0x24 from cur[3]", "negative result continues", "func_80030150 skipped", "result of the second probe", "+0x48 from vy", "stray RAM store", "gap taken after the callees",
+    "+0x24 from cur[3]", "negative result continues", "Math_round_fixed_to_s16 skipped", "result of the second probe", "+0x48 from vy", "stray RAM store", "gap taken after the callees",
     "relative vector taken after the callees", "Contact_push_out gets object_prev", "zero vector not cleared", "class bit 0x10 only"};
 
 static u8 base_ram[PS1_RAM_SIZE], init_ram[PS1_RAM_SIZE], c_ram[PS1_RAM_SIZE], m_ram[PS1_RAM_SIZE], exp_ram[PS1_RAM_SIZE], tmp_ram[PS1_RAM_SIZE], tmp2_ram[PS1_RAM_SIZE],
@@ -702,7 +702,7 @@ static void apply_st(u8 *ram, u8 *scr, const Case *cs, const St *x) {
     }
 }
 /* the fixture is a valid list: +0x88 leads to it, each entry's part table lies inside it and holds cnt parts, every part's type selector (type & 0xF0) >> 4 is inside the eight-entry
- * D_8008AA24 table (0..7), and the walk ends at the entry with a zero part table within LISTN bytes */
+ * Map_box_tests table (0..7), and the walk ends at the entry with a zero part table within LISTN bytes */
 static void list_valid(const Case *cs) {
     u32 ent = rd32(rd32(cs->o + 0x88) & 0x1FFFFFFFu) & 0x1FFFFFFFu, k, n = 0;
 
@@ -1076,6 +1076,7 @@ static void st_zero_vec(Lit *l) {
 static void literal_rows(void) {
     Lit l;
     u32 T = T0, O = O0;
+    u32 i;
 
     memset(base_ram, 0, PS1_RAM_SIZE);
     pd_ref_changed();
@@ -1168,7 +1169,7 @@ static void literal_rows(void) {
 
     /* E: contact, the move returns 1; X axis: gap -0x40 (cur 0xFC0 - sav 0x1000), relative +0x100000: the signs differ, |gap| 0x40 < 0x100040 - 0x80000: passes; class zero and scratchpad
      * 0xF7 = +0x76 = 0: +0x188 = (0x10 + 0x78) | 0x12345600, +0x71 = 0x80 | (((0x0300 - 0x0100 + 0x10 & 0xFFF) + 0x200 >> 10 & 3) + 1) = 0x82; no hold (0xF7 is 0); the double's cur
-     * goes to +0x1C and +0x24, +0x20 takes cur[1]; the second probe is 0 and +0x76 is 0: nothing released; func_80030150 recorded */
+     * goes to +0x1C and +0x24, +0x20 takes cur[1]; the second probe is 0 and +0x76 is 0: nothing released; Math_round_fixed_to_s16 recorded */
     lit_start(&l, "E contact, X axis", 0);
     l.cs.pr[0] = 1;
     l.cs.pr[1] = 0;
@@ -1209,7 +1210,7 @@ static void literal_rows(void) {
     check_case(&l, 1);
 
     /* F: contact, the move returns 2; no axis passes (the gaps and the relative vector have the same sign); a hold: scratchpad 0xF6 = t[0x74] = 0 and 0xF7 = t[0x76] = 5:
-     * +0x74 = 0, +0xC0 = 0x1234, +0x76 = 5; then +0x1C/+0x24 = cur[0]/cur[2]; the second probe is nonzero and +0x20 = 0x2FFFFF is inside (D_80098AC4 0x300000 - 0x40000 .. + 0x200000)
+     * +0x74 = 0, +0xC0 = 0x1234, +0x76 = 5; then +0x1C/+0x24 = cur[0]/cur[2]; the second probe is nonzero and +0x20 = 0x2FFFFF is inside (Contact_probe_height 0x300000 - 0x40000 .. + 0x200000)
      * with the mode byte 0: +0x20 = 0x300000, +0x76 = 1, +0xC0 = 0x1234 */
     lit_start(&l, "F contact, hold, height window", 1);
     l.cs.pr[0] = 1;
@@ -1294,8 +1295,63 @@ static void literal_rows(void) {
     st(&l, 0xC0, 4, 0, 1);
     l.ret = 0;
     check_case(&l, 1);
-    (void)T;
-    (void)O;
+    /* The rotation takes signed halfwords. Its result can overflow a signed sum on X and Z,
+     * or underflow when the release subtracts 0x200 from Y. Only the low halfwords survive. */
+    lit_start(&l, "I release at both displacement limits", 1);
+    l.cs.out[0] = 0x7FFFFFFF;
+    l.cs.out[1] = S32_MIN;
+    l.cs.out[2] = 0x7FFFFFFF;
+    pre(&l, 0x76, 1, 0x80, 1);
+    pre(&l, 0xC0, 4, 0x1234, 1);
+    pre(&l, 0x44, 2, 1, 1);
+    pre(&l, 0x46, 2, 0xFFFF, 1);
+    pre(&l, 0x48, 2, 0x8000, 1);
+    pre(&l, 0x44, 2, 0x8000, 3);
+    pre(&l, 0x46, 2, 0x7FFF, 3);
+    pre(&l, 0x48, 2, 0xFFFF, 3);
+    EX_PROBE(&l, T, O, 1, 0x8000);
+    ex(&l, K_ROT, R_ROT, R_M, 0, 0, 0, 0, 2);
+    l.ex[l.nex - 1].has_rot = 1;
+    ex(&l, K_APPLY, R_M, R_MV, R_ZR, 0, 0, 0, 3);
+    l.ex[l.nex - 1].has_mv = 1;
+    l.ex[l.nex - 1].mv[0] = -32768;
+    l.ex[l.nex - 1].mv[1] = 32767;
+    l.ex[l.nex - 1].mv[2] = -1;
+    st_zero_vec(&l);
+    st(&l, 0x44, 2, 0, 1);
+    st(&l, 0x48, 2, 0x7FFF, 1);
+    st(&l, 0x46, 2, 0xFDFF, 1);
+    st(&l, 0x76, 1, 0, 1);
+    st(&l, 0xC0, 4, 0, 1);
+    l.ret = 0x4000;
+    check_case(&l, 1);
+
+    /* At either signed limit the floor equals the old height but a bound wraps.
+     * The signed comparisons reject the window and the pushed height wins. */
+    for (i = 0; i < 2; i++) {
+        lit_start(&l, i ? "J upper bound wraps" : "J lower bound wraps", 0);
+        l.cs.g = i ? 0x7FFFFFFF : S32_MIN;
+        l.cs.pr[0] = l.cs.pr[1] = 1;
+        l.cs.mvret = 0;
+        l.cs.cur2_w = 1;
+        l.cs.cur2[0] = 0x11;
+        l.cs.cur2[1] = 0x22;
+        l.cs.cur2[2] = 0x33;
+        pre(&l, 0x20, 4, (u32)l.cs.g, 1);
+        EX_PROBE(&l, T, O, 0, 0x8000);
+        EX_PRE(&l, T, O);
+        EX_MOVE(&l, T, O, 0, 0x8000);
+        EX_PROBE(&l, T, O, 0, 0x8000);
+        EX_RND(&l, T);
+        st_zero_vec(&l);
+        st(&l, 0xF6, 1, 0, 2);
+        st(&l, 0xF7, 1, 0, 2);
+        st(&l, 0x1C, 4, 0x11, 1);
+        st(&l, 0x24, 4, 0x33, 1);
+        st(&l, 0x20, 4, 0x22, 1);
+        l.ret = 0;
+        check_case(&l, 1);
+    }
 }
 
 /* ---- the sweep ---- */
@@ -1396,7 +1452,7 @@ static void sweep(u32 n) {
             pre(&l, 0x1C + 4 * k, 4, (u32)sav[k] + (u32)a[k], 1);
         }
         {
-            /* the height: around the window's edges, relative to D_80098AC4 */
+            /* the height: around the window's edges, relative to Contact_probe_height */
             static const s32 H[] = {-0x40001, -0x40000, -0x3FFFF, 0, 0x1FFFFF, 0x200000, 0x200001, 1, -1, 0x7FFFFFFF, S32_MIN};
 
             if (((r3 >> 14) & 3u) != 0) {
@@ -1474,4 +1530,6 @@ void functest_Contact_test_object(void) {
     pd_end();
     memcpy(ps1ram, keep_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, keep_scr, PS1_SCRATCH_SIZE);
+    FT_CHECK(memcmp(ps1ram, keep_ram, PS1_RAM_SIZE) == 0);
+    FT_CHECK(memcmp(g_scratch, keep_scr, PS1_SCRATCH_SIZE) == 0);
 }

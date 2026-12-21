@@ -50,13 +50,13 @@ segments:
     vram: 0x80100004
     subsegments:
       - [0x4, .rodata, text]
-      - [0x78, .rodata, text_80105868]
-      - [0xb4, .rodata, text_80109B1C]
-      - [0x100, .rodata, text_8010BBD4]
+      - [0x78, .rodata, turning_and_leashed_actors]
+      - [0xb4, .rodata, route_and_facing_actors]
+      - [0x100, .rodata, hold_marker]
       - [0x12c, c, text]
-      - [0x5868, c, text_80105868]
-      - [0x9b1c, c, text_80109B1C]
-      - [0xbbd4, c, text_8010BBD4]
+      - [0x5868, c, turning_and_leashed_actors]
+      - [0x9b1c, c, route_and_facing_actors]
+      - [0xbbd4, c, hold_marker]
   - name: st0c_data
     type: code
     align: 4                # the default 16 would pad the file order (ld __romPos)

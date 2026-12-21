@@ -1,4 +1,4 @@
-/* Equivalence test of `Support_data_talk_step` of the SUPPORT overlay (src/ovl/support/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__Support_data_talk_step): the "Talk to Data" step of the support
+/* Equivalence test of `Support_data_talk_step` of the SUPPORT overlay (src/ovl/support/support_screen.c, MATCHING since m7-swfix15; the C symbol of the PC build is support__Support_data_talk_step): the "Talk to Data" step of the support
  * car menu, a state machine on the step byte S = Support_step (unsigned). The expectation comes from the original asm, read instruction by instruction (Support_data_talk_step.s of the matching build's
  * split, the jump table jtbl_801D8100 and the code after it):
  *
@@ -8,7 +8,7 @@
  *     E = the halfword Support_model_a_pos_z (sign-extended); Support_view_start_distance = A, Support_view_start_yaw = B, Support_view_start_pitch = C, Support_view_target_focus_x = D, Support_view_target_focus_z = E, Support_step = S' + 1.
  *   - 1 and 10: the halfword D_801DC212 is loaded unsigned, 1 is subtracted, it is stored back (halfword); if the stored halfword is 0 the byte Support_step (read AFTER the store) counts up;
  *     then Support_interpolate_view is called.
- *   - 2: func_8005382C(0, 0x801E4000, 0x8F); then the byte Support_step (read AFTER the call) counts up.
+ *   - 2: Moji_start_slot_message(0, 0x801E4000, 0x8F); then the byte Support_step (read AFTER the call) counts up.
  *   - 3: when the word D_80098A58 is not negative, Support_step = 4 if its low byte is 1, 9 if the low byte is 3, else 2.
  *   - 4: Support_data_save_step().
  *   - 9: the quad copy as in step 0; the reads A = Support_view_distance, B = Support_view_yaw; Support_view_target_focus_x = 0x40, Support_view_target_focus_y = -0x96, Support_view_target_distance = 0x180, Support_view_target_pitch = 0x80, D_801DC212 = 0x10; the reads

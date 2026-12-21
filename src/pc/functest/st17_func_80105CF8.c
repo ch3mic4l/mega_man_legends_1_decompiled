@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The offsets are read off the asm; the record bytes and values are made up. */
-/* Equivalence test of st17 func_80105CF8 (src/ovl/st17/text_80105A0C.c, 12 B, MATCHING; the C symbol of the PC build is
+/* Equivalence test of st17 func_80105CF8 (src/ovl/st17/glow_sparks.c, 12 B, MATCHING; the C symbol of the PC build is
  * st17__func_80105CF8). The expectation comes from the original asm: `andi a1, a1, 0x3FF; jr ra; sh a1, 0x94(a0)`: the
  * halfword at +0x94 of the record becomes value & 0x3FF, and no other byte of the record changes. */
 #include "functest.h"

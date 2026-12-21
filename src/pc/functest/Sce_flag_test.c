@@ -1,4 +1,4 @@
-/* Equivalence test of `Sce_flag_test` (FAKEMATCH(frame-pad) since m7-mainpromo5; src/main/game_80017618.c): whether scenario flag `flag` is set in
+/* Equivalence test of `Sce_flag_test` (FAKEMATCH(frame-pad) since m7-mainpromo5; src/main/cd_loader.c): whether scenario flag `flag` is set in
  * the bit area Sce_flag. The expectation comes from the original asm, read instruction by instruction (Sce_flag_test.s of the matching build's split):
  *
  *   - a1 = flag & 7; a0 = flag >> 3 (srl: a logical shift of the whole 32-bit argument); v1 = 0x80;

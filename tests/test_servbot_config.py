@@ -55,6 +55,122 @@ def test_the_config_loads_and_names_only_workers(sb, tmp_path):
         assert f"## {sec}" in Path(cfg["docs"]).read_text() or f"### {sec}" in Path(cfg["docs"]).read_text(), sec
 
 
+REVIEW_LINT = {"command": ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/mjs/reportlint_job.py", "{report}", "--brief", "{brief}",
+                           "--tree", "{worktree}"], "timeout": 600, "job": r"reportlint-job: MJS job (\S+)"}
+
+
+def test_the_tracked_review_lint_names_this_trees_tool_and_finds_its_job_line():
+    """m7-slmjs2 part 1a: the tracked `review_lint` block (the slmjs1 report's entry 3) runs master's tools/mjs/reportlint_job.py, which exists
+    here, and its `job` regex finds the job id on the line that tool prints after a submit. No Servbot needed."""
+    import re
+    import yaml
+    raw = yaml.safe_load((ROOT / "config" / "servbot.yaml").read_text())
+    assert raw["review_lint"] == REVIEW_LINT
+    tool = ROOT / Path(REVIEW_LINT["command"][1]).relative_to("/home/chris/MML1")
+    assert tool.is_file(), tool
+    printed = re.search(r'print\(f"(reportlint-job: MJS job \{job_id\}[^"]*)"', tool.read_text())
+    assert printed, "reportlint_job.py no longer prints `reportlint-job: MJS job {job_id} ...`"
+    line = re.sub(r"\{[^{}]*\}", "x", printed.group(1).replace("{job_id}", "261208-190000-abc123"))
+    found = [m.group(1) for m in re.finditer(REVIEW_LINT["job"], "noise\n" + line + "\n", re.M)]
+    assert found == ["261208-190000-abc123"], (line, found)
+
+
+def test_servbot_parses_the_tracked_review_lint(sb, tmp_path):
+    """The tracked config loads with the block and Servbot's own parser (servbot/core.py parse_review_lint, Servbot 3cccf08) keeps it as given."""
+    core, _ = sb
+    assert hasattr(core, "parse_review_lint"), f"Servbot at {SERVBOT_SRC} has no review_lint: merge its branch m7-slmjs1 (b386a8d) first"
+    cfg = committed_config(core, tmp_path)
+    # m7-retrotool35: Servbot since m7-revlintbatch1/retrotool34 adds identity, wait and pending_job to the parsed block, and the tracked
+    # review_lint_wait sets wait: the given keys stay as given; the rest is the parse of the block with its sibling merged
+    assert {k: cfg["review_lint"][k] for k in REVIEW_LINT} == {**REVIEW_LINT, "timeout": 600.0}
+    merged = {**REVIEW_LINT, **({"wait": cfg["review_lint"]["wait"]} if cfg["review_lint"].get("wait") else {})}
+    assert core.parse_review_lint("mml", merged) == cfg["review_lint"]
+
+
+def test_the_tracked_rangelint_wait_finds_the_job_in_the_pending_note_revlint_job_writes():
+    """m7-retrotool34 (retro 2026-12-18 #3): the sibling `review_rangelint_wait` block names ONE waiter with `{job}` and a `pending_job` regex
+    that finds the job id in the PENDING note tools/mjs/revlint_job.py itself writes while its job runs (the oracle is that tool's source, not
+    this config), and finds none in the note it writes while it is still submitting. No Servbot needed."""
+    import re
+    import yaml
+    raw = yaml.safe_load((ROOT / "config" / "servbot.yaml").read_text())
+    side = raw["review_rangelint_wait"]
+    assert set(side) == {"wait", "pending_job"} and "review_rangelint" in raw
+    assert Path(side["wait"][-2] if len(side["wait"]) > 2 else side["wait"][0]).name == "mjswake.py" and side["wait"][-1] == "{job}"
+    assert not set(side) & set(raw["review_rangelint"])                     # never both: Servbot refuses an option set twice
+    src = (ROOT / "tools" / "mjs" / "revlint_job.py").read_text()
+    notes = re.findall(r'f"(state: PENDING: [^"]*)"', src)
+    running = [n for n in notes if "MJS job {job}" in n]
+    submitting = [n for n in notes if "submitting" in n]
+    assert running and submitting, notes
+    fill = lambda n: re.sub(r"\{[^{}]*\}", "x", n.replace("{job}", "261218-090000-abc123"))  # noqa: E731
+    for note in running:
+        assert [m.group(1) for m in re.finditer(side["pending_job"], "head\n" + fill(note) + "\n", re.M)] == ["261218-090000-abc123"], note
+    for note in submitting:
+        assert re.search(side["pending_job"], fill(note), re.M) is None, note
+
+
+def test_servbot_merges_the_tracked_rangelint_wait(sb, tmp_path):
+    """With a Servbot that has the options (branch m7-retrotool34: core.with_wait) the tracked sibling block lands in review_rangelint; an older
+    Servbot keeps it as an unknown top-level key and still loads the config (the order-safe rollout)."""
+    core, _ = sb
+    cfg = committed_config(core, tmp_path)
+    if not hasattr(core, "with_wait"):
+        assert "review_rangelint_wait" in cfg and "wait" not in (cfg.get("review_rangelint") or {})
+        return
+    assert cfg["review_rangelint"]["wait"][-1] == "{job}" and cfg["review_rangelint"]["pending_job"].startswith("^state: PENDING: MJS job (")
+
+
+def test_the_tracked_review_lint_wait_names_one_mjswake_waiter():
+    """m7-retrotool35: the sibling `review_lint_wait` block names ONE mjswake waiter on `{job}` and no `pending_job` of its own, so Servbot's
+    default (review_lint's `job` regex) finds the id in the line tools/mjs/reportlint_job.py prints after a submit. No Servbot needed."""
+    import yaml
+    raw = yaml.safe_load((ROOT / "config" / "servbot.yaml").read_text())
+    side = raw["review_lint_wait"]
+    assert set(side) == {"wait"} and "review_lint" in raw and not set(side) & set(raw["review_lint"])
+    assert Path(side["wait"][1]).name == "mjswake.py" and side["wait"][-1] == "{job}"
+    assert side["wait"] == raw["review_rangelint_wait"]["wait"]              # the one waiter both lints use
+
+
+def test_servbot_merges_the_tracked_review_lint_wait(sb, tmp_path):
+    core, _ = sb
+    cfg = committed_config(core, tmp_path)
+    if not hasattr(core, "with_wait"):
+        assert "review_lint_wait" in cfg and "wait" not in (cfg.get("review_lint") or {})
+        return
+    assert cfg["review_lint"]["wait"][-1] == "{job}" and cfg["review_lint"]["pending_job"] == REVIEW_LINT["job"]
+
+
+JOB_VERDICT = {"match": r"^(\d{6}-\d{6}-[0-9a-f]{6}) (?:done|failed|cancelled|lost)\b", "command": ["/home/chris/.local/bin/mjs", "logs", "{id}"],
+               "verdict": r"^gate: \d+/\d+ passed.*$", "timeout": 60}
+
+
+def test_the_tracked_job_verdict_reads_a_waiters_summary_and_a_gate_log():
+    """m7-slmjs2 part 1b: the tracked `job_verdict` block finds the MJS id on mjswake.py's summary lines (`ID STATE REASON`, after its own
+    timestamped log lines, which it must not match) and the `gate: N/M passed` line tools/mjs/gate.py's job script prints last."""
+    import re
+    import yaml
+    raw = yaml.safe_load((ROOT / "config" / "servbot.yaml").read_text())
+    assert raw["job_verdict"] == JOB_VERDICT
+    waiter = ("2026-12-08 05:21:40 watching 261208-052121-380440; will wake nobody\n"
+              "2026-12-08 05:25:40 jobs: failed; summary /home/u/.cache/mjswake/261208-052121-380440-20261208-052140.summary.txt\n"
+              "mjswake: 261208-052121-380440: failed\n261208-052121-380440 failed exit code 1\n261208-052300-0a1b2c done \n")
+    assert [m.group(1) for m in re.finditer(JOB_VERDICT["match"], waiter, re.M)] == ["261208-052121-380440", "261208-052300-0a1b2c"]
+    gate_src = (ROOT / "tools" / "mjs" / "gate.py").read_text()
+    assert 'echo "gate: $((n-fail))/$n passed"' in gate_src, "gate.py no longer prints `gate: N/M passed` last"
+    log = "gate: >>> make check\ngate: make check: PASS (exit 0)\ngate: 2/3 passed\n"
+    assert [m.group(0) for m in re.finditer(JOB_VERDICT["verdict"], log, re.M)] == ["gate: 2/3 passed"]
+
+
+def test_servbot_parses_the_tracked_job_verdict(sb, tmp_path):
+    """Servbot's own parser (servbot/core.py parse_job_verdict, Servbot branch m7-slmjs2) keeps the tracked block as given."""
+    core, _ = sb
+    if not hasattr(core, "parse_job_verdict"):
+        pytest.skip(f"Servbot at {SERVBOT_SRC} has no job_verdict yet (branch m7-slmjs2): the tracked block is inert until it does")
+    cfg = committed_config(core, tmp_path)
+    assert cfg["job_verdict"] == {**JOB_VERDICT, "timeout": 60.0}
+
+
 def test_the_templates_render(sb):
     core, _ = sb
     tdir = ROOT / "config" / "servbot-templates"
@@ -85,24 +201,39 @@ def run_check(tmp, rc=None, out="", rev="HEAD"):
     (9, "step 1\nci_local: 0123abcd: FAIL (make check)\n", 1, "a check failed"),
     (1, "ci_local: 0123abcd: PASS (base)\nci_local: 0123abcd: FAIL (all)\n", 1, "a check failed"),  # the last verdict line counts, as in ci_remote.sh
     (0, "ci_local: 0123abcd: FAIL (base)\nci_local: 0123abcd: PASS (all)\n", 0, "PASS"),
-    (0, "ci_remote: 0123abcd on h: exit 0\n", 2, "no 'ci_local"),                        # exit 0 without a verdict line: not accepted, not failed either
-    (1, "no verdict line here\n", 2, "no 'ci_local"),                                    # a non-zero exit without a FAIL verdict is not an established failure
-    (2, "", 2, "no 'ci_local"),                                                          # setup error / runner busy, nothing said
-    (3, "", 2, "no verdict yet"),                                                        # ci_remote.sh's exit 3: the run may still be going
-    (3, "ci_local: 0123abcd: FAIL (make check)\n", 2, "no verdict yet"),
-    (1, "ci_local: 0123abcd: PASS (base)\n", 2, "contradictory"),
+    # m7-runnercheck1: once the exit file exists ci_remote.sh has ended and nothing writes a verdict later, so every other state closes the job (1)
+    (0, "ci_remote: 0123abcd on h: exit 0\n", 1, "NO VERDICT: exit 0 and no 'ci_local"),   # exit 0 without a verdict line
+    (1, "no verdict line here\n", 1, "NO VERDICT: exit 1 and no 'ci_local"),            # a non-zero exit without a verdict line
+    (2, "", 1, "NO VERDICT: exit 2 and no 'ci_local"),                                   # setup error / runner busy, nothing said
+    (9, "step 1\n", 1, "NO VERDICT: exit 9 and no 'ci_local"),
+    (3, "", 1, "NO VERDICT: ci_remote.sh exit 3"),                                       # ci_remote.sh's exit 3: it accepted no verdict
+    # overlap: exit 3 wins over a verdict line, since ci_remote.sh itself refused it (ssh and the run disagree); NO VERDICT lets the tip retest
+    (3, "ci_local: 0123abcd: FAIL (make check)\n", 1, "NO VERDICT: ci_remote.sh exit 3"),
+    (3, "ci_local: 0123abcd: PASS (base)\n", 1, "NO VERDICT: ci_remote.sh exit 3"),
+    (1, "ci_local: 0123abcd: PASS (base)\n", 1, "contradictory, counted as a failure"),
+    (2, "ci_local: 0123abcd: PASS (base)\n", 1, "contradictory, counted as a failure"),
 ])
-def test_runner_check_closes_a_job_only_on_an_established_verdict(tmp_path, rc, out, verdict, word):
+def test_runner_check_closes_a_job_on_every_state_after_the_exit_file(tmp_path, rc, out, verdict, word):
     code, line = run_check(tmp_path, rc, out)
     assert code == verdict and word in line and "build/ci_remote/" in line
+    if "NO VERDICT" in word:
+        assert line.startswith("runner HEAD: NO VERDICT: ")   # the farmtest form, so a tip's `why` shows it
 
 
-def test_runner_check_keeps_the_job_open_without_a_readable_output(tmp_path):
+def test_runner_check_lifecycle(tmp_path):
+    """Before the exit file the job stays open (2); the same output closes it once the exit file appears (0 or 1)."""
+    pass_out, fail_out = "ci_local: 0123abcd: PASS (base)\n", "ci_local: 0123abcd: FAIL (make check)\n"
+    for out, rc, after in ((pass_out, 0, 0), (fail_out, 1, 1), ("", 3, 1), ("step 1\n", 0, 1), (pass_out, 1, 1)):
+        assert run_check(tmp_path, None, out)[0] == 2
+        assert run_check(tmp_path, rc, out)[0] == after
+
+
+def test_runner_check_closes_the_job_without_a_readable_output(tmp_path):
     ef = tmp_path / "exit"
     for rc in (0, 1, 2, 9):
         ef.write_text(f"{rc}\n")
         p = subprocess.run([str(CHECK), "HEAD", str(ef), str(tmp_path / "missing.log")], capture_output=True, text=True, cwd=ROOT)
-        assert p.returncode == 2 and "no readable output" in p.stdout
+        assert p.returncode == 1 and "no readable output" in p.stdout and "build/ci_remote/" in p.stdout
     out = tmp_path / "unreadable.log"
     out.write_text("ci_local: 0123abcd: PASS (base)\n")
     out.chmod(0)
@@ -111,15 +242,17 @@ def test_runner_check_keeps_the_job_open_without_a_readable_output(tmp_path):
     out.chmod(0o600)
     if os.access(out, os.R_OK) and not os.geteuid():  # root reads it anyway: nothing to prove
         return
-    assert p.returncode == 2
+    assert p.returncode == 1 and "no readable output" in p.stdout
 
 
-def test_runner_check_is_still_running_without_an_exit_file_or_with_a_garbled_one(tmp_path):
+def test_runner_check_is_running_without_an_exit_file_and_closed_with_a_garbled_one(tmp_path):
     assert run_check(tmp_path)[0] == 2
     ef = tmp_path / "exit"
-    ef.write_text("garbage")
-    p = subprocess.run([str(CHECK), "HEAD", str(ef), str(tmp_path / "out.log")], capture_output=True, text=True, cwd=ROOT)
-    assert p.returncode == 2
+    # Servbot writes the exit file atomically (`$EXIT.tmp`, then `mv`): a garbled one is never half-written, the writer has ended
+    for garbled in ("garbage", "", "1x\n"):
+        ef.write_text(garbled)
+        p = subprocess.run([str(CHECK), "HEAD", str(ef), str(tmp_path / "out.log")], capture_output=True, text=True, cwd=ROOT)
+        assert p.returncode == 1 and "exit file is not a number" in p.stdout and "build/ci_remote/" in p.stdout
     assert subprocess.run([str(CHECK)], capture_output=True, text=True).returncode == 64
 
 
@@ -549,6 +682,28 @@ def test_the_60_row_fixture_is_the_bottom_of_the_69_row_one():
     assert any(">_ OpenAI Codex (v" in line for line in full[:9]) and not any("OpenAI Codex" in line for line in full[-60:])
 
 
+@pytest.mark.parametrize("footer", ["enter to confirm · esc to cancel", "Enter to confirm · Esc to cancel"])
+def test_claude_exit_dialog(footer):
+    import yaml
+    config = yaml.safe_load((ROOT / "config/servbot.yaml").read_text())
+    dialog = re.compile(config["claude"]["exit_dialog"])
+    screen = f"""  Background work is running
+  The following will stop when you exit:
+
+  shell · Wait until all seven job IDs are printed
+
+  ❯ 1. Exit and stop tasks
+    2. Move to background and exit
+    3. Stay
+
+  {footer}
+"""
+    assert dialog.search(screen)
+    assert not dialog.search("Earlier dialog:\n" + screen + "\n❯ Next prompt")
+    second = screen.replace("❯ 1.", "  1.").replace("    2.", "  ❯ 2.")
+    assert not dialog.search(second)
+
+
 # The Claude relaunch's start line (Servbot claudefresh1, m7-claudefresh1 r1): config/servbot.yaml's `claude.start` is a command whose output, one
 # argument per line, must be exactly what team.sh starts the pane with (tools/team_profile.py's record, the stopgap .team/orch/claude-refresh.sh's line),
 # for every pane the active profile runs as Claude; a pane it runs as another agent exits 4 (Servbot then skips it, never starting it as Claude).
@@ -589,3 +744,16 @@ def test_installed_case_never_reads_a_foreign_overlay(sb, tmp_path, monkeypatch)
     monkeypatch.setattr(subprocess, "check_output", lambda *a, **kw: str(foreign / ".git"))
     with pytest.raises(pytest.skip.Exception):
         test_the_overlay_holds_only_per_day_pane_choices_and_loads(sb, tmp_path, "installed")
+
+
+def test_the_dispatch_text_forbids_the_dialog_tools_and_names_the_one_question_channel():
+    """m7-slcodex1 (sesslog 2026-12-07 item 7): 24 `request_user_input_async` questions, 3 answered. The tracked dispatch text forbids both Codex
+    dialog tools and names the one channel, a `QUESTION:` line in the report or review, which [C22] names too."""
+    import yaml
+    extra = yaml.safe_load((ROOT / "config/servbot.yaml").read_text())["prompt_extra"]
+    for tool in ("request_user_input_async", "send_message_to_user_async"):
+        assert f"never `{tool}`" in extra or f"`{tool}`" in extra.split("never", 1)[-1]
+    assert "`QUESTION:` line" in extra and "[C22]" in extra
+    rules = (ROOT / "docs/lane-rules.md").read_text()
+    c22 = rules[rules.index("[C22]"):rules.index("- [C30]")]
+    assert "one question channel" in c22 and "request_user_input_async" in c22

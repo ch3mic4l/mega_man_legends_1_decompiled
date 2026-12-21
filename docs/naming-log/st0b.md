@@ -36,16 +36,16 @@ Two new human comments describe the existing `Stg_step_angle_away` / `Stg_step_a
 | File | Functions with locals/parameters renamed | Identifiers |
 | --- | ---: | ---: |
 | `st0b/text.c` | 13 | 16 |
-| `st0b/text_80101270.c` | 69 | 96 |
-| `st0b/text_8010A110.c` | 70 | 104 |
-| `st0b/text_80116A88.c` | 12 | 16 |
-| `st0a/text_80108794.c` | 16 | 22 |
+| `st0b/scene_and_near_actors.c` | 69 | 96 |
+| `st0b/effects_and_shots.c` | 70 | 104 |
+| `st0b/lake_encounter.c` | 12 | 16 |
+| `st0a/woods_boss.c` | 16 | 22 |
 | `st0a/text.c` | 4 | 6 |
-| `st0a/text_80103168.c` | 15 | 22 |
-| `st0a/text_801077D4.c` | 4 | 5 |
-| `st0a/text_8010F1F0.c` | 10 | 14 |
-| `st0a/text_80113D90.c` | 2 | 3 |
-| `st0a/text_80114268.c` | 2 | 2 |
+| `st0a/near_actors.c` | 15 | 22 |
+| `st0a/roaming_npcs.c` | 4 | 5 |
+| `st0a/shots_and_particles.c` | 10 | 14 |
+| `st0a/sprite_fx.c` | 2 | 3 |
+| `st0a/boss_exit.c` | 2 | 2 |
 
 Family audit: the 168 B front-box family is already named `Stg_player_in_front_box` on master (st05, st0c, st12). All family files were clear in farmhits/lane4/lane3/decomp/swfix/lane6 at the census. A dry run of the two scoped copies reaches st0b callers `func_80107A14`, `func_80108804`, `func_801089CC`, `func_8010920C`, whose form findings require body changes; both names remain proposals. The 256 B shot-effect family has master name `Stg_shot_fx_spawn` (st05), but lane3 changes its st17 file, so the st0a copy stays a proposal. No foreign-overlay file was edited.
 
@@ -55,116 +55,116 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 
 | File / function | Proposed identifiers | Reason |
 | --- | --- | --- |
-| `st0b/text_80101270.c:func_80102DD8` | `arg0` → `rec`, `arg1` → `table_state` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80101270.c:func_80103410` | `arg0` → `rec`, `arg1` → `table_state` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80101270.c:func_80103C10` | `arg0` → `rec`, `arg1` → `table_state` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80101270.c:func_8010444C` | `arg0` → `rec`, `arg1` → `table_state` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80101270.c:func_80105404` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80101270.c:func_80105790` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80101270.c:func_801060F8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80101270.c:func_80106550` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80101270.c:func_801078B0` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80101270.c:func_80107A14` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80101270.c:func_80107C7C` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80101270.c:func_80107D64` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80101270.c:func_80107F44` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80101270.c:func_80108804` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80101270.c:func_801089CC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80101270.c:func_80108D24` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80101270.c:func_80108DC8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80101270.c:func_8010920C` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80101270.c:func_801095B0` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80101270.c:func_80109858` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80101270.c:func_80109A60` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80101270.c:func_80109BB8` | `arg0` → `rec`, `arg1` → `mode` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80101270.c:func_80102AA8` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
-| `st0b/text_80101270.c:func_80102B30` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
-| `st0b/text_80101270.c:func_80102BDC` | `arg0` → `rec` | inherited extent/prototype/layout finding |
-| `st0b/text_80101270.c:func_80102CB4` | `arg0` → `rec` | inherited extent/prototype/layout finding |
-| `st0b/text_80101270.c:func_80102F98` | `arg0` → `rec` | inherited extent/prototype/layout finding |
-| `st0b/text_80101270.c:func_801030BC` | `arg0` → `rec` | inherited extent/prototype/layout finding |
-| `st0b/text_80101270.c:func_80103724` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
-| `st0b/text_80101270.c:func_80103BC8` | `arg0` → `unused`, `arg1` → `table_state`, `arg2` → `index` | inherited extent/prototype/layout finding |
-| `st0b/text_80101270.c:func_80103D5C` | `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
-| `st0b/text_80101270.c:func_80103DE0` | `arg0` → `rec` | inherited extent/prototype/layout finding |
-| `st0b/text_80101270.c:func_80103E68` | `arg0` → `rec` | inherited extent/prototype/layout finding |
-| `st0b/text_80101270.c:func_80103F3C` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
-| `st0b/text_80101270.c:func_8010403C` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
-| `st0b/text_80101270.c:func_801040E8` | `arg0` → `rec` | inherited extent/prototype/layout finding |
-| `st0b/text_80101270.c:func_801041A8` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
-| `st0b/text_80101270.c:func_80104254` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
-| `st0b/text_80101270.c:func_80104404` | `arg0` → `unused`, `arg1` → `table_state`, `arg2` → `index` | inherited extent/prototype/layout finding |
-| `st0b/text_80101270.c:func_801053B0` | `arg0` → `rec` | inherited extent/prototype/layout finding |
-| `st0b/text_80101270.c:func_8010552C` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_8010A110.c:func_8010A558` | `arg0` → `rec`, `arg1` → `group_index`, `arg2` → `entry_index`, `temp_s0` → `group`, `temp_v1` → `group_entries`, `temp_a2` → `entry_offset`, `temp_s2` → `entry` | inherited extent/prototype/layout finding |
-| `st0b/text_8010A110.c:func_8010B320` | `arg0` → `rec` | inherited extent/prototype/layout finding |
-| `st0b/text_8010A110.c:func_8010B8D4` | `arg0` → `rec`, `arg1` → `brightness` | inherited extent/prototype/layout finding |
-| `st0b/text_8010A110.c:func_8010CC94` | `arg0` → `rec` | inherited extent/prototype/layout finding |
-| `st0b/text_8010A110.c:func_8010CD90` | `arg0` → `rec`, `temp_a1` → `animation` | inherited extent/prototype/layout finding |
-| `st0b/text_8010A110.c:func_8010CEE0` | `arg0` → `rec`, `temp_s1` → `subrecord`, `temp_s2` → `floor_y`, `temp_v0` → `collision_flags`, `var_v1` → `roll`, `temp_a1` → `animation`, `temp_a1_2` → `current_animation`, `temp_a3` → `effect_flags` | inherited extent/prototype/layout finding |
-| `st0b/text_8010A110.c:func_8010DC28` | `arg0` → `rec`, `arg1` → `state_data`, `temp_v0` → `height_step`, `temp_s2` → `motion_result` | inherited extent/prototype/layout finding |
-| `st0b/text_8010A110.c:func_8010E574` | `arg0` → `rec` | inherited extent/prototype/layout finding |
-| `st0b/text_8010A110.c:func_8010F1F4` | `arg0` → `rec` | inherited extent/prototype/layout finding |
-| `st0b/text_8010A110.c:func_80111970` | `arg0` → `rec`, `arg1` → `state_data`, `sp10` → `scale` | inherited extent/prototype/layout finding |
-| `st0b/text_8010A110.c:func_80111D44` | `arg0` → `rec`, `arg1` → `unused`, `sp10` → `scale` | inherited extent/prototype/layout finding |
-| `st0b/text_8010A110.c:func_8011250C` | `arg0` → `rec`, `arg1` → `state_data` | inherited extent/prototype/layout finding |
-| `st0b/text_8010A110.c:func_8011285C` | `arg0` → `rec`, `arg1` → `unused` | inherited D15 carry across store |
-| `st0b/text_8010A110.c:func_80113410` | `arg0` → `rec` | inherited extent/prototype/layout finding |
-| `st0b/text_8010A110.c:func_8011352C` | `arg0` → `rec` | inherited extent/prototype/layout finding |
-| `st0b/text_8010A110.c:func_80114360` | `arg0` → `rec` | inherited extent/prototype/layout finding |
-| `st0b/text_8010A110.c:func_80114F54` | `temp_v0` → `angle_step` | inherited extent/prototype/layout finding |
-| `st0b/text_8010A110.c:func_8011602C` | `arg0` → `rec`, `arg1` → `angle`, `arg2` → `slot` | inherited D15 carry across store |
-| `st0b/text_8010A110.c:func_8010C3B0` | `arg0` → `record_bytes`, `arg1` → `state_data` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_8010A110.c:func_8010C69C` | `arg0` → `rec`, `arg1` → `state_data` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_8010A110.c:func_8010D288` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_8010A110.c:func_8010D494` | `arg0` → `rec`, `arg1` → `other` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_8010A110.c:func_8010D8D0` | `arg1` → `state_data` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_8010A110.c:func_8010DA20` | `arg1` → `state_data` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_8010A110.c:func_8010E5F0` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_8010A110.c:func_8010F160` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_8010A110.c:func_8010F29C` | `arg0` → `rec`, `sp10` → `angles`, `sp18` → `scale`, `temp_s1` → `matrix`, `temp_s0` → `velocity_z`, `temp_s2` → `velocity_x` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_8010A110.c:func_8010F534` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_8010A110.c:func_8010FB6C` | `arg0` → `rec`, `temp_a1` → `position_z` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_8010A110.c:func_8011010C` | `arg1` → `rec`, `arg0` → `direction` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_8010A110.c:func_8011083C` | `arg0` → `rec`, `sp28` → `effect_position` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_8010A110.c:func_80111884` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_8010A110.c:func_80113848` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_8010A110.c:func_8011396C` | `arg0` → `rec`, `temp_v0` → `remaining` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_8010A110.c:func_80113A60` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_8010A110.c:func_80114838` | `arg0` → `rec`, `sp10` → `animation_kind` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_8010A110.c:func_80114C94` | `arg0` → `rec`, `temp_a0` → `kind_index`, `temp_a2` → `saved_state`, `temp_v1` → `next_phase` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_8010A110.c:func_80115570` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_8010A110.c:func_8010BED8` | `arg0` → `rec`, `arg1` → `state_data` | formlint array-valued variant unavailable |
-| `st0b/text_8010A110.c:func_8010E36C` | `arg0` → `rec`, `sp10` → `base_heights` | formlint array-valued variant unavailable |
-| `st0b/text_80116A88.c:func_80117938` | `arg0` → `rec`, `temp_v0` → `child` | inherited extent/prototype/layout finding |
-| `st0b/text_80116A88.c:func_801170A8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80116A88.c:func_80117220` | `arg0` → `rec`, `temp_v1` → `state`, `temp_v1_2` → `count` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80116A88.c:func_80117F0C` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80116A88.c:func_80118404` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80116A88.c:func_80118450` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80116A88.c:func_801184C0` | `temp_v0` → `next_x`, `temp_v1` → `next_y` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80116A88.c:func_8011850C` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80116A88.c:func_80118730` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80116A88.c:func_80118758` | `arg0` → `rec`, `temp_v1` → `phase` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80116A88.c:func_801187D4` | `arg0` → `rec`, `temp_v1` → `phase` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80116A88.c:func_80118824` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0b/text_80116A88.c:func_801186E8` | `arg0` → `entry` | inherited D15 carry across store |
-| `st0b/text_80118D40.c:func_80118D40` | `arg0` → `handler` | inherited D15 carry across store |
+| `st0b/scene_and_near_actors.c:func_80102DD8` | `arg0` → `rec`, `arg1` → `table_state` | inherited form finding (plain form or uncommented required form) |
+| `st0b/scene_and_near_actors.c:func_80103410` | `arg0` → `rec`, `arg1` → `table_state` | inherited form finding (plain form or uncommented required form) |
+| `st0b/scene_and_near_actors.c:func_80103C10` | `arg0` → `rec`, `arg1` → `table_state` | inherited form finding (plain form or uncommented required form) |
+| `st0b/scene_and_near_actors.c:func_8010444C` | `arg0` → `rec`, `arg1` → `table_state` | inherited form finding (plain form or uncommented required form) |
+| `st0b/scene_and_near_actors.c:func_80105404` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/scene_and_near_actors.c:func_80105790` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/scene_and_near_actors.c:func_801060F8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/scene_and_near_actors.c:func_80106550` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/scene_and_near_actors.c:func_801078B0` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/scene_and_near_actors.c:func_80107A14` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/scene_and_near_actors.c:func_80107C7C` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/scene_and_near_actors.c:func_80107D64` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/scene_and_near_actors.c:func_80107F44` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/scene_and_near_actors.c:func_80108804` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/scene_and_near_actors.c:func_801089CC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/scene_and_near_actors.c:func_80108D24` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/scene_and_near_actors.c:func_80108DC8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/scene_and_near_actors.c:func_8010920C` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/scene_and_near_actors.c:func_801095B0` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/scene_and_near_actors.c:func_80109858` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/scene_and_near_actors.c:func_80109A60` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/scene_and_near_actors.c:func_80109BB8` | `arg0` → `rec`, `arg1` → `mode` | inherited form finding (plain form or uncommented required form) |
+| `st0b/scene_and_near_actors.c:func_80102AA8` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/scene_and_near_actors.c:func_80102B30` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/scene_and_near_actors.c:func_80102BDC` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/scene_and_near_actors.c:func_80102CB4` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/scene_and_near_actors.c:func_80102F98` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/scene_and_near_actors.c:func_801030BC` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/scene_and_near_actors.c:func_80103724` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/scene_and_near_actors.c:func_80103BC8` | `arg0` → `unused`, `arg1` → `table_state`, `arg2` → `index` | inherited extent/prototype/layout finding |
+| `st0b/scene_and_near_actors.c:func_80103D5C` | `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/scene_and_near_actors.c:func_80103DE0` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/scene_and_near_actors.c:func_80103E68` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/scene_and_near_actors.c:func_80103F3C` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/scene_and_near_actors.c:func_8010403C` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/scene_and_near_actors.c:func_801040E8` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/scene_and_near_actors.c:func_801041A8` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/scene_and_near_actors.c:func_80104254` | `arg0` → `rec`, `temp_s1` → `table_state` | inherited extent/prototype/layout finding |
+| `st0b/scene_and_near_actors.c:func_80104404` | `arg0` → `unused`, `arg1` → `table_state`, `arg2` → `index` | inherited extent/prototype/layout finding |
+| `st0b/scene_and_near_actors.c:func_801053B0` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/scene_and_near_actors.c:func_8010552C` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/effects_and_shots.c:func_8010A558` | `arg0` → `rec`, `arg1` → `group_index`, `arg2` → `entry_index`, `temp_s0` → `group`, `temp_v1` → `group_entries`, `temp_a2` → `entry_offset`, `temp_s2` → `entry` | inherited extent/prototype/layout finding |
+| `st0b/effects_and_shots.c:func_8010B320` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/effects_and_shots.c:func_8010B8D4` | `arg0` → `rec`, `arg1` → `brightness` | inherited extent/prototype/layout finding |
+| `st0b/effects_and_shots.c:func_8010CC94` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/effects_and_shots.c:func_8010CD90` | `arg0` → `rec`, `temp_a1` → `animation` | inherited extent/prototype/layout finding |
+| `st0b/effects_and_shots.c:func_8010CEE0` | `arg0` → `rec`, `temp_s1` → `subrecord`, `temp_s2` → `floor_y`, `temp_v0` → `collision_flags`, `var_v1` → `roll`, `temp_a1` → `animation`, `temp_a1_2` → `current_animation`, `temp_a3` → `effect_flags` | inherited extent/prototype/layout finding |
+| `st0b/effects_and_shots.c:func_8010DC28` | `arg0` → `rec`, `arg1` → `state_data`, `temp_v0` → `height_step`, `temp_s2` → `motion_result` | inherited extent/prototype/layout finding |
+| `st0b/effects_and_shots.c:func_8010E574` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/effects_and_shots.c:func_8010F1F4` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/effects_and_shots.c:func_80111970` | `arg0` → `rec`, `arg1` → `state_data`, `sp10` → `scale` | inherited extent/prototype/layout finding |
+| `st0b/effects_and_shots.c:func_80111D44` | `arg0` → `rec`, `arg1` → `unused`, `sp10` → `scale` | inherited extent/prototype/layout finding |
+| `st0b/effects_and_shots.c:func_8011250C` | `arg0` → `rec`, `arg1` → `state_data` | inherited extent/prototype/layout finding |
+| `st0b/effects_and_shots.c:func_8011285C` | `arg0` → `rec`, `arg1` → `unused` | inherited D15 carry across store |
+| `st0b/effects_and_shots.c:func_80113410` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/effects_and_shots.c:func_8011352C` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/effects_and_shots.c:func_80114360` | `arg0` → `rec` | inherited extent/prototype/layout finding |
+| `st0b/effects_and_shots.c:func_80114F54` | `temp_v0` → `angle_step` | inherited extent/prototype/layout finding |
+| `st0b/effects_and_shots.c:func_8011602C` | `arg0` → `rec`, `arg1` → `angle`, `arg2` → `slot` | inherited D15 carry across store |
+| `st0b/effects_and_shots.c:func_8010C3B0` | `arg0` → `record_bytes`, `arg1` → `state_data` | inherited form finding (plain form or uncommented required form) |
+| `st0b/effects_and_shots.c:func_8010C69C` | `arg0` → `rec`, `arg1` → `state_data` | inherited form finding (plain form or uncommented required form) |
+| `st0b/effects_and_shots.c:func_8010D288` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/effects_and_shots.c:func_8010D494` | `arg0` → `rec`, `arg1` → `other` | inherited form finding (plain form or uncommented required form) |
+| `st0b/effects_and_shots.c:func_8010D8D0` | `arg1` → `state_data` | inherited form finding (plain form or uncommented required form) |
+| `st0b/effects_and_shots.c:func_8010DA20` | `arg1` → `state_data` | inherited form finding (plain form or uncommented required form) |
+| `st0b/effects_and_shots.c:func_8010E5F0` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/effects_and_shots.c:func_8010F160` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/effects_and_shots.c:func_8010F29C` | `arg0` → `rec`, `sp10` → `angles`, `sp18` → `scale`, `temp_s1` → `matrix`, `temp_s0` → `velocity_z`, `temp_s2` → `velocity_x` | inherited form finding (plain form or uncommented required form) |
+| `st0b/effects_and_shots.c:func_8010F534` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/effects_and_shots.c:func_8010FB6C` | `arg0` → `rec`, `temp_a1` → `position_z` | inherited form finding (plain form or uncommented required form) |
+| `st0b/effects_and_shots.c:func_8011010C` | `arg1` → `rec`, `arg0` → `direction` | inherited form finding (plain form or uncommented required form) |
+| `st0b/effects_and_shots.c:func_8011083C` | `arg0` → `rec`, `sp28` → `effect_position` | inherited form finding (plain form or uncommented required form) |
+| `st0b/effects_and_shots.c:func_80111884` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/effects_and_shots.c:func_80113848` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/effects_and_shots.c:func_8011396C` | `arg0` → `rec`, `temp_v0` → `remaining` | inherited form finding (plain form or uncommented required form) |
+| `st0b/effects_and_shots.c:func_80113A60` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/effects_and_shots.c:func_80114838` | `arg0` → `rec`, `sp10` → `animation_kind` | inherited form finding (plain form or uncommented required form) |
+| `st0b/effects_and_shots.c:func_80114C94` | `arg0` → `rec`, `temp_a0` → `kind_index`, `temp_a2` → `saved_state`, `temp_v1` → `next_phase` | inherited form finding (plain form or uncommented required form) |
+| `st0b/effects_and_shots.c:func_80115570` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/effects_and_shots.c:func_8010BED8` | `arg0` → `rec`, `arg1` → `state_data` | formlint array-valued variant unavailable |
+| `st0b/effects_and_shots.c:func_8010E36C` | `arg0` → `rec`, `sp10` → `base_heights` | formlint array-valued variant unavailable |
+| `st0b/lake_encounter.c:func_80117938` | `arg0` → `rec`, `temp_v0` → `child` | inherited extent/prototype/layout finding |
+| `st0b/lake_encounter.c:func_801170A8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/lake_encounter.c:func_80117220` | `arg0` → `rec`, `temp_v1` → `state`, `temp_v1_2` → `count` | inherited form finding (plain form or uncommented required form) |
+| `st0b/lake_encounter.c:func_80117F0C` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/lake_encounter.c:func_80118404` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/lake_encounter.c:func_80118450` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/lake_encounter.c:func_801184C0` | `temp_v0` → `next_x`, `temp_v1` → `next_y` | inherited form finding (plain form or uncommented required form) |
+| `st0b/lake_encounter.c:func_8011850C` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/lake_encounter.c:func_80118730` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/lake_encounter.c:func_80118758` | `arg0` → `rec`, `temp_v1` → `phase` | inherited form finding (plain form or uncommented required form) |
+| `st0b/lake_encounter.c:func_801187D4` | `arg0` → `rec`, `temp_v1` → `phase` | inherited form finding (plain form or uncommented required form) |
+| `st0b/lake_encounter.c:func_80118824` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0b/lake_encounter.c:func_801186E8` | `arg0` → `entry` | inherited D15 carry across store |
+| `st0b/stage_start_step.c:func_80118D40` | `arg0` → `handler` | inherited D15 carry across store |
 | `st0a/text.c:func_80101DA8` | `arg0` → `header` | inherited extent/prototype/layout finding |
 | `st0a/text.c:func_80102F58` | `arg2` → `unused`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
 | `st0a/text.c:func_80103098` | `arg2` → `counters`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
-| `st0a/text_80103168.c:func_80103384` | `arg2` → `counters`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
-| `st0a/text_80103168.c:func_80103530` | `arg2` → `counters`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
-| `st0a/text_80103168.c:func_80103C58` | `arg1` → `unused` | inherited form finding (plain form or uncommented required form) |
-| `st0a/text_80103168.c:func_80107330` | `arg1` → `mode` | inherited form finding (plain form or uncommented required form) |
-| `st0a/text_801077D4.c:func_80107ECC` | `arg0` → `record_bytes`, `arg1` → `enabled` | inherited extent/prototype/layout finding |
-| `st0a/text_801077D4.c:func_80107EEC` | `arg0` → `record_bytes`, `arg1` → `enabled` | inherited extent/prototype/layout finding |
-| `st0a/text_801077D4.c:func_801080B8` | `arg1` → `result` | inherited extent/prototype/layout finding |
-| `st0a/text_80108794.c:func_80109664` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0a/text_80108794.c:func_8010A424` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
-| `st0a/text_80108794.c:func_8010E95C` | `arg1` → `unused` | inherited form finding (plain form or uncommented required form) |
-| `st0a/text_80108794.c:func_8010ED90` | `arg1` → `index` | formlint array-valued variant unavailable |
-| `st0a/text_8010F1F0.c:func_8011092C` | `arg1` → `rec`, `arg0` → `direction` | inherited form finding (plain form or uncommented required form) |
+| `st0a/near_actors.c:func_80103384` | `arg2` → `counters`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
+| `st0a/near_actors.c:func_80103530` | `arg2` → `counters`, `arg1` → `owner_bytes` | inherited extent/prototype/layout finding |
+| `st0a/near_actors.c:func_80103C58` | `arg1` → `unused` | inherited form finding (plain form or uncommented required form) |
+| `st0a/near_actors.c:func_80107330` | `arg1` → `mode` | inherited form finding (plain form or uncommented required form) |
+| `st0a/roaming_npcs.c:func_80107ECC` | `arg0` → `record_bytes`, `arg1` → `enabled` | inherited extent/prototype/layout finding |
+| `st0a/roaming_npcs.c:func_80107EEC` | `arg0` → `record_bytes`, `arg1` → `enabled` | inherited extent/prototype/layout finding |
+| `st0a/roaming_npcs.c:func_801080B8` | `arg1` → `result` | inherited extent/prototype/layout finding |
+| `st0a/woods_boss.c:func_80109664` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0a/woods_boss.c:func_8010A424` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
+| `st0a/woods_boss.c:func_8010E95C` | `arg1` → `unused` | inherited form finding (plain form or uncommented required form) |
+| `st0a/woods_boss.c:func_8010ED90` | `arg1` → `index` | formlint array-valued variant unavailable |
+| `st0a/shots_and_particles.c:func_8011092C` | `arg1` → `rec`, `arg0` → `direction` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100A64` | `var_a0` → `request` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100AF8` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
 | `st0b/text.c:func_80100FDC` | `arg0` → `rec` | inherited form finding (plain form or uncommented required form) |
@@ -172,33 +172,33 @@ Reverted local/parameter proposals (the entire function was restored; no body re
 ## m7-names47 r1
 
 Naming pass on st17, then st0b, lane4 from `bcb0c1569`, no master merge. Skipped per the brief: st0b
-text_80116A88.c; st17 text_80101E74.c, text_80105A0C.c, text_8010702C.c, text_80109334.c, `func_80102A44` and
+lake_encounter.c; st17 spark_groups.c, glow_sparks.c, scene_text_groups.c, orbit_actor.c, `func_80102A44` and
 `func_801069BC`; functions that already had a human comment kept it.
 
 - **Comments:** two functions lacked a human comment: st17 `func_80100828` (text.c) and `func_80110938`
-  (text_8010C36C.c) now have one. st0b `func_80118D40`'s comment now names its renamed parameter.
+  (point_actors_shots.c) now have one. st0b `func_80118D40`'s comment now names its renamed parameter.
 - **Names:** none applied; no symbol name was certain beyond those already given.
 - **Locals and parameters:**
-  - st17: `arg0` -> `hdr` / `rec`, `arg1` -> `blk`, `temp_a1` -> `cur` (text.c); `arg0` -> `rec` (text_80101130.c,
-    text_80102D3C.c, `func_80117264` in text_8011552C.c); `arg0` -> `parent`, `arg1` -> `unused` (text_801039E0.c);
-    `arg0` -> `rec`, `arg1` -> `work`, `h` -> `work_raw` (text_8010C36C.c).
-  - st0b: `arg0` -> `rec` throughout text_8010A110.c and text_80101270.c; in text_8010A110.c `arg1` -> `row` /
+  - st17: `arg0` -> `hdr` / `rec`, `arg1` -> `blk`, `temp_a1` -> `cur` (text.c); `arg0` -> `rec` (flyby_actors.c,
+    air_battle_parts.c, `func_80117264` in air_battle_timeline.c); `arg0` -> `parent`, `arg1` -> `unused` (part_motion_particles.c);
+    `arg0` -> `rec`, `arg1` -> `work`, `h` -> `work_raw` (point_actors_shots.c).
+  - st0b: `arg0` -> `rec` throughout effects_and_shots.c and scene_and_near_actors.c; in effects_and_shots.c `arg1` -> `row` /
     `value` / `blk` / `work` / `grp`, `arg2` -> `slot`, `temp_a2` -> `slot_off`, `temp_s0` -> `row_idx`,
-    `temp_s2` -> `entry`, `temp_v1` -> `row_base`; in text_80101270.c `temp_s1` -> `sub`, `arg1` -> `blk` / `sub` /
+    `temp_s2` -> `entry`, `temp_v1` -> `row_base`; in scene_and_near_actors.c `temp_s1` -> `sub`, `arg1` -> `blk` / `sub` /
     `sel`, `arg2` -> `idx`; text.c `var_a0` -> `code` (`func_80100A64`), `arg0` -> `rec` (`func_80100AF8`,
-    `func_80100FDC`); text_80118D40.c `arg0` -> `hdl`.
+    `func_80100FDC`); stage_start_step.c `arg0` -> `hdl`.
 - **Left for a family lane:** nothing new; no proposal was recorded.
 - **Left:** st0b `func_80113848` and `func_80114360` keep `arg0` (read once, cast to an `StgFx *` local).
 - **Lints:** extentlint and formlint results are unchanged from BASE; no rename was reverted. `/* PS1-layout */` tags
-  were added only on the six text_8010A110.c lines extentlint asked for after `arg0` became `rec`.
+  were added only on the six effects_and_shots.c lines extentlint asked for after `arg0` became `rec`.
 - **Code identity:** with comments and `#` lines stripped, the tokens of all 10 touched files match BASE once the
   identifier swaps above are mapped back (no other difference). `make check` is byte-identical at every commit.
-- **Commit note:** `442b4f478` carries the subject "tmp-wip" by mistake; it holds the text_8010A110.c renames, and
+- **Commit note:** `442b4f478` carries the subject "tmp-wip" by mistake; it holds the effects_and_shots.c renames, and
   `33dd921fb` (its tags) says so. It was left as is (no amend or rebase).
 
 ## m7-names36 r1
 
-Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3`, without merging master. Three functions that had no comment got a short one: st0b `text_80101270.c` `func_80101FB4`; st14 `text_80108290.c` `func_80108E68` and `text_8010CB98.c` `func_8010E454`. No function, global or field name was given; the code with comments stripped and renames normalized is identical to BASE in every changed file.
+Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3`, without merging master. Three functions that had no comment got a short one: st0b `scene_and_near_actors.c` `func_80101FB4`; st14 `interactive_and_patrol_actors.c` `func_80108E68` and `boss_and_lake_group.c` `func_8010E454`. No function, global or field name was given; the code with comments stripped and renames normalized is identical to BASE in every changed file.
 
 ### st0b/text.c
 
@@ -209,7 +209,7 @@ Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3
 | `func_80100A64` | `var_a0` → `code` |
 | `func_80100FDC` | `arg0` → `rec` |
 
-### st0b/text_80101270.c
+### st0b/scene_and_near_actors.c
 
 19 functions; 24 local/parameter identifiers. New comments: `func_80101FB4`.
 
@@ -235,7 +235,7 @@ Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3
 | `func_80109A60` | `arg0` → `rec` |
 | `func_80109BB8` | `arg0` → `rec`, `arg1` → `mode` |
 
-### st0b/text_8010A110.c
+### st0b/effects_and_shots.c
 
 22 functions; 38 local/parameter identifiers.
 
@@ -264,7 +264,7 @@ Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3
 | `func_80114C94` | `arg0` → `rec`, `temp_a0` → `k`, `temp_a2` → `st`, `temp_v1` → `next` |
 | `func_80115570` | `arg0` → `rec` |
 
-### st0b/text_80116A88.c
+### st0b/lake_encounter.c
 
 11 functions; 16 local/parameter identifiers.
 
@@ -282,7 +282,7 @@ Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3
 | `func_801187D4` | `arg0` → `rec`, `temp_v1` → `step` |
 | `func_80118824` | `arg0` → `rec` |
 
-### st0b/text_80118D40.c
+### st0b/stage_start_step.c
 
 1 functions; 1 local/parameter identifiers.
 
@@ -299,7 +299,7 @@ Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3
 | `func_80100A54` | `arg0` → `rec`, `temp_v1` → `step` |
 | `func_80100B88` | `arg0` → `rec` |
 
-### st14/text_80100D00.c
+### st14/lake_scene.c
 
 1 functions; 2 local/parameter identifiers.
 
@@ -307,7 +307,7 @@ Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3
 | --- | --- |
 | `func_801010A8` | `arg0` → `rec`, `temp_a0` → `obj` |
 
-### st14/text_801011D4.c
+### st14/stage_objects.c
 
 2 functions; 3 local/parameter identifiers.
 
@@ -316,7 +316,7 @@ Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3
 | `func_801035A8` | `arg0` → `rec`, `temp_v0` → `angle` |
 | `func_801061B4` | `arg0` → `rec` |
 
-### st14/text_80106850.c
+### st14/actor_attacks.c
 
 2 functions; 2 local/parameter identifiers.
 
@@ -325,7 +325,7 @@ Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3
 | `func_80107108` | `arg0` → `rec` |
 | `func_801080F4` | `sp18` → `ofs` |
 
-### st14/text_80108290.c
+### st14/interactive_and_patrol_actors.c
 
 16 functions; 45 local/parameter identifiers. New comments: `func_80108E68`.
 
@@ -348,7 +348,7 @@ Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3
 | `func_8010C830` | `arg0` → `rec`, `temp_v1` → `old_x`, `var_a1` → `cross` |
 | `func_8010CAAC` | `arg0` → `rec`, `temp_a0` → `hit`, `temp_v0` → `left`, `temp_v1_2` → `f32c`, `temp_s1` → `sub` |
 
-### st14/text_8010CB98.c
+### st14/boss_and_lake_group.c
 
 14 functions; 17 local/parameter identifiers. New comments: `func_8010E454`.
 
@@ -374,31 +374,31 @@ Naming-only pass in st0b and st14 from `11482e956a48278ba93d5200ec82252239e26fb3
 
 Renames that would add an extentlint finding on a changed line (untagged byte view, `D_800B51B0[0]` PL_WORK spelling or unprototyped declaration) were reverted; these functions keep their BASE names:
 
-- st14 `text_8010CB98.c`: `func_80111E10`, `func_801123AC`.
-- st14 `text_801011D4.c`: `func_8010178C`, `func_80105FC4`, `func_80106568`.
-- st14 `text_80106850.c`: `func_80107440`, `func_8010770C`, `func_801079B0`, `func_80107C2C`, `func_80107D64`.
-- st0b `text_8010A110.c`: `func_8010A558`, `func_8010B320`, `func_8010B8D4`, `func_8010CD90`, `func_8010CEE0`, `func_8010DC28`, `func_8010F1F4`, `func_80111970`, `func_80111D44`, `func_8011250C`, `func_80113410`, `func_8011352C`, `func_80114F54`, `func_80114360`, `func_8010CC94`, `func_8010E574`.
-- st0b `text_80101270.c`: `func_80102AA8`, `func_80102B30`, `func_80102BDC`, `func_80102CB4`, `func_80102F98`, `func_801030BC`, `func_80103724`, `func_80103BC8`, `func_80103D5C`, `func_80103DE0`, `func_80103E68`, `func_80103F3C`, `func_8010403C`, `func_801040E8`, `func_801041A8`, `func_80104254`, `func_80104404`, `func_801053B0`, `func_801078B0`, `func_80107C7C`, `func_8010920C`, `func_801095B0`.
-- st0b `text_80116A88.c`: `func_80117938`.
+- st14 `boss_and_lake_group.c`: `func_80111E10`, `func_801123AC`.
+- st14 `stage_objects.c`: `func_8010178C`, `func_80105FC4`, `func_80106568`.
+- st14 `actor_attacks.c`: `func_80107440`, `func_8010770C`, `func_801079B0`, `func_80107C2C`, `func_80107D64`.
+- st0b `effects_and_shots.c`: `func_8010A558`, `func_8010B320`, `func_8010B8D4`, `func_8010CD90`, `func_8010CEE0`, `func_8010DC28`, `func_8010F1F4`, `func_80111970`, `func_80111D44`, `func_8011250C`, `func_80113410`, `func_8011352C`, `func_80114F54`, `func_80114360`, `func_8010CC94`, `func_8010E574`.
+- st0b `scene_and_near_actors.c`: `func_80102AA8`, `func_80102B30`, `func_80102BDC`, `func_80102CB4`, `func_80102F98`, `func_801030BC`, `func_80103724`, `func_80103BC8`, `func_80103D5C`, `func_80103DE0`, `func_80103E68`, `func_80103F3C`, `func_8010403C`, `func_801040E8`, `func_801041A8`, `func_80104254`, `func_80104404`, `func_801053B0`, `func_801078B0`, `func_80107C7C`, `func_8010920C`, `func_801095B0`.
+- st0b `lake_encounter.c`: `func_80117938`.
 - st0b `text.c`: `func_80100AF8`.
 
 Partly renamed: the renames below were kept; the listed identifiers keep their BASE names because renaming them would add an extentlint finding on a changed line:
 
 | Function | File | Renamed | Keeps BASE name |
 |---|---|---|---|
-| `func_80108D50` | st14 `text_80108290.c` | `arg0` → `rec` | `temp_v0` |
-| `func_80109B0C` | st14 `text_80108290.c` | `arg0` → `rec` | `temp_s1` |
-| `func_8010C148` | st14 `text_80108290.c` | `arg0` → `rec`, `var_a0` → `play`, `var_s1` → `advance`, `temp_v1` → `b_a4`, `temp_v2` → `st` | `temp_s2`, `temp_v0`, `temp_v3` |
-| `func_8010D8FC` | st14 `text_8010CB98.c` | `arg0` → `rec` | `temp_v0` |
-| `func_801080F4` | st14 `text_80106850.c` | `sp18` → `ofs` | `arg0` |
-| `func_8010C69C` | st0b `text_8010A110.c` | `arg0` → `rec` | `arg1` |
-| `func_8010D494` | st0b `text_8010A110.c` | `arg0` → `rec` | `arg1` |
+| `func_80108D50` | st14 `interactive_and_patrol_actors.c` | `arg0` → `rec` | `temp_v0` |
+| `func_80109B0C` | st14 `interactive_and_patrol_actors.c` | `arg0` → `rec` | `temp_s1` |
+| `func_8010C148` | st14 `interactive_and_patrol_actors.c` | `arg0` → `rec`, `var_a0` → `play`, `var_s1` → `advance`, `temp_v1` → `b_a4`, `temp_v2` → `st` | `temp_s2`, `temp_v0`, `temp_v3` |
+| `func_8010D8FC` | st14 `boss_and_lake_group.c` | `arg0` → `rec` | `temp_v0` |
+| `func_801080F4` | st14 `actor_attacks.c` | `sp18` → `ofs` | `arg0` |
+| `func_8010C69C` | st0b `effects_and_shots.c` | `arg0` → `rec` | `arg1` |
+| `func_8010D494` | st0b `effects_and_shots.c` | `arg0` → `rec` | `arg1` |
 
 ### Skipped (changed on master after BASE)
 
-- st0b `text_8010A110.c`: `func_80110964`, `func_80110EDC`, `func_80113120`, `func_8011285C`, `func_80115E9C`, `func_8011602C`, `func_801112BC`.
-- st0b `text_80101270.c`: `StgChoiceTail`, `func_80107F78`, `func_80109C08`, `Stg_rowtab_create`.
-- st0b `text_80116A88.c`: `func_801185D4`, `func_801186E8`.
+- st0b `effects_and_shots.c`: `func_80110964`, `func_80110EDC`, `func_80113120`, `func_8011285C`, `func_80115E9C`, `func_8011602C`, `func_801112BC`.
+- st0b `scene_and_near_actors.c`: `StgChoiceTail`, `func_80107F78`, `func_80109C08`, `Stg_rowtab_create`.
+- st0b `lake_encounter.c`: `func_801185D4`, `func_801186E8`.
 
 No other lane (farmhits, lane3, lane4, swfix, lane6) changes st0b or st14.
 
@@ -406,20 +406,20 @@ No other lane (farmhits, lane3, lane4, swfix, lane6) changes st0b or st14.
 
 | File | Commented | Functions with renamed locals/parameters | Names given |
 | --- | --- | --- | --- |
-| `src/ovl/st0b/text_8010A110.c` | `func_8010F3B8` | `func_8010F3B8` (parameter `rec`, quad view `obj`) | none (the st19 twin `func_80109A38` is unnamed; purpose not certain) |
+| `src/ovl/st0b/effects_and_shots.c` | `func_8010F3B8` | `func_8010F3B8` (parameter `rec`, quad view `obj`) | none (the st19 twin `func_80109A38` is unnamed; purpose not certain) |
 
 ## m7-ptrpass1 r1
 
 | File | Commented | Functions with renamed locals/parameters | Names given |
 | --- | --- | --- | --- |
-| `src/ovl/st0b/text_80101270.c` | `func_80103BC8`, `func_80104404` (fields, not an s16 array) | `func_80102B30`, `func_80102CB4`, `func_80103020`, `func_80103144`, `func_80103240`, `func_80103724`, `func_801037AC` (also `r` to `rec`), `func_801038C0`, `func_8010395C`, `func_80103A1C`, `func_80103E68`, `func_80103F3C`, `func_8010403C`, `func_801040E8`, `func_80104254`, `func_801042DC`: the local at +0x4E0 is now `tab` (was `sub`, `p` or `table_state`) | none (what the +0x4E0 scripts animate is not known) |
+| `src/ovl/st0b/scene_and_near_actors.c` | `func_80103BC8`, `func_80104404` (fields, not an s16 array) | `func_80102B30`, `func_80102CB4`, `func_80103020`, `func_80103144`, `func_80103240`, `func_80103724`, `func_801037AC` (also `r` to `rec`), `func_801038C0`, `func_8010395C`, `func_80103A1C`, `func_80103E68`, `func_80103F3C`, `func_8010403C`, `func_801040E8`, `func_80104254`, `func_801042DC`: the local at +0x4E0 is now `tab` (was `sub`, `p` or `table_state`) | none (what the +0x4E0 scripts animate is not known) |
 
 ## m7-ptrpass2 r1
 
 | File | Commented | Functions with renamed locals/parameters | Names given |
 | --- | --- | --- | --- |
-| `src/ovl/st0b/text_80101270.c` | `Stg_near_actor_init` (shortened); `func_8010295C`, `func_80102AA8`, `func_80102BDC`, `func_801035D0`, `func_801041A8` (FUNCTIONAL notes gone) | `func_8010295C`, `func_80102AA8`, `func_80102BDC`, `func_801035D0`, `func_801041A8` (local to `tab`, as in the m7-ptrpass1 handlers) | none: what the +0x4E0 scripts animate is not known |
-| `src/ovl/st06/text_801142A8.c` | `func_8011611C`, `func_8011620C`, `func_80116304`, `func_80116394`, `func_80116488`, `func_80116570`, `func_8011680C`, `func_80116994` (FUNCTIONAL notes gone) | `func_8011680C` (parameter `h` to `r`) | none |
+| `src/ovl/st0b/scene_and_near_actors.c` | `Stg_near_actor_init` (shortened); `func_8010295C`, `func_80102AA8`, `func_80102BDC`, `func_801035D0`, `func_801041A8` (FUNCTIONAL notes gone) | `func_8010295C`, `func_80102AA8`, `func_80102BDC`, `func_801035D0`, `func_801041A8` (local to `tab`, as in the m7-ptrpass1 handlers) | none: what the +0x4E0 scripts animate is not known |
+| `src/ovl/st06/leashed_scene_actors.c` | `func_8011611C`, `func_8011620C`, `func_80116304`, `func_80116394`, `func_80116488`, `func_80116570`, `func_8011680C`, `func_80116994` (FUNCTIONAL notes gone) | `func_8011680C` (parameter `h` to `r`) | none |
 
 ## m7-retry22a r1
 
@@ -428,40 +428,46 @@ No new names: each function's one-line behaviour is an init step or a store sequ
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
 | `func_80101350` | `st0c/text.c` | kept | none | none |
-| `func_80113C30` | `st00/text_80111718.c` | kept | `e` to `fx` | none |
+| `func_80113C30` | `st00/ruin_objects.c` | kept | `e` to `fx` | none |
 | `func_80107130` | `st0b/text_80101270.c` | kept | none | none |
 | `func_80103FC4` | `st0b/text_80101270.c` | kept | none | none |
 | `func_80102F98` | `st0b/text_80101270.c` | kept | none | none |
 | `func_801030BC` | `st0b/text_80101270.c` | kept | none | none |
 | `func_80103DE0` | `st0b/text_80101270.c` | kept | none | none |
-| `func_80117AB4` | `st1a/text_80113460.c` | kept | none | none |
-| `func_80114A7C` | `st1a/text_80113460.c` | scale and colour corrected | none | none |
-| `func_80112134` | `st1a/text_8010C530.c` | scale and colour, `obj` for `rec` | none | none |
-| `func_8011277C` | `st1a/text_8010C530.c` | kept | none | none |
-| `func_8010C1C8` | `st1a/text_80107D68.c` | scale and colour corrected, f78 added | none | none |
+| `func_80113C30` | `st00/text_80111718.c` | kept | `e` to `fx` | none |
+| `func_80107130` | `st0b/scene_and_near_actors.c` | kept | none | none |
+| `func_80103FC4` | `st0b/scene_and_near_actors.c` | kept | none | none |
+| `func_80102F98` | `st0b/scene_and_near_actors.c` | kept | none | none |
+| `func_801030BC` | `st0b/scene_and_near_actors.c` | kept | none | none |
+| `func_80103DE0` | `st0b/scene_and_near_actors.c` | kept | none | none |
+| `func_80117AB4` | `st1a/actor_chaser.c` | kept | none | none |
+| `func_80114A7C` | `st1a/actor_chaser.c` | scale and colour corrected | none | none |
+| `func_80112134` | `st1a/ground_actors.c` | scale and colour, `obj` for `rec` | none | none |
+| `func_8011277C` | `st1a/ground_actors.c` | kept | none | none |
+| `func_8010C1C8` | `st1a/near_actor_modes.c` | scale and colour corrected, f78 added | none | none |
 
 ## m7-retry23c r1
 
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
-| `func_80102F98` | `st0b/text_80101270.c` | the +0x15C word as scale z and colour | none | none |
-| `func_801030BC` | `st0b/text_80101270.c` | the +0x15C word as scale z and colour | none | none |
-| `func_80103DE0` | `st0b/text_80101270.c` | the +0x15C word as scale z and colour | none | none |
-| `func_80103FC4` | `st0b/text_80101270.c` | the +0x15C word as scale z and colour | none | none |
-| `func_80107130` | `st0b/text_80101270.c` | the +0x15C word as scale z and colour | none | none |
-| `func_801119CC` | `st13/text_80110A10.c` | shortened (fields, not offsets) | none (`grp`, `life`, `height` kept) | file-local view `StgSlot4E0` |
-| `func_80112348` | `st13/text_80111B50.c` | shortened | `o` to `spawned` | `StgSub4E0` gains `f02`, `f08` |
-| `func_80112638` | `st13/text_80111B50.c` | shortened | none | `StgSub4E0` gains `f04`, `f3E` |
+| `func_80102F98` | `st0b/scene_and_near_actors.c` | the +0x15C word as scale z and colour | none | none |
+| `func_801030BC` | `st0b/scene_and_near_actors.c` | the +0x15C word as scale z and colour | none | none |
+| `func_80103DE0` | `st0b/scene_and_near_actors.c` | the +0x15C word as scale z and colour | none | none |
+| `func_80103FC4` | `st0b/scene_and_near_actors.c` | the +0x15C word as scale z and colour | none | none |
+| `func_80107130` | `st0b/scene_and_near_actors.c` | the +0x15C word as scale z and colour | none | none |
+| `func_801119CC` | `st13/walker.c` | shortened (fields, not offsets) | none (`grp`, `life`, `height` kept) | file-local view `StgSlot4E0` |
+| `func_80112348` | `st13/actor4e0.c` | shortened | `o` to `spawned` | `StgSub4E0` gains `f02`, `f08` |
+| `func_80112638` | `st13/actor4e0.c` | shortened | none | `StgSub4E0` gains `f04`, `f3E` |
 
 ## m7-retry25d r1
 
 | function | unit | comment | locals | new names |
 | --- | --- | --- | --- | --- |
-| `func_8010B3F4` | `st0b/text_8010A110.c` | shortened (scale, colour, steps) | none | none (object kind unknown) |
-| `func_8010E574` | `st0b/text_8010A110.c` | shortened | none | none (object kind unknown) |
-| `func_8010CC94` | `st0b/text_8010A110.c` | shortened | none | none (object kind unknown) |
+| `func_8010B3F4` | `st0b/effects_and_shots.c` | shortened (scale, colour, steps) | none | none (object kind unknown) |
+| `func_8010E574` | `st0b/effects_and_shots.c` | shortened | none | none (object kind unknown) |
+| `func_8010CC94` | `st0b/effects_and_shots.c` | shortened | none | none (object kind unknown) |
 | `func_80102D54` | `st02/text.c` | shortened | none | none (object kind unknown) |
-| `func_8010FE4C` | `st05/text_8010C8A0.c` | shortened | `pos` to `unused_fix` | none (object kind unknown); view `St05Sub368` (file-local) |
+| `func_8010FE4C` | `st05/near_actors.c` | shortened | `pos` to `unused_fix` | none (object kind unknown); view `St05Sub368` (file-local) |
 | `func_80101DF4` | `st0a/text.c` | shortened | none (`h`/`obj`/`sub` kept) | none (family F205 unnamed) |
 
 ## m7-rul111h r1
@@ -565,11 +571,11 @@ Stg_turn_z_variant_update from m7-stgpair9 r1: 276 B per copy; kind-0x21 variant
 - `st0b:func_80114E3C` -> `St0b_defer_record_48_free_4E3C`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
 - `st0b:func_80115048` -> `St0b_defer_record_48_free_5048`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
 - `st0b:func_80115760` -> `St0b_defer_record_48_free_5760`: sole direct callee `func_80031988` establishes the pool release; identifier-only rename and complete consumers.
-- `st0b:func_801026E4` -> `St0b_advance_scene_script_record_26E4`: New individual name, sole direct callee `func_8001F158`; no constant arguments. Verified behaviour in src/main/game_8001DDE4.c; identifier-only rename and complete consumers.
+- `st0b:func_801026E4` -> `St0b_advance_scene_script_record_26E4`: New individual name, sole direct callee `func_8001F158`; no constant arguments. Verified behaviour in src/main/scene_script.c; identifier-only rename and complete consumers.
 - `st0b:func_801070B0` -> `St0b_free_multi_part_actor_and_child_70B0`: New individual name, sole direct callee `St0b_free_multi_part_actor_and_child`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
 - `st0b:func_8010F1B4` -> `St0b_spawn_kind5_effect_at_pos_F1B4`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
 - `st0b:func_8010F1D4` -> `St0b_spawn_kind5_effect_at_pos_F1D4`: New individual name, sole direct callee `Stg_fx_spawn_kind5_at_pos`; no constant arguments. Verified behaviour in the named direct callee and its definition; identifier-only rename and complete consumers.
-- `st0b:func_80116A68` -> `St0b_defer_record_24_free_6A68`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/game_80031618.c; identifier-only rename and complete consumers.
+- `st0b:func_80116A68` -> `St0b_defer_record_24_free_6A68`: New individual name, sole direct callee `func_800319F4`; no constant arguments. Verified behaviour in src/main/pool_bearing.c; identifier-only rename and complete consumers.
 
 ## m7-stgsingle34 r1 — mode and payload wrapper
 
@@ -610,15 +616,15 @@ Applied m7-stgapply29 r1 proposal `st0b:func_80103D5C` -> `St0b_step_mode_and_pa
 - `Stg_near_mode8_run` uses `St0b_near_mode8_step_handlers`. The sub.cnt selector dispatches the actor. Named slots include [0] Stg_near_mode8_face_begin, [1] Stg_near_mode8_face_track, [2] Stg_near_mode8_face_end.
 - `Stg_throwable_run` uses `St0b_throwable_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_throwable_launch, [1] Stg_throwable_fly, [2] Stg_throwable_break, [3] Stg_step_launched_object_blink_out.
 - `Stg_anim_run` uses `St0b_anim_handlers`. The f08 selector dispatches the actor. Named slots include [0] Stg_anim_start, [1] Stg_anim_update.
-- `St0b_homing_orb_handlers`: `St0b_dispatch_homing_orb` at `src/ovl/st0b/text_8010A110.c:3081`. The f08 selector dispatches to [0] Stg_homing_orb_init, [1] Stg_homing_orb_grow, [2] Stg_homing_orb_fly, [3] Stg_homing_orb_fade.
-- `St0b_slot0_follower_handlers`: `St0b_dispatch_slot0_follower` at `src/ovl/st0b/text_8010A110.c:3883`. The f08 selector dispatches to [0] Stg_follow_slot0_init, [1] Stg_follow_slot0_step, [2] Stg_follow_slot0_jitter_step.
-- `St0b_sprite_fx_handlers`: `St0b_dispatch_sprite_fx` at `src/ovl/st0b/text_8010A110.c:5221`. The f08 selector dispatches to [0] Stg_sprite_fx_init, [1] Stg_sprite_fx_fade_grow, [2] Stg_sprite_fx_brighten, [3] Stg_sprite_fx_fade_shrink.
-- `St0b_spiral_emitter_handlers`: `St0b_dispatch_spiral_emitter` at `src/ovl/st0b/text_8010A110.c:5903`. The f08 selector dispatches to [0] Stg_slot_emitter_init, [1] Stg_slot_emitter_spiral_step, [2] St0b_defer_record_48_free_5760.
-- `St0b_spread_emitter_handlers`: `St0b_dispatch_spread_emitter` at `src/ovl/st0b/text_8010A110.c:6051`. The f08 selector dispatches to [0] Stg_slot_emitter_init, [1] Stg_slot_emitter_spread_step, [2] St0b_defer_record_48_free_5760.
-- `St0b_single_emitter_handlers`: `St0b_dispatch_single_emitter` at `src/ovl/st0b/text_8010A110.c:6159`. The f08 selector dispatches to [0] Stg_slot_emitter_init, [1] Stg_slot_emitter_single_step, [2] St0b_defer_record_48_free_5760.
-- `St0b_phased_sprite_fx_handlers`: `St0b_dispatch_phased_sprite_fx` at `src/ovl/st0b/text_8010A110.c:6250`. The f08 selector dispatches to [0] St0b_start_phased_sprite_fx, [1] St0b_age_phased_sprite_fx.
-- `St0b_lake_boat_encounter_handlers`: `St0b_dispatch_lake_boat_encounter` at `src/ovl/st0b/text_8010A110.c:6419`. The f08 selector dispatches to [0] Stg_setup_lake_boat_encounter, [1] Stg_lake_step_run, [2] St0b_defer_record_24_free_6A68.
-- `St0b_vram_strips_handlers`: `St0b_dispatch_vram_strips` at `src/ovl/st0b/text_80116A88.c:1168`. The f08 selector dispatches to [0] St0b_init_vram_strip_scroll, [1] Stg_scroll_vram_strips.
+- `St0b_homing_orb_handlers`: `St0b_dispatch_homing_orb` at `src/ovl/st0b/effects_and_shots.c:3081`. The f08 selector dispatches to [0] Stg_homing_orb_init, [1] Stg_homing_orb_grow, [2] Stg_homing_orb_fly, [3] Stg_homing_orb_fade.
+- `St0b_slot0_follower_handlers`: `St0b_dispatch_slot0_follower` at `src/ovl/st0b/effects_and_shots.c:3883`. The f08 selector dispatches to [0] Stg_follow_slot0_init, [1] Stg_follow_slot0_step, [2] Stg_follow_slot0_jitter_step.
+- `St0b_sprite_fx_handlers`: `St0b_dispatch_sprite_fx` at `src/ovl/st0b/effects_and_shots.c:5221`. The f08 selector dispatches to [0] Stg_sprite_fx_init, [1] Stg_sprite_fx_fade_grow, [2] Stg_sprite_fx_brighten, [3] Stg_sprite_fx_fade_shrink.
+- `St0b_spiral_emitter_handlers`: `St0b_dispatch_spiral_emitter` at `src/ovl/st0b/effects_and_shots.c:5903`. The f08 selector dispatches to [0] Stg_slot_emitter_init, [1] Stg_slot_emitter_spiral_step, [2] St0b_defer_record_48_free_5760.
+- `St0b_spread_emitter_handlers`: `St0b_dispatch_spread_emitter` at `src/ovl/st0b/effects_and_shots.c:6051`. The f08 selector dispatches to [0] Stg_slot_emitter_init, [1] Stg_slot_emitter_spread_step, [2] St0b_defer_record_48_free_5760.
+- `St0b_single_emitter_handlers`: `St0b_dispatch_single_emitter` at `src/ovl/st0b/effects_and_shots.c:6159`. The f08 selector dispatches to [0] Stg_slot_emitter_init, [1] Stg_slot_emitter_single_step, [2] St0b_defer_record_48_free_5760.
+- `St0b_phased_sprite_fx_handlers`: `St0b_dispatch_phased_sprite_fx` at `src/ovl/st0b/effects_and_shots.c:6250`. The f08 selector dispatches to [0] St0b_start_phased_sprite_fx, [1] St0b_age_phased_sprite_fx.
+- `St0b_lake_boat_encounter_handlers`: `St0b_dispatch_lake_boat_encounter` at `src/ovl/st0b/effects_and_shots.c:6419`. The f08 selector dispatches to [0] Stg_setup_lake_boat_encounter, [1] Stg_lake_step_run, [2] St0b_defer_record_24_free_6A68.
+- `St0b_vram_strips_handlers`: `St0b_dispatch_vram_strips` at `src/ovl/st0b/lake_encounter.c:1168`. The f08 selector dispatches to [0] St0b_init_vram_strip_scroll, [1] Stg_scroll_vram_strips.
 
 ## m7-namepass12fix1 r1
 
@@ -687,7 +693,7 @@ homing-shot fields, `D_8011BB50` inside `aim_second_path`), rodata (`INCLUDE_ROD
   are named with the st06 and st19 stems. `St0b_homing_shot_states` is the name m7-xfamname2 proposed.
 - `D_80120114` was missing from the first batch; it is named in its own commit after the 140 (138 in all).
 - Also renamed: the st0b mentions in `src/pc/functest/d16sweep6_spark_pair.c` and `stg_slot_emitter_spiral_step.c`, and
-  one st0e comment that names st0b's table (`src/ovl/st0e/text_80109094.c`).
+  one st0e comment that names st0b's table (`src/ovl/st0e/switches_and_objects.c`).
 - Given back to `D_` (renamed in `9fe781ec02`, back in the next `[sym]` commit): `D_8011A420`, `D_8011A570`, `D_8011A75C`, the
   mode-handler tables of `St0b_variant_script_actor_update`, `St0b_script_actor_A570_update` and `St0b_lake_cued_actor_update`.
   Each of those FAKEMATCH bodies has accepted fakematch history entries in `config/lint_accepted.yaml` (`fm-st0b-variant-*`,
@@ -698,3 +704,87 @@ homing-shot fields, `D_8011BB50` inside `aim_second_path`), rodata (`INCLUDE_ROD
   homing-shot rows and the homing-trail UVs, mentioned only in comments and a lint baseline); `D_80137AB0` (another overlay's, comment); `D_8011AAF0` (stored in sub fE0, no reader yet); `D_8011ABFC`
   (a row-table argument whose rows are not identified); `D_8011AB24` (its label covers three handler pointers, while the C
   uses it as a biased waypoint base: not resolved).
+
+## m7-gname5 r1
+
+Named eight st0b globals for actor scale, lake motion, path selection, actor setup and sprite lookups. The st02 names record the six scratchpad slots that receive addresses. The st0a names cover model scale and two sprite lookups. The st0c names record a scene-dependent value and the hold marker's f10 source. Each unit's naming table cites the C use. No type or access changed.
+
+Left names shared with PC fixtures or external declarations alone. The byte at D_8011B4DB in st0b has a known stride but no clear role.
+
+Withdrew two names after the tip gate. D_8011AB24 also labels slot 2 of St0b_part_destroyed_handlers, so the waypoint use alone cannot identify the data. D_8011AAF0 stays unnamed because changing its use in Stg_init_lake_multipart_actor exposed two D17 casts and a FAKEMATCH history finding.
+
+## m7-gname5fix1 r1
+
+Aligned the six st02 handler tables with the st0c family and the st0a and st0b sprite case 3 lookups with the bytes they set.
+The st0c entry setup selects the destination stage of entry 0's first trigger.
+
+Named the st0b near actor’s reach box after its st05 and st06 counterparts.
+The other two f10 stores also supply reach boxes. Pool 0x60 kind 0x12 selects the st0b hover bob through variant 3,
+and pool 0xE0 kind 0x28 dispatches the st0c hold marker. For eligible records in those pools, `Actor_seek_target`
+passes the word at +0x10 to `Actor_probe_reach_box` (src/main/actor_actions.c, lines 3213 and 3233).
+
+## m7-st0bburstshape1 r1
+
+Kept Stg_fx_spawn_radial_burst and the existing table names. Renamed idx to row_index
+in the st0b definition and documented the random draws on skipped allocations.
+
+## m7-gname13 r1
+
+- Named 30 remaining code-referenced overlay `D_801...` globals across 9 of the 13 scoped overlays (`st03` 4, `st06` 5, `st09` 3, `st0a` 1, `st0b` 6, `st0c` 2, `st11` 2, `st12` 3, `support` 4) in three `[sym]` batches using `tools/rename.py data` and updating cross-overlay functest consumers (`st03_Stg_near_mode2_pick.c`, `st14_Stg_actor_hops_forward.c`) and `docs/pc-playthrough.md`.
+- Family stems matched sibling overlays: `_near_mode2_action_choices`, `_near_mode2_delays`, `_near_actor_reach_box`, `_route_and_facing_reach_box`, `_interactive_object_reach_box`, `_slow_forward_hop_steps`, `_homing_shot_near_radii`, `_aimed_shot_collision_bounds`.
+- Left unnamed: `st02` `D_8010A5D8` (only written `0x500000` on frame 0 of `Stg_scene_phase_step`, never read in `st02` C), `st03` `D_801170A8` (unused extern for interior `+4` field of `St03_forest_script_walk_target`), and comment-only / stale mentions in `st02`, `st03`, `st06`, `st09`, `st0a`, `st0b`, `st0c`, `st10`, `st11`, `st12`, `st13`, `st18`, `support`.
+
+## m7-frenb1 r1 (row P2)
+
+Retype row P2 of `.team/m7-renameplan2-r1-report.md` (the StgTabRec split): `StgOscTab` for src/ovl/st0b/effects_and_shots.c (St0b_init_oscillating_actor, Stg_step_oscillating_actor and their caller). StgTabRec stays the script-pair cursor view. Members keep their offset names; the St19Ent names for the script-pair view (+8) are not in this commit. No PS1 byte changes.
+
+## m7-frenb2 r1 (row B1)
+
+Field rename batch 2, row B1 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 37 member(s) of `StgAimSrc`, `StgAimRec`, `StgDash`, `StgChase`, `StgSparkHead`, `StgSparkRowA`, `StgSparkRowB`, `StgSub308` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at f862e5fa6e; name rows in `docs/naming/st0b.md`). No PS1 byte changes.
+
+## m7-frenb3 r1 (row B2)
+
+Field rename batch 3, row B2 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 26 member(s) of `StgMultipartActor`, `StgPart`, `StgSpawnSeq`, `StgSub380`, `StgWalkerActor`, `StgWalkerActorTail` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st0b.md`). No PS1 byte changes.
+
+## m7-frenb3 r1 (row 0b)
+
+Field rename batch 3, row 0b of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 2 member(s) of `StgMultipartComponent` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 4ebcb55756; name rows in `docs/naming/st0b.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row X)
+
+Field rename batch 4, row X of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 5 member(s) of `StgSpawnEnt` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0b.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hSTG)
+
+Field rename batch 4, row hSTG of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 4 member(s) of `StgSpark` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0b.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hFX)
+
+Field rename batch 4, row hFX of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 4 member(s) of `StgFx` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0b.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hTAIL)
+
+Field rename batch 4, row hTAIL of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 2 member(s) of `StgSubTail` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0b.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row R5)
+
+Field rename batch 4, row R5 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 5 member(s) of `Stg114Debris` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0b.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row R2)
+
+Field rename batch 4, row R2 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 7 member(s) of `StgChoiceTail`, `StgSub348`, `StgSubBox` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0b.md`). No PS1 byte changes.
+
+## m7-frenb4 r1 (row hSR)
+
+Field rename batch 4, row hSR of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 2 member(s) of `SceneRec` renamed with the NAMEABLE map only (sites from a scoped `rename_field` resolver dry run per type copy at 292b2109b9; name rows in `docs/naming/st0b.md`). No PS1 byte changes.
+
+## m7-filenames2 r1 (2026-12-20): file renames
+
+Every address-named source file of st0b gets a descriptive name (user 2026-12-20; docs/naming.md "File names"), with `tools/rename.py file`; renaming only ([P20c]).
+
+| Old | New | Why |
+|---|---|---|
+| `src/ovl/st0b/text_80101270.c` | `src/ovl/st0b/scene_and_near_actors.c` | the lake scene animation and model steps and the near-mode actor states | <!-- rename:keep -->
+| `src/ovl/st0b/text_8010A110.c` | `src/ovl/st0b/effects_and_shots.c` | the lake's effects and shots: homing shots, sprite drops and fx, sparks, emitters, puffs | <!-- rename:keep -->
+| `src/ovl/st0b/text_80116A88.c` | `src/ovl/st0b/lake_encounter.c` | the lake encounter: trigger rows, player cues, turning actors and its finish | <!-- rename:keep -->
+| `src/ovl/st0b/text_80118D40.c` | `src/ovl/st0b/stage_start_step.c` | its one function, the stage start step | <!-- rename:keep -->

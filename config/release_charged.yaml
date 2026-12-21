@@ -284,7 +284,7 @@ milestones:
       - -166
       - -134
     evidence: City Hall area 4 after the Mayor's talk, the pending chapter 2 (flag 0x52B at 41625; func_8001D974 and 0x39A at 43016
-      on this replay, m7-pcplay27's historical 13409 / 14800 +28216, by gdb on func_8001DA8C / func_8001D974); m7-pcplay46 replay on
+      on this replay, m7-pcplay27's historical 13409 / 14800 +28216, by gdb on Sce_flag_set / func_8001D974); m7-pcplay46 replay on
       the lane6 tree (--cd-timing cpu, state line at loop top)
     pass: 43716
   input_sha256: c378f2c805eb8821f16c09cc8f0ced2bfa12e86d46f70003d81a983bb0904ff6

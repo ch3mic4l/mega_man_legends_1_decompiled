@@ -1,10 +1,10 @@
 /* DATA-OK: synthetic record images, synthetic count rows, limit words and globals, scripted callee effects, derived by hand from the asm; no game data. */
-/* Equivalence test of st05's St05_step_timed_trial (text_8012BD2C.c, FUNCTIONAL): the timed step of the st05 record. Modelled from the asm, in
- * its order: lbu +0xD as a signed byte; zero: lw/+1/sw +0x48; else when it is a multiple of 7 (signed), jal func_8001A050(0x169,
- * &D_800B51C4), then lbu +0xD again, -1, sb. jal St05_test_gate_crossed(rec), andi 0xFF. 1: lbu +9, sb 0 at +0xA, sb f09 + 1. 2: jal
- * func_8001A050(0x16A, &D_800B51C4), jal St05_insert_trial_time(rec), sb v0 to St05_trial_time_rank, lbu/+1/sb +9, lbu St05_trial_time_rank; lb +0xF, lw
+/* Equivalence test of st05's St05_step_timed_trial (timed_trial.c, FUNCTIONAL): the timed step of the st05 record. Modelled from the asm, in
+ * its order: lbu +0xD as a signed byte; zero: lw/+1/sw +0x48; else when it is a multiple of 7 (signed), jal Sound_queue_command_at(0x169,
+ * &Player_work_pos), then lbu +0xD again, -1, sb. jal St05_test_gate_crossed(rec), andi 0xFF. 1: lbu +9, sb 0 at +0xA, sb f09 + 1. 2: jal
+ * Sound_queue_command_at(0x16A, &Player_work_pos), jal St05_insert_trial_time(rec), sb v0 to St05_trial_time_rank, lbu/+1/sb +9, lbu St05_trial_time_rank; lb +0xF, lw
  * D_800C1BA0[f0F].count (rows of 0x30); only when it is 3, jal Sce_flag_test(f0F + 0x201); state (+0xA) 3/5 when that returns 0, else
- * 2/4 (St05_trial_time_rank nonzero/zero). 3: jal func_8001A050(0x167, ...), then case 0. 0: lb +0xF, the count, lw D_801379EC[f0F].limit[count]
+ * 2/4 (St05_trial_time_rank nonzero/zero). 3: jal Sound_queue_command_at(0x167, ...), then case 0. 0: lb +0xF, the count, lw D_801379EC[f0F].limit[count]
  * (entries of 0x34), lw +0x48; when not below (unsigned), sb 1 at +0xA and f09 + 1. Others: nothing. Then lbu +9; when 2, jal
  * Moji_stop_slot(2), Moji_stop_slot(3), Sound_request_mix_fade(0x40). All callees are recording doubles (order, arguments, the record, the count
  * rows and St05_trial_time_rank at each call); each rewrites +9, +0xD, +0xF, +0x48, a count and St05_trial_time_rank, so a read hoisted above a call or
@@ -17,7 +17,7 @@
 
 void st05__St05_step_timed_trial(StgRec *);
 #define REC 0x1a0000u
-#define POS 0x0B51C4u     /* D_800B51C4: the player's position (main data, in ps1ram) */
+#define POS 0x0B51C4u     /* Player_work_pos: the player's position (main data, in ps1ram) */
 #define CNT 0x000C1BA0u   /* D_800C1BA0: rows of 0x30 bytes, the count word first */
 #define CLO (CNT - 0x1800u) /* row -128 */
 #define CLEN 0x3000u      /* rows -128..127 */
@@ -26,7 +26,7 @@ void st05__St05_step_timed_trial(StgRec *);
 
 enum { K_SND = FTG_N, K_FLAG };
 
-static const u8 ixs[] = {0, 1, 2}; /* the game's entry indexes (St05_timed_trial_courses has three rows; the counts are D_800C1B94[f0F * 3], Rec16[15]) */
+static const u8 ixs[] = {0, 1, 2}; /* the game's entry indexes (St05_timed_trial_courses has three rows; the counts are Score_records[f0F * 3], Rec16[15]) */
 static u32 lim0;          /* the case's base limit */
 static unsigned seed;     /* varies the effects per case */
 static u32 r788, rba14, rflag;
@@ -173,7 +173,7 @@ void functest_st05_St05_step_timed_trial(void) {
     dsave = ps1ram[D18];
     ft_st05_collision_wrap = 1;
     ft_hook_Sce_flag_test = h_flag;
-    ft_hook_func_8001A050 = h_snd;
+    ft_hook_Sound_queue_command_at = h_snd;
     memset(cov, 0, sizeof cov);
     for (a = 0; a < 6; a++) for (b = 0; b < 6; b++) for (d = 0; d < 4; d++) for (f = 0; f < 3; f++) for (l = 0; l < 3; l++)
     for (s = 0; s < 48; s++, n++) {
@@ -222,7 +222,7 @@ void functest_st05_St05_step_timed_trial(void) {
         for (i = 0; i < 3; i++) FT_CHECK(memcmp(lim(i), linit[i], 16) == 0);
     }
     for (i = 0; i < 15; i++) FT_CHECK(cov[i] != 0);
-    ft_hook_func_8001A050 = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
     ft_hook_Sce_flag_test = NULL;
     ft_st05_collision_wrap = 0;
     memcpy(r, saved, sizeof saved);

@@ -8,15 +8,18 @@ and every swarm worker reads it on each turn): details live in the docs it names
 1. **Never commit game data.** No disc images, extracted files, generated asm, assets, RAM dumps or save
    states. No Sony SDK files, leaked material, or code/configs from `ChrisNonyminus/mml1` (it has no
    license; use it for facts only). See `docs/legal.md`. The hooks enforce this; never use `--no-verify`.
-2. **Pushing.** `origin` is GitHub (`master` tracks `origin/master`). The orchestrator pushes `master` itself,
-   without asking, after each merged gate (reviewed, `make check` green; user 2026-10-02, 2026-12-05). Coders,
+2. **Pushing.** `origin` is GitHub. Since the 1.0 cutover (2026-12-06, `docs/cutover.md`) the integration branch is `mml1-1.0`
+   (tracks `origin/mml1-1.0`); `master` holds only the docs (README, LICENSE). The orchestrator pushes `mml1-1.0` itself,
+   without asking, after each merged gate (reviewed, `make check` green; user 2026-10-02, 2026-12-05); with `config/local/orch.local.yaml`
+   `automerge: {push: true}` the automerge service pushes the gates it merges, the orchestrator pushes hand merges (user 2026-12-08). Coders,
    reviewers and swarm workers never push. Nobody force-pushes.
-3. From M3 on, **`make check` must be green before every commit** (byte-identical rebuild); a commit of documents only (none a path `covered()` in `tools/reportaudit.py` accepts; RETRO-Q1, user 2026-12-04) is exempt, the next code commit and the tip are not.
+3. From M3 on, **`make check` must be green at each commit's revision before it merges** (byte-identical rebuild); a commit of documents only (none a path `covered()` in `tools/reportaudit.py` accepts; RETRO-Q1, user 2026-12-04) is exempt, the next code commit and the tip are not. Per commit that is the code-only commit gate (`tools/mjs/gate.py --kind commit`: make check's code parts), or the full `make check` for a commit touching a packer input; the full `make check` runs at every tip and final gate (GATECODE-Q1 (b), user 2026-12-09).
 4. **Stop and ask the user** at decision gates (`docs/PLAN.md`, "Decision gates") and before any `sudo`
    or other system change. The user runs `sudo` commands themselves.
 5. The user's disc image `disks/us/MEGAMAN_LEGENDS.chd` is read-only. Never modify or delete it.
 
 ## Commands
+Quick forms and report locations: [command card](docs/command-card.md).
 Full reference (every command, option, output, exit code, safety rule): **`docs/commands.md`**. Read a command's row there before
 you run it for the first time or change it. Most used:
 - `make` (build into `build/us/`), `make check` (byte-identical rebuild + disc verify + -G tripwire + shift census; when it must be green: golden rule 3),
@@ -51,6 +54,8 @@ submodules · `redux/` PCSX-Redux Lua scripts · `tests/` · gitignored: `disks/
   sources in `docs/naming/<unit>.md` (rules: `docs/naming.md`; per-task notes: `docs/naming-log/<unit>.md`). A file of one understood subsystem gets a descriptive name; mixed files keep `game_XXXXXXXX.c`.
 - **Function tiers:** ASM (`INCLUDE_ASM`) → FUNCTIONAL (`#ifdef NON_MATCHING`, PC build only, needs an equivalence test) → FAKEMATCH
   (byte-identical C with a marked style device, keeps its functest; `docs/lane-rules-promotion.md`, user 2026-11-16) → MATCHING (plain C).
+  PS1-exact ([P21], TAIL-Q1 (a), rolled out by ZERODIFF-Q1 and TAILPLAN-Q2b): FUNCTIONAL C kept, the refused exact C in its `#else` (PS1 only, `PS1EXACT(rule)` marker); one body if both arms are the same text (TAIL-Q1b).
+  Hand-written assembly (TAIL-Q2b): the nine cd_loader block functions and the game_states scratchpad stack pair (TAILPLAN-Q2c) keep INCLUDE_ASM on the PS1 + PC C, a tier of their own (R4).
 - **Portability:** GTE only via `include/gte.h`; scratchpad only via `SCRATCHPAD(off)`; fixed addresses only via `include/memmap.h`;
   ordering tables/primitives only via the libgpu macros; `VERSION_PC` code only in `src/pc/` or at `PC_HOOK()` sites.
 - **PC rules C1–C8** (the PC build is x86-64 with real pointers; full text `docs/PLAN.md` §2.7): **C1** an address read from disc/EXE is a
@@ -72,7 +77,7 @@ submodules · `redux/` PCSX-Redux Lua scripts · `tests/` · gitignored: `disks/
 - Subject prefixes: `[main] [logo] [st05] [shl] [sup] [sym] [tools] [docs]`; a family across several overlays `[stage]`.
 
 ## Sessions
-- Start: `/pickup` (reads `HANDOFF.md`), then `make verify` and `make check`. The orchestrator, on master only, then runs, on a clean tree,
+- Start: `/pickup` (reads `HANDOFF.md`), then `make verify` and `make check`. The orchestrator, on `mml1-1.0` only, then runs, on a clean tree,
   `make progress-record` and commits the new `docs/progress.csv` row (`[docs] progress: <date>`; user 2026-10-21). Lanes never record.
 - Parallel sessions: one git worktree per claimed unit; claims in `docs/claims.md`.
 - End: update `HANDOFF.md` (done / state / next 3 actions / questions), first archiving the previous one as

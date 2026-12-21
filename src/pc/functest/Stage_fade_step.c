@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table values and grey levels derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stage_fade_step` (src/main/game_80043F34.c): the per-frame step of the stage fade-effect record (the play path's stop after
+/* Equivalence test of the FUNCTIONAL `Stage_fade_step` (src/main/stage_fx.c): the per-frame step of the stage fade-effect record (the play path's stop after
  * StgFx_step_effect, m7-userpath21). The asm is Stage_fade_step.s of the matching build's split. With R the record (a0), c = (s8)R[0xD] * 8 (a byte offset into the
- * three 8-byte-entry tables A = D_8008A1A8, C = D_8008A1C8, E = D_8008A1E8, whose entries hold halfwords at +0, +2, +4 (A) or +0 and a byte at +2 (E)),
+ * three 8-byte-entry tables A = Stage_fade_end_scale, C = Stage_fade_scale_bound_kind1, E = Stage_fade_scale_bound_kind2, whose entries hold halfwords at +0, +2, +4 (A) or +0 and a byte at +2 (E)),
  * u = the halfword R+0x44, w = the halfword R+0x46, t = the halfword R+0x3E, the function
  *
  *   - jumps by k = R[3] & 0xF: 1, 2, 4, 5, 6 have their own code, every other value (0, 3, 7..15) is the "default" kind;
@@ -42,11 +42,11 @@
 #include <stdio.h>
 #include <string.h>
 
-void Stage_fade_step(u8 *arg0);
+void Stage_fade_step(u8 *rec);
 
-#define TA 0x8A1A8u /* D_8008A1A8 */
-#define TC 0x8A1C8u /* D_8008A1C8 */
-#define TE 0x8A1E8u /* D_8008A1E8 */
+#define TA 0x8A1A8u /* Stage_fade_end_scale */
+#define TC 0x8A1C8u /* Stage_fade_scale_bound_kind1 */
+#define TE 0x8A1E8u /* Stage_fade_scale_bound_kind2 */
 
 /* The deliberately flawed asm-order models: each is the model with one access order or width changed the way a careless reading of the asm would; the equivalence checks must reject every one
  * (it must differ from the C, and from the literal image on the rows). F_NONE is the model itself. */

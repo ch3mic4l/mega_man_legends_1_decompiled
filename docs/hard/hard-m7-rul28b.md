@@ -2,9 +2,9 @@
 
 Base `3d495d31d` (no master merge). Figures from `tools/diff.py FUNC [--nonmatching] --unit UNIT` on the configured overlay pipeline.
 
-## Q22: st06 `text_8011335C.c` + `text_80113EA0.c`: no merge (a real file boundary)
+## Q22: st06 `talk_npc_13.c` + `text_80113EA0.c`: no merge (a real file boundary)
 
-| measure | text_8011335C | text_80113EA0 | merged trial (both files concatenated, the unit's own cc1/maspsx/as) |
+| measure | talk_npc_13 | text_80113EA0 | merged trial (both files concatenated, the unit's own cc1/maspsx/as) |
 | --- | --- | --- | --- |
 | .text | 0xB44 B at 0x1335C; the last function `func_80113DE4` (188 B) ends at 0x80113EA0 | 0x408 B at 0x13EA0 | 0xF4C B (= 0xB44 + 0x408, no text padding) |
 | .rodata (one 5-entry jump table each) | 0x14 B at 0x801003D0 | 0x14 B at 0x801003E4 | 0x2C B: cc1 emits `.align 3` before each table, so the second table moves to +0x18 (4 B of padding at +0x14) |
@@ -13,7 +13,7 @@ Base `3d495d31d` (no master merge). Figures from `tools/diff.py FUNC [--nonmatch
 The original has no padding between the two tables (the second at 0x801003E4, 4 mod 8). In one object cc1 would align it to 8
 (0x801003E8) and shift the rest of st06's rodata by 4 B: not byte-identical. This is the boundary rule `tools/gen_ovl_yaml.py`
 split on (66e35c16b: a new object at the table of each address parity). So the files stay separate, and the functions that waited
-for a same-file frame sibling across them (st06 `func_80113DE4` in text_8011335C, `func_801141EC` in text_80113EA0) stay
+for a same-file frame sibling across them (st06 `func_80113DE4` in talk_npc_13, `func_801141EC` in text_80113EA0) stay
 FUNCTIONAL; both also keep their D14 casts at +0x15C (hard-m7-scalez3c, hard-m7-solsw128).
 
 ## Q25: named self-store of the flags byte at +0
@@ -71,7 +71,7 @@ forms; the two st19 sites read through `PS1_LOW_IF_NULL` (no store), and both fu
 
 ## r3: `St19_fire_muzzle` without cross-object indexing (r2 review, finding 1)
 
-`func_8002FFC4` and its `func_80030150` index both arguments [0..2] (`src/main/game_8002D004.c`), so the piece's position and 16.16
+`func_8002FFC4` and its `func_80030150` index both arguments [0..2] (`src/main/model_tables.c`), so the piece's position and 16.16
 position are now passed as the `StgMotionArr` arrays `pos.values` / `fix.values` (record +0x14 / +0x1C, the same offsets). The
 made-up `s16 *shot_work` array at +0x2E8 is gone: the shot counts are `f354.z` / `f354.w` (+0x358 / +0x35A, `lh`), the muzzle
 angle is `f350` / `f352` (+0x350 / +0x352, `lh`, so `(s16)f352`) chosen by the reloaded byte selector, and the selector bytes stay

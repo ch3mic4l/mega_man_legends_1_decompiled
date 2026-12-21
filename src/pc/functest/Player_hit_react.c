@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag bits, table addresses and expected values derived by hand from the asm. */
-/* Equivalence test of `Player_hit_react` (MATCHING since m7-swfix20; src/main/game_8003BE40.c): the hit reaction of an object record `rec` (the damage word at +0x188, the
+/* Equivalence test of `Player_hit_react` (MATCHING since m7-swfix20; src/main/actor_actions.c): the hit reaction of an object record `rec` (the damage word at +0x188, the
  * hit direction vector at +0x190, health at +0x6E). The asm is Player_hit_react.s of the matching build's split. In words (n = D_800C4C48, f = the word at
  * +0x188, D = f & 0xFFFFFF in the asm's own mask, 24 bits, L = 0x1000000):
  *
@@ -56,7 +56,7 @@
 #include <string.h>
 
 void Player_hit_react(u8 *rec);
-s32 Hud_check_or_open_life_gauge(s32 arg0);
+s32 Hud_check_or_open_life_gauge(s32 request_open);
 s32 Hud_test_inhibit_after_cooldown(void);
 void Hud_hold_life_gauge_open(void);
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);

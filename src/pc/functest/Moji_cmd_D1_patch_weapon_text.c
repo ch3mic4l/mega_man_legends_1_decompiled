@@ -1,12 +1,12 @@
-/* Test of the MATCHING `Moji_cmd_D1_patch_weapon_text` (src/main/game_800485E4.c), a message command that patches the 8 bytes after itself with one of three templates. It is
+/* Test of the MATCHING `Moji_cmd_D1_patch_weapon_text` (src/main/collide_moji_hud.c), a message command that patches the 8 bytes after itself with one of three templates. It is
  * C and matches on the PS1; the test is about the PC side of its table reads: the picked byte is SIGNED and is a displacement into the halfword row (row[pick])
- * and into the byte table D_8008D029 (D_8008D029[pick]), so a byte of 0x80..0xFF reads BEFORE the table. The reviewer's finding (T9x): those reads must be PS1
+ * and into the byte table Moji_slot_and_weapon_glyphs (Moji_slot_and_weapon_glyphs[pick]), so a byte of 0x80..0xFF reads BEFORE the table. The reviewer's finding (T9x): those reads must be PS1
  * address arithmetic, not native array indexes that leave the array. The expectation is the asm, read instruction by instruction, as a model that does not call the C:
  *
  *   - bank = byte D_800989D4, entry = the byte after the command (the script position w6C + 1);
  *   - row address = D_8008D8EC + bank * 40 + entry * 8 (bytes); the picked byte's address is D_800B56AC + bank * 8 + entry (bank not 0) or D_800B56A4 + entry;
  *   - the halfword at the row address zero: template Moji_weapon_text_no_row; else the halfword at row address + 2 * signed pick zero: template Moji_weapon_text_no_entry; else template
- *     Moji_weapon_text_value, after the byte at Moji_weapon_text_value_glyph is set from the byte D_8008D029 + signed pick;
+ *     Moji_weapon_text_value, after the byte at Moji_weapon_text_value_glyph is set from the byte Moji_slot_and_weapon_glyphs + signed pick;
  *   - the 8 template bytes go to script +2..+9, w6C += 2, the result is 1.
  *
  * Synthetic data in `ps1ram` (the table windows around the symbols, with random bytes, zero halfwords at chosen places), every picked byte value 0..0xFF
@@ -206,8 +206,8 @@ void functest_Moji_cmd_D1_patch_weapon_text(void) {
     snap(&saved);
     ncases = nneg = ndiff_unsigned = 0;
     nsrc[0] = nsrc[1] = nsrc[2] = 0;
-    /* hand pins: bank 0, entry 0, first halfword nonzero, picked byte 0xFF with the halfword at row - 2 zero: template FE4 and no read of D_8008D029; with it nonzero:
-     * template FDC and the byte D_8008D029 - 1 */
+    /* hand pins: bank 0, entry 0, first halfword nonzero, picked byte 0xFF with the halfword at row - 2 zero: template FE4 and no read of Moji_slot_and_weapon_glyphs; with it nonzero:
+     * template FDC and the byte Moji_slot_and_weapon_glyphs - 1 */
     run_case(0, 0, 0xFF, 2);
     run_case(0, 0, 0xFF, 0);
     run_case(0, 0, 0x00, 1);

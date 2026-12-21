@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, RAM offsets of the symbols and the constants of the asm. */
-/* Equivalence test of `Stg_floater_rise_and_bob` of the st05 overlay (src/ovl/st05/text_8011A194.c, MATCHING since m7-swfix16; the C symbol of the PC build is st05__Stg_floater_rise_and_bob; m7-card-t9zk): the per-frame step of
+/* Equivalence test of `Stg_floater_rise_and_bob` of the st05 overlay (src/ovl/st05/stage_objects.c, MATCHING since m7-swfix16; the C symbol of the PC build is st05__Stg_floater_rise_and_bob; m7-card-t9zk): the per-frame step of
  * a stage object that rises (pos.y - 2; negative Y is up), bobs and spins, and is taken by the player's touch (a mode handler of St05_floater_mode_handlers, reached through Stg_floater_mode_step). The expectation comes from the original asm
  * (Stg_floater_rise_and_bob.s of the matching build), read instruction by instruction:
  *
@@ -8,7 +8,7 @@
  *     state 2; 2 = the counter == 0x40 sets it to 0; the halfword +0x54 (when not 0) minus 0x10 and 0xFFF; +0x56 plus 0x20 and 0xFFF; +0x58 plus 0x10 and 0xFFF unless it is 0x400; +0x16 = +0x4E plus
  *     ((+0x46 * the halfword D_800BBCF8[counter]) >> 12), +0x20 = +0x46 << 12, the counter plus 1 and 0x3F; any other state: nothing;
  *   - then, for every state: dx = x - the player's x, dy = |y - the player's y|, dz = z - the player's z (the halfwords at +0x14, +0x16, +0x18 of both records, the player's record at
- *     D_800B51B0); with dy < 0x80 and dx * dx + dz * dz < 0x400 (signed, 32 bits): Sound_queue_command(5, 0, 0), the byte +9 = 4, the halfword +0xA = 0.
+ *     Player_work); with dy < 0x80 and dx * dx + dz * dz < 0x400 (signed, 32 bits): Sound_queue_command(5, 0, 0), the byte +9 = 4, the halfword +0xA = 0.
  *
  * Sound_queue_command is a **recording double** (wraps.h: the generic hook `ft_gen_hook`, FTG_A008; the production sound request does not run). The expectation is `model()`, the asm in its order on the
  * same start image (the order of the loads is the asm's: they do not overlap the stores, since the record and the player's record are apart). Independent of the model: (1) **literal rows**: the
@@ -31,7 +31,7 @@
 void st05__Stg_floater_rise_and_bob(StgRec *obj);
 _Static_assert(FT_SAME_TYPE(st05__Stg_floater_rise_and_bob, StgFn), "st05__Stg_floater_rise_and_bob vs StgFn");
 
-#define O_PL 0x000B51B0u   /* D_800B51B0, the player's record: the halfwords +0x14, +0x16, +0x18 */
+#define O_PL 0x000B51B0u   /* Player_work, the player's record: the halfwords +0x14, +0x16, +0x18 */
 #define O_TAB 0x000BBCF8u  /* D_800BBCF8, the s16 table the bob reads */
 #define MAXCALL 4
 #define K_STRAY 0x1F0010u

@@ -1,5 +1,5 @@
-/* Equivalence test of `Map_clip_box` (MATCHING since m7-lane6gap1) (src/main/game_800485E4.c): the box clip of a collision box against a point, both in
- * scratchpad coordinates. Stage rung of `build/pc/fncov/default.json` (reached through the box-test table D_8008AA24, which no `jal` names).
+/* Equivalence test of `Map_clip_box` (MATCHING since m7-lane6gap1) (src/main/collide_moji_hud.c): the box clip of a collision box against a point, both in
+ * scratchpad coordinates. Stage rung of `build/pc/fncov/default.json` (reached through the box-test table Map_box_tests, which no `jal` names).
  * The expectation comes from the original asm, read instruction by instruction (Map_clip_box.s of the matching build's split):
  *
  *   - the box is four halfwords at arg0: [0] and [1] the x range, [2] and [3] the y range, each loaded UNSIGNED; the scratchpad halfwords 0x126,
@@ -30,7 +30,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 Map_clip_box(s16 *box, s32 arg1);
+s32 Map_clip_box(s16 *box, s32 unused_type);
 
 #define BOX_OFF 0x000C4100u
 #define BOX_AREA (BOX_OFF - 0x20u)

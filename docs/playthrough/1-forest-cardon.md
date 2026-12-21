@@ -28,7 +28,7 @@ For the private runs the same recipe used `game_run.py --frames 8100`,
 **PC evidence.** `build/pc/segroute27/pc-chapter/probe.log` samples every pass.
 The loaded player appears at 5083, area 1 at 5922 and area 0 at 7157. At 8388,
 current/pending changes from `2/2` to `2/3`, at `(-2836,-1,-21161)`, HP 80.
-The north threshold in `src/ovl/st03/text_8010B444.c`, `func_8010B7DC`, is
+The north threshold in `src/ovl/st03/forest_dialog_partner.c`, `func_8010B7DC`, is
 z < -20819; scene `1F` finishes through `src/ovl/st03/text.c`, `func_80104778`.
 The finish increments pending; current remains 2 until the next stage install.
 At the replay bound 18014 the player is stage 3 / area 0 / window `16`,
@@ -586,7 +586,7 @@ print('chest records:', count)
 PYTHON
 ```
 
-`func_80101D20` (`src/ovl/st0e/text_8010148C.c`) creates the unopened chest
+`func_80101D20` (`src/ovl/st0e/ruins_actors.c`) creates the unopened chest
 without a chapter test. Its chest state 7 (`func_8010148C`) calls
 `func_8005C150(2,0,item,0)` and sets chest flag+0x400. The item message's
 `func_80057A24` sets item|0x500: item 0x6c becomes inventory **0x56c**;
@@ -595,7 +595,7 @@ code path for chapter-3 acquisition if the upper floor is reached; the
 current chain has not opened this chest.
 
 The shop builder `Moji_cmd_B8_answer_list_build`
-(`src/main/game_800485E4.c`) requires the known bit and no ownership for
+(`src/main/collide_moji_hud.c`) requires the known bit and no ownership for
 this item's buy row. Spring Set's row is index 0x4c (item 0x6c), using
 0x5ec/0x56c; both are clear in this chain. The special buy exceptions for
 rows 3 and 5 do not include it. The shop therefore does not establish an
@@ -1376,7 +1376,7 @@ at life 33 of 80, so the forest card's Continue gave +47. m7-pcplay70 puts a det
 - Stage 5: of 907 compared samples, 15 differ in x for a moment (2688 against 2704 near the old 45990); the end is the same.
 - The saved card differs from the old one only in life (+0x1CC, 33 → 80) and play time: the title text (+0x2F to +0x37),
   +0x104 to +0x108, and +0x180/+0x181. +0x180 is `Game_play_frames`, the play-time frame counter (`Save_image_build`,
-  `src/main/game_80064060.c`: `SV(u32, 0x180) = GW(u32, 0xC)`), which counts every frame up to 0xA4CB7F.
+  `src/main/memcard_save.c`: `SV(u32, 0x180) = GW(u32, 0xC)`), which counts every frame up to 0xA4CB7F.
 - The child, `card-earned-forest-604-survey`, replays all 3,093 state lines identically (rand too) from either card and ends at
   life 80 in both; its card differs only in play time, so every later card inherits only play-time differences.
 
@@ -1443,7 +1443,7 @@ rest (scratch: ignored `build/pc/sr112/`):
   the cube from other points took 25 to 110 Zenny (a card with Zenny 155 would differ from the old one in Zenny). A livewalk sweep
   of one waypoint from 27800 (x 300..800, z 5700..6100, with 1, 60 or 150 idle steps first; 90 runs, `cs1/`, `cs60/`, `cs150/`) found
   (400, 5900) with no wait: hp 80 at 27861, Zenny 45, then the item. After 150 idle steps the cube is gone too.
-- **The boss** (pool `D_800C3580` record b0, kind 0, life 4096) from 31790 at hp 80. Its 32-hit is a fan of kind-1 shots from
+- **The boss** (pool `Pool_class40_records` record b0, kind 0, life 4096) from 31790 at hp 80. Its 32-hit is a fan of kind-1 shots from
   sub-mode 9. A KITE sweep with the Splash Mine (near 300..1000, far 900..1020, turn 150..350; 45 legs, `bs3/`) all die; climbs
   (`routesearch.py climb`, each branch a one-press SEQ (a jump: CROSS, LEFT/RIGHT/DOWN+CROSS, or nothing) then the KITE with near
   600..1000, far 900, turn 150..350; `cj2/`, `cj3/`, `cj4/`: 616, 620 and 240 runs) reach a win at 62: RIGHT+CROSS at 32080, LEFT+CROSS at 32108, CROSS at
@@ -1465,7 +1465,7 @@ rest (scratch: ignored `build/pc/sr112/`):
 
 `card-attack-unforged-win` stays at 62 of 80 (+18): a win with no hit exists, but only by letting the boss's shots wear down two stage
 pieces, which changes the card and its children. Scratch: ignored `build/pc/sr113/`; same presses below 31790 as P-S112.
-- **The boss's attacks** (pool `D_800C3580` record b0; its record point stays (1024, 8448) while the body moves, so KITE's
+- **The boss's attacks** (pool `Pool_class40_records` record b0; its record point stays (1024, 8448) while the body moves, so KITE's
   near/far distances are to that point; the shots' origins show the body): sub-mode 6 from 32000 lobs kind-1 shots from high
   (y about -650; P-S112's 10 hit at 32021); sub-mode 9 fires aimed streams, one kind-1 shot every 4 passes at y about -100 (P-S112's
   4 hits at 32076 and 32123); its 32 hits come when the body is on the player (32658 on one route, the mines landing beside him).

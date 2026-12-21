@@ -2,7 +2,7 @@
 
 Base `dcca5a061` (lane3 after `git merge master`). Branch-change test after step 0 (`git diff master <b>` and
 `git log --no-merges master..<b>` per file, branches decomp, lane3, lane4, lane6, swfix): no pool file is changed by another
-branch (`src/ovl/support/text.c` is changed only by lane3 itself). Every row was FUNCTIONAL on BASE. Hand passes were
+branch (`src/ovl/support/support_screen.c` is changed only by lane3 itself). Every row was FUNCTIONAL on BASE. Hand passes were
 scratch edits of the real file measured in the linked build (`tools/diff.py`), each file restored afterwards.
 
 ## Result

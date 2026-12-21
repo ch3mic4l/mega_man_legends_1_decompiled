@@ -1,6 +1,6 @@
 /* DATA-OK: test fixture, not game data (offsets and synthetic values only). */
-/* Shared by the tests of Moji_build_window_prims and Moji_draw_window_background (src/main/game_800485E4.c, the message-window background; m7-card-t8g): the model of
- * Moji_build_window_prims written from its asm (asm/us/main/nonmatchings/game_800485E4/Moji_build_window_prims.s of the matching build's split), in the asm's load/store order, on an
+/* Shared by the tests of Moji_build_window_prims and Moji_draw_window_background (src/main/collide_moji_hud.c, the message-window background; m7-card-t8g): the model of
+ * Moji_build_window_prims written from its asm (asm/us/main/nonmatchings/collide_moji_hud/Moji_build_window_prims.s of the matching build's split), in the asm's load/store order, on an
  * `SfImg` of ps1ram windows plus the primitive write pointer (the word at scratchpad 0x70, kept in a variable and compared through the scratchpad's shadow).
  * What the asm does, instruction by instruction:
  *   - v = the write pointer; the pointer := v + 0x18, then slot[0x98] := v, the pointer := v + 0x30, slot[0x9C] := v + 0x18;

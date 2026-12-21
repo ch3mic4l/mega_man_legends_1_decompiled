@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic PS1-layout record and scripted callee replies.
- * Model: st08/text_801077AC/St08_init_introduction_actor.s. Whole guarded images are compared at
+ * Model: st08/walkers_and_painter/St08_init_introduction_actor.s. Whole guarded images are compared at
  * every ordered call and return, including stores before and after calls. */
 #include "functest.h"
 #include "wraps.h"

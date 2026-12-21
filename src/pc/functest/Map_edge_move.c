@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
-/* Equivalence test of Map_edge_move (C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/Map_edge_move.s), a listed big stop (1,136 B):
+/* Equivalence test of Map_edge_move (C in src/main/collide_moji_hud.c; asm src: asm/us/main/nonmatchings/collide_moji_hud/Map_edge_move.s), a listed big stop (1,136 B):
  * the contact move of a position arg0 (halfwords x y z; a second record arg1 for the nearer-edge case) against the edges S+0xF0..0xFC from the working position S+0xC0..: the
  * distances e[0] (x), e[2] (z), e[1] (y); three probes, by the flag word arg2: x (bit 0x10: Map_wall_probe_side_x, else Map_wall_probe_step_x), z (0x20: Map_wall_probe_side_z, else Map_wall_probe_step_z),
  * y-ish (0x40: Map_wall_has_y_move, else Map_wall_probe_step_y & arg2); with none set the move is Map_edge_move_nearer's, else the y, x or z move by the comparisons of |e|. The harness is wmtest.h
@@ -11,7 +11,7 @@
  * (both probes), 11 Map_edge_move_nearer. Hand mutations of the C this test fails are listed in the commit. */
 #include "wm400.h"
 
-s32 Map_edge_move(s16 *arg0, s16 *arg1, s32 arg2);
+s32 Map_edge_move(s16 *pos, s16 *pos2, s32 flags);
 
 /* the callees' models, from their asm (Map_wall_probe_step_x.s etc.): the plain probes add a magnitude test (|S+0xD0| >= |e0|, |S+0xD4| >= |e2|, |S+0xD2| >= |e1|) to the flag test */
 static s32 wm_808(const u8 *img, const s16 *e) {

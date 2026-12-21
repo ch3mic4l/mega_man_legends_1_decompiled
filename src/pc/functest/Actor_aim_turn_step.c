@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and expected values derived by hand from the asm. */
-/* Equivalence test of `Actor_aim_turn_step` (src/main/game_8003BE40.c, 192 bytes): the R2 turn step of an actor record. The asm is Actor_aim_turn_step.s of the matching build's split;
+/* Equivalence test of `Actor_aim_turn_step` (src/main/actor_actions.c, 192 bytes): the R2 turn step of an actor record. The asm is Actor_aim_turn_step.s of the matching build's split;
  * a0 = rec, a1, a2 = the step and its limit, a3 = force:
  *
  *   - held = the halfword +0x11C, right = the halfword +0x12A | the halfword +0x12E, left = the halfword +0x128 | the halfword +0x12C (all zero-extended; the OR is a 32-bit word);

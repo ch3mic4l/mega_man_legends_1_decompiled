@@ -6,10 +6,10 @@ body of its `#ifdef NON_MATCHING` block). None produced a device-free score-0 hi
 
 | Function | Unit | Figure before | Permuter best (45 min) | Iterations | Result |
 |---|---|---|---|---|---|
-| `func_8002DD1C` | game_8002D004 | 2 lines, score 60 (plain `Row8 t = tbl[i]` form) | nothing better than the start | 270,268 | stays FUNCTIONAL: only the `u32 t0/t1` + `struct { u32 a, b; } t` form scores 0, and it is a device |
-| `func_80037CD8` | game_80037534 | 8 lines, score 40 | 40 | 313,022 | unchanged: the frame of 0x20 still needs the unused `u8 pad[8]` |
-| `func_80039E50` | game_80037534 | 8 of 87 lines | score 200 | 355,680 | unchanged (score 200 is the best output; the 87-line figure stands) |
-| `func_80031E60` | game_80031618 | 10 lines, score 255 | score 150 | 200,750 | invalid: the output writes `ang = (u32) w2;` over the bearing, a semantic change; real figure stays 10 lines / 255 |
+| `func_8002DD1C` | model_tables | 2 lines, score 60 (plain `Row8 t = tbl[i]` form) | nothing better than the start | 270,268 | stays FUNCTIONAL: only the `u32 t0/t1` + `struct { u32 a, b; } t` form scores 0, and it is a device |
+| `func_80037CD8` | camera | 8 lines, score 40 | 40 | 313,022 | unchanged: the frame of 0x20 still needs the unused `u8 pad[8]` |
+| `func_80039E50` | camera | 8 of 87 lines | score 200 | 355,680 | unchanged (score 200 is the best output; the 87-line figure stands) |
+| `func_80031E60` | pool_bearing | 10 lines, score 255 | score 150 | 200,750 | invalid: the output writes `ang = (u32) w2;` over the bearing, a semantic change; real figure stays 10 lines / 255 |
 
 Notes:
 - `func_8002DD1C`: the first run started from the device form, which already scores 0, so nothing could improve. The second run started
@@ -26,13 +26,13 @@ block). `func_80037890` was skipped: lane 6 already made it MATCHING (`bc2d6b136
 
 | Function | Unit | Base score | Permuter best (45 min) | Iterations | Result |
 |---|---|---|---|---|---|
-| `func_8005382C` | game_800485E4 | 85 | 30 | 357,125 | unchanged, no hit |
-| `Stage_effect_pickup_test` | game_80043F34 | 470 | 90 | 149,742 | unchanged, no hit |
-| `func_80031D5C` | game_80031618 | 235 | 25 | 566,738 | unchanged: the result stays in a3 instead of v1 |
-| `func_80031DCC` | game_80031618 | 260 | 145 | 192,003 | unchanged, no hit (the twin of `func_80031E60`) |
-| `func_80031EF0` | game_80031618 | 260 | 145 | 477,697 | unchanged, no hit |
-| `func_8005B5D8` | game_800485E4 | 305 | 35 | 141,217 | unchanged, no hit |
-| `Moji_cmd_EC_swap_answers` | game_800485E4 | 20 | 0 (after 95k iterations, 761 s) | 94,979 | not taken: the score-0 output needs `int new_var = old + Moji_list_scroll; do { Moji_answer_marked_index = new_var; } while (0);` |
+| `func_8005382C` | collide_moji_hud | 85 | 30 | 357,125 | unchanged, no hit |
+| `Stage_effect_pickup_test` | stage_fx | 470 | 90 | 149,742 | unchanged, no hit |
+| `func_80031D5C` | pool_bearing | 235 | 25 | 566,738 | unchanged: the result stays in a3 instead of v1 |
+| `func_80031DCC` | pool_bearing | 260 | 145 | 192,003 | unchanged, no hit (the twin of `func_80031E60`) |
+| `func_80031EF0` | pool_bearing | 260 | 145 | 477,697 | unchanged, no hit |
+| `func_8005B5D8` | collide_moji_hud | 305 | 35 | 141,217 | unchanged, no hit |
+| `Moji_cmd_EC_swap_answers` | collide_moji_hud | 20 | 0 (after 95k iterations, 761 s) | 94,979 | not taken: the score-0 output needs `int new_var = old + Moji_list_scroll; do { Moji_answer_marked_index = new_var; } while (0);` |
 
 `Moji_cmd_EC_swap_answers`: the `do { } while (0)` is a scheduling device (the permuter's wrapper), so the hit does not count. Tried in place: the
 same temp without the wrapper (`sum = old + Moji_list_scroll; Moji_answer_marked_index = sum;`, `sum` declared last) is 4 differing lines (score 30), the

@@ -2,7 +2,7 @@
 /* The shared equivalence test of `Stg_actor_take_hit`, the take-hit step of the hopping +0x328 actor, of st1a (0x8010927C) and st1d
  * (0x801074C4): the two copies are the same 708 B of asm but for the point D_8013162C / St1d_take_hit_bearing_origin (m7-mainname29fix r1: the widened
  * locals and the dropped (u16) casts of 67b07e2ca0 and eca6b786bc). s0 = the record, s2 = s0 + 0x328. ASM:
- *   - hit = lw +0x33C, amount = hit & 0xFFFFFF; 0: return 1. Without mask 0x38000000: func_8001A050(0xA3, rec + 0x14), return 1.
+ *   - hit = lw +0x33C, amount = hit & 0xFFFFFF; 0: return 1. Without mask 0x38000000: Sound_queue_command_at(0xA3, rec + 0x14), return 1.
  *   - old = lhu +0x6E; sh old - amount to +0x6E, sh old to +0xB2; when (s16)(old - amount) <= 0: +0x328 = (lhu +0x328 & 0xFFFD) | 0x48
  *     and amount = the limit, lbu 9 of (lw D_80098844[lbu +2]) + lh +0x32E * 16.
  *   - lhu +0x328 & 8: t = lhu +0x332 + amount, sh to +0x332. When lw +0x33C (reread) & 0x20000000 is clear and (s16)t < the limit:
@@ -224,7 +224,7 @@ static void th_test(const char *name, s32 (*fn)(StgRec *), u32 pt) {
     u8 scr[PS1_SCRATCH_SIZE], scr_saved[PS1_SCRATCH_SIZE];
     u32 save44 = D_80098844;
     FtBearing *o1 = ft_hook_Bearing_between_svec;
-    FtSound *o2 = ft_hook_func_8001A050;
+    FtSound *o2 = ft_hook_Sound_queue_command_at;
     unsigned c, i, b;
 
     FT_CHECK(saved != NULL && exp != NULL);
@@ -239,7 +239,7 @@ static void th_test(const char *name, s32 (*fn)(StgRec *), u32 pt) {
     th_rng = 0x6A09E667u;
     th_pt = pt;
     ft_hook_Bearing_between_svec = th_bear_hook;
-    ft_hook_func_8001A050 = th_sound_hook;
+    ft_hook_Sound_queue_command_at = th_sound_hook;
     D_80098844 = PS1_KSEG0_BASE + TH_TAB;
     for (c = 0; c < 3000; c++) {
         u8 *rec = ps1ram + TH_REC;
@@ -300,7 +300,7 @@ static void th_test(const char *name, s32 (*fn)(StgRec *), u32 pt) {
         FT_CHECK(th_br[b][0] >= need && th_br[b][1] >= need);
     }
     ft_hook_Bearing_between_svec = o1;
-    ft_hook_func_8001A050 = o2;
+    ft_hook_Sound_queue_command_at = o2;
     D_80098844 = save44;
     memcpy(ps1ram, saved, PS1_RAM_SIZE);
     memcpy(g_scratch, scr_saved, sizeof scr_saved);

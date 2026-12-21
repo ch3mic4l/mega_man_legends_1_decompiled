@@ -4,7 +4,7 @@
 /* The PC_HOOK(name) calls of the shared game code (include/version.h): VERSION_PC only. Each hook is a function of the PC runtime
  * (src/pc/runtime/hooks.c) that does nothing until the program installs a handler. */
 
-/* the entry of Cd_request_finish (src/main/game_80017618.c): the boot-rung RAM comparison's checkpoint */
+/* the entry of Cd_request_finish (src/main/cd_loader.c): the boot-rung RAM comparison's checkpoint */
 void pc_hook_checkpoint(void);
 
 /* the frame loop's wait for the VSync callback (Game_run_frame_loop, src/main/game.c): the loop spins on a counter only the callback changes, so
@@ -20,7 +20,7 @@ void pc_hook_frame(void);
 void pc_hook_pads_update(void);
 
 /* The CPU-time model (`pc_game --cd-timing cpu`, pc_game's default since 2026-11-11, src/pc/runtime/cpu_time.h; while it is off all five do nothing): one byte of Cd_state_read_chunks's
- * byte-copy loops (src/main/game_80017618.c, its three `*dst++ = *src++` loops), one whole sector its ring loop copies with func_800176DC, one
+ * byte-copy loops (src/main/cd_loader.c, its three `*dst++ = *src++` loops), one whole sector its ring loop copies with Memory_copy_blocks32, one
  * sector of a sound bank's body it sends to the SPU (m7-inphase4), one word of Memory_range_zero's clear (the same file), and the game
  * threads' base work of one pass, right after the frame loop's Thread_slots_run (src/main/game.c). Each charges its measured cost to the virtual clock. */
 void pc_hook_cpu_copy_byte(void);
@@ -28,7 +28,7 @@ void pc_hook_cpu_sector_copy(void);
 void pc_hook_cpu_vab_body(void);
 void pc_hook_cpu_clear_word(void);
 void pc_hook_cpu_threads(void);
-/* The stage set-up's CPU time (m7-cdphase1; src/main/game_80037534.c): one IDX record and one HED record compared in Stage_idx_hed_init's
+/* The stage set-up's CPU time (m7-cdphase1; src/main/camera.c): one IDX record and one HED record compared in Stage_idx_hed_init's
  * search, and one call, one skipped primitive and one lit primitive of Light_bake_item_faces (the face normal and NormalColorCol). */
 void pc_hook_cpu_idx_record(void);
 void pc_hook_cpu_idx_hed_step(void);
@@ -65,20 +65,20 @@ void *pc_hook_marker_make(void *pos, unsigned a, unsigned b, int n, unsigned w);
 /* Stg_spawn_type_0B of the stage-18 overlay, called from main's Scene_make_takeoff_pool_slot (src/main/game_envelope.c): the overlay is loaded whenever that record's state word is 0xA. The PC build reaches it by address (PS1_FN). */
 void pc_hook_st18_pool_slot_make(void);
 
-/* The collision test queue (func_80051B68, src/ovl/st03/text_80111524.c, func_80111F98): the original passes three of the function's four arguments, and the fourth, `val` (the hit
+/* The collision test queue (Hit_queue_test, src/ovl/st03/hoverers_tile_cubes.c, func_80111F98): the original passes three of the function's four arguments, and the fourth, `val` (the hit
  * record's value: Contact_run_queue hands it to Contact_test_object, which adds its low byte to the target's word +0x188 and ORs in the rest), is a3 as the spawn handler and rand left it, a stale
  * register with no constant value. The PC side makes the typed four-argument call with val 0: the project's native residue policy (src/pc/runtime/hooks.c), not a proven PS1 value. `rec` is a
  * `u8 *` (the object's record). */
 void pc_hook_hit_queue(void *rec, int kind, int arg);
 
-/* Registers a stage record in the stage bank (func_8002F9C4(rec, NULL)): the PS1 original of St02_init_flight_motion_object (st02) also passes a third argument that the callee ignores, so the PC build makes the two-argument call here. */
+/* Registers a stage record in the stage bank (Table_lookup_entry_stage(rec, NULL)): the PS1 original of St02_init_flight_motion_object (st02) also passes a third argument that the callee ignores, so the PC build makes the two-argument call here. */
 void pc_hook_stage_entry_register(void *rec);
 
-/* func_80118708 of the stage-6 overlay (src/ovl/st06/text_80117290.c): St06_run_ray_hit_fx_sequence calls it with the player record as a second argument that the callee ignores (it reads the stage record
+/* func_80118708 of the stage-6 overlay (src/ovl/st06/flyers_and_routes.c): St06_run_ray_hit_fx_sequence calls it with the player record as a second argument that the callee ignores (it reads the stage record
  * alone), through an unprototyped declaration so the PS1 build keeps the original call; the PC build makes the typed one-argument call here. `rec` is the stage record (`StgRec *`). */
 int pc_hook_st06_ray_hit(void *rec);
 
-/* Model_draw_entry_mode0 / mode1 / mode2 / mode3 (src/main/game_800203A8.c), at a chained face (flag bit 28), which links right after the last head primitive: `head` is the word the
+/* Model_draw_entry_mode0 / mode1 / mode2 / mode3 (src/main/world_draw.c), at a chained face (flag bit 28), which links right after the last head primitive: `head` is the word the
  * loop keeps for that primitive. It starts as 1 and stays 1 until a head face is drawn; the PS1 code has no test for it and would link through address 1 (an address error
  * the game's data never causes). Nonzero: there is no head yet, and the PC build skips the face's link or its hand-off to Model_split_quad. */
 int pc_hook_model_chain_no_head(unsigned head);
@@ -87,7 +87,7 @@ int pc_hook_model_chain_no_head(unsigned head);
  * BIOS handler. The PC side stops the program through ps1_fatal with the code's two parts in the message, never silently. */
 void pc_hook_break_trap(int hi, int lo) __attribute__((noreturn));
 
-/* func_8010D9F8 of st13 and St14_stop_at_crossing_fx_tail of st14 (src/ovl/st13/text_80104F90.c, src/ovl/st14/text_8010CB98.c): the PS1 symbol is the tail of the function
+/* func_8010D9F8 of st13 and St14_stop_at_crossing_fx_tail of st14 (src/ovl/st13/objects_and_actors.c, src/ovl/st14/boss_and_lake_group.c): the PS1 symbol is the tail of the function
  * before it (st13 Stg_chase_player_timed, st14 St14_spawn_crossing_fx), code that runs on that function's s0/s1 and frame, and the 16 calls in each of func_80106A9C (st13) and
  * func_80102F6C (st14) are stale copies of st0e's calls to its spark ring. The PC build has no such tail, so entering the symbol stops with the missing-function report (`sym` is "<unit>:func_8010D9F8";
  * src/pc/runtime/missing.c, pc_missing_stop). */

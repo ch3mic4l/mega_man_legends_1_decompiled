@@ -5,14 +5,14 @@
 #include "ps1ptr.h"
 
 typedef struct {
-    s16 f00;
-    s16 f02;
-    s16 f04;
-    s16 f06;
-    s16 f08;
-    s16 f0A;
-    s32 f0C;
-    s32 f10;
+    s16 first_value;
+    s16 first_previous;
+    s16 first_index;
+    s16 second_value;
+    s16 second_previous;
+    s16 second_index;
+    s32 first_script;
+    s32 second_script;
 } St19Ent;
 PS1_LAYOUT(St19Ent, 0x14);
 

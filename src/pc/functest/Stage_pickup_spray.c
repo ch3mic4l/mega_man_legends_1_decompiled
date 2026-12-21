@@ -1,12 +1,12 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, pool geometry, table contents made up for the test and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stage_pickup_spray` (src/main/game_80043F34.c): the double spray of effect records around a position. The asm is Stage_pickup_spray.s of
+/* Equivalence test of the FUNCTIONAL `Stage_pickup_spray` (src/main/stage_fx.c): the double spray of effect records around a position. The asm is Stage_pickup_spray.s of
  * the matching build's split. With pos (a0, 8 bytes read unaligned) and arg1 (a1): count1 = arg1 & 0xFF, row1 = (arg1 >> 8) & 0xFF, count2 = (arg1 >> 16) & 0xFF, row2 = arg1 >> 24; a count
  * above 0x10 is 0x10 (sltiu 0x11). In words:
  *
  *   - step1 = the halfword Stage_pickup_spray_angle_steps[count1] (zero-extended), angle = rand() & 0xFFF (called even when count1 is 0).
- *   - spray 1, count1 times: rec = func_80031618() (the 0x48-byte pool allocator, run for real); none: the step is skipped but the angle still grows by step1. Else: byte 0 = 0x15, byte 3 = 0,
+ *   - spray 1, count1 times: rec = Pool_take_small_effect() (the 0x48-byte pool allocator, run for real); none: the step is skipped but the angle still grows by step1. Else: byte 0 = 0x15, byte 3 = 0,
  *     byte 2 = 0x87, a rand() thrown away, byte 9 = 0, the 8 bytes of pos to +0x38, the halfword +0x3A lowered by 0x14, r = rand(), type = Stage_pickup_spray_type_rows[row1 * 16 + (r & 0xF)]; type >= 5:
- *     func_80031988(rec) frees the record again (its pending bit, byte 0 cleared); else byte +0xA = type, the word +0x44 = the address Stage_pickup_spray_entries + 0x14 * type, +0x3E = the halfword D_80097EE0[type],
+ *     Pool_release_small_effect(rec) frees the record again (its pending bit, byte 0 cleared); else byte +0xA = type, the word +0x44 = the address Stage_pickup_spray_entries + 0x14 * type, +0x3E = the halfword Stage_pickup_base_scales[type],
  *     +0xC = r & 0xFFF, +0xE = r >> 4, +0x2C = (rcos(angle) * (Stage_pickup_spray_horizontal_speeds[type] (signed) + (r & 3))) >> 12, +0x2E = Stage_pickup_spray_vertical_speeds[type] + (r & 3), +0x34 = 5, +0x32 = +0x36 = 0, the word +0x40 = 0x02808080,
  *     the halfwords +0x1A, +0x1C, +0x1E, +0x22, +0x24, +0x26 = 0, +0x18, +0x20, +0x28 = the halfword at +0x3E, +0x30 = (rsin(angle) * (the same factor)) >> 12. angle += step1 after each.
  *   - then step2 = Stage_pickup_spray_angle_steps[count2], angle = (angle + 0x800) & 0xFFF, and spray 2, count2 times, the same shape: byte 0 = 0x19, byte 3 = 1, byte 2 = 0x87, a thrown rand(), the word +0x44 = the address
@@ -14,7 +14,7 @@
  *     +0x34 = 5, +0x30 as above (the halfwords +0x18..+0x28 are not written).
  *
  * The memory the test works on is one image of seven windows (the table rows, the made-up tables, the in-use words, the pending words, the pool with a margin, the position) plus the whole scratchpad; `take`/`put` copy
- * it, the model and the C run on the same start snapshot. rand() is a scripted queue (the generic hook, FTG_RAND); the real func_80031618 / func_80031988 / rsin / rcos run in both. Expectations: (1) the literal
+ * it, the model and the C run on the same start snapshot. rand() is a scripted queue (the generic hook, FTG_RAND); the real Pool_take_small_effect / Pool_release_small_effect / rsin / rcos run in both. Expectations: (1) the literal
  * rows (complete expected images derived by hand, the angle at the quarter turns where the sine table is exact); (2) `model()`, the asm transcribed over `ps1ram` as a walk of a table of the two
  * sprays' parameters (a different shape than the C's two loops); on seeded random cases (random counts, rows, tables, free records, scripted rand values, position alignment) model and C must agree on
  * the image, the rand calls made and the scratchpad. Path counters assert the cases reach every path. The collateral-store control applies a stray store (every window and the scratchpad) to both results of
@@ -33,16 +33,16 @@
 #include <stdlib.h>
 #include <string.h>
 
-void Stage_pickup_spray(void *pos, u32 arg1);
-u8 *func_80031618(void);
-void func_80031988(u8 *rec);
+void Stage_pickup_spray(void *pos, u32 spec);
+u8 *Pool_take_small_effect(void);
+void Pool_release_small_effect(u8 *rec);
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it, and it is zero in the test's RAM until filled */
 
 #define SGN (1u << 31) /* KSEG0 base: the address is set by the sign bit, no literal 0x80... in this file */
 #define K(x) (SGN + (x))
 
 #define TAB1 0x0008A5A8u   /* Stage_pickup_spray_type_rows: fixture maps 256 synthetic rows of 16 type bytes */
-#define TAB_E0 0x00097EE0u /* D_80097EE0 */
+#define TAB_E0 0x00097EE0u /* Stage_pickup_base_scales */
 #define TAB_FA 0x00097EFAu /* Stage_pickup_spray_angle_steps */
 #define TAB_1C 0x00097F1Cu /* Stage_pickup_spray_horizontal_speeds */
 #define TAB_24 0x00097F24u /* Stage_pickup_spray_vertical_speeds */
@@ -224,7 +224,7 @@ static void model(u32 pos_phys, u32 arg1) {
         else if (p == 1)
             angle &= 0xFFF;
         for (i = 0; i < cnt[p]; i++, angle += step) {
-            u8 *rec = func_80031618();
+            u8 *rec = Pool_take_small_effect();
             u32 ro, r, type, fac;
             s32 c, s;
 
@@ -252,7 +252,7 @@ static void model(u32 pos_phys, u32 arg1) {
                 cov[p ? C_S2_FREED : C_S1_FREED]++;
                 if (type >= 5)
                     cov[C_BIGTYPE]++;
-                func_80031988(rec);
+                Pool_release_small_effect(rec);
                 continue;
             }
             cov[p ? C_S2_MADE : C_S1_MADE]++;
@@ -367,7 +367,7 @@ typedef struct {
 } Row;
 
 #define RECO(k) (POOL + (u32)(k) * STRIDE)
-/* the writes every allocated record gets from func_80031618, then the common start of both sprays */
+/* the writes every allocated record gets from Pool_take_small_effect, then the common start of both sprays */
 static void alloc_hdr(Img *m, u32 ro) {
     w16(m, ro + 2, 0);
     w32(m, ro + 4, 0);

@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (offsets, flag bits and synthetic values only; the tables are formulas). */
-/* Equivalence test of `Moji_cmd_97_choice_select` (MATCHING since m7-lane6big1, written for its FUNCTIONAL C; src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/Moji_cmd_97_choice_select.s of the matching
+/* Equivalence test of `Moji_cmd_97_choice_select` (MATCHING since m7-lane6big1, written for its FUNCTIONAL C; src/main/collide_moji_hud.c; asm: asm/us/main/nonmatchings/collide_moji_hud/Moji_cmd_97_choice_select.s of the matching
  * build's split, 1,200 bytes): the choice command of a menu window (a MojiCmdFn: the title's Continue and the card screens), on a text slot of Moji_work (m7-card-t8h).
  * The expectation is the asm read instruction by instruction, written as `choice_model()` below with its registers and labels over a shadow image of the windows, in the
  * asm's load/store order (flags word +0, delay counter s16 +4, the script position +0x6C and the byte target +0x74 (both PS1 addresses), cursor s8 +0x71, count u8 +0x72,
@@ -8,14 +8,14 @@
  *     may lie over the slot): 0x40 set: (0x80 sets flag 0x8000) cursor := +0x79; else 0x20: +0x7A; else 0x10: +0x7B; else (0x80 sets 0x8000) cursor := [+1] & 0x3F;
  *   - every call: flags := (flags | 0x10000000) & ~0x400000; D_80098A58 |= 0x40000; cnt > 0 (signed): cnt - 1 stored, shade (+0x78) := 0x80, return 0;
  *   - flags & 0x4000 with cursor (signed) != count (signed) - 1 and no triangle bit 0x1000 of +0xBA: shade := 0x80, return 0;
- *   - no cross bit 0x4000: triangle with flags & 0x8000 chooses, else the start bit 8 chooses with the state byte D_800C1B10 (signed) = 4, else shade := 0x80, return 0;
+ *   - no cross bit 0x4000: triangle with flags & 0x8000 chooses, else the start bit 8 chooses with the state byte Game_work (signed) = 4, else shade := 0x80, return 0;
  *     a choice: sound 0x83 and cursor := count - 1 when (triangle and flags & 0x8000) or (start and state 4), else sound 0x82 (the sound call is Sound_queue_command, production C:
- *     it writes the 0x14-byte record at the write end Sound_queue_tail unless that is D_800BE6D8; modelled here from its source, which `make check` proves identical to its asm);
+ *     it writes the 0x14-byte record at the write end Sound_queue_tail unless that is Effect_sprite_queue; modelled here from its source, which `make check` proves identical to its asm);
  *   - D_80098A58 &= ~0xFF; script byte [0] = 0xEA with the cursor (signed) not 0 and not 5: cursors 1..4 call Buster_sort_parts_by_stat1 / Buster_sort_parts_by_stat2 / Buster_sort_parts_by_stat3 /
  *     Buster_sort_parts_by_stat4 (asm: stubs; C now, replaced by recording stand-ins), any other cursor calls nothing; either way shade := 0x80, return 0;
  *   - else D_80098A58 |= 0x40000000 | (0xE8: Moji_list_items[cursor signed]; else cursor unsigned); *[+0x74] := 0xED; cnt := 5; flags := (flags | 0x400000) & 0xEEFF97FF;
  *     then with the position loaded again: N = the script byte [cursor signed + 2], [+1] & 0x40: byte +0x79 := cursor, Moji_list_saved_scroll := Moji_list_scroll; [+1] & 0x20: +0x7A := +0x71;
- *     [+1] & 0x10: +0x7B := +0x71 (each [+1] read again from the position); N = 0xFF: position += count (signed) + 2; else +0xC2 := N, the next script = D_8008CACC[N] or
+ *     [+1] & 0x10: +0x7B := +0x71 (each [+1] read again from the position); N = 0xFF: position += count (signed) + 2; else +0xC2 := N, the next script = Moji_script_table[N] or
  *     (+0x44 != 0) +0x44 + the halfword at +0x44 + 2N; +0x48 := +0x6C := it, +0x3E := +0x3C := +0x72 := 0; shade := 0x80, return 1.
  * Three independent views: (1) literal rows (below): each a complete expected image of the windows worked out by hand from the asm (no model); (2) `choice_model()`; (3) the C.
  * The model is checked against every literal row, the C against both; ALL of ps1ram and the scratchpad are compared after every choice_call (sf_diff, whose stray-byte controls go
@@ -46,11 +46,11 @@
 #define A_88F4 0x000988F4u /* Moji_list_saved_scroll */
 #define A_899C 0x0009899Cu /* Moji_list_scroll */
 #define A_8938 0x00098938u /* Sound_queue_tail: the write end of the sound queue */
-#define A_GAME 0x000C1B10u /* D_800C1B10: the game state byte */
+#define A_GAME 0x000C1B10u /* Game_work: the game state byte */
 #define A_BE2F8 0x000BE2F8u /* Moji_list_items: the byte table indexed by the signed cursor */
-#define A_CACC 0x0008CACCu /* D_8008CACC: the word table indexed by the next-script byte */
+#define A_CACC 0x0008CACCu /* Moji_script_table: the word table indexed by the next-script byte */
 #define A_QUEUE 0x000BE4F8u /* Sound_command_queue */
-#define A_QEND 0x000BE6D8u  /* D_800BE6D8 */
+#define A_QEND 0x000BE6D8u  /* Effect_sprite_queue */
 #define O_FLAGS 0x00u
 #define O_CNT 0x04u
 #define O_W44 0x44u
@@ -102,7 +102,7 @@ static void choice_add_windows(SfImg *m) {
     sf_add(m, 0x00098900u, 0x40u);            /* Sound_queue_tail and what its record can reach when the variable points at itself */
     sf_add(m, 0x00098990u, 0x20u);            /* Moji_list_scroll */
     sf_add(m, 0x00098A40u, 0x30u);            /* D_80098A58 */
-    sf_add(m, A_GAME, 0x10u);                 /* D_800C1B10 */
+    sf_add(m, A_GAME, 0x10u);                 /* Game_work */
     sf_add(m, A_BE2F8 - 0x80u, 0x100u);       /* the byte table, cursor -128..127 */
     sf_add(m, A_CACC, 0x400u);                /* the word table, N 0..255 */
     sf_add(m, A_QUEUE - 0x20u, 0x1E0u + 0x60u); /* the sound queue: 24 records, the end, and slack */
@@ -796,7 +796,7 @@ static void choice_literal_rows(void) {
 
     /* ---- the choice with the plain script (type E9, entries 5, 6, 7): cursor 1, cross, sound 0x82 ----
      * D_80098A58 = 0x10 | 0x40000 = 0x40010, & ~0xFF = 0x40000, | 0x40000000 | cursor; the byte target gets 0xED; cnt := 5; flags := (0x11000000 | 0x400000) & 0xEEFF97FF = 0x00400000;
-     * N = [cursor + 2]; the next script D_8008CACC[N] = 0x80100000 + 0x100 N; the first queue record {byte 0, halfword@2 = code, word@4 = 1, word@8 = 0}, the write end + 0x14 */
+     * N = [cursor + 2]; the next script Moji_script_table[N] = 0x80100000 + 0x100 N; the first queue record {byte 0, halfword@2 = code, word@4 = 1, word@8 = 0}, the write end + 0x14 */
     choice_row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
     r = R.r;
     R.ret = 1;
@@ -1286,7 +1286,7 @@ static void choice_literal_rows(void) {
     e8(&R, r + O_SHADE, 0x80);
     choice_row_run(&R, "byte target over the sound record");
 
-    /* ---- the sound queue: full (the write end is D_800BE6D8): nothing written; the write end over its own variable ---- */
+    /* ---- the sound queue: full (the write end is Effect_sprite_queue): nothing written; the write end over its own variable ---- */
     choice_row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
     r = R.r;
     su32(&R, A_8938, kp(A_QEND));

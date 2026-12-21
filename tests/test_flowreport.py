@@ -3,12 +3,14 @@ three finding forms with and without class=, a missing review file, re-alerting,
 Synthetic data only: no Servbot, no git, no real clock (`now` is a constant)."""
 import hashlib
 import json
+import math
 import os
 import re
 import sqlite3
 import subprocess
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -553,6 +555,216 @@ def test_latency_median_and_worst():
     d["tip_merge_ts"]["t1"] = NOW - 30 * H
     f, _ = run(d)
     assert len(f["latency"]["tips"]) == 2
+
+
+# m7-retrotool35 (retro 2026-12-19, Rework 12-12 #1): `latency.median` read -1304 s because the merge time was the merge commit's
+# committer time (when automerge MADE the candidate, before the coder's last finish), not when the tip landed (Servbot's `closed`).
+
+def _collect_latency(tmp_path, monkeypatch, tips, tasks, commit_ts):
+    """collect() on fake Servbot lists and a fake git whose `log -1 --format=%ct SHA` gives COMMIT_TS[SHA]; returns (data, git calls)."""
+    repo = tmp_path / "repo"
+    (repo / "config").mkdir(parents=True)
+    (repo / "config" / "servbot.yaml").write_text("panes:\n  a: {lane: laneA, branch: brA}\n")
+    orch = tmp_path / "orch"
+    orch.mkdir()
+    calls = []
+
+    def fake(cmd, cwd=None, **kw):
+        if cmd[0] == "servbot":
+            return 0, json.dumps(tips if cmd[1] == "tip" else tasks if cmd[1] == "ls" else []), ""
+        if cmd[0] == "git" and cmd[3:6] == ["log", "-1", "--format=%ct"]:    # git -C REPO log -1 --format=%ct SHA
+            calls.append(cmd[-1])
+            v = commit_ts.get(cmd[-1])
+            if v is None:
+                return 128, "", "bad object"
+            return 0, (v if isinstance(v, str) else f"{v:.0f}\n"), ""   # a str is printed as is (empty or unparsed output)
+        return 0, "", ""
+    monkeypatch.setattr(fr, "_run", fake)
+    return fr.collect({"repo": str(repo), "orch_dir": str(orch), "queue": "q", "window_hours": 24}, NOW, {"branches": {}}), calls
+
+
+def test_latency_reads_the_landing_time_when_the_merge_commit_precedes_the_last_finish(tmp_path, monkeypatch):
+    """The fixture of 2026-12-19 (t1227): merge commit made 1304 s before the task's finish, the tip closed 4564 s after it. The
+    latency is +4564 s from `closed`; the commit time is never read for a tip that has one (control: the old reading gave -1304)."""
+    fin = NOW - 2 * H
+    tips = [{"id": "t1227", "lane": "laneA", "state": "merged", "tasks": ["c1"], "fixes": [], "merged_as": "f82ab11632", "closed": fin + 4564}]
+    d, calls = _collect_latency(tmp_path, monkeypatch, tips, [task("c1", finished=fin)], {"f82ab11632": fin - 1304})
+    assert d["tip_merge_ts"] == {"t1227": fin + 4564} and calls == []
+    f, _ = run(d)
+    assert f["latency"]["median"] == 4564 and f["latency"]["worst"] == 4564 and f["latency"]["merged_before_finish"] == []
+    old = dict(d, tip_merge_ts={"t1227": fin - 1304})
+    assert run(old)[0]["latency"]["median"] is None          # the old reading: left out now, never a negative median
+
+
+@pytest.mark.parametrize("closed,commit,want", [
+    (NOW - H, NOW - 3 * H, NOW - H),          # closed wins over the commit time
+    (None, NOW - 3 * H, NOW - 3 * H),         # no closed: the commit time is the fallback
+    ("12:00", NOW - 3 * H, NOW - 3 * H),      # a closed that is not a number is no time
+    (True, NOW - 3 * H, NOW - 3 * H),         # nor is a bool
+    (None, None, None),                       # neither: unknown, the tip is left out (never 0)
+])
+def test_merge_time_of_states(closed, commit, want):
+    assert fr.merge_time_of({"closed": closed}, commit) == want
+
+
+# m7-retrotool35fix1 (review of m7-retrotool35 r1, P2): a merged tip whose merge time cannot be read was dropped from the latency
+# without a word, and the median of the other tips looked complete. Each failed lookup is now a named GAP with its reason.
+
+@pytest.mark.parametrize("tip,commit_ts,calls_want,reason", [
+    ({"merged_as": "deadbeef00", "closed": None}, {}, ["deadbeef00"],
+     "no `closed` time; `git log -1 --format=%ct deadbeef00` exited 128"),                       # git exits non-zero
+    ({"closed": None}, {}, [], "no `closed` time and no `merged_as` commit"),                      # no commit to look up
+    ({"merged_as": "deadbeef00", "closed": "12:00"}, {"deadbeef00": ""}, ["deadbeef00"],
+     "`closed` '12:00' is not a number; `git log -1 --format=%ct deadbeef00` printed no time"),  # empty successful output
+    ({"merged_as": "deadbeef00"}, {"deadbeef00": "yesterday\n"}, ["deadbeef00"],
+     "no `closed` time; `git log -1 --format=%ct deadbeef00` printed unparsed 'yesterday' (not a decimal integer)"),  # no number
+])
+def test_failed_merge_time_lookup_alone_is_a_named_gap(tmp_path, monkeypatch, tip, commit_ts, calls_want, reason):
+    """The failed lookup alone: no latency sample, no median, and the tip is a GAP (figures and Markdown) with its reason, never a 0."""
+    tips = [{"id": "t1", "lane": "laneA", "state": "merged", "tasks": ["c1"], "fixes": [], **tip}]
+    d, calls = _collect_latency(tmp_path, monkeypatch, tips, [task("c1", finished=NOW - H)], commit_ts)
+    assert calls == calls_want and d["tip_merge_ts"] == {"t1": None} and d["tip_merge_unknown"] == {"t1": reason}
+    f, _ = run(d)
+    la = f["latency"]
+    assert la["tips"] == [] and la["median"] is None and la["complete"] is False and la["unknown_n"] == 1
+    assert la["unknown"] == [{"tip": "t1", "lane": "laneA", "reason": reason}]
+    md = fr.render_md(f, [], NOW)
+    assert f"- GAP: merge time of tip t1 (laneA) unknown, left out of the median: {reason}" in md
+    assert "(INCOMPLETE: 1 merged tip(s) without a merge time left out)" in md
+
+
+# m7-retrotool35fix2 (review of m7-retrotool35fix1 r1, P2): `%ct` was read with float(), which took fractions, exponents, nan and
+# infinities as times. Contract row (e): git's `%ct` is one decimal integer; every other form is a named GAP.
+
+CT_REFUSED = [
+    ("1.5", "unparsed '1.5' (not a decimal integer)"),                 # a fraction
+    ("1e9", "unparsed '1e9' (not a decimal integer)"),                 # exponent notation
+    ("nan", "unparsed 'nan' (not a decimal integer)"),                 # not a number
+    ("inf", "unparsed 'inf' (not a decimal integer)"),                 # an infinity
+    ("-inf", "unparsed '-inf' (not a decimal integer)"),
+    ("Infinity", "unparsed 'Infinity' (not a decimal integer)"),
+    ("-5", "unparsed '-5' (not a decimal integer)"),                   # a sign
+    ("+5", "unparsed '+5' (not a decimal integer)"),
+    ("1_000", "unparsed '1_000' (not a decimal integer)"),             # int() takes `_` separators
+    ("\u0661\u0662", "unparsed '\u0661\u0662' (not a decimal integer)"),  # Arabic-Indic digits: int() and `\d` take them
+    ("0x10", "unparsed '0x10' (not a decimal integer)"),               # hex
+    ("1 2", "unparsed '1 2' (not a decimal integer)"),                 # two numbers
+    ("", "no time"),                                                   # empty
+    ("9" * 400, f"out-of-range {('9' * 400)[:40]!r} (not an integer of at most 12 digits)"),    # overflow: float() of it is inf or an error
+    ("9" * 13, f"out-of-range {'9' * 13!r} (not an integer of at most 12 digits)"),              # one digit over the bound
+    ("0" + "9" * 12, f"out-of-range '0{'9' * 12}' (not an integer of at most 12 digits)"),       # leading zeros count toward the bound
+    # m7-retrotool35fix3: past Python's int-string limit (4300 digits) int() raised ValueError and crashed collect()
+    ("9" * 5000, f"out-of-range {('9' * 5000)[:40]!r} (not an integer of at most 12 digits)"),
+]
+
+
+@pytest.mark.parametrize("text,reason", CT_REFUSED)
+def test_parse_ct_refuses_every_form_but_a_decimal_integer(text, reason):
+    assert fr.parse_ct(text) == (None, reason)
+
+
+@pytest.mark.parametrize("text,want", [("1766140000", 1766140000), ("0", 0), ("001766140000", 1766140000), ("9" * 12, 10 ** 12 - 1)])
+def test_parse_ct_accepts_a_decimal_integer(text, want):
+    assert fr.parse_ct(text) == (want, None)
+
+
+@pytest.mark.parametrize("exc", [ValueError, OverflowError])
+def test_parse_ct_conversion_error_is_the_out_of_range_reason(monkeypatch, exc):
+    """m7-retrotool35fix3: an int() failure inside the bound (forced here: the length check keeps it from happening) is the same
+    named reason, never an exception out of collect()."""
+    def boom(_text):
+        raise exc("forced")
+    monkeypatch.setattr(fr, "int", boom, raising=False)
+    assert fr.parse_ct("1766140000") == (None, "out-of-range '1766140000' (not an integer of at most 12 digits)")
+
+
+@pytest.mark.parametrize("printed,why", [("1.5\n", "unparsed '1.5' (not a decimal integer)"),
+                                         ("1e9\n", "unparsed '1e9' (not a decimal integer)"),
+                                         ("nan\n", "unparsed 'nan' (not a decimal integer)"),
+                                         ("inf\n", "unparsed 'inf' (not a decimal integer)"),
+                                         ("-5\n", "unparsed '-5' (not a decimal integer)"),
+                                         ("", "no time"),
+                                         ("9" * 400 + "\n", f"out-of-range {('9' * 400)[:40]!r} (not an integer of at most 12 digits)"),
+                                         ("9" * 5000 + "\n", f"out-of-range {('9' * 5000)[:40]!r} (not an integer of at most 12 digits)")])
+def test_merge_commit_time_outside_the_integer_grammar_is_a_named_gap(tmp_path, monkeypatch, printed, why):
+    """`git log -1 --format=%ct` printing a fraction, an exponent, nan, inf, a sign, nothing or an overflowing integer: no sample, the
+    tip is a GAP with its reason, unknown_n 1, complete false, and the median text says INCOMPLETE (float() took the first four)."""
+    reason = f"no `closed` time; `git log -1 --format=%ct deadbeef00` printed {why}"
+    tips = [{"id": "t1", "lane": "laneA", "state": "merged", "tasks": ["c1"], "fixes": [], "merged_as": "deadbeef00"}]
+    d, calls = _collect_latency(tmp_path, monkeypatch, tips, [task("c1", finished=NOW - H)], {"deadbeef00": printed})
+    assert calls == ["deadbeef00"] and d["tip_merge_ts"] == {"t1": None} and d["tip_merge_unknown"] == {"t1": reason}
+    f, _ = run(d)
+    la = f["latency"]
+    assert la["tips"] == [] and la["median"] is None and la["unknown_n"] == 1 and la["complete"] is False
+    assert fr.flatten_metrics(f)["latency.unknown_n"] == 1
+    md = fr.render_md(f, [], NOW)
+    assert f"- GAP: merge time of tip t1 (laneA) unknown, left out of the median: {reason}" in md
+    assert "(INCOMPLETE: 1 merged tip(s) without a merge time left out)" in md
+
+
+def test_merge_commit_time_plain_integer_is_accepted(tmp_path, monkeypatch):
+    """Control: a plain decimal integer (with git's newline) is a sample; no GAP, complete."""
+    tips = [{"id": "t1", "lane": "laneA", "state": "merged", "tasks": ["c1"], "fixes": [], "merged_as": "deadbeef00"}]
+    d, calls = _collect_latency(tmp_path, monkeypatch, tips, [task("c1", finished=NOW - H)], {"deadbeef00": f"{int(NOW - 30 * M)}\n"})
+    assert calls == ["deadbeef00"] and d["tip_merge_ts"] == {"t1": float(int(NOW - 30 * M))} and d["tip_merge_unknown"] == {}
+    la = run(d)[0]["latency"]
+    assert la["median"] == 30 * M and la["unknown_n"] == 0 and la["complete"] is True
+    assert "GAP:" not in fr.render_md(run(d)[0], [], NOW)
+
+
+def test_failed_merge_time_lookup_beside_a_valid_sample_marks_the_median_incomplete(tmp_path, monkeypatch):
+    """A failed lookup (git exit 128) beside a tip with a real `closed`: the median reads only the valid sample, and the report says
+    it is incomplete and names the tip it lacks (control: the valid tip alone is complete, with no GAP line)."""
+    tips = [{"id": "t1", "lane": "laneA", "state": "merged", "tasks": ["c1"], "fixes": [], "closed": NOW - 30 * M},
+            {"id": "t2", "lane": "laneA", "state": "merged", "tasks": ["c2"], "fixes": [], "merged_as": "deadbeef00", "closed": None}]
+    tasks = [task("c1", finished=NOW - H), task("c2", finished=NOW - H)]
+    d, calls = _collect_latency(tmp_path, monkeypatch, tips, tasks, {})
+    assert calls == ["deadbeef00"]
+    f, _ = run(d)
+    la = f["latency"]
+    assert la["median"] == 30 * M and [x["tip"] for x in la["tips"]] == ["t1"]
+    assert la["complete"] is False and [x["tip"] for x in la["unknown"]] == ["t2"]
+    md = fr.render_md(f, [], NOW)
+    assert "median 30m, worst 30m (INCOMPLETE: 1 merged tip(s) without a merge time left out)" in md
+    assert "- GAP: merge time of tip t2 (laneA) unknown" in md and "exited 128" in md
+    assert fr.flatten_metrics(f)["latency.unknown_n"] == 1
+    ok, _ = _collect_latency(tmp_path / "control", monkeypatch, tips[:1], tasks[:1], {})   # own folder: collect() made repo/ above
+    f2, _ = run(ok)
+    assert f2["latency"]["complete"] is True and f2["latency"]["unknown"] == []
+    md2 = fr.render_md(f2, [], NOW)
+    assert "GAP:" not in md2 and "INCOMPLETE" not in md2
+
+
+def test_merged_tip_missing_from_the_merge_time_map_is_a_gap():
+    """Data whose collect recorded no entry for a merged tip (no time, no reason) is a GAP too, never a silent skip."""
+    d = data(tips=[{"id": "t9", "lane": "laneA", "state": "merged", "tasks": [], "fixes": []}], tasks=[])
+    la = run(d)[0]["latency"]
+    assert la["unknown"] == [{"tip": "t9", "lane": "laneA", "reason": "no merge time recorded"}] and la["complete"] is False
+
+
+def test_trend_marks_an_incomplete_median():
+    """The trend row of the median carries `(incomplete)` on a day whose last run left merged tips out; other rows and days do not."""
+    day1 = NOW - fr.DAY
+    runs = [(day1, {"latency.median": 600.0, "latency.unknown_n": 0.0})]
+    L = fr.build_trend(runs, {"latency.median": 1200.0, "latency.unknown_n": 1.0}, NOW)
+    row = next(x for x in L if "`latency.median`" in x)
+    assert row.count("(incomplete)") == 1 and row.rstrip(" |").endswith("20m (incomplete)")
+    assert all("(incomplete)" not in x for x in L if "`latency.median`" not in x)
+
+
+def test_a_merge_recorded_before_the_last_finish_is_listed_apart_never_in_the_median(tmp_path):
+    """Two tips: one real latency (+30 min), one merge time before the last finish (fix round finished later). The median and
+    worst read only the real one; the other is listed under merged_before_finish and in the Markdown."""
+    tips = [{"id": "t1", "lane": "laneA", "state": "merged", "tasks": ["c1"], "fixes": []},
+            {"id": "t2", "lane": "laneA", "state": "merged", "tasks": ["c2"], "fixes": ["c3"]}]
+    tasks = [task("c1", finished=NOW - 90 * M), task("c2", finished=NOW - 3 * H), task("c3", finished=NOW - 40 * M)]
+    d = data(tips=tips, tasks=tasks, tip_merge_ts={"t1": NOW - 60 * M, "t2": NOW - 2 * H})
+    f, _ = run(d)
+    la = f["latency"]
+    assert la["median"] == 30 * M and la["worst"] == 30 * M and [x["tip"] for x in la["tips"]] == ["t1"]
+    assert la["merged_before_finish"] == [{"tip": "t2", "lane": "laneA", "seconds": -80 * M}]
+    md = fr.render_md(f, [], NOW)
+    assert "1 tip(s) recorded as merged BEFORE their last coder task finished" in md and "t2 laneA 4800 s early" in md
 
 
 def test_last_merge_matches_lane_or_branch_name():
@@ -1843,6 +2055,64 @@ def test_coder_idle_not_while_the_pane_runs_a_task_nor_for_blocked_reviews_or_pa
     assert not a and f["free_coders"][0]["idle"] == 5 * M
 
 
+# ---- m7-orchtools1: a resumed parked task is work on the pane (mml-coder2 "free for 2h32m" at 03:3x on 2026-12-17 while it worked the
+# resumed st19shape1 and cdshape1; a parked row keeps neither its pane nor a finish time) ------------------------------------------------
+def iso_stamp(t):
+    return datetime.fromtimestamp(t).astimezone().isoformat(timespec="seconds")
+
+
+def resumed_log(tmp_path, *lines):
+    path = tmp_path / "events.log"
+    path.write_text("".join(f"{iso_stamp(t)} {rest}\n" for t, rest in lines))
+    return path
+
+
+def test_pane_work_reads_first_and_resumed_starts_until_the_park_or_finish(tmp_path):
+    path = resumed_log(
+        tmp_path,
+        (NOW - 3 * H, "task-start queue=mml id=old pane=mml-coder2 lane=decomp"),
+        (NOW - 152 * M, "task-done queue=mml id=old"),
+        (NOW - 20 * M, "task-start queue=mml id=p1 pane=mml-coder2 lane=decomp resumed"),
+        (NOW - 20 * M + 5, "dispatch-sent queue=mml id=p1 pane=mml-coder2 model=opus effort=medium resumed"),
+        (NOW - 8 * M, "task-park queue=mml id=p1 jobs=j2 lane=decomp"),
+        (NOW - 7 * M, "task-start queue=other id=zz pane=mml-coder2 lane=decomp"),
+        (NOW - 6 * M, "task-start queue=mml id=p2 pane=mml-coder3 lane=lane3 resumed"),
+        (NOW - 5 * M, "task-park queue=mml id=p1 jobs=j3 lane=decomp"),           # not on a pane any more: changes nothing
+    )
+    w = fr.pane_work(path, "mml")
+    assert w == {"mml-coder2": {"task": "p1", "since": NOW - 20 * M, "until": NOW - 8 * M},
+                 "mml-coder3": {"task": "p2", "since": NOW - 6 * M, "until": None}}
+    assert fr.pane_work(tmp_path / "missing", "mml") == {}
+
+
+def test_coder_idle_counts_a_resumed_task_as_work_until_it_parks_or_finishes(tmp_path):
+    # the pane's last FINISHED task ended 2h32m ago and a ready task has waited as long; since then the pane worked resumed task p1
+    done = dict(coder_task("old", state="done", started=NOW - 3 * H, finished=NOW - 152 * M), pane="mml-coder2")
+    waits = coder_task("q", created=NOW - 152 * M)
+    parked = coder_task("p1", lane="decomp", state="parked", started=NOW - 20 * M)       # parked again: no pane, no finish time
+    start = (NOW - 20 * M, "task-start queue=mml id=p1 pane=mml-coder2 lane=decomp resumed")
+    # before: the rows alone say free for 2h32m
+    f, a = run_idle(data(coders=CODERS, tasks=[done, waits, parked]))
+    assert keys(a) == ["coder_idle_minutes"] and "free for 2h32m" in a[0][2]
+    # parked again 8 minutes ago: free for 8 minutes, no alert
+    log = resumed_log(tmp_path, start, (NOW - 8 * M, "task-park queue=mml id=p1 jobs=j2 lane=decomp"))
+    f, a = run_idle(data(coders=CODERS, tasks=[done, waits, parked], pane_work=fr.pane_work(log, "mml")))
+    assert not a and f["free_coders"][0]["idle"] == 8 * M
+    # the same once it has been free past the limit: the alert counts from the park
+    log = resumed_log(tmp_path, (NOW - 50 * M, start[1]), (NOW - 25 * M, "task-park queue=mml id=p1 jobs=j2 lane=decomp"))
+    f, a = run_idle(data(coders=CODERS, tasks=[done, waits, parked], pane_work=fr.pane_work(log, "mml")))
+    assert keys(a) == ["coder_idle_minutes"] and "free for 25m" in a[0][2]
+    # still working the resumed task (the row runs, whatever pane it names): busy, not listed
+    log = resumed_log(tmp_path, start)
+    running = dict(parked, state="running", pane=None)
+    f, a = run_idle(data(coders=CODERS, tasks=[done, waits, running], pane_work=fr.pane_work(log, "mml")))
+    assert not a and f["free_coders"] == []
+    # a stale open stay (the log never saw the task leave, the row is done): the pane is not hidden
+    gone = dict(parked, state="done", finished=NOW - 152 * M)
+    f, a = run_idle(data(coders=CODERS, tasks=[done, waits, gone], pane_work=fr.pane_work(log, "mml")))
+    assert keys(a) == ["coder_idle_minutes"] and "free for 2h32m" in a[0][2]
+
+
 def test_coder_idle_counts_from_ready_at_and_the_last_dependency():
     done = dict(coder_task("dep", state="done", started=NOW - 9 * H, finished=NOW - 10 * M), pane="elsewhere")
     waited = coder_task("q", created=NOW - 9 * H, deps=["dep"])
@@ -3104,3 +3374,184 @@ def test_replay_counts_only_proven_parked_job_and_accepted_emissions(env, tmp_pa
                                        ("coder3 Opus starved ACCEPTED", False), ("Opus NOT accepted", False)])
 def test_accepted_starvation_uses_existing_model_matching(text, match):
     assert fr.disposition_accepts(text, "coder_starved_minutes", "mml-coder2", CODERS[0]) == match
+
+
+# ---- the wake watchdog through main (m7-retrotool24; tools/orch/orchwatch.py has the unit tests) ---------------------------------
+
+def stalled_tip(poll_age_min=45):
+    """A tip ready for 40 minutes (tip_ready_minutes holds) and a last wake poll poll_age_min old."""
+    t = open_tip(1, status="ready")
+    t["tips"][0]["job"] = "j1"
+    t["tips"][0]["reviews"] = [{"review": "r1"}]
+    return data(tasks=[task("r1", role="review", finished=NOW - 45 * M)], jobs=[{"id": "j1", "finished": NOW - 40 * M}],
+                last_poll=NOW - poll_age_min * M, **t)
+
+
+def watchdog_calls(env):
+    return [c for c in env["calls"] if c[:3] == ["herdr", "agent", "prompt"] and c[4].startswith("Flow watchdog")
+            or c[:3] == ["herdr", "notification", "show"]]
+
+
+def test_watchdog_prompts_once_then_notifies_the_user_then_clears_on_a_new_poll(env):
+    env["state"]["data"] = stalled_tip()
+    fr.main(env["argv"] + ["--notify-agent", "fable"])
+    w = watchdog_calls(env)
+    assert len(w) == 1 and w[0][3] == "mml-orchestrator" and "tip_ready_minutes" in w[0][4]  # the agent comes from the config
+    assert (env["orch"] / "watchdog-state.json").exists()
+    fr.main(at(env, NOW + 15 * M) + ["--notify-agent", "fable"])
+    w = watchdog_calls(env)
+    assert [c[1] for c in w] == ["agent", "notification"]
+    fr.main(at(env, NOW + 30 * M) + ["--notify-agent", "fable"])
+    assert len(watchdog_calls(env)) == 2
+    env["state"]["data"] = stalled_tip(poll_age_min=-40)  # the orchestrator polled at NOW + 40m
+    fr.main(at(env, NOW + 45 * M) + ["--notify-agent", "fable"])
+    assert not (env["orch"] / "watchdog-state.json").exists() and len(watchdog_calls(env)) == 2
+
+
+def test_watchdog_is_silent_without_notify_agent_and_writes_nothing_in_a_dry_run(env, capsys):
+    env["state"]["data"] = stalled_tip()
+    fr.main(env["argv"])
+    assert watchdog_calls(env) == []
+    fr.main(env["argv"] + ["--dry-run"])
+    assert "orchwatch: dry run: would prompt mml-orchestrator" in capsys.readouterr().out
+    assert watchdog_calls(env) == [] and not (env["orch"] / "watchdog-state.json").exists()
+
+
+def test_watchdog_herdr_unavailable_never_fails_the_run(env, monkeypatch, capsys):
+    env["state"]["data"] = stalled_tip()
+    def no_herdr(cmd, cwd=None):
+        raise fr.CollectError(f"cannot run {cmd[0]}: [Errno 2] No such file or directory")
+    monkeypatch.setattr(fr, "_run", no_herdr)
+    assert fr.main(env["argv"] + ["--notify-agent", "fable"]) == 1  # the run's own result (a new alert), not 2
+    assert "orchwatch: warning: herdr agent prompt mml-orchestrator failed" in capsys.readouterr().err
+    assert not (env["orch"] / "watchdog-state.json").exists()
+
+
+def test_watchdog_config_section_is_validated(env, capsys):
+    cfgp = Path(env["argv"][env["argv"].index("--config") + 1])
+    cfgp.write_text("watchdog:\n  poll_stale_minutes: 60\n  agent: orch2\n")
+    env["state"]["data"] = stalled_tip(poll_age_min=45)
+    fr.main(env["argv"] + ["--notify-agent", "fable"])
+    assert watchdog_calls(env) == []  # 45m < 60m
+    env["state"]["data"] = stalled_tip(poll_age_min=61)
+    fr.main(at(env, NOW + M) + ["--notify-agent", "fable"])
+    assert [c[3] for c in watchdog_calls(env)] == ["orch2"]
+    cfgp.write_text("watchdog:\n  bogus: 1\n")
+    assert fr.main(env["argv"]) == 2
+    assert "watchdog: unknown key bogus" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("text, hours", [("coder_type_queue_below astra ACCEPTED until changed: paused", math.inf),
+    ("ACCEPTED until it changes", math.inf), ("x ACCEPTED for 12h: overnight", 12.0), ("ACCEPTED for 1.5 hours", 1.5),
+    ("coder2 starved ACCEPTED", None), ("ACCEPTED: unchanged backlog", None)])
+def test_acceptance_hours_reads_the_time_a_disposition_states(text, hours):
+    assert fr.acceptance_hours(text) == hours
+
+
+def test_an_until_changed_acceptance_has_no_time_cap_but_a_changed_cause_still_repeats():
+    a = [("coder_type_queue_below", "opus", "queue below")]
+    key = a[0][:2]
+    assert not fr.new_alerts(a, {key: NOW}, NOW + 30 * H, 6, accepted={key: (NOW, True, math.inf)}, accepted_hours=6)[0]
+    assert fr.new_alerts(a, {key: NOW}, NOW + 30 * M, 6, accepted={key: (NOW, False, math.inf)}, accepted_hours=6)[0] == a
+    assert fr.new_alerts(a, {key: NOW}, NOW + 3 * H, 6, accepted={key: (NOW, True, 2.0)}, accepted_hours=6)[0] == a
+
+
+def _queue_below_world(env):
+    d = data(coders=CODERS[:1], tasks=[dict(coder_task("t1", state="running"), pane="mml-coder2")])
+    env["state"]["data"] = d
+    return d
+
+
+def _fired(env, t, capsys):
+    fr.main(at(env, t))
+    return "coder_type_queue_below" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("until", [True, False])
+def test_queue_below_acceptance_survives_task_changes_and_until_changed_survives_six_hours(env, capsys, until):
+    """m7-slwake1 item 3: the gpt-6.2-astra alert fired 9 times in 6 h while ACCEPTED (its lane was off on purpose): the tasks the
+    coders are on were part of the cause, so every new task ended the acceptance; and an acceptance lasted 6 h at most."""
+    d = _queue_below_world(env)
+    assert _fired(env, NOW, capsys)
+    add_acceptance(env, NOW + M, "coder_type_queue_below opus ACCEPTED" + (" until changed" if until else "") + ": opus paused")
+    assert not _fired(env, NOW + 31 * M, capsys)
+    d["tasks"] = [dict(coder_task("t2", state="running"), pane="mml-coder2")]      # another task: the same cause
+    assert not _fired(env, NOW + 2 * H, capsys)
+    assert _fired(env, NOW + 7 * H, capsys) is not until                          # plain ACCEPTED keeps its 6 h cap
+    if until:
+        c4 = dict(CODERS[0], pane="mml-coder4", lane="lane4", worktrees=["/home/u/MML1-lane4"])
+        d["coders"] = [CODERS[0], c4]                                                # one more opus coder: the subject changed
+        d["agent_states"] = {c["pane"]: agent_rec(c) for c in d["coders"]}
+        d["tasks"].append(dict(coder_task("t3", state="running", lane="lane4"), pane="mml-coder4"))
+        assert _fired(env, NOW + 7 * H + M, capsys)
+
+
+def _starved_alerts(env, t, capsys):
+    fr.main(at(env, t))
+    out = capsys.readouterr().out
+    return {p for p in ("mml-coder2", "mml-coder3") if f"ALERT coder_starved_minutes {p}" in out}
+
+
+def _two_starved(env):
+    env["state"]["data"] = data(coders=CODERS, tasks=[done_on("mml-coder2", NOW - H, id="d2"),
+                                                      done_on("mml-coder3", NOW - H, model="sol", id="d3")])
+
+
+def test_an_acceptance_time_binds_to_its_own_subject_in_a_shared_row(env, capsys):
+    """m7-slwake1 review #1: `coder2 ... for 1h; coder3 ... until changed` in ONE row gave coder2 `until changed` too (the whole row
+    was read for the time), so its accepted hour never ran out."""
+    _two_starved(env)
+    assert _starved_alerts(env, NOW, capsys) == {"mml-coder2", "mml-coder3"}
+    add_acceptance(env, NOW + M, "coder2 starved ACCEPTED for 1h; coder3 starved ACCEPTED until changed")
+    assert _starved_alerts(env, NOW + 30 * M, capsys) == set()
+    assert _starved_alerts(env, NOW + H + 2 * M, capsys) == {"mml-coder2"}   # its hour is over
+    assert "mml-coder3" not in _starved_alerts(env, NOW + 7 * H, capsys)       # until changed: still held
+
+
+def test_two_finite_acceptance_times_in_one_row_each_keep_their_own(env, capsys):
+    _two_starved(env)
+    assert _starved_alerts(env, NOW, capsys) == {"mml-coder2", "mml-coder3"}
+    add_acceptance(env, NOW + M, "coder2 starved ACCEPTED for 1h; coder3 starved ACCEPTED for 3h")
+    assert _starved_alerts(env, NOW + H + 2 * M, capsys) == {"mml-coder2"}
+    assert "mml-coder3" in _starved_alerts(env, NOW + 3 * H + 2 * M, capsys)
+
+
+@pytest.mark.parametrize("text, subject, hours", [
+    ("coder2 starved ACCEPTED for 1h; coder3 starved ACCEPTED until changed", "mml-coder2", 1.0),
+    ("coder2 starved ACCEPTED for 1h; coder3 starved ACCEPTED until changed", "mml-coder3", math.inf),
+    ("coder3 starved ACCEPTED until changed, coder2 starved ACCEPTED for 1.5h", "mml-coder2", 1.5),
+    ("coder3 starved ACCEPTED until changed, coder2 starved ACCEPTED for 1.5h", "mml-coder3", math.inf),
+    ("coder2 starved ACCEPTED for 2h. coder3 starved ACCEPTED", "mml-coder3", None),
+    ("ACCEPTED until changed: coder2 starved", "mml-coder2", math.inf),
+    ("ACCEPTED for 4h: coder3 starved, coder2 starved ACCEPTED for 1h", "mml-coder2", 1.0)])
+def test_accepted_clause_holds_only_the_subjects_own_time(text, subject, hours):
+    clause = fr.accepted_clause(text, "coder_starved_minutes", subject)
+    assert clause is not None and fr.acceptance_hours(clause) == hours
+
+
+def test_an_acceptance_time_after_an_aside_naming_another_pane_is_kept(env, capsys):
+    """m7-slwake1fix1 review P2: a pane named inside a closed aside cut the disposition at the aside, so `for 1h` was lost and the
+    six-hour default muted coder3 for five extra hours (m7-slwake1fix2)."""
+    _two_starved(env)
+    assert _starved_alerts(env, NOW, capsys) == {"mml-coder2", "mml-coder3"}
+    add_acceptance(env, NOW + M, "coder3 starved (coder2 holds wincfg1) ACCEPTED for 1h")
+    assert _starved_alerts(env, NOW + 30 * M, capsys) == {"mml-coder2"}       # the aside accepts nothing for coder2
+    assert "mml-coder3" in _starved_alerts(env, NOW + H + 2 * M, capsys)       # its hour is over
+
+
+def test_until_changed_after_an_aside_naming_another_pane_holds(env, capsys):
+    _two_starved(env)
+    assert _starved_alerts(env, NOW, capsys) == {"mml-coder2", "mml-coder3"}
+    add_acceptance(env, NOW + M, "coder3 starved (coder2 holds wincfg1) ACCEPTED until changed")
+    assert _starved_alerts(env, NOW + 30 * M, capsys) == {"mml-coder2"}
+    assert "mml-coder3" not in _starved_alerts(env, NOW + 7 * H, capsys)       # past the 6 h default: still held
+
+
+@pytest.mark.parametrize("text, subject, hours", [
+    ("coder3 starved (coder2 holds wincfg1) ACCEPTED for 1h", "mml-coder3", 1.0),
+    ("coder3 starved (coder2 holds wincfg1) ACCEPTED until changed", "mml-coder3", math.inf),
+    ("coder3 starved (coder2 holds wincfg1) ACCEPTED for 1h, coder2 starved ACCEPTED for 3h", "mml-coder3", 1.0),
+    ("coder3 starved (coder2 holds wincfg1) ACCEPTED for 1h, coder2 starved ACCEPTED for 3h", "mml-coder2", 3.0)])
+def test_accepted_clause_keeps_the_time_after_an_aside(text, subject, hours):
+    clause = fr.accepted_clause(text, "coder_starved_minutes", subject)
+    assert clause is not None and fr.acceptance_hours(clause) == hours

@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic fixture; offsets, constants and call order transcribed from the PS1 asm (st13 Stg_hit_switch_press.s, 208 B; a copy of st0e Stg_hit_switch_press's test, the
  * same asm, with the unit renamed).
  * The byte +5 picks a scene flag (0: 0x605, 1: 0x606, 2: 0x604); for those three, Sce_flag_test(flag) == 0 plays
- * func_8001A050(0x11E, rec + 0x38), then func_8001DA8C(flag) sets it. Any other value calls nothing. Then, always, the word +0x2C
+ * Sound_queue_command_at(0x11E, rec + 0x38), then Sce_flag_set(flag) sets it. Any other value calls nothing. Then, always, the word +0x2C
  * (through the address formed at entry) = 0x10, the byte +9 = 2 and the byte +0xB = 0x80.
  * The doubles log their arguments and change bytes of the record, so the call order and the final stores are observable. */
 #include "functest.h"
@@ -55,7 +55,7 @@ void functest_st13_Stg_hit_switch_press(void) {
     unsigned v, fl, flaw, kills[3] = {0}, cases = 0;
     FtGenHook *old_gen = ft_gen_hook;
     memcpy(saved, ps1ram, sizeof saved);
-    ft_hook_Sce_flag_test = flag_double; ft_hook_func_8001A050 = sound_double; ft_gen_hook = gen;
+    ft_hook_Sce_flag_test = flag_double; ft_hook_Sound_queue_command_at = sound_double; ft_gen_hook = gen;
     for (v = 0; v < 6; ++v) for (fl = 0; fl < 3; ++fl) {
         unsigned i;
         for (i = 0; i < WIN; ++i) win_init[i] = (u8)(0x6B + i * 13);
@@ -76,7 +76,7 @@ void functest_st13_Stg_hit_switch_press(void) {
         ++cases;
     }
     FT_CHECK(cases == 18 && kills[1] > 0 && kills[2] > 0);
-    ft_hook_Sce_flag_test = NULL; ft_hook_func_8001A050 = NULL; ft_gen_hook = old_gen;
+    ft_hook_Sce_flag_test = NULL; ft_hook_Sound_queue_command_at = NULL; ft_gen_hook = old_gen;
     FT_CHECK(memcmp(ps1ram, saved, REC) == 0 && memcmp(ps1ram + REC + WIN, saved + REC + WIN, PS1_RAM_SIZE - REC - WIN) == 0);
     memcpy(ps1ram, saved, sizeof saved);
 }

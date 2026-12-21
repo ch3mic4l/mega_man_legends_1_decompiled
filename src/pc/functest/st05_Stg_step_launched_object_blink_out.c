@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic records and frame tables. st00/text_8010A9C8/Stg_step_launched_object_blink_out.s has the same asm as st09 Stg_step_launched_object_blink_out
+/* DATA-OK: synthetic records and frame tables. st00/scene_actors/Stg_step_launched_object_blink_out.s has the same asm as st09 Stg_step_launched_object_blink_out
  * (the 660 B family): a copy of that one's test with st00's tables and callees (ft_hook_fm4). Model derived from st09
  * func_801131FC's assembly, including each mask, velocity gate, table arm,
  * signed timer/flicker boundary and effect allocation result. Guarded full
@@ -76,7 +76,7 @@ static long long debris(int kind,long long a,long long b,long long c) {
     image(); (void)b; (void)c;
     if(kind==FTG_RSIN) {
         FT_CHECK(pending==0 && a==yaw);
-        if(change) { yaw^=0x7312; ((PL_WORK *)D_800B51B0)->rot.y=yaw; }
+        if(change) { yaw^=0x7312; ((PL_WORK *)Player_work)->rot.y=yaw; }
         p16(0x44,velocity(sine)); p16(0x46,0xF000); pending=1; return sine;
     }
     if(kind==FTG_RCOS) {
@@ -97,7 +97,7 @@ static void run(u32 flags,u8 state,u32 motion,u16 z,u8 variant,u8 selector,u8 ti
     e()[0xA]=state; e()[3]=variant; e()[0xF]=selector; e()[0xD]=timer; e()[0x8C]=color;
     p32(0x9C,flags); p32(0x44,motion); p16(0x48,z);
     p16(0x14,0x8000); p16(0x16,0x8007); p16(0x18,0x7FFF);
-    memcpy(ps1ram+BASE,expected,SIZE); yaw=(s16)0x9345; ((PL_WORK *)D_800B51B0)->rot.y=yaw;
+    memcpy(ps1ram+BASE,expected,SIZE); yaw=(s16)0x9345; ((PL_WORK *)Player_work)->rot.y=yaw;
     if(flags&0x20000000) pending=0;
     else if(flags&(state?0x1C000000:0x1A000000)) { p32(0x9C,0); pending=6; }
     else { common(); }
@@ -109,7 +109,7 @@ void functest_st05_Stg_step_launched_object_blink_out(void) {
     static const s32 trig[]={-4096,0,1,4096,0x01000000};
     static const u8 selectors[]={0,1,2};
     static const u8 states[]={0,1,0x80,0xFF};
-    u8 saved[SIZE],tables[0x40]; s16 saved_yaw=((PL_WORK *)D_800B51B0)->rot.y;
+    u8 saved[SIZE],tables[0x40]; s16 saved_yaw=((PL_WORK *)Player_work)->rot.y;
     u8 *table=ps1ram+(PS1_A(St05_launched_shape_u)-PS1_KSEG0_BASE);
     unsigned i,j,k,t;
     memcpy(saved,ps1ram+BASE,SIZE); memcpy(tables,table,sizeof(tables));
@@ -124,5 +124,5 @@ void functest_st05_Stg_step_launched_object_blink_out(void) {
         for(i=0;i<5;i++) { sine=trig[i]; cosine=trig[4-i]; run(0x20000000,0,0,0,0,0,0,0); }
     }
     ft_gen_hook=NULL; ft_hook_fm4=NULL; ft_hook_debris=NULL; ft_hook_pool=NULL;
-    memcpy(ps1ram+BASE,saved,SIZE); memcpy(table,tables,sizeof(tables)); ((PL_WORK *)D_800B51B0)->rot.y=saved_yaw;
+    memcpy(ps1ram+BASE,saved,SIZE); memcpy(table,tables,sizeof(tables)); ((PL_WORK *)Player_work)->rot.y=saved_yaw;
 }

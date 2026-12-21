@@ -113,13 +113,13 @@ def test_merge_pages_joins_adjacent_pages_per_kind():
 
 
 def test_describe_prints_facts_and_names_symbols():
-    symbols = [("D_800A4D40", 0x800A4D40, 0x4000, "data"), ("ClearOTagR", 0x8007D534, 0x20, "func")]
+    symbols = [("Main_ordering_tables", 0x800A4D40, 0x4000, "data"), ("ClearOTagR", 0x8007D534, 0x20, "func")]
     text = ro.describe(ro.parse_log(LOG), symbols)
     assert f"[{PH}] 3 frame(s) drawn" in text
     assert "ClearOTagR(0x800c0cb8, 8) x3" in text           # arguments of a Clear call are plain numbers
     assert "chain per frame (max): 5502 tags, 4104 OT entries, 886 primitives, 33708 primitive bytes" in text
-    assert "<D_800A4D40>" in text and "<D_800A4D40+0x2c0>" not in text
-    assert "ot   0x800a4d40 <D_800A4D40> - 0x800a5ffc <D_800A4D40+0x12bc>" in text
+    assert "<Main_ordering_tables>" in text and "<Main_ordering_tables+0x2c0>" not in text
+    assert "ot   0x800a4d40 <Main_ordering_tables> - 0x800a5ffc <Main_ordering_tables+0x12bc>" in text
     assert "static primitive 0x80098160: 5 word(s) after the tag, met 3 time(s)" in text
     assert "OT slot 3: -> big OT 0, prim buffer 837" in text
     assert "base 0x801d8000" in text and "28148 bytes used at most" in text
@@ -135,8 +135,8 @@ def test_probe_syms_maps_aliases_and_reports_a_missing_symbol():
     symbols = [(e, 0x80090000 + 4 * i, 4, "data") for i, e in enumerate(ro.PROBE_SYMBOLS.values())]
     out = ro.probe_syms(symbols)
     assert set(out) == set(ro.PROBE_SYMBOLS) and out["Db_ptr"] == dict((n, a) for n, a, _, _ in symbols)["D_80098934"]
-    with pytest.raises(ro.SetupError, match="D_800806EC"):
-        ro.probe_syms([s for s in symbols if s[0] != "D_800806EC"])
+    with pytest.raises(ro.SetupError, match="Frame_prim_starts"):
+        ro.probe_syms([s for s in symbols if s[0] != "Frame_prim_starts"])
 
 
 def test_the_outputs_stay_under_build(tmp_path, monkeypatch):

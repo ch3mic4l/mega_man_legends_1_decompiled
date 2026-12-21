@@ -64,13 +64,13 @@ extern u32 St0e_entry_map_rows[], St0e_entry_spawn_lists[], St0e_entry_scratchpa
 extern u8 St0e_entry_environment_records[], St0e_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B88, D_800C356D;
-void func_8002EA50(u8 *, s32);
+void Stage_spawn_entry_list(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st0e's copy of the family in the st0f..st1e overlays, without the Backdrop_load_layers list): the entry's rectangle (include/ovl/stgrect.h) goes to
  * scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50; D_800B55FE is set to 1, and if D_800C1B88 is set and flag 0x1E is clear
- * D_800C1B89 becomes 0xC and D_800C1B8A 0; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row on the entry's word and the controller's next step Stg_clear_entry_word follow. */
+ * D_800C1B89 becomes 0xC and D_800C1B8A 0; then the spawn list (Stage_spawn_entry_list), the block and record (Scene_apply_environment), Map_overlay_select_stage_row on the entry's word and the controller's next step Stg_clear_entry_word follow. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
@@ -100,7 +100,7 @@ void Stg_entry_setup(void) {
     }
     extra = &St0e_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, St0e_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
+    Stage_spawn_entry_list(PS1_P(u8, St0e_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&St0e_environment_blocks[St0e_entry_environment_indices[entry] * 8], &St0e_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(St0e_entry_map_rows[D_800C1B61[0]]);
@@ -204,7 +204,7 @@ void Stg_dispatch_f04(StgRec *rec) {
 s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
 void Camera_init_scene_motion(s32 x, s32 y, s32 z);
-u8 *Scene_spawn_record(u8 *arg0);
+u8 *Scene_spawn_record(u8 *spawn_record);
 void Scene_reset_script_counters(void);
 extern u8 D_80098788;
 extern u32 D_800BC7F0;
@@ -216,8 +216,8 @@ extern u32 St0e_cutscene_skippable_handler_rows[];
 
 /* Entry 0 of the cutscene table St0e_cutscene_phases (then St0e_step_skippable_cutscene, St0e_finish_cutscene_and_advance_chapter): sets the cutscene up.
  * State machine on f05; cases 2, 3 and 4 always end by calling Camera_step_scene_script and Scene_step_script_record (case 1 calls them only inside its when, case 0 never).
- * case 0: when func_80042238(player) is non-zero: Sound_request_mix_fade(0x10), f05++.
- * case 1: when D_80098788 is 0: the player's f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); Camera_init_scene_motion(0, 0, 0); state = 2; the word at 0x0C = 0; D_800BC7F0 = the address of St0e_cutscene_camera_commands; fA4 = the address of St0e_cutscene_handler_rows;
+ * case 0: when Actor_end_check(player) is non-zero: Sound_request_mix_fade(0x10), f05++.
+ * case 1: when D_80098788 is 0: the player's f00 &= 0xFC; Pool_apply_flags(0x56, 5); Pool_apply_flags(0x28, 0x80); Camera_init_scene_motion(0, 0, 0); state = 2; the word at 0x0C = 0; D_800BC7F0 = the address of St0e_cutscene_camera_commands; fA4 = the address of St0e_cutscene_handler_rows;
  * Scene_spawn_record(St0e_cutscene_spawn_records) and Scene_spawn_record(St0e_cutscene_spawn_records + 0x14); Camera_step_scene_script(); Scene_step_script_record(); f05++.
  * case 2: f05++ when Fade_timer is 0.
  * case 3: Cd_enqueue_4_id(0x20000016); Fade_start_task(1); f05++.
@@ -228,21 +228,21 @@ void St0e_setup_cutscene(StgRec *rec) {
 
     switch (rec->f05) {
     case 0:
-        if (func_80042238(D_800B51B0) != 0) {
+        if (Actor_end_check(Player_work) != 0) {
             Sound_request_mix_fade(0x10);
             rec->f05 += 1;
         }
         break;
     case 1:
         if (D_80098788 == 0) {
-            ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
-            func_8002EE90(0x56, 5);
-            func_8002EE90(0x28, 0x80);
+            ((PL_WORK *)Player_work)->f00 &= 0xFC;
+            Pool_apply_flags(0x56, 5);
+            Pool_apply_flags(0x28, 0x80);
             Camera_init_scene_motion(0, 0, 0);
             rec->state = 2;
             STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
             D_800BC7F0 = PS1_A(St0e_cutscene_camera_commands);
-            ((StgHdlRec *)rec)->fA4 = PS1_A(St0e_cutscene_handler_rows);
+            ((StgHdlRec *)rec)->script_record = PS1_A(St0e_cutscene_handler_rows);
             Scene_spawn_record(St0e_cutscene_spawn_records);
             Scene_spawn_record(St0e_cutscene_spawn_records + 0x14);
             Camera_step_scene_script();
@@ -269,7 +269,7 @@ void St0e_setup_cutscene(StgRec *rec) {
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(St0e_cutscene_skippable_camera_commands);
             next = rec->f04 + 1; /* read before the store to fA4, as the original does (a plain f04 += 1 at the end reads it after the stores: 5 lines differ) */
-            ((StgHdlRec *)rec)->fA4 = PS1_A(St0e_cutscene_skippable_handler_rows);
+            ((StgHdlRec *)rec)->script_record = PS1_A(St0e_cutscene_skippable_handler_rows);
             rec->f05 = 0;
             rec->state = rec->state & 3;
             rec->f04 = next;
@@ -294,7 +294,7 @@ void St0e_step_skippable_cutscene(StgRec *ctl) {
         ctl->f05 = 0;
         ctl->f04 = ctl->f04 + 1;
     } else {
-        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)ctl)->fA4)[1])(ctl);
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)ctl)->script_record)[1])(ctl);
         if (ctl->state == 3) {
             PS1_P(StgRec, ctl->f28)->f08 = 2;
             Fade_start_task(8);
@@ -318,8 +318,8 @@ void St0e_step_skippable_cutscene(StgRec *ctl) {
  * advances the pending chapter and ends the record.
  * When Fade_timer is 0, a state machine on f05:
  * case 0: Pool_defer_class40_free(the record at f24), f05++.
- * case 1: Cd_enqueue_2(0, 1, 0); Fog_first_setup(); D_800A395C = 1; Camera_reset_to_player(); func_80042314(player); the player's f00 |= 3; f05++.
- * case 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x528); Scene_add_fade_step(0xD); Game_advance_pending_chapter(); Sound_request_mix_fade(0x20); f00 = 0; Fade_start_task(2).
+ * case 1: Cd_enqueue_2(0, 1, 0); Fog_first_setup(); D_800A395C = 1; Camera_reset_to_player(); Actor_work_clear(player); the player's f00 |= 3; f05++.
+ * case 2: Pool_apply_flags(0x56, 0xA); Sce_flag_set(0x528); Scene_add_fade_step(0xD); Game_advance_pending_chapter(); Sound_request_mix_fade(0x20); f00 = 0; Fade_start_task(2).
  * Then, whether or not Fade_timer was 0, when state is non-zero: Camera_step_scene_script(); Scene_step_script_record(). */
 void St0e_finish_cutscene_and_advance_chapter(StgRec *rec) {
     s32 step;
@@ -335,14 +335,14 @@ void St0e_finish_cutscene_and_advance_chapter(StgRec *rec) {
             Fog_first_setup();
             D_800A395C = 1;
             Camera_reset_to_player();
-            func_80042314(D_800B51B0);
-            ((PL_WORK *)D_800B51B0)->f00 |= 3;
+            Actor_work_clear(Player_work);
+            ((PL_WORK *)Player_work)->f00 |= 3;
 advance_state:
             rec->f05++;
             break;
         case 2:
-            func_8002EE90(0x56, 0xA);
-            func_8001DA8C(0x528U);
+            Pool_apply_flags(0x56, 0xA);
+            Sce_flag_set(0x528U);
             Scene_add_fade_step(0xD);
             Game_advance_pending_chapter();
             Sound_request_mix_fade(0x20);
@@ -360,7 +360,7 @@ advance_state:
 /* Switch on f10, with obj = the record at f24:
  * 0x5: obj f09 = 1, state = 0. 0x43: obj f09 = 2, state = 0. 0x8D: obj f09 = 3, state = 0.
  * 0xCD: state &= 1; the record at f28 gets f08 = 2.
- * 0x39, 0x55, 0x48, 0x9, 0x19, 0x29: func_8001A050(0x90, &obj->pos). */
+ * 0x39, 0x55, 0x48, 0x9, 0x19, 0x29: Sound_queue_command_at(0x90, &obj->pos). */
 void Stg_cue_linked_actor_phases_1_to_3(StgRec *rec) {
     StgRec *obj;
 
@@ -392,7 +392,7 @@ void Stg_cue_linked_actor_phases_1_to_3(StgRec *rec) {
     case 0x19:
     case 0x29:
         obj = PS1_P(StgRec, rec->f24);
-        func_8001A050(0x90, &obj->pos);
+        Sound_queue_command_at(0x90, &obj->pos);
         return;
     }
 }
@@ -429,14 +429,14 @@ void Stg_cue_cardon_actor_phase_5(StgRec *controller) {
     }
 }
 
-/* Calls St0e_title_controller_phases[f09](h); when f0D is 0: func_80032488(h); then, always, Stg_step_model_row_sequence_pair(h, the record at 0x500). */
-/* FAKEMATCH(D7): the raw +0x500 sub-record pointer is formed at the top and passed once after the handler call and func_80032488; D7 R1 covers only a typed sub-area (D7, refused 2026-11-02 / 11-11) */
+/* Calls St0e_title_controller_phases[f09](h); when f0D is 0: Actor_anim_tick_b(h); then, always, Stg_step_model_row_sequence_pair(h, the record at 0x500). */
+/* FAKEMATCH(D7): the raw +0x500 sub-record pointer is formed at the top and passed once after the handler call and Actor_anim_tick_b; D7 R1 covers only a typed sub-area (D7, refused 2026-11-02 / 11-11) */
 void Stg_title_controller_run(ObjHdr *h) {
     u8 *p = (u8 *)(StgRec *)h + 0x500; /* PS1-layout: the sub-record at 0x500, past the named fields of StgRec */
 
     PS1_FN(StgFn, St0e_title_controller_phases[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
-        func_80032488((StgRec *)h);
+        Actor_anim_tick_b((StgRec *)h);
     }
     Stg_step_model_row_sequence_pair((StgRec *)h, p);
 }
@@ -463,8 +463,8 @@ void Stg_title_controller_init(StgRec *rec) {
         ((St0eTitleControllerRec *)rec)->entries[i].pad = 0x4210;
     }
     ((St0eTitleControllerRec *)rec)->entries[21].pad |= 0x8000;
-    func_8002F9C4((u8 *)rec, NULL);
-    func_800322A8((u8 *)rec, 0, 0);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
+    Actor_anim_select_yaw_pose((u8 *)rec, 0, 0);
     Stg_init_script_pair_cursor((s32)PS1_A(rec), sub, 0);
     rec->f10B = 0;
     rec->f117 = 0;
@@ -476,13 +476,13 @@ void Stg_title_controller_init(StgRec *rec) {
     rec->f0D++;
 }
 
-/* When state == 0: func_800322A8(rec, 2, 0), f0D = 0, state++. Then in every call: pos.x += 3
+/* When state == 0: Actor_anim_select_yaw_pose(rec, 2, 0), f0D = 0, state++. Then in every call: pos.x += 3
  * when f03 == 0, else pos.z += 3; then pos2 = pos, fix2 = fix, rot2 = rot. */
 void Stg_title_controller_phase_1_walk(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 2, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 2, 0);
         rec->f0D = 0;
         rec->state++;
     }
@@ -496,13 +496,13 @@ void Stg_title_controller_phase_1_walk(StgRec *rec) {
     m->rot2 = m->rot;
 }
 
-/* When state is 0: func_800322A8(rec, 0x10, 0), state++. When D_800C4C58 is 0x4B: Stg_init_script_pair_cursor(rec, the record at 0x500, 1). */
+/* When state is 0: Actor_anim_select_yaw_pose(rec, 0x10, 0), state++. When D_800C4C58 is 0x4B: Stg_init_script_pair_cursor(rec, the record at 0x500, 1). */
 /* FAKEMATCH(D7, edited body): the real script member's own-type address is retained across exactly one animation call for one use (D7, 2026-11-02 / 11-11; edited-body ruling 2026-11-18). */
 void Stg_title_controller_phase_2_cue_row_1(StgRec *rec) {
     StgTabRec *sub = &((St0eTitleControllerRec *)rec)->script;
 
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0x10, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 0x10, 0);
         rec->state++;
     }
     if (D_800C4C58 == 0x4B) {
@@ -510,15 +510,15 @@ void Stg_title_controller_phase_2_cue_row_1(StgRec *rec) {
     }
 }
 
-/* When state is 0: func_800322A8(r, 0x11, 0); the bytes at 0x10B and 0x117 = -1; the bytes at 0x143 and 0x147 = 0; state++.
+/* When state is 0: Actor_anim_select_yaw_pose(r, 0x11, 0); the bytes at 0x10B and 0x117 = -1; the bytes at 0x143 and 0x147 = 0; state++.
  * Then a switch on D_800C4C58, each case calling Stg_init_script_pair_cursor(r, the record at 0x500, n):
  * 0xBF: n = 2. 0xC9: n = 3. 0xCD: n = 4, and the bytes at 0x14B and 0x14F = 0. */
 void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
-    StgRec *tab;
+    StgTabRec *tab;
 
-    tab = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
+    tab = &((St0eTitleControllerRec *)r)->script;
     if (r->state == 0) {
-        func_800322A8((u8 *)r, 0x11, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 0x11, 0);
         r->f10B = -1;
         r->f117 = -1;
         r->f143 = 0;
@@ -527,67 +527,67 @@ void Stg_title_controller_phase_3_cue_rows_2_to_4(StgRec *r) {
     }
     switch (D_800C4C58) {
     case 0xBF:
-        Stg_init_script_pair_cursor((s32)PS1_A(r), (StgTabRec *)tab, 2);
+        Stg_init_script_pair_cursor((s32)PS1_A(r), tab, 2);
         return;
     case 0xC9:
-        Stg_init_script_pair_cursor((s32)PS1_A(r), (StgTabRec *)tab, 3);
+        Stg_init_script_pair_cursor((s32)PS1_A(r), tab, 3);
         return;
     case 0xCD:
-        Stg_init_script_pair_cursor((s32)PS1_A(r), (StgTabRec *)tab, 4);
+        Stg_init_script_pair_cursor((s32)PS1_A(r), tab, 4);
         r->f14B = 0;
         r->f14F = 0;
         return;
     }
 }
 
-/* When state is 0: func_800322A8(rec, 0x12, 0); Stg_init_script_pair_cursor(rec, the record at 0x500, 5); state++. */
+/* When state is 0: Actor_anim_select_yaw_pose(rec, 0x12, 0); Stg_init_script_pair_cursor(rec, the record at 0x500, 5); state++. */
 /* FAKEMATCH(D7, edited body): the real script member's own-type address is retained across exactly one animation call for one use (D7, 2026-11-02 / 11-11; edited-body ruling 2026-11-18). */
 void Stg_title_controller_phase_4_start_row_5(StgRec *rec) {
     StgTabRec *r = &((St0eTitleControllerRec *)rec)->script;
     if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 0x12, 0);
+        Actor_anim_select_yaw_pose((u8 *)rec, 0x12, 0);
         Stg_init_script_pair_cursor((s32)PS1_A(rec), r, 5);
         rec->state += 1;
     }
 }
 
 extern u8 D_800C4C48[]; /* main's scene record */
-/* When the byte at +0x0A is 0: f56 = 0x100 (0x400 when f03 is nonzero), func_800322A8(r, 0x14, 0), the bytes at +0x117
+/* When the byte at +0x0A is 0: f56 = 0x100 (0x400 when f03 is nonzero), Actor_anim_select_yaw_pose(r, 0x14, 0), the bytes at +0x117
  * and +0x10B = 0, at +0x14B, +0x147, +0x143 and +0x14F = -1, Stg_init_script_pair_cursor(r, r + 0x500, 8), and +0x0A += 1. Then on the
  * scene word at +0x10: 0xA0 or 0x1E - Stg_init_script_pair_cursor(r, r + 0x500, 6); 0x7C or 0x46 - 7; 0x5A or 0x8C - 8. */
 void Stg_title_controller_phase_5_sequences(StgRec *r) {
-    StgRec *tab;
+    StgTabRec *tab;
     u8 *scene = D_800C4C48; /* the scene address is held in a register from the start, as the original does; reading D_800C4C48 + 0x10 directly folds to a lone lw */
 
-    tab = (StgRec *)((u8 *)r + 0x500); /* PS1-layout */
+    tab = &((St0eTitleControllerRec *)r)->script;
     if (r->state == 0) {
         if (r->f03 == 0) {
             r->f56 = 0x100;
         } else {
             r->f56 = 0x400;
         }
-        func_800322A8((u8 *)r, 0x14, 0);
+        Actor_anim_select_yaw_pose((u8 *)r, 0x14, 0);
         r->f117 = 0;
         r->f10B = 0;
         r->f14B = -1;
         r->f147 = -1;
         r->f143 = -1;
         r->f14F = -1;
-        Stg_init_script_pair_cursor((s32)PS1_A(r), (void *)tab, 8);
+        Stg_init_script_pair_cursor((s32)PS1_A(r), tab, 8);
         r->state += 1;
     }
     switch (*(s32 *)(scene + 0x10) /* PS1-layout */) {
     case 0xA0:
     case 0x1E:
-        Stg_init_script_pair_cursor((s32)PS1_A(r), (void *)tab, 6);
+        Stg_init_script_pair_cursor((s32)PS1_A(r), tab, 6);
         return;
     case 0x7C:
     case 0x46:
-        Stg_init_script_pair_cursor((s32)PS1_A(r), (void *)tab, 7);
+        Stg_init_script_pair_cursor((s32)PS1_A(r), tab, 7);
         return;
     case 0x5A:
     case 0x8C:
-        Stg_init_script_pair_cursor((s32)PS1_A(r), (void *)tab, 8);
+        Stg_init_script_pair_cursor((s32)PS1_A(r), tab, 8);
         return;
     }
 }
@@ -605,14 +605,14 @@ void Stg_init_script_pair_cursor(s32 owner, StgTabRec *tab, s32 idx) {
 }
 
 typedef struct {
-    s16 f0;
-    s16 f2;
-    s16 f4;
-    s16 f6;
-    s16 f8;
-    s16 fA;
-    u32 fC;
-    u32 f10;
+    s16 first_value;
+    s16 first_previous;
+    s16 first_index;
+    s16 second_value;
+    s16 second_previous;
+    s16 second_index;
+    u32 first_script;
+    u32 second_script;
 } StgSelPair;
 PS1_LAYOUT(StgSelPair, 0x14);
 void Model_rows_copy_with_delta(u32, u32, s32);
@@ -624,34 +624,34 @@ void Stg_step_model_row_sequence_pair(void *obj, void *blk) {
     StgSelPair *r = blk;
 
     /* r->fC is read again for each use, as the asm loads it: one cached local of its own type changes 5 lines (formlint NEEDED) */
-    if (PS1_P(s16, r->fC)[r->f4 + 1] != 0x3FFF) {
-        if (PS1_P(s16, r->fC)[r->f4 + 1] == 0x7FFF) {
-            r->f4 = 0;
+    if (PS1_P(s16, r->first_script)[r->first_index + 1] != 0x3FFF) {
+        if (PS1_P(s16, r->first_script)[r->first_index + 1] == 0x7FFF) {
+            r->first_index = 0;
         } else {
-            r->f4 = r->f4 + 1;
+            r->first_index = r->first_index + 1;
         }
     }
-    r->f0 = PS1_P(s16, r->fC)[r->f4];
-    if (r->f0 != r->f2) {
-        Model_rows_copy_with_delta(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x110010, Math_pack_divmod_scaled(r->f0, 0x2A, 0x33, 6));
+    r->first_value = PS1_P(s16, r->first_script)[r->first_index];
+    if (r->first_value != r->first_previous) {
+        Model_rows_copy_with_delta(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x110010, Math_pack_divmod_scaled(r->first_value, 0x2A, 0x33, 6));
     }
-    r->f2 = r->f0;
+    r->first_previous = r->first_value;
     /* r->f10 likewise: one cached local changes 10 lines (formlint NEEDED) */
-    if (PS1_P(s16, r->f10)[r->fA + 1] != 0x3FFF) {
-        if (PS1_P(s16, r->f10)[r->fA + 1] == 0x7FFF) {
-            r->fA = 0;
+    if (PS1_P(s16, r->second_script)[r->second_index + 1] != 0x3FFF) {
+        if (PS1_P(s16, r->second_script)[r->second_index + 1] == 0x7FFF) {
+            r->second_index = 0;
         } else {
-            r->fA = r->fA + 1;
+            r->second_index = r->second_index + 1;
         }
     }
-    r->f6 = PS1_P(s16, r->f10)[r->fA];
-    if (r->f6 != r->f8) {
-        Model_rows_copy_with_delta(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x130012, Math_pack_divmod_scaled(r->f6, 0x2A, 0x33, 6));
+    r->second_value = PS1_P(s16, r->second_script)[r->second_index];
+    if (r->second_value != r->second_previous) {
+        Model_rows_copy_with_delta(*(u32 *)((u8 *)obj + 0x88) /* PS1-layout */, 0x130012, Math_pack_divmod_scaled(r->second_value, 0x2A, 0x33, 6));
     }
-    r->f8 = r->f6;
+    r->second_previous = r->second_value;
 }
 
-/* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; calls St0e_actor_slot_handlers[f03](rec, f28); when the byte at 0 has mask 2: func_8002C8CC(rec, 0xC, 0x200, 0).
+/* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; calls St0e_actor_slot_handlers[f03](rec, f28); when the byte at 0 has mask 2: Shadow_queue_actor(rec, 0xC, 0x200, 0).
  * Entry of the kind table St0e_pool_20_kind_35_subhandlers: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -672,11 +672,11 @@ void Stg_actor_slot_run(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     PS1_FN(StgFnV1, St0e_actor_slot_handlers[rec->f03])(rec, w28);
     if (*((u8 *)rec) & 2) {
-        func_8002C8CC((u8 *)rec, 0xC, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0xC, 0x200, 0);
     }
 }
 
-/* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
+/* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from Record_height_probe, the animation rows, group flags 0 and word
  * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and Chase_init on +0x328. The position copy at +0x310 is the box turned by the heading f56
  * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02).
  * Called by the object's slot 0 state (Stg_interactive_object_state in st00) and Stg_interactive_object_talk (f09 0): sets the interactive object's flags, box and animation rows. */
@@ -691,11 +691,11 @@ void Stg_interactive_object_setup(StgRec *rec) {
     rec->rot_z = 0;
     rec->f64 = 0x40;
     rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
-    height = func_80048E6C((u8 *)rec);
+    height = Record_height_probe((u8 *)rec);
     rec->pos.y = height;
     rec->f20 = (u32)height << 0x10;
     rec->f78 = (s32)PS1_A(St0e_interactive_object_ground_probe_vector);
@@ -706,14 +706,14 @@ void Stg_interactive_object_setup(StgRec *rec) {
     rec->f74 = 0;
     rec->f308 = 0;
     *sum = rec->pos;
-    box->f0 = -0x30;
-    box->f2 = -0x48;
+    box->x = -0x30;
+    box->y = -0x48;
     box->f6 = 0x48;
     rec->f31C = 0;
     STG_SET_HALF_PAIR(rec->f30C, rec->f30E, 0, 0x888);
     rec->f30A = 0;
     Chase_init((u8 *)rec + 0x328, 0, -0x60); /* PS1-layout: the address of f328 passed to Chase_init as a byte pointer */
-    Stg_turn_offset_by_heading(&turned, rec->f56, box->f0, box->f2, (s16)rec->f31C);
+    Stg_turn_offset_by_heading(&turned, rec->f56, box->x, box->y, (s16)rec->f31C);
     *sum = turned;
     sum->x += rec->pos.x;
     sum->y += rec->pos.y;

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, box bounds, probe geometry and expected values derived by hand from the asm. */
-/* Equivalence test of `Actor_probe_reach_box` (src/main/game_8003BE40.c): the reach test of an actor record `rec` against one pool object. The asm is
+/* Equivalence test of `Actor_probe_reach_box` (src/main/actor_actions.c): the reach test of an actor record `rec` against one pool object. The asm is
  * the original function at 0x800414F0. In words (rec[0x14], rec[0x16], rec[0x18] = the record's position (x, y, z, halfwords), the scratchpad halfwords
  * 0x100 / 0x102 = the sine and the cosine of the record's facing, `owner` = the address of a 12-byte reach box: x0 x1 z0 z1 y0 y1, halfwords):
  *

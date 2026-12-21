@@ -1,17 +1,17 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, pool geometry, table contents made up for the test and expected values derived by hand from the asm. */
-/* Equivalence test of the FAKEMATCH(param-copy) `StgFx_spray` (src/main/game_80043F34.c): the spray of spark records around a position. The asm is StgFx_spray.s of the matching
+/* Equivalence test of the FAKEMATCH(param-copy) `StgFx_spray` (src/main/stage_fx.c): the spray of spark records around a position. The asm is StgFx_spray.s of the matching
  * build's split. With pos (a0, 8 bytes read unaligned), count (a1), odds (a2) and row (a3): a count above 0x10 is 0x10 (sltiu 0x11), a row above 5 is 5 (sltiu 6). In words:
  *
  *   - step = the halfword StgFx_spray_angle_steps[count] (zero-extended), angle = rand() & 0xFFF (called even when count is 0), types = StgFx_spray_type_rows + row * 16.
- *   - count times: rec = func_80031618() (the 0x48-byte pool allocator, run for real); none: the step is skipped but the angle still grows by step. Else: byte 0 = 5, byte 3 = 0,
+ *   - count times: rec = Pool_take_small_effect() (the 0x48-byte pool allocator, run for real); none: the step is skipped but the angle still grows by step. Else: byte 0 = 5, byte 3 = 0,
  *     byte 2 = 0x86; r = rand() & 0xFF compared unsigned (sltu) with the running sums of the odds bytes from the top (odds >> 24, + byte 2, + byte 1, + byte 0): the first sum above r
- *     picks bucket 0..3, none bucket 4 (which also sets byte 3 = 1); the word +0x44 = the address D_8009A5A0 / 5D0 / 600 / 630 / 660 of the bucket, byte 9 = the bucket.
+ *     picks bucket 0..3, none bucket 4 (which also sets byte 3 = 1); the word +0x44 = the address StgFx_spray_variant_entry_0 / 5D0 / 600 / 630 / 660 of the bucket, byte 9 = the bucket.
  *     The 8 bytes of pos to +0x38, r = rand(), type = types[r & 0xF]: byte +0xA = type, +0xC = r & 0xFFF, +0xE = r >> 4, +0x3E = the halfword StgFx_spray_scales[type],
  *     +0x2C = (rcos(angle) * (StgFx_spray_horizontal_speeds[type] (signed) + (r & 3))) >> 12, +0x2E = StgFx_spray_vertical_speeds[type] + (r & 3), +0x32 = +0x36 = 0, +0x34 = 5, +0x30 = (rsin(angle) * (the same
  *     factor)) >> 12; then rand() & 3 picks the word +0x40: 0x606060, 0x8080, 0x20, 0x200000. angle += step after each.
  *
  * The memory the test works on is one image of six windows (the type rows, the made-up tables, the in-use words, the pending words, the pool with a margin, the position) plus the whole
- * scratchpad; it, the model and the C run on the same start snapshot. rand() is a scripted queue (the generic hook, FTG_RAND); the real func_80031618 / rsin / rcos run in both.
+ * scratchpad; it, the model and the C run on the same start snapshot. rand() is a scripted queue (the generic hook, FTG_RAND); the real Pool_take_small_effect / rsin / rcos run in both.
  * Expectations: (1) literal rows (complete expected images derived by hand, the angle at the quarter turns where the sine table is exact); (2) `model()`, the asm transcribed over
  * `ps1ram` with the buckets as a loop over the odds bytes' shifts and the entries and colours from tables (a different shape than the C's if chain and switch); on seeded random
  * cases (random counts, odds, rows, tables, free records, scripted rand values, position alignment) model and C must agree on the image, the rand calls made and the scratchpad. Path
@@ -32,7 +32,7 @@
 #include <string.h>
 
 void StgFx_spray(void *pos, u32 count, u32 odds, u32 row);
-u8 *func_80031618(void);
+u8 *Pool_take_small_effect(void);
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it, and it is zero in the test's RAM until filled */
 
 #define SGN (1u << 31) /* KSEG0 base: the address is set by the sign bit, no literal 0x80... in this file */
@@ -43,11 +43,11 @@ extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it
 #define TAB_7A 0x00097E7Au /* StgFx_spray_angle_steps */
 #define TAB_9C 0x00097E9Cu /* StgFx_spray_horizontal_speeds */
 #define TAB_A8 0x00097EA8u /* StgFx_spray_vertical_speeds */
-#define ENT0 0x0009A5A0u   /* D_8009A5A0 */
-#define ENT1 0x0009A5D0u   /* D_8009A5D0 */
-#define ENT2 0x0009A600u   /* D_8009A600 */
-#define ENT3 0x0009A630u   /* D_8009A630 */
-#define ENT4 0x0009A660u   /* D_8009A660 */
+#define ENT0 0x0009A5A0u   /* StgFx_spray_variant_entry_0 */
+#define ENT1 0x0009A5D0u   /* StgFx_spray_variant_entry_1 */
+#define ENT2 0x0009A600u   /* StgFx_spray_variant_entry_2 */
+#define ENT3 0x0009A630u   /* StgFx_spray_variant_entry_3 */
+#define ENT4 0x0009A660u   /* StgFx_spray_variant_entry_4 */
 #define USE0 0x00098838u   /* in-use words of the two banks */
 #define PEND0 0x000988C8u  /* pending words of the two banks */
 #define POOL 0x000A3B40u
@@ -213,7 +213,7 @@ static void model(u32 pos_phys, u32 count, u32 odds, u32 row) {
     angle = mrand() & 0xFFF;
     rowb = TAB + row * 16;
     for (i = 0; i < count; i++, angle += step) {
-        u8 *rec = func_80031618();
+        u8 *rec = Pool_take_small_effect();
         u32 ro, r, type, fac, b, sum, k;
         s32 c, s;
 
@@ -383,7 +383,7 @@ static const Row rows[] = {
 };
 #define NROWS ((int)(sizeof(rows) / sizeof(rows[0])))
 
-/* the writes every allocated record gets from func_80031618 */
+/* the writes every allocated record gets from Pool_take_small_effect */
 static void alloc_hdr(Img *m, u32 ro) {
     w16(m, ro + 2, 0);
     w32(m, ro + 4, 0);

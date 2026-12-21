@@ -10,9 +10,9 @@ bodies; the fourth (F006) is written out below. The four questions are at the en
 
 | Row | Function | Lines off: first build -> committed (diagnostic best) | Forms | Result, and why it stops |
 |---|---|---|---|---|
-| F213 | `st17/text_80109334:St17_cursor_effect_start` | 7 -> 4 by name, 2 in the linked build (0 with five arguments) | 86 + 3 | FUNCTIONAL (`ed1c34c12a`). The original passes five arguments; this overlay's callee reads its sixth, so [M43] does not apply. F213-Q1. |
-| F066 | `main/game_80047318:Effect_scale_start` | 70 -> 0 | 21 + 39 + 21 + 4 | FUNCTIONAL (`e2082baf6f`), byte-identical in its guard. Hand word stores over the MATRIX on a `u8 *` table handler, and `PS1_COPY_OVERLAP` outside its one admitted function. F066-Q1. |
-| F006 | `main/game_800155A4:Screen_curtain_draw` | 74 -> 74 (8, all names of the same address) | 25 + 36 + 72 + 12 + 2 | FUNCTIONAL, body unchanged. The match needs the gap read through a cast view of the Game_work record (the typed member is 36 lines off) and `D_80098934` declared as the scalar it is. F006-Q1. |
+| F213 | `st17/orbit_actor:St17_cursor_effect_start` | 7 -> 4 by name, 2 in the linked build (0 with five arguments) | 86 + 3 | FUNCTIONAL (`ed1c34c12a`). The original passes five arguments; this overlay's callee reads its sixth, so [M43] does not apply. F213-Q1. |
+| F066 | `main/effect_scale_radial:Effect_scale_start` | 70 -> 0 | 21 + 39 + 21 + 4 | FUNCTIONAL (`e2082baf6f`), byte-identical in its guard. Hand word stores over the MATRIX on a `u8 *` table handler, and `PS1_COPY_OVERLAP` outside its one admitted function. F066-Q1. |
+| F006 | `main/game_states:Screen_curtain_draw` | 74 -> 74 (8, all names of the same address) | 25 + 36 + 72 + 12 + 2 | FUNCTIONAL, body unchanged. The match needs the gap read through a cast view of the Game_work record (the typed member is 36 lines off) and `D_80098934` declared as the scalar it is. F006-Q1. |
 | F056 | `main/actor_anim:Math_steer_direction` | 96 -> 56 (51 as statics, all names of the same addresses) | 18 + 34 + 45 | FUNCTIONAL (`b85018ac52`). The match needs the seven scratch objects to be the file's own `.sbss` statics: a D1 structural cut. F056-Q1. |
 
 MJS jobs: BASE `make check` + `make pc-check` `261205-162714-231da4` (exit 0); batch 1 `261205-162950-0ab165`; batch 2
@@ -61,7 +61,7 @@ With the call written with five arguments (a diagnostic, form `e_curtop_5arg`) t
 `D_8011BCC9` against `D_8011BCC8 + 1`, the same address: the body is then byte-identical.
 
 [M43] (an unused trailing parameter) asks that the callee never reads the argument register or slot. This overlay's
-`Stg_particle_emitter_spawn_warmed` (`text_801039E0.c`) does read its sixth parameter (`flag`, the 0x20 bit of byte +6 of the
+`Stg_particle_emitter_spawn_warmed` (`part_motion_particles.c`) does read its sixth parameter (`flag`, the 0x20 bit of byte +6 of the
 record it returns), so condition 1 fails and the rule does not apply. A call with fewer arguments than the callee reads is [M7]'s
 refused case, and [P5] refuses `unprototyped-args` and `incompatible-call`. The original call really leaves the flag to whatever
 the stack holds (the functest already says so and does not look at that bit).
@@ -101,7 +101,7 @@ best for both bars). Two more things are needed, and both are about declarations
   loads). cc1 does that when the read is a structure member (the packet stores may alias it); a scalar `extern u16
   Screen_curtain_gap` is loaded once per bar. A `volatile` scalar is not the same code either (48 lines).
 - **`D_80098934` is a scalar.** The file declares `extern u32 D_80098934[];` and reads `[0]`; as an array its address is kept in
-  a saved register (frame 0x30 against 0x28). Declared `extern u32 D_80098934;` (as `st0b/text_80116A88.c` already does) the
+  a saved register (frame 0x30 against 0x28). Declared `extern u32 D_80098934;` (as `st0b/lake_encounter.c` already does) the
   load is the original's `lui`/`lw` before each `AddPrim`. The file's other two users (`Game_step_frame`, `Game_over_draw`) keep
   their instructions with the scalar declaration.
 

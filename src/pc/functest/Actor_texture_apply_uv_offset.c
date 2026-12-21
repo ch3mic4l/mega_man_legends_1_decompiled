@@ -1,4 +1,4 @@
-/* Equivalence test of `Actor_texture_apply_uv_offset` (MATCHING since m7-swfix25) (src/main/game_8002D004.c): adds an offset to the position words of two arrays of records, copying them from
+/* Equivalence test of `Actor_texture_apply_uv_offset` (MATCHING since m7-swfix25) (src/main/model_tables.c): adds an offset to the position words of two arrays of records, copying them from
  * the pristine copies stored behind each array. Title rung of `build/pc/fncov/default.json` (a leaf: no call).
  * The expectation comes from the original asm, read instruction by instruction (Actor_texture_apply_uv_offset.s of the matching build's split):
  *

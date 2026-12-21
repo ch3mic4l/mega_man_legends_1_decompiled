@@ -8,7 +8,7 @@ No fixtures, declarations, symbols, compiler settings or claims changed.
 ## Measurement conventions
 
 Every pool entry was measured with `tools/diff.py FUNC --nonmatching` using its
-configured pipeline: `main/game_80037534` at -G32, all overlays at -G0.
+configured pipeline: `main/camera` at -G32, all overlays at -G0.
 `make expected` supplied the initially absent expected objects. Initial sandbox
 MASPSX `FileNotFoundError: '-G0'/'-G32'` failures supplied no scores; compiler
 measurements succeeded through the authorized outside-sandbox execution path.
@@ -161,7 +161,7 @@ listed pool members belong to this task; no other source was changed.
 | 932 | st1a `func_80125E80` | st09 `func_8011A09C`; st0e `func_8010D448`; st13 `func_80108B70`; st14 `func_80104B38` |
 
 Follow-up outside this pool: the family's st0b dispatchers are currently plain C
-with the same refused one-use raw pointer. In `src/ovl/st0b/text_80101270.c`,
+with the same refused one-use raw pointer. In `src/ovl/st0b/scene_and_near_actors.c`,
 `func_801028E8` (line 937), `func_80102F24` (1148), and `func_8010355C` (1347)
 set `u8 *p` to record +0x4E0 before the handler call, then pass it once after
 opaque calls. Their MATCHING labels do not authorize the in-pool port. A future

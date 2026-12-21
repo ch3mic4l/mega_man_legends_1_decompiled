@@ -2,6 +2,10 @@
 """Keep the docs/claims.md table in one piece (lane | scope | state).
 
 Usage:
+  claimslint.py --add SCOPE --task ID [--lane LANE] [FILE]
+                           add/extend a live task row, default lane is the current branch; no staging or archive
+  claimslint.py --release ID [--lane LANE] [FILE]
+                           release exactly that task's row in this lane; keep it for the orchestrator's sweep
   claimslint.py            check docs/claims.md in the working tree
   claimslint.py --staged   pre-commit: check the staged docs/claims.md (nothing to do if it is not staged)
   claimslint.py --staged-coverage
@@ -561,7 +565,7 @@ def range_findings(base, tip, tid, cwd=None, skip=None, exempt=False):
     docs/claims.md as it stood at that commit's parent. docs/claims.md itself is always allowed (the claim, its extensions and the
     release). A row released at the parent is a finding of its own kind: an edit after the release commit. CWD: the repository
     (default the current directory). SKIP(sha, message) -> True leaves a commit out (counted in counts["skipped"]): reportlint's
-    [X1] passes one for commits of another task in a shared worktree (C20a); the command line skips nothing. EXEMPT (the brief says
+    [X1] and the command line pass one (attributed_findings) for commits whose subject names another task (C20a). EXEMPT (the brief says
     "no claim rows", `brief_exemption`): a path edit of a commit whose parent holds no row of the task at all is waived (counted in
     counts["waived"]); a task that claimed anyway is judged by its rows as usual."""
     key = task_key(tid)
@@ -602,8 +606,315 @@ def range_findings(base, tip, tid, cwd=None, skip=None, exempt=False):
     return findings, counts
 
 
+# Commit attribution (m7-gateclaims1; moved from reportlint's [X1], m7-reportcarry1 / m7-exrekey1fix1): the task a commit names.
+TASK_ATTEMPT_RE = re.compile(r"\b(m7-[A-Za-z0-9-]+?)(?:\s+|-)(r\d+)\b")
+SUBJECT_TASK_RE = re.compile(r"\s*(?:\[[^\]]*\]\s*)*(m7-[A-Za-z0-9-]+?)(?:[ -](r\d+))?:")      # `[main] m7-x r2: ...`
+# `[docs] subrechdr1fix2: ...`: the project's usual bare-name subject (no `m7-`); a task only when docs/claims.md names it (m7-exrekey1fix1)
+BARE_SUBJECT_TASK_RE = re.compile(r"\s*(?:\[[^\]]*\]\s*)+([A-Za-z][A-Za-z0-9-]*?)(?:[ -](r\d+))?:")
+# `[main] game_x: ... (m7-x)`: the project's trailing task tag without an attempt (m7-mergebase1), also as the last `; ` item of the
+# closing parenthesis, `[st1d] F: ... (no codegen change; m7-x)` (m7-orchtools1: b54d825ab9, bfc2e5b799 were charged to the gated task);
+# the text before the `;` may hold one level of parentheses. `(see m7-x)`, `(m7-x; later)` and `(a, m7-x)` are no tag.
+TRAILING_TASK_RE = re.compile(r"\((?:(?:[^()]|\([^()]*\))*;\s*)?(m7-[a-z0-9-]*[a-z0-9])\)\s*$")
+
+
+def _show(cwd, rev_path):
+    """`git show REV:PATH` text, or "" (no such file or revision, no tree)."""
+    try:
+        r = subprocess.run(["git", "show", rev_path], cwd=cwd, capture_output=True)
+    except OSError:
+        return ""
+    return r.stdout.decode("utf-8", errors="replace") if r.returncode == 0 else ""
+
+
+def _row_tasks(cwd, sha):
+    """The own tasks of the rows of docs/claims.md at SHA's parent."""
+    rows = table_rows(_show(cwd, f"{sha}^:{CLAIMS}"))
+    return [own_task(c) for _, x in rows if (c := split_cells(x)) and len(c) == 3]
+
+
+def named_task(cwd, sha, subject, own):
+    """The task (`m7-NAME rN`) a commit SUBJECT names, or None when it names none: the one it starts with after its `[tag]`
+    (`[main] m7-x: ...`, `m7-x r2: ...`), else an attempt named anywhere in it (OWN when that is one of them), else a bare name after
+    the `[tag]` (`[docs] x: ...` is m7-x) when it is OWN's name or docs/claims.md at the commit's parent has a row of m7-x
+    (m7-exrekey1fix1), else the task of a trailing `(m7-NAME)` or `(...; m7-NAME)` tag (`[main] game_x: ... (m7-x)`, no other task named) when that is OWN's
+    name or docs/claims.md at the parent has a row of it (m7-mergebase1: subrec239's code commits on lane6 were charged to the gated
+    task). A name without an attempt is OWN's attempt when it is OWN's name, else the latest attempt with a row in
+    docs/claims.md at the commit's parent (r1 when none)."""
+    m = SUBJECT_TASK_RE.match(subject)
+    tasks = None
+    if not m:
+        named = [f"{x.group(1)} {x.group(2)}" for x in TASK_ATTEMPT_RE.finditer(subject)]
+        if named:
+            return own if own in named else named[0]
+
+        def known(name):
+            nonlocal tasks
+            if name == own.split(" ")[0]:
+                return True
+            if tasks is None:
+                tasks = _row_tasks(cwd, sha)
+            return any(t and t.split(" r")[0] == name for t in tasks)
+
+        b = BARE_SUBJECT_TASK_RE.match(subject)
+        if b and known("m7-" + b.group(1)):
+            name, attempt = "m7-" + b.group(1), b.group(2)
+        else:
+            tag = TRAILING_TASK_RE.search(subject)
+            if not tag or len(mentioned(subject)) != 1 or not known(tag.group(1)):
+                return None
+            name, attempt = tag.group(1), None
+    else:
+        name, attempt = m.groups()
+    if attempt:
+        return f"{name} {attempt}"
+    if name == own.split(" ")[0]:
+        return own
+    if tasks is None:
+        tasks = _row_tasks(cwd, sha)
+    return f"{name} r{max((int(t.split(' r')[1]) for t in tasks if t and t.split(' r')[0] == name), default=1)}"
+
+
+def commit_task(cwd, sha, subject, own):
+    """The task a commit SUBJECT names (named_task), else OWN: reportlint's [X1] attribution."""
+    return named_task(cwd, sha, subject, own) or own
+
+
+# m7-retrotool29 (retro 2026-12-09 #3): on a lane where tasks interleave, another task's commit is attributed to it, not charged to
+# the gated task's row, and only when that is unambiguous (fail closed).
+# Task ids are lower case: `m7-NAME` and the like are placeholders in a subject, no task (m7-mergebase1: a claim-row subject
+# describing the attribution fix itself named `m7-NAME` and failed closed as a second task)
+MENTION_RE = re.compile(r"(?<![A-Za-z0-9_-])(m7-[a-z0-9-]*[a-z0-9])(?![A-Za-z0-9_])")
+# `m7-x` is the placeholder this file's own comments and messages use for "a task" (`(...; m7-x)`): a mention of it is no second
+# task (m7-orchtools1: the subject of b81b4d61e9, which describes the trailing-tag form, failed closed at the task's own tip gate).
+# Only a mention: a subject that starts with it (`[tools] m7-x r1: ...`) still names it as its task.
+PLACEHOLDER_TASKS = frozenset({"m7-x"})
+
+
+def mentioned(subject):
+    """The task names (`m7-NAME`, attempt suffix `-rN` dropped) a SUBJECT mentions anywhere, the placeholder `m7-x` left out."""
+    return {re.sub(r"-r\d+$", "", m) for m in MENTION_RE.findall(subject)} - PLACEHOLDER_TASKS
+
+
+def _diff_paths(cwd, sha):
+    return [x for x in git("diff-tree", "--no-commit-id", "-r", "--no-renames", "--name-only", f"{sha}^", sha,
+                           cwd=cwd).splitlines() if x]
+
+
+def claim_row_task(cwd, sha, own):
+    """The one other task whose claim rows a commit adds, edits or releases (every changed row is
+    that task's), else None: a claim-row commit of another task names it even when its subject does not."""
+    diff = git("diff", "--no-color", "-U0", f"{sha}^", sha, "--", CLAIMS, cwd=cwd)
+    tasks = set()
+    for line in diff.splitlines():
+        if line[:1] in "+-" and not line.startswith(("+++", "---")) and line[1:].lstrip().startswith("|"):
+            cells = split_cells(line[1:])
+            tasks.add(own_task(cells) if cells and len(cells) == 3 else None)
+    return tasks.pop() if len(tasks) == 1 and None not in tasks and own not in tasks else None
+
+
+def covering_task(cwd, sha, own, paths, tip_lanes):
+    """Use the pre-edit snapshot, before a later release or archive can hide a task.
+
+    Even a release bundled with the edit still has a live parent row. A claim
+    already closed there cannot authorize an edit, nor can a later extension.
+    Only the gated lane's identity can come from a later snapshot.
+    """
+    paths = [p for p in paths if p != CLAIMS]
+    if not paths:
+        return None
+    parent = _show(cwd, f"{sha}^:{CLAIMS}")
+    rows = own_rows(parent, own)
+    # A released row still identifies the lane for a subsequent task's edit.
+    lanes = {c[0] for c, _ in rows} or tip_lanes()
+    pats, spans = live_patterns(rows)
+    if len(lanes) != 1 or any(covers(pats, spans, p) for p in paths):
+        return None
+    candidates = {}
+    for _, line in table_rows(parent):
+        cells = split_cells(line)
+        if cells and len(cells) == 3 and cells[0] in lanes and is_live(cells[2]):
+            task = own_task(cells)
+            if task and task != own:
+                candidates.setdefault(task, []).append((cells, True))
+    matches = []
+    for task, claims in candidates.items():
+        pats, spans = live_patterns(claims)
+        if all(covers(pats, spans, p) for p in paths):
+            matches.append(task)
+    return matches[0] if len(matches) == 1 else None
+
+
+def attributed_findings(base, tip, tid, cwd=None, exempt=False):
+    """(findings, counts, others) of range_findings over BASE..TIP with each commit judged against the claim rows of the task it
+    belongs to: the task its subject names (named_task), or for a commit changing only docs/claims.md the one other task whose
+    rows it changes (claim_row_task), else a unique covering_task, else TID.
+    OTHERS: [(sha, task, how)] (the shape reportlint unpacks).
+
+    Another task's commit (m7-retrotool29): when it touches only that task's LIVE-claimed paths it is that task's, no finding.
+    Fail closed, one finding with the reason: its subject names a second task (`m7-` names other than the one it is attributed
+    to, the gated task's included), or it touches a path the gated task's own LIVE row claims at its parent. A subject attributed
+    to the gated task itself that names a second task fails closed the same way (m7-retrotool29fix1); one naming only the gated
+    task is judged against the gated task's rows as before; so is one whose other names have no claim row anywhere (has_row:
+    a subject that quotes an example name, m7-orchtools1: a task that never claimed a file owns no commit, and the gated task's
+    own row is the strict reading; a commit attributed to ANOTHER task keeps failing closed on any second name). Otherwise it is
+    judged by range_findings over SHA^..SHA against ITS rows (no EXEMPT), as before. reportlint's [X1] and the CLI both run it."""
+    own = task_key(tid)
+    if own is None:
+        raise ValueError(f"--task {tid}: want mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN'")
+    others, ambiguous, order = [], [], []
+    lanes = rowed = None
+
+    def tip_lanes():
+        nonlocal lanes
+        if lanes is None:
+            lanes = {c[0] for c, _ in own_rows(_show(cwd, f"{tip}:{CLAIMS}"), own)}
+            if not lanes:
+                lanes = {c[0] for c, _ in own_rows(_show(cwd, f"{tip}:{ARCHIVE}"), own)}
+        return lanes
+
+    def has_row(name, sha):
+        """Whether a claim row of task NAME (any attempt) exists: docs/claims.md at SHA's parent or at the tip, or the archive
+        at the tip. No readable claims table at the tip: yes (fail closed)."""
+        nonlocal rowed
+        if rowed is None:
+            live = table_rows(_show(cwd, f"{tip}:{CLAIMS}"))
+            if not live:
+                return True
+            rowed = {t.split(" ")[0] for _, x in live + table_rows(_show(cwd, f"{tip}:{ARCHIVE}"))
+                     if (c := split_cells(x)) and len(c) == 3 and (t := own_task(c))}
+        return name in rowed or any(t and t.split(" ")[0] == name for t in _row_tasks(cwd, sha))
+
+    def skip(sha, message):
+        order.append(sha)
+        subject = message.split("\n", 1)[0]
+        task, how = named_task(cwd, sha, subject, own), "subject"
+        if task is None:
+            paths = _diff_paths(cwd, sha)
+            changed = claim_row_task(cwd, sha, own) if CLAIMS in paths else None
+            task, how = changed if paths == [CLAIMS] else None, "claim row"
+            if task is None and not mentioned(subject):
+                task, how = covering_task(cwd, sha, own, paths, tip_lanes), "coverage"
+                if CLAIMS in paths and task != changed:
+                    return False
+        if task is None:
+            return False
+        # m7-retrotool29fix1: two distinct task names fail closed before the own-task return (a subject that selects OWN and
+        # names another task too is not plainly the gated task's); a subject naming only OWN keeps ordinary own coverage
+        extra = sorted(mentioned(subject) - {task.split(" ")[0]})
+        if task == own:
+            extra = [x for x in extra if has_row(x, sha)]
+        if task == own and not extra:
+            return False
+        if extra:
+            ambiguous.append((sha, f"its subject names {task} and also {', '.join(extra)}"))
+            return True
+        others.append((sha, task, how))
+        return True
+
+    found, counts = range_findings(base, tip, own, cwd=cwd, skip=skip, exempt=exempt)
+    for sha, task, _how in others:
+        shown = subprocess.run(["git", "show", f"{sha}^:{CLAIMS}"], capture_output=True, text=True, cwd=cwd)
+        pats, spans = live_patterns(own_rows(shown.stdout if shown.returncode == 0 else "", own))
+        mine = [p for p in _diff_paths(cwd, sha) if p != CLAIMS and covers(pats, spans, p)]
+        if mine:
+            ambiguous.append((sha, f"its subject names {task}, but it touches {', '.join(mine[:3])}"
+                                   f"{' ...' if len(mine) > 3 else ''}, which {own}'s own LIVE row claims"))
+            continue
+        found += range_findings(f"{sha}^", sha, task, cwd=cwd)[0]
+    for sha, why in sorted(ambiguous, key=lambda a: order.index(a[0])):
+        subj = git("log", "-1", "--format=%h %s", sha, cwd=cwd).strip()
+        found.append(f"{subj[:70]}: ambiguous attribution: {why} (fail closed: not attributed; settle it by hand, e.g. "
+                     "a `reportlint ack [X1]` line naming the task that owns it)")
+    keep = {sha for sha, _why in ambiguous}
+    return found, counts, [o for o in others if o[0] not in keep]
+
+
+def describe_others(others, limit=20):
+    """`SHA: other task (<task>)` per attributed commit (the CLI and reportlint's [X1-info])."""
+    suffix = {"claim row": "; claim-row commit", "coverage": "; unique parent claim"}
+    out = [f"{sha[:10]}: other task ({task})" + suffix.get(how, "")
+           for sha, task, how in others[:limit]]
+    return ", ".join(out) + (f", ... {len(others) - limit} more" if len(others) > limit else "")
+
+
+def scope_items(cell, key):
+    """The `; `-separated scope items of a row's scope cell, after its `KEY ...: ` lead-in.
+
+    --add compares a new scope with these items exactly, so `text.c` still extends a row naming
+    `src/ovl/st02/text.c`, and `foo.c` a row naming `foo.c (Func_a only)` (slcmd1 review P3 3).
+    """
+    body = cell
+    if body.startswith(key):
+        rest = body[len(key):]
+        colon = rest.find(": ")
+        if colon >= 0:
+            body = rest[colon + 2:]
+    return [item.strip() for item in body.split("; ")]
+
+
+def edit_claim(text, task, lane, scope=None, release=False):
+    """Add/extend one lane's live row, or release its exact task; preserve other rows.
+
+    This does not archive or stage: released rows stay until the normal sweep.
+    Validation happens before the caller writes anything.
+    """
+    key = task_key(task)
+    if not key:
+        raise ValueError("task must name an attempt, e.g. mml-m7-demo-r1")
+    if not lane or lane == "HEAD":
+        raise ValueError("use --lane on a detached HEAD")
+    if check(text):
+        raise ValueError("claims table is malformed; repair it before editing")
+    if not release and (not scope or not scope.strip()):
+        raise ValueError("--add needs a nonempty scope")
+    for value in (lane, scope or ""):
+        if "\n" in value or "\r" in value or len(split_cells(f"| {value} | x | y |") or []) != 3:
+            raise ValueError("lane/scope must fit one Markdown cell (escape pipes)")
+    lines = text.splitlines(keepends=True)
+    found = []
+    for n, row in table_rows(text):
+        cells = split_cells(row)
+        if cells[0] == lane and own_task(cells) == key:
+            found.append((n - 1, cells))
+    if len(found) > 1:
+        raise ValueError("multiple rows for this lane/task; repair before editing")
+    if found:
+        i, cells = found[0]
+        if release:
+            if not is_live(cells[2]):
+                return text  # already closed: keep its state text (and any annotation) as it is
+            cells[2] = "released"
+        elif not is_live(cells[2]):
+            raise ValueError("task row is already closed; use a new attempt")
+        elif scope.strip() not in scope_items(cells[1], key):
+            cells[1] += "; " + scope.strip()
+        else:
+            return text
+        # Keep a row's optional marker and its newline.
+        marker = MARKER.search(lines[i].rstrip("\n"))
+        suffix = marker.group(0).rstrip() if marker else ""
+        lines[i] = "| " + " | ".join(cells) + " |" + suffix + "\n"
+    elif release:
+        raise ValueError("no row for this lane/task; nothing released")
+    else:
+        i = text.splitlines().index(HEADER) + 2
+        while i < len(lines) and split_cells(lines[i]) is not None:
+            i += 1
+        if i and not lines[i - 1].endswith("\n"):
+            lines[i - 1] += "\n"
+        lines.insert(i, f"| {lane} | {key}: {scope.strip()} | live |\n")
+    result = "".join(lines)
+    if check(result):
+        raise ValueError("edit would leave a malformed table")
+    return result
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    edits = ap.add_mutually_exclusive_group()
+    edits.add_argument("--add", metavar="SCOPE", help="add/extend this task's live row; needs --task; edits FILE, no staging or archive")
+    edits.add_argument("--release", metavar="ID", help="release exactly this lane/task's row; no archive or staging")
+    ap.add_argument("--lane", help="with --add/--release: lane (default current git branch)")
     ap.add_argument("--staged", action="store_true")
     ap.add_argument("--staged-coverage", action="store_true", help="pre-commit: the staged paths must be in a live row of this "
                     "branch's lane (no check on the integration branch, a detached HEAD, a merge or a branch that is no lane)")
@@ -616,12 +927,44 @@ def main():
     ap.add_argument("--archive-file", metavar="PATH", help="the archive FILE is compared with (default: docs/claims-archive.md "
                     "when FILE is docs/claims.md or --staged, else none)")
     ap.add_argument("--range", metavar="BASE..TIP", help="claim coverage: every path each own commit of the range changes must "
-                    "be in the task's LIVE row as it stood at that commit's parent (needs --task)")
-    ap.add_argument("--task", metavar="ID", help="with --range: the task (mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN')")
+                    "be in the LIVE row, as it stood at that commit's parent, of the task the commit belongs to: the one its subject names, "
+                    "including an original named by a fix, else the task whose claim alone changes, else the unique other same-lane "
+                    "task covering all non-claim paths at the parent (even if later released or archived). Own overlap, multiple "
+                    "or no matches keep --task. A release never authorizes a later edit.")
+    ap.add_argument("--task", metavar="ID", help="with --add/--range: the task (mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN')")
     ap.add_argument("--brief", metavar="BRIEF", help="with --range: the task's brief; its explicit \"no claim rows\" waives the "
                     "edits of commits whose parent holds no row of the task (m7-postsweep1)")
     ap.add_argument("file", nargs="?", default=CLAIMS)
     args = ap.parse_args()
+    if args.add is not None or args.release is not None:
+        if (args.staged or args.staged_coverage or args.ours or args.stale or args.tasks or args.archive
+                or args.servbot or args.range or args.brief or (args.release and args.task)):
+            ap.error("--add/--release cannot be combined with check/archive/range modes")
+        if args.add is not None and not args.task:
+            ap.error("--add needs --task ID")
+        lane = args.lane
+        if lane is None:
+            lane = subprocess.run(["git", "branch", "--show-current"], check=True,
+                                  capture_output=True, text=True).stdout.strip()
+        try:
+            with open(args.file, encoding="utf-8") as f:
+                old = f.read()
+            new = edit_claim(old, args.release or args.task, lane, args.add, args.release is not None)
+            apath = args.archive_file or (ARCHIVE if args.file == CLAIMS else None)
+            archive = read_or_empty(apath) if apath else None
+            if archive is not None and (check(archive) or archived_copies(new, archive)):
+                raise ValueError("archive conflict: run the separate --archive sweep first")
+            if new != old:
+                with open(args.file, "w", encoding="utf-8") as f:
+                    f.write(new)
+        except (OSError, ValueError) as e:
+            print(f"claimslint: edit: {e}", file=sys.stderr)
+            return 2
+        print(f"claimslint: {'released' if args.release else 'live'}: {args.release or args.task} ({lane}); "
+              f"{args.file}; {'updated' if new != old else 'unchanged'}; not staged")
+        return 0
+    if args.lane:
+        ap.error("--lane requires --add or --release")
     if args.staged_coverage:
         lane, paths = staged_uncovered()
         for path in paths:
@@ -644,12 +987,17 @@ def main():
                 print(f"claimslint: --brief: {e}", file=sys.stderr)
                 return 2
         try:
-            findings, n = range_findings(base, tip or "HEAD", args.task, exempt=bool(exempt))
-        except (ValueError, subprocess.CalledProcessError) as e:
+            findings, n, others = attributed_findings(base, tip or "HEAD", args.task, exempt=bool(exempt))
+        # an OSError (git itself not runnable) is an error like a git failure: exit 2, never a traceback (m7-retrotool29fix2)
+        except (ValueError, subprocess.CalledProcessError, OSError) as e:
             print(f"claimslint: --range: {getattr(e, 'stderr', None) or e}".strip(), file=sys.stderr)
             return 2
         for f in findings:
             print(f"claimslint: range: {f}")
+        if others:
+            print(f"claimslint: --range: {len(others)} commit(s) of other tasks judged against their own claim rows "
+                  + ("(by subject or coverage): " if any(h == "coverage" for _, _, h in others) else "(by subject): ")
+                  + describe_others(others))
         if exempt:
             print(f"claimslint: --range: the brief exempts claim rows (\"{exempt[:100]}\"): {n['waived']} path edit(s) of "
                   "commits with no row of the task waived")

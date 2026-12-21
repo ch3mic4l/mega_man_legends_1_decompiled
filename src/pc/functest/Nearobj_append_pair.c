@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are table addresses, record offsets, masks and expected words derived by hand from the asm. */
-/* Equivalence test of the MATCHING `Nearobj_append_pair` (src/main/nearobj_table.c): the two-record variant of func_800341BC. It appends two records to the near-object
+/* Equivalence test of the MATCHING `Nearobj_append_pair` (src/main/nearobj_table.c): the two-record variant of Nearobj_append_single. It appends two records to the near-object
  * table Nearobj_table (12 bytes each, the count Nearobj_count, at most 0x40) and marks objects. The asm is Nearobj_append_pair.s of the matching build's split. With A the first
  * source (a0), B the second (a2), f the record (the eighth argument, stack +0x1C), n the count:
  *
@@ -11,7 +11,7 @@
  *     word at f + 4 is stored bits | i (after the count store), the delay slot of the branch on bits == 0: it is stored in both cases; bits == 0: return 1;
  *   - otherwise for k = 0..23 (bits shifted left by one after each): when bits > 0x7FFFFFFF the three signed halfwords at A and the three at B (loaded AGAIN, a store
  *     of an earlier iteration or the stores above may have changed them) give the midpoints (sum >> 1, arithmetic, low 16 bits) stored to a stack slot, then the pointer
- *     D_800BE478[k] is loaded and the 8 bytes of the slot (the fourth halfword is whatever the stack held: PS1_RESIDUE makes the C store 0 on the host, the model 0) are stored at pointer + 0xBC;
+ *     Nearobj_slot_records[k] is loaded and the 8 bytes of the slot (the fourth halfword is whatever the stack held: PS1_RESIDUE makes the C store 0 on the host, the model 0) are stored at pointer + 0xBC;
  *     return 1.
  *
  * What the memory is: the COMPLETE RAM (`ps1ram`) and the complete scratchpad as one image (fullmem.h: `fm_save`/`fm_load`), a non-uniform pattern everywhere (fm_pattern)
@@ -54,7 +54,7 @@ typedef unsigned long long U64;
 #define MASK_P 0x00098798u  /* Nearobj_slot_mask */
 #define TAB_P 0x000A2F48u   /* Nearobj_table: 64 entries of 12 bytes */
 #define GT_P 0x000A32E0u    /* Nearobj_entry_value: 64 words */
-#define PTRS_P 0x000BE478u  /* D_800BE478: 24 object addresses */
+#define PTRS_P 0x000BE478u  /* Nearobj_slot_records: 24 object addresses */
 #define AREA_P 0x00150000u
 #define SRC_P 0x00150100u
 #define SRC2_P 0x00150140u

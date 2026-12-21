@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL stage spawn pass: `Stg_spawn_pass` (was `func_80108B70`) of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__Stg_spawn_pass),
+/* Equivalence test of the FUNCTIONAL stage spawn pass: `Stg_spawn_pass` (was `func_80108B70`) of the st13 overlay (src/ovl/st13/objects_and_actors.c; the C symbol of the PC build is st13__Stg_spawn_pass),
  * `Stg_spawn_pass` of st14 (st14__Stg_spawn_pass), `Stg_spawn_pass_class21` of st09 (st09__Stg_spawn_pass_class21) and `Stg_spawn_pass` of st1d (st1d__Stg_spawn_pass; class byte 0x34 where st13 and st14 have 0x2F) and `Stg_spawn_pass` of st09 (st09__Stg_spawn_pass, the same body as st13's with the tables D_8011E7C4 / D_8011E904), `Stg_spawn_pass` of st0e (st0e__Stg_spawn_pass, tables D_801109D4 / St0e_spawn_pass_offsets) and `Stg_spawn_pass` of st1a (st1a__Stg_spawn_pass, D_80133458 / D_80133598; class 0x2F both). st13, st14, st1d, st09's Stg_spawn_pass, st0e's and st1a's have
  * the same asm under masking of the relocations (one C body); **st09 does not** (the review of m7-sweep72 found it): its objects get the class 0x21, the object index k (0 or 1) as f03 and the whole byte kind[k] as f0C
  * (the turn, a signed byte), and its table is indexed by the byte offset 4 * f03 + 8 * (s8)f0C (0x801198A8..0x801198C4, 0x801198EC..0x80119954), not by 4 * (turn) alone; the pass around that is the same
@@ -12,23 +12,23 @@
  *   - y from y0 while y < y1, x from x0 while x < x1 (signed compares, the first test hoisted): cell = lh at (lw 0x1F800048) + 2 * ((y - y0) * lhu 0x1F800044 + (x - x0)) [the word and the
  *     halfword are read again for every tile]; cell <= 0: next tile. Else off = 12 * cell, sp48 = the first word of the node (the word at D_8015C008 + off, an address), and, from the row s5 = sp50
  *     (a do-while: the first row is never tested for the end), while the word at s5 + 0 is not 0 afterwards: a row whose word at +4 equals sp48 makes two objects (s3 = 0, 1):
- *   - s1 = Pool_take_classE0_object(); 0: next. Else s1[0] = 5, s1[2] = the class byte (0x2F; st1d: 0x34), s1[3] = lbu(row + 0xE + s3) >> 4, func_8002F9C4(s1, s1 + 3) [the byte store is in the delay slot of the call: before it], s1[0xD] = the count (the low
+ *   - s1 = Pool_take_classE0_object(); 0: next. Else s1[0] = 5, s1[2] = the class byte (0x2F; st1d: 0x34), s1[3] = lbu(row + 0xE + s3) >> 4, Table_lookup_entry_stage(s1, s1 + 3) [the byte store is in the delay slot of the call: before it], s1[0xD] = the count (the low
  *     byte of sp40), s1[0xC] = lbu(row + 0xE + s3) & 0xF; an 8-byte copy of the tile record (D_8015C000 + off) to the stack (dead); sh s1[0x38] = D_80117C84-table[4 * (s8 s1[0xC])] + lhu D_8015C000[off] + lhu row[8];
  *     sh s1[0x3C] = lhu D_8015C004[off] + lhu row[0xC] + table[4 * (s8 s1[0xC]) + 2]; sh s1[0x3A] = lhu D_8015C002[off] + lhu row[0xA]; the words 0x1000, 0, 0x1000, 0, 0x1000 at s1 + 0x18..0x28;
- *     RotMatrixY(s8 s1[0xC] << 10, s1 + 0x18); sw s1[0x44] = cell; sw s1[0x2C] = the word D_8015C008[off]; sw s1[0x30] = func_8003AC24(the word at row + 0);
+ *     RotMatrixY(s8 s1[0xC] << 10, s1 + 0x18); sw s1[0x44] = cell; sw s1[0x2C] = the word D_8015C008[off]; sw s1[0x30] = Stage_hed_find_node(the word at row + 0);
  *   - after the two objects: sp40 += 1 and D_800C1B8E = lbu D_800C1B8E + 1 (a byte store), whatever the number of objects made. Row step 0x10.
  * Nothing else is written but the stack. All four callees go through recording hooks (wraps.h) that log each call with its arguments in one ordered trace: Pool_take_classE0_object (ALLOC, its result) and
- * func_8002F9C4 (F9C4, both pointers) and RotMatrixY (ROTY, the angle and the matrix pointer) run **for real** behind their hooks (Pool_take_classE0_object: the first free record of the pool Pool_classE0_records and its in-use
- * word D_800989CC; func_8002F9C4: the entry lookup in the table at 0x8016C000, whose fixture has one entry for each f03 value 0..15 so that a hit stores the entry's word at record + 0x88; RotMatrixY, the
- * library routine); func_8003AC24 is a double (LOOKUP: it logs its key and returns key * 0x101 + 0x7000 + the number of calls so far). The order per object comes from the asm (st13: jal Pool_take_classE0_object,
- * jal func_8002F9C4, jal RotMatrixY at 0x80108E40, jal func_8003AC24 at 0x80108E64): ALLOC(0) alone, or ALLOC(r), F9C4(r, r + 3), ROTY((s8) r[0xC] << 10, r + 0x18), LOOKUP(key) with its result in r[0x30].
+ * Table_lookup_entry_stage (F9C4, both pointers) and RotMatrixY (ROTY, the angle and the matrix pointer) run **for real** behind their hooks (Pool_take_classE0_object: the first free record of the pool Pool_classE0_records and its in-use
+ * word Pool_classE0_in_use; Table_lookup_entry_stage: the entry lookup in the table at 0x8016C000, whose fixture has one entry for each f03 value 0..15 so that a hit stores the entry's word at record + 0x88; RotMatrixY, the
+ * library routine); Stage_hed_find_node is a double (LOOKUP: it logs its key and returns key * 0x101 + 0x7000 + the number of calls so far). The order per object comes from the asm (st13: jal Pool_take_classE0_object,
+ * jal Table_lookup_entry_stage, jal RotMatrixY at 0x80108E40, jal Stage_hed_find_node at 0x80108E64): ALLOC(0) alone, or ALLOC(r), F9C4(r, r + 3), ROTY((s8) r[0xC] << 10, r + 0x18), LOOKUP(key) with its result in r[0x30].
  *
  * Expectations. (1) `lits`: literal rows (a hand-made scene each, the expected object fields written as numbers from the description above, and the exact 24-call trace of the two-row scene), and a
  * pool-full scene (in-use word all ones): six ALLOC(0) calls and nothing else, the count byte still bumped, no other byte changed. (2) `model()`: the asm above on a register copy over the same image, calling
  * the same hooks; the C's final 2 MiB image and scratchpad and its whole call trace must equal the model's, and every trace must have the asm's shape above (each unit: 40 or more objects made and 40 or more
  * failed allocations over its cases). (3) Model-only controls (each must differ from the asm model on at least three cases): the x bound inclusive, the nibbles of the kind byte swapped, the count byte not bumped, the local count not bumped, the tile index row-major
  * transposed, the z position from the tile's y, the key compared with the row's head word, one object instead of two, the end test before the first row, a tile index 0 spawning too, the node word of
- * the tile replaced by the tile index, the turn table scaled by 2 bytes, func_8003AC24 called before RotMatrixY (the call order
+ * the tile replaced by the tile index, the turn table scaled by 2 bytes, Stage_hed_find_node called before RotMatrixY (the call order
  * only: it must differ, by the trace, on both units); and, for st09 (each must differ on at least three cases): its objects encoded as st13's (the shared form of the first version of the C),
  * the table indexed by the turn alone, f0C the low nibble of the kind byte, the class 0x2F. Hand mutants of the C under test that this test fails are listed in the report of m7-sweep72-r1. */
 #include "functest.h"
@@ -53,19 +53,19 @@ void st09__Stg_spawn_pass(void);
 void st0e__Stg_spawn_pass(void);
 void st1a__Stg_spawn_pass(void);
 u8 *Pool_take_classE0_object(void);
-s32 func_8003AC24(s32 key);
-void func_8002F9C4(u8 *, u8 *);
+s32 Stage_hed_find_node(s32 key);
+void Table_lookup_entry_stage(u8 *, u8 *);
 
 #define A(off) (PS1_KSEG0_BASE + (off))
 #define O_STAGE 0x000C1B60u /* Game_stage (the stage byte, then the entry byte) */
 #define O_CNT 0x000C1B8Eu   /* D_800C1B8E */
-#define O_USED 0x000989CCu  /* D_800989CC, the in-use word of the pool */
+#define O_USED 0x000989CCu  /* Pool_classE0_in_use, the in-use word of the pool */
 #define O_POOL 0x000BF118u  /* Pool_classE0_records: 32 records of 0x50 bytes */
 #define O_IDX 0x0015C000u   /* D_8015C000: the 12-byte tile records */
 #define O_NODE 0x00170000u  /* the nodes (0x10 bytes each; the first word is the key) */
 #define O_ROWS 0x00171000u  /* the spawn row lists (0x100 bytes each) */
 #define O_TILES 0x00172000u /* the s16 map of tile indexes */
-#define O_ENT 0x0016C000u   /* the entry table of func_8002F9C4: ENTRY_TABLE_STAGE */
+#define O_ENT 0x0016C000u   /* the entry table of Table_lookup_entry_stage: ENTRY_TABLE_STAGE */
 #define HD(n) (PS1_KSEG0_BASE | (n)) /* a row's head word (a key, not read as an address) */
 #define NCELL 6
 #define NODES 4
@@ -129,7 +129,7 @@ static void tr_add(u32 kind, u32 a, u32 b) {
 static u32 tr_off(const void *p) { return p == NULL ? 0u : (u32)((const u8 *)p - ps1ram); }
 
 u8 *__real_Pool_take_classE0_object(void);
-void __real_func_8002F9C4(u8 *, u8 *);
+void __real_Table_lookup_entry_stage(u8 *, u8 *);
 MATRIX *__real_RotMatrixY(s32 r, MATRIX *m);
 
 /* Pool_take_classE0_object (the pool allocator) runs for real: the record (or 0) it returns is logged */
@@ -139,14 +139,14 @@ static u8 *rec_alloc(void) {
     tr_add(EV_ALLOC, tr_off(p), 0);
     return p;
 }
-/* func_8002F9C4 (the entry lookup) runs for real through the generic hook; any other generic callee is logged as a foreign call (a failure) */
+/* Table_lookup_entry_stage (the entry lookup) runs for real through the generic hook; any other generic callee is logged as a foreign call (a failure) */
 static long long rec_gen(int kind, long long a, long long b, long long c) {
     (void)c;
     if (kind == FTG_F9C4) {
         u8 *pa = (u8 *)(intptr_t)a, *pb = (u8 *)(intptr_t)b;
 
         tr_add(EV_F9C4, tr_off(pa), tr_off(pb));
-        __real_func_8002F9C4(pa, pb);
+        __real_Table_lookup_entry_stage(pa, pb);
     } else {
         tr_add(EV_OTHER, (u32)kind, 0);
     }
@@ -158,7 +158,7 @@ static MATRIX *rec_roty(s32 r, MATRIX *m) {
     return __real_RotMatrixY(r, m);
 }
 
-/* the double of func_8003AC24 */
+/* the double of Stage_hed_find_node */
 #define MAXLOG 64
 static s32 lk_keys[MAXLOG];
 static int lk_n;
@@ -172,7 +172,7 @@ static s32 sp_lookup(s32 key) {
     return r;
 }
 
-/* the shape of a trace, from the asm: per object either ALLOC(0) alone, or ALLOC(r), F9C4(r, r + 3), RotMatrixY((s8 r[0xC]) << 10, r + 0x18), func_8003AC24(key) whose
+/* the shape of a trace, from the asm: per object either ALLOC(0) alone, or ALLOC(r), F9C4(r, r + 3), RotMatrixY((s8 r[0xC]) << 10, r + 0x18), Stage_hed_find_node(key) whose
  * result is the word at r + 0x30 (r[0xC] and r + 0x30 read from the final image `img`, which nothing writes after); counts the failed and the made objects */
 static int tr_shape(const char *name, const char *what, const Ev *t, int n, const u8 *img, unsigned *fails, unsigned *made) {
     int i = 0;
@@ -295,7 +295,7 @@ static void sp_model(const Unit *u, unsigned flaw) {
                                     f0cv = (flaw == 2) ? (kind >> 4) : (kind & 0xF);
                                 }
                                 sp_wr8(s1 + 3, f03v);
-                                func_8002F9C4(ps1ram + s1, ps1ram + s1 + 3);
+                                Table_lookup_entry_stage(ps1ram + s1, ps1ram + s1 + 3);
                                 sp_wr8(s1 + 0xD, (u32)sp_cnt);
                                 sp_wr8(s1 + 0xC, f0cv);
                                 turn = (u32)(s32)(s8)sp_rd8(s1 + 0xC);
@@ -318,12 +318,12 @@ static void sp_model(const Unit *u, unsigned flaw) {
                                 sp_wr32(s1 + 0x28, 0x1000);
                                 sp_wr16(s1 + 0x3A, v1b);
                                 if (flaw == 17) /* the lookup before RotMatrixY: the same image, only the trace differs */
-                                    sp_wr32(s1 + 0x30, (u32)func_8003AC24(sp_rd32(sp_ps(s2))));
+                                    sp_wr32(s1 + 0x30, (u32)Stage_hed_find_node(sp_rd32(sp_ps(s2))));
                                 RotMatrixY((s32)(turn << 10), (MATRIX *)(ps1ram + s1 + 0x18));
                                 sp_wr32(s1 + 0x44, (u32)s6);
                                 sp_wr32(s1 + 0x2C, sp_rd32(sp_ps(A(O_IDX + 8u) + s4)));
                                 if (flaw != 17)
-                                    sp_wr32(s1 + 0x30, (u32)func_8003AC24(sp_rd32(sp_ps(s2))));
+                                    sp_wr32(s1 + 0x30, (u32)Stage_hed_find_node(sp_rd32(sp_ps(s2))));
                             }
                             if (flaw != 4)
                                 sp_cnt += 1;
@@ -629,7 +629,7 @@ static int sp_lits(const Unit *u) {
     lk_n = 0;
     tr_n = 0;
     sp_call(u);
-    /* the whole call trace, by hand from the asm: per object Pool_take_classE0_object, func_8002F9C4(rec, rec + 3), RotMatrixY(turn << 10, rec + 0x18), func_8003AC24(the row's head) */
+    /* the whole call trace, by hand from the asm: per object Pool_take_classE0_object, Table_lookup_entry_stage(rec, rec + 3), RotMatrixY(turn << 10, rec + 0x18), Stage_hed_find_node(the row's head) */
     if (tr_n != 24) {
         fprintf(stderr, "%s: literal: %d calls of the four callees (want 24)\n", u->name, tr_n);
         ok = 0;
@@ -761,7 +761,7 @@ void functest_stg_spawn_pass(void) {
     memcpy(old_scr, g_scratch, PS1_SCRATCH_SIZE);
     for (k = 0; k < PS1_RAM_SIZE; k++)
         pat_ram[k] = (u8)((k * 131u + 7u) >> 3);
-    ft_hook_func_8003AC24 = sp_lookup;
+    ft_hook_Stage_hed_find_node = sp_lookup;
     ft_hook_Pool_take_classE0_object = rec_alloc;
     ft_gen_hook = rec_gen;
     ft_hook_RotMatrixY = rec_roty;
@@ -785,7 +785,7 @@ void functest_stg_spawn_pass(void) {
             fprintf(stderr, "stg_spawn_pass: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
-    ft_hook_func_8003AC24 = NULL;
+    ft_hook_Stage_hed_find_node = NULL;
     ft_hook_Pool_take_classE0_object = NULL;
     ft_gen_hook = NULL;
     ft_hook_RotMatrixY = NULL;

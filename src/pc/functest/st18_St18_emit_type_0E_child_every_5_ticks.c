@@ -1,14 +1,14 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, call results and seeds read by hand from the C and the asm. */
-/* Focused test of the st18 emitter's two states (src/ovl/st18/text.c, MATCHING; the C symbols of the PC build are st18__St18_begin_type_0E_emission and
+/* Focused test of the st18 emitter's two states (src/ovl/st18/takeoff.c, MATCHING; the C symbols of the PC build are st18__St18_begin_type_0E_emission and
  * st18__St18_emit_type_0E_child_every_5_ticks), the form changes of m7-stgsingle22 r1 (b8d0877006, e206c03cda: the u32 zero test of the byte countdown; review
  * m7-stgsingle22 r1 P3 #3):
  *   - St18_begin_type_0E_emission (St18_type_0E_object_states[0]): f0D (+0x0D) = 5, f08 (+0x08) += 1 (a byte, so 0xFF wraps to 0);
  *   - St18_emit_type_0E_child_every_5_ticks (St18_type_0E_object_states[1]): f0D -= 1 as a byte; while it is nonzero nothing else happens (0 wraps to 0xFF, still counting). When it
- *     reaches 0: func_80031618() allocates; a child gets f00 = 1, f02 = 0x0E, f0C = 1, f28 = the emitter's address, f03 = the emitter's f03
+ *     reaches 0: Pool_take_small_effect() allocates; a child gets f00 = 1, f02 = 0x0E, f0C = 1, f28 = the emitter's address, f03 = the emitter's f03
  *     (the variant), mask 0x20 in f06, the halfword +0x3E = rand() & 0xFFF, f40 = (s16 at the emitter's +0x28) << 16 and f30 = (the
  *     emitter's +0x1E halfword) << 16: the asm loads it signed (`lh` at 0x80100670) and then shifts it (`sll 16`), so only its low 16 bits
  *     survive and its sign never shows; with or without a child, f0D = 5 (the reload).
- * The allocator and rand are recording doubles (wraps.h: `ft_hook_debris` for func_80031618, the generic hook for psyq_rand). Each case seeds
+ * The allocator and rand are recording doubles (wraps.h: `ft_hook_debris` for Pool_take_small_effect, the generic hook for psyq_rand). Each case seeds
  * the emitter and the child record at random and checks the call log and the 8 KiB area (AREA bytes from EMIT: the emitter, the child and
  * the bytes around them) against the model written out here.
  * Controls (wrong models that must fail): no reload on a failed allocation, f30 from the other halfword of f1C (+0x1C), f03 not copied, the countdown

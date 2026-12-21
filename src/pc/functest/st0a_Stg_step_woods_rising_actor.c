@@ -89,11 +89,11 @@ void functest_st0a_Stg_step_woods_rising_actor(void) {
     static const u16 f46s[] = {0, 3, 0x7FFF, 0xFFFE, 0x0800};
     u8 saved[WIN], s51 = ps1ram[SC51], s58[4];
     FtGenHook *oldhook = ft_gen_hook;
-    FtMove *oldmove = ft_hook_func_8002FEA4;
+    FtMove *oldmove = ft_hook_Actor_move_by_heading;
     int oldwrap = ft_solsw100_entry_wrap;
     unsigned f08, a, b, c, d, e, m, cases = 0;
     memcpy(saved, ps1ram + REC, WIN); memcpy(s58, ps1ram + SC58, 4);
-    ft_gen_hook = call; ft_hook_func_8002FEA4 = move; ft_solsw100_entry_wrap = 1;
+    ft_gen_hook = call; ft_hook_Actor_move_by_heading = move; ft_solsw100_entry_wrap = 1;
     for (f08 = 0; f08 < 256; f08++)
         for (m = 0; m < 3; m++) { exercise(f08, 4, 0x96, 0x10, 0x20, 7, (u8)(7 + m), m, f08 + m); cases++; }
     for (f08 = 0; f08 < 4; f08++) for (a = 0; a < 3; a++) for (b = 0; b < 4; b++) for (c = 0; c < 13; c++)
@@ -102,6 +102,6 @@ void functest_st0a_Stg_step_woods_rising_actor(void) {
             cases++;
         }
     FT_CHECK(cases == 256 * 3 + 4 * 3 * 4 * 13 * 5 * 2 * 3);
-    ft_gen_hook = oldhook; ft_hook_func_8002FEA4 = oldmove; ft_solsw100_entry_wrap = oldwrap;
+    ft_gen_hook = oldhook; ft_hook_Actor_move_by_heading = oldmove; ft_solsw100_entry_wrap = oldwrap;
     memcpy(ps1ram + REC, saved, WIN); ps1ram[SC51] = s51; memcpy(ps1ram + SC58, s58, 4);
 }

@@ -75,18 +75,18 @@ voices and bank replacement. Do not promote the current stub's assumed play/stop
 
 **The game-over jingle plays and the screen leaves its wait when it ends, without Start.** The short
 `GAMEOVER.BIN` bank/SEP set in the data inventory provides a bounded case. The setup loads file 0x19, requests sound
-0x41, then waits on `Sound_seq_slot_is_playing(0)` (`src/main/game_800155A4.c:802–825`). This proves more than an
+0x41, then waits on `Sound_seq_slot_is_playing(0)` (`src/main/game_states.c:802–825`). This proves more than an
 arbitrary music file sounding plausible: transfer completion, parsing, voices and game-visible EOS
 must agree. The recorded title phase makes no sound calls (`docs/pc-port.md:1219`), so “title music”
 is not a demonstrated sequencer workload. Menu cursor SEs are the accompanying raw-voice smoke test.
 Reading the command metadata at `Sound_command_records[0x41 * 4]` confirms kind 1, dispatch target
 `Sound_command_start_sep`, player 0 and subsequence 0; its clear repeat flag makes the caller pass repeat count 1
-(`src/main/game_80017618.c:1549`, `:1934–1938`). The expected convention is 1 = one pass, 0 = indefinite
+(`src/main/cd_loader.c:1549`, `:1934–1938`). The expected convention is 1 = one pass, 0 = indefinite
 repeat; natural end and the precise repeat behavior still need original-library measurement.
 The command selects bank asset ID 0x24 and SEP asset ID 0x29. In `GAMEOVER.BIN`, these load into bank
 slot 4 (requested SPU base 0x45df0) and data slot 0 (offset zero, count 1). Asset IDs, sound request
 0x41 and the library's VAB/access numbers are different namespaces; the game resolves them before
-calling the API (`src/main/game_80017618.c:1904–1930`).
+calling the API (`src/main/cd_loader.c:1904–1930`).
 The command-table values in this paragraph (kind, target, player, subsequence, repeat flag and asset
 IDs) came from an earlier one-off metadata read and are **not reproduced by the tool**. The cited game
 callers establish how those fields are consumed; the census below reproduces the archive's slots,
@@ -262,7 +262,7 @@ That scan checks the direct calls; the wider computed-call coverage remains the 
 
 Counts below are original instruction sites, not C statements or run-time invocations. Conditional C
 branches can share one machine call, as with `SsSeqPlay`. File references abbreviated **S** mean
-`src/main/game_80017618.c`; **A** means `asm/us/main/nonmatchings/game_80017618/`.
+`src/main/cd_loader.c`; **A** means `asm/us/main/nonmatchings/cd_loader/`.
 
 | Purpose | Entry points and site counts | Immediate game caller and evidence |
 |---|---|---|
@@ -298,9 +298,9 @@ effects without trying to replay them as additional game API requests.
 
 The brief's `Sound_call` corresponds here to the still-address-named queue entry `func_8001A008`
 (S:1475); it appends a 0x14-byte non-positional request. `func_8001A050` appends a positional request
-(S:1495). The queue spans `Sound_command_queue` to `D_800BE6D8`: **24 records**, with a full queue dropping a
+(S:1495). The queue spans `Sound_command_queue` to `Effect_sprite_queue`: **24 records**, with a full queue dropping a
 request. Title/menu code requests IDs such as 0x82 and 0x81 (`src/main/game.c:765`, `:967`), the text
-command `Moji_cmd_8E_sound_request` requests the following halfword (`src/main/game_800485E4.c:5213`),
+command `Moji_cmd_8E_sound_request` requests the following halfword (`src/main/collide_moji_hud.c:5213`),
 and stage actors use the positional entry, e.g. `src/ovl/st13/text.c:494`, `:499`.
 
 The main loop `Game_run_frame_loop` calls `Sound_frame_step` after running the thread slots (`src/main/game.c:179–180`). That sound
@@ -312,7 +312,7 @@ SEP `Sound_command_start_sep`. The SE path walks 0x20-byte tone records and caps
 System initialization calls `Sound_init` (`src/main/game.c:231`). The CD supervisor/loader reaches
 `Cd_state_read_chunks` for archive payloads (S:2440); it also invokes `func_8001B33C` when replacing the music
 bank under its reload flag (S:2594–2600). Game-over setup calls the all-player operation and keys off
-voices 15–23 before loading file 0x19 (`src/main/game_800155A4.c:802–805`). LOGO's separate
+voices 15–23 before loading file 0x19 (`src/main/game_states.c:802–805`). LOGO's separate
 `Logo_system_init` only initializes sound and enables CD serial input; it has no SEQ/SEP player
 (`src/logo/main.c:148–169`).
 
@@ -320,7 +320,7 @@ voices 15–23 before loading file 0x19 (`src/main/game_800155A4.c:802–805`). 
 
 Files are selected by the **248-entry `{lba, size, first4}` table at 0x80082CD0**
 (`docs/key-facts.md:21`, `tools/bootflow.py:2010–2026`). The loader reads by LBA, not by the original
-Windows paths inside an archive (`src/main/game_80017618.c:2384–2393`). Those paths are useful labels,
+Windows paths inside an archive (`src/main/cd_loader.c:2384–2393`). Those paths are useful labels,
 not runtime files to ship separately. `CDDATA/DAT/*.BIN` contains sector-aligned chunks: 0x800-byte
 header, payload, then a final sentinel. Type 5 is VAB, type 8 SEP; type 7 has a SEQ handler but is absent
 from the 205 observed archives. Use the per-type strides in `docs/formats/archive.md:18–52`, rather than
@@ -623,7 +623,7 @@ completion calls returned 1 but took **156–9,151 CPU cycles, median 5,468** (a
 `5468 / 33868800 * 1000`, using the CPU clock in `docs/emulator.md:348`). These are
 call-entry-to-return durations, not isolated hardware DMA latencies.
 The instrumented baseline's stock JSON is unchanged. Logs: `build/pc/d9-cadence/emulator.log`;
-the completion return site is the game call +8 (`asm/us/main/nonmatchings/game_80017618/Cd_state_read_chunks.s:769`).
+the completion return site is the game call +8 (`asm/us/main/nonmatchings/cd_loader/Cd_state_read_chunks.s:769`).
 If waits change a visible boundary, schedule completion in virtual time; equal return counts alone do
 not establish timing equivalence for an instantaneous copy.
 
@@ -637,7 +637,7 @@ Other result-bearing contracts matter beyond boot:
 | Contract | Evidence and consequence |
 |---|---|
 | SEQ/SEP access number; -1 means failed open | Stored in player halfwords; -1 skips play and fade/command updates (S:1857–1868, :1930–1940). One recorded `SsSepOpen(0x8013B000, 4, 2)` returned 0. Lowest-free allocation/shared SEQ table is still an assumption (`docs/pc-port.md:1253–1262`). |
-| `SsIsEos` is nonzero while active, zero at end in the game's use | Polled through `Sound_seq_slot_is_playing`; its result becomes the slot's played byte (S:1544), suppressing duplicate starts (S:1913). Recorded 1 for 299 frames, and 4,516 in the longer path (`docs/pc-port.md:1253–1254`, `:1264`); natural completion is absent from those probes. Game-over step 4 waits for zero or Start (`src/main/game_800155A4.c:821`, `:889`). A late/never end stalls it; an early end skips music/waits. |
+| `SsIsEos` is nonzero while active, zero at end in the game's use | Polled through `Sound_seq_slot_is_playing`; its result becomes the slot's played byte (S:1544), suppressing duplicate starts (S:1913). Recorded 1 for 299 frames, and 4,516 in the longer path (`docs/pc-port.md:1253–1254`, `:1264`); natural completion is absent from those probes. Game-over step 4 waits for zero or Start (`src/main/game_states.c:821`, `:889`). A late/never end stalls it; an early end skips music/waits. |
 | `SpuGetKeyStatus(mask)` | Compared specifically with 1 to protect a higher-priority voice (S:1763, :1778). Recorded scripted values include 0, 1 and 3; a last-key-on bit alone cannot model all of them (`docs/pc-port.md:1241`, `:1268–1270`). Define key/release/envelope status from probes, not just whether PCM is nonzero. S19 (R2 `r2_ks`): the written key × ENVX, 1/3/2/0, the mask's lowest voice, -1 for 0 ("R2 fixture observations"). |
 | `SsUtGetVagAddr` | Result goes into the raw voice attributes (S:1740). All 92 calls (4 plain + 88 scripted) in `build/pc/d9-baseline-a/libsnd.json` and `build/pc/d9-sep-cadence/libsnd.json` equal `requested_base + 8 * sum(size_table[0 .. sample_number-1])`, for observed sample numbers 8, 9, 10, 11 and 25. The argument is the VAG number from tone +0x16, not a tone-record index; results are SPU byte addresses. First/last and invalid-index cases still need fixtures. |
 | Volume, reverb, reserved voices | Side effects matter; most results are ignored. Reservation request is 15, returned 15, not a polled success flag. Reverb type returns were 0 and 2 (`docs/pc-port.md:1233–1235`). Preserve the game's reservation partition for its direct SE voices. |
@@ -679,7 +679,7 @@ converting those game passes to fixed seconds would also ignore the frame pacing
 Use virtual time, not SDL device callbacks, to advance sound state. The runtime clock is 9,000 ticks/s,
 with one vblank every 150 ticks and CD delivery before game vsync callbacks
 (`src/pc/runtime/clock.h:8–20`, `:46–65`). The game can request two vsyncs per frame, e.g. game-over
-(`src/main/game_800155A4.c:796`); tying the sequencer to frames would then halve its speed. Probe how the original
+(`src/main/game_states.c:796`); tying the sequencer to frames would then halve its speed. Probe how the original
 tick behaves across `StopCallback`, critical sections and coroutine waits; add a sound scheduler hook
 without replacing `VSyncCallback(Frame_vsync_cb)` (`src/main/game.c:239`). Decide explicitly whether a
 suppressed interrupt coalesces sequence ticks while sample rendering continues; the clock's current

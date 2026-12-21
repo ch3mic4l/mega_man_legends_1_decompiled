@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
-/* Equivalence test of Map_wall_resolve_diagonal (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/Map_wall_resolve_diagonal.s): moves the position arg0
+/* Equivalence test of Map_wall_resolve_diagonal (FUNCTIONAL C in src/main/collide_moji_hud.c; asm src: asm/us/main/nonmatchings/collide_moji_hud/Map_wall_resolve_diagonal.s): moves the position arg0
  * (halfwords x y z) towards the contact edges for the mode arg1 (0..3; others return 0): the distances dx, dz (32 bit), t = dx * dz, den = dx * dx + dz * dz,
  * e[0] = t * dz / den, e[2] = t * dx / den (signed 32-bit products and quotients, the results kept in 16 bits), e[1] from S+0xD2/0xF2/0xFA/0xC2, then the y move (result 1)
  * or the x and z move with the setters Map_record_move_x and Map_record_move_z (result 0). The harness is wmtest.h (literal images, model, collateral-store control, sweeps, the
@@ -11,7 +11,7 @@
  * 4 xz move because |e2| < |e1|. Hand mutations of the C this test fails are listed in the commit. */
 #include "wmtest.h"
 
-s32 Map_wall_resolve_diagonal(s16 *arg0, s32 arg1);
+s32 Map_wall_resolve_diagonal(s16 *pos, s32 mode);
 
 static s32 model(u8 *img, s32 mode, int *trap, int *path) {
     s16 e[3];

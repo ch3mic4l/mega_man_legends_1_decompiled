@@ -102,7 +102,7 @@ def test_a_list_running_out_of_the_overlay_is_a_setup_error():
 def test_table_symbol_from_the_c():
     assert ss.table_symbol("    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8011AC40[D_800C1B61[0]];", ss.ENT_RE, "x") == 0x8011AC40
     assert ss.table_symbol("    extra = &D_801195EC[entry];\n", ss.ENT_RE, "x") == 0x801195EC
-    assert ss.table_symbol("    func_8002EA50(PS1_P(u8, D_80106940[D_800C1B61[0]]), D_800C356D);", ss.SPAWN_RE, "x") == 0x80106940
+    assert ss.table_symbol("    Stage_spawn_entry_list(PS1_P(u8, D_80106940[D_800C1B61[0]]), D_800C356D);", ss.SPAWN_RE, "x") == 0x80106940
     with pytest.raises(ss.SetupError, match="2 candidates"):
         ss.table_symbol("extra = &D_80100000[a];\nextra = &D_80100004[b];\n", ss.ENT_RE, "x")
     with pytest.raises(ss.SetupError, match="0 candidates"):
@@ -154,3 +154,27 @@ def test_elf_symbols_reads_the_symtab(tmp_path):
     (tmp_path / "y.elf").write_bytes(b"\x7fELF\x02\x01" + bytes(0x40))
     with pytest.raises(ss.SetupError, match="32-bit"):
         ss.elf_symbols(tmp_path / "y.elf")
+
+
+@pytest.mark.parametrize("files, picked", [
+    (("text.c", "text_80101000.c"), "text.c"),      # a split overlay: its text.c
+    (("title_screen.c",), "title_screen.c"),        # a single-file overlay renamed to a descriptive name (m7-filenames1)
+    (("a.c", "b.c"), None),                          # no text.c and more than one C file: not guessed, a setup error
+    ((), None),                                      # no C file at all
+])
+def test_the_overlay_source_is_text_c_or_the_only_c_file(tmp_path, monkeypatch, files, picked):
+    (tmp_path / "build/us/ovl").mkdir(parents=True)
+    (tmp_path / "build/us/ovl/st01.bin").write_bytes(b"\0" * 8)
+    (tmp_path / "build/us/ovl/st01.elf").write_bytes(b"")
+    (tmp_path / "src/ovl/st01").mkdir(parents=True)
+    for f in files:
+        (tmp_path / "src/ovl/st01" / f).write_text(f"/* {f} */\n")
+    monkeypatch.setattr(ss, "elf_symbols", lambda elf: [])
+    seen = []
+    monkeypatch.setattr(ss, "table_symbol", lambda text, rx, what: seen.append(text) or 0)
+    if picked is None:
+        with pytest.raises(ss.SetupError, match="src/ovl/st01/text.c not found"):
+            ss.Overlay.load(tmp_path, 1)
+    else:
+        ss.Overlay.load(tmp_path, 1)
+        assert seen and seen[0] == f"/* {picked} */\n"

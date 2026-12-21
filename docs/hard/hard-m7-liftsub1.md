@@ -4,7 +4,7 @@
 
 | Unit | Function | Refused form | Honest form tried | Result |
 |---|---|---|---|---|
-| st13/text_80104F90 | `func_8010EFD4` | cast halfword store of `rand()` at +0x34A over the bytes `sub.f2` / `sub.cnt` | `rec->sub.f2 = rand();` | 1 differing line, sb vs sh, same size |
+| st13/objects_and_actors | `func_8010EFD4` | cast halfword store of `rand()` at +0x34A over the bytes `sub.f2` / `sub.cnt` | `rec->sub.f2 = rand();` | 1 differing line, sb vs sh, same size |
 
 Only that store keeps it FUNCTIONAL: it waits on the open +0x34A halfword question (`docs/hard/hard-m7-demote3.md`). The rest of the body now goes through a file-local typed view, `StgFxTail`
 (+0x348..+0x387). The typed body built as plain C with the cast store is a MATCH, which is its equivalence proof; no functest exists for it (a demotion, user 2026-10-25).

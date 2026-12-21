@@ -40,8 +40,8 @@ static void event(int kind,long long a,long long b,long long c,s32 result) {
 static s32 observe(int kind,long long a,long long b,long long c) {
     unsigned n=seen++; FT_CHECK(n<planned); if(n>=planned) return 0;
     FT_CHECK(kind==events[n].kind && a==events[n].a && b==events[n].b && c==events[n].c);
-    FT_CHECK(memcmp(ps1ram+BASE,events[n].rec,SIZE)==0 && memcmp(D_800B51B0,events[n].pl,sizeof(player))==0);
-    if(kind==FTG_42238 && ++seen_probes==2) move_player(D_800B51B0);
+    FT_CHECK(memcmp(ps1ram+BASE,events[n].rec,SIZE)==0 && memcmp(Player_work,events[n].pl,sizeof(player))==0);
+    if(kind==FTG_42238 && ++seen_probes==2) move_player(Player_work);
     return events[n].result;
 }
 static long long generic(int k,long long a,long long b,long long c) { return observe(k,a,b,c); }
@@ -65,14 +65,14 @@ static void model(u16 stage,u32 message,unsigned flags,s32 probe) {
     }
     if(msg<0) return;
     if((msg&255)==0) {
-        event(FTG_42238,(long long)(uintptr_t)D_800B51B0,0,0,probe);
+        event(FTG_42238,(long long)(uintptr_t)Player_work,0,0,probe);
         if(!probe) return;
         if((stage&255)==0xE || (stage&255)==0x14 || stage==0x13) {
             expected[16+9]=1; expected[16+0xD]=0x9F; expected[16+0xE]=(u8)(0u-expected[16+0xE]); sound_event(0x178); return;
         }
         if(flag(0x49,later)) {
             if((expected[16+5]&15)==2) {
-                event(FTG_42238,(long long)(uintptr_t)D_800B51B0,0,0,0);
+                event(FTG_42238,(long long)(uintptr_t)Player_work,0,0,0);
                 player[8]=3; player[9]=1; player[0xBD]|=0x10;
                 p16(player,0x438,rd16(player,0x14)); p16(player,0x43A,rd16(player,0x16)); p16(player,0x43C,rd16(player,0x18));
                 p16(player,0x440,0); p16(player,0x444,0); player[0x448]=0;
@@ -103,10 +103,10 @@ static void run(u16 stage,u8 state,u32 message,unsigned flags,s32 probe,u8 type,
       p16(player,0x56,state?saved_headings[seed%9]:yaw); }
     p32(player,0x184,address);
     { static const u16 positions[]={0,0x7FFF,0x8000,0xFFFF}; for(i=0;i<3;i++) p16(player,0x14+i*2,positions[(seed+i)%4]); }
-    memcpy(ps1ram+BASE,expected,SIZE); memcpy(D_800B51B0,player,sizeof(player)); memcpy(Game_stage,&stage,2); memcpy(&D_80098A58,&message,4);
+    memcpy(ps1ram+BASE,expected,SIZE); memcpy(Player_work,player,sizeof(player)); memcpy(Game_stage,&stage,2); memcpy(&D_80098A58,&message,4);
     planned=seen=planned_probes=seen_probes=0; model(stage,message,flags,probe);
     st14__Stg_entry_object_wait_player_use((StgRec *)(ps1ram+BASE+16));
-    FT_CHECK(seen==planned); FT_CHECK(memcmp(ps1ram+BASE,expected,SIZE)==0 && memcmp(D_800B51B0,player,sizeof(player))==0);
+    FT_CHECK(seen==planned); FT_CHECK(memcmp(ps1ram+BASE,expected,SIZE)==0 && memcmp(Player_work,player,sizeof(player))==0);
     FT_CHECK(rd16((const u8 *)Game_stage,0)==stage && (u32)D_80098A58==message);
 }
 void functest_st14_Stg_entry_object_wait_player_use(void) {
@@ -116,8 +116,8 @@ void functest_st14_Stg_entry_object_wait_player_use(void) {
     static const s32 probes[]={0,1,-1,0x100};
     u8 saved[SIZE],pl_saved[sizeof(player)],stage_saved[2]; s32 message_saved=D_80098A58;
     unsigned s,h,angle,b,f,t,st,m,p,d; u16 yaws[9];
-    memcpy(saved,ps1ram+BASE,SIZE); memcpy(pl_saved,D_800B51B0,sizeof(player)); memcpy(stage_saved,Game_stage,2);
-    ft_gen_hook=generic; ft_hook_Sce_flag_test=query; ft_hook_func_8001A050=sound;
+    memcpy(saved,ps1ram+BASE,SIZE); memcpy(pl_saved,Player_work,sizeof(player)); memcpy(stage_saved,Game_stage,2);
+    ft_gen_hook=generic; ft_hook_Sce_flag_test=query; ft_hook_Sound_queue_command_at=sound;
     for(s=0;s<6;s++) for(h=0;h<6;h++) {
         s32 low=(signed16(headings[h])+0x620)&0xFFF,high=(signed16(headings[h])+0x9E0)&0xFFF;
         yaws[0]=(u16)(low-1); yaws[1]=(u16)low; yaws[2]=(u16)(low+1); yaws[3]=(u16)(high-1); yaws[4]=(u16)high; yaws[5]=(u16)(high+1);
@@ -128,6 +128,6 @@ void functest_st14_Stg_entry_object_wait_player_use(void) {
     for(st=0;st<3;st++) for(s=0;s<6;s++) for(m=0;m<sizeof(messages)/sizeof(messages[0]);m++) for(f=0;f<16;f++)
     for(t=0;t<7;t++) for(p=0;p<4;p++) for(d=0;d<5;d++)
         run(stages[s],states[st],messages[m],f,probes[p],types[t],0,0,1,directions[d],st+s+m+f+t+p+d);
-    ft_gen_hook=NULL; ft_hook_Sce_flag_test=NULL; ft_hook_func_8001A050=NULL; D_80098A58=message_saved;
-    memcpy(ps1ram+BASE,saved,SIZE); memcpy(D_800B51B0,pl_saved,sizeof(player)); memcpy(Game_stage,stage_saved,2);
+    ft_gen_hook=NULL; ft_hook_Sce_flag_test=NULL; ft_hook_Sound_queue_command_at=NULL; D_80098A58=message_saved;
+    memcpy(ps1ram+BASE,saved,SIZE); memcpy(Player_work,pl_saved,sizeof(player)); memcpy(Game_stage,stage_saved,2);
 }

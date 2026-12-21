@@ -14,6 +14,7 @@ definitions of the same name in the *.c files of OTHERDIR (the other files of th
 everywhere: same type, array or not (an unsized `[]` matches any bound), and a function with the same prototype (`()` matches any).
 Prints one line per conflict and exits 1. A conflict listed in config/xdecl_exceptions.yaml (a global and the files that may disagree on it, with the
 reason) prints as `XDECL-OK (exception: reason)` and does not fail; anything unlisted still does. Text level (column-0 lines): `extern T D_x[...];`, `T func_x(args);`, `T func_x(args) {`.
+For externs with a trailing `__asm__("symbol")` label, compare the C declarations by their C identifiers.
 Run it as `.venv/bin/python tools/xdeclcheck.py ...` (PyYAML for the exception list)."""
 import functools, re, subprocess, sys
 from pathlib import Path
@@ -25,6 +26,27 @@ DECLR = re.compile(r"^((?:\*\s*)*)([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)$")      
 HEAD = re.compile(r"^(.*?)\b([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)$", re.S)               # the first one, behind the base type
 CONFIG = "config/xdecl_exceptions.yaml"
 FUN = re.compile(r"^(?:extern\s+)?([A-Za-z_][^;(){}=:]*?)\b(?!(?:if|for|while|switch|return|sizeof|else|do)\b)([A-Za-z_]\w*)\s*\(([^;{}]*)\)\s*(;|\{|$)", re.M)
+ASM_LABEL = re.compile(r'^([ \t]*extern[ \t]+[^;(){}=\n]+?)[ \t]+__asm__[ \t]*\([ \t]*"[A-Za-z_]\w*"[ \t]*\)(?=[ \t]*;)', re.M)
+
+
+def without_asm_labels(text):
+    """An extern's linker label leaves its C name, type and dimensions intact."""
+    return ASM_LABEL.sub(r"\1", text)
+
+
+def split_prototypes(text):
+    """Prototype line pairs that cannot coexist in one build of a two-arm PS1-exact function."""
+    if "PS1EXACT" not in text:
+        return {}
+    import fakematch
+    groups = [g for _, name, _, _, g in fakematch.ps1exact_markers(text) if name and g]
+    sites = {}
+    for number, line in enumerate(without_asm_labels(text).splitlines(), 1):
+        m = FUN.match(line.lstrip())
+        if m and m[4] == ";":
+            sites.setdefault(m[2], []).append(number)
+    return {name: lines for name, lines in sites.items() if len(lines) == 2
+            and any(start < lines[0] < middle < lines[1] < end for start, middle, end in groups)}
 
 
 def ntype(t):
@@ -52,6 +74,7 @@ def nparams(p):
 @functools.lru_cache(maxsize=None)
 def decls(text):
     """{(name, form)} with form = ('v', type, dims) or ('f', ret, params)."""
+    text = without_asm_labels(text)
     out = set()
     for m in VAR.finditer(text):
         if "static" in m.group(1).split():
@@ -229,7 +252,7 @@ def declaration_origins(text, steps):
 
 def declaration_text(text):
     """Only declarations, preserving line numbers; no function bodies or includes for extentlint to inspect."""
-    text = re.sub(r"^[ \t]+", "", text, flags=re.M)
+    text = re.sub(r"^[ \t]+", "", without_asm_labels(text), flags=re.M)
     keep = list(re.sub(r"[^\n]", " ", text))
     for m in list(VAR.finditer(text)) + [m for m in FUN.finditer(text) if m[4] == ";"]:
         keep[m.start():m.end()] = m[0]
@@ -239,7 +262,7 @@ def declaration_text(text):
 def declaration_counts(text):
     """Retain duplicate occurrences as well as their shapes (decls itself is a set)."""
     from collections import Counter
-    text = re.sub(r"^[ \t]+", "", text, flags=re.M)
+    text = re.sub(r"^[ \t]+", "", without_asm_labels(text), flags=re.M)
     counts = Counter()
     for m in list(VAR.finditer(text)) + [m for m in FUN.finditer(text) if m[4] == ";"]:
         counts.update(decls(m[0]))
@@ -258,9 +281,11 @@ def inherited_declaration_names(old, new, steps=()):
     old = renamed(old, steps)
     prior, current = declaration_counts(old), declaration_counts(new)
     old_forms, new_forms = decls(old), decls(new)
+    # Moving the two declarations into the same build can leave shapes and counts unchanged.
+    unpaired = split_prototypes(old).keys() - split_prototypes(new).keys()
     names = {name for name, _ in current}
     return {name for name in names
-            if len(original_names.get(name, ())) == 1
+            if name not in unpaired and len(original_names.get(name, ())) == 1
             and all(n <= prior[d] for d, n in current.items() if d[0] == name)
             and {d for d in new_forms if d[0] == name} <= old_forms}
 
@@ -277,8 +302,7 @@ def declaration_hit_name(hit):
 
 def declaration_lints(old, new, path):
     import extentlint
-    # Reuse the declaration rules; all body checks see an empty function selection and declaration-only text.
-    return extentlint.lint(declaration_text(old), declaration_text(new), funcs=(), overlay=path.startswith("src/ovl/"), path=path)
+    return extentlint.lint(old, new, funcs=(), overlay=path.startswith("src/ovl/"), path=path, declarations_only=True)
 
 
 def main_range(a, b, baseline=False):
@@ -286,6 +310,8 @@ def main_range(a, b, baseline=False):
         a, b = (git("rev-parse", "--verify", "--quiet", c + "^{commit}").strip() for c in (a, b))
         read = functools.lru_cache(maxsize=None)(git)       # immutable blobs/trees: read each sibling once
         steps, origins = rename_steps(a, b) if baseline else ({}, {})
+        from rangebase import comparison_base
+        a = comparison_base(".", a, b)
         names = set()
         moved = {}
         for row in git("diff", "--name-status", "-M", "--diff-filter=AMR", a, b, "--", "src", "include").splitlines():

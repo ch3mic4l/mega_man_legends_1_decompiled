@@ -1,11 +1,11 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and packet words derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_homing_shot_draw_quads` of the st06 overlay (src/ovl/st06/text_80117290.c; the C symbol of the PC build is st06__Stg_homing_shot_draw_quads): four textured-quad packets
+/* Equivalence test of the FUNCTIONAL `Stg_homing_shot_draw_quads` of the st06 overlay (src/ovl/st06/flyers_and_routes.c; the C symbol of the PC build is st06__Stg_homing_shot_draw_quads): four textured-quad packets
  * taken from the primitive allocator Effect_take_sprite_primitive and filled from a record and a table of four (u, v) byte pairs (St06_homing_shot_quad_uvs). The expectation comes from the original asm, read
  * instruction by instruction (Stg_homing_shot_draw_quads.s of the matching build's split, 224 bytes). For i = 0..3 (u = St06_homing_shot_quad_uvs[2i], v = St06_homing_shot_quad_uvs[2i + 1], both loaded as bytes):
  *   - packet = Effect_take_sprite_primitive() (no argument; the result is used without a NULL test);
  *   - words (packet is read as a u32 array): [1] = 0x2E808080, [2] = word at record + 0xD4 + 8i, [3] = 0x3D480000 | u | (v << 8), [4] = word at record + 0xD8 + 8i,
  *     [5] = (v << 8) | (u + 0x1F) | 0x2E0000, [6] = 0x14, [7] = ((v + 0x1F) << 8) | u, [9] = ((v + 0x1F) << 8) | (u + 0x1F); word [8] and word [0] are not written.
- * The allocator is the real one (in the test the cursor at the scratchpad and the count D_800988FC are set up): it queues the packet's address at D_800BE6D8 + 4 * count, counts and moves the cursor
+ * The allocator is the real one (in the test the cursor at the scratchpad and the count Effect_sprite_queue_count are set up): it queues the packet's address at Effect_sprite_queue + 4 * count, counts and moves the cursor
  * by 0x28.
  *
  * Expectations. (1) By construction (neither the C nor the model): after the call the count is up by four, the cursor up by 0xA0, the four list entries are the packets' PS1 addresses; word [1] is
@@ -26,8 +26,8 @@
 void st06__Stg_homing_shot_draw_quads(u8 *obj);
 
 #define TAB_OFF 0x0012B224u /* St06_homing_shot_quad_uvs: four (u, v) byte pairs */
-#define COUNT_OFF 0x000988FCu /* D_800988FC: the allocator's count */
-#define LIST_OFF 0x000BE6D8u  /* D_800BE6D8: the allocator's list of queued primitives */
+#define COUNT_OFF 0x000988FCu /* Effect_sprite_queue_count: the allocator's count */
+#define LIST_OFF 0x000BE6D8u  /* Effect_sprite_queue: the allocator's list of queued primitives */
 #define PRIM_OFF 0x001F1000u  /* the first packet: a synthetic offset in ps1ram */
 #define PKT 0x28u
 #define CUR_OFF (SCRATCHPAD(0x70) - PS1_SCRATCH_BASE) /* the allocator's cursor word in the scratchpad */

@@ -7,8 +7,8 @@
 #include <stddef.h>
 
 /* `pc_game --state-at MOMENT STATE SUB` (docs/pc-card-t9.md, "T9k" design note and "T9l"): at a game moment (hooks.h: `pass:P` or `cd:N+K`) the
- * program writes the state byte and the sub byte of the game record `D_800C1B10` (byte 0 and byte 1: the index of the main loop's handler
- * table and its sub-state) and, for the card screens' state only (PC_STATE_AT_SCREEN_STATE, 6), zeroes the screen record `D_80098910`
+ * program writes the state byte and the sub byte of the game record `Game_work` (byte 0 and byte 1: the index of the main loop's handler
+ * table and its sub-state) and, for the card screens' state only (PC_STATE_AT_SCREEN_STATE, 6), zeroes the screen record `Card_screen_work`
  * (PC_STATE_AT_SCREEN_BYTES). Nothing else is touched. It is a harness like `--save-at` (which sets `Game_stage`): the game's own code does the
  * rest, so a later `--press` walks the screen. The program passes the two records; this file does the parsing and the writes so that a test can
  * run them on scratch buffers. */

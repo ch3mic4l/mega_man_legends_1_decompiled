@@ -30,7 +30,7 @@ Main list (21 entries; 2 MATCHING, 19 skipped). Figures are bytes of C vs origin
 | `func_8005D8C4` | | branch layout, needs an empty `do {} while (0)` |
 | `func_80031734` | | `D_800989CC` `lui` vs `$gp`, pool base register: D1 `-G` wall |
 | `func_8001B33C` | | prologue store scheduling |
-| `func_80037440` | | `D_8009856C` is used both as `$gp` words and as a byte array |
+| `func_80037440` | | `Actor_effect_counts_by_class` is used both as `$gp` words and as a byte array |
 | `Moji_cmd_D9_choice_answer` | | parked flag-word locals |
 | `func_80031F84` | | never-assigned local read (UB) |
 | `Moji_cmd_A5_aim_camera` | | stack-residue word and casts |

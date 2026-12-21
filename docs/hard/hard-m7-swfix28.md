@@ -11,12 +11,12 @@ base is the master merge `a32332ff`.
   second `lw $a0` at 0x80019CC0 is the read of `table` that the `addu` at 0x80019CC8 uses. MATCH; formlint clean (0 variants). One
   variable names the table being looked at, first the area's, then the current stage's; a separate `u16 *` local for the second table
   is the old 16 differing lines (244 against 248 B). Functest unchanged (header MATCHING).
-- **`func_800598C8`: no `-G0` cut; the byte read as byte 1 of the answer word** (`game_800485E4.c`, still FUNCTIONAL). See below.
+- **`func_800598C8`: no `-G0` cut; the byte read as byte 1 of the answer word** (`collide_moji_hud.c`, still FUNCTIONAL). See below.
 
 ## func_800598C8 and the -G0 block (measured, not cut)
 
 The user approved a `-G0` block around it if the measurement gains. It cannot: **the function itself reads four globals through `$gp`**
-(`Moji_list_scroll` 4 times, `D_800989D4`, `D_80098A58`, `D_80098B30` twice each, `%gp_rel` in the target), so any `-G0` unit that holds it
+(`Moji_list_scroll` 4 times, `D_800989D4`, `D_80098A58`, `Moji_choice_word` twice each, `%gp_rel` in the target), so any `-G0` unit that holds it
 turns those into `lui` pairs. Measured in this tree, `--nonmatching`:
 
 | `D_80098B2D` spelling | `-G32` | `-G0` |

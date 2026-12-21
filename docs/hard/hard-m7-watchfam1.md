@@ -1,8 +1,8 @@
 # Stg_watch_update family (m7-watchfam1): 101 -> 65 lines, not matched
 
 BASE `d21d7827e1` (the Step 0 merge of master). Coder: Claude Opus 5.5, 2026-12-02 23:15 to 2026-12-03 01:30 (about 2 h 15 min of trials).
-All trials on the st13 copy (`src/ovl/st13/text_80104F90.c`, F199), measured with
-`tools/diff.py Stg_watch_update --unit st13/text_80104F90 --nonmatching --by-name` in MJS jobs at `5cf7a8c2d9` (one job per batch of
+All trials on the st13 copy (`src/ovl/st13/objects_and_actors.c`, F199), measured with
+`tools/diff.py Stg_watch_update --unit st13/objects_and_actors --nonmatching --by-name` in MJS jobs at `5cf7a8c2d9` (one job per batch of
 trial bodies, each spliced into the file's `NON_MATCHING` block in the job's clone; 14 batches, 116 forms; the fix round m7-watchfam1fix1 added 4 batches, 23 forms of the typed-view lever, at `cbf98f254b`). "Lines" is that diff's
 "differing lines" count. Nothing is promoted and no body is changed: the seven FUNCTIONAL copies and their functest
 (`src/pc/functest/st00_Stg_watch_update.c`) are as they were at BASE.

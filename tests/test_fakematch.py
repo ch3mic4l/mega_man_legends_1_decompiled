@@ -98,6 +98,25 @@ def test_registry_rows_by_unit():
     assert fakematch.has_row(names, "src/main/game.c", "B") and fakematch.has_row(names, "src/logo/logo.c", "C")
 
 
+def test_ps1exact_shared_registry_rows():
+    for unit, func, row in [
+        ("st09", "Stg_spawn_pass_class21", "stg_spawn_pass"),
+        ("st1a", "Stg_colour_fade_step_alt", "st1a_Stg_colour_fade_step"),
+    ]:
+        path = f"src/ovl/{unit}/text.c"
+        assert fakematch.ps1exact_has_row({row}, path, func)
+        assert not fakematch.ps1exact_has_row(set(), path, func)
+        assert not fakematch.ps1exact_has_row({row}, "src/ovl/st05/text.c", func)
+        assert not fakematch.ps1exact_has_row({row}, path, func + "_other")
+        assert not fakematch.has_row({row}, path, func)
+
+
+def test_logo_registry_prefix_is_unit_specific():
+    assert fakematch.has_row({"logo_Fade"}, "src/logo/logo.c", "Fade")
+    assert not fakematch.has_row({"logo_Fade"}, "src/main/game.c", "Fade")
+    assert not fakematch.has_row({"main_Fade"}, "src/logo/logo.c", "Fade")
+
+
 def git(cwd, *args):
     return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True)
 
@@ -995,8 +1014,8 @@ def test_body_check_allows_a_later_consistent_rename_of_default_names_only_in_sy
     _commit(tmp_path, "[sym] member names")
     r = _range(tmp_path)
     assert r.returncode == 1 and "does not cover the member, tag or typedef name(s) f4D" in r.stdout, r.stdout
-    src.write_text(MARK + FUNC_A.replace("var_s0", "count").replace("sel", "mode"))
-    _commit(tmp_path, "[sym] more names")          # `sel` was no default name: a change, not a naming pass
+    src.write_text(MARK + FUNC_A.replace("var_s0", "count").replace("rec->f4C", "rec->f4E"))
+    _commit(tmp_path, "[sym] more names")          # a member given another default member name: a change, not a naming pass
     r = _range(tmp_path)
     assert r.returncode == 1 and "body differs" in r.stdout, r.stdout
     # the same default-name rename outside a [sym] commit is a change too
@@ -1006,6 +1025,179 @@ def test_body_check_allows_a_later_consistent_rename_of_default_names_only_in_sy
     _commit(tmp_path / "b", "[st05] tidy")
     r = _range(tmp_path / "b")
     assert r.returncode == 1 and "body differs" in r.stdout and "count" in r.stdout, r.stdout
+
+
+# FMLOC-Q1 (a), user 2026-12-07 23:2x: a [sym] naming pass may rename a FAKEMATCH body's NON-default locals and parameters
+# (consistent, one-to-one, declared at the same token positions in both revisions, no shadowing, no default name).
+LOC_FILE = ("extern s32 Stage_pos;\nextern s32 Stage_other;\n#define LIMIT 4\ntypedef int Count;\nvoid Stg_call(s32 x);\n"
+            "void func_B(s32 x);\n")
+FUNC_L = ("void func_A(StgRec *rec, s32 mode) {\n    u8 sel = rec->state;\n    s32 n, k;\n\n    n = sel + mode;\n    k = n + 1;\n"
+          "    if (k) {\n        s32 i = k * 2;\n        rec->state = i;\n    }\n    rec->level = k + Stage_pos;\n    func_B(k);\n}\n")
+
+
+def _loc_repo(tmp_path, new_body, subject="[sym] names", marker=MARK, context=True, head=LOC_FILE, base=FUNC_L):
+    # m7-fmloc1fix1: `context` gives the repo the build configuration both preprocessors need, so an accepted rename is proved on
+    # the PS1 and PC preprocessed definitions (without it the unit does not preprocess and the rename is refused: fail closed)
+    if context:
+        _overlay_cpp_config(tmp_path)
+        (tmp_path / "include").mkdir(exist_ok=True)     # cpp_tree archives include/: it must hold a tracked file
+        (tmp_path / "include/loc.h").write_text("/* the fmloc tests' include directory */\n")
+    _promote(tmp_path, head + WRAP.format(body=base, name="func_A"), head + MARK + base)
+    (tmp_path / "src/ovl/st05/text.c").write_text(head + marker + new_body)
+    _commit(tmp_path, subject)
+    return _range(tmp_path)
+
+
+def _swap(text, a, b):
+    return re.sub(rf"\b({a}|{b})\b", lambda m: b if m[1] == a else a, text)
+
+
+@pytest.mark.parametrize("case, new_body", [
+    ("local", re.sub(r"\bsel\b", "level_byte", FUNC_L)),
+    ("parameter", re.sub(r"\bmode\b", "phase", FUNC_L)),
+    ("block local", re.sub(r"\bi\b", "doubled", FUNC_L)),
+    ("two locals swapped", _swap(FUNC_L, "n", "k")),
+    ("several at once", re.sub(r"\bn\b", "sum", re.sub(r"\bsel\b", "level_byte", re.sub(r"\bmode\b", "phase", FUNC_L)))),
+])
+def test_fmloc_sym_rename_of_a_local_or_parameter_is_accepted(tmp_path, case, new_body):
+    assert new_body != FUNC_L
+    r = _loc_repo(tmp_path, new_body)
+    assert r.returncode == 0, case + "\n" + r.stdout + r.stderr
+
+
+def test_fmloc_marker_naming_the_new_local_is_accepted(tmp_path):
+    # the marker text is not compared to the body: after the rename, a marker that names the new local passes (the choice: accept,
+    # a stale old name is not reported); the marker is edited in its own commit (a commit editing marker and body together stays a
+    # finding of the marker-body rule)
+    body = re.sub(r"\bsel\b", "level_byte", FUNC_L)
+    assert _loc_repo(tmp_path, body).returncode == 0
+    marker = MARK.replace("a pointer held across a call", "`level_byte` held across a call")
+    (tmp_path / "src/ovl/st05/text.c").write_text(LOC_FILE + marker + body)
+    _commit(tmp_path, "[sym] marker names the local")
+    r = _range(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("case, new_body", [
+    ("shadows a global", re.sub(r"\bsel\b", "Stage_other", FUNC_L)),
+    ("shadows a macro", re.sub(r"\bsel\b", "LIMIT", FUNC_L)),
+    ("shadows a type", re.sub(r"\bsel\b", "Count", FUNC_L)),
+    ("shadows a function", re.sub(r"\bsel\b", "Stg_call", FUNC_L)),
+    ("collides with another local", re.sub(r"\bsel\b", "n", FUNC_L)),
+    ("collides with a used global", re.sub(r"\bsel\b", "Stage_pos", FUNC_L)),
+    ("global without proof", FUNC_L.replace("Stage_pos", "Stage_sel")),
+    ("field", FUNC_L.replace("rec->state", "rec->mode_byte")),
+    ("type", FUNC_L.replace("StgRec", "StgRecord")),
+    ("callee without proof", FUNC_L.replace("func_B", "Stg_call")),
+    ("inconsistent", FUNC_L.replace("n = sel + mode", "n = level_byte + mode")),
+    ("rename with a token change", re.sub(r"\bsel\b", "level_byte", FUNC_L).replace("n + 1", "n + 2")),
+    ("into a default name", re.sub(r"\bsel\b", "temp_v0", FUNC_L)),
+    ("into a keyword", re.sub(r"\bsel\b", "int", FUNC_L)),
+])
+def test_fmloc_sym_rename_negatives_stay_findings(tmp_path, case, new_body):
+    assert new_body != FUNC_L
+    r = _loc_repo(tmp_path, new_body)
+    assert r.returncode == 1 and "body differs" in r.stdout, case + "\n" + r.stdout + r.stderr
+
+
+# m7-fmloc1fix1 (review P2 of m7-fmloc1): a reference a macro expansion brings in must follow the local map too. `READ_N()` reads
+# `n`; after a swap of `n` and `k` the raw bodies are consistent, but the unchanged macro now reads the other local.
+MACRO_HEAD = LOC_FILE + "#define READ_N() n\n"
+MACRO_FUNC = FUNC_L.replace("rec->level = k + Stage_pos;", "rec->level = READ_N() + Stage_pos;")
+
+
+def test_fmloc_swap_captured_by_a_macro_is_a_finding(tmp_path):
+    assert MACRO_FUNC != FUNC_L
+    r = _loc_repo(tmp_path, _swap(MACRO_FUNC, "n", "k"), head=MACRO_HEAD, base=MACRO_FUNC)
+    assert r.returncode == 1 and "body differs" in r.stdout, r.stdout + r.stderr
+
+
+def test_fmloc_rename_a_macro_does_not_reach_is_accepted_beside_it(tmp_path):
+    # the control: the same unit, a local the macro does not name, renamed; both preprocessed views follow the map
+    r = _loc_repo(tmp_path, re.sub(r"\bsel\b", "level_byte", MACRO_FUNC), head=MACRO_HEAD, base=MACRO_FUNC)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("case, context, head", [
+    ("no build configuration", False, LOC_FILE),
+    ("PS1 view does not preprocess", True, LOC_FILE + "#ifndef VERSION_PC\n#error PS1 view fails\n#endif\n"),
+    ("PC view does not preprocess", True, LOC_FILE + "#ifdef VERSION_PC\n#error PC view fails\n#endif\n"),
+])
+def test_fmloc_rename_without_a_preprocessed_definition_is_a_finding(tmp_path, case, context, head):
+    # fail closed: a unit either preprocessor cannot read admits no local rename (the raw bodies alone never do)
+    r = _loc_repo(tmp_path, _swap(FUNC_L, "n", "k"), context=context, head=head)
+    assert r.returncode == 1 and "body differs" in r.stdout, case + "\n" + r.stdout + r.stderr
+
+
+# m7-lintrename1 (class (b), st0b Stg_turn_z_variant_update at 58539e3f9028): a default-named parameter renamed to a name that is a
+# member elsewhere in the unit (libgpu's RECT `h`) gets the non-default local's proof as a second chance: its own preprocessed
+# definition and the token-for-token map. A macro in the body that reads the member `h` still refuses it.
+RECT_HEAD = LOC_FILE + "typedef struct RECT { s16 x, y, w, h; } RECT;\n"
+FUNC_D = FUNC_L.replace("StgRec *rec", "StgRec *arg0").replace("rec->", "arg0->")
+H_HEAD = RECT_HEAD + "#define H_OF(p) (((RECT *)(p))->h)\n"
+FUNC_DH = FUNC_D.replace("k = n + 1;", "k = n + H_OF(arg0);")
+
+
+def test_default_param_renamed_to_a_unit_member_spelling_is_accepted(tmp_path):
+    assert "arg0" in FUNC_D and "rec" not in FUNC_D.replace("StgRec", "")
+    r = _loc_repo(tmp_path, re.sub(r"\barg0\b", "h", FUNC_D), head=RECT_HEAD, base=FUNC_D)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("case, head, base, new_body", [
+    ("a macro in the body reads the member", H_HEAD, FUNC_DH, re.sub(r"\barg0\b", "h", FUNC_DH)),
+    ("the body accesses the member", RECT_HEAD, FUNC_D.replace("arg0->level", "((RECT *)arg0)->h"),
+     re.sub(r"\barg0\b", "h", FUNC_D.replace("arg0->level", "((RECT *)arg0)->h"))),
+    ("renamed with a token change", RECT_HEAD, FUNC_D, re.sub(r"\barg0\b", "h", FUNC_D).replace("n + 1", "n + 2")),
+    ("not a declared parameter", RECT_HEAD, FUNC_D, FUNC_D.replace("Stage_pos", "h")),
+])
+def test_default_param_renamed_to_a_unit_member_spelling_negatives(tmp_path, case, head, base, new_body):
+    r = _loc_repo(tmp_path, new_body, head=head, base=base)
+    assert r.returncode == 1 and "body differs" in r.stdout, case + "\n" + r.stdout + r.stderr
+
+
+def test_default_param_rename_in_a_unit_that_does_not_preprocess_keeps_the_old_verdict(tmp_path):
+    # the second chance needs both preprocessed definitions; without them the default-name exception judges as before (no member
+    # `h` can be seen, so the rename is admitted): the change adds no refusal where none was
+    r = _loc_repo(tmp_path, re.sub(r"\barg0\b", "h", FUNC_D), head=RECT_HEAD, base=FUNC_D, context=False)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_fmloc_preprocessed_map_kept():
+    def toks(text):
+        return [(k, t) for k, t in fakematch.flat_tokens(text) if k != "eol"]
+    swap = {"n": "k", "k": "n"}
+    assert fakematch.preprocessed_map_kept(swap, toks("x = n + k;"), toks("x = k + n;"))
+    assert not fakematch.preprocessed_map_kept(swap, toks("x = n + k;"), toks("x = n + n;"))     # a macro's `n` kept
+    assert not fakematch.preprocessed_map_kept({"sel": "lvl"}, toks("x = lvl;"), toks("x = lvl;"))  # new name already read
+    assert not fakematch.preprocessed_map_kept(swap, toks("x = n;"), toks("x = k + 1;"))
+    assert not fakematch.preprocessed_map_kept(swap, None, toks("x;"))
+
+
+def test_fmloc_assembler_include_is_no_c_scope(tmp_path):
+    # m7-fmloc1: include/gte_macros.inc's `.macro mvmva sf, mx, v, cv, lm` lexes like a file-scope `v`; only C headers are scope
+    (tmp_path / "include").mkdir(parents=True)
+    (tmp_path / "include/macros.inc").write_text(".macro mvmva sf, mx, sel, cv, lm\n.endm\n")
+    r = _loc_repo(tmp_path, re.sub(r"\bsel\b", "level_byte", FUNC_L))
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_fmloc_local_rename_outside_a_sym_commit_is_a_change(tmp_path):
+    r = _loc_repo(tmp_path, re.sub(r"\bsel\b", "level_byte", FUNC_L), subject="[st05] tidy")
+    assert r.returncode == 1 and "body differs" in r.stdout, r.stdout
+
+
+def test_fmloc_local_declarations_reader():
+    text = ("void f(u8 *rec, s32 flags, void (*cb)(int, int)) {\n    u32 id[8];\n    struct { s16 x, y; } sxy[3];\n"
+            "    POLY_FT4 *p;\n    s32 shift, depth = 1, *q;\n    unsigned int u;\n    extern s32 Glob;\n    s32 (*fp)(void);\n"
+            "    s32 after;\n    shift = 2;\n    if (flags) {\n        s32 i = PS1_GET(rec + 2) & 0x3F;\n        u32 sn = (T[i] * 2) >> 12;\n"
+            "        i = sn;\n    }\n}\n")
+    defn = fakematch.definitions(text)["f"][0][0]
+    got = fakematch.local_declarations(defn)
+    # the function-pointer parameter and local, the block extern and everything after the unparsed declaration are not attributed
+    assert set(got) == {"rec", "flags", "id", "sxy", "p", "shift", "depth", "q", "u", "i", "sn"}, got
+    assert all(defn[k][1] == name for name, at in got.items() for k in at)
+    assert "x" not in got and "Glob" not in got and "cb" not in got and "fp" not in got and "after" not in got
 
 
 CALLS = ("void func_80102222(void) {}\nvoid func_80103333(void) {}\n")
@@ -1302,15 +1494,16 @@ def test_ps1_split_is_an_allowed_class_and_an_excluded_form_points_to_it():
     for r3 in ("scalar-extern", "bound-overrun", "overlap", "narrow-param", "unprototyped-args"):
         probs = fakematch.marker_problems(f"/* FAKEMATCH({r3}): x (refused) */\nvoid f(void) {{}}\n")
         assert len(probs) == 1 and "excluded" in probs[0][1] and "ps1-split" not in probs[0][1]   # R3: still refused
-    # incompatible-call (R3) is open for main Map_trigger_lookup's one call alone (user 2026-12-04 MC-Q2): any other function is a finding
+    # incompatible-call (R3) is open for main Map_trigger_lookup's one call (user 2026-12-04 MC-Q2) and st02
+    # Stg_init_sequence_actor_cd's one call (user 2026-12-12 PROMO-F138-Q1 (a)) alone: any other function is a finding
     probs = fakematch.marker_problems("/* FAKEMATCH(incompatible-call): x (refused) */\nvoid f(void) {}\n")
-    assert len(probs) == 1 and "covers only Map_trigger_lookup, not f" in probs[0][1], probs
+    assert len(probs) == 1 and "covers only Map_trigger_lookup, Stg_init_sequence_actor_cd, not f" in probs[0][1], probs
 
 
 def test_incompatible_call_is_one_call_of_map_trigger_lookup():
     # MC-Q2 (user 2026-12-04): FAKEMATCH(incompatible-call) on Map_trigger_lookup, with exactly one PS1_CALL_STALE_ARG in its body
     mark = "/* FAKEMATCH(incompatible-call, edited body): one-argument box test (MC-Q2 2026-12-04) */\n"
-    call = "    if (PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, D_8008AA24[0], box, SCRATCHPAD(0xC0)) == 0) { return 0; }\n"
+    call = "    if (PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, Map_box_tests[0], box, SCRATCHPAD(0xC0)) == 0) { return 0; }\n"
     body = "s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {{\n    s16 box[6];\n{calls}    return 1;\n}}\n"
     assert fakematch.marker_problems(mark + body.format(calls=call)) == []
     for calls, got in (("", 0), (call + call, 2)):
@@ -1320,22 +1513,106 @@ def test_incompatible_call_is_one_call_of_map_trigger_lookup():
     assert fakematch.accepted_rules(["incompatible-call"]) == set()
 
 
+def test_incompatible_call_is_one_extra_arg_call_of_stg_init_sequence_actor_cd():
+    # PROMO-F138-Q1 (a) (user 2026-12-12): FAKEMATCH(incompatible-call) on st02 Stg_init_sequence_actor_cd, with exactly one
+    # PS1_CALL_EXTRA_ARG in its body; PS1_CALL_STALE_ARG does not count there, and the macro stays out of every other function
+    mark = "/* FAKEMATCH(incompatible-call, edited body): a2 = 0 added (PROMO-F138-Q1 2026-12-12) */\n"
+    call = ("    PS1_CALL_EXTRA_ARG(RegisterFn3, PS1_FN_ADDR(Table_lookup_entry_stage), (u8 *)h, NULL, 0, "
+            "PC_HOOK(stage_entry_register, h));\n")
+    stale = "    PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, Map_box_tests[0], box, SCRATCHPAD(0xC0));\n"
+    body = "void Stg_init_sequence_actor_cd(StgRec *h) {{\n{calls}    h->f08 += 1;\n}}\n"
+    assert fakematch.marker_problems(mark + body.format(calls=call)) == []
+    for calls, got in (("", 0), (call + call, 2), (stale, 0)):
+        probs = fakematch.marker_problems(mark + body.format(calls=calls))
+        assert len(probs) == 1 and (f"covers 1 use of PS1_CALL_EXTRA_ARG in Stg_init_sequence_actor_cd, the body has {got}"
+                                    in probs[0][1]), probs
+    # the class on Map_trigger_lookup still counts PS1_CALL_STALE_ARG alone
+    mlt = "s32 Map_trigger_lookup(u8 *rec) {{\n{calls}    return 1;\n}}\n"
+    probs = fakematch.marker_problems(mark + mlt.format(calls=call))
+    assert len(probs) == 1 and "covers 1 use of PS1_CALL_STALE_ARG in Map_trigger_lookup, the body has 0" in probs[0][1], probs
+    path = "src/ovl/st02/text.c"
+    assert fakematch.scoped_split_problems(texts={path: body.format(calls=call)}) == []
+    other = "void St02_init_flight_motion_object(StgRec *h) {{\n{calls}}}\n"
+    hits = fakematch.scoped_split_problems(texts={path: other.format(calls=call),
+                                                  "src/ovl/st03/text.c": body.format(calls=call)})
+    assert len(hits) == 2 and all("uses PS1_CALL_EXTRA_ARG, which the ruling allows only in" in h for h in hits), hits
+    assert "PS1_CALL_EXTRA_ARG" in set(fakematch.split_macros("include/"))
+
+
+def test_column_view_is_scoped_to_moji_build_window_prims():
+    # F091-Q1 (b) (user 2026-12-08): row views of one table at its own relocation targets, main Moji_build_window_prims alone
+    mark = ("/* FAKEMATCH(column-view, edited body): gradient columns 1 and 2 through Moji_window_gradients_col1 and Moji_window_gradients_col2 declared u8 [][4] "
+            "(F091-Q1 (b), user 2026-12-08) */\n")
+    assert fakematch.marker_problems(mark + "void Moji_build_window_prims(MojiSlot *slot, s32 colour) {}\n") == []
+    assert fakematch.marked(mark + "void Moji_build_window_prims(MojiSlot *slot, s32 colour) {}\n") == {
+        "Moji_build_window_prims": ["column-view"]}
+    probs = fakematch.marker_problems(mark + "void Moji_draw_window_background(MojiSlot *r) {}\n")
+    assert len(probs) == 1 and "covers only Moji_build_window_prims, not Moji_draw_window_background" in probs[0][1], probs
+    assert "column-view" in fakematch.ALLOWED and "column-view" not in fakematch.EXCLUDED
+    assert fakematch.accepted_rules(["column-view"]) == set()
+
+
+def test_split_sign_extend_is_scoped_to_st05_gate():
+    path = "src/ovl/st05/trial_opening.c"
+    code = ("/* FAKEMATCH(split-sign-extend): separate shifts and the signed X sample keep the original scheduling */\n"
+            "u8 St05_test_gate_crossed(StgRec *trial) {\n    return 0;\n}\n")
+    assert fakematch.marked(code) == {"St05_test_gate_crossed": ["split-sign-extend"]}
+    assert fakematch.marker_problems(code, path) == []
+    assert fakematch.accepted_rules(["split-sign-extend"]) == set()
+    for other in ("src/ovl/st06/text_8012B314.c", "src/ovl/st05/text.c", "src/main/game.c", None):
+        probs = fakematch.marker_problems(code, other)
+        assert len(probs) == 1 and f"covers St05_test_gate_crossed only in {path}" in probs[0][1], probs
+    probs = fakematch.marker_problems(code.replace("St05_test_gate_crossed", "Other"), path)
+    assert len(probs) == 1 and "covers only St05_test_gate_crossed, not Other" in probs[0][1], probs
+
+
+SELF_ASSIGN_FILES = ("src/ovl/st0a/woods_boss.c", "src/ovl/st0c/turning_and_leashed_actors.c", "src/ovl/st10/npcs_and_shooters.c",
+                     "src/ovl/st11/npcs_and_shooters.c")
+# The same function name in a file the ruling does not name: another overlay, main, a sibling file of an authorized overlay.
+SELF_ASSIGN_ELSEWHERE = ("src/ovl/st02/text_80108794.c", "src/ovl/st0b/text_80105868.c", "src/main/game_80020000.c",
+                         "src/ovl/st0a/text.c")
+
+
+def test_self_assign_is_scoped_to_stg_launch_from_third_point():
+    # RULES-Q1 (a) (user 2026-12-13): the rotation copied onto itself after the last call, the four overlay copies only:
+    # the exact (file, function) pairs (m7-selfassign1fix1), so the same name in another overlay or in main is refused.
+    mark = ("/* FAKEMATCH(self-assign): the rotation copied onto itself after the last call keeps the record in s0 (RULES-Q1 (a), "
+            "user 2026-12-13) */\n")
+    body = "void Stg_launch_from_third_point(StgRec *rec) {\n    ((StgMove *)rec)->rot = ((StgMove *)rec)->rot;\n}\n"
+    for path in SELF_ASSIGN_FILES:
+        assert fakematch.marker_problems(mark + body, path) == [], path
+        assert fakematch.marker_problems(mark + body, "./" + path) == [], path
+        assert fakematch.marker_problems(mark + body, str(Path(fakematch.__file__).resolve().parents[1] / path)) == [], path
+    assert fakematch.marked(mark + body) == {"Stg_launch_from_third_point": ["self-assign"]}
+    for path in SELF_ASSIGN_ELSEWHERE + (None,):
+        probs = fakematch.marker_problems(mark + body, path)
+        assert len(probs) == 1 and "covers Stg_launch_from_third_point only in src/ovl/st0a/woods_boss.c" in probs[0][1], probs
+        assert (path or "a file the check does not name") in probs[0][1], probs
+    for other in ("Stg_launch_from_second_point", "func_80108794"):
+        probs = fakematch.marker_problems(mark + body.replace("Stg_launch_from_third_point", other), SELF_ASSIGN_FILES[0])
+        assert len(probs) == 1 and f"covers only Stg_launch_from_third_point, not {other}" in probs[0][1], probs
+    assert "self-assign" in fakematch.ALLOWED and "self-assign" not in fakematch.EXCLUDED
+    assert fakematch.accepted_rules(["self-assign"]) == {"D2"}
+
+
 def test_mapcoll_split_macros_are_scoped():
-    # MC-Q1/MC-Q2 (user 2026-12-04): PS1_COPY_OVERLAP in the five map probes, PS1_CALL_STALE_ARG in Map_trigger_lookup alone
-    path = "src/main/game_800485E4.c"
+    # MC-Q1/MC-Q2 (user 2026-12-04): PS1_COPY_OVERLAP in the five map probes, PS1_CALL_STALE_ARG in Map_trigger_lookup alone;
+    # F069-Q1 (a) (user 2026-12-07): PS1_COPY_OVERLAP also in Map_ground_height (a sixth probe), not in other functions of the file
+    path = "src/main/collide_moji_hud.c"
     cp = "s32 {name}(u8 *pos) {{\n    PS1_COPY_OVERLAP((Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)), (Bytes8 *)pos);\n    return 0;\n}}\n"
-    for name in ("func_80049C54", "func_80048EA4", "Map_probe_ceiling", "Map_wall_probe", "Map_probe_trigger_part"):
+    for name in ("Map_probe_move_blocked", "Map_probe_floor", "Map_probe_ceiling", "Map_wall_probe", "Map_probe_trigger_part",
+                 "Map_ground_height"):
         assert fakematch.scoped_split_problems(texts={path: cp.format(name=name)}) == [], name
-    hits = fakematch.scoped_split_problems(texts={path: cp.format(name="Map_ground_height"),
-                                                  "src/main/game_80010000.c": cp.format(name="func_80048EA4")})
+    hits = fakematch.scoped_split_problems(texts={path: cp.format(name="Map_collide_move"),
+                                                  "src/main/game_80010000.c": cp.format(name="Map_probe_floor")})
     assert len(hits) == 2 and all("uses PS1_COPY_OVERLAP, which the ruling allows only in" in h for h in hits), hits
     # F066-Q1 (a) (user 2026-12-05): Effect_scale_start's two child-position copies, in its own file only
     fx = "void {name}(u8 *rec) {{\n    PS1_COPY_OVERLAP((Bytes8 *)(rec + 0x38), (Bytes8 *)rec);\n}}\n"
-    assert fakematch.scoped_split_problems(texts={"src/main/game_80047318.c": fx.format(name="Effect_scale_start")}) == []
-    hits = fakematch.scoped_split_problems(texts={"src/main/game_80047318.c": fx.format(name="Effect_scale_spray_init"),
+    assert fakematch.scoped_split_problems(texts={"src/main/effect_scale_radial.c": fx.format(name="Effect_scale_start")}) == []
+    hits = fakematch.scoped_split_problems(texts={"src/main/effect_scale_radial.c": fx.format(name="Effect_scale_spray_init"),
                                                   path: fx.format(name="Effect_scale_start")})
     assert len(hits) == 2 and all("uses PS1_COPY_OVERLAP, which the ruling allows only in" in h for h in hits), hits
-    st = "s32 {name}(s16 *box) {{\n    return PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, D_8008AA24[0], box, SCRATCHPAD(0xC0));\n}}\n"
+    st = "s32 {name}(s16 *box) {{\n    return PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, Map_box_tests[0], box, SCRATCHPAD(0xC0));\n}}\n"
     assert fakematch.scoped_split_problems(texts={path: st.format(name="Map_trigger_lookup")}) == []
     hits = fakematch.scoped_split_problems(texts={path: st.format(name="Map_collide_move")})
     assert len(hits) == 1 and "Map_collide_move: uses PS1_CALL_STALE_ARG" in hits[0], hits

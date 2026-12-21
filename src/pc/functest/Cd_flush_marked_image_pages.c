@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Cd_flush_marked_image_pages` (src/main/game_80017618.c): copies the 0x200-byte image pages the loader marked in a bit set.
+/* Equivalence test of the FUNCTIONAL `Cd_flush_marked_image_pages` (src/main/cd_loader.c): copies the 0x200-byte image pages the loader marked in a bit set.
  * The expectation comes from the original asm, read instruction by instruction (Cd_flush_marked_image_pages.s of the matching build's split):
  *
  *   - the set is the word at Cd_image_marked_pages (loaded once into t9), the page pointer starts at D_800AD168 (t6) and its limit is that + 0x4000 (t7);
@@ -11,7 +11,7 @@
  *
  * Two independent expectations per call: (1) by construction: a marked page's destination equals its source, an unmarked page's destination keeps
  * its sentinel, the sources are unchanged, the word beyond the 0x8000-byte area on both sides is intact, and the set reads zero; (2) `asm_model()`,
- * the asm's loops over a shadow copy of the area. Neither calls the C (which calls `func_800176DC`, FUNCTIONAL C, tested on its own). The data is
+ * the asm's loops over a shadow copy of the area. Neither calls the C (which calls `Memory_copy_blocks32`, FUNCTIONAL C, tested on its own). The data is
  * synthetic, in `ps1ram` at the data symbols' offsets. */
 #include "functest.h"
 

@@ -133,11 +133,11 @@ words:
     reason: "the library's own variables: every sized data symbol that psyq_text.s.o or psyq_crt0.s.o references and whose address span no game object's reference reaches, directly or through a data table or an alias (tools/pc/ramhash_mask.py, select_psyq_only; generated from the build at each use; a word shared with game storage stays compared); the PC never writes them (the PC's word equals its checkpoint-0 word at every checkpoint, 330 of 330 differing words measured, ramdiff r1)"
   - symbol: Sound_seq_table_buffer
     class: hle-state
-    reason: "SsSetTableSize's table buffer (passed at src/main/game_80017618.c:790), written only by the library"
+    reason: "SsSetTableSize's table buffer (passed at src/main/cd_loader.c:790), written only by the library"
   - symbol: D_80091EEC
     class: hle-state
     reason: "two words of the library's CD block (pointers into the library text), referenced by data only"
-  - symbol: D_80098A98
+  - symbol: Cd_result
     words: 1
     class: hle-state
     reason: "the result bytes of the last CdControl/CdControlB (a Pause): Redux's INT3 status is 0x02, the PC's 0x22 (psx-spx: Pause's first response still shows Read; docs/pc-port.md, CD model)"
@@ -167,10 +167,10 @@ words:
     hi: 0x8009C78B
     class: documented-deviation
     reason: "the first word of an ordering table (Player0_ordering_tables+0x800): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
-  - symbol: D_800A4D40
+  - symbol: Main_ordering_tables
     words: 1
     class: documented-deviation
-    reason: "the first word of an ordering table (D_800A4D40): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
+    reason: "the first word of an ordering table (Main_ordering_tables): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
   - lo: 0x800A8D40
     hi: 0x800A8D43
     class: documented-deviation
@@ -199,9 +199,9 @@ words:
     class: sound-staging
     reason: "the VAB head at 0x8014F860: SsVabOpenHeadSticky rewrites words 2 and 3 of the records of its table in place (counters and computed fields), the PC's stub leaves the head as loaded (docs/pc-port.md, libsnd/libspu stubs)"
   # --- timing (hides a real, known difference: the PC reaches each Cd_request_finish one loop pass after Redux from request 2 on; docs/pc-port.md, Timing)
-  - symbol: D_80098828
+  - symbol: Cd_state_ticks
     class: timing
-    reason: "D_80098828: the CD-ready callback's counter; it carries the loop pass (or its parity), so it differs while the PC is one pass later than Redux (a real, known difference, hidden here by the user's decision of 2026-10-05)"
+    reason: "Cd_state_ticks: the CD-ready callback's counter; it carries the loop pass (or its parity), so it differs while the PC is one pass later than Redux (a real, known difference, hidden here by the user's decision of 2026-10-05)"
   - symbol: D_80098934
     class: timing
     reason: "D_80098934: the double-buffer base; it carries the loop pass (or its parity), so it differs while the PC is one pass later than Redux (a real, known difference, hidden here by the user's decision of 2026-10-05)"

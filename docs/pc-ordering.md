@@ -87,7 +87,7 @@ Library functions are linked objects, not game code; every game function named h
 | Small OT 8 entries, LOGO | `D_8005B5A8` (`.bss`, two states of `0x90` = `0x120`) | 8 | forward (`ClearOTag(buf + 0x70, 8)`) | double | `Logo_main`, `Logo_buf_reset` | `DrawOTag(buf + 0x70)`; LOGO links its polygons into entry 0 | [S] |
 
 **Consumer flow of the 512-entry OTs ([S]).** `Actor_draw_all` (a per-frame routine that also reads `VSync` around five other
-routines, apparently a timing harness) does nothing if `D_80098824` (a four-byte word of main's data) is non-zero. Otherwise, for two work records (`Player_work`,
+routines, apparently a timing harness) does nothing if `Frame_skip_scene_draw` (a four-byte word of main's data) is non-zero. Otherwise, for two work records (`Player_work`,
 `0x800B51B0`, and the record at `0x800B57A4`, `0x5F4` bytes after it), when `(byte +0) & (byte +6) & 2` it calls
 `Player_draw_prepare(record, table)` with table = `0x8009BF88` (record 1) or `0x8009AE48` (record 2) + (scratch byte << 11), and if that
 returns non-zero `Player_draw_mesh_parts(record, table)`.
@@ -105,7 +105,7 @@ returns non-zero `Player_draw_mesh_parts(record, table)`.
 
 Conditional linkage: the splice and the fills happen only when the guard on the record's flag bytes holds and the depth is in range.
 In the measured run no OT tag lay in the four tables and no primitive lay in a model block: they are **absent from the drawn
-chains** [M, this run only]. Whether the `D_80098824` guard held, whether `Actor_draw_all` and its callees ran at all, and whether
+chains** [M, this run only]. Whether the `Frame_skip_scene_draw` guard held, whether `Actor_draw_all` and its callees ran at all, and whether
 `Player_draw_prepare` rejected the object on depth after the guard passed is **unknown**: the probe samples neither the guard word nor
 these function entries. Whether any stage or state uses the path is open. A native replacement must keep
 the four tables (`0x2000` bytes) and the model-block primitives `ps1ram`-backed while this path exists.
@@ -123,7 +123,7 @@ slots 5 to 7 -> small OT. Which subsystem owns which slot is open; the reverse O
 
 ### Primitive buffers
 
-Frame buffers (bump allocator). **Bases** come from `Buf_table` (`D_800806EC`, 3 rows x 2 words, `Buf_mode` = `D_80098864` picks the
+Frame buffers (bump allocator). **Bases** come from `Buf_table` (`Frame_prim_starts`, 3 rows x 2 words, `Buf_mode` = `Frame_prim_bank` picks the
 row, the scratch byte `0x1F800000` the column) and are [M] data. A **capacity** is an **[A]** unless said otherwise: the table holds
 only bases, and no bounds check was found [S] (no comparison against any `0x801Cxxxx`..`0x801Fxxxx` limit in main). The endpoints
 below are the next base in the same row, or base + `0x20000` for the last column (the assumption: the table's spans are the
@@ -202,7 +202,7 @@ out of SUPPORT's way. Whether SUPPORT was resident during the 64 mode-1 frames s
 neither reading is decided.
 
 **Corrections.** `0x801F2000` is a *chunk load address* (SUPPORT's EBD, `SUB_KEY`/`SUB_WPN`'s MSG), passed as a data pointer
-(`a1`) to the sound/sequence starter `func_8005382C` by the `Start_choice_list_step` family and to `Table_lookup_entry` by `Table_lookup_entry_support`;
+(`a1`) to the sound/sequence starter `Moji_start_slot_message` by the `Start_choice_list_step` family and to `Table_lookup_entry` by `Table_lookup_entry_support`;
 no primitive of any chain walk lay there [M]. `0x8015BC00` and `0x8015BD00` are flag bitmaps just below the IDX chunk at
 `0x8015C000` (`Memory_range_zero` zero-fills `0x8015BC00`..`0x8015BFFC`; `Memory_clear_mask_bits` clears bits in `0x8015BD00`), not OT or primitive
 buffers [S]. A cluster of constants `0x801F8000`..`0x801FFF80` in main (`Thread_init_slots`, `Thread_slots_run`, `Thread_open_slot` and
@@ -274,7 +274,7 @@ the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `Map_draw_m
 ### Open questions
 
 1. Prim use in mode 1 and with SUPPORT resident (the pause menu was not reached), other stages, and SHL states: [A] only.
-2. Whether the 512-entry-OT path (`Actor_draw_all`) is ever taken: its guard (`D_80098824`, flag bits of the two records), the
+2. Whether the 512-entry-OT path (`Actor_draw_all`) is ever taken: its guard (`Frame_skip_scene_draw`, flag bits of the two records), the
    states that set it, and the depth test in `Player_draw_prepare`; its tables and blocks are absent from the drawn chains of the
    measured frames, but nothing sampled the guard or these functions, so whether it ran is unknown.
 3. Which subsystem owns which small-OT slot; why slot 0 always links to the library terminator and slots 1/2 sometimes to the prim buffer.

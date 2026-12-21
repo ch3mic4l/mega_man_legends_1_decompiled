@@ -2,7 +2,7 @@
 
 Base: `89ed4096a`. All 35 pool entries were measured with their explicit objdiff units and
 `tools/diff.py FUNC --unit UNIT --nonmatching`. Compiler settings were unchanged: overlays
-and main `game_8003B5B4.c` use -G0; main `game_8003450C.c` uses -G32.
+and main `stage_choice_setup.c` use -G0; main `nearobj_collide.c` uses -G32.
 One retained promotion, one review-demoted retry, two fresh misses, 31 entries without a fresh source-form retry.
 No permuter, farm suite or local pc-test was run.
 

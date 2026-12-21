@@ -195,8 +195,9 @@ def env(tmp_path, monkeypatch):
 
 def test_pool_lines():
     p = ps.POOL_RE
-    assert p.match("- main:func_800176A4").groups() == ("main", "func_800176A4")
-    assert p.match("- shl_06:func_800D8854").groups() == ("shl_06", "func_800D8854")
+    assert p.match("- main:func_800176A4").groups() == ("main", "func_800176A4", None)
+    assert p.match("- shl_06:func_800D8854").groups() == ("shl_06", "func_800D8854", None)
+    assert p.match("- st1d:Stg_spawn_pass_nodes start=r1/source.c").groups() == ("st1d", "Stg_spawn_pass_nodes", "r1/source.c")
     assert not p.match("Allowed exclusions: not-functional, branch-changed")
     assert not p.match("Retry evidence: required")
 
@@ -347,9 +348,13 @@ def test_adopted_row_is_collected(env):
     assert env.run() == 0
     r = env.rows()
     assert r["main:func_A#1"]["state"] == "done" and r["main:func_A#1"]["score"] == "0" and r["main:func_A#1"]["note"] == "collected"
-    assert r["main:func_B#1"]["state"] == "failed"             # gone and ended: no result
-    assert r["main:func_C#1"]["state"] == "failed"
-    assert env.run() == 0                                        # failed rows run again (attempt 2)
+    for f, job in (("func_B", "jobbaaaa"), ("func_C", "jobcaaaa")):
+        # gone and ended cancelled (the fake farm's state of these jobs): a finished attempt, launched again in the same run (m7-sweepretry1)
+        b = r[f"main:{f}#1"]
+        assert b["state"] == "done" and b["attempts"] == "2" and b["score"] == "none"
+        assert b["fails"] == f"a1 job {job} ended without a result to collect (collect exit 1): job state cancelled"
+    assert len(env.launches()) == 2
+    assert env.run() == 0 and len(env.launches()) == 2          # nothing left to run
     assert env.rows()["main:func_B#1"]["state"] == "done"
 
 
@@ -813,3 +818,31 @@ def test_the_sweep_suites_send_no_real_signal():
         text = (ROOT / "tests" / name).read_text()
         for call in ("os.kill(", "raise_signal(", "pthread_kill("):
             assert call not in text.replace('"' + call, ""), f"{name}: {call}"
+
+
+def test_pool_start_file_reaches_the_client_as_seed(env):
+    """m7-permtune1: a second round starts a row from the first round's best output (`start=PATH`, relative to the pool),
+    recorded in the ledger and passed as `permute_farm.py --seed PATH`; rows without one get no --seed."""
+    (env.tmp / "r1").mkdir()
+    start = env.tmp / "r1" / "source.c"
+    start.write_text("int func_A(void) { return 0; }\n")
+    env.pool.write_text(f"- main:func_A start={start.relative_to(env.pool.parent)}\n- main:func_B\n")
+    starts = {}
+    pool = ps.read_pool(env.pool, starts)
+    assert pool == [("main", "func_A"), ("main", "func_B")] and starts == {("main", "func_A"): str(start.resolve())}
+    a = ps.parse(env.argv("--seeds", "2"))
+    a.resolver = lambda root, pairs: {pair: "main/game" for pair in pairs}
+    sweep = ps.Sweep(a, root=env.tmp)
+    sweep.add_rows(pool, starts)
+    for k in (1, 2):
+        argv = sweep.launch_argv(f"main:func_A#{k}", env.tmp / "w")
+        assert argv[argv.index("--seed") + 1] == str(start.resolve())
+    assert "--seed" not in sweep.launch_argv("main:func_B#1", env.tmp / "w")
+    rows = ps.Ledger(env.ledger).rows
+    assert rows["main:func_A#1"]["startfile"] == str(start.resolve()) and rows["main:func_B#1"]["startfile"] == ""
+
+
+def test_pool_start_file_missing_is_refused_before_any_row(env):
+    env.pool.write_text("- main:func_A start=nowhere/source.c\n")
+    assert env.run() == 2
+    assert not env.ledger.exists() or not ps.Ledger(env.ledger).rows

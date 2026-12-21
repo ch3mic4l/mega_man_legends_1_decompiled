@@ -33,6 +33,9 @@ import flowstore
 from flowstore import StoreError
 from orch_wake import WAITING_RE, limit_line
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "orch"))
+import orchwatch  # noqa: E402  (tools/orch/orchwatch.py: the wake watchdog, m7-retrotool24)
+
 class AlertKey(Enum):
     """Keys emitted by compute() and accepted in realert_minutes."""
 
@@ -98,6 +101,8 @@ TREND = (("changes rate, last 10 reviews", "reviews.last10.rate", "pct"),
          ("lanes idle now", "summary.lanes_idle_now", "int"),
          ("hours since the last push", "push_gate.hours_since_push", "hours"),
          ("gates failed in a row", "push_gate.gates_failed_in_a_row", "int"))
+# m7-retrotool35fix1: a trend value whose run left samples out is marked `(incomplete)`: metric key -> its count of dropped samples
+TREND_INCOMPLETE = {"latency.median": "latency.unknown_n"}
 TREND_DAYS = 7
 TREND_LOOKBACK_DAYS = 60
 CLASSES = ("docs", "lint", "rule", "code", "process")
@@ -257,7 +262,8 @@ def load_config(path):
         if not isinstance(doc, dict):
             raise CollectError(f"config {p}: not a mapping")
         for k in doc:
-            if k not in ("thresholds", "realert_hours", "accepted_realert_hours", "realert_minutes", "branches", "history_full_days"):
+            if k not in ("thresholds", "realert_hours", "accepted_realert_hours", "realert_minutes", "branches", "history_full_days",
+                         "watchdog"):
                 raise CollectError(f"config {p}: unknown key {k}")
         t = doc.get("thresholds")
         if t is not None:
@@ -300,7 +306,38 @@ def load_config(path):
             if not isinstance(b, dict) or not all(isinstance(k, str) and isinstance(v, str) and v for k, v in b.items()):
                 raise CollectError(f"config {p}: branches is not a lane -> branch map of strings")
             branches = b
+        try:
+            orchwatch.load(doc.get("watchdog"))  # validated here too, so a bad section fails the run like any other config error
+        except orchwatch.ConfigError as e:
+            raise CollectError(f"config {p}: {e}")
     return th, realert, branches, history_days, per_key
+
+
+def load_watchdog(path):
+    """The `watchdog:` settings of the config file (m7-retrotool24; defaults when the file or the section is missing)."""
+    p = Path(path)
+    doc = None
+    if p.exists():
+        try:
+            doc = yaml.safe_load(p.read_text())
+        except (OSError, ValueError, yaml.YAMLError) as e:
+            raise CollectError(f"config {p}: {e}")
+    try:
+        return orchwatch.load(doc.get("watchdog") if isinstance(doc, dict) else None)
+    except orchwatch.ConfigError as e:
+        raise CollectError(f"config {p}: {e}")
+
+
+def run_watchdog(args, orch, cfg_path, data, alerts, now):
+    """m7-retrotool24: the wake watchdog (tools/orch/orchwatch.py) on a sending run (--notify-agent) or a dry run. Never fails the run."""
+    if not (args.notify_agent or args.dry_run):
+        return None
+    try:
+        return orchwatch.check(alerts, data.get("last_poll"), now, orch, load_watchdog(cfg_path),
+                               lambda cmd: _run(cmd), dry_run=args.dry_run)
+    except Exception as e:
+        print(f"flowreport: warning: watchdog skipped: {type(e).__name__}: " + " ".join(str(e).split())[:200], file=sys.stderr)
+        return None
 
 
 def _servbot_panes(repo):
@@ -544,6 +581,45 @@ def park_times(path, queue, tasks):
     except OSError:
         pass  # Without the log, compute() can still use the open jobs' creation times.
     return times
+
+
+# Servbot's events that end a task's stay on its pane: it parks (the pane is freed and the row's `pane` cleared), finishes or goes back
+_PANE_OUT = ("task-park", "task-done", "task-failed", "task-cancelled", "task-released", "task-retry", "task-back")
+
+
+def pane_work(path, queue):
+    """{pane: {"task": id, "since": time, "until": time or None}}: the latest stay of a task on each pane, from Servbot's events log: a
+    `task-start ... pane=P` (a first start or a `resumed` one alike) until that task's next park, finish, failure, cancel, release or
+    return to the queue (`until` None: still there). A parked task's row keeps no pane and no finish time, so the rows alone lose the
+    work a pane did on resumed tasks (m7-orchtools1: mml-coder2 "free for 2h32m" while it worked two resumed tasks). A later
+    `task-start` on the pane replaces the entry. Missing log: {}."""
+    out, at = {}, {}
+    try:
+        with path.open(errors="replace") as events:
+            for line in events:
+                fields = line.split()
+                if len(fields) < 4 or fields[2] != f"queue={queue}" or not fields[3].startswith("id="):
+                    continue
+                kind = fields[1]
+                if kind != "task-start" and kind not in _PANE_OUT:
+                    continue
+                try:
+                    ts = datetime.fromisoformat(fields[0]).timestamp()
+                except ValueError:
+                    continue
+                task_id = fields[3].removeprefix("id=")
+                if kind == "task-start":
+                    pane = next((f.removeprefix("pane=") for f in fields[4:] if f.startswith("pane=")), None)
+                    if pane:
+                        out[pane] = {"task": task_id, "since": ts, "until": None}
+                        at[task_id] = pane
+                else:
+                    pane = at.pop(task_id, None)
+                    if pane and out[pane]["task"] == task_id and out[pane]["until"] is None:
+                        out[pane]["until"] = ts
+    except OSError:
+        pass  # without the log the rows decide alone, as before
+    return out
 
 
 def servbot_core():
@@ -1098,7 +1174,7 @@ def held_tips(orch):
 
 def progress_rows(repo, n=2, branch=None):
     """[{date, commit, done}] of the last `n` rows of the integration branch's docs/progress.csv (`git show`, so a dirty tree is not read); done = total
-    MATCHING + FAKEMATCH functions (a row from before the FAKEMATCH columns reads them as 0, as tools/progress.py does)."""
+    MATCHING + FAKEMATCH + PS1EXACT functions (a row from before the FAKEMATCH or PS1EXACT columns reads them as 0, as tools/progress.py does)."""
     rc, out = _git(repo, "show", f"{branch or integration_branch()}:docs/progress.csv")
     if rc != 0 or not out.strip():
         return []
@@ -1106,10 +1182,68 @@ def progress_rows(repo, n=2, branch=None):
     for r in csv.DictReader(io.StringIO(out), restval="0"):
         try:
             rows.append({"date": r["date"], "commit": r["commit"],
-                         "done": int(r.get("total_funcs_matching") or 0) + int(r.get("total_funcs_fakematch") or 0)})
+                         "done": int(r.get("total_funcs_matching") or 0) + int(r.get("total_funcs_fakematch") or 0)
+                         + int(r.get("total_funcs_ps1exact") or 0)})
         except (KeyError, ValueError):
             continue
     return rows[-n:]
+
+
+def merge_time_of(tip, commit_ts=None):
+    """When a merged tip LANDED (m7-retrotool35; retro 2026-12-19, Rework 12-12 #1): Servbot's `closed` time, which it records when the
+    merge is on the integration branch. The merge commit's committer time is when the merge candidate was MADE (automerge builds it, then
+    gates it, often while the coder's last `servbot done` is still to come): reading it made `latency.median` -1304 s on 2026-12-19
+    (t1227: commit 1304 s before its task finished, closed 4564 s after). The commit time (COMMIT_TS) is a fallback for a tip with no
+    numeric `closed`; None when neither is known (the tip is left out of the latency, never counted as 0)."""
+    closed = tip.get("closed")
+    if isinstance(closed, (int, float)) and not isinstance(closed, bool):
+        return float(closed)
+    return commit_ts
+
+
+CT_DIGITS = 12                   # at most 12 digits (to year ~33658); real `%ct` times have 10 (~1.8e9)
+CT_RE = re.compile(r"[0-9]+")   # ASCII digits only: `\d` and int() would also take other scripts' digits, `_` and a sign
+
+
+def parse_ct(text):
+    """Git's `%ct` (committer date, UNIX timestamp: git-log(1) PRETTY FORMATS) as one decimal integer (m7-retrotool35fix2; contract row
+    (e)). The one accepted form: the stripped text is 1 to CT_DIGITS ASCII digits. Returns (seconds, None), or (None, reason) for
+    every other form: a fraction ("1.5"), an exponent ("1e9"), nan/inf, a sign ("-5", "+5"), `_` separators, non-ASCII digits, inner
+    spaces, empty text, or more than CT_DIGITS digits. float() took the first five as times. The length bound runs before int(), so
+    Python's int-string conversion limit (4300 digits) is never met (m7-retrotool35fix3); a ValueError/OverflowError from int()
+    anyway gives the same out-of-range reason, never an exception."""
+    if not text:
+        return None, "no time"
+    if not CT_RE.fullmatch(text):
+        return None, f"unparsed {text[:40]!r} (not a decimal integer)"
+    too_long = f"out-of-range {text[:40]!r} (not an integer of at most {CT_DIGITS} digits)"
+    if len(text) > CT_DIGITS:
+        return None, too_long
+    try:
+        return int(text), None
+    except (ValueError, OverflowError):
+        return None, too_long
+
+
+def merge_commit_time(repo, tip):
+    """The fallback merge time of a merged tip with no numeric `closed`: the committer time of its `merged_as` commit. Returns
+    (seconds, None), or (None, reason) when it cannot be read (m7-retrotool35fix1: the reason is shown as a GAP, never dropped):
+    no `merged_as`, `git log` exiting non-zero, or output `parse_ct()` refuses (empty, not one decimal integer, out of range)."""
+    closed = tip.get("closed")
+    head = "no `closed` time" if closed is None else f"`closed` {closed!r} is not a number"
+    sha = tip.get("merged_as")
+    if not sha:
+        return None, f"{head} and no `merged_as` commit"
+    rc, out = _git(repo, "log", "-1", "--format=%ct", sha)
+    if rc != 0:
+        return None, f"{head}; `git log -1 --format=%ct {sha}` exited {rc}"
+    text = out.strip()
+    if not text:
+        return None, f"{head}; `git log -1 --format=%ct {sha}` printed no time"
+    secs, why = parse_ct(text)
+    if why:
+        return None, f"{head}; `git log -1 --format=%ct {sha}` printed {why}"
+    return float(secs), None
 
 
 def collect(a, now, th_cfg):
@@ -1125,6 +1259,7 @@ def collect(a, now, th_cfg):
     jobs = _json_cmd(["servbot", "job", "ls", "--all", "--json", *q], "servbot job ls")
     db_path = Path(os.environ.get("SERVBOT_DB") or Path.home() / ".local/share/servbot/servbot.db")
     parked_at = park_times(db_path.resolve().with_name("events.log"), a["queue"], tasks)
+    pane_stays = pane_work(db_path.resolve().with_name("events.log"), a["queue"])
     lanes = resolve_branches(_servbot_panes(repo), th_cfg["branches"], tasks, _worktree_branches(repo))
     coders = _servbot_coders(repo)
     reviewers = _servbot_coders(repo, role="review")
@@ -1141,18 +1276,16 @@ def collect(a, now, th_cfg):
         if m:
             merges.append({"sha": parts[0], "ts": float(parts[1]), "name": m.group(1)})
 
-    tip_commits, tip_merge_ts = {}, {}
+    tip_commits, tip_merge_ts, tip_merge_unknown = {}, {}, {}
     for t in tips:
         if t.get("state") == "open" and t.get("rev"):
             rc, out = _git(repo, "log", "--format=%ct", f"{branch}..{t['rev']}")
             tip_commits[t["id"]] = [float(x) for x in out.split()] if rc == 0 else None
         if t.get("state") == "merged":
-            ts = None
-            if t.get("merged_as"):
-                rc, out = _git(repo, "log", "-1", "--format=%ct", t["merged_as"])
-                if rc == 0 and out.strip():
-                    ts = float(out.strip())
-            tip_merge_ts[t["id"]] = ts if ts is not None else t.get("closed")
+            ts, why = merge_commit_time(repo, t) if merge_time_of(t) is None else (None, None)
+            tip_merge_ts[t["id"]] = merge_time_of(t, ts)
+            if tip_merge_ts[t["id"]] is None:          # m7-retrotool35fix1: a failed lookup is a GAP, never a silent drop
+                tip_merge_unknown[t["id"]] = why
 
     ahead, last_push = None, None
     rc, out = _git(repo, "rev-list", "--count", f"origin/{branch}..{branch}")
@@ -1203,8 +1336,8 @@ def collect(a, now, th_cfg):
                                 th_cfg.get("review_changes_unhandled", DEFAULTS["review_changes_unhandled"]),
                                 th_cfg.get("review_changes_max_age_hours", DEFAULTS["review_changes_max_age_hours"]), carried)
     return {"tasks": tasks, "tips": tips, "jobs": jobs, "lanes": lanes, "merges": merges, "tip_commits": tip_commits,
-            "tip_merge_ts": tip_merge_ts, "ahead": ahead, "last_push": last_push, "last_poll": last_poll, "gates": gates,
-            "reviews_text": reviews_text, "parked_at": parked_at, "idle_panes": panes, "unhandled_reviews": changes,
+            "tip_merge_ts": tip_merge_ts, "tip_merge_unknown": tip_merge_unknown, "ahead": ahead, "last_push": last_push, "last_poll": last_poll, "gates": gates,
+            "reviews_text": reviews_text, "parked_at": parked_at, "pane_work": pane_stays, "idle_panes": panes, "unhandled_reviews": changes,
             "carried_reviews": carried, "coders": coders, "reviewers": reviewers, "runnable": runnable, "held_tips": held_tips(orch),
             "progress": progress_rows(repo, branch=branch), "branch": branch, "agent_states": agent_states(agents),
             "orch_context": orch_context(agents, a.get("orch_agent") or ORCH_AGENT)}
@@ -1339,7 +1472,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
               f"(rate {r10:.2f}, limit {th['changes_rate_last10']})")
 
     # ---- 3. latency ---------------------------------------------------------------------------------------------------------
-    lat = []
+    lat, before = [], []
     for t in d["tips"]:
         mts = d["tip_merge_ts"].get(t["id"])
         if t.get("state") != "merged" or mts is None or mts < win0:
@@ -1347,9 +1480,21 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
         fins = [by_id[x]["finished"] for x in (t.get("tasks") or []) + (t.get("fixes") or [])
                 if x in by_id and by_id[x].get("role") == "code" and by_id[x].get("finished") is not None]
         if fins:
-            lat.append({"tip": t["id"], "lane": t.get("lane"), "seconds": mts - max(fins)})
+            row = {"tip": t["id"], "lane": t.get("lane"), "seconds": mts - max(fins)}
+            (lat if row["seconds"] >= 0 else before).append(row)
+    # m7-retrotool35fix1: a merged tip whose merge time could not be read is a GAP: named with its reason, never in the median, and
+    # the median is marked incomplete (its window cannot be told, so every such merged tip is listed). A tip id missing from both
+    # maps (data from an older collect) counts as unknown too.
+    unknown = []
+    for t in d["tips"]:
+        if t.get("state") == "merged" and d["tip_merge_ts"].get(t["id"]) is None:
+            why = d.get("tip_merge_unknown", {}).get(t["id"]) or "no merge time recorded"
+            unknown.append({"tip": t["id"], "lane": t.get("lane"), "reason": why})
     secs = [x["seconds"] for x in lat]
-    latency = {"tips": lat, "median": statistics.median(secs) if secs else None, "worst": max(secs) if secs else None}
+    # m7-retrotool35: a merge time before the tip's last code finish is a wrong record, never a latency: it is listed apart
+    # (`latency.merged_before_finish`) and left out of the median and the worst, which read only real (>= 0) latencies
+    latency = {"tips": lat, "median": statistics.median(secs) if secs else None, "worst": max(secs) if secs else None,
+               "merged_before_finish": before, "unknown": unknown, "unknown_n": len(unknown), "complete": not unknown}
 
     # ---- 4. idle lanes ------------------------------------------------------------------------------------------------------
     idle = {}
@@ -1429,7 +1574,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
     # Servbot's own blockers decide what is ready (`runnable`, from collect()); unreadable: the check is skipped, never guessed
     blockers_unread = d.get("coders") is not None and "runnable" in d and d["runnable"] is None
     free_coders = None if d.get("coders") is None or blockers_unread else \
-        free_coder_panes(d["coders"], tasks, by_id, now, d.get("runnable"))
+        free_coder_panes(d["coders"], tasks, by_id, now, d.get("runnable"), d.get("pane_work"))
     for c in free_coders or []:
         if c["idle"] / 60 > th["coder_idle_minutes"]:
             alert(AlertKey.CODER_IDLE_MINUTES, c["pane"], f"free for {fmt_age(c['idle'])} while {c['ready']} ready {c['model']} task(s) wait, "
@@ -1557,21 +1702,28 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
     return figures, alerts
 
 
-def free_coder_panes(coders, tasks, by_id, now, runnable=None):
+def free_coder_panes(coders, tasks, by_id, now, runnable=None, pane_work=None):
     """[{"pane", "model", "idle", "ready", "first"}] for each coder pane that runs no task while a task it could take is ready: a code task of
     the pane's model, queued or ready, unbound or bound to the pane's lane, whose dependencies are all done and, given `runnable` (Servbot's
     own blockers, `servbot_runnable()`), that Servbot would dispatch now. `idle` counts from the later of the pane's last finished task and
     the moment the first such task became runnable (`runnable`'s time; without it the task's `ready_at`, else its creation or its last
-    dependency's finish)."""
+    dependency's finish). `pane_work` (`pane_work()`, Servbot's events log) adds the stays the rows do not show: a pane whose latest
+    started task (a resumed one included) is still running is busy, and one whose latest task parked or ended counts from that moment,
+    like a finish (m7-orchtools1)."""
     res = []
     for c in coders:
         if any(t.get("state") == "running" and t.get("pane") == c["pane"] for t in tasks):
             continue
+        stay = (pane_work or {}).get(c["pane"])
+        if stay and stay["until"] is None and (by_id.get(stay["task"]) or {}).get("state") == "running":
+            continue  # the log's open stay, confirmed by the row: a stale log entry (a task long gone) never hides a free pane
         since = ready_for(c, tasks, by_id, now, runnable)
         if not since:
             continue
         since.sort()
         fins = [t["finished"] for t in tasks if t.get("pane") == c["pane"] and t.get("finished") is not None]
+        if stay and stay["until"] is not None:
+            fins.append(min(stay["until"], now))
         start = max([since[0][0]] + fins)
         res.append({"pane": c["pane"], "model": c["model"], "idle": max(0.0, now - start), "ready": len(since), "first": since[0][2]})
     return res
@@ -1715,9 +1867,16 @@ def render_md(f, alerts, now, trend=None):
     la = f["latency"]
     L.append("")
     L.append("## 3. Latency (last coder task finish to merge)")
-    L.append(f"- {len(la['tips'])} tip(s) merged in the window: median {fmt_age(la['median'])}, worst {fmt_age(la['worst'])}")
+    inc = "" if la.get("complete", True) else f" (INCOMPLETE: {len(la['unknown'])} merged tip(s) without a merge time left out)"
+    L.append(f"- {len(la['tips'])} tip(s) merged in the window: median {fmt_age(la['median'])}, worst {fmt_age(la['worst'])}{inc}")
     for x in la["tips"]:
         L.append(f"  - {x['tip']} {x['lane']}: {fmt_age(x['seconds'])}")
+    if la.get("merged_before_finish"):
+        L.append(f"- {len(la['merged_before_finish'])} tip(s) recorded as merged BEFORE their last coder task finished, left out of the "
+                 "median (a wrong merge time, never a latency): "
+                 + ", ".join(f"{x['tip']} {x['lane']} {-x['seconds']:.0f} s early" for x in la["merged_before_finish"]))
+    for x in la.get("unknown", []):
+        L.append(f"- GAP: merge time of tip {x['tip']} ({x['lane']}) unknown, left out of the median: {x['reason']}")
     L.append("")
     L.append("## 4. Idle lanes")
     if f.get("task_panes") is None:
@@ -1842,6 +2001,11 @@ def alert_cause(key, subject, text, figures):
         text = re.sub(r"context [\d,]+ tokens", "context <usage> tokens", text)
         text = re.sub(r"last request at .*?: input", "last request: input", text)
         return (text, (figures.get("orch_context") or {}).get("session"))
+    if key == "coder_type_queue_below":
+        # m7-slwake1 (sesslog 2026-12-07 item 5): the subject is the model and how many of its coders are enabled; which tasks they
+        # are on and which are parked change every hour and are observations (the Astra alert repeated 9 times in 6 h while ACCEPTED)
+        m = re.search(r"\ball (\d+) enabled\b", text)
+        return ("enabled", int(m.group(1))) if m else text
     return text
 
 
@@ -1853,8 +2017,34 @@ def same_alert_cause(key, original, current):
 
 def disposition_accepts(text, key, subject, coder=None):
     """Match an explicit key and subject in the same accepted clause; never borrow another clause's ACCEPTED."""
+    return accepted_clause(text, key, subject, coder) is not None
+
+
+def _own_disposition(clause, named, pane_pattern, subject_names):
+    """The part of an accepting clause that belongs to the subject (m7-slwake1fix1): from its pane to the next other pane, plus
+    a leading label before the first pane (`ACCEPTED until changed: coder3 starved, coder2 waits`) when that part states no time
+    of its own. Its time (acceptance_hours) is never borrowed from another pane's disposition. A pane named inside a closed
+    parenthetical aside (`coder3 starved (coder2 holds X) ACCEPTED for 1h`) is part of the disposition, not the start of the
+    next one, as in accepted_clause's `unaside` matcher (m7-slwake1fix2)."""
+    asides = [(m.start(), m.end()) for m in re.finditer(r"\([^()]*\)", clause)]
+    outside = [m for m in re.finditer(pane_pattern, clause, re.I) if not any(s <= m.start() < e for s, e in asides)]
+    # The subject's own disposition starts where it is named outside an aside (`coder3 starved (coder2 holds X) ACCEPTED for 1h,
+    # coder2 starved ACCEPTED for 3h`: coder2's starts at its second mention).
+    named = next((m for m in outside if m.group(0).lower() in subject_names), named)
+    end = next((m.start() for m in outside if m.start() >= named.end() and m.group(0).lower() not in subject_names), None)
+    own = clause[named.start():] if end is None else clause[named.start():end]
+    label = clause[:outside[0].start()] if outside else ""
+    if acceptance_hours(own) is None and acceptance_hours(label) is not None:
+        return label + " " + own
+    return own
+
+
+def accepted_clause(text, key, subject, coder=None):
+    """The disposition text that accepts (key, subject), or None: one clause of the row, narrowed to the subject's own part when
+    the clause names other panes, so a stated time binds to the subject it was written for (m7-slwake1 review #1)."""
     pane_pattern = r"(?<![\w-])(?:mml-coder\d*|coder\d+)(?![\w-])"
-    for clause in re.split(r"[;\n.+]", text):
+    # A dot before a digit is a decimal point (`ACCEPTED for 1.5h`), not a clause end.
+    for clause in re.split(r"[;\n+]|\.(?!\d)", text):
         if not re.search(r"\bACCEPTED\b", clause, re.I) or re.search(r"\b(?:not|never)\s+accepted\b|\bunaccepted\b", clause, re.I):
             continue
         subject_names = [subject]
@@ -1879,13 +2069,45 @@ def disposition_accepts(text, key, subject, coder=None):
             unaside = re.sub(r"\([^()]*\)", " ", clause)
             if (not other_panes or re.search(accepted_direct, clause, re.I) or re.search(accepted_direct, unaside, re.I)
                     or re.search(accepted_label, clause, re.I)):
-                return True
+                return _own_disposition(clause, named, pane_pattern, [n.lower() for n in subject_names])
         if key == "coder_starved_minutes" and coder:
             # Keep the existing model/alias matching, but an explicitly named pane narrows the disposition.
             other_keys = [k for k in ALERT_KEYS if k != key and k in clause]
             if not panes and not other_keys and starvation_disposition(coder, [(1, clause)], 2, 6).startswith("disposition "):
-                return True
-    return False
+                return clause
+    return None
+
+
+UNTIL_CHANGED_RE = re.compile(r"\buntil (?:it |the (?:cause|subject) )?chang(?:ed|es)\b", re.I)
+# `for <token> h|hour|hours`, the token anything with a digit of any script (or nan/inf), so parse_hours sees, and refuses, the
+# forms a plain `\d+` pattern took silently (non-ASCII digits, 5000 digits -> float inf) or skipped (1e9, nan); prose without a
+# digit ("for each hour") is no time.
+FOR_HOURS_RE = re.compile(r"\bfor ([+-]?(?:nan|inf(?:inity)?)|[^\s\d]*\d\S*?) ?h(?:ours?)?\b", re.I)
+HOURS_RE = re.compile(r"[0-9]{1,6}(?:\.[0-9]{1,6})?")   # ASCII only, bounded before float(): at most 999999.999999 h
+
+
+def parse_hours(text):
+    """A disposition's stated hours (m7-parsercorpus1; corpus tests/data/foreign_syntax.yaml). The one accepted form: 1 to 6 ASCII
+    digits, optionally `.` and 1 to 6 more. Returns (hours, None), or (None, reason) for every other form: empty text, a leading
+    or trailing `.`, an exponent, nan/inf, a sign, `_`, non-ASCII digits, inner or surrounding spaces, more digits."""
+    if not text:
+        return None, "no time"
+    if not HOURS_RE.fullmatch(text):
+        return None, f"unparsed {text[:40]!r} (not a decimal of at most 6.6 digits)"
+    return float(text), None
+
+
+def acceptance_hours(text):
+    """The time a disposition states for itself (m7-slwake1): `ACCEPTED until changed` -> inf (muted until the cause changes or the
+    alert clears), `ACCEPTED for 12h` -> 12.0; None -> the configured accepted_realert_hours, also for a stated time parse_hours
+    refuses (fail closed: a refused time never mutes longer than the configured default; m7-parsercorpus1)."""
+    if UNTIL_CHANGED_RE.search(text):
+        return math.inf
+    m = FOR_HOURS_RE.search(text)
+    if not m:
+        return None
+    hours, _why = parse_hours(m.group(1))
+    return hours
 
 
 def accepted_alerts(store, alerts, figures, now, hours):
@@ -1903,7 +2125,8 @@ def accepted_alerts(store, alerts, figures, now, hours):
             continue
         for key, subject, current_text in alerts:
             coder = next((c for c in figures.get("starved_coders") or [] if c["pane"] == subject), None)
-            if not disposition_accepts(text, key, subject, coder):
+            clause = accepted_clause(text, key, subject, coder)
+            if clause is None:
                 continue
             history = [e for e in events if e[1:3] == (key, subject) and e[0] <= now]
             anchor = next((e for e in reversed(history) if e[0] <= at), None)
@@ -1928,7 +2151,7 @@ def accepted_alerts(store, alerts, figures, now, hours):
                 same = False
             else:
                 same = same_alert_cause(key, original, current)
-            result[(key, subject)] = (at, same)
+            result[(key, subject)] = (at, same, acceptance_hours(clause))  # the subject's own clause, never the whole row
     return result
 
 
@@ -1946,9 +2169,10 @@ def new_alerts(alerts, in_force, now, realert_hours, per_key=None, accepted=None
         if repeat_seconds > REALERT_SLACK:
             repeat_seconds -= REALERT_SLACK
         acceptance = (accepted or {}).get((k, s))
+        hours = accepted_hours if acceptance is None or len(acceptance) < 3 or acceptance[2] is None else acceptance[2]
         if last is not None and acceptance is not None and not acceptance[1]:
             kinds[(k, s)] = "repeat"
-        elif last is not None and acceptance is not None and 0 <= now - max(last, acceptance[0]) < accepted_hours * 3600:
+        elif last is not None and acceptance is not None and 0 <= now - max(last, acceptance[0]) < hours * 3600:
             kinds[(k, s)] = "hold"
         elif last is not None and acceptance is not None:
             kinds[(k, s)] = "repeat"
@@ -1978,7 +2202,7 @@ def _fmt_trend(v, kind):
 def build_trend(runs, current, now):
     """The "7. Trend" lines: the value of each headline metric at the end of each of the last 7 local days that has a run. `runs` =
     [(time, {key: value})] from the database, oldest first; the run being made (`current`, at `now`) is today's last."""
-    keys = [k for _, k, _ in TREND]
+    keys = [k for _, k, _ in TREND] + list(TREND_INCOMPLETE.values())
     days = {}
     for t, vals in sorted([*runs, (now, {k: current[k] for k in keys if k in current})], key=lambda r: r[0]):
         days[flowstore.local_day(t)] = vals  # the last run of a day wins
@@ -1986,7 +2210,13 @@ def build_trend(runs, current, now):
     L = [f"## 7. Trend (value at the end of each of the last {len(shown)} local day(s) with a run; `--` = none; older: `--history KEY`)",
          "| metric (key) | " + " | ".join(d[5:] for d in shown) + " |", "|---|" + "---|" * len(shown)]
     for label, key, kind in TREND:
-        L.append(f"| {label} (`{key}`) | " + " | ".join(_fmt_trend(days[d].get(key), kind) for d in shown) + " |")
+        cells = []
+        for d in shown:
+            cell = _fmt_trend(days[d].get(key), kind)
+            if days[d].get(TREND_INCOMPLETE.get(key), 0):
+                cell += " (incomplete)"
+            cells.append(cell)
+        L.append(f"| {label} (`{key}`) | " + " | ".join(cells) + " |")
     return L
 
 
@@ -2188,7 +2418,9 @@ def _main(argv):
         previous_panes = previous_idle_panes(db_path, now) if data.get("idle_panes") else None
         data["dispositions"] = recent_dispositions(db_path, now, th["starved_disposition_hours"])
         figures, alerts = compute(data, now, th, args.window_hours, previous_panes)
-        return write_run(args, orch, db_path, out_md, figures, alerts, now, realert, history_days, per_key)
+        rc = write_run(args, orch, db_path, out_md, figures, alerts, now, realert, history_days, per_key)
+        run_watchdog(args, orch, cfg, data, alerts, now)
+        return rc
     except (CollectError, StoreError) as e:
         print("flowreport: error: " + " ".join(str(e).split()), file=sys.stderr)  # one line, whatever the exception text
         return 2
@@ -2202,7 +2434,7 @@ def write_run(args, orch, db_path, out_md, figures, alerts, now, realert, histor
     store = flowstore.FlowStore.open_ro(db_path) if args.dry_run else flowstore.FlowStore.open_rw(db_path)
     try:
         since = now - TREND_LOOKBACK_DAYS * flowstore.DAY
-        runs = store.runs_with([k for _, k, _ in TREND], since) if store else []
+        runs = store.runs_with([k for _, k, _ in TREND] + list(TREND_INCOMPLETE.values()), since) if store else []
         md = render_md(figures, alerts, now, build_trend(runs, metrics, now))
         accepted_hours = per_key.get("accepted_realert_hours", DEFAULT_ACCEPTED_REALERT_HOURS)
         def plan(in_force):

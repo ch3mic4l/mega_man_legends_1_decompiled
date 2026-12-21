@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
-/* Equivalence test of Map_part_collide (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/Map_part_collide.s, jump table jtbl_80010EDC), a listed
+/* Equivalence test of Map_part_collide (FUNCTIONAL C in src/main/collide_moji_hud.c; asm src: asm/us/main/nonmatchings/collide_moji_hud/Map_part_collide.s, jump table jtbl_80010EDC), a listed
  * big stop (9,532 B): the collision of the working position S+0xC0.. with one box part (halfwords x0 x1 z0 z1 ya yb, in `ps1ram`) by the part's type (arg1 & 0xFF; arg2 is never
  * read). The memory it touches is one image of BD_LEN bytes (bdmodel.h): the box area in `ps1ram` and the scratchpad window 0xB0..0x13F (the working position, the contact flags
  * and motion S+0xD0..0xDC, the edges S+0xF0..0xFC, the byte S+0xF6 and S+0xFF, the corrections S+0x106/0x108/0x10A, S+0x112/0x116, the slope parameters S+0x124..0x12E). Every

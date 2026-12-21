@@ -164,6 +164,10 @@ check: disc
 	$(PYTHON) tools/pc/functest_names.py || rc=1; \
 	$(PYTHON) tools/dataclash.py --version $(VERSION) || rc=1; \
 	$(PYTHON) tools/dualentry.py --version $(VERSION) --quiet || rc=1; \
+	if ! head=$$(git rev-parse --verify -q HEAD 2>/dev/null); then echo "make check: no CHECK line (no git HEAD)"; \
+	elif ! st=$$(git status --porcelain --untracked-files=no 2>/dev/null); then echo "make check: no CHECK line (git status failed)"; \
+	elif [ -n "$$st" ]; then echo "make check: no CHECK line (tracked tree dirty)"; \
+	else echo "CHECK HEAD $$head exit $$rc"; fi; \
 	exit $$rc
 
 # SHIFT_CHECK_ARGS: extra options for `tools/shift.py check`, for tests only (e.g. --ack FILE, a copy of the acknowledged list)
@@ -259,11 +263,13 @@ verify:
 
 # the pytest selection mergetip.sh makes at the merge, run on this tree for the range BASE..HEAD (docs/commands.md, "make mergetests-range";
 # m7-harden8 r1, t303: a lane farm test does not run it). Committed changes only (git diff --cached BASE); the stored test times come from
-# the main checkout's .team/orch/pytest-times.tsv (MT_TIMES overrides), without them only the changed test files would run
+# the main checkout's .team/orch/pytest-times.tsv (MT_TIMES overrides), without them only the changed test files would run.
+# BASE compare (m7-mergebase1, user ruling 2026-12-14): it passes when the tip adds no failure over BASE (the same selection run at BASE
+# in the same job; docs/mergetests-known-failures.md); MT_STRICT=1 fails on any failing selected test, as before
 MT_TIMES ?= $(firstword $(wildcard .team/orch/pytest-times.tsv $(shell git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')/.team/orch/pytest-times.tsv))
 mergetests-range:
-	@test -n "$(BASE)" || { echo "usage: make mergetests-range BASE=<rev> [MT_ARGS=--dry-run]"; exit 2; }
-	nice $(PYTHON) tools/orch/mergetests.py --base $(BASE) $(if $(MT_TIMES),--times $(MT_TIMES)) $(MT_ARGS) < /dev/null
+	@test -n "$(BASE)" || { echo "usage: make mergetests-range BASE=<rev> [MT_ARGS=--dry-run] [MT_STRICT=1]"; exit 2; }
+	nice $(PYTHON) tools/orch/mergetests.py --base $(BASE) $(if $(MT_TIMES),--times $(MT_TIMES)) $(if $(MT_STRICT),,--base-compare --known docs/mergetests-known-failures.md) $(MT_ARGS) < /dev/null
 
 # python3 supports hand-run make hygiene before make setup has created the venv.
 hygiene:
@@ -274,6 +280,7 @@ hygiene:
 	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/mml_temp.py run pytest $(PYTHON) -m pytest tests/test_ramhash_mask.py -q; else echo "make hygiene: no $(PYTHON), tests/test_ramhash_mask.py skipped"; fi
 	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/pc/chain_table.py --check; else echo "make hygiene: no $(PYTHON), tools/pc/chain_table.py --check skipped"; fi
 	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/pc/untested_functional.py --check; else echo "make hygiene: no $(PYTHON), tools/pc/untested_functional.py --check skipped"; fi
+	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/callsitelint.py; else python3 tools/callsitelint.py; fi
 
 # the PC side must compile and keep the portability rules (tools/pc/pc_check.py), and every function declaration of the game
 # units must agree with the function's real signature on x86-64 (tools/xdeclcheck.py --all --no-pc; the known sites, each

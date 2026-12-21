@@ -20,7 +20,7 @@ What it does, with no model in the loop (the first steps of `tools/next.py` -> `
     compiling draft with score <= --cutoff (default 1500), a near-miss (`NEARMISS/.gen/KEY-FUNC/<generation>/{patch,c,score}`, one immutable folder per candidate, `NEARMISS/KEY-FUNC.gen` names the current one; KEY = the unit with `/` as `-`;
     the `.score` line `score=LINES item=UNIT func=FUNC base=REV ...` counts differing lines, as `swarm.sh giveup` writes it; a score 0 draft is a near-miss of 0 lines:
     the feeder's next pass makes it a HIT0 row without a search). A flat `KEY-FUNC.score` the swarm kept with fewer or equal lines is never replaced. A generation is published by one rename of its folder and the pointer by one rename (unique temporary names, a lock per KEY): a reader never sees a mix of two runs. **Reader contract:** when a reader acquires a near-miss it copies `patch`, `c` and `score` out of the generation folder (`acquire_nearmiss` is the reference reader) and uses only the copies: a generation is deleted GEN_GRACE after it is retired, so a path held longer than that (a reader that parks, a long review) would find nothing.
-    The feeder (`.team/swarm-next/permfeed.sh`) only takes units of the shape `stNN|shl_NN|support/text...` and `main/NAME`; other units appear in the table, not in NEARMISS.
+    The feeder (`.team/swarm-next/permfeed.sh`) only takes units of the shape `stNN|shl_NN|support/support_screen...` and `main/NAME`; other units appear in the table, not in NEARMISS.
 
 Where files go: DIR (default `<swarm work dir>/autodecomp`, `$SWARM_WORKDIR` or `~/MML1/.team/swarm/work`) and NEARMISS (default `<work dir>/nearmiss`) are outside the repo, like
 `permfarm.sh`'s files; nothing is committed and nothing in any checkout is written (the unit's text is spliced in memory). Only the game-free toolchain folder and the
@@ -58,7 +58,7 @@ BEGIN, END = "__ad_begin__", "__ad_end__"
 SEGMENTS = ("main", "ovl-stage", "ovl-shl", "ovl-sup")
 KEY_PREFIX = "mml-ad-"
 RUN_RE = re.compile(r"^ad-[0-9a-f]{16}$")
-ITEM_RE = re.compile(r"^(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)/text(_[0-9A-F]{8})?$")   # the units whose near-miss the feeder accepts: permfarm.sh's valid_item allows main/ units too, but its near-miss check wants a patch of src/ovl/UNIT.c (21:12-21:21 REJECTs)
+ITEM_RE = re.compile(r"(st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)/(text_[0-9A-F]{8}|[a-z][a-z0-9_]{0,63})")   # fullmatch: the units whose near-miss the feeder accepts: permfarm.sh's valid_item allows main/ units too, but its near-miss check wants a patch of src/ovl/UNIT.c (21:12-21:21 REJECTs); the address stems or any stem lower_snake, at most 64 characters (m7-filenames1fix1; the cap accepted by the orchestrator, fix1 review finding 2)
 FUNC_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 EST_SECS = 8.0                      # estimated farm seconds per draft (compile, repair, score)
 DEFAULT_CUTOFF = 1500
@@ -405,7 +405,7 @@ def write_nearmiss(nm_dir, d, lines, base, date):
     """Publish the near-miss of one function as a new immutable generation `NEARMISS/.gen/KEY/<name>/{patch,c,score}` (written under a unique temporary folder, renamed once), then
     point `NEARMISS/KEY.gen` at it (a unique temporary file, renamed once): a reader that follows `KEY.gen` sees one candidate's files, never a mix of two, and the files it was given never change.
     Two writers of one KEY take a lock, so the decision below and the publication are one step. Unless the swarm kept a flat `KEY.score` with as few lines or fewer. Returns 'written', 'kept' or 'skipped: why'."""
-    if not ITEM_RE.match(d["unit"]):
+    if not ITEM_RE.fullmatch(d["unit"]):
         return f"skipped: unit {d['unit']} is not one the feeder takes"
     if not FUNC_RE.match(d["func"]) or not re.search(rf'^-INCLUDE_ASM\("[^"]*", {re.escape(d["func"])}\);', d["patch"], re.M):
         return "skipped: the patch is not the conversion of the function"

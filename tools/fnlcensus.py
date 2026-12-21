@@ -6,7 +6,7 @@
 One row per FUNCTIONAL function at REV (default HEAD), read from git objects only (no checkout, no build):
 - A row is an `INCLUDE_ASM("dir", Name)` in the PS1 arm of a `#ifdef NON_MATCHING` block (`#else`; the `#if` arm of
   `#ifndef NON_MATCHING`) in a game C file (`src/**.c` outside `src/pc/`). Its key is `unit/file-stem:Name`
-  (`main/game_800485E4:Hud_step`, `st09/text_801178B4:Stg_watch_update`), as in the census table.
+  (`main/collide_moji_hud:Hud_step`, `st09/tile_triggers_and_shootables:Stg_watch_update`), as in the census table.
 - A *helper* is a C definition in a NON_MATCHING C arm with no INCLUDE_ASM of its own (`static inline Pose_slot`, `static
   Bdc8_clear`, `static __inline__ Stg_copy_position`): a piece of a FUNCTIONAL body, never a row; skipped with a count (and
   listed with `--md`). Rows come from INCLUDE_ASM, never from the first definition in a block, so a helper standing before its
@@ -16,7 +16,9 @@ One row per FUNCTIONAL function at REV (default HEAD), read from git objects onl
   Multiple old keys or new candidates remain uncensused with a reason; `Census origin / reason` prints the old unit.
 - Census ID and disposition: `docs/hard/hard-m7-fnlcensus1.md` "Full inventory coverage" at REV. A row with no census ID is
   counted as `uncensused` (FUNCTIONAL since the census), never dropped.
-- Excluded: disposition `R` (`R`, `R; N`: an exact refused form, FC-Q1) or a `main/game_80017618` row (R4, user 2026-11-30 FM8-R).
+- Excluded: disposition `R` (`R`, `R; N`: an exact refused form, FC-Q1) or a row of the hand-written assembly tier
+  (`tools/handasm.py`: the nine of `main/cd_loader`, R4, user 2026-11-30 FM8-R, restored by TAIL-Q2b 2026-12-15; the scratchpad
+  pair of `main/game_states`, TAILPLAN-Q2c 2026-12-17; the rest of each unit is open).
 - Newest form pass: the newest table row in `docs/hard/hard-m7-*.md` at REV (the census itself left out) naming the row, by F-id
   (any `F\\d{3}` in the row's first cell) or else by name (the function name as a word in the first two cells; a name that several
   rows share also needs the row's unit or file stem in those cells). Cells split on unescaped `|` only (`\\|` stays in the cell).
@@ -38,7 +40,7 @@ only (its absent form count stays unparsed).
 `--holds` (reads Servbot and lane refs; read-only: `servbot ls --json`, or `--tasks FILE`, a saved copy of it, and git
 objects) marks open rows held:
 - `task:ID` a queued, ready, running or parked code task whose brief's `## Rows` section has the item
-  ``N. F248 `src/ovl/support/text.c` `Name` `` (or `Stretch: F031 ...`).
+  ``N. F248 `src/ovl/support/support_screen.c` `Name` `` (or `Stretch: F031 ...`).
 - `claim:LANE` a LIVE row (state `live...`, or open by claimslint's test) of `docs/claims.md` at a lane ref whose scope has
   `file.c` (Name, Name[ only| body only]) or `file.c` `Name`.
 - `promoted:LANE` FUNCTIONAL at REV and at the merge base of REV and the lane ref, but not at the lane ref (promoted there, not
@@ -61,9 +63,12 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import handasm  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 CENSUS = "docs/hard/hard-m7-fnlcensus1.md"
-R4_UNIT = "main/game_80017618"
+R4_UNITS = tuple(handasm.UNITS)  # the units holding the tier's functions; only handasm.census_key rows are excluded
 DEFAULT_LANES = ("farmhits", "decomp", "lane3", "lane4", "lane6", "lane7", "lane8", "swfix")
 LIVE_STATES = ("queued", "ready", "running", "parked")
 FID = re.compile(r"\bF\d{3}\b")
@@ -106,7 +111,7 @@ def read_blobs(rev, paths, root=ROOT):
 
 
 def unit_key(rel):
-    """`src/ovl/st09/text_801178B4.c` -> `st09/text_801178B4`; `src/main/game.c` -> `main/game`."""
+    """`src/ovl/st09/tile_triggers_and_shootables.c` -> `st09/tile_triggers_and_shootables`; `src/main/game.c` -> `main/game`."""
     parts = rel.split("/")
     unit = parts[2] if parts[1] == "ovl" else parts[1]
     return unit + "/" + Path(rel).stem
@@ -246,10 +251,10 @@ def carry_census(rows, table, present=()):
     joined, origins, reasons = dict(table), {}, {}
     old, new = {}, {}
     for k in table:
-        if k not in rows and k not in present and k.split(":")[0] != R4_UNIT:
+        if k not in rows and k not in present and not handasm.census_key(k):
             old.setdefault((k.split("/", 1)[0], k.split(":", 1)[1]), []).append(k)
     for k in rows:
-        if k not in table and k.split(":")[0] != R4_UNIT:
+        if k not in table and not handasm.census_key(k):
             new.setdefault((k.split("/", 1)[0], k.split(":", 1)[1]), []).append(k)
     for (scope, name), candidates in new.items():
         previous = old.get((scope, name), [])
@@ -514,7 +519,7 @@ ROW_ITEM = re.compile(r"^\s*(?:(?:\d+[.)]|[-*+])\s+)?(?:\*{0,2}Stretch:?\*{0,2}:
 
 
 def row_fields(rows, matcher):
-    """The keys a `## Rows` section assigns in its fixed item form, ``N. F248 `src/ovl/support/text.c` `Name` ...`` (or
+    """The keys a `## Rows` section assigns in its fixed item form, ``N. F248 `src/ovl/support/support_screen.c` `Name` ...`` (or
     `Stretch: F031 ...`), F-id, file and function agreeing with the census."""
     out = set()
     for line in rows.splitlines():
@@ -683,8 +688,8 @@ def census(rev, holds=False, lanes=None, root=ROOT, tasks=None, tasks_file=None)
     out = []
     for k in sorted(rows, key=lambda k: (ids.get(k, "F999"), k)):
         fid, disp = table.get(k, ("-", "-"))
-        excl = ("R" if disp.startswith("R") else "") + (";R4" if k.split(":")[0] == R4_UNIT else "")
-        out.append({"key": k, "id": fid, "disp": disp, "r4": k.split(":")[0] == R4_UNIT,
+        excl = ("R" if disp.startswith("R") else "") + (";R4" if handasm.census_key(k) else "")
+        out.append({"key": k, "id": fid, "disp": disp, "r4": handasm.census_key(k),
                     "excluded": excl.lstrip(";"), "newest": passes.get(k, "-"), "holds": [], "unparsed": [],
                     "why": [], "origin": origins.get(k, reasons.get(k, "-"))})
     notes, why, lane_list = [f"fnlcensus: {k}: {v}" for k, v in sorted(reasons.items())], {}, []

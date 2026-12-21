@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic record images and scripted callee returns, derived by hand from the asm; no game data. */
-/* Equivalence test of st06's St06_init_grounded_scene_actor and its twin St06_init_grounded_scene_actor_b in text_80113DE4.c. The record set-up is modelled from the asm, in its order: sh 0x80 at +0x64, lbu/ori 2/sb +0; jal func_8002F9C4(rec, 0); sw 0x02000200 at +0x158, sw 0x200
- * at +0x15C, sh 0x4210 at +0x15E; jal func_80048E6C(rec); sh v0 at +0x16, sw v0 << 16 at +0x20, sw &D_x at +0x78, sh 0 at +0x6E/+0xB0/+0xB2,
- * sw 0 at +0x10, sh 0 at +0x54/+0x58, sw 0 at +0x44/+0x48, sb 1 at +0x08, sb 0 at +0x09, sh 0 at +0x0A; jal func_800322A8(rec, 2, 0). The
+/* Equivalence test of st06's St06_init_grounded_scene_actor and its twin St06_init_grounded_scene_actor_b in grounded_scene_actor.c. The record set-up is modelled from the asm, in its order: sh 0x80 at +0x64, lbu/ori 2/sb +0; jal Table_lookup_entry_stage(rec, 0); sw 0x02000200 at +0x158, sw 0x200
+ * at +0x15C, sh 0x4210 at +0x15E; jal Record_height_probe(rec); sh v0 at +0x16, sw v0 << 16 at +0x20, sw &D_x at +0x78, sh 0 at +0x6E/+0xB0/+0xB2,
+ * sw 0 at +0x10, sh 0 at +0x54/+0x58, sw 0 at +0x44/+0x48, sb 1 at +0x08, sb 0 at +0x09, sh 0 at +0x0A; jal Actor_anim_select_yaw_pose(rec, 2, 0). The
  * callees are recording doubles: order, arguments and the record as each call sees it are checked, then the whole 0x400-byte image. */
 #include "ftcov.h"
 #include "common.h"

@@ -8,8 +8,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import namepreflight  # noqa: E402
 
 HEAD = "# Claims\n\n| lane | scope | state |\n|---|---|---|\n"
-CALLER = "src/ovl/st05/text_80110D38.c"
-DEF = "src/main/game_80031618.c"
+CALLER = "src/ovl/st05/talk_npcs.c"
+DEF = "src/main/pool_bearing.c"
 SYM = "config/symbols.us.main.txt"
 FIX_OLD = "src/pc/functest/func_80031734.c"
 CLEAN = "void func_80031734(void) {\n    D_800B0000 = 1;\n}\n"
@@ -451,7 +451,7 @@ def test_finding1_competing_option_other_function_passes(tmp_path, monkeypatch, 
 
 
 FUNCTIONAL_CALLER = ("void f(void) {\n    return;\n}\n\n#ifdef NON_MATCHING\nvoid h(void) {\n    func_80031734();\n}\n#else\n"
-                     "INCLUDE_ASM(\"asm/us/ovl/st05/nonmatchings/text_80110D38\", h);\n#endif\n\nvoid k(void) {\n    return;\n}\n")
+                     "INCLUDE_ASM(\"asm/us/ovl/st05/nonmatchings/talk_npcs\", h);\n#endif\n\nvoid k(void) {\n    return;\n}\n")
 
 
 def functional_setup(tmp_path, edit):
@@ -671,10 +671,10 @@ def test_item4_devicelint_raising_at_base_is_unresolved(tmp_path, monkeypatch, c
     import devicelint
     real = devicelint.lint_source
 
-    def boom(path, text, *rest, **kw):
+    def boom(old, text, *rest, **kw):
         if "func_80031734(void)" in text:
             raise RuntimeError("boom")
-        return real(path, text, *rest, **kw)
+        return real(old, text, *rest, **kw)
     repo, base = plain_rename(tmp_path)
     monkeypatch.setattr(devicelint, "lint_source", boom)
     code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)

@@ -52,6 +52,81 @@ def test_audit_per_commit_does_not_accept_failed_exit(tree):
     assert ra.per_commit(tree, base, tip, [f"make check {tip}: exit 2"], "make check per commit")
 
 
+@pytest.mark.parametrize("path,summary,status,revision,expected", [
+    ("src/a.c", "7/7", "exit 0", "own", False),
+    ("src/a.c", "6/7", "exit 0", "own", True),
+    ("src/a.c", "7/7", "exit 1", "own", True),
+    ("src/a.c", "7/7", "exit 0", "other", True),
+    ("src/a.c", "7/7", "exit 0", "missing", True),
+    ("src/a.c", "7/7", "exit 0 cancelled", "own", True),
+    ("src/a.c", "7/7", "timed-out", "own", True),
+    ("Makefile", "7/7", "exit 0", "own", True),
+])
+def test_audit_per_commit_code_gate(tree, monkeypatch, path, summary, status, revision, expected):
+    import commitgate
+    # Synthetic repository has no LOGO/configure graph. The fixed packer list
+    # stays real, including Makefile; only the absent dynamic graph is empty.
+    monkeypatch.setattr(commitgate._gate(), "logo_inputs", lambda rev: [])
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, path, "synthetic\n", "[tools] synthetic gate input")
+    token = {"own": tip[:10], "other": base, "missing": ""}[revision]
+    line = f"Source commit {token}: code-only commit gate MJS 261210-100455-3101ac, `gate: {summary} passed`, {status}."
+    found = ra.per_commit(tree, base, tip, [line], "make check per commit")
+    assert bool(found) == expected
+    if expected:
+        assert tip in found[0][2] and "gate must show that rev" in found[0][2]
+
+
+# m7-carrysweep4 (retrotool30 review P3): the [H1] finding names which condition rejected a code-only gate line.
+@pytest.mark.parametrize("path,summary,status,revision,reason", [
+    ("src/a.c", "gate: 6/7 passed", "exit 0", "own", "summary `gate: 6/7 passed` is not every check passed"),
+    ("src/a.c", "gate: 7/7 passed", "exit 1", "own", "shows no `exit 0`"),
+    ("src/a.c", "gate: 7/7 passed", "exit 0 cancelled", "own", "names a failed, red, partial, timed-out or cancelled state"),
+    ("src/a.c", "no summary", "exit 0", "own", "has no `gate: N/N passed` summary"),
+    ("Makefile", "gate: 7/7 passed", "exit 0", "own", "changes a packer input"),
+    ("src/a.c", "gate: 7/7 passed", "exit 0", "other", None),
+    ("src/a.c", "gate: 7/7 passed", "exit 0", "missing", None),
+])
+def test_audit_per_commit_code_gate_names_the_reject_reason(tree, monkeypatch, path, summary, status, revision, reason):
+    import commitgate
+    monkeypatch.setattr(commitgate._gate(), "logo_inputs", lambda rev: [])
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, path, "synthetic\n", "[tools] synthetic gate input")
+    token = {"own": tip[:10], "other": base, "missing": ""}[revision]
+    line = f"Source commit {token}: code-only commit gate MJS 261210-100455-3101ac, `{summary}`, {status}."
+    [finding] = ra.per_commit(tree, base, tip, [line], "make check per commit")
+    if reason:
+        assert "rejected: " in finding[2] and reason in finding[2]
+    else:
+        assert "rejected:" not in finding[2]
+
+
+@pytest.mark.parametrize("state,exit_code,summary,path,expected", [
+    ("done", 0, "gate: 7/7 passed", "src/a.c", False),
+    ("failed", 1, "gate: 6/7 passed", "src/a.c", True),
+    ("done", 0, "", "src/a.c", True),
+    ("cancelled", 0, "gate: 7/7 passed", "src/a.c", True),
+    ("done", 0, "gate: 7/7 passed", "Makefile", True),
+])
+def test_audit_per_commit_code_snapshot(tree, monkeypatch, state, exit_code, summary, path, expected):
+    import commitgate
+    gate = commitgate._gate()
+    import code_entry
+    import gateplan
+    monkeypatch.setattr(gate, "ROOT", tree)
+    monkeypatch.setattr(gate, "logo_inputs", lambda rev: [])
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, path, "synthetic\n", "[tools] synthetic gate input")
+    body = gate.script([gate.CODE_BUILD, *gate.COMMIT_CODE], gateplan.header("e" * 12, "m7-x-r1", "commit", tip, "code"))
+    argv = code_entry.bootstrap(tip, "/mjs/runs/mml-codesnap/split-" + "c" * 64, "d" * 64, ["bash", "-c", body])
+    snap = tree / ".team" / "commitgate-m7-x-r1.txt"
+    snap.parent.mkdir(exist_ok=True)
+    snap.write_text(json.dumps({"version": 2, "records": {}, "jobs": [
+        {"id": "J9", "state": state, "exit": exit_code, "argv": argv, "cmd": " ".join(argv)}], "logs": {"J9": summary}}))
+    assert bool(ra.per_commit(tree, base, tip, [f"Commit gate at {tip}: snapshot J9"],
+                              "make check per commit", stem="m7-x-r1")) == expected
+
+
 def gate_commit(tree, path, minute):
     """A commit at a fixed committer time (minutes after 2026-01-01T00:00Z) for the [H6] timing cases."""
     (tree / path).parent.mkdir(parents=True, exist_ok=True)
@@ -103,6 +178,38 @@ def test_audit_commit_gate_untimed_report_evidence(tree):
     found = ra.commit_gate(tree, base, tip, lines, "make check per commit", stem="m7-x-r1")
     assert [f[0] for f in found] == ["H6"] and first[:10] in found[0][2] and "--collect-only" in found[0][2]
     assert found[0][2].startswith(first[:10]) and not any(f[2].startswith(second[:10]) for f in found)
+
+
+def test_audit_commit_gate_tie_and_retry_are_notes(tree):
+    """m7-h6gate1: a submission in the descendant's commit second (a tie) and a late green retry after an in-time job that
+    died in configure are commitgate notes, not [H6] findings; [H1] with the task's stem counts the snapshot's green run."""
+    base = git(tree, "rev-parse", "HEAD")
+    first = gate_commit(tree, "src/a.c", 10)
+    tip = gate_commit(tree, "src/b.c", 20)
+    path = tree / ".team" / "commitgate-m7-x-r1.txt"
+    path.parent.mkdir(exist_ok=True)
+    t20 = 1767225600 + 60 * 20
+
+    def snap(jobs, logs=None):
+        path.write_text(json.dumps({"version": 2, "logs": logs or {}, "records": {}, "jobs": jobs}))
+
+    def j(jid, rev, when, **kw):
+        return {"id": jid, "state": "done", "exit": 0, "cmd": f"/opt/mml/entry.sh {rev} bash -ec 'make check'",
+                "submitted": when, **kw}
+    snap([j("j1", first, t20 + 0.5), j("j2", tip, t20 + 60)])
+    assert not ra.commit_gate(tree, base, tip, [], "Checks: `make check` per commit", stem="m7-x-r1")
+    snap([j("j1", first, t20 + 1.0), j("j2", tip, t20 + 60)])
+    assert ra.commit_gate(tree, base, tip, [], "Checks: `make check` per commit", stem="m7-x-r1")
+    snap([j("j0", first, t20 - 5, state="failed", exit=2), j("j1", first, t20 + 30), j("j2", tip, t20 + 60)],
+         {"j0": "configure: splat failed\nmake: *** [Makefile:128: configure] Error 1\nmjs-entry: exit=2\n"})
+    assert not ra.commit_gate(tree, base, tip, [], "Checks: `make check` per commit", stem="m7-x-r1")
+    # [H1]: the report text mixes the retry with the failed job's wording, so only the snapshot shows the exact-SHA green
+    lines = [f"make check at {first}: PASS exit=0 (first job failed in configure)", f"make check at {tip}: exit 0"]
+    assert ra.per_commit(tree, base, tip, lines, "make check per commit")
+    assert not ra.per_commit(tree, base, tip, lines, "make check per commit", stem="m7-x-r1")
+    snap([j("j0", first, t20 - 5, state="failed", exit=2), j("j2", tip, t20 + 60)],
+         {"j0": "make: *** [Makefile:128: configure] Error 1\n"})
+    assert ra.per_commit(tree, base, tip, lines, "make check per commit", stem="m7-x-r1")   # an aborted job is no green
 
 
 def test_audit_commit_gate_old_snapshot_refused(tree):
@@ -246,6 +353,56 @@ def test_audit_item_rows_keeps_a_rename_with_another_body_change(tree):
     rows = audit_rows("| rec: Rec f10 -> count (include/rec.h) | make check | PASS |")
     found = ra.item_rows(tree, base, tip, "one obligation table row per edited function", rows)
     assert len(found) == 1 and "st05:func_A" in found[0][2]
+
+
+def test_audit_item_rows_reports_an_unreadable_rename_provenance(tree, monkeypatch):
+    # m7-filenames1fix1 (fail closed): a rename walk that raises ProvenanceError is an O12 finding, and the body keeps its row.
+    import lint_accepted
+    base, tip = _rename_fixture(tree)
+
+    def broken(*args):
+        raise lint_accepted.ProvenanceError("git name-status record with an unknown status 'Rbogus'")
+    monkeypatch.setattr(ra, "rename_only_headers", broken)
+    rows = audit_rows("| rec: Rec f10 -> count (include/rec.h) | make check | PASS |")
+    found = ra.item_rows(tree, base, tip, "one obligation table row per edited function", rows)
+    assert any(rule == "O12" and "rename provenance unreadable" in msg and "Rbogus" in msg for rule, _, msg in found), found
+    assert any("missing individual obligation row for `st05:func_A`" in msg for _, _, msg in found), found
+
+
+def _broken_walk_child(monkeypatch, how):
+    """lint_accepted._run_git with one real child of the rename walk broken: `log`/`merge-base` run against the all-zero revision
+    (git exits non-zero), `garbage` adds a malformed record to git log's output, `partial` drops its oldest record."""
+    import re
+    import lint_accepted
+    real = lint_accepted._run_git
+    monkeypatch.setattr(lint_accepted, "_ANCESTOR", {})
+
+    def fake(*args):
+        if args[0] == how:
+            args = (args[0], *(re.sub(r"\b[0-9a-f]{40}\b", "0" * 40, a) for a in args[1:]))
+        r = real(*args)
+        if args[0] == "log" and how in ("garbage", "partial"):
+            lines = r.stdout.split("\n")
+            out = lines[:1] + ["garbage"] + lines[1:] if how == "garbage" else lines[:-2] + [""]
+            r = subprocess.CompletedProcess(r.args, r.returncode, "\n".join(out), r.stderr)
+        return r
+    monkeypatch.setattr(lint_accepted, "_run_git", fake)
+
+
+# m7-filenames1fix2 (review finding 1 of filenames1fix1): the walk's real git children, broken one at a time, end in the O12
+# provenance finding through reportaudit (not in the ordinary "not rename-only" result), and the body keeps its own row.
+@pytest.mark.parametrize("how, why", [("log", "exited"), ("merge-base", "exited"), ("garbage", "fields"),
+                                      ("partial", "partial history")],
+                         ids=["git-log-fails", "merge-base-fails", "malformed-record", "partial-history"])
+def test_audit_item_rows_reports_a_broken_rename_walk_child(tree, monkeypatch, how, why):
+    base, tip = _rename_fixture(tree)
+    rows = audit_rows("| rec: Rec f10 -> count (include/rec.h) | make check | PASS |")
+    brief = "one obligation table row per edited function"
+    assert not ra.item_rows(tree, base, tip, brief, rows)          # control: the unbroken walk proves the rename
+    _broken_walk_child(monkeypatch, how)
+    found = ra.item_rows(tree, base, tip, brief, rows)
+    assert any(rule == "O12" and "rename provenance unreadable" in msg and why in msg for rule, _, msg in found), found
+    assert any("missing individual obligation row for `st05:func_A`" in msg for _, _, msg in found), found
 
 
 def variant_fixture(tree, *, prerequisite=False, count=1, figure=True, whitespace=False):
@@ -503,11 +660,15 @@ def evidence(tree, run, rev, n=3, dirty=()):
     (d / "results.json").write_text(json.dumps({"results": [{"id": str(i), "pass": True} for i in range(n)], "revision": rev, "dirty": list(dirty)}))
 
 
-def report(tree, head, status="DONE", summary="- street 3 cleared by inputs, carded", checks=None, tested=True, times="Start 09:00, end 12:50."):
+def report(tree, head, status="DONE", summary="- street 3 cleared by inputs, carded", checks=None, tested=True, times="Start 09:00, end 12:50.",
+           empty_range=False):
     checks = checks if checks is not None else ("- make check: OK\n- make pc-check: OK\n- git diff --check: clean\n- routelint.py --range: 0 findings\n"
                                                 "- branchclash.py: no conflict\n- pytest trio: 12 passed\n- release check 3/3 at the tip: "
                                                 "build/pc/release-check/run-abc/results.json\n")
-    text = f"# m7-x r1 report\n## Summary\n{summary}\n## Times\n{times}\n## Checks\n{checks}\n" + (f"Tested: {head} (make check)\n" if tested else "") \
+    # empty_range (m7-retrotool35): the report-only field `HEAD..HEAD (empty: report only)` a --pre-review run needs since [Y1] dropped
+    # its no-commit exemption; written after the checks so the earlier lines keep their numbers
+    text = f"# m7-x r1 report\n## Summary\n{summary}\n## Times\n{times}\n## Checks\n{checks}\n" \
+        + (f"Review range: `{head}..{head}` (empty: report only)\n" if empty_range else "") + (f"Tested: {head} (make check)\n" if tested else "") \
         + (f"STATUS: {status}\n" if status else "")
     p = tree / ".team/m7-x-r1-report.md"
     p.write_text(text)
@@ -531,6 +692,284 @@ def test_a_clean_report(tree, capsys):
         "`tools/checksummary.py run --task ID --check NAME -- COMMAND` and paste its `summary`\n"
         "reportlint: 1 claim note(s) unchecked (no finding, and no pass)\nreportlint: 0 findings\n")
     assert rp.lint(report(tree, head[:9]), tree / "brief.md", tree) == []          # a short sha that is HEAD
+
+
+@pytest.mark.parametrize("pre_review", [False, True])
+def test_range_label_warning_is_advisory(tree, capsys, pre_review):
+    head = git(tree, "rev-parse", "HEAD")
+    evidence(tree, "run-abc", head)
+    span = git(tree, "rev-parse", "HEAD~1") + ".." + head
+    p = report(tree, head, summary=f"Range: {span}")
+    args = [str(p)] + (["--pre-review"] if pre_review else [])
+    # the warning is advisory in both modes; --pre-review also has [Y1] (m7-retrotool35: a report that lists no commit is no longer
+    # exempt, and a `Range:` line is not the field)
+    assert rp.main(args) == (1 if pre_review else 0)
+    out = capsys.readouterr().out
+    assert "warning: line 3 uses `Range:`. Use `Review range: BASE..TIP`" in out
+    assert ("[Y1] " in out and "lists no commit and has only a `Range:` line (line 3)" in out) is pre_review
+
+    p = report(tree, head, summary=f"Range: {span}\nReview range: {span}")
+    infos = []
+    rp.lint_text(p.read_text(), None, tree, infos=infos)
+    assert not any("uses `Range:`" in msg for msg in infos)
+
+
+# [Y1] (m7-retrotool33; retro 2026-12-17 #2): --pre-review wants a `Review range:` field in a report that lists commits
+
+Y1_SHA = "1a2b3c4d5e"
+
+
+def y1(text):
+    """The [Y1] findings of TEXT (the rule reads the report's lines only: no tree, no brief)."""
+    found = rp.missing_range_field(rp.report_lines(text))
+    assert all(rule == "Y1" for rule, _line, _message in found)
+    return found
+
+
+def y1_report(extra=""):
+    return f"# m7-x r1 report\n## Summary\n- done\n{extra}## Commits\n- `{Y1_SHA}` [tools] a change\n\nTested: {Y1_SHA} (make check)\nSTATUS: DONE\n"
+
+
+def test_y1_commits_without_a_review_range_field():
+    found = y1(y1_report())
+    assert len(found) == 1 and found[0][1] == 5, found
+    assert "lists 1 commit line(s) (the first: `1a2b3c4d5e`)" in found[0][2] and "no `Review range:` line" in found[0][2]
+
+
+@pytest.mark.parametrize("line,finding", [
+    ("Review range: `aaaa111..bbbb222`\n", None),
+    ("**Review range:** aaaa111..bbbb222\n", None),
+    ("- Review range: `aaaa111..bbbb222`.\n", None),
+    ("Review range: ..bbbb222\n", None),                     # an invalid field is [M1]'s finding (with a tree), never a second one here
+    ("Review range:\n", None),
+    ("Range: `aaaa111..bbbb222`\n", "only a `Range:` line (line 4)"),
+    ("- **Range**: aaaa111..bbbb222\n", "only a `Range:` line (line 4)"),
+    ("The review range is `aaaa111..bbbb222`.\n", "a range named in prose is not the field"),
+    ("BASE aaaa111, tip bbbb222.\n", "no `Review range:` line"),
+])
+def test_y1_only_the_field_counts(line, finding):
+    """One input changes per case: the line that names the range; the commit list stays."""
+    found = y1(y1_report(line))
+    if finding is None:
+        assert found == []
+    else:
+        assert len(found) == 1 and finding in found[0][2] and found[0][1] == 6 and "lists 1 commit line(s)" in found[0][2], found
+
+
+Y1_NO_COMMIT = ("# r\n## Summary\n- survey only, no commit; commit `1a2b3c4d5e` of lane3 was read\n{field}## Commits\n- none (the range holds no commit)\n"
+                "## Checks\n- 20261217 rows, 1048576 B\n| 1048576 | bytes |\n- defaced\n```\n- `1a2b3c4d5e` pasted log outside a commit section\n```\n"
+                "Tested: 1a2b3c4d5e (make check)\nSTATUS: DONE\n")
+
+
+def test_y1_a_report_that_lists_no_commit_needs_the_field_too():
+    """m7-retrotool35 (retro 2026-12-19 #2): the no-commit exemption is gone: a report-only or research report with no field is a
+    finding that names the empty-range form; the filled form (reportfill's) or any valid field clears it."""
+    text = Y1_NO_COMMIT.format(field="")
+    assert rp.listed_commits(rp.report_lines(text)) == []
+    found = y1(text)
+    assert len(found) == 1 and found[0][1] == 1, found
+    assert "lists no commit and has no `Review range:` line" in found[0][2] and "`Review range: `BASE..BASE` (empty: report only)`" in found[0][2]
+
+
+@pytest.mark.parametrize("field", [
+    "Review range: `1a2b3c4d5e..1a2b3c4d5e` (empty: report only)\n",     # the filled report-only form
+    "Review range: 1a2b3c4d5e..1a2b3c4d5e (empty: report only)\n",       # no backticks
+    "Review range: `aaaa111..bbbb222`\n",                                 # any field: [M1] judges its value with a tree
+])
+def test_y1_a_report_that_lists_no_commit_clears_with_a_field(field):
+    assert y1(Y1_NO_COMMIT.format(field=field)) == []
+
+
+def test_y1_a_report_that_lists_no_commit_with_only_a_range_line():
+    found = y1(Y1_NO_COMMIT.format(field="Range: `1a2b3c4d5e..1a2b3c4d5e`\n"))
+    assert len(found) == 1 and found[0][1] == 4 and "lists no commit and has only a `Range:` line (line 4)" in found[0][2], found
+
+
+@pytest.mark.parametrize("value,want", [
+    ("`1a2b3c4..1a2b3c4` (empty: report only)", True),
+    ("1a2b3c4..1a2b3c4 (Empty: Report Only)", True),
+    ("`1a2b3c4..1a2b3c4` ( empty : report only )", True),
+    ("`1a2b3c4..1a2b3c4`", False),
+    ("`1a2b3c4..1a2b3c4` (empty)", False),                 # the marker is the whole phrase, never a part of it
+    ("`1a2b3c4..1a2b3c4` empty: report only", False),      # without its brackets
+])
+def test_empty_range_marker_forms(value, want):
+    assert rp.empty_range_marked([f"Review range: {value}"]) is want
+    assert rp.empty_range_marked([f"Range: {value}"]) is False          # only the field carries the marker
+
+
+def test_y1_listed_commits_shapes():
+    full = "0123456789" * 4
+    lines = ["- `1a2b3c4d5e` subject", "* 1a2b3c4 subject", "1. **`1a2b3c4d5e`** subject", "| `1a2b3c4d5e` | subject |", f"- {full}: all digits, full length",
+             "1a2b3c4 a bare line outside a commit section", "- see 1a2b3c4d5e mid-line", "- 1a2b3c4d5ez not a sha", "- 1234567 a size",
+             "### Own commits (3)", "1a2b3c4 subject", "```", "2b3c4d5 pasted git log", "# 3c4d5e6 a comment in the fence, no heading", "```",
+             "## Checks", "4d5e6f7 bare again"]
+    assert rp.listed_commits(lines) == [(1, "1a2b3c4d5e"), (2, "1a2b3c4"), (3, "1a2b3c4d5e"), (4, "1a2b3c4d5e"), (5, full),
+                                        (11, "1a2b3c4"), (13, "2b3c4d5")]
+
+
+# m7-retrotool33fix1 (retrotool33 review P2): in a commit context any hex run is a sha: git abbreviates to letters only
+# (`dddeacbbfb`, `ddfceecdee` are commits of this repository) and to digits only (`7172167518`).
+
+Y1_ODD_SHAS = ["dddeacbbfb", "ddfceec", "7172167518", "4393313", "abcdefa" * 5 + "bcdef"]   # letters, digits; the last a full 40 of letters
+
+
+def y1_odd_report(sha, extra=""):
+    return f"# m7-x r1 report\n## Summary\n- done\n{extra}## Commits\n- `{sha}` [sym] a change\n\nTested: {sha} (make check)\nSTATUS: DONE\n"
+
+
+@pytest.mark.parametrize("sha", Y1_ODD_SHAS)
+def test_y1_letter_only_and_digit_only_shas_with_no_range_field(sha):
+    found = y1(y1_odd_report(sha))
+    assert len(found) == 1 and found[0][1] == 5, found
+    assert f"lists 1 commit line(s) (the first: `{sha}`)" in found[0][2] and "no `Review range:` line" in found[0][2]
+
+
+@pytest.mark.parametrize("sha", Y1_ODD_SHAS)
+def test_y1_letter_only_and_digit_only_shas_with_only_a_range_line(sha):
+    """The `Range:` line names no sha range here, so the commit list alone decides the finding."""
+    found = y1(y1_odd_report(sha, "Range: the Step 0 merge to the tip\n"))
+    assert len(found) == 1 and found[0][1] == 6, found
+    assert f"lists 1 commit line(s) (the first: `{sha}`)" in found[0][2] and "only a `Range:` line (line 4)" in found[0][2]
+
+
+@pytest.mark.parametrize("sha", Y1_ODD_SHAS)
+def test_y1_letter_only_and_digit_only_shas_clear_with_a_valid_review_range(sha):
+    assert y1(y1_odd_report(sha, f"Review range: `ddfceecdee..{sha}`\n")) == []
+    assert rp.listed_commits(rp.report_lines(y1_odd_report(sha))) == [(5, sha)]
+
+
+# Contract matrix (a): one case per input that decides whether a line lists a commit. Each case is a heading at line 1 and
+# the body lines after it; `want` is the [(line, sha)] listed_commits must return.
+@pytest.mark.parametrize("heading,body,want", [
+    # context 1: under a commit heading every row shape, a bare line and a fenced line count, whatever the hex digits
+    ("## Commits", ["- dddeacbbfb [sym] x"], [(2, "dddeacbbfb")]),                    # list item, letters, no backticks
+    ("## Commits", ["- 7172167518 [sym] x"], [(2, "7172167518")]),                    # list item, digits, no backticks
+    ("## Commits", ["1. **`ddfceec`** x"], [(2, "ddfceec")]),                         # numbered, bold, backticked
+    ("## Commits", ["| `4393313` | [docs] x |"], [(2, "4393313")]),                   # table row, digits
+    ("## Commits", ["ddfceecdee [tools] x"], [(2, "ddfceecdee")]),                    # bare line (git log --oneline)
+    ("### Own commits (2)", ["```", "dddeacb x", "7172167 y", "```"], [(3, "dddeacb"), (4, "7172167")]),   # fenced paste
+    ("## Commits", ["- none (the range holds no commit)"], []),                       # no sha at the start
+    ("## Commits", ["- see dddeacbbfb mid-line"], []),                                # not at the start of the row
+    ("## Commits", ["- dddeac too short"], []),                                       # 6 digits
+    ("## Commits", ["- dddeacbbfbz not hex"], []),
+    ("## Commits", ["- DDDEACBBFB upper case"], []),                                  # git prints lower case
+    ("## Commits", ["## Checks", "dddeacbbfb bare after the next heading"], []),      # the section ends at a heading
+    # context 2: elsewhere, backticks mark the run as a revision
+    ("## Notes", ["- `dddeacbbfb` [sym] x"], [(2, "dddeacbbfb")]),
+    ("## Notes", ["| `7172167518` | namepass | green |"], [(2, "7172167518")]),
+    ("## Notes", ["* **`ddfceec`**: x"], [(2, "ddfceec")]),
+    ("## Notes", ["- the fix is `dddeacbbfb`"], []),                                  # backticked, but mid-line prose
+    ("## Notes", ["`dddeacbbfb` a bare line outside a commit section"], []),          # no row marker
+    ("## Notes", ["```", "- `dddeacbbfb` pasted outside a commit section", "```"], []),
+    ("## Notes", ["Range: `dddeacbbfb..ddfceecdee`"], []),                            # a `Range:` line lists no commit (m7-p3sweep5)
+    ("## Notes", ["Range: 7172167518..4393313"], []),
+    ("## Notes", ["- **Range**: `7172167518..4393313`"], []),
+    ("## Commits", ["Range: `dddeacbbfb..ddfceecdee`"], []),                          # nor under a commit heading
+    ("## Notes", ["Range: `mml1-1.0..HEAD`"], []),                                    # names, no shas
+    ("## Notes", ["Range: `dddeacbbfb`"], []),                                        # one revision is no range
+    ("## Notes", ["Range: the Step 0 merge to the tip"], []),
+    ("## Notes", ["The range dddeacbbfb..ddfceecdee was reviewed."], []),             # prose, no label
+    # context 3: elsewhere without backticks only a mixed run or a full 40 is taken for a sha
+    ("## Notes", ["- 1a2b3c4 [sym] x"], [(2, "1a2b3c4")]),
+    ("## Notes", ["- " + "0123456789" * 4 + " x"], [(2, "0123456789" * 4)]),
+    ("## Notes", ["- " + "abcdefabcd" * 4 + " x"], [(2, "abcdefabcd" * 4)]),
+    ("## Notes", ["- defaced the old row"], []),                                      # a word
+    ("## Notes", ["- 20261217 rows"], []),                                            # a date
+    ("## Notes", ["| 1048576 | bytes |"], []),                                        # a size
+    ("## Notes", ["| 80110850 | `st05:func_8012D518` |"], []),                        # an address
+])
+def test_y1_listed_commits_contract_matrix(heading, body, want):
+    assert rp.listed_commits([heading, *body]) == want
+
+
+@pytest.mark.parametrize("value", ["`dddeacbbfb..ddfceecdee`", "7172167518..4393313", "`1a2b3c4d5e..2b3c4d5e6f`"])
+def test_y1_a_sha_range_on_a_range_line_alone_lists_no_commit(value):
+    """A report whose only commit mention is `Range: A..B` lists no commit: no [Y1]; the advisory `Range:` warning is its
+    whole answer (m7-p3sweep5, test_range_label_warning_is_advisory). The same line beside a commit list: the list decides."""
+    text = f"# r\n## Summary\n- done\nRange: {value}\nTested: ddfceecdee (make check)\nSTATUS: DONE\n"
+    assert rp.listed_commits(rp.report_lines(text)) == [] and y1(text.replace("Range:", "Review range:")) == []
+    found = y1(text)                    # m7-retrotool35: no commit listed, but no field either: the no-commit finding
+    assert len(found) == 1 and found[0][1] == 4 and "lists no commit and has only a `Range:` line (line 4)" in found[0][2], found
+    found = y1(text.replace("Tested:", "## Commits\n- dddeacbbfb [sym] x\n\nTested:"))
+    assert len(found) == 1 and found[0][1] == 6 and "(the first: `dddeacbbfb`)" in found[0][2] and "only a `Range:` line (line 4)" in found[0][2]
+
+
+def test_y1_pre_review_exit_and_ack(tree, capsys):
+    """The whole path: --pre-review fails on [Y1] with its how-to-clear line; the field or an ack of its own clears it; without
+    --pre-review the same report has no [Y1]."""
+    head, base = git(tree, "rev-parse", "HEAD"), git(tree, "rev-parse", "HEAD~1")
+    evidence(tree, "run-abc", head)
+    listed = f"- street 3 cleared by inputs, carded\n- `{head}` the commit"
+    p = report(tree, head, summary=listed)
+    assert rp.main([str(p), "--pre-review"]) == 1
+    out = capsys.readouterr().out
+    assert f"reportlint: [Y1] {p}:4: the report lists 1 commit line(s)" in out
+    assert f"reportlint: how to clear [Y1]: {rp.HOW_TO_CLEAR['Y1']}" in out
+    assert "reportlint: pre-review: 1 not accounted for (0 accounted)" in out
+    assert rp.main([str(p)]) == 0 and "[Y1]" not in capsys.readouterr().out
+    p = report(tree, head, summary=listed + f"\nRange: {base}..{head}")
+    assert rp.main([str(p), "--pre-review"]) == 1
+    assert "only a `Range:` line (line 5)" in capsys.readouterr().out
+    p = report(tree, head, summary=listed + "\n- reportlint ack [Y1] `the report lists 1 commit line(s)`: the listed commit belongs to another task")
+    assert rp.main([str(p), "--pre-review"]) == 0
+    assert "reportlint: pre-review: 0 not accounted for (1 accounted)" in capsys.readouterr().out
+    p = report(tree, head, summary=listed + f"\nReview range: `{base}..{head}`")
+    rp.main([str(p), "--pre-review"])
+    assert "[Y1]" not in capsys.readouterr().out
+
+
+def test_y1_m1_report_only_range_with_a_tree(tree, capsys):
+    """m7-retrotool35: the whole --pre-review path on a report that lists no commit. No field: [Y1]. `HEAD..HEAD` marked
+    `(empty: report only)`: neither [Y1] nor [M1]. The same range unmarked: [M1] (one revision). The marker on a range that holds a
+    commit, or on a BASE past TIP: [M1] (the marker claims one revision)."""
+    head, base = git(tree, "rev-parse", "HEAD"), git(tree, "rev-parse", "HEAD~1")
+    evidence(tree, "run-abc", head)
+
+    def run(field):
+        p = report(tree, head, summary="- survey only, no commit" + (f"\n{field}" if field else ""))
+        rp.main([str(p), "--pre-review"])
+        out = capsys.readouterr().out
+        return [r for r in ("Y1", "M1") if f"[{r}] " in out], out
+
+    assert run(None)[0] == ["Y1"]
+    assert run(f"Review range: `{head}..{head}` (empty: report only)")[0] == []
+    found, out = run(f"Review range: `{head}..{head}`")
+    assert found == ["M1"] and "is one revision (BASE is TIP)" in out and "(empty: report only)" in out, out
+    found, out = run(f"Review range: `{base}..{head}` (empty: report only)")
+    assert found == ["M1"] and "is marked `(empty: report only)` but" in out and "commits 1" in out, out
+    found, out = run(f"Review range: `{head}..{base}` (empty: report only)")
+    assert found == ["M1"] and "is marked `(empty: report only)` but" in out, out
+
+
+def test_h13_a_report_only_range_needs_no_tip_gate(tree, capsys):
+    """m7-retrotool35: [H13]'s "no tip gate cited" GAP is for a range that holds commits. A report-only field (the marker, one
+    revision: the same text, or a short and a full sha of one commit) needs no tip gate; the same range unmarked, or the marker on
+    two revisions, still has the GAP (and [M1] judges the marker)."""
+    head, base = git(tree, "rev-parse", "HEAD"), git(tree, "rev-parse", "HEAD~1")
+    evidence(tree, "run-abc", head)
+
+    def h13(field):
+        p = report(tree, head, summary=f"- survey only, no commit\n{field}")
+        rp.main([str(p), "--pre-review"])
+        out = capsys.readouterr().out
+        return "[H13] " in out and "cites no tip gate job" in out
+
+    assert not h13(f"Review range: `{head}..{head}` (empty: report only)")
+    assert not h13(f"Review range: `{head[:10]}..{head}` (empty: report only)")      # one commit, two spellings (resolved in the tree)
+    assert h13(f"Review range: `{head}..{head}`")                                    # no marker: not declared report only
+    assert h13(f"Review range: `{base}..{head}` (empty: report only)")               # the marker on two revisions
+    assert h13(f"Review range: `{head}..nosuchref` (empty: report only)")            # an end that does not resolve: never a pass
+
+
+@pytest.mark.parametrize("tok,tree_needed,want", [
+    ("aaaa111..aaaa111", False, True),       # the same text: one revision without a tree
+    ("aaaa111..bbbb222", False, False),      # two texts and no tree to resolve them: not report only
+])
+def test_report_only_range_without_a_tree(tok, tree_needed, want):
+    lines = [f"Review range: `{tok}` (empty: report only)"]
+    assert rp.report_only_range(lines, None, tok) is want
+    assert rp.report_only_range([f"Review range: `{tok}`"], None, tok) is False      # no marker: never
 
 
 def test_status_and_tested_revision(tree):
@@ -1323,7 +1762,9 @@ def test_harden7_a_valid_two_endpoint_range_with_its_preflight_passes(ntree):
     git(ntree, "commit", "-qam", "[docs] m7-x r1: claim row")
     tip = sym_rename(ntree)
     real = real_preflight(ntree, base, tip)
-    p = report(ntree, tip, checks=f"- make check: OK\n\nReview range: `{base}..{tip}`.\n{real}")
+    # m7-retrotool22 [H7]/[H8]: the range changes config/ and src/, so the clean control names its tip runs
+    p = report(ntree, tip, checks=f"- make check at {tip[:10]}: exit 0, byte-identical\n- make mergetests-range at {tip[:10]}: PASS\n"
+               f"\nReview range: `{base}..{tip}`.\n{real}")
     assert cli(p, ntree) == (0, [])
 
 
@@ -1736,29 +2177,32 @@ def test_pre_review_counts_only_findings_the_report_does_not_account_for(tree, c
     head = git(tree, "rev-parse", "HEAD")
     evidence(tree, "run-abc", head)
     brief = str(tree / "brief.md")
-    p = report(tree, head)
+    p = report(tree, head, empty_range=True)
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 0
     assert capsys.readouterr().out.splitlines()[-1] == "reportlint: pre-review: 0 not accounted for (0 accounted)"
     undone = "- street 3 not cleared"
-    p = report(tree, head, summary=undone)
+    p = report(tree, head, empty_range=True, summary=undone)
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1
-    out = capsys.readouterr().out.splitlines()
+    # the report-only field's [X1-info] line (no docs/claims.md in this tree; m7-retrotool35) is info, not a finding: left out here
+    out = [x for x in capsys.readouterr().out.splitlines() if "[X1-info]" not in x]
     assert out[1].startswith("reportlint: [D1] ") and out[-1].startswith("reportlint: pre-review: 1 not accounted for (0 accounted); fix each")
-    # the advisory line, the finding, the summary; and (m7-retrotool4 r1) the unchecked PASS claims' note and its count line
-    assert len(out) == 5 and out[2].startswith("reportlint: unchecked [U1] ") and "claim note(s) unchecked" in out[3]
+    # the advisory line, the finding, its how-to-clear line (m7-slpre1fix1), the summary; and (m7-retrotool4 r1) the unchecked
+    # PASS claims' note and its count line
+    assert out[2] == f"reportlint: how to clear [D1]: {rp.HOW_TO_CLEAR['D1']}"
+    assert len(out) == 6 and out[3].startswith("reportlint: unchecked [U1] ") and "claim note(s) unchecked" in out[4]
     base = "- make check: OK\n- make pc-check: OK\n- git diff --check: clean\n- routelint.py --range: 0 findings\n- branchclash.py: no conflict\n" \
            "- pytest trio: 12 passed\n- release check 3/3 at the tip: build/pc/release-check/run-abc/results.json\n"
-    p = report(tree, head, summary=undone, checks=base + "- reportlint: 0 findings (run last)\n")
+    p = report(tree, head, empty_range=True, summary=undone, checks=base + "- reportlint: 0 findings (run last)\n")
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1   # a result line that names no tag accounts for nothing
     capsys.readouterr()
-    p = report(tree, head, summary=undone, checks=base + "- reportlint: 1 finding ([D1] wrong: street 3 is named as not done, best result and lever given)\n")
+    p = report(tree, head, empty_range=True, summary=undone, checks=base + "- reportlint: 1 finding ([D1] wrong: street 3 is named as not done, best result and lever given)\n")
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1   # the tag named on the result line is no acknowledgment any more
     capsys.readouterr()
     ack = "- reportlint ack [D1] `street 3 not cleared`: wrong, street 3 is named as not done with its best result and lever\n"
-    p = report(tree, head, summary=undone, checks=base + "- reportlint: 1 finding\n" + ack)
+    p = report(tree, head, empty_range=True, summary=undone, checks=base + "- reportlint: 1 finding\n" + ack)
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 0
     assert capsys.readouterr().out.splitlines()[-1] == "reportlint: pre-review: 0 not accounted for (1 accounted)"
-    p = report(tree, head, summary=undone, checks=base + "- notes: [D1] is mentioned here only\n")
+    p = report(tree, head, empty_range=True, summary=undone, checks=base + "- notes: [D1] is mentioned here only\n")
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1   # a tag elsewhere is no acknowledgment
     assert rp.main([str(p), "--brief", brief]) == 1                    # the plain mode is unchanged
     capsys.readouterr()
@@ -1775,26 +2219,26 @@ def test_pre_review_acknowledges_findings_one_by_one(tree, capsys):
     brief = str(tree / "brief.md")
     two_missing = "- make check: OK\n- git diff --check: clean\n- routelint.py --range: 0 findings\n- pytest trio: 12 passed\n" \
                   "- release check 3/3 at the tip: build/pc/release-check/run-abc/results.json\n"   # no pc-check, no branchclash line
-    p = report(tree, head, checks=two_missing)
+    p = report(tree, head, empty_range=True, checks=two_missing)
     assert rules(rp.lint(p, tree / "brief.md", tree)) == ["C1", "C1"]
     out_of = lambda: capsys.readouterr().out.splitlines()
     # a raw pasted diagnostic (it even quotes the missing command) neither acknowledges the finding nor stands in for its result line
     raw = "reportlint: [C1] .team/m7-x-r1-report.md:9: the brief's checks name `make pc-check`; the report has no line for it\n" \
           "reportlint: [C1] .team/m7-x-r1-report.md:9: the brief's checks name `tools/branchclash.py`; the report has no line for it\n"
-    p = report(tree, head, checks=two_missing + raw)
+    p = report(tree, head, empty_range=True, checks=two_missing + raw)
     assert rules(rp.lint(p, tree / "brief.md", tree)) == ["C1", "C1"]
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1
     assert out_of()[-1].startswith("reportlint: pre-review: 2 not accounted for (0 accounted)")
     # one acknowledged finding does not cover a second of the same rule
     ack1 = "- reportlint ack [C1] \"name `make pc-check`\": not run, the PC build is untouched by a docs-only range\n"
-    p = report(tree, head, checks=two_missing + ack1)
+    p = report(tree, head, empty_range=True, checks=two_missing + ack1)
     assert rules(rp.lint(p, tree / "brief.md", tree)) == ["C1", "C1"]   # the ack line is no result line for the check either
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1
     out = out_of()
     assert [x for x in out if x.startswith("reportlint: [C1]")] and all("branchclash" in x for x in out if x.startswith("reportlint: [C1]"))
     assert out[-1].startswith("reportlint: pre-review: 1 not accounted for (1 accounted)")
     # the same ack twice covers the one finding it names, never the other; the spare line is reported as a repeat
-    p = report(tree, head, checks=two_missing + ack1 + ack1)
+    p = report(tree, head, empty_range=True, checks=two_missing + ack1 + ack1)
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1
     out = out_of()
     assert out[-1].startswith("reportlint: pre-review: 1 not accounted for (1 accounted)")
@@ -1804,12 +2248,12 @@ def test_pre_review_acknowledges_findings_one_by_one(tree, capsys):
                 "- reportlint ack [C1] \"name `make pc-check`\": ok\n",
                 "- reportlint ack [C1] `check`: not run, the PC build is untouched\n",
                 "- reportlint ack [C1] name make pc-check, not run, the PC build is untouched\n"):
-        p = report(tree, head, checks=two_missing + ack1.replace("make pc-check", "tools/branchclash.py") + bad)
+        p = report(tree, head, empty_range=True, checks=two_missing + ack1.replace("make pc-check", "tools/branchclash.py") + bad)
         assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1, bad
         assert out_of()[-1].startswith("reportlint: pre-review: 1 not accounted for (1 accounted)"), bad
     # each finding acknowledged on its own line: the check passes, and the plain mode still reports both
     ack2 = "- reportlint ack [C1] `tools/branchclash.py`: no lane branch is open beside this one, so there is nothing to test-merge\n"
-    p = report(tree, head, checks=two_missing + ack1 + ack2)
+    p = report(tree, head, empty_range=True, checks=two_missing + ack1 + ack2)
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 0
     assert out_of()[-1] == "reportlint: pre-review: 0 not accounted for (2 accounted)"
     assert rp.main([str(p), "--brief", brief]) == 1 and out_of()[-1] == "reportlint: 2 findings"
@@ -1829,7 +2273,7 @@ def test_pre_review_ack_subject_must_identify_one_finding(tree, capsys):
                   "- release check 3/3 at the tip: build/pc/release-check/run-abc/results.json\n"   # no pc-check, no branchclash line
     out_of = lambda: capsys.readouterr().out.splitlines()
     shared = "- reportlint ack [C1] \"the brief's checks name\": pc-check is irrelevant for this docs-only change\n"
-    p = report(tree, head, checks=two_missing + shared + shared)
+    p = report(tree, head, empty_range=True, checks=two_missing + shared + shared)
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1
     out = out_of()
     assert out[-1].startswith("reportlint: pre-review: 2 not accounted for (0 accounted)")
@@ -1838,14 +2282,14 @@ def test_pre_review_ack_subject_must_identify_one_finding(tree, capsys):
     assert sum("is ambiguous: 2 findings hold it" in x for x in out) == 2
     # the shared subject beside a unique ack for pc-check: still ambiguous, so branchclash stays unaccounted
     ack1 = "- reportlint ack [C1] \"name `make pc-check`\": not run, the PC build is untouched by a docs-only range\n"
-    p = report(tree, head, checks=two_missing + ack1 + shared)
+    p = report(tree, head, empty_range=True, checks=two_missing + ack1 + shared)
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1
     out = out_of()
     assert out[-1].startswith("reportlint: pre-review: 1 not accounted for (1 accounted)")
     assert [x for x in out if x.startswith("reportlint: [C1]")] and all("branchclash" in x for x in out if x.startswith("reportlint: [C1]"))
     # a duplicate of a unique ack placed before the other finding's own ack never takes it over
     ack2 = "- reportlint ack [C1] `tools/branchclash.py`: no lane branch is open beside this one, so there is nothing to test-merge\n"
-    p = report(tree, head, checks=two_missing + ack1 + ack1 + ack2)
+    p = report(tree, head, empty_range=True, checks=two_missing + ack1 + ack1 + ack2)
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 0
     out = out_of()
     assert out[-1] == "reportlint: pre-review: 0 not accounted for (2 accounted)"
@@ -2981,20 +3425,20 @@ def test_retrotool9_o7_o8_demotion_authority_and_stated_tiers(tree, monkeypatch)
 def test_retrotool9_o9_fakematch_marker_citations(tree, monkeypatch):
     monkeypatch.setattr(rp, "tier_pairs", lambda *a: [])
     base = _commit(tree, "src/ovl/st05/text.c", "void Title_step_glyph_cues(void) {\n}\n", "[st05] sibling")
-    _commit(tree, "src/ovl/st00/text_80111718.c", "void Stg_step_jittered_sprite(void) {\n}\n", "[st00] sibling")
+    _commit(tree, "src/ovl/st00/ruin_objects.c", "void Stg_step_jittered_sprite(void) {\n}\n", "[st00] sibling")
     base = git(tree, "rev-parse", "HEAD")
     bad = ("/* FAKEMATCH(frame-pad): unused 8-byte slot; sibling Title_step_glyph_cues is in another st00 file. */\n"
            "void Title_step_cue(void) {\n}\n")
-    tip = _commit(tree, "src/ovl/st00/text_801010C4.c", bad, "[st00] marker")
+    tip = _commit(tree, "src/ovl/st00/scene_cues.c", bad, "[st00] marker")
     found, _ = o_found(tree, o_report(tree, [], base=base, tip=tip), None)
     assert [r for r, _ in found] == ["O9"] and "it is defined in src/ovl/st05/text.c" in found[0][1]
     git(tree, "reset", "-q", "--hard", base)
-    good = ("/* FAKEMATCH(frame-pad): unused 8-byte slot; sibling Stg_step_jittered_sprite is in st00/text_80111718.c. */\n"
+    good = ("/* FAKEMATCH(frame-pad): unused 8-byte slot; sibling Stg_step_jittered_sprite is in st00/ruin_objects.c. */\n"
             "void Title_step_cue(void) {\n}\n")
-    tip = _commit(tree, "src/ovl/st00/text_801010C4.c", good, "[st00] marker")
+    tip = _commit(tree, "src/ovl/st00/scene_cues.c", good, "[st00] marker")
     assert o_found(tree, o_report(tree, [], base=base, tip=tip), None) == ([], [])
     git(tree, "reset", "-q", "--hard", base)
-    tip = _commit(tree, "src/ovl/st00/text_801010C4.c", good.replace("Stg_step_jittered_sprite", "Stg_no_such_fn"), "[st00] marker")
+    tip = _commit(tree, "src/ovl/st00/scene_cues.c", good.replace("Stg_step_jittered_sprite", "Stg_no_such_fn"), "[st00] marker")
     found, _ = o_found(tree, o_report(tree, [], base=base, tip=tip), None)
     assert [r for r, _ in found] == ["O9"] and "defined nowhere" in found[0][1]
 
@@ -3037,7 +3481,7 @@ def test_retrotool8_multi_output_exit_against_checksummary_records_on_the_comman
     a = _cs_run(tree, "make pc-check", "pc-check: FAIL")
     b = _cs_run(tree, "devicelint", "devicelint --range: 0 finding(s)")
     code, out = _rl_cli(tree, cite(a, b))
-    k3 = [l for l in out.splitlines() if "[K3]" in l]
+    k3 = [l for l in out.splitlines() if l.startswith("reportlint: [K3]")]  # not its how-to-clear line (m7-slpre1fix1)
     assert code == 1 and len(k3) == 1 and a.strip("`") in k3[0] and "result line" in k3[0], out
     a = _cs_run(tree, "make pc-check", "pc-check: 226 files compile clean")
     code, out = _rl_cli(tree, cite(a, b))
@@ -3094,9 +3538,9 @@ def test_shared_recipe_matrix(body, expected_findings, expected_notes):
     recipe_cases.assert_diagnostics(notes, expected_notes)
 
 
-def _recipewire_report(tree, body, *, env=True):
+def _recipewire_report(tree, body, *, env=True, empty_range=True):
     head = git(tree, "rev-parse", "HEAD")
-    p = report(tree, head, checks="", summary="Tooling complete.")
+    p = report(tree, head, checks="", summary="Tooling complete.", empty_range=empty_range)   # report only: the empty-range field (m7-retrotool35)
     block = ("## For the user\n```recipe\n" + ("# env: desktop session, sound on, fresh settings\n" if env else "")
              + f"# rev: {head}\n" + body + "\n```\n")
     p.write_text(p.read_text().replace("STATUS: DONE", block + "STATUS: DONE"))
@@ -3135,7 +3579,7 @@ def test_recipewire1_note_stays_a_note(tree, capsys, mode):
 
 
 def test_recipewire1_nonrecipe_brief_ignores_incidental_recipe(tree, capsys):
-    p, brief = _recipewire_report(tree, "make pc", env=False)
+    p, brief = _recipewire_report(tree, "make pc", env=False, empty_range=False)   # the plain mode, exact output: no range field
     brief.write_text("# Task m7-x\nFix the tooling.\n")
     assert rp.main([str(p), "--brief", str(brief)]) == 0
     assert capsys.readouterr().out == (
@@ -4187,3 +4631,209 @@ def test_checksumjob1_u1_flags_unfinished_missing_or_foreign_job_records(tree, m
     found, _ = new_rules(tree, "- make check: PASS\n", brief)
     u1 = [x for r, x in found if r == "U1"]
     assert len(u1) == 1 and "does not contain" in u1[0] and {r for r, _ in found} <= {"U1", "K4"}, found
+
+
+# --- m7-exrekey1fix1 (m7-exrekey1-r1-review.md #2, #3): a bare-name subject `[docs] subrechdr1fix2: ...` names that task --------
+def test_x1_a_bare_name_subject_with_a_claim_row_is_that_tasks_commit(ntree):
+    # the reviewer's example: 88d7b4fa14 `[docs] subrechdr1fix2: subrec28 carries ...` inside m7-exrekey1's range
+    base = git(ntree, "rev-parse", "HEAD")
+    x1_commit(ntree, "[docs] subrechdr1fix2: claim row",
+              row="| lane3 | m7-subrechdr1fix2 r1: `docs/hard/hard-m7-subrec2.md`, `docs/hard/subrec-shared-carries.md` | live |")
+    (ntree / "docs/hard").mkdir(parents=True, exist_ok=True)
+    x1_commit(ntree, "[docs] subrechdr1fix2: subrec28 carries as rows 46-49", "docs/hard/hard-m7-subrec2.md")
+    sha = x1_commit(ntree, "[docs] subrechdr1fix2: row 42 readers", "docs/hard/subrec-shared-carries.md")
+    assert rp.commit_task(ntree, sha, "[docs] subrechdr1fix2: row 42 readers", "m7-x r1") == "m7-subrechdr1fix2 r1"
+    found, infos = x1c(ntree, base, sha)
+    assert found == [], found
+    # the claim-row commit itself has no row at its parent (the reporting task's: it touches only docs/claims.md); the two edits are
+    # m7-subrechdr1fix2's
+    # m7-retrotool29: the claim-row commit, which changes only m7-subrechdr1fix2's row, is that task's too
+    assert any(x.startswith("[X1-info] 3 commit(s) judged against their own task's claim rows") and "(m7-subrechdr1fix2 r1)" in x
+               for x in infos), infos
+    # judged against ITS rows: a path its row does not hold still fires, as that task's finding
+    sha = x1_commit(ntree, "[docs] subrechdr1fix2: one more file", "docs/hard/other.md")
+    found = x1c(ntree, base, sha)[0]
+    assert len(found) == 1 and found[0][2].endswith(
+        ": docs/hard/other.md: not in m7-subrechdr1fix2 r1's LIVE row at the parent (extend the claim in a commit before the edit); "
+        "claim the path in a commit before the edit and keep the row live until the last commit "
+        "(`tools/claimslint.py --range BASE..TIP --task ID`)"), found
+
+
+def test_x1_a_bare_word_no_row_names_and_the_m7_form_keep_their_reading(ntree):
+    base = git(ntree, "rev-parse", "HEAD")
+    x1_commit(ntree, "[docs] m7-other r2: claim", row="| decomp | m7-other r2: `src/main/other.c` | live |")
+    a = x1_commit(ntree, "[main] m7-other: the m7- form, supported before", "src/main/other.c")
+    b = x1_commit(ntree, "[docs] progress: a bare word that no claim row names", "src/main/more.c")
+    c = x1_commit(ntree, "[main] other r2: a bare name with its attempt", "src/main/other.c")
+    assert rp.commit_task(ntree, a, "[main] m7-other: the m7- form, supported before", "m7-x r1") == "m7-other r2"
+    assert rp.commit_task(ntree, b, "[docs] progress: a bare word that no claim row names", "m7-x r1") == "m7-x r1"
+    assert rp.commit_task(ntree, c, "[main] other r2: a bare name with its attempt", "m7-x r1") == "m7-other r2"
+    assert rp.commit_task(ntree, c, "[main] x: the reporting task's own bare name", "m7-x r1") == "m7-x r1"
+    found = [x[2] for x in x1c(ntree, base, c)[0]]
+    assert len(found) == 1 and "src/main/more.c: no row of m7-x r1 in docs/claims.md at the parent" in found[0], found
+
+
+# --- m7-retrotool29 (retro 2026-12-09 #3): interleaved tasks on one lane; m7-subrec83-r1-review.md #2 (subrec75's 4a8725785c) -----
+def subrec83_shape(ntree):
+    """The reporting task m7-x r1 (subrec83's place) claims st17; m7-subrec75 r1 (reopened on the same lane) claims st14 and
+    commits its repair inside m7-x's range. Returns BASE."""
+    base = git(ntree, "rev-parse", "HEAD")
+    for d in ("src/ovl/st14", "src/ovl/st17", "docs/naming"):
+        (ntree / d).mkdir(parents=True, exist_ok=True)
+    x1_commit(ntree, "[docs] m7-x: claim row", row="| farmhits | m7-x r1: `src/ovl/st17/text.c`, `docs/naming/st17.md` | live |")
+    x1_commit(ntree, "[docs] claims: reopen", row="| farmhits | m7-subrec75 r1: `src/ovl/st14/text.c`, `docs/naming/st17.md` "
+                                                 "| live: resumed red-check repair |")
+    x1_commit(ntree, "[st17] m7-x: type two ObjHdr accesses", "src/ovl/st17/text.c")
+    return base
+
+
+def test_x1_interleaved_other_tasks_commit_is_attributed_not_a_finding(ntree):
+    base = subrec83_shape(ntree)
+    sha = x1_commit(ntree, "[st14] subrec75: restore byte-identical timer stores", "src/ovl/st14/text.c")
+    tip = x1_commit(ntree, "[st17] m7-x: one more", "src/ovl/st17/text.c")
+    found, infos = x1c(ntree, base, tip)
+    assert found == [], found
+    info = [x for x in infos if x.startswith("[X1-info]") and "claim rows" in x]
+    assert len(info) == 1 and f"{sha[:10]}: other task (m7-subrec75 r1)" in info[0], infos
+    # its claim-row commit names no task in its subject; it changes only m7-subrec75's row, so it is that task's as well
+    assert "claim-row commit" in info[0] and info[0].startswith("[X1-info] 2 commit(s)"), infos
+
+
+def test_x1_interleaved_commit_naming_two_tasks_stays_a_finding(ntree):
+    base = subrec83_shape(ntree)
+    x1_commit(ntree, "[st14] subrec75: restore timer stores (m7-subrec84 carry)", "src/ovl/st14/text.c")
+    found, _infos = x1c(ntree, base, git(ntree, "rev-parse", "HEAD"))
+    assert len(found) == 1 and "ambiguous attribution: its subject names m7-subrec75 r1 and also m7-subrec84" in found[0][2], found
+
+
+def test_x1_interleaved_commit_touching_the_own_claim_stays_a_finding(ntree):
+    base = subrec83_shape(ntree)
+    x1_commit(ntree, "[docs] subrec75: naming section", "docs/naming/st17.md")      # both rows claim it
+    found, _infos = x1c(ntree, base, git(ntree, "rev-parse", "HEAD"))
+    assert len(found) == 1 and ("ambiguous attribution: its subject names m7-subrec75 r1, but it touches docs/naming/st17.md, "
+                                "which m7-x r1's own LIVE row claims") in found[0][2], found
+
+
+def test_x1_unnamed_interleaved_commit_uses_unique_same_lane_claim(ntree):
+    base = subrec83_shape(ntree)
+    tip = x1_commit(ntree, "[st14] text: restore timer stores", "src/ovl/st14/text.c")
+    found, infos = x1c(ntree, base, tip)
+    assert found == [], found
+    assert any(f"{tip[:10]}: other task (m7-subrec75 r1)" in info for info in infos), infos
+
+
+# m7-retrotool29fix1 (m7-retrotool29-r1-review.md #1): [X1] shares claimslint's path: the reporting task plus a second task fails closed
+def test_x1_own_prefix_subject_naming_a_second_task_fails_closed(ntree):
+    base = subrec83_shape(ntree)
+    sha = x1_commit(ntree, "[st17] m7-x r1: repair with m7-subrec75 r1", "src/ovl/st17/text.c")
+    assert rp.commit_task(ntree, sha, "[st17] m7-x r1: repair with m7-subrec75 r1", "m7-x r1") == "m7-x r1"
+    found, infos = x1c(ntree, base, sha)
+    assert [x[0] for x in found] == ["X1"] and (f"{sha[:7]}" in found[0][2] and "ambiguous attribution: its subject names m7-x r1 "
+                                                 "and also m7-subrec75 (fail closed: not attributed;" in found[0][2]), found
+    # the fixture's own claim-row commit of m7-subrec75 stays attributed; this commit must not be
+    assert not any(f"{sha[:10]}: other task" in x for x in infos), infos
+
+
+def test_x1_own_attempt_mentioned_later_naming_a_second_task_fails_closed(ntree):
+    base = subrec83_shape(ntree)
+    sha = x1_commit(ntree, "[st17] m7-subrec75 r1 fix, see m7-x r1", "src/ovl/st17/text.c")
+    assert rp.commit_task(ntree, sha, "[st17] m7-subrec75 r1 fix, see m7-x r1", "m7-x r1") == "m7-x r1"
+    found, infos = x1c(ntree, base, sha)
+    assert [x[0] for x in found] == ["X1"] and "ambiguous attribution: its subject names m7-x r1 and also m7-subrec75" in found[0][2]
+    # the fixture's own claim-row commit of m7-subrec75 stays attributed; this commit must not be
+    assert not any(f"{sha[:10]}: other task" in x for x in infos), infos
+
+
+def test_x1_subject_naming_only_the_reporting_task_keeps_own_coverage(ntree):
+    # neighbouring forms that keep today's result: only the reporting task (attempt, hyphen attempt, bare m7- name), or no task
+    base = subrec83_shape(ntree)
+    for subject in ("[st17] m7-x r1: one more", "[st17] m7-x-r1: one more", "[st17] m7-x: one more", "[st17] text: one more"):
+        tip = x1_commit(ntree, subject, "src/ovl/st17/text.c")
+        found, infos = x1c(ntree, base, tip)
+        assert found == [] and not any("ambiguous" in x or f"{tip[:10]}: other task" in x for x in infos), (subject, found, infos)
+    # an unclaimed path under the own name stays the plain own-row finding
+    tip = x1_commit(ntree, "[st14] m7-x r1: st14 too", "src/ovl/st14/text.c")
+    found = x1c(ntree, base, tip)[0]
+    assert len(found) == 1 and found[0][2].split("; claim the path")[0].endswith(
+        ": src/ovl/st14/text.c: not in m7-x r1's LIVE row at the parent (extend the claim in a commit before the edit)"), found
+
+
+# m7-retrotool29fix2 (m7-retrotool29fix1-r1-review.md #1): [X1]'s infrastructure cases. Each asserts the returned record AND its
+# disposition: an unchecked note (`unchecked, not a pass`) in the second list, no finding, and never a silent pass
+X1_UNKNOWN = "the report's own task attempt (`m7-NAME rN`) is unknown: its claim coverage is unchecked, not a pass"
+
+
+@pytest.mark.parametrize("own", [None, "", "m7-x", "m7-x-r1"])
+def test_x1_unknown_own_task_attempt_is_unchecked_not_a_pass(ntree, own):
+    base = subrec83_shape(ntree)
+    tip = x1_commit(ntree, "[st14] text: an unclaimed edit", "src/ovl/st14/unclaimed.c")
+    infos = []
+    assert rp.claim_coverage(ntree, base, tip, 7, own, infos) == ([], [("X1", 7, X1_UNKNOWN)])
+    assert infos == []
+    # the neighbouring known form judges the same range: one finding, no note
+    found, notes = rp.claim_coverage(ntree, base, tip, 7, "m7-x r1", [])
+    assert notes == [] and len(found) == 1 and ": src/ovl/st14/unclaimed.c: not in m7-x r1's LIVE row at the parent" in found[0][2]
+
+
+def test_x1_unknown_own_task_in_a_report_is_an_unchecked_note_end_to_end(ntree):
+    # a report whose name and title give no `m7-NAME rN`: lint_text records the X1 note, prints no X1 finding
+    base = subrec83_shape(ntree)
+    tip = x1_commit(ntree, "[st14] text: an unclaimed edit", "src/ovl/st14/unclaimed.c")
+    p = ntree / ".team/notes.md"
+    p.write_text(f"# notes\n## Checks\n- make check: OK\n\nReview range: `{base}..{tip}`.\nTested: {tip} (make check)\nSTATUS: DONE\n")
+    notes, infos = [], []
+    found = rp.lint_text(p.read_text(), None, ntree, report_path=p, notes=notes, infos=infos)
+    assert [x for x in found if x[0] == "X1"] == [], found
+    assert [n for n in notes if n[0] == "X1"] == [("X1", 5, X1_UNKNOWN)], notes
+
+
+@pytest.mark.parametrize("rng", ["bogus", "tipless"])
+def test_x1_git_error_is_unchecked_not_a_pass(ntree, rng):
+    base = subrec83_shape(ntree)
+    tip = x1_commit(ntree, "[st14] text: an unclaimed edit", "src/ovl/st14/text.c")
+    if rng == "bogus":                                   # BASE names no commit; the tip still has docs/claims.md
+        base = "0123456789abcdef0123456789abcdef01234567"
+    else:                                                # TIP names no commit; BASE has docs/claims.md
+        tip = "fedcba9876543210fedcba9876543210fedcba98"
+    found, notes = rp.claim_coverage(ntree, base, tip, 9, "m7-x r1", [])
+    assert found == [] and len(notes) == 1, (found, notes)
+    rule, line, text = notes[0]
+    assert (rule, line) == ("X1", 9) and text.startswith("claim coverage unchecked (") and text.endswith("): not a pass")
+    assert "rev-list" in text or "fatal" in text, text
+
+
+@pytest.mark.parametrize("error", [PermissionError(13, "Permission denied", "docs/claims.md"), OSError(5, "Input/output error")])
+def test_x1_unreadable_claims_is_unchecked_not_a_pass(ntree, monkeypatch, error):
+    # the claims cannot be read at all (an OSError while claimslint reads them): one unchecked note, no finding, no pass
+    base = subrec83_shape(ntree)
+    tip = git(ntree, "rev-parse", "HEAD")
+
+    def boom(*_a, **_k):
+        raise error
+    monkeypatch.setattr(rp.claimslint, "attributed_findings", boom)
+    found, notes = rp.claim_coverage(ntree, base, tip, 3, "m7-x r1", [])
+    assert found == [] and notes == [("X1", 3, f"claim coverage unchecked ({str(error)[:120]}): not a pass")], notes
+
+
+def test_x1_claims_unparseable_at_a_parent_fail_closed_as_a_finding(ntree):
+    # docs/claims.md readable but holding no table at an edit's parent: no row of the task can be read, so the edit is a finding
+    base = subrec83_shape(ntree)
+    (ntree / "docs/claims.md").write_text("garbled: not a claims table\n")
+    git(ntree, "commit", "-qam", "[docs] claims garbled")
+    tip = x1_commit(ntree, "[st17] m7-x: one more", "src/ovl/st17/text.c")
+    found, notes = rp.claim_coverage(ntree, base, tip, 4, "m7-x r1", [])
+    assert notes == [] and len(found) == 1, (found, notes)
+    assert found[0][2].split("; claim the path")[0].endswith(
+        ": src/ovl/st17/text.c: no row of m7-x r1 in docs/claims.md at the parent (claim before the first edit)"), found
+
+
+def test_x1_no_claims_file_at_either_end_is_info_only_not_a_pass(ntree):
+    # a synthetic repo with no docs/claims.md at BASE or TIP: not covered, one info line, neither a finding nor a note
+    git(ntree, "rm", "-q", "docs/claims.md")
+    git(ntree, "commit", "-qm", "no claims")
+    base = git(ntree, "rev-parse", "HEAD")
+    (ntree / "src/main/cd.c").write_text("int y;\n")
+    git(ntree, "commit", "-qam", "edit")
+    infos = []
+    assert rp.claim_coverage(ntree, base, git(ntree, "rev-parse", "HEAD"), 2, "m7-x r1", infos) == ([], [])
+    assert infos == ["[X1-info] no docs/claims.md at BASE or TIP: claim coverage not run"]

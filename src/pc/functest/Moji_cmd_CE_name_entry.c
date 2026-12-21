@@ -1,11 +1,11 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM addresses, flag bits and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Moji_cmd_CE_name_entry` (src/main/game_800485E4.c, 1316 bytes, the message command 0xCE: the name entry, m7-mainbig2). The asm is Moji_cmd_CE_name_entry.s of the matching
+/* Equivalence test of the FUNCTIONAL `Moji_cmd_CE_name_entry` (src/main/collide_moji_hud.c, 1316 bytes, the message command 0xCE: the name entry, m7-mainbig2). The asm is Moji_cmd_CE_name_entry.s of the matching
  * build's split. With s = the slot (Moji_work, 0xC4 bytes per slot), W = the word s+0x6C (the command pointer; W[1] is the name length), n = (s8) the byte s+0x72, the cell k = W - (n - k) * 3
  * (a three-byte record; [1] is the shade, [2] the character), T = Moji_name_entry_glyphs (the 37 characters), E0 = Moji_name_entry_blink_colour (the cursor shade), E4 = Moji_name_entry_blink_step (its step), h = the halfword s+0x86 (signed):
  *
  *   1. if !(flags & 0x1000000): flags |= 0x1000000, hBC = 0, h = 0, the bytes +0x73 and +0x71 = 0, n = W[1], E0 = 0x60, E4 = 2, then cell k [2] = T[0] for k < n.
  *   2. c = the byte s+0x71; b = hB8 | hBA << 16; flags |= 0x10000000. The first applicable of:
- *      right (b & 0x40200000): c + 1 stored; if (s8)(c + 1) >= n: flags &= ~0x1000000, the halfword D_800C1B94[D_800989D4] + 4 + 2k = cell k [2] for k < n, ret 1; else h = search(cell c+1 [2]).
+ *      right (b & 0x40200000): c + 1 stored; if (s8)(c + 1) >= n: flags &= ~0x1000000, the halfword Score_records[D_800989D4] + 4 + 2k = cell k [2] for k < n, ret 1; else h = search(cell c+1 [2]).
  *         Then sound(0x82, 1, 0).
  *      left (b & 0x10800000): c - 1 stored when c != 0; sound(0x83, 1, 0); then h = search(cell [2] at the stored cursor).
  *      up edge (hBA & 0x10): hBC = 0, h + 1, sound(0x81). Up held ((b & 0x100010) == 0x10): if hBC >= 13 (unsigned): hBC = 12, h + 1, sound(0x81); else hBC + 1.

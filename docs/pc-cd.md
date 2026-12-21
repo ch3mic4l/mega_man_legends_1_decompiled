@@ -16,7 +16,7 @@ model follows it, and a contradicting Redux result is a recorded kept deviation 
 **Sources (legal).** The drive's behaviour comes only from psx-spx ("CDROM Controller": the status code, the command and response tables,
 the interrupt numbers INT1–INT5, Setmode, Setfilter; "CDROM Sector Encoding" and "CDROM XA Audio ADPCM" for the sector layout and the audio
 sectors; "CDROM File Formats" for the CUE sheet); the libcd API level (what `CdControl`/`CdSync` and the callbacks take and return) from
-psx-spx plus the game's own use of the calls (`src/main/game_80017618.c`); ISO 9660 from ECMA-119. Where those do not settle a behaviour it
+psx-spx plus the game's own use of the calls (`src/main/cd_loader.c`); ISO 9660 from ECMA-119. Where those do not settle a behaviour it
 is an [A] choice, marked where it is made and listed below. The CHD layout follows MAME's BSD-3-Clause format description in
 `src/lib/util/cdrom.cpp` and libchdr's public metadata definitions; no code copied (see `docs/legal.md`). No Sony header or library was read.
 The code cites the psx-spx section for each hardware behaviour.
@@ -59,7 +59,7 @@ Counted at call sites in the matching build's code (static, so a call through a 
 * **Setmode values seen:** 0xA0 (whole sectors 0x924, double speed), 0xC8 (double speed, XA-ADPCM, filter, 0x800 bytes); the direct sites pass a mode from data (not
   fixed in the code). The model decodes bits 3, 5, 6 and 7; bits 0, 1, 2, 4 are refused loudly (CDDA, auto-pause, report, ignore: nobody asks for them).
 * **Callbacks installed:** `Cd_sync_cb`, `Cd_sync_cb_advance`, `Cd_ready_cb_buffer`, `Cd_ready_cb_ring` and NULL (to clear). The overlays make no direct libcd call: their 186 calls
-  are to the main EXE's loader (`Cd_enqueue_*`, `Cd_is_busy`, `Cd_wait_idle`), which is C in `game_80017618.c` or still asm, and reaches this layer through the 11 calls.
+  are to the main EXE's loader (`Cd_enqueue_*`, `Cd_is_busy`, `Cd_wait_idle`), which is C in `cd_loader.c` or still asm, and reaches this layer through the 11 calls.
 
 ### The model
 
@@ -83,7 +83,7 @@ without a disc cannot go on, so this is not a state to emulate; the game's `whil
   **From inside a callback** [R] (Q12) they work the same way: the first response (INT3) arrives while the callback is still running (a `CdControl(Pause)` in a ready callback returns 1 after about 1 tick), a sync
   callback that response completes runs nested, inside the call, and the command's later responses (Pause's INT2 and its sync callback) come after the outer callback has returned; no INT1 follows a Pause.
   **The `result` pointer** [R] (Q13): only the command's **first** response is written through it (the bytes of a Pause's or SeekP's INT2 go to the sync callback and to `CdSync`'s buffer, not to it), and the library has
-  stored it by the time the call returns, so a caller's buffer need only outlive the call (an automatic array is safe, as is the loader's static `D_80098A98`). The model does the same (`cmd_result` is cleared once written).
+  stored it by the time the call returns, so a caller's buffer need only outlive the call (an automatic array is safe, as is the loader's static `Cd_result`). The model does the same (`cmd_result` is cleared once written).
 * **`CdSync(1)`** returns 0 while a command is in flight (one poll quantum later), else [R] 2 (CdlComplete) for a command that ended well, also when none was ever sent, 5 after an error, with the result
   bytes copied out; `CdSync(0)` advances the model until the command completes (bounded: 30 s of model time, then a loud failure) and returns the same. Both work inside a callback ([R] Q12: `CdSync(1)` there returns 2 when the drive is idle).
 * **Busy polls.** The game spins on `CdSync(1)` until it succeeds (`Cd_control_retry`). With no thread to move the model, a `CdSync(1)` that finds the drive busy
@@ -276,7 +276,7 @@ and into the pregap; the ISO walk and the HLE read of a 30-sector file against t
 `disks/us/MML.cue` and, when it exists, `build/us/MML.cue`, the program opens the image read-only, finds `ROCK_NEO.EXE` through the ISO 9660 directory (reads of the PVD and the root
 directory go through the HLE, expected LBA 172), reads it with the game's own pattern (Setmode 0xA0, Setloc, ReadS, a ready callback taking the 12-byte header, checking its position and the data into a ring of 10
 slots), checks its SHA-1 against `config/disc.us.yaml`, copies the text segment into `ps1ram` at the PS-X EXE header's load address and compares two main data symbols reached through the generated
-`syms.ld` (`Cd_file_table`, `D_80087670`, 32 bytes each). The expected bytes are derived at run time by the wrapper (addresses from `build/us/main.elf`, bytes from `extract/us/disc/ROCK_NEO.EXE`),
+`syms.ld` (`Cd_file_table`, `Cd_dispatch_routines`, 32 bytes each). The expected bytes are derived at run time by the wrapper (addresses from `build/us/main.elf`, bytes from `extract/us/disc/ROCK_NEO.EXE`),
 passed on the command line and never printed or stored; a RAM image that is still zero cannot pass by accident (checked before the copy, and the wrapper refuses an all-zero expectation). Negative runs: a wrong LBA
 and a wrong SHA-1 must FAIL, and the program itself reads the right file at LBA + 1 and checks the hash differs, and a read over the end of the image does not succeed. Output stays under `build/pc/cd/`: the log `cdcheck.log` is opened without following a symbolic link, only if it is a plain file with one hard link (so nothing outside `build/` can be truncated through it), and its handle is
 used for every run. The generated inputs (`build/pc/syms.ld`, the program) are checked after the build step, so the first run on a fresh `make pc` tree builds them. `pc-cd: PASS (...)` / `FAIL (...)`, exit 0 / 1 (a check failed, a run that times out included) / 2 (setup error: a
@@ -307,7 +307,7 @@ and sector to sector, and is kept apart per channel. A **change** (file, channel
 **The mix** (`pc_xa_mix`, applied after decoding, so the exit test sees the raw decoder output). `CdMix` stores four volumes (`pc_cd_get_mix`); left out = (L
 * val0 + R * val3) / 0x80, right out = (R * val2 + L * val1) / 0x80, clamped to s16; a mono stream feeds both inputs. **Field order:** psx-spx's registers are
 ATV0 = L->L, ATV1 = L->R, ATV2 = R->R, ATV3 = R->L, and `CdlATV`'s `val0..val3` are taken in that register order [A]. The task text listed L->L, L->R, R->L,
-R->R; the game's own stereo setting (`val0 = val2 = volume`, `val1 = val3 = 0`, see `src/main/game_80017618.c`) and psx-spx's own example (80h, 0, 80h, 0) only
+R->R; the game's own stereo setting (`val0 = val2 = volume`, `val1 = val3 = 0`, see `src/main/cd_loader.c`) and psx-spx's own example (80h, 0, 80h, 0) only
 fit the register order, so that is the one used ([R] confirmed in part 3: the library's `CdMix` stores val0..val3 to ATV0..ATV3 in that order, then applies them, Q10). Before any `CdInit` the stored volumes are zero; [R] `CdInit` and `CdReset(1)` store
 0x80, 0, 0x80, 0 (the library's own, measured), so the mixed output is the raw one until the game calls `CdMix`.
 

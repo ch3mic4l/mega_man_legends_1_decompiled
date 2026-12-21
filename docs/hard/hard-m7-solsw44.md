@@ -132,23 +132,23 @@ not promotions. Every row retains the source revision 6b31b34032b59a3e7bab76ccc7
 
 | File / function | Whole-unit NM baseline | Result and reason |
 | --- | --- | --- |
-| `src/ovl/st06/text_8010D2E8.c: func_8010DD70` | MATCH | untried; word/halfword overlap device; independent-store ruling does not cover it (stagefam6/retry2a, prior solsw22) |
-| `src/ovl/st06/text_8010D2E8.c: func_8010E234` | MATCH | untried; same refused overlap device as its family copy |
-| `src/ovl/st1a/text_80113460.c: func_80116C10` | 1 differing line (score 5) | untried; early +0x4E0 pointer reaches only one flags field (stagefam1/stagerule1, prior solsw4/solsw17) |
-| `src/main/game_80043F34.c: func_80045FE4` | 2 differing lines (score 260) | untried; dead result copy/return delay slot; exact old form requires redundant branch (mainbig4/mainrule1/retry3a) |
-| `src/main/game_80043F34.c: func_80046008` | 2 differing lines (score 260) | untried; same refused redundant-branch form as its exact twin |
+| `src/ovl/st06/contribution_talkers.c: func_8010DD70` | MATCH | untried; word/halfword overlap device; independent-store ruling does not cover it (stagefam6/retry2a, prior solsw22) |
+| `src/ovl/st06/contribution_talkers.c: func_8010E234` | MATCH | untried; same refused overlap device as its family copy |
+| `src/ovl/st1a/actor_chaser.c: func_80116C10` | 1 differing line (score 5) | untried; early +0x4E0 pointer reaches only one flags field (stagefam1/stagerule1, prior solsw4/solsw17) |
+| `src/main/stage_fx.c: func_80045FE4` | 2 differing lines (score 260) | untried; dead result copy/return delay slot; exact old form requires redundant branch (mainbig4/mainrule1/retry3a) |
+| `src/main/stage_fx.c: func_80046008` | 2 differing lines (score 260) | untried; same refused redundant-branch form as its exact twin |
 | `src/ovl/st11/text.c: func_80101218` | 3 differing lines (score 15) | untried; F388 one masked halfword is one field; splitting it into byte tests explicitly refused (11-03 solsw34 ruling, stagefam3) |
 | `src/ovl/st11/text.c: func_8010011C` | 6 differing lines (score 460) | untried; F354 early table-address form explicitly refused 11-03 (stagerule1, prior solsw22) |
 | `src/ovl/st11/text.c: func_801007CC` | 7 differing lines, size 640 vs 644 bytes (score 285) | miss; real local snapshot probes above |
-| `src/ovl/st1a/text_80113460.c: func_80116874` | 21 differing lines, size 304 vs 316 bytes (score 1234) | miss; real chase/result view above, best 1 / 10 |
-| `src/main/game_80043F34.c: Stage_effect_pickup_test` | 22 differing lines (score 810) | miss; native table indexing probes above |
+| `src/ovl/st1a/actor_chaser.c: func_80116874` | 21 differing lines, size 304 vs 316 bytes (score 1234) | miss; real chase/result view above, best 1 / 10 |
+| `src/main/stage_fx.c: Stage_effect_pickup_test` | 22 differing lines (score 810) | miss; native table indexing probes above |
 | `src/ovl/st1e/text.c: func_80100D84` | 23 differing lines, size 204 vs 220 bytes (score 512) | untried; original writes an unused local vector; neither 11-03 mask ruling nor a frame gap justifies those writes (stageasm21/retry10b, prior solsw17) |
-| `src/main/game_80043F34.c: StgFx_spray` | 25 differing lines (score 151) | miss; real declaration/success-arm probes above |
-| `src/ovl/st05/text_8012B314.c: func_8012B788` | 60 differing lines, size 368 vs 372 bytes (score 1810) | untried; shared hit gate already retained; index/counter/control-flow variants exhausted (stagesingle1 r6/retry4a, prior solsw22) |
-| `src/main/game_80043F34.c: func_800441CC` | 65 differing lines, size 572 vs 592 bytes (score 2925) | miss; new PL_WORK-field probes above |
-| `src/main/game_80043F34.c: func_80046B34` | 65 differing lines, size 1032 vs 1028 bytes (score 1875) | untried; product/loop register allocation; typed and store forms exhausted (maintwentyfirst1/mainbig5/mainrule1); >1,000 B |
-| `src/main/game_80043F34.c: func_8004441C` | 115 differing lines, size 1308 vs 1296 bytes (score 1360) | untried; typed motion pair already tried (prior solsw9), plus mainfifteenth1/mainbig5 register-allocation residual; >1,000 B |
-| `src/main/game_80043F34.c: StgFx_refill_spray_entries` | 131 differing lines, size 208 vs 528 bytes (score 12525) | untried; unrolled/table-cursor/real-index-array forms already tried (mainseventh1, ptrorder, prior solsw9); private leaf frame remains unresolved |
+| `src/main/stage_fx.c: StgFx_spray` | 25 differing lines (score 151) | miss; real declaration/success-arm probes above |
+| `src/ovl/st05/trial_opening.c: func_8012B788` | 60 differing lines, size 368 vs 372 bytes (score 1810) | untried; shared hit gate already retained; index/counter/control-flow variants exhausted (stagesingle1 r6/retry4a, prior solsw22) |
+| `src/main/stage_fx.c: func_800441CC` | 65 differing lines, size 572 vs 592 bytes (score 2925) | miss; new PL_WORK-field probes above |
+| `src/main/stage_fx.c: func_80046B34` | 65 differing lines, size 1032 vs 1028 bytes (score 1875) | untried; product/loop register allocation; typed and store forms exhausted (maintwentyfirst1/mainbig5/mainrule1); >1,000 B |
+| `src/main/stage_fx.c: func_8004441C` | 115 differing lines, size 1308 vs 1296 bytes (score 1360) | untried; typed motion pair already tried (prior solsw9), plus mainfifteenth1/mainbig5 register-allocation residual; >1,000 B |
+| `src/main/stage_fx.c: StgFx_refill_spray_entries` | 131 differing lines, size 208 vs 528 bytes (score 12525) | untried; unrolled/table-cursor/real-index-array forms already tried (mainseventh1, ptrorder, prior solsw9); private leaf frame remains unresolved |
 
 ## Families
 

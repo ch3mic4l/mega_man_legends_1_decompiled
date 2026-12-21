@@ -128,9 +128,9 @@ void pc_hook_cpu_threads(void) {
     rtpt_seen = rtpt;
 }
 
-/* libpcrt.a is linked by programs without the game; the hook is called only from game code, which defines Sound_queue_command (src/main/game_80017618.c), so the reference is weak:
+/* libpcrt.a is linked by programs without the game; the hook is called only from game code, which defines Sound_queue_command (src/main/cd_loader.c), so the reference is weak:
  * the programs that never call the hook link without it. Same signature as the definition (include/actorhelpers.h). */
-extern void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2) __attribute__((weak));
+extern void Sound_queue_command(u16 id, s32 word_a, s32 word_b) __attribute__((weak));
 
 /* Sound_queue_command(cmd, 0, 0) for a call that passes the command alone. The consumer of command 0x41 (kind 1 in Sound_command_records, Sound_command_start_sep) reads the queued word +4 only for
  * being nonzero (nonzero: skip the shortcut that, for a slot already playing this command, sets the volume 0x7F and returns) and never the word +8; 0 and 0 are the plain
@@ -180,21 +180,21 @@ void pc_hook_st18_pool_slot_make(void) {
     PS1_FN(St18_pool_slot_make_fn, ST18_POOL_SLOT_MAKE_FN)();
 }
 
-/* func_80051B68 of main (game_800485E4.c), weak like Sound_queue_command above: libpcrt.a is linked by programs without the game. Same signature as the definition. */
-extern void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val) __attribute__((weak));
+/* Hit_queue_test of main (collide_moji_hud.c), weak like Sound_queue_command above: libpcrt.a is linked by programs without the game. Same signature as the definition. */
+extern void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val) __attribute__((weak));
 
-/* func_80051B68(rec, kind, arg, 0) for the class handler that passes three arguments. The PS1 caller (st03 St03_eighth_scale_actor_run) leaves a3 as the object's first handler (D_80117414[f08]) and
+/* Hit_queue_test(rec, kind, arg, 0) for the class handler that passes three arguments. The PS1 caller (st03 St03_eighth_scale_actor_run) leaves a3 as the object's first handler (D_80117414[f08]) and
  * rand left it: not a constant (ScaleMatrix, called just before, touches only t0..t5 and v0), so no PS1 value can be reproduced. 0 is the native residue policy (PS1_RESIDUE sets such
  * words to 0): the hit record's value 0 leaves the target's word +0x188 as it was (Contact_test_object adds `val & 0xFF` and ORs `val & ~0xFF`), the collision still runs. */
 void pc_hook_hit_queue(void *rec, int kind, int arg) {
-    func_80051B68((u8 *)rec, (s32)kind, (s32)arg, 0);
+    Hit_queue_test((u8 *)rec, (s32)kind, (s32)arg, 0);
 }
 
-/* libpcrt.a is linked by programs without the game; the hook is called only from game code, which defines func_8002F9C4 (src/main/game_8002E3D0.c), so the reference is weak. */
-extern void func_8002F9C4(u8 *rec, u8 *key) __attribute__((weak));
+/* libpcrt.a is linked by programs without the game; the hook is called only from game code, which defines Table_lookup_entry_stage (src/main/actor_math.c), so the reference is weak. */
+extern void Table_lookup_entry_stage(u8 *rec, u8 *key) __attribute__((weak));
 
 void pc_hook_stage_entry_register(void *rec) {
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
 }
 
 void pc_hook_matrix_trans_zero(void *m) {

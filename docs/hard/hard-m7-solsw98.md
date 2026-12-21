@@ -12,8 +12,8 @@ Untried means no fresh source form after scoring and history screening.
 
 `make expected` supplied the expected objects. The complete survey used
 `tools/diff.py FUNC --nonmatching`, at the source's configured settings:
-main -G32/-O2, except `game_8005ECE0.c` at its existing -G0/-O2 cut.
-`game.c` retains its configured absolute extern for D_80098B1C. No setting
+main -G32/-O2, except `start_menu.c` at its existing -G0/-O2 cut.
+`game.c` retains its configured absolute extern for Boot_task_state. No setting
 was measured or changed outside that configuration.
 
 The sandbox rejects the legacy compiler before it emits assembly, producing
@@ -259,7 +259,7 @@ loop-constant rulings apply; no unused frame pad.
 Unchanged FUNCTIONAL; approximately 10 focused minutes. Fourteen: real two-field arm subrecord at
 three natural scopes; bounded u16 amplitude and unsigned wave height; live step/amplitude scope;
 actual 32-byte allocated line packet; high-term-first packed coordinate; signed wave temporary;
-selected combinations. Allocation size is independently present in game_8002D004.c. Best score
+selected combinations. Allocation size is independently present in model_tables.c. Best score
 48/1330, 924/928 B; fewest lines 40/1910, 932/928 B; exact-size trial 47/1840, 928/928 B.
 Multi-field records, bounded local widths and ordinary expressions apply. Primitive argument
 registers, Y arithmetic and early-exit address setup still differ. No parameter narrowing or early
@@ -446,7 +446,7 @@ rows have zero conversion minutes; their scoring/history time is shared.
 | `Save_image_seal` | 19 / 195 | 1828 / 1828 | Fresh miss above. Initial miss above; 11-02 local reuse. solsw53's refused placement form stays refused. |
 | `func_80012BC4` | 29 / 1445 | 192 / 188 | Fresh miss above. Prior screen: TCB-base reload and gp allocation. Cursor, named status and kernel-table forms already logged. mainninth1, solsw9/59, retry12c. No hoisted plain read across stores (11-04). |
 | `func_80060618` | 29 / 358 | 1256 / 1256 | Fresh miss above. Initial miss above; 11-02 local reuse. No one-iteration scheduling loop. |
-| `func_80037440` | 44 / 2560 | 240 / 244 | Untried: mixed gp byte/word ownership of D_8009856C; no D1 authorization. mainretry2, functd7, retry10c, solsw70. |
+| `func_80037440` | 44 / 2560 | 240 / 244 | Untried: mixed gp byte/word ownership of Actor_effect_counts_by_class; no D1 authorization. mainretry2, functd7, retry10c, solsw70. |
 | `func_8003450C` | 51 / 2893 | 416 / 416 | Untried: defined third keep argument and zero policy represent original stack residue; a two-argument/unset-local form is not defined C. mainfix1, maintwentyfifth1, retry10c. |
 | `func_8006227C` | 53 / 4005 | 248 / 236 | Fresh miss above. Prior screen: quotient/packet scheduling; goto and constant forms already logged. mainrule1, retry10d, solsw21/31. |
 | `func_80062028` | 60 / 3495 | 252 / 240 | Fresh miss above. Prior screen: digit-loop constants and frame; structured/goto and hoisting forms exhausted. mainold1, retry10d, solsw21/31. |

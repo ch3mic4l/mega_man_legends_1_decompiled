@@ -1,6 +1,6 @@
-/* Equivalence test of the FAKEMATCH(incompatible-call) `Map_trigger_lookup` (src/main/game_800485E4.c): the trigger lookup of an actor record. Stage rung of
+/* Equivalence test of the FAKEMATCH(incompatible-call) `Map_trigger_lookup` (src/main/collide_moji_hud.c): the trigger lookup of an actor record. Stage rung of
  * `build/pc/fncov/default.json` (the stop at pass 7339 after Stage_trigger_test). Its callees run for real: Map_cells_around_point, Map_tile_by_index, Map_set_probe_vector,
- * Map_part_slope_height, Map_clip_box (through the box-test table D_8008AA24), RotMatrixY and ApplyMatrixSV (the libgte HLE).
+ * Map_part_slope_height, Map_clip_box (through the box-test table Map_box_tests), RotMatrixY and ApplyMatrixSV (the libgte HLE).
  * The expectation comes from the original asm, read instruction by instruction (Map_trigger_lookup.s of the matching build's split), record R:
  *
  *   - the 8 bytes at R+0x14 (x, y, z, pad halfwords) are the point `pos`; `mov` is a copy whose x and z halfwords get the x and z of ApplyMatrixSV(
@@ -14,7 +14,7 @@
  *   - a box entry is 0x10 bytes: halfwords x0 x1 z0 z1 (each added to origin x or z in 16 bits and stored as the test's box), the part list address at +8 and
  *     the sub-part count at +0xC; the list ends at the first following entry with zero at +8. A part is 8 bytes: y0 y1 type param. When the FIRST part's
  *     halfword at +4 is below 0x100 (unsigned) the box is skipped. Otherwise the probe is `mov` when bit 15 of that part's +6 is set, else `pos`: its 8
- *     bytes are copied to scratchpad 0xC0, and the box test D_8008AA24[(type & 0xF0) >> 4] is called with the box (four halfwords at the stack) and, in a1, the
+ *     bytes are copied to scratchpad 0xC0, and the box test Map_box_tests[(type & 0xF0) >> 4] is called with the box (four halfwords at the stack) and, in a1, the
  *     scratchpad address of the probe left by the copy (the PS1 call passes the box alone; the PC passes the address: the spy row below). Zero rejects the box;
  *   - on acceptance the sub-parts run, `cnt` of them, each: box[4] = origin y + y0 - (halfword at 0x12E) and box[5] = origin y + y1 - (halfword at 0x12C),
  *     16-bit; Map_part_slope_height(box, low byte of the part's type) (for the type bytes used here, 0..7 and 0x14..0x17, it subtracts the same two scratchpad
@@ -35,7 +35,7 @@
  * Not reached: table indices 2..7 (Map_clip_wall_right_top/E750 are C with their own tests but not wired into this scene; Map_clip_wall_right_bottom/ECD0/EF90/F150 are still asm), and
  * type bytes of a part other than 0..7 and 0x14..0x17 (Map_part_slope_height's ramps and diagonals have no test of their own yet): whether the stage path reaches them is
  * not measured here. A sub-part count of zero (2^32 iterations) and a probe whose cells lie beyond RAM are not run.
- * Hand mutations of the C under test that this test fails (each on a scratch copy of game_800485E4.c, never the expectations): the part-type bound `>= 0x100`
+ * Hand mutations of the C under test that this test fails (each on a scratch copy of collide_moji_hud.c, never the expectations): the part-type bound `>= 0x100`
  * as `> 0x100` (one case, the type exactly 0x100), the probe choice by bit 15 swapped, `/ 2` of the box centre as `>> 1` (negative odd sums), the floor test
  * `box[4] < floor` as `<=`, the list choice `& 0xFFF` as `& 0xFFFF`, the cell word's mask dropped (an address beyond RAM: the program aborts), the table
  * index `>> 4` as `>> 3` (address 0: aborts), the output angle read from +0x58, `vec` ignored, mov.z moved by the x offset, the output type as the low byte,
@@ -58,7 +58,7 @@ typedef struct {
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: RotMatrixY reads it, and it is zero in the test's RAM until filled */
 s32 Map_trigger_lookup(u8 *rec, u32 vec, Hit *out);
-s32 Map_clip_box(s16 *box, s32 arg1);
+s32 Map_clip_box(s16 *box, s32 unused_type);
 
 #define REC 0x00123000u /* the actor record: 0x80 bytes used */
 #define REC_WIN (REC - 0x40u)
@@ -560,7 +560,7 @@ static void run_case(int mode) {
     int ok;
 
     gen_case(&s, &c, mode);
-    memcpy(old_table, D_8008AA24, sizeof(old_table));
+    memcpy(old_table, Map_box_tests, sizeof(old_table));
     for (k = 0; k < SP_LEN; k++)
         sc0[k] = (u8)rng();
     memcpy(g_scratch + SP_LO, sc0, SP_LEN);
@@ -630,7 +630,7 @@ static void run_case(int mode) {
     n_floor += a.sub_floor;
     n_rej += a.box_rej;
     n_vec += c.vec_on;
-    memcpy(D_8008AA24, old_table, sizeof(old_table));
+    memcpy(Map_box_tests, old_table, sizeof(old_table));
 }
 
 void functest_Map_trigger_lookup(void) {

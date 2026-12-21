@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St05_test_gate_crossed` of the st05 overlay (src/ovl/st05/text_8012B314.c; the C symbol of the PC build is st05__St05_test_gate_crossed): the asm (372 bytes), step by step:
+/* Equivalence test of `St05_test_gate_crossed` of the st05 overlay (src/ovl/st05/trial_opening.c; the C symbol of the PC build is st05__St05_test_gate_crossed): the asm (372 bytes), step by step:
  *   - i = 0; e = the pointer in the word at 0x801379E4 + (s8)(byte 0xF of the record) * 0x34; the entries are 6 bytes {s16 x; s16 z; u8 sub; u8 flat}; an entry with x == 0 ends the list (the result is 0).
  *   - n = sub + 1. flat == 0: mid = (player.pos.z + player.pos2.z) >> 1 (arithmetic, the player at 0x800B51B0, pos at +0x14, pos2 at +0x2C, the halfwords x, y, z); the band is z - n * 64 <= mid <= z + n * 64;
  *     the two differences are a = x - (u16)pos2.x and b = x - (u16)rec.pos.x (the record's pos at +0x14). flat != 0: the same with the axes swapped (mid from x, band on x, a = z - (u16)pos2.z, b = z - (u16)rec.pos.z).
@@ -194,6 +194,11 @@ void functest_st05_St05_test_gate_crossed(void) {
         static const s16 p4[] = {-10, 0, 0, 0}, r4[] = {50, 20}; /* flat 1: mid -5, band on x 20 +- 64; a = 30 - 0, b = 30 - 20 */
         static const s16 p5[] = {-10, 0, 0, 40}, r5[] = {50, 20};
         static const s16 p6[] = {-10, 0, 0, 20}, r6[] = {50, 60}; /* a = 10, b = -30: a hit */
+        /* Widest band. At its upper edge X wraps from -32768 to 32767, at its lower edge Z does the reverse. */
+        static const s16 ex[] = {-32768, 0, 255, 0}, px[] = {0, 16384, 0, 16384}, rx[] = {1, 0};
+        static const s16 ez[] = {1, -32768, 255, 1}, pz[] = {-16383, 0, -16383, 1}, rz[] = {0, 0};
+        static const s16 pastX[] = {0, 16385, 0, 16385}, pastZ[] = {-16384, 0, -16384, 1};
+        static const s16 fromMin[] = {0, 0, -32768, 0}, fromMax[] = {0, 0, 32767, 0};
 
         memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
         set_case(ps1ram, 0, 0, e0, 2, p0, r0);
@@ -216,6 +221,24 @@ void functest_st05_St05_test_gate_crossed(void) {
         memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
         set_case(ps1ram, 0x7F, 1, e1, 3, p6, r6);
         FT_CHECK(sf_run("lit 6", NULL));
+        memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
+        set_case(ps1ram, 0, 0, ex, 1, px, rx);
+        FT_CHECK(sf_run("X upper edge", NULL));
+        memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
+        set_case(ps1ram, 0, 0, ez, 1, pz, rz);
+        FT_CHECK(sf_run("Z lower edge", NULL));
+        memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
+        set_case(ps1ram, 0, 0, ex, 1, pastX, rx);
+        FT_CHECK(sf_run("above upper edge", NULL));
+        memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
+        set_case(ps1ram, 0, 0, ez, 1, pastZ, rz);
+        FT_CHECK(sf_run("below lower edge", NULL));
+        memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
+        set_case(ps1ram, 0, 0, ex, 1, fromMin, rx);
+        FT_CHECK(sf_run("previous X minimum", NULL));
+        memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
+        set_case(ps1ram, 0, 0, ex, 1, fromMax, rz);
+        FT_CHECK(sf_run("previous X maximum", NULL));
     }
     for (i = 0; i < 800; i++) {
         char name[32];
@@ -260,5 +283,7 @@ void functest_st05_St05_test_gate_crossed(void) {
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
+    FT_CHECK(memcmp(ps1ram, old_ram, PS1_RAM_SIZE) == 0);
+    FT_CHECK(memcmp(g_scratch, old_scr, PS1_SCRATCH_SIZE) == 0);
     free(old_ram);
 }

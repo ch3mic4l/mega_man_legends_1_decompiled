@@ -20,7 +20,7 @@ The function stays 204 B; the four real frame differences disappear (the
 historical plain-form score is 26; this checkout's initial raw display was
 12 lines / 66 because of relocation and surrounding FUNCTIONAL-body drift).
 A fresh normal link gives `tools/diff.py func_8012B948 --unit
-st05/text_8012B314`: **MATCH**, and `make check` is byte-identical.
+st05/trial_opening`: **MATCH**, and `make check` is byte-identical.
 No record, prototype, global declaration, argument, or data layout changes.
 The existing assembly-derived `st05_func_8012B948` fixture remains enabled.
 
@@ -77,7 +77,7 @@ All five assigned st05 conversion files and all four assigned main files
 already have only FUNCTIONAL `INCLUDE_ASM` sites at the starting master;
 there is no untouched ASM body to convert in that pool. The free st05
 FUNCTIONAL inventory contains 13 functions. Every st14 FUNCTIONAL file is
-busy; `text_80108290.c` and the 456 B family are additionally reserved by
+busy; `interactive_and_patrol_actors.c` and the 456 B family are additionally reserved by
 the brief. No protected function or foreign source file was changed.
 
 The following are **unchanged FUNCTIONAL**. Figures are this checkout's

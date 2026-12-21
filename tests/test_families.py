@@ -9,14 +9,14 @@ import dupes  # noqa: E402
 import families  # noqa: E402
 
 SRC = '''#include "common.h"
-INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_80100010);
+INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/title_screen", func_80100010);
 
 void func_80100020(void) {}
 
 #ifdef NON_MATCHING
 void func_80100030(void) {}
 #else
-INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_80100030);
+INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/title_screen", func_80100030);
 #endif
 
 void func_80100040(StgRec *arg0) {
@@ -42,7 +42,7 @@ def func(unit, start, size, h, certain=True, reasons=()):
 
 def test_scan_source_states():
     got = families.scan_source(SRC)
-    assert got["func_80100010"] == ("ASM", "asm/us/ovl/st01/nonmatchings/text")
+    assert got["func_80100010"] == ("ASM", "asm/us/ovl/st01/nonmatchings/title_screen")
     assert got["func_80100030"][0] == "FUNCTIONAL"
     assert got["func_80100020"] == ("MATCHING", None)
     assert got["func_80100040"] == ("MATCHING", None)
@@ -64,7 +64,7 @@ def test_function_asm_falls_back_to_the_full_disassembly(tmp_path):
     (full / "text.s").write_text("glabel func_80100020\n    /* 0 80100020 00000000 */  jal        func_8001\nendlabel func_80100020\n")
     assert "jal" in families.function_asm(tmp_path, "st01", "func_80100020")
     assert families.function_asm(tmp_path, "st01", "func_80100021") is None
-    own = tmp_path / "asm/us/ovl/st01/nonmatchings/text"
+    own = tmp_path / "asm/us/ovl/st01/nonmatchings/title_screen"
     own.mkdir(parents=True)
     (own / "func_80100020.s").write_text("OWN")
     assert families.function_asm(tmp_path, "st01", "func_80100020") == "OWN"
@@ -98,8 +98,8 @@ def test_a_named_matching_member_in_a_renamed_file_stays_in_its_family(tmp_path)
 def _setup(tmp_path):
     for unit, d in (("st01", "D_80120364"), ("st02", "D_80115ADC"), ("st03", "D_80120364")):
         (tmp_path / f"src/ovl/{unit}").mkdir(parents=True)
-    (tmp_path / "src/ovl/st01/text.c").write_text(
-        'INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", func_80100010);\n')
+    (tmp_path / "src/ovl/st01/title_screen.c").write_text(
+        'INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/title_screen", func_80100010);\n')
     (tmp_path / "src/ovl/st02/text.c").write_text(
         'INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100010);\n')
     (tmp_path / "src/ovl/st03/text.c").write_text("void func_80100010(void) {\n}\n")
@@ -172,12 +172,12 @@ def test_summary_rows_by_copy_count():
 
 def test_named_functions_are_read_as_members(tmp_path):
     """A function with a name of its own (docs/naming.md) is a C definition, an INCLUDE_ASM or a header like `func_<ADDR>` was."""
-    src = ('INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/text", Zz_named_asm);\n'
+    src = ('INCLUDE_ASM("asm/us/ovl/st01/nonmatchings/title_screen", Zz_named_asm);\n'
            "void Zz_named_c(StgRec *arg0) {\n    arg0->f00 = 1;\n}\n"
            "void func_80100050(void) {}\n"
            "static void helper(int x)\n{\n    if (x) {\n    }\n}\n")
     got = families.scan_source(src)
-    assert got["Zz_named_asm"] == ("ASM", "asm/us/ovl/st01/nonmatchings/text")
+    assert got["Zz_named_asm"] == ("ASM", "asm/us/ovl/st01/nonmatchings/title_screen")
     assert got["Zz_named_c"] == ("MATCHING", None) and got["func_80100050"] == ("MATCHING", None) and got["helper"] == ("MATCHING", None)
     assert "if" not in got
     assert families.asm_size(ASM.format(name="Zz_named_asm", size=0x20, addr=0x80100010, d="D_1", c="c"), "Zz_named_asm") == 0x20
@@ -248,9 +248,9 @@ def test_extent_functions_find_a_copy_the_piece_mode_would_cut(tmp_path):
     assert all(f.certain for f in funcs)
     by = {(f.unit, f.start): f for f in funcs}
     assert by["st01", 0x80100000].exact_hash == by["st02", 0x80100008].exact_hash
-    sources = {("st01", "func_80100000"): {"state": "MATCHING", "file": "src/ovl/st01/text.c", "asmdir": None},
+    sources = {("st01", "func_80100000"): {"state": "MATCHING", "file": "src/ovl/st01/title_screen.c", "asmdir": None},
                ("st02", "Copy_b"): {"state": "ASM", "file": "src/ovl/st02/text.c", "asmdir": None},
-               ("st01", "Empty_a"): {"state": "MATCHING", "file": "src/ovl/st01/text.c", "asmdir": None},
+               ("st01", "Empty_a"): {"state": "MATCHING", "file": "src/ovl/st01/title_screen.c", "asmdir": None},
                ("st02", "Empty_b"): {"state": "ASM", "file": "src/ovl/st02/text.c", "asmdir": None}}
     asm_of = lambda root, unit, name, asmdir: "    jal        func_80031498\n"
     fams = families.build_families(funcs, sources, tmp_path, asm_of=asm_of, names=names)

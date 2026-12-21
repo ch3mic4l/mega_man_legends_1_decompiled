@@ -1,8 +1,8 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `Stg_scaling_object_init` of the st00 overlay (src/ovl/st00/text_80111718.c; the C symbol of the PC build is st00__Stg_scaling_object_init): the init of the
+/* Equivalence test of the FUNCTIONAL `Stg_scaling_object_init` of the st00 overlay (src/ovl/st00/ruin_objects.c; the C symbol of the PC build is st00__Stg_scaling_object_init): the init of the
  * scaling object. The expectation comes from the original asm (Stg_scaling_object_init.s of the matching build's split), read instruction by instruction and written as `model()` over an image of ps1ram,
  * independent of the C:
- *   byte +0 |= 6; func_8002F9C4(rec, rec + 3) (the entry lookup, run for real: the entry table at 0x8016C000 holds the one entry class 0x10, byte 1 = 5, byte 2 = the key, which
+ *   byte +0 |= 6; Table_lookup_entry_stage(rec, rec + 3) (the entry lookup, run for real: the entry table at 0x8016C000 holds the one entry class 0x10, byte 1 = 5, byte 2 = the key, which
  *   a hit stores as its word +4 into the word +0x88 of the record); k := the byte +3;
  *   halfwords +0x38, +0x3A, +0x3C := the halfwords at St00_scaling_object_point_x + 6k, +2, +4; byte +0x0D := 100; word +0x40 := 0x2C808080; the words +0x18, +0x20, +0x28 := 0x1000 and
  *   +0x1C, +0x24, +0x2C, +0x30, +0x34 := 0; byte +8 := byte +8 + 1 (wraps at 0x100).

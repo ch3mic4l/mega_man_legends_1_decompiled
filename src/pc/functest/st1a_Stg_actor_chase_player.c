@@ -1,4 +1,4 @@
-/* Test of st1a Stg_actor_chase_player (was func_80116EBC), MATCHING in src/ovl/st1a/text_80113460.c. */
+/* Test of st1a Stg_actor_chase_player (was func_80116EBC), MATCHING in src/ovl/st1a/actor_chaser.c. */
 /* DATA-OK: synthetic actor/player state. Assembly-derived decision model:
  * turn -> cone query -> saturating counter/cooldowns -> attack or motion mode.
  * Full byte images at every call and return, signed angle boundaries, unsigned
@@ -51,7 +51,7 @@ static void move(u8 *r,s32 a,s32 b,s32 c) { event(MOVE,(intptr_t)r,a,b,c,0,0); }
 static void sound(s16 id,void *pos) { event(SOUND,id,(intptr_t)pos,0,0,0,0); }
 static void model(void) {
     long long r=(intptr_t)(ps1ram+BASE);
-    PL_WORK *player=(PL_WORK *)D_800B51B0;
+    PL_WORK *player=(PL_WORK *)Player_work;
     u16 heading=g16(expected,0x56),counter,timer,diff,absdiff;
     int selection;
     emit(TURN,r+0x14,(intptr_t)&player->pos,(s16)heading,32,0,0,turn_result);
@@ -89,9 +89,9 @@ void functest_st1a_Stg_actor_chase_player(void) {
     static const s16 targets[]={-32768,-17,-16,-1,0,16,17,4095,32767};
     static const s32 turns[]={-33,0,32,0x12345};
     unsigned row,angle,t,i,flag;
-    memcpy(saved,ps1ram,sizeof(saved)); memset(D_800B51B0,0x5A,0x100); D_800B5206[0]=-12345;
-    ft_gen_hook=hook; ft_hook_func_80031BEC=turn; ft_hook_Bearing_in_opposed_windows_vec=cone;
-    ft_hook_func_8002FEA4=move; ft_hook_func_8001A050=sound;
+    memcpy(saved,ps1ram,sizeof(saved)); memset(Player_work,0x5A,0x100); D_800B5206[0]=-12345;
+    ft_gen_hook=hook; ft_hook_Bearing_step_yaw=turn; ft_hook_Bearing_in_opposed_windows_vec=cone;
+    ft_hook_Actor_move_by_heading=move; ft_hook_Sound_queue_command_at=sound;
     for(row=0;row<120;row++) for(angle=0;angle<9;angle++) for(t=0;t<4;t++) for(flag=0;flag<2;flag++) for(mode=0;mode<3;mode++) {
         for(i=0;i<SIZE;i++) expected[i]=(u8)(i*43u+(i>>3)+row*29u);
         expected[6]=(u8)(flag?0xFF:0x7F); expected[0xA4]=(u8)(row%4);
@@ -104,6 +104,6 @@ void functest_st1a_Stg_actor_chase_player(void) {
         st1a__Stg_actor_chase_player((StgRec *)(ps1ram+BASE));
         FT_CHECK(cursor==count && memcmp(ps1ram+BASE,expected,SIZE)==0);
     }
-    ft_gen_hook=NULL; ft_hook_func_80031BEC=NULL; ft_hook_Bearing_in_opposed_windows_vec=NULL;
-    ft_hook_func_8002FEA4=NULL; ft_hook_func_8001A050=NULL; memcpy(ps1ram,saved,sizeof(saved));
+    ft_gen_hook=NULL; ft_hook_Bearing_step_yaw=NULL; ft_hook_Bearing_in_opposed_windows_vec=NULL;
+    ft_hook_Actor_move_by_heading=NULL; ft_hook_Sound_queue_command_at=NULL; memcpy(ps1ram,saved,sizeof(saved));
 }

@@ -1,13 +1,13 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, record offsets and synthetic values. */
-/* Equivalence test of the FUNCTIONAL / FAKEMATCH `St05_step_downtown_contact_actor` of the st05 overlay (src/ovl/st05/text_80116F7C.c; the C symbol of the PC
+/* Equivalence test of the FUNCTIONAL / FAKEMATCH `St05_step_downtown_contact_actor` of the st05 overlay (src/ovl/st05/paprika_and_talkers.c; the C symbol of the PC
  * build is st05__St05_step_downtown_contact_actor; m7-demfunc1). The expectation comes from the original asm (St05_step_downtown_contact_actor.s of the
  * matching build's split, 0xE8 bytes), read instruction by instruction:
  *
  *   halfword +0x15E = 0x4210; the 8 bytes +0x54..+0x5B to +0x5C (lwl/lwr pairs, both words loaded before they are stored); the 16 bytes +0x1C..+0x2B to
  *   +0x34 (four lw, then four sw); the 8 bytes +0x14..+0x1B to +0x2C; then the handler St05_downtown_contact_actor_handlers[byte +8] (lbu) is called with the record (jalr); then
- *   byte +0 (loaded after the call) & 2: func_8002C8CC(rec, 0x30, 0x100, 0); in every case func_80051B68(rec, 3, -1, 0).
+ *   byte +0 (loaded after the call) & 2: Shadow_queue_actor(rec, 0x30, 0x100, 0); in every case Hit_queue_test(rec, 3, -1, 0).
  *
- * The handler is a stand-in through a private R4 table (decoys at every other entry); func_8002C8CC and func_80051B68 are recording doubles (wraps.h: the
+ * The handler is a stand-in through a private R4 table (decoys at every other entry); Shadow_queue_actor and Hit_queue_test are recording doubles (wraps.h: the
  * generic hook `ft_gen_hook`, FTG_C8CC and FTG_51B68). Every call is logged with its arguments and a snapshot of the whole record at the call, so the
  * copies must be done before the handler runs; the stand-in sets or clears bit 1 of byte +0 (so the flag must be loaded after it). Two independent
  * expectations: literal rows (the copied words written out, the call list by hand) and `model()`, the asm in its order over an image of ps1ram, for a seeded
@@ -230,7 +230,7 @@ void functest_st05_St05_step_downtown_contact_actor(void) {
     pc_r4_install(&r4_t);
 
     /* 1. literal rows: the record's +0x14..+0x2B and +0x54..+0x5B hold 0x14 + i at byte i; byte +0 is 0x02 (row 0: the contact effect runs; the stand-in
-     * leaves it) or 0x00 with the stand-in setting bit 1 (row 1: it runs too) or 0x02 with the stand-in clearing it (row 2: only func_80051B68) */
+     * leaves it) or 0x00 with the stand-in setting bit 1 (row 1: it runs too) or 0x02 with the stand-in clearing it (row 2: only Hit_queue_test) */
     for (k = 0; k < 3; k++) {
         u32 rec = REC_A + 0x200 * k, i;
         u8 *e;

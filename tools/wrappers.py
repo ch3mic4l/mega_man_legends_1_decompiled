@@ -27,7 +27,7 @@ unit, the source, the function names and the path of a log under `build/wrappers
 kept there, never printed).
 
 Usage: wrappers.py [--dry-run] [--unit NAME ...] [--max N] [--per-unit N] [--sigs FILE]
-  --unit NAME   only this unit (as in objdiff.json: `st05/text`, `main/game_80043F34`; repeatable)
+  --unit NAME   only this unit (as in objdiff.json: `st05/text`, `main/stage_fx`; repeatable)
   --max N       convert at most N functions in all (default: no limit)
   --per-unit N  at most N per unit (the commit size rule is 5 per unit)
   --dry-run     list, change nothing

@@ -51,7 +51,7 @@ file; the distinction is recorded here instead.
 ## Final actor: volumes, attacks and aim
 
 The actor with selector `0x0f` enters with life 2048 at pass 33692. In
-`src/ovl/st17/text_80109334.c`, `func_8010A530` initializes life from enemy
+`src/ovl/st17/orbit_actor.c`, `func_8010A530` initializes life from enemy
 metadata byte +8 shifted left four and places it at `(0,-2048,-3584)`.
 `func_8010A6D0` applies a pending hit, dispatches its movement state, then
 registers hit volumes unless `f08 == 2` or `f09 == 3`.
@@ -59,7 +59,7 @@ registers hit volumes unless `f08 == 2` or `f09 == 3`.
 `func_8010A884` copies eight transformed model points, indices
 `1,3,5,7,9,10,12,14`. Their radii are `184,184,184,184,184,216,216,216`.
 These are world-unit radii: `nearobj_table.c` stores the radius divided by
-four, and `game_8003450C.c` reconstructs it by multiplying by four. The
+four, and `nearobj_collide.c` reconstructs it by multiplying by four. The
 first point alone omits flag `0x80`; `Nearobj_pick_nearest` excludes points with
 that flag from target acquisition. This identifies a targetable point,
 not a damage multiplier. `St17_apply_first_hit` subtracts the first
@@ -79,7 +79,7 @@ flyby (`func_8010B58C`, state 1) or vertical attack (`func_8010B5DC`, state
 2). `func_8010B968` emits paired shots every three updates while squared
 range is at most 16000000; `func_8010BC00` emits paired spread shots at four
 heights. `func_8010BE04` creates type-6 missiles which retain the player
-point address; `func_8010FEC4` in `text_8010C36C.c` steers them with bounded
+point address; `func_8010FEC4` in `point_actors_shots.c` steers them with bounded
 turn and acceleration and a lifetime counter.
 
 R2 does not guarantee acquisition around this orbit. `Nearobj_pick_nearest`
@@ -105,7 +105,7 @@ than evidence of a damage multiplier. The read-only samples are retained in
 `build/pc/segroute56/damage/observations.jsonl`.
 
 The ship budget matters separately from player HP: `func_80116900` in
-`text_8011552C.c` requires positive ship life to advance. In the passive
+`air_battle_timeline.c` requires positive ship life to advance. In the passive
 winner trace it starts at 3056/6400 and is 2916/6400 when the boss disappears.
 Mega Man finishes with 46/96 HP. The observed player footprint during the
 final phase is X=-303..303, Z=-765..431; this is a measured path footprint,
@@ -130,7 +130,7 @@ ordinary pad input, not a replay-time memory controller.
 | 38204 | stage27 area8, `(112,-1,216)`, yaw3072, HP46, mode3, chapter/pending8, `0x2A=1` |
 
 `func_80115A24` sets `0x607` after successful battle completion.
-`func_8011A574` in `text_80119474.c` performs the chapter transfer and sets
+`func_8011A574` in `timeline_and_tint_scenes.c` performs the chapter transfer and sets
 `0x2A`. The transfer clears the battle flag, so requiring `0x607` at the
 chapter-8 endpoint would reject the real route. The release checks assert
 the kill flag before transfer and the arrival flag afterward.

@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic bytes only. PS1-layout parent and allocated child in one window.
- * Assembly model of st08 Stg_award_a_part_spawn (MATCHING, src/ovl/st08/text_8010B248.c). Calls in order: Pool_take_classE0_object (allocator), on NULL return; else child: f00 read, f03 = 2, f00, f02,
+ * Assembly model of st08 Stg_award_a_part_spawn (MATCHING, src/ovl/st08/awards_and_trials.c). Calls in order: Pool_take_classE0_object (allocator), on NULL return; else child: f00 read, f03 = 2, f00, f02,
  * the 8 bytes at +0x38 (both words read before either store), then +0x3A reread from the parent minus 0x50, f09 = f0B = 0,
- * +0x44 = parent's PS1 address; func_8002F9C4(child, child+3); parent f03 = 1; func_8002F9C4(parent, parent+3); parent
+ * +0x44 = parent's PS1 address; Table_lookup_entry_stage(child, child+3); parent f03 = 1; Table_lookup_entry_stage(parent, parent+3); parent
  * matrix at +0x18 = identity, RotMatrixY((s8)f0F << 6, parent+0x18) with f0F read after the second call; parent f09 = 0.
  * Each hook checks the whole window, then perturbs it (every read after a call is a reload). Child below, above, at parent-4 (its
  * +0x38 copy lands on parent +0x34..0x3B: both words read first, +0x3A reread after) and aliasing the parent; f0F over all 256 values. Hand mutant killed and reverted: st08 drop
@@ -36,7 +36,7 @@ static u8 *allocate(void) {
     FT_CHECK(calls == 0); check();
     calls++; perturb();
     if (!have_child) return NULL;
-    /* the stores before func_8002F9C4(child): the asm's order, so an aliased child sees its own stores */
+    /* the stores before Table_lookup_entry_stage(child): the asm's order, so an aliased child sees its own stores */
     f00 = expected[PAR + 0];
     expected[c + 3] = 2; expected[c + 0] = f00; expected[c + 2] = expected[PAR + 2];
     memcpy(w, expected + PAR + 0x38, 8); memcpy(expected + c + 0x38, w, 8);

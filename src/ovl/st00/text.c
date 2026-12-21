@@ -53,23 +53,23 @@ typedef struct {
 extern Ent4 St00_event_transitions[]; /* the flag 0xFFFF ends the list */
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_8002F9C4(u8 *, u8 *);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Table_lookup_entry_stage(u8 *, u8 *);
 
 extern u32 St00_anim_scripts_b[], D_8011CF2C; /* the animation script addresses */
-extern u8 St00_texture_frame_u[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
+extern u8 St00_texture_frame_u[], St00_texture_frame_v[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 St00_anim_scripts[]; /* the second animation script table (Stg_anim_start) */
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *rec);
 s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 St00_anim_palette_bases[], St00_anim_palette_counts[], St00_anim_palette_fades[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
 void Stg_anim_palette16_step(StgAnim *);
-void func_800176DC(void *, void *, s32);
+void Memory_copy_blocks32(void *, void *, s32);
 extern u16 St00_anim_palette16_slots[], St00_anim_palette16_fade_flags[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 Stg_anim_advance_b(StgAnim *);
-typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
+typedef struct { u16 scene_key, trigger_frame, sequence_index; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 Scene_script_second_selector_frames;
@@ -80,7 +80,7 @@ extern u8 D_80122424;
 u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 typedef struct { u8 kind; u8 pool_id; u8 f2; u8 f3; u8 f4; u8 f5; } StgPoolSlot; /* PS1-layout, partial: the pool slot's first bytes */
 PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte stride */
-extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
+extern s8 St00_title_overlay_enabled, St00_title_overlay_red, St00_title_overlay_green, St00_title_overlay_blue, St00_title_overlay_blend_mode;
 extern u32 St00_sequence_a_triggers[], St00_sequence_b_triggers[];
 extern u32 St00_sequence_a_trigger_cursor, St00_sequence_b_trigger_cursor; /* stored addresses (u32 slots) */
 void Stg_step_sequence_triggers_ab(StgRec *);
@@ -100,25 +100,25 @@ void Stg_particle_emitter_step(StgRec *);
 
 void Stg_particle_fade_step(StgRec *);
 
-void func_800322A8(u8 *, s32, s32);
+void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
 
-void Pool_defer_classE0_free(u8 *arg0);
+void Pool_defer_classE0_free(u8 *rec);
 
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *rec);
 
-void Pool_defer_class40_free(u8 *arg0);
+void Pool_defer_class40_free(u8 *rec);
 
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 
 /* The title controller's draw set-up (Stg_entry_setup): main's data and the stage chunk's tables. */
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
-extern u32 D_8009888C;
+extern u32 Pool_player_in_use;
 extern u32 St00_entry_backdrop_lists[], St00_entry_spawn_lists[], St00_entry_scratchpad50_words[], St00_entry_environment_records[], St00_entry_environment_indices[], St00_environment_blocks[], St00_entry_map_rows[];
-void func_8001DA8C(u32);
+void Sce_flag_set(u32);
 void Backdrop_load_layers(u32 *);
-void func_8002EA50(u8 *, s32);
+void Stage_spawn_entry_list(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
@@ -139,8 +139,8 @@ extern s16 Fade_timer;
 extern s8 D_800C356C[], D_800C3570[];
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern u8 D_800C3571[];
-s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+s32 Actor_end_check(u8 *);
+void Actor_work_clear(u8 *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 Cd_is_reading(void);
@@ -164,8 +164,7 @@ void Stg_install_kind_handlers(void) {
  * its table word at 0x48, 0x8015C000 at 0x4C and the table word at 0x50, then draw. Entries 0 and 4 stop the player (sound 0x604 /
  * 0x605), 1 sets its mode bits 0..1 and the 0x44E flag byte, 2 and 3 only the flag byte. The rectangle fields are read as each store
  * needs them (no read follows a write of the same data, 11-02 field-order ruling); `val` holds the entry's offset, then its word. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: carry-temp word across the 0x4C store (11-02) and the table read via memmap const STAGE_RECT_TABLE (11-04), both refused. */
+/* PS1EXACT(M27/P5/M15): STAGE_RECT_* uses a fixed game address and carries the word cast from byte storage across the 0x4C store. */
 void Stg_entry_setup(void) {
     s32 i;
     s32 val;
@@ -188,13 +187,13 @@ void Stg_entry_setup(void) {
     val = STAGE_RECT_WORD(val);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = val;
-    pl = (PL_WORK *)D_800B51B0;
+    pl = (PL_WORK *)Player_work;
     switch (i) {
     case 0:
-        D_8009888C = 1u << 31; /* bit 31 (not an address) */
+        Pool_player_in_use = 1u << 31; /* bit 31 (not an address) */
         PS1_SET_BYTE_QUAD(pl->kind, pl->f09, pl->f0A, pl->f0B, 0, 0, 0, 0);
         pl->f00 &= 0xFC;
-        func_8001DA8C(0x604);
+        Sce_flag_set(0x604);
         break;
     case 1:
         pl->f44E = 1;
@@ -207,20 +206,17 @@ void Stg_entry_setup(void) {
     case 4:
         PS1_SET_BYTE_QUAD(pl->kind, pl->f09, pl->f0A, pl->f0B, 0, 0, 0, 0);
         pl->f00 &= 0xFC;
-        func_8001DA8C(0x605);
+        Sce_flag_set(0x605);
         break;
     default:
         break;
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St00_entry_scratchpad50_words[D_800C1B61[0]];
-    func_8002EA50(PS1_P(void, St00_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
+    Stage_spawn_entry_list(PS1_P(void, St00_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&St00_environment_blocks[St00_entry_environment_indices[entry] * 2], (u8 *)&St00_entry_environment_records[entry * 10]);
     Map_overlay_select_stage_row(St00_entry_map_rows[D_800C1B61[0]]);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", Stg_entry_setup);
-#endif
 
 /* Walks the 4-byte entries of St00_event_transitions (a halfword flag, a byte value) until the flag 0xFFFF: at the first entry whose flag
  * Sce_flag_test reports nonzero, calls Scene_start_transition(value) and stops; calls nothing when none is set. */
@@ -262,50 +258,50 @@ void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t) {
     addPrim(ot, dm);
 }
 
-/* Title controller, by its counter f10: at 0 it sets D_80122428 = 1, D_8012242C, D_80122430 and D_80122434 = 0x40, D_80122438 = 2, the
+/* Title controller, by its counter f10: at 0 it sets St00_title_overlay_enabled = 1, St00_title_overlay_red, St00_title_overlay_green and St00_title_overlay_blue = 0x40, St00_title_overlay_blend_mode = 2, the
  * object's f15E = 0x4210 and the second object's f40 = 0x808080; at 0x1A9 the object takes f09 = 6, state 0; at 0x1D1 the second object
  * takes f09 = 2, state 0. */
 void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c) {
-    if (c->f10 == 0) {
-        D_80122428 = 1;
-        D_80122434 = 0x40;
-        D_80122430 = 0x40;
-        D_8012242C = 0x40;
-        PS1_P(StgRec, c->obj)->f15E = 0x4210; /* formlint: reread `c->obj` x3 cached in a new local of the field's own type would give 12 differing lines, 184 -> 168 B */
-        D_80122438 = 2;
-        PS1_P(StgRec, c->obj2)->f40 = 0x808080; /* formlint: reread `c->obj2` x3 cached in a new local of the field's own type would give 15 differing lines, 184 -> 164 B */
+    if (c->record_frames == 0) {
+        St00_title_overlay_enabled = 1;
+        St00_title_overlay_blue = 0x40;
+        St00_title_overlay_green = 0x40;
+        St00_title_overlay_red = 0x40;
+        PS1_P(StgRec, c->slots[0])->f15E = 0x4210; /* formlint: reread `c->obj` x3 cached in a new local of the field's own type would give 12 differing lines, 184 -> 168 B */
+        St00_title_overlay_blend_mode = 2;
+        PS1_P(StgRec, c->slots[3])->f40 = 0x808080; /* formlint: reread `c->obj2` x3 cached in a new local of the field's own type would give 15 differing lines, 184 -> 164 B */
     }
-    if (c->f10 == 0x1A9) {
-        PS1_P(StgRec, c->obj)->f09 = 6;
-        PS1_P(StgRec, c->obj)->state = 0;
+    if (c->record_frames == 0x1A9) {
+        PS1_P(StgRec, c->slots[0])->f09 = 6;
+        PS1_P(StgRec, c->slots[0])->state = 0;
     }
-    if (c->f10 == 0x1D1) {
-        PS1_P(StgRec, c->obj2)->f09 = 2;
-        PS1_P(StgRec, c->obj2)->state = 0;
+    if (c->record_frames == 0x1D1) {
+        PS1_P(StgRec, c->slots[3])->f09 = 2;
+        PS1_P(StgRec, c->slots[3])->state = 0;
     }
 }
 
-/* Title controller, at its counter f10 == 0: clears D_80122428, sets the object's fix.x = 0, f56 = 0x800, f09 = 1, state 0, and the second
+/* Title controller, at its counter f10 == 0: clears St00_title_overlay_enabled, sets the object's fix.x = 0, f56 = 0x800, f09 = 1, state 0, and the second
  * object's f09 = 0, state 0, f38.x = 0, f40 = 0x808080. */
 void St00_step_title_cue_01_reset_actors(TitleCtl *c) {
-    if (c->f10 == 0) {
-        D_80122428 = 0;
-        ((StgMove *)PS1_P(StgRec, c->obj))->fix.x = 0; /* formlint: reread `c->obj` x4 cached in a new local of the field's own type would give 11 differing lines, 124 -> 104 B */
-        PS1_P(StgRec, c->obj)->f56 = 0x800;
-        PS1_P(StgRec, c->obj)->f09 = 1;
-        PS1_P(StgRec, c->obj)->state = 0;
-        PS1_P(StgRec, c->obj2)->f09 = 0; /* formlint: reread `c->obj2` x4 cached in a new local of the field's own type would give 8 differing lines, 124 -> 100 B */
-        PS1_P(StgRec, c->obj2)->state = 0;
-        PS1_P(StgRec, c->obj2)->f38.x = 0;
-        PS1_P(StgRec, c->obj2)->f40 = 0x808080;
+    if (c->record_frames == 0) {
+        St00_title_overlay_enabled = 0;
+        ((StgMove *)PS1_P(StgRec, c->slots[0]))->fix.x = 0; /* formlint: reread `c->obj` x4 cached in a new local of the field's own type would give 11 differing lines, 124 -> 104 B */
+        PS1_P(StgRec, c->slots[0])->f56 = 0x800;
+        PS1_P(StgRec, c->slots[0])->f09 = 1;
+        PS1_P(StgRec, c->slots[0])->state = 0;
+        PS1_P(StgRec, c->slots[3])->f09 = 0; /* formlint: reread `c->obj2` x4 cached in a new local of the field's own type would give 8 differing lines, 124 -> 100 B */
+        PS1_P(StgRec, c->slots[3])->state = 0;
+        PS1_P(StgRec, c->slots[3])->f38.x = 0;
+        PS1_P(StgRec, c->slots[3])->f40 = 0x808080;
     }
 }
 
 /* Title controller: at its counter f10 == 0x1E the object takes f09 = 2, state 0. */
 void St00_step_intro_cue_02_slot0_mode_2(TitleCtl *c) {
-    if (c->f10 == 0x1E) {
-        PS1_P(StgRec, c->obj)->f09 = 2; /* formlint: reread `c->obj` x2 cached in a new local of the field's own type would give 6 differing lines, 48 -> 40 B */
-        PS1_P(StgRec, c->obj)->state = 0;
+    if (c->record_frames == 0x1E) {
+        PS1_P(StgRec, c->slots[0])->f09 = 2; /* formlint: reread `c->obj` x2 cached in a new local of the field's own type would give 6 differing lines, 48 -> 40 B */
+        PS1_P(StgRec, c->slots[0])->state = 0;
     }
 }
 
@@ -318,44 +314,44 @@ void St00_idle_intro_cue_03(TitleCtl *scene) {
  * on the cue's tick 0 (c->f10 == 0) the cued record c->obj gets f09 = 0 and state = 0, so its step
  * starts over. Copies: Title_cue_reset_actor_state_b (slot 31), _c (St00_ruin_exit_scene_cues slot 19). */
 void Title_cue_reset_actor_state(TitleCtl *c) {
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
-        PS1_P(StgRec, c->obj)->f09 = 0;
-        PS1_P(StgRec, c->obj)->state = 0;
+        PS1_P(StgRec, c->slots[0])->f09 = 0;
+        PS1_P(StgRec, c->slots[0])->state = 0;
     }
 }
 
 /* Title controller: at its counter f10 == 0 the object takes f09 = 2, state 0, fix.x = 0, fix.y = 0xFEF00000, fix.z = 0xD590000; at 0x14
  * it takes state 0, f09 = 0. */
 void St00_step_title_cue_05_place_actor(TitleCtl *c) {
-    StgRec *o = PS1_P(StgRec, c->obj);
+    StgRec *o = PS1_P(StgRec, c->slots[0]);
 
-    if (c->f10 == 0) { /* formlint: reread `c->f10` x2 cached in a new local of the field's own type would give 14 differing lines */
+    if (c->record_frames == 0) { /* formlint: reread `c->f10` x2 cached in a new local of the field's own type would give 14 differing lines */
         o->f09 = 2;
         ((StgMove *)o)->fix.y = 0xFEF00000;
         o->state = 0;
         ((StgMove *)o)->fix.x = 0;
         ((StgMove *)o)->fix.z = 0xD590000;
     }
-    if (c->f10 == 0x14) {
+    if (c->record_frames == 0x14) {
         o->state = 0;
         o->f09 = 0;
     }
 }
 
-/* Title controller: at its counter f10 == 0x1E the object takes f09 = 3, state 0; at 0x60 it takes a record from func_80031618 and fills
+/* Title controller: at its counter f10 == 0x1E the object takes f09 = 3, state 0; at 0x60 it takes a record from Pool_take_small_effect and fills
  * it (kind 1, f2 2, f3 1, f0C 2, f0D 0, f0E 0, f1C 0x10, f1E -0x194, f20 0xDF0). */
 void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c) {
     StgFx *fx;
 
-    if (c->f10 == 0x1E) { /* formlint: reread `c->f10` x2 cached in a new local of the field's own type would give 4 differing lines, 144 -> 140 B */
-        PS1_P(StgRec, c->obj)->f09 = 3; /* formlint: reread `c->obj` x2 cached in a new local of the field's own type would give 6 differing lines, 144 -> 136 B */
-        PS1_P(StgRec, c->obj)->state = 0;
+    if (c->record_frames == 0x1E) { /* formlint: reread `c->f10` x2 cached in a new local of the field's own type would give 4 differing lines, 144 -> 140 B */
+        PS1_P(StgRec, c->slots[0])->f09 = 3; /* formlint: reread `c->obj` x2 cached in a new local of the field's own type would give 6 differing lines, 144 -> 136 B */
+        PS1_P(StgRec, c->slots[0])->state = 0;
     }
-    if (c->f10 == 0x60) {
-        fx = (StgFx *)func_80031618();
-        fx->kind = 1;
-        fx->f2 = 2;
+    if (c->record_frames == 0x60) {
+        fx = (StgFx *)Pool_take_small_effect();
+        fx->flag = 1;
+        fx->kind = 2;
         fx->f0C = 2;
         fx->f1C = 0x10;
         fx->f1E = -0x194;
@@ -372,34 +368,34 @@ extern s8 D_800A2D0B;
  * Set D_800A2D0B at frame 0x78, then switch the f2C actor
  * to mode 1 at frame 0x172. */
 void Title_step_intro_cue_07_advance_actor_modes(TitleCtl *scene) {
-    StgRec *actor = PS1_P(StgRec, scene->obj);
+    StgRec *actor = PS1_P(StgRec, scene->slots[0]);
 
     /* NEEDED: caching scene->f10 changes 21 listing lines (140 -> 132 B). */
-    if (scene->f10 == 0) {
+    if (scene->record_frames == 0) {
         actor->f09 = 4;
         actor->state = 0;
     }
-    if (scene->f10 == 0x78) {
+    if (scene->record_frames == 0x78) {
         D_800A2D0B = 1;
     }
-    if (scene->f10 == 0xD2) {
+    if (scene->record_frames == 0xD2) {
         actor->f09 = 5;
         actor->state = 0;
     }
-    if (scene->f10 == 0x136) {
+    if (scene->record_frames == 0x136) {
         actor->f09 = 7;
         actor->state = 0;
     }
-    if (scene->f10 == 0x172) {
-        PS1_P(StgRec, scene->f2C)->f09 = 1;
+    if (scene->record_frames == 0x172) {
+        PS1_P(StgRec, scene->slots[2])->f09 = 1;
     }
 }
 
 /* Title controller: at its counter f10 == 0x32 the object takes f09 = 8, state 0 and its fix.y grows by 0x500000. */
 void St00_step_title_cue_08_lower_actor(TitleCtl *c) {
-    StgRec *o = PS1_P(StgRec, c->obj);
+    StgRec *o = PS1_P(StgRec, c->slots[0]);
 
-    if (c->f10 == 0x32) {
+    if (c->record_frames == 0x32) {
         o->f09 = 8;
         o->state = 0;
         ((StgMove *)o)->fix.y += 0x500000;
@@ -408,9 +404,9 @@ void St00_step_title_cue_08_lower_actor(TitleCtl *c) {
 
 /* Title controller: at its counter f10 == 0x3C the record at f2C takes f09 = 2, state 0. */
 void St00_step_intro_cue_09_slot2_mode_2(TitleCtl *c) {
-    StgRec *o = PS1_P(StgRec, c->f2C);
+    StgRec *o = PS1_P(StgRec, c->slots[2]);
 
-    if (c->f10 == 0x3C) {
+    if (c->record_frames == 0x3C) {
         o->f09 = 2;
         o->state = 0;
     }
@@ -422,7 +418,7 @@ void St00_step_intro_cue_09_slot2_mode_2(TitleCtl *c) {
 void St00_step_title_actor_cues(TitleCtl *ctl) {
     StgPoolSlot *p;
 
-    if (ctl->f10 == 0) {
+    if (ctl->record_frames == 0) {
         p = (StgPoolSlot *)Pool_take_classC0_object();
         p->kind = 1;
         p->f2 = 3;
@@ -442,76 +438,76 @@ void St00_step_title_actor_cues(TitleCtl *ctl) {
         p->f3 = 0;
         p->f5 = 0;
     }
-    if (ctl->f10 == 0x1A) {
-        PS1_P(StgRec, ctl->f44)->f09 = 1; /* f44 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
-        PS1_P(StgRec, ctl->f44)->state = 0;
+    if (ctl->record_frames == 0x1A) {
+        PS1_P(StgRec, ctl->slots[8])->f09 = 1; /* f44 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
+        PS1_P(StgRec, ctl->slots[8])->state = 0;
     }
-    if (ctl->f10 == 0x21) {
-        PS1_P(StgRec, ctl->f48)->f09 = 1; /* f48 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
-        PS1_P(StgRec, ctl->f48)->state = 0;
+    if (ctl->record_frames == 0x21) {
+        PS1_P(StgRec, ctl->slots[9])->f09 = 1; /* f48 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
+        PS1_P(StgRec, ctl->slots[9])->state = 0;
     }
-    if (ctl->f10 == 0x28) {
-        PS1_P(StgRec, ctl->f40)->f09 = 1; /* f40 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
-        PS1_P(StgRec, ctl->f40)->state = 0;
+    if (ctl->record_frames == 0x28) {
+        PS1_P(StgRec, ctl->slots[7])->f09 = 1; /* f40 read twice: one cached local gives 8 differing lines, 340 -> 332 B (formlint) */
+        PS1_P(StgRec, ctl->slots[7])->state = 0;
     }
-    if (ctl->f10 == 0x31) {
-        PS1_P(StgRec, ctl->obj)->f09 = 9; /* obj read twice: one cached local gives 7 differing lines, 340 -> 332 B (formlint) */
-        PS1_P(StgRec, ctl->obj)->state = 0;
+    if (ctl->record_frames == 0x31) {
+        PS1_P(StgRec, ctl->slots[0])->f09 = 9; /* obj read twice: one cached local gives 7 differing lines, 340 -> 332 B (formlint) */
+        PS1_P(StgRec, ctl->slots[0])->state = 0;
         D_80122424 = 1;
     }
 }
 
 /* Title controller: at its counter f10 == 0 bit 1 of the f2C record's f00 is cleared and the object takes f09 = 0xA, state 0. */
 void St00_cue_main_object_mode_A(TitleCtl *c) {
-    if (c->f10 == 0) {
-        PS1_P(StgRec, c->f2C)->f00 &= 0xFD;
-        PS1_P(StgRec, c->obj)->f09 = 0xA; /* formlint: reread `c->obj` x2 cached in a new local of the field's own type would give 3 differing lines, 72 -> 64 B */
-        PS1_P(StgRec, c->obj)->state = 0;
+    if (c->record_frames == 0) {
+        PS1_P(StgRec, c->slots[2])->f00 &= 0xFD;
+        PS1_P(StgRec, c->slots[0])->f09 = 0xA; /* formlint: reread `c->obj` x2 cached in a new local of the field's own type would give 3 differing lines, 72 -> 64 B */
+        PS1_P(StgRec, c->slots[0])->state = 0;
     }
 }
 
 /* Title controller, by its counter f10: at 0 the object takes f09 = 0xB, state 0, fix.x = 0, fix.y = 0, f56 = 0; at 1, 0xD and 0x19 the
  * records at f34, f38 and f3C take f09 = 1, state 0; at 0x44 the second object takes f09 = 3, state 0. */
 void St00_cue_scene_object_modes(TitleCtl *c) {
-    if (c->f10 == 0) {
-        StgRec *o = PS1_P(StgRec, c->obj);
+    if (c->record_frames == 0) {
+        StgRec *o = PS1_P(StgRec, c->slots[0]);
         o->f09 = 0xB;
         o->state = 0;
         ((StgMove *)o)->fix.x = 0;
         ((StgMove *)o)->fix.y = 0;
         o->f56 = 0;
     }
-    if (c->f10 == 1) {
-        PS1_P(StgRec, c->f34)->f09 = 1; /* formlint: reread `c->f34` x2 cached in a new local of the field's own type would give 6 differing lines, 212 -> 204 B */
-        PS1_P(StgRec, c->f34)->state = 0;
+    if (c->record_frames == 1) {
+        PS1_P(StgRec, c->slots[4])->f09 = 1; /* formlint: reread `c->f34` x2 cached in a new local of the field's own type would give 6 differing lines, 212 -> 204 B */
+        PS1_P(StgRec, c->slots[4])->state = 0;
     }
-    if (c->f10 == 0xD) {
-        PS1_P(StgRec, c->f38)->f09 = 1; /* formlint: reread `c->f38` x2 cached in a new local of the field's own type would give 6 differing lines, 212 -> 204 B */
-        PS1_P(StgRec, c->f38)->state = 0;
+    if (c->record_frames == 0xD) {
+        PS1_P(StgRec, c->slots[5])->f09 = 1; /* formlint: reread `c->f38` x2 cached in a new local of the field's own type would give 6 differing lines, 212 -> 204 B */
+        PS1_P(StgRec, c->slots[5])->state = 0;
     }
-    if (c->f10 == 0x19) {
-        PS1_P(StgRec, c->f3C)->f09 = 1; /* formlint: reread `c->f3C` x2 cached in a new local of the field's own type would give 6 differing lines, 212 -> 204 B */
-        PS1_P(StgRec, c->f3C)->state = 0;
+    if (c->record_frames == 0x19) {
+        PS1_P(StgRec, c->slots[6])->f09 = 1; /* formlint: reread `c->f3C` x2 cached in a new local of the field's own type would give 6 differing lines, 212 -> 204 B */
+        PS1_P(StgRec, c->slots[6])->state = 0;
     }
-    if (c->f10 == 0x44) {
-        PS1_P(StgRec, c->obj2)->f09 = 3; /* formlint: reread `c->obj2` x2 cached in a new local of the field's own type would give 6 differing lines, 212 -> 204 B */
-        PS1_P(StgRec, c->obj2)->state = 0;
+    if (c->record_frames == 0x44) {
+        PS1_P(StgRec, c->slots[3])->f09 = 3; /* formlint: reread `c->obj2` x2 cached in a new local of the field's own type would give 6 differing lines, 212 -> 204 B */
+        PS1_P(StgRec, c->slots[3])->state = 0;
     }
 }
 
 /* Title controller: at its counter 0 the second object takes f09 = 3 and state 0. */
 void St00_title_set_actor2_mode_3(TitleCtl *c) {
-    if (c->f10 == 0) {
-        PS1_P(StgRec, c->obj2)->f09 = 3; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
-        PS1_P(StgRec, c->obj2)->state = 0;
+    if (c->record_frames == 0) {
+        PS1_P(StgRec, c->slots[3])->f09 = 3; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
+        PS1_P(StgRec, c->slots[3])->state = 0;
     }
 }
 
 /* Title controller: at its counter 0 the sprite object takes f09 = 0xC, state 0 and its z moves by 0xC80000. */
 void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c) {
     StgRec *o;
-    if (c->f10 == 0) {
-        o = PS1_P(StgRec, c->obj);
+    if (c->record_frames == 0) {
+        o = PS1_P(StgRec, c->slots[0]);
         o->f09 = 0xC;
         o->state = 0;
         ((StgMove *)o)->fix.z += 0xC80000;
@@ -523,25 +519,25 @@ void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c) {
 void St00_step_title_sprite_effects(TitleCtl *ctl) {
     StgRec *o;
     StgFx *effect;
-    if (ctl->f10 == 6) {
+    if (ctl->record_frames == 6) {
         D_80122424 = 0;
     }
     /* NEEDED (formlint): f10: caching the timer changes 5 listing lines and size 304 -> 292 B. */
-    if (ctl->f10 < 0x1F) {
-        o = PS1_P(StgRec, ctl->obj);
-        effect = (StgFx *)func_80031618();
+    if (ctl->record_frames < 0x1F) {
+        o = PS1_P(StgRec, ctl->slots[0]);
+        effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 1;
-            effect->f2 = 0x83;
+            effect->flag = 1;
+            effect->kind = 0x83;
             effect->f3 = 0;
             effect->f1C = (u16)o->pos.x + (rand() & 0x3F) - 0x1F;
             effect->f1E = (u16)o->pos.y + (rand() & 0x1F) - 0xF;
             effect->f20 = (u16)o->pos.z + (rand() & 0x3F) - 0x1F;
         }
-        effect = (StgFx *)func_80031618();
+        effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
-            effect->kind = 1;
-            effect->f2 = 0x83;
+            effect->flag = 1;
+            effect->kind = 0x83;
             effect->f3 = 0;
             effect->f1C = (u16)o->pos.x + (rand() & 0x3F) - 0x1F;
             effect->f1E = (u16)o->pos.y + (rand() & 0x1F) - 0xF;
@@ -553,18 +549,18 @@ void St00_step_title_sprite_effects(TitleCtl *ctl) {
 /* Slot 31 of the title cue table St00_title_scene_cues: the same code as Title_cue_reset_actor_state (on tick 0
  * the cued record c->obj gets f09 = 0 and state = 0). */
 void Title_cue_reset_actor_state_b(TitleCtl *c) {
-    if (c->f10 == 0) {
+    if (c->record_frames == 0) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
-        PS1_P(StgRec, c->obj)->f09 = 0;
-        PS1_P(StgRec, c->obj)->state = 0;
+        PS1_P(StgRec, c->slots[0])->f09 = 0;
+        PS1_P(StgRec, c->slots[0])->state = 0;
     }
 }
 
 /* Title controller: at its counter f10 == 0 the object takes f09 = 0xB, state 0. */
 void St00_step_intro_cue_13_slot0_mode_B(TitleCtl *c) {
-    if (c->f10 == 0) {
-        PS1_P(StgRec, c->obj)->f09 = 0xB; /* formlint: reread `c->obj` x2 cached in a new local of the field's own type would give 6 differing lines, 48 -> 40 B */
-        PS1_P(StgRec, c->obj)->state = 0;
+    if (c->record_frames == 0) {
+        PS1_P(StgRec, c->slots[0])->f09 = 0xB; /* formlint: reread `c->obj` x2 cached in a new local of the field's own type would give 6 differing lines, 48 -> 40 B */
+        PS1_P(StgRec, c->slots[0])->state = 0;
     }
 }
 
@@ -580,16 +576,16 @@ void St00_init_title_scene_records(TitleCtl *c) {
     for (i = 0; i < 0x10; i++) {
         r = (StgRec *)Scene_spawn_record((u8 *)&St00_title_spawn_records[i * 5]);
         if (i != 0) {
-            func_8002F9C4((u8 *)r, &D_8011B377[i]);
+            Table_lookup_entry_stage((u8 *)r, &D_8011B377[i]);
             r->f40 = 0x808080;
         }
     }
-    PS1_P(StgRec, c->f28)->f40 = 0x808080;
-    PS1_P(StgRec, c->f60)->f40 = 0x2808080;
-    PS1_P(StgRec, c->obj2)->f40 = 0;
-    fx = (StgFx *)func_80031618();
-    fx->kind = 1;
-    fx->f2 = 2;
+    PS1_P(StgRec, c->slots[1])->f40 = 0x808080;
+    PS1_P(StgRec, c->slots[15])->f40 = 0x2808080;
+    PS1_P(StgRec, c->slots[3])->f40 = 0;
+    fx = (StgFx *)Pool_take_small_effect();
+    fx->flag = 1;
+    fx->kind = 2;
     fx->f0C = 2;
     fx->f1E = -0x194;
     fx->f3 = 0;
@@ -598,21 +594,21 @@ void St00_init_title_scene_records(TitleCtl *c) {
     fx->f1C = 0;
     fx->f20 = 0xE00;
     c->f64 = PS1_A(fx);
-    D_80122428 = 0;
-    c->cb = PS1_A(St00_title_scene_cues);
+    St00_title_overlay_enabled = 0;
+    c->script_record = PS1_A(St00_title_scene_cues);
 }
 
-/* If D_80122424 is 1, adds 0x20000 to D_800BC744 when bit 1 of the halfword at scratchpad 2 is set, else subtracts 0x20000; then, unless
+/* If D_80122424 is 1, adds 0x20000 to Camera_motion_pos_y when bit 1 of the halfword at scratchpad 2 is set, else subtracts 0x20000; then, unless
  * the controller's f08 is 0xFF, calls entry 1 of its callback record with the controller. */
 void St00_step_cue_callback_with_scroll_sway(TitleCtl *c) {
     if (D_80122424 == 1) {
         if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 2) {
-            D_800BC744[0] += 0x20000;
+            Camera_motion_pos_y[0] += 0x20000;
         } else {
-            D_800BC744[0] += 0xFFFE0000;
+            Camera_motion_pos_y[0] += 0xFFFE0000;
         }
     }
-    if (c->f08 != 0xFF) {
-        PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
+    if (c->first_selector != 0xFF) {
+        PS1_FN(TitleFn, PS1_P(u32, c->script_record)[1])(c);
     }
 }

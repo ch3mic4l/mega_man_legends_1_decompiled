@@ -1,10 +1,10 @@
 /* DATA-OK: synthetic fixture; offsets, constants and call order transcribed from the PS1 asm (st05 St05_steer_with_ground_limit.s, 376 B).
  * The steering step, by the state byte +0xA: 0 stores state 1, f44 = 0xC0, f66 = 0x18, fAC = 9 and runs state 1; other states skip
- * to the sound test. State 1: func_80031BEC(player + 0x14 (D_800B51B0), rec + 0x14, (s16)f56, 0x18); f56 re-read, + r, & 0xFFF;
- * func_8002FEA4(rec, (s16)f44 read after the turn, 0, 0); c = func_8004B414(rec); h = func_80048E6C(rec); pos.y (+0x16) = h and
+ * to the sound test. State 1: Bearing_step_yaw(player + 0x14 (Player_work), rec + 0x14, (s16)f56, 0x18); f56 re-read, + r, & 0xFFF;
+ * Actor_move_by_heading(rec, (s16)f44 read after the turn, 0, 0); c = Contact_move_actor(rec); h = Record_height_probe(rec); pos.y (+0x16) = h and
  * the word +0x20 = h << 16. When c & 0xF00, or (s16)pos.y - (s16)+0x2E >= 0x11: the 8 bytes +0x2C.. go to +0x14.., the four
  * words +0x34.. to +0x1C.., and f56 += 0x800 (& 0xFFF). Then the halfword +0x34A (sub f2/cnt) & 0x1FF == 0 sets f09 = 1 and
- * the halfword +0xA (state, f0B) = 0. Last, for every state, the byte fA4 == 0 or 8 plays func_8001A050(0xD7, rec + 0x14).
+ * the halfword +0xA (state, f0B) = 0. Last, for every state, the byte fA4 == 0 or 8 plays Sound_queue_command_at(0xD7, rec + 0x14).
  * The doubles log their arguments and change f56, f44, pos, +0x2E, the sub halfword and fA4, so every re-read is observable. */
 #include "functest.h"
 #include "wraps.h"
@@ -18,7 +18,7 @@ void st05__St05_steer_with_ground_limit(StgRec *rec);
 
 #define REC 0x1E0000u
 #define WIN 0x400u
-#define PLPOS 0xB51C4u /* D_800B51B0 + 0x14 */
+#define PLPOS 0xB51C4u /* Player_work + 0x14 */
 typedef struct { u32 kind, a, b, c, d; } Ev;
 typedef struct { unsigned n; Ev e[8]; } Log;
 static u8 win_init[WIN], win_model[WIN], saved[PS1_RAM_SIZE];
@@ -100,7 +100,7 @@ void functest_st05_St05_steer_with_ground_limit(void) {
     unsigned st, c, g, d, s, f, flaw, kills[3] = {0}, cases = 0;
     FtGenHook *old_gen = ft_gen_hook;
     memcpy(saved, ps1ram, sizeof saved);
-    ft_hook_func_80031BEC = turn_double; ft_hook_func_8002FEA4 = move_double; ft_hook_func_8001A050 = sound_double;
+    ft_hook_Bearing_step_yaw = turn_double; ft_hook_Actor_move_by_heading = move_double; ft_hook_Sound_queue_command_at = sound_double;
     ft_gen_hook = gen;
     for (st = 0; st < 3; ++st) for (c = 0; c < 4; ++c) for (g = 0; g < 3; ++g)
     for (d = 0; d < 2; ++d) for (s = 0; s < 5; ++s) for (f = 0; f < 4; ++f) {
@@ -126,7 +126,7 @@ void functest_st05_St05_steer_with_ground_limit(void) {
         ++cases;
     }
     FT_CHECK(cases == 1440 && kills[1] > 0 && kills[2] > 0);
-    ft_hook_func_80031BEC = NULL; ft_hook_func_8002FEA4 = NULL; ft_hook_func_8001A050 = NULL; ft_gen_hook = old_gen;
+    ft_hook_Bearing_step_yaw = NULL; ft_hook_Actor_move_by_heading = NULL; ft_hook_Sound_queue_command_at = NULL; ft_gen_hook = old_gen;
     FT_CHECK(memcmp(ps1ram, saved, REC) == 0 && memcmp(ps1ram + REC + WIN, saved + REC + WIN, PS1_RAM_SIZE - REC - WIN) == 0);
     memcpy(ps1ram, saved, sizeof saved);
 }

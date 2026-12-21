@@ -1,4 +1,4 @@
-/* DATA-OK: synthetic actor and player position. Model: st09/text_8010A13C/Stg_chase_player_timed.s, the same asm as st1d Stg_chase_player_timed (268 B family; a copy of that one's test). Asm checks f03==2 and the
+/* DATA-OK: synthetic actor and player position. Model: st09/ground_objects/Stg_chase_player_timed.s, the same asm as st1d Stg_chase_player_timed (268 B family; a copy of that one's test). Asm checks f03==2 and the
  * masked mode word 0x60000, then unsigned counter <180. Calls turn before
  * movement; the counter increment follows movement and reloads a counter
  * optionally changed by that stub. All stores are checked. */
@@ -20,7 +20,7 @@ static s32 turn_result;
 static void put16(unsigned off, u16 v) { memcpy(expected+16+off, &v, 2); }
 static void snapshot(void) { FT_CHECK(memcmp(ps1ram+BASE, expected, SIZE)==0); }
 static s32 turn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
-    FT_CHECK(calls++==0 && (void *)a==ps1ram+BASE+16+0x14 && (void *)b==D_800B51C4);
+    FT_CHECK(calls++==0 && (void *)a==ps1ram+BASE+16+0x14 && (void *)b==Player_work_pos);
     FT_CHECK(base==heading && lim==limit); snapshot();
     put16(0x56, ((u16)heading+(u32)turn_result)&0xFFF);
     return turn_result;
@@ -35,7 +35,7 @@ void functest_st09_Stg_chase_player_timed(void) {
     static const s16 values[]={-32768,-1,0,1,0xFFF,32767};
     static const s32 turns[]={-8193,-1,0,1,8193};
     u8 saved[SIZE]; unsigned k,m,t,v,r,i; u32 mode;
-    memcpy(saved,ps1ram+BASE,SIZE); ft_hook_func_80031BEC=turn; ft_hook_func_8002FEA4=move;
+    memcpy(saved,ps1ram+BASE,SIZE); ft_hook_Bearing_step_yaw=turn; ft_hook_Actor_move_by_heading=move;
     for(k=0;k<5;k++) for(m=0;m<7;m++) for(t=0;t<7;t++)
     for(v=0;v<6;v++) for(r=0;r<5;r++) for(change=0;change<2;change++) {
         int special=kinds[k]==2 && (modes[m]&0xFFFF00)==0x60000;
@@ -53,5 +53,5 @@ void functest_st09_Stg_chase_player_timed(void) {
         } else if(special) expected[16+0xCB]++;
         FT_CHECK(calls==(special && counters[t]>=180 ? 0u:2u)); snapshot();
     }
-    ft_hook_func_80031BEC=NULL; ft_hook_func_8002FEA4=NULL; memcpy(ps1ram+BASE,saved,SIZE);
+    ft_hook_Bearing_step_yaw=NULL; ft_hook_Actor_move_by_heading=NULL; memcpy(ps1ram+BASE,saved,SIZE);
 }

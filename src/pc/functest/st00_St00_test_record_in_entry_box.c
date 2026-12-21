@@ -1,4 +1,4 @@
-/* Equivalence test of `St00_test_record_in_entry_box` of the st00 overlay (src/ovl/st00/text_80111718.c, MATCHING since m7-swfix13; the C symbol of the PC build is
+/* Equivalence test of `St00_test_record_in_entry_box` of the st00 overlay (src/ovl/st00/ruin_objects.c, MATCHING since m7-swfix13; the C symbol of the PC build is
  * st00__St00_test_record_in_entry_box): the point-in-box test of a stage object's table entry. The expectation comes from the original asm, read instruction by
  * instruction (St00_test_record_in_entry_box.s of the matching build's split): the record's halfword at +0x38 minus the entry's signed byte at +2, as a 16-bit number,
  * below the entry's halfword at +4 (unsigned); only if so, the record's halfword at +0x3A minus the entry's signed byte at +3, as a 16-bit number, below

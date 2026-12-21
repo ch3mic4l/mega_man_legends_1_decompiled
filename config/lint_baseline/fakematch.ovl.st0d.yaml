@@ -1,0 +1,37 @@
+# The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): fakematch rows for the
+# functions of ovl st0d. This file holds only [P20b] re-key rows (m7-frenb3 r1); a range or whole-tree check skips such a finding only
+# on the body hashed here or a proven rename of it; a changed body or text counts again.
+
+# m7-frenb3 r1, [P20b] (RENAMEFM-Q1 (a), user 2026-12-19): re-keyed for rename-only commits (identifiers only, make check
+# byte-identical and make pc-check green at each revision): batch 3's member renames made these FAKEMATCH bodies differ from their
+# promoted bodies. Exact history keys at lane4 95ed0b601ce7cbda208281ddfcd9abffe63df928; one row per distinct text: a whole-tree check
+# or a range from mml1-1.0 prints one, a range from the batch base 431b468619 may print another (its shared-header notes differ).
+# Pinned in tests/test_lint_baseline.py (FRENB3_ROWS). A later body change counts again.
+- id: "bl-fakematch-ovl.st0d-Stg_step_scene_model_scripts_and_animation-1"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/ovl/st0d/text.c"
+  function: "Stg_step_scene_model_scripts_and_animation"
+  text: "Stg_step_scene_model_scripts_and_animation: FAKEMATCH body differs from the body promoted in 8b51a6ba53c6 (src/ovl/st0d/text.c at 8b51a6ba53c6^, then named func_80102068): `) init -> f02 ) ; return` -> `) init -> anim_entry ) ; return`; after the promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change; no shared-header rename proof at 9131ffa394c5: `s16` -> `s8` in include/ovl/stgrec.h (not an identifier replacement); the [sym] default-name exception does not cover the member, tag or typedef name(s) f02; split the rename into its own commit; no shared-header rename proof at 56af43ee6bbe: `func_8004B414` -> `Contact_move_actor` in include/actorhelpers.h: an ordinary name, not a struct or union member declarator (the rename-only proof takes struct or union member renames only); split the rename into its own commit; no shared-header rename proof at 782b5c3a511e: `func_80048EA4` -> `Map_probe_floor` in include/actorhelpers.h: an ordinary name, not a struct or union member declarator (the rename-only proof takes struct or union member renames only); split the rename into its own commit; no shared-header rename proof at 61b83d3339e3: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 9fbb3031fe81: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 540c562bbac4: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 2920736e0255: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 52667a98b50d: no identifier is renamed in a header the unit includes; split the rename into its own commit"
+  body_sha256: "f74d47252337a52ab512ee888d7f3246f63ec2958e8c6949e910174c18755742"
+  commits: "8b51a6ba53c66e1ef8ea7fb809e88e7b4f051e4b 9131ffa394c5907eaed349ba46f239588420b2e7 56af43ee6bbeafe9fb0fa2ed68592272b838084a 782b5c3a511e714a4f958832912d8ed74b94d114 61b83d3339e3fb55d89635fa5b19f369c6a409b4 1cdf902600a9667746e141fb757f813cdc707c1a 9fbb3031fe81a00e36f840da06d0fea302fada14 540c562bbac42db0011d2ffeeda2e008bfe8b841 2920736e02550df827b9a58e06dca36808097f31 52667a98b50d27ce46b9aac14acd830f287183bd"
+  base: "95ed0b601ce7cbda208281ddfcd9abffe63df928"
+  ruling: "user 2026-11-26 Baseline them"
+
+# m7-frenb4 r1, [P20b] (RENAMEFM-Q1 (a), user 2026-12-19): re-keyed for rename-only commits (identifiers only, make check
+# byte-identical and make pc-check green at each revision): batch 4's member renames made these FAKEMATCH bodies differ from their
+# promoted bodies. Exact history keys at lane4 51d0b203cb51d8d21cffd4b34083af7a3f89585f; one row per distinct text: a whole-tree check prints
+# the -1 text, a range from the batch base 292b2109b9 may print another (-2). Pinned in tests/test_lint_baseline.py (FRENB4_ROWS).
+# A later body change counts again.
+- id: "bl-fakematch-ovl.st0d-Stg_near_mode2_pick-1"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/ovl/st0d/near_actors_and_awards.c"
+  function: "Stg_near_mode2_pick"
+  text: "Stg_near_mode2_pick: FAKEMATCH body differs from the body promoted in e43515519ef3 (src/ovl/st0d/near_actors_and_awards.c at e43515519ef3^, then named func_801060A4): `( tail -> f16 == 0 )` -> `( tail -> turn_phase == 0 )`; after the promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change; no shared-header rename proof at a06532756349: no identifier is renamed in a header the unit includes; the [sym] default-name exception does not cover the member, tag or typedef name(s) f16; split the rename into its own commit; no shared-header rename proof at 6e63c6365af6: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 8f5db0e3fdc3: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 139e147f184b: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 765ecb409163: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 1a22847c317c: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 9c2ec768c24c: no identifier is renamed in a header the unit includes; split the rename into its own commit"
+  body_sha256: "f0c79638e42ae83ed781081e317a4cf68dce8f55f19e09a87c9361f1afa41089"
+  commits: "e43515519ef352e1e9f53234e3ce45bb4b204914 a06532756349d014fc3ccc4e27ed2b385e9684d5 6e63c6365af666e696bbf94abcdd7fec9752c8d5 58f331cf4d5aefbd563a96a62f9b718bebab5400 1cdf902600a9667746e141fb757f813cdc707c1a 8f5db0e3fdc3432159fe207f60b104c18359450a 139e147f184be4785620853f640d88e5ae3164b7 765ecb40916367150937dfc7a97f85a83360cf17 1a22847c317c3f3b2ba1da5a14d2bb672ec6d901 9c2ec768c24cd64eab52c604acfec663fa9b679e"
+  base: "51d0b203cb51d8d21cffd4b34083af7a3f89585f"
+  ruling: "user 2026-11-26 Baseline them"

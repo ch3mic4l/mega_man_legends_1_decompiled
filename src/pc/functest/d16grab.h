@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic bytes only. PS1-layout player and record images.
  * m7-d16sweep4 r1: the player-grab step that 16 stage handlers share. ASM: in the step `case DG_CASE` of the
- * record's byte +9, call func_80042238(Player_work); when it returns non-zero, store byte 3 to player +8, byte 0
+ * record's byte +9, call Actor_end_check(Player_work); when it returns non-zero, store byte 3 to player +8, byte 0
  * to +9 and one zero word to +0xC (f0C, f0D, f0E, f0F: STG_SET_BYTE_QUAD), then step +9 on; when it returns 0,
  * store nothing. The test drives both branches with the callee through the generic hook (FTG_42238) and checks
  * the player's bytes +0..+0x1F one by one: the four macro fields cleared, nothing beside them touched. Its own

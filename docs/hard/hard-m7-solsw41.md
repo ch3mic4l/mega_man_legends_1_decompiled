@@ -8,8 +8,8 @@ No permuter, farm test or local pc-test was run.
 ## Measurement method
 
 Entry figures use `tools/diff.py FUNC --nonmatching`, with an explicit
-`--unit st1b/text_80109988` for the ambiguous `func_8010A380`.
-`game_80037534.c` uses its configured -G32; `game_8003B5B4.c` and overlays use -G0.
+`--unit st1b/route_actor` for the ambiguous `func_8010A380`.
+`camera.c` uses its configured -G32; `stage_choice_setup.c` and overlays use -G0.
 Missing expected objects were generated with `make expected`. The sandboxed legacy
 compiler supplied no assembly; those failed attempts are not measurements. The
 authorized outside-sandbox compiler path produced all figures below.
@@ -68,8 +68,8 @@ Isolated original: 8 / 140, 348/348 B. Fresh independent initialization grouping
 
 | Form | Lines / score | Bytes |
 | --- | ---: | ---: |
-| `D_80097D2C = CAMW(0x3C) = 0x200` | 8 / 335 | 348/348 |
-| `CAMW(0x3C) = D_80097D2C = 0x200` | 8 / 140 | 348/348 |
+| `Camera_follow_distance = CAMW(0x3C) = 0x200` | 8 / 335 | 348/348 |
+| `CAMW(0x3C) = Camera_follow_distance = 0x200` | 8 / 140 | 348/348 |
 | Distance store before time store | 8 / 335 | 348/348 |
 | Follow-distance assignment after transition initialization | 8 / 140 | 348/348 |
 | Follow-distance assignment after yaw assignment | 18 / 665 | 348/348 |

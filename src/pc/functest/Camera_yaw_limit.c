@@ -1,4 +1,4 @@
-/* Equivalence test of `Camera_yaw_limit` (src/main/game_80037534.c, MATCHING since m7-swfix17): the camera's yaw limiter. It takes a target yaw `arg0`, the camera's
+/* Equivalence test of `Camera_yaw_limit` (src/main/camera.c, MATCHING since m7-swfix17): the camera's yaw limiter. It takes a target yaw `arg0`, the camera's
  * own yaw word Camera_yaw, a margin `arg1` and the largest step `arg2` and returns the angle to use. Stage rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (Camera_yaw_limit.s of the matching build's split):
  *
@@ -33,7 +33,7 @@
 
 #define SIGN_BIT (1u << 31) /* a 32-bit value, not an address */
 
-s32 Camera_yaw_limit(s32 arg0, s32 arg1, s32 arg2);
+s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
 
 #define YAW_OFF 0x000A3968u /* Camera_yaw: the camera yaw word */
 

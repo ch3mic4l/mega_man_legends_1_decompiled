@@ -6,12 +6,12 @@
  *   - idx and place are read again; row = idx*8; the halfword sp+0x44 := w, sp+0x46 := h, the bytes sp+0x40 := x, sp+0x42 := w+x, sp+0x41 := y, sp+0x43 := h+y
  *     (sp = the scratchpad; the sums are stored as bytes); D_800B55FE := 1; the words sp+0x4C := 0x8015C000, sp+0x48 := the row's word,
  *     sp+0x50 := St0a_entry_scratchpad50_words[idx];
- *   - func_8002EA50(the list at the word St0a_entry_spawn_lists[idx], place);
+ *   - Stage_spawn_entry_list(the list at the word St0a_entry_spawn_lists[idx], place);
  *   - idx is read a third time; Scene_apply_environment(0x80114A40 + 8*St0a_entry_environment_indices[idx], 0x80114A18 + 40*idx); Map_overlay_select_stage_row(0); St0a_setup_area_locks().
  *
  * Expectations. `model()` replays that on a copy of the state and logs the five callee calls with a snapshot of sp+0x40..0x53, D_800B55FE, idx and place,
  * so the order of the stores against the calls and the reloads of idx and place show. The C runs with typed hooks (wraps.h) for the four main-code callees
- * and a recording double (ft_gen_hook, FTG_ST0A_04E4) for the overlay's St0a_setup_area_locks. The hooks of Backdrop_load_layers and func_8002EA50 change idx and place
+ * and a recording double (ft_gen_hook, FTG_ST0A_04E4) for the overlay's St0a_setup_area_locks. The hooks of Backdrop_load_layers and Stage_spawn_entry_list change idx and place
  * the way the real callees' side effects could, so a cached idx or place is caught. The call logs, the whole scratchpad and the whole RAM image must
  * be equal. Model-only controls: each flawed copy of the model must differ from the asm model on at least three cases (see FLAW below).
  *
@@ -89,6 +89,7 @@ static const Layout *layout = &layouts[0];
 #define O_TABX (layout->tabx)
 #define O_TABW (layout->tabw)
 #define NROW 5
+#define ST07_ROWS 8
 #define NFLAW 39
 #define MAXCALL 6
 #define WIN 0x14 /* sp+0x40..0x53 */
@@ -113,8 +114,8 @@ typedef struct {
 
 typedef struct {
     u8 idx0, idx1, idx2, idx3, place0, place1, b55;
-    u8 rect[NROW][8];
-    u32 t22[NROW], tea[NROW], tx[NROW], tw[NROW], dcw[NROW];
+    u8 rect[ST07_ROWS][8];
+    u32 t22[ST07_ROWS], tea[ST07_ROWS], tx[ST07_ROWS], tw[ST07_ROWS], dcw[ST07_ROWS];
     s32 clrv;
     u8 junk[PS1_SCRATCH_SIZE];
 } Case;
@@ -202,7 +203,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
 
 static void install(void) {
     ft_hook_Backdrop_load_layers = h_22;
-    ft_hook_func_8002EA50 = h_ea;
+    ft_hook_Stage_spawn_entry_list = h_ea;
     ft_hook_Scene_apply_environment = h_71;
     ft_hook_Map_overlay_select_stage_row = h_dc;
     ft_gen_hook = gen;
@@ -210,7 +211,7 @@ static void install(void) {
 
 static void uninstall(void) {
     ft_hook_Backdrop_load_layers = NULL;
-    ft_hook_func_8002EA50 = NULL;
+    ft_hook_Stage_spawn_entry_list = NULL;
     ft_hook_Scene_apply_environment = NULL;
     ft_hook_Map_overlay_select_stage_row = NULL;
     ft_gen_hook = NULL;
@@ -220,10 +221,14 @@ static u32 addr_word(u32 off, u32 mirror) {
     return (mirror ? 0xA0000000u : (u32)PS1_KSEG0_BASE) | off;
 }
 
+static int fixture_rows(void) {
+    return layout->run == st07__Stg_entry_setup ? ST07_ROWS : NROW;
+}
+
 static void write_fixture(u8 *img, const Case *c) {
     int i;
 
-    for (i = 0; i < NROW; i++) {
+    for (i = 0; i < fixture_rows(); i++) {
         memcpy(img + O_T4 + i * 8, c->rect[i], 8);
         if (O_TAB22) {
             wr32(img + O_TAB22 + i * 4, c->t22[i]);
@@ -430,7 +435,7 @@ static void random_case(Case *c, u32 *s) {
 /* the production C on the case; the RAM and scratchpad must be as the model says */
 static void restore_tab(const u8 *saved, u32 off) {
     if (off) {
-        memcpy(ps1ram + off, saved + off, NROW * 4);
+        memcpy(ps1ram + off, saved + off, fixture_rows() * 4);
     }
 }
 
@@ -456,7 +461,7 @@ static void run_case(const Case *c, const u8 *saved, const u8 *saved_scr, int ch
         }
     }
     D_800989FC = clr0;
-    memcpy(ps1ram + O_T4, saved + O_T4, NROW * 8);
+    memcpy(ps1ram + O_T4, saved + O_T4, fixture_rows() * 8);
     restore_tab(saved, O_TAB22);
     restore_tab(saved, O_TABEA);
     restore_tab(saved, O_TABX);
@@ -603,6 +608,35 @@ static void check_copy(void (*run)(void), unsigned copy) {
         run_case(cs, saved, saved_scr, 1, lg, ex, cl);
     }
     FT_CHECK(killed == 500);
+    if (run == st07__Stg_entry_setup) {
+        /* Keep the same area across the hooks. Word 7 at 0x105674 belongs to
+         * St07_area_0_spawn_list. Vary it alone to reject a literal 0xFF. */
+        static const u8 areas[] = {5, 6, 7, 7};
+        memset(cs, 0, sizeof(*cs));
+        for (n = 0; n < ST07_ROWS; n++) {
+            cs->t22[n] = addr_word(0x1E0000u + n * 16u, 0);
+            cs->tea[n] = addr_word(0x1F0000u + n * 16u, 0);
+            cs->tx[n] = 0x1200u + n;
+            cs->tw[n] = n;
+            cs->rect[n][0] = (u8)n;
+        }
+        cs->t22[7] = 0xFF;
+        for (n = 0; n < 4; n++) {
+            u8 area = areas[n];
+            if (n == 3) {
+                cs->t22[7] = 0x1FF;
+            }
+            cs->idx0 = cs->idx1 = cs->idx2 = cs->idx3 = area;
+            write_fixture(ps1ram, cs);
+            load(ex, cs);
+            model(cs, 0, ex, lg);
+            run_case(cs, saved, saved_scr, 1, lg, ex, cl);
+            FT_CHECK(cl->c[0].kind == K_22 && cl->c[0].v[0] == poff(cs->t22[area]));
+            FT_CHECK(cl->c[1].kind == K_EA && cl->c[1].v[0] == poff(cs->tea[area]));
+            FT_CHECK(rd32(cl->c[1].snap + 0x10) == cs->tx[area]);
+            FT_CHECK(memcmp(g_scratch, saved_scr, PS1_SCRATCH_SIZE) == 0);
+        }
+    }
     if (feature) {
         if (killed40 < 3) {
             printf("Stg_entry_setup: copy %u flaw 40 differs on only %d cases\n", copy, killed40);

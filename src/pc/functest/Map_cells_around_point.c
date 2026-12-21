@@ -1,4 +1,4 @@
-/* Equivalence test of `Map_cells_around_point` (MATCHING since m7-mainrule1) (src/main/game_800485E4.c): lists the collision-grid cells that the square around a point
+/* Equivalence test of `Map_cells_around_point` (MATCHING since m7-mainrule1) (src/main/collide_moji_hud.c): lists the collision-grid cells that the square around a point
  * touches. Stage rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (func_8004B1E0.s of the matching build's split):
  *
@@ -35,7 +35,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 Map_cells_around_point(SVECTOR *pos, s32 arg1);
+s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty);
 
 #define SP_LO 0x30u /* the scratchpad bytes the case may touch: 0x30..0x13F */
 #define SP_LEN 0x110u

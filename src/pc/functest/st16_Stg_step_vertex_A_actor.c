@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes, no game data.
- * Tests of the two st16 vertex steppers func_801012A0 and func_80101D24 (FUNCTIONAL, src/ovl/st16/text_80100F68.c), one registry entry each, modelled on the asm.
+ * Tests of the two st16 vertex steppers func_801012A0 and func_80101D24 (FUNCTIONAL, src/ovl/st16/flight_actors_fx.c), one registry entry each, modelled on the asm.
  * Both: copy 8 bytes +0x14 -> +0x2C, 16 bytes +0x1C -> +0x34, 8 bytes +0x54 -> +0x5C, fAD = fAC. f08 == 0: F9C4(h, 0); word
  * 0x02000200 at +0x158, word 0x200 at +0x15C, halfword 0x4210 at +0x15E, word f78 = 0, fAC = 0, fAD = 0xFF, halfwords +0x4E2 and +0x4E0
  * (sub f02, f00) = 0; the two init callees with (h, sub, 0); f08 reloaded and stored + 1. Always the phase dispatcher with h, then

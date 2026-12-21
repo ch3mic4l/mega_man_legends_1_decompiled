@@ -88,22 +88,22 @@ took under one focused minute, apart from the separately documented logo investi
 | Unit | Function | Initial comparison | Result / remaining blocker and prior evidence |
 | --- | --- | --- | --- |
 | logo/main_80011A64 | func_80011DA8 | ASM MATCH, 480 B | untried; whole-word state stores versus byte objects; hard.md, leftover1 |
-| st0b/text_80101270 | func_8010179C | MATCH, 200 B | untried; raw link-load spelling pins alias scheduling; typed load and child-store orders already tried; stagesingle2 r5 |
-| st0b/text_80101270 | func_8010295C | MATCH, 332 B | untried; array-decay address survives animation for one pass; D7; stagesingle2 r5 |
-| st0b/text_80101270 | func_80103858 | MATCH, 104 B | untried; +0x4E0 pointer survives call for one pass; D7; stagesingle2 r5 |
-| st0b/text_80101270 | func_80104364 | MATCH, 160 B | untried; +0x4E0 pointer survives calls for one pass; D7; stagesingle2 r5 |
-| st0b/text_80101270 | func_801048FC | 6 / 40 | fresh miss above; toggle allocation remains |
-| st0b/text_80101270 | func_80105DF4 | 23 / 810; 752 / 748 B | untried; typed turret already tried, heading/cooldown/call allocation remains; stagesingle2 r2, stageasm55 |
-| st0b/text_80101270 | func_801071D0 | 11 / 271; 196 / 200 B | untried; extra outgoing stack store does not follow real three-argument callee; marker/cursor forms already tried; stageasm50, sweep86 |
-| st06/text_80107B94 | func_80108F6C | 3 / 15 | untried; saved subrecord pointer serves only one masked halfword; 11-03 solsw34 refusal; prior solsw19, stagerule1 |
-| st06/text_80107B94 | func_8010A684 | 38 / 714; 540 / 552 B | untried; pause-table address survives opaque calls for one lookup; D7/F354; stagerule1, retry7c |
-| st06/text_80107B94 | func_8010C0F4 | 2 / 10 | untried; overlapping word/halfword initialization order; independent-store rule does not cover overlap; stagefam6 |
-| st00/text_8010A9C8 | func_8010C6B8 | 40 / 3943; 356 / 360 B | untried; early counter address and volatile cursor remain refused; stagefam6, prior solsw22 |
-| st00/text_8010A9C8 | func_80110070 | MATCH, 244 B | untried; three position self-stores are D2, not independent useful stores; stagefam4, prior solsw4 |
+| st0b/scene_and_near_actors | func_8010179C | MATCH, 200 B | untried; raw link-load spelling pins alias scheduling; typed load and child-store orders already tried; stagesingle2 r5 |
+| st0b/scene_and_near_actors | func_8010295C | MATCH, 332 B | untried; array-decay address survives animation for one pass; D7; stagesingle2 r5 |
+| st0b/scene_and_near_actors | func_80103858 | MATCH, 104 B | untried; +0x4E0 pointer survives call for one pass; D7; stagesingle2 r5 |
+| st0b/scene_and_near_actors | func_80104364 | MATCH, 160 B | untried; +0x4E0 pointer survives calls for one pass; D7; stagesingle2 r5 |
+| st0b/scene_and_near_actors | func_801048FC | 6 / 40 | fresh miss above; toggle allocation remains |
+| st0b/scene_and_near_actors | func_80105DF4 | 23 / 810; 752 / 748 B | untried; typed turret already tried, heading/cooldown/call allocation remains; stagesingle2 r2, stageasm55 |
+| st0b/scene_and_near_actors | func_801071D0 | 11 / 271; 196 / 200 B | untried; extra outgoing stack store does not follow real three-argument callee; marker/cursor forms already tried; stageasm50, sweep86 |
+| st06/near_actors | func_80108F6C | 3 / 15 | untried; saved subrecord pointer serves only one masked halfword; 11-03 solsw34 refusal; prior solsw19, stagerule1 |
+| st06/near_actors | func_8010A684 | 38 / 714; 540 / 552 B | untried; pause-table address survives opaque calls for one lookup; D7/F354; stagerule1, retry7c |
+| st06/near_actors | func_8010C0F4 | 2 / 10 | untried; overlapping word/halfword initialization order; independent-store rule does not cover overlap; stagefam6 |
+| st00/scene_actors | func_8010C6B8 | 40 / 3943; 356 / 360 B | untried; early counter address and volatile cursor remain refused; stagefam6, prior solsw22 |
+| st00/scene_actors | func_80110070 | MATCH, 244 B | untried; three position self-stores are D2, not independent useful stores; stagefam4, prior solsw4 |
 | st10/text | Stg_actor_shadow_step | 7 / 285; 640 / 644 B | untried; dependent shadow copy/y update and call setup; typed shadow/snapshot/copy forms already tried; solsw2, solsw32 |
 | st10/text | func_80101F5C | 55 / 4819; 408 / 388 B | untried; direct/copy body still misses; one masked halfword cannot justify early subrecord pointer; solsw32, solsw34 ruling |
-| main/game_80063058 | Dbg_menu_step_headgear | 4 / 275 | fresh miss above; hold constant placement remains |
-| st06/text_80105D20 | func_80105D20 | MATCH, 2296 B | untried; unsupported frame gap plus global mode address across call; unrelated frame donor explicitly rejected; solsw4 review, solsw30 |
+| main/debug_menu_items | Dbg_menu_step_headgear | 4 / 275 | fresh miss above; hold constant placement remains |
+| st06/cutscene_stage_step | func_80105D20 | MATCH, 2296 B | untried; unsupported frame gap plus global mode address across call; unrelated frame donor explicitly rejected; solsw4 review, solsw30 |
 
 ## Current exact family census
 

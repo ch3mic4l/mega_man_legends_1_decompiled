@@ -32,23 +32,23 @@ Live-claim test: read-only `servbot ls --all --json`, all six lane claim files p
 
 All 45 ledger rows reached done; local collector j2440 exited 0. A farm worker timeout rc=124 at 1500 seconds is the intended search budget, not a failed collection. Each job deadline was 1800 seconds. Scores are permuter scores; linked line counts are measured separately with tools/diff.py's diff_function/verdict, the normal unit target, current linked ELF and original symbols (no by-name fallback). The selected lowest-score output from each function was compiled through its saved compile.sh; where no output existed, the imported base.c was measured. This is a candidate survey, not promotion proof. Imported starts can differ from the original translation unit (context reduction); retain the original BASE column as the actual production-body result.
 
-Both fade functions: all three score-zero outputs changed a real void callee to an integer return type. Stg_colour_fade_step seeds 1/2/3 change Fog_set_far_color_and_near to char, func_800318D8 to int, and func_800318D8 to volatile unsigned int respectively; seed 1 also introduces a narrow assignment temporary. Stg_colour_fade_step_alt seeds 1/2/3 change func_800318D8 to short, Fog_set_far_color_and_near to unsigned char (and remove an argument cast), and Fog_set_far_color_and_near to short. Actual definitions: src/main/game_800358F0.c:512 and src/main/game_80031618.c:172, both void. P5 incompatible-call and M11 shared prototype rule refuse every hit. No prototype repair, body edit, promotion or family propagation was made.
+Both fade functions: all three score-zero outputs changed a real void callee to an integer return type. Stg_colour_fade_step seeds 1/2/3 change Fog_set_far_color_and_near to char, func_800318D8 to int, and func_800318D8 to volatile unsigned int respectively; seed 1 also introduces a narrow assignment temporary. Stg_colour_fade_step_alt seeds 1/2/3 change func_800318D8 to short, Fog_set_far_color_and_near to unsigned char (and remove an argument cast), and Fog_set_far_color_and_near to short. Actual definitions: src/main/fog_chase.c:512 and src/main/pool_bearing.c:172, both void. P5 incompatible-call and M11 shared prototype rule refuse every hit. No prototype repair, body edit, promotion or family propagation was made.
 
-- diff: St05_step_ground_wave (st05/text_8011A194) (nonmatching): 1 differing line (score 5)
-- diff: Stg_spawn_player_orbit_shot (st05/text_8011A194) (nonmatching): 14 differing lines (score 70)
-- diff: Stg_ground_obj_run (st13/text_80104F90) (nonmatching): 5 differing lines (score 25)
-- diff: Stg_colour_fade_step (st1a/text_8011C870) (nonmatching): MATCH
-- diff: Stg_colour_fade_step_alt (st1a/text_8011C870) (nonmatching): MATCH
-- diff: Stg_actor_reaction_run (st13/text_80104F90) (nonmatching): 4 differing lines (score 30)
-- diff: Stg_route_check_entry (st05/text_8011A194) (nonmatching): 7 differing lines (score 85)
-- diff: St1a_init_carrier_attachment (st1a/text_8011C870) (nonmatching): 13 differing lines (score 205)
-- diff: St05_step_tossed_bounce (st05/text_80116F7C) (nonmatching): 27 differing lines, size 788 vs 784 bytes (score 425)
-- diff: St1a_spawn_heading_effects_and_fade (st1a/text_8011C870) (nonmatching): 25 differing lines (score 279)
-- diff: Stg_landing_sequence_step (st05/text_8011A194) (nonmatching): 39 differing lines, size 788 vs 792 bytes (score 350)
-- diff: Stg_chase_player_timed (st13/text_80104F90) (nonmatching): 16 differing lines, size 228 vs 208 bytes (score 995)
-- diff: Stg_route_turn_advance (st19/text_80107898) (nonmatching): 31 differing lines, size 420 vs 424 bytes (score 668)
-- diff: St14_spawn_crossing_fx (st14/text_8010CB98) (nonmatching): 21 differing lines, size 136 vs 112 bytes (score 1257)
-- diff: St05_step_dash_to_point_face_player (st05/text_8011A194) (nonmatching): 43 differing lines (score 259)
+- diff: St05_step_ground_wave (st05/stage_objects) (nonmatching): 1 differing line (score 5)
+- diff: Stg_spawn_player_orbit_shot (st05/stage_objects) (nonmatching): 14 differing lines (score 70)
+- diff: Stg_ground_obj_run (st13/objects_and_actors) (nonmatching): 5 differing lines (score 25)
+- diff: Stg_colour_fade_step (st1a/boss_and_shots) (nonmatching): MATCH
+- diff: Stg_colour_fade_step_alt (st1a/boss_and_shots) (nonmatching): MATCH
+- diff: Stg_actor_reaction_run (st13/objects_and_actors) (nonmatching): 4 differing lines (score 30)
+- diff: Stg_route_check_entry (st05/stage_objects) (nonmatching): 7 differing lines (score 85)
+- diff: St1a_init_carrier_attachment (st1a/boss_and_shots) (nonmatching): 13 differing lines (score 205)
+- diff: St05_step_tossed_bounce (st05/paprika_and_talkers) (nonmatching): 27 differing lines, size 788 vs 784 bytes (score 425)
+- diff: St1a_spawn_heading_effects_and_fade (st1a/boss_and_shots) (nonmatching): 25 differing lines (score 279)
+- diff: Stg_landing_sequence_step (st05/stage_objects) (nonmatching): 39 differing lines, size 788 vs 792 bytes (score 350)
+- diff: Stg_chase_player_timed (st13/objects_and_actors) (nonmatching): 16 differing lines, size 228 vs 208 bytes (score 995)
+- diff: Stg_route_turn_advance (st19/proximity_actor_shots) (nonmatching): 31 differing lines, size 420 vs 424 bytes (score 668)
+- diff: St14_spawn_crossing_fx (st14/boss_and_lake_group) (nonmatching): 21 differing lines, size 136 vs 112 bytes (score 1257)
+- diff: St05_step_dash_to_point_face_player (st05/stage_objects) (nonmatching): 43 differing lines (score 259)
 
 ## Farm ledger
 
