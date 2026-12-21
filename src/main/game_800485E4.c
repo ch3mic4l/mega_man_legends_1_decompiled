@@ -559,7 +559,7 @@ s32 Map_ground_height(s16 *pos) {
     return best;
 }
 
-s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 arg2);
+s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls);
 
 /* The upward height probe of the record: Map_probe_ceiling for its position halfwords at +0x14, the vector whose address is stored at +0x78 (0 = none, which
  * PS1_P keeps) and the byte at +1. Passes the probe's result on. */
@@ -651,7 +651,7 @@ s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls) {
     return best;
 }
 
-s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 arg3);
+s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 cls);
 
 /* Probe along the actor's heading rounded to a quadrant.
  * For class zero, subtract the heading offset before rounding.
@@ -2534,17 +2534,17 @@ s32 Map_clip_octagon(s16 *box) {
     return 0;
 }
 
-s32 Map_wall_probe_side_x(s16 *arg0);
-s32 Map_wall_probe_side_z(s16 *arg0);
-void Map_record_move_x(s16 *arg0);
-void Map_record_move_z(s16 *arg0);
-s32 Map_record_move_y(s16 *arg0);
+s32 Map_wall_probe_side_x(s16 *move);
+s32 Map_wall_probe_side_z(s16 *move);
+void Map_record_move_x(s16 *move);
+void Map_record_move_z(s16 *move);
+s32 Map_record_move_y(s16 *move);
 /* The contact move of a position against the probed edges (pc_functest Map_edge_move.c). The moves are written out in each arm, as nested if / else; cc1 joins
  * the shared x and z tails itself, as the original has them (m7-mapcoll1fix1). */
 s32 Map_edge_move_nearer(s16 *pos, s16 *pos2, s32 flags);
-s32 Map_wall_probe_step_x(s16 *arg0);
-s32 Map_wall_probe_step_z(s16 *arg0);
-s32 Map_wall_probe_step_y(s16 *arg0);
+s32 Map_wall_probe_step_x(s16 *move);
+s32 Map_wall_probe_step_z(s16 *move);
+s32 Map_wall_probe_step_y(s16 *move);
 s32 Map_wall_has_y_move(s16 *move);
 
 #define ABS(x) ((x) < 0 ? -(x) : (x)) /* written out at each comparison, as the asm has it */
@@ -2638,7 +2638,7 @@ s32 Map_edge_move(s16 *pos, s16 *pos2, s32 flags) {
 #undef ABS
 
 /* MATCHING since m7-lane6big16 (pc_functest Map_wall_resolve_yz.c still checks it against the asm's model). A callee of Map_edge_move; the z-axis twin of Map_wall_resolve_xy. */
-s32 Map_wall_probe_side_y(s16 *arg0);
+s32 Map_wall_probe_side_y(s16 *move);
 
 /* Resolves the y or z push selected by the wall probes during Map_edge_move and Bdc8's movement step.
  * The contact edges come from scratchpad and edge_sel chooses the z edge. Moves pos alone on contact,
@@ -3601,7 +3601,7 @@ s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {
     return 0;
 }
 
-s32 Actor_has_weapon_action(s8 *arg0);
+s32 Actor_has_weapon_action(s8 *actor);
 
 /* Allow a trigger when the actor is unbound, in action 0, 1 or 4, and
  * has newly pressed its interaction button while free to act. */
@@ -4492,9 +4492,9 @@ void Contact_read_part_positions(u32 object_addr, s32 *current_pos, s32 *previou
 
 extern MojiSlot Moji_work[]; /* unsized: absolute addressing */
 extern s32 Moji_frame_counter, Moji_window_answers;
-void Cd_enqueue_6(s32 arg0);
+void Cd_enqueue_6(s32 file);
 void Cd_wait_idle(void);
-void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2);
+void Cd_enqueue_2(s32 file, s32 routine, s32 extra);
 
 
 /* Resets the five text windows of Moji_work: enqueues the CD command 6 (0x1E) and waits for the queue to drain, then for each window clears its flags and parse position,
@@ -9584,7 +9584,7 @@ void Map_clear_near_bits(void) {
 extern s32 Map_marker_x, Map_marker_y, Map_view_cell_size;
 extern s8 Game_map_marker_hidden[]; /* Game_work byte (outside the gp window: [] keeps lui addressing) */
 void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU16 *frame);
-void Map_draw_marker_frame(RectU16 *arg0);
+void Map_draw_marker_frame(RectU16 *rect);
 
 /* Draws the stage marker on the map overlay while Map_overlay_flags has bit 1 set and Game_map_marker_hidden is 0: the cursor position Map_marker_x/Map_marker_y
  * (reset to (8, 0x60) while Hud_slide_positions_set is 0), the player's offset from the current stage's table entry in units of 0x200, and a

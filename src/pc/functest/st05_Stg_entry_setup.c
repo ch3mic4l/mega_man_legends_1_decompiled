@@ -36,10 +36,10 @@
 
 void st05__Stg_entry_setup(void);
 void st05__St05_apply_chapter_lock_rows(void);
-void Backdrop_load_layers(u32 *arg0);
+void Backdrop_load_layers(u32 *tables);
 void Stage_spawn_entry_list(u8 *list, s32 place);
 void Scene_apply_environment(u8 *src, u8 *p);
-void Map_overlay_select_stage_row(s32 arg0);
+void Map_overlay_select_stage_row(s32 tile_address);
 
 #define O_IDX 0x000C1B61u    /* D_800C1B61 (s8) */
 #define O_B62 0x000C1B62u    /* D_800C1B62 (s8) */

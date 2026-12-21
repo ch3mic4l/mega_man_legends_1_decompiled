@@ -22,10 +22,10 @@
 
 extern u16 Game_stage;
 
-void Actor_pose_build_yaw(u8 *arg0);
+void Actor_pose_build_yaw(u8 *rec);
 void Actor_pose_build_yxz(u8 *);
-void Actor_anim_unpack_pose(u8 *arg0);
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_unpack_pose(u8 *actor);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 void Actor_anim_tick_b(void *rec);
 void Stg_script_cursors_advance(void);
 
@@ -48,13 +48,13 @@ void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
 extern s8 Game_work;
 
-void Stg_fx_spawn_kind5_at_pos(void *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *self);
 
-void Pool_release_small_effect(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
 
-void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *rec);
 
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 
 extern s8 D_800B5320[];
 extern u8 St19_pool_20_handler_rows[];
@@ -246,7 +246,7 @@ void St19_spawn_list_set_FF_6BE0_2(StgRec *obj) {
     }
 }
 
-void Scene_release_spawned_actor(s32 arg0);
+void Scene_release_spawned_actor(s32 slot_index);
 extern u8 St19_actor_release_spawn_list[];
 
 /* When f04 is 0: Scene_spawn_list(&St19_actor_release_spawn_list), Scene_release_spawned_actor(0xA), Scene_release_spawned_actor(0xB), f04 = 0xFF. */
@@ -260,7 +260,7 @@ void St19_spawn_scene_actors_release_0A_0B(StgRec *r) {
 }
 
 void Scene_release_spawned_actors(void);
-void Scene_update_paired_slot_flags(s32 arg0, s32 arg1, s32 arg2);
+void Scene_update_paired_slot_flags(s32 slot, s32 enable_primary, s32 enable_secondary);
 extern u8 D_80098788[];
 
 /* Starts the scene setup on flag 0x34 and waits for flag 0x52.
@@ -303,7 +303,7 @@ void St19_step_flag_34_transition_42(StgRec *scene) {
     }
 }
 
-void Sce_flag_set(u32 arg0);
+void Sce_flag_set(u32 n);
 
 /* When f04 is 0 and Sce_flag_test(0x34) is 0: Sce_flag_set(0x34), Scene_start_transition(0x41), f04 += 1. */
 void St19_set_flag_34_transition_41(StgRec *r) {
@@ -459,7 +459,7 @@ void Stg_near_actor_init(StgRec *actor) {
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void Stg_near_selected_mode_set(StgRec *arg0);
+void Stg_near_selected_mode_set(StgRec *r);
 extern u32 St19_near_actor_draw_parameters[];
 extern u32 St19_near_actor_mode_handlers[];
 
@@ -1347,7 +1347,7 @@ u8 Stg_near_face_skip_turn_back(StgRec *r) {
     } while (s);
 }
 
-u8 Stg_near_face_skip_turn_back(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *r);
 /*
  * State 3 of near-actor mode 4 (also of mode 6): turns back to the saved heading and hands the actor back to its mode f0D & 7.
  * Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (the mode 4 copy, also state 3 of mode 6; the mode 5 copy is identical code): turns the heading f56 back toward the heading saved in sub.f4 by at most sub.f6 per call (Bearing_step_toward_angle gives
@@ -2869,8 +2869,8 @@ void St19_init_eight_point_actor(u8 *h) {
 extern u8 D_800A395F;
 extern u32 St19_eight_point_muzzle_handlers[];
 extern u32 St19_eight_point_actor_phases[];
-void St19_apply_body_and_part_damage(StgRec *arg0);
-void St19_damage_probed_hit_8000(StgMove *arg0);
+void St19_apply_body_and_part_damage(StgRec *r);
+void St19_damage_probed_hit_8000(StgMove *rec);
 
 /* st19's sub-record at 0x2E8 of the stage record (PS1-layout: offsets from 0x2E8 in the comments) */
 typedef struct {

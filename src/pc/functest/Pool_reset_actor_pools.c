@@ -30,7 +30,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void Pool_reset_actor_pools(s32 arg0);
+void Pool_reset_actor_pools(s32 with_players);
 
 #define W1_LO 0x00098000u
 #define W1_LEN 0x2D400u

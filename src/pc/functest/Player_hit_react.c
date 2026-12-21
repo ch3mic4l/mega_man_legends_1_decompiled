@@ -56,7 +56,7 @@
 #include <string.h>
 
 void Player_hit_react(u8 *rec);
-s32 Hud_check_or_open_life_gauge(s32 arg0);
+s32 Hud_check_or_open_life_gauge(s32 request_open);
 s32 Hud_test_inhibit_after_cooldown(void);
 void Hud_hold_life_gauge_open(void);
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);

@@ -804,7 +804,7 @@ void Stg_actor_variant_init(StgRec *actor) {
 }
 
 extern u32 St0e_variant_actor_modes[];
-void Stg_actor_ground_follow(StgRec *arg0);
+void Stg_actor_ground_follow(StgRec *rec);
 
 /* Per-tick update of a record that takes hits (the kind is unknown): counts f1DD and f1D8 down, applies the damage in the word at +0x350 to f6E
  * (f09 = 7 at 0 or less, else hit sound and f09 / animation by f1D8), otherwise picks f09 and the state from f80 and Bearing_in_opposed_windows_vec, then runs
@@ -2649,7 +2649,7 @@ void Stg_leaper_init(StgRec *rec) {
     Stg_leaper_pick_action(rec);
 }
 
-void Stg_leaper_frame_update(StgRec *arg0);
+void Stg_leaper_frame_update(StgRec *obj);
 /* Per-frame step of a stage object (kind not shown): saves the previous position, fixed-point position and rotation, sets fB4
  * to 0x808080, copies f74 to the byte after it, runs Stg_start_hit_knockback and stores Chase_step_toward_player's result at fE8, runs the state
  * handler St0e_leaper_mode_handlers[f09]. Unless f08 is 2 it copies the position to +0xAC, steps a 32-entry phase byte at +0xCC through

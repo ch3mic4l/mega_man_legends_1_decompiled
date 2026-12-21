@@ -19,10 +19,10 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
 extern s8 Game_work;
-void St0a_woods_boss_release(StgRec *arg0);
-void Pool_release_small_effect(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void St0a_woods_boss_release(StgRec *rec);
+void Pool_release_small_effect(u8 *rec);
+void Pool_defer_class60_free(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
 extern u8 St0a_pool_20_handler_rows[];
 extern u8 St0a_pool_40_handler_rows[];
 extern u8 St0a_pool_60_handlers[];
@@ -31,7 +31,7 @@ extern u8 St0a_pool_C0_handlers[];
 extern u8 St0a_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 void Scene_clear_spawned_actor_tracking(void);
-void Scene_apply_area_lock_rows(u8 *arg0, u8 *arg1);
+void Scene_apply_area_lock_rows(u8 *tab_a, u8 *tab_b);
 extern s32 D_800989FC;
 extern s32 St0a_area_lock_ids;
 extern s32 St0a_area_lock_flag_rows;
@@ -41,27 +41,27 @@ extern s8 D_800C1B61[];
 extern u32 St0a_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void St0a_idle_area_row_0(StgRec *arg0);
+void St0a_idle_area_row_0(StgRec *r);
 void Scene_spawn_list(void *);
-s32 Sce_flag_test(u32 arg0);
-void Scene_update_paired_slot_flags(s32 arg0, s32 arg1, s32 arg2);
+s32 Sce_flag_test(u32 flag);
+void Scene_update_paired_slot_flags(s32 slot, s32 enable_primary, s32 enable_secondary);
 u8 *Pool_take_classC0_object(void);
 extern u8 St0a_area_1_entry_0_spawn_list[];
-void St0a_step_woods_entry_flags(StgRec *arg0);
-void St0a_idle_area_row_2(StgRec *arg0);
-void St0a_idle_area_row_3(StgRec *arg0);
-void St0a_idle_area_row_4(StgRec *arg0);
-void St0a_idle_area_row_5(StgRec *arg0);
+void St0a_step_woods_entry_flags(StgRec *ctl);
+void St0a_idle_area_row_2(StgRec *r);
+void St0a_idle_area_row_3(StgRec *r);
+void St0a_idle_area_row_4(StgRec *r);
+void St0a_idle_area_row_5(StgRec *r);
 extern u8 St0a_areas_6_to_7_entry_0_spawn_list[];
-void St0a_spawn_list_set_FF_4AF4_0(StgRec *arg0);
+void St0a_spawn_list_set_FF_4AF4_0(StgRec *obj);
 extern u8 St0a_area_8_entry_0_spawn_list[];
-void St0a_spawn_list_set_FF_4AF8_0(StgRec *arg0);
+void St0a_spawn_list_set_FF_4AF8_0(StgRec *obj);
 extern u8 St0a_area_9_entry_0_spawn_list[];
-void St0a_spawn_list_set_FF_4AFC_0(StgRec *arg0);
+void St0a_spawn_list_set_FF_4AFC_0(StgRec *obj);
 extern u8 St0a_area_10_entry_0_spawn_list[];
-void St0a_spawn_list_set_FF_4B00_0(StgRec *arg0);
+void St0a_spawn_list_set_FF_4B00_0(StgRec *obj);
 extern u32 St0a_cd_0A_scene_phases[];
-void Stg_dispatch_f04(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *obj);
 s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
@@ -70,7 +70,7 @@ void Scene_reset_script_counters(void);
 extern u32 D_800BC7F0;
 extern u8 St0a_cd_0A_scene_after_load_camera_commands[];
 extern u8 St0a_cd_0A_scene_after_load_cues[];
-void St0a_step_skippable_scene_after_cd_0A(StgRec *arg0);
+void St0a_step_skippable_scene_after_cd_0A(StgRec *r);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_queue_command(u16, s32, s32);
 void Fog_first_setup(void);
@@ -96,28 +96,28 @@ extern s16 D_800B55F4;
 extern u8 D_800B51B9;
 extern s8 D_800B55F8;
 extern u32 D_80098A58;
-void Stg_finish_woods_entry_scene(StgRec *arg0);
-void St0a_idle_placement_cue_0(StgRec *arg0);
-void St0a_idle_placement_cue_1(StgRec *arg0);
-void St0a_idle_placement_cue_2(StgRec *arg0);
-void St0a_cue_place_actor_xz_heading_500(StgRec *arg0);
-void St0a_cue_place_actor_xz_1A00_heading_500(StgRec *arg0);
-void St0a_cue_place_actor_heading_900(StgRec *arg0);
-void St0a_idle_placement_cue_6(StgRec *arg0);
-void St0a_idle_placement_cue_7(StgRec *arg0);
+void Stg_finish_woods_entry_scene(StgRec *scene);
+void St0a_idle_placement_cue_0(StgRec *r);
+void St0a_idle_placement_cue_1(StgRec *r);
+void St0a_idle_placement_cue_2(StgRec *r);
+void St0a_cue_place_actor_xz_heading_500(StgRec *r);
+void St0a_cue_place_actor_xz_1A00_heading_500(StgRec *r);
+void St0a_cue_place_actor_heading_900(StgRec *r);
+void St0a_idle_placement_cue_6(StgRec *r);
+void St0a_idle_placement_cue_7(StgRec *r);
 extern u32 St0a_cd_09_scene_phases[];
-void Stg_dispatch_f04_b(StgRec *arg0);
+void Stg_dispatch_f04_b(StgRec *obj);
 void Hud_rows_clear(void);
 extern u8 St0a_cd_09_scene_after_load_camera_commands[];
 extern u8 St0a_cd_09_scene_after_load_cues[];
-void St0a_step_skippable_scene_after_cd_09(StgRec *arg0);
+void St0a_step_skippable_scene_after_cd_09(StgRec *r);
 void Pool_apply_flags(s32 a, s32 b);
-void Screen_fx_stop(s32 arg0);
+void Screen_fx_stop(s32 slot);
 void Moji_stop_slot(s32);
-void St0a_step_woods_scene_player_restore(StgRec *arg0);
+void St0a_step_woods_scene_player_restore(StgRec *scene);
 extern s16 Fade_timer;
-void St0a_clear_woods_scene_skip_hold(StgRec *arg0);
-u8 *Scene_spawn_record(u8 *arg0);
+void St0a_clear_woods_scene_skip_hold(StgRec *scene);
+u8 *Scene_spawn_record(u8 *spawn_record);
 void Pool_defer_classE0_free(u8 *rec);
 extern u8 St0a_cd_09_scene_replacement_spawn_records[];
 typedef struct {
@@ -136,22 +136,22 @@ typedef struct {
     u16 f3A;        /* 0x3A */
 } StgRecF3A;
 STATIC_ASSERT(sizeof(StgRecF3A) == 0x3C, stgrecf3a_size);
-void St0a_cue_free_scene_actors_spawn_three(StgRec *arg0);
-void St0a_step_scene_player_mode_30_cue(StgRec *arg0);
-void St0a_cue_message_28_then_player_mode_81(StgRec *arg0);
+void St0a_cue_free_scene_actors_spawn_three(StgRec *r);
+void St0a_step_scene_player_mode_30_cue(StgRec *scene);
+void St0a_cue_message_28_then_player_mode_81(StgRec *r);
 typedef void StgU8Fn(u8 *);
 extern u32 St0a_hopper_handlers[];
-void Stg_run_state_clear_f35C(ObjHdr *arg0);
-void Stg_actor_shadow_release(u8 *arg0);
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
+void Stg_run_state_clear_f35C(ObjHdr *obj);
+void Stg_actor_shadow_release(u8 *rec);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *arg0, u8 *arg1, s16 *arg2);
+void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *r, u8 *owner_bytes, s16 *counters);
 extern u32 St0a_woods_scene_actor_mode_handlers[];
 /* The state handlers of St0a_woods_scene_actor_mode_handlers and St0a_woods_partner_mode_handlers take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
  * array (the handlers' *counters and counters[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
-void St0a_step_woods_scene_actor_mode(StgRec *arg0, u8 *arg1, s16 *arg2);
-void St0a_set_woods_actor_anim_10_wait_scene_4(StgRec *arg0, u8 *arg1, s16 *arg2);
+void St0a_step_woods_scene_actor_mode(StgRec *actor, u8 *owner_bytes, s16 *counters);
+void St0a_set_woods_actor_anim_10_wait_scene_4(StgRec *r, u8 *owner_bytes, s16 *counters);
 /* Turns on the first approach, then climbs in two timed steps. Snaps to the two
  * landing heights and advances the actor state when the second landing ends. */
 void Stg_step_woods_actor_climb(StgRec *actor, u8 *unused, s16 *counters) {
@@ -1132,9 +1132,9 @@ void Stg_near_actor_init(StgRec *actor) {
 }
 
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void Stg_near_selected_mode_set(StgRec *arg0);
+void Stg_near_selected_mode_set(StgRec *r);
 void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val);
-s32 Record_height_probe(u8 *arg0);
+s32 Record_height_probe(u8 *rec);
 typedef struct {
     u8 b[8];
 } Bytes8;
@@ -2035,7 +2035,7 @@ u8 Stg_near_face_skip_turn_back(StgRec *r) {
     } while (s);
 }
 
-u8 Stg_near_face_skip_turn_back(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *r);
 /*
  * State 3 of near-actor mode 4 (also of mode 6): turns back to the saved heading and hands the actor back to its mode f0D & 7.
  * Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (the mode 4 copy, also state 3 of mode 6; the mode 5 copy is identical code): turns the heading f56 back toward the heading saved in sub.f4 by at most sub.f6 per call (Bearing_step_toward_angle gives

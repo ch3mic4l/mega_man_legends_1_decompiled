@@ -204,7 +204,7 @@ void Stg_dispatch_f04(StgRec *rec) {
 s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
 void Camera_init_scene_motion(s32 x, s32 y, s32 z);
-u8 *Scene_spawn_record(u8 *arg0);
+u8 *Scene_spawn_record(u8 *spawn_record);
 void Scene_reset_script_counters(void);
 extern u8 D_80098788;
 extern u32 D_800BC7F0;

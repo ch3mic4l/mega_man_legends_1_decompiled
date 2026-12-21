@@ -14,9 +14,9 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
-void Stg_npc_pick_mode_by_distance(StgRec *arg0);
-void Stg_npc_turn_back_after_hits(StgRec *arg0, s32 arg1);
-void Stg_npc_set_turn_rate(StgRec *arg0, s32 arg1);
+void Stg_npc_pick_mode_by_distance(StgRec *r);
+void Stg_npc_turn_back_after_hits(StgRec *rec, s32 flag);
+void Stg_npc_set_turn_rate(StgRec *r, s32 turn_flags);
 
 /* The same body as st1b Stg_roaming_npc_step (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add Bearing_step_yaw(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by Bearing_step_toward_angle). `probe` is the value the probe helper fills in and its consumer reads; its meaning

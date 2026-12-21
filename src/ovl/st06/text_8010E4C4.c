@@ -312,7 +312,7 @@ void St06_end_city_hall_contribution_dialogue(StgRec *r) {
     Actor_anim_tick_b(r);
 }
 
-s32 Stage_choice_get_for_stage(s32 arg0, s32 arg1);
+s32 Stage_choice_get_for_stage(s32 stage, s32 rec);
 
 /* Returns 1 when any of six checks fails, else 0. Each check that fails calls Sce_flag_set with its id: Stage_choice_get_for_stage(6, 0x205)
  * != 3 and Game_project_total_0[0] != 0x1F4 (0x23D); Stage_choice_get_for_stage(6, 0xFC) != 3 and Game_project_total_1[0] != 0xC8 (0x23E);

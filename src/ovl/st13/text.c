@@ -22,10 +22,10 @@
 #include "stage_id.h"
 s32 Nearobj_append_single(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 
-void Stg_actor_reaction_turn_quarter(StgRec *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *h);
 
 
-void Pool_release_small_effect(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
 
 s16 Stg_near_move_speed(StgRec *, s32);
 void Table_lookup_entry_stage(u8 *, u8 *);
@@ -39,18 +39,18 @@ void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
 extern s8 Game_work;
 
-void Stg_actor_enter_phase1_clip_0F(void *arg0);
+void Stg_actor_enter_phase1_clip_0F(void *p);
 
 
-void Pool_defer_classC0_free(u8 *arg0);
+void Pool_defer_classC0_free(u8 *rec);
 
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 
-void Pool_defer_classE0_free(u8 *arg0);
+void Pool_defer_classE0_free(u8 *rec);
 
-void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *rec);
 
-void Pool_defer_class40_free(u8 *arg0);
+void Pool_defer_class40_free(u8 *rec);
 
 extern u8 St13_pool_20_handler_rows[];
 extern u8 St13_pool_40_handler_rows[];
@@ -119,7 +119,7 @@ extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern u8 St13_scene_lock_slot_ids[];
 extern u8 St13_area_lock_flag_rows[];
-void Scene_apply_area_lock_rows(u8 *arg0, u8 *arg1);
+void Scene_apply_area_lock_rows(u8 *tab_a, u8 *tab_b);
 
 /* Calls Scene_apply_area_lock_rows(St13_scene_lock_slot_ids, St13_area_lock_flag_rows + D_800C1B62[0] * 8), then sets D_800989FC to 0. */
 void Stg_apply_scene_area_locks(void) {
@@ -176,7 +176,7 @@ void St13_init_area_0_counters(TitleCtl *area) {
     }
 }
 
-void Scene_update_paired_slot_flags(s32 arg0, s32 arg1, s32 arg2);
+void Scene_update_paired_slot_flags(s32 slot, s32 enable_primary, s32 enable_secondary);
 
 /* Enables entry 3 once if flag 0x4C is clear. Flag 0x7B0 selects scene 0. */
 void St13_enable_area_1_entry_3(TitleCtl *area) {
@@ -295,7 +295,7 @@ s32 Stg_flag_1FF_set(TitleCtl *h) {
     return 0;
 }
 
-void Sce_flag_clear(u32 arg0);
+void Sce_flag_clear(u32 id);
 
 /* Clears scene flags 0x621 through 0x63A inclusive. */
 void St13_clear_scene_flags_621_to_63A(void) {
@@ -449,9 +449,9 @@ void Stg_actor_chaser_init(StgRec *rec) {
     rec->f0B = 0;
 }
 
-void Stg_take_hit_knock_back(StgRec *arg0);
+void Stg_take_hit_knock_back(StgRec *rec);
 void Stg_actor_chaser_check_wall_and_ground(StgRec *r);
-void Stg_actor_queue_hit_test(StgRec *arg0);
+void Stg_actor_queue_hit_test(StgRec *rec);
 s32 Chase_step_toward_player(void *, u8 *);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 St13_actor_chaser_mode_handlers[];
@@ -598,8 +598,8 @@ void Stg_actor_chaser_check_wall_and_ground(StgRec *r) {
 void Stg_actor_idle_until_hit(StgRec *);
 void Stg_actor_anim_then_return_to_chase(StgRec *);
 void Actor_anim_tick_b(void *rec);
-void Stg_actor_return_to_chase(u8 *arg0);
-void Stg_actor_start_spark_attack(StgRec *arg0);
+void Stg_actor_return_to_chase(u8 *p);
+void Stg_actor_start_spark_attack(StgRec *rec);
 
 /* Calls Stg_actor_idle_until_hit(rec) when state is 0, otherwise Stg_actor_anim_then_return_to_chase(rec). */
 /* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
@@ -669,8 +669,8 @@ void Stg_actor_chase_lead_in(StgRec *rec) {
 
 extern u8 Player_work[];
 extern s16 D_800B5206[];
-void Stg_actor_set_anim_keep_frame(StgRec *arg0, s32 arg1);
-void Stg_actor_enter_phase2_clip_01(StgRec *arg0);
+void Stg_actor_set_anim_keep_frame(StgRec *rec, s32 mode);
+void Stg_actor_enter_phase2_clip_01(StgRec *rec);
 void Stg_actor_start_charge(StgRec *r);
 
 /* State 1 of a stage actor (state 0 Stg_actor_chase_lead_in waits for fA7): turns toward the player and tests it against
@@ -1173,7 +1173,7 @@ extern u16 St13_launched_mask80_shape_u[];
 extern u16 St13_launched_mask80_shape_v[];
 extern u16 St13_launched_shape_u[12];
 extern u16 St13_launched_shape_v[11];
-s32 Stg_throwable_hit_bounce(StgRec *arg0);
+s32 Stg_throwable_hit_bounce(StgRec *rec);
 /* State 0 of the record's handler row: clears the state bytes and the animation frame, sets the velocity words +0x44/+0x48 from the yaw +0x64
  * (-sin and -cos times the speed +0x9C, shifted down by 4; +0x46 = -(+0xA0 << 8)), the fixed-point position +0x34/+0x3C behind the record, the
  * shape bytes +0x96/+0x97 from the frame table (St13_launched_mask80_shape_u with flag 0x80 of byte +3, else St13_launched_shape_u), and starts the motion: Stg_throwable_hit_bounce may
@@ -1227,10 +1227,10 @@ void Stg_throwable_launch(StgRec *rec) {
     rec->f08++;
 }
 
-void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
+void Stg_throwable_set_break_fx(StgRec *rec, StgFx *fx);
 
 /* Two tables of 4-byte entries: the halfword at +0 and the halfword at +2 are read through their own symbols. */
-void Stg_integrate_clamped_velocity(StgRec *arg0);
+void Stg_integrate_clamped_velocity(StgRec *rec);
 
 /* Steps a stage actor whose kind is unknown: contact flags start recoil from
  * the player's yaw or release it with an optional hit effect. Otherwise saves
@@ -2124,7 +2124,7 @@ void Stg_leaper_queue_hit_test(StgRec *rec) {
     Nearobj_append_single((u8 *)&((St13LeaperRec *)rec)->hit_pos, 0x28, 0, 0x8000, rec->f01, (u8 *)rec + 0xF8 /* PS1-layout: Nearobj_append_single uses 8 bytes from here */, ((St13LeaperRec *)rec)->hit_attributes | 0x04080000, 0x800000, 0);
 }
 
-void Stg_leaper_tilt_forward(StgRec *arg0);
+void Stg_leaper_tilt_forward(StgRec *rec);
 void Stg_leaper_walk_step(StgRec *);
 
 /* Calls Stg_leaper_tilt_forward(rec) when state is 0, else Stg_leaper_walk_step(rec). */
@@ -2149,9 +2149,9 @@ void Stg_leaper_tilt_forward(StgRec *rec) {
     rec->rot_x = ang54 + 0x20;
 }
 
-s32 Stg_leaper_check_blocked(StgRec *arg0);
-void Stg_leaper_turn_back_start(StgRec *arg0);
-void Stg_leaper_leap_start(StgRec *arg0);
+s32 Stg_leaper_check_blocked(StgRec *rec);
+void Stg_leaper_turn_back_start(StgRec *rec);
+void Stg_leaper_leap_start(StgRec *rec);
 
 /* When Stg_leaper_check_blocked(rec) is 0, decrements the +0xCE halfword; when it reaches 0 calls Stg_leaper_pick_action(rec) and
  * returns. Otherwise, when (rand() & 0xF) >= 0xA, adds 0x40 to f56 if the s8 at +0xCD is nonzero (else subtracts
@@ -2291,7 +2291,7 @@ void Stg_leaper_wait_step(StgRec *rec) {
 }
 
 void Stg_leaper_turn_to_player(StgRec *);
-void Stg_leaper_approach_step(StgRec *arg0);
+void Stg_leaper_approach_step(StgRec *rec);
 
 /* Calls Stg_leaper_turn_to_player(rec) when state is 0, else Stg_leaper_approach_step(rec). */
 /* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
@@ -2732,7 +2732,7 @@ void Stg_fx_spark_init(StgRec *h) {
 }
 
 s32 Map_probe_floor(u8 *, s32 *, s32, u32);
-s32 Map_probe_move_blocked(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
+s32 Map_probe_move_blocked(u8 *pos, u8 *pos2, s32 *vec, u32 cls);
 extern s32 St13_spark_ground_probe_vector[3];
 
 /* PS1-layout: the effect record (the StgFx slot, 0x48 bytes) as this handler sees the part before 0x28 and the flags. */

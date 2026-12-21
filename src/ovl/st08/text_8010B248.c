@@ -22,7 +22,7 @@
 #include "mojislot.h"
 #include "stage_id.h"
 extern s16 Player_work_pos[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
-s32 Record_height_probe(u8 *arg0);
+s32 Record_height_probe(u8 *rec);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u16 Game_stage;
 void Stg_leash_obj_hover(StgRec *);
@@ -30,9 +30,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
 extern s8 Game_work[];
-void Stg_update_score_scene(void *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void Stg_update_score_scene(void *record);
+void Pool_defer_class60_free(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
 extern u8 St08_pool_20_handler_rows[];
 extern u8 St08_pool_40_handler_rows[];
 extern u8 St08_pool_60_handlers[];
@@ -44,7 +44,7 @@ void Sce_flag_clear(u32);
 void Scene_clear_spawned_actor_tracking(void);
 void Scene_update_paired_slot_flags(s32, s32, s32);
 void Scene_apply_area_lock_rows(u8 *, u8 *);
-s32 Sce_flag_test(u32 arg0);
+s32 Sce_flag_test(u32 flag);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern s32 St08_scene_lock_slot_ids;
@@ -55,8 +55,8 @@ extern u32 St08_area_handler_rows[];
 extern u32 St08_area_handlers_flag_1FF_clear[];
 typedef s32 StgFnR(StgRec *);
 void Stg_area_handler_run(void);
-void St08_unlock_museum_door_on_flag_225_or_37(StgRec *arg0);
-void Stg_area_step_mark_done(StgRec *arg0);
+void St08_unlock_museum_door_on_flag_225_or_37(StgRec *r);
+void Stg_area_step_mark_done(StgRec *r);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -65,27 +65,27 @@ extern s8 D_800C356C;
 extern s8 D_800C356D;
 extern s8 D_800C3570;
 extern s8 D_800C3571;
-void St08_set_stage_entry_request(s8 arg0, s8 arg1, s16 arg2, s16 arg3, u16 arg4);
+void St08_set_stage_entry_request(s8 stage, s8 entry, s16 x, s16 y, u16 z);
 void Scene_spawn_list(void *);
 extern u8 St08_area_5_spawn_list[];
-void St08_spawn_list_set_FF_2FC8_5(StgRec *arg0);
+void St08_spawn_list_set_FF_2FC8_5(StgRec *obj);
 extern u8 St08_area_1_spawn_list[];
-void St08_spawn_list_set_FF_2FE0_1(StgRec *arg0);
-void St08_spawn_list_set_FF_2FF8_1(StgRec *arg0);
-void St08_spawn_list_set_FF_3010_1(StgRec *arg0);
-void St08_spawn_list_set_FF_3028_1(StgRec *arg0);
-s32 St08_flag_1FF_set_with_flag_22F(StgRec *arg0);
+void St08_spawn_list_set_FF_2FE0_1(StgRec *obj);
+void St08_spawn_list_set_FF_2FF8_1(StgRec *r);
+void St08_spawn_list_set_FF_3010_1(StgRec *r);
+void St08_spawn_list_set_FF_3028_1(StgRec *r);
+s32 St08_flag_1FF_set_with_flag_22F(StgRec *r);
 extern u8 St08_area_1_spawn_flags_22E_22F;
 extern u8 St08_area_1_spawn_flag_55;
 u8 *Scene_spawn_preserving_slot(u8 *);
-s32 St08_flag_1FF_set_with_flag_7E6(StgRec *arg0);
+s32 St08_flag_1FF_set_with_flag_7E6(StgRec *r);
 void Scene_add_fade_step(s32);
 extern u8 St08_area_5_spawn_flag_234_clear[];
 extern u8 St08_area_5_spawn_flag_234_set[];
 extern u8 St08_area_5_spawn_pair[];
-s32 St08_flag_1FF_set_with_flag_233_spawns(StgRec *arg0);
-s32 Stg_flag_1FF_set(StgRec *arg0);
-void St08_set_uptown_entry_request(s16 arg0, s16 arg1, s16 arg2, s16 arg3);
+s32 St08_flag_1FF_set_with_flag_233_spawns(StgRec *r);
+s32 Stg_flag_1FF_set(StgRec *r);
+void St08_set_uptown_entry_request(s16 x, s16 y, s16 z, s16 heading);
 typedef struct {
     u8 flag; /* 0x00 */
     u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */
@@ -97,18 +97,18 @@ u8 *Pool_take_class60_actor(void);
 u8 *Pool_take_classE0_object(void);
 void St08_place_player_at_saved_pose(s32, s32, s32, s32);
 void Stg_spawn_score_scene_objects(void);
-void St08_update_score_scene_1F84(void *arg0);
+void St08_update_score_scene_1F84(void *record);
 extern u32 St08_f04_handlers[];
-void Stg_dispatch_f04(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *obj);
 s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Fade_start_task(u32);
-void St08_step_scene_script_skippable(StgRec *arg0);
-void St08_idle_fade_cue(StgRec *arg0);
+void St08_step_scene_script_skippable(StgRec *r);
+void St08_idle_fade_cue(StgRec *r);
 void Scene_advance_script_record();
 extern s16 Fade_timer;
-void St08_fade_and_advance_scene_script(StgRec *arg0);
+void St08_fade_and_advance_scene_script(StgRec *r);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 extern s16 D_800B5206[];
@@ -124,127 +124,127 @@ extern u16 D_800B55F2;
 extern s16 D_800B55F4;
 extern s8 D_80118514;
 s32 Actor_end_check(u8 *);
-void Stg_setup_painter_scene(StgRec *arg0);
+void Stg_setup_painter_scene(StgRec *scene);
 extern u32 St08_painter_scene_phases[];
-void Stg_dispatch_f04_b(StgRec *arg0);
+void Stg_dispatch_f04_b(StgRec *obj);
 extern u32 St08_near_actor_handlers[];
-void Stg_near_actor_run(ObjHdr *arg0);
-void Stg_near_actor_release(StgRec *arg0);
+void Stg_near_actor_run(ObjHdr *hdr);
+void Stg_near_actor_release(StgRec *rec);
 extern u32 St08_idle_state_handlers[];
-void Stg_dispatch_state(StgRec *arg0);
+void Stg_dispatch_state(StgRec *obj);
 extern u8 St08_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
-void Stg_idle_wait_start(StgRec *arg0);
+void Stg_idle_wait_start(StgRec *r);
 s32 Stg_near_action_anim(s32);
-void Stg_idle_wait(StgRec *arg0);
-void Stg_idle_action_end(StgRec *arg0);
-void Stg_idle_anim_wait(StgRec *arg0);
+void Stg_idle_wait(StgRec *r);
+void Stg_idle_action_end(StgRec *r);
+void Stg_idle_anim_wait(StgRec *r);
 extern u32 St08_near_mode1_state_handlers[];
-void Stg_near_mode1_run(StgRec *arg0);
-void Stg_near_mode1_begin(StgRec *arg0);
+void Stg_near_mode1_run(StgRec *obj);
+void Stg_near_mode1_begin(StgRec *r);
 extern u8 St08_near_mode1_delays[][16];
 extern u8 St08_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
 extern u8 St08_near_mode1_turn_delays[];
-void Stg_near_mode1_pick(StgRec *arg0);
+void Stg_near_mode1_pick(StgRec *r);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void Stg_near_mode1_walk(StgRec *arg0);
-void Stg_near_mode1_wait(StgRec *arg0);
+void Stg_near_mode1_walk(StgRec *r);
+void Stg_near_mode1_wait(StgRec *hdr);
 s32 Bearing_step_toward_angle(s32, s32, s32);
-void Stg_near_mode1_turn_around(StgRec *arg0);
-void Stg_near_mode1_leg_end_turn(StgRec *arg0);
-void Stg_near_mode1_action_start(StgRec *arg0);
-void Stg_near_mode1_action_wait(StgRec *arg0);
-void Stg_near_mode1_turn_home(StgRec *arg0);
-void Stg_near_mode1_blocked_wait(StgRec *arg0);
-void Stg_near_mode1_anim_wait(StgRec *arg0);
+void Stg_near_mode1_turn_around(StgRec *r);
+void Stg_near_mode1_leg_end_turn(StgRec *r);
+void Stg_near_mode1_action_start(StgRec *r);
+void Stg_near_mode1_action_wait(StgRec *r);
+void Stg_near_mode1_turn_home(StgRec *r);
+void Stg_near_mode1_blocked_wait(StgRec *r);
+void Stg_near_mode1_anim_wait(StgRec *r);
 extern u32 St08_near_mode2_state_handlers[];
-void Stg_near_mode2_run(StgRec *arg0);
-void Stg_near_mode2_begin(StgRec *arg0);
+void Stg_near_mode2_run(StgRec *obj);
+void Stg_near_mode2_begin(StgRec *r);
 extern u8 St08_near_mode2_delays[][16];
 extern u8 St08_near_mode2_action_choices[];
-void Stg_near_mode2_pick(StgRec *arg0);
-void Stg_near_mode2_wait(StgRec *arg0);
-void Stg_near_mode2_turn_around(StgRec *arg0);
-void Stg_near_mode2_blocked_wait(StgRec *arg0);
+void Stg_near_mode2_pick(StgRec *rec);
+void Stg_near_mode2_wait(StgRec *hdr);
+void Stg_near_mode2_turn_around(StgRec *r);
+void Stg_near_mode2_blocked_wait(StgRec *r);
 extern u32 St08_wander_state_handlers[];
-void Stg_wander_run(StgRec *arg0);
-void Stg_wander_init(StgRec *arg0);
-void Stg_wander_wait(StgRec *arg0);
-void Stg_wander_circle(StgRec *arg0);
-void Stg_wander_turn(StgRec *arg0);
-void Stg_wander_turn_away(StgRec *arg0);
+void Stg_wander_run(StgRec *obj);
+void Stg_wander_init(StgRec *r);
+void Stg_wander_wait(StgRec *hdr);
+void Stg_wander_circle(StgRec *r);
+void Stg_wander_turn(StgRec *r);
+void Stg_wander_turn_away(StgRec *r);
 extern u32 St08_near_mode4_step_handlers[];
-void Stg_near_mode4_run(StgRec *arg0);
+void Stg_near_mode4_run(StgRec *obj);
 void Player_post_request(s32, s32, s32, s32);
-void Stg_near_mode4_face_begin(StgRec *arg0);
+void Stg_near_mode4_face_begin(StgRec *obj);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
-void Stg_near_mode4_face_track(StgRec *arg0);
-void Stg_near_mode4_face_anim_wait(StgRec *arg0);
+void Stg_near_mode4_face_track(StgRec *obj);
+void Stg_near_mode4_face_anim_wait(StgRec *r);
 u8 Stg_near_face_skip_turn_back(StgRec *);
-void Stg_near_mode4_face_end(StgRec *arg0);
+void Stg_near_mode4_face_end(StgRec *obj);
 extern u32 St08_near_mode5_step_handlers[];
-void Stg_near_mode5_run(StgRec *arg0);
-void Stg_near_mode5_face_begin(StgRec *arg0);
-void Stg_near_mode5_face_track(StgRec *arg0);
-void Stg_near_mode5_face_end(StgRec *arg0);
+void Stg_near_mode5_run(StgRec *obj);
+void Stg_near_mode5_face_begin(StgRec *obj);
+void Stg_near_mode5_face_track(StgRec *obj);
+void Stg_near_mode5_face_end(StgRec *obj);
 extern u32 St08_near_mode6_step_handlers[];
-void Stg_near_mode6_run(StgRec *arg0);
-void Stg_near_mode6_begin(StgRec *arg0);
-void Stg_near_mode6_behind_wait(StgRec *arg0);
-void Stg_near_mode6_behind_end(StgRec *arg0);
+void Stg_near_mode6_run(StgRec *obj);
+void Stg_near_mode6_begin(StgRec *rec);
+void Stg_near_mode6_behind_wait(StgRec *r);
+void Stg_near_mode6_behind_end(StgRec *r);
 extern u32 St08_near_mode7_step_handlers[];
-void Stg_near_mode7_run(StgRec *arg0);
+void Stg_near_mode7_run(StgRec *obj);
 u32 Camera_is_blending(void);
-void Stg_near_mode7_request_post(StgRec *arg0);
+void Stg_near_mode7_request_post(StgRec *r);
 s32 Camera_move_end_scene_restore(void);
-void Stg_near_mode7_face_track(StgRec *arg0);
-void Stg_near_mode7_play_wait(StgRec *arg0);
-void Stg_near_mode7_face_end(StgRec *arg0);
+void Stg_near_mode7_face_track(StgRec *r);
+void Stg_near_mode7_play_wait(StgRec *r);
+void Stg_near_mode7_face_end(StgRec *r);
 extern u32 St08_near_mode8_step_handlers[];
-void Stg_near_mode8_run(StgRec *arg0);
-void Stg_near_mode8_face_begin(StgRec *arg0);
-void Stg_near_mode8_face_track(StgRec *arg0);
-void Stg_near_mode8_face_end(StgRec *arg0);
+void Stg_near_mode8_run(StgRec *obj);
+void Stg_near_mode8_face_begin(StgRec *r);
+void Stg_near_mode8_face_track(StgRec *r);
+void Stg_near_mode8_face_end(StgRec *r);
 extern u32 D_800B5334;
-void Stg_near_selected_mode_set(StgRec *arg0);
+void Stg_near_selected_mode_set(StgRec *r);
 extern u8 St08_near_walk_speeds[];
 extern u32 St08_paired_mover_states[];
-void Stg_paired_mover_run(StgRec *arg0);
+void Stg_paired_mover_run(StgRec *obj);
 typedef struct {
     u8 b[8];
 } StgBytes8; /* unaligned-capable 8-byte copy unit */
-void St08_add_actor_near_entry_raised(StgRec *arg0, StgSubHit *arg1);
+void St08_add_actor_near_entry_raised(StgRec *r, StgSubHit *hit);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 void Table_lookup_entry_stage(u8 *, u8 *);
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
-void St08_init_react_or_slide_actor(StgRec *arg0);
+void St08_init_react_or_slide_actor(StgRec *actor);
 extern u32 St08_react_or_slide_states[];
-void Stg_react_or_slide_run(StgRec *arg0);
+void Stg_react_or_slide_run(StgRec *obj);
 extern u32 St08_inward_slide_states[];
-void Stg_inward_slide_run(StgRec *arg0);
+void Stg_inward_slide_run(StgRec *obj);
 extern u32 St08_scene_mover_run_handlers[];
 void Stg_run_scene_object_until_phase_B_a(ObjHdr *h);
 typedef void StgFnRecU32(StgRec *, u32);
 extern u32 St08_actor_slot_handlers[];
 void Stg_actor_slot_run(ObjHdr *h);
-void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
-void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
+void Stg_set_slot2_flag(u8 *p, u8 on);
+void Stg_set_slot01_flags(u8 *p, u8 on);
 extern u32 St08_npc_rise_away_handlers[];
-void Stg_npc_rise_away_run(StgRec *arg0);
+void Stg_npc_rise_away_run(StgRec *rec);
 void St08_init_fade_message_actor(StgRec *);
-void St08_step_actor_motion_with_fade_message(StgRec *arg0);
+void St08_step_actor_motion_with_fade_message(StgRec *r);
 extern u32 St08_introduction_actor_states[];
 typedef void StgFnPA(StgRec *, u32);
 void Actor_anim_tick_b(void *);
-void Stg_state_dispatch_frame_update_b(ObjHdr *arg0);
-void St08_init_introduction_actor(StgRec *arg0);
-void Stg_leash_obj_wander(StgRec *arg0, u32 arg1);
-void Stg_leash_obj_release(StgRec *h, u32 arg1);
-void Stg_leash_obj_pick_wander(StgRec *arg0);
+void Stg_state_dispatch_frame_update_b(ObjHdr *obj);
+void St08_init_introduction_actor(StgRec *r);
+void Stg_leash_obj_wander(StgRec *r, u32 unused);
+void Stg_leash_obj_release(StgRec *h, u32 unused);
+void Stg_leash_obj_pick_wander(StgRec *r);
 /* One 0x3C0-byte slot of the 16-slot pool at D_8009F108 (PS1-layout): the signed byte at 0 (zero when the slot is free) and the
  * byte at 2 (0x50 for the slot this routine looks for); the rest is not understood yet. */
 typedef struct {
@@ -257,31 +257,31 @@ PS1_LAYOUT(StgPoolSlot0, 0x3C0);
 extern StgPoolSlot0 D_8009F108[];
 StgPoolSlot0 *St08_find_actor_kind_50(void);
 void Actor_anim_tick_b(void *rec);
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
-void St08_step_painter_move_and_anim(StgRec *arg0);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
+void St08_step_painter_move_and_anim(StgRec *r);
 extern u32 St08_painter_mode1_states[];
-void Stg_animated_object_mode1_run(StgRec *arg0);
+void Stg_animated_object_mode1_run(StgRec *obj);
 void St08_defer_record_3C0_free_857C(StgRec *h);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 St08_painter_handlers[];
 void Stg_actor_run_state_queue_shadow(ObjHdr *h);
-void St08_defer_record_3C0_free_88EC(StgRec *arg0);
-void Stg_walker_enter_step(StgRec *arg0);
+void St08_defer_record_3C0_free_88EC(StgRec *rec);
+void Stg_walker_enter_step(StgRec *rec);
 extern u32 St08_track_actor_handlers[];
-void Stg_dispatch_track_actor_state(ObjHdr *arg0);
+void Stg_dispatch_track_actor_state(ObjHdr *hdr);
 void Stg_track_actor_tilt_to_ground(StgRec *, s32);
 void Hit_queue_test(u8 *, s32, s32, u32);
 extern u32 St08_track_actor_mode_handlers[];
-void Stg_track_actor_step(StgRec *arg0);
-void St08_defer_record_10C_free_9B1C(StgRec *arg0);
-void Stg_idle_track_actor_3(StgRec *arg0);
+void Stg_track_actor_step(StgRec *rec);
+void St08_defer_record_10C_free_9B1C(StgRec *rec);
+void Stg_idle_track_actor_3(StgRec *r);
 extern u8 D_80113FEC[];
-void St08_init_eighth_scale_actor(StgRec *arg0, u32 arg1);
-void St08_idle_eighth_scale_actor_1(StgRec *h, u32 arg1);
-void St08_defer_record_10C_free_A8F0(StgRec *h, u32 arg1);
+void St08_init_eighth_scale_actor(StgRec *r, u32 unused);
+void St08_idle_eighth_scale_actor_1(StgRec *h, u32 unused);
+void St08_defer_record_10C_free_A8F0(StgRec *h, u32 unused);
 extern u32 St08_route_and_facing_actor_subtypes[];
-void Stg_dispatch_subtype(ObjHdr *arg0);
-void St08_defer_record_10C_free_AD74(StgRec *arg0);
+void Stg_dispatch_subtype(ObjHdr *h);
+void St08_defer_record_10C_free_AD74(StgRec *rec);
 void Cd_enqueue_7_id(u32);
 void Stg_route_aim_point(StgRec *);
 s32 Sound_queue_command_at(s32 id, StgPos *pos);
@@ -466,7 +466,7 @@ void Stg_route_point_event(StgRec *obj) {
     }
 }
 
-void Stg_route_actor_hit_on_contact(StgMove *arg0);
+void Stg_route_actor_hit_on_contact(StgMove *mv);
 extern u8 St08_route_segment_targets[];
 /* Per-frame: f44 steps by f4C unless it is already 0x140; f56 drops by 10 per frame, clamped at 0x800 (not touched when it is 0x800); Position_add_rotated_offset(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec). The distance (Math_distance_3s16_rec) from pos to waypoint St08_route_segment_targets[byte +0xEC] (8-byte entries) is stored at +0xDC; below 0x25D it is recomputed against the previous entry and stored at +0xDC and +0xE0, with f09 = 3, byte +0xED = 0x3C, halfword +0xEA = 0x400 and f44 = 0.
  * Slot 4 of the route actor's mode table St08_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
@@ -864,7 +864,7 @@ void Stg_step_launched_scene_object(StgRec *obj) {
 }
 
 extern u32 St08_struck_object_handlers[];
-void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *rec);
 
 /* Frees the record with Pool_defer_class60_free when SCENE_STATE_BYTE is 0xB; otherwise calls the handler St08_struck_object_handlers[f08](rec). */
 void Stg_run_scene_object_until_phase_B_b(ObjHdr *h) {
@@ -929,7 +929,7 @@ void Stg_spawn_trial_split_object(StgRec *source, s32 bearing) {
     }
 }
 
-void St08_build_thrown_object_matrix(StgRec *arg0);
+void St08_build_thrown_object_matrix(StgRec *r);
 extern u8 D_801140D0[];
 
 /* Sets the starting orientation and fixed-point position.
@@ -1320,7 +1320,7 @@ typedef struct {
 PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)rec)
 extern u8 D_80114144[];
-void Pool_defer_classE0_free(u8 *arg0);
+void Pool_defer_classE0_free(u8 *rec);
 /* Init: ORs mask 6 into f00, Table_lookup_entry_stage(rec, rec + 3), the eight words at +0x18 are 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 and RotMatrixY((f03 & 3) << 10) rotates them; f40 = 0x808080, f10 = the PS1 address of D_80114144, f48 = f4C = 0, f09 = f0A = f0C = 0, f0F = 0x28, f08++. In stage 0x105, with t = f0D * 4: Sce_flag_test(t + 0x681) frees the record (Pool_defer_classE0_free); else Sce_flag_test(t + 0x682) ORs 2 into f0C, adds 4 to f03 and repeats Table_lookup_entry_stage(rec, rec + 3); else Sce_flag_test(t + 0x683) ORs 1 into f0C. */
 void Stg_event_object_init(StgRec *rec) {
     /* unused frame slot shared with the sibling function Stg_tile_cube_flatten (in this file; frame 0x30, registers saved at sp+40/44, unused local area sp+16..39, which covers this function's unused sp+16..31 at the same offsets; this function saves registers at sp+32/36/40/44) */
@@ -1367,8 +1367,8 @@ void Stg_event_object_init(StgRec *rec) {
 #undef ORB
 
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
-u8 Stg_player_in_reach(StgRec *arg0, StgRec *pl);
-s32 Stg_selected_react(StgRec *arg0);
+u8 Stg_player_in_reach(StgRec *r, StgRec *pl);
+s32 Stg_selected_react(StgRec *obj);
 /* When Stg_player_in_reach(rec, player) is non-zero: f08++ if Stg_selected_react(rec) is non-zero, and when the word at +0x48 has mask 0x20000000, f09 = 3, state = 0 and f08++. Independently, when the word at +0x48 is negative: f09 = 3, state = 0x1E, f0C |= 8, f08++. */
 void Stg_event_object_wait_trigger(StgRec *r) {
     if (Stg_player_in_reach(r, (StgRec *)Player_work) != 0) {
@@ -1442,7 +1442,7 @@ void Stg_message_event_step(StgRec *r) {
 
 s32 Moji_start_slot_message(s32, u32, s32);
 void Player_change_life(s32, s32);
-void Stg_flag_681_set(u8 arg0, u8 arg1);
+void Stg_flag_681_set(u8 group, u8 idx);
 extern u32 D_8008CE00;
 extern u32 D_8008CE04;
 extern u32 D_8008CE08;
@@ -1809,7 +1809,7 @@ s32 Stg_selected_react(StgRec *obj) {
     return 0;
 }
 
-void Sce_flag_select_in_group(u32 arg0);
+void Sce_flag_select_in_group(u32 selected_flag);
 /* Steps through the scene flags 0x220 and 0x221: both set -> clears both and calls Sce_flag_select_in_group(0x2E0); only 0x220 set -> clears 0x220 and sets 0x221; otherwise sets 0x220. */
 void Stg_flags_220_advance(void) {
     if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) != 0) {
@@ -1917,8 +1917,8 @@ void Stg_award_a_state_run(StgRec *obj) {
 }
 
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
-s32 Stg_award_a_ready(StgRec *arg0);
-void Stg_award_a_part_spawn(StgRec *arg0);
+s32 Stg_award_a_ready(StgRec *r);
+void Stg_award_a_part_spawn(StgRec *r);
 /* When D_800B5334 is this record: f09 = 1, state = 0. Otherwise, with w the word at +0x48: mask 0x20000000 set -> f09 = 2 when Stg_award_a_ready(rec) is non-zero, else Stg_award_a_part_spawn(rec) and Sound_queue_command_at(0x13D, &f38); else when w is negative, f09 = 0 and f08++. */
 void Stg_award_a_wait(StgRec *r) {
     s32 w;
@@ -2105,7 +2105,7 @@ void Stg_award_a_part_pose(StgRec *r) {
     RotMatrixY((u32)r->f0B << 6, (MATRIX *)((St05Orb *)r)->m);
 }
 
-void Stg_award_a_burst_spawn(StgRec *arg0);
+void Stg_award_a_burst_spawn(StgRec *r);
 
 /* The record whose address is the word at +0x44 is the child. f09 selects: 0: word +0x4C = 0x200000, f09 = 1, word +0x48 = f38.y << 16 (falls into 1). 1: when (child word +0xC & 0xFFFF00) is 0x100100, Stg_award_a_burst_spawn(child); f09 = 2 (falls into 2). 2: lim = child f38.y - 0x50; word +0x48 -= word +0x4C; f38.y = the halfword at +0x4A; word +0x4C -= 0x40000. When lim < f38.y the child gets f03 = 0, f08 = 1, f09 = 0, the words at +0x48 and +0x4C = 0, Table_lookup_entry_stage(child, child + 3), the identity in its words at +0x18 and RotMatrixX(0), RotMatrixY(child f0B << 6), RotMatrixZ(0); this record is freed with Pool_defer_classE0_free. Otherwise this record's words at +0x18 are set to the identity, RotMatrixZ((s16)St08_award_a_roll_angles[child f0B & 7]) and RotMatrixY((s8)f0F << 6) are applied, and child f0B++. */
 void Stg_award_a_part_move(StgRec *r) {
@@ -2270,7 +2270,7 @@ void Stg_award_b_wait(StgRec *r) {
     }
 }
 
-s32 Stg_award_b_ready(StgRec *arg0);
+s32 Stg_award_b_ready(StgRec *r);
 /* Pickup collection step (st05's Stg_award_b_give): step 0 waits for Actor_end_check on the player, then puts the player in kind 3 (f448
  * 0x30, the word at 0xC cleared); step 1 opens the item message (Moji_start_row_message: a money amount when f0D has bit 7, else the item
  * byte f0E, else mode 2) and sets flag 0x400 + f0C, or posts f0E through Player_post_request when f0D is 0; step 2 waits for bit 27 of
@@ -2632,7 +2632,7 @@ typedef struct {
 } StgBox;
 PS1_LAYOUT(StgBox, 8);
 
-s16 Stg_route_cell_clear(StgBox *arg0, s16 arg1, s16 arg2, s16 arg3);
+s16 Stg_route_cell_clear(StgBox *box, s16 side, s16 gap, s16 span);
 
 /* Whether the way of the route actor `actor` is clear of `other`: takes the actor's grid cell (pos >> 9, one further along when
  * its heading fD9 is 2 or 3) and the other's, and runs Stg_route_cell_clear for each cell that `entry_flags`, the flag byte of the
@@ -2730,7 +2730,7 @@ s16 Stg_route_cell_clear(StgBox *box, s16 side, s16 gap, s16 span) {
     return res;
 }
 
-void Stg_route_member_check_stop(StgRec *arg0);
+void Stg_route_member_check_stop(StgRec *r);
 
 /* For i below St08_route_group_counts[f03].count: Stg_route_member_check_stop on the record at Pool_class60_records + St08_route_group_pool_indices[i] * 0x10C. */
 void Stg_route_group_check_stops(StgRec *r) {
@@ -3020,7 +3020,7 @@ s32 St08_trial_round_over(StgRec *r) {
 void Sound_queue_command(u16, s32, s32);
 void Sound_request_mix_fade(u8);
 s32 Actor_end_check(u8 *);
-void St08_place_player_at_saved_pose_b(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
+void St08_place_player_at_saved_pose_b(s32 x, s32 y, s32 z, s32 heading);
 void Stg_spawn_trial_round_objects(void *);
 extern u8 D_80098788;
 

@@ -18,7 +18,7 @@
 #include "psyq/libgpu.h"
 #include "ovl/st0c_decls.h"
 
-void Stg_npc_pick_mode_by_distance(StgRec *arg0);
+void Stg_npc_pick_mode_by_distance(StgRec *rec);
 void Stg_npc_turn_back_after_hits(StgRec *rec, s32 val);
 
 /* A state machine on f08; the word at 0x348 = 0 at the end (skipped by the early returns). In the cases below, "ground" means: Stg_npc_move_or_free(rec, &val) returning non-zero (low byte) returns at once; otherwise
@@ -1034,7 +1034,7 @@ void Stg_turning_actor_recoil(StgRec *rec) {
 }
 
 void Stage_pickup_drop_first(void *rec, void *pos);
-void Contact_clear_carry_links(s32 arg0);
+void Contact_clear_carry_links(s32 object_addr);
 /* fx = Pool_take_small_effect(); when it is non-NULL: fx->kind = 5, f2 = 0x80, f3 = 0x40, f38 = f180[1], Stage_pickup_drop_first(rec, &f180). Then Contact_clear_carry_links(rec); f00 = 1, f02 = 0, f03 = 1, f04 = 1, the words at 0x8 and 0xC = 0;
  * pos = f180[2]; f1C, f20, f24 = f180[1] x, y, z << 16; Actor_move_by_heading(rec, -0x300, -0x400, 0). */
 void Stg_launch_from_second_point(StgRec *rec) {

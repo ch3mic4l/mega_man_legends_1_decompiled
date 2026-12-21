@@ -23,7 +23,7 @@
 #include <stdio.h>
 #include <string.h>
 
-u8 *Pool_take_classE0_object_at(s32 arg0);
+u8 *Pool_take_classE0_object_at(s32 slot_index);
 
 #define NSLOT 32
 #define STRIDE 0x50u

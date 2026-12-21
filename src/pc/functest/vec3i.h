@@ -10,6 +10,6 @@ typedef struct {
     s32 x, y, z;
 } Vec3i;
 
-void Map_set_probe_vector(Vec3i *arg0);
+void Map_set_probe_vector(Vec3i *vec);
 
 #endif

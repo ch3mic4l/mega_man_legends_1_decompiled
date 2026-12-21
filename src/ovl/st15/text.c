@@ -24,10 +24,10 @@ s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 extern u32 St15_vertex_track_0F_10_script_cursor;
 extern s16 St15_vertex_track_0F_10_elapsed_ticks;
 
-void St15_init_actor_model_b(StgRec *arg0);
+void St15_init_actor_model_b(StgRec *r);
 void Stg_actor_run_step_and_animate_b(StgRec *);
 
-void St15_init_actor_model_a(StgRec *arg0);
+void St15_init_actor_model_a(StgRec *r);
 void Stg_actor_run_step_and_animate_a(StgRec *);
 
 void St15_init_object_vertex_schedules_10_13(StgRec *r);
@@ -118,7 +118,7 @@ void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, St15_area_handler_rows[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-void Scene_start_transition(s32 arg0);
+void Scene_start_transition(s32 mode);
 
 /* If f04 == 0: Scene_start_transition(0x4A), f04++. */
 void St15_start_scene_4A(StgRec *r) {
@@ -606,7 +606,7 @@ extern u8 D_800C4C48[];
 extern s32 Scene_script_second_selector_frames;
 extern u32 St15_vertex_schedule_0F_10, St15_vertex_schedule_11_12;
 extern u32 St15_vertex_track_0F_10_scripts[], St15_vertex_track_11_12_scripts[];
-void St15_step_vertex_scripts_0F_12(StgRec *arg0);
+void St15_step_vertex_scripts_0F_12(StgRec *record);
 
 /* One entry of the two trigger schedules (St15_vertex_schedule_0F_10 and St15_vertex_schedule_11_12 point into them; the stage sets them): scene_key's low byte is 0xFF at the end.
  * The trigger matches scene_key against Scene_work +0x08 and scene_word_key against its word at +0x1C.
@@ -770,7 +770,7 @@ void St15_step_vertex_scripts_10_13(StgRec *record) {
 
 extern u32 St15_vertex_schedule_10_11, St15_vertex_schedule_12_13;
 extern u32 St15_vertex_tracks_10_13_scripts[];
-void St15_step_vertex_scripts_10_13(StgRec *arg0);
+void St15_step_vertex_scripts_10_13(StgRec *record);
 
 /* The same two schedules as St15_trigger_vertex_scripts_0F_12 with the other pair of handlers (Stg_restart_track_10_11, Stg_restart_track_12_13) and their one table, St15_vertex_tracks_10_13_scripts. */
 void St15_trigger_vertex_scripts_10_13(StgRec *rec) {

@@ -29,7 +29,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st09__St09_init_ground_offset_actor(StgRec *arg0);
+void st09__St09_init_ground_offset_actor(StgRec *actor);
 
 #define TAB1 0x00098844u /* D_80098844: the PS1 address of the pointer table */
 #define PT 0x001A0000u   /* the pointer table: one PS1 address per object type (256 entries) */

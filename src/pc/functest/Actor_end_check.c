@@ -29,7 +29,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 Actor_end_check(u8 *arg0);
+s32 Actor_end_check(u8 *actor);
 
 #define REC 0x00123000u
 #define REC_WIN (REC - 0x40u)

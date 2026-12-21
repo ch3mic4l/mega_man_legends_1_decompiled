@@ -11,7 +11,7 @@
  * (both probes), 11 Map_edge_move_nearer. Hand mutations of the C this test fails are listed in the commit. */
 #include "wm400.h"
 
-s32 Map_edge_move(s16 *arg0, s16 *arg1, s32 arg2);
+s32 Map_edge_move(s16 *pos, s16 *pos2, s32 flags);
 
 /* the callees' models, from their asm (Map_wall_probe_step_x.s etc.): the plain probes add a magnitude test (|S+0xD0| >= |e0|, |S+0xD4| >= |e2|, |S+0xD2| >= |e1|) to the flag test */
 static s32 wm_808(const u8 *img, const s16 *e) {

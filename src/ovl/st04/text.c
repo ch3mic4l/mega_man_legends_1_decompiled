@@ -16,7 +16,7 @@
 #include "ovl/stgrect.h"
 #include "stage_id.h"
 
-void Stg_spawn_list_by_index(s32 arg0);
+void Stg_spawn_list_by_index(s32 list_index);
 
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -28,9 +28,9 @@ s32 Moji_start_stage_message(s32, s32);
 extern s8 Game_work;
 
 
-void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *rec);
 
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 
 extern u8 St04_pool_20_handler_rows[];
 extern u8 St04_pool_40_handler_rows[];
@@ -104,8 +104,8 @@ void Stg_entry_setup(void) {
     St04_setup_area_locks();
 }
 
-s32 Sce_flag_test(u32 arg0);
-void Scene_apply_area_lock_rows(u8 *arg0, u8 *arg1);
+s32 Sce_flag_test(u32 flag);
+void Scene_apply_area_lock_rows(u8 *tab_a, u8 *tab_b);
 extern u32 St04_area_lock_ids;
 extern StgEnt8 St04_area_lock_flag_rows[];
 extern s32 D_800989FC;
@@ -914,7 +914,7 @@ void Stg_dispatch_f04(StgRec *obj) {
     PS1_FN(StgFn, St04_player_message_scene_phases[obj->f04])(obj);
 }
 
-void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
+void Camera_init_scene_motion(s32 offset_x, s32 offset_y, s32 offset_z);
 void Scene_reset_script_counters(void);
 extern u32 D_800BC7F0;
 extern u8 St04_script_table_scene_cues[];
@@ -1025,7 +1025,7 @@ void Stg_step_camera_and_scene_scripts(void) {
 
 extern StgEnt8 St04_spawn_lists[];
 extern s32 St04_spawned_slot_mask;
-u8 *Scene_spawn_record(u8 *arg0);
+u8 *Scene_spawn_record(u8 *spawn_record);
 extern u32 St04_spawned_slot_actors[];
 extern u32 Scene_slot_actors[];
 /* Sets St04_spawned_slot_mask to 0. With e = &St04_spawn_lists[(s8)list_index], when e->f0 != 0 loops e->f0 times over the 20-byte entries
@@ -1053,7 +1053,7 @@ void Stg_spawn_list_by_index(s32 list_index) {
     }
 }
 
-s32 Pool_class_of_id(u32 arg0);
+s32 Pool_class_of_id(u32 id);
 
 /* Runs the queued stage objects: each set bit of the queue mask (St04_spawned_slot_mask, bit 31 first) names a record in St04_spawned_slot_actors; class 0x20 records call a handler from the two-level table at scratchpad +0x58 (by kind, then sub), class 0x60 from the table at +0x60 (by kind). The state byte (+8) is set to 2 before the call and the bit is cleared afterwards. */
 void Stg_run_queued_obj_handlers(void) {
@@ -1196,7 +1196,7 @@ void Stg_near_actor_init(StgRec *actor) {
 
 extern u32 St04_near_actor_draw_parameters[][3];
 extern u32 St04_near_actor_mode_handlers[];
-void Stg_near_selected_mode_set(StgRec *arg0);
+void Stg_near_selected_mode_set(StgRec *record);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Actor_anim_tick_b(void *rec);
@@ -2088,7 +2088,7 @@ u8 Stg_near_face_skip_turn_back(StgRec *obj) {
     } while (s);
 }
 
-u8 Stg_near_face_skip_turn_back(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *obj);
 /*
  * State 3 of near-actor mode 4 (also of mode 6): turns back to the saved heading and hands the actor back to its mode f0D & 7.
  * Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (the mode 4 copy, also state 3 of mode 6; the mode 5 copy is identical code): turns the heading f56 back toward the heading saved in sub.f4 by at most sub.f6 per call (Bearing_step_toward_angle gives
@@ -2560,7 +2560,7 @@ void St04_dispatch_scene_mark_walker(ObjHdr *hdr) {
     PS1_FN(StgFn, St04_scene_mark_walker_handlers[obj->f08])(obj);
 }
 
-void St04_step_scene_mark_walker(StgRec *arg0);
+void St04_step_scene_mark_walker(StgRec *obj);
 
 /* The sub-record at +0x368 of the object St04_init_scene_mark_walker starts (PS1-layout; the layout of st05 St05_init_mode_object's St05Sub368, with
  * StgRec's byte fields at +0x36E/+0x36F): a flag halfword, a halfword and two bytes cleared together, and a position at +0xC. */
@@ -2616,7 +2616,7 @@ void St04_init_scene_mark_walker(StgRec *obj) {
     St04_step_scene_mark_walker(obj);
 }
 
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 extern u32 St04_scene_mark_walker_mode_handlers[];
 
 /* Per-frame step (St04_scene_mark_walker_handlers[1]) of the scene-mark walker St04_init_scene_mark_walker sets up: it runs the walk mode
@@ -2711,8 +2711,8 @@ void Stg_kind_dispatch_frame_update_a(ObjHdr *h) {
     }
 }
 
-void St04_init_talk_npc(StgRec *arg0);
-s32 Stg_talk_npc_wait_select(StgRec *arg0);
+void St04_init_talk_npc(StgRec *obj);
+s32 Stg_talk_npc_wait_select(StgRec *obj);
 s32 St04_select_talk_message(void);
 /* Switch on f08, then always Hit_queue_test(obj, 1, -1, 0). Case 0 calls St04_init_talk_npc and advances f08; case 1
  * advances f08 when Stg_talk_npc_wait_select(obj) is nonzero; case 2 turns f56 toward the player by (s16)Bearing_step_yaw(&pos,
@@ -2917,7 +2917,7 @@ void Stg_watcher_init(StgRec *obj) {
 }
 
 extern u32 St04_watcher_mode_handlers[];
-s32 Stg_watcher_clear_player_selection(s32 arg0);
+s32 Stg_watcher_clear_player_selection(s32 record_address);
 
 /* Slot 1 of the watcher's kind table St04_watcher_handlers (after Stg_watcher_init), every frame: snapshots pos/fix/rot, sets colour 0x4210
  * and a rand() seed over sub.f2/sub.cnt, calls Stg_watcher_clear_player_selection on sub mask 0x0002, then the state handler St04_watcher_mode_handlers[f09] (0
@@ -3105,8 +3105,8 @@ void Stg_kind_dispatch_frame_update_b(ObjHdr *h) {
     }
 }
 
-s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
-void St04_init_north_gate_actor(StgRec *arg0);
+s32 Sound_queue_command_at(s32 id, StgPos *at);
+void St04_init_north_gate_actor(StgRec *obj);
 
 /* First sets f08 = 0x1A when Sce_flag_test(0x618) is nonzero, then switches on f08. Case 0 runs St04_init_north_gate_actor and
  * advances f08; case 1 on Sce_flag_test(0x610) starts a Camera_move_start_scene_hold toward fixed coordinates and

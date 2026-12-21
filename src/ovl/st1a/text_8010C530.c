@@ -936,7 +936,7 @@ void Stg_actor_idle_wait(StgRec *obj) {
     Stg_actor_try_start_chase(obj);
 }
 
-void Stg_actor_enter_idle(StgRec *arg0);
+void Stg_actor_enter_idle(StgRec *obj);
 
 /* When the word at +0x35C has mask 0x5 set it calls Stg_actor_start_turn_around(rec) and returns. Otherwise it
  * decrements f37E; at 0 it calls Stg_actor_enter_idle(rec) and returns; else Actor_move_by_heading(rec, f44,
@@ -2353,7 +2353,7 @@ void Stg_gunner_turn_home(StgRec *obj) {
 }
 
 extern u32 St1a_gunner_attack_pickers[];
-void Stg_gunner_fire_shot(StgRec *arg0, s32 arg1);
+void Stg_gunner_fire_shot(StgRec *obj, s32 value);
 
 /* The attack state below reaches the timer words at record +0x1D8 (f1D8, f1DA, f1DC, f1DE) through the gunner's StgTmr member, a pointer the
  * original keeps in s1 (f1D8 itself is stored both ways: through it and through the record). */
@@ -2815,7 +2815,7 @@ void MainGate_init_two_cursor_scene_actor(StgRec *actor, void *unused_scene, voi
     actor->f0B = 0;
 }
 
-void MainGate_spawn_kind_5_effect_at_offset(StgRec *arg0);
+void MainGate_spawn_kind_5_effect_at_offset(StgRec *rec);
 
 /* State 1 of St1a_two_cursor_scene_actor_states (state 0 is MainGate_init_two_cursor_scene_actor), run each frame by
  * MainGate_step_two_cursor_scene_actor with Scene_work: steps f09 0..6 on the scene's phase (f09) and tick (f10), setting
@@ -3193,7 +3193,7 @@ void MainGate_bob_track_actor_height(StgRec *actor) {
     actor->pos.y = (fixed_y >> 0x10);
 }
 
-void MainGate_dispatch_actor_track_cue(StgRec *arg0, StgRec *arg1);
+void MainGate_dispatch_actor_track_cue(StgRec *actor, StgRec *tracks);
 
 /* Initializes the track actor, advances its state, then processes
  * the current scene cue on the same tick. */

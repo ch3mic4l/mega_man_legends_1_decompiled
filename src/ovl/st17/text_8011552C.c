@@ -15,105 +15,105 @@
 extern u8 St17_scene_06_cue_3_spawn_record[];
 extern u8 St17_scene_06_cue_2_spawn_record[];
 extern u8 St17_scene_03_cue_3_spawn_record[];
-void Actor_pose_build_yxz(u8 *arg0);
-void St17_step_cursor_effect_group(u8 *arg0);
+void Actor_pose_build_yxz(u8 *rec);
+void St17_step_cursor_effect_group(u8 *record_bytes);
 void St17_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
-void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void Pool_defer_classC0_free(u8 *arg0);
-void Pool_release_small_effect(u8 *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *motion_bytes);
+void Pool_defer_classC0_free(u8 *rec);
+void Pool_release_small_effect(u8 *rec);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 St17_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void St17_step_air_battle_area_00_idle(StgRec *arg0);
-void St17_step_air_battle_area_01_idle(StgRec *arg0);
-void St17_step_air_battle_area_02_idle(StgRec *arg0);
+void St17_step_air_battle_area_00_idle(StgRec *unused_0);
+void St17_step_air_battle_area_01_idle(StgRec *unused_0);
+void St17_step_air_battle_area_02_idle(StgRec *unused_0);
 extern u32 St17_axis_motion_phases[];
-void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
-void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
+void St17_dispatch_axis_motion_phase(ObjHdr *hdr);
+void Stg_set_f89_low6(StgRec89 *obj, s32 value);
 extern u32 St17_spark_group_kinds[];
-void Stg_spark_class_run(ObjHdr *arg0);
+void Stg_spark_class_run(ObjHdr *h);
 extern u32 St17_timed_model_animation_phases[];
-void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
-void Stg_particle_start(StgRec *arg0);
-void St17_defer_record_48_free_532C(StgRec *arg0);
+void St17_dispatch_timed_model_animation_phase(ObjHdr *hdr);
+void Stg_particle_start(StgRec *obj);
+void St17_defer_record_48_free_532C(StgRec *rec);
 extern u32 St17_particle_states[];
 void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 St17_effect_row_kinds[];
-void St17_effect_rows_run(ObjHdr *arg0);
+void St17_effect_rows_run(ObjHdr *h);
 extern u32 St17_first_script_cursor_scripts[];
-void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor(void *unused_owner, StgInitA *cursor, s32 script_index);
 extern u32 St17_second_script_cursor_scripts[];
-void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor(void *unused_owner, StgInitB *cursor, s32 script_index);
 extern u32 St17_first_script_cursor_scripts_b[];
-void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_b(void *unused_owner, StgInitA *cursor, s32 script_index);
 extern u32 St17_second_script_cursor_scripts_b[];
-void Stg_start_second_script_cursor_b(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_b(void *unused_owner, StgInitB *cursor, s32 script_index);
 extern u32 St17_first_script_cursor_scripts_c[];
-void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_c(void *unused_owner, StgInitA *cursor, s32 script_index);
 extern u32 St17_second_script_cursor_scripts_c[];
-void Stg_start_second_script_cursor_c(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_c(void *unused_owner, StgInitB *cursor, s32 script_index);
 extern u32 St17_first_script_cursor_scripts_d[];
-void Stg_start_first_script_cursor_d(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_d(void *unused_owner, StgInitA *cursor, s32 script_index);
 extern u32 St17_second_script_cursor_scripts_d[];
-void Stg_start_second_script_cursor_d(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_d(void *unused_owner, StgInitB *cursor, s32 script_index);
 extern u32 St17_first_script_cursor_scripts_e[];
-void Stg_start_first_script_cursor_e(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_e(void *unused_owner, StgInitA *cursor, s32 script_index);
 extern u32 St17_second_script_cursor_scripts_e[];
-void Stg_start_second_script_cursor_e(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_e(void *unused_owner, StgInitB *cursor, s32 script_index);
 extern u32 St17_first_script_cursor_scripts_f[];
-void Stg_start_first_script_cursor_f(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_f(void *unused_0, StgInitA *cursor, s32 script_index);
 extern u32 St17_second_script_cursor_scripts_f[];
-void Stg_start_second_script_cursor_f(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_f(void *unused_0, StgInitB *cursor, s32 script_index);
 extern u32 St17_group_orbit_actor_states[];
-void St17_dispatch_group_orbit_actor(ObjHdr *arg0);
+void St17_dispatch_group_orbit_actor(ObjHdr *hdr);
 extern u32 St17_orbit_approach_states[];
-void Stg_dispatch_state(StgRec *arg0);
+void Stg_dispatch_state(StgRec *obj);
 extern u32 St17_orbit_vertical_states[];
-void Stg_dispatch_state_b(StgRec *arg0);
-void St17_step_cursor_effect_group_and_anim(StgRec *arg0);
-void St17_descender_tick_anim_pose_yxz(StgRec *h, s32 *arg1);
+void Stg_dispatch_state_b(StgRec *obj);
+void St17_step_cursor_effect_group_and_anim(StgRec *h);
+void St17_descender_tick_anim_pose_yxz(StgRec *h, s32 *unused_1);
 extern u32 St17_homing_shot_states[];
-void Stg_dispatch_homing_shot_state(ObjHdr *arg0);
-void Stg_idle_homing_shot_2(StgRec *arg0);
-void Stg_play_sound_144_at_pos(StgRec *arg0);
-void Stg_homing_shot_launch_sound_141(StgRec *arg0);
-void Stg_idle_homing_shot_sound_0(StgRec *arg0);
-void Stg_homing_shot_delayed_sound_142(StgRec *arg0);
-void St17_spawn_kind5_effect_at_pos_03F4(StgRec *arg0);
-void St17_spawn_kind5_effect_at_pos_0414(StgRec *arg0);
+void Stg_dispatch_homing_shot_state(ObjHdr *hdr);
+void Stg_idle_homing_shot_2(StgRec *unused_0);
+void Stg_play_sound_144_at_pos(StgRec *obj);
+void Stg_homing_shot_launch_sound_141(StgRec *obj);
+void Stg_idle_homing_shot_sound_0(StgRec *unused_0);
+void Stg_homing_shot_delayed_sound_142(StgRec *obj);
+void St17_spawn_kind5_effect_at_pos_03F4(StgRec *obj);
+void St17_spawn_kind5_effect_at_pos_0414(StgRec *obj);
 extern u32 St17_sprite_drop_states[];
-void Stg_sprite_drop_run(ObjHdr *arg0);
-void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
-void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_run(ObjHdr *h);
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *obj, StgFx *fx);
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *obj, StgFx *fx);
 extern u32 St17_homing_orb_handlers[];
-void St17_dispatch_homing_orb(ObjHdr *arg0);
+void St17_dispatch_homing_orb(ObjHdr *hdr);
 extern u32 St17_spark_emission_kinds[];
-void Stg_dispatch_subtype(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *h);
 extern u32 St17_flash_and_sphere_kinds[];
-void Stg_dispatch_subtype_b(ObjHdr *arg0);
+void Stg_dispatch_subtype_b(ObjHdr *h);
 extern u32 St17_screen_flash_states[];
-void St17_dispatch_screen_flash(StgFx *arg0);
+void St17_dispatch_screen_flash(StgFx *hdr);
 void St17_wait_for_screen_flash(StgRec *effect);
 extern u32 St17_timed_sphere_states[];
-void St17_dispatch_timed_sphere_effect(StgFx *arg0);
+void St17_dispatch_timed_sphere_effect(StgFx *hdr);
 extern u32 St17_anim_handlers[];
-void Stg_anim_run(ObjHdr *arg0);
+void Stg_anim_run(ObjHdr *hdr);
 s32 Stg_anim_advance(StgAnim *a);
 void Stg_anim_palette_step(StgAnim *);
-void Stg_anim_update(StgRec *arg0);
+void Stg_anim_update(StgRec *obj);
 void func_80114D30(void);
 extern u32 St17_entry_variant_states[];
-void St17_dispatch_entry_variant(ObjHdr *arg0);
+void St17_dispatch_entry_variant(ObjHdr *hdr);
 extern u32 St17_air_battle_subtypes[];
-void Stg_dispatch_subtype_c(StgRec *arg0);
-void St17_defer_record_24_free_5014(StgRec *arg0);
+void Stg_dispatch_subtype_c(StgRec *h);
+void St17_defer_record_24_free_5014(StgRec *rec);
 void Cd_enqueue_2(s32, s32, s32);
-void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 id, s32 word_a, s32 word_b);
 void Sce_flag_set(u32);
 void Moji_stop_slot(s32);
 void Hud_row_remove_object(void *);
@@ -127,10 +127,10 @@ extern u32 D_80098A58;
 extern s16 Fade_timer;
 extern u8 D_80098788;
 extern u32 St17_air_battle_pod_record_ptr;
-void Sound_request_mix_fade(u8 arg0);
+void Sound_request_mix_fade(u8 directions);
 void St17_spawn_air_battle_formation(StgRec *battle);
 void St17_step_air_battle_lead_in(StgRec *);
-s32 St17_update_air_battle_remaining_targets(StgRec *arg0);
+s32 St17_update_air_battle_remaining_targets(StgRec *battle);
 
 /* Starts the air battle and runs its lead-in and active phases.
  * On the exit path, restores the player's kind and clears the controller
@@ -214,7 +214,7 @@ void St17_step_air_battle_605(StgFx *header) {
     }
 }
 
-void Screen_fx_stop(s32 arg0);
+void Screen_fx_stop(s32 slot);
 
 /* Runs air-battle variant 1, waits for the linked record and restores the player.
  * Completes by cleaning up the linked record and setting scene event 0x606. */
@@ -562,7 +562,7 @@ void St17_spawn_air_battle_formation(StgRec *battle) {
     } while (slot < 5);
 }
 
-void Sound_key_off_voice(s16 arg0);
+void Sound_key_off_voice(s16 voice);
 extern u16 D_800C0F96[];
 s32 Scene_check_skip_request(void);
 void Actor_work_clear(u8 *);
@@ -909,7 +909,7 @@ extern u16 D_800B55EA;
 extern u16 D_800B55EC;
 extern u16 D_800B55F2;
 void St17_copy_title_record_entry(s32 selection_index, s32 entry_index);
-u8 *Scene_spawn_record(u8 *arg0);
+u8 *Scene_spawn_record(u8 *spawn_record);
 extern u8 St17_cd_load_scene_spawn_records[];
 s32 Cd_is_reading(void);
 void Scene_reset_script_counters(void);
@@ -1136,11 +1136,11 @@ void St17_cue_00_set_link_f0C_modes_on_ticks(StgRec *obj) {
     }
 }
 
-void Stg_select_script_pair(s32 arg0);
+void Stg_select_script_pair(s32 table_index);
 void Stg_script_pair_advance_player(u8 *);
-void St17_request_entry_2arg(s32 arg0, s32 arg1);
+void St17_request_entry_2arg(s32 unused, s32 mode);
 void Pool_defer_class40_free(u8 *rec);
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 
 /* Switch on f10. Case 0 calls St17_request_entry_2arg(0, 1). Case 1 sets D_800BBAC8[0] = 0, calls
  * St17_copy_title_record_entry(5, 0), sets D_800BBA90 = 3 and D_800BBABF = 6, calls Pool_defer_class20_free on the object
@@ -1778,8 +1778,8 @@ void St17_step_timeline_cue_00_signal_links(StgRec *scene) {
 
 void St17_draw_subtractive_fade_tile(StgRec *);
 void St17_step_player_byte_script_pair(PL_WORK *);
-void Stg_sequence_pair_select_first_2B78(s32 arg0);
-void Stg_sequence_pair_select_second_2B78(s32 arg0);
+void Stg_sequence_pair_select_first_2B78(s32 script_index);
+void Stg_sequence_pair_select_second_2B78(s32 script_index);
 
 /* On entry, places the player and the two linked actors at fixed positions.
  * Starts both player script cursors, switches their clips at tick 0x1E and steps both scripts each call. */
@@ -1863,7 +1863,7 @@ void St17_step_timeline_cue_02_player_scripts(StgRec *scene) {
 }
 
 extern u8 St17_scene_03_unlock_spawn_records[];
-void St17_set_stage17_entry_request_saved_pose_a(u8 *arg0, s32 arg1);
+void St17_set_stage17_entry_request_saved_pose_a(u8 *unused_0, s32 entry);
 extern u8 Stage_request[];
 
 /* Two-step handler, step in f10. Step 0 clears the player's f448 byte, clears bit 1 of the flag byte of the player and
@@ -2356,7 +2356,7 @@ void St17_step_scene_06_timeline_cue_00_idle(StgRec *unused_0) {}
 void St17_step_scene_06_timeline_cue_01_idle(StgRec *unused_0) {}
 
 extern u8 St17_scene_06_mode_1_spawn_records[];
-void St17_set_stage17_entry_request_saved_pose_b(u8 *arg0, s32 arg1);
+void St17_set_stage17_entry_request_saved_pose_b(u8 *unused_0, s32 entry);
 
 /* When f10 == 0: the player's f448 = 0, mask ~2 cleared from the player's f00 and from byte 0 of
  * the f24 and f28 objects, Scene_spawn_record on St17_scene_06_mode_1_spawn_records and St17_scene_06_mode_1_spawn_records + 0x14,

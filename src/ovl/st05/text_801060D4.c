@@ -22,7 +22,7 @@
 #include "nearobj.h"
 #include "stage_id.h"
 extern u16 Game_stage;
-void Contact_clear_carry_links(s32 arg0);
+void Contact_clear_carry_links(s32 object_addr);
 void Stg_spawn_list_by_index(s32);
 s32 Chase_step_toward_player(void *, u8 *);
 void Camera_step_scene_script(void);
@@ -32,10 +32,10 @@ void St05_spawn_timed_offset_effect(StgRec *, s32);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 Game_work[];
-void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class40_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_classE0_free(u8 *rec);
+void Pool_defer_class60_free(u8 *rec);
+void Pool_defer_class40_free(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
 extern u32 St05_pool_20_handler_rows[], St05_pool_40_handler_rows[], St05_pool_60_handlers[], St05_effect_kind_handlers[], St05_pool_C0_handlers[], St05_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 extern u32 St05_entry_backdrop_lists[], St05_entry_spawn_lists[], St05_entry_scratchpad50_words[], St05_entry_environment_indices[];
@@ -50,19 +50,19 @@ void St05_apply_chapter_lock_rows(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
-s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32 id, StgPos *at);
 extern u32 St05_player_work_addr;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
-void St05_idle_title_message_cue_1(TitleCtl *arg0);
+void St05_idle_title_message_cue_1(TitleCtl *ctl);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 extern s8 St05_title_glyph_pair_first;
 extern s8 St05_title_glyph_pair_second;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
-void Stg_run_row_handler(StgHdlRec *arg0);
-void St05_idle_shared_title_cue(TitleCtl *arg0);
+void Stg_run_row_handler(StgHdlRec *handler);
+void St05_idle_shared_title_cue(TitleCtl *ctl);
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 void Math_round_fixed_to_s16(s32 *, s16 *);
@@ -75,10 +75,10 @@ extern s8 St05_loader_eye_offset_mode;
 extern s8 St05_loader_bg_enabled;
 extern u32 D_800BC7F0;
 void Camera_init_scene_motion(s32, s32, s32);
-u8 *Scene_spawn_record(u8 *arg0);
-void St05_init_title_scene_script(StgRec *arg0);
-void Stg_run_row_handler_b(StgHdlRec *arg0);
-void Cd_enqueue_6(s32 arg0);
+u8 *Scene_spawn_record(u8 *spawn_record);
+void St05_init_title_scene_script(StgRec *rec);
+void Stg_run_row_handler_b(StgHdlRec *handler);
+void Cd_enqueue_6(s32 file);
 void Pool_free_below_entry_area(u8 *);
 extern s16 Player_work_kind;
 void Title_request_stream_55(TitleCtl *handler);
@@ -106,14 +106,14 @@ extern s16 D_800B55F4;
 extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
-void St05_step_title_scene_channel_ramp(TitleCtl *arg0);
+void St05_step_title_scene_channel_ramp(TitleCtl *header);
 void Title_step_actor_mode_5_and_fade(TitleCtl *handler);
 extern s8 D_800B5224[];
 extern s16 St05_loader_player_y_step;
 void Title_step_scene_player_arc(TitleCtl *h);
 void Title_finish_scene_player_arc(TitleCtl *h);
 void Title_cue_bump_actor_then_release_at_122(TitleCtl *h);
-void Title_cue_clear_player_f168_f169(TitleCtl *arg0);
+void Title_cue_clear_player_f168_f169(TitleCtl *h);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -127,21 +127,21 @@ extern u8 St05_loader_bg_tiles[];
 extern u8 St05_loader_bg_modes[];
 void St05_draw_title_loader_background_tile(void);
 extern u32 St05_f04_handlers[];
-void Stg_dispatch_f04(StgRec *arg0);
-void St05_idle_intro_cue_0(TitleCtl *arg0);
+void Stg_dispatch_f04(StgRec *obj);
+void St05_idle_intro_cue_0(TitleCtl *ctl);
 void St05_select_cursor_cue_scripts(s32);
 void St05_step_cursor_cue_scripts(u8 *);
 void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
-void Pool_release_small_effect(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
 extern u8 Pool_class80_records[];
 extern u8 St05_intro_pool_release_spawn_record[0x14];
-void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
+void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *scene);
 extern u8 St05_intro_cue_spawn_record[];
 void St05_spawn_intro_actor_on_cue(TitleCtl *h);
-void St05_idle_intro_cue_5(TitleCtl *arg0);
-void St05_idle_intro_cue_6(TitleCtl *arg0);
+void St05_idle_intro_cue_5(TitleCtl *ctl);
+void St05_idle_intro_cue_6(TitleCtl *ctl);
 typedef struct {
     u16 cur;        /* 0x00 */
     u16 prev;       /* 0x02, also the global St05_cue_cursor_a_previous */
@@ -189,8 +189,8 @@ void Stg_scene_slot_stop(s32);
 void Stg_scene_slots_reset(void);
 void Stg_step_title_continue(TitleCtl *c);
 void St05_run_scene_0C_with_slots(TitleCtl *c);
-void Stg_step_camera_and_scene_scripts(TitleCtl *arg0);
-s32 Pool_class_of_id(u32 arg0);
+void Stg_step_camera_and_scene_scripts(TitleCtl *ctl);
+s32 Pool_class_of_id(u32 id);
 extern u32 St05_pending_slot_mask;
 extern u32 St05_spawned_slot_actors[];
 extern u32 St05_scene_slot_handlers[];
@@ -1196,7 +1196,7 @@ void Stg_bind_window_node_to_tile(void) {
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
 extern u32 St05_roamer_frame_handlers[];
-void Stg_near_actor_run(ObjHdr *arg0);
+void Stg_near_actor_run(ObjHdr *hdr);
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
@@ -1339,8 +1339,8 @@ void Stg_roamer_init(StgRec *obj) {
 INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/text_801060D4", St05_window_node_tile_position);
 
 extern u32 St05_roamer_mode_handlers[];
-s32 Stg_roamer_check_hit(StgRec *arg0);
-s32 Stg_drift_pick_weighted(StgRec *arg0);
+s32 Stg_roamer_check_hit(StgRec *obj);
+s32 Stg_drift_pick_weighted(StgRec *obj);
 
 /* Mode slot 1 (per-frame step) of the roaming actor (st05 St05_roamer_frame_handlers): with group flag 0x04 runs Stg_roamer_check_hit (the pick filter),
  * then its f09 behaviour (St05_roamer_mode_handlers[f09]). When group flag 0x01 says the behaviour ended, picks the next f09 from the current one

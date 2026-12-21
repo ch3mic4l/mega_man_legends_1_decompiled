@@ -24,7 +24,7 @@
 #include <string.h>
 
 #include "ovl/stgrec.h"
-void st1e__Stg_scroll_sprite_list(StgRec *arg0);
+void st1e__Stg_scroll_sprite_list(StgRec *obj);
 
 #define O_ARG 0x001F0000u   /* the record passed in */
 #define O_DB 0x001F4000u    /* the display buffer: the ordering-table word at +0x78 */

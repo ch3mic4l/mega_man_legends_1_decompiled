@@ -23,7 +23,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+s32 *Stage_node_pair_read(s32 *out, s32 node, s32 sub, s32 pair);
 
 #define O_NODE 0x00100000u
 #define O_SUB 0x00101000u

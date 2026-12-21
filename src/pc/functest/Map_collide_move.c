@@ -73,7 +73,7 @@
 #include "bdmodel.h"
 
 s32 Map_collide_move(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
-s32 Map_clip_box(s16 *box, s32 arg1);
+s32 Map_clip_box(s16 *box, s32 unused_type);
 
 #define SP_LO 0x30u
 #define SP_LEN 0x110u /* the window 0x30..0x13F compared */

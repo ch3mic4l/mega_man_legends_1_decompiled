@@ -25,20 +25,20 @@ s32 Bearing_turn_quadrant(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
 void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844;
 void Actor_anim_tick_b(void *rec);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void Stg_actor_reaction_turn_quarter(StgRec *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *h);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void Pool_release_small_effect(u8 *arg0);
-void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class40_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
+void Pool_defer_classE0_free(u8 *rec);
+void Pool_defer_class60_free(u8 *rec);
+void Pool_defer_class40_free(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
 extern u8 St09_pool_20_handler_rows[];
 extern u8 St09_pool_40_handler_rows[];
 extern u8 St09_pool_60_handlers[];
@@ -53,37 +53,37 @@ extern s8 D_800C1B61[];
 extern u32 St09_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void Stg_area_start_transition_0_on_flag_7B0(StgRec *arg0);
+void Stg_area_start_transition_0_on_flag_7B0(StgRec *r);
 extern u32 St09_scene_f04_handlers[];
-void Stg_dispatch_f04(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *rec);
 void Stg_step_camera_and_scene_scripts(void);
-s32 Pool_class_of_id(u32 arg0);
+s32 Pool_class_of_id(u32 id);
 extern s32 St09_spawned_slot_mask;
 extern u32 St09_spawned_slot_actors[];
-void Stg_spawn_queue_run_slot(s8 arg0);
-void St09_defer_record_3C0_free_3A48(u8 *arg0);
+void Stg_spawn_queue_run_slot(s8 slot);
+void St09_defer_record_3C0_free_3A48(u8 *rec);
 extern u8 St09_turn_choice_weights[];
-s32 Stg_turn_pick_weighted(StgRec *arg0);
-void St09_defer_record_3C0_free_5D20(StgRec *arg0);
-void St09_hit_pause_4_frames(StgRec *arg0);
+s32 Stg_turn_pick_weighted(StgRec *obj);
+void St09_defer_record_3C0_free_5D20(StgRec *rec);
+void St09_hit_pause_4_frames(StgRec *r);
 u8 *Pool_take_small_effect(void);
 s32 Contact_move_actor(u8 *rec);
 void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
-void St09_step_actor_impact_lunge(StgRec *arg0);
+void St09_step_actor_impact_lunge(StgRec *actor);
 extern u8 St09_mode_pick_weights[];
-s32 St09_mode_pick_weighted(StgRec *arg0);
+s32 St09_mode_pick_weighted(StgRec *r);
 void Hit_queue_test(u8 *, s32, s32, u32);
 extern u32 St09_actor_with_children_modes[];
-void Stg_actor_with_children_step(StgRec *arg0);
+void Stg_actor_with_children_step(StgRec *r);
 extern u32 St09_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void St09_defer_record_3C0_free_8098(StgRec *h);
 void Player_post_request(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
-void Stg_step_husband_dialogue_cue(StgRec *arg0);
-void St09_defer_record_3C0_free_8C70(u8 *arg0);
+void Stg_step_husband_dialogue_cue(StgRec *actor);
+void St09_defer_record_3C0_free_8C70(u8 *rec);
 extern u8 St09_reaction_weights[];
-s32 Stg_react_pick_weighted(StgRec *arg0);
+s32 Stg_react_pick_weighted(StgRec *r);
 extern u32 St09_actor_slot_handlers[];
 typedef void StgFnV1(StgRec *, s32);
 void Stg_actor_slot_run(ObjHdr *h);
@@ -213,7 +213,7 @@ void Stg_interactive_object_state(StgRec *rec, s32 unused) {
     STG_SET_HALF_PAIR(grp->f320.vx, grp->f320.vy, 0, 0);
 }
 
-s32 Chase_step_toward_player(void *arg0, u8 *arg1);
+s32 Chase_step_toward_player(void *chase, u8 *actor);
 extern u32 St09_interactive_object_handlers[];
 
 typedef void StgU8Fn(u8 *);
@@ -620,7 +620,7 @@ typedef struct {
 } St09GrpC4;
 PS1_LAYOUT(St09GrpC4, 8);
 
-void Stg_actor_ground_follow(StgRec *arg0);
+void Stg_actor_ground_follow(StgRec *r);
 extern u32 St09_variant_actor_modes[];
 
 /* Per-tick handler of a record that takes hits (the kind is unknown; twin of st0e Stg_actor_variant_step): counts f1DD and f1D8 down, applies the damage in
@@ -903,7 +903,7 @@ void Stg_actor_patrol_step(StgRec *obj) {
     }
 }
 
-void Stg_actor_patrol_turn_back(StgRec *arg0);
+void Stg_actor_patrol_turn_back(StgRec *h);
 /* When fC4 has mask 0xF00: f380 = (f56 + 0x800) & 0xFFF, state = 5, fAC = 0xE if f56 > f380 else 0xD, Actor_anim_select_yaw_pose (record, fAC, 0), Stg_actor_patrol_turn_back, return. Otherwise Actor_move_by_heading (record, f44, 0, 0). f385 nonzero just counts down. At 0, with fA6 == 1: when f1DA has mask 1 clear, the byte at +0x384 is incremented if f0F is 0, and when that byte is not 1, f385 = 0x78, f0F = 0 and return. Otherwise (and with f1DA mask 1 set): state = 3, f0D = -0x80, f0E = 0, f0F = 3, the position at +0x378 = pos, f385 = 0xA, +0x384 = 0, f380 = f56. */
 void Stg_actor_patrol_walk(StgRec *r) {
     s8 timer;
@@ -1160,7 +1160,7 @@ void Stg_actor_approach_aim(StgRec *r) {
 
 extern u8 Player_work_fix[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
 extern s16 D_800B5206[];
-void Stg_actor_approach_give_up(StgRec *arg0);
+void Stg_actor_approach_give_up(StgRec *r);
 void Stg_actor_update_fade(u8 *);
 /* When Bearing_in_opposed_windows_vec (+0x1C, f56, 0x400, the player's fix, the player's rot.y, 0x400) is 0 or f1DE is 0: with f03 == 2 and f1DE == 0, f09 = 5, state = 0, fAC = 6, Actor_anim_select_yaw_pose (record, 6, 0), fCA |= 0x40, return; otherwise state = 3, f385 = 0x14, the byte at +0xCB = 0, fCA |= 0x80, Stg_actor_approach_give_up. Otherwise f1DE counts down; when f80 (as unsigned) <= 0x1387F: fAC = 4, f09 = 2, fCA |= 2, Actor_anim_select_yaw_pose (record, fAC, 0), sound 0x15B at pos, the halfword at +0xC8 = byte +0xC of the record D_80098844[f02] translates to, Stg_actor_update_fade; else Stg_chase_player_timed. */
 void Stg_actor_approach_chase(StgRec *r) {
@@ -1998,7 +1998,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
     }
 }
 
-void Stg_actor_airborne_move(StgRec *arg0);
+void Stg_actor_airborne_move(StgRec *r);
 /* Sound 0x197 at pos; temp = Bearing_turn_quadrant (pos, +0x370, f56, 0); f56 = temp, or (temp + 0x800) & 0xFFF when temp has bits in its upper halfword; f44 = 0x80, f46 = -0x280, f4E = 0x40, Stg_actor_airborne_move. */
 void Stg_actor_hit_hop_start(void *arg) {
     StgRec *rec = (StgRec *)arg;
@@ -2071,7 +2071,7 @@ void Stg_actor_try_start_chase(StgRec *r) {
     }
 }
 
-void Stg_actor_start_walk(StgRec *arg0);
+void Stg_actor_start_walk(StgRec *r);
 /* f37C counts down; at 0 Stg_actor_start_walk, otherwise Stg_actor_try_start_chase. */
 void Stg_actor_idle_wait(StgRec *r) {
     u16 timer;
@@ -2086,7 +2086,7 @@ void Stg_actor_idle_wait(StgRec *r) {
 }
 
 void Stg_actor_start_turn_around(StgRec *);
-void Stg_actor_enter_idle(StgRec *arg0);
+void Stg_actor_enter_idle(StgRec *r);
 /* When the word at +0x35C has mask 5: Stg_actor_start_turn_around, return. Otherwise f37E counts down; at 0 Stg_actor_enter_idle, return; else Actor_move_by_heading (record, f44, f46, f48) and Stg_actor_try_start_chase. */
 void Stg_actor_walk_step(StgRec *r) {
     u16 timer;
@@ -2238,7 +2238,7 @@ void Stg_actor_dash_until_blocked(StgRec *r) {
     Actor_move_by_heading((u8 *)r, (s32)r->vel_x, (s32)r->vel_y, (s32)r->vel_z);
 }
 
-void Stg_actor_start_back_off(StgRec *arg0);
+void Stg_actor_start_back_off(StgRec *r);
 /* f380 counts down; at 0 Stg_actor_start_back_off. */
 void Stg_actor_dash_recover_wait(StgRec *r) {
     u16 temp;
@@ -2269,7 +2269,7 @@ void Stg_actor_back_off_facing_player(StgRec *r) {
 }
 
 void Stg_actor_hit_hop_launch(StgRec *);
-void Stg_actor_hit_hop_land(StgRec *arg0);
+void Stg_actor_hit_hop_land(StgRec *r);
 
 /* state == 0: Stg_actor_hit_hop_launch; otherwise Stg_actor_hit_hop_land. */
 /* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
@@ -2281,7 +2281,7 @@ void Stg_dispatch_zero_or_other_state(StgRec *rec) {
     }
 }
 
-void Stg_actor_hop_wall_stop(StgRec *arg0);
+void Stg_actor_hop_wall_stop(StgRec *r);
 
 /* After Stg_actor_hop_wall_stop, when the byte f74 is 0: the motion halfwords f44 = 0x40 and f46 = -0xE0 (f09 == 6) or -0xA0, f4E = 0x20, state += 1. Then Stg_actor_airborne_move.
  * Functest: src/pc/functest/st09_Stg_actor_hit_hop_launch.c. Without the block below it is 7 differing lines, 124 vs 128 B. */
@@ -3191,8 +3191,8 @@ s8 Stg_ground_obj_take_push_hit(StgRec *rec) {
     return result;
 }
 
-void Actor_pose_build_yaw(u8 *arg0);
-void Actor_anim_unpack_pose(u8 *arg0);
+void Actor_pose_build_yaw(u8 *rec);
+void Actor_anim_unpack_pose(u8 *actor);
 extern u32 St09_two_child_actor_handlers[];
 
 /* The sub-record at 0x4E0 and the two words after it, as Stg_two_child_actor_update keeps its address in a register (PS1-layout: the StgTabRec members, then the flags/link word

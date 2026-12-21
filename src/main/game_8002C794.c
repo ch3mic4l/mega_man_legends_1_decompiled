@@ -40,8 +40,8 @@ extern s32 Shadow_queue_count;         /* the queue's length (a scalar: this fil
 void Shadow_draw_queued_quad(QueueRec *rec, s32 radius, s32 spread, s32 angle, s32 fade_level);
 extern s16 Shadow_queue_ground_y[], Shadow_queue_z[], Shadow_queue_angle_spread[], Shadow_queue_drop_height[];
 extern u16 Shadow_queue_radius_bits[]; /* the fields of Shadow_queue[n], as the asm names them */
-s32 Record_height_probe(u8 *arg0);
-s32 Map_probe_floor(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
+s32 Record_height_probe(u8 *rec);
+s32 Map_probe_floor(u8 *pos, s32 *vec, s32 dy, u32 cls);
 /* Queue one shadow and advance the count. Use the actor's height when +0x76 is set,
  * otherwise probe the ground. The actor may overlap the queue or its count. */
 void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {

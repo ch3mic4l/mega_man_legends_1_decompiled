@@ -32,7 +32,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void Backdrop_load_layers(u32 *arg0);
+void Backdrop_load_layers(u32 *tables);
 
 #define OFF_356C 0x000C356Cu /* D_800C356C: s8 */
 #define OFF_4C48 0x000C4C48u /* D_800C4C48: u8 */

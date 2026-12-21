@@ -24,7 +24,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void Actor_stage_reset(void *actor, s32 arg1);
+void Actor_stage_reset(void *actor, s32 restore_save);
 
 #define PLAYER_OFF 0x000B51B0u
 #define OTHER_OFF 0x000E0000u

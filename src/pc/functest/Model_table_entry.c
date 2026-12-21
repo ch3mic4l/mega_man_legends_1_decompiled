@@ -20,7 +20,7 @@
 #include <stdio.h>
 #include <string.h>
 
-u8 *Model_table_entry(u32 arg0, u32 arg1);
+u8 *Model_table_entry(u32 model, u32 index);
 
 #define MODEL_A 0x00010000u    /* RAM offsets: the model reached through KSEG0 */
 #define MODEL_B 0x00012000u    /* the second model, reached through its KSEG1 alias */

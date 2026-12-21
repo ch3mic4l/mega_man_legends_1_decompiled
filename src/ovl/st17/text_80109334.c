@@ -14,60 +14,60 @@
 extern u8 St17_scene_06_cue_3_spawn_record[];
 extern u8 St17_scene_06_cue_2_spawn_record[];
 extern u8 St17_scene_03_cue_3_spawn_record[];
-void Actor_pose_build_yxz(u8 *arg0);
-void St17_step_cursor_effect_group(u8 *arg0);
+void Actor_pose_build_yxz(u8 *rec);
+void St17_step_cursor_effect_group(u8 *record_bytes);
 void St17_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
-void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void Pool_defer_classC0_free(u8 *arg0);
-void Pool_release_small_effect(u8 *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *motion_bytes);
+void Pool_defer_classC0_free(u8 *rec);
+void Pool_release_small_effect(u8 *rec);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 St17_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void St17_step_air_battle_area_00_idle(StgRec *arg0);
-void St17_step_air_battle_area_01_idle(StgRec *arg0);
-void St17_step_air_battle_area_02_idle(StgRec *arg0);
+void St17_step_air_battle_area_00_idle(StgRec *unused_0);
+void St17_step_air_battle_area_01_idle(StgRec *unused_0);
+void St17_step_air_battle_area_02_idle(StgRec *unused_0);
 extern u32 St17_axis_motion_phases[];
-void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
-void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
+void St17_dispatch_axis_motion_phase(ObjHdr *hdr);
+void Stg_set_f89_low6(StgRec89 *obj, s32 value);
 extern u32 St17_spark_group_kinds[];
-void Stg_spark_class_run(ObjHdr *arg0);
+void Stg_spark_class_run(ObjHdr *h);
 extern u32 St17_timed_model_animation_phases[];
-void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
-void Stg_particle_start(StgRec *arg0);
-void St17_defer_record_48_free_532C(StgRec *arg0);
+void St17_dispatch_timed_model_animation_phase(ObjHdr *hdr);
+void Stg_particle_start(StgRec *obj);
+void St17_defer_record_48_free_532C(StgRec *rec);
 extern u32 St17_particle_states[];
 void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 St17_effect_row_kinds[];
-void St17_effect_rows_run(ObjHdr *arg0);
+void St17_effect_rows_run(ObjHdr *h);
 extern u32 St17_first_script_cursor_scripts[];
-void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor(void *unused_owner, StgInitA *cursor, s32 script_index);
 extern u32 St17_second_script_cursor_scripts[];
-void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor(void *unused_owner, StgInitB *cursor, s32 script_index);
 extern u32 St17_first_script_cursor_scripts_b[];
-void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_b(void *unused_owner, StgInitA *cursor, s32 script_index);
 extern u32 St17_second_script_cursor_scripts_b[];
-void Stg_start_second_script_cursor_b(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_b(void *unused_owner, StgInitB *cursor, s32 script_index);
 extern u32 St17_first_script_cursor_scripts_c[];
-void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_c(void *unused_owner, StgInitA *cursor, s32 script_index);
 extern u32 St17_second_script_cursor_scripts_c[];
-void Stg_start_second_script_cursor_c(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_c(void *unused_owner, StgInitB *cursor, s32 script_index);
 extern u32 St17_first_script_cursor_scripts_d[];
-void Stg_start_first_script_cursor_d(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_d(void *unused_owner, StgInitA *cursor, s32 script_index);
 extern u32 St17_second_script_cursor_scripts_d[];
-void Stg_start_second_script_cursor_d(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_d(void *unused_owner, StgInitB *cursor, s32 script_index);
 extern u32 St17_first_script_cursor_scripts_e[];
-void Stg_start_first_script_cursor_e(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_e(void *unused_owner, StgInitA *cursor, s32 script_index);
 extern u32 St17_second_script_cursor_scripts_e[];
-void Stg_start_second_script_cursor_e(void *arg0, StgInitB *arg1, s32 arg2);
-void Stg_start_first_script_cursor_f(void *arg0, StgInitA *arg1, s32 arg2);
-void Stg_start_second_script_cursor_f(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_e(void *unused_owner, StgInitB *cursor, s32 script_index);
+void Stg_start_first_script_cursor_f(void *unused_0, StgInitA *cursor, s32 script_index);
+void Stg_start_second_script_cursor_f(void *unused_0, StgInitB *cursor, s32 script_index);
 void Stg_step_model_row_script_pair_2A_40_b(u8 *, void *);
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
 void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 void Actor_anim_tick_b(void *rec);
 extern u8 D_800C4C48[];
@@ -403,7 +403,7 @@ void St17_group_0B_step_timed_text(ObjHdr *h) {
     }
 }
 
-void Stg_step_model_row_halfword_script_pair_2A_40(void *arg0, void *arg1);
+void Stg_step_model_row_halfword_script_pair_2A_40(void *obj_bytes, void *cursor);
 extern u32 St17_group_0B_actor_handlers[];
 
 /* Per-frame update of the group 0x0B cue actor (state table St17_group_0B_actor_handlers, entry 0 St17_group_0B_init_scene_variant_actor); St17_pool_40_kind_0B_handlers +0x10. */
@@ -433,7 +433,7 @@ typedef struct {
     s32 second_script;
 } St19Ent;
 PS1_LAYOUT(St19Ent, 0x14);
-void Stg_select_halfword_script_pair(u8 *arg0, St19Ent *arg1, s32 arg2);
+void Stg_select_halfword_script_pair(u8 *unused_0, St19Ent *cursor, s32 script_index);
 extern u8 D_800C4C50;
 
 /* Initialize the object and select animation and f09 from scene byte D_800C4C50.
@@ -798,7 +798,7 @@ void St17_step_orbit_actor(StgRec *actor) {
 }
 void St17_cursor_effect_start(StgRec *);
 
-void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 id, s32 word_a, s32 word_b);
 
 /* Outside state 3, applies the first nonzero low-24-bit hit from the eight
  * near-object entries to the actor's life, plays hit sound 0xA0 and sets
@@ -851,8 +851,8 @@ void St17_orbit_actor_append_near_points(StgRec *actor) {
         }
     }
 }
-void St17_begin_orbit_approach(StgRec *arg0);
-void St17_begin_orbit_opposite_path(StgRec *arg0);
+void St17_begin_orbit_approach(StgRec *actor);
+void St17_begin_orbit_opposite_path(StgRec *actor);
 void St17_spawn_orbit_homing_shot(StgRec *actor);
 
 /* Updates the actor’s orbit angle and position. Uses two timers to
@@ -1028,7 +1028,7 @@ void St17_step_orbit_to_sound_cue(StgRec *obj) {
     c->phase_timer = c->phase_timer - 1;
 }
 
-void St17_step_kind_01_spread_spawns(StgRec *arg0);
+void St17_step_kind_01_spread_spawns(StgRec *actor);
 
 /* Moves the kind-0x0F orbit actor and steps the spread spawns until the timer expires.
  * On expiry, sets the next orbit center ahead of the actor, reverses heading
@@ -1093,7 +1093,7 @@ void St17_step_orbit_to_exit_pause(StgRec *actor) {
     cursor->phase_timer = cursor->phase_timer - 1;
 }
 
-void St17_restore_orbit_start_pose(StgRec *arg0);
+void St17_restore_orbit_start_pose(StgRec *actor);
 
 /* Moves the actor during the exit countdown. At expiry, calls
  * the orbit exit handler in the same tick. */
@@ -1171,7 +1171,7 @@ void St17_step_orbit_descent_countdown(StgRec *actor) {
 }
 
 extern s8 St17_orbit_height_offsets[];
-void St17_step_point_5_spawn_pair(StgRec *arg0);
+void St17_step_point_5_spawn_pair(StgRec *actor);
 
 /* Steps the alternate orbit path's height offset and the point-5 spawn pair.
  * When the timer expires, plays sound 0x1A8 and advances to the next movement state. */
@@ -1220,7 +1220,7 @@ void St17_step_orbit_turn_to_pose_restore(StgRec *actor) {
     }
 }
 
-void Sound_request_mix_fade(u8 arg0);
+void Sound_request_mix_fade(u8 directions);
 void Hud_life_gauge_blink_clear(void);
 extern u8 D_80098788;
 
@@ -1306,7 +1306,7 @@ void St17_begin_orbit_opposite_path(StgRec *actor) {
     actor->f09 = 2;
     actor->state = 0;
 }
-void Sound_key_off_voice(s16 arg0);
+void Sound_key_off_voice(s16 voice);
 u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
 /* One pick of the cursor effect group: an effect point and how far its y is lowered (the asm's D_8011BCC9 is .drop of entry 0). */
@@ -1631,7 +1631,7 @@ void St17_step_scene_actor(ObjHdr *h) {
     }
     St17_copy_scene_actor_spark_points(obj, &((St17SceneSparkActor *)obj)->spark);
 }
-s32 St17_alloc_kind_effect(StgRec *arg0, s32 arg1, void *arg2);
+s32 St17_alloc_kind_effect(StgRec *record, s32 kind, void *base);
 
 /* State 0 of the st17 scene actor (St17_scene_approach_actor_states[0]): sets f00 mask 0x02, scale, colour 0x4210 and f44 0x300, clears its motion
  * words, makes its kind-2 glow effect object (St17_alloc_kind_effect, the handle in work[0]) and moves to the approach state. The
@@ -1656,7 +1656,7 @@ void St17_init_scene_actor(StgRec *obj, StgRec *unused_scene, u32 *work) {
 }
 
 
-void Pool_defer_class40_free(u8 *arg0);
+void Pool_defer_class40_free(u8 *rec);
 
 /* Moves the actor after scene tick 0x3C. Releases its linked object
  * as scene phase 1 starts and advances the actor at scene phase 5. */

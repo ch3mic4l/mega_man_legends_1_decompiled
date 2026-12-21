@@ -125,7 +125,7 @@ void Shl_initialize_aimed_shot(StgRec *shot) {
     Sound_queue_command_at(0x120, &shot->pos);
 }
 
-void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *rec);
 /* When Contact_probe_and_damage(shot, 0) is nonzero or the halfword f7C is nonzero: Pool_defer_class60_free(shot) if f03 &
  * 0x40 else Pool_defer_child_effect_free(shot), then Stg_shot_fx_spawn(shot, 1) and return. Otherwise saves f1C, f20,
  * f24, f28 and pos into the words at +0x34, +0x38, +0x3C, +0x40 and the copy at +0x2C; if the

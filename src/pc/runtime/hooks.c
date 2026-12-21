@@ -130,7 +130,7 @@ void pc_hook_cpu_threads(void) {
 
 /* libpcrt.a is linked by programs without the game; the hook is called only from game code, which defines Sound_queue_command (src/main/game_80017618.c), so the reference is weak:
  * the programs that never call the hook link without it. Same signature as the definition (include/actorhelpers.h). */
-extern void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2) __attribute__((weak));
+extern void Sound_queue_command(u16 id, s32 word_a, s32 word_b) __attribute__((weak));
 
 /* Sound_queue_command(cmd, 0, 0) for a call that passes the command alone. The consumer of command 0x41 (kind 1 in Sound_command_records, Sound_command_start_sep) reads the queued word +4 only for
  * being nonzero (nonzero: skip the shortcut that, for a slot already playing this command, sets the volume 0x7F and returns) and never the word +8; 0 and 0 are the plain

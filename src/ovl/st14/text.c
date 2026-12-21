@@ -11,20 +11,20 @@
 s32 Chase_step_toward_player(void *, u8 *);
 s32 Moji_start_stage_message(s32 slot, s32 entry);
 
-void Stg_actor_reaction_turn_quarter(StgRec *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *h);
 
 
-void St14_boss_enter_state_1(StgRec *arg0);
+void St14_boss_enter_state_1(StgRec *rec);
 
-void Pool_defer_classC0_free(u8 *arg0);
+void Pool_defer_classC0_free(u8 *rec);
 
-void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *rec);
 
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 
-void Pool_release_small_effect(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
 
-void Pool_defer_classE0_free(u8 *arg0);
+void Pool_defer_classE0_free(u8 *rec);
 
 extern u8 St14_pool_20_handler_rows[];
 extern u8 St14_pool_40_handler_rows[];
@@ -341,7 +341,7 @@ void St14_run_scene_25_script(StgRec *ctl) {
 }
 
 void Scene_add_fade_step(s32);
-void Pool_defer_class40_free(u8 *arg0);
+void Pool_defer_class40_free(u8 *rec);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
 void Actor_work_clear(u8 *);

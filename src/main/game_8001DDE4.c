@@ -363,7 +363,7 @@ extern u8 Camera_aim_mode;
 extern s32 Camera_follow_position, Camera_follow_position_y, Camera_follow_position_z, D_800A396C, Camera_yaw[], D_800A3964;
 extern s32 Camera_view_offset_x, D_800BC7D4, Camera_view_offset_z, Camera_motion_pos_z, D_800BC750, D_800BC754, D_800BC758, Camera_motion_angle_x, Camera_motion_angle_y, Camera_motion_angle_z;
 extern s32 Camera_motion_pos_x[], D_800BC780, D_800BC784, D_800BC788, D_800BC7B0, D_800BC7B4, D_800BC7B8;
-void Camera_set_shake_offset(s32 arg0);
+void Camera_set_shake_offset(s32 power);
 
 /* Initializes scripted camera motion in mode 3. Saves the current eye and
  * the low 12 bits of each angle as 16.16 values and clears the three rate

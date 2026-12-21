@@ -13,7 +13,7 @@
 #include "ps1ptr.h"
 #include "r4.h"
 
-void Scene_idle_handler(TitleCtl *arg0);
+void Scene_idle_handler(TitleCtl *ctl);
 void Scene_idle_handler_stg(StgRec *arg0);
 void Scene_idle_handler_s32(s32 *arg0);
 s32 st11__Stg_spawn_clozer_entry_flag_records(StgRec *h);

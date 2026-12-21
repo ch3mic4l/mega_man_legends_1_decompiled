@@ -25,7 +25,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st08__Stg_update_bouncing_actor(StgRec *arg0);
+void st08__Stg_update_bouncing_actor(StgRec *rec);
 
 #define PRE 0x40u
 #define SZ_R 0x358u

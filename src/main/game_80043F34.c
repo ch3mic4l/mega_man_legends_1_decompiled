@@ -68,8 +68,8 @@ STATIC_ASSERT(STG_OFF(StgInitRec, f18) == 0x18 && STG_OFF(StgInitRec, f1C) == 0x
 extern u8 StgFx_init_speeds[]; /* two halfword tables (+0 and +2 of every four bytes), indexed by 16 * (f03 & 0xF) + 4 * f0D */
 extern u8 StgFx_init_accels[];
 extern u8 StgFx_entry_lookup_kinds[]; /* four stage entry lookup kinds indexed by f0E */
-void Camera_set_shake_offset(s32 arg0);
-void Table_lookup_entry_stage(u8 *rec, u8 *arg1);
+void Camera_set_shake_offset(s32 power);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
 
 /* Sets up a stage effect record (a StgInitRec, 0x48 bytes), the init handler of the dispatcher StgFx_dispatch_effect: kind 0xFE becomes 0xC2 (f0C 0,
  * else 1), flag 0x82 (0x2 without f0E) in byte 0, two halfwords picked from the tables StgFx_init_speeds/StgFx_init_accels by (f03 & 0xF) and f0D go to rate.speed and
@@ -1428,7 +1428,7 @@ void Stage_pickup_move(u8 *rec) {
     Stage_effect_pickup_test(rec);
 }
 
-s32 Map_probe_floor(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* game_800485E4.c, asm */
+s32 Map_probe_floor(u8 *pos, s32 *vec, s32 dy, u32 cls); /* game_800485E4.c, asm */
 extern u8 Stage_pickup_floor_clearances[]; /* the halfword at +0xA of the table entry: not $gp in the asm */
 
 /* A stage effect record's step with a falling height (400 bytes; st00-SQUARE): the countdown byte +0xB counts down and, at 0, the state byte +8 goes up and the countdown restarts at 0x1E + (rand() & 7); Map_probe_floor probes the
@@ -1839,7 +1839,7 @@ extern u32 D_80098844;
 extern u32 Stage_class_40_kind_table[];
 extern u32 Stage_class_60_kind_table[];
 extern u32 Stage_class_E0_kind_table[];
-void Stage_pickup_spray(void *pos, u32 arg1);
+void Stage_pickup_spray(void *pos, u32 spec);
 
 /* Selects a pickup drop list by animation class and entry byte.
  * Passes the first row's packed burst descriptor to Stage_pickup_spray.

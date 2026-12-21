@@ -15,7 +15,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void Pool_defer_classC0_free(u8 *arg0);
+void Pool_defer_classC0_free(u8 *rec);
 extern u8 Pool_classC0_records[];
 extern u32 Pool_classC0_pending[], Pool_classC0_in_use[], Pool_classE0_pending[], Pool_classE0_in_use[];
 

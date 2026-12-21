@@ -28,7 +28,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st19__Stg_route_turn_advance(StgRec *arg0);
+void st19__Stg_route_turn_advance(StgRec *rec);
 
 #define REC 0x001F0000u
 #define TAB 0x001181A0u /* St19_route_points */

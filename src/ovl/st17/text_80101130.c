@@ -14,25 +14,25 @@
 extern u8 St17_scene_06_cue_3_spawn_record[];
 extern u8 St17_scene_06_cue_2_spawn_record[];
 extern u8 St17_scene_03_cue_3_spawn_record[];
-void Actor_pose_build_yxz(u8 *arg0);
-void St17_step_cursor_effect_group(u8 *arg0);
+void Actor_pose_build_yxz(u8 *rec);
+void St17_step_cursor_effect_group(u8 *record_bytes);
 void St17_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
-void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void Pool_defer_classC0_free(u8 *arg0);
-void Pool_release_small_effect(u8 *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *motion_bytes);
+void Pool_defer_classC0_free(u8 *rec);
+void Pool_release_small_effect(u8 *rec);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 St17_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void St17_step_air_battle_area_00_idle(StgRec *arg0);
-void St17_step_air_battle_area_01_idle(StgRec *arg0);
-void St17_step_air_battle_area_02_idle(StgRec *arg0);
+void St17_step_air_battle_area_00_idle(StgRec *unused_0);
+void St17_step_air_battle_area_01_idle(StgRec *unused_0);
+void St17_step_air_battle_area_02_idle(StgRec *unused_0);
 extern u32 St17_axis_motion_phases[];
-void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
+void St17_dispatch_axis_motion_phase(ObjHdr *hdr);
 void Actor_move_by_heading(u8 *, s32, s32, s32);
 void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val);
 void Table_lookup_entry_alt(u8 *, u8 *);
@@ -144,7 +144,7 @@ void St17_step_flyby_actor(ObjHdr *header) {
     Actor_pose_build_yxz((u8 *)actor);
 }
 
-void St17_spawn_flyby_fx_set_18(StgRec *arg0);
+void St17_spawn_flyby_fx_set_18(StgRec *obj);
 extern u8 D_800C4C50;
 
 /* Selects the first movement phase from the scene selector, spawning linked effects for
@@ -308,7 +308,7 @@ void St17_spawn_flyby_fx_set_18(StgRec *obj) {
 }
 
 u8 *Pool_take_class20_actor(void);
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 /* Stg_rowtab_create: takes a free object record (Pool_take_class20_actor; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
  * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with Pool_defer_class20_free and
  * returns NULL); first_word is the starting value of the first word of the entries. The new record gets state 1, the type bytes 0x12 and 2, the constants
@@ -455,7 +455,7 @@ void Stg_spark_class_run(ObjHdr *h) {
 
 extern u16 D_800C1B6E;
 extern s16 D_800C1B6C;
-void Stg_spark_entry_step_and_draw(u8 *arg0, s32 arg1, s32 arg2);
+void Stg_spark_entry_step_and_draw(u8 *groups_bytes, s32 group_index, s32 entry_index);
 /* With m = (s16)D_800C1B6E, count = 3 if D_800C1B6C <= m / 4, 2 if <= m / 2, 1 if <= m / 4 * 3, else 0. For each i below count: n = (the byte at sub_words + 4 + i) >> 3, Stg_spark_entry_step_and_draw(sub_words, i, j) for j below n, then that byte is incremented if it is below 0x40. */
 void Stg_spark_groups_step_by_health(StgRec *unused_0, s32 *sub_words) {
     s32 m;

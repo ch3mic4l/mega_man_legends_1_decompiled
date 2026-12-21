@@ -10,7 +10,7 @@
 #include "psyq/libc.h"
 #include "psyq/libgte.h"
 
-void Scene_start_transition(s32 arg0);
+void Scene_start_transition(s32 mode);
 
 extern u32 St18_vertex5_script_12;
 extern s16 St18_vertex5_script_12_ticks;
@@ -37,7 +37,7 @@ void Stg_step_slot5_actor_and_brightness(StgRec *);
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 void Table_lookup_entry_stage(u8 *, u8 *);
 
-void Pool_release_small_effect(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
 
 #include "memmap.h"
 #include "stgmove.h"
@@ -562,7 +562,7 @@ void Stg_chain_animation_1B_15(StgRec *r) {
     }
 }
 
-void Math_round_fixed_to_s16(s32 *arg0, s16 *arg1);
+void Math_round_fixed_to_s16(s32 *fix, s16 *pos);
 
 /* When state is 0, rounds the fixed-point position (words from +0x1C) into the halfword pos with
  * Math_round_fixed_to_s16, calls Actor_anim_select_yaw_pose(rec, 0x16, 0) and adds 1 to state. */
@@ -1105,9 +1105,9 @@ void Stg_build_object_matrix(ObjHdr *obj) {
 }
 
 
-s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
-void Pool_defer_classC0_free(u8 *arg0);
+s32 *Stage_node_pair_read(s32 *out, s32 node, s32 sub, s32 pair);
+void Table_set_row8(s32 (*table)[2], s32 row, s32 *src);
+void Pool_defer_classC0_free(u8 *rec);
 extern s32 St18_four_frame_uv_rows[4][2]; /* four 8-byte rows, next label D_80102814 */
 
 /* Class C0 kind 0x0B owns a complete 0x24-byte pool record. */
@@ -1139,7 +1139,7 @@ void St18_play_four_frame_uv_anim_once(ObjHdr *h) {
 }
 
 u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
-s32 Stage_hed_find_node(s32 arg0);
+s32 Stage_hed_find_node(s32 key);
 
 typedef struct { u8 kind; u8 pad1; u8 object_type; u8 pad3[0x9]; s8 frame_tick; s8 frame_index; u8 pad0E[0xE]; s32 node_key; } StgPoolSlotB; /* PS1-layout, partial: the pool slot's first 0x20 bytes */
 PS1_LAYOUT(StgPoolSlotB, 0x20);

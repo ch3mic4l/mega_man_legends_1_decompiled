@@ -29,9 +29,9 @@
 
 extern u16 Game_stage;
 
-void Contact_clear_carry_links(s32 arg0);
+void Contact_clear_carry_links(s32 object_addr);
 
-void Stg_spawn_list_by_index(s32 arg0);
+void Stg_spawn_list_by_index(s32 list_index);
 
 s32 Chase_step_toward_player(void *, u8 *);
 
@@ -47,13 +47,13 @@ void Moji_work_stop_all(void);
 extern s8 Game_work[];
 
 
-void Pool_defer_classE0_free(u8 *arg0);
+void Pool_defer_classE0_free(u8 *rec);
 
-void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *rec);
 
-void Pool_defer_class40_free(u8 *arg0);
+void Pool_defer_class40_free(u8 *rec);
 
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 
 extern u32 St05_pool_20_handler_rows[], St05_pool_40_handler_rows[], St05_pool_60_handlers[], St05_effect_kind_handlers[], St05_pool_C0_handlers[], St05_pool_E0_handlers[];
 
@@ -197,7 +197,7 @@ void Title_step_player_turn_and_model_cues(TitleCtl *ctl) {
     }
 }
 
-s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32 id, StgPos *at);
 
 /* Handler step on f10. At 0: subtracts 0x40 from the halfword at +0x18 of the record at f24 and sets mask 0x02 of the first
    byte of the St05_player_work_addr record. Every call: when that f24 record's fA6 == 1, Sound_queue_command_at(0x111, &pos). */
@@ -629,7 +629,7 @@ extern u8 D_800A395B;
 extern u8 St05_title_spawn_records[0x8C]; /* seven 0x14-byte text-block records; St05_init_title_scene_script passes the second, Title_setup_after_disc_load the 1st, 3rd..7th */
 extern s32 St05_title_camera_commands[0x1D];
 extern s32 St05_title_scene_cues[4];
-u8 *Scene_spawn_record(u8 *arg0);
+u8 *Scene_spawn_record(u8 *spawn_record);
 
 /* Init: f0B = D_800A395A and state = D_800A395B (both overwritten by the zeroing below), Camera_init_scene_motion(0, 0, 0),
    sets D_800BC7F0 = St05_title_camera_commands, Scene_spawn_record(the second St05_title_spawn_records record), fA4 = St05_title_scene_cues, then zeroes f0B, state, f0C (word), St05_loader_eye_offset_mode and St05_loader_bg_enabled. */
@@ -799,7 +799,7 @@ void Title_step_place_player_after_load(StgRec *record) {
     }
 }
 
-void Cd_enqueue_6(s32 arg0);
+void Cd_enqueue_6(s32 file);
 void Pool_free_below_entry_area(u8 *);
 extern s16 Player_work_kind;
 
@@ -1736,7 +1736,7 @@ void St05_finish_intro_cursor_cues(TitleCtl *header) {
     }
 }
 
-void Pool_release_small_effect(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
 extern u8 Pool_class80_records[];
 extern u8 St05_intro_pool_release_spawn_record[0x14];
 

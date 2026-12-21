@@ -21,7 +21,7 @@
 extern u32 St1d_watch_lists_by_stage[];
 extern u8 St1d_watch_spawn_pairs[];
 extern u8 Subcity_watch_first_spawn_id;
-void Stg_watch_update(StgRec *arg0);
+void Stg_watch_update(StgRec *rec);
 
 /* The Stg_watch_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st13. */
 /* The stage object's set-up (the stage's spawner): class 1, the two bytes at 0x1C/0x1D -1, the word at +0x14 from the table St1d_watch_lists_by_stage (by stage, then entry point) and the word at +0x18 zero;

@@ -29,8 +29,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st06__Stg_track_place_record(u8 *arg0);
-void Math_round_fixed_to_s16(s32 *arg0, s16 *arg1);
+void st06__Stg_track_place_record(u8 *record_bytes);
+void Math_round_fixed_to_s16(s32 *fix, s16 *pos);
 
 #define NFLAW 15
 #define TAB_OFF 0x001E8000u /* the table the record's word at +0xCC points to */

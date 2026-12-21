@@ -31,11 +31,11 @@ void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
 extern s8 Game_work;
 
-void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *rec);
 
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 
-void Pool_release_small_effect(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
 
 extern u8 St12_pool_20_handler_rows[];
 extern u8 St12_pool_40_handler_rows[];
@@ -54,7 +54,7 @@ void Stg_install_kind_handlers(void) {
 }
 
 void Stg_clear_entry_word(void);
-void Sce_flag_set(u32 arg0);
+void Sce_flag_set(u32 n);
 extern u32 St12_entry_backdrop_lists[], St12_entry_spawn_lists[], St12_entry_scratchpad50_words[], St12_entry_environment_block_indices[];
 extern u8 St12_entry_environment_records[], St12_environment_blocks[];
 extern s8 D_800B55FE[];
@@ -136,8 +136,8 @@ void St12_spawn_list_87A0_once(StgRec *obj) {
     }
 }
 
-s32 Sce_flag_test(u32 arg0);
-void Scene_start_transition(s32 arg0);
+s32 Sce_flag_test(u32 flag);
+void Scene_start_transition(s32 mode);
 void Scene_release_spawned_actor(s32);
 
 /* Spawns the scene actors on entry. When flag 0x21 is set and 0x6A is clear,
@@ -411,7 +411,7 @@ void St12_set_request_4_linked_trio_states(StgHdlRec *handler) {
 }
 
 void Camera_init_scene_motion(s32, s32, s32);
-u8 *Scene_spawn_record(u8 *arg0);
+u8 *Scene_spawn_record(u8 *spawn_record);
 extern u32 D_800BC7F0;
 extern u8 St12_entry_scene_spawn_records[];
 extern u8 St12_entry_scene_camera_commands[];

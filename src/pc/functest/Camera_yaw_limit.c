@@ -33,7 +33,7 @@
 
 #define SIGN_BIT (1u << 31) /* a 32-bit value, not an address */
 
-s32 Camera_yaw_limit(s32 arg0, s32 arg1, s32 arg2);
+s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
 
 #define YAW_OFF 0x000A3968u /* Camera_yaw: the camera yaw word */
 

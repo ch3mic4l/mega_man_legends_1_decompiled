@@ -11,30 +11,30 @@
 extern u8 St17_scene_06_cue_3_spawn_record[];
 extern u8 St17_scene_06_cue_2_spawn_record[];
 extern u8 St17_scene_03_cue_3_spawn_record[];
-void Actor_pose_build_yxz(u8 *arg0);
-void St17_step_cursor_effect_group(u8 *arg0);
+void Actor_pose_build_yxz(u8 *rec);
+void St17_step_cursor_effect_group(u8 *record_bytes);
 void St17_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
-void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void Pool_defer_classC0_free(u8 *arg0);
-void Pool_release_small_effect(u8 *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *motion_bytes);
+void Pool_defer_classC0_free(u8 *rec);
+void Pool_release_small_effect(u8 *rec);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 St17_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void St17_step_air_battle_area_00_idle(StgRec *arg0);
-void St17_step_air_battle_area_01_idle(StgRec *arg0);
-void St17_step_air_battle_area_02_idle(StgRec *arg0);
+void St17_step_air_battle_area_00_idle(StgRec *unused_0);
+void St17_step_air_battle_area_01_idle(StgRec *unused_0);
+void St17_step_air_battle_area_02_idle(StgRec *unused_0);
 extern u32 St17_axis_motion_phases[];
-void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
-void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
+void St17_dispatch_axis_motion_phase(ObjHdr *hdr);
+void Stg_set_f89_low6(StgRec89 *obj, s32 value);
 extern u32 St17_spark_group_kinds[];
-void Stg_spark_class_run(ObjHdr *arg0);
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Stg_spark_class_run(ObjHdr *h);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 extern u16 St17_table_roll_actor_angles[104];
 
@@ -381,7 +381,7 @@ void St17_step_model_actor_flags_and_phase(StgRec *actor, s32 *work_words) {
     }
 }
 
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 
 /* Sets bit (1 << f0C) of f0C of the record whose address is the word *sub, then Pool_defer_class20_free(rec). */
 void St17_set_link_bit_and_release(StgRec *obj, s32 *link_words) {
@@ -394,7 +394,7 @@ void St17_set_link_bit_and_release(StgRec *obj, s32 *link_words) {
     Pool_defer_class20_free((u8 *) obj);
 }
 
-s32 Chase_step_toward_player(void *arg0, u8 *arg1);
+s32 Chase_step_toward_player(void *chase, u8 *actor);
 void St17_spawn_air_battle_part_effect_pair(void *, void *);
 extern u32 St17_air_battle_part_states[];
 

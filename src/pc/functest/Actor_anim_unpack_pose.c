@@ -30,7 +30,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void Actor_anim_unpack_pose(u8 *arg0);
+void Actor_anim_unpack_pose(u8 *actor);
 
 #define REC_OFF 0x000C0000u /* the record, 0xC0 bytes */
 #define REC_LEN 0xC0u

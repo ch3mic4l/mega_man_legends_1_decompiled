@@ -29,7 +29,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st19__St19_setup_stage_entry(StgRec *arg0);
+void st19__St19_setup_stage_entry(StgRec *rec);
 
 #define REC 0x001F0000u /* the record */
 #define SUB (REC + 0x4E0u)

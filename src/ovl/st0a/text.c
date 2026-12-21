@@ -31,13 +31,13 @@ void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
 extern s8 Game_work;
 
-void St0a_woods_boss_release(StgRec *arg0);
+void St0a_woods_boss_release(StgRec *rec);
 
-void Pool_release_small_effect(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
 
-void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *rec);
 
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 
 extern u8 St0a_pool_20_handler_rows[];
 extern u8 St0a_pool_40_handler_rows[];
@@ -97,7 +97,7 @@ void Stg_entry_setup(void) {
 }
 
 void Scene_clear_spawned_actor_tracking(void);
-void Scene_apply_area_lock_rows(u8 *arg0, u8 *arg1);
+void Scene_apply_area_lock_rows(u8 *tab_a, u8 *tab_b);
 extern s32 D_800989FC;
 extern s32 St0a_area_lock_ids;
 extern s32 St0a_area_lock_flag_rows;
@@ -127,8 +127,8 @@ void Stg_area_row_handler_run(void) {
 void St0a_idle_area_row_0(StgRec *r) {}
 
 void Scene_spawn_list(void *);
-s32 Sce_flag_test(u32 arg0);
-void Scene_update_paired_slot_flags(s32 arg0, s32 arg1, s32 arg2);
+s32 Sce_flag_test(u32 flag);
+void Scene_update_paired_slot_flags(s32 slot, s32 enable_primary, s32 enable_secondary);
 u8 *Pool_take_classC0_object(void);
 extern u8 St0a_area_1_entry_0_spawn_list[];
 
@@ -244,7 +244,7 @@ void Stg_dispatch_f04(StgRec *obj) {
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Pool_apply_flags(s32 a, s32 b);
-u8 *Scene_spawn_record(u8 *arg0);
+u8 *Scene_spawn_record(u8 *spawn_record);
 void Cd_enqueue_4_id(u32);
 void Camera_init_scene_motion(s32, s32, s32);
 s32 Actor_end_check(u8 *);
@@ -692,7 +692,7 @@ void St0a_step_skippable_scene_after_cd_09(StgRec *r) {
     Scene_step_script_record();
 }
 
-void Screen_fx_stop(s32 arg0);
+void Screen_fx_stop(s32 slot);
 void Moji_stop_slot(s32);
 
 /* Queues the closing audio, then restores the player and camera.
@@ -743,7 +743,7 @@ void St0a_clear_woods_scene_skip_hold(StgRec *scene) {
     }
 }
 
-s32 Stg_draw_woods_scene_fade(s32 arg0);
+s32 Stg_draw_woods_scene_fade(s32 mode);
 s32 Stg_step_woods_scene_height(s32 direction);
 extern s8 St0a_woods_scene_fade_frame;
 
@@ -1153,7 +1153,7 @@ void Stg_hopper_init(u8 *h) {
 
 void Actor_anim_tick_b(void *);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-s32 Stg_actor_shadow_take_hit(StgRec *arg0);
+s32 Stg_actor_shadow_take_hit(StgRec *rec);
 extern u32 St0a_shadow_actor_mode_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect

@@ -660,7 +660,7 @@ void Stg_tile_script_wait_flag_60D(StgRec *obj) {
 INCLUDE_RODATA("asm/us/ovl/st1b/nonmatchings/text_8010A528", St1b_circle_scale);
 
 void Actor_work_clear(u8 *);
-void Stg_tile_script_step(StgRec *arg0);
+void Stg_tile_script_step(StgRec *rec);
 void Stg_tile_event_post_request(void);
 
 /* pl = the player work (Player_work). Switch on f09. 0: if Actor_end_check(pl) != 0: pl kind = 3, pl f09 = 0, pl f448 = 0x30, the word at +0x0C of pl = 0, f09++. 1 and 4: Stg_tile_script_step(obj); if f0D == 4: f09++. 2: Stg_tile_event_post_request(), f09++. 3: if D_80098A58 mask 0x08000000 is clear: f0C = 2, f0D = 0, f0E = the byte at the address in St1b_tile_scripts[2], f09++. 5: Actor_work_clear(pl); pl f00 |= 2; Sce_flag_clear(0x60D); f0C = 1, f0D = 0, f0E = the byte at the address in St1b_tile_scripts[1]; f08 = 1. */

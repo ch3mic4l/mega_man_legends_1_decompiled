@@ -16,7 +16,7 @@ void StgFx_idle_growing_fade_source(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 extern s32 D_800989FC;
 void Stg_clear_entry_word(void);
 extern s8 D_800C1B62[];
@@ -24,20 +24,20 @@ extern s8 D_800C1B61[];
 extern u32 St16_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void Scene_start_transition(s32 arg0);
-void Stg_begin_transition_31(StgRec *arg0);
-void St16_step_area_01_idle(StgRec *arg0);
-void Stg_begin_transition_32(StgRec *arg0);
+void Scene_start_transition(s32 mode);
+void Stg_begin_transition_31(StgRec *r);
+void St16_step_area_01_idle(StgRec *unused);
+void Stg_begin_transition_32(StgRec *r);
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
 extern s8 D_800C356C, D_800C356D;
 extern u8 D_800C3570, D_800C3571;
-void Stg_request_10(s8 arg0);
-void Stg_run_row_handler(StgStepHdl *arg0);
-void Stg_request_0A(s8 arg0);
-void St16_step_flight_link_cue_01_group_01_idle(StgStepHdl *arg0);
-void Stg_run_row_handler_b(StgStepHdl *arg0);
-void St16_step_flight_height_phase_00_idle(StgRec *arg0);
-void Fade_start_task(u32 arg0);
+void Stg_request_10(s8 id);
+void Stg_run_row_handler(StgStepHdl *h);
+void Stg_request_0A(s8 id);
+void St16_step_flight_link_cue_01_group_01_idle(StgStepHdl *unused);
+void Stg_run_row_handler_b(StgStepHdl *h);
+void St16_step_flight_height_phase_00_idle(StgRec *unused);
+void Fade_start_task(u32 request);
 
 /* The flight height handler uses a single signed height at +0x0E. */
 typedef struct {
@@ -107,8 +107,8 @@ void St16_step_flight_actor_height_ramps(StgRec *record) {
  * St16_flight_height_phases word 2. */
 void St16_step_flight_height_phase_02_idle(StgRec *unused) {}
 
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 void Actor_anim_tick_b(void *rec);
 
 extern u32 St16_flight_height_phases[];
@@ -138,8 +138,8 @@ void Stg_step_height_and_flight_phase(ObjHdr *header) {
     Actor_anim_select_yaw_pose((u8 *)header, 0, 0);
 }
 
-void Actor_pose_build_yaw(u8 *arg0);
-void Actor_anim_unpack_pose(u8 *arg0);
+void Actor_pose_build_yaw(u8 *rec);
+void Actor_anim_unpack_pose(u8 *actor);
 
 /* When state is 0: Actor_anim_select_yaw_pose(rec, 1, 0) and state += 1. Then always Actor_anim_unpack_pose(rec) and
  * Actor_pose_build_yaw(rec). */
@@ -171,8 +171,8 @@ void Stg_dispatch_vertex_A_phase(StgRec *r) {
 }
 extern u8 D_800C4C52;
 
-void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
-void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_first_script_cursor(void *unused, StgInitA *init, s32 idx);
+void Stg_start_second_script_cursor(void *unused, StgInitB *init, s32 idx);
 void Stg_step_model_row_script_pair_33_37_a(u8 *rec, void *cur);
 extern u8 D_800C4C50;
 extern u8 D_800C4C51;
@@ -365,7 +365,7 @@ void St16_defer_record_3C0_free_1770(u8 *rec) {
 typedef void U8Fn(u8 *);
 void Math_round_fixed_to_s16(s32 *fix, s16 *pos);
 void Actor_anim_step_pose(void *rec);
-void Actor_pose_build_yxz(u8 *arg0);
+void Actor_pose_build_yxz(u8 *rec);
 extern u32 St16_animated_actor_a_states[];
 
 /* Per-frame step of an animated stage actor (outer ObjCall handler `St16_pool_20_kind_27_subhandlers[49]`): runs its state handler St16_animated_actor_a_states[f08], rounds the
@@ -387,7 +387,7 @@ void St16_step_flight_spawn_mode_00_idle(StgRec *unused) {}
  * St16_flight_actor_phases word 1. */
 void St16_step_flight_spawn_mode_01_idle(StgRec *unused) {}
 
-StgFx *StgFx_spawn_attached(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4);
+StgFx *StgFx_spawn_attached(s32 parent_addr, s16 offset_x, s16 offset_y, s16 offset_z, u8 variant);
 extern u32 St16_flight_actor_plus_x_fx; /* address of a StgFx */
 extern u32 St16_flight_actor_minus_x_fx; /* address of a StgFx */
 
@@ -535,10 +535,10 @@ void Stg_dispatch_vertex_B_phase(StgRec *r) {
     PS1_FN(StgFn, St16_flight_variant_phase_handlers[r->f09])(r);
 }
 
-void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
-void Stg_start_second_script_cursor_b(void *arg0, StgInitB *arg1, s32 arg2);
-void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
-void Stg_start_second_script_cursor_c(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_first_script_cursor_b(void *unused, StgInitA *init, s32 idx);
+void Stg_start_second_script_cursor_b(void *unused, StgInitB *init, s32 idx);
+void Stg_start_first_script_cursor_c(void *unused, StgInitA *init, s32 idx);
+void Stg_start_second_script_cursor_c(void *unused, StgInitB *init, s32 idx);
 void Stg_step_model_row_script_pair_33_37_b(u8 *rec, void *cur);
 
 /* Saves the actor pose and steps the second pair of Flutter flight vertex scripts. Scene state selects track changes at ticks 0x28, 0x78, 0xAA and 0xDC. */
@@ -746,7 +746,7 @@ void Stg_animated_actor_frame_update_b(ObjHdr *h) {
     Actor_pose_build_yxz((u8 *)r);
 }
 
-void Pool_release_small_effect(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
 /* The same function as st02's StgFx_step_radial_fall (identical asm: tools/families.py). */
 /* Integrates radial speed with acceleration -0x147A, frees a
  * negative-radius effect, or rotates its radial position about the parent. Other overlay copies defer
@@ -979,7 +979,7 @@ void StgFx_step_attached_sprite(StgRec *r) {
     ((StgFx *)r)->f24 = St16_fx_parent_sprite_frames[((StgFx *)r)->f26].size;
 }
 
-void StgFx_init_attached_sprite(StgFx *arg0);
+void StgFx_init_attached_sprite(StgFx *fx);
 void StgFx_step_attached_sprite(StgRec *);
 /* Only when f0D == 0: StgFx_init_attached_sprite(rec) if f08 == 0, then StgFx_step_attached_sprite(rec). */
 void Stg_fx_parent_sprite_update(StgRec *r) {

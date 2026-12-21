@@ -34,7 +34,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1a__Stg_enemy_shot_fly_aimed(StgRec *arg0);
+void st1a__Stg_enemy_shot_fly_aimed(StgRec *record);
 
 #define TAB4 0x001330A4u /* D_801330A4 */
 #define TAB5 0x001330A5u /* D_801330A5 */

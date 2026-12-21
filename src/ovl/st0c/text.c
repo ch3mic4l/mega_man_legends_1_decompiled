@@ -1000,7 +1000,7 @@ void Stg_hopper_init(u8 *hdr) {
 
 void Actor_anim_tick_b(void *);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-s32 Stg_actor_shadow_take_hit(StgRec *arg0);
+s32 Stg_actor_shadow_take_hit(StgRec *rec);
 extern u32 St0c_shadow_actor_mode_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
  * Advances animation, timers and collision, then draws the enabled effect

@@ -37,7 +37,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void Sce_flag_clear(u32 arg0);
+void Sce_flag_clear(u32 id);
 
 #define FLAG_OFF 0x000BE378u   /* Sce_flag: the flag bits */
 #define LIST3_OFF 0x000B5600u  /* Moji_scenario_short_list: 3 bytes */

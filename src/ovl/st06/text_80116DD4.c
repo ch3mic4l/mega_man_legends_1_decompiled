@@ -123,7 +123,7 @@ void St06_step_flyer_modes(ObjHdr *h) {
 
 extern u8 St06_flyer_collision_bounds[];
 
-void Chase_init(u8 *arg0, u8 arg1, u32 arg2);
+void Chase_init(u8 *chase, u8 kind, u32 height_offset);
 void Stg_update_flyer(u8 *);
 
 /* Mode 0 of St06_flyer_handlers (St06_step_flyer_modes's table): sets up the flyer. Clears its motion words and the work fields at +0x440..+0x4CC,

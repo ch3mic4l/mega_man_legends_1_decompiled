@@ -31,7 +31,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st19__St19_fire_muzzle(StgRec *arg0);
+void st19__St19_fire_muzzle(StgRec *actor);
 void Effect_set_velocity_toward_point(u8 *obj, StgPos *to, s32 spd);
 void __real_Position_add_rotated_offset(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c); /* the real callee behind the wraps.c wrap */
 

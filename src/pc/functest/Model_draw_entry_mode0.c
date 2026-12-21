@@ -43,7 +43,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-void Model_draw_entry_mode0(u8 *arg0);
+void Model_draw_entry_mode0(u8 *pair);
 
 #define ENT 0x00153000u   /* the entry: two words */
 #define COLS 0x00153100u  /* the colour list: 8 bytes a face */

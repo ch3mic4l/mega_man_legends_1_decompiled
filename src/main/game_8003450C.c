@@ -19,7 +19,7 @@ extern s32 Nearobj_target;
 extern u8 Nearobj_pair_records[], Nearobj_pair_class_masks[]; /* Nearobj_pair_records: the 12-byte records of the pairing below (PS1-layout) */
 extern s32 Draw_timer_last[], Draw_elapsed_pool48_or_nearobj_pick[], Draw_elapsed_pool50_or_nearobj_total[];
 void Nearobj_pick_screen_centre(void);
-u32 Nearobj_pick_nearest(u8 *arg0); /* the PS1 address of an object, 0 for none */
+u32 Nearobj_pick_nearest(u8 *actor); /* the PS1 address of an object, 0 for none */
 #ifdef NON_MATCHING
 void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep); /* keep: the 4 halfwords of Nearobj_pair_collide's stack slots +8..+0xE, see there */
 

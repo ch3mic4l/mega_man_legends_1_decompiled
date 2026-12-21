@@ -33,7 +33,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st08__St08_step_painter_talk_camera_on_kind_50(StgRec *arg0);
+void st08__St08_step_painter_talk_camera_on_kind_50(StgRec *rec);
 
 #define REC 0x001F0000u
 #define SZ_R 0x400u /* the record bytes the function touches lie below +0x35B */

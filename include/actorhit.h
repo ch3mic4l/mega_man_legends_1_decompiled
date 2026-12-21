@@ -19,7 +19,7 @@ void Contact_read_part_positions(u32 obj, s32 *object_pos, s32 *object_prev, s32
 s32 Map_part_collide(s16 *box, u32 type, s32 res);
 
 /* Cuts the box (halfwords x0, x1, z0, z1, and the two heights box[4], box[5]) by the part type arg1 and the probe point (scratchpad 0xC0..); the result is in box[4], box[5]. */
-void Map_part_slope_height(s16 *box, u16 arg1);
+void Map_part_slope_height(s16 *box, u16 part_type);
 
 /* The ground height under a point (src/main/game_800485E4.c): `p` addresses 8 bytes (the halfwords x, y, z and one more) that the function copies to scratchpad 0xC0; the result is the height of the
  * highest part below the point, 0x7FFF when there is none, or ~((tile & 0x1F00) >> 1) over a flat floor. One declaration for the definition, the callers in game_80043F34.c and the test. */

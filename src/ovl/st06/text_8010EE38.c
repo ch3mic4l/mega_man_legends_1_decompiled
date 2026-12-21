@@ -243,7 +243,7 @@ void St06_step_actor_modes_with_f32C_requests(StgRec *r) {
 }
 
 void Stage_pickup_drop_first(void *, void *);
-void Contact_clear_carry_links(s32 arg0);
+void Contact_clear_carry_links(s32 object_addr);
 
 /* Switch on the state byte (+0x0A). 0: f330 = 0xF, fAC = 0xB when f09 is non-zero, next state. 1: decrements f330; every
  * fourth value calls Stg_fx_spawn_kind5_at_point(&f180[f330 >> 2]); at 0: Contact_clear_carry_links(record), Stage_pickup_drop_first(record, &f180), ORs 1 into

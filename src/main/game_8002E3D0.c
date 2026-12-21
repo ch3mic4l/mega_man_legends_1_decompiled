@@ -410,7 +410,7 @@ void Pool_defer_classE0_free(u8 *rec);
 
 /* Native fixture: src/pc/functest/Pool_apply_flags.c. */
 void Pool_apply_hold_flags(u8 *slot, s32 flags);
-void Contact_clear_carry_links(s32 arg0); /* the address of the freed record, as its PS1 address (the callee compares it with the words stored in the records) */
+void Contact_clear_carry_links(s32 object_addr); /* the address of the freed record, as its PS1 address (the callee compares it with the words stored in the records) */
 void Pool_defer_classC0_free(u8 *rec);
 
 /* Applies hold or removal flags to the pools selected by pool_mask. Each
@@ -881,7 +881,7 @@ s32 Table_lookup_entry(u8 *rec, u32 table, u8 *key) {
 }
 
 
-void Contact_clear_carry_links(s32 arg0);
+void Contact_clear_carry_links(s32 object_addr);
 void Pool_defer_class20_free(u8 *rec);
 void Pool_defer_child_effect_free(u8 *rec);
 

@@ -57,12 +57,12 @@ extern u16 Stage_reverb_presets[]; /* per stage */
 extern u32 Stage_sound_banks[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
 extern u32 Stage_overlay_init_handlers[]; /* per stage: PS1 code address of the stage's step */
 void Stage_refresh_entry_tables(void);
-void Sound_select_reverb_preset(s32 arg0);
+void Sound_select_reverb_preset(s32 preset_index);
 void Memory_range_zero(void *first, void *last);
-void Cd_yield_until_idle(s32 arg0);
+void Cd_yield_until_idle(s32 unused_mode);
 void Stage_idx_hed_init(void);
 void Stage_idx_apply_choices(void);
-void Scene_transition_reset(s32 arg0);
+void Scene_transition_reset(s32 mode);
 void Stage_image_set_stp_bits(void);
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the sound-bank ids are Game_work fields (sound_bank, sound_entry), the last bank is read before the

@@ -24,23 +24,23 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 void Actor_anim_tick_b(void *rec);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
-void Stg_actor_reaction_turn_quarter(StgRec *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *h);
 
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 
 
-void Pool_release_small_effect(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
 
-void Pool_defer_classE0_free(u8 *arg0);
+void Pool_defer_classE0_free(u8 *rec);
 
-void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *rec);
 
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 
 extern u8 St09_pool_20_handler_rows[];
 extern u8 St09_pool_40_handler_rows[];
@@ -148,7 +148,7 @@ void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, St09_area_handler_rows[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-void St09_load_entry_actor_slots(s8 arg0);
+void St09_load_entry_actor_slots(s8 mode);
 
 /* Stage state machine on f04. If Sce_flag_test(0x7B0) is set: Scene_start_transition(0) and return. State 0: if Sce_flag_test(0xC) is clear, St09_load_entry_actor_slots(0) and f04 = 1, else f04 = 0xFF. State 1: once Sce_flag_test(0x60C) is set, Scene_start_transition(0x17), SCENE_STATE_BYTE = 0 and f04 = 0xFF. */
 void St09_step_flag_transition(StgRec *r) {
@@ -197,7 +197,7 @@ void Stg_dispatch_f04(StgRec *rec) {
 void Cd_enqueue_2(s32 file, s32 routine, s32 extra);
 void Sound_key_off_voices_15_to_23(void);
 s32 Scene_check_skip_request(void);
-void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
+void Camera_init_scene_motion(s32 offset_x, s32 offset_y, s32 offset_z);
 void Scene_reset_script_counters(void);
 void Stg_run_queued_obj_handlers(void);
 void Player_clear_request(void);
@@ -341,7 +341,7 @@ typedef struct {
 } DispEnt; /* 0x14-byte entry, byte 0 is the actor slot */
 PS1_LAYOUT(DispEnt, 0x14);
 extern DispEnt St09_entry_slot_spawn_record[];
-u8 *Scene_spawn_record(u8 *arg0);
+u8 *Scene_spawn_record(u8 *spawn_record);
 extern s32 St09_spawned_slot_mask;
 
 /* Clears St09_spawned_slot_mask; if mode is 0, for the one entry St09_entry_slot_spawn_record[0]: calls Scene_spawn_record on it, sets St09_spawned_slot_actors[slot] = Scene_slot_actors[slot] (slot is the entry's .slot), clears mask 0x20 in that record's f06 and sets the slot's flag (0x80000000 >> slot) in St09_spawned_slot_mask. */
@@ -364,7 +364,7 @@ void St09_load_entry_actor_slots(s8 mode) {
     }
 }
 
-s32 Pool_class_of_id(u32 arg0);
+s32 Pool_class_of_id(u32 id);
 
 /* Runs the queued stage objects: each set bit of the queue mask (St09_spawned_slot_mask, bit 31 first) names a record in St09_spawned_slot_actors; class 0x20 records call a handler from the two-level table at scratchpad +0x58 (by kind, then sub), class 0x60 from the table at +0x60 (by kind). The state byte (+8) is set to 2 before the call and the bit is cleared afterwards. */
 void Stg_run_queued_obj_handlers(void) {
@@ -790,7 +790,7 @@ typedef struct {
     s32 move_hits;        /* 0x5C, the hit mask */
 } Stg1dGrp328E;
 PS1_LAYOUT(Stg1dGrp328E, 0x60);
-s32 Stg_branch_pick_weighted(StgRec *arg0);
+s32 Stg_branch_pick_weighted(StgRec *r);
 /* Walk state: turns toward the target player (group +0x58) and walks 0x100 a frame on the ground (Record_height_probe,
  * footstep sound 0xB6), leaving it for f09 0xA on a height step over 0x20, 0xB on a wall hit, 0xC when close (f80) or
  * on a weighted pick when the player is in view (variant f03 0), 4 at the end of the walk time; variant 1 fires a shot
@@ -1847,8 +1847,8 @@ void Stg_actor_setup(u8 *h) {
 }
 
 s32 Chase_step_toward_player(void *, u8 *);
-s32 Stg_turn_pick_weighted(StgRec *arg0);
-s32 Stg_actor_take_hit(StgRec *arg0);
+s32 Stg_turn_pick_weighted(StgRec *obj);
+s32 Stg_actor_take_hit(StgRec *rec);
 extern u32 St09_actor_mode_handlers[];
 
 /* The group at 0x328 as the wrapper Stg_actor_mode_update sees it (PS1-layout, offsets from 0x328): the flags at the start, a halfword at +0x6, three countdown halfwords

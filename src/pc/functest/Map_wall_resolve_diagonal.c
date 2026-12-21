@@ -11,7 +11,7 @@
  * 4 xz move because |e2| < |e1|. Hand mutations of the C this test fails are listed in the commit. */
 #include "wmtest.h"
 
-s32 Map_wall_resolve_diagonal(s16 *arg0, s32 arg1);
+s32 Map_wall_resolve_diagonal(s16 *pos, s32 mode);
 
 static s32 model(u8 *img, s32 mode, int *trap, int *path) {
     s16 e[3];

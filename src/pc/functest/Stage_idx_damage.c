@@ -27,7 +27,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void Stage_idx_damage(u16 arg0, s32 arg1);
+void Stage_idx_damage(u16 rec_no, s32 damage);
 
 #define H6 0x0015C006u /* D_8015C006: the halfword at +6 of IDX record 0 */
 #define W8 0x0015C008u /* D_8015C008: the node word of record 0 */

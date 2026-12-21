@@ -11,44 +11,44 @@
 extern u8 St17_scene_06_cue_3_spawn_record[];
 extern u8 St17_scene_06_cue_2_spawn_record[];
 extern u8 St17_scene_03_cue_3_spawn_record[];
-void Actor_pose_build_yxz(u8 *arg0);
-void St17_step_cursor_effect_group(u8 *arg0);
+void Actor_pose_build_yxz(u8 *rec);
+void St17_step_cursor_effect_group(u8 *record_bytes);
 void St17_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
-void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void Pool_defer_classC0_free(u8 *arg0);
-void Pool_release_small_effect(u8 *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *motion_bytes);
+void Pool_defer_classC0_free(u8 *rec);
+void Pool_release_small_effect(u8 *rec);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 St17_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void St17_step_air_battle_area_00_idle(StgRec *arg0);
-void St17_step_air_battle_area_01_idle(StgRec *arg0);
-void St17_step_air_battle_area_02_idle(StgRec *arg0);
+void St17_step_air_battle_area_00_idle(StgRec *unused_0);
+void St17_step_air_battle_area_01_idle(StgRec *unused_0);
+void St17_step_air_battle_area_02_idle(StgRec *unused_0);
 extern u32 St17_axis_motion_phases[];
-void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
-void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
+void St17_dispatch_axis_motion_phase(ObjHdr *hdr);
+void Stg_set_f89_low6(StgRec89 *obj, s32 value);
 extern u32 St17_spark_group_kinds[];
-void Stg_spark_class_run(ObjHdr *arg0);
+void Stg_spark_class_run(ObjHdr *h);
 extern u32 St17_timed_model_animation_phases[];
-void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
-void Stg_particle_start(StgRec *arg0);
-void St17_defer_record_48_free_532C(StgRec *arg0);
+void St17_dispatch_timed_model_animation_phase(ObjHdr *hdr);
+void Stg_particle_start(StgRec *obj);
+void St17_defer_record_48_free_532C(StgRec *rec);
 extern u32 St17_particle_states[];
 void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 St17_effect_row_kinds[];
-void St17_effect_rows_run(ObjHdr *arg0);
+void St17_effect_rows_run(ObjHdr *h);
 extern u32 St17_first_script_cursor_scripts[];
-void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor(void *unused_owner, StgInitA *cursor, s32 script_index);
 extern u32 St17_second_script_cursor_scripts[];
-void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
+void Stg_start_second_script_cursor(void *unused_owner, StgInitB *cursor, s32 script_index);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
-void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
-void Stg_start_second_script_cursor_b(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_first_script_cursor_b(void *unused_owner, StgInitA *cursor, s32 script_index);
+void Stg_start_second_script_cursor_b(void *unused_owner, StgInitB *cursor, s32 script_index);
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void Stg_step_model_row_script_pair_33_37_b(u8 *rec, void *cur);
@@ -370,7 +370,7 @@ void St17_timed_paired_script_actor_update(ObjHdr *h) {
     St17_step_actor_script_pair((StgRec *)h, sub);
 }
 
-void Stg_init_script_pair_cursor(StgRec *unused, StgTabRec *t, s32 arg2);
+void Stg_init_script_pair_cursor(StgRec *unused, StgTabRec *t, s32 script_index);
 
 /* State 0 of the timed paired-script actor (St17_timed_paired_script_actor_handlers[0], before St17_step_timed_paired_script_cues): sets scale, colour
  * 0x4210 and f00 mask 0x02, starts clip 1, cues paired script 6 on the +0x4E0 cursor (Stg_init_script_pair_cursor) and advances f09. */
@@ -476,8 +476,8 @@ void St17_step_actor_script_pair(void *rec, void *block) {
     scripts->f08 = scripts->f06;
 }
 
-void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
-void Stg_start_second_script_cursor_c(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_first_script_cursor_c(void *unused_owner, StgInitA *cursor, s32 script_index);
+void Stg_start_second_script_cursor_c(void *unused_owner, StgInitB *cursor, s32 script_index);
 void Stg_step_model_row_script_pair_rows_10_12_a(u8 *rec, void *cur);
 extern u8 D_800C4C51;
 
@@ -610,8 +610,8 @@ void Stg_step_model_row_script_pair_rows_10_12_a(u8 *rec, void *cur) {
     cursor->second_previous = cursor->second_value;
 }
 
-void Stg_start_first_script_cursor_d(void *arg0, StgInitA *arg1, s32 arg2);
-void Stg_start_second_script_cursor_d(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_first_script_cursor_d(void *unused_owner, StgInitA *cursor, s32 script_index);
+void Stg_start_second_script_cursor_d(void *unused_owner, StgInitB *cursor, s32 script_index);
 void Stg_step_model_row_script_pair_rows_10_12_b(u8 *rec, void *cur);
 
 /* Group 9 mode 2 saves the pose and starts clip 1 and two byte scripts.
@@ -816,7 +816,7 @@ void St17_group_09_step_text_cursors(u8 *obj_bytes, u8 *record_bytes) {
     }
 }
 
-void St17_group_09_step_text_cursors(u8 *arg0, u8 *arg1);
+void St17_group_09_step_text_cursors(u8 *obj_bytes, u8 *record_bytes);
 
 /* Group 9 mode 3 saves the pose and starts clip 3 and both text cursors.
  * Changes the two strings at selected scene ticks before advancing the cursors. */
@@ -952,8 +952,8 @@ void Stg_step_scene_model_scripts_and_animation(ObjHdr *h) {
     }
 }
 
-void Stg_start_first_script_cursor_e(void *arg0, StgInitA *arg1, s32 arg2);
-void Stg_start_second_script_cursor_e(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_first_script_cursor_e(void *unused_owner, StgInitA *cursor, s32 script_index);
+void Stg_start_second_script_cursor_e(void *unused_owner, StgInitB *cursor, s32 script_index);
 
 /* St17_scene_model_script_states[0], the init step before St17_step_multi_phase_scene_actor (step 1): marks the record live, looks its entry up (Table_lookup_entry_stage), sets scale and colour,
  * animation 9, clears the first two halfwords of the StgInit cursor record it is given and starts its two scripts

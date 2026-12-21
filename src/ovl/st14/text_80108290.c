@@ -21,13 +21,13 @@
 #include "ovl/st0e_decls.h"
 #include "stage_id.h"
 s32 Chase_step_toward_player(void *, u8 *);
-void Stg_actor_reaction_turn_quarter(StgRec *arg0);
-void St14_boss_enter_state_1(StgRec *arg0);
-void Pool_defer_classC0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
-void Pool_release_small_effect(u8 *arg0);
-void Pool_defer_classE0_free(u8 *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *h);
+void St14_boss_enter_state_1(StgRec *rec);
+void Pool_defer_classC0_free(u8 *rec);
+void Pool_defer_class60_free(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
+void Pool_release_small_effect(u8 *rec);
+void Pool_defer_classE0_free(u8 *rec);
 extern u8 St14_pool_20_handler_rows[];
 extern u8 St14_pool_40_handler_rows[];
 extern u8 St14_pool_60_handlers[];
@@ -40,55 +40,55 @@ extern s8 D_800C1B61[];
 extern u32 St14_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *arg0);
-void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *arg0);
+void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *rec);
+void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *rec);
 extern u32 St14_scene_25_phases[];
-void Stg_dispatch_f04(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *obj);
 void St14_idle_scene_25_cue_01(StgHdlRec *h);
 extern u32 St14_scene_1B_phases[];
-void Stg_dispatch_f04_b(StgRec *arg0);
+void Stg_dispatch_f04_b(StgRec *obj);
 void St14_idle_scene_1B_cue_01(StgHdlRec *h);
 void St14_cue_02_step_linked_actor_phases_3_4(StgHdlRec *h);
 extern u32 St14_watch_handlers[];
-void St14_dispatch_watch(ObjHdr *arg0);
+void St14_dispatch_watch(ObjHdr *hdr);
 extern u32 St14_spinning_object_handlers[];
-void St14_dispatch_spinning_object(ObjHdr *arg0);
+void St14_dispatch_spinning_object(ObjHdr *hdr);
 extern u32 St14_entry_and_switch_subtypes[];
-void Stg_dispatch_subtype(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *h);
 extern u32 St14_entry_object_states[];
-void St14_dispatch_entry_object(StgFx *arg0);
-void St14_defer_classE0_free_23C4(StgRec *arg0);
+void St14_dispatch_entry_object(StgFx *hdr);
+void St14_defer_classE0_free_23C4(StgRec *rec);
 extern u32 St14_burst_object_states[];
-void St14_dispatch_burst_object(StgFx *arg0);
+void St14_dispatch_burst_object(StgFx *hdr);
 extern u32 St14_held_burst_phases[];
-void Stg_dispatch_held_burst_phase(StgRec *arg0);
-void St14_defer_classE0_free_2EC4(StgRec *arg0);
-void St14_dispatch_burst_object_b(StgFx *arg0);
-void St14_idle_entry_and_switch_subtype_3(StgFx *arg0);
+void Stg_dispatch_held_burst_phase(StgRec *obj);
+void St14_defer_classE0_free_2EC4(StgRec *rec);
+void St14_dispatch_burst_object_b(StgFx *hdr);
+void St14_idle_entry_and_switch_subtype_3(StgFx *unused);
 extern u32 St14_player_contact_phases[];
 void Stg_player_contact_state_run(StgFx *h);
-void St14_idle_player_contact_phase_2(StgRec *arg0);
+void St14_idle_player_contact_phase_2(StgRec *unused);
 void Stg_player_contact_release(StgFx *h);
-void St14_idle_entry_and_switch_subtype_5(StgFx *arg0);
-void St14_defer_classE0_free_37E8(u8 *arg0);
-void St14_idle_hit_switch_phase_0(StgRec *arg0);
-void Stg_obj_child_release(u8 *arg0);
-void Stg_obj_squash_init(StgRec *arg0);
+void St14_idle_entry_and_switch_subtype_5(StgFx *unused);
+void St14_defer_classE0_free_37E8(u8 *rec);
+void St14_idle_hit_switch_phase_0(StgRec *unused);
+void Stg_obj_child_release(u8 *rec);
+void Stg_obj_squash_init(StgRec *rec);
 extern u32 St14_sprite_fx_handlers[];
-void St14_dispatch_sprite_fx(ObjHdr *arg0);
-void Stg_sprite_fx_fade_shrink(StgRec *arg0);
+void St14_dispatch_sprite_fx(ObjHdr *hdr);
+void Stg_sprite_fx_fade_shrink(StgRec *h);
 extern u32 St14_growing_fading_effect_states[];
-void St14_dispatch_growing_fading_effect(ObjHdr *arg0);
-void St14_defer_record_48_free_583C(StgRec *arg0);
+void St14_dispatch_growing_fading_effect(ObjHdr *hdr);
+void St14_defer_record_48_free_583C(StgRec *rec);
 extern u32 St14_spark_states[];
-void St14_dispatch_sparks(ObjHdr *arg0);
-void St14_defer_record_48_free_5D08(StgRec *arg0);
-void St14_defer_record_3C0_free_6418(u8 *arg0);
+void St14_dispatch_sparks(ObjHdr *hdr);
+void St14_defer_record_48_free_5D08(StgRec *rec);
+void St14_defer_record_3C0_free_6418(u8 *record_bytes);
 void Player_post_request(s32, s32, s32, s32);
 void Actor_work_clear(u8 *);
 void Stg_interactive_object_setup(StgRec *);
 s32 Stg_interactive_object_available(StgRec *);
-s32 Stg_interactive_object_facing_test(StgRec *arg0);
+s32 Stg_interactive_object_facing_test(StgRec *rec);
 
 /* The Stg_interactive_object_state family (same asm, tools/families.py --extent; m7-extfam4 r1): also st00, st09, st0e, st13, st1a and st1d.
  * st14's copy, with its own callees and handler table.
@@ -250,7 +250,7 @@ void Stg_interactive_object_run(StgRec *obj, s32 *unused) { /* a StgFn2 handler:
 }
 
 extern u32 D_8008CE74;
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 
 /* A timed step handler on f09, the state byte its countdown: 0 calls Stg_interactive_object_setup and animation 0; 1 waits until Player_work f184 holds this
  * record and Stg_interactive_object_facing_test answers nonzero in its low byte (else clears f184); 3 starts text slot 4, animation 1 and sound 0x103, then 4 clears
@@ -327,7 +327,7 @@ void Stg_interactive_object_countdown(StgRec *rec) {
     Stg_interactive_object_take_damage(rec);
 }
 
-s32 Stg_interactive_object_spawn_ahead(StgRec *arg0);
+s32 Stg_interactive_object_spawn_ahead(StgRec *rec);
 
 /* Switch on f09, with the halfword at +0x308 as flags. Case 0: f09++ when mask 0x0001 of the
  * flags is set. Cases 1, 3, 5: when Stg_interactive_object_spawn_ahead(r) returns nonzero in its low byte, state =
@@ -630,7 +630,7 @@ void Stg_actor_variant_init(u8 *obj) {
 }
 
 extern u32 St14_actor_variant_state_handlers[];
-void Stg_actor_ground_follow(StgRec *arg0);
+void Stg_actor_ground_follow(StgRec *rec);
 
 /* The hit-mask bytes at +0xC4 of the record as these handlers hold them through one pointer (PS1-layout, offsets from the record start in the
  * comments): f6 is StgRec fCA (flag bits 0x01..0x80), f7 is fCB (the hit countdown cleared when the 0x80 flag is set), f4 is fC8
@@ -936,7 +936,7 @@ void Stg_actor_patrol_step(StgRec *obj) {
     }
 }
 
-void Stg_actor_patrol_turn_back(StgRec *arg0);
+void Stg_actor_patrol_turn_back(StgRec *h);
 /* When fC4 mask 0xF00 is set: f380 = (f56 + 0x800) & 0xFFF, state = 5, fAC = 0xE when f56 >
  * f380 else 0xD, Actor_anim_select_yaw_pose(rec, fAC, 0), Stg_actor_patrol_turn_back(rec) and return. Otherwise
  * Actor_move_by_heading(rec, f44, 0, 0); then when f385 != 0 it is decremented. When f385 == 0 and
@@ -1212,7 +1212,7 @@ void Stg_actor_approach_aim(StgRec *rec) {
 
 extern u8 Player_work_fix[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
 extern s16 D_800B5206[];
-void Stg_actor_approach_give_up(StgRec *arg0);
+void Stg_actor_approach_give_up(StgRec *rec);
 extern u32 D_80098844;
 void Stg_actor_update_fade(StgRec *);
 /* When Bearing_in_opposed_windows_vec(&f1C, f56, 0x400, Player_work_fix, D_800B5206[0], 0x400) == 0 or f1DE == 0: if
@@ -2160,7 +2160,7 @@ void Stg_actor_try_start_chase(StgRec *rec) {
     }
 }
 
-void Stg_actor_start_walk(StgRec *arg0);
+void Stg_actor_start_walk(StgRec *rec);
 
 /* f37C -= 1 (halfword); when it is then 0, Stg_actor_start_walk(rec) and return; otherwise
  * Stg_actor_try_start_chase(rec). */
@@ -2176,8 +2176,8 @@ void Stg_actor_idle_wait(StgRec *rec) {
     Stg_actor_try_start_chase(rec);
 }
 
-void Stg_actor_start_turn_around(StgRec *arg0);
-void Stg_actor_enter_idle(StgRec *arg0);
+void Stg_actor_start_turn_around(StgRec *rec);
+void Stg_actor_enter_idle(StgRec *rec);
 /* When mask 0x05 (either bit) of the word at +0x35C is set: Stg_actor_start_turn_around(rec) and return.
  * Otherwise f37E -= 1 (halfword); when it is then 0, Stg_actor_enter_idle(rec) and return; else
  * Actor_move_by_heading(rec, f44, f46, f48), then Stg_actor_try_start_chase(rec). */
@@ -2339,7 +2339,7 @@ void Stg_actor_dash_until_blocked(StgRec *rec) {
     Actor_move_by_heading((u8 *)rec, (s32)rec->vel_x, (s32)rec->vel_y, (s32)rec->vel_z);
 }
 
-void Stg_actor_start_back_off(StgRec *arg0);
+void Stg_actor_start_back_off(StgRec *rec);
 
 /* f380 -= 1 (halfword); when it reaches 0, Stg_actor_start_back_off(rec). */
 void Stg_actor_dash_recover_wait(StgRec *rec) {
@@ -2385,7 +2385,7 @@ void Stg_dispatch_zero_or_other_state(StgRec *rec) {
     }
 }
 
-void Stg_actor_hop_wall_stop(StgRec *arg0);
+void Stg_actor_hop_wall_stop(StgRec *rec);
 /* Applies the hop launch impulse (upward f46), then advances the actor. */
 /* FAKEMATCH(F1, edited body): the single-statement loop keeps the state load after the acceleration store (2026-11-18). */
 void Stg_actor_hit_hop_launch(StgRec *rec) {

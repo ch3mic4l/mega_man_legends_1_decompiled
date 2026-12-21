@@ -24,7 +24,7 @@
 #include <string.h>
 
 void st02__Stg_scene_pair_start(StgHdlRec *h);
-void st02__St02_request_stage_2_entry(s8 arg0);
+void st02__St02_request_stage_2_entry(s8 entry_index);
 void st02__Stg_particle_fade_step(StgRec *);
 void st02__Stg_particle_start(StgRec *);
 void st02__St02_defer_record_48_free_4244(StgRec *);

@@ -7,7 +7,7 @@
  * only to add to it; the aliased call is not made by any caller known). Hand mutations of the C this test fails are listed in the commit. */
 #include "wmtest.h"
 
-s32 Map_wall_resolve_yz(s16 *arg0, s16 *arg1, s32 arg2);
+s32 Map_wall_resolve_yz(s16 *pos, s16 *dst, s32 edge_sel);
 
 /* the asm, read register by register: the distances e[2], e[1], the probes, the wall move, else the nearer-edge picks and the same choice on both records */
 static s32 pick(const u8 *img, u32 lo, u32 hi, u32 c) {

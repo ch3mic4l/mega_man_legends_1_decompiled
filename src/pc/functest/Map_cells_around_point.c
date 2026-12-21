@@ -35,7 +35,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 Map_cells_around_point(SVECTOR *pos, s32 arg1);
+s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty);
 
 #define SP_LO 0x30u /* the scratchpad bytes the case may touch: 0x30..0x13F */
 #define SP_LEN 0x110u

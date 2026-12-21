@@ -21,7 +21,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void Hud_row_take(u8 *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
+void Hud_row_take(u8 *obj, s32 h18, s32 h1A, s32 bC, s32 w10);
 
 #define ROW0 0x000BBDC0u /* Hud_work + 0x48: the first row of the table */
 #define CNT 0x00098AF0u  /* Hud_rows_taken */

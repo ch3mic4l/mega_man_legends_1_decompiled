@@ -48,7 +48,7 @@
 #include <stdlib.h>
 
 s32 Card_slot_save_load(void *w);
-void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 id, s32 word_a, s32 word_b);
 void Save_image_build(void);
 
 static unsigned flaw; /* flawed-model controls: 0 = the faithful model */

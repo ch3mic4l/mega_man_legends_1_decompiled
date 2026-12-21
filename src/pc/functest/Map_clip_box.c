@@ -30,7 +30,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 Map_clip_box(s16 *box, s32 arg1);
+s32 Map_clip_box(s16 *box, s32 unused_type);
 
 #define BOX_OFF 0x000C4100u
 #define BOX_AREA (BOX_OFF - 0x20u)

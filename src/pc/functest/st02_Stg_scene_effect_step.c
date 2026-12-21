@@ -22,8 +22,8 @@
 #include <string.h>
 
 void st02__Stg_scene_effect_step(StgHdlRec *h);
-void st02__St02_request_stage_2_entry(s8 arg0);
-StgFx *st02__Stg_fx7_spawn(u32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4);
+void st02__St02_request_stage_2_entry(s8 entry_index);
+StgFx *st02__Stg_fx7_spawn(u32 parent_address, s32 offset_x, s32 offset_y, s32 offset_z, u8 subtype);
 
 #define H 0x00170000u /* the object */
 #define PSMASK 0x1FFFFFu

@@ -26,13 +26,13 @@
 #include "ovl/titlectl.h"
 #include "stage_id.h"
 s32 Chase_step_toward_player(void *, u8 *);
-void Stg_actor_reaction_turn_quarter(StgRec *arg0);
-void St14_boss_enter_state_1(StgRec *arg0);
-void Pool_defer_classC0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
-void Pool_release_small_effect(u8 *arg0);
-void Pool_defer_classE0_free(u8 *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *h);
+void St14_boss_enter_state_1(StgRec *rec);
+void Pool_defer_classC0_free(u8 *rec);
+void Pool_defer_class60_free(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
+void Pool_release_small_effect(u8 *rec);
+void Pool_defer_classE0_free(u8 *rec);
 extern u8 St14_pool_20_handler_rows[];
 extern u8 St14_pool_40_handler_rows[];
 extern u8 St14_pool_60_handlers[];
@@ -45,22 +45,22 @@ extern s8 D_800C1B61[];
 extern u32 St14_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *arg0);
-void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *arg0);
+void Stg_area_start_transition_0_on_flag_7B0_1(StgRec *rec);
+void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *rec);
 extern u32 St14_scene_25_phases[];
-void Stg_dispatch_f04(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *obj);
 void St14_idle_scene_25_cue_01(StgHdlRec *h);
 extern u32 St14_scene_1B_phases[];
-void Stg_dispatch_f04_b(StgRec *arg0);
+void Stg_dispatch_f04_b(StgRec *obj);
 void St14_idle_scene_1B_cue_01(StgHdlRec *h);
 void St14_cue_02_step_linked_actor_phases_3_4(StgHdlRec *h);
 extern u32 St14_watch_handlers[];
-void St14_dispatch_watch(ObjHdr *arg0);
+void St14_dispatch_watch(ObjHdr *hdr);
 extern u32 St14_watch_lists_by_stage[];
 extern u8 St14_watch_spawn_pairs[];
 extern u8 St14_watch_first_spawn_id;
 extern s8 Game_stage[];
-void Stg_watch_update(StgRec *arg0);
+void Stg_watch_update(StgRec *rec);
 
 /* The Stg_watch_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st13. */
 /* The set-up of the stage-watch record of stage 20's overlay (the same function as st13's Stg_watch_init and its five siblings, whose watch-list form
@@ -553,7 +553,7 @@ extern s16 D_800C1CAA;
 extern s32 St14_entry_object_ground_probe_vector[3];
 extern u8 St14_entry_object_default_reach_box[];
 extern u8 St14_entry_object_alternate_reach_box[];
-void Stg_entry_object_step(StgRec *arg0);
+void Stg_entry_object_step(StgRec *rec);
 
 /* Setup of a stage entry object (the same body as st0e Stg_init_entry_object and the twins in st13 and st14): sets the matrix at +0x18 to a scale of 0x1000, turns it by the
  * heading f0F (RotMatrixYXZ) and registers the object (Table_lookup_entry_stage). In the stages 0xE, 0x14 and 0x13 it either marks the object as used (f05 low nibble set, or the saved
@@ -1026,7 +1026,7 @@ void St14_dispatch_burst_object(StgFx *hdr) {
     PS1_FN(StgFn, St14_burst_object_states[obj->f08])(obj);
 }
 
-void Stg_dispatch_held_burst_phase(StgRec *arg0);
+void Stg_dispatch_held_burst_phase(StgRec *obj);
 /* Init: the matrix at +0x18 gets 0x1000 in the words at +0x18, +0x20, +0x28 and 0 in the words at +0x1C, +0x24, +0x2C, +0x30, +0x34; the halfwords at +0x30, +0x32, +0x34 = 0; byte 0 |= 6.
  * RotMatrixYXZ(vector at +0x30, matrix at +0x18); Table_lookup_entry_stage(rec, rec + 3); f08 = 1, f09 = 0; word +0x40 = 0x2C808080; Stg_dispatch_held_burst_phase(rec). */
 void Stg_burst_object_init(StgRec *r) {
@@ -1082,7 +1082,7 @@ void Stg_burst_object_wait_hold(StgRec *rec) {
 }
 
 void St14_stop_at_crossing_fx_tail(s32, s32, s32, void *);
-void Contact_clear_carry_links(s32 arg0);
+void Contact_clear_carry_links(s32 object_addr);
 /* After the f0D delay, 16 calls of overlay-local St14_stop_at_crossing_fx_tail(0, kind, 1, &p) (a stale instruction tail: the PC
  * build stops there) on a square around a point 0x301 above the object, Contact_clear_carry_links, scene flag 0x60C when f05
  * is set; then f08 = 2 and sound 0x114. Same body as st0e Stg_spawn_burst_square_and_finish and st13 St13_call_stale_tail_at_square_offsets. */
@@ -1181,7 +1181,7 @@ void Stg_player_contact_frame_update(StgFx *fx) {
     ScaleMatrix(mat, &scale);
 }
 
-s32 Map_tile_in_stage_rect(s32 arg0, s16 *arg1);
+s32 Map_tile_in_stage_rect(s32 rectangle, s16 *position);
 /* Clears the halfwords at +0x30..+0x34, ORs 6 into f00 (bits 1 and 2), calls Table_lookup_entry_stage with &f03, sets f08 = 1, f40 = 0x2C808080,
  * f0D = 0x28, f09 = 0 and f0E = 0x78, then calls Stage_idx_swap_node(Map_tile_in_stage_rect(2, tile_pos), key) with a fixed map coordinate and HED key
  * chosen by f0C (0: key 0x61302, otherwise 0x61402). */
@@ -1382,7 +1382,7 @@ void Stg_hit_switch_press(StgRec *rec) {
     rec->f0B = 0x80;
 }
 
-void Sce_flag_clear(u32 arg0);
+void Sce_flag_clear(u32 id);
 /* If f0B != 0: f0B--, return. Otherwise word +0x2C = 0x1000, f09 = 0, then Sce_flag_clear(0x605) if f05 == 0, 0x606 if f05 == 1, 0x604 if f05 == 2. */
 void Stg_hit_switch_hold_release(StgRec *r) {
     u32 t;
@@ -1566,7 +1566,7 @@ void Stg_obj_child_release(u8 *rec) {
 }
 
 void Stg_row_spawn_walk(StgRec *, s32);
-void Stg_row_spawn_walk_all(StgRec *arg0, u32 arg1);
+void Stg_row_spawn_walk_all(StgRec *rec, u32 table);
 extern s32 St14_cardon_spawn_row_lists[];
 extern s32 St14_lake_spawn_row_lists[];
 

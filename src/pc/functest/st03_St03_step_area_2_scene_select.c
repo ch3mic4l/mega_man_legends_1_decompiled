@@ -176,7 +176,7 @@ static long long h_gen(int kind, long long a, long long b, long long c) {
 }
 
 /* the overlay's Stg_run_queued_obj_slot (s8, as st03 defines it): the closure's weak copy is replaced by this one (a call outside the test aborts like the stub) */
-void st03__Stg_run_queued_obj_slot(s8 arg0);
+void st03__Stg_run_queued_obj_slot(s8 n);
 void st03__Stg_run_queued_obj_slot(s8 arg0) {
     if (!active) {
         fprintf(stderr, "st03__Stg_run_queued_obj_slot called outside its test\n");

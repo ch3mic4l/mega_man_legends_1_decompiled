@@ -78,7 +78,7 @@ void Stg_step_scheduled_animation_b(StgRec *obj) {
     Stg_trigger_slot6_vertex_scripts(obj);
 }
 
-void Flutter_init_scene_animation_tracks(StgRec *arg0);
+void Flutter_init_scene_animation_tracks(StgRec *actor);
 
 /* Frame update of the track actor, variant 0 of its f03 table (Flutter_pool_40_kind_06_subhandlers[0]): the first frame (f08 0) runs the init
  * Flutter_init_scene_animation_tracks, then every frame the step Stg_step_scheduled_animation_b (f09 phase, fix to pos, the tracks); in any

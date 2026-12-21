@@ -21,7 +21,7 @@
  * Hand mutations of the C that this test fails are listed in the commit that added it. */
 #include "boxtest.h"
 
-s32 Map_clip_wall_left_bottom(s16 *box, s32 arg1);
+s32 Map_clip_wall_left_bottom(s16 *box, s32 type);
 
 static s32 call_c(s16 *box, s32 mode) {
     return Map_clip_wall_left_bottom(box, mode);

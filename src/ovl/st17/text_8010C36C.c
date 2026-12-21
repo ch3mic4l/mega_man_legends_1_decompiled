@@ -24,68 +24,68 @@
 extern u8 St17_scene_06_cue_3_spawn_record[];
 extern u8 St17_scene_06_cue_2_spawn_record[];
 extern u8 St17_scene_03_cue_3_spawn_record[];
-void Actor_pose_build_yxz(u8 *arg0);
-void St17_step_cursor_effect_group(u8 *arg0);
+void Actor_pose_build_yxz(u8 *rec);
+void St17_step_cursor_effect_group(u8 *record_bytes);
 void St17_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
-void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void Pool_defer_classC0_free(u8 *arg0);
-void Pool_release_small_effect(u8 *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *motion_bytes);
+void Pool_defer_classC0_free(u8 *rec);
+void Pool_release_small_effect(u8 *rec);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
 extern u32 St17_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void St17_step_air_battle_area_00_idle(StgRec *arg0);
-void St17_step_air_battle_area_01_idle(StgRec *arg0);
-void St17_step_air_battle_area_02_idle(StgRec *arg0);
+void St17_step_air_battle_area_00_idle(StgRec *unused_0);
+void St17_step_air_battle_area_01_idle(StgRec *unused_0);
+void St17_step_air_battle_area_02_idle(StgRec *unused_0);
 extern u32 St17_axis_motion_phases[];
-void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
-void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
+void St17_dispatch_axis_motion_phase(ObjHdr *hdr);
+void Stg_set_f89_low6(StgRec89 *obj, s32 value);
 extern u32 St17_spark_group_kinds[];
-void Stg_spark_class_run(ObjHdr *arg0);
+void Stg_spark_class_run(ObjHdr *h);
 extern u32 St17_timed_model_animation_phases[];
-void St17_dispatch_timed_model_animation_phase(ObjHdr *arg0);
-void Stg_particle_start(StgRec *arg0);
-void St17_defer_record_48_free_532C(StgRec *arg0);
+void St17_dispatch_timed_model_animation_phase(ObjHdr *hdr);
+void Stg_particle_start(StgRec *obj);
+void St17_defer_record_48_free_532C(StgRec *rec);
 extern u32 St17_particle_states[];
 void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 St17_effect_row_kinds[];
-void St17_effect_rows_run(ObjHdr *arg0);
+void St17_effect_rows_run(ObjHdr *h);
 extern u32 St17_first_script_cursor_scripts[];
-void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor(void *unused_owner, StgInitA *cursor, s32 script_index);
 extern u32 St17_second_script_cursor_scripts[];
-void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor(void *unused_owner, StgInitB *cursor, s32 script_index);
 extern u32 St17_first_script_cursor_scripts_b[];
-void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_b(void *unused_owner, StgInitA *cursor, s32 script_index);
 extern u32 St17_second_script_cursor_scripts_b[];
-void Stg_start_second_script_cursor_b(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_b(void *unused_owner, StgInitB *cursor, s32 script_index);
 extern u32 St17_first_script_cursor_scripts_c[];
-void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_c(void *unused_owner, StgInitA *cursor, s32 script_index);
 extern u32 St17_second_script_cursor_scripts_c[];
-void Stg_start_second_script_cursor_c(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_c(void *unused_owner, StgInitB *cursor, s32 script_index);
 extern u32 St17_first_script_cursor_scripts_d[];
-void Stg_start_first_script_cursor_d(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_d(void *unused_owner, StgInitA *cursor, s32 script_index);
 extern u32 St17_second_script_cursor_scripts_d[];
-void Stg_start_second_script_cursor_d(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_d(void *unused_owner, StgInitB *cursor, s32 script_index);
 extern u32 St17_first_script_cursor_scripts_e[];
-void Stg_start_first_script_cursor_e(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_e(void *unused_owner, StgInitA *cursor, s32 script_index);
 extern u32 St17_second_script_cursor_scripts_e[];
-void Stg_start_second_script_cursor_e(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_e(void *unused_owner, StgInitB *cursor, s32 script_index);
 extern u32 St17_first_script_cursor_scripts_f[];
-void Stg_start_first_script_cursor_f(void *arg0, StgInitA *arg1, s32 arg2);
+void Stg_start_first_script_cursor_f(void *unused_0, StgInitA *cursor, s32 script_index);
 extern u32 St17_second_script_cursor_scripts_f[];
-void Stg_start_second_script_cursor_f(void *arg0, StgInitB *arg1, s32 arg2);
+void Stg_start_second_script_cursor_f(void *unused_0, StgInitB *cursor, s32 script_index);
 extern u32 St17_group_orbit_actor_states[];
-void St17_dispatch_group_orbit_actor(ObjHdr *arg0);
+void St17_dispatch_group_orbit_actor(ObjHdr *hdr);
 extern u32 St17_orbit_approach_states[];
-void Stg_dispatch_state(StgRec *arg0);
+void Stg_dispatch_state(StgRec *obj);
 extern u32 St17_orbit_vertical_states[];
-void Stg_dispatch_state_b(StgRec *arg0);
-void St17_step_cursor_effect_group_and_anim(StgRec *arg0);
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
+void Stg_dispatch_state_b(StgRec *obj);
+void St17_step_cursor_effect_group_and_anim(StgRec *h);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
 void Actor_anim_select_yaw_pose(u8 *, s32, s32);
 s32 St17_alloc_kind_effect(StgRec *, s32, void *);
 extern u8 D_800C4C48[];
@@ -602,8 +602,8 @@ void St17_step_timed_path_to_left_offset(StgRec *actor, s32 *motion_work) {
     actor->f24 = (u32)actor->pos.z << 0x10;
 }
 
-void St17_step_path_2_4_acceleration(StgRec *arg0, s32 *arg1);
-void St17_step_outer_path_acceleration(StgRec *arg0, StgSubTail *arg1);
+void St17_step_path_2_4_acceleration(StgRec *obj, s32 *sub_words);
+void St17_step_outer_path_acceleration(StgRec *actor, StgSubTail *motion);
 
 /* The +0x308 sub-record of the stage record as this handler sees it (PS1-layout: offsets from 0x308 in the comments; the 0x140 byte is StgRec's 0x448). */
 typedef struct {
@@ -900,9 +900,9 @@ typedef struct {
     s32 spawn_count;       /* 0x144 */
 } StgCounters;
 PS1_LAYOUT(StgCounters, 0x148);
-void St17_choose_effect_cycle_flags(StgRec *arg0, StgCounters *arg1);
-void St17_spawn_kind_07_at_selected_point(StgRec *arg0, StgRec *arg1, s32 arg2);
-void St17_spawn_kind_07_effect_in_row_slot(StgRec *arg0, StgRec *arg1, s32 arg2);
+void St17_choose_effect_cycle_flags(StgRec *actor, StgCounters *counters);
+void St17_spawn_kind_07_at_selected_point(StgRec *obj, StgRec *source, s32 index);
+void St17_spawn_kind_07_effect_in_row_slot(StgRec *obj, StgRec *source, s32 index);
 
 extern s16 D_800BBCF8[];
 
@@ -1873,7 +1873,7 @@ void St17_init_and_step_model_negative_z(ObjHdr *h) {
 }
 
 extern u32 St17_scene_descender_states[];
-void St17_transform_18_model_points(StgRec *arg0, u8 *arg1);
+void St17_transform_18_model_points(StgRec *obj, u8 *record_bytes);
 
 /* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
  * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler St17_scene_descender_states[f08] (with the block at
@@ -2583,8 +2583,8 @@ void Stg_sprite_drop_step(StgRec *r) {
     }
 }
 
-void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
-void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *obj, StgFx *fx);
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *obj, StgFx *fx);
 
 /* Allocates a record with Pool_take_small_effect; when it is non-NULL calls Stg_sprite_drop_set_end_fx_kind7(rec, fx) if the
  * mask 0x01 of f0F is set, else Stg_sprite_drop_set_end_fx_kind3(rec, fx). Sets f00 = 0 in every case, then calls
@@ -2674,7 +2674,7 @@ void Stg_homing_orb_init(StgRec *obj) {
     Sound_queue_command_at(0xF0, &obj->pos);
 }
 
-StgPos *Stg_unit_dir_to_player(StgPos *arg0, StgRec *arg1);
+StgPos *Stg_unit_dir_to_player(StgPos *out_pos, StgRec *obj);
 void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 /* Increments fCC and copies pos x, y, z to the halfwords at +0x90, +0x92, +0x94. When f0B is 0:
  * sets f0C = 1, does f08++, stores the StgPos from Stg_unit_dir_to_player(rec) at +0xA4, calls
@@ -4422,9 +4422,9 @@ void Stg_texture_spawn_set(StgRec *obj) {
     Pool_defer_classC0_free((u8 *)obj);
 }
 
-s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
-void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+s32 *Stage_node_pair_read(s32 *out, s32 node, s32 sub, s32 pair);
+u8 *Table_copy_row8(u8 *dst, u32 table, s32 i);
+void Table_set_row8(s32 (*table)[2], s32 row, s32 *src);
 /* The Stg_texture_cycle_pair4 family (pair 4, the U bytes cycled over four cells by mask 0x18 of f0C; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st02, st1e.
  * Calls Stage_node_pair_read(packet_info, f1C, 0, 4) and Table_copy_row8(uvs, packet_info[2], 0), increments the byte f0C
  * and with t = (f0C & 0x18) * 8 stores t + 6, t + 1, t + 0x3D and t + 0x3F into the bytes 0, 2, 4
@@ -4601,7 +4601,7 @@ void Stg_texture_sequence_pair7(StgRec *obj) {
 /* Empty handler; no state changes or calls. */
 void func_80114D30(void) {}
 
-void Stg_texture_spawn_set(StgRec *arg0);
+void Stg_texture_spawn_set(StgRec *obj);
 extern u32 St17_texture_handlers[];
 
 /* Per-frame step of the stage's texture animator (kind 6). With f0F == 0 (the parent) it runs Stg_texture_spawn_set, which spawns up to
@@ -4669,7 +4669,7 @@ void Stg_dispatch_subtype_c(StgRec *h) {
     PS1_FN(StgFxFn, St17_air_battle_subtypes[fx->f3])(fx);
 }
 
-void Sound_key_off_voice(s16 arg0);
+void Sound_key_off_voice(s16 voice);
 void Actor_action_flags_reset(u8 *);
 extern s8 Game_work;
 extern s8 D_800C1B11;

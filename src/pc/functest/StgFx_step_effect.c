@@ -50,7 +50,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void StgFx_step_effect(u8 *arg0);
+void StgFx_step_effect(u8 *rec);
 
 #define TAB 0x8A214u  /* StgFx_state_handlers: the handler table (code addresses) */
 #define BYT 0x97DDCu  /* D_80097DDC: the colour byte table */

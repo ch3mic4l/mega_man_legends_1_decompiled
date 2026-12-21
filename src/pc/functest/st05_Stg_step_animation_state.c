@@ -27,7 +27,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st05__Stg_step_animation_state(StgRec *arg0);
+void st05__Stg_step_animation_state(StgRec *actor);
 
 #define REC 0x00180000u /* a record, away from every table */
 #define W8C 0x00131B8Cu /* St05_anim_cue_table_cell_c */

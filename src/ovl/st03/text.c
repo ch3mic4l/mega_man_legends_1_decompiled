@@ -19,7 +19,7 @@
 
 void Stg_spawn_list_by_index(s32);
 void Stg_run_queued_obj_handlers(void);
-u8 *Scene_spawn_record(u8 *arg0);
+u8 *Scene_spawn_record(u8 *spawn_record);
 
 s32 Chase_step_toward_player(void *, u8 *);
 
@@ -40,11 +40,11 @@ s32 Moji_start_stage_message(s32, s32);
 extern s8 Game_work;
 
 
-void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *rec);
 
-void Pool_release_small_effect(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
 
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 
 extern u8 St03_pool_20_handler_rows[];
 extern u8 St03_pool_40_handler_rows[];
@@ -203,7 +203,7 @@ void St03_spawn_area_list_11_unless_flag_2(TitleCtl *ctl) {
     }
 }
 
-void Sce_flag_clear(u32 arg0);
+void Sce_flag_clear(u32 id);
 extern s8 St03_forest_landing_cell_origin_x, St03_forest_landing_cell_origin_z;
 extern u8 St03_forest_landing_cell_extent_x, St03_forest_landing_cell_extent_z;
 void Stg_spawn_forest_landing_effects(s32);
@@ -299,7 +299,7 @@ extern u32 Scene_slot_actors[];
  * the admitted symbol-view Scene_work.f24 keeps slot 0's address in a register across Scene_start_transition (50 lines with
  * the macro); only the refused scalar extern gives the original's lui/lw reloads (docs/hard/hard-m7-fbxarg1.md). */
 void Stg_run_queued_obj_slot(s8);
-void Sce_flag_set(u32 arg0);
+void Sce_flag_set(u32 n);
 extern u8 St03_area_2_spawn_record[];
 
 void St03_step_area_2_scene_select(TitleCtl *ctl) {
@@ -418,8 +418,8 @@ extern s8 St03_forest_trigger_cell_origin_x;
 extern s8 St03_forest_trigger_cell_origin_z;
 extern u8 St03_forest_trigger_cell_extent_x;
 extern u8 St03_forest_trigger_cell_extent_z;
-void Scene_start_transition(s32 arg0);
-void Sce_flag_set(u32 arg0);
+void Scene_start_transition(s32 mode);
+void Sce_flag_set(u32 n);
 
 /* Chapter 1, Forest area 2. Loads object list 0x14 on entry. With
  * flag 0x2C set and 0x2D, 0x26 and 0x2E clear, waits for the player
@@ -1949,7 +1949,7 @@ void Stg_spawn_list_by_index(s32 entry_index) {
     }
 }
 
-s32 Pool_class_of_id(u32 arg0);
+s32 Pool_class_of_id(u32 id);
 
 /* Runs the handlers of the objects queued in the bit set St03_spawned_slot_mask (bit 31 - n for the record St03_spawned_slot_actors[n]) and clears each bit: the class of the record
  * (Pool_class_of_id of the byte +1) 0x20 picks the handler from the scratchpad table at +0x58 by the bytes +2 and +4, 0x60 from the one at +0x60 by the byte +2;

@@ -21,9 +21,9 @@
 #include "bearing.h"
 #include "stage_id.h"
 extern u16 Game_stage;
-void Actor_pose_build_yaw(u8 *arg0);
-void Actor_anim_unpack_pose(u8 *arg0);
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_pose_build_yaw(u8 *rec);
+void Actor_anim_unpack_pose(u8 *actor);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 void Actor_anim_tick_b(void *rec);
 void Stg_script_cursors_advance(void);
 extern s32 D_800C4C58;
@@ -33,16 +33,16 @@ extern s8 D_800C1B62[];
 extern s32 St19_scene_lock_slot_ids;
 extern StgEnt8 St19_area_lock_flag_rows[];
 void Stg_dispatch_fading_particle_state(StgRec *);
-void Stg_particle_emitter_step(StgRec *arg0);
-void Stg_particle_fade_step(StgRec *arg0);
+void Stg_particle_emitter_step(StgRec *rec);
+void Stg_particle_fade_step(StgRec *r);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
 extern s8 Game_work;
-void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void Pool_release_small_effect(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *self);
+void Pool_release_small_effect(u8 *rec);
+void Pool_defer_class60_free(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
 extern s8 D_800B5320[];
 extern u8 St19_pool_20_handler_rows[];
 extern u8 St19_pool_40_handler_rows[];
@@ -61,119 +61,119 @@ void Sound_request_mix_fade(u8 a);
 s32 Sce_flag_test(u32 a);
 extern s16 Fade_timer;
 extern u8 D_800B526D;
-void St19_step_flag_52_transition_42(StgRec *arg0);
-void St19_step_flag_34_transition_41(StgRec *arg0);
-void St19_step_area_02_idle(StgRec *arg0);
+void St19_step_flag_52_transition_42(StgRec *scene);
+void St19_step_flag_34_transition_41(StgRec *r);
+void St19_step_area_02_idle(StgRec *unused);
 void Scene_spawn_list(void *);
 extern u8 St19_spawn_list_6BC0_2[];
-void St19_spawn_list_set_FF_6BC0_2(StgRec *arg0);
+void St19_spawn_list_set_FF_6BC0_2(StgRec *obj);
 extern u8 St19_spawn_list_6BC0_3[];
-void St19_spawn_list_set_FF_6BC0_3(StgRec *arg0);
+void St19_spawn_list_set_FF_6BC0_3(StgRec *obj);
 extern u8 St19_spawn_list_6BD0_2[];
-void St19_spawn_list_set_FF_6BD0_2(StgRec *arg0);
+void St19_spawn_list_set_FF_6BD0_2(StgRec *obj);
 extern u8 St19_spawn_list_6BD0_3[];
-void St19_spawn_list_set_FF_6BD0_3(StgRec *arg0);
+void St19_spawn_list_set_FF_6BD0_3(StgRec *obj);
 extern u8 St19_spawn_list_flag_52_clear[];
-void St19_spawn_list_set_FF_6BE0_2(StgRec *arg0);
-void Scene_release_spawned_actor(s32 arg0);
+void St19_spawn_list_set_FF_6BE0_2(StgRec *obj);
+void Scene_release_spawned_actor(s32 slot_index);
 extern u8 St19_actor_release_spawn_list[];
-void St19_spawn_scene_actors_release_0A_0B(StgRec *arg0);
-void Sce_flag_set(u32 arg0);
-void St19_set_flag_34_transition_41(StgRec *arg0);
+void St19_spawn_scene_actors_release_0A_0B(StgRec *r);
+void Sce_flag_set(u32 n);
+void St19_set_flag_34_transition_41(StgRec *r);
 extern u8 St19_spawn_list_flag_52_set[];
-void St19_spawn_scene_actors_by_flag_52(StgRec *arg0);
-void St19_release_scene_actors_by_flag_52(StgRec *arg0);
+void St19_spawn_scene_actors_by_flag_52(StgRec *r);
+void St19_release_scene_actors_by_flag_52(StgRec *scene);
 extern u8 St19_spawn_list_6C00_2[];
-void St19_spawn_list_set_FF_6C00_2(StgRec *arg0);
+void St19_spawn_list_set_FF_6C00_2(StgRec *obj);
 extern u8 St19_spawn_list_6C00_3[];
-void St19_spawn_list_set_FF_6C00_3(StgRec *arg0);
+void St19_spawn_list_set_FF_6C00_3(StgRec *obj);
 extern u32 St19_near_actor_handlers[];
-void Stg_near_actor_run(ObjHdr *arg0);
-void Stg_near_actor_release(StgRec *arg0);
+void Stg_near_actor_run(ObjHdr *hdr);
+void Stg_near_actor_release(StgRec *rec);
 extern u32 St19_idle_state_handlers[];
-void Stg_idle_run(StgRec *arg0);
+void Stg_idle_run(StgRec *obj);
 extern u8 St19_idle_wait_delays[][16];
 s32 Stg_near_stand_anim(s32);
-void Stg_idle_wait_start(StgRec *arg0);
+void Stg_idle_wait_start(StgRec *r);
 s32 Stg_near_action_anim(s32);
-void Stg_idle_wait(StgRec *arg0);
-void Stg_idle_action_end(StgRec *arg0);
-void Stg_idle_anim_wait(StgRec *arg0);
+void Stg_idle_wait(StgRec *r);
+void Stg_idle_action_end(StgRec *r);
+void Stg_idle_anim_wait(StgRec *r);
 extern u32 St19_near_mode1_state_handlers[];
-void Stg_near_mode1_run(StgRec *arg0);
-void Stg_near_mode1_begin(StgRec *arg0);
+void Stg_near_mode1_run(StgRec *obj);
+void Stg_near_mode1_begin(StgRec *r);
 extern u8 St19_near_mode1_countdowns[][16];
 extern u8 St19_near_mode1_actions[];
 s32 Stg_near_walk_anim(u8);
 extern u8 St19_near_mode1_turn_countdowns[];
-void Stg_near_mode1_pick(StgRec *arg0);
+void Stg_near_mode1_pick(StgRec *r);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void Stg_near_mode1_walk(StgRec *arg0);
-void Stg_near_mode1_wait(StgRec *arg0);
+void Stg_near_mode1_walk(StgRec *r);
+void Stg_near_mode1_wait(StgRec *hdr);
 s32 Bearing_step_toward_angle(s32, s32, s32);
-void Stg_near_mode1_turn_around(StgRec *arg0);
-void Stg_near_mode1_leg_end_turn(StgRec *arg0);
-void Stg_near_mode1_action_start(StgRec *arg0);
-void Stg_near_mode1_action_wait(StgRec *arg0);
-void Stg_near_mode1_turn_home(StgRec *arg0);
-void Stg_near_mode1_blocked_wait(StgRec *arg0);
-void Stg_near_mode1_anim_wait(StgRec *arg0);
+void Stg_near_mode1_turn_around(StgRec *r);
+void Stg_near_mode1_leg_end_turn(StgRec *r);
+void Stg_near_mode1_action_start(StgRec *r);
+void Stg_near_mode1_action_wait(StgRec *r);
+void Stg_near_mode1_turn_home(StgRec *r);
+void Stg_near_mode1_blocked_wait(StgRec *r);
+void Stg_near_mode1_anim_wait(StgRec *r);
 extern u32 St19_near_mode2_state_handlers[];
-void Stg_near_mode2_run(StgRec *arg0);
-void Stg_near_mode2_begin(StgRec *arg0);
+void Stg_near_mode2_run(StgRec *obj);
+void Stg_near_mode2_begin(StgRec *r);
 extern u8 D_801178DC[][16];
 extern u8 D_801178CC[];
-void Stg_near_mode2_pick(StgRec *arg0);
-void Stg_near_mode2_wait(StgRec *arg0);
-void Stg_near_mode2_turn_around(StgRec *arg0);
-void Stg_near_mode2_blocked_wait(StgRec *arg0);
+void Stg_near_mode2_pick(StgRec *rec);
+void Stg_near_mode2_wait(StgRec *hdr);
+void Stg_near_mode2_turn_around(StgRec *r);
+void Stg_near_mode2_blocked_wait(StgRec *r);
 extern u32 St19_wander_state_handlers[];
-void Stg_wander_run(StgRec *arg0);
-void Stg_wander_init(StgRec *arg0);
-void Stg_wander_wait(StgRec *arg0);
-void Stg_wander_circle(StgRec *arg0);
-void Stg_wander_turn(StgRec *arg0);
-void Stg_wander_turn_away(StgRec *arg0);
+void Stg_wander_run(StgRec *obj);
+void Stg_wander_init(StgRec *r);
+void Stg_wander_wait(StgRec *hdr);
+void Stg_wander_circle(StgRec *r);
+void Stg_wander_turn(StgRec *r);
+void Stg_wander_turn_away(StgRec *r);
 extern u32 St19_near_mode4_step_handlers[];
-void Stg_near_mode4_run(StgRec *arg0);
+void Stg_near_mode4_run(StgRec *obj);
 void Player_post_request(s32, s32, s32, s32);
-void Stg_near_mode4_face_begin(StgRec *arg0);
+void Stg_near_mode4_face_begin(StgRec *obj);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
-void Stg_near_mode4_face_track(StgRec *arg0);
-void Stg_near_mode4_face_anim_wait(StgRec *arg0);
+void Stg_near_mode4_face_track(StgRec *obj);
+void Stg_near_mode4_face_anim_wait(StgRec *r);
 u8 Stg_near_face_skip_turn_back(StgRec *);
-void Stg_near_mode4_face_end(StgRec *arg0);
+void Stg_near_mode4_face_end(StgRec *obj);
 extern u32 St19_near_mode5_step_handlers[];
-void Stg_near_mode5_run(StgRec *arg0);
-void Stg_near_mode5_face_begin(StgRec *arg0);
-void Stg_near_mode5_face_track(StgRec *arg0);
-void Stg_near_mode5_face_end(StgRec *arg0);
+void Stg_near_mode5_run(StgRec *obj);
+void Stg_near_mode5_face_begin(StgRec *obj);
+void Stg_near_mode5_face_track(StgRec *obj);
+void Stg_near_mode5_face_end(StgRec *obj);
 extern u32 St19_near_mode6_step_handlers[];
-void Stg_near_mode6_run(StgRec *arg0);
-void Stg_near_mode6_begin(StgRec *arg0);
-void Stg_near_mode6_behind_wait(StgRec *arg0);
-void Stg_near_mode6_behind_end(StgRec *arg0);
+void Stg_near_mode6_run(StgRec *obj);
+void Stg_near_mode6_begin(StgRec *rec);
+void Stg_near_mode6_behind_wait(StgRec *r);
+void Stg_near_mode6_behind_end(StgRec *r);
 extern u32 St19_near_mode7_step_handlers[];
-void Stg_near_mode7_run(StgRec *arg0);
+void Stg_near_mode7_run(StgRec *obj);
 u32 Camera_is_blending(void);
-void Stg_near_mode7_request_post(StgRec *arg0);
+void Stg_near_mode7_request_post(StgRec *r);
 s32 Camera_move_end_scene_restore(void);
-void Stg_near_mode7_face_track(StgRec *arg0);
-void Stg_near_mode7_play_wait(StgRec *arg0);
+void Stg_near_mode7_face_track(StgRec *r);
+void Stg_near_mode7_play_wait(StgRec *r);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-void Stg_near_mode7_face_end(StgRec *arg0);
+void Stg_near_mode7_face_end(StgRec *r);
 extern u32 St19_near_mode8_step_handlers[];
-void Stg_near_mode8_run(StgRec *arg0);
-void Stg_near_mode8_face_begin(StgRec *arg0);
-void Stg_near_mode8_face_track(StgRec *arg0);
-void Stg_near_mode8_face_end(StgRec *arg0);
+void Stg_near_mode8_run(StgRec *obj);
+void Stg_near_mode8_face_begin(StgRec *r);
+void Stg_near_mode8_face_track(StgRec *r);
+void Stg_near_mode8_face_end(StgRec *r);
 extern u32 D_800B5334;
-void Stg_near_selected_mode_set(StgRec *arg0);
+void Stg_near_selected_mode_set(StgRec *r);
 extern u8 St19_near_walk_speeds[];
-void St19_defer_record_3C0_free_4104(u8 *arg0);
-void St19_unwind_two_angles_then_mode_2(u8 *arg0);
+void St19_defer_record_3C0_free_4104(u8 *rec);
+void St19_unwind_two_angles_then_mode_2(u8 *p);
 typedef struct {
     u8 pad0[0x16];
     s16 pos_y;
@@ -187,67 +187,67 @@ typedef struct {
     u8 volleys;
 } St19Rec344;
 PS1_LAYOUT(St19Rec344, 0x350);
-void St19_countdown_then_wait_player_not_below(St19Rec344 *arg0);
-void St19_start_clip_01_with_sound_1B4(StgRec *arg0);
-void St19_reset_speed_y_on_fA6_mask_01(StgRec *arg0);
+void St19_countdown_then_wait_player_not_below(St19Rec344 *r);
+void St19_start_clip_01_with_sound_1B4(StgRec *actor);
+void St19_reset_speed_y_on_fA6_mask_01(StgRec *r);
 void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
 s32 Contact_move_actor(u8 *);
-void St19_step_actor_fall_and_impact(StgRec *arg0);
+void St19_step_actor_fall_and_impact(StgRec *actor);
 void St19_step_paired_part_actor_state_04_idle(StgRec *);
 extern u32 St19_kind_40_scene_actor_phases[];
 void Stg_actor_phase_update(ObjHdr *h);
 void Actor_pose_build_yxz(u8 *);
-void St19_pose_kind_40_actor_at_y_minus_82(StgRec *arg0);
-void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *arg0);
-void St19_defer_record_3C0_free_5E10(u8 *arg0);
+void St19_pose_kind_40_actor_at_y_minus_82(StgRec *r);
+void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *r);
+void St19_defer_record_3C0_free_5E10(u8 *rec);
 s32 Math_distance_3s16_rec(u8 *, u8 *);
 extern u8 St19_waypoint_x[];
 extern u8 St19_waypoint_z[];
-void St19_walk_and_snap_to_waypoint(StgRec *arg0);
+void St19_walk_and_snap_to_waypoint(StgRec *r);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
-void St19_start_clip_05_or_04_on_fA6_bits(StgRec *arg0);
-void St19_wrap_state_6_to_1_when_fA7_minus_1(StgRec *arg0);
-void St19_back_to_choose_direction_when_fA7_minus_1(StgRec *arg0);
+void St19_start_clip_05_or_04_on_fA6_bits(StgRec *r);
+void St19_wrap_state_6_to_1_when_fA7_minus_1(StgRec *r);
+void St19_back_to_choose_direction_when_fA7_minus_1(StgRec *r);
 s32 Sound_queue_command_at(s32, StgPos *);
-void St19_start_clip_06_with_sound_1B4(StgRec *arg0);
-void St19_eight_point_state_01_wait_fA6_bit_0(StgRec *arg0);
+void St19_start_clip_06_with_sound_1B4(StgRec *r);
+void St19_eight_point_state_01_wait_fA6_bit_0(StgRec *r);
 void Hud_row_remove_object(void *);
-void St19_step_move_reverse_heading(StgRec *arg0);
-void St19_step_eight_point_actor_state_04_idle(StgRec *arg0);
+void St19_step_move_reverse_heading(StgRec *r);
+void St19_step_eight_point_actor_state_04_idle(StgRec *unused);
 extern u32 St19_kind_41_scene_actor_phases[];
 void Stg_actor_phase_update_b(ObjHdr *h);
-void St19_pose_kind_41_actor_at_y_minus_50(StgRec *arg0);
-void St19_pose_kind_41_actor_at_y_0(StgRec *arg0);
-void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *arg0);
+void St19_pose_kind_41_actor_at_y_minus_50(StgRec *r);
+void St19_pose_kind_41_actor_at_y_0(StgRec *r);
+void St19_place_actor_clear_f0D_on_scene_word_2D(StgRec *r);
 extern u32 St19_proximity_actor_states[];
-void St19_dispatch_proximity_actor(ObjHdr *arg0);
-void St19_release_proximity_actor(StgRec *arg0);
-void Stg_set_mode_1(StgRec *arg0);
-void St19_count_down_f35E_then_step_1(StgRec *arg0);
+void St19_dispatch_proximity_actor(ObjHdr *h);
+void St19_release_proximity_actor(StgRec *rec);
+void Stg_set_mode_1(StgRec *rec);
+void St19_count_down_f35E_then_step_1(StgRec *r);
 void St19_step_sound_script(StgRec *r);
-void St19_step_sound_script_after_first_tick(StgRec *arg0);
-void St19_turn_to_player_then_state_1(StgRec *arg0);
+void St19_step_sound_script_after_first_tick(StgRec *r);
+void St19_turn_to_player_then_state_1(StgRec *r);
 extern u32 St19_homing_shot_states[];
-void Stg_dispatch_homing_shot_state(ObjHdr *arg0);
-void Stg_idle_homing_shot_2(StgRec *arg0);
-void Stg_play_sound_144_at_pos(StgRec *arg0);
-void Stg_homing_shot_launch_sound_141(StgRec *arg0);
-void Stg_idle_homing_shot_sound_0(StgRec *arg0);
-void Stg_homing_shot_delayed_sound_142(StgRec *arg0);
-void St19_spawn_kind5_effect_at_pos_9834(StgRec *arg0);
-void St19_spawn_kind5_effect_at_pos_9854(StgRec *arg0);
+void Stg_dispatch_homing_shot_state(ObjHdr *h);
+void Stg_idle_homing_shot_2(StgRec *unused);
+void Stg_play_sound_144_at_pos(StgRec *r);
+void Stg_homing_shot_launch_sound_141(StgRec *r);
+void Stg_idle_homing_shot_sound_0(StgRec *unused);
+void Stg_homing_shot_delayed_sound_142(StgRec *r);
+void St19_spawn_kind5_effect_at_pos_9834(StgRec *r);
+void St19_spawn_kind5_effect_at_pos_9854(StgRec *r);
 extern u8 D_80117F17[];
 extern u8 D_80117F19[];
-void Stg_homing_shot_add_near_entry(StgRec *arg0);
+void Stg_homing_shot_add_near_entry(StgRec *r);
 extern u32 St19_sprite_drop_states[];
-void Stg_sprite_drop_run(ObjHdr *arg0);
-void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
-void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
+void Stg_sprite_drop_run(ObjHdr *h);
+void Stg_sprite_drop_set_end_fx_kind7(StgRec *r, StgFx *fx);
+void Stg_sprite_drop_set_end_fx_kind3(StgRec *r, StgFx *fx);
 extern u32 St19_homing_orb_handlers[];
-void St19_dispatch_homing_orb(ObjHdr *arg0);
+void St19_dispatch_homing_orb(ObjHdr *hdr);
 extern u32 St19_route_and_facing_actor_subtypes[];
-void Stg_dispatch_subtype(ObjHdr *arg0);
-void St19_defer_record_10C_free_B320(u8 *arg0);
+void Stg_dispatch_subtype(ObjHdr *h);
+void St19_defer_record_10C_free_B320(u8 *rec);
 void Cd_enqueue_7_id(u32);
 void Stg_route_aim_point(StgRec *);
 extern u8 St19_route_segment_origins[];
@@ -428,7 +428,7 @@ void Stg_route_point_event(StgRec *r) {
     }
 }
 
-void Stg_route_actor_hit_on_contact(StgMove *arg0);
+void Stg_route_actor_hit_on_contact(StgMove *rec);
 extern u8 St19_route_segment_targets[];
 /* Per-tick update. If f44 != 0x140: f44 += f4C. If f56 != 0x800: f56 -= 10, floored at 0x800.
  * Calls Position_add_rotated_offset(&pos, rec+0x1C, f56 + 0x800, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec), then
@@ -907,7 +907,7 @@ typedef struct {
 PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)rec)
 extern u8 St19_event_object_reach_box[];
-void Pool_defer_classE0_free(u8 *arg0);
+void Pool_defer_classE0_free(u8 *rec);
 /* Init: f00 |= 6, Table_lookup_entry_stage(rec, rec + 3), matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0,
  * RotMatrixY((f03 & 3) << 10, m), f40 = 0x808080, f10 = St19_event_object_reach_box, f48 = f4C = f09 = f0A = f0C = 0, f0F = 0x28,
  * f08++. If Game_stage == STAGE_AREA(STAGE_DOWNTOWN, 1), with t = f0D * 4: if Sce_flag_test(t + 0x681), Pool_defer_classE0_free(rec) and return;
@@ -958,8 +958,8 @@ void Stg_event_object_init(StgRec *rec) {
 #undef ORB
 
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
-u8 Stg_player_in_reach(StgRec *arg0, StgRec *pl);
-s32 Stg_selected_react(StgRec *arg0);
+u8 Stg_player_in_reach(StgRec *r, StgRec *pl);
+s32 Stg_selected_react(StgRec *obj);
 /* If Stg_player_in_reach(rec, player) != 0: if Stg_selected_react(rec) != 0, f08++; if the word at f48 has mask
  * 0x20000000, f09 = 3, state = 0, f08++. Then if the word at f48 is negative: f09 = 3, state = 0x1E,
  * f0C |= 8, f08++. */
@@ -1034,7 +1034,7 @@ void Stg_message_event_step(StgRec *r) {
     }
 }
 
-void Stg_flag_681_set(u8 arg0, u8 arg1);
+void Stg_flag_681_set(u8 idx, u8 off);
 extern s32 D_8008CE00;
 extern s32 D_8008CE04;
 extern s32 D_8008CE08;
@@ -1432,7 +1432,7 @@ s32 Stg_selected_react(StgRec *obj) {
 }
 
 void Sce_flag_clear(u32 n);
-void Sce_flag_select_in_group(u32 arg0);
+void Sce_flag_select_in_group(u32 selected_flag);
 /* With a = Sce_flag_test(0x220), b = Sce_flag_test(0x221): if both are set, Sce_flag_clear(0x220),
  * Sce_flag_clear(0x221), Sce_flag_select_in_group(0x2E0). If a is set and b is clear, Sce_flag_clear(0x220),
  * Sce_flag_set(0x221). Otherwise Sce_flag_set(0x220). */
@@ -1547,8 +1547,8 @@ void Stg_award_a_state_run(StgRec *obj) {
 }
 
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
-s32 Stg_award_a_ready(StgRec *arg0);
-void Stg_award_a_part_spawn(StgRec *arg0);
+s32 Stg_award_a_ready(StgRec *r);
+void Stg_award_a_part_spawn(StgRec *rec);
 /* If D_800B5334 == rec: f09 = 1, state = 0. Otherwise with w = the word at f48: if w has mask 0x20000000, then
  * if (u8)Stg_award_a_ready(rec) != 0, f09 = 2; else Stg_award_a_part_spawn(rec) and Sound_queue_command_at(0x13D, &f38). Else if
  * w < 0: f09 = 0, f08++. */
@@ -1746,7 +1746,7 @@ void Stg_award_a_part_pose(StgRec *rec) {
     RotMatrixY(rec->f0B << 6, m);
 }
 
-void Stg_award_a_burst_spawn(StgRec *arg0);
+void Stg_award_a_burst_spawn(StgRec *r);
 /* Step of a pickup rising out of its holder (st0d's Stg_award_a_part_move): the holder record is at 0x44. Step 0 starts the 16.16
  * height at 0x48 from f38.y with an upward speed 0x200000 at 0x4C; step 1 lets the holder know (Stg_award_a_burst_spawn) when its
  * f0C word says 0x1001xx; step 2 moves the pickup up under gravity (0x40000 per frame) while spinning it (matrix at 0x18: Z
@@ -1910,7 +1910,7 @@ void Stg_award_b_wait(StgRec *r) {
     }
 }
 
-s32 Stg_award_b_ready(StgRec *arg0);
+s32 Stg_award_b_ready(StgRec *r);
 /* Pickup collection step (st05's Stg_award_b_give): step 0 waits for Actor_end_check on the player, then puts the player in kind 3 (f448
  * 0x30, the word at 0xC cleared); step 1 opens the item message (Moji_start_row_message: a money amount when f0D has bit 7, else the item
  * byte f0E, else mode 2) and sets flag 0x400 + f0C, or posts f0E through Player_post_request when f0D is 0; step 2 waits for bit 27 of

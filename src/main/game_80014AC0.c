@@ -9,7 +9,7 @@
 extern u32 Motion_script_rows[]; /* per-kind tables (rows of addresses, indexed by the record's byte at +3) */
 extern u8 Motion_object_collision_bounds[];  /* six signed halfwords with the object collision bounds */
 void Motion_step_object(u8 *rec, u8 *sub);
-void Table_lookup_entry_stage(u8 *rec, u8 *arg1);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
 
 /* Marks the stage object live, looks up its stage entry and clears the motion fields.
  * Looks up the script by object kind and instance index. An object without a
@@ -214,9 +214,9 @@ void Motion_script_run(u8 *rec, u8 *sub) {
 
 typedef struct { u8 b[8]; } B8;   /* the 8- and 16-byte records, as the original copies them (B8 byte-aligned, B16 word-aligned) */
 typedef struct { u32 w[4]; } B16;
-void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
+void Sound_queue_command(u16 id, s32 word_a, s32 word_b);
 void Motion_script_run(u8 *rec, u8 *sub);
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 
 /* Updates an active stage object in slot 1 of Motion_object_state_handlers. Takes a snapshot, advances Motion_script_run
  * when the countdown expires, and applies velocity and motion deltas. Services sound requests and

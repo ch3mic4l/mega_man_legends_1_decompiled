@@ -489,7 +489,7 @@ extern s16 D_800C1CAA;
 extern s32 St0e_entry_object_ground_probe_vector[3];
 extern u8 St0e_entry_object_default_reach_box[];
 extern u8 St0e_entry_object_alternate_reach_box[];
-void Stg_entry_object_step(StgRec *arg0);
+void Stg_entry_object_step(StgRec *rec);
 
 /* Builds the matrix at +0x18 (diagonal 0x1000, the rest of f1C..f34 cleared), f00 |= 6, sets the halfword at +0x32
  * to f0F as s8 times 16 and calls RotMatrixYXZ on the SVECTOR at +0x30. Table_lookup_entry_stage(rec, NULL) in stage 0xE,
@@ -1471,7 +1471,7 @@ void St0e_dispatch_eighth_scale_actor(StgFx *hdr) {
     PS1_FN(StgFn, St0e_eighth_scale_actor_handlers[obj->f08])(obj);
 }
 
-void St0e_step_eighth_scale_actor(StgRec *arg0);
+void St0e_step_eighth_scale_actor(StgRec *rec);
 
 /* Init: matrix at +0x18 with diagonal 0x1000, halfwords at +0x2C, +0x2E, +0x30 = 0, f00 |= 6, Table_lookup_entry_stage(rec,
  * NULL), f08 = 1, f09 = 0, state = 0, f0B = 0, f40 = 0x2C808080; the halfword at +0x34 = 0x605, 0x606 or 0x604 for

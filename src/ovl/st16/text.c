@@ -16,7 +16,7 @@ void StgFx_step_growing_fade(StgFx *);
 
 void StgFx_step_radial_fall(StgRec *);
 
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *rec);
 
 extern u8 St16_pool_20_handler_rows[];
 extern u8 St16_pool_40_handler_rows[];
@@ -108,7 +108,7 @@ void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, St16_area_handler_rows[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-void Scene_start_transition(s32 arg0);
+void Scene_start_transition(s32 mode);
 
 /* When f04 == 0: Scene_start_transition(0x31) and f04++. */
 /* Starts transition mode 0x31 once for this entry handler, then advances f04.
@@ -238,7 +238,7 @@ void Stg_cue_flight_request_2(StgStepHdl *step) {
     }
 }
 
-void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
+void Camera_init_scene_motion(s32 offset_x, s32 offset_y, s32 offset_z);
 u8 *Scene_spawn_record(u8 *rec);
 extern u32 D_800BC7F0;
 extern u8 St16_first_flight_spawn_records[];

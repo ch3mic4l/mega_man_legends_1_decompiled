@@ -825,7 +825,7 @@ typedef struct {
 } StgFoeEff;
 PS1_LAYOUT(StgFoeEff, 0xE);
 
-void Stg_foe_step_combat_actor(StgRec *arg0);
+void Stg_foe_step_combat_actor(StgRec *foe);
 
 /* Sets the colour halfword (the pad of the 16 vectors from 0x180) of a foe record to c. */
 static inline void Foe_set_tint(StgRec *rec, u16 c) {
@@ -1390,8 +1390,8 @@ void Stg_foe_step_fade_reappear(StgRec *foe) {
     }
 }
 
-s32 Stg_foe_take_kind_30_effect(StgRec *arg0, s32 arg1);
-void Stg_draw_radial_bands(StgRec *arg0, s32 arg1);
+s32 Stg_foe_take_kind_30_effect(StgRec *rec, s32 index);
+void Stg_draw_radial_bands(StgRec *record, s32 index);
 
 /* The record's tail from the flags at 0x440 as this handler sees it (PS1-layout: offsets from 0x440 in the comments). */
 typedef struct {

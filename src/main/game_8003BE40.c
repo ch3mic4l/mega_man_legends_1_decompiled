@@ -282,8 +282,8 @@ void Actor_mode_step(void *rec) {
     }
 }
 
-void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
-s32 Record_height_probe(u8 *arg0);
+void Sound_queue_command(u16 id, s32 word_a, s32 word_b);
+s32 Record_height_probe(u8 *rec);
 s32 Contact_move_actor(u8 *rec);
 u16 Stage_trigger_test(u8 *rec);
 void Contact_carry_actor_pose(u8 *rec, u8 *o);
@@ -2824,7 +2824,7 @@ s32 Actor_try_sideways_leap(u8 *actor) {
 }
 
 s32 Map_wall_probe_actor(u8 *rec);
-s32 Map_probe_floor(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
+s32 Map_probe_floor(u8 *pos, s32 *vec, s32 dy, u32 cls);
 
 /* A sideways step of the actor rec up onto a ledge (Actor_action_first_handlers entries 7 and 8 try it first). It needs the mode byte +0x74 set,
  * +0x46 above 0, the floor under the actor (Record_height_probe, less 0x30 and the halfword +0xA of the block at +0x78) not above its height +0x16, a wall

@@ -153,7 +153,7 @@ void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Actor_anim_tick_b(void *rec);
 extern u32 St0f_player_turn_sequence_states[];
 void Stg_state_dispatch_frame_update(ObjHdr *h);
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
 void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 s32 Record_height_probe(u8 *rec);
 extern s32 St0f_turn_sequence_actor_reach_box;

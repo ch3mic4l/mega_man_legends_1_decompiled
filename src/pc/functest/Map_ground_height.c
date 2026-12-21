@@ -57,12 +57,12 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 Map_cell_tile(s16 *arg0);
-s32 Map_clip_box(s16 *box, s32 arg1);
-s32 Map_clip_wall_right_top(s16 *box, s32 arg1);
-s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
-s32 Map_clip_wall_right_bottom(s16 *box, s32 arg1);
-s32 Map_clip_wall_left_bottom(s16 *box, s32 arg1);
+s32 Map_cell_tile(s16 *point);
+s32 Map_clip_box(s16 *box, s32 unused_type);
+s32 Map_clip_wall_right_top(s16 *box, s32 type);
+s32 Map_clip_wall_left_top(s16 *box, s32 type);
+s32 Map_clip_wall_right_bottom(s16 *box, s32 type);
+s32 Map_clip_wall_left_bottom(s16 *box, s32 type);
 s32 Map_clip_diamond(s16 *box);
 s32 Map_clip_octagon(s16 *box);
 typedef s32 BoxFn(s16 *box, s32 type);

@@ -82,7 +82,7 @@ void MainGate_step_south_terminal(StgFx *terminal) {
 
 typedef struct { u8 b[4]; } StgBlob4; /* alignment 1: the copy is a lwl/lwr/swl/swr pair */
 extern StgBlob4 St1a_flag_35_trigger_box; /* the rodata word 0x0104FEFE (INCLUDE_RODATA below) */
-s32 Stg_player_in_box(StgRec *arg0, StgBlob4 *arg1);
+s32 Stg_player_in_box(StgRec *rec, StgBlob4 *rect);
 
 /* Sets trigger mask 1 after flag 0x35 or entry into the rectangle.
  * Entry before flag 0x35 also sets scene flag 0x604. */

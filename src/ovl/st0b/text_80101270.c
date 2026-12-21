@@ -32,13 +32,13 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
 extern s8 Game_work;
-void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void St0b_free_multi_part_actor_and_child(StgRec *arg0);
+void Stg_fx_spawn_kind5_at_pos(void *rec);
+void St0b_free_multi_part_actor_and_child(StgRec *rec);
 void Scene_advance_script_record(void);
-void Pool_defer_classC0_free(u8 *arg0);
-void Pool_release_small_effect(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
-u8 *Scene_spawn_record(u8 *arg0);
+void Pool_defer_classC0_free(u8 *rec);
+void Pool_release_small_effect(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
+u8 *Scene_spawn_record(u8 *spawn_record);
 extern u8 St0b_boat_arrival_second_spawn_record[];
 extern u8 St0b_pool_20_handler_rows[];
 extern u8 St0b_pool_40_handler_rows[];
@@ -55,32 +55,32 @@ extern s8 D_800C1B61[];
 extern u32 St0b_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-s32 Sce_flag_test(u32 arg0);
-void St0b_step_lake_flag_transition(StgRec *arg0);
-void St0b_step_lake_flag_1D_transition(StgRec *arg0);
+s32 Sce_flag_test(u32 flag);
+void St0b_step_lake_flag_transition(StgRec *scene);
+void St0b_step_lake_flag_1D_transition(StgRec *area);
 void Scene_spawn_list(void *);
 extern u8 St0b_entry_2_spawn_list[];
-void St0b_spawn_list_set_FF_97D4_2(StgRec *arg0);
+void St0b_spawn_list_set_FF_97D4_2(StgRec *rec);
 extern u32 St0b_lake_entry_scene_phases[];
-void Stg_dispatch_f04(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *obj);
 void Cd_enqueue_2(s32, s32, s32);
-void Cd_enqueue_6(s32 arg0);
+void Cd_enqueue_6(s32 file);
 s32 Cd_is_busy(void);
 void Pool_apply_flags(s32 a, s32 b);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
-void Actor_work_clear(u8 *arg0);
+void Actor_work_clear(u8 *actor);
 extern u8 D_800A395C;
 extern s16 Fade_timer;
 void St0b_load_lake_stage_request_placed(s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void St0b_step_lake_stage_reload_request(StgRec *arg0);
+void St0b_step_lake_stage_reload_request(StgRec *rec);
 void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);
 extern u8 St0b_scene_overlay_level;
 void St0b_step_scene_overlay_fade(StgHdlRec *h);
 void St0b_cue_mode_2_then_clear_f0D_at_28_32(StgHdlRec *h);
-void Pool_defer_class40_free(u8 *arg0);
+void Pool_defer_class40_free(u8 *rec);
 void St0b_cue_release_actors_and_reload_stage(StgHdlRec *h);
 extern u8 St0b_lake_entry_scene_cue_spawn_records[];
 void St0b_cue_spawn_five_entries(StgHdlRec *h);
@@ -98,7 +98,7 @@ extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 extern u32 St0b_boat_arrival_scene_phases[];
-void Stg_dispatch_f04_b(StgRec *arg0);
+void Stg_dispatch_f04_b(StgRec *obj);
 extern u8 St0b_boat_arrival_scene_spawn_records[];
 extern u32 D_800BC7F0;
 extern u8 St0b_boat_arrival_scene_camera_commands[];
@@ -111,7 +111,7 @@ void Camera_init_scene_motion(s32, s32, s32);
 void Scene_reset_script_counters(void);
 void Fade_start_task(u32);
 void Cd_enqueue_4_id(u32);
-void St0b_load_lake_stage_request(s8 arg0);
+void St0b_load_lake_stage_request(s8 entry);
 s32 Actor_end_check(u8 *);
 
 /* Switch on f05, one step per call. Case 0 calls Pool_apply_flags(0x7E, 0x80) and Camera_init_scene_motion(0, 0,
@@ -1118,7 +1118,7 @@ void Stg_step_model_row_halfword_script_pair_rows_10_12(void *rec, void *blk) {
 }
 
 void Actor_anim_tick_b(void *rec);
-void Stg_step_model_row_halfword_script_pair_rows_10_12_b(void *arg0, void *arg1);
+void Stg_step_model_row_halfword_script_pair_rows_10_12_b(void *rec, void *blk);
 extern u32 St0b_script_actor_A570_mode_handlers[];
 
 /* Per-frame update of the scripted actor of state table St0b_script_actor_A570_mode_handlers; St0b_pool_40_kind_09_subhandlers +0x24. */
@@ -1579,7 +1579,7 @@ void Stg_step_model_row_halfword_script_pair_2A_40_a(void *rec, void *blk) {
     }
     t->f08 = t->f06;
 }
-void Stg_step_model_row_halfword_script_pair_2A_40_b(void *arg0, void *arg1);
+void Stg_step_model_row_halfword_script_pair_2A_40_b(void *rec, void *blk);
 extern u8 D_800C4C4F;
 extern u32 St0b_payload_script_actor_mode_handlers[];
 
@@ -1657,7 +1657,7 @@ void St0b_step_animation_2_script_rows_3_2(StgRec *rec) {
     }
 }
 
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
 
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
  * Table_lookup_entry_stage(rec, NULL) and Actor_anim_select_yaw_pose(rec, 3, 0), then sets f09 to 4, state to 0 and
@@ -2060,12 +2060,12 @@ void Stg_init_lake_multipart_actor(StgRec *actor) {
     Stg_update_multi_part_actor(actor);
 }
 
-void Actor_anim_select_no_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_no_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 void Actor_anim_step_pose(void *rec);
-void Actor_pose_build_yaw(u8 *arg0);
-void Actor_anim_unpack_pose(u8 *arg0);
+void Actor_pose_build_yaw(u8 *rec);
+void Actor_anim_unpack_pose(u8 *actor);
 void Hit_queue_test(u8 *rec, s32 kind, s32 arg, u32 val);
-void Stg_emit_lake_actor_effect(StgRec *arg0);
+void Stg_emit_lake_actor_effect(StgRec *rec);
 extern s16 D_800BBCF8[];
 extern u32 St0b_multipart_actor_states[];
 extern u32 St0b_child_spawn_burst_handlers[];
@@ -4308,7 +4308,7 @@ u8 Stg_near_face_skip_turn_back(StgRec *rec) {
     } while (s);
 }
 
-u8 Stg_near_face_skip_turn_back(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *rec);
 /*
  * State 3 of near-actor mode 4 (also of mode 6): turns back to the saved heading and hands the actor back to its mode f0D & 7.
  * Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (the mode 4 copy, also state 3 of mode 6; the mode 5 copy is identical code): turns the heading f56 back toward the heading saved in sub.f4 by at most sub.f6 per call (Bearing_step_toward_angle gives
@@ -4907,7 +4907,7 @@ void Stg_spark_class_run(ObjHdr *h) {
     PS1_FN(StgFn2, St0b_spark_group_kinds[rec->f03])(rec, (s32 *)((u8 *)rec + 0x88) /* PS1-layout: the row block past f88 */);
 }
 
-void Stg_spark_entry_step_and_draw(StgRec *arg0, s32 arg1, s32 arg2);
+void Stg_spark_entry_step_and_draw(StgRec *rec, s32 row, s32 slot);
 extern s16 D_800C1B6C;
 extern u16 D_800C1B6E;
 

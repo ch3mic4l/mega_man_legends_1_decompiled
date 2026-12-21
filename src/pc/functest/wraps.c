@@ -54,7 +54,7 @@ FtMapQuad *ft_hook_Map_scan_columns;
 FtMapQuad *ft_hook_Map_scan_rows;
 FtMapDrain *ft_hook_Map_draw_queued_tiles;
 
-s32 __real_Map_probe_move_blocked(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
+s32 __real_Map_probe_move_blocked(u8 *pos, u8 *pos2, s32 *vec, u32);
 s32 __real_Actor_probe_player_direction(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
 SVECTOR *__real_Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 void __real_Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side);
@@ -313,7 +313,7 @@ void __real_Position_add_rotated_offset(s16 *pos, s32 *fix, s32 ang, s32 a, s32 
 s32 __real_Contact_move_actor(u8 *rec);
 s32 __real_Record_height_probe(u8 *rec);
 s32 __real_Contact_probe_actor(u8 *rec);
-s32 __real_Map_probe_floor(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
+s32 __real_Map_probe_floor(u8 *pos, s32 *vec, s32, u32);
 s32 __real_Sound_queue_command_at(s32 id, StgPos *pos);
 u8 *__real_Pool_take_class60_actor(void);
 
@@ -1055,7 +1055,7 @@ s32 Nearobj_slot_take(u8 *fx, s32 addr) {
 }
 
 FtSub426F8 *ft_hook_Weapon_dispatch_special;
-void __real_Weapon_dispatch_special(u8 *arg0);
+void __real_Weapon_dispatch_special(u8 *);
 void __wrap_Weapon_dispatch_special(u8 *arg0) {
     if (ft_hook_Weapon_dispatch_special != NULL)
         ft_hook_Weapon_dispatch_special(arg0);
@@ -1064,7 +1064,7 @@ void __wrap_Weapon_dispatch_special(u8 *arg0) {
 }
 
 FtSub42734 *ft_hook_Weapon_dispatch_normal;
-void __real_Weapon_dispatch_normal(u8 *arg0);
+void __real_Weapon_dispatch_normal(u8 *);
 void __wrap_Weapon_dispatch_normal(u8 *arg0) {
     if (ft_hook_Weapon_dispatch_normal != NULL)
         ft_hook_Weapon_dispatch_normal(arg0);
@@ -1213,7 +1213,7 @@ MATRIX *__wrap_MulMatrix(MATRIX *a, MATRIX *b) {
 }
 
 MATRIX *__real_RotMatrix(SVECTOR *r, MATRIX *m);
-void __real_Map_part_slope_height(s16 *box, u16 arg1);
+void __real_Map_part_slope_height(s16 *box, u16);
 
 void __real_RotMatrixYXZ(SVECTOR *r, MATRIX *m);
 void __real_Math_rotate_point_about_pivot(MATRIX *m, VECTOR *a, VECTOR *b);

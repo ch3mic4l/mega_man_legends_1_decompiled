@@ -47,16 +47,16 @@
 
 s32 Actor_try_ledge_step(u8 *rec);
 s32 Record_height_probe(u8 *rec);
-s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 arg3);
+s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 cls);
 s32 Map_wall_probe_actor(u8 *rec);
-s32 Map_probe_floor(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
-void Camera_replace_queued_command(s32 arg0);
-s32 Pool_class_of_id(u32 arg0);
-s32 Map_clip_box(s16 *box, s32 arg1);
-s32 Map_clip_wall_right_top(s16 *box, s32 arg1);
-s32 Map_clip_wall_left_top(s16 *box, s32 arg1);
-s32 Map_clip_wall_right_bottom(s16 *box, s32 arg1);
-s32 Map_clip_wall_left_bottom(s16 *box, s32 arg1);
+s32 Map_probe_floor(u8 *pos, s32 *vec, s32 dy, u32 cls);
+void Camera_replace_queued_command(s32 command_address);
+s32 Pool_class_of_id(u32 id);
+s32 Map_clip_box(s16 *box, s32 unused_type);
+s32 Map_clip_wall_right_top(s16 *box, s32 type);
+s32 Map_clip_wall_left_top(s16 *box, s32 type);
+s32 Map_clip_wall_right_bottom(s16 *box, s32 type);
+s32 Map_clip_wall_left_bottom(s16 *box, s32 type);
 s32 Map_clip_diamond(s16 *box);
 s32 Map_clip_octagon(s16 *box);
 

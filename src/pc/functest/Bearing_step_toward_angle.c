@@ -24,7 +24,7 @@
 
 #define SIGN_BIT (1u << 31) /* a 32-bit value, not an address */
 
-s32 Bearing_step_toward_angle(s32 arg0, s32 arg1, s32 arg2);
+s32 Bearing_step_toward_angle(s32 target, s32 current, s32 limit);
 
 static u8 keep_ram[PS1_RAM_SIZE];
 

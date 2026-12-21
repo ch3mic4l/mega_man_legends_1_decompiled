@@ -24,7 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st06__Stg_linked_slot_create(StgRec *arg0, s32 arg1, s32 arg2);
+void st06__Stg_linked_slot_create(StgRec *owner, s32 slot_index, s32 slot_kind);
 
 #define POOL_OFF 0x0009F108u  /* D_8009F108: the allocator's pool */
 #define SLOT 0x3C0u

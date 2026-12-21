@@ -31,7 +31,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0e__St0e_step_spawned_child_actor(StgRec *arg0);
+void st0e__St0e_step_spawned_child_actor(StgRec *obj);
 
 #define REC 0x001F0000u
 #define SZ_R 0x600u
