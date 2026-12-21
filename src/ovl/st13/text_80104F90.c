@@ -30,20 +30,20 @@
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, masks and record constants; the unit passed the hygiene check's
  * 1024-literal limit as more of its functions became C. */
-void Stg_actor_reaction_turn_quarter(StgRec *arg0);
-void Pool_release_small_effect(u8 *arg0);
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
-void Stg_dispatch_held_burst_phase(StgRec *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *h);
+void Pool_release_small_effect(u8 *rec);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
+void Stg_dispatch_held_burst_phase(StgRec *obj);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 Moji_start_stage_message(s32, s32);
 extern s8 Game_work;
-void Stg_actor_enter_phase1_clip_0F(void *arg0);
-void Pool_defer_classC0_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
-void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class40_free(u8 *arg0);
+void Stg_actor_enter_phase1_clip_0F(void *p);
+void Pool_defer_classC0_free(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
+void Pool_defer_classE0_free(u8 *rec);
+void Pool_defer_class60_free(u8 *rec);
+void Pool_defer_class40_free(u8 *rec);
 extern u8 St13_pool_20_handler_rows[];
 extern u8 St13_pool_40_handler_rows[];
 extern u8 St13_pool_60_handlers[];
@@ -60,51 +60,51 @@ void St13_clear_scene_flags_621_to_63A(void);
 extern s32 St13_area_12_spawn_list;
 void St13_start_entry_script_and_clear_scene_flags(TitleCtl *);
 s32 Stg_flag_1FF_set(TitleCtl *);
-void Sce_flag_clear(u32 arg0);
+void Sce_flag_clear(u32 id);
 extern u32 St13_actor_chaser_handlers[];
-void St13_dispatch_actor_chaser(ObjHdr *arg0);
+void St13_dispatch_actor_chaser(ObjHdr *hdr);
 void Stg_actor_idle_until_hit(StgRec *);
 void Stg_actor_anim_then_return_to_chase(StgRec *);
-void Stg_dispatch_zero_or_other_state(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state(StgRec *rec);
 void Stg_actor_chase_lead_in(StgRec *);
 void Stg_actor_chase_player(StgRec *);
-void Stg_dispatch_zero_or_other_state_b(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_b(StgRec *rec);
 void Stg_step_actor_chaser_mode_03_idle(StgRec *);
 void Stg_actor_charge_until_anim_end(StgRec *);
 void Stg_actor_turn_until_anim_end(StgRec *);
-void Stg_dispatch_zero_or_other_state_c(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_c(StgRec *rec);
 extern u32 St13_actor_chaser_knockdown_handlers[];
-void Stg_dispatch_state(StgRec *arg0);
-void Stg_actor_return_to_chase(u8 *arg0);
-void St13_defer_class40_free_1D1C(StgRec *arg0);
+void Stg_dispatch_state(StgRec *obj);
+void Stg_actor_return_to_chase(u8 *p);
+void St13_defer_class40_free_1D1C(StgRec *rec);
 extern u32 St13_spark_emitter_handlers[];
-void St13_dispatch_spark_emitter(ObjHdr *arg0);
-void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
-void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
+void St13_dispatch_spark_emitter(ObjHdr *hdr);
+void Stg_throwable_set_break_fx(StgRec *rec, StgFx *fx);
+void Stg_fill_position_effect_19(StgRec *rec, StgFx *fx);
 extern u32 St13_enemy_shot_handlers[];
-void St13_dispatch_enemy_shot(ObjHdr *arg0);
-void Stg_enemy_shot_release(StgRec *arg0);
+void St13_dispatch_enemy_shot(ObjHdr *hdr);
+void Stg_enemy_shot_release(StgRec *rec);
 extern u32 St13_leaper_handlers[];
-void St13_dispatch_leaper(ObjHdr *arg0);
+void St13_dispatch_leaper(ObjHdr *hdr);
 void Stg_leaper_tilt_forward(StgRec *);
 void Stg_leaper_walk_step(StgRec *);
-void Stg_dispatch_zero_or_other_state_d(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_d(StgRec *rec);
 void Stg_leaper_turn_to_player(StgRec *);
 void Stg_leaper_approach_step(StgRec *);
-void Stg_dispatch_zero_or_other_state_e(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_e(StgRec *rec);
 void Stg_leaper_leap_air(StgRec *);
 void Stg_leaper_leap_rebound_fall(StgRec *);
-void Stg_dispatch_zero_or_other_state_f(StgRec *arg0);
-void St13_defer_record_10C_free_45F8(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state_f(StgRec *rec);
+void St13_defer_record_10C_free_45F8(StgRec *rec);
 extern u32 St13_sprite_fx_handlers[];
-void St13_dispatch_sprite_fx(ObjHdr *arg0);
-void Stg_sprite_fx_fade_shrink(StgRec *arg0);
+void St13_dispatch_sprite_fx(ObjHdr *hdr);
+void Stg_sprite_fx_fade_shrink(StgRec *h);
 extern u32 St13_fx_subtype_handlers[];
-void Stg_dispatch_subtype(ObjHdr *arg0);
+void Stg_dispatch_subtype(ObjHdr *h);
 extern u32 St13_wandering_spark_handlers[];
-void St13_dispatch_wandering_spark(StgFx *arg0);
+void St13_dispatch_wandering_spark(StgFx *h);
 extern u32 St13_watch_handlers[];
-void St13_dispatch_watch(ObjHdr *arg0);
+void St13_dispatch_watch(ObjHdr *hdr);
 void Stg_watch_update(StgRec *);
 extern s8 D_800C1B61[];
 extern u32 St13_watch_lists_by_stage[];
@@ -510,7 +510,7 @@ extern s16 D_800C1CAA;
 extern s32 St13_entry_object_ground_probe_vector[3];
 extern u8 St13_entry_object_default_reach_box[];
 extern u8 St13_entry_object_alternate_reach_box[];
-void Stg_entry_object_step(StgRec *arg0);
+void Stg_entry_object_step(StgRec *rec);
 
 /* The same body as st14 Stg_init_entry_object (the setup of a stage entry object; see there). */
 /* PS1EXACT(M34/P4/D17/D7): The word at +0x28 writes matrix padding through the record view. Keep pad[4], the saved flag address and raw +0x2C pointer. */
@@ -914,7 +914,7 @@ PS1_LAYOUT(St13Req, 0x1A);
 extern u8 Stage_request[];
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern s8 D_800C356C;
-s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32 id, StgPos *at);
 
 /* Plays sound 0x179 and loads a fixed camera entry (D_800C3560..D_800C3571, D_800C356C = 1) chosen by the stage, then
  * f09++. Also in st0e, st14. */
@@ -1044,7 +1044,7 @@ void Stg_burst_object_wait_hold(StgRec *rec) {
     Hit_queue_test((u8 *)rec, 5, -1, 0);
 }
 
-void Contact_clear_carry_links(s32 arg0);
+void Contact_clear_carry_links(s32 object_addr);
 void func_8010D9F8(s32, s32, s32, void *);
 
 /* After the f0D delay, 16 calls of overlay-local func_8010D9F8(0, kind, 1, &p) (a stale instruction tail: the PC
@@ -1147,7 +1147,7 @@ void Stg_player_contact_frame_update(StgFx *h) {
     ScaleMatrix((MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */, &scale);
 }
 
-s32 Map_tile_in_stage_rect(s32 arg0, s16 *arg1);
+s32 Map_tile_in_stage_rect(s32 rectangle, s16 *position);
 
 /* Set-up of a st13 stage record: zeroes the three halfwords at +0x30, sets bits 1 and 2 of f00, runs Table_lookup_entry_stage on it,
  * stores its draw constants (colour word 0x2C808080: code 0x2C, grey 0x80) and then, for one of two fixed map coordinates picked by
@@ -3250,7 +3250,7 @@ u8 Stg_near_face_skip_turn_back(StgRec *rec) {
     } while (s);
 }
 
-u8 Stg_near_face_skip_turn_back(StgRec *arg0);
+u8 Stg_near_face_skip_turn_back(StgRec *rec);
 /*
  * State 3 of near-actor mode 4 (also of mode 6): turns back to the saved heading and hands the actor back to its mode f0D & 7.
  * Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (the mode 4 copy, also state 3 of mode 6; the mode 5 copy is identical code): turns the heading f56 back toward the heading saved in sub.f4 by at most sub.f6 per call (Bearing_step_toward_angle gives
@@ -4354,7 +4354,7 @@ void Stg_actor_variant_init(StgRec *actor) {
 }
 
 extern u32 St13_actor_variant_state_handlers[];
-void Stg_actor_ground_follow(StgRec *arg0);
+void Stg_actor_ground_follow(StgRec *rec);
 s32 Bearing_turn_quadrant(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 
 /* The small groups the handler keeps registers on (PS1-layout, offsets from the record start in the comments). */
@@ -4669,7 +4669,7 @@ void Stg_actor_patrol_step(StgRec *obj) {
     }
 }
 
-void Stg_actor_patrol_turn_back(StgRec *arg0);
+void Stg_actor_patrol_turn_back(StgRec *h);
 
 /* When any of mask 0xF00 of fC4 is set: f380 = (f56 + 0x800) & 0xFFF, state = 5, fAC = 0xE if f56
  * > f380 else 0xD, Actor_anim_select_yaw_pose(r, fAC, 0), Stg_actor_patrol_turn_back(r) and return. Otherwise
@@ -5347,7 +5347,7 @@ void Stg_actor_hop_airborne(StgRec *rec) {
     }
 }
 
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 
 /* When fA7 == -1: fAC = 1, Actor_anim_select_yaw_pose(r, 1, 0), f44 = 0x50, f09 = 0, state = 0, f0F = 0, f385 =
  * 0x78, byte +0x384 = 0, mask 0x03 cleared in fCA. */
