@@ -20,17 +20,17 @@
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 void Actor_anim_tick_b(void *rec);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void Stg_actor_reaction_turn_quarter(StgRec *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *h);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void Pool_release_small_effect(u8 *arg0);
-void Pool_defer_classE0_free(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
+void Pool_defer_classE0_free(u8 *rec);
 void Table_lookup_entry_stage(u8 *, u8 *);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
 extern u8 St09_pool_20_handler_rows[];
 extern u8 St09_pool_40_handler_rows[];
 extern u8 St09_pool_60_handlers[];
@@ -45,24 +45,24 @@ extern s8 D_800C1B61[];
 extern u32 St09_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void Stg_area_start_transition_0_on_flag_7B0(StgRec *arg0);
+void Stg_area_start_transition_0_on_flag_7B0(StgRec *r);
 extern u32 St09_scene_f04_handlers[];
-void Stg_dispatch_f04(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *rec);
 void Stg_step_camera_and_scene_scripts(void);
-s32 Pool_class_of_id(u32 arg0);
+s32 Pool_class_of_id(u32 id);
 extern s32 St09_spawned_slot_mask;
 extern u32 St09_spawned_slot_actors[];
-void Stg_spawn_queue_run_slot(s8 arg0);
-void St09_defer_record_3C0_free_3A48(u8 *arg0);
+void Stg_spawn_queue_run_slot(s8 slot);
+void St09_defer_record_3C0_free_3A48(u8 *rec);
 extern u8 St09_turn_choice_weights[];
-s32 Stg_turn_pick_weighted(StgRec *arg0);
+s32 Stg_turn_pick_weighted(StgRec *obj);
 extern u32 St09_ground_offset_actor_mode_handlers[];
 extern u8 St09_ground_offset_group_last_ticks[];
 extern u8 St09_ground_offset_group_timers[];
 s32 Chase_step_toward_player(void *, u8 *);
 void Stage_pickup_drop_first(void *, void *);
-s32 St09_mode_pick_weighted(StgRec *arg0);
-s32 St09_damage_take_with_stun(StgRec *arg0);
+s32 St09_mode_pick_weighted(StgRec *r);
+s32 St09_damage_take_with_stun(StgRec *rec);
 
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
@@ -1552,7 +1552,7 @@ void Stg_kind_actor_init(u8 *obj) {
 
 extern u32 St09_kind_actor_mode_handlers[];
 s32 Stg_slot_hit_reaction(StgRec *);
-s32 Stg_react_pick_weighted(StgRec *arg0);
+s32 Stg_react_pick_weighted(StgRec *r);
 
 /* Mode slot 1 of the kind actor (st09 St09_kind_actor_handlers; slot 0 Stg_kind_actor_init): the per-frame update. Group flag 0x20 sets or clears
  * flag 0x10 from Chase_step_toward_player on +0x36C, flag 2 runs Stg_slot_hit_reaction, then the f09 state St09_kind_actor_mode_handlers[f09] runs; when it is done

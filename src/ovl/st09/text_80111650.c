@@ -14,16 +14,16 @@
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 void Actor_anim_tick_b(void *rec);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void Stg_actor_reaction_turn_quarter(StgRec *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *h);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void Pool_release_small_effect(u8 *arg0);
-void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
+void Pool_defer_classE0_free(u8 *rec);
+void Pool_defer_class60_free(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
 extern u8 St09_pool_20_handler_rows[];
 extern u8 St09_pool_40_handler_rows[];
 extern u8 St09_pool_60_handlers[];
@@ -38,77 +38,77 @@ extern s8 D_800C1B61[];
 extern u32 St09_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void Stg_area_start_transition_0_on_flag_7B0(StgRec *arg0);
+void Stg_area_start_transition_0_on_flag_7B0(StgRec *r);
 extern u32 St09_scene_f04_handlers[];
-void Stg_dispatch_f04(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *rec);
 void Stg_step_camera_and_scene_scripts(void);
-s32 Pool_class_of_id(u32 arg0);
+s32 Pool_class_of_id(u32 id);
 extern s32 St09_spawned_slot_mask;
 extern u32 St09_spawned_slot_actors[];
-void Stg_spawn_queue_run_slot(s8 arg0);
-void St09_defer_record_3C0_free_3A48(u8 *arg0);
+void Stg_spawn_queue_run_slot(s8 slot);
+void St09_defer_record_3C0_free_3A48(u8 *rec);
 extern u8 St09_turn_choice_weights[];
-s32 Stg_turn_pick_weighted(StgRec *arg0);
-void St09_defer_record_3C0_free_5D20(StgRec *arg0);
-void St09_hit_pause_4_frames(StgRec *arg0);
+s32 Stg_turn_pick_weighted(StgRec *obj);
+void St09_defer_record_3C0_free_5D20(StgRec *rec);
+void St09_hit_pause_4_frames(StgRec *r);
 u8 *Pool_take_small_effect(void);
 s32 Contact_move_actor(u8 *rec);
 void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
-void St09_step_actor_impact_lunge(StgRec *arg0);
+void St09_step_actor_impact_lunge(StgRec *actor);
 extern u8 St09_mode_pick_weights[];
-s32 St09_mode_pick_weighted(StgRec *arg0);
+s32 St09_mode_pick_weighted(StgRec *r);
 void Hit_queue_test(u8 *, s32, s32, u32);
 extern u32 St09_actor_with_children_modes[];
-void Stg_actor_with_children_step(StgRec *arg0);
+void Stg_actor_with_children_step(StgRec *r);
 extern u32 St09_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void St09_defer_record_3C0_free_8098(StgRec *h);
 void Player_post_request(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
-void Stg_step_husband_dialogue_cue(StgRec *arg0);
-void St09_defer_record_3C0_free_8C70(u8 *arg0);
+void Stg_step_husband_dialogue_cue(StgRec *actor);
+void St09_defer_record_3C0_free_8C70(u8 *rec);
 extern u8 St09_reaction_weights[];
-s32 Stg_react_pick_weighted(StgRec *arg0);
+s32 Stg_react_pick_weighted(StgRec *r);
 extern u32 St09_actor_slot_handlers[];
 typedef void StgFnV1(StgRec *, s32);
 void Stg_actor_slot_run(ObjHdr *h);
-s32 Chase_step_toward_player(void *arg0, u8 *arg1);
+s32 Chase_step_toward_player(void *chase, u8 *actor);
 extern u32 St09_interactive_object_handlers[];
 typedef void StgU8Fn(u8 *);
-void Stg_interactive_object_run(StgRec *arg0, s32 arg1);
-void St09_defer_record_3C0_free_A9B0(u8 *arg0);
-void St09_defer_record_3C0_free_B998(u8 *arg0);
-void Stg_actor_patrol_wait_timer(StgRec *arg0);
-void Stg_actor_approach_return_after_wait(StgRec *arg0);
+void Stg_interactive_object_run(StgRec *rec, s32 unused);
+void St09_defer_record_3C0_free_A9B0(u8 *rec);
+void St09_defer_record_3C0_free_B998(u8 *rec);
+void Stg_actor_patrol_wait_timer(StgRec *r);
+void Stg_actor_approach_return_after_wait(StgRec *r);
 extern u32 St09_close_range_states[];
-void Stg_dispatch_state(StgRec *arg0);
-void Stg_actor_close_wait_event(StgRec *arg0);
-void Stg_actor_close_ramp_up(StgRec *arg0);
-void Stg_actor_close_ramp_down(StgRec *arg0);
+void Stg_dispatch_state(StgRec *obj);
+void Stg_actor_close_wait_event(StgRec *r);
+void Stg_actor_close_ramp_up(StgRec *r);
+void Stg_actor_close_ramp_down(StgRec *r);
 s32 Record_height_probe(u8 *rec);
 extern u32 St09_actor_hop_handlers[];
-void Stg_actor_hop_step(StgRec *arg0);
-void Stg_actor_hop_start(StgRec *arg0);
-void Stg_actor_reaction_turn_hold_tint(u8 *arg0);
+void Stg_actor_hop_step(StgRec *r);
+void Stg_actor_hop_start(StgRec *r);
+void Stg_actor_reaction_turn_hold_tint(u8 *rec);
 extern u32 St09_chase_actor_states[];
 void Stg_actor_run(ObjHdr *h);
 extern u32 St09_dash_states[];
-void Stg_dispatch_state_b(StgRec *arg0);
+void Stg_dispatch_state_b(StgRec *obj);
 void Stg_actor_hit_hop_launch(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
-void Stg_dispatch_zero_or_other_state(StgRec *arg0);
-void Stg_idle_chase_actor_7(StgRec *arg0);
-void St09_defer_record_3C0_free_E460(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state(StgRec *rec);
+void Stg_idle_chase_actor_7(StgRec *r);
+void St09_defer_record_3C0_free_E460(StgRec *rec);
 s32 Stg_enemy_hit_step(StgRec *);
 extern u32 St09_ground_object_mode2_phases[];
-void Stg_ground_obj_mode2_run(StgRec *arg0);
+void Stg_ground_obj_mode2_run(StgRec *rec);
 s8 Stg_ground_obj_take_push_hit(StgRec *);
 extern u32 St09_ground_object_mode3_phases[];
-void Stg_ground_obj_mode3_run(StgRec *arg0);
+void Stg_ground_obj_mode3_run(StgRec *rec);
 extern u32 St09_ground_object_mode5_phases[];
-void Stg_ground_obj_mode5_run(StgRec *arg0);
-void Actor_pose_build_yaw(u8 *arg0);
-void Actor_anim_unpack_pose(u8 *arg0);
+void Stg_ground_obj_mode5_run(StgRec *obj);
+void Actor_pose_build_yaw(u8 *rec);
+void Actor_anim_unpack_pose(u8 *actor);
 extern u32 St09_two_child_actor_handlers[];
 void Stg_two_child_actor_update(ObjHdr *h);
 void Hud_row_remove_object(void *);
@@ -116,7 +116,7 @@ s32 Stg_take_hit_mark_children(StgRec *);
 void Sce_flag_set(u32 n);
 extern u32 St09_two_child_actor_mode_handlers[];
 extern s8 Game_stage[];
-void Stg_two_child_actor_step_hud(StgRec *arg0);
+void Stg_two_child_actor_step_hud(StgRec *r);
 /* The sub-record at 0x4E0 of the record Stg_ground_slam_with_children steps (PS1-layout: only the fields seen): a flag halfword, a frame countdown, a spare halfword
  * and the addresses of two linked objects (StgRec). */
 typedef struct {
@@ -135,7 +135,7 @@ typedef struct {
 PS1_LAYOUT(StgSeq4E0, 0x3C);
 extern u16 St09_defeat_burst_yaw_offsets[];
 s32 Bearing_in_windows_vec(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
-void Pool_defer_class40_free(u8 *arg0);
+void Pool_defer_class40_free(u8 *rec);
 /* Defeat state (entry 5 of its kind's f09 table) of an actor with two linked child records (+0x4E0 group, +0x34/+0x38):
  * kind 5 bursts at its f180 points every fourth frame, then it sinks while turning until the ground hit (Contact_move_actor),
  * stops the children and bursts again; once both children report done (f0E mask 1) it releases itself and them
@@ -854,7 +854,7 @@ extern u16 St09_launched_mask80_shape_u[12];
 extern u16 St09_launched_mask80_shape_v[];
 extern u16 St09_launched_shape_u[12];
 extern u16 St09_launched_shape_v[];
-s32 Stg_throwable_hit_bounce(StgRec *arg0);
+s32 Stg_throwable_hit_bounce(StgRec *rec);
 /* State 0 of the record's handler row: clears the state bytes and the animation frame, sets the velocity words +0x44/+0x48 from the yaw +0x64
  * (-sin and -cos times the speed +0x9C, shifted down by 4; +0x46 = -(+0xA0 << 8)), the fixed-point position +0x34/+0x3C behind the record, the
  * shape bytes +0x96/+0x97 from the frame table (St09_launched_mask80_shape_u with flag 0x80 of byte +3, else St09_launched_shape_u), and starts the motion: Stg_throwable_hit_bounce may
@@ -908,8 +908,8 @@ void Stg_throwable_launch(StgRec *r) {
     r->f08++;
 }
 
-void Stg_integrate_clamped_velocity(StgRec *arg0);
-void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
+void Stg_integrate_clamped_velocity(StgRec *rec);
+void Stg_throwable_set_break_fx(StgRec *r, StgFx *fx);
 extern u16 St09_launched_shape_u[], St09_launched_shape_v[], St09_launched_mask80_shape_u[], St09_launched_mask80_shape_v[];
 
 /* Projectile-style handler reading the hit flags in f9C. Mask 0x20000000: velocity (f44/f46/f48) from the player's rot.y with rsin/rcos, f46 = -0x1000, state = 1. A hit (when mask 0x20000000 is clear: state != 0 with mask 0x1C000000, or state 0 with mask 0x1A000000; with or without that mask: f03 mask 1 clear and f7C != 0) clears f9C, asks Pool_take_small_effect for an effect record (Stg_throwable_set_break_fx only when it gets one), and in any case f00 = 0 and frees the record with Pool_defer_class60_free. Otherwise (f7C is first set to 0 when f03 mask 1 is set; f9C is cleared in every case): pos and fix copied to pos2/fix2, f8C = 0x2C808080, bytes +0x96/+0x97 looked up by f0F (St09_launched_shape_u pair, or the St09_launched_mask80_shape_u pair when f03 mask 0x80 is set), Stg_integrate_clamped_velocity, Math_round_fixed_to_s16 on both position pairs; Stg_throwable_hit_bounce nonzero (as s16) gives f08 = 3, f0D = 0; then, separately, f0C >= 0x96 (as byte) gives the same, else f0C + 1; the position is stored to +0x90/+0x92/+0x94 (y - 0x10) and byte +0x76 cleared. */
@@ -1557,7 +1557,7 @@ void Stg_child_actor_run(ObjHdr *h) {
 }
 
 void Chase_reset(u8 *block);
-void Stg_child_actor_step(StgRec *arg0);
+void Stg_child_actor_step(StgRec *obj);
 extern u8 St09_child_actor_collision_bounds[];
 
 /* The same function as st00's Stg_child_actor_init (identical asm: tools/families.py). */
@@ -1593,7 +1593,7 @@ void Stg_child_actor_init(StgRec *r) {
 }
 
 
-s32 Stg_child_take_hit(StgRec *arg0);
+s32 Stg_child_take_hit(StgRec *r);
 extern u32 St09_child_actor_mode_handlers[];
 extern StgPos St09_child_step_svec[1];
 extern s16 St09_child_step_svec_vy[1];

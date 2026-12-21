@@ -17,16 +17,16 @@
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-void Actor_anim_select_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
+void Actor_anim_select_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx);
 void Actor_anim_tick_b(void *rec);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void Stg_actor_reaction_turn_quarter(StgRec *arg0);
+void Stg_actor_reaction_turn_quarter(StgRec *h);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void Pool_release_small_effect(u8 *arg0);
-void Pool_defer_classE0_free(u8 *arg0);
-void Pool_defer_class60_free(u8 *arg0);
-void Pool_defer_class20_free(u8 *arg0);
+void Pool_release_small_effect(u8 *rec);
+void Pool_defer_classE0_free(u8 *rec);
+void Pool_defer_class60_free(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
 extern u8 St09_pool_20_handler_rows[];
 extern u8 St09_pool_40_handler_rows[];
 extern u8 St09_pool_60_handlers[];
@@ -41,77 +41,77 @@ extern s8 D_800C1B61[];
 extern u32 St09_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
-void Stg_area_start_transition_0_on_flag_7B0(StgRec *arg0);
+void Stg_area_start_transition_0_on_flag_7B0(StgRec *r);
 extern u32 St09_scene_f04_handlers[];
-void Stg_dispatch_f04(StgRec *arg0);
+void Stg_dispatch_f04(StgRec *rec);
 void Stg_step_camera_and_scene_scripts(void);
-s32 Pool_class_of_id(u32 arg0);
+s32 Pool_class_of_id(u32 id);
 extern s32 St09_spawned_slot_mask;
 extern u32 St09_spawned_slot_actors[];
-void Stg_spawn_queue_run_slot(s8 arg0);
-void St09_defer_record_3C0_free_3A48(u8 *arg0);
+void Stg_spawn_queue_run_slot(s8 slot);
+void St09_defer_record_3C0_free_3A48(u8 *rec);
 extern u8 St09_turn_choice_weights[];
-s32 Stg_turn_pick_weighted(StgRec *arg0);
-void St09_defer_record_3C0_free_5D20(StgRec *arg0);
-void St09_hit_pause_4_frames(StgRec *arg0);
+s32 Stg_turn_pick_weighted(StgRec *obj);
+void St09_defer_record_3C0_free_5D20(StgRec *rec);
+void St09_hit_pause_4_frames(StgRec *r);
 u8 *Pool_take_small_effect(void);
 s32 Contact_move_actor(u8 *rec);
 void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
-void St09_step_actor_impact_lunge(StgRec *arg0);
+void St09_step_actor_impact_lunge(StgRec *actor);
 extern u8 St09_mode_pick_weights[];
-s32 St09_mode_pick_weighted(StgRec *arg0);
+s32 St09_mode_pick_weighted(StgRec *r);
 void Hit_queue_test(u8 *, s32, s32, u32);
 extern u32 St09_actor_with_children_modes[];
-void Stg_actor_with_children_step(StgRec *arg0);
+void Stg_actor_with_children_step(StgRec *r);
 extern u32 St09_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void St09_defer_record_3C0_free_8098(StgRec *h);
 void Player_post_request(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
-void Stg_step_husband_dialogue_cue(StgRec *arg0);
-void St09_defer_record_3C0_free_8C70(u8 *arg0);
+void Stg_step_husband_dialogue_cue(StgRec *actor);
+void St09_defer_record_3C0_free_8C70(u8 *rec);
 extern u8 St09_reaction_weights[];
-s32 Stg_react_pick_weighted(StgRec *arg0);
+s32 Stg_react_pick_weighted(StgRec *r);
 extern u32 St09_actor_slot_handlers[];
 typedef void StgFnV1(StgRec *, s32);
 void Stg_actor_slot_run(ObjHdr *h);
-s32 Chase_step_toward_player(void *arg0, u8 *arg1);
+s32 Chase_step_toward_player(void *chase, u8 *actor);
 extern u32 St09_interactive_object_handlers[];
 typedef void StgU8Fn(u8 *);
-void Stg_interactive_object_run(StgRec *arg0, s32 arg1);
-void St09_defer_record_3C0_free_A9B0(u8 *arg0);
-void St09_defer_record_3C0_free_B998(u8 *arg0);
-void Stg_actor_patrol_wait_timer(StgRec *arg0);
-void Stg_actor_approach_return_after_wait(StgRec *arg0);
+void Stg_interactive_object_run(StgRec *rec, s32 unused);
+void St09_defer_record_3C0_free_A9B0(u8 *rec);
+void St09_defer_record_3C0_free_B998(u8 *rec);
+void Stg_actor_patrol_wait_timer(StgRec *r);
+void Stg_actor_approach_return_after_wait(StgRec *r);
 extern u32 St09_close_range_states[];
-void Stg_dispatch_state(StgRec *arg0);
-void Stg_actor_close_wait_event(StgRec *arg0);
-void Stg_actor_close_ramp_up(StgRec *arg0);
-void Stg_actor_close_ramp_down(StgRec *arg0);
+void Stg_dispatch_state(StgRec *obj);
+void Stg_actor_close_wait_event(StgRec *r);
+void Stg_actor_close_ramp_up(StgRec *r);
+void Stg_actor_close_ramp_down(StgRec *r);
 s32 Record_height_probe(u8 *rec);
 extern u32 St09_actor_hop_handlers[];
-void Stg_actor_hop_step(StgRec *arg0);
-void Stg_actor_hop_start(StgRec *arg0);
-void Stg_actor_reaction_turn_hold_tint(u8 *arg0);
+void Stg_actor_hop_step(StgRec *r);
+void Stg_actor_hop_start(StgRec *r);
+void Stg_actor_reaction_turn_hold_tint(u8 *rec);
 extern u32 St09_chase_actor_states[];
 void Stg_actor_run(ObjHdr *h);
 extern u32 St09_dash_states[];
-void Stg_dispatch_state_b(StgRec *arg0);
+void Stg_dispatch_state_b(StgRec *obj);
 void Stg_actor_hit_hop_launch(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
-void Stg_dispatch_zero_or_other_state(StgRec *arg0);
-void Stg_idle_chase_actor_7(StgRec *arg0);
-void St09_defer_record_3C0_free_E460(StgRec *arg0);
+void Stg_dispatch_zero_or_other_state(StgRec *rec);
+void Stg_idle_chase_actor_7(StgRec *r);
+void St09_defer_record_3C0_free_E460(StgRec *rec);
 s32 Stg_enemy_hit_step(StgRec *);
 extern u32 St09_ground_object_mode2_phases[];
-void Stg_ground_obj_mode2_run(StgRec *arg0);
+void Stg_ground_obj_mode2_run(StgRec *rec);
 s8 Stg_ground_obj_take_push_hit(StgRec *);
 extern u32 St09_ground_object_mode3_phases[];
-void Stg_ground_obj_mode3_run(StgRec *arg0);
+void Stg_ground_obj_mode3_run(StgRec *rec);
 extern u32 St09_ground_object_mode5_phases[];
-void Stg_ground_obj_mode5_run(StgRec *arg0);
-void Actor_pose_build_yaw(u8 *arg0);
-void Actor_anim_unpack_pose(u8 *arg0);
+void Stg_ground_obj_mode5_run(StgRec *obj);
+void Actor_pose_build_yaw(u8 *rec);
+void Actor_anim_unpack_pose(u8 *actor);
 extern u32 St09_two_child_actor_handlers[];
 void Stg_two_child_actor_update(ObjHdr *h);
 void Hud_row_remove_object(void *);
@@ -119,17 +119,17 @@ s32 Stg_take_hit_mark_children(StgRec *);
 void Sce_flag_set(u32 n);
 extern u32 St09_two_child_actor_mode_handlers[];
 extern s8 Game_stage[];
-void Stg_two_child_actor_step_hud(StgRec *arg0);
-void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
-void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
+void Stg_two_child_actor_step_hud(StgRec *r);
+void Stg_throwable_set_break_fx(StgRec *r, StgFx *fx);
+void Stg_fill_position_effect_19(StgRec *r, StgFx *fx);
 extern u32 St09_enemy_shot_handlers[];
 void St09_dispatch_enemy_shot(ObjHdr *h);
-void Stg_enemy_shot_release(StgRec *arg0);
+void Stg_enemy_shot_release(StgRec *rec);
 extern u32 St09_child_actor_handlers[];
 void Stg_child_actor_run(ObjHdr *h);
 void St09_defer_record_10C_free_49F0(StgRec *h);
-void St09_idle_jumping_child_0(StgRec *arg0);
-void Camera_set_shake_offset(s32 arg0);
+void St09_idle_jumping_child_0(StgRec *r);
+void Camera_set_shake_offset(s32 power);
 s32 Bearing_in_windows_vec(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2);
 
 /* The block at 0xBC of the record (PS1-layout: offsets from 0xBC in the comments): flag halfword, state timer, effect counter, hit word, parent. */
@@ -365,8 +365,8 @@ void St09_step_mode_handler(ObjHdr *h) {
     STG_SET_HALF_PAIR(((StgRec *)h)->fBC, ((StgRec *)h)->fBE, 0, 0);
 }
 
-void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
-void St09_update_pacing_object(StgRec *arg0);
+void Table_lookup_entry_stage(u8 *rec, u8 *key);
+void St09_update_pacing_object(StgRec *rec);
 /* This object kind's record as St09_update_pacing_object sees it (PS1-layout); the bytes before 0x8C are the common StgRec fields. For this kind the halfwords at 0xCC and 0xCE and the
  * words at 0xBC are its own fields: the init (St09_init_pacing_object) clears 0xCC as a halfword and 0xBC as a word, Stg_step_pacing_object tests masks of the 0xBC word. */
 typedef struct {
@@ -553,7 +553,7 @@ void Stg_leaper_init(StgRec *r) {
 
 void Stg_start_hit_knockback(StgRec *);
 void Stg_leaper_check_wall_and_ground(StgRec *r);
-void Stg_leaper_queue_hit_test(StgRec *arg0);
+void Stg_leaper_queue_hit_test(StgRec *r);
 extern u32 St09_leaper_mode_handlers[];
 extern u16 St09_leaper_bob_steps[];
 
@@ -717,8 +717,8 @@ void Stg_leaper_queue_hit_test(StgRec *r) {
     Nearobj_append_single((u8 *)r + 0xF0, 0x28, 0, 0x8000, r->f01, (u8 *)r + 0xF8, ((StgTurnMotionRec *)r)->motion.proximity_flags | 0x04080000, 0x800000, 0); /* PS1-layout */
 }
 
-void Stg_leaper_tilt_forward(StgRec *arg0);
-void Stg_leaper_walk_step(StgRec *arg0);
+void Stg_leaper_tilt_forward(StgRec *r);
+void Stg_leaper_walk_step(StgRec *r);
 
 /* Calls Stg_leaper_tilt_forward when state is 0, Stg_leaper_walk_step otherwise. */
 /* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
@@ -769,8 +769,8 @@ void Stg_leaper_walk_step(StgRec *r) {
     }
 }
 
-void Stg_leaper_turn_back_start(StgRec *arg0);
-void Stg_leaper_leap_start(StgRec *arg0);
+void Stg_leaper_turn_back_start(StgRec *r);
+void Stg_leaper_leap_start(StgRec *r);
 /* The same function as st0e's Stg_leaper_check_blocked (identical asm: tools/families.py). */
 s32 Stg_leaper_check_blocked(StgRec *r) {
     if (r->fEC & 1) {
@@ -877,8 +877,8 @@ void Stg_leaper_wait_step(StgRec *r) {
     }
 }
 
-void Stg_leaper_turn_to_player(StgRec *arg0);
-void Stg_leaper_approach_step(StgRec *arg0);
+void Stg_leaper_turn_to_player(StgRec *r);
+void Stg_leaper_approach_step(StgRec *r);
 
 /* Calls Stg_leaper_turn_to_player when state is 0, Stg_leaper_approach_step otherwise. */
 /* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
@@ -941,8 +941,8 @@ block_10:
     }
 }
 
-void Stg_leaper_leap_air(StgRec *arg0);
-void Stg_leaper_leap_rebound_fall(StgRec *arg0);
+void Stg_leaper_leap_air(StgRec *r);
+void Stg_leaper_leap_rebound_fall(StgRec *r);
 
 /* Calls Stg_leaper_leap_air when state is 0, Stg_leaper_leap_rebound_fall otherwise. */
 /* Calls the zero-state handler when state is zero; otherwise calls the other-state handler. */
